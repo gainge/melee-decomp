@@ -1,0 +1,106 @@
+{
+  "schema_version": 1,
+  "task_id": "R21",
+  "decision": "single_slot_delivery_rejected",
+  "task_complete": false,
+  "build": {
+    "code_address": 2149205484,
+    "code_word": 1012957256,
+    "schema_version": 1,
+    "status": "build_only",
+    "boundary": "post-GObj/post-scene-counters/pre-CPU-time/pre-render",
+    "record_address": 2152177944,
+    "record_words": 64,
+    "dol_sha256": "94709755da521521a4caf5586fbeb112de9499d1a0f5721c9486b3b1f0ae05e2",
+    "include_sha256": "0595f9409501e0b9fbc9f53e853b8fa47ccead07349889346e4bb070384fa6aa",
+    "patched_source_sha256": "d25c35d80d5947a2e550654f3757c85eb30d0380a3a9b4470e0b32bbcb7b312c",
+    "runtime_validated": false
+  },
+  "disc": {
+    "source_iso_sha256": "0de05981a34156b9cedcef73c73d4244ac05cf6149ab3c9cfed917698819e464",
+    "probe_iso_sha256": "a3431441653a2402b59f6d869de26a7d832d28d48520c967e5939127fc0805d6",
+    "dol_sha256": "94709755da521521a4caf5586fbeb112de9499d1a0f5721c9486b3b1f0ae05e2",
+    "original_dol_offset": 124928,
+    "original_fst_offset": 4550144,
+    "probe_fst_offset": 4551008,
+    "fst_size": 29993,
+    "file_extents_verified": 1209,
+    "all_bytes_outside_edit_ranges_identical": true,
+    "edit_ranges": [
+      [
+        1060,
+        1064
+      ],
+      [
+        124928,
+        4551008
+      ],
+      [
+        4551008,
+        4581001
+      ]
+    ]
+  },
+  "accepted_records": 4502,
+  "first_sequence": 4,
+  "last_sequence": 9006,
+  "next_observed_sequence_inferred_from_error": 9010,
+  "missing_publications": 1,
+  "errors": [
+    {
+      "event": "error",
+      "message": "Sys/Scripts/boundary_reader.lua:22: Boundary sequence gap or rewind: 4",
+      "ordinal": 19752
+    }
+  ],
+  "accepted_mode_counts": [
+    {
+      "major": 0,
+      "minor": 0,
+      "records": 1242
+    },
+    {
+      "major": 1,
+      "minor": 0,
+      "records": 879
+    },
+    {
+      "major": 24,
+      "minor": 0,
+      "records": 121
+    },
+    {
+      "major": 24,
+      "minor": 1,
+      "records": 1746
+    },
+    {
+      "major": 24,
+      "minor": 2,
+      "records": 513
+    },
+    {
+      "major": 40,
+      "minor": 0,
+      "records": 1
+    }
+  ],
+  "trace_sha256": "ead0fe3cbcd49354c19edf5e531ce3daad01594641cadaae658b7a80fef1add7",
+  "trace_path": "local/boundary-r21/runtime/User/Research/trace.jsonl",
+  "executed_input_sha256": {
+    "Sys/Scripts/boundary_config.lua": "20bfbbba83751fff38de10d852d8d0a7d43362fe839ff1263a689bebef68c034",
+    "Sys/Scripts/boundary_reader.lua": "20bf7d996a9398938cc6349b81c4f6433c1ec8758bec1c9ae945ce97fb8efd17",
+    "Sys/Scripts/_target_test_boundary.lua": "2175b112d88a3a4fe53bd943afbea5a80c840c82544707285295dcc09c925106",
+    "User/Config/Dolphin.ini": "cb2be29952c78899f12b54623df8da8c9523aa7f286ad7cb38d47450f389c9ea",
+    "User/Config/GCPadNew.ini": "d0c76beec76725008e72731605a4ecc9264b1c30f8422943263ddd81f72fbbd1",
+    "User/Config/Logger.ini": "d866e4966595cb45083fe457aabe5c8d887fcaa19a2f30289c32b851c6f35911",
+    "User/GameSettings/GALE01.ini": "75ffe5e16f5cd47bf1536949385553cc14b73c0d3f36e08f942891ae06cdd763"
+  },
+  "runtime_closed": true,
+  "gameplay_parity_tested": false,
+  "nonperturbation_tested": false,
+  "savestate_tested": false,
+  "direct_dol_boot": "excluded: observed original instruction 0x38A30000 instead of experimental 0x3C608048; root cause not established",
+  "first_dol_attempt": "excluded: absent disc setting and original adapter GALE01 check rejected standalone DOL identity 00000000",
+  "next_gate": "bounded ring buffer and ordered drain/overflow checks; repeat fresh boot/navigation, then gameplay and nonperturbation gates"
+}

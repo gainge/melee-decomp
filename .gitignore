@@ -41,6 +41,7 @@ orig/*/sys/*
 # Python
 .env
 .venv
+.venv-windows/
 env/
 venv/
 ENV/

@@ -1,0 +1,34 @@
+Native Windows MSVC original-header ABI and RNG probe
+Source baseline 800752fd81d8d6765fc2dc48584e3ded7f353289
+Fri 09/11/2026 19:28:15.98
+
+Microsoft Windows [Version 10.0.26200.9445]
+**********************************************************************
+** Visual Studio 2022 Developer Command Prompt v17.10.5
+** Copyright (c) 2022 Microsoft Corporation
+**********************************************************************
+[vcvarsall.bat] Environment initialized for: 'x64'
+C:\Program Files\Microsoft Visual Studio\2022\Community\VC\Tools\MSVC\14.40.33807\bin\Hostx64\x64\cl.exe
+SHA256 hash of extern\dolphin\include\dolphin\types.h:
+660cc9eccb35529360cad37851150c7137ebbf0e2d433d128f64c01da1ed1aef
+CertUtil: -hashfile command completed successfully.
+SHA256 hash of src\sysdolphin\baselib\random.c:
+c1ee9c4317a48b59021c23b901e97fe7ad794f148d6ab98783ecfcadcdd566e6
+CertUtil: -hashfile command completed successfully.
+SHA256 hash of src\sysdolphin\baselib\archive.h:
+a12bb986dcb31a3434d32426b89bf7d76d17a5c13277677f5d9282b7fb284f89
+CertUtil: -hashfile command completed successfully.
+COMMAND: cl /nologo /std:c11 /Od /fp:strict /Isrc /Iextern\dolphin\include research\target-test\probes\windows_layout.c src\sysdolphin\baselib\random.c /Foresearch\target-test\local\windows-probe\ /Feresearch\target-test\local\windows-probe\windows_layout.exe
+windows_layout.c
+random.c
+Generating Code...
+COMMAND: research\target-test\local\windows-probe\windows_layout.exe
+u32=4 s32=4 pointer=8 archive_header=32 archive=104 little_endian=1
+2745024 41
+3357800067 51235
+415139642 6334
+3884216597 59268
+3403800452 51937
+1030492215 15724
+752224798 11478
+1924036713 29358

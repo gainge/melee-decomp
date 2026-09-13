@@ -1,0 +1,1361 @@
+{
+  "schema_version": 1,
+  "source_revision": "800752fd81d8d6765fc2dc48584e3ded7f353289",
+  "evidence_status": "source_inventory_only_no_asset_or_runtime_measurements",
+  "course_count": 26,
+  "normal_css_course_count": 25,
+  "reachability_evidence": [
+    {
+      "path": "src/melee/mn/mncharsel.c",
+      "line": 161,
+      "symbol_or_text": "static CSSIcon icons[25 + 1]"
+    },
+    {
+      "path": "src/melee/gm/gm_1B03.c",
+      "line": 164,
+      "symbol_or_text": "*c_kind = css_data->vs.start.players[slot].ckind;"
+    },
+    {
+      "path": "src/melee/gm/gmmultiman.c",
+      "line": 312,
+      "symbol_or_text": "temp_r3->rules.stkind = gm_801647F8"
+    },
+    {
+      "path": "src/melee/gm/gmvs.c",
+      "line": 1605,
+      "symbol_or_text": "Player_SetPlayerCharacter(arg0, CKind_Seak);"
+    }
+  ],
+  "common_evidence": [
+    {
+      "path": "src/melee/gr/inlines.h",
+      "line": 51,
+      "symbol_or_text": "static inline void Ground_InitTargetStage"
+    },
+    {
+      "path": "src/melee/gr/ground.c",
+      "line": 2445,
+      "symbol_or_text": "s32 Ground_801C4210"
+    },
+    {
+      "path": "src/melee/gr/ground.c",
+      "line": 2466,
+      "symbol_or_text": "void Ground_801C42AC"
+    },
+    {
+      "path": "src/melee/gm/gmmultiman.c",
+      "line": 303,
+      "symbol_or_text": "if (temp_r31->unk_584 == 0xE)"
+    }
+  ],
+  "courses": [
+    {
+      "selected_character": "CKind_Captain",
+      "selected_character_id": 0,
+      "runtime_character": "CKind_Captain",
+      "runtime_character_id": 0,
+      "normal_css_selectable": true,
+      "reachability": "normal_css",
+      "initial_runtime_note": null,
+      "stage_id": 34,
+      "ground_kind": "Gr_Kind_TCaptain",
+      "ground_kind_id": 41,
+      "source": "src/melee/gr/grtcaptain.c",
+      "archive": "GrTCa.dat",
+      "stage_data": "grTCa_StageData",
+      "callbacks_table": "grTCa_StageCallbacks",
+      "initialize_callback": "grTCaptain_OnInit",
+      "source_complexity_class": "shared_stage_pattern_asset_complexity_unknown",
+      "dependency_flags": [
+        "joint_animation_and_collision_refresh",
+        "asset_defined_targets",
+        "asset_defined_flipper_spawn_slots"
+      ],
+      "target_count": null,
+      "target_motion": "requires_asset_and_runtime_validation",
+      "geometry": "requires_asset_extraction",
+      "spawn_coordinates": null,
+      "flipper_presence": "requires_asset_joint_inventory",
+      "evidence": [
+        {
+          "path": "src/melee/gm/gm_1601.c",
+          "line": 144,
+          "symbol_or_text": "{ 0x22, 0x00 }"
+        },
+        {
+          "path": "src/melee/gr/stage.c",
+          "line": 358,
+          "symbol_or_text": "{ Gr_Kind_TCaptain, 0, 0 }"
+        },
+        {
+          "path": "src/melee/gr/grtcaptain.c",
+          "line": 64,
+          "symbol_or_text": "StageData grTCa_StageData"
+        },
+        {
+          "path": "src/melee/ft/forward.h",
+          "line": 131,
+          "symbol_or_text": "CKind_Captain,"
+        }
+      ]
+    },
+    {
+      "selected_character": "CKind_Donkey",
+      "selected_character_id": 1,
+      "runtime_character": "CKind_Donkey",
+      "runtime_character_id": 1,
+      "normal_css_selectable": true,
+      "reachability": "normal_css",
+      "initial_runtime_note": null,
+      "stage_id": 36,
+      "ground_kind": "Gr_Kind_TDonkey",
+      "ground_kind_id": 43,
+      "source": "src/melee/gr/grtdonkey.c",
+      "archive": "GrTDk.dat",
+      "stage_data": "grTDk_StageData",
+      "callbacks_table": "grTDk_StageCallbacks",
+      "initialize_callback": "grTDonkey_8022022C",
+      "source_complexity_class": "shared_stage_pattern_asset_complexity_unknown",
+      "dependency_flags": [
+        "joint_animation_and_collision_refresh",
+        "asset_defined_targets",
+        "asset_defined_flipper_spawn_slots"
+      ],
+      "target_count": null,
+      "target_motion": "requires_asset_and_runtime_validation",
+      "geometry": "requires_asset_extraction",
+      "spawn_coordinates": null,
+      "flipper_presence": "requires_asset_joint_inventory",
+      "evidence": [
+        {
+          "path": "src/melee/gm/gm_1601.c",
+          "line": 144,
+          "symbol_or_text": "{ 0x24, 0x01 }"
+        },
+        {
+          "path": "src/melee/gr/stage.c",
+          "line": 359,
+          "symbol_or_text": "{ Gr_Kind_TDonkey, 0, 0 }"
+        },
+        {
+          "path": "src/melee/gr/grtdonkey.c",
+          "line": 58,
+          "symbol_or_text": "StageData grTDk_StageData"
+        },
+        {
+          "path": "src/melee/ft/forward.h",
+          "line": 132,
+          "symbol_or_text": "CKind_Donkey,"
+        }
+      ]
+    },
+    {
+      "selected_character": "CKind_Fox",
+      "selected_character_id": 2,
+      "runtime_character": "CKind_Fox",
+      "runtime_character_id": 2,
+      "normal_css_selectable": true,
+      "reachability": "normal_css",
+      "initial_runtime_note": null,
+      "stage_id": 39,
+      "ground_kind": "Gr_Kind_TFox",
+      "ground_kind_id": 46,
+      "source": "src/melee/gr/grtfox.c",
+      "archive": "GrTFx.dat",
+      "stage_data": "grTFx_StageData",
+      "callbacks_table": "grTFx_StageCallbacks",
+      "initialize_callback": "grTFox_80220B84",
+      "source_complexity_class": "custom_collision_dynamics",
+      "dependency_flags": [
+        "joint_animation_and_collision_refresh",
+        "asset_defined_targets",
+        "asset_defined_flipper_spawn_slots",
+        "custom_collision_dynamics_parameters"
+      ],
+      "target_count": null,
+      "target_motion": "requires_asset_and_runtime_validation",
+      "geometry": "requires_asset_extraction",
+      "spawn_coordinates": null,
+      "flipper_presence": "requires_asset_joint_inventory",
+      "evidence": [
+        {
+          "path": "src/melee/gm/gm_1601.c",
+          "line": 144,
+          "symbol_or_text": "{ 0x27, 0x02 }"
+        },
+        {
+          "path": "src/melee/gr/stage.c",
+          "line": 360,
+          "symbol_or_text": "{ Gr_Kind_TFox, 0, 0 }"
+        },
+        {
+          "path": "src/melee/gr/grtfox.c",
+          "line": 51,
+          "symbol_or_text": "StageData grTFx_StageData"
+        },
+        {
+          "path": "src/melee/ft/forward.h",
+          "line": 133,
+          "symbol_or_text": "CKind_Fox,"
+        }
+      ]
+    },
+    {
+      "selected_character": "CKind_GameWatch",
+      "selected_character_id": 3,
+      "runtime_character": "CKind_GameWatch",
+      "runtime_character_id": 3,
+      "normal_css_selectable": true,
+      "reachability": "normal_css",
+      "initial_runtime_note": null,
+      "stage_id": 56,
+      "ground_kind": "Gr_Kind_TGamewatch",
+      "ground_kind_id": 63,
+      "source": "src/melee/gr/grtgamewatch.c",
+      "archive": "GrTGw.dat",
+      "stage_data": "grTGw_StageData",
+      "callbacks_table": "grTGw_StageCallbacks",
+      "initialize_callback": "grTGameWatch_80224114",
+      "source_complexity_class": "shared_stage_pattern_asset_complexity_unknown",
+      "dependency_flags": [
+        "joint_animation_and_collision_refresh",
+        "asset_defined_targets",
+        "asset_defined_flipper_spawn_slots"
+      ],
+      "target_count": null,
+      "target_motion": "requires_asset_and_runtime_validation",
+      "geometry": "requires_asset_extraction",
+      "spawn_coordinates": null,
+      "flipper_presence": "requires_asset_joint_inventory",
+      "evidence": [
+        {
+          "path": "src/melee/gm/gm_1601.c",
+          "line": 144,
+          "symbol_or_text": "{ 0x38, 0x03 }"
+        },
+        {
+          "path": "src/melee/gr/stage.c",
+          "line": 369,
+          "symbol_or_text": "{ Gr_Kind_TGamewatch, 0, 0 }"
+        },
+        {
+          "path": "src/melee/gr/grtgamewatch.c",
+          "line": 23,
+          "symbol_or_text": "StageData grTGw_StageData"
+        },
+        {
+          "path": "src/melee/ft/forward.h",
+          "line": 134,
+          "symbol_or_text": "CKind_GameWatch,"
+        }
+      ]
+    },
+    {
+      "selected_character": "CKind_Kirby",
+      "selected_character_id": 4,
+      "runtime_character": "CKind_Kirby",
+      "runtime_character_id": 4,
+      "normal_css_selectable": true,
+      "reachability": "normal_css",
+      "initial_runtime_note": null,
+      "stage_id": 41,
+      "ground_kind": "Gr_Kind_TKirby",
+      "ground_kind_id": 48,
+      "source": "src/melee/gr/grtkirby.c",
+      "archive": "GrTKb.dat",
+      "stage_data": "grTKb_StageData",
+      "callbacks_table": "grTKb_StageCallbacks",
+      "initialize_callback": "grTKirby_80221368",
+      "source_complexity_class": "shared_stage_pattern_asset_complexity_unknown",
+      "dependency_flags": [
+        "joint_animation_and_collision_refresh",
+        "asset_defined_targets",
+        "asset_defined_flipper_spawn_slots"
+      ],
+      "target_count": null,
+      "target_motion": "requires_asset_and_runtime_validation",
+      "geometry": "requires_asset_extraction",
+      "spawn_coordinates": null,
+      "flipper_presence": "requires_asset_joint_inventory",
+      "evidence": [
+        {
+          "path": "src/melee/gm/gm_1601.c",
+          "line": 145,
+          "symbol_or_text": "{ 0x29, 0x04 }"
+        },
+        {
+          "path": "src/melee/gr/stage.c",
+          "line": 361,
+          "symbol_or_text": "{ Gr_Kind_TKirby, 0, 0 }"
+        },
+        {
+          "path": "src/melee/gr/grtkirby.c",
+          "line": 62,
+          "symbol_or_text": "StageData grTKb_StageData"
+        },
+        {
+          "path": "src/melee/ft/forward.h",
+          "line": 135,
+          "symbol_or_text": "CKind_Kirby,"
+        }
+      ]
+    },
+    {
+      "selected_character": "CKind_Koopa",
+      "selected_character_id": 5,
+      "runtime_character": "CKind_Koopa",
+      "runtime_character_id": 5,
+      "normal_css_selectable": true,
+      "reachability": "normal_css",
+      "initial_runtime_note": null,
+      "stage_id": 42,
+      "ground_kind": "Gr_Kind_TKoopa",
+      "ground_kind_id": 49,
+      "source": "src/melee/gr/grtkoopa.c",
+      "archive": "GrTKp.dat",
+      "stage_data": "grTKp_StageData",
+      "callbacks_table": "grTKp_StageCallbacks",
+      "initialize_callback": "grTKoopa_8022164C",
+      "source_complexity_class": "shared_stage_pattern_asset_complexity_unknown",
+      "dependency_flags": [
+        "joint_animation_and_collision_refresh",
+        "asset_defined_targets",
+        "asset_defined_flipper_spawn_slots"
+      ],
+      "target_count": null,
+      "target_motion": "requires_asset_and_runtime_validation",
+      "geometry": "requires_asset_extraction",
+      "spawn_coordinates": null,
+      "flipper_presence": "requires_asset_joint_inventory",
+      "evidence": [
+        {
+          "path": "src/melee/gm/gm_1601.c",
+          "line": 145,
+          "symbol_or_text": "{ 0x2A, 0x05 }"
+        },
+        {
+          "path": "src/melee/gr/stage.c",
+          "line": 362,
+          "symbol_or_text": "{ Gr_Kind_TKoopa, 0, 0 }"
+        },
+        {
+          "path": "src/melee/gr/grtkoopa.c",
+          "line": 63,
+          "symbol_or_text": "StageData grTKp_StageData"
+        },
+        {
+          "path": "src/melee/ft/forward.h",
+          "line": 136,
+          "symbol_or_text": "CKind_Koopa,"
+        }
+      ]
+    },
+    {
+      "selected_character": "CKind_Link",
+      "selected_character_id": 6,
+      "runtime_character": "CKind_Link",
+      "runtime_character_id": 6,
+      "normal_css_selectable": true,
+      "reachability": "normal_css",
+      "initial_runtime_note": null,
+      "stage_id": 43,
+      "ground_kind": "Gr_Kind_TLink",
+      "ground_kind_id": 50,
+      "source": "src/melee/gr/grtlink.c",
+      "archive": "GrTLk.dat",
+      "stage_data": "grTLk_StageData",
+      "callbacks_table": "grTLk_StageCallbacks",
+      "initialize_callback": "grTLink_80221930",
+      "source_complexity_class": "shared_stage_pattern_asset_complexity_unknown",
+      "dependency_flags": [
+        "joint_animation_and_collision_refresh",
+        "asset_defined_targets",
+        "asset_defined_flipper_spawn_slots"
+      ],
+      "target_count": null,
+      "target_motion": "requires_asset_and_runtime_validation",
+      "geometry": "requires_asset_extraction",
+      "spawn_coordinates": null,
+      "flipper_presence": "requires_asset_joint_inventory",
+      "evidence": [
+        {
+          "path": "src/melee/gm/gm_1601.c",
+          "line": 145,
+          "symbol_or_text": "{ 0x2B, 0x06 }"
+        },
+        {
+          "path": "src/melee/gr/stage.c",
+          "line": 362,
+          "symbol_or_text": "{ Gr_Kind_TLink, 0, 0 }"
+        },
+        {
+          "path": "src/melee/gr/grtlink.c",
+          "line": 62,
+          "symbol_or_text": "StageData grTLk_StageData"
+        },
+        {
+          "path": "src/melee/ft/forward.h",
+          "line": 137,
+          "symbol_or_text": "CKind_Link,"
+        }
+      ]
+    },
+    {
+      "selected_character": "CKind_Luigi",
+      "selected_character_id": 7,
+      "runtime_character": "CKind_Luigi",
+      "runtime_character_id": 7,
+      "normal_css_selectable": true,
+      "reachability": "normal_css",
+      "initial_runtime_note": null,
+      "stage_id": 44,
+      "ground_kind": "Gr_Kind_TLuigi",
+      "ground_kind_id": 51,
+      "source": "src/melee/gr/grtluigi.c",
+      "archive": "GrTLg.dat",
+      "stage_data": "grTLg_StageData",
+      "callbacks_table": "grTLg_803E8DF0",
+      "initialize_callback": "grTLuigi_80221C14",
+      "source_complexity_class": "shared_stage_pattern_asset_complexity_unknown",
+      "dependency_flags": [
+        "joint_animation_and_collision_refresh",
+        "asset_defined_targets",
+        "asset_defined_flipper_spawn_slots"
+      ],
+      "target_count": null,
+      "target_motion": "requires_asset_and_runtime_validation",
+      "geometry": "requires_asset_extraction",
+      "spawn_coordinates": null,
+      "flipper_presence": "requires_asset_joint_inventory",
+      "evidence": [
+        {
+          "path": "src/melee/gm/gm_1601.c",
+          "line": 145,
+          "symbol_or_text": "{ 0x2C, 0x07 }"
+        },
+        {
+          "path": "src/melee/gr/stage.c",
+          "line": 363,
+          "symbol_or_text": "{ Gr_Kind_TLuigi, 0, 0 }"
+        },
+        {
+          "path": "src/melee/gr/grtluigi.c",
+          "line": 35,
+          "symbol_or_text": "StageData grTLg_StageData"
+        },
+        {
+          "path": "src/melee/ft/forward.h",
+          "line": 138,
+          "symbol_or_text": "CKind_Luigi,"
+        }
+      ]
+    },
+    {
+      "selected_character": "CKind_Mario",
+      "selected_character_id": 8,
+      "runtime_character": "CKind_Mario",
+      "runtime_character_id": 8,
+      "normal_css_selectable": true,
+      "reachability": "normal_css",
+      "initial_runtime_note": null,
+      "stage_id": 33,
+      "ground_kind": "Gr_Kind_TMario",
+      "ground_kind_id": 40,
+      "source": "src/melee/gr/grtmario.c",
+      "archive": "GrTMr.dat",
+      "stage_data": "grTMr_StageData",
+      "callbacks_table": "grTMr_StageCallbacks",
+      "initialize_callback": "grTMario_8021F844",
+      "source_complexity_class": "fighter_callback_presentation_coupling",
+      "dependency_flags": [
+        "joint_animation_and_collision_refresh",
+        "asset_defined_targets",
+        "asset_defined_flipper_spawn_slots",
+        "fighter_position_callback_spawns_effect_and_sound"
+      ],
+      "target_count": null,
+      "target_motion": "requires_asset_and_runtime_validation",
+      "geometry": "requires_asset_extraction",
+      "spawn_coordinates": null,
+      "flipper_presence": "requires_asset_joint_inventory",
+      "evidence": [
+        {
+          "path": "src/melee/gm/gm_1601.c",
+          "line": 146,
+          "symbol_or_text": "{ 0x21, 0x08 }"
+        },
+        {
+          "path": "src/melee/gr/stage.c",
+          "line": 357,
+          "symbol_or_text": "{ Gr_Kind_TMario, 0, 0 }"
+        },
+        {
+          "path": "src/melee/gr/grtmario.c",
+          "line": 68,
+          "symbol_or_text": "StageData grTMr_StageData"
+        },
+        {
+          "path": "src/melee/ft/forward.h",
+          "line": 139,
+          "symbol_or_text": "CKind_Mario,"
+        }
+      ]
+    },
+    {
+      "selected_character": "CKind_Mars",
+      "selected_character_id": 9,
+      "runtime_character": "CKind_Mars",
+      "runtime_character_id": 9,
+      "normal_css_selectable": true,
+      "reachability": "normal_css",
+      "initial_runtime_note": null,
+      "stage_id": 45,
+      "ground_kind": "Gr_Kind_TMars",
+      "ground_kind_id": 52,
+      "source": "src/melee/gr/grtmars.c",
+      "archive": "GrTMs.dat",
+      "stage_data": "grTMs_StageData",
+      "callbacks_table": "stage_callbacks",
+      "initialize_callback": "grTMars_80221EF8",
+      "source_complexity_class": "shared_stage_pattern_asset_complexity_unknown",
+      "dependency_flags": [
+        "joint_animation_and_collision_refresh",
+        "asset_defined_targets",
+        "asset_defined_flipper_spawn_slots"
+      ],
+      "target_count": null,
+      "target_motion": "requires_asset_and_runtime_validation",
+      "geometry": "requires_asset_extraction",
+      "spawn_coordinates": null,
+      "flipper_presence": "requires_asset_joint_inventory",
+      "evidence": [
+        {
+          "path": "src/melee/gm/gm_1601.c",
+          "line": 146,
+          "symbol_or_text": "{ 0x2D, 0x09 }"
+        },
+        {
+          "path": "src/melee/gr/stage.c",
+          "line": 363,
+          "symbol_or_text": "{ Gr_Kind_TMars, 0, 0 }"
+        },
+        {
+          "path": "src/melee/gr/grtmars.c",
+          "line": 56,
+          "symbol_or_text": "StageData grTMs_StageData"
+        },
+        {
+          "path": "src/melee/ft/forward.h",
+          "line": 140,
+          "symbol_or_text": "CKind_Mars,"
+        }
+      ]
+    },
+    {
+      "selected_character": "CKind_Mewtwo",
+      "selected_character_id": 10,
+      "runtime_character": "CKind_Mewtwo",
+      "runtime_character_id": 10,
+      "normal_css_selectable": true,
+      "reachability": "normal_css",
+      "initial_runtime_note": null,
+      "stage_id": 46,
+      "ground_kind": "Gr_Kind_TMewtwo",
+      "ground_kind_id": 53,
+      "source": "src/melee/gr/grtmewtwo.c",
+      "archive": "GrTMt.dat",
+      "stage_data": "grTMewtwo_StageData",
+      "callbacks_table": "grTMewtwo_StageCallbacks",
+      "initialize_callback": "grTMewtwo_802221DC",
+      "source_complexity_class": "custom_collision_dynamics",
+      "dependency_flags": [
+        "joint_animation_and_collision_refresh",
+        "asset_defined_targets",
+        "asset_defined_flipper_spawn_slots",
+        "custom_collision_dynamics_parameters"
+      ],
+      "target_count": null,
+      "target_motion": "requires_asset_and_runtime_validation",
+      "geometry": "requires_asset_extraction",
+      "spawn_coordinates": null,
+      "flipper_presence": "requires_asset_joint_inventory",
+      "evidence": [
+        {
+          "path": "src/melee/gm/gm_1601.c",
+          "line": 146,
+          "symbol_or_text": "{ 0x2E, 0x0A }"
+        },
+        {
+          "path": "src/melee/gr/stage.c",
+          "line": 364,
+          "symbol_or_text": "{ Gr_Kind_TMewtwo, 0, 0 }"
+        },
+        {
+          "path": "src/melee/gr/grtmewtwo.c",
+          "line": 84,
+          "symbol_or_text": "StageData grTMewtwo_StageData"
+        },
+        {
+          "path": "src/melee/ft/forward.h",
+          "line": 141,
+          "symbol_or_text": "CKind_Mewtwo,"
+        }
+      ]
+    },
+    {
+      "selected_character": "CKind_Ness",
+      "selected_character_id": 11,
+      "runtime_character": "CKind_Ness",
+      "runtime_character_id": 11,
+      "normal_css_selectable": true,
+      "reachability": "normal_css",
+      "initial_runtime_note": null,
+      "stage_id": 47,
+      "ground_kind": "Gr_Kind_TNess",
+      "ground_kind_id": 54,
+      "source": "src/melee/gr/grtness.c",
+      "archive": "GrTNs.dat",
+      "stage_data": "grTNs_StageData",
+      "callbacks_table": "grTNs_StageCallbacks",
+      "initialize_callback": "grTNess_802225D4",
+      "source_complexity_class": "shared_stage_pattern_asset_complexity_unknown",
+      "dependency_flags": [
+        "joint_animation_and_collision_refresh",
+        "asset_defined_targets",
+        "asset_defined_flipper_spawn_slots"
+      ],
+      "target_count": null,
+      "target_motion": "requires_asset_and_runtime_validation",
+      "geometry": "requires_asset_extraction",
+      "spawn_coordinates": null,
+      "flipper_presence": "requires_asset_joint_inventory",
+      "evidence": [
+        {
+          "path": "src/melee/gm/gm_1601.c",
+          "line": 146,
+          "symbol_or_text": "{ 0x2F, 0x0B }"
+        },
+        {
+          "path": "src/melee/gr/stage.c",
+          "line": 364,
+          "symbol_or_text": "{ Gr_Kind_TNess, 0, 0 }"
+        },
+        {
+          "path": "src/melee/gr/grtness.c",
+          "line": 59,
+          "symbol_or_text": "StageData grTNs_StageData"
+        },
+        {
+          "path": "src/melee/ft/forward.h",
+          "line": 142,
+          "symbol_or_text": "CKind_Ness,"
+        }
+      ]
+    },
+    {
+      "selected_character": "CKind_Peach",
+      "selected_character_id": 12,
+      "runtime_character": "CKind_Peach",
+      "runtime_character_id": 12,
+      "normal_css_selectable": true,
+      "reachability": "normal_css",
+      "initial_runtime_note": null,
+      "stage_id": 48,
+      "ground_kind": "Gr_Kind_TPeach",
+      "ground_kind_id": 55,
+      "source": "src/melee/gr/grtpeach.c",
+      "archive": "GrTPe.dat",
+      "stage_data": "grTPe_StageData",
+      "callbacks_table": "grTPe_StageCallbacks",
+      "initialize_callback": "grTPeach_802228B8",
+      "source_complexity_class": "shared_stage_pattern_asset_complexity_unknown",
+      "dependency_flags": [
+        "joint_animation_and_collision_refresh",
+        "asset_defined_targets",
+        "asset_defined_flipper_spawn_slots"
+      ],
+      "target_count": null,
+      "target_motion": "requires_asset_and_runtime_validation",
+      "geometry": "requires_asset_extraction",
+      "spawn_coordinates": null,
+      "flipper_presence": "requires_asset_joint_inventory",
+      "evidence": [
+        {
+          "path": "src/melee/gm/gm_1601.c",
+          "line": 147,
+          "symbol_or_text": "{ 0x30, 0x0C }"
+        },
+        {
+          "path": "src/melee/gr/stage.c",
+          "line": 365,
+          "symbol_or_text": "{ Gr_Kind_TPeach, 0, 0 }"
+        },
+        {
+          "path": "src/melee/gr/grtpeach.c",
+          "line": 70,
+          "symbol_or_text": "StageData grTPe_StageData"
+        },
+        {
+          "path": "src/melee/ft/forward.h",
+          "line": 143,
+          "symbol_or_text": "CKind_Peach,"
+        }
+      ]
+    },
+    {
+      "selected_character": "CKind_Pikachu",
+      "selected_character_id": 13,
+      "runtime_character": "CKind_Pikachu",
+      "runtime_character_id": 13,
+      "normal_css_selectable": true,
+      "reachability": "normal_css",
+      "initial_runtime_note": null,
+      "stage_id": 50,
+      "ground_kind": "Gr_Kind_TPikachu",
+      "ground_kind_id": 57,
+      "source": "src/melee/gr/grtpikachu.c",
+      "archive": "GrTPk.dat",
+      "stage_data": "grTPk_StageData",
+      "callbacks_table": "grTPk_StageCallbacks",
+      "initialize_callback": "grTPikachu_80222E80",
+      "source_complexity_class": "shared_stage_pattern_asset_complexity_unknown",
+      "dependency_flags": [
+        "joint_animation_and_collision_refresh",
+        "asset_defined_targets",
+        "asset_defined_flipper_spawn_slots"
+      ],
+      "target_count": null,
+      "target_motion": "requires_asset_and_runtime_validation",
+      "geometry": "requires_asset_extraction",
+      "spawn_coordinates": null,
+      "flipper_presence": "requires_asset_joint_inventory",
+      "evidence": [
+        {
+          "path": "src/melee/gm/gm_1601.c",
+          "line": 147,
+          "symbol_or_text": "{ 0x32, 0x0D }"
+        },
+        {
+          "path": "src/melee/gr/stage.c",
+          "line": 366,
+          "symbol_or_text": "{ Gr_Kind_TPikachu, 0, 0 }"
+        },
+        {
+          "path": "src/melee/gr/grtpikachu.c",
+          "line": 22,
+          "symbol_or_text": "StageData grTPk_StageData"
+        },
+        {
+          "path": "src/melee/ft/forward.h",
+          "line": 144,
+          "symbol_or_text": "CKind_Pikachu,"
+        }
+      ]
+    },
+    {
+      "selected_character": "CKind_PopoNana",
+      "selected_character_id": 14,
+      "runtime_character": "ChKind_Popo",
+      "runtime_character_id": 32,
+      "normal_css_selectable": true,
+      "reachability": "normal_css",
+      "initial_runtime_note": null,
+      "stage_id": 40,
+      "ground_kind": "Gr_Kind_TIceclimber",
+      "ground_kind_id": 47,
+      "source": "src/melee/gr/grticeclimber.c",
+      "archive": "GrTIc.dat",
+      "stage_data": "grTIc_StageData",
+      "callbacks_table": "stage_callbacks",
+      "initialize_callback": "grTIceClimber_80220F14",
+      "source_complexity_class": "custom_material_objects",
+      "dependency_flags": [
+        "joint_animation_and_collision_refresh",
+        "asset_defined_targets",
+        "asset_defined_flipper_spawn_slots",
+        "material_objects_and_break_callback"
+      ],
+      "target_count": null,
+      "target_motion": "requires_asset_and_runtime_validation",
+      "geometry": "requires_asset_extraction",
+      "spawn_coordinates": null,
+      "flipper_presence": "requires_asset_joint_inventory",
+      "evidence": [
+        {
+          "path": "src/melee/gm/gm_1601.c",
+          "line": 147,
+          "symbol_or_text": "{ 0x28, 0x0E }"
+        },
+        {
+          "path": "src/melee/gr/stage.c",
+          "line": 361,
+          "symbol_or_text": "{ Gr_Kind_TIceclimber, 0, 0 }"
+        },
+        {
+          "path": "src/melee/gr/grticeclimber.c",
+          "line": 68,
+          "symbol_or_text": "StageData grTIc_StageData"
+        },
+        {
+          "path": "src/melee/ft/forward.h",
+          "line": 145,
+          "symbol_or_text": "CKind_PopoNana,"
+        }
+      ]
+    },
+    {
+      "selected_character": "CKind_Purin",
+      "selected_character_id": 15,
+      "runtime_character": "CKind_Purin",
+      "runtime_character_id": 15,
+      "normal_css_selectable": true,
+      "reachability": "normal_css",
+      "initial_runtime_note": null,
+      "stage_id": 51,
+      "ground_kind": "Gr_Kind_TPurin",
+      "ground_kind_id": 58,
+      "source": "src/melee/gr/grtpurin.c",
+      "archive": "GrTPr.dat",
+      "stage_data": "grTPr_StageData",
+      "callbacks_table": "grTPr_StageCallbacks",
+      "initialize_callback": "grTPurin_80223164",
+      "source_complexity_class": "custom_dynamic_collision",
+      "dependency_flags": [
+        "joint_animation_and_collision_refresh",
+        "asset_defined_targets",
+        "asset_defined_flipper_spawn_slots",
+        "custom_collision_dynamics_parameters",
+        "position_gated_collision_joint_activation"
+      ],
+      "target_count": null,
+      "target_motion": "requires_asset_and_runtime_validation",
+      "geometry": "requires_asset_extraction",
+      "spawn_coordinates": null,
+      "flipper_presence": "requires_asset_joint_inventory",
+      "evidence": [
+        {
+          "path": "src/melee/gm/gm_1601.c",
+          "line": 147,
+          "symbol_or_text": "{ 0x33, 0x0F }"
+        },
+        {
+          "path": "src/melee/gr/stage.c",
+          "line": 366,
+          "symbol_or_text": "{ Gr_Kind_TPurin, 0, 0 }"
+        },
+        {
+          "path": "src/melee/gr/grtpurin.c",
+          "line": 25,
+          "symbol_or_text": "StageData grTPr_StageData"
+        },
+        {
+          "path": "src/melee/ft/forward.h",
+          "line": 146,
+          "symbol_or_text": "CKind_Purin,"
+        }
+      ]
+    },
+    {
+      "selected_character": "CKind_Samus",
+      "selected_character_id": 16,
+      "runtime_character": "CKind_Samus",
+      "runtime_character_id": 16,
+      "normal_css_selectable": true,
+      "reachability": "normal_css",
+      "initial_runtime_note": null,
+      "stage_id": 52,
+      "ground_kind": "Gr_Kind_TSamus",
+      "ground_kind_id": 59,
+      "source": "src/melee/gr/grtsamus.c",
+      "archive": "GrTSs.dat",
+      "stage_data": "grTSs_StageData",
+      "callbacks_table": "grTSs_StageCallbacks",
+      "initialize_callback": "grTSamus_OnInit",
+      "source_complexity_class": "shared_stage_pattern_asset_complexity_unknown",
+      "dependency_flags": [
+        "joint_animation_and_collision_refresh",
+        "asset_defined_targets",
+        "asset_defined_flipper_spawn_slots"
+      ],
+      "target_count": null,
+      "target_motion": "requires_asset_and_runtime_validation",
+      "geometry": "requires_asset_extraction",
+      "spawn_coordinates": null,
+      "flipper_presence": "requires_asset_joint_inventory",
+      "evidence": [
+        {
+          "path": "src/melee/gm/gm_1601.c",
+          "line": 148,
+          "symbol_or_text": "{ 0x34, 0x10 }"
+        },
+        {
+          "path": "src/melee/gr/stage.c",
+          "line": 367,
+          "symbol_or_text": "{ Gr_Kind_TSamus, 0, 0 }"
+        },
+        {
+          "path": "src/melee/gr/grtsamus.c",
+          "line": 61,
+          "symbol_or_text": "StageData grTSs_StageData"
+        },
+        {
+          "path": "src/melee/ft/forward.h",
+          "line": 147,
+          "symbol_or_text": "CKind_Samus,"
+        }
+      ]
+    },
+    {
+      "selected_character": "CKind_Yoshi",
+      "selected_character_id": 17,
+      "runtime_character": "CKind_Yoshi",
+      "runtime_character_id": 17,
+      "normal_css_selectable": true,
+      "reachability": "normal_css",
+      "initial_runtime_note": null,
+      "stage_id": 54,
+      "ground_kind": "Gr_Kind_TYoshi",
+      "ground_kind_id": 61,
+      "source": "src/melee/gr/grtyoshi.c",
+      "archive": "GrTYs.dat",
+      "stage_data": "grTYs_StageData",
+      "callbacks_table": "grTYs_StageCallbacks",
+      "initialize_callback": "grTYoshi_OnInit",
+      "source_complexity_class": "shared_stage_pattern_asset_complexity_unknown",
+      "dependency_flags": [
+        "joint_animation_and_collision_refresh",
+        "asset_defined_targets",
+        "asset_defined_flipper_spawn_slots"
+      ],
+      "target_count": null,
+      "target_motion": "requires_asset_and_runtime_validation",
+      "geometry": "requires_asset_extraction",
+      "spawn_coordinates": null,
+      "flipper_presence": "requires_asset_joint_inventory",
+      "evidence": [
+        {
+          "path": "src/melee/gm/gm_1601.c",
+          "line": 148,
+          "symbol_or_text": "{ 0x36, 0x11 }"
+        },
+        {
+          "path": "src/melee/gr/stage.c",
+          "line": 368,
+          "symbol_or_text": "{ Gr_Kind_TYoshi, 0, 0 }"
+        },
+        {
+          "path": "src/melee/gr/grtyoshi.c",
+          "line": 62,
+          "symbol_or_text": "StageData grTYs_StageData"
+        },
+        {
+          "path": "src/melee/ft/forward.h",
+          "line": 148,
+          "symbol_or_text": "CKind_Yoshi,"
+        }
+      ]
+    },
+    {
+      "selected_character": "CKind_Zelda",
+      "selected_character_id": 18,
+      "runtime_character": "CKind_Zelda",
+      "runtime_character_id": 18,
+      "normal_css_selectable": true,
+      "reachability": "normal_css",
+      "initial_runtime_note": "Default character; holding A during initialization swaps Zelda/Sheik without changing selected course.",
+      "stage_id": 55,
+      "ground_kind": "Gr_Kind_TZelda",
+      "ground_kind_id": 62,
+      "source": "src/melee/gr/grtzelda.c",
+      "archive": "GrTZd.dat",
+      "stage_data": "grTZd_StageData",
+      "callbacks_table": "grTZd_StageCallbacks",
+      "initialize_callback": "grTZelda_OnInit",
+      "source_complexity_class": "shared_stage_pattern_asset_complexity_unknown",
+      "dependency_flags": [
+        "joint_animation_and_collision_refresh",
+        "asset_defined_targets",
+        "asset_defined_flipper_spawn_slots"
+      ],
+      "target_count": null,
+      "target_motion": "requires_asset_and_runtime_validation",
+      "geometry": "requires_asset_extraction",
+      "spawn_coordinates": null,
+      "flipper_presence": "requires_asset_joint_inventory",
+      "evidence": [
+        {
+          "path": "src/melee/gm/gm_1601.c",
+          "line": 148,
+          "symbol_or_text": "{ 0x37, 0x12 }"
+        },
+        {
+          "path": "src/melee/gr/stage.c",
+          "line": 368,
+          "symbol_or_text": "{ Gr_Kind_TZelda, 0, 0 }"
+        },
+        {
+          "path": "src/melee/gr/grtzelda.c",
+          "line": 48,
+          "symbol_or_text": "StageData grTZd_StageData"
+        },
+        {
+          "path": "src/melee/ft/forward.h",
+          "line": 149,
+          "symbol_or_text": "CKind_Zelda,"
+        }
+      ]
+    },
+    {
+      "selected_character": "CKind_Seak",
+      "selected_character_id": 19,
+      "runtime_character": "CKind_Seak",
+      "runtime_character_id": 19,
+      "normal_css_selectable": false,
+      "reachability": "forced_or_nonstandard_character_selection",
+      "initial_runtime_note": "Default character; holding A during initialization swaps Zelda/Sheik without changing selected course.",
+      "stage_id": 53,
+      "ground_kind": "Gr_Kind_TSeak",
+      "ground_kind_id": 60,
+      "source": "src/melee/gr/grtseak.c",
+      "archive": "GrTSk.dat",
+      "stage_data": "grTSk_StageData",
+      "callbacks_table": "grTSk_StageCallbacks",
+      "initialize_callback": "grTSeak_OnInit",
+      "source_complexity_class": "shared_stage_pattern_asset_complexity_unknown",
+      "dependency_flags": [
+        "joint_animation_and_collision_refresh",
+        "asset_defined_targets",
+        "asset_defined_flipper_spawn_slots"
+      ],
+      "target_count": null,
+      "target_motion": "requires_asset_and_runtime_validation",
+      "geometry": "requires_asset_extraction",
+      "spawn_coordinates": null,
+      "flipper_presence": "requires_asset_joint_inventory",
+      "evidence": [
+        {
+          "path": "src/melee/gm/gm_1601.c",
+          "line": 148,
+          "symbol_or_text": "{ 0x35, 0x13 }"
+        },
+        {
+          "path": "src/melee/gr/stage.c",
+          "line": 367,
+          "symbol_or_text": "{ Gr_Kind_TSeak, 0, 0 }"
+        },
+        {
+          "path": "src/melee/gr/grtseak.c",
+          "line": 61,
+          "symbol_or_text": "StageData grTSk_StageData"
+        },
+        {
+          "path": "src/melee/ft/forward.h",
+          "line": 150,
+          "symbol_or_text": "CKind_Seak,"
+        }
+      ]
+    },
+    {
+      "selected_character": "CKind_Falco",
+      "selected_character_id": 20,
+      "runtime_character": "CKind_Falco",
+      "runtime_character_id": 20,
+      "normal_css_selectable": true,
+      "reachability": "normal_css",
+      "initial_runtime_note": null,
+      "stage_id": 38,
+      "ground_kind": "Gr_Kind_TFalco",
+      "ground_kind_id": 45,
+      "source": "src/melee/gr/grtfalco.c",
+      "archive": "GrTFc.dat",
+      "stage_data": "grTFc_StageData",
+      "callbacks_table": "grTFc_803E8918",
+      "initialize_callback": "grTFalco_802207F4",
+      "source_complexity_class": "custom_collision_dynamics",
+      "dependency_flags": [
+        "joint_animation_and_collision_refresh",
+        "asset_defined_targets",
+        "asset_defined_flipper_spawn_slots",
+        "custom_collision_dynamics_parameters"
+      ],
+      "target_count": null,
+      "target_motion": "requires_asset_and_runtime_validation",
+      "geometry": "requires_asset_extraction",
+      "spawn_coordinates": null,
+      "flipper_presence": "requires_asset_joint_inventory",
+      "evidence": [
+        {
+          "path": "src/melee/gm/gm_1601.c",
+          "line": 149,
+          "symbol_or_text": "{ 0x26, 0x14 }"
+        },
+        {
+          "path": "src/melee/gr/stage.c",
+          "line": 360,
+          "symbol_or_text": "{ Gr_Kind_TFalco, 0, 0 }"
+        },
+        {
+          "path": "src/melee/gr/grtfalco.c",
+          "line": 63,
+          "symbol_or_text": "StageData grTFc_StageData"
+        },
+        {
+          "path": "src/melee/ft/forward.h",
+          "line": 151,
+          "symbol_or_text": "CKind_Falco,"
+        }
+      ]
+    },
+    {
+      "selected_character": "CKind_CLink",
+      "selected_character_id": 21,
+      "runtime_character": "CKind_CLink",
+      "runtime_character_id": 21,
+      "normal_css_selectable": true,
+      "reachability": "normal_css",
+      "initial_runtime_note": null,
+      "stage_id": 35,
+      "ground_kind": "Gr_Kind_TClink",
+      "ground_kind_id": 42,
+      "source": "src/melee/gr/grtclink.c",
+      "archive": "GrTCl.dat",
+      "stage_data": "grTCLink_StageData",
+      "callbacks_table": "grTCLink_StageCallbacks",
+      "initialize_callback": "grTCLink_8021FF48",
+      "source_complexity_class": "shared_stage_pattern_asset_complexity_unknown",
+      "dependency_flags": [
+        "joint_animation_and_collision_refresh",
+        "asset_defined_targets",
+        "asset_defined_flipper_spawn_slots"
+      ],
+      "target_count": null,
+      "target_motion": "requires_asset_and_runtime_validation",
+      "geometry": "requires_asset_extraction",
+      "spawn_coordinates": null,
+      "flipper_presence": "requires_asset_joint_inventory",
+      "evidence": [
+        {
+          "path": "src/melee/gm/gm_1601.c",
+          "line": 149,
+          "symbol_or_text": "{ 0x23, 0x15 }"
+        },
+        {
+          "path": "src/melee/gr/stage.c",
+          "line": 358,
+          "symbol_or_text": "{ Gr_Kind_TClink, 0, 0 }"
+        },
+        {
+          "path": "src/melee/gr/grtclink.c",
+          "line": 37,
+          "symbol_or_text": "StageData grTCLink_StageData"
+        },
+        {
+          "path": "src/melee/ft/forward.h",
+          "line": 152,
+          "symbol_or_text": "CKind_CLink,"
+        }
+      ]
+    },
+    {
+      "selected_character": "CKind_DrMario",
+      "selected_character_id": 22,
+      "runtime_character": "CKind_DrMario",
+      "runtime_character_id": 22,
+      "normal_css_selectable": true,
+      "reachability": "normal_css",
+      "initial_runtime_note": null,
+      "stage_id": 37,
+      "ground_kind": "Gr_Kind_TDrmario",
+      "ground_kind_id": 44,
+      "source": "src/melee/gr/grtdrmario.c",
+      "archive": "GrTDr.dat",
+      "stage_data": "grTDr_StageData",
+      "callbacks_table": "grTDr_StageCallbacks",
+      "initialize_callback": "grtDrMario_80220510",
+      "source_complexity_class": "shared_stage_pattern_asset_complexity_unknown",
+      "dependency_flags": [
+        "joint_animation_and_collision_refresh",
+        "asset_defined_targets",
+        "asset_defined_flipper_spawn_slots"
+      ],
+      "target_count": null,
+      "target_motion": "requires_asset_and_runtime_validation",
+      "geometry": "requires_asset_extraction",
+      "spawn_coordinates": null,
+      "flipper_presence": "requires_asset_joint_inventory",
+      "evidence": [
+        {
+          "path": "src/melee/gm/gm_1601.c",
+          "line": 149,
+          "symbol_or_text": "{ 0x25, 0x16 }"
+        },
+        {
+          "path": "src/melee/gr/stage.c",
+          "line": 359,
+          "symbol_or_text": "{ Gr_Kind_TDrmario, 0, 0 }"
+        },
+        {
+          "path": "src/melee/gr/grtdrmario.c",
+          "line": 61,
+          "symbol_or_text": "StageData grTDr_StageData"
+        },
+        {
+          "path": "src/melee/ft/forward.h",
+          "line": 153,
+          "symbol_or_text": "CKind_DrMario,"
+        }
+      ]
+    },
+    {
+      "selected_character": "CKind_Emblem",
+      "selected_character_id": 23,
+      "runtime_character": "CKind_Emblem",
+      "runtime_character_id": 23,
+      "normal_css_selectable": true,
+      "reachability": "normal_css",
+      "initial_runtime_note": null,
+      "stage_id": 57,
+      "ground_kind": "Gr_Kind_TEmblem",
+      "ground_kind_id": 64,
+      "source": "src/melee/gr/grtemblem.c",
+      "archive": "GrTFe.dat",
+      "stage_data": "grTFe_StageData",
+      "callbacks_table": "grTFe_StageCallbacks",
+      "initialize_callback": "grTRoy_802243F8",
+      "source_complexity_class": "shared_stage_pattern_asset_complexity_unknown",
+      "dependency_flags": [
+        "joint_animation_and_collision_refresh",
+        "asset_defined_targets",
+        "asset_defined_flipper_spawn_slots"
+      ],
+      "target_count": null,
+      "target_motion": "requires_asset_and_runtime_validation",
+      "geometry": "requires_asset_extraction",
+      "spawn_coordinates": null,
+      "flipper_presence": "requires_asset_joint_inventory",
+      "evidence": [
+        {
+          "path": "src/melee/gm/gm_1601.c",
+          "line": 149,
+          "symbol_or_text": "{ 0x39, 0x17 }"
+        },
+        {
+          "path": "src/melee/gr/stage.c",
+          "line": 369,
+          "symbol_or_text": "{ Gr_Kind_TEmblem, 0, 0 }"
+        },
+        {
+          "path": "src/melee/gr/grtemblem.c",
+          "line": 62,
+          "symbol_or_text": "StageData grTFe_StageData"
+        },
+        {
+          "path": "src/melee/ft/forward.h",
+          "line": 154,
+          "symbol_or_text": "CKind_Emblem,"
+        }
+      ]
+    },
+    {
+      "selected_character": "CKind_Pichu",
+      "selected_character_id": 24,
+      "runtime_character": "CKind_Pichu",
+      "runtime_character_id": 24,
+      "normal_css_selectable": true,
+      "reachability": "normal_css",
+      "initial_runtime_note": null,
+      "stage_id": 49,
+      "ground_kind": "Gr_Kind_TPichu",
+      "ground_kind_id": 56,
+      "source": "src/melee/gr/grtpichu.c",
+      "archive": "GrTPc.dat",
+      "stage_data": "grTPc_StageData",
+      "callbacks_table": "grTPc_StageCallbacks",
+      "initialize_callback": "grTPichu_80222B9C",
+      "source_complexity_class": "shared_stage_pattern_asset_complexity_unknown",
+      "dependency_flags": [
+        "joint_animation_and_collision_refresh",
+        "asset_defined_targets",
+        "asset_defined_flipper_spawn_slots"
+      ],
+      "target_count": null,
+      "target_motion": "requires_asset_and_runtime_validation",
+      "geometry": "requires_asset_extraction",
+      "spawn_coordinates": null,
+      "flipper_presence": "requires_asset_joint_inventory",
+      "evidence": [
+        {
+          "path": "src/melee/gm/gm_1601.c",
+          "line": 150,
+          "symbol_or_text": "{ 0x31, 0x18 }"
+        },
+        {
+          "path": "src/melee/gr/stage.c",
+          "line": 365,
+          "symbol_or_text": "{ Gr_Kind_TPichu, 0, 0 }"
+        },
+        {
+          "path": "src/melee/gr/grtpichu.c",
+          "line": 61,
+          "symbol_or_text": "StageData grTPc_StageData"
+        },
+        {
+          "path": "src/melee/ft/forward.h",
+          "line": 155,
+          "symbol_or_text": "CKind_Pichu,"
+        }
+      ]
+    },
+    {
+      "selected_character": "CKind_Ganon",
+      "selected_character_id": 25,
+      "runtime_character": "CKind_Ganon",
+      "runtime_character_id": 25,
+      "normal_css_selectable": true,
+      "reachability": "normal_css",
+      "initial_runtime_note": null,
+      "stage_id": 58,
+      "ground_kind": "Gr_Kind_TGanon",
+      "ground_kind_id": 65,
+      "source": "src/melee/gr/grtganon.c",
+      "archive": "GrTGn.dat",
+      "stage_data": "grTGn_StageData",
+      "callbacks_table": "grTGn_StageCallbacks",
+      "initialize_callback": "grTGanon_802246DC",
+      "source_complexity_class": "custom_collision_dynamics",
+      "dependency_flags": [
+        "joint_animation_and_collision_refresh",
+        "asset_defined_targets",
+        "asset_defined_flipper_spawn_slots",
+        "custom_collision_dynamics_parameters"
+      ],
+      "target_count": null,
+      "target_motion": "requires_asset_and_runtime_validation",
+      "geometry": "requires_asset_extraction",
+      "spawn_coordinates": null,
+      "flipper_presence": "requires_asset_joint_inventory",
+      "evidence": [
+        {
+          "path": "src/melee/gm/gm_1601.c",
+          "line": 150,
+          "symbol_or_text": "{ 0x3A, 0x19 }"
+        },
+        {
+          "path": "src/melee/gr/stage.c",
+          "line": 370,
+          "symbol_or_text": "{ Gr_Kind_TGanon, 0, 0 }"
+        },
+        {
+          "path": "src/melee/gr/grtganon.c",
+          "line": 25,
+          "symbol_or_text": "StageData grTGn_StageData"
+        },
+        {
+          "path": "src/melee/ft/forward.h",
+          "line": 156,
+          "symbol_or_text": "CKind_Ganon,"
+        }
+      ]
+    }
+  ]
+}

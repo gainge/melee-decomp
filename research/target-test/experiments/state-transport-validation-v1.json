@@ -1,0 +1,1159 @@
+{
+  "schema_version": 1,
+  "status": "direct_ui_save_misses_requested_completed_boundary",
+  "scope": "Pinned modern Dolphin save/load transport at neutral tick100; not snapshot or branching qualification",
+  "runs": {
+    "state-transport-01": {
+      "metadata": {
+        "status": "rejected",
+        "scope": "original DOL paired Pichu input/state capture; bounded reference validation",
+        "pause_ms": 0,
+        "connected_requested": true,
+        "fixed_rtc": true,
+        "advance_mode": "Continue",
+        "cpu_core": 1,
+        "cpu_thread": false,
+        "debugger_cli": true,
+        "port": 55121,
+        "initial_save_sha256": "0a7e84b44f322e8975ab0127d586dc7b377345501353548df0948428cf3a914e",
+        "movie_sha256": "e971428038fd018cdbb9a23388311b963e966430a80ce48200c15095ef449035",
+        "dolphin_sha256": "7a9841c862e076403edce5ca13d8ff985a70a80293baa38c825d22c685b157d2",
+        "script_sha256": "16d21b1cc3000e4157219a26dfe44106979f1353fb82a81d917c816b12764c3d",
+        "schema_version": 2,
+        "runner_version": "state-transport-v1",
+        "stable_executable": "C:\\Users\\gaing\\Documents\\GitHub\\melee-decomp\\research\\target-test\\local\\dolphin-stable\\5.0-21460-7a9841c8\\Dolphin.exe",
+        "user_directory": "C:\\Users\\gaing\\Documents\\GitHub\\melee-decomp\\research\\target-test\\local\\gdb-r21\\state-transport-01\\User",
+        "working_directory": "C:\\Users\\gaing\\Documents\\GitHub\\melee-decomp\\research\\target-test\\local\\gdb-r21\\state-transport-01\\work",
+        "temp_directory": "C:\\Users\\gaing\\Documents\\GitHub\\melee-decomp\\research\\target-test\\local\\gdb-r21\\state-transport-01\\temp",
+        "support_sha256": "15107c0b47b284367b9d593da7711557df7aeb3fb66f32f1d54dfd5ce6383a5c",
+        "background_settings": {
+          "PauseOnFocusLost": false,
+          "BackgroundInput": true
+        },
+        "autoupdate_track": "",
+        "operator_prompt_policy": "Leave any firewall prompt untouched; only owned Dolphin save/load menus invoked; no prompt interaction or firewall mutation",
+        "launch_arguments": "-d -u \"C:\\Users\\gaing\\Documents\\GitHub\\melee-decomp\\research\\target-test\\local\\gdb-r21\\state-transport-01\\User\" -e \"C:\\Users\\gaing\\Desktop\\Gaming\\ISOs\\Super Smash Bros. Melee (USA) (v1.02).iso\" -m \"C:\\Users\\gaing\\Documents\\GitHub\\melee-decomp\\research\\target-test\\local\\gdb-r21\\state-transport-01\\input.dtm\"",
+        "tick_budget": 100,
+        "state_ui_sha256": "4e5dc0ecdac0b68902f11b433249f96cd9c4143b50e24a5746a0d11c9178842b",
+        "state_transport": {
+          "scope": "Save/load transport capability; no closure claim",
+          "observations": [
+            {
+              "label": "completed_boundary_before_save",
+              "utc": "2026-09-12T15:35:52.9090560Z",
+              "pc": "801A4FF0",
+              "counters": "000000640000006300000064",
+              "files": []
+            },
+            {
+              "label": "save_requested_halted_five_seconds",
+              "utc": "2026-09-12T15:35:58.9438599Z",
+              "pc": "801A4FF0",
+              "counters": "000000640000006300000064",
+              "files": []
+            },
+            {
+              "label": "after_save_release_step",
+              "utc": "2026-09-12T15:35:58.9719247Z",
+              "pc": "8037E23C",
+              "counters": "000000640000006300000064",
+              "files": [
+                {
+                  "Name": "GALE01.s0132096.tmp",
+                  "Length": 0,
+                  "LastWriteTimeUtc": "/Date(1789227358969)/"
+                }
+              ]
+            }
+          ],
+          "q_supported": "swbreak+;hwbreak+",
+          "q_rcmd_help": "",
+          "save_release_step": "T0540:8037e23c;01:804eeaf8;"
+        },
+        "stop_condition": "tick_budget",
+        "first_hud_tick": null,
+        "first_timer_tick": null,
+        "stop_wait_seconds": 120,
+        "started_utc": "2026-09-12T15:32:42.2284708Z",
+        "process_id": 10776,
+        "listener_before_connect": [
+          {
+            "LocalAddress": "0.0.0.0",
+            "LocalPort": 55121,
+            "OwningProcess": 10776,
+            "State": 2
+          }
+        ],
+        "debugger_connection": {
+          "local": "127.0.0.1:49763",
+          "remote": "127.0.0.1:55121"
+        },
+        "initial_stop": "T0f40:8000522c;01:81566550;",
+        "initial_pc": "8000522C",
+        "max_navigation_seconds": 600,
+        "scene_entries": [
+          {
+            "route": "28002d000000",
+            "pc": "801a4d34"
+          },
+          {
+            "route": "181828000000",
+            "pc": "801a4d34"
+          },
+          {
+            "route": "000018000000",
+            "pc": "801a4d34"
+          },
+          {
+            "route": "010100000000",
+            "pc": "801a4d34"
+          }
+        ],
+        "target_test_entry": "0f0f01000000",
+        "course_setup": "0f0f01010000",
+        "capture_status": "pichu_paired_input_capture_pass",
+        "error": "UI helper failed",
+        "timeout_interrupt": "T0540:8037e23c;01:804eeaf8;",
+        "failure_route": "0F0F01010000",
+        "stable_installation_unchanged": true,
+        "original_save_sha256_after": "0a7e84b44f322e8975ab0127d586dc7b377345501353548df0948428cf3a914e",
+        "finished_utc": "2026-09-12T15:36:08.5989467Z",
+        "runtime_closed": true
+      },
+      "audit": {
+        "transitions": {
+          "first_hud_tick": null,
+          "first_timer_tick": null,
+          "first_input_reset_gate_clear_tick": 85
+        },
+        "edges": {
+          "press_ticks": [],
+          "hold_ticks": [],
+          "release_ticks": []
+        },
+        "capture_audit_projection": {
+          "raw_event_range_half_open": [
+            0,
+            11712
+          ],
+          "status_taken_from": "capture_status",
+          "transport_suffix_excluded": true,
+          "reason": "Frozen successful-capture auditor has no schema for transport commands; raw files unchanged."
+        },
+        "listener_addresses": [
+          "0.0.0.0"
+        ],
+        "windows_security_visible_stages": [],
+        "dolphin_unfocused_stages": [
+          "launch_requested",
+          "process_started",
+          "scene_entry",
+          "scene_entry",
+          "scene_entry",
+          "scene_entry",
+          "target_test_entry",
+          "course_setup",
+          "capture_complete",
+          "runtime_closed"
+        ],
+        "update_window_observed": false,
+        "stable_installation_file_count": 2341,
+        "external_state": {
+          "default_roaming_config_equal": true,
+          "dolphin_registry_equal": true,
+          "cache_metadata_changes": {
+            "NVIDIA\\DXCache": {
+              "field": ".files[106].modified_utc",
+              "left": "2026-09-12T15:20:34.9540000Z",
+              "right": "2026-09-12T15:36:04.2860000Z"
+            }
+          }
+        },
+        "stable_path_firewall_rules_before": [
+          {
+            "action": "Allow",
+            "enabled": "True",
+            "display_name": "dolphin.exe",
+            "profile": "Public",
+            "direction": "Inbound",
+            "name": "TCP Query User{DF383576-0C16-4E05-9635-96D5842E50A2}C:\\users\\gaing\\documents\\github\\melee-decomp\\research\\target-test\\local\\dolphin-stable\\5.0-21460-7a9841c8\\dolphin.exe",
+            "addresses": [
+              {
+                "LocalAddress": "Any",
+                "RemoteAddress": "Any"
+              }
+            ],
+            "ports": [
+              {
+                "Protocol": "TCP",
+                "LocalPort": "Any",
+                "RemotePort": "Any"
+              }
+            ],
+            "program": "C:\\users\\gaing\\documents\\github\\melee-decomp\\research\\target-test\\local\\dolphin-stable\\5.0-21460-7a9841c8\\dolphin.exe"
+          },
+          {
+            "action": "Allow",
+            "enabled": "True",
+            "display_name": "dolphin.exe",
+            "profile": "Public",
+            "direction": "Inbound",
+            "name": "UDP Query User{CBF1F221-9CA4-40C5-8C7E-0AEF3287E5B5}C:\\users\\gaing\\documents\\github\\melee-decomp\\research\\target-test\\local\\dolphin-stable\\5.0-21460-7a9841c8\\dolphin.exe",
+            "addresses": [
+              {
+                "LocalAddress": "Any",
+                "RemoteAddress": "Any"
+              }
+            ],
+            "ports": [
+              {
+                "Protocol": "UDP",
+                "LocalPort": "Any",
+                "RemotePort": "Any"
+              }
+            ],
+            "program": "C:\\users\\gaing\\documents\\github\\melee-decomp\\research\\target-test\\local\\dolphin-stable\\5.0-21460-7a9841c8\\dolphin.exe"
+          }
+        ],
+        "stable_path_firewall_rules_after": [
+          {
+            "action": "Allow",
+            "enabled": "True",
+            "display_name": "dolphin.exe",
+            "profile": "Public",
+            "direction": "Inbound",
+            "name": "TCP Query User{DF383576-0C16-4E05-9635-96D5842E50A2}C:\\users\\gaing\\documents\\github\\melee-decomp\\research\\target-test\\local\\dolphin-stable\\5.0-21460-7a9841c8\\dolphin.exe",
+            "addresses": [
+              {
+                "LocalAddress": "Any",
+                "RemoteAddress": "Any"
+              }
+            ],
+            "ports": [
+              {
+                "Protocol": "TCP",
+                "LocalPort": "Any",
+                "RemotePort": "Any"
+              }
+            ],
+            "program": "C:\\users\\gaing\\documents\\github\\melee-decomp\\research\\target-test\\local\\dolphin-stable\\5.0-21460-7a9841c8\\dolphin.exe"
+          },
+          {
+            "action": "Allow",
+            "enabled": "True",
+            "display_name": "dolphin.exe",
+            "profile": "Public",
+            "direction": "Inbound",
+            "name": "UDP Query User{CBF1F221-9CA4-40C5-8C7E-0AEF3287E5B5}C:\\users\\gaing\\documents\\github\\melee-decomp\\research\\target-test\\local\\dolphin-stable\\5.0-21460-7a9841c8\\dolphin.exe",
+            "addresses": [
+              {
+                "LocalAddress": "Any",
+                "RemoteAddress": "Any"
+              }
+            ],
+            "ports": [
+              {
+                "Protocol": "UDP",
+                "LocalPort": "Any",
+                "RemotePort": "Any"
+              }
+            ],
+            "program": "C:\\users\\gaing\\documents\\github\\melee-decomp\\research\\target-test\\local\\dolphin-stable\\5.0-21460-7a9841c8\\dolphin.exe"
+          }
+        ],
+        "accepted_neutral_prefix_all_fields_equal": true
+      },
+      "saved_file_inspection": {
+        "state_sha256": "b0d73865ae92d9826a6566bf5b9b0dc69fa90bd4ba2bb222c923e3c2ec18d255",
+        "state_version": 167,
+        "version_string": "Dolphin 5.0-21460",
+        "compression": "LZ4",
+        "decoder": "liblz4.so.1",
+        "uncompressed_size": 109612620,
+        "payload_sha256": "0880dd602e363a2b9d47d306f59ac7930f1f6d214a0fc9de241ac58cddecb1ae",
+        "memory_sizes": {
+          "mem1": 25165824,
+          "mem2": 67108864
+        },
+        "movie": {
+          "frame": 1983,
+          "byte": 31448,
+          "lag_count": 1,
+          "input_count": 3931,
+          "polled": true,
+          "tick_count_at_last_input": 0
+        },
+        "scope": "Pinned file header and Movie prefix only; no full-state closure claim"
+      },
+      "runner_command_windows": "powershell.exe -NoProfile -ExecutionPolicy Bypass -File \"C:\\Users\\gaing\\Documents\\GitHub\\melee-decomp\\research\\target-test\\scripts\\run_gdb_state_transport_v1.ps1\" -Trial state-transport-01 -Connected -FixedRTC -CPUCore 1 -Count 100 -MaxSeconds 600 -StopWaitSeconds 120",
+      "sample_count": 100,
+      "samples_path": "local/gdb-r21/state-transport-01/result.json"
+    },
+    "state-transport-02": {
+      "metadata": {
+        "status": "rejected",
+        "scope": "original DOL paired Pichu input/state capture; bounded reference validation",
+        "pause_ms": 0,
+        "connected_requested": true,
+        "fixed_rtc": true,
+        "advance_mode": "Continue",
+        "cpu_core": 1,
+        "cpu_thread": false,
+        "debugger_cli": true,
+        "port": 55121,
+        "initial_save_sha256": "0a7e84b44f322e8975ab0127d586dc7b377345501353548df0948428cf3a914e",
+        "movie_sha256": "e971428038fd018cdbb9a23388311b963e966430a80ce48200c15095ef449035",
+        "dolphin_sha256": "7a9841c862e076403edce5ca13d8ff985a70a80293baa38c825d22c685b157d2",
+        "script_sha256": "19bb18c40b094fa4800cfd76b7f54e424622b8d74b72a15a702a705d4522d75c",
+        "schema_version": 2,
+        "runner_version": "state-transport-v2",
+        "stable_executable": "C:\\Users\\gaing\\Documents\\GitHub\\melee-decomp\\research\\target-test\\local\\dolphin-stable\\5.0-21460-7a9841c8\\Dolphin.exe",
+        "user_directory": "C:\\Users\\gaing\\Documents\\GitHub\\melee-decomp\\research\\target-test\\local\\gdb-r21\\state-transport-02\\User",
+        "working_directory": "C:\\Users\\gaing\\Documents\\GitHub\\melee-decomp\\research\\target-test\\local\\gdb-r21\\state-transport-02\\work",
+        "temp_directory": "C:\\Users\\gaing\\Documents\\GitHub\\melee-decomp\\research\\target-test\\local\\gdb-r21\\state-transport-02\\temp",
+        "support_sha256": "15107c0b47b284367b9d593da7711557df7aeb3fb66f32f1d54dfd5ce6383a5c",
+        "background_settings": {
+          "PauseOnFocusLost": false,
+          "BackgroundInput": true
+        },
+        "autoupdate_track": "",
+        "operator_prompt_policy": "Leave any firewall prompt untouched; only owned Dolphin save/load menus invoked; no prompt interaction or firewall mutation",
+        "launch_arguments": "-d -u \"C:\\Users\\gaing\\Documents\\GitHub\\melee-decomp\\research\\target-test\\local\\gdb-r21\\state-transport-02\\User\" -e \"C:\\Users\\gaing\\Desktop\\Gaming\\ISOs\\Super Smash Bros. Melee (USA) (v1.02).iso\" -m \"C:\\Users\\gaing\\Documents\\GitHub\\melee-decomp\\research\\target-test\\local\\gdb-r21\\state-transport-02\\input.dtm\"",
+        "tick_budget": 100,
+        "state_ui_sha256": "4e5dc0ecdac0b68902f11b433249f96cd9c4143b50e24a5746a0d11c9178842b",
+        "state_transport": {
+          "scope": "Save/load transport capability; no closure claim",
+          "observations": [
+            {
+              "label": "completed_boundary_before_save",
+              "utc": "2026-09-12T15:40:42.5428532Z",
+              "pc": "801A4FF0",
+              "counters": "000000640000006300000064",
+              "files": []
+            },
+            {
+              "label": "save_requested_halted_five_seconds",
+              "utc": "2026-09-12T15:40:48.4885187Z",
+              "pc": "801A4FF0",
+              "counters": "000000640000006300000064",
+              "files": []
+            },
+            {
+              "label": "after_save_release_step",
+              "utc": "2026-09-12T15:40:48.5175774Z",
+              "pc": "8037E23C",
+              "counters": "000000640000006300000064",
+              "files": [
+                {
+                  "Name": "GALE01.s0125324.tmp",
+                  "Length": 0,
+                  "LastWriteTimeUtc": "/Date(1789227648513)/"
+                }
+              ]
+            },
+            {
+              "label": "ui_helper_exit",
+              "utc": "2026-09-12T15:40:48.7417078Z",
+              "exit_code": 0
+            }
+          ],
+          "q_supported": "swbreak+;hwbreak+",
+          "q_rcmd_help": "",
+          "save_release_step": "T0540:8037e23c;01:804eeaf8;"
+        },
+        "stop_condition": "tick_budget",
+        "first_hud_tick": null,
+        "first_timer_tick": null,
+        "stop_wait_seconds": 120,
+        "started_utc": "2026-09-12T15:37:35.7358567Z",
+        "process_id": 25016,
+        "listener_before_connect": [
+          {
+            "LocalAddress": "0.0.0.0",
+            "LocalPort": 55121,
+            "OwningProcess": 25016,
+            "State": 2
+          }
+        ],
+        "debugger_connection": {
+          "local": "127.0.0.1:50874",
+          "remote": "127.0.0.1:55121"
+        },
+        "initial_stop": "T0f40:8000522c;01:81566550;",
+        "initial_pc": "8000522C",
+        "max_navigation_seconds": 600,
+        "scene_entries": [
+          {
+            "route": "28002d000000",
+            "pc": "801a4d34"
+          },
+          {
+            "route": "181828000000",
+            "pc": "801a4d34"
+          },
+          {
+            "route": "000018000000",
+            "pc": "801a4d34"
+          },
+          {
+            "route": "010100000000",
+            "pc": "801a4d34"
+          }
+        ],
+        "target_test_entry": "0f0f01000000",
+        "course_setup": "0f0f01010000",
+        "capture_status": "pichu_paired_input_capture_pass",
+        "error": "UI helper lacks completion evidence",
+        "timeout_interrupt": "T0540:8037e23c;01:804eeaf8;",
+        "failure_route": "0F0F01010000",
+        "stable_installation_unchanged": true,
+        "original_save_sha256_after": "0a7e84b44f322e8975ab0127d586dc7b377345501353548df0948428cf3a914e",
+        "finished_utc": "2026-09-12T15:40:57.9590040Z",
+        "runtime_closed": true
+      },
+      "audit": {
+        "transitions": {
+          "first_hud_tick": null,
+          "first_timer_tick": null,
+          "first_input_reset_gate_clear_tick": 85
+        },
+        "edges": {
+          "press_ticks": [],
+          "hold_ticks": [],
+          "release_ticks": []
+        },
+        "capture_audit_projection": {
+          "raw_event_range_half_open": [
+            0,
+            11712
+          ],
+          "status_taken_from": "capture_status",
+          "transport_suffix_excluded": true,
+          "reason": "Frozen successful-capture auditor has no schema for transport commands; raw files unchanged."
+        },
+        "listener_addresses": [
+          "0.0.0.0"
+        ],
+        "windows_security_visible_stages": [],
+        "dolphin_unfocused_stages": [
+          "launch_requested",
+          "process_started",
+          "course_setup",
+          "capture_complete",
+          "runtime_closed"
+        ],
+        "update_window_observed": false,
+        "stable_installation_file_count": 2341,
+        "external_state": {
+          "default_roaming_config_equal": true,
+          "dolphin_registry_equal": true,
+          "cache_metadata_changes": {
+            "NVIDIA\\DXCache": {
+              "field": ".files[106].modified_utc",
+              "left": "2026-09-12T15:36:04.2860000Z",
+              "right": "2026-09-12T15:40:53.8300000Z"
+            }
+          }
+        },
+        "stable_path_firewall_rules_before": [
+          {
+            "action": "Allow",
+            "enabled": "True",
+            "display_name": "dolphin.exe",
+            "profile": "Public",
+            "direction": "Inbound",
+            "name": "TCP Query User{DF383576-0C16-4E05-9635-96D5842E50A2}C:\\users\\gaing\\documents\\github\\melee-decomp\\research\\target-test\\local\\dolphin-stable\\5.0-21460-7a9841c8\\dolphin.exe",
+            "addresses": [
+              {
+                "LocalAddress": "Any",
+                "RemoteAddress": "Any"
+              }
+            ],
+            "ports": [
+              {
+                "Protocol": "TCP",
+                "LocalPort": "Any",
+                "RemotePort": "Any"
+              }
+            ],
+            "program": "C:\\users\\gaing\\documents\\github\\melee-decomp\\research\\target-test\\local\\dolphin-stable\\5.0-21460-7a9841c8\\dolphin.exe"
+          },
+          {
+            "action": "Allow",
+            "enabled": "True",
+            "display_name": "dolphin.exe",
+            "profile": "Public",
+            "direction": "Inbound",
+            "name": "UDP Query User{CBF1F221-9CA4-40C5-8C7E-0AEF3287E5B5}C:\\users\\gaing\\documents\\github\\melee-decomp\\research\\target-test\\local\\dolphin-stable\\5.0-21460-7a9841c8\\dolphin.exe",
+            "addresses": [
+              {
+                "LocalAddress": "Any",
+                "RemoteAddress": "Any"
+              }
+            ],
+            "ports": [
+              {
+                "Protocol": "UDP",
+                "LocalPort": "Any",
+                "RemotePort": "Any"
+              }
+            ],
+            "program": "C:\\users\\gaing\\documents\\github\\melee-decomp\\research\\target-test\\local\\dolphin-stable\\5.0-21460-7a9841c8\\dolphin.exe"
+          }
+        ],
+        "stable_path_firewall_rules_after": [
+          {
+            "action": "Allow",
+            "enabled": "True",
+            "display_name": "dolphin.exe",
+            "profile": "Public",
+            "direction": "Inbound",
+            "name": "TCP Query User{DF383576-0C16-4E05-9635-96D5842E50A2}C:\\users\\gaing\\documents\\github\\melee-decomp\\research\\target-test\\local\\dolphin-stable\\5.0-21460-7a9841c8\\dolphin.exe",
+            "addresses": [
+              {
+                "LocalAddress": "Any",
+                "RemoteAddress": "Any"
+              }
+            ],
+            "ports": [
+              {
+                "Protocol": "TCP",
+                "LocalPort": "Any",
+                "RemotePort": "Any"
+              }
+            ],
+            "program": "C:\\users\\gaing\\documents\\github\\melee-decomp\\research\\target-test\\local\\dolphin-stable\\5.0-21460-7a9841c8\\dolphin.exe"
+          },
+          {
+            "action": "Allow",
+            "enabled": "True",
+            "display_name": "dolphin.exe",
+            "profile": "Public",
+            "direction": "Inbound",
+            "name": "UDP Query User{CBF1F221-9CA4-40C5-8C7E-0AEF3287E5B5}C:\\users\\gaing\\documents\\github\\melee-decomp\\research\\target-test\\local\\dolphin-stable\\5.0-21460-7a9841c8\\dolphin.exe",
+            "addresses": [
+              {
+                "LocalAddress": "Any",
+                "RemoteAddress": "Any"
+              }
+            ],
+            "ports": [
+              {
+                "Protocol": "UDP",
+                "LocalPort": "Any",
+                "RemotePort": "Any"
+              }
+            ],
+            "program": "C:\\users\\gaing\\documents\\github\\melee-decomp\\research\\target-test\\local\\dolphin-stable\\5.0-21460-7a9841c8\\dolphin.exe"
+          }
+        ],
+        "accepted_neutral_prefix_all_fields_equal": true
+      },
+      "saved_file_inspection": {
+        "state_sha256": "a98cc45a6b6acda28678a5b87d3063b8b08240409a83eb7dd34815b045bdc2d8",
+        "state_version": 167,
+        "version_string": "Dolphin 5.0-21460",
+        "compression": "LZ4",
+        "decoder": "liblz4.so.1",
+        "uncompressed_size": 109612620,
+        "payload_sha256": "009d7cbd3278c8b2d9f2402338d5ee7a6441fca72d92d56be4044780a8ec0932",
+        "memory_sizes": {
+          "mem1": 25165824,
+          "mem2": 67108864
+        },
+        "movie": {
+          "frame": 1983,
+          "byte": 31448,
+          "lag_count": 1,
+          "input_count": 3931,
+          "polled": true,
+          "tick_count_at_last_input": 0
+        },
+        "scope": "Pinned file header and Movie prefix only; no full-state closure claim"
+      },
+      "runner_command_windows": "powershell.exe -NoProfile -ExecutionPolicy Bypass -File \"C:\\Users\\gaing\\Documents\\GitHub\\melee-decomp\\research\\target-test\\scripts\\run_gdb_state_transport_v2.ps1\" -Trial state-transport-02 -Connected -FixedRTC -CPUCore 1 -Count 100 -MaxSeconds 600 -StopWaitSeconds 120",
+      "sample_count": 100,
+      "samples_path": "local/gdb-r21/state-transport-02/result.json"
+    },
+    "state-transport-03": {
+      "metadata": {
+        "status": "state_transport_observed",
+        "scope": "original DOL paired Pichu input/state capture; bounded reference validation",
+        "pause_ms": 0,
+        "connected_requested": true,
+        "fixed_rtc": true,
+        "advance_mode": "Continue",
+        "cpu_core": 1,
+        "cpu_thread": false,
+        "debugger_cli": true,
+        "port": 55121,
+        "initial_save_sha256": "0a7e84b44f322e8975ab0127d586dc7b377345501353548df0948428cf3a914e",
+        "movie_sha256": "e971428038fd018cdbb9a23388311b963e966430a80ce48200c15095ef449035",
+        "dolphin_sha256": "7a9841c862e076403edce5ca13d8ff985a70a80293baa38c825d22c685b157d2",
+        "script_sha256": "2ccc16090220ed4000bf3820fd869d62902dbe050c0ae3525873378e3918adab",
+        "schema_version": 2,
+        "runner_version": "state-transport-v3",
+        "stable_executable": "C:\\Users\\gaing\\Documents\\GitHub\\melee-decomp\\research\\target-test\\local\\dolphin-stable\\5.0-21460-7a9841c8\\Dolphin.exe",
+        "user_directory": "C:\\Users\\gaing\\Documents\\GitHub\\melee-decomp\\research\\target-test\\local\\gdb-r21\\state-transport-03\\User",
+        "working_directory": "C:\\Users\\gaing\\Documents\\GitHub\\melee-decomp\\research\\target-test\\local\\gdb-r21\\state-transport-03\\work",
+        "temp_directory": "C:\\Users\\gaing\\Documents\\GitHub\\melee-decomp\\research\\target-test\\local\\gdb-r21\\state-transport-03\\temp",
+        "support_sha256": "15107c0b47b284367b9d593da7711557df7aeb3fb66f32f1d54dfd5ce6383a5c",
+        "background_settings": {
+          "PauseOnFocusLost": false,
+          "BackgroundInput": true
+        },
+        "autoupdate_track": "",
+        "operator_prompt_policy": "Leave any firewall prompt untouched; only owned Dolphin save/load menus invoked; no prompt interaction or firewall mutation",
+        "launch_arguments": "-d -u \"C:\\Users\\gaing\\Documents\\GitHub\\melee-decomp\\research\\target-test\\local\\gdb-r21\\state-transport-03\\User\" -e \"C:\\Users\\gaing\\Desktop\\Gaming\\ISOs\\Super Smash Bros. Melee (USA) (v1.02).iso\" -m \"C:\\Users\\gaing\\Documents\\GitHub\\melee-decomp\\research\\target-test\\local\\gdb-r21\\state-transport-03\\input.dtm\"",
+        "tick_budget": 100,
+        "state_ui_sha256": "4e5dc0ecdac0b68902f11b433249f96cd9c4143b50e24a5746a0d11c9178842b",
+        "state_transport": {
+          "scope": "Save/load transport capability; no closure claim",
+          "observations": [
+            {
+              "label": "completed_boundary_before_save",
+              "utc": "2026-09-12T15:45:18.1353524Z",
+              "pc": "801A4FF0",
+              "counters": "000000640000006300000064",
+              "files": []
+            },
+            {
+              "label": "save_requested_halted_five_seconds",
+              "utc": "2026-09-12T15:45:24.0750976Z",
+              "pc": "801A4FF0",
+              "counters": "000000640000006300000064",
+              "files": []
+            },
+            {
+              "label": "after_save_release_step",
+              "utc": "2026-09-12T15:45:24.1037749Z",
+              "pc": "8037E23C",
+              "counters": "000000640000006300000064",
+              "files": [
+                {
+                  "Name": "GALE01.s0121716.tmp",
+                  "Length": 0,
+                  "LastWriteTimeUtc": "/Date(1789227924100)/"
+                }
+              ]
+            },
+            {
+              "label": "ui_helper_exit",
+              "utc": "2026-09-12T15:45:24.3335759Z",
+              "exit_code": 0
+            },
+            {
+              "label": "save_file_available",
+              "utc": "2026-09-12T15:45:24.3538187Z",
+              "pc": "8037E23C",
+              "counters": "000000640000006300000064",
+              "files": [
+                {
+                  "Name": "GALE01.s01",
+                  "Length": 17280486,
+                  "LastWriteTimeUtc": "/Date(1789227924146)/"
+                },
+                {
+                  "Name": "GALE01.s01.dtm",
+                  "Length": 80256,
+                  "LastWriteTimeUtc": "/Date(1789227924146)/"
+                }
+              ]
+            },
+            {
+              "label": "before_load",
+              "utc": "2026-09-12T15:45:24.3603189Z",
+              "pc": "8037E24C",
+              "counters": "000000640000006300000064",
+              "files": [
+                {
+                  "Name": "GALE01.s01",
+                  "Length": 17280486,
+                  "LastWriteTimeUtc": "/Date(1789227924146)/"
+                },
+                {
+                  "Name": "GALE01.s01.dtm",
+                  "Length": 80256,
+                  "LastWriteTimeUtc": "/Date(1789227924146)/"
+                }
+              ]
+            },
+            {
+              "label": "load_requested_halted_five_seconds",
+              "utc": "2026-09-12T15:45:30.2663889Z",
+              "pc": "8037E24C",
+              "counters": "000000640000006300000064",
+              "files": [
+                {
+                  "Name": "GALE01.s01",
+                  "Length": 17280486,
+                  "LastWriteTimeUtc": "/Date(1789227924146)/"
+                },
+                {
+                  "Name": "GALE01.s01.dtm",
+                  "Length": 80256,
+                  "LastWriteTimeUtc": "/Date(1789227924146)/"
+                }
+              ]
+            },
+            {
+              "label": "after_load_release_step",
+              "utc": "2026-09-12T15:45:30.4231975Z",
+              "pc": "8037E23C",
+              "counters": "000000640000006300000064",
+              "files": [
+                {
+                  "Name": "GALE01.s01",
+                  "Length": 17280486,
+                  "LastWriteTimeUtc": "/Date(1789227924146)/"
+                },
+                {
+                  "Name": "GALE01.s01.dtm",
+                  "Length": 80256,
+                  "LastWriteTimeUtc": "/Date(1789227924146)/"
+                },
+                {
+                  "Name": "undo.dtm",
+                  "Length": 80256,
+                  "LastWriteTimeUtc": "/Date(1789227930284)/"
+                }
+              ]
+            },
+            {
+              "label": "ui_helper_exit",
+              "utc": "2026-09-12T15:45:30.6435255Z",
+              "exit_code": 0
+            }
+          ],
+          "q_supported": "swbreak+;hwbreak+",
+          "q_rcmd_help": "",
+          "save_release_step": "T0540:8037e23c;01:804eeaf8;",
+          "state_sha256": "063c9b8c6a113795d20d39c3043e3d6f7d9a42389fa9eb41c854a136fe31b7e9",
+          "state_movie_sha256": "17dc01be53c1eda3ec63ac24f82f2b0b82f756de67bed022288cc0ed94805d53",
+          "advance_step": "T0540:8037e24c;01:804eeae8;",
+          "load_release_step": "T0540:8037e23c;01:804eeaf8;"
+        },
+        "stop_condition": "tick_budget",
+        "first_hud_tick": null,
+        "first_timer_tick": null,
+        "stop_wait_seconds": 120,
+        "started_utc": "2026-09-12T15:42:10.9259245Z",
+        "process_id": 21624,
+        "listener_before_connect": [
+          {
+            "LocalAddress": "0.0.0.0",
+            "LocalPort": 55121,
+            "OwningProcess": 21624,
+            "State": 2
+          }
+        ],
+        "debugger_connection": {
+          "local": "127.0.0.1:59632",
+          "remote": "127.0.0.1:55121"
+        },
+        "initial_stop": "T0f40:8000522c;01:81566550;",
+        "initial_pc": "8000522C",
+        "max_navigation_seconds": 600,
+        "scene_entries": [
+          {
+            "route": "28002d000000",
+            "pc": "801a4d34"
+          },
+          {
+            "route": "181828000000",
+            "pc": "801a4d34"
+          },
+          {
+            "route": "000018000000",
+            "pc": "801a4d34"
+          },
+          {
+            "route": "010100000000",
+            "pc": "801a4d34"
+          }
+        ],
+        "target_test_entry": "0f0f01000000",
+        "course_setup": "0f0f01010000",
+        "capture_status": "pichu_paired_input_capture_pass",
+        "stable_installation_unchanged": true,
+        "original_save_sha256_after": "0a7e84b44f322e8975ab0127d586dc7b377345501353548df0948428cf3a914e",
+        "finished_utc": "2026-09-12T15:45:39.7208243Z",
+        "runtime_closed": true
+      },
+      "audit": {
+        "transitions": {
+          "first_hud_tick": null,
+          "first_timer_tick": null,
+          "first_input_reset_gate_clear_tick": 85
+        },
+        "edges": {
+          "press_ticks": [],
+          "hold_ticks": [],
+          "release_ticks": []
+        },
+        "capture_audit_projection": {
+          "raw_event_range_half_open": [
+            0,
+            11712
+          ],
+          "status_taken_from": "capture_status",
+          "transport_suffix_excluded": true,
+          "reason": "Frozen successful-capture auditor has no schema for transport commands; raw files unchanged."
+        },
+        "listener_addresses": [
+          "0.0.0.0"
+        ],
+        "windows_security_visible_stages": [],
+        "dolphin_unfocused_stages": [
+          "launch_requested",
+          "process_started",
+          "capture_complete",
+          "runtime_closed"
+        ],
+        "update_window_observed": false,
+        "stable_installation_file_count": 2341,
+        "external_state": {
+          "default_roaming_config_equal": true,
+          "dolphin_registry_equal": true,
+          "cache_metadata_changes": {
+            "NVIDIA\\DXCache": {
+              "field": ".files[106].modified_utc",
+              "left": "2026-09-12T15:40:53.8300000Z",
+              "right": "2026-09-12T15:45:35.7120000Z"
+            }
+          }
+        },
+        "stable_path_firewall_rules_before": [
+          {
+            "action": "Allow",
+            "enabled": "True",
+            "display_name": "dolphin.exe",
+            "profile": "Public",
+            "direction": "Inbound",
+            "name": "TCP Query User{DF383576-0C16-4E05-9635-96D5842E50A2}C:\\users\\gaing\\documents\\github\\melee-decomp\\research\\target-test\\local\\dolphin-stable\\5.0-21460-7a9841c8\\dolphin.exe",
+            "addresses": [
+              {
+                "LocalAddress": "Any",
+                "RemoteAddress": "Any"
+              }
+            ],
+            "ports": [
+              {
+                "Protocol": "TCP",
+                "LocalPort": "Any",
+                "RemotePort": "Any"
+              }
+            ],
+            "program": "C:\\users\\gaing\\documents\\github\\melee-decomp\\research\\target-test\\local\\dolphin-stable\\5.0-21460-7a9841c8\\dolphin.exe"
+          },
+          {
+            "action": "Allow",
+            "enabled": "True",
+            "display_name": "dolphin.exe",
+            "profile": "Public",
+            "direction": "Inbound",
+            "name": "UDP Query User{CBF1F221-9CA4-40C5-8C7E-0AEF3287E5B5}C:\\users\\gaing\\documents\\github\\melee-decomp\\research\\target-test\\local\\dolphin-stable\\5.0-21460-7a9841c8\\dolphin.exe",
+            "addresses": [
+              {
+                "LocalAddress": "Any",
+                "RemoteAddress": "Any"
+              }
+            ],
+            "ports": [
+              {
+                "Protocol": "UDP",
+                "LocalPort": "Any",
+                "RemotePort": "Any"
+              }
+            ],
+            "program": "C:\\users\\gaing\\documents\\github\\melee-decomp\\research\\target-test\\local\\dolphin-stable\\5.0-21460-7a9841c8\\dolphin.exe"
+          }
+        ],
+        "stable_path_firewall_rules_after": [
+          {
+            "action": "Allow",
+            "enabled": "True",
+            "display_name": "dolphin.exe",
+            "profile": "Public",
+            "direction": "Inbound",
+            "name": "TCP Query User{DF383576-0C16-4E05-9635-96D5842E50A2}C:\\users\\gaing\\documents\\github\\melee-decomp\\research\\target-test\\local\\dolphin-stable\\5.0-21460-7a9841c8\\dolphin.exe",
+            "addresses": [
+              {
+                "LocalAddress": "Any",
+                "RemoteAddress": "Any"
+              }
+            ],
+            "ports": [
+              {
+                "Protocol": "TCP",
+                "LocalPort": "Any",
+                "RemotePort": "Any"
+              }
+            ],
+            "program": "C:\\users\\gaing\\documents\\github\\melee-decomp\\research\\target-test\\local\\dolphin-stable\\5.0-21460-7a9841c8\\dolphin.exe"
+          },
+          {
+            "action": "Allow",
+            "enabled": "True",
+            "display_name": "dolphin.exe",
+            "profile": "Public",
+            "direction": "Inbound",
+            "name": "UDP Query User{CBF1F221-9CA4-40C5-8C7E-0AEF3287E5B5}C:\\users\\gaing\\documents\\github\\melee-decomp\\research\\target-test\\local\\dolphin-stable\\5.0-21460-7a9841c8\\dolphin.exe",
+            "addresses": [
+              {
+                "LocalAddress": "Any",
+                "RemoteAddress": "Any"
+              }
+            ],
+            "ports": [
+              {
+                "Protocol": "UDP",
+                "LocalPort": "Any",
+                "RemotePort": "Any"
+              }
+            ],
+            "program": "C:\\users\\gaing\\documents\\github\\melee-decomp\\research\\target-test\\local\\dolphin-stable\\5.0-21460-7a9841c8\\dolphin.exe"
+          }
+        ],
+        "accepted_neutral_prefix_all_fields_equal": true,
+        "transport": {
+          "save_ui_waited_for_cpu_release": true,
+          "load_ui_waited_for_cpu_release": true,
+          "saved_pc_confirmed_by_load": "8037e23c",
+          "requested_completed_boundary_pc": "801a4ff0",
+          "exact_completed_boundary_restored": false,
+          "counters_unchanged": true,
+          "release_workload": "One RSP s per release; observed save release enters call target. A later s advances PC by 16 bytes; no universal single-instruction guarantee",
+          "suffix_replay_attempted": false,
+          "ui_completion": {
+            "save": {
+              "request_utc": "2026-09-12T15:45:18.9867956Z",
+              "return_utc": "2026-09-12T15:45:24.1007671Z"
+            },
+            "load": {
+              "request_utc": "2026-09-12T15:45:25.1778702Z",
+              "return_utc": "2026-09-12T15:45:30.4201910Z"
+            }
+          },
+          "first_boundary_difference": {
+            "field": "pc",
+            "requested": "801a4ff0",
+            "restored": "8037e23c"
+          }
+        }
+      },
+      "saved_file_inspection": {
+        "state_sha256": "063c9b8c6a113795d20d39c3043e3d6f7d9a42389fa9eb41c854a136fe31b7e9",
+        "state_version": 167,
+        "version_string": "Dolphin 5.0-21460",
+        "compression": "LZ4",
+        "decoder": "liblz4.so.1",
+        "uncompressed_size": 109612620,
+        "payload_sha256": "57871810dc77d2c0450b2c42036ff0ee59ef89697fb076142fab972f70ceac12",
+        "memory_sizes": {
+          "mem1": 25165824,
+          "mem2": 67108864
+        },
+        "movie": {
+          "frame": 1983,
+          "byte": 31448,
+          "lag_count": 1,
+          "input_count": 3931,
+          "polled": true,
+          "tick_count_at_last_input": 0
+        },
+        "scope": "Pinned file header and Movie prefix only; no full-state closure claim"
+      },
+      "runner_command_windows": "powershell.exe -NoProfile -ExecutionPolicy Bypass -File \"C:\\Users\\gaing\\Documents\\GitHub\\melee-decomp\\research\\target-test\\scripts\\run_gdb_state_transport_v3.ps1\" -Trial state-transport-03 -Connected -FixedRTC -CPUCore 1 -Count 100 -MaxSeconds 600 -StopWaitSeconds 120",
+      "sample_count": 100,
+      "samples_path": "local/gdb-r21/state-transport-03/result.json"
+    }
+  },
+  "evidence_sha256": {
+    "local/gdb-r21/state-transport-01/external-after.json": "acc5760c1cb6c89ed0d2e6967792d1fed8ba8bfa1960ff6ed043b10b04cdb8ac",
+    "local/gdb-r21/state-transport-01/external-before.json": "5a90efac73296334e01d86f10c683286535da331023d463a746c3a7858afcce6",
+    "local/gdb-r21/state-transport-01/firewall-after.json": "859f49a6f024eb3d74c637cf2eac3b7306b3a8b2fc8f64cd82db966535259396",
+    "local/gdb-r21/state-transport-01/firewall-before.json": "8f1e6775b1ced49990719649fbe1386e18e0d77ad5d445142c79715187689b33",
+    "local/gdb-r21/state-transport-01/installation-after.json": "6b56372a1ae33a5d69f1b871c1f4a44f911c6636de9f175bd2b2309444d11712",
+    "local/gdb-r21/state-transport-01/installation-before.json": "6b56372a1ae33a5d69f1b871c1f4a44f911c6636de9f175bd2b2309444d11712",
+    "local/gdb-r21/state-transport-01/result.json": "42ac7fb09b557706ae43604d02a5fe8f29fa62900dfe131ae36c17673e7d96f9",
+    "local/gdb-r21/state-transport-01/rsp-events.json": "e2346e59e2f297ebfdd5de2dae8408c3c767e136d79af7e8b8d78c80bbbfb93f",
+    "local/gdb-r21/state-transport-01/ui-save.json": "5439559b0ca1c75c33f6c307b05ede97cf31f9367fc7c7812bb92644a3b4b65a",
+    "local/gdb-r21/state-transport-01/progress.jsonl": "ebb65eaae012f8955792994ba54431570ea941ba6fc0eab5b58a7715ee6b9e8c",
+    "local/gdb-r21/state-transport-01/executed-runner.ps1": "16d21b1cc3000e4157219a26dfe44106979f1353fb82a81d917c816b12764c3d",
+    "local/gdb-r21/state-transport-01/executed-state-ui.ps1": "4e5dc0ecdac0b68902f11b433249f96cd9c4143b50e24a5746a0d11c9178842b",
+    "local/gdb-r21/state-transport-01/executed-support.ps1": "15107c0b47b284367b9d593da7711557df7aeb3fb66f32f1d54dfd5ce6383a5c",
+    "local/gdb-r21/state-transport-01/ui-Save.stdout": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "local/gdb-r21/state-transport-01/ui-Save.stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "local/gdb-r21/state-transport-01/input.dtm": "e971428038fd018cdbb9a23388311b963e966430a80ce48200c15095ef449035",
+    "local/gdb-r21/state-transport-01/initial-config/Dolphin.ini": "38f1b055f5040b2c0dd3a66c9740bf5786a9fe15182dd6245712f5909da0007c",
+    "local/gdb-r21/state-transport-01/initial-config/GCPadNew.ini": "1698f817458a3181d8efb7fddd71904c077be5f688f45fc9d9ba0dff4c38c883",
+    "local/gdb-r21/state-transport-01/User/StateSaves/GALE01.s01": "b0d73865ae92d9826a6566bf5b9b0dc69fa90bd4ba2bb222c923e3c2ec18d255",
+    "local/gdb-r21/state-transport-01/User/StateSaves/GALE01.s01.dtm": "17dc01be53c1eda3ec63ac24f82f2b0b82f756de67bed022288cc0ed94805d53",
+    "local/gdb-r21/state-transport-02/external-after.json": "27c85db7b23ca9a20851c8cae6f32ab798664d503aae3ed981118264aabb7352",
+    "local/gdb-r21/state-transport-02/external-before.json": "2501fd38fe2e7023fbbc5490eade3bcad47e29fb20740bb08b306ae05334e003",
+    "local/gdb-r21/state-transport-02/firewall-after.json": "a4e65a5efbd08fb45ecebacc0b57b35440f0126f68f03aecd9f0bf5bbbbdb534",
+    "local/gdb-r21/state-transport-02/firewall-before.json": "7039b0feb5bb784c6b050ae195aaf1c42f2a3262929874a46b279f0df56e067f",
+    "local/gdb-r21/state-transport-02/installation-after.json": "6b56372a1ae33a5d69f1b871c1f4a44f911c6636de9f175bd2b2309444d11712",
+    "local/gdb-r21/state-transport-02/installation-before.json": "6b56372a1ae33a5d69f1b871c1f4a44f911c6636de9f175bd2b2309444d11712",
+    "local/gdb-r21/state-transport-02/result.json": "62674fe1bab1ebe6daaf5f11f8cfacd4d7b847efb47a997ba25eee35029eaf6a",
+    "local/gdb-r21/state-transport-02/rsp-events.json": "a43c3453b0ad6077980bdd525c1a03cc153033aa9bc31f6651f2dca241d786c5",
+    "local/gdb-r21/state-transport-02/ui-save.json": "57da8f1522086064acd96696613a422cb5e555ea949ffa102b80b7325fb218ff",
+    "local/gdb-r21/state-transport-02/progress.jsonl": "8ddad62bf08a4df53b05f3acd0423c27c4047fe3ccbcb3b1c8296384344a1c98",
+    "local/gdb-r21/state-transport-02/executed-runner.ps1": "19bb18c40b094fa4800cfd76b7f54e424622b8d74b72a15a702a705d4522d75c",
+    "local/gdb-r21/state-transport-02/executed-state-ui.ps1": "4e5dc0ecdac0b68902f11b433249f96cd9c4143b50e24a5746a0d11c9178842b",
+    "local/gdb-r21/state-transport-02/executed-support.ps1": "15107c0b47b284367b9d593da7711557df7aeb3fb66f32f1d54dfd5ce6383a5c",
+    "local/gdb-r21/state-transport-02/ui-Save.stdout": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "local/gdb-r21/state-transport-02/ui-Save.stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "local/gdb-r21/state-transport-02/input.dtm": "e971428038fd018cdbb9a23388311b963e966430a80ce48200c15095ef449035",
+    "local/gdb-r21/state-transport-02/initial-config/Dolphin.ini": "67f5cdb024f8cc419bd28d06417ee7ac92cef5af3f4d47c23e630dbb7f1f4dac",
+    "local/gdb-r21/state-transport-02/initial-config/GCPadNew.ini": "1698f817458a3181d8efb7fddd71904c077be5f688f45fc9d9ba0dff4c38c883",
+    "local/gdb-r21/state-transport-02/User/StateSaves/GALE01.s01": "a98cc45a6b6acda28678a5b87d3063b8b08240409a83eb7dd34815b045bdc2d8",
+    "local/gdb-r21/state-transport-02/User/StateSaves/GALE01.s01.dtm": "17dc01be53c1eda3ec63ac24f82f2b0b82f756de67bed022288cc0ed94805d53",
+    "local/gdb-r21/state-transport-03/external-after.json": "d93932fea4ec5e07654e5e34fcffd9f6ac39247968c1aacf7d26a154c82d30a3",
+    "local/gdb-r21/state-transport-03/external-before.json": "3262d85d348d3088a32bd26f8eac5bf40f43727df1bf55c98eafd92a8490ac8c",
+    "local/gdb-r21/state-transport-03/firewall-after.json": "1dd3985cacfdbb01969479bf2ecedf3a96482fdc271d0ff168d71e4cff2b4f40",
+    "local/gdb-r21/state-transport-03/firewall-before.json": "5a39145ff962d4dc6e216ce4b6059d90788789ce6dd048de75ebe49268e950c4",
+    "local/gdb-r21/state-transport-03/installation-after.json": "6b56372a1ae33a5d69f1b871c1f4a44f911c6636de9f175bd2b2309444d11712",
+    "local/gdb-r21/state-transport-03/installation-before.json": "6b56372a1ae33a5d69f1b871c1f4a44f911c6636de9f175bd2b2309444d11712",
+    "local/gdb-r21/state-transport-03/result.json": "b78f685a9481e2bf2042a6eaccbfed71374f41594bf1b67e18b07a93db925be8",
+    "local/gdb-r21/state-transport-03/rsp-events.json": "773fa42ca62003868f13ba817561fc6786b787743e7d8ffd36c7c1916ed38439",
+    "local/gdb-r21/state-transport-03/ui-load.json": "0048d8d15a5569d7aad96a7a1017611a7b9ec569ef7c9fa5fe0424b890ca1c43",
+    "local/gdb-r21/state-transport-03/ui-save.json": "8bda3e383bef7b6f24419df92fff08a5c536f54f3cad8e6871b304fcc5b2e63a",
+    "local/gdb-r21/state-transport-03/progress.jsonl": "84d8a2feda531f8d4441df3396572134dbc867c989ecb8c578003b817bb449c1",
+    "local/gdb-r21/state-transport-03/executed-runner.ps1": "2ccc16090220ed4000bf3820fd869d62902dbe050c0ae3525873378e3918adab",
+    "local/gdb-r21/state-transport-03/executed-state-ui.ps1": "4e5dc0ecdac0b68902f11b433249f96cd9c4143b50e24a5746a0d11c9178842b",
+    "local/gdb-r21/state-transport-03/executed-support.ps1": "15107c0b47b284367b9d593da7711557df7aeb3fb66f32f1d54dfd5ce6383a5c",
+    "local/gdb-r21/state-transport-03/ui-Load.stdout": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "local/gdb-r21/state-transport-03/ui-Save.stdout": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "local/gdb-r21/state-transport-03/ui-Load.stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "local/gdb-r21/state-transport-03/ui-Save.stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "local/gdb-r21/state-transport-03/input.dtm": "e971428038fd018cdbb9a23388311b963e966430a80ce48200c15095ef449035",
+    "local/gdb-r21/state-transport-03/initial-config/Dolphin.ini": "a7781a1b0fa79f146b7a3bc0e9cbdefdb0bf8a12c762e1d9d158fe4a08021ffa",
+    "local/gdb-r21/state-transport-03/initial-config/GCPadNew.ini": "1698f817458a3181d8efb7fddd71904c077be5f688f45fc9d9ba0dff4c38c883",
+    "local/gdb-r21/state-transport-03/User/StateSaves/GALE01.s01": "063c9b8c6a113795d20d39c3043e3d6f7d9a42389fa9eb41c854a136fe31b7e9",
+    "local/gdb-r21/state-transport-03/User/StateSaves/GALE01.s01.dtm": "17dc01be53c1eda3ec63ac24f82f2b0b82f756de67bed022288cc0ed94805d53",
+    "local/gdb-r21/state-transport-03/User/StateSaves/undo.dtm": "17dc01be53c1eda3ec63ac24f82f2b0b82f756de67bed022288cc0ed94805d53",
+    "experiments/paired-input-validation.json": "f07cd9aefa279ac8e1a87a1d2817087c82e67f25f988444a4cca3662d2bdf123",
+    "experiments/stable-dolphin-runtime-v1.json": "3b24ae435a89b82e3b755c2fda6ad1f77e03ab33b762f6dc7b660428792e138d",
+    "experiments/transition-validation-v1.json": "1dd11df8a29bee7c0c77a93c2e79d3b99ea4f09e0350b8b550d6acf14d55c051",
+    "scripts/run_gdb_state_transport_v1.ps1": "16d21b1cc3000e4157219a26dfe44106979f1353fb82a81d917c816b12764c3d",
+    "scripts/run_gdb_state_transport_v2.ps1": "19bb18c40b094fa4800cfd76b7f54e424622b8d74b72a15a702a705d4522d75c",
+    "scripts/run_gdb_state_transport_v3.ps1": "2ccc16090220ed4000bf3820fd869d62902dbe050c0ae3525873378e3918adab",
+    "scripts/r21_state_ui_v1.ps1": "4e5dc0ecdac0b68902f11b433249f96cd9c4143b50e24a5746a0d11c9178842b",
+    "scripts/audit_state_transport_v1.py": "e32914cd36e14898591730dd48b5fdc00c042c9c5bd196c2f3882cd97ef1fd10",
+    "scripts/inspect_modern_state_v1.py": "f93cd9085d17139bcdac4571734a9f7e8e700a0dc32ccd8a87ca4cc8522e7429",
+    "scripts/build_state_transport_report_v1.py": "034cf8dad483f8a372810eaada593226c294053506df180a60e584d0dadf5e48",
+    "scripts/test_state_transport_v1.py": "261bf17a6b463f0ed3ca1d559ad1f61d698d832a7908db9c9471a172a1720b9c",
+    "scripts/run_gdb_stable_probe_v4.ps1": "64aa13471a5781079736f2c61ad97794739e1716b27e630833c8780178415d21",
+    "scripts/r21_stable_support_v1.ps1": "15107c0b47b284367b9d593da7711557df7aeb3fb66f32f1d54dfd5ce6383a5c",
+    "scripts/audit_transition_probe.py": "a821410067e890b56f1a975e41da14f78e05cb2122fee41c107a470306317b8c",
+    "scripts/audit_gdb_inputs.py": "8c79012d882f7155f2af58dc18b8a66f3b1c3e65402955385918f179338952fd",
+    "scripts/audit_paired_probe.py": "d340a0ce57e3da90133586cdb463e17814117dea08e0a1100e373b28d0645b72",
+    "local/dolphin-state-sources-v1/Common_ChunkFile.h": "c84b30354c2d5bd6244bc2ab550ca7ea9c2edfc21d312fe655c7f64987e75fd0",
+    "local/dolphin-state-sources-v1/Core_Core.cpp": "dc9ff2885532968a33ea245d245727347de75e122687d4158c35fdd9a601e10c",
+    "local/dolphin-state-sources-v1/Core_HW_CPU.cpp": "79b2536dc7d582d388e5be5111ac6882e34aa65fe8f325a37e29893198fd9bd9",
+    "local/dolphin-state-sources-v1/Core_Movie.cpp": "bf67e7b73bef42eb3a8d8310993fa00f89e87bccbc5ebef9763928b2e1fc943b",
+    "local/dolphin-state-sources-v1/Core_Movie.h": "0c7826178ed0a73a91ff66f91a132cd3d240e860afa7faa778f155624bdae80a",
+    "local/dolphin-state-sources-v1/Core_PowerPC_PowerPC.cpp": "83890f174e5b953351bbc863fb23ee76dbb660fbbac82fb0bc75dbf3402684e3",
+    "local/dolphin-state-sources-v1/Core_State.cpp": "68ad9ab031fcfaa0dbdb7388cff7010149083cbc0437800122049d3b1aec1a1b",
+    "local/dolphin-state-sources-v1/Core_State.h": "52d8e2044cf97f0543efff47db03595bd2ad20eefac4ccefc28d7c145278b462",
+    "local/dolphin-state-sources-v1/DolphinQt_HotkeyScheduler.cpp": "030c9165699d6f2b4d0515d2e6b2c014e4982579c65e2a921f1e0757d9c909db",
+    "local/dolphin-state-sources-v1/DolphinQt_MainWindow.cpp": "660591f16459a1bb00564ddd161e59fb84d8c741ec7c8f4ed1b5bfee965cfe7b",
+    "local/dolphin-state-sources-v1/DolphinQt_MenuBar.cpp": "6e93b4e80550db4d3d8b99f9c15278b6631711445014d1fd69d2d75d7da72e10",
+    "local/dolphin-stable-sources/Core_PowerPC_GDBStub.cpp": "ce442187079559e57501dec632e5922d6b062b1f1dba9060870b825cfeffcb4f",
+    "local/dolphin-stable-sources/Common_Version.cpp": "2379a2500c9bca33c5669bf2271f7b59b15fac680d7c5c8729664a67010df6b9",
+    "local/gdb-r21/stable-neutral-01/result.json": "527d380f1e0e260de587c0d93dd8c7522f72b83c37d4760ef0c9092403e889ec"
+  },
+  "accepted_evidence_preservation": {
+    "paired-input-validation.json": {
+      "entries_verified": 19,
+      "all_equal": true
+    },
+    "stable-dolphin-runtime-v1.json": {
+      "entries_verified": 63,
+      "all_equal": true
+    },
+    "transition-validation-v1.json": {
+      "entries_verified": 85,
+      "all_equal": true
+    }
+  },
+  "limitations": [
+    "Only the completed100 prelude is audited as gameplay capture. Transport is audited separately against all successful-run suffix packets.",
+    "Save/load menu completion alone is insufficient. The successful diagnostic also checks post-load PC and unchanged counters, not complete restored state.",
+    "The direct save request was queued at 801a4ff0; its release step entered HSD_PerfSetCPUTime at 8037e23c. This is a precise boundary failure, not proof that all transports or phase-aligned approaches are impossible.",
+    "No repeated gameplay suffix was attempted after this boundary failure. Movie cursor, pending raw queue, conditioned/fighter history restoration and host bookkeeping replay remain unqualified.",
+    "Saved file Movie prefixes are decoded from the pinned layout. Full decompressed state bytes differ across fresh runs and are not compared as a gameplay oracle.",
+    "UI invocation is restricted to owned Dolphin menu items; no global keystrokes, firewall prompt actions or firewall mutations.",
+    "The stable installation retains a wildcard IPv4 GDB listener and shared external GPU caches. This work does not broaden simulator/observer qualification."
+  ],
+  "prelude_comparison": {
+    "ticks_each": 100,
+    "all_retained_fields_equal": true,
+    "excluded_fields": [],
+    "fresh_boots": 3,
+    "accepted_neutral_prefix_equal": true
+  },
+  "boundary_decision": {
+    "save_ui_waited_for_cpu_release": true,
+    "load_ui_waited_for_cpu_release": true,
+    "saved_pc_confirmed_by_load": "8037e23c",
+    "requested_completed_boundary_pc": "801a4ff0",
+    "exact_completed_boundary_restored": false,
+    "counters_unchanged": true,
+    "release_workload": "One RSP s per release; observed save release enters call target. A later s advances PC by 16 bytes; no universal single-instruction guarantee",
+    "suffix_replay_attempted": false,
+    "ui_completion": {
+      "save": {
+        "request_utc": "2026-09-12T15:45:18.9867956Z",
+        "return_utc": "2026-09-12T15:45:24.1007671Z"
+      },
+      "load": {
+        "request_utc": "2026-09-12T15:45:25.1778702Z",
+        "return_utc": "2026-09-12T15:45:30.4201910Z"
+      }
+    },
+    "first_boundary_difference": {
+      "field": "pc",
+      "requested": "801a4ff0",
+      "restored": "8037e23c"
+    }
+  },
+  "minimal_boundary_evidence": {
+    "source": "local/gdb-r21/state-transport-03/rsp-events.json",
+    "event_index_base": 0,
+    "requested_boundary": {
+      "event_index": 11716,
+      "packets": [
+        {
+          "body": "p40",
+          "direction": "send",
+          "utc": "2026-09-12T15:45:18.1353524Z"
+        },
+        {
+          "body": "801A4FF0",
+          "direction": "receive",
+          "utc": "2026-09-12T15:45:18.1363531Z"
+        }
+      ]
+    },
+    "after_load": {
+      "event_index": 11746,
+      "packets": [
+        {
+          "body": "p40",
+          "direction": "send",
+          "utc": "2026-09-12T15:45:30.4231975Z"
+        },
+        {
+          "body": "8037E23C",
+          "direction": "receive",
+          "utc": "2026-09-12T15:45:30.4241977Z"
+        }
+      ]
+    }
+  },
+  "saved_movie_prefixes_equal": true,
+  "next_bounded_step": "Verify a phase-aligned save request at the last predecessor instruction, with CPU-job release landing exactly at 801a4ff0; load must acknowledge the same boundary. Then compare two bounded suffixes and uninterrupted control, including a post-save input edge that can detect a stale DTM cursor. Use new versions and fresh trials."
+}

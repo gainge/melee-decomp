@@ -1,0 +1,1618 @@
+{
+  "schema_version": 1,
+  "status": "bounded_held130_restore_and_release_replay_pass",
+  "runs": {
+    "held-replay-01": {
+      "metadata": {
+        "status": "rejected",
+        "scope": "original DOL paired Pichu input/state capture; bounded reference validation",
+        "pause_ms": 0,
+        "connected_requested": true,
+        "fixed_rtc": true,
+        "advance_mode": "Continue",
+        "cpu_core": 1,
+        "cpu_thread": false,
+        "debugger_cli": true,
+        "port": 55121,
+        "initial_save_sha256": "0a7e84b44f322e8975ab0127d586dc7b377345501353548df0948428cf3a914e",
+        "movie_sha256": "3f34b8c80234598b9f71054680aea0c7a4358a9ba34d9893830540c965462ad4",
+        "dolphin_sha256": "7a9841c862e076403edce5ca13d8ff985a70a80293baa38c825d22c685b157d2",
+        "script_sha256": "70191d3ecf6c653734544aa1a0602213f1e96c23bdd4d585ecde313fca854af9",
+        "schema_version": 2,
+        "runner_version": "phase-held-v2",
+        "stable_executable": "C:\\Users\\gaing\\Documents\\GitHub\\melee-decomp\\research\\target-test\\local\\dolphin-stable\\5.0-21460-7a9841c8\\Dolphin.exe",
+        "user_directory": "C:\\Users\\gaing\\Documents\\GitHub\\melee-decomp\\research\\target-test\\local\\gdb-r21\\held-replay-01\\User",
+        "working_directory": "C:\\Users\\gaing\\Documents\\GitHub\\melee-decomp\\research\\target-test\\local\\gdb-r21\\held-replay-01\\work",
+        "temp_directory": "C:\\Users\\gaing\\Documents\\GitHub\\melee-decomp\\research\\target-test\\local\\gdb-r21\\held-replay-01\\temp",
+        "support_sha256": "15107c0b47b284367b9d593da7711557df7aeb3fb66f32f1d54dfd5ce6383a5c",
+        "background_settings": {
+          "PauseOnFocusLost": false,
+          "BackgroundInput": true
+        },
+        "autoupdate_track": "",
+        "operator_prompt_policy": "Leave any firewall prompt untouched; only owned Dolphin save/load menus invoked; no prompt interaction or firewall mutation",
+        "launch_arguments": "-d -u \"C:\\Users\\gaing\\Documents\\GitHub\\melee-decomp\\research\\target-test\\local\\gdb-r21\\held-replay-01\\User\" -e \"C:\\Users\\gaing\\Desktop\\Gaming\\ISOs\\Super Smash Bros. Melee (USA) (v1.02).iso\" -m \"C:\\Users\\gaing\\Documents\\GitHub\\melee-decomp\\research\\target-test\\local\\gdb-r21\\held-replay-01\\input.dtm\"",
+        "tick_budget": 130,
+        "state_ui_sha256": "4e5dc0ecdac0b68902f11b433249f96cd9c4143b50e24a5746a0d11c9178842b",
+        "state_transport": {
+          "scope": "Predecessor save and exact boundary checkpoint restore; no suffix closure claim",
+          "observations": [
+            {
+              "label": "predecessor_before_save",
+              "utc": "2026-09-12T16:32:06.0827601Z",
+              "pc": "801A4FEC",
+              "counters": "000000820000008100000081",
+              "files": []
+            },
+            {
+              "label": "predecessor_save_pending_five_seconds",
+              "utc": "2026-09-12T16:32:11.9877563Z",
+              "pc": "801A4FEC",
+              "counters": "000000820000008100000081",
+              "files": []
+            },
+            {
+              "label": "after_phase_aligned_save_release",
+              "utc": "2026-09-12T16:32:12.0182066Z",
+              "pc": "801A4FF0",
+              "counters": "000000820000008100000082",
+              "files": [
+                {
+                  "Name": "GALE01.s0125612.tmp",
+                  "Length": 0,
+                  "LastWriteTimeUtc": "/Date(1789230732015)/"
+                }
+              ]
+            },
+            {
+              "label": "ui_helper_exit",
+              "utc": "2026-09-12T16:32:12.2392215Z",
+              "exit_code": 0
+            },
+            {
+              "label": "completed_boundary_after_aligned_save",
+              "utc": "2026-09-12T16:32:12.3604718Z",
+              "pc": "801A4FF0",
+              "counters": "000000820000008100000082",
+              "files": [
+                {
+                  "Name": "GALE01.s01",
+                  "Length": 17500506,
+                  "LastWriteTimeUtc": "/Date(1789230732060)/"
+                },
+                {
+                  "Name": "GALE01.s01.dtm",
+                  "Length": 80256,
+                  "LastWriteTimeUtc": "/Date(1789230732060)/"
+                }
+              ]
+            },
+            {
+              "label": "replay-1_before_load",
+              "utc": "2026-09-12T16:32:15.6038625Z",
+              "pc": "801A4FF0",
+              "counters": "0000008c0000008b0000008c",
+              "files": [
+                {
+                  "Name": "GALE01.s01",
+                  "Length": 17500506,
+                  "LastWriteTimeUtc": "/Date(1789230732060)/"
+                },
+                {
+                  "Name": "GALE01.s01.dtm",
+                  "Length": 80256,
+                  "LastWriteTimeUtc": "/Date(1789230732060)/"
+                }
+              ]
+            },
+            {
+              "label": "replay-1_load_pending_five_seconds",
+              "utc": "2026-09-12T16:32:21.5293259Z",
+              "pc": "801A4FF0",
+              "counters": "0000008c0000008b0000008c",
+              "files": [
+                {
+                  "Name": "GALE01.s01",
+                  "Length": 17500506,
+                  "LastWriteTimeUtc": "/Date(1789230732060)/"
+                },
+                {
+                  "Name": "GALE01.s01.dtm",
+                  "Length": 80256,
+                  "LastWriteTimeUtc": "/Date(1789230732060)/"
+                }
+              ]
+            },
+            {
+              "label": "replay-1_after_load_release",
+              "utc": "2026-09-12T16:32:21.7011097Z",
+              "pc": "801A4FF0",
+              "counters": "000000820000008100000082",
+              "files": [
+                {
+                  "Name": "GALE01.s01",
+                  "Length": 17500506,
+                  "LastWriteTimeUtc": "/Date(1789230732060)/"
+                },
+                {
+                  "Name": "GALE01.s01.dtm",
+                  "Length": 80256,
+                  "LastWriteTimeUtc": "/Date(1789230732060)/"
+                },
+                {
+                  "Name": "undo.dtm",
+                  "Length": 80256,
+                  "LastWriteTimeUtc": "/Date(1789230741548)/"
+                }
+              ]
+            },
+            {
+              "label": "ui_helper_exit",
+              "utc": "2026-09-12T16:32:21.9246391Z",
+              "exit_code": 0
+            },
+            {
+              "label": "replay-2_before_load",
+              "utc": "2026-09-12T16:32:25.4286971Z",
+              "pc": "801A4FF0",
+              "counters": "0000008c0000008b0000008c",
+              "files": [
+                {
+                  "Name": "GALE01.s01",
+                  "Length": 17500506,
+                  "LastWriteTimeUtc": "/Date(1789230732060)/"
+                },
+                {
+                  "Name": "GALE01.s01.dtm",
+                  "Length": 80256,
+                  "LastWriteTimeUtc": "/Date(1789230732060)/"
+                },
+                {
+                  "Name": "undo.dtm",
+                  "Length": 80256,
+                  "LastWriteTimeUtc": "/Date(1789230741548)/"
+                }
+              ]
+            }
+          ],
+          "save_release_step": "T0540:801a4ff0;01:804eeaf8;",
+          "q_supported": "swbreak+;hwbreak+",
+          "q_rcmd_help": "",
+          "state_sha256": "6e10fac3053c78e935baf4599b3ab8dd723b6a1d0f230872f8fa77b3f31dba68",
+          "state_movie_sha256": "cf70448b2e24ab27c779762a958ca87b021d6b1e4a2f0bf0e688aaf561c8035b"
+        },
+        "checkpoint_tick": 130,
+        "suffix_first_tick": 131,
+        "suffix_last_tick": 140,
+        "restore_checkpoints": [
+          {
+            "pc": "801A4FF0",
+            "registers": "00000082804EEAF8804DF9E0000000818045308080C6E25080C6E25C803C00000000000080453F00803C00008123D8648006DA4C804DB6A0000000000000000000000000000000000000000000000000000000000000000000000000000000008016D80080479D5800000000000000018046B0FC80479D9080479D48803DA8C8",
+            "counters": "000000820000008100000082",
+            "route": "0f0f01010000",
+            "rng": "28f780a2",
+            "pad_lib": "05030300000000008046b1080000002d00000008001e00000000000000015000018c0000ff00508cff000000000c00008046b1f8",
+            "master": "00000400000004000000000000000000000000000000002900000000000000000000000000000000000000000000000000000000000000000000000000000000010000000000000000000000000000000000000000000000fffffaa40000000000000000000000000000000000000000000000000000000000000000000000000000000001ff00000000000000000000000000000000000000000000fffffaa40000000000000000000000000000000000000000000000000000000000000000000000000000000001ff00000000000000000000000000000000000000000000fffffaa40000000000000000000000000000000000000000000000000000000000000000000000000000000001ff0000",
+            "copy": "00000400000004000000000000000000000000000000002900000000000000000000000000000000000000000000000000000000000000000000000000000000010000000000000000000000000000000000000000000000fffffaa40000000000000000000000000000000000000000000000000000000000000000000000000000000001ff00000000000000000000000000000000000000000000fffffaa40000000000000000000000000000000000000000000000000000000000000000000000000000000001ff00000000000000000000000000000000000000000000fffffaa40000000000000000000000000000000000000000000000000000000000000000000000000000000001ff0000",
+            "game": "00000400000004000000000000000000000000000000002900000000000000000000000000000000000000000000000000000000000000000000000000000000010000000000000000000000000000000000000000000000fffffaa40000000000000000000000000000000000000000000000000000000000000000000000000000000001ff00000000000000000000000000000000000000000000fffffaa40000000000000000000000000000000000000000000000000000000000000000000000000000000001ff00000000000000000000000000000000000000000000fffffaa40000000000000000000000000000000000000000000000000000000000000000000000000000000001ff0000",
+            "gameplay": {
+              "fighter": {
+                "action": "00000019",
+                "velocity": "00000000401f5c2900000000",
+                "animation": "3f800000",
+                "controller": "00",
+                "kind": "00000017",
+                "position": "c176e111c22cfac000000000"
+              },
+              "fighter_pointer": "80c6e1a0",
+              "entity_address": "80453130",
+              "player": "00000002000000180000000000010000",
+              "control": {
+                "input": "0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000040000000400000000000000000000000000",
+                "flags": "40000000001018000013000403300081",
+                "input_callback": "800cb334"
+              },
+              "gobj": "00040805000003040000000000000000000000000000000080c9eb0080080e18000000000000000080c70a2080c6e1a08006dabc00000000",
+              "gobj_pointer": "80c6e140",
+              "fighter_header": "80c6e140000000170000000100000000",
+              "targets": "000a000a",
+              "match": "00000000000100000000190000060000000000000000000000000000803d5630803d5620000000060000000000060000",
+              "stage": "00000038"
+            },
+            "queue": "04000000000000000000004c00000000000000000000ff0000000000000000000000ff0000000000000000000000ff0104000000000000000000004c00000000000000000000ffe800000000000000000000ff8000000000000000000000ff0104000000000000000000004c00000000000000000000ff0000000000000000000000ffe000000000000000000000ff0104000000000000000000004c00000000000000000000ffe800000000000000000000fff400000000000000000000ff0104000000000000000000004c00000000000000000000ff0000000000000000000000ff8000000000000000000000ff01"
+          }
+        ],
+        "stop_condition": "tick_budget",
+        "first_hud_tick": 124,
+        "first_timer_tick": 125,
+        "stop_wait_seconds": 120,
+        "started_utc": "2026-09-12T16:28:47.6412209Z",
+        "checkpoint_event_ranges": [
+          [
+            15224,
+            15276
+          ],
+          [
+            16450,
+            16502
+          ]
+        ],
+        "process_id": 11576,
+        "listener_before_connect": [
+          {
+            "LocalAddress": "0.0.0.0",
+            "LocalPort": 55121,
+            "OwningProcess": 11576,
+            "State": 2
+          }
+        ],
+        "debugger_connection": {
+          "local": "127.0.0.1:57645",
+          "remote": "127.0.0.1:55121"
+        },
+        "initial_stop": "T0f40:8000522c;01:81566550;",
+        "initial_pc": "8000522C",
+        "max_navigation_seconds": 600,
+        "scene_entries": [
+          {
+            "route": "28002d000000",
+            "pc": "801a4d34"
+          },
+          {
+            "route": "181828000000",
+            "pc": "801a4d34"
+          },
+          {
+            "route": "000018000000",
+            "pc": "801a4d34"
+          },
+          {
+            "route": "010100000000",
+            "pc": "801a4d34"
+          }
+        ],
+        "target_test_entry": "0f0f01000000",
+        "course_setup": "0f0f01010000",
+        "phase_event_start": 15140,
+        "phase_event_end": 15170,
+        "capture_status": "pichu_paired_input_capture_pass",
+        "checkpoint_before": {
+          "pc": "801A4FF0",
+          "registers": "00000082804EEAF8804DF9E0000000818045308080C6E25080C6E25C803C00000000000080453F00803C00008123D8648006DA4C804DB6A0000000000000000000000000000000000000000000000000000000000000000000000000000000008016D80080479D5800000000000000018046B0FC80479D9080479D48803DA8C8",
+          "counters": "000000820000008100000082",
+          "route": "0f0f01010000",
+          "rng": "28f780a2",
+          "pad_lib": "05030300000000008046b1080000002d00000008001e00000000000000015000018c0000ff00508cff000000000c00008046b1f8",
+          "master": "00000400000004000000000000000000000000000000002900000000000000000000000000000000000000000000000000000000000000000000000000000000010000000000000000000000000000000000000000000000fffffaa40000000000000000000000000000000000000000000000000000000000000000000000000000000001ff00000000000000000000000000000000000000000000fffffaa40000000000000000000000000000000000000000000000000000000000000000000000000000000001ff00000000000000000000000000000000000000000000fffffaa40000000000000000000000000000000000000000000000000000000000000000000000000000000001ff0000",
+          "copy": "00000400000004000000000000000000000000000000002900000000000000000000000000000000000000000000000000000000000000000000000000000000010000000000000000000000000000000000000000000000fffffaa40000000000000000000000000000000000000000000000000000000000000000000000000000000001ff00000000000000000000000000000000000000000000fffffaa40000000000000000000000000000000000000000000000000000000000000000000000000000000001ff00000000000000000000000000000000000000000000fffffaa40000000000000000000000000000000000000000000000000000000000000000000000000000000001ff0000",
+          "game": "00000400000004000000000000000000000000000000002900000000000000000000000000000000000000000000000000000000000000000000000000000000010000000000000000000000000000000000000000000000fffffaa40000000000000000000000000000000000000000000000000000000000000000000000000000000001ff00000000000000000000000000000000000000000000fffffaa40000000000000000000000000000000000000000000000000000000000000000000000000000000001ff00000000000000000000000000000000000000000000fffffaa40000000000000000000000000000000000000000000000000000000000000000000000000000000001ff0000",
+          "gameplay": {
+            "fighter": {
+              "action": "00000019",
+              "velocity": "00000000401f5c2900000000",
+              "animation": "3f800000",
+              "controller": "00",
+              "kind": "00000017",
+              "position": "c176e111c22cfac000000000"
+            },
+            "fighter_pointer": "80c6e1a0",
+            "entity_address": "80453130",
+            "player": "00000002000000180000000000010000",
+            "control": {
+              "input": "0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000040000000400000000000000000000000000",
+              "flags": "40000000001018000013000403300081",
+              "input_callback": "800cb334"
+            },
+            "gobj": "00040805000003040000000000000000000000000000000080c9eb0080080e18000000000000000080c70a2080c6e1a08006dabc00000000",
+            "gobj_pointer": "80c6e140",
+            "fighter_header": "80c6e140000000170000000100000000",
+            "targets": "000a000a",
+            "match": "00000000000100000000190000060000000000000000000000000000803d5630803d5620000000060000000000060000",
+            "stage": "00000038"
+          },
+          "queue": "04000000000000000000004c00000000000000000000ff0000000000000000000000ff0000000000000000000000ff0104000000000000000000004c00000000000000000000ffe800000000000000000000ff8000000000000000000000ff0104000000000000000000004c00000000000000000000ff0000000000000000000000ffe000000000000000000000ff0104000000000000000000004c00000000000000000000ffe800000000000000000000fff400000000000000000000ff0104000000000000000000004c00000000000000000000ff0000000000000000000000ff8000000000000000000000ff01"
+        },
+        "checkpoint_after": {
+          "pc": "801A4FF0",
+          "registers": "00000082804EEAF8804DF9E0000000818045308080C6E25080C6E25C803C00000000000080453F00803C00008123D8648006DA4C804DB6A0000000000000000000000000000000000000000000000000000000000000000000000000000000008016D80080479D5800000000000000018046B0FC80479D9080479D48803DA8C8",
+          "counters": "000000820000008100000082",
+          "route": "0f0f01010000",
+          "rng": "28f780a2",
+          "pad_lib": "05030300000000008046b1080000002d00000008001e00000000000000015000018c0000ff00508cff000000000c00008046b1f8",
+          "master": "00000400000004000000000000000000000000000000002900000000000000000000000000000000000000000000000000000000000000000000000000000000010000000000000000000000000000000000000000000000fffffaa40000000000000000000000000000000000000000000000000000000000000000000000000000000001ff00000000000000000000000000000000000000000000fffffaa40000000000000000000000000000000000000000000000000000000000000000000000000000000001ff00000000000000000000000000000000000000000000fffffaa40000000000000000000000000000000000000000000000000000000000000000000000000000000001ff0000",
+          "copy": "00000400000004000000000000000000000000000000002900000000000000000000000000000000000000000000000000000000000000000000000000000000010000000000000000000000000000000000000000000000fffffaa40000000000000000000000000000000000000000000000000000000000000000000000000000000001ff00000000000000000000000000000000000000000000fffffaa40000000000000000000000000000000000000000000000000000000000000000000000000000000001ff00000000000000000000000000000000000000000000fffffaa40000000000000000000000000000000000000000000000000000000000000000000000000000000001ff0000",
+          "game": "00000400000004000000000000000000000000000000002900000000000000000000000000000000000000000000000000000000000000000000000000000000010000000000000000000000000000000000000000000000fffffaa40000000000000000000000000000000000000000000000000000000000000000000000000000000001ff00000000000000000000000000000000000000000000fffffaa40000000000000000000000000000000000000000000000000000000000000000000000000000000001ff00000000000000000000000000000000000000000000fffffaa40000000000000000000000000000000000000000000000000000000000000000000000000000000001ff0000",
+          "gameplay": {
+            "fighter": {
+              "action": "00000019",
+              "velocity": "00000000401f5c2900000000",
+              "animation": "3f800000",
+              "controller": "00",
+              "kind": "00000017",
+              "position": "c176e111c22cfac000000000"
+            },
+            "fighter_pointer": "80c6e1a0",
+            "entity_address": "80453130",
+            "player": "00000002000000180000000000010000",
+            "control": {
+              "input": "0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000040000000400000000000000000000000000",
+              "flags": "40000000001018000013000403300081",
+              "input_callback": "800cb334"
+            },
+            "gobj": "00040805000003040000000000000000000000000000000080c9eb0080080e18000000000000000080c70a2080c6e1a08006dabc00000000",
+            "gobj_pointer": "80c6e140",
+            "fighter_header": "80c6e140000000170000000100000000",
+            "targets": "000a000a",
+            "match": "00000000000100000000190000060000000000000000000000000000803d5630803d5620000000060000000000060000",
+            "stage": "00000038"
+          },
+          "queue": "04000000000000000000004c00000000000000000000ff0000000000000000000000ff0000000000000000000000ff0104000000000000000000004c00000000000000000000ffe800000000000000000000ff8000000000000000000000ff0104000000000000000000004c00000000000000000000ff0000000000000000000000ffe000000000000000000000ff0104000000000000000000004c00000000000000000000ffe800000000000000000000fff400000000000000000000ff0104000000000000000000004c00000000000000000000ff0000000000000000000000ff8000000000000000000000ff01"
+        },
+        "error": "Owned UI helper failed: The process cannot access the file 'C:\\Users\\gaing\\Documents\\GitHub\\melee-decomp\\research\\target-test\\local\\gdb-r21\\held-replay-01\\ui-load-03.json' because it is being used by another process.",
+        "timeout_interrupt": "T0540:801a4ff0;01:804eeaf8;",
+        "failure_route": "0F0F01010000",
+        "stable_installation_unchanged": true,
+        "original_save_sha256_after": "0a7e84b44f322e8975ab0127d586dc7b377345501353548df0948428cf3a914e",
+        "finished_utc": "2026-09-12T16:32:35.3171525Z",
+        "runtime_closed": true
+      },
+      "audit": {
+        "whole_trial_status": "rejected",
+        "rejection": "Owned UI helper failed: The process cannot access the file 'C:\\Users\\gaing\\Documents\\GitHub\\melee-decomp\\research\\target-test\\local\\gdb-r21\\held-replay-01\\ui-load-03.json' because it is being used by another process.",
+        "retained_arms": [
+          {
+            "label": "initial",
+            "prefix_ranges": [
+              [
+                0,
+                15140
+              ],
+              [
+                15170,
+                15216
+              ]
+            ],
+            "suffix_range": [
+              15276,
+              16436
+            ],
+            "all_retained_fields_equal_to_control": true,
+            "audit": {
+              "transitions": {
+                "first_hud_tick": 124,
+                "first_timer_tick": 125,
+                "first_input_reset_gate_clear_tick": 85
+              },
+              "edges": {
+                "press_ticks": [
+                  126
+                ],
+                "hold_ticks": [
+                  127,
+                  128,
+                  129,
+                  130,
+                  131,
+                  132,
+                  133,
+                  134,
+                  135
+                ],
+                "release_ticks": [
+                  136
+                ]
+              }
+            }
+          },
+          {
+            "label": "replay-1",
+            "prefix_ranges": [
+              [
+                0,
+                15140
+              ],
+              [
+                15170,
+                15216
+              ]
+            ],
+            "suffix_range": [
+              16502,
+              17662
+            ],
+            "all_retained_fields_equal_to_control": true,
+            "audit": {
+              "transitions": {
+                "first_hud_tick": 124,
+                "first_timer_tick": 125,
+                "first_input_reset_gate_clear_tick": 85
+              },
+              "edges": {
+                "press_ticks": [
+                  126
+                ],
+                "hold_ticks": [
+                  127,
+                  128,
+                  129,
+                  130,
+                  131,
+                  132,
+                  133,
+                  134,
+                  135
+                ],
+                "release_ticks": [
+                  136
+                ]
+              }
+            }
+          }
+        ],
+        "retained_checkpoints_equal": true,
+        "host": {
+          "listener_addresses": [
+            "0.0.0.0"
+          ],
+          "windows_security_visible_stages": [],
+          "dolphin_unfocused_stages": [
+            "launch_requested",
+            "process_started",
+            "scene_entry",
+            "scene_entry",
+            "scene_entry",
+            "scene_entry",
+            "target_test_entry",
+            "course_setup",
+            "runtime_closed"
+          ],
+          "update_window_observed": false,
+          "stable_installation_file_count": 2341,
+          "external_state": {
+            "default_roaming_config_equal": true,
+            "dolphin_registry_equal": true,
+            "cache_metadata_changes": {
+              "NVIDIA\\DXCache": {
+                "field": ".files[118].modified_utc",
+                "left": "2026-09-12T16:23:27.1220000Z",
+                "right": "2026-09-12T16:28:52.2490000Z"
+              }
+            }
+          },
+          "stable_path_firewall_rules_before": [
+            {
+              "action": "Allow",
+              "enabled": "True",
+              "display_name": "dolphin.exe",
+              "profile": "Public",
+              "direction": "Inbound",
+              "name": "TCP Query User{DF383576-0C16-4E05-9635-96D5842E50A2}C:\\users\\gaing\\documents\\github\\melee-decomp\\research\\target-test\\local\\dolphin-stable\\5.0-21460-7a9841c8\\dolphin.exe",
+              "addresses": [
+                {
+                  "LocalAddress": "Any",
+                  "RemoteAddress": "Any"
+                }
+              ],
+              "ports": [
+                {
+                  "Protocol": "TCP",
+                  "LocalPort": "Any",
+                  "RemotePort": "Any"
+                }
+              ],
+              "program": "C:\\users\\gaing\\documents\\github\\melee-decomp\\research\\target-test\\local\\dolphin-stable\\5.0-21460-7a9841c8\\dolphin.exe"
+            },
+            {
+              "action": "Allow",
+              "enabled": "True",
+              "display_name": "dolphin.exe",
+              "profile": "Public",
+              "direction": "Inbound",
+              "name": "UDP Query User{CBF1F221-9CA4-40C5-8C7E-0AEF3287E5B5}C:\\users\\gaing\\documents\\github\\melee-decomp\\research\\target-test\\local\\dolphin-stable\\5.0-21460-7a9841c8\\dolphin.exe",
+              "addresses": [
+                {
+                  "LocalAddress": "Any",
+                  "RemoteAddress": "Any"
+                }
+              ],
+              "ports": [
+                {
+                  "Protocol": "UDP",
+                  "LocalPort": "Any",
+                  "RemotePort": "Any"
+                }
+              ],
+              "program": "C:\\users\\gaing\\documents\\github\\melee-decomp\\research\\target-test\\local\\dolphin-stable\\5.0-21460-7a9841c8\\dolphin.exe"
+            }
+          ],
+          "stable_path_firewall_rules_after": [
+            {
+              "action": "Allow",
+              "enabled": "True",
+              "display_name": "dolphin.exe",
+              "profile": "Public",
+              "direction": "Inbound",
+              "name": "TCP Query User{DF383576-0C16-4E05-9635-96D5842E50A2}C:\\users\\gaing\\documents\\github\\melee-decomp\\research\\target-test\\local\\dolphin-stable\\5.0-21460-7a9841c8\\dolphin.exe",
+              "addresses": [
+                {
+                  "LocalAddress": "Any",
+                  "RemoteAddress": "Any"
+                }
+              ],
+              "ports": [
+                {
+                  "Protocol": "TCP",
+                  "LocalPort": "Any",
+                  "RemotePort": "Any"
+                }
+              ],
+              "program": "C:\\users\\gaing\\documents\\github\\melee-decomp\\research\\target-test\\local\\dolphin-stable\\5.0-21460-7a9841c8\\dolphin.exe"
+            },
+            {
+              "action": "Allow",
+              "enabled": "True",
+              "display_name": "dolphin.exe",
+              "profile": "Public",
+              "direction": "Inbound",
+              "name": "UDP Query User{CBF1F221-9CA4-40C5-8C7E-0AEF3287E5B5}C:\\users\\gaing\\documents\\github\\melee-decomp\\research\\target-test\\local\\dolphin-stable\\5.0-21460-7a9841c8\\dolphin.exe",
+              "addresses": [
+                {
+                  "LocalAddress": "Any",
+                  "RemoteAddress": "Any"
+                }
+              ],
+              "ports": [
+                {
+                  "Protocol": "UDP",
+                  "LocalPort": "Any",
+                  "RemotePort": "Any"
+                }
+              ],
+              "program": "C:\\users\\gaing\\documents\\github\\melee-decomp\\research\\target-test\\local\\dolphin-stable\\5.0-21460-7a9841c8\\dolphin.exe"
+            }
+          ]
+        },
+        "projection_note": "Only actual captured prefix and two complete suffix ranges audited; diagnostic suffix and missing second replay are not promoted."
+      },
+      "command_windows": "powershell.exe -NoProfile -ExecutionPolicy Bypass -File \"C:\\Users\\gaing\\Documents\\GitHub\\melee-decomp\\research\\target-test\\scripts\\run_gdb_held_replay_v2.ps1\" -Trial held-replay-01 -Connected -FixedRTC -CPUCore 1 -MovieName pichu-state-edge-v1.dtm -Count 130 -PauseMs 0 -MaxSeconds 600 -StopWaitSeconds 120",
+      "saved_file_inspection": {
+        "state_sha256": "6e10fac3053c78e935baf4599b3ab8dd723b6a1d0f230872f8fa77b3f31dba68",
+        "state_version": 167,
+        "version_string": "Dolphin 5.0-21460",
+        "compression": "LZ4",
+        "decoder": "liblz4.so.1",
+        "uncompressed_size": 109612620,
+        "payload_sha256": "8d779c819ebee0196b4e768e5051a4a56b5873f01d9b8e6f4001280e3cde4417",
+        "memory_sizes": {
+          "mem1": 25165824,
+          "mem2": 67108864
+        },
+        "movie": {
+          "frame": 2013,
+          "byte": 31928,
+          "lag_count": 1,
+          "input_count": 3991,
+          "polled": true,
+          "tick_count_at_last_input": 0
+        },
+        "scope": "Pinned file header and Movie prefix only; no full-state closure claim"
+      }
+    },
+    "held-replay-02": {
+      "metadata": {
+        "status": "phase_held_observed",
+        "scope": "original DOL paired Pichu input/state capture; bounded reference validation",
+        "pause_ms": 0,
+        "connected_requested": true,
+        "fixed_rtc": true,
+        "advance_mode": "Continue",
+        "cpu_core": 1,
+        "cpu_thread": false,
+        "debugger_cli": true,
+        "port": 55121,
+        "initial_save_sha256": "0a7e84b44f322e8975ab0127d586dc7b377345501353548df0948428cf3a914e",
+        "movie_sha256": "3f34b8c80234598b9f71054680aea0c7a4358a9ba34d9893830540c965462ad4",
+        "dolphin_sha256": "7a9841c862e076403edce5ca13d8ff985a70a80293baa38c825d22c685b157d2",
+        "script_sha256": "ff6c77818eb71dab3db7d5a329a54ff48c017f2f82c90e3bd45eda708f087fb1",
+        "schema_version": 2,
+        "runner_version": "phase-held-v3",
+        "stable_executable": "C:\\Users\\gaing\\Documents\\GitHub\\melee-decomp\\research\\target-test\\local\\dolphin-stable\\5.0-21460-7a9841c8\\Dolphin.exe",
+        "user_directory": "C:\\Users\\gaing\\Documents\\GitHub\\melee-decomp\\research\\target-test\\local\\gdb-r21\\held-replay-02\\User",
+        "working_directory": "C:\\Users\\gaing\\Documents\\GitHub\\melee-decomp\\research\\target-test\\local\\gdb-r21\\held-replay-02\\work",
+        "temp_directory": "C:\\Users\\gaing\\Documents\\GitHub\\melee-decomp\\research\\target-test\\local\\gdb-r21\\held-replay-02\\temp",
+        "support_sha256": "15107c0b47b284367b9d593da7711557df7aeb3fb66f32f1d54dfd5ce6383a5c",
+        "background_settings": {
+          "PauseOnFocusLost": false,
+          "BackgroundInput": true
+        },
+        "autoupdate_track": "",
+        "operator_prompt_policy": "Leave any firewall prompt untouched; only owned Dolphin save/load menus invoked; no prompt interaction or firewall mutation",
+        "launch_arguments": "-d -u \"C:\\Users\\gaing\\Documents\\GitHub\\melee-decomp\\research\\target-test\\local\\gdb-r21\\held-replay-02\\User\" -e \"C:\\Users\\gaing\\Desktop\\Gaming\\ISOs\\Super Smash Bros. Melee (USA) (v1.02).iso\" -m \"C:\\Users\\gaing\\Documents\\GitHub\\melee-decomp\\research\\target-test\\local\\gdb-r21\\held-replay-02\\input.dtm\"",
+        "tick_budget": 130,
+        "ui_log_sha256": "2cefbf6b8ba295577df1e7dee4eb517a253599aaf9a92d0b8a6a42a7aec053f3",
+        "ui_event_format": "jsonl-v1",
+        "state_ui_sha256": "c7b405ec3b979f2a394753f9abb6f8fbe39504e8ef75b2ab52b96ea3ac4e86ac",
+        "state_transport": {
+          "scope": "Predecessor save and exact boundary checkpoint restore; no suffix closure claim",
+          "observations": [
+            {
+              "label": "predecessor_before_save",
+              "utc": "2026-09-12T16:44:56.1505766Z",
+              "pc": "801A4FEC",
+              "counters": "000000820000008100000081",
+              "files": []
+            },
+            {
+              "label": "predecessor_save_pending_five_seconds",
+              "utc": "2026-09-12T16:45:02.1269559Z",
+              "pc": "801A4FEC",
+              "counters": "000000820000008100000081",
+              "files": []
+            },
+            {
+              "label": "after_phase_aligned_save_release",
+              "utc": "2026-09-12T16:45:02.1536979Z",
+              "pc": "801A4FF0",
+              "counters": "000000820000008100000082",
+              "files": [
+                {
+                  "Name": "GALE01.s0112312.tmp",
+                  "Length": 0,
+                  "LastWriteTimeUtc": "/Date(1789231502151)/"
+                }
+              ]
+            },
+            {
+              "label": "ui_helper_exit",
+              "utc": "2026-09-12T16:45:02.3797646Z",
+              "exit_code": 0
+            },
+            {
+              "label": "completed_boundary_after_aligned_save",
+              "utc": "2026-09-12T16:45:02.4905613Z",
+              "pc": "801A4FF0",
+              "counters": "000000820000008100000082",
+              "files": [
+                {
+                  "Name": "GALE01.s01",
+                  "Length": 17500503,
+                  "LastWriteTimeUtc": "/Date(1789231502196)/"
+                },
+                {
+                  "Name": "GALE01.s01.dtm",
+                  "Length": 80256,
+                  "LastWriteTimeUtc": "/Date(1789231502196)/"
+                }
+              ]
+            },
+            {
+              "label": "replay-1_before_load",
+              "utc": "2026-09-12T16:45:05.5373530Z",
+              "pc": "801A4FF0",
+              "counters": "0000008c0000008b0000008c",
+              "files": [
+                {
+                  "Name": "GALE01.s01",
+                  "Length": 17500503,
+                  "LastWriteTimeUtc": "/Date(1789231502196)/"
+                },
+                {
+                  "Name": "GALE01.s01.dtm",
+                  "Length": 80256,
+                  "LastWriteTimeUtc": "/Date(1789231502196)/"
+                }
+              ]
+            },
+            {
+              "label": "replay-1_load_pending_five_seconds",
+              "utc": "2026-09-12T16:45:11.4596492Z",
+              "pc": "801A4FF0",
+              "counters": "0000008c0000008b0000008c",
+              "files": [
+                {
+                  "Name": "GALE01.s01",
+                  "Length": 17500503,
+                  "LastWriteTimeUtc": "/Date(1789231502196)/"
+                },
+                {
+                  "Name": "GALE01.s01.dtm",
+                  "Length": 80256,
+                  "LastWriteTimeUtc": "/Date(1789231502196)/"
+                }
+              ]
+            },
+            {
+              "label": "replay-1_after_load_release",
+              "utc": "2026-09-12T16:45:11.6318484Z",
+              "pc": "801A4FF0",
+              "counters": "000000820000008100000082",
+              "files": [
+                {
+                  "Name": "GALE01.s01",
+                  "Length": 17500503,
+                  "LastWriteTimeUtc": "/Date(1789231502196)/"
+                },
+                {
+                  "Name": "GALE01.s01.dtm",
+                  "Length": 80256,
+                  "LastWriteTimeUtc": "/Date(1789231502196)/"
+                },
+                {
+                  "Name": "undo.dtm",
+                  "Length": 80256,
+                  "LastWriteTimeUtc": "/Date(1789231511479)/"
+                }
+              ]
+            },
+            {
+              "label": "ui_helper_exit",
+              "utc": "2026-09-12T16:45:11.8533397Z",
+              "exit_code": 0
+            },
+            {
+              "label": "replay-2_before_load",
+              "utc": "2026-09-12T16:45:14.9753162Z",
+              "pc": "801A4FF0",
+              "counters": "0000008c0000008b0000008c",
+              "files": [
+                {
+                  "Name": "GALE01.s01",
+                  "Length": 17500503,
+                  "LastWriteTimeUtc": "/Date(1789231502196)/"
+                },
+                {
+                  "Name": "GALE01.s01.dtm",
+                  "Length": 80256,
+                  "LastWriteTimeUtc": "/Date(1789231502196)/"
+                },
+                {
+                  "Name": "undo.dtm",
+                  "Length": 80256,
+                  "LastWriteTimeUtc": "/Date(1789231511479)/"
+                }
+              ]
+            },
+            {
+              "label": "replay-2_load_pending_five_seconds",
+              "utc": "2026-09-12T16:45:20.8826293Z",
+              "pc": "801A4FF0",
+              "counters": "0000008c0000008b0000008c",
+              "files": [
+                {
+                  "Name": "GALE01.s01",
+                  "Length": 17500503,
+                  "LastWriteTimeUtc": "/Date(1789231502196)/"
+                },
+                {
+                  "Name": "GALE01.s01.dtm",
+                  "Length": 80256,
+                  "LastWriteTimeUtc": "/Date(1789231502196)/"
+                },
+                {
+                  "Name": "undo.dtm",
+                  "Length": 80256,
+                  "LastWriteTimeUtc": "/Date(1789231511479)/"
+                }
+              ]
+            },
+            {
+              "label": "replay-2_after_load_release",
+              "utc": "2026-09-12T16:45:20.9728335Z",
+              "pc": "801A4FF0",
+              "counters": "000000820000008100000082",
+              "files": [
+                {
+                  "Name": "GALE01.s01",
+                  "Length": 17500503,
+                  "LastWriteTimeUtc": "/Date(1789231502196)/"
+                },
+                {
+                  "Name": "GALE01.s01.dtm",
+                  "Length": 80256,
+                  "LastWriteTimeUtc": "/Date(1789231502196)/"
+                },
+                {
+                  "Name": "undo.dtm",
+                  "Length": 80256,
+                  "LastWriteTimeUtc": "/Date(1789231520892)/"
+                }
+              ]
+            },
+            {
+              "label": "ui_helper_exit",
+              "utc": "2026-09-12T16:45:21.1960603Z",
+              "exit_code": 0
+            }
+          ],
+          "save_release_step": "T0540:801a4ff0;01:804eeaf8;",
+          "q_supported": "swbreak+;hwbreak+",
+          "q_rcmd_help": "",
+          "state_sha256": "e9050ab46dc8354baed63aac36cef4d8b9abda8b9aca672cdf68be3d4a647223",
+          "state_movie_sha256": "cf70448b2e24ab27c779762a958ca87b021d6b1e4a2f0bf0e688aaf561c8035b"
+        },
+        "checkpoint_tick": 130,
+        "suffix_first_tick": 131,
+        "suffix_last_tick": 140,
+        "restore_checkpoints": [
+          {
+            "pc": "801A4FF0",
+            "registers": "00000082804EEAF8804DF9E0000000818045308080C6E25080C6E25C803C00000000000080453F00803C00008123D8648006DA4C804DB6A0000000000000000000000000000000000000000000000000000000000000000000000000000000008016D80080479D5800000000000000018046B0FC80479D9080479D48803DA8C8",
+            "counters": "000000820000008100000082",
+            "route": "0f0f01010000",
+            "rng": "28f780a2",
+            "pad_lib": "05030300000000008046b1080000002d00000008001e00000000000000015000018c0000ff00508cff000000000c00008046b1f8",
+            "master": "00000400000004000000000000000000000000000000002900000000000000000000000000000000000000000000000000000000000000000000000000000000010000000000000000000000000000000000000000000000fffffaa40000000000000000000000000000000000000000000000000000000000000000000000000000000001ff00000000000000000000000000000000000000000000fffffaa40000000000000000000000000000000000000000000000000000000000000000000000000000000001ff00000000000000000000000000000000000000000000fffffaa40000000000000000000000000000000000000000000000000000000000000000000000000000000001ff0000",
+            "copy": "00000400000004000000000000000000000000000000002900000000000000000000000000000000000000000000000000000000000000000000000000000000010000000000000000000000000000000000000000000000fffffaa40000000000000000000000000000000000000000000000000000000000000000000000000000000001ff00000000000000000000000000000000000000000000fffffaa40000000000000000000000000000000000000000000000000000000000000000000000000000000001ff00000000000000000000000000000000000000000000fffffaa40000000000000000000000000000000000000000000000000000000000000000000000000000000001ff0000",
+            "game": "00000400000004000000000000000000000000000000002900000000000000000000000000000000000000000000000000000000000000000000000000000000010000000000000000000000000000000000000000000000fffffaa40000000000000000000000000000000000000000000000000000000000000000000000000000000001ff00000000000000000000000000000000000000000000fffffaa40000000000000000000000000000000000000000000000000000000000000000000000000000000001ff00000000000000000000000000000000000000000000fffffaa40000000000000000000000000000000000000000000000000000000000000000000000000000000001ff0000",
+            "gameplay": {
+              "fighter": {
+                "action": "00000019",
+                "velocity": "00000000401f5c2900000000",
+                "animation": "3f800000",
+                "controller": "00",
+                "kind": "00000017",
+                "position": "c176e111c22cfac000000000"
+              },
+              "fighter_pointer": "80c6e1a0",
+              "entity_address": "80453130",
+              "player": "00000002000000180000000000010000",
+              "control": {
+                "input": "0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000040000000400000000000000000000000000",
+                "flags": "40000000001018000013000403300081",
+                "input_callback": "800cb334"
+              },
+              "gobj": "00040805000003040000000000000000000000000000000080c9eb0080080e18000000000000000080c70a2080c6e1a08006dabc00000000",
+              "gobj_pointer": "80c6e140",
+              "fighter_header": "80c6e140000000170000000100000000",
+              "targets": "000a000a",
+              "match": "00000000000100000000190000060000000000000000000000000000803d5630803d5620000000060000000000060000",
+              "stage": "00000038"
+            },
+            "queue": "04000000000000000000004c00000000000000000000ff0000000000000000000000ff0000000000000000000000ff0104000000000000000000004c00000000000000000000ffe800000000000000000000ff8000000000000000000000ff0104000000000000000000004c00000000000000000000ff0000000000000000000000ffe000000000000000000000ff0104000000000000000000004c00000000000000000000ffe800000000000000000000fff400000000000000000000ff0104000000000000000000004c00000000000000000000ff0000000000000000000000ff8000000000000000000000ff01"
+          },
+          {
+            "pc": "801A4FF0",
+            "registers": "00000082804EEAF8804DF9E0000000818045308080C6E25080C6E25C803C00000000000080453F00803C00008123D8648006DA4C804DB6A0000000000000000000000000000000000000000000000000000000000000000000000000000000008016D80080479D5800000000000000018046B0FC80479D9080479D48803DA8C8",
+            "counters": "000000820000008100000082",
+            "route": "0f0f01010000",
+            "rng": "28f780a2",
+            "pad_lib": "05030300000000008046b1080000002d00000008001e00000000000000015000018c0000ff00508cff000000000c00008046b1f8",
+            "master": "00000400000004000000000000000000000000000000002900000000000000000000000000000000000000000000000000000000000000000000000000000000010000000000000000000000000000000000000000000000fffffaa40000000000000000000000000000000000000000000000000000000000000000000000000000000001ff00000000000000000000000000000000000000000000fffffaa40000000000000000000000000000000000000000000000000000000000000000000000000000000001ff00000000000000000000000000000000000000000000fffffaa40000000000000000000000000000000000000000000000000000000000000000000000000000000001ff0000",
+            "copy": "00000400000004000000000000000000000000000000002900000000000000000000000000000000000000000000000000000000000000000000000000000000010000000000000000000000000000000000000000000000fffffaa40000000000000000000000000000000000000000000000000000000000000000000000000000000001ff00000000000000000000000000000000000000000000fffffaa40000000000000000000000000000000000000000000000000000000000000000000000000000000001ff00000000000000000000000000000000000000000000fffffaa40000000000000000000000000000000000000000000000000000000000000000000000000000000001ff0000",
+            "game": "00000400000004000000000000000000000000000000002900000000000000000000000000000000000000000000000000000000000000000000000000000000010000000000000000000000000000000000000000000000fffffaa40000000000000000000000000000000000000000000000000000000000000000000000000000000001ff00000000000000000000000000000000000000000000fffffaa40000000000000000000000000000000000000000000000000000000000000000000000000000000001ff00000000000000000000000000000000000000000000fffffaa40000000000000000000000000000000000000000000000000000000000000000000000000000000001ff0000",
+            "gameplay": {
+              "fighter": {
+                "action": "00000019",
+                "velocity": "00000000401f5c2900000000",
+                "animation": "3f800000",
+                "controller": "00",
+                "kind": "00000017",
+                "position": "c176e111c22cfac000000000"
+              },
+              "fighter_pointer": "80c6e1a0",
+              "entity_address": "80453130",
+              "player": "00000002000000180000000000010000",
+              "control": {
+                "input": "0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000040000000400000000000000000000000000",
+                "flags": "40000000001018000013000403300081",
+                "input_callback": "800cb334"
+              },
+              "gobj": "00040805000003040000000000000000000000000000000080c9eb0080080e18000000000000000080c70a2080c6e1a08006dabc00000000",
+              "gobj_pointer": "80c6e140",
+              "fighter_header": "80c6e140000000170000000100000000",
+              "targets": "000a000a",
+              "match": "00000000000100000000190000060000000000000000000000000000803d5630803d5620000000060000000000060000",
+              "stage": "00000038"
+            },
+            "queue": "04000000000000000000004c00000000000000000000ff0000000000000000000000ff0000000000000000000000ff0104000000000000000000004c00000000000000000000ffe800000000000000000000ff8000000000000000000000ff0104000000000000000000004c00000000000000000000ff0000000000000000000000ffe000000000000000000000ff0104000000000000000000004c00000000000000000000ffe800000000000000000000fff400000000000000000000ff0104000000000000000000004c00000000000000000000ff0000000000000000000000ff8000000000000000000000ff01"
+          }
+        ],
+        "stop_condition": "tick_budget",
+        "first_hud_tick": 124,
+        "first_timer_tick": 125,
+        "stop_wait_seconds": 120,
+        "started_utc": "2026-09-12T16:41:38.2286526Z",
+        "checkpoint_event_ranges": [
+          [
+            15224,
+            15276
+          ],
+          [
+            16450,
+            16502
+          ],
+          [
+            17676,
+            17728
+          ]
+        ],
+        "process_id": 3068,
+        "listener_before_connect": [
+          {
+            "LocalAddress": "0.0.0.0",
+            "LocalPort": 55121,
+            "OwningProcess": 3068,
+            "State": 2
+          }
+        ],
+        "debugger_connection": {
+          "local": "127.0.0.1:51402",
+          "remote": "127.0.0.1:55121"
+        },
+        "initial_stop": "T0f40:8000522c;01:81566550;",
+        "initial_pc": "8000522C",
+        "max_navigation_seconds": 600,
+        "scene_entries": [
+          {
+            "route": "28002d000000",
+            "pc": "801a4d34"
+          },
+          {
+            "route": "181828000000",
+            "pc": "801a4d34"
+          },
+          {
+            "route": "000018000000",
+            "pc": "801a4d34"
+          },
+          {
+            "route": "010100000000",
+            "pc": "801a4d34"
+          }
+        ],
+        "target_test_entry": "0f0f01000000",
+        "course_setup": "0f0f01010000",
+        "phase_event_start": 15140,
+        "phase_event_end": 15170,
+        "capture_status": "pichu_paired_input_capture_pass",
+        "checkpoint_before": {
+          "pc": "801A4FF0",
+          "registers": "00000082804EEAF8804DF9E0000000818045308080C6E25080C6E25C803C00000000000080453F00803C00008123D8648006DA4C804DB6A0000000000000000000000000000000000000000000000000000000000000000000000000000000008016D80080479D5800000000000000018046B0FC80479D9080479D48803DA8C8",
+          "counters": "000000820000008100000082",
+          "route": "0f0f01010000",
+          "rng": "28f780a2",
+          "pad_lib": "05030300000000008046b1080000002d00000008001e00000000000000015000018c0000ff00508cff000000000c00008046b1f8",
+          "master": "00000400000004000000000000000000000000000000002900000000000000000000000000000000000000000000000000000000000000000000000000000000010000000000000000000000000000000000000000000000fffffaa40000000000000000000000000000000000000000000000000000000000000000000000000000000001ff00000000000000000000000000000000000000000000fffffaa40000000000000000000000000000000000000000000000000000000000000000000000000000000001ff00000000000000000000000000000000000000000000fffffaa40000000000000000000000000000000000000000000000000000000000000000000000000000000001ff0000",
+          "copy": "00000400000004000000000000000000000000000000002900000000000000000000000000000000000000000000000000000000000000000000000000000000010000000000000000000000000000000000000000000000fffffaa40000000000000000000000000000000000000000000000000000000000000000000000000000000001ff00000000000000000000000000000000000000000000fffffaa40000000000000000000000000000000000000000000000000000000000000000000000000000000001ff00000000000000000000000000000000000000000000fffffaa40000000000000000000000000000000000000000000000000000000000000000000000000000000001ff0000",
+          "game": "00000400000004000000000000000000000000000000002900000000000000000000000000000000000000000000000000000000000000000000000000000000010000000000000000000000000000000000000000000000fffffaa40000000000000000000000000000000000000000000000000000000000000000000000000000000001ff00000000000000000000000000000000000000000000fffffaa40000000000000000000000000000000000000000000000000000000000000000000000000000000001ff00000000000000000000000000000000000000000000fffffaa40000000000000000000000000000000000000000000000000000000000000000000000000000000001ff0000",
+          "gameplay": {
+            "fighter": {
+              "action": "00000019",
+              "velocity": "00000000401f5c2900000000",
+              "animation": "3f800000",
+              "controller": "00",
+              "kind": "00000017",
+              "position": "c176e111c22cfac000000000"
+            },
+            "fighter_pointer": "80c6e1a0",
+            "entity_address": "80453130",
+            "player": "00000002000000180000000000010000",
+            "control": {
+              "input": "0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000040000000400000000000000000000000000",
+              "flags": "40000000001018000013000403300081",
+              "input_callback": "800cb334"
+            },
+            "gobj": "00040805000003040000000000000000000000000000000080c9eb0080080e18000000000000000080c70a2080c6e1a08006dabc00000000",
+            "gobj_pointer": "80c6e140",
+            "fighter_header": "80c6e140000000170000000100000000",
+            "targets": "000a000a",
+            "match": "00000000000100000000190000060000000000000000000000000000803d5630803d5620000000060000000000060000",
+            "stage": "00000038"
+          },
+          "queue": "04000000000000000000004c00000000000000000000ff0000000000000000000000ff0000000000000000000000ff0104000000000000000000004c00000000000000000000ffe800000000000000000000ff8000000000000000000000ff0104000000000000000000004c00000000000000000000ff0000000000000000000000ffe000000000000000000000ff0104000000000000000000004c00000000000000000000ffe800000000000000000000fff400000000000000000000ff0104000000000000000000004c00000000000000000000ff0000000000000000000000ff8000000000000000000000ff01"
+        },
+        "checkpoint_after": {
+          "pc": "801A4FF0",
+          "registers": "00000082804EEAF8804DF9E0000000818045308080C6E25080C6E25C803C00000000000080453F00803C00008123D8648006DA4C804DB6A0000000000000000000000000000000000000000000000000000000000000000000000000000000008016D80080479D5800000000000000018046B0FC80479D9080479D48803DA8C8",
+          "counters": "000000820000008100000082",
+          "route": "0f0f01010000",
+          "rng": "28f780a2",
+          "pad_lib": "05030300000000008046b1080000002d00000008001e00000000000000015000018c0000ff00508cff000000000c00008046b1f8",
+          "master": "00000400000004000000000000000000000000000000002900000000000000000000000000000000000000000000000000000000000000000000000000000000010000000000000000000000000000000000000000000000fffffaa40000000000000000000000000000000000000000000000000000000000000000000000000000000001ff00000000000000000000000000000000000000000000fffffaa40000000000000000000000000000000000000000000000000000000000000000000000000000000001ff00000000000000000000000000000000000000000000fffffaa40000000000000000000000000000000000000000000000000000000000000000000000000000000001ff0000",
+          "copy": "00000400000004000000000000000000000000000000002900000000000000000000000000000000000000000000000000000000000000000000000000000000010000000000000000000000000000000000000000000000fffffaa40000000000000000000000000000000000000000000000000000000000000000000000000000000001ff00000000000000000000000000000000000000000000fffffaa40000000000000000000000000000000000000000000000000000000000000000000000000000000001ff00000000000000000000000000000000000000000000fffffaa40000000000000000000000000000000000000000000000000000000000000000000000000000000001ff0000",
+          "game": "00000400000004000000000000000000000000000000002900000000000000000000000000000000000000000000000000000000000000000000000000000000010000000000000000000000000000000000000000000000fffffaa40000000000000000000000000000000000000000000000000000000000000000000000000000000001ff00000000000000000000000000000000000000000000fffffaa40000000000000000000000000000000000000000000000000000000000000000000000000000000001ff00000000000000000000000000000000000000000000fffffaa40000000000000000000000000000000000000000000000000000000000000000000000000000000001ff0000",
+          "gameplay": {
+            "fighter": {
+              "action": "00000019",
+              "velocity": "00000000401f5c2900000000",
+              "animation": "3f800000",
+              "controller": "00",
+              "kind": "00000017",
+              "position": "c176e111c22cfac000000000"
+            },
+            "fighter_pointer": "80c6e1a0",
+            "entity_address": "80453130",
+            "player": "00000002000000180000000000010000",
+            "control": {
+              "input": "0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000040000000400000000000000000000000000",
+              "flags": "40000000001018000013000403300081",
+              "input_callback": "800cb334"
+            },
+            "gobj": "00040805000003040000000000000000000000000000000080c9eb0080080e18000000000000000080c70a2080c6e1a08006dabc00000000",
+            "gobj_pointer": "80c6e140",
+            "fighter_header": "80c6e140000000170000000100000000",
+            "targets": "000a000a",
+            "match": "00000000000100000000190000060000000000000000000000000000803d5630803d5620000000060000000000060000",
+            "stage": "00000038"
+          },
+          "queue": "04000000000000000000004c00000000000000000000ff0000000000000000000000ff0000000000000000000000ff0104000000000000000000004c00000000000000000000ffe800000000000000000000ff8000000000000000000000ff0104000000000000000000004c00000000000000000000ff0000000000000000000000ffe000000000000000000000ff0104000000000000000000004c00000000000000000000ffe800000000000000000000fff400000000000000000000ff0104000000000000000000004c00000000000000000000ff0000000000000000000000ff8000000000000000000000ff01"
+        },
+        "stable_installation_unchanged": true,
+        "original_save_sha256_after": "0a7e84b44f322e8975ab0127d586dc7b377345501353548df0948428cf3a914e",
+        "finished_utc": "2026-09-12T16:45:33.5244697Z",
+        "runtime_closed": true
+      },
+      "audit": {
+        "transitions": {
+          "first_hud_tick": 124,
+          "first_timer_tick": 125,
+          "first_input_reset_gate_clear_tick": 85
+        },
+        "edges": {
+          "press_ticks": [
+            126
+          ],
+          "hold_ticks": [
+            127,
+            128,
+            129,
+            130
+          ],
+          "release_ticks": []
+        },
+        "capture_audit_projection": {
+          "raw_event_ranges_half_open": [
+            [
+              0,
+              15140
+            ],
+            [
+              15170,
+              15216
+            ]
+          ],
+          "status_taken_from": "capture_status",
+          "transport_suffix_excluded": true,
+          "reason": "Frozen successful-capture auditor has no schema for transport commands; raw files unchanged."
+        },
+        "listener_addresses": [
+          "0.0.0.0"
+        ],
+        "windows_security_visible_stages": [],
+        "dolphin_unfocused_stages": [
+          "launch_requested",
+          "process_started",
+          "scene_entry",
+          "scene_entry",
+          "scene_entry",
+          "scene_entry",
+          "target_test_entry",
+          "course_setup",
+          "runtime_closed"
+        ],
+        "update_window_observed": false,
+        "stable_installation_file_count": 2341,
+        "external_state": {
+          "default_roaming_config_equal": true,
+          "dolphin_registry_equal": true,
+          "cache_metadata_changes": {
+            "NVIDIA\\DXCache": {
+              "field": ".files[118].modified_utc",
+              "left": "2026-09-12T16:28:52.2490000Z",
+              "right": "2026-09-12T16:41:42.9060000Z"
+            }
+          }
+        },
+        "stable_path_firewall_rules_before": [
+          {
+            "action": "Allow",
+            "enabled": "True",
+            "display_name": "dolphin.exe",
+            "profile": "Public",
+            "direction": "Inbound",
+            "name": "TCP Query User{DF383576-0C16-4E05-9635-96D5842E50A2}C:\\users\\gaing\\documents\\github\\melee-decomp\\research\\target-test\\local\\dolphin-stable\\5.0-21460-7a9841c8\\dolphin.exe",
+            "addresses": [
+              {
+                "LocalAddress": "Any",
+                "RemoteAddress": "Any"
+              }
+            ],
+            "ports": [
+              {
+                "Protocol": "TCP",
+                "LocalPort": "Any",
+                "RemotePort": "Any"
+              }
+            ],
+            "program": "C:\\users\\gaing\\documents\\github\\melee-decomp\\research\\target-test\\local\\dolphin-stable\\5.0-21460-7a9841c8\\dolphin.exe"
+          },
+          {
+            "action": "Allow",
+            "enabled": "True",
+            "display_name": "dolphin.exe",
+            "profile": "Public",
+            "direction": "Inbound",
+            "name": "UDP Query User{CBF1F221-9CA4-40C5-8C7E-0AEF3287E5B5}C:\\users\\gaing\\documents\\github\\melee-decomp\\research\\target-test\\local\\dolphin-stable\\5.0-21460-7a9841c8\\dolphin.exe",
+            "addresses": [
+              {
+                "LocalAddress": "Any",
+                "RemoteAddress": "Any"
+              }
+            ],
+            "ports": [
+              {
+                "Protocol": "UDP",
+                "LocalPort": "Any",
+                "RemotePort": "Any"
+              }
+            ],
+            "program": "C:\\users\\gaing\\documents\\github\\melee-decomp\\research\\target-test\\local\\dolphin-stable\\5.0-21460-7a9841c8\\dolphin.exe"
+          }
+        ],
+        "stable_path_firewall_rules_after": [
+          {
+            "action": "Allow",
+            "enabled": "True",
+            "display_name": "dolphin.exe",
+            "profile": "Public",
+            "direction": "Inbound",
+            "name": "TCP Query User{DF383576-0C16-4E05-9635-96D5842E50A2}C:\\users\\gaing\\documents\\github\\melee-decomp\\research\\target-test\\local\\dolphin-stable\\5.0-21460-7a9841c8\\dolphin.exe",
+            "addresses": [
+              {
+                "LocalAddress": "Any",
+                "RemoteAddress": "Any"
+              }
+            ],
+            "ports": [
+              {
+                "Protocol": "TCP",
+                "LocalPort": "Any",
+                "RemotePort": "Any"
+              }
+            ],
+            "program": "C:\\users\\gaing\\documents\\github\\melee-decomp\\research\\target-test\\local\\dolphin-stable\\5.0-21460-7a9841c8\\dolphin.exe"
+          },
+          {
+            "action": "Allow",
+            "enabled": "True",
+            "display_name": "dolphin.exe",
+            "profile": "Public",
+            "direction": "Inbound",
+            "name": "UDP Query User{CBF1F221-9CA4-40C5-8C7E-0AEF3287E5B5}C:\\users\\gaing\\documents\\github\\melee-decomp\\research\\target-test\\local\\dolphin-stable\\5.0-21460-7a9841c8\\dolphin.exe",
+            "addresses": [
+              {
+                "LocalAddress": "Any",
+                "RemoteAddress": "Any"
+              }
+            ],
+            "ports": [
+              {
+                "Protocol": "UDP",
+                "LocalPort": "Any",
+                "RemotePort": "Any"
+              }
+            ],
+            "program": "C:\\users\\gaing\\documents\\github\\melee-decomp\\research\\target-test\\local\\dolphin-stable\\5.0-21460-7a9841c8\\dolphin.exe"
+          }
+        ],
+        "accepted_control_prefix_all_fields_equal": true,
+        "restore_checkpoint_differences": [
+          null,
+          null
+        ],
+        "checkpoint_first_difference": null,
+        "exact_boundary_restored": true,
+        "checkpoint_all_retained_fields_equal": true,
+        "suffixes": [
+          {
+            "label": "initial",
+            "source_event_range_half_open": [
+              15276,
+              16436
+            ],
+            "audit_view": "Actual prelude130 packet ranges plus this arm suffix10; raw files unchanged",
+            "all_140_retained_samples_equal_to_uninterrupted_control": true,
+            "first_difference": null,
+            "input_and_timer_audit": {
+              "transitions": {
+                "first_hud_tick": 124,
+                "first_timer_tick": 125,
+                "first_input_reset_gate_clear_tick": 85
+              },
+              "edges": {
+                "press_ticks": [
+                  126
+                ],
+                "hold_ticks": [
+                  127,
+                  128,
+                  129,
+                  130,
+                  131,
+                  132,
+                  133,
+                  134,
+                  135
+                ],
+                "release_ticks": [
+                  136
+                ]
+              }
+            }
+          },
+          {
+            "label": "replay-1",
+            "source_event_range_half_open": [
+              16502,
+              17662
+            ],
+            "audit_view": "Actual prelude130 packet ranges plus this arm suffix10; raw files unchanged",
+            "all_140_retained_samples_equal_to_uninterrupted_control": true,
+            "first_difference": null,
+            "input_and_timer_audit": {
+              "transitions": {
+                "first_hud_tick": 124,
+                "first_timer_tick": 125,
+                "first_input_reset_gate_clear_tick": 85
+              },
+              "edges": {
+                "press_ticks": [
+                  126
+                ],
+                "hold_ticks": [
+                  127,
+                  128,
+                  129,
+                  130,
+                  131,
+                  132,
+                  133,
+                  134,
+                  135
+                ],
+                "release_ticks": [
+                  136
+                ]
+              }
+            }
+          },
+          {
+            "label": "replay-2",
+            "source_event_range_half_open": [
+              17728,
+              18888
+            ],
+            "audit_view": "Actual prelude130 packet ranges plus this arm suffix10; raw files unchanged",
+            "all_140_retained_samples_equal_to_uninterrupted_control": true,
+            "first_difference": null,
+            "input_and_timer_audit": {
+              "transitions": {
+                "first_hud_tick": 124,
+                "first_timer_tick": 125,
+                "first_input_reset_gate_clear_tick": 85
+              },
+              "edges": {
+                "press_ticks": [
+                  126
+                ],
+                "hold_ticks": [
+                  127,
+                  128,
+                  129,
+                  130,
+                  131,
+                  132,
+                  133,
+                  134,
+                  135
+                ],
+                "release_ticks": [
+                  136
+                ]
+              }
+            }
+          }
+        ],
+        "uninterrupted_control": {
+          "trial": "state-edge-control-01",
+          "audit": {
+            "transitions": {
+              "first_hud_tick": 124,
+              "first_timer_tick": 125,
+              "first_input_reset_gate_clear_tick": 85
+            },
+            "edges": {
+              "press_ticks": [
+                126
+              ],
+              "hold_ticks": [
+                127,
+                128,
+                129,
+                130,
+                131,
+                132,
+                133,
+                134,
+                135
+              ],
+              "release_ticks": [
+                136
+              ]
+            },
+            "listener_addresses": [
+              "0.0.0.0"
+            ],
+            "windows_security_visible_stages": [],
+            "dolphin_unfocused_stages": [
+              "launch_requested",
+              "process_started",
+              "target_test_entry",
+              "course_setup",
+              "capture_complete",
+              "runtime_closed"
+            ],
+            "update_window_observed": false,
+            "stable_installation_file_count": 2341,
+            "external_state": {
+              "default_roaming_config_equal": true,
+              "dolphin_registry_equal": true,
+              "cache_metadata_changes": {
+                "NVIDIA\\DXCache": {
+                  "field": ".files[106].modified_utc",
+                  "left": "2026-09-12T16:00:46.1700000Z",
+                  "right": "2026-09-12T16:08:10.3000000Z"
+                }
+              }
+            },
+            "stable_path_firewall_rules_before": [
+              {
+                "action": "Allow",
+                "enabled": "True",
+                "display_name": "dolphin.exe",
+                "profile": "Public",
+                "direction": "Inbound",
+                "name": "TCP Query User{DF383576-0C16-4E05-9635-96D5842E50A2}C:\\users\\gaing\\documents\\github\\melee-decomp\\research\\target-test\\local\\dolphin-stable\\5.0-21460-7a9841c8\\dolphin.exe",
+                "addresses": [
+                  {
+                    "LocalAddress": "Any",
+                    "RemoteAddress": "Any"
+                  }
+                ],
+                "ports": [
+                  {
+                    "Protocol": "TCP",
+                    "LocalPort": "Any",
+                    "RemotePort": "Any"
+                  }
+                ],
+                "program": "C:\\users\\gaing\\documents\\github\\melee-decomp\\research\\target-test\\local\\dolphin-stable\\5.0-21460-7a9841c8\\dolphin.exe"
+              },
+              {
+                "action": "Allow",
+                "enabled": "True",
+                "display_name": "dolphin.exe",
+                "profile": "Public",
+                "direction": "Inbound",
+                "name": "UDP Query User{CBF1F221-9CA4-40C5-8C7E-0AEF3287E5B5}C:\\users\\gaing\\documents\\github\\melee-decomp\\research\\target-test\\local\\dolphin-stable\\5.0-21460-7a9841c8\\dolphin.exe",
+                "addresses": [
+                  {
+                    "LocalAddress": "Any",
+                    "RemoteAddress": "Any"
+                  }
+                ],
+                "ports": [
+                  {
+                    "Protocol": "UDP",
+                    "LocalPort": "Any",
+                    "RemotePort": "Any"
+                  }
+                ],
+                "program": "C:\\users\\gaing\\documents\\github\\melee-decomp\\research\\target-test\\local\\dolphin-stable\\5.0-21460-7a9841c8\\dolphin.exe"
+              }
+            ],
+            "stable_path_firewall_rules_after": [
+              {
+                "action": "Allow",
+                "enabled": "True",
+                "display_name": "dolphin.exe",
+                "profile": "Public",
+                "direction": "Inbound",
+                "name": "TCP Query User{DF383576-0C16-4E05-9635-96D5842E50A2}C:\\users\\gaing\\documents\\github\\melee-decomp\\research\\target-test\\local\\dolphin-stable\\5.0-21460-7a9841c8\\dolphin.exe",
+                "addresses": [
+                  {
+                    "LocalAddress": "Any",
+                    "RemoteAddress": "Any"
+                  }
+                ],
+                "ports": [
+                  {
+                    "Protocol": "TCP",
+                    "LocalPort": "Any",
+                    "RemotePort": "Any"
+                  }
+                ],
+                "program": "C:\\users\\gaing\\documents\\github\\melee-decomp\\research\\target-test\\local\\dolphin-stable\\5.0-21460-7a9841c8\\dolphin.exe"
+              },
+              {
+                "action": "Allow",
+                "enabled": "True",
+                "display_name": "dolphin.exe",
+                "profile": "Public",
+                "direction": "Inbound",
+                "name": "UDP Query User{CBF1F221-9CA4-40C5-8C7E-0AEF3287E5B5}C:\\users\\gaing\\documents\\github\\melee-decomp\\research\\target-test\\local\\dolphin-stable\\5.0-21460-7a9841c8\\dolphin.exe",
+                "addresses": [
+                  {
+                    "LocalAddress": "Any",
+                    "RemoteAddress": "Any"
+                  }
+                ],
+                "ports": [
+                  {
+                    "Protocol": "UDP",
+                    "LocalPort": "Any",
+                    "RemotePort": "Any"
+                  }
+                ],
+                "program": "C:\\users\\gaing\\documents\\github\\melee-decomp\\research\\target-test\\local\\dolphin-stable\\5.0-21460-7a9841c8\\dolphin.exe"
+              }
+            ]
+          },
+          "sample_count": 140
+        },
+        "scope": "Held-X/JumpF checkpoint130 and release136 over suffix131-140; not full snapshot closure or observer qualification"
+      },
+      "command_windows": "powershell.exe -NoProfile -ExecutionPolicy Bypass -File \"C:\\Users\\gaing\\Documents\\GitHub\\melee-decomp\\research\\target-test\\scripts\\run_gdb_held_replay_v3.ps1\" -Trial held-replay-02 -Connected -FixedRTC -CPUCore 1 -MovieName pichu-state-edge-v1.dtm -Count 130 -PauseMs 0 -MaxSeconds 600 -StopWaitSeconds 120",
+      "saved_file_inspection": {
+        "state_sha256": "e9050ab46dc8354baed63aac36cef4d8b9abda8b9aca672cdf68be3d4a647223",
+        "state_version": 167,
+        "version_string": "Dolphin 5.0-21460",
+        "compression": "LZ4",
+        "decoder": "liblz4.so.1",
+        "uncompressed_size": 109612620,
+        "payload_sha256": "461f54a8f5e77173edfa7a5404bad2aa48d26d2aea873ed80ff4d3171eb789c3",
+        "memory_sizes": {
+          "mem1": 25165824,
+          "mem2": 67108864
+        },
+        "movie": {
+          "frame": 2013,
+          "byte": 31928,
+          "lag_count": 1,
+          "input_count": 3991,
+          "polled": true,
+          "tick_count_at_last_input": 0
+        },
+        "scope": "Pinned file header and Movie prefix only; no full-state closure claim"
+      }
+    }
+  },
+  "evidence_sha256": {
+    "local/gdb-r21/held-replay-01/external-after.json": "dc1831b000e0fdf6b0ec80cf01d78cd992c675bfcdbd91ea00cddda31abdabaf",
+    "local/gdb-r21/held-replay-01/external-before.json": "ca7c3039ae6f88ff2f2f8c0773215689448fdd326c079454ff5a7bcb4e160eab",
+    "local/gdb-r21/held-replay-01/firewall-after.json": "88060d37e797f30306d6d177d55bd8f868f0736181afdb67a8a7540e4942ae46",
+    "local/gdb-r21/held-replay-01/firewall-before.json": "4c71d9ce177c00e8b813b8c3ae30aca3ae80348084b272f54a319a04c8303dbf",
+    "local/gdb-r21/held-replay-01/installation-after.json": "6b56372a1ae33a5d69f1b871c1f4a44f911c6636de9f175bd2b2309444d11712",
+    "local/gdb-r21/held-replay-01/installation-before.json": "6b56372a1ae33a5d69f1b871c1f4a44f911c6636de9f175bd2b2309444d11712",
+    "local/gdb-r21/held-replay-01/result.json": "c740457d4440a25c8f81e528cbcd54f465ff85f85778bc90f93ef4c3dee4f1f7",
+    "local/gdb-r21/held-replay-01/rsp-events.json": "25b3209ada518ca84756b6634f97dc7109b6f791853666f04a73127aac43eb85",
+    "local/gdb-r21/held-replay-01/ui-load-02.json": "298f976c6850e0fa7dc10787e659f844753c5951a9d4d19d75f72b8ba1529d83",
+    "local/gdb-r21/held-replay-01/ui-load-03.json": "bd35f1f5ce81675acd0eaa581b5a49bbc9ac7314c43ac9211f1f3213f2c8e047",
+    "local/gdb-r21/held-replay-01/ui-save-01.json": "df5a0db9df79f404909c9c1b0cd662817527651bee91557483fd3381bf15f502",
+    "local/gdb-r21/held-replay-01/progress.jsonl": "994205e5fc927e3068818c076546396b4ac5fd09fcd4642f7ac96f87b491851a",
+    "local/gdb-r21/held-replay-01/input.dtm": "3f34b8c80234598b9f71054680aea0c7a4358a9ba34d9893830540c965462ad4",
+    "local/gdb-r21/held-replay-01/replay-1-undo.dtm": "cf70448b2e24ab27c779762a958ca87b021d6b1e4a2f0bf0e688aaf561c8035b",
+    "local/gdb-r21/held-replay-01/ui-load-02.stdout": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "local/gdb-r21/held-replay-01/ui-load-03.stdout": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "local/gdb-r21/held-replay-01/ui-save-01.stdout": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "local/gdb-r21/held-replay-01/ui-load-02.stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "local/gdb-r21/held-replay-01/ui-load-03.stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "local/gdb-r21/held-replay-01/ui-save-01.stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "local/gdb-r21/held-replay-01/executed-runner.ps1": "70191d3ecf6c653734544aa1a0602213f1e96c23bdd4d585ecde313fca854af9",
+    "local/gdb-r21/held-replay-01/executed-state-ui.ps1": "4e5dc0ecdac0b68902f11b433249f96cd9c4143b50e24a5746a0d11c9178842b",
+    "local/gdb-r21/held-replay-01/executed-support.ps1": "15107c0b47b284367b9d593da7711557df7aeb3fb66f32f1d54dfd5ce6383a5c",
+    "local/gdb-r21/held-replay-01/initial-config/Dolphin.ini": "7a7b8b674f052aa866ad65dde6268fbcf6bdfb8e560510b80caab21e79007feb",
+    "local/gdb-r21/held-replay-01/initial-config/GCPadNew.ini": "1698f817458a3181d8efb7fddd71904c077be5f688f45fc9d9ba0dff4c38c883",
+    "local/gdb-r21/held-replay-01/User/StateSaves/GALE01.s01": "6e10fac3053c78e935baf4599b3ab8dd723b6a1d0f230872f8fa77b3f31dba68",
+    "local/gdb-r21/held-replay-01/User/StateSaves/GALE01.s01.dtm": "cf70448b2e24ab27c779762a958ca87b021d6b1e4a2f0bf0e688aaf561c8035b",
+    "local/gdb-r21/held-replay-01/User/StateSaves/undo.dtm": "cf70448b2e24ab27c779762a958ca87b021d6b1e4a2f0bf0e688aaf561c8035b",
+    "local/gdb-r21/held-replay-02/external-after.json": "6612b517fb08e1b4a445280f3f4aa8b0353b4ac3d8dae414c5db805705022d41",
+    "local/gdb-r21/held-replay-02/external-before.json": "6822eabedd2dcd04936682f74a4e05f61b7252283a9f0d227659ce46360f847b",
+    "local/gdb-r21/held-replay-02/firewall-after.json": "669cfcf29d672b78c0de96474c4d42329a197235153331ec1dfa31ab2ee158e7",
+    "local/gdb-r21/held-replay-02/firewall-before.json": "1ff32937d801b48d05d9dacdc773a178cbc232173fcbd28a58d6b544778eb90d",
+    "local/gdb-r21/held-replay-02/installation-after.json": "6b56372a1ae33a5d69f1b871c1f4a44f911c6636de9f175bd2b2309444d11712",
+    "local/gdb-r21/held-replay-02/installation-before.json": "6b56372a1ae33a5d69f1b871c1f4a44f911c6636de9f175bd2b2309444d11712",
+    "local/gdb-r21/held-replay-02/result.json": "c041262bbd4cd8550531279856d40b1e7b8cd4154b3668b6be056833861b7aa1",
+    "local/gdb-r21/held-replay-02/rsp-events.json": "a1f6b26a44fe0ab761bc5914152d68b7d66f7ba19328a3295e1444a9520975ae",
+    "local/gdb-r21/held-replay-02/progress.jsonl": "4c85ac99be2914d41e5a5cd8b65a01d98e35067ae3298c59b6192e2af4faf0b5",
+    "local/gdb-r21/held-replay-02/ui-load-02.jsonl": "7c7c445912dc8d31478933dbfe61f97844cb5e025ef90365471a9e69436d9898",
+    "local/gdb-r21/held-replay-02/ui-load-03.jsonl": "6c494fa4b6a5c6839c055ab782c7735524f2d058cacc87a29a2812b50c7416e4",
+    "local/gdb-r21/held-replay-02/ui-save-01.jsonl": "6cbddf88ece332a095daa0eb7f653b45426d2fbee728c6d8254d3690260468d9",
+    "local/gdb-r21/held-replay-02/input.dtm": "3f34b8c80234598b9f71054680aea0c7a4358a9ba34d9893830540c965462ad4",
+    "local/gdb-r21/held-replay-02/replay-1-undo.dtm": "cf70448b2e24ab27c779762a958ca87b021d6b1e4a2f0bf0e688aaf561c8035b",
+    "local/gdb-r21/held-replay-02/replay-2-undo.dtm": "cf70448b2e24ab27c779762a958ca87b021d6b1e4a2f0bf0e688aaf561c8035b",
+    "local/gdb-r21/held-replay-02/ui-load-02.stdout": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "local/gdb-r21/held-replay-02/ui-load-03.stdout": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "local/gdb-r21/held-replay-02/ui-save-01.stdout": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "local/gdb-r21/held-replay-02/ui-load-02.stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "local/gdb-r21/held-replay-02/ui-load-03.stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "local/gdb-r21/held-replay-02/ui-save-01.stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "local/gdb-r21/held-replay-02/executed-runner.ps1": "ff6c77818eb71dab3db7d5a329a54ff48c017f2f82c90e3bd45eda708f087fb1",
+    "local/gdb-r21/held-replay-02/executed-state-ui.ps1": "c7b405ec3b979f2a394753f9abb6f8fbe39504e8ef75b2ab52b96ea3ac4e86ac",
+    "local/gdb-r21/held-replay-02/executed-support.ps1": "15107c0b47b284367b9d593da7711557df7aeb3fb66f32f1d54dfd5ce6383a5c",
+    "local/gdb-r21/held-replay-02/executed-ui-log.ps1": "2cefbf6b8ba295577df1e7dee4eb517a253599aaf9a92d0b8a6a42a7aec053f3",
+    "local/gdb-r21/held-replay-02/initial-config/Dolphin.ini": "2e474bcb2285e67b979ad191f0acaf74c35ba45e69e1eaee195c9d911ad55f7d",
+    "local/gdb-r21/held-replay-02/initial-config/GCPadNew.ini": "1698f817458a3181d8efb7fddd71904c077be5f688f45fc9d9ba0dff4c38c883",
+    "local/gdb-r21/held-replay-02/User/StateSaves/GALE01.s01": "e9050ab46dc8354baed63aac36cef4d8b9abda8b9aca672cdf68be3d4a647223",
+    "local/gdb-r21/held-replay-02/User/StateSaves/GALE01.s01.dtm": "cf70448b2e24ab27c779762a958ca87b021d6b1e4a2f0bf0e688aaf561c8035b",
+    "local/gdb-r21/held-replay-02/User/StateSaves/undo.dtm": "cf70448b2e24ab27c779762a958ca87b021d6b1e4a2f0bf0e688aaf561c8035b",
+    "scripts/run_gdb_held_replay_v2.ps1": "70191d3ecf6c653734544aa1a0602213f1e96c23bdd4d585ecde313fca854af9",
+    "scripts/run_gdb_held_replay_v3.ps1": "ff6c77818eb71dab3db7d5a329a54ff48c017f2f82c90e3bd45eda708f087fb1",
+    "scripts/r21_state_ui_v1.ps1": "4e5dc0ecdac0b68902f11b433249f96cd9c4143b50e24a5746a0d11c9178842b",
+    "scripts/r21_state_ui_v2.ps1": "c7b405ec3b979f2a394753f9abb6f8fbe39504e8ef75b2ab52b96ea3ac4e86ac",
+    "scripts/r21_ui_log_v1.ps1": "2cefbf6b8ba295577df1e7dee4eb517a253599aaf9a92d0b8a6a42a7aec053f3",
+    "scripts/test_r21_ui_log_v1.ps1": "b460d8e0656dca6911341b19a792e22227caddb24932e6e2bb0d0d3ade9e8ab0",
+    "scripts/audit_held_checkpoint_v2.py": "3b328e058b521530defa8403fe293048c79fd792db77b93ab6c0bee6933e3f86",
+    "scripts/audit_held_checkpoint_v3.py": "136c4b30c697155e2ae019cfc28dc0a79abf2c89b432284eaec48f3a3101acb8",
+    "scripts/audit_held_replay_v2.py": "5cb513f10b9a3fe4a4047f3438d55b5e2eb3e7ebb328f8b244d7ee32109d5207",
+    "scripts/audit_held_replay_v3.py": "63da9883cc90ddc2ce053511520e9563cebea47fc132c4c9411635de3ce9a3b5",
+    "scripts/audit_stable_host_v1.py": "f594827cbe71b0142e768c6869ae0826eeaaf9f70298cbd58a19f8e61d33a078",
+    "scripts/build_held_replay_report_v1.py": "bbaecf2ca788c26511b80988a0588ed75b987ad86b81e37093c1796a6d5071c4",
+    "local/gdb-r21/ui-log-test-01/concurrent.jsonl": "a5b6313b9a21c95243a1c0b2de233df414aa069025bf9e4c55237d4c52dcf885",
+    "local/gdb-r21/ui-log-test-01/partial.jsonl": "cd85213d755a72a6014659785cda324aead9abebcbdc71c2486245abafef1ab4",
+    "local/gdb-r21/ui-log-test-01/result.json": "720453cf92ec486b45e47b92729f4feb2de3e3bfe67e3c3e0784c9c98d6d61bd",
+    "experiments/paired-input-validation.json": "f07cd9aefa279ac8e1a87a1d2817087c82e67f25f988444a4cca3662d2bdf123",
+    "experiments/stable-dolphin-runtime-v1.json": "3b24ae435a89b82e3b755c2fda6ad1f77e03ab33b762f6dc7b660428792e138d",
+    "experiments/transition-validation-v1.json": "1dd11df8a29bee7c0c77a93c2e79d3b99ea4f09e0350b8b550d6acf14d55c051",
+    "experiments/state-transport-validation-v1.json": "982c5ab3f7ce540cf22ec8b29c2c4c1e2216a91b39a90d04e189d681a660af67",
+    "experiments/phase-replay-validation-v1.json": "a7b1400304a49b7c2e8c13ebbe928727802734195a38e56f31df6e678aa5a207",
+    "experiments/replay-delay-validation-v1.json": "2eff61959ebfb9b56139cb8ec9c75ada83a5b482cd917d4d14daae98f220f7fe"
+  },
+  "accepted_evidence_preservation": {
+    "paired-input-validation.json": {
+      "entries_verified": 19,
+      "all_equal": true
+    },
+    "stable-dolphin-runtime-v1.json": {
+      "entries_verified": 63,
+      "all_equal": true
+    },
+    "transition-validation-v1.json": {
+      "entries_verified": 85,
+      "all_equal": true
+    },
+    "state-transport-validation-v1.json": {
+      "entries_verified": 94,
+      "all_equal": true
+    },
+    "phase-replay-validation-v1.json": {
+      "entries_verified": 91,
+      "all_equal": true
+    },
+    "replay-delay-validation-v1.json": {
+      "entries_verified": 49,
+      "all_equal": true
+    }
+  },
+  "scope": "Pinned Pichu/CPUCore1 checkpoint130 during JumpF and held X; three suffix131-140 arrays versus uninterrupted control. Not arbitrary snapshot or observer qualification.",
+  "ui_protocol": {
+    "version": "jsonl-v1",
+    "writer": "one append-only UTF-8 JSON event per line",
+    "reader": "shared read/write handle; accepts only complete newline-terminated events",
+    "race_history": "V1 helper rewrote the complete log; V2 trial failed on second load because reader held file. V3 uses new helper/module; old trial remains rejected.",
+    "concurrency_test": {
+      "status": "pass",
+      "concurrent_reads": 868,
+      "partial_line_rejected": true,
+      "events": 100,
+      "child_closed": true
+    },
+    "test_command_windows": "powershell.exe -NoProfile -ExecutionPolicy Bypass -File research\\target-test\\scripts\\test_r21_ui_log_v1.ps1 -Trial ui-log-test-01"
+  },
+  "limitations": [
+    "One successful held130 boot; checkpoint100 separately repeated with0/100ms delay.",
+    "Uninstrumented observer, completion/result offset, cross-core/build parity and full snapshot closure remain open.",
+    "Windows Security titles sampled only; no continuous UI observation. No prompt or firewall actions.",
+    "Listener remains wildcard IPv4; persistent Public Allow rules do not restrict it to loopback. Host GPU cache metadata may change."
+  ]
+}

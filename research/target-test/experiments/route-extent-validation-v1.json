@@ -1,0 +1,3358 @@
+{
+  "schema_version": 1,
+  "status": "bounded_candidate_natural_failure_export_observed",
+  "trial": "route-extent-01",
+  "metadata": {
+    "status": "route_terminal_export_observed",
+    "scope": "Bounded original route candidate through target completion, natural failure, or 500-tick horizon; measured consumed inputs define the stimulus",
+    "pause_ms": 0,
+    "connected_requested": true,
+    "fixed_rtc": true,
+    "advance_mode": "Continue",
+    "cpu_core": 1,
+    "cpu_thread": false,
+    "debugger_cli": true,
+    "port": 55121,
+    "initial_save_sha256": "0a7e84b44f322e8975ab0127d586dc7b377345501353548df0948428cf3a914e",
+    "movie_sha256": "8164467529e4244004aadc91190aae6eb4792ec67098fa6c333c6149165f4520",
+    "dolphin_sha256": "7a9841c862e076403edce5ca13d8ff985a70a80293baa38c825d22c685b157d2",
+    "script_sha256": "958a06db90a6cda120d5a435798dab4ec53ad4f844a7ca18d819cd82cdbd9750",
+    "schema_version": 2,
+    "runner_version": "route-extent-v1",
+    "damage_event_ranges": [
+      [
+        19574,
+        19620
+      ],
+      [
+        21834,
+        21880
+      ]
+    ],
+    "terminal_trigger": {
+      "stage_flags": "00000000",
+      "stock_stats": "0000009800010000",
+      "tick": 276,
+      "targets": "000a0008"
+    },
+    "prefix_event_end": 36104,
+    "first_target_tick": 150,
+    "tick_limit": 500,
+    "stable_executable": "C:\\Users\\gaing\\Documents\\GitHub\\melee-decomp\\research\\target-test\\local\\dolphin-stable\\5.0-21460-7a9841c8\\Dolphin.exe",
+    "user_directory": "C:\\Users\\gaing\\Documents\\GitHub\\melee-decomp\\research\\target-test\\local\\gdb-r21\\route-extent-01\\User",
+    "working_directory": "C:\\Users\\gaing\\Documents\\GitHub\\melee-decomp\\research\\target-test\\local\\gdb-r21\\route-extent-01\\work",
+    "temp_directory": "C:\\Users\\gaing\\Documents\\GitHub\\melee-decomp\\research\\target-test\\local\\gdb-r21\\route-extent-01\\temp",
+    "support_sha256": "15107c0b47b284367b9d593da7711557df7aeb3fb66f32f1d54dfd5ce6383a5c",
+    "background_settings": {
+      "PauseOnFocusLost": false,
+      "BackgroundInput": true
+    },
+    "autoupdate_track": "",
+    "operator_prompt_policy": "Leave any firewall prompt untouched; no UI input or firewall mutation by probe",
+    "launch_arguments": "-d -u \"C:\\Users\\gaing\\Documents\\GitHub\\melee-decomp\\research\\target-test\\local\\gdb-r21\\route-extent-01\\User\" -e \"C:\\Users\\gaing\\Desktop\\Gaming\\ISOs\\Super Smash Bros. Melee (USA) (v1.02).iso\" -m \"C:\\Users\\gaing\\Documents\\GitHub\\melee-decomp\\research\\target-test\\local\\gdb-r21\\route-extent-01\\input.dtm\"",
+    "tick_budget": 276,
+    "stop_condition": "tick_budget",
+    "first_hud_tick": 124,
+    "first_timer_tick": 125,
+    "stop_wait_seconds": 120,
+    "started_utc": "2026-09-12T17:53:53.8476442Z",
+    "control_sha256": "527d380f1e0e260de587c0d93dd8c7522f72b83c37d4760ef0c9092403e889ec",
+    "route_control_sha256": "d2ae1e7e7bd0b40feda3e52070e818fc738d77036c07b4508a08ca78c1287b88",
+    "recipe_sha256": "d76e9f38f7c421349bdd185a4a590b12aa02832fff4742ad02e0b05f36a49f3c",
+    "process_id": 26732,
+    "listener_before_connect": [
+      {
+        "LocalAddress": "0.0.0.0",
+        "LocalPort": 55121,
+        "OwningProcess": 26732,
+        "State": 2
+      }
+    ],
+    "debugger_connection": {
+      "local": "127.0.0.1:51480",
+      "remote": "127.0.0.1:55121"
+    },
+    "initial_stop": "T0f40:8000522c;01:81566550;",
+    "initial_pc": "8000522C",
+    "max_navigation_seconds": 600,
+    "scene_entries": [
+      {
+        "route": "28002d000000",
+        "pc": "801a4d34"
+      },
+      {
+        "route": "181828000000",
+        "pc": "801a4d34"
+      },
+      {
+        "route": "000018000000",
+        "pc": "801a4d34"
+      },
+      {
+        "route": "010100000000",
+        "pc": "801a4d34"
+      }
+    ],
+    "target_test_entry": "0f0f01000000",
+    "course_setup": "0f0f01010000",
+    "capture_status": "pichu_paired_input_capture_pass",
+    "outcome_hex": "04",
+    "stable_installation_unchanged": true,
+    "original_save_sha256_after": "0a7e84b44f322e8975ab0127d586dc7b377345501353548df0948428cf3a914e",
+    "finished_utc": "2026-09-12T17:58:10.5291046Z",
+    "runtime_closed": true
+  },
+  "audit": {
+    "status": "bounded_route_extent_audited",
+    "host": {
+      "listener_addresses": [
+        "0.0.0.0"
+      ],
+      "windows_security_visible_stages": [],
+      "dolphin_unfocused_stages": [
+        "launch_requested",
+        "process_started",
+        "scene_entry",
+        "scene_entry",
+        "scene_entry",
+        "scene_entry",
+        "target_test_entry",
+        "course_setup",
+        "capture_complete",
+        "terminal_point",
+        "terminal_point",
+        "terminal_point",
+        "terminal_point",
+        "terminal_tick",
+        "terminal_point",
+        "export_point",
+        "export_point",
+        "runtime_closed"
+      ],
+      "update_window_observed": false,
+      "stable_installation_file_count": 2341,
+      "external_state": {
+        "default_roaming_config_equal": true,
+        "dolphin_registry_equal": true,
+        "cache_metadata_changes": {
+          "NVIDIA\\DXCache": {
+            "field": ".files[118].modified_utc",
+            "left": "2026-09-12T17:43:26.3420000Z",
+            "right": "2026-09-12T17:53:58.5940000Z"
+          }
+        }
+      },
+      "stable_path_firewall_rules_before": [
+        {
+          "action": "Allow",
+          "enabled": "True",
+          "display_name": "dolphin.exe",
+          "profile": "Public",
+          "direction": "Inbound",
+          "name": "TCP Query User{DF383576-0C16-4E05-9635-96D5842E50A2}C:\\users\\gaing\\documents\\github\\melee-decomp\\research\\target-test\\local\\dolphin-stable\\5.0-21460-7a9841c8\\dolphin.exe",
+          "addresses": [
+            {
+              "LocalAddress": "Any",
+              "RemoteAddress": "Any"
+            }
+          ],
+          "ports": [
+            {
+              "Protocol": "TCP",
+              "LocalPort": "Any",
+              "RemotePort": "Any"
+            }
+          ],
+          "program": "C:\\users\\gaing\\documents\\github\\melee-decomp\\research\\target-test\\local\\dolphin-stable\\5.0-21460-7a9841c8\\dolphin.exe"
+        },
+        {
+          "action": "Allow",
+          "enabled": "True",
+          "display_name": "dolphin.exe",
+          "profile": "Public",
+          "direction": "Inbound",
+          "name": "UDP Query User{CBF1F221-9CA4-40C5-8C7E-0AEF3287E5B5}C:\\users\\gaing\\documents\\github\\melee-decomp\\research\\target-test\\local\\dolphin-stable\\5.0-21460-7a9841c8\\dolphin.exe",
+          "addresses": [
+            {
+              "LocalAddress": "Any",
+              "RemoteAddress": "Any"
+            }
+          ],
+          "ports": [
+            {
+              "Protocol": "UDP",
+              "LocalPort": "Any",
+              "RemotePort": "Any"
+            }
+          ],
+          "program": "C:\\users\\gaing\\documents\\github\\melee-decomp\\research\\target-test\\local\\dolphin-stable\\5.0-21460-7a9841c8\\dolphin.exe"
+        }
+      ],
+      "stable_path_firewall_rules_after": [
+        {
+          "action": "Allow",
+          "enabled": "True",
+          "display_name": "dolphin.exe",
+          "profile": "Public",
+          "direction": "Inbound",
+          "name": "TCP Query User{DF383576-0C16-4E05-9635-96D5842E50A2}C:\\users\\gaing\\documents\\github\\melee-decomp\\research\\target-test\\local\\dolphin-stable\\5.0-21460-7a9841c8\\dolphin.exe",
+          "addresses": [
+            {
+              "LocalAddress": "Any",
+              "RemoteAddress": "Any"
+            }
+          ],
+          "ports": [
+            {
+              "Protocol": "TCP",
+              "LocalPort": "Any",
+              "RemotePort": "Any"
+            }
+          ],
+          "program": "C:\\users\\gaing\\documents\\github\\melee-decomp\\research\\target-test\\local\\dolphin-stable\\5.0-21460-7a9841c8\\dolphin.exe"
+        },
+        {
+          "action": "Allow",
+          "enabled": "True",
+          "display_name": "dolphin.exe",
+          "profile": "Public",
+          "direction": "Inbound",
+          "name": "UDP Query User{CBF1F221-9CA4-40C5-8C7E-0AEF3287E5B5}C:\\users\\gaing\\documents\\github\\melee-decomp\\research\\target-test\\local\\dolphin-stable\\5.0-21460-7a9841c8\\dolphin.exe",
+          "addresses": [
+            {
+              "LocalAddress": "Any",
+              "RemoteAddress": "Any"
+            }
+          ],
+          "ports": [
+            {
+              "Protocol": "UDP",
+              "LocalPort": "Any",
+              "RemotePort": "Any"
+            }
+          ],
+          "program": "C:\\users\\gaing\\documents\\github\\melee-decomp\\research\\target-test\\local\\dolphin-stable\\5.0-21460-7a9841c8\\dolphin.exe"
+        }
+      ]
+    },
+    "rows": 276,
+    "hits": [
+      {
+        "target_number": 1,
+        "tick": 150,
+        "remaining": 9,
+        "match_frame": 26,
+        "before_stage_flags": "00000000",
+        "after_stage_flags": "00000000"
+      },
+      {
+        "target_number": 2,
+        "tick": 167,
+        "remaining": 8,
+        "match_frame": 43,
+        "before_stage_flags": "00000000",
+        "after_stage_flags": "00000000"
+      }
+    ],
+    "remaining_targets": 8,
+    "first150_equal_to_accepted": true,
+    "capture": {
+      "transitions": {
+        "first_hud_tick": 124,
+        "first_timer_tick": 125,
+        "first_input_reset_gate_clear_tick": 85
+      },
+      "edges": [
+        {
+          "tick": 1,
+          "raw_buttons": 0,
+          "raw_axes": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "conditioned_buttons": 0
+        },
+        {
+          "tick": 2,
+          "raw_buttons": 0,
+          "raw_axes": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "conditioned_buttons": 0
+        },
+        {
+          "tick": 3,
+          "raw_buttons": 0,
+          "raw_axes": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "conditioned_buttons": 0
+        },
+        {
+          "tick": 4,
+          "raw_buttons": 0,
+          "raw_axes": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "conditioned_buttons": 0
+        },
+        {
+          "tick": 5,
+          "raw_buttons": 0,
+          "raw_axes": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "conditioned_buttons": 0
+        },
+        {
+          "tick": 6,
+          "raw_buttons": 0,
+          "raw_axes": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "conditioned_buttons": 0
+        },
+        {
+          "tick": 7,
+          "raw_buttons": 0,
+          "raw_axes": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "conditioned_buttons": 0
+        },
+        {
+          "tick": 8,
+          "raw_buttons": 0,
+          "raw_axes": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "conditioned_buttons": 0
+        },
+        {
+          "tick": 9,
+          "raw_buttons": 0,
+          "raw_axes": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "conditioned_buttons": 0
+        },
+        {
+          "tick": 10,
+          "raw_buttons": 0,
+          "raw_axes": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "conditioned_buttons": 0
+        },
+        {
+          "tick": 11,
+          "raw_buttons": 0,
+          "raw_axes": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "conditioned_buttons": 0
+        },
+        {
+          "tick": 12,
+          "raw_buttons": 0,
+          "raw_axes": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "conditioned_buttons": 0
+        },
+        {
+          "tick": 13,
+          "raw_buttons": 0,
+          "raw_axes": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "conditioned_buttons": 0
+        },
+        {
+          "tick": 14,
+          "raw_buttons": 0,
+          "raw_axes": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "conditioned_buttons": 0
+        },
+        {
+          "tick": 15,
+          "raw_buttons": 0,
+          "raw_axes": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "conditioned_buttons": 0
+        },
+        {
+          "tick": 16,
+          "raw_buttons": 0,
+          "raw_axes": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "conditioned_buttons": 0
+        },
+        {
+          "tick": 17,
+          "raw_buttons": 0,
+          "raw_axes": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "conditioned_buttons": 0
+        },
+        {
+          "tick": 18,
+          "raw_buttons": 0,
+          "raw_axes": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "conditioned_buttons": 0
+        },
+        {
+          "tick": 19,
+          "raw_buttons": 0,
+          "raw_axes": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "conditioned_buttons": 0
+        },
+        {
+          "tick": 20,
+          "raw_buttons": 0,
+          "raw_axes": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "conditioned_buttons": 0
+        },
+        {
+          "tick": 21,
+          "raw_buttons": 0,
+          "raw_axes": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "conditioned_buttons": 0
+        },
+        {
+          "tick": 22,
+          "raw_buttons": 0,
+          "raw_axes": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "conditioned_buttons": 0
+        },
+        {
+          "tick": 23,
+          "raw_buttons": 0,
+          "raw_axes": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "conditioned_buttons": 0
+        },
+        {
+          "tick": 24,
+          "raw_buttons": 0,
+          "raw_axes": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "conditioned_buttons": 0
+        },
+        {
+          "tick": 25,
+          "raw_buttons": 0,
+          "raw_axes": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "conditioned_buttons": 0
+        },
+        {
+          "tick": 26,
+          "raw_buttons": 0,
+          "raw_axes": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "conditioned_buttons": 0
+        },
+        {
+          "tick": 27,
+          "raw_buttons": 0,
+          "raw_axes": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "conditioned_buttons": 0
+        },
+        {
+          "tick": 28,
+          "raw_buttons": 0,
+          "raw_axes": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "conditioned_buttons": 0
+        },
+        {
+          "tick": 29,
+          "raw_buttons": 0,
+          "raw_axes": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "conditioned_buttons": 0
+        },
+        {
+          "tick": 30,
+          "raw_buttons": 0,
+          "raw_axes": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "conditioned_buttons": 0
+        },
+        {
+          "tick": 31,
+          "raw_buttons": 0,
+          "raw_axes": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "conditioned_buttons": 0
+        },
+        {
+          "tick": 32,
+          "raw_buttons": 0,
+          "raw_axes": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "conditioned_buttons": 0
+        },
+        {
+          "tick": 33,
+          "raw_buttons": 0,
+          "raw_axes": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "conditioned_buttons": 0
+        },
+        {
+          "tick": 34,
+          "raw_buttons": 0,
+          "raw_axes": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "conditioned_buttons": 0
+        },
+        {
+          "tick": 35,
+          "raw_buttons": 0,
+          "raw_axes": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "conditioned_buttons": 0
+        },
+        {
+          "tick": 36,
+          "raw_buttons": 0,
+          "raw_axes": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "conditioned_buttons": 0
+        },
+        {
+          "tick": 37,
+          "raw_buttons": 0,
+          "raw_axes": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "conditioned_buttons": 0
+        },
+        {
+          "tick": 38,
+          "raw_buttons": 0,
+          "raw_axes": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "conditioned_buttons": 0
+        },
+        {
+          "tick": 39,
+          "raw_buttons": 0,
+          "raw_axes": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "conditioned_buttons": 0
+        },
+        {
+          "tick": 40,
+          "raw_buttons": 0,
+          "raw_axes": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "conditioned_buttons": 0
+        },
+        {
+          "tick": 41,
+          "raw_buttons": 0,
+          "raw_axes": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "conditioned_buttons": 0
+        },
+        {
+          "tick": 42,
+          "raw_buttons": 0,
+          "raw_axes": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "conditioned_buttons": 0
+        },
+        {
+          "tick": 43,
+          "raw_buttons": 0,
+          "raw_axes": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "conditioned_buttons": 0
+        },
+        {
+          "tick": 44,
+          "raw_buttons": 0,
+          "raw_axes": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "conditioned_buttons": 0
+        },
+        {
+          "tick": 45,
+          "raw_buttons": 0,
+          "raw_axes": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "conditioned_buttons": 0
+        },
+        {
+          "tick": 46,
+          "raw_buttons": 0,
+          "raw_axes": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "conditioned_buttons": 0
+        },
+        {
+          "tick": 47,
+          "raw_buttons": 0,
+          "raw_axes": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "conditioned_buttons": 0
+        },
+        {
+          "tick": 48,
+          "raw_buttons": 0,
+          "raw_axes": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "conditioned_buttons": 0
+        },
+        {
+          "tick": 49,
+          "raw_buttons": 0,
+          "raw_axes": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "conditioned_buttons": 0
+        },
+        {
+          "tick": 50,
+          "raw_buttons": 0,
+          "raw_axes": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "conditioned_buttons": 0
+        },
+        {
+          "tick": 51,
+          "raw_buttons": 0,
+          "raw_axes": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "conditioned_buttons": 0
+        },
+        {
+          "tick": 52,
+          "raw_buttons": 0,
+          "raw_axes": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "conditioned_buttons": 0
+        },
+        {
+          "tick": 53,
+          "raw_buttons": 0,
+          "raw_axes": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "conditioned_buttons": 0
+        },
+        {
+          "tick": 54,
+          "raw_buttons": 0,
+          "raw_axes": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "conditioned_buttons": 0
+        },
+        {
+          "tick": 55,
+          "raw_buttons": 0,
+          "raw_axes": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "conditioned_buttons": 0
+        },
+        {
+          "tick": 56,
+          "raw_buttons": 0,
+          "raw_axes": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "conditioned_buttons": 0
+        },
+        {
+          "tick": 57,
+          "raw_buttons": 0,
+          "raw_axes": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "conditioned_buttons": 0
+        },
+        {
+          "tick": 58,
+          "raw_buttons": 0,
+          "raw_axes": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "conditioned_buttons": 0
+        },
+        {
+          "tick": 59,
+          "raw_buttons": 0,
+          "raw_axes": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "conditioned_buttons": 0
+        },
+        {
+          "tick": 60,
+          "raw_buttons": 0,
+          "raw_axes": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "conditioned_buttons": 0
+        },
+        {
+          "tick": 61,
+          "raw_buttons": 0,
+          "raw_axes": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "conditioned_buttons": 0
+        },
+        {
+          "tick": 62,
+          "raw_buttons": 0,
+          "raw_axes": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "conditioned_buttons": 0
+        },
+        {
+          "tick": 63,
+          "raw_buttons": 0,
+          "raw_axes": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "conditioned_buttons": 0
+        },
+        {
+          "tick": 64,
+          "raw_buttons": 0,
+          "raw_axes": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "conditioned_buttons": 0
+        },
+        {
+          "tick": 65,
+          "raw_buttons": 0,
+          "raw_axes": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "conditioned_buttons": 0
+        },
+        {
+          "tick": 66,
+          "raw_buttons": 0,
+          "raw_axes": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "conditioned_buttons": 0
+        },
+        {
+          "tick": 67,
+          "raw_buttons": 0,
+          "raw_axes": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "conditioned_buttons": 0
+        },
+        {
+          "tick": 68,
+          "raw_buttons": 0,
+          "raw_axes": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "conditioned_buttons": 0
+        },
+        {
+          "tick": 69,
+          "raw_buttons": 0,
+          "raw_axes": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "conditioned_buttons": 0
+        },
+        {
+          "tick": 70,
+          "raw_buttons": 0,
+          "raw_axes": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "conditioned_buttons": 0
+        },
+        {
+          "tick": 71,
+          "raw_buttons": 0,
+          "raw_axes": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "conditioned_buttons": 0
+        },
+        {
+          "tick": 72,
+          "raw_buttons": 0,
+          "raw_axes": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "conditioned_buttons": 0
+        },
+        {
+          "tick": 73,
+          "raw_buttons": 0,
+          "raw_axes": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "conditioned_buttons": 0
+        },
+        {
+          "tick": 74,
+          "raw_buttons": 0,
+          "raw_axes": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "conditioned_buttons": 0
+        },
+        {
+          "tick": 75,
+          "raw_buttons": 0,
+          "raw_axes": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "conditioned_buttons": 0
+        },
+        {
+          "tick": 76,
+          "raw_buttons": 0,
+          "raw_axes": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "conditioned_buttons": 0
+        },
+        {
+          "tick": 77,
+          "raw_buttons": 0,
+          "raw_axes": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "conditioned_buttons": 0
+        },
+        {
+          "tick": 78,
+          "raw_buttons": 0,
+          "raw_axes": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "conditioned_buttons": 0
+        },
+        {
+          "tick": 79,
+          "raw_buttons": 0,
+          "raw_axes": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "conditioned_buttons": 0
+        },
+        {
+          "tick": 80,
+          "raw_buttons": 0,
+          "raw_axes": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "conditioned_buttons": 0
+        },
+        {
+          "tick": 81,
+          "raw_buttons": 0,
+          "raw_axes": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "conditioned_buttons": 0
+        },
+        {
+          "tick": 82,
+          "raw_buttons": 0,
+          "raw_axes": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "conditioned_buttons": 0
+        },
+        {
+          "tick": 83,
+          "raw_buttons": 0,
+          "raw_axes": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "conditioned_buttons": 0
+        },
+        {
+          "tick": 84,
+          "raw_buttons": 0,
+          "raw_axes": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "conditioned_buttons": 0
+        },
+        {
+          "tick": 85,
+          "raw_buttons": 0,
+          "raw_axes": [
+            -79,
+            0,
+            0,
+            0
+          ],
+          "conditioned_buttons": 262144
+        },
+        {
+          "tick": 86,
+          "raw_buttons": 0,
+          "raw_axes": [
+            -79,
+            0,
+            0,
+            0
+          ],
+          "conditioned_buttons": 262144
+        },
+        {
+          "tick": 87,
+          "raw_buttons": 2048,
+          "raw_axes": [
+            -79,
+            0,
+            0,
+            0
+          ],
+          "conditioned_buttons": 264192
+        },
+        {
+          "tick": 88,
+          "raw_buttons": 2048,
+          "raw_axes": [
+            -79,
+            0,
+            0,
+            0
+          ],
+          "conditioned_buttons": 264192
+        },
+        {
+          "tick": 89,
+          "raw_buttons": 2048,
+          "raw_axes": [
+            -79,
+            0,
+            0,
+            0
+          ],
+          "conditioned_buttons": 264192
+        },
+        {
+          "tick": 90,
+          "raw_buttons": 512,
+          "raw_axes": [
+            23,
+            0,
+            0,
+            0
+          ],
+          "conditioned_buttons": 512
+        },
+        {
+          "tick": 91,
+          "raw_buttons": 0,
+          "raw_axes": [
+            80,
+            0,
+            0,
+            0
+          ],
+          "conditioned_buttons": 524288
+        },
+        {
+          "tick": 92,
+          "raw_buttons": 0,
+          "raw_axes": [
+            80,
+            0,
+            0,
+            0
+          ],
+          "conditioned_buttons": 524288
+        },
+        {
+          "tick": 93,
+          "raw_buttons": 0,
+          "raw_axes": [
+            80,
+            0,
+            0,
+            0
+          ],
+          "conditioned_buttons": 524288
+        },
+        {
+          "tick": 94,
+          "raw_buttons": 0,
+          "raw_axes": [
+            80,
+            0,
+            0,
+            0
+          ],
+          "conditioned_buttons": 524288
+        },
+        {
+          "tick": 95,
+          "raw_buttons": 0,
+          "raw_axes": [
+            80,
+            0,
+            0,
+            0
+          ],
+          "conditioned_buttons": 524288
+        },
+        {
+          "tick": 96,
+          "raw_buttons": 0,
+          "raw_axes": [
+            80,
+            0,
+            0,
+            0
+          ],
+          "conditioned_buttons": 524288
+        },
+        {
+          "tick": 97,
+          "raw_buttons": 0,
+          "raw_axes": [
+            80,
+            0,
+            0,
+            0
+          ],
+          "conditioned_buttons": 524288
+        },
+        {
+          "tick": 98,
+          "raw_buttons": 0,
+          "raw_axes": [
+            80,
+            0,
+            0,
+            0
+          ],
+          "conditioned_buttons": 524288
+        },
+        {
+          "tick": 99,
+          "raw_buttons": 0,
+          "raw_axes": [
+            80,
+            0,
+            0,
+            0
+          ],
+          "conditioned_buttons": 524288
+        },
+        {
+          "tick": 100,
+          "raw_buttons": 0,
+          "raw_axes": [
+            80,
+            0,
+            0,
+            0
+          ],
+          "conditioned_buttons": 524288
+        },
+        {
+          "tick": 101,
+          "raw_buttons": 0,
+          "raw_axes": [
+            80,
+            0,
+            0,
+            0
+          ],
+          "conditioned_buttons": 524288
+        },
+        {
+          "tick": 102,
+          "raw_buttons": 0,
+          "raw_axes": [
+            80,
+            0,
+            0,
+            0
+          ],
+          "conditioned_buttons": 524288
+        },
+        {
+          "tick": 103,
+          "raw_buttons": 0,
+          "raw_axes": [
+            80,
+            0,
+            0,
+            0
+          ],
+          "conditioned_buttons": 524288
+        },
+        {
+          "tick": 104,
+          "raw_buttons": 0,
+          "raw_axes": [
+            80,
+            0,
+            0,
+            0
+          ],
+          "conditioned_buttons": 524288
+        },
+        {
+          "tick": 105,
+          "raw_buttons": 0,
+          "raw_axes": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "conditioned_buttons": 0
+        },
+        {
+          "tick": 106,
+          "raw_buttons": 0,
+          "raw_axes": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "conditioned_buttons": 0
+        },
+        {
+          "tick": 107,
+          "raw_buttons": 0,
+          "raw_axes": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "conditioned_buttons": 0
+        },
+        {
+          "tick": 108,
+          "raw_buttons": 0,
+          "raw_axes": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "conditioned_buttons": 0
+        },
+        {
+          "tick": 109,
+          "raw_buttons": 0,
+          "raw_axes": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "conditioned_buttons": 0
+        },
+        {
+          "tick": 110,
+          "raw_buttons": 0,
+          "raw_axes": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "conditioned_buttons": 0
+        },
+        {
+          "tick": 111,
+          "raw_buttons": 0,
+          "raw_axes": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "conditioned_buttons": 0
+        },
+        {
+          "tick": 112,
+          "raw_buttons": 0,
+          "raw_axes": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "conditioned_buttons": 0
+        },
+        {
+          "tick": 113,
+          "raw_buttons": 0,
+          "raw_axes": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "conditioned_buttons": 0
+        },
+        {
+          "tick": 114,
+          "raw_buttons": 0,
+          "raw_axes": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "conditioned_buttons": 0
+        },
+        {
+          "tick": 115,
+          "raw_buttons": 0,
+          "raw_axes": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "conditioned_buttons": 0
+        },
+        {
+          "tick": 116,
+          "raw_buttons": 0,
+          "raw_axes": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "conditioned_buttons": 0
+        },
+        {
+          "tick": 117,
+          "raw_buttons": 0,
+          "raw_axes": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "conditioned_buttons": 0
+        },
+        {
+          "tick": 118,
+          "raw_buttons": 0,
+          "raw_axes": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "conditioned_buttons": 0
+        },
+        {
+          "tick": 119,
+          "raw_buttons": 0,
+          "raw_axes": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "conditioned_buttons": 0
+        },
+        {
+          "tick": 120,
+          "raw_buttons": 0,
+          "raw_axes": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "conditioned_buttons": 0
+        },
+        {
+          "tick": 121,
+          "raw_buttons": 0,
+          "raw_axes": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "conditioned_buttons": 0
+        },
+        {
+          "tick": 122,
+          "raw_buttons": 0,
+          "raw_axes": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "conditioned_buttons": 0
+        },
+        {
+          "tick": 123,
+          "raw_buttons": 0,
+          "raw_axes": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "conditioned_buttons": 0
+        },
+        {
+          "tick": 124,
+          "raw_buttons": 0,
+          "raw_axes": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "conditioned_buttons": 0
+        },
+        {
+          "tick": 125,
+          "raw_buttons": 0,
+          "raw_axes": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "conditioned_buttons": 0
+        },
+        {
+          "tick": 126,
+          "raw_buttons": 0,
+          "raw_axes": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "conditioned_buttons": 0
+        },
+        {
+          "tick": 127,
+          "raw_buttons": 0,
+          "raw_axes": [
+            0,
+            -80,
+            0,
+            0
+          ],
+          "conditioned_buttons": 131072
+        },
+        {
+          "tick": 128,
+          "raw_buttons": 0,
+          "raw_axes": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "conditioned_buttons": 0
+        },
+        {
+          "tick": 129,
+          "raw_buttons": 0,
+          "raw_axes": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "conditioned_buttons": 0
+        },
+        {
+          "tick": 130,
+          "raw_buttons": 0,
+          "raw_axes": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "conditioned_buttons": 0
+        },
+        {
+          "tick": 131,
+          "raw_buttons": 0,
+          "raw_axes": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "conditioned_buttons": 0
+        },
+        {
+          "tick": 132,
+          "raw_buttons": 0,
+          "raw_axes": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "conditioned_buttons": 0
+        },
+        {
+          "tick": 133,
+          "raw_buttons": 0,
+          "raw_axes": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "conditioned_buttons": 0
+        },
+        {
+          "tick": 134,
+          "raw_buttons": 0,
+          "raw_axes": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "conditioned_buttons": 0
+        },
+        {
+          "tick": 135,
+          "raw_buttons": 0,
+          "raw_axes": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "conditioned_buttons": 0
+        },
+        {
+          "tick": 136,
+          "raw_buttons": 0,
+          "raw_axes": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "conditioned_buttons": 0
+        },
+        {
+          "tick": 137,
+          "raw_buttons": 0,
+          "raw_axes": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "conditioned_buttons": 0
+        },
+        {
+          "tick": 138,
+          "raw_buttons": 0,
+          "raw_axes": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "conditioned_buttons": 0
+        },
+        {
+          "tick": 139,
+          "raw_buttons": 0,
+          "raw_axes": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "conditioned_buttons": 0
+        },
+        {
+          "tick": 140,
+          "raw_buttons": 0,
+          "raw_axes": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "conditioned_buttons": 0
+        },
+        {
+          "tick": 141,
+          "raw_buttons": 0,
+          "raw_axes": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "conditioned_buttons": 0
+        },
+        {
+          "tick": 142,
+          "raw_buttons": 0,
+          "raw_axes": [
+            80,
+            0,
+            0,
+            0
+          ],
+          "conditioned_buttons": 524288
+        },
+        {
+          "tick": 143,
+          "raw_buttons": 0,
+          "raw_axes": [
+            80,
+            0,
+            0,
+            0
+          ],
+          "conditioned_buttons": 524288
+        },
+        {
+          "tick": 144,
+          "raw_buttons": 0,
+          "raw_axes": [
+            80,
+            0,
+            0,
+            0
+          ],
+          "conditioned_buttons": 524288
+        },
+        {
+          "tick": 145,
+          "raw_buttons": 0,
+          "raw_axes": [
+            80,
+            0,
+            0,
+            0
+          ],
+          "conditioned_buttons": 524288
+        },
+        {
+          "tick": 146,
+          "raw_buttons": 0,
+          "raw_axes": [
+            80,
+            0,
+            0,
+            0
+          ],
+          "conditioned_buttons": 524288
+        },
+        {
+          "tick": 147,
+          "raw_buttons": 0,
+          "raw_axes": [
+            80,
+            0,
+            0,
+            0
+          ],
+          "conditioned_buttons": 524288
+        },
+        {
+          "tick": 148,
+          "raw_buttons": 2048,
+          "raw_axes": [
+            -80,
+            0,
+            0,
+            0
+          ],
+          "conditioned_buttons": 264192
+        },
+        {
+          "tick": 149,
+          "raw_buttons": 256,
+          "raw_axes": [
+            23,
+            0,
+            0,
+            0
+          ],
+          "conditioned_buttons": 256
+        },
+        {
+          "tick": 150,
+          "raw_buttons": 0,
+          "raw_axes": [
+            -80,
+            0,
+            0,
+            0
+          ],
+          "conditioned_buttons": 262144
+        },
+        {
+          "tick": 151,
+          "raw_buttons": 0,
+          "raw_axes": [
+            -80,
+            0,
+            0,
+            0
+          ],
+          "conditioned_buttons": 262144
+        },
+        {
+          "tick": 152,
+          "raw_buttons": 0,
+          "raw_axes": [
+            -80,
+            0,
+            0,
+            0
+          ],
+          "conditioned_buttons": 262144
+        },
+        {
+          "tick": 153,
+          "raw_buttons": 0,
+          "raw_axes": [
+            -80,
+            0,
+            0,
+            0
+          ],
+          "conditioned_buttons": 262144
+        },
+        {
+          "tick": 154,
+          "raw_buttons": 0,
+          "raw_axes": [
+            -80,
+            0,
+            0,
+            0
+          ],
+          "conditioned_buttons": 262144
+        },
+        {
+          "tick": 155,
+          "raw_buttons": 0,
+          "raw_axes": [
+            -80,
+            0,
+            0,
+            0
+          ],
+          "conditioned_buttons": 262144
+        },
+        {
+          "tick": 156,
+          "raw_buttons": 0,
+          "raw_axes": [
+            -80,
+            0,
+            0,
+            0
+          ],
+          "conditioned_buttons": 262144
+        },
+        {
+          "tick": 157,
+          "raw_buttons": 0,
+          "raw_axes": [
+            -80,
+            0,
+            0,
+            0
+          ],
+          "conditioned_buttons": 262144
+        },
+        {
+          "tick": 158,
+          "raw_buttons": 0,
+          "raw_axes": [
+            -80,
+            0,
+            0,
+            0
+          ],
+          "conditioned_buttons": 262144
+        },
+        {
+          "tick": 159,
+          "raw_buttons": 0,
+          "raw_axes": [
+            -80,
+            0,
+            0,
+            0
+          ],
+          "conditioned_buttons": 262144
+        },
+        {
+          "tick": 160,
+          "raw_buttons": 0,
+          "raw_axes": [
+            -80,
+            0,
+            0,
+            0
+          ],
+          "conditioned_buttons": 262144
+        },
+        {
+          "tick": 161,
+          "raw_buttons": 0,
+          "raw_axes": [
+            -80,
+            0,
+            0,
+            0
+          ],
+          "conditioned_buttons": 262144
+        },
+        {
+          "tick": 162,
+          "raw_buttons": 0,
+          "raw_axes": [
+            -80,
+            0,
+            0,
+            0
+          ],
+          "conditioned_buttons": 262144
+        },
+        {
+          "tick": 163,
+          "raw_buttons": 0,
+          "raw_axes": [
+            -80,
+            0,
+            0,
+            0
+          ],
+          "conditioned_buttons": 262144
+        },
+        {
+          "tick": 164,
+          "raw_buttons": 0,
+          "raw_axes": [
+            -80,
+            0,
+            0,
+            0
+          ],
+          "conditioned_buttons": 262144
+        },
+        {
+          "tick": 165,
+          "raw_buttons": 0,
+          "raw_axes": [
+            -80,
+            0,
+            0,
+            0
+          ],
+          "conditioned_buttons": 262144
+        },
+        {
+          "tick": 166,
+          "raw_buttons": 0,
+          "raw_axes": [
+            -80,
+            0,
+            0,
+            0
+          ],
+          "conditioned_buttons": 262144
+        },
+        {
+          "tick": 167,
+          "raw_buttons": 0,
+          "raw_axes": [
+            -80,
+            0,
+            0,
+            0
+          ],
+          "conditioned_buttons": 262144
+        },
+        {
+          "tick": 168,
+          "raw_buttons": 0,
+          "raw_axes": [
+            -80,
+            0,
+            0,
+            0
+          ],
+          "conditioned_buttons": 262144
+        },
+        {
+          "tick": 169,
+          "raw_buttons": 0,
+          "raw_axes": [
+            -80,
+            0,
+            0,
+            0
+          ],
+          "conditioned_buttons": 262144
+        },
+        {
+          "tick": 170,
+          "raw_buttons": 32,
+          "raw_axes": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "conditioned_buttons": 32
+        },
+        {
+          "tick": 171,
+          "raw_buttons": 32,
+          "raw_axes": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "conditioned_buttons": 32
+        },
+        {
+          "tick": 172,
+          "raw_buttons": 0,
+          "raw_axes": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "conditioned_buttons": 0
+        },
+        {
+          "tick": 173,
+          "raw_buttons": 0,
+          "raw_axes": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "conditioned_buttons": 0
+        },
+        {
+          "tick": 174,
+          "raw_buttons": 0,
+          "raw_axes": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "conditioned_buttons": 0
+        },
+        {
+          "tick": 175,
+          "raw_buttons": 0,
+          "raw_axes": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "conditioned_buttons": 0
+        },
+        {
+          "tick": 176,
+          "raw_buttons": 0,
+          "raw_axes": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "conditioned_buttons": 0
+        },
+        {
+          "tick": 177,
+          "raw_buttons": 0,
+          "raw_axes": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "conditioned_buttons": 0
+        },
+        {
+          "tick": 178,
+          "raw_buttons": 0,
+          "raw_axes": [
+            -80,
+            0,
+            0,
+            0
+          ],
+          "conditioned_buttons": 262144
+        },
+        {
+          "tick": 179,
+          "raw_buttons": 0,
+          "raw_axes": [
+            -80,
+            0,
+            0,
+            0
+          ],
+          "conditioned_buttons": 262144
+        },
+        {
+          "tick": 180,
+          "raw_buttons": 0,
+          "raw_axes": [
+            -80,
+            0,
+            0,
+            0
+          ],
+          "conditioned_buttons": 262144
+        },
+        {
+          "tick": 181,
+          "raw_buttons": 0,
+          "raw_axes": [
+            -80,
+            0,
+            0,
+            0
+          ],
+          "conditioned_buttons": 262144
+        },
+        {
+          "tick": 182,
+          "raw_buttons": 0,
+          "raw_axes": [
+            -80,
+            0,
+            0,
+            0
+          ],
+          "conditioned_buttons": 262144
+        },
+        {
+          "tick": 183,
+          "raw_buttons": 0,
+          "raw_axes": [
+            -80,
+            0,
+            0,
+            0
+          ],
+          "conditioned_buttons": 262144
+        },
+        {
+          "tick": 184,
+          "raw_buttons": 0,
+          "raw_axes": [
+            -80,
+            0,
+            0,
+            0
+          ],
+          "conditioned_buttons": 262144
+        },
+        {
+          "tick": 185,
+          "raw_buttons": 0,
+          "raw_axes": [
+            -80,
+            0,
+            0,
+            0
+          ],
+          "conditioned_buttons": 262144
+        },
+        {
+          "tick": 186,
+          "raw_buttons": 2048,
+          "raw_axes": [
+            -80,
+            0,
+            0,
+            0
+          ],
+          "conditioned_buttons": 264192
+        },
+        {
+          "tick": 187,
+          "raw_buttons": 2048,
+          "raw_axes": [
+            -80,
+            0,
+            0,
+            0
+          ],
+          "conditioned_buttons": 264192
+        },
+        {
+          "tick": 188,
+          "raw_buttons": 2048,
+          "raw_axes": [
+            -80,
+            0,
+            0,
+            0
+          ],
+          "conditioned_buttons": 264192
+        },
+        {
+          "tick": 189,
+          "raw_buttons": 0,
+          "raw_axes": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "conditioned_buttons": 0
+        },
+        {
+          "tick": 190,
+          "raw_buttons": 0,
+          "raw_axes": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "conditioned_buttons": 0
+        },
+        {
+          "tick": 191,
+          "raw_buttons": 0,
+          "raw_axes": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "conditioned_buttons": 0
+        },
+        {
+          "tick": 192,
+          "raw_buttons": 0,
+          "raw_axes": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "conditioned_buttons": 0
+        },
+        {
+          "tick": 193,
+          "raw_buttons": 0,
+          "raw_axes": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "conditioned_buttons": 0
+        },
+        {
+          "tick": 194,
+          "raw_buttons": 0,
+          "raw_axes": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "conditioned_buttons": 0
+        },
+        {
+          "tick": 195,
+          "raw_buttons": 0,
+          "raw_axes": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "conditioned_buttons": 0
+        },
+        {
+          "tick": 196,
+          "raw_buttons": 0,
+          "raw_axes": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "conditioned_buttons": 0
+        },
+        {
+          "tick": 197,
+          "raw_buttons": 0,
+          "raw_axes": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "conditioned_buttons": 0
+        },
+        {
+          "tick": 198,
+          "raw_buttons": 0,
+          "raw_axes": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "conditioned_buttons": 0
+        },
+        {
+          "tick": 199,
+          "raw_buttons": 0,
+          "raw_axes": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "conditioned_buttons": 0
+        },
+        {
+          "tick": 200,
+          "raw_buttons": 0,
+          "raw_axes": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "conditioned_buttons": 0
+        },
+        {
+          "tick": 201,
+          "raw_buttons": 0,
+          "raw_axes": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "conditioned_buttons": 0
+        },
+        {
+          "tick": 202,
+          "raw_buttons": 0,
+          "raw_axes": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "conditioned_buttons": 0
+        },
+        {
+          "tick": 203,
+          "raw_buttons": 0,
+          "raw_axes": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "conditioned_buttons": 0
+        },
+        {
+          "tick": 204,
+          "raw_buttons": 0,
+          "raw_axes": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "conditioned_buttons": 0
+        },
+        {
+          "tick": 205,
+          "raw_buttons": 0,
+          "raw_axes": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "conditioned_buttons": 0
+        },
+        {
+          "tick": 206,
+          "raw_buttons": 0,
+          "raw_axes": [
+            80,
+            0,
+            0,
+            0
+          ],
+          "conditioned_buttons": 524288
+        },
+        {
+          "tick": 207,
+          "raw_buttons": 0,
+          "raw_axes": [
+            80,
+            0,
+            0,
+            0
+          ],
+          "conditioned_buttons": 524288
+        },
+        {
+          "tick": 208,
+          "raw_buttons": 2048,
+          "raw_axes": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "conditioned_buttons": 2048
+        },
+        {
+          "tick": 209,
+          "raw_buttons": 256,
+          "raw_axes": [
+            51,
+            61,
+            0,
+            0
+          ],
+          "conditioned_buttons": 65792
+        },
+        {
+          "tick": 210,
+          "raw_buttons": 0,
+          "raw_axes": [
+            80,
+            0,
+            0,
+            0
+          ],
+          "conditioned_buttons": 524288
+        },
+        {
+          "tick": 211,
+          "raw_buttons": 0,
+          "raw_axes": [
+            80,
+            0,
+            0,
+            0
+          ],
+          "conditioned_buttons": 524288
+        },
+        {
+          "tick": 212,
+          "raw_buttons": 0,
+          "raw_axes": [
+            80,
+            0,
+            0,
+            0
+          ],
+          "conditioned_buttons": 524288
+        },
+        {
+          "tick": 213,
+          "raw_buttons": 0,
+          "raw_axes": [
+            80,
+            0,
+            0,
+            0
+          ],
+          "conditioned_buttons": 524288
+        },
+        {
+          "tick": 214,
+          "raw_buttons": 0,
+          "raw_axes": [
+            80,
+            0,
+            0,
+            0
+          ],
+          "conditioned_buttons": 524288
+        },
+        {
+          "tick": 215,
+          "raw_buttons": 0,
+          "raw_axes": [
+            80,
+            0,
+            0,
+            0
+          ],
+          "conditioned_buttons": 524288
+        },
+        {
+          "tick": 216,
+          "raw_buttons": 0,
+          "raw_axes": [
+            80,
+            0,
+            0,
+            0
+          ],
+          "conditioned_buttons": 524288
+        },
+        {
+          "tick": 217,
+          "raw_buttons": 0,
+          "raw_axes": [
+            80,
+            0,
+            0,
+            0
+          ],
+          "conditioned_buttons": 524288
+        },
+        {
+          "tick": 218,
+          "raw_buttons": 0,
+          "raw_axes": [
+            80,
+            0,
+            0,
+            0
+          ],
+          "conditioned_buttons": 524288
+        },
+        {
+          "tick": 219,
+          "raw_buttons": 0,
+          "raw_axes": [
+            80,
+            0,
+            0,
+            0
+          ],
+          "conditioned_buttons": 524288
+        },
+        {
+          "tick": 220,
+          "raw_buttons": 0,
+          "raw_axes": [
+            80,
+            0,
+            0,
+            0
+          ],
+          "conditioned_buttons": 524288
+        },
+        {
+          "tick": 221,
+          "raw_buttons": 0,
+          "raw_axes": [
+            80,
+            0,
+            0,
+            0
+          ],
+          "conditioned_buttons": 524288
+        },
+        {
+          "tick": 222,
+          "raw_buttons": 0,
+          "raw_axes": [
+            80,
+            0,
+            0,
+            0
+          ],
+          "conditioned_buttons": 524288
+        },
+        {
+          "tick": 223,
+          "raw_buttons": 0,
+          "raw_axes": [
+            80,
+            0,
+            0,
+            0
+          ],
+          "conditioned_buttons": 524288
+        },
+        {
+          "tick": 224,
+          "raw_buttons": 0,
+          "raw_axes": [
+            80,
+            0,
+            0,
+            0
+          ],
+          "conditioned_buttons": 524288
+        },
+        {
+          "tick": 225,
+          "raw_buttons": 0,
+          "raw_axes": [
+            80,
+            0,
+            0,
+            0
+          ],
+          "conditioned_buttons": 524288
+        },
+        {
+          "tick": 226,
+          "raw_buttons": 0,
+          "raw_axes": [
+            80,
+            0,
+            0,
+            0
+          ],
+          "conditioned_buttons": 524288
+        },
+        {
+          "tick": 227,
+          "raw_buttons": 0,
+          "raw_axes": [
+            80,
+            0,
+            0,
+            0
+          ],
+          "conditioned_buttons": 524288
+        },
+        {
+          "tick": 228,
+          "raw_buttons": 0,
+          "raw_axes": [
+            80,
+            0,
+            0,
+            0
+          ],
+          "conditioned_buttons": 524288
+        },
+        {
+          "tick": 229,
+          "raw_buttons": 0,
+          "raw_axes": [
+            80,
+            0,
+            0,
+            0
+          ],
+          "conditioned_buttons": 524288
+        },
+        {
+          "tick": 230,
+          "raw_buttons": 0,
+          "raw_axes": [
+            80,
+            0,
+            0,
+            0
+          ],
+          "conditioned_buttons": 524288
+        },
+        {
+          "tick": 231,
+          "raw_buttons": 0,
+          "raw_axes": [
+            80,
+            0,
+            0,
+            0
+          ],
+          "conditioned_buttons": 524288
+        },
+        {
+          "tick": 232,
+          "raw_buttons": 0,
+          "raw_axes": [
+            80,
+            0,
+            0,
+            0
+          ],
+          "conditioned_buttons": 524288
+        },
+        {
+          "tick": 233,
+          "raw_buttons": 0,
+          "raw_axes": [
+            80,
+            0,
+            0,
+            0
+          ],
+          "conditioned_buttons": 524288
+        },
+        {
+          "tick": 234,
+          "raw_buttons": 0,
+          "raw_axes": [
+            80,
+            0,
+            0,
+            0
+          ],
+          "conditioned_buttons": 524288
+        },
+        {
+          "tick": 235,
+          "raw_buttons": 0,
+          "raw_axes": [
+            80,
+            0,
+            0,
+            0
+          ],
+          "conditioned_buttons": 524288
+        },
+        {
+          "tick": 236,
+          "raw_buttons": 0,
+          "raw_axes": [
+            80,
+            0,
+            0,
+            0
+          ],
+          "conditioned_buttons": 524288
+        },
+        {
+          "tick": 237,
+          "raw_buttons": 0,
+          "raw_axes": [
+            80,
+            0,
+            0,
+            0
+          ],
+          "conditioned_buttons": 524288
+        },
+        {
+          "tick": 238,
+          "raw_buttons": 0,
+          "raw_axes": [
+            80,
+            0,
+            0,
+            0
+          ],
+          "conditioned_buttons": 524288
+        },
+        {
+          "tick": 239,
+          "raw_buttons": 256,
+          "raw_axes": [
+            0,
+            80,
+            0,
+            0
+          ],
+          "conditioned_buttons": 65792
+        },
+        {
+          "tick": 240,
+          "raw_buttons": 0,
+          "raw_axes": [
+            80,
+            0,
+            0,
+            0
+          ],
+          "conditioned_buttons": 524288
+        },
+        {
+          "tick": 241,
+          "raw_buttons": 0,
+          "raw_axes": [
+            80,
+            0,
+            0,
+            0
+          ],
+          "conditioned_buttons": 524288
+        },
+        {
+          "tick": 242,
+          "raw_buttons": 0,
+          "raw_axes": [
+            80,
+            0,
+            0,
+            0
+          ],
+          "conditioned_buttons": 524288
+        },
+        {
+          "tick": 243,
+          "raw_buttons": 0,
+          "raw_axes": [
+            80,
+            0,
+            0,
+            0
+          ],
+          "conditioned_buttons": 524288
+        },
+        {
+          "tick": 244,
+          "raw_buttons": 0,
+          "raw_axes": [
+            0,
+            -80,
+            0,
+            0
+          ],
+          "conditioned_buttons": 131072
+        },
+        {
+          "tick": 245,
+          "raw_buttons": 0,
+          "raw_axes": [
+            80,
+            0,
+            0,
+            0
+          ],
+          "conditioned_buttons": 524288
+        },
+        {
+          "tick": 246,
+          "raw_buttons": 0,
+          "raw_axes": [
+            80,
+            0,
+            0,
+            0
+          ],
+          "conditioned_buttons": 524288
+        },
+        {
+          "tick": 247,
+          "raw_buttons": 0,
+          "raw_axes": [
+            80,
+            0,
+            0,
+            0
+          ],
+          "conditioned_buttons": 524288
+        },
+        {
+          "tick": 248,
+          "raw_buttons": 0,
+          "raw_axes": [
+            80,
+            0,
+            0,
+            0
+          ],
+          "conditioned_buttons": 524288
+        },
+        {
+          "tick": 249,
+          "raw_buttons": 0,
+          "raw_axes": [
+            80,
+            0,
+            0,
+            0
+          ],
+          "conditioned_buttons": 524288
+        },
+        {
+          "tick": 250,
+          "raw_buttons": 0,
+          "raw_axes": [
+            80,
+            0,
+            0,
+            0
+          ],
+          "conditioned_buttons": 524288
+        },
+        {
+          "tick": 251,
+          "raw_buttons": 0,
+          "raw_axes": [
+            80,
+            0,
+            0,
+            0
+          ],
+          "conditioned_buttons": 524288
+        },
+        {
+          "tick": 252,
+          "raw_buttons": 0,
+          "raw_axes": [
+            80,
+            0,
+            0,
+            0
+          ],
+          "conditioned_buttons": 524288
+        },
+        {
+          "tick": 253,
+          "raw_buttons": 0,
+          "raw_axes": [
+            80,
+            0,
+            0,
+            0
+          ],
+          "conditioned_buttons": 524288
+        },
+        {
+          "tick": 254,
+          "raw_buttons": 0,
+          "raw_axes": [
+            80,
+            0,
+            0,
+            0
+          ],
+          "conditioned_buttons": 524288
+        },
+        {
+          "tick": 255,
+          "raw_buttons": 0,
+          "raw_axes": [
+            80,
+            0,
+            0,
+            0
+          ],
+          "conditioned_buttons": 524288
+        },
+        {
+          "tick": 256,
+          "raw_buttons": 0,
+          "raw_axes": [
+            80,
+            0,
+            0,
+            0
+          ],
+          "conditioned_buttons": 524288
+        },
+        {
+          "tick": 257,
+          "raw_buttons": 0,
+          "raw_axes": [
+            80,
+            0,
+            0,
+            0
+          ],
+          "conditioned_buttons": 524288
+        },
+        {
+          "tick": 258,
+          "raw_buttons": 0,
+          "raw_axes": [
+            80,
+            0,
+            0,
+            0
+          ],
+          "conditioned_buttons": 524288
+        },
+        {
+          "tick": 259,
+          "raw_buttons": 0,
+          "raw_axes": [
+            80,
+            0,
+            0,
+            0
+          ],
+          "conditioned_buttons": 524288
+        },
+        {
+          "tick": 260,
+          "raw_buttons": 0,
+          "raw_axes": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "conditioned_buttons": 0
+        },
+        {
+          "tick": 261,
+          "raw_buttons": 0,
+          "raw_axes": [
+            80,
+            0,
+            0,
+            0
+          ],
+          "conditioned_buttons": 524288
+        },
+        {
+          "tick": 262,
+          "raw_buttons": 0,
+          "raw_axes": [
+            80,
+            0,
+            0,
+            0
+          ],
+          "conditioned_buttons": 524288
+        },
+        {
+          "tick": 263,
+          "raw_buttons": 0,
+          "raw_axes": [
+            80,
+            0,
+            0,
+            0
+          ],
+          "conditioned_buttons": 524288
+        },
+        {
+          "tick": 264,
+          "raw_buttons": 0,
+          "raw_axes": [
+            80,
+            0,
+            0,
+            0
+          ],
+          "conditioned_buttons": 524288
+        },
+        {
+          "tick": 265,
+          "raw_buttons": 0,
+          "raw_axes": [
+            80,
+            0,
+            0,
+            0
+          ],
+          "conditioned_buttons": 524288
+        },
+        {
+          "tick": 266,
+          "raw_buttons": 0,
+          "raw_axes": [
+            80,
+            0,
+            0,
+            0
+          ],
+          "conditioned_buttons": 524288
+        },
+        {
+          "tick": 267,
+          "raw_buttons": 0,
+          "raw_axes": [
+            80,
+            0,
+            0,
+            0
+          ],
+          "conditioned_buttons": 524288
+        },
+        {
+          "tick": 268,
+          "raw_buttons": 2048,
+          "raw_axes": [
+            80,
+            0,
+            0,
+            0
+          ],
+          "conditioned_buttons": 526336
+        },
+        {
+          "tick": 269,
+          "raw_buttons": 2048,
+          "raw_axes": [
+            80,
+            0,
+            0,
+            0
+          ],
+          "conditioned_buttons": 526336
+        },
+        {
+          "tick": 270,
+          "raw_buttons": 2048,
+          "raw_axes": [
+            80,
+            0,
+            0,
+            0
+          ],
+          "conditioned_buttons": 526336
+        },
+        {
+          "tick": 271,
+          "raw_buttons": 0,
+          "raw_axes": [
+            80,
+            0,
+            0,
+            0
+          ],
+          "conditioned_buttons": 524288
+        },
+        {
+          "tick": 272,
+          "raw_buttons": 0,
+          "raw_axes": [
+            80,
+            0,
+            0,
+            0
+          ],
+          "conditioned_buttons": 524288
+        },
+        {
+          "tick": 273,
+          "raw_buttons": 0,
+          "raw_axes": [
+            80,
+            0,
+            0,
+            0
+          ],
+          "conditioned_buttons": 524288
+        },
+        {
+          "tick": 274,
+          "raw_buttons": 0,
+          "raw_axes": [
+            80,
+            0,
+            0,
+            0
+          ],
+          "conditioned_buttons": 524288
+        },
+        {
+          "tick": 275,
+          "raw_buttons": 0,
+          "raw_axes": [
+            80,
+            0,
+            0,
+            0
+          ],
+          "conditioned_buttons": 524288
+        },
+        {
+          "tick": 276,
+          "raw_buttons": 0,
+          "raw_axes": [
+            80,
+            0,
+            0,
+            0
+          ],
+          "conditioned_buttons": 524288
+        }
+      ]
+    },
+    "qualification": "candidate_natural_failure_observed",
+    "terminal_trigger_tick": 276,
+    "outcome_tick": 277,
+    "outcome": 4,
+    "frozen_exported_match_frame": 152
+  },
+  "evidence_sha256": {
+    "local/gdb-r21/route-extent-01/external-after.json": "3b63ca8ce2f49ab3d23830cb2a116604b686bf3064abfe40d9f78bc84d44bc7a",
+    "local/gdb-r21/route-extent-01/external-before.json": "f43c6e1ea38313b00bb20a2481a28ad5e9ad47b673a1423fb177b6bf3eef218d",
+    "local/gdb-r21/route-extent-01/firewall-after.json": "aed270ae6d480b02fc21d3d6dcd0fa3f60b6b20f56b4db9e8ff757dbc632f0ee",
+    "local/gdb-r21/route-extent-01/firewall-before.json": "2ac8abcb86e18636d13a4df002496b1b846d67f19e8ff2924c19d33c4dfb4f80",
+    "local/gdb-r21/route-extent-01/installation-after.json": "6b56372a1ae33a5d69f1b871c1f4a44f911c6636de9f175bd2b2309444d11712",
+    "local/gdb-r21/route-extent-01/installation-before.json": "6b56372a1ae33a5d69f1b871c1f4a44f911c6636de9f175bd2b2309444d11712",
+    "local/gdb-r21/route-extent-01/result.json": "3f010d90dab15041749fd97006ebde52fc3b6e3a490b47dafa429a9057b31d4f",
+    "local/gdb-r21/route-extent-01/route-recipe.json": "d76e9f38f7c421349bdd185a4a590b12aa02832fff4742ad02e0b05f36a49f3c",
+    "local/gdb-r21/route-extent-01/rsp-events.json": "7292a6504cc74772b578910c80456ff22aa09f867c994392d683c3bdf7d4121d",
+    "local/gdb-r21/route-extent-01/progress.jsonl": "dd9b5e6841cff9f70c62f41dde12cbb8a2bb6ef79740d4bf97af12492a6e19d3",
+    "local/gdb-r21/route-extent-01/input.dtm": "8164467529e4244004aadc91190aae6eb4792ec67098fa6c333c6149165f4520",
+    "local/gdb-r21/route-extent-01/executed-runner.ps1": "958a06db90a6cda120d5a435798dab4ec53ad4f844a7ca18d819cd82cdbd9750",
+    "local/gdb-r21/route-extent-01/executed-support.ps1": "15107c0b47b284367b9d593da7711557df7aeb3fb66f32f1d54dfd5ce6383a5c",
+    "local/gdb-r21/route-extent-01/initial-config/Dolphin.ini": "25fb403e51fd923478d5d228848251efc91e9e575ccbd1b3d1ab93d6fab880ff",
+    "local/gdb-r21/route-extent-01/initial-config/GCPadNew.ini": "1698f817458a3181d8efb7fddd71904c077be5f688f45fc9d9ba0dff4c38c883",
+    "scripts/run_gdb_route_extent_v1.ps1": "958a06db90a6cda120d5a435798dab4ec53ad4f844a7ca18d819cd82cdbd9750",
+    "scripts/audit_route_extent_v1.py": "44d9a1296e550336302d060dc3b4b3983f392cbf36e7302cfa2368b88aa21061",
+    "scripts/build_route_extent_report_v1.py": "717a9bac592dda40b72b586561593dcf0f531e40f45ef28f87503047f993636d",
+    "experiments/route-extent-contract-v1.json": "e2ff40dacdf3db80c78857839885cf1209a2ebf8bbbf40e8e96a7eb2fd7fce05",
+    "experiments/poll-marker-validation-v1.json": "ad60ac27fdfd9a5d212e4e5357c276e4b49f94a272d74ecdfe6423857c9026a2",
+    "experiments/first-target-validation-v1.json": "8b00c446d87f28864708f6c089c30d4612777c6d6cd1bf023ae85c8aa55b28ee"
+  },
+  "command_windows": "powershell.exe -NoProfile -ExecutionPolicy Bypass -File \"C:\\Users\\gaing\\Documents\\GitHub\\melee-decomp\\research\\target-test\\scripts\\run_gdb_route_extent_v1.ps1\" -Trial route-extent-01 -Connected -FixedRTC -CPUCore 1 -MovieName pichu-route-candidate-v1.dtm -Count 500 -PauseMs 0 -MaxSeconds 600 -StopWaitSeconds 120",
+  "user_observation": {
+    "source": "User visual observation during this trial",
+    "report": "The route should break static lower-left T2 and rising-platform T3 with forward air. T2 appeared missed and T3 broke; later state was misaligned. T numbers mean intended route break order, not stage slots.",
+    "status": "Target identities and point of misalignment require added geometry evidence."
+  },
+  "limits": [
+    "This is one extended trial, not a fresh-repeat qualification of the full276-tick extent. First150 matches the accepted repeated corpus.",
+    "Two count decrements do not identify intended T1/T2/T3. Target geometry was not retained in this version.",
+    "The candidate remains unchanged and failed with8 targets; outcome4 and score152 are natural-failure evidence, not success.",
+    "The measured poll-mapping gap explains the earlier input prediction failure but has not yet been shown to cause the missed target.",
+    "No guest state writes, system firewall changes or prompt interactions. Stable host checks have documented external cache and listener limitations."
+  ],
+  "source_sha256": {
+    "src/melee/gm/types.h": "8455b74adced815a29681b2fed9edf27101e6feee96bcc16d68720ba085b6ae4",
+    "src/melee/pl/player.h": "872b715b6958dd0af671f32535da2ec0aab2f0019a62d561efcf68167936053a",
+    "src/melee/pl/player.c": "0ff492fff0b6fe717b7d134a379b5b471c2cf177b0e7ded505e308d04bac0800",
+    "src/melee/gm/gmvs.c": "732c00c1e03db3d670c685df8a4d324e0c8ebaa80366131863c296f53f36f3c3",
+    "src/melee/gm/gm_1601.c": "40fdd06ee818d1b8db9a0817d6544284e2c21fba286101465ab5d641720fe720",
+    "src/melee/gm/gmmultiman.c": "bbee59ef98b6f821431b40bb9f4b74b8bec47ec474447eef97178d9b8c78b4aa",
+    "config/GALE01/symbols.txt": "09ad2ce91f6e797ee1af2047c3afff00e9f24ca62a46a525fac7c51f23a1e457",
+    "src/melee/it/kinds/itmato.c": "c4b222d118ec81016763f4923112bf36482c38e2438b5a28a37a1b57899b3ef9",
+    "src/melee/gr/ground.c": "f2ec894c1cd715d1cb0d69c94abb164bc6420b292e6c1326a1dea8d0378d18fb",
+    "src/melee/it/item.c": "2f35fd4bddb40750965876eaec89845278dcaf6462cb1a47fbc3d5c8ff960925"
+  }
+}

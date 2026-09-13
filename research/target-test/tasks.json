@@ -1,0 +1,555 @@
+{
+  "schema_version": 1,
+  "source_revision": "800752fd81d8d6765fc2dc48584e3ded7f353289",
+  "status_meanings": {
+    "complete": "Bounded packet accepted; does not imply full gameplay validation",
+    "in_progress": "Experiment or reconciliation still running",
+    "ready": "Prerequisites exist; work has not been executed",
+    "pending": "Depends on unfinished packets"
+  },
+  "tasks": [
+    {
+      "id": "R00",
+      "title": "Reproducible source, tool and asset baseline",
+      "status": "complete",
+      "depends_on": [],
+      "question": "Which exact executable, data and build can be trusted as the baseline?",
+      "inputs": [
+        "config/GALE01/config.yml",
+        "configure.py",
+        "user-supplied ISO and DolphinTool"
+      ],
+      "steps": [
+        "Extract into ignored local storage",
+        "Hash DOL and archive files",
+        "Build original source with pinned tools and compare output SHA-1",
+        "Record host/tool versions and commands"
+      ],
+      "deliverables": [
+        "baseline.md",
+        "manifests/assets.json"
+      ],
+      "acceptance": "DOL identity is checked; build outcome and unsupported asset formats are explicit",
+      "stop_condition": "Stop runtime validation on version mismatch; never patch an input to make it match"
+    },
+    {
+      "id": "R10",
+      "title": "Frame and result timing contract",
+      "status": "complete",
+      "depends_on": [],
+      "question": "What initialization and callback order defines one gameplay step?",
+      "inputs": [
+        "src/melee/gm/gmscene.c",
+        "src/melee/ft/fighter.c",
+        "src/melee/it/item.c",
+        "src/melee/gm/gmvs.c"
+      ],
+      "steps": [
+        "Trace mode entry and first-frame prerequisites",
+        "Enumerate proc priorities, pause/input semantics",
+        "Trace target damage to outcome polling and stored result"
+      ],
+      "deliverables": [
+        "frame-contract.md"
+      ],
+      "acceptance": "All ordered operations have source anchors; timer/start ambiguity is marked for runtime confirmation",
+      "stop_condition": "Stop at a complete source contract; do not claim first controllable or completion frame has been measured"
+    },
+    {
+      "id": "R11",
+      "title": "All-fighter dependency inventory",
+      "status": "complete",
+      "depends_on": [],
+      "question": "Which common and character-specific systems may execute in normal Target Test?",
+      "inputs": [
+        "src/melee/ft",
+        "src/melee/pl/player.c",
+        "src/melee/gm/gmmultiman.c",
+        "local/extracted"
+      ],
+      "steps": [
+        "Inventory all normal selections plus alternate forms and excluded companions",
+        "Trace common physics, animation/script and article boundaries",
+        "Hash source-named assets and record parser limitations"
+      ],
+      "deliverables": [
+        "fighters.md",
+        "manifests/fighters.json"
+      ],
+      "acceptance": "25 CSS selections, Sheik alternate and excluded Nana are distinguished; direct references are not claimed as transitive closure",
+      "stop_condition": "Defer exhaustive action-script interpretation and runtime reachability to R20"
+    },
+    {
+      "id": "R12",
+      "title": "All-course source and asset inventory",
+      "status": "complete",
+      "depends_on": [],
+      "question": "Which geometry, target mappings and dynamic mechanisms exist in every mapped course?",
+      "inputs": [
+        "src/melee/gr",
+        "src/melee/mp/types.h",
+        "src/melee/mn/mncharsel.c",
+        "local/extracted"
+      ],
+      "steps": [
+        "Resolve CSS-to-stage and startup fighter conversion",
+        "Enumerate stage callbacks and custom mechanics",
+        "Decode bounded collision tables and semantic joint mappings for all mapped DATs"
+      ],
+      "deliverables": [
+        "courses.md",
+        "manifests/courses.json",
+        "manifests/course-assets.json"
+      ],
+      "acceptance": "25 normal courses plus forced Sheik mapping accounted for; all 26 archive decodes validate bounds; dynamic world-space geometry remains explicitly unverified",
+      "stop_condition": "Reject malformed structures; do not infer target trajectories from static slot counts"
+    },
+    {
+      "id": "R13",
+      "title": "Portability, state and oracle design",
+      "status": "complete",
+      "depends_on": [
+        "R10",
+        "R11",
+        "R12"
+      ],
+      "question": "Where can a deterministic standalone boundary be drawn and tested?",
+      "inputs": [
+        "frame-contract.md",
+        "fighters.md",
+        "courses.md",
+        "src/sysdolphin/baselib",
+        "src/Runtime/platform.h"
+      ],
+      "steps": [
+        "Classify essential, replaceable and unresolved dependencies",
+        "Inventory mutable state and restoration hazards",
+        "Define controller, observation and divergence contracts",
+        "Compare native reuse and guest-address-space approaches"
+      ],
+      "deliverables": [
+        "portability.md",
+        "state-and-oracle.md"
+      ],
+      "acceptance": "Every proposed removal is evidence-backed or explicitly unvalidated; snapshot and process isolation choices have test gates",
+      "stop_condition": "Do not commit a production API or serialization layout before runtime closure"
+    },
+    {
+      "id": "R14",
+      "title": "Bounded Linux and Windows host experiments",
+      "status": "complete",
+      "depends_on": [],
+      "question": "Does unmodified host compilation preserve basic ABI and arithmetic behavior?",
+      "inputs": [
+        "scripts/host_probes.py",
+        "scripts/host_probes_windows.cmd"
+      ],
+      "steps": [
+        "Measure original and temporary fixed-width layouts",
+        "Compare eight RNG draws to source-derived 32-bit arithmetic",
+        "Exercise synthetic archive and multiply-add cases",
+        "Capture representative compiler failures"
+      ],
+      "deliverables": [
+        "experiments/host-probes-linux.json",
+        "experiments/host-probes-windows.txt"
+      ],
+      "acceptance": "Commands, source hashes, compiler identity and limits are recorded; model equivalence is not described as Dolphin equivalence",
+      "stop_condition": "Stop after representative failures; no production compatibility edits in this packet"
+    },
+    {
+      "id": "R20",
+      "title": "Bounded fighter-attribute and motion-container decoding",
+      "status": "complete",
+      "depends_on": [
+        "R11",
+        "R12"
+      ],
+      "question": "Can actual fighter attributes and one embedded motion archive be decoded from source-defined layouts?",
+      "inputs": [
+        "manifests/fighters.json",
+        "manifests/course-assets.json",
+        "src/melee/lb/lbanim.c",
+        "src/melee/ft/ftdata.c",
+        "src/sysdolphin/baselib/jobj.c"
+      ],
+      "steps": [
+        "Trace Pl*AJ container slicing through its loader",
+        "Decode 35 Captain Falcon common attributes",
+        "Decode Wait1 embedded archive, node/track metadata and stream bounds",
+        "Hash all inputs and test malformed boundaries; defer track evaluation and runtime comparison to R24"
+      ],
+      "deliverables": [
+        "asset-semantics.md",
+        "scripts/inspect_fighter_data.py",
+        "manifests/fighter-data-probe.json"
+      ],
+      "acceptance": "One fighter attribute subset and complete selected segment metadata decode with checked pointer slots/bounds; no transform or action-script equivalence claimed",
+      "stop_condition": "Stop at metadata/attribute decoding; do not treat raw values as effective runtime physics"
+    },
+    {
+      "id": "R15",
+      "title": "Lua Dolphin and replay resource assessment",
+      "status": "complete",
+      "depends_on": [
+        "R13",
+        "R30"
+      ],
+      "question": "Can the supplied Lua resources reduce reference-adapter work or provide a useful alternative baseline?",
+      "inputs": [
+        "user-supplied Lua Dolphin distribution",
+        "replay checkout 6b227704a20922fdab54b0c4f5560e46a5b234e0",
+        "feasibility.md",
+        "state-and-oracle.md"
+      ],
+      "steps": [
+        "Hash and inspect supplied binaries and replay source without launching or changing user resources",
+        "Cross-check fixed addresses and input/timing/state assumptions",
+        "Compare coarse adapter, deep instrumentation and performance-baseline roles",
+        "Define a bounded qualification experiment; leave runtime claims pending"
+      ],
+      "deliverables": [
+        "lua-reference-review.md",
+        "manifests/lua-reference.json"
+      ],
+      "acceptance": "Static evidence separates binary strings, pinned replay behavior, upstream corroboration and runtime-unverified claims; concrete next gate and rejection conditions recorded",
+      "stop_condition": "Do not implement the adapter or launch the runtime as part of resource review"
+    },
+    {
+      "id": "R21L",
+      "title": "Lua reference adapter qualification",
+      "status": "complete",
+      "depends_on": [
+        "R00",
+        "R10",
+        "R15"
+      ],
+      "question": "Can the supplied Lua runtime deliver correctly aligned, repeatable coarse observations and restored input branches?",
+      "inputs": [
+        "lua-reference-review.md",
+        "manifests/lua-reference.json",
+        "state-and-oracle.md",
+        "pinned normal Pichu Target Test initialization"
+      ],
+      "steps": [
+        "Prepare isolated Windows runtime/scripts/user directory, cheats off, neutral physical input and explicit module paths",
+        "Check APIs and source addresses; record 240 startup ticks and three 600-tick neutral/basic runs",
+        "Calibrate callback/queue/scene/completed-tick alignment and qualify raw input subset; repair loader reset/caching in harness copy",
+        "Establish Pichu fixture initial state and repeat route three times through success/failure with trace off/on checks",
+        "Test acknowledged save/load at ticks 30/60/120, same suffix, A/B/A, uninterrupted replay and explicit Lua state/output reset",
+        "Report per-capability pass/partial/reject and initial costs; retain deep traces and modern-runtime comparison as outstanding"
+      ],
+      "deliverables": [
+        "experiments/lua-qualification.json",
+        "lua-adapter-qualification.md",
+        "lua-timing-analysis.md",
+        "experiments/lua-timing-analysis.json",
+        "lua-memory-map.md",
+        "scripts/lua/qualification.lua",
+        "scripts/lua/memory_map.lua",
+        "scripts/prepare_lua_probe.py",
+        "scripts/run_lua_probe.ps1",
+        "scripts/lua_probe_command.py",
+        "scripts/qualify_lua_repeats.py"
+      ],
+      "acceptance": "Bounded qualification yields a reproducible capability decision; accepted capabilities have exact repeated input/gameplay/result equality and coherent tick boundary; failures explicitly select the R21 fallback",
+      "stop_condition": "At first wrong address, unsupported required input, incoherent timing, lost/duplicated input, missing restore acknowledgement or unexplained gameplay divergence, retain minimal failing fixture and stop expansion",
+      "decision": "partial: neutral polling repeats, but completed-tick boundary is unqualified; stopped before route and broad snapshot tests"
+    },
+    {
+      "id": "R21",
+      "title": "Reference adapter and trace instrumentation",
+      "status": "in_progress",
+      "depends_on": [
+        "R00",
+        "R10",
+        "R13",
+        "R21L"
+      ],
+      "question": "Can deterministic inputs and comparable per-frame gameplay state be captured without perturbation?",
+      "inputs": [
+        "state-and-oracle.md",
+        "frame-contract.md",
+        "supplied Windows Dolphin",
+        "baseline.md",
+        "lua-adapter-qualification.md (capability decision, including fallback if rejected)"
+      ],
+      "steps": [
+        "Use a separate Dolphin user directory and pin settings",
+        "Retain observed Lua transport; add a preallocated source-placed observation record with sequence and commit marker at the chosen scheduler boundary; detect overwritten or missed records and validate nonperturbation before input-sensitive comparisons",
+        "Capture raw and conditioned input plus pointer-neutral gameplay records",
+        "Run instrumented/uninstrumented and repeated-run comparisons",
+        "Keep supplied modern Dolphin as separate comparison/baseline with equivalent fixture and settings; do not assume cross-build savestate compatibility"
+      ],
+      "deliverables": [
+        "reference-adapter.md",
+        "trace tooling",
+        "local reference fixtures",
+        "experiments/reference-traces.json",
+        "boundary-probe.md",
+        "boundary-design-review.md",
+        "experiments/boundary-probe.json",
+        "ring-validation.md",
+        "ring-review.md",
+        "experiments/ring-validation.json",
+        "scripts/instrumentation/boundary_ring.inc",
+        "scripts/lua/ring_reader.lua",
+        "writer-control-validation.md",
+        "writer-control-review.md",
+        "experiments/writer-control-validation.json",
+        "gdb-boundary-validation.md",
+        "experiments/gdb-boundary-validation.json",
+        "scripts/run_gdb_boundary_probe.ps1",
+        "gdb-input-validation.md",
+        "experiments/gdb-input-validation.json",
+        "scripts/run_gdb_input_probe.ps1",
+        "scripts/audit_gdb_inputs.py",
+        "movie-edge-validation.md",
+        "experiments/movie-edge-validation.json",
+        "experiments/pichu-navigation-probes.json",
+        "scripts/make_input_movie.py",
+        "scripts/audit_movie_edges.py",
+        "menu-calibration.md",
+        "experiments/menu-calibration.json",
+        "scripts/run_gdb_menu_probe.ps1",
+        "scripts/audit_menu_probe.py",
+        "scripts/make_menu_movie.py",
+        "css-calibration.md",
+        "experiments/css-calibration.json",
+        "scripts/run_gdb_css_probe.ps1",
+        "scripts/audit_css_probe.py",
+        "pichu-initialization.md",
+        "experiments/pichu-initialization.json",
+        "scripts/audit_pichu_initialization.py",
+        "paired-input-validation.md",
+        "experiments/paired-input-validation.json",
+        "scripts/run_gdb_paired_probe.ps1",
+        "scripts/audit_paired_probe.py",
+        "scripts/test_paired_probe.py",
+        "transition-validation.md",
+        "scripts/run_gdb_transition_probe_v2.ps1",
+        "scripts/audit_transition_probe.py",
+        "scripts/test_transition_probe.py",
+        "scripts/make_transition_movie.py",
+        "scripts/compare_transition_action.py",
+        "stable-dolphin-runtime.md",
+        "scripts/run_gdb_stable_probe_v3.ps1",
+        "scripts/run_gdb_stable_probe_v4.ps1",
+        "scripts/r21_stable_support_v1.ps1",
+        "scripts/audit_stable_probe.py",
+        "experiments/stable-dolphin-runtime-v1.json",
+        "scripts/build_stable_runtime_report.py",
+        "scripts/test_stable_probe.py",
+        "experiments/transition-validation-v1.json",
+        "scripts/build_transition_report.py",
+        "state-transport-validation.md",
+        "experiments/state-transport-validation-v1.json",
+        "scripts/run_gdb_state_transport_v1.ps1",
+        "scripts/run_gdb_state_transport_v2.ps1",
+        "scripts/run_gdb_state_transport_v3.ps1",
+        "scripts/r21_state_ui_v1.ps1",
+        "scripts/audit_state_transport_v1.py",
+        "scripts/inspect_modern_state_v1.py",
+        "scripts/build_state_transport_report_v1.py",
+        "scripts/test_state_transport_v1.py",
+        "phase-replay-validation.md",
+        "experiments/phase-replay-validation-v1.json",
+        "scripts/run_gdb_phase_alignment_v1.ps1",
+        "scripts/run_gdb_phase_suffix_v1.ps1",
+        "scripts/audit_phase_alignment_v1.py",
+        "scripts/audit_phase_suffix_v1.py",
+        "scripts/build_phase_replay_report_v1.py",
+        "scripts/test_phase_alignment_v1.py",
+        "held-replay-validation.md",
+        "experiments/replay-delay-validation-v1.json",
+        "experiments/held-replay-validation-v1.json",
+        "observer-validation.md",
+        "experiments/observer-validation-v1.json",
+        "scripts/audit_replay_delay_v1.py",
+        "scripts/run_gdb_held_replay_v2.ps1",
+        "scripts/run_gdb_held_replay_v3.ps1",
+        "scripts/r21_state_ui_v2.ps1",
+        "scripts/r21_ui_log_v1.ps1",
+        "scripts/test_r21_ui_log_v1.ps1",
+        "scripts/audit_held_checkpoint_v2.py",
+        "scripts/audit_held_checkpoint_v3.py",
+        "scripts/audit_held_replay_v2.py",
+        "scripts/audit_held_replay_v3.py",
+        "scripts/build_held_replay_report_v1.py",
+        "scripts/run_gdb_completed_observer_v1.ps1",
+        "scripts/audit_completed_observer_v1.py",
+        "scripts/audit_stable_host_v1.py",
+        "scripts/test_completed_observer_v1.py",
+        "scripts/build_observer_report_v1.py",
+        "terminal-validation.md",
+        "first-target-validation.md",
+        "r21-harness-readiness.md",
+        "experiments/reference-traces-v2.json",
+        "experiments/terminal-contract-v1.json",
+        "experiments/terminal-validation-v1.json",
+        "experiments/first-target-contract-v1.json",
+        "experiments/first-target-validation-v1.json",
+        "scripts/run_gdb_terminal_v1.ps1",
+        "scripts/audit_terminal_v1.py",
+        "scripts/test_terminal_v1.py",
+        "scripts/build_terminal_report_v1.py",
+        "scripts/make_pichu_route_v1.py",
+        "scripts/run_gdb_first_target_v1.ps1",
+        "scripts/audit_first_target_v1.py",
+        "scripts/test_first_target_v1.py",
+        "scripts/build_first_target_report_v1.py",
+        "poll-mapping-validation.md",
+        "experiments/poll-marker-validation-v1.json",
+        "experiments/poll-marker-contract-v1.json",
+        "scripts/make_poll_marker_v1.py",
+        "scripts/run_gdb_poll_marker_v1.ps1",
+        "scripts/audit_poll_marker_v1.py",
+        "scripts/test_poll_marker_v1.py",
+        "scripts/build_poll_marker_report_v1.py",
+        "route-geometry-validation.md",
+        "experiments/route-extent-validation-v1.json",
+        "experiments/route-geometry-validation-v1.json",
+        "experiments/route-geometry-contract-v1.json",
+        "scripts/run_gdb_route_geometry_v1.ps1",
+        "scripts/run_gdb_route_geometry_v2.ps1",
+        "scripts/audit_route_geometry_v1.py",
+        "scripts/audit_route_geometry_v2.py",
+        "scripts/make_route_alignment_v1.py",
+        "scripts/test_route_geometry_v1.py",
+        "scripts/build_route_geometry_report_v1.py",
+        "scripts/run_gdb_route_extent_v1.ps1",
+        "scripts/audit_route_extent_v1.py",
+        "scripts/build_route_extent_report_v1.py",
+        "experiments/route-extent-contract-v1.json",
+        "route-completion-validation.md",
+        "experiments/reference-traces-v3.json",
+        "experiments/route-aligned-validation-v1.json",
+        "experiments/route-endpoint-validation-v1.json",
+        "scripts/run_gdb_route_aligned_v1.ps1",
+        "scripts/audit_route_aligned_v1.py",
+        "scripts/build_route_aligned_report_v1.py",
+        "scripts/run_gdb_route_endpoint_v1.ps1",
+        "scripts/audit_route_endpoint_v1.py",
+        "scripts/build_route_endpoint_report_v1.py"
+      ],
+      "acceptance": "No divergence in repeatability/perturbation corpus; first controllable frame and completion offset are measured",
+      "stop_condition": "At first divergence, capture the smallest failing trace; do not proceed to throughput or strip subsystems",
+      "progress": "Accepted historical Lua/ring/writer controls remain bounded to their runtime/layout. Modern original-DOL Pichu has repeatable neutral/action traces, effective X85, HUD124, timer125, exact retained checkpoints100/130 and matching replay suffixes, plus completed-only observer140 equality. Stable executable automation passes fresh isolated boots with pinned install/save/settings, background execution and timestamped Windows-local-client/wildcard-listener diagnostics. Natural failure measures stock/DeadDown176, outcome177 and frozen/exported frame52, repeated0/100ms with equal endpoint results. Poll-marker repeats measure one-poll stride107\u2192108; geometry confirms the original movie missed static T2/slot202 and failed276/outcome277/export152. A separate one-poll movie intervention restores T1/T2/T3 at150/157/168. Two full corrected-route boots0/100ms match every retained sample, geometry, target event and terminal/export field; all362 intended input entries match85\u2013446. Final target446, success outcome447 and frozen/exported frame322 are measured. A fresh no-gameplay-interior-stop endpoint matches every retained VS-exit/export field, including both8840-byte result records. All90 tooling tests pass;15 report maps preserve 792 overlapping hash entries. All trial runtimes are closed. Existing broad Public Allow rules and external GPU cache metadata remain limitations; no agent firewall mutations or prompt actions. Accepted scripts/movies/reports and historical rejections remain unchanged.",
+      "next_bounded_step": "Begin an offline, versioned pointer-neutral projection of accepted retained fields. Define field inventory and explicit player/GObj/item/joint identities, preserve raw evidence and bit-exact payloads, reject ambiguous/unresolved references, and test repeat equality plus altered-identity/input/numeric counterexamples. Identify missing fields before new runtime captures. Broader original/instrumented parity remains separate; do not proceed to throughput.",
+      "decision": "in_progress: bounded stable automation, control/timer, checkpoint replay, observation-frequency controls, natural failure and corrected successful-route completion/result/endpoint gates pass. Measured consumed input is a bounded oracle. Pointer-neutral interchange, broader original/instrumented observation parity and full mutable-state/physics closure remain open. R22/R24 remain pending; these fixtures support harness interface/comparison development, not a qualified standalone engine.",
+      "handoff": "r21-handoff.md"
+    },
+    {
+      "id": "R24",
+      "title": "Animation evaluation and asset semantic closure",
+      "status": "pending",
+      "depends_on": [
+        "R20",
+        "R21"
+      ],
+      "question": "Can decoded animation tracks, skeletons and gameplay scripts reproduce original geometry and events?",
+      "inputs": [
+        "asset-semantics.md",
+        "manifests/course-assets.json",
+        "src/sysdolphin/baselib/fobj.c",
+        "reference fixtures"
+      ],
+      "steps": [
+        "Decode one Wait1 track and compare fixed-frame values against instrumented HSD_FObj",
+        "Bind to actual fighter skeleton and compare joint matrices",
+        "Resolve course semantic traversal indices and initial transforms",
+        "Expand to collision-relevant animation tracks, action scripts, specials and item parameters for the pilot"
+      ],
+      "deliverables": [
+        "animation-parity.md",
+        "bounded animation decoder/evaluator",
+        "local reference comparisons"
+      ],
+      "acceptance": "Track values and collision-relevant joint matrices agree with reference; unsupported channels/opcodes explicitly reject or block coverage",
+      "stop_condition": "First unexplained numeric or event divergence blocks expanding the supported slice"
+    },
+    {
+      "id": "R22",
+      "title": "Presentation removal and runnable dependency slice",
+      "status": "pending",
+      "depends_on": [
+        "R24",
+        "R21"
+      ],
+      "question": "Can a retained gameplay slice run with presentation services removed while preserving behavior?",
+      "inputs": [
+        "portability.md",
+        "reference corpus",
+        "decoded assets"
+      ],
+      "steps": [
+        "Use Captain Falcon normal course as the provisional simple pilot after all-course assessment",
+        "Retain scheduler, joints, items and needed mode state",
+        "Replace one platform/presentation boundary at a time",
+        "Compare complete branch traces including RNG-dependent actions"
+      ],
+      "deliverables": [
+        "experimental slice",
+        "removal evidence table",
+        "experiments/slice-parity.json"
+      ],
+      "acceptance": "Matching discrete events and frames; no unexplained gameplay-relevant numeric divergence",
+      "stop_condition": "Reject a removal or numeric fallback on first divergence; expand only the required dependency closure"
+    },
+    {
+      "id": "R23",
+      "title": "Snapshot and throughput gate",
+      "status": "pending",
+      "depends_on": [
+        "R22"
+      ],
+      "question": "Is a correct candidate useful for repeated short branches and parallel workers?",
+      "inputs": [
+        "matching experimental slice",
+        "state-and-oracle.md",
+        "portability.md"
+      ],
+      "steps": [
+        "Implement snapshot only for audited slice state",
+        "Run repeat, A/B/A, fresh replay and worker-isolation checks",
+        "Measure branch lengths 1/8/60/600 and worker counts 1/2/4/physical cores",
+        "Separate restore, stepping, IPC, instrumentation and startup costs"
+      ],
+      "deliverables": [
+        "experiments/snapshot-parity.json",
+        "experiments/throughput.json",
+        "updated feasibility.md"
+      ],
+      "acceptance": "Correctness gates pass before speed comparison; matched-workload measurements include variance and memory",
+      "stop_condition": "No speedup claim for failed parity or unequal workloads"
+    },
+    {
+      "id": "R30",
+      "title": "Initial feasibility synthesis",
+      "status": "complete",
+      "depends_on": [
+        "R10",
+        "R11",
+        "R12",
+        "R13",
+        "R14"
+      ],
+      "question": "What can current evidence justify, and what experiment most reduces uncertainty next?",
+      "inputs": [
+        "all accepted source packets and host experiments"
+      ],
+      "steps": [
+        "Reconcile course count, companion and animation findings",
+        "Reject unsupported direct-port claims",
+        "Rank architectural risks and follow-up work",
+        "Select provisional pilot and stress case with explicit runtime gates"
+      ],
+      "deliverables": [
+        "feasibility.md",
+        "README.md"
+      ],
+      "acceptance": "Separates source feasibility, actual asset decode, host tests, runtime correctness and performance; no unfinished experiment is labeled complete",
+      "stop_condition": "Conclusion stays conditional until R21-R23 pass"
+    }
+  ]
+}

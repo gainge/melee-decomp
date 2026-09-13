@@ -1,0 +1,23 @@
+{
+  "schema_version": 1,
+  "source_revision": "800752fd81d8d6765fc2dc48584e3ded7f353289",
+  "expected_dol_sha1": "08e0bf20134dfcb260699671004527b2d6bb1a45",
+  "input_dol_sha1": "08e0bf20134dfcb260699671004527b2d6bb1a45",
+  "host": "Linux-6.18.33.2-microsoft-standard-WSL2-x86_64-with-glibc2.35",
+  "python": "3.10.12",
+  "ninja": "1.13.2.git.kitware.jobserver-pipe-1",
+  "build_status": "dol_hash_verified",
+  "source_files_unmodified": true,
+  "dolphin_executable_sha256": "7a9841c862e076403edce5ca13d8ff985a70a80293baa38c825d22c685b157d2",
+  "dolphin_tool_sha256": "04b3368119089f1494232096ecbc776cf1e4ecb8545f14876fd81b073b494dea",
+  "dolphin_directory_version_label": "5.0-21460",
+  "reference_runtime_executed": false,
+  "output_dol_sha1": "08e0bf20134dfcb260699671004527b2d6bb1a45",
+  "source_tree_sha256": "c8f78c1dd0521c3c04e9075a9dd2f53d28ab0e48227532d11ae0604c2d983c08",
+  "source_tree_file_count": 2508,
+  "source_tree_matches_build_copy": true,
+  "build_execution": "Linux-native temporary copy of src/extern/config/tools/configure.py/orig and downloaded build tools; same source bytes",
+  "build_jobs": 16,
+  "output_copy": "research/target-test/local/baseline-main.dol",
+  "build_log": "research/target-test/local/baseline-build.log"
+}

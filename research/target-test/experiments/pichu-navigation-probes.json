@@ -1,0 +1,614 @@
+{
+  "schema_version": 1,
+  "status": "initial_gameplay_capture_pass_full_adapter_unqualified",
+  "attempts": [
+    {
+      "trial": "navigation-01",
+      "status": "rejected",
+      "scope": "original DOL normal-menu Pichu initialization candidate; not gameplay parity",
+      "pause_ms": 0,
+      "connected_requested": true,
+      "fixed_rtc": true,
+      "advance_mode": "Continue",
+      "cpu_core": 0,
+      "cpu_thread": false,
+      "debugger_cli": true,
+      "port": 55121,
+      "initial_save_sha256": "0a7e84b44f322e8975ab0127d586dc7b377345501353548df0948428cf3a914e",
+      "movie_sha256": "e1b5607eedb634e51e0da691b5a279779c786a6fdb0cb0b1bd83b776ee900119",
+      "samples": [],
+      "dolphin_sha256": "7a9841c862e076403edce5ca13d8ff985a70a80293baa38c825d22c685b157d2",
+      "script_sha256": "a4fb675b137f29ad45104a3fcc35a444280efd3b80a5e6350e90c6f37cb6e33b",
+      "process_id": 26304,
+      "initial_stop": "T0f40:8000522c;01:81566550;",
+      "initial_pc": "8000522C",
+      "error": "Exception calling \"ReadByte\" with \"0\" argument(s): \"Unable to read data from the transport connection: A connection attempt failed because the connected party did not properly respond after a period of time, or established connection failed because connected host has failed to respond.\"",
+      "timeout_interrupt": "T0540:80331984;01:804ee9c8;",
+      "failure_route": "181828000000",
+      "runtime_closed": true,
+      "executed_script": "local/gdb-r21/navigation-probe-v1.ps1"
+    },
+    {
+      "trial": "navigation-02",
+      "status": "rejected",
+      "scope": "original DOL normal-menu Pichu initialization candidate; not gameplay parity",
+      "pause_ms": 0,
+      "connected_requested": true,
+      "fixed_rtc": true,
+      "advance_mode": "Continue",
+      "cpu_core": 1,
+      "cpu_thread": false,
+      "debugger_cli": true,
+      "port": 55121,
+      "initial_save_sha256": "0a7e84b44f322e8975ab0127d586dc7b377345501353548df0948428cf3a914e",
+      "movie_sha256": "e1b5607eedb634e51e0da691b5a279779c786a6fdb0cb0b1bd83b776ee900119",
+      "samples": [],
+      "dolphin_sha256": "7a9841c862e076403edce5ca13d8ff985a70a80293baa38c825d22c685b157d2",
+      "script_sha256": "bab1fc7a2e59becf77cb2bef41fddc4cde270f64eba79bcc83f2efa529f6fe2e",
+      "process_id": 32868,
+      "initial_stop": "T0f40:8000522c;01:81566550;",
+      "initial_pc": "8000522C",
+      "scene_entries": [
+        {
+          "route": "28002d000000",
+          "pc": "801a4d34"
+        },
+        {
+          "route": "181828000000",
+          "pc": "801a4d34"
+        },
+        {
+          "route": "000018000000",
+          "pc": "801a4d34"
+        },
+        {
+          "route": "181800010100",
+          "pc": "801a4d34"
+        },
+        {
+          "route": "000018000000",
+          "pc": "801a4d34"
+        },
+        {
+          "route": "181800010100",
+          "pc": "801a4d34"
+        },
+        {
+          "route": "000018000000",
+          "pc": "801a4d34"
+        },
+        {
+          "route": "010100000000",
+          "pc": "801a4d34"
+        }
+      ],
+      "error": "RSP connection closed",
+      "diagnostic_error": "Exception calling \"ReadByte\" with \"0\" argument(s): \"Unable to read data from the transport connection: An established connection was aborted by the software in your host machine.\"",
+      "runtime_closed": true,
+      "executed_script": "local/gdb-r21/navigation-probe-v2.ps1"
+    },
+    {
+      "trial": "navigation-03",
+      "status": "rejected",
+      "scope": "original DOL normal-menu Pichu initialization candidate; not gameplay parity",
+      "pause_ms": 0,
+      "connected_requested": true,
+      "fixed_rtc": true,
+      "advance_mode": "Continue",
+      "cpu_core": 1,
+      "cpu_thread": false,
+      "debugger_cli": true,
+      "port": 55121,
+      "initial_save_sha256": "0a7e84b44f322e8975ab0127d586dc7b377345501353548df0948428cf3a914e",
+      "movie_sha256": "48b160b0b1576c4a1011a386a4fdbf8a8c7b75f84f877629e9a2afa3179b60e2",
+      "samples": [],
+      "dolphin_sha256": "7a9841c862e076403edce5ca13d8ff985a70a80293baa38c825d22c685b157d2",
+      "script_sha256": "91cdca815fe87bca5d19e536ff3d8a21a84c62501d491b9813fef62b27f687de",
+      "process_id": 32772,
+      "initial_stop": "T0f40:8000522c;01:81566550;",
+      "initial_pc": "8000522C",
+      "scene_entries": [
+        {
+          "route": "28002d000000",
+          "pc": "801a4d34"
+        },
+        {
+          "route": "181828000000",
+          "pc": "801a4d34"
+        },
+        {
+          "route": "000018000000",
+          "pc": "801a4d34"
+        },
+        {
+          "route": "010100000000",
+          "pc": "801a4d34"
+        },
+        {
+          "route": "030301707000",
+          "pc": "801a4d34"
+        }
+      ],
+      "error": "Exception calling \"ReadByte\" with \"0\" argument(s): \"Unable to read data from the transport connection: A connection attempt failed because the connected party did not properly respond after a period of time, or established connection failed because connected host has failed to respond.\"",
+      "timeout_interrupt": "T0540:803642b4;01:804eea50;",
+      "failure_route": "030301707000",
+      "runtime_closed": true,
+      "executed_script": "local/gdb-r21/navigation-probe-v3.ps1"
+    },
+    {
+      "trial": "navigation-04",
+      "status": "rejected",
+      "scope": "original DOL normal-menu Pichu initialization candidate; not gameplay parity",
+      "pause_ms": 0,
+      "connected_requested": true,
+      "fixed_rtc": true,
+      "advance_mode": "Continue",
+      "cpu_core": 1,
+      "cpu_thread": false,
+      "debugger_cli": true,
+      "port": 55121,
+      "initial_save_sha256": "0a7e84b44f322e8975ab0127d586dc7b377345501353548df0948428cf3a914e",
+      "movie_sha256": "e971428038fd018cdbb9a23388311b963e966430a80ce48200c15095ef449035",
+      "samples": [],
+      "dolphin_sha256": "7a9841c862e076403edce5ca13d8ff985a70a80293baa38c825d22c685b157d2",
+      "script_sha256": "c9438bf7eef050652c9d496d94cd6f02bffc93acdb268b6c3effae687f8bc60b",
+      "process_id": 33604,
+      "initial_stop": "T0f40:8000522c;01:81566550;",
+      "initial_pc": "8000522C",
+      "max_navigation_seconds": 180,
+      "scene_entries": [
+        {
+          "route": "28002d000000",
+          "pc": "801a4d34"
+        },
+        {
+          "route": "181828000000",
+          "pc": "801a4d34"
+        },
+        {
+          "route": "000018000000",
+          "pc": "801a4d34"
+        },
+        {
+          "route": "010100000000",
+          "pc": "801a4d34"
+        }
+      ],
+      "target_test_entry": "0f0f01000000",
+      "error": "Exception calling \"ReadByte\" with \"0\" argument(s): \"Unable to read data from the transport connection: A connection attempt failed because the connected party did not properly respond after a period of time, or established connection failed because connected host has failed to respond.\"",
+      "timeout_interrupt": "T0540:80390d70;01:804eeac8;",
+      "failure_route": "0F0F01000000",
+      "runtime_closed": true
+    },
+    {
+      "trial": "navigation-05",
+      "status": "pichu_initialization_capture_pass",
+      "scope": "original DOL normal-menu Pichu initialization candidate; not gameplay parity",
+      "pause_ms": 0,
+      "connected_requested": true,
+      "fixed_rtc": true,
+      "advance_mode": "Continue",
+      "cpu_core": 1,
+      "cpu_thread": false,
+      "debugger_cli": true,
+      "port": 55121,
+      "initial_save_sha256": "0a7e84b44f322e8975ab0127d586dc7b377345501353548df0948428cf3a914e",
+      "movie_sha256": "e971428038fd018cdbb9a23388311b963e966430a80ce48200c15095ef449035",
+      "samples": [
+        {
+          "player": "00000002000000180000000000010000",
+          "match": "00000000000000000000190000060000000000000000000000000000803d5630803d5620000000000000000000000000",
+          "fighter": {
+            "action": "0000001d",
+            "velocity": "00000000bde147ae00000000",
+            "animation": "3f800000",
+            "controller": "00",
+            "kind": "00000017",
+            "position": "41c4bb9ac181687400000000"
+          },
+          "stage": "00000038",
+          "targets": "000a000a",
+          "captured_utc": "2026-09-12T06:47:07.0283805Z",
+          "rng": "a3c95d0c",
+          "route": "0f0f01010000",
+          "counters": "000000010000000000000001"
+        },
+        {
+          "player": "00000002000000180000000000010000",
+          "match": "00000000000000000000190000060000000000000000000000000000803d5630803d5620000000000000000000000000",
+          "fighter": {
+            "action": "0000001d",
+            "velocity": "00000000be6147ae00000000",
+            "animation": "40000000",
+            "controller": "00",
+            "kind": "00000017",
+            "position": "41c4bb9ac1832b0300000000"
+          },
+          "stage": "00000038",
+          "targets": "000a000a",
+          "captured_utc": "2026-09-12T06:47:07.3391039Z",
+          "rng": "a3c95d0c",
+          "route": "0f0f01010000",
+          "counters": "000000020000000100000002"
+        },
+        {
+          "player": "00000002000000180000000000010000",
+          "match": "00000000000000000000190000060000000000000000000000000000803d5630803d5620000000000000000000000000",
+          "fighter": {
+            "action": "0000001d",
+            "velocity": "00000000bea8f5c200000000",
+            "animation": "40400000",
+            "controller": "00",
+            "kind": "00000017",
+            "position": "41c4bb9ac185ceda00000000"
+          },
+          "stage": "00000038",
+          "targets": "000a000a",
+          "captured_utc": "2026-09-12T06:47:07.4405470Z",
+          "rng": "a3c95d0c",
+          "route": "0f0f01010000",
+          "counters": "000000030000000200000003"
+        },
+        {
+          "player": "00000002000000180000000000010000",
+          "match": "00000000000000000000190000060000000000000000000000000000803d5630803d5620000000000000000000000000",
+          "fighter": {
+            "action": "0000001d",
+            "velocity": "00000000bee147ae00000000",
+            "animation": "40800000",
+            "controller": "00",
+            "kind": "00000017",
+            "position": "41c4bb9ac18953f900000000"
+          },
+          "stage": "00000038",
+          "targets": "000a000a",
+          "captured_utc": "2026-09-12T06:47:07.5549942Z",
+          "rng": "a3c95d0c",
+          "route": "0f0f01010000",
+          "counters": "000000040000000300000004"
+        },
+        {
+          "player": "00000002000000180000000000010000",
+          "match": "00000000000000000000190000060000000000000000000000000000803d5630803d5620000000000000000000000000",
+          "fighter": {
+            "action": "0000001d",
+            "velocity": "00000000bf0ccccd00000000",
+            "animation": "40a00000",
+            "controller": "00",
+            "kind": "00000017",
+            "position": "41c4bb9ac18dba5f00000000"
+          },
+          "stage": "00000038",
+          "targets": "000a000a",
+          "captured_utc": "2026-09-12T06:47:07.6704736Z",
+          "rng": "a3c95d0c",
+          "route": "0f0f01010000",
+          "counters": "000000050000000400000005"
+        },
+        {
+          "player": "00000002000000180000000000010000",
+          "match": "00000000000000000000190000060000000000000000000000000000803d5630803d5620000000000000000000000000",
+          "fighter": {
+            "action": "0000001d",
+            "velocity": "00000000bf28f5c300000000",
+            "animation": "40c00000",
+            "controller": "00",
+            "kind": "00000017",
+            "position": "41c4bb9ac193020d00000000"
+          },
+          "stage": "00000038",
+          "targets": "000a000a",
+          "captured_utc": "2026-09-12T06:47:07.7895009Z",
+          "rng": "a3c95d0c",
+          "route": "0f0f01010000",
+          "counters": "000000060000000500000006"
+        },
+        {
+          "player": "00000002000000180000000000010000",
+          "match": "00000000000000000000190000060000000000000000000000000000803d5630803d5620000000000000000000000000",
+          "fighter": {
+            "action": "0000001d",
+            "velocity": "00000000bf451eb900000000",
+            "animation": "40e00000",
+            "controller": "00",
+            "kind": "00000017",
+            "position": "41c4bb9ac1992b0300000000"
+          },
+          "stage": "00000038",
+          "targets": "000a000a",
+          "captured_utc": "2026-09-12T06:47:07.9284101Z",
+          "rng": "a3c95d0c",
+          "route": "0f0f01010000",
+          "counters": "000000070000000600000007"
+        },
+        {
+          "player": "00000002000000180000000000010000",
+          "match": "00000000000000000000190000060000000000000000000000000000803d5630803d5620000000000000000000000000",
+          "fighter": {
+            "action": "0000001d",
+            "velocity": "00000000bf6147af00000000",
+            "animation": "00000000",
+            "controller": "00",
+            "kind": "00000017",
+            "position": "41c4bb9ac1a0354000000000"
+          },
+          "stage": "00000038",
+          "targets": "000a000a",
+          "captured_utc": "2026-09-12T06:47:08.0413526Z",
+          "rng": "a3c95d0c",
+          "route": "0f0f01010000",
+          "counters": "000000080000000700000008"
+        }
+      ],
+      "dolphin_sha256": "7a9841c862e076403edce5ca13d8ff985a70a80293baa38c825d22c685b157d2",
+      "script_sha256": "a122a97880d2f1b76b955bdf90d189b98d30e378e6cab25682623ab01d020711",
+      "stop_wait_seconds": 120,
+      "started_utc": "2026-09-12T06:44:24.3822171Z",
+      "process_id": 25040,
+      "initial_stop": "T0f40:8000522c;01:81566550;",
+      "initial_pc": "8000522C",
+      "max_navigation_seconds": 300,
+      "scene_entries": [
+        {
+          "route": "28002d000000",
+          "pc": "801a4d34"
+        },
+        {
+          "route": "181828000000",
+          "pc": "801a4d34"
+        },
+        {
+          "route": "000018000000",
+          "pc": "801a4d34"
+        },
+        {
+          "route": "010100000000",
+          "pc": "801a4d34"
+        }
+      ],
+      "target_test_entry": "0f0f01000000",
+      "course_setup": "0f0f01010000",
+      "finished_utc": "2026-09-12T06:47:08.6077585Z",
+      "runtime_closed": true
+    },
+    {
+      "trial": "navigation-06",
+      "status": "pichu_initialization_capture_pass",
+      "scope": "original DOL normal-menu Pichu initialization candidate; not gameplay parity",
+      "pause_ms": 0,
+      "connected_requested": true,
+      "fixed_rtc": true,
+      "advance_mode": "Continue",
+      "cpu_core": 1,
+      "cpu_thread": false,
+      "debugger_cli": true,
+      "port": 55121,
+      "initial_save_sha256": "0a7e84b44f322e8975ab0127d586dc7b377345501353548df0948428cf3a914e",
+      "movie_sha256": "e971428038fd018cdbb9a23388311b963e966430a80ce48200c15095ef449035",
+      "samples": [
+        {
+          "player": "00000002000000180000000000010000",
+          "match": "00000000000000000000190000060000000000000000000000000000803d5630803d5620000000000000000000000000",
+          "fighter": {
+            "action": "0000001d",
+            "velocity": "00000000bde147ae00000000",
+            "animation": "3f800000",
+            "controller": "00",
+            "kind": "00000017",
+            "position": "41c4bb9ac181687400000000"
+          },
+          "stage": "00000038",
+          "targets": "000a000a",
+          "captured_utc": "2026-09-12T06:50:13.1076377Z",
+          "rng": "a3c95d0c",
+          "route": "0f0f01010000",
+          "counters": "000000010000000000000001"
+        },
+        {
+          "player": "00000002000000180000000000010000",
+          "match": "00000000000000000000190000060000000000000000000000000000803d5630803d5620000000000000000000000000",
+          "fighter": {
+            "action": "0000001d",
+            "velocity": "00000000be6147ae00000000",
+            "animation": "40000000",
+            "controller": "00",
+            "kind": "00000017",
+            "position": "41c4bb9ac1832b0300000000"
+          },
+          "stage": "00000038",
+          "targets": "000a000a",
+          "captured_utc": "2026-09-12T06:50:13.4188575Z",
+          "rng": "a3c95d0c",
+          "route": "0f0f01010000",
+          "counters": "000000020000000100000002"
+        },
+        {
+          "player": "00000002000000180000000000010000",
+          "match": "00000000000000000000190000060000000000000000000000000000803d5630803d5620000000000000000000000000",
+          "fighter": {
+            "action": "0000001d",
+            "velocity": "00000000bea8f5c200000000",
+            "animation": "40400000",
+            "controller": "00",
+            "kind": "00000017",
+            "position": "41c4bb9ac185ceda00000000"
+          },
+          "stage": "00000038",
+          "targets": "000a000a",
+          "captured_utc": "2026-09-12T06:50:13.5193939Z",
+          "rng": "a3c95d0c",
+          "route": "0f0f01010000",
+          "counters": "000000030000000200000003"
+        },
+        {
+          "player": "00000002000000180000000000010000",
+          "match": "00000000000000000000190000060000000000000000000000000000803d5630803d5620000000000000000000000000",
+          "fighter": {
+            "action": "0000001d",
+            "velocity": "00000000bee147ae00000000",
+            "animation": "40800000",
+            "controller": "00",
+            "kind": "00000017",
+            "position": "41c4bb9ac18953f900000000"
+          },
+          "stage": "00000038",
+          "targets": "000a000a",
+          "captured_utc": "2026-09-12T06:50:13.6325374Z",
+          "rng": "a3c95d0c",
+          "route": "0f0f01010000",
+          "counters": "000000040000000300000004"
+        },
+        {
+          "player": "00000002000000180000000000010000",
+          "match": "00000000000000000000190000060000000000000000000000000000803d5630803d5620000000000000000000000000",
+          "fighter": {
+            "action": "0000001d",
+            "velocity": "00000000bf0ccccd00000000",
+            "animation": "40a00000",
+            "controller": "00",
+            "kind": "00000017",
+            "position": "41c4bb9ac18dba5f00000000"
+          },
+          "stage": "00000038",
+          "targets": "000a000a",
+          "captured_utc": "2026-09-12T06:50:13.7464323Z",
+          "rng": "a3c95d0c",
+          "route": "0f0f01010000",
+          "counters": "000000050000000400000005"
+        },
+        {
+          "player": "00000002000000180000000000010000",
+          "match": "00000000000000000000190000060000000000000000000000000000803d5630803d5620000000000000000000000000",
+          "fighter": {
+            "action": "0000001d",
+            "velocity": "00000000bf28f5c300000000",
+            "animation": "40c00000",
+            "controller": "00",
+            "kind": "00000017",
+            "position": "41c4bb9ac193020d00000000"
+          },
+          "stage": "00000038",
+          "targets": "000a000a",
+          "captured_utc": "2026-09-12T06:50:13.8606408Z",
+          "rng": "a3c95d0c",
+          "route": "0f0f01010000",
+          "counters": "000000060000000500000006"
+        },
+        {
+          "player": "00000002000000180000000000010000",
+          "match": "00000000000000000000190000060000000000000000000000000000803d5630803d5620000000000000000000000000",
+          "fighter": {
+            "action": "0000001d",
+            "velocity": "00000000bf451eb900000000",
+            "animation": "40e00000",
+            "controller": "00",
+            "kind": "00000017",
+            "position": "41c4bb9ac1992b0300000000"
+          },
+          "stage": "00000038",
+          "targets": "000a000a",
+          "captured_utc": "2026-09-12T06:50:13.9989349Z",
+          "rng": "a3c95d0c",
+          "route": "0f0f01010000",
+          "counters": "000000070000000600000007"
+        },
+        {
+          "player": "00000002000000180000000000010000",
+          "match": "00000000000000000000190000060000000000000000000000000000803d5630803d5620000000000000000000000000",
+          "fighter": {
+            "action": "0000001d",
+            "velocity": "00000000bf6147af00000000",
+            "animation": "00000000",
+            "controller": "00",
+            "kind": "00000017",
+            "position": "41c4bb9ac1a0354000000000"
+          },
+          "stage": "00000038",
+          "targets": "000a000a",
+          "captured_utc": "2026-09-12T06:50:14.1151174Z",
+          "rng": "a3c95d0c",
+          "route": "0f0f01010000",
+          "counters": "000000080000000700000008"
+        }
+      ],
+      "dolphin_sha256": "7a9841c862e076403edce5ca13d8ff985a70a80293baa38c825d22c685b157d2",
+      "script_sha256": "a122a97880d2f1b76b955bdf90d189b98d30e378e6cab25682623ab01d020711",
+      "stop_wait_seconds": 120,
+      "started_utc": "2026-09-12T06:47:29.1671004Z",
+      "process_id": 32672,
+      "initial_stop": "T0f40:8000522c;01:81566550;",
+      "initial_pc": "8000522C",
+      "max_navigation_seconds": 300,
+      "scene_entries": [
+        {
+          "route": "28002d000000",
+          "pc": "801a4d34"
+        },
+        {
+          "route": "181828000000",
+          "pc": "801a4d34"
+        },
+        {
+          "route": "000018000000",
+          "pc": "801a4d34"
+        },
+        {
+          "route": "010100000000",
+          "pc": "801a4d34"
+        }
+      ],
+      "target_test_entry": "0f0f01000000",
+      "course_setup": "0f0f01010000",
+      "finished_utc": "2026-09-12T06:50:19.1584562Z",
+      "runtime_closed": true
+    }
+  ],
+  "evidence_sha256": {
+    "local/gdb-r21/navigation-01/result.json": "2348a9b41181145bc33b07a7697fe03b4e50fb4b3a48070f531c8ae991635241",
+    "local/gdb-r21/navigation-01/rsp-events.json": "df638c6edce61b42cebe335c1b2cd7f00cb65c91c44c7c704646ca955a6b37d2",
+    "local/gdb-r21/navigation-01/input.dtm": "e1b5607eedb634e51e0da691b5a279779c786a6fdb0cb0b1bd83b776ee900119",
+    "local/gdb-r21/navigation-01/initial-config/Dolphin.ini": "8251e5ff4c154e5d0375855c89aa1d7eab6a5a2f312bf971151c87af089bd277",
+    "local/gdb-r21/navigation-01/initial-config/GCPadNew.ini": "1698f817458a3181d8efb7fddd71904c077be5f688f45fc9d9ba0dff4c38c883",
+    "local/gdb-r21/navigation-02/result.json": "3b2a0ae9336e26e535d555616978ade19f9e6f96e42b267d0833f276346eb65f",
+    "local/gdb-r21/navigation-02/rsp-events.json": "925e342c22c8b5b39548a74cc7654fa2a0692410c437e27b33846cd8b7e89aff",
+    "local/gdb-r21/navigation-02/input.dtm": "e1b5607eedb634e51e0da691b5a279779c786a6fdb0cb0b1bd83b776ee900119",
+    "local/gdb-r21/navigation-02/initial-config/Dolphin.ini": "8d618c189f66dca7af17eefb2b7e2a5d756bff8e40e2c102a7b9e1d68223136d",
+    "local/gdb-r21/navigation-02/initial-config/GCPadNew.ini": "1698f817458a3181d8efb7fddd71904c077be5f688f45fc9d9ba0dff4c38c883",
+    "local/gdb-r21/navigation-03/result.json": "81a3d11aa1e21d32827d7fd8d845b2d951ff7df0d440bed3b70edac387a5b7ed",
+    "local/gdb-r21/navigation-03/rsp-events.json": "914f5ff1e73cbbf3d4901301ed3f5730427f8a4b6104ea850ff7e3e89becb999",
+    "local/gdb-r21/navigation-03/input.dtm": "48b160b0b1576c4a1011a386a4fdbf8a8c7b75f84f877629e9a2afa3179b60e2",
+    "local/gdb-r21/navigation-03/initial-config/Dolphin.ini": "8c9437b2e9b7357ccaf5f14209d8de16760f298cc705b3930a9bfefffa4fc9c1",
+    "local/gdb-r21/navigation-03/initial-config/GCPadNew.ini": "1698f817458a3181d8efb7fddd71904c077be5f688f45fc9d9ba0dff4c38c883",
+    "local/gdb-r21/navigation-04/result.json": "f74d0c5bc933db00bc8ec23ee93006f1be43eb58037a20fe1475b690b6b35f56",
+    "local/gdb-r21/navigation-04/rsp-events.json": "a534f8573faf032b0d49a2553bbf479a03b48bab31de1b1d888517627a67c440",
+    "local/gdb-r21/navigation-04/input.dtm": "e971428038fd018cdbb9a23388311b963e966430a80ce48200c15095ef449035",
+    "local/gdb-r21/navigation-probe-v4.ps1": "c9438bf7eef050652c9d496d94cd6f02bffc93acdb268b6c3effae687f8bc60b",
+    "local/gdb-r21/navigation-04/initial-config/Dolphin.ini": "1834e1bb25540f8a51ab37fb2876db14fb449078a2f3ea28f462311de9b19d0b",
+    "local/gdb-r21/navigation-04/initial-config/GCPadNew.ini": "1698f817458a3181d8efb7fddd71904c077be5f688f45fc9d9ba0dff4c38c883",
+    "local/gdb-r21/navigation-05/result.json": "615873397d7e790179a408a30f32ddb3e3f646fe2f0c9f085fc985bf0ae85622",
+    "local/gdb-r21/navigation-05/rsp-events.json": "63c16df3ace67972fa227493d4b0fc013eb3a0d10b748efcb6f503d71b146ca0",
+    "local/gdb-r21/navigation-05/input.dtm": "e971428038fd018cdbb9a23388311b963e966430a80ce48200c15095ef449035",
+    "local/gdb-r21/navigation-06/result.json": "a633e10cae7913f58f0f97e95cb591606cc75b7332280f2c41481669a3e52964",
+    "local/gdb-r21/navigation-06/rsp-events.json": "63c16df3ace67972fa227493d4b0fc013eb3a0d10b748efcb6f503d71b146ca0",
+    "local/gdb-r21/navigation-06/input.dtm": "e971428038fd018cdbb9a23388311b963e966430a80ce48200c15095ef449035",
+    "local/gdb-r21/navigation-probe-v5.ps1": "a122a97880d2f1b76b955bdf90d189b98d30e378e6cab25682623ab01d020711",
+    "local/gdb-r21/navigation-05/initial-config/Dolphin.ini": "ac3e47a7bc20f95863c511988296571e09fbfc8ac365cd8a1097db43cfb78917",
+    "local/gdb-r21/navigation-05/initial-config/GCPadNew.ini": "1698f817458a3181d8efb7fddd71904c077be5f688f45fc9d9ba0dff4c38c883",
+    "local/gdb-r21/navigation-06/initial-config/Dolphin.ini": "b7e224f21f3572e6240b0bd14bda3595d6f166d193356d8a2c8db6b28dcd62c9",
+    "local/gdb-r21/navigation-06/initial-config/GCPadNew.ini": "1698f817458a3181d8efb7fddd71904c077be5f688f45fc9d9ba0dff4c38c883"
+  },
+  "original_save_hash_unchanged": true,
+  "operator_stop": {
+    "navigation-02": "Closed the owned process after repeated attract scenes; final retained trace also records eventual menu entry. The resulting connection-closed error is operator termination, not spontaneous emulator failure."
+  },
+  "findings": [
+    "navigation-01 interpreter timed out in opening mode24",
+    "navigation-02 configured JIT eventually reached menu1 after attract scenes, then was stopped; no Target Test",
+    "navigation-03 revised repeated-Start movie reached menu then Classic3, not Target Test",
+    "Start maps to virtual menu Confirm; repeated Start is unsafe as an unconditional navigation sequence",
+    "navigation-04 independently reached original-DOL Target Test OnLoad, but remained at CSS major15/minor0 without course setup; no fighter sample.",
+    "Unchanged pichu-calibration-v3 movie passes normal Pichu initialization and two exactly repeated eight-tick captures with120-second waits; older CSS timeouts are not demonstrated selection failure. See pichu-initialization.json."
+  ],
+  "next_gate": "Capture exact raw input consumption in Pichu gameplay, extend through timer activation/non-neutral input, observer controls and same-runtime restore.",
+  "all_processes_closed": true
+}

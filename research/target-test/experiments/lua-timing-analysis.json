@@ -1,0 +1,197 @@
+{
+  "schema_version": 1,
+  "source_revision": "800752fd81d8d6765fc2dc48584e3ded7f353289",
+  "evidence_kind": "existing_runtime_trace_analysis",
+  "new_runtime_executed": false,
+  "input_files": [
+    {
+      "file": "local/lua-qualification/neutral-repeats/run-1.json",
+      "sha256": "59d15a54226f26366baab2d0e757dcf34a5052e0de0bdaebbb888d5cdd211e90",
+      "samples": 2399,
+      "observed_scene_groups": 601,
+      "analyzed_scene_range": [
+        3780,
+        4379
+      ],
+      "analyzed_groups": 600,
+      "first_vs_last_gameplay_differences": 600,
+      "positive_variant_ambiguous_scenes": [],
+      "first_vs_first_positive_disagreement": [],
+      "counter_nonunit_transitions": [],
+      "groups_with_zero_and_positive_cpu": 600,
+      "scene_minus_match_histogram": {
+        "124": 1799,
+        "123": 600
+      },
+      "qcount_histogram": {
+        "0": 1498,
+        "1": 901
+      },
+      "sample_input_count_values": [
+        1
+      ],
+      "selected_sha256": {
+        "first": "d62f7d0e996de7580ad125f8256ec400a60cdb6bdcb54ab9d1272cbd0b05594c",
+        "last": "cb28cf3e1f2415055183b4b4d8a588d591016aa8b1c82293dfbf5a3ed8052702",
+        "first_positive": "d62f7d0e996de7580ad125f8256ec400a60cdb6bdcb54ab9d1272cbd0b05594c",
+        "last_positive": "d62f7d0e996de7580ad125f8256ec400a60cdb6bdcb54ab9d1272cbd0b05594c",
+        "first_after_counter_increase": "5ff9fc93ff045d71fd7a555918bae23ac8e2aea63011b499c9943c76b546ea94"
+      },
+      "selected_counts": {
+        "first": 600,
+        "last": 600,
+        "first_positive": 600,
+        "last_positive": 600,
+        "first_after_counter_increase": 600
+      }
+    },
+    {
+      "file": "local/lua-qualification/neutral-repeats/run-2.json",
+      "sha256": "39625b28cfc346d156f2dacb7ab942569d748d9fbe6060816ce2cf3bed63f6c2",
+      "samples": 2399,
+      "observed_scene_groups": 601,
+      "analyzed_scene_range": [
+        3780,
+        4379
+      ],
+      "analyzed_groups": 600,
+      "first_vs_last_gameplay_differences": 600,
+      "positive_variant_ambiguous_scenes": [],
+      "first_vs_first_positive_disagreement": [],
+      "counter_nonunit_transitions": [],
+      "groups_with_zero_and_positive_cpu": 600,
+      "scene_minus_match_histogram": {
+        "124": 1799,
+        "123": 600
+      },
+      "qcount_histogram": {
+        "0": 1498,
+        "1": 901
+      },
+      "sample_input_count_values": [
+        1
+      ],
+      "selected_sha256": {
+        "first": "d62f7d0e996de7580ad125f8256ec400a60cdb6bdcb54ab9d1272cbd0b05594c",
+        "last": "cb28cf3e1f2415055183b4b4d8a588d591016aa8b1c82293dfbf5a3ed8052702",
+        "first_positive": "d62f7d0e996de7580ad125f8256ec400a60cdb6bdcb54ab9d1272cbd0b05594c",
+        "last_positive": "d62f7d0e996de7580ad125f8256ec400a60cdb6bdcb54ab9d1272cbd0b05594c",
+        "first_after_counter_increase": "5ff9fc93ff045d71fd7a555918bae23ac8e2aea63011b499c9943c76b546ea94"
+      },
+      "selected_counts": {
+        "first": 600,
+        "last": 600,
+        "first_positive": 600,
+        "last_positive": 600,
+        "first_after_counter_increase": 600
+      }
+    },
+    {
+      "file": "local/lua-qualification/neutral-repeats/run-3.json",
+      "sha256": "565580c2dc6e3a03c177f4bc573e58b6382f4e0c80768ffce4c7edfaa74a8f04",
+      "samples": 2399,
+      "observed_scene_groups": 601,
+      "analyzed_scene_range": [
+        3780,
+        4379
+      ],
+      "analyzed_groups": 600,
+      "first_vs_last_gameplay_differences": 600,
+      "positive_variant_ambiguous_scenes": [],
+      "first_vs_first_positive_disagreement": [],
+      "counter_nonunit_transitions": [],
+      "groups_with_zero_and_positive_cpu": 600,
+      "scene_minus_match_histogram": {
+        "124": 1799,
+        "123": 600
+      },
+      "qcount_histogram": {
+        "0": 1498,
+        "1": 901
+      },
+      "sample_input_count_values": [
+        1
+      ],
+      "selected_sha256": {
+        "first": "d62f7d0e996de7580ad125f8256ec400a60cdb6bdcb54ab9d1272cbd0b05594c",
+        "last": "cb28cf3e1f2415055183b4b4d8a588d591016aa8b1c82293dfbf5a3ed8052702",
+        "first_positive": "d62f7d0e996de7580ad125f8256ec400a60cdb6bdcb54ab9d1272cbd0b05594c",
+        "last_positive": "d62f7d0e996de7580ad125f8256ec400a60cdb6bdcb54ab9d1272cbd0b05594c",
+        "first_after_counter_increase": "5ff9fc93ff045d71fd7a555918bae23ac8e2aea63011b499c9943c76b546ea94"
+      },
+      "selected_counts": {
+        "first": 600,
+        "last": 600,
+        "first_positive": 600,
+        "last_positive": 600,
+        "first_after_counter_increase": 600
+      }
+    }
+  ],
+  "projection": {
+    "top_level": [
+      "scene",
+      "match_frame",
+      "match_seconds"
+    ],
+    "state_excluded_diagnostics": [
+      "cpu_time_bits",
+      "engine_time_lo",
+      "fighter_error",
+      "qread",
+      "qslots"
+    ],
+    "state_policy": "all remaining captured state keys retained; this is limited existing observation coverage, not complete game state"
+  },
+  "cross_run_comparison": {
+    "first": {
+      "all_three_equal": true,
+      "count_per_run": [
+        600,
+        600,
+        600
+      ]
+    },
+    "last": {
+      "all_three_equal": true,
+      "count_per_run": [
+        600,
+        600,
+        600
+      ]
+    },
+    "first_positive": {
+      "all_three_equal": true,
+      "count_per_run": [
+        600,
+        600,
+        600
+      ]
+    },
+    "last_positive": {
+      "all_three_equal": true,
+      "count_per_run": [
+        600,
+        600,
+        600
+      ]
+    },
+    "first_after_counter_increase": {
+      "all_three_equal": true,
+      "count_per_run": [
+        600,
+        600,
+        600
+      ]
+    }
+  },
+  "verdict": "last-per-scene rejected as completed-tick boundary; first/positive selectors agree exactly for limited neutral corpus but completed-boundary qualification remains open",
+  "uncertainties": [
+    "single restored neutral fixture only; no actions, lag, pause, target break or completion",
+    "scene+8 eligible counter can fail to change in excluded ticks",
+    "CPU perf value is reset after rendering, not each inner loop tick; stale-positive values possible",
+    "capture input_count always1 and does not count observed polls in this fixture",
+    "poll samples do not prove exact internal scheduler placement or atomicity of multi-field read"
+  ],
+  "recommended_next_step": "Reanalyze neutral with first-after-counter-increase selector and explicit coverage label; add unconditional loop/render/perf timestamps to diagnostics, then validate minimal exact-boundary marker or preallocated trace record before declaring completed tick or running input-sensitive parity."
+}

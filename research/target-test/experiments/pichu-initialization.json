@@ -1,0 +1,957 @@
+{
+  "status": "initial_pichu_boundaries_audited",
+  "runs": {
+    "navigation-05": {
+      "result": {
+        "status": "pichu_initialization_capture_pass",
+        "scope": "original DOL normal-menu Pichu initialization candidate; not gameplay parity",
+        "pause_ms": 0,
+        "connected_requested": true,
+        "fixed_rtc": true,
+        "advance_mode": "Continue",
+        "cpu_core": 1,
+        "cpu_thread": false,
+        "debugger_cli": true,
+        "port": 55121,
+        "initial_save_sha256": "0a7e84b44f322e8975ab0127d586dc7b377345501353548df0948428cf3a914e",
+        "movie_sha256": "e971428038fd018cdbb9a23388311b963e966430a80ce48200c15095ef449035",
+        "samples": [
+          {
+            "player": "00000002000000180000000000010000",
+            "match": "00000000000000000000190000060000000000000000000000000000803d5630803d5620000000000000000000000000",
+            "fighter": {
+              "action": "0000001d",
+              "velocity": "00000000bde147ae00000000",
+              "animation": "3f800000",
+              "controller": "00",
+              "kind": "00000017",
+              "position": "41c4bb9ac181687400000000"
+            },
+            "stage": "00000038",
+            "targets": "000a000a",
+            "captured_utc": "2026-09-12T06:47:07.0283805Z",
+            "rng": "a3c95d0c",
+            "route": "0f0f01010000",
+            "counters": "000000010000000000000001"
+          },
+          {
+            "player": "00000002000000180000000000010000",
+            "match": "00000000000000000000190000060000000000000000000000000000803d5630803d5620000000000000000000000000",
+            "fighter": {
+              "action": "0000001d",
+              "velocity": "00000000be6147ae00000000",
+              "animation": "40000000",
+              "controller": "00",
+              "kind": "00000017",
+              "position": "41c4bb9ac1832b0300000000"
+            },
+            "stage": "00000038",
+            "targets": "000a000a",
+            "captured_utc": "2026-09-12T06:47:07.3391039Z",
+            "rng": "a3c95d0c",
+            "route": "0f0f01010000",
+            "counters": "000000020000000100000002"
+          },
+          {
+            "player": "00000002000000180000000000010000",
+            "match": "00000000000000000000190000060000000000000000000000000000803d5630803d5620000000000000000000000000",
+            "fighter": {
+              "action": "0000001d",
+              "velocity": "00000000bea8f5c200000000",
+              "animation": "40400000",
+              "controller": "00",
+              "kind": "00000017",
+              "position": "41c4bb9ac185ceda00000000"
+            },
+            "stage": "00000038",
+            "targets": "000a000a",
+            "captured_utc": "2026-09-12T06:47:07.4405470Z",
+            "rng": "a3c95d0c",
+            "route": "0f0f01010000",
+            "counters": "000000030000000200000003"
+          },
+          {
+            "player": "00000002000000180000000000010000",
+            "match": "00000000000000000000190000060000000000000000000000000000803d5630803d5620000000000000000000000000",
+            "fighter": {
+              "action": "0000001d",
+              "velocity": "00000000bee147ae00000000",
+              "animation": "40800000",
+              "controller": "00",
+              "kind": "00000017",
+              "position": "41c4bb9ac18953f900000000"
+            },
+            "stage": "00000038",
+            "targets": "000a000a",
+            "captured_utc": "2026-09-12T06:47:07.5549942Z",
+            "rng": "a3c95d0c",
+            "route": "0f0f01010000",
+            "counters": "000000040000000300000004"
+          },
+          {
+            "player": "00000002000000180000000000010000",
+            "match": "00000000000000000000190000060000000000000000000000000000803d5630803d5620000000000000000000000000",
+            "fighter": {
+              "action": "0000001d",
+              "velocity": "00000000bf0ccccd00000000",
+              "animation": "40a00000",
+              "controller": "00",
+              "kind": "00000017",
+              "position": "41c4bb9ac18dba5f00000000"
+            },
+            "stage": "00000038",
+            "targets": "000a000a",
+            "captured_utc": "2026-09-12T06:47:07.6704736Z",
+            "rng": "a3c95d0c",
+            "route": "0f0f01010000",
+            "counters": "000000050000000400000005"
+          },
+          {
+            "player": "00000002000000180000000000010000",
+            "match": "00000000000000000000190000060000000000000000000000000000803d5630803d5620000000000000000000000000",
+            "fighter": {
+              "action": "0000001d",
+              "velocity": "00000000bf28f5c300000000",
+              "animation": "40c00000",
+              "controller": "00",
+              "kind": "00000017",
+              "position": "41c4bb9ac193020d00000000"
+            },
+            "stage": "00000038",
+            "targets": "000a000a",
+            "captured_utc": "2026-09-12T06:47:07.7895009Z",
+            "rng": "a3c95d0c",
+            "route": "0f0f01010000",
+            "counters": "000000060000000500000006"
+          },
+          {
+            "player": "00000002000000180000000000010000",
+            "match": "00000000000000000000190000060000000000000000000000000000803d5630803d5620000000000000000000000000",
+            "fighter": {
+              "action": "0000001d",
+              "velocity": "00000000bf451eb900000000",
+              "animation": "40e00000",
+              "controller": "00",
+              "kind": "00000017",
+              "position": "41c4bb9ac1992b0300000000"
+            },
+            "stage": "00000038",
+            "targets": "000a000a",
+            "captured_utc": "2026-09-12T06:47:07.9284101Z",
+            "rng": "a3c95d0c",
+            "route": "0f0f01010000",
+            "counters": "000000070000000600000007"
+          },
+          {
+            "player": "00000002000000180000000000010000",
+            "match": "00000000000000000000190000060000000000000000000000000000803d5630803d5620000000000000000000000000",
+            "fighter": {
+              "action": "0000001d",
+              "velocity": "00000000bf6147af00000000",
+              "animation": "00000000",
+              "controller": "00",
+              "kind": "00000017",
+              "position": "41c4bb9ac1a0354000000000"
+            },
+            "stage": "00000038",
+            "targets": "000a000a",
+            "captured_utc": "2026-09-12T06:47:08.0413526Z",
+            "rng": "a3c95d0c",
+            "route": "0f0f01010000",
+            "counters": "000000080000000700000008"
+          }
+        ],
+        "dolphin_sha256": "7a9841c862e076403edce5ca13d8ff985a70a80293baa38c825d22c685b157d2",
+        "script_sha256": "a122a97880d2f1b76b955bdf90d189b98d30e378e6cab25682623ab01d020711",
+        "stop_wait_seconds": 120,
+        "started_utc": "2026-09-12T06:44:24.3822171Z",
+        "process_id": 25040,
+        "initial_stop": "T0f40:8000522c;01:81566550;",
+        "initial_pc": "8000522C",
+        "max_navigation_seconds": 300,
+        "scene_entries": [
+          {
+            "route": "28002d000000",
+            "pc": "801a4d34"
+          },
+          {
+            "route": "181828000000",
+            "pc": "801a4d34"
+          },
+          {
+            "route": "000018000000",
+            "pc": "801a4d34"
+          },
+          {
+            "route": "010100000000",
+            "pc": "801a4d34"
+          }
+        ],
+        "target_test_entry": "0f0f01000000",
+        "course_setup": "0f0f01010000",
+        "finished_utc": "2026-09-12T06:47:08.6077585Z",
+        "runtime_closed": true
+      },
+      "decoded": [
+        {
+          "counters": [
+            1,
+            0,
+            1
+          ],
+          "player_state": 2,
+          "gobj": "80c6e140",
+          "fighter": "80c6e1a0",
+          "rng_pointer": "804d5f90",
+          "position": [
+            24.591602325439453,
+            -16.176002502441406,
+            0.0
+          ],
+          "velocity": [
+            0.0,
+            -0.10999999940395355,
+            0.0
+          ],
+          "action": 29,
+          "animation": 1.0,
+          "phase": 0,
+          "outcome": 0,
+          "match_frames": 0
+        },
+        {
+          "counters": [
+            2,
+            1,
+            2
+          ],
+          "player_state": 2,
+          "gobj": "80c6e140",
+          "fighter": "80c6e1a0",
+          "rng_pointer": "804d5f90",
+          "position": [
+            24.591602325439453,
+            -16.3960018157959,
+            0.0
+          ],
+          "velocity": [
+            0.0,
+            -0.2199999988079071,
+            0.0
+          ],
+          "action": 29,
+          "animation": 2.0,
+          "phase": 0,
+          "outcome": 0,
+          "match_frames": 0
+        },
+        {
+          "counters": [
+            3,
+            2,
+            3
+          ],
+          "player_state": 2,
+          "gobj": "80c6e140",
+          "fighter": "80c6e1a0",
+          "rng_pointer": "804d5f90",
+          "position": [
+            24.591602325439453,
+            -16.726001739501953,
+            0.0
+          ],
+          "velocity": [
+            0.0,
+            -0.32999998331069946,
+            0.0
+          ],
+          "action": 29,
+          "animation": 3.0,
+          "phase": 0,
+          "outcome": 0,
+          "match_frames": 0
+        },
+        {
+          "counters": [
+            4,
+            3,
+            4
+          ],
+          "player_state": 2,
+          "gobj": "80c6e140",
+          "fighter": "80c6e1a0",
+          "rng_pointer": "804d5f90",
+          "position": [
+            24.591602325439453,
+            -17.16600227355957,
+            0.0
+          ],
+          "velocity": [
+            0.0,
+            -0.4399999976158142,
+            0.0
+          ],
+          "action": 29,
+          "animation": 4.0,
+          "phase": 0,
+          "outcome": 0,
+          "match_frames": 0
+        },
+        {
+          "counters": [
+            5,
+            4,
+            5
+          ],
+          "player_state": 2,
+          "gobj": "80c6e140",
+          "fighter": "80c6e1a0",
+          "rng_pointer": "804d5f90",
+          "position": [
+            24.591602325439453,
+            -17.716001510620117,
+            0.0
+          ],
+          "velocity": [
+            0.0,
+            -0.550000011920929,
+            0.0
+          ],
+          "action": 29,
+          "animation": 5.0,
+          "phase": 0,
+          "outcome": 0,
+          "match_frames": 0
+        },
+        {
+          "counters": [
+            6,
+            5,
+            6
+          ],
+          "player_state": 2,
+          "gobj": "80c6e140",
+          "fighter": "80c6e1a0",
+          "rng_pointer": "804d5f90",
+          "position": [
+            24.591602325439453,
+            -18.376001358032227,
+            0.0
+          ],
+          "velocity": [
+            0.0,
+            -0.6600000262260437,
+            0.0
+          ],
+          "action": 29,
+          "animation": 6.0,
+          "phase": 0,
+          "outcome": 0,
+          "match_frames": 0
+        },
+        {
+          "counters": [
+            7,
+            6,
+            7
+          ],
+          "player_state": 2,
+          "gobj": "80c6e140",
+          "fighter": "80c6e1a0",
+          "rng_pointer": "804d5f90",
+          "position": [
+            24.591602325439453,
+            -19.1460018157959,
+            0.0
+          ],
+          "velocity": [
+            0.0,
+            -0.7700000405311584,
+            0.0
+          ],
+          "action": 29,
+          "animation": 7.0,
+          "phase": 0,
+          "outcome": 0,
+          "match_frames": 0
+        },
+        {
+          "counters": [
+            8,
+            7,
+            8
+          ],
+          "player_state": 2,
+          "gobj": "80c6e140",
+          "fighter": "80c6e1a0",
+          "rng_pointer": "804d5f90",
+          "position": [
+            24.591602325439453,
+            -20.0260009765625,
+            0.0
+          ],
+          "velocity": [
+            0.0,
+            -0.8800000548362732,
+            0.0
+          ],
+          "action": 29,
+          "animation": 0.0,
+          "phase": 0,
+          "outcome": 0,
+          "match_frames": 0
+        }
+      ]
+    },
+    "navigation-06": {
+      "result": {
+        "status": "pichu_initialization_capture_pass",
+        "scope": "original DOL normal-menu Pichu initialization candidate; not gameplay parity",
+        "pause_ms": 0,
+        "connected_requested": true,
+        "fixed_rtc": true,
+        "advance_mode": "Continue",
+        "cpu_core": 1,
+        "cpu_thread": false,
+        "debugger_cli": true,
+        "port": 55121,
+        "initial_save_sha256": "0a7e84b44f322e8975ab0127d586dc7b377345501353548df0948428cf3a914e",
+        "movie_sha256": "e971428038fd018cdbb9a23388311b963e966430a80ce48200c15095ef449035",
+        "samples": [
+          {
+            "player": "00000002000000180000000000010000",
+            "match": "00000000000000000000190000060000000000000000000000000000803d5630803d5620000000000000000000000000",
+            "fighter": {
+              "action": "0000001d",
+              "velocity": "00000000bde147ae00000000",
+              "animation": "3f800000",
+              "controller": "00",
+              "kind": "00000017",
+              "position": "41c4bb9ac181687400000000"
+            },
+            "stage": "00000038",
+            "targets": "000a000a",
+            "captured_utc": "2026-09-12T06:50:13.1076377Z",
+            "rng": "a3c95d0c",
+            "route": "0f0f01010000",
+            "counters": "000000010000000000000001"
+          },
+          {
+            "player": "00000002000000180000000000010000",
+            "match": "00000000000000000000190000060000000000000000000000000000803d5630803d5620000000000000000000000000",
+            "fighter": {
+              "action": "0000001d",
+              "velocity": "00000000be6147ae00000000",
+              "animation": "40000000",
+              "controller": "00",
+              "kind": "00000017",
+              "position": "41c4bb9ac1832b0300000000"
+            },
+            "stage": "00000038",
+            "targets": "000a000a",
+            "captured_utc": "2026-09-12T06:50:13.4188575Z",
+            "rng": "a3c95d0c",
+            "route": "0f0f01010000",
+            "counters": "000000020000000100000002"
+          },
+          {
+            "player": "00000002000000180000000000010000",
+            "match": "00000000000000000000190000060000000000000000000000000000803d5630803d5620000000000000000000000000",
+            "fighter": {
+              "action": "0000001d",
+              "velocity": "00000000bea8f5c200000000",
+              "animation": "40400000",
+              "controller": "00",
+              "kind": "00000017",
+              "position": "41c4bb9ac185ceda00000000"
+            },
+            "stage": "00000038",
+            "targets": "000a000a",
+            "captured_utc": "2026-09-12T06:50:13.5193939Z",
+            "rng": "a3c95d0c",
+            "route": "0f0f01010000",
+            "counters": "000000030000000200000003"
+          },
+          {
+            "player": "00000002000000180000000000010000",
+            "match": "00000000000000000000190000060000000000000000000000000000803d5630803d5620000000000000000000000000",
+            "fighter": {
+              "action": "0000001d",
+              "velocity": "00000000bee147ae00000000",
+              "animation": "40800000",
+              "controller": "00",
+              "kind": "00000017",
+              "position": "41c4bb9ac18953f900000000"
+            },
+            "stage": "00000038",
+            "targets": "000a000a",
+            "captured_utc": "2026-09-12T06:50:13.6325374Z",
+            "rng": "a3c95d0c",
+            "route": "0f0f01010000",
+            "counters": "000000040000000300000004"
+          },
+          {
+            "player": "00000002000000180000000000010000",
+            "match": "00000000000000000000190000060000000000000000000000000000803d5630803d5620000000000000000000000000",
+            "fighter": {
+              "action": "0000001d",
+              "velocity": "00000000bf0ccccd00000000",
+              "animation": "40a00000",
+              "controller": "00",
+              "kind": "00000017",
+              "position": "41c4bb9ac18dba5f00000000"
+            },
+            "stage": "00000038",
+            "targets": "000a000a",
+            "captured_utc": "2026-09-12T06:50:13.7464323Z",
+            "rng": "a3c95d0c",
+            "route": "0f0f01010000",
+            "counters": "000000050000000400000005"
+          },
+          {
+            "player": "00000002000000180000000000010000",
+            "match": "00000000000000000000190000060000000000000000000000000000803d5630803d5620000000000000000000000000",
+            "fighter": {
+              "action": "0000001d",
+              "velocity": "00000000bf28f5c300000000",
+              "animation": "40c00000",
+              "controller": "00",
+              "kind": "00000017",
+              "position": "41c4bb9ac193020d00000000"
+            },
+            "stage": "00000038",
+            "targets": "000a000a",
+            "captured_utc": "2026-09-12T06:50:13.8606408Z",
+            "rng": "a3c95d0c",
+            "route": "0f0f01010000",
+            "counters": "000000060000000500000006"
+          },
+          {
+            "player": "00000002000000180000000000010000",
+            "match": "00000000000000000000190000060000000000000000000000000000803d5630803d5620000000000000000000000000",
+            "fighter": {
+              "action": "0000001d",
+              "velocity": "00000000bf451eb900000000",
+              "animation": "40e00000",
+              "controller": "00",
+              "kind": "00000017",
+              "position": "41c4bb9ac1992b0300000000"
+            },
+            "stage": "00000038",
+            "targets": "000a000a",
+            "captured_utc": "2026-09-12T06:50:13.9989349Z",
+            "rng": "a3c95d0c",
+            "route": "0f0f01010000",
+            "counters": "000000070000000600000007"
+          },
+          {
+            "player": "00000002000000180000000000010000",
+            "match": "00000000000000000000190000060000000000000000000000000000803d5630803d5620000000000000000000000000",
+            "fighter": {
+              "action": "0000001d",
+              "velocity": "00000000bf6147af00000000",
+              "animation": "00000000",
+              "controller": "00",
+              "kind": "00000017",
+              "position": "41c4bb9ac1a0354000000000"
+            },
+            "stage": "00000038",
+            "targets": "000a000a",
+            "captured_utc": "2026-09-12T06:50:14.1151174Z",
+            "rng": "a3c95d0c",
+            "route": "0f0f01010000",
+            "counters": "000000080000000700000008"
+          }
+        ],
+        "dolphin_sha256": "7a9841c862e076403edce5ca13d8ff985a70a80293baa38c825d22c685b157d2",
+        "script_sha256": "a122a97880d2f1b76b955bdf90d189b98d30e378e6cab25682623ab01d020711",
+        "stop_wait_seconds": 120,
+        "started_utc": "2026-09-12T06:47:29.1671004Z",
+        "process_id": 32672,
+        "initial_stop": "T0f40:8000522c;01:81566550;",
+        "initial_pc": "8000522C",
+        "max_navigation_seconds": 300,
+        "scene_entries": [
+          {
+            "route": "28002d000000",
+            "pc": "801a4d34"
+          },
+          {
+            "route": "181828000000",
+            "pc": "801a4d34"
+          },
+          {
+            "route": "000018000000",
+            "pc": "801a4d34"
+          },
+          {
+            "route": "010100000000",
+            "pc": "801a4d34"
+          }
+        ],
+        "target_test_entry": "0f0f01000000",
+        "course_setup": "0f0f01010000",
+        "finished_utc": "2026-09-12T06:50:19.1584562Z",
+        "runtime_closed": true
+      },
+      "decoded": [
+        {
+          "counters": [
+            1,
+            0,
+            1
+          ],
+          "player_state": 2,
+          "gobj": "80c6e140",
+          "fighter": "80c6e1a0",
+          "rng_pointer": "804d5f90",
+          "position": [
+            24.591602325439453,
+            -16.176002502441406,
+            0.0
+          ],
+          "velocity": [
+            0.0,
+            -0.10999999940395355,
+            0.0
+          ],
+          "action": 29,
+          "animation": 1.0,
+          "phase": 0,
+          "outcome": 0,
+          "match_frames": 0
+        },
+        {
+          "counters": [
+            2,
+            1,
+            2
+          ],
+          "player_state": 2,
+          "gobj": "80c6e140",
+          "fighter": "80c6e1a0",
+          "rng_pointer": "804d5f90",
+          "position": [
+            24.591602325439453,
+            -16.3960018157959,
+            0.0
+          ],
+          "velocity": [
+            0.0,
+            -0.2199999988079071,
+            0.0
+          ],
+          "action": 29,
+          "animation": 2.0,
+          "phase": 0,
+          "outcome": 0,
+          "match_frames": 0
+        },
+        {
+          "counters": [
+            3,
+            2,
+            3
+          ],
+          "player_state": 2,
+          "gobj": "80c6e140",
+          "fighter": "80c6e1a0",
+          "rng_pointer": "804d5f90",
+          "position": [
+            24.591602325439453,
+            -16.726001739501953,
+            0.0
+          ],
+          "velocity": [
+            0.0,
+            -0.32999998331069946,
+            0.0
+          ],
+          "action": 29,
+          "animation": 3.0,
+          "phase": 0,
+          "outcome": 0,
+          "match_frames": 0
+        },
+        {
+          "counters": [
+            4,
+            3,
+            4
+          ],
+          "player_state": 2,
+          "gobj": "80c6e140",
+          "fighter": "80c6e1a0",
+          "rng_pointer": "804d5f90",
+          "position": [
+            24.591602325439453,
+            -17.16600227355957,
+            0.0
+          ],
+          "velocity": [
+            0.0,
+            -0.4399999976158142,
+            0.0
+          ],
+          "action": 29,
+          "animation": 4.0,
+          "phase": 0,
+          "outcome": 0,
+          "match_frames": 0
+        },
+        {
+          "counters": [
+            5,
+            4,
+            5
+          ],
+          "player_state": 2,
+          "gobj": "80c6e140",
+          "fighter": "80c6e1a0",
+          "rng_pointer": "804d5f90",
+          "position": [
+            24.591602325439453,
+            -17.716001510620117,
+            0.0
+          ],
+          "velocity": [
+            0.0,
+            -0.550000011920929,
+            0.0
+          ],
+          "action": 29,
+          "animation": 5.0,
+          "phase": 0,
+          "outcome": 0,
+          "match_frames": 0
+        },
+        {
+          "counters": [
+            6,
+            5,
+            6
+          ],
+          "player_state": 2,
+          "gobj": "80c6e140",
+          "fighter": "80c6e1a0",
+          "rng_pointer": "804d5f90",
+          "position": [
+            24.591602325439453,
+            -18.376001358032227,
+            0.0
+          ],
+          "velocity": [
+            0.0,
+            -0.6600000262260437,
+            0.0
+          ],
+          "action": 29,
+          "animation": 6.0,
+          "phase": 0,
+          "outcome": 0,
+          "match_frames": 0
+        },
+        {
+          "counters": [
+            7,
+            6,
+            7
+          ],
+          "player_state": 2,
+          "gobj": "80c6e140",
+          "fighter": "80c6e1a0",
+          "rng_pointer": "804d5f90",
+          "position": [
+            24.591602325439453,
+            -19.1460018157959,
+            0.0
+          ],
+          "velocity": [
+            0.0,
+            -0.7700000405311584,
+            0.0
+          ],
+          "action": 29,
+          "animation": 7.0,
+          "phase": 0,
+          "outcome": 0,
+          "match_frames": 0
+        },
+        {
+          "counters": [
+            8,
+            7,
+            8
+          ],
+          "player_state": 2,
+          "gobj": "80c6e140",
+          "fighter": "80c6e1a0",
+          "rng_pointer": "804d5f90",
+          "position": [
+            24.591602325439453,
+            -20.0260009765625,
+            0.0
+          ],
+          "velocity": [
+            0.0,
+            -0.8800000548362732,
+            0.0
+          ],
+          "action": 29,
+          "animation": 0.0,
+          "phase": 0,
+          "outcome": 0,
+          "match_frames": 0
+        }
+      ]
+    }
+  },
+  "evidence_sha256": {
+    "local/gdb-r21/navigation-05/result.json": "615873397d7e790179a408a30f32ddb3e3f646fe2f0c9f085fc985bf0ae85622",
+    "local/gdb-r21/navigation-05/rsp-events.json": "63c16df3ace67972fa227493d4b0fc013eb3a0d10b748efcb6f503d71b146ca0",
+    "local/gdb-r21/navigation-05/input.dtm": "e971428038fd018cdbb9a23388311b963e966430a80ce48200c15095ef449035",
+    "local/gdb-r21/navigation-06/result.json": "a633e10cae7913f58f0f97e95cb591606cc75b7332280f2c41481669a3e52964",
+    "local/gdb-r21/navigation-06/rsp-events.json": "63c16df3ace67972fa227493d4b0fc013eb3a0d10b748efcb6f503d71b146ca0",
+    "local/gdb-r21/navigation-06/input.dtm": "e971428038fd018cdbb9a23388311b963e966430a80ce48200c15095ef449035",
+    "local/gdb-r21/navigation-probe-v5.ps1": "a122a97880d2f1b76b955bdf90d189b98d30e378e6cab25682623ab01d020711",
+    "local/gdb-r21/navigation-05/initial-config/Dolphin.ini": "ac3e47a7bc20f95863c511988296571e09fbfc8ac365cd8a1097db43cfb78917",
+    "local/gdb-r21/navigation-05/initial-config/GCPadNew.ini": "1698f817458a3181d8efb7fddd71904c077be5f688f45fc9d9ba0dff4c38c883",
+    "local/gdb-r21/navigation-06/initial-config/Dolphin.ini": "b7e224f21f3572e6240b0bd14bda3595d6f166d193356d8a2c8db6b28dcd62c9",
+    "local/gdb-r21/navigation-06/initial-config/GCPadNew.ini": "1698f817458a3181d8efb7fddd71904c077be5f688f45fc9d9ba0dff4c38c883"
+  },
+  "limits": [
+    "Initial boundaries only; input consumption not sampled here",
+    "No restore, observer nonperturbation, cross-core parity or throughput qualification",
+    "GObj classifier and fighter player-id not sampled by this candidate"
+  ],
+  "all_recorded_guest_fields_equal": true,
+  "comparison_exclusions": [
+    "captured_utc (host wall-clock metadata only)"
+  ],
+  "executed_scripts": {
+    "local/gdb-r21/navigation-probe-v5.ps1": "a122a97880d2f1b76b955bdf90d189b98d30e378e6cab25682623ab01d020711"
+  },
+  "movie_schedule": {
+    "status": "unqualified_CSS_candidate",
+    "actions": [
+      [
+        100,
+        6,
+        "Start"
+      ],
+      [
+        200,
+        6,
+        "Start"
+      ],
+      [
+        300,
+        6,
+        "Start"
+      ],
+      [
+        400,
+        6,
+        "Start"
+      ],
+      [
+        500,
+        6,
+        "Start"
+      ],
+      [
+        600,
+        6,
+        "Start"
+      ],
+      [
+        700,
+        6,
+        "Start"
+      ],
+      [
+        800,
+        6,
+        "Start"
+      ],
+      [
+        900,
+        6,
+        "Start"
+      ],
+      [
+        1000,
+        6,
+        "Start"
+      ],
+      [
+        1200,
+        6,
+        "Down"
+      ],
+      [
+        1400,
+        6,
+        "Down"
+      ],
+      [
+        1600,
+        6,
+        "A"
+      ],
+      [
+        1800,
+        6,
+        "A"
+      ],
+      [
+        2200,
+        40,
+        "-",
+        128,
+        255,
+        128,
+        128
+      ],
+      [
+        2600,
+        18,
+        "-",
+        255,
+        128,
+        128,
+        128
+      ],
+      [
+        2900,
+        8,
+        "-",
+        0,
+        128,
+        128,
+        128
+      ],
+      [
+        3200,
+        6,
+        "A"
+      ],
+      [
+        3600,
+        12,
+        "Start"
+      ]
+    ],
+    "sha256": "e971428038fd018cdbb9a23388311b963e966430a80ce48200c15095ef449035",
+    "records": 10000,
+    "basis": "Calibrated menu prefix plus prior Lua CSS movement durations converted provisionally to two polls/tick; must validate normal Pichu identity"
+  },
+  "verification": {
+    "tooling_tests": 35,
+    "packet_audit": "pass",
+    "repeat_guest_state_equality": "pass",
+    "original_save_sha256": "0a7e84b44f322e8975ab0127d586dc7b377345501353548df0948428cf3a914e",
+    "original_save_unchanged": true,
+    "all_owned_runtimes_closed": true
+  }
+}

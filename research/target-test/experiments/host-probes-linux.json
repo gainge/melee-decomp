@@ -1,0 +1,312 @@
+{
+  "schema_version": 1,
+  "host": "Linux-6.18.33.2-microsoft-standard-WSL2-x86_64-with-glibc2.35",
+  "commit": "800752fd81d8d6765fc2dc48584e3ded7f353289",
+  "compiler": {
+    "command": [
+      "/usr/bin/gcc",
+      "--version"
+    ],
+    "returncode": 0,
+    "stdout": "gcc (Ubuntu 11.4.0-1ubuntu1~22.04.3) 11.4.0\nCopyright (C) 2021 Free Software Foundation, Inc.\nThis is free software; see the source for copying conditions.  There is NO\nwarranty; not even for MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.\n\n",
+    "stderr": ""
+  },
+  "source_sha256": {
+    "extern/dolphin/include/dolphin/types.h": "660cc9eccb35529360cad37851150c7137ebbf0e2d433d128f64c01da1ed1aef",
+    "src/sysdolphin/baselib/random.c": "c1ee9c4317a48b59021c23b901e97fe7ad794f148d6ab98783ecfcadcdd566e6",
+    "src/sysdolphin/baselib/archive.c": "599de67184ef4af586fbcb72f9f6df85b772b5221174533f67ad190da0273715",
+    "src/melee/ft/ft_081B.c": "c619114e1d37d0604b4a058f3ebd86f0c368623c7b82a29ac909de0a21a23099",
+    "extern/dolphin/src/dolphin/mtx/vec.c": "6dd4bc76acd98fc8cc5ed000f0555928325ed86060b03ba2fdccff265d405e80"
+  },
+  "probes": [
+    {
+      "id": "original_layout",
+      "build": {
+        "command": [
+          "/usr/bin/gcc",
+          "-std=c11",
+          "-O0",
+          "-ffp-contract=off",
+          "-Isrc",
+          "-Iextern/dolphin/include",
+          "<temporary>/original_layout.c",
+          "-o",
+          "<temporary>/original_layout"
+        ],
+        "returncode": 0,
+        "stdout": "",
+        "stderr": ""
+      },
+      "execution": {
+        "command": [
+          "<temporary>/original_layout"
+        ],
+        "returncode": 0,
+        "stdout": "u32=8 s32=8 pointer=8 archive_header=64 archive=136 little_endian=1\n",
+        "stderr": ""
+      }
+    },
+    {
+      "id": "fixed_width_layout",
+      "build": {
+        "command": [
+          "/usr/bin/gcc",
+          "-std=c11",
+          "-O0",
+          "-ffp-contract=off",
+          "-I<temporary>/fixed-width",
+          "-Isrc",
+          "-Iextern/dolphin/include",
+          "<temporary>/fixed_width_layout.c",
+          "-o",
+          "<temporary>/fixed_width_layout"
+        ],
+        "returncode": 0,
+        "stdout": "",
+        "stderr": ""
+      },
+      "execution": {
+        "command": [
+          "<temporary>/fixed_width_layout"
+        ],
+        "returncode": 0,
+        "stdout": "u32=4 s32=4 pointer=8 archive_header=32 archive=104 little_endian=1\n",
+        "stderr": ""
+      }
+    },
+    {
+      "id": "original_rng",
+      "build": {
+        "command": [
+          "/usr/bin/gcc",
+          "-std=c11",
+          "-O0",
+          "-ffp-contract=off",
+          "-Isrc",
+          "-Iextern/dolphin/include",
+          "<temporary>/original_rng.c",
+          "src/sysdolphin/baselib/random.c",
+          "-o",
+          "<temporary>/original_rng"
+        ],
+        "returncode": 0,
+        "stdout": "",
+        "stderr": ""
+      },
+      "execution": {
+        "command": [
+          "<temporary>/original_rng"
+        ],
+        "returncode": 0,
+        "stdout": "2745024 41\n587473352323 8964131\n125726934553233210 1918440773822\n11845585072575246613 180749283944324\n10053575289996435332 153405384674017\n4473268672435851319 68256663092588\n6971200709250648606 106372081134806\n10256939451656599657 156508475519662\n",
+        "stderr": ""
+      },
+      "matches_32bit_source_model": false
+    },
+    {
+      "id": "fixed_width_rng",
+      "build": {
+        "command": [
+          "/usr/bin/gcc",
+          "-std=c11",
+          "-O0",
+          "-ffp-contract=off",
+          "-I<temporary>/fixed-width",
+          "-Isrc",
+          "-Iextern/dolphin/include",
+          "<temporary>/fixed_width_rng.c",
+          "src/sysdolphin/baselib/random.c",
+          "-o",
+          "<temporary>/fixed_width_rng"
+        ],
+        "returncode": 0,
+        "stdout": "",
+        "stderr": ""
+      },
+      "execution": {
+        "command": [
+          "<temporary>/fixed_width_rng"
+        ],
+        "returncode": 0,
+        "stdout": "2745024 41\n3357800067 51235\n415139642 6334\n3884216597 59268\n3403800452 51937\n1030492215 15724\n752224798 11478\n1924036713 29358\n",
+        "stderr": ""
+      },
+      "matches_32bit_source_model": true
+    },
+    {
+      "id": "fixed_width_big_endian_archive",
+      "build": {
+        "command": [
+          "/usr/bin/gcc",
+          "-std=c11",
+          "-O0",
+          "-ffp-contract=off",
+          "-I<temporary>/fixed-width",
+          "-Isrc",
+          "-Iextern/dolphin/include",
+          "-include",
+          "stdint.h",
+          "<temporary>/fixed_width_big_endian_archive.c",
+          "src/sysdolphin/baselib/archive.c",
+          "-o",
+          "<temporary>/fixed_width_big_endian_archive"
+        ],
+        "returncode": 1,
+        "stdout": "",
+        "stderr": "In file included from src/sysdolphin/baselib/archive.c:5:\nextern/dolphin/include/dolphin/os.h:166:5: error: conflicting types for \u2018OSGetSoundMode\u2019; have \u2018u32(void)\u2019 {aka \u2018unsigned int(void)\u2019}\n  166 | u32 OSGetSoundMode(void);\n      |     ^~~~~~~~~~~~~~\nIn file included from extern/dolphin/include/dolphin/os.h:40,\n                 from src/sysdolphin/baselib/archive.c:5:\nextern/dolphin/include/dolphin/os/OSRtc.h:47:15: note: previous declaration of \u2018OSGetSoundMode\u2019 with type \u2018long unsigned int()\u2019\n   47 | unsigned long OSGetSoundMode();\n      |               ^~~~~~~~~~~~~~\nIn file included from src/sysdolphin/baselib/archive.c:5:\nextern/dolphin/include/dolphin/os.h:167:6: error: conflicting types for \u2018OSSetSoundMode\u2019; have \u2018void(u32)\u2019 {aka \u2018void(unsigned int)\u2019}\n  167 | void OSSetSoundMode(u32 mode);\n      |      ^~~~~~~~~~~~~~\nIn file included from extern/dolphin/include/dolphin/os.h:40,\n                 from src/sysdolphin/baselib/archive.c:5:\nextern/dolphin/include/dolphin/os/OSRtc.h:48:6: note: previous declaration of \u2018OSSetSoundMode\u2019 with type \u2018void(long unsigned int)\u2019\n   48 | void OSSetSoundMode(unsigned long mode);\n      |      ^~~~~~~~~~~~~~\nsrc/sysdolphin/baselib/archive.c: In function \u2018Locate\u2019:\nsrc/sysdolphin/baselib/archive.c:14:17: warning: cast from pointer to integer of different size [-Wpointer-to-int-cast]\n   14 |         *ptr += (u32) archive->data;\n      |                 ^\n"
+      }
+    },
+    {
+      "id": "isolated_big_endian_archive",
+      "build": {
+        "command": [
+          "/usr/bin/gcc",
+          "-std=c11",
+          "-O0",
+          "-ffp-contract=off",
+          "-I<temporary>/fixed-width",
+          "-Isrc",
+          "-Iextern/dolphin/include",
+          "-include",
+          "stdint.h",
+          "<temporary>/isolated_big_endian_archive.c",
+          "src/sysdolphin/baselib/archive.c",
+          "-o",
+          "<temporary>/isolated_big_endian_archive"
+        ],
+        "returncode": 0,
+        "stdout": "",
+        "stderr": "src/sysdolphin/baselib/archive.c: In function \u2018Locate\u2019:\nsrc/sysdolphin/baselib/archive.c:14:17: warning: cast from pointer to integer of different size [-Wpointer-to-int-cast]\n   14 |         *ptr += (u32) archive->data;\n      |                 ^\n"
+      },
+      "execution": {
+        "command": [
+          "<temporary>/isolated_big_endian_archive"
+        ],
+        "returncode": 0,
+        "stdout": "empty_big_endian_archive_parse=-1\n",
+        "stderr": ""
+      }
+    },
+    {
+      "id": "synthetic_fma_sensitivity",
+      "build": {
+        "command": [
+          "/usr/bin/gcc",
+          "-std=c11",
+          "-O0",
+          "-ffp-contract=off",
+          "-Isrc",
+          "-Iextern/dolphin/include",
+          "<temporary>/synthetic_fma_sensitivity.c",
+          "-lm",
+          "-o",
+          "<temporary>/synthetic_fma_sensitivity"
+        ],
+        "returncode": 0,
+        "stdout": "",
+        "stderr": ""
+      },
+      "execution": {
+        "command": [
+          "<temporary>/synthetic_fma_sensitivity"
+        ],
+        "returncode": 0,
+        "stdout": "separate=0x0p+0 fused=-0x1p-46\n",
+        "stderr": ""
+      }
+    },
+    {
+      "id": "syntax_archive",
+      "build": {
+        "command": [
+          "/usr/bin/gcc",
+          "-std=c11",
+          "-fsyntax-only",
+          "-fmax-errors=4",
+          "-Isrc",
+          "-Iextern/dolphin/include",
+          "src/sysdolphin/baselib/archive.c"
+        ],
+        "returncode": 1,
+        "stdout": "",
+        "stderr": "src/sysdolphin/baselib/archive.c: In function \u2018HSD_ArchiveParse\u2019:\nsrc/sysdolphin/baselib/archive.c:44:44: error: \u2018uintptr_t\u2019 undeclared (first use in this function)\n   44 |             (HSD_ArchiveRelocationInfo*) ((uintptr_t) src + offset);\n      |                                            ^~~~~~~~~\nsrc/sysdolphin/baselib/archive.c:6:1: note: \u2018uintptr_t\u2019 is defined in header \u2018<stdint.h>\u2019; did you forget to \u2018#include <stdint.h>\u2019?\n    5 | #include <dolphin/os.h>\n  +++ |+#include <stdint.h>\n    6 | \nsrc/sysdolphin/baselib/archive.c:44:44: note: each undeclared identifier is reported only once for each function it appears in\n   44 |             (HSD_ArchiveRelocationInfo*) ((uintptr_t) src + offset);\n      |                                            ^~~~~~~~~\nsrc/sysdolphin/baselib/archive.c:44:54: error: expected \u2018)\u2019 before \u2018src\u2019\n   44 |             (HSD_ArchiveRelocationInfo*) ((uintptr_t) src + offset);\n      |                                          ~           ^~~~\n      |                                                      )\nsrc/sysdolphin/baselib/archive.c:50:50: error: expected \u2018)\u2019 before \u2018src\u2019\n   50 |             (HSD_ArchivePublicInfo*) ((uintptr_t) src + offset);\n      |                                      ~           ^~~~\n      |                                                  )\nsrc/sysdolphin/baselib/archive.c:56:50: error: expected \u2018)\u2019 before \u2018src\u2019\n   56 |             (HSD_ArchiveExternInfo*) ((uintptr_t) src + offset);\n      |                                      ~           ^~~~\n      |                                                  )\ncompilation terminated due to -fmax-errors=4.\n"
+      }
+    },
+    {
+      "id": "syntax_ft_081B",
+      "build": {
+        "command": [
+          "/usr/bin/gcc",
+          "-std=c11",
+          "-fsyntax-only",
+          "-fmax-errors=4",
+          "-Isrc",
+          "-Iextern/dolphin/include",
+          "src/melee/ft/ft_081B.c"
+        ],
+        "returncode": 1,
+        "stdout": "",
+        "stderr": "In file included from src/melee/ft/types.h:40,\n                 from src/melee/ft/ft_081B.h:11,\n                 from src/melee/ft/ft_081B.c:1:\nsrc/melee/gm/types.h:96:5: warning: \u2018unused\u2019 attribute ignored [-Wattributes]\n   96 |     UNUSED UNK_T unused;\n      |     ^~~~~~\nIn file included from src/melee/ft/ft_081B.h:9,\n                 from src/melee/ft/ft_081B.c:1:\nsrc/placeholder.h:16:19: warning: conflicting types for built-in function \u2018fabsf\u2019; expected \u2018float(float)\u2019 [-Wbuiltin-declaration-mismatch]\n   16 | #define __fabs(f) fabsf(f)\n      |                   ^~~~~\nIn file included from /usr/include/math.h:313,\n                 from src/melee/lb/lbvector.h:6,\n                 from src/melee/ft/inlines.h:15,\n                 from src/melee/ft/fighter.h:11,\n                 from src/melee/ft/ft_081B.c:10:\n/usr/include/x86_64-linux-gnu/bits/mathcalls.h:1:1: note: \u2018fabsf\u2019 is declared in header \u2018<math.h>\u2019\n  +++ |+#include <math.h>\n    1 | /* Prototype declarations for math functions; helper file for <math.h>.\nIn file included from src/melee/lb/lbvector.h:6,\n                 from src/melee/ft/inlines.h:15,\n                 from src/melee/ft/fighter.h:11,\n                 from src/melee/ft/ft_081B.c:10:\n/usr/include/x86_64-linux-gnu/bits/mathcalls.h:162:1: error: conflicting types for \u2018fabsf\u2019; have \u2018float(float)\u2019\n  162 | __MATHCALLX (fabs,, (_Mdouble_ __x), (__const__));\n      | ^~~~~~~~~~~\nIn file included from src/melee/ft/ft_081B.h:9,\n                 from src/melee/ft/ft_081B.c:1:\nsrc/placeholder.h:16:19: note: previous declaration of \u2018fabsf\u2019 with type \u2018double(double)\u2019\n   16 | #define __fabs(f) fabsf(f)\n      |                   ^~~~~\n"
+      }
+    },
+    {
+      "id": "syntax_vec",
+      "build": {
+        "command": [
+          "/usr/bin/gcc",
+          "-std=c11",
+          "-fsyntax-only",
+          "-fmax-errors=4",
+          "-Isrc",
+          "-Iextern/dolphin/include",
+          "extern/dolphin/src/dolphin/mtx/vec.c"
+        ],
+        "returncode": 1,
+        "stdout": "",
+        "stderr": "In file included from extern/dolphin/include/dolphin.h:20,\n                 from extern/dolphin/src/dolphin/mtx/vec.c:1:\nextern/dolphin/include/dolphin/demo.h:10:41: warning: \u2018struct STRUCT_MENU\u2019 declared inside parameter list will not be visible outside of this definition or declaration\n   10 |     /* 0x08 */ void (* function)(struct STRUCT_MENU *, unsigned long, unsigned long *);\n      |                                         ^~~~~~~~~~~\nextern/dolphin/src/dolphin/mtx/vec.c:18:4: error: expected \u2018;\u2019 before \u2018void\u2019\n   18 | asm void PSVECAdd(register Vec* a, register Vec* b, register Vec* c)\n      |    ^~~~~\n      |    ;\nextern/dolphin/src/dolphin/mtx/vec.c: In function \u2018PSVECAdd\u2019:\nextern/dolphin/src/dolphin/mtx/vec.c:21:5: error: unknown type name \u2018psq_l\u2019\n   21 |     psq_l f2, Vec.x(a), 0, qr0\n      |     ^~~~~\nextern/dolphin/src/dolphin/mtx/vec.c:21:18: error: expected \u2018=\u2019, \u2018,\u2019, \u2018;\u2019, \u2018asm\u2019 or \u2018__attribute__\u2019 before \u2018.\u2019 token\n   21 |     psq_l f2, Vec.x(a), 0, qr0\n      |                  ^\nextern/dolphin/src/dolphin/mtx/vec.c:42:1: error: \u2018asm\u2019 undeclared (first use in this function)\n   42 | asm void PSVECSubtract(register Vec* a, register Vec* b, register Vec* c)\n      | ^~~\nextern/dolphin/src/dolphin/mtx/vec.c:42:1: note: each undeclared identifier is reported only once for each function it appears in\ncompilation terminated due to -fmax-errors=4.\n"
+      }
+    }
+  ],
+  "temporary_header_changes": [
+    "s32: signed long -> signed int",
+    "u32: unsigned long -> unsigned int"
+  ],
+  "rng_reference": {
+    "method": "source-derived 32-bit modular arithmetic; not Dolphin",
+    "values": [
+      [
+        2745024,
+        41
+      ],
+      [
+        3357800067,
+        51235
+      ],
+      [
+        415139642,
+        6334
+      ],
+      [
+        3884216597,
+        59268
+      ],
+      [
+        3403800452,
+        51937
+      ],
+      [
+        1030492215,
+        15724
+      ],
+      [
+        752224798,
+        11478
+      ],
+      [
+        1924036713,
+        29358
+      ]
+    ]
+  },
+  "temporary_os_header": "Only OSReport declaration; harness supplies no-op logging"
+}
