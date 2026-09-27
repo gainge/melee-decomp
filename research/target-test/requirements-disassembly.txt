@@ -1,0 +1,3 @@
+# Optional original-DOL instruction inspection; use the repository .venv.
+# .venv/bin/python -m pip install -r research/target-test/requirements-disassembly.txt
+capstone==5.0.6

@@ -1,0 +1,59 @@
+{
+  "schema_version": 1,
+  "source_commit": "800752fd81d8d6765fc2dc48584e3ded7f353289",
+  "original_dol_sha1": "08e0bf20134dfcb260699671004527b2d6bb1a45",
+  "window": [
+    154,
+    157
+  ],
+  "sites": {
+    "80390d64": {
+      "kind": "pass_begin",
+      "instruction": "3b800000",
+      "resume": "80390d68",
+      "resume_instruction": "3ba00000"
+    },
+    "80390d80": {
+      "kind": "visit",
+      "instruction": "801b0004",
+      "resume": "80390d84",
+      "resume_instruction": "808dc19c"
+    },
+    "80390df8": {
+      "kind": "invoke",
+      "instruction": "7d8803a6",
+      "resume": "80390dfc",
+      "resume_instruction": "4e800021"
+    },
+    "80390e00": {
+      "kind": "return",
+      "instruction": "801b0004",
+      "resume": "80390e04",
+      "resume_instruction": "900dc190"
+    },
+    "80390e84": {
+      "kind": "advance",
+      "instruction": "836dc190",
+      "resume": "80390e88",
+      "resume_instruction": "281b0000"
+    },
+    "80390ea4": {
+      "kind": "pass_end",
+      "instruction": "bb010010",
+      "resume": "80390ea8",
+      "resume_instruction": "80010034"
+    }
+  },
+  "pinned_source_sha256": {
+    "src/sysdolphin/baselib/gobj.c": "9d73c18e508ebcc3d9b1518ef910d444d6d0e71382822d40e4c8269e62382df9",
+    "src/sysdolphin/baselib/gobjproc.c": "b0768b31ecbdc81c592879c5af0d9042c40c03891b8c91bc88e3557c3f87c672",
+    "src/sysdolphin/baselib/gobjproc.h": "26c464de9c84685a2411e888f019b24ad91c46d6d161b4110fdea120179ca958",
+    "src/sysdolphin/baselib/gobj.h": "1c1f7539395fe1bf9374cb0f665f1a5a657f1f5be24f32974bcfafc754609ef8",
+    "config/GALE01/symbols.txt": "09ad2ce91f6e797ee1af2047c3afff00e9f24ca62a46a525fac7c51f23a1e457"
+  },
+  "scope": [
+    "Three complete HSD_GObj_RunProcs passes between completed154 and157, with decision, pre-call, post-return and next-process boundaries.",
+    "Live process payloads only at visit/invoke; no process dereference at return, advance or pass end.",
+    "Exact prior scheduler-v2 stream and fields must survive removal of new audited episodes. No creation/reuse or full observer/state claim."
+  ]
+}

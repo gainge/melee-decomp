@@ -1,0 +1,153 @@
+{
+  "probes": {
+    "allocation-v1": {
+      "runner": "run_gdb_allocation_v1.ps1",
+      "sha256": "6adfddb40c0bd3996b5bfb1613cfe67f3a47c7dbf39c49c190ca059a7d4e5233"
+    },
+    "completed-observer-v1": {
+      "runner": "run_gdb_completed_observer_v1.ps1",
+      "sha256": "f5031ccae490a8f5caa4447efd1d0fa1f36341993da55fef151df6fe73125be0"
+    },
+    "conditioning-v3": {
+      "runner": "run_gdb_conditioning_v3.ps1",
+      "sha256": "61d3bffc3d0074767397cb83f0e31129b6994ce835d7e910d4a9bed107d5a997"
+    },
+    "fighter-input-v1": {
+      "runner": "run_gdb_fighter_input_v1.ps1",
+      "sha256": "2f798fea3a47684e1555a038985ad475e69777ac7d997fc81fa2c2c820784a30"
+    },
+    "first-target-v1": {
+      "runner": "run_gdb_first_target_v1.ps1",
+      "sha256": "10d6a9f509d7ba8fd6c8959f471b29894a5bf86dabdf295551ccea32ca318b6e"
+    },
+    "gameplay-phases-v1": {
+      "runner": "run_gdb_gameplay_phases_v1.ps1",
+      "sha256": "45bfd23a079979d3d7388f47ab91ac6dd43629ddf3c1a54c48b1a451b125d53a"
+    },
+    "gameplay-phases-v2": {
+      "runner": "run_gdb_gameplay_phases_v2.ps1",
+      "sha256": "37dd9fa22ad8debd6e9addd0bedb36a6d6edb7fe4210aba3caad9c7026f3bdbc"
+    },
+    "ground-movement-v1": {
+      "runner": "run_gdb_ground_movement_v1.ps1",
+      "sha256": "0ef7197346d8d27a4974ac76ba4631fea1550091b60a9c832c4cf394a0dacad6"
+    },
+    "ground-movement-v2": {
+      "runner": "run_gdb_ground_movement_v2.ps1",
+      "sha256": "bbaa3175509b459870501a19c6e675d045e9e4e06a5904ad0680d36310048a62"
+    },
+    "held-replay-v2": {
+      "runner": "run_gdb_held_replay_v2.ps1",
+      "sha256": "70191d3ecf6c653734544aa1a0602213f1e96c23bdd4d585ecde313fca854af9"
+    },
+    "held-replay-v3": {
+      "runner": "run_gdb_held_replay_v3.ps1",
+      "sha256": "ff6c77818eb71dab3db7d5a329a54ff48c017f2f82c90e3bd45eda708f087fb1"
+    },
+    "invocation-v1": {
+      "runner": "run_gdb_invocation_v1.ps1",
+      "sha256": "c4373ffb18b1cc7d937ce24643fe7d6f4b863fe4716b76badce44ed8d02f7bbb"
+    },
+    "item-lifetimes-v1": {
+      "runner": "run_gdb_item_lifetimes_v1.ps1",
+      "sha256": "b848da1c3d611e8f79cbd0e7e6034273632862c01e8004071f9a3efd9f0d97a7"
+    },
+    "joint-bindings-v1": {
+      "runner": "run_gdb_joint_bindings_v1.ps1",
+      "sha256": "051adc688c1200575c9b1d679f908e902edd2ec0d531cb19ca1c373f16162378"
+    },
+    "movement-route-v1": {
+      "runner": "run_gdb_movement_route_v1.ps1",
+      "sha256": "5d21ee9e522037d2e040624589c84e63565b7c8fc1cbf34305d15b6bb119017c"
+    },
+    "null-audio-v1": {
+      "runner": "run_gdb_null_audio_v1.ps1",
+      "sha256": "d397e7249d3c83137584bee768e21cc11c6d394cba635155a46dbb8305c8ddc1"
+    },
+    "partmaps-v1": {
+      "runner": "run_gdb_partmaps_v1.ps1",
+      "sha256": "4f53e6fcfe2f238928bd044314300a36ca35c03ec5a5d0fe3a14a33ee56fe88d"
+    },
+    "pause-v1": {
+      "runner": "run_gdb_pause_v1.ps1",
+      "sha256": "cc86bb40d1ada4b9bca0e0f3ec0c7435ed3dd94cfd5992a6bff563e190f1c78e"
+    },
+    "phase-alignment-v1": {
+      "runner": "run_gdb_phase_alignment_v1.ps1",
+      "sha256": "1d9bbf64eccf4ae2887492d710b7492e8fc8df4001a394bb51f599cf8f020704"
+    },
+    "phase-items-v1": {
+      "runner": "run_gdb_phase_items_v1.ps1",
+      "sha256": "828a96adce1c8102ec42fa25406d78bded44260a1c3179b6c98785367f599cb4"
+    },
+    "phase-suffix-v1": {
+      "runner": "run_gdb_phase_suffix_v1.ps1",
+      "sha256": "c8166dffb251a9b1e908e925b357f7f201b4e50943f889ee51d2004dcae8020d"
+    },
+    "poll-marker-v1": {
+      "runner": "run_gdb_poll_marker_v1.ps1",
+      "sha256": "6649542d0bc7b7c9ac4c310d357baedba281ed0b1a03717bf06b902709623357"
+    },
+    "projectile-hit-v1": {
+      "runner": "run_gdb_projectile_hit_v1.ps1",
+      "sha256": "77f93a85279a311c2cb0878bdb6efac5a2481e7292e4294cb0362a3365a0af82"
+    },
+    "route-aligned-v1": {
+      "runner": "run_gdb_route_aligned_v1.ps1",
+      "sha256": "64e5c7659d8f92e01321c45bf423f31da9b8c1b8e4e00c5b126fa4215d248c96"
+    },
+    "route-endpoint-v1": {
+      "runner": "run_gdb_route_endpoint_v1.ps1",
+      "sha256": "9b5fd08655101fb7a60f5806a56bac08b6d60ee77517a329035b54214867f10d"
+    },
+    "route-extent-v1": {
+      "runner": "run_gdb_route_extent_v1.ps1",
+      "sha256": "958a06db90a6cda120d5a435798dab4ec53ad4f844a7ca18d819cd82cdbd9750"
+    },
+    "route-geometry-v1": {
+      "runner": "run_gdb_route_geometry_v1.ps1",
+      "sha256": "384ccfb2a902cad2edbb315d6e79ed1b3f3d061c1402bede05d3194a11dd460b"
+    },
+    "route-geometry-v2": {
+      "runner": "run_gdb_route_geometry_v2.ps1",
+      "sha256": "6c12bd4cec73cc2e78bed796ff8427ae16e45ddec5f82c8c1c8a705d7f41a079"
+    },
+    "scheduler-v1": {
+      "runner": "run_gdb_scheduler_v1.ps1",
+      "sha256": "08c0f68e9d243641c8e9cdc450c8dbc9d7fb66b7580913776a1249e11b69a13a"
+    },
+    "scheduler-v2": {
+      "runner": "run_gdb_scheduler_v2.ps1",
+      "sha256": "8bc5f46b730cc53b0a8906d82fba0dd803beba5e450b1c752ccb525cb675cb06"
+    },
+    "stable-probe-v3": {
+      "runner": "run_gdb_stable_probe_v3.ps1",
+      "sha256": "978905cb7ba8e00d0eb687d7ece095714ea8a5c0ceb6d077f87edbda660ecc60"
+    },
+    "stable-probe-v4": {
+      "runner": "run_gdb_stable_probe_v4.ps1",
+      "sha256": "64aa13471a5781079736f2c61ad97794739e1716b27e630833c8780178415d21"
+    },
+    "state-transport-v1": {
+      "runner": "run_gdb_state_transport_v1.ps1",
+      "sha256": "16d21b1cc3000e4157219a26dfe44106979f1353fb82a81d917c816b12764c3d"
+    },
+    "state-transport-v2": {
+      "runner": "run_gdb_state_transport_v2.ps1",
+      "sha256": "19bb18c40b094fa4800cfd76b7f54e424622b8d74b72a15a702a705d4522d75c"
+    },
+    "state-transport-v3": {
+      "runner": "run_gdb_state_transport_v3.ps1",
+      "sha256": "2ccc16090220ed4000bf3820fd869d62902dbe050c0ae3525873378e3918adab"
+    },
+    "terminal-v1": {
+      "runner": "run_gdb_terminal_v1.ps1",
+      "sha256": "a03bdf54f197104e6355f007a05f39f208c4ba0d133e2f53567acd1d3c401964"
+    },
+    "two-jolt-v1": {
+      "runner": "run_gdb_two_jolt_v1.ps1",
+      "sha256": "e7d694cd9e912cf7252121b10aa3883c5895d282411a8aecba2ac2399a02f444"
+    }
+  },
+  "schema_version": 1
+}

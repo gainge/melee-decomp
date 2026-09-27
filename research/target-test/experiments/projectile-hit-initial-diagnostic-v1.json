@@ -1,0 +1,18 @@
+{
+  "schema_version": 1,
+  "status": "initial_causal_decoder_rejection_preserved_runtime_capture_complete",
+  "trial": "projectile-hit-01",
+  "initial_failure": "Projectile/target retirement incomplete",
+  "cause": "Initial decoder required live user_data_kind06 at GObj free. Observed GObjs have user_data_kindff and null userdata after the preceding Item destructor, as the accepted lifetime model already requires.",
+  "secondary_correction": "Legacy damage-callback registers retain uppercase hex text; compare numeric pointer identity case-insensitively.",
+  "corrected_result": "Complete packet/control audit and causal first-hit model pass; delayed repeat remains required.",
+  "pinned_source_sha256": {
+    "src/sysdolphin/baselib/gobjuserdata.c": "b52cc79a6137adbc5de7e3f6a7bd2db9b46a7ca9180b3deb6acd55da39efcb4d"
+  },
+  "evidence_sha256": {
+    "local/gdb-r21/projectile-hit-01/result.json": "5ebb23649e77c8a4ef243a484259c73c9599ca16e497b6e317ce3d0a979de600",
+    "local/gdb-r21/projectile-hit-01/rsp-events.json": "ca17367daca626a8a82ef9ccf837c248f724e5158c0ae5abe9c02c8a46046f87",
+    "local/gdb-r21/projectile-hit-01/initial-causal-model.py": "ef4ae11f1314dae0d4c647c036d0c02e323fc76189911668838fb5408c12fc58",
+    "scripts/audit_item_lifetimes_v1.py": "94fb29b6f0fc240a79975824138cfd1f2b6840338fec1e203d8b30ba75a1b617"
+  }
+}

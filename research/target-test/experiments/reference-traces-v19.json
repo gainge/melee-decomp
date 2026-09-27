@@ -1,0 +1,168 @@
+{
+  "schema_version": 19,
+  "status": "bounded_reference_packets_accepted_R21_in_progress",
+  "reports": [
+    {
+      "path": "experiments/paired-input-validation.json",
+      "sha256": "f07cd9aefa279ac8e1a87a1d2817087c82e67f25f988444a4cca3662d2bdf123",
+      "status": "paired_pichu_neutral_corpus_audited"
+    },
+    {
+      "path": "experiments/stable-dolphin-runtime-v1.json",
+      "sha256": "3b24ae435a89b82e3b755c2fda6ad1f77e03ab33b762f6dc7b660428792e138d",
+      "status": "bounded_stable_runtime_qualified"
+    },
+    {
+      "path": "experiments/transition-validation-v1.json",
+      "sha256": "1dd11df8a29bee7c0c77a93c2e79d3b99ea4f09e0350b8b550d6acf14d55c051",
+      "status": "repeatable_timer_and_bounded_x_response"
+    },
+    {
+      "path": "experiments/state-transport-validation-v1.json",
+      "sha256": "982c5ab3f7ce540cf22ec8b29c2c4c1e2216a91b39a90d04e189d681a660af67",
+      "status": "direct_ui_save_misses_requested_completed_boundary"
+    },
+    {
+      "path": "experiments/phase-replay-validation-v1.json",
+      "sha256": "a7b1400304a49b7c2e8c13ebbe928727802734195a38e56f31df6e678aa5a207",
+      "status": "bounded_completed100_restore_and_post_save_edge_replay_pass"
+    },
+    {
+      "path": "experiments/replay-delay-validation-v1.json",
+      "sha256": "2eff61959ebfb9b56139cb8ec9c75ada83a5b482cd917d4d14daae98f220f7fe",
+      "status": "fresh_delayed_replay_pass"
+    },
+    {
+      "path": "experiments/held-replay-validation-v1.json",
+      "sha256": "a21f611903121647f9571091b8dac26607b2b24be6665d8338b61d4d43f005c9",
+      "status": "bounded_held130_restore_and_release_replay_pass"
+    },
+    {
+      "path": "experiments/observer-validation-v1.json",
+      "sha256": "f63db16fa8cc8de1c3f33243032670e62f86b14d8b8afea788a7021f87217729",
+      "status": "bounded_completed_only_observer_pass"
+    },
+    {
+      "path": "experiments/terminal-validation-v1.json",
+      "sha256": "0d3bb9932e6e2dcb549bdefb440780da0c177a99a1ed150666af32e0d049929b",
+      "status": "bounded_natural_failure_export_and_observer_control_pass"
+    },
+    {
+      "path": "experiments/first-target-validation-v1.json",
+      "sha256": "8b00c446d87f28864708f6c089c30d4612777c6d6cd1bf023ae85c8aa55b28ee",
+      "status": "bounded_first_target_repeat_pass_with_rejected_linear_entry_timing"
+    },
+    {
+      "path": "experiments/poll-marker-validation-v1.json",
+      "sha256": "ad60ac27fdfd9a5d212e4e5357c276e4b49f94a272d74ecdfe6423857c9026a2",
+      "status": "bounded_consumed_poll_mapping_repeat_pass"
+    },
+    {
+      "path": "experiments/route-extent-validation-v1.json",
+      "sha256": "b847c75a6af332d0a663e73429a26d67b40b412853681ecbcbbc24ecaee71498",
+      "status": "bounded_candidate_natural_failure_export_observed"
+    },
+    {
+      "path": "experiments/route-geometry-validation-v1.json",
+      "sha256": "d283c4d1ea7f50a721c8d5c27e211a3d99cfe5f10d72a68907448cd948987db5",
+      "status": "bounded_route_geometry_timing_comparison"
+    },
+    {
+      "path": "experiments/route-aligned-validation-v1.json",
+      "sha256": "aef61d027671f60572c1421bd559451b5f17a80b3e2572fe753c91e1e6e5f48a",
+      "status": "bounded_corrected_route_validation"
+    },
+    {
+      "path": "experiments/route-endpoint-validation-v1.json",
+      "sha256": "6a85ac19960afd48ecc02bd2794a1cdb47b520f033a07fe3569cb5e89591f2d7",
+      "status": "bounded_successful_route_export_observer_control_pass"
+    },
+    {
+      "path": "experiments/reference-projection-validation-v1.json",
+      "sha256": "0e0abcc9866923383ff50b9692b920eb20ae5d5774f335afef4ea38775ea74af",
+      "status": "bounded_partial_pointer_neutral_projection_pass"
+    },
+    {
+      "path": "experiments/null-audio-validation-v1.json",
+      "sha256": "964e158240f51704f426aa989629682a4e7b0e87c0821131c21d6a87c95e432b",
+      "status": "bounded_null_audio_neutral240_pass"
+    },
+    {
+      "path": "experiments/joint-bindings-validation-v1.json",
+      "sha256": "de2e82a683032067b8c6b7fb1c2ee4b2ec9019df3b357168ef6094d1383a5d42",
+      "status": "bounded_primary_joint_projection_and_route_repeat_pass"
+    },
+    {
+      "path": "experiments/item-lifetimes-validation-v1.json",
+      "sha256": "5c2364c6edbdf1960d47eaae4c2e7592fb6d87b2286e09580da90d0771b4d9ec",
+      "status": "bounded_item_lifetimes_and_v3_route_repeat_pass"
+    },
+    {
+      "path": "experiments/scheduler-validation-v1.json",
+      "sha256": "15b1529a88975f6120d306914714c34893a0f9403dc9d589b8bae240d78d4b46",
+      "status": "bounded_scheduler_and_v4_route_repeat_pass_with_startup_rejection"
+    },
+    {
+      "path": "experiments/invocation-validation-v1.json",
+      "sha256": "15976c5781c861d5d192d3cfb99b817914bee84aefa3010cfb7575a101ec5f01",
+      "status": "bounded_invocation_order_delayed_removal_and_v5_repeat_pass"
+    },
+    {
+      "path": "experiments/pause-validation-v1.json",
+      "sha256": "09087a44dad4458a8bb177d7154fb844bde338b169e88020bb080d1d6ec85f17",
+      "status": "bounded_pause_mask_skip_resume_and_observer_repeat_pass"
+    },
+    {
+      "path": "experiments/allocation-validation-v1.json",
+      "sha256": "6611edec4d9e644e89004b10dfff676d45ccb7d9ff82a14fe8cdd571d016b9b2",
+      "status": "bounded_one_jolt_allocation_reuse_generations_and_observer_repeat_pass"
+    },
+    {
+      "path": "experiments/victim-reuse-validation-v1.json",
+      "sha256": "149377e5812a0404db1915d24671d175567d32fadc62551230e64e1ee17b3497",
+      "status": "bounded_remembered_victim_provenance_and_reused_address_equality_pass"
+    },
+    {
+      "path": "experiments/hit-flag-validation-v1.json",
+      "sha256": "cfc3259b51b3a1a6e0b2b2a11934df3a4684a3a2318a03a61451f822fe47613c",
+      "status": "bounded_original_dol_primary_hit_flag_and_v6_repeat_pass"
+    },
+    {
+      "path": "experiments/partmaps-validation-v1.json",
+      "sha256": "56f28c7f064a85618884d64b1395d4b2be4c58995e02084acc64523d6b9b8040",
+      "status": "bounded_part_map_asset_slices_interpolation_topology_and_v7_repeat_pass"
+    },
+    {
+      "path": "experiments/two-jolt-validation-v1.json",
+      "sha256": "3fd2761a558ef42cd9f2b877796286285b9a61b59ebe9bbe445129825484478d",
+      "status": "bounded_two_standing_jolts_recovery_survival_and_observer_repeat_pass"
+    },
+    {
+      "path": "experiments/conditioning-validation-v1.json",
+      "sha256": "8b0b900bbdc9d3a2b5993b8d4cf4bdca057ab5e2774705ba2e080909ab834e97",
+      "status": "bounded_cardinal_hsd_conditioning_history_and_observer_repeat_pass"
+    },
+    {
+      "path": "experiments/fighter-input-validation-v1.json",
+      "sha256": "18f91eaba1734219a2151c167d6cf4c1fe0ac4df046b27bdf2390e681a572a17",
+      "status": "bounded_fighter_deadzone_cstick_trigger_history_and_observer_repeat_pass"
+    },
+    {
+      "path": "experiments/gameplay-phases-validation-v1.json",
+      "sha256": "2b80fc475cf1b6e9d740341ef825671989103400bb2972ac7229424bb105487f",
+      "status": "bounded_gameplay_phase_state_order_observer_and_delayed_repeat_pass"
+    },
+    {
+      "path": "experiments/phase-hit-validation-v1.json",
+      "sha256": "0072bc9676667be1355e9464259f94d2c76e0d6ddb763f18b72d063800d31d25",
+      "status": "bounded_phase_hit_joint_flag_and_victim_provenance_repeat_pass"
+    },
+    {
+      "path": "experiments/phase-items-validation-v1.json",
+      "sha256": "7305a7226498e825e051ef65c0636bef096bbd1d1d5dd2ecf4b9c7a7df84725e",
+      "status": "bounded_full_target_items_phase_observer_and_delayed_repeat_pass"
+    }
+  ],
+  "scope": "Preserves all V18 evidence and rejections. Adds full target Item/root-joint records at 103 phase states, exact recovery of the previous complete phase trace, exact fresh 0/100ms repeats and a bounded typed view. Rejected timeout01 and its initial decoder diagnostic remain preserved. Other item kinds, projectile-hit/movement/input/RNG/observer/reset gates remain open. R21 in progress.",
+  "evidence_map_entries_verified": 2117
+}

@@ -1,0 +1,477 @@
+{
+  "schema_version": 1,
+  "status": "movement_fixture_inventory_not_runtime_matrix_validation",
+  "source_commit": "800752fd81d8d6765fc2dc48584e3ded7f353289",
+  "pinned_source_sha256": {
+    "src/melee/ft/ftmotionstates.c": "8785cfcb7091ce29268a8c2172aecd97a60bc6352c545a472aa77e4cbd66141a",
+    "src/melee/ft/types.h": "22f1b70ff7d0d8894cebad888baca66c4e9026b66ea6032bebc2b8f705aaccab",
+    "src/melee/ft/kinds/ftCommon/types.h": "541fa256f5e0c7aa14d379d65b9543776c95448601209e2a61261032a0993e22",
+    "src/melee/ft/kinds/ftCommon/ftCo_KneeBend.c": "bea7aaab93ae3be3925de49a856b6f99104c062c855c1a70418d0785a76a32f5",
+    "src/melee/ft/kinds/ftCommon/ftCo_Jump.c": "ebf6463708f6a1d90bc077f629df01a69643286fa81abad8516ffdb2f14ea700",
+    "src/melee/ft/kinds/ftCommon/ftCo_Pass.c": "6536951f538a2b41a4f1604d7434c1ccf880f29a99530554346b8b98558fa41b",
+    "src/melee/lb/types.h": "156c7b4a597db5913674322f54cbe584f0fdb80c21be93c89e579068282c317a"
+  },
+  "fixture": "partmaps-01",
+  "ticks": [
+    1,
+    446
+  ],
+  "action_runs": [
+    {
+      "start": 1,
+      "end": 24,
+      "action": 29,
+      "common_name": "Fall",
+      "first_consumed_raw": "000000000000"
+    },
+    {
+      "start": 25,
+      "end": 54,
+      "action": 42,
+      "common_name": "Landing",
+      "first_consumed_raw": "000000000000"
+    },
+    {
+      "start": 55,
+      "end": 84,
+      "action": 14,
+      "common_name": "Wait",
+      "first_consumed_raw": "000000000000"
+    },
+    {
+      "start": 85,
+      "end": 85,
+      "action": 18,
+      "common_name": "Turn",
+      "first_consumed_raw": "0000b1000000"
+    },
+    {
+      "start": 86,
+      "end": 86,
+      "action": 20,
+      "common_name": "Dash",
+      "first_consumed_raw": "0000b1000000"
+    },
+    {
+      "start": 87,
+      "end": 89,
+      "action": 24,
+      "common_name": "KneeBend",
+      "first_consumed_raw": "0800b1000000"
+    },
+    {
+      "start": 90,
+      "end": 146,
+      "action": 342,
+      "common_name": null,
+      "first_consumed_raw": "020017000000"
+    },
+    {
+      "start": 147,
+      "end": 147,
+      "action": 28,
+      "common_name": "JumpAerialB",
+      "first_consumed_raw": "0800b0000000"
+    },
+    {
+      "start": 148,
+      "end": 169,
+      "action": 66,
+      "common_name": "AttackAirF",
+      "first_consumed_raw": "010017000000"
+    },
+    {
+      "start": 170,
+      "end": 176,
+      "action": 71,
+      "common_name": "LandingAirF",
+      "first_consumed_raw": "002000000000"
+    },
+    {
+      "start": 177,
+      "end": 177,
+      "action": 18,
+      "common_name": "Turn",
+      "first_consumed_raw": "0000b0000000"
+    },
+    {
+      "start": 178,
+      "end": 184,
+      "action": 20,
+      "common_name": "Dash",
+      "first_consumed_raw": "0000b0000000"
+    },
+    {
+      "start": 185,
+      "end": 187,
+      "action": 24,
+      "common_name": "KneeBend",
+      "first_consumed_raw": "0800b0000000"
+    },
+    {
+      "start": 188,
+      "end": 206,
+      "action": 25,
+      "common_name": "JumpF",
+      "first_consumed_raw": "000000000000"
+    },
+    {
+      "start": 207,
+      "end": 207,
+      "action": 27,
+      "common_name": "JumpAerialF",
+      "first_consumed_raw": "080000000000"
+    },
+    {
+      "start": 208,
+      "end": 257,
+      "action": 68,
+      "common_name": "AttackAirHi",
+      "first_consumed_raw": "0100333d0000"
+    },
+    {
+      "start": 258,
+      "end": 259,
+      "action": 42,
+      "common_name": "Landing",
+      "first_consumed_raw": "000050000000"
+    },
+    {
+      "start": 260,
+      "end": 260,
+      "action": 18,
+      "common_name": "Turn",
+      "first_consumed_raw": "000050000000"
+    },
+    {
+      "start": 261,
+      "end": 266,
+      "action": 20,
+      "common_name": "Dash",
+      "first_consumed_raw": "000050000000"
+    },
+    {
+      "start": 267,
+      "end": 269,
+      "action": 24,
+      "common_name": "KneeBend",
+      "first_consumed_raw": "080050000000"
+    },
+    {
+      "start": 270,
+      "end": 303,
+      "action": 25,
+      "common_name": "JumpF",
+      "first_consumed_raw": "000050000000"
+    },
+    {
+      "start": 304,
+      "end": 304,
+      "action": 27,
+      "common_name": "JumpAerialF",
+      "first_consumed_raw": "080050000000"
+    },
+    {
+      "start": 305,
+      "end": 337,
+      "action": 68,
+      "common_name": "AttackAirHi",
+      "first_consumed_raw": "010000500000"
+    },
+    {
+      "start": 338,
+      "end": 382,
+      "action": 342,
+      "common_name": null,
+      "first_consumed_raw": "020000000000"
+    },
+    {
+      "start": 383,
+      "end": 394,
+      "action": 341,
+      "common_name": null,
+      "first_consumed_raw": "000000000000"
+    },
+    {
+      "start": 395,
+      "end": 395,
+      "action": 20,
+      "common_name": "Dash",
+      "first_consumed_raw": "000050000000"
+    },
+    {
+      "start": 396,
+      "end": 398,
+      "action": 24,
+      "common_name": "KneeBend",
+      "first_consumed_raw": "080050000000"
+    },
+    {
+      "start": 399,
+      "end": 410,
+      "action": 25,
+      "common_name": "JumpF",
+      "first_consumed_raw": "000050000000"
+    },
+    {
+      "start": 411,
+      "end": 427,
+      "action": 363,
+      "common_name": null,
+      "first_consumed_raw": "020000b00000"
+    },
+    {
+      "start": 428,
+      "end": 446,
+      "action": 364,
+      "common_name": null,
+      "first_consumed_raw": "000000000000"
+    }
+  ],
+  "jump_candidates": [
+    {
+      "kneebend_ticks": [
+        87,
+        89
+      ],
+      "consumed": [
+        {
+          "tick": 87,
+          "raw": "0800b1000000",
+          "action": 24,
+          "self_velocity": "bfc1cd8ebe092caa00000000"
+        },
+        {
+          "tick": 88,
+          "raw": "0800b1000000",
+          "action": 24,
+          "self_velocity": "bfa86533bddcd63200000000"
+        },
+        {
+          "tick": 89,
+          "raw": "0800b1000000",
+          "action": 24,
+          "self_velocity": "bf8ef42abdac8e4c00000000"
+        },
+        {
+          "tick": 90,
+          "raw": "020017000000",
+          "action": 342,
+          "self_velocity": "bfd3d1ab401f5c2900000000"
+        }
+      ],
+      "classification": "candidate_only: capture action-scoped fp+2340 flag, jump multiplier and live vertical-velocity attributes"
+    },
+    {
+      "kneebend_ticks": [
+        185,
+        187
+      ],
+      "consumed": [
+        {
+          "tick": 185,
+          "raw": "0800b0000000",
+          "action": 24,
+          "self_velocity": "bfc28f5c0000000000000000"
+        },
+        {
+          "tick": 186,
+          "raw": "0800b0000000",
+          "action": 24,
+          "self_velocity": "bfa8f5c20000000000000000"
+        },
+        {
+          "tick": 187,
+          "raw": "0800b0000000",
+          "action": 24,
+          "self_velocity": "bf8f5c280000000000000000"
+        },
+        {
+          "tick": 188,
+          "raw": "000000000000",
+          "action": 25,
+          "self_velocity": "bfd916864026666600000000"
+        }
+      ],
+      "classification": "candidate_only: capture action-scoped fp+2340 flag, jump multiplier and live vertical-velocity attributes"
+    },
+    {
+      "kneebend_ticks": [
+        267,
+        269
+      ],
+      "consumed": [
+        {
+          "tick": 267,
+          "raw": "080050000000",
+          "action": 24,
+          "self_velocity": "3fc28f5c0000000000000000"
+        },
+        {
+          "tick": 268,
+          "raw": "080050000000",
+          "action": 24,
+          "self_velocity": "3fa8f5c20000000000000000"
+        },
+        {
+          "tick": 269,
+          "raw": "080050000000",
+          "action": 24,
+          "self_velocity": "3f8f5c280000000000000000"
+        },
+        {
+          "tick": 270,
+          "raw": "000050000000",
+          "action": 25,
+          "self_velocity": "3fd916864026666600000000"
+        }
+      ],
+      "classification": "candidate_only: capture action-scoped fp+2340 flag, jump multiplier and live vertical-velocity attributes"
+    },
+    {
+      "kneebend_ticks": [
+        396,
+        398
+      ],
+      "consumed": [
+        {
+          "tick": 396,
+          "raw": "080050000000",
+          "action": 24,
+          "self_velocity": "3fb06ba33f2410ec00000000"
+        },
+        {
+          "tick": 397,
+          "raw": "080050000000",
+          "action": 24,
+          "self_velocity": "3f992cd83f0e9dc500000000"
+        },
+        {
+          "tick": 398,
+          "raw": "000050000000",
+          "action": 24,
+          "self_velocity": "3f81f27e3ef22efb00000000"
+        },
+        {
+          "tick": 399,
+          "raw": "000050000000",
+          "action": 25,
+          "self_velocity": "3fce5b983fd9999a00000000"
+        }
+      ],
+      "classification": "candidate_only: capture action-scoped fp+2340 flag, jump multiplier and live vertical-velocity attributes"
+    }
+  ],
+  "named_action_presence": {
+    "walk_slow": {
+      "action": 15,
+      "observed": false
+    },
+    "walk_middle": {
+      "action": 16,
+      "observed": false
+    },
+    "walk_fast": {
+      "action": 17,
+      "observed": false
+    },
+    "turn": {
+      "action": 18,
+      "observed": true
+    },
+    "dash": {
+      "action": 20,
+      "observed": true
+    },
+    "run": {
+      "action": 21,
+      "observed": false
+    },
+    "run_brake": {
+      "action": 23,
+      "observed": false
+    },
+    "kneebend": {
+      "action": 24,
+      "observed": true
+    },
+    "jump_forward": {
+      "action": 25,
+      "observed": true
+    },
+    "jump_backward": {
+      "action": 26,
+      "observed": false
+    },
+    "fall": {
+      "action": 29,
+      "observed": true
+    },
+    "landing": {
+      "action": 42,
+      "observed": true
+    },
+    "platform_pass": {
+      "action": 244,
+      "observed": false
+    }
+  },
+  "next_capture": {
+    "fixture": "unchanged accepted full route",
+    "boundaries": "completed ticks 1 through final target",
+    "fighter_ranges": {
+      "core": [
+        0,
+        272
+      ],
+      "attributes": [
+        272,
+        388
+      ],
+      "input_timers": [
+        1560,
+        116
+      ],
+      "collision": [
+        1776,
+        416
+      ],
+      "animation": [
+        2196,
+        28
+      ],
+      "damage_jumps": [
+        6184,
+        348
+      ],
+      "flags": [
+        8728,
+        68
+      ],
+      "motion_variables": [
+        9024,
+        172
+      ]
+    },
+    "joint_binding": "Read the live 46-entry primary part table and bind all seven JObj ECB references through it; retain full referenced JObjs.",
+    "stage": "Retain slots 199..219 and their nonnull stored JObjs at every boundary.",
+    "repeat": "Strip all added reads to recover complete partmaps-01 packets and retained fields; require fresh 0/100 ms repeat."
+  },
+  "remaining": [
+    "Walking, Run/RunBrake and Pass do not occur in the accepted route; create separate changed-input fixtures.",
+    "Turn/Dash/KneeBend/Jump/Landing action IDs locate candidates; they do not establish per-tick surface/ECB parity.",
+    "JumpF/JumpB distinguish facing, not hop height. KneeBend fp+2340 is a short-hop flag; the union must be decoded only in the corresponding action.",
+    "The first jump becomes an aerial special immediately; do not infer an observed Jump action at that completed boundary.",
+    "Source permits platform drop only under its live platform/input/timer predicates. Absence of Pass in one movie is not proof the course forbids it.",
+    "R21 remains in progress; complete movement, input, RNG, observer and reset gates remain."
+  ],
+  "evidence_sha256": {
+    "experiments/reference-traces-v20.json": "c9286d38f2b81d5578a265a3486e9977fd23de4ff790b08c313a48282f57d752",
+    "experiments/partmaps-validation-v1.json": "56f28c7f064a85618884d64b1395d4b2be4c58995e02084acc64523d6b9b8040",
+    "local/gdb-r21/partmaps-01/result.json": "1593bdd3f213e5b0d783b0d213c55c7c680c585aff151104d13723fddbb54a42",
+    "local/gdb-r21/partmaps-01/rsp-events.json": "6a66767d82c117f813230bc05fe9890cca963ee9f8a9950850163e90cdc87ffb",
+    "local/gdb-r21/partmaps-01/input.dtm": "d4bf9f0099daabd6253ac24a4188e2d84ceeb7401d9645dae500e21df1d17836",
+    "local/gdb-r21/partmaps-01/executed-runner.ps1": "4f53e6fcfe2f238928bd044314300a36ca35c03ec5a5d0fe3a14a33ee56fe88d",
+    "scripts/build_movement_inventory_v1.py": "8284a967906a26bedbab5beb9bf8d62124a08fe6cb1e5aebf0f10dcb64fe7192"
+  }
+}

@@ -1,0 +1,89 @@
+{
+  "schema_version": 1,
+  "source_commit": "800752fd81d8d6765fc2dc48584e3ded7f353289",
+  "original_dol_sha1": "08e0bf20134dfcb260699671004527b2d6bb1a45",
+  "window": {
+    "seed_completed_tick": 154,
+    "last_completed_tick": 180
+  },
+  "sites": {
+    "80267af0": {
+      "kind": "item_identity_initialized",
+      "mode": "fixed",
+      "instruction": "4bfffe89",
+      "resume": "80267af4",
+      "resume_instruction": "3ba0ffff"
+    },
+    "8026a8ec": {
+      "kind": "item_destroy_requested",
+      "mode": "fixed",
+      "instruction": "7c0802a6",
+      "resume": "8026a8f0",
+      "resume_instruction": "90010004"
+    },
+    "8026ae48": {
+      "kind": "item_userdata_free",
+      "mode": "fixed",
+      "instruction": "4810fed9",
+      "resume": "8026ae4c",
+      "resume_instruction": "8001001c"
+    },
+    "80390314": {
+      "kind": "gobj_unlinked_free",
+      "mode": "fixed",
+      "instruction": "4bfeaa0d",
+      "resume": "80390318",
+      "resume_instruction": "8001001c"
+    },
+    "80008440": {
+      "kind": "victims_clear",
+      "mode": "leaf",
+      "instruction": "38800000"
+    },
+    "800084fc": {
+      "kind": "victims_copy",
+      "mode": "leaf",
+      "instruction": "81230074"
+    },
+    "80008688": {
+      "kind": "victims_insert_1",
+      "mode": "leaf",
+      "instruction": "3800000c"
+    },
+    "80008820": {
+      "kind": "victims_insert_2",
+      "mode": "leaf",
+      "instruction": "3800000c"
+    },
+    "800089b8": {
+      "kind": "victims_remove_1",
+      "mode": "leaf",
+      "instruction": "38000002"
+    },
+    "80008a5c": {
+      "kind": "victims_update",
+      "mode": "leaf",
+      "instruction": "80030000"
+    }
+  },
+  "pinned_source_sha256": {
+    "src/melee/it/item.c": "2f35fd4bddb40750965876eaec89845278dcaf6462cb1a47fbc3d5c8ff960925",
+    "src/melee/it/types.h": "1e41bb161df4afa215dfbe63181b8df90bf8182cbd4e001057ccd092f025ad15",
+    "src/melee/ft/ftcoll.c": "67ba1daccefe06d54015dedc5a55e6d6a2a263351f402c0cbde561ea4bfe636c",
+    "src/melee/lb/lbcollision.c": "0b631db83835bdd6e70c00d887f2f19157d1b0afb7681502ca8ce372348520cd",
+    "src/melee/lb/types.h": "156c7b4a597db5913674322f54cbe584f0fdb80c21be93c89e579068282c317a",
+    "src/sysdolphin/baselib/gobjplink.c": "8b766f469ff78529b6cf4e1a2e29923103a00aaebb6710ace4550122a525234e",
+    "src/sysdolphin/baselib/gobjuserdata.c": "b52cc79a6137adbc5de7e3f6a7bd2db9b46a7ca9180b3deb6acd55da39efcb4d",
+    "src/sysdolphin/baselib/object.c": "f8f168881bb2f4bceb6e939659fd047d6ffb869cb74cf0b141abb2fdef14631c",
+    "config/GALE01/symbols.txt": "09ad2ce91f6e797ee1af2047c3afff00e9f24ca62a46a525fac7c51f23a1e457",
+    "src/melee/it/itcoll.c": "335fa27f9ebc624c946d004fcc37e5b56b5f8b70b1df2cd1783eb08eac982403"
+  },
+  "semantics": [
+    "Seed live items from completed154; capture every item identity initialization and item allocator free until completed180. Compare creation counter at all completed boundaries.",
+    "Observe before/after leaf victim mutators. Only primary fighter destinations get capsule payloads; other calls retain arguments without dereferencing victim pointers.",
+    "Only initialize/destroy/pre-free callbacks read live item headers. GObj pre-free records read the still-allocated GObj after unlink, never its freed userdata.",
+    "A victim slot refers to the identity observed at insertion; it may remain as remembered retired identity after its item is freed. Address reuse is an explicit rejection until generation-aware alias semantics are supported.",
+    "This adds debugger stops; original retained fields and the original RSP stream must match after removal of exactly audited new episodes.",
+    "Observed primary insertions use argument0 and return to ftColl_80076808 at80076864. ftColl/itcoll source passes Item pointers on this path; argument0 is not an item-kind tag. Type is established by the live item classifier/header and its allocation ledger."
+  ]
+}

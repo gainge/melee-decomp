@@ -1,0 +1,1896 @@
+{
+  "schema_version": 1,
+  "status": "bounded_partial_pointer_neutral_projection_pass",
+  "scope": "Offline comparison view of accepted original-DOL Pichu route repeats; no runtime capture or full-state qualification.",
+  "prior_corpus_verified": {
+    "reports": 15,
+    "overlapping_evidence_entries": 792
+  },
+  "repeat_difference": null,
+  "records_per_arm": {
+    "samples": 446,
+    "geometry_points": 97,
+    "damage_points": 20,
+    "damage_geometry": 10,
+    "boundary_points": 446,
+    "terminal_points": 5,
+    "terminal_samples": 1,
+    "export_points": 2
+  },
+  "projection_sha256": "4e061b3b14a68ac5c175010c6c759e7c934b0ad978e90dca3a1e64d878790f60",
+  "dynamic_identities": [
+    "controller/queue/slot/0",
+    "controller/queue/slot/1",
+    "controller/queue/slot/2",
+    "controller/queue/slot/3",
+    "controller/queue/slot/4",
+    "controller/rumble_pool",
+    "gobj/list_table",
+    "item/kind/91/creation_serial/10/gobj",
+    "item/kind/91/creation_serial/10/item",
+    "item/kind/91/creation_serial/10/root_joint",
+    "player/0/entity/0/fighter",
+    "player/0/entity/0/gobj",
+    "player/0/entity/0/root_joint",
+    "player/0/entity/0/slot",
+    "stage/56/slot/199/joint",
+    "stage/56/slot/199/target/gobj",
+    "stage/56/slot/199/target/item",
+    "stage/56/slot/199/target/root_joint",
+    "stage/56/slot/200/joint",
+    "stage/56/slot/200/target/gobj",
+    "stage/56/slot/200/target/item",
+    "stage/56/slot/200/target/root_joint",
+    "stage/56/slot/201/joint",
+    "stage/56/slot/201/target/gobj",
+    "stage/56/slot/201/target/item",
+    "stage/56/slot/201/target/root_joint",
+    "stage/56/slot/202/joint",
+    "stage/56/slot/202/target/gobj",
+    "stage/56/slot/202/target/item",
+    "stage/56/slot/202/target/root_joint",
+    "stage/56/slot/203/joint",
+    "stage/56/slot/203/target/gobj",
+    "stage/56/slot/203/target/item",
+    "stage/56/slot/203/target/root_joint",
+    "stage/56/slot/204/joint",
+    "stage/56/slot/204/target/gobj",
+    "stage/56/slot/204/target/item",
+    "stage/56/slot/204/target/root_joint",
+    "stage/56/slot/205/joint",
+    "stage/56/slot/205/target/gobj",
+    "stage/56/slot/205/target/item",
+    "stage/56/slot/205/target/root_joint",
+    "stage/56/slot/206/joint",
+    "stage/56/slot/206/target/gobj",
+    "stage/56/slot/206/target/item",
+    "stage/56/slot/206/target/root_joint",
+    "stage/56/slot/207/joint",
+    "stage/56/slot/207/target/gobj",
+    "stage/56/slot/207/target/item",
+    "stage/56/slot/207/target/root_joint",
+    "stage/56/slot/208/joint",
+    "stage/56/slot/208/target/gobj",
+    "stage/56/slot/208/target/item",
+    "stage/56/slot/208/target/root_joint"
+  ],
+  "reference_occurrences_per_arm": 24665,
+  "exclusions_per_arm": {
+    "hit_joint": 388,
+    "hit_owner": 388,
+    "hit_victim": 9312,
+    "packet_range": 582,
+    "process": 1402,
+    "register": 4,
+    "unknown_gobj": 1402,
+    "unused_hurt_joint": 912
+  },
+  "exclusion_reasons": {
+    "process": "Process node and scheduler topology not captured.",
+    "unknown_gobj": "GObj +0x34 is an unknown pointer, sometimes uninitialized.",
+    "hit_joint": "Fighter joint traversal/bone index binding not captured.",
+    "hit_victim": "Victim references may be stale; lifetime and validity not captured.",
+    "hit_owner": "Owner/flag union discriminator not established.",
+    "unused_hurt_joint": "Second hurt capsule is outside the retained count of one.",
+    "register": "Scratch r3 meaning is not established at this instruction.",
+    "packet_range": "Packet offsets are provenance, not gameplay state."
+  },
+  "field_inventory": {
+    "samples/*/master": {
+      "dispositions": [
+        {
+          "kind": "bits",
+          "bytes": 272
+        }
+      ],
+      "occurrences": 446
+    },
+    "samples/*/copy": {
+      "dispositions": [
+        {
+          "kind": "bits",
+          "bytes": 272
+        }
+      ],
+      "occurrences": 446
+    },
+    "samples/*/game": {
+      "dispositions": [
+        {
+          "kind": "bits",
+          "bytes": 272
+        }
+      ],
+      "occurrences": 446
+    },
+    "samples/*/finish": {
+      "dispositions": [
+        {
+          "kind": "bits",
+          "bytes": 12
+        }
+      ],
+      "occurrences": 446
+    },
+    "samples/*/rng": {
+      "dispositions": [
+        {
+          "kind": "bits",
+          "bytes": 4
+        }
+      ],
+      "occurrences": 446
+    },
+    "samples/*/route": {
+      "dispositions": [
+        {
+          "kind": "bits",
+          "bytes": 6
+        }
+      ],
+      "occurrences": 446
+    },
+    "samples/*/scene_after": {
+      "dispositions": [
+        {
+          "kind": "scalar",
+          "type": "int"
+        }
+      ],
+      "occurrences": 446
+    },
+    "samples/*/gameplay/fighter/action": {
+      "dispositions": [
+        {
+          "kind": "bits",
+          "bytes": 4
+        }
+      ],
+      "occurrences": 446
+    },
+    "samples/*/gameplay/fighter/velocity": {
+      "dispositions": [
+        {
+          "kind": "bits",
+          "bytes": 12
+        }
+      ],
+      "occurrences": 446
+    },
+    "samples/*/gameplay/fighter/animation": {
+      "dispositions": [
+        {
+          "kind": "bits",
+          "bytes": 4
+        }
+      ],
+      "occurrences": 446
+    },
+    "samples/*/gameplay/fighter/controller": {
+      "dispositions": [
+        {
+          "kind": "bits",
+          "bytes": 1
+        }
+      ],
+      "occurrences": 446
+    },
+    "samples/*/gameplay/fighter/kind": {
+      "dispositions": [
+        {
+          "kind": "bits",
+          "bytes": 4
+        }
+      ],
+      "occurrences": 446
+    },
+    "samples/*/gameplay/fighter/position": {
+      "dispositions": [
+        {
+          "kind": "bits",
+          "bytes": 12
+        }
+      ],
+      "occurrences": 446
+    },
+    "samples/*/gameplay/fighter_pointer": {
+      "dispositions": [
+        {
+          "kind": "reference",
+          "mode": "dynamic"
+        }
+      ],
+      "occurrences": 446
+    },
+    "samples/*/gameplay/entity_address": {
+      "dispositions": [
+        {
+          "kind": "reference",
+          "mode": "dynamic"
+        }
+      ],
+      "occurrences": 446
+    },
+    "samples/*/gameplay/player": {
+      "dispositions": [
+        {
+          "kind": "bits",
+          "bytes": 16
+        }
+      ],
+      "occurrences": 446
+    },
+    "samples/*/gameplay/control/input": {
+      "dispositions": [
+        {
+          "kind": "bits",
+          "bytes": 80
+        }
+      ],
+      "occurrences": 446
+    },
+    "samples/*/gameplay/control/flags": {
+      "dispositions": [
+        {
+          "kind": "bits",
+          "bytes": 16
+        }
+      ],
+      "occurrences": 446
+    },
+    "samples/*/gameplay/control/input_callback": {
+      "dispositions": [
+        {
+          "kind": "reference",
+          "mode": "code"
+        }
+      ],
+      "occurrences": 446
+    },
+    "samples/*/gameplay/gobj": {
+      "dispositions": [
+        {
+          "kind": "segmented_bits",
+          "bytes": 56,
+          "references": {
+            "8": "dynamic",
+            "12": "dynamic",
+            "16": "dynamic",
+            "20": "dynamic",
+            "28": "code",
+            "40": "dynamic",
+            "44": "dynamic",
+            "48": "code"
+          },
+          "excluded": {
+            "24": "process",
+            "52": "unknown_gobj"
+          }
+        }
+      ],
+      "occurrences": 446
+    },
+    "samples/*/gameplay/gobj_pointer": {
+      "dispositions": [
+        {
+          "kind": "reference",
+          "mode": "dynamic"
+        }
+      ],
+      "occurrences": 446
+    },
+    "samples/*/gameplay/fighter_header": {
+      "dispositions": [
+        {
+          "kind": "segmented_bits",
+          "bytes": 16,
+          "references": {
+            "0": "dynamic"
+          },
+          "excluded": {}
+        }
+      ],
+      "occurrences": 446
+    },
+    "samples/*/gameplay/targets": {
+      "dispositions": [
+        {
+          "kind": "bits",
+          "bytes": 4
+        }
+      ],
+      "occurrences": 446
+    },
+    "samples/*/gameplay/match": {
+      "dispositions": [
+        {
+          "kind": "segmented_bits",
+          "bytes": 48,
+          "references": {
+            "28": "data",
+            "32": "data"
+          },
+          "excluded": {}
+        }
+      ],
+      "occurrences": 446
+    },
+    "samples/*/gameplay/stage": {
+      "dispositions": [
+        {
+          "kind": "bits",
+          "bytes": 4
+        }
+      ],
+      "occurrences": 446
+    },
+    "samples/*/before": {
+      "dispositions": [
+        {
+          "kind": "bits",
+          "bytes": 12
+        }
+      ],
+      "occurrences": 446
+    },
+    "samples/*/rng_before": {
+      "dispositions": [
+        {
+          "kind": "bits",
+          "bytes": 4
+        }
+      ],
+      "occurrences": 446
+    },
+    "samples/*/raw": {
+      "dispositions": [
+        {
+          "kind": "bits",
+          "bytes": 48
+        }
+      ],
+      "occurrences": 446
+    },
+    "samples/*/msr": {
+      "dispositions": [
+        {
+          "kind": "bits",
+          "bytes": 4
+        }
+      ],
+      "occurrences": 446
+    },
+    "samples/*/scene_before": {
+      "dispositions": [
+        {
+          "kind": "scalar",
+          "type": "int"
+        }
+      ],
+      "occurrences": 446
+    },
+    "samples/*/repeat_reads_equal": {
+      "dispositions": [
+        {
+          "kind": "scalar",
+          "type": "bool"
+        }
+      ],
+      "occurrences": 446
+    },
+    "samples/*/selected_register": {
+      "dispositions": [
+        {
+          "kind": "reference",
+          "mode": "dynamic"
+        }
+      ],
+      "occurrences": 446
+    },
+    "samples/*/selected_address": {
+      "dispositions": [
+        {
+          "kind": "reference",
+          "mode": "dynamic"
+        }
+      ],
+      "occurrences": 446
+    },
+    "samples/*/pad_lib": {
+      "dispositions": [
+        {
+          "kind": "segmented_bits",
+          "bytes": 52,
+          "references": {
+            "8": "dynamic",
+            "48": "dynamic"
+          },
+          "excluded": {}
+        }
+      ],
+      "occurrences": 446
+    },
+    "samples/*/consumed_lib": {
+      "dispositions": [
+        {
+          "kind": "segmented_bits",
+          "bytes": 12,
+          "references": {
+            "8": "dynamic"
+          },
+          "excluded": {}
+        }
+      ],
+      "occurrences": 446
+    },
+    "geometry_points/*/fighter_hit_capsules": {
+      "dispositions": [
+        {
+          "kind": "segmented_bits",
+          "bytes": 1248,
+          "references": {},
+          "excluded": {
+            "72": "hit_joint",
+            "308": "hit_owner",
+            "116": "hit_victim",
+            "124": "hit_victim",
+            "132": "hit_victim",
+            "140": "hit_victim",
+            "148": "hit_victim",
+            "156": "hit_victim",
+            "164": "hit_victim",
+            "172": "hit_victim",
+            "180": "hit_victim",
+            "188": "hit_victim",
+            "196": "hit_victim",
+            "204": "hit_victim",
+            "212": "hit_victim",
+            "220": "hit_victim",
+            "228": "hit_victim",
+            "236": "hit_victim",
+            "244": "hit_victim",
+            "252": "hit_victim",
+            "260": "hit_victim",
+            "268": "hit_victim",
+            "276": "hit_victim",
+            "284": "hit_victim",
+            "292": "hit_victim",
+            "300": "hit_victim",
+            "384": "hit_joint",
+            "620": "hit_owner",
+            "428": "hit_victim",
+            "436": "hit_victim",
+            "444": "hit_victim",
+            "452": "hit_victim",
+            "460": "hit_victim",
+            "468": "hit_victim",
+            "476": "hit_victim",
+            "484": "hit_victim",
+            "492": "hit_victim",
+            "500": "hit_victim",
+            "508": "hit_victim",
+            "516": "hit_victim",
+            "524": "hit_victim",
+            "532": "hit_victim",
+            "540": "hit_victim",
+            "548": "hit_victim",
+            "556": "hit_victim",
+            "564": "hit_victim",
+            "572": "hit_victim",
+            "580": "hit_victim",
+            "588": "hit_victim",
+            "596": "hit_victim",
+            "604": "hit_victim",
+            "612": "hit_victim",
+            "696": "hit_joint",
+            "932": "hit_owner",
+            "740": "hit_victim",
+            "748": "hit_victim",
+            "756": "hit_victim",
+            "764": "hit_victim",
+            "772": "hit_victim",
+            "780": "hit_victim",
+            "788": "hit_victim",
+            "796": "hit_victim",
+            "804": "hit_victim",
+            "812": "hit_victim",
+            "820": "hit_victim",
+            "828": "hit_victim",
+            "836": "hit_victim",
+            "844": "hit_victim",
+            "852": "hit_victim",
+            "860": "hit_victim",
+            "868": "hit_victim",
+            "876": "hit_victim",
+            "884": "hit_victim",
+            "892": "hit_victim",
+            "900": "hit_victim",
+            "908": "hit_victim",
+            "916": "hit_victim",
+            "924": "hit_victim",
+            "1008": "hit_joint",
+            "1244": "hit_owner",
+            "1052": "hit_victim",
+            "1060": "hit_victim",
+            "1068": "hit_victim",
+            "1076": "hit_victim",
+            "1084": "hit_victim",
+            "1092": "hit_victim",
+            "1100": "hit_victim",
+            "1108": "hit_victim",
+            "1116": "hit_victim",
+            "1124": "hit_victim",
+            "1132": "hit_victim",
+            "1140": "hit_victim",
+            "1148": "hit_victim",
+            "1156": "hit_victim",
+            "1164": "hit_victim",
+            "1172": "hit_victim",
+            "1180": "hit_victim",
+            "1188": "hit_victim",
+            "1196": "hit_victim",
+            "1204": "hit_victim",
+            "1212": "hit_victim",
+            "1220": "hit_victim",
+            "1228": "hit_victim",
+            "1236": "hit_victim"
+          }
+        }
+      ],
+      "occurrences": 97
+    },
+    "geometry_points/*/fighter_ground_air": {
+      "dispositions": [
+        {
+          "kind": "bits",
+          "bytes": 4
+        }
+      ],
+      "occurrences": 97
+    },
+    "geometry_points/*/fighter_facing": {
+      "dispositions": [
+        {
+          "kind": "bits",
+          "bytes": 8
+        }
+      ],
+      "occurrences": 97
+    },
+    "geometry_points/*/fighter_pointer": {
+      "dispositions": [
+        {
+          "kind": "reference",
+          "mode": "dynamic"
+        }
+      ],
+      "occurrences": 97
+    },
+    "geometry_points/*/stage_target_slots": {
+      "dispositions": [
+        {
+          "kind": "segmented_bits",
+          "bytes": 84,
+          "references": {
+            "0": "dynamic",
+            "4": "dynamic",
+            "8": "dynamic",
+            "12": "dynamic",
+            "16": "dynamic",
+            "20": "dynamic",
+            "24": "dynamic",
+            "28": "dynamic",
+            "32": "dynamic",
+            "36": "dynamic",
+            "40": "dynamic",
+            "44": "dynamic",
+            "48": "dynamic",
+            "52": "dynamic",
+            "56": "dynamic",
+            "60": "dynamic",
+            "64": "dynamic",
+            "68": "dynamic",
+            "72": "dynamic",
+            "76": "dynamic",
+            "80": "dynamic"
+          },
+          "excluded": {}
+        }
+      ],
+      "occurrences": 97
+    },
+    "geometry_points/*/items/*/item_pointer": {
+      "dispositions": [
+        {
+          "kind": "reference",
+          "mode": "dynamic"
+        }
+      ],
+      "occurrences": 945
+    },
+    "geometry_points/*/items/*/gobj_pointer": {
+      "dispositions": [
+        {
+          "kind": "reference",
+          "mode": "dynamic"
+        }
+      ],
+      "occurrences": 945
+    },
+    "geometry_points/*/items/*/gobj": {
+      "dispositions": [
+        {
+          "kind": "segmented_bits",
+          "bytes": 56,
+          "references": {
+            "8": "dynamic",
+            "12": "dynamic",
+            "16": "dynamic",
+            "20": "dynamic",
+            "28": "code",
+            "40": "dynamic",
+            "44": "dynamic",
+            "48": "code"
+          },
+          "excluded": {
+            "24": "process",
+            "52": "unknown_gobj"
+          }
+        }
+      ],
+      "occurrences": 945
+    },
+    "geometry_points/*/items/*/item_header": {
+      "dispositions": [
+        {
+          "kind": "segmented_bits",
+          "bytes": 88,
+          "references": {
+            "0": "dynamic",
+            "4": "dynamic"
+          },
+          "excluded": {}
+        }
+      ],
+      "occurrences": 945
+    },
+    "geometry_points/*/items/*/target_joint": {
+      "dispositions": [
+        {
+          "kind": "reference",
+          "mode": "dynamic"
+        }
+      ],
+      "occurrences": 902
+    },
+    "geometry_points/*/items/*/hurt_capsules": {
+      "dispositions": [
+        {
+          "kind": "segmented_bits",
+          "bytes": 140,
+          "references": {
+            "36": "dynamic"
+          },
+          "excluded": {
+            "104": "unused_hurt_joint"
+          }
+        }
+      ],
+      "occurrences": 902
+    },
+    "geometry_points/*/list_table_pointer": {
+      "dispositions": [
+        {
+          "kind": "reference",
+          "mode": "dynamic"
+        }
+      ],
+      "occurrences": 97
+    },
+    "geometry_points/*/list_head_pointer": {
+      "dispositions": [
+        {
+          "kind": "reference",
+          "mode": "dynamic"
+        }
+      ],
+      "occurrences": 97
+    },
+    "geometry_points/*/tick": {
+      "dispositions": [
+        {
+          "kind": "scalar",
+          "type": "int"
+        }
+      ],
+      "occurrences": 97
+    },
+    "geometry_points/*/event_range": {
+      "dispositions": [
+        {
+          "kind": "excluded",
+          "reason": "packet_range"
+        }
+      ],
+      "occurrences": 97
+    },
+    "damage_points/*/route": {
+      "dispositions": [
+        {
+          "kind": "bits",
+          "bytes": 6
+        }
+      ],
+      "occurrences": 20
+    },
+    "damage_points/*/targets": {
+      "dispositions": [
+        {
+          "kind": "bits",
+          "bytes": 4
+        }
+      ],
+      "occurrences": 20
+    },
+    "damage_points/*/counters": {
+      "dispositions": [
+        {
+          "kind": "bits",
+          "bytes": 12
+        }
+      ],
+      "occurrences": 20
+    },
+    "damage_points/*/label": {
+      "dispositions": [
+        {
+          "kind": "scalar",
+          "type": "str"
+        }
+      ],
+      "occurrences": 20
+    },
+    "damage_points/*/pc": {
+      "dispositions": [
+        {
+          "kind": "reference",
+          "mode": "code"
+        }
+      ],
+      "occurrences": 20
+    },
+    "damage_points/*/match": {
+      "dispositions": [
+        {
+          "kind": "segmented_bits",
+          "bytes": 48,
+          "references": {
+            "28": "data",
+            "32": "data"
+          },
+          "excluded": {}
+        }
+      ],
+      "occurrences": 20
+    },
+    "damage_points/*/event_range": {
+      "dispositions": [
+        {
+          "kind": "excluded",
+          "reason": "packet_range"
+        }
+      ],
+      "occurrences": 20
+    },
+    "damage_points/*/stage_flags": {
+      "dispositions": [
+        {
+          "kind": "bits",
+          "bytes": 4
+        }
+      ],
+      "occurrences": 20
+    },
+    "damage_points/*/lr": {
+      "dispositions": [
+        {
+          "kind": "reference",
+          "mode": "code"
+        }
+      ],
+      "occurrences": 20
+    },
+    "damage_points/*/r3": {
+      "dispositions": [
+        {
+          "kind": "reference",
+          "mode": "dynamic"
+        },
+        {
+          "kind": "bits",
+          "bytes": 4
+        }
+      ],
+      "occurrences": 20
+    },
+    "damage_geometry/*/point_index": {
+      "dispositions": [
+        {
+          "kind": "scalar",
+          "type": "int"
+        }
+      ],
+      "occurrences": 10
+    },
+    "damage_geometry/*/item/item_pointer": {
+      "dispositions": [
+        {
+          "kind": "reference",
+          "mode": "dynamic"
+        }
+      ],
+      "occurrences": 10
+    },
+    "damage_geometry/*/item/gobj_pointer": {
+      "dispositions": [
+        {
+          "kind": "reference",
+          "mode": "dynamic"
+        }
+      ],
+      "occurrences": 10
+    },
+    "damage_geometry/*/item/gobj": {
+      "dispositions": [
+        {
+          "kind": "segmented_bits",
+          "bytes": 56,
+          "references": {
+            "8": "dynamic",
+            "12": "dynamic",
+            "16": "dynamic",
+            "20": "dynamic",
+            "28": "code",
+            "40": "dynamic",
+            "44": "dynamic",
+            "48": "code"
+          },
+          "excluded": {
+            "24": "process",
+            "52": "unknown_gobj"
+          }
+        }
+      ],
+      "occurrences": 10
+    },
+    "damage_geometry/*/item/item_header": {
+      "dispositions": [
+        {
+          "kind": "segmented_bits",
+          "bytes": 88,
+          "references": {
+            "0": "dynamic",
+            "4": "dynamic"
+          },
+          "excluded": {}
+        }
+      ],
+      "occurrences": 10
+    },
+    "damage_geometry/*/item/target_joint": {
+      "dispositions": [
+        {
+          "kind": "reference",
+          "mode": "dynamic"
+        }
+      ],
+      "occurrences": 10
+    },
+    "damage_geometry/*/item/hurt_capsules": {
+      "dispositions": [
+        {
+          "kind": "segmented_bits",
+          "bytes": 140,
+          "references": {
+            "36": "dynamic"
+          },
+          "excluded": {
+            "104": "unused_hurt_joint"
+          }
+        }
+      ],
+      "occurrences": 10
+    },
+    "damage_geometry/*/event_range": {
+      "dispositions": [
+        {
+          "kind": "excluded",
+          "reason": "packet_range"
+        }
+      ],
+      "occurrences": 10
+    },
+    "boundary_points/*/tick": {
+      "dispositions": [
+        {
+          "kind": "scalar",
+          "type": "int"
+        }
+      ],
+      "occurrences": 446
+    },
+    "boundary_points/*/stage_flags": {
+      "dispositions": [
+        {
+          "kind": "bits",
+          "bytes": 4
+        }
+      ],
+      "occurrences": 446
+    },
+    "boundary_points/*/stock_stats": {
+      "dispositions": [
+        {
+          "kind": "bits",
+          "bytes": 8
+        }
+      ],
+      "occurrences": 446
+    },
+    "boundary_points/*/event_range": {
+      "dispositions": [
+        {
+          "kind": "excluded",
+          "reason": "packet_range"
+        }
+      ],
+      "occurrences": 446
+    },
+    "terminal_points/*/route": {
+      "dispositions": [
+        {
+          "kind": "bits",
+          "bytes": 6
+        }
+      ],
+      "occurrences": 5
+    },
+    "terminal_points/*/targets": {
+      "dispositions": [
+        {
+          "kind": "bits",
+          "bytes": 4
+        }
+      ],
+      "occurrences": 5
+    },
+    "terminal_points/*/counters": {
+      "dispositions": [
+        {
+          "kind": "bits",
+          "bytes": 12
+        }
+      ],
+      "occurrences": 5
+    },
+    "terminal_points/*/label": {
+      "dispositions": [
+        {
+          "kind": "scalar",
+          "type": "str"
+        }
+      ],
+      "occurrences": 5
+    },
+    "terminal_points/*/pc": {
+      "dispositions": [
+        {
+          "kind": "reference",
+          "mode": "code"
+        }
+      ],
+      "occurrences": 5
+    },
+    "terminal_points/*/match": {
+      "dispositions": [
+        {
+          "kind": "segmented_bits",
+          "bytes": 48,
+          "references": {
+            "28": "data",
+            "32": "data"
+          },
+          "excluded": {}
+        }
+      ],
+      "occurrences": 5
+    },
+    "terminal_points/*/event_range": {
+      "dispositions": [
+        {
+          "kind": "excluded",
+          "reason": "packet_range"
+        }
+      ],
+      "occurrences": 5
+    },
+    "terminal_points/*/stock_stats": {
+      "dispositions": [
+        {
+          "kind": "bits",
+          "bytes": 8
+        }
+      ],
+      "occurrences": 5
+    },
+    "terminal_points/*/lr": {
+      "dispositions": [
+        {
+          "kind": "reference",
+          "mode": "code"
+        }
+      ],
+      "occurrences": 5
+    },
+    "terminal_points/*/r3": {
+      "dispositions": [
+        {
+          "kind": "excluded",
+          "reason": "register"
+        },
+        {
+          "kind": "bits",
+          "bytes": 4
+        }
+      ],
+      "occurrences": 5
+    },
+    "terminal_samples/*/tick": {
+      "dispositions": [
+        {
+          "kind": "scalar",
+          "type": "int"
+        }
+      ],
+      "occurrences": 1
+    },
+    "terminal_samples/*/row/master": {
+      "dispositions": [
+        {
+          "kind": "bits",
+          "bytes": 272
+        }
+      ],
+      "occurrences": 1
+    },
+    "terminal_samples/*/row/copy": {
+      "dispositions": [
+        {
+          "kind": "bits",
+          "bytes": 272
+        }
+      ],
+      "occurrences": 1
+    },
+    "terminal_samples/*/row/game": {
+      "dispositions": [
+        {
+          "kind": "bits",
+          "bytes": 272
+        }
+      ],
+      "occurrences": 1
+    },
+    "terminal_samples/*/row/finish": {
+      "dispositions": [
+        {
+          "kind": "bits",
+          "bytes": 12
+        }
+      ],
+      "occurrences": 1
+    },
+    "terminal_samples/*/row/rng": {
+      "dispositions": [
+        {
+          "kind": "bits",
+          "bytes": 4
+        }
+      ],
+      "occurrences": 1
+    },
+    "terminal_samples/*/row/route": {
+      "dispositions": [
+        {
+          "kind": "bits",
+          "bytes": 6
+        }
+      ],
+      "occurrences": 1
+    },
+    "terminal_samples/*/row/scene_after": {
+      "dispositions": [
+        {
+          "kind": "scalar",
+          "type": "int"
+        }
+      ],
+      "occurrences": 1
+    },
+    "terminal_samples/*/row/gameplay/fighter/action": {
+      "dispositions": [
+        {
+          "kind": "bits",
+          "bytes": 4
+        }
+      ],
+      "occurrences": 1
+    },
+    "terminal_samples/*/row/gameplay/fighter/velocity": {
+      "dispositions": [
+        {
+          "kind": "bits",
+          "bytes": 12
+        }
+      ],
+      "occurrences": 1
+    },
+    "terminal_samples/*/row/gameplay/fighter/animation": {
+      "dispositions": [
+        {
+          "kind": "bits",
+          "bytes": 4
+        }
+      ],
+      "occurrences": 1
+    },
+    "terminal_samples/*/row/gameplay/fighter/controller": {
+      "dispositions": [
+        {
+          "kind": "bits",
+          "bytes": 1
+        }
+      ],
+      "occurrences": 1
+    },
+    "terminal_samples/*/row/gameplay/fighter/kind": {
+      "dispositions": [
+        {
+          "kind": "bits",
+          "bytes": 4
+        }
+      ],
+      "occurrences": 1
+    },
+    "terminal_samples/*/row/gameplay/fighter/position": {
+      "dispositions": [
+        {
+          "kind": "bits",
+          "bytes": 12
+        }
+      ],
+      "occurrences": 1
+    },
+    "terminal_samples/*/row/gameplay/fighter_pointer": {
+      "dispositions": [
+        {
+          "kind": "reference",
+          "mode": "dynamic"
+        }
+      ],
+      "occurrences": 1
+    },
+    "terminal_samples/*/row/gameplay/entity_address": {
+      "dispositions": [
+        {
+          "kind": "reference",
+          "mode": "dynamic"
+        }
+      ],
+      "occurrences": 1
+    },
+    "terminal_samples/*/row/gameplay/player": {
+      "dispositions": [
+        {
+          "kind": "bits",
+          "bytes": 16
+        }
+      ],
+      "occurrences": 1
+    },
+    "terminal_samples/*/row/gameplay/control/input": {
+      "dispositions": [
+        {
+          "kind": "bits",
+          "bytes": 80
+        }
+      ],
+      "occurrences": 1
+    },
+    "terminal_samples/*/row/gameplay/control/flags": {
+      "dispositions": [
+        {
+          "kind": "bits",
+          "bytes": 16
+        }
+      ],
+      "occurrences": 1
+    },
+    "terminal_samples/*/row/gameplay/control/input_callback": {
+      "dispositions": [
+        {
+          "kind": "reference",
+          "mode": "code"
+        }
+      ],
+      "occurrences": 1
+    },
+    "terminal_samples/*/row/gameplay/gobj": {
+      "dispositions": [
+        {
+          "kind": "segmented_bits",
+          "bytes": 56,
+          "references": {
+            "8": "dynamic",
+            "12": "dynamic",
+            "16": "dynamic",
+            "20": "dynamic",
+            "28": "code",
+            "40": "dynamic",
+            "44": "dynamic",
+            "48": "code"
+          },
+          "excluded": {
+            "24": "process",
+            "52": "unknown_gobj"
+          }
+        }
+      ],
+      "occurrences": 1
+    },
+    "terminal_samples/*/row/gameplay/gobj_pointer": {
+      "dispositions": [
+        {
+          "kind": "reference",
+          "mode": "dynamic"
+        }
+      ],
+      "occurrences": 1
+    },
+    "terminal_samples/*/row/gameplay/fighter_header": {
+      "dispositions": [
+        {
+          "kind": "segmented_bits",
+          "bytes": 16,
+          "references": {
+            "0": "dynamic"
+          },
+          "excluded": {}
+        }
+      ],
+      "occurrences": 1
+    },
+    "terminal_samples/*/row/gameplay/targets": {
+      "dispositions": [
+        {
+          "kind": "bits",
+          "bytes": 4
+        }
+      ],
+      "occurrences": 1
+    },
+    "terminal_samples/*/row/gameplay/match": {
+      "dispositions": [
+        {
+          "kind": "segmented_bits",
+          "bytes": 48,
+          "references": {
+            "28": "data",
+            "32": "data"
+          },
+          "excluded": {}
+        }
+      ],
+      "occurrences": 1
+    },
+    "terminal_samples/*/row/gameplay/stage": {
+      "dispositions": [
+        {
+          "kind": "bits",
+          "bytes": 4
+        }
+      ],
+      "occurrences": 1
+    },
+    "terminal_samples/*/stock_stats": {
+      "dispositions": [
+        {
+          "kind": "bits",
+          "bytes": 8
+        }
+      ],
+      "occurrences": 1
+    },
+    "terminal_samples/*/row_event_range": {
+      "dispositions": [
+        {
+          "kind": "excluded",
+          "reason": "packet_range"
+        }
+      ],
+      "occurrences": 1
+    },
+    "terminal_samples/*/event_range": {
+      "dispositions": [
+        {
+          "kind": "excluded",
+          "reason": "packet_range"
+        }
+      ],
+      "occurrences": 1
+    },
+    "export_points/*/route": {
+      "dispositions": [
+        {
+          "kind": "bits",
+          "bytes": 6
+        }
+      ],
+      "occurrences": 2
+    },
+    "export_points/*/targets": {
+      "dispositions": [
+        {
+          "kind": "bits",
+          "bytes": 4
+        }
+      ],
+      "occurrences": 2
+    },
+    "export_points/*/counters": {
+      "dispositions": [
+        {
+          "kind": "bits",
+          "bytes": 12
+        }
+      ],
+      "occurrences": 2
+    },
+    "export_points/*/label": {
+      "dispositions": [
+        {
+          "kind": "scalar",
+          "type": "str"
+        }
+      ],
+      "occurrences": 2
+    },
+    "export_points/*/pc": {
+      "dispositions": [
+        {
+          "kind": "reference",
+          "mode": "code"
+        }
+      ],
+      "occurrences": 2
+    },
+    "export_points/*/match": {
+      "dispositions": [
+        {
+          "kind": "segmented_bits",
+          "bytes": 48,
+          "references": {
+            "28": "data",
+            "32": "data"
+          },
+          "excluded": {}
+        }
+      ],
+      "occurrences": 2
+    },
+    "export_points/*/event_range": {
+      "dispositions": [
+        {
+          "kind": "excluded",
+          "reason": "packet_range"
+        }
+      ],
+      "occurrences": 2
+    },
+    "export_points/*/stock_stats": {
+      "dispositions": [
+        {
+          "kind": "bits",
+          "bytes": 8
+        }
+      ],
+      "occurrences": 2
+    },
+    "export_points/*/pointer": {
+      "dispositions": [
+        {
+          "kind": "reference",
+          "mode": "data"
+        }
+      ],
+      "occurrences": 2
+    },
+    "export_points/*/rng": {
+      "dispositions": [
+        {
+          "kind": "bits",
+          "bytes": 4
+        }
+      ],
+      "occurrences": 2
+    },
+    "export_points/*/master": {
+      "dispositions": [
+        {
+          "kind": "bits",
+          "bytes": 272
+        }
+      ],
+      "occurrences": 2
+    },
+    "export_points/*/copy": {
+      "dispositions": [
+        {
+          "kind": "bits",
+          "bytes": 272
+        }
+      ],
+      "occurrences": 2
+    },
+    "export_points/*/game": {
+      "dispositions": [
+        {
+          "kind": "bits",
+          "bytes": 272
+        }
+      ],
+      "occurrences": 2
+    },
+    "export_points/*/exit_info": {
+      "dispositions": [
+        {
+          "kind": "bits",
+          "bytes": 8840
+        }
+      ],
+      "occurrences": 2
+    }
+  },
+  "outside_comparison_top_level_fields": [
+    "status",
+    "scope",
+    "pause_ms",
+    "connected_requested",
+    "fixed_rtc",
+    "advance_mode",
+    "cpu_core",
+    "cpu_thread",
+    "debugger_cli",
+    "port",
+    "initial_save_sha256",
+    "movie_sha256",
+    "dolphin_sha256",
+    "script_sha256",
+    "schema_version",
+    "runner_version",
+    "damage_event_ranges",
+    "terminal_trigger",
+    "input_first_difference",
+    "input_prediction_count",
+    "prefix_event_end",
+    "first_target_tick",
+    "tick_limit",
+    "stable_executable",
+    "user_directory",
+    "working_directory",
+    "temp_directory",
+    "support_sha256",
+    "background_settings",
+    "autoupdate_track",
+    "operator_prompt_policy",
+    "launch_arguments",
+    "tick_budget",
+    "stop_condition",
+    "first_hud_tick",
+    "first_timer_tick",
+    "stop_wait_seconds",
+    "started_utc",
+    "control_sha256",
+    "route_control_sha256",
+    "recipe_sha256",
+    "alignment_recipe_sha256",
+    "process_id",
+    "listener_before_connect",
+    "debugger_connection",
+    "initial_stop",
+    "initial_pc",
+    "max_navigation_seconds",
+    "scene_entries",
+    "target_test_entry",
+    "course_setup",
+    "capture_status",
+    "outcome_hex",
+    "stable_installation_unchanged",
+    "original_save_sha256_after",
+    "finished_utc",
+    "runtime_closed"
+  ],
+  "outside_comparison_reason": "Raw provenance, navigation captures, packet offsets or summary duplicates. Fixture identity fields are also retained in the comparable header.",
+  "identity_rules": [
+    "Player 0/entity slot from retained player/header links; reject unsupported player/kind.",
+    "Targets use stage 56 slots 199-219 with ten nonnull anchors, never break order.",
+    "Other items use kind and Item.x1C creation serial (item.c initialization increment); reject duplicate/rebound identity, pointer reuse or missing anchors.",
+    "GObj, userdata and root-joint roles are separate; item and fighter backlinks are checked.",
+    "Observed list order is preserved; this is not full scheduler order.",
+    "Queue entries use physical slot and preserve queue indices and selected PADStatus bits.",
+    "Code/data references use unique pinned symbol range plus byte offset; unknown/ambiguous references reject.",
+    "Numeric/padding bytes remain hexadecimal, with no float conversion, tolerances or address-shaped-value heuristic."
+  ],
+  "relocation_control": {
+    "kind": "synthetic_offline_dynamic_reference_relocation",
+    "rewritten_locations": 16198,
+    "identity_count": 54,
+    "reversed_address_order": true,
+    "queue_contiguity_preserved": true,
+    "difference": null,
+    "runtime_relocation_tested": false
+  },
+  "counterexamples": [
+    {
+      "case": "input_history",
+      "mutation": {
+        "path": [
+          "samples",
+          129,
+          "gameplay",
+          "control",
+          "input"
+        ],
+        "offset": 60,
+        "bits": "00000001"
+      },
+      "result": "different",
+      "first_difference": {
+        "field": ".records.samples[129].gameplay.control.input",
+        "left": "0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000",
+        "right": "0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000100000000000000000000000000000000"
+      }
+    },
+    {
+      "case": "raw_button",
+      "mutation": {
+        "path": [
+          "samples",
+          84,
+          "raw"
+        ],
+        "offset": 0,
+        "bits": "0001"
+      },
+      "result": "different",
+      "first_difference": {
+        "field": ".records.samples[84].raw",
+        "left": "0000b100000000000000004c00000000000000000000ffe000000000000000000000ffc800000000000000000000ff01",
+        "right": "0001b100000000000000004c00000000000000000000ffe000000000000000000000ffc800000000000000000000ff01"
+      }
+    },
+    {
+      "case": "controller_padding",
+      "mutation": {
+        "path": [
+          "samples",
+          0,
+          "master"
+        ],
+        "offset": 67,
+        "bits": "01"
+      },
+      "result": "different",
+      "first_difference": {
+        "field": ".records.samples[0].master",
+        "left": "00000000000010000000000000000000000010000000002d00000000000000000000000000000000000000000000000000000000000000000000000000000000010000000000000000000000000000000000000000000000fffffb250000000000000000000000000000000000000000000000000000000000000000000000000000000001ff00000000000000000000000000000000000000000000fffffb250000000000000000000000000000000000000000000000000000000000000000000000000000000001ff00000000000000000000000000000000000000000000fffffb250000000000000000000000000000000000000000000000000000000000000000000000000000000001ff0000",
+        "right": "00000000000010000000000000000000000010000000002d00000000000000000000000000000000000000000000000000000000000000000000000000000000010000010000000000000000000000000000000000000000fffffb250000000000000000000000000000000000000000000000000000000000000000000000000000000001ff00000000000000000000000000000000000000000000fffffb250000000000000000000000000000000000000000000000000000000000000000000000000000000001ff00000000000000000000000000000000000000000000fffffb250000000000000000000000000000000000000000000000000000000000000000000000000000000001ff0000"
+      }
+    },
+    {
+      "case": "position_one_bit",
+      "mutation": {
+        "path": [
+          "samples",
+          0,
+          "gameplay",
+          "fighter",
+          "position"
+        ],
+        "offset": 0,
+        "bits": "41c4bb9b"
+      },
+      "result": "different",
+      "first_difference": {
+        "field": ".records.samples[0].gameplay.fighter.position",
+        "left": "41c4bb9ac181687400000000",
+        "right": "41c4bb9bc181687400000000"
+      }
+    },
+    {
+      "case": "signed_zero",
+      "mutation": {
+        "path": [
+          "samples",
+          0,
+          "gameplay",
+          "fighter",
+          "position"
+        ],
+        "offset": 8,
+        "bits": "80000000"
+      },
+      "result": "different",
+      "first_difference": {
+        "field": ".records.samples[0].gameplay.fighter.position",
+        "left": "41c4bb9ac181687400000000",
+        "right": "41c4bb9ac181687480000000"
+      }
+    },
+    {
+      "case": "nan_payload",
+      "mutation": {
+        "path": [
+          "samples",
+          0,
+          "gameplay",
+          "fighter",
+          "velocity"
+        ],
+        "offset": 0,
+        "bits": "7fc00001"
+      },
+      "result": "different",
+      "first_difference": {
+        "field": ".records.samples[0].gameplay.fighter.velocity",
+        "left": "00000000bde147ae00000000",
+        "right": "7fc00001bde147ae00000000"
+      }
+    },
+    {
+      "case": "export_byte",
+      "mutation": {
+        "path": [
+          "export_points",
+          1,
+          "exit_info"
+        ],
+        "offset": 8839,
+        "bits": "01"
+      },
+      "result": "different",
+      "first_difference": {
+        "field": ".records.export_points[1].exit_info",
+        "left": "000000000000000500000000000000000601000000000142ff010100000000000000000000000000000000010000000600000100000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000001817007800000001000000000500010000000000000000000000000000000000000000000000000000014200000001000000065500000000000006000000070000002d0000000500000000000000050000017c000006680000087a0000000000000000000000000000000000000000000000040000000000000007000000000000000200000000000000000000000000000000000000000000000000000001000000000000000003000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000003000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000003000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000003000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000003000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000010000000000000000000100000000000000000000000000000000000000000000000000000001010000000100010000000000000000000000000000000000000000000001000000000000000000000000000000000000010000000000000101000000000000000000000000000000000000000000000000000000000000000000000000000000010000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000001010000000001000000000000000000000000000000000000000000000000000000000000010000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000fa0000000000000000000000000000000000000000000000000000000000000000000000000000005dc0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000012c00001964000000000000000000000000000005dc0000000000000bb80000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000bb800000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000001388000000000000000000000000000000000000000000000000000007d000000bb80000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000070800000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000003e8fffffc1800000000000000000000000000000000000007d000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000bb8000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000",
+        "right": "000000000000000500000000000000000601000000000142ff010100000000000000000000000000000000010000000600000100000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000001817007800000001000000000500010000000000000000000000000000000000000000000000000000014200000001000000065500000000000006000000070000002d0000000500000000000000050000017c000006680000087a0000000000000000000000000000000000000000000000040000000000000007000000000000000200000000000000000000000000000000000000000000000000000001000000000000000003000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000003000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000003000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000003000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000003000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000010000000000000000000100000000000000000000000000000000000000000000000000000001010000000100010000000000000000000000000000000000000000000001000000000000000000000000000000000000010000000000000101000000000000000000000000000000000000000000000000000000000000000000000000000000010000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000001010000000001000000000000000000000000000000000000000000000000000000000000010000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000fa0000000000000000000000000000000000000000000000000000000000000000000000000000005dc0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000012c00001964000000000000000000000000000005dc0000000000000bb80000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000bb800000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000001388000000000000000000000000000000000000000000000000000007d000000bb80000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000070800000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000003e8fffffc1800000000000000000000000000000000000007d000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000bb8000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000001"
+      }
+    },
+    {
+      "case": "target_identity",
+      "mutation": {
+        "path": [
+          "damage_points",
+          0,
+          "r3"
+        ],
+        "offset": 0,
+        "bits": "80c3c3e0"
+      },
+      "result": "different",
+      "first_difference": {
+        "field": ".records.damage_points[0].r3.id",
+        "left": "stage/56/slot/199/target/gobj",
+        "right": "stage/56/slot/200/target/gobj"
+      }
+    },
+    {
+      "case": "known_callback",
+      "mutation": {
+        "path": [
+          "samples",
+          0,
+          "gameplay",
+          "control",
+          "input_callback"
+        ],
+        "offset": 0,
+        "bits": "800ccd38"
+      },
+      "result": "different",
+      "first_difference": {
+        "field": ".records.samples[0].gameplay.control.input_callback.offset",
+        "left": 0,
+        "right": 4
+      }
+    },
+    {
+      "case": "unresolved_callback",
+      "mutation": {
+        "path": [
+          "samples",
+          0,
+          "gameplay",
+          "control",
+          "input_callback"
+        ],
+        "offset": 0,
+        "bits": "7fffffff"
+      },
+      "result": "rejected",
+      "reason": "Unresolved/ambiguous symbol at ('samples', 0, 'gameplay', 'control', 'input_callback'): 7fffffff"
+    },
+    {
+      "case": "unresolved_reference",
+      "mutation": {
+        "path": [
+          "geometry_points",
+          0,
+          "items",
+          0,
+          "gobj"
+        ],
+        "offset": 16,
+        "bits": "817ffffc"
+      },
+      "result": "rejected",
+      "reason": "Unresolved reference at ('geometry_points', 0, 'items', 0, 'gobj'): 817ffffc"
+    },
+    {
+      "case": "ambiguous_slot",
+      "mutation": {
+        "path": [
+          "geometry_points",
+          0,
+          "stage_target_slots"
+        ],
+        "offset": 4,
+        "bits": "80c2da20"
+      },
+      "result": "rejected",
+      "reason": "Ambiguous address identity: stage/56/slot/200/joint"
+    },
+    {
+      "case": "broken_backlink",
+      "mutation": {
+        "path": [
+          "geometry_points",
+          0,
+          "items",
+          0,
+          "item_header"
+        ],
+        "offset": 4,
+        "bits": "817ffffc"
+      },
+      "result": "rejected",
+      "reason": "Item backlink mismatch"
+    },
+    {
+      "case": "duplicate_serial",
+      "mutation": {
+        "path": [
+          "geometry_points",
+          0,
+          "items",
+          1,
+          "item_header"
+        ],
+        "offset": 28,
+        "bits": "00000000"
+      },
+      "result": "rejected",
+      "reason": "Ambiguous item creation serial"
+    },
+    {
+      "case": "unsupported_hurt_count",
+      "mutation": {
+        "path": [
+          "geometry_points",
+          0,
+          "items",
+          0,
+          "hurt_capsules"
+        ],
+        "offset": 0,
+        "bits": "02"
+      },
+      "result": "rejected",
+      "reason": "Unsupported hurt capsule count"
+    }
+  ],
+  "next_capture_requirements": [
+    "Fighter joint index/traversal bindings for HitCapsule.jobj; do not assign IDs from raw address order.",
+    "Hit victim entry validity, object type/lifetime and owner-union interpretation; retain stale/inactive bytes separately.",
+    "GObj process nodes, ordered scheduler links and unknown +0x34 lifetime/initialization.",
+    "Expanded geometry after tick180 and explicit spawn/destruction generations for reuse beyond this observed slice."
+  ],
+  "uncaptured_or_unqualified": [
+    "Geometry only at tick1 and ticks85-180 plus ten damage entries; no complete route geometry.",
+    "Full queue contents are absent from these route samples; selected entries and all captured histories are retained.",
+    "No full fighter/item/stage mutable state, RNG draw order/seed redirection, or asset/joint ownership closure.",
+    "Static symbols are pinned source bindings, not asset immutability or cross-build equivalence.",
+    "Export bytes are retained in full per the source layout, including uninterpreted scalar/byte arrays; this does not prove all result semantics.",
+    "Synthetic relocation cannot establish real allocator-layout variation, native parity, observer nonperturbation or snapshot validity."
+  ],
+  "source_commit": "800752fd81d8d6765fc2dc48584e3ded7f353289",
+  "pinned_source_sha256": {
+    "config/GALE01/symbols.txt": "09ad2ce91f6e797ee1af2047c3afff00e9f24ca62a46a525fac7c51f23a1e457",
+    "src/melee/ft/types.h": "22f1b70ff7d0d8894cebad888baca66c4e9026b66ea6032bebc2b8f705aaccab",
+    "src/melee/gm/types.h": "8455b74adced815a29681b2fed9edf27101e6feee96bcc16d68720ba085b6ae4",
+    "src/melee/it/types.h": "1e41bb161df4afa215dfbe63181b8df90bf8182cbd4e001057ccd092f025ad15",
+    "src/melee/it/item.c": "2f35fd4bddb40750965876eaec89845278dcaf6462cb1a47fbc3d5c8ff960925",
+    "src/melee/lb/types.h": "156c7b4a597db5913674322f54cbe584f0fdb80c21be93c89e579068282c317a",
+    "src/sysdolphin/baselib/gobj.h": "1c1f7539395fe1bf9374cb0f665f1a5a657f1f5be24f32974bcfafc754609ef8",
+    "src/sysdolphin/baselib/controller.h": "59e03120bfe0729fe0ec4b757e305925679f6b418b64695c03aecac663d2e17e",
+    "src/sysdolphin/baselib/rumble.h": "0749c720576f8d5fd210eae34336f663d222fddd54c717d4e137f8cdf4a75702"
+  },
+  "checkout_source_sha256_at_experiment": {
+    "config/GALE01/symbols.txt": "66c6ee3fcc59a6ea9918921a397219706b0f96f2cf96d1eef855aad7bac741d9",
+    "src/melee/ft/types.h": "c270709f855595ba1751f50e625f8226d92900e67be494ad5271aa3c22f58803",
+    "src/melee/gm/types.h": "ab994abd5c091cee4679e08ea12cf58b5851e0c34fc4e1202dec23faa2837a6a",
+    "src/melee/it/types.h": "2b1238597c62c7ad789cd1496e7928369e489b80875c19e37ec43911d0dcc70c",
+    "src/melee/it/item.c": "c62278d887cb2aa0d988a038a5a1f0085af2ef9a81c47cba37bf4ae4168a7629",
+    "src/melee/lb/types.h": "ff0dc0e842cefc93f003d93c886cab0e9f2544b50910a9f3a546ad91cc361d21",
+    "src/sysdolphin/baselib/gobj.h": "f68c4d1765cf937b74c2bd6453bd46ac1c7b1cf75b87c0c01f9dfcb210baef4e",
+    "src/sysdolphin/baselib/controller.h": "59e03120bfe0729fe0ec4b757e305925679f6b418b64695c03aecac663d2e17e",
+    "src/sysdolphin/baselib/rumble.h": "0749c720576f8d5fd210eae34336f663d222fddd54c717d4e137f8cdf4a75702"
+  },
+  "source_binding_note": "Checkout has advanced beyond the capture commit. Source hashes and symbol resolution use git blobs at source_commit, without changing the checkout.",
+  "evidence_sha256": {
+    "experiments/reference-traces-v3.json": "d91589475801df6d9e12e9d109eac90caebb0d934a078362c3610d727e4d8432",
+    "experiments/paired-input-validation.json": "f07cd9aefa279ac8e1a87a1d2817087c82e67f25f988444a4cca3662d2bdf123",
+    "experiments/stable-dolphin-runtime-v1.json": "3b24ae435a89b82e3b755c2fda6ad1f77e03ab33b762f6dc7b660428792e138d",
+    "experiments/transition-validation-v1.json": "1dd11df8a29bee7c0c77a93c2e79d3b99ea4f09e0350b8b550d6acf14d55c051",
+    "experiments/state-transport-validation-v1.json": "982c5ab3f7ce540cf22ec8b29c2c4c1e2216a91b39a90d04e189d681a660af67",
+    "experiments/phase-replay-validation-v1.json": "a7b1400304a49b7c2e8c13ebbe928727802734195a38e56f31df6e678aa5a207",
+    "experiments/replay-delay-validation-v1.json": "2eff61959ebfb9b56139cb8ec9c75ada83a5b482cd917d4d14daae98f220f7fe",
+    "experiments/held-replay-validation-v1.json": "a21f611903121647f9571091b8dac26607b2b24be6665d8338b61d4d43f005c9",
+    "experiments/observer-validation-v1.json": "f63db16fa8cc8de1c3f33243032670e62f86b14d8b8afea788a7021f87217729",
+    "experiments/terminal-validation-v1.json": "0d3bb9932e6e2dcb549bdefb440780da0c177a99a1ed150666af32e0d049929b",
+    "experiments/first-target-validation-v1.json": "8b00c446d87f28864708f6c089c30d4612777c6d6cd1bf023ae85c8aa55b28ee",
+    "experiments/poll-marker-validation-v1.json": "ad60ac27fdfd9a5d212e4e5357c276e4b49f94a272d74ecdfe6423857c9026a2",
+    "experiments/route-extent-validation-v1.json": "b847c75a6af332d0a663e73429a26d67b40b412853681ecbcbbc24ecaee71498",
+    "experiments/route-geometry-validation-v1.json": "d283c4d1ea7f50a721c8d5c27e211a3d99cfe5f10d72a68907448cd948987db5",
+    "experiments/route-aligned-validation-v1.json": "aef61d027671f60572c1421bd559451b5f17a80b3e2572fe753c91e1e6e5f48a",
+    "experiments/route-endpoint-validation-v1.json": "6a85ac19960afd48ecc02bd2794a1cdb47b520f033a07fe3569cb5e89591f2d7",
+    "local/gdb-r21/route-aligned-02/result.json": "08004022ceaa5ab8dc0140ba84e206e3bb8350bad3b03f7f75950e6792e3a248",
+    "local/gdb-r21/route-aligned-03/result.json": "677374716af128af1b353afa47585067e36af281a5921c1d93e6bf677eabdc11",
+    "scripts/project_reference_v1.py": "ec54b044c777d7e100a981cf3f7a13178a84803af135a0bf0d6c9916f883d607",
+    "scripts/reference_projection_controls_v1.py": "8083bbb9f866171cb4a0548b070a98f7da81794e7ccab1f2fd1b5cc6f6c3f6e8",
+    "scripts/test_reference_projection_v1.py": "22b3dd0f442099cb648b4753459ecae93c03539a6df0e4f72ee670f83eaadc31",
+    "scripts/build_reference_projection_report_v1.py": "fb286d429f8c4632c9aec2ddf880978437e647d8bf631a522d3052bf5f3e2d9f",
+    "local/reference-projection-v1/route-aligned-02.json": "4e061b3b14a68ac5c175010c6c759e7c934b0ad978e90dca3a1e64d878790f60",
+    "local/reference-projection-v1/route-aligned-03.json": "4e061b3b14a68ac5c175010c6c759e7c934b0ad978e90dca3a1e64d878790f60",
+    "local/reference-projection-v1/identity-and-reference-audit.json": "7b80f5b5d4f5b60a67b7dd00cf165325fc8c1a5bdc43cd7e4c64cc7f07df0f05"
+  }
+}

@@ -1,0 +1,2715 @@
+{
+  "schema_version": 1,
+  "status": "bounded_primary_joint_projection_and_route_repeat_pass",
+  "prior_corpus_verified": {
+    "reports": 17,
+    "overlapping_evidence_entries": 865
+  },
+  "runs": {
+    "joint-bindings-01": {
+      "status": "bounded_joint_bindings_full_route_audited",
+      "host": {
+        "listener_addresses": [
+          "0.0.0.0"
+        ],
+        "windows_security_visible_stages": [],
+        "dolphin_unfocused_stages": [
+          "launch_requested",
+          "process_started",
+          "scene_entry",
+          "target_test_entry",
+          "course_setup",
+          "capture_complete",
+          "terminal_point",
+          "terminal_point",
+          "terminal_point",
+          "terminal_point",
+          "terminal_tick",
+          "terminal_point",
+          "export_point",
+          "export_point",
+          "runtime_closed"
+        ],
+        "update_window_observed": false,
+        "stable_installation_file_count": 2341,
+        "external_state": {
+          "default_roaming_config_equal": true,
+          "dolphin_registry_equal": true,
+          "cache_metadata_changes": {
+            "NVIDIA\\DXCache": {
+              "field": ".files[106].modified_utc",
+              "left": "2026-09-13T19:23:21.9350000Z",
+              "right": "2026-09-13T19:38:20.3280000Z"
+            }
+          }
+        },
+        "stable_path_firewall_rules_before": [
+          {
+            "action": "Allow",
+            "enabled": "True",
+            "display_name": "dolphin.exe",
+            "profile": "Public",
+            "direction": "Inbound",
+            "name": "TCP Query User{DF383576-0C16-4E05-9635-96D5842E50A2}C:\\users\\gaing\\documents\\github\\melee-decomp\\research\\target-test\\local\\dolphin-stable\\5.0-21460-7a9841c8\\dolphin.exe",
+            "addresses": [
+              {
+                "LocalAddress": "Any",
+                "RemoteAddress": "Any"
+              }
+            ],
+            "ports": [
+              {
+                "Protocol": "TCP",
+                "LocalPort": "Any",
+                "RemotePort": "Any"
+              }
+            ],
+            "program": "C:\\users\\gaing\\documents\\github\\melee-decomp\\research\\target-test\\local\\dolphin-stable\\5.0-21460-7a9841c8\\dolphin.exe"
+          },
+          {
+            "action": "Allow",
+            "enabled": "True",
+            "display_name": "dolphin.exe",
+            "profile": "Public",
+            "direction": "Inbound",
+            "name": "UDP Query User{CBF1F221-9CA4-40C5-8C7E-0AEF3287E5B5}C:\\users\\gaing\\documents\\github\\melee-decomp\\research\\target-test\\local\\dolphin-stable\\5.0-21460-7a9841c8\\dolphin.exe",
+            "addresses": [
+              {
+                "LocalAddress": "Any",
+                "RemoteAddress": "Any"
+              }
+            ],
+            "ports": [
+              {
+                "Protocol": "UDP",
+                "LocalPort": "Any",
+                "RemotePort": "Any"
+              }
+            ],
+            "program": "C:\\users\\gaing\\documents\\github\\melee-decomp\\research\\target-test\\local\\dolphin-stable\\5.0-21460-7a9841c8\\dolphin.exe"
+          }
+        ],
+        "stable_path_firewall_rules_after": [
+          {
+            "action": "Allow",
+            "enabled": "True",
+            "display_name": "dolphin.exe",
+            "profile": "Public",
+            "direction": "Inbound",
+            "name": "TCP Query User{DF383576-0C16-4E05-9635-96D5842E50A2}C:\\users\\gaing\\documents\\github\\melee-decomp\\research\\target-test\\local\\dolphin-stable\\5.0-21460-7a9841c8\\dolphin.exe",
+            "addresses": [
+              {
+                "LocalAddress": "Any",
+                "RemoteAddress": "Any"
+              }
+            ],
+            "ports": [
+              {
+                "Protocol": "TCP",
+                "LocalPort": "Any",
+                "RemotePort": "Any"
+              }
+            ],
+            "program": "C:\\users\\gaing\\documents\\github\\melee-decomp\\research\\target-test\\local\\dolphin-stable\\5.0-21460-7a9841c8\\dolphin.exe"
+          },
+          {
+            "action": "Allow",
+            "enabled": "True",
+            "display_name": "dolphin.exe",
+            "profile": "Public",
+            "direction": "Inbound",
+            "name": "UDP Query User{CBF1F221-9CA4-40C5-8C7E-0AEF3287E5B5}C:\\users\\gaing\\documents\\github\\melee-decomp\\research\\target-test\\local\\dolphin-stable\\5.0-21460-7a9841c8\\dolphin.exe",
+            "addresses": [
+              {
+                "LocalAddress": "Any",
+                "RemoteAddress": "Any"
+              }
+            ],
+            "ports": [
+              {
+                "Protocol": "UDP",
+                "LocalPort": "Any",
+                "RemotePort": "Any"
+              }
+            ],
+            "program": "C:\\users\\gaing\\documents\\github\\melee-decomp\\research\\target-test\\local\\dolphin-stable\\5.0-21460-7a9841c8\\dolphin.exe"
+          }
+        ]
+      },
+      "rows": 446,
+      "joint_snapshots": 97,
+      "part_counts": [
+        46
+      ],
+      "main_joint_counts": [
+        46
+      ],
+      "active_bindings": [
+        {
+          "tick": 157,
+          "hitbox": 0,
+          "state": 2,
+          "part_index": 15
+        },
+        {
+          "tick": 157,
+          "hitbox": 1,
+          "state": 2,
+          "part_index": 4
+        },
+        {
+          "tick": 158,
+          "hitbox": 0,
+          "state": 3,
+          "part_index": 15
+        },
+        {
+          "tick": 158,
+          "hitbox": 1,
+          "state": 3,
+          "part_index": 4
+        },
+        {
+          "tick": 159,
+          "hitbox": 0,
+          "state": 3,
+          "part_index": 15
+        },
+        {
+          "tick": 159,
+          "hitbox": 1,
+          "state": 3,
+          "part_index": 4
+        },
+        {
+          "tick": 160,
+          "hitbox": 0,
+          "state": 3,
+          "part_index": 15
+        },
+        {
+          "tick": 160,
+          "hitbox": 1,
+          "state": 3,
+          "part_index": 4
+        },
+        {
+          "tick": 161,
+          "hitbox": 0,
+          "state": 3,
+          "part_index": 15
+        },
+        {
+          "tick": 161,
+          "hitbox": 1,
+          "state": 3,
+          "part_index": 4
+        },
+        {
+          "tick": 163,
+          "hitbox": 0,
+          "state": 2,
+          "part_index": 15
+        },
+        {
+          "tick": 163,
+          "hitbox": 1,
+          "state": 2,
+          "part_index": 4
+        },
+        {
+          "tick": 164,
+          "hitbox": 0,
+          "state": 3,
+          "part_index": 15
+        },
+        {
+          "tick": 164,
+          "hitbox": 1,
+          "state": 3,
+          "part_index": 4
+        },
+        {
+          "tick": 165,
+          "hitbox": 0,
+          "state": 3,
+          "part_index": 15
+        },
+        {
+          "tick": 165,
+          "hitbox": 1,
+          "state": 3,
+          "part_index": 4
+        },
+        {
+          "tick": 167,
+          "hitbox": 0,
+          "state": 2,
+          "part_index": 15
+        },
+        {
+          "tick": 167,
+          "hitbox": 1,
+          "state": 2,
+          "part_index": 4
+        },
+        {
+          "tick": 168,
+          "hitbox": 0,
+          "state": 3,
+          "part_index": 15
+        },
+        {
+          "tick": 168,
+          "hitbox": 1,
+          "state": 3,
+          "part_index": 4
+        },
+        {
+          "tick": 169,
+          "hitbox": 0,
+          "state": 3,
+          "part_index": 15
+        },
+        {
+          "tick": 169,
+          "hitbox": 1,
+          "state": 3,
+          "part_index": 4
+        }
+      ],
+      "retained_field_difference": null,
+      "old_packet_stream_difference": null,
+      "new_memory_read_pairs": 4947,
+      "outcome": 6,
+      "completed_outcome_tick": 447,
+      "exported_match_frame": 322,
+      "scope": "Joint reads plus Null host output/logging are a combined intervention. Full original retained stream matches; this is not uninstrumented or full-state parity.",
+      "pause_ms": 0,
+      "command_windows": "& .\\research\\target-test\\scripts\\run_gdb_joint_bindings_v1.ps1 -Trial joint-bindings-01 -Connected -FixedRTC -CPUCore 1 -MovieName pichu-route-aligned-v1.dtm -Count 500 -PauseMs 0 -MaxSeconds 600 -StopWaitSeconds 120"
+    },
+    "joint-bindings-02": {
+      "status": "bounded_joint_bindings_full_route_audited",
+      "host": {
+        "listener_addresses": [
+          "0.0.0.0"
+        ],
+        "windows_security_visible_stages": [],
+        "dolphin_unfocused_stages": [
+          "launch_requested",
+          "process_started",
+          "course_setup",
+          "capture_complete",
+          "terminal_point",
+          "terminal_point",
+          "terminal_point",
+          "terminal_point",
+          "terminal_tick",
+          "terminal_point",
+          "export_point",
+          "export_point",
+          "runtime_closed"
+        ],
+        "update_window_observed": false,
+        "stable_installation_file_count": 2341,
+        "external_state": {
+          "default_roaming_config_equal": true,
+          "dolphin_registry_equal": true,
+          "cache_metadata_changes": {
+            "NVIDIA\\DXCache": {
+              "field": ".files[106].modified_utc",
+              "left": "2026-09-13T19:38:20.3280000Z",
+              "right": "2026-09-13T19:46:08.6000000Z"
+            }
+          }
+        },
+        "stable_path_firewall_rules_before": [
+          {
+            "action": "Allow",
+            "enabled": "True",
+            "display_name": "dolphin.exe",
+            "profile": "Public",
+            "direction": "Inbound",
+            "name": "TCP Query User{DF383576-0C16-4E05-9635-96D5842E50A2}C:\\users\\gaing\\documents\\github\\melee-decomp\\research\\target-test\\local\\dolphin-stable\\5.0-21460-7a9841c8\\dolphin.exe",
+            "addresses": [
+              {
+                "LocalAddress": "Any",
+                "RemoteAddress": "Any"
+              }
+            ],
+            "ports": [
+              {
+                "Protocol": "TCP",
+                "LocalPort": "Any",
+                "RemotePort": "Any"
+              }
+            ],
+            "program": "C:\\users\\gaing\\documents\\github\\melee-decomp\\research\\target-test\\local\\dolphin-stable\\5.0-21460-7a9841c8\\dolphin.exe"
+          },
+          {
+            "action": "Allow",
+            "enabled": "True",
+            "display_name": "dolphin.exe",
+            "profile": "Public",
+            "direction": "Inbound",
+            "name": "UDP Query User{CBF1F221-9CA4-40C5-8C7E-0AEF3287E5B5}C:\\users\\gaing\\documents\\github\\melee-decomp\\research\\target-test\\local\\dolphin-stable\\5.0-21460-7a9841c8\\dolphin.exe",
+            "addresses": [
+              {
+                "LocalAddress": "Any",
+                "RemoteAddress": "Any"
+              }
+            ],
+            "ports": [
+              {
+                "Protocol": "UDP",
+                "LocalPort": "Any",
+                "RemotePort": "Any"
+              }
+            ],
+            "program": "C:\\users\\gaing\\documents\\github\\melee-decomp\\research\\target-test\\local\\dolphin-stable\\5.0-21460-7a9841c8\\dolphin.exe"
+          }
+        ],
+        "stable_path_firewall_rules_after": [
+          {
+            "action": "Allow",
+            "enabled": "True",
+            "display_name": "dolphin.exe",
+            "profile": "Public",
+            "direction": "Inbound",
+            "name": "TCP Query User{DF383576-0C16-4E05-9635-96D5842E50A2}C:\\users\\gaing\\documents\\github\\melee-decomp\\research\\target-test\\local\\dolphin-stable\\5.0-21460-7a9841c8\\dolphin.exe",
+            "addresses": [
+              {
+                "LocalAddress": "Any",
+                "RemoteAddress": "Any"
+              }
+            ],
+            "ports": [
+              {
+                "Protocol": "TCP",
+                "LocalPort": "Any",
+                "RemotePort": "Any"
+              }
+            ],
+            "program": "C:\\users\\gaing\\documents\\github\\melee-decomp\\research\\target-test\\local\\dolphin-stable\\5.0-21460-7a9841c8\\dolphin.exe"
+          },
+          {
+            "action": "Allow",
+            "enabled": "True",
+            "display_name": "dolphin.exe",
+            "profile": "Public",
+            "direction": "Inbound",
+            "name": "UDP Query User{CBF1F221-9CA4-40C5-8C7E-0AEF3287E5B5}C:\\users\\gaing\\documents\\github\\melee-decomp\\research\\target-test\\local\\dolphin-stable\\5.0-21460-7a9841c8\\dolphin.exe",
+            "addresses": [
+              {
+                "LocalAddress": "Any",
+                "RemoteAddress": "Any"
+              }
+            ],
+            "ports": [
+              {
+                "Protocol": "UDP",
+                "LocalPort": "Any",
+                "RemotePort": "Any"
+              }
+            ],
+            "program": "C:\\users\\gaing\\documents\\github\\melee-decomp\\research\\target-test\\local\\dolphin-stable\\5.0-21460-7a9841c8\\dolphin.exe"
+          }
+        ]
+      },
+      "rows": 446,
+      "joint_snapshots": 97,
+      "part_counts": [
+        46
+      ],
+      "main_joint_counts": [
+        46
+      ],
+      "active_bindings": [
+        {
+          "tick": 157,
+          "hitbox": 0,
+          "state": 2,
+          "part_index": 15
+        },
+        {
+          "tick": 157,
+          "hitbox": 1,
+          "state": 2,
+          "part_index": 4
+        },
+        {
+          "tick": 158,
+          "hitbox": 0,
+          "state": 3,
+          "part_index": 15
+        },
+        {
+          "tick": 158,
+          "hitbox": 1,
+          "state": 3,
+          "part_index": 4
+        },
+        {
+          "tick": 159,
+          "hitbox": 0,
+          "state": 3,
+          "part_index": 15
+        },
+        {
+          "tick": 159,
+          "hitbox": 1,
+          "state": 3,
+          "part_index": 4
+        },
+        {
+          "tick": 160,
+          "hitbox": 0,
+          "state": 3,
+          "part_index": 15
+        },
+        {
+          "tick": 160,
+          "hitbox": 1,
+          "state": 3,
+          "part_index": 4
+        },
+        {
+          "tick": 161,
+          "hitbox": 0,
+          "state": 3,
+          "part_index": 15
+        },
+        {
+          "tick": 161,
+          "hitbox": 1,
+          "state": 3,
+          "part_index": 4
+        },
+        {
+          "tick": 163,
+          "hitbox": 0,
+          "state": 2,
+          "part_index": 15
+        },
+        {
+          "tick": 163,
+          "hitbox": 1,
+          "state": 2,
+          "part_index": 4
+        },
+        {
+          "tick": 164,
+          "hitbox": 0,
+          "state": 3,
+          "part_index": 15
+        },
+        {
+          "tick": 164,
+          "hitbox": 1,
+          "state": 3,
+          "part_index": 4
+        },
+        {
+          "tick": 165,
+          "hitbox": 0,
+          "state": 3,
+          "part_index": 15
+        },
+        {
+          "tick": 165,
+          "hitbox": 1,
+          "state": 3,
+          "part_index": 4
+        },
+        {
+          "tick": 167,
+          "hitbox": 0,
+          "state": 2,
+          "part_index": 15
+        },
+        {
+          "tick": 167,
+          "hitbox": 1,
+          "state": 2,
+          "part_index": 4
+        },
+        {
+          "tick": 168,
+          "hitbox": 0,
+          "state": 3,
+          "part_index": 15
+        },
+        {
+          "tick": 168,
+          "hitbox": 1,
+          "state": 3,
+          "part_index": 4
+        },
+        {
+          "tick": 169,
+          "hitbox": 0,
+          "state": 3,
+          "part_index": 15
+        },
+        {
+          "tick": 169,
+          "hitbox": 1,
+          "state": 3,
+          "part_index": 4
+        }
+      ],
+      "retained_field_difference": null,
+      "old_packet_stream_difference": null,
+      "new_memory_read_pairs": 4947,
+      "outcome": 6,
+      "completed_outcome_tick": 447,
+      "exported_match_frame": 322,
+      "scope": "Joint reads plus Null host output/logging are a combined intervention. Full original retained stream matches; this is not uninstrumented or full-state parity.",
+      "pause_ms": 100,
+      "command_windows": "& .\\research\\target-test\\scripts\\run_gdb_joint_bindings_v1.ps1 -Trial joint-bindings-02 -Connected -FixedRTC -CPUCore 1 -MovieName pichu-route-aligned-v1.dtm -Count 500 -PauseMs 100 -MaxSeconds 600 -StopWaitSeconds 120"
+    }
+  },
+  "raw_joint_repeat_difference": null,
+  "v2_projection_repeat_difference": null,
+  "v1_backward_comparison_difference": null,
+  "primary_hitbox_bindings_resolved": 22,
+  "active_part_indices": [
+    4,
+    15
+  ],
+  "identity_count": 102,
+  "field_patterns": 138,
+  "field_inventory": {
+    "samples/*/master": {
+      "dispositions": [
+        {
+          "kind": "bits",
+          "bytes": 272
+        }
+      ],
+      "occurrences": 446
+    },
+    "samples/*/copy": {
+      "dispositions": [
+        {
+          "kind": "bits",
+          "bytes": 272
+        }
+      ],
+      "occurrences": 446
+    },
+    "samples/*/game": {
+      "dispositions": [
+        {
+          "kind": "bits",
+          "bytes": 272
+        }
+      ],
+      "occurrences": 446
+    },
+    "samples/*/finish": {
+      "dispositions": [
+        {
+          "kind": "bits",
+          "bytes": 12
+        }
+      ],
+      "occurrences": 446
+    },
+    "samples/*/rng": {
+      "dispositions": [
+        {
+          "kind": "bits",
+          "bytes": 4
+        }
+      ],
+      "occurrences": 446
+    },
+    "samples/*/route": {
+      "dispositions": [
+        {
+          "kind": "bits",
+          "bytes": 6
+        }
+      ],
+      "occurrences": 446
+    },
+    "samples/*/scene_after": {
+      "dispositions": [
+        {
+          "kind": "scalar",
+          "type": "int"
+        }
+      ],
+      "occurrences": 446
+    },
+    "samples/*/gameplay/fighter/action": {
+      "dispositions": [
+        {
+          "kind": "bits",
+          "bytes": 4
+        }
+      ],
+      "occurrences": 446
+    },
+    "samples/*/gameplay/fighter/velocity": {
+      "dispositions": [
+        {
+          "kind": "bits",
+          "bytes": 12
+        }
+      ],
+      "occurrences": 446
+    },
+    "samples/*/gameplay/fighter/animation": {
+      "dispositions": [
+        {
+          "kind": "bits",
+          "bytes": 4
+        }
+      ],
+      "occurrences": 446
+    },
+    "samples/*/gameplay/fighter/controller": {
+      "dispositions": [
+        {
+          "kind": "bits",
+          "bytes": 1
+        }
+      ],
+      "occurrences": 446
+    },
+    "samples/*/gameplay/fighter/kind": {
+      "dispositions": [
+        {
+          "kind": "bits",
+          "bytes": 4
+        }
+      ],
+      "occurrences": 446
+    },
+    "samples/*/gameplay/fighter/position": {
+      "dispositions": [
+        {
+          "kind": "bits",
+          "bytes": 12
+        }
+      ],
+      "occurrences": 446
+    },
+    "samples/*/gameplay/fighter_pointer": {
+      "dispositions": [
+        {
+          "kind": "reference",
+          "mode": "dynamic"
+        }
+      ],
+      "occurrences": 446
+    },
+    "samples/*/gameplay/entity_address": {
+      "dispositions": [
+        {
+          "kind": "reference",
+          "mode": "dynamic"
+        }
+      ],
+      "occurrences": 446
+    },
+    "samples/*/gameplay/player": {
+      "dispositions": [
+        {
+          "kind": "bits",
+          "bytes": 16
+        }
+      ],
+      "occurrences": 446
+    },
+    "samples/*/gameplay/control/input": {
+      "dispositions": [
+        {
+          "kind": "bits",
+          "bytes": 80
+        }
+      ],
+      "occurrences": 446
+    },
+    "samples/*/gameplay/control/flags": {
+      "dispositions": [
+        {
+          "kind": "bits",
+          "bytes": 16
+        }
+      ],
+      "occurrences": 446
+    },
+    "samples/*/gameplay/control/input_callback": {
+      "dispositions": [
+        {
+          "kind": "reference",
+          "mode": "code"
+        }
+      ],
+      "occurrences": 446
+    },
+    "samples/*/gameplay/gobj": {
+      "dispositions": [
+        {
+          "kind": "segmented_bits",
+          "bytes": 56,
+          "references": {
+            "8": "dynamic",
+            "12": "dynamic",
+            "16": "dynamic",
+            "20": "dynamic",
+            "28": "code",
+            "40": "dynamic",
+            "44": "dynamic",
+            "48": "code"
+          },
+          "excluded": {
+            "24": "process",
+            "52": "unknown_gobj"
+          }
+        }
+      ],
+      "occurrences": 446
+    },
+    "samples/*/gameplay/gobj_pointer": {
+      "dispositions": [
+        {
+          "kind": "reference",
+          "mode": "dynamic"
+        }
+      ],
+      "occurrences": 446
+    },
+    "samples/*/gameplay/fighter_header": {
+      "dispositions": [
+        {
+          "kind": "segmented_bits",
+          "bytes": 16,
+          "references": {
+            "0": "dynamic"
+          },
+          "excluded": {}
+        }
+      ],
+      "occurrences": 446
+    },
+    "samples/*/gameplay/targets": {
+      "dispositions": [
+        {
+          "kind": "bits",
+          "bytes": 4
+        }
+      ],
+      "occurrences": 446
+    },
+    "samples/*/gameplay/match": {
+      "dispositions": [
+        {
+          "kind": "segmented_bits",
+          "bytes": 48,
+          "references": {
+            "28": "data",
+            "32": "data"
+          },
+          "excluded": {}
+        }
+      ],
+      "occurrences": 446
+    },
+    "samples/*/gameplay/stage": {
+      "dispositions": [
+        {
+          "kind": "bits",
+          "bytes": 4
+        }
+      ],
+      "occurrences": 446
+    },
+    "samples/*/before": {
+      "dispositions": [
+        {
+          "kind": "bits",
+          "bytes": 12
+        }
+      ],
+      "occurrences": 446
+    },
+    "samples/*/rng_before": {
+      "dispositions": [
+        {
+          "kind": "bits",
+          "bytes": 4
+        }
+      ],
+      "occurrences": 446
+    },
+    "samples/*/raw": {
+      "dispositions": [
+        {
+          "kind": "bits",
+          "bytes": 48
+        }
+      ],
+      "occurrences": 446
+    },
+    "samples/*/msr": {
+      "dispositions": [
+        {
+          "kind": "bits",
+          "bytes": 4
+        }
+      ],
+      "occurrences": 446
+    },
+    "samples/*/scene_before": {
+      "dispositions": [
+        {
+          "kind": "scalar",
+          "type": "int"
+        }
+      ],
+      "occurrences": 446
+    },
+    "samples/*/repeat_reads_equal": {
+      "dispositions": [
+        {
+          "kind": "scalar",
+          "type": "bool"
+        }
+      ],
+      "occurrences": 446
+    },
+    "samples/*/selected_register": {
+      "dispositions": [
+        {
+          "kind": "reference",
+          "mode": "dynamic"
+        }
+      ],
+      "occurrences": 446
+    },
+    "samples/*/selected_address": {
+      "dispositions": [
+        {
+          "kind": "reference",
+          "mode": "dynamic"
+        }
+      ],
+      "occurrences": 446
+    },
+    "samples/*/pad_lib": {
+      "dispositions": [
+        {
+          "kind": "segmented_bits",
+          "bytes": 52,
+          "references": {
+            "8": "dynamic",
+            "48": "dynamic"
+          },
+          "excluded": {}
+        }
+      ],
+      "occurrences": 446
+    },
+    "samples/*/consumed_lib": {
+      "dispositions": [
+        {
+          "kind": "segmented_bits",
+          "bytes": 12,
+          "references": {
+            "8": "dynamic"
+          },
+          "excluded": {}
+        }
+      ],
+      "occurrences": 446
+    },
+    "geometry_points/*/fighter_hit_capsules": {
+      "dispositions": [
+        {
+          "kind": "segmented_bits",
+          "bytes": 1248,
+          "references": {},
+          "excluded": {
+            "72": "inactive_hit_joint",
+            "308": "hit_owner",
+            "116": "hit_victim",
+            "124": "hit_victim",
+            "132": "hit_victim",
+            "140": "hit_victim",
+            "148": "hit_victim",
+            "156": "hit_victim",
+            "164": "hit_victim",
+            "172": "hit_victim",
+            "180": "hit_victim",
+            "188": "hit_victim",
+            "196": "hit_victim",
+            "204": "hit_victim",
+            "212": "hit_victim",
+            "220": "hit_victim",
+            "228": "hit_victim",
+            "236": "hit_victim",
+            "244": "hit_victim",
+            "252": "hit_victim",
+            "260": "hit_victim",
+            "268": "hit_victim",
+            "276": "hit_victim",
+            "284": "hit_victim",
+            "292": "hit_victim",
+            "300": "hit_victim",
+            "384": "inactive_hit_joint",
+            "620": "hit_owner",
+            "428": "hit_victim",
+            "436": "hit_victim",
+            "444": "hit_victim",
+            "452": "hit_victim",
+            "460": "hit_victim",
+            "468": "hit_victim",
+            "476": "hit_victim",
+            "484": "hit_victim",
+            "492": "hit_victim",
+            "500": "hit_victim",
+            "508": "hit_victim",
+            "516": "hit_victim",
+            "524": "hit_victim",
+            "532": "hit_victim",
+            "540": "hit_victim",
+            "548": "hit_victim",
+            "556": "hit_victim",
+            "564": "hit_victim",
+            "572": "hit_victim",
+            "580": "hit_victim",
+            "588": "hit_victim",
+            "596": "hit_victim",
+            "604": "hit_victim",
+            "612": "hit_victim",
+            "696": "inactive_hit_joint",
+            "932": "hit_owner",
+            "740": "hit_victim",
+            "748": "hit_victim",
+            "756": "hit_victim",
+            "764": "hit_victim",
+            "772": "hit_victim",
+            "780": "hit_victim",
+            "788": "hit_victim",
+            "796": "hit_victim",
+            "804": "hit_victim",
+            "812": "hit_victim",
+            "820": "hit_victim",
+            "828": "hit_victim",
+            "836": "hit_victim",
+            "844": "hit_victim",
+            "852": "hit_victim",
+            "860": "hit_victim",
+            "868": "hit_victim",
+            "876": "hit_victim",
+            "884": "hit_victim",
+            "892": "hit_victim",
+            "900": "hit_victim",
+            "908": "hit_victim",
+            "916": "hit_victim",
+            "924": "hit_victim",
+            "1008": "inactive_hit_joint",
+            "1244": "hit_owner",
+            "1052": "hit_victim",
+            "1060": "hit_victim",
+            "1068": "hit_victim",
+            "1076": "hit_victim",
+            "1084": "hit_victim",
+            "1092": "hit_victim",
+            "1100": "hit_victim",
+            "1108": "hit_victim",
+            "1116": "hit_victim",
+            "1124": "hit_victim",
+            "1132": "hit_victim",
+            "1140": "hit_victim",
+            "1148": "hit_victim",
+            "1156": "hit_victim",
+            "1164": "hit_victim",
+            "1172": "hit_victim",
+            "1180": "hit_victim",
+            "1188": "hit_victim",
+            "1196": "hit_victim",
+            "1204": "hit_victim",
+            "1212": "hit_victim",
+            "1220": "hit_victim",
+            "1228": "hit_victim",
+            "1236": "hit_victim"
+          }
+        },
+        {
+          "kind": "segmented_bits",
+          "bytes": 1248,
+          "references": {
+            "72": "dynamic",
+            "384": "dynamic"
+          },
+          "excluded": {
+            "308": "hit_owner",
+            "116": "hit_victim",
+            "124": "hit_victim",
+            "132": "hit_victim",
+            "140": "hit_victim",
+            "148": "hit_victim",
+            "156": "hit_victim",
+            "164": "hit_victim",
+            "172": "hit_victim",
+            "180": "hit_victim",
+            "188": "hit_victim",
+            "196": "hit_victim",
+            "204": "hit_victim",
+            "212": "hit_victim",
+            "220": "hit_victim",
+            "228": "hit_victim",
+            "236": "hit_victim",
+            "244": "hit_victim",
+            "252": "hit_victim",
+            "260": "hit_victim",
+            "268": "hit_victim",
+            "276": "hit_victim",
+            "284": "hit_victim",
+            "292": "hit_victim",
+            "300": "hit_victim",
+            "620": "hit_owner",
+            "428": "hit_victim",
+            "436": "hit_victim",
+            "444": "hit_victim",
+            "452": "hit_victim",
+            "460": "hit_victim",
+            "468": "hit_victim",
+            "476": "hit_victim",
+            "484": "hit_victim",
+            "492": "hit_victim",
+            "500": "hit_victim",
+            "508": "hit_victim",
+            "516": "hit_victim",
+            "524": "hit_victim",
+            "532": "hit_victim",
+            "540": "hit_victim",
+            "548": "hit_victim",
+            "556": "hit_victim",
+            "564": "hit_victim",
+            "572": "hit_victim",
+            "580": "hit_victim",
+            "588": "hit_victim",
+            "596": "hit_victim",
+            "604": "hit_victim",
+            "612": "hit_victim",
+            "696": "inactive_hit_joint",
+            "932": "hit_owner",
+            "740": "hit_victim",
+            "748": "hit_victim",
+            "756": "hit_victim",
+            "764": "hit_victim",
+            "772": "hit_victim",
+            "780": "hit_victim",
+            "788": "hit_victim",
+            "796": "hit_victim",
+            "804": "hit_victim",
+            "812": "hit_victim",
+            "820": "hit_victim",
+            "828": "hit_victim",
+            "836": "hit_victim",
+            "844": "hit_victim",
+            "852": "hit_victim",
+            "860": "hit_victim",
+            "868": "hit_victim",
+            "876": "hit_victim",
+            "884": "hit_victim",
+            "892": "hit_victim",
+            "900": "hit_victim",
+            "908": "hit_victim",
+            "916": "hit_victim",
+            "924": "hit_victim",
+            "1008": "inactive_hit_joint",
+            "1244": "hit_owner",
+            "1052": "hit_victim",
+            "1060": "hit_victim",
+            "1068": "hit_victim",
+            "1076": "hit_victim",
+            "1084": "hit_victim",
+            "1092": "hit_victim",
+            "1100": "hit_victim",
+            "1108": "hit_victim",
+            "1116": "hit_victim",
+            "1124": "hit_victim",
+            "1132": "hit_victim",
+            "1140": "hit_victim",
+            "1148": "hit_victim",
+            "1156": "hit_victim",
+            "1164": "hit_victim",
+            "1172": "hit_victim",
+            "1180": "hit_victim",
+            "1188": "hit_victim",
+            "1196": "hit_victim",
+            "1204": "hit_victim",
+            "1212": "hit_victim",
+            "1220": "hit_victim",
+            "1228": "hit_victim",
+            "1236": "hit_victim"
+          }
+        }
+      ],
+      "occurrences": 97
+    },
+    "geometry_points/*/fighter_ground_air": {
+      "dispositions": [
+        {
+          "kind": "bits",
+          "bytes": 4
+        }
+      ],
+      "occurrences": 97
+    },
+    "geometry_points/*/fighter_facing": {
+      "dispositions": [
+        {
+          "kind": "bits",
+          "bytes": 8
+        }
+      ],
+      "occurrences": 97
+    },
+    "geometry_points/*/fighter_pointer": {
+      "dispositions": [
+        {
+          "kind": "reference",
+          "mode": "dynamic"
+        }
+      ],
+      "occurrences": 97
+    },
+    "geometry_points/*/stage_target_slots": {
+      "dispositions": [
+        {
+          "kind": "segmented_bits",
+          "bytes": 84,
+          "references": {
+            "0": "dynamic",
+            "4": "dynamic",
+            "8": "dynamic",
+            "12": "dynamic",
+            "16": "dynamic",
+            "20": "dynamic",
+            "24": "dynamic",
+            "28": "dynamic",
+            "32": "dynamic",
+            "36": "dynamic",
+            "40": "dynamic",
+            "44": "dynamic",
+            "48": "dynamic",
+            "52": "dynamic",
+            "56": "dynamic",
+            "60": "dynamic",
+            "64": "dynamic",
+            "68": "dynamic",
+            "72": "dynamic",
+            "76": "dynamic",
+            "80": "dynamic"
+          },
+          "excluded": {}
+        }
+      ],
+      "occurrences": 97
+    },
+    "geometry_points/*/items/*/item_pointer": {
+      "dispositions": [
+        {
+          "kind": "reference",
+          "mode": "dynamic"
+        }
+      ],
+      "occurrences": 945
+    },
+    "geometry_points/*/items/*/gobj_pointer": {
+      "dispositions": [
+        {
+          "kind": "reference",
+          "mode": "dynamic"
+        }
+      ],
+      "occurrences": 945
+    },
+    "geometry_points/*/items/*/gobj": {
+      "dispositions": [
+        {
+          "kind": "segmented_bits",
+          "bytes": 56,
+          "references": {
+            "8": "dynamic",
+            "12": "dynamic",
+            "16": "dynamic",
+            "20": "dynamic",
+            "28": "code",
+            "40": "dynamic",
+            "44": "dynamic",
+            "48": "code"
+          },
+          "excluded": {
+            "24": "process",
+            "52": "unknown_gobj"
+          }
+        }
+      ],
+      "occurrences": 945
+    },
+    "geometry_points/*/items/*/item_header": {
+      "dispositions": [
+        {
+          "kind": "segmented_bits",
+          "bytes": 88,
+          "references": {
+            "0": "dynamic",
+            "4": "dynamic"
+          },
+          "excluded": {}
+        }
+      ],
+      "occurrences": 945
+    },
+    "geometry_points/*/items/*/target_joint": {
+      "dispositions": [
+        {
+          "kind": "reference",
+          "mode": "dynamic"
+        }
+      ],
+      "occurrences": 902
+    },
+    "geometry_points/*/items/*/hurt_capsules": {
+      "dispositions": [
+        {
+          "kind": "segmented_bits",
+          "bytes": 140,
+          "references": {
+            "36": "dynamic"
+          },
+          "excluded": {
+            "104": "unused_hurt_joint"
+          }
+        }
+      ],
+      "occurrences": 902
+    },
+    "geometry_points/*/list_table_pointer": {
+      "dispositions": [
+        {
+          "kind": "reference",
+          "mode": "dynamic"
+        }
+      ],
+      "occurrences": 97
+    },
+    "geometry_points/*/list_head_pointer": {
+      "dispositions": [
+        {
+          "kind": "reference",
+          "mode": "dynamic"
+        }
+      ],
+      "occurrences": 97
+    },
+    "geometry_points/*/tick": {
+      "dispositions": [
+        {
+          "kind": "scalar",
+          "type": "int"
+        }
+      ],
+      "occurrences": 97
+    },
+    "geometry_points/*/event_range": {
+      "dispositions": [
+        {
+          "kind": "excluded",
+          "reason": "packet_range"
+        }
+      ],
+      "occurrences": 97
+    },
+    "damage_points/*/route": {
+      "dispositions": [
+        {
+          "kind": "bits",
+          "bytes": 6
+        }
+      ],
+      "occurrences": 20
+    },
+    "damage_points/*/targets": {
+      "dispositions": [
+        {
+          "kind": "bits",
+          "bytes": 4
+        }
+      ],
+      "occurrences": 20
+    },
+    "damage_points/*/counters": {
+      "dispositions": [
+        {
+          "kind": "bits",
+          "bytes": 12
+        }
+      ],
+      "occurrences": 20
+    },
+    "damage_points/*/label": {
+      "dispositions": [
+        {
+          "kind": "scalar",
+          "type": "str"
+        }
+      ],
+      "occurrences": 20
+    },
+    "damage_points/*/pc": {
+      "dispositions": [
+        {
+          "kind": "reference",
+          "mode": "code"
+        }
+      ],
+      "occurrences": 20
+    },
+    "damage_points/*/match": {
+      "dispositions": [
+        {
+          "kind": "segmented_bits",
+          "bytes": 48,
+          "references": {
+            "28": "data",
+            "32": "data"
+          },
+          "excluded": {}
+        }
+      ],
+      "occurrences": 20
+    },
+    "damage_points/*/event_range": {
+      "dispositions": [
+        {
+          "kind": "excluded",
+          "reason": "packet_range"
+        }
+      ],
+      "occurrences": 20
+    },
+    "damage_points/*/stage_flags": {
+      "dispositions": [
+        {
+          "kind": "bits",
+          "bytes": 4
+        }
+      ],
+      "occurrences": 20
+    },
+    "damage_points/*/lr": {
+      "dispositions": [
+        {
+          "kind": "reference",
+          "mode": "code"
+        }
+      ],
+      "occurrences": 20
+    },
+    "damage_points/*/r3": {
+      "dispositions": [
+        {
+          "kind": "reference",
+          "mode": "dynamic"
+        },
+        {
+          "kind": "bits",
+          "bytes": 4
+        }
+      ],
+      "occurrences": 20
+    },
+    "damage_geometry/*/point_index": {
+      "dispositions": [
+        {
+          "kind": "scalar",
+          "type": "int"
+        }
+      ],
+      "occurrences": 10
+    },
+    "damage_geometry/*/item/item_pointer": {
+      "dispositions": [
+        {
+          "kind": "reference",
+          "mode": "dynamic"
+        }
+      ],
+      "occurrences": 10
+    },
+    "damage_geometry/*/item/gobj_pointer": {
+      "dispositions": [
+        {
+          "kind": "reference",
+          "mode": "dynamic"
+        }
+      ],
+      "occurrences": 10
+    },
+    "damage_geometry/*/item/gobj": {
+      "dispositions": [
+        {
+          "kind": "segmented_bits",
+          "bytes": 56,
+          "references": {
+            "8": "dynamic",
+            "12": "dynamic",
+            "16": "dynamic",
+            "20": "dynamic",
+            "28": "code",
+            "40": "dynamic",
+            "44": "dynamic",
+            "48": "code"
+          },
+          "excluded": {
+            "24": "process",
+            "52": "unknown_gobj"
+          }
+        }
+      ],
+      "occurrences": 10
+    },
+    "damage_geometry/*/item/item_header": {
+      "dispositions": [
+        {
+          "kind": "segmented_bits",
+          "bytes": 88,
+          "references": {
+            "0": "dynamic",
+            "4": "dynamic"
+          },
+          "excluded": {}
+        }
+      ],
+      "occurrences": 10
+    },
+    "damage_geometry/*/item/target_joint": {
+      "dispositions": [
+        {
+          "kind": "reference",
+          "mode": "dynamic"
+        }
+      ],
+      "occurrences": 10
+    },
+    "damage_geometry/*/item/hurt_capsules": {
+      "dispositions": [
+        {
+          "kind": "segmented_bits",
+          "bytes": 140,
+          "references": {
+            "36": "dynamic"
+          },
+          "excluded": {
+            "104": "unused_hurt_joint"
+          }
+        }
+      ],
+      "occurrences": 10
+    },
+    "damage_geometry/*/event_range": {
+      "dispositions": [
+        {
+          "kind": "excluded",
+          "reason": "packet_range"
+        }
+      ],
+      "occurrences": 10
+    },
+    "boundary_points/*/tick": {
+      "dispositions": [
+        {
+          "kind": "scalar",
+          "type": "int"
+        }
+      ],
+      "occurrences": 446
+    },
+    "boundary_points/*/stage_flags": {
+      "dispositions": [
+        {
+          "kind": "bits",
+          "bytes": 4
+        }
+      ],
+      "occurrences": 446
+    },
+    "boundary_points/*/stock_stats": {
+      "dispositions": [
+        {
+          "kind": "bits",
+          "bytes": 8
+        }
+      ],
+      "occurrences": 446
+    },
+    "boundary_points/*/event_range": {
+      "dispositions": [
+        {
+          "kind": "excluded",
+          "reason": "packet_range"
+        }
+      ],
+      "occurrences": 446
+    },
+    "terminal_points/*/route": {
+      "dispositions": [
+        {
+          "kind": "bits",
+          "bytes": 6
+        }
+      ],
+      "occurrences": 5
+    },
+    "terminal_points/*/targets": {
+      "dispositions": [
+        {
+          "kind": "bits",
+          "bytes": 4
+        }
+      ],
+      "occurrences": 5
+    },
+    "terminal_points/*/counters": {
+      "dispositions": [
+        {
+          "kind": "bits",
+          "bytes": 12
+        }
+      ],
+      "occurrences": 5
+    },
+    "terminal_points/*/label": {
+      "dispositions": [
+        {
+          "kind": "scalar",
+          "type": "str"
+        }
+      ],
+      "occurrences": 5
+    },
+    "terminal_points/*/pc": {
+      "dispositions": [
+        {
+          "kind": "reference",
+          "mode": "code"
+        }
+      ],
+      "occurrences": 5
+    },
+    "terminal_points/*/match": {
+      "dispositions": [
+        {
+          "kind": "segmented_bits",
+          "bytes": 48,
+          "references": {
+            "28": "data",
+            "32": "data"
+          },
+          "excluded": {}
+        }
+      ],
+      "occurrences": 5
+    },
+    "terminal_points/*/event_range": {
+      "dispositions": [
+        {
+          "kind": "excluded",
+          "reason": "packet_range"
+        }
+      ],
+      "occurrences": 5
+    },
+    "terminal_points/*/stock_stats": {
+      "dispositions": [
+        {
+          "kind": "bits",
+          "bytes": 8
+        }
+      ],
+      "occurrences": 5
+    },
+    "terminal_points/*/lr": {
+      "dispositions": [
+        {
+          "kind": "reference",
+          "mode": "code"
+        }
+      ],
+      "occurrences": 5
+    },
+    "terminal_points/*/r3": {
+      "dispositions": [
+        {
+          "kind": "excluded",
+          "reason": "register"
+        },
+        {
+          "kind": "bits",
+          "bytes": 4
+        }
+      ],
+      "occurrences": 5
+    },
+    "terminal_samples/*/tick": {
+      "dispositions": [
+        {
+          "kind": "scalar",
+          "type": "int"
+        }
+      ],
+      "occurrences": 1
+    },
+    "terminal_samples/*/row/master": {
+      "dispositions": [
+        {
+          "kind": "bits",
+          "bytes": 272
+        }
+      ],
+      "occurrences": 1
+    },
+    "terminal_samples/*/row/copy": {
+      "dispositions": [
+        {
+          "kind": "bits",
+          "bytes": 272
+        }
+      ],
+      "occurrences": 1
+    },
+    "terminal_samples/*/row/game": {
+      "dispositions": [
+        {
+          "kind": "bits",
+          "bytes": 272
+        }
+      ],
+      "occurrences": 1
+    },
+    "terminal_samples/*/row/finish": {
+      "dispositions": [
+        {
+          "kind": "bits",
+          "bytes": 12
+        }
+      ],
+      "occurrences": 1
+    },
+    "terminal_samples/*/row/rng": {
+      "dispositions": [
+        {
+          "kind": "bits",
+          "bytes": 4
+        }
+      ],
+      "occurrences": 1
+    },
+    "terminal_samples/*/row/route": {
+      "dispositions": [
+        {
+          "kind": "bits",
+          "bytes": 6
+        }
+      ],
+      "occurrences": 1
+    },
+    "terminal_samples/*/row/scene_after": {
+      "dispositions": [
+        {
+          "kind": "scalar",
+          "type": "int"
+        }
+      ],
+      "occurrences": 1
+    },
+    "terminal_samples/*/row/gameplay/fighter/action": {
+      "dispositions": [
+        {
+          "kind": "bits",
+          "bytes": 4
+        }
+      ],
+      "occurrences": 1
+    },
+    "terminal_samples/*/row/gameplay/fighter/velocity": {
+      "dispositions": [
+        {
+          "kind": "bits",
+          "bytes": 12
+        }
+      ],
+      "occurrences": 1
+    },
+    "terminal_samples/*/row/gameplay/fighter/animation": {
+      "dispositions": [
+        {
+          "kind": "bits",
+          "bytes": 4
+        }
+      ],
+      "occurrences": 1
+    },
+    "terminal_samples/*/row/gameplay/fighter/controller": {
+      "dispositions": [
+        {
+          "kind": "bits",
+          "bytes": 1
+        }
+      ],
+      "occurrences": 1
+    },
+    "terminal_samples/*/row/gameplay/fighter/kind": {
+      "dispositions": [
+        {
+          "kind": "bits",
+          "bytes": 4
+        }
+      ],
+      "occurrences": 1
+    },
+    "terminal_samples/*/row/gameplay/fighter/position": {
+      "dispositions": [
+        {
+          "kind": "bits",
+          "bytes": 12
+        }
+      ],
+      "occurrences": 1
+    },
+    "terminal_samples/*/row/gameplay/fighter_pointer": {
+      "dispositions": [
+        {
+          "kind": "reference",
+          "mode": "dynamic"
+        }
+      ],
+      "occurrences": 1
+    },
+    "terminal_samples/*/row/gameplay/entity_address": {
+      "dispositions": [
+        {
+          "kind": "reference",
+          "mode": "dynamic"
+        }
+      ],
+      "occurrences": 1
+    },
+    "terminal_samples/*/row/gameplay/player": {
+      "dispositions": [
+        {
+          "kind": "bits",
+          "bytes": 16
+        }
+      ],
+      "occurrences": 1
+    },
+    "terminal_samples/*/row/gameplay/control/input": {
+      "dispositions": [
+        {
+          "kind": "bits",
+          "bytes": 80
+        }
+      ],
+      "occurrences": 1
+    },
+    "terminal_samples/*/row/gameplay/control/flags": {
+      "dispositions": [
+        {
+          "kind": "bits",
+          "bytes": 16
+        }
+      ],
+      "occurrences": 1
+    },
+    "terminal_samples/*/row/gameplay/control/input_callback": {
+      "dispositions": [
+        {
+          "kind": "reference",
+          "mode": "code"
+        }
+      ],
+      "occurrences": 1
+    },
+    "terminal_samples/*/row/gameplay/gobj": {
+      "dispositions": [
+        {
+          "kind": "segmented_bits",
+          "bytes": 56,
+          "references": {
+            "8": "dynamic",
+            "12": "dynamic",
+            "16": "dynamic",
+            "20": "dynamic",
+            "28": "code",
+            "40": "dynamic",
+            "44": "dynamic",
+            "48": "code"
+          },
+          "excluded": {
+            "24": "process",
+            "52": "unknown_gobj"
+          }
+        }
+      ],
+      "occurrences": 1
+    },
+    "terminal_samples/*/row/gameplay/gobj_pointer": {
+      "dispositions": [
+        {
+          "kind": "reference",
+          "mode": "dynamic"
+        }
+      ],
+      "occurrences": 1
+    },
+    "terminal_samples/*/row/gameplay/fighter_header": {
+      "dispositions": [
+        {
+          "kind": "segmented_bits",
+          "bytes": 16,
+          "references": {
+            "0": "dynamic"
+          },
+          "excluded": {}
+        }
+      ],
+      "occurrences": 1
+    },
+    "terminal_samples/*/row/gameplay/targets": {
+      "dispositions": [
+        {
+          "kind": "bits",
+          "bytes": 4
+        }
+      ],
+      "occurrences": 1
+    },
+    "terminal_samples/*/row/gameplay/match": {
+      "dispositions": [
+        {
+          "kind": "segmented_bits",
+          "bytes": 48,
+          "references": {
+            "28": "data",
+            "32": "data"
+          },
+          "excluded": {}
+        }
+      ],
+      "occurrences": 1
+    },
+    "terminal_samples/*/row/gameplay/stage": {
+      "dispositions": [
+        {
+          "kind": "bits",
+          "bytes": 4
+        }
+      ],
+      "occurrences": 1
+    },
+    "terminal_samples/*/stock_stats": {
+      "dispositions": [
+        {
+          "kind": "bits",
+          "bytes": 8
+        }
+      ],
+      "occurrences": 1
+    },
+    "terminal_samples/*/row_event_range": {
+      "dispositions": [
+        {
+          "kind": "excluded",
+          "reason": "packet_range"
+        }
+      ],
+      "occurrences": 1
+    },
+    "terminal_samples/*/event_range": {
+      "dispositions": [
+        {
+          "kind": "excluded",
+          "reason": "packet_range"
+        }
+      ],
+      "occurrences": 1
+    },
+    "export_points/*/route": {
+      "dispositions": [
+        {
+          "kind": "bits",
+          "bytes": 6
+        }
+      ],
+      "occurrences": 2
+    },
+    "export_points/*/targets": {
+      "dispositions": [
+        {
+          "kind": "bits",
+          "bytes": 4
+        }
+      ],
+      "occurrences": 2
+    },
+    "export_points/*/counters": {
+      "dispositions": [
+        {
+          "kind": "bits",
+          "bytes": 12
+        }
+      ],
+      "occurrences": 2
+    },
+    "export_points/*/label": {
+      "dispositions": [
+        {
+          "kind": "scalar",
+          "type": "str"
+        }
+      ],
+      "occurrences": 2
+    },
+    "export_points/*/pc": {
+      "dispositions": [
+        {
+          "kind": "reference",
+          "mode": "code"
+        }
+      ],
+      "occurrences": 2
+    },
+    "export_points/*/match": {
+      "dispositions": [
+        {
+          "kind": "segmented_bits",
+          "bytes": 48,
+          "references": {
+            "28": "data",
+            "32": "data"
+          },
+          "excluded": {}
+        }
+      ],
+      "occurrences": 2
+    },
+    "export_points/*/event_range": {
+      "dispositions": [
+        {
+          "kind": "excluded",
+          "reason": "packet_range"
+        }
+      ],
+      "occurrences": 2
+    },
+    "export_points/*/stock_stats": {
+      "dispositions": [
+        {
+          "kind": "bits",
+          "bytes": 8
+        }
+      ],
+      "occurrences": 2
+    },
+    "export_points/*/pointer": {
+      "dispositions": [
+        {
+          "kind": "reference",
+          "mode": "data"
+        }
+      ],
+      "occurrences": 2
+    },
+    "export_points/*/rng": {
+      "dispositions": [
+        {
+          "kind": "bits",
+          "bytes": 4
+        }
+      ],
+      "occurrences": 2
+    },
+    "export_points/*/master": {
+      "dispositions": [
+        {
+          "kind": "bits",
+          "bytes": 272
+        }
+      ],
+      "occurrences": 2
+    },
+    "export_points/*/copy": {
+      "dispositions": [
+        {
+          "kind": "bits",
+          "bytes": 272
+        }
+      ],
+      "occurrences": 2
+    },
+    "export_points/*/game": {
+      "dispositions": [
+        {
+          "kind": "bits",
+          "bytes": 272
+        }
+      ],
+      "occurrences": 2
+    },
+    "export_points/*/exit_info": {
+      "dispositions": [
+        {
+          "kind": "bits",
+          "bytes": 8840
+        }
+      ],
+      "occurrences": 2
+    },
+    "joint_points/*/tick": {
+      "dispositions": [
+        {
+          "kind": "scalar",
+          "type": "int"
+        }
+      ],
+      "occurrences": 97
+    },
+    "joint_points/*/fighter_pointer": {
+      "dispositions": [
+        {
+          "kind": "reference",
+          "mode": "dynamic"
+        }
+      ],
+      "occurrences": 97
+    },
+    "joint_points/*/root_pointer": {
+      "dispositions": [
+        {
+          "kind": "reference",
+          "mode": "dynamic"
+        }
+      ],
+      "occurrences": 97
+    },
+    "joint_points/*/table_pointer": {
+      "dispositions": [
+        {
+          "kind": "reference",
+          "mode": "dynamic"
+        }
+      ],
+      "occurrences": 97
+    },
+    "joint_points/*/kind_table_pointer": {
+      "dispositions": [
+        {
+          "kind": "reference",
+          "mode": "dynamic"
+        }
+      ],
+      "occurrences": 97
+    },
+    "joint_points/*/descriptor": {
+      "dispositions": [
+        {
+          "kind": "segmented_bits",
+          "bytes": 12,
+          "references": {},
+          "excluded": {
+            "0": "part_mapping",
+            "4": "part_mapping"
+          }
+        }
+      ],
+      "occurrences": 97
+    },
+    "joint_points/*/parts_pointer": {
+      "dispositions": [
+        {
+          "kind": "reference",
+          "mode": "dynamic"
+        }
+      ],
+      "occurrences": 97
+    },
+    "joint_points/*/parts_count": {
+      "dispositions": [
+        {
+          "kind": "scalar",
+          "type": "int"
+        }
+      ],
+      "occurrences": 97
+    },
+    "joint_points/*/parts": {
+      "dispositions": [
+        {
+          "kind": "segmented_bits",
+          "bytes": 736,
+          "references": {
+            "0": "dynamic",
+            "16": "dynamic",
+            "32": "dynamic",
+            "48": "dynamic",
+            "64": "dynamic",
+            "80": "dynamic",
+            "96": "dynamic",
+            "112": "dynamic",
+            "128": "dynamic",
+            "144": "dynamic",
+            "160": "dynamic",
+            "176": "dynamic",
+            "192": "dynamic",
+            "208": "dynamic",
+            "224": "dynamic",
+            "240": "dynamic",
+            "256": "dynamic",
+            "272": "dynamic",
+            "288": "dynamic",
+            "304": "dynamic",
+            "320": "dynamic",
+            "336": "dynamic",
+            "352": "dynamic",
+            "368": "dynamic",
+            "384": "dynamic",
+            "400": "dynamic",
+            "416": "dynamic",
+            "432": "dynamic",
+            "448": "dynamic",
+            "464": "dynamic",
+            "480": "dynamic",
+            "496": "dynamic",
+            "512": "dynamic",
+            "528": "dynamic",
+            "544": "dynamic",
+            "560": "dynamic",
+            "576": "dynamic",
+            "592": "dynamic",
+            "608": "dynamic",
+            "624": "dynamic",
+            "640": "dynamic",
+            "656": "dynamic",
+            "672": "dynamic",
+            "688": "dynamic",
+            "704": "dynamic",
+            "720": "dynamic"
+          },
+          "excluded": {
+            "4": "interpolation_joint",
+            "20": "interpolation_joint",
+            "36": "interpolation_joint",
+            "52": "interpolation_joint",
+            "68": "interpolation_joint",
+            "84": "interpolation_joint",
+            "100": "interpolation_joint",
+            "116": "interpolation_joint",
+            "132": "interpolation_joint",
+            "148": "interpolation_joint",
+            "164": "interpolation_joint",
+            "180": "interpolation_joint",
+            "196": "interpolation_joint",
+            "212": "interpolation_joint",
+            "228": "interpolation_joint",
+            "244": "interpolation_joint",
+            "260": "interpolation_joint",
+            "276": "interpolation_joint",
+            "292": "interpolation_joint",
+            "308": "interpolation_joint",
+            "324": "interpolation_joint",
+            "340": "interpolation_joint",
+            "356": "interpolation_joint",
+            "372": "interpolation_joint",
+            "388": "interpolation_joint",
+            "404": "interpolation_joint",
+            "420": "interpolation_joint",
+            "436": "interpolation_joint",
+            "452": "interpolation_joint",
+            "468": "interpolation_joint",
+            "484": "interpolation_joint",
+            "500": "interpolation_joint",
+            "516": "interpolation_joint",
+            "532": "interpolation_joint",
+            "548": "interpolation_joint",
+            "564": "interpolation_joint",
+            "580": "interpolation_joint",
+            "596": "interpolation_joint",
+            "612": "interpolation_joint",
+            "628": "interpolation_joint",
+            "644": "interpolation_joint",
+            "660": "interpolation_joint",
+            "676": "interpolation_joint",
+            "692": "interpolation_joint",
+            "708": "interpolation_joint",
+            "724": "interpolation_joint"
+          }
+        }
+      ],
+      "occurrences": 97
+    },
+    "joint_points/*/nodes/*/part_index": {
+      "dispositions": [
+        {
+          "kind": "scalar",
+          "type": "int"
+        }
+      ],
+      "occurrences": 4462
+    },
+    "joint_points/*/nodes/*/pointer": {
+      "dispositions": [
+        {
+          "kind": "reference",
+          "mode": "dynamic"
+        }
+      ],
+      "occurrences": 4462
+    },
+    "joint_points/*/nodes/*/links_flags": {
+      "dispositions": [
+        {
+          "kind": "segmented_bits",
+          "bytes": 16,
+          "references": {
+            "0": "dynamic",
+            "4": "dynamic",
+            "8": "dynamic"
+          },
+          "excluded": {}
+        }
+      ],
+      "occurrences": 4462
+    },
+    "joint_points/*/event_range": {
+      "dispositions": [
+        {
+          "kind": "excluded",
+          "reason": "packet_range"
+        }
+      ],
+      "occurrences": 97
+    }
+  },
+  "exclusion_reasons": {
+    "process": "Process node and scheduler topology not captured.",
+    "unknown_gobj": "GObj +0x34 is an unknown pointer, sometimes uninitialized.",
+    "hit_joint": "Fighter joint traversal/bone index binding not captured.",
+    "hit_victim": "Victim references may be stale; lifetime and validity not captured.",
+    "hit_owner": "Owner/flag union discriminator not established.",
+    "unused_hurt_joint": "Second hurt capsule is outside the retained count of one.",
+    "register": "Scratch r3 meaning is not established at this instruction.",
+    "packet_range": "Packet offsets are provenance, not gameplay state.",
+    "inactive_hit_joint": "Disabled hitbox joint can be stale or uninitialized; not promoted to a live binding.",
+    "interpolation_joint": "Interpolation joint pointer retained raw; its graph is not captured.",
+    "part_mapping": "Asset part mapping content/binding not captured."
+  },
+  "exclusions_per_arm": {
+    "process": 1402,
+    "unknown_gobj": 1402,
+    "inactive_hit_joint": 366,
+    "hit_victim": 9312,
+    "hit_owner": 388,
+    "unused_hurt_joint": 912,
+    "packet_range": 679,
+    "register": 4,
+    "part_mapping": 194,
+    "interpolation_joint": 4462
+  },
+  "controls": {
+    "synthetic_relocation_locations": 34359,
+    "relocation_difference": null,
+    "mutations": [
+      {
+        "case": "known_active_joint",
+        "path": [
+          "geometry_points",
+          73,
+          "fighter_hit_capsules"
+        ],
+        "offset": 72,
+        "bits": "80c70a20",
+        "result": "different",
+        "first_difference": {
+          "field": ".records.geometry_points[73].fighter_hit_capsules[1].reference.id",
+          "left": "player/0/entity/0/part/15/joint",
+          "right": "player/0/entity/0/root_joint"
+        }
+      },
+      {
+        "case": "unresolved_active_joint",
+        "path": [
+          "geometry_points",
+          73,
+          "fighter_hit_capsules"
+        ],
+        "offset": 72,
+        "bits": "817ffffc",
+        "result": "rejected",
+        "reason": "Unresolved active hitbox joint"
+      },
+      {
+        "case": "joint_flag_bit",
+        "path": [
+          "joint_points",
+          0,
+          "nodes",
+          0,
+          "links_flags"
+        ],
+        "offset": 12,
+        "bits": "1004008f",
+        "result": "different",
+        "first_difference": {
+          "field": ".records.joint_points[0].nodes[0].links_flags[3].bits",
+          "left": "1004008e",
+          "right": "1004008f"
+        }
+      }
+    ]
+  },
+  "victim_reference_diagnostics": [
+    {
+      "tick": 157,
+      "hitbox": 0,
+      "victim_array": 1,
+      "entry": 0,
+      "raw_pointer": "80c3f2c0",
+      "previously_seen_target_slot": 202,
+      "present_in_current_item_list": false
+    },
+    {
+      "tick": 157,
+      "hitbox": 1,
+      "victim_array": 1,
+      "entry": 0,
+      "raw_pointer": "80c3f2c0",
+      "previously_seen_target_slot": 202,
+      "present_in_current_item_list": false
+    },
+    {
+      "tick": 158,
+      "hitbox": 0,
+      "victim_array": 1,
+      "entry": 0,
+      "raw_pointer": "80c3f2c0",
+      "previously_seen_target_slot": 202,
+      "present_in_current_item_list": false
+    },
+    {
+      "tick": 158,
+      "hitbox": 1,
+      "victim_array": 1,
+      "entry": 0,
+      "raw_pointer": "80c3f2c0",
+      "previously_seen_target_slot": 202,
+      "present_in_current_item_list": false
+    },
+    {
+      "tick": 159,
+      "hitbox": 0,
+      "victim_array": 1,
+      "entry": 0,
+      "raw_pointer": "80c3f2c0",
+      "previously_seen_target_slot": 202,
+      "present_in_current_item_list": false
+    },
+    {
+      "tick": 159,
+      "hitbox": 1,
+      "victim_array": 1,
+      "entry": 0,
+      "raw_pointer": "80c3f2c0",
+      "previously_seen_target_slot": 202,
+      "present_in_current_item_list": false
+    },
+    {
+      "tick": 160,
+      "hitbox": 0,
+      "victim_array": 1,
+      "entry": 0,
+      "raw_pointer": "80c3f2c0",
+      "previously_seen_target_slot": 202,
+      "present_in_current_item_list": false
+    },
+    {
+      "tick": 160,
+      "hitbox": 1,
+      "victim_array": 1,
+      "entry": 0,
+      "raw_pointer": "80c3f2c0",
+      "previously_seen_target_slot": 202,
+      "present_in_current_item_list": false
+    },
+    {
+      "tick": 161,
+      "hitbox": 0,
+      "victim_array": 1,
+      "entry": 0,
+      "raw_pointer": "80c3f2c0",
+      "previously_seen_target_slot": 202,
+      "present_in_current_item_list": false
+    },
+    {
+      "tick": 161,
+      "hitbox": 1,
+      "victim_array": 1,
+      "entry": 0,
+      "raw_pointer": "80c3f2c0",
+      "previously_seen_target_slot": 202,
+      "present_in_current_item_list": false
+    },
+    {
+      "tick": 168,
+      "hitbox": 0,
+      "victim_array": 1,
+      "entry": 0,
+      "raw_pointer": "80c47a20",
+      "previously_seen_target_slot": 208,
+      "present_in_current_item_list": false
+    },
+    {
+      "tick": 168,
+      "hitbox": 1,
+      "victim_array": 1,
+      "entry": 0,
+      "raw_pointer": "80c47a20",
+      "previously_seen_target_slot": 208,
+      "present_in_current_item_list": false
+    },
+    {
+      "tick": 169,
+      "hitbox": 0,
+      "victim_array": 1,
+      "entry": 0,
+      "raw_pointer": "80c47a20",
+      "previously_seen_target_slot": 208,
+      "present_in_current_item_list": false
+    },
+    {
+      "tick": 169,
+      "hitbox": 1,
+      "victim_array": 1,
+      "entry": 0,
+      "raw_pointer": "80c47a20",
+      "previously_seen_target_slot": 208,
+      "present_in_current_item_list": false
+    }
+  ],
+  "collision_source_findings": [
+    "The primary part table and joint preorder agree at every retained boundary; identities use part index, never raw address sort order.",
+    "ftAction_8007121C sets primary hitbox jobj from the fighter part table; active pointers now resolve by that observed table.",
+    "lbColl_80008688/80008820 scan twelve victim entries and use x44/x45 only as replacement cursors when full.",
+    "Nonnull active victim entries can refer to targets absent from the current item list. They remain excluded until lifecycle/generation evidence is sufficient."
+  ],
+  "coverage": {
+    "paired_ticks": [
+      1,
+      446
+    ],
+    "completed_outcome_tick": 447,
+    "joint_geometry_ticks": [
+      1,
+      85,
+      86,
+      87,
+      88,
+      89,
+      90,
+      91,
+      92,
+      93,
+      94,
+      95,
+      96,
+      97,
+      98,
+      99,
+      100,
+      101,
+      102,
+      103,
+      104,
+      105,
+      106,
+      107,
+      108,
+      109,
+      110,
+      111,
+      112,
+      113,
+      114,
+      115,
+      116,
+      117,
+      118,
+      119,
+      120,
+      121,
+      122,
+      123,
+      124,
+      125,
+      126,
+      127,
+      128,
+      129,
+      130,
+      131,
+      132,
+      133,
+      134,
+      135,
+      136,
+      137,
+      138,
+      139,
+      140,
+      141,
+      142,
+      143,
+      144,
+      145,
+      146,
+      147,
+      148,
+      149,
+      150,
+      151,
+      152,
+      153,
+      154,
+      155,
+      156,
+      157,
+      158,
+      159,
+      160,
+      161,
+      162,
+      163,
+      164,
+      165,
+      166,
+      167,
+      168,
+      169,
+      170,
+      171,
+      172,
+      173,
+      174,
+      175,
+      176,
+      177,
+      178,
+      179,
+      180
+    ],
+    "target_damage_entries": 10,
+    "outcome": 6,
+    "exported_match_frame": 322,
+    "null_output_scope": "Two full successful route repeats with Null output, audio logging and added joint reads; combined intervention, all old retained packets/results match."
+  },
+  "limits": [
+    "Primary joint links/flags captured, not complete joint transforms, animation or immutable asset identity.",
+    "Disabled hitbox joint words, interpolation pointers, part-map asset pointers, victim/owner unions and scheduler gaps remain explicit exclusions.",
+    "Joint coverage does not extend beyond180; damage geometry continues at all ten target entries.",
+    "Synthetic relocation tests the format, not a relocated runtime or allocator-generation replay.",
+    "Both controls are debugger-observed original-DOL runs; broader observer/full-state/native-physics parity and throughput remain open."
+  ],
+  "next_bounded_step": "Capture item creation/destruction and generation/type evidence around remembered target victims, starting with ticks157-169; do not dereference absent items or treat replacement cursors as counts.",
+  "evidence_sha256": {
+    "experiments/reference-traces-v4.json": "2cfd4c53ad69fbd0ace5748d9535689a810d894a110ba3e0d2ae5cb3a25ded04",
+    "experiments/paired-input-validation.json": "f07cd9aefa279ac8e1a87a1d2817087c82e67f25f988444a4cca3662d2bdf123",
+    "experiments/stable-dolphin-runtime-v1.json": "3b24ae435a89b82e3b755c2fda6ad1f77e03ab33b762f6dc7b660428792e138d",
+    "experiments/transition-validation-v1.json": "1dd11df8a29bee7c0c77a93c2e79d3b99ea4f09e0350b8b550d6acf14d55c051",
+    "experiments/state-transport-validation-v1.json": "982c5ab3f7ce540cf22ec8b29c2c4c1e2216a91b39a90d04e189d681a660af67",
+    "experiments/phase-replay-validation-v1.json": "a7b1400304a49b7c2e8c13ebbe928727802734195a38e56f31df6e678aa5a207",
+    "experiments/replay-delay-validation-v1.json": "2eff61959ebfb9b56139cb8ec9c75ada83a5b482cd917d4d14daae98f220f7fe",
+    "experiments/held-replay-validation-v1.json": "a21f611903121647f9571091b8dac26607b2b24be6665d8338b61d4d43f005c9",
+    "experiments/observer-validation-v1.json": "f63db16fa8cc8de1c3f33243032670e62f86b14d8b8afea788a7021f87217729",
+    "experiments/terminal-validation-v1.json": "0d3bb9932e6e2dcb549bdefb440780da0c177a99a1ed150666af32e0d049929b",
+    "experiments/first-target-validation-v1.json": "8b00c446d87f28864708f6c089c30d4612777c6d6cd1bf023ae85c8aa55b28ee",
+    "experiments/poll-marker-validation-v1.json": "ad60ac27fdfd9a5d212e4e5357c276e4b49f94a272d74ecdfe6423857c9026a2",
+    "experiments/route-extent-validation-v1.json": "b847c75a6af332d0a663e73429a26d67b40b412853681ecbcbbc24ecaee71498",
+    "experiments/route-geometry-validation-v1.json": "d283c4d1ea7f50a721c8d5c27e211a3d99cfe5f10d72a68907448cd948987db5",
+    "experiments/route-aligned-validation-v1.json": "aef61d027671f60572c1421bd559451b5f17a80b3e2572fe753c91e1e6e5f48a",
+    "experiments/route-endpoint-validation-v1.json": "6a85ac19960afd48ecc02bd2794a1cdb47b520f033a07fe3569cb5e89591f2d7",
+    "experiments/reference-projection-validation-v1.json": "0e0abcc9866923383ff50b9692b920eb20ae5d5774f335afef4ea38775ea74af",
+    "experiments/null-audio-validation-v1.json": "964e158240f51704f426aa989629682a4e7b0e87c0821131c21d6a87c95e432b",
+    "local/gdb-r21/joint-bindings-01/alignment-recipe.json": "365e12611a92579412ce4e7d562e48a02e430d6ec65daf8c2f15f0386378c5dc",
+    "local/gdb-r21/joint-bindings-01/external-after.json": "540bc7550c410278d4baa5bce9446981927ae3cf271237414889609b35776e81",
+    "local/gdb-r21/joint-bindings-01/external-before.json": "5efa5f82b220f0d2605ab5f9ecaf8408ac36a55967d8eba5541d8846af95b767",
+    "local/gdb-r21/joint-bindings-01/firewall-after.json": "652affc4a591451789e657f429b8fc62c2f74d0de2bd3456890efcdc5bcb0f3d",
+    "local/gdb-r21/joint-bindings-01/firewall-before.json": "15748a4d23e34955f3890ddfde6de6b496bc019dc3735aca5127a328dc535bde",
+    "local/gdb-r21/joint-bindings-01/installation-after.json": "6b56372a1ae33a5d69f1b871c1f4a44f911c6636de9f175bd2b2309444d11712",
+    "local/gdb-r21/joint-bindings-01/installation-before.json": "6b56372a1ae33a5d69f1b871c1f4a44f911c6636de9f175bd2b2309444d11712",
+    "local/gdb-r21/joint-bindings-01/result.json": "c75890600f79665cf141698c933f1fc245b7c3c0881a13c2400f2838818a7566",
+    "local/gdb-r21/joint-bindings-01/route-recipe.json": "d76e9f38f7c421349bdd185a4a590b12aa02832fff4742ad02e0b05f36a49f3c",
+    "local/gdb-r21/joint-bindings-01/rsp-events.json": "5337c0f40408f591aaf475e902bce9d5133d26d261334b54397716a1cab4020b",
+    "local/gdb-r21/joint-bindings-01/progress.jsonl": "cfe0ea9ac3a0c86f2ff37e0ff1d26415287e7f556eb900250d04000f80718ad5",
+    "local/gdb-r21/joint-bindings-01/input.dtm": "d4bf9f0099daabd6253ac24a4188e2d84ceeb7401d9645dae500e21df1d17836",
+    "local/gdb-r21/joint-bindings-01/executed-runner.ps1": "051adc688c1200575c9b1d679f908e902edd2ec0d531cb19ca1c373f16162378",
+    "local/gdb-r21/joint-bindings-01/executed-support.ps1": "15107c0b47b284367b9d593da7711557df7aeb3fb66f32f1d54dfd5ce6383a5c",
+    "local/gdb-r21/joint-bindings-01/initial-config/Dolphin.ini": "1e4bf1e49f254040143f5bf04716aa893e4292e5cb437410a30897da4ec4e70a",
+    "local/gdb-r21/joint-bindings-01/initial-config/GCPadNew.ini": "1698f817458a3181d8efb7fddd71904c077be5f688f45fc9d9ba0dff4c38c883",
+    "local/gdb-r21/joint-bindings-01/initial-config/Logger.ini": "2f5a948df5490cd2377267709132d8b699ae1574d4e0cffbf870ced09a8bdd4d",
+    "local/gdb-r21/joint-bindings-01/User/Config/Dolphin.ini": "ada2d77793ead5ec7aec06bbdcb143804c68d242698666289585caba717c6be5",
+    "local/gdb-r21/joint-bindings-01/User/Config/Logger.ini": "2d0d973b52b8a7d89b7e8e762ffb2f2da9402ac6e4b60205b008ec505a794c13",
+    "local/gdb-r21/joint-bindings-01/User/Logs/dolphin.log": "e66b186670bd97522619966228e97bb549082c8cb22555fe5ba5a58901d22fa9",
+    "local/gdb-r21/joint-bindings-02/alignment-recipe.json": "365e12611a92579412ce4e7d562e48a02e430d6ec65daf8c2f15f0386378c5dc",
+    "local/gdb-r21/joint-bindings-02/external-after.json": "83358adebd9abbc2ff814af15c1de07224ba4cf603d7cfa1ab62b12d43632809",
+    "local/gdb-r21/joint-bindings-02/external-before.json": "af61d4b8cb42da8a03062e75a260d5e15b1c9edc616dad6706df8aec3bfe684d",
+    "local/gdb-r21/joint-bindings-02/firewall-after.json": "460a2469c1e72abe8f549fe3a5da23ddda686930b71a4216818868849e7c062e",
+    "local/gdb-r21/joint-bindings-02/firewall-before.json": "267bcf0db88c81851fe473240e851e942491151be26ebc4132d5d4b2abefa208",
+    "local/gdb-r21/joint-bindings-02/installation-after.json": "6b56372a1ae33a5d69f1b871c1f4a44f911c6636de9f175bd2b2309444d11712",
+    "local/gdb-r21/joint-bindings-02/installation-before.json": "6b56372a1ae33a5d69f1b871c1f4a44f911c6636de9f175bd2b2309444d11712",
+    "local/gdb-r21/joint-bindings-02/result.json": "29856702c7012eb32728866ee80acdfad4e661e891064bbbed9bc870b233ebb0",
+    "local/gdb-r21/joint-bindings-02/route-recipe.json": "d76e9f38f7c421349bdd185a4a590b12aa02832fff4742ad02e0b05f36a49f3c",
+    "local/gdb-r21/joint-bindings-02/rsp-events.json": "af657ffd1082b44888af4edc1b0d82d0a8b2f90df24fca4527ac4b2d3bf6382d",
+    "local/gdb-r21/joint-bindings-02/progress.jsonl": "e78ffd158cfe3b13cfa7c279361896dc1182a93378678962bede1261e4c6fc94",
+    "local/gdb-r21/joint-bindings-02/input.dtm": "d4bf9f0099daabd6253ac24a4188e2d84ceeb7401d9645dae500e21df1d17836",
+    "local/gdb-r21/joint-bindings-02/executed-runner.ps1": "051adc688c1200575c9b1d679f908e902edd2ec0d531cb19ca1c373f16162378",
+    "local/gdb-r21/joint-bindings-02/executed-support.ps1": "15107c0b47b284367b9d593da7711557df7aeb3fb66f32f1d54dfd5ce6383a5c",
+    "local/gdb-r21/joint-bindings-02/initial-config/Dolphin.ini": "d06b326f0a2824c4e13bc63930220fc9808d5b5d7933859330a5ae0b6f58cdfc",
+    "local/gdb-r21/joint-bindings-02/initial-config/GCPadNew.ini": "1698f817458a3181d8efb7fddd71904c077be5f688f45fc9d9ba0dff4c38c883",
+    "local/gdb-r21/joint-bindings-02/initial-config/Logger.ini": "2f5a948df5490cd2377267709132d8b699ae1574d4e0cffbf870ced09a8bdd4d",
+    "local/gdb-r21/joint-bindings-02/User/Config/Dolphin.ini": "99c885883470fc885b80a47f2a81eaffe10d0934ddc8a29bd3ace3ad856d421b",
+    "local/gdb-r21/joint-bindings-02/User/Config/Logger.ini": "2d0d973b52b8a7d89b7e8e762ffb2f2da9402ac6e4b60205b008ec505a794c13",
+    "local/gdb-r21/joint-bindings-02/User/Logs/dolphin.log": "a0d750f93740d2c308bbffcebad6ca3f6eed85469d0d6d01576c60b77a13ee85",
+    "experiments/joint-bindings-contract-v1.json": "9db429346b20fd7713cd12464c9e5146a6020db2d764c53f212a680cba9c3fe0",
+    "scripts/run_gdb_joint_bindings_v1.ps1": "051adc688c1200575c9b1d679f908e902edd2ec0d531cb19ca1c373f16162378",
+    "scripts/audit_joint_bindings_v1.py": "5f0987b1ae36baeffbf870d89693b2e3e215379c8f79b8edc1753415eec6b25a",
+    "scripts/test_joint_bindings_v1.py": "1b0eb1a4b0ae3a0ef228487b7112f3c6899a4d57c9b24ded32dd8ed78207207f",
+    "scripts/project_reference_v2.py": "c70b0696026d7bdb7d04a2c48cbb6a0dca9ea12b61f05a1da6878c94fd15083a",
+    "scripts/reference_joint_controls_v1.py": "9674c88a49e461fd67a9a70df1d3ea6e05f69d298df2cfff7fe712a12e98a118",
+    "scripts/test_reference_projection_v2.py": "17f182f010765be49f5511b97efb9eeccdabf67b74ea3ee36de089a40f5218f5",
+    "scripts/build_joint_bindings_report_v1.py": "159896840430c5f55d9d8ddbeaec1e4f43c0accf14d6f4b73ca9401336755bfd",
+    "local/reference-projection-v2/joint-bindings-01.json": "c3413fd8c9239903c5471811675f2392eb518bc7ac10ed5b6ddcff20c656e361",
+    "local/reference-projection-v2/joint-bindings-02.json": "c3413fd8c9239903c5471811675f2392eb518bc7ac10ed5b6ddcff20c656e361"
+  },
+  "source_commit": "800752fd81d8d6765fc2dc48584e3ded7f353289",
+  "pinned_source_sha256": {
+    "src/melee/ft/ftparts.c": "babbbb43e2dec59efb3406b40ba8c62c06163b5fa9daa7c70516f0e68778b5d2",
+    "src/melee/ft/ftparts.h": "b65d4bb12fc64a2aa65a2c7ac806c5998c5ed29836e74db117d6f13d46458e60",
+    "src/melee/ft/types.h": "22f1b70ff7d0d8894cebad888baca66c4e9026b66ea6032bebc2b8f705aaccab",
+    "src/melee/ft/ftaction.c": "386bcce423905e980a3497be2e71eebd8659a337371b253b36e6670d24c589b0",
+    "src/melee/ft/ftcoll.c": "67ba1daccefe06d54015dedc5a55e6d6a2a263351f402c0cbde561ea4bfe636c",
+    "src/melee/lb/lbcollision.c": "0b631db83835bdd6e70c00d887f2f19157d1b0afb7681502ca8ce372348520cd",
+    "src/melee/lb/types.h": "156c7b4a597db5913674322f54cbe584f0fdb80c21be93c89e579068282c317a",
+    "src/sysdolphin/baselib/jobj.h": "20e4f4a372ce1b08f6654c7934c989bd1e519d2fc45041a1d068e30677f31a24",
+    "config/GALE01/symbols.txt": "09ad2ce91f6e797ee1af2047c3afff00e9f24ca62a46a525fac7c51f23a1e457"
+  }
+}

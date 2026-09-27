@@ -1,0 +1,61 @@
+{
+  "schema_version": 1,
+  "status": "prepared_source_contract_not_runtime_qualified",
+  "fixture": "Existing accepted pichu-route-aligned-v1.dtm, unchanged input",
+  "candidate_tick": 150,
+  "attacker_candidate": {
+    "kind": 91,
+    "creation_serial": 10,
+    "last_live_completed": 149
+  },
+  "target": {
+    "stage_slot": 199,
+    "position": [
+      40,
+      -62
+    ],
+    "damage_tick": 150
+  },
+  "source_commit": "800752fd81d8d6765fc2dc48584e3ded7f353289",
+  "pinned_source_sha256": {
+    "src/melee/it/itcoll.c": "335fa27f9ebc624c946d004fcc37e5b56b5f8b70b1df2cd1783eb08eac982403",
+    "src/melee/it/item.c": "2f35fd4bddb40750965876eaec89845278dcaf6462cb1a47fbc3d5c8ff960925",
+    "src/melee/it/types.h": "1e41bb161df4afa215dfbe63181b8df90bf8182cbd4e001057ccd092f025ad15",
+    "src/melee/lb/types.h": "156c7b4a597db5913674322f54cbe584f0fdb80c21be93c89e579068282c317a"
+  },
+  "hook": {
+    "entry": "8026f9ac",
+    "entry_instruction": "7c0802a6",
+    "after_append": "8026f9f0",
+    "after_append_instruction": "4800002c",
+    "counter": "804d6d18",
+    "table": "804a0e70",
+    "capacity": 15,
+    "stride": 16,
+    "fields": {
+      "0": "source_type: 1=fighter, 2=item",
+      "4": "attacker userdata",
+      "8": "attacker HitCapsule",
+      "12": "victim HurtCapsule"
+    },
+    "registers": {
+      "3": "source type",
+      "4": "attacker userdata",
+      "5": "HitCapsule",
+      "7": "HurtCapsule",
+      "6": "unqualified scratch; victim identity must come from hurt containing-field binding"
+    }
+  },
+  "required_checks": [
+    "Bind original helper instructions and all four append stores/counter increment; reject overflow path.",
+    "Require type2, kind91 and creation serial10; hit pointer must be an active member of that Item hitbox array.",
+    "Bind hurt pointer to the declared target199 capsule and preserve both world-position payloads and root joints.",
+    "Verify before/after damage-log entry/counter and target damage accumulation, then the existing target callback decrement.",
+    "Observe actual projectile/target retirements in the149..150 window; completed-list absence alone does not prove destruction order.",
+    "Recover the entire chosen accepted Control stream and old fields, then compare a fresh100ms delayed repeat exactly."
+  ],
+  "limits": [
+    "This is a source-backed next-probe contract, not proof that the observed first hit was caused by the projectile.",
+    "The corrected post-T3 two-jolt fixture remains a separate accepted recovery/survival case; its new jolts do not approach the remaining targets in the captured horizon."
+  ]
+}

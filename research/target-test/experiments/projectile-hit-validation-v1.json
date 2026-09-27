@@ -1,0 +1,1627 @@
+{
+  "schema_version": 1,
+  "status": "bounded_direct_jolt_target_hit_lifetimes_observer_and_delayed_repeat_pass",
+  "prior_corpus_verified": {
+    "reports": 32,
+    "overlapping_evidence_entries": 2117
+  },
+  "runs": {
+    "projectile-hit-01": {
+      "audit": {
+        "status": "projectile_packet_and_complete_control_pass",
+        "observer": {
+          "added_pairs": 2579,
+          "hooks": 67,
+          "lifecycles": 6
+        },
+        "binary": {
+          "original_dol_sha1": "08e0bf20134dfcb260699671004527b2d6bb1a45",
+          "words": {
+            "8026f9a0": "38000000",
+            "8026f9a4": "900db678",
+            "8026f9a8": "4e800020",
+            "8026f9ac": "7c0802a6",
+            "8026f9b0": "90010004",
+            "8026f9b4": "9421fff8",
+            "8026f9b8": "800db678",
+            "8026f9bc": "2800000f",
+            "8026f9c0": "40800034",
+            "8026f9c4": "3cc0804a",
+            "8026f9c8": "54082036",
+            "8026f9cc": "38060e70",
+            "8026f9d0": "7cc04214",
+            "8026f9d4": "90660000",
+            "8026f9d8": "90860004",
+            "8026f9dc": "90a60008",
+            "8026f9e0": "90e6000c",
+            "8026f9e4": "806db678",
+            "8026f9e8": "38030001",
+            "8026f9ec": "900db678",
+            "8026f9f0": "4800002c",
+            "802705c8": "1c790044",
+            "802705cc": "38e30acc",
+            "802705d0": "389c0000",
+            "802705d4": "38ba0000",
+            "802705d8": "38de0000",
+            "802705dc": "7cfe3a14",
+            "802705e0": "38600001",
+            "802705e4": "4bfff3c9",
+            "80270bb8": "801f0ca0",
+            "80270bbc": "7c00ba14",
+            "80270bc0": "901f0ca0",
+            "80270bc4": "801f0ca4",
+            "80270bc8": "7c170000",
+            "80270bcc": "40810008",
+            "80270bd0": "92ff0ca4",
+            "80270bd4": "1c760044",
+            "80270bd8": "38e30acc",
+            "80270bdc": "389b0000",
+            "80270be0": "38b30000",
+            "80270be4": "38df0000",
+            "80270be8": "7cff3a14",
+            "80270bec": "38600002",
+            "80270bf0": "4bffedbd"
+          },
+          "direct_relative_calls": [
+            "802705e4",
+            "80270bf0"
+          ],
+          "scope": "Direct relative BL inventory only; indirect/unexecuted paths are not runtime-qualified.",
+          "runner_delta": {
+            "parent_sha256": "4f53e6fcfe2f238928bd044314300a36ca35c03ec5a5d0fe3a14a33ee56fe88d",
+            "runner_sha256": "77f93a85279a311c2cb0878bdb6efac5a2481e7292e4294cb0362a3365a0af82",
+            "changed_regions": [
+              [
+                "replace",
+                0,
+                1,
+                0,
+                1
+              ],
+              [
+                "replace",
+                95,
+                96,
+                95,
+                107
+              ],
+              [
+                "insert",
+                223,
+                223,
+                234,
+                236
+              ],
+              [
+                "insert",
+                363,
+                363,
+                376,
+                481
+              ],
+              [
+                "insert",
+                745,
+                745,
+                863,
+                866
+              ]
+            ],
+            "scope": "Only parameter/version/added observer regions differ; all existing parent functions and route logic remain byte-for-line identical."
+          },
+          "pinned_source_sha256": {
+            "src/melee/it/item.c": "2f35fd4bddb40750965876eaec89845278dcaf6462cb1a47fbc3d5c8ff960925",
+            "src/melee/it/itcoll.c": "335fa27f9ebc624c946d004fcc37e5b56b5f8b70b1df2cd1783eb08eac982403",
+            "src/melee/it/types.h": "1e41bb161df4afa215dfbe63181b8df90bf8182cbd4e001057ccd092f025ad15",
+            "src/melee/lb/types.h": "156c7b4a597db5913674322f54cbe584f0fdb80c21be93c89e579068282c317a",
+            "src/sysdolphin/baselib/gobjuserdata.c": "b52cc79a6137adbc5de7e3f6a7bd2db9b46a7ca9180b3deb6acd55da39efcb4d",
+            "src/sysdolphin/baselib/gobjplink.c": "8b766f469ff78529b6cf4e1a2e29923103a00aaebb6710ace4550122a525234e",
+            "src/sysdolphin/baselib/jobj.h": "20e4f4a372ce1b08f6654c7934c989bd1e519d2fc45041a1d068e30677f31a24"
+          }
+        },
+        "host": {
+          "listener_addresses": [
+            "0.0.0.0"
+          ],
+          "windows_security_visible_stages": [],
+          "dolphin_unfocused_stages": [
+            "launch_requested",
+            "process_started",
+            "runtime_closed"
+          ],
+          "update_window_observed": false,
+          "stable_installation_file_count": 2341,
+          "external_state": {
+            "default_roaming_config_equal": true,
+            "dolphin_registry_equal": true,
+            "cache_metadata_changes": {
+              "NVIDIA\\DXCache": {
+                "field": ".files[106].modified_utc",
+                "left": "2026-09-14T02:25:37.3240000Z",
+                "right": "2026-09-14T02:51:54.7180000Z"
+              }
+            }
+          },
+          "stable_path_firewall_rules_before": [
+            {
+              "action": "Allow",
+              "enabled": "True",
+              "display_name": "dolphin.exe",
+              "profile": "Public",
+              "direction": "Inbound",
+              "name": "TCP Query User{DF383576-0C16-4E05-9635-96D5842E50A2}C:\\users\\gaing\\documents\\github\\melee-decomp\\research\\target-test\\local\\dolphin-stable\\5.0-21460-7a9841c8\\dolphin.exe",
+              "addresses": [
+                {
+                  "LocalAddress": "Any",
+                  "RemoteAddress": "Any"
+                }
+              ],
+              "ports": [
+                {
+                  "Protocol": "TCP",
+                  "LocalPort": "Any",
+                  "RemotePort": "Any"
+                }
+              ],
+              "program": "C:\\users\\gaing\\documents\\github\\melee-decomp\\research\\target-test\\local\\dolphin-stable\\5.0-21460-7a9841c8\\dolphin.exe"
+            },
+            {
+              "action": "Allow",
+              "enabled": "True",
+              "display_name": "dolphin.exe",
+              "profile": "Public",
+              "direction": "Inbound",
+              "name": "UDP Query User{CBF1F221-9CA4-40C5-8C7E-0AEF3287E5B5}C:\\users\\gaing\\documents\\github\\melee-decomp\\research\\target-test\\local\\dolphin-stable\\5.0-21460-7a9841c8\\dolphin.exe",
+              "addresses": [
+                {
+                  "LocalAddress": "Any",
+                  "RemoteAddress": "Any"
+                }
+              ],
+              "ports": [
+                {
+                  "Protocol": "UDP",
+                  "LocalPort": "Any",
+                  "RemotePort": "Any"
+                }
+              ],
+              "program": "C:\\users\\gaing\\documents\\github\\melee-decomp\\research\\target-test\\local\\dolphin-stable\\5.0-21460-7a9841c8\\dolphin.exe"
+            }
+          ],
+          "stable_path_firewall_rules_after": [
+            {
+              "action": "Allow",
+              "enabled": "True",
+              "display_name": "dolphin.exe",
+              "profile": "Public",
+              "direction": "Inbound",
+              "name": "TCP Query User{DF383576-0C16-4E05-9635-96D5842E50A2}C:\\users\\gaing\\documents\\github\\melee-decomp\\research\\target-test\\local\\dolphin-stable\\5.0-21460-7a9841c8\\dolphin.exe",
+              "addresses": [
+                {
+                  "LocalAddress": "Any",
+                  "RemoteAddress": "Any"
+                }
+              ],
+              "ports": [
+                {
+                  "Protocol": "TCP",
+                  "LocalPort": "Any",
+                  "RemotePort": "Any"
+                }
+              ],
+              "program": "C:\\users\\gaing\\documents\\github\\melee-decomp\\research\\target-test\\local\\dolphin-stable\\5.0-21460-7a9841c8\\dolphin.exe"
+            },
+            {
+              "action": "Allow",
+              "enabled": "True",
+              "display_name": "dolphin.exe",
+              "profile": "Public",
+              "direction": "Inbound",
+              "name": "UDP Query User{CBF1F221-9CA4-40C5-8C7E-0AEF3287E5B5}C:\\users\\gaing\\documents\\github\\melee-decomp\\research\\target-test\\local\\dolphin-stable\\5.0-21460-7a9841c8\\dolphin.exe",
+              "addresses": [
+                {
+                  "LocalAddress": "Any",
+                  "RemoteAddress": "Any"
+                }
+              ],
+              "ports": [
+                {
+                  "Protocol": "UDP",
+                  "LocalPort": "Any",
+                  "RemotePort": "Any"
+                }
+              ],
+              "program": "C:\\users\\gaing\\documents\\github\\melee-decomp\\research\\target-test\\local\\dolphin-stable\\5.0-21460-7a9841c8\\dolphin.exe"
+            }
+          ]
+        }
+      },
+      "counts": {
+        "full_item_observations": 101,
+        "root_joint_observations": 101,
+        "active_hit_joint_reads": 10
+      }
+    },
+    "projectile-hit-02": {
+      "audit": {
+        "status": "projectile_packet_and_complete_control_pass",
+        "observer": {
+          "added_pairs": 2579,
+          "hooks": 67,
+          "lifecycles": 6
+        },
+        "binary": {
+          "original_dol_sha1": "08e0bf20134dfcb260699671004527b2d6bb1a45",
+          "words": {
+            "8026f9a0": "38000000",
+            "8026f9a4": "900db678",
+            "8026f9a8": "4e800020",
+            "8026f9ac": "7c0802a6",
+            "8026f9b0": "90010004",
+            "8026f9b4": "9421fff8",
+            "8026f9b8": "800db678",
+            "8026f9bc": "2800000f",
+            "8026f9c0": "40800034",
+            "8026f9c4": "3cc0804a",
+            "8026f9c8": "54082036",
+            "8026f9cc": "38060e70",
+            "8026f9d0": "7cc04214",
+            "8026f9d4": "90660000",
+            "8026f9d8": "90860004",
+            "8026f9dc": "90a60008",
+            "8026f9e0": "90e6000c",
+            "8026f9e4": "806db678",
+            "8026f9e8": "38030001",
+            "8026f9ec": "900db678",
+            "8026f9f0": "4800002c",
+            "802705c8": "1c790044",
+            "802705cc": "38e30acc",
+            "802705d0": "389c0000",
+            "802705d4": "38ba0000",
+            "802705d8": "38de0000",
+            "802705dc": "7cfe3a14",
+            "802705e0": "38600001",
+            "802705e4": "4bfff3c9",
+            "80270bb8": "801f0ca0",
+            "80270bbc": "7c00ba14",
+            "80270bc0": "901f0ca0",
+            "80270bc4": "801f0ca4",
+            "80270bc8": "7c170000",
+            "80270bcc": "40810008",
+            "80270bd0": "92ff0ca4",
+            "80270bd4": "1c760044",
+            "80270bd8": "38e30acc",
+            "80270bdc": "389b0000",
+            "80270be0": "38b30000",
+            "80270be4": "38df0000",
+            "80270be8": "7cff3a14",
+            "80270bec": "38600002",
+            "80270bf0": "4bffedbd"
+          },
+          "direct_relative_calls": [
+            "802705e4",
+            "80270bf0"
+          ],
+          "scope": "Direct relative BL inventory only; indirect/unexecuted paths are not runtime-qualified.",
+          "runner_delta": {
+            "parent_sha256": "4f53e6fcfe2f238928bd044314300a36ca35c03ec5a5d0fe3a14a33ee56fe88d",
+            "runner_sha256": "77f93a85279a311c2cb0878bdb6efac5a2481e7292e4294cb0362a3365a0af82",
+            "changed_regions": [
+              [
+                "replace",
+                0,
+                1,
+                0,
+                1
+              ],
+              [
+                "replace",
+                95,
+                96,
+                95,
+                107
+              ],
+              [
+                "insert",
+                223,
+                223,
+                234,
+                236
+              ],
+              [
+                "insert",
+                363,
+                363,
+                376,
+                481
+              ],
+              [
+                "insert",
+                745,
+                745,
+                863,
+                866
+              ]
+            ],
+            "scope": "Only parameter/version/added observer regions differ; all existing parent functions and route logic remain byte-for-line identical."
+          },
+          "pinned_source_sha256": {
+            "src/melee/it/item.c": "2f35fd4bddb40750965876eaec89845278dcaf6462cb1a47fbc3d5c8ff960925",
+            "src/melee/it/itcoll.c": "335fa27f9ebc624c946d004fcc37e5b56b5f8b70b1df2cd1783eb08eac982403",
+            "src/melee/it/types.h": "1e41bb161df4afa215dfbe63181b8df90bf8182cbd4e001057ccd092f025ad15",
+            "src/melee/lb/types.h": "156c7b4a597db5913674322f54cbe584f0fdb80c21be93c89e579068282c317a",
+            "src/sysdolphin/baselib/gobjuserdata.c": "b52cc79a6137adbc5de7e3f6a7bd2db9b46a7ca9180b3deb6acd55da39efcb4d",
+            "src/sysdolphin/baselib/gobjplink.c": "8b766f469ff78529b6cf4e1a2e29923103a00aaebb6710ace4550122a525234e",
+            "src/sysdolphin/baselib/jobj.h": "20e4f4a372ce1b08f6654c7934c989bd1e519d2fc45041a1d068e30677f31a24"
+          }
+        },
+        "host": {
+          "listener_addresses": [
+            "0.0.0.0"
+          ],
+          "windows_security_visible_stages": [],
+          "dolphin_unfocused_stages": [
+            "launch_requested",
+            "process_started",
+            "runtime_closed"
+          ],
+          "update_window_observed": false,
+          "stable_installation_file_count": 2341,
+          "external_state": {
+            "default_roaming_config_equal": true,
+            "dolphin_registry_equal": true,
+            "cache_metadata_changes": {
+              "NVIDIA\\DXCache": {
+                "field": ".files[106].modified_utc",
+                "left": "2026-09-14T02:51:54.7180000Z",
+                "right": "2026-09-14T03:08:39.1760000Z"
+              }
+            }
+          },
+          "stable_path_firewall_rules_before": [
+            {
+              "action": "Allow",
+              "enabled": "True",
+              "display_name": "dolphin.exe",
+              "profile": "Public",
+              "direction": "Inbound",
+              "name": "TCP Query User{DF383576-0C16-4E05-9635-96D5842E50A2}C:\\users\\gaing\\documents\\github\\melee-decomp\\research\\target-test\\local\\dolphin-stable\\5.0-21460-7a9841c8\\dolphin.exe",
+              "addresses": [
+                {
+                  "LocalAddress": "Any",
+                  "RemoteAddress": "Any"
+                }
+              ],
+              "ports": [
+                {
+                  "Protocol": "TCP",
+                  "LocalPort": "Any",
+                  "RemotePort": "Any"
+                }
+              ],
+              "program": "C:\\users\\gaing\\documents\\github\\melee-decomp\\research\\target-test\\local\\dolphin-stable\\5.0-21460-7a9841c8\\dolphin.exe"
+            },
+            {
+              "action": "Allow",
+              "enabled": "True",
+              "display_name": "dolphin.exe",
+              "profile": "Public",
+              "direction": "Inbound",
+              "name": "UDP Query User{CBF1F221-9CA4-40C5-8C7E-0AEF3287E5B5}C:\\users\\gaing\\documents\\github\\melee-decomp\\research\\target-test\\local\\dolphin-stable\\5.0-21460-7a9841c8\\dolphin.exe",
+              "addresses": [
+                {
+                  "LocalAddress": "Any",
+                  "RemoteAddress": "Any"
+                }
+              ],
+              "ports": [
+                {
+                  "Protocol": "UDP",
+                  "LocalPort": "Any",
+                  "RemotePort": "Any"
+                }
+              ],
+              "program": "C:\\users\\gaing\\documents\\github\\melee-decomp\\research\\target-test\\local\\dolphin-stable\\5.0-21460-7a9841c8\\dolphin.exe"
+            }
+          ],
+          "stable_path_firewall_rules_after": [
+            {
+              "action": "Allow",
+              "enabled": "True",
+              "display_name": "dolphin.exe",
+              "profile": "Public",
+              "direction": "Inbound",
+              "name": "TCP Query User{DF383576-0C16-4E05-9635-96D5842E50A2}C:\\users\\gaing\\documents\\github\\melee-decomp\\research\\target-test\\local\\dolphin-stable\\5.0-21460-7a9841c8\\dolphin.exe",
+              "addresses": [
+                {
+                  "LocalAddress": "Any",
+                  "RemoteAddress": "Any"
+                }
+              ],
+              "ports": [
+                {
+                  "Protocol": "TCP",
+                  "LocalPort": "Any",
+                  "RemotePort": "Any"
+                }
+              ],
+              "program": "C:\\users\\gaing\\documents\\github\\melee-decomp\\research\\target-test\\local\\dolphin-stable\\5.0-21460-7a9841c8\\dolphin.exe"
+            },
+            {
+              "action": "Allow",
+              "enabled": "True",
+              "display_name": "dolphin.exe",
+              "profile": "Public",
+              "direction": "Inbound",
+              "name": "UDP Query User{CBF1F221-9CA4-40C5-8C7E-0AEF3287E5B5}C:\\users\\gaing\\documents\\github\\melee-decomp\\research\\target-test\\local\\dolphin-stable\\5.0-21460-7a9841c8\\dolphin.exe",
+              "addresses": [
+                {
+                  "LocalAddress": "Any",
+                  "RemoteAddress": "Any"
+                }
+              ],
+              "ports": [
+                {
+                  "Protocol": "UDP",
+                  "LocalPort": "Any",
+                  "RemotePort": "Any"
+                }
+              ],
+              "program": "C:\\users\\gaing\\documents\\github\\melee-decomp\\research\\target-test\\local\\dolphin-stable\\5.0-21460-7a9841c8\\dolphin.exe"
+            }
+          ]
+        }
+      },
+      "counts": {
+        "full_item_observations": 101,
+        "root_joint_observations": 101,
+        "active_hit_joint_reads": 10
+      }
+    }
+  },
+  "launches": {
+    "projectile-hit-01": {
+      "request": {
+        "schema_version": 1,
+        "probe": "projectile-hit-v1",
+        "runner": "C:\\Users\\gaing\\Documents\\GitHub\\melee-decomp\\research\\target-test\\scripts\\run_gdb_projectile_hit_v1.ps1",
+        "runner_sha256": "77f93a85279a311c2cb0878bdb6efac5a2481e7292e4294cb0362a3365a0af82",
+        "parameters": {
+          "FixedRTC": true,
+          "AdvanceMode": "Continue",
+          "CPUCore": 1,
+          "StopWaitSeconds": 120,
+          "PauseMs": 0,
+          "Trial": "projectile-hit-01",
+          "Connected": true,
+          "Count": 500,
+          "MovieName": "pichu-route-aligned-v1.dtm",
+          "MaxSeconds": 1200
+        },
+        "validation_scope": "Registry identity and declared parameter types/constraints. Runner-specific fixture checks remain authoritative.",
+        "launcher_sha256": "09ef84e3888dd6dbe5586f07404e0737e1987759fb8c4baab5a4530c3e0e5163",
+        "support_sha256": "e1210bafd731eab470d50dc87fbb9b24f573199d8c858de0cc13676df56d98ba",
+        "registry_sha256": "5fc466e1891e64d5a027db65654f6f053de457cb0c9a524563e61d5ffe5c3dea",
+        "started_utc": "2026-09-14T02:43:21.1334793Z",
+        "wrapper_pid": 14328
+      },
+      "completion": {
+        "exit_code": 0,
+        "error": null,
+        "finished_utc": "2026-09-14T02:52:02.2226650Z"
+      }
+    },
+    "projectile-hit-02": {
+      "request": {
+        "schema_version": 1,
+        "probe": "projectile-hit-v1",
+        "runner": "C:\\Users\\gaing\\Documents\\GitHub\\melee-decomp\\research\\target-test\\scripts\\run_gdb_projectile_hit_v1.ps1",
+        "runner_sha256": "77f93a85279a311c2cb0878bdb6efac5a2481e7292e4294cb0362a3365a0af82",
+        "parameters": {
+          "FixedRTC": true,
+          "AdvanceMode": "Continue",
+          "CPUCore": 1,
+          "StopWaitSeconds": 120,
+          "PauseMs": 100,
+          "Trial": "projectile-hit-02",
+          "Connected": true,
+          "Count": 500,
+          "MovieName": "pichu-route-aligned-v1.dtm",
+          "MaxSeconds": 1200
+        },
+        "validation_scope": "Registry identity and declared parameter types/constraints. Runner-specific fixture checks remain authoritative.",
+        "launcher_sha256": "09ef84e3888dd6dbe5586f07404e0737e1987759fb8c4baab5a4530c3e0e5163",
+        "support_sha256": "e1210bafd731eab470d50dc87fbb9b24f573199d8c858de0cc13676df56d98ba",
+        "registry_sha256": "5fc466e1891e64d5a027db65654f6f053de457cb0c9a524563e61d5ffe5c3dea",
+        "started_utc": "2026-09-14T02:59:14.5584378Z",
+        "wrapper_pid": 31452
+      },
+      "completion": {
+        "exit_code": 0,
+        "error": null,
+        "finished_utc": "2026-09-14T03:08:46.6119838Z"
+      }
+    }
+  },
+  "projection": {
+    "status": "bounded_direct_projectile_hit_causal_view",
+    "boundaries": [
+      {
+        "tick": 148,
+        "items": [
+          "item/kind/209/creation_serial/0",
+          "item/kind/209/creation_serial/1",
+          "item/kind/209/creation_serial/2",
+          "item/kind/209/creation_serial/3",
+          "item/kind/209/creation_serial/4",
+          "item/kind/209/creation_serial/5",
+          "item/kind/209/creation_serial/6",
+          "item/kind/209/creation_serial/7",
+          "item/kind/209/creation_serial/8",
+          "item/kind/209/creation_serial/9",
+          "item/kind/91/creation_serial/10"
+        ],
+        "next_serial": 11
+      },
+      {
+        "tick": 149,
+        "items": [
+          "item/kind/209/creation_serial/0",
+          "item/kind/209/creation_serial/1",
+          "item/kind/209/creation_serial/2",
+          "item/kind/209/creation_serial/3",
+          "item/kind/209/creation_serial/4",
+          "item/kind/209/creation_serial/5",
+          "item/kind/209/creation_serial/6",
+          "item/kind/209/creation_serial/7",
+          "item/kind/209/creation_serial/8",
+          "item/kind/209/creation_serial/9",
+          "item/kind/91/creation_serial/10"
+        ],
+        "next_serial": 11
+      },
+      {
+        "tick": 150,
+        "items": [
+          "item/kind/209/creation_serial/1",
+          "item/kind/209/creation_serial/2",
+          "item/kind/209/creation_serial/3",
+          "item/kind/209/creation_serial/4",
+          "item/kind/209/creation_serial/5",
+          "item/kind/209/creation_serial/6",
+          "item/kind/209/creation_serial/7",
+          "item/kind/209/creation_serial/8",
+          "item/kind/209/creation_serial/9"
+        ],
+        "next_serial": 11
+      }
+    ],
+    "wrappers": [
+      {
+        "invocation": 0,
+        "tick": 149,
+        "subject": "item/kind/209/creation_serial/0",
+        "entry": {
+          "dealt": 0,
+          "total": 0,
+          "pending": 0,
+          "maximum": 0,
+          "source_kind": -1,
+          "hitlag": "00000000",
+          "knockback": "00000000"
+        },
+        "reset": {
+          "dealt": 0,
+          "total": 0,
+          "pending": 0,
+          "maximum": 0,
+          "source_kind": -1,
+          "hitlag": "00000000",
+          "knockback": "00000000"
+        },
+        "resolved": {
+          "dealt": 0,
+          "total": 0,
+          "pending": 0,
+          "maximum": 0,
+          "source_kind": -1,
+          "hitlag": "00000000",
+          "knockback": "00000000"
+        },
+        "log_entries": 0
+      },
+      {
+        "invocation": 1,
+        "tick": 149,
+        "subject": "item/kind/209/creation_serial/1",
+        "entry": {
+          "dealt": 0,
+          "total": 0,
+          "pending": 0,
+          "maximum": 0,
+          "source_kind": -1,
+          "hitlag": "00000000",
+          "knockback": "00000000"
+        },
+        "reset": {
+          "dealt": 0,
+          "total": 0,
+          "pending": 0,
+          "maximum": 0,
+          "source_kind": -1,
+          "hitlag": "00000000",
+          "knockback": "00000000"
+        },
+        "resolved": {
+          "dealt": 0,
+          "total": 0,
+          "pending": 0,
+          "maximum": 0,
+          "source_kind": -1,
+          "hitlag": "00000000",
+          "knockback": "00000000"
+        },
+        "log_entries": 0
+      },
+      {
+        "invocation": 2,
+        "tick": 149,
+        "subject": "item/kind/209/creation_serial/2",
+        "entry": {
+          "dealt": 0,
+          "total": 0,
+          "pending": 0,
+          "maximum": 0,
+          "source_kind": -1,
+          "hitlag": "00000000",
+          "knockback": "00000000"
+        },
+        "reset": {
+          "dealt": 0,
+          "total": 0,
+          "pending": 0,
+          "maximum": 0,
+          "source_kind": -1,
+          "hitlag": "00000000",
+          "knockback": "00000000"
+        },
+        "resolved": {
+          "dealt": 0,
+          "total": 0,
+          "pending": 0,
+          "maximum": 0,
+          "source_kind": -1,
+          "hitlag": "00000000",
+          "knockback": "00000000"
+        },
+        "log_entries": 0
+      },
+      {
+        "invocation": 3,
+        "tick": 149,
+        "subject": "item/kind/209/creation_serial/3",
+        "entry": {
+          "dealt": 0,
+          "total": 0,
+          "pending": 0,
+          "maximum": 0,
+          "source_kind": -1,
+          "hitlag": "00000000",
+          "knockback": "00000000"
+        },
+        "reset": {
+          "dealt": 0,
+          "total": 0,
+          "pending": 0,
+          "maximum": 0,
+          "source_kind": -1,
+          "hitlag": "00000000",
+          "knockback": "00000000"
+        },
+        "resolved": {
+          "dealt": 0,
+          "total": 0,
+          "pending": 0,
+          "maximum": 0,
+          "source_kind": -1,
+          "hitlag": "00000000",
+          "knockback": "00000000"
+        },
+        "log_entries": 0
+      },
+      {
+        "invocation": 4,
+        "tick": 149,
+        "subject": "item/kind/209/creation_serial/4",
+        "entry": {
+          "dealt": 0,
+          "total": 0,
+          "pending": 0,
+          "maximum": 0,
+          "source_kind": -1,
+          "hitlag": "00000000",
+          "knockback": "00000000"
+        },
+        "reset": {
+          "dealt": 0,
+          "total": 0,
+          "pending": 0,
+          "maximum": 0,
+          "source_kind": -1,
+          "hitlag": "00000000",
+          "knockback": "00000000"
+        },
+        "resolved": {
+          "dealt": 0,
+          "total": 0,
+          "pending": 0,
+          "maximum": 0,
+          "source_kind": -1,
+          "hitlag": "00000000",
+          "knockback": "00000000"
+        },
+        "log_entries": 0
+      },
+      {
+        "invocation": 5,
+        "tick": 149,
+        "subject": "item/kind/209/creation_serial/5",
+        "entry": {
+          "dealt": 0,
+          "total": 0,
+          "pending": 0,
+          "maximum": 0,
+          "source_kind": -1,
+          "hitlag": "00000000",
+          "knockback": "00000000"
+        },
+        "reset": {
+          "dealt": 0,
+          "total": 0,
+          "pending": 0,
+          "maximum": 0,
+          "source_kind": -1,
+          "hitlag": "00000000",
+          "knockback": "00000000"
+        },
+        "resolved": {
+          "dealt": 0,
+          "total": 0,
+          "pending": 0,
+          "maximum": 0,
+          "source_kind": -1,
+          "hitlag": "00000000",
+          "knockback": "00000000"
+        },
+        "log_entries": 0
+      },
+      {
+        "invocation": 6,
+        "tick": 149,
+        "subject": "item/kind/209/creation_serial/6",
+        "entry": {
+          "dealt": 0,
+          "total": 0,
+          "pending": 0,
+          "maximum": 0,
+          "source_kind": -1,
+          "hitlag": "00000000",
+          "knockback": "00000000"
+        },
+        "reset": {
+          "dealt": 0,
+          "total": 0,
+          "pending": 0,
+          "maximum": 0,
+          "source_kind": -1,
+          "hitlag": "00000000",
+          "knockback": "00000000"
+        },
+        "resolved": {
+          "dealt": 0,
+          "total": 0,
+          "pending": 0,
+          "maximum": 0,
+          "source_kind": -1,
+          "hitlag": "00000000",
+          "knockback": "00000000"
+        },
+        "log_entries": 0
+      },
+      {
+        "invocation": 7,
+        "tick": 149,
+        "subject": "item/kind/209/creation_serial/7",
+        "entry": {
+          "dealt": 0,
+          "total": 0,
+          "pending": 0,
+          "maximum": 0,
+          "source_kind": -1,
+          "hitlag": "00000000",
+          "knockback": "00000000"
+        },
+        "reset": {
+          "dealt": 0,
+          "total": 0,
+          "pending": 0,
+          "maximum": 0,
+          "source_kind": -1,
+          "hitlag": "00000000",
+          "knockback": "00000000"
+        },
+        "resolved": {
+          "dealt": 0,
+          "total": 0,
+          "pending": 0,
+          "maximum": 0,
+          "source_kind": -1,
+          "hitlag": "00000000",
+          "knockback": "00000000"
+        },
+        "log_entries": 0
+      },
+      {
+        "invocation": 8,
+        "tick": 149,
+        "subject": "item/kind/209/creation_serial/8",
+        "entry": {
+          "dealt": 0,
+          "total": 0,
+          "pending": 0,
+          "maximum": 0,
+          "source_kind": -1,
+          "hitlag": "00000000",
+          "knockback": "00000000"
+        },
+        "reset": {
+          "dealt": 0,
+          "total": 0,
+          "pending": 0,
+          "maximum": 0,
+          "source_kind": -1,
+          "hitlag": "00000000",
+          "knockback": "00000000"
+        },
+        "resolved": {
+          "dealt": 0,
+          "total": 0,
+          "pending": 0,
+          "maximum": 0,
+          "source_kind": -1,
+          "hitlag": "00000000",
+          "knockback": "00000000"
+        },
+        "log_entries": 0
+      },
+      {
+        "invocation": 9,
+        "tick": 149,
+        "subject": "item/kind/209/creation_serial/9",
+        "entry": {
+          "dealt": 0,
+          "total": 0,
+          "pending": 0,
+          "maximum": 0,
+          "source_kind": -1,
+          "hitlag": "00000000",
+          "knockback": "00000000"
+        },
+        "reset": {
+          "dealt": 0,
+          "total": 0,
+          "pending": 0,
+          "maximum": 0,
+          "source_kind": -1,
+          "hitlag": "00000000",
+          "knockback": "00000000"
+        },
+        "resolved": {
+          "dealt": 0,
+          "total": 0,
+          "pending": 0,
+          "maximum": 0,
+          "source_kind": -1,
+          "hitlag": "00000000",
+          "knockback": "00000000"
+        },
+        "log_entries": 0
+      },
+      {
+        "invocation": 10,
+        "tick": 149,
+        "subject": "item/kind/91/creation_serial/10",
+        "entry": {
+          "dealt": 0,
+          "total": 0,
+          "pending": 0,
+          "maximum": 0,
+          "source_kind": -1,
+          "hitlag": "00000000",
+          "knockback": "00000000"
+        },
+        "reset": {
+          "dealt": 0,
+          "total": 0,
+          "pending": 0,
+          "maximum": 0,
+          "source_kind": -1,
+          "hitlag": "00000000",
+          "knockback": "00000000"
+        },
+        "resolved": {
+          "dealt": 0,
+          "total": 0,
+          "pending": 0,
+          "maximum": 0,
+          "source_kind": -1,
+          "hitlag": "00000000",
+          "knockback": "00000000"
+        },
+        "log_entries": 0
+      },
+      {
+        "invocation": 11,
+        "tick": 150,
+        "subject": "item/kind/209/creation_serial/0",
+        "entry": {
+          "dealt": 0,
+          "total": 0,
+          "pending": 0,
+          "maximum": 0,
+          "source_kind": -1,
+          "hitlag": "00000000",
+          "knockback": "00000000"
+        },
+        "reset": {
+          "dealt": 0,
+          "total": 0,
+          "pending": 0,
+          "maximum": 0,
+          "source_kind": -1,
+          "hitlag": "00000000",
+          "knockback": "00000000"
+        },
+        "resolved": {
+          "dealt": 0,
+          "total": 0,
+          "pending": 10,
+          "maximum": 10,
+          "source_kind": 91,
+          "hitlag": "00000000",
+          "knockback": "4267ae14"
+        },
+        "log_entries": 1
+      },
+      {
+        "invocation": 12,
+        "tick": 150,
+        "subject": "item/kind/209/creation_serial/1",
+        "entry": {
+          "dealt": 0,
+          "total": 0,
+          "pending": 0,
+          "maximum": 0,
+          "source_kind": -1,
+          "hitlag": "00000000",
+          "knockback": "00000000"
+        },
+        "reset": {
+          "dealt": 0,
+          "total": 0,
+          "pending": 0,
+          "maximum": 0,
+          "source_kind": -1,
+          "hitlag": "00000000",
+          "knockback": "00000000"
+        },
+        "resolved": {
+          "dealt": 0,
+          "total": 0,
+          "pending": 0,
+          "maximum": 0,
+          "source_kind": -1,
+          "hitlag": "00000000",
+          "knockback": "00000000"
+        },
+        "log_entries": 0
+      },
+      {
+        "invocation": 13,
+        "tick": 150,
+        "subject": "item/kind/209/creation_serial/2",
+        "entry": {
+          "dealt": 0,
+          "total": 0,
+          "pending": 0,
+          "maximum": 0,
+          "source_kind": -1,
+          "hitlag": "00000000",
+          "knockback": "00000000"
+        },
+        "reset": {
+          "dealt": 0,
+          "total": 0,
+          "pending": 0,
+          "maximum": 0,
+          "source_kind": -1,
+          "hitlag": "00000000",
+          "knockback": "00000000"
+        },
+        "resolved": {
+          "dealt": 0,
+          "total": 0,
+          "pending": 0,
+          "maximum": 0,
+          "source_kind": -1,
+          "hitlag": "00000000",
+          "knockback": "00000000"
+        },
+        "log_entries": 0
+      },
+      {
+        "invocation": 14,
+        "tick": 150,
+        "subject": "item/kind/209/creation_serial/3",
+        "entry": {
+          "dealt": 0,
+          "total": 0,
+          "pending": 0,
+          "maximum": 0,
+          "source_kind": -1,
+          "hitlag": "00000000",
+          "knockback": "00000000"
+        },
+        "reset": {
+          "dealt": 0,
+          "total": 0,
+          "pending": 0,
+          "maximum": 0,
+          "source_kind": -1,
+          "hitlag": "00000000",
+          "knockback": "00000000"
+        },
+        "resolved": {
+          "dealt": 0,
+          "total": 0,
+          "pending": 0,
+          "maximum": 0,
+          "source_kind": -1,
+          "hitlag": "00000000",
+          "knockback": "00000000"
+        },
+        "log_entries": 0
+      },
+      {
+        "invocation": 15,
+        "tick": 150,
+        "subject": "item/kind/209/creation_serial/4",
+        "entry": {
+          "dealt": 0,
+          "total": 0,
+          "pending": 0,
+          "maximum": 0,
+          "source_kind": -1,
+          "hitlag": "00000000",
+          "knockback": "00000000"
+        },
+        "reset": {
+          "dealt": 0,
+          "total": 0,
+          "pending": 0,
+          "maximum": 0,
+          "source_kind": -1,
+          "hitlag": "00000000",
+          "knockback": "00000000"
+        },
+        "resolved": {
+          "dealt": 0,
+          "total": 0,
+          "pending": 0,
+          "maximum": 0,
+          "source_kind": -1,
+          "hitlag": "00000000",
+          "knockback": "00000000"
+        },
+        "log_entries": 0
+      },
+      {
+        "invocation": 16,
+        "tick": 150,
+        "subject": "item/kind/209/creation_serial/5",
+        "entry": {
+          "dealt": 0,
+          "total": 0,
+          "pending": 0,
+          "maximum": 0,
+          "source_kind": -1,
+          "hitlag": "00000000",
+          "knockback": "00000000"
+        },
+        "reset": {
+          "dealt": 0,
+          "total": 0,
+          "pending": 0,
+          "maximum": 0,
+          "source_kind": -1,
+          "hitlag": "00000000",
+          "knockback": "00000000"
+        },
+        "resolved": {
+          "dealt": 0,
+          "total": 0,
+          "pending": 0,
+          "maximum": 0,
+          "source_kind": -1,
+          "hitlag": "00000000",
+          "knockback": "00000000"
+        },
+        "log_entries": 0
+      },
+      {
+        "invocation": 17,
+        "tick": 150,
+        "subject": "item/kind/209/creation_serial/6",
+        "entry": {
+          "dealt": 0,
+          "total": 0,
+          "pending": 0,
+          "maximum": 0,
+          "source_kind": -1,
+          "hitlag": "00000000",
+          "knockback": "00000000"
+        },
+        "reset": {
+          "dealt": 0,
+          "total": 0,
+          "pending": 0,
+          "maximum": 0,
+          "source_kind": -1,
+          "hitlag": "00000000",
+          "knockback": "00000000"
+        },
+        "resolved": {
+          "dealt": 0,
+          "total": 0,
+          "pending": 0,
+          "maximum": 0,
+          "source_kind": -1,
+          "hitlag": "00000000",
+          "knockback": "00000000"
+        },
+        "log_entries": 0
+      },
+      {
+        "invocation": 18,
+        "tick": 150,
+        "subject": "item/kind/209/creation_serial/7",
+        "entry": {
+          "dealt": 0,
+          "total": 0,
+          "pending": 0,
+          "maximum": 0,
+          "source_kind": -1,
+          "hitlag": "00000000",
+          "knockback": "00000000"
+        },
+        "reset": {
+          "dealt": 0,
+          "total": 0,
+          "pending": 0,
+          "maximum": 0,
+          "source_kind": -1,
+          "hitlag": "00000000",
+          "knockback": "00000000"
+        },
+        "resolved": {
+          "dealt": 0,
+          "total": 0,
+          "pending": 0,
+          "maximum": 0,
+          "source_kind": -1,
+          "hitlag": "00000000",
+          "knockback": "00000000"
+        },
+        "log_entries": 0
+      },
+      {
+        "invocation": 19,
+        "tick": 150,
+        "subject": "item/kind/209/creation_serial/8",
+        "entry": {
+          "dealt": 0,
+          "total": 0,
+          "pending": 0,
+          "maximum": 0,
+          "source_kind": -1,
+          "hitlag": "00000000",
+          "knockback": "00000000"
+        },
+        "reset": {
+          "dealt": 0,
+          "total": 0,
+          "pending": 0,
+          "maximum": 0,
+          "source_kind": -1,
+          "hitlag": "00000000",
+          "knockback": "00000000"
+        },
+        "resolved": {
+          "dealt": 0,
+          "total": 0,
+          "pending": 0,
+          "maximum": 0,
+          "source_kind": -1,
+          "hitlag": "00000000",
+          "knockback": "00000000"
+        },
+        "log_entries": 0
+      },
+      {
+        "invocation": 20,
+        "tick": 150,
+        "subject": "item/kind/209/creation_serial/9",
+        "entry": {
+          "dealt": 0,
+          "total": 0,
+          "pending": 0,
+          "maximum": 0,
+          "source_kind": -1,
+          "hitlag": "00000000",
+          "knockback": "00000000"
+        },
+        "reset": {
+          "dealt": 0,
+          "total": 0,
+          "pending": 0,
+          "maximum": 0,
+          "source_kind": -1,
+          "hitlag": "00000000",
+          "knockback": "00000000"
+        },
+        "resolved": {
+          "dealt": 0,
+          "total": 0,
+          "pending": 0,
+          "maximum": 0,
+          "source_kind": -1,
+          "hitlag": "00000000",
+          "knockback": "00000000"
+        },
+        "log_entries": 0
+      },
+      {
+        "invocation": 21,
+        "tick": 150,
+        "subject": "item/kind/91/creation_serial/10",
+        "entry": {
+          "dealt": 10,
+          "total": 0,
+          "pending": 0,
+          "maximum": 0,
+          "source_kind": -1,
+          "hitlag": "00000000",
+          "knockback": "00000000"
+        },
+        "reset": {
+          "dealt": 10,
+          "total": 0,
+          "pending": 0,
+          "maximum": 0,
+          "source_kind": -1,
+          "hitlag": "00000000",
+          "knockback": "00000000"
+        },
+        "resolved": {
+          "dealt": 10,
+          "total": 0,
+          "pending": 0,
+          "maximum": 0,
+          "source_kind": -1,
+          "hitlag": "00000000",
+          "knockback": "00000000"
+        },
+        "log_entries": 0
+      }
+    ],
+    "hits": [
+      {
+        "tick": 150,
+        "invocation": 11,
+        "attacker": "item/kind/91/creation_serial/10",
+        "victim": "item/kind/209/creation_serial/0",
+        "target_slot": 199,
+        "hit_index": 0,
+        "hurt_index": 0,
+        "damage_float_bits": "41200000",
+        "damage_integer": 10,
+        "attacker_owner": "player/0/entity/0",
+        "hit_state": 3,
+        "hit_parameters": "000000000000000000000000407ffbce000001690000001e000000000000003200000002000000010000000000000007b10fdd00",
+        "stored_hit_positions": "41f186d1c27d68520000000041e85587c2798d00000000004205d8e2c27b9ab400000000",
+        "stored_collision_distance": "3f32a690",
+        "hurt_state": 0,
+        "hurt_offsets": "00000000000000000000000000000000000000000000000040d33333",
+        "hurt_flags": "97",
+        "stored_hurt_positions": "42200000c27800000000000042200000c278000000000000",
+        "hit_root_alias": true,
+        "hit_joint_values": {
+          "id": "item/kind/91/creation_serial/10/hit/0/joint",
+          "flags": "00000040",
+          "stored_rotation_words": "00000000000000000000000000000000",
+          "scale": "3f8000003f8000003f800000",
+          "translation": "41f186d1c27d685200000000",
+          "stored_matrix": "3f800000000000000000000041e85587000000003f80000000000000c2798d0080000000000000003f80000000000000"
+        },
+        "victim_damage_at_append": {
+          "dealt": 0,
+          "total": 0,
+          "pending": 10,
+          "maximum": 10,
+          "source_kind": -1,
+          "hitlag": "00000000",
+          "knockback": "00000000"
+        },
+        "source_entry_index": 0
+      }
+    ],
+    "resolved_hit": {
+      "invocation": 11,
+      "source_owner": "player/0/entity/0",
+      "source_kind": 91,
+      "damage": {
+        "dealt": 0,
+        "total": 0,
+        "pending": 10,
+        "maximum": 10,
+        "source_kind": 91,
+        "hitlag": "00000000",
+        "knockback": "4267ae14"
+      }
+    },
+    "lifetimes": [
+      {
+        "event": 0,
+        "tick": 150,
+        "kind": "item_destroy_requested",
+        "id": "item/kind/209/creation_serial/0"
+      },
+      {
+        "event": 1,
+        "tick": 150,
+        "kind": "item_userdata_free",
+        "id": "item/kind/209/creation_serial/0"
+      },
+      {
+        "event": 2,
+        "tick": 150,
+        "kind": "gobj_unlinked_free",
+        "id": "item/kind/209/creation_serial/0"
+      },
+      {
+        "event": 3,
+        "tick": 150,
+        "kind": "item_destroy_requested",
+        "id": "item/kind/91/creation_serial/10"
+      },
+      {
+        "event": 4,
+        "tick": 150,
+        "kind": "item_userdata_free",
+        "id": "item/kind/91/creation_serial/10"
+      },
+      {
+        "event": 5,
+        "tick": 150,
+        "kind": "gobj_unlinked_free",
+        "id": "item/kind/91/creation_serial/10"
+      }
+    ],
+    "subject_lifetimes": [
+      {
+        "id": "item/kind/91/creation_serial/10",
+        "destroy_requested": 3,
+        "userdata_freed": 4,
+        "gobj_freed": 5
+      },
+      {
+        "id": "item/kind/209/creation_serial/0",
+        "destroy_requested": 0,
+        "userdata_freed": 1,
+        "gobj_freed": 2
+      }
+    ],
+    "target_callback": {
+      "tick": 150,
+      "from_remaining": 10,
+      "to_remaining": 9,
+      "id": "item/kind/209/creation_serial/0"
+    },
+    "limits": [
+      "Seed birth times before completed148 are unknown. This fixture has no observed Item creation; other GObj classes may allocate/free and remain untyped.",
+      "This is a direct reference collision/damage observation, not native collision reproduction or a complete projectile state serializer.",
+      "Raw Items, inactive storage, victim arrays and resource/script state remain retained. Only the named active hit/hurt and causal fields enter this view.",
+      "Stored hit/hurt/joint values may not be freshly evaluated world geometry. Hit-joint/root alias is observed, not a complete joint graph."
+    ]
+  },
+  "controls": [
+    {
+      "case": "changed_body",
+      "result": "rejected",
+      "reason": "Phase packet/payload differs at pair19263: m80c3bce0,3cc"
+    },
+    {
+      "case": "missing_wrapper",
+      "result": "rejected",
+      "reason": "Projectile point index"
+    },
+    {
+      "case": "wrong_caller",
+      "result": "rejected",
+      "reason": "First-hit fixture has an unexpected damage-log source/caller"
+    },
+    {
+      "case": "wrong_hit_member",
+      "result": "rejected",
+      "reason": "Hit pointer outside attacker Item hit array"
+    },
+    {
+      "case": "lost_userdata_free",
+      "result": "rejected",
+      "reason": "GObj free before Item free or repeated"
+    },
+    {
+      "case": "uncleared_gobj",
+      "result": "rejected",
+      "reason": "GObj userdata not removed before its own free"
+    },
+    {
+      "case": "wrong_callback_owner",
+      "result": "rejected",
+      "reason": "Target callback binding/decrement differs"
+    },
+    {
+      "case": "stored_collision_position",
+      "result": "partial_view_difference"
+    },
+    {
+      "case": "inactive_target_storage",
+      "result": "partial_view_equal_raw_difference"
+    },
+    {
+      "case": "scoped_item_userdata_relocation",
+      "result": "partial_view_equal_raw_difference",
+      "item_records": 134,
+      "scope": "Named Item userdata, containing hit/hurt and free-argument references only; raw packet equality and whole-guest relocation are not claimed."
+    }
+  ],
+  "first_full_rsp_difference": null,
+  "first_retained_field_difference": null,
+  "first_causal_view_difference": null,
+  "initial_decoder_diagnostic": {
+    "schema_version": 1,
+    "status": "initial_causal_decoder_rejection_preserved_runtime_capture_complete",
+    "trial": "projectile-hit-01",
+    "initial_failure": "Projectile/target retirement incomplete",
+    "cause": "Initial decoder required live user_data_kind06 at GObj free. Observed GObjs have user_data_kindff and null userdata after the preceding Item destructor, as the accepted lifetime model already requires.",
+    "secondary_correction": "Legacy damage-callback registers retain uppercase hex text; compare numeric pointer identity case-insensitively.",
+    "corrected_result": "Complete packet/control audit and causal first-hit model pass; delayed repeat remains required.",
+    "pinned_source_sha256": {
+      "src/sysdolphin/baselib/gobjuserdata.c": "b52cc79a6137adbc5de7e3f6a7bd2db9b46a7ca9180b3deb6acd55da39efcb4d"
+    },
+    "evidence_sha256": {
+      "local/gdb-r21/projectile-hit-01/result.json": "5ebb23649e77c8a4ef243a484259c73c9599ca16e497b6e317ce3d0a979de600",
+      "local/gdb-r21/projectile-hit-01/rsp-events.json": "ca17367daca626a8a82ef9ccf837c248f724e5158c0ae5abe9c02c8a46046f87",
+      "local/gdb-r21/projectile-hit-01/initial-causal-model.py": "ef4ae11f1314dae0d4c647c036d0c02e323fc76189911668838fb5408c12fc58",
+      "scripts/audit_item_lifetimes_v1.py": "94fb29b6f0fc240a79975824138cfd1f2b6840338fec1e203d8b30ba75a1b617"
+    }
+  },
+  "limits": [
+    "Seed birth times before completed148 are unknown. This fixture has no observed Item creation; other GObj classes may allocate/free and remain untyped.",
+    "This is a direct reference collision/damage observation, not native collision reproduction or a complete projectile state serializer.",
+    "Raw Items, inactive storage, victim arrays and resource/script state remain retained. Only the named active hit/hurt and causal fields enter this view.",
+    "Stored hit/hurt/joint values may not be freshly evaluated world geometry. Hit-joint/root alias is observed, not a complete joint graph.",
+    "Successful route/export remains required. Direct damage-log evidence is stronger than position/disappearance inference, but qualifies this single reference collision only.",
+    "The earlier full target Item and phase-hit companions remain separate accepted packets. This observer recovers the complete partmaps control; it does not add all phase snapshots to the projectile fixture.",
+    "R21 remains in progress; movement/ECB, broader input/RNG, observer and reset coverage remain open. Native fidelity and throughput are not claimed."
+  ],
+  "next_bounded_step": "Build the missing movement/ECB fixture matrix with exact consumed input and collision-surface state for each fixture tick. Preserve the corrected standing two-jolt and direct first-jolt-hit cases; retain broader input, RNG draw-order, observer and reset gates.",
+  "evidence_sha256": {
+    "experiments/reference-traces-v19.json": "c5473ff298d1c7de4fe48b45eb4890e9b85c15dec0aac41d0acefb82033e9857",
+    "experiments/paired-input-validation.json": "f07cd9aefa279ac8e1a87a1d2817087c82e67f25f988444a4cca3662d2bdf123",
+    "experiments/stable-dolphin-runtime-v1.json": "3b24ae435a89b82e3b755c2fda6ad1f77e03ab33b762f6dc7b660428792e138d",
+    "experiments/transition-validation-v1.json": "1dd11df8a29bee7c0c77a93c2e79d3b99ea4f09e0350b8b550d6acf14d55c051",
+    "experiments/state-transport-validation-v1.json": "982c5ab3f7ce540cf22ec8b29c2c4c1e2216a91b39a90d04e189d681a660af67",
+    "experiments/phase-replay-validation-v1.json": "a7b1400304a49b7c2e8c13ebbe928727802734195a38e56f31df6e678aa5a207",
+    "experiments/replay-delay-validation-v1.json": "2eff61959ebfb9b56139cb8ec9c75ada83a5b482cd917d4d14daae98f220f7fe",
+    "experiments/held-replay-validation-v1.json": "a21f611903121647f9571091b8dac26607b2b24be6665d8338b61d4d43f005c9",
+    "experiments/observer-validation-v1.json": "f63db16fa8cc8de1c3f33243032670e62f86b14d8b8afea788a7021f87217729",
+    "experiments/terminal-validation-v1.json": "0d3bb9932e6e2dcb549bdefb440780da0c177a99a1ed150666af32e0d049929b",
+    "experiments/first-target-validation-v1.json": "8b00c446d87f28864708f6c089c30d4612777c6d6cd1bf023ae85c8aa55b28ee",
+    "experiments/poll-marker-validation-v1.json": "ad60ac27fdfd9a5d212e4e5357c276e4b49f94a272d74ecdfe6423857c9026a2",
+    "experiments/route-extent-validation-v1.json": "b847c75a6af332d0a663e73429a26d67b40b412853681ecbcbbc24ecaee71498",
+    "experiments/route-geometry-validation-v1.json": "d283c4d1ea7f50a721c8d5c27e211a3d99cfe5f10d72a68907448cd948987db5",
+    "experiments/route-aligned-validation-v1.json": "aef61d027671f60572c1421bd559451b5f17a80b3e2572fe753c91e1e6e5f48a",
+    "experiments/route-endpoint-validation-v1.json": "6a85ac19960afd48ecc02bd2794a1cdb47b520f033a07fe3569cb5e89591f2d7",
+    "experiments/reference-projection-validation-v1.json": "0e0abcc9866923383ff50b9692b920eb20ae5d5774f335afef4ea38775ea74af",
+    "experiments/null-audio-validation-v1.json": "964e158240f51704f426aa989629682a4e7b0e87c0821131c21d6a87c95e432b",
+    "experiments/joint-bindings-validation-v1.json": "de2e82a683032067b8c6b7fb1c2ee4b2ec9019df3b357168ef6094d1383a5d42",
+    "experiments/item-lifetimes-validation-v1.json": "5c2364c6edbdf1960d47eaae4c2e7592fb6d87b2286e09580da90d0771b4d9ec",
+    "experiments/scheduler-validation-v1.json": "15b1529a88975f6120d306914714c34893a0f9403dc9d589b8bae240d78d4b46",
+    "experiments/invocation-validation-v1.json": "15976c5781c861d5d192d3cfb99b817914bee84aefa3010cfb7575a101ec5f01",
+    "experiments/pause-validation-v1.json": "09087a44dad4458a8bb177d7154fb844bde338b169e88020bb080d1d6ec85f17",
+    "experiments/allocation-validation-v1.json": "6611edec4d9e644e89004b10dfff676d45ccb7d9ff82a14fe8cdd571d016b9b2",
+    "experiments/victim-reuse-validation-v1.json": "149377e5812a0404db1915d24671d175567d32fadc62551230e64e1ee17b3497",
+    "experiments/hit-flag-validation-v1.json": "cfc3259b51b3a1a6e0b2b2a11934df3a4684a3a2318a03a61451f822fe47613c",
+    "experiments/partmaps-validation-v1.json": "56f28c7f064a85618884d64b1395d4b2be4c58995e02084acc64523d6b9b8040",
+    "experiments/two-jolt-validation-v1.json": "3fd2761a558ef42cd9f2b877796286285b9a61b59ebe9bbe445129825484478d",
+    "experiments/conditioning-validation-v1.json": "8b0b900bbdc9d3a2b5993b8d4cf4bdca057ab5e2774705ba2e080909ab834e97",
+    "experiments/fighter-input-validation-v1.json": "18f91eaba1734219a2151c167d6cf4c1fe0ac4df046b27bdf2390e681a572a17",
+    "experiments/gameplay-phases-validation-v1.json": "2b80fc475cf1b6e9d740341ef825671989103400bb2972ac7229424bb105487f",
+    "experiments/phase-hit-validation-v1.json": "0072bc9676667be1355e9464259f94d2c76e0d6ddb763f18b72d063800d31d25",
+    "experiments/phase-items-validation-v1.json": "7305a7226498e825e051ef65c0636bef096bbd1d1d5dd2ecf4b9c7a7df84725e",
+    "local/dolphin-launcher/projectile-hit-01/completion.json": "e9c7086e1c5fd33d6c753d1c17047932b252de6176961c0507ac720cf752f78a",
+    "local/dolphin-launcher/projectile-hit-01/r21-launch-probes.json": "5fc466e1891e64d5a027db65654f6f053de457cb0c9a524563e61d5ffe5c3dea",
+    "local/dolphin-launcher/projectile-hit-01/r21-launch.ps1": "09ef84e3888dd6dbe5586f07404e0737e1987759fb8c4baab5a4530c3e0e5163",
+    "local/dolphin-launcher/projectile-hit-01/r21_launcher_support.ps1": "e1210bafd731eab470d50dc87fbb9b24f573199d8c858de0cc13676df56d98ba",
+    "local/dolphin-launcher/projectile-hit-01/request.json": "0703d94eddeead76b1477e050babb144438e9610888cd8b1f1cf2518be9d1ed7",
+    "local/dolphin-launcher/projectile-hit-01/selected-runner.ps1": "77f93a85279a311c2cb0878bdb6efac5a2481e7292e4294cb0362a3365a0af82",
+    "local/gdb-r21/projectile-hit-01/alignment-recipe.json": "365e12611a92579412ce4e7d562e48a02e430d6ec65daf8c2f15f0386378c5dc",
+    "local/gdb-r21/projectile-hit-01/external-after.json": "a3dfa30582034b9dd3adf2401a7997e6ff15c33172947fc0d73cf09118afac90",
+    "local/gdb-r21/projectile-hit-01/external-before.json": "1e658b2c0088139587a657e5848965ca63462bf80c5cfc8b2cb7d90150ef6ace",
+    "local/gdb-r21/projectile-hit-01/firewall-after.json": "9fb973a6ed697ab45b8cb525ac4167efb64dcfda5136d289a7f924d22bf3b159",
+    "local/gdb-r21/projectile-hit-01/firewall-before.json": "64dc5a3796b91e625325f309141f976efab433ab9194463679b436d11a397f4b",
+    "local/gdb-r21/projectile-hit-01/installation-after.json": "6b56372a1ae33a5d69f1b871c1f4a44f911c6636de9f175bd2b2309444d11712",
+    "local/gdb-r21/projectile-hit-01/installation-before.json": "6b56372a1ae33a5d69f1b871c1f4a44f911c6636de9f175bd2b2309444d11712",
+    "local/gdb-r21/projectile-hit-01/result.json": "5ebb23649e77c8a4ef243a484259c73c9599ca16e497b6e317ce3d0a979de600",
+    "local/gdb-r21/projectile-hit-01/route-recipe.json": "d76e9f38f7c421349bdd185a4a590b12aa02832fff4742ad02e0b05f36a49f3c",
+    "local/gdb-r21/projectile-hit-01/rsp-events.json": "ca17367daca626a8a82ef9ccf837c248f724e5158c0ae5abe9c02c8a46046f87",
+    "local/gdb-r21/projectile-hit-01/progress.jsonl": "294e879ebd718513d6e031b8f3924cdef39de43cd1ca7b8f3e9220f3c41ed693",
+    "local/gdb-r21/projectile-hit-01/input.dtm": "d4bf9f0099daabd6253ac24a4188e2d84ceeb7401d9645dae500e21df1d17836",
+    "local/gdb-r21/projectile-hit-01/executed-runner.ps1": "77f93a85279a311c2cb0878bdb6efac5a2481e7292e4294cb0362a3365a0af82",
+    "local/gdb-r21/projectile-hit-01/executed-support.ps1": "15107c0b47b284367b9d593da7711557df7aeb3fb66f32f1d54dfd5ce6383a5c",
+    "local/gdb-r21/projectile-hit-01/initial-config/Dolphin.ini": "cd2a05e2b5440928fcdc4ef13b55d7439ed04dc78f315863576ae11fe3abe44e",
+    "local/gdb-r21/projectile-hit-01/initial-config/GCPadNew.ini": "1698f817458a3181d8efb7fddd71904c077be5f688f45fc9d9ba0dff4c38c883",
+    "local/gdb-r21/projectile-hit-01/initial-config/Logger.ini": "2f5a948df5490cd2377267709132d8b699ae1574d4e0cffbf870ced09a8bdd4d",
+    "local/gdb-r21/projectile-hit-01/User/Config/Dolphin.ini": "4578fefe326c79ad5a19371b3813937f93e23ef7c89fb7634cffc44c60418cf6",
+    "local/gdb-r21/projectile-hit-01/User/Config/Logger.ini": "2d0d973b52b8a7d89b7e8e762ffb2f2da9402ac6e4b60205b008ec505a794c13",
+    "local/gdb-r21/projectile-hit-01/User/Logs/dolphin.log": "8e8edc2b9a1eb8c795f1c4a89529abf02eece40304c8f43aed500dda6b9330c3",
+    "local/gdb-r21/projectile-hit-01/initial-causal-model.py": "ef4ae11f1314dae0d4c647c036d0c02e323fc76189911668838fb5408c12fc58",
+    "local/dolphin-launcher/projectile-hit-02/completion.json": "9e56701cedb22d3f6233ec7beb8b03ae71bd51ff05997418f89ecf51e5999cf0",
+    "local/dolphin-launcher/projectile-hit-02/r21-launch-probes.json": "5fc466e1891e64d5a027db65654f6f053de457cb0c9a524563e61d5ffe5c3dea",
+    "local/dolphin-launcher/projectile-hit-02/r21-launch.ps1": "09ef84e3888dd6dbe5586f07404e0737e1987759fb8c4baab5a4530c3e0e5163",
+    "local/dolphin-launcher/projectile-hit-02/r21_launcher_support.ps1": "e1210bafd731eab470d50dc87fbb9b24f573199d8c858de0cc13676df56d98ba",
+    "local/dolphin-launcher/projectile-hit-02/request.json": "96d470bcce0b2845c65014278dc753034b12a1e32cdf9c70563c23d327cc2f76",
+    "local/dolphin-launcher/projectile-hit-02/selected-runner.ps1": "77f93a85279a311c2cb0878bdb6efac5a2481e7292e4294cb0362a3365a0af82",
+    "local/gdb-r21/projectile-hit-02/alignment-recipe.json": "365e12611a92579412ce4e7d562e48a02e430d6ec65daf8c2f15f0386378c5dc",
+    "local/gdb-r21/projectile-hit-02/external-after.json": "923f240f0e040b476c812768ec5e01a7ceab69ff174646294eb9caff7ce790c3",
+    "local/gdb-r21/projectile-hit-02/external-before.json": "7ec71c3d9dd71513d1fa73b0ef6893fddbdbc6bb88f18281a9ea9b12441f155c",
+    "local/gdb-r21/projectile-hit-02/firewall-after.json": "165cd7b0acfdcba6e58d22b304620f731088a1ab99063c10b196d407804a46bb",
+    "local/gdb-r21/projectile-hit-02/firewall-before.json": "b2201908ca0c7967821d983454a78f1eacd322a767f346d0c7c58fa67eec0b38",
+    "local/gdb-r21/projectile-hit-02/installation-after.json": "6b56372a1ae33a5d69f1b871c1f4a44f911c6636de9f175bd2b2309444d11712",
+    "local/gdb-r21/projectile-hit-02/installation-before.json": "6b56372a1ae33a5d69f1b871c1f4a44f911c6636de9f175bd2b2309444d11712",
+    "local/gdb-r21/projectile-hit-02/result.json": "92ce014bb5d8d8a3be0ed5561fe0537148e585ada563fcc18c1da2a3bb179f4f",
+    "local/gdb-r21/projectile-hit-02/route-recipe.json": "d76e9f38f7c421349bdd185a4a590b12aa02832fff4742ad02e0b05f36a49f3c",
+    "local/gdb-r21/projectile-hit-02/rsp-events.json": "8dfc6d43d4d516a0629b39f18a6b2d27faef650813f4b34c9d9f705986e96581",
+    "local/gdb-r21/projectile-hit-02/progress.jsonl": "e296880e2ee9099d0436004439bc2e4a723d240f50b62cf5601f03dfdda1456b",
+    "local/gdb-r21/projectile-hit-02/input.dtm": "d4bf9f0099daabd6253ac24a4188e2d84ceeb7401d9645dae500e21df1d17836",
+    "local/gdb-r21/projectile-hit-02/executed-runner.ps1": "77f93a85279a311c2cb0878bdb6efac5a2481e7292e4294cb0362a3365a0af82",
+    "local/gdb-r21/projectile-hit-02/executed-support.ps1": "15107c0b47b284367b9d593da7711557df7aeb3fb66f32f1d54dfd5ce6383a5c",
+    "local/gdb-r21/projectile-hit-02/initial-config/Dolphin.ini": "12620d18786422d1dd17674e7c6bcac843d0798058398e88c5b2e4117bede2ef",
+    "local/gdb-r21/projectile-hit-02/initial-config/GCPadNew.ini": "1698f817458a3181d8efb7fddd71904c077be5f688f45fc9d9ba0dff4c38c883",
+    "local/gdb-r21/projectile-hit-02/initial-config/Logger.ini": "2f5a948df5490cd2377267709132d8b699ae1574d4e0cffbf870ced09a8bdd4d",
+    "local/gdb-r21/projectile-hit-02/User/Config/Dolphin.ini": "1983f98fe2b0b3b26745ffa53fbedf36e4ba0c9f15547e0515e38e02c3b7fa07",
+    "local/gdb-r21/projectile-hit-02/User/Config/Logger.ini": "2d0d973b52b8a7d89b7e8e762ffb2f2da9402ac6e4b60205b008ec505a794c13",
+    "local/gdb-r21/projectile-hit-02/User/Logs/dolphin.log": "ef808943096119f8295cf97eab2f4e29b1da2819fa356c93a822368dab756728",
+    "experiments/projectile-hit-initial-diagnostic-v1.json": "fa0d7c9734ae4ed04f8101f850e200b1237be4a287cf0f7108b354940ef02128",
+    "experiments/projectile-hit-preparation-v1.json": "acbd1b27c471aaa2b801ccaff6422deb5847776994f3b391ff190ef33cbca214",
+    "experiments/projectile-hit-preparation-v2.json": "f73b39acf20e93f23ceac71b8957e861068c6fdfa891798bf1478c5f6a46dd00",
+    "scripts/audit_projectile_hit_v1.py": "30dd140ffbca34bf52876ff1976152aeb71707ae07bcd3b39052ed94ccbeb07c",
+    "scripts/build_projectile_hit_report_v1.py": "a574d05bac00b8564351bcb02bf1ec8b9ec79150f1f5d9f0b5da512d4c9a5878",
+    "scripts/projectile_hit_binary_v1.py": "6e6abb366f03078c9f91886dca5bb1a32db97be8fa75e01b69d087f64cba9d80",
+    "scripts/projectile_hit_controls_v1.py": "74dca15d7af4b30dc799796c0bf08d020b1d9960db1aa8b6631955b0dd9b36c9",
+    "scripts/projectile_hit_model_v1.py": "1f477378b36dbd83d68533b6ebb782140cad60dc5d3b514a693c08e45dcfc7ec",
+    "scripts/run_gdb_projectile_hit_v1.ps1": "77f93a85279a311c2cb0878bdb6efac5a2481e7292e4294cb0362a3365a0af82",
+    "scripts/test_projectile_hit_v1.py": "2984bd9d453d02455c66f5cff7d0f3ddf8eb662996967bfe0d6c0f643435e3a2"
+  }
+}

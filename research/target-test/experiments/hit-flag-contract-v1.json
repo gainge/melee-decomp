@@ -1,0 +1,76 @@
+{
+  "schema_version": 1,
+  "source_commit": "800752fd81d8d6765fc2dc48584e3ded7f353289",
+  "original_dol_sha1": "08e0bf20134dfcb260699671004527b2d6bb1a45",
+  "pinned_source_sha256": {
+    "src/melee/lb/types.h": "156c7b4a597db5913674322f54cbe584f0fdb80c21be93c89e579068282c317a",
+    "src/melee/ft/types.h": "22f1b70ff7d0d8894cebad888baca66c4e9026b66ea6032bebc2b8f705aaccab",
+    "src/melee/ft/ftaction.c": "386bcce423905e980a3497be2e71eebd8659a337371b253b36e6670d24c589b0",
+    "src/melee/ft/ftcoll.c": "67ba1daccefe06d54015dedc5a55e6d6a2a263351f402c0cbde561ea4bfe636c",
+    "config/GALE01/symbols.txt": "09ad2ce91f6e797ee1af2047c3afff00e9f24ca62a46a525fac7c51f23a1e457"
+  },
+  "instructions": {
+    "80071254": {
+      "word": "801f1198",
+      "meaning": "lwz r0,0x1198(r31): separate thrown-hitbox owner at 0x1064+0x134"
+    },
+    "8007127c": {
+      "word": "1c600138",
+      "meaning": "mulli r3,r0,0x138: primary HitCapsule stride"
+    },
+    "80071280": {
+      "word": "3bc30914",
+      "meaning": "addi r30,r3,0x914: primary hitbox offset"
+    },
+    "80071284": {
+      "word": "7fdff214",
+      "meaning": "add r30,r31,r30: primary capsule base"
+    },
+    "8007156c": {
+      "word": "881e0134",
+      "meaning": "lbz r0,0x134(r30): old flag/storage byte"
+    },
+    "80071570": {
+      "word": "88630001",
+      "meaning": "lbz r3,1(r3): command flag source byte"
+    },
+    "80071574": {
+      "word": "50602630",
+      "meaning": "rlwimi r0,r3,4,24,24: insert bit 0x80 while preserving remaining bits"
+    },
+    "80071578": {
+      "word": "981e0134",
+      "meaning": "stb r0,0x134(r30): write one byte"
+    },
+    "80078e44": {
+      "word": "801d0914",
+      "meaning": "lwz r0,0x914(r29): primary hitbox state"
+    },
+    "80078e48": {
+      "word": "3afd0914",
+      "meaning": "addi r23,r29,0x914: primary hitbox base"
+    },
+    "80078ea0": {
+      "word": "88170134",
+      "meaning": "lbz r0,0x134(r23): read flag byte"
+    },
+    "80078ea4": {
+      "word": "5400cfff",
+      "meaning": "rlwinm. r0,r0,25,31,31: extract byte high bit to 0/1"
+    },
+    "80078ea8": {
+      "word": "41820024",
+      "meaning": "beq: skip grabbed-victim restriction when flag is zero"
+    }
+  },
+  "semantics": [
+    "The containing field selects primary flag versus thrown-hitbox owner. Do not classify words by address shape.",
+    "For active primary hitboxes, expose only mask 80000000 as hit_grabbed_victim_only. Preserve residual 7fffffff and disabled words as explicit raw-only exclusions.",
+    "Use a new V6 comparison and require exact recovery of V5 when the added flag disposition is removed. All raw comparisons remain exact."
+  ],
+  "limits": [
+    "Both observed repeats have zero for the qualified flag; set-flag controls are synthetic, not runtime grabbed-victim coverage.",
+    "The actual flag writer/reader instructions were inspected in the DOL, not traced at runtime.",
+    "Thrown-hitbox ownership and unsupported residual bits remain separate."
+  ]
+}

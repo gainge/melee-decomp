@@ -1,0 +1,77 @@
+{
+  "schema_version": 1,
+  "source_commit": "800752fd81d8d6765fc2dc48584e3ded7f353289",
+  "original_dol_sha1": "08e0bf20134dfcb260699671004527b2d6bb1a45",
+  "window": [
+    154,
+    240
+  ],
+  "prerequisite": "allocation-validation-v1.json",
+  "pinned_source_sha256": {
+    "src/melee/it/item.c": "2f35fd4bddb40750965876eaec89845278dcaf6462cb1a47fbc3d5c8ff960925",
+    "src/melee/it/types.h": "1e41bb161df4afa215dfbe63181b8df90bf8182cbd4e001057ccd092f025ad15",
+    "src/melee/ft/ftcoll.c": "67ba1daccefe06d54015dedc5a55e6d6a2a263351f402c0cbde561ea4bfe636c",
+    "src/melee/lb/lbcollision.c": "0b631db83835bdd6e70c00d887f2f19157d1b0afb7681502ca8ce372348520cd",
+    "src/melee/lb/types.h": "156c7b4a597db5913674322f54cbe584f0fdb80c21be93c89e579068282c317a",
+    "src/sysdolphin/baselib/gobjplink.c": "8b766f469ff78529b6cf4e1a2e29923103a00aaebb6710ace4550122a525234e",
+    "src/sysdolphin/baselib/gobjuserdata.c": "b52cc79a6137adbc5de7e3f6a7bd2db9b46a7ca9180b3deb6acd55da39efcb4d",
+    "src/sysdolphin/baselib/object.c": "f8f168881bb2f4bceb6e939659fd047d6ffb869cb74cf0b141abb2fdef14631c",
+    "config/GALE01/symbols.txt": "09ad2ce91f6e797ee1af2047c3afff00e9f24ca62a46a525fac7c51f23a1e457",
+    "src/melee/it/itcoll.c": "335fa27f9ebc624c946d004fcc37e5b56b5f8b70b1df2cd1783eb08eac982403"
+  },
+  "source_semantics": [
+    {
+      "path": "src/melee/lb/lbcollision.c",
+      "symbol": "lbColl_80008688",
+      "lines": [
+        1824,
+        1877
+      ],
+      "claim": "Compares victim addresses before inserting. An equal address returns false without rewriting the pointer; certain types refresh the timeout."
+    },
+    {
+      "path": "src/melee/lb/lbcollision.c",
+      "symbol": "lbColl_80008820",
+      "lines": [
+        1879,
+        1930
+      ],
+      "claim": "Second victim array follows address equality and replacement semantics."
+    },
+    {
+      "path": "src/melee/lb/lbcollision.c",
+      "symbol": "lbColl_800089B8",
+      "lines": [
+        1932,
+        1940
+      ],
+      "claim": "Removes matching addresses from the first array, without a generation check."
+    },
+    {
+      "path": "src/melee/lb/lbcollision.c",
+      "symbol": "lbColl_8000ACFC",
+      "lines": [
+        2664,
+        2678
+      ],
+      "claim": "Membership compares raw addresses. No allocation serial or generation is tested."
+    }
+  ],
+  "representation": [
+    "Remember the allocation identity and lifecycle insertion event at the actual pointer write. Copies preserve that origin; nulling retires the slot origin.",
+    "Use an address class anchored to the first observed item identity to preserve pointer equality across observed generations independently of the remembered origin.",
+    "At each boundary record the original identity, current live item at that address, and whether the two are distinct generations. Never dereference freed memory.",
+    "Uninitialized disabled seed bytes are not reference identities. Preserve excluded fields in the original exact raw comparisons."
+  ],
+  "acceptance": [
+    "Verify the complete prior corpus and pinned source.",
+    "Repeat canonical views on accepted fresh 0/100 ms allocation traces.",
+    "Preserve the original 38 pre-reuse reference identities.",
+    "Observe six disabled remembered-reference/live-replacement aliases at ticks 238\u2013240.",
+    "Relocation preserves equality; corrupt writes and missing provenance reject; de-aliasing must change the comparison."
+  ],
+  "limits": [
+    "No active collision against the replacement was observed; source-model duplicate behavior is not runtime hit-suppression evidence.",
+    "The companion covers primary fighter victim slots in this observation epoch; it is not full gameplay or full observer closure."
+  ]
+}
