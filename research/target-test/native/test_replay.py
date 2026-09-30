@@ -11,9 +11,10 @@ import shutil
 from statistics import median
 import tempfile
 import sys
+import warnings
 
-from replay import ControllerRecord, ReplaySession, ROOT, SOURCE_ATTESTATION_POLICY, _frames
-from test_integrated_target import compare_core
+from replay import ControllerRecord, ReplaySession, ROOT, _frames
+from test_integrated_target import CAPTURE_ROOT, compare_core
 
 SEED = 749031168
 PINS = {
@@ -48,7 +49,7 @@ def oracle_check(result):
     comparisons = []
     groups = [result.frame(n) for n in range(1, result.tick + 1)]
     for name, pin in PINS.items():
-        path = ROOT / 'research/target-test/local/gdb-r21' / name / 'result.json'
+        path = CAPTURE_ROOT / name / 'result.json'
         assert digest(path) == pin, path
         reference = json.loads(path.read_text(encoding='utf-8-sig'))
         arms = [('control', reference['samples'])] if len(reference['samples']) == 140 else [
@@ -68,15 +69,18 @@ def cost_summary(results):
             for field in asdict(results[0].costs)}
 
 
-def private_attestation_fixture(session, asset_root, expected, rejections):
-    """Change only copied source/artifact files, then use real native children."""
-    with tempfile.TemporaryDirectory(prefix='btt-replay-attestation-') as directory:
+def private_runtime_fixture(session, asset_root, expected, rejections):
+    """Use copied artifacts and real native children.
+
+    Source-tree drift is advisory: a build report carrying a source ledger that
+    no longer matches the tree warns and still runs, while copied executable,
+    build report and wrapper drift is rejected.
+    """
+    with tempfile.TemporaryDirectory(prefix='btt-replay-runtime-') as directory:
         root = Path(directory)
-        build = json.loads(session.build_report.read_bytes())
-        for name in build['source_sha256']:
-            destination = root / name
-            destination.parent.mkdir(parents=True, exist_ok=True)
-            shutil.copy2(ROOT / name, destination)
+        source = root / 'probe_source.c'
+        original_source = b'/* private source */\n'
+        source.write_bytes(original_source)
         code = root / 'research/target-test/native/replay.py'
         code.parent.mkdir(parents=True, exist_ok=True)
         shutil.copy2(ROOT / 'research/target-test/native/replay.py', code)
@@ -84,40 +88,58 @@ def private_attestation_fixture(session, asset_root, expected, rejections):
         native.parent.mkdir(parents=True)
         shutil.copy2(session.executable, native)
         build_report = native.parent / 'build-report.json'
-        shutil.copy2(session.build_report, build_report)
-        module_name = 'private_replay_attestation_fixture'
+        build = json.loads(session.build_report.read_bytes())
+        ledgerless = json.dumps({k: v for k, v in build.items() if k != 'source_sha256'})
+        build['source_sha256'] = {source.name: hashlib.sha256(original_source).hexdigest()}
+        build_report.write_text(json.dumps(build))
+        module_name = 'private_replay_runtime_fixture'
         specification = importlib.util.spec_from_file_location(module_name, code)
         module = importlib.util.module_from_spec(specification)
         sys.modules[module_name] = module
+
+        def collect(function):
+            with warnings.catch_warnings(record=True) as caught:
+                warnings.simplefilter('always')
+                result = function()
+            return result, [str(w.message) for w in caught if issubclass(w.category, RuntimeWarning)]
+
         try:
             specification.loader.exec_module(module)
-            with module.ReplaySession(native, asset_root, SEED, source_root=root) as fixture:
+            opened = lambda: module.ReplaySession(native, asset_root, SEED, source_root=root)
+            fixture, messages = collect(opened)
+            assert not messages, messages
+            with fixture:
                 records = (module.ControllerRecord(126, 1024), module.ControllerRecord(136, 0))
                 before = fixture.run(140, records)
                 assert before.stdout == expected.stdout
                 token = fixture.checkpoint(before)
-                assert json.loads(token.provenance_json)['source_attestation_policy'] == SOURCE_ATTESTATION_POLICY
-                source_name = next(iter(build['source_sha256']))
-                source = root / source_name
-                original_source = source.read_bytes()
-                source.write_bytes(original_source + b'\n/* private source attestation test */\n')
+                source.write_bytes(original_source + b'/* changed */\n')
                 after = fixture.restore(token)
                 assert after.stdout == before.stdout and after.frames == before.frames
                 assert after.provenance_json == before.provenance_json
-                rejection(rejections, 'source_changed_before_new_session',
-                          lambda: module.ReplaySession(native, asset_root, SEED, source_root=root),
-                          'stale native build source')
-                source_observation = {
-                    'private_copied_source': source_name,
-                    'attested_sha256': hashlib.sha256(original_source).hexdigest(),
-                    'later_source_sha256': digest(source),
-                    'existing_session_replay_stdout_equal': True,
-                    'existing_session_provenance_unchanged': True,
-                    'new_session_rejected_stale_source': True,
-                    'real_working_sources_modified': False,
-                }
+                later, messages = collect(opened)
+                with later:
+                    assert len(messages) == 1 and 'rebuild is advisable' in messages[0], messages
+                    assert later.provenance_json == fixture.provenance_json
+                    assert later.run(140, records).stdout == expected.stdout
+                advisory = messages[0]
+                source.unlink()
+                missing, messages = collect(opened)
+                with missing:
+                    assert len(messages) == 1, messages
+                    assert missing.run(140, records).stdout == expected.stdout
+                # Reports written without a ledger neither warn nor fail.
+                ledgerless_report = root / 'ledgerless/build-report.json'
+                ledgerless_report.parent.mkdir()
+                shutil.copy2(native, ledgerless_report.parent / native.name)
+                ledgerless_report.write_text(ledgerless)
+                plain, messages = collect(lambda: module.ReplaySession(
+                    ledgerless_report.parent / native.name, asset_root, SEED, source_root=root))
+                with plain:
+                    assert not messages, messages
+                    assert plain.run(140, records).stdout == expected.stdout
                 # Executable, report and loaded wrapper file always get full
-                # hashes on requests, even though build sources are not reread.
+                # hashes on requests.
                 for label, path in (('copied_binary_drift', native),
                                     ('copied_build_report_drift', build_report),
                                     ('copied_wrapper_code_drift', code)):
@@ -131,7 +153,11 @@ def private_attestation_fixture(session, asset_root, expected, rejections):
                 assert fixture.restore(token).stdout == expected.stdout
         finally:
             sys.modules.pop(module_name, None)
-        return source_observation
+        return {'existing_session_replay_stdout_equal': True,
+                'existing_session_provenance_unchanged': True,
+                'changed_source_advisory_only': advisory,
+                'missing_source_advisory_only': True,
+                'ledgerless_report_runs_without_warning': True}
 
 
 def verify(executable, asset_root, rounds):
@@ -152,7 +178,6 @@ def verify(executable, asset_root, rounds):
         prefix = session.run(125)
         token = session.checkpoint(prefix)
         assert token.tick == 125 and token.seed == SEED
-        assert json.loads(token.provenance_json)['source_attestation_policy'] == SOURCE_ATTESTATION_POLICY
         assert json.loads(token.provenance_json)['runtime_validation_policy'] == 'full-content-hashes-on-every-request'
         assert token.prefix_transport == prefix.controller_transport
         saved_token = asdict(token)
@@ -193,8 +218,8 @@ def verify(executable, asset_root, rounds):
 
         rejection(rejections, 'token_seed', lambda: session.restore(replace(token, seed=1)),
                   'provenance mismatch')
-        for field in ('executable_sha256', 'build_report_sha256', 'build_source_ledger_sha256',
-                      'replay_py_sha256', 'package_sha256', 'source_attestation_policy',
+        for field in ('executable_sha256', 'build_report_sha256',
+                      'replay_py_sha256', 'package_sha256',
                       'runtime_validation_policy'):
             provenance = json.loads(token.provenance_json)
             provenance[field] = '<changed>'
@@ -246,19 +271,7 @@ def verify(executable, asset_root, rounds):
                       'provenance changed')
         finally:
             package.write_bytes(original)
-        # Check stale-build rejection without changing any existing build/source.
-        with tempfile.TemporaryDirectory(prefix='btt-replay-stale-') as directory:
-            directory = Path(directory)
-            shutil.copy2(session.executable, directory / session.executable.name)
-            build = json.loads(session.build_report.read_bytes())
-            first_source = next(iter(build['source_sha256']))
-            build['source_sha256'][first_source] = '0' * 64
-            (directory / 'build-report.json').write_text(json.dumps(build))
-            rejection(rejections, 'stale_build_source',
-                      lambda: ReplaySession(directory / session.executable.name, asset_root, SEED),
-                      'stale native build source')
-
-        attestation_fixture = private_attestation_fixture(session, asset_root, all_b[0], rejections)
+        runtime_fixture = private_runtime_fixture(session, asset_root, all_b[0], rejections)
 
         neutral_costs = cost_summary(all_a)
         prefix_costs = cost_summary(prefix_cost_runs)
@@ -270,13 +283,7 @@ def verify(executable, asset_root, rounds):
                          'A': 'neutral input', 'B': 'X press126, held126..135, release136',
                          'mode': '--integrated-input-probe'},
             'provenance': json.loads(session.provenance_json),
-            'source_attestation': {'policy': SOURCE_ATTESTATION_POLICY,
-                                   'seconds_once_at_construction': session.source_attestation_seconds,
-                                   'file_count': json.loads(session.provenance_json)['source_attestation_file_count'],
-                                   'private_fixture_verification': attestation_fixture},
-            'source_sha256': {str(path.relative_to(ROOT)): digest(path) for path in (
-                Path(__file__).resolve(), ROOT / 'research/target-test/native/replay.py',
-                ROOT / 'research/target-test/native/test_integrated_target.py')},
+            'private_runtime_fixture': runtime_fixture,
             'token': {'tick': token.tick, 'seed': token.seed,
                       'provenance_sha256': hashlib.sha256(token.provenance_json).hexdigest(),
                       'prefix_transport_hex': token.prefix_transport.hex(),
@@ -295,13 +302,13 @@ def verify(executable, asset_root, rounds):
                       'estimated_15_extra_ticks_child_seconds':
                           neutral_costs['cold_replay_child_seconds'] - prefix_costs['cold_replay_child_seconds'],
                       'units': 'wall-clock seconds',
-                      'measurement': 'Popen spawn timed separately; subsequent child completion includes remaining cold native initialization, replay, JSON output and exit; total also includes full runtime artifact hashes, token validation, transport and parsing. Build source bytes are attested once at construction.',
+                      'measurement': 'Popen spawn timed separately; subsequent child completion includes remaining cold native initialization, replay, JSON output and exit; total also includes full runtime artifact hashes, token validation, transport and parsing.',
                       'increment_estimate': 'Difference of observed median140 and median125 child intervals; this is a noisy diagnostic estimate, not direct engine stepping timing.'},
             'limits': ['No engine-memory snapshot, same-process reset or worker scaling.',
                        'Retained oracle qualification covers the neutral prefix through125 and JumpF B through140. Neutral A126..140 has native-state and deterministic replay checks only.',
                        'A/B/A determinism applies to these fixtures only; accepted arbitrary X timelines do not inherit oracle qualification.',
                        'Tick140 bound and original native unsupported-path guards remain.',
-                       'Source freshness is attested at session construction only; later worktree source edits are explicitly allowed while executable, build report, wrapper and package content remains pinned on every request.',
+                       'Source-tree edits never block a session (an old build report whose source ledger differs only warns); executable, build report, wrapper and package content remains pinned on every request.',
                        'No target-route RNG or whole-course performance qualification.',
                        'ASan builds disable leak detection for the existing one-process harness; address/undefined behavior checks remain enabled.'],
         }

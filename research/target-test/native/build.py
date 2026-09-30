@@ -58,10 +58,6 @@ def main():
         'revision': run(['git', 'rev-parse', 'HEAD'])['stdout'].strip(),
         'compiler': run([cc, '--version'])['stdout'].splitlines()[0],
         'sanitized': args.sanitize,
-        'source_sha256': {source: hashlib.sha256((ROOT / source).read_bytes()).hexdigest()
-                          for source in ENGINE + LOCAL + PROBES +
-                          ['src/Runtime/platform.h'] +
-                          [str(p.relative_to(ROOT)) for p in sorted(HERE.glob('*.h'))]},
         'compilation': compilation,
     }
     executable = out / 'animation'

@@ -147,8 +147,6 @@ def main():
         result = search(session, token)
         report = {'checkpoint': 'B90 versus noB cold replay target search', 'schema': SCHEMA,
                   'provenance': json.loads(session.provenance_json),
-                  'source_sha256': {path.name: hashlib.sha256(path.read_bytes()).hexdigest()
-                                    for path in (Path(__file__), Path(__file__).with_name('replay.py'))},
                   'seed': SEED, 'fork_tick': FORK_TICK, 'end_tick': END_TICK,
                   'prefix_sha256': token.prefix_sha256,
                   'prefix_state_sha256': token.prefix_state_sha256,

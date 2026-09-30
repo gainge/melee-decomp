@@ -4,27 +4,6 @@
   "base_revision": "6eb5e056bd035c44e2787b37987658cf95ec814e",
   "compiler": "gcc (Ubuntu 11.4.0-1ubuntu1~22.04.3) 11.4.0",
   "representation": "64-bit typed host descriptors; original compressed track bytes",
-  "source_sha256": {
-    "src/sysdolphin/baselib/fobj.c": "c45ff445f25f8327dfcc1bd95bbb826920fcd7ccdcbc6175c90737eb5d6ba78f",
-    "src/sysdolphin/baselib/spline.c": "736ab29868437a263bcdbdaefdf973c75e9fa4ff3d86a3baf548f3396d415c50",
-    "src/sysdolphin/baselib/objalloc.c": "a6df36a60a4ef99d917015c188193794ad21cf0c5c26a62d0ea458ecb021ae28",
-    "src/sysdolphin/baselib/gobj.c": "4e08ba66c85baf14685b33d09fdf5e7070f8fca8c64998789992c2404a8282c3",
-    "src/sysdolphin/baselib/gobjproc.c": "b0768b31ecbdc81c592879c5af0d9042c40c03891b8c91bc88e3557c3f87c672",
-    "src/sysdolphin/baselib/gobjplink.c": "8b766f469ff78529b6cf4e1a2e29923103a00aaebb6710ace4550122a525234e",
-    "src/sysdolphin/baselib/gobjgxlink.c": "37a81972cf9ef06653c339c5c4ff38f5b84a0e18b9eddf98f2837871a4b36c96",
-    "src/sysdolphin/baselib/gobjobject.c": "f2f36021a78e73ae82422eb4f1f751dd28d81e40caf291daf12bf7586cb9f469",
-    "src/sysdolphin/baselib/gobjuserdata.c": "b52cc79a6137adbc5de7e3f6a7bd2db9b46a7ca9180b3deb6acd55da39efcb4d",
-    "research/target-test/native/host.c": "3217244fda421f076d02f7b66db0f715c41f229034779a0b63816a362dd8accb",
-    "research/target-test/native/animation.c": "e8c82aa5026ab96b2ad34683566c7c84c11ae78244ebb36e4d58e97eba6d1051",
-    "src/melee/ft/fighter.c": "a382f4ea15861bd7d5989253baedd44bb7de57125a43857b6fbf1ffa45bcd7c2",
-    "src/melee/ft/ftcommon.c": "3513a21a070212fc71c8d4d7934e696027360f8f239cfd01525b7160719d41c7",
-    "src/sysdolphin/baselib/jobj.c": "ec787e8499db271c482590bd2555574ad9996bbedd46e5d6fa7fb6a4a6b2a3ae",
-    "src/Runtime/platform.h": "be40b4ab00f767bd2a44b1f2f9987f082310bd45321241a40971651a8071668d",
-    "research/target-test/native/host.h": "fa83d9aaf9f70d11c34bcf506d01e449eccabd850686f2823e449113816b65e6",
-    "research/target-test/native/build.py": "0b5ff0d603904e293ab9c7a68e9da025678af87319544b62d7a7e9eb8421e20f",
-    "research/target-test/native/prepare_assets.py": "53a9690e59308e665a45123de8958b7184029c5f4acebd03881c7d8125359400",
-    "research/target-test/native/test_native.py": "a952cf9907b1c129634dd3f31978be3f27e77e73f8901fe3503676aa3d1c4fc4"
-  },
   "native_source_changes": [
     "MELEE_NATIVE host types",
     "MELEE_NATIVE defined signed/float-byte decoding"

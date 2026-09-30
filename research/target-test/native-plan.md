@@ -18,10 +18,10 @@ The MVP is **unpaused human fighter gameplay and game physics**.
   criteria.
 
 Current direction, authorized 2026-09-27. This plan supersedes the sequencing in
-the historical feasibility assessment, orchestration notes, R21 handoff and
-`tasks.json`. Their evidence and unresolved fidelity limits remain valid within
-their recorded revision and scope; their reference-first gates are not prerequisites
-for native implementation.
+the retired feasibility assessment, orchestration notes, reference-capture handoff
+and task ledger, which are summarized in [archive.md](archive.md). Their evidence and
+unresolved fidelity limits remain valid within their recorded revision and scope;
+their reference-first gates are not prerequisites for native implementation.
 
 ## Goal and first boundary
 
@@ -54,9 +54,10 @@ the executable work.
   acceptable for the first executable.
 - Use existing fixtures first. Investigate the first concrete divergence and add
   a Dolphin capture only when it resolves an implementation question or mismatch.
-  The broad R21 campaign remains paused; preserve its accepted and rejected data.
-- Record source revision, asset hashes, commands, support limits and observed
-  results with each executable milestone. Keep game assets and build outputs
+  The broad reference-capture campaign is retired ([archive.md](archive.md)); its
+  frozen captures stay in `local/` and are pinned by the native tests.
+- Record source revision, commands, support limits and observed results with
+  each executable milestone; validation is executed, not a hash of the sources. Keep game assets and build outputs
   ignored; use the repository `.venv` for Python tooling.
 
 ## Next milestones and acceptance

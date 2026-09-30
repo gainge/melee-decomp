@@ -1,4 +1,4 @@
--- Loaded by the qualification command transport in the isolated R21 runtime.
+-- Loaded by the qualification command transport in an isolated Dolphin runtime.
 local config = require('boundary_config')
 local M = {}
 local previous = nil

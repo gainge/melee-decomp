@@ -4,7 +4,7 @@
 > is unpaused human fighter gameplay and physics. Pause, CPU AI, general item behavior
 > and presentation fidelity below create no implementation or acceptance requirements.
 
-Source baseline: `800752fd81d8d6765fc2dc48584e3ded7f353289`. All `path:line` references below refer to this commit. Investigation is static source inspection; no gameplay execution, trace capture, or timing equivalence has been demonstrated. **Observed** means directly present in source, **inferred** means a consequence needing runtime confirmation, and **unresolved** means the dependency or timing boundary remains open.
+Source baseline: `800752fd81d8d6765fc2dc48584e3ded7f353289`. All `path:line` references below refer to this commit. The sections above this line are static source inspection; runtime measurements are under [Measured reference facts](#measured-reference-facts). **Observed** means directly present in source, **inferred** means a consequence needing runtime confirmation, and **unresolved** means the dependency or timing boundary remains open.
 
 ## Initialization and the first controllable frame
 
@@ -100,39 +100,127 @@ Fighters read normalized sticks and analog triggers from **game** status, mainta
 3. **Completion trace:** use a known valid input sequence that breaks at least one target and a separate completion sequence when available. Trace collision production, item damage callback, count/flag transition, next scene poll, timer freeze and exported `MatchEnd`. If no completion sequence is available, retain the gap rather than treating a manually forced counter as an end-to-end test.
 4. **Input probes:** neutral/press/hold/release and raw stick threshold values, plus C-stick-only samples, each repeated with the same initialization. Compare raw/master/game/copy/fighter inputs. Add hitlag cases for supported attacks after baseline is repeatable. Pause/resume testing is outside the [current MVP scope](native-plan.md#scope).
 
-These are specifications for later instrumented execution. None has been run as part of this document.
+These were the original specifications for instrumented execution; the initialization, completion and input-boundary measurements they called for are recorded under [Measured reference facts](#measured-reference-facts).
 
-## Executed timer/control follow-up — 2026-09-12
+## Measured reference facts
 
-[The transition corpus](transition-validation.md) now measures input-effective
-X/KneeBend at completed tick85, JumpF at88, HUD activation at124 and first timer
-increment at125 for the tested normal Pichu route. Four neutral240 traces match
-all sampled fields; two action160 traces also match under 0/100 ms observation
-pauses. These distinct boundaries supersede earlier statements that control and
-timer activation were unobserved. First-tick CSS Start history remains preserved.
-[Stable-path qualification](stable-dolphin-runtime.md) supplies the reusable
-runtime setup; full observer, restore, completion and standalone gates stay open.
+These measurements come from original-DOL Dolphin captures of the calibrated Pichu
+Target Test fixture (fighter kind 23, internal course 56, one human on controller 0,
+ten targets), taken through a GDB stub with CPU core 1. The documents that first
+reported them are retired; see [archive.md](archive.md) (recovery commit
+`75306a3029c8f09605bc88f7fbea678f39757eea`). "Completed tick N" means the state at
+the debugger boundary after processing tick N. The tick-to-poll relationship below is
+specific to this fixture and is not a general movie-record-to-tick API.
 
-## Natural failure and first-target follow-up — 2026-09-12
+### Startup, input and timer boundaries
 
-[Natural-failure validation](terminal-validation.md) measures death/stock at
-completed176, outcome during processing177 (raw counters still176 before
-increment), frozen/exported match frame52 and later exit counters290. Equal full
-results across trace0/100ms and zero-interior-stop arms support this bounded failure
-path. [First-target validation](first-target-validation.md) observes callback10→9
-at processing150/raw counters149, with two equal paired traces. The linear route
-entry prediction is rejected at126 and preserved; successful full-clear timing and
-broader observer/state/physics gates remain open.
+- Initial gameplay: major/minor 15/1, player state 2, selected character kind 24,
+  internal course 56, all ten targets present, fighter action 29. Eight consecutive
+  completed-loop counters run (1,0,1) through (8,7,8) while the match frame counter
+  stays zero: the fighter moves before the timer advances.
+- A fresh consumed X press first affects fighter input and action at completed tick
+  **85** (KneeBend `0x18`); JumpF (`0x19`) begins at **88**, where position and
+  velocity first differ. The X press is consumed at 85, held 86-94 and released at 95.
+- HUD activation is at **124** and the match timer first increments at **125**, 40
+  ticks after control. The countdown callback clears fighter `x221D_b4`, which gates
+  the input reset in the fighter input process; the scene callback (timer) runs before
+  GObj processing, the fighter input process (priority 3) after it.
+- An earlier X pulse (consumed 25-34, release 35) is conditioned in all three pad
+  layers, but current fighter input is reset while the gate is set, so the action and
+  movement match neutral for all 240 ticks. The third held-history slot keeps raw X.
+- Neutral RNG is not constant: the first change is at tick 25, further changes occur
+  through 43, and another at 235. Values repeat exactly across runs.
+- Match frame count is 116 at tick 240 of the neutral trace and 36 at tick 160 of the
+  X trace.
 
+### Consumed polls versus ticks
 
-## Corrected successful route follow-up — 2026-09-12
+- The emulator consumes movie polls, not Melee ticks. In the measured window, consecutive
+  completed ticks consume movie polls two apart, with one exception. Selected identities
+  (completed tick: zero-based poll): 85: 3900, 107: 3944, **108: 3945**, 126: 3981,
+  127: 3983, 150: 4029. The **107 to 108 stride is one poll**; every other adjacent
+  stride in 85-150 is two.
+- That counterexample explains the first route mismatch: the linear prediction put the
+  down stick at tick 126, and it arrived at 127 because command entry 23 was consumed
+  twice. Removing zero-based idle poll 3945 (and appending one neutral record) yields the
+  corrected route movie (`pichu-route-aligned-v1.dtm`, SHA-256
+  `d4bf9f0099daabd6253ac24a4188e2d84ceeb7401d9645dae500e21df1d17836`).
+- The Gecko-boot path (see [baseline.md](baseline.md#boot-paths)) measured 2 polls per
+  tick and a 293-tick offset from the calibrated boot.
+- Movie file semantics: 256-byte header, 8-byte controller records, consumed on
+  controller polling. A generated four-neutral/four-X record pattern yields per-tick
+  raw held 0,1,1,0 / master pressed 0,1,0,0 / released 0,0,0,1, repeating.
 
-[The measured poll mapping](poll-mapping-validation.md) and [target geometry](route-geometry-validation.md)
-explain the earlier missed static target. A versioned timing intervention now
-produces two equal full traces: all ten targets break, the final flag is set during
-processing446/raw counters445, outcome6 is stored during processing447/raw
-counters446, and the match timer freezes/exports322. Both complete8840-byte result
-objects and all retained fields match under fresh0/100ms observation arms. See
-[completion validation](route-completion-validation.md) for subsequent observer
-controls and exact commands. This supersedes earlier statements that successful
-result timing was unobserved; broader state/observer/physics gates remain open.
+### Targets and route
+
+- First target: at processing tick **150** `it_802D85F4` enters with remaining 10 and
+  returns from `Ground_801C4338` with 9; raw scene counters are 149/149/149 and the
+  match frame is 26. The next completed boundary has counters 150/149/150 and nine
+  targets, stage completion bit clear, outcome 0.
+- Target identities: T1 slot 199 at (40, -62) static; T2 slot 202 at (-45, -55) static,
+  lower left; T3 slot 208 at x=-80 on a rising platform. The original candidate broke
+  T1 at 150, missed T2 and broke T3 at 167; it then lost its stock at tick 276 (outcome 4
+  at 277, exported match frame 152, eight targets remaining). The corrected route breaks
+  T2 at 157 and T3 at 168.
+- Full corrected route (`route-aligned-02/03`): all ten targets break. Break order by
+  stage slot at completed tick: 199@150, 202@157, 208@168, 203@214, 207@244, 200@309,
+  206@315, 201@425, 204@432, 205@446. The final decrement 1 to 0 sets stage flag `0x20`
+  during processing 446 (raw counters 445/445/445); the completed-446 row still has
+  outcome 0. The next scene callback returns outcome **6** and stores phase 1 / outcome 6
+  before completed 447 (raw counters 446/446/446). The timer stops and exports match frame
+  **322** (complete 8,840-byte result, identical at result generation and Target Test
+  exit); VS-exit scene counters are 560/560/560, which are not the score.
+- Natural failure (`terminal-trace-01/02`): completed 175 has counters 175/174/175, match
+  frame 51, one stock; completed 176 shows DeadDown and zero stocks (frame 52); the outcome
+  poll at raw counters 176/176/176 belongs to processing tick 177 and returns outcome 4;
+  completed 177 has phase 1, outcome 4 and the timer did not advance. VS exit and Target
+  Test exit both see counters 290/290/290 and exported frame 52. `MatchExitInfo` is `0x2288`
+  bytes at `80490be0`, outcome at +0x10, frame count at +0x14; `Player.stocks` is at
+  player+0x8E.
+- Raw counters, completed-tick labels, render count and match timer are distinct; the
+  scene callback runs before the processing tick's counter increment. Do not derive the
+  score from a fixed counter offset.
+
+### Debugger boundary and menu/CSS boot path
+
+- The boundary used by every capture is **`0x801A4FF0`** in `gm_801A4D34`: after
+  `HSD_GObj_RunProcs` and both scene-counter updates, before `HSD_PerfSetCPUTime`
+  (original instruction `0x481D924D`). It is reached once per consumed tick, without
+  patching the DOL. Debugger mode (`-d`) is required for instruction breakpoints. Render
+  count is not a tick coordinate (several ticks can pass per render).
+- Normal menu path to Target Test (original DOL): Main, 1-P, Regular Match, Classic,
+  Stadium, Target Test; five actions at scene ticks 42, 142, 242, 342, 442 (main confirm
+  `8022DB50`, 1-P confirm `8022D838`, 1-P down `8022DAB8`, Regular confirm `8022CC68`,
+  Stadium confirm `8022C810`); Target Test OnLoad at `0x801B6808`. Scene ticks cannot be
+  substituted for movie poll indices.
+- First CSS state: CSS tick 1, cursor (-31, -21.5), selected icon 25 (none), cooldown 29,
+  ready 0. CSS reads the copy pad array (`804C20BC`), separate from master `804C1FAC` and
+  game `804C21CC`; Pichu is icon-array entry 18.
+
+### Input conditioning (measured)
+
+- Controller conditioning settings: radial clamp type 0, minimum 0, maximum 80, ADC
+  threshold 30; analog L/R minimum 0 / maximum 140; normalization scales 80/140/255;
+  repeat delay 45, interval 8. B held over 85-145 (61 ticks), released at 146, with repeats
+  at 130 and 138 in all three layers.
+- Fighter conversion uses the `PlCo.dat` common parameters (0.28 ordinary stick, 0.25 smash,
+  0.30 analog trigger, 0.35 Z, 0.25 shield): raw 22/23 straddle 0.28 at scale 80, and raw 42
+  equals the float32 0.30 threshold at scale 140 while 43 exceeds it. The C-stick is zeroed
+  in Target Test.
+- Primary hitbox flag: `HitCapsule +0x134` is a one-bit flag (byte mask `0x80`, word mask
+  `80000000` in big-endian captures) in the primary fighter hitbox array; writer
+  `rlwimi ... 4,24,24` at `80071574`, reader `rlwinm. ... 25,31,31` at `80078ea4`. All 45
+  active observations across the route were zero.
+
+### Source-derived observation anchors
+
+Absolute addresses (GALE01, this source revision): routing `0x80479D30` (u8 +0 major, +3
+minor); scene counters `0x80479D58`; VS controller/match block `0x8046B6A0` (phase +0, HUD
++5, outcome +8, frames +0x24, seconds +0x28, subframes +0x2C); stage `0x8049E6C8` (flags
++0x84, initial/remaining targets s16 +0x6D2/+0x6D4); player slots `0x80453080` (stride
+`0xE90`); active RNG seed pointer `0x804D5F94`; pad library `0x804C1F78`; master/game pads
+`0x804C1FAC` / `0x804C21CC`. These are unresolved for any relocated native build.
+
+The [frame table and callback priorities above](#one-scene-tick-in-source-order) and the
+[original experiment specifications](#bounded-next-experiments) are unchanged. The
+capture campaign that produced these numbers is described in [archive.md](archive.md).

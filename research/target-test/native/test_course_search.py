@@ -58,9 +58,6 @@ def verify(executable, asset_root, rounds):
                   'order_independent': True, 'unsupported_native_path': candidate_summary(invalid),
                   'rejections': cases, 'decoder_sha256': fixture.decoder_provenance(),
                   'reference_manifest': data['manifest'],
-                  'source_sha256': {str(p.relative_to(ROOT)): digest(p) for p in
-                                    (Path(__file__).resolve(), Path(__file__).with_name('course_fixtures.py'),
-                                     Path(__file__).with_name('test_course_replay.py'))},
                   'limits': ['This finite two-candidate search uses existing retained completion/failure fixtures; arbitrary timelines gain no oracle qualification.',
                              'Supported failure is a scored legitimate outcome; unsupported native errors are unscored.',
                              'Completion outranks live bounded horizons, which outrank failure; then targets and original timer frames; deterministic name tie-break.',

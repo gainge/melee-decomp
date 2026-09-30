@@ -55,7 +55,7 @@ behavior is outside the MVP.
 
 **Observed:** `configure.py:278` uses Gekko alignment and floating-point contraction.
 SDK vector/matrix code contains paired-single assembly, fused operations and
-reciprocal-square-root estimates (`extern/dolphin/src/dolphin/mtx/vec.c:106`).
+reciprocal-square-root estimates (`libs/dolphin/src/dolphin/mtx/vec.c:106`).
 Existing C alternatives are candidates, not proven equivalents.
 
 **Observed:** `src/placeholder.h:13` defines non-Metrowerks `__frsqrte(x)` as
@@ -96,9 +96,9 @@ asset set; reject incompatible snapshots. No C API, Python binding, or wire form
 is implemented here. [State and oracle](state-and-oracle.md) defines the research
 boundary and required observations.
 
-## Performance experiment to run once the oracle adapter exists
+## Performance experiment to run once the native build matches its Dolphin references
 
-Use the same recorded input corpus and start states for reference and candidate.
+Use the same recorded input corpus and start states for the Dolphin reference and the native candidate.
 Measure branch lengths 1, 8, 60 and 600 simulation frames; workers 1, 2, 4 and up
 to available physical cores. Record median and p95 wall time, simulated frames/s,
 branches/s, restore time, startup time and resident memory. Use warm-up plus at

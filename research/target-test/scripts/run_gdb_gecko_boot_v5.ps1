@@ -1,7 +1,7 @@
 param([ValidatePattern('^[a-z0-9-]+$')][string]$Trial = 'paired-01', [ValidateSet(0)][int]$Count = 0, [ValidateSet('Boot','Endpoint','Calibration')][string]$Observation = 'Endpoint', [ValidateRange(0,500)][int]$PauseMs = 0, [switch]$Connected, [switch]$FixedRTC, [ValidateSet('Continue','Step')][string]$AdvanceMode = 'Continue', [ValidateSet(0,1)][int]$CPUCore = 1, [ValidatePattern('^[a-z0-9-]+\.dtm$')][string]$MovieName = 'pichu-gecko-delay-v1.dtm', [ValidateRange(30,900)][int]$MaxSeconds = 600, [ValidateRange(60,120)][int]$StopWaitSeconds = 120)
 $ErrorActionPreference = 'Stop'
 $repo = [IO.Path]::GetFullPath((Join-Path $PSScriptRoot '..\..\..'))
-$root = Join-Path $repo ('research\target-test\local\gdb-r21\' + $Trial)
+$root = Join-Path $repo ('research\target-test\local\captures\' + $Trial)
 if (Test-Path $root) { throw 'Preserve prior evidence: choose a new trial name' }
 $source = 'C:\Users\gaing\Desktop\Gaming\dolphin-master-5.0-21460-x64\Dolphin-x64'
 $iso = 'C:\Users\gaing\Desktop\Gaming\ISOs\Super Smash Bros. Melee (USA) (v1.02).iso'
@@ -9,7 +9,7 @@ $port = 55121
 if (@(Get-Process Dolphin -ErrorAction SilentlyContinue).Count -ne 0) { throw 'Existing Dolphin process: reconcile before launching another trial' }
 if (Get-NetTCPConnection -LocalPort $port -State Listen -ErrorAction SilentlyContinue) { throw 'Probe port occupied' }
 New-Item -ItemType Directory -Path $root | Out-Null
-. (Join-Path $PSScriptRoot 'r21_stable_support_v1.ps1')
+. (Join-Path $PSScriptRoot 'dolphin_support_v1.ps1')
 $process=$null
 Progress 'preparing'
 $runtime=Join-Path $repo 'research\target-test\local\dolphin-stable\5.0-21460-7a9841c8'
@@ -19,17 +19,17 @@ if (-not (Test-Path $runtime)) {
     if ((Get-FileHash (Join-Path $source 'Dolphin.exe') -Algorithm SHA256).Hash.ToLower() -ne $pinnedExeHash) { throw 'Source Dolphin identity mismatch' }
     New-Item -ItemType Directory -Path $runtime -Force | Out-Null
     Get-ChildItem -LiteralPath $source | Where-Object { $_.Name -notin @('User','portable.txt') } | Copy-Item -Destination $runtime -Recurse
-    R21-TreeHash $runtime | ConvertTo-Json -Depth 5 | Set-Content -LiteralPath $installationManifest -Encoding ASCII
+    Get-TreeHash $runtime | ConvertTo-Json -Depth 5 | Set-Content -LiteralPath $installationManifest -Encoding ASCII
 }
 if (-not (Test-Path $installationManifest)) { throw 'Stable installation manifest missing; preserve and investigate' }
-$stableBefore=R21-TreeHash $runtime
+$stableBefore=Get-TreeHash $runtime
 $pinnedManifest=Get-Content -LiteralPath $installationManifest -Raw | ConvertFrom-Json
 if ($stableBefore.Count -ne @($pinnedManifest.PSObject.Properties).Count) { throw 'Stable installation file count changed' }
 foreach ($key in $stableBefore.Keys) { if ($stableBefore[$key] -ne $pinnedManifest.$key) { throw ('Stable installation changed: '+$key) } }
 if ($stableBefore['Dolphin.exe'] -ne $pinnedExeHash) { throw 'Stable Dolphin identity mismatch' }
 Copy-Item -LiteralPath $installationManifest -Destination (Join-Path $root 'installation-before.json')
 Copy-Item -LiteralPath $PSCommandPath -Destination (Join-Path $root 'executed-runner.ps1')
-Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'r21_stable_support_v1.ps1') -Destination (Join-Path $root 'executed-support.ps1')
+Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'dolphin_support_v1.ps1') -Destination (Join-Path $root 'executed-support.ps1')
 $user = Join-Path $root 'User'
 $work=Join-Path $root 'work';$trialTemp=Join-Path $root 'temp'
 New-Item -ItemType Directory -Path $work,$trialTemp -Force | Out-Null
@@ -67,7 +67,7 @@ GFXBackend = D3D
 "[GCPad1]`nDevice =" | Set-Content -LiteralPath (Join-Path $config 'GCPadNew.ini') -Encoding ASCII
 if ($Connected) { Add-Content -LiteralPath (Join-Path $config 'GCPadNew.ini') -Value 'Options/Always Connected = True' -Encoding ASCII }
 if ($FixedRTC) { Add-Content -LiteralPath (Join-Path $config 'Dolphin.ini') -Value "EnableCustomRTC = True`nCustomRTCValue = 0x386d4380" -Encoding ASCII }
-$saveSource=Join-Path $repo 'research\target-test\local\gdb-r21\route-aligned-02\User\GC\MemoryCardA.USA.raw'
+$saveSource=Join-Path $repo 'research\target-test\local\captures\route-aligned-02\User\GC\MemoryCardA.USA.raw'
 $saveHash=(Get-FileHash $saveSource -Algorithm SHA256).Hash.ToLower()
 if ($saveHash -ne '9916bf4ab777523b361be12ef0914529ff7e507353718d0f3d8d7fc2965f782d') { throw 'Original save identity mismatch' }
 $gc=Join-Path $user 'GC';New-Item -ItemType Directory -Path $gc -Force | Out-Null
@@ -88,7 +88,7 @@ New-Item -ItemType Directory -Path $gameSettings | Out-Null
 "@ | Set-Content -LiteralPath (Join-Path $gameSettings 'GALE01.ini') -Encoding ASCII
 Copy-Item -LiteralPath $gameSettings -Destination (Join-Path $root 'initial-game-settings') -Recurse
 Copy-Item -LiteralPath $config -Destination (Join-Path $root 'initial-config') -Recurse
-$movieSource=Join-Path (Join-Path $repo 'research\target-test\local\gdb-r21') $MovieName
+$movieSource=Join-Path (Join-Path $repo 'research\target-test\local\captures') $MovieName
 $movie=Join-Path $root 'input.dtm'
 Copy-Item -LiteralPath $movieSource -Destination $movie
 $events = New-Object 'System.Collections.Generic.List[object]'
@@ -229,8 +229,8 @@ if ($movieBytes[12] -ne 0 -or $movieBytes[137] -ne 0) { throw 'Require cold DTM 
 if ($CPUCore -ne 1 -or -not $Connected -or -not $FixedRTC -or $AdvanceMode -ne 'Continue') { throw 'Require retained runtime settings' }
 
 try {
-    R21-ExternalState | ConvertTo-Json -Depth 10 | Set-Content -LiteralPath (Join-Path $root 'external-before.json') -Encoding ASCII
-    R21-FirewallState | ConvertTo-Json -Depth 10 | Set-Content -LiteralPath (Join-Path $root 'firewall-before.json') -Encoding ASCII
+    Get-ExternalState | ConvertTo-Json -Depth 10 | Set-Content -LiteralPath (Join-Path $root 'external-before.json') -Encoding ASCII
+    Get-FirewallState | ConvertTo-Json -Depth 10 | Set-Content -LiteralPath (Join-Path $root 'firewall-before.json') -Encoding ASCII
     Progress 'launch_requested' $result.stable_executable -WindowState
     $priorTemp=$env:TEMP;$priorTmp=$env:TMP
     try {
@@ -353,12 +353,12 @@ finally {
     }
     Progress 'runtime_closed' ($null -eq $process -or $process.HasExited) -WindowState
     try {
-        $stableAfter=R21-TreeHash $runtime
+        $stableAfter=Get-TreeHash $runtime
         $stableAfter | ConvertTo-Json -Depth 5 | Set-Content -LiteralPath (Join-Path $root 'installation-after.json') -Encoding ASCII
         $result.stable_installation_unchanged=($stableBefore.Count -eq $stableAfter.Count)
         foreach ($key in $stableBefore.Keys) { if ($stableBefore[$key] -ne $stableAfter[$key]) { $result.stable_installation_unchanged=$false } }
-        R21-ExternalState | ConvertTo-Json -Depth 10 | Set-Content -LiteralPath (Join-Path $root 'external-after.json') -Encoding ASCII
-        R21-FirewallState | ConvertTo-Json -Depth 10 | Set-Content -LiteralPath (Join-Path $root 'firewall-after.json') -Encoding ASCII
+        Get-ExternalState | ConvertTo-Json -Depth 10 | Set-Content -LiteralPath (Join-Path $root 'external-after.json') -Encoding ASCII
+        Get-FirewallState | ConvertTo-Json -Depth 10 | Set-Content -LiteralPath (Join-Path $root 'firewall-after.json') -Encoding ASCII
         $result.original_save_sha256_after=(Get-FileHash $saveSource -Algorithm SHA256).Hash.ToLower()
         if (-not $result.stable_installation_unchanged -or $result.original_save_sha256_after -ne $saveHash) { $result.status='rejected';$result.error='Installation or original save changed' }
     } catch { $result.isolation_diagnostic_error=$_.Exception.Message;$result.status='rejected' }

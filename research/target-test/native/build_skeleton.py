@@ -1718,7 +1718,7 @@ def main():
         'native_rng_draw_record(*HSD_RandSeedPtr,2);\n    return (f32) (*HSD_RandSeedPtr >> 0x10) / (1 << 16);',1)
     rng_host=out/'random.c'
     rng_host.write_text(f'#line 1 "{rng_source}"\n'+rng_text)
-    tick_sources,tick_tracked=generate_tick(ROOT,out,scene_helper,mode_helper,scene_course,scene_stage)
+    tick_sources,_=generate_tick(ROOT,out,scene_helper,mode_helper,scene_course,scene_stage)
     item_sources += tick_sources
     gobj_source='src/sysdolphin/baselib/gobj.c'
     gobj_text=(ROOT/gobj_source).read_text()
@@ -1791,83 +1791,6 @@ def main():
               'compiler': run([cc, '--version'])['stdout'].splitlines()[0],
               'sanitized': args.sanitize,
               'compilation': {s: result for s, _, result in compiled}}
-    tracked = ENGINE + EXTRA + LOCAL + sdk_sources + [source for source, _ in course_extract+item_extract+auxiliary_extract] + [item_host,auxiliary_host,'src/melee/ft/ftdevice.c','src/melee/gr/stage.c','src/melee/ty/tydisplay.c','src/melee/ty/toy.h','src/melee/ty/types.h','src/melee/ty/forward.h','src/melee/ty/tydisplay.h','src/melee/gr/stage.h','src/melee/gr/grdynamicattr.h','libs/dolphin/include/dolphin/os.h','src/melee/gm/forward.h','src/melee/lb/lb_0195.h','src/melee/pl/types.h','src/melee/pl/player.h',
-        "src/melee/it/item.c","src/melee/it/itspawn.c","src/melee/it/it_3F2F.c",item_mato_source] + [
-        path for path in item_sources if not Path(path).is_absolute()] + [course_host, course_stage_source,
-        'src/melee/gr/granime.c','src/melee/gr/grmaterial.c',
-        'src/melee/it/itzako.c','src/melee/it/item.c','src/melee/ft/ftlib.c',
-        'src/melee/gr/inlines.h','src/melee/gr/types.h',
-        'src/melee/gr/ground.h','src/melee/gr/grdatfiles.h','src/melee/gr/granime.h',
-        'src/melee/gr/grmaterial.h','src/melee/gr/grdisplay.h','src/melee/gr/forward.h',
-        'src/melee/it/item.h','src/melee/it/itzako.h','src/melee/it/types.h',
-        'src/melee/it/forward.h','src/melee/it/inlines.h','src/melee/it/it_26B1.h',
-        'src/melee/it/it_3F14.h','src/melee/it/it_3F2F.h','src/melee/it/it_279C.h',
-        'src/melee/it/it_2725.h','src/melee/it/itspawn.h','src/melee/it/itcoll.h',
-        'src/melee/it/ithitbox.h','src/melee/it/itmaplib.h','src/melee/it/itanimlist.h',
-        'src/melee/it/iteffect.h','src/melee/it/itdraw.h',
-        'src/melee/it/itCommonItems.h','src/melee/it/kinds/itmato.h',
-        'src/melee/it/kinds/types.h','src/melee/lb/types.h','src/melee/lb/lblanguage.h',
-        'src/melee/gm/gmmain_lib.h','src/melee/gm/types.h','src/melee/gm/gmvs.h',
-        'src/melee/ft/ft_0892.h','src/melee/mp/types.h','src/melee/mp/mplib.h',
-        'src/melee/mp/mpcoll.h','src/sysdolphin/baselib/jobj.h',
-        'src/sysdolphin/baselib/aobj.h','src/sysdolphin/baselib/fobj.h',
-        'src/sysdolphin/baselib/random.h','src/sysdolphin/baselib/id.h',
-        'src/sysdolphin/baselib/gobjproc.h'] + [model_source, player_source,
-                                                       scene_plco,
-                                                       gmvs_source,
-                                                       ftdata_source,
-                                                       'src/melee/pl/plbonuslib.c',
-                                                       'src/melee/pl/plstale.c',
-                                                       'src/melee/pl/plattack.c',
-                                                       'src/melee/pl/pltrick.c',
-                                                       'src/melee/mp/mpcoll.c',
-                                                       'src/melee/mp/mpisland.c',
-                                                       wait_collision_source,
-                                                       map_source,
-                                                       stage_source, death_source,
-                                                       'src/melee/ft/ftcoll.c',
-                                                       collision_counter_source,
-                                                       'src/melee/ft/ft_0DF0.c', color_source,
-                                                       hammer_source, overlay_source, audio_source,
-                                                       move_source,
-                                                       frame_source, vector_source,
-                                                       camera_source,
-                                                       magnify_source,
-                                                       callback_table_source,
-                                                       callback_source, action_source,
-                                                       capture_source,
-                                                       attack_source,
-                                                       special_source, specialn_source,
-                                                       catch_source,
-                                                       'src/melee/ft/kinds/ftCommon/ftCo_0D8E.c',
-                                                       'src/melee/ft/kinds/ftCommon/ftCo_ItemThrow.c',
-                                                       combo_source,
-                                                       bookkeeping_source,
-                                                       smash_source,
-                                                       smash_input_source, smash_s4_source,
-                                                       nudge_source,
-                                                       ground_physics_source,
-                                                       ground_friction_source, shield_source,
-                                                       cpu_source,
-                                                       debug_source,
-                                                       controller_source,
-                                                       mode_source, rules_source,
-                                                       'src/melee/gm/gmscene.c',
-                                                       stick_source,
-                                                       jump_source,
-                                                       bury_source,
-                                                       'src/melee/ft/kinds/ftCommon/ftCo_HammerWait.c',
-                                                       command_source] + [
-        str(p.relative_to(ROOT)) for p in HERE.glob('*.h')] + [
-        'src/Runtime/platform.h'] + [str((HERE / name).relative_to(ROOT)) for name in
-        ('sdk_math.py', 'prepare_assets.py', 'prepare_skeleton.py',
-         'prepare_fighter.py', 'prepare_wait.py', 'prepare_stage.py',
-         'test_skeleton.py', 'test_fighter.py',
-         'test_wait.py', 'test_transition.py', 'test_neutral.py',
-         'test_scene.py', 'test_course.py', 'test_integrated.py',
-         'build_skeleton.py', 'course_target.inc')]
-    tracked += tick_tracked
-    report['source_sha256'] = {p: hashlib.sha256((ROOT / p).read_bytes()).hexdigest() for p in tracked}
     if all(r['returncode'] == 0 for _, _, r in compiled):
         command = [cc, *flags, '-Wl,--gc-sections']
         table_test_main = out / 'fighter_table_test_main.c'

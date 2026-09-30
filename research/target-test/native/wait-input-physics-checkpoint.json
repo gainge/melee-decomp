@@ -95,15 +95,6 @@
   "command": "/mnt/c/Users/gaing/Documents/GitHub/melee-decomp/build/native-skeleton/wait-transition-probe PACKAGE 1 --transition-probe --neutral-probe",
   "exit_code": 2,
   "stderr": "native: unsupported transition service: mpColl_8004CA6C",
-  "source_sha256": {
-    "research/target-test/native/skeleton.c": "592705950b7ec822bf161112d6b490654218503a05b457fce59b028b1f4eb06f",
-    "research/target-test/native/host.c": "4573f641fe8030a87cbd9e1fb294ed2b56df97a7bdb708b6b04be12cdeb27902",
-    "research/target-test/native/host.h": "5411a0da789e4d78bd947fe8eed52eaa51499bd8d8555fffdf2955216a55130c",
-    "research/target-test/native/build_skeleton.py": "a0ddb33bbb2888ac5c43e2c72a0901c4239df86db0150288c1bee8e56b6f1da9",
-    "research/target-test/native/prepare_wait.py": "1b50950166eaa22e18a57b526c39a8b685a284522822e486ba6aebf3dce853fc",
-    "research/target-test/native/sdk_math.py": "ff154dc27a53e4bec090b8043053e54cb777ad935924af4d693f6bf486d2dcab",
-    "research/target-test/native/test_neutral.py": "32f405a14eb5c69ec7b8e7520849ef2bf3c9b39389af7ac4ff55d6e2e861a574"
-  },
   "verification": {
     "optimized_build_exit": 0,
     "sanitized_build_exit": 0,

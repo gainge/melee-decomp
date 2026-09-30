@@ -256,27 +256,5 @@
   },
   "command": "/mnt/c/Users/gaing/Documents/GitHub/melee-decomp/build/native-skeleton/wait-transition-probe PACKAGE 1 --transition-probe --neutral-probe",
   "exit_code": 2,
-  "stderr": "native: unsupported Fall transition after unbound floor in neutral probe",
-  "source_sha256": {
-    "research/target-test/native/skeleton.c": "96698df5c317efd24d184093bd88192a7c0e7dac1e78dba5c25c9ff4c688f3ef",
-    "research/target-test/native/host.c": "2721f762949418e6c0c6bbc88e0c670d53005d707336df13f213513798b0b15a",
-    "research/target-test/native/host.h": "5411a0da789e4d78bd947fe8eed52eaa51499bd8d8555fffdf2955216a55130c",
-    "research/target-test/native/build_skeleton.py": "a63d12aa26d840ffeffb974da4bccf7d3aea98273a05c7d7ae68ee7b2a2856d2",
-    "research/target-test/native/prepare_wait.py": "24cbf9406fb12d33e9869a2945a54a7abb81e157f6bc1f60c09617f6a24ed411",
-    "research/target-test/native/prepare_stage.py": "89cb142ca75e13bd036a216a71b3747198f6eec8302216bdc0a59bcb0e4e75e0",
-    "research/target-test/native/sdk_math.py": "ff154dc27a53e4bec090b8043053e54cb777ad935924af4d693f6bf486d2dcab",
-    "research/target-test/native/test_neutral.py": "83a88923ccf7d534379528d0536a77c83f8eab2674b99a91d9825cbda7caa004",
-    "src/melee/gr/ground.c": "37bd79f65546ae3b723d6f2ca3b9b253ad9d2686b582cb2d8c321620386c1dd6",
-    "src/melee/gr/stage.c": "34f105ce93218149bb7213c60b7b05b15f926ce0a5b0afcb30b222ffd83df05c",
-    "src/melee/mp/mpcoll.c": "a2ac473ddcc45b7bbec45b4bdd7c4dc2ef68c2c465d22deed105bb2a4bd86c40",
-    "src/melee/mp/mplib.c": "31b8b6891f7009d72984d636faf3522f68ddff9f71dbac981daae2dd05045e1d",
-    "src/melee/mp/mpisland.c": "a1f4508445c0549733183380a679541313f6443e888d60cb17f3bafadc35c08f",
-    "src/sysdolphin/baselib/jobj.c": "ec787e8499db271c482590bd2555574ad9996bbedd46e5d6fa7fb6a4a6b2a3ae",
-    "src/melee/ft/ft_081B.c": "e2973e0cb0522bde1d85b2ffa942b587df99627391db010fefe5c8a0437c7f5c",
-    "src/melee/ft/ft_0D31.c": "b46bdeed707620e5b6f05f5f43391743af2aad61586c0e9d0a8dd020df97903d",
-    "src/melee/ft/ftcoll.c": "0c5aef51cab7e03512f0aaf99b0dfd8f1386bc14a20fee6c69ab83a77892b2f3",
-    "src/melee/ft/fighter.c": "a382f4ea15861bd7d5989253baedd44bb7de57125a43857b6fbf1ffa45bcd7c2",
-    "src/melee/ft/kinds/ftCommon/ftCo_Ottotto.c": "196fb6006819ce50300bc8b4a244220f87aba7654cd6855dd02273ba12dd86a9",
-    "src/melee/ft/kinds/ftCommon/ftCo_Fall.c": "425739348b355ee38176ac8f5d84c60bd6ec025465e704fe89da74f3d870d6a2"
-  }
+  "stderr": "native: unsupported Fall transition after unbound floor in neutral probe"
 }

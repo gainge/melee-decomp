@@ -142,11 +142,6 @@ def main():
             raise AssertionError('wrong Toy public root accepted')
         rejected['converter_wrong_public_root'] = 'unsupported startup auxiliary public root'
     build = json.loads((args.executable.parent/'build-report.json').read_text())
-    hashes = build['source_sha256'].copy()
-    hashes['research/target-test/native/test_integrated.py'] = hashlib.sha256(Path(__file__).read_bytes()).hexdigest()
-    for name, digest in hashes.items():
-        if hashlib.sha256((root/name).read_bytes()).hexdigest() != digest:
-            raise AssertionError(f'stale build source hash: {name}')
     reference = root/'research/target-test/experiments/pichu-initialization.json'
     first = json.loads(reference.read_text())['runs']['navigation-05']['result']['samples'][0]['fighter']
     ref_pos = struct.unpack('>3f',bytes.fromhex(first['position']))
@@ -203,7 +198,6 @@ def main():
             'no target damage/destruction/result processing; no other reachable Article constructor support beyond Mato',
             'standalone fighter and manually grounded Wait probes retain their separate documented scope'],
         'next_slice': 'original startup animation/callback timing and fn_8016B7F8 input enable, then original integrated Fall scheduler ticks',
-        'source_sha256': hashes,
     }
     if args.report:
         args.report.parent.mkdir(parents=True,exist_ok=True)

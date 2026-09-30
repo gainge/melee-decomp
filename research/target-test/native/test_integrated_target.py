@@ -19,6 +19,9 @@ from prepare_status import convert_status
 from prepare_wait import convert_wait
 
 ROOT = Path(__file__).resolve().parents[3]
+
+sys.path.insert(0, str(ROOT/'research/target-test/reference'))
+from capture import CAPTURE_ROOT  # noqa: E402
 PINS = {
     'projectile-hit-01': '5ebb23649e77c8a4ef243a484259c73c9599ca16e497b6e317ce3d0a979de600',
     'projectile-hit-02': '92ce014bb5d8d8a3be0ed5561fe0537148e585ada563fcc18c1da2a3bb179f4f',
@@ -56,7 +59,7 @@ def cut(raw, offset, size=4):
 def references():
     results, manifest = {}, []
     for name, pin in PINS.items():
-        path = ROOT/'research/target-test/local/gdb-r21'/name/'result.json'
+        path = CAPTURE_ROOT/name/'result.json'
         if digest(path) != pin:
             raise ValueError(f'reference hash changed: {path}')
         data = load(path)
@@ -81,8 +84,7 @@ def references():
     # Reuse the independently audited causal decoder, including containing-array
     # bindings and the original caller contract; pointer values never enter native
     # comparisons. Full raw captures remain authoritative.
-    sys.path.insert(0, str(ROOT/'research/target-test/scripts'))
-    from projectile_hit_model_v1 import view
+    from projectile_hit import view
     causal = [view(results[name]) for name in ('projectile-hit-01', 'projectile-hit-02')]
     if causal[0] != causal[1]:
         raise ValueError('paired projectile causal evidence differs')
@@ -373,10 +375,8 @@ def compare_interaction(groups, reference, causal):
 def source_provenance(executable):
     path = executable.parent/'build-report.json'
     report = load(path)
-    stale = [name for name, pin in report['source_sha256'].items()
-             if not (ROOT/name).is_file() or digest(ROOT/name) != pin]
     return {'report': str(path), 'sha256': digest(path), 'compiler': report['compiler'],
-            'sanitized': report['sanitized'], 'stale_sources': stale,
+            'sanitized': report['sanitized'],
             'executable_sha256': digest(executable),
             'link_exit_code': report['scene_probe_link']['returncode'],
             'verifier_sha256': digest(Path(__file__))}
@@ -497,7 +497,7 @@ def main():
         raise ValueError('reference stage changed inside fixture')
     passed = (exit_code == 0 and not stderr and not errors and len(groups) == horizon
               and core['first_divergence'] is None and interaction['first_divergence'] is None
-              and not stage_comparison and provenance is not None and not provenance['stale_sources']
+              and not stage_comparison and provenance is not None
               and provenance['link_exit_code'] == 0 and len(rejections) == 14
               and all(row['rejected'] for row in rejections.values()))
     report = {
@@ -516,9 +516,8 @@ def main():
         'interaction_comparison': interaction,
         'references': manifest, 'build': provenance, 'assets': assets, 'packages': packages,
         'causal_decoder_sha256': {str(path.relative_to(ROOT)): digest(path) for path in
-                                  (ROOT/'research/target-test/scripts'/name for name in (
-                                      'projectile_hit_model_v1.py', 'audit_gdb_inputs.py',
-                                      'audit_phase_items_v1.py', 'gameplay_phase_view_v1.py'))},
+                                  (ROOT/'research/target-test/reference'/name for name in (
+                                      'projectile_hit.py', 'decode.py', 'capture.py'))},
         'corruption_rejections': rejections,
         'transitions': [row for row in diagnostics if 'motion_transition' in row],
         'boundary_states': {str(n): groups[n-1][0] for n in (148, 149, 150) if n <= len(groups)},

@@ -10,9 +10,10 @@ Optional target mode accepts A/B/X/Y and the native cardinal 80-step stick
 transport through150. Only the retained B90 route has target oracle qualification;
 other timelines must pass unchanged native unsupported-path guards.
 
-Build source bytes are attested once when the session is constructed. Later
-worktree edits are allowed: children execute the fully pinned binary and
-packages. Every request still hashes those runtime artifacts and this wrapper.
+Worktree edits never block a session: children execute the fully pinned binary
+and packages, and every request hashes those runtime artifacts and this wrapper.
+An old build report whose recorded source hashes differ from the tree only
+produces a rebuild advisory.
 """
 from __future__ import annotations
 
@@ -25,6 +26,7 @@ from pathlib import Path
 import struct
 import subprocess
 import tempfile
+import warnings
 from time import perf_counter
 from typing import Iterable
 
@@ -39,7 +41,6 @@ GROUP_KEYS = ('integrated_tick', 'intro_control', 'scene_counters',
 MAX_TICKS = 140
 MODES = {'input': ('--integrated-input-probe', 140),
          'target': ('--integrated-target-probe', 150)}
-SOURCE_ATTESTATION_POLICY = 'build-source-content-once-at-session-construction'
 
 
 def _hash(data: bytes) -> str:
@@ -48,6 +49,28 @@ def _hash(data: bytes) -> str:
 
 def _file_hash(path: Path) -> str:
     return _hash(path.read_bytes())
+
+
+def _warn_if_build_predates_sources(ledger, source_root: Path) -> None:
+    """Advise a rebuild when an old build report's source ledger differs from the tree.
+
+    Behavior is validated by running the retained comparisons, not by source
+    hashes, so this is advisory only and never raises. New build reports carry
+    no ledger and skip the check.
+    """
+    if not isinstance(ledger, dict) or not ledger:
+        return
+    try:
+        changed = sorted(name for name, expected in ledger.items()
+                         if not (source_root / name).is_file()
+                         or _file_hash(source_root / name) != expected)
+    except Exception:
+        return
+    if changed:
+        warnings.warn(
+            f'native executable may predate the source tree ({len(changed)} recorded '
+            f'source file(s) differ, first: {changed[0]}); rebuild is advisable',
+            RuntimeWarning, stacklevel=3)
 
 
 def _canonical(value) -> bytes:
@@ -234,14 +257,11 @@ class ReplaySession:
         self._build_report = self.executable.parent / 'build-report.json'
         build_bytes = self.build_report.read_bytes()
         build = json.loads(build_bytes)
-        self._sources = dict(build['source_sha256'])
         self._pins = {self.executable: _file_hash(self.executable),
                       self.build_report: _hash(build_bytes),
                       Path(__file__).resolve(): _file_hash(Path(__file__).resolve())}
         self._verify_runtime_pins()
-        attestation_started = perf_counter()
-        self._attest_sources()
-        self.source_attestation_seconds = perf_counter() - attestation_started
+        _warn_if_build_predates_sources(build.get('source_sha256'), self._source_root)
         payloads = dict(zip(('startup', 'status', 'effect'),
                             (convert_wait(Path(asset_root))[0],
                              convert_status(Path(asset_root))[0],
@@ -266,9 +286,6 @@ class ReplaySession:
                 'sanitized': build['sanitized'],
                 'executable_sha256': self._pins[self.executable],
                 'build_report_sha256': self._pins[self.build_report],
-                'build_source_ledger_sha256': _hash(_canonical(self._sources)),
-                'source_attestation_policy': SOURCE_ATTESTATION_POLICY,
-                'source_attestation_file_count': len(self._sources),
                 'runtime_validation_policy': 'full-content-hashes-on-every-request',
                 'replay_py_sha256': self._pins[Path(__file__).resolve()],
                 'package_sha256': {name: _hash(data) for name, data in payloads.items()},
@@ -309,12 +326,6 @@ class ReplaySession:
         for path, expected in self._pins.items():
             if not path.is_file() or _file_hash(path) != expected:
                 raise ValueError(f'replay provenance changed: {path}')
-
-    def _attest_sources(self):
-        for name, expected in self._sources.items():
-            path = self._source_root / name
-            if not path.is_file() or _file_hash(path) != expected:
-                raise ValueError(f'stale native build source: {name}')
 
     def _ready(self):
         if self._closed:

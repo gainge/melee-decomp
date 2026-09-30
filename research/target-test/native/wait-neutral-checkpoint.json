@@ -63,15 +63,6 @@
   "command": "/mnt/c/Users/gaing/Documents/GitHub/melee-decomp/build/native-skeleton/wait-transition-probe PACKAGE 1 --transition-probe --neutral-probe",
   "exit_code": 2,
   "stderr": "native: unsupported transition service: ftCo_Jump_GetInput",
-  "source_sha256": {
-    "research/target-test/native/skeleton.c": "ca921e1680773627493c57e57b5351cf46ceaea5bab6c01d722fbf4519606691",
-    "research/target-test/native/host.c": "4573f641fe8030a87cbd9e1fb294ed2b56df97a7bdb708b6b04be12cdeb27902",
-    "research/target-test/native/host.h": "5411a0da789e4d78bd947fe8eed52eaa51499bd8d8555fffdf2955216a55130c",
-    "research/target-test/native/build_skeleton.py": "baed47588c36f5d66c408e69e00d206bc0847008a68092c7b58e7a44187ee811",
-    "research/target-test/native/prepare_wait.py": "5726fe61a51f3a78a177f997ccd5d49373362ce776fcffbd0a1f4113434014c2",
-    "research/target-test/native/sdk_math.py": "ff154dc27a53e4bec090b8043053e54cb777ad935924af4d693f6bf486d2dcab",
-    "research/target-test/native/test_neutral.py": "51441e4a2043e7bc210a0ac3161af381e35906d1607c212e6838d3f95d938ecb"
-  },
   "sanitized_verification": {
     "command": "ASAN_OPTIONS=detect_leaks=0 .venv/bin/python research/target-test/native/test_neutral.py --executable build/native-skeleton-sanitize/wait-transition-probe --asset-root research/target-test/local/extracted/files --report build/native-skeleton-sanitize/neutral-validation.json",
     "test_exit_code": 0,

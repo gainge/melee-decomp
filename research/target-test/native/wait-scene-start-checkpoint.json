@@ -162,23 +162,5 @@
   },
   "command": "/mnt/c/Users/gaing/Documents/GitHub/melee-decomp/build/native-skeleton/scene-start-probe PACKAGE 1 --scene-start-probe",
   "exit_code": 2,
-  "stderr": "native: unsupported scene service: ft_800852B0",
-  "source_sha256": {
-    "research/target-test/native/skeleton.c": "e39119c4c7786e708d40caa17d8152ce77dc30b57433dd0255dd8b1c49bab3ba",
-    "research/target-test/native/build_skeleton.py": "c2029058ee5d70c44fe7aabe7bf1220ebf847c3ded009a8e85f587fc3e65b287",
-    "research/target-test/native/test_scene.py": "14b67aad7be81e6d1e3e5a27a4e07fdf5c7d722d785db434b33d23ea000a8ab7",
-    "research/target-test/native/prepare_wait.py": "24cbf9406fb12d33e9869a2945a54a7abb81e157f6bc1f60c09617f6a24ed411",
-    "research/target-test/native/prepare_stage.py": "89cb142ca75e13bd036a216a71b3747198f6eec8302216bdc0a59bcb0e4e75e0",
-    "src/melee/gm/gmmultiman.c": "5fc299afa157ea01d9e1ea279b96645188d9636a70757a418f023e9817afd23e",
-    "src/melee/gm/gmvs.c": "77e471b2cba98bfc4341e131a15c627c165f8be2cb6fa92acdc6f5623c1afdc0",
-    "src/melee/gm/gm_1601.c": "5e20ba90a24a52c5dfa939662d389bb26c14c8a921d50db40f1d4642b613302f",
-    "src/melee/gm/gm_1B03.c": "3ebbdd784c79a66eb7ab448cd48cd7bb3f89590d4ae674222a20d5f785783a67",
-    "src/melee/pl/player.c": "80e368bfcf02ed2282290bb4537894ab4f65b4ffeb380eb6c9c67d156b591f32",
-    "src/melee/pl/plstale.c": "52035fab6553e9549acab0e6bf2213c6033fba7cf0abb8ebcf4ad2b51f7828d8",
-    "src/melee/pl/plattack.c": "8ac9163d7ade4af6740167098b7daa6bea50c6881ec31d8f0cb34db71fe90316",
-    "src/melee/pl/plbonus.c": "399e20b8f87e41754a194242c4c73bccce066463ad29e0f4331ffd3448e048ad",
-    "src/melee/pl/pl_040D.c": "281e99c978f09ef03b6b3d32f46ba63301cc469536a99b070d8138420a22a25b",
-    "src/melee/ft/fighter.c": "a382f4ea15861bd7d5989253baedd44bb7de57125a43857b6fbf1ffa45bcd7c2",
-    "src/melee/ft/ftdata.c": "f05af86ddd665882368bbe34f810fe69f593ede3f2a26304fb50ef85c19b3537"
-  }
+  "stderr": "native: unsupported scene service: ft_800852B0"
 }

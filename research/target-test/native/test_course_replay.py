@@ -11,6 +11,7 @@ from statistics import median
 import struct
 import sys
 import tempfile
+import warnings
 
 import course_replay as api
 from course_replay import (ControllerRecord, CourseProtocolError, CourseSession,
@@ -118,14 +119,16 @@ def summary(result):
 
 
 def private_fixture(session, asset_root, prefix, cases):
-    """Copied sources/artifacts only; never mutate real files for drift tests."""
-    with tempfile.TemporaryDirectory(prefix='btt-course-attestation-') as directory:
+    """Copied artifacts only; never mutate real files for drift tests.
+
+    Source-tree drift is advisory: a build report carrying an old source ledger
+    that no longer matches the tree warns and still runs.
+    """
+    with tempfile.TemporaryDirectory(prefix='btt-course-runtime-') as directory:
         root = Path(directory)
-        build = json.loads(session.build_report.read_bytes())
-        for name in build['source_sha256']:
-            target = root / name
-            target.parent.mkdir(parents=True, exist_ok=True)
-            shutil.copy2(ROOT / name, target)
+        source = root / 'probe_source.c'
+        original_source = b'/* private source */\n'
+        source.write_bytes(original_source)
         for path in session._pins:
             if path.suffix == '.py' and path.is_relative_to(ROOT):
                 target = root / path.relative_to(ROOT)
@@ -136,26 +139,51 @@ def private_fixture(session, asset_root, prefix, cases):
         native.parent.mkdir(parents=True)
         shutil.copy2(session.executable, native)
         report = native.parent / 'build-report.json'
-        shutil.copy2(session.build_report, report)
+        build = json.loads(session.build_report.read_bytes())
+        ledgerless = json.dumps({k: v for k, v in build.items() if k != 'source_sha256'})
+        build['source_sha256'] = {source.name: hashlib.sha256(original_source).hexdigest()}
+        report.write_text(json.dumps(build))
         name = 'private_course_replay_fixture'
         spec = importlib.util.spec_from_file_location(name, code)
         module = importlib.util.module_from_spec(spec)
         sys.modules[name] = module
         try:
             spec.loader.exec_module(module)
-            with module.CourseSession(native, asset_root, session.seed, source_root=root) as fixture:
+            def collect(function):
+                with warnings.catch_warnings(record=True) as caught:
+                    warnings.simplefilter('always')
+                    result = function()
+                return result, [str(w.message) for w in caught if issubclass(w.category, RuntimeWarning)]
+            opened = lambda: module.CourseSession(native, asset_root, session.seed, source_root=root)
+            fixture, messages = collect(opened)
+            assert not messages, messages
+            with fixture:
                 record = module.ControllerRecord(1, 0)
                 before = fixture.run(84, (record,))
                 assert before.stdout == prefix.stdout
                 token = fixture.checkpoint(before)
-                source_name = next(iter(build['source_sha256']))
-                source = root / source_name
-                original = source.read_bytes()
-                source.write_bytes(original+b'\n/* private course attestation */\n')
+                source.write_bytes(original_source+b'/* changed */\n')
                 assert fixture.restore(token).stdout == before.stdout
-                rejection(cases, 'stale_source_at_new_construction',
-                          lambda: module.CourseSession(native, asset_root, session.seed, source_root=root),
-                          'stale native build source')
+                later, messages = collect(opened)
+                with later:
+                    assert len(messages) == 1 and 'rebuild is advisable' in messages[0], messages
+                    assert later.provenance_json == fixture.provenance_json
+                    assert later.run(84, (record,)).stdout == before.stdout
+                advisory = messages[0]
+                source.unlink()
+                missing, messages = collect(opened)
+                with missing:
+                    assert len(messages) == 1, messages
+                # Reports written without a ledger neither warn nor fail.
+                plain_dir = root / 'ledgerless'
+                plain_dir.mkdir()
+                shutil.copy2(native, plain_dir / native.name)
+                (plain_dir / 'build-report.json').write_text(ledgerless)
+                plain, messages = collect(lambda: module.CourseSession(
+                    plain_dir / native.name, asset_root, session.seed, source_root=root))
+                with plain:
+                    assert not messages, messages
+                    assert plain.run(84, (record,)).stdout == before.stdout
                 for label, path in (('binary_drift', native), ('build_report_drift', report),
                                     ('replay_code_drift', code), ('search_code_drift', code.with_name('course_search.py')),
                                     ('utility_code_drift', code.with_name('prepare_status.py'))):
@@ -172,10 +200,10 @@ def private_fixture(session, asset_root, prefix, cases):
                         rejection(cases, label+'_package_drift', lambda: fixture.restore(token), 'provenance changed')
                     finally:
                         path.write_bytes(data)
-                return {'source_edit_after_construction_allowed': True,
-                        'existing_session_raw_replay_unchanged': True,
-                        'new_session_stale_source_rejected': True,
-                        'real_working_sources_modified': False, 'copied_source': source_name}
+                return {'existing_session_raw_replay_unchanged': True,
+                        'changed_source_advisory_only': advisory,
+                        'missing_source_advisory_only': True,
+                        'ledgerless_report_runs_without_warning': True}
         finally:
             sys.modules.pop(name, None)
 
@@ -250,7 +278,7 @@ def verify(executable, asset_root, rounds):
         report = {'passed': True, 'workload': {'fork_tick': 84, 'requested_horizon': 447,
                   'rounds': rounds, 'A': 'retained40-record completion447', 'B': 'retained X85..94/release95 failure177'},
                   'provenance': json.loads(session.provenance_json), 'preparation_seconds': session.preparation_seconds,
-                  'source_attestation_seconds': session.source_attestation_seconds, 'source_attestation_fixture': private,
+                  'private_runtime_fixture': private,
                   'prefix': summary(prefix), 'executions': executions, 'oracle_core_comparisons': comparisons,
                   'live_bounded176': summary(bounded), 'restore_stock_loss_prefix_to177': summary(terminal_from_bounded),
                   'unapplied_future_record': summary(future), 'terminal_restore': summary(terminal_restore),

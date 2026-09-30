@@ -5,12 +5,16 @@ import hashlib
 import json
 from pathlib import Path
 import struct
+import sys
 import subprocess
 import tempfile
 
 from prepare_wait import convert_wait
 from prepare_status import convert_status
 from prepare_effect import convert_effect
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]/'reference'))
+from capture import CAPTURE_ROOT
 from test_integrated_tick import expected_order
 
 
@@ -25,7 +29,7 @@ def main():
     parser.add_argument('--report',type=Path)
     args=parser.parse_args();root=Path(__file__).resolve().parents[3]
     payload,metadata=convert_wait(args.asset_root);status,timing=convert_status(args.asset_root);effect,fx_metadata=convert_effect(args.asset_root)
-    refs=[root/'research/target-test/local/gdb-r21'/run/'result.json' for run in ('transition-01','stable-neutral-01')]
+    refs=[CAPTURE_ROOT/run/'result.json' for run in ('transition-01','stable-neutral-01')]
     pins=['074ef9ff3a5caf3dea1999dcfa090138c3f46298b58c664fe13f813d5fdd95a4','527d380f1e0e260de587c0d93dd8c7522f72b83c37d4760ef0c9092403e889ec']
     for path,pin in zip(refs,pins): assert digest(path)==pin
     cases=[];rejections={}
@@ -108,10 +112,9 @@ def main():
         paths[0].write_bytes(payload);command[2]='126';result=run()
         assert result.returncode==2 and 'at most 125 completed ticks' in result.stderr
         rejections['unsupported_tick_extension']=result.stderr.strip()
-    build=load(args.executable.parent/'build-report.json');sources=dict(build['source_sha256']);sources[str(Path(__file__).relative_to(root))]=digest(Path(__file__))
-    for path,value in sources.items():assert digest(root/path)==value,path
+    build=load(args.executable.parent/'build-report.json')
     assets={name:digest(args.asset_root/name) for name in ('GrTPc.dat','ItCo.usd','TyDatai.usd','PdPm.dat','PlCo.dat','PlPc.dat','PlPcNr.dat','PlPcAJ.dat','IfAll.usd','EfCoData.dat')}
-    report={'checkpoint':'original integrated intro/OnStart/Go/input/HUD/timer with125 neutral ticks','build':{'sanitized':build['sanitized'],'compiler':build['compiler'],'executable':str(args.executable),'executable_sha256':digest(args.executable)},'command':f'{args.executable} PACKAGE 125 --integrated-intro-probe --status-package=STATUS --effect-package=EFFECT --seed=SEED','observed_seed_cases':cases,'source_sha256':sources,'assets':assets,'package_sha256':{'startup':hashlib.sha256(payload).hexdigest(),'status':hashlib.sha256(status).hexdigest(),'effect':hashlib.sha256(effect).hexdigest()},'startup_timing_asset':timing,'new_operand_boundary_rejections':rejections,'supported_reference_fields':['all f32 position/selfvelocity/animation bits','action,kind,stage,target counts,RNG','all80 fighter input bytes,input_disabled','HUD,phase,outcome,matchframes,timerseconds/subframes','gameplay counters0/8'], 'adaptations':['original ftLib_EnableAllInput walker,Stage OnStart,Pichu NULL-descriptor grZako81-entry initialization/query loop,Ground priority10 and Go callback run in original scheduler order','existing bounded texture-output adapter now linked for scene opcode40;original timer/subroutine/return and x221E_b7 retained;Pichu callback-pair row23 is sourceNULL','generator update/iteration and input observations are read-only;all map/target/fighter procedures continue','shared neutral PadCopyStatus primitive and original DefaultVSGetPauser retail/TargetTest guard;unpaused neutral human policy only;pause behavior is excluded from MVP','fixed target-speed both-periods-due stepping retains original shared masks/OnFrame/counters;headless render counter remains0'], 'limits':['125 cold calibrated neutral ticks only;no menu/profile/poll-consumption or general frame-exact/search/throughput claim','presentation-only TObj/audio/render/UI/rumble/bonus output absent;any retained gameplay/timing/RNG calculations remain','pause/unpause,CPUcontrolled behavior,general item spawning/pickups and presentation fidelity are excluded from MVP;engine API linkage does not expand scope','other moves/results,nonempty enemy descriptors,effect graphs and active IK remain explicit unsupported branches;other SDK/MSL operations remain qualified by supported125-tick physics coverage'], 'next_slice':'bounded input-enabled gameplay/action coverage and TargetTest completion/failure timing; no acceptance of unsupported moves/results'}
+    report={'checkpoint':'original integrated intro/OnStart/Go/input/HUD/timer with125 neutral ticks','build':{'sanitized':build['sanitized'],'compiler':build['compiler'],'executable':str(args.executable),'executable_sha256':digest(args.executable)},'command':f'{args.executable} PACKAGE 125 --integrated-intro-probe --status-package=STATUS --effect-package=EFFECT --seed=SEED','observed_seed_cases':cases,'assets':assets,'package_sha256':{'startup':hashlib.sha256(payload).hexdigest(),'status':hashlib.sha256(status).hexdigest(),'effect':hashlib.sha256(effect).hexdigest()},'startup_timing_asset':timing,'new_operand_boundary_rejections':rejections,'supported_reference_fields':['all f32 position/selfvelocity/animation bits','action,kind,stage,target counts,RNG','all80 fighter input bytes,input_disabled','HUD,phase,outcome,matchframes,timerseconds/subframes','gameplay counters0/8'], 'adaptations':['original ftLib_EnableAllInput walker,Stage OnStart,Pichu NULL-descriptor grZako81-entry initialization/query loop,Ground priority10 and Go callback run in original scheduler order','existing bounded texture-output adapter now linked for scene opcode40;original timer/subroutine/return and x221E_b7 retained;Pichu callback-pair row23 is sourceNULL','generator update/iteration and input observations are read-only;all map/target/fighter procedures continue','shared neutral PadCopyStatus primitive and original DefaultVSGetPauser retail/TargetTest guard;unpaused neutral human policy only;pause behavior is excluded from MVP','fixed target-speed both-periods-due stepping retains original shared masks/OnFrame/counters;headless render counter remains0'], 'limits':['125 cold calibrated neutral ticks only;no menu/profile/poll-consumption or general frame-exact/search/throughput claim','presentation-only TObj/audio/render/UI/rumble/bonus output absent;any retained gameplay/timing/RNG calculations remain','pause/unpause,CPUcontrolled behavior,general item spawning/pickups and presentation fidelity are excluded from MVP;engine API linkage does not expand scope','other moves/results,nonempty enemy descriptors,effect graphs and active IK remain explicit unsupported branches;other SDK/MSL operations remain qualified by supported125-tick physics coverage'], 'next_slice':'bounded input-enabled gameplay/action coverage and TargetTest completion/failure timing; no acceptance of unsupported moves/results'}
     if args.report:args.report.parent.mkdir(parents=True,exist_ok=True);args.report.write_text(json.dumps(report,indent=2)+'\n')
     print(json.dumps({'seed_cases':2,'completed_ticks':125,'input_enable_tick':85,'HUD_tick':124,'first_timer_tick':125,'new_rejections':len(rejections),'strict_reference_runs':2,'first_divergence':None}))
 

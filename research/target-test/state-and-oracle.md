@@ -4,13 +4,13 @@
 > is unpaused human fighter gameplay and physics. Pause, CPU AI, general item behavior
 > and presentation fidelity below create no implementation or acceptance requirements.
 
-Source baseline: `800752fd81d8d6765fc2dc48584e3ded7f353289`. Source observations are not runtime validation. This document specifies experiments and interfaces for an eventual harness; it does not claim a working standalone simulator or complete reference oracle. The ring adapter now has bounded runtime validation, detailed below.
+Source baseline: `800752fd81d8d6765fc2dc48584e3ded7f353289`. Source observations are not runtime validation. This document specifies experiments and interfaces for an eventual harness; it does not claim a working standalone simulator or complete reference oracle. Bounded Dolphin captures that exercised parts of it are summarized in [archive.md](archive.md).
 
 ## Correctness target and reference contract
 
 The proposed correctness target is identical gameplay transitions and results for identical valid raw controller inputs, initialized mode/character/stage, executable/assets, and RNG state. Start with exact integer/bitfield and float-bit comparison of gameplay state. A numeric tolerance may be reported as a diagnostic, but must not silently turn a divergent collision or route into a passing test.
 
-Use an original matching executable in a pinned reference runtime as the initial oracle, permitting Dolphin for validation while keeping it outside the intended search-worker runtime. Record the reference revision and CPU backend/settings; reference-repeatability must pass before interpreting host/reference differences. Hardware comparison is a later escalation if reference-runtime behavior is disputed. The isolated Lua backend has since produced repeatable neutral polling in R21L; a coherent completed-tick oracle and hardware capture remain unestablished.
+Use an original matching executable in a pinned reference runtime as the initial oracle, permitting Dolphin for validation while keeping it outside the intended search-worker runtime. Record the reference revision and CPU backend/settings; reference-repeatability must pass before interpreting host/reference differences. Hardware comparison is a later escalation if reference-runtime behavior is disputed. The original-DOL Dolphin debugger boundary (`0x801A4FF0`) now supplies completed-tick captures ([frame-contract.md](frame-contract.md#measured-reference-facts)); hardware capture remains unestablished.
 
 Pin each fixture to source commit, executable hash, asset hashes, game revision, character/stage IDs, costume, full rule configuration, debug level, controller mapping, initial RNG state and input stream. Preserve initialization inputs: VS player setup can inspect held A for Zelda/Sheik selection (`src/melee/gm/gmvs.c:1582`). A label such as “Mario, neutral start” is insufficient to reproduce every engine state.
 
@@ -88,169 +88,11 @@ Start with one fighter/stage selected by the stage-complexity audit; these tests
 
 No performance target can be substantiated from these sources alone. Benchmark ticks/second, initialization/reset latency, snapshot bytes/copy time, and batch throughput only after the correctness gate for the corresponding corpus passes. A fast divergent rollout is not evidence of useful brute-force capacity.
 
-## Lua adapter qualification before the full oracle
+## Reference-capture history
 
-[The supplied Lua resources](lua-reference-review.md) offer a candidate coarse
-observation adapter. R21L must establish the relationship between input callbacks,
-pad queue slots, scene ticks and completed gameplay before calling samples
-frame-end records. Preserve unshifted counters; do not bake the replay helper's
-84-tick offset or five-slot assumption into the interchange contract.
-
-Coarse capture may include reachable fighter/item/stage fields and RNG state,
-but cannot recover intermediate priority/callback events or RNG draw order from
-final values. Keep the deeper phase contract above as an explicit R21 gate. Read
-float bits as integers, emit pointer-neutral records, and require exact coverage
-labels. Missing analog-trigger/D-pad/raw initialization inputs cannot silently
-be treated as neutral or losslessly reconstructed from InputSaver output.
-
-Emulator savestates and Lua control state are separate audit domains. Await
-save/load completion, reset or restore replay timing/cursor, pending output,
-branch IDs and RNG-helper state, and validate A/B/A plus uninterrupted replay.
-Do not assume callbacks from manual loads or Lua VM serialization. Keep InputSaver
-and develop-mode frame advance out of the initial normal-mode oracle; each
-requires its own perturbation and timing evidence if introduced.
-
-## Executed R21L gate
-
-[R21L qualification](lua-adapter-qualification.md) completed on 2026-09-11 with a
-partial decision. Three neutral 600-scene-group projections repeat, and controller,
-memory and acknowledged save/load transport work. The last-per-scene selector
-mixes completed and next-tick partial state. Earlier observations are not a proven
-general boundary either; see [timing analysis](lua-timing-analysis.md). Route,
-trace-off/on and broader snapshot tests were deferred at the timing stop gate.
-R21 will capture a source-placed preallocated record with sequence/commit marker,
-detect missed records and validate nonperturbation before resuming those tests.
-
-## R21 boundary prototype follow-up
-
-[The source-placed prototype](boundary-probe.md) built and delivered 4,502
-consecutive records, then rejected one missed publication. R21 remains in
-progress: replace single-slot storage with an ordered ring and explicit overflow
-detection before gameplay expansion. No gameplay or nonperturbation comparison
-passed in this run; the conditional standalone feasibility verdict is unchanged.
-
-## R21 ring iteration
-
-[The ring validation](ring-validation.md) supersedes the single-slot retention
-failure: tested records are continuous, three 600-tick neutral branches match,
-120-tick jump and A/B/A checks match, and immediate/deferred Lua output agrees.
-These are same-build selected-field checks, with the C writer always enabled.
-R21 remains in progress. C-writer nonperturbation and unchanged-build comparison
-are next, alongside exact input scheduling and target completion. No standalone
-simulation fidelity or speedup follows from these results.
-
-## Original-code debugger boundary follow-up
-
-The [modern Dolphin debugger probe](gdb-boundary-validation.md) passes 15
-original-DOL startup boundary stops across two fresh processes. This offers
-an instruction-placed observation mechanism without relinking the game. It
-does not yet qualify Target Test gameplay, exact consumed input or debugger
-nonperturbation. Same-runtime original/instrumented comparison remains pending.
-
-## Raw-input follow-up
-
-[The input-consumption probe](gdb-input-validation.md) pairs selected raw queue
-entries, conditioned pads and completed ticks. Four fixed-clock connected-neutral
-startup runs match recorded state under continue/pause/step/continue controls.
-Earlier unfixed-clock/disconnected trials remain capture-only evidence. Active
-Target Test and non-neutral input qualification remain open.
-
-## Movie button-edge follow-up
-
-[The button-edge corpus](movie-edge-validation.md) extends startup coverage to
-three X press/hold/release cycles, repeated with identical captured state under
-added observation pauses. It supports bounded input-conditioning regression
-work. Normal Pichu movie navigation remains unqualified after opening/attract
-and Classic-route failures; menu-state calibration is the next initialization
-gate. No physics, collision or completion parity follows from this corpus.
-
-## Menu calibration follow-up
-
-[Menu-state calibration](menu-calibration.md) resolved the repeated-Start
-overshoot and observed normal original-DOL Target Test OnLoad in a configured
-JIT trial. This supersedes the earlier menu-navigation blocker, while Pichu
-gameplay, restore and interpreter/JIT comparison gates remain open.
-
-## Original-DOL Pichu initialization now observed
-
-[The initial gameplay reference](pichu-initialization.md) supersedes the earlier
-CSS initialization blocker: two cold boots produce exactly matching eight-tick
-Pichu guest-state captures. The unchanged movie succeeds with a wait long enough
-for the measured CSS sequence. Earlier timeouts alone did not demonstrate failed
-selection, absent Start input or debugger perturbation; see
-[the timing correction](css-calibration.md).
-
-This enables a bounded initial regression corpus. The subsequent
-[paired input/state capture](paired-input-validation.md) validates consumed raw
-input, all three controller layers and stronger object identity over these eight
-ticks. Two cold boots match every sampled field with 0/100 ms observation pauses.
-The first neutral tick retains the CSS Start-release history, which a standalone
-reset must preserve. Longer observer/cross-core comparisons, timer activation,
-non-neutral gameplay and same-runtime restore remain open; R21 and full
-simulation fidelity are not complete.
-
-## Executed timer/control follow-up — 2026-09-12
-
-[The transition corpus](transition-validation.md) now measures input-effective
-X/KneeBend at completed tick85, JumpF at88, HUD activation at124 and first timer
-increment at125 for the tested normal Pichu route. Four neutral240 traces match
-all sampled fields; two action160 traces also match under 0/100 ms observation
-pauses. These distinct boundaries supersede earlier statements that control and
-timer activation were unobserved. First-tick CSS Start history remains preserved.
-[Stable-path qualification](stable-dolphin-runtime.md) supplies the reusable
-runtime setup; full observer, restore, completion and standalone gates stay open.
-
-## Modern snapshot transport follow-up — 2026-09-12
-
-[The completed100 save/load probe](state-transport-validation.md) found a boundary
-failure despite unchanged counters: the UI save waits for CPU work, and its GDB
-release serializes at `8037e23c` inside the following performance call instead of
-`801a4ff0`. Load acknowledgement confirms that saved PC. Three neutral100 preludes
-still match accepted fields, but no gameplay suffix was replayed after this gate.
-Saved Movie prefixes match; full payload hashes differ and remain unattributed.
-Exact phase alignment, pending queue/history restoration and host transport state
-must be verified before branching or snapshot closure can be accepted.
-
-
-## Completed100 replay follow-up — 2026-09-12
-
-[Phase alignment and bounded replay](phase-replay-validation.md) now pass at
-completed100: predecessor save plus explicit boundary checks restore PC/registers,
-full raw queue, all pad layers, fighter histories and retained gameplay fields.
-Two post-save101–140 repeats match an uninterrupted control, including measured
-X press126/release136. This supersedes the direct-request phase blocker for this
-checkpoint only. A fresh delayed replay boot, held-input/airborne checkpoint and
-broader mutable-state/observer/completion coverage remain required.
-
-## Fresh repeat and held/observer follow-up
-
-[Held replay validation](held-replay-validation.md) accepts a fresh100ms repeat of
-checkpoint100 and a held-X/JumpF checkpoint130 with both restored suffixes matching
-control. It preserves the prior UI-log race rejection and documents the tested
-JSONL fix. [Observer validation](observer-validation.md) adds140 equal common-field
-rows with one gameplay stop site versus five. These results do not complete
-observer, arbitrary snapshot, successful target completion or simulator gates.
-
-## Natural failure and first-target follow-up — 2026-09-12
-
-[Natural-failure validation](terminal-validation.md) measures death/stock at
-completed176, outcome during processing177 (raw counters still176 before
-increment), frozen/exported match frame52 and later exit counters290. Equal full
-results across trace0/100ms and zero-interior-stop arms support this bounded failure
-path. [First-target validation](first-target-validation.md) observes callback10→9
-at processing150/raw counters149, with two equal paired traces. The linear route
-entry prediction is rejected at126 and preserved; successful full-clear timing and
-broader observer/state/physics gates remain open.
-
-
-## Corrected successful route follow-up — 2026-09-12
-
-[The measured poll mapping](poll-mapping-validation.md) and [target geometry](route-geometry-validation.md)
-explain the earlier missed static target. A versioned timing intervention now
-produces two equal full traces: all ten targets break, the final flag is set during
-processing446/raw counters445, outcome6 is stored during processing447/raw
-counters446, and the match timer freezes/exports322. Both complete8840-byte result
-objects and all retained fields match under fresh0/100ms observation arms. See
-[completion validation](route-completion-validation.md) for subsequent observer
-controls and exact commands. This supersedes earlier statements that successful
-result timing was unobserved; broader state/observer/physics gates remain open.
+The Lua-adapter, boundary-prototype, ring, writer-control, debugger-boundary, save/load and
+route-capture experiments that tested this design (2026-09-11 to 2026-09-13) are retired.
+Their measured results are excerpted in [frame-contract.md](frame-contract.md#measured-reference-facts)
+and summarized in [archive.md](archive.md); full text is recoverable from commit
+`75306a3029c8f09605bc88f7fbea678f39757eea`. Snapshot closure, full observer
+nonperturbation and throughput were never established.

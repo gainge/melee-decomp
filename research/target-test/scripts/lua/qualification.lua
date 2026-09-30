@@ -1,4 +1,4 @@
--- R21L diagnostic adapter. No game memory writes, timing offset, or cheats.
+-- Diagnostic adapter. No game memory writes, timing offset, or cheats.
 -- Launch in isolated runtime CWD. Commands: SEQ input BUTTONS X Y CX CY,
 -- SEQ save SLOT, SEQ load SLOT, SEQ stop. BUTTONS is comma-separated or '-'.
 local path = GetScriptsDir()

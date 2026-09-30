@@ -14,17 +14,14 @@
     "optimized": {
       "report": {
         "path": "research/target-test/local/native-root-audits/target-qualified-20260928T195751Z/optimized/integrated-target-validation.json",
-        "sha256": "6bc197c88ba9ac41e6efa728906a75c43f9ebd1f2b3b48584241cb8151638e6f",
         "size_bytes": 18731
       },
       "build_report": {
         "path": "research/target-test/local/native-root-audits/target-qualified-20260928T195751Z/optimized/build-report.json",
-        "sha256": "c22e8183b6d91d737ed18513df8a8c233407028a0c0f9183dc17a512da529644",
         "size_bytes": 912331
       },
       "executable": {
         "path": "research/target-test/local/native-root-audits/target-qualified-20260928T195751Z/optimized/scene-start-probe",
-        "sha256": "a004092a0b856a808c414fc58490e195c9b592dd3c7be86a6bcf3c3b222bfddc",
         "size_bytes": 9027312
       },
       "compiler": "gcc (Ubuntu 11.4.0-1ubuntu1~22.04.3) 11.4.0",
@@ -117,17 +114,14 @@
     "asan_ubsan": {
       "report": {
         "path": "research/target-test/local/native-root-audits/target-qualified-20260928T195751Z/asan_ubsan/integrated-target-validation.json",
-        "sha256": "b60d9384416517aaae69945da8581ca6c7dffb527e8072df85d9c1dbe175bfc6",
         "size_bytes": 18757
       },
       "build_report": {
         "path": "research/target-test/local/native-root-audits/target-qualified-20260928T195751Z/asan_ubsan/build-report.json",
-        "sha256": "c517edcc205ca46ac653ebcc4ecb61169f1d3b1caf096b717aca237ee1d4eefb",
         "size_bytes": 981317
       },
       "executable": {
         "path": "research/target-test/local/native-root-audits/target-qualified-20260928T195751Z/asan_ubsan/scene-start-probe",
-        "sha256": "919e5a5f2678446c7b56abe5fb90eeca696209e7c4a745693be55a50b61f0cee",
         "size_bytes": 15918680
       },
       "compiler": "gcc (Ubuntu 11.4.0-1ubuntu1~22.04.3) 11.4.0",
@@ -652,290 +646,9 @@
   ],
   "controller_sha256": "e201b6a5990f651b9ff4db8c06a77491cc8e0d1ce06d3cbf65f37cfdc3382e70",
   "calibrated_initial_seed": 749031168,
-  "source_sha256": {
-    "libs/dolphin/include/dolphin/os.h": "15ad26bcdd2c1489ca6cdfcac95cdfdb05dbb998aa905ed356c81a621cf8cfd7",
-    "libs/dolphin/src/dolphin/mtx/mtx.c": "b0ade650914bfbb0880de40c9787d0206a3821645322ac5260aef8ff1084aaff",
-    "libs/dolphin/src/dolphin/mtx/mtxvec.c": "718f7e9265bd9898b6a54431ee6a5e0c532fd22cc83ed55a75d7642da4f203dd",
-    "libs/dolphin/src/dolphin/mtx/vec.c": "8509377f4133f94ce9f3f9f6f316c9cd581ee2ae3894a916e32c335f0b92a558",
-    "research/target-test/native/build_landing.py": "a1c6b97a360cbb560a9a0e1d982fe8725d4c3d54e6cd4cbb4409b6878e413670",
-    "research/target-test/native/build_projectile.py": "a4830df482022cf248cd19686303323e741794db4dc4908013d87da9cc0f8bce",
-    "research/target-test/native/build_skeleton.py": "a456d666c9ff7f44637a22b0a4e02c78386561b70b73c1aa82d9db4b6da7af50",
-    "research/target-test/native/build_tick.py": "dcdd6f46b12c2b97b2aae598c1e92bb7ab8be903bbb86a1715a074e3b2c435c2",
-    "research/target-test/native/controller_native.c": "702f37a1a7c83d21fb9dbb582a1942af69c33938b58f613c7e12fcb98884d682",
-    "research/target-test/native/course.c": "9237ace07502fa08ab6e505e0a38c1e85b00ef34890bb20dfd39f107b731bf8e",
-    "research/target-test/native/effect_native.c": "a83eade9ba72791a6e3abdef08f4f4fe0fa473a5f730cb00218d6e9bbe0b6eeb",
-    "research/target-test/native/effect_target.inc": "5b74128fcd03cf9044baa369ddb384b8e41a5c24f21103801f5495ea3253f547",
-    "research/target-test/native/host.c": "9f4b7d87bc684c7fea77f35675608f97a8f6183376225ae348ea5b813989fd13",
-    "research/target-test/native/host.h": "734624981952542c5e922110f18f86482e0b051916b9004b87bba0ec8ceeb174",
-    "research/target-test/native/hud_rng.c": "b3990388d4e5716a489727ff04a6d34944b55a029a7d8444e39eb4b125355089",
-    "research/target-test/native/item_native.c": "5809026b0c56f98d5f636613b2d6b62867beaabd76d0761f09b0d6a958d1aa26",
-    "research/target-test/native/numeric_math.py": "113a92d49fe6363a6dc04d9336338959b3b6a6110d8e293554a218913c286d45",
-    "research/target-test/native/overlay_native.inc": "18f52825fb67f601bb2e7917103e0852d2fbb147c34cbbc3cc3be10f98c4ec56",
-    "research/target-test/native/package.h": "a1d7503a5acbee4f69b2b0dda075daa52bfcd2e50fa73474450b9afca52aa591",
-    "research/target-test/native/platform_numeric.py": "6802b3676fff8abdd136911c0e02ff348bfa2c5e34e91f9d6f67051e7de3e50a",
-    "research/target-test/native/prepare_assets.py": "cbebe94a8ed953ff5dbc22fd05ffbc3d45ea4fcab2157ed648f98d1750c06b6e",
-    "research/target-test/native/prepare_effect.py": "abb642025d5b35058ef8ce2848397bdd5fafa2429c2fc23c27403277dae009b1",
-    "research/target-test/native/prepare_fighter.py": "2b7fecd770ce00726664f39c45d36df0cd130f0d76cf33fa98ed1400733bedbc",
-    "research/target-test/native/prepare_skeleton.py": "aa4ba78bdaa8681a61b922eec20fe3a0258f2ca1dadc4e0bee8b9c58d0257398",
-    "research/target-test/native/prepare_stage.py": "361726ffc8b1203bb3737ca974b0c91ec45c17f4b85cd988c14f24f2a0cd79c3",
-    "research/target-test/native/prepare_status.py": "1e7df0c3cc8eb7a4b12ce54f7261a5cdaccd4514a8de53111ae7467f601d3769",
-    "research/target-test/native/prepare_wait.py": "a97c671d5d06cc7bd871b51d1a952e103252bf920fce3c49866b77888ac85e47",
-    "research/target-test/native/projectile_native.c": "77050b695193895c027f146499be8e06b2c9761dd7d0edba7e896dcd6b0ba36d",
-    "research/target-test/native/projectile_native.h": "4fb0b64cbaf9a9c0e6464257bc2f51cfea64ab541aa178a8f691c436d9ff21ef",
-    "research/target-test/native/scene_plco.c": "65adb55a825254183ad02f2441e32bb89c15360aedf563c65be223b9fa7ef3af",
-    "research/target-test/native/sdk_math.py": "41655e392fc6447f78ae9dbc1ac0fbad95e84ac5c7dcbbe4088540c8e58c35d7",
-    "research/target-test/native/skeleton.c": "05a9d598c76ff48f0bddae6c09960fa22228c5aab3d728a4a0dd9424e58c5188",
-    "research/target-test/native/skeleton_services.c": "c1e07f653861f9156ad8e2c51e44ae574de541659a7c18937e0ed61771aeab30",
-    "research/target-test/native/startup_aux.c": "761d19048fe8fa514bb3c41bc5634f9d17f3b7f6ec4a3e06a584fe08939de693",
-    "research/target-test/native/status_native.c": "610b485d6ef2ca634489801aab3b9881f2597922b6c6a909d5cd2088b62b7f36",
-    "research/target-test/native/test_course.py": "55fe4a238bd8cd13c8e772ad4e4583bbeaa41fd5a9014575c95b91dee8b54eb0",
-    "research/target-test/native/test_fighter.py": "3db02a866cca276c9786ad4521d1fbfcf6f5941a5876967b2d6fdc4cfa7e7286",
-    "research/target-test/native/test_integrated.py": "629e9420e04b084a5b2d56707f95af9194cda2231cc02944af3a1adc9372f66d",
-    "research/target-test/native/test_neutral.py": "83a88923ccf7d534379528d0536a77c83f8eab2674b99a91d9825cbda7caa004",
-    "research/target-test/native/test_scene.py": "9670539fc96090ef654d1bad45b4bdef0cae247c35bb2199660da215d037eaaa",
-    "research/target-test/native/test_skeleton.py": "4a968491d75a99b412165ecf14bea2fb36c2086d8bd9df515311af7c4ec423b5",
-    "research/target-test/native/test_transition.py": "24b7e27e010797696ea494990bda3ae38d252f956d1fc2e1d2f46798a8af09d5",
-    "research/target-test/native/test_wait.py": "34203dfd8692afcc083dee22c7b509bcc509ce2e0f839c28730a6f9141fcf1bb",
-    "research/target-test/native/wait_boundary.c": "390a7537f6b455c8fb31777919dbd2ecb75fd83a63052734d5e572e5d0f18ee9",
-    "src/MSL/math_data.c": "0909d05d8ece91df08d291c8269dd63200b1f6b49da1359e2fd6a6883d029efc",
-    "src/MSL/trigf.c": "e80f63ee19cb2a8caacb994c9670a9bcbdb0124ce5b2f8cb80f32f5e23ef75e5",
-    "src/Runtime/platform.h": "be40b4ab00f767bd2a44b1f2f9987f082310bd45321241a40971651a8071668d",
-    "src/melee/cm/camera.c": "373b112743c29e97010d238c8130ca710e72790783259476ffc229bca6dc9cf7",
-    "src/melee/db/dbanim.c": "cfd393dbcf9ba38ff8b46b24f76478a9d0c1342c11502096cc88791869db70f0",
-    "src/melee/db/dbinit.c": "c1649c7d629890a64dc2fab0d72538cf568bda42e668c6cfffe1a75b81064211",
-    "src/melee/db/dbitem.c": "564696f55be3e0d90a918e4f7408369a04a569aff4403927ebcdc8445e4ca517",
-    "src/melee/db/dbsound.c": "1776b370e6eccfda9b41f19e2e039acf2dfb310fde4c6616b2395beeaf5baffd",
-    "src/melee/ef/efasync.c": "6981f8b245d30531fa1b9697a5cfd28c0d60c2ec56e799beeeab0df77a075652",
-    "src/melee/ef/efdata.c": "dbeba19f81d237dd752a081e318dc2d27404c5e7be71effd3ecbfbbc9e45a044",
-    "src/melee/ef/eflib.c": "4f599c99861a468665ff2eb6a6efb3892a314af41dff4d82f24040deef2c07e9",
-    "src/melee/ef/efsync.c": "075a0b0f7e82d4e1791c92289f2467f5bab617d676186d7f8670eca5738299b8",
-    "src/melee/ft/fighter.c": "a382f4ea15861bd7d5989253baedd44bb7de57125a43857b6fbf1ffa45bcd7c2",
-    "src/melee/ft/ft_0763.c": "1b741451a2c427e317c7b642cae1c458b73064794a0da5e136ae10e699dc3a33",
-    "src/melee/ft/ft_07C1.c": "3f0be18e7b5d1ac9e220213acbded20be57eacebf38bde05bd5c7c5734e9766f",
-    "src/melee/ft/ft_07C6.c": "68f3f7ff0eb3810a6604f8dc14672aadbd1e59acf699f40ec59711f904b3d48f",
-    "src/melee/ft/ft_0819.c": "c53fd059f2232093c303294187f5e58f32db177e0f0209c34421d6f938bccb2a",
-    "src/melee/ft/ft_081B.c": "e2973e0cb0522bde1d85b2ffa942b587df99627391db010fefe5c8a0437c7f5c",
-    "src/melee/ft/ft_084E.c": "496cd3a71a7921e618a470ddaee0fb133780f611b7173efb99bd744438e1d066",
-    "src/melee/ft/ft_0877.c": "fc53102f064fcbc285529aad622604f79d6138ef76b113a517b92ed50f383d8a",
-    "src/melee/ft/ft_0881.c": "5939557033402e09ba4c6c20b793a13a6730b663fd376b6a2d333c9c3121f05e",
-    "src/melee/ft/ft_0892.c": "9d5117ed0f2339ae7f4459bde56bdbf6a56b76feb33191fcc888ffddaeb8fb1f",
-    "src/melee/ft/ft_0892.h": "5eb157c84d1569a86d2229a5ce731846a0b84b14f73e6abd975b9aa3cd8409a3",
-    "src/melee/ft/ft_0899.c": "0fd123c44dbd5462c6301ea8e1160f22107cbd1d17f41898ab2be4d957355958",
-    "src/melee/ft/ft_08A1.c": "3f808c0d193c506861bd020b21fa6af00d5802c5e00c017cf939e8cf8abfcee5",
-    "src/melee/ft/ft_0C8C.c": "56783c4827f5453eb31b042666e54673a7e2f45ff8c89e896d10d9ea4dfb9963",
-    "src/melee/ft/ft_0D27.c": "ae60d5385a07d1c88b0bdb4408bf37ee5b1c5b55735b201fa36c51dd3c0d05cc",
-    "src/melee/ft/ft_0D31.c": "b46bdeed707620e5b6f05f5f43391743af2aad61586c0e9d0a8dd020df97903d",
-    "src/melee/ft/ft_0DF0.c": "38836511908f55b2c5860ff30174374b980abf9e99869b151ad9b1c48d72673e",
-    "src/melee/ft/ft_0DF1.c": "8e0bfb18321b7ecf841a8f91191fc96aca1125076b6bb3edd28cab0000495181",
-    "src/melee/ft/ftaction.c": "4ed759a05feba7692b092739ecdc22d0a344ac152d2f1fbbb86c13094173b96a",
-    "src/melee/ft/ftafterimage.c": "9dc7a0314a37b2fab0d68e26c46da0a53eb5958a711fa75a43dc73d7c004366d",
-    "src/melee/ft/ftanim.c": "7edc574161b0f0ccc3b65c46bdf99f83a600a55c24c914587060c47d26699bd6",
-    "src/melee/ft/ftcamera.c": "601da4277883345f6b4409801cff037c262e9b593580d9efca2ff6d35ac849a7",
-    "src/melee/ft/ftchangeparam.c": "fddd5bccf48072e001476706bc1979a4fdb7667fab0a335899a9b333abb0945f",
-    "src/melee/ft/ftcliffcommon.c": "91c04d8f50b85f2ad81281534f8749ee3939cd1a47dc3d9196882b71c6bb3647",
-    "src/melee/ft/ftcolanim.c": "dfe50dd3b33446f250d8aff4d29b968ff27d70c7358fff4000d77e8faf5eb55f",
-    "src/melee/ft/ftcoll.c": "0c5aef51cab7e03512f0aaf99b0dfd8f1386bc14a20fee6c69ab83a77892b2f3",
-    "src/melee/ft/ftcommon.c": "3513a21a070212fc71c8d4d7934e696027360f8f239cfd01525b7160719d41c7",
-    "src/melee/ft/ftdata.c": "f05af86ddd665882368bbe34f810fe69f593ede3f2a26304fb50ef85c19b3537",
-    "src/melee/ft/ftdevice.c": "c2b931c5970f261d8dc0696fa403cab1778f8723917d4114f4bea567d04ab29f",
-    "src/melee/ft/ftdynamics.c": "dbdf9948a1b604b7c76f43525f31e94d163195f70797c442b9426064d10538ab",
-    "src/melee/ft/ftlib.c": "e617225ae1659fc0243f79e1bd465e9b23b6137f94b8cb4c87b4fa16fbc5d340",
-    "src/melee/ft/ftparts.c": "43ecb134b5e4da3072fd83130e3822650edc5df4c5e1e85fcd97f27d0968a31b",
-    "src/melee/ft/ftwaitanim.c": "631a1d98406f9bfe3f1f1c55d771409759c4690b7724db0722870db0296527dc",
-    "src/melee/ft/ftwalkcommon.c": "99519e183b01eb46f0f5ab95254b506d6dc3e02510e137fa254c189020dcb75e",
-    "src/melee/ft/ftwalljump.c": "c90450d812d8f59c51cb67c7ee5c49215c81f93ad72ae3ac0ae76599d645b6a0",
-    "src/melee/ft/kinds/ftCommon/ftCo_09F7.c": "5ccc56c93fdd9426d0937b9e947cfa2cc8befcc7426a2b42a3e55a8838c45a53",
-    "src/melee/ft/kinds/ftCommon/ftCo_0A01.c": "8d06b567634fe17138df19ff20c5492cdec498e1832e465df82d871ddcc3cb5f",
-    "src/melee/ft/kinds/ftCommon/ftCo_0C35.c": "3f59a64b14408a2996fc5cf34dce91e3cd6b38fd8cc3b9ea320eab0e3f6d0b26",
-    "src/melee/ft/kinds/ftCommon/ftCo_0D67.c": "30fc5f74f8f8f04eb988f47fdb897359b5cd6dc08d1de5d09bc2162807562614",
-    "src/melee/ft/kinds/ftCommon/ftCo_0D8E.c": "e132bc45dd4acd5443045153a0875489a38f72c6ac4d86acc735648a8b6656bb",
-    "src/melee/ft/kinds/ftCommon/ftCo_AirCatch.c": "0722918e2467c82aa7088bf2696d8e22433f49ad9e91beba491f7a5267d00536",
-    "src/melee/ft/kinds/ftCommon/ftCo_AppealS.c": "310818076a6e55efb71fa50c55f3e89b430b22c15269b26d4df4b6d3e772b103",
-    "src/melee/ft/kinds/ftCommon/ftCo_Attack1.c": "caed44b9b018ea8f654b1caa87e93b75acf345b58b74a61e201825ffbc3c5494",
-    "src/melee/ft/kinds/ftCommon/ftCo_Attack100.c": "180387ea0f045ff520bc408b24da73a42c7218622994fc969faacf2d8ce7e75f",
-    "src/melee/ft/kinds/ftCommon/ftCo_AttackAir.c": "0e5077bb9e1a6ca35be7d1bfc2f41e5279f3594e7a9bd2b49a944f24a8857e0a",
-    "src/melee/ft/kinds/ftCommon/ftCo_AttackDash.c": "da11e40bffbba36a3c54e42e3de353f39b85c0a52719c8c30ae452ee82cb47fd",
-    "src/melee/ft/kinds/ftCommon/ftCo_AttackHi3.c": "d6523b738a84ae1cc9a223eec45e6b8f22b3e66c0d42adb2d9a8fac03a3664e4",
-    "src/melee/ft/kinds/ftCommon/ftCo_AttackHi4.c": "e0a9dee40c0eb1fdc0826658298c122d893ea7395aac41ffc96072dec01d90bb",
-    "src/melee/ft/kinds/ftCommon/ftCo_AttackLw3.c": "79d0d0b9b0534b6fee5df8ab424e3cc7572eeb80147b3c3715fdee5b8beff990",
-    "src/melee/ft/kinds/ftCommon/ftCo_AttackLw4.c": "2c0fe8db69d455ba1c263c7d24542d0b0c9bbef65faa7512b1c530b86035012c",
-    "src/melee/ft/kinds/ftCommon/ftCo_AttackS3.c": "52c2bd587d26bfb3a2f90cbd1bcbd4b2479be44a339671fa8599eda500fb892c",
-    "src/melee/ft/kinds/ftCommon/ftCo_AttackS4.c": "12a80d1c24df0a39a9cc3ad9c153835dcd1122c3f356990fc34235ffe2761e1b",
-    "src/melee/ft/kinds/ftCommon/ftCo_Bury.c": "84b0f54d2466090477df01951fe8a3491d2a1a2d52220acfc53492f4ad79fba9",
-    "src/melee/ft/kinds/ftCommon/ftCo_CapturePulled.c": "475267a38f3d070fc7a34a4c7211333e6035ea3588ec69b4cab557b54f0da4c3",
-    "src/melee/ft/kinds/ftCommon/ftCo_Catch.c": "0c76d6416608755fa01fbaa00c060aa71a97d8e4c2ceaf26018b4f823451932a",
-    "src/melee/ft/kinds/ftCommon/ftCo_DamageFall.c": "f04e2227ef3c3607a32b5a7f9c094514679d08cc57a95e1fbaaeab7e738afdcb",
-    "src/melee/ft/kinds/ftCommon/ftCo_Dash.c": "e0bef35510991a2e5a2e1d967b4db354c66967de18adbc5f836651ce02e78158",
-    "src/melee/ft/kinds/ftCommon/ftCo_DownAttack.c": "41bc46798b997cbf38a99ae076658a7b9bf0898da473626a6862fbe09cd3b6ba",
-    "src/melee/ft/kinds/ftCommon/ftCo_Escape.c": "c00f3166e13f056f480f805127e1108cdf0ea14d8a1a16077e03dfed34806fe3",
-    "src/melee/ft/kinds/ftCommon/ftCo_EscapeAir.c": "f07b31e1adadcce720638e5d1a4224d30feefd954230d5f63b95621a3dc0c030",
-    "src/melee/ft/kinds/ftCommon/ftCo_Fall.c": "425739348b355ee38176ac8f5d84c60bd6ec025465e704fe89da74f3d870d6a2",
-    "src/melee/ft/kinds/ftCommon/ftCo_FallSpecial.c": "93bb3355decae107d2e1f73807f6985540971b77846f24681fec1157c4fed38d",
-    "src/melee/ft/kinds/ftCommon/ftCo_Guard.c": "f60beb901a88a20e7a6621fe1e860652350f04904e1fb972d5c5d70e33f5d0b2",
-    "src/melee/ft/kinds/ftCommon/ftCo_HammerWait.c": "a77041a51715aa33d4e418500e263a14960ab54676d86ff839eb704656e7d985",
-    "src/melee/ft/kinds/ftCommon/ftCo_ItemParasolOpen.c": "3ab6fd83d3932435881b909c58c7c84ef79f9f626c5a62e916774983aa2fd94b",
-    "src/melee/ft/kinds/ftCommon/ftCo_ItemThrow.c": "7630fd9ef4c4c6685662b47e58fa67339c43b694bfc587265a3ecf24b73507b2",
-    "src/melee/ft/kinds/ftCommon/ftCo_Jump.c": "132a6b211683c682d276f0eabb00796d6dc3217de9d076c847c9533b5d649c07",
-    "src/melee/ft/kinds/ftCommon/ftCo_JumpAerial.c": "f8a7ce0ad6cd8c6a0741cff638023fb4de831195a32cdd13e4960b47bcdc324e",
-    "src/melee/ft/kinds/ftCommon/ftCo_KneeBend.c": "bea7aaab93ae3be3925de49a856b6f99104c062c855c1a70418d0785a76a32f5",
-    "src/melee/ft/kinds/ftCommon/ftCo_Landing.c": "67fbfa0d94ef5d152638981671a24e3f37d49ac3c2f34395e8a88204950455a7",
-    "src/melee/ft/kinds/ftCommon/ftCo_SpecialAir.c": "0614080f387c590e671aeb6ba5614fd4bcf45ee9f5abbe78373a42f8cd884356",
-    "src/melee/ft/kinds/ftCommon/ftCo_SpecialS.c": "12017f07e9a473f5d0dbef26354c43730ba94ac024a168174d00ff01bd46930e",
-    "src/melee/ft/kinds/ftCommon/ftCo_Squat.c": "c92cd54784e31d84eca9ae101a292be8eeedbbedeb275807913d1c2744ad078c",
-    "src/melee/ft/kinds/ftCommon/ftCo_SquatWait.c": "db8aee3a5e7d4cd02c8876cdd56642d98b72b4b70bb36b755c58f7e8dabf2d1f",
-    "src/melee/ft/kinds/ftCommon/ftCo_StopCeil.c": "93b021b19ba5ea4b62f8c7af2f35c42c69fc8eb24ec6eb5ee3f782ec02fd3536",
-    "src/melee/ft/kinds/ftCommon/ftCo_StopWall.c": "98f9d59201b24625aa7111dfa9aa0dc0b185ad2e034c727ddc0eb5437e227c81",
-    "src/melee/ft/kinds/ftCommon/ftCo_Turn.c": "1012a9544c9bae9346d4d9c937bd7152e19c2d04271e44591592729d9005c9a7",
-    "src/melee/ft/kinds/ftCommon/ftCo_Wait.c": "bcab6789993d77c183e6dda9d66a6c8e39e25d6d1d933b0130bbb15491dc5c07",
-    "src/melee/ft/kinds/ftCommon/ftCo_Walk.c": "922999974fddc2bd07042e31ea332ce17e8a24a08d8d6d37e2267adc4d13ab0a",
-    "src/melee/ft/kinds/ftFox/ftfoxappeals.c": "413d535cd029d123e47c76e9b1c93e2fa649bfdb49509707d7702d23c8f637a4",
-    "src/melee/ft/kinds/ftKirby/ftkirby.c": "fb20f7efed39a70c88ca1e3b933b94fb40b4838ac8617e8bdf70d576079f1f7f",
-    "src/melee/ft/kinds/ftPeach/ftpeachfloat.c": "cefa455e4ea6f884cc3889ce5eb1c87f14f9a3fb147579f8f4271f3ca95b2835",
-    "src/melee/ft/kinds/ftPikachu/ftpikachuspecialn.c": "b27a23583e069cd4247b9a6ad2c0b71466f91a401b10d1e4def2ef7162eb02c5",
-    "src/melee/gm/forward.h": "88d36f6d266f168fd38e74a431b09af8e76df2377fdf7a0ff5b29dce5e63cd1f",
-    "src/melee/gm/gm_1601.c": "5e20ba90a24a52c5dfa939662d389bb26c14c8a921d50db40f1d4642b613302f",
-    "src/melee/gm/gm_16A2.c": "4f84e2b72cbb0afff1f34ae0e022a86adec85ca4b59b43d27f918c86bc159ec6",
-    "src/melee/gm/gm_17DB.c": "11d40bff07b41fa1e25ff6471d1e72ba83fd57694fea9baf29a9a357deb61b29",
-    "src/melee/gm/gm_1879.c": "ac59212d9a30e43fbbc34d96cf1e91e99523817c12d408d731a2e22b810e3353",
-    "src/melee/gm/gm_1A3F.c": "0df155c0cadbe56fbc6b94d755ce0a2fa80c1a59f146827c3016a23334afe69e",
-    "src/melee/gm/gmmain_lib.c": "14f331e66fe1c66a3770b910863f0fe4e65f78537e2efc0249a5dc79c42ea76d",
-    "src/melee/gm/gmmain_lib.h": "c67e034d1fa2b8153c11a59c5d0d67994da2f8401c991594d4b028fc242b1edf",
-    "src/melee/gm/gmscene.c": "efa77fbaaa36e7cbf6d1d75e5520e851ba551a6dcf1033d5d228bbf443c6f8d6",
-    "src/melee/gm/gmvs.c": "77e471b2cba98bfc4341e131a15c627c165f8be2cb6fa92acdc6f5623c1afdc0",
-    "src/melee/gm/gmvs.h": "660e8675bfeeeeae780482c698ffac866c1bd05300b4485f772baf64a58cfba8",
-    "src/melee/gm/types.h": "790f8a4f8f14f127bb2750b5a86e0053c525961f704f1d092833d8f21e6304d3",
-    "src/melee/gr/forward.h": "1bf5343c5dd62cfe47088b72fe36f24c996cd7b8e95f84c9b7ab1f0eb78f0e1d",
-    "src/melee/gr/granime.c": "4aee0bc526ec43882eae9ed75b58a5c78326c6d8ed9c7f357a5c51af2ca8aecf",
-    "src/melee/gr/granime.h": "0bfe67fb018eef9a59cc0da2e0d6951508c7049ad8ebbd904f1ac1af5139d946",
-    "src/melee/gr/grdatfiles.c": "de8313b90dc8b1c014db535606c504b235e43344a5590959a036b889a5667fc7",
-    "src/melee/gr/grdatfiles.h": "4b148a0d7ddc9620644909aa184cec99837ef9ed759994dc7501c1e60af9a5cd",
-    "src/melee/gr/grdisplay.h": "2a60bd3a816acc27eca77996c3e4b60e1aa3563fe02ab2719a055f2fcd74f71c",
-    "src/melee/gr/grdynamicattr.c": "a0f0c93b730d7efcb7740a9037f5933c421810dd8abcfe1938b4f5c459b752c2",
-    "src/melee/gr/grdynamicattr.h": "e312b677f50e93802a0441cdcbea66ac3e2c235cd90b793cfe341b89decda862",
-    "src/melee/gr/grmaterial.c": "a1d4fb70c7760b8b4c430841f38b1c31b691a9653f2c8f40addc1a85aea56c68",
-    "src/melee/gr/grmaterial.h": "080dd9e45607d3ce31c4e122deecdc9c6c4048110a7901a8eb781a9c0b54351a",
-    "src/melee/gr/ground.c": "37bd79f65546ae3b723d6f2ca3b9b253ad9d2686b582cb2d8c321620386c1dd6",
-    "src/melee/gr/ground.h": "fc962f8f07f7445a51d41aeffbd6ad5631edb3f299baf4548cb89207235448da",
-    "src/melee/gr/grpstadium.c": "73bcfa6feeb420eb806000d96782b78b9841b54da1f63d21eb335c6902095623",
-    "src/melee/gr/grtpichu.c": "85321f1dce0f34d0f9cfe3b13a96715c369b2754bb0204c3106b78009a47910e",
-    "src/melee/gr/grzakogenerator.c": "931745819a58313cf1885c1b6d1045e1c5cd27e4a56cc87f8f84866d03b52a3f",
-    "src/melee/gr/inlines.h": "9382d7d1e981231f397415a9ca25728dd6cc74978c5d4175efc692db819d5f4d",
-    "src/melee/gr/stage.c": "34f105ce93218149bb7213c60b7b05b15f926ce0a5b0afcb30b222ffd83df05c",
-    "src/melee/gr/stage.h": "a849d99dbde4a4ad5b0536d3d7176f9ca899fb13e793ae639b8770e536a8ca54",
-    "src/melee/gr/types.h": "f271b51713ce438ba59f8936cda77014bc15f7362e3223d146a9f34c9352d87d",
-    "src/melee/if/if_2F6E.c": "ca50bf05f4393e4f58f5db9da0e9fac892ef9ebf0429b17bb4b39d4d88ce2bdf",
-    "src/melee/if/if_2F72.c": "969064a29c4f1d4aaf402a3a9389259847e4a2fad54c2aeb4ca8b510f0277c7b",
-    "src/melee/if/ifmagnify.c": "301ab39bae4ecb83587ec8211c60fab27b208828432ec5160aa0055eafddadbb",
-    "src/melee/if/ifnametag.c": "706a09e0ecdeb4d478dbdf4d2e4422393959dad6b3e67a776aef9a89a3d73761",
-    "src/melee/if/ifstatus.c": "2bf69b3d2fffe40364caf32ae88022005e41ee9c6a5010b57d2d5de5f37a2b5f",
-    "src/melee/it/forward.h": "05901370d282c6449f64ace04ca026311f56c1e54b307afce1b0259203c5d863",
-    "src/melee/it/inlines.h": "07e090eb41fefd102f77f6398b46be1038ba5cd7112ce9b431baee4435291b08",
-    "src/melee/it/itCommonItems.h": "a31bb987e8368628ea18877ce688a5fde0a46dc320ddaacf949307ee4fef3d5a",
-    "src/melee/it/it_26B1.c": "414e67d7363746773a0a10906f959abea5b6eeca6e98916c0a11851a98da3a07",
-    "src/melee/it/it_26B1.h": "9d0ea8ef8f802ff1f84aa419a9d4f7516ee5867ac1b4c6996cafaf7327392be2",
-    "src/melee/it/it_2725.c": "adb126b44610f1c48f33e7039e25b12f07d47c8e1d058b8c468f9e788b257bb4",
-    "src/melee/it/it_2725.h": "37d6adfe8180ae33e6b51e80851546e78d142dfb7d7f024101af87452382ca6a",
-    "src/melee/it/it_279C.c": "32f0d561b954f4951804215d28ea73c2fd64d582e7db24bb0e808a5ac5a3d5bc",
-    "src/melee/it/it_279C.h": "97c21b8ce56277353f50098281dfa8d6e15c3bdc3e368cdf70e8701717b0647b",
-    "src/melee/it/it_3F14.c": "751e526756e96db23ab697f75cb67c9676481aed01daf4bef820e8479c25294d",
-    "src/melee/it/it_3F14.h": "2d8ea28c0ea0e4a7f70a1f6d9a20031fbb33a1052267073e90b589e641dc9b82",
-    "src/melee/it/it_3F2F.c": "d7e9af9e7239db1b142becc6032ec13ecc64e95636afa97644c4edfdd2c80f0a",
-    "src/melee/it/it_3F2F.h": "d0a0e16871b9b1931dc7aaa68b216a195bc4caab68ad86eeae5984ff9e11ce2f",
-    "src/melee/it/itanimlist.c": "2bb22716e0bf319e3b22ca5791ddcd2b7bb9c65fc864c481feb3541dad25d8bc",
-    "src/melee/it/itanimlist.h": "f0e16b2b914d80a35d3b6222ee676617b790f8fe9d84e1e44a61ca82e5569118",
-    "src/melee/it/itcoll.h": "3baea26389e465ff5aaf845ca840235018485f5c030f762783cdccfc5b2db7d2",
-    "src/melee/it/itdraw.h": "623c25a42c31f60b35b2bd5426bd182c0babee80db765121943f2bff51fede6d",
-    "src/melee/it/iteffect.c": "17a0f0553009f2436d7e360b17c29fc6f40f8ee03691656b588b8b18d4c25b2f",
-    "src/melee/it/iteffect.h": "1950d6e6508d1b8dec419b4c0b2950e181579fc3ee3e64f153bcc0f072962620",
-    "src/melee/it/item.c": "e05596efa5e18d23d0ea0333f9a501a444da310c25020f7ea3871d175e33327c",
-    "src/melee/it/item.h": "79b7d09eb59aa5995315d73da78c5180ebe5e8db6521a06b4f96bea477eaab01",
-    "src/melee/it/itgroundcoll.c": "176f59e4e5debc93874cb0cadcc14a8d58ba13e43b27b9631b7b0dcef556c511",
-    "src/melee/it/ithitbox.c": "83cde5144cb67ef414c63853cab59849171f9c144e2bc8e05b1090ae3148a25a",
-    "src/melee/it/ithitbox.h": "e51ad974fc33ebed9db94dab6eb7bb0e55975e3e6360022a42d4c8af88f21c3d",
-    "src/melee/it/itmaplib.c": "ee9befe69f22ac7514aa2bc3b01520a23af0954487cfc713dc7d8da03acb968b",
-    "src/melee/it/itmaplib.h": "53cae6522cf0fdf09b46414210ecf4f80ce5778424f2f0a81866b16a99918c00",
-    "src/melee/it/itspawn.c": "cff2e7d9dd40a3eaebd308e934001b96ef10e0a39b39fea5fb9fe9a57f7f3dd0",
-    "src/melee/it/itspawn.h": "adae74ea97dee32ecf7e94c51d2e4c38eeefe2a28adaab8e7650ad1463a76c94",
-    "src/melee/it/itzako.c": "1349b1cc8a4b54b62c9da86734dabe720b700709feec2f5c6ed02a438085fbaf",
-    "src/melee/it/itzako.h": "5e28602f44c63727f52b38ce8eca427f315ce3ca1f1e0ebc77059deae393d885",
-    "src/melee/it/kinds/itmato.c": "c4b222d118ec81016763f4923112bf36482c38e2438b5a28a37a1b57899b3ef9",
-    "src/melee/it/kinds/itmato.h": "9343f6173ebd40c7eda02a30bd3b4efe261f961c95926c7e59ccdf86112c7271",
-    "src/melee/it/kinds/itpikachutjoltair.c": "9f6d1fa2542c8d05547187a488a93e424f7ceea1ac4bd9f7ceaf129ef450324e",
-    "src/melee/it/kinds/itpikachutjoltground.c": "f96643a153e59007f19363fbe99e9ad0776d182314fe722619175fa5c4d0f785",
-    "src/melee/it/kinds/types.h": "2e5439f2f8e355913fe1bc164a862dd7d8136c94f4e9d69404ab152fe7b3f165",
-    "src/melee/it/types.h": "a62934a13fff26634f633f367eeb0de6fad4072b1ffb158cc51ee70eb1e5b10a",
-    "src/melee/lb/lb_00B0.c": "ab53423286f8909ebcd13f5ea6c537d732cf46c487f47b22be799927150fe0c7",
-    "src/melee/lb/lb_00CE.c": "3880022356b8e059540726c50b7b98817c30edb0c9d042bb482e93d25a411ff2",
-    "src/melee/lb/lb_00F9.c": "18c01e7c2b542afa205b365c0218b978ba9acb47c953e4960af88461c48d3ede",
-    "src/melee/lb/lb_013B.c": "2120012ec2deb50f78b47a774c6b51a54c1a277771ca488729cbb14ee3990d2c",
-    "src/melee/lb/lb_0195.c": "03d3f76c0005d8f3639cf015dd834a8929e29f14a3f86438b0c3033d419b9ec5",
-    "src/melee/lb/lb_0195.h": "f775ccea6168f85e560fea0e4b0663d0caca9fb87424dce44ad5fa16ebf1ee7e",
-    "src/melee/lb/lbanim.c": "4303746ac4697c1726ee8321f0fd503a86f9789c6742b315ff7ed3f075f21f7b",
-    "src/melee/lb/lbaudio_ax.c": "eb6b1f2cc02a434acb54f47db502b5fdc7a23c2916c17b2fa3f525466aaacfee",
-    "src/melee/lb/lbcollision.c": "685c17cf76de7d3f5986b059addb515357aac1be6082b5b59768afd025b64f24",
-    "src/melee/lb/lbcommand.c": "d0cd96443c3bb1f71fbcd1ae0094c0d323a249e04282db441485c260467529c8",
-    "src/melee/lb/lblanguage.c": "fd1efbfc3e239b8e64535f473538c9c8e29d2b03d3dd431cea5c32f2406a56c0",
-    "src/melee/lb/lblanguage.h": "b1addd16703bb9a8b0f8f61d59363e82a2c50cf5e3bb49b0f971b979f1a2a65e",
-    "src/melee/lb/lbspdisplay.c": "b55e3e9732f0d1f213334228fa5439681796aae30316725ad891ae0f0793a167",
-    "src/melee/lb/lbvector.c": "cda3a066a94250f354583deb6801354047960f0755f0ea533510a988470e2d98",
-    "src/melee/lb/types.h": "3973dd42900f646e324fedc0bc35bce06ca7f79831bab5022e29d182840fbc2f",
-    "src/melee/mp/mpcoll.c": "a2ac473ddcc45b7bbec45b4bdd7c4dc2ef68c2c465d22deed105bb2a4bd86c40",
-    "src/melee/mp/mpcoll.h": "fb58be9c05ae5c869c8c3110dda42fc0832ff9278695d38cf81267ef764b8630",
-    "src/melee/mp/mpisland.c": "a1f4508445c0549733183380a679541313f6443e888d60cb17f3bafadc35c08f",
-    "src/melee/mp/mplib.c": "31b8b6891f7009d72984d636faf3522f68ddff9f71dbac981daae2dd05045e1d",
-    "src/melee/mp/mplib.h": "6e171780fa60658701f28f0d51969b1d2860940a07ad744313ea5dfb9085466c",
-    "src/melee/mp/types.h": "84b176fcb7ba72d4a86b1a3392f7a38065120e1a4de4c9153393661123482154",
-    "src/melee/pl/pl_040D.c": "281e99c978f09ef03b6b3d32f46ba63301cc469536a99b070d8138420a22a25b",
-    "src/melee/pl/plattack.c": "8ac9163d7ade4af6740167098b7daa6bea50c6881ec31d8f0cb34db71fe90316",
-    "src/melee/pl/player.c": "80e368bfcf02ed2282290bb4537894ab4f65b4ffeb380eb6c9c67d156b591f32",
-    "src/melee/pl/player.h": "046c7a1c5f9ce4d83e8057bbbe9d6123aed6ff09afcd6f0cbde550378afdeb97",
-    "src/melee/pl/plbonus.c": "399e20b8f87e41754a194242c4c73bccce066463ad29e0f4331ffd3448e048ad",
-    "src/melee/pl/plbonuslib.c": "b3d9b2e61b76acb4e6427763760b2b3c8aee41233e19215aa7349025c4c5aa9c",
-    "src/melee/pl/plstale.c": "52035fab6553e9549acab0e6bf2213c6033fba7cf0abb8ebcf4ad2b51f7828d8",
-    "src/melee/pl/pltrick.c": "375dd984ed1db3c2216f1c366eaab847914665f868de97b6fa4d386f1258e571",
-    "src/melee/pl/types.h": "51153de5b49cf84354943443598867f9955fddee11e9d0e77a930ce3087f7e00",
-    "src/melee/sfx/crowdsfx.c": "819424b6c014945af8152370219632a1e936f8729d636311086aa70c361934c8",
-    "src/melee/sfx/crowdsfx_1.c": "c22722d4d15b86ae231d3520cac1e5f049db5fe8abe429cf7a8222ca60e11639",
-    "src/melee/ty/forward.h": "34ab80ee99552d18215501a798acb84dc969aff646ed572d698ea65d33064b58",
-    "src/melee/ty/toy.c": "18fd1cc5e19a36110c0f40dd5181cbbd9379d25e2cfd554f0e18935906b67ea4",
-    "src/melee/ty/toy.h": "853bd9047c92224c6e805b2ec1b3c03bca5106b22e22b9b262eb4184b70f3daf",
-    "src/melee/ty/tydisplay.c": "2db2f327e856c09b341053ea7f8294eb2c49b713bee65a315e93cdd78136c3df",
-    "src/melee/ty/tydisplay.h": "0a8bb53d4cc1d84efb8faeed6337da876e78320a57ccfd0333bd2972fcaa3b34",
-    "src/melee/ty/types.h": "57caba5e545e0da1e9a0a5750eb3a28d69582587f7e55004e9c0cd352be2071e",
-    "src/sysdolphin/baselib/aobj.c": "5a3351091c202eada81cb6c1f04d9229604952b8d648eb40755bcbf4d8d21695",
-    "src/sysdolphin/baselib/aobj.h": "db8159c2d1f4ad0451d6d3b457ff446e3072871d222303f252d65076be7b3a11",
-    "src/sysdolphin/baselib/class.c": "f37f464192fcd4f79c9a80e5620fa3075a4b7c707da289e3a700fa6e125b5848",
-    "src/sysdolphin/baselib/controller.c": "4cabe5ee7c927f1050bb5929aecbacad566cca2c28de03bea942cbf9fe00f791",
-    "src/sysdolphin/baselib/fobj.c": "c45ff445f25f8327dfcc1bd95bbb826920fcd7ccdcbc6175c90737eb5d6ba78f",
-    "src/sysdolphin/baselib/fobj.h": "5bfa2bfe5dca75ceb0c44fc4f6269b585152495a6e9dea7ce884efed7aa07bc2",
-    "src/sysdolphin/baselib/generator.c": "40a70353efeacb38ee6133db96b185232a1db117f8b7268aa5dc669c201dd903",
-    "src/sysdolphin/baselib/gobj.c": "4e08ba66c85baf14685b33d09fdf5e7070f8fca8c64998789992c2404a8282c3",
-    "src/sysdolphin/baselib/gobjgxlink.c": "37a81972cf9ef06653c339c5c4ff38f5b84a0e18b9eddf98f2837871a4b36c96",
-    "src/sysdolphin/baselib/gobjobject.c": "f2f36021a78e73ae82422eb4f1f751dd28d81e40caf291daf12bf7586cb9f469",
-    "src/sysdolphin/baselib/gobjplink.c": "8b766f469ff78529b6cf4e1a2e29923103a00aaebb6710ace4550122a525234e",
-    "src/sysdolphin/baselib/gobjproc.c": "b0768b31ecbdc81c592879c5af0d9042c40c03891b8c91bc88e3557c3f87c672",
-    "src/sysdolphin/baselib/gobjproc.h": "26c464de9c84685a2411e888f019b24ad91c46d6d161b4110fdea120179ca958",
-    "src/sysdolphin/baselib/gobjuserdata.c": "b52cc79a6137adbc5de7e3f6a7bd2db9b46a7ca9180b3deb6acd55da39efcb4d",
-    "src/sysdolphin/baselib/hash.c": "f574086317e7a8adbbb9b9218454f2ce8caf07abab291403fcdbf17182ee4ad0",
-    "src/sysdolphin/baselib/id.c": "8c5d0fec41db539d015938a830cd9910264d5c3fe4dd8992b926002818f33853",
-    "src/sysdolphin/baselib/id.h": "acd7ca9d539c5bcd90a01f62524f332e1ae67f5a4c597980f3127dd6fa22ab10",
-    "src/sysdolphin/baselib/jobj.c": "ec787e8499db271c482590bd2555574ad9996bbedd46e5d6fa7fb6a4a6b2a3ae",
-    "src/sysdolphin/baselib/jobj.h": "50b50e448613c7f4204c4fd9c63bcbda5670e5ef742ed12f1b1724fa470318cd",
-    "src/sysdolphin/baselib/mtx.c": "3d9020ef684562ff24b7a8d28e40ca1089b32bbed9195d29d3dd3389f07697db",
-    "src/sysdolphin/baselib/objalloc.c": "a6df36a60a4ef99d917015c188193794ad21cf0c5c26a62d0ea458ecb021ae28",
-    "src/sysdolphin/baselib/object.c": "f8f168881bb2f4bceb6e939659fd047d6ffb869cb74cf0b141abb2fdef14631c",
-    "src/sysdolphin/baselib/particle.c": "f1888cf21dae9675709ac230922d701cbecda0739fb3d8aff02e988ef3ee4368",
-    "src/sysdolphin/baselib/psappsrt.c": "7ed3ff2a4d270a51e06f6ff86961d6ec1ee4d7510d11e33eb06e023db86561db",
-    "src/sysdolphin/baselib/psappsrt.h": "70a381dbf4b6fd2e1b01f1102604ae26de726d6c32d4dabf013246047b02c0b4",
-    "src/sysdolphin/baselib/quatlib.c": "4646bd1134c634c768d26f1096ab960fbbbdb213a9b9db5cc0682e3d48eda7ad",
-    "src/sysdolphin/baselib/random.c": "9e9379eadd0fff4d21394171f2b7ab2110fd53d9eaf624e23cde798b9075f73d",
-    "src/sysdolphin/baselib/random.h": "3bbb0f9fa80d5f78fbf7a9772e781e46cbba6d0ef41bc8b136a23320e884a475",
-    "src/sysdolphin/baselib/spline.c": "736ab29868437a263bcdbdaefdf973c75e9fa4ff3d86a3baf548f3396d415c50"
-  },
   "source_and_header_provenance": {
     "ledger": {
       "path": "research/target-test/local/native-root-audits/target-qualified-20260928T195751Z/target-qualified-source-ledger-20260928.json",
-      "sha256": "90405bc60ebf558fe4d08f46d9f5396397afd7c0a05e153dfbf6be62032b3e1f",
       "size_bytes": 4102714
     },
     "checks": {
@@ -954,39 +667,32 @@
     "verifiers_and_causal_decoders": [
       {
         "path": "research/target-test/native/test_integrated_target.py",
-        "sha256": "00c82dd0848011eaf8218de8f0e0e882a717ac720d6e422a92e708fd3eaac685",
         "size_bytes": 30652
       },
       {
         "path": "research/target-test/native/test_ground_numeric.py",
-        "sha256": "0ecfc8808de7fffac65f46724a415ba79f4670a7fb288c21214559321fee2721",
         "size_bytes": 7439
       },
       {
         "path": "research/target-test/scripts/projectile_hit_model_v1.py",
-        "sha256": "1f477378b36dbd83d68533b6ebb782140cad60dc5d3b514a693c08e45dcfc7ec",
         "size_bytes": 13521
       },
       {
         "path": "research/target-test/scripts/audit_gdb_inputs.py",
-        "sha256": "8c79012d882f7155f2af58dc18b8a66f3b1c3e65402955385918f179338952fd",
         "size_bytes": 6231
       },
       {
         "path": "research/target-test/scripts/audit_phase_items_v1.py",
-        "sha256": "dc6dce2a6fb1af6eb48ca67e03585fd3f1056df08f1a631f4904b20591a8eee1",
         "size_bytes": 7554
       },
       {
         "path": "research/target-test/scripts/gameplay_phase_view_v1.py",
-        "sha256": "05dc1a6bcb14f75457f8b749408f4bba21f06fe6684fa170637de47a4349f203",
         "size_bytes": 5346
       }
     ]
   },
   "artifact_index": {
     "path": "research/target-test/local/native-root-audits/target-qualified-20260928T195751Z/artifact-index.json",
-    "sha256": "3113d85d0608b8431ef43f79769e38033408b21de15af50010e9acf937d1556a",
     "size_bytes": 10866
   },
   "commands": {
@@ -1176,234 +882,142 @@
   },
   "prior_implementation_record": {
     "path": "research/target-test/native/wait-integrated-target-implementation-checkpoint.json",
-    "sha256": "bc8e5fe407ba0c32f50960ecde19bc6a6ccc19626df65e60d7730ff52ffa0ea4",
     "size_bytes": 67543
   },
   "replay_checkpoint": {
     "path": "research/target-test/native/wait-replay-checkpoint.json",
-    "sha256": "5bffef5bb4dca49ae963595d9c1af51fa2be26a78977f996f1a33045e8f9ae06",
     "size_bytes": 21245
   },
   "preservation": {
     "historical_checkpoints_unchanged": 46,
-    "historical_sha256": {
-      "research/target-test/native/checkpoint.json": "640f6f96ee260b360ef87f4e678beb3b46c0d5ed80c95defe2f639ae8f9000d1",
-      "research/target-test/native/fighter-checkpoint.json": "47a05897b40db8545d80771764a7514267510e2a181c1a189a9384ce4566207f",
-      "research/target-test/native/skeleton-checkpoint.json": "be2c1afdf3c9985b1327b8054d87bea7a93580bdee3492eb828cddabd291f401",
-      "research/target-test/native/wait-action-table-checkpoint.json": "a14f06c3fdc4ea9308d5a3752cfc1b052665fb9659f77a38add1e3e5cec0e797",
-      "research/target-test/native/wait-animation-metal-checkpoint.json": "afaf297d6b8fffb093f1b9d191ae73ee5d5d92349fbf71d7488ee2caee03e839",
-      "research/target-test/native/wait-blend-checkpoint.json": "86bf4a4ff1fdf8f7d71dc21ed909e0d27a90023dbe2d2ca02c68fe373f14e477",
-      "research/target-test/native/wait-checkpoint.json": "047d9c60c1720064820a5bef7321bd6ccd757d0898d93d88380063047ca04a94",
-      "research/target-test/native/wait-collision-runtime-checkpoint.json": "723f24032ab786dcd8372b59693f3a50a52f5dbdf5d19d74f06c5ed518ff2f8c",
-      "research/target-test/native/wait-command-checkpoint.json": "09a754f84fc798a54803b21cc4c15d22341873d1eba95f44ad2c9dc9caf5e643",
-      "research/target-test/native/wait-costume-checkpoint.json": "9899b74128556ee465507e850d74d42f7a565b3f9355a04beb6f3dc843a603fa",
-      "research/target-test/native/wait-course-init-checkpoint.json": "eacd8fd617194b85681ebf0b8b494b3d392ed740de2efd9bb7bb6aec6a72e70c",
-      "research/target-test/native/wait-dynamics-checkpoint.json": "a1289383a7cfe7e6da2481458de0c92c416040dc7dfa94002c5176c5b7f3bb3a",
-      "research/target-test/native/wait-fighter-attrs-checkpoint.json": "3871852637019af6babff1a03c723275868a155ff5c161ff54066a69b1133875",
-      "research/target-test/native/wait-fighter-load-checkpoint.json": "6e201bfa3530208b74e12b4a0242e345ac6c2e77df40e3afae2cbd03f52d2f82",
-      "research/target-test/native/wait-fighter-table-checkpoint.json": "6bb7ac35df7d769eed8a51c1ed8d886509d1d4ed23b0e13024429fe4c8f5dcbe",
-      "research/target-test/native/wait-ftjobj-checkpoint.json": "67dad017333382dc6c239aa93d998fce6e45f2769521c7b4ff374d027236f1f4",
-      "research/target-test/native/wait-input-physics-checkpoint.json": "eda74f0249f26800f27f54e3cbe126b38292c01a1cc77def83ad7ad26db71073",
-      "research/target-test/native/wait-integrated-input-checkpoint.json": "80ef9d8cfcc1450063ad686c00e8fcf28cba3aafdc1b8817172a2bebc8f3e646",
-      "research/target-test/native/wait-integrated-intro-checkpoint.json": "05998c4aff58a2625f12b0f9da2a1f1d6d0ef84048e9d5194113208eb03e1b0e",
-      "research/target-test/native/wait-integrated-landing-checkpoint.json": "475af63a3e9b90ffb274f9396ceb37624d5fa0c921f0a949167718045ea2b7e3",
-      "research/target-test/native/wait-integrated-neutral-checkpoint.json": "d5407f184a1ae36532973432809105e5d276ca6622a495d34b03d72aa5cc491e",
-      "research/target-test/native/wait-integrated-startup-checkpoint.json": "9945ff6ee91ba21e2066ae6cc1ff3a1620eab166de663c62d0f913b27e215aa1",
-      "research/target-test/native/wait-island-collision-checkpoint.json": "0c486a462bc26597482ad41f65f52a2cff868d910031c322cf9e55f2532fe824",
-      "research/target-test/native/wait-motion-archive-checkpoint.json": "b822ba8f2ce0fe50e600267075e8640ee3fa940881f36df1dd06e64789d466de",
-      "research/target-test/native/wait-motion-checkpoint.json": "379f1e38eedc260adadb4eea3846ed25dc9e0e5b57db92436cdb043107432003",
-      "research/target-test/native/wait-neutral-checkpoint.json": "e26bb74ca3ebd5fb5dd871d68e50270e106f4e9cae399fdcb09b072893323450",
-      "research/target-test/native/wait-part-tree-checkpoint.json": "687b8d7040f13d8b7f477262d2c71a10fe66fac3c4d41fb3d63f49dd998437dd",
-      "research/target-test/native/wait-parts-checkpoint.json": "afb3cc344aa48c9872f5491ff20d23e3fb20903166c332a83ade1e6c7751eb16",
-      "research/target-test/native/wait-pichu-onload-checkpoint.json": "d3d3ba6487af18e230cab53fcf3922989ab32b4abcfc146c4d2ba6cb858fd5f3",
-      "research/target-test/native/wait-platform-numeric-checkpoint.json": "39a1be01e09e8ed799f4cf0afeb4187e8697cfc989e5764ab1e45d108d119c23",
-      "research/target-test/native/wait-plco-checkpoint.json": "e65326474960f413e62572ca9f30b10ca14695a3a181b64f3eda00debb7b1a1b",
-      "research/target-test/native/wait-scene-start-checkpoint.json": "f328a3f974eccb84e13ba5a80b3529d2ef632f15e622df2c434c66f9b8777d40",
-      "research/target-test/native/wait-spawn-checkpoint.json": "ca6a79fa74d37868444fd26c8b93158a5ccc4a997d25a85ac5e877f1275741c0",
-      "research/target-test/native/wait-stage-boundary-checkpoint.json": "6629c882196b14ace4d90d6a02f70cc21d2cf861e4b344eddc6c123b011503b3",
-      "research/target-test/native/wait-startup-attrs-checkpoint.json": "ae8dbe808b0cd668c622c8f2f1e129adfb358537e8cce3ae28df9ee55219d568",
-      "research/target-test/native/wait-startup-camera-checkpoint.json": "12d64d890e96f0bd3bf710d60aea6c6b41b654e6fe0611ffdd315d1c3272cb33",
-      "research/target-test/native/wait-startup-collision-checkpoint.json": "dd3ed3dc567ca2f761a356a8cb77c9f66023d56bd52c33d8705ce2f19d9655bb",
-      "research/target-test/native/wait-startup-ecb-checkpoint.json": "e1d6f05d3b2fd6e794c765927a42ef8994d8c583374af850282930495fb8fe93",
-      "research/target-test/native/wait-startup-fall-checkpoint.json": "8423a8b379be6b5e6bcd18229392f970abcc30dd302f02380187ffe0c4dae9dc",
-      "research/target-test/native/wait-startup-hurtbox-checkpoint.json": "61320d4e3b04a2c800b2a1e48bd1e3467355b4a348a1f9ab2a5e706402d32a01",
-      "research/target-test/native/wait-startup-motion-checkpoint.json": "1bc1002cb81e33906b44a650a645bb8d4f318187185e866c336e62cf1a8ebb21",
-      "research/target-test/native/wait-startup-reset-checkpoint.json": "ee10c66dc5b4069c7aa3e1dbb9c664be145c63aa2cb7e319624b76a4a31602b6",
-      "research/target-test/native/wait-startup-spawn-resets-checkpoint.json": "9d8c1c0897b4ec4c3b0f7312cf33977abc5398659ae9a0954a3f1cbcc49aaeb5",
-      "research/target-test/native/wait-target-constructor-checkpoint.json": "aa7bef0067108ea1d82d02b3e5315a148921d7fa5742a6002635172237ba0c8a",
-      "research/target-test/native/wait-transition-checkpoint.json": "919c8d123046b0683e33129f7156aa183c1b62517a036010ce577ab751fdefbd",
-      "research/target-test/native/wait-visibility-checkpoint.json": "aacbf91540540e27b4f72934dca8b1f57ec3bd35e5839d98493298ed6234a829"
-    },
     "registry": {
       "path": "research/target-test/scripts/r21-launch-probes.json",
-      "sha256": "7719bc3527cd363b219f42b8fba429c3d64c388d8ae2f32a7f0945148f2ba483",
       "size_bytes": 6712
     },
     "registered_runner_count": 41,
     "registered_runner_pins": {
       "allocation-v1": {
-        "runner": "run_gdb_allocation_v1.ps1",
-        "sha256": "6adfddb40c0bd3996b5bfb1613cfe67f3a47c7dbf39c49c190ca059a7d4e5233"
+        "runner": "run_gdb_allocation_v1.ps1"
       },
       "completed-observer-v1": {
-        "runner": "run_gdb_completed_observer_v1.ps1",
-        "sha256": "f5031ccae490a8f5caa4447efd1d0fa1f36341993da55fef151df6fe73125be0"
+        "runner": "run_gdb_completed_observer_v1.ps1"
       },
       "conditioning-v3": {
-        "runner": "run_gdb_conditioning_v3.ps1",
-        "sha256": "61d3bffc3d0074767397cb83f0e31129b6994ce835d7e910d4a9bed107d5a997"
+        "runner": "run_gdb_conditioning_v3.ps1"
       },
       "fighter-input-v1": {
-        "runner": "run_gdb_fighter_input_v1.ps1",
-        "sha256": "2f798fea3a47684e1555a038985ad475e69777ac7d997fc81fa2c2c820784a30"
+        "runner": "run_gdb_fighter_input_v1.ps1"
       },
       "first-target-v1": {
-        "runner": "run_gdb_first_target_v1.ps1",
-        "sha256": "10d6a9f509d7ba8fd6c8959f471b29894a5bf86dabdf295551ccea32ca318b6e"
+        "runner": "run_gdb_first_target_v1.ps1"
       },
       "gameplay-phases-v1": {
-        "runner": "run_gdb_gameplay_phases_v1.ps1",
-        "sha256": "45bfd23a079979d3d7388f47ab91ac6dd43629ddf3c1a54c48b1a451b125d53a"
+        "runner": "run_gdb_gameplay_phases_v1.ps1"
       },
       "gameplay-phases-v2": {
-        "runner": "run_gdb_gameplay_phases_v2.ps1",
-        "sha256": "37dd9fa22ad8debd6e9addd0bedb36a6d6edb7fe4210aba3caad9c7026f3bdbc"
+        "runner": "run_gdb_gameplay_phases_v2.ps1"
       },
       "ground-movement-v1": {
-        "runner": "run_gdb_ground_movement_v1.ps1",
-        "sha256": "0ef7197346d8d27a4974ac76ba4631fea1550091b60a9c832c4cf394a0dacad6"
+        "runner": "run_gdb_ground_movement_v1.ps1"
       },
       "ground-movement-v2": {
-        "runner": "run_gdb_ground_movement_v2.ps1",
-        "sha256": "bbaa3175509b459870501a19c6e675d045e9e4e06a5904ad0680d36310048a62"
+        "runner": "run_gdb_ground_movement_v2.ps1"
       },
       "held-replay-v2": {
-        "runner": "run_gdb_held_replay_v2.ps1",
-        "sha256": "70191d3ecf6c653734544aa1a0602213f1e96c23bdd4d585ecde313fca854af9"
+        "runner": "run_gdb_held_replay_v2.ps1"
       },
       "held-replay-v3": {
-        "runner": "run_gdb_held_replay_v3.ps1",
-        "sha256": "ff6c77818eb71dab3db7d5a329a54ff48c017f2f82c90e3bd45eda708f087fb1"
+        "runner": "run_gdb_held_replay_v3.ps1"
       },
       "invocation-v1": {
-        "runner": "run_gdb_invocation_v1.ps1",
-        "sha256": "c4373ffb18b1cc7d937ce24643fe7d6f4b863fe4716b76badce44ed8d02f7bbb"
+        "runner": "run_gdb_invocation_v1.ps1"
       },
       "item-lifetimes-v1": {
-        "runner": "run_gdb_item_lifetimes_v1.ps1",
-        "sha256": "b848da1c3d611e8f79cbd0e7e6034273632862c01e8004071f9a3efd9f0d97a7"
+        "runner": "run_gdb_item_lifetimes_v1.ps1"
       },
       "joint-bindings-v1": {
-        "runner": "run_gdb_joint_bindings_v1.ps1",
-        "sha256": "051adc688c1200575c9b1d679f908e902edd2ec0d531cb19ca1c373f16162378"
+        "runner": "run_gdb_joint_bindings_v1.ps1"
       },
       "movement-route-v1": {
-        "runner": "run_gdb_movement_route_v1.ps1",
-        "sha256": "5d21ee9e522037d2e040624589c84e63565b7c8fc1cbf34305d15b6bb119017c"
+        "runner": "run_gdb_movement_route_v1.ps1"
       },
       "null-audio-v1": {
-        "runner": "run_gdb_null_audio_v1.ps1",
-        "sha256": "d397e7249d3c83137584bee768e21cc11c6d394cba635155a46dbb8305c8ddc1"
+        "runner": "run_gdb_null_audio_v1.ps1"
       },
       "partmaps-v1": {
-        "runner": "run_gdb_partmaps_v1.ps1",
-        "sha256": "4f53e6fcfe2f238928bd044314300a36ca35c03ec5a5d0fe3a14a33ee56fe88d"
+        "runner": "run_gdb_partmaps_v1.ps1"
       },
       "pause-v1": {
-        "runner": "run_gdb_pause_v1.ps1",
-        "sha256": "cc86bb40d1ada4b9bca0e0f3ec0c7435ed3dd94cfd5992a6bff563e190f1c78e"
+        "runner": "run_gdb_pause_v1.ps1"
       },
       "phase-alignment-v1": {
-        "runner": "run_gdb_phase_alignment_v1.ps1",
-        "sha256": "1d9bbf64eccf4ae2887492d710b7492e8fc8df4001a394bb51f599cf8f020704"
+        "runner": "run_gdb_phase_alignment_v1.ps1"
       },
       "phase-items-v1": {
-        "runner": "run_gdb_phase_items_v1.ps1",
-        "sha256": "828a96adce1c8102ec42fa25406d78bded44260a1c3179b6c98785367f599cb4"
+        "runner": "run_gdb_phase_items_v1.ps1"
       },
       "phase-suffix-v1": {
-        "runner": "run_gdb_phase_suffix_v1.ps1",
-        "sha256": "c8166dffb251a9b1e908e925b357f7f201b4e50943f889ee51d2004dcae8020d"
+        "runner": "run_gdb_phase_suffix_v1.ps1"
       },
       "platform-numeric-v1": {
-        "runner": "run_gdb_platform_numeric_v1.ps1",
-        "sha256": "72f9c4e024c5d93057648fd317b1b0d9ab62b8625ebdb277665652c6ad8c349e"
+        "runner": "run_gdb_platform_numeric_v1.ps1"
       },
       "platform-numeric-v2": {
-        "runner": "run_gdb_platform_numeric_v2.ps1",
-        "sha256": "484c2ee5f2b2c426fdbfe119cde3c7c972730928ec702c82fcf25543e389bdc5"
+        "runner": "run_gdb_platform_numeric_v2.ps1"
       },
       "poll-marker-v1": {
-        "runner": "run_gdb_poll_marker_v1.ps1",
-        "sha256": "6649542d0bc7b7c9ac4c310d357baedba281ed0b1a03717bf06b902709623357"
+        "runner": "run_gdb_poll_marker_v1.ps1"
       },
       "projectile-hit-v1": {
-        "runner": "run_gdb_projectile_hit_v1.ps1",
-        "sha256": "77f93a85279a311c2cb0878bdb6efac5a2481e7292e4294cb0362a3365a0af82"
+        "runner": "run_gdb_projectile_hit_v1.ps1"
       },
       "rng-bank7-v1": {
-        "runner": "run_gdb_rng_bank7_v1.ps1",
-        "sha256": "719a132154634ed16789639a4f21773e83139023cd3fc2e16a67a5f69126c923"
+        "runner": "run_gdb_rng_bank7_v1.ps1"
       },
       "rng-bank7-v2": {
-        "runner": "run_gdb_rng_bank7_v2.ps1",
-        "sha256": "04e5967d9531eb10d69d97286bb2eed45bad843900cae0f0489acfd12bbd5bc9"
+        "runner": "run_gdb_rng_bank7_v2.ps1"
       },
       "route-aligned-v1": {
-        "runner": "run_gdb_route_aligned_v1.ps1",
-        "sha256": "64e5c7659d8f92e01321c45bf423f31da9b8c1b8e4e00c5b126fa4215d248c96"
+        "runner": "run_gdb_route_aligned_v1.ps1"
       },
       "route-endpoint-v1": {
-        "runner": "run_gdb_route_endpoint_v1.ps1",
-        "sha256": "9b5fd08655101fb7a60f5806a56bac08b6d60ee77517a329035b54214867f10d"
+        "runner": "run_gdb_route_endpoint_v1.ps1"
       },
       "route-extent-v1": {
-        "runner": "run_gdb_route_extent_v1.ps1",
-        "sha256": "958a06db90a6cda120d5a435798dab4ec53ad4f844a7ca18d819cd82cdbd9750"
+        "runner": "run_gdb_route_extent_v1.ps1"
       },
       "route-geometry-v1": {
-        "runner": "run_gdb_route_geometry_v1.ps1",
-        "sha256": "384ccfb2a902cad2edbb315d6e79ed1b3f3d061c1402bede05d3194a11dd460b"
+        "runner": "run_gdb_route_geometry_v1.ps1"
       },
       "route-geometry-v2": {
-        "runner": "run_gdb_route_geometry_v2.ps1",
-        "sha256": "6c12bd4cec73cc2e78bed796ff8427ae16e45ddec5f82c8c1c8a705d7f41a079"
+        "runner": "run_gdb_route_geometry_v2.ps1"
       },
       "scheduler-v1": {
-        "runner": "run_gdb_scheduler_v1.ps1",
-        "sha256": "08c0f68e9d243641c8e9cdc450c8dbc9d7fb66b7580913776a1249e11b69a13a"
+        "runner": "run_gdb_scheduler_v1.ps1"
       },
       "scheduler-v2": {
-        "runner": "run_gdb_scheduler_v2.ps1",
-        "sha256": "8bc5f46b730cc53b0a8906d82fba0dd803beba5e450b1c752ccb525cb675cb06"
+        "runner": "run_gdb_scheduler_v2.ps1"
       },
       "stable-probe-v3": {
-        "runner": "run_gdb_stable_probe_v3.ps1",
-        "sha256": "978905cb7ba8e00d0eb687d7ece095714ea8a5c0ceb6d077f87edbda660ecc60"
+        "runner": "run_gdb_stable_probe_v3.ps1"
       },
       "stable-probe-v4": {
-        "runner": "run_gdb_stable_probe_v4.ps1",
-        "sha256": "64aa13471a5781079736f2c61ad97794739e1716b27e630833c8780178415d21"
+        "runner": "run_gdb_stable_probe_v4.ps1"
       },
       "state-transport-v1": {
-        "runner": "run_gdb_state_transport_v1.ps1",
-        "sha256": "16d21b1cc3000e4157219a26dfe44106979f1353fb82a81d917c816b12764c3d"
+        "runner": "run_gdb_state_transport_v1.ps1"
       },
       "state-transport-v2": {
-        "runner": "run_gdb_state_transport_v2.ps1",
-        "sha256": "19bb18c40b094fa4800cfd76b7f54e424622b8d74b72a15a702a705d4522d75c"
+        "runner": "run_gdb_state_transport_v2.ps1"
       },
       "state-transport-v3": {
-        "runner": "run_gdb_state_transport_v3.ps1",
-        "sha256": "2ccc16090220ed4000bf3820fd869d62902dbe050c0ae3525873378e3918adab"
+        "runner": "run_gdb_state_transport_v3.ps1"
       },
       "terminal-v1": {
-        "runner": "run_gdb_terminal_v1.ps1",
-        "sha256": "a03bdf54f197104e6355f007a05f39f208c4ba0d133e2f53567acd1d3c401964"
+        "runner": "run_gdb_terminal_v1.ps1"
       },
       "two-jolt-v1": {
-        "runner": "run_gdb_two_jolt_v1.ps1",
-        "sha256": "e7d694cd9e912cf7252121b10aa3883c5895d282411a8aecba2ac2399a02f444"
+        "runner": "run_gdb_two_jolt_v1.ps1"
       }
     },
     "prior39_registry_entries_preserved": true

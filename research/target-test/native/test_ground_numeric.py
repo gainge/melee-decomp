@@ -5,6 +5,7 @@ import hashlib
 import json
 from pathlib import Path
 import struct
+import sys
 import subprocess
 import tempfile
 
@@ -12,6 +13,9 @@ from prepare_wait import convert_wait
 from prepare_status import convert_status
 from prepare_effect import convert_effect
 from sdk_math import generate
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]/'reference'))
+from capture import CAPTURE_ROOT
 
 
 def load(path):
@@ -29,8 +33,8 @@ def main():
     parser.add_argument('--sanitize', action='store_true')
     args = parser.parse_args()
     root = Path(__file__).resolve().parents[3]
-    numeric_path = root / 'research/target-test/local/gdb-r21/platform-numeric-02/result.json'
-    route_path = root / 'research/target-test/local/gdb-r21/movement-route-01/result.json'
+    numeric_path = CAPTURE_ROOT / 'platform-numeric-02/result.json'
+    route_path = CAPTURE_ROOT / 'movement-route-01/result.json'
     assert hashlib.sha256(numeric_path.read_bytes()).hexdigest() == '393135e6d46933b915688f2ca7aa33053e2629ad2ed3e2f513a40afd1ca39f67'
     assert hashlib.sha256(route_path.read_bytes()).hexdigest() == '9fa45b99a7bf839a83e15451edee5c3b10720154ca7c2e204e3ba9870048c4a8'
     numeric, route = load(numeric_path), load(route_path)

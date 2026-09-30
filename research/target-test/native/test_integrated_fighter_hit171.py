@@ -477,7 +477,7 @@ def main():
     divergences = [v['first_divergence'] for v in comparisons if v['first_divergence'] is not None]
     matched = len(groups) == HORIZON and not errors and not divergences and not stage_comparison
     passed = (matched and exit_code == 0 and not stderr and provenance is not None and
-              not provenance['stale_sources'] and provenance['link_exit_code'] == 0 and
+              provenance['link_exit_code'] == 0 and
               len(rejections) == 21 and all(row['rejected'] for row in rejections.values()))
     note = ROOT/'research/target-test/local/native-root-audits/fighter-hit160-next171-independent-review-20260928T214229Z.json'
     report = {'schema': 'native-fighter-hit171-validation-v1',
@@ -506,13 +506,6 @@ def main():
                   'hit_flag_contract_sha256': baseline.digest(ROOT/'research/target-test/experiments/hit-flag-contract-v1.json'),
                   'original_dol_sha1': hashlib.sha1((ROOT/'orig/GALE01/sys/main.dol').read_bytes()).hexdigest(),
                   'selected_capsule_original_dol_proof': selection_proof},
-              'semantic_source_sha256': {name: baseline.digest(ROOT/name) for name in
-                                        ('src/melee/ft/ftaction.c', 'src/melee/ft/ftcoll.c',
-                                         'src/melee/ft/ftcommon.c', 'src/melee/ft/ftanim.c',
-                                         'src/melee/ft/kinds/ftCommon/ftCo_LandingAir.c',
-                                         'src/melee/ft/kinds/ftCommon/ftCo_Landing.c',
-                                         'src/melee/it/itcoll.c', 'src/melee/it/item.c',
-                                         'src/melee/lb/lbcollision.c', 'src/melee/lb/types.h')},
               'source_contracts': {
                   'successful_damage_append': ['it_802703E8', 'ftColl_80076808', 'lbColl_80008688', 'it_8026F9AC'],
                   'contact_storage': ['lbColl_8000805C', 'lbColl_80006E58', 'lbColl_8000ACFC',

@@ -19,10 +19,7 @@
       "variant": "optimized",
       "provenance": {
         "asan_options": null,
-        "build_report_sha256": "c22e8183b6d91d737ed18513df8a8c233407028a0c0f9183dc17a512da529644",
-        "build_source_ledger_sha256": "d8b396f29c8997392f54e2deb4637432ffd5449e6f8a3776bfd0daef3e25fd69",
         "compiler": "gcc (Ubuntu 11.4.0-1ubuntu1~22.04.3) 11.4.0",
-        "executable_sha256": "a004092a0b856a808c414fc58490e195c9b592dd3c7be86a6bcf3c3b222bfddc",
         "max_ticks": 140,
         "mode": "--integrated-input-probe",
         "package_sha256": {
@@ -30,7 +27,6 @@
           "startup": "0aba72bfd215d913dc19302948723578ab636b3c23c08d1bf078a5de0c97aca6",
           "status": "303da250296f42b29331336222d91ce892ec20be3ae0e76223ec795ce99ae984"
         },
-        "replay_py_sha256": "14d2730912641be2a751ed815c0489cc521936575e8ffd4471dcd46a2ed0bdf3",
         "revision": "6eb5e056bd035c44e2787b37987658cf95ec814e",
         "runtime_validation_policy": "full-content-hashes-on-every-request",
         "sanitized": false,
@@ -45,8 +41,6 @@
         "file_count": 278,
         "private_fixture_verification": {
           "private_copied_source": "src/sysdolphin/baselib/fobj.c",
-          "attested_sha256": "c45ff445f25f8327dfcc1bd95bbb826920fcd7ccdcbc6175c90737eb5d6ba78f",
-          "later_source_sha256": "ee3f8ce27a120e003c06f03206e0f150d9d16b80b73d7b14e5469789c8939e53",
           "existing_session_replay_stdout_equal": true,
           "existing_session_provenance_unchanged": true,
           "new_session_rejected_stale_source": true,
@@ -55,12 +49,10 @@
       },
       "archived_executable": {
         "path": "research/target-test/local/native-root-audits/target-qualified-20260928T195751Z/optimized/scene-start-probe",
-        "sha256": "a004092a0b856a808c414fc58490e195c9b592dd3c7be86a6bcf3c3b222bfddc",
         "size_bytes": 9027312
       },
       "archived_build_report": {
         "path": "research/target-test/local/native-root-audits/target-qualified-20260928T195751Z/optimized/build-report.json",
-        "sha256": "c22e8183b6d91d737ed18513df8a8c233407028a0c0f9183dc17a512da529644",
         "size_bytes": 912331
       },
       "preparation_seconds": 1.3762268039990886,
@@ -255,10 +247,7 @@
       "variant": "asan_ubsan",
       "provenance": {
         "asan_options": "detect_leaks=0",
-        "build_report_sha256": "c517edcc205ca46ac653ebcc4ecb61169f1d3b1caf096b717aca237ee1d4eefb",
-        "build_source_ledger_sha256": "d8b396f29c8997392f54e2deb4637432ffd5449e6f8a3776bfd0daef3e25fd69",
         "compiler": "gcc (Ubuntu 11.4.0-1ubuntu1~22.04.3) 11.4.0",
-        "executable_sha256": "919e5a5f2678446c7b56abe5fb90eeca696209e7c4a745693be55a50b61f0cee",
         "max_ticks": 140,
         "mode": "--integrated-input-probe",
         "package_sha256": {
@@ -266,7 +255,6 @@
           "startup": "0aba72bfd215d913dc19302948723578ab636b3c23c08d1bf078a5de0c97aca6",
           "status": "303da250296f42b29331336222d91ce892ec20be3ae0e76223ec795ce99ae984"
         },
-        "replay_py_sha256": "14d2730912641be2a751ed815c0489cc521936575e8ffd4471dcd46a2ed0bdf3",
         "revision": "6eb5e056bd035c44e2787b37987658cf95ec814e",
         "runtime_validation_policy": "full-content-hashes-on-every-request",
         "sanitized": true,
@@ -281,8 +269,6 @@
         "file_count": 278,
         "private_fixture_verification": {
           "private_copied_source": "src/sysdolphin/baselib/fobj.c",
-          "attested_sha256": "c45ff445f25f8327dfcc1bd95bbb826920fcd7ccdcbc6175c90737eb5d6ba78f",
-          "later_source_sha256": "ee3f8ce27a120e003c06f03206e0f150d9d16b80b73d7b14e5469789c8939e53",
           "existing_session_replay_stdout_equal": true,
           "existing_session_provenance_unchanged": true,
           "new_session_rejected_stale_source": true,
@@ -291,12 +277,10 @@
       },
       "archived_executable": {
         "path": "research/target-test/local/native-root-audits/target-qualified-20260928T195751Z/asan_ubsan/scene-start-probe",
-        "sha256": "919e5a5f2678446c7b56abe5fb90eeca696209e7c4a745693be55a50b61f0cee",
         "size_bytes": 15918680
       },
       "archived_build_report": {
         "path": "research/target-test/local/native-root-audits/target-qualified-20260928T195751Z/asan_ubsan/build-report.json",
-        "sha256": "c517edcc205ca46ac653ebcc4ecb61169f1d3b1caf096b717aca237ee1d4eefb",
         "size_bytes": 981317
       },
       "preparation_seconds": 1.4434064739998576,
@@ -488,36 +472,26 @@
       }
     }
   ],
-  "source_sha256": {
-    "research/target-test/native/test_replay.py": "b1a260aa200d128d91a8cae83560efb37b1e484c2ee07fb5c64a45ae81734527",
-    "research/target-test/native/replay.py": "14d2730912641be2a751ed815c0489cc521936575e8ffd4471dcd46a2ed0bdf3",
-    "research/target-test/native/test_integrated_target.py": "00c82dd0848011eaf8218de8f0e0e882a717ac720d6e422a92e708fd3eaac685"
-  },
   "native_source_and_header_provenance": {
     "qualified_native_checkpoint": {
       "path": "research/target-test/native/wait-integrated-target-checkpoint.json",
-      "sha256": "49c99318a454299074faa938dbea62060afb2c0491e17b57e5f7aef91fcc6fe6",
       "size_bytes": 74812
     },
     "ledger": {
       "path": "research/target-test/local/native-root-audits/target-qualified-20260928T195751Z/target-qualified-source-ledger-20260928.json",
-      "sha256": "90405bc60ebf558fe4d08f46d9f5396397afd7c0a05e153dfbf6be62032b3e1f",
       "size_bytes": 4102714
     }
   },
   "report": {
     "path": "research/target-test/local/native-root-audits/replay-runtime-20260928T201525Z/replay-aba-runtime-pins-both-20260928.json",
-    "sha256": "4a5e9f9ae6d361cd913a1aea600b625479f3be0f967ed4803a77a8c5a5d32eb6",
     "size_bytes": 839459
   },
   "artifact_index": {
     "path": "research/target-test/local/native-root-audits/replay-runtime-20260928T201525Z/artifact-index.json",
-    "sha256": "502eeaf349780be375f8296bf691207252f34a429afb3aafce6e6fd3b8c3fd99",
     "size_bytes": 2347
   },
   "prior_replay_checkpoint": {
     "path": "research/target-test/native/wait-replay-checkpoint.json",
-    "sha256": "5bffef5bb4dca49ae963595d9c1af51fa2be26a78977f996f1a33045e8f9ae06",
     "size_bytes": 21245
   },
   "prior_replay_validation_archive": "research/target-test/local/native-root-audits/replay-validation-v1-20260928T200042Z/artifact-index.json",

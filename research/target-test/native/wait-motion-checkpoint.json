@@ -2,16 +2,6 @@
   "date": "2026-09-27",
   "scope": "Original Wait selector and real Wait1/2/3 motion binding in explicit animation-only mode; original action transition probe stops at first unsupported player/rumble service",
   "base_revision": "6eb5e056bd035c44e2787b37987658cf95ec814e",
-  "source_sha256": {
-    "research/target-test/native/prepare_assets.py": "cbebe94a8ed953ff5dbc22fd05ffbc3d45ea4fcab2157ed648f98d1750c06b6e",
-    "research/target-test/native/prepare_wait.py": "d974e7c7298b05511650666cb6ee8483717dc0d5bcb26a774d80636cff8fe105",
-    "research/target-test/native/build_skeleton.py": "7ffde12f9390123c98f884474468a22f409a023cb055a5b4668a5f0e98647b03",
-    "research/target-test/native/skeleton.c": "ed2f1f1ff7c84f6c4847ea63c0418afc31deeadd5472364484c80f91c6c4eff4",
-    "research/target-test/native/wait_boundary.c": "cc6368c79a20ce88ed403fafb484a38660ab79547f6b27ffd6636da6448ef290",
-    "research/target-test/native/test_wait.py": "957eb285769885b6ce72061bd7b56d2620748bf48f24197c91d872e570fcfe67",
-    "src/melee/ft/ftwaitanim.c": "631a1d98406f9bfe3f1f1c55d771409759c4690b7724db0722870db0296527dc",
-    "src/melee/ft/fighter.c": "a382f4ea15861bd7d5989253baedd44bb7de57125a43857b6fbf1ffa45bcd7c2"
-  },
   "assets_sha256": {
     "PlPc.dat": "b4683893f3face7492dfbb1141c0f17e8cb8a4cb9599657a4a997c462119f169",
     "PlPcAJ.dat": "62d4611039faba41fce2c938b9332d7a67b8c31ec24b91fa7901835ec198591d",

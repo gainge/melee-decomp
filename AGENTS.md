@@ -25,8 +25,9 @@ Recorded from the user's explicit instruction on 2026-09-11.
 For `research/target-test`, follow the current
 [bounded native plan](research/target-test/native-plan.md). Native implementation
 is the primary work; Dolphin supplies targeted regression evidence. Historical
-R21/task-packet gates do not block starting the port. Preserve prior evidence and
-registered/executed runners; do not resume the broad R21 capture campaign by default.
+reference-campaign gates (see [archive.md](research/target-test/archive.md)) do not block
+starting the port. Preserve prior evidence and registered/executed runners; do not
+resume the broad legacy capture campaign by default.
 
 The MVP is unpaused human fighter gameplay and game physics: input, action and
 animation timing, movement, collision, targets, counts, completion/failure and
@@ -43,13 +44,13 @@ excluded features must not become implementation milestones or acceptance criter
 
 Requested by the user on 2026-09-27.
 
-## R21 Dolphin execution
+## Dolphin capture execution
 
-For future authorized R21 Dolphin captures, use the stable launcher described in
-[research/target-test/r21-launcher.md](research/target-test/r21-launcher.md).
+For future authorized Dolphin captures, use the stable launcher described in
+[research/target-test/dolphin-launcher.md](research/target-test/dolphin-launcher.md).
 Invoke its exact documented PowerShell `-File` prefix with varying parameters so
 the saved launcher approval can apply. Use `-Plan` before a new invocation.
-Finalize and register new runner versions with `register_r21_probe.py`; preserve
+Finalize and register new runner versions with `register_probe.py`; preserve
 registered/executed versions. Let existing captures finish before switching;
 do not launch concurrently with legacy runners or stop another Dolphin session.
 The launcher changes execution tooling, not the task's acceptance criteria.

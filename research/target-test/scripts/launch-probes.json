@@ -1,0 +1,25 @@
+{
+  "probes": {
+    "gecko-boot-v5": {
+      "runner": "run_gdb_gecko_boot_v5.ps1",
+      "sha256": "2ea0c6e7c1089ebd40fb473bf9a196857bbdc0c9feda440aa3d04cf3f4eb3011"
+    },
+    "platform-numeric-v2": {
+      "runner": "run_gdb_platform_numeric_v2.ps1",
+      "sha256": "3926879c7c1e85b8a868a3fb1ddf264b27a2ed42e2cc7d6e38627bc67f1abf14"
+    },
+    "random-css-startup-v1": {
+      "runner": "run_gdb_random_css_startup_v1.ps1",
+      "sha256": "3f58e2a01269cfb086d56c8d7d028bf18a9d6596fe1f9ad94d4fe0b713545c60"
+    },
+    "rng-bank7-v2": {
+      "runner": "run_gdb_rng_bank7_v2.ps1",
+      "sha256": "61f827adcdc399643885d26b459d1bc0555128cbca51ce80d6e5375b7edc5a31"
+    },
+    "rng-failure-v1": {
+      "runner": "run_gdb_rng_failure_v1.ps1",
+      "sha256": "9cbc86414a8ee06dade63e9fe7441718616b0150c38bf1d05742fe041011dfc1"
+    }
+  },
+  "schema_version": 1
+}

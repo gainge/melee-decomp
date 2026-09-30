@@ -14,7 +14,7 @@ import sys
 import tempfile
 
 from replay import (ControllerRecord, GROUP_KEYS, ReplayCosts, ReplayExecutionError,
-                    ReplaySession, ROOT, SOURCE_ATTESTATION_POLICY, _frames, _transport)
+                    ReplaySession, ROOT, _frames, _transport)
 from target_search import (CANDIDATES, SCHEMA, END_TICK, FORK_TICK, SEED, branch_records,
                            candidate_summary, evaluate, prefix_records, search,
                            search_summary, suffix_records)
@@ -195,7 +195,6 @@ def verify(executable, asset_root, rounds):
         assert session.mode == 'target' and session.max_ticks == END_TICK
         provenance = json.loads(session.provenance_json)
         assert provenance['mode'] == '--integrated-target-probe'
-        assert provenance['source_attestation_policy'] == SOURCE_ATTESTATION_POLICY
         assert provenance['runtime_validation_policy'] == 'full-content-hashes-on-every-request'
         prefix = session.run(FORK_TICK, prefix_records())
         assert prefix.frame(FORK_TICK)[4]['remaining_target_count'] == 10
@@ -302,16 +301,10 @@ def verify(executable, asset_root, rounds):
                                'choices': list(CANDIDATES), 'rounds': rounds,
                                'fixed_non_B_pad_timeline': True},
                   'provenance': provenance,
-                  'source_sha256': {str(path.relative_to(ROOT)): digest(path) for path in (
-                      Path(__file__).resolve(), Path(__file__).with_name('target_search.py'),
-                      Path(__file__).with_name('replay.py'), Path(__file__).with_name('test_replay.py'),
-                      Path(__file__).with_name('test_integrated_target.py'))},
                   'causal_decoder_sha256': {str(path.relative_to(ROOT)): digest(path) for path in (
-                      ROOT/'research/target-test/scripts'/name for name in (
-                          'projectile_hit_model_v1.py', 'audit_gdb_inputs.py',
-                          'audit_phase_items_v1.py', 'gameplay_phase_view_v1.py'))},
+                      ROOT/'research/target-test/reference'/name for name in (
+                          'projectile_hit.py', 'decode.py', 'capture.py'))},
                   'preparation_seconds': session.preparation_seconds,
-                  'source_attestation_seconds': session.source_attestation_seconds,
                   'reference_controller_records': reference_records,
                   'prefix': {'tick': token.tick, 'seed': token.seed,
                              'prefix_transport_hex': token.prefix_transport.hex(),
@@ -331,7 +324,7 @@ def verify(executable, asset_root, rounds):
                              'noB does not inherit oracle qualification from baselineB90. The earlier delayed B91/B92 family remains archived incomplete; its stick1 selected unsupported side special.',
                              'noB ends BackAir at frame3 before its first frame4 hitbox command; BackAir active-hit behavior is unqualified.',
                              'Original native unsupported-path guards remain; invalid candidates have no score.',
-                             'Build sources are attested once per session; executable/report/wrapper/three packages retain full content checks every request.',
+                             'Executable, build report, wrapper and three packages retain full content checks every request; source-tree edits never block a session.',
                              'Timing includes validation/cold process/replay/output/parsing; no whole-course or engine-only performance claim.',
                              'ASan leak detection is disabled for the existing one-process harness; address/undefined behavior checks remain.']}
         outputs = {choice: native_bytes(candidate) for choice, candidate in per_choice.items()}

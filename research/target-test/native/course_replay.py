@@ -6,9 +6,9 @@ Tokens retain applied inputs and byte-exact observations, never engine memory.
 They are authenticated and scoped to the issuing session. Restoring always
 starts a new child; a terminal token cannot continue beyond its original end.
 
-Build source content is attested once at construction. Later worktree edits are
-allowed; each request fully hashes the pinned executable, report, packages and
-course code. Cost fields include validation, startup, replay, output and parsing.
+Worktree edits never block a session; each request fully hashes the pinned
+executable, report, packages and course code. An old build report whose recorded
+source hashes differ from the tree only produces a rebuild advisory. Cost fields include validation, startup, replay, output and parsing.
 """
 from __future__ import annotations
 
@@ -23,6 +23,7 @@ import secrets
 import struct
 import subprocess
 import tempfile
+import warnings
 from time import perf_counter
 from typing import Iterable
 
@@ -33,7 +34,6 @@ from prepare_wait import convert_wait
 ROOT = Path(__file__).resolve().parents[3]
 MAX_TICKS = 447
 NATIVE_MODE = '--integrated-course-probe'
-SOURCE_ATTESTATION_POLICY = 'build-source-content-once-at-session-construction'
 GROUP_KEYS = ('integrated_tick', 'intro_control', 'scene_counters',
               'startup_status', 'course_tick', 'proc_order', 'motion_state',
               'landing_effect')
@@ -53,6 +53,28 @@ def _hash(data: bytes) -> str:
 
 def _file_hash(path: Path) -> str:
     return _hash(path.read_bytes())
+
+
+def _warn_if_build_predates_sources(ledger, source_root: Path) -> None:
+    """Advise a rebuild when an old build report's source ledger differs from the tree.
+
+    Behavior is validated by running the retained comparisons, not by source
+    hashes, so this is advisory only and never raises. New build reports carry
+    no ledger and skip the check.
+    """
+    if not isinstance(ledger, dict) or not ledger:
+        return
+    try:
+        changed = sorted(name for name, expected in ledger.items()
+                         if not (source_root / name).is_file()
+                         or _file_hash(source_root / name) != expected)
+    except Exception:
+        return
+    if changed:
+        warnings.warn(
+            f'native executable may predate the source tree ({len(changed)} recorded '
+            f'source file(s) differ, first: {changed[0]}); rebuild is advisable',
+            RuntimeWarning, stacklevel=3)
 
 
 def _canonical(value) -> bytes:
@@ -328,7 +350,6 @@ class CourseSession:
         self._build_report = self.executable.parent / 'build-report.json'
         build_bytes = self.build_report.read_bytes()
         build = json.loads(build_bytes)
-        self._sources = dict(build['source_sha256'])
         code_root = Path(__file__).resolve().parent
         # Complete local preparation closure; no older replay utility is imported.
         code_paths = (Path(__file__).resolve(), code_root / 'course_search.py',
@@ -341,12 +362,7 @@ class CourseSession:
                       self.build_report: _hash(build_bytes),
                       **{path: _file_hash(path) for path in code_paths}}
         self._verify_runtime_pins()
-        attestation_started = perf_counter()
-        for name, expected in self._sources.items():
-            path = self._source_root / name
-            if not path.is_file() or _file_hash(path) != expected:
-                raise ValueError(f'stale native build source: {name}')
-        self.source_attestation_seconds = perf_counter() - attestation_started
+        _warn_if_build_predates_sources(build.get('source_sha256'), self._source_root)
         payloads = dict(zip(('startup', 'status', 'effect'),
                             (convert_wait(Path(asset_root))[0],
                              convert_status(Path(asset_root), failure=True)[0],
@@ -368,9 +384,6 @@ class CourseSession:
                 'max_ticks': self.max_ticks, 'revision': build['revision'], 'compiler': build['compiler'],
                 'sanitized': build['sanitized'], 'executable_sha256': self._pins[self.executable],
                 'build_report_sha256': self._pins[self.build_report],
-                'build_source_ledger_sha256': _hash(_canonical(self._sources)),
-                'source_attestation_policy': SOURCE_ATTESTATION_POLICY,
-                'source_attestation_file_count': len(self._sources),
                 'runtime_validation_policy': 'full-content-hashes-on-every-request',
                 'course_code_sha256': {p.name: self._pins[p] for p in code_paths},
                 'package_sha256': {name: _hash(data) for name, data in payloads.items()},

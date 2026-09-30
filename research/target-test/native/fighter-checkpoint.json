@@ -4,19 +4,6 @@
   "base_revision": "6eb5e056bd035c44e2787b37987658cf95ec814e",
   "compiler": "gcc (Ubuntu 11.4.0-1ubuntu1~22.04.3) 11.4.0",
   "representation": "64-bit typed joint/animation descriptors and endian-converted ftCo_DatAttrs scalar block; original compressed Wait1 streams",
-  "source_sha256": {
-    "src/melee/ft/fighter.c": "a382f4ea15861bd7d5989253baedd44bb7de57125a43857b6fbf1ffa45bcd7c2",
-    "src/melee/ft/ftcommon.c": "3513a21a070212fc71c8d4d7934e696027360f8f239cfd01525b7160719d41c7",
-    "src/melee/ft/ftparts.c": "43ecb134b5e4da3072fd83130e3822650edc5df4c5e1e85fcd97f27d0968a31b",
-    "src/melee/ft/ftanim.c": "7edc574161b0f0ccc3b65c46bdf99f83a600a55c24c914587060c47d26699bd6",
-    "research/target-test/native/skeleton.c": "29b86f55a9434d23a1ea7489ac4a6793fc3d7fbf58104e03e860feb2ad6f8cd3",
-    "research/target-test/native/prepare_fighter.py": "2b7fecd770ce00726664f39c45d36df0cd130f0d76cf33fa98ed1400733bedbc",
-    "research/target-test/native/prepare_skeleton.py": "aa4ba78bdaa8681a61b922eec20fe3a0258f2ca1dadc4e0bee8b9c58d0257398",
-    "research/target-test/native/build_skeleton.py": "6545259bd4e957e590a7446a25d0aec25c415b349c3f28531110dac583beffb4",
-    "research/target-test/native/test_fighter.py": "3db02a866cca276c9786ad4521d1fbfcf6f5941a5876967b2d6fdc4cfa7e7286",
-    "research/target-test/native/sdk_math.py": "957a514ab29b3066c274c13d1388e2d51f9e3cbef4fb6484d347320afaf30e8a",
-    "src/Runtime/platform.h": "be40b4ab00f767bd2a44b1f2f9987f082310bd45321241a40971651a8071668d"
-  },
   "assets_sha256": {
     "PlPc.dat": "b4683893f3face7492dfbb1141c0f17e8cb8a4cb9599657a4a997c462119f169",
     "PlPcAJ.dat": "62d4611039faba41fce2c938b9332d7a67b8c31ec24b91fa7901835ec198591d",

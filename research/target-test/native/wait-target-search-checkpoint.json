@@ -21,21 +21,16 @@
       "native_artifacts": {
         "scene-start-probe": {
           "path": "research/target-test/local/native-root-audits/target-search-qualified-20260928T212331Z/build/native-skeleton/scene-start-probe",
-          "sha256": "1efb296750718ec80ed03ad80ccb6002f52c1d4a092da2e3d71646d66185a19d",
           "size_bytes": 9217416
         },
         "build-report.json": {
           "path": "research/target-test/local/native-root-audits/target-search-qualified-20260928T212331Z/build/native-skeleton/build-report.json",
-          "sha256": "e44c4ee5a24a226a1d5f8c92b4a83934545a5ad55c6a7aa339c246833e073a23",
           "size_bytes": 911480
         }
       },
       "provenance": {
         "asan_options": null,
-        "build_report_sha256": "e44c4ee5a24a226a1d5f8c92b4a83934545a5ad55c6a7aa339c246833e073a23",
-        "build_source_ledger_sha256": "84fb4819627afab9ecbc496eb02717cd4f0503757f2c91c5518abd59cc74f5ec",
         "compiler": "gcc (Ubuntu 11.4.0-1ubuntu1~22.04.3) 11.4.0",
-        "executable_sha256": "1efb296750718ec80ed03ad80ccb6002f52c1d4a092da2e3d71646d66185a19d",
         "max_ticks": 150,
         "mode": "--integrated-target-probe",
         "package_sha256": {
@@ -43,7 +38,6 @@
           "startup": "0aba72bfd215d913dc19302948723578ab636b3c23c08d1bf078a5de0c97aca6",
           "status": "303da250296f42b29331336222d91ce892ec20be3ae0e76223ec795ce99ae984"
         },
-        "replay_py_sha256": "161cdf3b29eac9d0617a4c0ec8123fd51efb7066f1b2e1012d84f680534f207c",
         "revision": "6eb5e056bd035c44e2787b37987658cf95ec814e",
         "runtime_validation_policy": "full-content-hashes-on-every-request",
         "sanitized": false,
@@ -949,21 +943,16 @@
       "native_artifacts": {
         "scene-start-probe": {
           "path": "research/target-test/local/native-root-audits/target-search-qualified-20260928T212331Z/build/native-skeleton-sanitize/scene-start-probe",
-          "sha256": "741e5ce46697a1f434caf6662afb4d6778047d3f26071144d2ddb5417bd827cb",
           "size_bytes": 16301488
         },
         "build-report.json": {
           "path": "research/target-test/local/native-root-audits/target-search-qualified-20260928T212331Z/build/native-skeleton-sanitize/build-report.json",
-          "sha256": "1cae1976cb4469a0d7702b34750417ebca3f72b054a59085dc7d5981aa710187",
           "size_bytes": 980262
         }
       },
       "provenance": {
         "asan_options": "detect_leaks=0",
-        "build_report_sha256": "1cae1976cb4469a0d7702b34750417ebca3f72b054a59085dc7d5981aa710187",
-        "build_source_ledger_sha256": "84fb4819627afab9ecbc496eb02717cd4f0503757f2c91c5518abd59cc74f5ec",
         "compiler": "gcc (Ubuntu 11.4.0-1ubuntu1~22.04.3) 11.4.0",
-        "executable_sha256": "741e5ce46697a1f434caf6662afb4d6778047d3f26071144d2ddb5417bd827cb",
         "max_ticks": 150,
         "mode": "--integrated-target-probe",
         "package_sha256": {
@@ -971,7 +960,6 @@
           "startup": "0aba72bfd215d913dc19302948723578ab636b3c23c08d1bf078a5de0c97aca6",
           "status": "303da250296f42b29331336222d91ce892ec20be3ae0e76223ec795ce99ae984"
         },
-        "replay_py_sha256": "161cdf3b29eac9d0617a4c0ec8123fd51efb7066f1b2e1012d84f680534f207c",
         "revision": "6eb5e056bd035c44e2787b37987658cf95ec814e",
         "runtime_validation_policy": "full-content-hashes-on-every-request",
         "sanitized": true,
@@ -1874,23 +1862,9 @@
       }
     }
   },
-  "source_sha256": {
-    "research/target-test/native/test_target_search.py": "6278ece310f5eefe21646b0806938d5d2e32abac843987177d1bdf4c42d55f93",
-    "research/target-test/native/target_search.py": "40db6ea98f01a8e8be648612dfa092787bab6609636c796c811b0e70cf55dcb7",
-    "research/target-test/native/replay.py": "161cdf3b29eac9d0617a4c0ec8123fd51efb7066f1b2e1012d84f680534f207c",
-    "research/target-test/native/test_replay.py": "c23727fdf2fddb58750b0bf0dfb6a1b37cddc63be123b6d31b302fe189ae8782",
-    "research/target-test/native/test_integrated_target.py": "00c82dd0848011eaf8218de8f0e0e882a717ac720d6e422a92e708fd3eaac685"
-  },
-  "causal_decoder_sha256": {
-    "research/target-test/scripts/projectile_hit_model_v1.py": "1f477378b36dbd83d68533b6ebb782140cad60dc5d3b514a693c08e45dcfc7ec",
-    "research/target-test/scripts/audit_gdb_inputs.py": "8c79012d882f7155f2af58dc18b8a66f3b1c3e65402955385918f179338952fd",
-    "research/target-test/scripts/audit_phase_items_v1.py": "dc6dce2a6fb1af6eb48ca67e03585fd3f1056df08f1a631f4904b20591a8eee1",
-    "research/target-test/scripts/gameplay_phase_view_v1.py": "05dc1a6bcb14f75457f8b749408f4bba21f06fe6684fa170637de47a4349f203"
-  },
   "source_and_header_provenance": {
     "ledger": {
       "path": "research/target-test/local/native-root-audits/target-search-qualified-20260928T212331Z/research/target-test/local/native-root-audits/failure-source-ledger-20260928.json",
-      "sha256": "171af2c6e151e5c109da16bf8712a5ea691b7937e8e7cfd96fc6c2364cf0be17",
       "size_bytes": 4154706
     },
     "checks": {
@@ -1909,37 +1883,30 @@
   },
   "search_report": {
     "path": "research/target-test/local/native-root-audits/target-search-qualified-20260928T212331Z/research/target-test/local/native-root-audits/target-search-b90-noB-both-20260928-final01.json",
-    "sha256": "07934a0d5b3c235c1baa3bc3ac0602e9aea19198b992c9f5c38d3e195e9acf97",
     "size_bytes": 2883667
   },
   "input_replay_report": {
     "path": "research/target-test/local/native-root-audits/target-search-qualified-20260928T212331Z/research/target-test/local/native-root-audits/replay-input-v3-both-20260928-final01.json",
-    "sha256": "15f8c210b97b724aced01d9105720578e7d31ce0233f97f962f89e7b2e79f3c3",
     "size_bytes": 839845
   },
   "input_raw_stdout_ledger": {
     "path": "research/target-test/local/native-root-audits/target-search-qualified-20260928T212331Z/research/target-test/local/native-root-audits/replay-input-v3-both-20260928-final01-stdout-ledger.json",
-    "sha256": "b193847b06b35938cf6c383db23bf68f8389a08537f2d840a4b600427d7b783e",
     "size_bytes": 2958
   },
   "artifact_index": {
     "path": "research/target-test/local/native-root-audits/target-search-qualified-20260928T212331Z/artifact-index.json",
-    "sha256": "2a81bb4157b2019806b7ec94c41236726881f4a3ae4cff994c7f9106660000af",
     "size_bytes": 14880
   },
   "qualified_failure_checkpoint": {
     "path": "research/target-test/native/wait-integrated-failure-checkpoint.json",
-    "sha256": "71e0022507381c4a4c46454079326b6ac1501b9a897452c21483ea3935a42496",
     "size_bytes": 445614
   },
   "independent_failure_review": {
     "path": "research/target-test/local/native-root-audits/target-search-qualified-20260928T212331Z/research/target-test/local/native-root-audits/failure-qualification-independent-20260928T211950Z.json",
-    "sha256": "e19557e79b267df0eaef4237243adc4c628e8893a29dfb871e3a4c6764cfa944",
     "size_bytes": 5083
   },
   "preserved_delayed_search_diagnostic": {
     "path": "research/target-test/local/native-root-audits/target-search-delayed-incomplete-20260928T205419Z/artifact-index.json",
-    "sha256": "495bed77bb9dd0a8292b924fd370e4869f084368b062f16081d2d3bd2dbe3b8f",
     "size_bytes": 12686
   },
   "commands": [

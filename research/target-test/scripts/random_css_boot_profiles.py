@@ -166,7 +166,7 @@ def solve(result, movie, recipe):
         raise ValueError('Observed character draw differs from the LCG prediction')
     if 'rng_after_character' in selection and number(selection['rng_after_character']) != advance(before):
         raise ValueError('Character selection consumed an unexpected RNG draw')
-    mappings, source_hashes = source_mappings()
+    mappings = source_mappings()[0]
     if any(result['gameplay'][k] != mappings[index][k] for k in ('ftkind', 'stage')):
         raise ValueError('First gameplay identity differs from selected character/course')
     binding = fixture_binding(result)
@@ -187,8 +187,7 @@ def solve(result, movie, recipe):
     return {'schema_version': 1, 'status': 'predicted_requires_clock_sensitivity_validation',
             'source_sha256': recipe['source_sha256'], 'template_sha256': template_hash(movie),
             'baseline_movie_sha256': sha(movie), 'fixture_identity': binding,
-            'provenance': {'runtime_config_sha256': binding['runtime_config_sha256'],
-                           'decomp_source_sha256': source_hashes},
+            'provenance': {'runtime_config_sha256': binding['runtime_config_sha256']},
             'calibration': {'recording_start_time': time, 'rng_initial': initial,
                             'rng_before': before, 'rng_draw_count': count,
                             'clock_step': step, 'search_seconds': offset + 1},

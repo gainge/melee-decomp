@@ -3,18 +3,6 @@
   "scope": "Original Pichu Wait callback for active Wait1 animation; selection after completion unsupported",
   "base_revision": "6eb5e056bd035c44e2787b37987658cf95ec814e",
   "compiler": "gcc (Ubuntu 11.4.0-1ubuntu1~22.04.3) 11.4.0",
-  "source_sha256": {
-    "src/melee/ft/fighter.c": "a382f4ea15861bd7d5989253baedd44bb7de57125a43857b6fbf1ffa45bcd7c2",
-    "src/melee/ft/ftanim.c": "7edc574161b0f0ccc3b65c46bdf99f83a600a55c24c914587060c47d26699bd6",
-    "src/melee/ft/kinds/ftCommon/ftCo_Wait.c": "bcab6789993d77c183e6dda9d66a6c8e39e25d6d1d933b0130bbb15491dc5c07",
-    "src/melee/lb/lb_00B0.c": "ab53423286f8909ebcd13f5ea6c537d732cf46c487f47b22be799927150fe0c7",
-    "research/target-test/native/skeleton.c": "370c7c88957d33f1abc2d8895d2b8285b4b9405e1d5f9a17da32429fbf568440",
-    "research/target-test/native/wait_boundary.c": "83028db9650c9a0fe5841076b44986ba83b505612caca0e45ca1859fed6a0bb0",
-    "research/target-test/native/prepare_wait.py": "e2f3c1530dd84df06723ea0f035a59e0251aad6fe30011aef047e886651a6926",
-    "research/target-test/native/build_skeleton.py": "b6551c73b0a7b968e67abca1f11fd7f5fc7ec13d82a7684218ce2902fec0b155",
-    "research/target-test/native/test_wait.py": "ba0c39e7e83357317f85a8685f1de2317f5cca7b66a37b912a66375bf102d898",
-    "research/target-test/native/sdk_math.py": "5a2e0865dbc39b7d57881588a72fb4cdf167d35e48b9f7c946e205da83265e4d"
-  },
   "assets_sha256": {
     "PlPc.dat": "b4683893f3face7492dfbb1141c0f17e8cb8a4cb9599657a4a997c462119f169",
     "PlPcAJ.dat": "62d4611039faba41fce2c938b9332d7a67b8c31ec24b91fa7901835ec198591d",

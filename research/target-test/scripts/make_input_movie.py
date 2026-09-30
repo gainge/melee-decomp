@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Make a bounded synthetic GC-controller movie for R21 transport tests only."""
+"""Make a bounded synthetic GC-controller movie for input transport tests only."""
 import argparse,hashlib,json,struct
 from pathlib import Path
 

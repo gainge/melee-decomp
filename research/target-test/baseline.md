@@ -52,27 +52,68 @@ measured percentage. No upstream completion percentage is assumed by this report
 The initial WSL build on the Windows mount was interrupted and resumed from a
 Linux-native temporary copy with 16 jobs because mounted-filesystem compilation
 was slow. The complete build then reached `main.dol: OK`. All files under `src`,
-`extern`, and `config` in the build copy were hash-compared with this repository;
+`libs` (then named `extern`), and `config` in the build copy were hash-compared with this repository;
 the aggregate digest and file count are recorded in the manifest. The verified
 DOL and full build log are copied under ignored `local/`. No gameplay source was
 modified. This build-location effect is not a simulation throughput benchmark.
 
 ## Boundaries still open
 
-The reference adapter must pin Dolphin runtime settings (CPU core, dual-core
+Dolphin reference runs must pin runtime settings (CPU core, dual-core
 behavior, game patches/cheats, controller config, save state, timing and revision)
 in a separate user directory. Existing user settings must not be overwritten.
-Instrumented/uninstrumented parity precedes benchmarking. No dependency downloads,
+No dependency downloads,
 asset extraction, compiler output or hash check counts as a gameplay test.
 
-## Additional supplied reference candidate
+## Asset extraction reproduction
 
-The user supplied Windows Lua Dolphin and the Melee Lua replay checkout.
-[The review](lua-reference-review.md) and [identity manifest](manifests/lua-reference.json)
-pin the executable/DLL hashes and replay commit. They are separate from the
-modern Dolphin baseline. [R21L](lua-adapter-qualification.md) subsequently ran normal Pichu gameplay with
-pinned settings, observed save/load acknowledgments and repeated neutral polling.
-Completed-tick correctness, full restore equivalence and speed remain unqualified. Do not transfer savestates between builds
-as a baseline assumption. Use isolated runtime copies as well as user directories
-to isolate bundled auto-start scripts and relative file output. The replay INI
-is not an accepted research configuration; initial qualification uses cheats off.
+Use the supplied DolphinTool executable's `extract` subcommand. In native Windows
+shell syntax (replace placeholders with paths):
+
+```text
+DolphinTool.exe extract -i "GAME.iso" -o "REPO\research\target-test\local\extracted" -q
+```
+
+Then from the repository root in WSL:
+
+```sh
+.venv/bin/python research/target-test/scripts/inspect_assets.py --root research/target-test/local/extracted --output research/target-test/local/assets-rerun.json
+.venv/bin/python research/target-test/scripts/inspect_courses.py --root research/target-test/local/extracted --output research/target-test/local/courses-rerun.json
+```
+
+`inspect_assets.py` validates top-level archive table bounds and names; it does not
+validate relocation targets or decode motion containers. The 33 general `.dat`
+inspection errors are recorded rather than silently ignored. In the fighter
+reference subset, all 27 rejected files are motion containers. Do not treat these
+as corruption or rewrite their headers to make the parser accept them.
+
+Synthetic parser tests: `.venv/bin/python -m unittest discover -s research/target-test/scripts -p 'test_*.py' -v`.
+
+Disc format offsets were cross-checked against Dolphin's primary source:
+[DiscUtils.cpp](https://github.com/dolphin-emu/dolphin/blob/master/Source/Core/DiscIO/DiscUtils.cpp)
+and [FileSystemGCWii.cpp](https://github.com/dolphin-emu/dolphin/blob/master/Source/Core/DiscIO/FileSystemGCWii.cpp).
+Extraction itself used the installed DolphinTool, not a newly written ISO parser.
+
+## Boot paths
+
+Dolphin captures start the original DOL in one of two ways. The early calibrated
+path navigated the normal menus (Main, 1-P, Regular Match, Classic, Stadium, Target
+Test, then Pichu on the character-select screen) with a per-run DTM movie; the retained
+oracle captures used it. The current standard path is the Gecko boot: a cheat-enabled
+cold boot with code `041BFA20 3860000F` ("Boot to Break the Targets") that lands on the
+Target Test character-select screen, followed by clock-controlled random character
+selection. It changes RNG history, so a normal-menu seed is not interchangeable with a
+Gecko-boot seed. A measured 2 polls per tick and 293-tick offset separate the two paths
+(see [frame-contract.md](frame-contract.md#consumed-polls-versus-ticks)). New captures
+should use the [random-CSS startup section of the README](README.md#clock-controlled-random-css-startup)
+and the [launcher](dolphin-launcher.md); the older path is documented only in
+[archive.md](archive.md) (recovery commit `75306a3029c8f09605bc88f7fbea678f39757eea`).
+
+## Retired reference-tool identities
+
+The user also supplied a Lua-scripted Dolphin build and a Melee Lua replay checkout;
+their static review and a partial qualification run are retired history
+([archive.md](archive.md)). The modern pinned Dolphin (see
+[stable-dolphin-runtime.md](stable-dolphin-runtime.md)) is the only reference emulator in
+use. Do not transfer savestates between Dolphin builds, and use isolated runtime
+copies and user directories for every run.

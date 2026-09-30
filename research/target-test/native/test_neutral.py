@@ -30,22 +30,6 @@ def main():
         parser.exit(1, f'unexpected neutral boundary: exit {result.returncode}, '
                     f'stdout {result.stdout!r}, stderr {result.stderr!r}\n')
     root = Path(__file__).resolve().parents[3]
-    sources = ['research/target-test/native/skeleton.c',
-               'research/target-test/native/host.c',
-               'research/target-test/native/host.h',
-               'research/target-test/native/build_skeleton.py',
-               'research/target-test/native/prepare_wait.py',
-               'research/target-test/native/prepare_stage.py',
-               'research/target-test/native/sdk_math.py',
-               'research/target-test/native/test_neutral.py',
-               'src/melee/gr/ground.c', 'src/melee/gr/stage.c',
-               'src/melee/mp/mpcoll.c', 'src/melee/mp/mplib.c',
-               'src/melee/mp/mpisland.c',
-               'src/sysdolphin/baselib/jobj.c',
-               'src/melee/ft/ft_081B.c', 'src/melee/ft/ft_0D31.c',
-               'src/melee/ft/ftcoll.c', 'src/melee/ft/fighter.c',
-               'src/melee/ft/kinds/ftCommon/ftCo_Ottotto.c',
-               'src/melee/ft/kinds/ftCommon/ftCo_Fall.c']
     report = {
         'scope': 'component grounded Pichu Wait at GrTPc spawn through original first-frame collision',
         'scene_initialization_completed': False,
@@ -97,8 +81,6 @@ def main():
         'command': ' '.join(command[0:1] + ['PACKAGE'] + command[2:]),
         'exit_code': result.returncode,
         'stderr': result.stderr.strip(),
-        'source_sha256': {source: hashlib.sha256((root / source).read_bytes()).hexdigest()
-                          for source in sources},
     }
     if args.report:
         args.report.parent.mkdir(parents=True, exist_ok=True)

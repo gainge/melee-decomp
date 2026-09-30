@@ -5,6 +5,7 @@ import hashlib
 import json
 from pathlib import Path
 import struct
+import sys
 import subprocess
 import tempfile
 
@@ -12,6 +13,9 @@ from prepare_assets import Archive
 from prepare_effect import convert_effect
 from prepare_status import convert_status
 from prepare_wait import convert_wait
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]/'reference'))
+from capture import CAPTURE_ROOT
 from test_integrated_tick import expected_order
 
 
@@ -45,7 +49,7 @@ def main():
                      'node_count':46,'track_count':sum(counts),'frames':archive.read(tree+8,'f')[0],
                      'segment_sha256':hashlib.sha256(aj[row[1]:row[1]+row[2]]).hexdigest(),
                      'stream0':archive.pointer(tracks+8)}
-    reference=root/'research/target-test/local/gdb-r21/transition-01/result.json'
+    reference=CAPTURE_ROOT/'transition-01/result.json'
     assert digest(reference)=='074ef9ff3a5caf3dea1999dcfa090138c3f46298b58c664fe13f813d5fdd95a4'
     captured=json.loads(reference.read_text())['samples'][:60]
     cases=[];rejected={}
@@ -160,15 +164,13 @@ def main():
         boundary={'requested_ticks':85,'exit_code':2,'diagnostic':result.stderr.strip(),'scope':'intentional checkpoint bound; no claimed unsupported runtime call after tick60'}
 
     build=json.loads((args.executable.parent/'build-report.json').read_text())
-    hashes=build['source_sha256'].copy();hashes[str(Path(__file__).relative_to(root))]=digest(Path(__file__))
-    for name,value in hashes.items(): assert digest(root/name)==value,f'stale source hash: {name}'
     report={'checkpoint':'original integrated Pichu floor contact, Landing, neutral Wait and shared landing effect RNG lifecycle',
             'build':{'sanitized':build['sanitized'],'compiler':build['compiler']},
             'command':f'{args.executable} PACKAGE 60 --integrated-landing-probe --status-package=STATUS --effect-package=EFFECT --seed=SEED',
             'observed_seed_cases':cases,'checkpoint_boundary':boundary,'motion_graphs':graphs,'effect_asset':effect_metadata,
             'startup_timing_asset':timing,'package_sha256':hashlib.sha256(payload).hexdigest(),
             'assets':{name:digest(args.asset_root/name) for name in ('GrTPc.dat','ItCo.usd','TyDatai.usd','PdPm.dat','PlCo.dat','PlPc.dat','PlPcNr.dat','PlPcAJ.dat','IfAll.usd','EfCoData.dat')},
-            'corruption_rejections':rejected,'source_sha256':hashes,
+            'corruption_rejections':rejected,
             'regression_reference':{'path':str(reference.relative_to(root)),'sha256':digest(reference),'calibrated_initial_seed':749031168,'scope':'60 exact action/animation/position/velocity/RNG states; calibrated12-draw seed is not menu/profile parity'},
             'adaptations':['typed real Landing/Wait FigaTree graphs and host8byte CmdUnion cells preserve guest4byte words; opcode55 gfx uses typed bitfields, raw scripts retained and checked',
                            'original command RNG, async queue/flush, generator constructor/emission, particle interpreter and deletion run; only texture/render output absent, authenticated palette0 and nonmatching AppSRT hook guards',

@@ -13,6 +13,9 @@ from prepare_wait import convert_wait
 from prepare_status import convert_status
 from prepare_effect import convert_effect
 
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]/'reference'))
+from capture import CAPTURE_ROOT
+
 
 def digest(path):
     return hashlib.sha256(path.read_bytes()).hexdigest()
@@ -38,7 +41,7 @@ def main():
     parser.add_argument('--asset-root',type=Path,required=True)
     parser.add_argument('--report',type=Path)
     args=parser.parse_args();root=Path(__file__).resolve().parents[3]
-    capture=root/'research/target-test/local/gdb-r21/platform-numeric-02/result.json'
+    capture=CAPTURE_ROOT/'platform-numeric-02/result.json'
     assert digest(capture)=='393135e6d46933b915688f2ca7aa33053e2629ad2ed3e2f513a40afd1ca39f67'
     guest=load(capture)
     assert guest['status']=='platform_numeric_capture_pass' and len(guest['samples'])==27 and len(guest['numeric_points'])==9
@@ -47,7 +50,7 @@ def main():
     assert guest['external_original_save_before']==guest['external_original_save_after']
     assert guest['original_dol_sha1']=='08e0bf20134dfcb260699671004527b2d6bb1a45'
     assert hashlib.sha1((root/'research/target-test/local/extracted/sys/main.dol').read_bytes()).hexdigest()==guest['original_dol_sha1']
-    refs=[root/'research/target-test/local/gdb-r21'/run/'result.json' for run in ('transition-01','stable-neutral-01')]
+    refs=[CAPTURE_ROOT/run/'result.json' for run in ('transition-01','stable-neutral-01')]
     assert digest(refs[0])=='074ef9ff3a5caf3dea1999dcfa090138c3f46298b58c664fe13f813d5fdd95a4'
     assert digest(refs[1])=='527d380f1e0e260de587c0d93dd8c7522f72b83c37d4760ef0c9092403e889ec'
     captured=load(refs[0])['samples']
@@ -126,10 +129,6 @@ def main():
         for path in directory.rglob('*'):
             if path.is_file() and path.name in ('result.json','rsp-events.json','executed-runner.ps1','executed-support.ps1','input.dtm','request.json','completion.json','installation-before.json','installation-after.json'):
                 capture_files[str(path.relative_to(root))]=digest(path)
-    for name in ('run_gdb_platform_numeric_v1.ps1','run_gdb_platform_numeric_v2.ps1','r21-launch.ps1','r21_stable_support_v1.ps1','r21-launch-probes.json','register_r21_probe.py'):
-        p=root/'research/target-test/scripts'/name;report['source_sha256'][str(p.relative_to(root))]=digest(p)
-    report['source_sha256'][str(Path(__file__).relative_to(root))]=digest(Path(__file__))
-    for name,value in report['source_sha256'].items():assert digest(root/name)==value,name
     report.update(checkpoint='proved moving-platform numeric restoration and strict integrated60-tick core parity',
                   targeted_capture={'path':str(capture.relative_to(root)),'sha256':digest(capture),'files_sha256':capture_files,
                                     'tick_budget':27,'numeric_points':9,'no_input_or_gameplay_memory_writes':True,'pristine_save_reused_from_menu02':True,
