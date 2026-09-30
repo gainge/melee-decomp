@@ -1,0 +1,105 @@
+"""Use SDK C alternatives with proved matrix/vector and normalization order.
+
+Other SDK operations remain C alternatives; this is not a complete PS backend.
+Generated definitions retain original source locations.
+"""
+import re
+
+FUNCTIONS = {
+    'mtx.c': ['C_MTXIdentity', 'C_MTXCopy', 'C_MTXConcat', 'C_MTXScale',
+              'C_MTXQuat', 'C_MTXRotAxisRad'],
+    'vec.c': ['C_VECAdd', 'C_VECSubtract', 'C_VECScale', 'C_VECNormalize',
+              'C_VECDotProduct', 'C_VECCrossProduct', 'C_VECSquareMag', 'C_VECMag'],
+    'mtxvec.c': ['C_MTXMultVec'],
+}
+
+
+def definition(source, name):
+    # Mask comments and strings so braces in either cannot change the span.
+    pattern = r'/\*[\s\S]*?\*/|//[^\n]*|"(?:\\.|[^"\\])*"|\'(?:\\.|[^\'\\])*\''
+    masked = re.sub(pattern, lambda m: ''.join('\n' if c == '\n' else ' ' for c in m[0]), source)
+    match = re.search(r'^(?:(?:static|inline)\s+)*(?:struct\s+)?[A-Za-z_][A-Za-z_0-9]*\s*\*?\s*'
+                      + name + r'\s*\([^;]*?\)\s*\{', masked, re.M)
+    if not match:
+        raise ValueError(f'missing SDK C implementation: {name}')
+    start = match.start()
+    depth = 1
+    end = match.end()
+    while depth and end < len(masked):
+        depth += (masked[end] == '{') - (masked[end] == '}')
+        end += 1
+    if depth:
+        raise ValueError(f'unterminated SDK C implementation: {name}')
+    return source[start:end], source.count('\n', 0, start) + 1
+
+
+def generate(root, output):
+    chunks = ['/* Generated from the SDK C alternatives, not copied math. */',
+              '#include <dolphin.h>', '#include <math.h>',
+              '#include <sysdolphin/baselib/debug.h>',
+              '#undef ASSERTMSGLINE',
+              '#define ASSERTMSGLINE(line, cond, msg) HSD_ASSERTMSG(line, cond, msg)']
+    for names in FUNCTIONS.values():
+        chunks += [f'#define {name} PS{name[2:]}' for name in names]
+    chunks.append('/* Gekko estimate table, pinned in retained Dolphin5.0-21460 executable\n * SHA2567a9841c862e076403edce5ca13d8ff985a70a80293baa38c825d22c685b157d2,\n * fileoffset15983472; tableSHA256c2a969c735c0d79a21cd55497c86baa819ffd4c526e760eb8cfb38a73320c41b. */\n#include <stdint.h>\n#include <string.h>\ndouble native_frsqrte_estimate(double magnitude)\n{\n    static const int32_t estimates[32][2]={\n        {27781120,-1384},\n        {24950784,-1267},\n        {22358016,-1165},\n        {19972096,-1077},\n        {17768448,-999},\n        {15724544,-930},\n        {13819904,-869},\n        {12042240,-814},\n        {10375168,-764},\n        {8810496,-720},\n        {7335936,-680},\n        {5945344,-643},\n        {4628480,-609},\n        {3381248,-579},\n        {2197504,-550},\n        {1071104,-523},\n        {67084288,-1956},\n        {63082496,-1792},\n        {59416576,-1648},\n        {56041472,-1522},\n        {52924416,-1412},\n        {50032640,-1316},\n        {47341568,-1228},\n        {44826624,-1150},\n        {42471424,-1082},\n        {40259584,-1018},\n        {38174720,-962},\n        {36204544,-910},\n        {34344960,-862},\n        {32579584,-818},\n        {30904320,-778},\n        {29310976,-742},\n    };\n    if(!(magnitude>0.0)||!isfinite(magnitude))native_fail("unsupported reciprocal square root magnitude");\n    uint64_t bits;memcpy(&bits,&magnitude,8);\n    unsigned exponent=(bits>>52)&2047;\n    if(!exponent||exponent==2047)native_fail("unsupported reciprocal square root exponent");\n    uint64_t fraction=bits&UINT64_C(0xfffffffffffff);\n    unsigned index=((exponent&1)<<15)|(fraction>>37);\n    unsigned segment=index>>11,within=index&2047;\n    int64_t mantissa=estimates[segment][0]+(int64_t)estimates[segment][1]*within;\n    bits=((uint64_t)(1534-((exponent+1)>>1))<<52)|((uint64_t)mantissa<<26);\n    double result;memcpy(&result,&bits,8);return result;\n}\n')
+    sources = []
+    for filename, names in FUNCTIONS.items():
+        path = 'libs/dolphin/src/dolphin/mtx/' + filename
+        sources.append(path)
+        source = (root / path).read_text()
+        for name in names:
+            body, line = definition(source, name)
+            if name=='C_MTXConcat':
+                # Original PSMTXConcat80342204: x multiply, y/z fused
+                # additions, then Unit01*[translation] for the last pair.
+                body = r'''void C_MTXConcat(Mtx a, Mtx b, Mtx ab) {
+    ASSERTMSGLINE(0x128,a,"MTXConcat(): NULL MtxPtr 'a'");
+    ASSERTMSGLINE(0x129,b,"MTXConcat(): NULL MtxPtr 'b'");
+    ASSERTMSGLINE(0x12A,ab,"MTXConcat(): NULL MtxPtr 'ab'");
+    Mtx av,bv,result;
+    memcpy(av,a,sizeof(av));memcpy(bv,b,sizeof(bv));
+    for(unsigned row=0;row<3;++row)for(unsigned col=0;col<4;++col){
+        f32 value=av[row][0]*bv[0][col];
+        value=fmaf(bv[1][col],av[row][1],value);
+        value=fmaf(bv[2][col],av[row][2],value);
+        if(col>=2)value=fmaf(col==3?1.f:0.f,av[row][3],value);
+        result[row][col]=value;
+    }
+    memcpy(ab,result,sizeof(result));
+}'''
+            if name=='C_VECNormalize':
+                body = r'''void C_VECNormalize(Vec* src, Vec* dst) {
+    HSD_ASSERT(0x127,src);HSD_ASSERT(0x128,dst);
+    f32 x=src->x,y=src->y,z=src->z;
+    f32 xx=x*x,yy=y*y,sum=fmaf(z,z,xx)+yy;
+    double estimate=native_frsqrte_estimate(sum);
+    /* Original 80342DD8 fmuls retains frA's estimate precision and rounds
+     * only frC's mantissa to 25 bits before the single-result multiply. */
+    uint64_t multiplier_bits;memcpy(&multiplier_bits,&estimate,8);
+    multiplier_bits=(multiplier_bits&UINT64_C(0xfffffffff8000000))+(multiplier_bits&UINT64_C(0x08000000));
+    double multiplier;memcpy(&multiplier,&multiplier_bits,8);
+    f32 square=(f32)(estimate*multiplier),half=(f32)(estimate*0.5);
+    /* 80342DE0 fnmsubs, then fmuls and paired scalar multiplies. */
+    f32 correction=fmaf(-square,sum,3.0f),inverse=correction*half;
+    Vec result={x*inverse,y*inverse,z*inverse};*dst=result;
+}'''
+                line=93
+            if name=='C_MTXMultVec':
+                # Original mtxvec.c:27 ps_mul -> ps_madd -> ps_sum0 per row.
+                # Pair z with implicit 1; read source before writing for src==dst.
+                body = r'''void C_MTXMultVec(Mtx m, Vec* src, Vec* dst) {
+    HSD_ASSERT(0x39,m);HSD_ASSERT(0x3A,src);HSD_ASSERT(0x3B,dst);
+    f32 x=src->x,y=src->y,z=src->z;Vec result;
+    result.x=fmaf(m[0][2],z,m[0][0]*x)+fmaf(m[0][3],1.0f,m[0][1]*y);
+    result.y=fmaf(m[1][2],z,m[1][0]*x)+fmaf(m[1][3],1.0f,m[1][1]*y);
+    result.z=fmaf(m[2][2],z,m[2][0]*x)+fmaf(m[2][3],1.0f,m[2][1]*y);
+    *dst=result;
+}'''
+                line=27
+            chunks.extend([f'#line {line} "{path}"', body])
+    # The SDK has no C alternative for this assembly-only primitive.
+    chunks += ['#line 1 "native_translation_matrix"',
+               'void PSMTXTrans(Mtx m, f32 x, f32 y, f32 z) {',
+               '    PSMTXIdentity(m); m[0][3] = x; m[1][3] = y; m[2][3] = z;', '}']
+    output.write_text('\n'.join(chunks) + '\n')
+    return sources

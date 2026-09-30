@@ -126,7 +126,11 @@ static f32 parseFloat(u8** pos, u8 frac)
         u.d = (s32) ((*pos)++)[0];
         u.d |= ((*pos)++)[0] << 8;
         u.d |= ((*pos)++)[0] << 16;
+#ifdef MELEE_NATIVE
+        u.d |= (u32) ((*pos)++)[0] << 24;
+#else
         u.d |= ((*pos)++)[0] << 24;
+#endif
         return u.f;
     }
 
@@ -141,7 +145,11 @@ static f32 parseFloat(u8** pos, u8 frac)
         *pos += 1;
         break;
     case HSD_A_FRAC_S16:
+#ifdef MELEE_NATIVE
+        numer = (s8) (*pos)[1] * 256 + (*pos)[0];
+#else
         numer = ((s8) (*pos)[1] << 8) | (*pos)[0];
+#endif
         *pos += 2;
         break;
     case HSD_A_FRAC_U16:

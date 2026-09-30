@@ -1,0 +1,310 @@
+/* Read-only observations use original creation serials, never host addresses.
+ * The event is copied at original damage-log insertion before either object
+ * can retire. It cannot alter collision, lifetime, scheduling or shared RNG. */
+typedef struct {
+    int source_serial,target_serial,target_slot,hit_index,hurt_index,pending;
+    float damage;
+    bool owner_player0;
+    Vec3 position,previous_position,hurt_coll_position;
+    float collision_distance;
+} NativeProjectileCollision;
+static NativeProjectileCollision collisions[8];
+static unsigned collision_count;
+static NativeProjectileCollision fighter_collisions[8];
+static unsigned fighter_collision_count;
+
+/* The retained later capture observes the actual Mato damage callback, but
+ * contains no corresponding fighter capsule. Copy only initialized target
+ * fields while Item/GObj storage is live, before the original count update. */
+typedef struct {
+    int state;
+    float scale;
+    bool skip_update_pos, root_alias;
+    Vec3 a_offset, b_offset, a_position, b_position;
+} NativeTargetHurt;
+typedef struct {
+    int creation_serial, kind, motion, target_slot, damage_total, damage_pending;
+    unsigned remaining_before, remaining_after, hurt_count;
+    float facing, scale;
+    Vec3 position, self_velocity;
+    NativeTargetHurt hurt[2];
+} NativeTargetCallback;
+static NativeTargetCallback target_callbacks[8];
+static unsigned target_callback_count;
+
+bool native_original_it_802D85F4(Item_GObj*);
+bool it_802D85F4(Item_GObj* g)
+{
+    if (!native_integrated_route214) return native_original_it_802D85F4(g);
+    Item* ip = g ? g->user_data : NULL;
+    if (!ip || ip->kind != It_Kind_Mato || ip->xAC8_hurtboxNum > 2 ||
+        target_callback_count == ARRAY_SIZE(target_callbacks))
+        native_fail("unsupported target damage callback observation");
+    NativeTargetCallback* c = &target_callbacks[target_callback_count++];
+    c->creation_serial = ip->x1C;
+    c->kind = ip->kind;
+    c->motion = ip->msid;
+    c->target_slot = -1;
+    for (unsigned i = 199; i < 209; ++i)
+        if (ip->xDD4_itemVar.mato.x0 == stage_info.x280[i]) c->target_slot = i;
+    if (c->target_slot < 0) native_fail("target callback stage identity missing");
+    c->damage_total = ip->xC9C;
+    c->damage_pending = ip->xCA0;
+    c->remaining_before = stage_info.x6D4;
+    c->facing = ip->facing_dir;
+    c->scale = ip->scl;
+    c->position = ip->pos;
+    c->self_velocity = ip->x40_vel;
+    c->hurt_count = ip->xAC8_hurtboxNum;
+    for (unsigned i = 0; i < c->hurt_count; ++i) {
+        HurtCapsule* h = &ip->xACC_itemHurtbox[i];
+        NativeTargetHurt* o = &c->hurt[i];
+        o->state = h->state;
+        o->scale = h->scale;
+        o->skip_update_pos = h->skip_update_pos;
+        o->root_alias = h->bone == g->hsd_obj;
+        o->a_offset = h->a_offset;
+        o->b_offset = h->b_offset;
+        if (o->skip_update_pos) {
+            o->a_position = h->a_pos;
+            o->b_position = h->b_pos;
+        }
+    }
+    bool result = native_original_it_802D85F4(g);
+    c->remaining_after = stage_info.x6D4;
+    return result;
+}
+
+/* A primary capsule remembers its Item victim after original Item/GObj
+ * destruction. Bind identities while their storage is live and compare the
+ * address later without dereferencing it. Earlier modes create ten targets and
+ * one projectile. Route399 also creates a second projectile and may reuse an
+ * address; append its original creation generation without erasing old binds. */
+static struct {
+    const void* pointer;
+    int serial;
+} observed_items[17];
+static unsigned observed_item_count;
+static void remember_item(const Item* ip)
+{
+    bool reused = false;
+    for (unsigned i = 0; i < observed_item_count; ++i) {
+        if (observed_items[i].pointer == ip) {
+            if (observed_items[i].serial == ip->x1C) return;
+            if (!native_integrated_route399)
+                native_fail("observed Item pointer reused beyond bounded route");
+            if (observed_items[i].serial >= ip->x1C)
+                native_fail("nonmonotonic observed Item creation generation");
+            reused = true;
+        }
+    }
+    if (reused) {
+        bool live = false;
+        for (HSD_GObj* g = HSD_GObjPLinkHead[HSD_GOBJ_PLINK_ITEM]; g; g = g->next)
+            if (g->user_data == ip) live = true;
+        if (!live) native_fail("rebound Item observation is not live");
+        HSD_GObj* g = Player_GetEntity(0);
+        Fighter* fp = g ? GET_FIGHTER(g) : NULL;
+        if (!fp) native_fail("Item rebind observation has no primary fighter");
+        /* Raw victim pointers carry no creation generation. Do not silently
+         * reinterpret a still-active primary victim when its address returns. */
+        for (unsigned i = 0; i < 4; ++i) {
+            HitCapsule* h = &fp->x914[i];
+            if (h->state == HitCapsule_Disabled) continue;
+            for (unsigned j = 0; j < 12; ++j)
+                if (h->victims_1[j].victim == ip || h->victims_2[j].victim == ip)
+                    native_fail("ambiguous active primary Item victim generation");
+        }
+    }
+    /* The retained399 route creates13 generations. Original447 Thunder adds
+     * exactly four linked segments. Earlier modes retain their16-entry cap. */
+    unsigned limit = native_integrated_route447 ? 17 : 16;
+    if (observed_item_count == limit)
+        native_fail("bounded Item identity observation overflow");
+    observed_items[observed_item_count].pointer = ip;
+    observed_items[observed_item_count++].serial = ip->x1C;
+}
+void native_projectile_collision_record(int kind,void* source,
+                                        HitCapsule* hit,Item* target,
+                                        HurtCapsule* hurt)
+{
+    if(!native_integrated_target || (kind!=2 && kind!=1))return;
+    if(kind==1 && !native_integrated_fighter_hit)return;
+    if(!source||!target||target->kind!=It_Kind_Mato)
+        native_fail("unsupported target item damage observation");
+    /* Later linked Air and Thunder have no captured hit/contact payload. The
+     * original Mato callback independently observes identity and count changes.
+     * Both articles are supported by the original Item-item damage path. Do
+     * not read their capsule geometry merely to produce diagnostics. */
+    if(kind==2 && native_integrated_route447 &&
+       (((Item*)source)->kind==It_Kind_Pichu_Thunder ||
+        ((Item*)source)->kind==It_Kind_Pichu_TJolt_Air))return;
+    int hit_index=-1,hurt_index=-1,slot=-1;
+    for(unsigned i=0;i<target->xAC8_hurtboxNum;++i)if(hurt==&target->xACC_itemHurtbox[i])hurt_index=i;
+    for(unsigned i=199;i<209;++i)if(target->xDD4_itemVar.mato.x0==stage_info.x280[i])slot=i;
+    if(native_integrated_fighter_hit)remember_item(target);
+    if(kind==1){
+        Fighter* fp=source;
+        if(fp->gobj!=Player_GetEntity(0)||fp->kind!=Ft_Kind_Pichu)
+            native_fail("unsupported primary fighter damage observation");
+        for(unsigned i=0;i<4;++i)if(hit==&fp->x914[i])hit_index=i;
+        if(hit_index<0||hurt_index<0||slot<0)native_fail("native fighter collision observation identity missing");
+        if(fighter_collision_count==ARRAY_SIZE(fighter_collisions))native_fail("native fighter collision observation overflow");
+        fighter_collisions[fighter_collision_count++]=(NativeProjectileCollision){fp->motion_id,target->x1C,slot,hit_index,hurt_index,target->xCA0,hit->damage,true,hit->x4C,hit->x58,hit->hurt_coll_pos,hit->coll_distance};
+    }else{
+        Item* ip=source;
+        if(ip->kind!=It_Kind_Pichu_TJolt_Ground)native_fail("unsupported target item damage observation");
+        for(unsigned i=0;i<4;++i)if(hit==&ip->x5D4_hitboxes[i].hit)hit_index=i;
+        if(hit_index<0||hurt_index<0||slot<0)native_fail("native collision observation identity missing");
+        if(collision_count==ARRAY_SIZE(collisions))native_fail("native collision observation overflow");
+        collisions[collision_count++]=(NativeProjectileCollision){ip->x1C,target->x1C,slot,hit_index,hurt_index,target->xCA0,hit->damage,ip->owner==Player_GetEntity(0),hit->x4C,hit->x58,hit->hurt_coll_pos,hit->coll_distance};
+    }
+}
+void native_original_it_8026F9AC(s32,void*,HitCapsule*,Item*,HurtCapsule*);
+void it_8026F9AC(s32 kind,void* source,HitCapsule* hit,Item* target,HurtCapsule* hurt)
+{
+    native_projectile_collision_record(kind,source,hit,target,hurt);
+    native_original_it_8026F9AC(kind,source,hit,target,hurt);
+}
+static void emit_vec(const Vec3* value)
+{printf("[%.9g,%.9g,%.9g]",value->x,value->y,value->z);}
+static int live_item_serial(const void* pointer)
+{
+    for(HSD_GObj* g=HSD_GObjPLinkHead[HSD_GOBJ_PLINK_ITEM];g;g=g->next)
+        if(g->user_data==pointer){
+            Item* ip=g->user_data;
+            if(native_integrated_fighter_hit)remember_item(ip);
+            return ip->x1C;
+        }
+    if(native_integrated_fighter_hit){
+        /* Route399 prefers the most recently observed live generation after
+         * retirement. This later attribution is a native diagnostic, with no
+         * retained guest Item/victim inventory beyond tick180. */
+        if(native_integrated_route399){
+            for(unsigned i=observed_item_count;i-- > 0;)
+                if(observed_items[i].pointer==pointer)return observed_items[i].serial;
+        }
+        for(unsigned i=0;i<observed_item_count;++i)
+            if(observed_items[i].pointer==pointer)return observed_items[i].serial;
+        native_fail("unbound retired Item victim identity");
+    }
+    return -1;
+}
+static void emit_victims(HitVictim* victims)
+{
+    printf("[");
+    for(unsigned i=0;i<12;++i){printf("%s",i?",":"");if(!victims[i].victim)printf("null");else printf("{\"creation_serial\":%d,\"timer\":%u}",live_item_serial(victims[i].victim),victims[i].x4);}
+    printf("]");
+}
+static u32 primary_hit_flags(const HitCapsule* h)
+{
+    /* ftAction_8007121C initializes F00FEDE0. The excluded fields remain
+     * allocator bytes even in active capsules; do not inspect them. */
+    return (u32)h->x40_b0<<31 | (u32)h->x40_b1<<30 |
+        (u32)h->x40_b2<<29 | (u32)h->x40_b3<<28 |
+        (u32)h->x41_b4<<19 |
+        (u32)h->x41_b5<<18 | (u32)h->x41_b6<<17 | (u32)h->x41_b7<<16 |
+        (u32)h->x42_b0<<15 | (u32)h->x42_b1<<14 | (u32)h->x42_b2<<13 |
+        (u32)h->x42_b4<<11 | (u32)h->x42_b5<<10 | (u32)h->x42_b7<<8 |
+        (u32)h->x43_b0<<7 | (u32)h->x43_b1<<6 | (u32)h->x43_b2<<5;
+}
+static void emit_primary_fighter(void)
+{
+    HSD_GObj* g=Player_GetEntity(0);
+    Fighter* fp=g?GET_FIGHTER(g):NULL;
+    if(!fp||fp->kind!=Ft_Kind_Pichu||!fp->parts)
+        native_fail("primary fighter observation identity missing");
+    printf(",\"fighter_state\":{\"facing\":[%.9g,%.9g],\"scale\":",fp->facing_dir,fp->facing_dir1);
+    emit_vec(&fp->x34_scale);
+    printf(",\"damage_percent\":%.9g,\"hitlag_frames\":%.9g",fp->dmg.x1830_percent,fp->dmg.x195c_hitlag_frames);
+    if(native_integrated_fighter_hit171)
+        printf(",\"l_cancel_timer\":%u,\"anim_rate\":%.9g",fp->x67F,fp->frame_speed_mul);
+    printf("},\"fighter_hitboxes\":[");
+    for(unsigned i=0;i<4;++i){
+        HitCapsule* h=&fp->x914[i];
+        printf("%s{\"index\":%u,\"state\":%d",i?",":"",i,h->state);
+        /* Original disabled capsules retain allocator payload. State is the
+         * sole initialized value, so do not inspect their other fields. */
+        if(h->state==HitCapsule_Disabled){printf("}");continue;}
+        int bone=-1;
+        for(unsigned j=0;j<46;++j)if(fp->parts[j].joint==h->jobj)bone=j;
+        if(bone<0||h->x44>12||h->x45>12)
+            native_fail("invalid active primary hit observation");
+        printf(",\"group\":%u,\"damage_unstaled\":%u,\"damage\":%.9g,\"b_offset\":",h->x4,h->unk_count,h->damage);
+        emit_vec(&h->b_offset);
+        printf(",\"scale\":%.9g,\"kb_angle\":%d,\"kbg\":%u,\"wsk\":%u,\"bkb\":%u,\"element\":%u,\"shield_damage\":%d,\"sfx_severity\":%d,\"sfx_kind\":%d,\"flags\":\"%08x\",\"bone_index\":%d,\"hit_grabbed_victim_only\":%s,\"position\":",h->scale,h->kb_angle,h->x24,h->x28,h->x2C,h->element,h->x34,h->sfx_severity,h->sfx_kind,primary_hit_flags(h),bone,h->hit_grabbed_victim_only?"true":"false");
+        emit_vec(&h->x4C);printf(",\"previous_position\":");emit_vec(&h->x58);
+        printf(",\"hurt_coll_position\":");emit_vec(&h->hurt_coll_pos);
+        printf(",\"collision_distance\":%.9g,\"victim_counts\":[%u,%u],\"victims_1\":",h->coll_distance,h->x44,h->x45);
+        emit_victims(h->victims_1);printf(",\"victims_2\":");emit_victims(h->victims_2);printf("}");
+    }
+    printf("],\"fighter_collisions\":[");
+    for(unsigned i=0;i<fighter_collision_count;++i){
+        NativeProjectileCollision* c=&fighter_collisions[i];
+        printf("%s{\"source_motion_id\":%d,\"target_serial\":%d,\"target_slot\":%d,\"hit_index\":%d,\"hurt_index\":%d,\"damage\":%.9g,\"pending\":%d,\"owner_player0\":%s,\"position\":",i?",":"",c->source_serial,c->target_serial,c->target_slot,c->hit_index,c->hurt_index,c->damage,c->pending,c->owner_player0?"true":"false");
+        emit_vec(&c->position);printf(",\"previous_position\":");emit_vec(&c->previous_position);
+        printf(",\"hurt_coll_position\":");emit_vec(&c->hurt_coll_position);
+        printf(",\"collision_distance\":%.9g}",c->collision_distance);
+    }
+    printf("]");fighter_collision_count=0;
+}
+void native_projectile_emit(void)
+{
+    printf(",\"items\":[");unsigned item_count=0;
+    for(HSD_GObj* g=HSD_GObjPLinkHead[HSD_GOBJ_PLINK_ITEM];g;g=g->next){
+        Item* ip=g->user_data;
+        if(!ip||(ip->kind!=It_Kind_Mato&&ip->kind!=It_Kind_Pichu_TJolt_Ground&&
+                 !(native_integrated_route399&&ip->kind==It_Kind_Pichu_TJolt_Air)&&
+                 !(native_integrated_route447&&ip->kind==It_Kind_Pichu_Thunder)))native_fail("unsupported observed gameplay item");
+        if(native_integrated_fighter_hit)remember_item(ip);
+        printf("%s{\"creation_serial\":%d,\"kind\":%d,\"motion\":%d,\"position\":",item_count++?",":"",ip->x1C,ip->kind,ip->msid);emit_vec(&ip->pos);
+        if(native_integrated_fighter_hit)printf(",\"facing\":%.9g,\"scale\":%.9g",ip->facing_dir,ip->scl);
+        printf(",\"self_velocity\":");emit_vec(&ip->x40_vel);
+        printf(",\"life\":%.9g,\"owner_player0\":%s,\"damage_total\":%d,\"damage_pending\":%d,\"hitboxes\":[",ip->xD44_lifeTimer,ip->owner==Player_GetEntity(0)?"true":"false",ip->xC9C,ip->xCA0);
+        for(unsigned i=0;i<4;++i){HitCapsule* h=&ip->x5D4_hitboxes[i].hit;
+            /* The linked Air article creates active capsules before all
+             * geometry/contact payload is initialized. Its later capsule
+             * fields have no retained oracle; observe only original state. */
+            if(ip->kind==It_Kind_Pichu_TJolt_Air ||
+               (native_integrated_route447&&ip->kind==It_Kind_Pichu_Thunder)){
+                printf("%s{\"index\":%u,\"state\":%d}",i?",":"",i,h->state);
+                continue;
+            }
+            unsigned flags0=(h->x40_b0<<15)|(h->x40_b1<<14)|(h->x40_b2<<13)|(h->x40_b3<<12)|(h->x40_b4<<4)|(h->x41_b4<<3)|(h->x41_b5<<2)|(h->x41_b6<<1)|h->x41_b7;
+            unsigned flags2=(h->x42_b0<<7)|(h->x42_b1<<6)|(h->x42_b2<<5)|(h->x42_b3<<4)|(h->x42_b4<<3)|(h->x42_b5<<2)|(h->x42_b6<<1)|h->x42_b7;
+            unsigned flags3=(h->x43_b0<<7)|(h->x43_b1<<6)|(h->x43_b2<<5)|(h->x43_b3<<4)|(h->x43_b4<<3)|(h->x43_b5<<2)|(h->x43_b6<<1)|h->x43_b7;
+            if(h->x44>12||h->x45>12)native_fail("invalid observed hit victim count");
+            printf("%s{\"index\":%u,\"state\":%d,\"damage\":%.9g,\"scale\":%.9g,\"flags\":\"%04x%02x%02x\",\"position\":",i?",":"",i,h->state,h->damage,h->scale,flags0,flags2,flags3);emit_vec(&h->x4C);
+            printf(",\"previous_position\":");emit_vec(&h->x58);printf(",\"hurt_coll_position\":");emit_vec(&h->hurt_coll_pos);
+            printf(",\"collision_distance\":%.9g,\"victim_counts\":[%u,%u],\"victims_1\":",h->coll_distance,h->x44,h->x45);emit_victims(h->victims_1);printf(",\"victims_2\":");emit_victims(h->victims_2);printf("}");
+        }
+        printf("],\"hurtboxes\":[");
+        /* Later Thunder hurt payloads have no captured initialization oracle. */
+        for(unsigned i=0;i<ip->xAC8_hurtboxNum &&
+            !(native_integrated_route447&&ip->kind==It_Kind_Pichu_Thunder);++i){HurtCapsule* h=&ip->xACC_itemHurtbox[i];
+            printf("%s{\"index\":%u,\"state\":%d,\"scale\":%.9g,\"bone_index\":%d,\"root_alias\":%s,\"skip_update_pos\":%s,\"a_offset\":",i?",":"",i,h->state,h->scale,h->bone_idx,h->bone==g->hsd_obj?"true":"false",h->skip_update_pos?"true":"false");emit_vec(&h->a_offset);printf(",\"b_offset\":");emit_vec(&h->b_offset);printf(",\"a_position\":");emit_vec(&h->a_pos);printf(",\"b_position\":");emit_vec(&h->b_pos);printf("}");
+        }printf("]}");
+    }
+    printf("],\"collisions\":[");
+    for(unsigned i=0;i<collision_count;++i){NativeProjectileCollision* c=&collisions[i];printf("%s{\"projectile_serial\":%d,\"target_serial\":%d,\"target_slot\":%d,\"hit_index\":%d,\"hurt_index\":%d,\"damage\":%.9g,\"pending\":%d,\"owner_player0\":%s,\"position\":",i?",":"",c->source_serial,c->target_serial,c->target_slot,c->hit_index,c->hurt_index,c->damage,c->pending,c->owner_player0?"true":"false");emit_vec(&c->position);printf(",\"previous_position\":");emit_vec(&c->previous_position);printf(",\"hurt_coll_position\":");emit_vec(&c->hurt_coll_position);printf(",\"collision_distance\":%.9g}",c->collision_distance);}
+    printf("]");collision_count=0;
+    if(native_integrated_fighter_hit)emit_primary_fighter();
+    if(native_integrated_route214){
+        printf(",\"target_damage_callbacks\":[");
+        for(unsigned i=0;i<target_callback_count;++i){
+            NativeTargetCallback* c=&target_callbacks[i];
+            printf("%s{\"target_slot\":%d,\"remaining_before\":%u,\"remaining_after\":%u,\"damage_total\":%d,\"damage_pending\":%d,\"item\":{\"creation_serial\":%d,\"kind\":%d,\"motion\":%d,\"facing\":%.9g,\"scale\":%.9g,\"position\":",i?",":"",c->target_slot,c->remaining_before,c->remaining_after,c->damage_total,c->damage_pending,c->creation_serial,c->kind,c->motion,c->facing,c->scale);
+            emit_vec(&c->position);printf(",\"self_velocity\":");emit_vec(&c->self_velocity);
+            printf(",\"hurtboxes\":[");
+            for(unsigned j=0;j<c->hurt_count;++j){
+                NativeTargetHurt* h=&c->hurt[j];
+                printf("%s{\"index\":%u,\"state\":%d,\"scale\":%.9g,\"root_alias\":%s,\"skip_update_pos\":%s,\"a_offset\":",j?",":"",j,h->state,h->scale,h->root_alias?"true":"false",h->skip_update_pos?"true":"false");
+                emit_vec(&h->a_offset);printf(",\"b_offset\":");emit_vec(&h->b_offset);
+                if(h->skip_update_pos){printf(",\"a_position\":");emit_vec(&h->a_position);printf(",\"b_position\":");emit_vec(&h->b_position);}
+                printf("}");
+            }
+            printf("]}}");
+        }
+        printf("]");target_callback_count=0;
+    }
+}

@@ -28,6 +28,26 @@
       "runner": "run_gdb_gameplay_phases_v2.ps1",
       "sha256": "37dd9fa22ad8debd6e9addd0bedb36a6d6edb7fe4210aba3caad9c7026f3bdbc"
     },
+    "gecko-boot-v1": {
+      "runner": "run_gdb_gecko_boot_v1.ps1",
+      "sha256": "a944c51d58428f49cfc71e425b5826d726a61b399530b90bc9141ae3ee1af1c4"
+    },
+    "gecko-boot-v2": {
+      "runner": "run_gdb_gecko_boot_v2.ps1",
+      "sha256": "796c8c1cc58c8d2d67601552536dab147908fc9da76140b896b625249a5c8c31"
+    },
+    "gecko-boot-v3": {
+      "runner": "run_gdb_gecko_boot_v3.ps1",
+      "sha256": "641bd4e9425f41def0c71bd980db36e567cc2aa5b60b24895c016081b97f91cd"
+    },
+    "gecko-boot-v4": {
+      "runner": "run_gdb_gecko_boot_v4.ps1",
+      "sha256": "ef7ead40fc5976ac25b7b4d19db1077b90bf795414e1905b95f5eebd2a1aa876"
+    },
+    "gecko-boot-v5": {
+      "runner": "run_gdb_gecko_boot_v5.ps1",
+      "sha256": "66fa55a153a0c5a1bae7470850fbc63e24080227a6145d2f77690682a8a557d7"
+    },
     "ground-movement-v1": {
       "runner": "run_gdb_ground_movement_v1.ps1",
       "sha256": "0ef7197346d8d27a4974ac76ba4631fea1550091b60a9c832c4cf394a0dacad6"
@@ -84,6 +104,14 @@
       "runner": "run_gdb_phase_suffix_v1.ps1",
       "sha256": "c8166dffb251a9b1e908e925b357f7f201b4e50943f889ee51d2004dcae8020d"
     },
+    "platform-numeric-v1": {
+      "runner": "run_gdb_platform_numeric_v1.ps1",
+      "sha256": "72f9c4e024c5d93057648fd317b1b0d9ab62b8625ebdb277665652c6ad8c349e"
+    },
+    "platform-numeric-v2": {
+      "runner": "run_gdb_platform_numeric_v2.ps1",
+      "sha256": "484c2ee5f2b2c426fdbfe119cde3c7c972730928ec702c82fcf25543e389bdc5"
+    },
     "poll-marker-v1": {
       "runner": "run_gdb_poll_marker_v1.ps1",
       "sha256": "6649542d0bc7b7c9ac4c310d357baedba281ed0b1a03717bf06b902709623357"
@@ -91,6 +119,22 @@
     "projectile-hit-v1": {
       "runner": "run_gdb_projectile_hit_v1.ps1",
       "sha256": "77f93a85279a311c2cb0878bdb6efac5a2481e7292e4294cb0362a3365a0af82"
+    },
+    "random-css-startup-v1": {
+      "runner": "run_gdb_random_css_startup_v1.ps1",
+      "sha256": "ed9a1b7587bff5257399339ac3180ef08ed2a97de2b927f273982603d59f5a97"
+    },
+    "rng-bank7-v1": {
+      "runner": "run_gdb_rng_bank7_v1.ps1",
+      "sha256": "719a132154634ed16789639a4f21773e83139023cd3fc2e16a67a5f69126c923"
+    },
+    "rng-bank7-v2": {
+      "runner": "run_gdb_rng_bank7_v2.ps1",
+      "sha256": "04e5967d9531eb10d69d97286bb2eed45bad843900cae0f0489acfd12bbd5bc9"
+    },
+    "rng-failure-v1": {
+      "runner": "run_gdb_rng_failure_v1.ps1",
+      "sha256": "356fa71d0a01ab18bf380c458fb7ee81104c2efbaf4b1e340e51f775781cf2cd"
     },
     "route-aligned-v1": {
       "runner": "run_gdb_route_aligned_v1.ps1",

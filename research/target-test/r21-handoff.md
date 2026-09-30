@@ -1,5 +1,11 @@
 # R21 agent handoff — 2026-09-13
 
+> Historical assessment/evidence: follow the [native implementation plan](native-plan.md)
+> for work sequencing as of 2026-09-27. Unfinished reference gates do not block
+> the port; the findings below retain their original revision and scope.
+> The [current MVP scope](native-plan.md#scope) is unpaused human fighter gameplay
+> and physics; ancillary features below create no implementation or acceptance requirements.
+
 ## Work paused at user request — 2026-09-13
 
 Pause requested after the V22 ground-movement milestone. Do not start another
@@ -556,10 +562,10 @@ with no pending probe. Installation/save/default config/registry/firewall remain
 unchanged within trials; NVIDIA cache metadata changed. This runner, report and
 its evidence/tool versions are now frozen.
 
-Next design a separate deterministic runtime skip fixture, such as pause/resume
-after a qualified seed, with fresh zero/delayed repeats and exact consumed-input/
-raw comparisons. Its changed input must be separate from the accepted route.
-Separately qualify allocation/reuse generations before widening identities.
+The historical next step was a separate deterministic runtime skip fixture,
+subsequently recorded in [pause validation](pause-validation.md). Pause/resume
+is outside the current MVP and creates no implementation or acceptance requirement.
+Allocation/reuse generations remain relevant to supported gameplay identities.
 Preserve the earlier startup-padding rejection, +0x34 exclusion and other V4 gaps.
 Read this section and the invocation report before older checkpoints.
 

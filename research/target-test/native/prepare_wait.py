@@ -1,0 +1,427 @@
+#!/usr/bin/env python3
+"""Package Pichu Wait, neutral common fields and bounded target stage data."""
+import argparse
+import hashlib
+import json
+import math
+from pathlib import Path
+import struct
+
+from prepare_assets import Archive, convert
+from prepare_fighter import convert_fighter
+from prepare_stage import convert_stage
+
+MAGIC = b'BTTJNT9\0'
+FOOTER = b'BTTWAIT1'
+MOTION_FOOTER = b'BTTMOT7\0'
+SCRIPT_FOOTER = b'BTTSCPT1'
+PART_FOOTER = b'BTTX8D1\0'
+MAP_FOOTER = b'BTTMAP1\0'
+SUB_FOOTER = b'BTTSUB1\0'
+NEUTRAL_FOOTER = b'BTTNEU8\0'
+ECB_FOOTER = b'BTTFCB1\0'
+PLCO_FOOTER = b'BTTPCO1\0'
+PLPC_FOOTER = b'BTTPCD1\0'
+COSTUME_FOOTER = b'BTTPCM1\0'
+MOTION_ARCHIVE_FOOTER = b'BTTMAJ1\0'
+
+
+def convert_wait(root):
+    payload, metadata = convert_fighter(root)
+    character = Archive((root / 'PlPc.dat').read_bytes())
+    root_offset = character.public('ftDataPichu')
+    part_slot = root_offset + 8
+    part_offset = character.pointer(part_slot)
+    part_index, = character.read(part_offset + 0x10, 'B')
+    if part_index >= metadata['joint_count']:
+        raise ValueError('Pichu character part index outside costume skeleton')
+    common = Archive((root / 'PlCo.dat').read_bytes())
+    common_root = common.public('ftLoadCommonData')
+    common_table = common.pointer(common_root + 16)
+    part_table = common.pointer(common_table + 23 * 4)
+    part_count, = common.read(part_table + 8, 'I')
+    if part_count != metadata['joint_count']:
+        raise ValueError('Pichu common part count disagrees with skeleton')
+    joint_to_part_offset = common.pointer(part_table)
+    part_to_joint_offset = common.pointer(part_table + 4)
+    joint_to_part = common.span(joint_to_part_offset, part_count)
+    part_to_joint = common.span(part_to_joint_offset, 0x36)
+    if any(x != 0xff and x >= 0x36 for x in joint_to_part) or any(
+            x != 0xff and x >= part_count for x in part_to_joint):
+        raise ValueError('Pichu common part map outside bounds')
+    required_parts = {'TransN': 1, 'XRotN': 2, 'YRotN': 3,
+                      'HipN': 4, 'TransN2_and_literal_0x35': 0x35}
+    required_bones = {name: part_to_joint[index]
+                      for name, index in required_parts.items()}
+    if any(index == 0xff or index >= part_count
+           for index in required_bones.values()):
+        raise ValueError('Pichu required gameplay bone is unmapped')
+    reserved_parts_table = common.pointer(common_root + 20)
+    reserved_pichu_slot = reserved_parts_table + 23 * 4
+    reserved_pichu_value, = common.read(reserved_pichu_slot, 'I')
+    if reserved_pichu_slot in common.relocations or reserved_pichu_value != 0:
+        raise ValueError('Pichu reserved part branch changed')
+    common_data = common.pointer(common_root)
+    common_pointer_offsets = [common.pointer(common_root + 4 * index)
+                              for index in range(23)]
+    if common_pointer_offsets[0] != common_data or common.size > 0x40000:
+        raise ValueError('unsupported PlCo common pointer table')
+    if any(common_data <= relocation < common_data + 0x818
+           for relocation in common.relocations):
+        raise ValueError('common fighter scalar struct contains relocations')
+    common.span(common_data, 0x818)
+    magnify_timer, magnify_percent_limit, magnify_damage = common.read(
+        common_data + 0x7ac, 'iii')
+    if (magnify_timer <= 0 or magnify_percent_limit <= 0 or magnify_damage < 0):
+        raise ValueError('unsupported common magnify fields')
+    nudge_fields = common.read(common_data + 0x450, '5f')
+    if any(value <= 0 for value in nudge_fields):
+        raise ValueError('unsupported common nudge fields')
+    input_fields = common.read(common_data, '7f')
+    if any(value <= 0 for value in input_fields):
+        raise ValueError('unsupported common input thresholds')
+    input_x6fc, = common.read(common_data + 0x6fc, 'i')
+    activity_fields = common.read(common_data + 0x7b8, '3f')
+    if any(value <= 0 for value in activity_fields):
+        raise ValueError('unsupported common activity thresholds')
+    tap_jump_threshold, tap_jump_window = common.read(common_data + 0x70, 'fi')
+    if tap_jump_threshold <= 0 or tap_jump_window <= 0:
+        raise ValueError('unsupported common tap-jump values')
+    dash_smash_threshold, dash_smash_window = common.read(common_data + 0x3c, 'fi')
+    if dash_smash_threshold <= 0 or dash_smash_window <= 0:
+        raise ValueError('unsupported common dash-smash values')
+    vertical_smash_fields = common.read(common_data + 0xcc, '4f')
+    if (vertical_smash_fields[0] <= 0 or vertical_smash_fields[1] <= 0 or
+            vertical_smash_fields[2] >= 0 or vertical_smash_fields[3] <= 0):
+        raise ValueError('unsupported common vertical-smash values')
+    walk_threshold, = common.read(common_data + 0x24, 'f')
+    turn_threshold, = common.read(common_data + 0x34, 'f')
+    squat_threshold, = common.read(common_data + 0x90, 'f')
+    escape_threshold, escape_window = common.read(common_data + 0x314, 'fi')
+    if (walk_threshold <= 0 or turn_threshold >= 0 or squat_threshold <= 0 or
+            escape_threshold >= 0 or escape_window <= 0):
+        raise ValueError('unsupported common walk/turn/squat/escape thresholds')
+    table = character.pointer(root_offset + 0x24)
+    choices = []
+    for index in range(16):
+        anim_id, weight = character.read(table + index * 8, 'ii')
+        choices.append((anim_id, weight))
+        if anim_id == -1:
+            break
+        if anim_id not in (2, 3, 4) or not 0 < weight <= 100:
+            raise ValueError('unsupported Pichu Wait choice')
+    else:
+        raise ValueError('Wait choice table has no bounded terminator')
+    if len(choices) < 2 or choices[-1] != (-1, -1) or sum(weight for _, weight in choices[:-1]) != 100:
+        raise ValueError('invalid Pichu Wait choice weights')
+    payload = MAGIC + payload[8:] + FOOTER + struct.pack('<I', len(choices))
+    payload += b''.join(struct.pack('<ii', *choice) for choice in choices)
+    motion_table = character.pointer(root_offset + 12)
+    blend_table = character.pointer(root_offset + 16)
+    script_offsets = {}
+    for anim_id in (2, 3, 4):
+        script_offsets[anim_id] = character.pointer(motion_table + anim_id * 24 + 12)
+    wait1_blend = character.span(blend_table + 2 * 2, 2)
+    extra = bytearray(MOTION_FOOTER + struct.pack('<II', 2,
+                                                  int.from_bytes(wait1_blend, 'little')))
+    motions = []
+    for anim_id in (3, 4):
+        motion, details = convert(root, 'pichu', anim_id)
+        record = motion_table + anim_id * 24
+        flags, = character.read(record + 16, 'I')
+        blend = character.span(blend_table + anim_id * 2, 2)
+        if (details['nodes'] != metadata['joint_count'] or
+                details['tree_type'] != 1 or details['tree_flags'] != 0 or
+                flags != 23):
+            raise ValueError('unsupported Pichu Wait motion metadata')
+        extra += struct.pack('<4I', anim_id, flags, int.from_bytes(blend, 'little'), len(motion))
+        extra += motion
+        motions.append({'id': anim_id, 'symbol': details['symbol'],
+                        'duration': details['duration'], 'tracks': details['tracks'],
+                        'flags': flags, 'blend': list(blend),
+                        'package_sha256': details['package_sha256'],
+                        'segment_sha256': details['segment_sha256']})
+    scripts = []
+    subroutine_offsets = set()
+    extra += SCRIPT_FOOTER + struct.pack('<I', 3)
+    for anim_id in (2, 3, 4):
+        offset = script_offsets[anim_id]
+        for length in range(4, 260, 4):
+            if character.span(offset + length - 4, 4) == b'\0' * 4:
+                break
+        else:
+            raise ValueError('unterminated Wait command script')
+        if length <= 4 or (anim_id < 4 and
+                           offset + length != script_offsets[anim_id + 1]):
+            raise ValueError('unsupported Wait command script layout')
+        script = character.span(offset, length)
+        words = struct.unpack(f'>{length // 4}I', script)
+        cursor = 0
+        while cursor < len(words) - 1:
+            opcode = words[cursor] >> 26
+            if opcode == 2:
+                cursor += 1
+            elif opcode == 5:
+                if words[cursor] & 0x03ffffff:
+                    raise ValueError('unsupported Wait subroutine opcode payload')
+                if cursor + 1 >= len(words) - 1:
+                    raise ValueError('Wait subroutine pointer outside command script')
+                target = character.pointer(offset + (cursor + 1) * 4)
+                if words[cursor + 1] != target:
+                    raise ValueError('Wait subroutine relocation disagrees')
+                subroutine_offsets.add(target)
+                cursor += 2
+            else:
+                raise ValueError(f'unsupported Wait main command opcode {opcode}')
+        if cursor != len(words) - 1 or words[-1] != 0:
+            raise ValueError('Wait main script is not terminated')
+        extra += struct.pack('<II', anim_id, length) + script
+        scripts.append({'id': anim_id, 'source_offset': offset,
+                        'length': length,
+                        'sha256': hashlib.sha256(script).hexdigest()})
+    extra += PART_FOOTER + struct.pack('<I', part_index)
+    extra += MAP_FOOTER + struct.pack('<II', len(joint_to_part), len(part_to_joint))
+    extra += joint_to_part + part_to_joint
+    extra += SUB_FOOTER + struct.pack('<I', len(subroutine_offsets))
+    subroutines = []
+    if len(subroutine_offsets) != 2:
+        raise ValueError('unsupported Wait subroutine count')
+    for offset in sorted(subroutine_offsets):
+        subroutine = character.span(offset, 32)
+        words = struct.unpack('>8I', subroutine)
+        if [word >> 26 for word in words] != [40, 1, 40, 1, 40, 1, 40, 6]:
+            raise ValueError('unsupported Wait subroutine command sequence')
+        extra += struct.pack('<II', offset, len(subroutine)) + subroutine
+        subroutines.append({'source_offset': offset, 'length': len(subroutine),
+                            'opcodes': [word >> 26 for word in words],
+                            'sha256': hashlib.sha256(subroutine).hexdigest()})
+    extra += NEUTRAL_FOOTER + struct.pack('<iii', magnify_timer,
+                                           magnify_percent_limit, magnify_damage)
+    extra += struct.pack('<5f', *nudge_fields)
+    extra += struct.pack('<7fi', *input_fields, input_x6fc)
+    extra += struct.pack('<3f', *activity_fields)
+    extra += struct.pack('<fi', tap_jump_threshold, tap_jump_window)
+    extra += struct.pack('<fi', dash_smash_threshold, dash_smash_window)
+    extra += struct.pack('<4f', *vertical_smash_fields)
+    extra += struct.pack('<4fi', walk_threshold, turn_threshold,
+                         squat_threshold, escape_threshold, escape_window)
+    stage_payload, stage_metadata = convert_stage(root)
+    extra += stage_payload
+    ecb_slot = root_offset + 0x44
+    ecb_source = character.pointer(ecb_slot)
+    ecb_fields = character.read(ecb_source, '6h4f')
+    if (any(index < 0 or index >= metadata['joint_count']
+           for index in ecb_fields[:6]) or not all(
+               math.isfinite(value) and value >= 0 for value in ecb_fields[6:])):
+        raise ValueError('unsupported Pichu ECB joint descriptor')
+    extra += ECB_FOOTER + struct.pack('<6h4f', *ecb_fields)
+    common_body = common.span(0, common.size)
+    extra += PLCO_FOOTER + struct.pack('<II', common_root, common.size)
+    extra += struct.pack('<23I', *common_pointer_offsets) + common_body
+    character_targets = []
+    character_relocations = 0
+    for index in range(24):
+        slot = root_offset + index * 4
+        if slot in character.relocations:
+            character_relocations |= 1 << index
+            character_targets.append(character.pointer(slot))
+        else:
+            value, = character.read(slot, 'I')
+            if value:
+                raise ValueError('unsupported non-pointer Pichu ftData root field')
+            character_targets.append(0)
+    if character_relocations != ((1 << 24) - 1) ^ (1 << 10):
+        raise ValueError('Pichu ftData pointer relocation set changed')
+    for index, length in ((0, 0x184), (16, 0x30), (20, 8)):
+        character.span(character_targets[index], length)
+    character_body = character.span(0, character.size)
+    extra += PLPC_FOOTER + struct.pack('<III', root_offset, character.size,
+                                      character_relocations)
+    extra += struct.pack('<24I', *character_targets) + character_body
+    costume = Archive((root / 'PlPcNr.dat').read_bytes())
+    costume_joint = costume.public('PlyPichu5K_Share_joint')
+    costume_matanim = costume.public('PlyPichu5K_Share_matanim_joint')
+    for slot in (costume_matanim, costume_matanim + 8):
+        costume.pointer(slot)
+    costume_offsets = metadata['joint_offsets']
+    if (costume_joint != costume_offsets[0] or
+            len(costume_offsets) != metadata['joint_count'] or
+            costume.size > 0x40000):
+        raise ValueError('Pichu default costume roots or joint count changed')
+    display_refs = [(index, costume.pointer(offset + 16))
+                    for index, offset in enumerate(costume_offsets)
+                    if offset + 16 in costume.relocations]
+    if display_refs != [(0, 0x8b4c)] or any(
+            costume.read(offset + 16, 'I')[0]
+            for index, offset in enumerate(costume_offsets)
+            if index != 0):
+        raise ValueError('Pichu costume display-reference pattern changed')
+    costume_body = costume.span(0, costume.size)
+    extra += COSTUME_FOOTER + struct.pack('<4I', costume_joint, costume_matanim,
+                                         costume.size, len(costume_offsets))
+    extra += struct.pack(f'<{len(costume_offsets)}I', *costume_offsets)
+    extra += costume_body
+    motion_archive = (root / 'PlPcAJ.dat').read_bytes()
+    motion_table = character.pointer(root_offset + 12)
+    nonzero_motion_rows = 0
+    for index in range(320):
+        record = motion_table + index * 24
+        character.span(record, 24)
+        symbol_offset, offset, length, script_offset, flags, loaded = character.read(
+            record, '6I')
+        if record in character.relocations:
+            character.string(character.pointer(record))
+        elif symbol_offset:
+            raise ValueError('nonrelocated Pichu motion symbol')
+        if record + 12 not in character.relocations or not script_offset or loaded:
+            raise ValueError('Pichu motion script or loaded pointer changed')
+        character.pointer(record + 12)
+        if length:
+            if length > 0x8000 or offset + length > len(motion_archive):
+                raise ValueError('Pichu motion segment outside PlPcAJ')
+            nonzero_motion_rows += 1
+    if nonzero_motion_rows != 267 or len(motion_archive) != 1045312:
+        raise ValueError('Pichu motion table/archive bounds changed')
+    extra += MOTION_ARCHIVE_FOOTER + struct.pack('<I', len(motion_archive))
+    extra += motion_archive
+    payload += extra + struct.pack('<I', len(extra))
+    metadata = {**metadata,
+                'scope': 'Pichu Wait motions/commands, neutral stage data, and '
+                         'source-backed PlCo/PlPc/PlPcNr/PlPcAJ archive bodies '
+                         'for typed scene host loading',
+                'wait_choices': {'source_offset': table, 'entries': choices},
+                'wait_motions': motions,
+                'wait1_blend': list(wait1_blend),
+                'action_script_offsets': script_offsets,
+                'action_scripts': scripts,
+                'action_subroutines': subroutines,
+                'common_magnify_fields': {
+                    'source_offset': common_data + 0x7ac,
+                    'timer': magnify_timer,
+                    'percent_limit': magnify_percent_limit,
+                    'damage': magnify_damage,
+                },
+                'common_nudge_fields': {'source_offset': common_data + 0x450,
+                                        'values': nudge_fields},
+                'common_input_fields': {'source_offset': common_data,
+                                        'values': input_fields,
+                                        'x6fc_source_offset': common_data + 0x6fc,
+                                        'x6fc': input_x6fc},
+                'common_activity_fields': {'source_offset': common_data + 0x7b8,
+                                           'values': activity_fields},
+                'common_tap_jump_fields': {'source_offset': common_data + 0x70,
+                                           'threshold': tap_jump_threshold,
+                                           'window': tap_jump_window},
+                'common_dash_smash_fields': {'source_offset': common_data + 0x3c,
+                                             'threshold': dash_smash_threshold,
+                                             'window': dash_smash_window},
+                'common_vertical_smash_fields': {'source_offset': common_data + 0xcc,
+                                                 'values': vertical_smash_fields},
+                'common_idle_movement_fields': {
+                    'walk_source_offset': common_data + 0x24,
+                    'walk_threshold': walk_threshold,
+                    'turn_source_offset': common_data + 0x34,
+                    'turn_threshold': turn_threshold,
+                    'squat_source_offset': common_data + 0x90,
+                    'squat_threshold': squat_threshold,
+                    'escape_source_offset': common_data + 0x314,
+                    'escape_threshold': escape_threshold,
+                    'escape_window': escape_window,
+                },
+                'target_stage': stage_metadata,
+                'fighter_ecb_source': {'pointer_slot': ecb_slot,
+                                       'source_offset': ecb_source,
+                                       'joint_indices': list(ecb_fields[:6]),
+                                       'offset_and_ledge': list(ecb_fields[6:])},
+                'common_pointer_table': {
+                    'asset': 'PlCo.dat',
+                    'asset_sha256': hashlib.sha256(common.data).hexdigest(),
+                    'public_offset': common_root,
+                    'target_offsets': common_pointer_offsets,
+                    'scalar_struct_offset': common_data,
+                    'scalar_struct_length': 0x818,
+                    'body_sha256': hashlib.sha256(common_body).hexdigest(),
+                    'body_length': common.size,
+                    'host_scope': 'slot 0 fully typed 32-bit scalar fields; '
+                                  'slots 1-22 asset-backed opaque data until used',
+                },
+                'character_archive_table': {
+                    'asset': 'PlPc.dat',
+                    'asset_sha256': hashlib.sha256(character.data).hexdigest(),
+                    'public_symbol': 'ftDataPichu',
+                    'public_offset': root_offset,
+                    'relocation_mask': character_relocations,
+                    'target_offsets': character_targets,
+                    'body_sha256': hashlib.sha256(character_body).hexdigest(),
+                    'body_length': character.size,
+                    'typed_next_fields': ['x0 ftCo_DatAttrs',
+                                          'x40 itPickup', 'x50 Vec2'],
+                },
+                'selected_costume_archive': {
+                    'costume_id': 0,
+                    'asset': 'PlPcNr.dat',
+                    'asset_sha256': hashlib.sha256(costume.data).hexdigest(),
+                    'joint_symbol': 'PlyPichu5K_Share_joint',
+                    'joint_root_offset': costume_joint,
+                    'matanim_symbol': 'PlyPichu5K_Share_matanim_joint',
+                    'matanim_root_offset': costume_matanim,
+                    'joint_count': len(costume_offsets),
+                    'joint_offsets': costume_offsets,
+                    'body_sha256': hashlib.sha256(costume_body).hexdigest(),
+                    'body_length': costume.size,
+                    'host_scope': 'typed JObj descriptor tree and opaque '
+                                  'non-null material animation symbol',
+                    'source_display_refs': display_refs,
+                    'typed_display_refs': 0,
+                },
+                'character_motion_archive': {
+                    'asset': 'PlPcAJ.dat',
+                    'asset_sha256': hashlib.sha256(motion_archive).hexdigest(),
+                    'body_length': len(motion_archive),
+                    'row_count': 320,
+                    'nonzero_figatree_rows': nonzero_motion_rows,
+                    'zero_figatree_rows': 320 - nonzero_motion_rows,
+                    'source_table_offset': motion_table,
+                    'scope': 'raw AJ bytes; 320 typed host motion rows; '
+                             'figatree x14 repair by original ftData_80085A14',
+                },
+                'character_part_descriptor': {
+                    'slot': part_slot, 'source_offset': part_offset,
+                    'raw_value': 0, 'relocated': True,
+                    'part_index_x10': part_index,
+                    'needed_by': 'ftAnim_8006FB88 / ftData.x8.x10',
+                },
+                'common_part_map': {
+                    'table_offset': part_table,
+                    'joint_to_part_offset': joint_to_part_offset,
+                    'part_to_joint_offset': part_to_joint_offset,
+                    'joint_to_part_count': len(joint_to_part),
+                    'part_to_joint_count': len(part_to_joint),
+                    'joint_to_part_sha256': hashlib.sha256(joint_to_part).hexdigest(),
+                    'part_to_joint_sha256': hashlib.sha256(part_to_joint).hexdigest(),
+                    'required_bones': required_bones,
+                    'reserved_part_slot': reserved_pichu_slot,
+                    'reserved_part_slot_relocated': False,
+                    'reserved_part_slot_value': 0,
+                },
+                'package_sha256': hashlib.sha256(payload).hexdigest()}
+    return payload, metadata
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--root', type=Path, required=True)
+    parser.add_argument('--output', type=Path, required=True)
+    args = parser.parse_args()
+    try:
+        payload, metadata = convert_wait(args.root)
+        args.output.parent.mkdir(parents=True, exist_ok=True)
+        args.output.write_bytes(payload)
+        args.output.with_suffix('.json').write_text(json.dumps(metadata, indent=2) + '\n')
+    except (OSError, ValueError, struct.error) as error:
+        parser.exit(2, f'Wait conversion failed: {error}\n')
+    print(f"Pichu Wait choices: {metadata['wait_choices']['entries']}")
+
+
+if __name__ == '__main__':
+    main()

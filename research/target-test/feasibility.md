@@ -1,5 +1,11 @@
 # Feasibility decision: conditional go for a validation harness
 
+> Historical assessment/evidence: follow the [native implementation plan](native-plan.md)
+> for work sequencing as of 2026-09-27. Unfinished reference gates do not block
+> the port; the findings below retain their original revision and scope.
+> The [current MVP scope](native-plan.md#scope) is unpaused human fighter gameplay
+> and physics; ancillary features below create no implementation or acceptance requirements.
+
 **An accurate standalone Target Test simulator is a credible engineering project,
 but this checkout is not close to a direct native recompile.** Proceed first with
 a reference-tracing and asset-semantics harness. Do not yet commit to a complete

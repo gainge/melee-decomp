@@ -1,0 +1,184 @@
+{
+  "scope": "Pichu Target Test rules/player setup into original fighter first initialization",
+  "target_stage_external_id": 49,
+  "target_stage_internal_id": 56,
+  "scene_branch": "six-slot path; only player 0 human",
+  "original_executed": [
+    "gm_SetupRulesDefaults",
+    "gm_SetupAllPlayerDefaults",
+    "gm_SetupHumanPlayer",
+    "fn_8016DCC0",
+    "Player_InitAllPlayers",
+    "fn_8016D8AC (six slots)",
+    "Player_80036DA4",
+    "Fighter_FirstInitialize_80067A84",
+    "Fighter_800679B0"
+  ],
+  "source_backed_host_setup": "Target Test rule values from gm_801B6428; feedback-only rumble setup omitted",
+  "first_unsupported_service": "ft_800852B0",
+  "first_unsupported_meaning": "global fighter/costume table reset needs real CostumeListsForeachCharacter and ftData table storage",
+  "Fighter_Create_executed": false,
+  "stage_initialization_executed": false,
+  "spawn_resolved": false,
+  "initial_action_position_floor_known_from_this_probe": false,
+  "reference_initial_action": "retained R21 evidence reports Fall (29), but this probe has not reached it",
+  "scene_link_unresolved_symbols": 258,
+  "package_sha256": "141aa69e4539c11431bc2e24833e3471de5e76b535a516a6765ff647ece03462",
+  "target_stage": {
+    "asset": "GrTPc.dat",
+    "asset_sha256": "28e5f51396feca0d19e06f4628cc1a1bea85fbf3c9279c0848b33fcefc40ea82",
+    "map_head_offset": 416,
+    "map_object_zero_root": 71100,
+    "spawn_semantic_slot": 0,
+    "spawn_traversal_index": 6,
+    "spawn_joint_offset": 71484,
+    "spawn_ancestor_offsets": [
+      71484,
+      71100
+    ],
+    "spawn_world_position": [
+      24.591602325439453,
+      -16.066001892089844,
+      0.0
+    ],
+    "camera_and_death_semantic_positions": {
+      "148": [
+        0.28271499276161194,
+        36.441925048828125,
+        0.0
+      ],
+      "149": [
+        -184.0,
+        154.5760955810547,
+        0.0
+      ],
+      "150": [
+        155.0,
+        -101.14566040039062,
+        0.0
+      ],
+      "151": [
+        -205.10562133789062,
+        175.57431030273438,
+        0.0
+      ],
+      "152": [
+        182.93646240234375,
+        -123.11874389648438,
+        0.0
+      ]
+    },
+    "collision_root_offset": 67540,
+    "collision_counts": {
+      "vertices": 88,
+      "lines": 87,
+      "joints": 12,
+      "floor_lines": 17
+    },
+    "floor_material_flags": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      256
+    ],
+    "moving_map": {
+      "map_id": 2,
+      "joint_root_offset": 32712,
+      "animation_root_offset": 35660,
+      "collision_bindings": [
+        [
+          0,
+          -1,
+          1
+        ],
+        [
+          1,
+          -1,
+          2
+        ],
+        [
+          2,
+          -1,
+          3
+        ],
+        [
+          3,
+          -1,
+          4
+        ],
+        [
+          4,
+          -1,
+          5
+        ],
+        [
+          5,
+          -1,
+          6
+        ],
+        [
+          6,
+          -1,
+          7
+        ],
+        [
+          7,
+          -1,
+          8
+        ],
+        [
+          8,
+          -1,
+          9
+        ],
+        [
+          9,
+          -1,
+          10
+        ]
+      ],
+      "joints": 21,
+      "tracks": 18,
+      "track_bytes": 996,
+      "display_references_omitted": 11,
+      "animation_set": 0,
+      "animation_end_frame": 799.0,
+      "animation_loop_flag": 1
+    },
+    "typed_segment_sha256": "68cf7b666542d0195a0d14797f0da99fa09716cdd986a81e75e1aad2200494b6"
+  },
+  "command": "/mnt/c/Users/gaing/Documents/GitHub/melee-decomp/build/native-skeleton/scene-start-probe PACKAGE 1 --scene-start-probe",
+  "exit_code": 2,
+  "stderr": "native: unsupported scene service: ft_800852B0",
+  "source_sha256": {
+    "research/target-test/native/skeleton.c": "e39119c4c7786e708d40caa17d8152ce77dc30b57433dd0255dd8b1c49bab3ba",
+    "research/target-test/native/build_skeleton.py": "c2029058ee5d70c44fe7aabe7bf1220ebf847c3ded009a8e85f587fc3e65b287",
+    "research/target-test/native/test_scene.py": "14b67aad7be81e6d1e3e5a27a4e07fdf5c7d722d785db434b33d23ea000a8ab7",
+    "research/target-test/native/prepare_wait.py": "24cbf9406fb12d33e9869a2945a54a7abb81e157f6bc1f60c09617f6a24ed411",
+    "research/target-test/native/prepare_stage.py": "89cb142ca75e13bd036a216a71b3747198f6eec8302216bdc0a59bcb0e4e75e0",
+    "src/melee/gm/gmmultiman.c": "5fc299afa157ea01d9e1ea279b96645188d9636a70757a418f023e9817afd23e",
+    "src/melee/gm/gmvs.c": "77e471b2cba98bfc4341e131a15c627c165f8be2cb6fa92acdc6f5623c1afdc0",
+    "src/melee/gm/gm_1601.c": "5e20ba90a24a52c5dfa939662d389bb26c14c8a921d50db40f1d4642b613302f",
+    "src/melee/gm/gm_1B03.c": "3ebbdd784c79a66eb7ab448cd48cd7bb3f89590d4ae674222a20d5f785783a67",
+    "src/melee/pl/player.c": "80e368bfcf02ed2282290bb4537894ab4f65b4ffeb380eb6c9c67d156b591f32",
+    "src/melee/pl/plstale.c": "52035fab6553e9549acab0e6bf2213c6033fba7cf0abb8ebcf4ad2b51f7828d8",
+    "src/melee/pl/plattack.c": "8ac9163d7ade4af6740167098b7daa6bea50c6881ec31d8f0cb34db71fe90316",
+    "src/melee/pl/plbonus.c": "399e20b8f87e41754a194242c4c73bccce066463ad29e0f4331ffd3448e048ad",
+    "src/melee/pl/pl_040D.c": "281e99c978f09ef03b6b3d32f46ba63301cc469536a99b070d8138420a22a25b",
+    "src/melee/ft/fighter.c": "a382f4ea15861bd7d5989253baedd44bb7de57125a43857b6fbf1ffa45bcd7c2",
+    "src/melee/ft/ftdata.c": "f05af86ddd665882368bbe34f810fe69f593ede3f2a26304fb50ef85c19b3537"
+  }
+}

@@ -1,0 +1,259 @@
+{
+  "scope": "original scheduled Pichu Wait through stage-backed update and collision entry",
+  "full_gameplay_tick_completed": false,
+  "transition_completed_before_scheduler": true,
+  "fighter_procedures_registered": {
+    "anim": 1,
+    "input": 3,
+    "update": 4,
+    "map": 6
+  },
+  "completed_procedures": [
+    "anim",
+    "input",
+    "update"
+  ],
+  "entered_procedures": [
+    "anim",
+    "input",
+    "update",
+    "map"
+  ],
+  "wait_input_callback_completed": true,
+  "wait_physics_callback_entered": true,
+  "wait_physics_callback_completed": true,
+  "wait_collision_callback_entered": true,
+  "wait_collision_callback_completed": false,
+  "first_unsupported_service": "mpColl_8004B4B0",
+  "first_unsupported_meaning": "runtime course collision after Wait_Coll sets current position and facing",
+  "next_required_data": "runtime GrTPc collision joint binding, transformed vertices and ECB source before the original mpColl_8004B4B0 body can execute",
+  "floor_binding": {
+    "initializer_executed": "mpColl_80041EE4",
+    "full_fighter_spawn_executed": false,
+    "initial_floor_index": -1,
+    "initial_floor_flags": 0,
+    "source_return_for_initial_floor": 1.0,
+    "bound_floor_material_table_executed": false
+  },
+  "target_stage": {
+    "asset": "GrTPc.dat",
+    "asset_sha256": "28e5f51396feca0d19e06f4628cc1a1bea85fbf3c9279c0848b33fcefc40ea82",
+    "map_head_offset": 416,
+    "map_object_zero_root": 71100,
+    "spawn_semantic_slot": 0,
+    "spawn_traversal_index": 6,
+    "spawn_joint_offset": 71484,
+    "spawn_ancestor_offsets": [
+      71484,
+      71100
+    ],
+    "spawn_world_position": [
+      24.591602325439453,
+      -16.066001892089844,
+      0.0
+    ],
+    "camera_and_death_semantic_positions": {
+      "148": [
+        0.28271499276161194,
+        36.441925048828125,
+        0.0
+      ],
+      "149": [
+        -184.0,
+        154.5760955810547,
+        0.0
+      ],
+      "150": [
+        155.0,
+        -101.14566040039062,
+        0.0
+      ],
+      "151": [
+        -205.10562133789062,
+        175.57431030273438,
+        0.0
+      ],
+      "152": [
+        182.93646240234375,
+        -123.11874389648438,
+        0.0
+      ]
+    },
+    "collision_root_offset": 67540,
+    "collision_counts": {
+      "vertices": 88,
+      "lines": 87,
+      "joints": 12,
+      "floor_lines": 17
+    },
+    "floor_material_flags": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      256
+    ],
+    "typed_segment_sha256": "1a85b8aa46957bacd038c2bf4fc1c9ff614af229fd912ebaf9ac4f45ea0f1a67"
+  },
+  "package_sha256": "dc9f4a9815cb1640ef8b625ffb3d3ddb2313ff888f5ab53201304e07bcc6cf62",
+  "common_magnify_fields": {
+    "source_offset": 42860,
+    "timer": 60,
+    "percent_limit": 150,
+    "damage": 1
+  },
+  "common_nudge_fields": {
+    "source_offset": 42000,
+    "values": [
+      0.30000001192092896,
+      0.10000000149011612,
+      1.399999976158142,
+      0.20000000298023224,
+      3.799999952316284
+    ]
+  },
+  "common_input_fields": {
+    "source_offset": 40896,
+    "values": [
+      0.2800000011920929,
+      0.2800000011920929,
+      0.25,
+      0.25,
+      0.30000001192092896,
+      0.3499999940395355,
+      0.25
+    ],
+    "x6fc_source_offset": 42684,
+    "x6fc": 16
+  },
+  "common_activity_fields": {
+    "source_offset": 42872,
+    "values": [
+      0.5,
+      0.5,
+      4.0
+    ]
+  },
+  "common_tap_jump_fields": {
+    "source_offset": 41008,
+    "threshold": 0.6625000238418579,
+    "window": 4
+  },
+  "common_dash_smash_fields": {
+    "source_offset": 40956,
+    "threshold": 0.800000011920929,
+    "window": 2
+  },
+  "common_vertical_smash_fields": {
+    "source_offset": 41100,
+    "values": [
+      0.6625000238418579,
+      4.0,
+      -0.6625000238418579,
+      4.0
+    ]
+  },
+  "common_idle_movement_fields": {
+    "walk_source_offset": 40932,
+    "walk_threshold": 0.18000000715255737,
+    "turn_source_offset": 40948,
+    "turn_threshold": -0.25,
+    "squat_source_offset": 41040,
+    "squat_threshold": 0.6875,
+    "escape_source_offset": 41684,
+    "escape_threshold": -0.699999988079071,
+    "escape_window": 4
+  },
+  "command": "/mnt/c/Users/gaing/Documents/GitHub/melee-decomp/build/native-skeleton/wait-transition-probe PACKAGE 1 --transition-probe --neutral-probe",
+  "exit_code": 2,
+  "stderr": "native: unsupported transition service: mpColl_8004B4B0",
+  "source_sha256": {
+    "research/target-test/native/skeleton.c": "ce6c8f77371eedbad6b1e440254f669c6971f77542b3ed56d1a916b3a7833c39",
+    "research/target-test/native/host.c": "4573f641fe8030a87cbd9e1fb294ed2b56df97a7bdb708b6b04be12cdeb27902",
+    "research/target-test/native/host.h": "5411a0da789e4d78bd947fe8eed52eaa51499bd8d8555fffdf2955216a55130c",
+    "research/target-test/native/build_skeleton.py": "b6a8c1b3b61a7bc98bd84c5c9318854e921bf0a5e92049535d82d491be529521",
+    "research/target-test/native/prepare_wait.py": "e4393426d1e204cd8e95ab0faa7b88680f2cb8c5ddd1c0edb965aae3cdd9ecff",
+    "research/target-test/native/prepare_stage.py": "322c54ecf2039f543863ec698b4103fa41d2c51f51285444a08cc94be366fe31",
+    "research/target-test/native/sdk_math.py": "ff154dc27a53e4bec090b8043053e54cb777ad935924af4d693f6bf486d2dcab",
+    "research/target-test/native/test_neutral.py": "47d8adb456cda30164972bd10b002ed57534abab7d48a328f00261373d30d39d",
+    "src/melee/gr/ground.c": "37bd79f65546ae3b723d6f2ca3b9b253ad9d2686b582cb2d8c321620386c1dd6",
+    "src/melee/gr/stage.c": "34f105ce93218149bb7213c60b7b05b15f926ce0a5b0afcb30b222ffd83df05c",
+    "src/melee/mp/mpcoll.c": "a2ac473ddcc45b7bbec45b4bdd7c4dc2ef68c2c465d22deed105bb2a4bd86c40",
+    "src/melee/mp/mplib.c": "31b8b6891f7009d72984d636faf3522f68ddff9f71dbac981daae2dd05045e1d",
+    "src/melee/ft/ft_081B.c": "e2973e0cb0522bde1d85b2ffa942b587df99627391db010fefe5c8a0437c7f5c",
+    "src/melee/ft/ft_0D31.c": "b46bdeed707620e5b6f05f5f43391743af2aad61586c0e9d0a8dd020df97903d",
+    "src/melee/ft/ftcoll.c": "0c5aef51cab7e03512f0aaf99b0dfd8f1386bc14a20fee6c69ab83a77892b2f3",
+    "src/melee/ft/fighter.c": "a382f4ea15861bd7d5989253baedd44bb7de57125a43857b6fbf1ffa45bcd7c2"
+  },
+  "verification": {
+    "optimized_build": {
+      "command": ".venv/bin/python research/target-test/native/build_skeleton.py",
+      "exit_code": 0
+    },
+    "sanitized_build": {
+      "command": ".venv/bin/python research/target-test/native/build_skeleton.py --sanitize --out build/native-skeleton-sanitize",
+      "exit_code": 0
+    },
+    "optimized_neutral": {
+      "command": ".venv/bin/python research/target-test/native/test_neutral.py --asset-root research/target-test/local/extracted/files --report research/target-test/native/wait-stage-boundary-checkpoint.json",
+      "exit_code": 0,
+      "probe_expected_exit_code": 2
+    },
+    "sanitized_neutral": {
+      "command": "ASAN_OPTIONS=detect_leaks=0 .venv/bin/python research/target-test/native/test_neutral.py --executable build/native-skeleton-sanitize/wait-transition-probe --asset-root research/target-test/local/extracted/files --report build/native-skeleton-sanitize/stage-boundary-validation.json",
+      "exit_code": 0,
+      "probe_expected_exit_code": 2
+    },
+    "optimized_transition": {
+      "command": ".venv/bin/python research/target-test/native/test_transition.py --asset-root research/target-test/local/extracted/files --report build/native-skeleton/transition-validation.json",
+      "exit_code": 0
+    },
+    "sanitized_transition": {
+      "command": "ASAN_OPTIONS=detect_leaks=0 .venv/bin/python research/target-test/native/test_transition.py --executable build/native-skeleton-sanitize/wait-transition-probe --asset-root research/target-test/local/extracted/files --report build/native-skeleton-sanitize/transition-validation.json",
+      "exit_code": 0
+    },
+    "optimized_wait": {
+      "command": ".venv/bin/python research/target-test/native/test_wait.py --asset-root research/target-test/local/extracted/files --report build/native-skeleton/wait-action-validation.json",
+      "exit_code": 0,
+      "tests_passed": 3
+    },
+    "sanitized_wait": {
+      "command": "ASAN_OPTIONS=detect_leaks=0 .venv/bin/python research/target-test/native/test_wait.py --executable build/native-skeleton-sanitize/skeleton --asset-root research/target-test/local/extracted/files --report build/native-skeleton-sanitize/wait-action-validation.json",
+      "exit_code": 0,
+      "tests_passed": 3
+    },
+    "source_hashes_match": true,
+    "optimized_fighter": {
+      "command": ".venv/bin/python research/target-test/native/test_fighter.py --asset-root research/target-test/local/extracted/files --report build/native-skeleton/fighter-validation.json",
+      "exit_code": 0,
+      "tests_passed": 3
+    },
+    "sanitized_fighter": {
+      "command": "ASAN_OPTIONS=detect_leaks=0 .venv/bin/python research/target-test/native/test_fighter.py --executable build/native-skeleton-sanitize/skeleton --asset-root research/target-test/local/extracted/files --report build/native-skeleton-sanitize/fighter-validation.json",
+      "exit_code": 0,
+      "tests_passed": 3
+    },
+    "optimized_skeleton": {
+      "command": ".venv/bin/python research/target-test/native/test_skeleton.py --asset-root research/target-test/local/extracted/files --reference-joints research/target-test/local/reference-projection-v2/joint-bindings-01.json --report build/native-skeleton/validation.json",
+      "exit_code": 0,
+      "tests_passed": 6
+    },
+    "sanitized_skeleton": {
+      "command": "ASAN_OPTIONS=detect_leaks=0 .venv/bin/python research/target-test/native/test_skeleton.py --executable build/native-skeleton-sanitize/skeleton --asset-root research/target-test/local/extracted/files --reference-joints research/target-test/local/reference-projection-v2/joint-bindings-01.json --report build/native-skeleton-sanitize/validation.json",
+      "exit_code": 0,
+      "tests_passed": 6
+    }
+  }
+}

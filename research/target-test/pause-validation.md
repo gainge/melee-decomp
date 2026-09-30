@@ -1,5 +1,9 @@
 # R21 pause/resume scheduler validation
 
+> Retained historical scheduler evidence. Pause/resume is outside the
+> [current MVP scope](native-plan.md#scope) and creates no native implementation
+> or acceptance requirement.
+
 The separate Start-input fixture qualifies actual scheduler mask skips at
 completed ticks 155–157 and resumed calls at 168–170. It does not replace the
 successful full-route V5 fixture. R21 remains in progress.

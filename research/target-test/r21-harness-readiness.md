@@ -1,5 +1,11 @@
 # What R21 currently supports for a headless harness
 
+> Historical assessment/evidence: follow the [native implementation plan](native-plan.md)
+> for work sequencing as of 2026-09-27. Unfinished reference gates do not block
+> the port; the findings below retain their original revision and scope.
+> The [current MVP scope](native-plan.md#scope) is unpaused human fighter gameplay
+> and physics; ancillary features below create no implementation or acceptance requirements.
+
 The reference corpus now supplies repeated consumed-input/gameplay traces, measured
 natural-failure and successful-completion results, and matching endpoint controls.
 It supports a harness fixture reader, input interface, comparison logic and failure
@@ -12,7 +18,7 @@ with their acceptance scopes, immutable hashes and retained rejections.
 | Harness concern | Available evidence | Remaining gate |
 | --- | --- | --- |
 | Per-tick input | All controller layers; corrected route inputs85–446 match all362 intended entries | Movie polls are not a general tick API; broader input/lag coverage |
-| Step boundary | Completed801a4ff0; scene callback precedes processing/counter increment | Other pause modes, broader callback/lag and hitlag coverage |
+| Step boundary | Completed801a4ff0; scene callback precedes processing/counter increment | Broader callback/lag and hitlag coverage for supported gameplay; pause modes are outside the MVP |
 | Startup/control clock | Effective X85, HUD124, timer125 on tested entry | Other characters/inputs/entry paths |
 | Snapshot/replay | Exact retained checkpoints100/130 and matching suffixes | Full mutable-state ownership, arbitrary resets/branches and cross-core/build parity |
 | Failure result | Death/stock176, outcome177, frozen/exported frame52; matching endpoint control | Other failure paths and simultaneous death/last-target precedence |

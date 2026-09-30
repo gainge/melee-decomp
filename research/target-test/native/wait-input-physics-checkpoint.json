@@ -1,0 +1,131 @@
+{
+  "scope": "original scheduled Pichu Wait input and physics boundary",
+  "full_gameplay_tick_completed": false,
+  "transition_completed_before_scheduler": true,
+  "fighter_procedures_registered": {
+    "anim": 1,
+    "input": 3,
+    "update": 4,
+    "map": 6
+  },
+  "completed_procedures": [
+    "anim",
+    "input"
+  ],
+  "entered_procedures": [
+    "anim",
+    "input",
+    "update"
+  ],
+  "wait_input_callback_completed": true,
+  "wait_physics_callback_entered": true,
+  "wait_collision_callback_entered": false,
+  "first_unsupported_service": "mpColl_8004CA6C",
+  "first_unsupported_meaning": "floor material friction lookup in Wait physics",
+  "next_required_data": "real Pichu Target Test spawn and floor index/flags from GrTPc.dat, then full course collision",
+  "package_sha256": "6bab5fae620786eaec2d026a9798241ed4dbbfc31223e611483abd07f897d12d",
+  "common_magnify_fields": {
+    "source_offset": 42860,
+    "timer": 60,
+    "percent_limit": 150,
+    "damage": 1
+  },
+  "common_nudge_fields": {
+    "source_offset": 42000,
+    "values": [
+      0.30000001192092896,
+      0.10000000149011612,
+      1.399999976158142,
+      0.20000000298023224,
+      3.799999952316284
+    ]
+  },
+  "common_input_fields": {
+    "source_offset": 40896,
+    "values": [
+      0.2800000011920929,
+      0.2800000011920929,
+      0.25,
+      0.25,
+      0.30000001192092896,
+      0.3499999940395355,
+      0.25
+    ],
+    "x6fc_source_offset": 42684,
+    "x6fc": 16
+  },
+  "common_activity_fields": {
+    "source_offset": 42872,
+    "values": [
+      0.5,
+      0.5,
+      4.0
+    ]
+  },
+  "common_tap_jump_fields": {
+    "source_offset": 41008,
+    "threshold": 0.6625000238418579,
+    "window": 4
+  },
+  "common_dash_smash_fields": {
+    "source_offset": 40956,
+    "threshold": 0.800000011920929,
+    "window": 2
+  },
+  "common_vertical_smash_fields": {
+    "source_offset": 41100,
+    "values": [
+      0.6625000238418579,
+      4.0,
+      -0.6625000238418579,
+      4.0
+    ]
+  },
+  "common_idle_movement_fields": {
+    "walk_source_offset": 40932,
+    "walk_threshold": 0.18000000715255737,
+    "turn_source_offset": 40948,
+    "turn_threshold": -0.25,
+    "squat_source_offset": 41040,
+    "squat_threshold": 0.6875,
+    "escape_source_offset": 41684,
+    "escape_threshold": -0.699999988079071,
+    "escape_window": 4
+  },
+  "command": "/mnt/c/Users/gaing/Documents/GitHub/melee-decomp/build/native-skeleton/wait-transition-probe PACKAGE 1 --transition-probe --neutral-probe",
+  "exit_code": 2,
+  "stderr": "native: unsupported transition service: mpColl_8004CA6C",
+  "source_sha256": {
+    "research/target-test/native/skeleton.c": "592705950b7ec822bf161112d6b490654218503a05b457fce59b028b1f4eb06f",
+    "research/target-test/native/host.c": "4573f641fe8030a87cbd9e1fb294ed2b56df97a7bdb708b6b04be12cdeb27902",
+    "research/target-test/native/host.h": "5411a0da789e4d78bd947fe8eed52eaa51499bd8d8555fffdf2955216a55130c",
+    "research/target-test/native/build_skeleton.py": "a0ddb33bbb2888ac5c43e2c72a0901c4239df86db0150288c1bee8e56b6f1da9",
+    "research/target-test/native/prepare_wait.py": "1b50950166eaa22e18a57b526c39a8b685a284522822e486ba6aebf3dce853fc",
+    "research/target-test/native/sdk_math.py": "ff154dc27a53e4bec090b8043053e54cb777ad935924af4d693f6bf486d2dcab",
+    "research/target-test/native/test_neutral.py": "32f405a14eb5c69ec7b8e7520849ef2bf3c9b39389af7ac4ff55d6e2e861a574"
+  },
+  "verification": {
+    "optimized_build_exit": 0,
+    "sanitized_build_exit": 0,
+    "optimized_probe_exit": 2,
+    "sanitized_probe_exit": 2,
+    "sanitized_first_unsupported_service": "mpColl_8004CA6C",
+    "sanitized_command": "ASAN_OPTIONS=detect_leaks=0 .venv/bin/python research/target-test/native/test_neutral.py --executable build/native-skeleton-sanitize/wait-transition-probe --asset-root research/target-test/local/extracted/files --report build/native-skeleton-sanitize/neutral-validation.json",
+    "test_transition_exit": [
+      0,
+      0
+    ],
+    "test_wait_passed": [
+      3,
+      3
+    ],
+    "test_fighter_passed": [
+      3,
+      3
+    ],
+    "test_skeleton_passed": [
+      6,
+      6
+    ]
+  }
+}

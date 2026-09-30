@@ -1,5 +1,9 @@
 # Deterministic state and differential oracle
 
+> Historical design and evidence. The [current MVP scope](native-plan.md#scope)
+> is unpaused human fighter gameplay and physics. Pause, CPU AI, general item behavior
+> and presentation fidelity below create no implementation or acceptance requirements.
+
 Source baseline: `800752fd81d8d6765fc2dc48584e3ded7f353289`. Source observations are not runtime validation. This document specifies experiments and interfaces for an eventual harness; it does not claim a working standalone simulator or complete reference oracle. The ring adapter now has bounded runtime validation, detailed below.
 
 ## Correctness target and reference contract
@@ -73,7 +77,7 @@ These selected fields are a diagnostic trace, not evidence of a sufficient snaps
 | Snapshot branching | Save at completed ticks 30, 60 and 120; resume same suffix twice and compare to uninterrupted run | Exact equality including pending input history, events and object ordering; add snapshot after spawn/target destruction once those fixtures exist. |
 | Host/reference fidelity | Replay the accepted fixture corpus in the native candidate | Exact compared gameplay fields and events; every difference localized and dispositioned. No tolerance-based pass for divergent discrete decisions. |
 
-Start with one fighter/stage selected by the stage-complexity audit; these tests do not imply all-character support. Pause and hitlag tests follow baseline correctness, but cannot be omitted from a fidelity claim that includes those behaviors. Snapshot tick choices must fall inside active play; shift them deterministically if a shorter fixture ends earlier and record the actual boundary.
+Start with one fighter/stage selected by the stage-complexity audit; these tests do not imply all-character support. Hitlag tests follow baseline correctness for supported attacks. Pause/resume is outside the [current MVP scope](native-plan.md#scope) and creates no acceptance requirement. Snapshot tick choices must fall inside active play; shift them deterministically if a shorter fixture ends earlier and record the actual boundary.
 
 ## Next experiments and stop conditions
 

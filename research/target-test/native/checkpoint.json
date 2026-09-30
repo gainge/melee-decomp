@@ -1,0 +1,116 @@
+{
+  "date": "2026-09-27",
+  "scope": "native scalar-animation component; neutral gameplay pending",
+  "base_revision": "6eb5e056bd035c44e2787b37987658cf95ec814e",
+  "compiler": "gcc (Ubuntu 11.4.0-1ubuntu1~22.04.3) 11.4.0",
+  "representation": "64-bit typed host descriptors; original compressed track bytes",
+  "source_sha256": {
+    "src/sysdolphin/baselib/fobj.c": "c45ff445f25f8327dfcc1bd95bbb826920fcd7ccdcbc6175c90737eb5d6ba78f",
+    "src/sysdolphin/baselib/spline.c": "736ab29868437a263bcdbdaefdf973c75e9fa4ff3d86a3baf548f3396d415c50",
+    "src/sysdolphin/baselib/objalloc.c": "a6df36a60a4ef99d917015c188193794ad21cf0c5c26a62d0ea458ecb021ae28",
+    "src/sysdolphin/baselib/gobj.c": "4e08ba66c85baf14685b33d09fdf5e7070f8fca8c64998789992c2404a8282c3",
+    "src/sysdolphin/baselib/gobjproc.c": "b0768b31ecbdc81c592879c5af0d9042c40c03891b8c91bc88e3557c3f87c672",
+    "src/sysdolphin/baselib/gobjplink.c": "8b766f469ff78529b6cf4e1a2e29923103a00aaebb6710ace4550122a525234e",
+    "src/sysdolphin/baselib/gobjgxlink.c": "37a81972cf9ef06653c339c5c4ff38f5b84a0e18b9eddf98f2837871a4b36c96",
+    "src/sysdolphin/baselib/gobjobject.c": "f2f36021a78e73ae82422eb4f1f751dd28d81e40caf291daf12bf7586cb9f469",
+    "src/sysdolphin/baselib/gobjuserdata.c": "b52cc79a6137adbc5de7e3f6a7bd2db9b46a7ca9180b3deb6acd55da39efcb4d",
+    "research/target-test/native/host.c": "3217244fda421f076d02f7b66db0f715c41f229034779a0b63816a362dd8accb",
+    "research/target-test/native/animation.c": "e8c82aa5026ab96b2ad34683566c7c84c11ae78244ebb36e4d58e97eba6d1051",
+    "src/melee/ft/fighter.c": "a382f4ea15861bd7d5989253baedd44bb7de57125a43857b6fbf1ffa45bcd7c2",
+    "src/melee/ft/ftcommon.c": "3513a21a070212fc71c8d4d7934e696027360f8f239cfd01525b7160719d41c7",
+    "src/sysdolphin/baselib/jobj.c": "ec787e8499db271c482590bd2555574ad9996bbedd46e5d6fa7fb6a4a6b2a3ae",
+    "src/Runtime/platform.h": "be40b4ab00f767bd2a44b1f2f9987f082310bd45321241a40971651a8071668d",
+    "research/target-test/native/host.h": "fa83d9aaf9f70d11c34bcf506d01e449eccabd850686f2823e449113816b65e6",
+    "research/target-test/native/build.py": "0b5ff0d603904e293ab9c7a68e9da025678af87319544b62d7a7e9eb8421e20f",
+    "research/target-test/native/prepare_assets.py": "53a9690e59308e665a45123de8958b7184029c5f4acebd03881c7d8125359400",
+    "research/target-test/native/test_native.py": "a952cf9907b1c129634dd3f31978be3f27e77e73f8901fe3503676aa3d1c4fc4"
+  },
+  "native_source_changes": [
+    "MELEE_NATIVE host types",
+    "MELEE_NATIVE defined signed/float-byte decoding"
+  ],
+  "validation": {
+    "scope": "native animation component; no Dolphin parity established",
+    "successful": true,
+    "tests_run": 9,
+    "skipped": 0,
+    "real_assets": [
+      {
+        "asset": {
+          "fighter": "pichu",
+          "submotion_id": 2,
+          "symbol": "PlyPichu5K_Share_ACTION_Wait1_figatree",
+          "tree_type": 1,
+          "tree_flags": 0,
+          "duration": 180.0,
+          "nodes": 46,
+          "tracks": 107,
+          "assets": {
+            "PlPc.dat": "b4683893f3face7492dfbb1141c0f17e8cb8a4cb9599657a4a997c462119f169",
+            "PlPcAJ.dat": "62d4611039faba41fce2c938b9332d7a67b8c31ec24b91fa7901835ec198591d"
+          },
+          "segment_sha256": "c02ff822bbc8a1cb81ca2a325c3b8ab14e7c6d2e17281b8a3b08d55f9f4834e1",
+          "package_sha256": "d165a50ce56b27235c7f6285485beedb003b8fb071cb6f8fc48bc2e2c4b11a29",
+          "scope": "FObj scalar tracks; no skeleton, fighter, course or gameplay initialization"
+        },
+        "execution": {
+          "scope": "native_animation_component",
+          "ticks": 181,
+          "nodes": 46,
+          "tracks": 107,
+          "callbacks": 19367,
+          "digest": "5a59330f1f12b4c3",
+          "live_objects_after_teardown": 0
+        },
+        "fresh_process_repeat_equal": true
+      },
+      {
+        "asset": {
+          "fighter": "falcon",
+          "submotion_id": 2,
+          "symbol": "PlyCaptain5K_Share_ACTION_Wait1_figatree",
+          "tree_type": 1,
+          "tree_flags": 0,
+          "duration": 60.0,
+          "nodes": 63,
+          "tracks": 124,
+          "assets": {
+            "PlCa.dat": "4cf61a52737d464df9298fd15573345fb3b9a15c79ab47dce4fd2e3e707917af",
+            "PlCaAJ.dat": "a9a0ccc2382a2f02d5423675469719488540dd119a14577712c97348f70e1c1a"
+          },
+          "segment_sha256": "989020ec78c1c753da3e0a76c0630b0bce5192b42ef377301f65dda38b45cf5c",
+          "package_sha256": "65f5e4be81b8daaa75064595d5c1f29c73db3ff43c023c595cd4741365c5ed87",
+          "scope": "FObj scalar tracks; no skeleton, fighter, course or gameplay initialization"
+        },
+        "execution": {
+          "scope": "native_animation_component",
+          "ticks": 61,
+          "nodes": 63,
+          "tracks": 124,
+          "callbacks": 7564,
+          "digest": "ed95c05f1fdb3a54",
+          "live_objects_after_teardown": 0
+        },
+        "fresh_process_repeat_equal": true
+      }
+    ]
+  },
+  "sanitized_result_equal": true,
+  "fighter_probe": {
+    "compiled": [
+      "fighter.c",
+      "ftcommon.c",
+      "jobj.c"
+    ],
+    "entry": "Fighter_Create",
+    "linked": false,
+    "unresolved_symbols_optimized": 283
+  },
+  "limits": [
+    "no skeleton or joint matrices",
+    "no fighter/course initialization or gameplay",
+    "no Dolphin numeric parity",
+    "no snapshot/restore or throughput measurement"
+  ],
+  "next_slice": "Pichu costume skeleton, AObj/JObj binding and host matrix operations"
+}

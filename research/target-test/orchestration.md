@@ -1,5 +1,11 @@
 # Research coordination
 
+> Historical assessment/evidence: follow the [native implementation plan](native-plan.md)
+> for work sequencing as of 2026-09-27. Unfinished reference gates do not block
+> the port; the findings below retain their original revision and scope.
+> The [current MVP scope](native-plan.md#scope) is unpaused human fighter gameplay
+> and physics; ancillary features below create no implementation or acceptance requirements.
+
 The durable orchestration layer is [tasks.json](tasks.json), not an agent server.
 Task IDs and dependencies are stable; findings can change with new evidence.
 

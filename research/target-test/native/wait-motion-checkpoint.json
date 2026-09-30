@@ -1,0 +1,126 @@
+{
+  "date": "2026-09-27",
+  "scope": "Original Wait selector and real Wait1/2/3 motion binding in explicit animation-only mode; original action transition probe stops at first unsupported player/rumble service",
+  "base_revision": "6eb5e056bd035c44e2787b37987658cf95ec814e",
+  "source_sha256": {
+    "research/target-test/native/prepare_assets.py": "cbebe94a8ed953ff5dbc22fd05ffbc3d45ea4fcab2157ed648f98d1750c06b6e",
+    "research/target-test/native/prepare_wait.py": "d974e7c7298b05511650666cb6ee8483717dc0d5bcb26a774d80636cff8fe105",
+    "research/target-test/native/build_skeleton.py": "7ffde12f9390123c98f884474468a22f409a023cb055a5b4668a5f0e98647b03",
+    "research/target-test/native/skeleton.c": "ed2f1f1ff7c84f6c4847ea63c0418afc31deeadd5472364484c80f91c6c4eff4",
+    "research/target-test/native/wait_boundary.c": "cc6368c79a20ce88ed403fafb484a38660ab79547f6b27ffd6636da6448ef290",
+    "research/target-test/native/test_wait.py": "957eb285769885b6ce72061bd7b56d2620748bf48f24197c91d872e570fcfe67",
+    "src/melee/ft/ftwaitanim.c": "631a1d98406f9bfe3f1f1c55d771409759c4690b7724db0722870db0296527dc",
+    "src/melee/ft/fighter.c": "a382f4ea15861bd7d5989253baedd44bb7de57125a43857b6fbf1ffa45bcd7c2"
+  },
+  "assets_sha256": {
+    "PlPc.dat": "b4683893f3face7492dfbb1141c0f17e8cb8a4cb9599657a4a997c462119f169",
+    "PlPcAJ.dat": "62d4611039faba41fce2c938b9332d7a67b8c31ec24b91fa7901835ec198591d",
+    "PlPcNr.dat": "1ef41aca56265468d34fafe146577637c2d01b4be0cc3aafe17253739509a3b9",
+    "PlCo.dat": "63841336337eb5a7366b06ccc60ea4bd37c3604ab56e19939d78b9aa9cdd234c"
+  },
+  "package_sha256": "74764a163dbcf5af77df82a9bab4adc566a1d92492a97f4d4152c37417fd8190",
+  "action_script_offsets": {
+    "2": 15600,
+    "3": 15652,
+    "4": 15692
+  },
+  "wait_choices": {
+    "source_offset": 28576,
+    "entries": [
+      [
+        2,
+        70
+      ],
+      [
+        3,
+        20
+      ],
+      [
+        4,
+        10
+      ],
+      [
+        -1,
+        -1
+      ]
+    ]
+  },
+  "wait_motions": [
+    {
+      "id": 3,
+      "symbol": "PlyPichu5K_Share_ACTION_Wait2_figatree",
+      "duration": 160.0,
+      "tracks": 107,
+      "flags": 23,
+      "blend": [
+        0,
+        0
+      ],
+      "package_sha256": "79cfe95f41556e3e0dd2d3508d245aaf08e57120bba4fc67403b9b81f271eeae",
+      "segment_sha256": "c1f5f575871a7646fda8b1400a6c183edb64b3d0c929ab7a18ade412e53d04a9"
+    },
+    {
+      "id": 4,
+      "symbol": "PlyPichu5K_Share_ACTION_Wait3_figatree",
+      "duration": 220.0,
+      "tracks": 107,
+      "flags": 23,
+      "blend": [
+        0,
+        0
+      ],
+      "package_sha256": "2601d3117fc62ddb09b990732099328ce2ec2149adf0d637d8d49ed3b993862d",
+      "segment_sha256": "77e5cf2536853eb2f574dbed4ff32c7465ffc1ca16c12d702a80adc56cd5e055"
+    }
+  ],
+  "commands": [
+    ".venv/bin/python research/target-test/native/build_skeleton.py",
+    ".venv/bin/python research/target-test/native/build_skeleton.py --sanitize --out build/native-skeleton-sanitize",
+    ".venv/bin/python research/target-test/native/prepare_wait.py --root research/target-test/local/extracted/files --output build/native-skeleton/pichu-wait-selection.bin",
+    ".venv/bin/python research/target-test/native/test_wait.py --asset-root research/target-test/local/extracted/files --report build/native-skeleton/wait-selection-validation.json",
+    ".venv/bin/python research/target-test/native/test_wait.py --executable build/native-skeleton-sanitize/skeleton --asset-root research/target-test/local/extracted/files --report build/native-skeleton-sanitize/wait-selection-validation.json",
+    "build/native-skeleton/wait-transition-probe build/native-skeleton/pichu-wait-selection.bin 1 --transition-probe",
+    "ASAN_OPTIONS=detect_leaks=0 build/native-skeleton-sanitize/wait-transition-probe build/native-skeleton/pichu-wait-selection.bin 1 --transition-probe"
+  ],
+  "validation": {
+    "optimized_tests": 3,
+    "sanitized_tests": 3,
+    "optimized_successful": true,
+    "sanitized_successful": true,
+    "right_180_digest": "6bbf98950c06f312",
+    "left_180_digest": "b8bbb8271f697ebc",
+    "selected_at_182": {
+      "3": {
+        "anim_id": 3,
+        "digest": "61d5269e613e0351",
+        "wait_selections": 1,
+        "seed_after": 3860131661
+      },
+      "4": {
+        "anim_id": 4,
+        "digest": "9530b73ef0076acd",
+        "wait_selections": 1,
+        "seed_after": 4224603866
+      }
+    },
+    "transition_probe_linked": true,
+    "transition_probe_returncode": 2,
+    "transition_probe_message": "native: unsupported transition service: ftCommon_8007ECD4",
+    "transition_unresolved_symbols": 52,
+    "sanitized_transition_probe_returncode": 2,
+    "sanitized_transition_probe_message": "native: unsupported transition service: ftCommon_8007ECD4",
+    "wait1_repeat_boundary": "native: unsupported blended Wait animation request",
+    "sanitized_transition_probe_linked": true,
+    "sanitized_transition_unresolved_symbols": 52
+  },
+  "limits": [
+    "Wait1 repeat needs its six-frame blend; the animation-only component stops explicitly at that branch.",
+    "Fighter_ChangeMotionState does not complete; player and rumble state are next.",
+    "Fighter command scripts, input, physics, collision and target logic are not executed.",
+    "Dolphin matrix parity is unverified."
+  ],
+  "wait1_blend": [
+    6,
+    0
+  ]
+}

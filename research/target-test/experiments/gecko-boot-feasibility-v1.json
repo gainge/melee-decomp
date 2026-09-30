@@ -1,0 +1,166 @@
+{
+  "schema_version": 1,
+  "status": "gecko_boot_and_pichu_completion_observed",
+  "scope": "Narrow feasibility: real Gecko-enabled cold boot, Pichu selection/course, and successful retained route replay. No full gameplay parity or throughput qualification.",
+  "dolphin_sha256": "7a9841c862e076403edce5ca13d8ff985a70a80293baa38c825d22c685b157d2",
+  "gecko_code": "041BFA20 3860000F",
+  "configuration": {
+    "Dolphin.ini": "[Core] EnableCheats = True; [DSP] Backend = No Audio Output",
+    "User/GameSettings/GALE01.ini": "[Gecko]\n$Boot to Break the Targets\n041BFA20 3860000F\n[Gecko_Enabled]\n$Boot to Break the Targets\n",
+    "DTM": "bFromSaveState=false; bSaveConfig=false; original synthetic bounds/RTC retained; codes external to movie"
+  },
+  "save_fixture": {
+    "path": "route-aligned-02/User/GC/MemoryCardA.USA.raw (retained post-run card)",
+    "sha256": "9916bf4ab777523b361be12ef0914529ff7e507353718d0f3d8d7fc2965f782d",
+    "unchanged_after": true,
+    "note": "Historical default original card changed. Use retained post-run card copied into each fresh User directory."
+  },
+  "boot": {
+    "flags": "0000000100011d010001000003ff0000",
+    "observed_utc": "2026-09-30T02:18:01.7632650Z",
+    "counters": "000000000000000000000000",
+    "patch": "3860000f",
+    "route": "0f0f28000000",
+    "rng": "00bebd7f"
+  },
+  "selection": {
+    "cursor": "810fd7c00002000000000000c1c6666740533326",
+    "flags": "000003c0000100010001000103ff0000",
+    "observed_utc": "2026-09-30T02:19:21.8515309Z",
+    "doors": "2e33388529a63d41400100000000121200000000c20e6666c1e4cccdc1d66666c1a800002f34398d2aa84347460000000000000000000000c19b3333c1566666c1366666c0c0000030353a952baa494d4c0000000000000000000000c0866666400ccccd406000004116666631363b9d2cac4f5352000000000000000000000041300000418800004198000041c4cccd",
+    "cursor_pointer": "810fe160"
+  },
+  "calibration": {
+    "trial": "gecko-input-offset-01",
+    "extra_neutral_polls": 600,
+    "observed_ticks": [
+      378,
+      380,
+      383
+    ],
+    "reference_ticks": [
+      85,
+      87,
+      90
+    ],
+    "raw_prefixes": [
+      "0000b1000000",
+      "0800b1000000",
+      "020017000000"
+    ],
+    "measured_offset_ticks": 293,
+    "measured_polls_per_tick": 2,
+    "final_extra_neutral_polls": 14
+  },
+  "successful_movie": {
+    "path": "local/gdb-r21/pichu-gecko-aligned-v1.dtm",
+    "prefix_shift_polls": 1000,
+    "gameplay_delay_polls": 14,
+    "css_motion_poll": 1200,
+    "css_start_poll": 2600,
+    "first_gameplay_command_poll": 2914,
+    "gameplay_suffix_advance_polls": 986,
+    "gameplay_bytes_preserved": true,
+    "header_unchanged": true
+  },
+  "completion": {
+    "trial": "gecko-pichu-03",
+    "status": "gecko_pichu_success_export_observed",
+    "targets": "000a0000",
+    "outcome": 6,
+    "match_timer_frames": 322,
+    "exported_timer_frames": 322,
+    "scene_counter": 560,
+    "rng": "72011392",
+    "runtime_closed": true,
+    "stable_installation_unchanged": true,
+    "audio_backend_initial_and_persisted": "No Audio Output"
+  },
+  "attempts": [
+    {
+      "trial": "gecko-boot-01",
+      "outcome": "Preflight stopped before launch: old default memory-card hash no longer matches."
+    },
+    {
+      "trial": "gecko-boot-02",
+      "outcome": "Patch and BTT CSS observed; observer falsely required previous major mode01 instead of boot28."
+    },
+    {
+      "trial": "gecko-pichu-01",
+      "outcome": "1800-poll shift began cursor movement before CSS ready; remained on CSS."
+    },
+    {
+      "trial": "gecko-pichu-02",
+      "outcome": "1000-poll shift selects Pichu; gameplay begins seven ticks early; failure with ten targets remaining. Audio disabled."
+    },
+    {
+      "trial": "gecko-input-offset-01",
+      "outcome": "600-poll deliberate delay measures three transitions; calculated required14-poll delay. Audio disabled."
+    },
+    {
+      "trial": "gecko-pichu-03",
+      "outcome": "Measured schedule completes Pichu route. Audio disabled."
+    }
+  ],
+  "limits": [
+    "One successful route execution; no repeated/full-state parity campaign.",
+    "Final input ticks predicted from the measured calibration; endpoint run checks success without interior input stops.",
+    "Cheat-enabled bootstrap changes RNG history; do not reuse a normal-menu native seed without measurement.",
+    "Synthetic header frame/tick counts are bounds, not measured timings.",
+    "Character/stage mismatch codes have not been tested.",
+    "No wall-clock speed claim; CSS waits remain conservative."
+  ],
+  "next_steps": [
+    "Add explicit versioned boot/Gecko profiles to isolated trial setup; record enabled code bytes and game-settings hash alongside DTM/save/executable hashes.",
+    "Separate CSS prefix timing from gameplay timing in movie generation; expose the calibrated14-poll gameplay delay for this pinned profile and keep short transition calibration for new profiles.",
+    "Add a lightweight successful-result check to ordinary replay; reserve detailed Dolphin captures for concrete native divergences.",
+    "For native comparison, capture the new gameplay-start RNG/state and seed the matching native fixture explicitly.",
+    "Test mismatch codes separately with explicit fighter/stage IDs, matching stage assets/targets, and a small dedicated input-offset calibration.",
+    "After correctness, reduce conservative CSS waits and separately measure remaining launcher/hash/setup overhead."
+  ],
+  "reproduction": {
+    "movie": ".venv/bin/python research/target-test/scripts/make_gecko_boot_movie_v1.py --base research/target-test/local/gdb-r21/pichu-route-aligned-v1.dtm --output research/target-test/local/gdb-r21/pichu-gecko-reproduce-v1.dtm --shift 1000 --gameplay-delay 14",
+    "launcher": "Use documented r21-launch.ps1 prefix with -Probe gecko-boot-v5 -Trial <fresh-name> -Connected -FixedRTC -Observation Endpoint -MovieName pichu-gecko-reproduce-v1.dtm -MaxSeconds 240; run -Plan first. Calibration mode requires the intentionally delayed movie, not the aligned route."
+  },
+  "evidence_sha256": {
+    "local/gdb-r21/pichu-gecko-aligned-v1.dtm": "4b8b03e9bd0b3687005295fc09c43ecc702b395fad69f06c572c5635d73bc397",
+    "local/gdb-r21/pichu-gecko-aligned-v1.json": "1a526170556ec45d7182bcaa0b7663c142d9141d47dfe09dd1a13afaaae9ef83",
+    "scripts/make_gecko_boot_movie_v1.py": "902d35c61da22809700d78e4c88bf334acecdbc9441001f9352fbdb7696b9134",
+    "scripts/run_gdb_gecko_boot_v5.ps1": "66fa55a153a0c5a1bae7470850fbc63e24080227a6145d2f77690682a8a557d7",
+    "local/gdb-r21/gecko-boot-02/result.json": "e26358c9c81bfe78b2489813a376075575c66b936a3e23c9d25d368866d34a08",
+    "local/gdb-r21/gecko-boot-02/rsp-events.json": "d3716c325cb5b9b547d12e036ba553852a773b662efae0c56dbe5df92779292b",
+    "local/gdb-r21/gecko-boot-02/input.dtm": "5519548d114c1ecc615107024ea3fe4184eb7bbcfc0513531371a6f5a6f0b905",
+    "local/gdb-r21/gecko-boot-02/initial-config/Dolphin.ini": "a7b32f7a64d983b7c1c341c00681e37a67e5ab3bd22f19697f5a88a8afb03410",
+    "local/gdb-r21/gecko-boot-02/initial-game-settings/GALE01.ini": "1735ba92f53175edfe085bda23a7572776b6b00aa860e29e4f9ab9ed8e9e0ac6",
+    "local/gdb-r21/gecko-pichu-01/result.json": "8b3679e3493d5a274f5fe486280404af995fc0f58233646f103154c53c4b1eca",
+    "local/gdb-r21/gecko-pichu-01/rsp-events.json": "2a7c7deee573eb8b095909ad3a395686a001232106d9173443296852de3ec953",
+    "local/gdb-r21/gecko-pichu-01/input.dtm": "8b1f0a756ca6b1da0e49c1d79dfcf3533f4ffa953cb588e27351c6f02588891b",
+    "local/gdb-r21/gecko-pichu-01/initial-config/Dolphin.ini": "8e13a815ccfd8fe61244745e79137e7d0c9ee2ff476f8e453bdacde36fd30bc4",
+    "local/gdb-r21/gecko-pichu-01/initial-game-settings/GALE01.ini": "1735ba92f53175edfe085bda23a7572776b6b00aa860e29e4f9ab9ed8e9e0ac6",
+    "local/gdb-r21/gecko-pichu-02/result.json": "69cf33cd0e18394fb8d0814f1cb28d622de63149fedd2dde3401793de67c554d",
+    "local/gdb-r21/gecko-pichu-02/rsp-events.json": "3d4fa216f7b4aa4b5fc8f9dd0a8fc82925b89e294ef980633ab212baba5ee1f9",
+    "local/gdb-r21/gecko-pichu-02/input.dtm": "d81dbd454aa1cec9cbdcc97d6f57eece66570622a7e424031746d9b5f70ac930",
+    "local/gdb-r21/gecko-pichu-02/initial-config/Dolphin.ini": "d3e79ae16a7b7d97933a36c1613426a6113ab9e7b7f0764a48aa37bc79e70ba0",
+    "local/gdb-r21/gecko-pichu-02/initial-game-settings/GALE01.ini": "1735ba92f53175edfe085bda23a7572776b6b00aa860e29e4f9ab9ed8e9e0ac6",
+    "local/gdb-r21/gecko-input-offset-01/result.json": "4b549836923c9a939b02930dd29392105c74fad1cb5aef91f5a57715b816c42c",
+    "local/gdb-r21/gecko-input-offset-01/rsp-events.json": "331af5bda1434d7404135867b7d2caef0ef88e241b089779c4c4536d0b5238ca",
+    "local/gdb-r21/gecko-input-offset-01/input.dtm": "0dde2685d33d3994c39ec49727f18c7faf661ce36edd03e878562e2004c8ef94",
+    "local/gdb-r21/gecko-input-offset-01/initial-config/Dolphin.ini": "35cef44fa28c50a57af30d0035c69e27597b760103417f1c7427804890c9f95c",
+    "local/gdb-r21/gecko-input-offset-01/initial-game-settings/GALE01.ini": "1735ba92f53175edfe085bda23a7572776b6b00aa860e29e4f9ab9ed8e9e0ac6",
+    "local/gdb-r21/gecko-pichu-03/result.json": "60126528a962d5eda72ec2ddc83dc890c6d05c5ce53cd3a01e849ffad1bddffa",
+    "local/gdb-r21/gecko-pichu-03/rsp-events.json": "cabfc8fc8f03632c4bd2f1af543a828dabf43a1c2349bc21f412fb0ffd92dc14",
+    "local/gdb-r21/gecko-pichu-03/input.dtm": "4b8b03e9bd0b3687005295fc09c43ecc702b395fad69f06c572c5635d73bc397",
+    "local/gdb-r21/gecko-pichu-03/initial-config/Dolphin.ini": "bd3e5e27105c9702d37b233e1086e5b113a4680144b7e14bc7c66c2cb42ecf4e",
+    "local/gdb-r21/gecko-pichu-03/initial-game-settings/GALE01.ini": "1735ba92f53175edfe085bda23a7572776b6b00aa860e29e4f9ab9ed8e9e0ac6",
+    "local/gdb-r21/route-endpoint-01/result.json": "200f1a7295caa7b9c4293bf8b8eb36dcc4f65d64b849efe1d220d8df1435396d",
+    "local/gdb-r21/pichu-route-aligned-v1.dtm": "d4bf9f0099daabd6253ac24a4188e2d84ceeb7401d9645dae500e21df1d17836"
+  },
+  "retained_endpoint_comparison": {
+    "reference_trial": "route-endpoint-01",
+    "targets_equal": true,
+    "outcome_equal": true,
+    "timer_frames_equal": true,
+    "scene_counter_equal": true,
+    "scope": "These four endpoint fields only; RNG and full gameplay state equality are not established."
+  }
+}

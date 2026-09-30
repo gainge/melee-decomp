@@ -1,0 +1,224 @@
+{
+  "scope": "Pichu Target Test rules/player setup into original fighter first initialization",
+  "target_stage_external_id": 49,
+  "target_stage_internal_id": 56,
+  "scene_branch": "six-slot path; only player 0 human",
+  "original_executed": [
+    "gm_SetupRulesDefaults",
+    "gm_SetupAllPlayerDefaults",
+    "gm_SetupHumanPlayer",
+    "fn_8016DCC0",
+    "Player_InitAllPlayers",
+    "fn_8016D8AC (six slots)",
+    "Player_80036DA4",
+    "Fighter_FirstInitialize_80067A84",
+    "Fighter_800679B0",
+    "Fighter_LoadCommonData (entered)"
+  ],
+  "typed_host_adaptation_executed": "ft_800852B0: reset named global fighter/costume/count tables with source-derived 33-kind storage and assertions",
+  "table_reset_selftest": {
+    "command": "/mnt/c/Users/gaing/Documents/GitHub/melee-decomp/build/native-skeleton/fighter-table-reset-test",
+    "result": "fighter table reset ok",
+    "all_reset_fields_poisoned_before_call": true
+  },
+  "source_backed_host_setup": "Target Test rule values from gm_801B6428; feedback-only rumble setup omitted",
+  "first_unsupported_service": "lbArchive_LoadSymbols",
+  "first_unsupported_meaning": "Fighter_LoadCommonData requests PlCo.dat ftLoadCommonData, a 23-pointer archive table not yet fully typed for the host",
+  "Fighter_Create_executed": false,
+  "stage_initialization_executed": false,
+  "spawn_resolved": false,
+  "initial_action_position_floor_known_from_this_probe": false,
+  "reference_initial_action": "retained R21 evidence reports Fall (29), but this probe has not reached it",
+  "scene_link_unresolved_symbols": 255,
+  "package_sha256": "141aa69e4539c11431bc2e24833e3471de5e76b535a516a6765ff647ece03462",
+  "target_stage": {
+    "asset": "GrTPc.dat",
+    "asset_sha256": "28e5f51396feca0d19e06f4628cc1a1bea85fbf3c9279c0848b33fcefc40ea82",
+    "map_head_offset": 416,
+    "map_object_zero_root": 71100,
+    "spawn_semantic_slot": 0,
+    "spawn_traversal_index": 6,
+    "spawn_joint_offset": 71484,
+    "spawn_ancestor_offsets": [
+      71484,
+      71100
+    ],
+    "spawn_world_position": [
+      24.591602325439453,
+      -16.066001892089844,
+      0.0
+    ],
+    "camera_and_death_semantic_positions": {
+      "148": [
+        0.28271499276161194,
+        36.441925048828125,
+        0.0
+      ],
+      "149": [
+        -184.0,
+        154.5760955810547,
+        0.0
+      ],
+      "150": [
+        155.0,
+        -101.14566040039062,
+        0.0
+      ],
+      "151": [
+        -205.10562133789062,
+        175.57431030273438,
+        0.0
+      ],
+      "152": [
+        182.93646240234375,
+        -123.11874389648438,
+        0.0
+      ]
+    },
+    "collision_root_offset": 67540,
+    "collision_counts": {
+      "vertices": 88,
+      "lines": 87,
+      "joints": 12,
+      "floor_lines": 17
+    },
+    "floor_material_flags": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      256
+    ],
+    "moving_map": {
+      "map_id": 2,
+      "joint_root_offset": 32712,
+      "animation_root_offset": 35660,
+      "collision_bindings": [
+        [
+          0,
+          -1,
+          1
+        ],
+        [
+          1,
+          -1,
+          2
+        ],
+        [
+          2,
+          -1,
+          3
+        ],
+        [
+          3,
+          -1,
+          4
+        ],
+        [
+          4,
+          -1,
+          5
+        ],
+        [
+          5,
+          -1,
+          6
+        ],
+        [
+          6,
+          -1,
+          7
+        ],
+        [
+          7,
+          -1,
+          8
+        ],
+        [
+          8,
+          -1,
+          9
+        ],
+        [
+          9,
+          -1,
+          10
+        ]
+      ],
+      "joints": 21,
+      "tracks": 18,
+      "track_bytes": 996,
+      "display_references_omitted": 11,
+      "animation_set": 0,
+      "animation_end_frame": 799.0,
+      "animation_loop_flag": 1
+    },
+    "typed_segment_sha256": "68cf7b666542d0195a0d14797f0da99fa09716cdd986a81e75e1aad2200494b6"
+  },
+  "command": "/mnt/c/Users/gaing/Documents/GitHub/melee-decomp/build/native-skeleton/scene-start-probe PACKAGE 1 --scene-start-probe",
+  "exit_code": 2,
+  "stderr": "native: unsupported scene service: lbArchive_LoadSymbols",
+  "source_sha256": {
+    "research/target-test/native/skeleton.c": "e39119c4c7786e708d40caa17d8152ce77dc30b57433dd0255dd8b1c49bab3ba",
+    "research/target-test/native/build_skeleton.py": "25637d1df939948cd60d8d08a1d7f2bc7bc36ebd6752620bbdaa08894da256a5",
+    "research/target-test/native/test_scene.py": "cba1005b5fc9f68550f39f63223b86e518a7bdc4843ff3b1848e9875596b84b2",
+    "research/target-test/native/prepare_wait.py": "24cbf9406fb12d33e9869a2945a54a7abb81e157f6bc1f60c09617f6a24ed411",
+    "research/target-test/native/prepare_stage.py": "89cb142ca75e13bd036a216a71b3747198f6eec8302216bdc0a59bcb0e4e75e0",
+    "src/melee/gm/gmmultiman.c": "5fc299afa157ea01d9e1ea279b96645188d9636a70757a418f023e9817afd23e",
+    "src/melee/gm/gmvs.c": "77e471b2cba98bfc4341e131a15c627c165f8be2cb6fa92acdc6f5623c1afdc0",
+    "src/melee/gm/gm_1601.c": "5e20ba90a24a52c5dfa939662d389bb26c14c8a921d50db40f1d4642b613302f",
+    "src/melee/gm/gm_1B03.c": "3ebbdd784c79a66eb7ab448cd48cd7bb3f89590d4ae674222a20d5f785783a67",
+    "src/melee/pl/player.c": "80e368bfcf02ed2282290bb4537894ab4f65b4ffeb380eb6c9c67d156b591f32",
+    "src/melee/pl/plstale.c": "52035fab6553e9549acab0e6bf2213c6033fba7cf0abb8ebcf4ad2b51f7828d8",
+    "src/melee/pl/plattack.c": "8ac9163d7ade4af6740167098b7daa6bea50c6881ec31d8f0cb34db71fe90316",
+    "src/melee/pl/plbonus.c": "399e20b8f87e41754a194242c4c73bccce066463ad29e0f4331ffd3448e048ad",
+    "src/melee/pl/pl_040D.c": "281e99c978f09ef03b6b3d32f46ba63301cc469536a99b070d8138420a22a25b",
+    "src/melee/ft/fighter.c": "a382f4ea15861bd7d5989253baedd44bb7de57125a43857b6fbf1ffa45bcd7c2",
+    "src/melee/ft/ftdata.c": "f05af86ddd665882368bbe34f810fe69f593ede3f2a26304fb50ef85c19b3537",
+    "src/melee/ft/kinds/ftCLink/ftclink.c": "b484c9626461ad643bcafa63c23b5b772b7410a079caaf709303f0320570eb19",
+    "src/melee/ft/kinds/ftCaptain/ftcaptain.c": "a0f41909f4c30ae384e391a45292f24670e200a7bbedbec2451c6463d0e71d63",
+    "src/melee/ft/kinds/ftCrazyHand/ftcrazyhand.c": "886ca3c8bf1f6f96481730f411a4e62007cb1164ef1ca9d67c43e30d5d2a7d11",
+    "src/melee/ft/kinds/ftDonkey/ftdonkey.c": "d6747b7056ba70bfd5368d8f5ba90b302aaa027ffc836d18a52af673fcabe680",
+    "src/melee/ft/kinds/ftDrMario/ftdrmario.c": "841f0acc30bee11580f96f22eb7c100570ab318a64817448a827e65c135709fd",
+    "src/melee/ft/kinds/ftEmblem/ftemblem.c": "82405851497f75652c4f670b21113a6aa9f4fc35070dced9d7139ab59f96d42b",
+    "src/melee/ft/kinds/ftFalco/ftfalco.c": "574378ab024b422ed7aeb909c6c5ae96a478597126c18fff2b90223d67d6f59a",
+    "src/melee/ft/kinds/ftFox/ftfox.c": "3a35e5ad082019080e0da3101f784672913d1f7db9ae7b66cea62a323b7d77e6",
+    "src/melee/ft/kinds/ftGameWatch/ftgamewatch.c": "cfc8267a0b35ab9f5a45ba6f330b364529cb697e9bd101545fae929e12c18749",
+    "src/melee/ft/kinds/ftGanon/ftganon.c": "7c2c7af6e46312c242c1c4cb3a30f405997d2c8971631be0680a498c69ddc825",
+    "src/melee/ft/kinds/ftGigaKoopa/ftgkoopa.c": "08e3978d67d932d54f6bae6e112d4f3d7a2bc57203890e94e7274be127e59ba4",
+    "src/melee/ft/kinds/ftKirby/ftkirby.c": "fb20f7efed39a70c88ca1e3b933b94fb40b4838ac8617e8bdf70d576079f1f7f",
+    "src/melee/ft/kinds/ftKoopa/ftkoopa.c": "e2df38b24f52d1279bc4602ecb8e3ab7167afe0613221ba38b58ab804543d664",
+    "src/melee/ft/kinds/ftLink/ftlink.c": "a57ad7e0aa07c5914fecd215ee328456f1ed70a68e099b065752bed70c9e0311",
+    "src/melee/ft/kinds/ftLuigi/ftluigi.c": "37eb9a89f60eaa86e8fb32740003c1b55f71e8818c723f35ee860f48f9fdd224",
+    "src/melee/ft/kinds/ftMario/ftmariostrings.c": "d9c9c9cd54fe012b657690ce9ff772dfc0f0375eaf71b9cdf32def328398f24a",
+    "src/melee/ft/kinds/ftMars/ftmars.c": "1817b4af9b614eeb6a8fd8e04c330e4fa8fd25efbd599a736595ec068202c748",
+    "src/melee/ft/kinds/ftMasterHand/ftmasterhand.c": "e5f4c6cd5f6eb15fca307a890d5bf6133c07933765c6e7d9f8ec9611ca718848",
+    "src/melee/ft/kinds/ftMewtwo/ftmewtwo.c": "5b4f9f401cbe90a28e53257133d8077a4ecf8dfc88a2224ed73bf359deb34c4c",
+    "src/melee/ft/kinds/ftNana/ftnana.c": "084c9d9240ebc417177267ec1d8eab7184be8c1cbab225ecfa3c0e5e4e0654d5",
+    "src/melee/ft/kinds/ftNess/ftness.c": "4f99bce97309d37a5e96bce98ed01715f42b4f7a48dfbaa3e64812dce41f60f5",
+    "src/melee/ft/kinds/ftPeach/ftpeach.c": "bb8e4ce756598e142bba59478c59d9834b1d54aa7dc4694cbaa8346c3db50d19",
+    "src/melee/ft/kinds/ftPichu/ftpichu.c": "35e3b48f4dbab78914261b0789213d4cdd5baf6fe5695a5a7ef93bc797119056",
+    "src/melee/ft/kinds/ftPikachu/ftpikachu.c": "15c9009b41e5f1141444f48d832764e467f807267c98476f8bc3498975a48eb8",
+    "src/melee/ft/kinds/ftPopo/ftpopo.c": "24b38ad1825839ba19cfe934c579a7f2a18ccf16ed76860138ca75de53e73f08",
+    "src/melee/ft/kinds/ftPurin/ftpurin.c": "79f6f832e578d9ecf51d5ef6de901a05739705335a425aa039252eb75c1b2e31",
+    "src/melee/ft/kinds/ftSamus/ftsamus.c": "4354a04f30d030426e3faf6790b6e5af10cd3db5aad320d63e161b2d179828db",
+    "src/melee/ft/kinds/ftSandbag/ftsandbag.c": "ea80301d93d1215cae5280923d8e65e204bd8cff9407b59ab005c81509cf894a",
+    "src/melee/ft/kinds/ftSeak/ftseak.c": "8e23fc0d0b07e115a3fb8ad53b0e5f88cb53d84fc50984f5e6b4518a7d68d346",
+    "src/melee/ft/kinds/ftYoshi/ftyoshi.c": "3ba47973c239e468c98826c8fb1b2e12293cd234c6762e70ca4c8a03d5c56213",
+    "src/melee/ft/kinds/ftZakoBoy/ftboy.c": "ead2df2fd93b9e3c0600d1c8cfa717382c97c22b4c63e47dacd7827e02fbd823",
+    "src/melee/ft/kinds/ftZakoGirl/ftgirl.c": "238e15059ddd1b77af4a49057bb6c3a17466d5a06016ef8eb8768de60a6db498",
+    "src/melee/ft/kinds/ftZelda/ftzelda.c": "497679f4371d4eb9a988fff4be0b5d0f678637f7c9f18a4ed8beb1da9e99f8a5"
+  }
+}

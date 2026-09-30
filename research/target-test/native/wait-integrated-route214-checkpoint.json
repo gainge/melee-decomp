@@ -1,0 +1,4528 @@
+{
+  "schema": "native-route214-checkpoint-v1",
+  "checkpoint": "retained route through aerial jump207, UpAir208 and target hit214",
+  "created_utc": "2026-09-28T23:33:04.156253+00:00",
+  "acceptance": {
+    "first_fighter_hit_qualified": true,
+    "later_fighter_hit_qualified": true,
+    "hitlag_release_qualified": true,
+    "landing_lcancel_qualified": true,
+    "retained_aerial_jump_upair_target214_qualified": true,
+    "upair_hitlag_entry214_qualified": true,
+    "upair_hitlag_release_qualified": false,
+    "normal_impact_emission_rng214_qualified": true,
+    "normal_impact_full_lifetime_qualified": false,
+    "successful_completion_qualified": false,
+    "whole_mvp_complete": false
+  },
+  "builds": {
+    "optimized": {
+      "executable": {
+        "path": "research/target-test/local/native-root-audits/route214-qualified-20260928T233245Z/optimized/scene-start-probe",
+        "sha256": "1aa4aafbb28159f7ae8fd579ebe7e2d2ebbfc01580f0885bea2e503368e9263e",
+        "size_bytes": 9264640
+      },
+      "build_report": {
+        "path": "research/target-test/local/native-root-audits/route214-qualified-20260928T233245Z/optimized/build-report.json",
+        "sha256": "e5dfc42521ba59c008d2edddd5e882116cc899c5ea74f9893b37e6a8a5558c7d",
+        "size_bytes": 909467
+      },
+      "verification": {
+        "path": "research/target-test/local/native-root-audits/route214-qualified-20260928T233245Z/optimized/integrated-route214-validation.json",
+        "sha256": "0907769401e670de9e7ea67b7c726b5381c2d755a3be3339f6029b6a36b5c156",
+        "size_bytes": 171987
+      },
+      "stdout": {
+        "path": "research/target-test/local/native-root-audits/route214-qualified-20260928T233245Z/optimized/integrated-route214.jsonl",
+        "sha256": "61322c25b4cfbd213f6b0092f70d2fb7b339011025e28ecb9d58f57502038582",
+        "size_bytes": 4515005
+      },
+      "main_compilation_units": 137,
+      "guard_count": 27,
+      "runtime": {
+        "executable": "build/native-route214/scene-start-probe",
+        "candidate": null,
+        "exit_code": 0,
+        "stderr": "",
+        "stdout_sha256": "61322c25b4cfbd213f6b0092f70d2fb7b339011025e28ecb9d58f57502038582",
+        "completed_tick_groups": 214,
+        "available_tick_states": 214,
+        "parse_errors": []
+      }
+    },
+    "asan_ubsan": {
+      "executable": {
+        "path": "research/target-test/local/native-root-audits/route214-qualified-20260928T233245Z/asan_ubsan/scene-start-probe",
+        "sha256": "b52b652c5687f0c3701df28061b6f85ca6f35b007f5e246f9bc2d945eedb3311",
+        "size_bytes": 16518792
+      },
+      "build_report": {
+        "path": "research/target-test/local/native-root-audits/route214-qualified-20260928T233245Z/asan_ubsan/build-report.json",
+        "sha256": "1f906e11d43e64e1a78fe2e5cbc0c40351b35943099e06c922e67f54accf44e1",
+        "size_bytes": 977928
+      },
+      "verification": {
+        "path": "research/target-test/local/native-root-audits/route214-qualified-20260928T233245Z/asan_ubsan/integrated-route214-validation.json",
+        "sha256": "f90af05248c8a86c8e6189b843583d85c9d28889a8539fb2d05c563487f23b45",
+        "size_bytes": 172013
+      },
+      "stdout": {
+        "path": "research/target-test/local/native-root-audits/route214-qualified-20260928T233245Z/asan_ubsan/integrated-route214.jsonl",
+        "sha256": "61322c25b4cfbd213f6b0092f70d2fb7b339011025e28ecb9d58f57502038582",
+        "size_bytes": 4515005
+      },
+      "main_compilation_units": 137,
+      "guard_count": 27,
+      "runtime": {
+        "executable": "build/native-route214-sanitize/scene-start-probe",
+        "candidate": null,
+        "exit_code": 0,
+        "stderr": "",
+        "stdout_sha256": "61322c25b4cfbd213f6b0092f70d2fb7b339011025e28ecb9d58f57502038582",
+        "completed_tick_groups": 214,
+        "available_tick_states": 214,
+        "parse_errors": []
+      }
+    }
+  },
+  "references": [
+    {
+      "path": "research/target-test/local/gdb-r21/projectile-hit-01/result.json",
+      "sha256": "5ebb23649e77c8a4ef243a484259c73c9599ca16e497b6e317ce3d0a979de600"
+    },
+    {
+      "path": "research/target-test/local/gdb-r21/projectile-hit-02/result.json",
+      "sha256": "92ce014bb5d8d8a3be0ed5561fe0537148e585ada563fcc18c1da2a3bb179f4f"
+    },
+    {
+      "path": "research/target-test/local/gdb-r21/movement-route-01/result.json",
+      "sha256": "9fa45b99a7bf839a83e15451edee5c3b10720154ca7c2e204e3ba9870048c4a8"
+    },
+    {
+      "path": "research/target-test/local/gdb-r21/movement-route-02/result.json",
+      "sha256": "07590e2fe4e0c9ae4ff535a56cae9b28ef9e1eb77802d9eae10ffd8f74ed32b1"
+    }
+  ],
+  "assets": {
+    "GrTPc.dat": "28e5f51396feca0d19e06f4628cc1a1bea85fbf3c9279c0848b33fcefc40ea82",
+    "ItCo.usd": "5d62efd6437149335b9eef87624ae1253ba7bb260fb08cbae04a3d9215eacd11",
+    "TyDatai.usd": "7e0eaf267000c2734d1ef47e718c923995dfb6cf8ab32ec4e4babc0a84fcca11",
+    "PdPm.dat": "240fc477461bcc20707be84c9cf82a465ed03cd080c6781cd5de6288102d94ea",
+    "PlCo.dat": "63841336337eb5a7366b06ccc60ea4bd37c3604ab56e19939d78b9aa9cdd234c",
+    "PlPc.dat": "b4683893f3face7492dfbb1141c0f17e8cb8a4cb9599657a4a997c462119f169",
+    "PlPcNr.dat": "1ef41aca56265468d34fafe146577637c2d01b4be0cc3aafe17253739509a3b9",
+    "PlPcAJ.dat": "62d4611039faba41fce2c938b9332d7a67b8c31ec24b91fa7901835ec198591d",
+    "IfAll.usd": "cd957f032b09cf3b80ff725f177525a387efddc264d76cb28581b5da69723929",
+    "EfCoData.dat": "996d78e2c0f4f550f968e2bd8f5e0d18fb8a7525f7e1cb7849a0c836bd7691c0",
+    "EfPkData.dat": "c3ff43701a2c7b6fa221e296ae094022437b7814e47fc53ef9f6edfab6cdd65e"
+  },
+  "packages": {
+    "startup.btt": "0aba72bfd215d913dc19302948723578ab636b3c23c08d1bf078a5de0c97aca6",
+    "status.btt": "303da250296f42b29331336222d91ce892ec20be3ae0e76223ec795ce99ae984",
+    "effect.btt": "79c8fcd59cac1e4a190c475d41ca5e754b30d831fa01bdb844bc7ec5232f67b7"
+  },
+  "controller_records": [
+    [
+      1,
+      0,
+      0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0
+    ],
+    [
+      85,
+      0,
+      0,
+      -0.987500011920929,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0
+    ],
+    [
+      87,
+      0,
+      2048,
+      -0.987500011920929,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0
+    ],
+    [
+      90,
+      0,
+      512,
+      0.2874999940395355,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0
+    ],
+    [
+      91,
+      0,
+      0,
+      1.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0
+    ],
+    [
+      105,
+      0,
+      0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0
+    ],
+    [
+      126,
+      0,
+      0,
+      0.0,
+      -1.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0
+    ],
+    [
+      127,
+      0,
+      0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0
+    ],
+    [
+      141,
+      0,
+      0,
+      1.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0
+    ],
+    [
+      147,
+      0,
+      2048,
+      -1.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0
+    ],
+    [
+      148,
+      0,
+      256,
+      0.2874999940395355,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0
+    ],
+    [
+      149,
+      0,
+      0,
+      -1.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0
+    ],
+    [
+      169,
+      0,
+      32,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0
+    ],
+    [
+      171,
+      0,
+      0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0
+    ],
+    [
+      177,
+      0,
+      0,
+      -1.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0
+    ],
+    [
+      185,
+      0,
+      2048,
+      -1.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0
+    ],
+    [
+      188,
+      0,
+      0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0
+    ],
+    [
+      205,
+      0,
+      0,
+      1.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0
+    ],
+    [
+      207,
+      0,
+      2048,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0
+    ],
+    [
+      208,
+      0,
+      256,
+      0.637499988079071,
+      0.762499988079071,
+      0.0,
+      0.0,
+      0.0,
+      0.0
+    ],
+    [
+      209,
+      0,
+      0,
+      1.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0
+    ]
+  ],
+  "controller_sha256": "11a992afc30bdb45ce35f77d070f716902f10b203728cf98eb1fc867ea904d07",
+  "calibrated_initial_seed": 749031168,
+  "core_comparisons": {
+    "projectile-hit-01": {
+      "required_ticks": 214,
+      "equal_complete_ticks": 214,
+      "equal_prefix_ticks": 214,
+      "first_divergence": null,
+      "first_divergence_by_field": {},
+      "fields": [
+        "position",
+        "velocity",
+        "animation",
+        "action",
+        "kind",
+        "stage",
+        "rng",
+        "input80",
+        "input_disabled",
+        "hud",
+        "phase",
+        "outcome",
+        "match_frames",
+        "timer_seconds",
+        "timer_subframes",
+        "counters0_8",
+        "targets"
+      ]
+    },
+    "projectile-hit-02": {
+      "required_ticks": 214,
+      "equal_complete_ticks": 214,
+      "equal_prefix_ticks": 214,
+      "first_divergence": null,
+      "first_divergence_by_field": {},
+      "fields": [
+        "position",
+        "velocity",
+        "animation",
+        "action",
+        "kind",
+        "stage",
+        "rng",
+        "input80",
+        "input_disabled",
+        "hud",
+        "phase",
+        "outcome",
+        "match_frames",
+        "timer_seconds",
+        "timer_subframes",
+        "counters0_8",
+        "targets"
+      ]
+    },
+    "movement-route-01": {
+      "required_ticks": 214,
+      "equal_complete_ticks": 214,
+      "equal_prefix_ticks": 214,
+      "first_divergence": null,
+      "first_divergence_by_field": {},
+      "fields": [
+        "position",
+        "velocity",
+        "animation",
+        "action",
+        "kind",
+        "stage",
+        "rng",
+        "input80",
+        "input_disabled",
+        "hud",
+        "phase",
+        "outcome",
+        "match_frames",
+        "timer_seconds",
+        "timer_subframes",
+        "counters0_8",
+        "targets"
+      ]
+    },
+    "movement-route-02": {
+      "required_ticks": 214,
+      "equal_complete_ticks": 214,
+      "equal_prefix_ticks": 214,
+      "first_divergence": null,
+      "first_divergence_by_field": {},
+      "fields": [
+        "position",
+        "velocity",
+        "animation",
+        "action",
+        "kind",
+        "stage",
+        "rng",
+        "input80",
+        "input_disabled",
+        "hud",
+        "phase",
+        "outcome",
+        "match_frames",
+        "timer_seconds",
+        "timer_subframes",
+        "counters0_8",
+        "targets"
+      ]
+    }
+  },
+  "geometry_comparisons": {
+    "projectile-hit-01": {
+      "required_retained_geometry_ticks": [
+        1,
+        85,
+        86,
+        87,
+        88,
+        89,
+        90,
+        91,
+        92,
+        93,
+        94,
+        95,
+        96,
+        97,
+        98,
+        99,
+        100,
+        101,
+        102,
+        103,
+        104,
+        105,
+        106,
+        107,
+        108,
+        109,
+        110,
+        111,
+        112,
+        113,
+        114,
+        115,
+        116,
+        117,
+        118,
+        119,
+        120,
+        121,
+        122,
+        123,
+        124,
+        125,
+        126,
+        127,
+        128,
+        129,
+        130,
+        131,
+        132,
+        133,
+        134,
+        135,
+        136,
+        137,
+        138,
+        139,
+        140,
+        141,
+        142,
+        143,
+        144,
+        145,
+        146,
+        147,
+        148,
+        149,
+        150,
+        151,
+        152,
+        153,
+        154,
+        155,
+        156,
+        157,
+        158,
+        159,
+        160,
+        161,
+        162,
+        163,
+        164,
+        165,
+        166,
+        167,
+        168,
+        169,
+        170,
+        171,
+        172,
+        173,
+        174,
+        175,
+        176,
+        177,
+        178,
+        179,
+        180
+      ],
+      "equal_geometry_ticks": 97,
+      "checked_field_count": 15749,
+      "first_divergence": null
+    },
+    "projectile-hit-02": {
+      "required_retained_geometry_ticks": [
+        1,
+        85,
+        86,
+        87,
+        88,
+        89,
+        90,
+        91,
+        92,
+        93,
+        94,
+        95,
+        96,
+        97,
+        98,
+        99,
+        100,
+        101,
+        102,
+        103,
+        104,
+        105,
+        106,
+        107,
+        108,
+        109,
+        110,
+        111,
+        112,
+        113,
+        114,
+        115,
+        116,
+        117,
+        118,
+        119,
+        120,
+        121,
+        122,
+        123,
+        124,
+        125,
+        126,
+        127,
+        128,
+        129,
+        130,
+        131,
+        132,
+        133,
+        134,
+        135,
+        136,
+        137,
+        138,
+        139,
+        140,
+        141,
+        142,
+        143,
+        144,
+        145,
+        146,
+        147,
+        148,
+        149,
+        150,
+        151,
+        152,
+        153,
+        154,
+        155,
+        156,
+        157,
+        158,
+        159,
+        160,
+        161,
+        162,
+        163,
+        164,
+        165,
+        166,
+        167,
+        168,
+        169,
+        170,
+        171,
+        172,
+        173,
+        174,
+        175,
+        176,
+        177,
+        178,
+        179,
+        180
+      ],
+      "equal_geometry_ticks": 97,
+      "checked_field_count": 15749,
+      "first_divergence": null
+    },
+    "movement-route-01": {
+      "required_retained_geometry_ticks": [
+        1,
+        85,
+        86,
+        87,
+        88,
+        89,
+        90,
+        91,
+        92,
+        93,
+        94,
+        95,
+        96,
+        97,
+        98,
+        99,
+        100,
+        101,
+        102,
+        103,
+        104,
+        105,
+        106,
+        107,
+        108,
+        109,
+        110,
+        111,
+        112,
+        113,
+        114,
+        115,
+        116,
+        117,
+        118,
+        119,
+        120,
+        121,
+        122,
+        123,
+        124,
+        125,
+        126,
+        127,
+        128,
+        129,
+        130,
+        131,
+        132,
+        133,
+        134,
+        135,
+        136,
+        137,
+        138,
+        139,
+        140,
+        141,
+        142,
+        143,
+        144,
+        145,
+        146,
+        147,
+        148,
+        149,
+        150,
+        151,
+        152,
+        153,
+        154,
+        155,
+        156,
+        157,
+        158,
+        159,
+        160,
+        161,
+        162,
+        163,
+        164,
+        165,
+        166,
+        167,
+        168,
+        169,
+        170,
+        171,
+        172,
+        173,
+        174,
+        175,
+        176,
+        177,
+        178,
+        179,
+        180
+      ],
+      "equal_geometry_ticks": 97,
+      "checked_field_count": 15749,
+      "first_divergence": null
+    },
+    "movement-route-02": {
+      "required_retained_geometry_ticks": [
+        1,
+        85,
+        86,
+        87,
+        88,
+        89,
+        90,
+        91,
+        92,
+        93,
+        94,
+        95,
+        96,
+        97,
+        98,
+        99,
+        100,
+        101,
+        102,
+        103,
+        104,
+        105,
+        106,
+        107,
+        108,
+        109,
+        110,
+        111,
+        112,
+        113,
+        114,
+        115,
+        116,
+        117,
+        118,
+        119,
+        120,
+        121,
+        122,
+        123,
+        124,
+        125,
+        126,
+        127,
+        128,
+        129,
+        130,
+        131,
+        132,
+        133,
+        134,
+        135,
+        136,
+        137,
+        138,
+        139,
+        140,
+        141,
+        142,
+        143,
+        144,
+        145,
+        146,
+        147,
+        148,
+        149,
+        150,
+        151,
+        152,
+        153,
+        154,
+        155,
+        156,
+        157,
+        158,
+        159,
+        160,
+        161,
+        162,
+        163,
+        164,
+        165,
+        166,
+        167,
+        168,
+        169,
+        170,
+        171,
+        172,
+        173,
+        174,
+        175,
+        176,
+        177,
+        178,
+        179,
+        180
+      ],
+      "equal_geometry_ticks": 97,
+      "checked_field_count": 15749,
+      "first_divergence": null
+    }
+  },
+  "fighter_collision": {
+    "reference_evidence": [
+      {
+        "event": {
+          "tick": 157,
+          "target_serial": 3,
+          "target_slot": 202,
+          "hit_index": 0,
+          "hurt_index": 0,
+          "damage_float_bits": "40000000",
+          "damage": 2,
+          "pending": 2,
+          "owner_player0": true,
+          "position": "c264f5ccc268daad3f5ecaf3",
+          "previous_position": "c264f5ccc268daad3f5ecaf3",
+          "hurt_coll_position": "c24d7976c262b02c3ee7d7b5",
+          "collision_distance": "3ece65c0"
+        },
+        "target_callback": {
+          "tick": 157,
+          "creation_serial": 3,
+          "slot": 202,
+          "from_targets": "000a0009",
+          "to_targets": "000a0008",
+          "position": "c2340000c25c000000000000"
+        },
+        "victim_insertions": [
+          0,
+          1
+        ],
+        "lifetime_order": [
+          "item_destroy_requested",
+          "item_userdata_free",
+          "gobj_unlinked_free"
+        ],
+        "damage_geometry_qualification": "hit0 successful contact captured at lbColl_80008688 immediately before it_802703E8 damage accumulation; original source preserves geometry until F9AC append; pending is source-derived first damage accumulation",
+        "ledger_window": [
+          154,
+          180
+        ],
+        "allocations_in_ledger_window": 0,
+        "address_reuse_observed": false
+      },
+      {
+        "event": {
+          "tick": 168,
+          "target_serial": 9,
+          "target_slot": 208,
+          "hit_index": 1,
+          "hurt_index": 0,
+          "damage_float_bits": "40000000",
+          "damage": 2,
+          "pending": 2,
+          "owner_player0": true,
+          "position": "c28a338cc24c8be8bf0c0130",
+          "previous_position": "c2887f15c24ec763bf1b3363",
+          "hurt_coll_position": "c2942055c242f524be988559",
+          "collision_distance": "3e0e73c0"
+        },
+        "victim_insertions": [
+          0,
+          1
+        ],
+        "lifetime_order": [
+          "item_destroy_requested",
+          "item_userdata_free",
+          "gobj_unlinked_free"
+        ],
+        "selection_proof": {
+          "kind": "original-source-and-DOL-contract",
+          "group_insertion_order": [
+            0,
+            1
+          ],
+          "stored_overlap_bits": [
+            "c01df5f0",
+            "3e0e73c0"
+          ],
+          "selected_hit_index": 1,
+          "predicate": "Ascending it_802703E8; lbColl_80006E58 returns false for negative overlap and true for positive overlap; grouped insertion writes no contact geometry."
+        },
+        "qualification": "Winning hit1 and F9AC geometry/pending are source-contract-derived from original predicate and pre-grouped-insertion snapshots; no direct guest F9AC pointer snapshot."
+      }
+    ],
+    "native_events": [
+      {
+        "tick": 157,
+        "target_serial": 3,
+        "target_slot": 202,
+        "hit_index": 0,
+        "hurt_index": 0,
+        "damage_float_bits": "40000000",
+        "damage": 2,
+        "pending": 2,
+        "owner_player0": true,
+        "position": "c264f5ccc268daad3f5ecaf3",
+        "previous_position": "c264f5ccc268daad3f5ecaf3",
+        "hurt_coll_position": "c24d7976c262b02c3ee7d7b5",
+        "collision_distance": "3ece65c0"
+      },
+      {
+        "tick": 168,
+        "target_serial": 9,
+        "target_slot": 208,
+        "hit_index": 1,
+        "hurt_index": 0,
+        "damage_float_bits": "40000000",
+        "damage": 2,
+        "pending": 2,
+        "owner_player0": true,
+        "position": "c28a338cc24c8be8bf0c0130",
+        "previous_position": "c2887f15c24ec763bf1b3363",
+        "hurt_coll_position": "c2942055c242f524be988559",
+        "collision_distance": "3e0e73c0"
+      },
+      {
+        "tick": 214,
+        "source_motion_id": 68,
+        "target_serial": 4,
+        "target_slot": 203,
+        "owner_player0": true
+      }
+    ],
+    "first_divergence": null
+  },
+  "movement_and_landing": {
+    "required_ticks": 214,
+    "checked_field_count": 1070,
+    "first_divergence": null,
+    "reference_boundaries": [
+      {
+        "tick": 170,
+        "damage_percent": "40800000",
+        "hitlag_frames": "3f800000",
+        "scale": "3f8000003f8000003f800000",
+        "l_cancel_timer": 0,
+        "anim_rate": "4089999a"
+      },
+      {
+        "tick": 171,
+        "damage_percent": "40800000",
+        "hitlag_frames": "00000000",
+        "scale": "3f8000003f8000003f800000",
+        "l_cancel_timer": 1,
+        "anim_rate": "4089999a"
+      },
+      {
+        "tick": 172,
+        "damage_percent": "40800000",
+        "hitlag_frames": "00000000",
+        "scale": "3f8000003f8000003f800000",
+        "l_cancel_timer": 2,
+        "anim_rate": "4089999a"
+      },
+      {
+        "tick": 173,
+        "damage_percent": "40800000",
+        "hitlag_frames": "00000000",
+        "scale": "3f8000003f8000003f800000",
+        "l_cancel_timer": 3,
+        "anim_rate": "4089999a"
+      },
+      {
+        "tick": 174,
+        "damage_percent": "40800000",
+        "hitlag_frames": "00000000",
+        "scale": "3f8000003f8000003f800000",
+        "l_cancel_timer": 4,
+        "anim_rate": "4089999a"
+      },
+      {
+        "tick": 175,
+        "damage_percent": "40800000",
+        "hitlag_frames": "00000000",
+        "scale": "3f8000003f8000003f800000",
+        "l_cancel_timer": 5,
+        "anim_rate": "4089999a"
+      },
+      {
+        "tick": 176,
+        "damage_percent": "40800000",
+        "hitlag_frames": "00000000",
+        "scale": "3f8000003f8000003f800000",
+        "l_cancel_timer": 6,
+        "anim_rate": "4089999a"
+      },
+      {
+        "tick": 177,
+        "damage_percent": "40800000",
+        "hitlag_frames": "00000000",
+        "scale": "3f8000003f8000003f800000",
+        "l_cancel_timer": 7,
+        "anim_rate": "3f800000"
+      },
+      {
+        "tick": 178,
+        "damage_percent": "40800000",
+        "hitlag_frames": "00000000",
+        "scale": "3f8000003f8000003f800000",
+        "l_cancel_timer": 8,
+        "anim_rate": "3f800000"
+      },
+      {
+        "tick": 179,
+        "damage_percent": "40800000",
+        "hitlag_frames": "00000000",
+        "scale": "3f8000003f8000003f800000",
+        "l_cancel_timer": 9,
+        "anim_rate": "3f800000"
+      },
+      {
+        "tick": 180,
+        "damage_percent": "40800000",
+        "hitlag_frames": "00000000",
+        "scale": "3f8000003f8000003f800000",
+        "l_cancel_timer": 10,
+        "anim_rate": "3f800000"
+      },
+      {
+        "tick": 181,
+        "damage_percent": "40800000",
+        "hitlag_frames": "00000000",
+        "scale": "3f8000003f8000003f800000",
+        "l_cancel_timer": 11,
+        "anim_rate": "3f800000"
+      },
+      {
+        "tick": 182,
+        "damage_percent": "40800000",
+        "hitlag_frames": "00000000",
+        "scale": "3f8000003f8000003f800000",
+        "l_cancel_timer": 12,
+        "anim_rate": "3f800000"
+      },
+      {
+        "tick": 183,
+        "damage_percent": "40800000",
+        "hitlag_frames": "00000000",
+        "scale": "3f8000003f8000003f800000",
+        "l_cancel_timer": 13,
+        "anim_rate": "3f800000"
+      },
+      {
+        "tick": 184,
+        "damage_percent": "40800000",
+        "hitlag_frames": "00000000",
+        "scale": "3f8000003f8000003f800000",
+        "l_cancel_timer": 14,
+        "anim_rate": "3f800000"
+      },
+      {
+        "tick": 185,
+        "damage_percent": "40800000",
+        "hitlag_frames": "00000000",
+        "scale": "3f8000003f8000003f800000",
+        "l_cancel_timer": 15,
+        "anim_rate": "3f800000"
+      },
+      {
+        "tick": 186,
+        "damage_percent": "40800000",
+        "hitlag_frames": "00000000",
+        "scale": "3f8000003f8000003f800000",
+        "l_cancel_timer": 16,
+        "anim_rate": "3f800000"
+      },
+      {
+        "tick": 187,
+        "damage_percent": "40800000",
+        "hitlag_frames": "00000000",
+        "scale": "3f8000003f8000003f800000",
+        "l_cancel_timer": 17,
+        "anim_rate": "3f800000"
+      },
+      {
+        "tick": 188,
+        "damage_percent": "40800000",
+        "hitlag_frames": "00000000",
+        "scale": "3f8000003f8000003f800000",
+        "l_cancel_timer": 18,
+        "anim_rate": "3f800000"
+      },
+      {
+        "tick": 189,
+        "damage_percent": "40800000",
+        "hitlag_frames": "00000000",
+        "scale": "3f8000003f8000003f800000",
+        "l_cancel_timer": 19,
+        "anim_rate": "3f800000"
+      },
+      {
+        "tick": 190,
+        "damage_percent": "40800000",
+        "hitlag_frames": "00000000",
+        "scale": "3f8000003f8000003f800000",
+        "l_cancel_timer": 20,
+        "anim_rate": "3f800000"
+      },
+      {
+        "tick": 191,
+        "damage_percent": "40800000",
+        "hitlag_frames": "00000000",
+        "scale": "3f8000003f8000003f800000",
+        "l_cancel_timer": 21,
+        "anim_rate": "3f800000"
+      },
+      {
+        "tick": 192,
+        "damage_percent": "40800000",
+        "hitlag_frames": "00000000",
+        "scale": "3f8000003f8000003f800000",
+        "l_cancel_timer": 22,
+        "anim_rate": "3f800000"
+      },
+      {
+        "tick": 193,
+        "damage_percent": "40800000",
+        "hitlag_frames": "00000000",
+        "scale": "3f8000003f8000003f800000",
+        "l_cancel_timer": 23,
+        "anim_rate": "3f800000"
+      },
+      {
+        "tick": 194,
+        "damage_percent": "40800000",
+        "hitlag_frames": "00000000",
+        "scale": "3f8000003f8000003f800000",
+        "l_cancel_timer": 24,
+        "anim_rate": "3f800000"
+      },
+      {
+        "tick": 195,
+        "damage_percent": "40800000",
+        "hitlag_frames": "00000000",
+        "scale": "3f8000003f8000003f800000",
+        "l_cancel_timer": 25,
+        "anim_rate": "3f800000"
+      },
+      {
+        "tick": 196,
+        "damage_percent": "40800000",
+        "hitlag_frames": "00000000",
+        "scale": "3f8000003f8000003f800000",
+        "l_cancel_timer": 26,
+        "anim_rate": "3f800000"
+      },
+      {
+        "tick": 197,
+        "damage_percent": "40800000",
+        "hitlag_frames": "00000000",
+        "scale": "3f8000003f8000003f800000",
+        "l_cancel_timer": 27,
+        "anim_rate": "3f800000"
+      },
+      {
+        "tick": 198,
+        "damage_percent": "40800000",
+        "hitlag_frames": "00000000",
+        "scale": "3f8000003f8000003f800000",
+        "l_cancel_timer": 28,
+        "anim_rate": "3f800000"
+      },
+      {
+        "tick": 199,
+        "damage_percent": "40800000",
+        "hitlag_frames": "00000000",
+        "scale": "3f8000003f8000003f800000",
+        "l_cancel_timer": 29,
+        "anim_rate": "3f800000"
+      },
+      {
+        "tick": 200,
+        "damage_percent": "40800000",
+        "hitlag_frames": "00000000",
+        "scale": "3f8000003f8000003f800000",
+        "l_cancel_timer": 30,
+        "anim_rate": "3f800000"
+      },
+      {
+        "tick": 201,
+        "damage_percent": "40800000",
+        "hitlag_frames": "00000000",
+        "scale": "3f8000003f8000003f800000",
+        "l_cancel_timer": 31,
+        "anim_rate": "3f800000"
+      },
+      {
+        "tick": 202,
+        "damage_percent": "40800000",
+        "hitlag_frames": "00000000",
+        "scale": "3f8000003f8000003f800000",
+        "l_cancel_timer": 32,
+        "anim_rate": "3f800000"
+      },
+      {
+        "tick": 203,
+        "damage_percent": "40800000",
+        "hitlag_frames": "00000000",
+        "scale": "3f8000003f8000003f800000",
+        "l_cancel_timer": 33,
+        "anim_rate": "3f800000"
+      },
+      {
+        "tick": 204,
+        "damage_percent": "40800000",
+        "hitlag_frames": "00000000",
+        "scale": "3f8000003f8000003f800000",
+        "l_cancel_timer": 34,
+        "anim_rate": "3f800000"
+      },
+      {
+        "tick": 205,
+        "damage_percent": "40800000",
+        "hitlag_frames": "00000000",
+        "scale": "3f8000003f8000003f800000",
+        "l_cancel_timer": 35,
+        "anim_rate": "3f800000"
+      },
+      {
+        "tick": 206,
+        "damage_percent": "40800000",
+        "hitlag_frames": "00000000",
+        "scale": "3f8000003f8000003f800000",
+        "l_cancel_timer": 36,
+        "anim_rate": "3f800000"
+      },
+      {
+        "tick": 207,
+        "damage_percent": "40800000",
+        "hitlag_frames": "00000000",
+        "scale": "3f8000003f8000003f800000",
+        "l_cancel_timer": 37,
+        "anim_rate": "3f800000"
+      },
+      {
+        "tick": 208,
+        "damage_percent": "40800000",
+        "hitlag_frames": "00000000",
+        "scale": "3f8000003f8000003f800000",
+        "l_cancel_timer": 38,
+        "anim_rate": "3f800000"
+      },
+      {
+        "tick": 209,
+        "damage_percent": "40800000",
+        "hitlag_frames": "00000000",
+        "scale": "3f8000003f8000003f800000",
+        "l_cancel_timer": 39,
+        "anim_rate": "3f800000"
+      },
+      {
+        "tick": 210,
+        "damage_percent": "40800000",
+        "hitlag_frames": "00000000",
+        "scale": "3f8000003f8000003f800000",
+        "l_cancel_timer": 40,
+        "anim_rate": "3f800000"
+      },
+      {
+        "tick": 211,
+        "damage_percent": "40800000",
+        "hitlag_frames": "00000000",
+        "scale": "3f8000003f8000003f800000",
+        "l_cancel_timer": 41,
+        "anim_rate": "3f800000"
+      },
+      {
+        "tick": 212,
+        "damage_percent": "40800000",
+        "hitlag_frames": "00000000",
+        "scale": "3f8000003f8000003f800000",
+        "l_cancel_timer": 42,
+        "anim_rate": "3f800000"
+      },
+      {
+        "tick": 213,
+        "damage_percent": "40800000",
+        "hitlag_frames": "00000000",
+        "scale": "3f8000003f8000003f800000",
+        "l_cancel_timer": 43,
+        "anim_rate": "3f800000"
+      },
+      {
+        "tick": 214,
+        "damage_percent": "40800000",
+        "hitlag_frames": "40800000",
+        "scale": "3f8000003f8000003f800000",
+        "l_cancel_timer": 44,
+        "anim_rate": "3f800000"
+      }
+    ],
+    "previous188_movement_proof": {
+      "required_ticks": 188,
+      "checked_field_count": 940,
+      "first_divergence": null,
+      "reference_boundaries": [
+        {
+          "tick": 170,
+          "damage_percent": "40800000",
+          "hitlag_frames": "3f800000",
+          "scale": "3f8000003f8000003f800000",
+          "l_cancel_timer": 0,
+          "anim_rate": "4089999a"
+        },
+        {
+          "tick": 171,
+          "damage_percent": "40800000",
+          "hitlag_frames": "00000000",
+          "scale": "3f8000003f8000003f800000",
+          "l_cancel_timer": 1,
+          "anim_rate": "4089999a"
+        },
+        {
+          "tick": 172,
+          "damage_percent": "40800000",
+          "hitlag_frames": "00000000",
+          "scale": "3f8000003f8000003f800000",
+          "l_cancel_timer": 2,
+          "anim_rate": "4089999a"
+        },
+        {
+          "tick": 173,
+          "damage_percent": "40800000",
+          "hitlag_frames": "00000000",
+          "scale": "3f8000003f8000003f800000",
+          "l_cancel_timer": 3,
+          "anim_rate": "4089999a"
+        },
+        {
+          "tick": 174,
+          "damage_percent": "40800000",
+          "hitlag_frames": "00000000",
+          "scale": "3f8000003f8000003f800000",
+          "l_cancel_timer": 4,
+          "anim_rate": "4089999a"
+        },
+        {
+          "tick": 175,
+          "damage_percent": "40800000",
+          "hitlag_frames": "00000000",
+          "scale": "3f8000003f8000003f800000",
+          "l_cancel_timer": 5,
+          "anim_rate": "4089999a"
+        },
+        {
+          "tick": 176,
+          "damage_percent": "40800000",
+          "hitlag_frames": "00000000",
+          "scale": "3f8000003f8000003f800000",
+          "l_cancel_timer": 6,
+          "anim_rate": "4089999a"
+        },
+        {
+          "tick": 177,
+          "damage_percent": "40800000",
+          "hitlag_frames": "00000000",
+          "scale": "3f8000003f8000003f800000",
+          "l_cancel_timer": 7,
+          "anim_rate": "3f800000"
+        },
+        {
+          "tick": 178,
+          "damage_percent": "40800000",
+          "hitlag_frames": "00000000",
+          "scale": "3f8000003f8000003f800000",
+          "l_cancel_timer": 8,
+          "anim_rate": "3f800000"
+        },
+        {
+          "tick": 179,
+          "damage_percent": "40800000",
+          "hitlag_frames": "00000000",
+          "scale": "3f8000003f8000003f800000",
+          "l_cancel_timer": 9,
+          "anim_rate": "3f800000"
+        },
+        {
+          "tick": 180,
+          "damage_percent": "40800000",
+          "hitlag_frames": "00000000",
+          "scale": "3f8000003f8000003f800000",
+          "l_cancel_timer": 10,
+          "anim_rate": "3f800000"
+        },
+        {
+          "tick": 181,
+          "damage_percent": "40800000",
+          "hitlag_frames": "00000000",
+          "scale": "3f8000003f8000003f800000",
+          "l_cancel_timer": 11,
+          "anim_rate": "3f800000"
+        },
+        {
+          "tick": 182,
+          "damage_percent": "40800000",
+          "hitlag_frames": "00000000",
+          "scale": "3f8000003f8000003f800000",
+          "l_cancel_timer": 12,
+          "anim_rate": "3f800000"
+        },
+        {
+          "tick": 183,
+          "damage_percent": "40800000",
+          "hitlag_frames": "00000000",
+          "scale": "3f8000003f8000003f800000",
+          "l_cancel_timer": 13,
+          "anim_rate": "3f800000"
+        },
+        {
+          "tick": 184,
+          "damage_percent": "40800000",
+          "hitlag_frames": "00000000",
+          "scale": "3f8000003f8000003f800000",
+          "l_cancel_timer": 14,
+          "anim_rate": "3f800000"
+        },
+        {
+          "tick": 185,
+          "damage_percent": "40800000",
+          "hitlag_frames": "00000000",
+          "scale": "3f8000003f8000003f800000",
+          "l_cancel_timer": 15,
+          "anim_rate": "3f800000"
+        },
+        {
+          "tick": 186,
+          "damage_percent": "40800000",
+          "hitlag_frames": "00000000",
+          "scale": "3f8000003f8000003f800000",
+          "l_cancel_timer": 16,
+          "anim_rate": "3f800000"
+        },
+        {
+          "tick": 187,
+          "damage_percent": "40800000",
+          "hitlag_frames": "00000000",
+          "scale": "3f8000003f8000003f800000",
+          "l_cancel_timer": 17,
+          "anim_rate": "3f800000"
+        },
+        {
+          "tick": 188,
+          "damage_percent": "40800000",
+          "hitlag_frames": "00000000",
+          "scale": "3f8000003f8000003f800000",
+          "l_cancel_timer": 18,
+          "anim_rate": "3f800000"
+        }
+      ],
+      "previous171_movement_proof": {
+        "required_ticks": 171,
+        "checked_field_count": 855,
+        "first_divergence": null,
+        "reference_boundaries": [
+          {
+            "tick": 161,
+            "damage_percent": "40000000",
+            "hitlag_frames": "00000000",
+            "scale": "3f8000003f8000003f800000",
+            "l_cancel_timer": 255,
+            "anim_rate": "3f800000"
+          },
+          {
+            "tick": 162,
+            "damage_percent": "40000000",
+            "hitlag_frames": "00000000",
+            "scale": "3f8000003f8000003f800000",
+            "l_cancel_timer": 255,
+            "anim_rate": "3f800000"
+          },
+          {
+            "tick": 163,
+            "damage_percent": "40400000",
+            "hitlag_frames": "00000000",
+            "scale": "3f8000003f8000003f800000",
+            "l_cancel_timer": 255,
+            "anim_rate": "3f800000"
+          },
+          {
+            "tick": 164,
+            "damage_percent": "40400000",
+            "hitlag_frames": "00000000",
+            "scale": "3f8000003f8000003f800000",
+            "l_cancel_timer": 255,
+            "anim_rate": "3f800000"
+          },
+          {
+            "tick": 165,
+            "damage_percent": "40400000",
+            "hitlag_frames": "00000000",
+            "scale": "3f8000003f8000003f800000",
+            "l_cancel_timer": 255,
+            "anim_rate": "3f800000"
+          },
+          {
+            "tick": 166,
+            "damage_percent": "40400000",
+            "hitlag_frames": "00000000",
+            "scale": "3f8000003f8000003f800000",
+            "l_cancel_timer": 255,
+            "anim_rate": "3f800000"
+          },
+          {
+            "tick": 167,
+            "damage_percent": "40800000",
+            "hitlag_frames": "00000000",
+            "scale": "3f8000003f8000003f800000",
+            "l_cancel_timer": 255,
+            "anim_rate": "3f800000"
+          },
+          {
+            "tick": 168,
+            "damage_percent": "40800000",
+            "hitlag_frames": "40400000",
+            "scale": "3f8000003f8000003f800000",
+            "l_cancel_timer": 255,
+            "anim_rate": "3f800000"
+          },
+          {
+            "tick": 169,
+            "damage_percent": "40800000",
+            "hitlag_frames": "40000000",
+            "scale": "3f8000003f8000003f800000",
+            "l_cancel_timer": 0,
+            "anim_rate": "3f800000"
+          },
+          {
+            "tick": 170,
+            "damage_percent": "40800000",
+            "hitlag_frames": "3f800000",
+            "scale": "3f8000003f8000003f800000",
+            "l_cancel_timer": 0,
+            "anim_rate": "4089999a"
+          },
+          {
+            "tick": 171,
+            "damage_percent": "40800000",
+            "hitlag_frames": "00000000",
+            "scale": "3f8000003f8000003f800000",
+            "l_cancel_timer": 1,
+            "anim_rate": "4089999a"
+          }
+        ],
+        "freeze_ticks": [
+          169
+        ],
+        "landing_transition_tick": 170,
+        "release_tick": 171
+      },
+      "reference_jump188": {
+        "action": 25,
+        "submotion": 16,
+        "velocity_y": "40266666"
+      }
+    },
+    "reference_jump188": {
+      "action": 25,
+      "submotion": 16,
+      "velocity_y": "40266666"
+    }
+  },
+  "target_callback_comparisons": {
+    "projectile-hit-01": {
+      "reference_callback_evidence": [
+        {
+          "tick": 150,
+          "target_slot": 199,
+          "remaining_before": 10,
+          "remaining_after": 9,
+          "item": {
+            "kind": 209,
+            "creation_serial": 0,
+            "motion": 0,
+            "position": "42200000c278000000000000",
+            "self_velocity": "000000000000000000000000",
+            "facing": "00000000",
+            "scale": "3f800000",
+            "hurt_indices": [
+              0
+            ],
+            "hurt0.state": 0,
+            "hurt0.a_offset": "000000000000000000000000",
+            "hurt0.b_offset": "000000000000000000000000",
+            "hurt0.scale": "40d33333",
+            "hurt0.skip_update_pos": true,
+            "hurt0.root_alias": true,
+            "hurt0.a_position": "42200000c278000000000000",
+            "hurt0.b_position": "42200000c278000000000000"
+          },
+          "evidence": {
+            "entry_index": 0,
+            "updated_index": 1,
+            "callback_pc": "802d85f4",
+            "updated_pc": "802d8604",
+            "snapshot_event_range": [
+              43760,
+              43768
+            ]
+          }
+        },
+        {
+          "tick": 157,
+          "target_slot": 202,
+          "remaining_before": 9,
+          "remaining_after": 8,
+          "item": {
+            "kind": 209,
+            "creation_serial": 3,
+            "motion": 0,
+            "position": "c2340000c25c000000000000",
+            "self_velocity": "000000000000000000000000",
+            "facing": "00000000",
+            "scale": "3f800000",
+            "hurt_indices": [
+              0
+            ],
+            "hurt0.state": 0,
+            "hurt0.a_offset": "000000000000000000000000",
+            "hurt0.b_offset": "000000000000000000000000",
+            "hurt0.scale": "40d33333",
+            "hurt0.skip_update_pos": true,
+            "hurt0.root_alias": true,
+            "hurt0.a_position": "c2340000c25c000000000000",
+            "hurt0.b_position": "c2340000c25c000000000000"
+          },
+          "evidence": {
+            "entry_index": 2,
+            "updated_index": 3,
+            "callback_pc": "802d85f4",
+            "updated_pc": "802d8604",
+            "snapshot_event_range": [
+              138530,
+              138538
+            ]
+          }
+        },
+        {
+          "tick": 168,
+          "target_slot": 208,
+          "remaining_before": 8,
+          "remaining_after": 7,
+          "item": {
+            "kind": 209,
+            "creation_serial": 9,
+            "motion": 0,
+            "position": "c2a00000c2377c6200000000",
+            "self_velocity": "000000000000000000000000",
+            "facing": "00000000",
+            "scale": "3f800000",
+            "hurt_indices": [
+              0
+            ],
+            "hurt0.state": 0,
+            "hurt0.a_offset": "000000000000000000000000",
+            "hurt0.b_offset": "000000000000000000000000",
+            "hurt0.scale": "40d33333",
+            "hurt0.skip_update_pos": true,
+            "hurt0.root_alias": true,
+            "hurt0.a_position": "c2a00000c2377c6200000000",
+            "hurt0.b_position": "c2a00000c2377c6200000000"
+          },
+          "evidence": {
+            "entry_index": 4,
+            "updated_index": 5,
+            "callback_pc": "802d85f4",
+            "updated_pc": "802d8604",
+            "snapshot_event_range": [
+              168726,
+              168734
+            ]
+          }
+        },
+        {
+          "tick": 214,
+          "target_slot": 203,
+          "remaining_before": 7,
+          "remaining_after": 6,
+          "item": {
+            "kind": 209,
+            "creation_serial": 4,
+            "motion": 0,
+            "position": "c3020000419fffff00000000",
+            "self_velocity": "000000000000000000000000",
+            "facing": "00000000",
+            "scale": "3f800000",
+            "hurt_indices": [
+              0
+            ],
+            "hurt0.state": 0,
+            "hurt0.a_offset": "000000000000000000000000",
+            "hurt0.b_offset": "000000000000000000000000",
+            "hurt0.scale": "40d33333",
+            "hurt0.skip_update_pos": true,
+            "hurt0.root_alias": true,
+            "hurt0.a_position": "c3020000419fffff00000000",
+            "hurt0.b_position": "c3020000419fffff00000000"
+          },
+          "evidence": {
+            "entry_index": 6,
+            "updated_index": 7,
+            "callback_pc": "802d85f4",
+            "updated_pc": "802d8604",
+            "snapshot_event_range": [
+              194562,
+              194570
+            ]
+          }
+        }
+      ],
+      "native_callback_projection": [
+        {
+          "tick": 150,
+          "target_slot": 199,
+          "remaining_before": 10,
+          "remaining_after": 9,
+          "item": {
+            "kind": 209,
+            "creation_serial": 0,
+            "motion": 0,
+            "position": "42200000c278000000000000",
+            "self_velocity": "000000000000000000000000",
+            "active_hit_indices": [],
+            "hurt_indices": [
+              0
+            ],
+            "hurt0.state": 0,
+            "hurt0.a_offset": "000000000000000000000000",
+            "hurt0.b_offset": "000000000000000000000000",
+            "hurt0.scale": "40d33333",
+            "hurt0.a_position": "42200000c278000000000000",
+            "hurt0.b_position": "42200000c278000000000000",
+            "hurt0.skip_update_pos": true,
+            "hurt0.root_alias": true,
+            "facing": "00000000",
+            "scale": "3f800000"
+          }
+        },
+        {
+          "tick": 157,
+          "target_slot": 202,
+          "remaining_before": 9,
+          "remaining_after": 8,
+          "item": {
+            "kind": 209,
+            "creation_serial": 3,
+            "motion": 0,
+            "position": "c2340000c25c000000000000",
+            "self_velocity": "000000000000000000000000",
+            "active_hit_indices": [],
+            "hurt_indices": [
+              0
+            ],
+            "hurt0.state": 0,
+            "hurt0.a_offset": "000000000000000000000000",
+            "hurt0.b_offset": "000000000000000000000000",
+            "hurt0.scale": "40d33333",
+            "hurt0.a_position": "c2340000c25c000000000000",
+            "hurt0.b_position": "c2340000c25c000000000000",
+            "hurt0.skip_update_pos": true,
+            "hurt0.root_alias": true,
+            "facing": "00000000",
+            "scale": "3f800000"
+          }
+        },
+        {
+          "tick": 168,
+          "target_slot": 208,
+          "remaining_before": 8,
+          "remaining_after": 7,
+          "item": {
+            "kind": 209,
+            "creation_serial": 9,
+            "motion": 0,
+            "position": "c2a00000c2377c6200000000",
+            "self_velocity": "000000000000000000000000",
+            "active_hit_indices": [],
+            "hurt_indices": [
+              0
+            ],
+            "hurt0.state": 0,
+            "hurt0.a_offset": "000000000000000000000000",
+            "hurt0.b_offset": "000000000000000000000000",
+            "hurt0.scale": "40d33333",
+            "hurt0.a_position": "c2a00000c2377c6200000000",
+            "hurt0.b_position": "c2a00000c2377c6200000000",
+            "hurt0.skip_update_pos": true,
+            "hurt0.root_alias": true,
+            "facing": "00000000",
+            "scale": "3f800000"
+          }
+        },
+        {
+          "tick": 214,
+          "target_slot": 203,
+          "remaining_before": 7,
+          "remaining_after": 6,
+          "item": {
+            "kind": 209,
+            "creation_serial": 4,
+            "motion": 0,
+            "position": "c3020000419fffff00000000",
+            "self_velocity": "000000000000000000000000",
+            "active_hit_indices": [],
+            "hurt_indices": [
+              0
+            ],
+            "hurt0.state": 0,
+            "hurt0.a_offset": "000000000000000000000000",
+            "hurt0.b_offset": "000000000000000000000000",
+            "hurt0.scale": "40d33333",
+            "hurt0.a_position": "c3020000419fffff00000000",
+            "hurt0.b_position": "c3020000419fffff00000000",
+            "hurt0.skip_update_pos": true,
+            "hurt0.root_alias": true,
+            "facing": "00000000",
+            "scale": "3f800000"
+          }
+        }
+      ],
+      "checked_field_count": 84,
+      "retirement214": {
+        "removed": [
+          [
+            209,
+            4
+          ]
+        ],
+        "remaining_native_inventory": [
+          [
+            209,
+            1
+          ],
+          [
+            209,
+            2
+          ],
+          [
+            209,
+            5
+          ],
+          [
+            209,
+            6
+          ],
+          [
+            209,
+            7
+          ],
+          [
+            209,
+            8
+          ]
+        ],
+        "qualification": "Native inventory invariant linked to the direct target callback identity/count; no retained full214 inventory snapshot."
+      },
+      "first_divergence": null,
+      "qualification": "Direct retained target-only callback headers/hurt coordinates and count updates; no214 fighter capsule, winning hit, damage float, pending word or contact geometry oracle."
+    },
+    "projectile-hit-02": {
+      "reference_callback_evidence": [
+        {
+          "tick": 150,
+          "target_slot": 199,
+          "remaining_before": 10,
+          "remaining_after": 9,
+          "item": {
+            "kind": 209,
+            "creation_serial": 0,
+            "motion": 0,
+            "position": "42200000c278000000000000",
+            "self_velocity": "000000000000000000000000",
+            "facing": "00000000",
+            "scale": "3f800000",
+            "hurt_indices": [
+              0
+            ],
+            "hurt0.state": 0,
+            "hurt0.a_offset": "000000000000000000000000",
+            "hurt0.b_offset": "000000000000000000000000",
+            "hurt0.scale": "40d33333",
+            "hurt0.skip_update_pos": true,
+            "hurt0.root_alias": true,
+            "hurt0.a_position": "42200000c278000000000000",
+            "hurt0.b_position": "42200000c278000000000000"
+          },
+          "evidence": {
+            "entry_index": 0,
+            "updated_index": 1,
+            "callback_pc": "802d85f4",
+            "updated_pc": "802d8604",
+            "snapshot_event_range": [
+              43760,
+              43768
+            ]
+          }
+        },
+        {
+          "tick": 157,
+          "target_slot": 202,
+          "remaining_before": 9,
+          "remaining_after": 8,
+          "item": {
+            "kind": 209,
+            "creation_serial": 3,
+            "motion": 0,
+            "position": "c2340000c25c000000000000",
+            "self_velocity": "000000000000000000000000",
+            "facing": "00000000",
+            "scale": "3f800000",
+            "hurt_indices": [
+              0
+            ],
+            "hurt0.state": 0,
+            "hurt0.a_offset": "000000000000000000000000",
+            "hurt0.b_offset": "000000000000000000000000",
+            "hurt0.scale": "40d33333",
+            "hurt0.skip_update_pos": true,
+            "hurt0.root_alias": true,
+            "hurt0.a_position": "c2340000c25c000000000000",
+            "hurt0.b_position": "c2340000c25c000000000000"
+          },
+          "evidence": {
+            "entry_index": 2,
+            "updated_index": 3,
+            "callback_pc": "802d85f4",
+            "updated_pc": "802d8604",
+            "snapshot_event_range": [
+              138530,
+              138538
+            ]
+          }
+        },
+        {
+          "tick": 168,
+          "target_slot": 208,
+          "remaining_before": 8,
+          "remaining_after": 7,
+          "item": {
+            "kind": 209,
+            "creation_serial": 9,
+            "motion": 0,
+            "position": "c2a00000c2377c6200000000",
+            "self_velocity": "000000000000000000000000",
+            "facing": "00000000",
+            "scale": "3f800000",
+            "hurt_indices": [
+              0
+            ],
+            "hurt0.state": 0,
+            "hurt0.a_offset": "000000000000000000000000",
+            "hurt0.b_offset": "000000000000000000000000",
+            "hurt0.scale": "40d33333",
+            "hurt0.skip_update_pos": true,
+            "hurt0.root_alias": true,
+            "hurt0.a_position": "c2a00000c2377c6200000000",
+            "hurt0.b_position": "c2a00000c2377c6200000000"
+          },
+          "evidence": {
+            "entry_index": 4,
+            "updated_index": 5,
+            "callback_pc": "802d85f4",
+            "updated_pc": "802d8604",
+            "snapshot_event_range": [
+              168726,
+              168734
+            ]
+          }
+        },
+        {
+          "tick": 214,
+          "target_slot": 203,
+          "remaining_before": 7,
+          "remaining_after": 6,
+          "item": {
+            "kind": 209,
+            "creation_serial": 4,
+            "motion": 0,
+            "position": "c3020000419fffff00000000",
+            "self_velocity": "000000000000000000000000",
+            "facing": "00000000",
+            "scale": "3f800000",
+            "hurt_indices": [
+              0
+            ],
+            "hurt0.state": 0,
+            "hurt0.a_offset": "000000000000000000000000",
+            "hurt0.b_offset": "000000000000000000000000",
+            "hurt0.scale": "40d33333",
+            "hurt0.skip_update_pos": true,
+            "hurt0.root_alias": true,
+            "hurt0.a_position": "c3020000419fffff00000000",
+            "hurt0.b_position": "c3020000419fffff00000000"
+          },
+          "evidence": {
+            "entry_index": 6,
+            "updated_index": 7,
+            "callback_pc": "802d85f4",
+            "updated_pc": "802d8604",
+            "snapshot_event_range": [
+              194562,
+              194570
+            ]
+          }
+        }
+      ],
+      "native_callback_projection": [
+        {
+          "tick": 150,
+          "target_slot": 199,
+          "remaining_before": 10,
+          "remaining_after": 9,
+          "item": {
+            "kind": 209,
+            "creation_serial": 0,
+            "motion": 0,
+            "position": "42200000c278000000000000",
+            "self_velocity": "000000000000000000000000",
+            "active_hit_indices": [],
+            "hurt_indices": [
+              0
+            ],
+            "hurt0.state": 0,
+            "hurt0.a_offset": "000000000000000000000000",
+            "hurt0.b_offset": "000000000000000000000000",
+            "hurt0.scale": "40d33333",
+            "hurt0.a_position": "42200000c278000000000000",
+            "hurt0.b_position": "42200000c278000000000000",
+            "hurt0.skip_update_pos": true,
+            "hurt0.root_alias": true,
+            "facing": "00000000",
+            "scale": "3f800000"
+          }
+        },
+        {
+          "tick": 157,
+          "target_slot": 202,
+          "remaining_before": 9,
+          "remaining_after": 8,
+          "item": {
+            "kind": 209,
+            "creation_serial": 3,
+            "motion": 0,
+            "position": "c2340000c25c000000000000",
+            "self_velocity": "000000000000000000000000",
+            "active_hit_indices": [],
+            "hurt_indices": [
+              0
+            ],
+            "hurt0.state": 0,
+            "hurt0.a_offset": "000000000000000000000000",
+            "hurt0.b_offset": "000000000000000000000000",
+            "hurt0.scale": "40d33333",
+            "hurt0.a_position": "c2340000c25c000000000000",
+            "hurt0.b_position": "c2340000c25c000000000000",
+            "hurt0.skip_update_pos": true,
+            "hurt0.root_alias": true,
+            "facing": "00000000",
+            "scale": "3f800000"
+          }
+        },
+        {
+          "tick": 168,
+          "target_slot": 208,
+          "remaining_before": 8,
+          "remaining_after": 7,
+          "item": {
+            "kind": 209,
+            "creation_serial": 9,
+            "motion": 0,
+            "position": "c2a00000c2377c6200000000",
+            "self_velocity": "000000000000000000000000",
+            "active_hit_indices": [],
+            "hurt_indices": [
+              0
+            ],
+            "hurt0.state": 0,
+            "hurt0.a_offset": "000000000000000000000000",
+            "hurt0.b_offset": "000000000000000000000000",
+            "hurt0.scale": "40d33333",
+            "hurt0.a_position": "c2a00000c2377c6200000000",
+            "hurt0.b_position": "c2a00000c2377c6200000000",
+            "hurt0.skip_update_pos": true,
+            "hurt0.root_alias": true,
+            "facing": "00000000",
+            "scale": "3f800000"
+          }
+        },
+        {
+          "tick": 214,
+          "target_slot": 203,
+          "remaining_before": 7,
+          "remaining_after": 6,
+          "item": {
+            "kind": 209,
+            "creation_serial": 4,
+            "motion": 0,
+            "position": "c3020000419fffff00000000",
+            "self_velocity": "000000000000000000000000",
+            "active_hit_indices": [],
+            "hurt_indices": [
+              0
+            ],
+            "hurt0.state": 0,
+            "hurt0.a_offset": "000000000000000000000000",
+            "hurt0.b_offset": "000000000000000000000000",
+            "hurt0.scale": "40d33333",
+            "hurt0.a_position": "c3020000419fffff00000000",
+            "hurt0.b_position": "c3020000419fffff00000000",
+            "hurt0.skip_update_pos": true,
+            "hurt0.root_alias": true,
+            "facing": "00000000",
+            "scale": "3f800000"
+          }
+        }
+      ],
+      "checked_field_count": 84,
+      "retirement214": {
+        "removed": [
+          [
+            209,
+            4
+          ]
+        ],
+        "remaining_native_inventory": [
+          [
+            209,
+            1
+          ],
+          [
+            209,
+            2
+          ],
+          [
+            209,
+            5
+          ],
+          [
+            209,
+            6
+          ],
+          [
+            209,
+            7
+          ],
+          [
+            209,
+            8
+          ]
+        ],
+        "qualification": "Native inventory invariant linked to the direct target callback identity/count; no retained full214 inventory snapshot."
+      },
+      "first_divergence": null,
+      "qualification": "Direct retained target-only callback headers/hurt coordinates and count updates; no214 fighter capsule, winning hit, damage float, pending word or contact geometry oracle."
+    },
+    "movement-route-01": {
+      "reference_callback_evidence": [
+        {
+          "tick": 150,
+          "target_slot": 199,
+          "remaining_before": 10,
+          "remaining_after": 9,
+          "item": {
+            "kind": 209,
+            "creation_serial": 0,
+            "motion": 0,
+            "position": "42200000c278000000000000",
+            "self_velocity": "000000000000000000000000",
+            "facing": "00000000",
+            "scale": "3f800000",
+            "hurt_indices": [
+              0
+            ],
+            "hurt0.state": 0,
+            "hurt0.a_offset": "000000000000000000000000",
+            "hurt0.b_offset": "000000000000000000000000",
+            "hurt0.scale": "40d33333",
+            "hurt0.skip_update_pos": true,
+            "hurt0.root_alias": true,
+            "hurt0.a_position": "42200000c278000000000000",
+            "hurt0.b_position": "42200000c278000000000000"
+          },
+          "evidence": {
+            "entry_index": 0,
+            "updated_index": 1,
+            "callback_pc": "802d85f4",
+            "updated_pc": "802d8604",
+            "snapshot_event_range": [
+              48274,
+              48282
+            ]
+          }
+        },
+        {
+          "tick": 157,
+          "target_slot": 202,
+          "remaining_before": 9,
+          "remaining_after": 8,
+          "item": {
+            "kind": 209,
+            "creation_serial": 3,
+            "motion": 0,
+            "position": "c2340000c25c000000000000",
+            "self_velocity": "000000000000000000000000",
+            "facing": "00000000",
+            "scale": "3f800000",
+            "hurt_indices": [
+              0
+            ],
+            "hurt0.state": 0,
+            "hurt0.a_offset": "000000000000000000000000",
+            "hurt0.b_offset": "000000000000000000000000",
+            "hurt0.scale": "40d33333",
+            "hurt0.skip_update_pos": true,
+            "hurt0.root_alias": true,
+            "hurt0.a_position": "c2340000c25c000000000000",
+            "hurt0.b_position": "c2340000c25c000000000000"
+          },
+          "evidence": {
+            "entry_index": 2,
+            "updated_index": 3,
+            "callback_pc": "802d85f4",
+            "updated_pc": "802d8604",
+            "snapshot_event_range": [
+              143044,
+              143052
+            ]
+          }
+        },
+        {
+          "tick": 168,
+          "target_slot": 208,
+          "remaining_before": 8,
+          "remaining_after": 7,
+          "item": {
+            "kind": 209,
+            "creation_serial": 9,
+            "motion": 0,
+            "position": "c2a00000c2377c6200000000",
+            "self_velocity": "000000000000000000000000",
+            "facing": "00000000",
+            "scale": "3f800000",
+            "hurt_indices": [
+              0
+            ],
+            "hurt0.state": 0,
+            "hurt0.a_offset": "000000000000000000000000",
+            "hurt0.b_offset": "000000000000000000000000",
+            "hurt0.scale": "40d33333",
+            "hurt0.skip_update_pos": true,
+            "hurt0.root_alias": true,
+            "hurt0.a_position": "c2a00000c2377c6200000000",
+            "hurt0.b_position": "c2a00000c2377c6200000000"
+          },
+          "evidence": {
+            "entry_index": 4,
+            "updated_index": 5,
+            "callback_pc": "802d85f4",
+            "updated_pc": "802d8604",
+            "snapshot_event_range": [
+              173922,
+              173930
+            ]
+          }
+        },
+        {
+          "tick": 214,
+          "target_slot": 203,
+          "remaining_before": 7,
+          "remaining_after": 6,
+          "item": {
+            "kind": 209,
+            "creation_serial": 4,
+            "motion": 0,
+            "position": "c3020000419fffff00000000",
+            "self_velocity": "000000000000000000000000",
+            "facing": "00000000",
+            "scale": "3f800000",
+            "hurt_indices": [
+              0
+            ],
+            "hurt0.state": 0,
+            "hurt0.a_offset": "000000000000000000000000",
+            "hurt0.b_offset": "000000000000000000000000",
+            "hurt0.scale": "40d33333",
+            "hurt0.skip_update_pos": true,
+            "hurt0.root_alias": true,
+            "hurt0.a_position": "c3020000419fffff00000000",
+            "hurt0.b_position": "c3020000419fffff00000000"
+          },
+          "evidence": {
+            "entry_index": 6,
+            "updated_index": 7,
+            "callback_pc": "802d85f4",
+            "updated_pc": "802d8604",
+            "snapshot_event_range": [
+              202610,
+              202618
+            ]
+          }
+        }
+      ],
+      "native_callback_projection": [
+        {
+          "tick": 150,
+          "target_slot": 199,
+          "remaining_before": 10,
+          "remaining_after": 9,
+          "item": {
+            "kind": 209,
+            "creation_serial": 0,
+            "motion": 0,
+            "position": "42200000c278000000000000",
+            "self_velocity": "000000000000000000000000",
+            "active_hit_indices": [],
+            "hurt_indices": [
+              0
+            ],
+            "hurt0.state": 0,
+            "hurt0.a_offset": "000000000000000000000000",
+            "hurt0.b_offset": "000000000000000000000000",
+            "hurt0.scale": "40d33333",
+            "hurt0.a_position": "42200000c278000000000000",
+            "hurt0.b_position": "42200000c278000000000000",
+            "hurt0.skip_update_pos": true,
+            "hurt0.root_alias": true,
+            "facing": "00000000",
+            "scale": "3f800000"
+          }
+        },
+        {
+          "tick": 157,
+          "target_slot": 202,
+          "remaining_before": 9,
+          "remaining_after": 8,
+          "item": {
+            "kind": 209,
+            "creation_serial": 3,
+            "motion": 0,
+            "position": "c2340000c25c000000000000",
+            "self_velocity": "000000000000000000000000",
+            "active_hit_indices": [],
+            "hurt_indices": [
+              0
+            ],
+            "hurt0.state": 0,
+            "hurt0.a_offset": "000000000000000000000000",
+            "hurt0.b_offset": "000000000000000000000000",
+            "hurt0.scale": "40d33333",
+            "hurt0.a_position": "c2340000c25c000000000000",
+            "hurt0.b_position": "c2340000c25c000000000000",
+            "hurt0.skip_update_pos": true,
+            "hurt0.root_alias": true,
+            "facing": "00000000",
+            "scale": "3f800000"
+          }
+        },
+        {
+          "tick": 168,
+          "target_slot": 208,
+          "remaining_before": 8,
+          "remaining_after": 7,
+          "item": {
+            "kind": 209,
+            "creation_serial": 9,
+            "motion": 0,
+            "position": "c2a00000c2377c6200000000",
+            "self_velocity": "000000000000000000000000",
+            "active_hit_indices": [],
+            "hurt_indices": [
+              0
+            ],
+            "hurt0.state": 0,
+            "hurt0.a_offset": "000000000000000000000000",
+            "hurt0.b_offset": "000000000000000000000000",
+            "hurt0.scale": "40d33333",
+            "hurt0.a_position": "c2a00000c2377c6200000000",
+            "hurt0.b_position": "c2a00000c2377c6200000000",
+            "hurt0.skip_update_pos": true,
+            "hurt0.root_alias": true,
+            "facing": "00000000",
+            "scale": "3f800000"
+          }
+        },
+        {
+          "tick": 214,
+          "target_slot": 203,
+          "remaining_before": 7,
+          "remaining_after": 6,
+          "item": {
+            "kind": 209,
+            "creation_serial": 4,
+            "motion": 0,
+            "position": "c3020000419fffff00000000",
+            "self_velocity": "000000000000000000000000",
+            "active_hit_indices": [],
+            "hurt_indices": [
+              0
+            ],
+            "hurt0.state": 0,
+            "hurt0.a_offset": "000000000000000000000000",
+            "hurt0.b_offset": "000000000000000000000000",
+            "hurt0.scale": "40d33333",
+            "hurt0.a_position": "c3020000419fffff00000000",
+            "hurt0.b_position": "c3020000419fffff00000000",
+            "hurt0.skip_update_pos": true,
+            "hurt0.root_alias": true,
+            "facing": "00000000",
+            "scale": "3f800000"
+          }
+        }
+      ],
+      "checked_field_count": 84,
+      "retirement214": {
+        "removed": [
+          [
+            209,
+            4
+          ]
+        ],
+        "remaining_native_inventory": [
+          [
+            209,
+            1
+          ],
+          [
+            209,
+            2
+          ],
+          [
+            209,
+            5
+          ],
+          [
+            209,
+            6
+          ],
+          [
+            209,
+            7
+          ],
+          [
+            209,
+            8
+          ]
+        ],
+        "qualification": "Native inventory invariant linked to the direct target callback identity/count; no retained full214 inventory snapshot."
+      },
+      "first_divergence": null,
+      "qualification": "Direct retained target-only callback headers/hurt coordinates and count updates; no214 fighter capsule, winning hit, damage float, pending word or contact geometry oracle."
+    },
+    "movement-route-02": {
+      "reference_callback_evidence": [
+        {
+          "tick": 150,
+          "target_slot": 199,
+          "remaining_before": 10,
+          "remaining_after": 9,
+          "item": {
+            "kind": 209,
+            "creation_serial": 0,
+            "motion": 0,
+            "position": "42200000c278000000000000",
+            "self_velocity": "000000000000000000000000",
+            "facing": "00000000",
+            "scale": "3f800000",
+            "hurt_indices": [
+              0
+            ],
+            "hurt0.state": 0,
+            "hurt0.a_offset": "000000000000000000000000",
+            "hurt0.b_offset": "000000000000000000000000",
+            "hurt0.scale": "40d33333",
+            "hurt0.skip_update_pos": true,
+            "hurt0.root_alias": true,
+            "hurt0.a_position": "42200000c278000000000000",
+            "hurt0.b_position": "42200000c278000000000000"
+          },
+          "evidence": {
+            "entry_index": 0,
+            "updated_index": 1,
+            "callback_pc": "802d85f4",
+            "updated_pc": "802d8604",
+            "snapshot_event_range": [
+              48274,
+              48282
+            ]
+          }
+        },
+        {
+          "tick": 157,
+          "target_slot": 202,
+          "remaining_before": 9,
+          "remaining_after": 8,
+          "item": {
+            "kind": 209,
+            "creation_serial": 3,
+            "motion": 0,
+            "position": "c2340000c25c000000000000",
+            "self_velocity": "000000000000000000000000",
+            "facing": "00000000",
+            "scale": "3f800000",
+            "hurt_indices": [
+              0
+            ],
+            "hurt0.state": 0,
+            "hurt0.a_offset": "000000000000000000000000",
+            "hurt0.b_offset": "000000000000000000000000",
+            "hurt0.scale": "40d33333",
+            "hurt0.skip_update_pos": true,
+            "hurt0.root_alias": true,
+            "hurt0.a_position": "c2340000c25c000000000000",
+            "hurt0.b_position": "c2340000c25c000000000000"
+          },
+          "evidence": {
+            "entry_index": 2,
+            "updated_index": 3,
+            "callback_pc": "802d85f4",
+            "updated_pc": "802d8604",
+            "snapshot_event_range": [
+              143044,
+              143052
+            ]
+          }
+        },
+        {
+          "tick": 168,
+          "target_slot": 208,
+          "remaining_before": 8,
+          "remaining_after": 7,
+          "item": {
+            "kind": 209,
+            "creation_serial": 9,
+            "motion": 0,
+            "position": "c2a00000c2377c6200000000",
+            "self_velocity": "000000000000000000000000",
+            "facing": "00000000",
+            "scale": "3f800000",
+            "hurt_indices": [
+              0
+            ],
+            "hurt0.state": 0,
+            "hurt0.a_offset": "000000000000000000000000",
+            "hurt0.b_offset": "000000000000000000000000",
+            "hurt0.scale": "40d33333",
+            "hurt0.skip_update_pos": true,
+            "hurt0.root_alias": true,
+            "hurt0.a_position": "c2a00000c2377c6200000000",
+            "hurt0.b_position": "c2a00000c2377c6200000000"
+          },
+          "evidence": {
+            "entry_index": 4,
+            "updated_index": 5,
+            "callback_pc": "802d85f4",
+            "updated_pc": "802d8604",
+            "snapshot_event_range": [
+              173922,
+              173930
+            ]
+          }
+        },
+        {
+          "tick": 214,
+          "target_slot": 203,
+          "remaining_before": 7,
+          "remaining_after": 6,
+          "item": {
+            "kind": 209,
+            "creation_serial": 4,
+            "motion": 0,
+            "position": "c3020000419fffff00000000",
+            "self_velocity": "000000000000000000000000",
+            "facing": "00000000",
+            "scale": "3f800000",
+            "hurt_indices": [
+              0
+            ],
+            "hurt0.state": 0,
+            "hurt0.a_offset": "000000000000000000000000",
+            "hurt0.b_offset": "000000000000000000000000",
+            "hurt0.scale": "40d33333",
+            "hurt0.skip_update_pos": true,
+            "hurt0.root_alias": true,
+            "hurt0.a_position": "c3020000419fffff00000000",
+            "hurt0.b_position": "c3020000419fffff00000000"
+          },
+          "evidence": {
+            "entry_index": 6,
+            "updated_index": 7,
+            "callback_pc": "802d85f4",
+            "updated_pc": "802d8604",
+            "snapshot_event_range": [
+              202610,
+              202618
+            ]
+          }
+        }
+      ],
+      "native_callback_projection": [
+        {
+          "tick": 150,
+          "target_slot": 199,
+          "remaining_before": 10,
+          "remaining_after": 9,
+          "item": {
+            "kind": 209,
+            "creation_serial": 0,
+            "motion": 0,
+            "position": "42200000c278000000000000",
+            "self_velocity": "000000000000000000000000",
+            "active_hit_indices": [],
+            "hurt_indices": [
+              0
+            ],
+            "hurt0.state": 0,
+            "hurt0.a_offset": "000000000000000000000000",
+            "hurt0.b_offset": "000000000000000000000000",
+            "hurt0.scale": "40d33333",
+            "hurt0.a_position": "42200000c278000000000000",
+            "hurt0.b_position": "42200000c278000000000000",
+            "hurt0.skip_update_pos": true,
+            "hurt0.root_alias": true,
+            "facing": "00000000",
+            "scale": "3f800000"
+          }
+        },
+        {
+          "tick": 157,
+          "target_slot": 202,
+          "remaining_before": 9,
+          "remaining_after": 8,
+          "item": {
+            "kind": 209,
+            "creation_serial": 3,
+            "motion": 0,
+            "position": "c2340000c25c000000000000",
+            "self_velocity": "000000000000000000000000",
+            "active_hit_indices": [],
+            "hurt_indices": [
+              0
+            ],
+            "hurt0.state": 0,
+            "hurt0.a_offset": "000000000000000000000000",
+            "hurt0.b_offset": "000000000000000000000000",
+            "hurt0.scale": "40d33333",
+            "hurt0.a_position": "c2340000c25c000000000000",
+            "hurt0.b_position": "c2340000c25c000000000000",
+            "hurt0.skip_update_pos": true,
+            "hurt0.root_alias": true,
+            "facing": "00000000",
+            "scale": "3f800000"
+          }
+        },
+        {
+          "tick": 168,
+          "target_slot": 208,
+          "remaining_before": 8,
+          "remaining_after": 7,
+          "item": {
+            "kind": 209,
+            "creation_serial": 9,
+            "motion": 0,
+            "position": "c2a00000c2377c6200000000",
+            "self_velocity": "000000000000000000000000",
+            "active_hit_indices": [],
+            "hurt_indices": [
+              0
+            ],
+            "hurt0.state": 0,
+            "hurt0.a_offset": "000000000000000000000000",
+            "hurt0.b_offset": "000000000000000000000000",
+            "hurt0.scale": "40d33333",
+            "hurt0.a_position": "c2a00000c2377c6200000000",
+            "hurt0.b_position": "c2a00000c2377c6200000000",
+            "hurt0.skip_update_pos": true,
+            "hurt0.root_alias": true,
+            "facing": "00000000",
+            "scale": "3f800000"
+          }
+        },
+        {
+          "tick": 214,
+          "target_slot": 203,
+          "remaining_before": 7,
+          "remaining_after": 6,
+          "item": {
+            "kind": 209,
+            "creation_serial": 4,
+            "motion": 0,
+            "position": "c3020000419fffff00000000",
+            "self_velocity": "000000000000000000000000",
+            "active_hit_indices": [],
+            "hurt_indices": [
+              0
+            ],
+            "hurt0.state": 0,
+            "hurt0.a_offset": "000000000000000000000000",
+            "hurt0.b_offset": "000000000000000000000000",
+            "hurt0.scale": "40d33333",
+            "hurt0.a_position": "c3020000419fffff00000000",
+            "hurt0.b_position": "c3020000419fffff00000000",
+            "hurt0.skip_update_pos": true,
+            "hurt0.root_alias": true,
+            "facing": "00000000",
+            "scale": "3f800000"
+          }
+        }
+      ],
+      "checked_field_count": 84,
+      "retirement214": {
+        "removed": [
+          [
+            209,
+            4
+          ]
+        ],
+        "remaining_native_inventory": [
+          [
+            209,
+            1
+          ],
+          [
+            209,
+            2
+          ],
+          [
+            209,
+            5
+          ],
+          [
+            209,
+            6
+          ],
+          [
+            209,
+            7
+          ],
+          [
+            209,
+            8
+          ]
+        ],
+        "qualification": "Native inventory invariant linked to the direct target callback identity/count; no retained full214 inventory snapshot."
+      },
+      "first_divergence": null,
+      "qualification": "Direct retained target-only callback headers/hurt coordinates and count updates; no214 fighter capsule, winning hit, damage float, pending word or contact geometry oracle."
+    }
+  },
+  "first_target_regressions": {
+    "projectile-hit-01": {
+      "retained_boundary_comparisons": [
+        {
+          "tick": 148,
+          "reference_item_identities": [
+            [
+              91,
+              10
+            ],
+            [
+              209,
+              0
+            ],
+            [
+              209,
+              1
+            ],
+            [
+              209,
+              2
+            ],
+            [
+              209,
+              3
+            ],
+            [
+              209,
+              4
+            ],
+            [
+              209,
+              5
+            ],
+            [
+              209,
+              6
+            ],
+            [
+              209,
+              7
+            ],
+            [
+              209,
+              8
+            ],
+            [
+              209,
+              9
+            ]
+          ],
+          "reference_target_slots": [
+            199,
+            200,
+            201,
+            202,
+            203,
+            204,
+            205,
+            206,
+            207,
+            208
+          ],
+          "equal": true
+        },
+        {
+          "tick": 149,
+          "reference_item_identities": [
+            [
+              91,
+              10
+            ],
+            [
+              209,
+              0
+            ],
+            [
+              209,
+              1
+            ],
+            [
+              209,
+              2
+            ],
+            [
+              209,
+              3
+            ],
+            [
+              209,
+              4
+            ],
+            [
+              209,
+              5
+            ],
+            [
+              209,
+              6
+            ],
+            [
+              209,
+              7
+            ],
+            [
+              209,
+              8
+            ],
+            [
+              209,
+              9
+            ]
+          ],
+          "reference_target_slots": [
+            199,
+            200,
+            201,
+            202,
+            203,
+            204,
+            205,
+            206,
+            207,
+            208
+          ],
+          "equal": true
+        },
+        {
+          "tick": 150,
+          "reference_item_identities": [
+            [
+              209,
+              1
+            ],
+            [
+              209,
+              2
+            ],
+            [
+              209,
+              3
+            ],
+            [
+              209,
+              4
+            ],
+            [
+              209,
+              5
+            ],
+            [
+              209,
+              6
+            ],
+            [
+              209,
+              7
+            ],
+            [
+              209,
+              8
+            ],
+            [
+              209,
+              9
+            ]
+          ],
+          "reference_target_slots": [
+            200,
+            201,
+            202,
+            203,
+            204,
+            205,
+            206,
+            207,
+            208
+          ],
+          "equal": true
+        }
+      ],
+      "checked_field_count": 606,
+      "stored_contact_qualification": [
+        {
+          "tick": 148,
+          "target_slot": 199,
+          "source": "lbColl_80006E58 writes outputs before final overlap rejection",
+          "expanded_radius": 23.79974365234375,
+          "early_AABB_reject": false
+        },
+        {
+          "tick": 149,
+          "target_slot": 199,
+          "source": "lbColl_80006E58 writes outputs before final overlap rejection",
+          "expanded_radius": 23.79974365234375,
+          "early_AABB_reject": false
+        }
+      ],
+      "native_collision_events": [
+        {
+          "tick": 150,
+          "projectile_serial": 10,
+          "target_serial": 0,
+          "target_slot": 199,
+          "hit_index": 0,
+          "hurt_index": 0,
+          "damage": 10,
+          "pending": 10,
+          "owner_player0": true,
+          "position": "41f186d1c27d685200000000",
+          "previous_position": "41e85587c2798d0000000000",
+          "hurt_coll_position": "4205d8e2c27b9ab400000000",
+          "collision_distance": "3f32a690",
+          "damage_float_bits": "41200000"
+        }
+      ],
+      "reference_collision_events": [
+        {
+          "tick": 150,
+          "projectile_serial": 10,
+          "target_serial": 0,
+          "target_slot": 199,
+          "hit_index": 0,
+          "hurt_index": 0,
+          "damage": 10,
+          "pending": 10,
+          "owner_player0": true,
+          "damage_float_bits": "41200000",
+          "position": "41f186d1c27d685200000000",
+          "previous_position": "41e85587c2798d0000000000",
+          "hurt_coll_position": "4205d8e2c27b9ab400000000",
+          "collision_distance": "3f32a690"
+        }
+      ],
+      "first_divergence": null,
+      "scope": "live Item identities/core fields, active hit0 geometry/damage/initialized flags/victim identities and declared target hurt0 geometry at148\u2013150; original pending-damage append, hit geometry and stable victim stage slot at150"
+    },
+    "projectile-hit-02": {
+      "retained_boundary_comparisons": [
+        {
+          "tick": 148,
+          "reference_item_identities": [
+            [
+              91,
+              10
+            ],
+            [
+              209,
+              0
+            ],
+            [
+              209,
+              1
+            ],
+            [
+              209,
+              2
+            ],
+            [
+              209,
+              3
+            ],
+            [
+              209,
+              4
+            ],
+            [
+              209,
+              5
+            ],
+            [
+              209,
+              6
+            ],
+            [
+              209,
+              7
+            ],
+            [
+              209,
+              8
+            ],
+            [
+              209,
+              9
+            ]
+          ],
+          "reference_target_slots": [
+            199,
+            200,
+            201,
+            202,
+            203,
+            204,
+            205,
+            206,
+            207,
+            208
+          ],
+          "equal": true
+        },
+        {
+          "tick": 149,
+          "reference_item_identities": [
+            [
+              91,
+              10
+            ],
+            [
+              209,
+              0
+            ],
+            [
+              209,
+              1
+            ],
+            [
+              209,
+              2
+            ],
+            [
+              209,
+              3
+            ],
+            [
+              209,
+              4
+            ],
+            [
+              209,
+              5
+            ],
+            [
+              209,
+              6
+            ],
+            [
+              209,
+              7
+            ],
+            [
+              209,
+              8
+            ],
+            [
+              209,
+              9
+            ]
+          ],
+          "reference_target_slots": [
+            199,
+            200,
+            201,
+            202,
+            203,
+            204,
+            205,
+            206,
+            207,
+            208
+          ],
+          "equal": true
+        },
+        {
+          "tick": 150,
+          "reference_item_identities": [
+            [
+              209,
+              1
+            ],
+            [
+              209,
+              2
+            ],
+            [
+              209,
+              3
+            ],
+            [
+              209,
+              4
+            ],
+            [
+              209,
+              5
+            ],
+            [
+              209,
+              6
+            ],
+            [
+              209,
+              7
+            ],
+            [
+              209,
+              8
+            ],
+            [
+              209,
+              9
+            ]
+          ],
+          "reference_target_slots": [
+            200,
+            201,
+            202,
+            203,
+            204,
+            205,
+            206,
+            207,
+            208
+          ],
+          "equal": true
+        }
+      ],
+      "checked_field_count": 606,
+      "stored_contact_qualification": [
+        {
+          "tick": 148,
+          "target_slot": 199,
+          "source": "lbColl_80006E58 writes outputs before final overlap rejection",
+          "expanded_radius": 23.79974365234375,
+          "early_AABB_reject": false
+        },
+        {
+          "tick": 149,
+          "target_slot": 199,
+          "source": "lbColl_80006E58 writes outputs before final overlap rejection",
+          "expanded_radius": 23.79974365234375,
+          "early_AABB_reject": false
+        }
+      ],
+      "native_collision_events": [
+        {
+          "tick": 150,
+          "projectile_serial": 10,
+          "target_serial": 0,
+          "target_slot": 199,
+          "hit_index": 0,
+          "hurt_index": 0,
+          "damage": 10,
+          "pending": 10,
+          "owner_player0": true,
+          "position": "41f186d1c27d685200000000",
+          "previous_position": "41e85587c2798d0000000000",
+          "hurt_coll_position": "4205d8e2c27b9ab400000000",
+          "collision_distance": "3f32a690",
+          "damage_float_bits": "41200000"
+        }
+      ],
+      "reference_collision_events": [
+        {
+          "tick": 150,
+          "projectile_serial": 10,
+          "target_serial": 0,
+          "target_slot": 199,
+          "hit_index": 0,
+          "hurt_index": 0,
+          "damage": 10,
+          "pending": 10,
+          "owner_player0": true,
+          "damage_float_bits": "41200000",
+          "position": "41f186d1c27d685200000000",
+          "previous_position": "41e85587c2798d0000000000",
+          "hurt_coll_position": "4205d8e2c27b9ab400000000",
+          "collision_distance": "3f32a690"
+        }
+      ],
+      "first_divergence": null,
+      "scope": "live Item identities/core fields, active hit0 geometry/damage/initialized flags/victim identities and declared target hurt0 geometry at148\u2013150; original pending-damage append, hit geometry and stable victim stage slot at150"
+    }
+  },
+  "decoder_sha256": {
+    "research/target-test/native/prepare_assets.py": "cbebe94a8ed953ff5dbc22fd05ffbc3d45ea4fcab2157ed648f98d1750c06b6e",
+    "research/target-test/native/prepare_effect.py": "abb642025d5b35058ef8ce2848397bdd5fafa2429c2fc23c27403277dae009b1",
+    "research/target-test/native/prepare_fighter.py": "2b7fecd770ce00726664f39c45d36df0cd130f0d76cf33fa98ed1400733bedbc",
+    "research/target-test/native/prepare_skeleton.py": "aa4ba78bdaa8681a61b922eec20fe3a0258f2ca1dadc4e0bee8b9c58d0257398",
+    "research/target-test/native/prepare_stage.py": "361726ffc8b1203bb3737ca974b0c91ec45c17f4b85cd988c14f24f2a0cd79c3",
+    "research/target-test/native/prepare_status.py": "7f2e6fd7b70566e7a9f44ab3b30f1e5467b2ebd84f10eb538c1347b4586aa881",
+    "research/target-test/native/prepare_wait.py": "a97c671d5d06cc7bd871b51d1a952e103252bf920fce3c49866b77888ac85e47",
+    "research/target-test/native/test_integrated_fighter_hit.py": "136b8b4695d6d45b4dedd78fda8f1edd5516d424635678a82218b5080abc4a01",
+    "research/target-test/native/test_integrated_target.py": "00c82dd0848011eaf8218de8f0e0e882a717ac720d6e422a92e708fd3eaac685",
+    "research/target-test/scripts/audit_completed_observer_v1.py": "48cb848a90e3ff1704be06a935af099e3e65abea9d4709814d0924c2d5001db0",
+    "research/target-test/scripts/audit_css_probe.py": "91feeb17e5a37cffccaf44800de9cb221d5576e5244404c5b366749f5596fc58",
+    "research/target-test/scripts/audit_first_target_v1.py": "1fc9d7a4323a6a34269448734ecc48021ac49adbdc546b7886a4e918b0ca4315",
+    "research/target-test/scripts/audit_gameplay_phases_v1.py": "d539ba7543a0cba1325c21e784228d87d03cf0d5c5bd037c94a449932778e1d3",
+    "research/target-test/scripts/audit_gdb_inputs.py": "8c79012d882f7155f2af58dc18b8a66f3b1c3e65402955385918f179338952fd",
+    "research/target-test/scripts/audit_invocation_v1.py": "69a834d577c41149e67704618630e0fee95b111bf478b1b058bc342ac1f14feb",
+    "research/target-test/scripts/audit_item_lifetimes_v1.py": "94fb29b6f0fc240a79975824138cfd1f2b6840338fec1e203d8b30ba75a1b617",
+    "research/target-test/scripts/audit_joint_bindings_v1.py": "5f0987b1ae36baeffbf870d89693b2e3e215379c8f79b8edc1753415eec6b25a",
+    "research/target-test/scripts/audit_null_audio_v1.py": "dbb09369939596a821b3f24c62398f8f0d5539851611e343700a49faa6cf49ac",
+    "research/target-test/scripts/audit_paired_probe.py": "d340a0ce57e3da90133586cdb463e17814117dea08e0a1100e373b28d0645b72",
+    "research/target-test/scripts/audit_partmaps_v1.py": "7573d74ace2926661cefa4ae00bdfe8bb4fde4361903c6419bf4ccca545ea9d2",
+    "research/target-test/scripts/audit_phase_items_v1.py": "dc6dce2a6fb1af6eb48ca67e03585fd3f1056df08f1a631f4904b20591a8eee1",
+    "research/target-test/scripts/audit_pichu_initialization.py": "d0289883ac7da246d263990bdc93600d43d169a6343b1256bde227ef0a0b5b2a",
+    "research/target-test/scripts/audit_route_aligned_v1.py": "1542cf82d9623002236b887e362a3f5984e742e3171140eb8f89c1e383aa6e43",
+    "research/target-test/scripts/audit_route_extent_v1.py": "44d9a1296e550336302d060dc3b4b3983f392cbf36e7302cfa2368b88aa21061",
+    "research/target-test/scripts/audit_route_geometry_v1.py": "0b368bfea639f35155a8e792465a903460d6df2f339527f57d38e29aa5684673",
+    "research/target-test/scripts/audit_scheduler_v1.py": "38d1c8ae7b1f30b4bee19f1d4b3ddd80a128ac20d450b2c7cd3f16cc8b3d2efe",
+    "research/target-test/scripts/audit_stable_host_v1.py": "f594827cbe71b0142e768c6869ae0826eeaaf9f70298cbd58a19f8e61d33a078",
+    "research/target-test/scripts/audit_stable_probe.py": "6ce69296afd6e5f59a0b6808c5b9d1ef9596cf357e1adb8a3ec3bc44876287e5",
+    "research/target-test/scripts/audit_terminal_v1.py": "6b88e8f5405dcf26f069eb3ed692d2c57ba51cc292d2603ce2052773dde15792",
+    "research/target-test/scripts/audit_transition_probe.py": "a821410067e890b56f1a975e41da14f78e05cb2122fee41c107a470306317b8c",
+    "research/target-test/scripts/build_route_aligned_report_v1.py": "41e75bdadaddb8454a675fe522bd7f74f14257b63ff96e1343e2c608cac202d1",
+    "research/target-test/scripts/gameplay_phase_order_v1.py": "e236d64fe20bb8b017135da844cce12daff308fdcc237d514a94499e783787ce",
+    "research/target-test/scripts/gameplay_phase_view_v1.py": "05dc1a6bcb14f75457f8b749408f4bba21f06fe6684fa170637de47a4349f203",
+    "research/target-test/scripts/hit_flag_v1.py": "63878fd863029ac17ae4024895f641f358c1644ffff86fcc304b2361aeceae7d",
+    "research/target-test/scripts/inspect_assets.py": "42f28423afe79aa9545071fbb7060c50917fe2499cefcb70aa2304102ed14633",
+    "research/target-test/scripts/inspect_fighter_data.py": "aec7fa2fe7b3e8c4dc0f8e003a45dee08cd6851002b542820f77615a8f211f22",
+    "research/target-test/scripts/make_route_alignment_v1.py": "9da22fc91f118cdf750924341d1d607e51fec5fda883b6eac1d47a9b593c2d37",
+    "research/target-test/scripts/partmaps_asset_v1.py": "69e0a41d1c00d1da9c3428a0a40b0dc93b18c72542d6c440528fb255f05f0104",
+    "research/target-test/scripts/partmaps_model_v1.py": "7341801942d3cc9e303dd8997e53c599d774abd4bc6465dc4fa30fce557c7208",
+    "research/target-test/scripts/project_reference_v1.py": "ec54b044c777d7e100a981cf3f7a13178a84803af135a0bf0d6c9916f883d607",
+    "research/target-test/scripts/projectile_hit_model_v1.py": "1f477378b36dbd83d68533b6ebb782140cad60dc5d3b514a693c08e45dcfc7ec",
+    "research/target-test/native/test_integrated_fighter_hit171.py": "8f36d086998072e43917cc96c8596c8b14e85e7825bdb2ded53383b1218ce50a",
+    "research/target-test/native/test_integrated_route188.py": "8364a93e74248facbf64441fa4ea55401bdc67bdab220e7db1787d31d4c7c70a",
+    "research/target-test/native/test_integrated_route214.py": "e422ca1b89da637d874f2bf1bce87162ee141f8168f3243b6ba9e069fbc5f2ca"
+  },
+  "original_dol_proof": {
+    "byte_offset": 308,
+    "byte_mask": "80",
+    "word_mask": "80000000",
+    "writer_preserved_byte_mask": "7f",
+    "read_value": "(byte >> 7) & 1",
+    "variant": "Fighter primary x914 hitbox; thrown-owner variant remains separate"
+  },
+  "semantic_source_sha256": {
+    "src/melee/ft/ftaction.c": "4ed759a05feba7692b092739ecdc22d0a344ac152d2f1fbbb86c13094173b96a",
+    "src/melee/ft/ftcoll.c": "0c5aef51cab7e03512f0aaf99b0dfd8f1386bc14a20fee6c69ab83a77892b2f3",
+    "src/melee/ft/ftcommon.c": "3513a21a070212fc71c8d4d7934e696027360f8f239cfd01525b7160719d41c7",
+    "src/melee/ft/ftanim.c": "7edc574161b0f0ccc3b65c46bdf99f83a600a55c24c914587060c47d26699bd6",
+    "src/melee/ft/fighter.c": "a382f4ea15861bd7d5989253baedd44bb7de57125a43857b6fbf1ffa45bcd7c2",
+    "src/melee/ft/kinds/ftCommon/ftCo_Jump.c": "132a6b211683c682d276f0eabb00796d6dc3217de9d076c847c9533b5d649c07",
+    "src/melee/ft/kinds/ftCommon/ftCo_KneeBend.c": "bea7aaab93ae3be3925de49a856b6f99104c062c855c1a70418d0785a76a32f5",
+    "src/melee/ft/kinds/ftCommon/ftCo_AttackAir.c": "0e5077bb9e1a6ca35be7d1bfc2f41e5279f3594e7a9bd2b49a944f24a8857e0a",
+    "src/melee/ft/kinds/ftCommon/ftCo_LandingAir.c": "ae801e0209d226fa1f0e5ff29c70694c3c694dbd9e60d059cc0eacae55f18fc6",
+    "src/melee/it/itcoll.c": "b63274086c45e1262a0d93533394004a863afa42b032d29928264ea5329b67af",
+    "src/melee/it/item.c": "e05596efa5e18d23d0ea0333f9a501a444da310c25020f7ea3871d175e33327c",
+    "src/melee/it/kinds/itmato.c": "c4b222d118ec81016763f4923112bf36482c38e2438b5a28a37a1b57899b3ef9",
+    "src/melee/gr/ground.c": "37bd79f65546ae3b723d6f2ca3b9b253ad9d2686b582cb2d8c321620386c1dd6",
+    "src/melee/lb/lbcollision.c": "685c17cf76de7d3f5986b059addb515357aac1be6082b5b59768afd025b64f24",
+    "src/melee/ef/efsync.c": "075a0b0f7e82d4e1791c92289f2467f5bab617d676186d7f8670eca5738299b8",
+    "src/melee/ef/efasync.c": "6981f8b245d30531fa1b9697a5cfd28c0d60c2ec56e799beeeab0df77a075652",
+    "src/melee/ef/eflib.c": "4f599c99861a468665ff2eb6a6efb3892a314af41dff4d82f24040deef2c07e9",
+    "src/sysdolphin/baselib/particle.c": "f1888cf21dae9675709ac230922d701cbecda0739fb3d8aff02e988ef3ee4368"
+  },
+  "source_contracts": {
+    "damage_append": "Selected157 hit0 and168 hit1 are source/DOL-linked to native F9AC from pre-grouped-insertion geometry; no direct guest F9AC selected-pointer snapshot.",
+    "jump188_schedule": "Original Fighter procAnim priority1 precedes procInput priority3. KneeBend Anim selects JumpF/sets full jump using187 held Y/left;188 release is conditioned afterward. First Jump Phys skips gravity via original jump.x4.",
+    "jump188": {
+      "motion": 25,
+      "submotion": 16,
+      "full_velocity_y_bits": "40266666",
+      "original_functions": [
+        "ftCo_Jump_Enter",
+        "ftCo_800CB110",
+        "ftCo_Jump_Phys"
+      ]
+    },
+    "attack214": {
+      "motion": 68,
+      "submotion": 71,
+      "entry_tick": 208,
+      "qualified_target": {
+        "creation_serial": 4,
+        "stage_slot": 203
+      },
+      "callback": "Original it_802D85F4 invokes Ground_801C4338 then returns true; processCallback requests destruction after this returns. Read-only target snapshots are copied before the original delegate, counts after it; no214 selected fighter capsule/contact snapshot exists."
+    },
+    "normal_impact_rng": "The reached Normal impact retains original model9/10 joint channel40, real particle descriptor/scripts, generator emission/lifetime and shared RNG computations. Original synchronous/async animation queue processing can emit at creation before the later particle scheduler; no215-only start is assumed. Drawing/material/shape output is excluded."
+  },
+  "first_hitlag_regressions": {
+    "movement-route-01": {
+      "required_ticks": 160,
+      "checked_field_count": 480,
+      "first_divergence": null,
+      "reference_boundary_fields": [
+        {
+          "tick": 155,
+          "damage_percent": "3f800000",
+          "hitlag_frames": "00000000",
+          "scale": "3f8000003f8000003f800000"
+        },
+        {
+          "tick": 156,
+          "damage_percent": "3f800000",
+          "hitlag_frames": "00000000",
+          "scale": "3f8000003f8000003f800000"
+        },
+        {
+          "tick": 157,
+          "damage_percent": "40000000",
+          "hitlag_frames": "40400000",
+          "scale": "3f8000003f8000003f800000"
+        },
+        {
+          "tick": 158,
+          "damage_percent": "40000000",
+          "hitlag_frames": "40000000",
+          "scale": "3f8000003f8000003f800000"
+        },
+        {
+          "tick": 159,
+          "damage_percent": "40000000",
+          "hitlag_frames": "3f800000",
+          "scale": "3f8000003f8000003f800000"
+        },
+        {
+          "tick": 160,
+          "damage_percent": "40000000",
+          "hitlag_frames": "00000000",
+          "scale": "3f8000003f8000003f800000"
+        }
+      ],
+      "freeze_ticks": [
+        158,
+        159
+      ],
+      "release_tick": 160
+    },
+    "movement-route-02": {
+      "required_ticks": 160,
+      "checked_field_count": 480,
+      "first_divergence": null,
+      "reference_boundary_fields": [
+        {
+          "tick": 155,
+          "damage_percent": "3f800000",
+          "hitlag_frames": "00000000",
+          "scale": "3f8000003f8000003f800000"
+        },
+        {
+          "tick": 156,
+          "damage_percent": "3f800000",
+          "hitlag_frames": "00000000",
+          "scale": "3f8000003f8000003f800000"
+        },
+        {
+          "tick": 157,
+          "damage_percent": "40000000",
+          "hitlag_frames": "40400000",
+          "scale": "3f8000003f8000003f800000"
+        },
+        {
+          "tick": 158,
+          "damage_percent": "40000000",
+          "hitlag_frames": "40000000",
+          "scale": "3f8000003f8000003f800000"
+        },
+        {
+          "tick": 159,
+          "damage_percent": "40000000",
+          "hitlag_frames": "3f800000",
+          "scale": "3f8000003f8000003f800000"
+        },
+        {
+          "tick": 160,
+          "damage_percent": "40000000",
+          "hitlag_frames": "00000000",
+          "scale": "3f8000003f8000003f800000"
+        }
+      ],
+      "freeze_ticks": [
+        158,
+        159
+      ],
+      "release_tick": 160
+    }
+  },
+  "route_transitions": {
+    "reference_transition_ticks": [
+      177,
+      178,
+      185,
+      188,
+      207,
+      208
+    ],
+    "expected": {
+      "actions": [
+        18,
+        20,
+        24,
+        25,
+        27,
+        68
+      ],
+      "submotions": [
+        10,
+        12,
+        15,
+        16,
+        18,
+        71
+      ],
+      "jump_velocity_y": "40266666"
+    },
+    "native": {
+      "actions": [
+        18,
+        20,
+        24,
+        25,
+        27,
+        68
+      ],
+      "submotions": [
+        10,
+        12,
+        15,
+        16,
+        18,
+        71
+      ],
+      "jump_velocity_y": "40266666"
+    },
+    "first_divergence": null
+  },
+  "original_dol_evidence": {
+    "original_dol_sha1": "08e0bf20134dfcb260699671004527b2d6bb1a45",
+    "selected_capsule_original_dol_proof": {
+      "original_dol_sha1": "08e0bf20134dfcb260699671004527b2d6bb1a45",
+      "instructions": {
+        "80007700": "ec3c002a",
+        "80007704": "ec01f028",
+        "80007708": "fc01f040",
+        "8000770c": "d01f0000",
+        "8000774c": "4080000c",
+        "80007750": "38600000",
+        "80007758": "38600001",
+        "80270568": "4bd97af5",
+        "8027056c": "2c030000",
+        "80270570": "41820118",
+        "80270584": "389a0000",
+        "80270594": "4be06275",
+        "80076818": "3b040000",
+        "80076848": "80830004",
+        "8007684c": "80180004",
+        "80076860": "4bf91e29",
+        "802705ac": "801e0ca0",
+        "802705b4": "901e0ca0",
+        "802705d4": "38ba0000",
+        "802705e4": "4bfff3c9",
+        "8027069c": "3b7b0001",
+        "802706a0": "281b0004",
+        "802706a4": "3bff0138",
+        "802706a8": "4180fe18"
+      },
+      "return_predicate": "80007708 compares allowed distance with axis distance; overlap is stored at8000770c, then8000774c returns1 for greater/equal and0 otherwise.",
+      "selection_chain": "80270568 tests capsule r26; success passes unchanged r26 to ftColl_80076808 and it_8026F9AC. Group helper preserves that pointer while inserting each active same-group capsule.",
+      "capture_limit": "Selected pointer is derived by the original contract; retained registers do not directly capture guest F9AC or the helper winning argument."
+    }
+  },
+  "source_and_header_provenance": {
+    "ledger": {
+      "path": "research/target-test/local/native-root-audits/route214-qualified-20260928T233245Z/route214-source-ledger-20260928.json",
+      "sha256": "8dcba25db3f3ce49ce557cc4639b9fd12a6cd3dc1fc7649ee4ceaa353687739f",
+      "size_bytes": 4173738
+    },
+    "checks": {
+      "changed_build_reports_during_collection": [],
+      "changed_during_collection": [],
+      "dependency_command_count": 284,
+      "dependency_failures": [],
+      "generated_header_count": 2,
+      "missing_build_sources": [],
+      "project_header_count": 801,
+      "source_ledgers_equal": true,
+      "stale_build_sources": [],
+      "translation_unit_source_count": 226,
+      "unique_build_ledger_source_count": 287
+    }
+  },
+  "independent_reviews": {
+    "original_source_and_route": {
+      "path": "research/target-test/local/native-root-audits/route214-qualified-20260928T233245Z/independent-reviews/route214-source-numeric-independent-20260928T231205Z/report.json",
+      "sha256": "eef70ff1aac5c9d0e3162a7fb49fb3e7dd2786c621fae68a7fc61275a8cc83a9",
+      "size_bytes": 57636
+    },
+    "normal_rng_auxiliary": {
+      "path": "research/target-test/local/native-root-audits/route214-qualified-20260928T233245Z/independent-reviews/route214-normal-impact-aux-independent-20260928T231839Z/report.json",
+      "sha256": "48c726eec848f3191c332c4599c9b69b182864adb50e545052c8c950caf13385",
+      "size_bytes": 22546
+    },
+    "portable_bool_causal": {
+      "path": "research/target-test/local/native-root-audits/route214-qualified-20260928T233245Z/independent-reviews/route214-hitlag-portable-bool-causal-20260928T232545Z/report.json",
+      "sha256": "614cf32f7e2f824484e24954b1daef12b190a093536ccd870ea909baa742f247",
+      "size_bytes": 8582
+    },
+    "normal_helper_readonly": {
+      "path": "research/target-test/local/native-root-audits/route214-qualified-20260928T233245Z/independent-reviews/route214-normal-helper-readonly-20260928T232237Z.json",
+      "sha256": "df3436adaf88707e22a635e3138760beeb631f5d4fe6ef7b45f61515a92a8e95",
+      "size_bytes": 3006
+    },
+    "core_implementation": {
+      "path": "research/target-test/local/native-root-audits/route214-qualified-20260928T233245Z/independent-reviews/route214-core-implementation-final-review-20260928.json",
+      "sha256": "01f840407b6ac193043085c5e72d5cfacd69672605da932cd1a33be7afc1df07",
+      "size_bytes": 6826
+    },
+    "final_direct_candidate": {
+      "path": "research/target-test/local/native-root-audits/route214-qualified-20260928T233245Z/independent-reviews/route214-final-independent-20260928T232951Z.json",
+      "sha256": "c33daf0ccf8df8fad60ef4ac8953bf4e1b838f33853846f78095fa4c87facdc4",
+      "size_bytes": 36699
+    }
+  },
+  "superseded_review_artifacts": "Earlier partial source/auxiliary copies remain diagnostic history; the six explicitly named final reviews are the qualification basis.",
+  "artifact_index": {
+    "path": "research/target-test/local/native-root-audits/route214-qualified-20260928T233245Z/artifact-index.json",
+    "sha256": "af73c70cef92c43b521d3bb4cf7d66de38a02543d31d6452fcfe4370f2d92620",
+    "size_bytes": 112428
+  },
+  "independent_root_audit": {
+    "path": "research/target-test/local/native-root-audits/route214-qualified-20260928T233245Z/route214-root-independent-20260928.json",
+    "sha256": "067f29f39e64d7f84de9a1577ce983df9ece804289f0de0c0d7dfc2852ecb337",
+    "size_bytes": 11289
+  },
+  "preserved_artifact_count": 749,
+  "regressions": {
+    "input_replay": {
+      "report": {
+        "path": "research/target-test/local/native-root-audits/route214-qualified-20260928T233245Z/regressions/replay-input-v3-both-20260928-route214-final01.json",
+        "sha256": "a1ed50feda7b0d5f1a808bdf938907b1f4093b79d8bf69b8406837687004b946",
+        "size_bytes": 839836
+      },
+      "passed": true,
+      "optimized_sanitized_equal": true,
+      "rounds_per_build": 3,
+      "qualification": {
+        "neutral_prefix_oracle_ticks": 125,
+        "jump_B_oracle_ticks": 140,
+        "neutral_A126_140": "native-state and replay determinism checks only"
+      },
+      "guards_per_build": 30,
+      "limits": [
+        "No engine-memory snapshot, same-process reset or worker scaling.",
+        "Retained oracle qualification covers the neutral prefix through125 and JumpF B through140. Neutral A126..140 has native-state and deterministic replay checks only.",
+        "A/B/A determinism applies to these fixtures only; accepted arbitrary X timelines do not inherit oracle qualification.",
+        "Tick140 bound and original native unsupported-path guards remain.",
+        "Source freshness is attested at session construction only; later worktree source edits are explicitly allowed while executable, build report, wrapper and package content remains pinned on every request.",
+        "No target-route RNG or whole-course performance qualification.",
+        "ASan builds disable leak detection for the existing one-process harness; address/undefined behavior checks remain enabled."
+      ]
+    },
+    "target_search": {
+      "report": {
+        "path": "research/target-test/local/native-root-audits/route214-qualified-20260928T233245Z/regressions/target-search-b90-noB-both-20260928-route214-final01.json",
+        "sha256": "8694f29fefc3b318af700e3185267a308947fcf1944053d62b32473c827ca697",
+        "size_bytes": 2883701
+      },
+      "passed": true,
+      "optimized_sanitized_equal": true,
+      "rounds_per_build": 3,
+      "qualification": {
+        "B90": "strict core150 against four retained references;606 initialized item/collision fields against both paired projectile references",
+        "noB": "native completed path, original movement/assets and determinism/score checks only; no independent oracle qualification",
+        "completed_candidates": [
+          "B90",
+          "noB"
+        ],
+        "invalid_candidates": []
+      },
+      "guards_per_build": 23,
+      "limits": [
+        "Only retained seed/prefix89 and B90 versus omitB with fixed remaining inputs; no arbitrary actions or state/RNG injection.",
+        "150-tick score measures remaining targets by the boundary, not later hits, course completion/failure or an improved full route.",
+        "noB does not inherit oracle qualification from baselineB90. The earlier delayed B91/B92 family remains archived incomplete; its stick1 selected unsupported side special.",
+        "noB ends BackAir at frame3 before its first frame4 hitbox command; BackAir active-hit behavior is unqualified.",
+        "Original native unsupported-path guards remain; invalid candidates have no score.",
+        "Build sources are attested once per session; executable/report/wrapper/three packages retain full content checks every request.",
+        "Timing includes validation/cold process/replay/output/parsing; no whole-course or engine-only performance claim.",
+        "ASan leak detection is disabled for the existing one-process harness; address/undefined behavior checks remain."
+      ]
+    }
+  },
+  "diagnostic_attempts": [
+    {
+      "directory": "build/native-route214-attempt01",
+      "accepted": false,
+      "evidence": [
+        {
+          "path": "research/target-test/local/native-root-audits/route214-qualified-20260928T233245Z/diagnostic-attempts/native-route214-attempt01/build-report.json",
+          "sha256": "744e6a01685090a362b1d9e901f31de0d0b1c00c6225b7b7c6491bc084e84c01",
+          "size_bytes": 939841
+        },
+        {
+          "path": "research/target-test/local/native-root-audits/route214-qualified-20260928T233245Z/diagnostic-attempts/native-route214-attempt01/attempt01-diagnostic.json",
+          "sha256": "b71469bb8cf256dc392c5a51cc5ac021ca75a0db168769d8fb705ee286f2e194",
+          "size_bytes": 29326
+        },
+        {
+          "path": "research/target-test/local/native-root-audits/route214-qualified-20260928T233245Z/diagnostic-attempts/native-route214-attempt01/attempt01.jsonl",
+          "sha256": "fbab7292360fcf69b1c3b3c61477ce78145a79e71052f42f92687c41b3bed0ec",
+          "size_bytes": 4443058
+        },
+        {
+          "path": "research/target-test/local/native-root-audits/route214-qualified-20260928T233245Z/diagnostic-attempts/native-route214-attempt01/test_integrated_route214.py",
+          "sha256": "0f0c0b9a5be6ebc1679ce7c2a8efd159a6771ef87bca2d97ac16670ece0149ea",
+          "size_bytes": 29523
+        },
+        {
+          "path": "research/target-test/local/native-root-audits/route214-qualified-20260928T233245Z/diagnostic-attempts/native-route214-attempt01/attempt01-peer-verifier-diagnostic.json",
+          "sha256": "d3d67ba7446db1e4c5b0b7751c4be755e59f6726d636e9b03195421793fb2d7f",
+          "size_bytes": 189365
+        },
+        {
+          "path": "research/target-test/local/native-root-audits/route214-qualified-20260928T233245Z/diagnostic-attempts/native-route214-attempt01/attempt01.stderr",
+          "sha256": "c1b12c54682541dadbd2189ab4cfb18ac1af97baf1f3ec8d9b8ce713104667b7",
+          "size_bytes": 114
+        }
+      ]
+    },
+    {
+      "directory": "build/native-route214-attempt02",
+      "accepted": false,
+      "evidence": [
+        {
+          "path": "research/target-test/local/native-root-audits/route214-qualified-20260928T233245Z/diagnostic-attempts/native-route214-attempt02/build-report.json",
+          "sha256": "744e6a01685090a362b1d9e901f31de0d0b1c00c6225b7b7c6491bc084e84c01",
+          "size_bytes": 939841
+        },
+        {
+          "path": "research/target-test/local/native-root-audits/route214-qualified-20260928T233245Z/diagnostic-attempts/native-route214-attempt02/attempt01-diagnostic.json",
+          "sha256": "b71469bb8cf256dc392c5a51cc5ac021ca75a0db168769d8fb705ee286f2e194",
+          "size_bytes": 29326
+        },
+        {
+          "path": "research/target-test/local/native-root-audits/route214-qualified-20260928T233245Z/diagnostic-attempts/native-route214-attempt02/attempt01.jsonl",
+          "sha256": "fbab7292360fcf69b1c3b3c61477ce78145a79e71052f42f92687c41b3bed0ec",
+          "size_bytes": 4443058
+        },
+        {
+          "path": "research/target-test/local/native-root-audits/route214-qualified-20260928T233245Z/diagnostic-attempts/native-route214-attempt02/attempt02-validation.json",
+          "sha256": "b474997892cfed4c678ea2d48af5ec174f8a5872da5c05d350e9258aa9a0f4f7",
+          "size_bytes": 196324
+        },
+        {
+          "path": "research/target-test/local/native-root-audits/route214-qualified-20260928T233245Z/diagnostic-attempts/native-route214-attempt02/attempt02.jsonl",
+          "sha256": "aa9853a53e5bf646d8342b91264580e0a5bb88f8bcc5fb28bb8fa38a88071563",
+          "size_bytes": 4497840
+        },
+        {
+          "path": "research/target-test/local/native-root-audits/route214-qualified-20260928T233245Z/diagnostic-attempts/native-route214-attempt02/test_integrated_route214.py",
+          "sha256": "0f0c0b9a5be6ebc1679ce7c2a8efd159a6771ef87bca2d97ac16670ece0149ea",
+          "size_bytes": 29523
+        },
+        {
+          "path": "research/target-test/local/native-root-audits/route214-qualified-20260928T233245Z/diagnostic-attempts/native-route214-attempt02/incremental-build-diagnostic.json",
+          "sha256": "647e84d732121e61279dfcefa54a5051df8aae5d647bafbb61a1f9f88d28fa17",
+          "size_bytes": 17731
+        },
+        {
+          "path": "research/target-test/local/native-root-audits/route214-qualified-20260928T233245Z/diagnostic-attempts/native-route214-attempt02/attempt01.stderr",
+          "sha256": "c1b12c54682541dadbd2189ab4cfb18ac1af97baf1f3ec8d9b8ce713104667b7",
+          "size_bytes": 114
+        }
+      ]
+    },
+    {
+      "directory": "build/native-route214-attempt03",
+      "accepted": false,
+      "evidence": [
+        {
+          "path": "research/target-test/local/native-root-audits/route214-qualified-20260928T233245Z/diagnostic-attempts/native-route214-attempt03/build-report.json",
+          "sha256": "642a6409e7246a3678e28a652bf38914db1c95a3ac899aa02c2d948a561252e3",
+          "size_bytes": 939841
+        },
+        {
+          "path": "research/target-test/local/native-root-audits/route214-qualified-20260928T233245Z/diagnostic-attempts/native-route214-attempt03/attempt03-validation.json",
+          "sha256": "6e42823d3f220f32fae548b9e8d35d25c3dbd66df0ce48c11a668d56844bb052",
+          "size_bytes": 172503
+        },
+        {
+          "path": "research/target-test/local/native-root-audits/route214-qualified-20260928T233245Z/diagnostic-attempts/native-route214-attempt03/attempt03.jsonl",
+          "sha256": "2b7ca021ab93f04fcfe77b701fe447761e36195b7bc43ad66011d55ac6f0f8c0",
+          "size_bytes": 4515005
+        }
+      ]
+    }
+  ],
+  "commands": [
+    {
+      "command": ".venv/bin/python -B research/target-test/native/build_skeleton.py --out build/native-route214",
+      "exit_code": 0,
+      "report": {
+        "path": "build/native-route214/build-report.json",
+        "sha256": "e5dfc42521ba59c008d2edddd5e882116cc899c5ea74f9893b37e6a8a5558c7d",
+        "size_bytes": 909467
+      }
+    },
+    {
+      "command": ".venv/bin/python -B research/target-test/native/test_integrated_route214.py --executable build/native-route214/scene-start-probe --asset-root research/target-test/local/extracted/files --report build/native-route214/integrated-route214-validation.json --stdout build/native-route214/integrated-route214.jsonl",
+      "exit_code": 0,
+      "report": {
+        "path": "build/native-route214/integrated-route214-validation.json",
+        "sha256": "0907769401e670de9e7ea67b7c726b5381c2d755a3be3339f6029b6a36b5c156",
+        "size_bytes": 171987
+      },
+      "stdout": "build/native-route214/integrated-route214.jsonl",
+      "summary": {
+        "status": "passed",
+        "ticks": 214,
+        "core_references": 4,
+        "geometry_ticks_each": 97,
+        "geometry_fields_each": 15749,
+        "movement_fields_each": 1070,
+        "target_callback_fields_each": 84,
+        "corruption_rejections": 27,
+        "runtime_stderr": "",
+        "stale_sources": []
+      }
+    },
+    {
+      "command": ".venv/bin/python -B research/target-test/native/build_skeleton.py --out build/native-route214-sanitize --sanitize",
+      "exit_code": 0,
+      "report": {
+        "path": "build/native-route214-sanitize/build-report.json",
+        "sha256": "1f906e11d43e64e1a78fe2e5cbc0c40351b35943099e06c922e67f54accf44e1",
+        "size_bytes": 977928
+      }
+    },
+    {
+      "command": "ASAN_OPTIONS=detect_leaks=0 .venv/bin/python -B research/target-test/native/test_integrated_route214.py --executable build/native-route214-sanitize/scene-start-probe --asset-root research/target-test/local/extracted/files --report build/native-route214-sanitize/integrated-route214-validation.json --stdout build/native-route214-sanitize/integrated-route214.jsonl",
+      "exit_code": 0,
+      "report": {
+        "path": "build/native-route214-sanitize/integrated-route214-validation.json",
+        "sha256": "f90af05248c8a86c8e6189b843583d85c9d28889a8539fb2d05c563487f23b45",
+        "size_bytes": 172013
+      },
+      "stdout": "build/native-route214-sanitize/integrated-route214.jsonl",
+      "summary": {
+        "status": "passed",
+        "ticks": 214,
+        "core_references": 4,
+        "geometry_ticks_each": 97,
+        "geometry_fields_each": 15749,
+        "movement_fields_each": 1070,
+        "target_callback_fields_each": 84,
+        "corruption_rejections": 27,
+        "runtime_stderr": "",
+        "stale_sources": []
+      },
+      "environment": {
+        "ASAN_OPTIONS": "detect_leaks=0"
+      }
+    },
+    {
+      "variant": "optimized",
+      "kind": "input",
+      "command": ".venv/bin/python -B research/target-test/native/test_integrated_input.py --executable build/native-route214/scene-start-probe --asset-root research/target-test/local/extracted/files --report build/native-route214/route214-input-regression.json",
+      "report": {
+        "path": "build/native-route214/route214-input-regression.json",
+        "sha256": "8d139a835b77dd6c810680c97de8dd7229244b9015a111c3d5e8e9b7a8be9edc",
+        "size_bytes": 5773893
+      },
+      "exit_code": 0
+    },
+    {
+      "variant": "optimized",
+      "kind": "failure",
+      "command": ".venv/bin/python -B research/target-test/native/test_integrated_failure.py --executable build/native-route214/scene-start-probe --asset-root research/target-test/local/extracted/files --report build/native-route214/route214-failure-regression.json",
+      "report": {
+        "path": "build/native-route214/route214-failure-regression.json",
+        "sha256": "d430ae1e087141f8f565181f1574a64e45c513f3d6cbbf1ca6f585852ca19037",
+        "size_bytes": 380079
+      },
+      "exit_code": 0
+    },
+    {
+      "variant": "optimized",
+      "kind": "platform",
+      "command": ".venv/bin/python -B research/target-test/native/test_platform_numeric.py --executable build/native-route214/scene-start-probe --asset-root research/target-test/local/extracted/files --report build/native-route214/route214-platform-regression.json",
+      "report": {
+        "path": "build/native-route214/route214-platform-regression.json",
+        "sha256": "3fbb66cb5b3b521ca048d4a45d043216599c4ef2e2b2d6b755abcb55aa97a5f9",
+        "size_bytes": 2483930
+      },
+      "exit_code": 0
+    },
+    {
+      "variant": "asan_ubsan",
+      "kind": "input",
+      "command": "ASAN_OPTIONS=detect_leaks=0 .venv/bin/python -B research/target-test/native/test_integrated_input.py --executable build/native-route214-sanitize/scene-start-probe --asset-root research/target-test/local/extracted/files --report build/native-route214-sanitize/route214-input-regression.json",
+      "report": {
+        "path": "build/native-route214-sanitize/route214-input-regression.json",
+        "sha256": "f750e340d887726ddbec7d258ea81f690e1abb4351e1e463d6a18989bdd09e9d",
+        "size_bytes": 5773910
+      },
+      "exit_code": 0
+    },
+    {
+      "variant": "asan_ubsan",
+      "kind": "failure",
+      "command": "ASAN_OPTIONS=detect_leaks=0 .venv/bin/python -B research/target-test/native/test_integrated_failure.py --executable build/native-route214-sanitize/scene-start-probe --asset-root research/target-test/local/extracted/files --report build/native-route214-sanitize/route214-failure-regression.json",
+      "report": {
+        "path": "build/native-route214-sanitize/route214-failure-regression.json",
+        "sha256": "1b86e709e719ebba60dbb601a54e5e8ff91c68ddc94c71e4d1282acfe5a0404a",
+        "size_bytes": 380105
+      },
+      "exit_code": 0
+    },
+    {
+      "variant": "asan_ubsan",
+      "kind": "platform",
+      "command": "ASAN_OPTIONS=detect_leaks=0 .venv/bin/python -B research/target-test/native/test_platform_numeric.py --executable build/native-route214-sanitize/scene-start-probe --asset-root research/target-test/local/extracted/files --report build/native-route214-sanitize/route214-platform-regression.json",
+      "report": {
+        "path": "build/native-route214-sanitize/route214-platform-regression.json",
+        "sha256": "d8404f3d00bd5a6c34b04bc97645d757e43e25b37f0bfe09173b640ba31ed5ac",
+        "size_bytes": 2483938
+      },
+      "exit_code": 0
+    },
+    {
+      "argv": [
+        ".venv/bin/python",
+        "-B",
+        "research/target-test/native/test_integrated_route188.py",
+        "--executable",
+        "build/native-route214/scene-start-probe",
+        "--asset-root",
+        "research/target-test/local/extracted/files",
+        "--stdout",
+        "build/native-route214/integrated-route188-regression.jsonl",
+        "--report",
+        "build/native-route214/integrated-route188-regression-validation.json"
+      ],
+      "cwd": "/mnt/c/Users/gaing/Documents/GitHub/melee-decomp",
+      "exit_code": 0,
+      "report": {
+        "path": "build/native-route214/integrated-route188-regression-validation.json",
+        "sha256": "ac18a3d216d4461dc77c6236facb3d30f7ea8fc97ee5b5e38bd601f342e3d7b8",
+        "size_bytes": 104135
+      },
+      "raw_stdout": {
+        "path": "build/native-route214/integrated-route188-regression.jsonl",
+        "sha256": "be22f0ed778f24fa761720558fc265daf6d137b19c75b206bc01d7562c84408d"
+      },
+      "output_summary": {
+        "status": "passed",
+        "completed_ticks": 188,
+        "first_divergence": null,
+        "native_exit_code": 0,
+        "guards": 22
+      },
+      "build": {
+        "report": "/mnt/c/Users/gaing/Documents/GitHub/melee-decomp/build/native-route214/build-report.json",
+        "sha256": "e5dfc42521ba59c008d2edddd5e882116cc899c5ea74f9893b37e6a8a5558c7d",
+        "compiler": "gcc (Ubuntu 11.4.0-1ubuntu1~22.04.3) 11.4.0",
+        "sanitized": false,
+        "stale_sources": [],
+        "executable_sha256": "1aa4aafbb28159f7ae8fd579ebe7e2d2ebbfc01580f0885bea2e503368e9263e",
+        "link_exit_code": 0,
+        "verifier_sha256": "8364a93e74248facbf64441fa4ea55401bdc67bdab220e7db1787d31d4c7c70a"
+      }
+    },
+    {
+      "argv": [
+        ".venv/bin/python",
+        "-B",
+        "research/target-test/native/test_integrated_route188.py",
+        "--executable",
+        "build/native-route214-sanitize/scene-start-probe",
+        "--asset-root",
+        "research/target-test/local/extracted/files",
+        "--stdout",
+        "build/native-route214-sanitize/integrated-route188-regression.jsonl",
+        "--report",
+        "build/native-route214-sanitize/integrated-route188-regression-validation.json"
+      ],
+      "cwd": "/mnt/c/Users/gaing/Documents/GitHub/melee-decomp",
+      "exit_code": 0,
+      "report": {
+        "path": "build/native-route214-sanitize/integrated-route188-regression-validation.json",
+        "sha256": "9b0df279601b28bf207a2721aec14f9ac35187e46ea3915e314908adfed21e4c",
+        "size_bytes": 104161
+      },
+      "raw_stdout": {
+        "path": "build/native-route214-sanitize/integrated-route188-regression.jsonl",
+        "sha256": "be22f0ed778f24fa761720558fc265daf6d137b19c75b206bc01d7562c84408d"
+      },
+      "output_summary": {
+        "status": "passed",
+        "completed_ticks": 188,
+        "first_divergence": null,
+        "native_exit_code": 0,
+        "guards": 22
+      },
+      "build": {
+        "report": "/mnt/c/Users/gaing/Documents/GitHub/melee-decomp/build/native-route214-sanitize/build-report.json",
+        "sha256": "1f906e11d43e64e1a78fe2e5cbc0c40351b35943099e06c922e67f54accf44e1",
+        "compiler": "gcc (Ubuntu 11.4.0-1ubuntu1~22.04.3) 11.4.0",
+        "sanitized": true,
+        "stale_sources": [],
+        "executable_sha256": "b52b652c5687f0c3701df28061b6f85ca6f35b007f5e246f9bc2d945eedb3311",
+        "link_exit_code": 0,
+        "verifier_sha256": "8364a93e74248facbf64441fa4ea55401bdc67bdab220e7db1787d31d4c7c70a"
+      },
+      "environment": {
+        "ASAN_OPTIONS": "detect_leaks=0"
+      }
+    },
+    {
+      "argv": [
+        ".venv/bin/python",
+        "-B",
+        "research/target-test/native/test_integrated_target.py",
+        "--executable",
+        "build/native-route214/scene-start-probe",
+        "--asset-root",
+        "research/target-test/local/extracted/files",
+        "--stdout",
+        "build/native-route214/integrated-target.jsonl",
+        "--report",
+        "build/native-route214/integrated-target-validation.json"
+      ],
+      "cwd": "/mnt/c/Users/gaing/Documents/GitHub/melee-decomp",
+      "exit_code": 0,
+      "report": {
+        "path": "build/native-route214/integrated-target-validation.json",
+        "sha256": "2f0d1b1eecf02d0c01ab3fbaed2028cc431c9a0a8e91cd3beb28b253be78dc98",
+        "size_bytes": 18731
+      },
+      "raw_stdout": {
+        "path": "build/native-route214/integrated-target.jsonl",
+        "sha256": "b6aceb86e543b577869d62d44f892c92110eceded2f81a470d044a179ba5dbae"
+      },
+      "output_summary": {
+        "status": "passed",
+        "completed_ticks": 150,
+        "first_divergence": null,
+        "first_interaction_divergence": null,
+        "native_exit_code": 0
+      },
+      "build": {
+        "report": "/mnt/c/Users/gaing/Documents/GitHub/melee-decomp/build/native-route214/build-report.json",
+        "sha256": "e5dfc42521ba59c008d2edddd5e882116cc899c5ea74f9893b37e6a8a5558c7d",
+        "compiler": "gcc (Ubuntu 11.4.0-1ubuntu1~22.04.3) 11.4.0",
+        "sanitized": false,
+        "stale_sources": [],
+        "executable_sha256": "1aa4aafbb28159f7ae8fd579ebe7e2d2ebbfc01580f0885bea2e503368e9263e",
+        "link_exit_code": 0,
+        "verifier_sha256": "00c82dd0848011eaf8218de8f0e0e882a717ac720d6e422a92e708fd3eaac685"
+      }
+    },
+    {
+      "argv": [
+        ".venv/bin/python",
+        "-B",
+        "research/target-test/native/test_integrated_target.py",
+        "--executable",
+        "build/native-route214-sanitize/scene-start-probe",
+        "--asset-root",
+        "research/target-test/local/extracted/files",
+        "--stdout",
+        "build/native-route214-sanitize/integrated-target.jsonl",
+        "--report",
+        "build/native-route214-sanitize/integrated-target-validation.json"
+      ],
+      "cwd": "/mnt/c/Users/gaing/Documents/GitHub/melee-decomp",
+      "exit_code": 0,
+      "report": {
+        "path": "build/native-route214-sanitize/integrated-target-validation.json",
+        "sha256": "49d846455c2ff1a520d1eddffa41b47b506795fbcadece926e9fa62b90876e1d",
+        "size_bytes": 18757
+      },
+      "raw_stdout": {
+        "path": "build/native-route214-sanitize/integrated-target.jsonl",
+        "sha256": "b6aceb86e543b577869d62d44f892c92110eceded2f81a470d044a179ba5dbae"
+      },
+      "output_summary": {
+        "status": "passed",
+        "completed_ticks": 150,
+        "first_divergence": null,
+        "first_interaction_divergence": null,
+        "native_exit_code": 0
+      },
+      "build": {
+        "report": "/mnt/c/Users/gaing/Documents/GitHub/melee-decomp/build/native-route214-sanitize/build-report.json",
+        "sha256": "1f906e11d43e64e1a78fe2e5cbc0c40351b35943099e06c922e67f54accf44e1",
+        "compiler": "gcc (Ubuntu 11.4.0-1ubuntu1~22.04.3) 11.4.0",
+        "sanitized": true,
+        "stale_sources": [],
+        "executable_sha256": "b52b652c5687f0c3701df28061b6f85ca6f35b007f5e246f9bc2d945eedb3311",
+        "link_exit_code": 0,
+        "verifier_sha256": "00c82dd0848011eaf8218de8f0e0e882a717ac720d6e422a92e708fd3eaac685"
+      },
+      "environment": {
+        "ASAN_OPTIONS": "detect_leaks=0"
+      }
+    },
+    {
+      "argv": [
+        ".venv/bin/python",
+        "-B",
+        "research/target-test/native/test_replay.py",
+        "--executable",
+        "build/native-route214/scene-start-probe",
+        "--compare-executable",
+        "build/native-route214-sanitize/scene-start-probe",
+        "--asset-root",
+        "research/target-test/local/extracted/files",
+        "--rounds",
+        "3",
+        "--report",
+        "research/target-test/local/native-root-audits/replay-input-v3-both-20260928-route214-final01.json"
+      ],
+      "cwd": "/mnt/c/Users/gaing/Documents/GitHub/melee-decomp",
+      "exit_code": 0,
+      "report": {
+        "path": "research/target-test/local/native-root-audits/replay-input-v3-both-20260928-route214-final01.json",
+        "sha256": "a1ed50feda7b0d5f1a808bdf938907b1f4093b79d8bf69b8406837687004b946",
+        "size_bytes": 839836
+      },
+      "output_summary": {
+        "passed": true,
+        "builds": 2,
+        "rounds_per_build": 3,
+        "rejections_per_build": [
+          30,
+          30
+        ],
+        "optimized_sanitized_stdout_equal": true,
+        "strict_B140_reference_counts": [
+          4,
+          4
+        ]
+      },
+      "builds_provenance": [
+        {
+          "asan_options": null,
+          "build_report_sha256": "e5dfc42521ba59c008d2edddd5e882116cc899c5ea74f9893b37e6a8a5558c7d",
+          "build_source_ledger_sha256": "b34ce128501891d8b67fe8f49f1bec440b35c3d171a6674ea5a2de82dd5906e1",
+          "compiler": "gcc (Ubuntu 11.4.0-1ubuntu1~22.04.3) 11.4.0",
+          "executable_sha256": "1aa4aafbb28159f7ae8fd579ebe7e2d2ebbfc01580f0885bea2e503368e9263e",
+          "max_ticks": 140,
+          "mode": "--integrated-input-probe",
+          "package_sha256": {
+            "effect": "b1a891ae0ad4b497ffc9be1fa71c2d2f433adea80ef4a7fd918a658595f34141",
+            "startup": "0aba72bfd215d913dc19302948723578ab636b3c23c08d1bf078a5de0c97aca6",
+            "status": "303da250296f42b29331336222d91ce892ec20be3ae0e76223ec795ce99ae984"
+          },
+          "replay_py_sha256": "161cdf3b29eac9d0617a4c0ec8123fd51efb7066f1b2e1012d84f680534f207c",
+          "revision": "6eb5e056bd035c44e2787b37987658cf95ec814e",
+          "runtime_validation_policy": "full-content-hashes-on-every-request",
+          "sanitized": false,
+          "schema": "native-cold-replay-v3",
+          "seed": 749031168,
+          "source_attestation_file_count": 287,
+          "source_attestation_policy": "build-source-content-once-at-session-construction"
+        },
+        {
+          "asan_options": "detect_leaks=0",
+          "build_report_sha256": "1f906e11d43e64e1a78fe2e5cbc0c40351b35943099e06c922e67f54accf44e1",
+          "build_source_ledger_sha256": "b34ce128501891d8b67fe8f49f1bec440b35c3d171a6674ea5a2de82dd5906e1",
+          "compiler": "gcc (Ubuntu 11.4.0-1ubuntu1~22.04.3) 11.4.0",
+          "executable_sha256": "b52b652c5687f0c3701df28061b6f85ca6f35b007f5e246f9bc2d945eedb3311",
+          "max_ticks": 140,
+          "mode": "--integrated-input-probe",
+          "package_sha256": {
+            "effect": "b1a891ae0ad4b497ffc9be1fa71c2d2f433adea80ef4a7fd918a658595f34141",
+            "startup": "0aba72bfd215d913dc19302948723578ab636b3c23c08d1bf078a5de0c97aca6",
+            "status": "303da250296f42b29331336222d91ce892ec20be3ae0e76223ec795ce99ae984"
+          },
+          "replay_py_sha256": "161cdf3b29eac9d0617a4c0ec8123fd51efb7066f1b2e1012d84f680534f207c",
+          "revision": "6eb5e056bd035c44e2787b37987658cf95ec814e",
+          "runtime_validation_policy": "full-content-hashes-on-every-request",
+          "sanitized": true,
+          "schema": "native-cold-replay-v3",
+          "seed": 749031168,
+          "source_attestation_file_count": 287,
+          "source_attestation_policy": "build-source-content-once-at-session-construction"
+        }
+      ],
+      "costs": [
+        {
+          "median_restore125": {
+            "preflight_seconds": 0.07066940749973583,
+            "transport_seconds": 0.00012382950080791488,
+            "process_spawn_seconds": 0.002435789498122176,
+            "cold_replay_child_seconds": 0.02449736800190294,
+            "parse_and_prefix_check_seconds": 0.014474235498710186,
+            "total_seconds": 0.1125505455001985
+          },
+          "median_neutral140": {
+            "preflight_seconds": 0.07264070050041482,
+            "transport_seconds": 0.00014470450150838587,
+            "process_spawn_seconds": 0.002279475000250386,
+            "cold_replay_child_seconds": 0.026991854001607862,
+            "parse_and_prefix_check_seconds": 0.017866352498458582,
+            "total_seconds": 0.12122630599878903
+          },
+          "median_jump140": {
+            "preflight_seconds": 0.07505593400128419,
+            "transport_seconds": 0.00012651200086111203,
+            "process_spawn_seconds": 0.0022302560028037988,
+            "cold_replay_child_seconds": 0.02718840200031991,
+            "parse_and_prefix_check_seconds": 0.016066340998804662,
+            "total_seconds": 0.11907849300041562
+          },
+          "estimated_15_extra_ticks_child_seconds": 0.0024944859997049207,
+          "units": "wall-clock seconds",
+          "measurement": "Popen spawn timed separately; subsequent child completion includes remaining cold native initialization, replay, JSON output and exit; total also includes full runtime artifact hashes, token validation, transport and parsing. Build source bytes are attested once at construction.",
+          "increment_estimate": "Difference of observed median140 and median125 child intervals; this is a noisy diagnostic estimate, not direct engine stepping timing."
+        },
+        {
+          "median_restore125": {
+            "preflight_seconds": 0.11759478099884291,
+            "transport_seconds": 0.00014090650074649602,
+            "process_spawn_seconds": 0.002600931500637671,
+            "cold_replay_child_seconds": 0.08276222400127153,
+            "parse_and_prefix_check_seconds": 0.017253828000320937,
+            "total_seconds": 0.21948308599894517
+          },
+          "median_neutral140": {
+            "preflight_seconds": 0.11924879399884958,
+            "transport_seconds": 0.00018516149793867953,
+            "process_spawn_seconds": 0.0026347999992140103,
+            "cold_replay_child_seconds": 0.08559960749880702,
+            "parse_and_prefix_check_seconds": 0.020589940000718343,
+            "total_seconds": 0.2290008294985455
+          },
+          "median_jump140": {
+            "preflight_seconds": 0.11692859300092096,
+            "transport_seconds": 0.00020074200074304827,
+            "process_spawn_seconds": 0.002720803997362964,
+            "cold_replay_child_seconds": 0.08406231100161676,
+            "parse_and_prefix_check_seconds": 0.018491492999601178,
+            "total_seconds": 0.22313954600031138
+          },
+          "estimated_15_extra_ticks_child_seconds": 0.002837383497535484,
+          "units": "wall-clock seconds",
+          "measurement": "Popen spawn timed separately; subsequent child completion includes remaining cold native initialization, replay, JSON output and exit; total also includes full runtime artifact hashes, token validation, transport and parsing. Build source bytes are attested once at construction.",
+          "increment_estimate": "Difference of observed median140 and median125 child intervals; this is a noisy diagnostic estimate, not direct engine stepping timing."
+        }
+      ]
+    },
+    {
+      "argv": [
+        ".venv/bin/python",
+        "-B",
+        "research/target-test/native/test_target_search.py",
+        "--executable",
+        "build/native-route214/scene-start-probe",
+        "--compare-executable",
+        "build/native-route214-sanitize/scene-start-probe",
+        "--asset-root",
+        "research/target-test/local/extracted/files",
+        "--rounds",
+        "3",
+        "--report",
+        "research/target-test/local/native-root-audits/target-search-b90-noB-both-20260928-route214-final01.json"
+      ],
+      "cwd": "/mnt/c/Users/gaing/Documents/GitHub/melee-decomp",
+      "exit_code": 0,
+      "report": {
+        "path": "research/target-test/local/native-root-audits/target-search-b90-noB-both-20260928-route214-final01.json",
+        "sha256": "8694f29fefc3b318af700e3185267a308947fcf1944053d62b32473c827ca697",
+        "size_bytes": 2883701
+      },
+      "output_summary": {
+        "passed": true,
+        "builds": 2,
+        "rounds_per_build": 3,
+        "rejections_per_build": [
+          23,
+          23
+        ],
+        "optimized_sanitized_candidate_stdout_equal": true,
+        "native_motion_asset_rejections_per_build": [
+          7,
+          7
+        ],
+        "candidate_scores": [
+          [
+            {
+              "choice": "B90",
+              "status": "completed",
+              "remaining_targets": 9
+            },
+            {
+              "choice": "noB",
+              "status": "completed",
+              "remaining_targets": 10
+            }
+          ],
+          [
+            {
+              "choice": "B90",
+              "status": "completed",
+              "remaining_targets": 9
+            },
+            {
+              "choice": "noB",
+              "status": "completed",
+              "remaining_targets": 10
+            }
+          ]
+        ]
+      },
+      "builds_provenance": [
+        {
+          "asan_options": null,
+          "build_report_sha256": "e5dfc42521ba59c008d2edddd5e882116cc899c5ea74f9893b37e6a8a5558c7d",
+          "build_source_ledger_sha256": "b34ce128501891d8b67fe8f49f1bec440b35c3d171a6674ea5a2de82dd5906e1",
+          "compiler": "gcc (Ubuntu 11.4.0-1ubuntu1~22.04.3) 11.4.0",
+          "executable_sha256": "1aa4aafbb28159f7ae8fd579ebe7e2d2ebbfc01580f0885bea2e503368e9263e",
+          "max_ticks": 150,
+          "mode": "--integrated-target-probe",
+          "package_sha256": {
+            "effect": "79c8fcd59cac1e4a190c475d41ca5e754b30d831fa01bdb844bc7ec5232f67b7",
+            "startup": "0aba72bfd215d913dc19302948723578ab636b3c23c08d1bf078a5de0c97aca6",
+            "status": "303da250296f42b29331336222d91ce892ec20be3ae0e76223ec795ce99ae984"
+          },
+          "replay_py_sha256": "161cdf3b29eac9d0617a4c0ec8123fd51efb7066f1b2e1012d84f680534f207c",
+          "revision": "6eb5e056bd035c44e2787b37987658cf95ec814e",
+          "runtime_validation_policy": "full-content-hashes-on-every-request",
+          "sanitized": false,
+          "schema": "native-cold-replay-v3",
+          "seed": 749031168,
+          "source_attestation_file_count": 287,
+          "source_attestation_policy": "build-source-content-once-at-session-construction"
+        },
+        {
+          "asan_options": "detect_leaks=0",
+          "build_report_sha256": "1f906e11d43e64e1a78fe2e5cbc0c40351b35943099e06c922e67f54accf44e1",
+          "build_source_ledger_sha256": "b34ce128501891d8b67fe8f49f1bec440b35c3d171a6674ea5a2de82dd5906e1",
+          "compiler": "gcc (Ubuntu 11.4.0-1ubuntu1~22.04.3) 11.4.0",
+          "executable_sha256": "b52b652c5687f0c3701df28061b6f85ca6f35b007f5e246f9bc2d945eedb3311",
+          "max_ticks": 150,
+          "mode": "--integrated-target-probe",
+          "package_sha256": {
+            "effect": "79c8fcd59cac1e4a190c475d41ca5e754b30d831fa01bdb844bc7ec5232f67b7",
+            "startup": "0aba72bfd215d913dc19302948723578ab636b3c23c08d1bf078a5de0c97aca6",
+            "status": "303da250296f42b29331336222d91ce892ec20be3ae0e76223ec795ce99ae984"
+          },
+          "replay_py_sha256": "161cdf3b29eac9d0617a4c0ec8123fd51efb7066f1b2e1012d84f680534f207c",
+          "revision": "6eb5e056bd035c44e2787b37987658cf95ec814e",
+          "runtime_validation_policy": "full-content-hashes-on-every-request",
+          "sanitized": true,
+          "schema": "native-cold-replay-v3",
+          "seed": 749031168,
+          "source_attestation_file_count": 287,
+          "source_attestation_policy": "build-source-content-once-at-session-construction"
+        }
+      ],
+      "costs": [
+        {
+          "median_candidate150": {
+            "preflight_seconds": 0.07765599300182657,
+            "transport_seconds": 0.00022221200197236612,
+            "process_spawn_seconds": 0.0025084330009121913,
+            "cold_replay_child_seconds": 0.06004868899981375,
+            "parse_and_prefix_check_seconds": 0.06595234900305513,
+            "total_seconds": 0.20692722000239883
+          },
+          "median_by_choice": {
+            "B90": {
+              "preflight_seconds": 0.07726936849940103,
+              "transport_seconds": 0.0002205380005761981,
+              "process_spawn_seconds": 0.0024415664993284736,
+              "cold_replay_child_seconds": 0.060196141499545774,
+              "parse_and_prefix_check_seconds": 0.06629327600057877,
+              "total_seconds": 0.20742027850064915
+            },
+            "noB": {
+              "preflight_seconds": 0.07842434900157969,
+              "transport_seconds": 0.00023148899708758108,
+              "process_spawn_seconds": 0.0025084330009121913,
+              "cold_replay_child_seconds": 0.056999914999323664,
+              "parse_and_prefix_check_seconds": 0.0643601919982757,
+              "total_seconds": 0.20311120599944843
+            }
+          },
+          "search_forward_seconds": 0.42999301399686374,
+          "search_reverse_seconds": 0.43845377300021937,
+          "units": "wall-clock seconds",
+          "measurement": "Validation hashes, transport, spawn, remaining child startup/replay/JSON/exit and parent parsing are measured separately. Includes cold replay89 on each request; no engine-only or whole-course estimate."
+        },
+        {
+          "median_candidate150": {
+            "preflight_seconds": 0.08175804200072889,
+            "transport_seconds": 0.0002150129985238891,
+            "process_spawn_seconds": 0.0018279239993717056,
+            "cold_replay_child_seconds": 0.09550390200092806,
+            "parse_and_prefix_check_seconds": 0.059716409999964526,
+            "total_seconds": 0.24075297400122508
+          },
+          "median_by_choice": {
+            "B90": {
+              "preflight_seconds": 0.0816497524992883,
+              "transport_seconds": 0.00021474999994097743,
+              "process_spawn_seconds": 0.001799712999854819,
+              "cold_replay_child_seconds": 0.09472604649999994,
+              "parse_and_prefix_check_seconds": 0.06073314200148161,
+              "total_seconds": 0.2407473575021868
+            },
+            "noB": {
+              "preflight_seconds": 0.08351471599962679,
+              "transport_seconds": 0.00023188900013337843,
+              "process_spawn_seconds": 0.0018566289982118178,
+              "cold_replay_child_seconds": 0.09550390200092806,
+              "parse_and_prefix_check_seconds": 0.058517396999377524,
+              "total_seconds": 0.24187595200055512
+            }
+          },
+          "search_forward_seconds": 0.47468741700140527,
+          "search_reverse_seconds": 0.4749602480005706,
+          "units": "wall-clock seconds",
+          "measurement": "Validation hashes, transport, spawn, remaining child startup/replay/JSON/exit and parent parsing are measured separately. Includes cold replay89 on each request; no engine-only or whole-course estimate."
+        }
+      ],
+      "raw_stdout": [
+        {
+          "B90": {
+            "path": "research/target-test/local/native-root-audits/target-search-b90-noB-both-20260928-route214-final01-stdout/primary-B90.jsonl",
+            "sha256": "b6aceb86e543b577869d62d44f892c92110eceded2f81a470d044a179ba5dbae"
+          },
+          "noB": {
+            "path": "research/target-test/local/native-root-audits/target-search-b90-noB-both-20260928-route214-final01-stdout/primary-noB.jsonl",
+            "sha256": "b79d1af53de3ec39bbfd4b25669c5c18a113512baee44cb3a7a41a4904702519"
+          }
+        },
+        {
+          "B90": {
+            "path": "research/target-test/local/native-root-audits/target-search-b90-noB-both-20260928-route214-final01-stdout/comparison-B90.jsonl",
+            "sha256": "b6aceb86e543b577869d62d44f892c92110eceded2f81a470d044a179ba5dbae"
+          },
+          "noB": {
+            "path": "research/target-test/local/native-root-audits/target-search-b90-noB-both-20260928-route214-final01-stdout/comparison-noB.jsonl",
+            "sha256": "b79d1af53de3ec39bbfd4b25669c5c18a113512baee44cb3a7a41a4904702519"
+          }
+        }
+      ]
+    }
+  ],
+  "scope": {
+    "state_injection": false,
+    "seed_padding": false,
+    "new_dolphin_capture": false,
+    "native_horizon": 214,
+    "detailed_item_geometry_horizon": 180,
+    "detailed_item_geometry_unobserved_ticks": [
+      181,
+      182,
+      183,
+      184,
+      185,
+      186,
+      187,
+      188,
+      189,
+      190,
+      191,
+      192,
+      193,
+      194,
+      195,
+      196,
+      197,
+      198,
+      199,
+      200,
+      201,
+      202,
+      203,
+      204,
+      205,
+      206,
+      207,
+      208,
+      209,
+      210,
+      211,
+      212,
+      213,
+      214
+    ],
+    "attack_loop_iterations_qualified_through": 171,
+    "rumble_output": "omitted",
+    "sanitizer_runtime_environment": {
+      "ASAN_OPTIONS": "detect_leaks=0"
+    },
+    "leak_detection_qualified": false,
+    "normal_impact_runtime_qualification": "Effect creation and reached emission/RNG behavior through214 only; subsequent lifetime and cleanup await later route qualification",
+    "selected_fighter_capsule214_guest_observed": false,
+    "target_callback_damage_words214_guest_observed": false
+  },
+  "limits": [
+    "All four core references compare every tick1..214 with float bits, input80, counters0/8, live target counts, timing and shared RNG; display counter4 is excluded.",
+    "Detailed generic geometry is retained at97 boundaries1,85..180 only. Full Item inventory, fighter capsule and joint geometry181..214 is unobserved; target-only callback snapshots provide separate initialized header/hurt comparisons.",
+    "Both paired movement refs compare all214 damage, hitlag, scale, animation rate and L-cancel timer values. Original two hitlag intervals/landing and606 first-projectile fields per paired reference remain strict.",
+    "Active initialized capsule flags/scalars/vectors/contacts and all24 victim slots use the sealed171 decoder/source contract. Inactive/padding and NULL timer words remain uninitialized.",
+    "Full JumpF188 is action25/submotion16; JumpAerialF207 is27/18 and UpAir208 is68/71. Original procAnim reads187 held inputs before188 procInput conditions release; no earlier state, velocity or RNG is injected.",
+    "Original214 target callback records serial4/slot203 and count7 to6 directly. Selected214 fighter hit index, damage/contact float words and full victim inventory are not guest-observed; no new contact qualification is invented.",
+    "Old22 corruption cases preserve188 and171 modes/timelines/caps; new215 limit, UpAir duration/bone and Normal child0 descriptor/inline-script guards are mandatory.",
+    "Cold replay/search qualifications retain their separate140/150 bounds. No whole-course, alternate-route, general-item, CPU, rumble, pause, audio/display fidelity or engine-only performance claim."
+  ]
+}

@@ -1,0 +1,484 @@
+{
+  "schema": "native-cold-replay-checkpoint-v1",
+  "checkpoint": "repeatable input-prefix restore and neutral/JumpF A/B/A branching",
+  "created_utc": "2026-09-28T19:49:38.988056+00:00",
+  "passed": true,
+  "restore_method": "new native process replays immutable seed and original controller prefix; no engine-memory snapshot or same-process reset",
+  "workload": {
+    "seed": 749031168,
+    "fork_tick": 125,
+    "end_tick": 140,
+    "rounds": 3,
+    "A": "neutral input",
+    "B": "X press126, held126..135, release136",
+    "mode": "--integrated-input-probe"
+  },
+  "optimized_sanitized_stdout_equal": true,
+  "builds": [
+    {
+      "variant": "optimized",
+      "provenance": {
+        "asan_options": null,
+        "build_report_sha256": "4b1b1273c117dfd97861a97b2ada5d3ef4711b0bb22a6601244e3809cf1fe471",
+        "build_source_ledger_sha256": "2fc2375b8b962e45db83fc5b87a9a30d3b674c309449037dd0755e40ed78e58e",
+        "compiler": "gcc (Ubuntu 11.4.0-1ubuntu1~22.04.3) 11.4.0",
+        "executable_sha256": "ebd7e20874d3cfe951a6431be995d8f863b074b4eefa2dc0c34f43b4f32fceba",
+        "max_ticks": 140,
+        "mode": "--integrated-input-probe",
+        "package_sha256": {
+          "effect": "b1a891ae0ad4b497ffc9be1fa71c2d2f433adea80ef4a7fd918a658595f34141",
+          "startup": "0aba72bfd215d913dc19302948723578ab636b3c23c08d1bf078a5de0c97aca6",
+          "status": "303da250296f42b29331336222d91ce892ec20be3ae0e76223ec795ce99ae984"
+        },
+        "replay_py_sha256": "b8c02e910f7e84538e1d5ac0be8489658b620097399e41b167bb07ad4c5ea06e",
+        "revision": "6eb5e056bd035c44e2787b37987658cf95ec814e",
+        "sanitized": false,
+        "schema": "native-input-cold-replay-v1",
+        "seed": 749031168
+      },
+      "archived_executable": {
+        "path": "research/target-test/local/native-root-audits/target-implementation-20260928T193430Z/optimized/scene-start-probe",
+        "sha256": "ebd7e20874d3cfe951a6431be995d8f863b074b4eefa2dc0c34f43b4f32fceba",
+        "size_bytes": 8984728
+      },
+      "archived_build_report": {
+        "path": "research/target-test/local/native-root-audits/target-implementation-20260928T193430Z/optimized/build-report.json",
+        "sha256": "4b1b1273c117dfd97861a97b2ada5d3ef4711b0bb22a6601244e3809cf1fe471",
+        "size_bytes": 908994
+      },
+      "preparation_seconds": 2.413680935999764,
+      "costs": {
+        "median_restore125": {
+          "preflight_seconds": 1.096833977499955,
+          "transport_seconds": 0.00011922899966521072,
+          "process_spawn_seconds": 0.0015980905004653323,
+          "cold_replay_child_seconds": 0.018665627500013215,
+          "parse_and_prefix_check_seconds": 0.012757888000123785,
+          "total_seconds": 1.1300108030000047
+        },
+        "median_neutral140": {
+          "preflight_seconds": 1.1004062000001795,
+          "transport_seconds": 0.0001211554999827058,
+          "process_spawn_seconds": 0.0015829659996597911,
+          "cold_replay_child_seconds": 0.019830454999464564,
+          "parse_and_prefix_check_seconds": 0.015389069000320887,
+          "total_seconds": 1.138911479500166
+        },
+        "median_jump140": {
+          "preflight_seconds": 1.1055866110000352,
+          "transport_seconds": 0.0001381149995722808,
+          "process_spawn_seconds": 0.0016048380002757767,
+          "cold_replay_child_seconds": 0.020149707999735256,
+          "parse_and_prefix_check_seconds": 0.014400572999875294,
+          "total_seconds": 1.141850168000019
+        },
+        "estimated_15_extra_ticks_child_seconds": 0.0011648274994513486,
+        "units": "wall-clock seconds",
+        "measurement": "Popen spawn timed separately; subsequent child completion includes remaining cold native initialization, replay, JSON output and exit; total also includes source/package provenance checks, transport and parsing.",
+        "increment_estimate": "Difference of observed median140 and median125 child intervals; this is a noisy diagnostic estimate, not direct engine stepping timing."
+      },
+      "A_B_A_rounds": 3,
+      "rejections": {
+        "token_seed": "checkpoint token provenance mismatch",
+        "token_executable_sha256": "checkpoint token provenance mismatch",
+        "token_build_report_sha256": "checkpoint token provenance mismatch",
+        "token_build_source_ledger_sha256": "checkpoint token provenance mismatch",
+        "token_replay_py_sha256": "checkpoint token provenance mismatch",
+        "token_package_sha256": "checkpoint token provenance mismatch",
+        "rewrite_prefix": "suffix cannot rewrite checkpoint prefix",
+        "prefix_transport_hash": "checkpoint prefix transport changed",
+        "prefix_state_mismatch": "cold replay did not reproduce checkpoint prefix state",
+        "rewind_horizon": "restore horizon precedes checkpoint",
+        "beyond140": "replay horizon must be an integer in 1..140",
+        "late_record": "controller records must have increasing ticks within horizon",
+        "unsupported_buttons": "controller transport supports neutral or X only",
+        "nonneutral_analog": "controller transport requires six neutral analog values",
+        "duplicate_records": "controller records must have increasing ticks within horizon",
+        "immutable_token": "cannot assign to field 'tick'",
+        "materialized_package_changed": "replay provenance changed: /tmp/btt-replay-ocvn6kv4/status.btt",
+        "stale_build_source": "stale native build source: src/sysdolphin/baselib/fobj.c",
+        "closed_session": "replay session is closed"
+      },
+      "held_prefix130_restore140_equal": true,
+      "final140_token_restore_equal": true,
+      "negative_zero_frame_hash_distinguished": true,
+      "oracle_comparisons_B": [
+        {
+          "path": "research/target-test/local/gdb-r21/state-edge-control-01/result.json",
+          "sha256": "8ef30c06fd3a852fcc8d64fe2b9d9baeab3b8a5fc02bd8d0c05d5aeeb302d6bf",
+          "arm": "control",
+          "required_ticks": 140,
+          "equal_complete_ticks": 140,
+          "equal_prefix_ticks": 140,
+          "first_divergence": null,
+          "first_divergence_by_field": {},
+          "fields": [
+            "position",
+            "velocity",
+            "animation",
+            "action",
+            "kind",
+            "stage",
+            "rng",
+            "input80",
+            "input_disabled",
+            "hud",
+            "phase",
+            "outcome",
+            "match_frames",
+            "timer_seconds",
+            "timer_subframes",
+            "counters0_8",
+            "targets"
+          ]
+        },
+        {
+          "path": "research/target-test/local/gdb-r21/held-replay-02/result.json",
+          "sha256": "c041262bbd4cd8550531279856d40b1e7b8cd4154b3668b6be056833861b7aa1",
+          "arm": "initial",
+          "required_ticks": 140,
+          "equal_complete_ticks": 140,
+          "equal_prefix_ticks": 140,
+          "first_divergence": null,
+          "first_divergence_by_field": {},
+          "fields": [
+            "position",
+            "velocity",
+            "animation",
+            "action",
+            "kind",
+            "stage",
+            "rng",
+            "input80",
+            "input_disabled",
+            "hud",
+            "phase",
+            "outcome",
+            "match_frames",
+            "timer_seconds",
+            "timer_subframes",
+            "counters0_8",
+            "targets"
+          ]
+        },
+        {
+          "path": "research/target-test/local/gdb-r21/held-replay-02/result.json",
+          "sha256": "c041262bbd4cd8550531279856d40b1e7b8cd4154b3668b6be056833861b7aa1",
+          "arm": "replay-1",
+          "required_ticks": 140,
+          "equal_complete_ticks": 140,
+          "equal_prefix_ticks": 140,
+          "first_divergence": null,
+          "first_divergence_by_field": {},
+          "fields": [
+            "position",
+            "velocity",
+            "animation",
+            "action",
+            "kind",
+            "stage",
+            "rng",
+            "input80",
+            "input_disabled",
+            "hud",
+            "phase",
+            "outcome",
+            "match_frames",
+            "timer_seconds",
+            "timer_subframes",
+            "counters0_8",
+            "targets"
+          ]
+        },
+        {
+          "path": "research/target-test/local/gdb-r21/held-replay-02/result.json",
+          "sha256": "c041262bbd4cd8550531279856d40b1e7b8cd4154b3668b6be056833861b7aa1",
+          "arm": "replay-2",
+          "required_ticks": 140,
+          "equal_complete_ticks": 140,
+          "equal_prefix_ticks": 140,
+          "first_divergence": null,
+          "first_divergence_by_field": {},
+          "fields": [
+            "position",
+            "velocity",
+            "animation",
+            "action",
+            "kind",
+            "stage",
+            "rng",
+            "input80",
+            "input_disabled",
+            "hud",
+            "phase",
+            "outcome",
+            "match_frames",
+            "timer_seconds",
+            "timer_subframes",
+            "counters0_8",
+            "targets"
+          ]
+        }
+      ],
+      "qualification": {
+        "neutral_prefix_oracle_ticks": 125,
+        "jump_B_oracle_ticks": 140,
+        "neutral_A126_140": "native-state and replay determinism checks only"
+      }
+    },
+    {
+      "variant": "asan_ubsan",
+      "provenance": {
+        "asan_options": "detect_leaks=0",
+        "build_report_sha256": "93a3e3f73b4f274e3f93ecb2fca00ce424738c6f5a19b141d172e5fb44faefba",
+        "build_source_ledger_sha256": "2fc2375b8b962e45db83fc5b87a9a30d3b674c309449037dd0755e40ed78e58e",
+        "compiler": "gcc (Ubuntu 11.4.0-1ubuntu1~22.04.3) 11.4.0",
+        "executable_sha256": "7e862a993c9b5485381e54bcbf9230bcc1dbf2175924c32dec0db119c911c286",
+        "max_ticks": 140,
+        "mode": "--integrated-input-probe",
+        "package_sha256": {
+          "effect": "b1a891ae0ad4b497ffc9be1fa71c2d2f433adea80ef4a7fd918a658595f34141",
+          "startup": "0aba72bfd215d913dc19302948723578ab636b3c23c08d1bf078a5de0c97aca6",
+          "status": "303da250296f42b29331336222d91ce892ec20be3ae0e76223ec795ce99ae984"
+        },
+        "replay_py_sha256": "b8c02e910f7e84538e1d5ac0be8489658b620097399e41b167bb07ad4c5ea06e",
+        "revision": "6eb5e056bd035c44e2787b37987658cf95ec814e",
+        "sanitized": true,
+        "schema": "native-input-cold-replay-v1",
+        "seed": 749031168
+      },
+      "archived_executable": {
+        "path": "research/target-test/local/native-root-audits/target-implementation-20260928T193430Z/asan_ubsan/scene-start-probe",
+        "sha256": "7e862a993c9b5485381e54bcbf9230bcc1dbf2175924c32dec0db119c911c286",
+        "size_bytes": 15843920
+      },
+      "archived_build_report": {
+        "path": "research/target-test/local/native-root-audits/target-implementation-20260928T193430Z/asan_ubsan/build-report.json",
+        "sha256": "93a3e3f73b4f274e3f93ecb2fca00ce424738c6f5a19b141d172e5fb44faefba",
+        "size_bytes": 977579
+      },
+      "preparation_seconds": 2.485094282999853,
+      "costs": {
+        "median_restore125": {
+          "preflight_seconds": 1.1321938685000532,
+          "transport_seconds": 0.00012164600002506631,
+          "process_spawn_seconds": 0.001675240499935171,
+          "cold_replay_child_seconds": 0.05767274399977396,
+          "parse_and_prefix_check_seconds": 0.013509192000128678,
+          "total_seconds": 1.2068932444999518
+        },
+        "median_neutral140": {
+          "preflight_seconds": 1.1314613844997439,
+          "transport_seconds": 0.0001207369996336638,
+          "process_spawn_seconds": 0.0016046900000219466,
+          "cold_replay_child_seconds": 0.059326382000108424,
+          "parse_and_prefix_check_seconds": 0.014927991500371718,
+          "total_seconds": 1.207683119000194
+        },
+        "median_jump140": {
+          "preflight_seconds": 1.1274507190000804,
+          "transport_seconds": 0.00012905499988846714,
+          "process_spawn_seconds": 0.0016375679997508996,
+          "cold_replay_child_seconds": 0.05770896699959849,
+          "parse_and_prefix_check_seconds": 0.0171386080000957,
+          "total_seconds": 1.2040055269999357
+        },
+        "estimated_15_extra_ticks_child_seconds": 0.0016536380003344675,
+        "units": "wall-clock seconds",
+        "measurement": "Popen spawn timed separately; subsequent child completion includes remaining cold native initialization, replay, JSON output and exit; total also includes source/package provenance checks, transport and parsing.",
+        "increment_estimate": "Difference of observed median140 and median125 child intervals; this is a noisy diagnostic estimate, not direct engine stepping timing."
+      },
+      "A_B_A_rounds": 3,
+      "rejections": {
+        "token_seed": "checkpoint token provenance mismatch",
+        "token_executable_sha256": "checkpoint token provenance mismatch",
+        "token_build_report_sha256": "checkpoint token provenance mismatch",
+        "token_build_source_ledger_sha256": "checkpoint token provenance mismatch",
+        "token_replay_py_sha256": "checkpoint token provenance mismatch",
+        "token_package_sha256": "checkpoint token provenance mismatch",
+        "rewrite_prefix": "suffix cannot rewrite checkpoint prefix",
+        "prefix_transport_hash": "checkpoint prefix transport changed",
+        "prefix_state_mismatch": "cold replay did not reproduce checkpoint prefix state",
+        "rewind_horizon": "restore horizon precedes checkpoint",
+        "beyond140": "replay horizon must be an integer in 1..140",
+        "late_record": "controller records must have increasing ticks within horizon",
+        "unsupported_buttons": "controller transport supports neutral or X only",
+        "nonneutral_analog": "controller transport requires six neutral analog values",
+        "duplicate_records": "controller records must have increasing ticks within horizon",
+        "immutable_token": "cannot assign to field 'tick'",
+        "materialized_package_changed": "replay provenance changed: /tmp/btt-replay-0vux72xw/status.btt",
+        "stale_build_source": "stale native build source: src/sysdolphin/baselib/fobj.c",
+        "closed_session": "replay session is closed"
+      },
+      "held_prefix130_restore140_equal": true,
+      "final140_token_restore_equal": true,
+      "negative_zero_frame_hash_distinguished": true,
+      "oracle_comparisons_B": [
+        {
+          "path": "research/target-test/local/gdb-r21/state-edge-control-01/result.json",
+          "sha256": "8ef30c06fd3a852fcc8d64fe2b9d9baeab3b8a5fc02bd8d0c05d5aeeb302d6bf",
+          "arm": "control",
+          "required_ticks": 140,
+          "equal_complete_ticks": 140,
+          "equal_prefix_ticks": 140,
+          "first_divergence": null,
+          "first_divergence_by_field": {},
+          "fields": [
+            "position",
+            "velocity",
+            "animation",
+            "action",
+            "kind",
+            "stage",
+            "rng",
+            "input80",
+            "input_disabled",
+            "hud",
+            "phase",
+            "outcome",
+            "match_frames",
+            "timer_seconds",
+            "timer_subframes",
+            "counters0_8",
+            "targets"
+          ]
+        },
+        {
+          "path": "research/target-test/local/gdb-r21/held-replay-02/result.json",
+          "sha256": "c041262bbd4cd8550531279856d40b1e7b8cd4154b3668b6be056833861b7aa1",
+          "arm": "initial",
+          "required_ticks": 140,
+          "equal_complete_ticks": 140,
+          "equal_prefix_ticks": 140,
+          "first_divergence": null,
+          "first_divergence_by_field": {},
+          "fields": [
+            "position",
+            "velocity",
+            "animation",
+            "action",
+            "kind",
+            "stage",
+            "rng",
+            "input80",
+            "input_disabled",
+            "hud",
+            "phase",
+            "outcome",
+            "match_frames",
+            "timer_seconds",
+            "timer_subframes",
+            "counters0_8",
+            "targets"
+          ]
+        },
+        {
+          "path": "research/target-test/local/gdb-r21/held-replay-02/result.json",
+          "sha256": "c041262bbd4cd8550531279856d40b1e7b8cd4154b3668b6be056833861b7aa1",
+          "arm": "replay-1",
+          "required_ticks": 140,
+          "equal_complete_ticks": 140,
+          "equal_prefix_ticks": 140,
+          "first_divergence": null,
+          "first_divergence_by_field": {},
+          "fields": [
+            "position",
+            "velocity",
+            "animation",
+            "action",
+            "kind",
+            "stage",
+            "rng",
+            "input80",
+            "input_disabled",
+            "hud",
+            "phase",
+            "outcome",
+            "match_frames",
+            "timer_seconds",
+            "timer_subframes",
+            "counters0_8",
+            "targets"
+          ]
+        },
+        {
+          "path": "research/target-test/local/gdb-r21/held-replay-02/result.json",
+          "sha256": "c041262bbd4cd8550531279856d40b1e7b8cd4154b3668b6be056833861b7aa1",
+          "arm": "replay-2",
+          "required_ticks": 140,
+          "equal_complete_ticks": 140,
+          "equal_prefix_ticks": 140,
+          "first_divergence": null,
+          "first_divergence_by_field": {},
+          "fields": [
+            "position",
+            "velocity",
+            "animation",
+            "action",
+            "kind",
+            "stage",
+            "rng",
+            "input80",
+            "input_disabled",
+            "hud",
+            "phase",
+            "outcome",
+            "match_frames",
+            "timer_seconds",
+            "timer_subframes",
+            "counters0_8",
+            "targets"
+          ]
+        }
+      ],
+      "qualification": {
+        "neutral_prefix_oracle_ticks": 125,
+        "jump_B_oracle_ticks": 140,
+        "neutral_A126_140": "native-state and replay determinism checks only"
+      }
+    }
+  ],
+  "source_sha256": {
+    "research/target-test/native/test_replay.py": "12d31ff24db45104ce6de9fe4495fc6c1309f44454520407cbcc0f47bc9a2c25",
+    "research/target-test/native/replay.py": "b8c02e910f7e84538e1d5ac0be8489658b620097399e41b167bb07ad4c5ea06e",
+    "research/target-test/native/test_integrated_target.py": "00c82dd0848011eaf8218de8f0e0e882a717ac720d6e422a92e708fd3eaac685"
+  },
+  "native_source_and_header_provenance": {
+    "implementation_checkpoint": {
+      "path": "research/target-test/native/wait-integrated-target-implementation-checkpoint.json",
+      "sha256": "bc8e5fe407ba0c32f50960ecde19bc6a6ccc19626df65e60d7730ff52ffa0ea4",
+      "size_bytes": 67543
+    },
+    "ledger": {
+      "path": "research/target-test/local/native-root-audits/target-implementation-20260928T193430Z/target-implementation-source-ledger-20260928.json",
+      "sha256": "56c423cfa78213a5d51585152862776db85d21bae631bac8b3fea29d8c23fce9",
+      "size_bytes": 4041371
+    }
+  },
+  "report": {
+    "path": "research/target-test/local/native-root-audits/replay-aba-both-20260928-qualified.json",
+    "sha256": "df4b3ecc53bf965c200e74e11ec4e781533fa515d4ce19c50babef5f408988db",
+    "size_bytes": 835282
+  },
+  "command": ".venv/bin/python research/target-test/native/test_replay.py --asset-root research/target-test/local/extracted/files --rounds 3 --compare-executable build/native-skeleton-sanitize/scene-start-probe --report research/target-test/local/native-root-audits/replay-aba-both-20260928-qualified.json",
+  "api": [
+    "ReplaySession(executable, asset_root, seed) prepares and pins packages once",
+    "run(tick, records) executes one clean native child through tick",
+    "checkpoint(result) records seed, exact prefix transport, state digest and build/package/code provenance",
+    "restore(token, tick, suffix_records) requires records after the saved tick and verifies all replayed prefix frames"
+  ],
+  "state_domains_reset_by_fresh_process": [
+    "host allocations, ObjAlloc pools, class state and ID table",
+    "GObj P/GX/proc heads, cursors, delayed removal and fighter/Item/Ground/animation ownership graphs",
+    "controller rules, frame masks/counters/timers, Player data, stage/counts and mutable collision geometry",
+    "RNG, item serials/counts/damage logs, async effect queues and generator/particle/AppSRT lists",
+    "input timeline cursors, Pad Game/Copy and typed package registries/motion counters"
+  ],
+  "limits": [
+    "Neutral prefix through125 and JumpF B through140 match retained core-field oracles; neutral A126..140 has determinism/native-state checks only.",
+    "Arbitrary accepted X timelines do not inherit reference qualification; native unsupported-path guards remain.",
+    "Cost includes process launch, cold startup, JSON output, validation and parsing; it is not engine-only stepping or an in-memory restore benchmark.",
+    "Per-request source/package hashing dominates the measured total (~1.1 seconds); measured child completion is ~20ms optimized/~59ms sanitized for this140-tick workload.",
+    "Target RNG correction, outcomes, bounded target input search and whole-course performance remain separate pending work."
+  ]
+}

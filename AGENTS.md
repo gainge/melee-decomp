@@ -20,6 +20,29 @@ This preference applies to all agents working in this repository.
 
 Recorded from the user's explicit instruction on 2026-09-11.
 
+## Target Test native harness
+
+For `research/target-test`, follow the current
+[bounded native plan](research/target-test/native-plan.md). Native implementation
+is the primary work; Dolphin supplies targeted regression evidence. Historical
+R21/task-packet gates do not block starting the port. Preserve prior evidence and
+registered/executed runners; do not resume the broad R21 capture campaign by default.
+
+The MVP is unpaused human fighter gameplay and game physics: input, action and
+animation timing, movement, collision, targets, counts, completion/failure and
+timing. Pause/unpause adds no benefit to the input-search objective and is out of
+scope, along with CPU AI, general item behavior (including spawning and pickups),
+rumble and display-only or audio output fidelity. Rumble is controller feedback
+with no in-game effect.
+Item-system support is limited to targets and supported fighter attacks/projectiles.
+
+Retain auxiliary computations only when they affect supported gameplay state,
+timing or shared RNG, implementing only the behavior required by supported
+fighter and physics paths. Engine dependencies must not expand the scope;
+excluded features must not become implementation milestones or acceptance criteria.
+
+Requested by the user on 2026-09-27.
+
 ## R21 Dolphin execution
 
 For future authorized R21 Dolphin captures, use the stable launcher described in

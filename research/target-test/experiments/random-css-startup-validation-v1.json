@@ -1,0 +1,182 @@
+{
+  "schema_version": 1,
+  "status": "random_css_clock_profiles_startup_validated",
+  "scope": "Two repeat Mario random-selection boots and one predicted Pichu clock boot, ending at first gameplay tick. Other23 profiles remain predicted; no all-cast gameplay or route qualification.",
+  "supplied_source": {
+    "path": "local/css-dtm/mario_random_css.dtm",
+    "controller_mask": 15,
+    "saved_config": true,
+    "recording_start_time": 1790713912,
+    "adaptation": "Semantic P1 upward movement/release/A reconstructed with connected port0, centered unused axes/triggers, appended Start, external pinned single-core config; original preserved."
+  },
+  "input_template": {
+    "startup_polls": 1200,
+    "up_polls": 40,
+    "settle_polls": 120,
+    "a_polls": 6,
+    "start_delay_polls": 120,
+    "start_polls": 12,
+    "input_records": 10000,
+    "selection_poll": 1360,
+    "start_poll": 1486
+  },
+  "clock_model": {
+    "lcg_multiplier": 214013,
+    "lcg_increment": 2531011,
+    "modulus": 4294967296,
+    "timebase_ticks_per_second": 40500000,
+    "gamecube_epoch_seconds": 946684800,
+    "startup_tick_offset_mod_2_32": 12500351,
+    "rng_draws_between_initialization_and_selection": 0,
+    "selection_formula": "advance seed once, then floor(25 * (seed >>16)/65536)",
+    "changed_clock_delta_seconds": 10,
+    "expected_initial_seed_delta_mod_2_32": 405000000,
+    "observed_initial_seed_delta_mod_2_32": 405000000,
+    "profile_search_seconds": 46
+  },
+  "sources": {
+    "decomp": {
+      "src/melee/mn/mncharsel.c": "0b2ad8866cabda1665a34b8b35caec5dbb4b91fd60f162d63c8c33da6c36fff6",
+      "src/melee/ft/forward.h": "b356872ecc47a55ec5a8e9de47e714e33e618aa266f67c2e58c3389ec40a32f4",
+      "src/melee/pl/player.c": "80e368bfcf02ed2282290bb4537894ab4f65b4ffeb380eb6c9c67d156b591f32",
+      "src/melee/gm/gm_1601.c": "5e20ba90a24a52c5dfa939662d389bb26c14c8a921d50db40f1d4642b613302f",
+      "src/melee/gr/stage.c": "34f105ce93218149bb7213c60b7b05b15f926ce0a5b0afcb30b222ffd83df05c",
+      "src/melee/gr/forward.h": "1bf5343c5dd62cfe47088b72fe36f24c996cd7b8e95f84c9b7ab1f0eb78f0e1d"
+    },
+    "dolphin_revision": "a9544510468740b77cf06ef28daaa65fe247fd32",
+    "dolphin_timebase": "https://github.com/dolphin-emu/dolphin/blob/a9544510468740b77cf06ef28daaa65fe247fd32/Source/Core/Core/HW/SystemTimers.cpp",
+    "dolphin_movie_clock": "https://github.com/dolphin-emu/dolphin/blob/a9544510468740b77cf06ef28daaa65fe247fd32/Source/Core/Core/HW/EXI/EXI_DeviceIPL.cpp"
+  },
+  "profiles": {
+    "manifest": "experiments/random-css-boot-profiles-qualified-v1.json",
+    "count": 25,
+    "dolphin_observed": [
+      "mario",
+      "pichu"
+    ],
+    "predicted_count": 23,
+    "excluded": "Sheik requires a separate Zelda/form input variant"
+  },
+  "runs": {
+    "random-css-baseline-01": {
+      "status": "random_css_startup_observed",
+      "recording_start_time": 1790713912,
+      "rng_initial": 2491071615,
+      "rng_before": 2491071615,
+      "rng_after_character": 306521414,
+      "icon_index": 1,
+      "ckind": 8,
+      "ftkind": 0,
+      "stage": 40,
+      "gameplay_rng": 2190975469,
+      "targets_remaining": 10,
+      "runtime_closed": true,
+      "stable_installation_unchanged": true,
+      "movie_sha256": "96c6fb9da38637ae820b4ca178b1047896898cd5e1b95f5db081d2c90995e90d",
+      "audio_backend_initial_and_persisted": "No Audio Output"
+    },
+    "random-css-baseline-02": {
+      "status": "random_css_startup_observed",
+      "recording_start_time": 1790713912,
+      "rng_initial": 2491071615,
+      "rng_before": 2491071615,
+      "rng_after_character": 306521414,
+      "icon_index": 1,
+      "ckind": 8,
+      "ftkind": 0,
+      "stage": 40,
+      "gameplay_rng": 2190975469,
+      "targets_remaining": 10,
+      "runtime_closed": true,
+      "stable_installation_unchanged": true,
+      "movie_sha256": "96c6fb9da38637ae820b4ca178b1047896898cd5e1b95f5db081d2c90995e90d",
+      "audio_backend_initial_and_persisted": "No Audio Output"
+    },
+    "random-css-pichu-01": {
+      "status": "random_css_startup_observed",
+      "recording_start_time": 1790713922,
+      "rng_initial": 2896071615,
+      "rng_before": 2896071615,
+      "rng_after_character": 3131488134,
+      "icon_index": 18,
+      "ckind": 24,
+      "ftkind": 23,
+      "stage": 56,
+      "gameplay_rng": 2922796845,
+      "targets_remaining": 10,
+      "runtime_closed": true,
+      "stable_installation_unchanged": true,
+      "movie_sha256": "9538d7e54eeb60947465241e38706966b11d08d1e38c622860e73a22e8b256bf",
+      "audio_backend_initial_and_persisted": "No Audio Output"
+    }
+  },
+  "baseline_repeat": {
+    "equal_fields": [
+      "rng_initial",
+      "recording_start_time",
+      "fixture_identity",
+      "random_selection",
+      "css_start",
+      "gameplay"
+    ],
+    "all_equal": true
+  },
+  "rtc_only_profile_change": true,
+  "fixture_identity": {
+    "executable_sha256": "7a9841c862e076403edce5ca13d8ff985a70a80293baa38c825d22c685b157d2",
+    "save_sha256": "9916bf4ab777523b361be12ef0914529ff7e507353718d0f3d8d7fc2965f782d",
+    "gecko_config_sha256": "1735ba92f53175edfe085bda23a7572776b6b00aa860e29e4f9ab9ed8e9e0ac6",
+    "runtime_config_sha256": "ef1a4269a1b139b2de0351f420c585f42c2f63a8d0a2092dda2b396766c9ade5"
+  },
+  "verification": {
+    "focused_unit_tests": 7,
+    "baseline_repeat_and_clock_model_checked": true,
+    "debugger_guest_writes_observed": false,
+    "initial_and_persisted_audio_silent": true,
+    "launcher_plan_previews_passed": 3
+  },
+  "reproduction": {
+    "generate": ".venv/bin/python -B research/target-test/scripts/random_css_boot_profiles.py generate --profiles research/target-test/experiments/random-css-boot-profiles-qualified-v1.json --character pichu --output research/target-test/local/gdb-r21/random-css-pichu-new.dtm",
+    "launch": "Use documented r21-launch.ps1 prefix with -Probe random-css-startup-v1 -Trial <fresh-name> -Connected -MovieName random-css-pichu-new.dtm -MaxSeconds 180; preview with -Plan first. Do not use -FixedRTC.",
+    "recalibration": "baseline creates a fresh semantic candidate; solve --trial <successful-baseline-trial> --output <new-prediction-manifest>; verify --profiles <prediction-manifest> --trial <baseline> <repeat> <changed-clock> --output <new-qualified-manifest>"
+  },
+  "limits": [
+    "Predictions tied to calibrated input/template/runtime/save/code identities; changed fixtures require recalibration.",
+    "OnlyMario/Pichu have runtime startup evidence; other23 predicted from source and testedclock model.",
+    "Gameplay-start RNG varies by selectedcharacter/costume; retain per-capture RNG for native fixtures.",
+    "Movie header frame/tick counts are synthetic bounds, not timing measurements.",
+    "No throughput, whole-course replay, native other-character support or mismatch-course claim."
+  ],
+  "evidence_sha256": {
+    "experiments/random-css-boot-profiles-qualified-v1.json": "c893c34e26e14f0251e1e93e1c3ea852795f81a2eb15315e78ab5578fa183686",
+    "experiments/random-css-boot-profiles-v1.json": "720ec08287dede9070680110fbf483e1fac0c1d69f2f8856919aa713af5ef939",
+    "scripts/random_css_boot_profiles.py": "fd1f4bd225fb2b7e63938d99e013b49f91ac697fa2f35845db0af39d5029b339",
+    "scripts/run_gdb_random_css_startup_v1.ps1": "ed9a1b7587bff5257399339ac3180ef08ed2a97de2b927f273982603d59f5a97",
+    "scripts/test_random_css_boot_profiles.py": "997bd2b9003fad637415936a041b3c444efc03b6b6cdf0c30a64f92402bc72d5",
+    "local/css-dtm/mario_random_css.dtm": "f7000340b07ae55993e8687d433ac08b3dd215ca8e30bd6fc15c0bcb86e44eb3",
+    "local/gdb-r21/random-css-baseline-01/result.json": "060b721a87a3cc8f171a7bac23e873a79b52c9930c63366979a1221144a44b5d",
+    "local/gdb-r21/random-css-baseline-01/rsp-events.json": "5918a44d4ad9a4678ddbc0b87a15853346ddb84f0472131108c4aafc43852a09",
+    "local/gdb-r21/random-css-baseline-01/input.dtm": "96c6fb9da38637ae820b4ca178b1047896898cd5e1b95f5db081d2c90995e90d",
+    "local/gdb-r21/random-css-baseline-01/movie-recipe.json": "a102ff9c6bd16d61a67a09d1e920e7b2e4c6291a6df2952a2e2e132bace8ad48",
+    "local/gdb-r21/random-css-baseline-01/initial-config/Dolphin.ini": "1437b0003ad7bd95a81bc80efb71e973250ac04a690d98b12d1c0bdea915db56",
+    "local/gdb-r21/random-css-baseline-01/initial-game-settings/GALE01.ini": "1735ba92f53175edfe085bda23a7572776b6b00aa860e29e4f9ab9ed8e9e0ac6",
+    "local/gdb-r21/random-css-baseline-01/executed-runner.ps1": "ed9a1b7587bff5257399339ac3180ef08ed2a97de2b927f273982603d59f5a97",
+    "local/gdb-r21/random-css-baseline-01/executed-support.ps1": "15107c0b47b284367b9d593da7711557df7aeb3fb66f32f1d54dfd5ce6383a5c",
+    "local/gdb-r21/random-css-baseline-02/result.json": "b7c2306a35383895d697ec8e08d4d4869ea8227a239a8141e55d6d2d054d6f9b",
+    "local/gdb-r21/random-css-baseline-02/rsp-events.json": "413b7d3aaa22b774287e8896d3301b29ab9d4584782cf1a6f6e89808cb43d992",
+    "local/gdb-r21/random-css-baseline-02/input.dtm": "96c6fb9da38637ae820b4ca178b1047896898cd5e1b95f5db081d2c90995e90d",
+    "local/gdb-r21/random-css-baseline-02/movie-recipe.json": "a102ff9c6bd16d61a67a09d1e920e7b2e4c6291a6df2952a2e2e132bace8ad48",
+    "local/gdb-r21/random-css-baseline-02/initial-config/Dolphin.ini": "a1ad9a9f75d60b314b88796dd0630bc4514695743a3ea5895437baf2b892aefb",
+    "local/gdb-r21/random-css-baseline-02/initial-game-settings/GALE01.ini": "1735ba92f53175edfe085bda23a7572776b6b00aa860e29e4f9ab9ed8e9e0ac6",
+    "local/gdb-r21/random-css-baseline-02/executed-runner.ps1": "ed9a1b7587bff5257399339ac3180ef08ed2a97de2b927f273982603d59f5a97",
+    "local/gdb-r21/random-css-baseline-02/executed-support.ps1": "15107c0b47b284367b9d593da7711557df7aeb3fb66f32f1d54dfd5ce6383a5c",
+    "local/gdb-r21/random-css-pichu-01/result.json": "fbf22ca5288c78f10653fd37ccbef43bfb814545f2c7b865542ee2e4e68805ba",
+    "local/gdb-r21/random-css-pichu-01/rsp-events.json": "7c58ada67e4a0a20449f25d73bb76dc1bca42f02f05db5022d3035b7d5137930",
+    "local/gdb-r21/random-css-pichu-01/input.dtm": "9538d7e54eeb60947465241e38706966b11d08d1e38c622860e73a22e8b256bf",
+    "local/gdb-r21/random-css-pichu-01/movie-recipe.json": "99ae378229d427e30b78b6ea44d9492da346c6ded9f3d670dce06d04bfdc97a6",
+    "local/gdb-r21/random-css-pichu-01/initial-config/Dolphin.ini": "887d9874345d3ab3a312fdce46e7b6da9176d81ba1b15398511514200ace1e1a",
+    "local/gdb-r21/random-css-pichu-01/initial-game-settings/GALE01.ini": "1735ba92f53175edfe085bda23a7572776b6b00aa860e29e4f9ab9ed8e9e0ac6",
+    "local/gdb-r21/random-css-pichu-01/executed-runner.ps1": "ed9a1b7587bff5257399339ac3180ef08ed2a97de2b927f273982603d59f5a97",
+    "local/gdb-r21/random-css-pichu-01/executed-support.ps1": "15107c0b47b284367b9d593da7711557df7aeb3fb66f32f1d54dfd5ce6383a5c"
+  }
+}

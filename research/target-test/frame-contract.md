@@ -1,5 +1,9 @@
 # Target Test frame contract
 
+> Historical source analysis and evidence. The [current MVP scope](native-plan.md#scope)
+> is unpaused human fighter gameplay and physics. Pause, CPU AI, general item behavior
+> and presentation fidelity below create no implementation or acceptance requirements.
+
 Source baseline: `800752fd81d8d6765fc2dc48584e3ded7f353289`. All `path:line` references below refer to this commit. Investigation is static source inspection; no gameplay execution, trace capture, or timing equivalence has been demonstrated. **Observed** means directly present in source, **inferred** means a consequence needing runtime confirmation, and **unresolved** means the dependency or timing boundary remains open.
 
 ## Initialization and the first controllable frame
@@ -94,7 +98,7 @@ Fighters read normalized sticks and analog triggers from **game** status, mainta
 1. **Initialization trace:** one configured fighter/stage, neutral input for 240 raw ticks from VS entry. Log HUD flag transitions, scheduler mask, three scene counters, match timer, motion state and input callback invocation. Deliver exact first input-effective boundary; fail if no consistent boundary is identifiable across three identical runs.
 2. **Ordered callback trace:** capture one grounded neutral tick and one attack/projectile tick, recording priority, `p_link`, object creation ordinal, callback symbol and deferred mutations. Resolve fighter/item/stage ordering and verify insertion/deletion handling; do not assume table order across object classes.
 3. **Completion trace:** use a known valid input sequence that breaks at least one target and a separate completion sequence when available. Trace collision production, item damage callback, count/flag transition, next scene poll, timer freeze and exported `MatchEnd`. If no completion sequence is available, retain the gap rather than treating a manually forced counter as an end-to-end test.
-4. **Input probes:** neutral/press/hold/release and raw stick threshold values, plus C-stick-only samples, each repeated with the same initialization. Compare raw/master/game/copy/fighter inputs. Add hitlag and pause cases only after baseline is repeatable.
+4. **Input probes:** neutral/press/hold/release and raw stick threshold values, plus C-stick-only samples, each repeated with the same initialization. Compare raw/master/game/copy/fighter inputs. Add hitlag cases for supported attacks after baseline is repeatable. Pause/resume testing is outside the [current MVP scope](native-plan.md#scope).
 
 These are specifications for later instrumented execution. None has been run as part of this document.
 

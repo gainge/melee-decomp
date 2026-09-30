@@ -1,0 +1,22 @@
+#ifndef TARGET_TEST_NATIVE_PROJECTILE_H
+#define TARGET_TEST_NATIVE_PROJECTILE_H
+
+#include <stdint.h>
+#include <melee/it/types.h>
+
+Article* native_projectile_article(const uint8_t* body, uint32_t size,
+                                    uint32_t raw_article);
+bool native_projectile_article_owns(const Article* article);
+Article* native_projectile_linked_article(const uint8_t* body,uint32_t size,uint32_t raw_article);
+bool native_projectile_linked_article_owns(const Article* article);
+HSD_GObj* native_projectile_linked_spawn(SpawnItem* spawn);
+HSD_GObj* native_projectile_spawn(SpawnItem* spawn);
+Article* native_thunder_article(const uint8_t*,uint32_t,uint32_t);
+bool native_thunder_article_owns(const Article*);
+HSD_GObj* native_thunder_spawn(SpawnItem*);
+void native_projectile_emit(void);
+void native_projectile_collision_record(int kind, void* source,
+                                        HitCapsule* hit, Item* target,
+                                        HurtCapsule* hurt);
+
+#endif

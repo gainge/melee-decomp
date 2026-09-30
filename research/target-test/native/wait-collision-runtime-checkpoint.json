@@ -1,0 +1,274 @@
+{
+  "scope": "original scheduled Pichu Wait through moving-stage collision stepping boundary",
+  "full_gameplay_tick_completed": false,
+  "transition_completed_before_scheduler": true,
+  "fighter_procedures_registered": {
+    "anim": 1,
+    "input": 3,
+    "update": 4,
+    "map": 6
+  },
+  "completed_procedures": [
+    "anim",
+    "input",
+    "update"
+  ],
+  "entered_procedures": [
+    "anim",
+    "input",
+    "update",
+    "map"
+  ],
+  "wait_input_callback_completed": true,
+  "wait_physics_callback_entered": true,
+  "wait_physics_callback_completed": true,
+  "wait_collision_callback_entered": true,
+  "wait_collision_callback_completed": false,
+  "first_unsupported_service": "mpColl_80043754",
+  "first_unsupported_meaning": "collision stepping and island/bounding checks after original mpColl_8004B4B0 has loaded the fighter ECB",
+  "next_required_data": "original mpColl_80043754 callback graph, including mpCollCheckBounding and mpIsland course indexing; moving-joint update at subsequent frames",
+  "floor_binding": {
+    "initializer_executed": "ft_80081B38 / mpColl_80041EE4",
+    "full_fighter_spawn_executed": false,
+    "initial_floor_index": -1,
+    "initial_floor_flags": 0,
+    "source_return_for_initial_floor": 1.0,
+    "bound_floor_material_table_executed": false
+  },
+  "runtime_collision": {
+    "line_ranges": "all 87 lines typed and enabled from GrTPc global ranges",
+    "vertices": 88,
+    "joints": 12,
+    "moving_bindings": "10 original mpLib_800552B0 calls, map object 2",
+    "moving_pose": "real 21-joint, 18-track animation evaluated at frame 0",
+    "vertex_and_bounds_transform": "source-equivalent frame-zero host initialization; mpLib_80055E9C island/dynamics path not executed",
+    "fighter_ecb": "original ft_80081B38 and mpColl_LoadECB_JObj executed"
+  },
+  "target_stage": {
+    "asset": "GrTPc.dat",
+    "asset_sha256": "28e5f51396feca0d19e06f4628cc1a1bea85fbf3c9279c0848b33fcefc40ea82",
+    "map_head_offset": 416,
+    "map_object_zero_root": 71100,
+    "spawn_semantic_slot": 0,
+    "spawn_traversal_index": 6,
+    "spawn_joint_offset": 71484,
+    "spawn_ancestor_offsets": [
+      71484,
+      71100
+    ],
+    "spawn_world_position": [
+      24.591602325439453,
+      -16.066001892089844,
+      0.0
+    ],
+    "camera_and_death_semantic_positions": {
+      "148": [
+        0.28271499276161194,
+        36.441925048828125,
+        0.0
+      ],
+      "149": [
+        -184.0,
+        154.5760955810547,
+        0.0
+      ],
+      "150": [
+        155.0,
+        -101.14566040039062,
+        0.0
+      ],
+      "151": [
+        -205.10562133789062,
+        175.57431030273438,
+        0.0
+      ],
+      "152": [
+        182.93646240234375,
+        -123.11874389648438,
+        0.0
+      ]
+    },
+    "collision_root_offset": 67540,
+    "collision_counts": {
+      "vertices": 88,
+      "lines": 87,
+      "joints": 12,
+      "floor_lines": 17
+    },
+    "floor_material_flags": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      256
+    ],
+    "moving_map": {
+      "map_id": 2,
+      "joint_root_offset": 32712,
+      "animation_root_offset": 35660,
+      "collision_bindings": [
+        [
+          0,
+          -1,
+          1
+        ],
+        [
+          1,
+          -1,
+          2
+        ],
+        [
+          2,
+          -1,
+          3
+        ],
+        [
+          3,
+          -1,
+          4
+        ],
+        [
+          4,
+          -1,
+          5
+        ],
+        [
+          5,
+          -1,
+          6
+        ],
+        [
+          6,
+          -1,
+          7
+        ],
+        [
+          7,
+          -1,
+          8
+        ],
+        [
+          8,
+          -1,
+          9
+        ],
+        [
+          9,
+          -1,
+          10
+        ]
+      ],
+      "joints": 21,
+      "tracks": 18,
+      "track_bytes": 996,
+      "display_references_omitted": 11,
+      "animation_set": 0,
+      "animation_end_frame": 799.0,
+      "animation_loop_flag": 1
+    },
+    "typed_segment_sha256": "68cf7b666542d0195a0d14797f0da99fa09716cdd986a81e75e1aad2200494b6"
+  },
+  "package_sha256": "141aa69e4539c11431bc2e24833e3471de5e76b535a516a6765ff647ece03462",
+  "common_magnify_fields": {
+    "source_offset": 42860,
+    "timer": 60,
+    "percent_limit": 150,
+    "damage": 1
+  },
+  "common_nudge_fields": {
+    "source_offset": 42000,
+    "values": [
+      0.30000001192092896,
+      0.10000000149011612,
+      1.399999976158142,
+      0.20000000298023224,
+      3.799999952316284
+    ]
+  },
+  "common_input_fields": {
+    "source_offset": 40896,
+    "values": [
+      0.2800000011920929,
+      0.2800000011920929,
+      0.25,
+      0.25,
+      0.30000001192092896,
+      0.3499999940395355,
+      0.25
+    ],
+    "x6fc_source_offset": 42684,
+    "x6fc": 16
+  },
+  "common_activity_fields": {
+    "source_offset": 42872,
+    "values": [
+      0.5,
+      0.5,
+      4.0
+    ]
+  },
+  "common_tap_jump_fields": {
+    "source_offset": 41008,
+    "threshold": 0.6625000238418579,
+    "window": 4
+  },
+  "common_dash_smash_fields": {
+    "source_offset": 40956,
+    "threshold": 0.800000011920929,
+    "window": 2
+  },
+  "common_vertical_smash_fields": {
+    "source_offset": 41100,
+    "values": [
+      0.6625000238418579,
+      4.0,
+      -0.6625000238418579,
+      4.0
+    ]
+  },
+  "common_idle_movement_fields": {
+    "walk_source_offset": 40932,
+    "walk_threshold": 0.18000000715255737,
+    "turn_source_offset": 40948,
+    "turn_threshold": -0.25,
+    "squat_source_offset": 41040,
+    "squat_threshold": 0.6875,
+    "escape_source_offset": 41684,
+    "escape_threshold": -0.699999988079071,
+    "escape_window": 4
+  },
+  "command": "/mnt/c/Users/gaing/Documents/GitHub/melee-decomp/build/native-skeleton/wait-transition-probe PACKAGE 1 --transition-probe --neutral-probe",
+  "exit_code": 2,
+  "stderr": "native: unsupported transition service: mpColl_80043754",
+  "source_sha256": {
+    "research/target-test/native/skeleton.c": "44ad156dec01733f0aea69967b47100b279976462c30b0fef524ebcb64c0c255",
+    "research/target-test/native/host.c": "2721f762949418e6c0c6bbc88e0c670d53005d707336df13f213513798b0b15a",
+    "research/target-test/native/host.h": "5411a0da789e4d78bd947fe8eed52eaa51499bd8d8555fffdf2955216a55130c",
+    "research/target-test/native/build_skeleton.py": "40c98943ecbcdfc2926057f5aee336b5eff38cbda137b585d3fca33a83e7ccb5",
+    "research/target-test/native/prepare_wait.py": "24cbf9406fb12d33e9869a2945a54a7abb81e157f6bc1f60c09617f6a24ed411",
+    "research/target-test/native/prepare_stage.py": "89cb142ca75e13bd036a216a71b3747198f6eec8302216bdc0a59bcb0e4e75e0",
+    "research/target-test/native/sdk_math.py": "ff154dc27a53e4bec090b8043053e54cb777ad935924af4d693f6bf486d2dcab",
+    "research/target-test/native/test_neutral.py": "b468ef60964cc02b430f1a55b8142a12d4811b3142adae3c5227a2fcf3a037c6",
+    "src/melee/gr/ground.c": "37bd79f65546ae3b723d6f2ca3b9b253ad9d2686b582cb2d8c321620386c1dd6",
+    "src/melee/gr/stage.c": "34f105ce93218149bb7213c60b7b05b15f926ce0a5b0afcb30b222ffd83df05c",
+    "src/melee/mp/mpcoll.c": "a2ac473ddcc45b7bbec45b4bdd7c4dc2ef68c2c465d22deed105bb2a4bd86c40",
+    "src/melee/mp/mplib.c": "31b8b6891f7009d72984d636faf3522f68ddff9f71dbac981daae2dd05045e1d",
+    "src/sysdolphin/baselib/jobj.c": "ec787e8499db271c482590bd2555574ad9996bbedd46e5d6fa7fb6a4a6b2a3ae",
+    "src/melee/ft/ft_081B.c": "e2973e0cb0522bde1d85b2ffa942b587df99627391db010fefe5c8a0437c7f5c",
+    "src/melee/ft/ft_0D31.c": "b46bdeed707620e5b6f05f5f43391743af2aad61586c0e9d0a8dd020df97903d",
+    "src/melee/ft/ftcoll.c": "0c5aef51cab7e03512f0aaf99b0dfd8f1386bc14a20fee6c69ab83a77892b2f3",
+    "src/melee/ft/fighter.c": "a382f4ea15861bd7d5989253baedd44bb7de57125a43857b6fbf1ffa45bcd7c2"
+  }
+}

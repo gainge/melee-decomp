@@ -1,0 +1,1962 @@
+{
+  "schema": "native-bounded-target-search-checkpoint-v1",
+  "checkpoint": "fixed-prefix89 exhaustive B90 versus omitB target search through150",
+  "created_utc": "2026-09-28T21:23:34.504686+00:00",
+  "passed": true,
+  "restore_method": "fresh native process replays immutable seed and original controller prefix",
+  "workload": {
+    "seed": 749031168,
+    "fork_tick": 89,
+    "end_tick": 150,
+    "choices": [
+      "B90",
+      "noB"
+    ],
+    "rounds": 3,
+    "fixed_non_B_pad_timeline": true
+  },
+  "optimized_sanitized_candidate_stdout_equal": true,
+  "builds": {
+    "optimized": {
+      "native_artifacts": {
+        "scene-start-probe": {
+          "path": "research/target-test/local/native-root-audits/target-search-qualified-20260928T212331Z/build/native-skeleton/scene-start-probe",
+          "sha256": "1efb296750718ec80ed03ad80ccb6002f52c1d4a092da2e3d71646d66185a19d",
+          "size_bytes": 9217416
+        },
+        "build-report.json": {
+          "path": "research/target-test/local/native-root-audits/target-search-qualified-20260928T212331Z/build/native-skeleton/build-report.json",
+          "sha256": "e44c4ee5a24a226a1d5f8c92b4a83934545a5ad55c6a7aa339c246833e073a23",
+          "size_bytes": 911480
+        }
+      },
+      "provenance": {
+        "asan_options": null,
+        "build_report_sha256": "e44c4ee5a24a226a1d5f8c92b4a83934545a5ad55c6a7aa339c246833e073a23",
+        "build_source_ledger_sha256": "84fb4819627afab9ecbc496eb02717cd4f0503757f2c91c5518abd59cc74f5ec",
+        "compiler": "gcc (Ubuntu 11.4.0-1ubuntu1~22.04.3) 11.4.0",
+        "executable_sha256": "1efb296750718ec80ed03ad80ccb6002f52c1d4a092da2e3d71646d66185a19d",
+        "max_ticks": 150,
+        "mode": "--integrated-target-probe",
+        "package_sha256": {
+          "effect": "79c8fcd59cac1e4a190c475d41ca5e754b30d831fa01bdb844bc7ec5232f67b7",
+          "startup": "0aba72bfd215d913dc19302948723578ab636b3c23c08d1bf078a5de0c97aca6",
+          "status": "303da250296f42b29331336222d91ce892ec20be3ae0e76223ec795ce99ae984"
+        },
+        "replay_py_sha256": "161cdf3b29eac9d0617a4c0ec8123fd51efb7066f1b2e1012d84f680534f207c",
+        "revision": "6eb5e056bd035c44e2787b37987658cf95ec814e",
+        "runtime_validation_policy": "full-content-hashes-on-every-request",
+        "sanitized": false,
+        "schema": "native-cold-replay-v3",
+        "seed": 749031168,
+        "source_attestation_file_count": 284,
+        "source_attestation_policy": "build-source-content-once-at-session-construction"
+      },
+      "source_attestation_seconds": 1.1193885729990143,
+      "preparation_seconds": 1.4235147559993493,
+      "prefix": {
+        "tick": 89,
+        "seed": 749031168,
+        "prefix_transport_hex": "425454494e50310003000000010000000000000000000000000000000000000000000000000000000000000000000000550000000000000000000000cdcc7cbf0000000000000000000000000000000000000000570000000000000000080000cdcc7cbf0000000000000000000000000000000000000000",
+        "prefix_sha256": "265e778a82b0e39dad8c0bf20821fad6a503c7285ad2d27516fcd4faee7f37af",
+        "prefix_state_sha256": "6cba2b6a7abe13017034389e804a840a9dba3c8c6730698077db564875948dd1",
+        "costs": {
+          "preflight_seconds": 0.049249833999056136,
+          "transport_seconds": 9.706099990580697e-05,
+          "process_spawn_seconds": 0.0019570000004023314,
+          "cold_replay_child_seconds": 0.03337372299938579,
+          "parse_and_prefix_check_seconds": 0.03871494800114306,
+          "total_seconds": 0.12339256599989312
+        }
+      },
+      "search_results": [
+        {
+          "choice": "B90",
+          "status": "completed",
+          "remaining_targets": 9,
+          "stdout_sha256": "b6aceb86e543b577869d62d44f892c92110eceded2f81a470d044a179ba5dbae"
+        },
+        {
+          "choice": "noB",
+          "status": "completed",
+          "remaining_targets": 10,
+          "stdout_sha256": "b79d1af53de3ec39bbfd4b25669c5c18a113512baee44cb3a7a41a4904702519"
+        }
+      ],
+      "best_choice": "B90",
+      "baseline_oracle": {
+        "references": [
+          {
+            "path": "research/target-test/local/gdb-r21/projectile-hit-01/result.json",
+            "sha256": "5ebb23649e77c8a4ef243a484259c73c9599ca16e497b6e317ce3d0a979de600"
+          },
+          {
+            "path": "research/target-test/local/gdb-r21/projectile-hit-02/result.json",
+            "sha256": "92ce014bb5d8d8a3be0ed5561fe0537148e585ada563fcc18c1da2a3bb179f4f"
+          },
+          {
+            "path": "research/target-test/local/gdb-r21/movement-route-01/result.json",
+            "sha256": "9fa45b99a7bf839a83e15451edee5c3b10720154ca7c2e204e3ba9870048c4a8"
+          },
+          {
+            "path": "research/target-test/local/gdb-r21/movement-route-02/result.json",
+            "sha256": "07590e2fe4e0c9ae4ff535a56cae9b28ef9e1eb77802d9eae10ffd8f74ed32b1"
+          }
+        ],
+        "core_all_four": [
+          {
+            "name": "projectile-hit-01",
+            "required_ticks": 150,
+            "equal_complete_ticks": 150,
+            "equal_prefix_ticks": 150,
+            "first_divergence": null,
+            "first_divergence_by_field": {},
+            "fields": [
+              "position",
+              "velocity",
+              "animation",
+              "action",
+              "kind",
+              "stage",
+              "rng",
+              "input80",
+              "input_disabled",
+              "hud",
+              "phase",
+              "outcome",
+              "match_frames",
+              "timer_seconds",
+              "timer_subframes",
+              "counters0_8",
+              "targets"
+            ]
+          },
+          {
+            "name": "projectile-hit-02",
+            "required_ticks": 150,
+            "equal_complete_ticks": 150,
+            "equal_prefix_ticks": 150,
+            "first_divergence": null,
+            "first_divergence_by_field": {},
+            "fields": [
+              "position",
+              "velocity",
+              "animation",
+              "action",
+              "kind",
+              "stage",
+              "rng",
+              "input80",
+              "input_disabled",
+              "hud",
+              "phase",
+              "outcome",
+              "match_frames",
+              "timer_seconds",
+              "timer_subframes",
+              "counters0_8",
+              "targets"
+            ]
+          },
+          {
+            "name": "movement-route-01",
+            "required_ticks": 150,
+            "equal_complete_ticks": 150,
+            "equal_prefix_ticks": 150,
+            "first_divergence": null,
+            "first_divergence_by_field": {},
+            "fields": [
+              "position",
+              "velocity",
+              "animation",
+              "action",
+              "kind",
+              "stage",
+              "rng",
+              "input80",
+              "input_disabled",
+              "hud",
+              "phase",
+              "outcome",
+              "match_frames",
+              "timer_seconds",
+              "timer_subframes",
+              "counters0_8",
+              "targets"
+            ]
+          },
+          {
+            "name": "movement-route-02",
+            "required_ticks": 150,
+            "equal_complete_ticks": 150,
+            "equal_prefix_ticks": 150,
+            "first_divergence": null,
+            "first_divergence_by_field": {},
+            "fields": [
+              "position",
+              "velocity",
+              "animation",
+              "action",
+              "kind",
+              "stage",
+              "rng",
+              "input80",
+              "input_disabled",
+              "hud",
+              "phase",
+              "outcome",
+              "match_frames",
+              "timer_seconds",
+              "timer_subframes",
+              "counters0_8",
+              "targets"
+            ]
+          }
+        ],
+        "interaction_paired_projectile": [
+          {
+            "name": "projectile-hit-01",
+            "retained_boundary_comparisons": [
+              {
+                "tick": 148,
+                "reference_item_identities": [
+                  [
+                    91,
+                    10
+                  ],
+                  [
+                    209,
+                    0
+                  ],
+                  [
+                    209,
+                    1
+                  ],
+                  [
+                    209,
+                    2
+                  ],
+                  [
+                    209,
+                    3
+                  ],
+                  [
+                    209,
+                    4
+                  ],
+                  [
+                    209,
+                    5
+                  ],
+                  [
+                    209,
+                    6
+                  ],
+                  [
+                    209,
+                    7
+                  ],
+                  [
+                    209,
+                    8
+                  ],
+                  [
+                    209,
+                    9
+                  ]
+                ],
+                "reference_target_slots": [
+                  199,
+                  200,
+                  201,
+                  202,
+                  203,
+                  204,
+                  205,
+                  206,
+                  207,
+                  208
+                ],
+                "equal": true
+              },
+              {
+                "tick": 149,
+                "reference_item_identities": [
+                  [
+                    91,
+                    10
+                  ],
+                  [
+                    209,
+                    0
+                  ],
+                  [
+                    209,
+                    1
+                  ],
+                  [
+                    209,
+                    2
+                  ],
+                  [
+                    209,
+                    3
+                  ],
+                  [
+                    209,
+                    4
+                  ],
+                  [
+                    209,
+                    5
+                  ],
+                  [
+                    209,
+                    6
+                  ],
+                  [
+                    209,
+                    7
+                  ],
+                  [
+                    209,
+                    8
+                  ],
+                  [
+                    209,
+                    9
+                  ]
+                ],
+                "reference_target_slots": [
+                  199,
+                  200,
+                  201,
+                  202,
+                  203,
+                  204,
+                  205,
+                  206,
+                  207,
+                  208
+                ],
+                "equal": true
+              },
+              {
+                "tick": 150,
+                "reference_item_identities": [
+                  [
+                    209,
+                    1
+                  ],
+                  [
+                    209,
+                    2
+                  ],
+                  [
+                    209,
+                    3
+                  ],
+                  [
+                    209,
+                    4
+                  ],
+                  [
+                    209,
+                    5
+                  ],
+                  [
+                    209,
+                    6
+                  ],
+                  [
+                    209,
+                    7
+                  ],
+                  [
+                    209,
+                    8
+                  ],
+                  [
+                    209,
+                    9
+                  ]
+                ],
+                "reference_target_slots": [
+                  200,
+                  201,
+                  202,
+                  203,
+                  204,
+                  205,
+                  206,
+                  207,
+                  208
+                ],
+                "equal": true
+              }
+            ],
+            "checked_field_count": 606,
+            "stored_contact_qualification": [
+              {
+                "tick": 148,
+                "target_slot": 199,
+                "source": "lbColl_80006E58 writes outputs before final overlap rejection",
+                "expanded_radius": 23.79974365234375,
+                "early_AABB_reject": false
+              },
+              {
+                "tick": 149,
+                "target_slot": 199,
+                "source": "lbColl_80006E58 writes outputs before final overlap rejection",
+                "expanded_radius": 23.79974365234375,
+                "early_AABB_reject": false
+              }
+            ],
+            "native_collision_events": [
+              {
+                "tick": 150,
+                "projectile_serial": 10,
+                "target_serial": 0,
+                "target_slot": 199,
+                "hit_index": 0,
+                "hurt_index": 0,
+                "damage": 10,
+                "pending": 10,
+                "owner_player0": true,
+                "position": "41f186d1c27d685200000000",
+                "previous_position": "41e85587c2798d0000000000",
+                "hurt_coll_position": "4205d8e2c27b9ab400000000",
+                "collision_distance": "3f32a690",
+                "damage_float_bits": "41200000"
+              }
+            ],
+            "reference_collision_events": [
+              {
+                "tick": 150,
+                "projectile_serial": 10,
+                "target_serial": 0,
+                "target_slot": 199,
+                "hit_index": 0,
+                "hurt_index": 0,
+                "damage": 10,
+                "pending": 10,
+                "owner_player0": true,
+                "damage_float_bits": "41200000",
+                "position": "41f186d1c27d685200000000",
+                "previous_position": "41e85587c2798d0000000000",
+                "hurt_coll_position": "4205d8e2c27b9ab400000000",
+                "collision_distance": "3f32a690"
+              }
+            ],
+            "first_divergence": null,
+            "scope": "live Item identities/core fields, active hit0 geometry/damage/initialized flags/victim identities and declared target hurt0 geometry at148\u2013150; original pending-damage append, hit geometry and stable victim stage slot at150"
+          },
+          {
+            "name": "projectile-hit-02",
+            "retained_boundary_comparisons": [
+              {
+                "tick": 148,
+                "reference_item_identities": [
+                  [
+                    91,
+                    10
+                  ],
+                  [
+                    209,
+                    0
+                  ],
+                  [
+                    209,
+                    1
+                  ],
+                  [
+                    209,
+                    2
+                  ],
+                  [
+                    209,
+                    3
+                  ],
+                  [
+                    209,
+                    4
+                  ],
+                  [
+                    209,
+                    5
+                  ],
+                  [
+                    209,
+                    6
+                  ],
+                  [
+                    209,
+                    7
+                  ],
+                  [
+                    209,
+                    8
+                  ],
+                  [
+                    209,
+                    9
+                  ]
+                ],
+                "reference_target_slots": [
+                  199,
+                  200,
+                  201,
+                  202,
+                  203,
+                  204,
+                  205,
+                  206,
+                  207,
+                  208
+                ],
+                "equal": true
+              },
+              {
+                "tick": 149,
+                "reference_item_identities": [
+                  [
+                    91,
+                    10
+                  ],
+                  [
+                    209,
+                    0
+                  ],
+                  [
+                    209,
+                    1
+                  ],
+                  [
+                    209,
+                    2
+                  ],
+                  [
+                    209,
+                    3
+                  ],
+                  [
+                    209,
+                    4
+                  ],
+                  [
+                    209,
+                    5
+                  ],
+                  [
+                    209,
+                    6
+                  ],
+                  [
+                    209,
+                    7
+                  ],
+                  [
+                    209,
+                    8
+                  ],
+                  [
+                    209,
+                    9
+                  ]
+                ],
+                "reference_target_slots": [
+                  199,
+                  200,
+                  201,
+                  202,
+                  203,
+                  204,
+                  205,
+                  206,
+                  207,
+                  208
+                ],
+                "equal": true
+              },
+              {
+                "tick": 150,
+                "reference_item_identities": [
+                  [
+                    209,
+                    1
+                  ],
+                  [
+                    209,
+                    2
+                  ],
+                  [
+                    209,
+                    3
+                  ],
+                  [
+                    209,
+                    4
+                  ],
+                  [
+                    209,
+                    5
+                  ],
+                  [
+                    209,
+                    6
+                  ],
+                  [
+                    209,
+                    7
+                  ],
+                  [
+                    209,
+                    8
+                  ],
+                  [
+                    209,
+                    9
+                  ]
+                ],
+                "reference_target_slots": [
+                  200,
+                  201,
+                  202,
+                  203,
+                  204,
+                  205,
+                  206,
+                  207,
+                  208
+                ],
+                "equal": true
+              }
+            ],
+            "checked_field_count": 606,
+            "stored_contact_qualification": [
+              {
+                "tick": 148,
+                "target_slot": 199,
+                "source": "lbColl_80006E58 writes outputs before final overlap rejection",
+                "expanded_radius": 23.79974365234375,
+                "early_AABB_reject": false
+              },
+              {
+                "tick": 149,
+                "target_slot": 199,
+                "source": "lbColl_80006E58 writes outputs before final overlap rejection",
+                "expanded_radius": 23.79974365234375,
+                "early_AABB_reject": false
+              }
+            ],
+            "native_collision_events": [
+              {
+                "tick": 150,
+                "projectile_serial": 10,
+                "target_serial": 0,
+                "target_slot": 199,
+                "hit_index": 0,
+                "hurt_index": 0,
+                "damage": 10,
+                "pending": 10,
+                "owner_player0": true,
+                "position": "41f186d1c27d685200000000",
+                "previous_position": "41e85587c2798d0000000000",
+                "hurt_coll_position": "4205d8e2c27b9ab400000000",
+                "collision_distance": "3f32a690",
+                "damage_float_bits": "41200000"
+              }
+            ],
+            "reference_collision_events": [
+              {
+                "tick": 150,
+                "projectile_serial": 10,
+                "target_serial": 0,
+                "target_slot": 199,
+                "hit_index": 0,
+                "hurt_index": 0,
+                "damage": 10,
+                "pending": 10,
+                "owner_player0": true,
+                "damage_float_bits": "41200000",
+                "position": "41f186d1c27d685200000000",
+                "previous_position": "41e85587c2798d0000000000",
+                "hurt_coll_position": "4205d8e2c27b9ab400000000",
+                "collision_distance": "3f32a690"
+              }
+            ],
+            "first_divergence": null,
+            "scope": "live Item identities/core fields, active hit0 geometry/damage/initialized flags/victim identities and declared target hurt0 geometry at148\u2013150; original pending-damage append, hit geometry and stable victim stage slot at150"
+          }
+        ]
+      },
+      "A_B_A_rounds": 3,
+      "api_rejections": {
+        "rewrite_prefix": "suffix cannot rewrite checkpoint prefix",
+        "beyond150": "replay horizon must be an integer in 1..150",
+        "token_seed": "checkpoint token provenance mismatch",
+        "prefix_bytes_changed": "checkpoint prefix transport changed",
+        "token_mode": "checkpoint token provenance mismatch",
+        "token_max_ticks": "checkpoint token provenance mismatch",
+        "token_package_sha256": "checkpoint token provenance mismatch",
+        "unsupported_choice": "target search supports B90 or noB only",
+        "duplicate_search_order": "target search order must contain B90 and noB exactly once",
+        "wrong_search_prefix": "target search requires the exact retained prefix89",
+        "target_unsupported_buttons": "target controller transport supports A/B/X/Y only",
+        "target_diagonal": "unsupported target controller stick quantization/direction",
+        "target_off_grid": "unsupported target controller stick quantization/direction",
+        "target_other_axis": "target controller transport requires bounded main stick and neutral other axes",
+        "immutable_target_mode": "can't set attribute 'mode'",
+        "private_mode_binding_changed": "constructor-bound replay seed, executable or mode changed",
+        "input_token_into_target": "checkpoint token provenance mismatch",
+        "target_token_into_input": "checkpoint token provenance mismatch",
+        "input_session_search": "target search requires target mode and retained seed",
+        "private_binary_drift": "replay provenance changed: /tmp/btt-target-runtime-guards-wp2oodma/build/probe/scene-start-probe",
+        "private_build_report_drift": "replay provenance changed: /tmp/btt-target-runtime-guards-wp2oodma/build/probe/build-report.json",
+        "private_wrapper_code_drift": "replay provenance changed: /tmp/btt-target-runtime-guards-wp2oodma/research/target-test/native/replay.py",
+        "target_effect_package_drift": "replay provenance changed: /tmp/btt-replay-qrj2zp3g/effect.btt"
+      },
+      "native_motion_asset_rejections": {
+        "FallF21_flags": {
+          "rejected": true,
+          "exit_code": 2,
+          "stderr": "native: unsupported original FallF flags\nnative: active proc priority=1 plink=8 classifier=4\n",
+          "stdout_sha256": "6572a99b465b2265206361dd36181e3a80c23cede00a8c52d09643ddb553e608"
+        },
+        "motion18_duration": {
+          "rejected": true,
+          "exit_code": 2,
+          "stderr": "native: Pichu Fall animation duration changed\nnative: active proc priority=3 plink=8 classifier=4\n",
+          "stdout_sha256": "a4d12875d54b7e094fa39cad58a6eee7f059543bca8f7810edfbecb1260205d4"
+        },
+        "motion18_node_count": {
+          "rejected": true,
+          "exit_code": 2,
+          "stderr": "native: invalid Pichu Fall node graph count\nnative: active proc priority=3 plink=8 classifier=4\n",
+          "stdout_sha256": "a4d12875d54b7e094fa39cad58a6eee7f059543bca8f7810edfbecb1260205d4"
+        },
+        "motion18_command_opcode": {
+          "rejected": true,
+          "exit_code": 2,
+          "stderr": "native: unsupported target motion command opcode\nnative: active proc priority=3 plink=8 classifier=4\n",
+          "stdout_sha256": "a4d12875d54b7e094fa39cad58a6eee7f059543bca8f7810edfbecb1260205d4"
+        },
+        "motion18_stream": {
+          "rejected": true,
+          "exit_code": 2,
+          "stderr": "native: unsupported animation opcode\nnative: active proc priority=3 plink=8 classifier=4\n",
+          "stdout_sha256": "a4d12875d54b7e094fa39cad58a6eee7f059543bca8f7810edfbecb1260205d4"
+        },
+        "motion70_duration": {
+          "rejected": true,
+          "exit_code": 2,
+          "stderr": "native: Pichu Fall animation duration changed\nnative: active proc priority=3 plink=8 classifier=4\n",
+          "stdout_sha256": "667a582c860e8779363b70d9a22614412e2895333883a8c99cf9c633ced45a43"
+        },
+        "motion70_node_count": {
+          "rejected": true,
+          "exit_code": 2,
+          "stderr": "native: invalid Pichu Fall node graph count\nnative: active proc priority=3 plink=8 classifier=4\n",
+          "stdout_sha256": "667a582c860e8779363b70d9a22614412e2895333883a8c99cf9c633ced45a43"
+        }
+      },
+      "costs": {
+        "median_candidate150": {
+          "preflight_seconds": 0.05140569200011669,
+          "transport_seconds": 0.0001760989998729201,
+          "process_spawn_seconds": 0.0017562339999130927,
+          "cold_replay_child_seconds": 0.04798742799903266,
+          "parse_and_prefix_check_seconds": 0.054447591999633005,
+          "total_seconds": 0.15463985199858143
+        },
+        "median_by_choice": {
+          "B90": {
+            "preflight_seconds": 0.05143847799899959,
+            "transport_seconds": 0.00019419499949435703,
+            "process_spawn_seconds": 0.0017360689989800449,
+            "cold_replay_child_seconds": 0.04845091150036751,
+            "parse_and_prefix_check_seconds": 0.05485431499982951,
+            "total_seconds": 0.15716175149918854
+          },
+          "noB": {
+            "preflight_seconds": 0.05140569200011669,
+            "transport_seconds": 0.00017398199997842312,
+            "process_spawn_seconds": 0.0017562339999130927,
+            "cold_replay_child_seconds": 0.04727742500108434,
+            "parse_and_prefix_check_seconds": 0.053714515999672585,
+            "total_seconds": 0.153626298000745
+          }
+        },
+        "search_forward_seconds": 0.31471081899871933,
+        "search_reverse_seconds": 0.3154279909995239,
+        "units": "wall-clock seconds",
+        "measurement": "Validation hashes, transport, spawn, remaining child startup/replay/JSON/exit and parent parsing are measured separately. Includes cold replay89 on each request; no engine-only or whole-course estimate."
+      },
+      "input_replay_regression": {
+        "A_B_A_rounds": 3,
+        "rejection_count": 30,
+        "oracle_comparisons_B": [
+          {
+            "path": "research/target-test/local/gdb-r21/state-edge-control-01/result.json",
+            "sha256": "8ef30c06fd3a852fcc8d64fe2b9d9baeab3b8a5fc02bd8d0c05d5aeeb302d6bf",
+            "arm": "control",
+            "required_ticks": 140,
+            "equal_complete_ticks": 140,
+            "equal_prefix_ticks": 140,
+            "first_divergence": null,
+            "first_divergence_by_field": {},
+            "fields": [
+              "position",
+              "velocity",
+              "animation",
+              "action",
+              "kind",
+              "stage",
+              "rng",
+              "input80",
+              "input_disabled",
+              "hud",
+              "phase",
+              "outcome",
+              "match_frames",
+              "timer_seconds",
+              "timer_subframes",
+              "counters0_8",
+              "targets"
+            ]
+          },
+          {
+            "path": "research/target-test/local/gdb-r21/held-replay-02/result.json",
+            "sha256": "c041262bbd4cd8550531279856d40b1e7b8cd4154b3668b6be056833861b7aa1",
+            "arm": "initial",
+            "required_ticks": 140,
+            "equal_complete_ticks": 140,
+            "equal_prefix_ticks": 140,
+            "first_divergence": null,
+            "first_divergence_by_field": {},
+            "fields": [
+              "position",
+              "velocity",
+              "animation",
+              "action",
+              "kind",
+              "stage",
+              "rng",
+              "input80",
+              "input_disabled",
+              "hud",
+              "phase",
+              "outcome",
+              "match_frames",
+              "timer_seconds",
+              "timer_subframes",
+              "counters0_8",
+              "targets"
+            ]
+          },
+          {
+            "path": "research/target-test/local/gdb-r21/held-replay-02/result.json",
+            "sha256": "c041262bbd4cd8550531279856d40b1e7b8cd4154b3668b6be056833861b7aa1",
+            "arm": "replay-1",
+            "required_ticks": 140,
+            "equal_complete_ticks": 140,
+            "equal_prefix_ticks": 140,
+            "first_divergence": null,
+            "first_divergence_by_field": {},
+            "fields": [
+              "position",
+              "velocity",
+              "animation",
+              "action",
+              "kind",
+              "stage",
+              "rng",
+              "input80",
+              "input_disabled",
+              "hud",
+              "phase",
+              "outcome",
+              "match_frames",
+              "timer_seconds",
+              "timer_subframes",
+              "counters0_8",
+              "targets"
+            ]
+          },
+          {
+            "path": "research/target-test/local/gdb-r21/held-replay-02/result.json",
+            "sha256": "c041262bbd4cd8550531279856d40b1e7b8cd4154b3668b6be056833861b7aa1",
+            "arm": "replay-2",
+            "required_ticks": 140,
+            "equal_complete_ticks": 140,
+            "equal_prefix_ticks": 140,
+            "first_divergence": null,
+            "first_divergence_by_field": {},
+            "fields": [
+              "position",
+              "velocity",
+              "animation",
+              "action",
+              "kind",
+              "stage",
+              "rng",
+              "input80",
+              "input_disabled",
+              "hud",
+              "phase",
+              "outcome",
+              "match_frames",
+              "timer_seconds",
+              "timer_subframes",
+              "counters0_8",
+              "targets"
+            ]
+          }
+        ],
+        "costs": {
+          "median_restore125": {
+            "preflight_seconds": 0.0491991250000865,
+            "transport_seconds": 9.25585000004503e-05,
+            "process_spawn_seconds": 0.001611357999536267,
+            "cold_replay_child_seconds": 0.01967554650036618,
+            "parse_and_prefix_check_seconds": 0.012770813499628275,
+            "total_seconds": 0.08329164399947331
+          },
+          "median_neutral140": {
+            "preflight_seconds": 0.04975464650124195,
+            "transport_seconds": 9.35259995458182e-05,
+            "process_spawn_seconds": 0.0016067104998001014,
+            "cold_replay_child_seconds": 0.020246991000021808,
+            "parse_and_prefix_check_seconds": 0.015180445499936468,
+            "total_seconds": 0.08708161250069679
+          },
+          "median_jump140": {
+            "preflight_seconds": 0.05024425000010524,
+            "transport_seconds": 0.00010666699927242007,
+            "process_spawn_seconds": 0.0017745929999364307,
+            "cold_replay_child_seconds": 0.020209551001244108,
+            "parse_and_prefix_check_seconds": 0.01409266500013473,
+            "total_seconds": 0.08629951500006428
+          },
+          "estimated_15_extra_ticks_child_seconds": 0.0005714444996556267,
+          "units": "wall-clock seconds",
+          "measurement": "Popen spawn timed separately; subsequent child completion includes remaining cold native initialization, replay, JSON output and exit; total also includes full runtime artifact hashes, token validation, transport and parsing. Build source bytes are attested once at construction.",
+          "increment_estimate": "Difference of observed median140 and median125 child intervals; this is a noisy diagnostic estimate, not direct engine stepping timing."
+        }
+      }
+    },
+    "asan_ubsan": {
+      "native_artifacts": {
+        "scene-start-probe": {
+          "path": "research/target-test/local/native-root-audits/target-search-qualified-20260928T212331Z/build/native-skeleton-sanitize/scene-start-probe",
+          "sha256": "741e5ce46697a1f434caf6662afb4d6778047d3f26071144d2ddb5417bd827cb",
+          "size_bytes": 16301488
+        },
+        "build-report.json": {
+          "path": "research/target-test/local/native-root-audits/target-search-qualified-20260928T212331Z/build/native-skeleton-sanitize/build-report.json",
+          "sha256": "1cae1976cb4469a0d7702b34750417ebca3f72b054a59085dc7d5981aa710187",
+          "size_bytes": 980262
+        }
+      },
+      "provenance": {
+        "asan_options": "detect_leaks=0",
+        "build_report_sha256": "1cae1976cb4469a0d7702b34750417ebca3f72b054a59085dc7d5981aa710187",
+        "build_source_ledger_sha256": "84fb4819627afab9ecbc496eb02717cd4f0503757f2c91c5518abd59cc74f5ec",
+        "compiler": "gcc (Ubuntu 11.4.0-1ubuntu1~22.04.3) 11.4.0",
+        "executable_sha256": "741e5ce46697a1f434caf6662afb4d6778047d3f26071144d2ddb5417bd827cb",
+        "max_ticks": 150,
+        "mode": "--integrated-target-probe",
+        "package_sha256": {
+          "effect": "79c8fcd59cac1e4a190c475d41ca5e754b30d831fa01bdb844bc7ec5232f67b7",
+          "startup": "0aba72bfd215d913dc19302948723578ab636b3c23c08d1bf078a5de0c97aca6",
+          "status": "303da250296f42b29331336222d91ce892ec20be3ae0e76223ec795ce99ae984"
+        },
+        "replay_py_sha256": "161cdf3b29eac9d0617a4c0ec8123fd51efb7066f1b2e1012d84f680534f207c",
+        "revision": "6eb5e056bd035c44e2787b37987658cf95ec814e",
+        "runtime_validation_policy": "full-content-hashes-on-every-request",
+        "sanitized": true,
+        "schema": "native-cold-replay-v3",
+        "seed": 749031168,
+        "source_attestation_file_count": 284,
+        "source_attestation_policy": "build-source-content-once-at-session-construction"
+      },
+      "source_attestation_seconds": 1.1153437180000765,
+      "preparation_seconds": 1.499277704000633,
+      "prefix": {
+        "tick": 89,
+        "seed": 749031168,
+        "prefix_transport_hex": "425454494e50310003000000010000000000000000000000000000000000000000000000000000000000000000000000550000000000000000000000cdcc7cbf0000000000000000000000000000000000000000570000000000000000080000cdcc7cbf0000000000000000000000000000000000000000",
+        "prefix_sha256": "265e778a82b0e39dad8c0bf20821fad6a503c7285ad2d27516fcd4faee7f37af",
+        "prefix_state_sha256": "6cba2b6a7abe13017034389e804a840a9dba3c8c6730698077db564875948dd1",
+        "costs": {
+          "preflight_seconds": 0.07638695199966605,
+          "transport_seconds": 0.00011320399971737061,
+          "process_spawn_seconds": 0.0017569930005265633,
+          "cold_replay_child_seconds": 0.0735061350005708,
+          "parse_and_prefix_check_seconds": 0.03875311099909595,
+          "total_seconds": 0.19051639499957673
+        }
+      },
+      "search_results": [
+        {
+          "choice": "B90",
+          "status": "completed",
+          "remaining_targets": 9,
+          "stdout_sha256": "b6aceb86e543b577869d62d44f892c92110eceded2f81a470d044a179ba5dbae"
+        },
+        {
+          "choice": "noB",
+          "status": "completed",
+          "remaining_targets": 10,
+          "stdout_sha256": "b79d1af53de3ec39bbfd4b25669c5c18a113512baee44cb3a7a41a4904702519"
+        }
+      ],
+      "best_choice": "B90",
+      "baseline_oracle": {
+        "references": [
+          {
+            "path": "research/target-test/local/gdb-r21/projectile-hit-01/result.json",
+            "sha256": "5ebb23649e77c8a4ef243a484259c73c9599ca16e497b6e317ce3d0a979de600"
+          },
+          {
+            "path": "research/target-test/local/gdb-r21/projectile-hit-02/result.json",
+            "sha256": "92ce014bb5d8d8a3be0ed5561fe0537148e585ada563fcc18c1da2a3bb179f4f"
+          },
+          {
+            "path": "research/target-test/local/gdb-r21/movement-route-01/result.json",
+            "sha256": "9fa45b99a7bf839a83e15451edee5c3b10720154ca7c2e204e3ba9870048c4a8"
+          },
+          {
+            "path": "research/target-test/local/gdb-r21/movement-route-02/result.json",
+            "sha256": "07590e2fe4e0c9ae4ff535a56cae9b28ef9e1eb77802d9eae10ffd8f74ed32b1"
+          }
+        ],
+        "core_all_four": [
+          {
+            "name": "projectile-hit-01",
+            "required_ticks": 150,
+            "equal_complete_ticks": 150,
+            "equal_prefix_ticks": 150,
+            "first_divergence": null,
+            "first_divergence_by_field": {},
+            "fields": [
+              "position",
+              "velocity",
+              "animation",
+              "action",
+              "kind",
+              "stage",
+              "rng",
+              "input80",
+              "input_disabled",
+              "hud",
+              "phase",
+              "outcome",
+              "match_frames",
+              "timer_seconds",
+              "timer_subframes",
+              "counters0_8",
+              "targets"
+            ]
+          },
+          {
+            "name": "projectile-hit-02",
+            "required_ticks": 150,
+            "equal_complete_ticks": 150,
+            "equal_prefix_ticks": 150,
+            "first_divergence": null,
+            "first_divergence_by_field": {},
+            "fields": [
+              "position",
+              "velocity",
+              "animation",
+              "action",
+              "kind",
+              "stage",
+              "rng",
+              "input80",
+              "input_disabled",
+              "hud",
+              "phase",
+              "outcome",
+              "match_frames",
+              "timer_seconds",
+              "timer_subframes",
+              "counters0_8",
+              "targets"
+            ]
+          },
+          {
+            "name": "movement-route-01",
+            "required_ticks": 150,
+            "equal_complete_ticks": 150,
+            "equal_prefix_ticks": 150,
+            "first_divergence": null,
+            "first_divergence_by_field": {},
+            "fields": [
+              "position",
+              "velocity",
+              "animation",
+              "action",
+              "kind",
+              "stage",
+              "rng",
+              "input80",
+              "input_disabled",
+              "hud",
+              "phase",
+              "outcome",
+              "match_frames",
+              "timer_seconds",
+              "timer_subframes",
+              "counters0_8",
+              "targets"
+            ]
+          },
+          {
+            "name": "movement-route-02",
+            "required_ticks": 150,
+            "equal_complete_ticks": 150,
+            "equal_prefix_ticks": 150,
+            "first_divergence": null,
+            "first_divergence_by_field": {},
+            "fields": [
+              "position",
+              "velocity",
+              "animation",
+              "action",
+              "kind",
+              "stage",
+              "rng",
+              "input80",
+              "input_disabled",
+              "hud",
+              "phase",
+              "outcome",
+              "match_frames",
+              "timer_seconds",
+              "timer_subframes",
+              "counters0_8",
+              "targets"
+            ]
+          }
+        ],
+        "interaction_paired_projectile": [
+          {
+            "name": "projectile-hit-01",
+            "retained_boundary_comparisons": [
+              {
+                "tick": 148,
+                "reference_item_identities": [
+                  [
+                    91,
+                    10
+                  ],
+                  [
+                    209,
+                    0
+                  ],
+                  [
+                    209,
+                    1
+                  ],
+                  [
+                    209,
+                    2
+                  ],
+                  [
+                    209,
+                    3
+                  ],
+                  [
+                    209,
+                    4
+                  ],
+                  [
+                    209,
+                    5
+                  ],
+                  [
+                    209,
+                    6
+                  ],
+                  [
+                    209,
+                    7
+                  ],
+                  [
+                    209,
+                    8
+                  ],
+                  [
+                    209,
+                    9
+                  ]
+                ],
+                "reference_target_slots": [
+                  199,
+                  200,
+                  201,
+                  202,
+                  203,
+                  204,
+                  205,
+                  206,
+                  207,
+                  208
+                ],
+                "equal": true
+              },
+              {
+                "tick": 149,
+                "reference_item_identities": [
+                  [
+                    91,
+                    10
+                  ],
+                  [
+                    209,
+                    0
+                  ],
+                  [
+                    209,
+                    1
+                  ],
+                  [
+                    209,
+                    2
+                  ],
+                  [
+                    209,
+                    3
+                  ],
+                  [
+                    209,
+                    4
+                  ],
+                  [
+                    209,
+                    5
+                  ],
+                  [
+                    209,
+                    6
+                  ],
+                  [
+                    209,
+                    7
+                  ],
+                  [
+                    209,
+                    8
+                  ],
+                  [
+                    209,
+                    9
+                  ]
+                ],
+                "reference_target_slots": [
+                  199,
+                  200,
+                  201,
+                  202,
+                  203,
+                  204,
+                  205,
+                  206,
+                  207,
+                  208
+                ],
+                "equal": true
+              },
+              {
+                "tick": 150,
+                "reference_item_identities": [
+                  [
+                    209,
+                    1
+                  ],
+                  [
+                    209,
+                    2
+                  ],
+                  [
+                    209,
+                    3
+                  ],
+                  [
+                    209,
+                    4
+                  ],
+                  [
+                    209,
+                    5
+                  ],
+                  [
+                    209,
+                    6
+                  ],
+                  [
+                    209,
+                    7
+                  ],
+                  [
+                    209,
+                    8
+                  ],
+                  [
+                    209,
+                    9
+                  ]
+                ],
+                "reference_target_slots": [
+                  200,
+                  201,
+                  202,
+                  203,
+                  204,
+                  205,
+                  206,
+                  207,
+                  208
+                ],
+                "equal": true
+              }
+            ],
+            "checked_field_count": 606,
+            "stored_contact_qualification": [
+              {
+                "tick": 148,
+                "target_slot": 199,
+                "source": "lbColl_80006E58 writes outputs before final overlap rejection",
+                "expanded_radius": 23.79974365234375,
+                "early_AABB_reject": false
+              },
+              {
+                "tick": 149,
+                "target_slot": 199,
+                "source": "lbColl_80006E58 writes outputs before final overlap rejection",
+                "expanded_radius": 23.79974365234375,
+                "early_AABB_reject": false
+              }
+            ],
+            "native_collision_events": [
+              {
+                "tick": 150,
+                "projectile_serial": 10,
+                "target_serial": 0,
+                "target_slot": 199,
+                "hit_index": 0,
+                "hurt_index": 0,
+                "damage": 10,
+                "pending": 10,
+                "owner_player0": true,
+                "position": "41f186d1c27d685200000000",
+                "previous_position": "41e85587c2798d0000000000",
+                "hurt_coll_position": "4205d8e2c27b9ab400000000",
+                "collision_distance": "3f32a690",
+                "damage_float_bits": "41200000"
+              }
+            ],
+            "reference_collision_events": [
+              {
+                "tick": 150,
+                "projectile_serial": 10,
+                "target_serial": 0,
+                "target_slot": 199,
+                "hit_index": 0,
+                "hurt_index": 0,
+                "damage": 10,
+                "pending": 10,
+                "owner_player0": true,
+                "damage_float_bits": "41200000",
+                "position": "41f186d1c27d685200000000",
+                "previous_position": "41e85587c2798d0000000000",
+                "hurt_coll_position": "4205d8e2c27b9ab400000000",
+                "collision_distance": "3f32a690"
+              }
+            ],
+            "first_divergence": null,
+            "scope": "live Item identities/core fields, active hit0 geometry/damage/initialized flags/victim identities and declared target hurt0 geometry at148\u2013150; original pending-damage append, hit geometry and stable victim stage slot at150"
+          },
+          {
+            "name": "projectile-hit-02",
+            "retained_boundary_comparisons": [
+              {
+                "tick": 148,
+                "reference_item_identities": [
+                  [
+                    91,
+                    10
+                  ],
+                  [
+                    209,
+                    0
+                  ],
+                  [
+                    209,
+                    1
+                  ],
+                  [
+                    209,
+                    2
+                  ],
+                  [
+                    209,
+                    3
+                  ],
+                  [
+                    209,
+                    4
+                  ],
+                  [
+                    209,
+                    5
+                  ],
+                  [
+                    209,
+                    6
+                  ],
+                  [
+                    209,
+                    7
+                  ],
+                  [
+                    209,
+                    8
+                  ],
+                  [
+                    209,
+                    9
+                  ]
+                ],
+                "reference_target_slots": [
+                  199,
+                  200,
+                  201,
+                  202,
+                  203,
+                  204,
+                  205,
+                  206,
+                  207,
+                  208
+                ],
+                "equal": true
+              },
+              {
+                "tick": 149,
+                "reference_item_identities": [
+                  [
+                    91,
+                    10
+                  ],
+                  [
+                    209,
+                    0
+                  ],
+                  [
+                    209,
+                    1
+                  ],
+                  [
+                    209,
+                    2
+                  ],
+                  [
+                    209,
+                    3
+                  ],
+                  [
+                    209,
+                    4
+                  ],
+                  [
+                    209,
+                    5
+                  ],
+                  [
+                    209,
+                    6
+                  ],
+                  [
+                    209,
+                    7
+                  ],
+                  [
+                    209,
+                    8
+                  ],
+                  [
+                    209,
+                    9
+                  ]
+                ],
+                "reference_target_slots": [
+                  199,
+                  200,
+                  201,
+                  202,
+                  203,
+                  204,
+                  205,
+                  206,
+                  207,
+                  208
+                ],
+                "equal": true
+              },
+              {
+                "tick": 150,
+                "reference_item_identities": [
+                  [
+                    209,
+                    1
+                  ],
+                  [
+                    209,
+                    2
+                  ],
+                  [
+                    209,
+                    3
+                  ],
+                  [
+                    209,
+                    4
+                  ],
+                  [
+                    209,
+                    5
+                  ],
+                  [
+                    209,
+                    6
+                  ],
+                  [
+                    209,
+                    7
+                  ],
+                  [
+                    209,
+                    8
+                  ],
+                  [
+                    209,
+                    9
+                  ]
+                ],
+                "reference_target_slots": [
+                  200,
+                  201,
+                  202,
+                  203,
+                  204,
+                  205,
+                  206,
+                  207,
+                  208
+                ],
+                "equal": true
+              }
+            ],
+            "checked_field_count": 606,
+            "stored_contact_qualification": [
+              {
+                "tick": 148,
+                "target_slot": 199,
+                "source": "lbColl_80006E58 writes outputs before final overlap rejection",
+                "expanded_radius": 23.79974365234375,
+                "early_AABB_reject": false
+              },
+              {
+                "tick": 149,
+                "target_slot": 199,
+                "source": "lbColl_80006E58 writes outputs before final overlap rejection",
+                "expanded_radius": 23.79974365234375,
+                "early_AABB_reject": false
+              }
+            ],
+            "native_collision_events": [
+              {
+                "tick": 150,
+                "projectile_serial": 10,
+                "target_serial": 0,
+                "target_slot": 199,
+                "hit_index": 0,
+                "hurt_index": 0,
+                "damage": 10,
+                "pending": 10,
+                "owner_player0": true,
+                "position": "41f186d1c27d685200000000",
+                "previous_position": "41e85587c2798d0000000000",
+                "hurt_coll_position": "4205d8e2c27b9ab400000000",
+                "collision_distance": "3f32a690",
+                "damage_float_bits": "41200000"
+              }
+            ],
+            "reference_collision_events": [
+              {
+                "tick": 150,
+                "projectile_serial": 10,
+                "target_serial": 0,
+                "target_slot": 199,
+                "hit_index": 0,
+                "hurt_index": 0,
+                "damage": 10,
+                "pending": 10,
+                "owner_player0": true,
+                "damage_float_bits": "41200000",
+                "position": "41f186d1c27d685200000000",
+                "previous_position": "41e85587c2798d0000000000",
+                "hurt_coll_position": "4205d8e2c27b9ab400000000",
+                "collision_distance": "3f32a690"
+              }
+            ],
+            "first_divergence": null,
+            "scope": "live Item identities/core fields, active hit0 geometry/damage/initialized flags/victim identities and declared target hurt0 geometry at148\u2013150; original pending-damage append, hit geometry and stable victim stage slot at150"
+          }
+        ]
+      },
+      "A_B_A_rounds": 3,
+      "api_rejections": {
+        "rewrite_prefix": "suffix cannot rewrite checkpoint prefix",
+        "beyond150": "replay horizon must be an integer in 1..150",
+        "token_seed": "checkpoint token provenance mismatch",
+        "prefix_bytes_changed": "checkpoint prefix transport changed",
+        "token_mode": "checkpoint token provenance mismatch",
+        "token_max_ticks": "checkpoint token provenance mismatch",
+        "token_package_sha256": "checkpoint token provenance mismatch",
+        "unsupported_choice": "target search supports B90 or noB only",
+        "duplicate_search_order": "target search order must contain B90 and noB exactly once",
+        "wrong_search_prefix": "target search requires the exact retained prefix89",
+        "target_unsupported_buttons": "target controller transport supports A/B/X/Y only",
+        "target_diagonal": "unsupported target controller stick quantization/direction",
+        "target_off_grid": "unsupported target controller stick quantization/direction",
+        "target_other_axis": "target controller transport requires bounded main stick and neutral other axes",
+        "immutable_target_mode": "can't set attribute 'mode'",
+        "private_mode_binding_changed": "constructor-bound replay seed, executable or mode changed",
+        "input_token_into_target": "checkpoint token provenance mismatch",
+        "target_token_into_input": "checkpoint token provenance mismatch",
+        "input_session_search": "target search requires target mode and retained seed",
+        "private_binary_drift": "replay provenance changed: /tmp/btt-target-runtime-guards-rstlfg1d/build/probe/scene-start-probe",
+        "private_build_report_drift": "replay provenance changed: /tmp/btt-target-runtime-guards-rstlfg1d/build/probe/build-report.json",
+        "private_wrapper_code_drift": "replay provenance changed: /tmp/btt-target-runtime-guards-rstlfg1d/research/target-test/native/replay.py",
+        "target_effect_package_drift": "replay provenance changed: /tmp/btt-replay-z6qdwne8/effect.btt"
+      },
+      "native_motion_asset_rejections": {
+        "FallF21_flags": {
+          "rejected": true,
+          "exit_code": 2,
+          "stderr": "native: unsupported original FallF flags\nnative: active proc priority=1 plink=8 classifier=4\n",
+          "stdout_sha256": "6572a99b465b2265206361dd36181e3a80c23cede00a8c52d09643ddb553e608"
+        },
+        "motion18_duration": {
+          "rejected": true,
+          "exit_code": 2,
+          "stderr": "native: Pichu Fall animation duration changed\nnative: active proc priority=3 plink=8 classifier=4\n",
+          "stdout_sha256": "a4d12875d54b7e094fa39cad58a6eee7f059543bca8f7810edfbecb1260205d4"
+        },
+        "motion18_node_count": {
+          "rejected": true,
+          "exit_code": 2,
+          "stderr": "native: invalid Pichu Fall node graph count\nnative: active proc priority=3 plink=8 classifier=4\n",
+          "stdout_sha256": "a4d12875d54b7e094fa39cad58a6eee7f059543bca8f7810edfbecb1260205d4"
+        },
+        "motion18_command_opcode": {
+          "rejected": true,
+          "exit_code": 2,
+          "stderr": "native: unsupported target motion command opcode\nnative: active proc priority=3 plink=8 classifier=4\n",
+          "stdout_sha256": "a4d12875d54b7e094fa39cad58a6eee7f059543bca8f7810edfbecb1260205d4"
+        },
+        "motion18_stream": {
+          "rejected": true,
+          "exit_code": 2,
+          "stderr": "native: unsupported animation opcode\nnative: active proc priority=3 plink=8 classifier=4\n",
+          "stdout_sha256": "a4d12875d54b7e094fa39cad58a6eee7f059543bca8f7810edfbecb1260205d4"
+        },
+        "motion70_duration": {
+          "rejected": true,
+          "exit_code": 2,
+          "stderr": "native: Pichu Fall animation duration changed\nnative: active proc priority=3 plink=8 classifier=4\n",
+          "stdout_sha256": "667a582c860e8779363b70d9a22614412e2895333883a8c99cf9c633ced45a43"
+        },
+        "motion70_node_count": {
+          "rejected": true,
+          "exit_code": 2,
+          "stderr": "native: invalid Pichu Fall node graph count\nnative: active proc priority=3 plink=8 classifier=4\n",
+          "stdout_sha256": "667a582c860e8779363b70d9a22614412e2895333883a8c99cf9c633ced45a43"
+        }
+      },
+      "costs": {
+        "median_candidate150": {
+          "preflight_seconds": 0.07730364599956374,
+          "transport_seconds": 0.00019988600070064422,
+          "process_spawn_seconds": 0.001804453000659123,
+          "cold_replay_child_seconds": 0.08954748299947823,
+          "parse_and_prefix_check_seconds": 0.05850947299950349,
+          "total_seconds": 0.2280107799997495
+        },
+        "median_by_choice": {
+          "B90": {
+            "preflight_seconds": 0.07781447549950826,
+            "transport_seconds": 0.00021275600010994822,
+            "process_spawn_seconds": 0.0017906189996210742,
+            "cold_replay_child_seconds": 0.09053430300082255,
+            "parse_and_prefix_check_seconds": 0.05935958699956245,
+            "total_seconds": 0.22851898150020133
+          },
+          "noB": {
+            "preflight_seconds": 0.07698269299908134,
+            "transport_seconds": 0.0001990510008909041,
+            "process_spawn_seconds": 0.0018442569999024272,
+            "cold_replay_child_seconds": 0.08860683199964114,
+            "parse_and_prefix_check_seconds": 0.057567908999772044,
+            "total_seconds": 0.22520074199928786
+          }
+        },
+        "search_forward_seconds": 0.458651868000743,
+        "search_reverse_seconds": 0.46020927200152073,
+        "units": "wall-clock seconds",
+        "measurement": "Validation hashes, transport, spawn, remaining child startup/replay/JSON/exit and parent parsing are measured separately. Includes cold replay89 on each request; no engine-only or whole-course estimate."
+      },
+      "input_replay_regression": {
+        "A_B_A_rounds": 3,
+        "rejection_count": 30,
+        "oracle_comparisons_B": [
+          {
+            "path": "research/target-test/local/gdb-r21/state-edge-control-01/result.json",
+            "sha256": "8ef30c06fd3a852fcc8d64fe2b9d9baeab3b8a5fc02bd8d0c05d5aeeb302d6bf",
+            "arm": "control",
+            "required_ticks": 140,
+            "equal_complete_ticks": 140,
+            "equal_prefix_ticks": 140,
+            "first_divergence": null,
+            "first_divergence_by_field": {},
+            "fields": [
+              "position",
+              "velocity",
+              "animation",
+              "action",
+              "kind",
+              "stage",
+              "rng",
+              "input80",
+              "input_disabled",
+              "hud",
+              "phase",
+              "outcome",
+              "match_frames",
+              "timer_seconds",
+              "timer_subframes",
+              "counters0_8",
+              "targets"
+            ]
+          },
+          {
+            "path": "research/target-test/local/gdb-r21/held-replay-02/result.json",
+            "sha256": "c041262bbd4cd8550531279856d40b1e7b8cd4154b3668b6be056833861b7aa1",
+            "arm": "initial",
+            "required_ticks": 140,
+            "equal_complete_ticks": 140,
+            "equal_prefix_ticks": 140,
+            "first_divergence": null,
+            "first_divergence_by_field": {},
+            "fields": [
+              "position",
+              "velocity",
+              "animation",
+              "action",
+              "kind",
+              "stage",
+              "rng",
+              "input80",
+              "input_disabled",
+              "hud",
+              "phase",
+              "outcome",
+              "match_frames",
+              "timer_seconds",
+              "timer_subframes",
+              "counters0_8",
+              "targets"
+            ]
+          },
+          {
+            "path": "research/target-test/local/gdb-r21/held-replay-02/result.json",
+            "sha256": "c041262bbd4cd8550531279856d40b1e7b8cd4154b3668b6be056833861b7aa1",
+            "arm": "replay-1",
+            "required_ticks": 140,
+            "equal_complete_ticks": 140,
+            "equal_prefix_ticks": 140,
+            "first_divergence": null,
+            "first_divergence_by_field": {},
+            "fields": [
+              "position",
+              "velocity",
+              "animation",
+              "action",
+              "kind",
+              "stage",
+              "rng",
+              "input80",
+              "input_disabled",
+              "hud",
+              "phase",
+              "outcome",
+              "match_frames",
+              "timer_seconds",
+              "timer_subframes",
+              "counters0_8",
+              "targets"
+            ]
+          },
+          {
+            "path": "research/target-test/local/gdb-r21/held-replay-02/result.json",
+            "sha256": "c041262bbd4cd8550531279856d40b1e7b8cd4154b3668b6be056833861b7aa1",
+            "arm": "replay-2",
+            "required_ticks": 140,
+            "equal_complete_ticks": 140,
+            "equal_prefix_ticks": 140,
+            "first_divergence": null,
+            "first_divergence_by_field": {},
+            "fields": [
+              "position",
+              "velocity",
+              "animation",
+              "action",
+              "kind",
+              "stage",
+              "rng",
+              "input80",
+              "input_disabled",
+              "hud",
+              "phase",
+              "outcome",
+              "match_frames",
+              "timer_seconds",
+              "timer_subframes",
+              "counters0_8",
+              "targets"
+            ]
+          }
+        ],
+        "costs": {
+          "median_restore125": {
+            "preflight_seconds": 0.07714275400030601,
+            "transport_seconds": 0.00012538750070234528,
+            "process_spawn_seconds": 0.001746319000631047,
+            "cold_replay_child_seconds": 0.06199791499966523,
+            "parse_and_prefix_check_seconds": 0.015123707999919134,
+            "total_seconds": 0.15576672499992128
+          },
+          "median_neutral140": {
+            "preflight_seconds": 0.07983031799994933,
+            "transport_seconds": 0.00012884550051239785,
+            "process_spawn_seconds": 0.0017181910006911494,
+            "cold_replay_child_seconds": 0.06553051249920827,
+            "parse_and_prefix_check_seconds": 0.01648862649926741,
+            "total_seconds": 0.16232039249916852
+          },
+          "median_jump140": {
+            "preflight_seconds": 0.07811943699925905,
+            "transport_seconds": 0.00013512199984688777,
+            "process_spawn_seconds": 0.0014637700005550869,
+            "cold_replay_child_seconds": 0.06131355599973176,
+            "parse_and_prefix_check_seconds": 0.015520830000241403,
+            "total_seconds": 0.15752832399994077
+          },
+          "estimated_15_extra_ticks_child_seconds": 0.0035325974995430443,
+          "units": "wall-clock seconds",
+          "measurement": "Popen spawn timed separately; subsequent child completion includes remaining cold native initialization, replay, JSON output and exit; total also includes full runtime artifact hashes, token validation, transport and parsing. Build source bytes are attested once at construction.",
+          "increment_estimate": "Difference of observed median140 and median125 child intervals; this is a noisy diagnostic estimate, not direct engine stepping timing."
+        }
+      }
+    }
+  },
+  "source_sha256": {
+    "research/target-test/native/test_target_search.py": "6278ece310f5eefe21646b0806938d5d2e32abac843987177d1bdf4c42d55f93",
+    "research/target-test/native/target_search.py": "40db6ea98f01a8e8be648612dfa092787bab6609636c796c811b0e70cf55dcb7",
+    "research/target-test/native/replay.py": "161cdf3b29eac9d0617a4c0ec8123fd51efb7066f1b2e1012d84f680534f207c",
+    "research/target-test/native/test_replay.py": "c23727fdf2fddb58750b0bf0dfb6a1b37cddc63be123b6d31b302fe189ae8782",
+    "research/target-test/native/test_integrated_target.py": "00c82dd0848011eaf8218de8f0e0e882a717ac720d6e422a92e708fd3eaac685"
+  },
+  "causal_decoder_sha256": {
+    "research/target-test/scripts/projectile_hit_model_v1.py": "1f477378b36dbd83d68533b6ebb782140cad60dc5d3b514a693c08e45dcfc7ec",
+    "research/target-test/scripts/audit_gdb_inputs.py": "8c79012d882f7155f2af58dc18b8a66f3b1c3e65402955385918f179338952fd",
+    "research/target-test/scripts/audit_phase_items_v1.py": "dc6dce2a6fb1af6eb48ca67e03585fd3f1056df08f1a631f4904b20591a8eee1",
+    "research/target-test/scripts/gameplay_phase_view_v1.py": "05dc1a6bcb14f75457f8b749408f4bba21f06fe6684fa170637de47a4349f203"
+  },
+  "source_and_header_provenance": {
+    "ledger": {
+      "path": "research/target-test/local/native-root-audits/target-search-qualified-20260928T212331Z/research/target-test/local/native-root-audits/failure-source-ledger-20260928.json",
+      "sha256": "171af2c6e151e5c109da16bf8712a5ea691b7937e8e7cfd96fc6c2364cf0be17",
+      "size_bytes": 4154706
+    },
+    "checks": {
+      "changed_build_reports_during_collection": [],
+      "changed_during_collection": [],
+      "dependency_command_count": 284,
+      "dependency_failures": [],
+      "generated_header_count": 2,
+      "missing_build_sources": [],
+      "project_header_count": 800,
+      "source_ledgers_equal": true,
+      "stale_build_sources": [],
+      "translation_unit_source_count": 224,
+      "unique_build_ledger_source_count": 284
+    }
+  },
+  "search_report": {
+    "path": "research/target-test/local/native-root-audits/target-search-qualified-20260928T212331Z/research/target-test/local/native-root-audits/target-search-b90-noB-both-20260928-final01.json",
+    "sha256": "07934a0d5b3c235c1baa3bc3ac0602e9aea19198b992c9f5c38d3e195e9acf97",
+    "size_bytes": 2883667
+  },
+  "input_replay_report": {
+    "path": "research/target-test/local/native-root-audits/target-search-qualified-20260928T212331Z/research/target-test/local/native-root-audits/replay-input-v3-both-20260928-final01.json",
+    "sha256": "15f8c210b97b724aced01d9105720578e7d31ce0233f97f962f89e7b2e79f3c3",
+    "size_bytes": 839845
+  },
+  "input_raw_stdout_ledger": {
+    "path": "research/target-test/local/native-root-audits/target-search-qualified-20260928T212331Z/research/target-test/local/native-root-audits/replay-input-v3-both-20260928-final01-stdout-ledger.json",
+    "sha256": "b193847b06b35938cf6c383db23bf68f8389a08537f2d840a4b600427d7b783e",
+    "size_bytes": 2958
+  },
+  "artifact_index": {
+    "path": "research/target-test/local/native-root-audits/target-search-qualified-20260928T212331Z/artifact-index.json",
+    "sha256": "2a81bb4157b2019806b7ec94c41236726881f4a3ae4cff994c7f9106660000af",
+    "size_bytes": 14880
+  },
+  "qualified_failure_checkpoint": {
+    "path": "research/target-test/native/wait-integrated-failure-checkpoint.json",
+    "sha256": "71e0022507381c4a4c46454079326b6ac1501b9a897452c21483ea3935a42496",
+    "size_bytes": 445614
+  },
+  "independent_failure_review": {
+    "path": "research/target-test/local/native-root-audits/target-search-qualified-20260928T212331Z/research/target-test/local/native-root-audits/failure-qualification-independent-20260928T211950Z.json",
+    "sha256": "e19557e79b267df0eaef4237243adc4c628e8893a29dfb871e3a4c6764cfa944",
+    "size_bytes": 5083
+  },
+  "preserved_delayed_search_diagnostic": {
+    "path": "research/target-test/local/native-root-audits/target-search-delayed-incomplete-20260928T205419Z/artifact-index.json",
+    "sha256": "495bed77bb9dd0a8292b924fd370e4869f084368b062f16081d2d3bd2dbe3b8f",
+    "size_bytes": 12686
+  },
+  "commands": [
+    ".venv/bin/python research/target-test/native/test_target_search.py --executable build/native-skeleton/scene-start-probe --compare-executable build/native-skeleton-sanitize/scene-start-probe --asset-root research/target-test/local/extracted/files --rounds 3 --report research/target-test/local/native-root-audits/target-search-b90-noB-both-20260928-final01.json",
+    ".venv/bin/python research/target-test/native/test_replay.py --executable build/native-skeleton/scene-start-probe --compare-executable build/native-skeleton-sanitize/scene-start-probe --asset-root research/target-test/local/extracted/files --rounds 3 --report research/target-test/local/native-root-audits/replay-input-v3-both-20260928-final01.json"
+  ],
+  "qualification": {
+    "B90": "All compared core fields150 equal four retained references;606 initialized collision/item fields equal both projectile references.",
+    "noB": "Supported native original movement/assets, complete150, repeatability and legitimate score10; no independent Dolphin oracle.",
+    "input_replay": "Three A/B/A rounds and30 rejections/build; retained JumpF B140 equals four oracles; neutral A126..140 is native determinism only."
+  },
+  "limits": [
+    "Search varies only B90 versus noB with all nonB inputs fixed. B90 wins with9 remaining targets; noB has10.",
+    "noB ends BackAir67 at frame3 before first active hitframe4. Broader attacks, successful completion and whole-course search remain pending.",
+    "Earlier delayed B91/B92 selected unsupported SideB and remain archived incomplete.",
+    "Source content is attested once at construction; full binary/report/wrapper/three package content is checked per request.",
+    "Median cold150 requests154.6ms optimized/228.0ms sanitized; two-choice forward searches314.7ms/458.7ms. Observed wall time includes validation/startup/replay/output/parsing and concurrent verification work.",
+    "No memory snapshot, engine-only rate, whole-course throughput or improvement over the retained full route is claimed."
+  ]
+}

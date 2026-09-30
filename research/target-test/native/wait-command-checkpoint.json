@@ -1,0 +1,203 @@
+{
+  "date": "2026-09-27",
+  "scope": "Grounded Pichu Wait transition completes and installs callbacks; separate typed Wait1 command replay completes through frame 159; no neutral gameplay tick",
+  "base_revision": "6eb5e056bd035c44e2787b37987658cf95ec814e",
+  "source_sha256": {
+    "research/target-test/native/README.md": "295b474567925ebf4689c64130f3aeacc5d192a166876950ac3cf2fb7a2935d6",
+    "research/target-test/native/build_skeleton.py": "4e313a5de40d41d15c4e09c20f231430af4d3521c68eeff9b23ff31859ffec97",
+    "research/target-test/native/prepare_assets.py": "cbebe94a8ed953ff5dbc22fd05ffbc3d45ea4fcab2157ed648f98d1750c06b6e",
+    "research/target-test/native/prepare_skeleton.py": "aa4ba78bdaa8681a61b922eec20fe3a0258f2ca1dadc4e0bee8b9c58d0257398",
+    "research/target-test/native/prepare_fighter.py": "2b7fecd770ce00726664f39c45d36df0cd130f0d76cf33fa98ed1400733bedbc",
+    "research/target-test/native/prepare_wait.py": "d9af0bbdbc2ad68f7c4006dacbf8aad14698b2e6165db3f401a39266d3179e4f",
+    "research/target-test/native/skeleton.c": "dbdd37c5a4f78a338e80879fa2f7c799bdd889aeeeb89a665a65fb7c1e54f21e",
+    "research/target-test/native/wait_boundary.c": "b3f4c1d15675fb4e1dba3e4117345a4c5ad385f7ab98dfb43d53c6db516da715",
+    "research/target-test/native/test_wait.py": "15a38c0e5c0ce245fe107255b196359d5d0e529f7bf9c6d61c37931d4ca10ec7",
+    "research/target-test/native/test_transition.py": "24b7e27e010797696ea494990bda3ae38d252f956d1fc2e1d2f46798a8af09d5",
+    "research/target-test/native/host.c": "a2581b0f1e308ae35daabde702307ce0fe252666aff64e42adbc63aa10c87536",
+    "research/target-test/native/skeleton_services.c": "5576d8c406f68adb5c396c4e564ddf7bd0f9a787349f049b4c0f003eb567ec07",
+    "research/target-test/native/sdk_math.py": "23b661d9fa6402ee2d05839e991cf158d4ebc888956bcb2a61dc3048c7a49048",
+    "src/melee/ft/fighter.c": "a382f4ea15861bd7d5989253baedd44bb7de57125a43857b6fbf1ffa45bcd7c2",
+    "src/melee/ft/ftanim.c": "7edc574161b0f0ccc3b65c46bdf99f83a600a55c24c914587060c47d26699bd6",
+    "src/melee/ft/ftparts.c": "43ecb134b5e4da3072fd83130e3822650edc5df4c5e1e85fcd97f27d0968a31b",
+    "src/melee/ft/ftcolanim.c": "dfe50dd3b33446f250d8aff4d29b968ff27d70c7358fff4000d77e8faf5eb55f",
+    "src/melee/ft/ftaction.c": "4ed759a05feba7692b092739ecdc22d0a344ac152d2f1fbbb86c13094173b96a",
+    "src/melee/ft/ftwaitanim.c": "631a1d98406f9bfe3f1f1c55d771409759c4690b7724db0722870db0296527dc",
+    "src/melee/ft/ftmotionstates.c": "8785cfcb7091ce29268a8c2172aecd97a60bc6352c545a472aa77e4cbd66141a",
+    "src/melee/lb/lbcommand.c": "d0cd96443c3bb1f71fbcd1ae0094c0d323a249e04282db441485c260467529c8",
+    "src/melee/lb/lb_00B0.c": "ab53423286f8909ebcd13f5ea6c537d732cf46c487f47b22be799927150fe0c7",
+    "src/melee/lb/lbvector.c": "cda3a066a94250f354583deb6801354047960f0755f0ea533510a988470e2d98",
+    "src/melee/lb/types.h": "3973dd42900f646e324fedc0bc35bce06ca7f79831bab5022e29d182840fbc2f",
+    "src/melee/lb/inlines.h": "94b1961c06f077712b39650ddeb62cc7b4e4e05787f66f034e7782df37ff96c7",
+    "src/sysdolphin/baselib/quatlib.c": "4646bd1134c634c768d26f1096ab960fbbbdb213a9b9db5cc0682e3d48eda7ad"
+  },
+  "assets_sha256": {
+    "PlPc.dat": "b4683893f3face7492dfbb1141c0f17e8cb8a4cb9599657a4a997c462119f169",
+    "PlPcAJ.dat": "62d4611039faba41fce2c938b9332d7a67b8c31ec24b91fa7901835ec198591d",
+    "PlPcNr.dat": "1ef41aca56265468d34fafe146577637c2d01b4be0cc3aafe17253739509a3b9",
+    "PlCo.dat": "63841336337eb5a7366b06ccc60ea4bd37c3604ab56e19939d78b9aa9cdd234c"
+  },
+  "package_sha256": "1325dcaf962be5e4cc14c9ec9d90f8af76e2342d8e9034ea1307be4bba44f347",
+  "action_scripts": [
+    {
+      "id": 2,
+      "source_offset": 15600,
+      "length": 52,
+      "sha256": "72e67c2810a34eec32cfb1c015c9a6d518d852d5c90923f12cca80c1e274c9cc"
+    },
+    {
+      "id": 3,
+      "source_offset": 15652,
+      "length": 40,
+      "sha256": "6b512a708d68018142a3ebfa9f3be93c37f78e1a7012ef8a110e27d340d55660"
+    },
+    {
+      "id": 4,
+      "source_offset": 15692,
+      "length": 40,
+      "sha256": "6b512a708d68018142a3ebfa9f3be93c37f78e1a7012ef8a110e27d340d55660"
+    }
+  ],
+  "action_subroutines": [
+    {
+      "source_offset": 13256,
+      "length": 32,
+      "opcodes": [
+        40,
+        1,
+        40,
+        1,
+        40,
+        1,
+        40,
+        6
+      ],
+      "sha256": "ba762947d1210e9b7cb100cc7c11b524925de9b5eb42f5f4310c5978995d71cc"
+    },
+    {
+      "source_offset": 13288,
+      "length": 32,
+      "opcodes": [
+        40,
+        1,
+        40,
+        1,
+        40,
+        1,
+        40,
+        6
+      ],
+      "sha256": "b0fa4e9a14404a3d8a4cdf9137cdb9907f7511f673cec4f2e60c76a62d9a8394"
+    }
+  ],
+  "commands": [
+    ".venv/bin/python research/target-test/native/build_skeleton.py",
+    ".venv/bin/python research/target-test/native/build_skeleton.py --sanitize --out build/native-skeleton-sanitize",
+    ".venv/bin/python research/target-test/native/prepare_wait.py --root research/target-test/local/extracted/files --output build/native-skeleton/pichu-wait-action.bin",
+    ".venv/bin/python research/target-test/native/test_transition.py --asset-root research/target-test/local/extracted/files --report build/native-skeleton/transition-validation.json",
+    "ASAN_OPTIONS=detect_leaks=0 .venv/bin/python research/target-test/native/test_transition.py --executable build/native-skeleton-sanitize/wait-transition-probe --asset-root research/target-test/local/extracted/files --report build/native-skeleton-sanitize/transition-validation.json",
+    ".venv/bin/python research/target-test/native/test_wait.py --asset-root research/target-test/local/extracted/files --report build/native-skeleton/wait-action-validation.json",
+    ".venv/bin/python research/target-test/native/test_wait.py --executable build/native-skeleton-sanitize/skeleton --asset-root research/target-test/local/extracted/files --report build/native-skeleton-sanitize/wait-action-validation.json",
+    ".venv/bin/python research/target-test/native/test_fighter.py --asset-root research/target-test/local/extracted/files --report build/native-skeleton/fighter-validation.json",
+    ".venv/bin/python research/target-test/native/test_fighter.py --executable build/native-skeleton-sanitize/skeleton --asset-root research/target-test/local/extracted/files --report build/native-skeleton-sanitize/fighter-validation.json"
+  ],
+  "verification": {
+    "optimized_build": true,
+    "sanitized_build": true,
+    "optimized_transition": {
+      "completed": true,
+      "callbacks_installed": true,
+      "first_command_timer": 20,
+      "wait_animation_callbacks_run": 1
+    },
+    "sanitized_transition": {
+      "completed": true,
+      "callbacks_installed": true,
+      "first_command_timer": 20,
+      "wait_animation_callbacks_run": 1
+    },
+    "optimized_command_replay": {
+      "19": {
+        "command_timer": 1,
+        "texture_output_commands": 0,
+        "command_cursor_null": false
+      },
+      "20": {
+        "command_timer": 1,
+        "texture_output_commands": 2,
+        "command_cursor_null": false
+      },
+      "21": {
+        "command_timer": 2,
+        "texture_output_commands": 4,
+        "command_cursor_null": false
+      },
+      "40": {
+        "command_timer": 1,
+        "texture_output_commands": 10,
+        "command_cursor_null": false
+      },
+      "159": {
+        "command_timer": 0,
+        "texture_output_commands": 32,
+        "command_cursor_null": true
+      },
+      "160": {
+        "command_timer": 0,
+        "texture_output_commands": 32,
+        "command_cursor_null": true
+      }
+    },
+    "sanitized_command_replay": {
+      "19": {
+        "command_timer": 1,
+        "texture_output_commands": 0,
+        "command_cursor_null": false
+      },
+      "20": {
+        "command_timer": 1,
+        "texture_output_commands": 2,
+        "command_cursor_null": false
+      },
+      "21": {
+        "command_timer": 2,
+        "texture_output_commands": 4,
+        "command_cursor_null": false
+      },
+      "40": {
+        "command_timer": 1,
+        "texture_output_commands": 10,
+        "command_cursor_null": false
+      },
+      "159": {
+        "command_timer": 0,
+        "texture_output_commands": 32,
+        "command_cursor_null": true
+      },
+      "160": {
+        "command_timer": 0,
+        "texture_output_commands": 32,
+        "command_cursor_null": true
+      }
+    },
+    "optimized_wait_tests": {
+      "successful": true,
+      "tests_run": 3
+    },
+    "sanitized_wait_tests": {
+      "successful": true,
+      "tests_run": 3
+    },
+    "optimized_fighter_tests": {
+      "successful": true,
+      "tests_run": 3
+    },
+    "sanitized_fighter_tests": {
+      "successful": true,
+      "tests_run": 3
+    },
+    "live_objects_after_teardown": 0,
+    "transition_unresolved_symbols": 34
+  },
+  "host_boundary": "Only texture commands for indices 0/1 and frames 0/1/2 use a headless presentation sink; it preserves x221E_b7. Unknown commands and active color overlays fail explicitly.",
+  "limit": "Command replay supplies frame values directly to original ftAction_80073240. Original fighter animation, input, physics, collision, and course scheduler are not stepped together; neutral gameplay and target outcomes remain pending."
+}

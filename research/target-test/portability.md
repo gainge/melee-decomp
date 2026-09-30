@@ -1,5 +1,11 @@
 # Headless portability assessment
 
+> Historical assessment/evidence: follow the [native implementation plan](native-plan.md)
+> for work sequencing as of 2026-09-27. Unfinished reference gates do not block
+> the port; the findings below retain their original revision and scope.
+> The [current MVP scope](native-plan.md#scope) is unpaused human fighter gameplay
+> and physics; ancillary features below create no implementation or acceptance requirements.
+
 Source baseline: `800752fd81d8d6765fc2dc48584e3ded7f353289`.
 **Observed** means source inspection or a named experiment; **inferred** is an
 architectural consequence; **unresolved** needs a broader audit or runtime check.
@@ -28,9 +34,13 @@ host gameplay loop, full-engine reset, or performance speedup in these results.
 
 ## Dependency boundary
 
+Apply this inventory only to supported fighter and physics paths. Scheduler
+eligibility for unpaused gameplay and result timing remains core; pause/unpause
+behavior is outside the MVP.
+
 | Subsystem | Initial treatment | Evidence and unresolved work |
 |---|---|---|
-| Object scheduler and lifecycle | Retain | `src/sysdolphin/baselib/gobj.c:88`; [frame contract](frame-contract.md). Priority, insertion, deletion and pause masks are semantic. |
+| Object scheduler and lifecycle | Retain | `src/sysdolphin/baselib/gobj.c:88`; [frame contract](frame-contract.md). Priority, insertion, deletion and unpaused process eligibility affect gameplay. |
 | Fighter state dispatch, physics, map and attack collision | Retain | `src/melee/ft/fighter.c:897`; [fighter inventory](fighters.md). Transitive callbacks and articles must be closed for each supported case. |
 | AObj/FObj/JObj/RObj animation and transforms | Retain reachable portions | `src/melee/ft/ft_081B.c:54` binds ECB to joints; hitboxes and moving targets also use joints. Rendering removal does not justify discarding skeleton evaluation. |
 | Archive loading and allocation | Replace representation or emulate original address space | `src/sysdolphin/baselib/archive.c:7` adds base pointers into 32-bit asset slots; `:27` copies the header without endian conversion. Need typed decoding or explicit guest pointers throughout the retained closure. |

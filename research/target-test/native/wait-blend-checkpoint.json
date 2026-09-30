@@ -1,0 +1,113 @@
+{
+  "date": "2026-09-27",
+  "scope": "Pichu Wait1 original six-frame interpolation setup reaches command interpreter; transition and callbacks pending",
+  "base_revision": "6eb5e056bd035c44e2787b37987658cf95ec814e",
+  "source_sha256": {
+    "research/target-test/native/README.md": "1d0b3738aabc1c92813ed5c2512aae250e50b8acee52f28233c18d9027ecdcb4",
+    "research/target-test/native/build_skeleton.py": "612157f3d4d4566977f8ba45d5ed82022ef3475b525f9773f4a88fa977e733ab",
+    "research/target-test/native/host.c": "a2581b0f1e308ae35daabde702307ce0fe252666aff64e42adbc63aa10c87536",
+    "research/target-test/native/prepare_assets.py": "cbebe94a8ed953ff5dbc22fd05ffbc3d45ea4fcab2157ed648f98d1750c06b6e",
+    "research/target-test/native/prepare_fighter.py": "2b7fecd770ce00726664f39c45d36df0cd130f0d76cf33fa98ed1400733bedbc",
+    "research/target-test/native/prepare_skeleton.py": "aa4ba78bdaa8681a61b922eec20fe3a0258f2ca1dadc4e0bee8b9c58d0257398",
+    "research/target-test/native/prepare_wait.py": "bbe389d19ca96c3b812ca88053eb1c964260ec35b18c9a3825872e89f3e355da",
+    "research/target-test/native/sdk_math.py": "23b661d9fa6402ee2d05839e991cf158d4ebc888956bcb2a61dc3048c7a49048",
+    "research/target-test/native/skeleton.c": "f6549fd452fde79c68489fbd2157ababab3efb316befe6b4a1ad1b8d9fbc67d8",
+    "research/target-test/native/skeleton_services.c": "5576d8c406f68adb5c396c4e564ddf7bd0f9a787349f049b4c0f003eb567ec07",
+    "research/target-test/native/test_transition.py": "43f738fa336cd855fd1593b9a199853b6b6da456c24001c601495adb7ef3206b",
+    "research/target-test/native/test_wait.py": "728d443af3113cfbbc7a72f41f2fdfd08cdd54abdd6b1ca1bdeeaf4459946c05",
+    "research/target-test/native/wait_boundary.c": "b3f4c1d15675fb4e1dba3e4117345a4c5ad385f7ab98dfb43d53c6db516da715",
+    "src/melee/ft/fighter.c": "a382f4ea15861bd7d5989253baedd44bb7de57125a43857b6fbf1ffa45bcd7c2",
+    "src/melee/ft/ftanim.c": "7edc574161b0f0ccc3b65c46bdf99f83a600a55c24c914587060c47d26699bd6",
+    "src/melee/ft/ftcolanim.c": "dfe50dd3b33446f250d8aff4d29b968ff27d70c7358fff4000d77e8faf5eb55f",
+    "src/melee/ft/ftmotionstates.c": "8785cfcb7091ce29268a8c2172aecd97a60bc6352c545a472aa77e4cbd66141a",
+    "src/melee/ft/ftparts.c": "43ecb134b5e4da3072fd83130e3822650edc5df4c5e1e85fcd97f27d0968a31b",
+    "src/melee/ft/ftwaitanim.c": "631a1d98406f9bfe3f1f1c55d771409759c4690b7724db0722870db0296527dc",
+    "src/melee/lb/lb_00B0.c": "ab53423286f8909ebcd13f5ea6c537d732cf46c487f47b22be799927150fe0c7",
+    "src/melee/lb/lbvector.c": "cda3a066a94250f354583deb6801354047960f0755f0ea533510a988470e2d98",
+    "src/sysdolphin/baselib/quatlib.c": "4646bd1134c634c768d26f1096ab960fbbbdb213a9b9db5cc0682e3d48eda7ad"
+  },
+  "assets_sha256": {
+    "PlPc.dat": "b4683893f3face7492dfbb1141c0f17e8cb8a4cb9599657a4a997c462119f169",
+    "PlPcAJ.dat": "62d4611039faba41fce2c938b9332d7a67b8c31ec24b91fa7901835ec198591d",
+    "PlPcNr.dat": "1ef41aca56265468d34fafe146577637c2d01b4be0cc3aafe17253739509a3b9",
+    "PlCo.dat": "63841336337eb5a7366b06ccc60ea4bd37c3604ab56e19939d78b9aa9cdd234c"
+  },
+  "package_sha256": "cee8a645d77d17dc3f03780db3146f0e24f2ad90e4531796691863e4d41f58df",
+  "character_part_descriptor": {
+    "slot": 38408,
+    "source_offset": 0,
+    "raw_value": 0,
+    "relocated": true,
+    "part_index_x10": 17,
+    "needed_by": "ftAnim_8006FB88 / ftData.x8.x10"
+  },
+  "common_part_map": {
+    "table_offset": 56252,
+    "joint_to_part_offset": 56148,
+    "part_to_joint_offset": 56196,
+    "joint_to_part_count": 46,
+    "part_to_joint_count": 54,
+    "joint_to_part_sha256": "7f5285e03fb124496c8210e01a40caac8dc987ecd86b927ee0e50afd972e2ba8",
+    "part_to_joint_sha256": "4262b539f7d50ac886acb60eb97223bff2ee1ff1c006646ced149fcdd67be800"
+  },
+  "action_scripts": [
+    {
+      "id": 2,
+      "source_offset": 15600,
+      "length": 52,
+      "sha256": "72e67c2810a34eec32cfb1c015c9a6d518d852d5c90923f12cca80c1e274c9cc"
+    },
+    {
+      "id": 3,
+      "source_offset": 15652,
+      "length": 40,
+      "sha256": "6b512a708d68018142a3ebfa9f3be93c37f78e1a7012ef8a110e27d340d55660"
+    },
+    {
+      "id": 4,
+      "source_offset": 15692,
+      "length": 40,
+      "sha256": "6b512a708d68018142a3ebfa9f3be93c37f78e1a7012ef8a110e27d340d55660"
+    }
+  ],
+  "commands": [
+    ".venv/bin/python research/target-test/native/build_skeleton.py",
+    ".venv/bin/python research/target-test/native/build_skeleton.py --sanitize --out build/native-skeleton-sanitize",
+    ".venv/bin/python research/target-test/native/prepare_wait.py --root research/target-test/local/extracted/files --output build/native-skeleton/pichu-wait-action.bin",
+    ".venv/bin/python research/target-test/native/test_wait.py --asset-root research/target-test/local/extracted/files --report build/native-skeleton/wait-action-validation.json",
+    ".venv/bin/python research/target-test/native/test_transition.py --asset-root research/target-test/local/extracted/files --report build/native-skeleton/transition-validation.json",
+    ".venv/bin/python research/target-test/native/test_wait.py --executable build/native-skeleton-sanitize/skeleton --asset-root research/target-test/local/extracted/files --report build/native-skeleton-sanitize/wait-action-validation.json",
+    "ASAN_OPTIONS=detect_leaks=0 .venv/bin/python research/target-test/native/test_transition.py --executable build/native-skeleton-sanitize/wait-transition-probe --asset-root research/target-test/local/extracted/files --report build/native-skeleton-sanitize/transition-validation.json",
+    ".venv/bin/python research/target-test/native/test_fighter.py --asset-root research/target-test/local/extracted/files --report build/native-skeleton/fighter-validation.json",
+    ".venv/bin/python research/target-test/native/test_fighter.py --executable build/native-skeleton-sanitize/skeleton --asset-root research/target-test/local/extracted/files --report build/native-skeleton-sanitize/fighter-validation.json"
+  ],
+  "verification": {
+    "optimized_build": true,
+    "sanitized_build": true,
+    "optimized_wait_tests": {
+      "successful": true,
+      "tests_run": 3
+    },
+    "sanitized_wait_tests": {
+      "successful": true,
+      "tests_run": 3
+    },
+    "optimized_transition": {
+      "successful": true,
+      "returncode": 2,
+      "message": "native: unsupported transition service: ftAction_80073240"
+    },
+    "sanitized_transition": {
+      "successful": true,
+      "returncode": 2,
+      "message": "native: unsupported transition service: ftAction_80073240"
+    },
+    "transition_unresolved_symbols": 35,
+    "secondary_joints_verified": 46,
+    "fighter_regression": {
+      "optimized": true,
+      "sanitized": true
+    }
+  },
+  "limit": "Raw big-endian Wait scripts are packaged but not decoded; original ftAction_80073240 is the next gameplay dependency. No completed action transition, callbacks, physics or collision."
+}

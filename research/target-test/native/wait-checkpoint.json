@@ -1,0 +1,146 @@
+{
+  "date": "2026-09-27",
+  "scope": "Original Pichu Wait callback for active Wait1 animation; selection after completion unsupported",
+  "base_revision": "6eb5e056bd035c44e2787b37987658cf95ec814e",
+  "compiler": "gcc (Ubuntu 11.4.0-1ubuntu1~22.04.3) 11.4.0",
+  "source_sha256": {
+    "src/melee/ft/fighter.c": "a382f4ea15861bd7d5989253baedd44bb7de57125a43857b6fbf1ffa45bcd7c2",
+    "src/melee/ft/ftanim.c": "7edc574161b0f0ccc3b65c46bdf99f83a600a55c24c914587060c47d26699bd6",
+    "src/melee/ft/kinds/ftCommon/ftCo_Wait.c": "bcab6789993d77c183e6dda9d66a6c8e39e25d6d1d933b0130bbb15491dc5c07",
+    "src/melee/lb/lb_00B0.c": "ab53423286f8909ebcd13f5ea6c537d732cf46c487f47b22be799927150fe0c7",
+    "research/target-test/native/skeleton.c": "370c7c88957d33f1abc2d8895d2b8285b4b9405e1d5f9a17da32429fbf568440",
+    "research/target-test/native/wait_boundary.c": "83028db9650c9a0fe5841076b44986ba83b505612caca0e45ca1859fed6a0bb0",
+    "research/target-test/native/prepare_wait.py": "e2f3c1530dd84df06723ea0f035a59e0251aad6fe30011aef047e886651a6926",
+    "research/target-test/native/build_skeleton.py": "b6551c73b0a7b968e67abca1f11fd7f5fc7ec13d82a7684218ce2902fec0b155",
+    "research/target-test/native/test_wait.py": "ba0c39e7e83357317f85a8685f1de2317f5cca7b66a37b912a66375bf102d898",
+    "research/target-test/native/sdk_math.py": "5a2e0865dbc39b7d57881588a72fb4cdf167d35e48b9f7c946e205da83265e4d"
+  },
+  "assets_sha256": {
+    "PlPc.dat": "b4683893f3face7492dfbb1141c0f17e8cb8a4cb9599657a4a997c462119f169",
+    "PlPcAJ.dat": "62d4611039faba41fce2c938b9332d7a67b8c31ec24b91fa7901835ec198591d",
+    "PlPcNr.dat": "1ef41aca56265468d34fafe146577637c2d01b4be0cc3aafe17253739509a3b9",
+    "PlCo.dat": "63841336337eb5a7366b06ccc60ea4bd37c3604ab56e19939d78b9aa9cdd234c"
+  },
+  "package_sha256": "e47c37d450406d4ff04ffc7e017c10623c0fa2638728573cd5e411f588959e2f",
+  "wait_choices": {
+    "source_offset": 28576,
+    "entries": [
+      [
+        2,
+        70
+      ],
+      [
+        3,
+        20
+      ],
+      [
+        4,
+        10
+      ],
+      [
+        -1,
+        -1
+      ]
+    ]
+  },
+  "validation": {
+    "optimized_tests": 2,
+    "sanitized_tests": 2,
+    "optimized_successful": true,
+    "sanitized_successful": true,
+    "optimized_sanitized_right_equal": true,
+    "optimized_sanitized_left_equal": true,
+    "fresh_process_repeat_equal": true,
+    "active_samples": 180,
+    "callbacks": 180,
+    "matrices": 8280,
+    "right_digest": "6bbf98950c06f312",
+    "left_digest": "b8bbb8271f697ebc",
+    "first_unsupported_sample": 181,
+    "unsupported_message": "native: unsupported Wait animation selection after Wait1 completion",
+    "live_engine_objects_after_teardown": 0,
+    "fighter_pose_regression_tests": 3,
+    "skeleton_regression_tests": 6
+  },
+  "transition_probe": {
+    "entry": "Fighter_ChangeMotionState",
+    "linked": false,
+    "unresolved_symbols_optimized": 56,
+    "unresolved_symbols_sanitized": 56,
+    "diagnostics": "build/native-skeleton/build-report.json",
+    "unresolved_symbols": [
+      "HSD_DObjAddAnimAll",
+      "HSD_RObjAddAnimAll",
+      "HSD_TObjAnim",
+      "efAsync_QueueFlush",
+      "ftAction_80073240",
+      "ftAction_80073354",
+      "ftAction_8007349C",
+      "ftCo_8009E7B4",
+      "ftCo_800C0134",
+      "ftCo_800C0408",
+      "ftCo_800C8B2C",
+      "ftCo_800DEEA8",
+      "ftColl_8007AFF8",
+      "ftColl_8007B0C0",
+      "ftColl_8007B4E0",
+      "ftColl_8007B62C",
+      "ftColl_8007B6EC",
+      "ftColl_8007B760",
+      "ftColl_8007B8CC",
+      "ftCommon_8007DB24",
+      "ftCommon_8007E2F4",
+      "ftCommon_8007E83C",
+      "ftCommon_8007ECD4",
+      "ftCommon_8007F578",
+      "ftCommon_8007F6A4",
+      "ftCommon_ClampGroundVel",
+      "ftData_80085CD8",
+      "ftData_UnkCallbackPairs0",
+      "ftGetParasolStatus",
+      "ftPartSetRotX",
+      "ftPartSetRotZ",
+      "ftPartsRemap",
+      "ftParts_80074A8C",
+      "ftParts_GetBoneIndex",
+      "ftParts_JObjSetRotation",
+      "ft_8007C114",
+      "ft_800887CC",
+      "ft_80088884",
+      "ft_800888E0",
+      "ft_800890D0",
+      "ft_800895E0",
+      "lbCopyJObjSRT",
+      "lbGetJObjCurrFrame",
+      "lbGetJObjFramerate",
+      "lbVector_Diff",
+      "lbVector_Sub",
+      "lb_8000B4FC",
+      "lb_8000B5DC",
+      "lb_8000B6A4",
+      "lb_8000B760",
+      "lb_8000BFF0",
+      "lb_8000C490",
+      "mpClearFloorSkip",
+      "pl_80037C60",
+      "pl_8003FE1C",
+      "pl_80040330"
+    ]
+  },
+  "reproduction": [
+    ".venv/bin/python research/target-test/native/build_skeleton.py",
+    ".venv/bin/python research/target-test/native/prepare_wait.py --root research/target-test/local/extracted/files --output build/native-skeleton/pichu-wait-callback.bin",
+    "build/native-skeleton/skeleton build/native-skeleton/pichu-wait-callback.bin 180",
+    "build/native-skeleton/skeleton build/native-skeleton/pichu-wait-callback.bin 180 --face-left",
+    ".venv/bin/python research/target-test/native/test_wait.py --asset-root research/target-test/local/extracted/files --report build/native-skeleton/wait-validation.json",
+    ".venv/bin/python research/target-test/native/build_skeleton.py --sanitize --out build/native-skeleton-sanitize",
+    ".venv/bin/python research/target-test/native/test_wait.py --executable build/native-skeleton-sanitize/skeleton --asset-root research/target-test/local/extracted/files --report build/native-skeleton-sanitize/wait-validation.json"
+  ],
+  "limits": [
+    "Callback directly installed; original Fighter_ChangeMotionState and action table not executed",
+    "Wait selection and animation transition after first completion fail explicitly",
+    "No player spawn, input, action scripts, physics, collision, course or targets",
+    "No Dolphin matrix parity or Gekko numerical equivalence"
+  ],
+  "next_slice": "Original Wait motion transition and completed-animation selection; then player spawn and neutral gameplay"
+}
