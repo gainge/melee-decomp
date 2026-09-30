@@ -98,7 +98,43 @@ sources. `build/native-course-replay` (optimized) and
 `build/native-course-replay-sanitize` are the builds the commands below use. Most
 test defaults still point at older directories (`build/native-skeleton`,
 `build/native-route447`, `build/native-failure`, ...), so **always pass
-`--executable`**.
+`--executable`**; [`gate.py`](#behavioral-gate) always does.
+
+### Behavioral gate
+
+`gate.py` is the safety net for match-preserving `src/` cleanups: host GCC compiles
+`src/`, so a cleanup that keeps the PPC bytes can still change native behavior. It
+rebuilds the harness from the current tree and runs the retained Dolphin-capture,
+A/B/A and optimized-versus-sanitized comparisons against the fresh build. Nothing is
+hashed and nothing is written outside `--out-root` (default `build/`).
+
+```sh
+.venv/bin/python -B research/target-test/native/gate.py           # both builds, all tests
+.venv/bin/python -B research/target-test/native/gate.py --quick   # optimized build, core subset
+.venv/bin/python -B research/target-test/native/gate.py --skip-build --build-dir build/native-gate
+.venv/bin/python -B research/target-test/native/gate.py --list
+.venv/bin/python -B research/target-test/native/gate.py --only route447 failure
+```
+
+- Builds go to `<out-root>/native-gate` and `native-gate-sanitize` via
+  `build_skeleton.py`; existing build directories are never touched. Reports and
+  logs go to `<out-root>/native-gate-runs/<timestamp>/`. `--jobs N` bounds the
+  parallel tests, which use separate report paths.
+- `--quick` covers course replay (success447/failure177, A/B/A), the cold backend,
+  B90 target search, route447, failure, first-target hit, fighter hit to 171 and
+  the platform/ground numerics. The default adds the remaining route, hit, startup,
+  input, replay and search verifiers on both builds and compares the builds with
+  `--compare-executable` where a test supports it.
+- Output is per-test PASS/FAIL with duration and the log tail of failures. Exit
+  status is nonzero on any build or test failure. A stale-source `RuntimeWarning`
+  is reported in one line; it does not occur after a fresh build.
+- Covered: the Pichu course slice with retained oracles (the route, failure, first
+  target, fighter hits through 171, B90 search). Not covered: other fighters or
+  courses, moves without captures, geometry after tick 180, Dolphin matrix parity
+  and sanitizer leak detection. A passing gate is silent on those paths.
+- Excluded: `test_native.py`, which needs the scalar component from `build.py`
+  rather than the gameplay build. The pose/skeleton/Wait component tests run but
+  have no Dolphin oracle, so they are regression checks only.
 
 ### Course replay and search
 

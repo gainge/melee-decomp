@@ -1,0 +1,242 @@
+#!/usr/bin/env python3
+"""Behavioral gate: rebuild the native harness from the current tree and run the
+retained Dolphin-capture comparisons against the fresh build.
+
+The harness compiles src/ with host GCC, so a match-preserving cleanup can still
+change native behavior. The gate replaces source hashing: behavior is checked
+against frozen captures, A/B/A determinism and (in the default tier) an
+ASan/UBSan build.
+
+Everything is written under --out-root (ignored build/ by default); nothing is
+written into tracked paths. Each run gets its own timestamped report directory.
+"""
+import argparse
+from concurrent.futures import ThreadPoolExecutor, as_completed
+from dataclasses import dataclass
+import datetime
+import os
+from pathlib import Path
+import subprocess
+import sys
+import time
+
+HERE = Path(__file__).resolve().parent
+ROOT = HERE.parents[2]
+ASSET_ROOT = ROOT / 'research/target-test/local/extracted/files'
+STALE_MARKER = 'may predate the source tree'
+TAIL_LINES = 40
+
+PROBE = 'scene-start-probe'
+TRANSITION = 'wait-transition-probe'
+SKELETON = 'skeleton'
+
+
+@dataclass(frozen=True)
+class Test:
+    name: str
+    script: str
+    # Flags record which optional arguments the script accepts.
+    exe: str = PROBE
+    report: bool = True
+    stdout: bool = False
+    rounds: bool = False
+    compare: bool = False
+    backend_dir: bool = False
+    sanitize_flag: bool = False
+    quick: bool = False
+    note: str = ''
+
+
+TESTS = [
+    Test('course_backend', 'test_integrated_course_backend.py', backend_dir=True, quick=True,
+         note='cold backend vs success447/failure177 captures, bounded 176'),
+    Test('course_replay', 'test_course_replay.py', rounds=True, compare=True, quick=True,
+         note='CourseSession success447/failure177 vs captures, A/B/A'),
+    Test('course_search', 'test_course_search.py', rounds=True, compare=True,
+         note='branch search scoring, A/B/A'),
+    Test('target_search', 'test_target_search.py', rounds=True, compare=True, quick=True,
+         note='B90 vs no-B target search, tick 150'),
+    Test('replay', 'test_replay.py', rounds=True, compare=True,
+         note='input-prefix replay through 140'),
+    Test('route447', 'test_integrated_route447.py', stdout=True, quick=True,
+         note='full route through completion vs four references'),
+    Test('route399', 'test_integrated_route399.py', stdout=True),
+    Test('route315', 'test_integrated_route315.py', stdout=True),
+    Test('route214', 'test_integrated_route214.py', stdout=True),
+    Test('route188', 'test_integrated_route188.py', stdout=True),
+    Test('failure', 'test_integrated_failure.py', stdout=True, quick=True,
+         note='bottom death 176, failure 177, native 178'),
+    Test('fighter_hit', 'test_integrated_fighter_hit.py', stdout=True),
+    Test('fighter_hit171', 'test_integrated_fighter_hit171.py', stdout=True, quick=True,
+         note='attack loops, hits, L-cancel through 171'),
+    Test('target', 'test_integrated_target.py', stdout=True, quick=True,
+         note='first projectile target hit through 150'),
+    Test('input', 'test_integrated_input.py'),
+    Test('tick', 'test_integrated_tick.py'),
+    Test('landing', 'test_integrated_landing.py'),
+    Test('intro', 'test_integrated_intro.py'),
+    Test('integrated', 'test_integrated.py'),
+    Test('platform_numeric', 'test_platform_numeric.py', quick=True),
+    Test('ground_numeric', 'test_ground_numeric.py', report=False, sanitize_flag=True,
+         quick=True, note='compiles its own SDK normalize probe; executable unused'),
+    Test('course', 'test_course.py'),
+    Test('scene', 'test_scene.py'),
+    Test('neutral', 'test_neutral.py', exe=TRANSITION),
+    Test('transition', 'test_transition.py', exe=TRANSITION, report=False),
+    Test('fighter', 'test_fighter.py', exe=SKELETON, report=False, note='component'),
+    Test('skeleton', 'test_skeleton.py', exe=SKELETON, report=False, note='component'),
+    Test('wait', 'test_wait.py', exe=SKELETON, report=False, note='component'),
+]
+BY_NAME = {t.name: t for t in TESTS}
+
+
+def command(test, build, reports, variant, quick, other_build):
+    cmd = [sys.executable, '-B', str(HERE / test.script),
+           '--executable', str(build / test.exe), '--asset-root', str(ASSET_ROOT)]
+    base = reports / f'{variant}-{test.name}'
+    if test.report:
+        cmd += ['--report', str(base.with_suffix('.json'))]
+    if test.stdout:
+        cmd += ['--stdout', str(base.with_suffix('.stdout'))]
+    if test.backend_dir:
+        cmd += ['--stdout-dir', str(base) + '-raw']
+    if test.rounds:
+        cmd += ['--rounds', '1' if quick else '3']
+    if test.compare and other_build is not None:
+        cmd += ['--compare-executable', str(other_build / test.exe)]
+    if test.sanitize_flag and variant == 'sanitize':
+        cmd += ['--sanitize']
+    return cmd
+
+
+def run_test(test, cmd, log_path, env):
+    start = time.monotonic()
+    proc = subprocess.run(cmd, cwd=ROOT, env=env, capture_output=True, text=True)
+    elapsed = time.monotonic() - start
+    output = proc.stdout + proc.stderr
+    log_path.write_text(output)
+    return proc.returncode, elapsed, output
+
+
+def build(out, sanitize, cc):
+    cmd = [sys.executable, '-B', str(HERE / 'build_skeleton.py'), '--out', str(out), '--cc', cc]
+    if sanitize:
+        cmd.append('--sanitize')
+    start = time.monotonic()
+    proc = subprocess.run(cmd, cwd=ROOT, capture_output=True, text=True)
+    return proc.returncode, time.monotonic() - start, proc.stdout + proc.stderr
+
+
+def tail(text):
+    return '\n'.join('      ' + line for line in text.rstrip().splitlines()[-TAIL_LINES:])
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--quick', action='store_true',
+                        help='optimized build only, reduced test set and rounds')
+    parser.add_argument('--list', action='store_true', help='list tests and exit')
+    parser.add_argument('--only', nargs='+', metavar='NAME', help='run only these tests')
+    parser.add_argument('--skip-build', action='store_true',
+                        help='reuse --build-dir (optimized) and its "-sanitize" sibling')
+    parser.add_argument('--build-dir', type=Path,
+                        help='optimized build directory to reuse with --skip-build; '
+                             'a sibling <dir>-sanitize is used for the sanitized tier when present')
+    parser.add_argument('--out-root', type=Path, default=ROOT / 'build',
+                        help='builds go to <out-root>/native-gate[-sanitize]; '
+                             'reports to <out-root>/native-gate-runs/<timestamp>/')
+    parser.add_argument('--jobs', type=int, default=min(8, os.cpu_count() or 1),
+                        help='parallel tests (default min(8, cpus))')
+    parser.add_argument('--no-sanitize', action='store_true', help='skip the sanitized tier')
+    parser.add_argument('--cc', default='gcc')
+    args = parser.parse_args()
+
+    if args.list:
+        for t in TESTS:
+            print(f'{t.name:18s} {"quick " if t.quick else "      "}{t.script}  {t.note}')
+        return 0
+    names = args.only or [t.name for t in TESTS if t.quick or not args.quick]
+    unknown = [n for n in names if n not in BY_NAME]
+    if unknown:
+        parser.error(f'unknown test(s): {", ".join(unknown)} (see --list)')
+    tests = [BY_NAME[n] for n in names]
+    if not ASSET_ROOT.is_dir():
+        parser.error(f'asset root missing: {ASSET_ROOT}')
+    if args.skip_build and not args.build_dir:
+        parser.error('--skip-build requires --build-dir')
+
+    out_root = args.out_root.resolve()
+    opt_dir = (args.build_dir.resolve() if args.skip_build else out_root / 'native-gate')
+    san_dir = opt_dir.with_name(opt_dir.name + '-sanitize')
+    use_san = not args.quick and not args.no_sanitize
+    if args.skip_build and use_san and not san_dir.is_dir():
+        print(f'note: {san_dir} absent; sanitized tier skipped')
+        use_san = False
+    stamp = datetime.datetime.now().strftime('%Y%m%d-%H%M%S')
+    reports = out_root / 'native-gate-runs' / stamp
+    reports.mkdir(parents=True)
+
+    failures = []
+    build_times = {}
+    if not args.skip_build:
+        jobs = [('optimized', opt_dir, False)] + ([('sanitize', san_dir, True)] if use_san else [])
+        print(f'building {", ".join(j[0] for j in jobs)} from current tree ...', flush=True)
+        with ThreadPoolExecutor(len(jobs)) as pool:
+            futures = {pool.submit(build, d, s, args.cc): (n, d) for n, d, s in jobs}
+            for future in as_completed(futures):
+                name, directory = futures[future]
+                code, elapsed, output = future.result()
+                build_times[name] = elapsed
+                (reports / f'build-{name}.log').write_text(output)
+                status = 'ok' if code == 0 else 'FAIL'
+                print(f'  build {name:10s} {status}  {elapsed:6.1f}s  {directory}')
+                if code:
+                    failures.append(f'build {name}')
+                    print(tail(output))
+        if failures:
+            print(f'\nGATE FAIL: {", ".join(failures)}')
+            return 1
+
+    env = dict(os.environ, ASAN_OPTIONS='detect_leaks=0',
+               UBSAN_OPTIONS='print_stacktrace=1')
+    variants = [('optimized', opt_dir, san_dir if use_san else None)]
+    if use_san:
+        variants.append(('sanitize', san_dir, None))
+    work = []
+    for variant, directory, other in variants:
+        for t in tests:
+            tag = 'opt' if variant == 'optimized' else 'sanitize'
+            work.append((t, tag, command(t, directory, reports, tag, args.quick, other)))
+
+    print(f'running {len(work)} test runs, {args.jobs} parallel; reports: {reports}', flush=True)
+    results = []
+    wall = time.monotonic()
+    with ThreadPoolExecutor(args.jobs) as pool:
+        futures = {pool.submit(run_test, t, cmd, reports / f'{tag}-{t.name}.log', env): (t, tag)
+                   for t, tag, cmd in work}
+        for future in as_completed(futures):
+            t, tag = futures[future]
+            code, elapsed, output = future.result()
+            results.append((t, tag, code, elapsed, output))
+            print(f'  {"PASS" if code == 0 else "FAIL"}  {tag:8s} {t.name:18s} {elapsed:6.1f}s', flush=True)
+            if code:
+                failures.append(f'{tag}:{t.name}')
+                print(tail(output), flush=True)
+    wall = time.monotonic() - wall
+
+    stale = sorted({f'{tag}:{t.name}' for t, tag, _, _, out in results if STALE_MARKER in out})
+    if stale:
+        print(f'note: stale-source RuntimeWarning emitted by {", ".join(stale)}; '
+              'the executable may predate the tree (rebuild)')
+    passed = len(results) - len([r for r in results if r[2]])
+    print(f'\nbuild: ' + (', '.join(f'{k} {v:.1f}s' for k, v in build_times.items()) or 'skipped')
+          + f'; tests: {wall:.1f}s wall; {passed}/{len(results)} passed')
+    if failures:
+        print(f'GATE FAIL: {", ".join(sorted(failures))}')
+        return 1
+    print('GATE PASS')
+    return 0
+
+
+if __name__ == '__main__':
+    sys.exit(main())

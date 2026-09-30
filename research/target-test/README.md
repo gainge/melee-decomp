@@ -128,6 +128,10 @@ python3 -m venv .venv
 .venv/bin/python -m unittest discover -s research/target-test/scripts -p 'test_*.py' -v
 ```
 
+After changing `src/`, run the native behavioral gate
+(`.venv/bin/python -B research/target-test/native/gate.py`, `--quick` for a fast
+pass; see [native/README.md](native/README.md#behavioral-gate)).
+
 `validate_research.py` checks manifests, source anchors, host-probe reports and
 markdown links. `inventory_courses.py --check` compares the course manifest with the
 current sources and reports drift if `src/` changed since the manifest was generated;
