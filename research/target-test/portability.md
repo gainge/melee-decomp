@@ -48,7 +48,7 @@ behavior is outside the MVP.
 | Clock/retrace/DVD/OS services | Replace under explicit deterministic contracts | `src/sysdolphin/baselib/video.c:340` waits for retrace; `src/melee/gm/gmmain.c:156` seeds from OS ticks. Inventory reachable calls before replacing clocks or I/O wholesale. |
 | GPU command submission and audio device output | Candidate removal | Must preserve callback completion, allocations, RNG consumption and observable side effects. No stub has passed differential gameplay validation. |
 | Effects and particles | Conditional retention or side-effect-preserving replacement | `src/melee/ft/kinds/ftPikachu/ftpikachuspecialhi.c:196` consumes RNG for effects; particle code also calls shared random functions. Audit seed aliases/call order. |
-| Camera/HUD | Audit, do not blanket-stub | `src/melee/ft/fighter.c:1595` consults camera/magnify logic in damage behavior. Establish Target Test reachability before removing it. |
+| Camera/HUD | HUD is display-only: model only its gameplay effects; audit camera before removal | `src/melee/ft/fighter.c:1595` consults camera/magnify logic in damage behavior. HUD paths are retained only for gameplay state, timing or shared RNG, per the [HUD boundary](native-plan.md#hud-boundary), which also records the open magnifier-damage question. |
 | Save/menu/results | Retain initialization/result semantics, then bypass UI | Stage choice precedes Zelda-to-Sheik startup conversion; result timing differs from the target-hit callback. A direct start must reproduce those semantics. |
 
 ## Numeric and compiler hazards

@@ -7,9 +7,11 @@ high-throughput input branch search; Dolphin supplies targeted regression eviden
 Scope, sequencing and acceptance live in the [bounded native plan](../native-plan.md);
 this page documents what exists, how to run it and where the evidence is. The MVP
 is **unpaused human fighter gameplay and game physics**. Pause/unpause, CPU AI,
-general item behavior, rumble and presentation-only audio/rendering/UI output are
-excluded, and auxiliary computations are kept only when they affect supported
-gameplay state, timing or shared RNG.
+general item behavior, rumble, the HUD and presentation-only audio/rendering/UI
+output are excluded, and auxiliary computations are kept only when they affect
+supported gameplay state, timing or shared RNG. HUD code is display-only and is
+retained only as narrowly as its gameplay effects require
+([HUD boundary](../native-plan.md#hud-boundary)).
 
 ## Current state
 
@@ -234,11 +236,11 @@ Design rules:
 | `animation.c` | First scalar component: original FObj evaluation through original GObj procs |
 | `scene_plco.c` | Pointer-width boundary for the real `PlCo.dat` common-data table |
 | `course.c`, `course_target.inc` | Typed `GrTPc` adapter for original target-stage initialization; read-only target observations keyed by creation serial |
-| `status_native.c`, `startup_aux.c` | Typed startup timing graphs (JObj/AObj/FObj only); asset typing for startup bookkeeping |
+| `status_native.c`, `startup_aux.c` | Typed startup banner timing graphs (JObj/AObj/FObj only) whose end callbacks enable input and start the match clock; asset typing for startup bookkeeping |
 | `controller_native.c` | Controller timeline transport into original fighter input |
 | `item_native.c`, `projectile_native.c/.h`, `projectile_thunder.c`, `projectile_linked.c` | `ItCo.usd` fields and Mato table identities; typed Pichu projectile data; Thunder Article and linked Thunder Jolt gameplay joints |
 | `effect_native.c`, `effect_target.inc` | Typed effect generators that original generator/particle bodies step for shared RNG and lifetime |
-| `hud_rng.c` | Damage-digit shake calculations that share gameplay RNG, with display output omitted |
+| `hud_rng.c` | Damage-digit shake, death and stock-loss HUD calculations retained only because they consume shared RNG; display output omitted |
 | `overlay_native.inc`, `wait_boundary.c` | Host cells for the original colour-script interpreter; asset handoff for the original Wait selector |
 
 ### Python drivers

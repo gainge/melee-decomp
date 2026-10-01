@@ -33,8 +33,11 @@ The MVP is unpaused human fighter gameplay and game physics: input, action and
 animation timing, movement, collision, targets, counts, completion/failure and
 timing. Pause/unpause adds no benefit to the input-search objective and is out of
 scope, along with CPU AI, general item behavior (including spawning and pickups),
-rumble and display-only or audio output fidelity. Rumble is controller feedback
-with no in-game effect.
+the HUD, rumble and display-only or audio output fidelity. Rumble is controller
+feedback with no in-game effect. The HUD is display-only: model HUD code paths only
+to the extent they affect gameplay state, timing or shared RNG, using the narrowest
+equivalent, and do not mirror HUD lifecycles, layout or animation (see the
+[HUD boundary](research/target-test/native-plan.md#hud-boundary)).
 Item-system support is limited to targets and supported fighter attacks/projectiles.
 
 Retain auxiliary computations only when they affect supported gameplay state,
@@ -42,7 +45,7 @@ timing or shared RNG, implementing only the behavior required by supported
 fighter and physics paths. Engine dependencies must not expand the scope;
 excluded features must not become implementation milestones or acceptance criteria.
 
-Requested by the user on 2026-09-27.
+Requested by the user on 2026-09-27; HUD boundary added on 2026-10-01.
 
 ## Dolphin capture execution
 

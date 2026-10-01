@@ -8,9 +8,11 @@ timing. Item-system support is limited to targets and supported fighter
 attacks/projectiles.
 
 Pause/unpause, CPU AI, general item behavior (including spawning and pickups),
-rumble and presentation-only audio, rendering, UI and bonus-stat output fidelity
-are excluded. Pausing adds no benefit to the input-search objective; rumble is
-controller feedback with no in-game effect. Retain auxiliary logic only when it
+rumble, the HUD and presentation-only audio, rendering, UI and bonus-stat output
+fidelity are excluded. Pausing adds no benefit to the input-search objective; rumble
+is controller feedback with no in-game effect. The HUD is display-only: HUD code is
+modeled only where it affects gameplay state, timing or shared RNG
+([HUD boundary](native-plan.md#hud-boundary)). Retain auxiliary logic only when it
 affects supported gameplay state, timing or shared RNG, implementing only the
 behavior required by supported fighter and physics paths. Engine dependencies
 must not expand the scope; excluded features must not become milestones or

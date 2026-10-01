@@ -8,14 +8,39 @@ The MVP is **unpaused human fighter gameplay and game physics**.
   targets, counts, completion/failure and timing. Item-system support is limited
   to targets and supported fighter attacks/projectiles.
 - **Excluded:** pause/unpause, CPU AI, general item behavior (including spawning
-  and pickups), rumble, and presentation-only audio, rendering, UI and bonus-stat
-  output fidelity. Pausing adds no benefit to the input-search objective; rumble
-  is controller feedback with no in-game effect.
+  and pickups), rumble, the HUD, and presentation-only audio, rendering, UI and
+  bonus-stat output fidelity. Pausing adds no benefit to the input-search
+  objective; rumble is controller feedback with no in-game effect; the HUD is a
+  display-only feature (see [HUD boundary](#hud-boundary)).
 - **Dependency boundary:** retain auxiliary computations only when they affect
   supported gameplay state, timing or shared RNG, implementing only the behavior
   required by supported fighter and physics paths. Engine dependencies must not
   expand the scope; excluded features must not become milestones or acceptance
   criteria.
+
+### HUD boundary
+
+The HUD (`src/melee/if/`: status/percent display, stocks, timer display,
+magnifier, name tags, startup/result banners) is **display-only**. Invest in it only
+where an original HUD code path writes supported gameplay state, gates gameplay
+timing or consumes shared RNG, and then model that effect with the narrowest
+equivalent: a duration, a flag write, an RNG draw sequence. Do not mirror HUD object
+lifecycles, layout, materials or animation beyond what that effect needs. HUD
+fidelity is never a milestone or acceptance criterion. HUD-internal state (banner
+frames, icon/digit state) is diagnostic; existing banner-frame assertions stand in
+for the callback timing they produce, and new checks target the gameplay effect.
+Unreached HUD branches fail explicitly rather than being mirrored in advance.
+
+`if`-prefixed names do not establish display-only status, and some gameplay state
+carries HUD names. Current gameplay couplings:
+
+| HUD path | Gameplay effect | Native treatment |
+|---|---|---|
+| Startup/result banners (`if_2F6E.c`, `if_2F72.c`, `IfAll` entries 3/4/6/7) | Banner end callbacks enable fighter input (Go, tick 85) and set `hud_enabled` (tick 124); failure/completion entries sequence terminal timing | `status_native.c`/`prepare_status.py` keep JObj/AObj/FObj timing only. A duration-driven equivalent of the end callbacks is the preferred narrowing if this path needs further work |
+| `VsSceneController.state.hud_enabled` | Despite its name, gates the match frame counter and timer (`gmvs.c` `fn_8016CD98`), pause eligibility, player stat accumulation and magnifier visibility | Gameplay state; retained and compared |
+| Damage-digit shake, death and stock-loss animation (`ifstatus.c`, `ifstock.c`) | `HSD_Randf` draws on percent change and death; stock-loss particle consumes shared RNG | `hud_rng.c` keeps the RNG-consuming calculations on disconnected typed joints. Pichu self-damage makes this reachable. Do not extend lifecycle coverage beyond reached cases |
+| Magnifier (`ifmagnify.c`) | `is_offscreen` drives offscreen magnifier damage in `fighter.c` (feeds percent and therefore digit-shake RNG) and fall-depth tracking | Query functions link against zero-initialized state; the render-side update that sets `is_offscreen` is not run. Open: establish whether Target Test enables magnifier damage (`Player_GetMoreFlagsBit3`); if it does, model the offscreen predicate without rendering or fail explicitly when it would become true |
+| Name tags (`ifnametag.c` `un_802FD404`/`un_802FD428`), timer display cleanup (`iftime.c`) | None observed; called from retained original callbacks | Kept as trivial original bodies; no further investment |
 
 Current direction, authorized 2026-09-27. This plan supersedes the sequencing in
 the retired feasibility assessment, orchestration notes, reference-capture handoff

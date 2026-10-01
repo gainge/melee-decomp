@@ -122,7 +122,8 @@ specific to this fixture and is not a general movie-record-to-tick API.
   **85** (KneeBend `0x18`); JumpF (`0x19`) begins at **88**, where position and
   velocity first differ. The X press is consumed at 85, held 86-94 and released at 95.
 - HUD activation is at **124** and the match timer first increments at **125**, 40
-  ticks after control. The countdown callback clears fighter `x221D_b4`, which gates
+  ticks after control. `hud_enabled` is gameplay state despite its name: it gates
+  the match frame counter and timer. The countdown callback clears fighter `x221D_b4`, which gates
   the input reset in the fighter input process; the scene callback (timer) runs before
   GObj processing, the fighter input process (priority 3) after it.
 - An earlier X pulse (consumed 25-34, release 35) is conditioned in all three pad

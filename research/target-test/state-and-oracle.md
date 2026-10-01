@@ -31,7 +31,7 @@ The following is a minimum audit inventory, not a proven sufficient serialized s
 | Scheduler | `src/sysdolphin/baselib/gobj.c:88`; `src/sysdolphin/baselib/gobjproc.c:10` | GObj/process lists and exact within-priority ordering, masks, flags, visitation marker, creation order and deferred mutation state. |
 | Randomness | `src/sysdolphin/baselib/random.c:3` | Both seed storage and redirected `seed_ptr` identity; audit all seed users and other RNG sources before declaring completeness. |
 | Resources and allocators | `src/melee/gr/grdatfiles.c:44`; `src/sysdolphin/baselib/gobjproc.c:150` | Live graph topology, allocation IDs/generations and reachable resource bindings; asset data is only candidate immutable until write-audited. |
-| Presentation-adjacent services | `src/melee/gm/gmvs.c:2002`; `src/melee/gm/gmscene.c:343` | Audit camera/effects/audio/debug callbacks for gameplay writes, allocations or RNG draws before omitting or replacing them. |
+| Presentation-adjacent services | `src/melee/gm/gmvs.c:2002`; `src/melee/gm/gmscene.c:343` | Audit camera/effects/audio/HUD/debug callbacks for gameplay writes, allocations or RNG draws before omitting or replacing them. The HUD is display-only beyond those effects ([HUD boundary](native-plan.md#hud-boundary)). |
 
 **Observed:** `HSD_Rand` and `HSD_Randf` mutate `*seed_ptr` with the same linear recurrence (`random.c:6`). **Inferred risk:** deleting a nominally visual RNG consumer could alter later gameplay randomness. Whether a specific target course has that coupling is unresolved and must be traced.
 
