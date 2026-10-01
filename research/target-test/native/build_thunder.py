@@ -1,5 +1,5 @@
 """Bounded original aerial Thunder controls with explicit host pointer transport."""
-from sdk_math import definition
+from sdk_math import definition, enter
 
 
 def generate_thunder(root, out, append):
@@ -22,21 +22,21 @@ def generate_thunder(root, out, append):
         typed=body.replace('mv.pk.specialhi.x0','mv.pk.speciallw.x0').replace('mv.pk.specialhi.x4','mv.pk.speciallw.x4')
         guard='\n    Fighter* primary=GET_FIGHTER(gobj);\n    if(!native_integrated_route447||primary->kind!=Ft_Kind_Pichu||primary->player_idx||primary->is_sub_fighter)native_fail("unsupported aerial Thunder callback scope");\n'
         assert text.count(typed)==1
-        text=text.replace(typed,typed.replace('{','{'+guard,1))
+        text=text.replace(typed,enter(typed,guard))
     path.write_text(text)
     commands=out/'wait_command.c';text=commands.read_text()
     text=text.replace(' [7 ... 15] = native_unsupported_wait_command',' [7] = Command_07, [8 ... 15] = native_unsupported_wait_command')
     text=text.replace(' [0] = ftAction_80071028,',' [0] = ftAction_80071028, [14] = ftAction_80071974, [42] = ftAction_80072C6C,')
     commands.write_text('void Command_07(CommandInfo*);\nvoid ftAction_80071974(Fighter_GObj*,CommandInfo*);\nvoid ftAction_80072C6C(Fighter_GObj*,CommandInfo*);\nvoid native_validate_thunder_goto(const CommandInfo*);\n'+text)
     command_source='src/melee/lb/lbcommand.c';body,line=definition((root/command_source).read_text(),'Command_07')
-    body=body.replace('{','{\n    native_validate_thunder_goto(info);',1)
+    body=enter(body,'\n    native_validate_thunder_goto(info);')
     with commands.open('a') as f:f.write(f'#line {line} "{command_source}"\n{body}\n')
     append(commands,'src/melee/ft/ftaction.c',('ftAction_80071974','ftAction_80072C6C'))
     text=commands.read_text()
     for name in ('ftAction_80071974','ftAction_80072C6C'):
         body,_=definition(text,name)
         guard='\n    Fighter* subject=GET_FIGHTER(gobj);\n    if(!native_integrated_route447||subject->kind!=Ft_Kind_Pichu||subject->player_idx||cmd!=&subject->x3E4_fighterCmdScript||subject->anim_id!='+('317' if name.endswith('71974') else '316')+')native_fail("unsupported Thunder command callback scope");\n'
-        text=text.replace(body,body.replace('{','{'+guard,1))
+        text=text.replace(body,enter(body,guard))
     commands.write_text(text)
     append(path,'src/melee/ft/ft_0899.c',('ft_8008A1B8',))
     append(path,'src/melee/ft/ft_084E.c',('ft_80084EEC',))
@@ -48,7 +48,7 @@ def generate_thunder(root, out, append):
     append(path,'src/melee/it/itgroundcoll.c',('it_8026DA70',))
     text=path.read_text();body,_=definition(text,'it_8026DA70')
     guard='\n    if(!native_integrated_route447||GET_ITEM(gobj)->kind!=It_Kind_Pichu_Thunder)native_fail("unsupported Thunder terrain collision scope");\n'
-    path.write_text(text.replace(body,body.replace('{','{'+guard,1)))
+    path.write_text(text.replace(body,enter(body,guard)))
     return [str(path)],['research/target-test/native/build_thunder.py',source,command_source,'src/melee/ft/ftaction.c','src/melee/ft/ft_0899.c','src/melee/ft/ft_084E.c','src/melee/ft/kinds/ftPikachu/types.h','src/melee/it/it_26B1.c','src/melee/it/it_2725.c','src/melee/it/itgroundcoll.c']
 
 

@@ -159,7 +159,7 @@ HSD_GObj* native_projectile_spawn(SpawnItem* spawn)
         fp->kind != Ft_Kind_Pichu || spawn->kind != It_Kind_Pichu_TJolt_Ground ||
         spawn->hold_kind != 8 || spawn->x4_parent_gobj2 != owner ||
         spawn->x10 || spawn->x48_ground_or_air != GA_Air ||
-        spawn->x3C_damage || spawn->x40 || !spawn->x44_flag.b0 ||
+        spawn->x3C_damage || spawn->x40 || !spawn->x44_flag.x0.b0 ||
         spawn->vel.x || spawn->vel.y || spawn->vel.z ||
         (spawn->facing_dir != 1.f && spawn->facing_dir != -1.f) ||
         !it_804D6D38 ||

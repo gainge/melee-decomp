@@ -96,8 +96,8 @@ static ftData_x30 pichu_hurtbox_desc;
 static ftData_x44_t pichu_ecb;
 static ftData_x58_t pichu_ik;
 static ftData_x34 pichu_thrown_hitbox;
-static ftData_x38 pichu_collision_points[2];
-_Static_assert(sizeof(ftData_x34) == 8 && sizeof(ftData_x38) == 20,
+static AbsorbDesc pichu_collision_points[2];
+_Static_assert(sizeof(ftData_x34) == 8 && sizeof(AbsorbDesc) == 20,
                "PlPc thrown/point descriptor layout changed");
 _Static_assert(sizeof(ftData_x44_t) == 28 &&
                offsetof(ftData_x44_t, unkC) == 12,
@@ -369,7 +369,7 @@ void __wrap_ft_80081B38(Fighter_GObj* gobj)
         memcmp(&c->cur_pos, &fp->cur_pos, sizeof(Vec3)) ||
         memcmp(&c->last_pos, &fp->cur_pos, sizeof(Vec3)) ||
         c->ecb_source.kind != ECBSource_JObj ||
-        c->ecb_source.x108_joint != fp->parts[0].joint ||
+        c->ecb_source.x4.x0.x108_joint != fp->parts[0].joint ||
         c->ecb_source.x124 != pichu_ecb.unkC ||
         c->ecb_source.x128 != 10.f || c->ecb_source.x12C != 10.f ||
         c->ledge_snap_x != pichu_ecb.ledge_snap_x ||
@@ -395,7 +395,7 @@ void __wrap_ft_80081B38(Fighter_GObj* gobj)
         memcmp(&c->ecb, &c->xE4_ecb, sizeof(ftECB)))
         native_fail("Pichu original spawn ECB setup changed");
     for (unsigned i = 0; i < 6; ++i)
-        if (c->ecb_source.x10C_joint[i] != fp->parts[bones[i]].joint)
+        if (c->ecb_source.x4.x0.x10C_joint[i] != fp->parts[bones[i]].joint)
             native_fail("Pichu original spawn ECB joint binding changed");
 }
 
@@ -691,15 +691,15 @@ void ft_8007C630(Fighter_GObj* gobj)
         native_fail("Pichu collision-point setup source state changed");
     native_scene_original_ft_8007C630(gobj);
     for (unsigned i = 0; i < ARRAY_SIZE(fp->x1614); ++i) {
-        ftData_x38* source = &pichu_collision_points[i];
-        HSD_JObj* bone = fp->parts[source->x0].joint;
+        AbsorbDesc* source = &pichu_collision_points[i];
+        HSD_JObj* bone = fp->parts[source->x0_bone_id].joint;
         /* Original PSMTXMultVec: rounded pair multiply, pair FMA, pair sum. */
         Vec3 expected = {
-            fmaf(bone->mtx[0][2],source->x4.z,bone->mtx[0][0]*source->x4.x)+
-                fmaf(bone->mtx[0][3],1.f,bone->mtx[0][1]*source->x4.y),
-            fmaf(bone->mtx[1][2],source->x4.z,bone->mtx[1][0]*source->x4.x)+
-                fmaf(bone->mtx[1][3],1.f,bone->mtx[1][1]*source->x4.y),0.f };
-        if (fp->x1614[i].x4 != bone || fp->x1614[i].x0 != source->x10 ||
+            fmaf(bone->mtx[0][2],source->x4_offset.z,bone->mtx[0][0]*source->x4_offset.x)+
+                fmaf(bone->mtx[0][3],1.f,bone->mtx[0][1]*source->x4_offset.y),
+            fmaf(bone->mtx[1][2],source->x4_offset.z,bone->mtx[1][0]*source->x4_offset.x)+
+                fmaf(bone->mtx[1][3],1.f,bone->mtx[1][1]*source->x4_offset.y),0.f };
+        if (fp->x1614[i].x4 != bone || fp->x1614[i].x0 != source->x10_size ||
             memcmp(&fp->x1614[i].x8, &expected, sizeof(Vec3)) ||
             memcmp(&fp->x1614[i].x14, &expected, sizeof(Vec3)))
             native_fail("Pichu original transformed collision-point setup changed");
@@ -768,8 +768,8 @@ static CmdUnion* thunder_shared_cells;
 void native_validate_thunder_goto(const CommandInfo* cmd) {
     Fighter_GObj* g=Player_GetEntity(0);Fighter* fp=g?GET_FIGHTER(g):NULL;
     if(!native_integrated_route447||!fp||fp->kind!=Ft_Kind_Pichu||fp->player_idx||
-       fp->anim_id!=316||cmd!=&fp->x3E4_fighterCmdScript||cmd->u!=thunder_start_cell||
-       cmd->u[1].Command_07.ptr!=thunder_shared_cells)
+       fp->anim_id!=316||cmd!=&fp->x3E4_fighterCmdScript||cmd->x8.u!=thunder_start_cell||
+       cmd->x8.u[1].Command_07.ptr!=thunder_shared_cells)
         native_fail("unsupported aerial Thunder script jump");
 }
 static CmdUnion* specialn_ground_cells;
@@ -931,7 +931,7 @@ void __wrap_Fighter_ChangeMotionState(Fighter_GObj* gobj, FtMotionId msid,
         __real_Fighter_ChangeMotionState(gobj, msid, flags, start, speed, blend, other);
         MotionState* state = &ftData_MotionStateList[msid];
         if (fp->motion_id != msid || fp->anim_id != -1 ||
-            fp->x3E4_fighterCmdScript.u || fp->x8A4_animBlendFrames ||
+            fp->x3E4_fighterCmdScript.x8.u || fp->x8A4_animBlendFrames ||
             fp->anim_cb != state->anim_cb || fp->input_cb != state->input_cb ||
             fp->phys_cb != state->phys_cb || fp->coll_cb != state->coll_cb ||
             fp->cam_cb != state->cam_cb)
@@ -1036,7 +1036,7 @@ void __wrap_Fighter_ChangeMotionState(Fighter_GObj* gobj, FtMotionId msid,
         fp->phys_cb != state->phys_cb || fp->coll_cb != state->coll_cb ||
         fp->cam_cb != state->cam_cb || !fp->anim_cb || !fp->input_cb ||
         !fp->phys_cb || !fp->coll_cb || !fp->cam_cb ||
-        fp->x3E4_fighterCmdScript.u || fp->x8A4_animBlendFrames)
+        fp->x3E4_fighterCmdScript.x8.u || fp->x8A4_animBlendFrames)
         native_fail("Pichu original Fall transition completion changed");
     ++initial_Fall_transition_count;
 }
@@ -1053,14 +1053,14 @@ void __wrap_ftCo_8009E7B4(Fighter* fp, u8 (*blend)[2])
     if(native_integrated_landing&&initial_Fall_transition_count){
         int id=fp->anim_id;supported_motion_slot(id);
         u32 expected=(native_integrated_route447&&id==317)?0x60000017:(id==20||id==21)?0x40000017:id==10?0xd7:id==12?0x80000017:0x17;
-        if(fp->ft_data!=&pichu_data||(u32)fp->x594_s32!=expected||
+        if(fp->ft_data!=&pichu_data||(u32)fp->x594.x594_s32!=expected||
            pichu_motion_rows[id].x10_animCurrFlags!=expected||blend!=&fp->x28[id]||fp->dynamics_num)
             native_fail("unsupported integrated motion flags/dynamics");
-        fp->x594_s32=0;fp->x597_bits=Ft_Kind_Pichu;
-        fp->x596_bits.x7=(expected>>6)&7;
-        fp->x594_b0=expected>>31;
-        fp->x594_b1_loop=(expected>>30)&1;
-        fp->x594_b2=(expected>>29)&1;
+        fp->x594.x594_s32=0;fp->x594.x0_1.x597_bits=Ft_Kind_Pichu;
+        fp->x594.x0.x596_bits.x7=(expected>>6)&7;
+        fp->x594.x0.x594_b0=expected>>31;
+        fp->x594.x0.x594_b1_loop=(expected>>30)&1;
+        fp->x594.x0.x594_b2=(expected>>29)&1;
         native_scene_original_ftCo_8009E7B4(fp,blend);return;
     }
     /* This source row has only loop and FighterKind bits. Convert its
@@ -1068,18 +1068,18 @@ void __wrap_ftCo_8009E7B4(Fighter* fp, u8 (*blend)[2])
     if (!fp || fp->kind != Ft_Kind_Pichu || fp->ft_data != &pichu_data ||
         pichu_initial_Fall_requests != 1 || pichu_initial_Fall_dynamics ||
         fp->anim_id != ftCo_SM_Fall || fp->motion_id != ftCo_MS_Fall ||
-        fp->x594_s32 != 0x40000017 ||
+        fp->x594.x594_s32 != 0x40000017 ||
         pichu_motion_rows[ftCo_SM_Fall].x10_animCurrFlags != 0x40000017 ||
         blend != &fp->x28[ftCo_SM_Fall] || (*blend)[0] || (*blend)[1] ||
         fp->dynamics_num || fp->x2227_b6)
         native_fail("unsupported Pichu initial Fall flags or dynamics branch");
-    fp->x594_s32 = 0;
-    fp->x594_b1_loop = true;
-    fp->x597_bits = Ft_Kind_Pichu;
+    fp->x594.x594_s32 = 0;
+    fp->x594.x0.x594_b1_loop = true;
+    fp->x594.x0_1.x597_bits = Ft_Kind_Pichu;
     native_scene_original_ftCo_8009E7B4(fp, blend);
-    if (!fp->x594_b1_loop || fp->x594_b0 || fp->x594_b2 || fp->x594_b3 ||
-        fp->x594_b4 || fp->x594_b5 || fp->x594_b6 || fp->x594_b7 ||
-        fp->x596_bits.x7 || fp->x597_bits != Ft_Kind_Pichu)
+    if (!fp->x594.x0.x594_b1_loop || fp->x594.x0.x594_b0 || fp->x594.x0.x594_b2 || fp->x594.x0.x594_b3 ||
+        fp->x594.x0.x594_b4 || fp->x594.x0.x594_b5 || fp->x594.x0.x594_b6 || fp->x594.x0.x594_b7 ||
+        fp->x594.x0.x596_bits.x7 || fp->x594.x0_1.x597_bits != Ft_Kind_Pichu)
         native_fail("Pichu typed Fall motion flags changed");
     ++pichu_initial_Fall_dynamics;
 }
@@ -1131,7 +1131,7 @@ void __wrap_ftAction_80073240(Fighter_GObj* gobj)
     }
     if(native_integrated_tick && initial_Fall_command_count) {
         if(!fp || initial_Fall_load_count!=1 || fp->motion_id!=ftCo_MS_Fall ||
-           fp->anim_id!=ftCo_SM_Fall || fp->x3E4_fighterCmdScript.u ||
+           fp->anim_id!=ftCo_SM_Fall || fp->x3E4_fighterCmdScript.x8.u ||
            fp->x3E4_fighterCmdScript.loop_count)
             native_fail("unsupported scene action command after initial Fall");
         __real_ftAction_80073240(gobj);
@@ -1139,12 +1139,12 @@ void __wrap_ftAction_80073240(Fighter_GObj* gobj)
     }
     if (!fp || initial_Fall_load_count != 1 || initial_Fall_command_count ||
         fp->motion_id != ftCo_MS_Fall || fp->anim_id != ftCo_SM_Fall ||
-        fp->x3E4_fighterCmdScript.u != &initial_Fall_command ||
+        fp->x3E4_fighterCmdScript.x8.u != &initial_Fall_command ||
         initial_Fall_command.Command_00.code != 0 ||
         fp->x3E4_fighterCmdScript.timer || fp->x3E4_fighterCmdScript.loop_count)
         native_fail("Pichu typed initial Fall command state changed");
     __real_ftAction_80073240(gobj);
-    if (fp->x3E4_fighterCmdScript.u || fp->x3E4_fighterCmdScript.loop_count ||
+    if (fp->x3E4_fighterCmdScript.x8.u || fp->x3E4_fighterCmdScript.loop_count ||
         fp->x3E4_fighterCmdScript.timer != -1.f ||
         fp->x3E4_fighterCmdScript.frame_count != 0.f)
         native_fail("Pichu original Fall END command changed");
@@ -1188,9 +1188,9 @@ void native_scene_startup_finish(void)
     for (unsigned i = 0; i < 46; ++i) {
         HSD_JObj* joint = fp->parts[i].joint;
         unsigned count = initial_Fall_nodes[i];
-        if (!joint || !fp->parts[i].flags_b1 || fp->parts[i].flags_b2)
+        if (!joint || !fp->parts[i].x8.x0.flags_b1 || fp->parts[i].x8.x0.flags_b2)
             native_fail("unsupported Pichu Fall joint traversal branch");
-        bool skipped = fp->parts[i].flags_b0 || fp->parts[i].flags_b5;
+        bool skipped = fp->parts[i].x8.x0.flags_b0 || fp->parts[i].x8.x0.flags_b5;
         if (!skipped && count) {
             HSD_AObj* aobj = joint->aobj;
             if (!aobj || !(aobj->flags & AOBJ_LOOP) || aobj->end_frame != 8.f ||
@@ -1540,14 +1540,14 @@ void native_scene_character_prepare(const uint8_t* body, uint32_t size,
         pichu_thrown_hitbox.scale <= 0.f)
         native_fail("invalid typed Pichu thrown-hitbox bone or scale");
     for (unsigned i = 0; i < 2; ++i) {
-        ftData_x38* point = &pichu_collision_points[i];
+        AbsorbDesc* point = &pichu_collision_points[i];
         for (unsigned word = 0; word < 5; ++word) {
             uint32_t value = read_be32(body + targets[14] + i * 20 + word * 4);
             memcpy((uint8_t*) point + word * 4, &value, 4);
         }
-        if (point->x0 < 0 || point->x0 >= 46 ||
-            !isfinite(point->x4.x) || !isfinite(point->x4.y) ||
-            !isfinite(point->x4.z) || !isfinite(point->x10) || point->x10 <= 0.f)
+        if (point->x0_bone_id < 0 || point->x0_bone_id >= 46 ||
+            !isfinite(point->x4_offset.x) || !isfinite(point->x4_offset.y) ||
+            !isfinite(point->x4_offset.z) || !isfinite(point->x10_size) || point->x10_size <= 0.f)
             native_fail("invalid typed Pichu collision-point bone or extent");
     }
     pichu_data.x34 = &pichu_thrown_hitbox;
@@ -1874,7 +1874,9 @@ static void decode_initial_Fall_graph(const uint8_t* bytes, uint32_t data_size,
             native_fail("invalid Pichu Fall track descriptor");
         validate_stream(body + stream, length, entry[5], entry[6]);
         track_data[i] = (FigaTrack) {
-            length, start, channel, entry[5], entry[6], (u8*) body + stream
+            .length = length, .startframe = start, .obj_type = channel,
+            .frac_value = entry[5], .frac_slope = entry[6],
+            .ad_head = (u8*) body + stream
         };
     }
     supported_motion_tree(id)->nodes=node_data;
@@ -2119,26 +2121,26 @@ static void verify_bound_part_tree(Fighter* fp, HSD_JObj* runtime,
             runtime->id != (HSD_IDKey) source)
             native_fail("Pichu bound part tree disagrees with costume source");
         bone = &fp->parts[i];
-        expected_flags.flags_b1 = true;
-        expected_flags.flags_b3 = i == 0 ||
+        expected_flags.x8.x0.flags_b1 = true;
+        expected_flags.x8.x0.flags_b3 = i == 0 ||
             i == ftParts_GetBoneIndex(fp, FtPart_TransN) ||
             i == ftParts_GetBoneIndex(fp, FtPart_XRotN) ||
             i == ftParts_GetBoneIndex(fp, FtPart_YRotN) ||
             i == ftParts_GetBoneIndex(fp, FtPart_HipN) ||
             i == ftParts_GetBoneIndex(fp, FtPart_TransN2);
-        expected_flags.flags_b4 =
+        expected_flags.x8.x0.flags_b4 =
             i == ftParts_GetBoneIndex(fp, FtPart_TransN) ||
             i == ftParts_GetBoneIndex(fp, 0x35);
-        expected_flags.flags_b7 = !!(runtime->flags & JOBJ_LIGHTING);
-        expected_flags.flags2_b0 = !!(runtime->flags & JOBJ_TEXGEN);
-        expected_flags.flags2_b1 = !!(runtime->flags & JOBJ_SPECULAR);
-        expected_flags.flags2_b2 = !!(runtime->flags & JOBJ_UNK_B18);
-        expected_flags.flags2_b3 = !!(runtime->flags & JOBJ_UNK_B20);
-        expected_flags.flags2_b4 = !!(runtime->flags & JOBJ_UNK_B19);
-        expected_flags.xC = depth;
+        expected_flags.x8.x0.flags_b7 = !!(runtime->flags & JOBJ_LIGHTING);
+        expected_flags.x8.x0.flags2_b0 = !!(runtime->flags & JOBJ_TEXGEN);
+        expected_flags.x8.x0.flags2_b1 = !!(runtime->flags & JOBJ_SPECULAR);
+        expected_flags.x8.x0.flags2_b2 = !!(runtime->flags & JOBJ_UNK_B18);
+        expected_flags.x8.x0.flags2_b3 = !!(runtime->flags & JOBJ_UNK_B20);
+        expected_flags.x8.x0.flags2_b4 = !!(runtime->flags & JOBJ_UNK_B19);
+        expected_flags.xC_u.x0.xC = depth;
         if (bone->joint != runtime ||
-            bone->flags8 != expected_flags.flags8 ||
-            bone->flagsC != expected_flags.flagsC || runtime->u.dobj)
+            bone->x8.flags8 != expected_flags.x8.flags8 ||
+            bone->xC_u.flagsC != expected_flags.xC_u.flagsC || runtime->u.dobj)
             native_fail("Pichu bound part flags or depth changed");
         ++*index;
         if (runtime->child || source->child)
@@ -2340,8 +2342,8 @@ void ftCo_8009CF84(Fighter* fp)
     Quaternion rotate[46];
     if (!pichu_ready || !fp || fp->ft_data != &pichu_data ||
         fp->ft_data->x2C != &pichu_dynamics ||
-        pichu_dynamics.dynamicsNum != 0 ||
-        pichu_dynamics.ftDynamicBones != NULL ||
+        pichu_dynamics.x0.dynamicsNum != 0 ||
+        pichu_dynamics.x0.ftDynamicBones != NULL ||
         pichu_dynamics.x4 != 0 || pichu_dynamics.x8 != NULL ||
         pichu_dynamics.x10 != NULL)
         native_fail("Pichu typed dynamics source changed");
@@ -2350,8 +2352,8 @@ void ftCo_8009CF84(Fighter* fp)
         if (!joint)
             native_fail("Pichu dynamics live part missing");
         flags[i] = joint->flags;
-        part_flags8[i] = fp->parts[i].flags8;
-        part_flagsC[i] = fp->parts[i].flagsC;
+        part_flags8[i] = fp->parts[i].x8.flags8;
+        part_flagsC[i] = fp->parts[i].xC_u.flagsC;
         translate[i] = joint->translate;
         rotate[i] = joint->rotate;
         scale[i] = joint->scale;
@@ -2362,8 +2364,8 @@ void ftCo_8009CF84(Fighter* fp)
     for (unsigned i = 0; i < 46; ++i) {
         HSD_JObj* joint = fp->parts[i].joint;
         if (flags[i] != joint->flags ||
-            part_flags8[i] != fp->parts[i].flags8 ||
-            part_flagsC[i] != fp->parts[i].flagsC ||
+            part_flags8[i] != fp->parts[i].x8.flags8 ||
+            part_flagsC[i] != fp->parts[i].xC_u.flagsC ||
             memcmp(&translate[i], &joint->translate, sizeof(Vec3)) ||
             memcmp(&rotate[i], &joint->rotate, sizeof(Quaternion)) ||
             memcmp(&scale[i], &joint->scale, sizeof(Vec3)))
@@ -2509,7 +2511,7 @@ void efAsync_LoadSync(int index)
         fp->x1C_actionStateList[14].anim_id != 2 ||
         !fp->x1C_actionStateList[14].anim_cb ||
         !fp->x20_actionStateList[0].anim_cb ||
-        fp->activity_timer.trigger != 254 || fp->x594_s32 != 0 ||
+        fp->activity_timer.trigger != 254 || fp->x594.x594_s32 != 0 ||
         fp->x21FC_flag.byte != 1 || fp->no_normal_motion)
         native_fail("Pichu fighter action tables or initialization changed");
 }

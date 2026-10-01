@@ -229,7 +229,7 @@ void native_wait_animation_handoff(Fighter_GObj* gobj)
 {
     Fighter* fp = GET_FIGHTER(gobj);
     if (fp != binding || fp->x590 != native_wait_motion(fp->anim_id) ||
-        (fp->x3E4_fighterCmdScript.u != NULL && !animation_only))
+        (fp->x3E4_fighterCmdScript.x8.u != NULL && !animation_only))
         native_fail("unsupported Wait animation handoff");
     HSD_JObj* root = GET_JOBJ(gobj);
     HSD_JObjRemoveAnimAll(root);
@@ -275,7 +275,7 @@ static void map_joint(HSD_JObj* joint, f32** args, s32 relation)
     if (mapped >= joint_count) native_fail("joint traversal exceeds descriptor count");
     joints[mapped] = joint;
     binding->parts[mapped].joint = joint;
-    binding->parts[mapped].flags_b1 = true;
+    binding->parts[mapped].x8.x0.flags_b1 = true;
     mapped++;
 }
 
@@ -415,8 +415,11 @@ static FigaTree decode_motion(const unsigned char* begin,
             native_fail("unsupported or invalid skeleton animation track");
         previous_node = node;
         counts[node]++;
-        tracks[i] = (FigaTrack) {length, start, channel, (formats >> 8) & 255,
-                                (formats >> 16) & 255, (u8*) p};
+        tracks[i] = (FigaTrack) {.length = length, .startframe = start,
+                                .obj_type = channel,
+                                .frac_value = (formats >> 8) & 255,
+                                .frac_slope = (formats >> 16) & 255,
+                                .ad_head = (u8*) p};
         validate_stream(p, length, tracks[i].frac_value, tracks[i].frac_slope);
         p += length;
     }
@@ -1521,7 +1524,7 @@ int main(int argc, char** argv)
             if (binding->motion_id != 14 || binding->anim_id != 2 ||
                 binding->x8A4_animBlendFrames != 6.f ||
                 binding->x3E4_fighterCmdScript.timer != 20.f ||
-                binding->x3E4_fighterCmdScript.u != wait_anim_data[2].xC + 1 ||
+                binding->x3E4_fighterCmdScript.x8.u != wait_anim_data[2].xC + 1 ||
                 binding->anim_cb != ftCo_Wait_Anim ||
                 binding->input_cb != ftCo_Wait_IASA ||
                 binding->phys_cb != ftCo_Wait_Phys ||
@@ -1591,7 +1594,7 @@ int main(int argc, char** argv)
                transition_completed ? "true" : "false",
                binding->x3E4_fighterCmdScript.timer,
                binding->x8A4_animBlendFrames, command_frames,
-               binding->x3E4_fighterCmdScript.u ? "false" : "true",
+               binding->x3E4_fighterCmdScript.x8.u ? "false" : "true",
                texture_output_commands);
     else printf("]}");
     putchar('\n');

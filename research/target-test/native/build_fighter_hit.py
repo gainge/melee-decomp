@@ -1,5 +1,5 @@
 """Original primary fighter hitbox creation and first-hit timing closure."""
-from sdk_math import definition
+from sdk_math import definition, enter
 
 
 def preserve_capsule_projection_fma(text):
@@ -76,10 +76,10 @@ def generate_fighter_hit(root, out, append, fall):
     guard = ('\n    Fighter* fp=GET_FIGHTER(Player_GetEntity(0));\n'
              '    if(!native_integrated_fighter_hit||fp->motion_id!=ftCo_MS_AttackAirF||\n'
              '       info!=&fp->x3E4_fighterCmdScript||info->loop_count||\n'
-             '       info->u->Command_03.value!=4)native_fail("unsupported fighter SetLoop command");\n')
-    body = body.replace('{', '{'+guard, 1)
-    body = body.replace('(union CmdUnion*) info->u->Command_03.value',
-                        '(union CmdUnion*)(uintptr_t) info->u->Command_03.value')
+             '       info->x8.u->Command_03.value!=4)native_fail("unsupported fighter SetLoop command");\n')
+    body = enter(body,guard)
+    body = body.replace('(union CmdUnion*) info->x8.u->Command_03.value',
+                        '(union CmdUnion*)(uintptr_t) info->x8.u->Command_03.value')
     with commands.open('a') as file:
         file.write(f'#line {line} "{source}"\n{body}\n')
     body, line = definition((root/source).read_text(), 'Command_04')
@@ -87,19 +87,19 @@ def generate_fighter_hit(root, out, append, fall):
              '    if(!native_integrated_fighter_hit171||fp->kind!=Ft_Kind_Pichu||\n'
              '       fp->player_idx||fp->is_sub_fighter||fp->motion_id!=ftCo_MS_AttackAirF||\n'
              '       info!=&fp->x3E4_fighterCmdScript||info->loop_count!=2||\n'
-             '       info->u->Command_00.value||\n'
+             '       info->x8.u->Command_00.value||\n'
              '       (uintptr_t)info->event_return[1]<1||(uintptr_t)info->event_return[1]>4||\n'
              '       (native_fighter_script_word(info->event_return[0])>>26)!=17)\n'
              '        native_fail("unsupported fighter ExecuteLoop command");\n')
-    body = body.replace('{', '{'+guard, 1)
+    body = enter(body,guard)
     # The GameCube aliases count/pointer words in a 32-bit CommandInfo.
     # Preserve its decrement/branch/pop using the widened typed pair.
     body = body.replace('    u32* ptr = (u32*) info;\n    ptr[info->loop_count + 3] -= 1;',
                         '    u32 remaining=(u32)(uintptr_t)info->event_return[info->loop_count-1]-1;\n'
                         '    info->event_return[info->loop_count-1]=(CmdUnion*)(uintptr_t)remaining;')
     body = body.replace('(s32) info->event_return[info->loop_count - 1]', '(s32)remaining')
-    body = body.replace('info->ptr[0] = &info->ptr[info->loop_count][0];',
-                        'info->u = info->event_return[info->loop_count-2];')
+    body = body.replace('info->x8.ptr[0] = &info->x8.ptr[info->loop_count][0];',
+                        'info->x8.u = info->event_return[info->loop_count-2];')
     with commands.open('a') as file:
         file.write(f'#line {line} "{source}"\n{body}\n')
     ledger.append(source)
@@ -115,14 +115,14 @@ def generate_fighter_hit(root, out, append, fall):
              '       subject->motion_id!=341||subject->anim_id!=295||\n'
              '       subject->ground_or_air!=GA_Ground)\n'
              '        native_fail("unsupported ground SpecialN command seek scope");\n')
-    body = body.replace('{', '{'+guard, 1)
-    body = body.replace('            u32 id = cmd->u->Command_09.id;',
-                        '            native_validate_specialn_seek(cmd->u,1);\n'
-                        '            u32 id = cmd->u->Command_09.id;')
-    body = body.replace('                cmd->u += ftAction_803C0870[id - 10];',
+    body = enter(body,guard)
+    body = body.replace('            u32 id = cmd->x8.u->Command_09.id;',
+                        '            native_validate_specialn_seek(cmd->x8.u,1);\n'
+                        '            u32 id = cmd->x8.u->Command_09.id;')
+    body = body.replace('                cmd->x8.u += ftAction_803C0870[id - 10];',
                         '                if(id<10||id>=59)native_fail("unsupported ground SpecialN command seek opcode");\n'
-                        '                native_validate_specialn_seek(cmd->u,ftAction_803C0870[id-10]);\n'
-                        '                cmd->u += ftAction_803C0870[id - 10];')
+                        '                native_validate_specialn_seek(cmd->x8.u,ftAction_803C0870[id-10]);\n'
+                        '                cmd->x8.u += ftAction_803C0870[id - 10];')
     with commands.open('a') as file:
         file.write('void native_validate_specialn_seek(const CmdUnion*,unsigned);\n'
                    +table+'\n_Static_assert(sizeof(ftAction_803C0870)==49,"original command lengths");\n'
@@ -134,9 +134,9 @@ def generate_fighter_hit(root, out, append, fall):
                      '    if(!native_integrated_route315||subject->kind!=Ft_Kind_Pichu||\n'
                      '       subject->player_idx||subject->is_sub_fighter||\n'
                      '       subject->motion_id!=ftCo_MS_AttackAirHi||subject->anim_id!=71||\n'
-                     '       cmd!=&subject->x3E4_fighterCmdScript||cmd->u->Command_00.value)\n'
+                     '       cmd!=&subject->x3E4_fighterCmdScript||cmd->x8.u->Command_00.value)\n'
                      '        native_fail("unsupported UpAir interrupt command");\n')
-            body = body.replace('{', '{'+guard, 1)
+            body = enter(body,guard)
         elif name != 'ftAction_800715EC':
             guard = ('\n    Fighter* subject=GET_FIGHTER(gobj);\n'
                      '    if(!native_integrated_fighter_hit||subject->kind!=Ft_Kind_Pichu||\n'
@@ -145,17 +145,17 @@ def generate_fighter_hit(root, out, append, fall):
                      '        !(native_integrated_route214&&subject->motion_id==ftCo_MS_AttackAirHi))||\n'
                      '       cmd!=&subject->x3E4_fighterCmdScript)\n'
                      '        native_fail("unsupported primary fighter hit command");\n')
-            body = body.replace('{', '{'+guard, 1)
+            body = enter(body,guard)
         if name == 'ftAction_8007121C':
             # Original +0xF bit3 and next-word byte1 bit3 aliases. Retain
             # guest bits rather than reading across widened CmdUnion storage.
             body = body.replace('skip->xF_b4',
-                                '((native_fighter_script_word(cmd->u+3)>>3)&1)')
-            body = body.replace('cmd->u->create_hitbox_5.x1_b4',
-                                '((native_fighter_script_word(cmd->u)>>19)&1)')
+                                '((native_fighter_script_word(cmd->x8.u+3)>>3)&1)')
+            body = body.replace('cmd->x8.u->create_hitbox_5.x1_b4',
+                                '((native_fighter_script_word(cmd->x8.u)>>19)&1)')
             body = body.replace('    fp = GET_FIGHTER(gobj);',
-                                '    if(cmd->u->create_hitbox_0.id>=4||cmd->u->create_hitbox_0.bone>=46)native_fail("unsupported target fighter hitbox index/bone");\n'
-                                '    if(cmd->u->create_hitbox_0.use_common_bone_ids)native_fail("unsupported primary fighter common bone binding");\n'
+                                '    if(cmd->x8.u->create_hitbox_0.id>=4||cmd->x8.u->create_hitbox_0.bone>=46)native_fail("unsupported target fighter hitbox index/bone");\n'
+                                '    if(cmd->x8.u->create_hitbox_0.use_common_bone_ids)native_fail("unsupported primary fighter common bone binding");\n'
                                 '    fp = GET_FIGHTER(gobj);')
         with commands.open('a') as file:
             file.write(f'#line {line} "{source}"\n{body}\n')

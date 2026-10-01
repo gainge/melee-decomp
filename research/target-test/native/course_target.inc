@@ -232,7 +232,7 @@ static void emit_primary_fighter(void)
             native_fail("invalid active primary hit observation");
         printf(",\"group\":%u,\"damage_unstaled\":%u,\"damage\":%.9g,\"b_offset\":",h->x4,h->unk_count,h->damage);
         emit_vec(&h->b_offset);
-        printf(",\"scale\":%.9g,\"kb_angle\":%d,\"kbg\":%u,\"wsk\":%u,\"bkb\":%u,\"element\":%u,\"shield_damage\":%d,\"sfx_severity\":%d,\"sfx_kind\":%d,\"flags\":\"%08x\",\"bone_index\":%d,\"hit_grabbed_victim_only\":%s,\"position\":",h->scale,h->kb_angle,h->x24,h->x28,h->x2C,h->element,h->x34,h->sfx_severity,h->sfx_kind,primary_hit_flags(h),bone,h->hit_grabbed_victim_only?"true":"false");
+        printf(",\"scale\":%.9g,\"kb_angle\":%d,\"kbg\":%u,\"wsk\":%u,\"bkb\":%u,\"element\":%u,\"shield_damage\":%d,\"sfx_severity\":%d,\"sfx_kind\":%d,\"flags\":\"%08x\",\"bone_index\":%d,\"hit_grabbed_victim_only\":%s,\"position\":",h->scale,h->kb_angle,h->x24,h->x28,h->x2C,h->element,h->x34,h->sfx_severity,h->sfx_kind,primary_hit_flags(h),bone,h->x134.hit_grabbed_victim_only?"true":"false");
         emit_vec(&h->x4C);printf(",\"previous_position\":");emit_vec(&h->x58);
         printf(",\"hurt_coll_position\":");emit_vec(&h->hurt_coll_pos);
         printf(",\"collision_distance\":%.9g,\"victim_counts\":[%u,%u],\"victims_1\":",h->coll_distance,h->x44,h->x45);

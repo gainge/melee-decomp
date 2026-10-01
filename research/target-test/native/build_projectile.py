@@ -19,8 +19,8 @@ def generate_projectile(root, out, append):
     particle = out / 'startup_particle.c'
     particle_text = particle.read_text()
     cleanup, _ = definition(particle_text, 'hsd_8039D0A0')
-    aggregate = re.search(r'    typedef struct \{.*?    ParticleData\* data = '
-                          r'\(ParticleData\*\) hsd_804D08E8;\n', cleanup, re.S)
+    aggregate = re.search(r'    ParticleData\* data = \(ParticleData\*\) hsd_804D08E8;\n',
+                          cleanup)
     if not aggregate or cleanup.count('data->particle') != 1 or \
             cleanup.count('data->jobj') != 3 or cleanup.count('data->alloc_data') != 1:
         raise ValueError('original particle cleanup BSS transport changed')
@@ -121,8 +121,8 @@ def generate_projectile(root, out, append):
     # its statistics block, which has no gameplay/timing/RNG readers.
     source = 'src/melee/pl/pltrick.c'
     body, line = definition((root / source).read_text(), 'pl_800384DC')
-    begin = body.index('    if (ev.x2073 != 0 && ev.x2073 < 0x64) {')
-    end = body.index('    fp->x2074.x2084_b7 = 1;')
+    begin = body.index('    if (ev.x0.x2073 != 0 && ev.x0.x2073 < 0x64) {')
+    end = body.index('    fp->x2074.x10.x0.x2084_b7 = 1;')
     body = body[:begin] + '    /* Output-only bonus table updates omitted. */\n' + body[end:]
     with helper.open('a') as file:
         file.write('#include <melee/pl/pltrick.h>\n#include <melee/pl/types.h>\n'

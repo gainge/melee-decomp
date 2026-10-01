@@ -30,7 +30,36 @@ def definition(source, name):
         end += 1
     if depth:
         raise ValueError(f'unterminated SDK C implementation: {name}')
+    # Upstream names function-local structs and defines them directly above
+    # their sole user; a body extracted without them no longer compiles.
+    while True:
+        head = masked[:start].rstrip()
+        if not head.endswith('};'):
+            break
+        depth, pos = 0, len(head) - 2
+        while pos >= 0:
+            depth += (head[pos] == '}') - (head[pos] == '{')
+            if depth == 0:
+                break
+            pos -= 1
+        line_start = head.rfind('\n', 0, max(pos, 0)) + 1
+        decl = re.fullmatch(r'struct\s+(\w+)\s*', head[line_start:max(pos, 0)])
+        if pos < 0 or not decl \
+                or not re.search(r'\bstruct\s+' + decl[1] + r'\b', masked[start:end]):
+            break
+        start = line_start
     return source[start:end], source.count('\n', 0, start) + 1
+
+
+def enter(body, text):
+    """Insert `text` after the opening brace of the function in `body`.
+
+    `definition` may prepend struct definitions, whose braces must be skipped.
+    """
+    header = re.search(r'^\w[^;{}]*\([^;{}]*\)\s*\{', body, re.M)
+    if not header:
+        raise ValueError('function header not found in extracted body')
+    return body[:header.end()] + text + body[header.end():]
 
 
 def generate(root, output):

@@ -108,7 +108,7 @@ void native_integrated_tick_run(unsigned samples){
         native_platform_numeric_emit(i+1);if(native_integrated_intro){extern void native_intro_emit(Fighter*);native_intro_emit(fp);}native_scene_tick_emit();native_status_emit();native_course_tick_emit();native_proc_trace_emit();if(native_integrated_landing){
             printf("{\"motion_state\":true,\"anim_id\":%d,\"duration\":",fp->anim_id);
             if(fp->anim_id==-1)printf("null");else if(fp->x590)printf("%.9g",fp->x590->frames);else native_fail("missing active motion graph");
-            printf(",\"cached_landing_duration\":%.9g,\"blend\":%.9g,\"ground_velocity\":%.9g,\"facing\":%.9g,\"floor_flags\":%u,\"floor_normal\":[%.9g,%.9g,%.9g],\"ik_flags\":%u,\"command_timer\":%.9g,\"command_frame\":%.9g,\"command_live\":%s}\n",fp->x2EC,fp->x8A4_animBlendFrames,fp->gr_vel,fp->facing_dir,fp->coll_data.floor.flags,fp->coll_data.floor.normal.x,fp->coll_data.floor.normal.y,fp->coll_data.floor.normal.z,fp->x221C_u16_y,fp->x3E4_fighterCmdScript.timer,fp->x3E4_fighterCmdScript.frame_count,fp->x3E4_fighterCmdScript.u?"true":"false");native_landing_effect_emit();}
+            printf(",\"cached_landing_duration\":%.9g,\"blend\":%.9g,\"ground_velocity\":%.9g,\"facing\":%.9g,\"floor_flags\":%u,\"floor_normal\":[%.9g,%.9g,%.9g],\"ik_flags\":%u,\"command_timer\":%.9g,\"command_frame\":%.9g,\"command_live\":%s}\n",fp->x2EC,fp->x8A4_animBlendFrames,fp->gr_vel,fp->facing_dir,fp->coll_data.floor.flags,fp->coll_data.floor.normal.x,fp->coll_data.floor.normal.y,fp->coll_data.floor.normal.z,fp->x221C_u16_y,fp->x3E4_fighterCmdScript.timer,fp->x3E4_fighterCmdScript.frame_count,fp->x3E4_fighterCmdScript.x8.u?"true":"false");native_landing_effect_emit();}
         if(native_integrated_course){
             if(native_course_terminal_emit(i+1))break;
         }else if(native_failure_tick_emit(i+1,samples))break;
@@ -252,7 +252,7 @@ void native_integrated_tick_run(unsigned samples){
     generator=out/'startup_zako.c'
     source='src/melee/gr/grzakogenerator.c';text=(root/source).read_text()
     text=re.sub(r'#include "([^\"]+)"',r'#include <melee/gr/\1>',text)
-    text=text.replace('static struct {','static unsigned native_zako_updates,native_zako_iterations;\nstatic HSD_GObj* native_zako_gobj;\nstatic struct {',1)
+    text=text.replace('static struct lbl_8049F030_t {','static unsigned native_zako_updates,native_zako_iterations;\nstatic HSD_GObj* native_zako_gobj;\nstatic struct lbl_8049F030_t {',1)
     text=text.replace('        for (max_iter = 0xFF; max_iter > 0; max_iter--) {','        for (max_iter = 0xFF; max_iter > 0; max_iter--) {\n            ++native_zako_iterations;',1)
     text=text.replace('    grZakoGenerator_801CA8B4(0);','    ++native_zako_updates;\n    grZakoGenerator_801CA8B4(0);',1)
     text=text.replace('    grZakoGenerator_Data* data = grZakoGenerator_801CA67C();','    if(arg0)native_fail("unsupported nonnull Pichu OnStart enemy descriptor");\n    grZakoGenerator_Data* data = grZakoGenerator_801CA67C();',1)

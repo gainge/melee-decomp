@@ -242,12 +242,12 @@ void native_course_package(const unsigned char** cursor, const unsigned char* en
     for(unsigned id=0;id<3;++id) {
         unsigned row=object_offset+52*id;
         span(row,52);
-        objects[id].unk0=model(id,ptr(row,true));
+        objects[id].joint=model(id,ptr(row,true));
         if(model_count[id]!=(unsigned[]){8,7,21}[id])
             native_fail("course model joint count changed");
         unsigned table=ptr(row+4,false);
         if(table!=UINT32_MAX) {
-            objects[id].unk4=animation_tables[id];
+            objects[id].anims=animation_tables[id];
             animation_tables[id][0]=animation(id,ptr(table,true));
             if(anim_count[id]!=model_count[id])
                 native_fail("course animation topology count changed");
@@ -265,7 +265,7 @@ void native_course_package(const unsigned char** cursor, const unsigned char* en
         table=ptr(row+8,false);
         if(table!=UINT32_MAX) {
             if(id!=2) native_fail("unexpected course material animation map");
-            objects[id].unk8=matanim_table;matanim_table[0]=material(ptr(table,true));
+            objects[id].matanims=matanim_table;matanim_table[0]=material(ptr(table,true));
         }
         if(ptr(row+12,false)!=UINT32_MAX || word(row+20) ||
             word(row+44) || word(row+48))
@@ -512,7 +512,7 @@ HSD_GObj* Item_8026862C(SpawnItem* spawn)
     if(!active || !spawn || spawn->kind!=It_Kind_Mato || spawn->hold_kind!=4 ||
        spawn->x0_parent_gobj || spawn->x4_parent_gobj2 || spawn->x10 ||
        spawn->x48_ground_or_air!=GA_Ground || spawn->x3C_damage || spawn->x40 ||
-       !spawn->x44_flag.b0 || spawn->vel.x || spawn->vel.y || spawn->vel.z ||
+       !spawn->x44_flag.x0.b0 || spawn->vel.x || spawn->vel.y || spawn->vel.z ||
        HSD_GObjPLinkHead[HSD_GOBJ_PLINK_FIGHTER])
         native_fail("invalid original course target spawn state");
     unsigned candidate_count=0,live_tracks[3]={0},procs[3]={0};
@@ -592,7 +592,7 @@ HSD_GObj* Item_8026862C(SpawnItem* spawn)
        ip->xCC_item_attr!=&mato_attr || ip->xB8_itemLogicTable!=&it_803F4D20[1] ||
        ip->xBC_itemStateContainer!=it_803F83E0 || ip->msid || ip->anim_id!=-1 ||
        ip->animated!=itMato_UnkMotion0_Anim || ip->physics_updated!=itMato_UnkMotion0_Phys ||
-       ip->collided!=itMato_UnkMotion0_Coll || ip->x524_cmd.u || root->aobj ||
+       ip->collided!=itMato_UnkMotion0_Coll || ip->x524_cmd.x8.u || root->aobj ||
        ip->xAC8_hurtboxNum!=1 || ip->x374_dynamicBonesNum || ip->xBBC_dynamicBoneTable ||
        ip->xACC_itemHurtbox[0].bone!=root ||
        memcmp(&ip->xACC_itemHurtbox[0].a_offset,&mato_hurt.a_offset,sizeof(Vec3)) ||

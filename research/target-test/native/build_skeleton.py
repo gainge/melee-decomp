@@ -9,7 +9,7 @@ import re
 import shutil
 
 from build import ENGINE, HERE, ROOT, run
-from sdk_math import definition, generate
+from sdk_math import definition, enter, generate
 from build_tick import generate_tick
 
 EXTRA = [f'src/sysdolphin/baselib/{name}.c' for name in
@@ -74,7 +74,7 @@ def main():
             rot_body, rot_line = definition((ROOT / parts_source).read_text(), name)
             file.write(f'#line {rot_line} "{parts_source}"\n{rot_body}\n')
         parts_text = (ROOT / parts_source).read_text()
-        scale_start = parts_text.index('struct {\n    Mtx mtx;')
+        scale_start = parts_text.index('struct ft_jobj_scale_t {\n    Mtx mtx;')
         scale_end = parts_text.index('} ft_jobj_scale;', scale_start) + len('} ft_jobj_scale;')
         file.write(f'#line 25 "{parts_source}"\n'
                    f'{parts_text[scale_start:scale_end]}\n'
@@ -671,8 +671,8 @@ def main():
         'static void Ground_801C466C(void){if(stage_info.grkind!=Gr_Kind_TPichu)native_fail("unsupported stage light output");}\n'
         'void native_course_callback_prepare(void){\n'
         ' StageCallbacks* cb=&grTPc_StageData.callbacks[2];\n'
-        ' if(cb->flags!=0xC0000000u)native_fail("Pichu stage callback flags changed");\n'
-        ' cb->flags=0;cb->flags_b0=true;cb->flags_b1=true;\n'
+        ' if(cb->x10.flags!=0xC0000000u)native_fail("Pichu stage callback flags changed");\n'
+        ' cb->x10.flags=0;cb->x10.x0.flags_b0=true;cb->x10.x0.flags_b1=true;\n'
         '}\nvoid native_course_source_prepare(void){zeroBuffer();native_course_callback_prepare();}\n')
     course_extract = [
         ('src/melee/gr/ground.c', n) for n in
@@ -1466,11 +1466,11 @@ def main():
                      'mpColl_80046224_LeftWall', 'mpColl_800454A4_RightWall'):
             body, line = definition(collision_text, name)
             if name == 'mpColl_80046224_LeftWall':
-                body=body.replace('{', '{\n    if(!native_integrated_route399)native_fail("unsupported linked projectile left-wall response mode");',1)
+                body=enter(body,'\n    if(!native_integrated_route399)native_fail("unsupported linked projectile left-wall response mode");')
             if name == 'mpColl_800454A4_RightWall':
-                body=body.replace('{', '{\n    if(!native_integrated_route447)native_fail("unsupported Thunder right-wall response mode");',1)
+                body=enter(body,'\n    if(!native_integrated_route447)native_fail("unsupported Thunder right-wall response mode");')
             if name == 'mpColl_800436E4':
-                body=body.replace('{', '{\n    if(!native_integrated_route447||coll->ecb_source.kind!=ECBSource_Fixed)native_fail("unsupported Thunder fixed ECB rotation mode");',1)
+                body=enter(body,'\n    if(!native_integrated_route447||coll->ecb_source.kind!=ECBSource_Fixed)native_fail("unsupported Thunder fixed ECB rotation mode");')
             file.write(f'#line {line} "{collision_source}"\n{body}\n')
     wait_collision_source = 'src/melee/ft/ft_081B.c'
     wait_collision_text = (ROOT / wait_collision_source).read_text()
@@ -1564,13 +1564,13 @@ def main():
                         'mpLib_8004E684_RightWall','mpLinePrevNonRightWall',
                         'mpLineNextNonRightWall',
                         'mpLineNextNonCeiling'):
-                body=body.replace('{', '{\n    if(!native_integrated_route447)native_fail("unsupported Thunder right-wall projection mode");',1)
+                body=enter(body,'\n    if(!native_integrated_route447)native_fail("unsupported Thunder right-wall projection mode");')
             if name in ('mpLib_8004E398_LeftWall','mpLineNextNonLeftWall',
                         'mpLinePrevNonLeftWall',
                         'mpLinePrevNonCeiling','mpLineGetV0Pos','mpLineGetV1Pos',
                         'mpLeftWallGetTop','mpLeftWallGetBottom',
                         'mpLib_8004E090_Ceiling','mpLineGetNormal'):
-                body=body.replace('{', '{\n    if(!native_integrated_route399)native_fail("unsupported linked projectile left-wall projection mode");',1)
+                body=enter(body,'\n    if(!native_integrated_route399)native_fail("unsupported linked projectile left-wall projection mode");')
             if name=='mpLibLoad':body=body.replace('coll_data = &mpLib_803BF760;', 'native_fail("unsupported missing runtime course collision");')
             file.write(f'#line {line} "{map_source}"\n{body}\n')
     island_source = 'src/melee/mp/mpisland.c'
@@ -1680,8 +1680,8 @@ def main():
         for name in ('ftAction_80071028','ftAction_800711DC','ftAction_80071B50','ftAction_80071820','ftAction_80072A5C','ftAction_80072BF4','ftAction_80072CD8','ftAction_80072E4C','ftAction_800726F4', 'ftAction_80073240'):
             body, line = definition((ROOT / action_source).read_text(), name)
             if name == 'ftAction_80072E4C':
-                body=body.replace('((u16*) cmd->u)[1]', '((cmd->u->unk_fx_0.x2_b0_7 << 8) | cmd->u->unk_fx_0.x3_b0_7)')
-                body=body.replace('        _cmd.u = (union CmdUnion*) cmd_words;', '        native_fail("unsupported alternate material SFX command");\n        _cmd.u = (union CmdUnion*) cmd_words;')
+                body=body.replace('((u16*) cmd->x8.u)[1]', '((cmd->x8.u->unk_fx_0.x2_b0_7 << 8) | cmd->x8.u->unk_fx_0.x3_b0_7)')
+                body=body.replace('        _cmd.x8.u = (union CmdUnion*) cmd_words;', '        native_fail("unsupported alternate material SFX command");\n        _cmd.x8.u = (union CmdUnion*) cmd_words;')
             file.write(f'#line {line} "{action_source}"\n{body}\n')
     host_include=out/'host-include/melee/ty'
     host_include.mkdir(parents=True,exist_ok=True)
@@ -1701,7 +1701,8 @@ def main():
     flags = ['-std=gnu11', '-DMELEE_NATIVE', '-include', str(HERE / 'host.h'),
              '-I'+str(out/'host-include'), '-Isrc', '-Isrc/melee/gm', '-Isrc/melee/mp',
              '-Isrc/melee/ft/kinds/ftCommon',
-             '-Ilibs/dolphin/include', '-O1' if args.sanitize else '-O2', '-g',
+             '-Ilibs/dolphin/include', '-Ilibs/doldecomp/include',
+             '-O1' if args.sanitize else '-O2', '-g',
              '-fno-fast-math', '-ffp-contract=off', '-fno-strict-aliasing',
              '-ffunction-sections', '-fdata-sections', '-Werror=implicit-function-declaration']
     if args.sanitize:

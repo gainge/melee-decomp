@@ -49,7 +49,7 @@ static void native_overlay_callback(Fighter_GObj* gobj,ColorOverlay* co,FtCmd2 c
 {
     if(opcode<21||opcode>23)native_fail("unsupported overlay callback opcode");
     CommandInfo transport={0};
-    transport.u=(CmdUnion*)co->x8_ptr1;
+    transport.x8.u=(CmdUnion*)co->x8_ptr1;
     callback(gobj,&transport,opcode);
-    co->x8_ptr1=(union ColorOverlay_x8_t*)transport.u;
+    co->x8_ptr1=(union ColorOverlay_x8_t*)transport.x8.u;
 }
