@@ -18,12 +18,17 @@ behavior required by supported fighter and physics paths. Engine dependencies
 must not expand the scope; excluded features must not become milestones or
 acceptance criteria. See the [native plan](native-plan.md#scope).
 
-Start with [the bounded native implementation plan](native-plan.md), authorized
-2026-09-27. The immediate work extends fighter attacks, landing and successful
-completion for one fighter/course, progressing toward high-throughput input branch
-search. Dolphin supplies targeted regression evidence; the broad reference-capture
-campaign is retired ([archive.md](archive.md)) and all-course coverage is not a
-prerequisite for implementation.
+Start with [the bounded native implementation plan](native-plan.md), updated with
+the agreed phased workflow on 2026-10-01. Phase 1 now provides
+[validation contracts, retained-case adapters and a Pichu inventory](native/validation.md).
+Phase 2 supplies a [cold-boot recording workflow](recording-workflow.md):
+inject a character clock into the recorded `marth_boot.dtm`, record a run in Dolphin,
+then store the four-port DTM with checked provenance. Other character clocks remain
+predictions. General DTM intake/reference capture are next, followed by native
+first-divergence iteration and broader ports. The old savestate workflow is retired
+([archive.md](archive.md#retired-recording-origin-experiments)).
+Dolphin supplies targeted regression evidence; the broad
+reference-capture campaign remains retired ([archive.md](archive.md)).
 
 ## Current work
 

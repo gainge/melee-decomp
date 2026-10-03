@@ -8,25 +8,29 @@ from pathlib import Path
 import struct
 
 from prepare_assets import Archive, convert
+from definitions import FIGHTERS
 
 MAGIC = b'BTTJNT1\0'
 NONE = 0xffffffff
 # Only the observed ordinary-joint features; reject IK, instances, splines, etc.
-ALLOWED_FLAGS = 0x1004008f
+ALLOWED_FLAGS = 0x1005018f  # TEXGEN/SPECULAR affect display only; preserve their bits.
 
 
-def convert_skeleton(root):
-    motion, metadata = convert(root, 'pichu')
-    costume_path = root / 'PlPcNr.dat'
+def convert_skeleton(root, fighter='pichu', costume_id=0):
+    definition = FIGHTERS[fighter]
+    if type(costume_id) is not int or not 0 <= costume_id < len(definition.costumes):
+        raise ValueError('unsupported costume')
+    motion, metadata = convert(root, fighter)
+    costume_path = root / f'Pl{definition.code}{definition.costumes[costume_id]}.dat'
     common_path = root / 'PlCo.dat'
     costume_bytes, common_bytes = costume_path.read_bytes(), common_path.read_bytes()
     costume, common = Archive(costume_bytes), Archive(common_bytes)
     data = common.public('ftLoadCommonData')
     table = common.pointer(data + 16)
-    part_desc = common.pointer(table + 23 * 4)
+    part_desc = common.pointer(table + definition.kind * 4)
     part_count, = common.read(part_desc + 8, 'I')
     reserved_table = common.pointer(data + 20)
-    reserved, = common.read(reserved_table + 23 * 4, 'I')
+    reserved, = common.read(reserved_table + definition.kind * 4, 'I')
     if reserved:
         raise ValueError('reserved fighter parts are unsupported in this slice')
     rows, seen = [], set()
@@ -60,7 +64,7 @@ def convert_skeleton(root):
                        'has_bind': bool(bind_offset), 'display_omitted': bool(display)}
         return index
 
-    visit(costume.public('PlyPichu5K_Share_joint'))
+    visit(costume.public(f'Ply{definition.symbol}5K_Share_joint'))
     if len(rows) != part_count or len(rows) != metadata['nodes'] or rows[0]['next'] != NONE:
         raise ValueError('skeleton/part/motion counts or root structure disagree')
     payload = bytearray(MAGIC + struct.pack('<IIII', len(rows), metadata['tree_type'],
@@ -83,16 +87,18 @@ def convert_skeleton(root):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--root', type=Path, required=True)
+    parser.add_argument('--fighter', choices=FIGHTERS, default='pichu')
+    parser.add_argument('--costume', type=int, default=0)
     parser.add_argument('--output', type=Path, required=True)
     args = parser.parse_args()
     try:
-        payload, metadata = convert_skeleton(args.root)
+        payload, metadata = convert_skeleton(args.root, args.fighter, args.costume)
         args.output.parent.mkdir(parents=True, exist_ok=True)
         args.output.write_bytes(payload)
         args.output.with_suffix('.json').write_text(json.dumps(metadata, indent=2) + '\n')
     except (OSError, ValueError, struct.error) as error:
         parser.exit(2, f'skeleton conversion failed: {error}\n')
-    print(f"Pichu: {metadata['joint_count']} joints, {metadata['tracks']} tracks")
+    print(f"{args.fighter}: {metadata['joint_count']} joints, {metadata['tracks']} tracks")
 
 
 if __name__ == '__main__':

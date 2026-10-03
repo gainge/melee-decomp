@@ -1,0 +1,177 @@
+#!/usr/bin/env python3
+"""Inventory source motion tables, native guards and optional build/case evidence.
+
+Table presence, linked symbols and observed action IDs are independent facts;
+none proves complete callback or branch coverage. No captures are launched.
+"""
+import argparse
+import hashlib
+import json
+from pathlib import Path
+import re
+import subprocess
+from definitions import FIGHTERS, setup_for
+
+HERE = Path(__file__).resolve().parent
+ROOT = HERE.parents[2]
+TABLES = ('src/melee/ft/ftmotionstates.c', 'src/melee/ft/kinds/ftPichu/ftpichu.c')
+
+
+def digest(path):
+    return hashlib.sha256(path.read_bytes()).hexdigest()
+
+
+def motion_rows(text, path):
+    rows = []
+    for match in re.finditer(r'// (ft(?:Co|Pk|Mr)_MS_\w+) = (\d+)\s*\n(.*?)\n\s*}', text, re.S):
+        fields = [v.strip() for v in match[3].strip().rstrip(',').split(',')]
+        if len(fields) != 8:
+            raise ValueError(f'unrecognized motion row {match[1]}')
+        rows.append({'id': int(match[2]), 'name': match[1], 'source': path,
+                     'line': text.count('\n', 0, match.start())+1,
+                     'submotion': fields[0], 'flags': fields[1], 'move': fields[2],
+                     'callbacks': dict(zip(('animation', 'input', 'physics', 'collision', 'camera'), fields[3:]))})
+    if not rows:
+        raise ValueError(f'no motion states parsed: {path}')
+    return rows
+
+
+def command_table(text, symbol, count):
+    start = text.index(symbol)
+    block = text[text.index('{', start)+1:text.index('};', start)]
+    values = {}
+    for match in re.finditer(r'\[(\d+)(?:\s*\.\.\.\s*(\d+))?\]\s*=\s*(\w+)', block):
+        for i in range(int(match[1]), int(match[2] or match[1])+1):
+            values[i] = match[3]
+    if set(values) != set(range(count)):
+        raise ValueError(f'incomplete command dispatch: {symbol}')
+    return [{'opcode': i, 'callback': name, 'implementation':
+             'explicit_trap' if 'unsupported' in name else 'linked_requires_branch_audit'}
+            for i, name in sorted(values.items())]
+
+
+def inventory(build_dir=None, with_cases=False, fighter="pichu"):
+    definition = FIGHTERS[fighter]
+    sources, states, guards = {}, [], []
+    for name in (TABLES[0], definition.source):
+        path = ROOT / name
+        sources[name] = digest(path)
+        states.extend(motion_rows(path.read_text(), name))
+    if [r['id'] for r in states] != list(range(len(states))):
+        raise ValueError('fighter motion table coverage changed; inspect parser/source')
+    # Include literal and constructed failure calls in the generator source. A
+    # line anchor is an investigation lead, not a reconstructed branch condition.
+    for path in sorted(HERE.iterdir()):
+        if path.suffix not in ('.c', '.h', '.inc', '.py') or path.name.startswith('test_'):
+            continue
+        if path.name in ('inventory_pichu.py', 'fighter_inventory.py', 'retained_cases.py', 'validation_contracts.py'):
+            continue
+        name = str(path.relative_to(ROOT))
+        text = path.read_text()
+        sources[name] = digest(path)
+        for line, content in enumerate(text.splitlines(), 1):
+            if 'native_fail(' in content or 'native_unsupported' in content:
+                guards.append({'source': name, 'line': line, 'text': content.strip(),
+                               'reachability': 'requires_audit'})
+    items = json.loads((HERE / f'coverage/{fighter}.json').read_text())
+    validate_worklist(items)
+    result = {'schema': 'btt.inventory.v1', 'setup': items['setup'], 'sources': sources,
+              'motion_states': states, 'guards': guards, 'work_items': items['items'],
+              'asset_dependencies': items['asset_dependencies'],
+              'build': None, 'action_observations': {},
+              'limits': ['All common states are candidates; shared table presence does not establish fighter/course reachability.',
+                         'Literal source scan lists guard call sites, not a complete control-flow graph.',
+                         'Linked callbacks may contain unsupported internal branches or call traps.',
+                         'Observed action IDs establish state occupancy only, not execution of every callback or branch.']}
+    if build_dir is not None:
+        report_path = build_dir / 'build-report.json'
+        build = json.loads(report_path.read_text())
+        if build['scene_probe_link']['returncode'] != 0:
+            raise ValueError('build did not link')
+        symbols = subprocess.run(['nm', '--defined-only', str(build_dir/'scene-start-probe')],
+                                 capture_output=True, text=True, check=True)
+        linked = {line.split()[-1] for line in symbols.stdout.splitlines() if line.split()}
+        traps = set(build['scene_unresolved_symbols'])
+        for state in states:
+            state['callback_implementation'] = {slot:
+                'none' if symbol == 'NULL' else 'explicit_trap' if symbol in traps else
+                'linked_requires_branch_audit' if symbol in linked else 'not_in_executable'
+                for slot, symbol in state['callbacks'].items()}
+        command_path = build_dir / 'wait_command.c'
+        commands = command_path.read_text()
+        result['build'] = {'report_sha256': digest(report_path),
+                           'executable_sha256': digest(build_dir/'scene-start-probe'),
+                           'revision': build['revision'], 'sanitized': build['sanitized'],
+                           'unresolved_symbols': sorted(traps),
+                           'command_source_sha256': digest(command_path),
+                           'common_commands': command_table(commands, 'lbCommand_803B9840[16]', 16),
+                           'fighter_commands': command_table(commands, 'ftAction_803C06E8[49]', 49)}
+    if with_cases and fighter == 'pichu':
+        from retained_cases import CASE_IDS, load_case
+        for name in CASE_IDS:
+            case = load_case(name)
+            observed = {}
+            for row in case['reference']['observations']:
+                observed.setdefault(str(row['fields']['action']['value']), []).append(row['tick'])
+            result['action_observations'][name] = {'actions': observed,
+                                                  'references': case['document']['artifacts']}
+    if with_cases and fighter == 'mario':
+        from dtm_native import load_case_file
+        case, reference = load_case_file(ROOT/'research/target-test/local/phase5/mario-through165-case/case.json')
+        observed = {}
+        for row in reference['observations']:
+            observed.setdefault(str(row['fields']['action']['value']), []).append(row['tick'])
+        result['action_observations'][case['id']] = dict(actions=observed,
+            references=case['artifacts'], qualification='Dolphin reference; see work-item evidence and phase5-checkpoint.json for native acceptance')
+    return result
+
+
+def validate_worklist(document):
+    if document['schema'] != 'btt.coverage.v1':
+        raise ValueError('unsupported coverage schema')
+    seen = set()
+    for item in document['items']:
+        if item['id'] in seen:
+            raise ValueError('duplicate work item')
+        seen.add(item['id'])
+        if item['implementation'] not in ('missing', 'partial', 'implemented', 'excluded'):
+            raise ValueError('invalid implementation status')
+        if item['evidence'] not in ('unobserved', 'native_only', 'matched_cases', 'divergent'):
+            raise ValueError('invalid evidence status')
+        for anchor in item['sources']:
+            text = (ROOT / anchor['path']).read_text()
+            if anchor['symbol'] not in text:
+                raise ValueError(f'stale work item anchor: {anchor}')
+        if not item['next'] or not item['conditions'] or not item['limits']:
+            raise ValueError('work item needs conditions, limits and next action')
+        if item['evidence'] == 'matched_cases' and not item['cases']:
+            raise ValueError('matched item needs named cases')
+    for asset in document['asset_dependencies']:
+        if not asset['archive'] or not asset['purpose'] or not set(asset['work_items']) <= seen:
+            raise ValueError('invalid asset dependency')
+    return document
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--fighter', choices=FIGHTERS, default='pichu')
+    parser.add_argument('--build-dir', type=Path)
+    parser.add_argument('--with-cases', action='store_true')
+    parser.add_argument('--output', type=Path, required=True)
+    parser.add_argument('--check', action='store_true')
+    args = parser.parse_args()
+    report = inventory(args.build_dir, args.with_cases, args.fighter)
+    if args.check:
+        if json.loads(args.output.read_text()) != report:
+            parser.error('inventory differs; regenerate to a fresh output and review')
+    else:
+        if args.output.exists():
+            parser.error('preserve existing report; choose a fresh output')
+        args.output.parent.mkdir(parents=True, exist_ok=True)
+        args.output.write_text(json.dumps(report, indent=2)+'\n')
+    print(json.dumps({'states': len(report['motion_states']), 'guard_sites': len(report['guards']),
+                      'work_items': len(report['work_items']), 'output': str(args.output)}))
+
+
+if __name__ == '__main__':
+    main()

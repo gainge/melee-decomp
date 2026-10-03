@@ -208,7 +208,12 @@ def write_movie(path, movie, recipe):
 
 def resolve_movie_path(path):
     path = Path(path)
-    return path if path.is_absolute() else ROOT / path
+    resolved = path if path.is_absolute() else ROOT / path
+    # The capture cleanup moved retained evidence without rewriting its manifests.
+    legacy = ROOT / 'research/target-test/local/gdb-r21'
+    if not resolved.exists() and resolved.is_relative_to(legacy):
+        resolved = ROOT / 'research/target-test/local/captures' / resolved.relative_to(legacy)
+    return resolved
 
 
 def portable_movie_path(path):

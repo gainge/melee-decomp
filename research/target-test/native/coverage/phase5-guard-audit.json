@@ -1,0 +1,548 @@
+{
+  "schema": "btt.guard-audit.v1",
+  "entries": [
+    {
+      "file": "build_fighter_hit.py",
+      "line": 113,
+      "before": "'    if(!native_integrated_route399||subject->kind!=Ft_Kind_Pichu||\\n'",
+      "after": "'    if(!native_caps.grounded_jolt||subject->kind!=Ft_Kind_Pichu||\\n'",
+      "disposition": "retain original preconditions; separate semantic capability"
+    },
+    {
+      "file": "build_fighter_hit.py",
+      "line": 134,
+      "before": "'    if(!native_integrated_route315||subject->kind!=Ft_Kind_Pichu||\\n'",
+      "after": "'    if(!native_caps.aerial_interrupt||subject->kind!=Ft_Kind_Pichu||\\n'",
+      "disposition": "retain original preconditions; separate semantic capability"
+    },
+    {
+      "file": "build_fighter_hit.py",
+      "line": 145,
+      "before": "'        !(native_integrated_route214&&subject->motion_id==ftCo_MS_AttackAirHi))||\\n'",
+      "after": "'        !(native_caps.upair&&subject->motion_id==ftCo_MS_AttackAirHi))||\\n'",
+      "disposition": "retain original preconditions; separate semantic capability"
+    },
+    {
+      "file": "build_landing.py",
+      "line": 37,
+      "before": "text=text.replace('    pp = HSD_ObjAlloc(&hsd_804D0F60.alloc_data);','    if(native_integrated_target){if(!(native_integrated_route447&&!bank&&!linkNo&&gp&&!gp->userfunc&&!palflag&&native_thunder_particle_stream(list)&&((texGroup==11&&(life==0||life==30))||(texGroup==25&&life==60)))&&((linkNo&&(!native_integrated_failure||(linkNo!=1&&linkNo!=2)||bank||!native_failure_particle_stream(list,linkNo)))||!gp||gp->userfunc||palflag||(bank==7?(texGroup>1||(life!=1&&life!=4)):(bank||(((texGroup!=2&&(!native_integrated_route214||(texGroup!=3&&texGroup!=24)))&&texGroup!=4&&texGroup!=5&&texGroup!=6&&texGroup!=7&&texGroup!=8&&texGroup!=11&&texGroup!=12&&texGroup!=13&&texGroup!=15&&texGroup!=22&&texGroup!=23&&(texGroup!=32&&(!native_integrated_failure||(texGroup!=0&&texGroup!=24&&texGroup!=25)))))||(life!=1&&life!=2&&life!=3&&life!=4&&life!=6&&life!=8&&life!=10&&life!=12&&life!=15&&life!=16&&life!=20&&(life!=32&&(!native_integrated_failure||(life!=7&&life!=25&&life!=30))))))))native_fail(\"unsupported target particle constructor\");}else if(bank!=0||linkNo!=0||!gp||gp->userfunc||gp->appsrt||(kind!=0x08000003&&(!native_integrated_input||kind!=0x08000001))||texGroup!=11||(life!=15&&(!native_integrated_input||life!=20))||palflag)native_fail(\"unsupported landing particle constructor\");\\n    pp = HSD_ObjAlloc(&hsd_804D0F60.alloc_data);')",
+      "after": "text=text.replace('    pp = HSD_ObjAlloc(&hsd_804D0F60.alloc_data);','    if(native_integrated_target){if(!(native_caps.thunder&&!bank&&!linkNo&&gp&&!gp->userfunc&&!palflag&&native_thunder_particle_stream(list)&&((texGroup==11&&(life==0||life==30))||(texGroup==25&&life==60)))&&((linkNo&&(!native_integrated_failure||(linkNo!=1&&linkNo!=2)||bank||!native_failure_particle_stream(list,linkNo)))||!gp||gp->userfunc||palflag||(bank==7?(texGroup>1||(life!=1&&life!=4)):(bank||(((texGroup!=2&&(!native_caps.normal_effect_rng||(texGroup!=3&&texGroup!=24)))&&texGroup!=4&&texGroup!=5&&texGroup!=6&&texGroup!=7&&texGroup!=8&&texGroup!=11&&texGroup!=12&&texGroup!=13&&texGroup!=15&&texGroup!=22&&texGroup!=23&&(texGroup!=32&&(!native_integrated_failure||(texGroup!=0&&texGroup!=24&&texGroup!=25)))))||(life!=1&&life!=2&&life!=3&&life!=4&&life!=6&&life!=8&&life!=10&&life!=12&&life!=15&&life!=16&&life!=20&&(life!=32&&(!native_integrated_failure||(life!=7&&life!=25&&life!=30))))))))native_fail(\"unsupported target particle constructor\");}else if(bank!=0||linkNo!=0||!gp||gp->userfunc||gp->appsrt||(kind!=0x08000003&&(!native_integrated_input||kind!=0x08000001))||texGroup!=11||(life!=15&&(!native_integrated_input||life!=20))||palflag)native_fail(\"unsupported landing particle constructor\");\\n    pp = HSD_ObjAlloc(&hsd_804D0F60.alloc_data);')",
+      "disposition": "retain original preconditions; separate semantic capability"
+    },
+    {
+      "file": "build_landing.py",
+      "line": 40,
+      "before": "text=text.replace('    if (bank >= 0x41) {','    if(!(native_integrated_route447&&!linkNo&&!bank&&idx>=588&&idx<=591)&&((linkNo!=0&&(!native_integrated_failure||bank||linkNo!=native_failure_generator_link(idx)))||(native_integrated_failure&&native_failure_generator_link(idx)&&linkNo!=native_failure_generator_link(idx))||(native_integrated_target&&bank==7?(idx<7000||idx>7003):(bank!=0||(idx!=60&&(!native_integrated_route214||(idx!=0&&idx!=1&&idx!=2&&idx!=4&&idx!=5&&idx!=6&&idx!=306&&idx!=307))&&(!native_integrated_input||idx!=89)&&(!native_integrated_target||(idx!=7&&idx!=8&&idx!=9&&idx!=12&&idx!=13&&idx!=14&&idx!=15&&idx!=16&&idx!=17&&idx!=18&&idx!=19&&idx!=94&&idx!=332&&idx!=476&&idx!=477&&idx!=478&&idx!=479&&idx!=480&&idx!=481&&idx!=482&&idx!=483&&(idx!=484&&(!native_integrated_failure||(idx!=212&&idx!=213&&idx!=214&&idx!=215&&idx!=216&&idx!=217&&idx!=222&&idx!=223&&idx!=224&&idx!=247&&idx!=248&&idx!=249&&idx!=250&&idx!=251))))))))))native_fail(\"unsupported effect generator graph\");\\n    if (bank >= 0x41) {',1)",
+      "after": "text=text.replace('    if (bank >= 0x41) {','    if(!(native_caps.thunder&&!linkNo&&!bank&&idx>=588&&idx<=591)&&((linkNo!=0&&(!native_integrated_failure||bank||linkNo!=native_failure_generator_link(idx)))||(native_integrated_failure&&native_failure_generator_link(idx)&&linkNo!=native_failure_generator_link(idx))||(native_integrated_target&&bank==7?(idx<7000||idx>7003):(bank!=0||(idx!=60&&(!native_caps.normal_effect_rng||(idx!=0&&idx!=1&&idx!=2&&idx!=4&&idx!=5&&idx!=6&&idx!=306&&idx!=307))&&(!native_integrated_input||idx!=89)&&(!native_integrated_target||(idx!=7&&idx!=8&&idx!=9&&idx!=12&&idx!=13&&idx!=14&&idx!=15&&idx!=16&&idx!=17&&idx!=18&&idx!=19&&idx!=94&&idx!=332&&idx!=476&&idx!=477&&idx!=478&&idx!=479&&idx!=480&&idx!=481&&idx!=482&&idx!=483&&(idx!=484&&(!native_integrated_failure||(idx!=212&&idx!=213&&idx!=214&&idx!=215&&idx!=216&&idx!=217&&idx!=222&&idx!=223&&idx!=224&&idx!=247&&idx!=248&&idx!=249&&idx!=250&&idx!=251))))))))))native_fail(\"unsupported effect generator graph\");\\n    if (bank >= 0x41) {',1)",
+      "disposition": "retain original preconditions; separate semantic capability"
+    },
+    {
+      "file": "build_landing.py",
+      "line": 47,
+      "before": "text=text.replace('    void* ret_obj;', '    if(gfx_id!=0x407&&(!native_integrated_input||gfx_id!=0x402)&&(!native_integrated_target||(gfx_id!=0x3ff&&gfx_id!=0x412&&gfx_id!=0x403&&gfx_id!=0x3e9&&(!native_integrated_route214||gfx_id!=0x3e8)&&(gfx_id!=0x442&&(!native_integrated_failure||(gfx_id!=0x42b&&gfx_id!=0x474))))))native_fail(\"unsupported effect dispatch graph\");\\n    void* ret_obj;',1)",
+      "after": "text=text.replace('    void* ret_obj;', '    if(gfx_id!=0x407&&(!native_integrated_input||gfx_id!=0x402)&&(!native_integrated_target||(gfx_id!=0x3ff&&gfx_id!=0x412&&gfx_id!=0x403&&gfx_id!=0x3e9&&(!native_caps.normal_effect_rng||gfx_id!=0x3e8)&&(gfx_id!=0x442&&(!native_integrated_failure||(gfx_id!=0x42b&&gfx_id!=0x474))))))native_fail(\"unsupported effect dispatch graph\");\\n    void* ret_obj;',1)",
+      "disposition": "retain original preconditions; separate semantic capability"
+    },
+    {
+      "file": "build_landing.py",
+      "line": 57,
+      "before": "text=text.replace('    va_list vlist;', '    if(gfx_id!=0x407&&(!native_integrated_input||gfx_id!=0x402)&&(!native_integrated_target||(gfx_id!=0x3ff&&gfx_id!=0x412&&gfx_id!=0x403&&gfx_id!=0x4bd&&(!native_integrated_route447||gfx_id!=0x4c3)&&gfx_id!=0x3e9&&(!native_integrated_route214||gfx_id!=0x3e8)&&(gfx_id!=0x442&&(!native_integrated_failure||(gfx_id!=0x42b&&gfx_id!=0x474))))))native_fail(\"unsupported synchronous effect graph\");\\n    va_list vlist;',1)",
+      "after": "text=text.replace('    va_list vlist;', '    if(gfx_id!=0x407&&(!native_integrated_input||gfx_id!=0x402)&&(!native_integrated_target||(gfx_id!=0x3ff&&gfx_id!=0x412&&gfx_id!=0x403&&gfx_id!=0x4bd&&(!native_caps.thunder||gfx_id!=0x4c3)&&gfx_id!=0x3e9&&(!native_caps.normal_effect_rng||gfx_id!=0x3e8)&&(gfx_id!=0x442&&(!native_integrated_failure||(gfx_id!=0x42b&&gfx_id!=0x474))))))native_fail(\"unsupported synchronous effect graph\");\\n    va_list vlist;',1)",
+      "disposition": "retain original preconditions; separate semantic capability"
+    },
+    {
+      "file": "build_landing.py",
+      "line": 73,
+      "before": "text=text.replace('    desc = &((EF_EffectDesc*) efAsync_DatEntries[gfx_id / 1000]', '    if(!native_integrated_target||(gfx_id!=5&&(!native_integrated_route214||(gfx_id!=9&&gfx_id!=10))&&(!native_integrated_failure||gfx_id!=25))||!efAsync_DatEntries[0].data)native_fail(\"unsupported target effect model\");\\n    desc = &((EF_EffectDesc*) efAsync_DatEntries[gfx_id / 1000]')",
+      "after": "text=text.replace('    desc = &((EF_EffectDesc*) efAsync_DatEntries[gfx_id / 1000]', '    if(!native_integrated_target||(gfx_id!=5&&(!native_caps.normal_effect_rng||(gfx_id!=9&&gfx_id!=10))&&(!native_integrated_failure||gfx_id!=25))||!efAsync_DatEntries[0].data)native_fail(\"unsupported target effect model\");\\n    desc = &((EF_EffectDesc*) efAsync_DatEntries[gfx_id / 1000]')",
+      "disposition": "retain original preconditions; separate semantic capability"
+    },
+    {
+      "file": "build_outcome.py",
+      "line": 56,
+      "before": "text = text[:start] + '''    if (native_integrated_route447 && gm_GetCurrentGameMode() == GM_TARGET_TEST &&",
+      "after": "text = text[:start] + '''    if (native_caps.target_completion && gm_GetCurrentGameMode() == GM_TARGET_TEST &&",
+      "disposition": "retain original preconditions; separate semantic capability"
+    },
+    {
+      "file": "build_outcome.py",
+      "line": 170,
+      "before": "!native_integrated_route447)",
+      "after": "!native_caps.target_completion)",
+      "disposition": "retain original preconditions; separate semantic capability"
+    },
+    {
+      "file": "build_skeleton.py",
+      "line": 1474,
+      "before": "body=enter(body,'\\n    if(!native_integrated_route399)native_fail(\"unsupported linked projectile left-wall response mode\");')",
+      "after": "body=enter(body,'\\n    if(!native_caps.grounded_jolt)native_fail(\"unsupported linked projectile left-wall response mode\");')",
+      "disposition": "retain original preconditions; separate semantic capability"
+    },
+    {
+      "file": "build_skeleton.py",
+      "line": 1476,
+      "before": "body=enter(body,'\\n    if(!native_integrated_route447)native_fail(\"unsupported Thunder right-wall response mode\");')",
+      "after": "body=enter(body,'\\n    if(!native_caps.thunder)native_fail(\"unsupported Thunder right-wall response mode\");')",
+      "disposition": "retain original preconditions; separate semantic capability"
+    },
+    {
+      "file": "build_skeleton.py",
+      "line": 1478,
+      "before": "body=enter(body,'\\n    if(!native_integrated_route447||coll->ecb_source.kind!=ECBSource_Fixed)native_fail(\"unsupported Thunder fixed ECB rotation mode\");')",
+      "after": "body=enter(body,'\\n    if(!native_caps.thunder||coll->ecb_source.kind!=ECBSource_Fixed)native_fail(\"unsupported Thunder fixed ECB rotation mode\");')",
+      "disposition": "retain original preconditions; separate semantic capability"
+    },
+    {
+      "file": "build_skeleton.py",
+      "line": 1572,
+      "before": "body=enter(body,'\\n    if(!native_integrated_route447)native_fail(\"unsupported Thunder right-wall projection mode\");')",
+      "after": "body=enter(body,'\\n    if(!native_caps.thunder)native_fail(\"unsupported Thunder right-wall projection mode\");')",
+      "disposition": "retain original preconditions; separate semantic capability"
+    },
+    {
+      "file": "build_skeleton.py",
+      "line": 1578,
+      "before": "body=enter(body,'\\n    if(!native_integrated_route399)native_fail(\"unsupported linked projectile left-wall projection mode\");')",
+      "after": "body=enter(body,'\\n    if(!native_caps.grounded_jolt)native_fail(\"unsupported linked projectile left-wall projection mode\");')",
+      "disposition": "retain original preconditions; separate semantic capability"
+    },
+    {
+      "file": "build_thunder.py",
+      "line": 23,
+      "before": "guard='\\n    Fighter* primary=GET_FIGHTER(gobj);\\n    if(!native_integrated_route447||primary->kind!=Ft_Kind_Pichu||primary->player_idx||primary->is_sub_fighter)native_fail(\"unsupported aerial Thunder callback scope\");\\n'",
+      "after": "guard='\\n    Fighter* primary=GET_FIGHTER(gobj);\\n    if(!native_caps.thunder||primary->kind!=Ft_Kind_Pichu||primary->player_idx||primary->is_sub_fighter)native_fail(\"unsupported aerial Thunder callback scope\");\\n'",
+      "disposition": "retain original preconditions; separate semantic capability"
+    },
+    {
+      "file": "build_thunder.py",
+      "line": 38,
+      "before": "guard='\\n    Fighter* subject=GET_FIGHTER(gobj);\\n    if(!native_integrated_route447||subject->kind!=Ft_Kind_Pichu||subject->player_idx||cmd!=&subject->x3E4_fighterCmdScript||subject->anim_id!='+('317' if name.endswith('71974') else '316')+')native_fail(\"unsupported Thunder command callback scope\");\\n'",
+      "after": "guard='\\n    Fighter* subject=GET_FIGHTER(gobj);\\n    if(!native_caps.thunder||subject->kind!=Ft_Kind_Pichu||subject->player_idx||cmd!=&subject->x3E4_fighterCmdScript||subject->anim_id!='+('317' if name.endswith('71974') else '316')+')native_fail(\"unsupported Thunder command callback scope\");\\n'",
+      "disposition": "retain original preconditions; separate semantic capability"
+    },
+    {
+      "file": "build_thunder.py",
+      "line": 50,
+      "before": "guard='\\n    if(!native_integrated_route447||GET_ITEM(gobj)->kind!=It_Kind_Pichu_Thunder)native_fail(\"unsupported Thunder terrain collision scope\");\\n'",
+      "after": "guard='\\n    if(!native_caps.thunder||GET_ITEM(gobj)->kind!=It_Kind_Pichu_Thunder)native_fail(\"unsupported Thunder terrain collision scope\");\\n'",
+      "disposition": "retain original preconditions; separate semantic capability"
+    },
+    {
+      "file": "build_thunder.py",
+      "line": 61,
+      "before": "if(!native_integrated_route447||!ip||ip->kind!=It_Kind_Pichu_Thunder||!object->hsd_obj)",
+      "after": "if(!native_caps.thunder||!ip||ip->kind!=It_Kind_Pichu_Thunder||!object->hsd_obj)",
+      "disposition": "retain original preconditions; separate semantic capability"
+    },
+    {
+      "file": "build_tick.py",
+      "line": 27,
+      "before": "text=status.read_text().replace('e = &ifStatus_803F9628[arg0];','if(arg0!=3&&arg0!=4&&!(native_integrated_failure&&arg0==6)&&!(native_integrated_route447&&arg0==7))native_fail(\"unsupported startup status entry\");\\n        e = &ifStatus_803F9628[arg0];')",
+      "after": "text=status.read_text().replace('e = &ifStatus_803F9628[arg0];','if(arg0!=3&&arg0!=4&&!(native_integrated_failure&&arg0==6)&&!(native_caps.target_completion&&arg0==7))native_fail(\"unsupported startup status entry\");\\n        e = &ifStatus_803F9628[arg0];')",
+      "disposition": "retain original preconditions; separate semantic capability"
+    },
+    {
+      "file": "build_tick.py",
+      "line": 32,
+      "before": "'        if(!(native_integrated_route447&&arg0==7)){\\n        jobj = HSD_JObjLoadJoint(e->x14->joint);',1)",
+      "after": "'        if(!(native_caps.target_completion&&arg0==7)){\\n        jobj = HSD_JObjLoadJoint(e->x14->joint);',1)",
+      "disposition": "retain original preconditions; separate semantic capability"
+    },
+    {
+      "file": "build_tick.py",
+      "line": 36,
+      "before": "'        if(!(native_integrated_route447&&arg0==7)){\\n        lb_8000C0E8(jobj, 0, e->x14);',1)",
+      "after": "'        if(!(native_caps.target_completion&&arg0==7)){\\n        lb_8000C0E8(jobj, 0, e->x14);',1)",
+      "disposition": "retain original preconditions; separate semantic capability"
+    },
+    {
+      "file": "build_tick.py",
+      "line": 40,
+      "before": "if(native_integrated_route447&&entry==&ifStatus_803F9628[7]){",
+      "after": "if(native_caps.target_completion&&entry==&ifStatus_803F9628[7]){",
+      "disposition": "retain original preconditions; separate semantic capability"
+    },
+    {
+      "file": "build_tick.py",
+      "line": 295,
+      "before": "'    if(!native_integrated_route399||subject->kind!=Ft_Kind_Pichu||subject->player_idx||\\n'",
+      "after": "'    if(!native_caps.grounded_jolt||subject->kind!=Ft_Kind_Pichu||subject->player_idx||\\n'",
+      "disposition": "retain original preconditions; separate semantic capability"
+    },
+    {
+      "file": "controller_native.c",
+      "line": 58,
+      "before": "(x&&y&&!(native_integrated_route214&&x==51.f&&y==61.f)))",
+      "after": "(x&&y&&!(native_caps.legacy_diagonal_input&&x==51.f&&y==61.f)))",
+      "disposition": "retain original preconditions; separate semantic capability"
+    },
+    {
+      "file": "course.c",
+      "line": 507,
+      "before": "if(native_integrated_route399&&spawn&&spawn->kind==It_Kind_Pichu_TJolt_Air)return native_projectile_linked_spawn(spawn);",
+      "after": "if(native_caps.grounded_jolt&&spawn&&spawn->kind==It_Kind_Pichu_TJolt_Air)return native_projectile_linked_spawn(spawn);",
+      "disposition": "retain original preconditions; separate semantic capability"
+    },
+    {
+      "file": "course.c",
+      "line": 508,
+      "before": "if(native_integrated_route447&&spawn&&spawn->kind==It_Kind_Pichu_Thunder)return native_thunder_spawn(spawn);",
+      "after": "if(native_caps.thunder&&spawn&&spawn->kind==It_Kind_Pichu_Thunder)return native_thunder_spawn(spawn);",
+      "disposition": "retain original preconditions; separate semantic capability"
+    },
+    {
+      "file": "course_target.inc",
+      "line": 38,
+      "before": "if (!native_integrated_route214) return native_original_it_802D85F4(g);",
+      "after": "if (!native_caps.observe_target_callbacks) return native_original_it_802D85F4(g);",
+      "disposition": "retain original preconditions; separate semantic capability"
+    },
+    {
+      "file": "course_target.inc",
+      "line": 94,
+      "before": "if (!native_integrated_route399)",
+      "after": "if (!native_caps.observe_item_generations)",
+      "disposition": "retain original preconditions; separate semantic capability"
+    },
+    {
+      "file": "course_target.inc",
+      "line": 121,
+      "before": "unsigned limit = native_integrated_route447 ? 17 : 16;",
+      "after": "unsigned limit = native_caps.item_observation_limit;",
+      "disposition": "retain original preconditions; separate semantic capability"
+    },
+    {
+      "file": "course_target.inc",
+      "line": 139,
+      "before": "if(kind==2 && native_integrated_route447 &&",
+      "after": "if(kind==2 && native_caps.partial_article_diagnostics &&",
+      "disposition": "retain original preconditions; separate semantic capability"
+    },
+    {
+      "file": "course_target.inc",
+      "line": 183,
+      "before": "if(native_integrated_route399){",
+      "after": "if(native_caps.observe_item_generations){",
+      "disposition": "retain original preconditions; separate semantic capability"
+    },
+    {
+      "file": "course_target.inc",
+      "line": 257,
+      "before": "!(native_integrated_route399&&ip->kind==It_Kind_Pichu_TJolt_Air)&&",
+      "after": "!(native_caps.grounded_jolt&&ip->kind==It_Kind_Pichu_TJolt_Air)&&",
+      "disposition": "retain original preconditions; separate semantic capability"
+    },
+    {
+      "file": "course_target.inc",
+      "line": 258,
+      "before": "!(native_integrated_route447&&ip->kind==It_Kind_Pichu_Thunder)))native_fail(\"unsupported observed gameplay item\");",
+      "after": "!(native_caps.thunder&&ip->kind==It_Kind_Pichu_Thunder)))native_fail(\"unsupported observed gameplay item\");",
+      "disposition": "retain original preconditions; separate semantic capability"
+    },
+    {
+      "file": "course_target.inc",
+      "line": 269,
+      "before": "(native_integrated_route447&&ip->kind==It_Kind_Pichu_Thunder)){",
+      "after": "(native_caps.partial_article_diagnostics&&ip->kind==It_Kind_Pichu_Thunder)){",
+      "disposition": "retain original preconditions; separate semantic capability"
+    },
+    {
+      "file": "course_target.inc",
+      "line": 284,
+      "before": "!(native_integrated_route447&&ip->kind==It_Kind_Pichu_Thunder);++i){HurtCapsule* h=&ip->xACC_itemHurtbox[i];",
+      "after": "!(native_caps.partial_article_diagnostics&&ip->kind==It_Kind_Pichu_Thunder);++i){HurtCapsule* h=&ip->xACC_itemHurtbox[i];",
+      "disposition": "retain original preconditions; separate semantic capability"
+    },
+    {
+      "file": "course_target.inc",
+      "line": 292,
+      "before": "if(native_integrated_route214){",
+      "after": "if(native_caps.observe_target_callbacks){",
+      "disposition": "retain original preconditions; separate semantic capability"
+    },
+    {
+      "file": "effect_target.inc",
+      "line": 177,
+      "before": "if(!native_integrated_route447)return false;",
+      "after": "if(!native_caps.thunder)return false;",
+      "disposition": "retain original preconditions; separate semantic capability"
+    },
+    {
+      "file": "effect_target.inc",
+      "line": 338,
+      "before": "if(native_integrated_route214)native_normal_effect_prepare();",
+      "after": "if(native_caps.normal_effect_rng)native_normal_effect_prepare();",
+      "disposition": "retain original preconditions; separate semantic capability"
+    },
+    {
+      "file": "effect_target.inc",
+      "line": 339,
+      "before": "if(native_integrated_route447)native_thunder_effect_prepare();",
+      "after": "if(native_caps.thunder)native_thunder_effect_prepare();",
+      "disposition": "retain original preconditions; separate semantic capability"
+    },
+    {
+      "file": "item_native.c",
+      "line": 175,
+      "before": "if((state!=0&&!(native_integrated_route399&&state==1)) || flags!=ITEM_ANIM_UPDATE ||",
+      "after": "if((state!=0&&!(native_caps.grounded_jolt&&state==1)) || flags!=ITEM_ANIM_UPDATE ||",
+      "disposition": "retain original preconditions; separate semantic capability"
+    },
+    {
+      "file": "item_native.c",
+      "line": 181,
+      "before": "if(ip&&native_integrated_route399&&ip->kind==It_Kind_Pichu_TJolt_Air){",
+      "after": "if(ip&&native_caps.grounded_jolt&&ip->kind==It_Kind_Pichu_TJolt_Air){",
+      "disposition": "retain original preconditions; separate semantic capability"
+    },
+    {
+      "file": "item_native.c",
+      "line": 188,
+      "before": "if(ip&&native_integrated_route447&&ip->kind==It_Kind_Pichu_Thunder){",
+      "after": "if(ip&&native_caps.thunder&&ip->kind==It_Kind_Pichu_Thunder){",
+      "disposition": "retain original preconditions; separate semantic capability"
+    },
+    {
+      "file": "projectile_linked.c",
+      "line": 76,
+      "before": "if(!native_integrated_route399||!body||size!=232960||article!=38364)",
+      "after": "if(!native_caps.grounded_jolt||!body||size!=232960||article!=38364)",
+      "disposition": "retain original preconditions; separate semantic capability"
+    },
+    {
+      "file": "projectile_linked.c",
+      "line": 193,
+      "before": "return native_integrated_route399&&linked_ready&&article==&linked_article;",
+      "after": "return native_caps.grounded_jolt&&linked_ready&&article==&linked_article;",
+      "disposition": "retain original preconditions; separate semantic capability"
+    },
+    {
+      "file": "projectile_linked.c",
+      "line": 201,
+      "before": "if(!native_integrated_route399||!linked_ready||!spawn||!fp||fp->kind!=Ft_Kind_Pichu||fp->player_idx||",
+      "after": "if(!native_caps.grounded_jolt||!linked_ready||!spawn||!fp||fp->kind!=Ft_Kind_Pichu||fp->player_idx||",
+      "disposition": "retain original preconditions; separate semantic capability"
+    },
+    {
+      "file": "projectile_thunder.c",
+      "line": 74,
+      "before": "if(!native_integrated_route447||!body||size!=232960||article!=38236)",
+      "after": "if(!native_caps.thunder||!body||size!=232960||article!=38236)",
+      "disposition": "retain original preconditions; separate semantic capability"
+    },
+    {
+      "file": "projectile_thunder.c",
+      "line": 111,
+      "before": "{return native_integrated_route447&&thunder_ready&&article==&thunder_article;}",
+      "after": "{return native_caps.thunder&&thunder_ready&&article==&thunder_article;}",
+      "disposition": "retain original preconditions; separate semantic capability"
+    },
+    {
+      "file": "projectile_thunder.c",
+      "line": 118,
+      "before": "if(!native_integrated_route447||!thunder_ready||!spawn||!fp||fp->kind!=Ft_Kind_Pichu||fp->player_idx||",
+      "after": "if(!native_caps.thunder||!thunder_ready||!spawn||!fp||fp->kind!=Ft_Kind_Pichu||fp->player_idx||",
+      "disposition": "retain original preconditions; separate semantic capability"
+    },
+    {
+      "file": "scene_plco.c",
+      "line": 153,
+      "before": "static int supported_motion_slot(int id){if(id==35)return 0;if(id>=2&&id<=4)return id-1;if(native_integrated_input&&(id==15||id==16))return id-11;if(native_integrated_target&&id==10)return 6;if(native_integrated_target&&id==12)return 7;if(native_integrated_target&&id==296)return 8;if(native_integrated_target&&id==19)return 9;if(native_integrated_target&&id==69)return 10;if(native_integrated_target&&id==20)return 11;if(native_integrated_target&&id==21)return 11;if(native_integrated_target&&id==18)return 12;if(native_integrated_target&&id==70)return 13;if(native_integrated_fighter_hit171&&id==74)return 14;if(native_integrated_route214&&id==71)return 15;if(native_integrated_route399&&id==295)return 16;if(native_integrated_route447&&id==316)return 17;if(native_integrated_route447&&id==317)return 18;native_fail(\"unsupported integrated motion graph ID\");}",
+      "after": "static int supported_motion_slot(int id){if(id==35)return 0;if(id>=2&&id<=4)return id-1;if(native_integrated_input&&(id==15||id==16))return id-11;if(native_integrated_target&&id==10)return 6;if(native_integrated_target&&id==12)return 7;if(native_integrated_target&&id==296)return 8;if(native_integrated_target&&id==19)return 9;if(native_integrated_target&&id==69)return 10;if(native_integrated_target&&id==20)return 11;if(native_integrated_target&&id==21)return 11;if(native_integrated_target&&id==18)return 12;if(native_integrated_target&&id==70)return 13;if(native_integrated_fighter_hit171&&id==74)return 14;if(native_caps.upair&&id==71)return 15;if(native_caps.grounded_jolt&&id==295)return 16;if(native_caps.thunder&&id==316)return 17;if(native_caps.thunder&&id==317)return 18;native_fail(\"unsupported integrated motion graph ID\");}",
+      "disposition": "retain original preconditions; separate semantic capability"
+    },
+    {
+      "file": "scene_plco.c",
+      "line": 640,
+      "before": "!(native_integrated_route447 &&",
+      "after": "!(native_caps.thunder &&",
+      "disposition": "retain original preconditions; separate semantic capability"
+    },
+    {
+      "file": "scene_plco.c",
+      "line": 770,
+      "before": "if(!native_integrated_route447||!fp||fp->kind!=Ft_Kind_Pichu||fp->player_idx||",
+      "after": "if(!native_caps.thunder||!fp||fp->kind!=Ft_Kind_Pichu||fp->player_idx||",
+      "disposition": "retain original preconditions; separate semantic capability"
+    },
+    {
+      "file": "scene_plco.c",
+      "line": 781,
+      "before": "if(!native_integrated_route399||!specialn_ground_cells||!words||",
+      "after": "if(!native_caps.grounded_jolt||!specialn_ground_cells||!words||",
+      "disposition": "retain original preconditions; separate semantic capability"
+    },
+    {
+      "file": "scene_plco.c",
+      "line": 794,
+      "before": "int slot=fp&&fp->anim_id==69?0:(native_integrated_route214&&fp&&fp->anim_id==71?1:-1);",
+      "after": "int slot=fp&&fp->anim_id==69?0:(native_caps.upair&&fp&&fp->anim_id==71?1:-1);",
+      "disposition": "retain original preconditions; separate semantic capability"
+    },
+    {
+      "file": "scene_plco.c",
+      "line": 814,
+      "before": "if(!native_integrated_route447||raw>pichu_archive.data+232960-4*words)",
+      "after": "if(!native_caps.thunder||raw>pichu_archive.data+232960-4*words)",
+      "disposition": "retain original preconditions; separate semantic capability"
+    },
+    {
+      "file": "scene_plco.c",
+      "line": 824,
+      "before": "if(!native_integrated_route399||raw>pichu_archive.data+232960-sizeof(expected))",
+      "after": "if(!native_caps.grounded_jolt||raw>pichu_archive.data+232960-sizeof(expected))",
+      "disposition": "retain original preconditions; separate semantic capability"
+    },
+    {
+      "file": "scene_plco.c",
+      "line": 832,
+      "before": "int fighter_slot=id==69?0:(native_integrated_route214&&id==71?1:-1);",
+      "after": "int fighter_slot=id==69?0:(native_caps.upair&&id==71?1:-1);",
+      "disposition": "retain original preconditions; separate semantic capability"
+    },
+    {
+      "file": "scene_plco.c",
+      "line": 834,
+      "before": "if(!native_integrated_route399)native_fail(\"unsupported ground SpecialN command mode\");",
+      "after": "if(!native_caps.grounded_jolt)native_fail(\"unsupported ground SpecialN command mode\");",
+      "disposition": "retain original preconditions; separate semantic capability"
+    },
+    {
+      "file": "scene_plco.c",
+      "line": 848,
+      "before": "if(!native_integrated_route447||id!=316||cursor||word!=0x1c000000||read_be32(raw+4)!=14664)native_fail(\"unsupported aerial Thunder script jump package\");",
+      "after": "if(!native_caps.thunder||id!=316||cursor||word!=0x1c000000||read_be32(raw+4)!=14664)native_fail(\"unsupported aerial Thunder script jump package\");",
+      "disposition": "retain original preconditions; separate semantic capability"
+    },
+    {
+      "file": "scene_plco.c",
+      "line": 851,
+      "before": "if(!native_integrated_route447||id!=317||word!=0x60000000)native_fail(\"unsupported Thunder throw flag command\");",
+      "after": "if(!native_caps.thunder||id!=317||word!=0x60000000)native_fail(\"unsupported Thunder throw flag command\");",
+      "disposition": "retain original preconditions; separate semantic capability"
+    },
+    {
+      "file": "scene_plco.c",
+      "line": 854,
+      "before": "if(!native_integrated_route447||id!=312||word!=0xd0000003)native_fail(\"unsupported Thunder rotation flag command\");",
+      "after": "if(!native_caps.thunder||id!=312||word!=0xd0000003)native_fail(\"unsupported Thunder rotation flag command\");",
+      "disposition": "retain original preconditions; separate semantic capability"
+    },
+    {
+      "file": "scene_plco.c",
+      "line": 944,
+      "before": "bool target_air=native_integrated_target&&(msid==ftCo_MS_JumpAerialF||msid==ftCo_MS_JumpAerialB||msid==ftCo_MS_AttackAirF||msid==ftCo_MS_AttackAirB||msid==ftCo_MS_Fall||(native_integrated_route214&&msid==ftCo_MS_AttackAirHi));",
+      "after": "bool target_air=native_integrated_target&&(msid==ftCo_MS_JumpAerialF||msid==ftCo_MS_JumpAerialB||msid==ftCo_MS_AttackAirF||msid==ftCo_MS_AttackAirB||msid==ftCo_MS_Fall||(native_caps.upair&&msid==ftCo_MS_AttackAirHi));",
+      "disposition": "retain original preconditions; separate semantic capability"
+    },
+    {
+      "file": "scene_plco.c",
+      "line": 946,
+      "before": "bool thunder=native_integrated_route447&&(msid==363||msid==364);",
+      "after": "bool thunder=native_caps.thunder&&(msid==363||msid==364);",
+      "disposition": "retain original preconditions; separate semantic capability"
+    },
+    {
+      "file": "scene_plco.c",
+      "line": 947,
+      "before": "bool special_ground=native_integrated_route399&&msid==ftPk_MS_SpecialN;",
+      "after": "bool special_ground=native_caps.grounded_jolt&&msid==ftPk_MS_SpecialN;",
+      "disposition": "retain original preconditions; separate semantic capability"
+    },
+    {
+      "file": "scene_plco.c",
+      "line": 965,
+      "before": "if ((native_integrated_failure || native_integrated_route188) && failure_typed_commands[id]) {",
+      "after": "if ((native_integrated_failure || native_caps.cached_commands) && failure_typed_commands[id]) {",
+      "disposition": "retain original preconditions; separate semantic capability"
+    },
+    {
+      "file": "scene_plco.c",
+      "line": 1011,
+      "before": "if (native_integrated_failure || native_integrated_route188) failure_typed_commands[id] = pichu_motion_rows[id].xC;",
+      "after": "if (native_integrated_failure || native_caps.cached_commands) failure_typed_commands[id] = pichu_motion_rows[id].xC;",
+      "disposition": "retain original preconditions; separate semantic capability"
+    },
+    {
+      "file": "scene_plco.c",
+      "line": 1055,
+      "before": "u32 expected=(native_integrated_route447&&id==317)?0x60000017:(id==20||id==21)?0x40000017:id==10?0xd7:id==12?0x80000017:0x17;",
+      "after": "u32 expected=(native_caps.thunder&&id==317)?0x60000017:(id==20||id==21)?0x40000017:id==10?0xd7:id==12?0x80000017:0x17;",
+      "disposition": "retain original preconditions; separate semantic capability"
+    },
+    {
+      "file": "scene_plco.c",
+      "line": 1593,
+      "before": "if(i==0&&native_integrated_route447)pichu_articles[i]=native_thunder_article(body,size,article);",
+      "after": "if(i==0&&native_caps.thunder)pichu_articles[i]=native_thunder_article(body,size,article);",
+      "disposition": "retain original preconditions; separate semantic capability"
+    },
+    {
+      "file": "scene_plco.c",
+      "line": 1595,
+      "before": "if(i==2&&native_integrated_route399)pichu_articles[i]=native_projectile_linked_article(body,size,article);",
+      "after": "if(i==2&&native_caps.grounded_jolt)pichu_articles[i]=native_projectile_linked_article(body,size,article);",
+      "disposition": "retain original preconditions; separate semantic capability"
+    },
+    {
+      "file": "wait_boundary.c",
+      "line": 22,
+      "before": "if (native_integrated_route214 && id == 159 && volume == 127) return -1;",
+      "after": "if (native_caps.upair && id == 159 && volume == 127) return -1;",
+      "disposition": "retain original preconditions; separate semantic capability"
+    },
+    {
+      "file": "wait_boundary.c",
+      "line": 34,
+      "before": "if(native_integrated_route447&&id==230043&&volume==127&&pan==64&&track==30)return -1;",
+      "after": "if(native_caps.thunder&&id==230043&&volume==127&&pan==64&&track==30)return -1;",
+      "disposition": "retain original preconditions; separate semantic capability"
+    },
+    {
+      "file": "controller_native.c",
+      "line": 32,
+      "before": "        if(native_integrated_fighter_hit171)allowed_buttons|=HSD_PAD_R;",
+      "after": "        if(native_caps.legacy_shoulder_input)allowed_buttons|=HSD_PAD_R;",
+      "disposition": "separate repeated-hit, landing, transport and observation capabilities"
+    },
+    {
+      "file": "build_fighter_hit.py",
+      "line": 87,
+      "before": "             '    if(!native_integrated_fighter_hit171||fp->kind!=Ft_Kind_Pichu||\\n'",
+      "after": "             '    if(!native_caps.hitbox_script_loops||fp->kind!=Ft_Kind_Pichu||\\n'",
+      "disposition": "separate repeated-hit, landing, transport and observation capabilities"
+    },
+    {
+      "file": "course_target.inc",
+      "line": 220,
+      "before": "    if(native_integrated_fighter_hit171)",
+      "after": "    if(native_caps.observe_l_cancel)",
+      "disposition": "separate repeated-hit, landing, transport and observation capabilities"
+    },
+    {
+      "file": "scene_plco.c",
+      "line": 153,
+      "before": "static int supported_motion_slot(int id){if(native_caps.walking&&id>=7&&id<=9)return id+12;if(id==35)return 0;if(id>=2&&id<=4)return id-1;if(native_integrated_input&&(id==15||id==16))return id-11;if(native_integrated_target&&id==10)return 6;if(native_integrated_target&&id==12)return 7;if(native_integrated_target&&id==296)return 8;if(native_integrated_target&&id==19)return 9;if(native_integrated_target&&id==69)return 10;if(native_integrated_target&&id==20)return 11;if(native_integrated_target&&id==21)return 11;if(native_integrated_target&&id==18)return 12;if(native_integrated_target&&id==70)return 13;if(native_integrated_fighter_hit171&&id==74)return 14;if(native_caps.upair&&id==71)return 15;if(native_caps.grounded_jolt&&id==295)return 16;if(native_caps.thunder&&id==316)return 17;if(native_caps.thunder&&id==317)return 18;native_fail(\"unsupported integrated motion graph ID\");}",
+      "after": "static int supported_motion_slot(int id){if(native_caps.walking&&id>=7&&id<=9)return id+12;if(id==35)return 0;if(id>=2&&id<=4)return id-1;if(native_integrated_input&&(id==15||id==16))return id-11;if(native_integrated_target&&id==10)return 6;if(native_integrated_target&&id==12)return 7;if(native_integrated_target&&id==296)return 8;if(native_integrated_target&&id==19)return 9;if(native_integrated_target&&id==69)return 10;if(native_integrated_target&&id==20)return 11;if(native_integrated_target&&id==21)return 11;if(native_integrated_target&&id==18)return 12;if(native_integrated_target&&id==70)return 13;if(native_caps.aerial_landing&&id==74)return 14;if(native_caps.upair&&id==71)return 15;if(native_caps.grounded_jolt&&id==295)return 16;if(native_caps.thunder&&id==316)return 17;if(native_caps.thunder&&id==317)return 18;native_fail(\"unsupported integrated motion graph ID\");}",
+      "disposition": "separate repeated-hit, landing, transport and observation capabilities"
+    },
+    {
+      "file": "scene_plco.c",
+      "line": 888,
+      "before": "            if(!native_integrated_fighter_hit171||id!=74||word!=0xdc000407||",
+      "after": "            if(!native_caps.aerial_landing||id!=74||word!=0xdc000407||",
+      "disposition": "separate repeated-hit, landing, transport and observation capabilities"
+    },
+    {
+      "file": "scene_plco.c",
+      "line": 968,
+      "before": "        bool target_landing=native_integrated_fighter_hit171&&msid==ftCo_MS_LandingAirF;",
+      "after": "        bool target_landing=native_caps.aerial_landing&&msid==ftCo_MS_LandingAirF;",
+      "disposition": "separate repeated-hit, landing, transport and observation capabilities"
+    }
+  ],
+  "limits": [
+    "CLI aliases retain historical limits; gameplay capabilities do not establish evidence.",
+    "Unnumbered historical guards remain subject to fighter/course separation."
+  ]
+}

@@ -48,6 +48,13 @@ class Test:
 
 
 TESTS = [
+    Test('fighter_structure', 'test_fighter_structure.py', compare=True,
+         note='setup isolation, shared assets, Pichu walking through111 and Mario fireball hit through165'),
+    Test('iteration', 'test_iteration_gate.py', compare=True, note='acknowledged DTM streaming, first failure and verified caching'),
+    Test('dtm_cases', 'test_dtm_cases.py', compare=True,
+         note='cold-boot intake/mapping contracts, raw 512-tick capacity and rejection checks'),
+    Test('validation_cases', 'test_validation_cases.py', compare=True, quick=True,
+         note='versioned contracts, retained adapters and source/build inventory'),
     Test('course_backend', 'test_integrated_course_backend.py', backend_dir=True, quick=True,
          note='cold backend vs success447/failure177 captures, bounded 176'),
     Test('course_replay', 'test_course_replay.py', rounds=True, compare=True, quick=True,

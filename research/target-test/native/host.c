@@ -1,4 +1,5 @@
 #include "host.h"
+NativeCapabilities native_caps = {.rng_observation_limit=4096, .item_observation_limit=16};
 bool native_integrated_start;
 bool native_integrated_tick;
 bool native_integrated_landing;
@@ -6,12 +7,6 @@ bool native_integrated_intro;
 bool native_integrated_input;
 bool native_integrated_target;
 bool native_integrated_fighter_hit;
-bool native_integrated_fighter_hit171;
-bool native_integrated_route188;
-bool native_integrated_route214;
-bool native_integrated_route315;
-bool native_integrated_route399;
-bool native_integrated_route447;
 bool native_integrated_course;
 bool native_integrated_failure;
 bool native_platform_numeric;
@@ -19,6 +14,8 @@ bool native_platform_numeric;
 #include <stdarg.h>
 #include <stdio.h>
 #include <stdlib.h>
+#include <string.h>
+#include <time.h>
 
 #include <sysdolphin/baselib/debug.h>
 #include <sysdolphin/baselib/dobj.h>
@@ -35,8 +32,39 @@ static void* allocations[4096];
 static size_t allocation_count;
 static unsigned proc_events[1024][3],proc_event_count,proc_completed;
 
+bool native_validation_stream;
+static unsigned validation_tick;
+static double stream_started,stream_native_seconds,stream_wait_seconds;
+static double stream_clock(void){struct timespec now;clock_gettime(CLOCK_MONOTONIC,&now);return now.tv_sec+now.tv_nsec/1e9;}
+void native_stream_begin(unsigned tick)
+{
+    validation_tick=tick;
+    if(native_validation_stream)stream_started=stream_clock();
+    if(native_validation_stream && tick==1) {
+        puts("{\"stream\":\"btt.native-stream.v1\",\"event\":\"startup\"}");
+        fflush(stdout);
+    }
+}
+void native_stream_end(unsigned tick, bool terminal, bool endpoint)
+{
+    if(!native_validation_stream)return;
+    printf("{\"stream\":\"btt.native-stream.v1\",\"event\":\"tick\",\"tick\":%u,\"terminal\":%s,\"endpoint\":%s,\"native_seconds\":%.9g,\"ack_wait_seconds\":%.9g}\n",tick,terminal?"true":"false",endpoint?"true":"false",stream_native_seconds+stream_clock()-stream_started,stream_wait_seconds);
+    fflush(stdout);
+    stream_native_seconds+=stream_clock()-stream_started;
+    double waiting=stream_clock();
+    char reply[32],expected[32];
+    snprintf(expected,sizeof(expected),"continue %u\n",tick);
+    if(!fgets(reply,sizeof(reply),stdin))native_fail("validation acknowledgment EOF");
+    stream_wait_seconds+=stream_clock()-waiting;
+    if(!strcmp(reply,"stop\n"))exit(0);
+    if(strcmp(reply,expected))native_fail("invalid validation acknowledgment");
+    if(endpoint){printf("{\"stream\":\"btt.native-stream.v1\",\"event\":\"end\",\"tick\":%u,\"native_seconds\":%.9g,\"ack_wait_seconds\":%.9g}\n",tick,stream_native_seconds,stream_wait_seconds);fflush(stdout);}
+}
 void native_fail(const char* message)
 {
+    if(native_validation_stream) {
+        printf("{\"stream\":\"btt.native-stream.v1\",\"event\":\"failure\",\"tick\":%u,\"unsupported\":%s}\n",validation_tick,strstr(message,"unsupported")?"true":"false");
+    }
     fflush(stdout);
     fprintf(stderr, "native: %s\n", message);
     if(native_integrated_tick&&proc_event_count>proc_completed){unsigned* e=proc_events[proc_event_count-1];fprintf(stderr,"native: active proc priority=%u plink=%u classifier=%u\n",e[0],e[1],e[2]);}
@@ -168,7 +196,7 @@ static unsigned startup_rng_seed[8192],startup_rng_kind[8192],startup_rng_count;
 void native_rng_draw_record(unsigned seed,unsigned kind)
 {
     if(!native_integrated_start)return;
-    if(startup_rng_count>=(native_integrated_route315?8192:4096))native_fail("RNG diagnostic storage exhausted");
+    if(startup_rng_count>=native_caps.rng_observation_limit)native_fail("RNG diagnostic storage exhausted");
     startup_rng_seed[startup_rng_count]=seed;startup_rng_kind[startup_rng_count++]=kind;
 }
 unsigned native_rng_draw_count(void){return startup_rng_count;}
@@ -177,3 +205,81 @@ unsigned native_rng_draw_kind(unsigned index){if(index>=startup_rng_count)native
 void native_proc_trace_before(HSD_GObj* gobj,unsigned priority){if(!native_integrated_tick)return;if(proc_event_count==1024)native_fail("procedure diagnostic storage exhausted");unsigned* e=proc_events[proc_event_count++];e[0]=priority;e[1]=gobj->p_link;e[2]=gobj->classifier;}
 void native_proc_trace_after(void){if(native_integrated_tick)++proc_completed;}
 void native_proc_trace_emit(void){if(proc_completed!=proc_event_count)native_fail("incomplete scheduler invocation");printf("{\"proc_order\":[");for(unsigned i=0;i<proc_event_count;++i)printf("%s[%u,%u,%u]",i?",":"",proc_events[i][0],proc_events[i][1],proc_events[i][2]);printf("]}\n");proc_event_count=proc_completed=0;}
+
+/* Read-only, selected gameplay diagnostics. No lazy matrix evaluation here. */
+#include <melee/ft/fighter.h>
+#include <melee/ft/types.h>
+static void* diagnostic_callbacks[3];
+void native_diagnostic_bind(void* anim,void* collpos,void* resolve)
+{diagnostic_callbacks[0]=anim;diagnostic_callbacks[1]=collpos;diagnostic_callbacks[2]=resolve;}
+static unsigned diagnostic_first,diagnostic_last,diagnostic_mask,diagnostic_ordinal;
+static bool diagnostic_configured;
+static const char* diagnostic_callback;
+static void diagnostic_config(void)
+{
+    if(diagnostic_configured)return;
+    diagnostic_configured=true;
+    const char* window=getenv("BTT_DIAGNOSTIC_WINDOW");
+    const char* mask=getenv("BTT_DIAGNOSTIC_MASK");
+    if(!window&&!mask)return;
+    char extra;
+    if(!window||!mask||sscanf(window,"%u:%u%c",&diagnostic_first,&diagnostic_last,&extra)!=2||
+       !diagnostic_first||diagnostic_last<diagnostic_first||diagnostic_last>10000||
+       sscanf(mask,"%u%c",&diagnostic_mask,&extra)!=1||!diagnostic_mask||diagnostic_mask>15)
+        native_fail("invalid diagnostic configuration");
+}
+static bool diagnostic_active(unsigned bit)
+{
+    diagnostic_config();
+    return (diagnostic_mask&bit)&&validation_tick>=diagnostic_first&&validation_tick<=diagnostic_last;
+}
+static void diagnostic_header(const char* family,const char* phase,const char* symbol)
+{
+    printf("{\"diagnostic\":\"btt.diagnostic-event.v1\",\"tick\":%u,\"ordinal\":%u,\"family\":\"%s\",\"phase\":\"%s\",\"symbol\":\"%s\"",
+           validation_tick,++diagnostic_ordinal,family,phase,symbol);
+}
+static void diagnostic_floats(const f32* values,unsigned count)
+{
+    printf("[");
+    for(unsigned i=0;i<count;++i){u32 bits;memcpy(&bits,&values[i],4);printf("%s\"%08x\"",i?",":"",bits);}
+    printf("]");
+}
+void native_diagnostic_proc(HSD_GObj* gobj,void* callback,bool after)
+{
+    const char* symbol=callback==diagnostic_callbacks[0]?"Fighter_procAnim":
+        callback==diagnostic_callbacks[1]?"Fighter_procCollPos":
+        callback==diagnostic_callbacks[2]?"Fighter_procCollResolve":NULL;
+    if(!symbol||!gobj||gobj->classifier!=4||gobj->p_link!=8)return;
+    Fighter* fp=gobj->user_data;
+    const char* phase=after?"exit":"entry";
+    if(!after)diagnostic_callback=symbol;
+    if(diagnostic_active(1)){
+        diagnostic_header("callbacks",phase,symbol);
+        printf(",\"entity\":\"fighter:%u\",\"action\":%d}\n",fp->player_idx,fp->motion_id);
+    }
+    if(diagnostic_active(2)&&callback!=diagnostic_callbacks[0]){
+        diagnostic_header("collision",phase,symbol);
+        printf(",\"entity\":\"fighter:%u\",\"action\":%d,\"position\":",fp->player_idx,fp->motion_id);
+        diagnostic_floats(&fp->cur_pos.x,3);printf(",\"velocity\":");diagnostic_floats(&fp->self_vel.x,3);
+        printf(",\"floor\":%d,\"flags\":%u,\"floor_flags\":%u,\"normal\":",fp->coll_data.floor.index,fp->coll_data.env_flags,fp->coll_data.floor.flags);
+        diagnostic_floats(&fp->coll_data.floor.normal.x,3);puts("}");
+    }
+    if(diagnostic_active(4)){
+        HSD_JObj* joint=gobj->hsd_obj;
+        if(!joint)native_fail("diagnostic fighter root missing");
+        diagnostic_header("joints",phase,symbol);
+        printf(",\"entity\":\"fighter:%u/root\",\"flags\":%u,\"rotation\":",fp->player_idx,joint->flags);
+        diagnostic_floats(&joint->rotate.x,4);printf(",\"scale\":");diagnostic_floats(&joint->scale.x,3);
+        printf(",\"translation\":");diagnostic_floats(&joint->translate.x,3);
+        printf(",\"matrix\":");diagnostic_floats(&joint->mtx[0][0],12);puts("}");
+    }
+    if(after)diagnostic_callback=NULL;
+}
+void native_diagnostic_rng(unsigned before,unsigned after,unsigned kind)
+{
+    if(!diagnostic_active(8))return;
+    diagnostic_header("rng","draw",kind==1?"HSD_Rand":"HSD_Randf");
+    printf(",\"entity\":\"shared_rng\",\"seed_before\":%u,\"seed_after\":%u,\"value\":",before,after);
+    if(kind==1)printf("%u",after>>16);else {f32 value=(f32)(after>>16)/65536;diagnostic_floats(&value,1);}
+    printf(",\"callback\":");if(diagnostic_callback)printf("\"%s\"",diagnostic_callback);else printf("null");puts("}");
+}

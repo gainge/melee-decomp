@@ -1,0 +1,126 @@
+{
+  "schema": "btt.phase1-checkpoint.v1",
+  "date": "2026-10-01",
+  "status": "passed",
+  "scope": "Phase 1 tooling: executable versioned JSON contracts, retained calibrated Pichu adapters and proactive source/build coverage inventory.",
+  "acceptance": {
+    "five_wire_contracts": true,
+    "retained_origin_not_relabelled": true,
+    "shared_success_failure_interface": true,
+    "legacy_comparison_categories_preserved": true,
+    "source_inventory_and_actionable_gaps": true,
+    "implementation_separate_from_evidence": true
+  },
+  "builds": {
+    "optimized": "build/native-phase1",
+    "asan_ubsan": "build/native-phase1-sanitize",
+    "built_from_current_tree": true,
+    "sanitizer_options": "ASAN_OPTIONS=detect_leaks=0; UBSAN_OPTIONS=print_stacktrace=1"
+  },
+  "checks": {
+    "gate_runs": [
+      {
+        "variant": "opt",
+        "test": "validation_cases",
+        "passed": true,
+        "report": "build/native-gate-runs/20261001-184247/opt-validation_cases.json"
+      },
+      {
+        "variant": "opt",
+        "test": "course_backend",
+        "passed": true,
+        "report": "build/native-gate-runs/20261001-184247/opt-course_backend.json"
+      },
+      {
+        "variant": "opt",
+        "test": "course_replay",
+        "passed": true,
+        "report": "build/native-gate-runs/20261001-184247/opt-course_replay.json"
+      },
+      {
+        "variant": "opt",
+        "test": "route447",
+        "passed": true,
+        "report": "build/native-gate-runs/20261001-184247/opt-route447.json"
+      },
+      {
+        "variant": "opt",
+        "test": "failure",
+        "passed": true,
+        "report": "build/native-gate-runs/20261001-184247/opt-failure.json"
+      },
+      {
+        "variant": "sanitize",
+        "test": "validation_cases",
+        "passed": true,
+        "report": "build/native-gate-runs/20261001-184247/sanitize-validation_cases.json"
+      },
+      {
+        "variant": "sanitize",
+        "test": "course_backend",
+        "passed": true,
+        "report": "build/native-gate-runs/20261001-184247/sanitize-course_backend.json"
+      },
+      {
+        "variant": "sanitize",
+        "test": "course_replay",
+        "passed": true,
+        "report": "build/native-gate-runs/20261001-184247/sanitize-course_replay.json"
+      },
+      {
+        "variant": "sanitize",
+        "test": "route447",
+        "passed": true,
+        "report": "build/native-gate-runs/20261001-184247/sanitize-route447.json"
+      },
+      {
+        "variant": "sanitize",
+        "test": "failure",
+        "passed": true,
+        "report": "build/native-gate-runs/20261001-184247/sanitize-failure.json"
+      }
+    ],
+    "gate_passed": 10,
+    "gate_total": 10,
+    "contract_unit_tests": 16,
+    "final_adapter_check": "build/phase1-validation-final.json",
+    "optimized_sanitized_stdout_equal": true,
+    "noncore_movement_mutation_rejected_at_tick": 150,
+    "malformed_output_and_missing_terminal_rejected": true,
+    "cli_run": "build/phase1-cli-failure/comparison.json",
+    "cli_export": "build/phase1-cli-export/case.json",
+    "inventory_regeneration_check": true,
+    "source_only_inventory": "build/phase1-source-inventory.json"
+  },
+  "inventory": {
+    "report": "build/phase1-pichu-inventory.json",
+    "worklist": "research/target-test/native/coverage/pichu.json",
+    "common_states": 341,
+    "pichu_states": 26,
+    "guard_call_sites": 887,
+    "work_items": 20,
+    "asset_dependencies": 11,
+    "unresolved_build_symbols": 1331,
+    "next_port_slices": [
+      "Ground neutral-special entry (state occupancy via landing is already observed).",
+      "Side special ground/air callbacks and charge transitions.",
+      "Up special direction/burst/collision and RNG paths.",
+      "Ground Thunder and later aerial Thunder loop/end/self-hit states."
+    ]
+  },
+  "commands": [
+    ".venv/bin/python -B research/target-test/native/build_skeleton.py --out build/native-phase1",
+    ".venv/bin/python -B research/target-test/native/build_skeleton.py --sanitize --out build/native-phase1-sanitize",
+    ".venv/bin/python -B research/target-test/native/gate.py --skip-build --build-dir build/native-phase1 --only validation_cases course_backend course_replay route447 failure --jobs 4",
+    ".venv/bin/python -B research/target-test/native/test_validation_cases.py --executable build/native-phase1/scene-start-probe --compare-executable build/native-phase1-sanitize/scene-start-probe --asset-root research/target-test/local/extracted/files --report build/phase1-validation-final.json",
+    ".venv/bin/python -B research/target-test/native/inventory_pichu.py --build-dir build/native-phase1 --with-cases --output build/phase1-pichu-inventory.json --check"
+  ],
+  "limits": [
+    "No new gameplay path or recording origin qualified. No Dolphin capture launched.",
+    "Detailed decoders still use historical test modules behind the adapter; their extraction is Phase 5.",
+    "Native execution remains cold and buffered. Streaming stop at divergence is Phase 4.",
+    "Common table presence, linked callback symbols and observed action IDs do not prove reachability or branch coverage.",
+    "Movement evidence ends446; detailed geometry is tick1 and85..180; later geometry and general matrix parity remain unverified.",
+    "Clock-origin schemas have structural tests only; savestate handoff is the next Phase 2 experiment."
+  ]
+}

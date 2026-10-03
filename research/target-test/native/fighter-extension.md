@@ -1,0 +1,119 @@
+# Fighter and course extension workflow
+
+Phase 5 implements a shared fighter/course backend and a bounded Mario port.
+The acceptance slice is continuous cold-boot gameplay through tick165, including
+Mario's first fireball target removal. Optimized and ASan/UBSan acceptance and
+the full 64-run regression gate pass. [phase5-checkpoint.json](phase5-checkpoint.json)
+records the accepted evidence. This is not a full Mario moveset or full-cast claim.
+
+## Boundaries and compatibility
+
+`definitions.py` owns the registered fighter/course identities. CSS selection,
+active internal fighter, costume, course and controller port are distinct.
+`build_setup.py` generates the executable's setup and asset registries from those
+definitions. Only normal Pichu and Mario Target Test pairings, costume0/P1, are
+registered. There is no transformation implementation or arbitrary cross-course
+support.
+
+`runtime_backend.py` supplies the same immutable startup/status/effect recipes to
+`CourseSession` and DTM validation. `BTTSET1` identifies all five setup coordinates
+before the typed startup payload. Unknown combinations fail before gameplay.
+`CourseSession(..., setup=setup_for('pichu'))` is equivalent to omitting `setup`.
+Existing replay bounds, normalized input restrictions and token semantics remain.
+Raw four-port DTM transport stays separate from normalized replay input.
+
+Asset preparation and replay provenance include the selected setup. Legacy probe
+CLIs and unwrapped Pichu packages remain readable. Pichu's component and legacy
+startup payloads remain byte-identical. Historical test entrypoints delegate to
+`retained_*` modules, which own fixture loading and assertions; production
+comparison does not import test modules.
+
+The runtime uses semantic `NativeCapabilities`, with separate controls for attacks,
+articles, command resumption, completion, input transport and observations.
+Route-number variables exist only inside the legacy CLI adapter. The migration
+ledger in `coverage/phase5-guard-audit.json` records the old and replacement guard
+text; its line numbers describe the pre-edit files. Capability presence is not a
+coverage disposition. Unsupported reached branches still fail explicitly.
+
+## Shared code and fighter-specific data
+
+The integrated loaders use actual archive topology and counts: Mario has61
+joints,303 motion rows and two idle choices; Pichu has46 joints,320 rows and three
+choices. The same motion decoder and original animation, blend, input, movement,
+IK and collision routines execute both fighters. Fixture assertions retained for
+Pichu are conditional on that fighter, not imposed on Mario's assets.
+
+`prepare_stage.py` and `course.c` decode course geometry, map trees, animation,
+spline references and collision bindings. `BTTCOR2` carries semantic mapping and
+stage parameter offsets; `BTTSTG5` uses the integrated course graph without the
+legacy Pichu moving-model section. Legacy Pichu payloads remain supported. Stage
+behavior dispatches to the original `grtmario.c` or `grtpichu.c` callbacks.
+
+Fighter lifecycle and special-action callbacks come from the selected fighter's
+source. `projectile_mario.c` converts Mario's fireball article to host types and
+feeds the shared original item runtime. Its movement, terrain bounce, damage,
+target removal and retirement use source callbacks. Cape registration does not
+implement cape behavior. Common effects and Mario particle bank1 retain original
+scripts where they consume shared RNG. Drawing-only models/materials and audio
+output are omitted at checked boundaries; sound-selection RNG remains intact.
+
+## Qualify and validate a recording
+
+Use recording storage and the same `validate_case.py` commands for both fighters.
+New capture requests use `btt.capture-request.v2`, pin an expected setup, and
+archive the definition/clock recipe by hash. Old v1 Pichu requests retain their
+meaning. The immutable `dtm-gameplay-v4` runner verifies observed setup against
+the request. Preserve old runners/captures; use the stable launcher with `-Plan`
+first, serial captures and fresh output destinations.
+
+The clock injector compensates for marth_boot's measured tick offset. Intake
+recognizes that recipe and historical profile clocks, rejects ambiguity, and
+still treats character selection as a prediction until replay. The Mario movie's
+clock is1790713927; its original bytes are preserved.
+
+The supplied Mario recording has a qualified full reference: terminal scene
+tick875,750 timer frames,12.50 seconds. Native acceptance ends at165: fireball
+creation at142, target count10→9 and fireball retirement at165. Required fields
+include bit-exact fighter and entity state, input, RNG, floor summaries, course
+identity and timers. Native damage-log observation attributes6 damage to Mario's
+fireball and target slot200. Detailed contact geometry is native-only evidence;
+it is not independently qualified by the core Dolphin capture.
+
+```sh
+.venv/bin/python -B research/target-test/native/validate_case.py run --case-file research/target-test/local/phase5/mario-through165-case/case.json --build-dir build/native-phase5 --asset-root research/target-test/local/extracted/files --output build/mario-validation-new
+.venv/bin/python -B research/target-test/native/validate_case.py inspect --report build/mario-validation-new/comparison.json
+```
+
+## Port the next slice
+
+1. Add or review its definition and source motion table. Keep course behavior in
+   its definition and original stage callbacks; reuse the simulation loop.
+2. Decode assets with shared converters and typed host boundaries. Audit every
+   pointer, graph, count, flag word and bytecode operation before extending an
+   accepted format. Reject unsupported features rather than substituting another
+   fighter's data. Add compatibility evidence for existing payloads.
+3. Port lifecycle callbacks, scripts and reached source dependencies. Distinguish
+   article registration from implemented creation, movement, collision and
+   retirement. Keep gameplay and shared RNG effects; omit display/audio output.
+4. Use a qualified case and cached first-divergence reports to expand a continuous
+   prefix. Request targeted Dolphin evidence only for a concrete discrepancy or
+   missing field. Record implementation and evidence status separately.
+5. Add the slice to `fighter_structure` or another appropriate behavioral gate.
+   Require optimized and ASan/UBSan parity and relevant existing regressions.
+   Preserve unsupported branches and state the exact conditions exercised.
+
+```sh
+.venv/bin/python -B research/target-test/native/prepare_fighter.py --root research/target-test/local/extracted/files --fighter mario --output build/mario-fighter-component.btt
+.venv/bin/python -B research/target-test/native/fighter_inventory.py --fighter mario --with-cases --output build/mario-inventory-new.json
+.venv/bin/python -B research/target-test/native/gate.py --only fighter_structure iteration dtm_cases validation_cases course_backend course_replay course_search route447 failure
+```
+
+`fighter_structure` checks setup rejection, shared asset preparation, both Pichu
+walking prefixes through111, and Mario through165, including native fireball-hit
+attribution. It retains per-case comparison reports and raw native observations.
+The full gate also protects historical component boundaries and retained routes.
+
+Pichu's last full-recording frontier is tick112 at `mpColl_8004A678_Floor`, after
+strict parity through111. Mario's later cape and other moves, new setups,
+transformations and unobserved branches remain future work. A matched finite
+prefix does not establish general trajectory or full-moveset coverage.

@@ -6,10 +6,10 @@
 #include <sysdolphin/baselib/objalloc.h>
 #include <melee/ef/efdata.h>
 static EF_EffectDesc native_target_effect_models[26];
-static HSD_Joint native_effect_joints[4][7];
-static HSD_AnimJoint native_effect_anims[4][7];
-static HSD_AObjDesc native_effect_aobjs[4][7];
-static HSD_FObjDesc native_effect_fobjs[4][32];
+static HSD_Joint native_effect_joints[6][8];
+static HSD_AnimJoint native_effect_anims[6][8];
+static HSD_AObjDesc native_effect_aobjs[6][8];
+static HSD_FObjDesc native_effect_fobjs[6][32];
 bool native_failure_particle_stream(const u8* stream,int link)
 {
     static const unsigned ids[]={212,213,214,215,216,217,222,223,224};
@@ -98,7 +98,8 @@ static void native_effect_model(unsigned index,unsigned slot,unsigned count,
         joint->rotation=(Vec3){native_effect_scalar(off+20),native_effect_scalar(off+24),native_effect_scalar(off+28)};joint->scale=(Vec3){native_effect_scalar(off+32),native_effect_scalar(off+36),native_effect_scalar(off+40)};joint->position=(Vec3){native_effect_scalar(off+44),native_effect_scalar(off+48),native_effect_scalar(off+52)};
         off=anim_offsets[i];HSD_AnimJoint* anim=&native_effect_anims[slot][i];
         int achild=native_effect_node(be32(effect_body+off),anim_offsets,count),anext=native_effect_node(be32(effect_body+off+4),anim_offsets,count);
-        if(achild!=child||anext!=next||be32(effect_body+off+12)||be32(effect_body+off+16))native_fail("unsupported target effect animation graph");
+        if(achild!=child||anext!=next||be32(effect_body+off+12)||be32(effect_body+off+16)>1)native_fail("unsupported target effect animation graph");
+        anim->flags=be32(effect_body+off+16);
         anim->child=child<0?NULL:&native_effect_anims[slot][child];anim->next=next<0?NULL:&native_effect_anims[slot][next];
         unsigned aoff=be32(effect_body+off+8);if(!aoff)continue;
         if(aoff>1316768-16||be32(effect_body+aoff)||native_effect_scalar(aoff+4)!=duration||be32(effect_body+aoff+12))native_fail("unsupported target effect AObj");
@@ -174,7 +175,7 @@ static void native_normal_effect_prepare(void)
 }
 bool native_thunder_particle_stream(const u8* stream)
 {
-    if(!native_integrated_route447)return false;
+    if(!native_caps.thunder)return false;
     for(unsigned i=588;i<=591;++i)if(commands[i]&&stream==commands[i]->cmdList)return true;
     return false;
 }
@@ -258,6 +259,29 @@ static void native_failure_effect_prepare(void)
     static const unsigned anim_offsets[]={1198672,1198692,1198712,1198732,1198752,1198772};
     native_effect_model(25,1,6,joint_offsets,anim_offsets,1199332,0,50.099998474121094f,50.f,22);
 }
+/* Mario's common landing puff: retain channel40 generator10 and its RNG. */
+static void native_mario_landing_effect_prepare(void)
+{
+    static const unsigned joints[]={1157256,1157320,1157384,1157448,1157512,1157576,1157640,1157704};
+    static const unsigned anims[]={1158688,1158708,1158728,1158748,1158768,1158788,1158808,1158828};
+    native_effect_model(24,4,8,joints,anims,1159464,0,12.f,12.f,24);
+    static const unsigned cast_joints[]={1163272,1163336},cast_anims[]={1163600,1163620};
+    native_effect_model(17,5,2,cast_joints,cast_anims,1163736,1163768,16.f,16.f,5);
+    static const unsigned ids[]={10,20,21,22,23,24,63,64,263,264,265,272};
+    for(unsigned i=0;i<ARRAY_SIZE(ids);++i){
+        unsigned index=ids[i],offset=1024+be32(effect_body+1036+4*index);
+        unsigned end=1024+be32(effect_body+1040+4*index);
+        if(offset>1316768-60||end>1316768||end<offset+60)native_fail("invalid common movement particle bounds");
+        u8* memory=HSD_MemAlloc(end-offset);memcpy(memory,effect_body+offset,end-offset);
+        HSD_PSCmdList* desc=(void*)memory;
+        desc->type=be16(effect_body+offset);desc->texGroup=be16(effect_body+offset+2);
+        desc->genLife=be16(effect_body+offset+4);desc->life=be16(effect_body+offset+6);
+        desc->kind=be32(effect_body+offset+8)|0x08000000;
+        for(unsigned field=12;field<60;field+=4){u32 word=be32(effect_body+offset+field);memcpy(memory+field,&word,4);if(!isfinite(*(float*)(memory+field)))native_fail("nonfinite common particle attribute");}
+        if((desc->type && !(index==24&&desc->type==5))||desc->texGroup>=ARRAY_SIZE(textures)||!textures[desc->texGroup])native_fail("unsupported movement particle texture/type");
+        commands[index]=desc;
+    }
+}
 static void native_target_effect_prepare(void)
 {
     static const unsigned generators[]={7,8,9,12,13,14,15,16,17,18,19,94,332,476,477,478,479,480,481,482,483,484};
@@ -335,8 +359,9 @@ static void native_target_effect_prepare(void)
     static const unsigned anim_offsets[]={1131928,1131948,1131968,1131988,1132008,1132028,1132048};
     native_effect_model(5,0,7,joint_offsets,anim_offsets,1132952,0,20.f,60.f,23);
     if(native_integrated_failure)native_failure_effect_prepare();
-    if(native_integrated_route214)native_normal_effect_prepare();
-    if(native_integrated_route447)native_thunder_effect_prepare();
+    if(native_caps.normal_effect_rng)native_normal_effect_prepare();
+    if(native_caps.thunder)native_thunder_effect_prepare();
+    if(native_setup.fighter==Ft_Kind_Mario)native_mario_landing_effect_prepare();
     efAsync_DatEntries[0].data=native_target_effect_models;
     HSD_ObjAllocInit(&efLib_AllocData,sizeof(EF_Effect),4);
     HSD_JObjSetDPtclCallback(efLib_Cb_DPtcl);

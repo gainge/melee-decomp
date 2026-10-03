@@ -7,7 +7,7 @@ import re
 
 FUNCTIONS = {
     'mtx.c': ['C_MTXIdentity', 'C_MTXCopy', 'C_MTXConcat', 'C_MTXScale',
-              'C_MTXQuat', 'C_MTXRotAxisRad'],
+              'C_MTXQuat', 'C_MTXRotAxisRad', 'C_MTXRotTrig', 'C_MTXTranspose'],
     'vec.c': ['C_VECAdd', 'C_VECSubtract', 'C_VECScale', 'C_VECNormalize',
               'C_VECDotProduct', 'C_VECCrossProduct', 'C_VECSquareMag', 'C_VECMag'],
     'mtxvec.c': ['C_MTXMultVec'],
@@ -78,6 +78,7 @@ def generate(root, output):
         source = (root / path).read_text()
         for name in names:
             body, line = definition(source, name)
+            if name=='C_MTXRotTrig': body=body.replace('FALSE','0')
             if name=='C_MTXConcat':
                 # Original PSMTXConcat80342204: x multiply, y/z fused
                 # additions, then Unit01*[translation] for the last pair.
@@ -126,6 +127,9 @@ def generate(root, output):
 }'''
                 line=27
             chunks.extend([f'#line {line} "{path}"', body])
+    path='libs/dolphin/src/dolphin/mtx/mtx.c'
+    body,line=definition((root/path).read_text(),'MTXRotRad')
+    chunks.extend(['f32 native_msl_sinf(f32),native_msl_cosf(f32);', '#define sinf native_msl_sinf', '#define cosf native_msl_cosf', f'#line {line} "{path}"',body])
     # The SDK has no C alternative for this assembly-only primitive.
     chunks += ['#line 1 "native_translation_matrix"',
                'void PSMTXTrans(Mtx m, f32 x, f32 y, f32 z) {',

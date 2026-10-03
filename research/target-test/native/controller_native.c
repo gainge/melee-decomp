@@ -11,9 +11,14 @@ PadLibData HSD_PadLibData;
 extern void native_controller_condition(HSD_PadStatus*);
 static ControllerRecord records[256];
 static unsigned count,cursor,previous,button,current_tick;
+static bool raw_mode;
+void native_raw_prepare(FILE*,unsigned);
+void native_raw_step(unsigned);
 static float axes[6];
 void native_controller_prepare(const char* path,unsigned ticks){
     FILE* f=fopen(path,"rb");if(!f)native_fail("controller timeline open failed");
+    unsigned char magic[8];if(fread(magic,1,8,f)!=8)native_fail("short controller header");rewind(f);
+    if(!memcmp(magic,"BTTRAW1\0",8)){raw_mode=true;native_raw_prepare(f,ticks);fclose(f);return;}
     if(fseek(f,0,SEEK_END))native_fail("controller timeline seek failed");long length=ftell(f);rewind(f);
     if(length<12||length>12+256*36)native_fail("invalid controller timeline size");
     unsigned char* data=HSD_MemAlloc(length);if(fread(data,1,length,f)!=(size_t)length)native_fail("controller timeline read failed");fclose(f);
@@ -24,7 +29,7 @@ void native_controller_prepare(const char* path,unsigned ticks){
         if(!r->tick||r->tick>ticks||(i&&r->tick<=records[i-1].tick))native_fail("invalid controller timeline tick order");
         if(r->port!=0)native_fail("unsupported controller timeline port");
         unsigned allowed_buttons=native_integrated_target?(HSD_PAD_X|HSD_PAD_Y|HSD_PAD_B|HSD_PAD_A):HSD_PAD_X;
-        if(native_integrated_fighter_hit171)allowed_buttons|=HSD_PAD_R;
+        if(native_caps.legacy_shoulder_input)allowed_buttons|=HSD_PAD_R;
         if(r->buttons&~allowed_buttons)native_fail("unsupported controller timeline buttons");
         for(unsigned j=0;j<6;++j){unsigned bits=read_u32(&p,end);memcpy(&r->axes[j],&bits,4);if(!isfinite(r->axes[j])||(!native_integrated_target?r->axes[j]!=0.f:(j>=2?r->axes[j]!=0.f:fabsf(r->axes[j])>1.f)))native_fail("unsupported controller timeline analog input");}
         if(native_integrated_course){
@@ -40,6 +45,7 @@ void native_controller_prepare(const char* path,unsigned ticks){
     }
 }
 void native_controller_step(unsigned tick){
+    if(raw_mode){native_raw_step(tick);cursor=tick;return;}
     if(tick!=current_tick+1)native_fail("nonsequential controller timeline step");current_tick=tick;
     while(cursor<count&&records[cursor].tick==tick){button=records[cursor].buttons;memcpy(axes,records[cursor].axes,sizeof(axes));++cursor;}
     HSD_PadStatus* game=&HSD_PadGameStatus[0];HSD_PadStatus* copy=&HSD_PadCopyStatus[0];
@@ -49,7 +55,7 @@ void native_controller_step(unsigned tick){
         HSD_PadLibData.adc_type=0;HSD_PadLibData.adc_th=30;HSD_PadLibData.adc_angle=0;HSD_PadLibData.scale_stick=80;HSD_PadLibData.scale_analogLR=140;HSD_PadLibData.scale_analogAB=255;
         float x=axes[0]*80.f,y=axes[1]*80.f;
         if(x!=(int)x||y!=(int)y||
-           (x&&y&&!(native_integrated_route214&&x==51.f&&y==61.f)))
+           (x&&y&&!(native_caps.legacy_diagonal_input&&x==51.f&&y==61.f)))
             native_fail("unsupported controller stick quantization/direction");
         game->stickX=(int)x;game->stickY=(int)y;
         native_controller_condition(game);

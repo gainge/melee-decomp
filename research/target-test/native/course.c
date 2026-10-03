@@ -1,6 +1,8 @@
 /* Typed 64-bit GrTPc archive adapter for original target-stage initialization.
  * The archive body remains provenance/stream storage, never a host pointer tree. */
 #include "host.h"
+#include "runtime_setup.h"
+#include <sysdolphin/baselib/spline.h>
 #include "projectile_native.h"
 #include "package.h"
 #include <stdio.h>
@@ -50,19 +52,25 @@ void mpLib_800587FC(HSD_GObj*);
 u64 native_startup_tick_period_value(void);
 static const unsigned char *body, *relocs;
 static unsigned body_size, reloc_count, map_head;
-static HSD_Joint models[3][32];
-static unsigned model_count[3], model_offsets[3][32];
-static HSD_AnimJoint animations[3][32];
-static HSD_AObjDesc aobjs[3][32];
+enum { COURSE_MODELS=3, COURSE_TREE_LIMIT=128, COURSE_REF_MODEL=3 };
+static HSD_Joint models[4][COURSE_TREE_LIMIT];
+static unsigned model_count[4], model_offsets[4][COURSE_TREE_LIMIT];
+static HSD_AnimJoint animations[3][COURSE_TREE_LIMIT];
+static HSD_AObjDesc aobjs[3][COURSE_TREE_LIMIT];
 static HSD_FObjDesc tracks[3][64];
-static unsigned anim_count[3], anim_offsets[3][32], track_count[3], display_count;
+static unsigned anim_count[3], anim_offsets[3][COURSE_TREE_LIMIT], track_count[3], display_count;
 static HSD_AnimJoint* animation_tables[3][1];
 static HSD_MatAnimJoint matanims[32];
 static HSD_MatAnimJoint* matanim_table[1];
 static unsigned matanim_count;
 static unsigned matanim_offsets[32];
 static unsigned char loop_flags[3];
-static GrJoint bindings[10];
+static GrJoint bindings[3][256];
+static unsigned mapping_models[2], yaku_offset;
+static HSD_Spline splines[16];
+static Vec3 spline_points[16][256];
+static float spline_lengths[16][256];
+static unsigned spline_count;
 static struct { void* joint; s16* pairs; s32 pair_count; } mappings[2];
 static s16 semantic_pairs[2][42];
 static struct UnkStageDat_x8_t objects[3];
@@ -129,7 +137,7 @@ static float scalar(unsigned slot)
 static HSD_Joint* model(unsigned id, unsigned offset)
 {
     if (offset == UINT32_MAX) return NULL;
-    if (model_count[id] >= 32) native_fail("course model exceeds joint bound");
+    if (model_count[id] >= COURSE_TREE_LIMIT) native_fail("course model exceeds joint bound");
     for (unsigned i = 0; i < model_count[id]; ++i)
         if (model_offsets[id][i] == offset)
             native_fail("cyclic course model descriptor");
@@ -141,9 +149,30 @@ static HSD_Joint* model(unsigned id, unsigned offset)
         ptr(offset + 60, false) != UINT32_MAX)
         native_fail("unsupported course joint class/RObj/bind descriptor");
     joint->flags = word(offset + 4);
-    if (joint->flags & (JOBJ_INSTANCE | JOBJ_SPLINE))
-        native_fail("unsupported course instance/spline joint");
-    if (ptr(offset + 16, false) != UINT32_MAX) ++display_count;
+    if (joint->flags & (JOBJ_INSTANCE | JOBJ_PTCL))
+        native_fail("unsupported course instance/particle joint");
+    if(joint->flags & JOBJ_SPLINE){
+        unsigned at=ptr(offset+16,true),n=spline_count++;
+        if(n>=16)native_fail("excessive course spline references");
+        span(at,24);
+        HSD_Spline* spline=&splines[n];
+        spline->type=span(at,1)[0];spline->numcv=(s16)be16(span(at+2,2));
+        if(spline->type!=0 || spline->numcv<2 || spline->numcv>256 ||
+           ptr(at+20,false)!=UINT32_MAX)native_fail("unsupported course spline representation");
+        spline->tension=scalar(at+4);spline->totalLength=scalar(at+12);
+        if(spline->totalLength<=0.f)native_fail("invalid course spline length");
+        unsigned cv=ptr(at+8,true),lengths=ptr(at+16,true);
+        spline->cv=spline_points[n];spline->segLength=spline_lengths[n];
+        for(unsigned k=0;k<spline->numcv;++k){
+            spline->cv[k]=(Vec3){scalar(cv+12*k),scalar(cv+12*k+4),scalar(cv+12*k+8)};
+            spline->segLength[k]=scalar(lengths+4*k);
+            if(spline->segLength[k]<0.f || spline->segLength[k]>1.f ||
+               (k&&spline->segLength[k]<spline->segLength[k-1]))native_fail("invalid course spline parameter table");
+        }
+        if(spline->segLength[0]!=0.f||spline->segLength[spline->numcv-1]!=1.f)
+            native_fail("invalid course spline endpoints");
+        joint->u.spline=spline;
+    }else if (ptr(offset + 16, false) != UINT32_MAX) ++display_count;
     joint->rotation = (Vec3){scalar(offset+20),scalar(offset+24),scalar(offset+28)};
     joint->scale = (Vec3){scalar(offset+32),scalar(offset+36),scalar(offset+40)};
     joint->position = (Vec3){scalar(offset+44),scalar(offset+48),scalar(offset+52)};
@@ -171,8 +200,14 @@ static HSD_AnimJoint* animation(unsigned id, unsigned offset)
         anim->aobjdesc = desc;
         desc->flags = word(a);
         desc->end_frame = scalar(a + 4);
-        if (desc->end_frame <= 0 || desc->end_frame > 10000 || word(a + 12))
+        if (desc->end_frame <= 0 || desc->end_frame > 10000)
             native_fail("unsupported course AObj duration/ID");
+        unsigned reference=ptr(a+12,false);
+        if(reference!=UINT32_MAX){
+            for(unsigned owner=0;owner<4;++owner)for(unsigned j=0;j<model_count[owner];++j)
+                if(model_offsets[owner][j]==reference)desc->obj_id=&models[owner][j];
+            if(!desc->obj_id)desc->obj_id=model(COURSE_REF_MODEL,reference);
+        }
         unsigned f = ptr(a + 8, false);
         HSD_FObjDesc** tail = &desc->fobjdesc;
         while (f != UINT32_MAX) {
@@ -216,12 +251,16 @@ static HSD_MatAnimJoint* material(unsigned offset)
 void native_course_package(const unsigned char** cursor, const unsigned char* end)
 {
     const unsigned char* p=*cursor;
-    if ((size_t)(end-p)<28 || memcmp(p,"BTTCOR1\0",8))
+    bool extended=(size_t)(end-p)>=8&&!memcmp(p,"BTTCOR2\0",8);
+    if ((size_t)(end-p)<28 || (!extended&&memcmp(p,"BTTCOR1\0",8)))
         native_fail("invalid course archive footer");
     p+=8;map_head=read_u32(&p,end);body_size=read_u32(&p,end);
     reloc_count=read_u32(&p,end);
     unsigned param_offset=read_u32(&p,end),items_offset=read_u32(&p,end);
-    if (map_head!=416 || body_size!=198080 || reloc_count>8192 ||
+    unsigned ald_offset=extended?read_u32(&p,end):67944;
+    yaku_offset=extended?read_u32(&p,end):67912;
+    if ((!extended&&(map_head!=416||body_size!=198080)) ||
+        body_size<16 || body_size>4*1024*1024 || map_head>body_size-16 || reloc_count>8192 ||
         (size_t)(end-p)<body_size+4*reloc_count)
         native_fail("unsupported course archive layout");
     /* Package relocation words are LE; normalize a bounded BE lookup copy. */
@@ -239,12 +278,10 @@ void native_course_package(const unsigned char** cursor, const unsigned char* en
     unsigned mapping_offset=ptr(map_head,true),object_offset=ptr(map_head+8,true);
     if(word(map_head+4)!=2 || word(map_head+12)!=3)
         native_fail("course mapping/object counts changed");
+    for(unsigned id=0;id<3;++id)objects[id].joint=model(id,ptr(object_offset+52*id,true));
     for(unsigned id=0;id<3;++id) {
         unsigned row=object_offset+52*id;
         span(row,52);
-        objects[id].joint=model(id,ptr(row,true));
-        if(model_count[id]!=(unsigned[]){8,7,21}[id])
-            native_fail("course model joint count changed");
         unsigned table=ptr(row+4,false);
         if(table!=UINT32_MAX) {
             objects[id].anims=animation_tables[id];
@@ -273,14 +310,14 @@ void native_course_package(const unsigned char** cursor, const unsigned char* en
         /* x10/x18/x1C are presentation descriptors; original callback flags
          * take no camera branch. Keep their raw provenance in body, not pointers. */
         unsigned list=ptr(row+32,false),count=word(row+36);
-        if(count!=(id==2?10u:0u)) native_fail("course collision binding count changed");
+        if(count>256 || (count&&list==UINT32_MAX)) native_fail("invalid course collision binding count");
         objects[id].unk24=count;
         if(count) {
-            objects[id].unk20=bindings;
+            objects[id].unk20=bindings[id];
             for(unsigned j=0;j<count;++j) {
                 const unsigned char* entry=span(list+6*j,6);
-                bindings[j]=(GrJoint){(s16)be16(entry),(s16)be16(entry+2),(s16)be16(entry+4)};
-                if(bindings[j].x!=j || bindings[j].y!=-1 || bindings[j].z!=j+1)
+                bindings[id][j]=(GrJoint){(s16)be16(entry),(s16)be16(entry+2),(s16)be16(entry+4)};
+                if(bindings[id][j].x<0 || bindings[id][j].x>=256 || bindings[id][j].y!=-1 || bindings[id][j].z<0 || bindings[id][j].z>=model_count[id])
                     native_fail("invalid course collision joint mapping");
             }
         }
@@ -294,9 +331,12 @@ void native_course_package(const unsigned char** cursor, const unsigned char* en
     unsigned seen[261]={0};
     for(unsigned m=0;m<2;++m) {
         unsigned row=mapping_offset+12*m,root=ptr(row,true),pairs=ptr(row+4,true);
-        unsigned count=word(row+8),id=m?0:2;
-        if(root!=model_offsets[id][0] || count!=(m?7u:10u))
+        unsigned count=word(row+8),id=0;
+        while(id<3&&root!=model_offsets[id][0])++id;
+        if(id==3 || !count || count>21 ||
+           (!extended&&(id!=(m?0u:2u)||count!=(m?7u:10u))))
             native_fail("course semantic mapping root/count changed");
+        mapping_models[m]=id;
         mappings[m].joint=&models[id][0];mappings[m].pairs=semantic_pairs[m];
         mappings[m].pair_count=count;
         for(unsigned j=0;j<count;++j) {
@@ -304,13 +344,10 @@ void native_course_package(const unsigned char** cursor, const unsigned char* en
             unsigned index=be16(pair),slot=be16(pair+2);
             if(index>=model_count[id] || slot>=261 || seen[slot]++)
                 native_fail("invalid course semantic joint mapping");
-            if((!m && (index!=11+j || slot!=199+j)) ||
-               (m && (index!=1+j || slot!=(unsigned[]){148,149,150,151,152,0,4}[j])))
-                native_fail("course semantic mapping identity changed");
             semantic_pairs[m][2*j]=index;semantic_pairs[m][2*j+1]=slot;
         }
     }
-    if(param_offset!=67684 || scalar(param_offset)!=1.f || items_offset!=67904)
+    if(scalar(param_offset)<=0.f)
         native_fail("course parameter/itemdata identity changed");
     param.y=scalar(param_offset);
     /* Prefix scalar offsets stay unchanged on 64-bit hosts; the pointer,
@@ -325,7 +362,7 @@ void native_course_package(const unsigned char** cursor, const unsigned char* en
     if(word(param_offset+0x4C)>1)native_fail("invalid GroundParam fixed-camera flag");
     param.x4C_fixed_cam=word(param_offset+0x4C)!=0;
     unsigned stage_param=ptr(param_offset+0xB0,true);
-    if(stage_param!=67584 || word(param_offset+0xB4)!=1 || word(stage_param)!=0x31)
+    if(word(param_offset+0xB4)!=1 || word(stage_param)!=native_course_assets()->external_kind)
         native_fail("invalid GrTPc StageParam identity/count");
     for(unsigned off=0;off<0x14;off+=4) {
         unsigned bits=word(stage_param+off);memcpy((unsigned char*)&source_stage_param+off,&bits,4);
@@ -338,14 +375,14 @@ void native_course_package(const unsigned char** cursor, const unsigned char* en
     for(unsigned i=0;i<sizeof((unsigned[]){0,0x18,0x1C,0x20,0x24,0x28,0x3C,0x40,0x44,0x48,0x50,0x54,0x58,0x5C,0x60,0x64})/4;++i)
         (void)scalar(param_offset+(unsigned[]){0,0x18,0x1C,0x20,0x24,0x28,0x3C,0x40,0x44,0x48,0x50,0x54,0x58,0x5C,0x60,0x64}[i]);
     unsigned record=ptr(items_offset,true);
-    if(record!=70688 || word(record)!=It_Kind_Mato ||
-        ptr(record+4,true)!=70664 || ptr(items_offset+4,false)!=UINT32_MAX)
+    if(word(record)!=It_Kind_Mato || ptr(items_offset+4,false)!=UINT32_MAX ||
+       (!extended&&(record!=70688||ptr(record+4,true)!=70664)))
         native_fail("course Mato article identity changed");
     item.unk0=word(record);items[0]=&item;
-    unsigned attr=ptr(70664,true),special=ptr(70668,true),hurtlist=ptr(70672,true);
-    unsigned states=ptr(70676,true),desc=ptr(70680,true);
-    if(attr!=70400 || special!=70552 || hurtlist!=70624 || states!=70632 ||
-       desc!=70608 || ptr(70684,false)!=UINT32_MAX)
+    unsigned article=ptr(record+4,true);
+    unsigned attr=ptr(article,true),special=ptr(article+4,true),hurtlist=ptr(article+8,true);
+    unsigned states=ptr(article+12,true),desc=ptr(article+16,true);
+    if(ptr(article+20,false)!=UINT32_MAX)
         native_fail("unsupported Mato Article descriptor pointers");
     _Static_assert(sizeof(ItemAttr)==0x84,"ItemAttr scalar layout changed");
     for(unsigned i=4;i<sizeof(mato_attr);i+=4) {
@@ -369,7 +406,7 @@ void native_course_package(const unsigned char** cursor, const unsigned char* en
        mato_attr.x40.bottom>mato_attr.x40.top)
         native_fail("invalid Mato ECB extents");
     unsigned joint=ptr(desc,true);
-    if(joint!=70312 || word(desc+4) || word(desc+8) || word(desc+12) ||
+    if(word(desc+4) || word(desc+8) || word(desc+12) ||
        ptr(joint+8,false)!=UINT32_MAX || ptr(joint+12,false)!=UINT32_MAX ||
        ptr(joint+56,false)!=UINT32_MAX || ptr(joint+60,false)!=UINT32_MAX || word(joint))
         native_fail("unsupported Mato model/bone descriptor");
@@ -385,7 +422,7 @@ void native_course_package(const unsigned char** cursor, const unsigned char* en
     mato_model.x0_joint=&mato_joint;
     if(word(hurtlist)!=1)native_fail("invalid Mato hurt capsule count");
     unsigned hurt=ptr(hurtlist+4,true);
-    if(hurt!=70572 || word(hurt))native_fail("invalid Mato hurt capsule bone");
+    if(word(hurt))native_fail("invalid Mato hurt capsule bone");
     mato_hurt.bone_id=word(hurt);
     mato_hurt.a_offset=(Vec3){scalar(hurt+4),scalar(hurt+8),scalar(hurt+12)};
     mato_hurt.b_offset=(Vec3){scalar(hurt+16),scalar(hurt+20),scalar(hurt+24)};
@@ -402,9 +439,9 @@ void native_course_package(const unsigned char** cursor, const unsigned char* en
     native_item_common_package(cursor,end);
     map_data.unk0=mappings;map_data.unk4=2;map_data.unk8=objects;map_data.unkC=3;
     archive.unk4=&map_data;ready=true;
-    if(ptr(67944,false)!=UINT32_MAX || ptr(67948,true)!=67916 || ptr(67952,false)!=UINT32_MAX || word(67912))
+    if(ptr(ald_offset,false)!=UINT32_MAX || ptr(ald_offset+8,false)!=UINT32_MAX || word(yaku_offset))
         native_fail("unsupported GrTPc ALDYakuAll/yakumono metadata");
-    source_ald_yaku[1]=(void*)span(67916,28);
+    source_ald_yaku[1]=(void*)span(ptr(ald_offset+4,true),28);
 }
 UnkArchiveStruct* grDatFiles_GetArchive(void)
 {
@@ -427,13 +464,13 @@ void* native_course_archive_public(HSD_Archive* archive,const char* name)
     if(!strcmp(name,"grGroundParam"))return &param;
     if(!strcmp(name,"itemdata"))return items;
     if(!strcmp(name,"ALDYakuAll"))return source_ald_yaku;
-    if(!strcmp(name,"yakumono_param"))return (void*)span(67912,4);
+    if(!strcmp(name,"yakumono_param"))return (void*)span(yaku_offset,4);
     if(!strcmp(name,"map_ptcl") || !strcmp(name,"map_texg") || !strcmp(name,"map_plit") || !strcmp(name,"quake_model_set"))return NULL;
     native_fail("unsupported course public symbol");
 }
 bool lbArchive_800171CC(HSD_Archive** output,const char* filename,void* symbols,...)
 {
-    if(!native_integrated_start || !ready || !output || strcmp(filename,"/GrTPc.dat"))
+    if(!native_integrated_start || !ready || !output || strcmp(filename,native_course_assets()->archive))
         native_fail("unsupported course archive load");
     va_list args;va_start(args,symbols);void** map=symbols;
     const char* symbol=va_arg(args,const char*);int end=va_arg(args,int);va_end(args);
@@ -457,6 +494,7 @@ void grAnime_801C752C(HSD_JObj* obj,s32 recurse,s32 flags,void* func,u32 type,..
         native_fail("unsupported course animation foreach command");
     if(obj)loop_tree(obj);
 }
+unsigned native_course_external_kind(void){if(!ready)native_fail("course identity before package");return source_stage_param.stkind;}
 void native_course_complete(void);
 void native_startup_aux_verify(void);
 void native_course_begin(void)
@@ -503,9 +541,10 @@ void native_course_complete(void)
 }
 HSD_GObj* Item_8026862C(SpawnItem* spawn)
 {
+    if(native_integrated_target&&spawn&&spawn->kind==It_Kind_Mario_Fire)return native_mario_spawn(spawn);
     if(native_integrated_target&&spawn&&spawn->kind==It_Kind_Pichu_TJolt_Ground)return native_projectile_spawn(spawn);
-    if(native_integrated_route399&&spawn&&spawn->kind==It_Kind_Pichu_TJolt_Air)return native_projectile_linked_spawn(spawn);
-    if(native_integrated_route447&&spawn&&spawn->kind==It_Kind_Pichu_Thunder)return native_thunder_spawn(spawn);
+    if(native_caps.grounded_jolt&&spawn&&spawn->kind==It_Kind_Pichu_TJolt_Air)return native_projectile_linked_spawn(spawn);
+    if(native_caps.thunder&&spawn&&spawn->kind==It_Kind_Pichu_Thunder)return native_thunder_spawn(spawn);
     if(targets_created>=10)native_fail("target constructor count outside real course mapping");
     if(it_804A0F60[It_Kind_Mato-It_Kind_Old_Kuri]!=item.unk4)
         native_fail("course article registration identity changed");
@@ -549,23 +588,21 @@ HSD_GObj* Item_8026862C(SpawnItem* spawn)
         if(current!=root)native_fail("target semantic detached from animated map");
     }
     for(unsigned m=0;m<2;++m)for(unsigned j=0;j<mappings[m].pair_count;++j) {
-        unsigned id=m?0:2,index=semantic_pairs[m][2*j],slot=semantic_pairs[m][2*j+1];
+        unsigned id=mapping_models[m],index=semantic_pairs[m][2*j],slot=semantic_pairs[m][2*j+1];
         HSD_JObj* expected=HSD_IDGetData((HSD_IDKey)&models[id][index],NULL);
         if(!expected || stage_info.x280[slot]!=expected)
             native_fail("original semantic binding disagrees with source mapping");
     }
     Vec3 spawn_position;
-    if(!Ground_801C2D24(0,&spawn_position) ||
-       spawn_position.x!=24.591602325439453f ||
-       spawn_position.y!=-16.066001892089844f || spawn_position.z!=0.f)
+    if(!Ground_801C2D24(0,&spawn_position))
         native_fail("original course spawn lookup disagrees with source");
     Vec3 position;lb_8000B1CC(stage_info.x280[199+targets_created],NULL,&position);
     if(candidate_count!=10 || memcmp(&position,&spawn->pos,sizeof(position)) ||
        memcmp(&spawn->pos,&spawn->prev_pos,sizeof(position)) ||
        stage_info.x6D2 || stage_info.x6D4)
         native_fail("course target candidate position/count changed");
-    for(unsigned j=0;j<10;++j)
-        if(groundCollJoint[j].x20!=HSD_IDGetData((HSD_IDKey)&models[2][j+1],NULL))
+    for(unsigned id=0;id<3;++id)for(unsigned j=0;j<objects[id].unk24;++j)
+        if(groundCollJoint[bindings[id][j].x].x20!=HSD_IDGetData((HSD_IDKey)&models[id][bindings[id][j].z],NULL))
             native_fail("original course collision joint not bound");
     if(!targets_created)printf("{\"course_init_boundary\":\"Item_8026862C\",\"pre_fighter\":true,"
            "\"maps\":3,\"joint_counts\":[%u,%u,%u],\"tracks\":[%u,%u,%u],"
@@ -574,7 +611,7 @@ HSD_GObj* Item_8026862C(SpawnItem* spawn)
            "\"first_target_position\":[%.9g,%.9g,%.9g],\"facing\":%.9g,"
            "\"seed_before\":%u,\"seed_after\":%u,\"stage_flags\":[%u,%u],"
            "\"spawn_position\":[%.9g,%.9g,%.9g],\"camera_offset\":[%.9g,%.9g],\"blast_zone\":[%.9g,%.9g,%.9g,%.9g],"
-           "\"collision_bindings\":10,\"display_refs_omitted\":%u}\n",
+           "\"collision_bindings\":%u,\"display_refs_omitted\":%u}\n",
            model_count[0],model_count[1],model_count[2],live_tracks[0],live_tracks[1],live_tracks[2],
            procs[0],procs[1],procs[2],candidate_count,stage_info.x6D4,
            position.x,position.y,position.z,spawn->facing_dir,initial_seed,*HSD_RandSeedPtr,
@@ -582,7 +619,8 @@ HSD_GObj* Item_8026862C(SpawnItem* spawn)
            spawn_position.x,spawn_position.y,spawn_position.z,
            stage_info.cam_info.cam_x_offset,stage_info.cam_info.cam_y_offset,
            stage_info.blast_zone.left,stage_info.blast_zone.right,
-           stage_info.blast_zone.bottom,stage_info.blast_zone.top,display_count);
+           stage_info.blast_zone.bottom,stage_info.blast_zone.top,
+           objects[0].unk24+objects[1].unk24+objects[2].unk24,display_count);
     fflush(stdout);
     HSD_GObj* result=native_original_Item_8026862C(spawn);
     Item* ip=result?result->user_data:NULL;
@@ -620,9 +658,8 @@ HSD_GObj* Item_8026862C(SpawnItem* spawn)
  * deliberately does not claim to execute the whole presentation scene body. */
 void native_course_integrated_prepare(MapCollData* data)
 {
-    if(!native_integrated_start || !ready || !data || data->vert_count!=88 ||
-       data->line_count!=87 || data->joint_count!=12 ||
-       gm_GetStartMeleeRules()->stkind!=0x31 || HSD_GObjPLinkHead[HSD_GOBJ_PLINK_FIGHTER])
+    if(!native_integrated_start || !ready || !data || !data->vert_count || !data->line_count || !data->joint_count ||
+       gm_GetStartMeleeRules()->stkind!=source_stage_param.stkind || HSD_GObjPLinkHead[HSD_GOBJ_PLINK_FIGHTER])
         native_fail("invalid integrated course startup state");
     integrated_collision=data;
     unsigned seed=*HSD_RandSeedPtr;
@@ -631,7 +668,7 @@ void native_course_integrated_prepare(MapCollData* data)
     native_course_callback_prepare();
     Stage_802251E8(gm_GetStartMeleeRules()->stkind,NULL);
     native_startup_aux_verify();
-    if(stage_info.grkind!=Gr_Kind_TPichu || stage_info.param!=&param ||
+    if(stage_info.grkind!=native_setup.stage || stage_info.param!=&param ||
        stage_info.coll_data!=data || stage_info.x6E4[0]!=-1 || *HSD_RandSeedPtr!=seed)
         native_fail("original stage asset/Toy startup state changed");
     native_scene_stage_scalar_prepare();
@@ -647,9 +684,9 @@ void native_course_integrated_prepare(MapCollData* data)
             native_fail("original ALDYakuAll typed state assignment changed");
     }
     native_course_complete();
-    printf("{\"integrated_course_ready\":true,\"stage_external\":49,\"stage_internal\":56,"
+    printf("{\"integrated_course_ready\":true,\"stage_external\":%u,\"stage_internal\":%u,"
            "\"toy_display_id\":%d,\"toy_runtime_category_flags\":4,\"typed_character_registry_count\":118,\"ALDYakuAll_assignment_checked\":true,"
-           "\"seed_before_stage\":%u,\"seed_after_targets\":%u,\"input_tick_period\":%llu}\n",stage_info.x6E4[0],seed,*HSD_RandSeedPtr,(unsigned long long)native_startup_tick_period_value());
+           "\"seed_before_stage\":%u,\"seed_after_targets\":%u,\"input_tick_period\":%llu}\n",source_stage_param.stkind,native_setup.stage,stage_info.x6E4[0],seed,*HSD_RandSeedPtr,(unsigned long long)native_startup_tick_period_value());
 }
 void native_course_integrated_finish(void)
 {
@@ -668,8 +705,8 @@ void native_course_integrated_finish(void)
     for(HSD_GObj* o=HSD_GObjPLinkHead[6];o;o=o->next)for(HSD_GObjProc* proc=o->proc;proc;proc=proc->child)
         if(proc->on_invoke==mpLib_800587FC && proc->s_link==4)++collision_proc;
     if(collision_proc!=1)native_fail("original collision refresh procedure missing");
-    for(unsigned i=0;i<12;++i)if(groundCollJoint[i].inner!=&integrated_collision->joints[i] ||
-        groundCollJoint[i].next!=(i<11?&groundCollJoint[i+1]:NULL) ||
+    for(unsigned i=0;i<integrated_collision->joint_count;++i)if(groundCollJoint[i].inner!=&integrated_collision->joints[i] ||
+        groundCollJoint[i].next!=(i+1<integrated_collision->joint_count?&groundCollJoint[i+1]:NULL) ||
         !(groundCollJoint[i].flags&CollJoint_Enabled))native_fail("original runtime collision joint setup changed");
     unsigned before=*HSD_RandSeedPtr;Stage_80225298();
     if(*HSD_RandSeedPtr!=before || stage_info.x6D2!=10 || stage_info.x6D4!=10)
@@ -678,7 +715,7 @@ void native_course_integrated_finish(void)
     printf("{\"integrated_rng_trace\":[");
     for(unsigned i=0;i<12;++i)printf("%s{\"kind\":%u,\"seed\":%u}",i?",":"",native_rng_draw_kind(i),native_rng_draw_seed(i));
     puts("]}");
-    puts("{\"integrated_stage_onload_complete\":true,\"scheduler_stepped\":false,\"input_enable_callback_run\":false,\"runtime_collision_joints\":12,\"collision_refresh_proc_priority\":4}");
+    printf("{\"integrated_stage_onload_complete\":true,\"scheduler_stepped\":false,\"input_enable_callback_run\":false,\"runtime_collision_joints\":%u,\"collision_refresh_proc_priority\":4}\n",integrated_collision->joint_count);
 }
 
 void native_course_tick_emit(void)

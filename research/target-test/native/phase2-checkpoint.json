@@ -1,0 +1,178 @@
+{
+  "schema": "btt.phase2-checkpoint.v1",
+  "date": "2026-10-01",
+  "status": "passed",
+  "scope": "Qualified cached clock-selected Pichu recording origin, regular-profile slot 3 handoff, actual DTM/state pair and bounded native parity.",
+  "acceptance": {
+    "clock_recipe_and_fighter_course_costume_verified": true,
+    "canonical_save_load_record_no_gameplay_advance": true,
+    "continuous_vs_restored_match": true,
+    "two_fresh_direct_dtm_replays_match": true,
+    "first_actionable_press_hold_release_verified": true,
+    "native_cold_initialization_and_prefix_match": true,
+    "cache_hit_avoids_generation": true,
+    "regular_profile_slot3_installed_with_backup": true
+  },
+  "boundary": {
+    "completed_scene_tick": 55,
+    "resume_pc": "8037e23c",
+    "recording_resume_pc": "8037e240",
+    "next_scene_tick": 56,
+    "first_actionable_tick": 85,
+    "first_actionable_resumed_tick": 30
+  },
+  "initialization": {
+    "seed": 1065619505,
+    "phase": "before_scene_init",
+    "observed_pc": "802251e8",
+    "boot_clock": 1790713922
+  },
+  "sequence": {
+    "completed_scene_ticks": [
+      1,
+      110
+    ],
+    "recorded_scene_ticks": [
+      56,
+      110
+    ],
+    "x_consumed_ticks": [
+      85,
+      94
+    ],
+    "release_tick": 95,
+    "dtm_polls": 110,
+    "dtm_vi_count": 55
+  },
+  "native_result": {
+    "schema": "btt.result.v1",
+    "case_id": "pichu-clock-1790713922-preinput30-v1-short",
+    "status": "matched_interval",
+    "matched_prefix": 110,
+    "first_failure": null,
+    "provenance": [
+      {
+        "role": "native_executable",
+        "path": "/mnt/c/Users/gaing/Documents/GitHub/melee-decomp/build/native-phase1/scene-start-probe",
+        "sha256": "5528019246f51cb762f7b9653d524830856c583e80e3712a8338a9292ab969d1"
+      }
+    ],
+    "limits": [
+      "Pichu, clock-selected CSS recipe, costume 0, controller port 1, pinned Dolphin revision only.",
+      "Qualified through scene tick 110 with a neutral/X press/hold/release sequence; this is not general DTM intake.",
+      "Native input uses observed game-consumed pads; general DTM poll-to-tick alignment remains Phase 3.",
+      "The recording clock is distinct from the boot clock; restore the actual movie companion.",
+      "No claim for other savestate boundaries, Dolphin versions, graphics fidelity, or untested fighter paths."
+    ]
+  },
+  "replays": [
+    {
+      "trial": "recording-origin-replay-04",
+      "ticks": [
+        56,
+        110
+      ],
+      "matched": true
+    },
+    {
+      "trial": "recording-origin-replay-05",
+      "ticks": [
+        56,
+        110
+      ],
+      "matched": true
+    }
+  ],
+  "artifacts": [
+    {
+      "role": "qualification",
+      "path": "build/recording-origin-qualification/qualification.json",
+      "sha256": "804000a05dea4bdfe06979a22f147415f71d0b36702ef6be096b0e2a31f14724"
+    },
+    {
+      "role": "cached_origin",
+      "path": "research/target-test/local/recordings/pichu-clock-origin-v1/origin.json",
+      "sha256": "4eee7e041a96b97fbb0755e4c770470d2dc5307f0a57810d864984b3668b9d89"
+    },
+    {
+      "role": "canonical_state",
+      "path": "research/target-test/local/recordings/pichu-clock-origin-v1/canonical.sav",
+      "sha256": "745c8e033cd6677ec4fac8af202d479e53b9d19948bbf2fe3ada0fcfc7fd1b7e"
+    },
+    {
+      "role": "adoption_example",
+      "path": "research/target-test/local/recordings/pichu-clock-origin-v1/recordings/qualification-short/submission.json",
+      "sha256": "8d196769854376305668af12f1df4dd9392612d18ebb7b85da50285c822e2838"
+    },
+    {
+      "role": "slot_installation",
+      "path": "research/target-test/local/recordings/pichu-clock-origin-v1/slot-backups/20261002T0133243766289Z/installation.json",
+      "sha256": "616e576f93d6609757e0c8c8003137a37e5e88b2a5a17638af8ead35463a88de"
+    },
+    {
+      "role": "cache_index",
+      "path": "research/target-test/local/recordings/cache.json",
+      "sha256": "9395df71c15d3ae3913a66117a118875c8d6ddd8dc9fec4e4b105cfee4cd1bce"
+    }
+  ],
+  "checks": {
+    "focused_python_tests": 33,
+    "launcher_selftests": 42,
+    "launcher_registered_probes": 10,
+    "cache_and_state_gitignored": true,
+    "fresh_build_gate": {
+      "status": "passed",
+      "tests": [
+        "validation_cases",
+        "course_backend"
+      ],
+      "variants": [
+        "optimized",
+        "ASan/UBSan"
+      ],
+      "passed": 4,
+      "total": 4,
+      "reports": "build/phase2/native-gate-runs/20261001-193433"
+    },
+    "artifact_consistency": {
+      "passed": true,
+      "source_anchors": 587
+    },
+    "fresh_native_origin_comparisons": [
+      {
+        "variant": "optimized",
+        "status": "matched_interval",
+        "matched_prefix": 110,
+        "report": "build/phase2/origin-opt/qualification.json",
+        "sha256": "1da4271ab1bbb32849af91317b4e3d0911d4cfa54d4d202eda27920cdb561390"
+      },
+      {
+        "variant": "ASan/UBSan",
+        "status": "matched_interval",
+        "matched_prefix": 110,
+        "report": "build/phase2/origin-sanitize/qualification.json",
+        "sha256": "9358680d2a83d3ddb22d06fcd492301ac8972f1643bfd8bbd1e256be4c0db5d2"
+      }
+    ]
+  },
+  "diagnostic_history": {
+    "recording-origin-01": "Initial save/load/record observation; press consumed at86.",
+    "recording-origin-02": "Rejected UI log file-sharing race; retained.",
+    "recording-origin-03": "Qualified continuous and restored recordings; runner v3.",
+    "recording-origin-replay-01": "Movie-switch replay captured boot inputs instead of recording; not accepted.",
+    "recording-origin-replay-02": "Same rejected movie-switch workflow; retained.",
+    "recording-origin-replay-03": "Direct replay rejected an incorrect PC expectation; no gameplay divergence claim.",
+    "recording-origin-replay-04": "Accepted direct DTM replay with runner v5.",
+    "recording-origin-replay-05": "Accepted second direct DTM replay with runner v5."
+  },
+  "limits": [
+    "Pichu, clock-selected CSS recipe, costume 0, controller port 1, pinned Dolphin revision only.",
+    "Qualified through scene tick 110 with a neutral/X press/hold/release sequence; this is not general DTM intake.",
+    "Native input uses observed game-consumed pads; general DTM poll-to-tick alignment remains Phase 3.",
+    "The recording clock is distinct from the boot clock; restore the actual movie companion.",
+    "No claim for other savestate boundaries, Dolphin versions, graphics fidelity, or untested fighter paths.",
+    "Manual recordings are adopted as pending_replay_validation; Phase 3 must check each actual companion and replay.",
+    "Manual authoring settings are documented; user controller/profile configuration was not changed."
+  ],
+  "next_phase": "Phase 3: reusable DTM intake, actual companion-state verification, poll/consumption mapping and cached reference capture."
+}

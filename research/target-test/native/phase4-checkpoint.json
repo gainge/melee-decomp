@@ -1,0 +1,678 @@
+{
+  "schema": "btt.phase4-checkpoint.v1",
+  "date": "2026-10-03",
+  "status": "tooling_implemented_longer_prefix_acceptance_open",
+  "scope": "Reusable DTM divergence loop plus one bounded original-source rotation fix; no walking or additional fighter porting.",
+  "acceptance": {
+    "acknowledged_streaming": true,
+    "first_input_and_state_discrepancy_stops_before_next_tick": true,
+    "unsupported_is_distinct": true,
+    "missing_evidence_never_passes": true,
+    "verified_cache_reuse": true,
+    "four_diagnostic_families_qualified": true,
+    "optimized_and_sanitized_regressions": true,
+    "real_source_fix": true,
+    "longer_completed_tick_matching_interval": false
+  },
+  "remaining_acceptance": "Both cases next encounter the existing walking action15 guard within tick96 after the rotation fix; matching prefix remains95. The agreed one-fix boundary leaves further walking support for later port work.",
+  "fix": {
+    "symbol": "ftParts_JObjSetRotation",
+    "source": "src/melee/ft/ftparts.c",
+    "integration": "research/target-test/native/build_skeleton.py",
+    "behavior": "Reuse original rotation assignment, matrix-dirty propagation and JOBJ_USE_QUATERNION clearing.",
+    "focused_test": "test_iteration.Iteration.test_original_rotation_flags_and_dirty_propagation"
+  },
+  "proof": [
+    {
+      "recording": "pichu11_95.dtm",
+      "before": {
+        "report": {
+          "path": "build/phase4-before-pichu11/comparison.json",
+          "sha256": "c829ee52265713dcad0f715c8565038eb3d3c0c0580539834c8b23a07ab99b96"
+        },
+        "matched_prefix": 95,
+        "unsupported": "ftParts_JObjSetRotation"
+      },
+      "after": [
+        {
+          "variant": "opt",
+          "report": {
+            "path": "build/phase4-after-opt11/comparison.json",
+            "sha256": "1c2f4274381093f028fc38fe807d1ad71ef941e8e405c89ca2fb57d223a008e9"
+          },
+          "native_trace": {
+            "path": "build/phase4-after-opt11/native.jsonl",
+            "sha256": "49acdf4ad405296aee573019287e667f3c871adc61f5f953c84f52d9e24969c0"
+          },
+          "result": {
+            "schema": "btt.result.v1",
+            "case_id": "pichu-pichu11-95",
+            "status": "unsupported_native_path",
+            "matched_prefix": 95,
+            "first_failure": {
+              "tick": 96,
+              "phase": "processing_scene_tick",
+              "field": "execution",
+              "expected": null,
+              "actual": null,
+              "detail": "native: action boundary action=15 kind=23 air=0 floor=3 flags=0 expected_flags=0 start=0 speed=1 blend=0 other=no\nnative: unsupported integrated landing action branch\nnative: active proc priority=3 plink=8 classifier=4\n"
+            },
+            "provenance": [
+              {
+                "role": "native_executable",
+                "path": "/mnt/c/Users/gaing/Documents/GitHub/melee-decomp/build/phase4-gate/native-gate/scene-start-probe",
+                "sha256": "604accab3baf13c47abfba17a7aef3423b2904191dd3f2461c1adc19480d7bfa"
+              },
+              {
+                "role": "build_report",
+                "path": "/mnt/c/Users/gaing/Documents/GitHub/melee-decomp/build/phase4-gate/native-gate/build-report.json",
+                "sha256": "c933ff9af478be4ca23a7ae2b2af142ee1632215660dade4205e00dd8c779bf5"
+              },
+              {
+                "role": "raw_transport",
+                "path": "/mnt/c/Users/gaing/Documents/GitHub/melee-decomp/build/phase4-after-opt11/controller.raw",
+                "sha256": "9046bb14e7e07eb4ba1a9412ef8991cd7e5255b23cc920f242458328ea35cd73"
+              },
+              {
+                "role": "case",
+                "path": "/mnt/c/Users/gaing/Documents/GitHub/melee-decomp/research/target-test/local/phase3/pichu11-95-case/case.json",
+                "sha256": "8a42b3ae566dcb0824075e83111a1fcf2e38c1c8f807896c8fb3def789c2c921"
+              },
+              {
+                "role": "wait_package",
+                "path": "/mnt/c/Users/gaing/Documents/GitHub/melee-decomp/build/native-iteration-cache/assets/b73081bdfaa915784deef0f2c9148e149e544c3a297a652fa576bf62249e7be3/wait.btt",
+                "sha256": "0aba72bfd215d913dc19302948723578ab636b3c23c08d1bf078a5de0c97aca6"
+              },
+              {
+                "role": "status_package",
+                "path": "/mnt/c/Users/gaing/Documents/GitHub/melee-decomp/build/native-iteration-cache/assets/baa566d0e999b69907dcd707fd0c95c053c7a0dbcad360d2252a7d7e8f54ae76/status.btt",
+                "sha256": "c07d12c5941e9e810077a4bf9a66c5584d15ed6241cfffd22d0b2a9a5d8ebe1e"
+              },
+              {
+                "role": "effect_package",
+                "path": "/mnt/c/Users/gaing/Documents/GitHub/melee-decomp/build/native-iteration-cache/assets/c32d7576ca8c91a174e53f744ab1842c7587a5d741d114e25aebc2f8df5732bf/effect.btt",
+                "sha256": "79c8fcd59cac1e4a190c475d41ca5e754b30d831fa01bdb844bc7ec5232f67b7"
+              },
+              {
+                "role": "dtm_native.py",
+                "path": "/mnt/c/Users/gaing/Documents/GitHub/melee-decomp/research/target-test/native/dtm_native.py",
+                "sha256": "74a7206c37cb418cef5c9cbf41e32da5b79d63689d5c7aed2d4b2998e03cfa5f"
+              },
+              {
+                "role": "dtm_reference.py",
+                "path": "/mnt/c/Users/gaing/Documents/GitHub/melee-decomp/research/target-test/native/dtm_reference.py",
+                "sha256": "1deff2f582dd789e0f0c61364393f7819b30ab48677c1c7d9458fa67a5609c88"
+              },
+              {
+                "role": "dtm_intake.py",
+                "path": "/mnt/c/Users/gaing/Documents/GitHub/melee-decomp/research/target-test/native/dtm_intake.py",
+                "sha256": "1dc37640122384c0069bd29ae36db8e0592b1cf86bc6cd0c71a4b9fa707eeb46"
+              },
+              {
+                "role": "validation_contracts.py",
+                "path": "/mnt/c/Users/gaing/Documents/GitHub/melee-decomp/research/target-test/native/validation_contracts.py",
+                "sha256": "db46c24713141310e4de14977a57c17eaa17cb8e8bafdee80c52cee6d9c96999"
+              },
+              {
+                "role": "validation_compare.py",
+                "path": "/mnt/c/Users/gaing/Documents/GitHub/melee-decomp/research/target-test/native/validation_compare.py",
+                "sha256": "4006d1c5a7cdda7572eea028efd8658bc2f1d019e3403f179448c668765f45ce"
+              },
+              {
+                "role": "stream_validation.py",
+                "path": "/mnt/c/Users/gaing/Documents/GitHub/melee-decomp/research/target-test/native/stream_validation.py",
+                "sha256": "68cd3556e56aaae32c7c2b1b910fa9e1cf6632b3bba9fc88af15f2bb5cd481df"
+              },
+              {
+                "role": "iteration_cache.py",
+                "path": "/mnt/c/Users/gaing/Documents/GitHub/melee-decomp/research/target-test/native/iteration_cache.py",
+                "sha256": "f28eeb26d4fa3ca650a2f7438df9d457dcd3d48eb8ed64d768a90b426ecf3d4a"
+              }
+            ],
+            "limits": [
+              "Native gameplay support is independent of reference qualification.",
+              "Core, floor summaries and entity inventory/state observed per tick; detailed contacts/joints remain unqualified."
+            ]
+          },
+          "timings": {
+            "execution_and_handshake_seconds": 0.27805617500052904,
+            "comparison_seconds": 0.0047281970000767615,
+            "native_seconds": 0.022482957,
+            "ack_wait_seconds": 0.184801447,
+            "reference_load_seconds": 16.132699359999606,
+            "asset_preparation_seconds": 0.600626266999825,
+            "capture_seconds": 0.0,
+            "build_seconds": 0.0
+          },
+          "cache_hits": {
+            "wait": true,
+            "status": true,
+            "effect": true,
+            "reference": true
+          }
+        },
+        {
+          "variant": "san",
+          "report": {
+            "path": "build/phase4-after-san11/comparison.json",
+            "sha256": "abad7d4c312be2a901116693c11e7ec797623a2a79e0fb4b18f7a7518d906ba7"
+          },
+          "native_trace": {
+            "path": "build/phase4-after-san11/native.jsonl",
+            "sha256": "a745d239edc42b5dd22d66b33e288acb68554ddcddf97e7942f81067db6bec03"
+          },
+          "result": {
+            "schema": "btt.result.v1",
+            "case_id": "pichu-pichu11-95",
+            "status": "unsupported_native_path",
+            "matched_prefix": 95,
+            "first_failure": {
+              "tick": 96,
+              "phase": "processing_scene_tick",
+              "field": "execution",
+              "expected": null,
+              "actual": null,
+              "detail": "native: action boundary action=15 kind=23 air=0 floor=3 flags=0 expected_flags=0 start=0 speed=1 blend=0 other=no\nnative: unsupported integrated landing action branch\nnative: active proc priority=3 plink=8 classifier=4\n"
+            },
+            "provenance": [
+              {
+                "role": "native_executable",
+                "path": "/mnt/c/Users/gaing/Documents/GitHub/melee-decomp/build/phase4-gate/native-gate-sanitize/scene-start-probe",
+                "sha256": "884263e65ea85b68d543828edf63bdfd9f013b529a9924d8ad2e82cfc0ee754b"
+              },
+              {
+                "role": "build_report",
+                "path": "/mnt/c/Users/gaing/Documents/GitHub/melee-decomp/build/phase4-gate/native-gate-sanitize/build-report.json",
+                "sha256": "b80dea440709c14138a39e1de094e1800811d81eba97caec2d12d51fce29bab6"
+              },
+              {
+                "role": "raw_transport",
+                "path": "/mnt/c/Users/gaing/Documents/GitHub/melee-decomp/build/phase4-after-san11/controller.raw",
+                "sha256": "9046bb14e7e07eb4ba1a9412ef8991cd7e5255b23cc920f242458328ea35cd73"
+              },
+              {
+                "role": "case",
+                "path": "/mnt/c/Users/gaing/Documents/GitHub/melee-decomp/research/target-test/local/phase3/pichu11-95-case/case.json",
+                "sha256": "8a42b3ae566dcb0824075e83111a1fcf2e38c1c8f807896c8fb3def789c2c921"
+              },
+              {
+                "role": "wait_package",
+                "path": "/mnt/c/Users/gaing/Documents/GitHub/melee-decomp/build/native-iteration-cache/assets/b73081bdfaa915784deef0f2c9148e149e544c3a297a652fa576bf62249e7be3/wait.btt",
+                "sha256": "0aba72bfd215d913dc19302948723578ab636b3c23c08d1bf078a5de0c97aca6"
+              },
+              {
+                "role": "status_package",
+                "path": "/mnt/c/Users/gaing/Documents/GitHub/melee-decomp/build/native-iteration-cache/assets/baa566d0e999b69907dcd707fd0c95c053c7a0dbcad360d2252a7d7e8f54ae76/status.btt",
+                "sha256": "c07d12c5941e9e810077a4bf9a66c5584d15ed6241cfffd22d0b2a9a5d8ebe1e"
+              },
+              {
+                "role": "effect_package",
+                "path": "/mnt/c/Users/gaing/Documents/GitHub/melee-decomp/build/native-iteration-cache/assets/c32d7576ca8c91a174e53f744ab1842c7587a5d741d114e25aebc2f8df5732bf/effect.btt",
+                "sha256": "79c8fcd59cac1e4a190c475d41ca5e754b30d831fa01bdb844bc7ec5232f67b7"
+              },
+              {
+                "role": "dtm_native.py",
+                "path": "/mnt/c/Users/gaing/Documents/GitHub/melee-decomp/research/target-test/native/dtm_native.py",
+                "sha256": "74a7206c37cb418cef5c9cbf41e32da5b79d63689d5c7aed2d4b2998e03cfa5f"
+              },
+              {
+                "role": "dtm_reference.py",
+                "path": "/mnt/c/Users/gaing/Documents/GitHub/melee-decomp/research/target-test/native/dtm_reference.py",
+                "sha256": "1deff2f582dd789e0f0c61364393f7819b30ab48677c1c7d9458fa67a5609c88"
+              },
+              {
+                "role": "dtm_intake.py",
+                "path": "/mnt/c/Users/gaing/Documents/GitHub/melee-decomp/research/target-test/native/dtm_intake.py",
+                "sha256": "1dc37640122384c0069bd29ae36db8e0592b1cf86bc6cd0c71a4b9fa707eeb46"
+              },
+              {
+                "role": "validation_contracts.py",
+                "path": "/mnt/c/Users/gaing/Documents/GitHub/melee-decomp/research/target-test/native/validation_contracts.py",
+                "sha256": "db46c24713141310e4de14977a57c17eaa17cb8e8bafdee80c52cee6d9c96999"
+              },
+              {
+                "role": "validation_compare.py",
+                "path": "/mnt/c/Users/gaing/Documents/GitHub/melee-decomp/research/target-test/native/validation_compare.py",
+                "sha256": "4006d1c5a7cdda7572eea028efd8658bc2f1d019e3403f179448c668765f45ce"
+              },
+              {
+                "role": "stream_validation.py",
+                "path": "/mnt/c/Users/gaing/Documents/GitHub/melee-decomp/research/target-test/native/stream_validation.py",
+                "sha256": "68cd3556e56aaae32c7c2b1b910fa9e1cf6632b3bba9fc88af15f2bb5cd481df"
+              },
+              {
+                "role": "iteration_cache.py",
+                "path": "/mnt/c/Users/gaing/Documents/GitHub/melee-decomp/research/target-test/native/iteration_cache.py",
+                "sha256": "f28eeb26d4fa3ca650a2f7438df9d457dcd3d48eb8ed64d768a90b426ecf3d4a"
+              }
+            ],
+            "limits": [
+              "Native gameplay support is independent of reference qualification.",
+              "Core, floor summaries and entity inventory/state observed per tick; detailed contacts/joints remain unqualified."
+            ]
+          },
+          "timings": {
+            "execution_and_handshake_seconds": 0.25257584999963,
+            "comparison_seconds": 0.004540296999039128,
+            "native_seconds": 0.03170698,
+            "ack_wait_seconds": 0.137902502,
+            "reference_load_seconds": 15.012707249999949,
+            "asset_preparation_seconds": 0.2507792110009177,
+            "capture_seconds": 0.0,
+            "build_seconds": 0.0
+          },
+          "cache_hits": {
+            "wait": true,
+            "status": true,
+            "effect": true,
+            "reference": true
+          }
+        }
+      ]
+    },
+    {
+      "recording": "pichu21_90.dtm",
+      "before": {
+        "report": {
+          "path": "build/phase4-before-pichu21/comparison.json",
+          "sha256": "e562c560791944b85aa8e2ae8a7a5ae22b5b0777ac64cd72587da05c6a2143c4"
+        },
+        "matched_prefix": 95,
+        "unsupported": "ftParts_JObjSetRotation"
+      },
+      "after": [
+        {
+          "variant": "opt",
+          "report": {
+            "path": "build/phase4-after-opt21/comparison.json",
+            "sha256": "55670c2294dc7924e97e03450e42b862f85fa913b760fcbbe0d1cfbec024b0ca"
+          },
+          "native_trace": {
+            "path": "build/phase4-after-opt21/native.jsonl",
+            "sha256": "146ab6e424eed9a256992dbc2a45ff40ac22262511db015ea80fc6152bfa6527"
+          },
+          "result": {
+            "schema": "btt.result.v1",
+            "case_id": "pichu-pichu21-90",
+            "status": "unsupported_native_path",
+            "matched_prefix": 95,
+            "first_failure": {
+              "tick": 96,
+              "phase": "processing_scene_tick",
+              "field": "execution",
+              "expected": null,
+              "actual": null,
+              "detail": "native: action boundary action=15 kind=23 air=0 floor=3 flags=0 expected_flags=0 start=0 speed=1 blend=0 other=no\nnative: unsupported integrated landing action branch\nnative: active proc priority=3 plink=8 classifier=4\n"
+            },
+            "provenance": [
+              {
+                "role": "native_executable",
+                "path": "/mnt/c/Users/gaing/Documents/GitHub/melee-decomp/build/phase4-gate/native-gate/scene-start-probe",
+                "sha256": "604accab3baf13c47abfba17a7aef3423b2904191dd3f2461c1adc19480d7bfa"
+              },
+              {
+                "role": "build_report",
+                "path": "/mnt/c/Users/gaing/Documents/GitHub/melee-decomp/build/phase4-gate/native-gate/build-report.json",
+                "sha256": "c933ff9af478be4ca23a7ae2b2af142ee1632215660dade4205e00dd8c779bf5"
+              },
+              {
+                "role": "raw_transport",
+                "path": "/mnt/c/Users/gaing/Documents/GitHub/melee-decomp/build/phase4-after-opt21/controller.raw",
+                "sha256": "167c7bb8030bb03f1907407066eeac28477e92490895f2f4dd5d031449d32d69"
+              },
+              {
+                "role": "case",
+                "path": "/mnt/c/Users/gaing/Documents/GitHub/melee-decomp/research/target-test/local/phase3/pichu21-90-case/case.json",
+                "sha256": "44f19564dcfc7d47c6942eefb2abb7f06278c8ce6a7505748a5498d8a8017ed9"
+              },
+              {
+                "role": "wait_package",
+                "path": "/mnt/c/Users/gaing/Documents/GitHub/melee-decomp/build/native-iteration-cache/assets/b73081bdfaa915784deef0f2c9148e149e544c3a297a652fa576bf62249e7be3/wait.btt",
+                "sha256": "0aba72bfd215d913dc19302948723578ab636b3c23c08d1bf078a5de0c97aca6"
+              },
+              {
+                "role": "status_package",
+                "path": "/mnt/c/Users/gaing/Documents/GitHub/melee-decomp/build/native-iteration-cache/assets/baa566d0e999b69907dcd707fd0c95c053c7a0dbcad360d2252a7d7e8f54ae76/status.btt",
+                "sha256": "c07d12c5941e9e810077a4bf9a66c5584d15ed6241cfffd22d0b2a9a5d8ebe1e"
+              },
+              {
+                "role": "effect_package",
+                "path": "/mnt/c/Users/gaing/Documents/GitHub/melee-decomp/build/native-iteration-cache/assets/c32d7576ca8c91a174e53f744ab1842c7587a5d741d114e25aebc2f8df5732bf/effect.btt",
+                "sha256": "79c8fcd59cac1e4a190c475d41ca5e754b30d831fa01bdb844bc7ec5232f67b7"
+              },
+              {
+                "role": "dtm_native.py",
+                "path": "/mnt/c/Users/gaing/Documents/GitHub/melee-decomp/research/target-test/native/dtm_native.py",
+                "sha256": "74a7206c37cb418cef5c9cbf41e32da5b79d63689d5c7aed2d4b2998e03cfa5f"
+              },
+              {
+                "role": "dtm_reference.py",
+                "path": "/mnt/c/Users/gaing/Documents/GitHub/melee-decomp/research/target-test/native/dtm_reference.py",
+                "sha256": "1deff2f582dd789e0f0c61364393f7819b30ab48677c1c7d9458fa67a5609c88"
+              },
+              {
+                "role": "dtm_intake.py",
+                "path": "/mnt/c/Users/gaing/Documents/GitHub/melee-decomp/research/target-test/native/dtm_intake.py",
+                "sha256": "1dc37640122384c0069bd29ae36db8e0592b1cf86bc6cd0c71a4b9fa707eeb46"
+              },
+              {
+                "role": "validation_contracts.py",
+                "path": "/mnt/c/Users/gaing/Documents/GitHub/melee-decomp/research/target-test/native/validation_contracts.py",
+                "sha256": "db46c24713141310e4de14977a57c17eaa17cb8e8bafdee80c52cee6d9c96999"
+              },
+              {
+                "role": "validation_compare.py",
+                "path": "/mnt/c/Users/gaing/Documents/GitHub/melee-decomp/research/target-test/native/validation_compare.py",
+                "sha256": "4006d1c5a7cdda7572eea028efd8658bc2f1d019e3403f179448c668765f45ce"
+              },
+              {
+                "role": "stream_validation.py",
+                "path": "/mnt/c/Users/gaing/Documents/GitHub/melee-decomp/research/target-test/native/stream_validation.py",
+                "sha256": "68cd3556e56aaae32c7c2b1b910fa9e1cf6632b3bba9fc88af15f2bb5cd481df"
+              },
+              {
+                "role": "iteration_cache.py",
+                "path": "/mnt/c/Users/gaing/Documents/GitHub/melee-decomp/research/target-test/native/iteration_cache.py",
+                "sha256": "f28eeb26d4fa3ca650a2f7438df9d457dcd3d48eb8ed64d768a90b426ecf3d4a"
+              }
+            ],
+            "limits": [
+              "Native gameplay support is independent of reference qualification.",
+              "Core, floor summaries and entity inventory/state observed per tick; detailed contacts/joints remain unqualified."
+            ]
+          },
+          "timings": {
+            "execution_and_handshake_seconds": 0.24806155800069973,
+            "comparison_seconds": 0.004489251001359662,
+            "native_seconds": 0.022468224,
+            "ack_wait_seconds": 0.1690676,
+            "reference_load_seconds": 15.998861759999272,
+            "asset_preparation_seconds": 0.38077374000022246,
+            "capture_seconds": 0.0,
+            "build_seconds": 0.0
+          },
+          "cache_hits": {
+            "wait": true,
+            "status": true,
+            "effect": true,
+            "reference": true
+          }
+        },
+        {
+          "variant": "san",
+          "report": {
+            "path": "build/phase4-after-san21/comparison.json",
+            "sha256": "bcccff0d67ff6110aebc3a147cdec9a94dfeaa83728f6f21d51f246479679767"
+          },
+          "native_trace": {
+            "path": "build/phase4-after-san21/native.jsonl",
+            "sha256": "c48b0ee090512d8ea194ac2f8ad7d97096cb3f77f095466c2c4010b5909a5ddf"
+          },
+          "result": {
+            "schema": "btt.result.v1",
+            "case_id": "pichu-pichu21-90",
+            "status": "unsupported_native_path",
+            "matched_prefix": 95,
+            "first_failure": {
+              "tick": 96,
+              "phase": "processing_scene_tick",
+              "field": "execution",
+              "expected": null,
+              "actual": null,
+              "detail": "native: action boundary action=15 kind=23 air=0 floor=3 flags=0 expected_flags=0 start=0 speed=1 blend=0 other=no\nnative: unsupported integrated landing action branch\nnative: active proc priority=3 plink=8 classifier=4\n"
+            },
+            "provenance": [
+              {
+                "role": "native_executable",
+                "path": "/mnt/c/Users/gaing/Documents/GitHub/melee-decomp/build/phase4-gate/native-gate-sanitize/scene-start-probe",
+                "sha256": "884263e65ea85b68d543828edf63bdfd9f013b529a9924d8ad2e82cfc0ee754b"
+              },
+              {
+                "role": "build_report",
+                "path": "/mnt/c/Users/gaing/Documents/GitHub/melee-decomp/build/phase4-gate/native-gate-sanitize/build-report.json",
+                "sha256": "b80dea440709c14138a39e1de094e1800811d81eba97caec2d12d51fce29bab6"
+              },
+              {
+                "role": "raw_transport",
+                "path": "/mnt/c/Users/gaing/Documents/GitHub/melee-decomp/build/phase4-after-san21/controller.raw",
+                "sha256": "167c7bb8030bb03f1907407066eeac28477e92490895f2f4dd5d031449d32d69"
+              },
+              {
+                "role": "case",
+                "path": "/mnt/c/Users/gaing/Documents/GitHub/melee-decomp/research/target-test/local/phase3/pichu21-90-case/case.json",
+                "sha256": "44f19564dcfc7d47c6942eefb2abb7f06278c8ce6a7505748a5498d8a8017ed9"
+              },
+              {
+                "role": "wait_package",
+                "path": "/mnt/c/Users/gaing/Documents/GitHub/melee-decomp/build/native-iteration-cache/assets/b73081bdfaa915784deef0f2c9148e149e544c3a297a652fa576bf62249e7be3/wait.btt",
+                "sha256": "0aba72bfd215d913dc19302948723578ab636b3c23c08d1bf078a5de0c97aca6"
+              },
+              {
+                "role": "status_package",
+                "path": "/mnt/c/Users/gaing/Documents/GitHub/melee-decomp/build/native-iteration-cache/assets/baa566d0e999b69907dcd707fd0c95c053c7a0dbcad360d2252a7d7e8f54ae76/status.btt",
+                "sha256": "c07d12c5941e9e810077a4bf9a66c5584d15ed6241cfffd22d0b2a9a5d8ebe1e"
+              },
+              {
+                "role": "effect_package",
+                "path": "/mnt/c/Users/gaing/Documents/GitHub/melee-decomp/build/native-iteration-cache/assets/c32d7576ca8c91a174e53f744ab1842c7587a5d741d114e25aebc2f8df5732bf/effect.btt",
+                "sha256": "79c8fcd59cac1e4a190c475d41ca5e754b30d831fa01bdb844bc7ec5232f67b7"
+              },
+              {
+                "role": "dtm_native.py",
+                "path": "/mnt/c/Users/gaing/Documents/GitHub/melee-decomp/research/target-test/native/dtm_native.py",
+                "sha256": "74a7206c37cb418cef5c9cbf41e32da5b79d63689d5c7aed2d4b2998e03cfa5f"
+              },
+              {
+                "role": "dtm_reference.py",
+                "path": "/mnt/c/Users/gaing/Documents/GitHub/melee-decomp/research/target-test/native/dtm_reference.py",
+                "sha256": "1deff2f582dd789e0f0c61364393f7819b30ab48677c1c7d9458fa67a5609c88"
+              },
+              {
+                "role": "dtm_intake.py",
+                "path": "/mnt/c/Users/gaing/Documents/GitHub/melee-decomp/research/target-test/native/dtm_intake.py",
+                "sha256": "1dc37640122384c0069bd29ae36db8e0592b1cf86bc6cd0c71a4b9fa707eeb46"
+              },
+              {
+                "role": "validation_contracts.py",
+                "path": "/mnt/c/Users/gaing/Documents/GitHub/melee-decomp/research/target-test/native/validation_contracts.py",
+                "sha256": "db46c24713141310e4de14977a57c17eaa17cb8e8bafdee80c52cee6d9c96999"
+              },
+              {
+                "role": "validation_compare.py",
+                "path": "/mnt/c/Users/gaing/Documents/GitHub/melee-decomp/research/target-test/native/validation_compare.py",
+                "sha256": "4006d1c5a7cdda7572eea028efd8658bc2f1d019e3403f179448c668765f45ce"
+              },
+              {
+                "role": "stream_validation.py",
+                "path": "/mnt/c/Users/gaing/Documents/GitHub/melee-decomp/research/target-test/native/stream_validation.py",
+                "sha256": "68cd3556e56aaae32c7c2b1b910fa9e1cf6632b3bba9fc88af15f2bb5cd481df"
+              },
+              {
+                "role": "iteration_cache.py",
+                "path": "/mnt/c/Users/gaing/Documents/GitHub/melee-decomp/research/target-test/native/iteration_cache.py",
+                "sha256": "f28eeb26d4fa3ca650a2f7438df9d457dcd3d48eb8ed64d768a90b426ecf3d4a"
+              }
+            ],
+            "limits": [
+              "Native gameplay support is independent of reference qualification.",
+              "Core, floor summaries and entity inventory/state observed per tick; detailed contacts/joints remain unqualified."
+            ]
+          },
+          "timings": {
+            "execution_and_handshake_seconds": 0.24038676300006045,
+            "comparison_seconds": 0.004584301997965667,
+            "native_seconds": 0.030772355,
+            "ack_wait_seconds": 0.128670316,
+            "reference_load_seconds": 14.688065804000871,
+            "asset_preparation_seconds": 0.2813350470005389,
+            "capture_seconds": 0.0,
+            "build_seconds": 0.0
+          },
+          "cache_hits": {
+            "wait": true,
+            "status": true,
+            "effect": true,
+            "reference": true
+          }
+        }
+      ]
+    }
+  ],
+  "builds": [
+    {
+      "variant": "optimized",
+      "manifest": {
+        "path": "build/phase4-gate/native-gate/build-report.json",
+        "sha256": "c933ff9af478be4ca23a7ae2b2af142ee1632215660dade4205e00dd8c779bf5"
+      },
+      "executable": {
+        "path": "build/phase4-gate/native-gate/scene-start-probe",
+        "sha256": "604accab3baf13c47abfba17a7aef3423b2904191dd3f2461c1adc19480d7bfa"
+      },
+      "cached_compilations": 142,
+      "total_compilations": 142
+    },
+    {
+      "variant": "asan_ubsan",
+      "manifest": {
+        "path": "build/phase4-gate/native-gate-sanitize/build-report.json",
+        "sha256": "b80dea440709c14138a39e1de094e1800811d81eba97caec2d12d51fce29bab6"
+      },
+      "executable": {
+        "path": "build/phase4-gate/native-gate-sanitize/scene-start-probe",
+        "sha256": "884263e65ea85b68d543828edf63bdfd9f013b529a9924d8ad2e82cfc0ee754b"
+      },
+      "cached_compilations": 142,
+      "total_compilations": 142
+    }
+  ],
+  "diagnostics": {
+    "request": {
+      "path": "build/phase4-diagnostics25/diagnostic-request.json",
+      "sha256": "c3fee15926d0d35a8c32db329b188b72729dd97f3d3779f1e7e81da95f3a3727"
+    },
+    "capture": {
+      "path": "research/target-test/local/captures/diagnostic-c3fee15926d0d35a/result.json",
+      "sha256": "4d988642bd8d66e84765b0f29b4437c787eadcf39d7b385164a045e337d34414"
+    },
+    "comparison": {
+      "path": "build/phase4-diagnostics25-comparison-v2/diagnostic-comparison.json",
+      "sha256": "4897683f9847c78d8164be4acdff6fbb1879f24aa3b503ed85e66419ab068e1c"
+    },
+    "native": {
+      "path": "build/phase4-diagnostics25/native-diagnostics.json",
+      "sha256": "1603bba54335748d35b2daca0966f6f0a22f870e6f8b95bdfc8cf68ea3083038"
+    },
+    "window": [
+      25,
+      26
+    ],
+    "baseline_ticks": 26,
+    "status": "matched_diagnostics",
+    "event_counts": {
+      "callbacks": 12,
+      "joints": 12,
+      "rng": 9,
+      "collision": 8
+    },
+    "capture_seconds": 89.993812,
+    "runner": "dtm-diagnostics-v1",
+    "scope": "Three selected common fighter scheduler callbacks, floor summaries, root joint and shared RNG draws; not exhaustive internal coverage.",
+    "raw_pad_boundary": "Compare all11 PADStatus value bytes per port; exclude the single ABI padding byte. Initial import rejection is preserved."
+  },
+  "regression_gate": {
+    "command": [
+      ".venv/bin/python",
+      "-B",
+      "research/target-test/native/gate.py",
+      "--only",
+      "iteration",
+      "dtm_cases",
+      "validation_cases",
+      "course_backend",
+      "course_replay",
+      "route447",
+      "failure",
+      "--out-root",
+      "build/phase4-gate"
+    ],
+    "passed": 14,
+    "total": 14,
+    "reports": [
+      {
+        "path": "build/phase4-gate/native-gate-runs/20261003-091759/opt-iteration.json",
+        "sha256": "bd1fd22a46f5fcef749200e3f16e41d1016e8e7847602028db82fb47da1de8d7"
+      },
+      {
+        "path": "build/phase4-gate/native-gate-runs/20261003-091759/opt-dtm_cases.json",
+        "sha256": "70d12d7dd8cebd514aacd35c04dd06efe01a58a007ceed00e8e608d797c3c793"
+      },
+      {
+        "path": "build/phase4-gate/native-gate-runs/20261003-091759/opt-validation_cases.json",
+        "sha256": "12ec833dfb113c7f4ff4f69e20cb7025bc55ef0f6ca4222ce5b4a0c973eac4fd"
+      },
+      {
+        "path": "build/phase4-gate/native-gate-runs/20261003-091759/opt-course_backend.json",
+        "sha256": "11084c20c90dd87a1dc44bd45e16b8071a287df25ebbcd802ee2a64adad4bd97"
+      },
+      {
+        "path": "build/phase4-gate/native-gate-runs/20261003-091759/opt-course_replay.json",
+        "sha256": "635accaa5f9bee66620de711beb107842cdd592fc96685723d74d011e2935267"
+      },
+      {
+        "path": "build/phase4-gate/native-gate-runs/20261003-091759/opt-route447.json",
+        "sha256": "d52f2e40eb34e825fcfaadbfc02f735170fb61204f2758d54bb091ac63e6cae8"
+      },
+      {
+        "path": "build/phase4-gate/native-gate-runs/20261003-091759/opt-failure.json",
+        "sha256": "763e5449d456418b11a81488f720d3d97b253ed960f1600ecf4fd9811dcf1bcb"
+      },
+      {
+        "path": "build/phase4-gate/native-gate-runs/20261003-091759/sanitize-iteration.json",
+        "sha256": "d5419e6ec7adbe24651721767fcf16d863cca1aa83c67617292fccc9d4f3b42f"
+      },
+      {
+        "path": "build/phase4-gate/native-gate-runs/20261003-091759/sanitize-dtm_cases.json",
+        "sha256": "221d2b4221145021f30ad50a77002f8d847ac02d5d82704f754c8a7d63d715e5"
+      },
+      {
+        "path": "build/phase4-gate/native-gate-runs/20261003-091759/sanitize-validation_cases.json",
+        "sha256": "caee5ad4ae42c6f50ff45859b5fc4c46ae12cf2ddf767310cc140638f64664be"
+      },
+      {
+        "path": "build/phase4-gate/native-gate-runs/20261003-091759/sanitize-course_backend.json",
+        "sha256": "7a393044183c581a83d38fd97947f0f6f889782a03b8c3c563c854dbd8bd1b7c"
+      },
+      {
+        "path": "build/phase4-gate/native-gate-runs/20261003-091759/sanitize-course_replay.json",
+        "sha256": "59ee238803ed1ee904c83b4aa1b6188fe878da80e63b4eac3272ae973b58025b"
+      },
+      {
+        "path": "build/phase4-gate/native-gate-runs/20261003-091759/sanitize-route447.json",
+        "sha256": "fe645a99a0f730ce2d2c7fab962404d3dcc754e0c9180f1381047314a18b2971"
+      },
+      {
+        "path": "build/phase4-gate/native-gate-runs/20261003-091759/sanitize-failure.json",
+        "sha256": "92a15bd5d41f83c6deab0bc01f633365ac6fbd9de56db89fde6ecc3e5a7e894f"
+      }
+    ],
+    "build_seconds": {
+      "optimized": 74.6,
+      "asan_ubsan": 80.4
+    },
+    "test_wall_seconds": 119.4
+  },
+  "additional_checks": {
+    "launcher_registry_tests": 5,
+    "iteration_unit_tests_per_variant": 9,
+    "validation_contract_tests": 16,
+    "final_iteration_focused_tests": 10
+  },
+  "limits": [
+    "No completed gameplay tick beyond95 is qualified for either cold-boot DTM.",
+    "Native execution timing covers the observed prefix; no whole-course throughput or snapshot claim.",
+    "Reference identity verification remains a significant iteration cost (about15\u201316 seconds under shared qualification load).",
+    "The current startup/assets/intake envelope remains Pichu; second-fighter porting is Phase5.",
+    "Registered/executed runners, captures and phase1\u20133 checkpoints remain unchanged."
+  ]
+}

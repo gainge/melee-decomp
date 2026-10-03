@@ -30,7 +30,7 @@ def generate_projectile(root, out, append):
                              .replace('data->alloc_data', 'hsd_804D0F60.alloc_data')
     particle.write_text(particle_text.replace(cleanup, transported))
     ledger.append('src/sysdolphin/baselib/particle.c')
-    for name in ('itpikachutjoltground', 'itpikachutjoltair', 'itpikachuthunder'):
+    for name in ('itpikachutjoltground', 'itpikachutjoltair', 'itpikachuthunder', 'itmariofireball'):
         source = f'src/melee/it/kinds/{name}.c'
         text = (root / source).read_text()
         text = re.sub(r'#include "([^"]+)"',
@@ -46,7 +46,7 @@ def generate_projectile(root, out, append):
         ledger.append(source)
 
     helper = out / 'projectile_helpers.c'
-    helper.write_text('#include <melee/it/kinds/types.h>\n'
+    helper.write_text('#include <melee/it/kinds/itmariofireball.h>\n#include <melee/it/kinds/types.h>\n'
                       '#include <melee/it/it_3F2F.h>\n'
                       '#include <melee/it/itdraw.h>\n'
                       '#include <melee/it/kinds/itpikachutjoltground.h>\n'
@@ -63,24 +63,27 @@ def generate_projectile(root, out, append):
             callbacks[49] != 'it_8026EECC':
         raise ValueError('Pichu projectile GX table identity changed')
     rows = []
-    for label in ('Pichu tjolt ground', 'Pichu tjolt air', 'Pichu thunder'):
+    for label in ('Pichu tjolt ground', 'Pichu tjolt air', 'Pichu thunder', 'Mario fireball'):
         marker = text.index('// ' + label)
         start = text.rfind('    {', 0, marker)
         end = text.index('    },', marker) + len('    },')
         rows.append(text[start:end].strip().rstrip(','))
     with helper.open('a') as file:
         file.write('struct sdata_ItemGXLink it_803F2F28[118] = {\n'
+                   ' [It_Kind_Mario_Fire-It_Kind_Kuriboh]={it_8026EECC},\n'
                    ' [It_Kind_Pichu_TJolt_Ground-It_Kind_Kuriboh]={it_8026EECC},\n'
                    ' [It_Kind_Pichu_TJolt_Air-It_Kind_Kuriboh]={it_8026EECC},\n'
                    ' [It_Kind_Pichu_Thunder-It_Kind_Kuriboh]={it_8026EECC},\n};\n'
                    'struct ItemLogicTable it_803F3100[118] = {\n'
                    ' [It_Kind_Pichu_TJolt_Ground-It_Kind_Kuriboh]=' + rows[0] + ',\n'
                    ' [It_Kind_Pichu_TJolt_Air-It_Kind_Kuriboh]=' + rows[1] + ',\n'
-                   ' [It_Kind_Pichu_Thunder-It_Kind_Kuriboh]=' + rows[2] + ',\n};\n')
+                   ' [It_Kind_Pichu_Thunder-It_Kind_Kuriboh]=' + rows[2] + ',\n'
+                   ' [It_Kind_Mario_Fire-It_Kind_Kuriboh]=' + rows[3] + ',\n};\n')
     ledger.append(source)
     append(helper, 'src/melee/it/it_26B1.c',
            ('it_8026B3A8', 'it_8026B894', 'it_8026BB68', 'it_8026B6C8', 'itGetKind'))
-    append(helper, 'src/melee/it/itgroundcoll.c', ('it_8026E9A4',))
+    append(helper, 'src/melee/it/itgroundcoll.c', ('it_8026E9A4','it_8026D9A0'))
+    append(out/'stage_collision_init.c','src/melee/mp/mpcoll.c',('mpColl_800477E0',))
     append(helper, 'src/melee/mp/mplib.c', ('mpCheckAllRemap',))
     # Items load their fixed ECB in the original priority-1 physics pass.
     # Keep its clamp/rotation computation and real descriptor values; fighter
@@ -138,5 +141,5 @@ def generate_projectile(root, out, append):
                    'src/melee/pl/pltrick.c', 'src/melee/pl/plbonuslib.c'))
     sources.extend((str(helper), str(collision), 'research/target-test/native/projectile_native.c',
                     'research/target-test/native/projectile_linked.c',
-                    'research/target-test/native/projectile_thunder.c'))
+                    'research/target-test/native/projectile_thunder.c','research/target-test/native/projectile_mario.c'))
     return sources, ledger

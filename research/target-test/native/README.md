@@ -13,17 +13,49 @@ supported gameplay state, timing or shared RNG. HUD code is display-only and is
 retained only as narrowly as its gameplay effects require
 ([HUD boundary](../native-plan.md#hud-boundary)).
 
+Phase 1 of the [next milestones](../native-plan.md#next-milestones-and-acceptance)
+now provides [validation contracts and retained-case commands](validation.md),
+a [Pichu work inventory](coverage/pichu.json), and source/build inventory tooling.
+Phase 2 uses a [clock-patched boot movie](../recording-workflow.md): inject the
+character clock into `marth_boot.dtm`, record in Dolphin, then store the DTM.
+Phase 3 now provides the [cold-boot DTM workflow](dtm-validation.md) and
+[qualification checkpoint](phase3-checkpoint.json). Both Pichu demonstrations have
+full successful Dolphin references and full controller-conditioning parity;
+native gameplay now matches through tick111 after shared walking support and stops
+at `mpColl_8004A678_Floor` on tick112. The [first-divergence loop](divergence-loop.md)
+provides acknowledged streaming, cached preparation, verified incremental builds,
+and qualified callback/collision/joint/RNG diagnostics. The historical
+[phase4 checkpoint](phase4-checkpoint.json) is preserved; the subsequent
+[phase5 checkpoint](phase5-checkpoint.json) supplies the longer-prefix proof.
+The [fighter extension workflow](fighter-extension.md) describes shared setup,
+asset and fixture boundaries. Phase5 is complete for its bounded acceptance:
+Mario matches through165, including fireball bounce and the first target removal,
+in optimized and ASan/UBSan builds. Its full875-tick reference remains available
+for future slices; later native gameplay is not qualified.
+The earlier [Phase 2 checkpoint](phase2-checkpoint.json)
+preserves the retired savestate experiment's bounded evidence.
+Gameplay support below describes the existing bounded harness; authoring tooling
+does not imply additional moveset coverage.
+
 ## Current state
 
-The supported slice is **Pichu on the Pichu Break the Targets course**, started cold
+The retained slice below is **Pichu on the Pichu Break the Targets course**, started cold
 from the asset files with the calibrated initial seed fixture (not menu/profile
 initialization parity). One process runs original scene, stage, item, map, target and
 fighter startup, then original scheduler ticks, driven by a controller timeline.
+The clock-origin short case additionally uses the observed pre-initialization
+seed and startup prefix; its qualification ends at tick 110.
+
+Mario uses the same cold backend with its own assets and course callbacks. Its
+qualified slice includes startup/landing/wait, dash/run/jump, aerial neutral
+special and the first fireball target hit through165. See the
+[fighter extension workflow](fighter-extension.md) for its boundaries.
 
 | Capability | Behavior |
 | --- | --- |
 | Startup | Fall from spawn (action 29), floor contact and Landing at tick 25, Wait at 55; intro/OnStart/Go complete with input enabled at 85, HUD at 124, timer at 125 |
-| Controller input | Port 0, buttons A/B/X/Y/R, canonical 80-step cardinal main stick or the (51,61) diagonal, other axes neutral, at most 256 records, horizon 1..447. Original fighter input conditioning and history run; no fighter state is injected |
+| Retained normalized controller input | Port 0, buttons A/B/X/Y/R, canonical 80-step cardinal main stick or the (51,61) diagonal, other axes neutral, at most 256 records, horizon 1..447. Original fighter input conditioning and history run; no fighter state is injected |
+| Cold-boot DTM input | Four-port SDK samples with observed movie/queue provenance, original HSD conditioning/history, up to 10000 scene ticks; 512-tick native-only capacity check. Both Pichu recordings match gameplay through111; Mario matches through165; see [DTM support](dtm-validation.md) |
 | Jump fixture | X press at 126, KneeBend at 126, JumpF at 129, X release at 136; 140 ticks |
 | First target | Thunder Jolt removes target slot 199 through original projectile collision and Mato callbacks at tick 150, leaving nine targets |
 | Failure | Bottom death at tick 176, failure at 177 (timer 52), stable native tick 178; one stock |
@@ -122,7 +154,8 @@ hashed and nothing is written outside `--out-root` (default `build/`).
   `build_skeleton.py`; existing build directories are never touched. Reports and
   logs go to `<out-root>/native-gate-runs/<timestamp>/`. `--jobs N` bounds the
   parallel tests, which use separate report paths.
-- `--quick` covers course replay (success447/failure177, A/B/A), the cold backend,
+- `--quick` covers validation contracts/retained cases, course replay
+  (success447/failure177, A/B/A), the cold backend,
   B90 target search, route447, failure, first-target hit, fighter hit to 171 and
   the platform/ground numerics. The default adds the remaining route, hit, startup,
   input, replay and search verifiers on both builds and compares the builds with

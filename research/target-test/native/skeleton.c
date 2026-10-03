@@ -1,3 +1,19 @@
+#include "runtime_setup.h"
+#include <native_setup_rows.h>
+NativeSetup native_setup;
+
+const NativeFighterAssets* native_fighter_assets(void)
+{
+    for(unsigned i=0;i<sizeof(native_fighter_asset_rows)/sizeof(native_fighter_asset_rows[0]);++i)
+        if(native_fighter_asset_rows[i].kind==native_setup.fighter)return &native_fighter_asset_rows[i];
+    native_fail("unsupported fighter asset definition");
+}
+const NativeCourseAssets* native_course_assets(void)
+{
+    for(unsigned i=0;i<sizeof(native_course_asset_rows)/sizeof(native_course_asset_rows[0]);++i)
+        if(native_course_asset_rows[i].stage==native_setup.stage)return &native_course_asset_rows[i];
+    native_fail("unsupported course asset definition");
+}
 /* Costume-space skeleton component. No fighter or course initialization. */
 #include "host.h"
 #include "package.h"
@@ -73,9 +89,11 @@ static float common_squat_threshold, common_escape_threshold;
 static int common_escape_window;
 static Vec3 stage_spawn;
 static Vec3 stage_semantic[5];
-static Vec2 stage_vertices[88];
-static MapLine stage_lines[87];
-static MapJoint stage_joints[12];
+enum { STAGE_MAX_VERTICES=4096, STAGE_MAX_LINES=4096, STAGE_MAX_JOINTS=256 };
+static unsigned stage_vertex_count=88, stage_line_count=87, stage_collision_joint_count=12;
+static Vec2 stage_vertices[STAGE_MAX_VERTICES];
+static MapLine stage_lines[STAGE_MAX_LINES];
+static MapJoint stage_joints[STAGE_MAX_JOINTS];
 static struct MapLineRange stage_ranges[MapLineGroup_Count];
 static int16_t stage_binding_joint[10], stage_binding_tree[10];
 static CollVtx stage_runtime_vertices[88];
@@ -107,8 +125,10 @@ static struct {
     u32 source_offset;
     const unsigned char* raw;
     CmdUnion* typed;
-} wait_subroutines[2];
+} wait_subroutines[16];
+static unsigned wait_subroutine_count, wait_choice_count=4;
 static WaitStruct wait_choices[4];
+WaitStruct* native_wait_choice_table(void) { return wait_choices; }
 static FigaTree wait_trees[5];
 static Fighter_WaitAnimData wait_anim_data[5];
 static u8 wait_blend[5][2];
@@ -152,7 +172,7 @@ void ftCo_Fall_Enter(Fighter_GObj* gobj)
 void __wrap_ftAnim_800704F0(Fighter_GObj* gobj, int index, float frame)
 {
     Fighter* fp = GET_FIGHTER(gobj);
-    if ((!native_integrated_landing && fp != binding) || fp->kind != Ft_Kind_Pichu ||
+    if ((!native_integrated_landing && fp != binding) || fp->kind != native_setup.fighter ||
         fp->tobj_list.n_costume_tobjs != (native_integrated_landing?2:0) ||
         (index != 0 && index != 1) ||
         (frame != 0.f && frame != 1.f && frame != 2.f))
@@ -168,7 +188,7 @@ void __wrap_ftAnim_800704F0(Fighter_GObj* gobj, int index, float frame)
 void __wrap_ftAnim_80070654(Fighter_GObj* gobj)
 {
     Fighter* fp=GET_FIGHTER(gobj);
-    if(!native_integrated_input||fp->kind!=Ft_Kind_Pichu||fp->tobj_list.n_costume_tobjs!=2||fp->tobj_list.costume_tobjs[0]||fp->tobj_list.costume_tobjs[1]||fp->dobj_list.count)
+    if(!native_integrated_input||fp->kind!=native_setup.fighter||fp->tobj_list.n_costume_tobjs!=2||fp->tobj_list.costume_tobjs[0]||fp->tobj_list.costume_tobjs[1]||fp->dobj_list.count)
         native_fail("unsupported Pichu texture reset output");
     /* Original705E0 only requests/animates output TObjs; source Pichu
      * callback-pair x0 is NULL. Original70654 clears this dirty state. */
@@ -214,6 +234,11 @@ void native_record_wait_selection(int anim_id)
 void native_wait_animation_request(HSD_GObj* gobj, float start,
                                    float rate, float blend)
 {
+    extern void native_scene_wait_animation_request(HSD_GObj*,float,float,float) __attribute__((weak));
+    if(native_integrated_landing){
+        if(!native_scene_wait_animation_request)native_fail("missing integrated Wait animation request");
+        native_scene_wait_animation_request(gobj,start,rate,blend);return;
+    }
     Fighter* fp = GET_FIGHTER(gobj);
     if (blend != 0.f)
         native_fail("unsupported blended Wait animation request");
@@ -227,6 +252,11 @@ void native_wait_animation_request(HSD_GObj* gobj, float start,
  * routines; command scripts and gameplay callbacks are a later checkpoint. */
 void native_wait_animation_handoff(Fighter_GObj* gobj)
 {
+    extern void native_scene_wait_animation_handoff(HSD_GObj*) __attribute__((weak));
+    if(native_integrated_landing){
+        if(!native_scene_wait_animation_handoff)native_fail("missing integrated Wait animation handoff");
+        native_scene_wait_animation_handoff(gobj);return;
+    }
     Fighter* fp = GET_FIGHTER(gobj);
     if (fp != binding || fp->x590 != native_wait_motion(fp->anim_id) ||
         (fp->x3E4_fighterCmdScript.x8.u != NULL && !animation_only))
@@ -449,6 +479,8 @@ static CmdUnion* decode_wait_commands(const unsigned char* raw,
         if (!subroutine && opcode == 2) {
             typed[i].Command_02.code = 2;
             typed[i].Command_02.value = word & 0x03ffffff;
+        } else if (!subroutine && opcode == 52) {
+            typed[i].unk19.unk0=52;typed[i].unk19.unk1=word&0x3ffffff;
         } else if (!subroutine && opcode == 5) {
             if (word & 0x03ffffff)
                 native_fail("unsupported Wait subroutine opcode payload");
@@ -456,7 +488,7 @@ static CmdUnion* decode_wait_commands(const unsigned char* raw,
             typed[i - 1].Command_00.code = 5;
             u32 target = wait_command_word(raw + i * 4);
             bool found = false;
-            for (unsigned j = 0; j < 2; j++) {
+            for (unsigned j = 0; j < wait_subroutine_count; j++) {
                 if (wait_subroutines[j].source_offset == target) {
                     typed[i].Command_05.ptr = wait_subroutines[j].typed;
                     found = true;
@@ -469,7 +501,7 @@ static CmdUnion* decode_wait_commands(const unsigned char* raw,
         } else if (subroutine && opcode == 1) {
             typed[i].Command_00.code = 1;
             typed[i].Command_00.value = word & 0x03ffffff;
-        } else if (subroutine && opcode == 40) {
+        } else if (opcode == 40) {
             typed[i].set_tex_anim.opcode = 40;
             typed[i].set_tex_anim.b = (word >> 25) & 1;
             typed[i].set_tex_anim.idx = (word >> 18) & 0x7f;
@@ -489,13 +521,18 @@ CmdUnion* native_wait_command(int id){if(id<2||id>4||!wait_anim_data[id].xC)nati
 CmdUnion* native_scene_wait_command(int id,const unsigned char* body,unsigned size,unsigned offset){
     if(id<2||id>4||offset>size||wait_script_length[id]>size-offset||
        memcmp(body+offset,wait_script_raw[id],wait_script_length[id]))native_fail("scene Wait script disagrees with typed package");
-    for(unsigned j=0;j<2;++j){unsigned off=wait_subroutines[j].source_offset;if(off>size-32||memcmp(body+off,wait_subroutines[j].raw,32))native_fail("scene Wait subroutine disagrees with typed package");}
+    for(unsigned j=0;j<wait_subroutine_count;++j){unsigned off=wait_subroutines[j].source_offset;if(off>size-32||memcmp(body+off,wait_subroutines[j].raw,32))native_fail("scene Wait subroutine disagrees with typed package");}
     return native_wait_command(id);
 }
 
 int main(int argc, char** argv)
 {
-    if (argc < 3 || argc > 10)
+    /* Legacy CLI adapters only; the runtime consumes semantic capabilities. */
+    bool native_integrated_fighter_hit171=false;
+    bool native_integrated_route188=false, native_integrated_route214=false,
+         native_integrated_route315=false, native_integrated_route399=false,
+         native_integrated_route447=false;
+    if (argc < 3 || argc > 11)
         native_fail("usage: skeleton PACKAGE SAMPLES [--trace] [--face-left] [--seed=N] [--animation-only] [--transition-probe] [--command-frames=N] [--neutral-probe] [--scene-start-probe]");
     char* number_end;
     unsigned long samples = strtoul(argv[2], &number_end, 10);
@@ -579,10 +616,12 @@ int main(int argc, char** argv)
             native_integrated_start = native_integrated_tick = native_integrated_landing = native_integrated_intro = native_integrated_input = native_integrated_target = native_integrated_fighter_hit = native_integrated_fighter_hit171 = native_integrated_route188 = native_integrated_route214 = native_integrated_route315 = true;
             if (samples > 315) native_fail("route315 probe supports at most 315 completed ticks");
         }
-        else if (!strcmp(argv[arg], "--integrated-course-probe") && !scene_start_probe) {
+        else if ((!strcmp(argv[arg], "--integrated-course-probe") ||
+                  !strcmp(argv[arg], "--dtm-course-probe")) && !scene_start_probe) {
             scene_start_probe = true;
             native_integrated_start = native_integrated_tick = native_integrated_landing = native_integrated_intro = native_integrated_input = native_integrated_target = native_integrated_fighter_hit = native_integrated_fighter_hit171 = native_integrated_route188 = native_integrated_route214 = native_integrated_route315 = native_integrated_route399 = native_integrated_route447 = native_integrated_failure = native_integrated_course = true;
-            if (samples > 447) native_fail("course probe supports at most 447 completed ticks");
+            if (samples > 447 && !strcmp(argv[arg], "--integrated-course-probe"))
+                native_fail("course probe supports at most 447 completed ticks");
         }
         else if (!strcmp(argv[arg], "--integrated-route447-probe") && !scene_start_probe) {
             scene_start_probe = true;
@@ -596,6 +635,8 @@ int main(int argc, char** argv)
         }
         else if (!strncmp(argv[arg], "--controller-timeline=", 22) && !controller_timeline)
             controller_timeline=argv[arg]+22;
+        else if (!strcmp(argv[arg], "--validation-stream") && !native_validation_stream)
+            native_validation_stream=true;
         else if (!strcmp(argv[arg], "--numeric-diagnostics"))
             native_platform_numeric=true;
         else if (!strncmp(argv[arg], "--effect-package=", 17) && !effect_package)
@@ -636,16 +677,53 @@ int main(int argc, char** argv)
             seen_seed = true;
         } else native_fail("invalid or duplicate skeleton option");
     }
+    native_caps.legacy_shoulder_input = native_integrated_fighter_hit171;
+    native_caps.hitbox_script_loops = native_integrated_fighter_hit171;
+    native_caps.observe_l_cancel = native_integrated_fighter_hit171;
+    native_caps.aerial_landing = native_integrated_fighter_hit171;
+    native_caps.cached_commands = native_integrated_route188;
+    native_caps.upair = native_integrated_route214;
+    native_caps.aerial_interrupt = native_integrated_route315;
+    native_caps.grounded_jolt = native_integrated_route399;
+    native_caps.thunder = native_integrated_route447;
+    native_caps.target_completion = native_integrated_route447;
+    native_caps.legacy_diagonal_input = native_integrated_route214;
+    native_caps.normal_effect_rng = native_integrated_route214;
+    native_caps.observe_target_callbacks = native_integrated_route214;
+    native_caps.observe_item_generations = native_integrated_route399;
+    native_caps.partial_article_diagnostics = native_integrated_route447;
+    native_caps.walking = native_integrated_course;
+    native_caps.rng_observation_limit = native_integrated_route315 ? 8192 : 4096;
+    native_caps.item_observation_limit = native_integrated_route447 ? 17 : 16;
+    native_setup = native_registered_setups[0];
     trace = seen_trace;
     facing = seen_face ? -1.f : 1.f;
     FILE* file = fopen(argv[1], "rb");
     if (!file || fseek(file, 0, SEEK_END)) native_fail("cannot open skeleton package");
     long size = ftell(file);
-    if (size < 24 || size > 2 * 1024 * 1024 || fseek(file, 0, SEEK_SET))
+    if (size < 24 || size > 16 * 1024 * 1024 || fseek(file, 0, SEEK_SET))
         native_fail("invalid skeleton package size");
-    unsigned char* data = HSD_MemAlloc(size);
+    unsigned char* allocation = HSD_MemAlloc(size);
+    unsigned char* data = allocation;
     if (fread(data, 1, size, file) != (size_t) size || fclose(file))
         native_fail("cannot read skeleton package");
+    if (!memcmp(data, "BTTSET1\0", 8)) {
+        if (size < 52) native_fail("truncated setup package");
+        const unsigned char* setup_bytes=data+8;
+        NativeSetup requested;
+        requested.selection=read_u32(&setup_bytes,data+size);
+        requested.fighter=read_u32(&setup_bytes,data+size);
+        requested.stage=read_u32(&setup_bytes,data+size);
+        requested.costume=read_u32(&setup_bytes,data+size);
+        requested.port=read_u32(&setup_bytes,data+size);
+        bool registered=false;
+        for(unsigned i=0;i<sizeof(native_registered_setups)/sizeof(native_registered_setups[0]);++i)
+            if(!memcmp(&requested,&native_registered_setups[i],sizeof(requested)))registered=true;
+        if(!registered)native_fail("unsupported simulation setup");
+        native_setup=requested;
+
+        data+=28;size-=28;
+    }
     wait_stage_package = !memcmp(data, "BTTJNT9\0", 8);
     bool stage_spawn_tree_packaged = false;
     wait_neutral_package = wait_stage_package || !memcmp(data, "BTTJNT8\0", 8);
@@ -702,7 +780,7 @@ int main(int argc, char** argv)
         children[i] = read_u32(&p, end);
         siblings[i] = read_u32(&p, end);
         unsigned has_bind = read_u32(&p, end);
-        if (desc->flags & ~0x1004008fu || has_bind > 1)
+        if (desc->flags & ~0x1005018fu || has_bind > 1)
             native_fail("unsupported joint flags or bind matrix flag");
         if ((children[i] != NONE && (children[i] <= i || children[i] >= joint_count)) ||
             (siblings[i] != NONE && (siblings[i] <= i || siblings[i] >= joint_count)))
@@ -725,7 +803,16 @@ int main(int argc, char** argv)
     if (siblings[0] != NONE) native_fail("multiple skeleton roots");
     validate_tree(0, children, siblings, &expected);
     if (expected != joint_count) native_fail("unreachable skeleton joints");
-    enum { FIGHTER_FOOTER_SIZE = 8 + 12 + 0x184, WAIT_FOOTER_SIZE = 8 + 4 + 4 * 8 };
+    enum { FIGHTER_FOOTER_SIZE = 8 + 12 + 0x184 };
+    if(wait_package){
+        if(motion_size>(size_t)(end-p) || (size_t)(end-p)-motion_size<FIGHTER_FOOTER_SIZE+12)
+            native_fail("truncated startup Wait choices");
+        const unsigned char* choices=p+motion_size+FIGHTER_FOOTER_SIZE;
+        if(memcmp(choices,"BTTWAIT1",8))native_fail("invalid startup Wait choices");
+        choices+=8;wait_choice_count=read_u32(&choices,end);
+        if(wait_choice_count<2||wait_choice_count>4)native_fail("unsupported Wait choice count");
+    }
+    unsigned WAIT_FOOTER_SIZE=12+wait_choice_count*8;
     unsigned footer_size = fighter_package ? FIGHTER_FOOTER_SIZE +
                            (wait_package ? WAIT_FOOTER_SIZE : 0) : 0;
     unsigned extra_size = 0;
@@ -773,16 +860,16 @@ int main(int argc, char** argv)
                 memcmp(p, "BTTWAIT1", 8))
                 native_fail("invalid Wait table footer");
             p += 8;
-            if (read_u32(&p, end) != 4) native_fail("unsupported Wait choice count");
+            if (read_u32(&p, end) != wait_choice_count) native_fail("unsupported Wait choice count");
             unsigned total_weight = 0;
-            for (unsigned i = 0; i < 4; i++) {
+            for (unsigned i = 0; i < wait_choice_count; i++) {
                 uint32_t id_bits = read_u32(&p, end), weight_bits = read_u32(&p, end);
                 int32_t id, weight;
                 memcpy(&id, &id_bits, 4);
                 memcpy(&weight, &weight_bits, 4);
                 wait_choices[i].u.i.x = id;
                 wait_choices[i].u.i.y = weight;
-                if (i < 3) {
+                if (i + 1 < wait_choice_count) {
                     if (id != (int32_t) i + 2 || weight <= 0 || weight > 100)
                         native_fail("unsupported Wait choice entry");
                     total_weight += weight;
@@ -802,20 +889,20 @@ int main(int argc, char** argv)
                           wait_action_package ? "BTTMOT3\0" : "BTTMOT2\0", 8))
                 native_fail("invalid Wait motion extension");
             p += 8;
-            if (read_u32(&p, extension_end) != 2)
+            if (read_u32(&p, extension_end) != wait_choice_count-2)
                 native_fail("unsupported Wait motion count");
             unsigned wait1_blend = read_u32(&p, extension_end);
             if (wait1_blend != 6)
                 native_fail("unsupported Wait1 blend metadata");
             wait_blend[2][0] = 6;
             wait_trees[2] = tree;
-            for (unsigned id = 3; id <= 4; id++) {
+            for (unsigned id = 3; id < wait_choice_count+1; id++) {
                 if (read_u32(&p, extension_end) != id)
                     native_fail("unsupported Wait motion id");
                 unsigned flags = read_u32(&p, extension_end);
                 unsigned blend = read_u32(&p, extension_end);
                 unsigned length = read_u32(&p, extension_end);
-                if (flags != 23 || blend >> 16 || length < 20 ||
+                if (flags != native_setup.fighter || blend >> 16 || length < 20 ||
                     (size_t) (extension_end - p) < length)
                     native_fail("unsupported Wait motion attributes");
                 wait_trees[id] = decode_motion(p, p + length, NULL);
@@ -829,9 +916,9 @@ int main(int argc, char** argv)
                     memcmp(p, "BTTSCPT1", 8))
                     native_fail("invalid Wait action script footer");
                 p += 8;
-                if (read_u32(&p, extension_end) != 3)
+                if (read_u32(&p, extension_end) != wait_choice_count-1)
                     native_fail("unsupported Wait action script count");
-                for (unsigned id = 2; id <= 4; id++) {
+                for (unsigned id = 2; id < wait_choice_count+1; id++) {
                     if (read_u32(&p, extension_end) != id)
                         native_fail("unsupported Wait action script id");
                     unsigned length = read_u32(&p, extension_end);
@@ -856,7 +943,7 @@ int main(int argc, char** argv)
                     native_fail("invalid Pichu part descriptor footer");
                 p += 8;
                 unsigned part_index = read_u32(&p, extension_end);
-                if (part_index >= joint_count || part_index != 17)
+                if (part_index >= joint_count)
                     native_fail("unsupported Pichu character part index");
                 character_parts.x10 = part_index;
                 if ((size_t) (extension_end - p) < 16 ||
@@ -884,13 +971,13 @@ int main(int argc, char** argv)
                     memcmp(p, "BTTSUB1\0", 8))
                     native_fail("invalid Wait subroutine footer");
                 p += 8;
-                if (read_u32(&p, extension_end) != 2)
+                wait_subroutine_count=read_u32(&p,extension_end);
+                if (!wait_subroutine_count || wait_subroutine_count>16)
                     native_fail("unsupported Wait subroutine count");
-                for (unsigned i = 0; i < 2; i++) {
+                for (unsigned i = 0; i < wait_subroutine_count; i++) {
                     u32 source_offset = read_u32(&p, extension_end);
                     u32 length = read_u32(&p, extension_end);
-                    if (source_offset != (i ? 0x33e8 : 0x33c8) ||
-                        length != 32 || (size_t) (extension_end - p) < length)
+                    if (length != 32 || (size_t) (extension_end - p) < length)
                         native_fail("unsupported Wait subroutine record");
                     wait_subroutines[i].source_offset = source_offset;
                     wait_subroutines[i].raw = p;
@@ -898,7 +985,7 @@ int main(int argc, char** argv)
                         decode_wait_commands(p, length, true);
                     p += length;
                 }
-                for (unsigned id = 2; id <= 4; id++)
+                for (unsigned id = 2; id < wait_choice_count+1; id++)
                     wait_anim_data[id].xC = decode_wait_commands(
                         wait_script_raw[id], wait_script_length[id], false);
             }
@@ -953,14 +1040,21 @@ int main(int argc, char** argv)
                     native_fail("unsupported common idle movement thresholds");
             }
             if (wait_stage_package) {
+                bool geometry_only=(size_t)(extension_end-p)>=8&&!memcmp(p,"BTTSTG5\0",8);
                 if ((size_t) (extension_end - p) < 112 ||
-                    memcmp(p, "BTTSTG4\0", 8))
-                    native_fail("invalid Pichu stage footer");
+                    (!geometry_only && memcmp(p, "BTTSTG4\0", 8)))
+                    native_fail("invalid stage footer");
+                if(geometry_only&&!native_integrated_start)native_fail("integrated geometry requires scene startup");
                 p += 8;
-                if (read_u32(&p, extension_end) != 88 ||
-                    read_u32(&p, extension_end) != 87 ||
-                    read_u32(&p, extension_end) != 12)
-                    native_fail("unsupported Pichu stage geometry counts");
+                stage_vertex_count=read_u32(&p,extension_end);
+                stage_line_count=read_u32(&p,extension_end);
+                stage_collision_joint_count=read_u32(&p,extension_end);
+                if(!stage_vertex_count||stage_vertex_count>STAGE_MAX_VERTICES||
+                   !stage_line_count||stage_line_count>STAGE_MAX_LINES||
+                   !stage_collision_joint_count||stage_collision_joint_count>STAGE_MAX_JOINTS)
+                    native_fail("unsupported stage geometry capacity");
+                if(!geometry_only&&(stage_vertex_count!=88||stage_line_count!=87||stage_collision_joint_count!=12))
+                    native_fail("unsupported legacy stage geometry");
                 stage_spawn.x = read_float(&p, extension_end);
                 stage_spawn.y = read_float(&p, extension_end);
                 stage_spawn.z = read_float(&p, extension_end);
@@ -973,14 +1067,14 @@ int main(int argc, char** argv)
                     stage_ranges[i].start = (int16_t) read_u16(&p, extension_end);
                     stage_ranges[i].count = (int16_t) read_u16(&p, extension_end);
                     if (stage_ranges[i].start < 0 || stage_ranges[i].count < 0 ||
-                        stage_ranges[i].start + stage_ranges[i].count > 87)
+                        stage_ranges[i].start + stage_ranges[i].count > stage_line_count)
                         native_fail("invalid stage global line range");
                 }
-                for (unsigned i = 0; i < 88; i++) {
+                for (unsigned i = 0; i < stage_vertex_count; i++) {
                     stage_vertices[i].x = read_float(&p, extension_end);
                     stage_vertices[i].y = read_float(&p, extension_end);
                 }
-                for (unsigned i = 0; i < 87; i++) {
+                for (unsigned i = 0; i < stage_line_count; i++) {
                     MapLine* line = &stage_lines[i];
                     line->v0_idx = read_u16(&p, extension_end);
                     line->v1_idx = read_u16(&p, extension_end);
@@ -990,10 +1084,10 @@ int main(int argc, char** argv)
                     line->next_id1 = (int16_t) read_u16(&p, extension_end);
                     line->hi_flags = read_u16(&p, extension_end);
                     line->lo_flags = read_u16(&p, extension_end);
-                    if (line->v0_idx >= 88 || line->v1_idx >= 88)
+                    if (line->v0_idx >= stage_vertex_count || line->v1_idx >= stage_vertex_count)
                         native_fail("stage line vertex outside geometry");
                 }
-                for (unsigned i = 0; i < 12; i++) {
+                for (unsigned i = 0; i < stage_collision_joint_count; i++) {
                     MapJoint* joint = &stage_joints[i];
                     for (unsigned k = 0; k < 5; k++) {
                         joint->ranges[k].start = (int16_t) read_u16(&p, extension_end);
@@ -1006,6 +1100,7 @@ int main(int argc, char** argv)
                     joint->vtx_start = (int16_t) read_u16(&p, extension_end);
                     joint->vtx_count = (int16_t) read_u16(&p, extension_end);
                 }
+                if(!geometry_only){
                 if (read_u32(&p, extension_end) != 10)
                     native_fail("moving stage collision binding count changed");
                 for (unsigned i = 0; i < 10; i++) {
@@ -1103,18 +1198,19 @@ int main(int argc, char** argv)
                 if (stage_spawn.x != 24.591602325439453f ||
                     stage_spawn.y != -16.066001892089844f || stage_spawn.z != 0.f)
                     native_fail("Pichu stage spawn descriptor changed");
+                }
                 if ((size_t) (extension_end - p) >= 8 &&
                     !memcmp(p, "BTTSPN1\0", 8)) {
                     p += 8;
-                    if (read_u32(&p, extension_end) != 416 ||
-                        read_u32(&p, extension_end) != 6 ||
+                    unsigned spawn_map_head=read_u32(&p,extension_end),spawn_index=read_u32(&p,extension_end);
+                    if ((!geometry_only&&(spawn_map_head!=416||spawn_index!=6)) ||
                         read_u32(&p, extension_end) != 2)
                         native_fail("Pichu stage semantic spawn mapping changed");
                     for (unsigned i = 0; i < 2; ++i) {
                         unsigned source = read_u32(&p, extension_end);
                         HSD_Joint* desc = &stage_spawn_desc[i];
                         desc->flags = read_u32(&p, extension_end);
-                        if (source != (i ? 71484u : 71100u) || desc->flags)
+                        if ((!geometry_only&&source != (i ? 71484u : 71100u)) || desc->flags)
                             native_fail("unsupported Pichu spawn JObj ancestor");
                         desc->rotation.x = read_float(&p, extension_end);
                         desc->rotation.y = read_float(&p, extension_end);
@@ -1134,7 +1230,7 @@ int main(int argc, char** argv)
                     stage_spawn_tree_packaged = true;
                 }
                 if ((size_t) (extension_end - p) >= 8 &&
-                    !memcmp(p, "BTTCOR1\0", 8)) {
+                    (!memcmp(p, "BTTCOR1\0", 8)||!memcmp(p, "BTTCOR2\0", 8))) {
 #ifdef NATIVE_SCENE_PROBE
                     native_course_package(&p, extension_end);
 #else
@@ -1251,7 +1347,7 @@ int main(int argc, char** argv)
                 uint32_t costume_offsets[MAX_JOINTS];
                 for (unsigned i = 0; i < costume_joint_count; ++i)
                     costume_offsets[i] = read_u32(&p, extension_end);
-                if (costume_body_size > 0x40000 ||
+                if (costume_body_size > 0x100000 ||
                     (size_t) (extension_end - p) < costume_body_size)
                     native_fail("invalid Pichu costume archive body size");
 #ifdef NATIVE_SCENE_PROBE
@@ -1328,9 +1424,9 @@ int main(int argc, char** argv)
     }
     if (scene_start_probe) native_target_scene_prepare();
     if(native_integrated_start) {
-        stage_runtime_map.verts=stage_vertices;stage_runtime_map.vert_count=88;
-        stage_runtime_map.lines=stage_lines;stage_runtime_map.line_count=87;
-        stage_runtime_map.joints=stage_joints;stage_runtime_map.joint_count=12;
+        stage_runtime_map.verts=stage_vertices;stage_runtime_map.vert_count=stage_vertex_count;
+        stage_runtime_map.lines=stage_lines;stage_runtime_map.line_count=stage_line_count;
+        stage_runtime_map.joints=stage_joints;stage_runtime_map.joint_count=stage_collision_joint_count;
         for(unsigned g=0;g<MapLineGroup_Count;++g)stage_runtime_map.ranges[g]=stage_ranges[g];
         native_course_integrated_prepare(&stage_runtime_map);
         native_target_scene_spawn();
@@ -1344,7 +1440,7 @@ int main(int argc, char** argv)
             if(native_integrated_input){extern void native_controller_prepare(const char*,unsigned);if(!controller_timeline)native_fail("controller timeline required");native_controller_prepare(controller_timeline,samples);}
             native_integrated_tick_run(samples);
         }
-        free(data);return 0;
+        free(allocation);return 0;
     }
 #endif
     if (neutral_probe || scene_start_probe) {
@@ -1377,7 +1473,7 @@ int main(int argc, char** argv)
     if (scene_start_probe) {
         native_target_scene_spawn();
         native_scene_startup_finish();
-        free(data);
+        free(allocation);
         return 0;
     }
 #endif

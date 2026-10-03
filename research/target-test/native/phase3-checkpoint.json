@@ -1,0 +1,242 @@
+{
+  "schema": "btt.phase3-checkpoint.v1",
+  "date": "2026-10-03",
+  "status": "passed",
+  "scope": "Two four-port cold-boot Pichu recordings: full reference and controller qualification; native gameplay through95, with explicit unsupported tick96. Not full native completion.",
+  "cases": [
+    {
+      "id": "pichu-pichu11-95",
+      "original": {
+        "role": "original",
+        "path": "/mnt/c/Users/gaing/Documents/GitHub/melee-decomp/research/target-test/local/css-dtm/pichu11_95.dtm",
+        "sha256": "947adde3c6196200d8f0b2e621b44662fe76df6e85007856934a313f9dc500de"
+      },
+      "case": {
+        "role": "case",
+        "path": "/mnt/c/Users/gaing/Documents/GitHub/melee-decomp/research/target-test/local/phase3/pichu11-95-case/case.json",
+        "sha256": "8a42b3ae566dcb0824075e83111a1fcf2e38c1c8f807896c8fb3def789c2c921"
+      },
+      "reference": {
+        "role": "reference",
+        "path": "/mnt/c/Users/gaing/Documents/GitHub/melee-decomp/research/target-test/local/phase3/pichu11-95-case/reference-core.json",
+        "sha256": "e811117b99efe6e4afd2dbb2aeeb8a0d305efb851726030ee3e8564db0185edb"
+      },
+      "capture": {
+        "role": "capture",
+        "path": "/mnt/c/Users/gaing/Documents/GitHub/melee-decomp/research/target-test/local/captures/phase3-pichu11-qualified-01/result.json",
+        "sha256": "aa670c9225955f7bc0e9f8f26365643981a6a9ab1612ca6e0ad3851f34b9ebae"
+      },
+      "terminal_tick": 842,
+      "timer_frames": 717,
+      "expected_centiseconds": 1195,
+      "controller_checks": [
+        {
+          "role": "opt_controller_report",
+          "path": "/mnt/c/Users/gaing/Documents/GitHub/melee-decomp/build/phase3-controller-qualified11-opt-02/report.json",
+          "sha256": "7ad0e0747e935a18fba37cd787a5d9f70557161109e5fec2856cc50aba201a45"
+        },
+        {
+          "role": "sanitize_controller_report",
+          "path": "/mnt/c/Users/gaing/Documents/GitHub/melee-decomp/build/phase3-controller-qualified11-sanitize/report.json",
+          "sha256": "01208044f9db48ca04052bc2c392fe5ff5ee0b46c600f834142af53573993d72"
+        }
+      ],
+      "native_matched_prefix": 95,
+      "first_unsupported_tick": 96,
+      "unsupported_service": "ftParts_JObjSetRotation",
+      "reference_action_at96": 15
+    },
+    {
+      "id": "pichu-pichu21-90",
+      "original": {
+        "role": "original",
+        "path": "/mnt/c/Users/gaing/Documents/GitHub/melee-decomp/research/target-test/local/css-dtm/pichu21_90.dtm",
+        "sha256": "8ab5f1b3cf0c34b16245ee0662514bead4b015043b2001e1a97160469efcf665"
+      },
+      "case": {
+        "role": "case",
+        "path": "/mnt/c/Users/gaing/Documents/GitHub/melee-decomp/research/target-test/local/phase3/pichu21-90-case/case.json",
+        "sha256": "44f19564dcfc7d47c6942eefb2abb7f06278c8ce6a7505748a5498d8a8017ed9"
+      },
+      "reference": {
+        "role": "reference",
+        "path": "/mnt/c/Users/gaing/Documents/GitHub/melee-decomp/research/target-test/local/phase3/pichu21-90-case/reference-core.json",
+        "sha256": "f672f3655583a86dd5837390c2f875e80ac7a3067a42b66d27b23db8eaabcd9d"
+      },
+      "capture": {
+        "role": "capture",
+        "path": "/mnt/c/Users/gaing/Documents/GitHub/melee-decomp/research/target-test/local/captures/phase3-pichu21-qualified-01/result.json",
+        "sha256": "5063187563098ed4b87582a924b9219f9f783d19362e1c546cc6a59b8dae62f1"
+      },
+      "terminal_tick": 1439,
+      "timer_frames": 1314,
+      "expected_centiseconds": 2190,
+      "controller_checks": [
+        {
+          "role": "opt_controller_report",
+          "path": "/mnt/c/Users/gaing/Documents/GitHub/melee-decomp/build/phase3-controller-qualified21-opt/report.json",
+          "sha256": "87144273fd5cfc1d07f04ea7ba77b0c0f95c205456c31fde40e9c02c155aec3a"
+        },
+        {
+          "role": "sanitize_controller_report",
+          "path": "/mnt/c/Users/gaing/Documents/GitHub/melee-decomp/build/phase3-controller-qualified21-sanitize/report.json",
+          "sha256": "ec771384e73e70e98dacb4da5aa1c09dd70d2fd35e087ff4a811c513fde03f4c"
+        }
+      ],
+      "native_matched_prefix": 95,
+      "first_unsupported_tick": 96,
+      "unsupported_service": "ftParts_JObjSetRotation",
+      "reference_action_at96": 15
+    }
+  ],
+  "gates": [
+    {
+      "role": "opt_dtm_cases_20261003-081517",
+      "path": "/mnt/c/Users/gaing/Documents/GitHub/melee-decomp/build/native-gate-runs/20261003-081517/opt-dtm_cases.json",
+      "sha256": "49e85e810fd33b4595d5563cd8ac5ffad6981a9fefab0ded1e22cdc058286b26"
+    },
+    {
+      "role": "opt_validation_cases_20261003-081517",
+      "path": "/mnt/c/Users/gaing/Documents/GitHub/melee-decomp/build/native-gate-runs/20261003-081517/opt-validation_cases.json",
+      "sha256": "74538e1375b9c085a8e10c910ca64cd3bf8be09823cb6611816ec0713138bf73"
+    },
+    {
+      "role": "opt_course_backend_20261003-081517",
+      "path": "/mnt/c/Users/gaing/Documents/GitHub/melee-decomp/build/native-gate-runs/20261003-081517/opt-course_backend.json",
+      "sha256": "b5fda0613b7ab6b102c6571a0e0791248bbebaf3117b7d92839ee754f36d1a56"
+    },
+    {
+      "role": "opt_course_replay_20261003-081517",
+      "path": "/mnt/c/Users/gaing/Documents/GitHub/melee-decomp/build/native-gate-runs/20261003-081517/opt-course_replay.json",
+      "sha256": "4bfe4dfe04f6ad81a3f1952a732b867be449d239a31dec286927522c29106a55"
+    },
+    {
+      "role": "opt_route447_20261003-081517",
+      "path": "/mnt/c/Users/gaing/Documents/GitHub/melee-decomp/build/native-gate-runs/20261003-081517/opt-route447.json",
+      "sha256": "b225680e685b8a3700bd4079ca5b062dcc07aca6661644d2c9769c3250050ca8"
+    },
+    {
+      "role": "opt_failure_20261003-081517",
+      "path": "/mnt/c/Users/gaing/Documents/GitHub/melee-decomp/build/native-gate-runs/20261003-081517/opt-failure.json",
+      "sha256": "4971175997fe42b0e6daf89284d0831decf3debc6f37f5ac51b09efd2a7fd4b5"
+    },
+    {
+      "role": "sanitize_dtm_cases_20261003-081517",
+      "path": "/mnt/c/Users/gaing/Documents/GitHub/melee-decomp/build/native-gate-runs/20261003-081517/sanitize-dtm_cases.json",
+      "sha256": "ca1a122e0e07669eea2746fe7661e5df47e35b9bd417bc493e002e0cc318bbf1"
+    },
+    {
+      "role": "sanitize_validation_cases_20261003-081517",
+      "path": "/mnt/c/Users/gaing/Documents/GitHub/melee-decomp/build/native-gate-runs/20261003-081517/sanitize-validation_cases.json",
+      "sha256": "edc7ca0a39e56f9d7ba6aa87cb6cd0968e0b7192b8bf974ae754db6493d5199d"
+    },
+    {
+      "role": "sanitize_course_backend_20261003-081517",
+      "path": "/mnt/c/Users/gaing/Documents/GitHub/melee-decomp/build/native-gate-runs/20261003-081517/sanitize-course_backend.json",
+      "sha256": "587f3d39b13ceef28016c789f55f6c2a5f85517be06b6a9420b4a1ab27de8c57"
+    },
+    {
+      "role": "sanitize_course_replay_20261003-081517",
+      "path": "/mnt/c/Users/gaing/Documents/GitHub/melee-decomp/build/native-gate-runs/20261003-081517/sanitize-course_replay.json",
+      "sha256": "a31c6cb60513b8a43d167b9f4bccef763623020d1f5679054b7f0258276abc7e"
+    },
+    {
+      "role": "sanitize_route447_20261003-081517",
+      "path": "/mnt/c/Users/gaing/Documents/GitHub/melee-decomp/build/native-gate-runs/20261003-081517/sanitize-route447.json",
+      "sha256": "a2a88cd7d2b98f3a1d39305839294bb6b28c9144adea95594deb061cd6b94ff9"
+    },
+    {
+      "role": "sanitize_failure_20261003-081517",
+      "path": "/mnt/c/Users/gaing/Documents/GitHub/melee-decomp/build/native-gate-runs/20261003-081517/sanitize-failure.json",
+      "sha256": "d0900a2d826c4274b8cb43ba20a604a894691bc7622d9cadcc76026425f9b87f"
+    },
+    {
+      "role": "opt_dtm_cases_20261003-082731",
+      "path": "/mnt/c/Users/gaing/Documents/GitHub/melee-decomp/build/native-gate-runs/20261003-082731/opt-dtm_cases.json",
+      "sha256": "f1a73a604f8923c1db06771bd4d64235337d77bc318bfa6221e4025c21425eb1"
+    },
+    {
+      "role": "sanitize_dtm_cases_20261003-082731",
+      "path": "/mnt/c/Users/gaing/Documents/GitHub/melee-decomp/build/native-gate-runs/20261003-082731/sanitize-dtm_cases.json",
+      "sha256": "299f514cdd08652732fc34e50770b54d44f8696c3346879f2c0d714b74f244bc"
+    },
+    {
+      "role": "opt_dtm_cases_20261003-083133",
+      "path": "/mnt/c/Users/gaing/Documents/GitHub/melee-decomp/build/native-gate-runs/20261003-083133/opt-dtm_cases.json",
+      "sha256": "16bda85dfa54ef68d28f74fa240f90a59e7a83d0ae8735eb490b62881413e847"
+    },
+    {
+      "role": "sanitize_dtm_cases_20261003-083133",
+      "path": "/mnt/c/Users/gaing/Documents/GitHub/melee-decomp/build/native-gate-runs/20261003-083133/sanitize-dtm_cases.json",
+      "sha256": "a84496cb1b2a644c550dac54224912729bc61f73bad041f90ca8f40ade999aed"
+    }
+  ],
+  "native_capacity": {
+    "ticks": 512,
+    "records": 512,
+    "evidence": "native-only",
+    "optimized_sanitized_equal": true
+  },
+  "startup": {
+    "seed": 1065619505,
+    "seed_phase": "before_scene_init",
+    "selection": 24,
+    "fighter": 23,
+    "stage": 56,
+    "costume": 0,
+    "port": 0
+  },
+  "capture": {
+    "probe": "dtm-gameplay-v3",
+    "serial": true,
+    "originals_unchanged": true,
+    "poll_mapping": "Observed movie cursor at SDK production, checked per-port conversion and raw queue writes/merges/consumption. No fixed poll-to-tick ratio.",
+    "instrumentation_control": "100-tick Core/Input control; all842 shorter-run core/collision/controller/RNG/counter observations equal before/after production instrumentation.",
+    "runner": {
+      "role": "runner",
+      "path": "/mnt/c/Users/gaing/Documents/GitHub/melee-decomp/research/target-test/scripts/run_gdb_dtm_gameplay_v3.ps1",
+      "sha256": "972b69e40d65e53c8790a11785b84909fa232dc33648480085b1b01192f0c0c5"
+    },
+    "observer": {
+      "role": "observer",
+      "path": "/mnt/c/Users/gaing/Documents/GitHub/melee-decomp/research/target-test/scripts/dtm_movie_observer_v1.cs",
+      "sha256": "2ecf9a0247e1eb7a01957e5c7294acc364eb79691fb0af428fd5a960c13335d3"
+    }
+  },
+  "bounded_case": {
+    "role": "bounded_case",
+    "path": "/mnt/c/Users/gaing/Documents/GitHub/melee-decomp/research/target-test/local/phase3/pichu11-95-through95-case/case.json",
+    "sha256": "389f854dfe45f2e273d57bc01db58cb16c8c3ef2937a45df2794f8d9ce4b5979"
+  },
+  "acceptance": {
+    "both_reference_times_verified": true,
+    "both_full_raw_controller_intervals_match": true,
+    "startup_and_gameplay_prefix_match": true,
+    "reusable_commands_and_comparator": true,
+    "beyond_old_tick_and_record_limits": true,
+    "original_v1_contracts_preserved": true,
+    "origin_input_endpoint_and_missing_evidence_rejections_tested": true
+  },
+  "checks": {
+    "contract_unit_tests": 17,
+    "legacy_contract_unit_tests": 16,
+    "recording_unit_tests": 7,
+    "launcher_registry_tests": 5,
+    "preflight_cli": {
+      "nonexistent_case": "invalid_case",
+      "missing_reference": "incomplete_reference",
+      "matched_prefix": 0
+    }
+  },
+  "fixes": [
+    "Typed original Pichu Wait choice table replaces a relocated PPC byte pointer; later unimplemented idle variants remain explicit guards."
+  ],
+  "limits": [
+    "Gameplay after95 is not native-qualified for either user recording.",
+    "Native consumes qualified selected SDK queue samples and controller history; it does not emulate SI or port CSS.",
+    "Current sampled input envelope is SI analog mode3/spec5; sampled origin-request events reject.",
+    "Detailed contacts, joint matrices, and unobserved fields remain outside the full-reference claim.",
+    "No streaming stop-on-first-divergence yet; no snapshot/restore or extra fighter support."
+  ],
+  "next": "Phase4: implement streaming earliest-failure iteration and port the reached rotation service using these cached references."
+}

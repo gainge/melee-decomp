@@ -5,14 +5,16 @@ from pathlib import Path
 import struct
 
 from prepare_assets import Archive
+from definitions import COURSES
 
 FOOTER = b'BTTSTG4\0'
 SPAWN_FOOTER = b'BTTSPN1\0'
 COURSE_FOOTER = b'BTTCOR1\0'
 
 
-def convert_stage(root: Path):
-    path = root / 'GrTPc.dat'
+def convert_stage(root: Path, course='pichu-targets', *, integrated=False):
+    definition = COURSES[course]
+    path = root / definition.archive
     data = path.read_bytes()
     archive = Archive(data)
     map_head = archive.public('map_head')
@@ -30,7 +32,7 @@ def convert_stage(root: Path):
         count, = archive.read(slot + 8, 'i')
         if mapped_root == root_offset:
             mapping = [archive.read(pairs + 4 * i, '2h') for i in range(count)]
-    if mapping is None or mapping.count((6, 0)) != 1 or any(
+    if mapping is None or sum(semantic == 0 for _, semantic in mapping) != 1 or any(
             semantic in (1, 2, 3) for _, semantic in mapping):
         raise ValueError('unsupported Pichu stage spawn mapping')
 
@@ -83,13 +85,14 @@ def convert_stage(root: Path):
     line_count, = archive.read(collision + 12, 'i')
     joints = archive.pointer(collision + 36)
     joint_count, = archive.read(collision + 40, 'i')
-    if (vertex_count, line_count, joint_count) != (88, 87, 12):
+    if (not 0 < vertex_count <= 4096 or not 0 < line_count <= 4096 or
+            not 0 < joint_count <= 256):
         raise ValueError('Pichu collision geometry counts changed')
     global_ranges = archive.read(collision + 16, '10h')
     floor_start, floor_count = global_ranges[:2]
-    if (floor_start, floor_count) != (0, 17):
+    if floor_start < 0 or floor_count < 0 or floor_start + floor_count > line_count:
         raise ValueError('Pichu floor range changed')
-    payload = bytearray(FOOTER + struct.pack('<III3f', vertex_count,
+    payload = bytearray((b'BTTSTG5\0' if integrated else FOOTER) + struct.pack('<III3f', vertex_count,
                             line_count, joint_count, *spawn))
     if any(start < 0 or count < 0 or start + count > line_count
            for start, count in zip(global_ranges[::2], global_ranges[1::2])):
@@ -128,103 +131,104 @@ def convert_stage(root: Path):
             raise ValueError('collision joint vertex range outside geometry')
         payload += struct.pack('<10h4f2h', *values)
 
-    moving_slot = objects + 52 * 2
-    bindings = archive.pointer(moving_slot + 32)
-    binding_count, = archive.read(moving_slot + 36, 'i')
-    moving_bindings = [archive.read(bindings + 6 * i, '3h')
-                       for i in range(binding_count)]
-    if moving_bindings != [(i, -1, i + 1) for i in range(10)]:
-        raise ValueError('moving collision joint binding changed')
-    payload += struct.pack('<I', binding_count)
-    for binding in moving_bindings:
-        payload += struct.pack('<3h', *binding)
+    if not integrated:
+        moving_slot = objects + 52 * 2
+        bindings = archive.pointer(moving_slot + 32)
+        binding_count, = archive.read(moving_slot + 36, 'i')
+        moving_bindings = [archive.read(bindings + 6 * i, '3h')
+                           for i in range(binding_count)]
+        if moving_bindings != [(i, -1, i + 1) for i in range(10)]:
+            raise ValueError('moving collision joint binding changed')
+        payload += struct.pack('<I', binding_count)
+        for binding in moving_bindings:
+            payload += struct.pack('<3h', *binding)
 
-    # Map object 2 owns the moving collision joints. Keep its complete joint
-    # hierarchy and animation set 0 so initial collision vertices can use the
-    # same pose that Ground_InitMapCollAndAnim starts from frame zero.
-    moving_root = archive.pointer(moving_slot)
-    animation_table = archive.pointer(moving_slot + 4)
-    animation_root = archive.pointer(animation_table)
-    animation_flag = archive.span(archive.pointer(moving_slot + 40), 1)[0]
-    if animation_flag != 1:
-        raise ValueError('moving stage animation loop flag changed')
-    def pointer_or_zero(slot):
-        return archive.pointer(slot) if slot in archive.relocations else 0
-    def tree(root_offset, stride, child_slot, next_slot):
-        offsets = []
-        seen = set()
-        def visit(offset):
-            if not offset:
-                return 0xffffffff
-            if offset in seen or len(offsets) >= 64:
-                raise ValueError('cyclic or excessive moving stage tree')
-            seen.add(offset)
-            index = len(offsets)
-            offsets.append(None)
-            child = visit(pointer_or_zero(offset + child_slot))
-            sibling = visit(pointer_or_zero(offset + next_slot))
-            offsets[index] = (offset, child, sibling)
-            return index
-        visit(root_offset)
-        return offsets
-    model_rows = tree(moving_root, 64, 8, 12)
-    anim_rows = tree(animation_root, 20, 0, 4)
-    if len(model_rows) != 21 or len(anim_rows) != len(model_rows) or any(
-            model_rows[i][1:] != anim_rows[i][1:]
-            for i in range(len(model_rows))):
-        raise ValueError('moving stage joint/animation topology changed')
-    payload += struct.pack('<I', len(model_rows))
-    display_omitted = 0
-    for offset, child, sibling in model_rows:
-        class_name, flags = archive.read(offset, 'II')
-        srt = archive.read(offset + 20, '9f')
-        if (class_name or pointer_or_zero(offset + 56) or
-                pointer_or_zero(offset + 60) or
-                not all(math.isfinite(value) for value in srt) or
-                any(value == 0 for value in srt[3:6]) or
-                flags & (0x1000 | 0x4000 | 0x8000 | 0x20000 |
-                         0x800000 | 0x1000000 | 0x2000000)):
-            raise ValueError('unsupported moving stage JObj descriptor')
-        display_omitted += bool(pointer_or_zero(offset + 16))
-        payload += struct.pack('<III9f', flags, child, sibling, *srt)
-    payload += struct.pack('<II', animation_flag, len(anim_rows))
-    track_count = 0
-    track_bytes = 0
-    for offset, child, sibling in anim_rows:
-        anim_flags, = archive.read(offset + 16, 'I')
-        aobj = pointer_or_zero(offset + 8)
-        robj = pointer_or_zero(offset + 12)
-        if anim_flags or robj:
-            raise ValueError('unsupported moving stage animation joint flags')
-        tracks = []
-        if aobj:
-            aobj_flags, end_frame, _, obj_id = archive.read(aobj, 'IfII')
-            fobj = pointer_or_zero(aobj + 8)
-            if (aobj_flags or obj_id or end_frame != 799.0 or not fobj):
-                raise ValueError('unsupported moving stage AObj')
-            while fobj:
-                if len(tracks) >= 8:
-                    raise ValueError('excessive moving stage animation tracks')
-                length, start_frame = archive.read(fobj + 4, 'If')
-                channel, frac_value, frac_slope, dummy = archive.read(
-                    fobj + 12, '4B')
-                stream = archive.span(archive.pointer(fobj + 16), length)
-                if (not 0 < length <= 512 or not math.isfinite(start_frame) or
-                        dummy or channel not in (3, 5, 6, 7)):
-                    raise ValueError('unsupported moving stage FObj')
-                tracks.append((channel, frac_value, frac_slope,
-                               length, start_frame, stream))
-                fobj = pointer_or_zero(fobj)
-        else:
-            aobj_flags = 0
-            end_frame = 0.0
-        payload += struct.pack('<IIIIIf', child, sibling, anim_flags,
-                               aobj_flags, len(tracks), end_frame)
-        for channel, frac_value, frac_slope, length, start_frame, stream in tracks:
-            payload += struct.pack('<IIIIf', channel, frac_value, frac_slope,
-                                   length, start_frame) + stream
-            track_count += 1
-            track_bytes += length
+        # Map object 2 owns the moving collision joints. Keep its complete joint
+        # hierarchy and animation set 0 so initial collision vertices can use the
+        # same pose that Ground_InitMapCollAndAnim starts from frame zero.
+        moving_root = archive.pointer(moving_slot)
+        animation_table = archive.pointer(moving_slot + 4)
+        animation_root = archive.pointer(animation_table)
+        animation_flag = archive.span(archive.pointer(moving_slot + 40), 1)[0]
+        if animation_flag != 1:
+            raise ValueError('moving stage animation loop flag changed')
+        def pointer_or_zero(slot):
+            return archive.pointer(slot) if slot in archive.relocations else 0
+        def tree(root_offset, stride, child_slot, next_slot):
+            offsets = []
+            seen = set()
+            def visit(offset):
+                if not offset:
+                    return 0xffffffff
+                if offset in seen or len(offsets) >= 64:
+                    raise ValueError('cyclic or excessive moving stage tree')
+                seen.add(offset)
+                index = len(offsets)
+                offsets.append(None)
+                child = visit(pointer_or_zero(offset + child_slot))
+                sibling = visit(pointer_or_zero(offset + next_slot))
+                offsets[index] = (offset, child, sibling)
+                return index
+            visit(root_offset)
+            return offsets
+        model_rows = tree(moving_root, 64, 8, 12)
+        anim_rows = tree(animation_root, 20, 0, 4)
+        if len(model_rows) != 21 or len(anim_rows) != len(model_rows) or any(
+                model_rows[i][1:] != anim_rows[i][1:]
+                for i in range(len(model_rows))):
+            raise ValueError('moving stage joint/animation topology changed')
+        payload += struct.pack('<I', len(model_rows))
+        display_omitted = 0
+        for offset, child, sibling in model_rows:
+            class_name, flags = archive.read(offset, 'II')
+            srt = archive.read(offset + 20, '9f')
+            if (class_name or pointer_or_zero(offset + 56) or
+                    pointer_or_zero(offset + 60) or
+                    not all(math.isfinite(value) for value in srt) or
+                    any(value == 0 for value in srt[3:6]) or
+                    flags & (0x1000 | 0x4000 | 0x8000 | 0x20000 |
+                             0x800000 | 0x1000000 | 0x2000000)):
+                raise ValueError('unsupported moving stage JObj descriptor')
+            display_omitted += bool(pointer_or_zero(offset + 16))
+            payload += struct.pack('<III9f', flags, child, sibling, *srt)
+        payload += struct.pack('<II', animation_flag, len(anim_rows))
+        track_count = 0
+        track_bytes = 0
+        for offset, child, sibling in anim_rows:
+            anim_flags, = archive.read(offset + 16, 'I')
+            aobj = pointer_or_zero(offset + 8)
+            robj = pointer_or_zero(offset + 12)
+            if anim_flags or robj:
+                raise ValueError('unsupported moving stage animation joint flags')
+            tracks = []
+            if aobj:
+                aobj_flags, end_frame, _, obj_id = archive.read(aobj, 'IfII')
+                fobj = pointer_or_zero(aobj + 8)
+                if (aobj_flags or obj_id or end_frame != 799.0 or not fobj):
+                    raise ValueError('unsupported moving stage AObj')
+                while fobj:
+                    if len(tracks) >= 8:
+                        raise ValueError('excessive moving stage animation tracks')
+                    length, start_frame = archive.read(fobj + 4, 'If')
+                    channel, frac_value, frac_slope, dummy = archive.read(
+                        fobj + 12, '4B')
+                    stream = archive.span(archive.pointer(fobj + 16), length)
+                    if (not 0 < length <= 512 or not math.isfinite(start_frame) or
+                            dummy or channel not in (3, 5, 6, 7)):
+                        raise ValueError('unsupported moving stage FObj')
+                    tracks.append((channel, frac_value, frac_slope,
+                                   length, start_frame, stream))
+                    fobj = pointer_or_zero(fobj)
+            else:
+                aobj_flags = 0
+                end_frame = 0.0
+            payload += struct.pack('<IIIIIf', child, sibling, anim_flags,
+                                   aobj_flags, len(tracks), end_frame)
+            for channel, frac_value, frac_slope, length, start_frame, stream in tracks:
+                payload += struct.pack('<IIIIf', channel, frac_value, frac_slope,
+                                       length, start_frame) + stream
+                track_count += 1
+                track_bytes += length
     if len(chain) != 2:
         raise ValueError('Pichu spawn ancestor chain changed')
     payload += SPAWN_FOOTER + struct.pack('<III', map_head, spawn_index,
@@ -237,9 +241,11 @@ def convert_stage(root: Path):
     body_size, = struct.unpack_from('>I', data, 4)
     body = data[32:32 + body_size]
     relocations = sorted(archive.relocations)
-    payload += COURSE_FOOTER + struct.pack('<5I', map_head, body_size,
+    payload += (b'BTTCOR2\0' if integrated else COURSE_FOOTER) + struct.pack('<5I', map_head, body_size,
         len(relocations), archive.public('grGroundParam'),
         archive.public('itemdata'))
+    if integrated:
+        payload += struct.pack('<2I', archive.public('ALDYakuAll'), archive.public('yakumono_param'))
     payload += struct.pack('<' + 'I' * len(relocations), *relocations) + body
     item_path = root / 'ItCo.usd'
     item_bytes = item_path.read_bytes()
@@ -271,6 +277,7 @@ def convert_stage(root: Path):
         'item_common_asset_sha256': hashlib.sha256(item_bytes).hexdigest(),
         'item_common_prefix_bytes': item_prefix_size,
         'item_common_prefix_sha256': hashlib.sha256(item_bytes[32:32+item_prefix_size]).hexdigest(),
+        'course': course, 'integrated_geometry_only': integrated,
         'asset': path.name, 'asset_sha256': hashlib.sha256(data).hexdigest(),
         'map_head_offset': map_head, 'map_object_zero_root': root_offset,
         'spawn_semantic_slot': 0, 'spawn_traversal_index': spawn_index,
@@ -282,7 +289,7 @@ def convert_stage(root: Path):
         'collision_counts': {'vertices': vertex_count, 'lines': line_count,
                              'joints': joint_count, 'floor_lines': floor_count},
         'floor_material_flags': floor_flags,
-        'moving_map': {'map_id': 2, 'joint_root_offset': moving_root,
+        'moving_map': None if integrated else {'map_id': 2, 'joint_root_offset': moving_root,
                        'animation_root_offset': animation_root,
                        'collision_bindings': moving_bindings,
                        'joints': len(model_rows), 'tracks': track_count,

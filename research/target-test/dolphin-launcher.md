@@ -3,9 +3,17 @@
 Use `scripts/dolphin-launch.ps1` for authorized Dolphin captures. It keeps one command
 path while dispatching to registered, versioned capture runners. The runners' trial
 layout, fixture checks, runtime isolation and cleanup remain authoritative. The registry
-holds the five runners that survived the cleanup of the retired reference-capture
+retains the five runners that survived the cleanup of the retired reference-capture
 campaign ([archive.md](archive.md)): `random-css-startup-v1`, `gecko-boot-v5`,
-`platform-numeric-v2`, `rng-bank7-v2` and `rng-failure-v1`.
+`platform-numeric-v2`, `rng-bank7-v2` and `rng-failure-v1`. Phase 3 additionally
+registers `dtm-gameplay-v1/v2/v3`; v1/v2 preserve executed development evidence, and
+v3 retains the Pichu v1-request workflow. Phase 5 adds `dtm-gameplay-v4` for
+setup-aware v2 requests through the same [four-port DTM capture workflow](native/dtm-validation.md).
+
+The [recording workflow](recording-workflow.md) is manual Dolphin work and does not use the
+launcher. `random-css-startup-v1` supplied the targeted Pichu/Mario startup checks for the
+clock-selected character profiles. The retired savestate-origin runners are summarized in
+[archive.md](archive.md#retired-recording-origin-experiments).
 
 ## Invocation from WSL
 

@@ -14,6 +14,10 @@ HSD_GObj* native_projectile_spawn(SpawnItem* spawn);
 Article* native_thunder_article(const uint8_t*,uint32_t,uint32_t);
 bool native_thunder_article_owns(const Article*);
 HSD_GObj* native_thunder_spawn(SpawnItem*);
+void native_decode_item_hitbox(const uint8_t*,CmdUnion[7]);
+Article* native_mario_article(const uint8_t*,uint32_t,uint32_t);
+bool native_mario_article_owns(const Article*);
+HSD_GObj* native_mario_spawn(SpawnItem*);
 void native_projectile_emit(void);
 void native_projectile_collision_record(int kind, void* source,
                                         HitCapsule* hit, Item* target,

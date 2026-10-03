@@ -9,17 +9,19 @@ import struct
 
 from prepare_assets import Archive
 from prepare_skeleton import convert_skeleton
+from definitions import FIGHTERS
 
 MAGIC = b'BTTJNT2\0'
 FOOTER = b'BTTFTR1\0'
 ATTR_SIZE = 0x184  # ftCo_DatAttrs in the original 32-bit asset.
 
 
-def convert_fighter(root):
-    payload, metadata = convert_skeleton(root)
-    character = Archive((root / 'PlPc.dat').read_bytes())
+def convert_fighter(root, fighter='pichu', costume_id=0):
+    definition = FIGHTERS[fighter]
+    payload, metadata = convert_skeleton(root, fighter, costume_id)
+    character = Archive((root / f'Pl{definition.code}.dat').read_bytes())
     common = Archive((root / 'PlCo.dat').read_bytes())
-    char_root = character.public('ftDataPichu')
+    char_root = character.public('ftData' + definition.symbol)
     attrs = character.pointer(char_root)
     common_root = common.public('ftLoadCommonData')
     common_data = common.pointer(common_root)
@@ -43,7 +45,7 @@ def convert_fighter(root):
     payload = MAGIC + payload[8:] + FOOTER + struct.pack('<3f', shield, deadzone,
                                                         flatzone_scale)
     payload += struct.pack(f'<{len(words)}I', *words) + tail
-    metadata = {**metadata, 'scope': 'Pichu ground-facing Wait1 pose with fighter attributes; no action callbacks',
+    metadata = {**metadata, 'scope': 'ground-facing Wait1 pose with fighter attributes; no action callbacks',
                 'fighter_data': {'character_root': char_root, 'attributes_offset': attrs,
                                  'attributes_size': ATTR_SIZE, 'model_scaling': model_scale,
                                  'common_root': common_root, 'common_data_offset': common_data,
@@ -58,16 +60,18 @@ def convert_fighter(root):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--root', type=Path, required=True)
+    parser.add_argument('--fighter', choices=FIGHTERS, default='pichu')
+    parser.add_argument('--costume', type=int, default=0)
     parser.add_argument('--output', type=Path, required=True)
     args = parser.parse_args()
     try:
-        payload, metadata = convert_fighter(args.root)
+        payload, metadata = convert_fighter(args.root, args.fighter, args.costume)
         args.output.parent.mkdir(parents=True, exist_ok=True)
         args.output.write_bytes(payload)
         args.output.with_suffix('.json').write_text(json.dumps(metadata, indent=2) + '\n')
     except (OSError, ValueError, struct.error) as error:
         parser.exit(2, f'fighter conversion failed: {error}\n')
-    print(f"Pichu: {metadata['joint_count']} joints, Wait1, fighter attributes")
+    print(f"{args.fighter}: {metadata['joint_count']} joints, Wait1, fighter attributes")
 
 
 if __name__ == '__main__':

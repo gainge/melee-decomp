@@ -84,7 +84,7 @@ def generate_fighter_hit(root, out, append, fall):
         file.write(f'#line {line} "{source}"\n{body}\n')
     body, line = definition((root/source).read_text(), 'Command_04')
     guard = ('\n    Fighter* fp=GET_FIGHTER(Player_GetEntity(0));\n'
-             '    if(!native_integrated_fighter_hit171||fp->kind!=Ft_Kind_Pichu||\n'
+             '    if(!native_caps.hitbox_script_loops||fp->kind!=Ft_Kind_Pichu||\n'
              '       fp->player_idx||fp->is_sub_fighter||fp->motion_id!=ftCo_MS_AttackAirF||\n'
              '       info!=&fp->x3E4_fighterCmdScript||info->loop_count!=2||\n'
              '       info->x8.u->Command_00.value||\n'
@@ -110,7 +110,7 @@ def generate_fighter_hit(root, out, append, fall):
     table = action_text[start:end].replace('ARRAY_SIZE(ftAction_803C06E8)', '49')
     body, line = definition(action_text, 'ftAction_8007349C')
     guard = ('\n    Fighter* subject=GET_FIGHTER(gobj);\n'
-             '    if(!native_integrated_route399||subject->kind!=Ft_Kind_Pichu||\n'
+             '    if(!native_caps.grounded_jolt||subject->kind!=Ft_Kind_Pichu||\n'
              '       subject->player_idx||subject->is_sub_fighter||\n'
              '       subject->motion_id!=341||subject->anim_id!=295||\n'
              '       subject->ground_or_air!=GA_Ground)\n'
@@ -131,7 +131,7 @@ def generate_fighter_hit(root, out, append, fall):
         body, line = definition((root/source).read_text(), name)
         if name == 'ftAction_80071950':
             guard = ('\n    Fighter* subject=GET_FIGHTER(gobj);\n'
-                     '    if(!native_integrated_route315||subject->kind!=Ft_Kind_Pichu||\n'
+                     '    if(!native_caps.aerial_interrupt||subject->kind!=Ft_Kind_Pichu||\n'
                      '       subject->player_idx||subject->is_sub_fighter||\n'
                      '       subject->motion_id!=ftCo_MS_AttackAirHi||subject->anim_id!=71||\n'
                      '       cmd!=&subject->x3E4_fighterCmdScript||cmd->x8.u->Command_00.value)\n'
@@ -142,7 +142,7 @@ def generate_fighter_hit(root, out, append, fall):
                      '    if(!native_integrated_fighter_hit||subject->kind!=Ft_Kind_Pichu||\n'
                      '       subject->player_idx||subject->is_sub_fighter||\n'
                      '       (subject->motion_id!=ftCo_MS_AttackAirF&&\n'
-                     '        !(native_integrated_route214&&subject->motion_id==ftCo_MS_AttackAirHi))||\n'
+                     '        !(native_caps.upair&&subject->motion_id==ftCo_MS_AttackAirHi))||\n'
                      '       cmd!=&subject->x3E4_fighterCmdScript)\n'
                      '        native_fail("unsupported primary fighter hit command");\n')
             body = enter(body,guard)

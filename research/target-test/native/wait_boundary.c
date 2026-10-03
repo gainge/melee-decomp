@@ -16,10 +16,17 @@ extern void native_record_wait_selection(int anim_id);
 
 int lbAudioAx_80023870(int id, int volume, int pan, int track)
 {
+    /* The original fighter caller has already selected the sound and consumed
+     * any RNG. No audio voices exist in the headless runtime; return its
+     * existing inactive-voice sentinel for valid P1 output channels. */
+    if(native_integrated_target && id>=0 && volume>=0 && volume<=127 &&
+       pan>=0 && pan<=127 &&
+       (track==30||track==42||track==54||track==66||track==78||track==90||track==114))
+        return id==0x83D61 ? 0 : -1;
     if (native_integrated_fighter_hit && pan == 64 && track == 54) {
         /* Original AttackAirF uses channel 54 after its SFX mapping. */
         if (id == 151 && volume == 127) return -1;
-        if (native_integrated_route214 && id == 159 && volume == 127) return -1;
+        if (native_caps.upair && id == 159 && volume == 127) return -1;
         if (id == 0x83D61 && !volume) return 0;
     }
     if (native_integrated_failure && id == 0x83D61 && !volume && pan == 64) {
@@ -31,7 +38,7 @@ int lbAudioAx_80023870(int id, int volume, int pan, int track)
     if (native_integrated_failure && id == 230052 &&
         volume == 127 && pan == 64 && track == 30) return -1;
     if(native_integrated_target&&id==230019&&volume==127&&pan==64&&track==30)return -1;
-    if(native_integrated_route447&&id==230043&&volume==127&&pan==64&&track==30)return -1;
+    if(native_caps.thunder&&id==230043&&volume==127&&pan==64&&track==30)return -1;
     if (id != 0x83D61 || volume != 0 || pan != 0x40 ||
         (track != 0x1E && track != 0x2A && track != 0x42 && track != 0x4E))
         native_fail("unsupported headless audio command in Wait transition");

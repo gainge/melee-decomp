@@ -53,7 +53,7 @@ def generate_outcome(root, out, append, scene, ground):
     start = text.index('    if (gm_GetCurrentGameMode() == GM_TARGET_TEST ||',
                        text.index('void fn_8016C7F0(void)'))
     end = text.index('    if (gm_GetCurrentGameMode() == GM_EVENT &&', start)
-    text = text[:start] + '''    if (native_integrated_route447 && gm_GetCurrentGameMode() == GM_TARGET_TEST &&
+    text = text[:start] + '''    if (native_caps.target_completion && gm_GetCurrentGameMode() == GM_TARGET_TEST &&
         controller.state.match_result == OUTCOME_UNK_1P_BONUS_STAGE_END) {
         Ground_801C1DE4(&sp24, &sp20);
         if (sp24 || sp20 != 10) native_fail("unsupported original target completion counts");
@@ -167,7 +167,7 @@ bool native_failure_tick_emit(unsigned tick, unsigned horizon) {
 #include <melee/gr/ground.h>
 bool native_course_terminal_emit(unsigned tick) {
     if (!native_integrated_course || !native_integrated_failure ||
-        !native_integrated_route447)
+        !native_caps.target_completion)
         native_fail("unsupported cold course terminal mode");
     VsSceneController* controller = gmVs_GetSceneController();
     unsigned outcome = controller->state.match_result;

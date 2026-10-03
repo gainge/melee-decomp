@@ -33,7 +33,7 @@ static u32 be32(const u8* p)
 /* Original scripts contain one six-word CreateHitbox followed by END.
  * Host CmdUnion cells include pointers and are wider than guest words; fill
  * their declared fields instead of casting DAT bytes to native structs. */
-static void decode_jolt_hitbox(const u8* raw, CmdUnion cells[7])
+void native_decode_item_hitbox(const u8* raw, CmdUnion cells[7])
 {
     u32 words[7];
     for (unsigned i = 0; i < 7; ++i) words[i] = be32(raw + 4 * i);
@@ -135,7 +135,7 @@ Article* native_projectile_article(const u8* body, u32 size, u32 raw_article)
             if (be32(body + 38276 + i * 16 + field * 4) !=
                 (field == 3 ? script : 0))
                 native_fail("unsupported ground projectile state graph");
-        decode_jolt_hitbox(body + script, jolt_commands[i]);
+        native_decode_item_hitbox(body + script, jolt_commands[i]);
         jolt_states.x0_itemStateDesc[i].xC_script = jolt_commands[i];
     }
     jolt_article = (Article) {&jolt_attr, &jolt_special, NULL,

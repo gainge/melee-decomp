@@ -1,0 +1,819 @@
+{
+  "schema": "btt.coverage.v1",
+  "setup": {
+    "fighter": "pichu",
+    "course": "pichu-target-test",
+    "costume": 0,
+    "origins": [
+      "pichu-calibrated-start-v1",
+      "pichu-pichu11-95-cold-origin-v2",
+      "pichu-pichu21-90-cold-origin-v2"
+    ],
+    "scope": "Unpaused human gameplay; calibrated fixtures plus the two qualified four-port cold-boot Pichu recordings."
+  },
+  "items": [
+    {
+      "id": "startup",
+      "title": "Fighter course initialization and startup gates",
+      "implementation": "partial",
+      "evidence": "matched_cases",
+      "sources": [
+        {
+          "path": "src/melee/ft/kinds/ftPichu/ftpichu.c",
+          "symbol": "ftPc_Init_OnLoad"
+        },
+        {
+          "path": "research/target-test/native/build_skeleton.py",
+          "symbol": "native_target_scene_prepare"
+        }
+      ],
+      "conditions": [
+        "default costume",
+        "calibrated seed",
+        "one human",
+        "observed cold-boot pre-scene seed 0x3f841031 with preserved controller history"
+      ],
+      "dependencies": [
+        "assets",
+        "stage",
+        "scheduler"
+      ],
+      "cases": [
+        "pichu-completion447",
+        "pichu-failure177",
+        "pichu-pichu11-95",
+        "pichu-pichu21-90"
+      ],
+      "limits": [
+        "Cold-boot native parity through tick111 only; no CSS port or emulator-state deserialization."
+      ],
+      "next": "Port the reached mpColl_8004A678_Floor dependency at112 when extending this slice; original initialization is preserved."
+    },
+    {
+      "id": "input",
+      "title": "Human controller conditioning and history",
+      "implementation": "partial",
+      "evidence": "matched_cases",
+      "sources": [
+        {
+          "path": "research/target-test/native/controller_native.c",
+          "symbol": "native_controller_step"
+        },
+        {
+          "path": "src/sysdolphin/baselib/controller.c",
+          "symbol": "HSD_Pad"
+        },
+        {
+          "path": "research/target-test/native/controller_raw.c",
+          "symbol": "native_raw_step"
+        }
+      ],
+      "conditions": [
+        "A/B/X/Y/R",
+        "cardinal stick",
+        "retained 51,61 diagonal",
+        "four-port spec5/analog-mode3 SDK samples",
+        "observed production/queue/consumption mapping",
+        "raw main/C sticks and analog triggers"
+      ],
+      "dependencies": [
+        "startup"
+      ],
+      "cases": [
+        "pichu-completion447",
+        "pichu-failure177",
+        "pichu-pichu11-95",
+        "pichu-pichu21-90"
+      ],
+      "limits": [
+        "Original master/copy/game conditioning matches all842/1439 ticks in both builds; fighter input/gameplay match only through111.",
+        "Sampled gameplay controller-origin requests and other SI modes reject; pre-scene controller history is observed, not a port of the emulator SI device."
+      ],
+      "next": "Extend supported fighter paths using the qualified raw-input cases; retain fail-explicit gameplay guards."
+    },
+    {
+      "id": "movement",
+      "title": "Common movement jumps and landing",
+      "implementation": "partial",
+      "evidence": "matched_cases",
+      "sources": [
+        {
+          "path": "src/melee/ft/ftmotionstates.c",
+          "symbol": "ftCo_MS_JumpF"
+        },
+        {
+          "path": "research/target-test/native/build_tick.py",
+          "symbol": "ftCo_Fall_Phys"
+        },
+        {
+          "path": "research/target-test/native/build_walk.py",
+          "symbol": "generate_walk"
+        }
+      ],
+      "conditions": [
+        "retained ground/air transitions",
+        "full and short jumps",
+        "double jump",
+        "fast fall",
+        "landing",
+        "WalkSlow/WalkMiddle/WalkFast and walking command resumption in both cold-boot recordings"
+      ],
+      "dependencies": [
+        "input",
+        "animation",
+        "stage"
+      ],
+      "cases": [
+        "pichu-completion447",
+        "pichu-failure177",
+        "pichu-pichu11-95",
+        "pichu-pichu21-90"
+      ],
+      "limits": [
+        "State occupancy does not establish all IASA, facing or collision branches.",
+        "Both cold-boot prefixes match through111 in optimized and sanitized builds; mpColl_8004A678_Floor remains unsupported at112."
+      ],
+      "next": "Port the reached floor-collision helper from original source, then compare against cached references; further walking branches remain unqualified."
+    },
+    {
+      "id": "attacks",
+      "title": "Ground attacks and aerial attacks",
+      "implementation": "partial",
+      "evidence": "matched_cases",
+      "sources": [
+        {
+          "path": "src/melee/ft/ftmotionstates.c",
+          "symbol": "ftCo_MS_AttackAirF"
+        },
+        {
+          "path": "research/target-test/native/build_fighter_hit.py",
+          "symbol": "ftAction"
+        }
+      ],
+      "conditions": [
+        "retained forward/back/up aerial states",
+        "target hits",
+        "L-cancel",
+        "hitlag"
+      ],
+      "dependencies": [
+        "input",
+        "animation",
+        "commands",
+        "targets"
+      ],
+      "cases": [
+        "pichu-completion447"
+      ],
+      "limits": [
+        "Ground attack families and other aerial branches remain unqualified."
+      ],
+      "next": "Audit command opcodes and callback traps per attack family; port a complete selected action and transitions."
+    },
+    {
+      "id": "neutral_special",
+      "title": "Thunder Jolt entry and ground air transitions",
+      "implementation": "partial",
+      "evidence": "matched_cases",
+      "sources": [
+        {
+          "path": "src/melee/ft/kinds/ftPikachu/ftpikachuspecialn.c",
+          "symbol": "ftPk_SpecialN_Enter"
+        },
+        {
+          "path": "research/target-test/native/build_tick.py",
+          "symbol": "ftPk_SpecialAirN_Enter"
+        }
+      ],
+      "conditions": [
+        "aerial entry",
+        "landing into ground state"
+      ],
+      "dependencies": [
+        "input",
+        "commands",
+        "jolt",
+        "rng"
+      ],
+      "cases": [
+        "pichu-completion447"
+      ],
+      "limits": [
+        "Ground state observed after landing does not validate grounded entry; current grounded entry is unresolved in the Phase 1 build."
+      ],
+      "next": "Port grounded neutral-special entry and audit transitions, self-damage and article lifecycle."
+    },
+    {
+      "id": "side_special",
+      "title": "Skull Bash state family",
+      "implementation": "missing",
+      "evidence": "unobserved",
+      "sources": [
+        {
+          "path": "src/melee/ft/kinds/ftPikachu/ftpikachuspecials.c",
+          "symbol": "ftPk_SpecialS_Enter"
+        },
+        {
+          "path": "src/melee/ft/kinds/ftPichu/ftpichu.c",
+          "symbol": "ftPk_MS_SpecialSStart"
+        }
+      ],
+      "conditions": [
+        "ground/air",
+        "charge/hold/release",
+        "collision/landing"
+      ],
+      "dependencies": [
+        "input",
+        "animation",
+        "commands",
+        "rng"
+      ],
+      "cases": [],
+      "limits": [
+        "Motion table exists but primary callbacks are build traps; reachable branch details require source audit."
+      ],
+      "next": "Trace entry and dependencies; port ground/air callback family before comparing a focused DTM."
+    },
+    {
+      "id": "up_special",
+      "title": "Agility state family",
+      "implementation": "missing",
+      "evidence": "unobserved",
+      "sources": [
+        {
+          "path": "src/melee/ft/kinds/ftPikachu/ftpikachuspecialhi.c",
+          "symbol": "ftPk_SpecialHi_Enter"
+        },
+        {
+          "path": "src/melee/ft/kinds/ftPichu/ftpichu.c",
+          "symbol": "ftPk_MS_SpecialHiStart0"
+        }
+      ],
+      "conditions": [
+        "ground/air",
+        "direction thresholds",
+        "second burst",
+        "wall/landing"
+      ],
+      "dependencies": [
+        "input",
+        "animation",
+        "commands",
+        "numeric",
+        "rng"
+      ],
+      "cases": [],
+      "limits": [
+        "Callbacks are build traps; effects can consume gameplay RNG."
+      ],
+      "next": "Audit direction math, burst transitions, collisions and RNG consumers, then port a bounded recovery case."
+    },
+    {
+      "id": "down_special",
+      "title": "Thunder control states",
+      "implementation": "partial",
+      "evidence": "matched_cases",
+      "sources": [
+        {
+          "path": "src/melee/ft/kinds/ftPikachu/ftpikachuspeciallw.c",
+          "symbol": "ftPk_SpecialLw_Enter"
+        },
+        {
+          "path": "research/target-test/native/build_thunder.py",
+          "symbol": "generate_thunder"
+        }
+      ],
+      "conditions": [
+        "aerial start and first loop",
+        "ground variants",
+        "self-hit/end branches"
+      ],
+      "dependencies": [
+        "input",
+        "commands",
+        "thunder",
+        "rng"
+      ],
+      "cases": [
+        "pichu-completion447"
+      ],
+      "limits": [
+        "Only aerial states363/364 observed; ground, later loop/end callbacks remain unresolved."
+      ],
+      "next": "Port missing ground and aerial continuation/self-hit states with article and self-damage dependencies."
+    },
+    {
+      "id": "jolt",
+      "title": "Ground and air Thunder Jolt articles",
+      "implementation": "partial",
+      "evidence": "matched_cases",
+      "sources": [
+        {
+          "path": "research/target-test/native/projectile_native.c",
+          "symbol": "native_decode_item_hitbox"
+        },
+        {
+          "path": "research/target-test/native/projectile_linked.c",
+          "symbol": "linked_create"
+        },
+        {
+          "path": "src/melee/it/forward.h",
+          "symbol": "It_Kind_Pichu_TJolt_Air"
+        }
+      ],
+      "conditions": [
+        "spawn",
+        "air/ground conversion",
+        "terrain",
+        "target contact",
+        "destruction"
+      ],
+      "dependencies": [
+        "assets",
+        "commands",
+        "stage",
+        "numeric"
+      ],
+      "cases": [
+        "pichu-completion447"
+      ],
+      "limits": [
+        "Detailed article/contact geometry only in retained windows through180; later inventory unobserved."
+      ],
+      "next": "Audit terrain orientations and lifetime/destruction branches; add targeted geometry evidence when extending behavior."
+    },
+    {
+      "id": "thunder",
+      "title": "Thunder article and target interactions",
+      "implementation": "partial",
+      "evidence": "matched_cases",
+      "sources": [
+        {
+          "path": "research/target-test/native/projectile_thunder.c",
+          "symbol": "decode_thunder_hitbox"
+        },
+        {
+          "path": "src/melee/it/forward.h",
+          "symbol": "It_Kind_Pichu_Thunder"
+        }
+      ],
+      "conditions": [
+        "aerial Thunder spawn",
+        "later target callbacks"
+      ],
+      "dependencies": [
+        "assets",
+        "stage",
+        "numeric",
+        "rng"
+      ],
+      "cases": [
+        "pichu-completion447"
+      ],
+      "limits": [
+        "Final target counts/core match; later winning capsules/contact geometry are not captured."
+      ],
+      "next": "Audit self-hit and geometry paths alongside down-special state closure."
+    },
+    {
+      "id": "commands",
+      "title": "Action scripts and pointer transport",
+      "implementation": "partial",
+      "evidence": "matched_cases",
+      "sources": [
+        {
+          "path": "research/target-test/native/build_skeleton.py",
+          "symbol": "native_unsupported_fighter_command"
+        },
+        {
+          "path": "research/target-test/native/prepare_wait.py",
+          "symbol": "script_offsets"
+        },
+        {
+          "path": "src/melee/ft/ftaction.c",
+          "symbol": "ftAction_80071028"
+        }
+      ],
+      "conditions": [
+        "script opcodes",
+        "subroutines",
+        "loops",
+        "hitbox creation",
+        "effect requests"
+      ],
+      "dependencies": [
+        "assets",
+        "animation"
+      ],
+      "cases": [
+        "pichu-completion447",
+        "pichu-failure177"
+      ],
+      "limits": [
+        "Generated dispatch supports a subset; linked command callbacks also contain scope guards."
+      ],
+      "next": "Use generated opcode inventory to resolve the first missing commands for the next action slice."
+    },
+    {
+      "id": "animation",
+      "title": "Gameplay joint and animation evaluation",
+      "implementation": "partial",
+      "evidence": "matched_cases",
+      "sources": [
+        {
+          "path": "research/target-test/native/prepare_skeleton.py",
+          "symbol": "convert"
+        },
+        {
+          "path": "src/melee/ft/ftanim.c",
+          "symbol": "ftAnim_8006EBE8"
+        }
+      ],
+      "conditions": [
+        "motion switching",
+        "blending",
+        "joint transforms",
+        "hit/hurt bone binding"
+      ],
+      "dependencies": [
+        "assets",
+        "numeric"
+      ],
+      "cases": [
+        "pichu-completion447",
+        "pichu-failure177"
+      ],
+      "limits": [
+        "Consumers match within retained fields; no general Dolphin matrix oracle."
+      ],
+      "next": "Audit new motions and blend/constraint guards; capture joint geometry for a concrete new contact discrepancy."
+    },
+    {
+      "id": "stage",
+      "title": "Pichu course motion and environment collision",
+      "implementation": "partial",
+      "evidence": "matched_cases",
+      "sources": [
+        {
+          "path": "research/target-test/native/prepare_stage.py",
+          "symbol": "convert"
+        },
+        {
+          "path": "research/target-test/native/course.c",
+          "symbol": "native_course_package"
+        },
+        {
+          "path": "src/melee/gr/grtpichu.c",
+          "symbol": "grTPc_StageData"
+        }
+      ],
+      "conditions": [
+        "moving platforms",
+        "floor carry",
+        "wall/ceiling/ledge",
+        "ECB history"
+      ],
+      "dependencies": [
+        "assets",
+        "numeric"
+      ],
+      "cases": [
+        "pichu-completion447",
+        "pichu-failure177"
+      ],
+      "limits": [
+        "Pichu-specific slot/geometry assumptions; unvisited surfaces and branches remain open."
+      ],
+      "next": "Enumerate course-specific guard assumptions and next reachable collision cases from source."
+    },
+    {
+      "id": "targets",
+      "title": "Target collision counts and outcomes",
+      "implementation": "partial",
+      "evidence": "matched_cases",
+      "sources": [
+        {
+          "path": "src/melee/it/kinds/itmato.c",
+          "symbol": "it_802D85F4"
+        },
+        {
+          "path": "src/melee/gr/ground.c",
+          "symbol": "Ground_801C4338"
+        }
+      ],
+      "conditions": [
+        "ten target callbacks",
+        "last target next-tick outcome"
+      ],
+      "dependencies": [
+        "stage",
+        "attacks",
+        "jolt",
+        "thunder"
+      ],
+      "cases": [
+        "pichu-completion447"
+      ],
+      "limits": [
+        "Completion447 matches; simultaneous death/completion ordering untested."
+      ],
+      "next": "Add targeted outcome-order and novel attack contact cases; retain direct callback timing checks."
+    },
+    {
+      "id": "failure",
+      "title": "Death stock and failure timing",
+      "implementation": "partial",
+      "evidence": "matched_cases",
+      "sources": [
+        {
+          "path": "src/melee/ft/ftmotionstates.c",
+          "symbol": "ftCo_MS_DeadDown"
+        },
+        {
+          "path": "src/melee/gm/gmvs.c",
+          "symbol": "gm_GetMatchOutcome"
+        }
+      ],
+      "conditions": [
+        "bottom death176",
+        "failure177",
+        "one stock"
+      ],
+      "dependencies": [
+        "stage",
+        "rng"
+      ],
+      "cases": [
+        "pichu-failure177"
+      ],
+      "limits": [
+        "Other blast-zone death branches unqualified; native stable178 is not Dolphin evidence."
+      ],
+      "next": "Audit side/top deaths and failure/completion precedence within one-stock Target Test."
+    },
+    {
+      "id": "rng",
+      "title": "Gameplay effects of damage and shared RNG",
+      "implementation": "partial",
+      "evidence": "matched_cases",
+      "sources": [
+        {
+          "path": "research/target-test/native/hud_rng.c",
+          "symbol": "native_hud_rng_prepare"
+        },
+        {
+          "path": "src/melee/ft/fighter.c",
+          "symbol": "Player_GetMoreFlagsBit3"
+        }
+      ],
+      "conditions": [
+        "self-damage",
+        "damage-digit shake RNG",
+        "death RNG",
+        "offscreen damage predicate"
+      ],
+      "dependencies": [
+        "startup"
+      ],
+      "cases": [
+        "pichu-completion447",
+        "pichu-failure177"
+      ],
+      "limits": [
+        "Full seed sequence matched for retained cases; magnifier damage reachability is unresolved."
+      ],
+      "next": "Settle Target Test offscreen damage eligibility; retain only gameplay/timing/RNG effects, not display lifecycles."
+    },
+    {
+      "id": "assets",
+      "title": "Pichu attributes motions costume and article packages",
+      "implementation": "partial",
+      "evidence": "matched_cases",
+      "sources": [
+        {
+          "path": "research/target-test/native/prepare_wait.py",
+          "symbol": "convert_wait"
+        },
+        {
+          "path": "src/melee/ft/kinds/ftPichu/ftpichu.c",
+          "symbol": "ftPc_Init_DatFilename"
+        }
+      ],
+      "conditions": [
+        "default costume",
+        "common/special attributes",
+        "motion archive",
+        "article registration"
+      ],
+      "dependencies": [],
+      "cases": [
+        "pichu-completion447",
+        "pichu-failure177"
+      ],
+      "limits": [
+        "Converters enforce Pichu-specific shapes; alternate costumes and other fighters need separate support."
+      ],
+      "next": "Map each new action dependency to package fields and validate bounds before relaxing guards."
+    },
+    {
+      "id": "numeric",
+      "title": "Host numeric adaptations",
+      "implementation": "partial",
+      "evidence": "matched_cases",
+      "sources": [
+        {
+          "path": "research/target-test/native/numeric_math.py",
+          "symbol": "preserve_srt_fma"
+        },
+        {
+          "path": "research/target-test/native/sdk_math.py",
+          "symbol": "generate"
+        }
+      ],
+      "conditions": [
+        "float bits",
+        "FMA/paired-single consumers",
+        "trig",
+        "normalization",
+        "collision transforms"
+      ],
+      "dependencies": [],
+      "cases": [
+        "pichu-completion447",
+        "pichu-failure177"
+      ],
+      "limits": [
+        "Only proved consumers/retained trajectories qualify; no general Gekko matrix equivalence."
+      ],
+      "next": "Investigate the first new numeric divergence at its source operation; retain exact-bit checks."
+    },
+    {
+      "id": "scheduler",
+      "title": "Ordered callbacks and terminal stepping",
+      "implementation": "partial",
+      "evidence": "matched_cases",
+      "sources": [
+        {
+          "path": "research/target-test/native/build_tick.py",
+          "symbol": "native_integrated_tick_run"
+        },
+        {
+          "path": "src/sysdolphin/baselib/gobjproc.c",
+          "symbol": "HSD_GObj"
+        }
+      ],
+      "conditions": [
+        "creation/removal",
+        "priority order",
+        "terminal tick",
+        "timing gates"
+      ],
+      "dependencies": [
+        "startup"
+      ],
+      "cases": [
+        "pichu-completion447",
+        "pichu-failure177"
+      ],
+      "limits": [
+        "Current routes only; new article lifecycles may reach unobserved mutation paths."
+      ],
+      "next": "Audit callback insertion/removal for each new article and retain phase/order diagnostics."
+    },
+    {
+      "id": "reachability",
+      "title": "Remaining common states and excluded dependencies",
+      "implementation": "partial",
+      "evidence": "unobserved",
+      "sources": [
+        {
+          "path": "src/melee/ft/ftmotionstates.c",
+          "symbol": "ftData_MotionStateList"
+        },
+        {
+          "path": "src/melee/gm/gmmultiman.c",
+          "symbol": "gm_801B6428"
+        }
+      ],
+      "conditions": [
+        "guard/dodge/air dodge",
+        "ledge/wall jump",
+        "grabs/taunts",
+        "shared damage/capture/item states"
+      ],
+      "dependencies": [
+        "input"
+      ],
+      "cases": [],
+      "limits": [
+        "Shared tables include CPU, items and opponent-dependent branches outside the current envelope; includes alone do not prove reachability."
+      ],
+      "next": "Classify common-state families by supported solo human gameplay; document exclusions and leave uncertain indirect branches open."
+    }
+  ],
+  "asset_dependencies": [
+    {
+      "archive": "PlCo.dat",
+      "purpose": "common fighter/controller/physics data",
+      "work_items": [
+        "assets",
+        "input",
+        "movement",
+        "attacks"
+      ]
+    },
+    {
+      "archive": "PlPc.dat",
+      "purpose": "Pichu attributes, action/motion descriptors, part maps and article registrations",
+      "work_items": [
+        "assets",
+        "commands",
+        "animation",
+        "neutral_special",
+        "side_special",
+        "up_special",
+        "down_special"
+      ]
+    },
+    {
+      "archive": "PlPcNr.dat",
+      "purpose": "default costume gameplay skeleton and bone bindings",
+      "work_items": [
+        "assets",
+        "animation"
+      ]
+    },
+    {
+      "archive": "PlPcAJ.dat",
+      "purpose": "embedded fighter motion archives",
+      "work_items": [
+        "assets",
+        "animation",
+        "commands"
+      ]
+    },
+    {
+      "archive": "GrTPc.dat",
+      "purpose": "Pichu target course, geometry, moving joints and target slots",
+      "work_items": [
+        "assets",
+        "stage",
+        "targets"
+      ]
+    },
+    {
+      "archive": "ItCo.usd",
+      "purpose": "shared target/item data",
+      "work_items": [
+        "assets",
+        "targets",
+        "jolt",
+        "thunder"
+      ]
+    },
+    {
+      "archive": "TyDatai.usd",
+      "purpose": "retained startup auxiliary data",
+      "work_items": [
+        "assets",
+        "startup"
+      ]
+    },
+    {
+      "archive": "PdPm.dat",
+      "purpose": "retained player common startup data",
+      "work_items": [
+        "assets",
+        "startup"
+      ]
+    },
+    {
+      "archive": "IfAll.usd",
+      "purpose": "startup timing callbacks and retained failure/completion timing data",
+      "work_items": [
+        "assets",
+        "startup",
+        "failure"
+      ]
+    },
+    {
+      "archive": "EfCoData.dat",
+      "purpose": "shared effect metadata/scripts required for gameplay RNG consumers",
+      "work_items": [
+        "assets",
+        "rng"
+      ]
+    },
+    {
+      "archive": "EfPkData.dat",
+      "purpose": "Pikachu/Pichu effect metadata/scripts required by supported paths",
+      "work_items": [
+        "assets",
+        "rng",
+        "jolt",
+        "thunder"
+      ]
+    }
+  ]
+}

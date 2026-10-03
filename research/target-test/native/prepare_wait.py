@@ -8,6 +8,8 @@ from pathlib import Path
 import struct
 
 from prepare_assets import Archive, convert
+from definitions import FIGHTERS
+import re
 from prepare_fighter import convert_fighter
 from prepare_stage import convert_stage
 
@@ -26,10 +28,14 @@ COSTUME_FOOTER = b'BTTPCM1\0'
 MOTION_ARCHIVE_FOOTER = b'BTTMAJ1\0'
 
 
-def convert_wait(root):
-    payload, metadata = convert_fighter(root)
-    character = Archive((root / 'PlPc.dat').read_bytes())
-    root_offset = character.public('ftDataPichu')
+def convert_wait(root, fighter='pichu', *, integrated_stage=False):
+    definition = FIGHTERS[fighter]
+    payload, metadata = convert_fighter(root, fighter)
+    character = Archive((root / f'Pl{definition.code}.dat').read_bytes())
+    root_offset = character.public('ftData' + definition.symbol)
+    source = (Path(__file__).resolve().parents[3] / 'src/melee/ft/ftdata.c').read_text()
+    count_table = source.split('ftData_Table_Unk0[Ft_Kind_Max] = {', 1)[1].split('};', 1)[0]
+    motion_count = int(re.findall(r'\{ 0, (\d+) \}', count_table)[definition.kind])
     part_slot = root_offset + 8
     part_offset = character.pointer(part_slot)
     part_index, = character.read(part_offset + 0x10, 'B')
@@ -38,7 +44,7 @@ def convert_wait(root):
     common = Archive((root / 'PlCo.dat').read_bytes())
     common_root = common.public('ftLoadCommonData')
     common_table = common.pointer(common_root + 16)
-    part_table = common.pointer(common_table + 23 * 4)
+    part_table = common.pointer(common_table + definition.kind * 4)
     part_count, = common.read(part_table + 8, 'I')
     if part_count != metadata['joint_count']:
         raise ValueError('Pichu common part count disagrees with skeleton')
@@ -57,7 +63,7 @@ def convert_wait(root):
            for index in required_bones.values()):
         raise ValueError('Pichu required gameplay bone is unmapped')
     reserved_parts_table = common.pointer(common_root + 20)
-    reserved_pichu_slot = reserved_parts_table + 23 * 4
+    reserved_pichu_slot = reserved_parts_table + definition.kind * 4
     reserved_pichu_value, = common.read(reserved_pichu_slot, 'I')
     if reserved_pichu_slot in common.relocations or reserved_pichu_value != 0:
         raise ValueError('Pichu reserved part branch changed')
@@ -116,23 +122,24 @@ def convert_wait(root):
         raise ValueError('invalid Pichu Wait choice weights')
     payload = MAGIC + payload[8:] + FOOTER + struct.pack('<I', len(choices))
     payload += b''.join(struct.pack('<ii', *choice) for choice in choices)
+    idle_ids = tuple(anim_id for anim_id, _ in choices[:-1])
     motion_table = character.pointer(root_offset + 12)
     blend_table = character.pointer(root_offset + 16)
     script_offsets = {}
-    for anim_id in (2, 3, 4):
+    for anim_id in idle_ids:
         script_offsets[anim_id] = character.pointer(motion_table + anim_id * 24 + 12)
     wait1_blend = character.span(blend_table + 2 * 2, 2)
-    extra = bytearray(MOTION_FOOTER + struct.pack('<II', 2,
+    extra = bytearray(MOTION_FOOTER + struct.pack('<II', len(idle_ids) - 1,
                                                   int.from_bytes(wait1_blend, 'little')))
     motions = []
-    for anim_id in (3, 4):
-        motion, details = convert(root, 'pichu', anim_id)
+    for anim_id in idle_ids[1:]:
+        motion, details = convert(root, fighter, anim_id)
         record = motion_table + anim_id * 24
         flags, = character.read(record + 16, 'I')
         blend = character.span(blend_table + anim_id * 2, 2)
         if (details['nodes'] != metadata['joint_count'] or
                 details['tree_type'] != 1 or details['tree_flags'] != 0 or
-                flags != 23):
+                flags != definition.kind):
             raise ValueError('unsupported Pichu Wait motion metadata')
         extra += struct.pack('<4I', anim_id, flags, int.from_bytes(blend, 'little'), len(motion))
         extra += motion
@@ -143,23 +150,22 @@ def convert_wait(root):
                         'segment_sha256': details['segment_sha256']})
     scripts = []
     subroutine_offsets = set()
-    extra += SCRIPT_FOOTER + struct.pack('<I', 3)
-    for anim_id in (2, 3, 4):
+    extra += SCRIPT_FOOTER + struct.pack('<I', len(idle_ids))
+    for anim_id in idle_ids:
         offset = script_offsets[anim_id]
         for length in range(4, 260, 4):
             if character.span(offset + length - 4, 4) == b'\0' * 4:
                 break
         else:
             raise ValueError('unterminated Wait command script')
-        if length <= 4 or (anim_id < 4 and
-                           offset + length != script_offsets[anim_id + 1]):
+        if length <= 4:
             raise ValueError('unsupported Wait command script layout')
         script = character.span(offset, length)
         words = struct.unpack(f'>{length // 4}I', script)
         cursor = 0
         while cursor < len(words) - 1:
             opcode = words[cursor] >> 26
-            if opcode == 2:
+            if opcode in (2, 40, 52):
                 cursor += 1
             elif opcode == 5:
                 if words[cursor] & 0x03ffffff:
@@ -184,7 +190,7 @@ def convert_wait(root):
     extra += joint_to_part + part_to_joint
     extra += SUB_FOOTER + struct.pack('<I', len(subroutine_offsets))
     subroutines = []
-    if len(subroutine_offsets) != 2:
+    if not 0 < len(subroutine_offsets) <= 16:
         raise ValueError('unsupported Wait subroutine count')
     for offset in sorted(subroutine_offsets):
         subroutine = character.span(offset, 32)
@@ -205,7 +211,7 @@ def convert_wait(root):
     extra += struct.pack('<4f', *vertical_smash_fields)
     extra += struct.pack('<4fi', walk_threshold, turn_threshold,
                          squat_threshold, escape_threshold, escape_window)
-    stage_payload, stage_metadata = convert_stage(root)
+    stage_payload, stage_metadata = convert_stage(root, fighter + '-targets', integrated=integrated_stage)
     extra += stage_payload
     ecb_slot = root_offset + 0x44
     ecb_source = character.pointer(ecb_slot)
@@ -238,33 +244,28 @@ def convert_wait(root):
     extra += PLPC_FOOTER + struct.pack('<III', root_offset, character.size,
                                       character_relocations)
     extra += struct.pack('<24I', *character_targets) + character_body
-    costume = Archive((root / 'PlPcNr.dat').read_bytes())
-    costume_joint = costume.public('PlyPichu5K_Share_joint')
-    costume_matanim = costume.public('PlyPichu5K_Share_matanim_joint')
+    costume = Archive((root / f'Pl{definition.code}{definition.costumes[0]}.dat').read_bytes())
+    costume_joint = costume.public(f'Ply{definition.symbol}5K_Share_joint')
+    costume_matanim = costume.public(f'Ply{definition.symbol}5K_Share_matanim_joint')
     for slot in (costume_matanim, costume_matanim + 8):
         costume.pointer(slot)
     costume_offsets = metadata['joint_offsets']
     if (costume_joint != costume_offsets[0] or
             len(costume_offsets) != metadata['joint_count'] or
-            costume.size > 0x40000):
+            costume.size > 0x100000):
         raise ValueError('Pichu default costume roots or joint count changed')
     display_refs = [(index, costume.pointer(offset + 16))
                     for index, offset in enumerate(costume_offsets)
                     if offset + 16 in costume.relocations]
-    if display_refs != [(0, 0x8b4c)] or any(
-            costume.read(offset + 16, 'I')[0]
-            for index, offset in enumerate(costume_offsets)
-            if index != 0):
-        raise ValueError('Pichu costume display-reference pattern changed')
     costume_body = costume.span(0, costume.size)
     extra += COSTUME_FOOTER + struct.pack('<4I', costume_joint, costume_matanim,
                                          costume.size, len(costume_offsets))
     extra += struct.pack(f'<{len(costume_offsets)}I', *costume_offsets)
     extra += costume_body
-    motion_archive = (root / 'PlPcAJ.dat').read_bytes()
+    motion_archive = (root / f'Pl{definition.code}AJ.dat').read_bytes()
     motion_table = character.pointer(root_offset + 12)
     nonzero_motion_rows = 0
-    for index in range(320):
+    for index in range(motion_count):
         record = motion_table + index * 24
         character.span(record, 24)
         symbol_offset, offset, length, script_offset, flags, loaded = character.read(
@@ -280,8 +281,8 @@ def convert_wait(root):
             if length > 0x8000 or offset + length > len(motion_archive):
                 raise ValueError('Pichu motion segment outside PlPcAJ')
             nonzero_motion_rows += 1
-    if nonzero_motion_rows != 267 or len(motion_archive) != 1045312:
-        raise ValueError('Pichu motion table/archive bounds changed')
+    if not nonzero_motion_rows or len(motion_archive) > 8 * 1024 * 1024:
+        raise ValueError('unsupported motion table/archive bounds')
     extra += MOTION_ARCHIVE_FOOTER + struct.pack('<I', len(motion_archive))
     extra += motion_archive
     payload += extra + struct.pack('<I', len(extra))
@@ -359,11 +360,11 @@ def convert_wait(root):
                 },
                 'selected_costume_archive': {
                     'costume_id': 0,
-                    'asset': 'PlPcNr.dat',
+                    'asset': f'Pl{definition.code}{definition.costumes[0]}.dat',
                     'asset_sha256': hashlib.sha256(costume.data).hexdigest(),
-                    'joint_symbol': 'PlyPichu5K_Share_joint',
+                    'joint_symbol': f'Ply{definition.symbol}5K_Share_joint',
                     'joint_root_offset': costume_joint,
-                    'matanim_symbol': 'PlyPichu5K_Share_matanim_joint',
+                    'matanim_symbol': f'Ply{definition.symbol}5K_Share_matanim_joint',
                     'matanim_root_offset': costume_matanim,
                     'joint_count': len(costume_offsets),
                     'joint_offsets': costume_offsets,
@@ -375,12 +376,12 @@ def convert_wait(root):
                     'typed_display_refs': 0,
                 },
                 'character_motion_archive': {
-                    'asset': 'PlPcAJ.dat',
+                    'asset': f'Pl{definition.code}AJ.dat',
                     'asset_sha256': hashlib.sha256(motion_archive).hexdigest(),
                     'body_length': len(motion_archive),
-                    'row_count': 320,
+                    'row_count': motion_count,
                     'nonzero_figatree_rows': nonzero_motion_rows,
-                    'zero_figatree_rows': 320 - nonzero_motion_rows,
+                    'zero_figatree_rows': motion_count - nonzero_motion_rows,
                     'source_table_offset': motion_table,
                     'scope': 'raw AJ bytes; 320 typed host motion rows; '
                              'figatree x14 repair by original ftData_80085A14',

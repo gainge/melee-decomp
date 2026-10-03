@@ -27,9 +27,7 @@ import warnings
 from time import perf_counter
 from typing import Iterable
 
-from prepare_effect import convert_effect
-from prepare_status import convert_status
-from prepare_wait import convert_wait
+from runtime_backend import package_recipes
 
 ROOT = Path(__file__).resolve().parents[3]
 MAX_TICKS = 447
@@ -339,8 +337,9 @@ class CourseSession:
     A terminal token restores only its exact completed horizon, without suffix.
     """
     def __init__(self, executable: Path, asset_root: Path, seed: int = 749031168,
-                 *, source_root: Path = ROOT):
+                 *, source_root: Path = ROOT, setup=None):
         started = perf_counter()
+        setup_descriptor, recipes = package_recipes(asset_root, setup)
         if type(seed) is not int or not 0 <= seed <= 0xffffffff:
             raise ValueError('seed must be a uint32 integer')
         self._seed, self._executable = seed, Path(executable).resolve()
@@ -355,7 +354,7 @@ class CourseSession:
         code_paths = (Path(__file__).resolve(), code_root / 'course_search.py',
                       *(code_root / name for name in ('prepare_wait.py', 'prepare_status.py',
                         'prepare_effect.py', 'prepare_assets.py', 'prepare_fighter.py', 'prepare_stage.py',
-                        'prepare_skeleton.py')),
+                        'prepare_skeleton.py', 'runtime_backend.py', 'definitions.py')),
                       code_root.parent / 'scripts/inspect_fighter_data.py',
                       code_root.parent / 'scripts/inspect_assets.py')
         self._pins = {self.executable: _file_hash(self.executable),
@@ -363,10 +362,7 @@ class CourseSession:
                       **{path: _file_hash(path) for path in code_paths}}
         self._verify_runtime_pins()
         _warn_if_build_predates_sources(build.get('source_sha256'), self._source_root)
-        payloads = dict(zip(('startup', 'status', 'effect'),
-                            (convert_wait(Path(asset_root))[0],
-                             convert_status(Path(asset_root), failure=True)[0],
-                             convert_effect(Path(asset_root), target=True)[0])))
+        payloads = {name: convert()[0] for name, convert, _ in recipes}
         self._directory = tempfile.TemporaryDirectory(prefix='btt-course-')
         self._closed, self._packages = False, {}
         self._token_key = secrets.token_bytes(32)
@@ -381,6 +377,7 @@ class CourseSession:
                 self._environment['ASAN_OPTIONS'] = (previous + ':' if previous else '') + 'detect_leaks=0'
             self._provenance_json = _canonical({
                 'schema': 'native-course-cold-replay-v1', 'mode': self.mode, 'seed': seed,
+                'setup': setup_descriptor,
                 'max_ticks': self.max_ticks, 'revision': build['revision'], 'compiler': build['compiler'],
                 'sanitized': build['sanitized'], 'executable_sha256': self._pins[self.executable],
                 'build_report_sha256': self._pins[self.build_report],

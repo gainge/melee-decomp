@@ -71,7 +71,7 @@ static void decode_thunder_hitbox(const u8* raw, CmdUnion cells[7])
 
 Article* native_thunder_article(const u8* body,u32 size,u32 article)
 {
-    if(!native_integrated_route447||!body||size!=232960||article!=38236)
+    if(!native_caps.thunder||!body||size!=232960||article!=38236)
         native_fail("unsupported Pichu Thunder Article root");
     static const struct{unsigned off,length;uint64_t hash;} pins[]={
         {38236,24,UINT64_C(0x5b14beb0d194a049)},
@@ -108,14 +108,14 @@ Article* native_thunder_article(const u8* body,u32 size,u32 article)
     thunder_ready=true;return &thunder_article;
 }
 bool native_thunder_article_owns(const Article* article)
-{return native_integrated_route447&&thunder_ready&&article==&thunder_article;}
+{return native_caps.thunder&&thunder_ready&&article==&thunder_article;}
 HSD_GObj* native_original_Item_8026862C(SpawnItem*);
 extern Article** it_804D6D38;
 HSD_GObj* native_thunder_spawn(SpawnItem* spawn)
 {
     HSD_GObj* owner=spawn?spawn->x0_parent_gobj:NULL;
     Fighter* fp=owner&&ftLib_IsFighter(owner)?GET_FIGHTER(owner):NULL;
-    if(!native_integrated_route447||!thunder_ready||!spawn||!fp||fp->kind!=Ft_Kind_Pichu||fp->player_idx||
+    if(!native_caps.thunder||!thunder_ready||!spawn||!fp||fp->kind!=Ft_Kind_Pichu||fp->player_idx||
        spawn->kind!=It_Kind_Pichu_Thunder||spawn->hold_kind!=8||spawn->x4_parent_gobj2!=owner||
        spawn->x10||spawn->x48_ground_or_air!=GA_Air||spawn->x3C_damage||!spawn->x40||!spawn->x44_flag.x0.b0||
        spawn->vel.x||spawn->vel.y||spawn->vel.z||spawn->facing_dir!=-1.f||

@@ -1,5 +1,25 @@
 {
   "probes": {
+    "dtm-diagnostics-v1": {
+      "runner": "run_gdb_dtm_diagnostics_v1.ps1",
+      "sha256": "5384b5fb2170d846df22979e07dfba4b945717f673b8bfaa7ac42aebe6534a22"
+    },
+    "dtm-gameplay-v1": {
+      "runner": "run_gdb_dtm_gameplay_v1.ps1",
+      "sha256": "a13b26a5d6928267e1c2895478592e8fbe300291a16da367ace9c776044d147f"
+    },
+    "dtm-gameplay-v2": {
+      "runner": "run_gdb_dtm_gameplay_v2.ps1",
+      "sha256": "ab9315a532ad13b6bfd31e775b9f810af677bf54804c5827840f8239f7fc7a1b"
+    },
+    "dtm-gameplay-v3": {
+      "runner": "run_gdb_dtm_gameplay_v3.ps1",
+      "sha256": "972b69e40d65e53c8790a11785b84909fa232dc33648480085b1b01192f0c0c5"
+    },
+    "dtm-gameplay-v4": {
+      "runner": "run_gdb_dtm_gameplay_v4.ps1",
+      "sha256": "e95ddce1b006df1adfab478666d45967514d0d64ba1e95e87374bfcd806ab726"
+    },
     "gecko-boot-v5": {
       "runner": "run_gdb_gecko_boot_v5.ps1",
       "sha256": "2ea0c6e7c1089ebd40fb473bf9a196857bbdc0c9feda440aa3d04cf3f4eb3011"

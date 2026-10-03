@@ -1,0 +1,130 @@
+#!/usr/bin/env python3
+"""Validate and store a user-recorded cold-boot DTM that extends marth_boot.dtm."""
+from __future__ import annotations
+import argparse
+import json
+from pathlib import Path
+import re
+import struct
+import tempfile
+
+import random_css_boot_profiles as css
+
+ROOT = css.ROOT
+LOCAL = ROOT / 'research/target-test/local'
+PROFILES = ROOT / 'research/target-test/experiments/random-css-boot-profiles-qualified-v1.json'
+BOOT = LOCAL / 'css-dtm/marth_boot.dtm'
+RUNS = LOCAL / 'recordings/runs'
+
+CLOCK_OFFSET = 129
+HEADER_BYTES = 256
+RECORD = struct.Struct('<H6B')
+PORTS = 4
+BUTTON_A = 0x02
+BUTTON_START = 0x01
+
+
+def require(ok, message):
+    if not ok:
+        raise ValueError(message)
+
+
+def slug(value):
+    require(re.fullmatch(r'[a-z0-9]+(?:-[a-z0-9]+)*', value or ''),
+            'Name must use lowercase letters, digits and single hyphens')
+    return value
+
+
+def header(data):
+    require(len(data) >= HEADER_BYTES + 8 and (len(data) - HEADER_BYTES) % 8 == 0, 'Incomplete GameCube DTM')
+    require(data[:10] == b'DTM\x1aGALE01' and data[10] == 0, 'Expected GALE01 GameCube DTM')
+    require(data[11] == 15, 'Expected all four controller ports enabled')
+    require(data[12] == 0, 'Expected a cold-boot recording; savestate-start DTMs are not supported')
+    count = struct.unpack_from('<Q', data, 21)[0]
+    require(count == (len(data) - HEADER_BYTES) // 8, 'DTM input count does not match its payload')
+    require(count % PORTS == 0, 'Expected complete four-port poll groups')
+    # Reset and disc-change flags would move the game off the recorded boot path.
+    require(not any(r[0] & 0x3000 for r in RECORD.iter_unpack(data[HEADER_BYTES:])),
+            'Console reset/disc changes are not supported')
+    return {'input_polls': count, 'frames': count // PORTS,
+            'clock': struct.unpack_from('<Q', data, CLOCK_OFFSET)[0]}
+
+
+def boot_prefix_records(boot):
+    """Record count through the CSS Start release.
+
+    Only the cursor movement, the A selection and the Start press decide the
+    character and stage load; the boot's neutral tail ends wherever the
+    recorder made their savestate, so recordings diverge from it at varying
+    points. Port 1 is the controller driving the menu.
+    """
+    p1 = [r[0] for r in RECORD.iter_unpack(boot[HEADER_BYTES:])][::PORTS]
+    for name, flag in (('A', BUTTON_A), ('Start', BUTTON_START)):
+        frames = [i for i, buttons in enumerate(p1) if buttons & flag]
+        require(frames and frames == list(range(frames[0], frames[-1] + 1)),
+                f'Boot reference needs one contiguous {name} press')
+    return PORTS * (max(i for i, b in enumerate(p1) if b & BUTTON_START) + 1)
+
+
+def character_for_clock(clock):
+    table = json.loads(PROFILES.read_text(encoding='utf-8-sig'))
+    profiles = table['profiles']
+    matches = {name for name, p in profiles.items() if p['recording_start_time'] == clock}
+    # The manual authoring tool compensates for marth_boot's measured tick
+    # offset. This predicts selection only; gameplay replay qualifies it.
+    if 'calibration' in table:
+        from inject_clock import solve_clock, DEFAULT_TICK_OFFSET
+        matches.update(name for name, profile in profiles.items()
+                       if solve_clock(table, profile, DEFAULT_TICK_OFFSET) == clock)
+    require(len(matches) == 1, 'Recording clock does not select exactly one qualified character')
+    return next(iter(matches))
+
+
+def validate(data, boot):
+    info = header(data)
+    header(boot)
+    character = character_for_clock(info['clock'])
+    prefix = boot_prefix_records(boot)
+    require(info['input_polls'] > prefix, 'Recording ends before the CSS Start release')
+    start = HEADER_BYTES
+    require(data[start:start + prefix * 8] == boot[start:start + prefix * 8],
+            'Recording changed the character-selection inputs; expected the marth_boot cursor, A and Start inputs')
+    return character, info, prefix
+
+
+def store(movie, name=None, boot_path=BOOT):
+    source = Path(movie).resolve()
+    name = slug(name or source.stem.replace('_', '-').lower())
+    data = source.read_bytes()
+    boot = Path(boot_path).read_bytes()
+    character, info, prefix = validate(data, boot)
+    folder = RUNS / character / name
+    require(not folder.exists(), 'Run name already exists; originals are never overwritten')
+    filename = f'{character}-{name}.dtm'
+    provenance = {'character': character, 'name': name, 'clock': info['clock'],
+                  'frames': info['frames'], 'input_polls': info['input_polls'],
+                  'boot_prefix_polls': prefix,
+                  'boot_sha256': css.sha(boot), 'recording': {'path': filename, 'sha256': css.sha(data)},
+                  'source_path': str(source)}
+    folder.parent.mkdir(parents=True, exist_ok=True)
+    with tempfile.TemporaryDirectory(dir=folder.parent, prefix='.store-') as directory:
+        stage = Path(directory)
+        (stage / filename).write_bytes(data)
+        (stage / 'provenance.json').write_text(json.dumps(provenance, indent=2) + '\n')
+        stage.rename(folder)
+    return {'movie': str(folder / filename), 'provenance': str(folder / 'provenance.json'), **provenance}
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('movie', type=Path, help='Recorded DTM (never modified)')
+    parser.add_argument('--name', help='Run name (default: file stem)')
+    args = parser.parse_args()
+    try:
+        print(json.dumps(store(args.movie, args.name), indent=2))
+    except (OSError, ValueError, KeyError, struct.error) as error:
+        parser.exit(1, str(error) + '\n')
+
+
+if __name__ == '__main__':
+    main()

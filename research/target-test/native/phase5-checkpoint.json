@@ -1,0 +1,866 @@
+{
+  "schema": "btt.phase5-checkpoint.v1",
+  "status": "complete",
+  "phase5_acceptance_met": true,
+  "scope": "Shared fighter/course architecture plus continuous Mario prefix through first target removal at165; preserve retained Pichu replay/search and extend both cold-boot Pichu prefixes through walking.",
+  "implemented": [
+    "Distinct CSS selection, internal fighter, course, costume and controller identities in definitions.py; generated C setup registry.",
+    "Shared immutable startup/status/effect package recipes for CourseSession and DTM validation, including setup envelope and cache identity.",
+    "Semantic capabilities separate attack/article behavior, historical input transport and observation limits; route-number flags remain only in CLI compatibility mapping.",
+    "Reusable retained_* modules own fixture loading and comparisons; original test CLIs remain compatibility wrappers.",
+    "Shared Pichu/Mario skeleton and scalar attribute conversion, preserving legacy Pichu component bytes.",
+    "Setup-aware capture requests and new immutable dtm-gameplay-v4 runner; original movie and historical runners preserved.",
+    "Current clock-injector recipe recognized by recording intake; qualified recipe source snapshots survive later checkout edits.",
+    "Generalized source/coverage inventory with separate native implementation and evidence status.",
+    "Original common walking entry, timing and script-resumption support: both Pichu DTM cases match through111 in both builds.",
+    "Shared integrated character/costume/motion loaders use actual fighter topology, motion rows, flags, idle choices and typed lifecycle/special attributes.",
+    "Course loader supports real map/animation/spline/collision graphs and original stage callbacks; registry pins internal and external stage identity. Legacy Pichu package bytes and rejection fixtures are retained.",
+    "Original common run, Wait-repeat blending, foot IK, ceiling and terrain-bounce dependencies execute through the shared scheduler.",
+    "Mario aerial neutral special and typed fireball Article use original item construction, movement, bounce, damage, target callbacks and retirement.",
+    "Common and Mario particle scripts preserve shared RNG; display/audio output remains excluded.",
+    "Mario matches every required field continuously through165 in optimized and ASan/UBSan builds; native damage log attributes6 damage to the player-owned fireball and target slot200.",
+    "Full64-run optimized/sanitized gate passes, including retained Pichu success447/failure177, replay/search, numerical, component and malformed-asset checks."
+  ],
+  "mario": {
+    "original_movie": {
+      "path": "research/target-test/local/css-dtm/mario12_50.dtm",
+      "sha256": "cc471d6676fb374468e43fb5424b6b16ee6a404475ced2359e8533fadfae0dc0"
+    },
+    "provenance": {
+      "path": "research/target-test/local/recordings/runs/mario/mario12-50/provenance.json",
+      "sha256": "034d67e45d3723a5428dcdde1871cbd083841d73c4a2e00a07b31bd2f552f9e0"
+    },
+    "request": {
+      "path": "research/target-test/local/phase3/mario12-50/capture-request.json",
+      "sha256": "588e5939e442486cd08bafdcc23a329bb742dec672d488a0c9ea47f10f28457d"
+    },
+    "capture": {
+      "path": "research/target-test/local/captures/phase5-mario-reference-01/result.json",
+      "sha256": "d7e32ea90e167cab0635f3b1b8d9370ba38b4397b358f2bfcddfbdd2d6f4fda9"
+    },
+    "runner": {
+      "path": "research/target-test/scripts/run_gdb_dtm_gameplay_v4.ps1",
+      "sha256": "e95ddce1b006df1adfab478666d45967514d0d64ba1e95e87374bfcd806ab726"
+    },
+    "observed_setup": {
+      "selection": 8,
+      "fighter": 0,
+      "stage": 40,
+      "costume": 0,
+      "port": 0
+    },
+    "clock": 1790713927,
+    "pre_scene_seed": 2478716113,
+    "reference": {
+      "status": "qualified",
+      "terminal_tick": 875,
+      "timer_frames": 750,
+      "completion_seconds": "12.50",
+      "full_case": {
+        "path": "research/target-test/local/phase5/mario12-50-case/case.json",
+        "sha256": "2516a8b67b7f1047867111b98eb34dc600e8e4de9abca4fd01cce05ad7f699c5"
+      },
+      "bounded_case": {
+        "path": "research/target-test/local/phase5/mario-through165-case/case.json",
+        "sha256": "65dac5a598d27912699c424e028b6eac1155ed40c18f45eb5246db410b3d8c67"
+      }
+    },
+    "controller": [
+      {
+        "report": {
+          "path": "build/phase5-mario-controller/report.json",
+          "sha256": "94849aa08598fac87887f74f11eb2945b5de0ea72dff90959c1d8dc0a135da9a"
+        },
+        "status": "matched_interval",
+        "ticks": 875,
+        "first_failure": null,
+        "sanitized": false
+      },
+      {
+        "report": {
+          "path": "build/phase5-mario-controller-sanitize/report.json",
+          "sha256": "25cd64b73e61220bd37fa019736c103df1b7f9767d5a48610d07de6f2aac27bb"
+        },
+        "status": "matched_interval",
+        "ticks": 875,
+        "first_failure": null,
+        "sanitized": true
+      }
+    ],
+    "native_gameplay": {
+      "status": "matched_interval",
+      "matched_prefix": 165,
+      "first_failure": null,
+      "runs": [
+        {
+          "variant": "optimized",
+          "comparison": {
+            "path": "build/phase5-refactor/native-gate-runs/20261003-124506/opt-fighter_structure-cases/0-mario/comparison.json",
+            "sha256": "b2c9493bc04d2f37393c5b01d06b6474723f26b293f11183ff5ef0b278e3539c"
+          },
+          "native_observations": {
+            "path": "build/phase5-refactor/native-gate-runs/20261003-124506/opt-fighter_structure-cases/0-mario/native.jsonl",
+            "sha256": "f0c42848ad340cdfe114f73d9c78ee1ee6f8ad1fbd219a62110462188f7e92a6"
+          },
+          "stderr": {
+            "path": "build/phase5-refactor/native-gate-runs/20261003-124506/opt-fighter_structure-cases/0-mario/stderr.txt",
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          }
+        },
+        {
+          "variant": "ASan/UBSan",
+          "comparison": {
+            "path": "build/phase5-refactor/native-gate-runs/20261003-124506/opt-fighter_structure-cases/1-mario/comparison.json",
+            "sha256": "acf97c688887786c3799e10fae5d78bdf723af76ff406d727f75a1df9b6068c1"
+          },
+          "native_observations": {
+            "path": "build/phase5-refactor/native-gate-runs/20261003-124506/opt-fighter_structure-cases/1-mario/native.jsonl",
+            "sha256": "9c19188420ea745de682606e3f44f054785af7e8dba8128ebf57ea2777194566"
+          },
+          "stderr": {
+            "path": "build/phase5-refactor/native-gate-runs/20261003-124506/opt-fighter_structure-cases/1-mario/stderr.txt",
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          }
+        }
+      ],
+      "native_hit_attribution": {
+        "projectile_serial": 10,
+        "target_serial": 1,
+        "target_slot": 200,
+        "hit_index": 0,
+        "hurt_index": 0,
+        "damage": 6,
+        "pending": 6,
+        "owner_player0": true,
+        "position": [
+          42.1204987,
+          42.9267921,
+          0
+        ],
+        "previous_position": [
+          43.3761292,
+          44.006794,
+          0
+        ],
+        "hurt_coll_position": [
+          41.6933632,
+          42.1689415,
+          0.000931661634
+        ],
+        "collision_distance": 1.47366905
+      },
+      "qualification": "Core, floor summaries, entity inventory/state, input, RNG and timing; detailed contact geometry remains native-only."
+    },
+    "required_transitions": [
+      {
+        "tick": 1,
+        "action": 29
+      },
+      {
+        "tick": 11,
+        "action": 42
+      },
+      {
+        "tick": 40,
+        "action": 14
+      },
+      {
+        "tick": 96,
+        "action": 20
+      },
+      {
+        "tick": 106,
+        "action": 21
+      },
+      {
+        "tick": 119,
+        "action": 24
+      },
+      {
+        "tick": 123,
+        "action": 25
+      },
+      {
+        "tick": 129,
+        "action": 344
+      }
+    ],
+    "first_target_removal": {
+      "tick": 165,
+      "before": 10,
+      "after": 9,
+      "evidence": "Reference/core parity observes target10->9 and fireball retirement at165; native original damage-log insertion and Mato callback attribute the hit to Mario. Detailed contact values are not independently reference-qualified.",
+      "target_slot": 200,
+      "damage": 6,
+      "projectile_serial": 10
+    },
+    "historical_native_frontiers": [
+      {
+        "status": "unsupported_native_path",
+        "matched_prefix": 0,
+        "boundary": "Integrated startup package and lifecycle adapter remain Pichu-only.",
+        "report": {
+          "path": "build/phase5-mario-startup-frontier/comparison.json",
+          "sha256": "d198453d33e331ea286ac5fa390f1dfc1a5a1bc8b210175175c96d321ad19a68"
+        }
+      }
+    ]
+  },
+  "pichu": {
+    "completed_prefix": 111,
+    "variants": [
+      "optimized",
+      "ASan/UBSan"
+    ],
+    "bounded_cases": [
+      {
+        "path": "research/target-test/local/phase5/pichu11-95-through111-case/case.json",
+        "sha256": "9e7dbf4975a3f536b7e5ccda2177e10e00870233abd215e7efbe1379cb65046d"
+      },
+      {
+        "path": "research/target-test/local/phase5/pichu21-90-through111-case/case.json",
+        "sha256": "8c6a19eda6262cce056d0053f220c30e9d61d9c8f5860f983c5d53eba01ada5e"
+      }
+    ],
+    "full_case_frontiers": [
+      {
+        "report": {
+          "path": "build/phase5-walk04/comparison.json",
+          "sha256": "42ce413db5cfaed17a732140079ce99e66a3e9f0e2b0cd3eec6502fb9f37874d"
+        },
+        "status": "unsupported_native_path",
+        "matched_prefix": 111,
+        "first_failure": {
+          "tick": 112,
+          "phase": "processing_scene_tick",
+          "field": "execution",
+          "expected": null,
+          "actual": null,
+          "detail": "native: unsupported scene service: mpColl_8004A678_Floor\nnative: active proc priority=6 plink=8 classifier=4\n"
+        }
+      },
+      {
+        "report": {
+          "path": "build/phase5-walk21-01/comparison.json",
+          "sha256": "8efa8d75d296ccad7920145c6c5d763e7903ce3770a8ba345f74a1c4c925e56c"
+        },
+        "status": "unsupported_native_path",
+        "matched_prefix": 111,
+        "first_failure": {
+          "tick": 112,
+          "phase": "processing_scene_tick",
+          "field": "execution",
+          "expected": null,
+          "actual": null,
+          "detail": "native: unsupported scene service: mpColl_8004A678_Floor\nnative: active proc priority=6 plink=8 classifier=4\n"
+        }
+      }
+    ],
+    "next_boundary": {
+      "tick": 112,
+      "symbol": "mpColl_8004A678_Floor",
+      "scheduler_priority": 6
+    },
+    "limits": [
+      "No whole-recording gameplay parity claim.",
+      "Full-case frontier reports retain their historical executable hashes; current bounded-prefix gates verify the latest build."
+    ]
+  },
+  "regression_gates": [
+    {
+      "reports_directory": "build/phase5-refactor/native-gate-runs/20261003-103356",
+      "passed": 16,
+      "total": 16,
+      "reports": [
+        {
+          "path": "build/phase5-refactor/native-gate-runs/20261003-103356/opt-course_backend.json",
+          "sha256": "5a4f40b780563d53fa812927992d41bcf4ea032004a2a4d7dd168bdcecc235e4"
+        },
+        {
+          "path": "build/phase5-refactor/native-gate-runs/20261003-103356/opt-course_replay.json",
+          "sha256": "879235739316fa463741806f9f77a8eb18b8cc9fde9b9051941ba816813324b7"
+        },
+        {
+          "path": "build/phase5-refactor/native-gate-runs/20261003-103356/opt-course_search.json",
+          "sha256": "3b37503df14793671d5b9569d53306fe9bd71e08cbe3482fa5ab814e6d536e23"
+        },
+        {
+          "path": "build/phase5-refactor/native-gate-runs/20261003-103356/opt-dtm_cases.json",
+          "sha256": "7c2fd0030921080273885a750446976e7520bc3a542ed6d903a8b32d43edee28"
+        },
+        {
+          "path": "build/phase5-refactor/native-gate-runs/20261003-103356/opt-failure.json",
+          "sha256": "8e7a0c36c5bcbe0bc579ff68f276c1c270be0510248e1927df7fd4f6ed34111d"
+        },
+        {
+          "path": "build/phase5-refactor/native-gate-runs/20261003-103356/opt-iteration.json",
+          "sha256": "3ae31dcfcb2169e8e4946064de1a9486afd2a93736d17bcc8b5e91667e48b9ae"
+        },
+        {
+          "path": "build/phase5-refactor/native-gate-runs/20261003-103356/opt-route447.json",
+          "sha256": "7d58a9cc1d7b9681bb74a4a488b6870e4c4da6b0cde0c4435e63d54732363e6c"
+        },
+        {
+          "path": "build/phase5-refactor/native-gate-runs/20261003-103356/opt-validation_cases.json",
+          "sha256": "34b8a16ca7e5b2dcc714e65f957613b062a1781fbe8d852e73841e3eb0bfdb0f"
+        },
+        {
+          "path": "build/phase5-refactor/native-gate-runs/20261003-103356/sanitize-course_backend.json",
+          "sha256": "bccff7d3c0b1fff93cca3b67eaf7ffbce8e4be21b473c0533b04083f22ba808a"
+        },
+        {
+          "path": "build/phase5-refactor/native-gate-runs/20261003-103356/sanitize-course_replay.json",
+          "sha256": "422d734001a695eb22aee4019a253e1eb1180dfedc91f077955ed41cab931805"
+        },
+        {
+          "path": "build/phase5-refactor/native-gate-runs/20261003-103356/sanitize-course_search.json",
+          "sha256": "5be669fefa9f1f2509e31cff3d02e9bb8339a126803178f46cb52c968f3149d2"
+        },
+        {
+          "path": "build/phase5-refactor/native-gate-runs/20261003-103356/sanitize-dtm_cases.json",
+          "sha256": "f11e04f337e83c28fe564ce3dd3fdde8a2ac0f7aa76393b5dd07a0a21a5ba725"
+        },
+        {
+          "path": "build/phase5-refactor/native-gate-runs/20261003-103356/sanitize-failure.json",
+          "sha256": "41f9f6a77f23fbd6368c78654a4dff4f1befaed377cd0e5b2f9f1ba1490acf8a"
+        },
+        {
+          "path": "build/phase5-refactor/native-gate-runs/20261003-103356/sanitize-iteration.json",
+          "sha256": "f4e6100cba5b126b930fe529a5485d00a37b476f10580c2f3aca51b391a4d06a"
+        },
+        {
+          "path": "build/phase5-refactor/native-gate-runs/20261003-103356/sanitize-route447.json",
+          "sha256": "4a584d7685b2140c88a63ea148fef11c795d9c539561a7df89996258c4c90b15"
+        },
+        {
+          "path": "build/phase5-refactor/native-gate-runs/20261003-103356/sanitize-validation_cases.json",
+          "sha256": "d86755070f2c9b795aef0f4867b0fb6400a0422fcb237a406449f67aa7870bde"
+        }
+      ]
+    },
+    {
+      "reports_directory": "build/phase5-refactor/native-gate-runs/20261003-103857",
+      "passed": 12,
+      "total": 12,
+      "reports": [
+        {
+          "path": "build/phase5-refactor/native-gate-runs/20261003-103857/opt-course_replay.json",
+          "sha256": "0f2e88cb8a765409cd4b24e1e81c768e5a7a3013c574c08c52fd37f75c488c43"
+        },
+        {
+          "path": "build/phase5-refactor/native-gate-runs/20261003-103857/opt-dtm_cases.json",
+          "sha256": "a1be8f5e03bcb691cf7688461b0352ed790d4a75013ea3a0313196db40d261df"
+        },
+        {
+          "path": "build/phase5-refactor/native-gate-runs/20261003-103857/opt-failure.json",
+          "sha256": "48ca3da74f653528344ed00b4795e12ff99acbea1321a16e6ae345b013136e48"
+        },
+        {
+          "path": "build/phase5-refactor/native-gate-runs/20261003-103857/opt-fighter_structure.json",
+          "sha256": "b9adb5df8b8df02297a7b5432609c4cca54838181602b4bf8e245564581a4eb8"
+        },
+        {
+          "path": "build/phase5-refactor/native-gate-runs/20261003-103857/opt-route447.json",
+          "sha256": "1f8f614bc291684327563c698ab93be0cf0bc26daaca17ff180f8dcdc419db8f"
+        },
+        {
+          "path": "build/phase5-refactor/native-gate-runs/20261003-103857/opt-validation_cases.json",
+          "sha256": "ba00c4fe52a3aac4d70a5454cd77cafd85018f88956017ae64659c5fcc99e519"
+        },
+        {
+          "path": "build/phase5-refactor/native-gate-runs/20261003-103857/sanitize-course_replay.json",
+          "sha256": "f1e4e2a26dc0eb4013622a413463afc1c853ef69423d02d9a31141b5227e30b8"
+        },
+        {
+          "path": "build/phase5-refactor/native-gate-runs/20261003-103857/sanitize-dtm_cases.json",
+          "sha256": "b5557d0831b0816727c8b23d939c59f115de0eaa8e4757475ea6c9208355802c"
+        },
+        {
+          "path": "build/phase5-refactor/native-gate-runs/20261003-103857/sanitize-failure.json",
+          "sha256": "77d15d265907128629d8da1f987cd2200daae4213ed18990d2fee5980f736ea1"
+        },
+        {
+          "path": "build/phase5-refactor/native-gate-runs/20261003-103857/sanitize-fighter_structure.json",
+          "sha256": "72468e44c40a971df21851a00625d8dd58ae5c59c8e9b4656252f027f7090ec8"
+        },
+        {
+          "path": "build/phase5-refactor/native-gate-runs/20261003-103857/sanitize-route447.json",
+          "sha256": "2d2a89f2149b88853857f463eef94642afb508f521cbd41fb646ee1cf00ab93a"
+        },
+        {
+          "path": "build/phase5-refactor/native-gate-runs/20261003-103857/sanitize-validation_cases.json",
+          "sha256": "d8342eb0e936bd80ae54ae3b123500d87fcbef34a2503428346781f2e08b8de0"
+        }
+      ]
+    },
+    {
+      "reports_directory": "build/phase5-refactor/native-gate-runs/20261003-105141",
+      "passed": 18,
+      "total": 18,
+      "command": [
+        ".venv/bin/python",
+        "-B",
+        "research/target-test/native/gate.py",
+        "--out-root",
+        "build/phase5-refactor",
+        "--only",
+        "fighter_structure",
+        "iteration",
+        "dtm_cases",
+        "validation_cases",
+        "course_backend",
+        "course_replay",
+        "course_search",
+        "route447",
+        "failure"
+      ],
+      "build_seconds": {
+        "optimized": 82.2,
+        "sanitized": 88.2
+      },
+      "test_wall_seconds": 154.5,
+      "reports": [
+        {
+          "path": "build/phase5-refactor/native-gate-runs/20261003-105141/opt-course_backend.json",
+          "sha256": "d0e4853ae9c3523600b1a7afcc3f474699faf7ff29f6b8f2d9bed34e15e3b4af"
+        },
+        {
+          "path": "build/phase5-refactor/native-gate-runs/20261003-105141/opt-course_replay.json",
+          "sha256": "5bc38b9e377dd616c5cdc5d125c32ce83eddbdaf6a1dd001ec03b967b4090bf0"
+        },
+        {
+          "path": "build/phase5-refactor/native-gate-runs/20261003-105141/opt-course_search.json",
+          "sha256": "4a4c483c44e12f215f59186ce70c05a56a4e374220aaadc78300a2ced9bfaf95"
+        },
+        {
+          "path": "build/phase5-refactor/native-gate-runs/20261003-105141/opt-dtm_cases.json",
+          "sha256": "a1be8f5e03bcb691cf7688461b0352ed790d4a75013ea3a0313196db40d261df"
+        },
+        {
+          "path": "build/phase5-refactor/native-gate-runs/20261003-105141/opt-failure.json",
+          "sha256": "404df8136d6215113cb9574854e27c4866ece5f5ba3309e13ea8d7cc23bdbfb2"
+        },
+        {
+          "path": "build/phase5-refactor/native-gate-runs/20261003-105141/opt-fighter_structure.json",
+          "sha256": "958c68bb8f01e1eb2010639b274d6966494374958f9cce5a3c78f69db0ccec15"
+        },
+        {
+          "path": "build/phase5-refactor/native-gate-runs/20261003-105141/opt-iteration.json",
+          "sha256": "9e2c79e7a75f0d2afb67dc6db02732bc6136a3576efb8e4b7ea28f57886ad6d7"
+        },
+        {
+          "path": "build/phase5-refactor/native-gate-runs/20261003-105141/opt-route447.json",
+          "sha256": "d66eb2097d1f4c846f9cdffa8defb256e5098b7c4297c35b4b582c99ed8085fe"
+        },
+        {
+          "path": "build/phase5-refactor/native-gate-runs/20261003-105141/opt-validation_cases.json",
+          "sha256": "3683ce89f869ccb17d72fdb095b10c560d132fd788bd38917e846ec36bc7bdcc"
+        },
+        {
+          "path": "build/phase5-refactor/native-gate-runs/20261003-105141/sanitize-course_backend.json",
+          "sha256": "72a7344f1cbf4ebc3eb49b576901f481419eed5f6897d14bf904cd14c0d1cff4"
+        },
+        {
+          "path": "build/phase5-refactor/native-gate-runs/20261003-105141/sanitize-course_replay.json",
+          "sha256": "e552c546a8e8520b36a485327ff4850fc6a00d66a3e46343e7a93b39218d8b8c"
+        },
+        {
+          "path": "build/phase5-refactor/native-gate-runs/20261003-105141/sanitize-course_search.json",
+          "sha256": "8dfaba74b39f9f19dc3435a066c50d74f409671411ab0a30fa26be70aec85b36"
+        },
+        {
+          "path": "build/phase5-refactor/native-gate-runs/20261003-105141/sanitize-dtm_cases.json",
+          "sha256": "b5557d0831b0816727c8b23d939c59f115de0eaa8e4757475ea6c9208355802c"
+        },
+        {
+          "path": "build/phase5-refactor/native-gate-runs/20261003-105141/sanitize-failure.json",
+          "sha256": "c94836aeb1f568fc7061fb54da5ca6e0fb36720fb39a3ae42a205edce74a2077"
+        },
+        {
+          "path": "build/phase5-refactor/native-gate-runs/20261003-105141/sanitize-fighter_structure.json",
+          "sha256": "9ab69c5d634f78c5f0b943549c94c9dc76162c4859f55910574cf183217a50ea"
+        },
+        {
+          "path": "build/phase5-refactor/native-gate-runs/20261003-105141/sanitize-iteration.json",
+          "sha256": "f8da317245089b133c3cf7774b8ed948bf1eb99798ce22ab5496cf534c173d98"
+        },
+        {
+          "path": "build/phase5-refactor/native-gate-runs/20261003-105141/sanitize-route447.json",
+          "sha256": "cfb9ac51e28754ceac572f7055a6e6ad617df8f7913546b38f8e7e54be3ae982"
+        },
+        {
+          "path": "build/phase5-refactor/native-gate-runs/20261003-105141/sanitize-validation_cases.json",
+          "sha256": "16225e52c574f07028b3aaeda0a38a747544810335285bb70c7bce681c885904"
+        }
+      ]
+    },
+    {
+      "reports_directory": "build/phase5-refactor/native-gate-runs/20261003-124506",
+      "passed": 64,
+      "total": 64,
+      "command": [
+        ".venv/bin/python",
+        "-B",
+        "research/target-test/native/gate.py",
+        "--out-root",
+        "build/phase5-refactor",
+        "--jobs",
+        "4"
+      ],
+      "log": {
+        "path": "build/phase5-refactor/phase5-final-gate03.log",
+        "sha256": "f361a49c043567863e674bba2002d5276e1ef108311f368bb901a7339613fc64"
+      },
+      "reports": [
+        {
+          "path": "build/phase5-refactor/native-gate-runs/20261003-124506/opt-course.json",
+          "sha256": "277f6937516811cd1acb8d56e594be9ab106aba6f5cdf2a82df5ad4c5bba4265"
+        },
+        {
+          "path": "build/phase5-refactor/native-gate-runs/20261003-124506/opt-course_backend.json",
+          "sha256": "60560737e0474a3bb87159da64bdfcc1753e81b0b975f862cddbd3d5855c1197"
+        },
+        {
+          "path": "build/phase5-refactor/native-gate-runs/20261003-124506/opt-course_replay.json",
+          "sha256": "c9bbbef287beeeadbb8bb1bb715ec68264fff00e50fc123346f6a3e27987f53f"
+        },
+        {
+          "path": "build/phase5-refactor/native-gate-runs/20261003-124506/opt-course_search.json",
+          "sha256": "bf854ab46427aba8971cf7b06e41e754798de6c6155d799ee680da5689b797f5"
+        },
+        {
+          "path": "build/phase5-refactor/native-gate-runs/20261003-124506/opt-dtm_cases.json",
+          "sha256": "1b47d8ae2bbcabe7025d9f1809cd4984735a0ad9d9f8e4817f46634a4bc440df"
+        },
+        {
+          "path": "build/phase5-refactor/native-gate-runs/20261003-124506/opt-failure.json",
+          "sha256": "f8afd236fb8c1fc9ac72f9adad531ab75bb35100b9812423562d8455cc664e95"
+        },
+        {
+          "path": "build/phase5-refactor/native-gate-runs/20261003-124506/opt-fighter_hit.json",
+          "sha256": "b89f4d7d171c571183bd8d1476633b25a1398cf4b77cac458093185580092718"
+        },
+        {
+          "path": "build/phase5-refactor/native-gate-runs/20261003-124506/opt-fighter_hit171.json",
+          "sha256": "110b9c788f7b75d669e8a9492bbbe65bc25726ce3eec7d2dfd05efc05b73d57a"
+        },
+        {
+          "path": "build/phase5-refactor/native-gate-runs/20261003-124506/opt-fighter_structure.json",
+          "sha256": "d76d1bf6ea4443d481c331f2664e896bf21d4bc602823f84ca4ad0fa755b1db9"
+        },
+        {
+          "path": "build/phase5-refactor/native-gate-runs/20261003-124506/opt-input.json",
+          "sha256": "4172ccf554f45912356a66861862595ec5391328617bcbd78f333293b4290ffd"
+        },
+        {
+          "path": "build/phase5-refactor/native-gate-runs/20261003-124506/opt-integrated.json",
+          "sha256": "da716930f2768a96f6016375a624a8384b6aca0842ebb6d4afe6be4baa0e7257"
+        },
+        {
+          "path": "build/phase5-refactor/native-gate-runs/20261003-124506/opt-intro.json",
+          "sha256": "c347f852916c6b64e1198cd6f77dfa7dde8174dded91d4c3f391d9630cccdf4f"
+        },
+        {
+          "path": "build/phase5-refactor/native-gate-runs/20261003-124506/opt-iteration.json",
+          "sha256": "580da71be11e4ed2ac59a5ca3091bce180786b22561ad5f0f281a823b99358fb"
+        },
+        {
+          "path": "build/phase5-refactor/native-gate-runs/20261003-124506/opt-landing.json",
+          "sha256": "7b8cf27af9af744823f6d2e8304f676bee99d5f175d56e0906db0d03d101d7fa"
+        },
+        {
+          "path": "build/phase5-refactor/native-gate-runs/20261003-124506/opt-neutral.json",
+          "sha256": "34881b2ae341eb9eac946031c6e3a97fab4efcc1b8670b6a7885f7a45193e10e"
+        },
+        {
+          "path": "build/phase5-refactor/native-gate-runs/20261003-124506/opt-platform_numeric.json",
+          "sha256": "0a0ca86a917e93b895c0881e74438eff76e915a738557905e479d8edfef56d99"
+        },
+        {
+          "path": "build/phase5-refactor/native-gate-runs/20261003-124506/opt-replay.json",
+          "sha256": "36296a6a9fb3ce821d9ff9efb15e49159a5be2dbb4f8a9527dbc66e0740637db"
+        },
+        {
+          "path": "build/phase5-refactor/native-gate-runs/20261003-124506/opt-route188.json",
+          "sha256": "f6a5c83384a780f65f051098012b34443086736eee929f55dc64ad23fea6bf47"
+        },
+        {
+          "path": "build/phase5-refactor/native-gate-runs/20261003-124506/opt-route214.json",
+          "sha256": "2f101fcb23f2aef03b0b49478d2daf4000ece282e7237c16e180820759c8a85f"
+        },
+        {
+          "path": "build/phase5-refactor/native-gate-runs/20261003-124506/opt-route315.json",
+          "sha256": "3506e320194fbd2ee82457616e55f68370a245ddfe1277a09f2f81384151e337"
+        },
+        {
+          "path": "build/phase5-refactor/native-gate-runs/20261003-124506/opt-route399.json",
+          "sha256": "026cd1d9c8af62d67b3331ebe21724c427fd9c591409da31fdfe453aea417c61"
+        },
+        {
+          "path": "build/phase5-refactor/native-gate-runs/20261003-124506/opt-route447.json",
+          "sha256": "f9581690440ff1eaf2082936c9566978f4e3396c0523cc587f8b8e587296ea5c"
+        },
+        {
+          "path": "build/phase5-refactor/native-gate-runs/20261003-124506/opt-scene.json",
+          "sha256": "f40d2bbbea306ab3ea3aa8b10d32f1d9217b474ebd4bb7bfe908078bf96b70ab"
+        },
+        {
+          "path": "build/phase5-refactor/native-gate-runs/20261003-124506/opt-target.json",
+          "sha256": "8ffdde21d83774783110d95707771bdfea9fb69772053867ff451492000ba95c"
+        },
+        {
+          "path": "build/phase5-refactor/native-gate-runs/20261003-124506/opt-target_search.json",
+          "sha256": "f9bf69a1254f1cfe4a0f70eeec448f36cffdc2b13f92120f04896e64d43b4fcc"
+        },
+        {
+          "path": "build/phase5-refactor/native-gate-runs/20261003-124506/opt-tick.json",
+          "sha256": "53e8e84efcfebb28ef93e480abcf36b8b52072034c938526141bbbde8b7102b7"
+        },
+        {
+          "path": "build/phase5-refactor/native-gate-runs/20261003-124506/opt-validation_cases.json",
+          "sha256": "61b2c496a9b7954812c0e3ddaab4c5877937bdae869110f3853831739ec68cc9"
+        },
+        {
+          "path": "build/phase5-refactor/native-gate-runs/20261003-124506/sanitize-course.json",
+          "sha256": "d1b6feab76a50853a96c956ccf590568b31ab06bd4fc0d085761fa4ad2fdeaf4"
+        },
+        {
+          "path": "build/phase5-refactor/native-gate-runs/20261003-124506/sanitize-course_backend.json",
+          "sha256": "12a007572e862ea9fa04a245c9b5f90269225bd931a4425b10d9b3a6cb2a5cfb"
+        },
+        {
+          "path": "build/phase5-refactor/native-gate-runs/20261003-124506/sanitize-course_replay.json",
+          "sha256": "8392b4b72fe389ddeacd3fe61db1d7cadaf367738b47fed8a41109deb22bb005"
+        },
+        {
+          "path": "build/phase5-refactor/native-gate-runs/20261003-124506/sanitize-course_search.json",
+          "sha256": "47dcf8e07ef23598996cf7fe5300bc69ffa2742b8b770e1abfea3bde9d44e440"
+        },
+        {
+          "path": "build/phase5-refactor/native-gate-runs/20261003-124506/sanitize-dtm_cases.json",
+          "sha256": "1268c4293c76acda95cc187cdf5141da85c8b63f8bf04730615c793ec5491df8"
+        },
+        {
+          "path": "build/phase5-refactor/native-gate-runs/20261003-124506/sanitize-failure.json",
+          "sha256": "81a4843b08151c48b3b2e486d229f848cd04dbb44fbb4c8462b1b4c2419165a0"
+        },
+        {
+          "path": "build/phase5-refactor/native-gate-runs/20261003-124506/sanitize-fighter_hit.json",
+          "sha256": "1f33c11e1c8dfe6fce02ec4c5158f74778c969f9998d387c7e1c7225feb274c8"
+        },
+        {
+          "path": "build/phase5-refactor/native-gate-runs/20261003-124506/sanitize-fighter_hit171.json",
+          "sha256": "47f4a0681f4021e1c36e59a70018c940b61e96822721f28529d1ea5c63f226d9"
+        },
+        {
+          "path": "build/phase5-refactor/native-gate-runs/20261003-124506/sanitize-fighter_structure.json",
+          "sha256": "70982a24b503bf0d1f6ff43f19418c8612574c2053911dd4e6b7707e548da9c3"
+        },
+        {
+          "path": "build/phase5-refactor/native-gate-runs/20261003-124506/sanitize-input.json",
+          "sha256": "81c0be8b0f78193c2e7de6865f6e82df4d616d8c4e505396a974b202020facfe"
+        },
+        {
+          "path": "build/phase5-refactor/native-gate-runs/20261003-124506/sanitize-integrated.json",
+          "sha256": "839005ed8c714c2d06efbd27e96444763e4c33ee9ae2a26fd6596baa28aa649f"
+        },
+        {
+          "path": "build/phase5-refactor/native-gate-runs/20261003-124506/sanitize-intro.json",
+          "sha256": "a080bdf50eefdb694fdb4bfdcf25952599b5a13e6a3c9a729b442763f7f6d746"
+        },
+        {
+          "path": "build/phase5-refactor/native-gate-runs/20261003-124506/sanitize-iteration.json",
+          "sha256": "ed153d8ef47420eb1e02028284c3767ed7351291e02085293d5490cac7aed3b2"
+        },
+        {
+          "path": "build/phase5-refactor/native-gate-runs/20261003-124506/sanitize-landing.json",
+          "sha256": "d848bb8e1bd396fcc7996ebba09283d9ea9f3974c022cb41fc9f831b3c4802d8"
+        },
+        {
+          "path": "build/phase5-refactor/native-gate-runs/20261003-124506/sanitize-neutral.json",
+          "sha256": "6c1df0f52f3c61c2ff07549c9ff9c783098cdb58ca07f72fd2ced42e70acbf0b"
+        },
+        {
+          "path": "build/phase5-refactor/native-gate-runs/20261003-124506/sanitize-platform_numeric.json",
+          "sha256": "05999edb105b193936fdb2f03238afec0b12b5d22b0f8539244043945aba3669"
+        },
+        {
+          "path": "build/phase5-refactor/native-gate-runs/20261003-124506/sanitize-replay.json",
+          "sha256": "662216115c48d06105ab188545e8ab7cda7a33eccc4bd91f764c83a36c07ed75"
+        },
+        {
+          "path": "build/phase5-refactor/native-gate-runs/20261003-124506/sanitize-route188.json",
+          "sha256": "678eab22e414ed43b4be24679468e4fd3da77ea6b3ebc1fc268343bfdfe2931c"
+        },
+        {
+          "path": "build/phase5-refactor/native-gate-runs/20261003-124506/sanitize-route214.json",
+          "sha256": "76ba85f732f66373290a4acae0a36b19ad4aac331e905986d1a5d60adf5607ba"
+        },
+        {
+          "path": "build/phase5-refactor/native-gate-runs/20261003-124506/sanitize-route315.json",
+          "sha256": "750c90c7affafa88797e72b6e5080b5973faeb939aaec4030a89f8491826167d"
+        },
+        {
+          "path": "build/phase5-refactor/native-gate-runs/20261003-124506/sanitize-route399.json",
+          "sha256": "ed3f5db0b4755ec06615890467225cda1e5073fab38a67c37e53337b74023972"
+        },
+        {
+          "path": "build/phase5-refactor/native-gate-runs/20261003-124506/sanitize-route447.json",
+          "sha256": "38a364edf77d0ef23d9d9895cc5c9c29915bac5609a4bd80f17c09763a941441"
+        },
+        {
+          "path": "build/phase5-refactor/native-gate-runs/20261003-124506/sanitize-scene.json",
+          "sha256": "716d5b0737c13dc18834af5bc9738d94f078e4ac93d80d23af5ebcc1b90f97c2"
+        },
+        {
+          "path": "build/phase5-refactor/native-gate-runs/20261003-124506/sanitize-target.json",
+          "sha256": "12a071ff60092b391f0b018c2b21cd35587a27751048aa4eeb57fc9342a7493d"
+        },
+        {
+          "path": "build/phase5-refactor/native-gate-runs/20261003-124506/sanitize-target_search.json",
+          "sha256": "8fdaed04f0ddd0ed14f95e353686d4c3d2b036381a937dc0c3d33556271679d8"
+        },
+        {
+          "path": "build/phase5-refactor/native-gate-runs/20261003-124506/sanitize-tick.json",
+          "sha256": "a29be78b92a60425c9989470093c89c43bf1e42b3dcd64f2694bd582de3d8918"
+        },
+        {
+          "path": "build/phase5-refactor/native-gate-runs/20261003-124506/sanitize-validation_cases.json",
+          "sha256": "c206850e98ab0f52ee347df74b0bccba290738336eada2e711a4758a3f2af988"
+        }
+      ]
+    }
+  ],
+  "additional_checks": {
+    "recording_unit_tests": 8,
+    "dtm_intake_and_reference_unit_tests": 17,
+    "launcher_registry_unit_tests": 5,
+    "fighter_definition_tests_per_variant": 9
+  },
+  "guard_audit": {
+    "path": "research/target-test/native/coverage/phase5-guard-audit.json",
+    "sha256": "a819eda955b350bccd586607d29a852db4979a40bb7458b86acd0defec382e4e"
+  },
+  "limits": [
+    "Registration, component conversion and controller parity do not establish native fighter gameplay support.",
+    "Mario cape and later moves are outside the chosen prefix.",
+    "Excluded HUD/render/audio fidelity, pause, CPU AI and general item behavior remain excluded.",
+    "Historical phase1-4 checkpoint files and registered/executed runners were preserved.",
+    "Full Mario875-tick gameplay and later cape/other actions remain outside this acceptance slice.",
+    "Finite cases do not qualify alternate inputs, every collision branch, other costumes/ports, transformations or arbitrary fighter/course pairings.",
+    "Native fireball contact attribution is not an independently captured detailed-contact geometry comparison."
+  ],
+  "builds": [
+    {
+      "variant": "optimized",
+      "report": {
+        "path": "build/phase5-refactor/native-gate/build-report.json",
+        "sha256": "decc53b8fddd5d3e43b90d88b19c94210c00041e22974538bee6f1e15c6eeeae"
+      },
+      "executable": {
+        "path": "build/phase5-refactor/native-gate/scene-start-probe",
+        "sha256": "b2108d08a3f25142bb06decfab973689a2f54f2ebeb7674dd311706f8ca255db"
+      }
+    },
+    {
+      "variant": "ASan/UBSan",
+      "report": {
+        "path": "build/phase5-refactor/native-gate-sanitize/build-report.json",
+        "sha256": "a5f3fbf320da62a489c390d70a41683988d72f483b8fe2174e67b249c2118bd8"
+      },
+      "executable": {
+        "path": "build/phase5-refactor/native-gate-sanitize/scene-start-probe",
+        "sha256": "6a94d967d59d733fe320426f0176d0d46d553f31b3429f7fc23d5ea19ddca110"
+      }
+    }
+  ],
+  "inventories": [
+    {
+      "path": "build/phase5-pichu-inventory-complete.json",
+      "sha256": "96a623a4bebcb56e82b68dca21ba85980e2eab59c9c335d6eef05894e876ff95"
+    },
+    {
+      "path": "build/phase5-mario-inventory-complete.json",
+      "sha256": "582a39c411aeff1ec68d8ffc2010d857e405b0198c8303655be2892c076a52bc"
+    }
+  ],
+  "resolved_phase5_work": [
+    {
+      "id": "integrated_startup",
+      "files": [
+        "native/prepare_wait.py",
+        "native/scene_plco.c",
+        "native/build_skeleton.py",
+        "native/skeleton.c"
+      ],
+      "work": "Separate archive layout/fixture assertions from shared decoding; port Mario lifecycle and typed special attributes through original ftMr callbacks.",
+      "known_differences": {
+        "joints": 61,
+        "idle_choices": 2,
+        "hurtboxes": 10,
+        "character_body_bytes": 180640
+      }
+    },
+    {
+      "id": "mario_course",
+      "files": [
+        "native/prepare_stage.py",
+        "native/course.c",
+        "native/build_skeleton.py",
+        "src/melee/gr/grtmario.c"
+      ],
+      "work": "Port Mario course descriptors and original map-animation/collision callbacks, preserving reached gameplay transforms and shared RNG.",
+      "known_differences": {
+        "vertices": 90,
+        "lines": 76,
+        "collision_joints": 13,
+        "moving_bindings": 12,
+        "moving_animation_nodes": 92,
+        "moving_animation_tracks": 12,
+        "animation_end_frame": 1800,
+        "animation_channel": 4,
+        "animation_object_reference": 215632
+      },
+      "note": "Pichu moving-stage package assumes21 nodes, no animation object references and799-frame motion. Mario must retain its referenced joints; relaxing counts alone is insufficient."
+    },
+    {
+      "id": "mario_fireball_prefix",
+      "files": [
+        "src/melee/ft/kinds/ftMario/ftmariospecialn.c",
+        "src/melee/it/kinds/itmariofireball.c"
+      ],
+      "work": "Port reached dash/run/jump and aerial neutral-special/fireball dependencies; strict continuous parity through165 in both builds, including target removal."
+    },
+    {
+      "id": "acceptance",
+      "work": "Run Mario gameplay and all relevant Pichu regressions through the shared commands; only then mark phase5 complete."
+    }
+  ],
+  "remaining": [],
+  "intermediate_validation": [
+    {
+      "log": {
+        "path": "build/phase5-refactor/phase5-final-gate01.log",
+        "sha256": "3cd1b9e093956a062f42972208e4729b18df334a7e5181d8ec6eee40bea0a844"
+      },
+      "disposition": "Historical failures resolved by the final gate; preserve this execution record."
+    },
+    {
+      "log": {
+        "path": "build/phase5-refactor/phase5-final-gate02.log",
+        "sha256": "af46ab9ccb1d00c5dea00ee47091a94df960efef7a173a6690bba7e632127f61"
+      },
+      "disposition": "Historical failures resolved by the final gate; preserve this execution record."
+    }
+  ],
+  "historical_inventories": [
+    {
+      "path": "build/phase5-pichu-inventory-final.json",
+      "sha256": "31ae69821625a5977a1caa217ec3aa3fceed503f8dbadd8145e8b03f9b149c53"
+    },
+    {
+      "path": "build/phase5-mario-inventory-final.json",
+      "sha256": "8390ec6250bef4af3cf9c4e45347bccc0499bcdd08f45f7c05833cb5307c1c49"
+    }
+  ]
+}

@@ -12,7 +12,10 @@ HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parent / 'scripts'))
 from inspect_fighter_data import Archive  # Existing bounded, big-endian reader.
 
-FIGHTERS = {'pichu': ('Pc', 'Pichu'), 'falcon': ('Ca', 'Captain')}
+from definitions import FIGHTERS as DEFINITIONS
+FIGHTERS = {name: (d.code, d.symbol) for name, d in DEFINITIONS.items()}
+# Historical animation-only component; not a registered gameplay setup.
+FIGHTERS['falcon'] = ('Ca', 'Captain')
 MAGIC = b'BTTANM1\0'
 
 

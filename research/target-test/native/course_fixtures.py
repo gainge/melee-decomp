@@ -2,8 +2,8 @@
 from pathlib import Path
 
 from course_replay import ControllerRecord, ROOT
-import test_integrated_route447 as completion
-import test_integrated_failure as failure
+import retained_route447 as completion
+import retained_failure as failure
 
 SEED, FORK_TICK, HORIZON = completion.SEED, 84, 447
 

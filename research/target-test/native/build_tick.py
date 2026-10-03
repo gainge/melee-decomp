@@ -24,20 +24,20 @@ def generate_tick(root, out, scene, mode, ground, stage):
     append(status,source,('ifStatus_802F6EA4','ifStatus_802F7034'))
     append(status,'src/melee/if/if_2F72.c',('fn_802F7288','FindEntry','if_802F73C4','if_802F74D0'))
     # Unconverted entries are never allowed to dereference an opaque model.
-    text=status.read_text().replace('e = &ifStatus_803F9628[arg0];','if(arg0!=3&&arg0!=4&&!(native_integrated_failure&&arg0==6)&&!(native_integrated_route447&&arg0==7))native_fail("unsupported startup status entry");\n        e = &ifStatus_803F9628[arg0];')
+    text=status.read_text().replace('e = &ifStatus_803F9628[arg0];','if(arg0!=3&&arg0!=4&&!(native_integrated_failure&&arg0==6)&&!(native_caps.target_completion&&arg0==7))native_fail("unsupported startup status entry");\n        e = &ifStatus_803F9628[arg0];')
     # Entry7's original first callback hides HUD at completed447 before its
     # presentation animation. Retain GObj/proc/state/callback ordering, omit
     # only model/GX/animation output; its later lifetime is out of this bound.
     text=text.replace('        jobj = HSD_JObjLoadJoint(e->x14->joint);',
-        '        if(!(native_integrated_route447&&arg0==7)){\n        jobj = HSD_JObjLoadJoint(e->x14->joint);',1)
+        '        if(!(native_caps.target_completion&&arg0==7)){\n        jobj = HSD_JObjLoadJoint(e->x14->joint);',1)
     text=text.replace('        GObj_SetupGXLink(gobj, HSD_GObj_JObjCallback, 0xB, 0);',
         '        GObj_SetupGXLink(gobj, HSD_GObj_JObjCallback, 0xB, 0);\n        }',1)
     text=text.replace('        lb_8000C0E8(jobj, 0, e->x14);',
-        '        if(!(native_integrated_route447&&arg0==7)){\n        lb_8000C0E8(jobj, 0, e->x14);',1)
+        '        if(!(native_caps.target_completion&&arg0==7)){\n        lb_8000C0E8(jobj, 0, e->x14);',1)
     text=text.replace('        HSD_JObjAnimAll(jobj);',
         '        HSD_JObjAnimAll(jobj);\n        }',1)
     terminal='''
-    if(native_integrated_route447&&entry==&ifStatus_803F9628[7]){
+    if(native_caps.target_completion&&entry==&ifStatus_803F9628[7]){
         if(!entry->x12.x2||entry->x1C||gobj->hsd_obj||
            gmVs_GetSceneController()->state.match_result!=OUTCOME_UNK_1P_BONUS_STAGE_END)
             native_fail("unsupported target completion status output");
@@ -89,7 +89,7 @@ def generate_tick(root, out, scene, mode, ground, stage):
     append(scene,'src/melee/gm/gm_1601.c',('fn_8016758C',))
     append(out/'transition_player.c','src/melee/pl/player.c',('Player_GetP1Stock',))
     with scene.open('a') as f:
-        f.write('void native_integrated_tick_prepare(void){if(native_integrated_landing)efAsync_QueueInit();if(controller.start.x1_2||controller.start.x1_3)native_fail("unsupported startup timing rule"); ifStatus_802F6EA4(3,-1,-1,0,fn_8016B7B4,fn_8016B7F8);if(native_integrated_target){extern void native_hud_rng_prepare(void);native_hud_rng_prepare();}}\n')
+        f.write('void native_integrated_tick_prepare(void){native_diagnostic_bind((void*)Fighter_procAnim,(void*)Fighter_procCollPos,(void*)Fighter_procCollResolve);if(native_integrated_landing)efAsync_QueueInit();if(controller.start.x1_2||controller.start.x1_3)native_fail("unsupported startup timing rule"); ifStatus_802F6EA4(3,-1,-1,0,fn_8016B7B4,fn_8016B7F8);if(native_integrated_target){extern void native_hud_rng_prepare(void);native_hud_rng_prepare();}}\n')
         f.write(r'''#include <melee/lb/lbanim.h>
 extern bool native_scene_frame_begin(void);
 extern void native_scene_frame_end(void),native_scene_mask_step(void),native_scene_tick_emit(void);
@@ -99,6 +99,7 @@ extern bool native_failure_tick_emit(unsigned,unsigned);
 extern bool native_course_terminal_emit(unsigned);
 void native_integrated_tick_run(unsigned samples){
     for(unsigned i=0;i<samples;++i){
+        native_stream_begin(i+1);
         if(native_integrated_input){extern void native_controller_step(unsigned);native_controller_step(i+1);}
         if(native_scene_frame_begin())gm_Scene_Vs_OnFrame();
         native_scene_mask_step();HSD_GObj_RunProcs();native_scene_frame_end();
@@ -109,9 +110,9 @@ void native_integrated_tick_run(unsigned samples){
             printf("{\"motion_state\":true,\"anim_id\":%d,\"duration\":",fp->anim_id);
             if(fp->anim_id==-1)printf("null");else if(fp->x590)printf("%.9g",fp->x590->frames);else native_fail("missing active motion graph");
             printf(",\"cached_landing_duration\":%.9g,\"blend\":%.9g,\"ground_velocity\":%.9g,\"facing\":%.9g,\"floor_flags\":%u,\"floor_normal\":[%.9g,%.9g,%.9g],\"ik_flags\":%u,\"command_timer\":%.9g,\"command_frame\":%.9g,\"command_live\":%s}\n",fp->x2EC,fp->x8A4_animBlendFrames,fp->gr_vel,fp->facing_dir,fp->coll_data.floor.flags,fp->coll_data.floor.normal.x,fp->coll_data.floor.normal.y,fp->coll_data.floor.normal.z,fp->x221C_u16_y,fp->x3E4_fighterCmdScript.timer,fp->x3E4_fighterCmdScript.frame_count,fp->x3E4_fighterCmdScript.x8.u?"true":"false");native_landing_effect_emit();}
-        if(native_integrated_course){
-            if(native_course_terminal_emit(i+1))break;
-        }else if(native_failure_tick_emit(i+1,samples))break;
+        bool terminal=native_integrated_course?native_course_terminal_emit(i+1):native_failure_tick_emit(i+1,samples);
+        native_stream_end(i+1,terminal,terminal||i+1==samples);
+        if(terminal)break;
     }
 }
 ''')
@@ -128,7 +129,9 @@ void native_integrated_tick_run(unsigned samples){
     append(ground,'src/melee/gr/ground.c' ,('Ground_801C0A70','Ground_801C1154','Ground_801C1D84','Ground_801C0C2C','Ground_801C0FB8'), '#include <melee/pl/player.h>\n')
     # Ground0C2C owns these original BobOmb descriptors (unreached rules branch).
     text=ground.read_text().replace('void Ground_801C0C2C(', 'static BobOmbRain const Ground_803B7DEC={0,0,0,0,0,6};\nvoid Ground_801C0C2C(',1)
-    ground.write_text(text.replace('    stage_datas[pair->grkind]->on_start();','    if(stage_info.x6A4)native_fail("unsupported nonempty stage start callback list");\n    stage_datas[pair->grkind]->on_start();'))
+    # The original opaque callback record stores a GObj pointer, not an s32.
+    ground.write_text(text.replace('    s32 unk4;\n    void (*unk8)(s32);',
+                                   '    HSD_GObj* unk4;\n    HSD_GObjEvent unk8;'))
     append(ground,'src/melee/gr/grmaterial.c',('grMaterial_801C9698',),'void fn_801C9664(Item_GObj*,CommandInfo*,int);\n')
     append(ground,'src/melee/gr/grpstadium.c',('grStadium_801D4040','grStadium_801D4084','grStadium_801D410C','grStadium_801D4150'),'#include <melee/gr/grpstadium.h>\n')
     append(stage,'src/melee/gr/stage.c',('Stage_802252E4','Stage_GetCamBoundsBottomOffset','Stage_GetCamBoundsLeftOffset','Stage_GetCamBoundsRightOffset','Stage_GetCamBoundsTopOffset'))
@@ -173,20 +176,24 @@ void native_integrated_tick_run(unsigned samples){
     append(fall,'src/melee/ft/ftcommon.c',('ftCommon_CalcSelfAccel_Deaccel','ftCommon_UnlockECB'))
     append(fall,'src/melee/ft/kinds/ftCommon/ftCo_0C35.c',('ftCo_800C37A0',),'#include <melee/ft/ftparts.h>\n')
     append(out/'scene_item_helpers.c','src/melee/it/it_26B1.c',('itIsHeavy','it_8026BB88','it_8026BBCC','it_8026C368','it_8026BC68'))
-    append(out/'stage_ground_speed.c','src/melee/mp/mplib.c',('mpCheckLeftWallRemap','mpCheckRightWallRemap','mpCheckCeilingRemap','mpCheckFloorRemap','mpLineGetFlags','mpLib_80051BA8_Floor','mpLineGetKindInline','mpLineGetNextCheckInline','mpLineGetPrevCheckInline','mpFloorGetLeft','mpFloorGetRight','mpLib_8004DD90_Floor','mpLineGetPrevCheckInlineVtx','mpLineGetNextCheckInlineVtx','mpLineIterNonResult','mpLinePrevNonFloor','mpLineNextNonFloor','mpJointGetCb1','mpJointGetCb2'))
+    append(out/'stage_ground_speed.c','src/melee/mp/mplib.c',('mpCheckLeftWallRemap','mpCheckRightWallRemap','mpCheckCeilingRemap','mpCheckFloorRemap','mpLineGetFlags','mpLib_80051BA8_Floor','mpLineGetKindInline','mpLineGetNextCheckInline','mpLineGetPrevCheckInline','mpFloorGetLeft','mpFloorGetRight','mpCeilingGetLeft','mpCeilingGetRight','mpLib_8004DD90_Floor','mpLineGetPrevCheckInlineVtx','mpLineGetNextCheckInlineVtx','mpLineIterNonResult','mpLinePrevNonFloor','mpLineNextNonFloor','mpJointGetCb1','mpJointGetCb2'))
     speed=out/'stage_ground_speed.c'
     material_source=(root/'src/melee/mp/mplib.c').read_text()
     material_types=material_source[material_source.index('struct mpLib_803BF248_t_x4 {'):material_source.index('/* 458868 */')]
     material_tables=material_source[material_source.index('struct mpLib_803BF248_t_x4 mpLib_803BD3D8 ='):material_source.index('extern Vec2 mpLib_803BF718')]
     with speed.open('a') as f:f.write(material_types+material_tables)
     append(speed,'src/melee/mp/mplib.c',('mpLib_800569EC','mpLib_80056A1C','mpLib_80056A54','mpLib_80056A8C','mpLib_80056AC4'))
+    append(speed,'src/melee/mp/mplib.c',('mpLineGetNextFrom','mpLineGetPrevFrom','mpLinesConnected'))
+    # CollLine contains a host pointer; source's two-word stride is guest-only.
+    speed.write_text(speed.read_text().replace('flags_base[result * 2]', 'groundCollLine[result].flags').replace('flags_base[start_id * 2]', 'groundCollLine[start_id].flags'))
     append(fall,'src/melee/ft/ft_081B.c',('ft_80084A80','ft_80084BFC','ft_80084C38'))
     append(fall,'src/melee/ft/kinds/ftCommon/ftCo_09F7.c',('ftCo_8009F834',))
     append(fall,'src/melee/ft/ft_0877.c',('ft_PlaySFX',))
     append(fall,'src/melee/ft/ft_0881.c',('ft_800881D8','ft_80088328'))
     append(fall,'src/melee/ft/kinds/ftCommon/ftCo_StopCeil.c',('ftCo_8009EF68',),'void ftCo_8009EFA4(Fighter_GObj*);\n')
+    # Pitch only reaches the audio output API; the caller retains its RNG draw.
     with fall.open('a') as f:
-        f.write('int lbAudioAx_80024B94(int id,int rate){if(id!=-1||rate)native_fail("unsupported audio output pitch");return 0;}\n')
+        f.write('int lbAudioAx_80024B94(int id,int rate){if(id!=-1)native_fail("unsupported audio output pitch");return 0;}\n')
     append(fall,'src/melee/ft/ft_0877.c',('ft_80087C70','ft_80087D0C'))
     audio_text=(root/'src/melee/lb/lbaudio_ax.c').read_text()
     audio_data='int fn_80026E58(int bank){if(bank!=33)native_fail("unsupported alternate audio bank query");return 0;}\n'
@@ -198,11 +205,13 @@ void native_integrated_tick_run(unsigned samples){
     append(out/'stage_wait_collision.c','src/melee/ft/kinds/ftKirby/ftkirby.c',('ftKb_SpecialN_800F1D24',))
     append(fall,'src/melee/ft/ft_0899.c',('fn_8008998C','ft_80089B08'),'int db_804D4AF8=1;\n')
     ledger.append('src/melee/db/dbsound.c')
-    fall.write_text(fall.read_text().replace('        if (db_804D4AF8 != 0) {','        if (db_804D4AF8 != 0) {\n            if(fp->x221C_u16_y&3)native_fail("unsupported active foot IK solve");').replace('((volatile f32*) &sp1C)[-1]', 'line_len_sqrt'))
+    fall.write_text(fall.read_text().replace('((volatile f32*) &sp1C)[-1]', 'line_len_sqrt'))
+    append(fall,'src/melee/lb/lbvector.c',('lbVector_Normalize','lbVector_Mirror','lbVector_Add_xy','lbVector_NormalizeXY'))
+    append(fall,'src/melee/lb/lb_020A.c',('fn_80020AEC','lbBgFlash_80020E38','fn_8002113C','calc_acos','sqrtf_store','lbBgFlash_80021410'))
     append(out/'stage_wind.c','src/melee/lb/lb_00F9.c',('lb_800115F4',),'static struct lb_80011A50_t* lb_804D63B0;\nstatic struct lb_80011A50_t* lb_804D63AC;\nstatic int lb_804D63B4;\n')
     append(out/'stage_wait_collision.c','src/melee/ft/ft_0819.c',('ft_800819A8','inlineA0','ft_80081A00'))
     append(out/'stage_wait_collision.c','src/melee/ft/ft_081B.c',('ft_80083090_inline','ft_800831CC'))
-    append(out/'stage_collision_init.c','src/melee/mp/mpcoll.c',('inline1','mpColl_80047AC8','mpColl_80047E14','mpColl_80044164','mpColl_800443C4','mpColl_80044838_Floor','mpColl_8004B108','mpColl_80043BBC','mpColl_80043E90'))
+    append(out/'stage_collision_init.c','src/melee/mp/mpcoll.c',('inline1','mpColl_80047AC8','mpColl_80047E14','mpColl_80044164','mpColl_800443C4','mpColl_80044C74_Ceiling','mpCollGetSpeedCeiling','mpCollGetSpeedLeftWall','mpCollGetSpeedRightWall','mpCollGetSpeedFloor','mpColl_80044838_Floor','mpColl_8004B108','mpColl_80043BBC','mpColl_80043E90'))
     collision_init=out/'stage_collision_init.c'
     collision_init.write_text(collision_init.read_text().replace('bool mpColl_80044838_Floor(CollData* coll, bool ignore_bottom)\n{','bool mpColl_80044838_Floor(CollData* coll, bool ignore_bottom)\n{\n    if(!native_integrated_landing)native_fail("unsupported scene service: mpColl_80044838_Floor");'))
     append(fall,'src/melee/ft/ft_081B.c',('ft_80084A18','ft_80082B1C'))
@@ -213,7 +222,7 @@ void native_integrated_tick_run(unsigned samples){
     append(fall,'src/melee/sfx/crowdsfx.c',('un_8032201C',))
     fall.write_text(fall.read_text().replace('bool un_8032201C(u32 arg0, s32 cat)\n{','bool un_8032201C(u32 arg0, s32 cat)\n{\n    if(cat!=0)native_fail("unsupported active crowd bookkeeping");'))
     append(fall,'src/melee/ft/kinds/ftCommon/ftCo_Landing.c',('ftCo_Landing_Enter','ftCo_Landing_Enter_Basic','ftCo_Landing_Anim','ftCo_Landing_IASA','ftCo_Landing_Phys','ftCo_Landing_Coll'))
-    append(fall,'src/melee/ft/ft_08A1.c',('ft_8008A2BC','ft_8008A348'))
+    append(fall,'src/melee/ft/ft_08A1.c',('ft_8008A244_inline','ft_8008A244','ft_8008A2BC','ft_8008A348'))
     append(out/'stage_wait_collision.c','src/melee/ft/kinds/ftCommon/ftCo_FallSpecial.c',('ftCo_80096CC8',))
     append(out/'stage_wait_collision.c','src/melee/ft/ftwalljump.c',('ftWallJump_8008169C',),'static const int max_input_frames=254;\n')
     append(out/'stage_wait_collision.c','src/melee/ft/ftcliffcommon.c',('ftCliffCommon_80081298',))
@@ -224,7 +233,7 @@ void native_integrated_tick_run(unsigned samples){
     append(fall,'src/melee/ft/ft_07C1.c',('ft_8007C4BC',))
     append(fall,'src/melee/ft/ft_07C6.c',('ft_8007C77C',))
     append(fall,'src/melee/ft/kinds/ftCommon/ftCo_DownAttack.c',('ftCo_80098634',), 'static itECB ecb_offset={14.0f,0.0f,-3.0f,+3.0f};\n')
-    append(fall,'src/melee/ft/kinds/ftCommon/ftCo_Bury.c',('ftCo_800C0B20',))
+    append(fall,'src/melee/ft/kinds/ftCommon/ftCo_Bury.c',('ftCo_800C0A28','ftCo_800C0B20'))
     collision=(root/'src/melee/ft/ftcoll.c').read_text()
     data='static DmgLogEntry dmg_log0[20];\nDmgLogEntry dmg_log1[20];\nstatic int dmg_log0_idx,dmg_log1_idx;\nstatic s8 ftColl_804D6560[8];\n'
     for name in ('ftColl_803C0C40','ftColl_803C0C4C','hit_effect_ids'):
@@ -239,11 +248,11 @@ void native_integrated_tick_run(unsigned samples){
     fall.write_text(fall.read_text().replace('    if (fp->dmg.x18fa_model_shift_frames != 0) {','    if (fp->dmg.x18fa_model_shift_frames != 0) {\n        native_fail("unsupported active damage shake graph");').replace('    if (temp_r6->state == SmashState_Charging || temp_r6->state == 4) {','    if (temp_r6->state == SmashState_Charging || temp_r6->state == 4) {\n        native_fail("unsupported active smash shake graph");').replace('    if (fp->x2224_b5) {','    if (fp->x2224_b5) {\n        native_fail("unsupported active grab shake graph");'))
     append(out/'transition_player.c','src/melee/pl/player.c',('Player_80032828','Player_SetFacingDirectionConditional','Player_GetEntity'))
     with fall.open('a') as f:
-        f.write('void ftCamera_UpdateCameraBox(HSD_GObj* g){Fighter* f=GET_FIGHTER(g);if(!native_integrated_tick||f->kind!=Ft_Kind_Pichu||!f->x890_cameraBox||stage_info.grkind!=Gr_Kind_TPichu)native_fail("unsupported camera subject output scope");}\n')
+        f.write('void ftCamera_UpdateCameraBox(HSD_GObj* g){Fighter* f=GET_FIGHTER(g);if(!native_integrated_tick||f->kind!=native_setup.fighter||!f->x890_cameraBox||stage_info.grkind!=native_setup.stage)native_fail("unsupported camera subject output scope");}\n')
         f.write('void pl_8003EC9C(int player,int sub,float percent,float damage){(void)player;(void)sub;(void)percent;(void)damage;/* Source writes bonus-only cumulative/max damage and no-hit streak; no gameplay/timing/RNG readers. */}\n')
         f.write('void pl_8003FAA8(int player,int sub,Vec3* pos,Vec3* prev){(void)player;(void)sub;(void)pos;(void)prev;/* Per-frame bonus statistics only; no gameplay/timing/RNG writes. */}\n')
     ledger+=['src/melee/pl/plbonus.c','src/melee/pl/plbonuslib.c','src/melee/ft/ftcamera.c']
-    append(fall,'src/melee/ft/ftlib.c',('ftLib_IsSamePlayer','ftLib_EnableInput','ftLib_EnableAllInput'))
+    append(fall,'src/melee/ft/ftlib.c',('ftLib_IsSamePlayer','ftLib_EnableInput','ftLib_EnableAllInput','ftLib_GetPos','ftLib_GetPrevPos'))
     append(fall,'src/melee/ft/ft_0C8C.c',('fn_800C8_inline','ftCo_800C8D00','ftCo_800C8C84'))
     append(fall,'src/melee/ft/kinds/ftCommon/ftCo_0A01.c',('ftCo_800A0DA4',))
     append(out/'scene_item_helpers.c','src/melee/lb/lbcollision.c',('lbColl_800083C4',))
@@ -283,6 +292,9 @@ void native_intro_emit(Fighter* fp){
     append(fall,'src/melee/ft/kinds/ftCommon/ftCo_AttackDash.c',('ftCo_AttackDash_CheckInput',))
     append(out/'stage_wait_collision.c','src/melee/ft/kinds/ftCommon/ftCo_StopWall.c',('ftCo_8009EDA4',),'void ftCo_8009EE30(Fighter_GObj*);\n')
     append(fall,'src/melee/ft/kinds/ftCommon/ftCo_Jump.c',('ftCo_800CB110','ftCo_Jump_Enter','ftCo_Jump_Anim','ftCo_Jump_IASA','ftCo_Jump_Phys_Inner','ftCo_Jump_Phys','ftCo_Jump_Coll'))
+    append(fall,'src/melee/ft/kinds/ftCommon/ftCo_Run.c',('fn_800CA5F0','fn_800CA644','fn_800CA698','ftCo_Run_Enter','ftCo_Run_Enter_Full','ftCo_Run_Anim','ftCo_Run_IASA','ftCo_Run_Phys','ftCo_Run_Coll'))
+    append(fall,'src/melee/ft/kinds/ftCommon/ftCo_RunBrake.c',('ftCo_RunBrake_CheckInput',))
+    append(fall,'src/melee/ft/kinds/ftCommon/ftCo_TurnRun.c',('fn_800C9D40',))
     special_n=out/'startup_special_n.c'
     special_n.write_text('')
     append(special_n,'src/melee/ft/kinds/ftPikachu/ftpikachuspecialn.c',('doEnter','ftPk_SpecialAirN_Enter','ftPk_SpecialAirN_Anim','ftPk_SpecialAirN_IASA','ftPk_SpecialAirN_Phys','ftPk_SpecialAirN_Coll','ftPk_SpecialN_Anim','ftPk_SpecialN_IASA','ftPk_SpecialN_Phys','ftPk_SpecialN_Coll'))
@@ -291,7 +303,7 @@ void native_intro_emit(Fighter* fp){
     text=text.replace('void ftPk_SpecialN_Anim(Fighter_GObj* gobj)\n{',
         'void ftPk_SpecialN_Anim(Fighter_GObj* gobj)\n{\n'
         '    Fighter* subject=GET_FIGHTER(gobj);\n'
-        '    if(!native_integrated_route399||subject->kind!=Ft_Kind_Pichu||subject->player_idx||\n'
+        '    if(!native_caps.grounded_jolt||subject->kind!=Ft_Kind_Pichu||subject->player_idx||\n'
         '       subject->is_sub_fighter||subject->motion_id!=ftPk_MS_SpecialN||subject->anim_id!=295||\n'
         '       subject->ground_or_air!=GA_Ground||subject->cmd_vars[ftPk_SpecialN_Cmd0]||\n'
         '       subject->cmd_vars[ftPk_SpecialN_Cmd1]!=1)\n'
@@ -299,11 +311,14 @@ void native_intro_emit(Fighter* fp){
     text=text.replace('(fp->x34_scale.y *\n                 (pika_attr->specialairn_spawn_offset.x * fp->facing_dir)) +\n                fp->cur_pos.x', 'fmaf(fp->x34_scale.y,pika_attr->specialairn_spawn_offset.x * fp->facing_dir,fp->cur_pos.x)')
     text=text.replace('(pika_attr->specialairn_spawn_offset.y * fp->x34_scale.y) +\n                fp->cur_pos.y', 'fmaf(pika_attr->specialairn_spawn_offset.y,fp->x34_scale.y,fp->cur_pos.y)')
     special_n.write_text(text)
+    append(special_n,'src/melee/ft/kinds/ftMario/ftmariospecialn.c',('ftMr_SpecialAirN_Enter','ftMr_SpecialAirN_Anim','ftMr_SpecialAirN_IASA','ftMr_SpecialAirN_Phys','ftMr_SpecialAirN_Coll','ftMr_SpecialN_ItemFireSpawn'))
     append(out/'stage_wait_collision.c','src/melee/ft/ft_081B.c',('ft_800835B0','ft_80083F88','ft_80082708','ft_800844EC','ft_80081D0C'))
     append(out/'transition_player.c','src/melee/pl/player.c',('Player_UpdateJoystickCountByIndex','Player_SetHPByIndex'))
     controller=out/'startup_controller.c';controller.write_text('#include <sysdolphin/baselib/controller.h>\n#include <math.h>\n')
-    append(controller,'src/sysdolphin/baselib/controller.c',('sq','vec2DSqDist','vec2Dlen','HSD_PadADConvertCheck1','HSD_PadADConvert','HSD_PadScale'))
+    append(controller,'src/sysdolphin/baselib/controller.c',('sq','vec2DSqDist','vec2Dlen','HSD_PadADConvertCheck1','HSD_PadADConvert','HSD_PadScale','HSD_PadRawQueueShift','HSD_PadClampCheck1','HSD_PadClampCheck3','HSD_PadClamp','HSD_PadCrossDir','HSD_PadCopyStatusFields','HSD_PadClearStatusFields'))
     with controller.open('a') as f:f.write('void native_controller_condition(HSD_PadStatus* status){HSD_PadScale(status);HSD_PadADConvert(status); }\n')
+    with controller.open('a') as f:f.write('HSD_PadStatus HSD_PadMasterStatus[4];\n#define OSDisableInterrupts() 0\n#define OSRestoreInterrupts(x) ((void)(x))\n')
+    append(controller,'src/sysdolphin/baselib/controller.c',('HSD_PadRenewMasterStatus','HSD_PadRenewCopyStatus','HSD_PadRenewGameStatus'))
     from build_landing import generate_landing
     landing_sources,landing_ledger=generate_landing(root,out,append,fall)
     ledger+=landing_ledger
@@ -319,4 +334,6 @@ void native_intro_emit(Fighter* fp){
     from build_fighter_hit import generate_fighter_hit
     fighter_sources,fighter_ledger=generate_fighter_hit(root,out,append,fall)
     ledger+=fighter_ledger
-    return fighter_sources+thunder_sources+outcome_sources+projectile_sources+landing_sources+[str(hud),str(special_n),str(controller),str(status),str(lb),str(overlay),str(spawns),str(fall),str(generator),'research/target-test/native/controller_native.c','research/target-test/native/status_native.c','research/target-test/native/hud_rng.c'],ledger+['src/melee/gr/grzakogenerator.c','src/melee/lb/lbspdisplay.c','research/target-test/native/status_native.c','research/target-test/native/build_tick.py','research/target-test/native/prepare_status.py','research/target-test/native/controller_native.c','research/target-test/native/hud_rng.c']
+    from build_walk import generate_walk
+    generate_walk(root, out)
+    return fighter_sources+thunder_sources+outcome_sources+projectile_sources+landing_sources+[str(hud),str(special_n),str(controller),str(status),str(lb),str(overlay),str(spawns),str(fall),str(generator),'research/target-test/native/controller_native.c','research/target-test/native/controller_raw.c','research/target-test/native/status_native.c','research/target-test/native/hud_rng.c'],ledger+['src/melee/gr/grzakogenerator.c','src/melee/lb/lbspdisplay.c','research/target-test/native/status_native.c','research/target-test/native/build_tick.py','research/target-test/native/prepare_status.py','research/target-test/native/controller_native.c','research/target-test/native/controller_raw.c','research/target-test/native/hud_rng.c']

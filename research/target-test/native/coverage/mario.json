@@ -1,0 +1,185 @@
+{
+  "schema": "btt.coverage.v1",
+  "setup": {
+    "fighter": "mario",
+    "course": "mario-target-test",
+    "costume": 0,
+    "origins": [
+      "mario-mario12-50-cold-origin-v2"
+    ],
+    "scope": "Continuous prefix through first target removal at165; later moves unsupported."
+  },
+  "items": [
+    {
+      "id": "startup",
+      "title": "Mario initialization and asset decoding",
+      "implementation": "implemented",
+      "evidence": "matched_cases",
+      "sources": [
+        {
+          "path": "src/melee/ft/kinds/ftMario/ftmario.c",
+          "symbol": "ftMr_Init_OnLoad"
+        }
+      ],
+      "conditions": [
+        "Mario costume0, P1, normal Target Test course",
+        "qualified cold boot, scene ticks1\u2013165"
+      ],
+      "dependencies": [
+        "assets",
+        "scheduler"
+      ],
+      "cases": [
+        "mario-mario12-50-through-165"
+      ],
+      "limits": [
+        "Only the continuous supplied prefix through165 is qualified; alternate inputs and later branches remain unqualified.",
+        "Core/floor/entity fields match; detailed joint/contact geometry has no independent reference qualification."
+      ],
+      "next": "Extend a qualified continuous case from the next unsupported branch; preserve the through165 regression."
+    },
+    {
+      "id": "movement",
+      "title": "Shared dash, run, knee bend and jump",
+      "implementation": "implemented",
+      "evidence": "matched_cases",
+      "sources": [
+        {
+          "path": "src/melee/ft/kinds/ftCommon/ftCo_Dash.c",
+          "symbol": "ftCo_Dash_Enter"
+        }
+      ],
+      "conditions": [
+        "Mario costume0, P1, normal Target Test course",
+        "qualified cold boot, scene ticks1\u2013165"
+      ],
+      "dependencies": [
+        "startup",
+        "course"
+      ],
+      "cases": [
+        "mario-mario12-50-through-165"
+      ],
+      "limits": [
+        "Only the continuous supplied prefix through165 is qualified; alternate inputs and later branches remain unqualified.",
+        "Core/floor/entity fields match; detailed joint/contact geometry has no independent reference qualification."
+      ],
+      "next": "Extend a qualified continuous case from the next unsupported branch; preserve the through165 regression."
+    },
+    {
+      "id": "fireball",
+      "title": "Aerial neutral special and fireball target interaction",
+      "implementation": "implemented",
+      "evidence": "matched_cases",
+      "sources": [
+        {
+          "path": "src/melee/ft/kinds/ftMario/ftmariospecialn.c",
+          "symbol": "ftMr_SpecialAirN_Enter"
+        },
+        {
+          "path": "src/melee/it/kinds/itmariofireball.c",
+          "symbol": "itMariofireball_UnkMotion0_Coll"
+        },
+        {
+          "path": "research/target-test/native/projectile_mario.c",
+          "symbol": "native_mario_article"
+        }
+      ],
+      "conditions": [
+        "Mario costume0, P1, normal Target Test course",
+        "qualified cold boot, scene ticks1\u2013165",
+        "Aerial neutral special begins129; fireball appears142 and bounces on terrain; target slot200 is removed165."
+      ],
+      "dependencies": [
+        "movement",
+        "articles",
+        "course"
+      ],
+      "cases": [
+        "mario-mario12-50-through-165"
+      ],
+      "limits": [
+        "Only the continuous supplied prefix through165 is qualified; alternate inputs and later branches remain unqualified.",
+        "Core/floor/entity fields match; detailed joint/contact geometry has no independent reference qualification.",
+        "Native damage-log attribution observes6 damage from the player-owned fireball; detailed contact values remain native-only."
+      ],
+      "next": "Extend a qualified continuous case from the next unsupported branch; preserve the through165 regression."
+    },
+    {
+      "id": "course",
+      "title": "Mario Target Test geometry and stage behavior",
+      "implementation": "implemented",
+      "evidence": "matched_cases",
+      "sources": [
+        {
+          "path": "src/melee/gr/grtmario.c",
+          "symbol": "grTMario_OnInit"
+        }
+      ],
+      "conditions": [
+        "Mario costume0, P1, normal Target Test course",
+        "qualified cold boot, scene ticks1\u2013165"
+      ],
+      "dependencies": [
+        "assets",
+        "collision"
+      ],
+      "cases": [
+        "mario-mario12-50-through-165"
+      ],
+      "limits": [
+        "Only the continuous supplied prefix through165 is qualified; alternate inputs and later branches remain unqualified.",
+        "Core/floor/entity fields match; detailed joint/contact geometry has no independent reference qualification."
+      ],
+      "next": "Extend a qualified continuous case from the next unsupported branch; preserve the through165 regression."
+    }
+  ],
+  "asset_dependencies": [
+    {
+      "archive": "PlMr.dat",
+      "purpose": "fighter attributes, scripts, articles",
+      "work_items": [
+        "startup",
+        "fireball"
+      ]
+    },
+    {
+      "archive": "PlMrNr.dat",
+      "purpose": "gameplay skeleton",
+      "work_items": [
+        "startup"
+      ]
+    },
+    {
+      "archive": "PlMrAJ.dat",
+      "purpose": "motion archive",
+      "work_items": [
+        "startup",
+        "movement",
+        "fireball"
+      ]
+    },
+    {
+      "archive": "GrTMr.dat",
+      "purpose": "course geometry and behavior",
+      "work_items": [
+        "course"
+      ]
+    },
+    {
+      "archive": "EfCoData.dat",
+      "purpose": "common movement/hit/target-break particle RNG",
+      "work_items": [
+        "movement",
+        "fireball"
+      ]
+    },
+    {
+      "archive": "EfMrData.dat",
+      "purpose": "fireball creation and bounce particle RNG",
+      "work_items": [
+        "fireball"
+      ]
+    }
+  ]
+}

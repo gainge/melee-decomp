@@ -73,7 +73,7 @@ static void linked_create(unsigned off,CmdUnion* c)
 }
 Article* native_projectile_linked_article(const u8* body,u32 size,u32 article)
 {
-    if(!native_integrated_route399||!body||size!=232960||article!=38364)
+    if(!native_caps.grounded_jolt||!body||size!=232960||article!=38364)
         native_fail("unsupported linked projectile Article root");
     linked_body=body;
     static const struct {unsigned off,length;uint64_t hash;} pins[]={
@@ -190,7 +190,7 @@ Article* native_projectile_linked_article(const u8* body,u32 size,u32 article)
 }
 bool native_projectile_linked_article_owns(const Article* article)
 {
-    return native_integrated_route399&&linked_ready&&article==&linked_article;
+    return native_caps.grounded_jolt&&linked_ready&&article==&linked_article;
 }
 HSD_GObj* native_original_Item_8026862C(SpawnItem*);
 extern Article** it_804D6D38;
@@ -198,7 +198,7 @@ HSD_GObj* native_projectile_linked_spawn(SpawnItem* spawn)
 {
     HSD_GObj* owner=spawn?spawn->x0_parent_gobj:NULL;
     Fighter* fp=owner&&ftLib_IsFighter(owner)?GET_FIGHTER(owner):NULL;
-    if(!native_integrated_route399||!linked_ready||!spawn||!fp||fp->kind!=Ft_Kind_Pichu||fp->player_idx||
+    if(!native_caps.grounded_jolt||!linked_ready||!spawn||!fp||fp->kind!=Ft_Kind_Pichu||fp->player_idx||
        spawn->kind!=It_Kind_Pichu_TJolt_Air||spawn->hold_kind!=8||spawn->x4_parent_gobj2!=owner||
        spawn->x10||spawn->x48_ground_or_air!=GA_Air||spawn->x3C_damage||spawn->x40||!spawn->x44_flag.x0.b0||
        spawn->vel.x||spawn->vel.y||spawn->vel.z||(spawn->facing_dir!=1.f&&spawn->facing_dir!=-1.f)||

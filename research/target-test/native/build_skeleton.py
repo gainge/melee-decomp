@@ -30,6 +30,7 @@ LOCAL = [str((HERE / name).relative_to(ROOT)) for name in
 
 
 def main():
+    global run
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--out', type=Path, default=ROOT / 'build/native-skeleton')
     parser.add_argument('--cc', default='gcc')
@@ -38,6 +39,10 @@ def main():
     cc = shutil.which(args.cc)
     if not cc:
         parser.error('compiler unavailable')
+    from iteration_cache import compiler_cache, source_ledger, digest
+    initial_sources = source_ledger()
+    initial_sources[cc]=digest(cc)
+    run = compiler_cache(run, cc)
     out = args.out.resolve()
     out.mkdir(parents=True, exist_ok=True)
     generated = out / 'sdk_math.c'
@@ -65,7 +70,7 @@ def main():
                               '#include <sysdolphin/baselib/jobj.h>\n'
                               f'#line {line} "{parts_source}"\n{body}\n')
     with binding_helper.open('a') as file:
-        for name in ('ftPartSetRotX', 'ftPartSetRotY', 'ftPartSetRotZ',
+        for name in ('ftParts_JObjSetRotation', 'ftPartSetRotX', 'ftPartSetRotY', 'ftPartSetRotZ',
                      'ftParts_IntpJObjLoad', 'ftParts_IntpJObjInfoInit',
                      'ftParts_8007462C', 'ftParts_8007482C',
                      'ftParts_80074E58',
@@ -164,6 +169,8 @@ def main():
                    '#include <melee/ft/kinds/ftPikachu/types.h>\n'
                    '#include <melee/ft/kinds/ftPichu/ftpichu.h>\n'
                    '#include <melee/ft/kinds/ftPichu/types.h>\n'
+                   '#include <melee/ft/kinds/ftMario/ftmario.h>\n'
+                   '#include <melee/ft/kinds/ftMario/types.h>\n'
                    '#include <melee/it/it_3F14.h>\n'
                    '#include <melee/it/it_26B1.h>\n')
         for path, name in (
@@ -177,12 +184,14 @@ def main():
              'ftPc_Init_OnDeath'),
             ('src/melee/ft/kinds/ftPichu/ftpichu.c',
              'ftPc_Init_LoadSpecialAttrs'),
+            *[('src/melee/ft/kinds/ftMario/ftmario.c', n) for n in
+              ('ftMr_Init_OnLoad','ftMr_Init_OnDeath','ftMr_Init_LoadSpecialAttrs')],
             ('src/melee/it/it_26B1.c', 'it_8026B3F8'),
         ):
             body, line = definition((ROOT / path).read_text(), name)
-            if name == 'ftPc_Init_LoadSpecialAttrs':
-                body = body.replace('void ftPc_Init_LoadSpecialAttrs(',
-                    'void native_scene_original_ftPc_Init_LoadSpecialAttrs(', 1)
+            if name in ('ftPc_Init_LoadSpecialAttrs','ftMr_Init_LoadSpecialAttrs'):
+                body = body.replace('void '+name+'(',
+                    'void native_scene_original_'+name+'(', 1)
             file.write(f'#line {line} "{path}"\n{body}\n')
     lookup_source = 'src/melee/ft/ftdata.c'
     lookup_text = (ROOT / lookup_source).read_text()
@@ -511,7 +520,7 @@ def main():
     gmvs_source = 'src/melee/gm/gmvs.c'
     gmvs_text = (ROOT / gmvs_source).read_text()
     scene_helper = out / 'target_scene.c'
-    scene_helper.write_text(gmvs_text[:gmvs_text.index('static u32 lbl_803D5620')]
+    scene_helper.write_text('unsigned native_course_external_kind(void);\n'+gmvs_text[:gmvs_text.index('static u32 lbl_803D5620')]
         + 'static u32 lbl_803D5620[] = {0x7C859, 0x7C85A, 0x7C85B, 0x7C85C};\n'
         + 'static u32 lbl_803D5630[] = {U32_MAX, 0x7C858, 0x7C862, '
           '0x7C85F, 0x7C854, 0x7C853};\n'
@@ -542,7 +551,7 @@ def main():
                    '  extern void native_startup_tick_period(float);\n'
                    '  gm_SetupRulesDefaults(&target_start.rules);\n'
                    '  gm_SetupAllPlayerDefaults(target_start.players);\n'
-                   '  gm_SetupHumanPlayer(target_start.players, CKind_Pichu, 0, 1, 0);\n'
+                   '  gm_SetupHumanPlayer(target_start.players, native_setup.selection, native_setup.port, 1, native_setup.costume);\n'
                    '  target_start.players[0].xC_b1 = false;\n'
                    '  target_start.rules.match_kind = 1;\n'
                    '  target_start.rules.is_teams = false;\n'
@@ -565,7 +574,7 @@ def main():
                    '  target_start.rules.x9 = 1;\n'
                    '  target_start.rules.item_freq = -1;\n'
                    '  target_start.rules.on_pause_override = gm_80165290;\n'
-                   '  target_start.rules.stkind = 0x31;\n'
+                   '  target_start.rules.stkind = native_course_external_kind();\n'
                    '  if (target_start.rules.x54 != NULL) '
                    'native_fail("Target Test unexpectedly uses singleplayer branch");\n'
                    '  if(native_integrated_start){gm_801A4B50(1);native_startup_tick_period(target_start.rules.game_speed); }\n'
@@ -573,14 +582,14 @@ def main():
                    '  fn_8016DCC0(&target_start);\n'
                    '  if (controller.state.is_singleplayer != 0) '
                    'native_fail("Target Test scene branch changed");\n'
-                   '  if (controller.start.stkind != 0x31 || '
-                   'controller.state.fighters[0].x0 != CKind_Pichu) '
+                   '  if (controller.start.stkind != native_course_external_kind() || '
+                   'controller.state.fighters[0].x0 != native_setup.selection) '
                    'native_fail("Target Test stage or fighter selection changed");\n'
                    '}\n'
                    'void native_target_scene_spawn(void) { fn_8016E2BC(); }\n'
                    'void native_scene_stage_scalar_prepare(void){controller.state.unk_34=get_unk_float();if(controller.state.unk_34!=1.f)native_fail("Target Test source stage scalar changed");}\n'
                    'struct StartMeleeRules* native_scene_GetRules(void){return &controller.start;}\n'
-                   'void native_course_rules_prepare(void){gm_SetupRulesDefaults(&controller.start);controller.start.item_freq=-1;controller.start.x20=0;controller.start.stkind=0x31;}\n')
+                   'void native_course_rules_prepare(void){gm_SetupRulesDefaults(&controller.start);controller.start.item_freq=-1;controller.start.x20=0;controller.start.stkind=native_course_external_kind();}\n')
     ftdata_source = 'src/melee/ft/ftdata.c'
     ftdata_text = (ROOT / ftdata_source).read_text()
     indivi_match = re.search(r'ftKindCalcIndiviParamTable\[Ft_Kind_Max\]'
@@ -635,7 +644,7 @@ def main():
             file.write(f'#line {line} "{source}"\n{body}\n')
     scene_course = out / 'scene_course.c'
     course_host = str((HERE / 'course.c').relative_to(ROOT))
-    course_stage_source = 'src/melee/gr/grtpichu.c'
+    course_stage_sources = ['src/melee/gr/grtpichu.c', 'src/melee/gr/grtmario.c']
     scene_course.write_text(
         '#include <melee/gr/ground.h>\n#include <melee/gr/grdatfiles.h>\n'
         '#include <melee/gr/granime.h>\n#include <melee/gr/grmaterial.h>\n'
@@ -652,8 +661,9 @@ def main():
         '#include <sysdolphin/baselib/jobj.h>\n#include <sysdolphin/baselib/cobj.h>\n'
         '#include <sysdolphin/baselib/id.h>\n#include <sysdolphin/baselib/memory.h>\n'
         '#include <sysdolphin/baselib/random.h>\n#include <sysdolphin/baselib/debug.h>\n'
-        'extern StageData grTPc_StageData;\n'
-        'static StageData* stage_datas[64] = {[Gr_Kind_TPichu]=&grTPc_StageData};\n'
+        ''
+        'extern StageData grTPc_StageData,grTMr_StageData;\n'
+        'static StageData* stage_datas[64] = {[Gr_Kind_TPichu]=&grTPc_StageData,[Gr_Kind_TMario]=&grTMr_StageData};\n'
         'static u8 ground_disable_storage[64];\n'
         'static u8* Ground_804D6950=ground_disable_storage;\n'
         'static s16 Ground_804D6954;\nstatic const int Gr_CObj_Max=4;\n'
@@ -667,16 +677,16 @@ def main():
         'HSD_GObj* Item_8026862C(SpawnItem*);\n'
         'static void Ground_801C28CC(s32*,StKind);\nstatic void Ground_801C5878(void);\n'
         'static void panicMissingStageParam(StKind k,ssize_t n){native_fail("unsupported missing stage scalar row");}\n'
-        'static void Ground_801C1E94(void){if(stage_info.grkind!=Gr_Kind_TPichu)native_fail("unsupported stage fog output");}\n'
-        'static void Ground_801C466C(void){if(stage_info.grkind!=Gr_Kind_TPichu)native_fail("unsupported stage light output");}\n'
+        'static void Ground_801C1E94(void){if(stage_info.grkind!=native_setup.stage)native_fail("unsupported stage fog output");}\n'
+        'static void Ground_801C466C(void){if(stage_info.grkind!=native_setup.stage)native_fail("unsupported stage light output");}\n'
         'void native_course_callback_prepare(void){\n'
-        ' StageCallbacks* cb=&grTPc_StageData.callbacks[2];\n'
+        ' StageCallbacks* cb=&stage_datas[native_setup.stage]->callbacks[2];\n'
         ' if(cb->x10.flags!=0xC0000000u)native_fail("Pichu stage callback flags changed");\n'
         ' cb->x10.flags=0;cb->x10.x0.flags_b0=true;cb->x10.x0.flags_b1=true;\n'
         '}\nvoid native_course_source_prepare(void){zeroBuffer();native_course_callback_prepare();}\n')
     course_extract = [
         ('src/melee/gr/ground.c', n) for n in
-        ('Ground_801C0498','Ground_801BFFB0','Ground_801C0378','Ground_801C0754','Ground_801C0800',
+        ('Ground_801C10B8','Ground_801C0498','Ground_801BFFB0','Ground_801C0378','Ground_801C0754','Ground_801C0800',
          'Ground_801C28CC','Ground_OnLoad','Ground_801C38D0','Ground_801C38EC',
          'Ground_801C3900','Ground_801C392C','Ground_801C3950','Ground_801C3960','Ground_801C3970',
          'initSinglePlayerDisplay','Ground_801C5878',
@@ -846,10 +856,13 @@ def main():
         + 'int ft_8045996C[Ft_Kind_Max];\n'
         + 'extern StaticPlayer player_slots[Gm_Player_NumMax];\n'
         + 'struct StringPair { char* a; char* b; };\n'
+        + 'static char mario_dat_filename[] = "PlMr.dat";\n'
+        + 'static char mario_data_name[] = "ftDataMario";\n'
         + 'static char pichu_dat_filename[] = "PlPc.dat";\n'
         + 'static char pichu_data_name[] = "ftDataPichu";\n'
         + 'struct StringPair ftData_803C1F40[Ft_Kind_Max] = {\n'
         + '  [Ft_Kind_Pichu] = { pichu_dat_filename, pichu_data_name },\n'
+        + '  [Ft_Kind_Mario] = { mario_dat_filename, mario_data_name },\n'
         + '};\n')
     with scene_ftdata.open('a') as file:
         for name in ('ftData_Table_Unk0', 'ftData_UnkIntPairs'):
@@ -930,6 +943,10 @@ def main():
             'Fighter_CostumeStrings ftPc_Init_CostumeStrings[] = {')
         costume_end = pichu_source.index('};', costume_start) + 2
         file.write(pichu_source[costume_start:costume_end] + '\n')
+        mario_strings=(ROOT/'src/melee/ft/kinds/ftMario/ftmariostrings.c').read_text()
+        mario_strings=re.sub(r'^.*UnkCostumeStruct ftMr_CostumeList\[5\];', '', mario_strings, flags=re.M)
+        mario_strings=mario_strings.replace('#include "ftmariostrings.h"','#include <melee/ft/kinds/ftMario/ftmariostrings.h>')
+        file.write(mario_strings+'\n')
         costume_table = ftdata_text[ftdata_text.index(
             'Fighter_CostumeStrings* ftData_803C2360[Ft_Kind_Max] = {'):]
         costume_table = costume_table[:costume_table.index('};')]
@@ -940,6 +957,7 @@ def main():
             raise ValueError('Pichu costume mapping changed in source')
         file.write('Fighter_CostumeStrings* ftData_803C2360[Ft_Kind_Max] = {\n'
                    '  [Ft_Kind_Pichu] = ftPc_Init_CostumeStrings,\n'
+                   '  [Ft_Kind_Mario] = ftMr_Init_CostumeStrings,\n'
                    '};\n')
         costume_body, costume_line = definition(ftdata_text,
                                                 'ftData_80085820')
@@ -962,6 +980,7 @@ def main():
         file.write(anim_name.group() + '\n'
                    'char* ftData_803C23E4[Ft_Kind_Max] = {\n'
                    '  [Ft_Kind_Pichu] = ftPc_Init_AnimDatFilename,\n'
+                   '  [Ft_Kind_Mario] = ftMr_Init_AnimDatFilename,\n'
                    '};\n')
         for name in ('ftData_80085A14', 'ftData_80085B10'):
             motion_body, motion_line = definition(ftdata_text, name)
@@ -984,8 +1003,8 @@ def main():
                    '      fp->team != player->team)\n'
                    '    native_fail("Pichu fighter getters disagree '
                    'with original player state");\n'
-                   '  if (fp->kind != Ft_Kind_Pichu || '
-                   'fp->ft_data != gFtDataList[Ft_Kind_Pichu] ||\n'
+                   '  if (fp->kind != native_setup.fighter || '
+                   'fp->ft_data != gFtDataList[native_setup.fighter] ||\n'
                    '      memcmp(&fp->co_attrs, fp->ft_data->x0, '
                    'sizeof(fp->co_attrs)) ||\n'
                    '      memcmp(&fp->x294_itPickup, fp->ft_data->x40, '
@@ -1007,7 +1026,10 @@ def main():
              'melee/ft'),
             ('src/melee/ft/kinds/ftPichu/ftpichu.c',
              'MotionState ftPc_Init_MotionStateTable[ftPk_MS_SelfCount] = {',
-             'melee/ft/kinds/ftPichu')]:
+             'melee/ft/kinds/ftPichu'),
+            ('src/melee/ft/kinds/ftMario/ftmario.c',
+             'MotionState ftMr_Init_MotionStateTable[ftMr_MS_SelfCount] = {',
+             'melee/ft/kinds/ftMario')]:
             source_text = (ROOT / source).read_text()
             start = source_text.index(declaration)
             end = source_text.index('\n};', start) + 3
@@ -1028,6 +1050,7 @@ def main():
             raise ValueError('Pichu action table mapping changed in source')
         file.write('MotionState* ftData_CharacterStateTables[Ft_Kind_Max] = {\n'
                    '  [Ft_Kind_Pichu] = ftPc_Init_MotionStateTable,\n'
+                   '  [Ft_Kind_Mario] = ftMr_Init_MotionStateTable,\n'
                    '};\n')
     color_source = 'src/melee/ft/ftcolanim.c'
     hammer_source = 'src/melee/ft/kinds/ftCommon/ftCo_HammerWait.c'
@@ -1466,11 +1489,11 @@ def main():
                      'mpColl_80046224_LeftWall', 'mpColl_800454A4_RightWall'):
             body, line = definition(collision_text, name)
             if name == 'mpColl_80046224_LeftWall':
-                body=enter(body,'\n    if(!native_integrated_route399)native_fail("unsupported linked projectile left-wall response mode");')
+                body=enter(body,'\n    if(!native_caps.grounded_jolt)native_fail("unsupported linked projectile left-wall response mode");')
             if name == 'mpColl_800454A4_RightWall':
-                body=enter(body,'\n    if(!native_integrated_route447)native_fail("unsupported Thunder right-wall response mode");')
+                body=enter(body,'\n    if(!native_caps.thunder)native_fail("unsupported Thunder right-wall response mode");')
             if name == 'mpColl_800436E4':
-                body=enter(body,'\n    if(!native_integrated_route447||coll->ecb_source.kind!=ECBSource_Fixed)native_fail("unsupported Thunder fixed ECB rotation mode");')
+                body=enter(body,'\n    if(!native_caps.thunder||coll->ecb_source.kind!=ECBSource_Fixed)native_fail("unsupported Thunder fixed ECB rotation mode");')
             file.write(f'#line {line} "{collision_source}"\n{body}\n')
     wait_collision_source = 'src/melee/ft/ft_081B.c'
     wait_collision_text = (ROOT / wait_collision_source).read_text()
@@ -1564,13 +1587,13 @@ def main():
                         'mpLib_8004E684_RightWall','mpLinePrevNonRightWall',
                         'mpLineNextNonRightWall',
                         'mpLineNextNonCeiling'):
-                body=enter(body,'\n    if(!native_integrated_route447)native_fail("unsupported Thunder right-wall projection mode");')
+                body=enter(body,'\n    if(!native_caps.thunder)native_fail("unsupported Thunder right-wall projection mode");')
             if name in ('mpLib_8004E398_LeftWall','mpLineNextNonLeftWall',
                         'mpLinePrevNonLeftWall',
                         'mpLinePrevNonCeiling','mpLineGetV0Pos','mpLineGetV1Pos',
                         'mpLeftWallGetTop','mpLeftWallGetBottom',
                         'mpLib_8004E090_Ceiling','mpLineGetNormal'):
-                body=enter(body,'\n    if(!native_integrated_route399)native_fail("unsupported linked projectile left-wall projection mode");')
+                body=enter(body,'\n    if(!native_caps.grounded_jolt)native_fail("unsupported linked projectile left-wall projection mode");')
             if name=='mpLibLoad':body=body.replace('coll_data = &mpLib_803BF760;', 'native_fail("unsupported missing runtime course collision");')
             file.write(f'#line {line} "{map_source}"\n{body}\n')
     island_source = 'src/melee/mp/mpisland.c'
@@ -1621,8 +1644,9 @@ def main():
     hurt_body, hurt_line = definition((ROOT / wind_source).read_text(),
                                       'ftColl_8007AF28')
     with wind_helper.open('a') as file:
-        body,line=definition((ROOT/'src/melee/ft/ftdevice.c').read_text(),'ftCo_800C06C0')
-        file.write(f'#line {line} "src/melee/ft/ftdevice.c"\n{body}\n')
+        for name in ('ftCo_800C06C0','ftCo_800C07F8'):
+            body,line=definition((ROOT/'src/melee/ft/ftdevice.c').read_text(),name)
+            file.write(f'#line {line} "src/melee/ft/ftdevice.c"\n{body}\n')
         file.write(f'#line {hurt_line} "{wind_source}"\n{hurt_body}\n')
     collision_counter_source = 'src/melee/ft/ft_0763.c'
     counter_text = (ROOT / collision_counter_source).read_text()
@@ -1679,9 +1703,17 @@ def main():
             file.write(f'#line {line} "{command_source}"\n{body}\n')
         for name in ('ftAction_80071028','ftAction_800711DC','ftAction_80071B50','ftAction_80071820','ftAction_80072A5C','ftAction_80072BF4','ftAction_80072CD8','ftAction_80072E4C','ftAction_800726F4', 'ftAction_80073240'):
             body, line = definition((ROOT / action_source).read_text(), name)
+            if name == 'ftAction_80072CD8':
+                body=body.replace('u32 cmd_words[3];', 'CmdUnion cmd_words[3];')
+                body=body.replace('cmd_words[0] = *(u32*) cmd->x8.u;', 'cmd_words[0] = cmd->x8.u[0];')
+                body=body.replace('cmd_words[1] = sp64;', 'cmd_words[1].sound_effect_1.sfx_id = sp64;')
+                body=body.replace('cmd_words[2] = *(u32*) ((u8*) cmd->x8.u + 8);', 'cmd_words[2] = cmd->x8.u[2];')
             if name == 'ftAction_80072E4C':
                 body=body.replace('((u16*) cmd->x8.u)[1]', '((cmd->x8.u->unk_fx_0.x2_b0_7 << 8) | cmd->x8.u->unk_fx_0.x3_b0_7)')
-                body=body.replace('        _cmd.x8.u = (union CmdUnion*) cmd_words;', '        native_fail("unsupported alternate material SFX command");\n        _cmd.x8.u = (union CmdUnion*) cmd_words;')
+                body=body.replace('u32 cmd_words[3];', 'CmdUnion cmd_words[3];')
+                body=body.replace('cmd_words[0] = *(u32*) cmd->x8.u;', 'cmd_words[0] = cmd->x8.u[0];')
+                body=body.replace('cmd_words[1] = sp64;', 'cmd_words[1].sound_effect_1.sfx_id = sp64;')
+                body=body.replace('cmd_words[2] = ((u32*) cmd->x8.u)[2];', 'cmd_words[2] = cmd->x8.u[2];')
             file.write(f'#line {line} "{action_source}"\n{body}\n')
     host_include=out/'host-include/melee/ty'
     host_include.mkdir(parents=True,exist_ok=True)
@@ -1698,6 +1730,8 @@ def main():
     pika_types=pika_types.replace(numeric_state,'Item_GObj* x0;\n        s32 x4;')
     pika_types=re.sub(r'#include "([^\"]+)"',r'#include <melee/ft/kinds/ftPikachu/\1>',pika_types)
     (pika_include/'types.h').write_text('#line 1 "src/melee/ft/kinds/ftPikachu/types.h"\n'+pika_types)
+    from build_setup import generate_setup
+    generate_setup(out)
     flags = ['-std=gnu11', '-DMELEE_NATIVE', '-include', str(HERE / 'host.h'),
              '-I'+str(out/'host-include'), '-Isrc', '-Isrc/melee/gm', '-Isrc/melee/mp',
              '-Isrc/melee/ft/kinds/ftCommon',
@@ -1713,10 +1747,11 @@ def main():
     if rng_text.count('*HSD_RandSeedPtr = *HSD_RandSeedPtr * 214013 + 2531011;')!=2:
         raise ValueError('original RNG state write changed')
     rng_text=rng_text.replace('#include "random.h"','#include <sysdolphin/baselib/random.h>')
+    rng_text=rng_text.replace('*HSD_RandSeedPtr = *HSD_RandSeedPtr * 214013 + 2531011;', 'u32 diagnostic_before=*HSD_RandSeedPtr;\n    *HSD_RandSeedPtr = *HSD_RandSeedPtr * 214013 + 2531011;')
     rng_text=rng_text.replace('return *HSD_RandSeedPtr >> 0x10;',
-        'native_rng_draw_record(*HSD_RandSeedPtr,1);\n    return *HSD_RandSeedPtr >> 0x10;',1)
+        'native_diagnostic_rng(diagnostic_before,*HSD_RandSeedPtr,1);native_rng_draw_record(*HSD_RandSeedPtr,1);\n    return *HSD_RandSeedPtr >> 0x10;',1)
     rng_text=rng_text.replace('return (f32) (*HSD_RandSeedPtr >> 0x10) / (1 << 16);',
-        'native_rng_draw_record(*HSD_RandSeedPtr,2);\n    return (f32) (*HSD_RandSeedPtr >> 0x10) / (1 << 16);',1)
+        'native_diagnostic_rng(diagnostic_before,*HSD_RandSeedPtr,2);native_rng_draw_record(*HSD_RandSeedPtr,2);\n    return (f32) (*HSD_RandSeedPtr >> 0x10) / (1 << 16);',1)
     rng_host=out/'random.c'
     rng_host.write_text(f'#line 1 "{rng_source}"\n'+rng_text)
     tick_sources,_=generate_tick(ROOT,out,scene_helper,mode_helper,scene_course,scene_stage)
@@ -1724,7 +1759,7 @@ def main():
     gobj_source='src/sysdolphin/baselib/gobj.c'
     gobj_text=(ROOT/gobj_source).read_text()
     gobj_text=re.sub(r'#include "([^"]+)"',r'#include <sysdolphin/baselib/\1>',gobj_text)
-    gobj_text=gobj_text.replace('proc->on_invoke(proc->gobj);','native_proc_trace_before(proc->gobj, i);\n                proc->on_invoke(proc->gobj);\n                native_proc_trace_after();')
+    gobj_text=gobj_text.replace('proc->on_invoke(proc->gobj);','HSD_GObj* diagnostic_object=proc->gobj;\n                void* diagnostic_function=(void*)proc->on_invoke;\n                native_proc_trace_before(proc->gobj, i);\n                native_diagnostic_proc(diagnostic_object,diagnostic_function,false);\n                proc->on_invoke(proc->gobj);\n                native_diagnostic_proc(diagnostic_object,diagnostic_function,true);\n                native_proc_trace_after();')
     gobj_host=out/'gobj.c'
     gobj_host.write_text(f'#line 1 "{gobj_source}"\n'+gobj_text)
     fighter_source='src/melee/ft/fighter.c'
@@ -1745,7 +1780,7 @@ def main():
                                         str(scene_helper), str(scene_ftdata),
                                         str(scene_motion_tables),
                                         str(scene_stage),
-                                        str(scene_course), course_host, course_stage_source,
+                                        str(scene_course), course_host, *course_stage_sources,
                                         scene_plco,
                                         str(color_helper), str(color_runtime),
                                         str(audio_helper), str(frame_helper),
@@ -1815,20 +1850,20 @@ def main():
                    if source not in (parts_source, color_source,
                                      str(scene_animation),
                                      str(scene_ftdata), str(scene_motion_tables),
-                                     str(scene_stage), str(scene_course), course_host, course_stage_source, scene_plco, *item_sources,
+                                     str(scene_stage), str(scene_course), course_host, *course_stage_sources, scene_plco, *item_sources,
                                      str(command_helper), str(callback_extra),
                                      str(callback_table_helper))]
         transition_runtime = [obj for source, obj, _ in compiled
                               if source not in (parts_source, str(color_runtime),
                                                 str(scene_animation),
                                                 str(scene_ftdata), str(scene_motion_tables),
-                                                str(scene_stage), str(scene_course), course_host, course_stage_source,
+                                                str(scene_stage), str(scene_course), course_host, *course_stage_sources,
                                                 scene_plco, *item_sources)]
         probe = [obj for source, obj, _ in compiled
                  if source not in (str(binding_helper), str(color_runtime),
                                    str(scene_animation),
                                    str(scene_ftdata), str(scene_motion_tables),
-                                   str(scene_stage), str(scene_course), course_host, course_stage_source,
+                                   str(scene_stage), str(scene_course), course_host, *course_stage_sources,
                                    scene_plco, *item_sources)]
         report['link'] = run([*command, *runtime, '-lm', '-o', out / 'skeleton'])
         report['fighter_link_probe'] = run([*command, *probe, '-lm', '-Wl,--undefined=Fighter_Create',
@@ -1880,7 +1915,7 @@ def main():
                                  if source not in (parts_source, str(color_runtime),
                                                    str(scene_animation),
                                                    str(scene_ftdata), str(scene_motion_tables),
-                                                   str(scene_stage), str(scene_course), course_host, course_stage_source,
+                                                   str(scene_stage), str(scene_course), course_host, *course_stage_sources,
                                                    scene_plco, *item_sources)]
                 report['transition_probe_link'] = run([
                     *command, '-Wl,--wrap=ftAnim_8006EBE8',
@@ -1939,6 +1974,12 @@ def main():
                         '-Wl,--wrap=ftAction_80073240',
                         *scene_runtime, scene_trap_obj, '-lm',
                         '-o', out / 'scene-start-probe'])
+    final_sources=source_ledger()
+    final_sources[cc]=digest(cc)
+    if initial_sources!=final_sources:
+        raise ValueError('sources changed during build; rerun against a stable tree')
+    report['iteration_sources'] = initial_sources
+    report['iteration_executables'] = {str(p): digest(p) for p in out.iterdir() if p.is_file() and p.name in ('skeleton', 'scene-start-probe', 'wait-transition-probe')}
     (out / 'build-report.json').write_text(json.dumps(report, indent=2) + '\n')
     if (report.get('link', {}).get('returncode') != 0 or
             report.get('transition_probe_link', {}).get('returncode') != 0 or

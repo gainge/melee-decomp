@@ -26,7 +26,7 @@ safe to delete later, after user review. Never delete without asking.
 | `dolphin-stable-sources/` | 132K | Downloaded pinned Dolphin source files (GDB stub, FileUtil, updater, ...) cited by the runtime recipe | nothing (legacy) |
 | `dolphin-launcher/` | 2.3M | Launcher archive: per-trial request/completion records, run lock | native tests (`platform-numeric-02` read by `test_platform_numeric`); launcher writes new records here |
 | `dolphin-launcher-tests/` | 36K | Launcher self-test scratch | nothing (recreated by the self-test) |
-| `css-dtm/` | 12K | Supplied Mario random-CSS movie (`mario_random_css.dtm`) | new path (`random_css_boot_profiles.py` source template) |
+| `css-dtm/` | 352K | `mario_random_css.dtm` (`random_css_boot_profiles.py` source template); `marth_boot.dtm` (recording workflow boot); `pichu11_95.dtm`, `pichu21_90.dtm` (demo recordings); `css_boot_char.dtm` (regenerable `inject_clock.py` output) | new path |
 | `native-root-audits/` | 3.7G | 266 entries: independent-review notes, pre-edit source copies and audit builds from the native work | native tests (`test_integrated_fighter_hit171.py` reads one review note); the rest is audit residue |
 | `baseline-main.dol` | 4.3M | Rebuilt matching DOL | baseline manifest (`manifests/baseline.json`) |
 | `baseline-build.log` | 72K | Full baseline build log | baseline manifest |
@@ -97,9 +97,18 @@ Other trials and files read by kept runners or tests:
   `css-dtm/mario_random_css.dtm` is the random-CSS template.
 - The `launch-requests/` subdirectory named by the launcher is created on demand; none exists now.
 
-Everything else under `captures/` is legacy evidence for retired experiments (see
-[archive.md](archive.md)). It is frozen: do not edit it. It is safe to delete after user review,
-because native results depend only on the pinned captures and cards above.
+This legacy inventory predates the cold-boot DTM workflow. Also preserve every
+artifact pinned by the current [native checkpoints](native/README.md#checkpoint-index),
+including qualified DTM references and their recipe snapshots. Do not infer that
+an unlisted capture is unused or safe to delete.
+
+Phase5 additionally pins `css-dtm/mario12_50.dtm`,
+`recordings/runs/mario/mario12-50/`, `phase3/mario12-50/capture-request.json`,
+`captures/phase5-mario-reference-01/result.json`, and the Mario/Pichu bounded cases
+under `phase5/`. Keep their dependencies under `qualified-recipes/` and the
+referenced full case/reference files. [phase5-checkpoint.json](native/phase5-checkpoint.json)
+records exact artifact hashes and the final regression reports under ignored
+`build/`. These inputs and extracted game assets remain outside version control.
 
 ## Regenerating
 

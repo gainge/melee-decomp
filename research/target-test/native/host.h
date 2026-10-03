@@ -1,5 +1,8 @@
 #ifndef TARGET_TEST_NATIVE_HOST_H
 #define TARGET_TEST_NATIVE_HOST_H
+#include "runtime_setup.h"
+
+unsigned native_scene_fighter_joint_count(void);
 
 /* Read host math declarations before placeholder.h defines __fabs. */
 #include <math.h>
@@ -9,6 +12,24 @@
 /* Preserve the original bit while avoiding host C signed-shift UB. */
 #undef HSD_PAD_LR
 #define HSD_PAD_LR (1U << 31)
+
+typedef struct {
+    bool cached_commands;
+    bool upair;
+    bool aerial_interrupt;
+    bool grounded_jolt;
+    bool thunder;
+    bool target_completion;
+    bool legacy_diagonal_input;
+    bool normal_effect_rng;
+    bool observe_target_callbacks;
+    bool observe_item_generations;
+    bool partial_article_diagnostics;
+    bool walking;
+    bool legacy_shoulder_input, hitbox_script_loops, observe_l_cancel, aerial_landing;
+    unsigned rng_observation_limit, item_observation_limit;
+} NativeCapabilities;
+extern NativeCapabilities native_caps;
 
 void native_host_shutdown(void);
 void native_scheduler_init(void);
@@ -20,12 +41,6 @@ extern bool native_integrated_intro;
 extern bool native_integrated_input;
 extern bool native_integrated_target;
 extern bool native_integrated_fighter_hit;
-extern bool native_integrated_fighter_hit171;
-extern bool native_integrated_route188;
-extern bool native_integrated_route214;
-extern bool native_integrated_route315;
-extern bool native_integrated_route399;
-extern bool native_integrated_route447;
 extern bool native_integrated_course;
 extern bool native_integrated_failure;
 extern bool native_platform_numeric;
@@ -41,3 +56,11 @@ unsigned native_rng_draw_kind(unsigned index);
 void native_proc_trace_before(HSD_GObj*, unsigned);
 void native_proc_trace_after(void);
 void native_proc_trace_emit(void);
+
+extern bool native_validation_stream;
+void native_stream_begin(unsigned tick);
+void native_stream_end(unsigned tick, bool terminal, bool endpoint);
+void native_diagnostic_proc(HSD_GObj*, void*, bool);
+void native_diagnostic_rng(unsigned, unsigned, unsigned);
+
+void native_diagnostic_bind(void*,void*,void*);

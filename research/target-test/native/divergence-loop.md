@@ -1,0 +1,98 @@
+# First-divergence development loop
+
+This workflow uses qualified cold-boot DTM cases and preserves their Dolphin
+references across native source edits. Recording qualification remains in
+[dtm-validation.md](dtm-validation.md). Gameplay scope and phase boundaries remain
+in the [native plan](../native-plan.md).
+
+## Validate and inspect
+
+Run from the repository root with `.venv`. Choose a fresh output directory for
+every run; neither previous results nor qualified references are overwritten.
+
+```sh
+.venv/bin/python -B research/target-test/native/validate_case.py run --case-file research/target-test/local/phase3/pichu11-95-case/case.json --build-dir build/native-phase4-opt --asset-root research/target-test/local/extracted/files --output build/iteration-pichu11-01
+.venv/bin/python -B research/target-test/native/validate_case.py inspect --report build/iteration-pichu11-01/comparison.json
+```
+
+Add `--sanitize` and use a separate build directory for ASan/UBSan. An explicit
+`--executable` must match a current build manifest. `--build-dir` always invokes
+the incremental builder; successful compile/link outputs are reused only when
+commands, compiler, inputs and output hashes match. Failed link probes are rerun.
+
+`comparison.json` contains the typed result, matched prefix, failing coordinate,
+expected/actual values, input provenance, last observed fighter state, executable
+and package identities, timings, and a reproduction command. `native.jsonl` and
+`stderr.txt` retain the observed records and process diagnostics. The first failure
+is the first difference in required observed fields, not proof of its root cause.
+
+The native process emits `btt.native-stream.v1` tick envelopes after all tick data
+and terminal metadata. It waits for `continue TICK` or `stop` on stdin before
+advancing. The comparator validates the full reference coverage before execution,
+then compares each complete tick. A mismatch stops before the next tick executes.
+An unsupported service retains its prefix and a distinct result. Missing evidence,
+malformed records, early termination, timeout and crash never count as passes.
+Retained calibrated-case commands retain their independent legacy adapters.
+
+## Investigate a window
+
+Choose a short interval around a concrete failure; replay still starts cold.
+
+```sh
+.venv/bin/python -B research/target-test/native/validate_case.py diagnose --report build/iteration-pichu11-01/comparison.json --window 94:96 --families callbacks,collision,joints,rng --output build/iteration-pichu11-diagnostic01
+```
+
+This writes an immutable diagnostic request, executes native diagnostics, and
+writes `commands.json` containing exact launcher `-Plan`, capture and import
+commands. Execute `plan` first, then `capture`, serially through the stable
+launcher. Do not interrupt or overlap another Dolphin session. Import only after
+the capture has finished. Native source changes never require a baseline recapture.
+
+The diagnostic profile currently selects three common fighter scheduler callbacks:
+`Fighter_procAnim`, `Fighter_procCollPos`, and `Fighter_procCollResolve`. Families
+can be selected independently:
+
+- **Callbacks:** callback entry/exit and fighter action.
+- **Collision:** entry/exit positions, velocity, environment/floor flags and normals
+  at the two selected collision callbacks.
+- **Joints:** fighter root local transform, flags and existing matrix at selected
+  callback boundaries. Dirty matrices are read without forcing evaluation.
+- **RNG:** shared `HSD_Rand`/`HSD_Randf` seed transitions and return values; selected
+  enclosing callback context when available.
+
+These are selected observations, not exhaustive callback, contact or skeleton
+coverage. Additional hook profiles need source/offset review and qualification.
+Fighter identities use player slots; joint identities use semantic paths. Raw
+addresses never serve as cross-runtime entity identities. Event coordinates carry
+scene tick, phase and ordinal. An unobserved requested family is incomplete.
+
+Diagnostic import verifies capture identities and compares all lightweight
+baseline observations through the requested endpoint against the original capture.
+If instrumentation changes them, the capture is rejected. Qualified diagnostic
+sidecars are compared separately; an internal diagnostic difference does not
+rewrite baseline gameplay evidence or identify an unobserved underlying cause.
+
+## Fix and revalidate
+
+Inspect the original source for the first failure, make the smallest supported
+change, repeat `run` with a fresh output directory, and retain the extended matched
+prefix as a regression. Stop at the next unsupported path unless porting that path
+is part of the current work. Pichu moveset closure remains phase6. Phase5's shared walking port now matches
+both cached Pichu cases through111; Mario startup remains in progress. See the
+[fighter extension workflow](fighter-extension.md).
+
+```sh
+.venv/bin/python -B research/target-test/native/gate.py --only iteration dtm_cases validation_cases course_backend course_replay route447 failure
+```
+
+The gate checks both build variants, existing retained evidence, deliberate
+input/state discrepancies, strict stop-before-next-tick behavior and cache faults.
+
+Caches default to ignored `build/native-iteration-cache`; override with
+`--cache-root`. Reference decoding keys include evidence, request and decoder
+identities. Asset packages use converter/options and input-asset identities.
+Corrupt entries fail explicitly; use a fresh cache root to rebuild without deleting
+evidence. Build, preparation, reference loading, native execution/acknowledgment and
+comparison timings are separate. Reused references report zero capture cost;
+diagnostic captures carry their own elapsed runtime. No snapshot or throughput
+claim follows from these measurements.

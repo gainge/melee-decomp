@@ -163,3 +163,24 @@ viable capture path. It is not maintained and has no tests or launcher entry.
 - [reference/README.md](reference/README.md): extracted decoders, the pinned captures and how to re-verify them.
 - [local-data-manifest.md](local-data-manifest.md): what is under the untracked `local/` directory.
 - [dolphin-launcher.md](dolphin-launcher.md) and [stable-dolphin-runtime.md](stable-dolphin-runtime.md): how to run new captures.
+
+## Retired recording-origin experiments
+
+Between 2026-09-29 and 2026-10-03 three ways of producing user-supplied recordings were tried
+before settling on the [current workflow](recording-workflow.md), which extends the recorded
+`marth_boot.dtm` boot with a character clock injected by `scripts/inject_clock.py`:
+
+- **Savestate origin** (`recording-origin-v1` to `v5` runners, slot-staging UI helpers,
+  `scripts/legacy/recording_origin.py`): install a clock-selected canonical savestate in a Dolphin
+  slot and record from it. It reached native parity for Pichu through tick 110
+  ([phase2-checkpoint.json](native/phase2-checkpoint.json) keeps the evidence) but depended on
+  fragile slot staging and a fixed pre-action offset.
+- **Synthesized basis DTM** (`recording.py build-basis/prepare`): rebuilt a single-port boot from
+  the adapted Pichu selection prefix and a normalized Mario tail. It duplicated what clock injection
+  does to a real recorded boot.
+- **Four-port to one-port conversion** (`recording-conversion-v1` runner, `convert_mario_recording`):
+  translated Mario-recorder DTMs onto the synthesized basis. Unneeded once recordings stay as
+  recorded four-port DTMs.
+
+The scripts, runners and their `launch-probes.json` entries were deleted without ever being
+committed, so they are not in git history. Only `phase2-checkpoint.json` remains.

@@ -1,5 +1,7 @@
 /* Typed common generator data; original generator/particle bodies step it. */
 #include "host.h"
+#include "runtime_setup.h"
+#include <melee/ft/forward.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -21,6 +23,7 @@ extern HSD_Particle* hsd_804D0908[16];
 static uint32_t be32(const void* ptr){const uint8_t* p=ptr;return (uint32_t)p[0]<<24|(uint32_t)p[1]<<16|(uint32_t)p[2]<<8|p[3];}
 static unsigned be16(const void* ptr){const uint8_t* p=ptr;return (unsigned)p[0]<<8|p[1];}
 #include "effect_target.inc"
+#include "effect_mario.inc"
 
 void native_landing_effect_prepare(const char* path)
 {
@@ -31,7 +34,8 @@ void native_landing_effect_prepare(const char* path)
     if(fread(effect_body,1,1316768,f)!=1316768)native_fail("invalid effect package size");
     hsd_8039D354(0);hsd_80398A08(0);
     if(native_integrated_target)psInitAppSRT(0,sizeof(HSD_psAppSRT));
-    if(native_integrated_target)native_projectile_effect_prepare(f);
+    if(native_integrated_target && native_setup.fighter==23)native_projectile_effect_prepare(f);
+    if(native_integrated_target&&native_setup.fighter==Ft_Kind_Mario)native_mario_effect_prepare(f);
     if(fgetc(f)!=EOF)native_fail("invalid effect package size");fclose(f);
     if(be32(effect_body)!=1024||be32(effect_body+4)!=72704||be32(effect_body+8)||
        be32(effect_body+1024)!=0x420000||be32(effect_body+1028)||be32(effect_body+1032)!=592)
