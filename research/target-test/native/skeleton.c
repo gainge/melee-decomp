@@ -39,6 +39,7 @@ const NativeCourseAssets* native_course_assets(void)
 #include <melee/mp/types.h>
 #include <melee/gr/ground.h>
 #include <melee/gr/stage.h>
+#include <sysdolphin/baselib/robj.h>
 #include <sysdolphin/baselib/aobj.h>
 #include <sysdolphin/baselib/fobj.h>
 #include <sysdolphin/baselib/gobjplink.h>
@@ -1411,6 +1412,7 @@ int main(int argc, char** argv)
     HSD_IDSetup();
     HSD_VecInitAllocData();
     HSD_MtxInitAllocData();
+    HSD_RObjInitAllocData(); /* initialize.c HSD_ObjInit: joint constraints */
 #ifdef NATIVE_SCENE_PROBE
     if (course_init_probe) {
         init_stage_collision_runtime(false);

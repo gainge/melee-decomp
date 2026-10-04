@@ -26,9 +26,11 @@ def run_stream(command, case, reference, output, provenance=(), timeout=300, dia
     comparator = IncrementalComparison(case, reference, provenance)
     if not comparator.ready:
         return dict(result=comparator.result, returncode=None, diagnostics=[], startup=[], timings={})
-    environment={k:v for k,v in os.environ.items() if k not in ('BTT_DIAGNOSTIC_WINDOW','BTT_DIAGNOSTIC_MASK')}
+    environment={k:v for k,v in os.environ.items() if k not in ('BTT_DIAGNOSTIC_WINDOW','BTT_DIAGNOSTIC_MASK','BTT_DIAGNOSTIC_CONTEXT')}
     if diagnostic:
         environment.update(BTT_DIAGNOSTIC_WINDOW=diagnostic['window'],BTT_DIAGNOSTIC_MASK=str(diagnostic['mask']))
+        if diagnostic.get('context'):
+            environment.update(BTT_DIAGNOSTIC_CONTEXT='1')
     started = time.monotonic()
     comparison_seconds = 0.0
     startup, diagnostics, group = [], [], []

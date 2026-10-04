@@ -11,6 +11,51 @@ from iteration_cache import digest
 
 FAMILIES = ('callbacks', 'collision', 'joints', 'rng')
 SYMBOLS = ('Fighter_procAnim', 'Fighter_procCollPos', 'Fighter_procCollResolve', 'HSD_Rand', 'HSD_Randf')
+# The effects profile (dtm-diagnostics-v2) also brackets the effect passes and
+# records each RNG draw's caller, so particle-generator draws can be attributed.
+CONTEXT = ('efLib_particles_proc_main', 'efLib_particles_proc_aux', 'hsd_8039EE24',
+           'efAsync_QueueProcessDeferred')
+PROFILES = {'fighter': ('btt.diagnostic-request.v1', 'dtm-diagnostics-v1', ()),
+            'effects': ('btt.diagnostic-request.v2', 'dtm-diagnostics-v2', CONTEXT)}
+NATIVE_PREFIXES = ('native_scene_original_', 'native_original_')
+
+
+def original_symbols():
+    """(address, size, name) of every original function, sorted by address."""
+    rows = []
+    for match in re.finditer(r'^(\w+) = \.text:0x([0-9A-Fa-f]+); // type:function size:0x([0-9A-Fa-f]+)',
+                             (ROOT/'config/GALE01/symbols.txt').read_text(), re.M):
+        rows.append((int(match[2], 16), int(match[3], 16), match[1]))
+    return sorted(rows)
+
+
+def original_caller(address, table):
+    value = int(address, 16)
+    for start, size, name in table:
+        if start <= value < start + size:
+            return name
+    raise ValueError('RNG caller outside original functions: ' + address)
+
+
+def native_callers(executable, events):
+    """Name the host function containing each draw's return address."""
+    import subprocess
+    listing = subprocess.run(['nm', '--defined-only', str(executable)], capture_output=True, text=True, check=True).stdout
+    functions = sorted((int(f[0], 16), f[2]) for f in (line.split() for line in listing.splitlines())
+                       if len(f) == 3 and f[1] in 'Tt')
+    anchor = next(a for a, n in functions if n == 'native_diagnostic_rng')
+    for event in events:
+        if 'caller_offset' not in event:
+            continue
+        address = anchor + event.pop('caller_offset')
+        name = max((f for f in functions if f[0] <= address), default=(0, None))[1]
+        for prefix in NATIVE_PREFIXES:
+            if name and name.startswith(prefix):
+                name = name[len(prefix):]
+        # GCC clones (part/isra/constprop) keep the original function's code.
+        name = name and re.sub(r'\.(part|isra|constprop|cold)\.\d+$', '', name)
+        event['caller'] = name
+    return events
 
 
 def capture_elapsed(capture):
@@ -21,22 +66,24 @@ def capture_elapsed(capture):
     return (parse(capture['finished_utc'])-parse(capture['started_utc'])).total_seconds()
 
 
-def hooks(families):
+def hooks(families, context=()):
     # Keep enclosing callback context even when only RNG events are requested.
     symbols = SYMBOLS[:3] if families else ()
     symbols += SYMBOLS[3:] if 'rng' in families else ()
+    symbols += tuple(context)
     text = (ROOT/'config/GALE01/symbols.txt').read_text()
     return [dict(symbol=name, address=re.search(r'^'+name+r' = .text:0x([0-9A-Fa-f]+);', text, re.M)[1].lower())
             for name in symbols]
 
 
-def prepare(report_path, window, families, output):
+def prepare(report_path, window, families, output, profile='fighter'):
     report_path=Path(report_path).resolve(); report=json.loads(report_path.read_text())
     case,reference=load_case_file(report['case_file'])
     require(re.fullmatch(r'[0-9]+:[0-9]+',window or ''),'--window must be START:END')
     start,end=map(int,window.split(':'))
     require(1<=start<=end<=case['endpoint']['tick'],'diagnostic window outside qualified reference')
     selected=families.split(',')
+    schema,probe,context=PROFILES[profile]
     require(selected and len(set(selected))==len(selected) and set(selected)<=set(FAMILIES),'unknown/duplicate diagnostic family')
     capture=artifact_path(next(a['path'] for a in case['artifacts'] if a['role']=='boundary_observations'))
     request=capture.parent/'capture-request.json'
@@ -45,10 +92,10 @@ def prepare(report_path, window, families, output):
     case_name=capture_request['id'].removeprefix(capture_request['character']+'-')
     output=Path(output).resolve(); require(not output.exists(),'preserve diagnostic output')
     output.mkdir(parents=True)
-    document=dict(schema='btt.diagnostic-request.v1',case_id=case['id'],case_file=str(Path(report['case_file']).resolve()),
+    document=dict(schema=schema,case_id=case['id'],case_file=str(Path(report['case_file']).resolve()),
                   source_report=artifact('source_report',report_path),case_request_sha256=digest(request),
                   reference_capture=artifact('reference_capture',capture),window=[start,end],families=selected,
-                  hooks=hooks(selected),entities=['selected_fighter'],joints=['root'],
+                  hooks=hooks(selected,context),entities=['selected_fighter'],joints=['root'],
                   limits=['Selected scheduler callbacks, floor summaries, fighter root and shared RNG draws only.',
                           'Raw matrices are observed without evaluating dirty transforms; no complete joint/contact coverage.'])
     path=output/'diagnostic-request.json';path.write_text(json.dumps(document,indent=2)+'\n')
@@ -61,12 +108,19 @@ def prepare(report_path, window, families, output):
         if not target.exists():target.write_text(text)
     from dtm_native import execute_file
     native=execute_file(report['case_file'], Path(report['command'][0]),Path(report['asset_root']),output/'native',
-                        diagnostic=dict(window=f'{start}:{end}',mask=sum(1<<FAMILIES.index(f) for f in selected)))
+                        diagnostic=dict(window=f'{start}:{end}',mask=sum(1<<FAMILIES.index(f) for f in selected),context=bool(context)))
     events=[e for e in native['diagnostics'] if 'diagnostic' in e]
+    if context:
+        events=native_callers(Path(report['command'][0]),events)
+    else:
+        for event in events: event.pop('caller_offset',None)
+    for event in events:
+        if event.get('entity')=='context' and event['symbol'] not in context: raise ValueError('unrequested native context hook')
+    events=[e for e in events if e.get('entity')!='context' or context]
     (output/'native-diagnostics.json').write_text(json.dumps(dict(schema='btt.diagnostic-trace.v1',request_sha256=digest(path),events=events,native_result=native['result']),indent=2)+'\n')
     launcher=['/mnt/c/Windows/System32/WindowsPowerShell/v1.0/powershell.exe','-NoProfile','-ExecutionPolicy','Bypass',
               '-File',r'C:\Users\gaing\Documents\GitHub\melee-decomp\research\target-test\scripts\dolphin-launch.ps1',
-              '-Probe','dtm-diagnostics-v1','-Trial',launch_name,'-ParametersFile',launch_name+'-launch.json']
+              '-Probe',probe,'-Trial',launch_name,'-ParametersFile',launch_name+'-launch.json']
     commands=dict(plan=launcher+['-Plan'],capture=launcher,
                   import_command=['.venv/bin/python','-B','research/target-test/native/validate_case.py','import-diagnostics',
                                   '--request',str(path),'--capture',str(ROOT/f'research/target-test/local/captures/{launch_name}/result.json'),
@@ -111,7 +165,9 @@ def baseline_equal(name, actual, expected):
 def import_diagnostics(request_path,capture_path,output):
     request_path=Path(request_path).resolve(); capture_path=Path(capture_path).resolve()
     request=json.loads(request_path.read_text())
-    require(request['schema']=='btt.diagnostic-request.v1','unknown diagnostic request')
+    profile=next((name for name,(schema,_,_) in PROFILES.items() if schema==request.get('schema')),None)
+    require(profile is not None,'unknown diagnostic request')
+    _,probe,context=PROFILES[profile]
     case,reference=load_case_file(request['case_file'])
     capture=json.loads(capture_path.read_text(encoding='utf-8-sig'))
     require(capture.get('status')=='observed' and capture.get('runtime_closed') and capture.get('stable_installation_unchanged'),
@@ -124,7 +180,7 @@ def import_diagnostics(request_path,capture_path,output):
     for name in ('movie_sha256','dolphin_sha256','game_md5','embedded_configuration','initial_save_sha256','capture_request_sha256'):
         require(capture[name]==baseline[name], 'diagnostic origin/runtime differs: '+name)
     registry=json.loads((ROOT/'research/target-test/scripts/launch-probes.json').read_text())
-    require(capture['runner_version']=='dtm-diagnostics-v1' and
+    require(capture['runner_version']==probe and
             registry['probes'][capture['runner_version']]['sha256']==capture['script_sha256']==digest(capture_path.parent/'executed-runner.ps1'),
             'diagnostic runner identity differs')
     for file,key in [('input.dtm','movie_sha256'),('executed-support.ps1','support_sha256'),('executed-observer.cs','observer_sha256')]:
@@ -139,6 +195,10 @@ def import_diagnostics(request_path,capture_path,output):
     native=json.loads(native_path.read_text())
     require(native['schema']=='btt.diagnostic-trace.v1' and native['request_sha256']==digest(request_path),'native diagnostic request differs')
     expected=capture['diagnostic_events'];actual=native['events']
+    if context:
+        table=original_symbols()
+        for event in expected:
+            if 'caller_address' in event: event['caller']=original_caller(event.pop('caller_address'),table)
     validate_events(expected,request);validate_events(actual,request)
     failure=None
     for index in range(max(len(expected),len(actual))):
@@ -165,7 +225,7 @@ def cli(args):
     try:
         if args.command=='diagnose':
             require(args.report is not None,'diagnose requires --report')
-            result=prepare(args.report,args.window,args.families,args.output)
+            result=prepare(args.report,args.window,args.families,args.output,getattr(args,'profile','fighter'))
         else:
             require(args.request is not None and args.capture is not None,'import-diagnostics requires --request and --capture')
             result=import_diagnostics(args.request,args.capture,args.output)

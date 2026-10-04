@@ -24,6 +24,7 @@ static uint32_t be32(const void* ptr){const uint8_t* p=ptr;return (uint32_t)p[0]
 static unsigned be16(const void* ptr){const uint8_t* p=ptr;return (unsigned)p[0]<<8|p[1];}
 #include "effect_target.inc"
 #include "effect_mario.inc"
+#include "effect_generic.inc"
 
 void native_landing_effect_prepare(const char* path)
 {
@@ -33,7 +34,21 @@ void native_landing_effect_prepare(const char* path)
     effect_body=HSD_MemAlloc(1316768);
     if(fread(effect_body,1,1316768,f)!=1316768)native_fail("invalid effect package size");
     hsd_8039D354(0);hsd_80398A08(0);
+    native_diagnostic_bind_context((void*)efLib_particles_proc_main,(void*)efLib_particles_proc_aux);
     if(native_integrated_target)psInitAppSRT(0,sizeof(HSD_psAppSRT));
+    if(native_integrated_course){
+        /* Course and DTM runs type whole effect banks (effect_generic.inc). */
+        native_effect_bank(0,effect_body,1316768);
+        if(native_setup.fighter==Ft_Kind_Pichu)native_effect_section(f,"BTTFXPK1",7);
+        else if(native_setup.fighter==Ft_Kind_Mario)native_effect_section(f,"BTTFXMR1",1);
+        if(fgetc(f)!=EOF)native_fail("invalid effect package size");fclose(f);
+        HSD_ObjAllocInit(&efLib_AllocData,sizeof(EF_Effect),4);
+        HSD_JObjSetDPtclCallback(efLib_Cb_DPtcl);
+        hsd_804D7900=efLib_Cb_PtclAppSRTHook;
+        HSD_GObj_SetupProc(GObj_Create(8,11,1),efLib_particles_proc_main,15);
+        HSD_GObj_SetupProc(GObj_Create(8,12,1),efLib_particles_proc_aux,15);
+        return;
+    }
     if(native_integrated_target && native_setup.fighter==23)native_projectile_effect_prepare(f);
     if(native_integrated_target&&native_setup.fighter==Ft_Kind_Mario)native_mario_effect_prepare(f);
     if(fgetc(f)!=EOF)native_fail("invalid effect package size");fclose(f);

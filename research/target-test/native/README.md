@@ -22,7 +22,7 @@ Phase 3 now provides the [cold-boot DTM workflow](dtm-validation.md) and
 [qualification checkpoint](phase3-checkpoint.json). Both Pichu demonstrations have
 full successful Dolphin references and full controller-conditioning parity;
 native gameplay matches pichu11-95 through its terminal tick842 (course completion) and
-pichu21-90 through tick349, where an effect-spawn guard stops it.
+pichu21-90 through tick565, where the unported `lbVector_AngleXY` stops it.
 Current floors live in [coverage/ratchet-floors.json](coverage/ratchet-floors.json). The [first-divergence loop](divergence-loop.md)
 provides acknowledged streaming, cached preparation, verified incremental builds,
 and qualified callback/collision/joint/RNG diagnostics. The historical
@@ -56,7 +56,7 @@ special and the first fireball target hit through165. See the
 | --- | --- |
 | Startup | Fall from spawn (action 29), floor contact and Landing at tick 25, Wait at 55; intro/OnStart/Go complete with input enabled at 85, HUD at 124, timer at 125 |
 | Retained normalized controller input | Port 0, buttons A/B/X/Y/R, canonical 80-step cardinal main stick or the (51,61) diagonal, other axes neutral, at most 256 records, horizon 1..447. Original fighter input conditioning and history run; no fighter state is injected |
-| Cold-boot DTM input | Four-port SDK samples with observed movie/queue provenance, original HSD conditioning/history, up to 10000 scene ticks; 512-tick native-only capacity check. Pichu recordings match gameplay through842 (terminal)/349 and Mario through175 (current ratchet floors); see [DTM support](dtm-validation.md) |
+| Cold-boot DTM input | Four-port SDK samples with observed movie/queue provenance, original HSD conditioning/history, up to 10000 scene ticks; 512-tick native-only capacity check. Pichu recordings match gameplay through842 (terminal)/565 and Mario through175 (current ratchet floors); see [DTM support](dtm-validation.md) |
 | Jump fixture | X press at 126, KneeBend at 126, JumpF at 129, X release at 136; 140 ticks |
 | First target | Thunder Jolt removes target slot 199 through original projectile collision and Mato callbacks at tick 150, leaving nine targets |
 | Failure | Bottom death at tick 176, failure at 177 (timer 52), stable native tick 178; one stock |
@@ -273,7 +273,8 @@ Design rules:
 | `status_native.c`, `startup_aux.c` | Typed startup banner timing graphs (JObj/AObj/FObj only) whose end callbacks enable input and start the match clock; asset typing for startup bookkeeping |
 | `controller_native.c` | Controller timeline transport into original fighter input |
 | `item_native.c`, `projectile_native.c/.h`, `projectile_thunder.c`, `projectile_linked.c` | `ItCo.usd` fields and Mato table identities; typed Pichu projectile data; Thunder Article and linked Thunder Jolt gameplay joints |
-| `effect_native.c`, `effect_target.inc` | Typed effect generators that original generator/particle bodies step for shared RNG and lifetime |
+| `effect_native.c`, `effect_generic.inc`, `effect_target.inc` | Generic effect banks (descriptors, textures, lazily decoded models) that original generator/particle bodies step for shared RNG and lifetime |
+| `msl_sqrt.h` | Routes skeleton `sqrtf` to MWCC's inline MSL sequence ([floating-point fidelity](fighter-extension.md#floating-point-fidelity)) |
 | `hud_rng.c` | Damage-digit shake, death and stock-loss HUD calculations retained only because they consume shared RNG; display output omitted |
 | `overlay_native.inc`, `wait_boundary.c` | Host cells for the original colour-script interpreter; asset handoff for the original Wait selector |
 

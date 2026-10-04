@@ -4,6 +4,10 @@
       "runner": "run_gdb_dtm_diagnostics_v1.ps1",
       "sha256": "5384b5fb2170d846df22979e07dfba4b945717f673b8bfaa7ac42aebe6534a22"
     },
+    "dtm-diagnostics-v2": {
+      "runner": "run_gdb_dtm_diagnostics_v2.ps1",
+      "sha256": "1a517f6b1ead4b5b82ee148b74a686ed7477775362a83c21008dc275d2ac21ec"
+    },
     "dtm-gameplay-v1": {
       "runner": "run_gdb_dtm_gameplay_v1.ps1",
       "sha256": "a13b26a5d6928267e1c2895478592e8fbe300291a16da367ace9c776044d147f"

@@ -20,18 +20,7 @@ void HSD_DObjResolveRefsAll(HSD_DObj* d, HSD_DObjDesc* desc)
 void HSD_DObjReqAnimAllByFlags(HSD_DObj* d, f32 frame, u32 flags) { require_null(d); }
 void HSD_DObjRemoveAnimAllByFlags(HSD_DObj* d, u32 flags) { require_null(d); }
 
-HSD_RObj* HSD_RObjLoadDesc(HSD_RObjDesc* d) { require_null(d); return NULL; }
-void HSD_RObjRemoveAll(HSD_RObj* r) { require_null(r); }
-void HSD_RObjAnimAll(HSD_RObj* r) { require_null(r); }
-void HSD_RObjResolveRefsAll(HSD_RObj* r, HSD_RObjDesc* d)
-{ require_null(r); require_null(d); }
-void HSD_RObjReqAnimAllByFlags(HSD_RObj* r, f32 frame, u32 flags) { require_null(r); }
-void HSD_RObjRemoveAnimAllByFlags(HSD_RObj* r, u32 flags) { require_null(r); }
-HSD_RObj* HSD_RObjGetByType(HSD_RObj* r, u32 type, u32 subtype)
-{ require_null(r); return NULL; }
-void HSD_RObjUpdateAll(HSD_RObj* r, void* obj, HSD_ObjUpdateFunc func) { require_null(r); }
-int HSD_RObjGetGlobalPosition(HSD_RObj* r, int type, Vec3* pos)
-{ native_fail("unsupported joint constraint position query"); return 0; }
+/* Joint constraints (RObj) compile whole from robj.c (whole_units.py). */
 
 void HSD_JObjMakePositionMtx(HSD_JObj* j, Mtx v, Mtx p)
 {

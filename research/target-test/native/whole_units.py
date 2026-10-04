@@ -36,6 +36,8 @@ UNITS = [
     'src/melee/ft/kinds/ftPikachu/ftpikachuspeciallw.c',
     # Mario's side special (cape), reached by the Mario recording.
     'src/melee/ft/kinds/ftMario/ftmariospecials.c',
+    # Joint constraints: attached effect models follow their joints.
+    'src/sysdolphin/baselib/robj.c',
 ]
 
 # source -> [(original, replacement, reason[, count])]; each original must
@@ -88,6 +90,38 @@ PATCHES = {
          'host layout: the down-special state is the speciallw motion-variable struct', 2),
         ('mv.pk.specialhi.x4', 'mv.pk.speciallw.x4',
          'host layout: the down-special state is the speciallw motion-variable struct', 6),
+    ],
+    'src/melee/ft/kinds/ftPikachu/ftpikachuspecials.c': [
+        ('fp->mv.pk.unk3.x0 * sa->x2C + sa->x28', 'fmaf(fp->mv.pk.unk3.x0, sa->x2C, sa->x28)',
+         'original DOL SpecialS0_Anim/SpecialAirS0_Anim use fmadds for the charge damage', 2),
+        ('sa->x40 * fp->mv.pk.unk3.x0 + sa->x3C', 'fmaf(sa->x40, fp->mv.pk.unk3.x0, sa->x3C)',
+         'original DOL ChangeMotion_Unk10 uses fmadds for the launch speed'),
+        ('0.5f * sa->x44 + sa->x44 * temp', 'fmaf(0.5f, sa->x44, sa->x44 * temp)',
+         'original DOL ChangeMotion_Unk10 fuses 0.5*x44 onto the rounded x44*temp'),
+    ],
+    'src/melee/ft/kinds/ftPikachu/ftpikachuspecialhi.c': [
+        ('(fp->facing_dir * angle) + (pika_attr->x78 - half_pi)',
+         'fmaf(fp->facing_dir, angle, pika_attr->x78 - half_pi)',
+         'original DOL ftPk_SpecialHi_8012642C uses fmadds after the fsubs'),
+        ('6 * tempf - 3', 'fmaf(6, tempf, -3)',
+         'original DOL SpecialHiStart1_Anim uses fmsubs for the effect jitter', 2),
+        ('(10 * tempf) - 5', 'fmaf(10, tempf, -5)',
+         'original DOL SpecialAirHiStart1_Anim uses fmsubs for the effect jitter', 2),
+        ('(fighter2->facing_dir * angle) + pika_attr->x68',
+         'fmaf(fighter2->facing_dir, angle, pika_attr->x68)',
+         'original DOL SpecialHiStart1_Coll uses fmadds for the rotation'),
+        ('(fp->facing_dir * atan2f(collData->floor.normal.x,\n'
+         '                                               collData->floor.normal.y)) +\n'
+         '                      pika_attr->x68',
+         'fmaf(fp->facing_dir, atan2f(collData->floor.normal.x, collData->floor.normal.y),\n'
+         '                           pika_attr->x68)',
+         'original DOL ChangeMotion_Unk03 uses fmadds for the floor rotation'),
+        ('(pika_attr->x90 * stick_mag) + pika_attr->x94',
+         'fmaf(pika_attr->x90, stick_mag, pika_attr->x94)',
+         'original DOL ftPk_SpecialHi_80126C0C uses fmadds for the grounded zip speed'),
+        ('((pika_attr->x90 * final_stick_mag) + pika_attr->x94)',
+         'fmaf(pika_attr->x90, final_stick_mag, pika_attr->x94)',
+         'original DOL ftPk_SpecialHi_80126E1C uses fmadds for both aerial zip components', 2),
     ],
     'src/melee/ft/kinds/ftPikachu/ftpikachuspecialn.c': [
         ('(fp->x34_scale.y *\n                 (pika_attr->specialairn_spawn_offset.x * fp->facing_dir)) +\n                fp->cur_pos.x',

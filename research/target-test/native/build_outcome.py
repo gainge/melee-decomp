@@ -110,11 +110,13 @@ void lbAudioAx_80025038(int amount) {
         native_fail("unsupported active failure audio release");
 }
 void Camera_RequestQuake(CmQuakeKind kind, Vec3* pos) {
-    if (!native_integrated_failure || kind != QuakeKind_Large ||
-        (pos && pos != &GET_FIGHTER(Player_GetEntity(0))->cur_pos))
+    if (!native_integrated_course && (!native_integrated_failure || kind != QuakeKind_Large ||
+        (pos && pos != &GET_FIGHTER(Player_GetEntity(0))->cur_pos)))
         native_fail("unsupported failure camera output");
-    /* Original camera/grLib graph has translation channels only and no RNG;
-     * camera display and its dead snapshot bookkeeping are excluded. */
+    /* Original quake request animates a camera-shake model (grLib_801C9CEC)
+     * with translation channels only and no RNG; camera display and its dead
+     * snapshot bookkeeping are excluded. */
+    (void) kind; (void) pos;
 }
 void gm_80167858(int port, int nametag, int kind, int duration) {
     if (!native_integrated_failure || port || nametag != 120 ||

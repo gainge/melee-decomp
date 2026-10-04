@@ -56,6 +56,8 @@ def main():
     parser.add_argument('--report', type=Path)
     parser.add_argument('--window')
     parser.add_argument('--families', default='callbacks,collision,joints,rng')
+    parser.add_argument('--profile', choices=('fighter', 'effects'), default='fighter',
+                        help='fighter: dtm-diagnostics-v1 hooks; effects: v2 adds effect-pass context and RNG callers')
     parser.add_argument('--build-dir', type=Path)
     parser.add_argument('--sanitize', action='store_true')
     parser.add_argument('--cache-root', type=Path)

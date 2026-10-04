@@ -58,6 +58,8 @@ extern bool native_validation_stream;
 void native_stream_begin(unsigned tick);
 void native_stream_end(unsigned tick, bool terminal, bool endpoint);
 void native_diagnostic_proc(HSD_GObj*, void*, bool);
-void native_diagnostic_rng(unsigned, unsigned, unsigned);
+void native_diagnostic_rng(unsigned, unsigned, unsigned, void*);
+void native_diagnostic_context(const char*, bool);
+void native_diagnostic_bind_context(void*, void*);
 
 void native_diagnostic_bind(void*,void*,void*);

@@ -97,6 +97,11 @@ def generate(root, output):
     }
     memcpy(ab,result,sizeof(result));
 }'''
+            if name=='C_VECMag':
+                # Original PSVECMag is paired-single assembly with one fnmsubs
+                # refinement, not MSL sqrtf; keep it off the MSL routing.
+                if body.count('return sqrtf(')!=1:raise ValueError('C_VECMag square root changed')
+                body=body.replace('return sqrtf(','return (sqrtf)(')
             if name=='C_VECNormalize':
                 body = r'''void C_VECNormalize(Vec* src, Vec* dst) {
     HSD_ASSERT(0x127,src);HSD_ASSERT(0x128,dst);
@@ -127,6 +132,16 @@ def generate(root, output):
 }'''
                 line=27
             chunks.extend([f'#line {line} "{path}"', body])
+    chunks.append('''#line 11 "src/MSL/math_ppc.h"
+static float native_msl_newton_sqrtf(float x, unsigned steps)
+{
+    if(!(x>0.0f))return x;
+    double value=x,guess=native_frsqrte_estimate(value);
+    for(unsigned step=0;step<steps;++step)guess=(0.5*guess)*fma(-value,guess*guess,3.0);
+    return (float)(value*guess);
+}
+float native_msl_sqrtf(float x){return native_msl_newton_sqrtf(x,3);}
+float native_msl_sqrtf_accurate(float x){return native_msl_newton_sqrtf(x,4);}''')
     path='libs/dolphin/src/dolphin/mtx/mtx.c'
     body,line=definition((root/path).read_text(),'MTXRotRad')
     chunks.extend(['f32 native_msl_sinf(f32),native_msl_cosf(f32);', '#define sinf native_msl_sinf', '#define cosf native_msl_cosf', f'#line {line} "{path}"',body])

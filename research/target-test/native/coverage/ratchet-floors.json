@@ -71,36 +71,36 @@
         "tick": 1439,
         "outcome": 6
       },
-      "floor": 349,
+      "floor": 565,
       "stop": {
         "category": "unsupported_native_path",
-        "tick": 350,
-        "symbol": null,
-        "message": "unsupported landing effect queue request",
+        "tick": 566,
+        "symbol": "lbVector_AngleXY",
+        "message": "unsupported scene service: lbVector_AngleXY",
         "action": null
       },
       "measured_build": [
         {
           "sanitized": false,
           "tree": {
-            "revision": "417fcb330162194dcca25d672194281792024a80",
+            "revision": "05730a1f934f5eb640f8f7522d688c8b51d092c3",
             "dirty": true,
-            "diff_sha256": "9dbb3c01d40fdb17667b3f9545be55ce0275339a1c7111b3e1498df57a7c5b72",
+            "diff_sha256": "c3b1431da0b37768f9d8778a97f443705a3dfd6a29e23a5f807fba01da699f32",
             "untracked_sources": [
-              "research/target-test/native/build_identity.py",
-              "research/target-test/native/whole_units.py"
+              "research/target-test/native/effect_generic.inc",
+              "research/target-test/native/msl_sqrt.h"
             ]
           }
         },
         {
           "sanitized": true,
           "tree": {
-            "revision": "417fcb330162194dcca25d672194281792024a80",
+            "revision": "05730a1f934f5eb640f8f7522d688c8b51d092c3",
             "dirty": true,
-            "diff_sha256": "9dbb3c01d40fdb17667b3f9545be55ce0275339a1c7111b3e1498df57a7c5b72",
+            "diff_sha256": "c3b1431da0b37768f9d8778a97f443705a3dfd6a29e23a5f807fba01da699f32",
             "untracked_sources": [
-              "research/target-test/native/build_identity.py",
-              "research/target-test/native/whole_units.py"
+              "research/target-test/native/effect_generic.inc",
+              "research/target-test/native/msl_sqrt.h"
             ]
           }
         }

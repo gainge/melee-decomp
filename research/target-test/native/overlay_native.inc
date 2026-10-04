@@ -40,6 +40,14 @@ static bool native_overlay_common(ColorOverlay* co,u32 opcode)
         if(remaining!=1)co->x8_ptr1=(union ColorOverlay_x8_t*)stack[co->xC_loop-2];
         else {co->x8_ptr1=(union ColorOverlay_x8_t*)(u+1);co->xC_loop-=2;}
         break;}
+    case 5:
+        /* Subroutine: return after the target word, as Command_05 does. */
+        if(co->xC_loop<0||co->xC_loop>7)native_fail("unsupported overlay subroutine stack");
+        stack[co->xC_loop++]=u+2;
+        co->x8_ptr1=(union ColorOverlay_x8_t*)u[1].Command_05.ptr;break;
+    case 6:
+        if(co->xC_loop<1||co->xC_loop>8)native_fail("invalid overlay subroutine return");
+        co->x8_ptr1=(union ColorOverlay_x8_t*)stack[--co->xC_loop];break;
     case 7:co->x8_ptr1=(union ColorOverlay_x8_t*)u[1].Command_07.ptr;break;
     default:native_fail("unsupported common overlay opcode");
     }

@@ -53,9 +53,17 @@ Fighter lifecycle and special-action callbacks come from the selected fighter's
 source. `projectile_mario.c` converts Mario's fireball article to host types and
 feeds the shared original item runtime. Its movement, terrain bounce, damage,
 target removal and retirement use source callbacks. Cape registration does not
-implement cape behavior. Common effects and Mario particle bank1 retain original
-scripts where they consume shared RNG. Drawing-only models/materials and audio
-output are omitted at checked boundaries; sound-selection RNG remains intact.
+implement cape behavior. Drawing-only models/materials and audio output are omitted
+at checked boundaries; sound-selection RNG remains intact.
+
+In course mode, effects are generic over banks (`effect_generic.inc`): the common bank
+and each fighter's effect bank load every generator descriptor, texture header and
+model table from the archive, and models decode lazily on first spawn. Original
+`efLib`/`efAsync`/particle/generator code runs every step that consumes shared RNG or
+gameplay timing, including deferred spawns and attached effects; only display sinks
+are omitted. Colour overlays decode every `Fighter_804D653C` row generically
+(`command_native.c`): opcodes 10–20 use their own layouts and 21–23 forward to the
+fighter command layouts, and an unknown opcode fails decoding.
 
 ## Qualify and validate a recording
 
@@ -134,8 +142,8 @@ qualified case joins the gate by adding its floor entry. The full gate also prot
 historical component boundaries and retained routes.
 
 pichu11-95 matches its full reference through the terminal tick842. pichu21-90 matches
-through349 and stops at the effect-spawn guard (`build_landing.py`) when LandingAirLw
-requests an effect at350. Mario matches through175 and stops at the cape article's
+through565 and stops on tick566 when the aerial up-special end calls
+`lbVector_AngleXY`, which needs the original `lbtrigf.c` `acosf`. Mario matches through175 and stops at the cape article's
 `it_802B2560` on tick176. Mario's later moves, new setups,
 transformations and unobserved branches remain future work. A matched finite
 prefix does not establish general trajectory or full-moveset coverage.
@@ -160,6 +168,27 @@ host-representation invariants (fighter identity, finite start/speed/blend, the
 installed callbacks and animation tree) and converts motion-flag words generically.
 Animation trees are parsed per animation segment. The command interpreter and all
 handlers compile whole from `ftaction.c` and `lbcommand.c`.
+
+## Floating-point fidelity
+
+The host compiles with `-ffp-contract=off`, but MWCC contracts `a*b + c` into
+`fmadds`/`fmsubs`. Every fused instruction in the original object becomes a
+registered `fmaf` patch on its source expression. Before admitting a unit, compare
+each function's patched `fmaf` count with its fused-instruction count in
+`build/GALE01/obj`. Operand order matters when an expression has two products: the
+original fuses one product onto the rounded other.
+
+MWCC expands MSL's `extern inline sqrtf` inline everywhere (`frsqrte`, three double
+Newton steps, `frsp`), and the out-of-line weak `sqrtf__Ff` has the same body.
+`msl_sqrt.h` routes `sqrtf` to that sequence for every skeleton unit. The generated
+`host-include/placeholder.h` routes `sqrtf_accurate` to its four-step variant.
+`C_VECMag` stands in for paired-single `PSVECMag` and keeps the host square root.
+Other harness compiles that force-include `host.h` do not get this routing.
+
+Known unverified numerics: Melee's `lbtrigf.c` (`atan2f`, `acosf`, `asinf`, `atanf`)
+is not compiled natively, so those calls resolve to the host libm. MSL `sinf`/`cosf`
+are routed only in the units that define `native_msl_sinf`. `PSVECMag` uses the host
+square root, and placeholder `__frsqrte` is an exact `1/sqrt`, not the Gekko estimate.
 
 ## Whole translation units
 

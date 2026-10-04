@@ -1141,50 +1141,18 @@ static void collect_metal_joints(const uint8_t* body, uint32_t size,
 }
 
 static Fighter_804D653C_t native_colour_rows[128];
-static CmdUnion* native_colour_script(const uint8_t* body,unsigned size,unsigned start)
-{
-    CmdUnion* cells=HSD_MemAlloc(128*sizeof(*cells));
-    memset(cells,0,128*sizeof(*cells));
-    unsigned offset=start,cursor=0;
-    while(cursor<127){
-        if(offset>size-4)native_fail("colour script outside common archive");
-        u32 word=read_be32(body+offset),op=word>>26;
-        unsigned length=op==7||op==18||op==19?2:op==21?5:1;
-        if(length>128-cursor||offset>size-4*length)native_fail("truncated colour command");
-        CmdUnion* c=&cells[cursor];
-        union ColorOverlay_x8_t* color=(void*)c;
-        color->unk.unk=op;color->unk.timer=word&0x3ffffff;
-        if(op==0)return cells;
-        if(op==7){
-            if(read_be32(body+offset+4)!=start)native_fail("unsupported colour branch destination");
-            c[1].Command_07.ptr=cells;return cells;
-        }
-        if(op==18||op==19){
-            u32 rgba=read_be32(body+offset+4);
-            union ColorOverlay_x8_t* next=(void*)&c[1];
-            next->light_color=(GXColor){rgba>>24,rgba>>16,rgba>>8,rgba};
-        }else if(op==21){
-            c->spawn_gfx_0.opcode=op;c->spawn_gfx_0.boneId=(word>>18)&255;
-            c->spawn_gfx_0.useCommonBoneIDs=(word>>17)&1;c->spawn_gfx_0.destroyOnStateChange=(word>>16)&1;c->spawn_gfx_0.useUnkBone=(word>>15)&1;c->spawn_gfx_0.unk1=word&0x7fff;
-            c[1].spawn_gfx_1.gfxID=read_be32(body+offset+4)>>16;c[1].spawn_gfx_1.unkFloat=read_be32(body+offset+4)&0xffff;
-            c[2].spawn_gfx_2.offsetZ=read_be32(body+offset+8)>>16;c[2].spawn_gfx_2.offsetY=read_be32(body+offset+8)&0xffff;
-            c[3].spawn_gfx_3.offsetX=read_be32(body+offset+12)>>16;c[3].spawn_gfx_3.rangeZ=read_be32(body+offset+12)&0xffff;
-            c[4].spawn_gfx_4.rangeY=read_be32(body+offset+16)>>16;c[4].spawn_gfx_4.rangeX=read_be32(body+offset+16)&0xffff;
-        }else if(op!=3&&op!=4&&op!=11&&op!=12)native_fail("unsupported colour script opcode");
-        cursor+=length;offset+=4*length;
-    }
-    native_fail("colour script exceeds bounded cells");
-}
+void native_colour_image_init(const uint8_t*, uint32_t);
+CmdUnion* native_colour_decode(uint32_t);
+/* Every common colour animation is decoded generically (command_native.c);
+ * an overlay applied with any row runs its original script. */
 static void native_colour_prepare(const uint8_t* body,unsigned size,unsigned table)
 {
-    if(table!=51652||table>size-128*8)native_fail("unsupported common colour table");
+    if(table>size-128*8)native_fail("unsupported common colour table");
+    native_colour_image_init(body,size);
     for(unsigned i=0;i<128;++i){
         native_colour_rows[i].unk4=body[table+i*8+4];native_colour_rows[i].unk5=body[table+i*8+5];
-        if(i==65||i==68){
-            unsigned start=read_be32(body+table+i*8);
-            if(start!=(i==65?47836:47964)||native_colour_rows[i].unk4!=60||native_colour_rows[i].unk5!=1)native_fail("unsupported fighter colour graph");
-            native_colour_rows[i].unk=native_colour_script(body,size,start);
-        }
+        unsigned start=read_be32(body+table+i*8);
+        if(start)native_colour_rows[i].unk=(void*)native_colour_decode(start);
     }
 }
 

@@ -127,13 +127,6 @@ void HSD_Panic(const char* file, u32 line, const char* message)
     __assert(file, line, message);
 }
 
-/* The typed stage/fighter models have no live render objects. Preserve the
- * original null-object behavior while rejecting non-null render animation. */
-void HSD_RObjAddAnimAll(HSD_RObj* robj, HSD_RObjAnimJoint* anim)
-{
-    if (robj || anim) native_fail("unsupported stage RObj animation");
-}
-
 void HSD_DObjAddAnimAll(HSD_DObj* dobj, HSD_MatAnim* matanim,
                         HSD_ShapeAnimDObj* shapeanimdobj)
 {
@@ -212,18 +205,27 @@ void native_proc_trace_emit(void){if(proc_completed!=proc_event_count)native_fai
 /* Read-only, selected gameplay diagnostics. No lazy matrix evaluation here. */
 #include <melee/ft/fighter.h>
 #include <melee/ft/types.h>
-static void* diagnostic_callbacks[3];
+static void* diagnostic_callbacks[5];
 void native_diagnostic_bind(void* anim,void* collpos,void* resolve)
 {diagnostic_callbacks[0]=anim;diagnostic_callbacks[1]=collpos;diagnostic_callbacks[2]=resolve;}
+void native_diagnostic_bind_context(void* main,void* aux)
+{diagnostic_callbacks[3]=main;diagnostic_callbacks[4]=aux;}
 static unsigned diagnostic_first,diagnostic_last,diagnostic_mask,diagnostic_ordinal;
-static bool diagnostic_configured;
-static const char* diagnostic_callback;
+static bool diagnostic_configured,diagnostic_effect_context;
+/* Enclosing hooked calls, innermost last, as the capture runner tracks them. */
+static const char* diagnostic_stack[16];
+static unsigned diagnostic_depth;
+static void diagnostic_push(const char* symbol)
+{if(diagnostic_depth==16)native_fail("diagnostic context stack exhausted");diagnostic_stack[diagnostic_depth++]=symbol;}
+static void diagnostic_pop(const char* symbol)
+{if(!diagnostic_depth||diagnostic_stack[diagnostic_depth-1]!=symbol)native_fail("unbalanced diagnostic context");--diagnostic_depth;}
 static void diagnostic_config(void)
 {
     if(diagnostic_configured)return;
     diagnostic_configured=true;
     const char* window=getenv("BTT_DIAGNOSTIC_WINDOW");
     const char* mask=getenv("BTT_DIAGNOSTIC_MASK");
+    diagnostic_effect_context=getenv("BTT_DIAGNOSTIC_CONTEXT")!=NULL;
     if(!window&&!mask)return;
     char extra;
     if(!window||!mask||sscanf(window,"%u:%u%c",&diagnostic_first,&diagnostic_last,&extra)!=2||
@@ -247,15 +249,29 @@ static void diagnostic_floats(const f32* values,unsigned count)
     for(unsigned i=0;i<count;++i){u32 bits;memcpy(&bits,&values[i],4);printf("%s\"%08x\"",i?",":"",bits);}
     printf("]");
 }
+/* Effects profile: effect passes bracket the RNG draws they enclose. */
+void native_diagnostic_context(const char* symbol,bool after)
+{
+    diagnostic_config();
+    if(!diagnostic_effect_context)return;
+    if(after)diagnostic_pop(symbol);
+    if(diagnostic_active(1)){
+        diagnostic_header("callbacks",after?"exit":"entry",symbol);
+        printf(",\"entity\":\"context\"}\n");
+    }
+    if(!after)diagnostic_push(symbol);
+}
 void native_diagnostic_proc(HSD_GObj* gobj,void* callback,bool after)
 {
+    if(callback&&callback==diagnostic_callbacks[3]){native_diagnostic_context("efLib_particles_proc_main",after);return;}
+    if(callback&&callback==diagnostic_callbacks[4]){native_diagnostic_context("efLib_particles_proc_aux",after);return;}
     const char* symbol=callback==diagnostic_callbacks[0]?"Fighter_procAnim":
         callback==diagnostic_callbacks[1]?"Fighter_procCollPos":
         callback==diagnostic_callbacks[2]?"Fighter_procCollResolve":NULL;
     if(!symbol||!gobj||gobj->classifier!=4||gobj->p_link!=8)return;
     Fighter* fp=gobj->user_data;
     const char* phase=after?"exit":"entry";
-    if(!after)diagnostic_callback=symbol;
+    if(after)diagnostic_pop(symbol);
     if(diagnostic_active(1)){
         diagnostic_header("callbacks",phase,symbol);
         printf(",\"entity\":\"fighter:%u\",\"action\":%d}\n",fp->player_idx,fp->motion_id);
@@ -276,13 +292,15 @@ void native_diagnostic_proc(HSD_GObj* gobj,void* callback,bool after)
         printf(",\"translation\":");diagnostic_floats(&joint->translate.x,3);
         printf(",\"matrix\":");diagnostic_floats(&joint->mtx[0][0],12);puts("}");
     }
-    if(after)diagnostic_callback=NULL;
+    if(!after)diagnostic_push(symbol);
 }
-void native_diagnostic_rng(unsigned before,unsigned after,unsigned kind)
+void native_diagnostic_rng(unsigned before,unsigned after,unsigned kind,void* caller)
 {
     if(!diagnostic_active(8))return;
     diagnostic_header("rng","draw",kind==1?"HSD_Rand":"HSD_Randf");
     printf(",\"entity\":\"shared_rng\",\"seed_before\":%u,\"seed_after\":%u,\"value\":",before,after);
     if(kind==1)printf("%u",after>>16);else {f32 value=(f32)(after>>16)/65536;diagnostic_floats(&value,1);}
-    printf(",\"callback\":");if(diagnostic_callback)printf("\"%s\"",diagnostic_callback);else printf("null");puts("}");
+    printf(",\"callback\":");if(diagnostic_depth)printf("\"%s\"",diagnostic_stack[diagnostic_depth-1]);else printf("null");
+    /* Offset from a known host function; the harness names the caller. */
+    printf(",\"caller_offset\":%lld}\n",(long long)((intptr_t)caller-(intptr_t)(void*)native_diagnostic_rng));
 }

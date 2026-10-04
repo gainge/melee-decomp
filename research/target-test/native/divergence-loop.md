@@ -118,6 +118,15 @@ can be selected independently:
 - **RNG:** shared `HSD_Rand`/`HSD_Randf` seed transitions and return values; selected
   enclosing callback context when available.
 
+`--profile effects` (request `btt.diagnostic-request.v2`, runner `dtm-diagnostics-v2`)
+adds the effect passes as context: `efLib_particles_proc_main`/`_aux`,
+`hsd_8039EE24` (particle generator update) and `efAsync_QueueProcessDeferred`, as
+entry/exit events with entity `context`. Every RNG draw then also names its `caller`,
+the original function containing the draw's return address (from
+`config/GALE01/symbols.txt` for captures, from the executable's symbols for native
+runs, with GCC clone suffixes removed), and its `callback` is the innermost enclosing
+hook. The default `fighter` profile keeps the v1 request and runner unchanged.
+
 These are selected observations, not exhaustive callback, contact or skeleton
 coverage. Additional hook profiles need source/offset review and qualification.
 Fighter identities use player slots; joint identities use semantic paths. Raw
@@ -164,7 +173,7 @@ longer prefix passes and is reported as raisable; `raise` records it from a pass
 two-build report, or from one whose only failures are changed stops at unchanged
 floors. Raised entries record the measuring builds' source-tree identity. Floors are
 never lowered. The current floors are Pichu pichu11-95 through842 (complete terminal
-match), pichu21-90 through349 (effect-spawn guard on entering LandingAirLw at350) and
+match), pichu21-90 through565 (`lbVector_AngleXY` trap at566) and
 Mario through175 (`it_802B2560`, the cape article, at176).
 
 Build reports record the git revision plus `tree` (`build_identity.py`): whether the

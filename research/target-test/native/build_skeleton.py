@@ -1572,9 +1572,15 @@ def main():
     pika_types=pika_types.replace(numeric_state,'Item_GObj* x0;\n        s32 x4;')
     pika_types=re.sub(r'#include "([^\"]+)"',r'#include <melee/ft/kinds/ftPikachu/\1>',pika_types)
     (pika_include/'types.h').write_text('#line 1 "src/melee/ft/kinds/ftPikachu/types.h"\n'+pika_types)
+    placeholder=(ROOT/'libs/doldecomp/include/placeholder.h').read_text()
+    accurate='#define sqrtf_accurate(x) sqrtf(x)'
+    if placeholder.count(accurate)!=1:raise ValueError('original sqrtf_accurate alias changed')
+    (out/'host-include/placeholder.h').write_text('#line 1 "libs/doldecomp/include/placeholder.h"\n'
+        +placeholder.replace(accurate,'#define sqrtf_accurate(x) native_msl_sqrtf_accurate(x)'))
     from build_setup import generate_setup
     generate_setup(out)
     flags = ['-std=gnu11', '-DMELEE_NATIVE', '-include', str(HERE / 'host.h'),
+             '-include', str(HERE / 'msl_sqrt.h'),
              '-I'+str(out/'host-include'), '-Isrc', '-Isrc/melee/gm', '-Isrc/melee/mp',
              '-Isrc/melee/ft/kinds/ftCommon',
              '-Ilibs/dolphin/include', '-Ilibs/doldecomp/include',
@@ -1591,9 +1597,9 @@ def main():
     rng_text=rng_text.replace('#include "random.h"','#include <sysdolphin/baselib/random.h>')
     rng_text=rng_text.replace('*HSD_RandSeedPtr = *HSD_RandSeedPtr * 214013 + 2531011;', 'u32 diagnostic_before=*HSD_RandSeedPtr;\n    *HSD_RandSeedPtr = *HSD_RandSeedPtr * 214013 + 2531011;')
     rng_text=rng_text.replace('return *HSD_RandSeedPtr >> 0x10;',
-        'native_diagnostic_rng(diagnostic_before,*HSD_RandSeedPtr,1);native_rng_draw_record(*HSD_RandSeedPtr,1);\n    return *HSD_RandSeedPtr >> 0x10;',1)
+        'native_diagnostic_rng(diagnostic_before,*HSD_RandSeedPtr,1,__builtin_return_address(0));native_rng_draw_record(*HSD_RandSeedPtr,1);\n    return *HSD_RandSeedPtr >> 0x10;',1)
     rng_text=rng_text.replace('return (f32) (*HSD_RandSeedPtr >> 0x10) / (1 << 16);',
-        'native_diagnostic_rng(diagnostic_before,*HSD_RandSeedPtr,2);native_rng_draw_record(*HSD_RandSeedPtr,2);\n    return (f32) (*HSD_RandSeedPtr >> 0x10) / (1 << 16);',1)
+        'native_diagnostic_rng(diagnostic_before,*HSD_RandSeedPtr,2,__builtin_return_address(0));native_rng_draw_record(*HSD_RandSeedPtr,2);\n    return (f32) (*HSD_RandSeedPtr >> 0x10) / (1 << 16);',1)
     rng_host=out/'random.c'
     rng_host.write_text(f'#line 1 "{rng_source}"\n'+rng_text)
     tick_sources,_=generate_tick(ROOT,out,scene_helper,mode_helper,scene_course,scene_stage)

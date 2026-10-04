@@ -225,3 +225,132 @@ void native_script_image_survey(unsigned starts[64], uint32_t* pointers,
             pointers[(*pointer_count)++] = 4 * i;  /* word offset; value read by the test */
     }
 }
+
+/* Colour-overlay scripts (PlCo colour animations) share the command cell
+ * format: opcodes 0..9 are the common commands, 21..23 forward to fighter
+ * commands 10 (effect), 17 (sound) and 57, and 10..20 are colour/light
+ * commands read through union ColorOverlay_x8_t. */
+static const uint8_t* colour_body;
+static uint32_t colour_size;
+static CmdUnion* colour_cells;
+static uint8_t* colour_roles;
+static Field colour_fields[3][MAX_FIELDS];
+static unsigned char colour_field_count[3];
+enum { COLOUR_UNK, COLOUR_ROT1, COLOUR_ROT2 };
+
+static void colour_field(unsigned layout, const union ColorOverlay_x8_t* probe)
+{
+    uint32_t mask;
+    memcpy(&mask, probe, 4);
+    if (!mask) native_fail("invalid colour command field");
+    colour_fields[layout][colour_field_count[layout]++] =
+        (Field) {(unsigned char) __builtin_ctz(mask), (unsigned char) __builtin_popcount(mask)};
+}
+
+static void colour_layout_init(void)
+{
+    union ColorOverlay_x8_t u;
+#define COLOUR_FIELD(layout, member) do { memset(&u, 0, sizeof u); u.member = -1; colour_field(layout, &u); } while (0)
+    COLOUR_FIELD(COLOUR_UNK, unk.unk); COLOUR_FIELD(COLOUR_UNK, unk.timer);
+    COLOUR_FIELD(COLOUR_ROT1, light_rot1.unk); COLOUR_FIELD(COLOUR_ROT1, light_rot1.x);
+    COLOUR_FIELD(COLOUR_ROT1, light_rot1.yz);
+    /* The dispatcher reads the opcode through unk.unk; light_rot2's first six
+     * single-bit fields alias those opcode bits, so take the 6-bit field. */
+    COLOUR_FIELD(COLOUR_ROT2, unk.unk); COLOUR_FIELD(COLOUR_ROT2, light_rot2.light_enable); COLOUR_FIELD(COLOUR_ROT2, light_rot2.x0_7);
+    COLOUR_FIELD(COLOUR_ROT2, light_rot2.x); COLOUR_FIELD(COLOUR_ROT2, light_rot2.yz);
+#undef COLOUR_FIELD
+}
+
+static void colour_convert(unsigned layout, uint32_t word, CmdUnion* cell)
+{
+    uint32_t host = 0;
+    for (unsigned i = 0; i < colour_field_count[layout]; ++i) {
+        Field f = colour_fields[layout][i];
+        uint32_t mask = f.width == 32 ? UINT32_MAX : (1u << f.width) - 1u;
+        host |= ((word >> (32u - f.shift - f.width)) & mask) << f.shift;
+    }
+    memcpy(cell, &host, 4);
+    memcpy((uint8_t*) cell + 4, &word, 4);
+}
+
+/* lb_013B.c handlers: words consumed and the layout of each word
+ * ('u' timer/opcode, '1'/'2' light rotation, 'c' GXColor bytes, '-' opcode only). */
+static const char* const colour_words[11] = {
+    "-", "u", "-", "2c", "-c", "uc", "1", "-", "-c", "uc", "-"};
+
+void native_colour_image_init(const uint8_t* body, uint32_t size)
+{
+    if (!layout_ready) {
+        native_command_layout_init();
+        layout_ready = true;
+    }
+    if (!body || !size || colour_body) native_fail("invalid colour script image");
+    colour_layout_init();
+    colour_cells = calloc(size / 4, sizeof(CmdUnion));
+    colour_roles = calloc(size / 4, 1);
+    if (!colour_cells || !colour_roles) native_fail("colour script image allocation failed");
+    colour_body = body;
+    colour_size = size & ~3u;
+}
+
+CmdUnion* native_colour_decode(uint32_t offset)
+{
+    uint32_t stack[256];
+    unsigned depth = 0;
+    if (!colour_body) native_fail("colour script image not initialized");
+    stack[depth++] = offset;
+    while (depth) {
+        uint32_t at = stack[--depth];
+        for (;;) {
+            if (at % 4 || at > colour_size - 4) native_fail("colour command outside archive");
+            uint32_t index = at / 4;
+            if (colour_roles[index] == ROLE_START) break;
+            if (colour_roles[index] != ROLE_NONE) native_fail("colour command overlaps another command");
+            uint32_t word = be32(colour_body + at);
+            unsigned op = word >> 26, length;
+            const char* words = NULL;
+            if (op < 10 || op == 21 || op == 22 || op == 23) {
+                unsigned command = op < 10 ? op : op == 21 ? 10 : op == 22 ? 17 : 57;
+                length = execution_length(command, word);
+                if (length > (colour_size - at) / 4) native_fail("colour command truncated");
+                for (unsigned k = 0; k < length; ++k) {
+                    if (colour_roles[index + k] != ROLE_NONE) native_fail("colour command overlaps another command");
+                    uint32_t value = be32(colour_body + at + 4 * k);
+                    if (pointer_word[command][k]) {
+                        colour_roles[index + k] = ROLE_POINTER;
+                        if (!value) { colour_cells[index + k].Command_07.ptr = NULL; continue; }
+                        if (value % 4 || value > colour_size - 4) native_fail("colour command target outside archive");
+                        colour_cells[index + k].Command_07.ptr = &colour_cells[value / 4];
+                        if (depth == sizeof(stack) / sizeof(*stack)) native_fail("colour command graph too deep");
+                        stack[depth++] = value;
+                    } else {
+                        convert(command, k, value, &colour_cells[index + k]);
+                        colour_roles[index + k] = k ? ROLE_DATA : ROLE_START;
+                    }
+                }
+            } else if (op <= 20) {
+                words = colour_words[op - 10];
+                length = (unsigned) strlen(words);
+                if (length > (colour_size - at) / 4) native_fail("colour command truncated");
+                for (unsigned k = 0; k < length; ++k) {
+                    if (colour_roles[index + k] != ROLE_NONE) native_fail("colour command overlaps another command");
+                    uint32_t value = be32(colour_body + at + 4 * k);
+                    CmdUnion* cell = &colour_cells[index + k];
+                    switch (words[k]) {
+                    case 'c': memcpy(cell, colour_body + at + 4 * k, 4); memcpy((uint8_t*) cell + 4, &value, 4); break;
+                    case '1': colour_convert(COLOUR_ROT1, value, cell); break;
+                    case '2': colour_convert(COLOUR_ROT2, value, cell); break;
+                    default: colour_convert(COLOUR_UNK, words[k] == 'u' ? value : value & 0xfc000000u, cell); break;
+                    }
+                    colour_roles[index + k] = k ? ROLE_DATA : ROLE_START;
+                }
+            } else {
+                native_fail("unsupported colour script opcode");
+            }
+            /* End, return, goto and lb_80013BB0 (10) stop this path. */
+            if (op == 0 || op == 6 || op == 7 || op == 10) break;
+            at += 4 * length;
+        }
+    }
+    return &colour_cells[offset / 4];
+}
