@@ -33,6 +33,7 @@ int main(void){
 
 def compile_commands(out, sanitized=False):
     """Original rotation/dirty-flag code with the original math routing (numeric_audit.py)."""
+    import fma_contraction
     import math_runtime
     from dtm_intake import ROOT
     from sdk_math import definition
@@ -53,7 +54,7 @@ def compile_commands(out, sanitized=False):
                '-I' + str(ROOT / 'libs/doldecomp/include'), '-O1' if sanitized else '-O2']
     if sanitized:
         command += ['-fsanitize=address,undefined', '-fno-sanitize-recover=all', '-fno-pie', '-no-pie']
-    return [command + [str(code), '-o', str(out / 'rotation')]]
+    return [fma_contraction.prepare(command + [str(code), '-o', str(out / 'rotation')], out)]
 
 
 class Iteration(unittest.TestCase):

@@ -9,6 +9,7 @@ import re
 import shutil
 import subprocess
 
+import fma_contraction
 import math_runtime
 
 HERE = Path(__file__).resolve().parent
@@ -40,7 +41,7 @@ def compile_commands(out, sanitize=False):
     out = Path(out)
     out.mkdir(parents=True, exist_ok=True)
     flags = compile_flags(out, sanitize)
-    return [['gcc', *flags, '-c', source, '-o', str(out / (Path(source).stem + '.o'))]
+    return [fma_contraction.prepare(['gcc', *flags, '-c', source, '-o', str(out / (Path(source).stem + '.o'))], out)
             for source in ENGINE + math_runtime.sources(out) + PROBES]
 
 
@@ -66,7 +67,7 @@ def main():
 
     def compile_source(source):
         obj = out / (Path(source).stem + '.o')
-        return source, obj, run([cc, *flags, '-c', source, '-o', obj])
+        return source, obj, run(fma_contraction.prepare([cc, *flags, '-c', str(source), '-o', str(obj)], out))
 
     engine = ENGINE + math_runtime.sources(out)
     with ThreadPoolExecutor(max_workers=4) as pool:

@@ -1573,6 +1573,7 @@ def main():
     pika_types=re.sub(r'#include "([^\"]+)"',r'#include <melee/ft/kinds/ftPikachu/\1>',pika_types)
     (pika_include/'types.h').write_text('#line 1 "src/melee/ft/kinds/ftPikachu/types.h"\n'+pika_types)
     import math_runtime
+    import fma_contraction
     from build_setup import generate_setup
     generate_setup(out)
     flags = ['-std=gnu11', '-DMELEE_NATIVE', '-include', str(HERE / 'host.h'),
@@ -1673,7 +1674,8 @@ def main():
                        if source.endswith('/ftwaitanim.c') else [])
         if source in unit_sources:
             local_flags += whole_units.CAST_ERRORS
-        return source, obj, run([cc, *flags, *local_flags, '-c', source, '-o', obj])
+        command = fma_contraction.prepare([cc, *flags, *local_flags, '-c', str(source), '-o', str(obj)], out)
+        return source, obj, run(command)
 
     from build_commands import generate as generate_commands
     command_sources, _ = generate_commands(out)

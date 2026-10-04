@@ -138,16 +138,16 @@ def classify(ins):
     profile = Counter()
     for i, (op, args, target) in enumerate(ins):
         if FUSED.match(op):
-            profile['fused'] += 1
+            profile['fused' if op.endswith('s') else 'fused_double'] += 1
         elif PAIRED_FUSED.match(op):
             profile['paired_fused'] += 1
         elif op == 'frsqrte':
             if _newton(ins, i, 3, False):
                 profile['msl_sqrtf'] += 1
-                profile['fused'] -= 3
+                profile['fused_double'] -= 3
             elif _newton(ins, i, 4, False):
                 profile['msl_sqrtf_accurate'] += 1
-                profile['fused'] -= 4
+                profile['fused_double'] -= 4
             else:
                 # Hand-written refinements keep their own fused steps.
                 profile['estimate'] += 1
@@ -162,27 +162,37 @@ def classify(ins):
 
 # ---- native preprocessed text -----------------------------------------------
 
-def preprocess(command):
-    """Rerun a recorded compile command as a preprocessor-only invocation."""
-    args = list(command)
-    keep = []
-    skip = False
-    for arg in args:
+def preprocessor_args(command):
+    """A recorded compile command without its compile, output and diagnostic flags."""
+    keep, skip = [], False
+    for arg in command:
         if skip:
             skip = False
             continue
-        if arg in ('-c', '-g') or arg.startswith('-fsanitize') or arg.startswith('-W'):
+        if arg in ('-c', '-g', '-MMD') or arg.startswith(('-fsanitize', '-W', '-l')):
             continue
         if arg in ('-o', '-MF'):
             skip = True
             continue
-        if arg == '-MMD':
-            continue
         keep.append(arg)
-    result = subprocess.run(keep + ['-E'], cwd=ROOT, capture_output=True, text=True)
-    if result.returncode:
-        raise RuntimeError(f'preprocessing failed: {" ".join(keep)}\n{result.stderr[-2000:]}')
-    return result.stdout
+    return keep
+
+
+def preprocess(command):
+    """Rerun a recorded compile command as a preprocessor-only invocation.
+
+    Already-preprocessed `.i` inputs (contracted copies) are read as they are.
+    """
+    keep = preprocessor_args(command)
+    done = [arg for arg in keep[1:] if arg.endswith('.i')]
+    keep = [arg for arg in keep if not arg.endswith('.i')]
+    parts = [Path(path if Path(path).is_absolute() else ROOT / path).read_text() for path in done]
+    if any(arg.endswith('.c') for arg in keep):
+        result = subprocess.run(keep + ['-E'], cwd=ROOT, capture_output=True, text=True)
+        if result.returncode:
+            raise RuntimeError(f'preprocessing failed: {" ".join(keep)}\n{result.stderr[-2000:]}')
+        parts.append(result.stdout)
+    return '\n'.join(parts)
 
 
 _marker = re.compile(r'^# (\d+) "([^"]+)"[^\n]*$', re.M)
@@ -220,7 +230,8 @@ def functions(text):
 
 def native_profile(body):
     profile = Counter()
-    profile['fused'] = len(re.findall(r'(?<![\w.>])fmaf?\s*\(', body))
+    profile['fused'] = len(re.findall(r'(?<![\w.>])fmaf\s*\(', body))
+    profile['fused_double'] = len(re.findall(r'(?<![\w.>])fma\s*\(', body))
     for m in _ident_call.finditer(body):
         name = m[1]
         if name in ROUTED:
@@ -270,7 +281,7 @@ def total(name, body, by_name, original, obj, memo, stack=()):
     return profile
 
 
-def audit(groups, jobs=8):
+def audit(groups, jobs=8, examined=None):
     """Findings for every original function compiled by `groups` ({label: [command]}).
 
     A function compiled in several units of one group is audited once; the same
@@ -294,6 +305,8 @@ def audit(groups, jobs=8):
             if name not in original or (label, origin, name) in seen:
                 continue  # inlined helpers are counted in their callers
             seen.add((label, origin, name))
+            if examined is not None:
+                examined.add((origin, name))
             native = total(native_name, body, by_name, original, obj, {})
             expected = classify(original[name])
             keys = (set(expected) | set(native)) - {'paired_fused'}

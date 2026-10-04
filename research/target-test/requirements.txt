@@ -1,2 +1,4 @@
-# Build orchestration only. Research scripts otherwise use Python's stdlib.
+# Build orchestration and the native FMA contraction rewriter (libclang typed AST).
+# Research scripts otherwise use Python's stdlib.
 ninja==1.13.2
+libclang==18.1.1

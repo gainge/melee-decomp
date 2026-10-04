@@ -14,6 +14,7 @@ from dtm_intake import ROOT, artifact, write_bundle, require
 
 def compile_commands(output, sanitize=False):
     """The probe build, with the original math routing (numeric_audit.py audits it)."""
+    import fma_contraction
     import math_runtime
     native = ROOT / 'research/target-test/native'
     output = Path(output)
@@ -29,7 +30,7 @@ def compile_commands(output, sanitize=False):
     if sanitize:
         command += ['-fsanitize=address,undefined', '-fno-sanitize-recover=all',
                     '-fno-omit-frame-pointer', '-fno-pie', '-no-pie']
-    return [command]
+    return [fma_contraction.prepare(command, output)]
 
 
 def check(capture_path, output, sanitize=False):

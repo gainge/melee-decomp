@@ -87,7 +87,8 @@ def compiler_cache(run, compiler):
         result['cache_hit'] = False
         if result['returncode'] == 0:
             inputs = [s for s in command[1:] if Path(s).is_file() and Path(s) != output]
-            if '-MMD' in actual:
+            # A preprocessed .i input (contracted copy) has no header dependencies.
+            if '-MMD' in actual and depfile.is_file():
                 deps = depfile.read_text().replace('\\\n', ' ').split(':', 1)[1]
                 inputs += shlex.split(deps)
             manifest.write_text(json.dumps(dict(key=signature, inputs={str(Path(p).resolve()):build_digest(p) for p in inputs}, output=digest(output))))

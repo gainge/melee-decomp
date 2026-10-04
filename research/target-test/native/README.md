@@ -295,6 +295,7 @@ Design rules:
 | `replay.py`, `target_search.py` | Older bounded input-prefix (140) and B90/noB target (150) wrappers |
 | `course_fixtures.py` | Pinned retained fixtures for course API qualification |
 | `numeric_math.py`, `sdk_math.py`, `platform_numeric.py` | Proved MSL trig, FMA order and SDK matrix/vector operations; moving-platform numeric snapshots |
+| `fma_contraction.py`, `fma_sites.py` | Site-verified MWCC contraction of compiled copies (`coverage/fma-contraction.json`); original fused-instruction operand data flow |
 | `math_runtime.py`, `numeric_audit.py` | Original math routing shared by every compile of original source; per-function numeric audit against `build/GALE01/obj` and `coverage/numeric-allowlist.json` |
 | `test_*.py` | Verifiers listed above |
 

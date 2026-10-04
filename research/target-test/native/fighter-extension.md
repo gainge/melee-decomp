@@ -171,11 +171,29 @@ handlers compile whole from `ftaction.c` and `lbcommand.c`.
 ## Floating-point fidelity
 
 The host compiles with `-ffp-contract=off`, but MWCC contracts `a*b + c` into
-`fmadds`/`fmsubs`. Every fused instruction in the original object becomes a
-registered `fmaf` patch on its source expression, and `numeric_audit.py` checks the
-per-function counts. Counts cannot show operand order: when an expression has two
-products, the sites checked so far fuse the left product onto the rounded right one; check
-the disassembly.
+`fmadds`/`fmsubs`. Each original fused instruction becomes an `fmaf`/`fma` on its
+source expression. Hand-written cases are registered patches; the rest come from
+`fma_contraction.py`.
+
+`fma_contraction.py` rewrites the preprocessed unit, so macro bodies and header
+inline helpers are covered, using libclang's typed AST
+(`research/target-test/requirements.txt`). The rule is `P+Q`, `Q+P`, `P-Q`, `Q-P`,
+`X+=P` and `X-=P` with a floating product `P`. When both operands are products, the
+left product is fused. The add's type picks `fmaf` or `fma`. The build compiles a
+contracted `.i` copy of each unit, and `src/` is unchanged. Only definitions in
+`coverage/fma-contraction.json` are rewritten.
+
+`fma_contraction.py derive` builds that list. `fma_sites.py` traces each original
+fused instruction's operand data flow: constants from read-only sections, field
+offsets, stack spills and integer conversions. Every rewritten site, including those
+from inlined helpers, must pair with a distinct original instruction of the same
+kind and precision whose operands fit. A two-product site where the other product
+also fits is ambiguous and stays debt (`debt-fused-ambiguous`; `--accept-ambiguous`
+would record it as `rule-inferred`). Original code often leaves an eligible sum
+unfused, so a definition owning an unmatched site is not rewritten.
+
+Each listed definition carries a digest of its preprocessed body. A changed body
+fails the build until the list is re-derived.
 
 MWCC expands MSL's `extern inline sqrtf` inline everywhere (`frsqrte`, three double
 Newton steps, `frsp`), and the out-of-line weak `sqrtf__Ff` has the same body.
@@ -208,7 +226,8 @@ registered fails the test.
 function). Each entry pins the exact original-versus-native counts and names a
 documented class. Verified-equivalent classes cover count-only artifacts: the MSL
 trig reduction loop and the bit-checked `PSVECNormalize` emulation. Debt classes
-cover unpatched fused multiply-adds, unmodeled SDK paired-single C alternatives,
+cover unpatched fused multiply-adds (ambiguous two-product sites separately), unmodeled
+SDK paired-single C alternatives,
 paired-single emulations without a bit oracle (`PSMTXConcat`, `PSMTXMultVec`),
 `PSVECMag`'s host square root, hand-written `__frsqrte` refinements
 (placeholder `__frsqrte` is an exact `1/sqrt`), and host `fmodf`/`powf`. A new or

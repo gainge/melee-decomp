@@ -47,6 +47,7 @@ int main(int argc,char** argv){
 
 def compile_commands(out, sanitize=False):
     """The PSVECNormalize probe, with the original math routing (audited by numeric_audit.py)."""
+    import fma_contraction
     import math_runtime
     root = Path(__file__).resolve().parents[3]
     out = Path(out)
@@ -61,7 +62,7 @@ def compile_commands(out, sanitize=False):
                *math_runtime.sources(out), str(driver), '-Wl,--gc-sections', '-lm', '-o', str(out / 'normalize')]
     if sanitize:
         command += ['-fsanitize=address,undefined', '-fno-sanitize-recover=all', '-fno-omit-frame-pointer', '-fno-pie', '-no-pie']
-    return [command]
+    return [fma_contraction.prepare(command, out)]
 
 
 def main():

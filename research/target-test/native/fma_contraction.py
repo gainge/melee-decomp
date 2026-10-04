@@ -1,0 +1,617 @@
+#!/usr/bin/env python3
+"""Apply MWCC's floating-point contraction to compiled copies of original source.
+
+MWCC contracts a floating multiply feeding an add or subtract into one fused
+instruction. The host compiles with -ffp-contract=off, so each such site must be
+an explicit fmaf/fma. The rule, on the typed libclang AST of the preprocessed
+unit (so macro bodies and header inline helpers are covered):
+
+  P + Q -> fma(P.a, P.b, Q)       Q + P -> fma(P.a, P.b, Q)   (left product first)
+  P - Q -> fma(P.a, P.b, -(Q))    Q - P -> fma(-(P.a), P.b, Q)
+  X += P -> X = fma(P.a, P.b, X)  X -= P -> X = fma(-(P.a), P.b, X)
+
+P is a floating `*` seen through parentheses and implicit conversions. The add's
+type selects fmaf (float) or fma (double). Only the functions listed in
+coverage/fma-contraction.json are rewritten; `derive` selects them by checking
+every rewritten function against the original object with numeric_audit.py.
+src/ stays untouched: the build compiles a contracted `.i` copy instead.
+"""
+import argparse
+import bisect
+import json
+import os
+from pathlib import Path
+import re
+import subprocess
+import sys
+
+HERE = Path(__file__).resolve().parent
+ROOT = HERE.parents[2]
+LIST = HERE / 'coverage/fma-contraction.json'
+_MARKER = re.compile(rb'^# (\d+) "([^"]+)"', re.M)
+
+_ci = None
+
+
+def clang():
+    global _ci
+    if _ci is None:
+        import clang.cindex as ci
+        _ci = ci
+    return _ci
+
+
+def _sources(command):
+    """Original-source .c inputs of a recorded command."""
+    if '-c' in command:
+        return [command[command.index('-c') + 1]]
+    return [arg for arg in command if arg.endswith('.c')]
+
+
+def preprocessed(command, source):
+    """gcc -E of one source under a recorded command's flags."""
+    import numeric_audit
+    args = [a for a in numeric_audit.preprocessor_args(command) if not a.endswith(('.c', '.i'))]
+    result = subprocess.run(args + [source, '-E'], cwd=ROOT, capture_output=True)
+    if result.returncode:
+        raise RuntimeError(f'preprocessing failed for {source}: {result.stderr.decode()[-1500:]}')
+    return result.stdout
+
+
+class Unit:
+    """One preprocessed translation unit and its contraction sites per function."""
+
+    def __init__(self, data, name='unit.i'):
+        ci = clang()
+        self.data = data
+        self.name = name
+        self.tu = ci.Index.create().parse(
+            name, args=['-x', 'cpp-output', '-std=gnu11', '-Wno-everything', '-ferror-limit=0'],
+            unsaved_files=[(name, data.decode('utf-8', 'replace'))])
+        # Clang recovers from glibc's gcc-only types (_Float128) in system
+        # declarations; a function whose own body has an error is not rewritten.
+        errors = [d.location.offset for d in self.tu.diagnostics if d.severity >= ci.Diagnostic.Error]
+        if any(d.severity >= ci.Diagnostic.Fatal for d in self.tu.diagnostics):
+            raise RuntimeError(f'{name}: fatal parse error')
+        markers = [(data.count(b'\n', 0, m.start()) + 2, int(m[1]), m[2].decode()) for m in _MARKER.finditer(data)]
+        lines = [line for line, _, _ in markers]
+        self.functions = {}  # (origin, name) -> (cursor, [site], [problem])
+        for cursor in self.tu.cursor.get_children():
+            if cursor.kind == ci.CursorKind.FUNCTION_DECL and cursor.is_definition():
+                k = bisect.bisect_right(lines, cursor.location.line) - 1
+                origin = markers[k][2] if k >= 0 else name
+                sites, problems = [], []
+                start, end = self._span(cursor)
+                if any(start <= offset <= end for offset in errors):
+                    problems.append('parse error in function body')
+                else:
+                    self._collect(cursor, sites, problems)
+                self.functions[(origin, cursor.spelling)] = (cursor, sites, problems)
+
+    # -- AST helpers --
+    def _span(self, node):
+        return node.extent.start.offset, node.extent.end.offset
+
+    def _faithful(self, node):
+        start, end = self._span(node)
+        tokens = ''.join(t.spelling for t in node.get_tokens())
+        return re.sub(rb'\s', b'', self.data[start:end]).decode('utf-8', 'replace') == tokens
+
+    def _strip(self, node):
+        ci = clang()
+        while node.kind in (ci.CursorKind.UNEXPOSED_EXPR, ci.CursorKind.PAREN_EXPR):
+            children = list(node.get_children())
+            if len(children) != 1:
+                break
+            node = children[0]
+        return node
+
+    def _operator(self, node):
+        children = list(node.get_children())
+        if len(children) != 2:
+            return None
+        end = children[0].extent.end.offset
+        for token in node.get_tokens():
+            if token.extent.start.offset >= end:
+                return token.spelling
+        return None
+
+    def _floating(self, node):
+        ci = clang()
+        return node.type.get_canonical().kind in (ci.TypeKind.FLOAT, ci.TypeKind.DOUBLE)
+
+    def _product(self, node):
+        ci = clang()
+        inner = self._strip(node)
+        if (inner.kind == ci.CursorKind.BINARY_OPERATOR and self._floating(inner)
+                and self._operator(inner) == '*'):
+            return inner
+        return None
+
+    def _collect(self, node, sites, problems):
+        ci = clang()
+        for child in node.get_children():
+            self._collect(child, sites, problems)
+        if node.kind not in (ci.CursorKind.BINARY_OPERATOR, ci.CursorKind.COMPOUND_ASSIGNMENT_OPERATOR):
+            return
+        if not self._floating(node):
+            return
+        op = self._operator(node)
+        if op not in ('+', '-', '+=', '-='):
+            return
+        left, right = list(node.get_children())
+        if op in ('+=', '-='):
+            product, addend, form = self._product(right), left, 'assign' + op[0]
+            if product is None:
+                return
+            if any(t.spelling in ('++', '--', '(', '=') for t in left.get_tokens()):
+                problems.append('compound target with side effects')
+                return
+        else:
+            pl, pr = self._product(left), self._product(right)
+            if pl is not None:
+                product, addend, form = pl, right, 'left' + op
+            elif pr is not None:
+                product, addend, form = pr, left, 'right' + op
+            else:
+                return
+        if not all(self._faithful(n) for n in (node, product, addend, *product.get_children())):
+            problems.append('site text does not match its tokens')
+            return
+        double = node.type.get_canonical().kind == ci.TypeKind.DOUBLE
+        sites.append((node, product, addend, form, double))
+
+    def digest(self, key):
+        """Whitespace-insensitive digest of one function's preprocessed definition."""
+        import hashlib
+        start, end = self._span(self.functions[key][0])
+        return hashlib.sha256(re.sub(rb'\s+', b' ', self.data[start:end])).hexdigest()[:16]
+
+    # -- operand trees for site-level verification (fma_sites.py) --
+    KIND = {'left+': 'madd', 'right+': 'madd', 'assign+': 'madd', 'left-': 'msub',
+            'right-': 'nmsub', 'assign-': 'nmsub'}
+    NEGATED = {'madd': 'nmadd', 'nmadd': 'madd', 'msub': 'nmsub', 'nmsub': 'msub'}
+
+    def _literal(self, node):
+        text = ''.join(t.spelling for t in node.get_tokens())
+        try:
+            return float(text.rstrip('fFlL')) if node.kind == clang().CursorKind.FLOATING_LITERAL \
+                else float(int(text.rstrip('uUlL'), 0))
+        except ValueError:
+            return None
+
+    def _manual(self, node):
+        """(kind, double, a, b, c nodes) for an explicit fmaf/fma call."""
+        ci = clang()
+        if node.kind != ci.CursorKind.CALL_EXPR or node.spelling not in ('fmaf', 'fma'):
+            return None
+        args = [self._strip(a) for a in node.get_arguments()]
+        if len(args) != 3:
+            return None
+        a, b, c = args
+        kind = 'madd'
+        if self._unary_minus(c) is not None:
+            kind, c = 'msub', self._unary_minus(c)
+        elif self._unary_minus(a) is not None:
+            kind, a = 'nmsub', self._unary_minus(a)
+        return kind, node.spelling == 'fma', a, b, c
+
+    def _unary_minus(self, node):
+        ci = clang()
+        node = self._strip(node)
+        if node.kind == ci.CursorKind.UNARY_OPERATOR:
+            tokens = list(node.get_tokens())
+            if tokens and tokens[0].spelling == '-':
+                return self._strip(next(node.get_children()))
+        return None
+
+    SAFE = None
+
+    def _guest_safe(self, type_, before=None):
+        """Host offsets equal guest offsets: no pointer, long or bitfield up to `before` bits."""
+        ci = clang()
+        if Unit.SAFE is None:
+            k = ci.TypeKind
+            Unit.SAFE = {k.FLOAT, k.DOUBLE, k.INT, k.UINT, k.SHORT, k.USHORT, k.CHAR_S, k.CHAR_U,
+                         k.SCHAR, k.UCHAR, k.BOOL, k.ENUM, k.LONGLONG, k.ULONGLONG}
+        type_ = type_.get_canonical()
+        if type_.kind in Unit.SAFE:
+            return True
+        if type_.kind == ci.TypeKind.CONSTANTARRAY:
+            return self._guest_safe(type_.element_type)
+        if type_.kind != ci.TypeKind.RECORD:
+            return False
+        for field in type_.get_fields():
+            offset = type_.get_offset(field.spelling)
+            if before is not None and offset >= before:
+                continue
+            if field.is_bitfield() or not self._guest_safe(field.type):
+                return False
+        return True
+
+    def _offset(self, node):
+        """Guest byte offset of a field or constant-index element from its base pointer."""
+        ci = clang()
+        node = self._strip(node)
+        if node.kind == ci.CursorKind.MEMBER_REF_EXPR:
+            field = node.referenced
+            if field is None or field.kind != ci.CursorKind.FIELD_DECL:
+                return None
+            record = field.semantic_parent.type
+            bits = record.get_canonical().get_offset(field.spelling)
+            if bits < 0 or not self._guest_safe(record, bits):
+                return None
+            base = list(node.get_children())
+            arrow = any(tok.spelling == '->' for tok in node.get_tokens())
+            if arrow or not base:
+                return bits // 8
+            inner = self._offset(base[0])
+            if inner is None and self._strip(base[0]).kind == ci.CursorKind.DECL_REF_EXPR:
+                inner = 0
+            return None if inner is None else inner + bits // 8
+        if node.kind == ci.CursorKind.ARRAY_SUBSCRIPT_EXPR:
+            base, index = list(node.get_children())
+            index = self._strip(index)
+            if index.kind != ci.CursorKind.INTEGER_LITERAL or not self._guest_safe(node.type):
+                return None
+            size = node.type.get_size()
+            value = self._literal(index)
+            if size <= 0 or value is None:
+                return None
+            stripped = self._strip(base)
+            if stripped.kind in (ci.CursorKind.MEMBER_REF_EXPR, ci.CursorKind.ARRAY_SUBSCRIPT_EXPR):
+                inner = self._offset(stripped)
+                if inner is None:
+                    return None
+            else:
+                inner = 0
+            return inner + int(value) * size
+        return None
+
+    def tree(self, node, sites):
+        """Symbolic operand tree; `sites` maps site spans to their contraction."""
+        ci = clang()
+        node = self._strip(node)
+        span = self._span(node)
+        if span in sites:
+            _, product, addend, form, _ = sites[span]
+            a, b = product.get_children()
+            return ('fused', self.KIND[form], self.tree(a, sites), self.tree(b, sites), self.tree(addend, sites))
+        manual = self._manual(node)
+        if manual:
+            kind, _, a, b, c = manual
+            return ('fused', kind, self.tree(a, sites), self.tree(b, sites), self.tree(c, sites))
+        negated = self._unary_minus(node)
+        if negated is not None:
+            inner = self.tree(negated, sites)
+            if inner[0] == 'fused':
+                return ('fused', self.NEGATED[inner[1]], *inner[2:])
+            if inner[0] == 'const':
+                return ('const', -inner[1])
+            return ('neg', inner)
+        if node.kind in (ci.CursorKind.FLOATING_LITERAL, ci.CursorKind.INTEGER_LITERAL):
+            value = self._literal(node)
+            return ('const', value) if value is not None else ('?', 'literal')
+        if node.kind == ci.CursorKind.CSTYLE_CAST_EXPR:
+            child = list(node.get_children())[-1]
+            inner = self._strip(child)
+            if inner.kind in (ci.CursorKind.FLOATING_LITERAL, ci.CursorKind.INTEGER_LITERAL) or self._floating(inner):
+                return self.tree(inner, sites)
+            return ('?', 'conversion')
+        if node.kind == ci.CursorKind.BINARY_OPERATOR and self._floating(node):
+            op = {'*': 'mul', '+': 'add', '-': 'sub', '/': 'div'}.get(self._operator(node))
+            if op:
+                left, right = node.get_children()
+                return (op, self.tree(left, sites), self.tree(right, sites))
+        if not self._floating(node) and node.kind not in (ci.CursorKind.FLOATING_LITERAL,):
+            return ('?', 'integer')
+        if node.kind in (ci.CursorKind.MEMBER_REF_EXPR, ci.CursorKind.ARRAY_SUBSCRIPT_EXPR):
+            offset = self._offset(node)
+            if offset is not None:
+                return ('mem', offset)
+        return ('?', 'value')
+
+    def site_list(self, key, chosen, helpers, used=None, depth=0):
+        """Verification sites of one function, with inlined helpers' sites per call."""
+        ci = clang()
+        cursor, sites, _ = self.functions[key]
+        spans = {}
+        if key in chosen:
+            spans = {self._span(s[0]): s for s in sites}
+        out = []
+
+        def visit(node, negated=False):
+            target = self._unary_minus(node) if not negated else None
+            inner = self._strip(node)
+            span = self._span(inner)
+            if span in spans or self._manual(inner):
+                full = self.tree(inner, spans)
+                kind = self.NEGATED[full[1]] if negated else full[1]
+                if span in spans:
+                    site = spans[span]
+                    double = site[4]
+                    alternative = None
+                    if site[3] in ('left+', 'left-') and self._product(site[2]) is not None:
+                        q = self._product(site[2])
+                        qa, qb = q.get_children()
+                        p_tree = self.tree(site[1], spans)
+                        alt_kind = 'madd' if site[3] == 'left+' else 'nmsub'
+                        alt_kind = self.NEGATED[alt_kind] if negated else alt_kind
+                        alternative = (alt_kind, self.tree(qa, spans), self.tree(qb, spans), p_tree)
+                else:
+                    double = self._manual(inner)[1]
+                    alternative = None
+                out.append(dict(kind=kind, double=double, rule=full[2:], owner=key,
+                                rule_site=span in spans,
+                                alternative=alternative and alternative[1:],
+                                alternative_kind=alternative and alternative[0]))
+                for child in inner.get_children():
+                    visit(child)
+                return
+            if target is not None and (self._span(target) in spans or self._manual(target)):
+                visit(target, True)
+                return
+            if inner.kind == ci.CursorKind.CALL_EXPR and inner.spelling in helpers and depth < 8:
+                if used is not None:
+                    used.add(helpers[inner.spelling])
+                out.extend(self.site_list(helpers[inner.spelling], chosen, helpers, used, depth + 1))
+            for child in inner.get_children():
+                visit(child)
+        for child in cursor.get_children():
+            visit(child)
+        return out
+
+    # -- rewriting --
+    def rewrite(self, keys):
+        """Unit bytes with every site of the functions in `keys` contracted."""
+        chosen = {}
+        for key in keys:
+            for site in self.functions.get(key, (None, ()))[1]:
+                chosen[self._span(site[0])] = site
+
+        def contains(span):
+            return any(s[0] >= span[0] and s[1] <= span[1] for s in chosen)
+
+        def render(node):
+            span = self._span(node)
+            if span in chosen:
+                _, product, addend, form, double = chosen[span]
+                a, b = [render(c).decode() for c in product.get_children()]
+                c = render(addend).decode()
+                fma = 'fma' if double else 'fmaf'
+                if form in ('left+', 'right+', 'assign+'):
+                    expression = f'{fma}({a}, {b}, {c})'
+                elif form == 'left-':
+                    expression = f'{fma}({a}, {b}, -({c}))'
+                else:  # right- and assign-: c - a*b
+                    expression = f'{fma}(-({a}), {b}, {c})'
+                return (f'{c} = {expression}' if form.startswith('assign') else expression).encode()
+            out, cursor = [], span[0]
+            for child in node.get_children():
+                child_span = self._span(child)
+                if child_span[0] < cursor or not contains(child_span):
+                    continue
+                out += [self.data[cursor:child_span[0]], render(child)]
+                cursor = child_span[1]
+            out.append(self.data[cursor:span[1]])
+            return b''.join(out)
+
+        result, cursor = [], 0
+        for span, key in sorted((self._span(self.functions[k][0]), k) for k in keys
+                                if k in self.functions and self.functions[k][1]):
+            result += [self.data[cursor:span[0]], render(self.functions[key][0])]
+            cursor = span[1]
+        result.append(self.data[cursor:])
+        return b''.join(result)
+
+
+def load(path=LIST):
+    """Listed functions; none while deriving (BTT_NO_FMA_CONTRACTION) or before a list exists."""
+    if os.environ.get('BTT_NO_FMA_CONTRACTION') or not Path(path).is_file():
+        return set()
+    data = json.loads(Path(path).read_text())
+    if data.get('schema') != 'btt.fma-contraction.v1':
+        raise ValueError('unexpected FMA contraction list schema')
+    return {tuple(entry.rsplit(':', 1)): set(data['digests'][entry]) for entry in data['functions']}
+
+
+def _contract(out, source, data, keys, unit=None):
+    """Write the contracted copy of one preprocessed source if it defines listed functions."""
+    names = {name for _, name in keys}
+    if not any(re.search(rb'\b' + re.escape(n.encode()) + rb'\s*\(', data) for n in names):
+        return None
+    unit = unit or Unit(data, Path(source).name + '.i')
+    wanted = [k for k in unit.functions if k in keys and unit.functions[k][1]]
+    if not wanted:
+        return None
+    if isinstance(keys, dict):
+        stale = [':'.join(k) for k in wanted if unit.digest(k) not in keys[k]]
+        if stale:
+            raise RuntimeError(f'{source}: contraction evidence is stale for {stale}; '
+                               'rerun `fma_contraction.py derive` and the numeric audit')
+    out = Path(out)
+    out.mkdir(parents=True, exist_ok=True)
+    target = out / (Path(source).stem + '.i')
+    target.write_bytes(unit.rewrite(wanted))
+    return str(target)
+
+
+def prepare(command, out, keys=None):
+    """The command, compiling contracted `.i` copies of sources with listed functions."""
+    keys = load() if keys is None else keys
+    result = list(command)
+    for source in _sources(command):
+        target = _contract(Path(out) / 'contracted', source, preprocessed(command, source), keys)
+        if target:
+            result[result.index(source)] = target
+    return result
+
+
+# ---- derivation ---------------------------------------------------------------
+
+def derive(build_dir, jobs=8, rounds=12, accept_ambiguous=False):
+    """Contraction sites every build verifies, attributed per site to their definition.
+
+    Each round rewrites the chosen definitions and pairs every rewritten site, in
+    every examined original function that contains it (inlined helpers included),
+    with a distinct original fused instruction by operand data flow (fma_sites).
+    A definition owning an unmatched, contradicted or (unless `accept_ambiguous`)
+    ambiguous site is dropped; definitions no examined function contains are
+    dropped as unverifiable. A final numeric audit reports which functions now
+    match their original fused counts completely.
+    """
+    import tempfile
+    from collections import Counter, defaultdict
+    from concurrent.futures import ThreadPoolExecutor
+    import fma_sites
+    import numeric_audit
+    os.environ['BTT_NO_FMA_CONTRACTION'] = '1'
+    with tempfile.TemporaryDirectory(prefix='btt-contraction-') as temp:
+        groups = numeric_audit.groups(build_dir, temp)
+        work = [(label, i, command, source) for label, commands in groups.items()
+                for i, command in enumerate(commands) for source in _sources(command)]
+        with ThreadPoolExecutor(max_workers=jobs) as pool:
+            texts = list(pool.map(lambda w: preprocessed(w[2], w[3]), work))
+        units = {(label, i, source): Unit(data, Path(source).name + '.i')
+                 for (label, i, command, source), data in zip(work, texts)}
+        candidates, problems = set(), {}
+        for unit in units.values():
+            for key, (_, sites, issues) in unit.functions.items():
+                if sites:
+                    candidates.add(key)
+                if issues:
+                    problems.setdefault(':'.join(key), sorted(set(issues)))
+        chosen = {k for k in candidates if k[0].startswith(('src/', 'libs/'))}
+        reasons = {k: 'native code: no original object to verify against' for k in candidates - chosen}
+        # sdk_math.py's C alternatives stand in for paired-single assembly, which
+        # MWCC's C contraction never touched; their numerics are allowlisted there.
+        for k in [k for k in chosen if k[0].startswith('libs/dolphin/src/dolphin/mtx/')]:
+            chosen.discard(k)
+            reasons[k] = 'SDK C alternative for paired-single assembly: contraction rule does not apply'
+        rule_check, contradictions = Counter(), []
+        for round_ in range(rounds):
+            evidence, owners_seen, drop = {}, set(), set()
+            for unit in units.values():
+                for key in unit.functions:
+                    name = _original(key[1])
+                    obj = numeric_audit.object_for(key[0])
+                    if obj is None or name not in fma_sites.load(obj)[0]:
+                        continue
+                    symbols = fma_sites.load(obj)[0]
+                    helpers = {k[1]: k for k in unit.functions
+                               if k[1] not in symbols and k[0].startswith(('src/', 'libs/'))
+                               and (not k[0].endswith('.c') or numeric_audit.object_for(k[0]) == obj)}
+                    sites = unit.site_list(key, chosen, helpers)
+                    if not any(s['rule_site'] for s in sites):
+                        continue
+                    statuses, detail = fma_sites.verify(obj, name, sites)
+                    accepted = {'verified', 'ambiguous'} if accept_ambiguous else {'verified'}
+                    for site, status in zip(sites, statuses):
+                        if not site['rule_site']:
+                            continue
+                        if round_ == 0:
+                            rule_check['sites'] += 1
+                            rule_check[status] += 1
+                            if site['alternative'] is not None:
+                                rule_check['two_product'] += 1
+                                rule_check['two_product_' + status] += 1
+                            if status == 'contradicted':
+                                contradictions.append(dict(function=':'.join((key[0], name)),
+                                                           owner=':'.join(site['owner']),
+                                                           rule=repr((site['kind'], site['rule'])),
+                                                           alternative=repr((site['alternative_kind'],
+                                                                             site['alternative']))))
+                        owners_seen.add(site['owner'])
+                        if status not in accepted:
+                            drop.add(site['owner'])
+                            reasons[site['owner']] = f'{status} site in {name}'
+                    worst = detail if (key[0], name) not in evidence else max(
+                        evidence[(key[0], name)], detail,
+                        key=lambda d: (d['unmatched'] + d['contradicted'], d['ambiguous']))
+                    evidence[(key[0], name)] = worst
+            for key in chosen - owners_seen:
+                drop.add(key)
+                reasons[key] = 'not examined: no original symbol or caller to verify against'
+            drop &= chosen
+            print(f'round {round_}: chosen {len(chosen)}, drop {len(drop)}', file=sys.stderr)
+            if not drop:
+                break
+            chosen -= drop
+        for key in chosen:
+            reasons.pop(key, None)
+        # Count completeness per examined function under the accepted contraction.
+        rewritten = {}
+        for label, commands in groups.items():
+            rewritten[label] = []
+            for i, command in enumerate(commands):
+                result = list(command)
+                for source in _sources(command):
+                    unit = units[(label, i, source)]
+                    target = _contract(Path(temp) / 'r' / label / str(i), source, unit.data, chosen, unit)
+                    if target:
+                        result[result.index(source)] = target
+                rewritten[label].append(result)
+        findings, _ = numeric_audit.audit(rewritten, jobs)
+        incomplete = {(f['origin'], f['function']) for f in findings
+                      if {'fused', 'fused_double'} & set(f['original_vs_native'])}
+        for key, detail in evidence.items():
+            failing = detail['unmatched'] + detail['contradicted'] + (0 if accept_ambiguous else detail['ambiguous'])
+            detail['status'] = ('rejected-sites' if failing else
+                                'partial' if key in incomplete else
+                                'rule-inferred' if detail['ambiguous'] else 'verified')
+        digests = defaultdict(set)
+        for unit in units.values():
+            for key in unit.functions:
+                if key in chosen:
+                    digests[key].add(unit.digest(key))
+        return candidates, chosen, evidence, reasons, problems, digests, rule_check, contradictions
+
+
+def _original(name):
+    for prefix in ('native_lb_', 'native_msl_'):
+        if name.startswith(prefix):
+            return name[len(prefix):]
+    return name
+
+
+def _feeds(unit, key, bad):
+    """True when `key` is called by a mismatched function defined in the same unit."""
+    for other, (cursor, _, _) in unit.functions.items():
+        if (other[0], _original(other[1])) in bad and other != key:
+            if any(t.spelling == key[1] for t in cursor.get_tokens()):
+                return True
+    return False
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument('command', choices=['derive'])
+    parser.add_argument('--build-dir', type=Path, required=True)
+    parser.add_argument('--output', type=Path, default=LIST)
+    parser.add_argument('--accept-ambiguous', action='store_true',
+                        help='also rewrite two-product sites both contractions fit (evidence class rule-inferred)')
+    args = parser.parse_args()
+    candidates, chosen, evidence, reasons, problems, digests, rule_check, contradictions = derive(
+        args.build_dir, accept_ambiguous=args.accept_ambiguous)
+    args.output.write_text(json.dumps(dict(
+        schema='btt.fma-contraction.v1',
+        description='Definitions whose MWCC contraction sites (fma_contraction.py) each pair with a distinct '
+                    'original fused instruction by operand data flow (fma_sites.py) in every examined function '
+                    'that contains them, in every build. evidence status: verified (all fused instructions '
+                    'accounted), partial (remaining unpatched debt), rule-inferred (accepted ambiguous '
+                    'two-product sites), rejected-sites. Generated by `fma_contraction.py derive`; '
+                    'numeric_audit.py checks the counts on every gate.',
+        accept_ambiguous=args.accept_ambiguous,
+        rule_check=dict(sorted(rule_check.items())),
+        rule_contradictions=contradictions,
+        functions=sorted(':'.join(k) for k in chosen),
+        digests={':'.join(k): sorted(digests[k]) for k in sorted(chosen)},
+        evidence={':'.join(k): v for k, v in sorted(evidence.items())},
+        rejected={':'.join(k): reasons.get(k, 'rejected') for k in sorted(candidates - chosen)},
+        unrewritable_sites=problems), indent=1) + '\n')
+    print(json.dumps(dict(candidates=len(candidates), chosen=len(chosen),
+                          rejected=len(candidates - chosen))))
+
+
+if __name__ == '__main__':
+    main()
