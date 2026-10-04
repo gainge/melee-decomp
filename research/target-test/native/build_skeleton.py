@@ -494,9 +494,6 @@ def main():
                                          'ftCommon_8007ECD4'),
                                         (model_source, (ROOT / model_source).read_text(),
                                          'ftCommon_8007E2F4'),
-                                        ('src/melee/mp/mpcoll.c',
-                                         (ROOT / 'src/melee/mp/mpcoll.c').read_text(),
-                                         'mpClearFloorSkip'),
                                         ('src/melee/ft/ft_0DF0.c',
                                          (ROOT / 'src/melee/ft/ft_0DF0.c').read_text(),
                                          'ftCo_800DEEA8')]:
@@ -1431,70 +1428,20 @@ def main():
     bury_helper.write_text('#include <melee/ft/fighter.h>\n'
                            '#include <melee/gr/forward.h>\n'
                            f'#line {bury_line} "{bury_source}"\n{bury_body}\n')
+    # mpcoll.c is compiled as a whole translation unit: its statics, inlines and
+    # every collision walker come from the original file. Unimplemented callees
+    # resolve to the explicit scene-service traps at link time.
     collision_source = 'src/melee/mp/mpcoll.c'
-    collision_text = (ROOT / collision_source).read_text()
+    collision_unit = out / 'stage_collision_unit.c'
+    collision_unit.write_text(f'#line 1 "{collision_source}"\n'
+                              + (ROOT / collision_source).read_text())
     collision_helper = out / 'stage_collision_init.c'
     collision_helper.write_text('#include <melee/mp/mpcoll.h>\n'
-                                '#include <melee/mp/mplib.h>\n'
-                                '#include <melee/gr/grdynamicattr.h>\n'
-                                '#include <melee/ft/fighter.h>\n'
-                                '#include <melee/ft/ftlib.h>\n'
-                                '#include <melee/it/it_26B1.h>\n'
-                                '#include <melee/db/db.h>\n'
-                                '#include <melee/lb/lb_00B0.h>\n'
-                                '#include <sysdolphin/baselib/debug.h>\n'
-                                '#define CollisionFlagAir_CanGrabLedge 0x4\n'
-                                '#define CollisionFlagAir_StayAirborne 0x1\n'
-                                '#define CollisionFlagAir_PlatformPassCallback 0x2\n'
-                                'struct mpColl_80458810_t { int right[9]; int left[9]; '
-                                'Vec3 normal; u8 x54_pad[4]; };\n'
-                                'static struct mpColl_80458810_t mpColl_80458810;\n'
-                                'static int mpColl_804D6488, mpColl_804D648C;\n'
-                                'static float mpColl_804D6490_max_x;\n'
-                                'static int mpColl_804D6494_line_id;\n'
-                                'static u32 mpColl_804D6498_flags;\n'
-                                'int mpColl_804D64AC;\n'
-                                'static bool (*mpColl_804D64A0)(Fighter_GObj*, int);\n'
-                                'static Fighter_GObj* mpColl_804D64A4;\nstatic Event mpColl_804D64A8;\n'
-                                'static bool mpColl_IsEcbTiny;\n'
-                                '/* Material lookup lives with shared mplib runtime arrays. */\n')
+                                '#include <melee/lb/lb_00B0.h>\n')
     with collision_helper.open('a') as file:
         body, line = definition((ROOT / 'src/melee/lb/lb_00B0.c').read_text(),
                                 'memzero')
         file.write(f'#line {line} "src/melee/lb/lb_00B0.c"\n{body}\n')
-        for name in ('mpColl_80041C78','clamp_above', 'clamp_below', 'update_min_max',
-                     'mpCollCheckBounding', 'Vec2_Interpolate',
-                     'mpCollInterpolateECB', 'max_inline',
-                     'mpColl_80041EE4', 'mpColl_SetECBSource_JObj',
-                     'mpColl_SetECBSource_Fixed',
-                     'mpColl_SetLedgeSnap', 'mpCollPrev',
-                     'mpColl_80042384', 'mpColl_LoadECB_JObj', 'mpColl_80043670',
-                     'mpColl_800436E4',
-                     'mpColl_LoadECB_inline', 'inline2',
-                     'mpCollSetFacingDir', 'mpColl_8004CA6C',
-                     'mpColl_8004B4B0', 'mpColl_80043754',
-                     'floorWallHug', 'mpCollFloorInline',
-                     'mpColl_LeftWall_inline', 'mpColl_LeftWall_inline3',
-                     'mpColl_LeftWall_inline2',
-                     'mpColl_RightWall_inline', 'mpColl_RightWall_inline2',
-                     'mpCollEnd_inline2', 'mpCollEnd_inline',
-                     'mpColl_80043268', 'mpCollEnd',
-                     'mpColl_8004ACE4', 'mpColl_80049778_LeftWall',
-                     'mpColl_80048AB0_RightWall',
-                     'mpColl_80044AD8_Ceiling', 'mpColl_800488F4',
-                     'mpColl_8004A908_Floor', 'mpColl_LoadECB',
-                     'mpColl_80045B74_LeftWall', 'mpColl_80044E10_RightWall',
-                     'mpColl_80044628_Floor', 'mpCollCeilingInline',
-                     'mpColl_80046904', 'inline0', 'mpColl_800471F8',
-                     'mpColl_80046224_LeftWall', 'mpColl_800454A4_RightWall'):
-            body, line = definition(collision_text, name)
-            if name == 'mpColl_80046224_LeftWall':
-                body=enter(body,'\n    if(!native_caps.grounded_jolt)native_fail("unsupported linked projectile left-wall response mode");')
-            if name == 'mpColl_800454A4_RightWall':
-                body=enter(body,'\n    if(!native_caps.thunder)native_fail("unsupported Thunder right-wall response mode");')
-            if name == 'mpColl_800436E4':
-                body=enter(body,'\n    if(!native_caps.thunder||coll->ecb_source.kind!=ECBSource_Fixed)native_fail("unsupported Thunder fixed ECB rotation mode");')
-            file.write(f'#line {line} "{collision_source}"\n{body}\n')
     wait_collision_source = 'src/melee/ft/ft_081B.c'
     wait_collision_text = (ROOT / wait_collision_source).read_text()
     wait_collision_helper = out / 'stage_wait_collision.c'
@@ -1677,6 +1624,8 @@ def main():
                               'static void native_unsupported_fighter_command(Fighter_GObj* gobj, '
                               'CommandInfo* cmd) '
                               '{ native_fail("unsupported fighter Wait command opcode"); }\n'
+                              'void native_script_check_cursor(const CmdUnion*);\n'
+                              'u32 native_script_raw(const CmdUnion*);\n'
                               'void ftAction_80071028(Fighter_GObj*, CommandInfo*);\n'
                               'void ftAction_800711DC(Fighter_GObj*, CommandInfo*);\n'
                               'void ftAction_800726F4(Fighter_GObj*, CommandInfo*);\n'
@@ -1700,9 +1649,24 @@ def main():
         for name in ('Command_00', 'Command_01', 'Command_02',
                      'Command_05', 'Command_06', 'Command_Execute'):
             body, line = definition((ROOT / command_source).read_text(), name)
+            if name == 'Command_05':
+                # The host CommandInfo models three return slots.
+                body = enter(body, '\n    if(info->loop_count>2)native_fail("fighter command return stack exceeds modeled capacity");')
             file.write(f'#line {line} "{command_source}"\n{body}\n')
         for name in ('ftAction_80071028','ftAction_800711DC','ftAction_80071B50','ftAction_80071820','ftAction_80072A5C','ftAction_80072BF4','ftAction_80072CD8','ftAction_80072E4C','ftAction_800726F4', 'ftAction_80073240'):
             body, line = definition((ROOT / action_source).read_text(), name)
+            if name == 'ftAction_80071B50':
+                # Footstep and material commands reach this handler on words
+                # whose primary host layout is not sound_effect_0; read the
+                # behavior from the original word, as the GameCube does.
+                original = '    behavior = cmd->x8.u->sound_effect_0.behavior;'
+                if body.count(original) != 1: raise ValueError('original sound behavior read changed')
+                body = body.replace(original, '    behavior = (native_script_raw(cmd->x8.u) >> 18) & 0xff;')
+            if name == 'ftAction_80073240':
+                # Every executed command must start a decoded archive command.
+                original = '            eventCode =\n                gmScriptEventCast(ftCommand->x8.u, gmScriptEventDefault)'
+                if body.count(original) != 1: raise ValueError('original command dispatch changed')
+                body = body.replace(original, '            native_script_check_cursor(ftCommand->x8.u);\n' + original)
             if name == 'ftAction_80072CD8':
                 body=body.replace('u32 cmd_words[3];', 'CmdUnion cmd_words[3];')
                 body=body.replace('cmd_words[0] = *(u32*) cmd->x8.u;', 'cmd_words[0] = cmd->x8.u[0];')
@@ -1807,7 +1771,7 @@ def main():
                                         str(mode_helper),
                                         str(stick_helper),
                                         str(jump_helper),
-                                        str(bury_helper), str(collision_helper),
+                                        str(bury_helper), str(collision_helper), str(collision_unit),
                                         str(wind_helper), str(counter_helper),
                                         str(speed_helper), str(stage_helper),
                                         str(death_helper), str(wait_collision_helper),
@@ -1819,6 +1783,10 @@ def main():
                         '-DftAnim_8006EBE8=native_wait_animation_request']
                        if source.endswith('/ftwaitanim.c') else [])
         return source, obj, run([cc, *flags, *local_flags, '-c', source, '-o', obj])
+
+    from build_commands import generate as generate_commands
+    command_sources, _ = generate_commands(out)
+    sources += command_sources + ['research/target-test/native/command_native.c']
 
     with ThreadPoolExecutor(max_workers=4) as pool:
         compiled = list(pool.map(compile_source, sources))
@@ -1866,6 +1834,12 @@ def main():
                                    str(scene_stage), str(scene_course), course_host, *course_stage_sources,
                                    scene_plco, *item_sources)]
         report['link'] = run([*command, *runtime, '-lm', '-o', out / 'skeleton'])
+        # The cast-wide decode test drives the simulator's own decoder.
+        command_objects = [obj for source, obj, _ in compiled
+                           if source in command_sources or source.endswith('/command_native.c')]
+        report['command_decode_test_link'] = run([
+            cc, *flags, str(HERE / 'command_decode_main.c'), *command_objects,
+            '-o', out / 'command-decode-test'])
         report['fighter_link_probe'] = run([*command, *probe, '-lm', '-Wl,--undefined=Fighter_Create',
                                             '-o', out / 'fighter-link-probe'])
         report['fighter_unresolved_symbols'] = sorted(set(re.findall(
@@ -1984,7 +1958,8 @@ def main():
     if (report.get('link', {}).get('returncode') != 0 or
             report.get('transition_probe_link', {}).get('returncode') != 0 or
             report.get('scene_probe_link', {}).get('returncode') != 0 or
-            report.get('table_reset_test_link', {}).get('returncode') != 0):
+            report.get('table_reset_test_link', {}).get('returncode') != 0 or
+            report.get('command_decode_test_link', {}).get('returncode') != 0):
         for s, _, r in compiled:
             if r['returncode']:
                 print(s, r['stderr'])

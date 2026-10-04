@@ -27,20 +27,16 @@ def generate_thunder(root, out, append):
     commands=out/'wait_command.c';text=commands.read_text()
     text=text.replace(' [7 ... 15] = native_unsupported_wait_command',' [7] = Command_07, [8] = Command_08, [9 ... 15] = native_unsupported_wait_command')
     text=text.replace(' [0] = ftAction_80071028,',' [0] = ftAction_80071028, [14] = ftAction_80071974, [42] = ftAction_80072C6C,')
-    commands.write_text('void Command_08(CommandInfo*);\nvoid Command_07(CommandInfo*);\nvoid ftAction_80071974(Fighter_GObj*,CommandInfo*);\nvoid ftAction_80072C6C(Fighter_GObj*,CommandInfo*);\nvoid native_validate_thunder_goto(const CommandInfo*);\n'+text)
-    command_source='src/melee/lb/lbcommand.c';body,line=definition((root/command_source).read_text(),'Command_07')
-    body=enter(body,'\n    native_validate_thunder_goto(info);')
-    with commands.open('a') as f:f.write(f'#line {line} "{command_source}"\n{body}\n')
-    append(commands,'src/melee/lb/lbcommand.c',('Command_08',))
+    commands.write_text('void Command_08(CommandInfo*);\nvoid Command_07(CommandInfo*);\nvoid ftAction_80071974(Fighter_GObj*,CommandInfo*);\nvoid ftAction_80072C6C(Fighter_GObj*,CommandInfo*);\n'+text)
+    command_source='src/melee/lb/lbcommand.c'
+    # Goto targets are decoded archive commands (or NULL); the dispatch
+    # cursor check covers where they land.
+    append(commands,'src/melee/lb/lbcommand.c',('Command_07','Command_08'))
     append(commands,'src/melee/ft/ftaction.c',('ftAction_80071974','ftAction_80072C6C'))
     text=commands.read_text()
     for name in ('ftAction_80071974','ftAction_80072C6C'):
         body,_=definition(text,name)
-        guard='\n    Fighter* subject=GET_FIGHTER(gobj);\n    if(!native_caps.thunder||subject->kind!=Ft_Kind_Pichu||subject->player_idx||cmd!=&subject->x3E4_fighterCmdScript||subject->anim_id!='+('317' if name.endswith('71974') else '316')+')native_fail("unsupported Thunder command callback scope");\n'
-        if name == 'ftAction_80071974':
-            guard='\n    Fighter* subject=GET_FIGHTER(gobj);\n    if(cmd!=&subject->x3E4_fighterCmdScript || !((native_caps.thunder&&subject->kind==Ft_Kind_Pichu&&subject->anim_id==317)||(subject->kind==Ft_Kind_Mario&&subject->anim_id==296)))native_fail("unsupported article throw command scope");\n'
-        if name == 'ftAction_80072C6C':
-            guard='\n    Fighter* subject=GET_FIGHTER(gobj);\n    if(cmd!=&subject->x3E4_fighterCmdScript || !((native_caps.thunder&&subject->kind==Ft_Kind_Pichu&&subject->anim_id==316)||(subject->kind==Ft_Kind_Mario&&(subject->anim_id==35||subject->anim_id==2||subject->anim_id==3))))native_fail("unsupported rotation command scope");\n'
+        guard='\n    Fighter* subject=GET_FIGHTER(gobj);\n    if(cmd!=&subject->x3E4_fighterCmdScript)native_fail("unsupported fighter command cursor");\n'
         text=text.replace(body,enter(body,guard))
     commands.write_text(text)
     append(path,'src/melee/ft/ft_0899.c',('ft_8008A1B8',))

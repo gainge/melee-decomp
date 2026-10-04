@@ -1,0 +1,84 @@
+{
+  "schema": "btt.ratchet-floors.v2",
+  "description": "Minimum matched prefix per qualified full-reference DTM case. Raised only by ratchet.py raise; never lowered. case_sha256/reference_sha256 bind each floor to its case file and Dolphin boundary_observations capture. stop identifies the expected stop: category (result status), tick, symbol (unsupported scene service or null), message (native failure message or null) and action (requested action of a rejected transition or null).",
+  "cases": [
+    {
+      "id": "pichu-pichu11-95",
+      "case_file": "research/target-test/local/phase3/pichu11-95-case/case.json",
+      "setup": {
+        "selection": 24,
+        "fighter": 23,
+        "stage": 56,
+        "costume": 0,
+        "port": 0
+      },
+      "case_sha256": "8a42b3ae566dcb0824075e83111a1fcf2e38c1c8f807896c8fb3def789c2c921",
+      "reference_sha256": "aa670c9225955f7bc0e9f8f26365643981a6a9ab1612ca6e0ad3851f34b9ebae",
+      "endpoint": {
+        "kind": "terminal",
+        "tick": 842,
+        "outcome": 6
+      },
+      "floor": 439,
+      "stop": {
+        "category": "unsupported_native_path",
+        "tick": 440,
+        "symbol": "ftCo_Ottotto_Anim",
+        "message": "unsupported scene service: ftCo_Ottotto_Anim",
+        "action": null
+      }
+    },
+    {
+      "id": "pichu-pichu21-90",
+      "case_file": "research/target-test/local/phase3/pichu21-90-case/case.json",
+      "setup": {
+        "selection": 24,
+        "fighter": 23,
+        "stage": 56,
+        "costume": 0,
+        "port": 0
+      },
+      "case_sha256": "44f19564dcfc7d47c6942eefb2abb7f06278c8ce6a7505748a5498d8a8017ed9",
+      "reference_sha256": "5063187563098ed4b87582a924b9219f9f783d19362e1c546cc6a59b8dae62f1",
+      "endpoint": {
+        "kind": "terminal",
+        "tick": 1439,
+        "outcome": 6
+      },
+      "floor": 307,
+      "stop": {
+        "category": "unsupported_native_path",
+        "tick": 308,
+        "symbol": "ftCo_AttackAirLw_IASA",
+        "message": "unsupported scene service: ftCo_AttackAirLw_IASA",
+        "action": null
+      }
+    },
+    {
+      "id": "mario-mario12-50",
+      "case_file": "research/target-test/local/phase5/mario12-50-case/case.json",
+      "setup": {
+        "selection": 8,
+        "fighter": 0,
+        "stage": 40,
+        "costume": 0,
+        "port": 0
+      },
+      "case_sha256": "2516a8b67b7f1047867111b98eb34dc600e8e4de9abca4fd01cce05ad7f699c5",
+      "reference_sha256": "d7e32ea90e167cab0635f3b1b8d9370ba38b4397b358f2bfcddfbdd2d6f4fda9",
+      "endpoint": {
+        "kind": "terminal",
+        "tick": 875,
+        "outcome": 6
+      },
+      "floor": 175,
+      "stop": {
+        "category": "unsupported_native_path",
+        "tick": 176,
+        "symbol": "ftMr_SpecialAirS_Enter",
+        "message": "unsupported scene service: ftMr_SpecialAirS_Enter",
+        "action": null
+      }
+    }
+  ]
+}

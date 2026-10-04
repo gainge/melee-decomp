@@ -45,7 +45,16 @@ timing or shared RNG, implementing only the behavior required by supported
 fighter and physics paths. Engine dependencies must not expand the scope;
 excluded features must not become implementation milestones or acceptance criteria.
 
-Requested by the user on 2026-09-27; HUD boundary added on 2026-10-01.
+Port fighters eagerly: bring in as much of a fighter's original gameplay code as
+possible up front, with explicit traps only at excluded or unimplemented subsystem
+boundaries, then rely on bit-exact comparison against full qualified references to
+surface mismatches. Iterate on failures as they are encountered and raise the
+ratchet floors; avoid slow one-action-at-a-time admission loops. Compiled code is
+still not validated code (see the
+[implementation rules](research/target-test/native-plan.md#implementation-rules)).
+
+Requested by the user on 2026-09-27; HUD boundary added on 2026-10-01; eager-port
+direction added on 2026-10-03.
 
 ## Dolphin capture execution
 

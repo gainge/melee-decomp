@@ -98,22 +98,68 @@ it is not independently qualified by the core Dolphin capture.
 4. Use a qualified case and cached first-divergence reports to expand a continuous
    prefix. Request targeted Dolphin evidence only for a concrete discrepancy or
    missing field. Record implementation and evidence status separately.
-5. Add the slice to `fighter_structure` or another appropriate behavioral gate.
+5. Rebuild from the current tree with `gate.py` into a fresh out-root and run the
+   ratchet, frontier worklist (`--build-dir <out-root>/native-gate`) and comparisons
+   against that same build ([build standard](divergence-loop.md#fix-and-revalidate)).
    Require optimized and ASan/UBSan parity and relevant existing regressions.
-   Preserve unsupported branches and state the exact conditions exercised.
+   Preserve unsupported branches and state the exact conditions exercised. End the
+   iteration by recording the longer prefix with `ratchet.py raise`.
 
 ```sh
 .venv/bin/python -B research/target-test/native/prepare_fighter.py --root research/target-test/local/extracted/files --fighter mario --output build/mario-fighter-component.btt
 .venv/bin/python -B research/target-test/native/fighter_inventory.py --fighter mario --with-cases --output build/mario-inventory-new.json
-.venv/bin/python -B research/target-test/native/gate.py --only fighter_structure iteration dtm_cases validation_cases course_backend course_replay course_search route447 failure
+.venv/bin/python -B research/target-test/native/gate.py --out-root build/<iteration>
+.venv/bin/python -B research/target-test/native/frontier.py --fighter mario --build-dir build/<iteration>/native-gate --output build/<iteration>/frontier-mario.json
+.venv/bin/python -B research/target-test/native/ratchet.py raise --report build/<iteration>/native-gate-runs/<timestamp>/opt-fighter_structure.json
 ```
 
-`fighter_structure` checks setup rejection, shared asset preparation, both Pichu
-walking prefixes through111, and Mario through165, including native fireball-hit
-attribution. It retains per-case comparison reports and raw native observations.
-The full gate also protects historical component boundaries and retained routes.
+## Onboard a fighter
 
-Pichu's last full-recording frontier is tick112 at `mpColl_8004A678_Floor`, after
-strict parity through111. Mario's later cape and other moves, new setups,
+1. Register its definition and a qualified full-reference case (see above), then add
+   the case to [`coverage/ratchet-floors.json`](coverage/ratchet-floors.json) with a
+   floor of 0 and its observed stop, and raise it from a passing gate run.
+2. Add reachability dispositions for the fighter's own motion table to
+   [`coverage/state-reachability.json`](coverage/state-reachability.json). Common-table
+   dispositions apply to every fighter; fighter-specific states start open.
+3. Dispose element- or effect-triggered common states (Bury, DamageSong/Sleep,
+   DamageBind, DamageIce and similar) for that fighter only after auditing its own
+   attacks, articles and course hazards for the trigger. One fighter's audit does
+   not dispose them for another.
+
+`fighter_structure` checks setup rejection, shared asset preparation and the
+[full-reference floors](divergence-loop.md#fix-and-revalidate) of both Pichu
+recordings and the Mario recording, including Mario's native fireball-hit attribution
+at165. It retains per-case comparison reports and raw native observations. A new
+qualified case joins the gate by adding its floor entry. The full gate also protects
+historical component boundaries and retained routes.
+
+pichu11-95 matches through439 and stops at the unimplemented `ftCo_Ottotto_Anim` on
+tick440; pichu21-90 matches through307 and stops at `ftCo_AttackAirLw_IASA` on tick308.
+Both stops are unported original functions, not transition guards. Mario matches through175 and stops at `ftMr_SpecialAirS_Enter` on tick176; ticks
+166–175 extend the phase5 acceptance prefix without new behavior claims. Mario's
+later cape and other moves, new setups,
 transformations and unobserved branches remain future work. A matched finite
 prefix does not establish general trajectory or full-moveset coverage.
+
+## Command scripts and action transitions
+
+Action scripts are decoded generically when the fighter archive loads.
+`build_commands.py` derives each opcode's length and the per-word field layouts from
+`ftaction.c`, `lbcommand.c` and the command structs in `lb/types.h`; handlers whose
+cursor movement depends on data or on a random word are listed as audited overrides.
+`command_native.c` builds a cell image parallel to the archive body (one 8-byte host
+cell per 4-byte word), so goto/subroutine targets keep their identity, and keeps each
+original word in the cell's upper half for handlers that read bits through another
+layout. Unknown opcodes, truncation, overlapping commands, targets outside the archive
+and execution or seeking onto a non-command word fail explicitly; an unrelocated zero
+target is the original NULL. `test_command_decode.py` (gate `command_decode`) decodes
+every motion row of all extracted fighter archives with this decoder and checks every
+goto/subroutine target against the archive relocation table.
+
+Action transitions run the original state machine. The native wrapper checks only
+host-representation invariants (fighter identity, finite start/speed/blend, the
+installed callbacks and animation tree) and converts motion-flag words generically.
+Animation trees are parsed per animation segment. Command handlers that are not yet
+compiled remain explicit traps in the dispatch tables. Retained single-route probes
+(no course mode) keep narrow byte-exact package, duration and wording shims for the
+malformed-asset rejections their tests assert; course and DTM runs do not use them.

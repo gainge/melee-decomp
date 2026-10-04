@@ -211,9 +211,12 @@ void native_integrated_tick_run(unsigned samples){
     append(out/'stage_wind.c','src/melee/lb/lb_00F9.c',('lb_800115F4',),'static struct lb_80011A50_t* lb_804D63B0;\nstatic struct lb_80011A50_t* lb_804D63AC;\nstatic int lb_804D63B4;\n')
     append(out/'stage_wait_collision.c','src/melee/ft/ft_0819.c',('ft_800819A8','inlineA0','ft_80081A00'))
     append(out/'stage_wait_collision.c','src/melee/ft/ft_081B.c',('ft_80083090_inline','ft_800831CC'))
-    append(out/'stage_collision_init.c','src/melee/mp/mpcoll.c',('inline1','mpColl_80047AC8','mpColl_80047E14','mpColl_80044164','mpColl_800443C4','mpColl_80044C74_Ceiling','mpCollGetSpeedCeiling','mpCollGetSpeedLeftWall','mpCollGetSpeedRightWall','mpCollGetSpeedFloor','mpColl_80044838_Floor','mpColl_8004B108','mpColl_80043BBC','mpColl_80043E90'))
-    collision_init=out/'stage_collision_init.c'
-    collision_init.write_text(collision_init.read_text().replace('bool mpColl_80044838_Floor(CollData* coll, bool ignore_bottom)\n{','bool mpColl_80044838_Floor(CollData* coll, bool ignore_bottom)\n{\n    if(!native_integrated_landing)native_fail("unsupported scene service: mpColl_80044838_Floor");'))
+    # The pre-landing tick probe keeps its historical floor-service boundary.
+    collision_unit=out/'stage_collision_unit.c'
+    floor_entry='bool mpColl_80044838_Floor(CollData* coll, bool ignore_bottom)\n{'
+    unit_text=collision_unit.read_text()
+    if unit_text.count(floor_entry)!=1:raise ValueError('original mpColl_80044838_Floor entry changed')
+    collision_unit.write_text(unit_text.replace(floor_entry,floor_entry+'\n    if(!native_integrated_landing)native_fail("unsupported scene service: mpColl_80044838_Floor");'))
     append(fall,'src/melee/ft/ft_081B.c',('ft_80084A18','ft_80082B1C'))
     append(fall,'src/melee/ft/ftchangeparam.c',('ftCo_CalcYScaledKnockback','ftCo_800D0EC8'))
     append(fall,'src/melee/ft/ftcommon.c',('ftCommon_ClampGroundVel','ftCommon_8007D7FC','ftCommon_8007EBAC'))

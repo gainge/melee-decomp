@@ -34,6 +34,59 @@ An unsupported service retains its prefix and a distinct result. Missing evidenc
 malformed records, early termination, timeout and crash never count as passes.
 Retained calibrated-case commands retain their independent legacy adapters.
 
+## Choose the next slice
+
+`frontier.py` orders a fighter's motion states by the earliest tick at which a
+qualified full reference occupies them after the current native matched prefix.
+The first row is the next slice those references require; per recording it gives
+first-reached and next-unmatched ticks, entry spans and the state entered from.
+A transition can fail inside the exiting state's callbacks, so check that state too.
+
+```sh
+.venv/bin/python -B research/target-test/native/frontier.py --fighter pichu --build-dir build/<iteration>/native-gate --output build/frontier-pichu-01/frontier.json
+```
+
+Each matched prefix comes from evidence: the ratchet floor file
+`coverage/ratchet-floors.json` (bound to its case file hash), `--comparison`
+reports (bounded and full cases of one recording share its origin and movie),
+or an explicit `--frontier CASE_ID=TICK`. A recording without evidence uses
+frontier0. Statuses describe action occupancy on observed ticks, not callback or
+branch coverage. Retained calibrated-seed fixtures appear only in each row's
+`calibrated_fixtures` field and never change status or order.
+
+`--build-dir` adds, per row, the motion-table callbacks that build traps or lacks
+and the original functions reachable from them that it lacks (`missing_closure`,
+with call depth, caller, module and the edge that reached it). The closure, built
+from the original PowerPC objects (`build/GALE01/obj`), follows direct calls,
+function addresses taken in code and a fixed set of dispatch tables: each state's
+own motion-table row, the fighter's non-item `ftData_*` kind-table entries (from the
+code that indexes them) and the `ftaction.c` and `lbcommand.c` command handlers. It does no general
+pointer analysis, and per-state closures do not expand motion-table dispatch into
+other states.
+
+`port_summary` deduplicates both lists across reached states and across the whole
+fighter table, lists the fighter's kind hooks, and records the build, call-graph and
+module-scope identities. [`coverage/module-scope.json`](coverage/module-scope.json)
+classifies modules: `in_scope` modules form the port list; `excluded_coupled`
+modules (HUD RNG and banner timing, magnifier, effect and sound-selection RNG) are
+listed separately; `excluded` modules are only counted. Unmatched modules stay in
+the port list as unclassified.
+[`coverage/state-reachability.json`](coverage/state-reachability.json) disposes
+motion states that need another fighter (holding or being held, thrown, captured
+by another fighter's special) or a general item (item shooting, Screw Attack, Warp
+Star, Hammer, Like Like, Barrel Cannon) in this envelope, each with cited source entry
+points. Item pickup, carry and throw states stay open because fighter articles use
+them, and states entered by a hit's element stay open. `excluded_by_decision`
+records a user scope decision rather than a source proof (item swing and mushroom
+states), with who decided, when, and the evidence question it leaves open. Every
+disposition is removed from the port lists and checked against the references.
+Disposed states leave both summaries; functions they share with open states stay
+listed, and those reached only through them are counted under `unreachable`. A
+reference or retained fixture that reaches a disposed state fails the run, because
+it falsifies the disposition. Shared code still lists branches for other kinds and
+unreachable conditions, so treat the summary as a porting list, not a reachability
+proof. `--no-closure` reports callbacks only.
+
 ## Investigate a window
 
 Choose a short interval around a concrete failure; replay still starts cold.
@@ -74,16 +127,38 @@ rewrite baseline gameplay evidence or identify an unobserved underlying cause.
 
 ## Fix and revalidate
 
+Use one build per iteration. Rebuild from the current tree with `gate.py` into a
+fresh out-root, then run the ratchet, the frontier worklist (`--build-dir
+<out-root>/native-gate`) and any `validate_case.py` comparisons against that same
+`<out-root>/native-gate` build and its `-sanitize` sibling. Do not mix results from
+builds of different trees.
+
 Inspect the original source for the first failure, make the smallest supported
-change, repeat `run` with a fresh output directory, and retain the extended matched
-prefix as a regression. Stop at the next unsupported path unless porting that path
-is part of the current work. Pichu moveset closure remains phase6. Phase5's shared walking port now matches
-both cached Pichu cases through111; Mario startup remains in progress. See the
+change, rebuild, rerun the gate and retain the extended matched prefix with
+`ratchet.py raise`. Stop at the next unsupported path unless porting that path is
+part of the current work. Pichu moveset closure remains phase6. See the
 [fighter extension workflow](fighter-extension.md).
 
 ```sh
-.venv/bin/python -B research/target-test/native/gate.py --only iteration dtm_cases validation_cases course_backend course_replay route447 failure
+# Full gate (includes fighter_structure); use --only fighter_structure for a quicker loop.
+.venv/bin/python -B research/target-test/native/gate.py --out-root build/<iteration>
+.venv/bin/python -B research/target-test/native/ratchet.py raise --report build/<iteration>/native-gate-runs/<timestamp>/opt-fighter_structure.json
+.venv/bin/python -B research/target-test/native/ratchet.py show
 ```
+
+Regressions are full-reference floors rather than truncated cases.
+[`coverage/ratchet-floors.json`](coverage/ratchet-floors.json) (`btt.ratchet-floors.v2`)
+records, per qualified case, its case and Dolphin reference hashes, the minimum
+continuous matched prefix and the expected stop: result category, tick, unsupported
+service symbol, native failure message and the requested action of a rejected
+transition (null where diagnostics do not provide them). `fighter_structure` runs every
+full reference on both builds. It fails on any divergence, mismatch, protocol or
+execution failure, on a prefix below the floor, on any different stop identity at the
+floor, or when the builds' native records differ (wall-clock fields excluded). A
+longer prefix passes and is reported as raisable; `raise` records it from a passing
+two-build report. Floors are never lowered. The current floors are Pichu pichu11-95
+through439 (`ftCo_Ottotto_Anim` at440), pichu21-90 through307 (`ftCo_AttackAirLw_IASA`
+at308) and Mario through175 (`ftMr_SpecialAirS_Enter` at176).
 
 The gate checks both build variants, existing retained evidence, deliberate
 input/state discrepancies, strict stop-before-next-tick behavior and cache faults.

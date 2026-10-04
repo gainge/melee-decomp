@@ -1,0 +1,898 @@
+{
+ "schema": "btt.state-reachability.v1",
+ "description": "Motion-state reachability dispositions for the Target Test envelope: one human fighter, no opponent fighter, no general items. A state absent from this file is open. A disposition names motion states by table, id and name and cites the source entry points that establish it; frontier.py verifies each name against its table and each cited symbol against its file, and fails if a reference reaches a disposed state. excluded_by_decision records a user scope decision, not a source proof; it carries decided_by, date and the open evidence question.",
+ "envelope": "One human fighter on its Target Test course; no other fighter, CPU or boss; no general items.",
+ "dispositions_allowed": [
+  "unreachable_requires_opponent",
+  "unreachable_requires_item",
+  "excluded_by_decision"
+ ],
+ "groups": [
+  {
+   "family": "grabber holding a caught fighter",
+   "table": "ftData_MotionStateList",
+   "states": [
+    [
+     213,
+     "ftCo_MS_CatchPull"
+    ],
+    [
+     215,
+     "ftCo_MS_CatchDashPull"
+    ],
+    [
+     216,
+     "ftCo_MS_CatchWait"
+    ],
+    [
+     217,
+     "ftCo_MS_CatchAttack"
+    ],
+    [
+     218,
+     "ftCo_MS_CatchCut"
+    ],
+    [
+     219,
+     "ftCo_MS_ThrowF"
+    ],
+    [
+     220,
+     "ftCo_MS_ThrowB"
+    ],
+    [
+     221,
+     "ftCo_MS_ThrowHi"
+    ],
+    [
+     222,
+     "ftCo_MS_ThrowLw"
+    ]
+   ],
+   "disposition": "unreachable_requires_opponent",
+   "reason": "Catch and CatchDash install grab callbacks that run only when the grab box connects with another fighter: the grabber callback advances to CatchPull/CatchDashPull and the victim callback receives the grabber. CatchWait, CatchAttack, CatchCut and Throw* continue from a held victim; the throw entry places fp->victim_gobj into Thrown*. Grab misses stay in Catch/CatchDash, which remain open.",
+   "evidence": [
+    {
+     "path": "src/melee/ft/kinds/ftCommon/ftCo_Catch.c",
+     "symbol": "ftCo_800D8C54",
+     "note": "Catch entry installs grab callbacks fn_800D9CE8 (grabber) and fn_800DAADC (victim)"
+    },
+    {
+     "path": "src/melee/ft/kinds/ftCommon/ftCo_CatchPull.c",
+     "symbol": "fn_800D9CE8",
+     "note": "grab-connect callback: Catch 0xD4 -> CatchPull 0xD5, CatchDash -> CatchDashPull"
+    },
+    {
+     "path": "src/melee/ft/kinds/ftCommon/ftCo_CapturePulled.c",
+     "symbol": "fn_800DAADC",
+     "note": "victim callback takes the grabbing fighter's gobj"
+    },
+    {
+     "path": "src/melee/ft/kinds/ftCommon/ftCo_CatchWait.c",
+     "symbol": "fn_800DA1D8",
+     "note": "CatchWait entered from CatchPull animation end"
+    },
+    {
+     "path": "src/melee/ft/kinds/ftCommon/ftCo_CatchAttack.c",
+     "symbol": "fn_800DA4FC",
+     "note": "CatchAttack continues a hold"
+    },
+    {
+     "path": "src/melee/ft/kinds/ftCommon/ftCo_CatchCut.c",
+     "symbol": "ftCo_800DA698",
+     "note": "CatchCut releases the held victim"
+    },
+    {
+     "path": "src/melee/ft/kinds/ftCommon/ftCo_Throw.c",
+     "symbol": "ftCo_800DD398",
+     "note": "throw entry calls ftCo_800DE3FC(fp->victim_gobj, victim_msid, ...)"
+    }
+   ]
+  },
+  {
+   "family": "fighter grabbed or thrown by another fighter",
+   "table": "ftData_MotionStateList",
+   "states": [
+    [
+     223,
+     "ftCo_MS_CapturePulledHi"
+    ],
+    [
+     224,
+     "ftCo_MS_CaptureWaitHi"
+    ],
+    [
+     225,
+     "ftCo_MS_CaptureDamageHi"
+    ],
+    [
+     226,
+     "ftCo_MS_CapturePulledLw"
+    ],
+    [
+     227,
+     "ftCo_MS_CaptureWaitLw"
+    ],
+    [
+     228,
+     "ftCo_MS_CaptureDamageLw"
+    ],
+    [
+     229,
+     "ftCo_MS_CaptureCut"
+    ],
+    [
+     230,
+     "ftCo_MS_CaptureJump"
+    ],
+    [
+     239,
+     "ftCo_MS_ThrownF"
+    ],
+    [
+     240,
+     "ftCo_MS_ThrownB"
+    ],
+    [
+     241,
+     "ftCo_MS_ThrownHi"
+    ],
+    [
+     242,
+     "ftCo_MS_ThrownLw"
+    ],
+    [
+     243,
+     "ftCo_MS_ThrownlwWomen"
+    ]
+   ],
+   "disposition": "unreachable_requires_opponent",
+   "reason": "CapturePulled is entered by the victim grab callback with the grabber's gobj; CaptureWait/CaptureDamage/CaptureJump/CaptureCut continue or end that hold (CaptureCut is also entered when a grabbing enemy item releases, which needs a general item). Thrown* is entered only by a thrower via ftCo_800DE3FC.",
+   "evidence": [
+    {
+     "path": "src/melee/ft/kinds/ftCommon/ftCo_CapturePulled.c",
+     "symbol": "fn_800DAADC",
+     "note": "victim callback chooses CapturePulledLw/Hi"
+    },
+    {
+     "path": "src/melee/ft/kinds/ftCommon/ftCo_CaptureWait.c",
+     "symbol": "fn_800DB6C8",
+     "note": "CaptureWait entered from the grabber's CatchWait"
+    },
+    {
+     "path": "src/melee/ft/kinds/ftCommon/ftCo_0DC2.c",
+     "symbol": "ftCo_800DC284",
+     "note": "CaptureDamageHi: hit while captured"
+    },
+    {
+     "path": "src/melee/ft/kinds/ftCommon/ftCo_0DC2.c",
+     "symbol": "ftCo_800DC3A4",
+     "note": "CaptureDamageLw: hit while captured"
+    },
+    {
+     "path": "src/melee/ft/kinds/ftCommon/ftCo_CaptureCut.c",
+     "symbol": "ftCo_CaptureCut_Enter",
+     "note": "callers are grab-release paths"
+    },
+    {
+     "path": "src/melee/ft/kinds/ftCommon/ftCo_CaptureJump.c",
+     "symbol": "fn_800DC070",
+     "note": "escape jump from CaptureWait"
+    },
+    {
+     "path": "src/melee/ft/kinds/ftCommon/ftCo_Thrown.c",
+     "symbol": "ftCo_800DE3FC",
+     "note": "Thrown entry; callers are the throw and cargo-throw entries"
+    }
+   ]
+  },
+  {
+   "family": "carried and thrown by Donkey Kong's cargo hold",
+   "table": "ftData_MotionStateList",
+   "states": [
+    [
+     266,
+     "ftCo_MS_ShoulderedWait"
+    ],
+    [
+     267,
+     "ftCo_MS_ShoulderedWalkSlow"
+    ],
+    [
+     268,
+     "ftCo_MS_ShoulderedWalkMiddle"
+    ],
+    [
+     269,
+     "ftCo_MS_ShoulderedWalkFast"
+    ],
+    [
+     270,
+     "ftCo_MS_ShoulderedTurn"
+    ],
+    [
+     271,
+     "ftCo_MS_ThrownFF"
+    ],
+    [
+     272,
+     "ftCo_MS_ThrownFB"
+    ],
+    [
+     273,
+     "ftCo_MS_ThrownFHi"
+    ],
+    [
+     274,
+     "ftCo_MS_ThrownFLw"
+    ]
+   ],
+   "disposition": "unreachable_requires_opponent",
+   "reason": "Shouldered* is applied to fp->victim_gobj by the carrier's cargo states; ThrownF* is applied by the carrier's cargo throw.",
+   "evidence": [
+    {
+     "path": "src/melee/ft/kinds/ftCommon/ftCo_09C4.c",
+     "symbol": "ftCo_8009C540",
+     "note": "ftCo_8009C5A4(fp->victim_gobj, ftCo_MS_ShoulderedWait)"
+    },
+    {
+     "path": "src/melee/ft/kinds/ftCommon/ftCo_Shouldered.c",
+     "symbol": "ftCo_8009C5A4",
+     "note": "Shouldered entry; callers are cargo-carrier states"
+    },
+    {
+     "path": "src/melee/ft/kinds/ftCommon/ftCo_CargoThrow.c",
+     "symbol": "ftCo_8009C02C",
+     "note": "cargo throw places the victim into ThrownF*"
+    }
+   ]
+  },
+  {
+   "family": "captured by another fighter's special move",
+   "table": "ftData_MotionStateList",
+   "states": [
+    [
+     275,
+     "ftCo_MS_CaptureCaptain"
+    ],
+    [
+     276,
+     "ftCo_MS_CaptureYoshi"
+    ],
+    [
+     277,
+     "ftCo_MS_YoshiEgg"
+    ],
+    [
+     279,
+     "ftCo_MS_CaptureDamageKoopa"
+    ],
+    [
+     280,
+     "ftCo_MS_CaptureWaitKoopa"
+    ],
+    [
+     281,
+     "ftCo_MS_ThrownKoopaF"
+    ],
+    [
+     282,
+     "ftCo_MS_ThrownKoopaB"
+    ],
+    [
+     284,
+     "ftCo_MS_CaptureDamageKoopaAir"
+    ],
+    [
+     285,
+     "ftCo_MS_CaptureWaitKoopaAir"
+    ],
+    [
+     286,
+     "ftCo_MS_ThrownKoopaAirF"
+    ],
+    [
+     287,
+     "ftCo_MS_ThrownKoopaAirB"
+    ],
+    [
+     288,
+     "ftCo_MS_CaptureKirby"
+    ],
+    [
+     289,
+     "ftCo_MS_CaptureWaitKirby"
+    ],
+    [
+     290,
+     "ftCo_MS_ThrownKirbyStar"
+    ],
+    [
+     291,
+     "ftCo_MS_ThrownCopyStar"
+    ],
+    [
+     292,
+     "ftCo_MS_ThrownKirby"
+    ],
+    [
+     301,
+     "ftCo_MS_CaptureMewtwo"
+    ],
+    [
+     302,
+     "ftCo_MS_CaptureMewtwoAir"
+    ],
+    [
+     303,
+     "ftCo_MS_ThrownMewtwo"
+    ],
+    [
+     304,
+     "ftCo_MS_ThrownMewtwoAir"
+    ],
+    [
+     327,
+     "ftCo_MS_CaptureMasterHand"
+    ],
+    [
+     328,
+     "ftCo_MS_CaptureDamageMasterHand"
+    ],
+    [
+     329,
+     "ftCo_MS_CaptureWaitMasterHand"
+    ],
+    [
+     330,
+     "ftCo_MS_ThrownMasterHand"
+    ],
+    [
+     332,
+     "ftCo_MS_KirbyYoshiEgg"
+    ]
+   ],
+   "disposition": "unreachable_requires_opponent",
+   "reason": "Each entry is a victim callback or victim transition installed by another fighter's special move (Falcon/Ganondorf up special, Yoshi neutral special, Bowser side special, Kirby inhale/spit, Mewtwo side special, Master Hand grabs, Kirby's copied Yoshi egg) and receives or is applied to that fighter's victim.",
+   "evidence": [
+    {
+     "path": "src/melee/ft/kinds/ftCaptain/ftcaptainspecialhi.c",
+     "symbol": "ftCo_8009CA0C",
+     "note": "installed as the victim grab callback of the up special"
+    },
+    {
+     "path": "src/melee/ft/kinds/ftYoshi/ftyoshispecialn.c",
+     "symbol": "ftCo_800BBB8C",
+     "note": "installed as the victim callback of the neutral special"
+    },
+    {
+     "path": "src/melee/ft/kinds/ftCommon/ftCo_YoshiEgg.c",
+     "symbol": "ftCo_800BBED4",
+     "note": "entered from Yoshi's SpecialN2 animation on the victim"
+    },
+    {
+     "path": "src/melee/ft/kinds/ftCommon/ftCo_CaptureKoopa.c",
+     "symbol": "ftCo_800BC7E0",
+     "note": "victim callback (gobj, vic_gobj) leading to CaptureDamageKoopa"
+    },
+    {
+     "path": "src/melee/ft/kinds/ftCommon/ftCo_CaptureWaitKoopa.c",
+     "symbol": "ftCo_800BCC20",
+     "note": "continues the Koopa capture"
+    },
+    {
+     "path": "src/melee/ft/kinds/ftKoopa/ftkoopaspecials.c",
+     "symbol": "ftKp_SpecialSHit_IASA",
+     "note": "Bowser's side special applies ThrownKoopa* to the victim"
+    },
+    {
+     "path": "src/melee/ft/kinds/ftCommon/ftCo_CaptureKirby.c",
+     "symbol": "ftCo_800BD1DC",
+     "note": "callers are Kirby neutral-special states"
+    },
+    {
+     "path": "src/melee/ft/kinds/ftCommon/ftCo_ThrownKirby.c",
+     "symbol": "ftCo_800BDB58",
+     "note": "entered from Kirby's spit"
+    },
+    {
+     "path": "src/melee/ft/kinds/ftCommon/ftCo_ThrownKirby.c",
+     "symbol": "ftCo_800BE000",
+     "note": "entered from Kirby's swallow"
+    },
+    {
+     "path": "src/melee/ft/kinds/ftCommon/ftCo_CaptureMewtwo.c",
+     "symbol": "ftCo_800BCF18",
+     "note": "callers are Mewtwo side-special states"
+    },
+    {
+     "path": "src/melee/ft/kinds/ftMasterHand/ftmasterhandtagcancel.c",
+     "symbol": "ftMh_MS_388_80155A58",
+     "note": "Master Hand grab callback (gobj_1, gobj_2)"
+    },
+    {
+     "path": "src/melee/ft/kinds/ftMasterHand/ftmasterhandthrownmasterhand.c",
+     "symbol": "ftMh_CaptureWaitMasterHand_80155D6C",
+     "note": "applied to fp->victim_gobj by Master Hand moves"
+    },
+    {
+     "path": "src/melee/ft/kinds/ftKirby/ftkirbyyoshiegg.c",
+     "symbol": "ftKb_SpecialNYs_8010AC78",
+     "note": "Kirby's copied egg applied to (victim, gobj)"
+    }
+   ]
+  },
+  {
+   "family": "shooting a held general item (Ray Gun, Fire Flower, Super Scope)",
+   "table": "ftData_MotionStateList",
+   "states": [
+    [
+     148,
+     "ftCo_MS_LGunShoot"
+    ],
+    [
+     149,
+     "ftCo_MS_LGunShootAir"
+    ],
+    [
+     150,
+     "ftCo_MS_LGunShootEmpty"
+    ],
+    [
+     151,
+     "ftCo_MS_LGunShootAirEmpty"
+    ],
+    [
+     152,
+     "ftCo_MS_FireFlowerShoot"
+    ],
+    [
+     153,
+     "ftCo_MS_FireFlowerShootAir"
+    ],
+    [
+     158,
+     "ftCo_MS_ItemScopeStart"
+    ],
+    [
+     159,
+     "ftCo_MS_ItemScopeRapid"
+    ],
+    [
+     160,
+     "ftCo_MS_ItemScopeFire"
+    ],
+    [
+     161,
+     "ftCo_MS_ItemScopeEnd"
+    ],
+    [
+     162,
+     "ftCo_MS_ItemScopeAirStart"
+    ],
+    [
+     163,
+     "ftCo_MS_ItemScopeAirRapid"
+    ],
+    [
+     164,
+     "ftCo_MS_ItemScopeAirFire"
+    ],
+    [
+     165,
+     "ftCo_MS_ItemScopeAirEnd"
+    ],
+    [
+     166,
+     "ftCo_MS_ItemScopeStartEmpty"
+    ],
+    [
+     167,
+     "ftCo_MS_ItemScopeRapidEmpty"
+    ],
+    [
+     168,
+     "ftCo_MS_ItemScopeFireEmpty"
+    ],
+    [
+     169,
+     "ftCo_MS_ItemScopeEndEmpty"
+    ],
+    [
+     170,
+     "ftCo_MS_ItemScopeAirStartEmpty"
+    ],
+    [
+     171,
+     "ftCo_MS_ItemScopeAirRapidEmpty"
+    ],
+    [
+     172,
+     "ftCo_MS_ItemScopeAirFireEmpty"
+    ],
+    [
+     173,
+     "ftCo_MS_ItemScopeAirEndEmpty"
+    ]
+   ],
+   "disposition": "unreachable_requires_item",
+   "reason": "The ground and air item-attack dispatchers enter these families only from a switch on itGetKind(fp->item_gobj) for It_Kind_L_Gun, It_Kind_F_Flower and It_Kind_S_Scope; the Empty, Rapid, Fire, End and air/ground variants continue from those entries.",
+   "evidence": [
+    {
+     "path": "src/melee/ft/ft_0CDD.c",
+     "symbol": "ftCo_Attack_800CDD14",
+     "note": "ground: switch on the held item's kind"
+    },
+    {
+     "path": "src/melee/ft/ft_0CDD.c",
+     "symbol": "ftCo_800CDDA0",
+     "note": "air: switch on the held item's kind"
+    },
+    {
+     "path": "src/melee/ft/ft_0CDF.c",
+     "symbol": "ftCo_800CDF5C",
+     "note": "Ray Gun entry, called only from the dispatcher"
+    },
+    {
+     "path": "src/melee/ft/ft_0CE3.c",
+     "symbol": "ftCo_800CE3E0",
+     "note": "Fire Flower entry, called only from the dispatcher"
+    },
+    {
+     "path": "src/melee/ft/kinds/ftCommon/ftCo_ItemScopeStart.c",
+     "symbol": "ft_800D76B8",
+     "note": "Super Scope entry, called only from the dispatcher"
+    }
+   ]
+  },
+  {
+   "family": "Screw Attack item jump",
+   "table": "ftData_MotionStateList",
+   "states": [
+    [
+     154,
+     "ftCo_MS_ItemScrew"
+    ],
+    [
+     155,
+     "ftCo_MS_ItemScrewAir"
+    ]
+   ],
+   "disposition": "unreachable_requires_item",
+   "reason": "KneeBend and the aerial-jump input check enter ItemScrew/ItemScrewAir only when ft_800D2D0C finds a held It_Kind_ScBall item.",
+   "evidence": [
+    {
+     "path": "src/melee/ft/ft_0D27.c",
+     "symbol": "ft_800D2D0C",
+     "note": "itGetKind(fp->item_gobj) == It_Kind_ScBall"
+    },
+    {
+     "path": "src/melee/ft/kinds/ftCommon/ftCo_KneeBend.c",
+     "symbol": "ftCo_ItemScrew_Enter",
+     "note": "gated by ft_800D2D0C"
+    },
+    {
+     "path": "src/melee/ft/kinds/ftCommon/ftCo_ItemScrew.c",
+     "symbol": "ft_800D2E7C",
+     "note": "air entry; callers gate on ft_800D2D0C"
+    }
+   ]
+  },
+  {
+   "family": "Warp Star item ride",
+   "table": "ftData_MotionStateList",
+   "states": [
+    [
+     305,
+     "ftCo_MS_WarpStarJump"
+    ],
+    [
+     306,
+     "ftCo_MS_WarpStarFall"
+    ]
+   ],
+   "disposition": "unreachable_requires_item",
+   "reason": "WarpStarJump is entered only from item pickup for It_Kind_WStar; WarpStarFall continues from WarpStarJump.",
+   "evidence": [
+    {
+     "path": "src/melee/ft/kinds/ftCommon/ftpickupitem.c",
+     "symbol": "ftpickupitem_8009447C",
+     "note": "case It_Kind_WStar: ftCo_800C4724"
+    },
+    {
+     "path": "src/melee/ft/kinds/ftCommon/ftCo_WarpStar.c",
+     "symbol": "ftCo_800C4724",
+     "note": "WarpStarJump entry; single caller"
+    },
+    {
+     "path": "src/melee/ft/kinds/ftCommon/ftCo_WarpStar.c",
+     "symbol": "ftCo_800C4A38",
+     "note": "WarpStarFall from WarpStarJump animation"
+    }
+   ]
+  },
+  {
+   "family": "holding the Hammer item",
+   "table": "ftData_MotionStateList",
+   "states": [
+    [
+     307,
+     "ftCo_MS_HammerWait"
+    ],
+    [
+     308,
+     "ftCo_MS_HammerWalk"
+    ],
+    [
+     309,
+     "ftCo_MS_HammerTurn"
+    ],
+    [
+     310,
+     "ftCo_MS_HammerKneeBend"
+    ],
+    [
+     311,
+     "ftCo_MS_HammerFall"
+    ],
+    [
+     312,
+     "ftCo_MS_HammerJump"
+    ],
+    [
+     313,
+     "ftCo_MS_HammerLanding"
+    ]
+   ],
+   "disposition": "unreachable_requires_item",
+   "reason": "Hammer states start from item pickup for It_Kind_Hammer. Every entry from shared states (Fall, Landing, LandingFallSpecial, DamageIce, Bury, Pass) is gated by ftCo_800C5240, which requires a held It_Kind_Hammer; other entries come from Hammer states. ftCo_800C53E4 in ftcolanim is a query of the current state, not an entry.",
+   "evidence": [
+    {
+     "path": "src/melee/ft/kinds/ftCommon/ftpickupitem.c",
+     "symbol": "ftpickupitem_8009447C",
+     "note": "case It_Kind_Hammer"
+    },
+    {
+     "path": "src/melee/ft/kinds/ftCommon/ftCo_HammerWait.c",
+     "symbol": "ftCo_800C5240",
+     "note": "fp->item_gobj kind == It_Kind_Hammer"
+    },
+    {
+     "path": "src/melee/ft/kinds/ftCommon/ftCo_Fall.c",
+     "symbol": "ftCo_Fall_Enter",
+     "note": "HammerFall only after ftCo_800C5240"
+    },
+    {
+     "path": "src/melee/ft/kinds/ftCommon/ftCo_Landing.c",
+     "symbol": "ftCo_Landing_Enter_Basic",
+     "note": "HammerLanding only after ftCo_800C5240"
+    },
+    {
+     "path": "src/melee/ft/kinds/ftCommon/ftCo_Pass.c",
+     "symbol": "ftCo_80099F9C",
+     "note": "Pass enters HammerFall only after ftCo_800C5240"
+    },
+    {
+     "path": "src/melee/ft/kinds/ftCommon/ftCo_HammerWait.c",
+     "symbol": "ftCo_800C53E4",
+     "note": "state query used by ftcolanim"
+    }
+   ]
+  },
+  {
+   "family": "captured by an enemy item",
+   "table": "ftData_MotionStateList",
+   "states": [
+    [
+     334,
+     "ftCo_MS_CaptureLikelike"
+    ]
+   ],
+   "disposition": "unreachable_requires_item",
+   "reason": "CaptureLikelike is entered only by the Like Like item's callbacks.",
+   "evidence": [
+    {
+     "path": "src/melee/ft/ftCo_800C78B0.c",
+     "symbol": "ftCo_800C78B0",
+     "note": "callers are itlikelike.c item functions"
+    },
+    {
+     "path": "src/melee/it/kinds/itlikelike.c",
+     "symbol": "ftCo_800C78B0",
+     "note": "called from the item's capture logic"
+    }
+   ]
+  },
+  {
+   "family": "Barrel Cannon item",
+   "table": "ftData_MotionStateList",
+   "states": [
+    [
+     340,
+     "ftCo_MS_Barrel"
+    ]
+   ],
+   "disposition": "unreachable_requires_item",
+   "reason": "ftCo_Barrel_Enter is called only from the Barrel Cannon item (ittarucann.c).",
+   "evidence": [
+    {
+     "path": "src/melee/ft/kinds/ftCommon/ftCo_Barrel.c",
+     "symbol": "ftCo_Barrel_Enter",
+     "note": "entry"
+    },
+    {
+     "path": "src/melee/it/kinds/ittarucann.c",
+     "symbol": "ftCo_Barrel_Enter",
+     "note": "all callers are Barrel Cannon item logic"
+    }
+   ]
+  },
+  {
+   "family": "swinging a held battering item",
+   "table": "ftData_MotionStateList",
+   "states": [
+    [
+     120,
+     "ftCo_MS_SwordSwing1"
+    ],
+    [
+     121,
+     "ftCo_MS_SwordSwing3"
+    ],
+    [
+     122,
+     "ftCo_MS_SwordSwing4"
+    ],
+    [
+     123,
+     "ftCo_MS_SwordSwingDash"
+    ],
+    [
+     124,
+     "ftCo_MS_BatSwing1"
+    ],
+    [
+     125,
+     "ftCo_MS_BatSwing3"
+    ],
+    [
+     126,
+     "ftCo_MS_BatSwing4"
+    ],
+    [
+     127,
+     "ftCo_MS_BatSwingDash"
+    ],
+    [
+     128,
+     "ftCo_MS_ParasolSwing1"
+    ],
+    [
+     129,
+     "ftCo_MS_ParasolSwing3"
+    ],
+    [
+     130,
+     "ftCo_MS_ParasolSwing4"
+    ],
+    [
+     131,
+     "ftCo_MS_ParasolSwingDash"
+    ],
+    [
+     132,
+     "ftCo_MS_HarisenSwing1"
+    ],
+    [
+     133,
+     "ftCo_MS_HarisenSwing3"
+    ],
+    [
+     134,
+     "ftCo_MS_HarisenSwing4"
+    ],
+    [
+     135,
+     "ftCo_MS_HarisenSwingDash"
+    ],
+    [
+     136,
+     "ftCo_MS_StarRodSwing1"
+    ],
+    [
+     137,
+     "ftCo_MS_StarRodSwing3"
+    ],
+    [
+     138,
+     "ftCo_MS_StarRodSwing4"
+    ],
+    [
+     139,
+     "ftCo_MS_StarRodSwingDash"
+    ],
+    [
+     140,
+     "ftCo_MS_LipstickSwing1"
+    ],
+    [
+     141,
+     "ftCo_MS_LipstickSwing3"
+    ],
+    [
+     142,
+     "ftCo_MS_LipstickSwing4"
+    ],
+    [
+     143,
+     "ftCo_MS_LipstickSwingDash"
+    ]
+   ],
+   "disposition": "excluded_by_decision",
+   "decided_by": "user",
+   "date": "2026-10-03",
+   "reason": "Judged extremely unlikely to be relevant to Break the Targets.",
+   "open_question": "The swing motion is selected from the held item's attack data in the assets; no source entry site rules out a fighter article selecting it."
+  },
+  {
+   "family": "Super/Poison Mushroom size change",
+   "table": "ftData_MotionStateList",
+   "states": [
+    [
+     314,
+     "ftCo_MS_KinokoGiantStart"
+    ],
+    [
+     315,
+     "ftCo_MS_KinokoGiantStartAir"
+    ],
+    [
+     316,
+     "ftCo_MS_KinokoGiantEnd"
+    ],
+    [
+     317,
+     "ftCo_MS_KinokoGiantEndAir"
+    ],
+    [
+     318,
+     "ftCo_MS_KinokoSmallStart"
+    ],
+    [
+     319,
+     "ftCo_MS_KinokoSmallStartAir"
+    ],
+    [
+     320,
+     "ftCo_MS_KinokoSmallEnd"
+    ],
+    [
+     321,
+     "ftCo_MS_KinokoSmallEndAir"
+    ]
+   ],
+   "disposition": "excluded_by_decision",
+   "decided_by": "user",
+   "date": "2026-10-03",
+   "reason": "Judged extremely unlikely to be relevant to Break the Targets.",
+   "open_question": "Fighter_SuperMushroomApply and Fighter_PoisonMushroomApply run from Fighter_procHitlag (object symbol Fighter_8006A1BC) while fp->x200C/fp->x2010 are nonzero; what increments those counters (item or special-mode rule) is untraced.",
+   "evidence": [
+    {
+     "path": "src/melee/ft/kinds/ftCommon/ftCo_KinokoGiantStart.c",
+     "symbol": "Fighter_SuperMushroomApply",
+     "note": "entry"
+    },
+    {
+     "path": "src/melee/ft/kinds/ftCommon/ftCo_KinokoSmallStart.c",
+     "symbol": "Fighter_PoisonMushroomApply",
+     "note": "entry"
+    },
+    {
+     "path": "src/melee/ft/fighter.c",
+     "symbol": "Fighter_procHitlag",
+     "note": "applies pending mushroom counters x200C/x2010; their writers are untraced"
+    }
+   ]
+  }
+ ]
+}

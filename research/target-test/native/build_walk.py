@@ -11,13 +11,14 @@ def generate_walk(root, out):
             body, line = definition(original, name)
             stream.write(f'#line {line} "{source}"\n{body}\n')
         # Original resume dispatch deliberately skips footsteps and rumble.
-        # Keep other, unreached resume events explicit traps.
+        # Other resume events remain explicit traps until their handlers are
+        # compiled.
         stream.write('static FtCmd ftAction_803C07AC[49] = {\n'
                      ' [0 ... 48] = native_unsupported_fighter_command,\n'
                      ' [33] = ftAction_8007296C, [44] = ftAction_80072E24 };\n')
         body, line = definition(original, 'ftAction_80073354')
-        body = enter(body, '\n    Fighter* subject=GET_FIGHTER(gobj);\n'
-                     '    if(!native_caps.walking || subject->motion_id<ftCo_MS_WalkSlow ||\n'
-                     '       subject->motion_id>ftCo_MS_WalkFast)\n'
-                     '        native_fail("unsupported action script resume scope");\n')
+        original = '                eventCode =\n                    gmScriptEventCast(cmd->x8.u, gmScriptEventDefault)->opcode;'
+        if body.count(original) != 1:
+            raise ValueError('original command resume dispatch changed')
+        body = body.replace(original, '                native_script_check_cursor(cmd->x8.u);\n' + original)
         stream.write(f'#line {line} "{source}"\n{body}\n')

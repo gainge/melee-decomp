@@ -1,0 +1,227 @@
+/* Generic fighter command-script decoding.
+ *
+ * Archive scripts are big-endian 32-bit words. The original interpreter steps
+ * one CmdUnion per word, and on the host a CmdUnion cell is 8 bytes wide (it
+ * holds a pointer). Decoding therefore builds a cell image parallel to the
+ * whole archive body: word i becomes cell i, so goto/subroutine targets and
+ * shared tails keep their original identity. Each cell's low 4 bytes hold the
+ * word in the host layout of the fields its handlers read (from the generated
+ * command_layout.c); the high 4 bytes keep the original word for handlers
+ * that read bits through another layout. Pointer cells use all 8 bytes. */
+#include <stdbool.h>
+#include <stdint.h>
+#include <stdlib.h>
+#include <string.h>
+#include <melee/lb/types.h>
+
+void native_fail(const char* message);
+extern const unsigned char native_command_length[64];
+void native_command_layout_init(void);
+
+_Static_assert(sizeof(CmdUnion) == 8, "host command cells hold a pointer");
+
+enum { ROLE_NONE, ROLE_START, ROLE_DATA, ROLE_POINTER };
+enum { MAX_WORDS = 8, MAX_FIELDS = 16 };
+
+typedef struct { unsigned char shift, width; } Field;
+static Field fields[64][MAX_WORDS][MAX_FIELDS];
+static unsigned char field_count[64][MAX_WORDS];
+static bool pointer_word[64][MAX_WORDS];
+static bool layout_ready;
+
+/* Retained single-route probes assert their historical wording. */
+const char* native_script_unknown_opcode_message = "unknown fighter command opcode";
+
+static const uint8_t* image_body;
+static uint32_t image_size;
+static CmdUnion* image_cells;
+static uint8_t* image_roles;
+
+static uint32_t be32(const uint8_t* p)
+{
+    return (uint32_t) p[0] << 24 | (uint32_t) p[1] << 16 | (uint32_t) p[2] << 8 | p[3];
+}
+
+/* The host compiler and the GameCube ABI assign each bitfield the same bit
+ * position within the struct; only the numbering direction differs. Measure
+ * the host position from a field written with all ones. */
+void native_command_field(unsigned op, unsigned word, const CmdUnion* probe)
+{
+    uint32_t mask, high;
+    memcpy(&mask, probe, 4);
+    memcpy(&high, (const uint8_t*) probe + 4, 4);
+    if (op >= 64 || word >= MAX_WORDS || !mask || high)
+        native_fail("invalid generated command field");
+    unsigned shift = (unsigned) __builtin_ctz(mask);
+    unsigned width = (unsigned) __builtin_popcount(mask);
+    if (width < 32 && mask != (((1u << width) - 1u) << shift))
+        native_fail("noncontiguous generated command field");
+    for (unsigned i = 0; i < field_count[op][word]; ++i) {
+        Field f = fields[op][word][i];
+        if (f.shift == shift && f.width == width) return;
+        if (shift < f.shift + f.width && f.shift < shift + width)
+            native_fail("conflicting generated command field layouts");
+    }
+    if (field_count[op][word] == MAX_FIELDS)
+        native_fail("generated command field table full");
+    fields[op][word][field_count[op][word]++] = (Field) {shift, width};
+}
+
+void native_command_pointer(unsigned op, unsigned word)
+{
+    if (op >= 64 || word >= MAX_WORDS) native_fail("invalid generated command pointer");
+    pointer_word[op][word] = true;
+}
+
+static void convert(unsigned op, unsigned k, uint32_t word, CmdUnion* cell)
+{
+    uint32_t host = 0;
+    for (unsigned i = 0; i < field_count[op][k]; ++i) {
+        Field f = fields[op][k][i];
+        uint32_t mask = f.width == 32 ? UINT32_MAX : (1u << f.width) - 1u;
+        host |= ((word >> (32u - f.shift - f.width)) & mask) << f.shift;
+    }
+    memcpy(cell, &host, 4);
+    memcpy((uint8_t*) cell + 4, &word, 4);
+}
+
+/* Words consumed when execution reaches this command. ftAction_80071B50
+ * consumes three words for behaviors 0..6 and 10..15 and one otherwise; the
+ * footstep commands reach it on their original cursor unless bit 15 of a
+ * material command is set. */
+static unsigned execution_length(unsigned op, uint32_t word)
+{
+    unsigned behavior = (word >> 18) & 0xff;
+    bool full = behavior <= 6 || (behavior >= 10 && behavior <= 15);
+    if (op == 17) return full ? 3 : 1;
+    if ((op == 54 || (op == 55 && !(word & 0x10000))) && !full)
+        native_fail("unsupported data-dependent footstep command length");
+    return native_command_length[op];
+}
+
+void native_script_image_init(const uint8_t* body, uint32_t size)
+{
+    if (!layout_ready) {
+        native_command_layout_init();
+        layout_ready = true;
+    }
+    if (!body || !size || size % 4 || image_body)
+        native_fail("invalid fighter command image");
+    image_cells = calloc(size / 4, sizeof(CmdUnion));
+    image_roles = calloc(size / 4, 1);
+    if (!image_cells || !image_roles) native_fail("fighter command image allocation failed");
+    image_body = body;
+    image_size = size;
+}
+
+static void decode_from(uint32_t offset)
+{
+    uint32_t stack[1024];
+    unsigned depth = 0;
+    stack[depth++] = offset;
+    while (depth) {
+        uint32_t at = stack[--depth];
+        for (;;) {
+            if (at % 4 || at > image_size - 4)
+                native_fail("fighter command outside archive");
+            uint32_t index = at / 4;
+            if (image_roles[index] == ROLE_START) break;
+            if (image_roles[index] != ROLE_NONE)
+                native_fail("fighter command overlaps another command");
+            uint32_t word = be32(image_body + at);
+            unsigned op = word >> 26;
+            if (!native_command_length[op])
+                native_fail(native_script_unknown_opcode_message);
+            unsigned length = execution_length(op, word);
+            if (length > (image_size - at) / 4)
+                native_fail("fighter command truncated");
+            for (unsigned k = 0; k < length; ++k) {
+                if (image_roles[index + k] != ROLE_NONE)
+                    native_fail("fighter command overlaps another command");
+                uint32_t value = be32(image_body + at + 4 * k);
+                if (pointer_word[op][k]) {
+                    /* An unrelocated zero is the original NULL target: the
+                     * cursor becomes NULL and the script ends. The cast-wide
+                     * decode test checks this against relocation tables. */
+                    image_roles[index + k] = ROLE_POINTER;
+                    if (!value) {
+                        image_cells[index + k].Command_07.ptr = NULL;
+                        continue;
+                    }
+                    if (value % 4 || value > image_size - 4)
+                        native_fail("fighter command target outside archive");
+                    image_cells[index + k].Command_07.ptr = &image_cells[value / 4];
+                    if (depth == sizeof(stack) / sizeof(*stack))
+                        native_fail("fighter command graph too deep");
+                    stack[depth++] = value;
+                } else {
+                    convert(op, k, value, &image_cells[index + k]);
+                    image_roles[index + k] = k ? ROLE_DATA : ROLE_START;
+                }
+            }
+            if (op == 0 || op == 6 || op == 7) break;
+            at += 4 * length;
+        }
+    }
+}
+
+CmdUnion* native_script_decode(uint32_t offset)
+{
+    if (!image_body) native_fail("fighter command image not initialized");
+    decode_from(offset);
+    return &image_cells[offset / 4];
+}
+
+bool native_script_in_image(const CmdUnion* cell)
+{
+    return image_cells && cell >= image_cells && cell < image_cells + image_size / 4;
+}
+
+/* Original big-endian word of a decoded data or command cell. Cells copied
+ * out of the image keep this half, as the original copies kept their words. */
+uint32_t native_script_raw(const CmdUnion* cell)
+{
+    if (native_script_in_image(cell) &&
+        image_roles[cell - image_cells] != ROLE_START &&
+        image_roles[cell - image_cells] != ROLE_DATA)
+        native_fail("raw read of undecoded or pointer command cell");
+    uint32_t word;
+    memcpy(&word, (const uint8_t*) cell + 4, 4);
+    return word;
+}
+
+/* Execution and seeking may land only on decoded command starts. */
+void native_script_check_cursor(const CmdUnion* cell)
+{
+    if (native_script_in_image(cell) && image_roles[cell - image_cells] != ROLE_START)
+        native_fail("fighter command cursor outside decoded commands");
+}
+
+uint32_t native_script_offset(const CmdUnion* cell)
+{
+    if (!native_script_in_image(cell)) native_fail("fighter command cell outside image");
+    return (uint32_t) (cell - image_cells) * 4;
+}
+
+/* Survey support for the cast-wide decode test; the simulator decodes one
+ * fighter archive per process and never releases its image. */
+void native_script_image_release(void)
+{
+    free(image_cells);
+    free(image_roles);
+    image_cells = NULL;
+    image_roles = NULL;
+    image_body = NULL;
+    image_size = 0;
+}
+
+void native_script_image_survey(unsigned starts[64], uint32_t* pointers,
+                                unsigned capacity, unsigned* pointer_count)
+{
+    *pointer_count = 0;
+    for (uint32_t i = 0; image_roles && i < image_size / 4; ++i) {
+        if (image_roles[i] == ROLE_START) ++starts[be32(image_body + 4 * i) >> 26];
+        if (image_roles[i] == ROLE_POINTER && *pointer_count < capacity)
+            pointers[(*pointer_count)++] = 4 * i;  /* word offset; value read by the test */
+    }
+}

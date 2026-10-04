@@ -49,8 +49,10 @@ class Test:
 
 TESTS = [
     Test('fighter_structure', 'test_fighter_structure.py', compare=True,
-         note='setup isolation, shared assets, Pichu walking through111 and Mario fireball hit through165'),
+         note='setup isolation, shared assets, full-reference floors (coverage/ratchet-floors.json) and Mario fireball hit at 165'),
     Test('iteration', 'test_iteration_gate.py', compare=True, note='acknowledged DTM streaming, first failure and verified caching'),
+    Test('command_decode', 'test_command_decode.py', exe='command-decode-test', quick=True,
+         note='every fighter archive motion script decodes with the native decoder; skips without assets'),
     Test('dtm_cases', 'test_dtm_cases.py', compare=True,
          note='cold-boot intake/mapping contracts, raw 512-tick capacity and rejection checks'),
     Test('validation_cases', 'test_validation_cases.py', compare=True, quick=True,

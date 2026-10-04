@@ -67,9 +67,11 @@ The existing executable completes the retained Pichu route at tick 447 and has
 failure and cold-replay regressions. This is bounded evidence: movement observations
 end at 446, detailed contact/inventory geometry at 180, and matrix parity remains
 unverified. The retained route uses a calibrated seed. The two cold-boot Pichu recordings now
-have qualified full Dolphin references and native parity through tick 111 with
-observed initialization RNG and raw input history. After common walking support,
-both stop at the unsupported `mpColl_8004A678_Floor` boundary on tick112.
+have qualified full Dolphin references and native parity with observed
+initialization RNG and raw input history: pichu11-95 through tick 438 and
+pichu21-90 through 190, each stopping at an explicit unsupported action-transition
+guard. Current per-case frontiers and stops are recorded in
+[ratchet-floors.json](native/coverage/ratchet-floors.json).
 Phase 4 resolved the earlier rotation-service blocker without expanding into walking support. See the [phase 3 checkpoint](native/phase3-checkpoint.json)
 and [recorded baseline](#recorded-baseline).
 
@@ -96,10 +98,26 @@ alone does not establish supported gameplay.
   subsequent captures should resolve an implementation question or mismatch.
   The broad reference-capture campaign is retired ([archive.md](archive.md)); its
   frozen captures stay in `local/` and are pinned by the native tests.
-- For each slice, inspect the source and infer/port the required behavior, compare
-  against the case, investigate the first failure, refine and revalidate. Detailed
-  reference tracing is driven by concrete uncertainty, not required before every
-  source-driven port. Retain each resolved case as regression evidence.
+- Port eagerly. Bring in a fighter's original gameplay code as whole translation
+  units and decode its assets generically, rather than admitting one action at a
+  time behind byte-exact allowlists. Explicit traps belong at excluded or
+  unimplemented subsystem boundaries (rendering, audio, HUD display, CPU AI,
+  hardware services), not around individual actions or command bytes. Bit-exact
+  comparison of full qualified references then surfaces discrepancies: physics,
+  action and shared-RNG state propagate most logic errors within a few ticks.
+- Iterate from the first failure: run the full references, investigate the first
+  divergence or unsupported path, fix at its source and revalidate, then raise the
+  case's floor in `coverage/ratchet-floors.json` (see the
+  [divergence loop](native/divergence-loop.md)). Use the reference frontier
+  worklist to see which reached states and functions remain. Detailed reference
+  tracing is driven by concrete uncertainty, not required before every port.
+- Compiled code remains unvalidated. Behavior that no reference reaches, or whose
+  effects do not reach compared fields, has no evidence regardless of how much
+  code is ported; close those gaps with recordings that exercise the moveset and
+  with additional observed fields, not by inferring coverage from linked symbols.
+  Unpatched compiler-numeric differences (for example fused multiply-adds) appear
+  as later logic divergences, so audit them rather than discovering them by
+  bisection.
 - Record source revision, commands, support limits and observed results with
   each executable milestone; validation is executed, not a hash of the sources. Keep game assets and build outputs
   ignored; use the repository `.venv` for Python tooling.
@@ -372,11 +390,13 @@ own rejection and mismatch paths. Native snapshots, multi-world execution, worke
 scaling, full-roster coverage and additional recording origins follow separately;
 they do not block this workflow or expand the gameplay scope.
 
-The divergence loop is ready for subsequent port work. Both cached Pichu cases
-now match through111 and identify `mpColl_8004A678_Floor` at tick112 as the next
-unsupported boundary after the shared walking port. Use the loop to develop the next authorized gameplay slice;
+The divergence loop is ready for subsequent port work. The ratchet floors record
+each cached case's matched prefix and next unsupported stop, and the frontier
+worklist lists the reached states and missing functions beyond it. Use the loop to develop the next gameplay slice;
 reference capture and input qualification need not be repeated for native edits.
-Phase 4's longer-prefix proof is now supplied by the authorized phase5 walking port; phase5 remains open until Mario gameplay parity is established.
+Phase 4's longer-prefix proof is supplied by the phase5 walking port. Phase 5 is
+complete for its bounded acceptance; current per-case frontiers are recorded in
+`native/coverage/ratchet-floors.json`.
 
 ## Recorded baseline
 

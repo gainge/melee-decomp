@@ -15,16 +15,31 @@ from definitions import FIGHTERS, setup_for
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[2]
 TABLES = ('src/melee/ft/ftmotionstates.c', 'src/melee/ft/kinds/ftPichu/ftpichu.c')
+COMMON_TABLE = 'ftData_MotionStateList'
 
 
 def digest(path):
     return hashlib.sha256(path.read_bytes()).hexdigest()
 
 
-def motion_rows(text, path):
+def table_block(text, symbol):
+    # Fighters name rows with a shared family prefix (Pichu uses ftPk_, Falco
+    # ftFx_), so the prefix cannot identify the table; its definition does.
+    match = re.search(r'\bMotionState\s+' + re.escape(symbol) + r'\s*\[[^\]]*\]\s*=\s*{', text)
+    if not match:
+        raise ValueError(f'motion table definition not found: {symbol}')
+    end = text.index('\n};', match.end())
+    return text[:end], match.end()
+
+
+def motion_rows(text, path, symbol=None):
     rows = []
-    for match in re.finditer(r'// (ft(?:Co|Pk|Mr)_MS_\w+) = (\d+)\s*\n(.*?)\n\s*}', text, re.S):
-        fields = [v.strip() for v in match[3].strip().rstrip(',').split(',')]
+    start = 0
+    if symbol is not None:
+        text, start = table_block(text, symbol)
+    for match in re.compile(r'// (ft[A-Z][a-z]_MS_\w+) = (\d+)\s*\n(.*?)\n\s*}', re.S).finditer(text, start):
+        body = re.sub(r'//[^\n]*', '', match[3])
+        fields = [v.strip() for v in body.strip().rstrip(',').split(',')]
         if len(fields) != 8:
             raise ValueError(f'unrecognized motion row {match[1]}')
         rows.append({'id': int(match[2]), 'name': match[1], 'source': path,
@@ -34,6 +49,19 @@ def motion_rows(text, path):
     if not rows:
         raise ValueError(f'no motion states parsed: {path}')
     return rows
+
+
+def fighter_tables(definition):
+    return ((TABLES[0], COMMON_TABLE), (definition.source, definition.motion_table))
+
+
+def fighter_motion_states(definition):
+    states = []
+    for name, symbol in fighter_tables(definition):
+        states.extend(motion_rows((ROOT / name).read_text(), name, symbol))
+    if [r['id'] for r in states] != list(range(len(states))):
+        raise ValueError('fighter motion table coverage changed; inspect parser/source')
+    return states
 
 
 def command_table(text, symbol, count):
@@ -53,10 +81,10 @@ def command_table(text, symbol, count):
 def inventory(build_dir=None, with_cases=False, fighter="pichu"):
     definition = FIGHTERS[fighter]
     sources, states, guards = {}, [], []
-    for name in (TABLES[0], definition.source):
+    for name, symbol in fighter_tables(definition):
         path = ROOT / name
         sources[name] = digest(path)
-        states.extend(motion_rows(path.read_text(), name))
+        states.extend(motion_rows(path.read_text(), name, symbol))
     if [r['id'] for r in states] != list(range(len(states))):
         raise ValueError('fighter motion table coverage changed; inspect parser/source')
     # Include literal and constructed failure calls in the generator source. A

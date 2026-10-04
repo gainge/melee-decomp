@@ -11,6 +11,7 @@
 #include <stddef.h>
 #include <stdint.h>
 #include <math.h>
+#include <stdlib.h>
 #include <string.h>
 
 #include <melee/ft/types.h>
@@ -143,7 +144,6 @@ static int pichu_spawn_cpu_floor_index;
 static Vec3 pichu_spawn_cpu_floor_position;
 static uint32_t pichu_metal_offsets[140];
 static Fighter_WaitAnimData pichu_motion_rows[512];
-static CmdUnion* failure_typed_commands[512];
 static const uint8_t* motion_archive_body;
 static uint32_t motion_archive_size;
 static bool motion_archive_ready;
@@ -151,21 +151,42 @@ static const int startup_motion_ids[5] = { 0x23, 7, 8, 9, 0x25 };
 static FigaTree startup_motion_trees[5];
 static unsigned startup_motion_lookup_count;
 static unsigned startup_motion_parse_count;
-static FigaTree landing_wait_trees[23];
-static s8 landing_wait_nodes[23][141];
-static FigaTrack landing_wait_tracks[23][512];
-static CmdUnion landing_command[4];
-static CmdUnion jump_end_commands[2];
-static CmdUnion jump_commands[10];
-static CmdUnion turn_commands[2];
+static FigaTree* motion_trees[512];
+static s8* motion_nodes[512];
+static FigaTrack* motion_tracks[512];
 static FtSFX pichu_sfx;
 static unsigned landing_wait_transitions;
-static int supported_motion_slot(int id){if(native_integrated_target&&id==13)return 22;if(native_caps.walking&&id>=7&&id<=9)return id+12;if(id==35)return 0;if(id>=2&&id<=4)return id-1;if(native_integrated_input&&(id==15||id==16))return id-11;if(native_integrated_target&&id==10)return 6;if(native_integrated_target&&id==12)return 7;if(native_integrated_target&&id==296)return 8;if(native_integrated_target&&id==19)return 9;if(native_integrated_target&&id==69)return 10;if(native_integrated_target&&id==20)return 11;if(native_integrated_target&&id==21)return 11;if(native_integrated_target&&id==18)return 12;if(native_integrated_target&&id==70)return 13;if(native_caps.aerial_landing&&id==74)return 14;if(native_caps.upair&&id==71)return 15;if(native_caps.grounded_jolt&&id==295)return 16;if(native_caps.thunder&&id==316)return 17;if(native_caps.thunder&&id==317)return 18;native_fail("unsupported integrated motion graph ID");}
+/* Retained single-route probes (no course mode) keep the byte-exact asset
+ * expectations their malformed-asset rejection tests assert. Course and DTM
+ * runs use only the generic checks. Pending the legacy-route retirement. */
+static bool legacy_probe(void) { return !native_integrated_course; }
+static void require_motion_row(int id)
+{
+    if(id<0||(unsigned)id>=fighter_motion_count||!pichu_motion_rows[id].x0)
+        native_fail("unsupported integrated motion graph ID");
+}
 static FigaTree initial_Fall_tree;
-static FigaTree* supported_motion_tree(int id){return id==20?&initial_Fall_tree:&landing_wait_trees[supported_motion_slot(id)];}
+/* Rows naming the same animation segment share one parsed tree, as the
+ * original keeps x590 when ftData_80085CD8 finds the segment cached. */
+static int motion_segment(int id)
+{
+    require_motion_row(id);
+    for(int i=0;i<id;++i)
+        if(pichu_motion_rows[i].x0&&pichu_motion_rows[i].x4==pichu_motion_rows[id].x4&&
+           pichu_motion_rows[i].x8==pichu_motion_rows[id].x8)return i;
+    return id;
+}
+static FigaTree* motion_tree(int id)
+{
+    id=motion_segment(id);
+    if(id==ftCo_SM_Fall)return &initial_Fall_tree;
+    if(!motion_trees[id]&&!(motion_trees[id]=calloc(1,sizeof(FigaTree))))
+        native_fail("motion tree allocation failed");
+    return motion_trees[id];
+}
 static s8 initial_Fall_nodes[141];
 static FigaTrack initial_Fall_tracks[512];
-static CmdUnion initial_Fall_command;
+static CmdUnion* initial_Fall_command;
 static unsigned initial_Fall_parse_count;
 static unsigned initial_Fall_load_count;
 static unsigned initial_Fall_command_count;
@@ -788,189 +809,32 @@ void __real_Fighter_ChangeMotionState(Fighter_GObj*, FtMotionId, MotionFlags,
 
 extern MotionState* ftData_CharacterStateTables[Ft_Kind_Max];
 
-static CmdUnion* fighter_hit_cells[2];
-static const u8* fighter_hit_words[2];
-static unsigned fighter_hit_extent[2];
-static CmdUnion* walking_goto[3];
-static CmdUnion* walking_begin[3];
-static CmdUnion* running_goto;
-static CmdUnion* running_begin;
-static CmdUnion* thunder_start_cell;
-static CmdUnion* thunder_shared_cells;
-void native_validate_thunder_goto(const CommandInfo* cmd) {
-    Fighter_GObj* g=Player_GetEntity(0);Fighter* fp=g?GET_FIGHTER(g):NULL;
-    if(native_integrated_target && fp && fp->anim_id==13 &&
-       cmd==&fp->x3E4_fighterCmdScript && cmd->x8.u==running_goto &&
-       cmd->x8.u[1].Command_07.ptr==running_begin)return;
-    if(native_caps.walking && fp && fp->anim_id>=7 && fp->anim_id<=9 &&
-       cmd==&fp->x3E4_fighterCmdScript && cmd->x8.u==walking_goto[fp->anim_id-7] &&
-       cmd->x8.u[1].Command_07.ptr==walking_begin[fp->anim_id-7])return;
-    if(!native_caps.thunder||!fp||fp->kind!=native_setup.fighter||fp->player_idx||
-       fp->anim_id!=316||cmd!=&fp->x3E4_fighterCmdScript||cmd->x8.u!=thunder_start_cell||
-       cmd->x8.u[1].Command_07.ptr!=thunder_shared_cells)
-        native_fail("unsupported aerial Thunder script jump");
-}
-static CmdUnion* specialn_ground_cells;
-static unsigned specialn_ground_extent;
-
-/* Original command seeking advances one typed cell per guest word. */
-void native_validate_specialn_seek(const CmdUnion* cell,unsigned words)
+/* GameCube flag-word fields read by the fighter/animation code. Host
+ * positions are measured like the command layouts (command_native.c). */
+static u32 host_motion_flags(u32 word)
 {
-    if(!native_caps.grounded_jolt||!specialn_ground_cells||!words||
-       (uintptr_t)cell<(uintptr_t)specialn_ground_cells||
-       (uintptr_t)cell>=(uintptr_t)(specialn_ground_cells+specialn_ground_extent)||
-       ((uintptr_t)cell-(uintptr_t)specialn_ground_cells)%sizeof(*cell)||
-       words>specialn_ground_extent-(cell-specialn_ground_cells))
-        native_fail("unsupported ground SpecialN command seek extent");
+    static struct { unsigned char shift,width; } fields[16];
+    static unsigned count;
+    if(!count){
+        union Fighter_x594 u;
+#define NATIVE_FLAG(expr) do{memset(&u,0,sizeof u);expr=-1;u32 m=(u32)u.x594_s32; \
+        fields[count].shift=(unsigned char)__builtin_ctz(m);fields[count++].width=(unsigned char)__builtin_popcount(m);}while(0)
+        NATIVE_FLAG(u.x0.x594_b0);NATIVE_FLAG(u.x0.x594_b1_loop);NATIVE_FLAG(u.x0.x594_b2);
+        NATIVE_FLAG(u.x0.x594_b3);NATIVE_FLAG(u.x0.x594_b4);NATIVE_FLAG(u.x0.x594_b5);
+        NATIVE_FLAG(u.x0.x594_b6);NATIVE_FLAG(u.x0.x594_b7);NATIVE_FLAG(u.x0.x596_bits.x7);
+        NATIVE_FLAG(u.x0_1.x594_bits);NATIVE_FLAG(u.x0_1.x597_bits);
+#undef NATIVE_FLAG
+    }
+    u32 host=0,covered=0;
+    for(unsigned i=0;i<count;++i){
+        u32 mask=(1u<<fields[i].width)-1u;unsigned be=32u-fields[i].shift-fields[i].width;
+        host|=((word>>be)&mask)<<fields[i].shift;covered|=mask<<be;
+    }
+    if((word&~covered)||(word&0x3f)!=(u32)native_setup.fighter)
+        native_fail("unsupported integrated motion flags/dynamics");
+    return host;
 }
-
-/* Original byte aliases refer to guest words, not widened host union cells. */
-u32 native_fighter_script_word(const CmdUnion* cell)
-{
-    Fighter_GObj* primary=Player_GetEntity(0);
-    Fighter* fp=primary?GET_FIGHTER(primary):NULL;
-    int slot=fp&&fp->anim_id==69?0:(native_caps.upair&&fp&&fp->anim_id==71?1:-1);
-    if(!native_integrated_fighter_hit||slot<0||!fighter_hit_cells[slot]||
-       (uintptr_t)cell<(uintptr_t)fighter_hit_cells[slot]||
-       (uintptr_t)cell>=(uintptr_t)(fighter_hit_cells[slot]+fighter_hit_extent[slot])||
-       ((uintptr_t)cell-(uintptr_t)fighter_hit_cells[slot])%sizeof(*cell))
-        native_fail("unsupported fighter hit script word binding");
-    return read_be32(fighter_hit_words[slot]+4*(cell-fighter_hit_cells[slot]));
-}
-
-static CmdUnion* decode_target_commands(int id)
-{
-    static CmdUnion* cache[512];
-    if(cache[id])return cache[id];
-    const u8* raw=(const u8*)pichu_motion_rows[id].xC;
-    if(raw<pichu_archive.data||raw>pichu_archive.data+character_body_size-4)
-        native_fail("target motion command outside archive");
-    if(id==312||id==317){
-        static const u32 shared[]={0x28000000,0x04070000,0,0,0,0xac002000,0xd0000003,0x44080000,0x0003829b,0x00007f40,0};
-        static const u32 loop[]={0x44000000,0x000382b9,0x00007f40,0x04000002,0x60000000,0x0800003c,0x4c000001,0};
-        const u32* expected=id==312?shared:loop;unsigned words=id==312?11:8;
-        if(!native_caps.thunder||raw>pichu_archive.data+character_body_size-4*words)
-            native_fail("unsupported Thunder command package");
-        for(unsigned i=0;i<words;++i)if(read_be32(raw+4*i)!=expected[i])
-            native_fail("unsupported Thunder command package");
-    }
-    if(id==295){
-        static const u32 expected[]={0x44080000,0x00038283,0x00007f40,0xac010011,
-            0x08000012,0xcc000001,0xb9100000,0x28000000,0x03ff0000,0,
-            0x00c80800,0x00000800,0x283c0000,0x04120000,0,0,0,
-            0xac018000,0x4c000001,0};
-        if(!native_caps.grounded_jolt||raw>pichu_archive.data+character_body_size-sizeof(expected))
-            native_fail("unsupported ground SpecialN command package");
-        for(unsigned i=0;i<20;++i)if(read_be32(raw+4*i)!=expected[i])
-            native_fail("unsupported ground SpecialN command package");
-    }
-    CmdUnion* cells=HSD_MemAlloc(256*sizeof(*cells));
-    memset(cells,0,256*sizeof(*cells));
-    unsigned cursor=0;
-    int fighter_slot=id==69?0:(native_caps.upair&&id==71?1:-1);
-    if(id==295){
-        if(!native_caps.grounded_jolt)native_fail("unsupported ground SpecialN command mode");
-        specialn_ground_cells=cells;
-    }
-    if(fighter_slot>=0){fighter_hit_cells[fighter_slot]=cells;fighter_hit_words[fighter_slot]=raw;}
-    while(cursor<256){
-        if(raw>pichu_archive.data+character_body_size-4)native_fail("target motion command truncated");
-        u32 word=read_be32(raw),op=word>>26;
-        unsigned needed=(op==17||op==54||op==55)?3:(op==10||op==11)?5:op==7?2:1;
-        if(needed>256-cursor)native_fail("target motion command cell overflow");
-        if(raw>pichu_archive.data+character_body_size-4*needed)native_fail("target motion command truncated");
-        CmdUnion* c=&cells[cursor];unsigned length=1;
-        switch(op){
-        case 0:c->Command_00.code=0;cache[id]=cells;if(fighter_slot>=0)fighter_hit_extent[fighter_slot]=cursor+1;if(id==295){if(cursor!=19)native_fail("unsupported ground SpecialN command extent");specialn_ground_extent=cursor+1;}return cells;
-        case 7:
-            if((native_caps.walking && id>=7 && id<=9)||id==13){
-                if(read_be32(raw+4)!=(u32)((u8*)pichu_motion_rows[id].xC-pichu_archive.data))
-                    native_fail("walking script loop target differs from start");
-                c->Command_00.code=7;c[1].Command_07.ptr=cells;
-                if(id==13){running_goto=c;running_begin=cells;}else{walking_goto[id-7]=c;walking_begin[id-7]=cells;}cache[id]=cells;return cells;
-            }
-            if(!native_caps.thunder||id!=316||cursor||word!=0x1c000000||read_be32(raw+4)!=14664)native_fail("unsupported aerial Thunder script jump package");
-            length=2;c->Command_00.code=7;c[1].Command_07.ptr=decode_target_commands(312);thunder_start_cell=c;thunder_shared_cells=c[1].Command_07.ptr;cache[id]=cells;return cells;
-        case 24:
-            if(word!=0x60000000 || !((native_caps.thunder&&id==317)||(native_setup.fighter==Ft_Kind_Mario&&id==296)))native_fail("unsupported Thunder throw flag command");
-            c->Command_00.code=24;break;
-        case 52:
-            if(word!=0xd0000003 || !((native_caps.thunder&&id==312)||(native_setup.fighter==Ft_Kind_Mario&&id==35)))native_fail("unsupported Thunder rotation flag command");
-            c->unk19.unk0=52;c->unk19.unk1=word&0x3ffffff;break;
-        case 1:case 2:case 3:case 4:c->Command_00.code=op;c->Command_00.value=word&0x3ffffff;break;
-        case 8:
-            if(!((native_caps.walking&&id>=7&&id<=9)||(native_integrated_target&&id==13))||word!=0x20000000)native_fail("unsupported animation timer command");
-            c->Command_00.code=8;break;
-        case 54:
-            if(!((native_caps.walking&&id>=7&&id<=9)||id==13))native_fail("unsupported footstep command");
-            length=3;c->footstep_fx_0.opcode=op;c->footstep_fx_0.boneId=(word>>18)&255;
-            c->footstep_fx_0.use_alt_bone=(word>>17)&1;c->footstep_fx_0.x1_b7=(word>>16)&1;
-            c->footstep_fx_0.x2_b0_7=(word>>8)&255;c->footstep_fx_0.x3_b0_7=word&255;
-            c[1].sound_effect_1.sfx_id=read_be32(raw+4);
-            c[2].sound_effect_2.volume=(read_be32(raw+8)>>8)&255;c[2].sound_effect_2.panning=read_be32(raw+8)&255;
-            break;
-        case 17:
-            length=3;
-            if(raw>pichu_archive.data+character_body_size-12)native_fail("target SFX command truncated");
-            c->sound_effect_0.opcode=op;c->sound_effect_0.behavior=(word>>18)&255;c->sound_effect_0.unknown=word&0x3ffff;
-            c[1].sound_effect_1.sfx_id=read_be32(raw+4);
-            c[2].sound_effect_2.volume=(read_be32(raw+8)>>8)&255;c[2].sound_effect_2.panning=read_be32(raw+8)&255;
-            break;
-        case 55:
-            length=3;
-            if(!((native_caps.aerial_landing&&id==74&&word==0xdc000407&&read_be32(raw+4)==0x46)||(native_setup.fighter==Ft_Kind_Mario&&id==35&&word==0xdc000404&&read_be32(raw+4)==0x1bb)) || read_be32(raw+8)!=0x7f40)
-                native_fail("unsupported Pichu LandingAirF material effect command");
-            c->unk_fx_0.opcode=op;c->unk_fx_0.x0_b6_7=(word>>24)&3;
-            c->unk_fx_0.x1_b0_7=(word>>16)&255;c->unk_fx_0.x2_b0_7=(word>>8)&255;c->unk_fx_0.x3_b0_7=word&255;
-            c[1].sound_effect_1.sfx_id=read_be32(raw+4);
-            c[2].sound_effect_2.volume=(read_be32(raw+8)>>8)&255;c[2].sound_effect_2.panning=read_be32(raw+8)&255;
-            break;
-        case 46:c->unk13.unk0=op;c->unk13.unk1=(word>>18)&255;c->unk13.unk2=word&0x3ffff;break;
-        case 51:c->unk18.unk0=op;c->unk18.damage_amount=word&0x3ffffff;break;
-        case 19:c->set_cmd_var.opcode=op;c->set_cmd_var.idx=(word>>24)&3;c->set_cmd_var.value=word&0xffffff;break;
-        case 16:c->Command_00.code=op;break;
-        case 23:c->Command_00.code=op;c->Command_00.value=word&0x3ffffff;break;
-        case 11:
-            length=5;
-            if(((word>>23)&7)>=4||((word>>11)&255)>=fighter_joint_count)
-                native_fail("unsupported target fighter hitbox index/bone");
-            c->create_hitbox_0.opcode=op;c->create_hitbox_0.id=(word>>23)&7;
-            c->create_hitbox_0.hit_group=(word>>20)&7;c->create_hitbox_0.only_hit_grabbed=(word>>19)&1;
-            c->create_hitbox_0.bone=(word>>11)&255;c->create_hitbox_0.use_common_bone_ids=(word>>10)&1;
-            c->create_hitbox_0.damage=word&1023;
-            u32 w1=read_be32(raw+4),w2=read_be32(raw+8),w3=read_be32(raw+12),w4=read_be32(raw+16);
-            c[1].create_hitbox_1.size=w1>>16;c[1].create_hitbox_1.z_offset=(s16)w1;
-            c[2].create_hitbox_2.y_offset=(s16)(w2>>16);c[2].create_hitbox_2.x_offset=(s16)w2;
-            c[3].create_hitbox_3.angle=w3>>23;c[3].create_hitbox_3.knockback_growth=(w3>>14)&511;
-            c[3].create_hitbox_3.weight_set_knockback=(w3>>5)&511;c[3].create_hitbox_3.item_hit_interaction=(w3>>4)&1;
-            c[3].create_hitbox_3.ignore_thrown_fighters=(w3>>3)&1;c[3].create_hitbox_3.ignore_fighter_scale=(w3>>2)&1;
-            c[3].create_hitbox_3.clank=(w3>>1)&1;c[3].create_hitbox_3.rebound=w3&1;
-            c[4].create_hitbox_4.base_knockback=w4>>23;c[4].create_hitbox_4.element=(w4>>18)&31;
-            c[4].create_hitbox_4.shield_damage=(s8)(w4>>10);c[4].create_hitbox_4.hit_sfx_severity=(w4>>7)&7;
-            c[4].create_hitbox_4.hit_sfx_kind=(w4>>2)&31;c[4].create_hitbox_4.hit_grounded=(w4>>1)&1;
-            c[4].create_hitbox_4.hit_aerial=w4&1;
-            break;
-        case 43:
-            c->unk10.unk0=op;c->unk10.unk1=(word>>25)&1;c->unk10.unk2=(word>>13)&0xfff;c->unk10.unk3=word&0x1fff;break;
-        case 10:
-            length=5;
-            if(raw>pichu_archive.data+character_body_size-20)native_fail("target GFX command truncated");
-            if(id==74&&(word!=0x28000000||read_be32(raw+4)!=0x04070000||
-               read_be32(raw+8)||read_be32(raw+12)||read_be32(raw+16)))
-                native_fail("unsupported Pichu LandingAirF explicit effect command");
-            c->spawn_gfx_0.opcode=op;c->spawn_gfx_0.boneId=(word>>18)&255;
-            c->spawn_gfx_0.useCommonBoneIDs=(word>>17)&1;c->spawn_gfx_0.destroyOnStateChange=(word>>16)&1;c->spawn_gfx_0.useUnkBone=(word>>15)&1;c->spawn_gfx_0.unk1=word&0x7fff;
-            c[1].spawn_gfx_1.gfxID=read_be32(raw+4)>>16;c[1].spawn_gfx_1.unkFloat=read_be32(raw+4)&0xffff;
-            c[2].spawn_gfx_2.offsetZ=read_be32(raw+8)>>16;c[2].spawn_gfx_2.offsetY=read_be32(raw+8)&0xffff;
-            c[3].spawn_gfx_3.offsetX=read_be32(raw+12)>>16;c[3].spawn_gfx_3.rangeZ=read_be32(raw+12)&0xffff;
-            c[4].spawn_gfx_4.rangeY=read_be32(raw+16)>>16;c[4].spawn_gfx_4.rangeX=read_be32(raw+16)&0xffff;
-            break;
-        default:native_fail("unsupported target motion command opcode");
-        }
-        cursor+=length;raw+=4*length;
-    }
-    native_fail("target motion command exceeds bounded cells");
-}
+static void set_host_motion_flags(Fighter* fp,u32 word){fp->x594.x594_s32=(s32)host_motion_flags(word);}
 
 void __wrap_Fighter_ChangeMotionState(Fighter_GObj* gobj, FtMotionId msid,
     MotionFlags flags, float start, float speed, float blend, Fighter_GObj* other)
@@ -995,81 +859,22 @@ void __wrap_Fighter_ChangeMotionState(Fighter_GObj* gobj, FtMotionId msid,
         return;
     }
     if(native_integrated_landing && initial_Fall_transition_count) {
-        bool running=native_integrated_target&&msid==ftCo_MS_Run;
-        bool walking=native_caps.walking&&msid>=ftCo_MS_WalkSlow&&msid<=ftCo_MS_WalkFast;
-        bool target_air=native_integrated_target&&(msid==ftCo_MS_JumpAerialF||msid==ftCo_MS_JumpAerialB||msid==ftCo_MS_AttackAirF||msid==ftCo_MS_AttackAirB||msid==ftCo_MS_Fall||(native_caps.upair&&msid==ftCo_MS_AttackAirHi));
-        bool target_landing=native_caps.aerial_landing&&msid==ftCo_MS_LandingAirF;
-        bool thunder=native_caps.thunder&&(msid==363||msid==364);
-        bool special_ground=native_caps.grounded_jolt&&msid==ftPk_MS_SpecialN;
-        MotionFlags expected_flags=(msid==ftCo_MS_JumpAerialF||msid==ftCo_MS_JumpAerialB)?Ft_MF_SkipNametagVis:(msid==ftCo_MS_AttackAirF||msid==ftCo_MS_AttackAirB||msid==ftCo_MS_AttackAirHi||msid==ftCo_MS_Fall)?Ft_MF_KeepFastFall:0;
-        if(special_ground)expected_flags=ftPk_MF_SpecialN_Coll;
-        if(thunder)expected_flags=msid==364?Ft_MF_SkipRumble:Ft_MF_None;
-        bool valid_start=special_ground&&fp&&fp->motion_id==ftPk_MS_SpecialAirN&&
-            fp->anim_id==296&&isfinite(start)&&start>0.f&&start<58.f&&
-            start==fp->cur_anim_frame&&!fp->cmd_vars[ftPk_SpecialN_Cmd0]&&
-            fp->cmd_vars[ftPk_SpecialN_Cmd1]==1;
-        if(!fp || fp->kind!=native_setup.fighter || fp->ground_or_air!=((target_air||thunder||msid==ftCo_MS_JumpF||msid==342||(native_setup.fighter==Ft_Kind_Mario&&msid==344))?GA_Air:GA_Ground) ||
-           fp->coll_data.floor.index<0 || (msid!=ftCo_MS_Landing&&msid!=ftCo_MS_Wait&&!walking&&!running&&!target_air&&!target_landing&&!special_ground&&!thunder&&!(native_integrated_input&&(msid==ftCo_MS_KneeBend||msid==ftCo_MS_JumpF||(native_integrated_target&&(msid==ftCo_MS_Turn||msid==ftCo_MS_Dash||msid==342||(native_setup.fighter==Ft_Kind_Mario&&msid==344)))))) ||
-           flags!=expected_flags || (special_ground?!valid_start:walking?(!isfinite(start)||start<0.f||start>=30.f):start!=0.f) || speed!=1.f || blend || other){
-            fprintf(stderr,"native: action boundary action=%d kind=%d air=%d floor=%d flags=%x expected_flags=%x start=%.9g speed=%.9g blend=%.9g other=%s\n",
-                msid,fp?fp->kind:-1,fp?fp->ground_or_air:-1,fp?fp->coll_data.floor.index:-1,
-                (unsigned)flags,(unsigned)expected_flags,start,speed,blend,other?"yes":"no");
+        /* The original state machine chooses transitions; check only what
+         * the host representation needs and verify the installed result. */
+        if(!fp||fp->kind!=native_setup.fighter||other||(int)msid<0||
+           (unsigned)msid>=ftCo_MS_Count+128u||!isfinite(start)||!isfinite(speed)||!isfinite(blend))
             native_fail("unsupported integrated landing action branch");
-        }
-        extern CmdUnion* native_scene_wait_command(int,const unsigned char*,unsigned,unsigned);
-        int id=running?13:walking?7+msid-ftCo_MS_WalkSlow:msid==ftCo_MS_LandingAirF?74:msid==ftCo_MS_Landing?35:msid==ftCo_MS_KneeBend?15:msid==ftCo_MS_JumpF?16:msid==ftCo_MS_Turn?10:msid==ftCo_MS_Dash?12:msid==363?316:msid==364?317:msid==341?295:(msid==342||(native_setup.fighter==Ft_Kind_Mario&&msid==344))?296:msid==ftCo_MS_JumpAerialF?18:msid==ftCo_MS_JumpAerialB?19:msid==ftCo_MS_AttackAirF?69:msid==ftCo_MS_AttackAirB?70:msid==ftCo_MS_AttackAirHi?71:msid==ftCo_MS_Fall?20:2;
-        if ((native_integrated_failure || native_caps.cached_commands) && failure_typed_commands[id]) {
-            if (pichu_motion_rows[id].xC != failure_typed_commands[id])
-                native_fail("original repeated motion command identity changed");
-        } else if(id==20){
-            if(pichu_motion_rows[id].xC!=&initial_Fall_command||initial_Fall_command.Command_00.code)
-                native_fail("unsupported repeated Fall command graph");
-        } else if(id==35&&native_setup.fighter==Ft_Kind_Mario){
-            pichu_motion_rows[id].xC=decode_target_commands(id);
-        } else if(id==35){
-            const uint8_t* raw=(uint8_t*)pichu_motion_rows[id].xC;
-            if(!raw||raw<pichu_archive.data||raw>pichu_archive.data+character_body_size-16||read_be32(raw)!=0xdc000407||read_be32(raw+4)!=0x46||
-               read_be32(raw+8)!=0x7f40||read_be32(raw+12))native_fail("invalid Pichu Landing command");
-            memset(landing_command,0,sizeof(landing_command));
-            landing_command[0].unk_fx_0.opcode=55;
-            landing_command[0].unk_fx_0.x2_b0_7=4;
-            landing_command[0].unk_fx_0.x3_b0_7=7;
-            landing_command[1].sound_effect_1.sfx_id=0x46;
-            landing_command[2].sound_effect_2.volume=127;
-            landing_command[2].sound_effect_2.panning=64;
-            pichu_motion_rows[id].xC=landing_command;
-        } else if(id==10){
-            const uint8_t* raw=(const uint8_t*)pichu_motion_rows[id].xC;
-            if(!raw||read_be32(raw)!=0x08000005||read_be32(raw+4))native_fail("unsupported Pichu Turn command");
-            turn_commands[0].Command_02.code=2;turn_commands[0].Command_02.value=5;
-            pichu_motion_rows[id].xC=turn_commands;
-        } else if((native_caps.walking&&id>=7&&id<=9)||id==13||id==12||id==296||id==295||id==316||id==317||id==18||id==19||id==69||id==70||id==71||id==74){
-            pichu_motion_rows[id].xC=decode_target_commands(id);
-        } else if(id==15||id==16){
-            const uint8_t* raw=(const uint8_t*)pichu_motion_rows[id].xC;
-            if(!raw||raw<pichu_archive.data||raw>pichu_archive.data+character_body_size-40)native_fail("Pichu jump command outside archive");
-            if(id==15){if(read_be32(raw))native_fail("invalid Pichu KneeBend END command");pichu_motion_rows[id].xC=&jump_end_commands[0];}
-            else{
-                static const u32 expected[]={0x44000000,0x4a,0x7f40,0x08000002,0x28000000,0x04020000,0,0,0,0};
-                for(unsigned i=0;i<10;++i)if(read_be32(raw+4*i)!=expected[i])native_fail("unsupported Pichu JumpF command graph");
-                memset(jump_commands,0,sizeof(jump_commands));
-                jump_commands[0].sound_effect_0.opcode=17;
-                jump_commands[1].sound_effect_1.sfx_id=74;
-                jump_commands[2].sound_effect_2.volume=127;jump_commands[2].sound_effect_2.panning=64;
-                jump_commands[3].Command_02.code=2;jump_commands[3].Command_02.value=2;
-                jump_commands[4].spawn_gfx_0.opcode=10;
-                jump_commands[5].spawn_gfx_1.gfxID=0x402;
-                pichu_motion_rows[id].xC=jump_commands;
-            }
-        } else {
-            const uint8_t* raw=(const uint8_t*)pichu_motion_rows[id].xC;
-            if(!raw||raw<pichu_archive.data||raw>=pichu_archive.data+character_body_size)native_fail("scene Wait raw script outside archive");
-            pichu_motion_rows[id].xC=native_scene_wait_command(id,pichu_archive.data,character_body_size,(unsigned)(raw-pichu_archive.data));
-        }
-        if (native_integrated_failure || native_caps.cached_commands) failure_typed_commands[id] = pichu_motion_rows[id].xC;
         __real_Fighter_ChangeMotionState(gobj,msid,flags,start,speed,blend,other);
         MotionState* state=msid<ftCo_MS_Count?&ftData_MotionStateList[msid]:&ftData_CharacterStateTables[native_setup.fighter][msid-ftCo_MS_Count];
-        if(fp->anim_id!=id||fp->x590!=supported_motion_tree(id)||
+        int id=fp->anim_id;
+        if(legacy_probe()&&id>=2&&id<=4){
+            /* Retained probes cross-check the scene Wait script against the
+             * typed Wait package their component tests decode. */
+            extern CmdUnion* native_scene_wait_command(int,const unsigned char*,unsigned,unsigned);
+            extern uint32_t native_script_offset(const CmdUnion*);
+            native_scene_wait_command(id,pichu_archive.data,character_body_size,native_script_offset(pichu_motion_rows[id].xC));
+        }
+        if(fp->motion_id!=msid||(id!=-1&&fp->x590!=motion_tree(id))||
            fp->anim_cb!=state->anim_cb||fp->input_cb!=state->input_cb||
            fp->phys_cb!=state->phys_cb||fp->coll_cb!=state->coll_cb||
            fp->cam_cb!=state->cam_cb)native_fail("integrated landing callbacks changed");
@@ -1109,17 +914,12 @@ int lb_80011ABC(void)
 void __wrap_ftCo_8009E7B4(Fighter* fp, u8 (*blend)[2])
 {
     if(native_integrated_landing&&initial_Fall_transition_count){
-        int id=fp->anim_id;supported_motion_slot(id);
-        u32 expected=(native_caps.thunder&&id==317)?0x60000017:((id>=7&&id<=9)||id==13||id==20||id==21)?0x40000017:id==10?0xd7:id==12?0x80000017:0x17;
-        expected=(expected & ~0x1fu)|native_setup.fighter;
-        if(fp->ft_data!=&pichu_data||(u32)fp->x594.x594_s32!=expected||
-           pichu_motion_rows[id].x10_animCurrFlags!=expected||blend!=&fp->x28[id]||fp->dynamics_num)
+        int id=fp->anim_id;require_motion_row(id);
+        u32 word=(u32)fp->x594.x594_s32;
+        if(fp->ft_data!=&pichu_data||word!=(u32)pichu_motion_rows[id].x10_animCurrFlags||
+           blend!=&fp->x28[id]||fp->dynamics_num)
             native_fail("unsupported integrated motion flags/dynamics");
-        fp->x594.x594_s32=0;fp->x594.x0_1.x597_bits=native_setup.fighter;
-        fp->x594.x0.x596_bits.x7=(expected>>6)&7;
-        fp->x594.x0.x594_b0=expected>>31;
-        fp->x594.x0.x594_b1_loop=(expected>>30)&1;
-        fp->x594.x0.x594_b2=(expected>>29)&1;
+        set_host_motion_flags(fp,word);
         native_scene_original_ftCo_8009E7B4(fp,blend);return;
     }
     /* This source row has only loop and FighterKind bits. Convert its
@@ -1148,14 +948,14 @@ void native_scene_original_ftData_80085CD8(Fighter*, Fighter*, int);
 void __wrap_ftData_80085CD8(Fighter* fp, Fighter* source, int anim_id)
 {
     if(native_integrated_landing&&initial_Fall_transition_count){
-        supported_motion_slot(anim_id);
+        require_motion_row(anim_id);
         Fighter_WaitAnimData* row=&pichu_motion_rows[anim_id];
         if(fp!=source||fp->ft_data!=&pichu_data||fp->anim_id!=anim_id||
            row->x14!=(uintptr_t)(motion_archive_body+row->x4)||
            row->x4<0||row->x8<64||(uint32_t)row->x4>motion_archive_size-row->x8)
             native_fail("invalid integrated motion archive state");
         native_scene_original_ftData_80085CD8(fp,source,anim_id);
-        if(fp->x590!=supported_motion_tree(anim_id)||fp->x5A4!=row->x14||
+        if(fp->x590!=motion_tree(anim_id)||fp->x5A4!=row->x14||
            memcmp(fp->x59C,motion_archive_body+row->x4,row->x8))native_fail("integrated motion copy/cache changed");
         return;
     }
@@ -1185,7 +985,7 @@ void __wrap_ftAction_80073240(Fighter_GObj* gobj)
 {
     Fighter* fp = gobj ? GET_FIGHTER(gobj) : NULL;
     if(native_integrated_landing&&initial_Fall_command_count&&(fp->anim_id!=20||native_integrated_target)){
-        supported_motion_slot(fp->anim_id);
+        if(fp->anim_id!=-1)require_motion_row(fp->anim_id);
         __real_ftAction_80073240(gobj);return;
     }
     if(native_integrated_tick && initial_Fall_command_count) {
@@ -1198,8 +998,8 @@ void __wrap_ftAction_80073240(Fighter_GObj* gobj)
     }
     if (!fp || initial_Fall_load_count != 1 || initial_Fall_command_count ||
         fp->motion_id != ftCo_MS_Fall || fp->anim_id != ftCo_SM_Fall ||
-        fp->x3E4_fighterCmdScript.x8.u != &initial_Fall_command ||
-        initial_Fall_command.Command_00.code != 0 ||
+        fp->x3E4_fighterCmdScript.x8.u != initial_Fall_command ||
+        initial_Fall_command->Command_00.code != 0 ||
         fp->x3E4_fighterCmdScript.timer || fp->x3E4_fighterCmdScript.loop_count)
         native_fail("Pichu typed initial Fall command state changed");
     __real_ftAction_80073240(gobj);
@@ -1216,7 +1016,8 @@ void ftCo_Fall_Enter(Fighter_GObj* gobj)
 {
     Fighter* fp = gobj ? GET_FIGHTER(gobj) : NULL;
     if(native_integrated_target&&fp&&initial_Fall_entry_count){
-        if(fp->kind!=native_setup.fighter||fp->ground_or_air!=GA_Air)
+        /* Original Fall_Enter grounds-to-air itself (walking off a ledge). */
+        if(fp->kind!=native_setup.fighter)
             native_fail("unsupported repeated Pichu Fall entry state");
         native_scene_original_ftCo_Fall_Enter(gobj);
         if(fp->motion_id!=ftCo_MS_Fall||fp->mv.co.fall.smid!=ftCo_SM_Fall||fp->mv.co.fall.x4)
@@ -1504,6 +1305,43 @@ void ftCo_8009F4A4(void)
  * ftmaterial.c rendering. Neither touches fighter state, timing, or RNG. */
 void ftCo_800C8064(void) {}
 void ftCo_800C8F6C(void) {}
+
+void native_script_image_init(const uint8_t*, uint32_t);
+CmdUnion* native_script_decode(uint32_t);
+extern const char* native_script_unknown_opcode_message;
+
+/* Byte-exact Pichu command packages asserted by the retained single-route
+ * probes' malformed-asset rejection tests. Generic decoding accepts any
+ * well-formed script; this shim keeps those historical rejections. */
+static void legacy_command_packages(const uint8_t* body, uint32_t size, uint32_t table)
+{
+    static const u32 jump[]={0x44000000,0x4a,0x7f40,0x08000002,0x28000000,0x04020000,0,0,0,0};
+    static const u32 landing[]={0xdc000407,0x46,0x7f40,0};
+    static const u32 specialn[]={0x44080000,0x00038283,0x00007f40,0xac010011,
+        0x08000012,0xcc000001,0xb9100000,0x28000000,0x03ff0000,0,
+        0x00c80800,0x00000800,0x283c0000,0x04120000,0,0,0,
+        0xac018000,0x4c000001,0};
+    static const u32 thunder_jump[]={0x1c000000,14664};
+    static const u32 landing_air_effect[]={0xdc000407,0x46,0x7f40};
+    static const u32 landing_air_gfx[]={0x28000000,0x04070000,0,0,0};
+    static const struct { int id; unsigned word; const u32* words; unsigned count; const char* message; } packages[]={
+        {16,0,jump,10,"unsupported Pichu JumpF command graph"},
+        {35,0,landing,4,"invalid Pichu Landing command"},
+        {74,0,landing_air_effect,3,"unsupported Pichu LandingAirF material effect command"},
+        {74,3,landing_air_gfx,5,"unsupported Pichu LandingAirF explicit effect command"},
+        {295,0,specialn,20,"unsupported ground SpecialN command package"},
+        {316,0,thunder_jump,2,"unsupported aerial Thunder script jump package"},
+    };
+    native_script_unknown_opcode_message = "unsupported target motion command opcode";
+    for (unsigned p = 0; p < sizeof(packages)/sizeof(*packages); ++p) {
+        uint32_t offset = read_be32(body + table + packages[p].id * 24 + 12) + 4 * packages[p].word;
+        if (offset > size || packages[p].count > (size - offset) / 4)
+            native_fail(packages[p].message);
+        for (unsigned i = 0; i < packages[p].count; ++i)
+            if (read_be32(body + offset + 4 * i) != packages[p].words[i])
+                native_fail(packages[p].message);
+    }
+}
 
 /* Retain every relocated ftData pointer as an asset-backed address. Convert
  * the scalar blocks consumed next by ftCo_800D0FA0 into native word order.
@@ -1797,25 +1635,30 @@ void native_scene_character_prepare(const uint8_t* body, uint32_t size,
         uint32_t symbol = read_be32(record);
         uint32_t command = read_be32(record + 12);
         Fighter_WaitAnimData* row = &pichu_motion_rows[i];
-        if ((symbol && symbol >= size) || !command || command >= size ||
+        if ((symbol && symbol >= size) || command >= size ||
             read_be32(record + 20) != 0)
             native_fail("Pichu motion row pointer outside PlPc");
         row->x0 = symbol ? (char*) (body + symbol) : NULL;
         row->x4 = (s32) read_be32(record + 4);
         row->x8 = (s32) read_be32(record + 8);
-        row->xC = (CmdUnion*) (body + command);
+        row->xC = NULL;
         row->x10_animCurrFlags = (s32) read_be32(record + 16);
         row->x14 = 0;
         if (row->x8 < 0 || row->x8 > 0x8000 || row->x4 < 0)
             native_fail("invalid typed Pichu figatree row");
     }
     pichu_data.xC = pichu_motion_rows;
-    uint32_t fall_command_offset = read_be32(body + targets[3] + 20 * 24 + 12);
-    if (fall_command_offset > size - 4 || read_be32(body + fall_command_offset))
+    if (legacy_probe() && native_setup.fighter == Ft_Kind_Pichu)
+        legacy_command_packages(body, size, targets[3]);
+    /* Decode every row's script up front; a null row runs no commands. */
+    native_script_image_init(body, size);
+    for (unsigned i = 0; i < fighter_motion_count; ++i) {
+        uint32_t command = read_be32(body + targets[3] + i * 24 + 12);
+        if (command) pichu_motion_rows[i].xC = native_script_decode(command);
+    }
+    initial_Fall_command = pichu_motion_rows[ftCo_SM_Fall].xC;
+    if (!initial_Fall_command || initial_Fall_command->Command_00.code)
         native_fail("unsupported typed Pichu Fall command");
-    memset(&initial_Fall_command, 0, sizeof(initial_Fall_command));
-    initial_Fall_command.Command_00.code = 0;
-    pichu_motion_rows[ftCo_SM_Fall].xC = &initial_Fall_command;
     unsigned metal_count = 0;
     collect_metal_joints(body, size, targets[23], &metal_count);
     if (metal_count != fighter_joint_count)
@@ -1866,9 +1709,9 @@ void native_scene_motion_prepare(const uint8_t* body, uint32_t size)
 Fighter_WaitAnimData* native_scene_motion_row(Fighter* fp, int msid)
 {
     bool active_blend = initial_Fall_transition_count &&
-        (native_integrated_failure || (native_integrated_target && msid == ftCo_SM_FallF));
+        (native_integrated_failure || native_integrated_target);
     if (active_blend) {
-        supported_motion_slot(msid);
+        require_motion_row(msid);
         if (startup_motion_parse_count != 5)
             native_fail("unsupported active Fall blend lookup order");
     }
@@ -1893,12 +1736,11 @@ Fighter_WaitAnimData* native_scene_motion_row(Fighter* fp, int msid)
 struct ftData_80085FD4_ret* ftData_80085FD4(Fighter* fp, FtMotionId msid)
 {
     static struct ftData_80085FD4_ret result;
-    if (!native_integrated_target || msid != ftCo_SM_FallF ||
-        !fp || fp->motion_id != ftCo_MS_Fall || fp->ft_data != &pichu_data)
+    if (!native_integrated_target || !fp || fp->ft_data != &pichu_data)
         native_fail("unsupported original Fall blend flag lookup");
+    require_motion_row(msid);
     Fighter_WaitAnimData* row = &pichu_motion_rows[msid];
-    if ((u32)row->x10_animCurrFlags != (0x40000000u|native_setup.fighter))
-        native_fail("unsupported original FallF flags");
+    host_motion_flags((u32)row->x10_animCurrFlags);
     result.x0 = row->x0;
     result.x4 = (void*)(intptr_t)row->x4;
     result.x8 = row->x8;
@@ -1912,7 +1754,7 @@ struct ftData_80085FD4_ret* ftData_80085FD4(Fighter* fp, FtMotionId msid)
 Fighter_WaitAnimData* native_scene_transition_motion_row(Fighter* fp, int msid)
 {
     if(native_integrated_landing&&initial_Fall_transition_count){
-        supported_motion_slot(msid);
+        require_motion_row(msid);
         if(fp->ft_data!=&pichu_data||fp->x24!=pichu_motion_rows||startup_motion_parse_count!=5)
             native_fail("invalid integrated motion row lookup");
         startup_motion_active_msid=msid;return &pichu_motion_rows[msid];
@@ -1938,10 +1780,18 @@ static bool motion_relocation(const uint8_t* bytes, uint32_t data_size,
 static void decode_initial_Fall_graph(const uint8_t* bytes, uint32_t data_size,
                                      uint32_t relocations, const uint8_t* tree)
 {
-    int id=startup_motion_active_msid;
-    s8* node_data=id==20?initial_Fall_nodes:landing_wait_nodes[supported_motion_slot(id)];
-    FigaTrack* track_data=id==20?initial_Fall_tracks:landing_wait_tracks[supported_motion_slot(id)];
-    unsigned expected=(id>=7&&id<=9)?100:(id==316||id==317)?127:(id==69||id==70||id==71||id==74)?122:(id==296||id==295)?123:(id==10||id==12)?119:(id==35||id==15)?210:((id==16||id==18||id==19)?117:((id==20||id==21)?113:107));
+    int id=startup_motion_active_msid,motion=id;
+    s8* node_data=initial_Fall_nodes;
+    FigaTrack* track_data=initial_Fall_tracks;
+    int segment=motion_segment(id);
+    if(segment!=ftCo_SM_Fall){
+        id=segment;
+        if(!motion_nodes[id]&&!(motion_nodes[id]=calloc(fighter_joint_count+1,1)))native_fail("motion node allocation failed");
+        if(!motion_tracks[id]&&!(motion_tracks[id]=calloc(512,sizeof(FigaTrack))))native_fail("motion track allocation failed");
+        node_data=motion_nodes[id];track_data=motion_tracks[id];
+    }
+    /* Retained single-route probes pin Pichu's per-motion track totals. */
+    unsigned expected=(motion>=7&&motion<=9)?100:(motion==316||motion==317)?127:(motion==69||motion==70||motion==71||motion==74)?122:(motion==296||motion==295)?123:(motion==10||motion==12)?119:(motion==35||motion==15)?210:((motion==16||motion==18||motion==19)?117:((motion==20||motion==21)?113:107));
     const uint8_t* body = bytes + 32;
     uint32_t nodes = read_be32(tree + 12);
     uint32_t tracks = read_be32(tree + 16);
@@ -1955,7 +1805,7 @@ static void decode_initial_Fall_graph(const uint8_t* bytes, uint32_t data_size,
         node_data[i] = body[nodes + i];
         total += body[nodes + i];
     }
-    if (body[nodes + fighter_joint_count] != 255 || (native_setup.fighter==Ft_Kind_Pichu&&total != expected) || total>512 ||
+    if (body[nodes + fighter_joint_count] != 255 || (legacy_probe()&&native_setup.fighter==Ft_Kind_Pichu&&total != expected) || total>512 ||
         data_size < total * 12 || tracks > data_size - total * 12)
         native_fail("invalid Pichu Fall node graph or track total");
     node_data[fighter_joint_count] = -1;
@@ -1977,8 +1827,8 @@ static void decode_initial_Fall_graph(const uint8_t* bytes, uint32_t data_size,
             .ad_head = (u8*) body + stream
         };
     }
-    supported_motion_tree(id)->nodes=node_data;
-    supported_motion_tree(id)->tracks=track_data;
+    motion_tree(id)->nodes=node_data;
+    motion_tree(id)->tracks=track_data;
 }
 
 /* Decode the real copied PlPcAJ DAT header and selected public FigaTree.
@@ -1989,7 +1839,7 @@ s32 HSD_ArchiveParse(HSD_Archive* archive, u8* bytes, size_t size)
     int slot = -1;
     bool is_Fall = startup_motion_active_msid == ftCo_SM_Fall;
     bool is_landing=native_integrated_landing&&initial_Fall_transition_count;
-    if(is_landing)supported_motion_slot(startup_motion_active_msid);
+    if(is_landing)require_motion_row(startup_motion_active_msid);
     if (!archive || !bytes || (!is_landing && (is_Fall ?
             (startup_motion_parse_count != 5 || initial_Fall_parse_count) :
             (startup_motion_parse_count >= 5 || startup_motion_active_msid !=
@@ -2043,7 +1893,7 @@ s32 HSD_ArchiveParse(HSD_Archive* archive, u8* bytes, size_t size)
         read_be32(tree + 12) >= data_size ||
         read_be32(tree + 16) >= data_size)
         native_fail("Pichu AJ FigaTree header changed");
-    FigaTree* typed = (is_Fall||is_landing) ? supported_motion_tree(startup_motion_active_msid) : &startup_motion_trees[slot];
+    FigaTree* typed = (is_Fall||is_landing) ? motion_tree(startup_motion_active_msid) : &startup_motion_trees[slot];
     typed->type = 1;
     typed->flags = 0;
     typed->frames = frames;
@@ -2051,7 +1901,8 @@ s32 HSD_ArchiveParse(HSD_Archive* archive, u8* bytes, size_t size)
     typed->tracks = NULL;
     if (is_Fall||is_landing) {
         float expected_frames=(startup_motion_active_msid>=7&&startup_motion_active_msid<=9)?30.f:startup_motion_active_msid==316?18.f:startup_motion_active_msid==317?10.f:startup_motion_active_msid==71?28.f:startup_motion_active_msid==69?40.f:(startup_motion_active_msid==18||startup_motion_active_msid==70)?60.f:startup_motion_active_msid==19?70.f:(startup_motion_active_msid==296||startup_motion_active_msid==295)?58.f:startup_motion_active_msid==12?23.f:startup_motion_active_msid==10?12.f:(is_Fall||startup_motion_active_msid==21)?8.f:((startup_motion_active_msid==35||startup_motion_active_msid==15||startup_motion_active_msid==74)?30.f:(startup_motion_active_msid==16?45.f:(startup_motion_active_msid==2?180.f:(startup_motion_active_msid==3?160.f:220.f))));
-        if (native_setup.fighter==Ft_Kind_Pichu && frames != expected_frames)
+        /* Retained single-route probes pin Pichu's per-motion durations. */
+        if (legacy_probe() && native_setup.fighter==Ft_Kind_Pichu && frames != expected_frames)
             native_fail("Pichu Fall animation duration changed");
         decode_initial_Fall_graph(bytes, data_size, relocation_count, tree);
     }
@@ -2621,12 +2472,10 @@ void native_scene_wait_animation_request(HSD_GObj* gobj,float start,float rate,f
 {
     Fighter* fp=GET_FIGHTER(gobj);
     if(fp->motion_id!=ftCo_MS_Wait||fp->anim_id<2||fp->anim_id>4||
-       fp->ft_data!=&pichu_data||fp->x590!=supported_motion_tree(fp->anim_id)||
+       fp->ft_data!=&pichu_data||fp->x590!=motion_tree(fp->anim_id)||
        start||rate!=1.f||blend!=fp->x28[fp->anim_id][0])
         native_fail("unsupported integrated Wait selector animation");
-    u32 word=fp->x594.x594_s32;
-    if(word!=native_setup.fighter)native_fail("unsupported Wait selector flags");
-    fp->x594.x594_s32=0;fp->x594.x0_1.x597_bits=native_setup.fighter;
+    set_host_motion_flags(fp,(u32)fp->x594.x594_s32);
     ftAnim_8006EBE8(gobj,start,rate,blend);
 }
 void native_scene_wait_animation_handoff(HSD_GObj* gobj)
