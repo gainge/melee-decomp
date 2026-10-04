@@ -742,6 +742,26 @@ def main():
         'HSD_GObj* Item_8026862C(SpawnItem*);\ns32 native_item_frequency(void);\n'
         'bool Item_80266F3C(void)',1)
     item_text = item_text.replace('gm_8016AE80()', 'native_item_frequency()')
+    # General items (common and Pokemon kinds) and item material classes are
+    # excluded subsystems: reaching them fails here instead of reading their
+    # tables, which are not linked.
+    for original, boundary in (
+            ('        item_data->xC4_article_data = it_804D6D24[item_data->kind];\n'
+             '        item_data->xB8_itemLogicTable = &it_803F14C4[item_data->kind];',
+             '        native_fail("unsupported general item kind");'),
+            ('        item_data->xC4_article_data = it_804D6D30[idx];\n'
+             '        item_data->xB8_itemLogicTable = &it_803F23CC[idx];',
+             '        native_fail("unsupported general item kind");'),
+            ('        GObj_SetupGXLink(gobj, it_803F1418[spawnItem->kind].x0_renderFunc, 6,\n'
+             '                         0);',
+             '        native_fail("unsupported general item kind");'),
+            ('        GObj_SetupGXLink(gobj, it_803F2310[idx].x0_renderFunc, 6, 0);',
+             '        native_fail("unsupported general item kind");'),
+            ('                hsdChangeClass(mobj, &it_mobj);',
+             '                native_fail("unsupported item material class");')):
+        if item_text.count(original) != 1:
+            raise ValueError('original item table selection changed')
+        item_text = item_text.replace(original, boundary)
     item_text=re.sub(r'#include "([^"]+)"',r'#include <melee/it/\1>',item_text)
     item_original.write_text('#line 1 "src/melee/it/item.c"\n'+item_text)
     item_spawn = out/'scene_item_spawn.c'
@@ -1812,11 +1832,9 @@ def main():
                 'gFtDataList', 'pl_804D6470',
             }
             # A trap is a code label; an unresolved original *data* symbol
-            # linked to one would be read as instruction bytes. These eight
-            # predate whole-unit compilation; any new one fails the build.
-            prior_data_traps = {'HSD_GObj_CameraKind', 'crowdsfx_ptr', 'gm_80473A18',
-                                'it_803F1418', 'it_803F14C4', 'it_803F2310',
-                                'it_803F23CC', 'it_mobj'}
+            # linked to one would be read as instruction bytes, so any fails
+            # the build.
+            prior_data_traps = set()
             data_kinds = original_data_symbols()
             report['scene_unresolved_data'] = sorted(
                 n for n in report['scene_unresolved_symbols']

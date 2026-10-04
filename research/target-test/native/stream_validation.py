@@ -14,6 +14,14 @@ PROTOCOL = 'btt.native-stream.v1'
 MAX_LINE = 4*1024*1024
 
 
+def signal_name(number):
+    import signal
+    try:
+        return '%d (%s)' % (number, signal.Signals(number).name)
+    except ValueError:
+        return str(number)
+
+
 def run_stream(command, case, reference, output, provenance=(), timeout=300, diagnostic=None):
     comparator = IncrementalComparison(case, reference, provenance)
     if not comparator.ready:
@@ -37,8 +45,21 @@ def run_stream(command, case, reference, output, provenance=(), timeout=300, dia
             comparator.fail('protocol_failure', tick or comparator.last_tick+1,
                             'completed_scene_tick', 'protocol', detail=detail)
 
+    protocol_error = None
+
     def line(raw):
         nonlocal seen_start, endpoint, stopped, group, failure_event, comparison_seconds, last_group
+        if not raw.strip():
+            return  # the native failure envelope may follow an interrupted record
+        if protocol_error is not None:
+            # After an unreadable record, read only a failure envelope.
+            try:
+                row = json.loads(raw)
+            except ValueError:
+                return
+            if isinstance(row, dict) and row.get('stream') == PROTOCOL and row.get('event') == 'failure':
+                failure_event = row
+            return
         if stopped:
             fail('record after stop acknowledgment')
             return
@@ -130,8 +151,8 @@ def run_stream(command, case, reference, output, provenance=(), timeout=300, dia
                         data = os.read(selected.fileobj.fileno(), 65536)
                         if not data:
                             selector.unregister(selected.fileobj)
-                            if name == 'stdout' and buffers[name]:
-                                fail('truncated native JSON record')
+                            if name == 'stdout' and buffers[name] and protocol_error is None:
+                                protocol_error = 'truncated native JSON record'
                             continue
                         if name == 'stderr':
                             stderr_file.write(data); stderr.extend(data)
@@ -139,13 +160,19 @@ def run_stream(command, case, reference, output, provenance=(), timeout=300, dia
                         stdout_file.write(data); buffers[name].extend(data)
                         while b'\n' in buffers[name]:
                             raw, _, tail = buffers[name].partition(b'\n'); buffers[name] = bytearray(tail)
-                            if len(raw) > MAX_LINE:
-                                raise ValueError('native record exceeds size limit')
-                            line(raw)
-                        if len(buffers[name]) > MAX_LINE:
-                            raise ValueError('native record exceeds size limit')
-        except (ValueError, KeyError, TypeError, IndexError, OverflowError) as error:
-            fail(str(error))
+                            try:
+                                if len(raw) > MAX_LINE:
+                                    raise ValueError('native record exceeds size limit')
+                                line(raw)
+                            except (ValueError, KeyError, TypeError, IndexError, OverflowError) as error:
+                                # Keep draining both pipes: the process may be
+                                # failing and its stderr and exit status decide
+                                # what this record means.
+                                if protocol_error is None:
+                                    protocol_error = str(error)
+                        if len(buffers[name]) > MAX_LINE and protocol_error is None:
+                            protocol_error = 'native record exceeds size limit'
+                            buffers[name] = bytearray()
         except OSError as error:
             if comparator.ready:
                 comparator.fail('execution_failure', comparator.last_tick+1,
@@ -161,11 +188,19 @@ def run_stream(command, case, reference, output, provenance=(), timeout=300, dia
                 for pipe in (process.stdin, process.stdout, process.stderr):
                     pipe.close()
     returncode = process.returncode if process else None
+    message = stderr.decode(errors='replace')
+    status = ('native exit status %d' % returncode if returncode and returncode > 0 else
+              'native terminated by signal %s' % signal_name(-returncode) if returncode and returncode < 0 else None)
     if comparator.ready and (failure_event or returncode):
         unsupported = failure_event and failure_event.get('unsupported') is True and returncode == 2
+        notes = [status] if status else []
+        if protocol_error:
+            notes.append('a native record was interrupted (%s)' % protocol_error)
         comparator.fail('unsupported_native_path' if unsupported else 'execution_failure',
                         failure_event['tick'] if failure_event else comparator.last_tick+1, 'processing_scene_tick', 'execution',
-                        detail=stderr.decode(errors='replace') or 'native execution failed')
+                        detail=(message or 'native execution failed\n') + ''.join('harness: %s\n' % n for n in notes))
+    elif comparator.ready and protocol_error:
+        fail(protocol_error + ''.join('\n' + p for p in (status, message.strip()) if p))
     if comparator.ready and (not endpoint or group):
         fail('native EOF without complete endpoint')
     return dict(result=comparator.finish(), returncode=returncode, startup=startup,

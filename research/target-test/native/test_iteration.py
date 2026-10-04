@@ -46,6 +46,13 @@ for tick in (1,2):
     if mode=='crash' and tick==2:sys.exit(3)
     if mode=='missing' and tick==2:sys.exit(0)
     if mode=='malformed' and tick==2:print('{broken',flush=True);sys.exit(0)
+    if mode.startswith(('interrupted','signal')) and tick==2:
+        sys.stdout.write('{"integrated_tick":2,"fields":{"x"');sys.stdout.flush()
+        print('native: synthetic observation overflow',file=sys.stderr,flush=True)
+        if mode=='signal':
+            import os,signal;os.kill(os.getpid(),signal.SIGABRT)
+        print(('' if mode=='interrupted_inline' else '\\n')+json.dumps(dict(stream=P,event='failure',tick=tick,unsupported=False)),flush=True)
+        sys.exit(2)
     row=dict(integrated_tick=tick,fields=dict(x=dict(type='f32_bits',value='80000000' if mode=='mismatch' and tick==1 else '00000000'),outcome=dict(type='u32',value=6 if tick==2 else 0)))
     emit(row)
     for key in '''+repr(GROUP_KEYS[1:])+''':emit({key:True})
@@ -59,6 +66,7 @@ for tick in (1,2):
             with patch('stream_validation.fields',lambda group,native:group[0]['fields']):
                 result=run_stream([sys.executable,str(script),mode,str(out/'ack')],case,ref,out,timeout=.3 if mode=='timeout' else 5)
             acknowledgment=(out/'ack').read_text() if (out/'ack').exists() else None
+            self.stderr=(out/'stderr.txt').read_text()
             return result,acknowledgment
 
     def test_handshake_pass(self):
@@ -81,6 +89,22 @@ for tick in (1,2):
                 result,_=self.stream(mode)
                 self.assertEqual(result['result']['status'],status)
                 self.assertEqual(result['result']['matched_prefix'],0 if mode=='timeout' else 1)
+
+    def test_interrupted_record_keeps_native_failure(self):
+        # A native failure while a record is half printed is an execution
+        # failure; its message and exit status/signal must survive.
+        for mode,status in [('interrupted','native exit status 2'),('interrupted_inline','native exit status 2'),
+                            ('signal','native terminated by signal 6 (SIGABRT)')]:
+            with self.subTest(mode=mode):
+                result,_=self.stream(mode)
+                failure=result['result']['first_failure']
+                self.assertEqual(result['result']['status'],'execution_failure')
+                self.assertEqual(result['result']['matched_prefix'],1)
+                self.assertEqual(failure['tick'],2)
+                self.assertIn('native: synthetic observation overflow',failure['detail'])
+                self.assertIn(status,failure['detail'])
+                self.assertIn('interrupted',failure['detail'])
+                self.assertIn('synthetic observation overflow',self.stderr)
 
     def test_dotnet_capture_timing(self):
         from divergence_diagnostics import capture_elapsed

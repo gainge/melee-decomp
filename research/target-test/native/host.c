@@ -63,7 +63,9 @@ void native_stream_end(unsigned tick, bool terminal, bool endpoint)
 void native_fail(const char* message)
 {
     if(native_validation_stream) {
-        printf("{\"stream\":\"btt.native-stream.v1\",\"event\":\"failure\",\"tick\":%u,\"unsupported\":%s}\n",validation_tick,strstr(message,"unsupported")?"true":"false");
+        /* A failure can interrupt a partially printed record; start the
+         * envelope on its own line so the harness can still read it. */
+        printf("\n{\"stream\":\"btt.native-stream.v1\",\"event\":\"failure\",\"tick\":%u,\"unsupported\":%s}\n",validation_tick,strstr(message,"unsupported")?"true":"false");
     }
     fflush(stdout);
     fprintf(stderr, "native: %s\n", message);

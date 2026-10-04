@@ -200,7 +200,17 @@ static HSD_Archive costume_archive;
 static bool costume_ready;
 /* HSD_GObj_80391260 registers camera, light, JObj, fog in that order after
  * an empty GObj function list. Full HSD library initialization is pending. */
+u8 HSD_GObj_CameraKind = 0;
 u8 HSD_GObj_JObjKind = 2;
+/* gm_18A1.c: All-Star mode state (zero-initialized). Target Test reads none
+ * of it; fn_8017DF28 returns its address only in All-Star mode. */
+#include <melee/gm/types.h>
+UnkAllstarData gm_80473A18;
+/* crowdsfx.c: crowd audio state, an excluded subsystem. The reached
+ * un_8032201C category 0 returns before using it; other categories fail
+ * explicitly ("unsupported active crowd bookkeeping"). */
+#include <melee/sfx/crowdsfx.h>
+CrowdSFX_UnkStruct* crowdsfx_ptr;
 extern HSD_JObjInfo ftJObj;
 extern StaticPlayer player_slots[Gm_Player_NumMax];
 extern unsigned native_scene_spawn_pose_index;

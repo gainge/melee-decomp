@@ -32,6 +32,10 @@ advancing. The comparator validates the full reference coverage before execution
 then compares each complete tick. A mismatch stops before the next tick executes.
 An unsupported service retains its prefix and a distinct result. Missing evidence,
 malformed records, early termination, timeout and crash never count as passes.
+A native failure envelope always starts on its own line. If the process fails while
+a record is half written, the harness still drains stdout and stderr, classifies the
+run by the native failure, and keeps the native message plus a `harness:` note with
+the exit status or signal in `comparison.json` and `stderr.txt`.
 Retained calibrated-case commands retain their independent legacy adapters.
 
 ## Choose the next slice
@@ -68,7 +72,8 @@ other states.
 fighter table, lists the fighter's kind hooks, and records the build, call-graph and
 module-scope identities. [`coverage/module-scope.json`](coverage/module-scope.json)
 classifies modules: `in_scope` modules form the port list; `excluded_coupled`
-modules (HUD RNG and banner timing, magnifier, effect and sound-selection RNG) are
+modules (HUD RNG and banner timing, magnifier, effect spawning, particle generators
+and sound-selection RNG) are
 listed separately; `excluded` modules are only counted. Unmatched modules stay in
 the port list as unclassified.
 [`coverage/state-reachability.json`](coverage/state-reachability.json) disposes

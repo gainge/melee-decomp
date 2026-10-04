@@ -93,7 +93,8 @@ def native_stream(path):
             return [strip(v) for v in value]
         return value
     with Path(path).open() as stream:
-        return [strip(json.loads(line)) for line in stream]
+        # A native failure envelope starts on its own line (host.c native_fail).
+        return [strip(json.loads(line)) for line in stream if line.strip()]
 
 
 def build_tree(executable):

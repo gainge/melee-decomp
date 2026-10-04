@@ -172,8 +172,10 @@ layouts, original fused multiply-adds, output-only omissions and diagnostics), w
 pointer/integer casts as errors. Definitions previously extracted into helpers are
 removed automatically; a removed helper definition that differs from the original
 fails the build unless its patch is registered. Unresolved callees link to explicit
-traps; an unresolved original data symbol fails the build (eight earlier ones are
-listed in `build_skeleton.py`). `fighter_tables.c` carries the registered fighters'
+traps; an unresolved original data symbol fails the build, with no exceptions.
+Original data the reached code names is defined natively (`HSD_GObj_CameraKind`,
+the All-Star block, the crowd-audio pointer), and the general-item and item-material
+table selections in `item.c` fail explicitly instead of reading those tables. `fighter_tables.c` carries the registered fighters'
 entries of the per-kind `ftdata.c` tables those units read. Retained single-route probes
 (no course mode) keep narrow byte-exact package, duration and wording shims for the
 malformed-asset rejections their tests assert; course and DTM runs do not use them.
