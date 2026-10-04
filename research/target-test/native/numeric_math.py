@@ -37,6 +37,12 @@ def trig_source(root):
             expression=even if '__sincos_poly[0]' in match[0] else ('-'+odd+' * y' if name=='cosf' else odd+' * y')
             body=body[:match.start()]+'        z = '+expression+';\n'+body[match.end():]
         chunks += [f'#line {line} "{path}"',body]
+    # MSL tanf divides the sin__Ff/cos__Ff wrappers, which forward to sinf/cosf.
+    tan_path='src/MSL/math_1.c'
+    body,line=definition((root/tan_path).read_text(),'tanf')
+    if body.count('sin__Ff(x) / cos__Ff(x)')!=1:raise ValueError('original MSL tanf changed')
+    body=body.replace('tanf(','native_msl_tanf(',1).replace('sin__Ff(x) / cos__Ff(x)','native_msl_sinf(x) / native_msl_cosf(x)')
+    chunks += [f'#line {line} "{tan_path}"',body]
     return '\n'.join(chunks)+'\n'
 
 

@@ -71,36 +71,34 @@
         "tick": 1439,
         "outcome": 6
       },
-      "floor": 565,
+      "floor": 574,
       "stop": {
         "category": "unsupported_native_path",
-        "tick": 566,
-        "symbol": "lbVector_AngleXY",
-        "message": "unsupported scene service: lbVector_AngleXY",
+        "tick": 575,
+        "symbol": "ftCo_LandingFallSpecial_Enter",
+        "message": "unsupported scene service: ftCo_LandingFallSpecial_Enter",
         "action": null
       },
       "measured_build": [
         {
           "sanitized": false,
           "tree": {
-            "revision": "05730a1f934f5eb640f8f7522d688c8b51d092c3",
+            "revision": "292b59ac8285278f3fe0e822062e3c2039e05c7f",
             "dirty": true,
-            "diff_sha256": "c3b1431da0b37768f9d8778a97f443705a3dfd6a29e23a5f807fba01da699f32",
+            "diff_sha256": "255d4013398eef0079784f32c2bfa7356056c7cb53ab69e68f9e77ba96973bfc",
             "untracked_sources": [
-              "research/target-test/native/effect_generic.inc",
-              "research/target-test/native/msl_sqrt.h"
+              "research/target-test/native/msl_math.h"
             ]
           }
         },
         {
           "sanitized": true,
           "tree": {
-            "revision": "05730a1f934f5eb640f8f7522d688c8b51d092c3",
+            "revision": "292b59ac8285278f3fe0e822062e3c2039e05c7f",
             "dirty": true,
-            "diff_sha256": "c3b1431da0b37768f9d8778a97f443705a3dfd6a29e23a5f807fba01da699f32",
+            "diff_sha256": "255d4013398eef0079784f32c2bfa7356056c7cb53ab69e68f9e77ba96973bfc",
             "untracked_sources": [
-              "research/target-test/native/effect_generic.inc",
-              "research/target-test/native/msl_sqrt.h"
+              "research/target-test/native/msl_math.h"
             ]
           }
         }

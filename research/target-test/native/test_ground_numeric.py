@@ -12,7 +12,6 @@ import tempfile
 from prepare_wait import convert_wait
 from prepare_status import convert_status
 from prepare_effect import convert_effect
-from sdk_math import generate
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]/'reference'))
 from capture import CAPTURE_ROOT
@@ -24,6 +23,45 @@ def load(path):
 
 def pack(values):
     return struct.pack('>' + str(len(values)) + 'f', *values).hex()
+
+
+DRIVER = r'''
+#include <dolphin.h>
+#include <stdint.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+void native_fail(const char* reason){fputs(reason,stderr);exit(2);}
+void __assert(const char* file,u32 line,const char* reason){(void)file;(void)line;native_fail(reason);}
+int main(int argc,char** argv){
+    if(argc!=4&&argc!=5)return 3;
+    Vec v,out;uint32_t words[3];
+    for(int k=0;k<3;++k)words[k]=(uint32_t)strtoul(argv[k+1],NULL,16);
+    memcpy(&v,words,sizeof(v));
+    if(argc==5){PSVECNormalize(&v,&v);out=v;}else PSVECNormalize(&v,&out);
+    memcpy(words,&out,sizeof(out));
+    printf("%08x%08x%08x\n",words[0],words[1],words[2]);return 0;
+}
+'''
+
+
+def compile_commands(out, sanitize=False):
+    """The PSVECNormalize probe, with the original math routing (audited by numeric_audit.py)."""
+    import math_runtime
+    root = Path(__file__).resolve().parents[3]
+    out = Path(out)
+    out.mkdir(parents=True, exist_ok=True)
+    driver = out / 'driver.c'
+    driver.write_text(DRIVER)
+    command = ['gcc', '-std=gnu11', '-DMELEE_NATIVE', '-include', str(root / 'research/target-test/native/host.h'),
+               *math_runtime.flags(out),
+               '-I' + str(root / 'src'), '-I' + str(root / 'libs/dolphin/include'),
+               '-I' + str(root / 'libs/doldecomp/include'), '-O1' if sanitize else '-O2',
+               '-fno-fast-math', '-ffp-contract=off', '-ffunction-sections', '-fdata-sections',
+               *math_runtime.sources(out), str(driver), '-Wl,--gc-sections', '-lm', '-o', str(out / 'normalize')]
+    if sanitize:
+        command += ['-fsanitize=address,undefined', '-fno-sanitize-recover=all', '-fno-omit-frame-pointer', '-fno-pie', '-no-pie']
+    return [command]
 
 
 def main():
@@ -43,35 +81,8 @@ def main():
     normal = lambda tick: bytes.fromhex(route['movement_points'][tick - 1]['fighter_ranges']['collision'])[340:352].hex()
     with tempfile.TemporaryDirectory(prefix='btt-ground-numeric-') as temp:
         directory = Path(temp)
-        sdk = directory / 'sdk.c'
-        generate(root, sdk)
-        driver = directory / 'driver.c'
-        driver.write_text(r'''
-#include <dolphin.h>
-#include <stdint.h>
-#include <stdio.h>
-#include <stdlib.h>
-#include <string.h>
-void native_fail(const char* reason){fputs(reason,stderr);exit(2);}
-void __assert(const char* file,u32 line,const char* reason){(void)file;(void)line;native_fail(reason);}
-int main(int argc,char** argv){
-    if(argc!=4&&argc!=5)return 3;
-    Vec v,out;uint32_t words[3];
-    for(int k=0;k<3;++k)words[k]=(uint32_t)strtoul(argv[k+1],NULL,16);
-    memcpy(&v,words,sizeof(v));
-    if(argc==5){PSVECNormalize(&v,&v);out=v;}else PSVECNormalize(&v,&out);
-    memcpy(words,&out,sizeof(out));
-    printf("%08x%08x%08x\n",words[0],words[1],words[2]);return 0;
-}
-''')
         probe = directory / 'normalize'
-        command = ['gcc', '-std=gnu11', '-DMELEE_NATIVE', '-include', str(root / 'research/target-test/native/host.h'),
-                   '-I' + str(root / 'src'), '-I' + str(root / 'libs/dolphin/include'), '-O2',
-                   '-fno-fast-math', '-ffp-contract=off', '-ffunction-sections', '-fdata-sections',
-                   str(sdk), str(driver), '-Wl,--gc-sections', '-lm', '-o', str(probe)]
-        if args.sanitize:
-            command[command.index('-O2')] = '-O1'
-            command += ['-fsanitize=address,undefined', '-fno-sanitize-recover=all', '-fno-omit-frame-pointer', '-fno-pie', '-no-pie']
+        command, = compile_commands(directory, args.sanitize)
         subprocess.run(command, check=True, capture_output=True, text=True)
         primitive_cases = 0
         for tick in (25, 26, 27):

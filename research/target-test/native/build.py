@@ -9,6 +9,8 @@ import re
 import shutil
 import subprocess
 
+import math_runtime
+
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[2]
 ENGINE = [f'src/sysdolphin/baselib/{name}.c' for name in (
@@ -17,6 +19,29 @@ ENGINE = [f'src/sysdolphin/baselib/{name}.c' for name in (
 LOCAL = [str((HERE / name).relative_to(ROOT)) for name in ('host.c', 'animation.c')]
 PROBES = ['src/melee/ft/fighter.c', 'src/melee/ft/ftcommon.c',
           'src/sysdolphin/baselib/jobj.c']
+
+
+def compile_flags(out, sanitize=False):
+    import math_runtime
+    flags = ['-std=gnu11', '-DMELEE_NATIVE', '-include', str(HERE / 'host.h'),
+             *math_runtime.flags(out),
+             '-Isrc', '-Ilibs/dolphin/include', '-Ilibs/doldecomp/include', '-O1' if sanitize else '-O2',
+             '-g', '-fno-fast-math', '-ffp-contract=off', '-fno-strict-aliasing',
+             '-ffunction-sections', '-fdata-sections', '-Werror=implicit-function-declaration']
+    if sanitize:
+        flags += ['-fsanitize=address,undefined', '-fno-sanitize-recover=all',
+                  '-fno-omit-frame-pointer', '-fno-pie', '-no-pie']
+    return flags
+
+
+def compile_commands(out, sanitize=False):
+    """Original-source compiles of this component, for numeric_audit.py."""
+    import math_runtime
+    out = Path(out)
+    out.mkdir(parents=True, exist_ok=True)
+    flags = compile_flags(out, sanitize)
+    return [['gcc', *flags, '-c', source, '-o', str(out / (Path(source).stem + '.o'))]
+            for source in ENGINE + math_runtime.sources(out) + PROBES]
 
 
 def run(command):
@@ -37,20 +62,15 @@ def main():
         parser.error(f'compiler unavailable: {args.cc}')
     out = args.out.resolve()
     out.mkdir(parents=True, exist_ok=True)
-    flags = ['-std=gnu11', '-DMELEE_NATIVE', '-include', str(HERE / 'host.h'),
-             '-Isrc', '-Ilibs/dolphin/include', '-O1' if args.sanitize else '-O2',
-             '-g', '-fno-fast-math', '-ffp-contract=off', '-fno-strict-aliasing',
-             '-ffunction-sections', '-fdata-sections', '-Werror=implicit-function-declaration']
-    if args.sanitize:
-        flags += ['-fsanitize=address,undefined', '-fno-sanitize-recover=all',
-                  '-fno-omit-frame-pointer', '-fno-pie', '-no-pie']
+    flags = compile_flags(out, args.sanitize)
 
     def compile_source(source):
         obj = out / (Path(source).stem + '.o')
         return source, obj, run([cc, *flags, '-c', source, '-o', obj])
 
+    engine = ENGINE + math_runtime.sources(out)
     with ThreadPoolExecutor(max_workers=4) as pool:
-        results = list(pool.map(compile_source, ENGINE + LOCAL + PROBES))
+        results = list(pool.map(compile_source, engine + LOCAL + PROBES))
     compilation = {source: result for source, _, result in results}
     objects = {source: obj for source, obj, _ in results}
     report = {
@@ -61,15 +81,15 @@ def main():
         'compilation': compilation,
     }
     executable = out / 'animation'
-    if all(compilation[s]['returncode'] == 0 for s in ENGINE + LOCAL):
+    if all(compilation[s]['returncode'] == 0 for s in engine + LOCAL):
         report['link'] = run([cc, *flags, '-Wl,--gc-sections',
-                              *[objects[s] for s in ENGINE + LOCAL], '-lm', '-o', executable])
+                              *[objects[s] for s in engine + LOCAL], '-lm', '-o', executable])
         # This is intentionally a link-boundary probe, not a fake initializer.
         # Force the real entry point reachable and retain all diagnostics.
         if all(compilation[s]['returncode'] == 0 for s in PROBES):
             report['fighter_link_probe'] = run([
                 cc, *flags, '-Wl,--gc-sections', '-Wl,--undefined=Fighter_Create',
-                *[objects[s] for s in ENGINE + LOCAL + PROBES], '-lm',
+                *[objects[s] for s in engine + LOCAL + PROBES], '-lm',
                 '-o', out / 'fighter-link-probe'])
             report['fighter_unresolved_symbols'] = sorted(set(re.findall(
                 r"undefined reference to [`‘]([^'’]+)['’]",

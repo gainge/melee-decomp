@@ -173,7 +173,7 @@ longer prefix passes and is reported as raisable; `raise` records it from a pass
 two-build report, or from one whose only failures are changed stops at unchanged
 floors. Raised entries record the measuring builds' source-tree identity. Floors are
 never lowered. The current floors are Pichu pichu11-95 through842 (complete terminal
-match), pichu21-90 through565 (`lbVector_AngleXY` trap at566) and
+match), pichu21-90 through574 (`ftCo_LandingFallSpecial_Enter` trap at575) and
 Mario through175 (`it_802B2560`, the cape article, at176).
 
 Build reports record the git revision plus `tree` (`build_identity.py`): whether the

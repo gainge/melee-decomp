@@ -195,7 +195,12 @@ void native_integrated_tick_run(unsigned samples){
     append(fall,'src/melee/ft/ft_0899.c',('fn_8008998C','ft_80089B08'),'int db_804D4AF8=1;\n')
     ledger.append('src/melee/db/dbsound.c')
     fall.write_text(fall.read_text().replace('((volatile f32*) &sp1C)[-1]', 'line_len_sqrt'))
-    append(fall,'src/melee/lb/lbvector.c',('lbVector_Normalize','lbVector_Mirror','lbVector_Add_xy','lbVector_NormalizeXY'))
+    append(fall,'src/melee/lb/lbvector.c',('lbVector_Normalize','lbVector_Mirror','lbVector_Add_xy','lbVector_NormalizeXY',
+                                           'lbVector_Len_xy_accurate','lbVector_AngleXY'))
+    # Original DOL lbVector_AngleXY fuses x*x onto the rounded y*y with fmadds.
+    angle_xy='float cosine = (a->x * b->x + a->y * b->y) / lena_lenb;'
+    if fall.read_text().count(angle_xy)!=1:raise ValueError('original lbVector_AngleXY dot product changed')
+    fall.write_text(fall.read_text().replace(angle_xy,'float cosine = fmaf(a->x, b->x, a->y * b->y) / lena_lenb;'))
     append(fall,'src/melee/lb/lb_020A.c',('fn_80020AEC','lbBgFlash_80020E38','fn_8002113C','calc_acos','sqrtf_store','lbBgFlash_80021410'))
     append(out/'stage_wind.c','src/melee/lb/lb_00F9.c',('lb_800115F4',),'static struct lb_80011A50_t* lb_804D63B0;\nstatic struct lb_80011A50_t* lb_804D63AC;\nstatic int lb_804D63B4;\n')
     append(out/'stage_wait_collision.c','src/melee/ft/ft_0819.c',('ft_800819A8','inlineA0','ft_80081A00'))

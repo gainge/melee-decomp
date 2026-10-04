@@ -142,8 +142,7 @@ qualified case joins the gate by adding its floor entry. The full gate also prot
 historical component boundaries and retained routes.
 
 pichu11-95 matches its full reference through the terminal tick842. pichu21-90 matches
-through565 and stops on tick566 when the aerial up-special end calls
-`lbVector_AngleXY`, which needs the original `lbtrigf.c` `acosf`. Mario matches through175 and stops at the cape article's
+through574 and stops on tick575 at the unported `ftCo_LandingFallSpecial_Enter`. Mario matches through175 and stops at the cape article's
 `it_802B2560` on tick176. Mario's later moves, new setups,
 transformations and unobserved branches remain future work. A matched finite
 prefix does not establish general trajectory or full-moveset coverage.
@@ -173,22 +172,48 @@ handlers compile whole from `ftaction.c` and `lbcommand.c`.
 
 The host compiles with `-ffp-contract=off`, but MWCC contracts `a*b + c` into
 `fmadds`/`fmsubs`. Every fused instruction in the original object becomes a
-registered `fmaf` patch on its source expression. Before admitting a unit, compare
-each function's patched `fmaf` count with its fused-instruction count in
-`build/GALE01/obj`. Operand order matters when an expression has two products: the
-original fuses one product onto the rounded other.
+registered `fmaf` patch on its source expression, and `numeric_audit.py` checks the
+per-function counts. Counts cannot show operand order: when an expression has two
+products, the sites checked so far fuse the left product onto the rounded right one; check
+the disassembly.
 
 MWCC expands MSL's `extern inline sqrtf` inline everywhere (`frsqrte`, three double
 Newton steps, `frsp`), and the out-of-line weak `sqrtf__Ff` has the same body.
-`msl_sqrt.h` routes `sqrtf` to that sequence for every skeleton unit. The generated
+`msl_math.h` routes `sqrtf` to that sequence for every skeleton unit. The generated
 `host-include/placeholder.h` routes `sqrtf_accurate` to its four-step variant.
 `C_VECMag` stands in for paired-single `PSVECMag` and keeps the host square root.
-Other harness compiles that force-include `host.h` do not get this routing.
 
-Known unverified numerics: Melee's `lbtrigf.c` (`atan2f`, `acosf`, `asinf`, `atanf`)
-is not compiled natively, so those calls resolve to the host libm. MSL `sinf`/`cosf`
-are routed only in the units that define `native_msl_sinf`. `PSVECMag` uses the host
-square root, and placeholder `__frsqrte` is an exact `1/sqrt`, not the Gekko estimate.
+Original trig is not libm either. `msl_math.h` routes `sinf`, `cosf` and `tanf` to the
+MSL `trigf.c`/`math_1.c` port in `numeric_math.py`. It routes `atan2f`, `acosf`,
+`asinf` and `atanf` to Melee's `lbtrigf.c`, compiled whole with its fused steps and
+its single-precision `frsqrte`/`frsp` refinements. Every call site calls the same
+routine the original object calls.
+
+`math_runtime.py` supplies the routing header, the generated placeholder and the
+routine definitions. Every compile of original source uses it: the skeleton
+build, `build.py`, `check_raw_controller.py`, `test_ground_numeric.py` and the
+`test_iteration.py` rotation probe. Each standalone script exposes
+`compile_commands(out)`.
+
+`numeric_audit.py` (gate test `numeric_audit`) reruns each of those compiles as a
+preprocessor pass. For every compiled function whose source is original code, it
+compares the native text with the split original object (`build/GALE01/obj`,
+disassembled in Gekko mode). The comparison covers fused instructions against
+`fmaf`, MSL and estimate square-root sequences against their routed helpers, and
+math calls against the routine each original call reaches. Helpers MWCC inlined
+are counted in their callers. A script that force-includes `host.h` without being
+registered fails the test.
+
+`coverage/numeric-allowlist.json` accepts known mismatches per (build, origin,
+function). Each entry pins the exact original-versus-native counts and names a
+documented class. Verified-equivalent classes cover count-only artifacts: the MSL
+trig reduction loop and the bit-checked `PSVECNormalize` emulation. Debt classes
+cover unpatched fused multiply-adds, unmodeled SDK paired-single C alternatives,
+paired-single emulations without a bit oracle (`PSMTXConcat`, `PSMTXMultVec`),
+`PSVECMag`'s host square root, hand-written `__frsqrte` refinements
+(placeholder `__frsqrte` is an exact `1/sqrt`), and host `fmodf`/`powf`. A new or
+changed mismatch fails, and so does an entry that no longer matches. Fixing a
+function means deleting its entry, so debt only shrinks.
 
 ## Whole translation units
 

@@ -88,6 +88,8 @@ TESTS = [
     Test('platform_numeric', 'test_platform_numeric.py', quick=True),
     Test('ground_numeric', 'test_ground_numeric.py', report=False, sanitize_flag=True,
          quick=True, note='compiles its own SDK normalize probe; executable unused'),
+    Test('numeric_audit', 'test_numeric_audit.py', quick=True,
+         note='original fused/sqrt/trig numerics per compiled function vs coverage/numeric-allowlist.json'),
     Test('course', 'test_course.py'),
     Test('scene', 'test_scene.py'),
     Test('neutral', 'test_neutral.py', exe=TRANSITION),

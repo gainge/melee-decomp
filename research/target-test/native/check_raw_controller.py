@@ -12,6 +12,26 @@ import subprocess
 from dtm_intake import ROOT, artifact, write_bundle, require
 
 
+def compile_commands(output, sanitize=False):
+    """The probe build, with the original math routing (numeric_audit.py audits it)."""
+    import math_runtime
+    native = ROOT / 'research/target-test/native'
+    output = Path(output)
+    output.mkdir(parents=True, exist_ok=True)
+    sources = [ROOT / 'src/sysdolphin/baselib/controller.c', native / 'controller_raw_probe.c',
+               native / 'controller_raw.c', *math_runtime.sources(output)]
+    command = ['gcc', '-std=gnu11', '-DMELEE_NATIVE', '-include', str(native/'host.h'),
+               *math_runtime.flags(output),
+               '-Isrc', '-Ilibs/dolphin/include', '-Ilibs/doldecomp/include', '-O1' if sanitize else '-O2',
+               '-fno-fast-math', '-ffp-contract=off', '-fno-strict-aliasing',
+               '-ffunction-sections', '-fdata-sections', *map(str, sources),
+               '-Wl,--gc-sections', '-lm', '-o', str(output / 'controller-probe')]
+    if sanitize:
+        command += ['-fsanitize=address,undefined', '-fno-sanitize-recover=all',
+                    '-fno-omit-frame-pointer', '-fno-pie', '-no-pie']
+    return [command]
+
+
 def check(capture_path, output, sanitize=False):
     capture_path = Path(capture_path).resolve()
     capture = json.loads(capture_path.read_text(encoding='utf-8-sig'))
@@ -21,17 +41,9 @@ def check(capture_path, output, sanitize=False):
     output = Path(output).resolve()
     require(not output.exists(), 'preserve existing controller check')
     output.mkdir(parents=True)
-    native = ROOT / 'research/target-test/native'
     executable = output / 'controller-probe'
-    sources = [ROOT / 'src/sysdolphin/baselib/controller.c', native / 'controller_raw_probe.c', native / 'controller_raw.c']
-    command = ['gcc', '-std=gnu11', '-DMELEE_NATIVE', '-include', str(native/'host.h'),
-               '-Isrc', '-Ilibs/dolphin/include', '-O1' if sanitize else '-O2',
-               '-fno-fast-math', '-ffp-contract=off', '-fno-strict-aliasing',
-               '-ffunction-sections', '-fdata-sections', *map(str, sources),
-               '-Wl,--gc-sections', '-lm', '-o', str(executable)]
-    if sanitize:
-        command += ['-fsanitize=address,undefined', '-fno-sanitize-recover=all',
-                    '-fno-omit-frame-pointer', '-fno-pie', '-no-pie']
+    command, = compile_commands(output, sanitize)
+    sources = [Path(arg) for arg in command if arg.endswith('.c')]
     build = subprocess.run(command, cwd=ROOT, capture_output=True, text=True)
     (output/'build.log').write_text(build.stdout+build.stderr)
     require(build.returncode == 0, f'controller build failed: {output / "build.log"}')

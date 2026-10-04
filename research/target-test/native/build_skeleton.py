@@ -1572,16 +1572,11 @@ def main():
     pika_types=pika_types.replace(numeric_state,'Item_GObj* x0;\n        s32 x4;')
     pika_types=re.sub(r'#include "([^\"]+)"',r'#include <melee/ft/kinds/ftPikachu/\1>',pika_types)
     (pika_include/'types.h').write_text('#line 1 "src/melee/ft/kinds/ftPikachu/types.h"\n'+pika_types)
-    placeholder=(ROOT/'libs/doldecomp/include/placeholder.h').read_text()
-    accurate='#define sqrtf_accurate(x) sqrtf(x)'
-    if placeholder.count(accurate)!=1:raise ValueError('original sqrtf_accurate alias changed')
-    (out/'host-include/placeholder.h').write_text('#line 1 "libs/doldecomp/include/placeholder.h"\n'
-        +placeholder.replace(accurate,'#define sqrtf_accurate(x) native_msl_sqrtf_accurate(x)'))
+    import math_runtime
     from build_setup import generate_setup
     generate_setup(out)
     flags = ['-std=gnu11', '-DMELEE_NATIVE', '-include', str(HERE / 'host.h'),
-             '-include', str(HERE / 'msl_sqrt.h'),
-             '-I'+str(out/'host-include'), '-Isrc', '-Isrc/melee/gm', '-Isrc/melee/mp',
+             *math_runtime.flags(out), '-Isrc', '-Isrc/melee/gm', '-Isrc/melee/mp',
              '-Isrc/melee/ft/kinds/ftCommon',
              '-Ilibs/dolphin/include', '-Ilibs/doldecomp/include',
              '-O1' if args.sanitize else '-O2', '-g',

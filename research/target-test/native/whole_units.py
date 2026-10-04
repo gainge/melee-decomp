@@ -38,6 +38,8 @@ UNITS = [
     'src/melee/ft/kinds/ftMario/ftmariospecials.c',
     # Joint constraints: attached effect models follow their joints.
     'src/sysdolphin/baselib/robj.c',
+    'src/melee/lb/lbtrigf.c',
+    'src/MSL/float.c',
 ]
 
 # source -> [(original, replacement, reason[, count])]; each original must
@@ -90,6 +92,33 @@ PATCHES = {
          'host layout: the down-special state is the speciallw motion-variable struct', 2),
         ('mv.pk.specialhi.x4', 'mv.pk.speciallw.x4',
          'host layout: the down-special state is the speciallw motion-variable struct', 6),
+    ],
+    'src/melee/lb/lbtrigf.c': [
+        ('#define SIGN_BIT (1 << 31)', '#define SIGN_BIT (-0x7FFFFFFF - 1)',
+         'the same int sign mask; 1 << 31 overflows a host int (UBSan)'),
+        ('#ifndef NAN\n#define NAN MSL_TrigF_80400770[0]\n#endif', '#undef NAN\n#define NAN MSL_TrigF_80400770[0]',
+         'host math.h defines NAN; the original loads the MSL_TrigF quiet NaN'),
+        ('    float result = 1.0F - x * x;', '    float result = fmaf(-x, x, 1.0F);',
+         'original DOL acosf 80022D1C computes 1 - x*x with fnmsubs'),
+        ('__frsqrte(', '(float) native_frsqrte_estimate(',
+         'original DOL rounds the Gekko frsqrte estimate with frsp before single Newton steps', 2),
+        ('0.5f * guess * (3.0f - guess * guess * result)', '0.5f * guess * fmaf(-result, guess * guess, 3.0f)',
+         'original DOL acosf fuses 3 - x*g*g with fnmsubs', 3),
+        ('0.5f * guess * (3.0f - guess * guess * x)', '0.5f * guess * fmaf(-x, guess * guess, 3.0f)',
+         'original DOL lb_sqrtf fuses 3 - x*g*g with fnmsubs', 3),
+        ('-(x * x - 1.0f)', 'fmaf(-x, x, 1.0f)', 'original DOL asinf computes 1 - x*x with fnmsubs'),
+        ('#ifdef __MWERKS__\nfloat atanf(float x)', 'float atanf(float x)',
+         'the host compiles the original atanf; __fnmsubs is defined in the prelude'),
+        ('    return result;\n}\n#endif', '    return result;\n}', 'closes the removed __MWERKS__ guard'),
+        ('&atanf_lookup[lookup_index]', 'atanf_lookup + lookup_index',
+         'index -1 forms the original base pointer; every later subscript stays in bounds', 2),
+        ('        result = result *\n            result_squared * (\n                result_squared * (\n                    result_squared * (\n                        result_squared * (\n                            result_squared * (\n                                result_squared * (\n                                    atanf_lookup[6]\n                                ) + atanf_lookup[5]\n                            ) + atanf_lookup[4]\n                        ) + atanf_lookup[3]\n                    ) + atanf_lookup[2]\n                ) + atanf_lookup[1]\n            ) + result;',
+         '        result = fmaf(result * result_squared,\n'
+         '            fmaf(result_squared, fmaf(result_squared, fmaf(result_squared,\n'
+         '                fmaf(result_squared, fmaf(result_squared, atanf_lookup[6], atanf_lookup[5]),\n'
+         '                    atanf_lookup[4]), atanf_lookup[3]), atanf_lookup[2]), atanf_lookup[1]),\n'
+         '            result);',
+         'original DOL atanf evaluates the polynomial with six fmadds'),
     ],
     'src/melee/ft/kinds/ftPikachu/ftpikachuspecials.c': [
         ('fp->mv.pk.unk3.x0 * sa->x2C + sa->x28', 'fmaf(fp->mv.pk.unk3.x0, sa->x2C, sa->x28)',
@@ -238,6 +267,8 @@ PRELUDE = {
     'src/melee/mp/mplib.c': '#include <stdio.h>\n#include <string.h>\n'
                             'static float native_course_matrices[256][2][3][4];\n',
     'src/melee/lb/lbcommand.c': '#include <stdint.h>\n',
+    'src/melee/lb/lbtrigf.c': '#include <math.h>\ndouble native_frsqrte_estimate(double);\n'
+                              '#define __fnmsubs(a, b, c) fmaf(-(a), (b), (c))\n',
     'src/melee/ft/ftaction.c': '#include <melee/lb/types.h>\n'
                                'void native_script_check_cursor(const CmdUnion*);\n'
                                'u32 native_script_raw(const CmdUnion*);\n',
@@ -258,9 +289,11 @@ def unit_path(out, source):
     return Path(out) / ('whole_' + Path(source).stem + '.c')
 
 
-def generate(out):
+def generate(out, only=None):
     paths = []
-    for source in UNITS:
+    for source in (UNITS if only is None else only):
+        if source not in UNITS:
+            raise ValueError(f'not a whole unit: {source}')
         text = (ROOT / source).read_text()
         for original, replacement, _, *count in PATCHES.get(source, ()):
             if text.count(original) != (count[0] if count else 1):

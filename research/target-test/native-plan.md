@@ -69,9 +69,9 @@ failure and cold-replay regressions. This is bounded evidence: movement observat
 end at 446, detailed contact/inventory geometry at 180, and matrix parity remains
 unverified. The retained route uses a calibrated seed. The two cold-boot Pichu recordings now
 have qualified full Dolphin references and native parity with observed
-initialization RNG and raw input history: pichu11-95 through tick 438 and
-pichu21-90 through 190, each stopping at an explicit unsupported action-transition
-guard. Current per-case frontiers and stops are recorded in
+initialization RNG and raw input history. pichu11-95 matches through its terminal
+tick; pichu21-90 and Mario stop at explicit unsupported native paths. The
+authoritative per-case frontiers and stops are recorded in
 [ratchet-floors.json](native/coverage/ratchet-floors.json).
 Phase 4 resolved the earlier rotation-service blocker without expanding into walking support. See the [phase 3 checkpoint](native/phase3-checkpoint.json)
 and [recorded baseline](#recorded-baseline).

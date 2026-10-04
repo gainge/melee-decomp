@@ -14,6 +14,48 @@ from test_validation_contracts import documents
 from validation_compare import IncrementalComparison
 
 
+ROTATION_MAIN = r"""
+int main(void){
+    HSD_JObj root={0},child={0},independent={0};
+    Vec4 rotation={-0.0f,1.25f,-2.0f,0.75f};
+    root.flags=JOBJ_USE_QUATERNION;root.child=&child;child.next=&independent;
+    independent.flags=JOBJ_MTX_INDEP_PARENT;
+    ftParts_JObjSetRotation(&root,&rotation);
+    if(memcmp(&root.rotate,&rotation,sizeof(rotation))||(root.flags&JOBJ_USE_QUATERNION))return 1;
+    if(!(root.flags&JOBJ_MTX_DIRTY)||!(child.flags&JOBJ_MTX_DIRTY)||(independent.flags&JOBJ_MTX_DIRTY))return 2;
+    root.flags=JOBJ_USE_QUATERNION|JOBJ_MTX_INDEP_SRT;child.flags=0;
+    ftParts_JObjSetRotation(&root,&rotation);
+    if((root.flags&JOBJ_MTX_DIRTY)||(child.flags&JOBJ_MTX_DIRTY)||(root.flags&JOBJ_USE_QUATERNION))return 3;
+    return 0;
+}
+"""
+
+
+def compile_commands(out, sanitized=False):
+    """Original rotation/dirty-flag code with the original math routing (numeric_audit.py)."""
+    import math_runtime
+    from dtm_intake import ROOT
+    from sdk_math import definition
+    out = Path(out)
+    out.mkdir(parents=True, exist_ok=True)
+    source = '#include <stdlib.h>\n#include <string.h>\n#include <sysdolphin/baselib/jobj.h>\n'
+    source += 'void __assert(const char* f,u32 n,const char* m){abort();}\n'
+    for path, name in (('src/sysdolphin/baselib/jobj.c', 'HSD_JObjSetMtxDirtySub'),
+                       ('src/sysdolphin/baselib/jobj.c', 'HSD_JObjClearFlags'),
+                       ('src/melee/ft/ftparts.c', 'ftParts_JObjSetRotation')):
+        body, line = definition((ROOT / path).read_text(), name)
+        source += f'#line {line} "{path}"\n{body}\n'
+    source += '#line 1 "rotation_main.c"\n' + ROTATION_MAIN
+    code = out / 'rotation.c'
+    code.write_text(source)
+    command = ['gcc', '-std=gnu11', '-DMELEE_NATIVE', '-include', str(ROOT / 'research/target-test/native/host.h'),
+               *math_runtime.flags(out), '-I' + str(ROOT / 'src'), '-I' + str(ROOT / 'libs/dolphin/include'),
+               '-I' + str(ROOT / 'libs/doldecomp/include'), '-O1' if sanitized else '-O2']
+    if sanitized:
+        command += ['-fsanitize=address,undefined', '-fno-sanitize-recover=all', '-fno-pie', '-no-pie']
+    return [command + [str(code), '-o', str(out / 'rotation')]]
+
+
 class Iteration(unittest.TestCase):
     def test_comparator_first_difference_and_missing_reference(self):
         case, ref, native = documents()
@@ -143,40 +185,12 @@ for tick in (1,2):
 
     def test_original_rotation_flags_and_dirty_propagation(self):
         import os,subprocess
-        from dtm_intake import ROOT
-        from sdk_math import definition
-        parts=(ROOT/'src/melee/ft/ftparts.c').read_text()
-        joints=(ROOT/'src/sysdolphin/baselib/jobj.c').read_text()
-        source='#include <stdlib.h>\n#include <string.h>\n#include <sysdolphin/baselib/jobj.h>\n'
-        source+='void __assert(const char* f,u32 n,const char* m){abort();}\n'
-        for name in ('HSD_JObjSetMtxDirtySub','HSD_JObjClearFlags'):
-            source+=definition(joints,name)[0]+'\n'
-        source+=definition(parts,'ftParts_JObjSetRotation')[0]+'\n'
-        source+=r"""
-int main(void){
-    HSD_JObj root={0},child={0},independent={0};
-    Vec4 rotation={-0.0f,1.25f,-2.0f,0.75f};
-    root.flags=JOBJ_USE_QUATERNION;root.child=&child;child.next=&independent;
-    independent.flags=JOBJ_MTX_INDEP_PARENT;
-    ftParts_JObjSetRotation(&root,&rotation);
-    if(memcmp(&root.rotate,&rotation,sizeof(rotation))||(root.flags&JOBJ_USE_QUATERNION))return 1;
-    if(!(root.flags&JOBJ_MTX_DIRTY)||!(child.flags&JOBJ_MTX_DIRTY)||(independent.flags&JOBJ_MTX_DIRTY))return 2;
-    root.flags=JOBJ_USE_QUATERNION|JOBJ_MTX_INDEP_SRT;child.flags=0;
-    ftParts_JObjSetRotation(&root,&rotation);
-    if((root.flags&JOBJ_MTX_DIRTY)||(child.flags&JOBJ_MTX_DIRTY)||(root.flags&JOBJ_USE_QUATERNION))return 3;
-    return 0;
-}
-"""
         with tempfile.TemporaryDirectory() as tmp:
-            code=Path(tmp)/'rotation.c';code.write_text(source)
             for sanitized in (False,True):
-                exe=Path(tmp)/('san' if sanitized else 'opt')
-                command=['gcc','-std=gnu11','-DMELEE_NATIVE','-include',str(ROOT/'research/target-test/native/host.h'),
-                         '-I'+str(ROOT/'src'),'-I'+str(ROOT/'libs/dolphin/include'),'-I'+str(ROOT/'libs/doldecomp/include'),'-O1' if sanitized else '-O2']
-                if sanitized:command+=['-fsanitize=address,undefined','-fno-sanitize-recover=all','-fno-pie','-no-pie']
-                built=subprocess.run(command+[str(code),'-o',str(exe)],capture_output=True,text=True)
+                command,=compile_commands(Path(tmp)/('san' if sanitized else 'opt'),sanitized)
+                built=subprocess.run(command,capture_output=True,text=True)
                 self.assertEqual(built.returncode,0,built.stderr)
-                run=subprocess.run([str(exe)],capture_output=True,text=True,env=dict(os.environ,ASAN_OPTIONS='detect_leaks=0'))
+                run=subprocess.run([command[command.index('-o')+1]],capture_output=True,text=True,env=dict(os.environ,ASAN_OPTIONS='detect_leaks=0'))
                 self.assertEqual(run.returncode,0,run.stderr)
 
     def test_concurrent_cache_publication(self):

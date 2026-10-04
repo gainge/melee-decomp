@@ -22,7 +22,7 @@ Phase 3 now provides the [cold-boot DTM workflow](dtm-validation.md) and
 [qualification checkpoint](phase3-checkpoint.json). Both Pichu demonstrations have
 full successful Dolphin references and full controller-conditioning parity;
 native gameplay matches pichu11-95 through its terminal tick842 (course completion) and
-pichu21-90 through tick565, where the unported `lbVector_AngleXY` stops it.
+pichu21-90 through tick574, where the unported `ftCo_LandingFallSpecial_Enter` stops it.
 Current floors live in [coverage/ratchet-floors.json](coverage/ratchet-floors.json). The [first-divergence loop](divergence-loop.md)
 provides acknowledged streaming, cached preparation, verified incremental builds,
 and qualified callback/collision/joint/RNG diagnostics. The historical
@@ -56,7 +56,7 @@ special and the first fireball target hit through165. See the
 | --- | --- |
 | Startup | Fall from spawn (action 29), floor contact and Landing at tick 25, Wait at 55; intro/OnStart/Go complete with input enabled at 85, HUD at 124, timer at 125 |
 | Retained normalized controller input | Port 0, buttons A/B/X/Y/R, canonical 80-step cardinal main stick or the (51,61) diagonal, other axes neutral, at most 256 records, horizon 1..447. Original fighter input conditioning and history run; no fighter state is injected |
-| Cold-boot DTM input | Four-port SDK samples with observed movie/queue provenance, original HSD conditioning/history, up to 10000 scene ticks; 512-tick native-only capacity check. Pichu recordings match gameplay through842 (terminal)/565 and Mario through175 (current ratchet floors); see [DTM support](dtm-validation.md) |
+| Cold-boot DTM input | Four-port SDK samples with observed movie/queue provenance, original HSD conditioning/history, up to 10000 scene ticks; 512-tick native-only capacity check. Pichu recordings match gameplay through842 (terminal)/574 and Mario through175 (current ratchet floors); see [DTM support](dtm-validation.md) |
 | Jump fixture | X press at 126, KneeBend at 126, JumpF at 129, X release at 136; 140 ticks |
 | First target | Thunder Jolt removes target slot 199 through original projectile collision and Mato callbacks at tick 150, leaving nine targets |
 | Failure | Bottom death at tick 176, failure at 177 (timer 52), stable native tick 178; one stock |
@@ -168,8 +168,12 @@ hashed and nothing is written outside `--out-root` (default `build/`).
   target, fighter hits through 171, B90 search). Not covered: other fighters or
   courses, moves without captures, geometry after tick 180, Dolphin matrix parity
   and sanitizer leak detection. A passing gate is silent on those paths.
+- The `numeric_audit` test compares every compiled original function's fused
+  multiply-adds, square-root sequences and math calls with the original objects
+  ([floating-point fidelity](fighter-extension.md#floating-point-fidelity)).
 - Excluded: `test_native.py`, which needs the scalar component from `build.py`
-  rather than the gameplay build. The pose/skeleton/Wait component tests run but
+  rather than the gameplay build (`build.py` then `test_native.py --executable
+  build/native-target-test/animation`). The pose/skeleton/Wait component tests run but
   have no Dolphin oracle, so they are regression checks only.
 
 ### Course replay and search
@@ -274,7 +278,7 @@ Design rules:
 | `controller_native.c` | Controller timeline transport into original fighter input |
 | `item_native.c`, `projectile_native.c/.h`, `projectile_thunder.c`, `projectile_linked.c` | `ItCo.usd` fields and Mato table identities; typed Pichu projectile data; Thunder Article and linked Thunder Jolt gameplay joints |
 | `effect_native.c`, `effect_generic.inc`, `effect_target.inc` | Generic effect banks (descriptors, textures, lazily decoded models) that original generator/particle bodies step for shared RNG and lifetime |
-| `msl_sqrt.h` | Routes skeleton `sqrtf` to MWCC's inline MSL sequence ([floating-point fidelity](fighter-extension.md#floating-point-fidelity)) |
+| `msl_math.h` | Routes skeleton `sqrtf` and trig to the original MSL/Melee routines ([floating-point fidelity](fighter-extension.md#floating-point-fidelity)) |
 | `hud_rng.c` | Damage-digit shake, death and stock-loss HUD calculations retained only because they consume shared RNG; display output omitted |
 | `overlay_native.inc`, `wait_boundary.c` | Host cells for the original colour-script interpreter; asset handoff for the original Wait selector |
 
@@ -291,6 +295,7 @@ Design rules:
 | `replay.py`, `target_search.py` | Older bounded input-prefix (140) and B90/noB target (150) wrappers |
 | `course_fixtures.py` | Pinned retained fixtures for course API qualification |
 | `numeric_math.py`, `sdk_math.py`, `platform_numeric.py` | Proved MSL trig, FMA order and SDK matrix/vector operations; moving-platform numeric snapshots |
+| `math_runtime.py`, `numeric_audit.py` | Original math routing shared by every compile of original source; per-function numeric audit against `build/GALE01/obj` and `coverage/numeric-allowlist.json` |
 | `test_*.py` | Verifiers listed above |
 
 ## Checkpoint index
