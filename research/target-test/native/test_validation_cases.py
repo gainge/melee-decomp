@@ -62,7 +62,14 @@ def main():
     catalog = inventory(args.executable.parent, with_cases=True)
     assert len(catalog['motion_states']) == 367
     specials = {r['name']: r for r in catalog['motion_states']}
-    assert specials['ftPk_MS_SpecialSStart']['callback_implementation']['physics'] == 'explicit_trap'
+    # Callback status follows the build: a trap exactly when the symbol is one
+    # of the build's unresolved (trapped) services.
+    traps = set(catalog['build']['unresolved_symbols'])
+    for state in catalog['motion_states']:
+        for slot, symbol in state['callbacks'].items():
+            status = state['callback_implementation'][slot]
+            assert (status == 'explicit_trap') == (symbol in traps), (state['name'], slot, status)
+    assert specials['ftPk_MS_SpecialSStart']['callbacks']['physics'] != 'NULL'
     passed = all(r['result']['status'] == 'matched_terminal' and r['runtime_succeeded'] for r in runs.values())
     report = {'schema': 'btt.phase1-check.v1', 'passed': passed, 'unit_tests': units.testsRun,
               'cases': runs, 'rejection_checks': guards,

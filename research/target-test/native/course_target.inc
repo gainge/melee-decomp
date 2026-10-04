@@ -83,7 +83,7 @@ bool it_802D85F4(Item_GObj* g)
 static struct {
     const void* pointer;
     int serial;
-} observed_items[17];
+} observed_items[1024];
 static unsigned observed_item_count;
 static void remember_item(const Item* ip)
 {
@@ -117,7 +117,8 @@ static void remember_item(const Item* ip)
         }
     }
     /* The retained399 route creates13 generations. Original447 Thunder adds
-     * exactly four linked segments. Earlier modes retain their16-entry cap. */
+     * exactly four linked segments. Earlier modes retain their16-entry cap;
+     * course and DTM runs observe every item a full recording creates. */
     unsigned limit = native_caps.item_observation_limit;
     if (observed_item_count == limit)
         native_fail("bounded Item identity observation overflow");

@@ -64,17 +64,22 @@ def fighter_motion_states(definition):
     return states
 
 
-def command_table(text, symbol, count):
+def command_table(text, symbol, count, traps=()):
     start = text.index(symbol)
     block = text[text.index('{', start)+1:text.index('};', start)]
     values = {}
     for match in re.finditer(r'\[(\d+)(?:\s*\.\.\.\s*(\d+))?\]\s*=\s*(\w+)', block):
         for i in range(int(match[1]), int(match[2] or match[1])+1):
             values[i] = match[3]
+    if not values:
+        # Original positional initializer; unlisted trailing entries are NULL.
+        names = [n.strip() for n in block.replace('\n', ' ').split(',') if n.strip()]
+        values = {i: names[i] if i < len(names) else 'NULL' for i in range(count)}
     if set(values) != set(range(count)):
         raise ValueError(f'incomplete command dispatch: {symbol}')
     return [{'opcode': i, 'callback': name, 'implementation':
-             'explicit_trap' if 'unsupported' in name else 'linked_requires_branch_audit'}
+             'none' if name == 'NULL' else
+             'explicit_trap' if 'unsupported' in name or name in traps else 'linked_requires_branch_audit'}
             for i, name in sorted(values.items())]
 
 
@@ -125,15 +130,18 @@ def inventory(build_dir=None, with_cases=False, fighter="pichu"):
                 'none' if symbol == 'NULL' else 'explicit_trap' if symbol in traps else
                 'linked_requires_branch_audit' if symbol in linked else 'not_in_executable'
                 for slot, symbol in state['callbacks'].items()}
-        command_path = build_dir / 'wait_command.c'
+        # The command interpreter compiles whole from the original units.
+        command_path = build_dir / 'whole_ftaction.c'
         commands = command_path.read_text()
+        common = (build_dir / 'whole_lbcommand.c').read_text()
         result['build'] = {'report_sha256': digest(report_path),
                            'executable_sha256': digest(build_dir/'scene-start-probe'),
-                           'revision': build['revision'], 'sanitized': build['sanitized'],
+                           'revision': build['revision'], 'tree': build.get('tree'),
+                           'sanitized': build['sanitized'],
                            'unresolved_symbols': sorted(traps),
                            'command_source_sha256': digest(command_path),
-                           'common_commands': command_table(commands, 'lbCommand_803B9840[16]', 16),
-                           'fighter_commands': command_table(commands, 'ftAction_803C06E8[49]', 49)}
+                           'common_commands': command_table(common, 'lbCommand_803B9840[16]', 16, traps),
+                           'fighter_commands': command_table(commands, 'ftAction_803C06E8[]', 49, traps)}
     if with_cases and fighter == 'pichu':
         from retained_cases import CASE_IDS, load_case
         for name in CASE_IDS:

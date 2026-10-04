@@ -8,20 +8,7 @@ def generate_landing(root,out,append,fall):
     append(fall,'src/melee/gr/ground.c',('Ground_801C5700',))
     append(fall,'src/melee/ft/ftcommon.c',('ftCommon_8007EFC0',))
     append(fall,'src/melee/ft/kinds/ftCommon/ftCo_SquatWait.c',('ftCo_SquatWait_CheckInput',),'void fn_800D62C4(Fighter_GObj*);\n')
-    append(out/'stage_ground_speed.c','src/melee/mp/mplib.c',('mpLineGetKind',))
-    append(out/'stage_ground_speed.c','src/melee/mp/mplib.c',('mpLineWalkNon','mpLib_80053448_Floor','mpLib_80053394_Floor','mpLineGetNextCachedInline','mpLineGetNextCheckResultFirst','mpLineGetPrevInline','mpLineGetPrevCheckResultFirst','mpLib_800534FC_Floor','mpLib_800536CC_Floor'))
-    speed=out/'stage_ground_speed.c'
-    text=speed.read_text()
-    text='static float native_course_matrices[256][2][3][4];\n'+text
-    text=text.replace('    HSD_JObjSetupMatrix(jobj);','''    HSD_JObjSetupMatrix(jobj);
-    if(native_integrated_landing){if(joint_id<0||joint_id>=256)native_fail("course matrix diagnostic index");memcpy(native_course_matrices[joint_id][0],native_course_matrices[joint_id][1],48);memcpy(native_course_matrices[joint_id][1],jobj->mtx,48);}
-''',1)
-    text=text.replace('    speed->z = 0.0F;',r'''    speed->z = 0.0F;
-    if(native_integrated_landing){static unsigned observed; if(!observed++)printf("{\"first_platform_carry\":true,\"floor\":%d,\"before\":[%.9g,%.9g,%.9g],\"previous_vertices\":[[%.9g,%.9g],[%.9g,%.9g]],\"current_vertices\":[[%.9g,%.9g],[%.9g,%.9g]],\"remapped\":[%.9g,%.9g],\"difference\":[%.9g,%.9g,%.9g]}\n",line_id,pos->x,pos->y,pos->z,v0_r5->x10,v0_r5->x14,v1_r6->x10,v1_r6->x14,v0_r5->pos.x,v0_r5->pos.y,v1_r6->pos.x,v1_r6->pos.y,new_x,new_y,speed->x,speed->y,speed->z);}
-    if(native_integrated_landing){static unsigned observed; if(!observed++){int ji=mpJointFromLine(line_id);float* m=&native_course_matrices[ji][0][0][0];printf("{\"first_platform_matrices\":true,\"joint\":%d,\"local_vertices\":[[%.9g,%.9g],[%.9g,%.9g]],\"previous_current_matrices\":[",ji,v0_r5->x0,v0_r5->x4,v1_r6->x0,v1_r6->x4);for(unsigned k=0;k<24;++k)printf("%s%.9g",k?",":"",m[k]);printf("]}\n");}}
-''',1)
-    from platform_numeric import source as numeric_source
-    speed.write_text(text+numeric_source())
+    # mplib.c compiles whole; its course diagnostics are registered in whole_units.py.
     ledger.append("research/target-test/native/platform_numeric.py")
     for name in ('particle','generator'):
         source='src/sysdolphin/baselib/'+name+'.c'

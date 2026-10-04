@@ -439,7 +439,7 @@ def native_build(build_dir, fighter):
         symbols = subprocess.run(['nm', '--defined-only', str(path)],
                                  capture_output=True, text=True, check=True)
         linked |= {line.split()[-1] for line in symbols.stdout.splitlines() if line.split()}
-    identity = {k: report['build'][k] for k in ('report_sha256', 'executable_sha256', 'revision', 'sanitized')}
+    identity = {k: report['build'].get(k) for k in ('report_sha256', 'executable_sha256', 'revision', 'tree', 'sanitized')}
     identity['build_dir'] = str(build_dir)
     states = {s['id']: s['callback_implementation'] for s in report['motion_states']}
     return identity, states, (linked, set(report['build']['unresolved_symbols']))

@@ -44,12 +44,12 @@ def verify(executable, asset_root, rounds):
         rejection(cases, 'empty_family', lambda: search(session, token, 447, ()), 'uniquely named')
         rejection(cases, 'prefix_rewrite', lambda: evaluate(session, token, 447, Branch('rewrite', (ControllerRecord(84, 0),))), 'cannot rewrite')
         rejection(cases, 'unsupported_transport_is_not_score', lambda: evaluate(session, token, 447, Branch('badbutton', (ControllerRecord(85, 1),))), 'A/B/X/Y/R')
-        # Valid transport reaches a real excluded SideB path. Preserve this
-        # native error; do not expand the engine or turn it into a score.
+        # Valid transport reaches an unported native path (side-B stops in a
+        # dependency not yet compiled). It must stay an error, never a score.
         invalid = evaluate(session, token, 447, Branch('unsupported_side_B', (
             ControllerRecord(85, 512, axes=(1., 0., 0., 0., 0., 0.)), ControllerRecord(86, 0))))
         assert invalid.status == 'invalid_native_path' and invalid.score is None
-        assert invalid.failure.returncode == 2 and b'ftPk_SpecialS_Enter' in invalid.failure.stderr
+        assert invalid.failure.returncode == 2 and b'native: unsupported scene service: ' in invalid.failure.stderr
         report = {'passed': True, 'provenance': json.loads(session.provenance_json),
                   'workload': {'fork_tick': 84, 'requested_horizon': 447, 'rounds': rounds,
                                'family': ['completion', 'natural_failure']},

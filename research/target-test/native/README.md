@@ -21,8 +21,8 @@ character clock into `marth_boot.dtm`, record in Dolphin, then store the DTM.
 Phase 3 now provides the [cold-boot DTM workflow](dtm-validation.md) and
 [qualification checkpoint](phase3-checkpoint.json). Both Pichu demonstrations have
 full successful Dolphin references and full controller-conditioning parity;
-native gameplay now matches pichu11-95 through tick439 and pichu21-90 through tick307;
-both stop at unported original functions (`ftCo_Ottotto_Anim`, `ftCo_AttackAirLw_IASA`).
+native gameplay matches pichu11-95 through its terminal tick842 (course completion) and
+pichu21-90 through tick349, where an effect-spawn guard stops it.
 Current floors live in [coverage/ratchet-floors.json](coverage/ratchet-floors.json). The [first-divergence loop](divergence-loop.md)
 provides acknowledged streaming, cached preparation, verified incremental builds,
 and qualified callback/collision/joint/RNG diagnostics. The historical
@@ -56,7 +56,7 @@ special and the first fireball target hit through165. See the
 | --- | --- |
 | Startup | Fall from spawn (action 29), floor contact and Landing at tick 25, Wait at 55; intro/OnStart/Go complete with input enabled at 85, HUD at 124, timer at 125 |
 | Retained normalized controller input | Port 0, buttons A/B/X/Y/R, canonical 80-step cardinal main stick or the (51,61) diagonal, other axes neutral, at most 256 records, horizon 1..447. Original fighter input conditioning and history run; no fighter state is injected |
-| Cold-boot DTM input | Four-port SDK samples with observed movie/queue provenance, original HSD conditioning/history, up to 10000 scene ticks; 512-tick native-only capacity check. Pichu recordings match gameplay through439/307 and Mario through175 (current ratchet floors); see [DTM support](dtm-validation.md) |
+| Cold-boot DTM input | Four-port SDK samples with observed movie/queue provenance, original HSD conditioning/history, up to 10000 scene ticks; 512-tick native-only capacity check. Pichu recordings match gameplay through842 (terminal)/349 and Mario through175 (current ratchet floors); see [DTM support](dtm-validation.md) |
 | Jump fixture | X press at 126, KneeBend at 126, JumpF at 129, X release at 136; 140 ticks |
 | First target | Thunder Jolt removes target slot 199 through original projectile collision and Mato callbacks at tick 150, leaving nine targets |
 | Failure | Bottom death at tick 176, failure at 177 (timer 52), stable native tick 178; one stock |

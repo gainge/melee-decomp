@@ -88,13 +88,6 @@ bool lb_80014258(Fighter_GObj* gobj, void* overlay, FtCmd2 command)
     return false;
 }
 
-s32 ftGetParasolStatus(Fighter_GObj* gobj)
-{
-    if (GET_FIGHTER(gobj)->item_gobj)
-        native_fail("unsupported held item in Wait transition");
-    return -1;
-}
-
 void ftData_80085CD8(Fighter* fp, Fighter* source, int anim_id)
 {
     if (fp != source || !native_wait_motion(anim_id))

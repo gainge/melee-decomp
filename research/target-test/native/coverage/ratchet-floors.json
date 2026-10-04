@@ -19,14 +19,40 @@
         "tick": 842,
         "outcome": 6
       },
-      "floor": 439,
+      "floor": 842,
       "stop": {
-        "category": "unsupported_native_path",
-        "tick": 440,
-        "symbol": "ftCo_Ottotto_Anim",
-        "message": "unsupported scene service: ftCo_Ottotto_Anim",
+        "category": "matched_terminal",
+        "tick": null,
+        "symbol": null,
+        "message": null,
         "action": null
-      }
+      },
+      "measured_build": [
+        {
+          "sanitized": false,
+          "tree": {
+            "revision": "417fcb330162194dcca25d672194281792024a80",
+            "dirty": true,
+            "diff_sha256": "9dbb3c01d40fdb17667b3f9545be55ce0275339a1c7111b3e1498df57a7c5b72",
+            "untracked_sources": [
+              "research/target-test/native/build_identity.py",
+              "research/target-test/native/whole_units.py"
+            ]
+          }
+        },
+        {
+          "sanitized": true,
+          "tree": {
+            "revision": "417fcb330162194dcca25d672194281792024a80",
+            "dirty": true,
+            "diff_sha256": "9dbb3c01d40fdb17667b3f9545be55ce0275339a1c7111b3e1498df57a7c5b72",
+            "untracked_sources": [
+              "research/target-test/native/build_identity.py",
+              "research/target-test/native/whole_units.py"
+            ]
+          }
+        }
+      ]
     },
     {
       "id": "pichu-pichu21-90",
@@ -45,14 +71,40 @@
         "tick": 1439,
         "outcome": 6
       },
-      "floor": 307,
+      "floor": 349,
       "stop": {
         "category": "unsupported_native_path",
-        "tick": 308,
-        "symbol": "ftCo_AttackAirLw_IASA",
-        "message": "unsupported scene service: ftCo_AttackAirLw_IASA",
+        "tick": 350,
+        "symbol": null,
+        "message": "unsupported landing effect queue request",
         "action": null
-      }
+      },
+      "measured_build": [
+        {
+          "sanitized": false,
+          "tree": {
+            "revision": "417fcb330162194dcca25d672194281792024a80",
+            "dirty": true,
+            "diff_sha256": "9dbb3c01d40fdb17667b3f9545be55ce0275339a1c7111b3e1498df57a7c5b72",
+            "untracked_sources": [
+              "research/target-test/native/build_identity.py",
+              "research/target-test/native/whole_units.py"
+            ]
+          }
+        },
+        {
+          "sanitized": true,
+          "tree": {
+            "revision": "417fcb330162194dcca25d672194281792024a80",
+            "dirty": true,
+            "diff_sha256": "9dbb3c01d40fdb17667b3f9545be55ce0275339a1c7111b3e1498df57a7c5b72",
+            "untracked_sources": [
+              "research/target-test/native/build_identity.py",
+              "research/target-test/native/whole_units.py"
+            ]
+          }
+        }
+      ]
     },
     {
       "id": "mario-mario12-50",
@@ -75,10 +127,36 @@
       "stop": {
         "category": "unsupported_native_path",
         "tick": 176,
-        "symbol": "ftMr_SpecialAirS_Enter",
-        "message": "unsupported scene service: ftMr_SpecialAirS_Enter",
+        "symbol": "it_802B2560",
+        "message": "unsupported scene service: it_802B2560",
         "action": null
-      }
+      },
+      "measured_build": [
+        {
+          "sanitized": false,
+          "tree": {
+            "revision": "417fcb330162194dcca25d672194281792024a80",
+            "dirty": true,
+            "diff_sha256": "6a03e13b129d083965efe5d58eede2f8c0e5b2758c37896da983bf4f003b051f",
+            "untracked_sources": [
+              "research/target-test/native/build_identity.py",
+              "research/target-test/native/whole_units.py"
+            ]
+          }
+        },
+        {
+          "sanitized": true,
+          "tree": {
+            "revision": "417fcb330162194dcca25d672194281792024a80",
+            "dirty": true,
+            "diff_sha256": "6a03e13b129d083965efe5d58eede2f8c0e5b2758c37896da983bf4f003b051f",
+            "untracked_sources": [
+              "research/target-test/native/build_identity.py",
+              "research/target-test/native/whole_units.py"
+            ]
+          }
+        }
+      ]
     }
   ]
 }

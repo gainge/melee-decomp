@@ -133,11 +133,10 @@ at165. It retains per-case comparison reports and raw native observations. A new
 qualified case joins the gate by adding its floor entry. The full gate also protects
 historical component boundaries and retained routes.
 
-pichu11-95 matches through439 and stops at the unimplemented `ftCo_Ottotto_Anim` on
-tick440; pichu21-90 matches through307 and stops at `ftCo_AttackAirLw_IASA` on tick308.
-Both stops are unported original functions, not transition guards. Mario matches through175 and stops at `ftMr_SpecialAirS_Enter` on tick176; ticks
-166–175 extend the phase5 acceptance prefix without new behavior claims. Mario's
-later cape and other moves, new setups,
+pichu11-95 matches its full reference through the terminal tick842. pichu21-90 matches
+through349 and stops at the effect-spawn guard (`build_landing.py`) when LandingAirLw
+requests an effect at350. Mario matches through175 and stops at the cape article's
+`it_802B2560` on tick176. Mario's later moves, new setups,
 transformations and unobserved branches remain future work. A matched finite
 prefix does not establish general trajectory or full-moveset coverage.
 
@@ -159,7 +158,22 @@ goto/subroutine target against the archive relocation table.
 Action transitions run the original state machine. The native wrapper checks only
 host-representation invariants (fighter identity, finite start/speed/blend, the
 installed callbacks and animation tree) and converts motion-flag words generically.
-Animation trees are parsed per animation segment. Command handlers that are not yet
-compiled remain explicit traps in the dispatch tables. Retained single-route probes
+Animation trees are parsed per animation segment. The command interpreter and all
+handlers compile whole from `ftaction.c` and `lbcommand.c`.
+
+## Whole translation units
+
+`whole_units.py` lists the original files compiled whole: the command interpreter,
+map collision (`mplib.c`, `mpcoll.c`), fighter collision/common/ground code
+(`ftcoll.c`, `ftcommon.c`, `ft_081B.c`), the common actions the references reach, the
+Pikachu/Pichu specials and Mario's side special. Each compiles from its original
+text with only the registered single-match patches (64-bit pointer sites, guest-word
+layouts, original fused multiply-adds, output-only omissions and diagnostics), with
+pointer/integer casts as errors. Definitions previously extracted into helpers are
+removed automatically; a removed helper definition that differs from the original
+fails the build unless its patch is registered. Unresolved callees link to explicit
+traps; an unresolved original data symbol fails the build (eight earlier ones are
+listed in `build_skeleton.py`). `fighter_tables.c` carries the registered fighters'
+entries of the per-kind `ftdata.c` tables those units read. Retained single-route probes
 (no course mode) keep narrow byte-exact package, duration and wording shims for the
 malformed-asset rejections their tests assert; course and DTM runs do not use them.

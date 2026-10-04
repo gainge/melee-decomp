@@ -190,9 +190,10 @@ void native_scheduler_init_integrated(void)
 }
 
 /* Diagnostic-only observer inserted after original RNG state writes. */
-/* The longer retained route needs more trace entries; this storage records
- * original draws and never supplies or changes the gameplay RNG state. */
-static unsigned startup_rng_seed[8192],startup_rng_kind[8192],startup_rng_count;
+/* Retained routes keep their bounded trace sizes; course and DTM runs record
+ * every draw of a full recording. This storage records original draws and
+ * never supplies or changes the gameplay RNG state. */
+static unsigned startup_rng_seed[1u<<20],startup_rng_kind[1u<<20],startup_rng_count;
 void native_rng_draw_record(unsigned seed,unsigned kind)
 {
     if(!native_integrated_start)return;

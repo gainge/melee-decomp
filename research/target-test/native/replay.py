@@ -282,7 +282,7 @@ class ReplaySession:
             self._provenance_json = _canonical({
                 'schema': 'native-cold-replay-v3', 'mode': self._native_mode,
                 'seed': seed, 'max_ticks': self.max_ticks,
-                'revision': build['revision'], 'compiler': build['compiler'],
+                'revision': build['revision'], 'tree': build.get('tree'), 'compiler': build['compiler'],
                 'sanitized': build['sanitized'],
                 'executable_sha256': self._pins[self.executable],
                 'build_report_sha256': self._pins[self.build_report],

@@ -378,7 +378,8 @@ class CourseSession:
             self._provenance_json = _canonical({
                 'schema': 'native-course-cold-replay-v1', 'mode': self.mode, 'seed': seed,
                 'setup': setup_descriptor,
-                'max_ticks': self.max_ticks, 'revision': build['revision'], 'compiler': build['compiler'],
+                'max_ticks': self.max_ticks, 'revision': build['revision'], 'tree': build.get('tree'),
+                'compiler': build['compiler'],
                 'sanitized': build['sanitized'], 'executable_sha256': self._pins[self.executable],
                 'build_report_sha256': self._pins[self.build_report],
                 'runtime_validation_policy': 'full-content-hashes-on-every-request',

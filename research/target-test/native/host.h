@@ -14,9 +14,7 @@ unsigned native_scene_fighter_joint_count(void);
 #define HSD_PAD_LR (1U << 31)
 
 typedef struct {
-    bool cached_commands;
     bool upair;
-    bool aerial_interrupt;
     bool grounded_jolt;
     bool thunder;
     bool target_completion;
@@ -25,8 +23,7 @@ typedef struct {
     bool observe_target_callbacks;
     bool observe_item_generations;
     bool partial_article_diagnostics;
-    bool walking;
-    bool legacy_shoulder_input, hitbox_script_loops, observe_l_cancel, aerial_landing;
+    bool legacy_shoulder_input, observe_l_cancel;
     unsigned rng_observation_limit, item_observation_limit;
 } NativeCapabilities;
 extern NativeCapabilities native_caps;

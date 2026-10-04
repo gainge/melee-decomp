@@ -129,7 +129,9 @@ def execute_file(case_path, executable, asset_root, output, cache_root=None, dia
                   reproduce=['.venv/bin/python','-B','research/target-test/native/validate_case.py','run',
                              '--case-file',str(Path(case_path).resolve()),'--build-dir',str(executable.parent),
                              '--asset-root',str(asset_root),'--output','<fresh-directory>'])
-    if json.loads(build_report.read_text()).get('sanitized'):
+    build=json.loads(build_report.read_text())
+    report['build_tree']=build.get('tree')
+    if build.get('sanitized'):
         report['reproduce'].append('--sanitize')
     report['timings'].update(reference_load_seconds=reference_seconds,asset_preparation_seconds=asset_seconds,
                              capture_seconds=0.0)

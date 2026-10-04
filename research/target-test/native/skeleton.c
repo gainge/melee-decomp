@@ -678,12 +678,8 @@ int main(int argc, char** argv)
         } else native_fail("invalid or duplicate skeleton option");
     }
     native_caps.legacy_shoulder_input = native_integrated_fighter_hit171;
-    native_caps.hitbox_script_loops = native_integrated_fighter_hit171;
     native_caps.observe_l_cancel = native_integrated_fighter_hit171;
-    native_caps.aerial_landing = native_integrated_fighter_hit171;
-    native_caps.cached_commands = native_integrated_route188;
     native_caps.upair = native_integrated_route214;
-    native_caps.aerial_interrupt = native_integrated_route315;
     native_caps.grounded_jolt = native_integrated_route399;
     native_caps.thunder = native_integrated_route447;
     native_caps.target_completion = native_integrated_route447;
@@ -692,9 +688,8 @@ int main(int argc, char** argv)
     native_caps.observe_target_callbacks = native_integrated_route214;
     native_caps.observe_item_generations = native_integrated_route399;
     native_caps.partial_article_diagnostics = native_integrated_route447;
-    native_caps.walking = native_integrated_course;
-    native_caps.rng_observation_limit = native_integrated_route315 ? 8192 : 4096;
-    native_caps.item_observation_limit = native_integrated_route447 ? 17 : 16;
+    native_caps.rng_observation_limit = native_integrated_course ? 1u<<20 : native_integrated_route315 ? 8192 : 4096;
+    native_caps.item_observation_limit = native_integrated_course ? 1024 : native_integrated_route447 ? 17 : 16;
     native_setup = native_registered_setups[0];
     trace = seen_trace;
     facing = seen_face ? -1.f : 1.f;

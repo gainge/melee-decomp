@@ -29,6 +29,24 @@ LOCAL = [str((HERE / name).relative_to(ROOT)) for name in
          ('host.c', 'skeleton_services.c', 'wait_boundary.c', 'skeleton.c')]
 
 
+def original_data_symbols():
+    """Names defined only as data in the original objects, or None if unbuilt."""
+    objects = sorted((ROOT / 'build/GALE01/obj').rglob('*.o'))
+    nm = ROOT / 'build/binutils/powerpc-eabi-nm'
+    if not objects or not nm.exists():
+        return None
+    kinds = {}
+    for start in range(0, len(objects), 200):
+        listing = __import__('subprocess').run(
+            [str(nm), '--defined-only', *map(str, objects[start:start + 200])],
+            capture_output=True, text=True, check=True).stdout
+        for line in listing.splitlines():
+            fields = line.split()
+            if len(fields) == 3:
+                kinds.setdefault(fields[2], set()).add(fields[1])
+    return {name for name, kind in kinds.items() if not kind & {'T', 't'}}
+
+
 def main():
     global run
     parser = argparse.ArgumentParser(description=__doc__)
@@ -226,16 +244,8 @@ def main():
         file.write('Fighter_WaitAnimData* native_scene_transition_motion_row(Fighter*, int);\n'
                    f'#line {transition_line} "{lookup_source}"\n'
                    f'{transition_body}\n')
-    collision_source = 'src/melee/ft/ftcoll.c'
-    collision_body, collision_line = definition(
-        (ROOT / collision_source).read_text(), 'ftColl_8007B320')
-    collision_body = collision_body.replace(
-        'void ftColl_8007B320(',
-        'void native_scene_original_ftColl_8007B320(', 1)
     with scene_animation.open('a') as file:
-        file.write('#include <melee/ft/kinds/ftCommon/types.h>\n'
-                   f'#line {collision_line} "{collision_source}"\n'
-                   f'{collision_body}\n')
+        file.write('#include <melee/ft/kinds/ftCommon/types.h>\n')
     camera_source = 'src/melee/cm/camera.c'
     camera_text = (ROOT / camera_source).read_text()
     if 'Camera_Init(70);' not in (ROOT / 'src/melee/gm/gmvs.c').read_text():
@@ -1428,13 +1438,6 @@ def main():
     bury_helper.write_text('#include <melee/ft/fighter.h>\n'
                            '#include <melee/gr/forward.h>\n'
                            f'#line {bury_line} "{bury_source}"\n{bury_body}\n')
-    # mpcoll.c is compiled as a whole translation unit: its statics, inlines and
-    # every collision walker come from the original file. Unimplemented callees
-    # resolve to the explicit scene-service traps at link time.
-    collision_source = 'src/melee/mp/mpcoll.c'
-    collision_unit = out / 'stage_collision_unit.c'
-    collision_unit.write_text(f'#line 1 "{collision_source}"\n'
-                              + (ROOT / collision_source).read_text())
     collision_helper = out / 'stage_collision_init.c'
     collision_helper.write_text('#include <melee/mp/mpcoll.h>\n'
                                 '#include <melee/lb/lb_00B0.h>\n')
@@ -1467,82 +1470,9 @@ def main():
         for name in ('ftCo_8009A410', 'ftCo_8009A3C8'):
             body, line = definition(ottotto_text, name)
             file.write(f'#line {line} "{ottotto_source}"\n{body}\n')
-    map_source = 'src/melee/mp/mplib.c'
-    map_text = (ROOT / map_source).read_text()
+    # mplib.c compiles whole (whole_units.py); this slot stays for the source lists.
     speed_helper = out / 'stage_ground_speed.c'
-    speed_helper.write_text('#include <Runtime/platform.h>\n'
-                            '#include <placeholder.h>\n'
-                            '#include <melee/mp/mplib.h>\n'
-                            '#include <melee/mp/mpisland.h>\n#include <melee/gr/ground.h>\n#include <melee/gr/grdynamicattr.h>\n'
-                            '#include <sysdolphin/baselib/memory.h>\n#include <sysdolphin/baselib/gobj.h>\n#include <sysdolphin/baselib/gobjproc.h>\n'
-                            'mpCollisionBox mpLib_80458868[2];\n'
-                            'static const size_t groundCollVtx_count=2048,groundCollLine_count=1536,groundCollJoint_count=256;\n'
-                            '#include <melee/db/db.h>\n'
-                            '#include <sysdolphin/baselib/jobj.h>\n'
-                            '#include <sysdolphin/baselib/debug.h>\n'
-                            'CollVtx* groundCollVtx;\n'
-                            'CollLine* groundCollLine;\n'
-                            'CollJoint* groundCollJoint;\n'
-                            'CollJoint* jointListStart;\n'
-                            'CollJoint* jointListEnd;\n'
-                            'MapCollData* mpLib_804D64B4;\n'
-                            'static bool didCheckBounding;\n'
-                            'static s32 mpLib_804D64CC;\n'
-                            'extern int mpColl_804D64AC;\n'
-                            '#define LINEID_CHECK(line, line_id) '
-                            'do { if ((line_id) == -1 || '
-                            '(line_id) >= mpLib_804D64B4->line_count) '
-                            'native_fail("invalid course line ID"); } while (0)\n'
-                            '')
-    with speed_helper.open('a') as file:
-        # These original static helpers are appended by the integrated tick
-        # closure later in this TU. Declare them before the new wall walkers.
-        for name in ('mpLineGetNextCheckInline','mpLineGetPrevCheckInline',
-                     'mpLineGetPrevCheckInlineVtx','mpLineGetNextCheckInlineVtx',
-                     'mpLineIterNonResult','mpLineGetKindInline'):
-            body,_=definition(map_text,name)
-            file.write(body[:body.index('{')].strip()+';\n')
-        for name in ('mpPruneEmptyLines','mpLibLoad','mpLib_80058614_Floor','mpLib_800587FC','mpLib_80058820',
-                     'mpLib_8004D164', 'mpGetGroundCollVtx',
-                     'mpGetGroundCollLine', 'mpGetGroundCollJoint',
-                     'mpLineGetNext', 'mpLineGetPrev',
-                     'mpRemap2d', 'mpLineIntersection', 'mpLineIntersectionV',
-                     'mpLineIntersectionH',
-                     'mpLineGetCollLine', 'mpLib_8004ED5C',
-                     'mpCheckCeiling', 'mpCheckFloor', 'mpCheckMultiple',
-                     'mpCheckLeftWall', 'mpLib_800515A0_LeftWall',
-                     'mpLib_8004E398_LeftWall',
-                     'mpLineNextNonLeftWall', 'mpLinePrevNonLeftWall', 'mpLinePrevNonCeiling',
-                     'mpLineGetV0Pos', 'mpLineGetV1Pos',
-                     'mpLeftWallGetTop', 'mpLeftWallGetBottom',
-                     'mpRightWallGetTop', 'mpRightWallGetBottom',
-                     'mpLib_8004E684_RightWall', 'mpLinePrevNonRightWall',
-                     'mpLineNextNonRightWall',
-                     'mpLineNextNonCeiling',
-                     'mpLib_8004E090_Ceiling', 'mpLineGetNormal',
-                     'mpCheckRightWall', 'mpLib_800511A4_RightWall',
-                     'mpGetSpeed', 'mpLib_80054ED8',
-                     'mpLib_800552B0',
-                     'mpJointHide', 'mpJointUnhide',
-                     'mpJointUpdateDynamics', 'mpLib_80055E9C',
-                     'mpLib_80057424', 'mpJointFromLine',
-                     'mpCheckedBounding', 'mpBoundingCheck',
-                     'mpBoundingCheck2', 'mpBoundingCheck3',
-                     'mpUncheckBounding'):
-            body, line = definition(map_text, name)
-            if name in ('mpRightWallGetTop','mpRightWallGetBottom',
-                        'mpLib_8004E684_RightWall','mpLinePrevNonRightWall',
-                        'mpLineNextNonRightWall',
-                        'mpLineNextNonCeiling'):
-                body=enter(body,'\n    if(!native_caps.thunder)native_fail("unsupported Thunder right-wall projection mode");')
-            if name in ('mpLib_8004E398_LeftWall','mpLineNextNonLeftWall',
-                        'mpLinePrevNonLeftWall',
-                        'mpLinePrevNonCeiling','mpLineGetV0Pos','mpLineGetV1Pos',
-                        'mpLeftWallGetTop','mpLeftWallGetBottom',
-                        'mpLib_8004E090_Ceiling','mpLineGetNormal'):
-                body=enter(body,'\n    if(!native_caps.grounded_jolt)native_fail("unsupported linked projectile left-wall projection mode");')
-            if name=='mpLibLoad':body=body.replace('coll_data = &mpLib_803BF760;', 'native_fail("unsupported missing runtime course collision");')
-            file.write(f'#line {line} "{map_source}"\n{body}\n')
+    speed_helper.write_text('/* Map collision library: see whole_mplib.c. */\n')
     island_source = 'src/melee/mp/mpisland.c'
     island_text = (ROOT / island_source).read_text()
     if island_text.count('HSD_MemAlloc(0x2C)') != 3:
@@ -1603,82 +1533,10 @@ def main():
         for name in ('comboCount_Push', 'ftColl_80076528'):
             body, line = definition(counter_text, name)
             file.write(f'#line {line} "{collision_counter_source}"\n{body}\n')
-    action_source = 'src/melee/ft/ftaction.c'
-    command_source = 'src/melee/lb/lbcommand.c'
+    # ftaction.c and lbcommand.c are whole units (whole_units.py). This
+    # helper remains as the component builds' command-source slot.
     command_helper = out / 'wait_command.c'
-    command_helper.write_text('#include <melee/ft/fighter.h>\n'
-                              '#include <melee/ft/ftaction.h>\n'
-                              '#include <melee/ft/ftcommon.h>\n'
-                              '#include <melee/ft/ft_081B.h>\n'
-                              '#include <melee/ft/ft_0877.h>\n'
-                              '#include <melee/ft/ft_0881.h>\n'
-                              '#include <melee/ft/kinds/ftCommon/ftCo_09F7.h>\n'
-                              '#include <melee/ft/ftdynamics.h>\n'
-                              '#include <melee/ft/ftanim.h>\n'
-                              '#include <melee/lb/lbcommand.h>\n'
-                              '#include <melee/lb/inlines.h>\n'
-                              '#include <melee/lb/types.h>\n'
-                              '#define gmScriptEventCast(p_event, type) ((type*) (p_event))\n'
-                              'static void native_unsupported_wait_command(CommandInfo* cmd) '
-                              '{ native_fail("unsupported common Wait command opcode"); }\n'
-                              'static void native_unsupported_fighter_command(Fighter_GObj* gobj, '
-                              'CommandInfo* cmd) '
-                              '{ native_fail("unsupported fighter Wait command opcode"); }\n'
-                              'void native_script_check_cursor(const CmdUnion*);\n'
-                              'u32 native_script_raw(const CmdUnion*);\n'
-                              'void ftAction_80071028(Fighter_GObj*, CommandInfo*);\n'
-                              'void ftAction_800711DC(Fighter_GObj*, CommandInfo*);\n'
-                              'void ftAction_800726F4(Fighter_GObj*, CommandInfo*);\n'
-                              'void ftAction_80072CD8(Fighter_GObj*, CommandInfo*);\n'
-                              'void ftAction_80072E4C(Fighter_GObj*, CommandInfo*);\n'
-                              'void ftAction_80071820(Fighter_GObj*, CommandInfo*);\n'
-                              'void ftAction_80072A5C(Fighter_GObj*, CommandInfo*);\n'
-                              'void ftAction_80072BF4(Fighter_GObj*, CommandInfo*);\n'
-                              '#include <melee/ft/ftcolanim.h>\n'
-                              'static void native_rumble_command(Fighter_GObj* gobj, CommandInfo* cmd){(void)gobj;NEXT_CMD(cmd);/* Controller output only; preserve script cursor. */}\n'
-                              'void (*lbCommand_803B9840[16])(CommandInfo*) = {\n'
-                              ' [0] = Command_00, [1] = Command_01, [2] = Command_02,\n'
-                              ' [3] = native_unsupported_wait_command,\n'
-                              ' [4] = native_unsupported_wait_command,\n'
-                              ' [5] = Command_05, [6] = Command_06,\n'
-                              ' [7 ... 15] = native_unsupported_wait_command };\n'
-                              'static FtCmd ftAction_803C06E8[49] = {\n'
-                              ' [0 ... 48] = native_unsupported_fighter_command,\n'
-                              ' [0] = ftAction_80071028, [7] = ftAction_80071B50, [9] = ftAction_80071820, [30] = ftAction_800726F4, [33] = native_rumble_command, [36] = ftAction_80072A5C, [41] = ftAction_80072BF4, [44] = ftAction_80072CD8, [45] = ftAction_80072E4C };\n')
-    with command_helper.open('a') as file:
-        for name in ('Command_00', 'Command_01', 'Command_02',
-                     'Command_05', 'Command_06', 'Command_Execute'):
-            body, line = definition((ROOT / command_source).read_text(), name)
-            if name == 'Command_05':
-                # The host CommandInfo models three return slots.
-                body = enter(body, '\n    if(info->loop_count>2)native_fail("fighter command return stack exceeds modeled capacity");')
-            file.write(f'#line {line} "{command_source}"\n{body}\n')
-        for name in ('ftAction_80071028','ftAction_800711DC','ftAction_80071B50','ftAction_80071820','ftAction_80072A5C','ftAction_80072BF4','ftAction_80072CD8','ftAction_80072E4C','ftAction_800726F4', 'ftAction_80073240'):
-            body, line = definition((ROOT / action_source).read_text(), name)
-            if name == 'ftAction_80071B50':
-                # Footstep and material commands reach this handler on words
-                # whose primary host layout is not sound_effect_0; read the
-                # behavior from the original word, as the GameCube does.
-                original = '    behavior = cmd->x8.u->sound_effect_0.behavior;'
-                if body.count(original) != 1: raise ValueError('original sound behavior read changed')
-                body = body.replace(original, '    behavior = (native_script_raw(cmd->x8.u) >> 18) & 0xff;')
-            if name == 'ftAction_80073240':
-                # Every executed command must start a decoded archive command.
-                original = '            eventCode =\n                gmScriptEventCast(ftCommand->x8.u, gmScriptEventDefault)'
-                if body.count(original) != 1: raise ValueError('original command dispatch changed')
-                body = body.replace(original, '            native_script_check_cursor(ftCommand->x8.u);\n' + original)
-            if name == 'ftAction_80072CD8':
-                body=body.replace('u32 cmd_words[3];', 'CmdUnion cmd_words[3];')
-                body=body.replace('cmd_words[0] = *(u32*) cmd->x8.u;', 'cmd_words[0] = cmd->x8.u[0];')
-                body=body.replace('cmd_words[1] = sp64;', 'cmd_words[1].sound_effect_1.sfx_id = sp64;')
-                body=body.replace('cmd_words[2] = *(u32*) ((u8*) cmd->x8.u + 8);', 'cmd_words[2] = cmd->x8.u[2];')
-            if name == 'ftAction_80072E4C':
-                body=body.replace('((u16*) cmd->x8.u)[1]', '((cmd->x8.u->unk_fx_0.x2_b0_7 << 8) | cmd->x8.u->unk_fx_0.x3_b0_7)')
-                body=body.replace('u32 cmd_words[3];', 'CmdUnion cmd_words[3];')
-                body=body.replace('cmd_words[0] = *(u32*) cmd->x8.u;', 'cmd_words[0] = cmd->x8.u[0];')
-                body=body.replace('cmd_words[1] = sp64;', 'cmd_words[1].sound_effect_1.sfx_id = sp64;')
-                body=body.replace('cmd_words[2] = ((u32*) cmd->x8.u)[2];', 'cmd_words[2] = cmd->x8.u[2];')
-            file.write(f'#line {line} "{action_source}"\n{body}\n')
+    command_helper.write_text('/* Command interpreter: see whole_ftaction.c and whole_lbcommand.c. */\n')
     host_include=out/'host-include/melee/ty'
     host_include.mkdir(parents=True,exist_ok=True)
     ty_types=(ROOT/'src/melee/ty/types.h').read_text()
@@ -1771,17 +1629,29 @@ def main():
                                         str(mode_helper),
                                         str(stick_helper),
                                         str(jump_helper),
-                                        str(bury_helper), str(collision_helper), str(collision_unit),
+                                        str(bury_helper), str(collision_helper),
                                         str(wind_helper), str(counter_helper),
                                         str(speed_helper), str(stage_helper),
                                         str(death_helper), str(wait_collision_helper),
                                         str(command_helper), str(island_helper)]
+
+    import whole_units
+    unit_sources = whole_units.generate(out)
+    generated = [s for s in sources if Path(s).resolve().is_relative_to(out)]
+    whole_removals = whole_units.strip(generated)
+    sources += unit_sources
+    from build_setup import generate_fighter_tables
+    sources.append(generate_fighter_tables(out, ROOT))
+    # The Wait component skeleton runs its own typed Wait commands.
+    command_units = [s for s in unit_sources if Path(s).name in ('whole_ftaction.c', 'whole_lbcommand.c')]
 
     def compile_source(source):
         obj = out / (Path(source).stem + '.o')
         local_flags = (['-DftAnim_8006EBA4=native_wait_animation_handoff',
                         '-DftAnim_8006EBE8=native_wait_animation_request']
                        if source.endswith('/ftwaitanim.c') else [])
+        if source in unit_sources:
+            local_flags += whole_units.CAST_ERRORS
         return source, obj, run([cc, *flags, *local_flags, '-c', source, '-o', obj])
 
     from build_commands import generate as generate_commands
@@ -1792,8 +1662,10 @@ def main():
         compiled = list(pool.map(compile_source, sources))
     report = {'scope': 'bounded original Pichu scene, fighter, physics and target gameplay fixtures',
               'revision': run(['git', 'rev-parse', 'HEAD'])['stdout'].strip(),
+              'tree': __import__('build_identity').tree_identity(),
               'compiler': run([cc, '--version'])['stdout'].splitlines()[0],
               'sanitized': args.sanitize,
+              'whole_units': {'units': whole_units.UNITS, 'removed_extractions': whole_removals},
               'compilation': {s: result for s, _, result in compiled}}
     if all(r['returncode'] == 0 for _, _, r in compiled):
         command = [cc, *flags, '-Wl,--gc-sections']
@@ -1819,7 +1691,7 @@ def main():
                                      str(scene_animation),
                                      str(scene_ftdata), str(scene_motion_tables),
                                      str(scene_stage), str(scene_course), course_host, *course_stage_sources, scene_plco, *item_sources,
-                                     str(command_helper), str(callback_extra),
+                                     str(command_helper), *command_units, str(callback_extra),
                                      str(callback_table_helper))]
         transition_runtime = [obj for source, obj, _ in compiled
                               if source not in (parts_source, str(color_runtime),
@@ -1834,6 +1706,29 @@ def main():
                                    str(scene_stage), str(scene_course), course_host, *course_stage_sources,
                                    scene_plco, *item_sources)]
         report['link'] = run([*command, *runtime, '-lm', '-o', out / 'skeleton'])
+        # The Wait component executable runs only Wait paths; callees of the
+        # whole units it links (kept alive by sanitizer data registration)
+        # become explicit traps, never silent stubs.
+        component_unresolved = sorted(set(re.findall(
+            r"undefined reference to [`‘]([^'’]+)['’]", report['link']['stderr'])))
+        report['component_unresolved_symbols'] = component_unresolved
+        if component_unresolved and all(re.fullmatch(r'[A-Za-z_][A-Za-z_0-9]*', n) for n in component_unresolved):
+            data_kinds = original_data_symbols()
+            component_data = sorted(n for n in component_unresolved if data_kinds and n in data_kinds)
+            if component_data:
+                raise SystemExit('component link needs original data symbols: ' + ', '.join(component_data))
+            component_traps = out / 'unsupported_component.S'
+            lines = ['.section .note.GNU-stack,"",@progbits']
+            for index, name in enumerate(component_unresolved):
+                lines += ['.section .rodata', f'.Lcomponent_message{index}:',
+                          f'.asciz "unsupported component service: {name}"',
+                          '.text', f'.globl {name}', f'.type {name},@function', f'{name}:',
+                          f'lea .Lcomponent_message{index}(%rip), %rdi', 'jmp native_fail@PLT']
+            component_traps.write_text('\n'.join(lines) + '\n')
+            component_trap_obj = out / 'unsupported_component.o'
+            report['component_trap_compilation'] = run([cc, '-c', component_traps, '-o', component_trap_obj])
+            if report['component_trap_compilation']['returncode'] == 0:
+                report['link'] = run([*command, *runtime, component_trap_obj, '-lm', '-o', out / 'skeleton'])
         # The cast-wide decode test drives the simulator's own decoder.
         command_objects = [obj for source, obj, _ in compiled
                            if source in command_sources or source.endswith('/command_native.c')]
@@ -1859,9 +1754,7 @@ def main():
             r"undefined reference to [`‘]([^'’]+)['’]",
             report['wait_transition_link_probe']['stderr'])))
         unresolved = sorted(set(report['wait_transition_unresolved_symbols']) |
-                            {'ftCamera_UpdateCameraBox',
-                             'ftPk_SpecialS_Enter', 'ftPk_SpecialHi_Enter',
-                             'ftPk_SpecialN_Enter', 'ftPk_SpecialLw_Enter'})
+                            {'ftCamera_UpdateCameraBox'})
         report['transition_trap_symbols'] = unresolved
         if unresolved and all(re.fullmatch(r'[A-Za-z_][A-Za-z_0-9]*', name)
                               for name in unresolved):
@@ -1918,6 +1811,19 @@ def main():
                 'ftData_UnkBytePerCharacter', 'ftData_UnkCallbackPairs0',
                 'gFtDataList', 'pl_804D6470',
             }
+            # A trap is a code label; an unresolved original *data* symbol
+            # linked to one would be read as instruction bytes. These eight
+            # predate whole-unit compilation; any new one fails the build.
+            prior_data_traps = {'HSD_GObj_CameraKind', 'crowdsfx_ptr', 'gm_80473A18',
+                                'it_803F1418', 'it_803F14C4', 'it_803F2310',
+                                'it_803F23CC', 'it_mobj'}
+            data_kinds = original_data_symbols()
+            report['scene_unresolved_data'] = sorted(
+                n for n in report['scene_unresolved_symbols']
+                if n in data_kinds and n not in scene_data) if data_kinds is not None else None
+            new_data = sorted(set(report['scene_unresolved_data'] or ()) - prior_data_traps)
+            if new_data:
+                raise SystemExit('unresolved original data symbols would link to traps: ' + ', '.join(new_data))
             if all(re.fullmatch(r'[A-Za-z_][A-Za-z_0-9]*', name)
                    for name in report['scene_unresolved_symbols']):
                 scene_traps = out / 'unsupported_scene.S'

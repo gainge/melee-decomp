@@ -83,7 +83,6 @@ def generate_projectile(root, out, append):
     append(helper, 'src/melee/it/it_26B1.c',
            ('it_8026B3A8', 'it_8026B894', 'it_8026BB68', 'it_8026B6C8', 'itGetKind'))
     append(helper, 'src/melee/it/itgroundcoll.c', ('it_8026E9A4','it_8026D9A0'))
-    append(helper, 'src/melee/mp/mplib.c', ('mpCheckAllRemap',))
     append(helper, 'src/melee/lb/lb_00B0.c', ('lb_8000B9D8', 'lb_8000BA0C'))
     append(helper, 'src/melee/ft/ftlib.c',
            ('vector_add', 'ftLib_GetECBCenter', 'ftLib_GetTeam', 'ftLib_IncFighterRefCount',

@@ -58,90 +58,7 @@ def preserve_capsule_fma(text):
 
 def generate_fighter_hit(root, out, append, fall):
     ledger = ['research/target-test/native/build_fighter_hit.py']
-    commands = out/'wait_command.c'
-    text = commands.read_text()
-    text = text.replace(' [3] = native_unsupported_wait_command,', ' [3] = Command_03,')
-    text = text.replace(' [4] = native_unsupported_wait_command,', ' [4] = Command_04,')
-    text = text.replace(' [0] = ftAction_80071028,',
-                        ' [0] = ftAction_80071028, [1] = ftAction_8007121C, [6] = ftAction_800717D8, [13] = ftAction_80071950,')
-    prefix = ('#include <stdint.h>\n#include <melee/lb/types.h>\n#include <melee/ft/ftcoll.h>\n#include <melee/ft/ftparts.h>\n'
-              '#include <melee/pl/player.h>\n#include <sysdolphin/baselib/gobjproc.h>\n'
-
-              'void ftAction_8007121C(Fighter_GObj*,CommandInfo*);\n'
-              'void ftAction_80071950(Fighter_GObj*,CommandInfo*);\n'
-              'void ftAction_800717D8(Fighter_GObj*,CommandInfo*);\n')
-    commands.write_text(prefix+text)
-    source = 'src/melee/lb/lbcommand.c'
-    body, line = definition((root/source).read_text(), 'Command_03')
-    # The host CommandInfo models three return slots; SetLoop pushes two.
-    guard = ('\n    if(info->loop_count>1)native_fail("fighter command return stack exceeds modeled capacity");\n')
-    body = enter(body,guard)
-    body = body.replace('(union CmdUnion*) info->x8.u->Command_03.value',
-                        '(union CmdUnion*)(uintptr_t) info->x8.u->Command_03.value')
-    with commands.open('a') as file:
-        file.write(f'#line {line} "{source}"\n{body}\n')
-    body, line = definition((root/source).read_text(), 'Command_04')
-    guard = ('\n    if(info->loop_count<2||info->loop_count>3)\n'
-             '        native_fail("unsupported fighter ExecuteLoop stack");\n')
-    body = enter(body,guard)
-    # The GameCube aliases count/pointer words in a 32-bit CommandInfo.
-    # Preserve its decrement/branch/pop using the widened typed pair.
-    body = body.replace('    u32* ptr = (u32*) info;\n    ptr[info->loop_count + 3] -= 1;',
-                        '    u32 remaining=(u32)(uintptr_t)info->event_return[info->loop_count-1]-1;\n'
-                        '    info->event_return[info->loop_count-1]=(CmdUnion*)(uintptr_t)remaining;')
-    body = body.replace('(s32) info->event_return[info->loop_count - 1]', '(s32)remaining')
-    body = body.replace('info->x8.ptr[0] = &info->x8.ptr[info->loop_count][0];',
-                        'info->x8.u = info->event_return[info->loop_count-2];')
-    with commands.open('a') as file:
-        file.write(f'#line {line} "{source}"\n{body}\n')
-    ledger.append(source)
-    source = 'src/melee/ft/ftaction.c'
-    action_text = (root/source).read_text()
-    start = action_text.index('static u8 ftAction_803C0870[')
-    end = action_text.index('};', start) + 2
-    table = action_text[start:end].replace('ARRAY_SIZE(ftAction_803C06E8)', '49')
-    body, line = definition(action_text, 'ftAction_8007349C')
-    # Seeking skips by the original length table; every word it lands on
-    # must start a decoded command (a data-dependent length would not).
-    original = '            u32 id = cmd->x8.u->Command_09.id;'
-    if body.count(original) != 1: raise ValueError('original command seek changed')
-    body = body.replace(original, '            native_script_check_cursor(cmd->x8.u);\n' + original)
-    original = '                cmd->x8.u += ftAction_803C0870[id - 10];'
-    if body.count(original) != 1: raise ValueError('original command seek changed')
-    body = body.replace(original, '                if(id>=59)native_fail("unknown fighter command opcode");\n' + original)
-    with commands.open('a') as file:
-        file.write(table+'\n_Static_assert(sizeof(ftAction_803C0870)==49,"original command lengths");\n'
-                   +f'#line {line} "{source}"\n{body}\n')
-    for name in ('ftAction_800715EC', 'ftAction_8007121C', 'ftAction_800717D8', 'ftAction_80071950'):
-        body, line = definition((root/source).read_text(), name)
-        if name == 'ftAction_80071950':
-            # Retained single-route probes reject the reserved value bits the
-            # original handler ignores (legacy shim; see the plan's legacy modes).
-            guard = ('\n    Fighter* subject=GET_FIGHTER(gobj);\n'
-                     '    if(cmd!=&subject->x3E4_fighterCmdScript||\n'
-                     '       (!native_integrated_course&&cmd->x8.u->Command_00.value))\n'
-                     '        native_fail("unsupported UpAir interrupt command");\n')
-            body = enter(body,guard)
-        elif name != 'ftAction_800715EC':
-            guard = ('\n    Fighter* subject=GET_FIGHTER(gobj);\n'
-                     '    if(cmd!=&subject->x3E4_fighterCmdScript)\n'
-                     '        native_fail("unsupported fighter hit command cursor");\n')
-            body = enter(body,guard)
-        if name == 'ftAction_8007121C':
-            # Original +0xF bit3 and next-word byte1 bit3 aliases. Retain
-            # guest bits rather than reading across widened CmdUnion storage.
-            body = body.replace('skip->xF_b4',
-                                '((native_script_raw(cmd->x8.u+3)>>3)&1)')
-            body = body.replace('cmd->x8.u->create_hitbox_5.x1_b4',
-                                '((native_script_raw(cmd->x8.u)>>19)&1)')
-            body = body.replace('    fp = GET_FIGHTER(gobj);',
-                                '    if(cmd->x8.u->create_hitbox_0.id>=4||(!cmd->x8.u->create_hitbox_0.use_common_bone_ids&&\n'
-                                '       cmd->x8.u->create_hitbox_0.bone>=native_scene_fighter_joint_count()))\n'
-                                '        native_fail("unsupported target fighter hitbox index/bone");\n'
-                                '    fp = GET_FIGHTER(gobj);')
-        with commands.open('a') as file:
-            file.write(f'#line {line} "{source}"\n{body}\n')
-    ledger.append(source)
+    # Command handlers and loops come from the whole ftaction.c/lbcommand.c units.
     append(fall, 'src/melee/ft/ftcoll.c',
            ('ftColl_800768A0', 'ftColl_80076808', 'ftColl_8007ABD0',
             'ftColl_8007AC68', 'ftColl_8007AC9C'))
@@ -149,15 +66,6 @@ def generate_fighter_hit(root, out, append, fall):
     append(fall, 'src/melee/ft/ftcommon.c',
            ('ftCommon_80080484', 'ftCommon_CalcHitlag'))
     append(fall, 'src/melee/ft/ft_0881.c', ('ft_80088478', 'ft_80088828'))
-    # Original DOL8007DAA8 uses fmadds before the integer conversion.
-    text = fall.read_text()
-    text = text.replace('int tmp = dmg * p_ftCommonData->x198 + p_ftCommonData->x19C;',
-                        'int tmp = fmaf((float)dmg,p_ftCommonData->x198,p_ftCommonData->x19C);')
-    fall.write_text(text)
-    with fall.open('a') as file:
-        file.write('void ftCommon_8007EE0C(Fighter* fp,s32 damage){\n'
-                   ' if(!native_integrated_fighter_hit||fp->kind!=Ft_Kind_Pichu||fp->player_idx||damage<=0)native_fail("unsupported dealt-damage feedback scope");\n'
-                   ' /* ftcommon.c:1223 computes only controller vibration; no gameplay, timing or RNG writes. */\n}\n')
     append(fall, 'src/melee/ft/ft_0DF0.c', ('ftCo_800DEEB8',))
     append(fall, 'src/melee/ft/kinds/ftCommon/ftCo_LandingAir.c',
            ('ftCo_LandingAir_EnterWithLag', 'ftCo_LandingAir_EnterWithMsidLag',

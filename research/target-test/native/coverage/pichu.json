@@ -146,8 +146,8 @@
           "symbol": "ftCo_MS_AttackAirF"
         },
         {
-          "path": "research/target-test/native/build_fighter_hit.py",
-          "symbol": "ftAction"
+          "path": "research/target-test/native/whole_units.py",
+          "symbol": "src/melee/ft/ftaction.c"
         }
       ],
       "conditions": [
@@ -181,8 +181,8 @@
           "symbol": "ftPk_SpecialN_Enter"
         },
         {
-          "path": "research/target-test/native/build_tick.py",
-          "symbol": "ftPk_SpecialAirN_Enter"
+          "path": "research/target-test/native/whole_units.py",
+          "symbol": "src/melee/ft/kinds/ftPikachu/ftpikachuspecialn.c"
         }
       ],
       "conditions": [
@@ -383,8 +383,8 @@
       "evidence": "matched_cases",
       "sources": [
         {
-          "path": "research/target-test/native/build_skeleton.py",
-          "symbol": "native_unsupported_fighter_command"
+          "path": "research/target-test/native/command_native.c",
+          "symbol": "native_script_decode"
         },
         {
           "path": "research/target-test/native/prepare_wait.py",

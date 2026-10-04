@@ -156,9 +156,15 @@ full reference on both builds. It fails on any divergence, mismatch, protocol or
 execution failure, on a prefix below the floor, on any different stop identity at the
 floor, or when the builds' native records differ (wall-clock fields excluded). A
 longer prefix passes and is reported as raisable; `raise` records it from a passing
-two-build report. Floors are never lowered. The current floors are Pichu pichu11-95
-through439 (`ftCo_Ottotto_Anim` at440), pichu21-90 through307 (`ftCo_AttackAirLw_IASA`
-at308) and Mario through175 (`ftMr_SpecialAirS_Enter` at176).
+two-build report, or from one whose only failures are changed stops at unchanged
+floors. Raised entries record the measuring builds' source-tree identity. Floors are
+never lowered. The current floors are Pichu pichu11-95 through842 (complete terminal
+match), pichu21-90 through349 (effect-spawn guard on entering LandingAirLw at350) and
+Mario through175 (`it_802B2560`, the cape article, at176).
+
+Build reports record the git revision plus `tree` (`build_identity.py`): whether the
+build-relevant tree was dirty and a hash of the uncommitted diff and untracked
+sources. Comparison reports carry it as `build_tree`.
 
 The gate checks both build variants, existing retained evidence, deliberate
 input/state discrepancies, strict stop-before-next-tick behavior and cache faults.

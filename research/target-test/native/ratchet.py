@@ -23,6 +23,7 @@ FLOORS = Path(__file__).resolve().parent/'coverage/ratchet-floors.json'
 SCHEMA = 'btt.ratchet-floors.v2'
 STOP_IDENTITY = ('category', 'symbol', 'message', 'action')
 PASSING = ('unsupported_native_path', 'matched_terminal')
+STOP_CHANGE = 'record it with `ratchet.py raise`'
 
 
 def sha256(path):
@@ -95,9 +96,20 @@ def native_stream(path):
         return [strip(json.loads(line)) for line in stream]
 
 
+def build_tree(executable):
+    """Source-tree identity of the build that measured a floor (dirty builds included)."""
+    report = json.loads((Path(executable).parent/'build-report.json').read_text())
+    return dict(sanitized=report.get('sanitized'), tree=report.get('tree') or {'revision': report.get('revision')})
+
+
 def raise_floors(report_path, floors_path=FLOORS):
     report = json.loads(Path(report_path).read_text())
-    require(report.get('passed') is True and report.get('cross_build_compared') is True,
+    # A changed stop at an unchanged floor fails the gate until it is recorded
+    # here; every other check in the report must have passed.
+    failures = report.get('failures') or []
+    recordable = report.get('passed') is True or (
+        failures and all(STOP_CHANGE in failure for failure in failures))
+    require(recordable and report.get('cross_build_compared') is True,
             'raise requires a passing fighter_structure report with optimized and sanitized runs')
     data = load(floors_path)
     changes = []
@@ -106,14 +118,15 @@ def raise_floors(report_path, floors_path=FLOORS):
         runs = [r for r in report['runs'] if r['case'] == entry['id']]
         require(len(runs) == 2, f"{entry['id']}: report lacks both build variants")
         results = [r['result'] for r in runs]
-        require(all(not evaluate(entry, r) for r in results), f"{entry['id']}: report run fails its floor")
+        require(all(not [m for m in evaluate(entry, r) if STOP_CHANGE not in m] for r in results),
+                f"{entry['id']}: report run fails its floor")
         require(results[0]['matched_prefix'] == results[1]['matched_prefix'] and
                 stop_of(results[0]) == stop_of(results[1]), f"{entry['id']}: build variants disagree")
         prefix, stop = results[0]['matched_prefix'], stop_of(results[0])
         if prefix != entry['floor'] or stop != entry['stop']:
             changes.append(dict(id=entry['id'], floor=[entry['floor'], prefix],
                                 stop=[entry['stop'], stop]))
-            entry.update(floor=prefix, stop=stop)
+            entry.update(floor=prefix, stop=stop, measured_build=[build_tree(r['executable']) for r in runs])
     Path(floors_path).write_text(json.dumps(data, indent=2)+'\n')
     return changes
 
