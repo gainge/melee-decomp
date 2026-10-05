@@ -132,3 +132,13 @@ HSD_GObj* native_thunder_spawn(SpawnItem* spawn)
         native_fail("original Pichu Thunder constructor state changed");
     return result;
 }
+
+void native_thunder_animation(HSD_GObj* object,s32 state,Item_StateChangeFlags flags)
+{
+    Item* ip=object->user_data;
+    if(state<0||state>2||!native_thunder_article_owns(ip->xC4_article_data)||
+       ip->xBC_itemStateContainer!=it_803F70C8||it_803F70C8[state].anim_id!=(state?0:-1)||
+       flags!=(state==2?(ITEM_UNK_0x1|ITEM_HIT_PRESERVE):ITEM_ANIM_UPDATE))
+        native_fail("unsupported Thunder state/animation graph");
+    native_original_Item_80268E5C(object,state,flags);
+}

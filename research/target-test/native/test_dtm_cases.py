@@ -43,7 +43,7 @@ def main():
         packages={}
         for name,convert in [('wait',lambda:convert_wait(args.asset_root)),
                              ('status',lambda:convert_status(args.asset_root,True)),
-                             ('effect',lambda:convert_effect(args.asset_root,True))]:
+                             ('effect',lambda:convert_effect(args.asset_root, fighter='pichu'))]:
             path=folder/(name+'.btt');path.write_bytes(convert()[0]);packages[name]=path
         transport=folder/'controller.raw';transport.write_bytes(raw)
         for executable in [args.executable]+([args.compare_executable] if args.compare_executable else []):

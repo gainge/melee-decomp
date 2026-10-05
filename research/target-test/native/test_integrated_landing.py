@@ -32,7 +32,7 @@ def main():
     root=Path(__file__).resolve().parents[3]
     payload,metadata=convert_wait(args.asset_root)
     status,timing=convert_status(args.asset_root,failure=True)
-    effect,effect_metadata=convert_effect(args.asset_root,target=True)
+    effect,effect_metadata=convert_effect(args.asset_root, fighter='pichu')
     pc=Archive((args.asset_root/'PlPc.dat').read_bytes())
     aj=(args.asset_root/'PlPcAJ.dat').read_bytes()
     ftroot=pc.public('ftDataPichu');table=pc.pointer(ftroot+12)
@@ -118,14 +118,14 @@ def main():
         mutations=[]
         for msid,g in graphs.items():
             base=ajbody+g['row'][1]+32
-            mutations += [(f'motion{msid}_node_count',base+g['nodes'],'>B',255,'invalid Pichu Fall node graph count'),
-                          (f'motion{msid}_terminator',base+g['nodes']+46,'>B',0,'invalid Pichu Fall node graph or track total'),
-                          (f'motion{msid}_track_length',base+g['tracks'],'>H',0,'invalid Pichu Fall track descriptor'),
-                          (f'motion{msid}_track_pointer',base+g['tracks']+8,'>I',0xffffffff,'invalid Pichu Fall track descriptor'),
+            mutations += [(f'motion{msid}_node_count',base+g['nodes'],'>B',255,'invalid fighter Fall node graph count'),
+                          (f'motion{msid}_terminator',base+g['nodes']+46,'>B',0,'invalid fighter Fall node graph or track total'),
+                          (f'motion{msid}_track_length',base+g['tracks'],'>H',0,'invalid fighter Fall track descriptor'),
+                          (f'motion{msid}_track_pointer',base+g['tracks']+8,'>I',0xffffffff,'invalid fighter Fall track descriptor'),
                           (f'motion{msid}_stream',base+g['stream0'],'>B',0,'unsupported animation opcode')]
-        mutations += [('ik_bone',pcbody+29344,'>B',46,'invalid Pichu IK bone or length'),
-                      ('ik_zero_length',pcbody+29344+4,'>I',0,'invalid Pichu IK bone or length'),
-                      ('ik_nan_length',pcbody+29344+12,'>I',0x7fc00000,'invalid Pichu IK bone or length')]
+        mutations += [('ik_bone',pcbody+29344,'>B',46,'invalid fighter IK bone or length'),
+                      ('ik_zero_length',pcbody+29344+4,'>I',0,'invalid fighter IK bone or length'),
+                      ('ik_nan_length',pcbody+29344+12,'>I',0x7fc00000,'invalid fighter IK bone or length')]
         for name,offset,fmt,value,message in mutations:
             damaged=bytearray(payload);struct.pack_into(fmt,damaged,offset,value);package.write_bytes(damaged)
             result=run();assert result.returncode==2 and message in result.stderr,(name,result.returncode,result.stderr)

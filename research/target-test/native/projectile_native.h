@@ -18,6 +18,12 @@ void native_decode_item_hitbox(const uint8_t*,CmdUnion[7]);
 Article* native_mario_article(const uint8_t*,uint32_t,uint32_t);
 bool native_mario_article_owns(const Article*);
 HSD_GObj* native_mario_spawn(SpawnItem*);
+/* Per-article Item_80268E5C validators; each forwards to the original. */
+void native_original_Item_80268E5C(HSD_GObj*, s32, Item_StateChangeFlags);
+void native_projectile_animation(HSD_GObj*, s32, Item_StateChangeFlags);
+void native_projectile_linked_animation(HSD_GObj*, s32, Item_StateChangeFlags);
+void native_thunder_animation(HSD_GObj*, s32, Item_StateChangeFlags);
+void native_mario_animation(HSD_GObj*, s32, Item_StateChangeFlags);
 void native_projectile_emit(void);
 void native_projectile_collision_record(int kind, void* source,
                                         HitCapsule* hit, Item* target,

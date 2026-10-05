@@ -1,0 +1,51 @@
+#ifndef TARGET_TEST_NATIVE_FIGHTER_H
+#define TARGET_TEST_NATIVE_FIGHTER_H
+/* Per-kind fighter and article tables that build_setup.py generates from
+ * definitions.py and the original ftdata.c tables. Shared native code
+ * dispatches through them instead of naming fighters. */
+#include <stddef.h>
+#include <stdint.h>
+#include <melee/ft/forward.h>
+#include <melee/it/types.h>
+
+typedef Article* (*NativeArticleConverter)(const uint8_t* body, uint32_t size, uint32_t offset);
+typedef HSD_GObj* (*NativeArticleSpawn)(SpawnItem*);
+typedef void (*NativeArticleAnimation)(HSD_GObj*, s32, Item_StateChangeFlags);
+
+/* Item observations: full hit/hurt capsules, or only hitbox states where the
+ * article's later capsule payload has no retained oracle. */
+enum { NATIVE_OBSERVE_NONE, NATIVE_OBSERVE_FULL, NATIVE_OBSERVE_STATES,
+       NATIVE_OBSERVE_STATES_NO_HURT };
+
+typedef struct {
+    unsigned slot;
+    int item_kind;
+    NativeArticleConverter converter; /* NULL keeps the raw archive pointer */
+    NativeArticleSpawn spawn;
+    NativeArticleAnimation animation;
+    int observe;
+} NativeArticle;
+
+typedef struct {
+    size_t attributes_size; /* special attributes are big-endian 32-bit words */
+    unsigned article_slots;
+    unsigned article_count;
+    const NativeArticle* articles;
+    const char* effect_section;
+    int effect_bank;
+} NativeFighter;
+
+extern const NativeFighter* const native_fighters[Ft_Kind_Max];
+extern HSD_GObjEvent native_original_OnLoad[Ft_Kind_Max];
+extern HSD_GObjEvent native_original_OnDeath[Ft_Kind_Max];
+extern HSD_GObjEvent native_original_CalcIndiviParam[Ft_Kind_Max];
+/* Original ftchangeparam.c dispatch table; every registered kind maps to
+ * native_calc_indivi_param, which checks the call and forwards. */
+extern HSD_GObjEvent ftKindCalcIndiviParamTable[Ft_Kind_Max];
+void native_calc_indivi_param(HSD_GObj*);
+/* The registered article for an item kind, or NULL. */
+const NativeArticle* native_article_for_item(int item_kind);
+/* The selected fighter's row; fails for an unregistered fighter. */
+const NativeFighter* native_fighter(void);
+
+#endif

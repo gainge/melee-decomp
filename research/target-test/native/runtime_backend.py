@@ -4,7 +4,7 @@ import hashlib
 import json
 import struct
 
-from definitions import descriptor, resolve_setup, setup_for
+from definitions import FIGHTER_RUNTIME, descriptor, resolve_setup, setup_for
 from prepare_wait import convert_wait
 from prepare_status import convert_status
 from prepare_effect import convert_effect
@@ -17,8 +17,8 @@ class UnsupportedNativeSetup(ValueError):
 def startup_package(root, setup):
     fighter, _ = resolve_setup(setup)
     setup = dict(setup)
-    payload, metadata = convert_wait(root, fighter.name,
-                                     integrated_stage=fighter.name != 'pichu')
+    integrated = FIGHTER_RUNTIME[fighter.name].integrated_stage_package
+    payload, metadata = convert_wait(root, fighter.name, integrated_stage=integrated)
     envelope = b'BTTSET1\0' + struct.pack('<5I', *(setup[key] for key in
                           ('selection', 'fighter', 'stage', 'costume', 'port')))
     wrapped = envelope + payload
@@ -39,6 +39,6 @@ def package_recipes(asset_root, setup=None):
          (f'Pl{fighter.code}.dat', 'PlCo.dat', f'Pl{fighter.code}{fighter.costumes[setup["costume"]]}.dat',
           f'Pl{fighter.code}AJ.dat', course.archive, 'ItCo.usd', 'TyDatai.usd', 'PdPm.dat')),
         ('status', lambda: convert_status(root, True), ('IfAll.usd',)),
-        ('effect', lambda: convert_effect(root, fighter.name == 'pichu', fighter=fighter.name),
-         ('EfCoData.dat', 'EfPkData.dat') if fighter.name == 'pichu' else ('EfCoData.dat', 'EfMrData.dat')),
+        ('effect', lambda: convert_effect(root, fighter.name),
+         ('EfCoData.dat', FIGHTER_RUNTIME[fighter.name].effect_archive)),
     )

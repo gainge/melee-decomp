@@ -37,6 +37,93 @@ FIGHTERS = {
         'src/melee/ft/kinds/ftMario/ftmario.c', 'ftMr_Init_MotionStateTable',
         ('fireball', 'cape')),
 }
+@dataclass(frozen=True)
+class ArticleDefinition:
+    """One fighter article: its slot in the fighter's article table, the item
+    kind original OnLoad registers it under, and the native module handling it.
+
+    `observe` is what item observations emit: 'full' hit/hurt capsules,
+    'states' hitbox states only (no retained capsule oracle), or 'states-no-hurt'.
+    A None converter keeps the raw archive pointer; None hooks mean unsupported.
+    `item_source` is the original item unit, and `item_label` names its
+    it_3F2F.c logic-table row.
+    """
+    name: str
+    slot: int
+    item_kind: str
+    item_source: str | None
+    item_label: str | None
+    converter: str | None
+    spawn: str | None
+    animation: str | None
+    observe: str | None
+
+
+@dataclass(frozen=True)
+class FighterRuntime:
+    """Native data for a registered fighter; not part of the setup descriptor.
+
+    build_setup.py generates the per-kind C tables from it, so shared native
+    code dispatches by kind instead of naming fighters.
+    """
+    attributes: str
+    headers: tuple[str, ...]
+    # Original fighter code: units compiled whole (whole_units.py) and
+    # functions extracted from units that are not (build_tick.py).
+    units: tuple[str, ...]
+    extractions: tuple[tuple[str, tuple[str, ...]], ...]
+    init_helpers: tuple[tuple[str, tuple[str, ...]], ...]
+    effect_archive: str
+    effect_section: str
+    effect_bank: int
+    effect_table: str
+    integrated_stage_package: bool
+    # Native article modules (converters, spawn and animation validators),
+    # and 'module:function' source-closure builders build_tick.py runs.
+    modules: tuple[str, ...]
+    builders: tuple[str, ...]
+    article_slots: int
+    articles: tuple[ArticleDefinition, ...]
+
+
+FIGHTER_RUNTIME = {
+    'pichu': FighterRuntime(
+        'ftPikachuAttributes',
+        ('melee/ft/kinds/ftPikachu/ftpikachu.h', 'melee/ft/kinds/ftPikachu/types.h',
+         'melee/ft/kinds/ftPichu/ftpichu.h', 'melee/ft/kinds/ftPichu/types.h'),
+        # Pikachu's specials, shared by Pichu.
+        tuple(f'src/melee/ft/kinds/ftPikachu/ftpikachuspecial{name}.c' for name in ('n', 's', 'hi', 'lw')),
+        (),
+        (('src/melee/ft/kinds/ftPikachu/ftpikachu.c',
+          ('ftPk_Init_OnLoadForPichu', 'ftPk_Init_LoadSpecialAttrs')),),
+        # Pichu's retained startup package predates the integrated stage
+        # section; the retained Pichu tests pin its bytes.
+        'EfPkData.dat', 'BTTFXPK1', 7, 'effPikachuDataTable', False,
+        # projectile_native.c, shared by all fighters, holds the ground Thunder Jolt.
+        ('projectile_linked.c', 'projectile_thunder.c'), ('build_thunder:generate_thunder',), 3,
+        (ArticleDefinition('thunder', 0, 'It_Kind_Pichu_Thunder',
+                           'src/melee/it/kinds/itpikachuthunder.c', 'Pichu thunder', 'native_thunder_article',
+                           'native_thunder_spawn', 'native_thunder_animation', 'states-no-hurt'),
+         ArticleDefinition('thunder-jolt-ground', 1, 'It_Kind_Pichu_TJolt_Ground',
+                           'src/melee/it/kinds/itpikachutjoltground.c', 'Pichu tjolt ground',
+                           'native_projectile_article', 'native_projectile_spawn',
+                           'native_projectile_animation', 'full'),
+         ArticleDefinition('thunder-jolt-air', 2, 'It_Kind_Pichu_TJolt_Air',
+                           'src/melee/it/kinds/itpikachutjoltair.c', 'Pichu tjolt air',
+                           'native_projectile_linked_article', 'native_projectile_linked_spawn',
+                           'native_projectile_linked_animation', 'states'))),
+    'mario': FighterRuntime(
+        'ftMario_DatAttrs',
+        ('melee/ft/kinds/ftMario/ftmario.h', 'melee/ft/kinds/ftMario/types.h'),
+        ('src/melee/ft/kinds/ftMario/ftmariospecials.c',),
+        (('src/melee/ft/kinds/ftMario/ftmariospecialn.c',
+          ('ftMr_SpecialAirN_Enter', 'ftMr_SpecialAirN_Anim', 'ftMr_SpecialAirN_IASA',
+           'ftMr_SpecialAirN_Phys', 'ftMr_SpecialAirN_Coll', 'ftMr_SpecialN_ItemFireSpawn')),),
+        (), 'EfMrData.dat', 'BTTFXMR1', 1, 'effMarioDataTable', True, ('projectile_mario.c',), (), 4,
+        (ArticleDefinition('fireball', 0, 'It_Kind_Mario_Fire', 'src/melee/it/kinds/itmariofireball.c', 'Mario fireball',
+                           'native_mario_article', 'native_mario_spawn', 'native_mario_animation', 'full'),
+         ArticleDefinition('cape', 2, 'It_Kind_Mario_Cape', None, None, None, None, None, None))),
+}
 COURSES = {
     'pichu-targets': CourseDefinition('pichu-targets', 56, 49, 'GrTPc.dat',
         'src/melee/gr/grtpichu.c', 'grTPc_StageData'),

@@ -387,7 +387,7 @@ def source_provenance(executable):
 def course_payloads(asset_root):
     """Startup, status and effect packages of the shared course path."""
     return (convert_wait(asset_root)[0], convert_status(asset_root, failure=True)[0],
-            convert_effect(asset_root, target=True)[0])
+            convert_effect(asset_root, fighter='pichu')[0])
 
 
 def reject_corruptions(command, paths, payloads, asset_root):
@@ -417,7 +417,7 @@ def reject_corruptions(command, paths, payloads, asset_root):
     fighter_root = character.public('ftDataPichu')
     effect_bones = character.pointer(fighter_root+0x54)
     mutations.append(('effect_bone_bounds', 0, pc+effect_bones, struct.pack('>I', 46),
-                      'invalid Pichu effect bone index'))
+                      'invalid fighter effect bone index'))
     motion_table = character.pointer(fighter_root+12)
     aj = (asset_root/'PlPcAJ.dat').read_bytes()
     aj_body = payloads[0].index(b'BTTMAJ1\0')+12
@@ -426,7 +426,7 @@ def reject_corruptions(command, paths, payloads, asset_root):
         animation = Archive(aj[row[1]:row[1]+row[2]])
         tree = animation.public(character.string(row[0]))
         if suffix == 'node_count':
-            offset, value, message = animation.pointer(tree+12), b'\xff', 'invalid Pichu Fall node graph count'
+            offset, value, message = animation.pointer(tree+12), b'\xff', 'invalid fighter Fall node graph count'
         else:
             tracks = animation.pointer(tree+16)
             offset, value, message = animation.pointer(tracks+8), b'\0', 'unsupported animation opcode'

@@ -1,8 +1,8 @@
 /* Reached ItCo.usd fields and original Mato table identities on 64-bit host. */
 #include "host.h"
-#include <melee/it/kinds/itmariofireball.h>
 #include "package.h"
 #include "projectile_native.h"
+#include "native_fighter.h"
 #include <string.h>
 #include <stdio.h>
 #include <melee/it/item.h>
@@ -12,9 +12,6 @@
 #include <melee/it/it_3F2F.h>
 #include <melee/it/itspawn.h>
 #include <melee/it/kinds/itmato.h>
-#include <melee/it/kinds/itpikachutjoltground.h>
-#include <melee/it/kinds/itpikachutjoltair.h>
-#include <melee/it/kinds/itpikachuthunder.h>
 #include <melee/it/itzako.h>
 #include <melee/it/it_2725.h>
 #include <melee/it/iteffect.h>
@@ -172,31 +169,8 @@ void native_original_Item_80268E5C(HSD_GObj*,s32,Item_StateChangeFlags);
 void Item_80268E5C(HSD_GObj* object,s32 state,Item_StateChangeFlags flags)
 {
     Item* ip=object?object->user_data:NULL;
-    if(ip&&native_integrated_course&&ip->kind==It_Kind_Mario_Fire){
-        if(state||flags!=ITEM_ANIM_UPDATE||!native_mario_article_owns(ip->xC4_article_data)||ip->xBC_itemStateContainer!=it_803F6788)native_fail("unsupported fireball animation state");
-        native_original_Item_80268E5C(object,state,flags);return;
-    }
-    if(ip && native_integrated_course && ip->kind==It_Kind_Pichu_TJolt_Ground) {
-        if((state!=0&&!(native_integrated_course&&state==1)) || flags!=ITEM_ANIM_UPDATE ||
-           !native_projectile_article_owns(ip->xC4_article_data) ||
-           ip->xBC_itemStateContainer!=it_803F7190 || it_803F7190[state].anim_id!=state)
-            native_fail("unsupported projectile state/animation graph");
-        native_original_Item_80268E5C(object,state,flags);return;
-    }
-    if(ip&&native_integrated_course&&ip->kind==It_Kind_Pichu_TJolt_Air){
-        if(state|| (flags!=ITEM_ANIM_UPDATE&&flags!=(ITEM_ANIM_UPDATE|ITEM_HIT_PRESERVE))||
-           !native_projectile_linked_article_owns(ip->xC4_article_data)||
-           ip->xBC_itemStateContainer!=it_803F71D8||it_803F71D8[0].anim_id)
-            native_fail("unsupported linked projectile state/animation graph");
-        native_original_Item_80268E5C(object,state,flags);return;
-    }
-    if(ip&&native_integrated_course&&ip->kind==It_Kind_Pichu_Thunder){
-        if(state<0||state>2||!native_thunder_article_owns(ip->xC4_article_data)||
-           ip->xBC_itemStateContainer!=it_803F70C8||it_803F70C8[state].anim_id!=(state?0:-1)||
-           flags!=(state==2?(ITEM_UNK_0x1|ITEM_HIT_PRESERVE):ITEM_ANIM_UPDATE))
-            native_fail("unsupported Thunder state/animation graph");
-        native_original_Item_80268E5C(object,state,flags);return;
-    }
+    const NativeArticle* article=ip&&native_integrated_course?native_article_for_item(ip->kind):NULL;
+    if(article&&article->animation){article->animation(object,state,flags);return;}
     if(!ip || ip->kind!=It_Kind_Mato || state!=0 || flags!=ITEM_ANIM_UPDATE ||
        ip->xBC_itemStateContainer!=it_803F83E0 || it_803F83E0[0].anim_id!=-1)
         native_fail("unsupported item state/animation graph");

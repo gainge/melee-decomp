@@ -143,7 +143,7 @@ def reject_motion_assets(session, asset_root):
         tree = animation.public(character.string(row[0]))
         base = maj + row[1] + 32
         mutations.append((f'motion{motion}_node_count', base+animation.pointer(tree+12), b'\xff',
-                          ('invalid Pichu Fall node graph count',)))
+                          ('invalid fighter Fall node graph count',)))
         if motion == 18:
             mutations.append(('motion18_command_opcode', pc+row[3], struct.pack('>I', 63 << 26),
                               ('unknown fighter command opcode',)))

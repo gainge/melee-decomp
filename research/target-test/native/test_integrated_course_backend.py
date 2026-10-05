@@ -65,7 +65,7 @@ def main():
     packages={};runs={};comparisons={};guard_results={}
     with tempfile.TemporaryDirectory(prefix='btt-course-backend-')as directory:
         d=Path(directory);paths=[d/n for n in ('startup.btt','status.btt','effect.btt')]
-        payloads=(first.convert_wait(args.asset_root)[0],first.convert_status(args.asset_root,failure=True)[0],first.convert_effect(args.asset_root,target=True)[0])
+        payloads=(first.convert_wait(args.asset_root)[0],first.convert_status(args.asset_root,failure=True)[0],first.convert_effect(args.asset_root, fighter='pichu')[0])
         for path,blob in zip(paths,payloads):path.write_bytes(blob);packages[path.name]=base.digest(path)
         pads={}
         for name,blob in [('success',payload),('failure',timeline(failure.RECORDS))]:

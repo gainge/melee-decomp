@@ -101,7 +101,7 @@ def main():
         paths = [directory / (name + '.btt') for name in ('startup', 'status', 'effect', 'controller')]
         paths[0].write_bytes(convert_wait(args.asset_root)[0])
         paths[1].write_bytes(convert_status(args.asset_root, failure=True)[0])
-        paths[2].write_bytes(convert_effect(args.asset_root, target=True)[0])
+        paths[2].write_bytes(convert_effect(args.asset_root, fighter='pichu')[0])
         events = [(1, 0, 0), (85, 0, -79 / 80), (87, 0x800, -79 / 80), (90, 0x200, 23 / 80), (91, 0, 1), (105, 0, 0)]
         paths[3].write_bytes(b'BTTINP1\0' + struct.pack('<I', len(events)) + b''.join(
             struct.pack('<3I6f', tick, 0, buttons, x, 0, 0, 0, 0, 0) for tick, buttons, x in events))

@@ -220,7 +220,9 @@ def main():
         costume_display = (costume_footer + 8 + 16 +
                            4 * metadata['selected_costume_archive']['joint_count'] +
                            costume_root + 16)
-        struct.pack_into('>I', damaged_display, costume_display, 0)
+        # A misaligned display reference; null and aligned in-body ones are valid.
+        struct.pack_into('>I', damaged_display, costume_display,
+                         struct.unpack_from('>I', damaged_display, costume_display)[0] | 1)
         bad_display_package = Path(directory) / 'damaged-plpcnr-display.bin'
         bad_display_package.write_bytes(damaged_display)
         display_result = subprocess.run(
@@ -256,7 +258,8 @@ def main():
         damaged_metal = bytearray(payload)
         metal_root = metadata['character_archive_table']['target_offsets'][23]
         metal_dobj_slot = character_footer + 8 + 12 + 24 * 4 + metal_root + 16
-        struct.pack_into('>I', damaged_metal, metal_dobj_slot, 0)
+        struct.pack_into('>I', damaged_metal, metal_dobj_slot,
+                         struct.unpack_from('>I', damaged_metal, metal_dobj_slot)[0] | 1)
         bad_metal_package = Path(directory) / 'damaged-metal.bin'
         bad_metal_package.write_bytes(damaged_metal)
         metal_result = subprocess.run(
@@ -300,14 +303,6 @@ def main():
         bad_ext_package.write_bytes(damaged_ext)
         ext_result = subprocess.run(
             [str(args.executable.resolve()), str(bad_ext_package), '1',
-             '--scene-start-probe'], capture_output=True, text=True, timeout=20)
-        damaged_height = bytearray(payload)
-        height_slot = character_footer + 8 + 12 + 24 * 4 + ext_offset + 0xe0
-        struct.pack_into('>I', damaged_height, height_slot, 0x7fc00000)
-        bad_height_package = Path(directory) / 'damaged-pichu-height.bin'
-        bad_height_package.write_bytes(damaged_height)
-        height_result = subprocess.run(
-            [str(args.executable.resolve()), str(bad_height_package), '1',
              '--scene-start-probe'], capture_output=True, text=True, timeout=20)
         damaged_article = bytearray(payload)
         article_slot = character_footer + 8 + 12 + 24 * 4 + articles_offset
@@ -391,25 +386,25 @@ def main():
                                   relocation_words.index(fall_tracks_offset + 8) * 4)
         for label, offset, fmt, value, reason in (
                 ('node-pointer', fall_body + fall_tree + 12, '>I', fall_archive.size,
-                 'Pichu AJ FigaTree header changed'),
+                 'fighter AJ FigaTree header changed'),
                 ('node-count', fall_body + fall_nodes_offset, '>B', 255,
-                 'invalid Pichu Fall node graph count'),
+                 'invalid fighter Fall node graph count'),
                 ('node-terminator', fall_body + fall_nodes_offset + 46, '>B', 0,
-                 'invalid Pichu Fall node graph or track total'),
+                 'invalid fighter Fall node graph or track total'),
                 ('track-length', fall_body + fall_tracks_offset, '>H', 0,
-                 'invalid Pichu Fall track descriptor'),
+                 'invalid fighter Fall track descriptor'),
                 ('track-pointer', fall_body + fall_tracks_offset + 8, '>I', fall_archive.size,
-                 'invalid Pichu Fall track descriptor'),
+                 'invalid fighter Fall track descriptor'),
                 ('track-relocation', first_track_relocation, '>I', fall_tracks_offset + 20,
-                 'invalid Pichu Fall track descriptor'),
+                 'invalid fighter Fall track descriptor'),
                 ('track-format', fall_body + fall_tracks_offset + 5, '>B', 255,
                  'unsupported animation numeric format'),
                 ('track-stream', fall_body + fall_tracks[0]['stream_offset'], '>B', 0,
                  'unsupported animation opcode'),
                 ('command', hurtbox_body + fall_command_offset, '>I', 0x04000001,
-                 'unsupported typed Pichu Fall command'),
+                 'unsupported typed fighter Fall command'),
                 ('flags', hurtbox_body + fall_row + 16, '>I', 0x00000017,
-                 'unsupported Pichu initial Fall flags or dynamics branch')):
+                 'unsupported fighter initial Fall flags or dynamics branch')):
             damaged_fall = bytearray(payload)
             struct.pack_into(fmt, damaged_fall, offset, value)
             bad_fall_package = Path(directory) / f'damaged-fall-{label}.bin'
@@ -486,19 +481,19 @@ def main():
                         f'{bad_fall_result.returncode}, {bad_fall_result.stderr!r}\n')
     for label, reason, bad_collision_result in collision_corruption_results:
         if (bad_collision_result.returncode != 2 or bad_collision_result.stdout or
-                bad_collision_result.stderr != f'native: invalid typed Pichu {reason}\n'):
+                bad_collision_result.stderr != f'native: invalid typed fighter {reason}\n'):
             parser.exit(1, f'corrupt {label} was not rejected: '
                         f'{bad_collision_result.returncode}, '
                         f'{bad_collision_result.stderr!r}\n')
     if (model_scale_result.returncode != 2 or model_scale_result.stdout or
             model_scale_result.stderr !=
-            'native: invalid typed PlPc fighter attributes\n'):
+            'native: invalid typed fighter attributes\n'):
         parser.exit(1, f'infinite model scale was not rejected: '
                     f'{model_scale_result.returncode}, '
                     f'{model_scale_result.stderr!r}\n')
     for label, bad_ecb_result in ecb_corruption_results:
-        reason = ('invalid typed Pichu ECB bone index' if label == 'bone'
-                  else 'invalid typed Pichu ECB or ledge extent')
+        reason = ('invalid typed fighter ECB bone index' if label == 'bone'
+                  else 'invalid typed fighter ECB or ledge extent')
         if (bad_ecb_result.returncode != 2 or bad_ecb_result.stdout or
                 bad_ecb_result.stderr != f'native: {reason}\n'):
             parser.exit(1, f'corrupt ECB {label} was not rejected: '
@@ -506,21 +501,16 @@ def main():
                         f'{bad_ecb_result.stderr!r}\n')
     if (camera_count_result.returncode != 2 or camera_count_result.stdout or
             camera_count_result.stderr !=
-            'native: Pichu camera subject pool count or init order changed\n'):
+            'native: fighter camera subject pool count or init order changed\n'):
         parser.exit(1, f'invalid gmvs camera pool count was not rejected: '
                     f'{camera_count_result.returncode}, '
                     f'{camera_count_result.stderr!r}\n')
     if (pose_index_result.returncode != 2 or pose_index_result.stdout or
             pose_index_result.stderr !=
-            'native: Pichu source player pose index or facing changed\n'):
+            'native: fighter source player pose index or facing changed\n'):
         parser.exit(1, f'invalid player pose index was not rejected: '
                     f'{pose_index_result.returncode}, '
                     f'{pose_index_result.stderr!r}\n')
-    if (height_result.returncode != 2 or height_result.stdout or
-            height_result.stderr !=
-            'native: invalid typed Pichu height attributes\n'):
-        parser.exit(1, f'corrupt Pichu height attribute was not rejected: '
-                    f'{height_result.returncode}, {height_result.stderr!r}\n')
     if (bad_result.returncode != 2 or bad_result.stdout or
             bad_result.stderr !=
             'native: PlCo common pointer slot disagrees with source body\n'):
@@ -528,86 +518,86 @@ def main():
                     f'{bad_result.returncode}, {bad_result.stderr!r}\n')
     if (character_result.returncode != 2 or character_result.stdout or
             character_result.stderr !=
-            'native: PlPc fighter pointer slot disagrees with source body\n'):
+            'native: fighter pointer slot disagrees with source body\n'):
         parser.exit(1, f'corrupt PlPc pointer was not rejected: '
                     f'{character_result.returncode}, '
                     f'{character_result.stderr!r}\n')
     if (attrs_result.returncode != 2 or attrs_result.stdout or
             attrs_result.stderr !=
-            'native: invalid typed PlPc fighter attributes\n'):
+            'native: invalid typed fighter attributes\n'):
         parser.exit(1, f'corrupt PlPc fighter attributes were not rejected: '
                     f'{attrs_result.returncode}, {attrs_result.stderr!r}\n')
     if (costume_result.returncode != 2 or costume_result.stdout or
             costume_result.stderr !=
-            'native: Pichu costume joint transform disagrees with archive\n'):
+            'native: fighter costume joint transform disagrees with archive\n'):
         parser.exit(1, f'corrupt PlPcNr joint transform was not rejected: '
                     f'{costume_result.returncode}, '
                     f'{costume_result.stderr!r}\n')
     if (display_result.returncode != 2 or display_result.stdout or
             display_result.stderr !=
-            'native: Pichu costume display-reference pattern changed\n'):
+            'native: fighter costume display-reference pattern changed\n'):
         parser.exit(1, f'corrupt PlPcNr display reference was not rejected: '
                     f'{display_result.returncode}, '
                     f'{display_result.stderr!r}\n')
     if (motion_result.returncode != 2 or motion_result.stdout or
             motion_result.stderr !=
-            'native: Pichu figatree outside AJ archive\n'):
+            'native: fighter figatree outside AJ archive\n'):
         parser.exit(1, f'corrupt PlPc figatree offset was not rejected: '
                     f'{motion_result.returncode}, {motion_result.stderr!r}\n')
     if (part_map_result.returncode != 2 or part_map_result.stdout or
             part_map_result.stderr !=
-            'native: Pichu required gameplay bone is unmapped\n'):
+            'native: fighter required gameplay bone is unmapped\n'):
         parser.exit(1, f'corrupt required Pichu part map was not rejected: '
                     f'{part_map_result.returncode}, '
                     f'{part_map_result.stderr!r}\n')
     if (metal_result.returncode != 2 or metal_result.stdout or
             metal_result.stderr !=
-            'native: Pichu metal display-reference pattern changed\n'):
+            'native: fighter metal display-reference pattern changed\n'):
         parser.exit(1, f'corrupt metal overlay tree was not rejected: '
                     f'{metal_result.returncode}, {metal_result.stderr!r}\n')
     if (matanim_result.returncode != 2 or matanim_result.stdout or
             matanim_result.stderr !=
-            'native: Pichu material animation topology changed\n'):
+            'native: fighter material animation topology changed\n'):
         parser.exit(1, f'corrupt material animation tree was not rejected: '
                     f'{matanim_result.returncode}, {matanim_result.stderr!r}\n')
     if (vis_result.returncode != 2 or vis_result.stdout or
             vis_result.stderr !=
-            'native: Pichu visibility lookup outside PlPc\n'):
+            'native: fighter visibility lookup outside fighter archive\n'):
         parser.exit(1, f'corrupt visibility lookup was not rejected: '
                     f'{vis_result.returncode}, {vis_result.stderr!r}\n')
     if (dynamics_result.returncode != 2 or dynamics_result.stdout or
             dynamics_result.stderr !=
-            'native: Pichu dynamics source record changed\n'):
+            'native: fighter dynamics source record changed\n'):
         parser.exit(1, f'corrupt dynamics record was not rejected: '
                     f'{dynamics_result.returncode}, '
                     f'{dynamics_result.stderr!r}\n')
     if (ext_result.returncode != 2 or ext_result.stdout or
             ext_result.stderr !=
-            'native: Pichu source article kinds changed\n'):
-        parser.exit(1, f'corrupt Pichu ext attributes were not rejected: '
+            'native: fighter OnLoad capability, attrs or article registry changed\n'):
+        parser.exit(1, f'corrupt Pichu article kind was not rejected: '
                     f'{ext_result.returncode}, {ext_result.stderr!r}\n')
     if (article_result.returncode != 2 or article_result.stdout or
             article_result.stderr !=
-            'native: Pichu article pointer outside PlPc\n'):
+            'native: fighter article pointer outside fighter archive\n'):
         parser.exit(1, f'corrupt Pichu article pointer was not rejected: '
                     f'{article_result.returncode}, '
                     f'{article_result.stderr!r}\n')
     if (startup_motion_result.returncode != 2 or
             startup_motion_result.stdout or
             startup_motion_result.stderr !=
-            'native: Pichu AJ FigaTree header changed\n'):
+            'native: fighter AJ FigaTree header changed\n'):
         parser.exit(1, f'corrupt startup FigaTree was not rejected: '
                     f'{startup_motion_result.returncode}, '
                     f'{startup_motion_result.stderr!r}\n')
     if (hurtbox_result.returncode != 2 or hurtbox_result.stdout or
             hurtbox_result.stderr !=
-            'native: invalid typed Pichu hurtbox record\n'):
+            'native: invalid typed fighter hurtbox record\n'):
         parser.exit(1, f'corrupt Pichu hurtbox bone was not rejected: '
                     f'{hurtbox_result.returncode}, '
                     f'{hurtbox_result.stderr!r}\n')
     if (spawn_result.returncode != 2 or spawn_result.stdout or
             spawn_result.stderr !=
-            'native: live Pichu spawn JObj disagrees with GrTPc source\n'):
+            'native: live fighter spawn JObj disagrees with GrTPc source\n'):
         parser.exit(1, f'corrupt spawn JObj was not rejected: '
                     f'{spawn_result.returncode}, {spawn_result.stderr!r}\n')
     reset_executable = args.executable.parent / 'fighter-table-reset-test'

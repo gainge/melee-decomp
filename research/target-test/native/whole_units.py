@@ -9,6 +9,8 @@ registered here, so a host fix cannot disappear silently.
 from pathlib import Path
 import re
 
+from definitions import FIGHTER_RUNTIME
+
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[2]
 
@@ -22,20 +24,15 @@ UNITS = [
     'src/melee/ft/ftcoll.c',
     'src/melee/ft/ftcommon.c',
     'src/melee/ft/ft_081B.c',
-    # Common actions the qualified Pichu references reach next (frontier.py).
+    # Common actions the qualified references reach next (frontier.py).
     'src/melee/ft/kinds/ftCommon/ftCo_Ottotto.c',
     'src/melee/ft/kinds/ftCommon/ftCo_Jump.c',
     'src/melee/ft/kinds/ftCommon/ftCo_JumpAerial.c',
     'src/melee/ft/kinds/ftCommon/ftCo_AttackAir.c',
     'src/melee/ft/kinds/ftCommon/ftCo_FallSpecial.c',
     'src/melee/ft/kinds/ftCommon/ftCo_PassiveWall.c',
-    # Pikachu specials, shared by Pichu.
-    'src/melee/ft/kinds/ftPikachu/ftpikachuspecialn.c',
-    'src/melee/ft/kinds/ftPikachu/ftpikachuspecials.c',
-    'src/melee/ft/kinds/ftPikachu/ftpikachuspecialhi.c',
-    'src/melee/ft/kinds/ftPikachu/ftpikachuspeciallw.c',
-    # Mario's side special (cape), reached by the Mario recording.
-    'src/melee/ft/kinds/ftMario/ftmariospecials.c',
+    # Registered fighters' own units (definitions.FIGHTER_RUNTIME).
+    *(unit for runtime in FIGHTER_RUNTIME.values() for unit in runtime.units),
     # Joint constraints: attached effect models follow their joints.
     'src/sysdolphin/baselib/robj.c',
     'src/melee/lb/lbtrigf.c',

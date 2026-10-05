@@ -56,7 +56,7 @@ def main():
     captured=load(refs[0])['samples']
     for a,b in zip(guest['samples'],captured):
         assert all(a[key]==b[key] for key in ('before','finish','route','raw','master','game','rng','gameplay'))
-    payload,_=convert_wait(args.asset_root);status,_=convert_status(args.asset_root,failure=True);effect,_=convert_effect(args.asset_root,target=True)
+    payload,_=convert_wait(args.asset_root);status,_=convert_status(args.asset_root,failure=True);effect,_=convert_effect(args.asset_root, fighter='pichu')
     with tempfile.TemporaryDirectory(prefix='btt-numeric-') as directory:
         directory=Path(directory);landing_report=directory/'landing.json'
         command=[sys.executable,str(Path(__file__).with_name('test_integrated_landing.py')),'--executable',str(args.executable),

@@ -25,7 +25,7 @@ import re
 import subprocess
 
 from definitions import FIGHTERS
-from fighter_inventory import COMMON_TABLE, ROOT, TABLES, digest, fighter_motion_states
+from fighter_inventory import COMMON_SOURCE, COMMON_TABLE, ROOT, digest, fighter_motion_states
 
 LOCAL = ROOT / 'research/target-test/local'
 # Qualified full-recording cases; bounded through-N cases share their recording.
@@ -188,7 +188,7 @@ def load_reachability(states, definition, path=REACHABILITY):
     document = json.loads(Path(path).read_text())
     if document.get('schema') != 'btt.state-reachability.v1':
         raise ValueError(f'unsupported state reachability schema: {path}')
-    names = {(COMMON_TABLE if s['source'] == TABLES[0] else definition.motion_table, s['id']): s['name']
+    names = {(COMMON_TABLE if s['source'] == COMMON_SOURCE else definition.motion_table, s['id']): s['name']
              for s in states}
     known_tables = {COMMON_TABLE} | {f.motion_table for f in FIGHTERS.values()}
     result = {}
@@ -535,7 +535,7 @@ def annotate_build(rows, states, definition, build_dir, objects, closure=True, s
         return (None, None) if graph is None else missing_closure(roots, graph, native, modules)
 
     def row_roots(state):
-        table = COMMON_TABLE if state['source'] == TABLES[0] else definition.motion_table
+        table = COMMON_TABLE if state['source'] == COMMON_SOURCE else definition.motion_table
         return [(state['callbacks'][slot], f'motion_table:{table}[{state["id"]}].{slot}') for slot in SLOTS]
     by_id = {s['id']: s for s in states}
     for row in rows:

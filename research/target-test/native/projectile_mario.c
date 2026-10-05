@@ -70,3 +70,11 @@ HSD_GObj* native_mario_spawn(SpawnItem* spawn)
     if(!ip||ip->owner!=owner||ip->xC4_article_data!=&article||ip->xBC_itemStateContainer!=it_803F6788||ip->xAC8_hurtboxNum||ip->x374_dynamicBonesNum)native_fail("original Mario fireball constructor state changed");
     return result;
 }
+
+/* The fireball's single animated state; Item_80268E5C runs unchanged. */
+void native_mario_animation(HSD_GObj* object,s32 state,Item_StateChangeFlags flags)
+{
+    Item* ip=object->user_data;
+    if(state||flags!=ITEM_ANIM_UPDATE||!native_mario_article_owns(ip->xC4_article_data)||ip->xBC_itemStateContainer!=it_803F6788)native_fail("unsupported fireball animation state");
+    native_original_Item_80268E5C(object,state,flags);
+}

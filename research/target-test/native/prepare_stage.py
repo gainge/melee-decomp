@@ -1,4 +1,4 @@
-"""Bounded typed GrTPc.dat spawn and collision geometry for Pichu Target Test."""
+"""Bounded typed Target Test stage spawn and collision geometry."""
 import hashlib
 import math
 from pathlib import Path
@@ -22,7 +22,7 @@ def convert_stage(root: Path, course='pichu-targets', *, integrated=False):
     if (mapping_count != 2 or object_count != 3 or
             archive.pointer(map_head) != mappings or
             archive.pointer(map_head + 8) != objects):
-        raise ValueError('unsupported Pichu stage map head')
+        raise ValueError('unsupported course stage map head')
     root_offset = archive.pointer(objects)
     mapping = None
     for index in range(mapping_count):
@@ -34,7 +34,7 @@ def convert_stage(root: Path, course='pichu-targets', *, integrated=False):
             mapping = [archive.read(pairs + 4 * i, '2h') for i in range(count)]
     if mapping is None or sum(semantic == 0 for _, semantic in mapping) != 1 or any(
             semantic in (1, 2, 3) for _, semantic in mapping):
-        raise ValueError('unsupported Pichu stage spawn mapping')
+        raise ValueError('unsupported course stage spawn mapping')
 
     # Ground_801C34AC traverses the loaded JObj tree in preorder. The
     # original Ground_801C2D24 then asks lb_8000B1CC for world position.
@@ -87,11 +87,11 @@ def convert_stage(root: Path, course='pichu-targets', *, integrated=False):
     joint_count, = archive.read(collision + 40, 'i')
     if (not 0 < vertex_count <= 4096 or not 0 < line_count <= 4096 or
             not 0 < joint_count <= 256):
-        raise ValueError('Pichu collision geometry counts changed')
+        raise ValueError('course collision geometry counts changed')
     global_ranges = archive.read(collision + 16, '10h')
     floor_start, floor_count = global_ranges[:2]
     if floor_start < 0 or floor_count < 0 or floor_start + floor_count > line_count:
-        raise ValueError('Pichu floor range changed')
+        raise ValueError('course floor range changed')
     payload = bytearray((b'BTTSTG5\0' if integrated else FOOTER) + struct.pack('<III3f', vertex_count,
                             line_count, joint_count, *spawn))
     if any(start < 0 or count < 0 or start + count > line_count
@@ -230,7 +230,7 @@ def convert_stage(root: Path, course='pichu-targets', *, integrated=False):
                 track_count += 1
                 track_bytes += length
     if len(chain) != 2:
-        raise ValueError('Pichu spawn ancestor chain changed')
+        raise ValueError('course spawn ancestor chain changed')
     payload += SPAWN_FOOTER + struct.pack('<III', map_head, spawn_index,
                                            len(chain))
     for offset in reversed(chain):  # root, then semantic spawn child

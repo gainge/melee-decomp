@@ -50,7 +50,7 @@ def main():
         package = directory/'startup.btt'
         status, effect, neutral = directory/'status.btt', directory/'effect.btt', directory/'controller.btt'
         status.write_bytes(convert_status(args.asset_root, failure=True)[0])
-        effect.write_bytes(convert_effect(args.asset_root, target=True)[0])
+        effect.write_bytes(convert_effect(args.asset_root, fighter='pichu')[0])
         neutral.write_bytes(b'BTTINP1\0' + struct.pack('<I', 0))
         # The initial-fall state is the shared course path's startup before its first tick.
         command = [str(args.executable.resolve()), str(package), '1', MODE, f'--controller-timeline={neutral}',

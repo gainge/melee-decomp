@@ -1,4 +1,4 @@
-"""Original source closure for bounded Pichu failure and target completion."""
+"""Original source closure for bounded fighter failure and target completion."""
 from pathlib import Path
 import re
 from sdk_math import definition
@@ -20,7 +20,7 @@ def generate_outcome(root, out, append, scene, ground):
     text = text.replace('void ftCo_800D331C(Fighter_GObj* gobj)\n{',
         'void ftCo_800D331C(Fighter_GObj* gobj)\n{\n'
         '    Fighter* scoped = GET_FIGHTER(gobj);\n'
-        '    if (!native_integrated_course || scoped->kind != Ft_Kind_Pichu || '
+        '    if (!native_integrated_course || scoped->kind != native_setup.fighter || '
         'scoped->player_idx || scoped->is_sub_fighter || scoped->victim_gobj || '
         'scoped->item_gobj || scoped->x197C || scoped->x1980 || '
         'scoped->is_metal || scoped->x2226_b4 || scoped->x2180 != 6 || '

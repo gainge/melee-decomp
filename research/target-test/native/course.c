@@ -4,6 +4,7 @@
 #include "runtime_setup.h"
 #include <sysdolphin/baselib/spline.h>
 #include "projectile_native.h"
+#include "native_fighter.h"
 #include "package.h"
 #include <stdio.h>
 #include <string.h>
@@ -506,7 +507,7 @@ void native_course_begin(void)
     memset(stage_info.map_gobjs,0,sizeof(stage_info.map_gobjs));
     memset(stage_info.x280,0,sizeof(stage_info.x280));
     stage_info.x6D2=stage_info.x6D4=0;
-    stage_info.grkind=Gr_Kind_TPichu;stage_info.param=&param;stage_info.itemdata=items;
+    stage_info.grkind=native_setup.stage;stage_info.param=&param;stage_info.itemdata=items;
     if(item.unk0-It_Kind_Old_Kuri<0 || item.unk0-It_Kind_Old_Kuri>=30)
         native_fail("course item registration outside table");
     native_course_rules_prepare();
@@ -541,10 +542,8 @@ void native_course_complete(void)
 }
 HSD_GObj* Item_8026862C(SpawnItem* spawn)
 {
-    if(native_integrated_course&&spawn&&spawn->kind==It_Kind_Mario_Fire)return native_mario_spawn(spawn);
-    if(native_integrated_course&&spawn&&spawn->kind==It_Kind_Pichu_TJolt_Ground)return native_projectile_spawn(spawn);
-    if(native_integrated_course&&spawn&&spawn->kind==It_Kind_Pichu_TJolt_Air)return native_projectile_linked_spawn(spawn);
-    if(native_integrated_course&&spawn&&spawn->kind==It_Kind_Pichu_Thunder)return native_thunder_spawn(spawn);
+    const NativeArticle* article=native_integrated_course&&spawn?native_article_for_item(spawn->kind):NULL;
+    if(article&&article->spawn)return article->spawn(spawn);
     if(targets_created>=10)native_fail("target constructor count outside real course mapping");
     if(it_804A0F60[It_Kind_Mato-It_Kind_Old_Kuri]!=item.unk4)
         native_fail("course article registration identity changed");
@@ -710,7 +709,7 @@ void native_course_integrated_finish(void)
         !(groundCollJoint[i].flags&CollJoint_Enabled))native_fail("original runtime collision joint setup changed");
     unsigned before=*HSD_RandSeedPtr;Stage_80225298();
     if(*HSD_RandSeedPtr!=before || stage_info.x6D2!=10 || stage_info.x6D4!=10)
-        native_fail("Pichu stage OnLoad gameplay state changed");
+        native_fail("course stage OnLoad gameplay state changed");
     if(native_rng_draw_count()!=12)native_fail("integrated startup RNG order changed");
     printf("{\"integrated_rng_trace\":[");
     for(unsigned i=0;i<12;++i)printf("%s{\"kind\":%u,\"seed\":%u}",i?",":"",native_rng_draw_kind(i),native_rng_draw_seed(i));

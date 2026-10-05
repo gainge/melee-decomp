@@ -101,13 +101,13 @@ void ftCo_8009E7B4(Fighter* fp, u8 (*blend)[2])
 {
     if (!blend || fp->dynamics_num || fp->x2227_b6)
         native_fail("unsupported Wait dynamics handoff");
-    /* PlPc's flags store FighterKind in the high six bits of a big-endian
+    /* Motion-row flags store FighterKind in the high six bits of a big-endian
      * word. The host bitfield is little-endian, so expose the same subfield. */
-    if ((fp->x594.x594_s32 != 0 && fp->x594.x594_s32 != Ft_Kind_Pichu) ||
+    if ((fp->x594.x594_s32 != 0 && fp->x594.x594_s32 != (s32) fp->kind) ||
         (*blend)[0] != (fp->anim_id == 2 ? 6 : 0))
         native_fail("unsupported Wait motion flags or blend");
-    if (fp->x594.x594_s32 == Ft_Kind_Pichu)
-        fp->x594.x0_1.x597_bits = Ft_Kind_Pichu;
+    if (fp->x594.x594_s32 != 0)
+        fp->x594.x0_1.x597_bits = fp->kind;
 }
 
 void ftCo_DownSpot_Enter(Fighter_GObj* gobj)

@@ -14,7 +14,7 @@ from definitions import FIGHTERS, setup_for
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[2]
-TABLES = ('src/melee/ft/ftmotionstates.c', 'src/melee/ft/kinds/ftPichu/ftpichu.c')
+COMMON_SOURCE = 'src/melee/ft/ftmotionstates.c'
 COMMON_TABLE = 'ftData_MotionStateList'
 
 
@@ -52,7 +52,7 @@ def motion_rows(text, path, symbol=None):
 
 
 def fighter_tables(definition):
-    return ((TABLES[0], COMMON_TABLE), (definition.source, definition.motion_table))
+    return ((COMMON_SOURCE, COMMON_TABLE), (definition.source, definition.motion_table))
 
 
 def fighter_motion_states(definition):
@@ -81,6 +81,37 @@ def command_table(text, symbol, count, traps=()):
              'none' if name == 'NULL' else
              'explicit_trap' if 'unsupported' in name or name in traps else 'linked_requires_branch_audit'}
             for i, name in sorted(values.items())]
+
+
+def _retained_cases():
+    from retained_cases import CASE_IDS, load_case
+    cases = {}
+    for name in CASE_IDS:
+        case = load_case(name)
+        observed = {}
+        for row in case['reference']['observations']:
+            observed.setdefault(str(row['fields']['action']['value']), []).append(row['tick'])
+        cases[name] = (observed, case['document']['artifacts'], {})
+    return cases
+
+
+def _external_case(path):
+    def load():
+        from dtm_native import load_case_file
+        case, reference = load_case_file(path)
+        observed = {}
+        for row in reference['observations']:
+            observed.setdefault(str(row['fields']['action']['value']), []).append(row['tick'])
+        return {case['id']: (observed, case['artifacts'], dict(
+            qualification='Dolphin reference; see work-item evidence and phase5-checkpoint.json for native acceptance'))}
+    return load
+
+
+# Action observations attached to an inventory, per registered fighter.
+INVENTORY_CASES = {
+    'pichu': _retained_cases,
+    'mario': _external_case(ROOT/'research/target-test/local/phase5/mario-through165-case/case.json'),
+}
 
 
 def inventory(build_dir=None, with_cases=False, fighter="pichu"):
@@ -142,23 +173,9 @@ def inventory(build_dir=None, with_cases=False, fighter="pichu"):
                            'command_source_sha256': digest(command_path),
                            'common_commands': command_table(common, 'lbCommand_803B9840[16]', 16, traps),
                            'fighter_commands': command_table(commands, 'ftAction_803C06E8[]', 49, traps)}
-    if with_cases and fighter == 'pichu':
-        from retained_cases import CASE_IDS, load_case
-        for name in CASE_IDS:
-            case = load_case(name)
-            observed = {}
-            for row in case['reference']['observations']:
-                observed.setdefault(str(row['fields']['action']['value']), []).append(row['tick'])
-            result['action_observations'][name] = {'actions': observed,
-                                                  'references': case['document']['artifacts']}
-    if with_cases and fighter == 'mario':
-        from dtm_native import load_case_file
-        case, reference = load_case_file(ROOT/'research/target-test/local/phase5/mario-through165-case/case.json')
-        observed = {}
-        for row in reference['observations']:
-            observed.setdefault(str(row['fields']['action']['value']), []).append(row['tick'])
-        result['action_observations'][case['id']] = dict(actions=observed,
-            references=case['artifacts'], qualification='Dolphin reference; see work-item evidence and phase5-checkpoint.json for native acceptance')
+    if with_cases:
+        for case_id, (actions, references, extra) in INVENTORY_CASES[fighter]().items():
+            result['action_observations'][case_id] = dict(actions=actions, references=references, **extra)
     return result
 
 

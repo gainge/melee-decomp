@@ -217,3 +217,13 @@ HSD_GObj* native_projectile_linked_spawn(SpawnItem* spawn)
         native_fail("original linked projectile constructor state changed");
     return result;
 }
+
+void native_projectile_linked_animation(HSD_GObj* object,s32 state,Item_StateChangeFlags flags)
+{
+    Item* ip=object->user_data;
+    if(state|| (flags!=ITEM_ANIM_UPDATE&&flags!=(ITEM_ANIM_UPDATE|ITEM_HIT_PRESERVE))||
+       !native_projectile_linked_article_owns(ip->xC4_article_data)||
+       ip->xBC_itemStateContainer!=it_803F71D8||it_803F71D8[0].anim_id)
+        native_fail("unsupported linked projectile state/animation graph");
+    native_original_Item_80268E5C(object,state,flags);
+}

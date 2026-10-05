@@ -41,8 +41,9 @@ branches still fail explicitly.
 The integrated loaders use actual archive topology and counts: Mario has61
 joints,303 motion rows and two idle choices; Pichu has46 joints,320 rows and three
 choices. The same motion decoder and original animation, blend, input, movement,
-IK and collision routines execute both fighters. Fixture assertions retained for
-Pichu are conditional on that fighter, not imposed on Mario's assets.
+IK and collision routines execute both fighters. Shared loaders check only
+fighter-independent invariants (bounds, alignment, topology, finiteness of typed
+fields); no shared code pins one fighter's asset bytes.
 
 `prepare_stage.py` and `course.c` decode course geometry, map trees, animation,
 spline references and collision bindings. `BTTCOR2` carries semantic mapping and
@@ -50,8 +51,20 @@ stage parameter offsets; `BTTSTG5` uses the integrated course graph without the
 legacy Pichu moving-model section. Legacy Pichu payloads remain supported. Stage
 behavior dispatches to the original `grtmario.c` or `grtpichu.c` callbacks.
 
-Fighter lifecycle and special-action callbacks come from the selected fighter's
-source. `projectile_mario.c` converts Mario's fireball article to host types and
+Shared code dispatches by kind, never by fighter name. `build_setup.py` generates
+`fighter_tables.c` (the registered fighters' rows of the original `ftdata.c`
+special, item-visibility and motion-state callback tables) and `fighter_runtime.c`
+(`native_fighter.h`: the original OnLoad, OnDeath and individual-attribute
+callbacks, the special-attribute size, effect bank and the article table).
+`build_skeleton.py` derives archive, costume, motion-archive and motion-state
+tables from the same `ftdata.c` rows. Fighter lifecycle and special-action
+callbacks therefore come from the selected fighter's source; a registered kind
+whose original entry is not compiled traps at its first call.
+
+Articles dispatch through `native_article_for_item`: each `ArticleDefinition`
+names its converter, spawn hook, `Item_80268E5C` validator and observation level,
+and `build_projectile.py` builds the item GX/logic rows from its original item
+unit and `it_3F2F.c` label. `projectile_mario.c` converts Mario's fireball article to host types and
 feeds the shared original item runtime. Its movement, terrain bounce, damage,
 target removal and retirement use source callbacks. Cape registration does not
 implement cape behavior. Drawing-only models/materials and audio output are omitted
@@ -123,6 +136,27 @@ it is not independently qualified by the core Dolphin capture.
 ```
 
 ## Onboard a fighter
+
+A new fighter needs data and its own code, not edits to shared code:
+
+- `definitions.py`: its `FighterDefinition`, course, and `FIGHTER_RUNTIME` entry —
+  special-attribute struct and headers, its whole source units and extractions,
+  init helpers it calls in another fighter's unit, effect archive/section/bank,
+  stage package format, article modules and builders, the article-table slot
+  count and one `ArticleDefinition` per article.
+- Its original source compiled whole or extracted, with any 64-bit host patches
+  registered in `whole_units.PATCHES`.
+- One article module per supported article: converter, spawn and `Item_80268E5C`
+  validator, plus a `module:function` builder only for article-specific closures
+  (as `build_thunder.py` does for Thunder).
+- Case registration: `frontier.CASES`, `fighter_inventory.INVENTORY_CASES`, floors
+  and reachability (below).
+
+Remaining shared touch points: `projectile_native.c` holds Pichu's ground Thunder
+Jolt converter beside the shared item observation code; only Kirby has
+`ftData_UnkCallbackPairs0` entries, so a fighter with texture callbacks must port
+them at the `skeleton.c` texture boundary; and `convert_wait`/`convert_stage`
+default to Pichu's legacy package because the retained Pichu tests pin its bytes.
 
 1. Register its definition and a qualified full-reference case (see above), then add
    the case to [`coverage/ratchet-floors.json`](coverage/ratchet-floors.json) with a

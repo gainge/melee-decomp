@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Build the bounded Pichu skeleton component with original engine code."""
+"""Build the native Target Test executables from original engine and fighter code."""
 import argparse
 from concurrent.futures import ThreadPoolExecutor
 import hashlib
@@ -11,6 +11,8 @@ import shutil
 from build import ENGINE, HERE, ROOT, run
 from sdk_math import definition, enter, generate
 from build_tick import generate_tick
+from build_setup import _original_row
+from definitions import COURSES, FIGHTERS, FIGHTER_RUNTIME
 
 EXTRA = [f'src/sysdolphin/baselib/{name}.c' for name in
          ('aobj', 'jobj', 'class', 'object', 'id', 'hash', 'mtx', 'random',
@@ -45,6 +47,12 @@ def original_data_symbols():
             if len(fields) == 3:
                 kinds.setdefault(fields[2], set()).add(fields[1])
     return {name for name, kind in kinds.items() if not kind & {'T', 't'}}
+
+
+def fighter_units(fighter):
+    """The fighter's main source and the units that hold its string tables."""
+    source = ROOT / fighter.source
+    return [source, *sorted(source.parent.glob('*strings.c'))]
 
 
 def main():
@@ -181,35 +189,27 @@ def main():
                    'void ftCo_8009CB40(Fighter*, ssize_t, bool, FigaTree*);\n'
                    f'#line {dynamics_line} "{dynamics_source}"\n'
                    f'{dynamics_body}\n')
+    # Each registered fighter's original OnLoad, OnDeath and individual
+    # attribute callbacks (named by the ftdata.c per-kind tables), plus any
+    # helpers they call from another fighter's unit (FIGHTER_RUNTIME).
+    ftdata_tables = (ROOT / 'src/melee/ft/ftdata.c').read_text()
+    fighter_functions = []
+    fighter_headers = ['melee/ft/inlines.h']
+    for fighter_name, runtime in FIGHTER_RUNTIME.items():
+        fighter = FIGHTERS[fighter_name]
+        fighter_headers += runtime.headers
+        for path, names in runtime.init_helpers:
+            fighter_functions += [(path, name) for name in names]
+        for declaration in ('HSD_GObjEvent ftData_OnLoad[Ft_Kind_Max] = {',
+                            'HSD_GObjEvent ftData_OnDeath[Ft_Kind_Max] = {',
+                            'HSD_GObjEvent ftKindCalcIndiviParamTable[Ft_Kind_Max] = {'):
+            fighter_functions.append((fighter.source, _original_row(ftdata_tables, declaration, fighter.kind)))
+    fighter_headers += ['melee/it/it_3F14.h', 'melee/it/it_26B1.h']
+    fighter_functions.append(('src/melee/it/it_26B1.c', 'it_8026B3F8'))
     with scene_animation.open('a') as file:
-        file.write('#include <melee/ft/inlines.h>\n'
-                   '#include <melee/ft/kinds/ftPikachu/ftpikachu.h>\n'
-                   '#include <melee/ft/kinds/ftPikachu/types.h>\n'
-                   '#include <melee/ft/kinds/ftPichu/ftpichu.h>\n'
-                   '#include <melee/ft/kinds/ftPichu/types.h>\n'
-                   '#include <melee/ft/kinds/ftMario/ftmario.h>\n'
-                   '#include <melee/ft/kinds/ftMario/types.h>\n'
-                   '#include <melee/it/it_3F14.h>\n'
-                   '#include <melee/it/it_26B1.h>\n')
-        for path, name in (
-            ('src/melee/ft/kinds/ftPikachu/ftpikachu.c',
-             'ftPk_Init_OnLoadForPichu'),
-            ('src/melee/ft/kinds/ftPikachu/ftpikachu.c',
-             'ftPk_Init_LoadSpecialAttrs'),
-            ('src/melee/ft/kinds/ftPichu/ftpichu.c',
-             'ftPc_Init_OnLoad'),
-            ('src/melee/ft/kinds/ftPichu/ftpichu.c',
-             'ftPc_Init_OnDeath'),
-            ('src/melee/ft/kinds/ftPichu/ftpichu.c',
-             'ftPc_Init_LoadSpecialAttrs'),
-            *[('src/melee/ft/kinds/ftMario/ftmario.c', n) for n in
-              ('ftMr_Init_OnLoad','ftMr_Init_OnDeath','ftMr_Init_LoadSpecialAttrs')],
-            ('src/melee/it/it_26B1.c', 'it_8026B3F8'),
-        ):
+        file.write(''.join(f'#include <{header}>\n' for header in dict.fromkeys(fighter_headers)))
+        for path, name in fighter_functions:
             body, line = definition((ROOT / path).read_text(), name)
-            if name in ('ftPc_Init_LoadSpecialAttrs','ftMr_Init_LoadSpecialAttrs'):
-                body = body.replace('void '+name+'(',
-                    'void native_scene_original_'+name+'(', 1)
             file.write(f'#line {line} "{path}"\n{body}\n')
     lookup_source = 'src/melee/ft/ftdata.c'
     lookup_text = (ROOT / lookup_source).read_text()
@@ -222,7 +222,7 @@ def main():
         'temp_r3 = native_scene_motion_row(arg0, msid);')
     if ('native_scene_motion_row(arg0, msid)' not in lookup_body or
             'struct ftData_80085FD4_ret* temp_r3;' in lookup_body):
-        raise ValueError('Pichu motion lookup source layout changed')
+        raise ValueError('fighter motion lookup source layout changed')
     with scene_animation.open('a') as file:
         file.write('#include <melee/pl/player.h>\n'
                    '#include <melee/lb/lbarq.h>\n'
@@ -599,17 +599,11 @@ def main():
                    'void native_course_rules_prepare(void){gm_SetupRulesDefaults(&controller.start);controller.start.item_freq=-1;controller.start.x20=0;controller.start.stkind=native_course_external_kind();}\n')
     ftdata_source = 'src/melee/ft/ftdata.c'
     ftdata_text = (ROOT / ftdata_source).read_text()
-    indivi_match = re.search(r'ftKindCalcIndiviParamTable\[Ft_Kind_Max\]'
-                            r'\s*=\s*\{([^}]+)\}', ftdata_text)
-    indivi_rows = [entry.strip() for entry in indivi_match.group(1).split(',')
-                  if entry.strip()] if indivi_match else []
-    if (len(indivi_rows) != 33 or
-            indivi_rows[23] != 'ftPc_Init_LoadSpecialAttrs'):
-        raise ValueError('Pichu individual attribute callback changed')
-    pichu_source = (ROOT / 'src/melee/ft/kinds/ftPichu/ftpichu.c').read_text()
-    if ('char ftPc_Init_DatFilename[] = "PlPc.dat";' not in pichu_source or
-            'char ftPc_Init_DataName[] = "ftDataPichu";' not in pichu_source):
-        raise ValueError('Pichu archive names changed in original source')
+    for fighter in FIGHTERS.values():
+        fighter_source = ''.join(path.read_text() for path in fighter_units(fighter))
+        if (f'char ft{fighter.code}_Init_DatFilename[] = "Pl{fighter.code}.dat";' not in fighter_source or
+                f'char ft{fighter.code}_Init_DataName[] = "ftData{fighter.symbol}";' not in fighter_source):
+            raise ValueError(f'{fighter.name} archive names changed in original source')
     costume_initializer = ftdata_text[
         ftdata_text.index('CostumeListsForeachCharacter[Ft_Kind_Max] = {'):]
     costume_initializer = costume_initializer[:costume_initializer.index('};')]
@@ -651,7 +645,7 @@ def main():
             file.write(f'#line {line} "{source}"\n{body}\n')
     scene_course = out / 'scene_course.c'
     course_host = str((HERE / 'course.c').relative_to(ROOT))
-    course_stage_sources = ['src/melee/gr/grtpichu.c', 'src/melee/gr/grtmario.c']
+    course_stage_sources = [course.source for course in COURSES.values()]
     scene_course.write_text(
         '#include <melee/gr/ground.h>\n#include <melee/gr/grdatfiles.h>\n'
         '#include <melee/gr/granime.h>\n#include <melee/gr/grmaterial.h>\n'
@@ -669,8 +663,9 @@ def main():
         '#include <sysdolphin/baselib/id.h>\n#include <sysdolphin/baselib/memory.h>\n'
         '#include <sysdolphin/baselib/random.h>\n#include <sysdolphin/baselib/debug.h>\n'
         ''
-        'extern StageData grTPc_StageData,grTMr_StageData;\n'
-        'static StageData* stage_datas[64] = {[Gr_Kind_TPichu]=&grTPc_StageData,[Gr_Kind_TMario]=&grTMr_StageData};\n'
+        + ''.join(f'extern StageData {course.stage_data};\n' for course in COURSES.values())
+        + 'static StageData* stage_datas[64] = {'
+        + ','.join(f'[{course.stage}]=&{course.stage_data}' for course in COURSES.values()) + '};\n'
         'static u8 ground_disable_storage[64];\n'
         'static u8* Ground_804D6950=ground_disable_storage;\n'
         'static s16 Ground_804D6954;\nstatic const int Gr_CObj_Max=4;\n'
@@ -688,7 +683,7 @@ def main():
         'static void Ground_801C466C(void){if(stage_info.grkind!=native_setup.stage)native_fail("unsupported stage light output");}\n'
         'void native_course_callback_prepare(void){\n'
         ' StageCallbacks* cb=&stage_datas[native_setup.stage]->callbacks[2];\n'
-        ' if(cb->x10.flags!=0xC0000000u)native_fail("Pichu stage callback flags changed");\n'
+        ' if(cb->x10.flags!=0xC0000000u)native_fail("course stage callback flags changed");\n'
         ' cb->x10.flags=0;cb->x10.x0.flags_b0=true;cb->x10.x0.flags_b1=true;\n'
         '}\nvoid native_course_source_prepare(void){zeroBuffer();native_course_callback_prepare();}\n')
     course_extract = [
@@ -855,6 +850,28 @@ def main():
                    'u64 native_startup_tick_period_value(void){return lb_804329F0.x38;}\n')
         file.write('s32 tyDisplay_8031C454(s32 id){Toy_803124BC();if(id==-1)return -1;native_fail("unsupported nonempty trophy display graph");}\n')
     item_sources += [auxiliary_host,str(auxiliary_helper),'src/melee/gr/grdynamicattr.c']
+    # Each fighter's archive, costume and motion-archive names, from whichever
+    # original unit defines its costume string table.
+    fighter_strings = {}
+    for fighter in FIGHTERS.values():
+        prefix = f'ft{fighter.code}_'
+        unit = next(path for path in fighter_units(fighter)
+                    if f'Fighter_CostumeStrings {prefix}Init_CostumeStrings[] = {{' in path.read_text())
+        unit_text = unit.read_text()
+        start = unit_text.index(f'Fighter_CostumeStrings {prefix}Init_CostumeStrings[] = {{')
+        table = unit_text[start:unit_text.index('};', start) + 2]
+        chars = re.findall(rf'^char {prefix}\w+\[\] = "[^"]+";$', unit_text, flags=re.M)
+        if not any(f'{prefix}Init_AnimDatFilename[]' in c for c in chars):
+            raise ValueError(f'{fighter.name} motion archive filename missing in source')
+        fighter_strings[fighter.name] = ('\n'.join(chars) + '\n' + table + '\n',
+                                         table.count('{') - 1, unit)
+    for declaration, symbol in (('Fighter_CostumeStrings* ftData_803C2360[Ft_Kind_Max] = {', 'Init_CostumeStrings'),
+                                ('char* ftData_803C23E4[Ft_Kind_Max] = {', 'Init_AnimDatFilename'),
+                                ('MotionState* ftData_CharacterStateTables[Ft_Kind_Max] = {', 'Init_MotionStateTable')):
+        for fighter in FIGHTERS.values():
+            if _original_row(ftdata_text, declaration, fighter.kind) != f'ft{fighter.code}_{symbol}':
+                raise ValueError(f'{fighter.name} {declaration.split("[")[0]} mapping changed in source')
+    fighter_costume_counts = [(f.name, f.kind, fighter_strings[f.name][1]) for f in FIGHTERS.values()]
     scene_ftdata.write_text(
         '#include <string.h>\n'
         '#include <melee/ft/ftdata.h>\n'
@@ -883,13 +900,11 @@ def main():
         + 'int ft_8045996C[Ft_Kind_Max];\n'
         + 'extern StaticPlayer player_slots[Gm_Player_NumMax];\n'
         + 'struct StringPair { char* a; char* b; };\n'
-        + 'static char mario_dat_filename[] = "PlMr.dat";\n'
-        + 'static char mario_data_name[] = "ftDataMario";\n'
-        + 'static char pichu_dat_filename[] = "PlPc.dat";\n'
-        + 'static char pichu_data_name[] = "ftDataPichu";\n'
+        + ''.join(f'extern char ft{f.code}_Init_DatFilename[], ft{f.code}_Init_DataName[];\n'
+                  for f in FIGHTERS.values())
         + 'struct StringPair ftData_803C1F40[Ft_Kind_Max] = {\n'
-        + '  [Ft_Kind_Pichu] = { pichu_dat_filename, pichu_data_name },\n'
-        + '  [Ft_Kind_Mario] = { mario_dat_filename, mario_data_name },\n'
+        + ''.join(f'  [{f.kind}] = {{ ft{f.code}_Init_DatFilename, ft{f.code}_Init_DataName }},\n'
+                  for f in FIGHTERS.values())
         + '};\n')
     with scene_ftdata.open('a') as file:
         for name in ('ftData_Table_Unk0', 'ftData_UnkIntPairs'):
@@ -928,9 +943,10 @@ def main():
                    'native_fail("costume table reset failed");\n'
                    '    }\n'
                    '  }\n'
-                   '  if (CostumeListsForeachCharacter[Ft_Kind_Pichu].'
-                   'numCostumes != 4) native_fail("Pichu costume count changed");\n'
-                   '}\n')
+                   + ''.join(f'  if (CostumeListsForeachCharacter[{kind}].numCostumes != {count}) '
+                             f'native_fail("{name} costume count changed");\n'
+                             for name, kind, count in fighter_costume_counts)
+                   + '}\n')
         file.write('void native_ftdata_reset_selftest(void) {\n'
                    '  for (int i = 0; i < Ft_Kind_Max; ++i) {\n'
                    '    gFtDataList[i] = (ftData*) &gFtDataList[i];\n'
@@ -960,55 +976,19 @@ def main():
         file.write(f'#line {init_line} "{ftdata_source}"\n{init_body}\n')
         load_body, load_line = definition(ftdata_text, 'ftData_8008572C')
         file.write(f'#line {load_line} "{ftdata_source}"\n{load_body}\n')
-        costume_defs = re.findall(
-            r'^char ftPc_Init_803D[0-9A-Fa-f]+\[\] = "[^"]+";$',
-            pichu_source, flags=re.M)
-        if len(costume_defs) != 12:
-            raise ValueError('Pichu costume archive names changed in source')
-        file.write('\n'.join(costume_defs) + '\n')
-        costume_start = pichu_source.index(
-            'Fighter_CostumeStrings ftPc_Init_CostumeStrings[] = {')
-        costume_end = pichu_source.index('};', costume_start) + 2
-        file.write(pichu_source[costume_start:costume_end] + '\n')
-        mario_strings=(ROOT/'src/melee/ft/kinds/ftMario/ftmariostrings.c').read_text()
-        mario_strings=re.sub(r'^.*UnkCostumeStruct ftMr_CostumeList\[5\];', '', mario_strings, flags=re.M)
-        mario_strings=mario_strings.replace('#include "ftmariostrings.h"','#include <melee/ft/kinds/ftMario/ftmariostrings.h>')
-        file.write(mario_strings+'\n')
-        costume_table = ftdata_text[ftdata_text.index(
-            'Fighter_CostumeStrings* ftData_803C2360[Ft_Kind_Max] = {'):]
-        costume_table = costume_table[:costume_table.index('};')]
-        costume_rows = re.findall(r'\b(ft[A-Za-z0-9]+_Init_CostumeStrings|NULL)\s*,',
-                                  costume_table)
-        if (len(costume_rows) != 33 or
-                costume_rows[23] != 'ftPc_Init_CostumeStrings'):
-            raise ValueError('Pichu costume mapping changed in source')
+        for fighter in FIGHTERS.values():
+            strings, _, _ = fighter_strings[fighter.name]
+            file.write(strings)
         file.write('Fighter_CostumeStrings* ftData_803C2360[Ft_Kind_Max] = {\n'
-                   '  [Ft_Kind_Pichu] = ftPc_Init_CostumeStrings,\n'
-                   '  [Ft_Kind_Mario] = ftMr_Init_CostumeStrings,\n'
-                   '};\n')
+                   + ''.join(f'  [{f.kind}] = ft{f.code}_Init_CostumeStrings,\n' for f in FIGHTERS.values())
+                   + '};\n')
         costume_body, costume_line = definition(ftdata_text,
                                                 'ftData_80085820')
         file.write(f'#line {costume_line} "{ftdata_source}"\n'
                    f'{costume_body}\n')
-        anim_table_start = ftdata_text.index(
-            'char* ftData_803C23E4[Ft_Kind_Max] = {')
-        anim_table = ftdata_text[anim_table_start:
-                                 ftdata_text.index('};', anim_table_start)]
-        anim_names = re.findall(
-            r'\b(ft[A-Za-z0-9]+_Init_AnimDatFilename|NULL)\s*,',
-            anim_table)
-        if len(anim_names) != 33 or anim_names[23] != 'ftPc_Init_AnimDatFilename':
-            raise ValueError('Pichu motion archive mapping changed in source')
-        anim_name = re.search(
-            r'^char ftPc_Init_AnimDatFilename\[\] = "PlPcAJ\.dat";$',
-            pichu_source, flags=re.M)
-        if not anim_name:
-            raise ValueError('Pichu motion archive filename changed in source')
-        file.write(anim_name.group() + '\n'
-                   'char* ftData_803C23E4[Ft_Kind_Max] = {\n'
-                   '  [Ft_Kind_Pichu] = ftPc_Init_AnimDatFilename,\n'
-                   '  [Ft_Kind_Mario] = ftMr_Init_AnimDatFilename,\n'
-                   '};\n')
+        file.write('char* ftData_803C23E4[Ft_Kind_Max] = {\n'
+                   + ''.join(f'  [{f.kind}] = ft{f.code}_Init_AnimDatFilename,\n' for f in FIGHTERS.values())
+                   + '};\n')
         for name in ('ftData_80085A14', 'ftData_80085B10'):
             motion_body, motion_line = definition(ftdata_text, name)
             file.write(f'#line {motion_line} "{ftdata_source}"\n'
@@ -1028,7 +1008,7 @@ def main():
                    '      fp->pad_port != player->pad_port || '
                    'fp->sub_color != player->sub_color ||\n'
                    '      fp->team != player->team)\n'
-                   '    native_fail("Pichu fighter getters disagree '
+                   '    native_fail("fighter getters disagree '
                    'with original player state");\n'
                    '  if (fp->kind != native_setup.fighter || '
                    'fp->ft_data != gFtDataList[native_setup.fighter] ||\n'
@@ -1038,8 +1018,8 @@ def main():
                    'sizeof(fp->x294_itPickup)) ||\n'
                    '      memcmp(&fp->x2C4, fp->ft_data->x50, '
                    'sizeof(fp->x2C4)))\n'
-                   '    native_fail("Pichu fighter attribute copy disagrees '
-                   'with PlPc");\n'
+                   '    native_fail("fighter attribute copy disagrees '
+                   'with its archive");\n'
                    '}\n')
         effect_start = ftdata_text.index(
             'u8 ftData_UnkBytePerCharacter[Ft_Kind_Max] = {')
@@ -1051,12 +1031,10 @@ def main():
             ('src/melee/ft/ftmotionstates.c',
              'MotionState ftData_MotionStateList[ftCo_MS_Count] = {',
              'melee/ft'),
-            ('src/melee/ft/kinds/ftPichu/ftpichu.c',
-             'MotionState ftPc_Init_MotionStateTable[ftPk_MS_SelfCount] = {',
-             'melee/ft/kinds/ftPichu'),
-            ('src/melee/ft/kinds/ftMario/ftmario.c',
-             'MotionState ftMr_Init_MotionStateTable[ftMr_MS_SelfCount] = {',
-             'melee/ft/kinds/ftMario')]:
+            *((f.source, re.search(rf'MotionState {f.motion_table}\[\w+\] = {{',
+                                   (ROOT / f.source).read_text()).group(),
+               str(Path(f.source).parent.relative_to('src')))
+              for f in FIGHTERS.values())]:
             source_text = (ROOT / source).read_text()
             start = source_text.index(declaration)
             end = source_text.index('\n};', start) + 3
@@ -1067,18 +1045,9 @@ def main():
                             match.group(1) + '>', prefix, flags=re.M)
             file.write(prefix + f'#line {source_text[:start].count(chr(10)) + 1} '
                        f'"{source}"\n' + source_text[start:end] + '\n')
-        character_table = ftdata_text[ftdata_text.index(
-            'MotionState* ftData_CharacterStateTables[Ft_Kind_Max] = {'):]
-        character_table = character_table[:character_table.index('};')]
-        character_rows = re.findall(r'\b(ft[A-Za-z0-9]+_Init_MotionStateTable|NULL)\s*,',
-                                    character_table)
-        if (len(character_rows) != 33 or
-                character_rows[23] != 'ftPc_Init_MotionStateTable'):
-            raise ValueError('Pichu action table mapping changed in source')
         file.write('MotionState* ftData_CharacterStateTables[Ft_Kind_Max] = {\n'
-                   '  [Ft_Kind_Pichu] = ftPc_Init_MotionStateTable,\n'
-                   '  [Ft_Kind_Mario] = ftMr_Init_MotionStateTable,\n'
-                   '};\n')
+                   + ''.join(f'  [{f.kind}] = {f.motion_table},\n' for f in FIGHTERS.values())
+                   + '};\n')
     color_source = 'src/melee/ft/ftcolanim.c'
     hammer_source = 'src/melee/ft/kinds/ftCommon/ftCo_HammerWait.c'
     overlay_source = 'src/melee/lb/lb_013B.c'
@@ -1087,9 +1056,7 @@ def main():
                             '#include <melee/ft/ftdata.h>\n'
                             '#include <melee/ft/ftcolanim.h>\n'
                             '#include <melee/ft/kinds/ftCommon/ftCo_HammerWait.h>\n'
-                            '#include <melee/lb/types.h>\n'
-                            'HSD_GObjEvent ftData_UnkMotionStates4[Ft_Kind_Max] = '
-                            '{ [Ft_Kind_Pichu] = NULL };\n')
+                            '#include <melee/lb/types.h>\n')
     with color_helper.open('a') as file:
         for source, name in [(overlay_source, 'lb_80014498'),
                              (hammer_source, 'ftCo_800C53E4')]:
@@ -1169,45 +1136,6 @@ def main():
                                             'ifMagnify_802FB6E8')
     with magnify_helper.open('a') as file:
         file.write(f'#line {magnify_line} "{magnify_source}"\n{magnify_body}\n')
-    callback_table_source = 'src/melee/ft/ftdata.c'
-    callback_table_text = (ROOT / callback_table_source).read_text()
-    callback_table = callback_table_text.split(
-        'HSD_GObjEvent ftData_UnkMotionStates3[Ft_Kind_Max] = {', 1)[1].split('};', 1)[0]
-    if callback_table.count('NULL') < 24 or callback_table.split(',')[23].strip() != 'NULL':
-        raise ValueError('Pichu motion-state callback table changed')
-    callback_table_helper = out / 'transition_callback_table.c'
-    special_table = callback_table_text.split(
-        'HSD_GObjEvent ftData_SpecialS[Ft_Kind_Max] = {', 1)[1].split('};', 1)[0]
-    special_hi_table = callback_table_text.split(
-        'HSD_GObjEvent ftData_SpecialHi[Ft_Kind_Max] = {', 1)[1].split('};', 1)[0]
-    special_n_table = callback_table_text.split(
-        'HSD_GObjEvent ftData_SpecialN[Ft_Kind_Max] = {', 1)[1].split('};', 1)[0]
-    special_lw_table = callback_table_text.split(
-        'HSD_GObjEvent ftData_SpecialLw[Ft_Kind_Max] = {', 1)[1].split('};', 1)[0]
-    if special_table.split(',')[23].strip() != 'ftPk_SpecialS_Enter':
-        raise ValueError('Pichu SpecialS callback table changed')
-    if special_hi_table.split(',')[23].strip() != 'ftPk_SpecialHi_Enter':
-        raise ValueError('Pichu SpecialHi callback table changed')
-    if special_n_table.split(',')[23].strip() != 'ftPk_SpecialN_Enter':
-        raise ValueError('Pichu SpecialN callback table changed')
-    if special_lw_table.split(',')[23].strip() != 'ftPk_SpecialLw_Enter':
-        raise ValueError('Pichu SpecialLw callback table changed')
-    callback_table_helper.write_text('#include <melee/ft/types.h>\n'
-                                     '#include <sysdolphin/baselib/gobj.h>\n'
-                                     '/* Source table has NULL at Pichu index 23. */\n'
-                                     'HSD_GObjEvent ftData_UnkMotionStates3[Ft_Kind_Max];\n'
-                                     'void ftPk_SpecialS_Enter(Fighter_GObj*);\n'
-                                     'void ftPk_SpecialHi_Enter(Fighter_GObj*);\n'
-                                     'void ftPk_SpecialN_Enter(Fighter_GObj*);\n'
-                                     'void ftPk_SpecialLw_Enter(Fighter_GObj*);\n'
-                                     'HSD_GObjEvent ftData_SpecialS[Ft_Kind_Max] = '
-                                     '{ [Ft_Kind_Pichu] = ftPk_SpecialS_Enter };\n'
-                                     'HSD_GObjEvent ftData_SpecialHi[Ft_Kind_Max] = '
-                                     '{ [Ft_Kind_Pichu] = ftPk_SpecialHi_Enter };\n'
-                                     'HSD_GObjEvent ftData_SpecialN[Ft_Kind_Max] = '
-                                     '{ [Ft_Kind_Pichu] = ftPk_SpecialN_Enter };\n'
-                                     'HSD_GObjEvent ftData_SpecialLw[Ft_Kind_Max] = '
-                                     '{ [Ft_Kind_Pichu] = ftPk_SpecialLw_Enter };\n')
     callback_source = 'src/melee/ft/kinds/ftCommon/ftCo_Wait.c'
     callback_text = (ROOT / callback_source).read_text()
     callback_helper = out / 'wait_callback.c'
@@ -1603,6 +1531,10 @@ def main():
     rng_host.write_text(f'#line 1 "{rng_source}"\n'+rng_text)
     tick_sources,_=generate_tick(ROOT,out,scene_helper,mode_helper,scene_course,scene_stage)
     item_sources += tick_sources
+    from build_setup import generate_fighter_runtime, generate_fighter_tables
+    item_sources += [generate_fighter_runtime(out, ROOT),
+                     generate_fighter_tables(out, ROOT, 'fighter_air_special_tables')]
+    callback_table_helper = generate_fighter_tables(out, ROOT, 'fighter_callback_tables')
     gobj_source='src/sysdolphin/baselib/gobj.c'
     gobj_text=(ROOT/gobj_source).read_text()
     gobj_text=re.sub(r'#include "([^"]+)"',r'#include <sysdolphin/baselib/\1>',gobj_text)
@@ -1634,7 +1566,7 @@ def main():
                                         str(vector_helper),
                                         str(camera_helper),
                                         str(magnify_helper),
-                                        str(callback_table_helper),
+                                        callback_table_helper,
                                         str(move_helper),
                                         str(callback_helper), str(callback_extra),
                                         str(capture_helper),
@@ -1686,7 +1618,7 @@ def main():
 
     with ThreadPoolExecutor(max_workers=4) as pool:
         compiled = list(pool.map(compile_source, sources))
-    report = {'scope': 'bounded original Pichu scene, fighter, physics and target gameplay fixtures',
+    report = {'scope': 'original Target Test scene, fighter, physics and target gameplay',
               'revision': run(['git', 'rev-parse', 'HEAD'])['stdout'].strip(),
               'tree': __import__('build_identity').tree_identity(),
               'compiler': run([cc, '--version'])['stdout'].splitlines()[0],
@@ -1718,7 +1650,7 @@ def main():
                                      str(scene_ftdata), str(scene_motion_tables),
                                      str(scene_stage), str(scene_course), course_host, *course_stage_sources, scene_plco, *item_sources,
                                      str(command_helper), *command_units, str(callback_extra),
-                                     str(callback_table_helper))]
+                                     callback_table_helper)]
         transition_runtime = [obj for source, obj, _ in compiled
                               if source not in (parts_source, str(color_runtime),
                                                 str(scene_animation),

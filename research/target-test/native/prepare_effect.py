@@ -4,7 +4,7 @@ import struct
 from prepare_assets import Archive
 
 
-def convert_effect(root, target=False, *, fighter=None):
+def convert_effect(root, fighter=None):
     data=(root/'EfCoData.dat').read_bytes()
     arc=Archive(data)
     if arc.public('effCommonDataTable')!=0 or arc.pointer(0)!=1024 or arc.pointer(4)!=72704:
@@ -33,22 +33,22 @@ def convert_effect(root, target=False, *, fighter=None):
         raise ValueError('unsupported landing texture metadata')
     payload=b'BTTFX01\0'+struct.pack('<I',arc.size)+arc.span(0,arc.size)
     projectile_asset = None
-    if target:
-        projectile_asset=(root/'EfPkData.dat').read_bytes()
+    if fighter is not None:
+        from definitions import FIGHTER_RUNTIME
+        runtime = FIGHTER_RUNTIME[fighter]
+        projectile_asset=(root/runtime.effect_archive).read_bytes()
         projectile=Archive(projectile_asset)
-        if projectile.size!=109444 or projectile.public('effPikachuDataTable')!=0 or projectile.read(0,'2I')!=(128,1216) or projectile.read(128,'3I')!=(0x420007,7000,10):
-            raise ValueError('unsupported projectile effect roots/bank')
-        payload+=b'BTTFXPK1'+struct.pack('<I',projectile.size)+projectile.span(0,projectile.size)
-    if fighter == 'mario':
-        projectile_asset=(root/'EfMrData.dat').read_bytes()
-        projectile=Archive(projectile_asset)
-        if projectile.size!=77916 or projectile.public('effMarioDataTable')!=0 or projectile.read(0,'2I')!=(64,1792) or projectile.read(64,'3I')!=(0x420001,1000,14):
-            raise ValueError('unsupported Mario effect bank')
-        payload+=b'BTTFXMR1'+struct.pack('<I',projectile.size)+projectile.span(0,projectile.size)
+        roots=projectile.read(0,'2I')
+        # The native effect loader types one particle bank and one texture
+        # bank (effect_generic.inc); the bank word carries the bank number.
+        if projectile.public(runtime.effect_table)!=0 or roots[0]>=roots[1] or roots[1]>=projectile.size or \
+                projectile.read(roots[0],'I')[0]!=0x420000|runtime.effect_bank:
+            raise ValueError(f'unsupported {fighter} effect roots/bank')
+        payload+=runtime.effect_section.encode()+struct.pack('<I',projectile.size)+projectile.span(0,projectile.size)
     return payload,{'asset_sha256':hashlib.sha256(data).hexdigest(),'package_sha256':hashlib.sha256(payload).hexdigest(),
                     'generator':60,'descriptor_offset':10648,'script_offset':10708,'script_length':44,
                     'jump_generator':89,'jump_descriptor_offset':13864,'jump_script_sha256':hashlib.sha256(jump_script).hexdigest(),
                     'script_sha256':hashlib.sha256(script).hexdigest(),'hook_identity_offsets':entries,
                     'texture_header':[6,0,0,32,32,0,0],
                     'projectile_asset_sha256':hashlib.sha256(projectile_asset).hexdigest() if projectile_asset else None,
-                    'scope':'original landing/jump generator/particle RNG and lifetime; optional projectile bank7; texture/render output omitted'}
+                    'scope':'original landing/jump generator/particle RNG and lifetime; optional fighter effect bank; texture/render output omitted'}

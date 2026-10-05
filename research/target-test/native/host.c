@@ -123,7 +123,7 @@ void HSD_DObjAddAnimAll(HSD_DObj* dobj, HSD_MatAnim* matanim,
                         HSD_ShapeAnimDObj* shapeanimdobj)
 {
     /* Original dobj.c returns before reading either animation pointer when
-     * dobj is null; Pichu has a real material animation but no typed DObj. */
+     * dobj is null; the course stage has a material animation but no typed DObj. */
     if (dobj)
         native_fail("unsupported stage DObj animation");
     (void) matanim;

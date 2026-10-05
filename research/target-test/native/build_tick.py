@@ -148,11 +148,6 @@ void native_integrated_tick_run(unsigned samples){
     with fall.open('a') as f:
         for include in re.findall(r'^#include .+$',ftdata,re.M):
             f.write(re.sub(r'#include "([^"]+)"',r'#include <melee/ft/\1>',include)+'\n')
-        for suffix in ('Hi','Lw','S','N'):
-            table=re.search(r'HSD_GObjEvent ftData_SpecialAir'+suffix+r'\[Ft_Kind_Max\] = \{.*?\n\};',ftdata,re.S).group()
-            rows=[x.strip() for x in table.split('{',1)[1].split('}',1)[0].split(',') if x.strip()]
-            assert len(rows)==33 and rows[23]=='ftPk_SpecialAir'+suffix+'_Enter'
-            f.write(table+'\n')
     ledger.append('src/melee/ft/ftdata.c')
 
     attack_air=(root/'src/melee/ft/kinds/ftCommon/ftCo_AttackAir.c').read_text()
@@ -248,7 +243,7 @@ void native_integrated_tick_run(unsigned samples){
     text=text.replace('static struct lbl_8049F030_t {','static unsigned native_zako_updates,native_zako_iterations;\nstatic HSD_GObj* native_zako_gobj;\nstatic struct lbl_8049F030_t {',1)
     text=text.replace('        for (max_iter = 0xFF; max_iter > 0; max_iter--) {','        for (max_iter = 0xFF; max_iter > 0; max_iter--) {\n            ++native_zako_iterations;',1)
     text=text.replace('    grZakoGenerator_801CA8B4(0);','    ++native_zako_updates;\n    grZakoGenerator_801CA8B4(0);',1)
-    text=text.replace('    grZakoGenerator_Data* data = grZakoGenerator_801CA67C();','    if(arg0)native_fail("unsupported nonnull Pichu OnStart enemy descriptor");\n    grZakoGenerator_Data* data = grZakoGenerator_801CA67C();',1)
+    text=text.replace('    grZakoGenerator_Data* data = grZakoGenerator_801CA67C();','    if(arg0)native_fail("unsupported nonnull fighter OnStart enemy descriptor");\n    grZakoGenerator_Data* data = grZakoGenerator_801CA67C();',1)
     text=text.replace('    lbl_8049F030.x4 = data;\n    return gobj;','    lbl_8049F030.x4 = data;\n    native_zako_gobj=gobj;\n    return gobj;',1)
     text+=r"""
 #include <stdio.h>
@@ -261,8 +256,8 @@ void native_intro_emit(Fighter* fp){
     printf("\",\"texture_dirty\":%s,\"zako_live\":%s,\"zako_updates\":%u,\"zako_iterations\":%u",fp->x221E_b7?"true":"false",native_zako_gobj?"true":"false",native_zako_updates,native_zako_iterations);
     if(native_zako_gobj){
         grZakoGenerator_Data* d=lbl_8049F030.x4;
-        if(!d||lbl_8049F030.x0||!lbl_8049F030.xA_b0||lbl_8049F030.x8||native_zako_gobj->classifier!=2||native_zako_gobj->p_link!=4||native_zako_iterations!=native_zako_updates*81)native_fail("Pichu OnStart generator state changed");
-        for(unsigned i=0;i<81;++i)if(d->entries[i].x0!=(i<80?i+32:-1)||d->entries[i].x2||d->entries[i].x4)native_fail("Pichu OnStart generator entry changed");
+        if(!d||lbl_8049F030.x0||!lbl_8049F030.xA_b0||lbl_8049F030.x8||native_zako_gobj->classifier!=2||native_zako_gobj->p_link!=4||native_zako_iterations!=native_zako_updates*81)native_fail("fighter OnStart generator state changed");
+        for(unsigned i=0;i<81;++i)if(d->entries[i].x0!=(i<80?i+32:-1)||d->entries[i].x2||d->entries[i].x4)native_fail("fighter OnStart generator entry changed");
         printf(",\"zako_entry_count\":81,\"zako_first_id\":%d,\"zako_last_id\":%d,\"zako_sentinel\":%d,\"zako_empty_descriptor\":true,\"zako_enabled\":true,\"zako_cursor\":%d",d->entries[0].x0,d->entries[79].x0,d->entries[80].x0,lbl_8049F030.x8);
     }
     if(native_integrated_course){extern void native_controller_emit(void);native_controller_emit();}
@@ -281,8 +276,9 @@ void native_intro_emit(Fighter* fp){
     append(fall,'src/melee/ft/kinds/ftCommon/ftCo_TurnRun.c',('fn_800C9D40',))
     special_n=out/'startup_special_n.c'
     special_n.write_text('')
-    # Pikachu/Pichu neutral special compiles whole (whole_units.py).
-    append(special_n,'src/melee/ft/kinds/ftMario/ftmariospecialn.c',('ftMr_SpecialAirN_Enter','ftMr_SpecialAirN_Anim','ftMr_SpecialAirN_IASA','ftMr_SpecialAirN_Phys','ftMr_SpecialAirN_Coll','ftMr_SpecialN_ItemFireSpawn'))
+    from definitions import FIGHTER_RUNTIME
+    for runtime in FIGHTER_RUNTIME.values():
+        for source,names in runtime.extractions:append(special_n,source,names)
     append(out/'stage_wait_collision.c','src/melee/ft/ft_081B.c',('ft_800835B0','ft_80083F88','ft_80082708','ft_800844EC','ft_80081D0C'))
     append(out/'transition_player.c','src/melee/pl/player.c',('Player_UpdateJoystickCountByIndex','Player_SetHPByIndex'))
     controller=out/'startup_controller.c';controller.write_text('#include <sysdolphin/baselib/controller.h>\n#include <math.h>\n')
@@ -296,9 +292,14 @@ void native_intro_emit(Fighter* fp){
     from build_projectile import generate_projectile
     projectile_sources,projectile_ledger=generate_projectile(root,out,append)
     ledger+=projectile_ledger
-    from build_thunder import generate_thunder
-    thunder_sources,thunder_ledger=generate_thunder(root,out,append)
-    ledger+=thunder_ledger
+    # Registered fighters' own source-closure builders (FIGHTER_RUNTIME).
+    import importlib
+    fighter_builder_sources=[]
+    for runtime in FIGHTER_RUNTIME.values():
+        for builder in runtime.builders:
+            module,name=builder.split(':')
+            builder_sources,builder_ledger=getattr(importlib.import_module(module),name)(root,out,append)
+            fighter_builder_sources+=builder_sources;ledger+=builder_ledger
     from build_outcome import generate_outcome
     outcome_sources,outcome_ledger=generate_outcome(root,out,append,scene,ground)
     ledger+=outcome_ledger
@@ -307,4 +308,4 @@ void native_intro_emit(Fighter* fp){
     ledger+=fighter_ledger
     from build_walk import generate_walk
     generate_walk(root, out)
-    return fighter_sources+thunder_sources+outcome_sources+projectile_sources+landing_sources+[str(hud),str(special_n),str(controller),str(status),str(lb),str(overlay),str(spawns),str(fall),str(generator),'research/target-test/native/controller_native.c','research/target-test/native/controller_raw.c','research/target-test/native/status_native.c','research/target-test/native/hud_rng.c'],ledger+['src/melee/gr/grzakogenerator.c','src/melee/lb/lbspdisplay.c','research/target-test/native/status_native.c','research/target-test/native/build_tick.py','research/target-test/native/prepare_status.py','research/target-test/native/controller_native.c','research/target-test/native/controller_raw.c','research/target-test/native/hud_rng.c']
+    return fighter_sources+fighter_builder_sources+outcome_sources+projectile_sources+landing_sources+[str(hud),str(special_n),str(controller),str(status),str(lb),str(overlay),str(spawns),str(fall),str(generator),'research/target-test/native/controller_native.c','research/target-test/native/controller_raw.c','research/target-test/native/status_native.c','research/target-test/native/hud_rng.c'],ledger+['src/melee/gr/grzakogenerator.c','src/melee/lb/lbspdisplay.c','research/target-test/native/status_native.c','research/target-test/native/build_tick.py','research/target-test/native/prepare_status.py','research/target-test/native/controller_native.c','research/target-test/native/controller_raw.c','research/target-test/native/hud_rng.c']

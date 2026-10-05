@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Package Pichu Wait, neutral common fields and bounded target stage data."""
+"""Package a fighter's Wait, neutral common fields and bounded target stage data."""
 import argparse
 import hashlib
 import json
@@ -40,33 +40,33 @@ def convert_wait(root, fighter='pichu', *, integrated_stage=False):
     part_offset = character.pointer(part_slot)
     part_index, = character.read(part_offset + 0x10, 'B')
     if part_index >= metadata['joint_count']:
-        raise ValueError('Pichu character part index outside costume skeleton')
+        raise ValueError('fighter character part index outside costume skeleton')
     common = Archive((root / 'PlCo.dat').read_bytes())
     common_root = common.public('ftLoadCommonData')
     common_table = common.pointer(common_root + 16)
     part_table = common.pointer(common_table + definition.kind * 4)
     part_count, = common.read(part_table + 8, 'I')
     if part_count != metadata['joint_count']:
-        raise ValueError('Pichu common part count disagrees with skeleton')
+        raise ValueError('fighter common part count disagrees with skeleton')
     joint_to_part_offset = common.pointer(part_table)
     part_to_joint_offset = common.pointer(part_table + 4)
     joint_to_part = common.span(joint_to_part_offset, part_count)
     part_to_joint = common.span(part_to_joint_offset, 0x36)
     if any(x != 0xff and x >= 0x36 for x in joint_to_part) or any(
             x != 0xff and x >= part_count for x in part_to_joint):
-        raise ValueError('Pichu common part map outside bounds')
+        raise ValueError('fighter common part map outside bounds')
     required_parts = {'TransN': 1, 'XRotN': 2, 'YRotN': 3,
                       'HipN': 4, 'TransN2_and_literal_0x35': 0x35}
     required_bones = {name: part_to_joint[index]
                       for name, index in required_parts.items()}
     if any(index == 0xff or index >= part_count
            for index in required_bones.values()):
-        raise ValueError('Pichu required gameplay bone is unmapped')
+        raise ValueError('fighter required gameplay bone is unmapped')
     reserved_parts_table = common.pointer(common_root + 20)
-    reserved_pichu_slot = reserved_parts_table + definition.kind * 4
-    reserved_pichu_value, = common.read(reserved_pichu_slot, 'I')
-    if reserved_pichu_slot in common.relocations or reserved_pichu_value != 0:
-        raise ValueError('Pichu reserved part branch changed')
+    reserved_slot = reserved_parts_table + definition.kind * 4
+    reserved_value, = common.read(reserved_slot, 'I')
+    if reserved_slot in common.relocations or reserved_value != 0:
+        raise ValueError('fighter reserved part branch changed')
     common_data = common.pointer(common_root)
     common_pointer_offsets = [common.pointer(common_root + 4 * index)
                               for index in range(23)]
@@ -115,11 +115,11 @@ def convert_wait(root, fighter='pichu', *, integrated_stage=False):
         if anim_id == -1:
             break
         if anim_id not in (2, 3, 4) or not 0 < weight <= 100:
-            raise ValueError('unsupported Pichu Wait choice')
+            raise ValueError('unsupported fighter Wait choice')
     else:
         raise ValueError('Wait choice table has no bounded terminator')
     if len(choices) < 2 or choices[-1] != (-1, -1) or sum(weight for _, weight in choices[:-1]) != 100:
-        raise ValueError('invalid Pichu Wait choice weights')
+        raise ValueError('invalid fighter Wait choice weights')
     payload = MAGIC + payload[8:] + FOOTER + struct.pack('<I', len(choices))
     payload += b''.join(struct.pack('<ii', *choice) for choice in choices)
     idle_ids = tuple(anim_id for anim_id, _ in choices[:-1])
@@ -140,7 +140,7 @@ def convert_wait(root, fighter='pichu', *, integrated_stage=False):
         if (details['nodes'] != metadata['joint_count'] or
                 details['tree_type'] != 1 or details['tree_flags'] != 0 or
                 flags != definition.kind):
-            raise ValueError('unsupported Pichu Wait motion metadata')
+            raise ValueError('unsupported fighter Wait motion metadata')
         extra += struct.pack('<4I', anim_id, flags, int.from_bytes(blend, 'little'), len(motion))
         extra += motion
         motions.append({'id': anim_id, 'symbol': details['symbol'],
@@ -219,7 +219,7 @@ def convert_wait(root, fighter='pichu', *, integrated_stage=False):
     if (any(index < 0 or index >= metadata['joint_count']
            for index in ecb_fields[:6]) or not all(
                math.isfinite(value) and value >= 0 for value in ecb_fields[6:])):
-        raise ValueError('unsupported Pichu ECB joint descriptor')
+        raise ValueError('unsupported fighter ECB joint descriptor')
     extra += ECB_FOOTER + struct.pack('<6h4f', *ecb_fields)
     common_body = common.span(0, common.size)
     extra += PLCO_FOOTER + struct.pack('<II', common_root, common.size)
@@ -234,10 +234,10 @@ def convert_wait(root, fighter='pichu', *, integrated_stage=False):
         else:
             value, = character.read(slot, 'I')
             if value:
-                raise ValueError('unsupported non-pointer Pichu ftData root field')
+                raise ValueError('unsupported non-pointer fighter ftData root field')
             character_targets.append(0)
     if character_relocations != ((1 << 24) - 1) ^ (1 << 10):
-        raise ValueError('Pichu ftData pointer relocation set changed')
+        raise ValueError('fighter ftData pointer relocation set changed')
     for index, length in ((0, 0x184), (16, 0x30), (20, 8)):
         character.span(character_targets[index], length)
     character_body = character.span(0, character.size)
@@ -253,7 +253,7 @@ def convert_wait(root, fighter='pichu', *, integrated_stage=False):
     if (costume_joint != costume_offsets[0] or
             len(costume_offsets) != metadata['joint_count'] or
             costume.size > 0x100000):
-        raise ValueError('Pichu default costume roots or joint count changed')
+        raise ValueError('fighter default costume roots or joint count changed')
     display_refs = [(index, costume.pointer(offset + 16))
                     for index, offset in enumerate(costume_offsets)
                     if offset + 16 in costume.relocations]
@@ -273,13 +273,13 @@ def convert_wait(root, fighter='pichu', *, integrated_stage=False):
         if record in character.relocations:
             character.string(character.pointer(record))
         elif symbol_offset:
-            raise ValueError('nonrelocated Pichu motion symbol')
+            raise ValueError('nonrelocated fighter motion symbol')
         if record + 12 not in character.relocations or not script_offset or loaded:
-            raise ValueError('Pichu motion script or loaded pointer changed')
+            raise ValueError('fighter motion script or loaded pointer changed')
         character.pointer(record + 12)
         if length:
             if length > 0x8000 or offset + length > len(motion_archive):
-                raise ValueError('Pichu motion segment outside PlPcAJ')
+                raise ValueError('fighter motion segment outside its AJ archive')
             nonzero_motion_rows += 1
     if not nonzero_motion_rows or len(motion_archive) > 8 * 1024 * 1024:
         raise ValueError('unsupported motion table/archive bounds')
@@ -287,8 +287,8 @@ def convert_wait(root, fighter='pichu', *, integrated_stage=False):
     extra += motion_archive
     payload += extra + struct.pack('<I', len(extra))
     metadata = {**metadata,
-                'scope': 'Pichu Wait motions/commands, neutral stage data, and '
-                         'source-backed PlCo/PlPc/PlPcNr/PlPcAJ archive bodies '
+                'scope': f'{definition.symbol} Wait motions/commands, neutral stage data, and '
+                         f'source-backed PlCo/Pl{definition.code}/Pl{definition.code}Nr/Pl{definition.code}AJ archive bodies '
                          'for typed scene host loading',
                 'wait_choices': {'source_offset': table, 'entries': choices},
                 'wait_motions': motions,
@@ -347,9 +347,9 @@ def convert_wait(root, fighter='pichu', *, integrated_stage=False):
                                   'slots 1-22 asset-backed opaque data until used',
                 },
                 'character_archive_table': {
-                    'asset': 'PlPc.dat',
+                    'asset': f'Pl{definition.code}.dat',
                     'asset_sha256': hashlib.sha256(character.data).hexdigest(),
-                    'public_symbol': 'ftDataPichu',
+                    'public_symbol': f'ftData{definition.symbol}',
                     'public_offset': root_offset,
                     'relocation_mask': character_relocations,
                     'target_offsets': character_targets,
@@ -401,7 +401,7 @@ def convert_wait(root, fighter='pichu', *, integrated_stage=False):
                     'joint_to_part_sha256': hashlib.sha256(joint_to_part).hexdigest(),
                     'part_to_joint_sha256': hashlib.sha256(part_to_joint).hexdigest(),
                     'required_bones': required_bones,
-                    'reserved_part_slot': reserved_pichu_slot,
+                    'reserved_part_slot': reserved_slot,
                     'reserved_part_slot_relocated': False,
                     'reserved_part_slot_value': 0,
                 },
@@ -421,7 +421,7 @@ def main():
         args.output.with_suffix('.json').write_text(json.dumps(metadata, indent=2) + '\n')
     except (OSError, ValueError, struct.error) as error:
         parser.exit(2, f'Wait conversion failed: {error}\n')
-    print(f"Pichu Wait choices: {metadata['wait_choices']['entries']}")
+    print(f"Wait choices: {metadata['wait_choices']['entries']}")
 
 
 if __name__ == '__main__':

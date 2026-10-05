@@ -28,7 +28,7 @@ def main():
     parser.add_argument('--asset-root',type=Path,required=True)
     parser.add_argument('--report',type=Path)
     args=parser.parse_args();root=Path(__file__).resolve().parents[3]
-    payload,metadata=convert_wait(args.asset_root);status,timing=convert_status(args.asset_root,failure=True);effect,fx_metadata=convert_effect(args.asset_root,target=True)
+    payload,metadata=convert_wait(args.asset_root);status,timing=convert_status(args.asset_root,failure=True);effect,fx_metadata=convert_effect(args.asset_root, fighter='pichu')
     refs=[CAPTURE_ROOT/run/'result.json' for run in ('transition-01','stable-neutral-01')]
     pins=['074ef9ff3a5caf3dea1999dcfa090138c3f46298b58c664fe13f813d5fdd95a4','527d380f1e0e260de587c0d93dd8c7522f72b83c37d4760ef0c9092403e889ec']
     for path,pin in zip(refs,pins): assert digest(path)==pin

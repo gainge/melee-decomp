@@ -52,7 +52,7 @@ def main():
     root = Path(__file__).resolve().parents[3]
     payload, metadata = convert_wait(args.asset_root)
     status, timing = convert_status(args.asset_root, failure=True)
-    effect, _ = convert_effect(args.asset_root, target=True)
+    effect, _ = convert_effect(args.asset_root, fighter='pichu')
     layout = status_layout(status)
     reference = root/'research/target-test/experiments/pichu-initialization.json'
     captures = json.loads(reference.read_text())['runs']

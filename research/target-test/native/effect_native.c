@@ -2,6 +2,7 @@
 #include "host.h"
 #include "package.h"
 #include "runtime_setup.h"
+#include "native_fighter.h"
 #include <melee/ft/forward.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -40,8 +41,7 @@ void native_landing_effect_prepare(const char* path)
     psInitAppSRT(0,sizeof(HSD_psAppSRT));
     /* Course and DTM runs type whole effect banks (effect_generic.inc). */
     native_effect_bank(0,effect_body,1316768);
-    if(native_setup.fighter==Ft_Kind_Pichu)native_effect_section(f,"BTTFXPK1",7);
-    else if(native_setup.fighter==Ft_Kind_Mario)native_effect_section(f,"BTTFXMR1",1);
+    native_effect_section(f,native_fighter()->effect_section,native_fighter()->effect_bank);
     if(fgetc(f)!=EOF)native_fail("invalid effect package size");fclose(f);
     HSD_ObjAllocInit(&efLib_AllocData,sizeof(EF_Effect),4);
     HSD_JObjSetDPtclCallback(efLib_Cb_DPtcl);

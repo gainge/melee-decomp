@@ -1,7 +1,26 @@
-"""Original source closure for Pichu's supported Thunder Jolt projectile."""
+"""Original source closure for the registered fighters' supported articles."""
 from pathlib import Path
 import re
 from sdk_math import definition
+from definitions import FIGHTER_RUNTIME
+
+
+def _articles():
+    return [article for runtime in FIGHTER_RUNTIME.values()
+            for article in runtime.articles if article.item_source]
+
+
+def _item_kinds(root):
+    """ItemKind enumerator values, in declaration order from it/forward.h."""
+    text = (root / 'src/melee/it/forward.h').read_text()
+    body = re.sub(r'//[^\n]*|/\*.*?\*/', '', text[text.index('typedef enum ItemKind {'):], flags=re.S)
+    body = body[body.index('{') + 1:body.index('}')]
+    names = [entry.strip() for entry in body.split(',') if entry.strip()]
+    # Trailing range markers alias earlier enumerators.
+    names = names[:next((i for i, name in enumerate(names) if '=' in name), len(names))]
+    if any(not re.fullmatch(r'It_\w+', name) for name in names):
+        raise ValueError('ItemKind enumeration layout changed')
+    return {name: value for value, name in enumerate(names)}
 
 
 def generate_projectile(root, out, append):
@@ -9,8 +28,8 @@ def generate_projectile(root, out, append):
     ledger = ['research/target-test/native/build_projectile.py',
               'research/target-test/native/projectile_native.c',
               'research/target-test/native/projectile_native.h',
-              'research/target-test/native/projectile_linked.c',
-              'research/target-test/native/projectile_thunder.c',
+              *(f'research/target-test/native/{module}' for runtime in FIGHTER_RUNTIME.values()
+                for module in runtime.modules),
               'src/melee/it/it_3F14.c']
     # The decompiled SDK cleanup body combines separately declared guest BSS
     # symbols into one artificial aggregate. Original DOL hsd_8039D0A0 reads
@@ -30,8 +49,9 @@ def generate_projectile(root, out, append):
                              .replace('data->alloc_data', 'hsd_804D0F60.alloc_data')
     particle.write_text(particle_text.replace(cleanup, transported))
     ledger.append('src/sysdolphin/baselib/particle.c')
-    for name in ('itpikachutjoltground', 'itpikachutjoltair', 'itpikachuthunder', 'itmariofireball'):
-        source = f'src/melee/it/kinds/{name}.c'
+    for article in _articles():
+        source = article.item_source
+        name = Path(source).stem
         text = (root / source).read_text()
         text = re.sub(r'#include "([^"]+)"',
                       r'#include <melee/it/kinds/\1>', text)
@@ -46,39 +66,31 @@ def generate_projectile(root, out, append):
         ledger.append(source)
 
     helper = out / 'projectile_helpers.c'
-    helper.write_text('#include <melee/it/kinds/itmariofireball.h>\n#include <melee/it/kinds/types.h>\n'
+    helper.write_text('#include <melee/it/kinds/types.h>\n'
                       '#include <melee/it/it_3F2F.h>\n'
                       '#include <melee/it/itdraw.h>\n'
-                      '#include <melee/it/kinds/itpikachutjoltground.h>\n'
-                      '#include <melee/it/kinds/itpikachutjoltair.h>\n'
-                      '#include <melee/it/kinds/itpikachuthunder.h>\n'
-                      'extern int ft_8045996C[Ft_Kind_Max];\n'
+                      + ''.join(f'#include <melee/it/kinds/{Path(a.item_source).stem}.h>\n' for a in _articles())
+                      + 'extern int ft_8045996C[Ft_Kind_Max];\n'
                       'static int db_ShowItemCollisionBubbles;\n')
     source = 'src/melee/it/it_3F2F.c'
     text = (root / source).read_text()
     gfx = text[text.index('struct sdata_ItemGXLink it_803F2F28[118] = {'):
                text.index('struct ItemLogicTable it_803F3100[')]
     callbacks = re.findall(r'\bit_\w+\b', gfx)[1:]
-    if len(callbacks) != 118 or callbacks[48] != 'it_8026EECC' or \
-            callbacks[49] != 'it_8026EECC':
-        raise ValueError('Pichu projectile GX table identity changed')
-    rows = []
-    for label in ('Pichu tjolt ground', 'Pichu tjolt air', 'Pichu thunder', 'Mario fireball'):
-        marker = text.index('// ' + label)
+    kinds = _item_kinds(root)
+    if len(callbacks) != 118:
+        raise ValueError('item GX table identity changed')
+    gx_rows, logic_rows = [], []
+    for article in _articles():
+        index = f'{article.item_kind}-It_Kind_Kuriboh'
+        gx_rows.append(f' [{index}]={{{callbacks[kinds[article.item_kind] - kinds["It_Kind_Kuriboh"]]}}},\n')
+        marker = text.index('// ' + article.item_label)
         start = text.rfind('    {', 0, marker)
         end = text.index('    },', marker) + len('    },')
-        rows.append(text[start:end].strip().rstrip(','))
+        logic_rows.append(f' [{index}]=' + text[start:end].strip().rstrip(',') + ',\n')
     with helper.open('a') as file:
-        file.write('struct sdata_ItemGXLink it_803F2F28[118] = {\n'
-                   ' [It_Kind_Mario_Fire-It_Kind_Kuriboh]={it_8026EECC},\n'
-                   ' [It_Kind_Pichu_TJolt_Ground-It_Kind_Kuriboh]={it_8026EECC},\n'
-                   ' [It_Kind_Pichu_TJolt_Air-It_Kind_Kuriboh]={it_8026EECC},\n'
-                   ' [It_Kind_Pichu_Thunder-It_Kind_Kuriboh]={it_8026EECC},\n};\n'
-                   'struct ItemLogicTable it_803F3100[118] = {\n'
-                   ' [It_Kind_Pichu_TJolt_Ground-It_Kind_Kuriboh]=' + rows[0] + ',\n'
-                   ' [It_Kind_Pichu_TJolt_Air-It_Kind_Kuriboh]=' + rows[1] + ',\n'
-                   ' [It_Kind_Pichu_Thunder-It_Kind_Kuriboh]=' + rows[2] + ',\n'
-                   ' [It_Kind_Mario_Fire-It_Kind_Kuriboh]=' + rows[3] + ',\n};\n')
+        file.write('struct sdata_ItemGXLink it_803F2F28[118] = {\n' + ''.join(gx_rows) + '};\n'
+                   'struct ItemLogicTable it_803F3100[118] = {\n' + ''.join(logic_rows) + '};\n')
     ledger.append(source)
     append(helper, 'src/melee/it/it_26B1.c',
            ('it_8026B3A8', 'it_8026B894', 'it_8026BB68', 'it_8026B6C8', 'itGetKind'))
@@ -132,6 +144,6 @@ def generate_projectile(root, out, append):
                    'src/melee/lb/lbaudio_ax.c',
                    'src/melee/pl/pltrick.c', 'src/melee/pl/plbonuslib.c'))
     sources.extend((str(helper), str(collision), 'research/target-test/native/projectile_native.c',
-                    'research/target-test/native/projectile_linked.c',
-                    'research/target-test/native/projectile_thunder.c','research/target-test/native/projectile_mario.c'))
+                    *(f'research/target-test/native/{module}' for runtime in FIGHTER_RUNTIME.values()
+                      for module in runtime.modules)))
     return sources, ledger

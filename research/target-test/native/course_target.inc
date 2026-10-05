@@ -133,13 +133,12 @@ void native_projectile_collision_record(int kind,void* source,
     if(kind==1 && !native_integrated_course)return;
     if(!source||!target||target->kind!=It_Kind_Mato)
         native_fail("unsupported target item damage observation");
-    /* Later linked Air and Thunder have no captured hit/contact payload. The
-     * original Mato callback independently observes identity and count changes.
-     * Both articles are supported by the original Item-item damage path. Do
-     * not read their capsule geometry merely to produce diagnostics. */
-    if(kind==2 && native_integrated_course &&
-       (((Item*)source)->kind==It_Kind_Pichu_Thunder ||
-        ((Item*)source)->kind==It_Kind_Pichu_TJolt_Air))return;
+    /* Articles observed by state only have no captured hit/contact payload.
+     * The original Mato callback independently observes identity and count
+     * changes, and the original Item-item damage path supports them. Do not
+     * read their capsule geometry merely to produce diagnostics. */
+    const NativeArticle* article=kind==2?native_article_for_item(((Item*)source)->kind):NULL;
+    if(article&&article->observe!=NATIVE_OBSERVE_FULL&&article->observe!=NATIVE_OBSERVE_NONE)return;
     int hit_index=-1,hurt_index=-1,slot=-1;
     for(unsigned i=0;i<target->xAC8_hurtboxNum;++i)if(hurt==&target->xACC_itemHurtbox[i])hurt_index=i;
     for(unsigned i=199;i<209;++i)if(target->xDD4_itemVar.mato.x0==stage_info.x280[i])slot=i;
@@ -154,7 +153,7 @@ void native_projectile_collision_record(int kind,void* source,
         fighter_collisions[fighter_collision_count++]=(NativeProjectileCollision){fp->motion_id,target->x1C,slot,hit_index,hurt_index,target->xCA0,hit->damage,true,hit->x4C,hit->x58,hit->hurt_coll_pos,hit->coll_distance};
     }else{
         Item* ip=source;
-        if(ip->kind!=It_Kind_Pichu_TJolt_Ground&&ip->kind!=It_Kind_Mario_Fire)native_fail("unsupported target item damage observation");
+        if(!article||article->observe!=NATIVE_OBSERVE_FULL)native_fail("unsupported target item damage observation");
         for(unsigned i=0;i<4;++i)if(hit==&ip->x5D4_hitboxes[i].hit)hit_index=i;
         if(hit_index<0||hurt_index<0||slot<0)native_fail("native collision observation identity missing");
         if(collision_count==ARRAY_SIZE(collisions))native_fail("native collision observation overflow");
@@ -254,20 +253,19 @@ void native_projectile_emit(void)
     printf(",\"items\":[");unsigned item_count=0;
     for(HSD_GObj* g=HSD_GObjPLinkHead[HSD_GOBJ_PLINK_ITEM];g;g=g->next){
         Item* ip=g->user_data;
-        if(!ip||(ip->kind!=It_Kind_Mato&&ip->kind!=It_Kind_Mario_Fire&&ip->kind!=It_Kind_Pichu_TJolt_Ground&&
-                 !(native_integrated_course&&ip->kind==It_Kind_Pichu_TJolt_Air)&&
-                 !(native_integrated_course&&ip->kind==It_Kind_Pichu_Thunder)))native_fail("unsupported observed gameplay item");
+        const NativeArticle* article=ip?native_article_for_item(ip->kind):NULL;
+        if(!ip||(ip->kind!=It_Kind_Mato&&!(article&&article->observe!=NATIVE_OBSERVE_NONE)))native_fail("unsupported observed gameplay item");
+        int observe=article?article->observe:NATIVE_OBSERVE_FULL;
         if(native_integrated_course)remember_item(ip);
         printf("%s{\"creation_serial\":%d,\"kind\":%d,\"motion\":%d,\"position\":",item_count++?",":"",ip->x1C,ip->kind,ip->msid);emit_vec(&ip->pos);
         if(native_integrated_course)printf(",\"facing\":%.9g,\"scale\":%.9g",ip->facing_dir,ip->scl);
         printf(",\"self_velocity\":");emit_vec(&ip->x40_vel);
         printf(",\"life\":%.9g,\"owner_player0\":%s,\"damage_total\":%d,\"damage_pending\":%d,\"hitboxes\":[",ip->xD44_lifeTimer,ip->owner==Player_GetEntity(0)?"true":"false",ip->xC9C,ip->xCA0);
         for(unsigned i=0;i<4;++i){HitCapsule* h=&ip->x5D4_hitboxes[i].hit;
-            /* The linked Air article creates active capsules before all
-             * geometry/contact payload is initialized. Its later capsule
-             * fields have no retained oracle; observe only original state. */
-            if(ip->kind==It_Kind_Pichu_TJolt_Air ||
-               (native_integrated_course&&ip->kind==It_Kind_Pichu_Thunder)){
+            /* Some articles create active capsules before all geometry/contact
+             * payload is initialized. Their later capsule fields have no
+             * retained oracle; observe only original state. */
+            if(observe!=NATIVE_OBSERVE_FULL){
                 printf("%s{\"index\":%u,\"state\":%d}",i?",":"",i,h->state);
                 continue;
             }
@@ -280,9 +278,9 @@ void native_projectile_emit(void)
             printf(",\"collision_distance\":%.9g,\"victim_counts\":[%u,%u],\"victims_1\":",h->coll_distance,h->x44,h->x45);emit_victims(h->victims_1);printf(",\"victims_2\":");emit_victims(h->victims_2);printf("}");
         }
         printf("],\"hurtboxes\":[");
-        /* Later Thunder hurt payloads have no captured initialization oracle. */
-        for(unsigned i=0;i<ip->xAC8_hurtboxNum &&
-            !(native_integrated_course&&ip->kind==It_Kind_Pichu_Thunder);++i){HurtCapsule* h=&ip->xACC_itemHurtbox[i];
+        /* Hurt payloads of state-only articles without hurt observation have
+         * no captured initialization oracle. */
+        for(unsigned i=0;i<ip->xAC8_hurtboxNum && observe!=NATIVE_OBSERVE_STATES_NO_HURT;++i){HurtCapsule* h=&ip->xACC_itemHurtbox[i];
             printf("%s{\"index\":%u,\"state\":%d,\"scale\":%.9g,\"bone_index\":%d,\"root_alias\":%s,\"skip_update_pos\":%s,\"a_offset\":",i?",":"",i,h->state,h->scale,h->bone_idx,h->bone==g->hsd_obj?"true":"false",h->skip_update_pos?"true":"false");emit_vec(&h->a_offset);printf(",\"b_offset\":");emit_vec(&h->b_offset);printf(",\"a_position\":");emit_vec(&h->a_pos);printf(",\"b_position\":");emit_vec(&h->b_pos);printf("}");
         }printf("]}");
     }

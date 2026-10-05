@@ -177,8 +177,8 @@ void __wrap_ftAnim_800704F0(Fighter_GObj* gobj, int index, float frame)
         (index != 0 && index != 1) ||
         (frame != 0.f && frame != 1.f && frame != 2.f))
         native_fail("unsupported Wait texture animation output");
-    /* ftData_UnkCallbackPairs0 has only rows 0..4 initialized in ftdata.c;
-     * original Pichu row23 has neither callback. All omitted TObj playback
+    /* In ftdata.c only Kirby's ftData_UnkCallbackPairs0 row has callbacks;
+     * a fighter that needs them must port them here. All omitted TObj playback
      * writes are texture/AObj output, with no gameplay or RNG effect.
      * No display objects exist in this headless slice. Retain the state bit
      * set by the original function for the validated output-only command. */
@@ -189,9 +189,9 @@ void __wrap_ftAnim_80070654(Fighter_GObj* gobj)
 {
     Fighter* fp=GET_FIGHTER(gobj);
     if(!native_integrated_course||fp->kind!=native_setup.fighter||fp->tobj_list.n_costume_tobjs!=2||fp->tobj_list.costume_tobjs[0]||fp->tobj_list.costume_tobjs[1]||fp->dobj_list.count)
-        native_fail("unsupported Pichu texture reset output");
-    /* Original705E0 only requests/animates output TObjs; source Pichu
-     * callback-pair x0 is NULL. Original70654 clears this dirty state. */
+        native_fail("unsupported fighter texture reset output");
+    /* Original705E0 only requests/animates output TObjs; the registered
+     * fighters' callback-pair x0 is NULL. Original70654 clears this dirty state. */
     fp->x221E_b7=false;
 }
 #ifdef NATIVE_TRANSITION_PROBE
@@ -212,7 +212,7 @@ void __wrap_ftAnim_8006EBE8(HSD_GObj* gobj, float start,
     if (fp->x8AC_animSkeleton == NULL || fp->x108_costume_joint == NULL)
         native_fail("unsupported Wait transition blend skeleton");
     if (!fp->ft_data->x8)
-        native_fail("unsupported missing Pichu character part descriptor");
+        native_fail("unsupported missing fighter character part descriptor");
     __real_ftAnim_8006EBE8(gobj, start, speed, blend);
 }
 #endif
@@ -656,10 +656,10 @@ int main(int argc, char** argv)
         native_fail("neutral probe requires common gameplay fields");
     if (scene_start_probe && (!wait_stage_package || transition_probe ||
                               neutral_probe || animation_only))
-        native_fail("scene startup requires Pichu stage package alone");
+        native_fail("scene startup requires course stage package alone");
     if (course_init_probe && (!wait_stage_package || scene_start_probe ||
                               transition_probe || neutral_probe || animation_only))
-        native_fail("course init requires Pichu stage package alone");
+        native_fail("course init requires course stage package alone");
     if (seen_camera_count && !scene_start_probe)
         native_fail("camera pool count option requires scene startup");
     if (seen_pose_index && !scene_start_probe)
@@ -844,31 +844,31 @@ int main(int argc, char** argv)
             if (wait_part_package) {
                 if ((size_t) (extension_end - p) < 12 ||
                     memcmp(p, "BTTX8D1\0", 8))
-                    native_fail("invalid Pichu part descriptor footer");
+                    native_fail("invalid fighter part descriptor footer");
                 p += 8;
                 unsigned part_index = read_u32(&p, extension_end);
                 if (part_index >= joint_count)
-                    native_fail("unsupported Pichu character part index");
+                    native_fail("unsupported fighter character part index");
                 character_parts.x10 = part_index;
                 if ((size_t) (extension_end - p) < 16 ||
                     memcmp(p, "BTTMAP1\0", 8))
-                    native_fail("invalid Pichu common part map footer");
+                    native_fail("invalid fighter common part map footer");
                 p += 8;
                 unsigned joint_map_count = read_u32(&p, extension_end);
                 unsigned part_map_count = read_u32(&p, extension_end);
                 if (joint_map_count != joint_count || part_map_count != 0x36 ||
                     (size_t) (extension_end - p) < joint_map_count + part_map_count)
-                    native_fail("invalid Pichu common part map sizes");
+                    native_fail("invalid fighter common part map sizes");
                 memcpy(joint_to_part, p, joint_map_count);
                 p += joint_map_count;
                 memcpy(part_to_joint, p, part_map_count);
                 p += part_map_count;
                 for (unsigned i = 0; i < joint_map_count; i++)
                     if (joint_to_part[i] != 0xff && joint_to_part[i] >= part_map_count)
-                        native_fail("invalid Pichu joint-to-part index");
+                        native_fail("invalid fighter joint-to-part index");
                 for (unsigned i = 0; i < part_map_count; i++)
                     if (part_to_joint[i] != 0xff && part_to_joint[i] >= joint_map_count)
-                        native_fail("invalid Pichu part-to-joint index");
+                        native_fail("invalid fighter part-to-joint index");
             }
             if (wait_typed_package) {
                 if ((size_t) (extension_end - p) < 12 ||
@@ -1100,7 +1100,7 @@ int main(int argc, char** argv)
                 }
                 if (stage_spawn.x != 24.591602325439453f ||
                     stage_spawn.y != -16.066001892089844f || stage_spawn.z != 0.f)
-                    native_fail("Pichu stage spawn descriptor changed");
+                    native_fail("course stage spawn descriptor changed");
                 }
                 if ((size_t) (extension_end - p) >= 8 &&
                     !memcmp(p, "BTTSPN1\0", 8)) {
@@ -1108,13 +1108,13 @@ int main(int argc, char** argv)
                     unsigned spawn_map_head=read_u32(&p,extension_end),spawn_index=read_u32(&p,extension_end);
                     if ((!geometry_only&&(spawn_map_head!=416||spawn_index!=6)) ||
                         read_u32(&p, extension_end) != 2)
-                        native_fail("Pichu stage semantic spawn mapping changed");
+                        native_fail("course stage semantic spawn mapping changed");
                     for (unsigned i = 0; i < 2; ++i) {
                         unsigned source = read_u32(&p, extension_end);
                         HSD_Joint* desc = &stage_spawn_desc[i];
                         desc->flags = read_u32(&p, extension_end);
                         if ((!geometry_only&&source != (i ? 71484u : 71100u)) || desc->flags)
-                            native_fail("unsupported Pichu spawn JObj ancestor");
+                            native_fail("unsupported fighter spawn JObj ancestor");
                         desc->rotation.x = read_float(&p, extension_end);
                         desc->rotation.y = read_float(&p, extension_end);
                         desc->rotation.z = read_float(&p, extension_end);
@@ -1127,7 +1127,7 @@ int main(int argc, char** argv)
                         if (desc->rotation.x != 0.f || desc->rotation.y != 0.f ||
                             desc->rotation.z != 0.f || desc->scale.x != 1.f ||
                             desc->scale.y != 1.f || desc->scale.z != 1.f)
-                            native_fail("unsupported Pichu spawn JObj transform");
+                            native_fail("unsupported fighter spawn JObj transform");
                     }
                     stage_spawn_desc[0].child = &stage_spawn_desc[1];
                     stage_spawn_tree_packaged = true;
@@ -1167,13 +1167,13 @@ int main(int argc, char** argv)
                 }
                 if ((size_t) (extension_end - p) < 36 ||
                     memcmp(p, "BTTFCB1\0", 8))
-                    native_fail("invalid Pichu fighter ECB footer");
+                    native_fail("invalid fighter ECB footer");
                 p += 8;
                 int16_t ecb_bones[6];
                 for (unsigned i = 0; i < 6; i++) {
                     int16_t index = (int16_t) read_u16(&p, extension_end);
                     if (index < 0 || index >= (int) joint_count)
-                        native_fail("Pichu fighter ECB joint outside costume tree");
+                        native_fail("fighter ECB joint outside costume tree");
                     ecb_bones[i] = index;
                 }
                 fighter_ecb_source.unk0 = ecb_bones[0];
@@ -1190,7 +1190,7 @@ int main(int argc, char** argv)
                     fighter_ecb_source.ledge_snap_x < 0.f ||
                     fighter_ecb_source.ledge_snap_y < 0.f ||
                     fighter_ecb_source.ledge_snap_height < 0.f)
-                    native_fail("invalid Pichu fighter ECB geometry");
+                    native_fail("invalid fighter ECB geometry");
             }
             if (p < extension_end) {
                 if ((size_t) (extension_end - p) < 8 + 8 + 23 * 4 ||
@@ -1216,7 +1216,7 @@ int main(int argc, char** argv)
                 p += body_size;
                 if ((size_t) (extension_end - p) < 8 + 12 + 24 * 4 ||
                     memcmp(p, "BTTPCD1\0", 8))
-                    native_fail("invalid PlPc fighter table footer");
+                    native_fail("invalid fighter table footer");
                 p += 8;
                 uint32_t fighter_root_offset = read_u32(&p, extension_end);
                 uint32_t fighter_body_size = read_u32(&p, extension_end);
@@ -1226,7 +1226,7 @@ int main(int argc, char** argv)
                     fighter_targets[i] = read_u32(&p, extension_end);
                 if (fighter_body_size > 0x40000 ||
                     (size_t) (extension_end - p) < fighter_body_size)
-                    native_fail("invalid PlPc fighter table body size");
+                    native_fail("invalid fighter table body size");
 #ifdef NATIVE_SCENE_PROBE
                 if (scene_start_probe)
                     native_scene_character_prepare(p, fighter_body_size,
@@ -1237,7 +1237,7 @@ int main(int argc, char** argv)
                 p += fighter_body_size;
                 if ((size_t) (extension_end - p) < 8 + 16 ||
                     memcmp(p, "BTTPCM1\0", 8))
-                    native_fail("invalid Pichu costume archive footer");
+                    native_fail("invalid fighter costume archive footer");
                 p += 8;
                 uint32_t costume_joint_root = read_u32(&p, extension_end);
                 uint32_t costume_matanim_root = read_u32(&p, extension_end);
@@ -1246,13 +1246,13 @@ int main(int argc, char** argv)
                 if (costume_joint_count != joint_count ||
                     costume_joint_count > MAX_JOINTS ||
                     (size_t) (extension_end - p) < costume_joint_count * 4)
-                    native_fail("invalid Pichu costume joint count");
+                    native_fail("invalid fighter costume joint count");
                 uint32_t costume_offsets[MAX_JOINTS];
                 for (unsigned i = 0; i < costume_joint_count; ++i)
                     costume_offsets[i] = read_u32(&p, extension_end);
                 if (costume_body_size > 0x100000 ||
                     (size_t) (extension_end - p) < costume_body_size)
-                    native_fail("invalid Pichu costume archive body size");
+                    native_fail("invalid fighter costume archive body size");
 #ifdef NATIVE_SCENE_PROBE
                 if (scene_start_probe)
                     native_scene_costume_prepare(p, costume_body_size,
@@ -1264,12 +1264,12 @@ int main(int argc, char** argv)
                 p += costume_body_size;
                 if ((size_t) (extension_end - p) < 12 ||
                     memcmp(p, "BTTMAJ1\0", 8))
-                    native_fail("invalid Pichu motion archive footer");
+                    native_fail("invalid fighter motion archive footer");
                 p += 8;
                 uint32_t motion_archive_size = read_u32(&p, extension_end);
                 if (motion_archive_size > 0x200000 ||
                     (size_t) (extension_end - p) != motion_archive_size)
-                    native_fail("invalid Pichu motion archive size");
+                    native_fail("invalid fighter motion archive size");
 #ifdef NATIVE_SCENE_PROBE
                 if (scene_start_probe)
                     native_scene_motion_prepare(p, motion_archive_size);
@@ -1293,7 +1293,7 @@ int main(int argc, char** argv)
          * semantic joints 0x94..0x98. The converted source joints are
          * ordinary identity-parent transforms, so their world positions
          * are the packaged translations. */
-        stage_info.grkind = Gr_Kind_TPichu;
+        stage_info.grkind = native_setup.stage;
         stage_info.cam_info.cam_x_offset = stage_semantic[0].x;
         stage_info.cam_info.cam_y_offset = stage_semantic[0].y;
         stage_info.cam_info.cam_bounds.left =
@@ -1365,12 +1365,12 @@ int main(int argc, char** argv)
             Vec3 resolved;
             stage_spawn_root = HSD_JObjLoadJoint(&stage_spawn_desc[0]);
             if (!stage_spawn_root || !HSD_JObjGetChild(stage_spawn_root))
-                native_fail("Pichu semantic spawn JObj did not load");
+                native_fail("fighter semantic spawn JObj did not load");
             stage_info.x280[0] = HSD_JObjGetChild(stage_spawn_root);
             lb_8000B1CC(stage_info.x280[0], NULL, &resolved);
             if (resolved.x != stage_spawn.x ||
                 resolved.y != stage_spawn.y || resolved.z != stage_spawn.z)
-                native_fail("live Pichu spawn JObj disagrees with GrTPc source");
+                native_fail("live fighter spawn JObj disagrees with GrTPc source");
         }
     }
 #ifdef NATIVE_SCENE_PROBE
@@ -1387,14 +1387,14 @@ int main(int argc, char** argv)
     player_slots[0].player_state = 2;
     player_slots[0].flags.b0 = false;
     player_slots[0].pkind = Gm_PKind_Human;
-    player_slots[0].ckind = CKind_Pichu;
+    player_slots[0].ckind = native_setup.selection;
     binding->player_idx = 0;
     binding->pad_port = 0;
     for (unsigned i = 0; i < sizeof(binding->x8B0) / sizeof(binding->x8B0[0]); i++) {
         binding->x8B0[i].x10 = -1;
         binding->x8B0[i].x11 = -1;
     }
-    binding->kind = 23; /* Pichu; converter verifies absence of reserved parts. */
+    binding->kind = native_setup.fighter; /* converter verifies absence of reserved parts */
     binding->parts = HSD_MemAlloc(MAX_JOINTS * sizeof(*binding->parts));
     if (neutral_probe) binding->cur_pos = stage_spawn;
     if (fighter_package) {

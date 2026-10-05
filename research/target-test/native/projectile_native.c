@@ -1,6 +1,7 @@
 /* Typed real PlPc projectile data. Original item bodies create and step it. */
 #include "host.h"
 #include "projectile_native.h"
+#include "native_fighter.h"
 #include <string.h>
 #include <stdio.h>
 #include <melee/ft/fighter.h>
@@ -197,3 +198,13 @@ void pl_8003EB30(float damage, int player, int sub, int victim,
 
 /* Read-only target/item/fighter observations share this source-owned include. */
 #include "course_target.inc"
+
+void native_projectile_animation(HSD_GObj* object, s32 state, Item_StateChangeFlags flags)
+{
+    Item* ip = object->user_data;
+    if((state!=0&&state!=1) || flags!=ITEM_ANIM_UPDATE ||
+       !native_projectile_article_owns(ip->xC4_article_data) ||
+       ip->xBC_itemStateContainer!=it_803F7190 || it_803F7190[state].anim_id!=state)
+        native_fail("unsupported projectile state/animation graph");
+    native_original_Item_80268E5C(object,state,flags);
+}

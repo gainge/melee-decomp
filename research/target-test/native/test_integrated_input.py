@@ -29,7 +29,7 @@ def main():
     parser.add_argument('--asset-root',type=Path,required=True)
     parser.add_argument('--report',type=Path)
     args=parser.parse_args();root=Path(__file__).resolve().parents[3]
-    payload,metadata=convert_wait(args.asset_root);status,timing=convert_status(args.asset_root,failure=True);effect,fx_metadata=convert_effect(args.asset_root,target=True)
+    payload,metadata=convert_wait(args.asset_root);status,timing=convert_status(args.asset_root,failure=True);effect,fx_metadata=convert_effect(args.asset_root, fighter='pichu')
     refs=[CAPTURE_ROOT/run/'result.json' for run in ('state-edge-control-01','held-replay-02')]
     pins=['8ef30c06fd3a852fcc8d64fe2b9d9baeab3b8a5fc02bd8d0c05d5aeeb302d6bf','c041262bbd4cd8550531279856d40b1e7b8cd4154b3668b6be056833861b7aa1']
     for path,pin in zip(refs,pins): assert digest(path)==pin
@@ -122,7 +122,7 @@ def main():
         timeline.write_bytes(good)
         pcd=payload.index(b'BTTPCD1\0');pcbody=pcd+116
         for label,relative,encoding,value,diagnostic in [
-            ('sfx_root',0x9600+0x4c,'>I',0,'PlPc fighter pointer slot disagrees with source body')]:
+            ('sfx_root',0x9600+0x4c,'>I',0,'fighter pointer slot disagrees with source body')]:
             damaged=bytearray(payload);struct.pack_into(encoding,damaged,pcbody+relative,value);paths[0].write_bytes(damaged);result=run()
             assert result.returncode==2 and diagnostic in result.stderr,(label,result.returncode,result.stderr)
             rejections[label]=result.stderr.strip()
@@ -136,7 +136,7 @@ def main():
             tree=arc.public(pc.string(row[0]))
             nodes=arc.pointer(tree+12);tracks=arc.pointer(tree+16);graphs[msid]={'row':list(row),'frames':arc.read(tree+8,'f')[0],'nodes':46,'tracks':sum(arc.read(nodes,'46b')),'public':pc.string(row[0]),'segment_sha256':hashlib.sha256(aj[row[1]:row[1]+row[2]]).hexdigest(),'command_offset':row[3]}
             base=ajbody+row[1]+32
-            for suffix,offset,fmt,value,diagnostic in [('node',nodes,'>B',255,'invalid Pichu Fall node graph count'),('terminator',nodes+46,'>B',0,'invalid Pichu Fall node graph or track total'),('track_length',tracks,'>H',0,'invalid Pichu Fall track descriptor'),('track_pointer',tracks+8,'>I',0xffffffff,'invalid Pichu Fall track descriptor'),('stream',arc.pointer(tracks+8),'>B',0,'unsupported animation opcode')]:
+            for suffix,offset,fmt,value,diagnostic in [('node',nodes,'>B',255,'invalid fighter Fall node graph count'),('terminator',nodes+46,'>B',0,'invalid fighter Fall node graph or track total'),('track_length',tracks,'>H',0,'invalid fighter Fall track descriptor'),('track_pointer',tracks+8,'>I',0xffffffff,'invalid fighter Fall track descriptor'),('stream',arc.pointer(tracks+8),'>B',0,'unsupported animation opcode')]:
                 damaged=bytearray(payload);struct.pack_into(fmt,damaged,base+offset,value);paths[0].write_bytes(damaged);result=run()
                 assert result.returncode==2 and diagnostic in result.stderr,(msid,suffix,result.returncode,result.stderr)
                 rejections[f'motion{msid}_{suffix}']=result.stderr.strip()
