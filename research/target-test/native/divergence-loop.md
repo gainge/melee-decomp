@@ -36,7 +36,8 @@ A native failure envelope always starts on its own line. If the process fails wh
 a record is half written, the harness still drains stdout and stderr, classifies the
 run by the native failure, and keeps the native message plus a `harness:` note with
 the exit status or signal in `comparison.json` and `stderr.txt`.
-Retained calibrated-case commands retain their independent legacy adapters.
+Retained calibrated cases run on the same shared course path, with their own Dolphin
+comparisons.
 
 ## Choose the next slice
 

@@ -198,4 +198,5 @@ special state occupancy through landing does not prove its input-entry path work
 The gate rebuilds both variants. `validation_cases` checks the contract rejection
 paths, real success/failure execution, optimized/sanitized output agreement,
 missing terminal markers and a deliberate non-core movement divergence. The
-other selected tests preserve independent legacy assertions and replay checks.
+other selected tests run their retained Dolphin comparisons and replay checks on the
+shared course path.

@@ -22,18 +22,19 @@ before the typed startup payload. Unknown combinations fail before gameplay.
 Existing replay bounds, normalized input restrictions and token semantics remain.
 Raw four-port DTM transport stays separate from normalized replay input.
 
-Asset preparation and replay provenance include the selected setup. Legacy probe
-CLIs and unwrapped Pichu packages remain readable. Pichu's component and legacy
-startup payloads remain byte-identical. Historical test entrypoints delegate to
-`retained_*` modules, which own fixture loading and assertions; production
-comparison does not import test modules.
+Asset preparation and replay provenance include the selected setup. Unwrapped Pichu
+packages remain readable. Every gameplay run, including each retained Dolphin
+comparison, uses the shared course path (`--integrated-course-probe` or
+`--dtm-course-probe`) with the course status and effect packages
+(`retained_target.course_payloads`). The `retained_*` modules own fixture loading and
+assertions; production comparison does not import test modules.
 
-The runtime uses semantic `NativeCapabilities`, with separate controls for attacks,
-articles, command resumption, completion, input transport and observations.
-Route-number variables exist only inside the legacy CLI adapter. The migration
-ledger in `coverage/phase5-guard-audit.json` records the old and replacement guard
-text; its line numbers describe the pre-edit files. Capability presence is not a
-coverage disposition. Unsupported reached branches still fail explicitly.
+Course and DTM runs enable every supported subsystem; there are no per-route modes or
+capability switches. `NativeCapabilities` holds only diagnostic storage bounds. The
+controller timeline's course contract is the face buttons plus R (`COURSE_BUTTONS`)
+and the single qualified stick diagonal (`course_diagonal`). The migration ledger in
+`coverage/phase5-guard-audit.json` records earlier guard text. Unsupported reached
+branches still fail explicitly.
 
 ## Shared code and fighter-specific data
 
@@ -257,6 +258,8 @@ traps; an unresolved original data symbol fails the build, with no exceptions.
 Original data the reached code names is defined natively (`HSD_GObj_CameraKind`,
 the All-Star block, the crowd-audio pointer), and the general-item and item-material
 table selections in `item.c` fail explicitly instead of reading those tables. `fighter_tables.c` carries the registered fighters'
-entries of the per-kind `ftdata.c` tables those units read. Retained single-route probes
-(no course mode) keep narrow byte-exact package, duration and wording shims for the
-malformed-asset rejections their tests assert; course and DTM runs do not use them.
+entries of the per-kind `ftdata.c` tables those units read. Malformed assets are
+rejected by generic checks only, never byte-exact package pins. Examples are effect
+descriptors whose texture group falls outside their bank, motion rows with flag bits
+outside every decoded field (checked when rows are decoded), unknown command opcodes,
+and graph, track and hitbox bounds.

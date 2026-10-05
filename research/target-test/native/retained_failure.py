@@ -2,7 +2,7 @@
 """Observe one controller-driven bottom death and the original failure boundary.
 
 Paired retained Dolphin rows qualify supported gameplay and shared RNG through
-failure entry177. The next stable phase1 tick has native/source checks only.
+failure entry177, where the shared course path stops at its terminal.
 """
 import argparse
 import hashlib
@@ -12,14 +12,11 @@ import struct
 import subprocess
 import tempfile
 
-from prepare_effect import convert_effect
-from prepare_status import convert_status
-from prepare_wait import convert_wait
-from retained_target import (CAPTURE_ROOT, ROOT, SEED, bits, compare_core, digest, load,
-                                    parse_stdout, reference_core, source_provenance)
+from retained_target import (CAPTURE_ROOT, MODE, ROOT, SEED, compare_core, course_payloads,
+                             digest, load, parse_stdout, reference_core, source_provenance)
 
 
-HORIZON = 240
+HORIZON, FAILURE_TICK = 447, 177
 RECORDS = [(1, 0, 0, 0., 0., 0., 0., 0., 0.),
            (85, 0, 1024, 0., 0., 0., 0., 0., 0.),
            (95, 0, 0, 0., 0., 0., 0., 0., 0.)]
@@ -64,44 +61,30 @@ def references():
                             'source_contract': 'historical capture pins'}
 
 
-def check_episode(groups, diagnostics):
+def check_episode(groups, terminal):
+    """Death, failure detection and the course terminal from the per-tick state."""
     errors = []
 
     def check(condition, label, tick=None):
         if not condition:
             errors.append({'check': label, 'tick': tick})
 
-    rows = [r for r in diagnostics if r.get('failure_state') is True]
-    check(len(rows) == len(groups), 'one failure observer per completed group')
-    lost = [r['tick'] for r in rows if r.get('stock') == 0]
-    failed = [g[0]['integrated_tick'] for g in groups
-              if g[0].get('match_outcome') == 4 and g[0].get('scene_phase') == 1]
-    death = lost[0] if lost else None
-    detect = failed[0] if failed else None
-    check(death is not None, 'real stock loss observed')
-    check(detect == death + 1 if death else False,
-          'next scene OnFrame detects failure')
-    check(len(groups) == death + 2 if death else False,
-          'stop at first subsequent stable phase1 boundary')
-    for group, row in zip(groups, rows):
+    bottom = -123.11874389648438
+    death = next((g[0]['integrated_tick'] for g in groups if g[0]['motion_id'] == 0), None)
+    detect = next((g[0]['integrated_tick'] for g in groups
+                   if g[0].get('match_outcome') == 4 and g[0].get('scene_phase') == 1), None)
+    check(death is not None, 'original DeadDown observed')
+    check(detect == death + 1 if death else False, 'next scene OnFrame detects failure')
+    check(len(groups) == detect == FAILURE_TICK, 'course stops at failure detection')
+    for group in groups:
         if len(group) != 8:
             continue
         state, control, counters, status, course, procs, motion, effect = group
         tick = state['integrated_tick']
         after = death is not None and tick >= death
         phase1 = detect is not None and tick >= detect
-        check(row['tick'] == tick == row['completed_ticks'], 'observer tick alignment', tick)
-        check(row['stock'] == (0 if after else 1), 'one-stock episode', tick)
-        check(row['falls'] == row['self_destructs'] == int(after), 'unassisted fall counters', tick)
-        check(row['first_stock_loss_tick'] == (death if after else 0), 'stock loss boundary', tick)
-        check(row['first_failure_detected_tick'] == (detect if phase1 else 0), 'failure boundary', tick)
         check(state['match_outcome'] == (4 if phase1 else 0) and
               state['scene_phase'] == int(phase1), 'original outcome and phase', tick)
-        check(row['action'] == state['motion_id'] and row['anim_id'] == motion['anim_id'] and
-              row['ground_or_air'] == state['ground_or_air'], 'fighter observer binding', tick)
-        check(bits(row['bottom_world']) == row['bottom_world_bits'] == bits(-123.11874389648438),
-              'original world bottom bound', tick)
-        check(row['dead_flag'] == row['invisible'] == after, 'original death flags', tick)
         check(course['target_count'] == course['remaining_target_count'] == 10 and
               len(course['targets']) == 10, 'all ten targets remain', tick)
         check(counters['scene_counters'][0] == counters['scene_counters'][2] == tick and
@@ -115,31 +98,23 @@ def check_episode(groups, diagnostics):
         check(state['scene_frames'] == expected_frame and
               state['timer_seconds'] * 60 + state['timer_subframes'] == expected_frame,
               'timer advances until failure detection then freezes', tick)
-        stable = death is not None and tick == death + 2
-        check(row['stable_phase1_boundary'] == stable and
-              row['stop_reason'] == ('failure_phase1_stable' if stable else 'running'),
-              'finite episode stop', tick)
-        if after:
-            check(row['action'] == 0 and row['anim_id'] == -1 and motion['duration'] is None,
-                  'original no-asset DeadDown action', tick)
-            check(row['death_timer'] == 60, 'death timer is frozen by match-end mask', tick)
-        else:
-            check(row['death_timer'] is None, 'no death timer before DeadDown', tick)
-            check(state['position'][1] >= row['bottom_world'], 'no premature bottom death', tick)
+        if not after:
+            check(state['position'][1] >= bottom, 'no premature bottom death', tick)
     if death and death <= len(groups):
         state = groups[death-1][0]
-        bottom = rows[death-1]['bottom_world']
         check(state['position'][1] < bottom, 'real fighter position crosses bottom', death)
         check(groups[death-2][0]['self_velocity'][1] < 0 if death > 1 else False,
               'falling before bottom crossing', death)
         check(state['self_velocity'] == [0, 0, 0], 'original death velocity reset', death)
-    return {'first_stock_loss_tick': death, 'first_failure_detected_tick': detect,
-            'stable_phase1_tick': len(groups) if rows and rows[-1].get('stable_phase1_boundary') else None,
-            'errors': errors, 'observer_rows': len(rows),
-            'boundary_states': {str(n): {'group': groups[n-1], 'failure_state': rows[n-1]}
-                                for n in (death-1, death, death+1, death+2)
-                                if death and 0 < n <= min(len(groups), len(rows))}
-            if death else {}}
+    check(terminal is not None and terminal['completed_ticks'] == FAILURE_TICK and
+          terminal['outcome'] == 4 and terminal['stop_reason'] == 'failed' and
+          terminal['remaining_targets'] == 10 and
+          (not groups or terminal['match_frames'] == groups[-1][0]['scene_frames']),
+          'course failure terminal')
+    return {'first_death_tick': death, 'first_failure_detected_tick': detect, 'errors': errors,
+            'terminal': terminal,
+            'boundary_states': {str(n): groups[n-1] for n in (death-1, death, death+1)
+                                if death and 0 < n <= len(groups)} if death else {}}
 
 
 def reject_guards(command, paths, payloads):
@@ -150,21 +125,11 @@ def reject_guards(command, paths, payloads):
         cases[name] = {'exit_code': result.returncode, 'diagnostic': result.stderr.strip(),
                        'rejected': result.returncode == 2 and message in result.stderr}
 
-    altered = command.copy()
-    altered[2] = '241'
-    run('finite_horizon', altered, 'at most 240 completed ticks')
-    altered[2] = '135'
-    run('incomplete_episode', altered, 'failure episode exhausted bounded horizon')
-    # Death and stock-loss bytecode preserve shared RNG despite omitted drawing.
-    for name, offset, message in (
-        ('death_generator_script', 12 + 27496 + 60, 'unsupported bottom-death particle descriptor/script'),
-        ('stock_loss_generator_script', 12 + 31856 + 60, 'unsupported stock-loss particle descriptor/script'),
-        ('death_texture_metadata', 12 + 744672, 'unsupported bottom-death texture metadata')):
-        damaged = bytearray(payloads[2])
-        damaged[offset] ^= 1
-        paths[2].write_bytes(damaged)
-        run(name, command, message)
-        paths[2].write_bytes(payloads[2])
+    damaged = bytearray(payloads[2])
+    damaged[12 + 744672] ^= 1
+    paths[2].write_bytes(damaged)
+    run('death_texture_metadata', command, 'invalid effect texture group')
+    paths[2].write_bytes(payloads[2])
     damaged = bytearray(payloads[1])
     struct.pack_into('<I', damaged, 8, 2)
     paths[1].write_bytes(damaged)
@@ -185,8 +150,7 @@ def main():
     provenance['verifier_sha256'] = digest(Path(__file__))
     timeline = b'BTTINP1\0' + struct.pack('<I', len(RECORDS))
     timeline += b''.join(struct.pack('<3I6f', *r) for r in RECORDS)
-    payloads = (convert_wait(args.asset_root)[0], convert_status(args.asset_root, failure=True)[0],
-                convert_effect(args.asset_root, target=True)[0])
+    payloads = course_payloads(args.asset_root)
     with tempfile.TemporaryDirectory(prefix='btt-failure-') as directory:
         directory = Path(directory)
         paths = [directory / name for name in ('startup.btt', 'status.btt', 'effect.btt')]
@@ -195,7 +159,7 @@ def main():
         pad = directory / 'controller.btt'
         pad.write_bytes(timeline)
         command = [str(args.executable.resolve()), str(paths[0]), str(HORIZON),
-                   '--integrated-failure-probe', f'--controller-timeline={pad}',
+                   MODE, f'--controller-timeline={pad}',
                    f'--status-package={paths[1]}', f'--effect-package={paths[2]}', f'--seed={SEED}']
         result = subprocess.run(command, capture_output=True, text=True, timeout=60)
         rejections = reject_guards(command, paths, payloads) if result.returncode == 0 and not result.stderr else {}
@@ -203,20 +167,19 @@ def main():
         args.stdout.parent.mkdir(parents=True, exist_ok=True)
         args.stdout.write_text(result.stdout)
     startup, groups, diagnostics, errors = parse_stdout(result.stdout)
-    episode = check_episode(groups, diagnostics)
+    terminal = next((row for row in diagnostics if row.get('course_terminal')), None)
+    episode = check_episode(groups, terminal)
     comparisons = [dict(reference=name, **compare_core(groups, data['samples'], 177))
                    for name, data in refs.items()]
-    retained_stocks = [{'reference': name, 'ticks': [r['tick'] for r in data['terminal_samples']],
-                        'stocks': [int(r['stock_stats'][12:14], 16) for r in data['terminal_samples']]}
-                       for name, data in refs.items()]
-    observers = {r['tick']: r for r in diagnostics if r.get('failure_state') is True}
-    stock_mismatches = [{'reference': row['reference'], 'tick': tick, 'expected': stock,
-                         'native': observers.get(tick, {}).get('stock')}
-                        for row in retained_stocks for tick, stock in zip(row['ticks'], row['stocks'])
-                        if observers.get(tick, {}).get('stock') != stock]
+    # The course reports stock in its terminal row; earlier ticks have none.
+    retained_stocks = [{'reference': name, 'tick': FAILURE_TICK,
+                        'stock': next(int(r['stock_stats'][12:14], 16) for r in data['terminal_samples']
+                                      if r['tick'] == FAILURE_TICK)} for name, data in refs.items()]
+    stock_mismatches = [dict(row, native=terminal and terminal['stock']) for row in retained_stocks
+                        if not terminal or terminal['stock'] != row['stock']]
     passed = (result.returncode == 0 and not result.stderr and not errors and
               not episode['errors'] and
-              provenance['link_exit_code'] == 0 and len(rejections) == 6 and
+              provenance['link_exit_code'] == 0 and len(rejections) == 2 and
               all(row['rejected'] for row in rejections.values()) and
               all(row['first_divergence'] is None for row in comparisons) and not stock_mismatches)
     report = {
@@ -239,16 +202,16 @@ def main():
         'guard_rejections': rejections,
         'transitions': [row for row in diagnostics if 'motion_transition' in row],
         'last_available_state': groups[-1][0] if groups else None,
-        'command': f'{args.executable} STARTUP 240 --integrated-failure-probe --controller-timeline=CONTROLLER --status-package=STATUS --effect-package=EFFECT --seed={SEED}',
-        'limits': ['Paired retained Dolphin rows qualify supported gameplay and shared RNG through177. The subsequent stable phase1 tick178 has native state/source checks only.',
-                   'The episode stops one tick after failure entry. Respawn, results persistence and scene exit are outside this checkpoint.',
+        'command': f'{args.executable} STARTUP {HORIZON} {MODE} --controller-timeline=CONTROLLER --status-package=STATUS --effect-package=EFFECT --seed={SEED}',
+        'limits': ['Paired retained Dolphin rows qualify supported gameplay and shared RNG through177, where the course stops at its failure terminal.',
+                   'Stock is compared at the terminal tick; respawn, results persistence and scene exit are outside this checkpoint.',
                    'Ten targets remain; successful course completion and bounded target input search remain pending.',
                    'The calibrated seed does not establish menu/profile parity or arbitrary move support.'],
     }
     args.report.parent.mkdir(parents=True, exist_ok=True)
     args.report.write_text(json.dumps(report, indent=2) + '\n')
     print(json.dumps({'status': report['status'], 'completed_ticks': report['runtime']['completed_tick_groups'],
-                      'first_stock_loss_tick': episode['first_stock_loss_tick'],
+                      'first_death_tick': episode['first_death_tick'],
                       'first_failure_detected_tick': episode['first_failure_detected_tick'],
                       'episode_errors': episode['errors'], 'exit_code': result.returncode,
                       'report': str(args.report)}))

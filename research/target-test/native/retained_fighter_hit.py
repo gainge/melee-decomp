@@ -446,13 +446,6 @@ def reject_fighter_commands(command, paths, payloads, asset_root):
                              'unsupported target fighter hitbox index/bone' in result.stderr}
         finally:
             paths[0].write_bytes(payloads[0])
-    beyond = command[:]
-    beyond[2] = '161'
-    result = subprocess.run(beyond, capture_output=True, text=True, timeout=60)
-    results['fighter_hit_horizon161'] = {
-        'exit_code': result.returncode, 'diagnostic': result.stderr.strip(),
-        'rejected': result.returncode == 2 and
-        'fighter-hit probe supports at most 160 completed ticks' in result.stderr}
     return results
 
 
@@ -485,15 +478,14 @@ def main():
         with tempfile.TemporaryDirectory(prefix='btt-fighter-hit-') as directory:
             directory = Path(directory)
             paths = [directory/name for name in ('startup.btt', 'status.btt', 'effect.btt')]
-            payloads = (convert_wait(args.asset_root)[0], convert_status(args.asset_root)[0],
-                        convert_effect(args.asset_root, target=True)[0])
+            payloads = baseline.course_payloads(args.asset_root)
             for path, payload in zip(paths, payloads):
                 path.write_bytes(payload)
                 packages[path.name] = hashlib.sha256(payload).hexdigest()
             pad = directory/'controller.btt'
             pad.write_bytes(timeline)
             command = [str(args.executable.resolve()), str(paths[0]), str(HORIZON),
-                       '--integrated-fighter-hit-probe', f'--controller-timeline={pad}',
+                       baseline.MODE, f'--controller-timeline={pad}',
                        f'--status-package={paths[1]}', f'--effect-package={paths[2]}', f'--seed={SEED}']
             try:
                 result = subprocess.run(command, capture_output=True, text=True, timeout=60)
@@ -503,7 +495,7 @@ def main():
                 stdout, stderr, exit_code = decode(error.stdout), decode(error.stderr)+'\nruntime timeout after60 seconds', None
             if exit_code == 0 and not stderr:
                 baseline_command = command[:]
-                baseline_command[2:4] = ['150', '--integrated-target-probe']
+                baseline_command[2:4] = ['150', baseline.MODE]
                 rejections = baseline.reject_corruptions(baseline_command, paths, payloads, args.asset_root)
                 rejections.update(reject_fighter_commands(command, paths, payloads, args.asset_root))
         assets = {name: baseline.digest(args.asset_root/name) for name in
@@ -525,7 +517,7 @@ def main():
     passed = (exit_code == 0 and not stderr and not errors and len(groups) == HORIZON
               and all(view['first_divergence'] is None for view in comparisons) and not stage_comparison
               and provenance is not None and provenance['link_exit_code'] == 0
-              and len(rejections) == 17 and all(row['rejected'] for row in rejections.values()))
+              and len(rejections) == 12 and all(row['rejected'] for row in rejections.values()))
     report = {
         'checkpoint': 'original retained route through first fighter target hit and hitlag release',
         'status': 'passed' if passed else 'incomplete_or_diverged', 'required_ticks': HORIZON,
@@ -549,7 +541,7 @@ def main():
         'transitions': [row for row in diagnostics if 'motion_transition' in row],
         'boundary_states': {str(tick): groups[tick-1][0] for tick in (150, 156, 157, 158, 159, 160) if tick <= len(groups)},
         'last_available_state': groups[-1][0] if groups else None,
-        'command': f'{args.executable} STARTUP 160 --integrated-fighter-hit-probe --controller-timeline=CONTROLLER --status-package=STATUS --effect-package=EFFECT --seed={SEED}',
+        'command': f'{args.executable} STARTUP 160 {baseline.MODE} --controller-timeline=CONTROLLER --status-package=STATUS --effect-package=EFFECT --seed={SEED}',
         'limits': [
             'All four core route references compare every tick1..160 with float bits, input80, counters0/8, target counts, timers and shared RNG; display counter4 is excluded.',
             'Generic geometry compares every retained point1,85..160. No geometry observation is invented for ticks2..84. Paired first-projectile boundaries148..150 retain606 initialized-field comparisons each.',

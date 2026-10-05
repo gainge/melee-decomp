@@ -20,7 +20,7 @@ def generate_outcome(root, out, append, scene, ground):
     text = text.replace('void ftCo_800D331C(Fighter_GObj* gobj)\n{',
         'void ftCo_800D331C(Fighter_GObj* gobj)\n{\n'
         '    Fighter* scoped = GET_FIGHTER(gobj);\n'
-        '    if (!native_integrated_failure || scoped->kind != Ft_Kind_Pichu || '
+        '    if (!native_integrated_course || scoped->kind != Ft_Kind_Pichu || '
         'scoped->player_idx || scoped->is_sub_fighter || scoped->victim_gobj || '
         'scoped->item_gobj || scoped->x197C || scoped->x1980 || '
         'scoped->is_metal || scoped->x2226_b4 || scoped->x2180 != 6 || '
@@ -53,7 +53,7 @@ def generate_outcome(root, out, append, scene, ground):
     start = text.index('    if (gm_GetCurrentGameMode() == GM_TARGET_TEST ||',
                        text.index('void fn_8016C7F0(void)'))
     end = text.index('    if (gm_GetCurrentGameMode() == GM_EVENT &&', start)
-    text = text[:start] + '''    if (native_caps.target_completion && gm_GetCurrentGameMode() == GM_TARGET_TEST &&
+    text = text[:start] + '''    if (native_integrated_course && gm_GetCurrentGameMode() == GM_TARGET_TEST &&
         controller.state.match_result == OUTCOME_UNK_1P_BONUS_STAGE_END) {
         Ground_801C1DE4(&sp24, &sp20);
         if (sp24 || sp20 != 10) native_fail("unsupported original target completion counts");
@@ -62,7 +62,7 @@ def generate_outcome(root, out, append, scene, ground):
          * dependency. Keep the original match-end callbacks and later status
          * outcome selection, without profile persistence/results display. */
     } else {
-        if (!native_integrated_failure ||
+        if (!native_integrated_course ||
             gm_GetCurrentGameMode() != GM_TARGET_TEST ||
             controller.state.match_result != OUTCOME_1P_GAME_OVER)
             native_fail("unsupported match-end result scope");
@@ -101,25 +101,22 @@ int lbAudioAx_80023694(void) {return -1;}
 void lbAudioAx_80024C84(void) {}
 void lbAudioAx_80024D50(void) {}
 void lbAudioAx_8002500C(int amount) {
-    if (!native_integrated_failure || amount)
+    if (!native_integrated_course || amount)
         native_fail("unsupported active failure audio release");
     /* Original helper returns without writes for zero. */
 }
 void lbAudioAx_80025038(int amount) {
-    if (!native_integrated_failure || amount)
+    if (!native_integrated_course || amount)
         native_fail("unsupported active failure audio release");
 }
 void Camera_RequestQuake(CmQuakeKind kind, Vec3* pos) {
-    if (!native_integrated_course && (!native_integrated_failure || kind != QuakeKind_Large ||
-        (pos && pos != &GET_FIGHTER(Player_GetEntity(0))->cur_pos)))
-        native_fail("unsupported failure camera output");
     /* Original quake request animates a camera-shake model (grLib_801C9CEC)
      * with translation channels only and no RNG; camera display and its dead
      * snapshot bookkeeping are excluded. */
     (void) kind; (void) pos;
 }
 void gm_80167858(int port, int nametag, int kind, int duration) {
-    if (!native_integrated_failure || port || nametag != 120 ||
+    if (!native_integrated_course || port || nametag != 120 ||
         kind != 0xD || duration)
         native_fail("unsupported failure rumble output");
     /* Original helper consults the output-only profile rumble setting and
@@ -127,49 +124,20 @@ void gm_80167858(int port, int nametag, int kind, int duration) {
 }
 void pl_8003D644(int player,int sub,int motion,int attack) {
     (void)motion;(void)attack;
-    if (!native_integrated_failure || player || sub)
+    if (!native_integrated_course || player || sub)
         native_fail("unsupported failure bonus statistics");
     /* Original function updates bonus-only cumulative death records. */
 }
 void pl_8003DF44(int player,int sub) {
-    if (!native_integrated_failure || player || sub ||
+    if (!native_integrated_course || player || sub ||
         GET_FIGHTER(Player_GetEntity(0))->dmg.x18c4_source_ply != 6)
         native_fail("unsupported death bonus attacker");
     /* Original early return for no last attacker. */
 }
 
-bool native_failure_tick_emit(unsigned tick, unsigned horizon) {
-    static unsigned first_stock_loss_tick, first_failure_detected_tick;
-    if (!native_integrated_failure) return false;
-    Fighter* fp = GET_FIGHTER(Player_GetEntity(0));
-    int stock = Player_GetP1Stock();
-    float bottom = Stage_GetBlastZoneBottomOffset();
-    unsigned bottom_bits; memcpy(&bottom_bits, &bottom, sizeof(bottom_bits));
-    if (!stock && !first_stock_loss_tick) first_stock_loss_tick = tick;
-    VsSceneController* controller = gmVs_GetSceneController();
-    bool failed = controller->state.match_result == OUTCOME_1P_GAME_OVER &&
-                  controller->state.unk_0 == 1;
-    if (failed && !first_failure_detected_tick) first_failure_detected_tick = tick;
-    bool stable = failed && tick > first_failure_detected_tick;
-    if (first_failure_detected_tick && !failed)
-        native_fail("original failure phase changed before stable boundary");
-    printf("{\"failure_state\":true,\"tick\":%u,\"stock\":%d,\"falls\":%d,\"self_destructs\":%u,\"bottom_world\":%.9g,\"bottom_world_bits\":\"%08x\",\"action\":%d,\"anim_id\":%d,\"ground_or_air\":%d,\"dead_flag\":%s,\"invisible\":%s,\"death_timer\":",
-        tick, stock, Player_GetFallsByIndex(0,0), Player_GetSelfDestructs(0),
-        bottom,bottom_bits,fp->motion_id,fp->anim_id,fp->ground_or_air,
-        fp->x2219_b1?"true":"false",fp->invisible?"true":"false");
-    if (fp->motion_id == ftCo_MS_DeadDown) printf("%d",fp->mv.co.unk_deadleft.x40);
-    else printf("null");
-    printf(",\"first_stock_loss_tick\":%u,\"first_failure_detected_tick\":%u,\"stable_phase1_boundary\":%s,\"completed_ticks\":%u,\"stop_reason\":\"%s\"}\n",
-        first_stock_loss_tick,first_failure_detected_tick,stable?"true":"false",
-        tick,stable?"failure_phase1_stable":"running");
-    if (!stable && tick == horizon) native_fail("failure episode exhausted bounded horizon");
-    return stable;
-}
-
 #include <melee/gr/ground.h>
 bool native_course_terminal_emit(unsigned tick) {
-    if (!native_integrated_course || !native_integrated_failure ||
-        !native_caps.target_completion)
+    if (!native_integrated_course)
         native_fail("unsupported cold course terminal mode");
     VsSceneController* controller = gmVs_GetSceneController();
     unsigned outcome = controller->state.match_result;

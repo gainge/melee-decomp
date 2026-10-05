@@ -64,7 +64,7 @@ HSD_GObj* native_mario_spawn(SpawnItem* spawn)
 {
     HSD_GObj* owner=spawn?spawn->x0_parent_gobj:NULL;
     Fighter* fp=owner&&ftLib_IsFighter(owner)?GET_FIGHTER(owner):NULL;
-    if(!native_integrated_target||!ready||!fp||fp->kind!=Ft_Kind_Mario||fp->player_idx||spawn->kind!=It_Kind_Mario_Fire||spawn->hold_kind!=8||spawn->x4_parent_gobj2!=owner||spawn->x10||spawn->x48_ground_or_air!=GA_Air||spawn->x3C_damage||spawn->x40||!spawn->x44_flag.x0.b0||spawn->vel.x||spawn->vel.y||spawn->vel.z)native_fail("unsupported Mario fireball spawn state");
+    if(!native_integrated_course||!ready||!fp||fp->kind!=Ft_Kind_Mario||fp->player_idx||spawn->kind!=It_Kind_Mario_Fire||spawn->hold_kind!=8||spawn->x4_parent_gobj2!=owner||spawn->x10||spawn->x48_ground_or_air!=GA_Air||spawn->x3C_damage||spawn->x40||!spawn->x44_flag.x0.b0||spawn->vel.x||spawn->vel.y||spawn->vel.z)native_fail("unsupported Mario fireball spawn state");
     HSD_GObj* result=native_original_Item_8026862C(spawn);if(!result)return NULL;
     Item* ip=result->user_data;
     if(!ip||ip->owner!=owner||ip->xC4_article_data!=&article||ip->xBC_itemStateContainer!=it_803F6788||ip->xAC8_hurtboxNum||ip->x374_dynamicBonesNum)native_fail("original Mario fireball constructor state changed");

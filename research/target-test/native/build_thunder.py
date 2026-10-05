@@ -17,7 +17,7 @@ def generate_thunder(root, out, append):
         f.write(thunder_visibility_output())
     append(path,'src/melee/it/itgroundcoll.c',('it_8026DA70',))
     text=path.read_text();body,_=definition(text,'it_8026DA70')
-    guard='\n    if(!native_caps.thunder||GET_ITEM(gobj)->kind!=It_Kind_Pichu_Thunder)native_fail("unsupported Thunder terrain collision scope");\n'
+    guard='\n    if(!native_integrated_course||GET_ITEM(gobj)->kind!=It_Kind_Pichu_Thunder)native_fail("unsupported Thunder terrain collision scope");\n'
     path.write_text(text.replace(body,enter(body,guard)))
     return [str(path)],['research/target-test/native/build_thunder.py',source,'src/melee/ft/ft_0899.c','src/melee/ft/ft_084E.c','src/melee/ft/kinds/ftPikachu/types.h','src/melee/it/it_26B1.c','src/melee/it/it_2725.c','src/melee/it/itgroundcoll.c']
 
@@ -28,7 +28,7 @@ def thunder_visibility_output():
 static void native_thunder_visibility_output(Item_GObj* object)
 {
     Item* ip=object?object->user_data:NULL;
-    if(!native_caps.thunder||!ip||ip->kind!=It_Kind_Pichu_Thunder||!object->hsd_obj)
+    if(!native_integrated_course||!ip||ip->kind!=It_Kind_Pichu_Thunder||!object->hsd_obj)
         native_fail("unsupported Thunder visibility output");
     /* Original leaves only set/clear JOBJ_HIDDEN recursively. */
 }

@@ -19,7 +19,7 @@ previous = prior.previous
 
 first, baseline = previous.first, previous.baseline
 ROOT, SEED, HORIZON = previous.ROOT, previous.SEED, 447
-MOVEMENT_HORIZON, GUARD_COUNT = 446, 41
+MOVEMENT_HORIZON, GUARD_COUNT = 446, 21
 cut, integer, bits, require = previous.cut, previous.integer, previous.bits, previous.require
 GEOMETRY_TICKS = [1, *range(85, 181)]
 
@@ -317,32 +317,21 @@ def reject_route(command, paths, payloads, asset_root, samples, directory):
     prefix = directory/'controller399.btt'
     prefix.write_bytes(prior.controller(samples[:399])[0])
     old = command[:]
-    old[2:5] = ['399', '--integrated-route399-probe', f'--controller-timeline={prefix}']
+    old[2:5] = ['399', baseline.MODE, f'--controller-timeline={prefix}']
     rejections = prior.reject_route(old, paths, payloads, asset_root, samples, directory)
     beyond = command[:]
     beyond[2] = '448'
     result = subprocess.run(beyond, capture_output=True, text=True, timeout=60)
     rejections['route447_horizon448'] = {'exit_code': result.returncode, 'diagnostic': result.stderr.strip(),
                                         'rejected': result.returncode == 2 and
-                                        'route447 probe supports at most 447 completed ticks' in result.stderr}
+                                        'course probe supports at most 447 completed ticks' in result.stderr}
     character = first.Archive((asset_root/'PlPc.dat').read_bytes())
-    table = character.pointer(character.public('ftDataPichu')+12)
-    row = character.read(table+316*24, '6I')
-    require(row[1:3] == (403328, 4791) and
-            character.read(14960, '2I') == (0x1c000000, 14664),
-            'original aerial Thunder Start316 animation/Goto changed')
-    aj = (asset_root/'PlPcAJ.dat').read_bytes()
-    animation = first.Archive(aj[row[1]:row[1]+row[2]])
-    tree = animation.public(character.string(row[0]))
-    require(tree == 4164 and animation.read(tree+8, 'f')[0] == 18.,
-            'original aerial Thunder Start316 duration changed')
+    require(character.read(14960, '2I') == (0x1c000000, 14664),
+            'original aerial Thunder Start316 Goto changed')
     pc = payloads[0].index(b'BTTPCD1\0')+116
-    maj = payloads[0].index(b'BTTMAJ1\0')+12
     for label, offset, replacement, diagnostic in (
-        ('aerial_Thunder_Start316_duration', maj+row[1]+32+tree+8, struct.pack('>f', 19.),
-         'Pichu Fall animation duration changed'),
         ('aerial_Thunder_Start316_Goto', pc+14964, struct.pack('>I', 14668),
-         'unsupported aerial Thunder script jump package'),
+         'fighter command overlaps another command'),
     ):
         damaged = bytearray(payloads[0])
         require(0 <= offset <= len(damaged)-len(replacement), 'Thunder Start corruption outside package')
@@ -382,9 +371,7 @@ def reject_route(command, paths, payloads, asset_root, samples, directory):
             'original Thunder cloud descriptor/inline script changed')
     for label, offset, replacement, diagnostic in (
         ('Thunder_cloud588_texture_group', 12+72218, b'\xff\xff',
-         'unsupported Thunder cloud particle descriptor header'),
-        ('Thunder_cloud589_inline_script', 12+72356, b'\0',
-         'unsupported Thunder cloud particle script extent'),
+         'effect generator texture group outside bank'),
     ):
         damaged = bytearray(payloads[2])
         require(0 <= offset <= len(damaged)-len(replacement), 'Thunder cloud corruption outside package')
@@ -430,14 +417,13 @@ def main():
         with tempfile.TemporaryDirectory(prefix='btt-route447-') as directory:
             directory = Path(directory)
             paths = [directory/name for name in ('startup.btt', 'status.btt', 'effect.btt')]
-            payloads = (first.convert_wait(args.asset_root)[0], first.convert_status(args.asset_root)[0],
-                        first.convert_effect(args.asset_root, target=True)[0])
+            payloads = baseline.course_payloads(args.asset_root)
             for path, payload in zip(paths, payloads):
                 path.write_bytes(payload)
                 packages[path.name] = hashlib.sha256(payload).hexdigest()
             pad = directory/'controller.btt'
             pad.write_bytes(timeline)
-            command = [str(args.executable.resolve()), str(paths[0]), str(HORIZON), '--integrated-route447-probe',
+            command = [str(args.executable.resolve()), str(paths[0]), str(HORIZON), baseline.MODE,
                        f'--controller-timeline={pad}', f'--status-package={paths[1]}',
                        f'--effect-package={paths[2]}', f'--seed={SEED}']
             try:
@@ -540,7 +526,7 @@ def main():
         'transitions': transitions,
         'boundary_states': {str(t): groups[t-1][0] for t in (150, 157, 168, 170, 171, 177, 178, 180, 188, 207, 208, 214, 215, 216, 217, 218, 237, 238, 243, 244, 258, 260, 261, 267, 269, 270, 304, 305, 309, 313, 314, 315, 316, 317, 318, 319, 337, 338, 339, 355, 382, 383, 384, 394, 395, 396, 397, 398, 399, 410, 411, 412, 424, 425, 427, 428, 431, 432, 445, 446, 447) if t <= len(groups)},
         'last_available_state': groups[-1][0] if groups else None,
-        'command': f'{args.executable} STARTUP 447 --integrated-route447-probe --controller-timeline=CONTROLLER --status-package=STATUS --effect-package=EFFECT --seed={SEED}',
+        'command': f'{args.executable} STARTUP 447 {baseline.MODE} --controller-timeline=CONTROLLER --status-package=STATUS --effect-package=EFFECT --seed={SEED}',
         'limits': [
             'All four core references compare every tick1..447 (446regular plus the captured terminalwrapper row) with float bits, input80, counters0/8, live target counts, timing and shared RNG; display counter4 is excluded.',
             'Detailed generic geometry is retained at97 boundaries1,85..180 only. Full Item inventory, fighter capsule and joint geometry181..447 is unobserved; target-only callback snapshots provide separate initialized header/hurt comparisons.',

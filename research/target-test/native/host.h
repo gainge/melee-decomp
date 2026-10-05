@@ -13,17 +13,8 @@ unsigned native_scene_fighter_joint_count(void);
 #undef HSD_PAD_LR
 #define HSD_PAD_LR (1U << 31)
 
+/* Diagnostic storage bounds: course runs observe whole courses. */
 typedef struct {
-    bool upair;
-    bool grounded_jolt;
-    bool thunder;
-    bool target_completion;
-    bool legacy_diagonal_input;
-    bool normal_effect_rng;
-    bool observe_target_callbacks;
-    bool observe_item_generations;
-    bool partial_article_diagnostics;
-    bool legacy_shoulder_input, observe_l_cancel;
     unsigned rng_observation_limit, item_observation_limit;
 } NativeCapabilities;
 extern NativeCapabilities native_caps;
@@ -31,15 +22,7 @@ extern NativeCapabilities native_caps;
 void native_host_shutdown(void);
 void native_scheduler_init(void);
 void native_scheduler_init_items(void);
-extern bool native_integrated_start;
-extern bool native_integrated_tick;
-extern bool native_integrated_landing;
-extern bool native_integrated_intro;
-extern bool native_integrated_input;
-extern bool native_integrated_target;
-extern bool native_integrated_fighter_hit;
 extern bool native_integrated_course;
-extern bool native_integrated_failure;
 extern bool native_platform_numeric;
 void native_scheduler_init_integrated(void);
 void native_fail(const char* message);

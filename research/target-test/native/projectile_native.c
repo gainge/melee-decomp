@@ -155,7 +155,7 @@ HSD_GObj* native_projectile_spawn(SpawnItem* spawn)
 {
     HSD_GObj* owner = spawn ? spawn->x0_parent_gobj : NULL;
     Fighter* fp = owner && ftLib_IsFighter(owner) ? GET_FIGHTER(owner) : NULL;
-    if (!native_integrated_input || !jolt_ready || !spawn || !fp ||
+    if (!native_integrated_course || !jolt_ready || !spawn || !fp ||
         fp->kind != Ft_Kind_Pichu || spawn->kind != It_Kind_Pichu_TJolt_Ground ||
         spawn->hold_kind != 8 || spawn->x4_parent_gobj2 != owner ||
         spawn->x10 || spawn->x48_ground_or_air != GA_Air ||
@@ -190,7 +190,7 @@ void pl_8003EB30(float damage, int player, int sub, int victim,
                  int victim_sub, int attack)
 {
     (void) attack;
-    if (!native_integrated_input || !isfinite(damage) || damage < 0.f ||
+    if (!native_integrated_course || !isfinite(damage) || damage < 0.f ||
         player != 0 || sub != 0 || victim != 6 || victim_sub != 0)
         native_fail("unsupported projectile bonus output callback");
 }

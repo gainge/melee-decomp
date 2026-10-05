@@ -92,7 +92,7 @@
  ],
  "digests": {
   "src/melee/ef/efasync.c:efAsync_Dispatch": [
-   "38afeea4344e68bb"
+   "f65c75db6c78b2dd"
   ],
   "src/melee/ft/fighter.c:Fighter_UnkInitReset_80067C98": [
    "fce18a78b39a5f95"
@@ -240,7 +240,7 @@
    "59b9f08611d54c03"
   ],
   "src/melee/mp/mplib.c:mpLib_80055E9C": [
-   "3d239956ab772f78"
+   "3224ef0143ecb373"
   ],
   "src/melee/mp/mplib.c:mpLineIntersection": [
    "4bec981b0bafb78e"
@@ -265,10 +265,10 @@
    "ba223f635cd02826"
   ],
   "src/sysdolphin/baselib/generator.c:hsd_8039D71C": [
-   "f5210f9d2d54e9fb"
+   "a599f42814598bcb"
   ],
   "src/sysdolphin/baselib/generator.c:native_original_hsd_8039EE24": [
-   "28f71ccae45bc603"
+   "ea46be3d6a013022"
   ],
   "src/sysdolphin/baselib/jobj.c:resolveIKJoint1": [
    "4e9199ba4d2e1904"
@@ -1271,13 +1271,13 @@
   }
  },
  "rejected": {
-  "/mnt/c/Users/gaing/Documents/GitHub/melee-decomp/build/step2/raw/original_spline.c:native_unused_splGetHelmite": "native code: no original object to verify against",
-  "/mnt/c/Users/gaing/Documents/GitHub/melee-decomp/build/step2/raw/original_spline.c:splArcLengthPolynomial": "native code: no original object to verify against",
-  "/mnt/c/Users/gaing/Documents/GitHub/melee-decomp/build/step2/raw/original_spline.c:splGetBSplinePoint": "native code: no original object to verify against",
-  "/mnt/c/Users/gaing/Documents/GitHub/melee-decomp/build/step2/raw/original_spline.c:splGetBezierPoint": "native code: no original object to verify against",
-  "/mnt/c/Users/gaing/Documents/GitHub/melee-decomp/build/step2/raw/original_spline.c:splGetCardinalPoint": "native code: no original object to verify against",
-  "/mnt/c/Users/gaing/Documents/GitHub/melee-decomp/build/step2/raw/original_spline.c:splGetSplinePoint": "native code: no original object to verify against",
-  "/mnt/c/Users/gaing/Documents/GitHub/melee-decomp/build/step2/raw/original_spline.c:spl_IterateSimpsonsMiddle": "native code: no original object to verify against",
+  "/mnt/c/Users/gaing/Documents/GitHub/melee-decomp/build/stepd/raw2/original_spline.c:native_unused_splGetHelmite": "native code: no original object to verify against",
+  "/mnt/c/Users/gaing/Documents/GitHub/melee-decomp/build/stepd/raw2/original_spline.c:splArcLengthPolynomial": "native code: no original object to verify against",
+  "/mnt/c/Users/gaing/Documents/GitHub/melee-decomp/build/stepd/raw2/original_spline.c:splGetBSplinePoint": "native code: no original object to verify against",
+  "/mnt/c/Users/gaing/Documents/GitHub/melee-decomp/build/stepd/raw2/original_spline.c:splGetBezierPoint": "native code: no original object to verify against",
+  "/mnt/c/Users/gaing/Documents/GitHub/melee-decomp/build/stepd/raw2/original_spline.c:splGetCardinalPoint": "native code: no original object to verify against",
+  "/mnt/c/Users/gaing/Documents/GitHub/melee-decomp/build/stepd/raw2/original_spline.c:splGetSplinePoint": "native code: no original object to verify against",
+  "/mnt/c/Users/gaing/Documents/GitHub/melee-decomp/build/stepd/raw2/original_spline.c:spl_IterateSimpsonsMiddle": "native code: no original object to verify against",
   "/mnt/c/Users/gaing/Documents/GitHub/melee-decomp/src/sysdolphin/baselib/controller.c:HSD_PadClampCheck3": "native code: no original object to verify against",
   "/mnt/c/Users/gaing/Documents/GitHub/melee-decomp/src/sysdolphin/baselib/controller.c:vec2DSqDist": "native code: no original object to verify against",
   "libs/dolphin/src/dolphin/mtx/mtx.c:PSMTXQuat": "SDK C alternative for paired-single assembly: contraction rule does not apply",

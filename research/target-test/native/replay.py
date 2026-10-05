@@ -30,17 +30,17 @@ import warnings
 from time import perf_counter
 from typing import Iterable
 
-from prepare_effect import convert_effect
-from prepare_status import convert_status
-from prepare_wait import convert_wait
+from retained_target import course_payloads
 
 ROOT = Path(__file__).resolve().parents[3]
 GROUP_KEYS = ('integrated_tick', 'intro_control', 'scene_counters',
               'startup_status', 'course_tick', 'proc_order', 'motion_state',
               'landing_effect')
 MAX_TICKS = 140
-MODES = {'input': ('--integrated-input-probe', 140),
-         'target': ('--integrated-target-probe', 150)}
+# Both bounded replays run the shared course path; the mode is their input
+# contract and horizon.
+MODES = {'input': ('--integrated-course-probe', 140),
+         'target': ('--integrated-course-probe', 150)}
 
 
 def _hash(data: bytes) -> str:
@@ -263,9 +263,7 @@ class ReplaySession:
         self._verify_runtime_pins()
         _warn_if_build_predates_sources(build.get('source_sha256'), self._source_root)
         payloads = dict(zip(('startup', 'status', 'effect'),
-                            (convert_wait(Path(asset_root))[0],
-                             convert_status(Path(asset_root))[0],
-                             convert_effect(Path(asset_root), target=mode == 'target')[0])))
+                            course_payloads(Path(asset_root))))
         self._directory = tempfile.TemporaryDirectory(prefix='btt-replay-')
         self._closed = False
         self._packages = {}
@@ -280,7 +278,7 @@ class ReplaySession:
                 previous = self._environment.get('ASAN_OPTIONS', '')
                 self._environment['ASAN_OPTIONS'] = (previous + ':' if previous else '') + 'detect_leaks=0'
             self._provenance_json = _canonical({
-                'schema': 'native-cold-replay-v3', 'mode': self._native_mode,
+                'schema': 'native-cold-replay-v4', 'mode': self._mode, 'native_mode': self._native_mode,
                 'seed': seed, 'max_ticks': self.max_ticks,
                 'revision': build['revision'], 'tree': build.get('tree'), 'compiler': build['compiler'],
                 'sanitized': build['sanitized'],

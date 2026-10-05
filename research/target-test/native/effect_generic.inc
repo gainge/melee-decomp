@@ -102,6 +102,11 @@ static void native_effect_bank(unsigned bank, u8* body, u32 size)
         group->palflag = be16(body + offset + 22);
         textures[i] = group;
     }
+    /* hsd_8039F05C indexes psTexGroupArray[bank][texGroup] for every generator
+     * it creates; every descriptor of every shipped bank is in range. */
+    for (u32 i = 0; i < count; ++i)
+        if (table[base + i] && table[base + i]->texGroup >= groups)
+            native_fail("effect generator texture group outside bank");
     psCmdListArray[bank] = base + count;
     ptclref_804D0E5C[bank] = table;
     psTexGroupArray[bank] = textures;

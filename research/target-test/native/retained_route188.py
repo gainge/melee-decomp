@@ -152,16 +152,10 @@ def reject_route(command, paths, payloads, asset_root, samples, directory):
     prefix = directory/'controller171.btt'
     prefix.write_bytes(previous.controller(samples[:171])[0])
     old = command[:]
-    old[2:5] = ['171', '--integrated-fighter-hit171-probe', f'--controller-timeline={prefix}']
+    old[2:5] = ['171', baseline.MODE, f'--controller-timeline={prefix}']
     # Graph16/JumpF is already qualified; retain old21 guards without inventing
     # new graph17/JumpB dependencies or redundant asset mutations.
     rejections = previous.reject_171_commands(old, paths, payloads, asset_root, samples, directory)
-    beyond = command[:]
-    beyond[2] = '189'
-    result = subprocess.run(beyond, capture_output=True, text=True, timeout=60)
-    rejections['route188_horizon189'] = {'exit_code': result.returncode, 'diagnostic': result.stderr.strip(),
-                                        'rejected': result.returncode == 2 and
-                                        'route188 probe supports at most 188 completed ticks' in result.stderr}
     return rejections
 
 
@@ -195,14 +189,13 @@ def main():
         with tempfile.TemporaryDirectory(prefix='btt-route188-') as directory:
             directory = Path(directory)
             paths = [directory/name for name in ('startup.btt', 'status.btt', 'effect.btt')]
-            payloads = (first.convert_wait(args.asset_root)[0], first.convert_status(args.asset_root)[0],
-                        first.convert_effect(args.asset_root, target=True)[0])
+            payloads = baseline.course_payloads(args.asset_root)
             for path, payload in zip(paths, payloads):
                 path.write_bytes(payload)
                 packages[path.name] = hashlib.sha256(payload).hexdigest()
             pad = directory/'controller.btt'
             pad.write_bytes(timeline)
-            command = [str(args.executable.resolve()), str(paths[0]), str(HORIZON), '--integrated-route188-probe',
+            command = [str(args.executable.resolve()), str(paths[0]), str(HORIZON), baseline.MODE,
                        f'--controller-timeline={pad}', f'--status-package={paths[1]}',
                        f'--effect-package={paths[2]}', f'--seed={SEED}']
             try:
@@ -236,7 +229,7 @@ def main():
     matched = len(groups) == HORIZON and not errors and not divergences and not stage_diff
     passed = (matched and exit_code == 0 and not stderr and provenance is not None and
               provenance['link_exit_code'] == 0 and
-              len(rejections) == 22 and all(r['rejected'] for r in rejections.values()))
+              len(rejections) == 12 and all(r['rejected'] for r in rejections.values()))
     report = {
         'schema': 'native-route188-validation-v1', 'checkpoint': 'original retained route through full JumpF188',
         'passed': passed, 'status': 'passed' if passed else 'diagnostic_complete' if args.candidate and matched else 'incomplete_or_diverged',
@@ -267,7 +260,7 @@ def main():
         'transitions': [r for r in diagnostics if 'motion_transition' in r],
         'boundary_states': {str(t): groups[t-1][0] for t in (150, 157, 168, 170, 171, 177, 178, 180, 185, 186, 187, 188) if t <= len(groups)},
         'last_available_state': groups[-1][0] if groups else None,
-        'command': f'{args.executable} STARTUP 188 --integrated-route188-probe --controller-timeline=CONTROLLER --status-package=STATUS --effect-package=EFFECT --seed={SEED}',
+        'command': f'{args.executable} STARTUP 188 {baseline.MODE} --controller-timeline=CONTROLLER --status-package=STATUS --effect-package=EFFECT --seed={SEED}',
         'limits': [
             'All four core references compare every tick1..188 with float bits, input80, counters0/8, live target counts, timing and shared RNG; display counter4 is excluded.',
             'Detailed generic geometry is retained at97 boundaries1,85..180 only. Item/joint/capsule geometry181..188 is unobserved; no fabricated qualification or new capture.',

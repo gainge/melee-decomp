@@ -34,7 +34,7 @@ void native_status_prepare(const char* path)
     bytes=HSD_MemAlloc(size);if(fread(bytes,1,size,file)!=(size_t)size)native_fail("status package read failed");fclose(file);
     const unsigned char* p=bytes;const unsigned char* end=bytes+size;
     if(memcmp(p,"BTTSTA1\0",8))native_fail("invalid status package magic");p+=8;
-    unsigned model_count=native_integrated_failure?3:2;
+    unsigned model_count=native_integrated_course?3:2;
     if(read_u32(&p,end)!=model_count)native_fail("invalid status model count");
     for(unsigned m=0;m<model_count;++m){
         unsigned entry=read_u32(&p,end),count=read_u32(&p,end);
@@ -69,11 +69,11 @@ void native_status_prepare(const char* path)
     /* Same assignments made by ifStatus_802F7134 after its symbol lookup;
      * only reached entries 3/4 and the bounded failure entry6 are typed. */
     ifStatus_803F9628[3].x14=&models[0];ifStatus_803F9628[4].x14=&models[1];
-    if(native_integrated_failure)ifStatus_803F9628[6].x14=&models[2];
+    if(native_integrated_course)ifStatus_803F9628[6].x14=&models[2];
 }
 void native_status_emit(void)
 {
-    printf("{\"startup_status\":[");for(unsigned m=0;m<(native_integrated_failure?3:2);++m){unsigned i=entries[m];Element_803F9628* e=&ifStatus_803F9628[i];HSD_JObj* j=e->x0?e->x0->hsd_obj:NULL;
+    printf("{\"startup_status\":[");for(unsigned m=0;m<(native_integrated_course?3:2);++m){unsigned i=entries[m];Element_803F9628* e=&ifStatus_803F9628[i];HSD_JObj* j=e->x0?e->x0->hsd_obj:NULL;
         printf("%s{\"entry\":%u,\"live\":%s,\"frame\":%.9g,\"active_animation\":%s,\"start_callback_run\":%s}",i==3?"":",",i,j?"true":"false",j?lbGetJObjCurrFrame(j):0.f,j&&lb_8000B09C(j)?"true":"false",e->x12.x2?"true":"false");}
     printf("]}\n");
 }

@@ -584,7 +584,7 @@ def main():
                    '  target_start.rules.stkind = native_course_external_kind();\n'
                    '  if (target_start.rules.x54 != NULL) '
                    'native_fail("Target Test unexpectedly uses singleplayer branch");\n'
-                   '  if(native_integrated_start){gm_801A4B50(1);native_startup_tick_period(target_start.rules.game_speed); }\n'
+                   '  if(native_integrated_course){gm_801A4B50(1);native_startup_tick_period(target_start.rules.game_speed); }\n'
                    '  native_scene_camera_pool_prepare(native_scene_camera_pool_count);\n'
                    '  fn_8016DCC0(&target_start);\n'
                    '  if (controller.state.is_singleplayer != 0) '

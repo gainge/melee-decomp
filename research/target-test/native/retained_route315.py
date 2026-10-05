@@ -305,27 +305,8 @@ def reject_route(command, paths, payloads, asset_root, samples, directory):
     prefix = directory/'controller214.btt'
     prefix.write_bytes(prior.controller(samples[:214])[0])
     old = command[:]
-    old[2:5] = ['214', '--integrated-route214-probe', f'--controller-timeline={prefix}']
+    old[2:5] = ['214', baseline.MODE, f'--controller-timeline={prefix}']
     rejections = prior.reject_route(old, paths, payloads, asset_root, samples, directory)
-    beyond = command[:]
-    beyond[2] = '316'
-    result = subprocess.run(beyond, capture_output=True, text=True, timeout=60)
-    rejections['route315_horizon316'] = {'exit_code': result.returncode, 'diagnostic': result.stderr.strip(),
-                                        'rejected': result.returncode == 2 and
-                                        'route315 probe supports at most 315 completed ticks' in result.stderr}
-    pc = payloads[0].index(b'BTTPCD1\0')+116
-    character = first.Archive((asset_root/'PlPc.dat').read_bytes())
-    require(character.read(18864, 'I')[0] == 0x5c000000, 'original UpAir interrupt command changed')
-    damaged = bytearray(payloads[0])
-    damaged[pc+18864:pc+18868] = struct.pack('>I', 0x5c000001)
-    paths[0].write_bytes(damaged)
-    try:
-        child = subprocess.run(command, capture_output=True, text=True, timeout=60)
-        rejections['UpAir_interrupt_reserved_value'] = {
-            'exit_code': child.returncode, 'diagnostic': child.stderr.strip(),
-            'rejected': child.returncode == 2 and 'unsupported UpAir interrupt command' in child.stderr}
-    finally:
-        paths[0].write_bytes(payloads[0])
     return rejections
 
 
@@ -360,14 +341,13 @@ def main():
         with tempfile.TemporaryDirectory(prefix='btt-route315-') as directory:
             directory = Path(directory)
             paths = [directory/name for name in ('startup.btt', 'status.btt', 'effect.btt')]
-            payloads = (first.convert_wait(args.asset_root)[0], first.convert_status(args.asset_root)[0],
-                        first.convert_effect(args.asset_root, target=True)[0])
+            payloads = baseline.course_payloads(args.asset_root)
             for path, payload in zip(paths, payloads):
                 path.write_bytes(payload)
                 packages[path.name] = hashlib.sha256(payload).hexdigest()
             pad = directory/'controller.btt'
             pad.write_bytes(timeline)
-            command = [str(args.executable.resolve()), str(paths[0]), str(HORIZON), '--integrated-route315-probe',
+            command = [str(args.executable.resolve()), str(paths[0]), str(HORIZON), baseline.MODE,
                        f'--controller-timeline={pad}', f'--status-package={paths[1]}',
                        f'--effect-package={paths[2]}', f'--seed={SEED}']
             try:
@@ -403,7 +383,7 @@ def main():
     matched = len(groups) == HORIZON and not errors and not divergences and not stage_diff
     passed = (matched and exit_code == 0 and not stderr and provenance is not None and
               provenance['link_exit_code'] == 0 and
-              len(rejections) == 29 and all(r['rejected'] for r in rejections.values()))
+              len(rejections) == 14 and all(r['rejected'] for r in rejections.values()))
     report = {
         'schema': 'native-route315-validation-v1', 'checkpoint': 'original retained route through UpAir target callback315',
         'passed': passed, 'status': 'passed' if passed else 'diagnostic_complete' if args.candidate and matched else 'incomplete_or_diverged',
@@ -443,7 +423,7 @@ def main():
         'transitions': transitions,
         'boundary_states': {str(t): groups[t-1][0] for t in (150, 157, 168, 170, 171, 177, 178, 180, 188, 207, 208, 214, 215, 216, 217, 218, 237, 238, 243, 244, 258, 260, 261, 267, 269, 270, 304, 305, 309, 313, 314, 315) if t <= len(groups)},
         'last_available_state': groups[-1][0] if groups else None,
-        'command': f'{args.executable} STARTUP 315 --integrated-route315-probe --controller-timeline=CONTROLLER --status-package=STATUS --effect-package=EFFECT --seed={SEED}',
+        'command': f'{args.executable} STARTUP 315 {baseline.MODE} --controller-timeline=CONTROLLER --status-package=STATUS --effect-package=EFFECT --seed={SEED}',
         'limits': [
             'All four core references compare every tick1..315 with float bits, input80, counters0/8, live target counts, timing and shared RNG; display counter4 is excluded.',
             'Detailed generic geometry is retained at97 boundaries1,85..180 only. Full Item inventory, fighter capsule and joint geometry181..315 is unobserved; target-only callback snapshots provide separate initialized header/hurt comparisons.',

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Verify one shared original Target Test stage/item/fighter startup, before ticks."""
+"""Verify the shared course path's original stage/item/fighter startup state before its first tick."""
 import argparse
 import hashlib
 import json
@@ -10,8 +10,11 @@ import subprocess
 import tempfile
 
 from prepare_assets import Archive
+from prepare_effect import convert_effect
 from prepare_stage import convert_stage
+from prepare_status import convert_status
 from prepare_wait import convert_wait
+from retained_target import MODE, parse_stdout
 
 
 def lcg(seed):
@@ -45,16 +48,26 @@ def main():
     with tempfile.TemporaryDirectory(prefix='btt-integrated-') as directory:
         directory = Path(directory)
         package = directory/'startup.btt'
-        command = [str(args.executable.resolve()), str(package), '1', '--integrated-start-probe', '--seed=1']
+        status, effect, neutral = directory/'status.btt', directory/'effect.btt', directory/'controller.btt'
+        status.write_bytes(convert_status(args.asset_root, failure=True)[0])
+        effect.write_bytes(convert_effect(args.asset_root, target=True)[0])
+        neutral.write_bytes(b'BTTINP1\0' + struct.pack('<I', 0))
+        # The initial-fall state is the shared course path's startup before its first tick.
+        command = [str(args.executable.resolve()), str(package), '1', MODE, f'--controller-timeline={neutral}',
+                   f'--status-package={status}', f'--effect-package={effect}', '--seed=1']
         for initial_seed in (1, 0x12345678):
             package.write_bytes(payload)
             command[-1] = f'--seed={initial_seed}'
             result = subprocess.run(command, text=True, capture_output=True)
             if result.returncode or result.stderr:
                 raise AssertionError(f'integrated startup failed: {result.returncode} {result.stderr} {result.stdout}')
-            records = [json.loads(line) for line in result.stdout.splitlines()]
-            assert len(records) == 6
-            entry, course, ready, rng, onload, fighter = records
+            records, groups, _, errors = parse_stdout(result.stdout)
+            assert not errors and len(groups) == 1, errors
+
+            def record(key):
+                return next(row for row in records if key in row)
+            entry, course, ready = record('course_init_boundary'), record('course_init_complete'), record('integrated_course_ready')
+            rng, onload, fighter = record('integrated_rng_trace'), record('integrated_stage_onload_complete'), record('Fighter_Create_completed')
             seed = initial_seed
             expected_seeds = []
             for _ in range(12):
@@ -202,7 +215,7 @@ def main():
     if args.report:
         args.report.parent.mkdir(parents=True,exist_ok=True)
         args.report.write_text(json.dumps(report,indent=2)+'\n')
-    print(json.dumps({'checkpoint': report['checkpoint'], 'seed_cases': len(cases), 'corruption_cases': len(rejected), 'maps': 3, 'targets': 10, 'fighter_action': 29, 'tick_executed': False}))
+    print(json.dumps({'checkpoint': report['checkpoint'], 'seed_cases': len(cases), 'corruption_cases': len(rejected), 'maps': 3, 'targets': 10, 'fighter_action': 29}))
 
 
 if __name__ == '__main__':

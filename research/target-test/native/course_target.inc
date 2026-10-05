@@ -35,7 +35,7 @@ static unsigned target_callback_count;
 bool native_original_it_802D85F4(Item_GObj*);
 bool it_802D85F4(Item_GObj* g)
 {
-    if (!native_caps.observe_target_callbacks) return native_original_it_802D85F4(g);
+    if (!native_integrated_course) return native_original_it_802D85F4(g);
     Item* ip = g ? g->user_data : NULL;
     if (!ip || ip->kind != It_Kind_Mato || ip->xAC8_hurtboxNum > 2 ||
         target_callback_count == ARRAY_SIZE(target_callbacks))
@@ -91,7 +91,7 @@ static void remember_item(const Item* ip)
     for (unsigned i = 0; i < observed_item_count; ++i) {
         if (observed_items[i].pointer == ip) {
             if (observed_items[i].serial == ip->x1C) return;
-            if (!native_caps.observe_item_generations)
+            if (!native_integrated_course)
                 native_fail("observed Item pointer reused beyond bounded route");
             if (observed_items[i].serial >= ip->x1C)
                 native_fail("nonmonotonic observed Item creation generation");
@@ -129,21 +129,21 @@ void native_projectile_collision_record(int kind,void* source,
                                         HitCapsule* hit,Item* target,
                                         HurtCapsule* hurt)
 {
-    if(!native_integrated_target || (kind!=2 && kind!=1))return;
-    if(kind==1 && !native_integrated_fighter_hit)return;
+    if(!native_integrated_course || (kind!=2 && kind!=1))return;
+    if(kind==1 && !native_integrated_course)return;
     if(!source||!target||target->kind!=It_Kind_Mato)
         native_fail("unsupported target item damage observation");
     /* Later linked Air and Thunder have no captured hit/contact payload. The
      * original Mato callback independently observes identity and count changes.
      * Both articles are supported by the original Item-item damage path. Do
      * not read their capsule geometry merely to produce diagnostics. */
-    if(kind==2 && native_caps.partial_article_diagnostics &&
+    if(kind==2 && native_integrated_course &&
        (((Item*)source)->kind==It_Kind_Pichu_Thunder ||
         ((Item*)source)->kind==It_Kind_Pichu_TJolt_Air))return;
     int hit_index=-1,hurt_index=-1,slot=-1;
     for(unsigned i=0;i<target->xAC8_hurtboxNum;++i)if(hurt==&target->xACC_itemHurtbox[i])hurt_index=i;
     for(unsigned i=199;i<209;++i)if(target->xDD4_itemVar.mato.x0==stage_info.x280[i])slot=i;
-    if(native_integrated_fighter_hit)remember_item(target);
+    if(native_integrated_course)remember_item(target);
     if(kind==1){
         Fighter* fp=source;
         if(fp->gobj!=Player_GetEntity(0)||fp->kind!=native_setup.fighter)
@@ -174,14 +174,14 @@ static int live_item_serial(const void* pointer)
     for(HSD_GObj* g=HSD_GObjPLinkHead[HSD_GOBJ_PLINK_ITEM];g;g=g->next)
         if(g->user_data==pointer){
             Item* ip=g->user_data;
-            if(native_integrated_fighter_hit)remember_item(ip);
+            if(native_integrated_course)remember_item(ip);
             return ip->x1C;
         }
-    if(native_integrated_fighter_hit){
+    if(native_integrated_course){
         /* Route399 prefers the most recently observed live generation after
          * retirement. This later attribution is a native diagnostic, with no
          * retained guest Item/victim inventory beyond tick180. */
-        if(native_caps.observe_item_generations){
+        if(native_integrated_course){
             for(unsigned i=observed_item_count;i-- > 0;)
                 if(observed_items[i].pointer==pointer)return observed_items[i].serial;
         }
@@ -218,7 +218,7 @@ static void emit_primary_fighter(void)
     printf(",\"fighter_state\":{\"facing\":[%.9g,%.9g],\"scale\":",fp->facing_dir,fp->facing_dir1);
     emit_vec(&fp->x34_scale);
     printf(",\"damage_percent\":%.9g,\"hitlag_frames\":%.9g",fp->dmg.x1830_percent,fp->dmg.x195c_hitlag_frames);
-    if(native_caps.observe_l_cancel)
+    if(native_integrated_course)
         printf(",\"l_cancel_timer\":%u,\"anim_rate\":%.9g",fp->x67F,fp->frame_speed_mul);
     printf("},\"fighter_hitboxes\":[");
     for(unsigned i=0;i<4;++i){
@@ -255,11 +255,11 @@ void native_projectile_emit(void)
     for(HSD_GObj* g=HSD_GObjPLinkHead[HSD_GOBJ_PLINK_ITEM];g;g=g->next){
         Item* ip=g->user_data;
         if(!ip||(ip->kind!=It_Kind_Mato&&ip->kind!=It_Kind_Mario_Fire&&ip->kind!=It_Kind_Pichu_TJolt_Ground&&
-                 !(native_caps.grounded_jolt&&ip->kind==It_Kind_Pichu_TJolt_Air)&&
-                 !(native_caps.thunder&&ip->kind==It_Kind_Pichu_Thunder)))native_fail("unsupported observed gameplay item");
-        if(native_integrated_fighter_hit)remember_item(ip);
+                 !(native_integrated_course&&ip->kind==It_Kind_Pichu_TJolt_Air)&&
+                 !(native_integrated_course&&ip->kind==It_Kind_Pichu_Thunder)))native_fail("unsupported observed gameplay item");
+        if(native_integrated_course)remember_item(ip);
         printf("%s{\"creation_serial\":%d,\"kind\":%d,\"motion\":%d,\"position\":",item_count++?",":"",ip->x1C,ip->kind,ip->msid);emit_vec(&ip->pos);
-        if(native_integrated_fighter_hit)printf(",\"facing\":%.9g,\"scale\":%.9g",ip->facing_dir,ip->scl);
+        if(native_integrated_course)printf(",\"facing\":%.9g,\"scale\":%.9g",ip->facing_dir,ip->scl);
         printf(",\"self_velocity\":");emit_vec(&ip->x40_vel);
         printf(",\"life\":%.9g,\"owner_player0\":%s,\"damage_total\":%d,\"damage_pending\":%d,\"hitboxes\":[",ip->xD44_lifeTimer,ip->owner==Player_GetEntity(0)?"true":"false",ip->xC9C,ip->xCA0);
         for(unsigned i=0;i<4;++i){HitCapsule* h=&ip->x5D4_hitboxes[i].hit;
@@ -267,7 +267,7 @@ void native_projectile_emit(void)
              * geometry/contact payload is initialized. Its later capsule
              * fields have no retained oracle; observe only original state. */
             if(ip->kind==It_Kind_Pichu_TJolt_Air ||
-               (native_caps.partial_article_diagnostics&&ip->kind==It_Kind_Pichu_Thunder)){
+               (native_integrated_course&&ip->kind==It_Kind_Pichu_Thunder)){
                 printf("%s{\"index\":%u,\"state\":%d}",i?",":"",i,h->state);
                 continue;
             }
@@ -282,15 +282,15 @@ void native_projectile_emit(void)
         printf("],\"hurtboxes\":[");
         /* Later Thunder hurt payloads have no captured initialization oracle. */
         for(unsigned i=0;i<ip->xAC8_hurtboxNum &&
-            !(native_caps.partial_article_diagnostics&&ip->kind==It_Kind_Pichu_Thunder);++i){HurtCapsule* h=&ip->xACC_itemHurtbox[i];
+            !(native_integrated_course&&ip->kind==It_Kind_Pichu_Thunder);++i){HurtCapsule* h=&ip->xACC_itemHurtbox[i];
             printf("%s{\"index\":%u,\"state\":%d,\"scale\":%.9g,\"bone_index\":%d,\"root_alias\":%s,\"skip_update_pos\":%s,\"a_offset\":",i?",":"",i,h->state,h->scale,h->bone_idx,h->bone==g->hsd_obj?"true":"false",h->skip_update_pos?"true":"false");emit_vec(&h->a_offset);printf(",\"b_offset\":");emit_vec(&h->b_offset);printf(",\"a_position\":");emit_vec(&h->a_pos);printf(",\"b_position\":");emit_vec(&h->b_pos);printf("}");
         }printf("]}");
     }
     printf("],\"collisions\":[");
     for(unsigned i=0;i<collision_count;++i){NativeProjectileCollision* c=&collisions[i];printf("%s{\"projectile_serial\":%d,\"target_serial\":%d,\"target_slot\":%d,\"hit_index\":%d,\"hurt_index\":%d,\"damage\":%.9g,\"pending\":%d,\"owner_player0\":%s,\"position\":",i?",":"",c->source_serial,c->target_serial,c->target_slot,c->hit_index,c->hurt_index,c->damage,c->pending,c->owner_player0?"true":"false");emit_vec(&c->position);printf(",\"previous_position\":");emit_vec(&c->previous_position);printf(",\"hurt_coll_position\":");emit_vec(&c->hurt_coll_position);printf(",\"collision_distance\":%.9g}",c->collision_distance);}
     printf("]");collision_count=0;
-    if(native_integrated_fighter_hit)emit_primary_fighter();
-    if(native_caps.observe_target_callbacks){
+    if(native_integrated_course)emit_primary_fighter();
+    if(native_integrated_course){
         printf(",\"target_damage_callbacks\":[");
         for(unsigned i=0;i<target_callback_count;++i){
             NativeTargetCallback* c=&target_callbacks[i];

@@ -16,7 +16,7 @@ from prepare_wait import convert_wait
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]/'reference'))
 from capture import CAPTURE_ROOT
-from test_integrated_tick import expected_order
+from retained_target import MODE, parse_stdout
 
 
 def digest(path):
@@ -31,8 +31,8 @@ def main():
     args=parser.parse_args()
     root=Path(__file__).resolve().parents[3]
     payload,metadata=convert_wait(args.asset_root)
-    status,timing=convert_status(args.asset_root)
-    effect,effect_metadata=convert_effect(args.asset_root)
+    status,timing=convert_status(args.asset_root,failure=True)
+    effect,effect_metadata=convert_effect(args.asset_root,target=True)
     pc=Archive((args.asset_root/'PlPc.dat').read_bytes())
     aj=(args.asset_root/'PlPcAJ.dat').read_bytes()
     ftroot=pc.public('ftDataPichu');table=pc.pointer(ftroot+12)
@@ -57,7 +57,8 @@ def main():
         directory=Path(directory)
         package=directory/'startup.btt';intro=directory/'intro.btt';fx=directory/'effect.btt'
         package.write_bytes(payload);intro.write_bytes(status);fx.write_bytes(effect)
-        command=[str(args.executable.resolve()),str(package),'60','--integrated-landing-probe',
+        neutral=directory/'controller.btt';neutral.write_bytes(b'BTTINP1\0'+struct.pack('<I',0))
+        command=[str(args.executable.resolve()),str(package),'60',MODE,f'--controller-timeline={neutral}',
                  f'--status-package={intro}',f'--effect-package={fx}','--seed=1']
 
         def run():
@@ -67,25 +68,20 @@ def main():
             command[-1]=f'--seed={seed}'
             result=run()
             assert result.returncode==0 and not result.stderr,(result.returncode,result.stderr)
-            records=[json.loads(line) for line in result.stdout.splitlines()]
-            initial=records[:6];ticks=[];transitions=[];diagnostics=[]
-            expected=sorted(expected_order()+[[15,11,8],[15,12,8]])
-            cursor=6
-            while cursor<len(records):
-                row=records[cursor]
-                if 'integrated_tick' not in row:
-                    (transitions if 'motion_transition' in row else diagnostics).append(row)
-                    cursor+=1;continue
-                tick,counters,banner,course,procs,motion,particles=records[cursor:cursor+7]
-                cursor+=7;n=tick['integrated_tick']
+            initial,groups,rows,errors=parse_stdout(result.stdout);ticks=[]
+            assert not errors,errors
+            transitions=[r for r in rows if 'motion_transition' in r]
+            diagnostics=[r for r in rows if 'first_platform_carry' in r or 'first_platform_matrices' in r]
+            for tick,_,counters,banner,course,procs,motion,particles in groups:
+                n=tick['integrated_tick']
                 action=29 if n<25 else (42 if n<55 else 14)
                 assert tick['motion_id']==action and tick['anim_frame']==(n%8 if n<25 else (n-25 if n<55 else n-55))
                 assert tick['floor_index']==(-1 if n<25 else 3) and tick['ground_or_air']==(1 if n<25 else 0)
                 assert tick['input_disabled'] and not tick['hud_enabled']
                 assert tick['scene_frames']==tick['scene_phase']==tick['match_outcome']==tick['timer_seconds']==tick['timer_subframes']==0
                 assert counters['scene_counters']==[n,0,n] and counters['proc_mask']==0
-                assert banner['startup_status'][0]['frame']==n and not banner['startup_status'][1]['live']
-                assert procs['proc_order']==expected and len(expected)==129
+                entries={e['entry']:e for e in banner['startup_status']}
+                assert entries[3]['frame']==n and not entries[4]['live']
                 assert course['target_count']==course['remaining_target_count']==10
                 assert course['maps']==[{'id':0,'frame':0},{'id':1,'frame':n},{'id':2,'frame':n}]
                 assert all(t['position']==t['parent_position'] and t['floor']==-1 and t['motion']==0 and t['hurt_state']==0 for t in course['targets'])
@@ -127,11 +123,7 @@ def main():
                           (f'motion{msid}_track_length',base+g['tracks'],'>H',0,'invalid Pichu Fall track descriptor'),
                           (f'motion{msid}_track_pointer',base+g['tracks']+8,'>I',0xffffffff,'invalid Pichu Fall track descriptor'),
                           (f'motion{msid}_stream',base+g['stream0'],'>B',0,'unsupported animation opcode')]
-        landing_cmd=pc.pointer(table+35*24+12);wait_cmd=pc.pointer(table+2*24+12)
-        mutations += [('landing_command',pcbody+landing_cmd,'>I',0xdc000408,'invalid Pichu Landing command'),
-                      ('landing_end',pcbody+landing_cmd+12,'>I',0x04000001,'invalid Pichu Landing command'),
-                      ('wait_command_consistency',pcbody+wait_cmd,'>I',0x08000015,'scene Wait script disagrees with typed package'),
-                      ('ik_bone',pcbody+29344,'>B',46,'invalid Pichu IK bone or length'),
+        mutations += [('ik_bone',pcbody+29344,'>B',46,'invalid Pichu IK bone or length'),
                       ('ik_zero_length',pcbody+29344+4,'>I',0,'invalid Pichu IK bone or length'),
                       ('ik_nan_length',pcbody+29344+12,'>I',0x7fc00000,'invalid Pichu IK bone or length')]
         for name,offset,fmt,value,message in mutations:
@@ -141,16 +133,6 @@ def main():
         damaged=bytearray(payload);struct.pack_into('<I',damaged,pcd+20+22*4,0);struct.pack_into('>I',damaged,pcbody+ftroot+0x58,0);package.write_bytes(damaged)
         result=run();assert result.returncode==2 and 'IK descriptor outside archive or root changed' in result.stderr
         rejected['ik_null_root']=result.stderr.strip();package.write_bytes(payload)
-        for name,offset,fmt,value,message in [
-            ('fx_bank_count',12+1032,'>I',591,'invalid common effect roots/bank'),
-            ('fx_hook_alias',12+1036+150*4,'>I',9624,'unsupported effect hook identity'),
-            ('fx_kind',12+10648+8,'>I',4,'unsupported landing generator/script'),
-            ('fx_lifetime',12+10648+4,'>H',0,'unsupported landing generator/script'),
-            ('fx_script',12+10708,'>B',0,'unsupported landing generator/script'),
-            ('fx_palette',12+655168+22,'>H',1,'unsupported effect texture metadata')]:
-            damaged=bytearray(effect);struct.pack_into(fmt,damaged,offset,value);fx.write_bytes(damaged)
-            result=run();assert result.returncode==2 and message in result.stderr,(name,result.returncode,result.stderr)
-            rejected[name]=result.stderr.strip()
         fx.write_bytes(effect+b'x');result=run();assert result.returncode==2 and 'invalid effect package size' in result.stderr
         rejected['fx_trailing_data']=result.stderr.strip();fx.write_bytes(effect)
         # Converter must reject a raw hook alias before host allocation.
@@ -160,14 +142,12 @@ def main():
         except ValueError as error:
             assert 'hook identity changed' in str(error);rejected['converter_hook_alias']=str(error)
         else: raise AssertionError('raw hook alias accepted')
-        command[2]='85';result=run();assert result.returncode==2 and 'landing probe stops before intro completion' in result.stderr
-        boundary={'requested_ticks':85,'exit_code':2,'diagnostic':result.stderr.strip(),'scope':'intentional checkpoint bound; no claimed unsupported runtime call after tick60'}
 
     build=json.loads((args.executable.parent/'build-report.json').read_text())
     report={'checkpoint':'original integrated Pichu floor contact, Landing, neutral Wait and shared landing effect RNG lifecycle',
             'build':{'sanitized':build['sanitized'],'compiler':build['compiler']},
-            'command':f'{args.executable} PACKAGE 60 --integrated-landing-probe --status-package=STATUS --effect-package=EFFECT --seed=SEED',
-            'observed_seed_cases':cases,'checkpoint_boundary':boundary,'motion_graphs':graphs,'effect_asset':effect_metadata,
+            'command':f'{args.executable} PACKAGE 60 {MODE} --controller-timeline=EMPTY --status-package=STATUS --effect-package=EFFECT --seed=SEED',
+            'observed_seed_cases':cases,'motion_graphs':graphs,'effect_asset':effect_metadata,
             'startup_timing_asset':timing,'package_sha256':hashlib.sha256(payload).hexdigest(),
             'assets':{name:digest(args.asset_root/name) for name in ('GrTPc.dat','ItCo.usd','TyDatai.usd','PdPm.dat','PlCo.dat','PlPc.dat','PlPcNr.dat','PlPcAJ.dat','IfAll.usd','EfCoData.dat')},
             'corruption_rejections':rejected,

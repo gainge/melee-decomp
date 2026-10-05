@@ -29,8 +29,6 @@ static unsigned char field_count[64][MAX_WORDS];
 static bool pointer_word[64][MAX_WORDS];
 static bool layout_ready;
 
-/* Retained single-route probes assert their historical wording. */
-const char* native_script_unknown_opcode_message = "unknown fighter command opcode";
 
 static const uint8_t* image_body;
 static uint32_t image_size;
@@ -131,7 +129,7 @@ static void decode_from(uint32_t offset)
             uint32_t word = be32(image_body + at);
             unsigned op = word >> 26;
             if (!native_command_length[op])
-                native_fail(native_script_unknown_opcode_message);
+                native_fail("unknown fighter command opcode");
             unsigned length = execution_length(op, word);
             if (length > (image_size - at) / 4)
                 native_fail("fighter command truncated");

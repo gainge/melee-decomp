@@ -32,6 +32,8 @@ GROUP_KEYS = ('integrated_tick', 'intro_control', 'scene_counters',
               'startup_status', 'course_tick', 'proc_order', 'motion_state',
               'landing_effect')
 SEED = 749031168
+# Retained routes run through the shared course path with its packages.
+MODE = '--integrated-course-probe'
 
 
 def digest(path):
@@ -382,6 +384,12 @@ def source_provenance(executable):
             'verifier_sha256': digest(Path(__file__))}
 
 
+def course_payloads(asset_root):
+    """Startup, status and effect packages of the shared course path."""
+    return (convert_wait(asset_root)[0], convert_status(asset_root, failure=True)[0],
+            convert_effect(asset_root, target=True)[0])
+
+
 def reject_corruptions(command, paths, payloads, asset_root):
     """Exercise new pointer/script/bank guards before unsafe host decoding."""
     pc = payloads[0].find(b'BTTPCD1\0') + 116
@@ -392,28 +400,19 @@ def reject_corruptions(command, paths, payloads, asset_root):
         ('article_pointer', 0, pc+38308, b'\xff'*4, 'ground projectile Article identity changed'),
         ('projectile_model', 0, pc+38260, b'\xff'*4, 'unsupported PlPc ground projectile model graph'),
         ('projectile_script', 0, pc+15172, b'\0'*4, 'unsupported PlPc projectile hitbox command graph'),
-        ('projectile_effect_header', 2, pk, b'BADFXPK1', 'invalid projectile effect package header'),
-        ('projectile_effect_bank', 2, pk+12+128, b'\0'*4, 'unsupported projectile effect roots/bank'),
-        ('projectile_effect_script', 2, pk+12+184+60, b'\0', 'unsupported projectile particle script'),
+        ('projectile_effect_header', 2, pk, b'BADFXPK1', 'invalid effect package section'),
+        ('projectile_effect_bank', 2, pk+12+128, b'\0'*4, 'unsupported effect generator bank version'),
     ]
     common_effect = Archive((asset_root/'EfCoData.dat').read_bytes())
     particle_bank = common_effect.pointer(0)
     electric = particle_bank + common_effect.read(particle_bank+12+12*4, 'I')[0]
-    mutations.extend([
-        ('electric_hit_descriptor', 2, 12+electric+2, b'\xff'*2,
-         'unsupported electric hit effect descriptor'),
-        ('electric_hit_script', 2, 12+electric+60, b'\0',
-         'unsupported electric hit particle script'),
-    ])
-    for child in (13, 478):
-        descriptor = particle_bank + common_effect.read(particle_bank+12+child*4, 'I')[0]
-        mutations.append((f'target_particle_child{child}_script', 2,
-                          12+descriptor+60, b'\0',
-                          'unsupported target particle script extent'))
-        if child == 478:
-            mutations.append(('target_particle_child478_texture_bounds', 2,
-                              12+descriptor+2, b'\xff'*2,
-                              'unsupported target particle descriptor header'))
+    # Particle scripts are data the original interpreter runs; descriptor
+    # texture groups index a bank table and are bounds-checked on load.
+    mutations.append(('electric_hit_descriptor', 2, 12+electric+2, b'\xff'*2,
+                      'effect generator texture group outside bank'))
+    descriptor = particle_bank + common_effect.read(particle_bank+12+478*4, 'I')[0]
+    mutations.append(('target_particle_child478_texture_bounds', 2, 12+descriptor+2, b'\xff'*2,
+                      'effect generator texture group outside bank'))
     character = Archive((asset_root/'PlPc.dat').read_bytes())
     fighter_root = character.public('ftDataPichu')
     effect_bones = character.pointer(fighter_root+0x54)
@@ -468,15 +467,14 @@ def main():
         with tempfile.TemporaryDirectory(prefix='btt-target-') as directory:
             directory = Path(directory)
             paths = [directory/name for name in ('startup.btt', 'status.btt', 'effect.btt')]
-            payloads = (convert_wait(args.asset_root)[0], convert_status(args.asset_root)[0],
-                        convert_effect(args.asset_root, target=True)[0])
+            payloads = course_payloads(args.asset_root)
             for path, payload in zip(paths, payloads):
                 path.write_bytes(payload)
                 packages[path.name] = hashlib.sha256(payload).hexdigest()
             pad = directory/'controller.btt'
             pad.write_bytes(timeline)
             command = [str(args.executable.resolve()), str(paths[0]), str(horizon),
-                       '--integrated-target-probe', f'--controller-timeline={pad}',
+                       MODE, f'--controller-timeline={pad}',
                        f'--status-package={paths[1]}', f'--effect-package={paths[2]}', f'--seed={SEED}']
             result = subprocess.run(command, capture_output=True, text=True, timeout=60)
             stdout, stderr, exit_code = result.stdout, result.stderr, result.returncode
@@ -498,7 +496,7 @@ def main():
     passed = (exit_code == 0 and not stderr and not errors and len(groups) == horizon
               and core['first_divergence'] is None and interaction['first_divergence'] is None
               and not stage_comparison and provenance is not None
-              and provenance['link_exit_code'] == 0 and len(rejections) == 14
+              and provenance['link_exit_code'] == 0 and len(rejections) == 10
               and all(row['rejected'] for row in rejections.values()))
     report = {
         'checkpoint': 'original integrated controller route through first Thunder Jolt target hit',
@@ -522,7 +520,7 @@ def main():
         'transitions': [row for row in diagnostics if 'motion_transition' in row],
         'boundary_states': {str(n): groups[n-1][0] for n in (148, 149, 150) if n <= len(groups)},
         'last_available_state': groups[-1][0] if groups else None,
-        'command': f'{args.executable} STARTUP 150 --integrated-target-probe --controller-timeline=CONTROLLER --status-package=STATUS --effect-package=EFFECT --seed={SEED}',
+        'command': f'{args.executable} STARTUP 150 {MODE} --controller-timeline=CONTROLLER --status-package=STATUS --effect-package=EFFECT --seed={SEED}',
         'limits': ['Counters at offsets0 and8 are gameplay scheduling; offset4 is excluded display counter.',
                    'The four full retained route samples agree through150; item comparisons cover retained148–150 boundaries and the one original append, not complete Item serialization.',
                    'Active hit flags compare maskffffffe0 initialized by original it_802790C0; NULL victim entries exclude uninitialized timer words, and target hurt flags compare the initialized skip-update bit.',

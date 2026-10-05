@@ -28,7 +28,7 @@ static HSD_JObj stock_joints[9];
  * particle request remains because its children consume shared RNG. */
 static void stock_output(HSD_GObj* gobj)
 {
-    if(!native_integrated_failure||gobj!=stock_info.player[0].x0||
+    if(!native_integrated_course||gobj!=stock_info.player[0].x0||
        gobj->user_data!=&stock_state||stock_state.player||stock_state.mode||
        stock_state.flag!=1||stock_state.anim[5]||stock_state.anim[6])
         native_fail("unsupported stock-loss HUD lifecycle");
@@ -90,8 +90,8 @@ static void shake_output(HSD_GObj* gobj)
 {
     IfDamageState* state = &ifStatus_HudInfo.players[0];
     if (gobj != hud_object || state->HUD_parent_entity != gobj ||
-        state->player_slot || (!native_integrated_failure && state->unk9) ||
-        (!native_integrated_failure && (state->flags.explode_animation ||
+        state->player_slot || (!native_integrated_course && state->unk9) ||
+        (!native_integrated_course && (state->flags.explode_animation ||
         state->flags.randomize_velocity)) || Player_GetMoreFlagsBit2(0))
         native_fail("unsupported damage-digit lifecycle");
 
@@ -115,7 +115,7 @@ static void shake_output(HSD_GObj* gobj)
 
 void native_hud_rng_prepare(void)
 {
-    if (!native_integrated_target || hud_object || !Player_GetEntity(0) ||
+    if (!native_integrated_course || hud_object || !Player_GetEntity(0) ||
         Player_GetMoreFlagsBit2(0))
         native_fail("unsupported damage-digit initialization");
     memset(&ifStatus_HudInfo, 0, sizeof(ifStatus_HudInfo));
@@ -139,7 +139,7 @@ void native_hud_rng_prepare(void)
     ifStatus_802F5B48(hud_object);
     state->old_damage = !state->damage_percent;
     shake_output(hud_object);
-    if(native_integrated_failure)stock_prepare();
+    if(native_integrated_course)stock_prepare();
 }
 
 void ifStatus_802F6788(u8 player)
@@ -151,7 +151,7 @@ void ifStatus_802F6788(u8 player)
 #line 845 "src/melee/if/ifstatus.c"
 void ifStatus_802F6948(s32 player_idx)
 {
-    if(!native_integrated_failure||player_idx!=0)native_fail("unsupported damage-digit stock-loss animation");
+    if(!native_integrated_course||player_idx!=0)native_fail("unsupported damage-digit stock-loss animation");
     IfDamageState* hud_player;
     struct StartMeleeRules* small_thing;
     IfDamageFlags* hud_player_flags;
@@ -205,6 +205,6 @@ static inline void ifStatus_TriggerStockLoss(s32 player_idx,
 #line 915 "src/melee/if/ifstatus.c"
 void ifStatus_802F6C04(s32 player_idx)
 {
-    if(!native_integrated_failure||player_idx!=0)native_fail("unsupported damage-digit stock-loss animation");
+    if(!native_integrated_course||player_idx!=0)native_fail("unsupported damage-digit stock-loss animation");
     ifStatus_TriggerStockLoss(player_idx, if_802F7C30);
 }

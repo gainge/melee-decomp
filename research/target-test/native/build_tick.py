@@ -24,20 +24,20 @@ def generate_tick(root, out, scene, mode, ground, stage):
     append(status,source,('ifStatus_802F6EA4','ifStatus_802F7034'))
     append(status,'src/melee/if/if_2F72.c',('fn_802F7288','FindEntry','if_802F73C4','if_802F74D0'))
     # Unconverted entries are never allowed to dereference an opaque model.
-    text=status.read_text().replace('e = &ifStatus_803F9628[arg0];','if(arg0!=3&&arg0!=4&&!(native_integrated_failure&&arg0==6)&&!(native_caps.target_completion&&arg0==7))native_fail("unsupported startup status entry");\n        e = &ifStatus_803F9628[arg0];')
+    text=status.read_text().replace('e = &ifStatus_803F9628[arg0];','if(arg0!=3&&arg0!=4&&!(native_integrated_course&&(arg0==6||arg0==7)))native_fail("unsupported startup status entry");\n        e = &ifStatus_803F9628[arg0];')
     # Entry7's original first callback hides HUD at completed447 before its
     # presentation animation. Retain GObj/proc/state/callback ordering, omit
     # only model/GX/animation output; its later lifetime is out of this bound.
     text=text.replace('        jobj = HSD_JObjLoadJoint(e->x14->joint);',
-        '        if(!(native_caps.target_completion&&arg0==7)){\n        jobj = HSD_JObjLoadJoint(e->x14->joint);',1)
+        '        if(!(native_integrated_course&&arg0==7)){\n        jobj = HSD_JObjLoadJoint(e->x14->joint);',1)
     text=text.replace('        GObj_SetupGXLink(gobj, HSD_GObj_JObjCallback, 0xB, 0);',
         '        GObj_SetupGXLink(gobj, HSD_GObj_JObjCallback, 0xB, 0);\n        }',1)
     text=text.replace('        lb_8000C0E8(jobj, 0, e->x14);',
-        '        if(!(native_caps.target_completion&&arg0==7)){\n        lb_8000C0E8(jobj, 0, e->x14);',1)
+        '        if(!(native_integrated_course&&arg0==7)){\n        lb_8000C0E8(jobj, 0, e->x14);',1)
     text=text.replace('        HSD_JObjAnimAll(jobj);',
         '        HSD_JObjAnimAll(jobj);\n        }',1)
     terminal='''
-    if(native_caps.target_completion&&entry==&ifStatus_803F9628[7]){
+    if(native_integrated_course&&entry==&ifStatus_803F9628[7]){
         if(!entry->x12.x2||entry->x1C||gobj->hsd_obj||
            gmVs_GetSceneController()->state.match_result!=OUTCOME_UNK_1P_BONUS_STAGE_END)
             native_fail("unsupported target completion status output");
@@ -89,28 +89,27 @@ def generate_tick(root, out, scene, mode, ground, stage):
     append(scene,'src/melee/gm/gm_1601.c',('fn_8016758C',))
     append(out/'transition_player.c','src/melee/pl/player.c',('Player_GetP1Stock',))
     with scene.open('a') as f:
-        f.write('void native_integrated_tick_prepare(void){native_diagnostic_bind((void*)Fighter_procAnim,(void*)Fighter_procCollPos,(void*)Fighter_procCollResolve);if(native_integrated_landing)efAsync_QueueInit();if(controller.start.x1_2||controller.start.x1_3)native_fail("unsupported startup timing rule"); ifStatus_802F6EA4(3,-1,-1,0,fn_8016B7B4,fn_8016B7F8);if(native_integrated_target){extern void native_hud_rng_prepare(void);native_hud_rng_prepare();}}\n')
+        f.write('void native_integrated_tick_prepare(void){native_diagnostic_bind((void*)Fighter_procAnim,(void*)Fighter_procCollPos,(void*)Fighter_procCollResolve);if(native_integrated_course)efAsync_QueueInit();if(controller.start.x1_2||controller.start.x1_3)native_fail("unsupported startup timing rule"); ifStatus_802F6EA4(3,-1,-1,0,fn_8016B7B4,fn_8016B7F8);if(native_integrated_course){extern void native_hud_rng_prepare(void);native_hud_rng_prepare();}}\n')
         f.write(r'''#include <melee/lb/lbanim.h>
 extern bool native_scene_frame_begin(void);
 extern void native_scene_frame_end(void),native_scene_mask_step(void),native_scene_tick_emit(void);
 extern void native_status_emit(void),native_course_tick_emit(void),native_landing_effect_emit(void);
 extern void native_platform_numeric_emit(unsigned);
-extern bool native_failure_tick_emit(unsigned,unsigned);
 extern bool native_course_terminal_emit(unsigned);
 void native_integrated_tick_run(unsigned samples){
     for(unsigned i=0;i<samples;++i){
         native_stream_begin(i+1);
-        if(native_integrated_input){extern void native_controller_step(unsigned);native_controller_step(i+1);}
+        if(native_integrated_course){extern void native_controller_step(unsigned);native_controller_step(i+1);}
         if(native_scene_frame_begin())gm_Scene_Vs_OnFrame();
         native_scene_mask_step();HSD_GObj_RunProcs();native_scene_frame_end();
         Fighter* fp=GET_FIGHTER(Player_GetEntity(0));
         printf("{\"integrated_tick\":%u,\"motion_id\":%d,\"kind\":%d,\"stage\":%d,\"anim_frame\":%.9g,\"position\":[%.9g,%.9g,%.9g],\"self_velocity\":[%.9g,%.9g,%.9g],\"floor_index\":%d,\"environment_flags\":%u,\"ground_or_air\":%d,\"input_disabled\":%s,\"hud_enabled\":%s,\"scene_frames\":%u,\"timer_seconds\":%u,\"timer_subframes\":%u,\"scene_phase\":%u,\"match_outcome\":%u,\"rng_seed\":%u}\n",
             i+1,fp->motion_id,fp->kind,stage_info.grkind,fp->cur_anim_frame,fp->cur_pos.x,fp->cur_pos.y,fp->cur_pos.z,fp->self_vel.x,fp->self_vel.y,fp->self_vel.z,fp->coll_data.floor.index,fp->coll_data.env_flags,fp->ground_or_air,fp->input_disabled?"true":"false",controller.state.hud_enabled?"true":"false",controller.state.frame_count,controller.state.timer_seconds,controller.state.unk_2C,controller.state.unk_0,controller.state.match_result,*HSD_RandSeedPtr);
-        native_platform_numeric_emit(i+1);if(native_integrated_intro){extern void native_intro_emit(Fighter*);native_intro_emit(fp);}native_scene_tick_emit();native_status_emit();native_course_tick_emit();native_proc_trace_emit();if(native_integrated_landing){
+        native_platform_numeric_emit(i+1);if(native_integrated_course){extern void native_intro_emit(Fighter*);native_intro_emit(fp);}native_scene_tick_emit();native_status_emit();native_course_tick_emit();native_proc_trace_emit();if(native_integrated_course){
             printf("{\"motion_state\":true,\"anim_id\":%d,\"duration\":",fp->anim_id);
             if(fp->anim_id==-1)printf("null");else if(fp->x590)printf("%.9g",fp->x590->frames);else native_fail("missing active motion graph");
             printf(",\"cached_landing_duration\":%.9g,\"blend\":%.9g,\"ground_velocity\":%.9g,\"facing\":%.9g,\"floor_flags\":%u,\"floor_normal\":[%.9g,%.9g,%.9g],\"ik_flags\":%u,\"command_timer\":%.9g,\"command_frame\":%.9g,\"command_live\":%s}\n",fp->x2EC,fp->x8A4_animBlendFrames,fp->gr_vel,fp->facing_dir,fp->coll_data.floor.flags,fp->coll_data.floor.normal.x,fp->coll_data.floor.normal.y,fp->coll_data.floor.normal.z,fp->x221C_u16_y,fp->x3E4_fighterCmdScript.timer,fp->x3E4_fighterCmdScript.frame_count,fp->x3E4_fighterCmdScript.x8.u?"true":"false");native_landing_effect_emit();}
-        bool terminal=native_integrated_course?native_course_terminal_emit(i+1):native_failure_tick_emit(i+1,samples);
+        bool terminal=native_course_terminal_emit(i+1);
         native_stream_end(i+1,terminal,terminal||i+1==samples);
         if(terminal)break;
     }
@@ -233,7 +232,7 @@ void native_integrated_tick_run(unsigned samples){
     fall.write_text(fall.read_text().replace('    if (fp->dmg.x18fa_model_shift_frames != 0) {','    if (fp->dmg.x18fa_model_shift_frames != 0) {\n        native_fail("unsupported active damage shake graph");').replace('    if (temp_r6->state == SmashState_Charging || temp_r6->state == 4) {','    if (temp_r6->state == SmashState_Charging || temp_r6->state == 4) {\n        native_fail("unsupported active smash shake graph");'))
     append(out/'transition_player.c','src/melee/pl/player.c',('Player_80032828','Player_SetFacingDirectionConditional','Player_GetEntity'))
     with fall.open('a') as f:
-        f.write('void ftCamera_UpdateCameraBox(HSD_GObj* g){Fighter* f=GET_FIGHTER(g);if(!native_integrated_tick||f->kind!=native_setup.fighter||!f->x890_cameraBox||stage_info.grkind!=native_setup.stage)native_fail("unsupported camera subject output scope");}\n')
+        f.write('void ftCamera_UpdateCameraBox(HSD_GObj* g){Fighter* f=GET_FIGHTER(g);if(!native_integrated_course||f->kind!=native_setup.fighter||!f->x890_cameraBox||stage_info.grkind!=native_setup.stage)native_fail("unsupported camera subject output scope");}\n')
         f.write('void pl_8003EC9C(int player,int sub,float percent,float damage){(void)player;(void)sub;(void)percent;(void)damage;/* Source writes bonus-only cumulative/max damage and no-hit streak; no gameplay/timing/RNG readers. */}\n')
         f.write('void pl_8003FAA8(int player,int sub,Vec3* pos,Vec3* prev){(void)player;(void)sub;(void)pos;(void)prev;/* Per-frame bonus statistics only; no gameplay/timing/RNG writes. */}\n')
     ledger+=['src/melee/pl/plbonus.c','src/melee/pl/plbonuslib.c','src/melee/ft/ftcamera.c']
@@ -266,7 +265,7 @@ void native_intro_emit(Fighter* fp){
         for(unsigned i=0;i<81;++i)if(d->entries[i].x0!=(i<80?i+32:-1)||d->entries[i].x2||d->entries[i].x4)native_fail("Pichu OnStart generator entry changed");
         printf(",\"zako_entry_count\":81,\"zako_first_id\":%d,\"zako_last_id\":%d,\"zako_sentinel\":%d,\"zako_empty_descriptor\":true,\"zako_enabled\":true,\"zako_cursor\":%d",d->entries[0].x0,d->entries[79].x0,d->entries[80].x0,lbl_8049F030.x8);
     }
-    if(native_integrated_input){extern void native_controller_emit(void);native_controller_emit();}
+    if(native_integrated_course){extern void native_controller_emit(void);native_controller_emit();}
     printf("}\n");
 }
 """

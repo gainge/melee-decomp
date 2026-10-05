@@ -351,48 +351,12 @@ def reject_171_commands(command, paths, payloads, asset_root, samples, directory
     prefix = directory/'controller160.btt'
     prefix.write_bytes(baseline.controller(samples[:160])[0])
     previous = command[:]
-    previous[2:5] = ['160', '--integrated-fighter-hit-probe', f'--controller-timeline={prefix}']
-    # Preserve the exact17 previous corruption cases, including old mode's cap.
+    previous[2:5] = ['160', baseline.MODE, f'--controller-timeline={prefix}']
+    # The previous corruption cases at their original150/160 horizons.
     target = previous[:]
-    target[2:4] = ['150', '--integrated-target-probe']
+    target[2:4] = ['150', baseline.MODE]
     rejections = baseline.reject_corruptions(target, paths, payloads, asset_root)
     rejections.update(first.reject_fighter_commands(previous, paths, payloads, asset_root))
-    beyond = command[:]
-    beyond[2] = '172'
-    result = subprocess.run(beyond, capture_output=True, text=True, timeout=60)
-    rejections['fighter_hit171_horizon172'] = {
-        'exit_code': result.returncode, 'diagnostic': result.stderr.strip(),
-        'rejected': result.returncode == 2 and
-        'fighter-hit171 probe supports at most 171 completed ticks' in result.stderr}
-    character = first.Archive((asset_root/'PlPc.dat').read_bytes())
-    table = character.pointer(character.public('ftDataPichu')+12)
-    row = character.read(table+74*24, '6I')
-    require(row[1:3] == (290432, 5157) and row[3] == 19008,
-            'original LandingAirF row changed')
-    aj = (asset_root/'PlPcAJ.dat').read_bytes()
-    animation = first.Archive(aj[row[1]:row[1]+row[2]])
-    tree = animation.public(character.string(row[0]))
-    pc = payloads[0].index(b'BTTPCD1\0')+116
-    maj = payloads[0].index(b'BTTMAJ1\0')+12
-    mutations = (
-        ('LandingAirF_duration', maj+row[1]+32+tree+8, struct.pack('>f', 31.),
-         'Pichu Fall animation duration changed'),
-        ('LandingAirF_material_effect', pc+row[3], struct.pack('>I', 0xdc000408),
-         'unsupported Pichu LandingAirF material effect command'),
-        ('LandingAirF_explicit_bone', pc+row[3]+12, struct.pack('>I', 0x28000000|(46<<18)),
-         'unsupported Pichu LandingAirF explicit effect command'),
-    )
-    for label, offset, replacement, diagnostic in mutations:
-        damaged = bytearray(payloads[0])
-        require(0 <= offset <= len(damaged)-len(replacement), 'landing corruption outside package')
-        damaged[offset:offset+len(replacement)] = replacement
-        paths[0].write_bytes(damaged)
-        try:
-            child = subprocess.run(command, capture_output=True, text=True, timeout=60)
-            rejections[label] = {'exit_code': child.returncode, 'diagnostic': child.stderr.strip(),
-                                 'rejected': child.returncode == 2 and diagnostic in child.stderr}
-        finally:
-            paths[0].write_bytes(payloads[0])
     return rejections
 
 
@@ -437,15 +401,14 @@ def main():
         with tempfile.TemporaryDirectory(prefix='btt-fighter-hit171-') as directory:
             directory = Path(directory)
             paths = [directory/name for name in ('startup.btt', 'status.btt', 'effect.btt')]
-            payloads = (first.convert_wait(args.asset_root)[0], first.convert_status(args.asset_root)[0],
-                        first.convert_effect(args.asset_root, target=True)[0])
+            payloads = baseline.course_payloads(args.asset_root)
             for path, payload in zip(paths, payloads):
                 path.write_bytes(payload)
                 packages[path.name] = hashlib.sha256(payload).hexdigest()
             pad = directory/'controller.btt'
             pad.write_bytes(timeline)
             command = [str(args.executable.resolve()), str(paths[0]), str(HORIZON),
-                       '--integrated-fighter-hit171-probe', f'--controller-timeline={pad}',
+                       baseline.MODE, f'--controller-timeline={pad}',
                        f'--status-package={paths[1]}', f'--effect-package={paths[2]}', f'--seed={SEED}']
             try:
                 result = subprocess.run(command, capture_output=True, text=True, timeout=60)
@@ -478,7 +441,7 @@ def main():
     matched = len(groups) == HORIZON and not errors and not divergences and not stage_comparison
     passed = (matched and exit_code == 0 and not stderr and provenance is not None and
               provenance['link_exit_code'] == 0 and
-              len(rejections) == 21 and all(row['rejected'] for row in rejections.values()))
+              len(rejections) == 12 and all(row['rejected'] for row in rejections.values()))
     note = ROOT/'research/target-test/local/native-root-audits/fighter-hit160-next171-independent-review-20260928T214229Z.json'
     report = {'schema': 'native-fighter-hit171-validation-v1',
               'checkpoint': 'original retained route through second fighter hit and L-cancel landing',
@@ -523,7 +486,7 @@ def main():
                                   (150, 156, 157, 158, 159, 160, 162, 163, 166, 167, 168, 169, 170, 171)
                                   if tick <= len(groups)},
               'last_available_state': groups[-1][0] if groups else None,
-              'command': f'{args.executable} STARTUP 171 --integrated-fighter-hit171-probe --controller-timeline=CONTROLLER --status-package=STATUS --effect-package=EFFECT --seed={SEED}',
+              'command': f'{args.executable} STARTUP 171 {baseline.MODE} --controller-timeline=CONTROLLER --status-package=STATUS --effect-package=EFFECT --seed={SEED}',
               'independent_next171_note': {'path': str(note.relative_to(ROOT)), 'sha256': baseline.digest(note)},
               'limits': ['Candidate-only comparison cannot establish a runtime pass; fresh171 runtime, source provenance and all corruption guards are required.',
                          'All four core references compare each tick1..171 with float bits, exact input80, counters0/8, live targets, timing and shared RNG; display counter4 is excluded.',

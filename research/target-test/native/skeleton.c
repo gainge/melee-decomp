@@ -124,7 +124,6 @@ static const unsigned char* wait_script_raw[5];
 static unsigned wait_script_length[5];
 static struct {
     u32 source_offset;
-    const unsigned char* raw;
     CmdUnion* typed;
 } wait_subroutines[16];
 static unsigned wait_subroutine_count, wait_choice_count=4;
@@ -173,8 +172,8 @@ void ftCo_Fall_Enter(Fighter_GObj* gobj)
 void __wrap_ftAnim_800704F0(Fighter_GObj* gobj, int index, float frame)
 {
     Fighter* fp = GET_FIGHTER(gobj);
-    if ((!native_integrated_landing && fp != binding) || fp->kind != native_setup.fighter ||
-        fp->tobj_list.n_costume_tobjs != (native_integrated_landing?2:0) ||
+    if ((!native_integrated_course && fp != binding) || fp->kind != native_setup.fighter ||
+        fp->tobj_list.n_costume_tobjs != (native_integrated_course?2:0) ||
         (index != 0 && index != 1) ||
         (frame != 0.f && frame != 1.f && frame != 2.f))
         native_fail("unsupported Wait texture animation output");
@@ -189,7 +188,7 @@ void __wrap_ftAnim_800704F0(Fighter_GObj* gobj, int index, float frame)
 void __wrap_ftAnim_80070654(Fighter_GObj* gobj)
 {
     Fighter* fp=GET_FIGHTER(gobj);
-    if(!native_integrated_input||fp->kind!=native_setup.fighter||fp->tobj_list.n_costume_tobjs!=2||fp->tobj_list.costume_tobjs[0]||fp->tobj_list.costume_tobjs[1]||fp->dobj_list.count)
+    if(!native_integrated_course||fp->kind!=native_setup.fighter||fp->tobj_list.n_costume_tobjs!=2||fp->tobj_list.costume_tobjs[0]||fp->tobj_list.costume_tobjs[1]||fp->dobj_list.count)
         native_fail("unsupported Pichu texture reset output");
     /* Original705E0 only requests/animates output TObjs; source Pichu
      * callback-pair x0 is NULL. Original70654 clears this dirty state. */
@@ -236,7 +235,7 @@ void native_wait_animation_request(HSD_GObj* gobj, float start,
                                    float rate, float blend)
 {
     extern void native_scene_wait_animation_request(HSD_GObj*,float,float,float) __attribute__((weak));
-    if(native_integrated_landing){
+    if(native_integrated_course){
         if(!native_scene_wait_animation_request)native_fail("missing integrated Wait animation request");
         native_scene_wait_animation_request(gobj,start,rate,blend);return;
     }
@@ -254,7 +253,7 @@ void native_wait_animation_request(HSD_GObj* gobj, float start,
 void native_wait_animation_handoff(Fighter_GObj* gobj)
 {
     extern void native_scene_wait_animation_handoff(HSD_GObj*) __attribute__((weak));
-    if(native_integrated_landing){
+    if(native_integrated_course){
         if(!native_scene_wait_animation_handoff)native_fail("missing integrated Wait animation handoff");
         native_scene_wait_animation_handoff(gobj);return;
     }
@@ -519,20 +518,9 @@ static CmdUnion* decode_wait_commands(const unsigned char* raw,
 }
 
 CmdUnion* native_wait_command(int id){if(id<2||id>4||!wait_anim_data[id].xC)native_fail("missing typed Wait command");return wait_anim_data[id].xC;}
-CmdUnion* native_scene_wait_command(int id,const unsigned char* body,unsigned size,unsigned offset){
-    if(id<2||id>4||offset>size||wait_script_length[id]>size-offset||
-       memcmp(body+offset,wait_script_raw[id],wait_script_length[id]))native_fail("scene Wait script disagrees with typed package");
-    for(unsigned j=0;j<wait_subroutine_count;++j){unsigned off=wait_subroutines[j].source_offset;if(off>size-32||memcmp(body+off,wait_subroutines[j].raw,32))native_fail("scene Wait subroutine disagrees with typed package");}
-    return native_wait_command(id);
-}
 
 int main(int argc, char** argv)
 {
-    /* Legacy CLI adapters only; the runtime consumes semantic capabilities. */
-    bool native_integrated_fighter_hit171=false;
-    bool native_integrated_route188=false, native_integrated_route214=false,
-         native_integrated_route315=false, native_integrated_route399=false,
-         native_integrated_route447=false;
     if (argc < 3 || argc > 11)
         native_fail("usage: skeleton PACKAGE SAMPLES [--trace] [--face-left] [--seed=N] [--animation-only] [--transition-probe] [--command-frames=N] [--neutral-probe] [--scene-start-probe]");
     char* number_end;
@@ -558,81 +546,12 @@ int main(int argc, char** argv)
             course_init_probe = true;
         else if (!strcmp(argv[arg], "--scene-start-probe") && !scene_start_probe)
             scene_start_probe = true;
-        else if (!strcmp(argv[arg], "--integrated-start-probe") && !scene_start_probe) {
-            scene_start_probe = true;
-            native_integrated_start = true;
-        }
-        else if (!strcmp(argv[arg], "--integrated-neutral-probe") && !scene_start_probe) {
-            scene_start_probe = true;
-            native_integrated_start = native_integrated_tick = true;
-        }
-        else if (!strcmp(argv[arg], "--integrated-landing-probe") && !scene_start_probe) {
-            scene_start_probe = true;
-            native_integrated_start = native_integrated_tick = native_integrated_landing = true;
-            if (samples >= 85) native_fail("landing probe stops before intro completion");
-        }
-        else if (!strcmp(argv[arg], "--integrated-intro-probe") && !scene_start_probe) {
-            scene_start_probe = true;
-            native_integrated_start = native_integrated_tick = native_integrated_landing = true;
-            native_integrated_intro = true;
-            if (samples > 125) native_fail("intro probe supports at most 125 completed ticks");
-        }
-        else if (!strcmp(argv[arg], "--integrated-input-probe") && !scene_start_probe) {
-            scene_start_probe = true;
-            native_integrated_start = native_integrated_tick = native_integrated_landing = native_integrated_intro = native_integrated_input = true;
-            if (samples > 140) native_fail("input probe supports at most 140 completed ticks");
-        }
-        else if (!strcmp(argv[arg], "--integrated-target-probe") && !scene_start_probe) {
-            scene_start_probe = true;
-            native_integrated_start = native_integrated_tick = native_integrated_landing = native_integrated_intro = native_integrated_input = native_integrated_target = true;
-            if (samples > 150) native_fail("target probe supports at most 150 completed ticks");
-        }
-        else if (!strcmp(argv[arg], "--integrated-failure-probe") && !scene_start_probe) {
-            scene_start_probe = true;
-            native_integrated_start = native_integrated_tick = native_integrated_landing = native_integrated_intro = native_integrated_input = native_integrated_target = native_integrated_failure = true;
-            if (samples > 240) native_fail("failure probe supports at most 240 completed ticks");
-        }
-        else if (!strcmp(argv[arg], "--integrated-fighter-hit-probe") && !scene_start_probe) {
-            scene_start_probe = true;
-            native_integrated_start = native_integrated_tick = native_integrated_landing = native_integrated_intro = native_integrated_input = native_integrated_target = native_integrated_fighter_hit = true;
-            if (samples > 160) native_fail("fighter-hit probe supports at most 160 completed ticks");
-        }
-        else if (!strcmp(argv[arg], "--integrated-fighter-hit171-probe") && !scene_start_probe) {
-            scene_start_probe = true;
-            native_integrated_start = native_integrated_tick = native_integrated_landing = native_integrated_intro = native_integrated_input = native_integrated_target = native_integrated_fighter_hit = native_integrated_fighter_hit171 = true;
-            if (samples > 171) native_fail("fighter-hit171 probe supports at most 171 completed ticks");
-        }
-        else if (!strcmp(argv[arg], "--integrated-route188-probe") && !scene_start_probe) {
-            scene_start_probe = true;
-            native_integrated_start = native_integrated_tick = native_integrated_landing = native_integrated_intro = native_integrated_input = native_integrated_target = native_integrated_fighter_hit = native_integrated_fighter_hit171 = native_integrated_route188 = true;
-            if (samples > 188) native_fail("route188 probe supports at most 188 completed ticks");
-        }
-        else if (!strcmp(argv[arg], "--integrated-route214-probe") && !scene_start_probe) {
-            scene_start_probe = true;
-            native_integrated_start = native_integrated_tick = native_integrated_landing = native_integrated_intro = native_integrated_input = native_integrated_target = native_integrated_fighter_hit = native_integrated_fighter_hit171 = native_integrated_route188 = native_integrated_route214 = true;
-            if (samples > 214) native_fail("route214 probe supports at most 214 completed ticks");
-        }
-        else if (!strcmp(argv[arg], "--integrated-route315-probe") && !scene_start_probe) {
-            scene_start_probe = true;
-            native_integrated_start = native_integrated_tick = native_integrated_landing = native_integrated_intro = native_integrated_input = native_integrated_target = native_integrated_fighter_hit = native_integrated_fighter_hit171 = native_integrated_route188 = native_integrated_route214 = native_integrated_route315 = true;
-            if (samples > 315) native_fail("route315 probe supports at most 315 completed ticks");
-        }
         else if ((!strcmp(argv[arg], "--integrated-course-probe") ||
                   !strcmp(argv[arg], "--dtm-course-probe")) && !scene_start_probe) {
             scene_start_probe = true;
-            native_integrated_start = native_integrated_tick = native_integrated_landing = native_integrated_intro = native_integrated_input = native_integrated_target = native_integrated_fighter_hit = native_integrated_fighter_hit171 = native_integrated_route188 = native_integrated_route214 = native_integrated_route315 = native_integrated_route399 = native_integrated_route447 = native_integrated_failure = native_integrated_course = true;
+            native_integrated_course = true;
             if (samples > 447 && !strcmp(argv[arg], "--integrated-course-probe"))
                 native_fail("course probe supports at most 447 completed ticks");
-        }
-        else if (!strcmp(argv[arg], "--integrated-route447-probe") && !scene_start_probe) {
-            scene_start_probe = true;
-            native_integrated_start = native_integrated_tick = native_integrated_landing = native_integrated_intro = native_integrated_input = native_integrated_target = native_integrated_fighter_hit = native_integrated_fighter_hit171 = native_integrated_route188 = native_integrated_route214 = native_integrated_route315 = native_integrated_route399 = native_integrated_route447 = true;
-            if (samples > 447) native_fail("route447 probe supports at most 447 completed ticks");
-        }
-        else if (!strcmp(argv[arg], "--integrated-route399-probe") && !scene_start_probe) {
-            scene_start_probe = true;
-            native_integrated_start = native_integrated_tick = native_integrated_landing = native_integrated_intro = native_integrated_input = native_integrated_target = native_integrated_fighter_hit = native_integrated_fighter_hit171 = native_integrated_route188 = native_integrated_route214 = native_integrated_route315 = native_integrated_route399 = true;
-            if (samples > 399) native_fail("route399 probe supports at most 399 completed ticks");
         }
         else if (!strncmp(argv[arg], "--controller-timeline=", 22) && !controller_timeline)
             controller_timeline=argv[arg]+22;
@@ -678,19 +597,8 @@ int main(int argc, char** argv)
             seen_seed = true;
         } else native_fail("invalid or duplicate skeleton option");
     }
-    native_caps.legacy_shoulder_input = native_integrated_fighter_hit171;
-    native_caps.observe_l_cancel = native_integrated_fighter_hit171;
-    native_caps.upair = native_integrated_route214;
-    native_caps.grounded_jolt = native_integrated_route399;
-    native_caps.thunder = native_integrated_route447;
-    native_caps.target_completion = native_integrated_route447;
-    native_caps.legacy_diagonal_input = native_integrated_route214;
-    native_caps.normal_effect_rng = native_integrated_route214;
-    native_caps.observe_target_callbacks = native_integrated_route214;
-    native_caps.observe_item_generations = native_integrated_route399;
-    native_caps.partial_article_diagnostics = native_integrated_route447;
-    native_caps.rng_observation_limit = native_integrated_course ? 1u<<20 : native_integrated_route315 ? 8192 : 4096;
-    native_caps.item_observation_limit = native_integrated_course ? 1024 : native_integrated_route447 ? 17 : 16;
+    native_caps.rng_observation_limit = native_integrated_course ? 1u<<20 : 4096;
+    native_caps.item_observation_limit = native_integrated_course ? 1024 : 16;
     native_setup = native_registered_setups[0];
     trace = seen_trace;
     facing = seen_face ? -1.f : 1.f;
@@ -976,7 +884,6 @@ int main(int argc, char** argv)
                     if (length != 32 || (size_t) (extension_end - p) < length)
                         native_fail("unsupported Wait subroutine record");
                     wait_subroutines[i].source_offset = source_offset;
-                    wait_subroutines[i].raw = p;
                     wait_subroutines[i].typed =
                         decode_wait_commands(p, length, true);
                     p += length;
@@ -1040,7 +947,7 @@ int main(int argc, char** argv)
                 if ((size_t) (extension_end - p) < 112 ||
                     (!geometry_only && memcmp(p, "BTTSTG4\0", 8)))
                     native_fail("invalid stage footer");
-                if(geometry_only&&!native_integrated_start)native_fail("integrated geometry requires scene startup");
+                if(geometry_only&&!native_integrated_course)native_fail("integrated geometry requires scene startup");
                 p += 8;
                 stage_vertex_count=read_u32(&p,extension_end);
                 stage_line_count=read_u32(&p,extension_end);
@@ -1376,8 +1283,8 @@ int main(int argc, char** argv)
         }
         if (p != end) native_fail("trailing fighter data");
     }
-    if (native_integrated_tick) native_scheduler_init_integrated();
-    else if (course_init_probe || native_integrated_start) native_scheduler_init_items();
+    if (native_integrated_course) native_scheduler_init_integrated();
+    else if (course_init_probe || native_integrated_course) native_scheduler_init_items();
     else native_scheduler_init();
     if (scene_start_probe && !stage_spawn_tree_packaged)
         native_fail("scene startup requires typed GrTPc spawn JObj");
@@ -1420,7 +1327,7 @@ int main(int argc, char** argv)
         return 0;
     }
     if (scene_start_probe) native_target_scene_prepare();
-    if(native_integrated_start) {
+    if(native_integrated_course) {
         stage_runtime_map.verts=stage_vertices;stage_runtime_map.vert_count=stage_vertex_count;
         stage_runtime_map.lines=stage_lines;stage_runtime_map.line_count=stage_line_count;
         stage_runtime_map.joints=stage_joints;stage_runtime_map.joint_count=stage_collision_joint_count;
@@ -1429,12 +1336,12 @@ int main(int argc, char** argv)
         native_target_scene_spawn();
         native_course_integrated_finish();
         native_scene_startup_finish();
-        if(native_integrated_tick) {
+        if(native_integrated_course) {
             if(!status_package)native_fail("startup timing package required");
             native_status_prepare(status_package);
             native_integrated_tick_prepare();
-            if(native_integrated_landing){extern void native_landing_effect_prepare(const char*);if(!effect_package)native_fail("landing effect package required");native_landing_effect_prepare(effect_package);}
-            if(native_integrated_input){extern void native_controller_prepare(const char*,unsigned);if(!controller_timeline)native_fail("controller timeline required");native_controller_prepare(controller_timeline,samples);}
+            if(native_integrated_course){extern void native_landing_effect_prepare(const char*);if(!effect_package)native_fail("landing effect package required");native_landing_effect_prepare(effect_package);}
+            if(native_integrated_course){extern void native_controller_prepare(const char*,unsigned);if(!controller_timeline)native_fail("controller timeline required");native_controller_prepare(controller_timeline,samples);}
             native_integrated_tick_run(samples);
         }
         free(allocation);return 0;

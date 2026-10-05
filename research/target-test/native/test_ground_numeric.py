@@ -99,13 +99,13 @@ def main():
             result = subprocess.run([str(probe), *words], capture_output=True, text=True)
             assert result.returncode == 2 and 'unsupported reciprocal square root magnitude' in result.stderr
         paths = [directory / (name + '.btt') for name in ('startup', 'status', 'effect', 'controller')]
-        for path, convert in zip(paths, (convert_wait, convert_status)):
-            path.write_bytes(convert(args.asset_root)[0])
+        paths[0].write_bytes(convert_wait(args.asset_root)[0])
+        paths[1].write_bytes(convert_status(args.asset_root, failure=True)[0])
         paths[2].write_bytes(convert_effect(args.asset_root, target=True)[0])
         events = [(1, 0, 0), (85, 0, -79 / 80), (87, 0x800, -79 / 80), (90, 0x200, 23 / 80), (91, 0, 1), (105, 0, 0)]
         paths[3].write_bytes(b'BTTINP1\0' + struct.pack('<I', len(events)) + b''.join(
             struct.pack('<3I6f', tick, 0, buttons, x, 0, 0, 0, 0, 0) for tick, buttons, x in events))
-        command = [str(args.executable.resolve()), str(paths[0]), '106', '--integrated-target-probe',
+        command = [str(args.executable.resolve()), str(paths[0]), '106', '--integrated-course-probe',
                    '--controller-timeline=' + str(paths[3]), '--status-package=' + str(paths[1]),
                    '--effect-package=' + str(paths[2]), '--seed=749031168', '--numeric-diagnostics']
         result = subprocess.run(command, capture_output=True, text=True, timeout=30)

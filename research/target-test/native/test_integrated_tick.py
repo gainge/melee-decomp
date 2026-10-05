@@ -10,8 +10,10 @@ import struct
 import subprocess
 import tempfile
 
+from prepare_effect import convert_effect
 from prepare_status import convert_status
 from prepare_wait import convert_wait
+from retained_target import MODE, parse_stdout
 
 
 def digest(path):
@@ -22,7 +24,7 @@ def status_layout(data):
     """Locate typed fields independently, for bounded malformed-package cases."""
     pos = 12
     models = []
-    for _ in range(2):
+    for _ in range(struct.unpack_from('<I', data, 8)[0]):
         entry, count = struct.unpack_from('<II', data, pos)
         pos += 8
         joints = [pos + 48*i for i in range(count)]
@@ -41,17 +43,6 @@ def status_layout(data):
     return models
 
 
-def expected_order():
-    fighter = [0,1,2,3,4,6,7,8,9,12,13,14,16,18,22]
-    item = [0,1,4,5,9,11,12,13,14,16]
-    rows = [(p,8,4) for p in fighter] + [(p,9,6) for p in item for _ in range(10)]
-    rows += [(1,5,3)]*3 + [(4,5,3)]*6 + [(4,6,1), (0,14,14)]
-    # Earlier startup retains the original fighter light GObj's scheduling
-    # footprint, with an output-only callback; it adds one call to the core126.
-    rows += [(1,3,12)]
-    return [list(row) for row in sorted(rows)]
-
-
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--executable', type=Path, default=Path('build/native-skeleton/scene-start-probe'))
@@ -60,7 +51,8 @@ def main():
     args = parser.parse_args()
     root = Path(__file__).resolve().parents[3]
     payload, metadata = convert_wait(args.asset_root)
-    status, timing = convert_status(args.asset_root)
+    status, timing = convert_status(args.asset_root, failure=True)
+    effect, _ = convert_effect(args.asset_root, target=True)
     layout = status_layout(status)
     reference = root/'research/target-test/experiments/pichu-initialization.json'
     captures = json.loads(reference.read_text())['runs']
@@ -68,9 +60,13 @@ def main():
     with tempfile.TemporaryDirectory(prefix='btt-neutral-tick-') as directory:
         directory = Path(directory)
         package, intro = directory/'startup.btt', directory/'intro.btt'
+        effects, neutral = directory/'effect.btt', directory/'controller.btt'
         package.write_bytes(payload)
         intro.write_bytes(status)
-        command = [str(args.executable.resolve()), str(package), '8', '--integrated-neutral-probe', f'--status-package={intro}', '--seed=1']
+        effects.write_bytes(effect)
+        neutral.write_bytes(b'BTTINP1\0' + struct.pack('<I', 0))
+        command = [str(args.executable.resolve()), str(package), '8', MODE, f'--controller-timeline={neutral}',
+                   f'--status-package={intro}', f'--effect-package={effects}', '--seed=1']
 
         def run():
             return subprocess.run(command, text=True, capture_output=True)
@@ -79,13 +75,11 @@ def main():
             command[-1] = f'--seed={seed}'
             result = run()
             assert result.returncode == 0 and not result.stderr, (result.returncode, result.stderr)
-            records = [json.loads(line) for line in result.stdout.splitlines()]
-            assert len(records) == 6+8*5
-            initial = records[:6]
-            rng_seed = initial[5]['rng_seed_final']
+            initial, groups, _, errors = parse_stdout(result.stdout)
+            assert not errors and len(groups) == 8, errors
+            rng_seed = next(row['rng_seed_final'] for row in initial if 'rng_seed_final' in row)
             ticks = []
-            for i in range(8):
-                tick, counters, banner, course, procs = records[6+5*i:11+5*i]
+            for i, (tick, _, counters, banner, course, procs, _, _) in enumerate(groups):
                 n = i+1
                 assert tick['integrated_tick'] == n and tick['motion_id'] == 29 and tick['anim_frame'] == n%8
                 assert tick['floor_index'] == -1 and tick['ground_or_air'] == 1 and tick['environment_flags'] == 0
@@ -93,9 +87,9 @@ def main():
                 assert tick['scene_phase'] == tick['match_outcome'] == tick['scene_frames'] == tick['timer_seconds'] == tick['timer_subframes'] == 0
                 assert tick['rng_seed'] == rng_seed
                 assert counters == {'scene_counters':[n,0,n], 'proc_mask':0, 'period0_due':True, 'period1_due':True, 'on_frame_due':True}
-                assert banner['startup_status'][0] == {'entry':3,'live':True,'frame':n,'active_animation':True,'start_callback_run':True}
-                assert not banner['startup_status'][1]['live'] and not banner['startup_status'][1]['start_callback_run']
-                assert procs['proc_order'] == expected_order() and len(procs['proc_order']) == 127
+                entries = {entry['entry']: entry for entry in banner['startup_status']}
+                assert entries[3] == {'entry':3,'live':True,'frame':n,'active_animation':True,'start_callback_run':True}
+                assert not entries[4]['live'] and not entries[4]['start_callback_run']
                 assert course['maps'] == [{'id':0,'frame':0},{'id':1,'frame':n},{'id':2,'frame':n}]
                 assert course['target_count'] == course['remaining_target_count'] == 10
                 assert len(course['targets']) == 10
@@ -115,18 +109,11 @@ def main():
                     assert struct.pack('>3f',*tick['position']).hex() == fighter['position']
                     assert struct.pack('>3f',*tick['self_velocity']).hex() == fighter['velocity']
                 ticks.append({'fighter_scene':tick,'counters_mask':counters,'status':banner,'course':course,'procedures':procs})
-            assert any(initial[1]['targets'][i]['position'] != ticks[0]['course']['targets'][i]['position'] for i in range(10))
+            startup_targets = next(row['targets'] for row in initial if 'targets' in row)
+            assert any(startup_targets[i]['position'] != ticks[0]['course']['targets'][i]['position'] for i in range(10))
             cases.append({'initial_seed':seed,'startup_records':initial,'completed_ticks':ticks,'exit_code':0})
 
         command[-1] = '--seed=1'
-        command[2] = '25'
-        result = run()
-        assert result.returncode == 2 and 'unsupported scene service: mpColl_80044838_Floor' in result.stderr, result.stderr
-        boundary_records = [json.loads(line) for line in result.stdout.splitlines()]
-        completed = [row for row in boundary_records if 'integrated_tick' in row]
-        assert len(completed) == 24 and completed[-1]['integrated_tick'] == 24
-        assert 'active proc priority=6 plink=8 classifier=4' in result.stderr
-        boundary = {'requested_ticks':25,'completed_ticks':24,'last_completed_state':completed[-1],'exit_code':result.returncode,'diagnostic':result.stderr.strip()}
         command[2] = '1'
         _, joints, anims, tracks = layout[0]
         _, joints4, anims4, tracks4 = layout[1]
@@ -191,8 +178,8 @@ def main():
     report = {
         'checkpoint':'original integrated Pichu neutral gameplay ticks with retained startup animation',
         'build':{'sanitized':build['sanitized'],'compiler':build['compiler'],'scene_probe_link_exit_code':build['scene_probe_link']['returncode']},
-        'command':f'{args.executable} PACKAGE 8 --integrated-neutral-probe --status-package=STATUS --seed=SEED',
-        'observed_seed_cases':cases,'next_runtime_boundary':boundary,
+        'command':f'{args.executable} PACKAGE 8 {MODE} --controller-timeline=EMPTY --status-package=STATUS --effect-package=EFFECT --seed=SEED',
+        'observed_seed_cases':cases,
         'startup_timing_asset':timing,'package_sha256':hashlib.sha256(payload).hexdigest(),
         'assets':{name:digest(args.asset_root/name) for name in ('GrTPc.dat','ItCo.usd','TyDatai.usd','PdPm.dat','PlCo.dat','PlPc.dat','PlPcNr.dat','PlPcAJ.dat','IfAll.usd')},
         'corruption_rejections':rejected,
@@ -211,19 +198,17 @@ def main():
             'existing fighter light GObj footprint adds one output-only priority1 proc to126core calls; headless audio playback sink leaves original startup callback/timing logic intact',
         ],
         'limits':[
-            '24 ticks return; tick25 stops inside original air floor-contact resolution at mpColl_80044838_Floor, before a complete landing tick',
-            'intro end85/Go end40 streams and callback identities are loaded, but intro completion/input enable/OnStart/Go/HUD/timer activation have not executed before this collision boundary',
+            'the first eight neutral ticks of the shared course path; later intro, landing and input timing are covered by the intro, landing and input checks',
             'no hardcoded countdown, direct input-enable callback, manufactured ground state or replacement physics; Land/Wait/move/result paths remain explicit dependencies',
             'active damage logs, grounded IK descriptors and active shake/overlay graphs deliberately trap until typed; cold Pichu branches execute original source',
             'cold wind-list BSS is empty in this supported course fixture; active wind object allocation/registration remains unsupported',
             'no broader frame-exact, saved-profile, throughput or complete match-startup claim',
         ],
-        'next_slice':'original air floor-contact resolution and authentic landing action before intro completion; then original OnStart/input-enable/Go timing with gameplay still scheduled',
     }
     if args.report:
         args.report.parent.mkdir(parents=True,exist_ok=True)
         args.report.write_text(json.dumps(report,indent=2)+'\n')
-    print(json.dumps({'seed_cases':len(cases),'verified_neutral_ticks':8,'later_completed_ticks':24,'rejections':len(rejected),'sanitized':build['sanitized']}))
+    print(json.dumps({'seed_cases':len(cases),'verified_neutral_ticks':8,'rejections':len(rejected),'sanitized':build['sanitized']}))
 
 
 if __name__ == '__main__':

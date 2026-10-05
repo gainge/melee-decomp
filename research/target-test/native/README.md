@@ -109,8 +109,9 @@ ignored `build/`.
 
 `build_skeleton.py` builds three executables into `--out` (default
 `build/native-skeleton`): `skeleton`, `wait-transition-probe` and `scene-start-probe`.
-Gameplay modes are flags on `scene-start-probe` (for example
-`--integrated-course-probe`); the drivers below set them.
+Gameplay runs use `scene-start-probe --integrated-course-probe` (at most 447 ticks)
+or `--dtm-course-probe`; the drivers below set them. Its other flags select component
+probes.
 
 ```sh
 .venv/bin/python -B research/target-test/native/build_skeleton.py --out build/native-course-replay
@@ -277,7 +278,7 @@ Design rules:
 | `status_native.c`, `startup_aux.c` | Typed startup banner timing graphs (JObj/AObj/FObj only) whose end callbacks enable input and start the match clock; asset typing for startup bookkeeping |
 | `controller_native.c` | Controller timeline transport into original fighter input |
 | `item_native.c`, `projectile_native.c/.h`, `projectile_thunder.c`, `projectile_linked.c` | `ItCo.usd` fields and Mato table identities; typed Pichu projectile data; Thunder Article and linked Thunder Jolt gameplay joints |
-| `effect_native.c`, `effect_generic.inc`, `effect_target.inc` | Generic effect banks (descriptors, textures, lazily decoded models) that original generator/particle bodies step for shared RNG and lifetime |
+| `effect_native.c`, `effect_generic.inc` | Generic effect banks (descriptors, textures, lazily decoded models) that original generator/particle bodies step for shared RNG and lifetime |
 | `msl_math.h` | Routes skeleton `sqrtf` and trig to the original MSL/Melee routines ([floating-point fidelity](fighter-extension.md#floating-point-fidelity)) |
 | `hud_rng.c` | Damage-digit shake, death and stock-loss HUD calculations retained only because they consume shared RNG; display output omitted |
 | `overlay_native.inc`, `wait_boundary.c` | Host cells for the original colour-script interpreter; asset handoff for the original Wait selector |

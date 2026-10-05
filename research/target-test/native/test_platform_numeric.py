@@ -56,7 +56,7 @@ def main():
     captured=load(refs[0])['samples']
     for a,b in zip(guest['samples'],captured):
         assert all(a[key]==b[key] for key in ('before','finish','route','raw','master','game','rng','gameplay'))
-    payload,_=convert_wait(args.asset_root);status,_=convert_status(args.asset_root);effect,_=convert_effect(args.asset_root)
+    payload,_=convert_wait(args.asset_root);status,_=convert_status(args.asset_root,failure=True);effect,_=convert_effect(args.asset_root,target=True)
     with tempfile.TemporaryDirectory(prefix='btt-numeric-') as directory:
         directory=Path(directory);landing_report=directory/'landing.json'
         command=[sys.executable,str(Path(__file__).with_name('test_integrated_landing.py')),'--executable',str(args.executable),
@@ -66,7 +66,8 @@ def main():
         report=load(landing_report)
         paths=[directory/name for name in ('startup.btt','status.btt','effect.btt')]
         for path,data in zip(paths,(payload,status,effect)):path.write_bytes(data)
-        command=[str(args.executable.resolve()),str(paths[0]),'60','--integrated-landing-probe',
+        neutral=directory/'controller.btt';neutral.write_bytes(b'BTTINP1\0'+struct.pack('<I',0))
+        command=[str(args.executable.resolve()),str(paths[0]),'60','--integrated-course-probe',f'--controller-timeline={neutral}',
                  f'--status-package={paths[1]}',f'--effect-package={paths[2]}','--seed=749031168','--numeric-diagnostics']
         result=subprocess.run(command,capture_output=True,text=True,timeout=30)
         assert not result.returncode and not result.stderr,(result.returncode,result.stderr)

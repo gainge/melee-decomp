@@ -11,7 +11,7 @@ static void native_numeric_hex(const void* data,unsigned words){
 void native_platform_numeric_emit(unsigned tick){
     if(!native_platform_numeric)return;
     HSD_JObj* joint;
-    if(native_integrated_target&&tick>=146&&tick<=150){
+    if(native_integrated_course&&tick>=146&&tick<=150){
         joint=stage_info.x280[208];
         if(!joint)native_fail("numeric target208 joint missing");
         printf("{\"target_numeric\":true,\"tick\":%u,\"slot\":208,\"chain\":[",tick);

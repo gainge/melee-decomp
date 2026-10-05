@@ -445,13 +445,13 @@ void native_course_package(const unsigned char** cursor, const unsigned char* en
 }
 UnkArchiveStruct* grDatFiles_GetArchive(void)
 {
-    if(native_integrated_start)return native_original_grDatFiles_GetArchive();
+    if(native_integrated_course)return native_original_grDatFiles_GetArchive();
     if(!active || !ready) native_fail("course archive used outside supported init");
     return &archive;
 }
 UnkArchiveStruct* grDatFiles_801C6330(int id)
 {
-    if(native_integrated_start)return native_original_grDatFiles_801C6330(id);
+    if(native_integrated_course)return native_original_grDatFiles_801C6330(id);
     if(id<0 || id>=3) native_fail("course map archive ID outside support");
     return grDatFiles_GetArchive();
 }
@@ -470,7 +470,7 @@ void* native_course_archive_public(HSD_Archive* archive,const char* name)
 }
 bool lbArchive_800171CC(HSD_Archive** output,const char* filename,void* symbols,...)
 {
-    if(!native_integrated_start || !ready || !output || strcmp(filename,native_course_assets()->archive))
+    if(!native_integrated_course || !ready || !output || strcmp(filename,native_course_assets()->archive))
         native_fail("unsupported course archive load");
     va_list args;va_start(args,symbols);void** map=symbols;
     const char* symbol=va_arg(args,const char*);int end=va_arg(args,int);va_end(args);
@@ -541,10 +541,10 @@ void native_course_complete(void)
 }
 HSD_GObj* Item_8026862C(SpawnItem* spawn)
 {
-    if(native_integrated_target&&spawn&&spawn->kind==It_Kind_Mario_Fire)return native_mario_spawn(spawn);
-    if(native_integrated_target&&spawn&&spawn->kind==It_Kind_Pichu_TJolt_Ground)return native_projectile_spawn(spawn);
-    if(native_caps.grounded_jolt&&spawn&&spawn->kind==It_Kind_Pichu_TJolt_Air)return native_projectile_linked_spawn(spawn);
-    if(native_caps.thunder&&spawn&&spawn->kind==It_Kind_Pichu_Thunder)return native_thunder_spawn(spawn);
+    if(native_integrated_course&&spawn&&spawn->kind==It_Kind_Mario_Fire)return native_mario_spawn(spawn);
+    if(native_integrated_course&&spawn&&spawn->kind==It_Kind_Pichu_TJolt_Ground)return native_projectile_spawn(spawn);
+    if(native_integrated_course&&spawn&&spawn->kind==It_Kind_Pichu_TJolt_Air)return native_projectile_linked_spawn(spawn);
+    if(native_integrated_course&&spawn&&spawn->kind==It_Kind_Pichu_Thunder)return native_thunder_spawn(spawn);
     if(targets_created>=10)native_fail("target constructor count outside real course mapping");
     if(it_804A0F60[It_Kind_Mato-It_Kind_Old_Kuri]!=item.unk4)
         native_fail("course article registration identity changed");
@@ -658,7 +658,7 @@ HSD_GObj* Item_8026862C(SpawnItem* spawn)
  * deliberately does not claim to execute the whole presentation scene body. */
 void native_course_integrated_prepare(MapCollData* data)
 {
-    if(!native_integrated_start || !ready || !data || !data->vert_count || !data->line_count || !data->joint_count ||
+    if(!native_integrated_course || !ready || !data || !data->vert_count || !data->line_count || !data->joint_count ||
        gm_GetStartMeleeRules()->stkind!=source_stage_param.stkind || HSD_GObjPLinkHead[HSD_GOBJ_PLINK_FIGHTER])
         native_fail("invalid integrated course startup state");
     integrated_collision=data;
@@ -690,7 +690,7 @@ void native_course_integrated_prepare(MapCollData* data)
 }
 void native_course_integrated_finish(void)
 {
-    if(!native_integrated_start || targets_created!=10 || !HSD_GObjPLinkHead[HSD_GOBJ_PLINK_FIGHTER])
+    if(!native_integrated_course || targets_created!=10 || !HSD_GObjPLinkHead[HSD_GOBJ_PLINK_FIGHTER])
         native_fail("integrated OnLoad before target/fighter completion");
     for(unsigned i=0;i<10;++i) {
         Item* ip=targets[i]?targets[i]->user_data:NULL;
@@ -735,5 +735,5 @@ void native_course_tick_emit(void)
         if(ip->xDD4_itemVar.mato.x0!=stage_info.x280[199+i]||ip->pos.x!=parent.x||ip->pos.y!=parent.y||ip->pos.z!=parent.z)native_fail("scheduled Mato parent position disagrees");
         printf("%s{\"slot\":%u,\"position\":[%.9g,%.9g,%.9g],\"parent_position\":[%.9g,%.9g,%.9g],\"floor\":%d,\"environment_flags\":%u,\"motion\":%d,\"hurt_state\":%d,\"hurt_scale\":%.9g,\"hurt_skip_update\":%s}",live_targets++?",":"",199+i,ip->pos.x,ip->pos.y,ip->pos.z,parent.x,parent.y,parent.z,ip->x378_itemColl.floor.index,ip->x378_itemColl.env_flags,ip->msid,ip->xACC_itemHurtbox[0].state,ip->xACC_itemHurtbox[0].scale,ip->xACC_itemHurtbox[0].skip_update_pos?"true":"false");
     }
-    printf("]");if(native_integrated_target)native_projectile_emit();printf("}\n");
+    printf("]");if(native_integrated_course)native_projectile_emit();printf("}\n");
 }

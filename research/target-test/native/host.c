@@ -1,14 +1,6 @@
 #include "host.h"
 NativeCapabilities native_caps = {.rng_observation_limit=4096, .item_observation_limit=16};
-bool native_integrated_start;
-bool native_integrated_tick;
-bool native_integrated_landing;
-bool native_integrated_intro;
-bool native_integrated_input;
-bool native_integrated_target;
-bool native_integrated_fighter_hit;
 bool native_integrated_course;
-bool native_integrated_failure;
 bool native_platform_numeric;
 
 #include <stdarg.h>
@@ -69,7 +61,7 @@ void native_fail(const char* message)
     }
     fflush(stdout);
     fprintf(stderr, "native: %s\n", message);
-    if(native_integrated_tick&&proc_event_count>proc_completed){unsigned* e=proc_events[proc_event_count-1];fprintf(stderr,"native: active proc priority=%u plink=%u classifier=%u\n",e[0],e[1],e[2]);}
+    if(native_integrated_course&&proc_event_count>proc_completed){unsigned* e=proc_events[proc_event_count-1];fprintf(stderr,"native: active proc priority=%u plink=%u classifier=%u\n",e[0],e[1],e[2]);}
     exit(2);
 }
 
@@ -156,7 +148,7 @@ static void scheduler_init(unsigned plink_count)
 {
     /* Component bootstrap, not HSD_GObjInit or game scene initialization.
      * No render-object destructor table is needed for these bare GObjs. */
-    unsigned priorities=native_integrated_tick?25:23;
+    unsigned priorities=native_integrated_course?25:23;
     HSD_GObjLibInitData = (HSD_GObjLibInitDataType) { plink_count - 1, 63, priorities-1, NULL, NULL };
     HSD_GObjPLinkHead = HSD_MemAlloc(plink_count * sizeof(HSD_GObj*));
     plinklow_gobjs = HSD_MemAlloc(plink_count * sizeof(HSD_GObj*));
@@ -191,15 +183,15 @@ void native_scheduler_init_integrated(void)
 static unsigned startup_rng_seed[1u<<20],startup_rng_kind[1u<<20],startup_rng_count;
 void native_rng_draw_record(unsigned seed,unsigned kind)
 {
-    if(!native_integrated_start)return;
+    if(!native_integrated_course)return;
     if(startup_rng_count>=native_caps.rng_observation_limit)native_fail("RNG diagnostic storage exhausted");
     startup_rng_seed[startup_rng_count]=seed;startup_rng_kind[startup_rng_count++]=kind;
 }
 unsigned native_rng_draw_count(void){return startup_rng_count;}
 unsigned native_rng_draw_seed(unsigned index){if(index>=startup_rng_count)native_fail("invalid RNG trace index");return startup_rng_seed[index];}
 unsigned native_rng_draw_kind(unsigned index){if(index>=startup_rng_count)native_fail("invalid RNG trace index");return startup_rng_kind[index];}
-void native_proc_trace_before(HSD_GObj* gobj,unsigned priority){if(!native_integrated_tick)return;if(proc_event_count==1024)native_fail("procedure diagnostic storage exhausted");unsigned* e=proc_events[proc_event_count++];e[0]=priority;e[1]=gobj->p_link;e[2]=gobj->classifier;}
-void native_proc_trace_after(void){if(native_integrated_tick)++proc_completed;}
+void native_proc_trace_before(HSD_GObj* gobj,unsigned priority){if(!native_integrated_course)return;if(proc_event_count==1024)native_fail("procedure diagnostic storage exhausted");unsigned* e=proc_events[proc_event_count++];e[0]=priority;e[1]=gobj->p_link;e[2]=gobj->classifier;}
+void native_proc_trace_after(void){if(native_integrated_course)++proc_completed;}
 void native_proc_trace_emit(void){if(proc_completed!=proc_event_count)native_fail("incomplete scheduler invocation");printf("{\"proc_order\":[");for(unsigned i=0;i<proc_event_count;++i)printf("%s[%u,%u,%u]",i?",":"",proc_events[i][0],proc_events[i][1],proc_events[i][2]);printf("]}\n");proc_event_count=proc_completed=0;}
 
 /* Read-only, selected gameplay diagnostics. No lazy matrix evaluation here. */

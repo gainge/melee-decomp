@@ -66,14 +66,14 @@ PATCHES = {
          'CollLine holds a host pointer; the two-word stride is guest-only'),
         ('    HSD_JObjSetupMatrix(jobj);',
          '    HSD_JObjSetupMatrix(jobj);\n'
-         '    if(native_integrated_landing){if(joint_id<0||joint_id>=256)native_fail("course matrix diagnostic index");'
+         '    if(native_integrated_course){if(joint_id<0||joint_id>=256)native_fail("course matrix diagnostic index");'
          'memcpy(native_course_matrices[joint_id][0],native_course_matrices[joint_id][1],48);'
          'memcpy(native_course_matrices[joint_id][1],jobj->mtx,48);}',
          'platform-carry diagnostic matrices (test_integrated_landing, test_platform_numeric)'),
         ('    speed->z = 0.0F;',
          '    speed->z = 0.0F;\n'
-         '    if(native_integrated_landing){static unsigned observed; if(!observed++)printf("{\\"first_platform_carry\\":true,\\"floor\\":%d,\\"before\\":[%.9g,%.9g,%.9g],\\"previous_vertices\\":[[%.9g,%.9g],[%.9g,%.9g]],\\"current_vertices\\":[[%.9g,%.9g],[%.9g,%.9g]],\\"remapped\\":[%.9g,%.9g],\\"difference\\":[%.9g,%.9g,%.9g]}\\n",line_id,pos->x,pos->y,pos->z,v0_r5->x10,v0_r5->x14,v1_r6->x10,v1_r6->x14,v0_r5->pos.x,v0_r5->pos.y,v1_r6->pos.x,v1_r6->pos.y,new_x,new_y,speed->x,speed->y,speed->z);}\n'
-         '    if(native_integrated_landing){static unsigned observed; if(!observed++){int ji=mpJointFromLine(line_id);float* m=&native_course_matrices[ji][0][0][0];printf("{\\"first_platform_matrices\\":true,\\"joint\\":%d,\\"local_vertices\\":[[%.9g,%.9g],[%.9g,%.9g]],\\"previous_current_matrices\\":[",ji,v0_r5->x0,v0_r5->x4,v1_r6->x0,v1_r6->x4);for(unsigned k=0;k<24;++k)printf("%s%.9g",k?",":"",m[k]);printf("]}\\n");}}',
+         '    if(native_integrated_course){static unsigned observed; if(!observed++)printf("{\\"first_platform_carry\\":true,\\"floor\\":%d,\\"before\\":[%.9g,%.9g,%.9g],\\"previous_vertices\\":[[%.9g,%.9g],[%.9g,%.9g]],\\"current_vertices\\":[[%.9g,%.9g],[%.9g,%.9g]],\\"remapped\\":[%.9g,%.9g],\\"difference\\":[%.9g,%.9g,%.9g]}\\n",line_id,pos->x,pos->y,pos->z,v0_r5->x10,v0_r5->x14,v1_r6->x10,v1_r6->x14,v0_r5->pos.x,v0_r5->pos.y,v1_r6->pos.x,v1_r6->pos.y,new_x,new_y,speed->x,speed->y,speed->z);}\n'
+         '    if(native_integrated_course){static unsigned observed; if(!observed++){int ji=mpJointFromLine(line_id);float* m=&native_course_matrices[ji][0][0][0];printf("{\\"first_platform_matrices\\":true,\\"joint\\":%d,\\"local_vertices\\":[[%.9g,%.9g],[%.9g,%.9g]],\\"previous_current_matrices\\":[",ji,v0_r5->x0,v0_r5->x4,v1_r6->x0,v1_r6->x4);for(unsigned k=0;k<24;++k)printf("%s%.9g",k?",":"",m[k]);printf("]}\\n");}}',
          'first platform-carry diagnostic records'),
     ],
     'src/melee/ft/ftcommon.c': [
@@ -173,12 +173,6 @@ PATCHES = {
          'void native_scene_original_ftColl_8007B320(Fighter_GObj* gobj)\n{',
          'scene_plco.c wraps this callback; callers inside the unit reach the wrapper'),
     ],
-    'src/melee/mp/mpcoll.c': [
-        ('bool mpColl_80044838_Floor(CollData* coll, bool ignore_bottom)\n{',
-         'bool mpColl_80044838_Floor(CollData* coll, bool ignore_bottom)\n{\n'
-         '    if(!native_integrated_landing)native_fail("unsupported scene service: mpColl_80044838_Floor");',
-         'legacy pre-landing tick probe boundary (test_integrated_tick); retire with step D'),
-    ],
     'src/melee/lb/lbcommand.c': [
         ('void Command_03(CommandInfo* info)\n{',
          'void Command_03(CommandInfo* info)\n{\n    if (info->loop_count > 1)\n'
@@ -235,11 +229,6 @@ PATCHES = {
          '            native_fail("unsupported target fighter hitbox index/bone");\n'
          '        hit_group = cmd->x8.u->create_hitbox_0.hit_group;',
          'four fighter hitboxes; bone bounds against the loaded skeleton'),
-        ('void ftAction_80071950(Fighter_GObj* gobj, CommandInfo* cmd)\n{',
-         'void ftAction_80071950(Fighter_GObj* gobj, CommandInfo* cmd)\n{\n'
-         '    if (!native_integrated_course && cmd->x8.u->Command_00.value)\n'
-         '        native_fail("unsupported UpAir interrupt command");',
-         'legacy single-route probe shim (reserved bits); retire with step D'),
     ] + [(old, new, 'GameCube word copies use host cells, keeping the original word')
          for old, new in (
         ('    u32 cmd_words[3];\n    Vec3 offset;\n    Vec3 range;\n    u32 part;',

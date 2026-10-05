@@ -133,22 +133,20 @@ def reject_motion_assets(session, asset_root):
     startup = session._packages['startup'].read_bytes()
     pc = startup.index(b'BTTPCD1\0') + 8 + 12 + 24*4
     maj = startup.index(b'BTTMAJ1\0') + 12
-    mutations = [('FallF21_flags', pc+table+21*24+16, struct.pack('>I', 0x40000016),
-                  ('unsupported original FallF flags', 'unsupported integrated motion flags/dynamics'))]
+    # Bit22 is outside every decoded flag field; rows are validated on decode.
+    fallf = character.read(table+21*24+16, 'I')[0]
+    mutations = [('FallF21_flags', pc+table+21*24+16, struct.pack('>I', fallf | 1 << 22),
+                  ('unsupported integrated motion flags/dynamics',))]
     for motion in (18, 70):
         row = character.read(table+motion*24, '6I')
         animation = Archive(aj[row[1]:row[1]+row[2]])
         tree = animation.public(character.string(row[0]))
         base = maj + row[1] + 32
-        mutations.extend([
-            (f'motion{motion}_duration', base+tree+8, struct.pack('>f', 61.),
-             ('Pichu Fall animation duration changed',)),
-            (f'motion{motion}_node_count', base+animation.pointer(tree+12), b'\xff',
-             ('invalid Pichu Fall node graph count',)),
-        ])
+        mutations.append((f'motion{motion}_node_count', base+animation.pointer(tree+12), b'\xff',
+                          ('invalid Pichu Fall node graph count',)))
         if motion == 18:
             mutations.append(('motion18_command_opcode', pc+row[3], struct.pack('>I', 63 << 26),
-                              ('unsupported target motion command opcode',)))
+                              ('unknown fighter command opcode',)))
             tracks = animation.pointer(tree+16)
             mutations.append(('motion18_stream', base+animation.pointer(tracks+8), b'\0',
                               ('unsupported animation opcode',)))
@@ -158,7 +156,7 @@ def reject_motion_assets(session, asset_root):
         package, timeline = directory/'startup.btt', directory/'controller.btt'
         timeline.write_bytes(_transport(branch_records('noB'), END_TICK, 'target'))
         command = [str(session.executable), str(package), str(END_TICK),
-                   '--integrated-target-probe', f'--controller-timeline={timeline}',
+                   session._native_mode, f'--controller-timeline={timeline}',
                    f'--status-package={session._packages["status"]}',
                    f'--effect-package={session._packages["effect"]}', f'--seed={SEED}']
         for label, offset, value, messages in mutations:
@@ -194,7 +192,7 @@ def verify(executable, asset_root, rounds):
     with ReplaySession(executable, asset_root, SEED, mode='target') as session:
         assert session.mode == 'target' and session.max_ticks == END_TICK
         provenance = json.loads(session.provenance_json)
-        assert provenance['mode'] == '--integrated-target-probe'
+        assert provenance['mode'] == 'target' and provenance['native_mode'] == '--integrated-course-probe'
         assert provenance['runtime_validation_policy'] == 'full-content-hashes-on-every-request'
         prefix = session.run(FORK_TICK, prefix_records())
         assert prefix.frame(FORK_TICK)[4]['remaining_target_count'] == 10
@@ -260,13 +258,13 @@ def verify(executable, asset_root, rounds):
         rejection(cases, 'immutable_target_mode', lambda: setattr(session, 'mode', 'input'), 'mode', AttributeError)
         original_mode = session._native_mode
         try:
-            session._native_mode = '--integrated-input-probe'
+            session._native_mode = '--dtm-course-probe'
             rejection(cases, 'private_mode_binding_changed', lambda: session.restore(token), 'constructor-bound')
         finally:
             session._native_mode = original_mode
         with ReplaySession(executable, asset_root, SEED) as input_session:
             input_token = input_session.checkpoint(input_session.run(FORK_TICK))
-            assert json.loads(input_token.provenance_json)['package_sha256']['effect'] != provenance['package_sha256']['effect']
+            assert json.loads(input_token.provenance_json)['mode'] != provenance['mode']
             rejection(cases, 'input_token_into_target', lambda: session.restore(input_token), 'provenance mismatch')
             rejection(cases, 'target_token_into_input', lambda: input_session.restore(token), 'provenance mismatch')
             rejection(cases, 'input_session_search', lambda: evaluate(input_session, input_token, 'B90'), 'requires target mode')

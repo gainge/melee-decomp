@@ -171,7 +171,7 @@ def verify(executable, asset_root, rounds):
     jump = (ControllerRecord(126, 1024), ControllerRecord(136, 0))
     with ReplaySession(executable, asset_root, SEED) as session:
         assert session.mode == 'input' and session.max_ticks == 140
-        assert json.loads(session.provenance_json)['mode'] == '--integrated-input-probe'
+        assert json.loads(session.provenance_json)['mode'] == 'input'
         first_tick = session.run(1)
         negative_zero = replace(first_tick, frames=_frames(observation, 1)).frame(1)[0]['position'][0]
         assert math.copysign(1., negative_zero) == -1.
@@ -281,7 +281,7 @@ def verify(executable, asset_root, rounds):
             'restore_method': 'one clean child process per request, replay immutable seed and input prefix',
             'workload': {'seed': SEED, 'fork_tick': 125, 'end_tick': 140, 'rounds': rounds,
                          'A': 'neutral input', 'B': 'X press126, held126..135, release136',
-                         'mode': '--integrated-input-probe'},
+                         'mode': 'input'},
             'provenance': json.loads(session.provenance_json),
             'private_runtime_fixture': runtime_fixture,
             'token': {'tick': token.tick, 'seed': token.seed,
