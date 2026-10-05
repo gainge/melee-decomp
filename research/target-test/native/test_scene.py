@@ -304,6 +304,23 @@ def main():
         ext_result = subprocess.run(
             [str(args.executable.resolve()), str(bad_ext_package), '1',
              '--scene-start-probe'], capture_output=True, text=True, timeout=20)
+        # Generic finite-attribute check: float words come from the C structs.
+        body_base = character_footer + 8 + 12 + 24 * 4
+        finite_results = []
+        for label, slot, value, expected in (
+                ('height-NaN', body_base + ext_offset + 0xe0, 0x7fc00000,
+                 'nonfinite fighter special attribute'),
+                ('special-inf', body_base + ext_offset, 0x7f800000,
+                 'nonfinite fighter special attribute'),
+                ('common-NaN', body_base + attrs_offset, 0x7fc00000,
+                 'nonfinite fighter common attribute')):
+            damaged_finite = bytearray(payload)
+            struct.pack_into('>I', damaged_finite, slot, value)
+            finite_package = Path(directory) / f'damaged-{label}.bin'
+            finite_package.write_bytes(damaged_finite)
+            finite_results.append((label, expected, subprocess.run(
+                [str(args.executable.resolve()), str(finite_package), '1',
+                 '--scene-start-probe'], capture_output=True, text=True, timeout=20)))
         damaged_article = bytearray(payload)
         article_slot = character_footer + 8 + 12 + 24 * 4 + articles_offset
         struct.pack_into('>I', damaged_article, article_slot,
@@ -487,7 +504,7 @@ def main():
                         f'{bad_collision_result.stderr!r}\n')
     if (model_scale_result.returncode != 2 or model_scale_result.stdout or
             model_scale_result.stderr !=
-            'native: invalid typed fighter attributes\n'):
+            'native: nonfinite fighter common attribute\n'):
         parser.exit(1, f'infinite model scale was not rejected: '
                     f'{model_scale_result.returncode}, '
                     f'{model_scale_result.stderr!r}\n')
@@ -511,6 +528,11 @@ def main():
         parser.exit(1, f'invalid player pose index was not rejected: '
                     f'{pose_index_result.returncode}, '
                     f'{pose_index_result.stderr!r}\n')
+    for label, expected, result in finite_results:
+        if (result.returncode != 2 or result.stdout or
+                result.stderr != f'native: {expected}\n'):
+            parser.exit(1, f'{label} attribute was not rejected: '
+                        f'{result.returncode}, {result.stderr!r}\n')
     if (bad_result.returncode != 2 or bad_result.stdout or
             bad_result.stderr !=
             'native: PlCo common pointer slot disagrees with source body\n'):

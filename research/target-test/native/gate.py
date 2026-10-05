@@ -53,6 +53,8 @@ TESTS = [
     Test('iteration', 'test_iteration_gate.py', compare=True, note='acknowledged DTM streaming, first failure and verified caching'),
     Test('command_decode', 'test_command_decode.py', exe='command-decode-test', quick=True,
          note='every fighter archive motion script decodes with the native decoder; skips without assets'),
+    Test('attribute_layout', 'test_attribute_layout.py', quick=True,
+         note='every fighter archive attribute float word, typed by its C struct, is finite; skips without assets'),
     Test('dtm_cases', 'test_dtm_cases.py', compare=True,
          note='cold-boot intake/mapping contracts, raw 512-tick capacity and rejection checks'),
     Test('validation_cases', 'test_validation_cases.py', compare=True, quick=True,

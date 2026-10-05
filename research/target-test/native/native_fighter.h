@@ -28,6 +28,8 @@ typedef struct {
 
 typedef struct {
     size_t attributes_size; /* special attributes are big-endian 32-bit words */
+    const uint16_t* attribute_floats; /* byte offsets of its float words */
+    unsigned attribute_float_count;
     unsigned article_slots;
     unsigned article_count;
     const NativeArticle* articles;
@@ -43,6 +45,11 @@ extern HSD_GObjEvent native_original_CalcIndiviParam[Ft_Kind_Max];
  * native_calc_indivi_param, which checks the call and forwards. */
 extern HSD_GObjEvent ftKindCalcIndiviParamTable[Ft_Kind_Max];
 void native_calc_indivi_param(HSD_GObj*);
+/* Float-word offsets of the common attribute blocks (attribute_layout.py). */
+extern const uint16_t native_common_attribute_floats[], native_pickup_attribute_floats[],
+    native_vec2_attribute_floats[];
+extern const unsigned native_common_attribute_float_count, native_pickup_attribute_float_count,
+    native_vec2_attribute_float_count;
 /* The registered article for an item kind, or NULL. */
 const NativeArticle* native_article_for_item(int item_kind);
 /* The selected fighter's row; fails for an unregistered fighter. */

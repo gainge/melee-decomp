@@ -494,6 +494,18 @@ void lbShadow_8000ED54(LbShadow* lbshadow, HSD_JObj* jobj)
     lbshadow->shadow = NULL;
 }
 
+/* Every float word of a converted attribute block must be finite; which words
+ * are floats comes from the block's C struct (attribute_layout.py). */
+static void require_finite_words(const void* block, const uint16_t* offsets,
+                                 unsigned count, const char* message)
+{
+    for (unsigned i = 0; i < count; ++i) {
+        float value;
+        memcpy(&value, (const uint8_t*) block + offsets[i], sizeof(value));
+        if (!isfinite(value)) native_fail(message);
+    }
+}
+
 static uint32_t read_be32(const uint8_t* p)
 {
     return ((uint32_t) p[0] << 24) | ((uint32_t) p[1] << 16) |
@@ -1245,8 +1257,13 @@ void native_scene_character_prepare(const uint8_t* body, uint32_t size,
         uint32_t word = read_be32(body + targets[20] + i * 4);
         memcpy((uint8_t*) &fighter_vec2 + i * 4, &word, 4);
     }
-    if (!isfinite(fighter_attrs.model_scaling) ||
-        !(fighter_attrs.model_scaling > 0.f) ||
+    require_finite_words(&fighter_attrs, native_common_attribute_floats,
+                         native_common_attribute_float_count, "nonfinite fighter common attribute");
+    require_finite_words(&fighter_pickup, native_pickup_attribute_floats,
+                         native_pickup_attribute_float_count, "nonfinite fighter pickup attribute");
+    require_finite_words(&fighter_vec2, native_vec2_attribute_floats,
+                         native_vec2_attribute_float_count, "nonfinite fighter attribute vector");
+    if (!(fighter_attrs.model_scaling > 0.f) ||
         !(fighter_attrs.ground_friction > 0.f))
         native_fail("invalid typed fighter attributes");
     fighter_data.x0 = &fighter_attrs;
@@ -1342,6 +1359,8 @@ void native_scene_character_prepare(const uint8_t* body, uint32_t size,
         uint32_t word = read_be32(body + targets[1] + i * 4);
         memcpy(fighter_ext_attrs + i * 4, &word, 4);
     }
+    require_finite_words(fighter_ext_attrs, row->attribute_floats, row->attribute_float_count,
+                         "nonfinite fighter special attribute");
     memset(fighter_articles, 0, sizeof(fighter_articles));
     for (unsigned i = 0; i < row->article_slots; ++i) {
         uint32_t article = read_be32(body + targets[18] + i * 4);

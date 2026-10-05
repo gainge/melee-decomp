@@ -24,6 +24,10 @@
       "runner": "run_gdb_dtm_gameplay_v4.ps1",
       "sha256": "e95ddce1b006df1adfab478666d45967514d0d64ba1e95e87374bfcd806ab726"
     },
+    "dtm-gameplay-v5": {
+      "runner": "run_gdb_dtm_gameplay_v5.ps1",
+      "sha256": "c075dbee57899ee6fb95f55bff54531fff4d5ee05efcc5eb7e6944a0a56ef43d"
+    },
     "gecko-boot-v5": {
       "runner": "run_gdb_gecko_boot_v5.ps1",
       "sha256": "2ea0c6e7c1089ebd40fb473bf9a196857bbdc0c9feda440aa3d04cf3f4eb3011"

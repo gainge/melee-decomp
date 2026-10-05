@@ -30,8 +30,8 @@ from fighter_inventory import COMMON_SOURCE, COMMON_TABLE, ROOT, digest, fighter
 LOCAL = ROOT / 'research/target-test/local'
 # Qualified full-recording cases; bounded through-N cases share their recording.
 CASES = {
-    'pichu': (LOCAL/'phase3/pichu11-95-case/case.json', LOCAL/'phase3/pichu21-90-case/case.json'),
-    'mario': (LOCAL/'phase5/mario12-50-case/case.json',),
+    'pichu': (LOCAL/'phase3/pichu11-95-v5-case/case.json', LOCAL/'phase3/pichu21-90-v5-case/case.json'),
+    'mario': (LOCAL/'phase5/mario12-50-v5-case/case.json',),
 }
 FLOORS = Path(__file__).resolve().parent / 'coverage/ratchet-floors.json'
 NO_FRONTIER = 0

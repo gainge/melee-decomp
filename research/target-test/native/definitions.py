@@ -66,7 +66,8 @@ class FighterRuntime:
     build_setup.py generates the per-kind C tables from it, so shared native
     code dispatches by kind instead of naming fighters.
     """
-    attributes: str
+    # The special-attribute struct is derived from the kind's original
+    # ftKindCalcIndiviParamTable callback (attribute_layout.py).
     headers: tuple[str, ...]
     # Original fighter code: units compiled whole (whole_units.py) and
     # functions extracted from units that are not (build_tick.py).
@@ -88,7 +89,6 @@ class FighterRuntime:
 
 FIGHTER_RUNTIME = {
     'pichu': FighterRuntime(
-        'ftPikachuAttributes',
         ('melee/ft/kinds/ftPikachu/ftpikachu.h', 'melee/ft/kinds/ftPikachu/types.h',
          'melee/ft/kinds/ftPichu/ftpichu.h', 'melee/ft/kinds/ftPichu/types.h'),
         # Pikachu's specials, shared by Pichu.
@@ -113,7 +113,6 @@ FIGHTER_RUNTIME = {
                            'native_projectile_linked_article', 'native_projectile_linked_spawn',
                            'native_projectile_linked_animation', 'states'))),
     'mario': FighterRuntime(
-        'ftMario_DatAttrs',
         ('melee/ft/kinds/ftMario/ftmario.h', 'melee/ft/kinds/ftMario/types.h'),
         ('src/melee/ft/kinds/ftMario/ftmariospecials.c',),
         (('src/melee/ft/kinds/ftMario/ftmariospecialn.c',

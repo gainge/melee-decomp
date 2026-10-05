@@ -39,6 +39,7 @@ def fields(row, native=False):
         floor=int.from_bytes(collision[0x14c:0x150],'big',signed=True)
         flags=int.from_bytes(collision[0x150:0x154],'big')
         normal=[collision[o:o+4].hex() for o in (0x154,0x158,0x15c)]
+    out.update(fighter_state(row, native))
     out.update(entity_inventory={'type':'u32_array','value':identities},
                entity_state={'type':'f32_bits_array','value':values},
                target_slots={'type':'u32_array','value':slots},
@@ -46,6 +47,41 @@ def fields(row, native=False):
                floor_index={'type':'i32','value':floor},floor_flags={'type':'u32','value':flags},
                floor_normal={'type':'f32_bits_array','value':normal})
     return out
+
+
+def fighter_state(row, native=False):
+    """Per-tick fighter fields captured by dtm-gameplay-v5 (empty for older captures).
+
+    Facing, ground/air state, ground and animation speed, percent, hitlag, jump
+    counts and the fp+221A hitlag/fast-fall bits locate a first divergence
+    inside a move before it reaches position or action. The runner also records
+    command variables, but they are not required: until an action writes them
+    they hold stale heap bytes from before the fighter existed (0x4a4a4a4a and
+    earlier allocations' data), which a host heap cannot reproduce.
+    """
+    if native:
+        motion,state=row[6],row[0]
+        f32=lambda v:struct.pack('>f',v).hex()
+        values=dict(facing=f32(motion['facing']),ground_or_air=state['ground_or_air'],
+                    ground_velocity=f32(motion['ground_velocity']),frame_speed=f32(motion['frame_speed']),
+                    percent=f32(motion['percent']),hitlag_frames=f32(motion['hitlag_frames']),
+                    jumps_used=motion['jumps_used'],
+                    hitlag_fall_flags=motion['hitlag_fall_flags'])
+    else:
+        state=row['gameplay'].get('state')
+        if state is None:
+            return {}
+        air=bytes.fromhex(state['air'])
+        jumps=bytes.fromhex(state['jumps'])
+        values=dict(facing=state['facing'],ground_or_air=int.from_bytes(air[0:4],'big'),
+                    ground_velocity=air[12:16].hex(),frame_speed=state['frame_speed'],
+                    percent=state['percent'],hitlag_frames=state['hitlag_frames'],
+                    jumps_used=[jumps[0],jumps[1]],
+                    hitlag_fall_flags=bytes.fromhex(row['gameplay']['control']['flags'])[2]&0x78)
+    types=dict(facing='f32_bits',ground_or_air='u32',ground_velocity='f32_bits',frame_speed='f32_bits',
+               percent='f32_bits',hitlag_frames='f32_bits',jumps_used='u32_array',
+               hitlag_fall_flags='u32')
+    return {name:{'type':types[name],'value':value} for name,value in values.items()}
 
 
 def sdk_sample(packed, origin):

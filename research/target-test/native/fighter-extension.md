@@ -140,7 +140,7 @@ it is not independently qualified by the core Dolphin capture.
 A new fighter needs data and its own code, not edits to shared code:
 
 - `definitions.py`: its `FighterDefinition`, course, and `FIGHTER_RUNTIME` entry —
-  special-attribute struct and headers, its whole source units and extractions,
+  headers, its whole source units and extractions,
   init helpers it calls in another fighter's unit, effect archive/section/bank,
   stage package format, article modules and builders, the article-table slot
   count and one `ArticleDefinition` per article.
@@ -151,6 +151,14 @@ A new fighter needs data and its own code, not edits to shared code:
   (as `build_thunder.py` does for Thunder).
 - Case registration: `frontier.CASES`, `fighter_inventory.INVENTORY_CASES`, floors
   and reachability (below).
+
+The special-attribute struct is the one the kind's original
+`ftKindCalcIndiviParamTable` callback copies (`attribute_layout.py`). Every float
+word of it and of the common, pickup and vector blocks must be finite at load; the
+float-vs-integer typing comes from those C structs, and `test_attribute_layout.py`
+applies the same check to every cast archive. Link, Young Link, Samus and Purin's
+structs contain host pointers and Sandbag's is undefined; those need a word-typed
+struct before they can be registered.
 
 Remaining shared touch points: `projectile_native.c` holds Pichu's ground Thunder
 Jolt converter beside the shared item observation code; only Kirby has

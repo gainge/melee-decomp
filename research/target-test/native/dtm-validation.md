@@ -42,8 +42,13 @@ It verifies provenance and configuration but reports `pending_replay`.
 entrypoint currently has a hard ceiling of 10000 scene ticks. `--bounded-ticks N`
 can replace `--expected-time` to request an explicitly bounded reference.
 
-New requests use schema v2 and the shared runner `dtm-gameplay-v4`. It checks
-the observed fighter/course against the request's expected setup. Its `CaseName` selects the prepared request
+New requests use schema v2 and the shared runner `dtm-gameplay-v5`. It checks
+the observed fighter/course against the request's expected setup. Beyond v4's
+fields it observes facing, ground/air state, ground and animation speed, percent,
+hitlag frames, jump counts and command variables each tick; with v4's fp+221A
+hitlag/fast-fall bits these become required fields of its cases
+(`dtm_reference.fighter_state`). A re-capture must reproduce every earlier field
+bit for bit (`capture_identity.py`) before `ratchet.py migrate` moves a floor to it. Its `CaseName` selects the prepared request
 directory; use a launcher parameters file such as:
 
 ```json
@@ -54,7 +59,7 @@ Save it in ignored `local/captures/launch-requests/`, for example as
 `phase5-pichu11-new.json`. Run the stable launcher with a fresh trial name:
 
 ```sh
-/mnt/c/Windows/System32/WindowsPowerShell/v1.0/powershell.exe -NoProfile -ExecutionPolicy Bypass -File 'C:\Users\gaing\Documents\GitHub\melee-decomp\research\target-test\scripts\dolphin-launch.ps1' -Probe dtm-gameplay-v4 -Trial pichu11-reference-new -ParametersFile phase5-pichu11-new.json -Plan
+/mnt/c/Windows/System32/WindowsPowerShell/v1.0/powershell.exe -NoProfile -ExecutionPolicy Bypass -File 'C:\Users\gaing\Documents\GitHub\melee-decomp\research\target-test\scripts\dolphin-launch.ps1' -Probe dtm-gameplay-v5 -Trial pichu11-reference-new -ParametersFile phase5-pichu11-new.json -Plan
 ```
 
 Execute that same command without `-Plan`. Captures are serial, use isolated
@@ -63,7 +68,7 @@ never stopped. `Count` bounds observation; ending there cannot satisfy a termina
 request. `Core` observation omits production instrumentation and is useful as a
 control, but cannot qualify movie input mapping. Default `Input` observes both.
 The registered v1/v2/v3 runners and old requests remain preserved. Use v3 for an
-existing v1 request; v4 requires a fresh v2 request. Definition and clock recipes
+existing v1 request; v4 and v5 require a fresh v2 request. Definition and clock recipes
 are pinned in immutable hash-addressed local files, so later source edits do not
 invalidate qualified recordings.
 

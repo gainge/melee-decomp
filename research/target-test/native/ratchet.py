@@ -6,6 +6,9 @@ prefix; the run may stop only at an explicit unsupported native path (or match
 its terminal endpoint). Divergence, mismatch, protocol and execution failures
 fail regardless of prefix. Floors are raised only by the explicit `raise`
 command from a passing two-build fighter_structure report, never lowered.
+`migrate` rebinds a floor to a re-captured reference of the same recording
+whose earlier observations are bit-identical (capture_identity.py); the floor
+and stop carry over and the next gate must still meet them.
 
 A stop is identified by category, tick, unsupported service symbol, the native
 failure message and the requested action of a rejected transition. Symbol,
@@ -132,6 +135,31 @@ def raise_floors(report_path, floors_path=FLOORS):
     return changes
 
 
+def migrate(case_id, case_file, floors_path=FLOORS):
+    """Rebind a floor to a re-qualified case whose reference reproduces the old one."""
+    import capture_identity
+    data = load(floors_path)
+    entry = next((e for e in data['cases'] if e['id'] == case_id), None)
+    require(entry is not None, f'{case_id}: no floor entry')
+    old_case = json.loads(identity(entry).read_text())
+    path = Path(case_file).resolve()
+    case = json.loads(path.read_text())
+    require(case['id'] == entry['id'] and case['origin']['setup'] == entry['setup'] and
+            case['endpoint'] == entry['endpoint'], f'{case_id}: migrated case id/setup/endpoint differs')
+    reference = lambda c: next(a for a in c['artifacts'] if a['role'] == 'boundary_observations')
+    old_fields = {r['field'] for r in old_case['requirements']}
+    require(old_fields <= {r['field'] for r in case['requirements']}, f'{case_id}: migrated case drops required fields')
+    check = capture_identity.compare(reference(old_case)['path'], reference(case)['path'])
+    require(check['identical'], f"{case_id}: re-captured reference differs from the floor's reference")
+    previous = dict(case_file=entry['case_file'], case_sha256=entry['case_sha256'],
+                    reference_sha256=entry['reference_sha256'])
+    entry.update(case_file=str(path.relative_to(ROOT)), case_sha256=sha256(path),
+                 reference_sha256=reference(case)['sha256'])
+    Path(floors_path).write_text(json.dumps(data, indent=2)+'\n')
+    return dict(id=case_id, floor=entry['floor'], previous=previous,
+                added_fields=sorted({r['field'] for r in case['requirements']} - old_fields))
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     commands = parser.add_subparsers(dest='command', required=True)
@@ -140,8 +168,14 @@ def main():
     up = commands.add_parser('raise', help='record floors from a passing fighter_structure report')
     up.add_argument('--report', type=Path, required=True)
     up.add_argument('--floors', type=Path, default=FLOORS)
+    move = commands.add_parser('migrate', help='rebind a floor to a bit-identical re-captured reference')
+    move.add_argument('--id', required=True)
+    move.add_argument('--case-file', type=Path, required=True)
+    move.add_argument('--floors', type=Path, default=FLOORS)
     args = parser.parse_args()
-    if args.command == 'show':
+    if args.command == 'migrate':
+        print(json.dumps(migrate(args.id, args.case_file, args.floors), indent=2))
+    elif args.command == 'show':
         for entry in load(args.floors)['cases']:
             identity(entry)
             print(json.dumps(dict(id=entry['id'], floor=entry['floor'], stop=entry['stop'])))

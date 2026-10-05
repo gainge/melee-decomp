@@ -98,10 +98,22 @@ def _fighter_runtime(text):
               'native_original_OnDeath': 'HSD_GObjEvent ftData_OnDeath[Ft_Kind_Max] = {',
               'native_original_CalcIndiviParam': 'HSD_GObjEvent ftKindCalcIndiviParamTable[Ft_Kind_Max] = {'}
     rows = {table: [] for table in tables}
+    import attribute_layout
     fighters, hooks = [], []
+    for block, (struct, headers) in attribute_layout.COMMON.items():
+        offsets, size = attribute_layout.float_words(struct, headers)
+        lines += [f'#include <{header}>' for header in headers]
+        lines.append(f'_Static_assert(sizeof({struct}) == {size}, "{struct} layout changed");')
+        lines.append(f'const uint16_t native_{block}_attribute_floats[] = {{ ' + ', '.join(map(str, offsets)) + ' };')
+        lines.append(f'const unsigned native_{block}_attribute_float_count = {len(offsets)};')
     for name, runtime in FIGHTER_RUNTIME.items():
         kind = FIGHTERS[name].kind
-        lines += [f'#include <{header}>' for header in runtime.headers]
+        struct, _ = attribute_layout.special_struct(kind)
+        _, floats, size = attribute_layout.special_float_words(kind)
+        lines += [f'#include <{header}>' for header in
+                  (*runtime.headers, attribute_layout.declaring_header(struct))]
+        lines.append(f'_Static_assert(sizeof({struct}) == {size}, "{struct} layout changed");')
+        lines.append(f'static const uint16_t native_{name}_attribute_floats[] = {{ ' + ', '.join(map(str, floats)) + ' };')
         for table, declaration in tables.items():
             original = _original_row(text, declaration, kind)
             lines.append(f'void {original}(HSD_GObj*);')
@@ -117,7 +129,8 @@ def _fighter_runtime(text):
         lines += hooks
         hooks = []
         lines.append(f'static const NativeArticle native_{name}_articles[] = {{ ' + ', '.join(articles) + ' };')
-        lines.append(f'static const NativeFighter native_{name} = {{ sizeof({runtime.attributes}), '
+        lines.append(f'static const NativeFighter native_{name} = {{ sizeof({struct}), '
+                     f'native_{name}_attribute_floats, {len(floats)}, '
                      f'{runtime.article_slots}, {len(runtime.articles)}, native_{name}_articles, '
                      f'"{runtime.effect_section}", {runtime.effect_bank} }};')
         fighters.append(f'[{kind}] = &native_{name}')
