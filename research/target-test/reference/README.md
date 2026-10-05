@@ -53,7 +53,7 @@ native suite that reads the captures:
 
 ```sh
 .venv/bin/python -B research/target-test/native/test_integrated_course_backend.py \
-  --executable build/native-course-replay/scene-start-probe \
+  --executable build/<iteration>/native-gate/scene-start-probe \
   --asset-root research/target-test/local/extracted/files \
   --stdout-dir <scratch>/backend-out --report <scratch>/backend.json
 ```

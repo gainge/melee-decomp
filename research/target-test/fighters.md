@@ -1,38 +1,38 @@
-# Fighter and physics dependency assessment
+# Fighter reference
 
-Revision: `800752fd81d8d6765fc2dc48584e3ded7f353289`. Evidence labels: **Observed** means inspected source behavior; **Inferred** means architectural consequence; **Unresolved** requires deeper reachability analysis, assets, or runtime tracing. This is an all-roster source inventory, not proof of complete runtime closure or frame accuracy.
+Cast-wide facts for porting fighters into the native simulator. The procedure is the
+[porting playbook](native/fighter-extension.md); this page records what is specific to
+Target Test and to each fighter. Source revision for the line anchors:
+`800752fd81d8d6765fc2dc48584e3ded7f353289`.
 
-## Coverage and mode-specific correction
+## Target Test specifics
 
-**Observed:** The enum has 26 playable character kinds, with separate Zelda and Sheik entries (`src/melee/ft/forward.h:140`, `CharacterKind`). The shared player mapping can instantiate Nana and Zelda/Sheik alternate forms (`src/melee/pl/player.c:44`, `ftMapping_list`). However, **normal Target Test changes the Ice Climbers selection 0xE to solo Popo 0x20**, before `gm_SetupHumanPlayer` (`src/melee/gm/gmmultiman.c:301`, `gm_801B6428`); the solo mapping contains no secondary fighter (`src/melee/pl/player.c:77`). Therefore Nana AI/partner simulation is not a normal Target Test requirement established by this source. Keep Nana in the manifest as an explicitly excluded companion, because Popo's source-level references still include partner paths.
+- **25 normal course selections.** The CSS has 25 icons, including Zelda but no Sheik
+  (`src/melee/mn/mncharsel.c:228`, `:2032`); a confirmed selection copies the icon's
+  character kind unchanged (`src/melee/gm/gm_1B03.c:164`).
+- **Ice Climbers run solo Popo.** `gm_801B6428` rewrites selection `0x0E` to solo Popo
+  `0x20` before setup (`src/melee/gm/gmmultiman.c:301`), and the solo mapping has no
+  secondary fighter (`src/melee/pl/player.c:77`). Nana is not a Target Test entity, but
+  Popo's code still references partner paths, which need faithful null-partner handling
+  where reached.
+- **Zelda and Sheik share Zelda's course.** The stage is chosen first
+  (`gmmultiman.c:312`); holding A swaps human Zelda to Sheik later, in `fn_8016D8AC`
+  (`src/melee/gm/gmvs.c:1598`), without changing the stage. `GrTSk.dat` is reachable
+  only through a forced, nonstandard mapping. Transformation swaps entity identities
+  and copies position, velocity and input history
+  (`src/melee/ft/ftcommon.c:1260`, `ftCommon_8007EFC8`).
+- **The C-stick is zeroed** for human players in Target Test (`gmvs.c:333`).
+- **No opponent and no general items.** Grab, throw, capture and opponent-applied
+  states, and general-item states, are disposed in
+  [`state-reachability.json`](native/coverage/state-reachability.json) with source
+  citations.
 
-**Observed:** `Player_80031AD0` creates the mapped alternate fighter when an extra ID exists (`src/melee/pl/player.c:238`), and the downward-B air dispatcher calls the kind table without an explicit mode check (`src/melee/ft/kinds/ftCommon/ftCo_SpecialAir.c:23`). **Inferred:** Retaining both Zelda/Sheik forms is the conservative dependency boundary. **Unresolved:** Their complete Target Test reachability under all mode setup/callback gates still needs tracing and reference confirmation. Do not assume two active fighters; the mapping uses a transformation flag. **Observed:** Normal CSS has 25 icons, including Zelda but no Sheik (`src/melee/mn/mncharsel.c:228`, `:2032`); confirmed selection copies an icon's character kind (`:2655`), and `gm_801B0730` copies it unchanged (`src/melee/gm/gm_1B03.c:164`). Target Test selects its stage before initialization (`src/melee/gm/gmmultiman.c:312`). Holding A swaps human Zelda to Sheik later, in `fn_8016D8AC` (`src/melee/gm/gmvs.c:1598`), without changing the chosen stage. Thus ordinary play has **25 course selections**, with **Sheik playable on Zelda's course**. The separate Sheik stage mapping is a nonstandard/forced route, not a 26th normal CSS course.
+## Roster
 
-## Supplied asset verification
-
-**Observed:** The supplied extracted filesystem contains all **228 distinct source-named archive references** in the fighter manifest, covering core data, costume data, motion containers and Kirby-related references across 26 playable fighter kinds plus the excluded Nana record. Every file now has a recorded byte size and SHA-256. `inspect_assets.parse_dat` accepts the top-level tables of **201** files; it rejects all **27 `Pl*AJ.dat` motion containers** with `DAT size mismatch`. This parser limitation is not proof of damaged assets. The subsequent [Captain Falcon probe](asset-semantics.md) confirms source-addressed embedded motion archives and decodes one segment; the remaining containers are not semantically validated. No missing source-named file was observed.
-
-**Unresolved:** This verifies asset presence and table bounds, not decoded numeric physics, action-script contents, animation semantics or complete runtime dependencies. Effects, shared archives and transitive item dependencies lie outside this source-string coverage count. Core/costume/motion coverage must not be described as runtime closure.
-
-## Shared simulation requirements
-
-| Boundary | Observed evidence | Consequence / outstanding work |
-|---|---|---|
-| Motion dispatch | `src/melee/ft/types.h:854`, `MotionState`; `src/melee/ft/ftdata.c:333`, `ftData_CharacterStateTables`; `src/melee/ft/fighter.c:933`, `Fighter_ChangeMotionState` | Animation, input, physics and collision callbacks are per-state data. Retain common states plus each reachable character state and its callbacks. |
-| Input history | `src/melee/ft/kinds/ftCommon/ftCo_Jump.c:31`, `ftCo_Jump_GetInput` compares stick thresholds, tilt timers and pressed buttons | A current button mask is insufficient state. Preserve controller history, tilt timers and analog values at the chosen step boundary. |
-| Shared movement | `src/melee/ft/ftcommon.c:51`, `ftCommon_CalcGroundAccel_Deaccel`; `:388`, `ftCommon_CalcSelfAccel_Drift`; `:480`, `ftCommon_Fall`; `src/melee/ft/kinds/ftCommon/ftCo_Jump.c:192`, `ftCo_Jump_Phys_Inner` | Common helpers cover acceleration/gravity but are not the complete physics simulator. Specials, animation velocity, wind, collision and state transitions participate. |
-| Physics parameters | `src/melee/ft/types.h:687`, `ftCo_DatAttrs`, and `:613`, `ftData` | Source defines walk/dash/friction/jump/gravity/drift/fast-fall fields, not all per-character numeric values. Extract common and special attributes from game archives and hash the actual bytes. |
-| Movement and map processing | `src/melee/ft/fighter.c:2154`, `Fighter_procUpdate`; `:2477`, `Fighter_procMap`; `src/melee/ft/types.h:1292`, `Fighter.coll_data` and `ecb_lock` | Preserve velocity components, current/previous positions, environment-collision state, ground attachment and ECB lock. A fighter point against static triangles is not sufficient. |
-| Action scripts and hitboxes | `src/melee/ft/ftaction.c:315`, hitbox construction attaches `HitCapsule.jobj` to fighter parts; `src/melee/ft/fighter.c:1342`, action-script dispatch during state changes | Hitboxes require bone transforms and script timing. Skeleton/animation evaluation remains gameplay machinery even after raster rendering is removed. |
-| Animation archives | `src/melee/ft/ftdata.c:1785`, `ftData_80085E50` relocates animation data; `src/melee/ft/ftanim.c:388`, `ftAnim_8006EBE8`; `src/melee/ft/kinds/ftCLink/ftclink.c:327`, `ftCl_Init_OnLoad` derives an attack timing attribute from animation length | Inventory motion archives and joint assets as well as fighter attributes. Animation metadata affects behavior even during initialization. |
-| Fighter/item collision | `src/melee/ft/ftcoll.c:3597`, item hitbox/hurtbox overlap via `lbColl_80007ECC`; `src/melee/ft/types.h:1310`, fighter hit capsules | Target destruction cannot be modeled solely as stage collision. Retain item manager, item collision and character articles reached by permitted inputs. |
-| Transform state | `src/melee/ft/kinds/ftZelda/ftzeldaspeciallw.c:61`, `ftZd_SpecialLw_8013AEAC`; `src/melee/ft/kinds/ftSeak/ftseakspeciallw.c:51`; `src/melee/ft/ftcommon.c:1260`, `ftCommon_8007EFC8` | Shared transformation swaps entity identities and copies position, velocity, input/history and other state. Snapshot design must accommodate it if mode reachability is confirmed. |
-
-**Inferred:** Reusing whole callback families initially is safer than reimplementing a simplified movement model. Prune only after stage/fighter reachability and oracle tests justify it. Import graphs overestimate dependencies (Kirby includes many copy abilities); a few passing trajectories underestimate them.
-
-## All-fighter inventory
-
-The table covers 25 ordinary CSS selections plus Sheik as Zelda's alternate form. The entry point column links each fighter's load/state source. The machine-readable manifest adds exact archive references, every direct item-registration expression, motion-table/load symbols, cross-kind include leads, direct RNG callsites and special-source files. A registration through an attribute expression remains unresolved until asset decoding; it is not silently treated as an absent article. The mechanism descriptions are investigation priorities, not verified per-course move reachability.
+Mechanisms to expect when porting each fighter. Clone families share code but not
+attributes or motion data: Mario/Dr. Mario, Pikachu/Pichu, Fox/Falco, Link/Young Link,
+Captain Falcon/Ganondorf and Marth/Roy. These are
+investigation priorities, not verified per-course reachability.
 
 | Selection | Mechanisms to retain or investigate | Source entry point |
 |---|---|---|
@@ -63,26 +63,27 @@ The table covers 25 ordinary CSS selections plus Sheik as Zelda's alternate form
 | Pichu | Pikachu-family code with kind-dependent branches and own attributes; self-damage and article variants require independent traces. | [ftPc_Init_OnLoad](../../src/melee/ft/kinds/ftPichu/ftpichu.c#L340) |
 | Ganondorf | Captain-family code with separate attributes/motion table; independent special movement validation is required. | [ftGn_Init_OnLoad](../../src/melee/ft/kinds/ftGanon/ftganon.c#L334) |
 
-## Determinism and headless hazards
+## Shared RNG and determinism hazards
 
-**Observed:** RNG is not restricted to obvious random moves. Luigi misfire calls `HSD_Randi` (`src/melee/ft/kinds/ftLuigi/ftluigispecials.c:52`), Peach uses random selection (`src/melee/ft/kinds/ftPeach/ftpeachspeciallw.c:44`, `:90`; `ftpeachattacks4.c:27`), and Game & Watch uses it for Chef/Judge (`src/melee/ft/kinds/ftGameWatch/ftgamewatchspecialn.c:71`; `ftgamewatchspecials.c:147`). Bowser flame direction uses random indexing (`src/melee/ft/kinds/ftKoopa/ftkoopaspecialn.c:42`). The manifest enumerates direct calls across all inventoried fighter directories, including Sheik needles and clone inheritance leads.
+RNG is not limited to obvious random moves, and every consumer shares one seed
+(`src/sysdolphin/baselib/random.c:14`). Luigi's misfire (`ftluigispecials.c:52`),
+Peach's turnip pull and forward smash (`ftpeachspeciallw.c:44`, `:90`;
+`ftpeachattacks4.c:27`), Game & Watch's Chef and Judge (`ftgamewatchspecialn.c:71`;
+`ftgamewatchspecials.c:147`), Bowser's flame (`ftkoopaspecialn.c:42`) and Sheik's
+needles draw RNG directly; Pikachu and Pichu's recovery draws two floats for particle
+placement (`ftpikachuspecialhi.c:199`). Effect, particle and HUD code consumes the same
+stream, which is why the simulator keeps those RNG-consuming paths and omits only
+display output. Young Link's initialization writes an animation-derived timing value
+through archive-backed attributes (`ftclink.c:324`), so attribute data is not
+automatically immutable.
 
-**Observed:** Pikachu recovery takes two random floats to offset particle coordinates before `efSync_Spawn` (`src/melee/ft/kinds/ftPikachu/ftpikachuspecialhi.c:199`, `:201`). **Observed:** `HSD_Randf` mutates `*seed_ptr` (`src/sysdolphin/baselib/random.c:14`), which defaults to `seed` (`:4`); startup initializes it from `OSGetTick` (`src/melee/gm/gmmain.c:156`). A source-wide search found no named reassignment to a separate particle seed other than the memory-forget reset (`random.c:26`). Indirect pointer aliasing is not disproved by that search. **Inferred:** Removing that visual branch changes consumption of the active RNG stream; even if that frame's physics matches, later random behavior can diverge. Suppress rendering while preserving gameplay-visible state and RNG consumption until an equivalence argument is tested.
+## Asset coverage
 
-**Observed:** Fighter state includes `ft_data` pointers, `CollData`, capsule arrays, per-character unions, current callbacks and input history (`src/melee/ft/types.h:1166`, `:1252`, `:1292`, `:1310`, `:1542`). **Inferred:** Copying only position/velocity/action ID cannot implement snapshot restoration. Raw host struct bytes are not a portable serialized state contract.
-
-## Portability reviewer notes
-
-**Observed:** Existing non-MWERKS fallbacks are not evidence of equivalent math: `src/placeholder.h:13` substitutes `sqrt(x)` for `__frsqrte(x)`, whereas gameplay code uses that intrinsic as a reciprocal-square-root estimate, including Zelda recovery (`src/melee/ft/kinds/ftZelda/ftzeldaspecialhi.c:392`) and collision (`src/melee/mp/mplib.c:5212`). The C vector/matrix implementations are useful porting starting points (`libs/dolphin/src/dolphin/mtx/vec.c:8`, `:78`; `mtx.c:13`, `:264`), but their translation units also contain PowerPC assembly, and C versus paired-single numeric parity remains untested.
-
-**Observed:** Young Link initialization writes the animation-derived timing value through `ftdata->ext_attr` before copying attributes (`src/melee/ft/kinds/ftCLink/ftclink.c:324`, `:327`). **Inferred:** An asset-backed allocation is not automatically immutable; freeze/share only after initialization side effects are audited. Fighter update also consults camera/magnification state for a damage counter (`src/melee/ft/fighter.c:1595`); proving that path unreachable in this mode is necessary before replacing camera logic with constants.
-
-## Next bounded tasks and acceptance
-
-1. Decode every manifest fighter's common/special attributes, article IDs, motion/action scripts and required joint archives. Record archive and extracted-data hashes. Accept only when each selected course has a resolved asset set; strings in source alone are not evidence that files are available.
-2. Trace mode flags through fighter creation and special-input dispatch to settle transformation permission. Confirm solo Popo in a reference trace. Retain partner-dependent Popo behavior only where reached, and verify null-partner paths rather than deleting them by filename.
-3. Build a reachable-state/article matrix by combining callback-table references, decoded scripts, indirect registrations and observed traces. Include normal attacks and item use, not only specials. Keep unresolved indirect calls visible; static includes do not constitute closure.
-4. Trace idle/walk/dash/jump/fast-fall/landing and attack-hitbox frames for every playable fighter, then focus on RNG, charge, teleport, tether, animation-derived motion and article lifetime. Compare target-break and completion frames exactly; investigate float divergence before claiming broad correctness.
-5. Snapshot and replay branches that span article creation/destruction, RNG calls, landing/ECB transitions and transformations if permitted. Require identical repeat results and isolation across independent workers.
-
-This roster inventory did not establish numeric physics or runtime equivalence. A subsequent [bounded Captain Falcon probe](asset-semantics.md) decodes 35 raw common attributes and one motion segment's metadata. Live move reachability, animation evaluation, timing equivalence and gameplay throughput remain experiment gates.
+All 228 source-named fighter archives (core, costume, motion containers) for the 26
+playable kinds are present in the supplied filesystem; the `Pl*AJ.dat` files are
+containers of per-motion archives, not single DAT archives. The gate decodes every
+motion script of all 33 fighter archives (`command_decode`) and checks every typed
+attribute float (`attribute_layout`). Special-attribute structs with host pointers
+(Link, Young Link, Samus, Jigglypuff) or no definition (Sandbag) block registration
+until they are word-typed. The machine-readable inventory is
+[`manifests/fighters.json`](manifests/fighters.json).

@@ -1,7 +1,7 @@
 """Original math routines for every native compile of original game source.
 
 The skeleton build and the standalone tools share one routing
-(fighter-extension.md#floating-point-fidelity); numeric_audit.py checks each such
+(README.md#floating-point-fidelity); numeric_audit.py checks each such
 compile against the original objects.
 """
 from pathlib import Path

@@ -1,6 +1,11 @@
-# Target Test courses, assets, and rules
+# Course reference
 
-Evidence baseline: `800752fd81d8d6765fc2dc48584e3ded7f353289`. Source investigation was followed by bounded static decoding of all 26 named DATs from the user-supplied extracted filesystem. This is not a runtime equivalence result. Coordinates, live target counts, evaluated motion trajectories, and successful flipper spawns remain unmeasured; declared mapping counts and collision-table sizes are recorded below.
+The 25 normal Break the Targets courses: identities, archives, the shared stage
+machinery and the course-specific dynamics a runner must reproduce. Only the Pichu
+and Mario courses are registered in the simulator today; the rest are long-term
+[roadmap](native-plan.md#long-term-standalone-runner-for-route-search) work. Source
+revision for the line anchors: `800752fd81d8d6765fc2dc48584e3ded7f353289`. Completion
+and failure timing are in the [frame contract](frame-contract.md#target-hit-completion-and-result-timing).
 
 ## Coverage and identity
 
@@ -63,51 +68,7 @@ The executable source table contains trailing data `{ 0x48, 0x00 }, { 0 }` while
 - **Mario:** [`lbl_8021FB50`](../../src/melee/gr/grtmario.c#L175) inspects current/previous fighter position, detects crossing a scaled `y=-120` plane, and emits particles/sound. This is presentation coupling through a fighter callback, not demonstrated gameplay force or damage. Any stub requires side-effect/RNG validation.
 - **Other 19 courses:** inspected stage modules use the shared animation/collision pattern without the above source exceptions. This classification does **not** establish static targets, hazard absence, simple geometry, or equal performance.
 
-## Extraction specification
-
-Follow [`grDatFiles_801C6038`](../../src/melee/gr/grdatfiles.c#L36), [`UnkStageDat`](../../src/melee/gr/types.h), and [`MapCollData`](../../src/melee/mp/types.h#L119). Parse big-endian archive headers, relocation tables, public symbols, and referenced structures without treating serialized 32-bit offsets as native pointers. Retain archive SHA-256, game revision, parser version, and original offsets in extracted records.
-
-Minimum outputs per archive:
-
-1. `map_head`: joint hierarchy, transforms, semantic slot mapping pairs, map-object assignments, and animation descriptors/tracks with interpolation and initial playback state. Preserve collision-to-joint mappings and source object identities.
-2. `coll_data`: vertices, line endpoints/connectivity, floor/wall/ceiling kinds, flags/materials, and collision-joint ownership. Preserve bit patterns and original numeric values; do not round coordinates into a visualization format.
-3. `grGroundParam`, `yakumono_param`, and relevant `itemdata`/`ALDYakuAll`: extract present symbols and document absent ones. Do not assume every optional symbol exists or that one common structure fits all custom stage parameters.
-4. Semantic joint slots for spawn, camera, death bounds, targets 199..219, and flippers 252..259, including parent transforms and animation references. [`Stage_80224E64`](../../src/melee/gr/stage.c#L219) resolves spawn IDs; the special ID 4 searches collision around the origin. [`getSpawnPoint`](../../src/melee/gm/gmvs.c#L1770) chooses an explicit spawn ID or player slot. Initial spawn ID selection and orientation must be captured from scene setup.
-5. Initial evaluated camera slots `0x94..0x96` and death-bound slots `0x97..0x98`; `Ground_801C39C0` and `Ground_801C3BB4` derive bounds with offsets/fallbacks. Preserve these calculations rather than assuming the raw markers are final blast-zone coordinates.
-
-A geometry visualization is diagnostic, not a substitute for runtime checks. Validate extracted initial target positions, collision endpoints, target counts, blast zones, spawn position, and sampled moving joint poses against the reference. The DATs are now available and static structure counts are decoded below. Full joint evaluation, animation decoding, and reference comparison remain open; no coordinates have been invented here.
-
-## Success, failure, and timing contract
-
-Source-established chain:
-
-1. The Mato item table wires `it_802D85F4` as a callback ([`it_3F2F.c`](../../src/melee/it/it_3F2F.c#L2258)); it calls `Ground_801C4338` and returns true.
-2. [`Ground_801C4338`](../../src/melee/gr/ground.c#L2482) decrements remaining targets; reaching zero sets stage flag `0x20`.
-3. [`gm_GetMatchOutcome`](../../src/melee/gm/gmvs.c#L881) first checks existing outcome, termination, suppression, timer, and fighter outcomes, then stage-end flags through `Ground_801C1D84`. Therefore same-frame death and final target destruction must be tested; success is not safely defined as only `remaining == 0`.
-4. [`gm_801B65D4`](../../src/melee/gm/gmmultiman.c#L322) handles `OUTCOME_RETRY` by selecting gameplay state 1 again. For results, it reads `match_end.frame_count`, remaining/initial counts, and records successful completion only when no targets remain.
-
-Scene rules in `gm_801B6428` set one human player, one stock, no teams, count-up timer, `time_limit=0`, `item_freq=-1`, and a pause override. Random item frequency does not suppress deliberately spawned target, flipper, material, or fighter-created items.
-
-**Unresolved timing precision:** establish the first controllable frame, exact scheduler position of target damage relative to outcome evaluation, count-up timer initialization, and snapshot boundary using reference traces. `gmvs.c` outcome processing skips `fn_8016CD98` when ending; that function advances the frame/timer counters subject to gating. Reimplementing a generic “increment once per step” before verifying ordering risks off-by-one completion times. Required tests: earliest target hit; final-target hit; pause/unpause; death without completion; death coincident with final hit; retry and identical replay; projectile hitting a moving target; material-object destruction; moving collision activation.
-
-## Reproduction and next bounded tasks
-
-Run from the repository root:
-
-```sh
-.venv/bin/python research/target-test/scripts/inventory_courses.py --check
-```
-
-The check regenerates the source interpretation in memory and compares it with the checked-in manifest. It verifies 26 distinct selected character IDs, 26 modules, and actual stage-table resolution; it is not a C parser, binary verifier, or asset validator. Changes to source table syntax should fail for manual review. Regenerate with the same command without `--check` only after reviewing changed mappings. Revision identity is pinned in the generated manifest.
-
-Next tasks, in order:
-
-- **COURSE-ASSETS:** hashes, public symbols, declared semantic slots, and collision counts are now decoded for all 26 mapped archives. Next resolve semantic traversal indices against actual joint trees and decode coordinate/animation data. Gate: every mapped course represented; normal-mode reachability preserved as separate metadata; malformed/missing symbols explicit.
-- **COURSE-DYNAMICS:** reconstruct animated joints plus collision bindings for all courses and inspect the six custom-dynamics/material cases above. Gate: representative poses and collision states match reference traces.
-- **COURSE-RULES:** trace the item damage callback, scheduler ordering, spawn setup, simultaneous terminal events, and restart. Gate: exact completion-frame agreement for the timing corpus.
-- **COURSE-PILOT:** after asset and fighter evidence, choose one shared-pattern course for a minimal pilot and Jigglypuff or Ice Climbers as a follow-up stress case. Source and asset evidence support that strategy. The synthesis provisionally selects Captain Falcon for the movement/attack slice, considering fighter dependencies as well as course geometry. Mr. Game & Watch has smaller collision tables (15 vertices, 10 lines), but this does not outweigh fighter-specific/RNG dependencies by itself. Do not choose the smaller Sheik archive as a standard Target Test pilot: it is outside normal CSS course selection.
-
-## Actual asset inspection
+## Asset inspection
 
 The user-supplied filesystem was extracted locally during this research. [`course-assets.json`](manifests/course-assets.json) records SHA-256, sizes, public-symbol inventory, collision counts/ranges, map-object animation-table presence, and declared semantic target/flipper/spawn/camera slots for every source-mapped archive. Binary contents and coordinates are not tracked.
 
@@ -128,3 +89,7 @@ Reproduce with:
 - Ice Climbers has 257 collision vertices, 235 lines, and 63 collision joints, the largest counts in this set. Jigglypuff has 101/92/15 and custom position-gated collision. Mr. Game & Watch has 15/10/4, Dr. Mario 40/35/6, and Ganondorf 34/27/10. Count alone is not a cost estimate: Ganondorf has custom collision descriptors, while character/projectile dependencies differ.
 
 The `courses.json` fields remain explicitly source-only unknowns; combine them with `course-assets.json` for decoded observations. Target semantic IDs are identifiers, not target coordinates or a guarantee that all referenced joints resolve. Remaining asset work is tree traversal validation, joint/animation evaluation, per-line flags/material interpretation, archive parameter layouts, and runtime comparison of the resulting geometry and events.
+
+`scripts/inventory_courses.py --check` regenerates the source interpretation in memory
+and compares it with [`manifests/courses.json`](manifests/courses.json); regenerate
+without `--check` only after reviewing changed mappings.

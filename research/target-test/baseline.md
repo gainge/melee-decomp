@@ -10,21 +10,13 @@ This establishes executable reproduction, not host gameplay portability.
 
 ## Environment and inputs
 
-- Current development host: WSL2 Linux x86-64. Host compiler: GCC, captured in the
-  Linux experiment report. Python tools now use repository `.venv`.
-- Windows probe: MSVC 14.40.33807 x64, recorded in the native report. No Windows
-  Python dependencies were needed for that probe.
-- User supplied Windows Dolphin under a directory labeled `5.0-21460`; executable
-  and DolphinTool SHA-256 values are recorded in the baseline manifest. The label
-  is not a measured internal build version. DolphinTool extraction ran; gameplay
-  execution, settings, speed and instrumentation have not yet been validated.
-- User ISO was extracted with installed DolphinTool into ignored
-  `research/target-test/local/extracted`. The matching DOL was copied to ignored
-  `orig/GALE01/sys/main.dol` for the original build.
-- The filesystem contains 838 `.dat` files. Generic table inspection accepts 805
-  and records 33 errors; `.dat` is not a guarantee of one uniform archive format.
-  All 26 course archives decode under the bounded course inspector. See the
-  fighter report for the source-named subset and motion-container limitations.
+- Development host: WSL2 Linux x86-64 with GCC; Python tooling in the repository
+  `.venv`. The pinned Dolphin runs on the Windows side ([launcher](dolphin-launcher.md)).
+- The user's ISO is extracted with DolphinTool into ignored
+  `research/target-test/local/extracted`; the matching DOL is copied to ignored
+  `orig/GALE01/sys/main.dol` for the original build and the numeric audit.
+- The filesystem has 838 `.dat` files; `.dat` is not one uniform format (fighter
+  `Pl*AJ.dat` files are containers of motion archives).
 
 ## Original build reproduction
 
@@ -46,24 +38,6 @@ Downloads and generated objects remain in ignored build directories.
 Compare `build/GALE01/main.dol` to `config/GALE01/build.sha1`; record actual output
 hash and any failures. The source's matching declarations are not an independently
 measured percentage. No upstream completion percentage is assumed by this report.
-
-## Actual build execution
-
-The initial WSL build on the Windows mount was interrupted and resumed from a
-Linux-native temporary copy with 16 jobs because mounted-filesystem compilation
-was slow. The complete build then reached `main.dol: OK`. All files under `src`,
-`libs` (then named `extern`), and `config` in the build copy were hash-compared with this repository;
-the aggregate digest and file count are recorded in the manifest. The verified
-DOL and full build log are copied under ignored `local/`. No gameplay source was
-modified. This build-location effect is not a simulation throughput benchmark.
-
-## Boundaries still open
-
-Dolphin reference runs must pin runtime settings (CPU core, dual-core
-behavior, game patches/cheats, controller config, save state, timing and revision)
-in a separate user directory. Existing user settings must not be overwritten.
-No dependency downloads,
-asset extraction, compiler output or hash check counts as a gameplay test.
 
 ## Asset extraction reproduction
 
@@ -96,24 +70,9 @@ Extraction itself used the installed DolphinTool, not a newly written ISO parser
 
 ## Boot paths
 
-Dolphin captures start the original DOL in one of two ways. The early calibrated
-path navigated the normal menus (Main, 1-P, Regular Match, Classic, Stadium, Target
-Test, then Pichu on the character-select screen) with a per-run DTM movie; the retained
-oracle captures used it. The current standard path is the Gecko boot: a cheat-enabled
-cold boot with code `041BFA20 3860000F` ("Boot to Break the Targets") that lands on the
-Target Test character-select screen, followed by clock-controlled random character
-selection. It changes RNG history, so a normal-menu seed is not interchangeable with a
-Gecko-boot seed. A measured 2 polls per tick and 293-tick offset separate the two paths
-(see [frame-contract.md](frame-contract.md#consumed-polls-versus-ticks)). New captures
-should use the [random-CSS startup section of the README](README.md#clock-controlled-random-css-startup)
-and the [launcher](dolphin-launcher.md); the older path is documented only in
-[archive.md](archive.md) (recovery commit `75306a3029c8f09605bc88f7fbea678f39757eea`).
-
-## Retired reference-tool identities
-
-The user also supplied a Lua-scripted Dolphin build and a Melee Lua replay checkout;
-their static review and a partial qualification run are retired history
-([archive.md](archive.md)). The modern pinned Dolphin (see
-[stable-dolphin-runtime.md](stable-dolphin-runtime.md)) is the only reference emulator in
-use. Do not transfer savestates between Dolphin builds, and use isolated runtime
-copies and user directories for every run.
+Recordings start from a recorded cold boot to the Target Test character-select
+screen with a character clock injected
+([recordings and capture](native/dtm-validation.md)). The retained calibrated-seed
+captures used an older normal-menu path; its RNG history differs, so seeds from the
+two paths are not interchangeable
+([frame contract](frame-contract.md#consumed-polls-versus-ticks)).

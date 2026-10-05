@@ -1,9 +1,10 @@
 # First-divergence development loop
 
-This workflow uses qualified cold-boot DTM cases and preserves their Dolphin
-references across native source edits. Recording qualification remains in
-[dtm-validation.md](dtm-validation.md). Gameplay scope and phase boundaries remain
-in the [native plan](../native-plan.md).
+The day-to-day loop for porting: validate qualified DTM cases, choose the next
+slice, diagnose a failure, fix it and ratchet the floor. Dolphin references are
+captured once per recording ([recordings and capture](dtm-validation.md)) and reused
+across every native edit. The per-fighter procedure is the
+[porting playbook](fighter-extension.md).
 
 ## Validate and inspect
 
@@ -11,7 +12,7 @@ Run from the repository root with `.venv`. Choose a fresh output directory for
 every run; neither previous results nor qualified references are overwritten.
 
 ```sh
-.venv/bin/python -B research/target-test/native/validate_case.py run --case-file research/target-test/local/phase3/pichu11-95-case/case.json --build-dir build/native-phase4-opt --asset-root research/target-test/local/extracted/files --output build/iteration-pichu11-01
+.venv/bin/python -B research/target-test/native/validate_case.py run --case-file research/target-test/local/phase3/pichu11-95-v5-case/case.json --build-dir build/<iteration>/native-gate --asset-root research/target-test/local/extracted/files --output build/iteration-pichu11-01
 .venv/bin/python -B research/target-test/native/validate_case.py inspect --report build/iteration-pichu11-01/comparison.json
 ```
 
@@ -151,8 +152,7 @@ builds of different trees.
 Inspect the original source for the first failure, make the smallest supported
 change, rebuild, rerun the gate and retain the extended matched prefix with
 `ratchet.py raise`. Stop at the next unsupported path unless porting that path is
-part of the current work. Pichu moveset closure remains phase6. See the
-[fighter extension workflow](fighter-extension.md).
+part of the current work.
 
 ```sh
 # Full gate (includes fighter_structure); use --only fighter_structure for a quicker loop.
@@ -173,9 +173,7 @@ floor, or when the builds' native records differ (wall-clock fields excluded). A
 longer prefix passes and is reported as raisable; `raise` records it from a passing
 two-build report, or from one whose only failures are changed stops at unchanged
 floors. Raised entries record the measuring builds' source-tree identity. Floors are
-never lowered. The current floors are Pichu pichu11-95 through842 (complete terminal
-match), pichu21-90 through574 (`ftCo_LandingFallSpecial_Enter` trap at575) and
-Mario through175 (`it_802B2560`, the cape article, at176).
+never lowered. `ratchet.py show` prints the current floors.
 
 Build reports record the git revision plus `tree` (`build_identity.py`): whether the
 build-relevant tree was dirty and a hash of the uncommitted diff and untracked

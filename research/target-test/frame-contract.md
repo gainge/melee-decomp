@@ -1,8 +1,9 @@
 # Target Test frame contract
 
-> Historical source analysis and evidence. The [current MVP scope](native-plan.md#scope)
-> is unpaused human fighter gameplay and physics. Pause, CPU AI, general item behavior
-> and presentation fidelity below create no implementation or acceptance requirements.
+How one Target Test scene tick runs in the original game, how input reaches fighters,
+and how completion and failure are timed, from source inspection plus measured Dolphin
+facts. The runner must reproduce this ordering; the [native plan](native-plan.md#scope)
+governs what is in scope (pause, CPU AI and presentation below create no requirement).
 
 Source baseline: `800752fd81d8d6765fc2dc48584e3ded7f353289`. All `path:line` references below refer to this commit. The sections above this line are static source inspection; runtime measurements are under [Measured reference facts](#measured-reference-facts). **Observed** means directly present in source, **inferred** means a consequence needing runtime confirmation, and **unresolved** means the dependency or timing boundary remains open.
 
@@ -19,7 +20,7 @@ Scene infrastructure initializes a scheduler with priorities through `0x18` and 
 3. Initialize item systems; run further stage setup, fighter setup through `fn_8016E2BC`, and final stage setup.
 4. Initialize HUD/effects, invoke optional match-start callback, and register `fn_8016C7D0` at priority 20.
 
-`fn_8016DCC0` (`gmvs.c:1685`) clears `VsSceneState`, copies rules, and initializes timer state. `gm_Scene_Vs_OnEnter` (`gmvs.c:2061`) additionally creates status/countdown callbacks and timers. Its completion callback `fn_8016B7F8` performs fighter/stage operations and creates another status callback ending in `fn_8016B784`, which enables `hud_enabled` (`gmvs.c:485`, `:502`); timer advancement checks that flag (`gmvs.c:1249`). **Unresolved:** the exact countdown callback timing and tick on which fighter input first affects gameplay have not been fully traced. Do not equate scene entry, first scheduler invocation, HUD activation, and first controllable frame.
+`fn_8016DCC0` (`gmvs.c:1685`) clears `VsSceneState`, copies rules, and initializes timer state. `gm_Scene_Vs_OnEnter` (`gmvs.c:2061`) additionally creates status/countdown callbacks and timers. Its completion callback `fn_8016B7F8` performs fighter/stage operations and creates another status callback ending in `fn_8016B784`, which enables `hud_enabled` (`gmvs.c:485`, `:502`); timer advancement checks that flag (`gmvs.c:1249`). Scene entry, first scheduler invocation, first controllable tick (85), HUD activation (124) and first timer increment (125) are distinct; see [measured facts](#startup-input-and-timer-boundaries).
 
 The shared target-stage helper (`src/melee/gr/inlines.h:51`) creates stage objects 0–2 and calls `Ground_801C39C0`, `Ground_801C3BB4`, `Ground_801C4210`, and `Ground_801C42AC`. Some stages use custom initialization, so this helper is not the sole entry path. Target spawning reads populated joint slots 199–219, creates `It_Kind_Mato`, and stores both initial and remaining counts (`src/melee/gr/ground.c:2446`). Target locations therefore depend on loaded stage data and joint setup, not just constants in stage C files.
 
@@ -75,7 +76,7 @@ This is a registration table, not a complete callback trace: stage, camera, HUD,
 
 Fighters read normalized sticks and analog triggers from **game** status, maintain several generations of input history, apply fighter dead zones, and invoke the motion state's input callback (`src/melee/ft/fighter.c:1777`, `:1824`, `:2133`). The human C-stick branch explicitly zeros C-stick values in Target Test because `gm_IsCurrently1PMode_inline` includes `GM_TARGET_TEST` (`src/melee/gm/gmvs.c:333`). Injecting arbitrary normalized values directly into `Fighter.input` would bypass real mode restrictions and edge/history behavior.
 
-**Proposed boundary:** a diagnostic step consumes one queued raw PAD sample using original conditioning, then executes the complete scene-tick sequence. Maintain a separate gameplay-tick counter and report whether gameplay ran. A later convenience API may advance to the next eligible gameplay tick, but must preserve intervening input/history and mask behavior. Start with fixed normal speed and deterministic four-port raw statuses; do not expose float inputs as an allegedly hardware-equivalent interface.
+**Runner boundary:** a step consumes one queued raw PAD sample through original conditioning, then executes the complete scene-tick sequence, keeping the gameplay-tick counter separate. A convenience API that advances to the next eligible gameplay tick must preserve the intervening input history and mask behavior. Float inputs are not a hardware-equivalent interface.
 
 ## Target hit, completion, and result timing
 
@@ -89,18 +90,9 @@ Fighters read normalized sticks and analog triggers from **game** status, mainta
 6. `fn_8016CFE0` observes the outcome before scheduler execution, runs end handling, sets pause bit 4, and changes scene match state to 1; it skips timer advancement on this branch (`gmvs.c:1401`).
 7. Result generation copies `gm_GetFrameCount()` into `MatchEnd.frame_count` (`src/melee/gm/gm_1601.c:2961`). VS exit exports the result (`gmvs.c:2099`); Target Test's state exit updates records using completion counts and result frame count (`src/melee/gm/gmmultiman.c:322`).
 
-**Inferred:** a last-target damage callback during scheduler tick N becomes visible to the normal scene outcome poll on the next eligible scene tick. The match timer advances before the damaging scheduler pass, then stops once completion is observed. This is not yet a measured claim about displayed hundredths, countdown offset, or exact first controllable frame.
+A last-target damage callback during scheduler tick N becomes visible to the scene outcome poll on the next eligible tick; the match timer advances before the damaging pass, then stops once completion is observed (measured: final break during processing 446, outcome 6 before completed 447, exported frame 322).
 
 **Observed edge precedence:** if stock exhaustion and target completion are both already visible at `gm_GetMatchOutcome`, the FFA game-over check precedes stage completion. **Unresolved:** when death/stock changes become visible relative to last-target damage in actual simultaneous cases; collision producer ordering and same-priority ordering need traces.
-
-## Bounded next experiments
-
-1. **Initialization trace:** one configured fighter/stage, neutral input for 240 raw ticks from VS entry. Log HUD flag transitions, scheduler mask, three scene counters, match timer, motion state and input callback invocation. Deliver exact first input-effective boundary; fail if no consistent boundary is identifiable across three identical runs.
-2. **Ordered callback trace:** capture one grounded neutral tick and one attack/projectile tick, recording priority, `p_link`, object creation ordinal, callback symbol and deferred mutations. Resolve fighter/item/stage ordering and verify insertion/deletion handling; do not assume table order across object classes.
-3. **Completion trace:** use a known valid input sequence that breaks at least one target and a separate completion sequence when available. Trace collision production, item damage callback, count/flag transition, next scene poll, timer freeze and exported `MatchEnd`. If no completion sequence is available, retain the gap rather than treating a manually forced counter as an end-to-end test.
-4. **Input probes:** neutral/press/hold/release and raw stick threshold values, plus C-stick-only samples, each repeated with the same initialization. Compare raw/master/game/copy/fighter inputs. Add hitlag cases for supported attacks after baseline is repeatable. Pause/resume testing is outside the [current MVP scope](native-plan.md#scope).
-
-These were the original specifications for instrumented execution; the initialization, completion and input-boundary measurements they called for are recorded under [Measured reference facts](#measured-reference-facts).
 
 ## Measured reference facts
 
@@ -222,6 +214,4 @@ minor); scene counters `0x80479D58`; VS controller/match block `0x8046B6A0` (pha
 `0xE90`); active RNG seed pointer `0x804D5F94`; pad library `0x804C1F78`; master/game pads
 `0x804C1FAC` / `0x804C21CC`. These are unresolved for any relocated native build.
 
-The [frame table and callback priorities above](#one-scene-tick-in-source-order) and the
-[original experiment specifications](#bounded-next-experiments) are unchanged. The
-capture campaign that produced these numbers is described in [archive.md](archive.md).
+The capture campaign that produced these numbers is described in [archive.md](archive.md).
