@@ -33,8 +33,10 @@ CALLS = {
     'tanf': 'native_msl_tanf',
     'atan2f': 'native_lb_atan2f', 'acosf': 'native_lb_acosf',
     'asinf': 'native_lb_asinf', 'atanf': 'native_lb_atanf',
-    'powf': 'native_lb_powf', 'fmodf': 'native_msl_fmodf',
+    'powf': 'native_lb_powf', 'expf': 'native_lb_expf', 'fmodf': 'native_msl_fmodf',
 }
+# Routed MSL square roots: one estimate and this many fused double Newton steps.
+STEPS = {'native_msl_sqrtf': 3, 'native_msl_sqrtf_accurate': 4}
 ROUTED = sorted(set(CALLS.values()) | {'native_msl_sqrtf', 'native_msl_sqrtf_accurate', 'native_frsqrte_estimate'})
 # Host libm entry points whose results are not the original's.
 HOST = ('sqrtf', 'sqrt', 'sinf', 'cosf', 'tanf', 'sin', 'cos', 'tan', 'atan2f', 'atan2',
@@ -142,17 +144,18 @@ def classify(ins):
         elif PAIRED_FUSED.match(op):
             profile['paired_fused'] += 1
         elif op == 'frsqrte':
+            # Every refinement is the estimate plus its fused steps; native code
+            # reaches MSL's either through native_msl_sqrtf or as written.
+            profile['estimate'] += 1
             if _newton(ins, i, 3, False):
-                profile['msl_sqrtf'] += 1
-                profile['fused_double'] -= 3
+                profile['info:msl_sqrtf'] += 1
             elif _newton(ins, i, 4, False):
-                profile['msl_sqrtf_accurate'] += 1
-                profile['fused_double'] -= 4
-            else:
-                # Hand-written refinements keep their own fused steps.
-                profile['estimate'] += 1
+                profile['info:msl_sqrtf_accurate'] += 1
         elif op == 'bl' and target == 'sqrtf__Ff':
-            profile['msl_sqrtf'] += 1  # out-of-line copy of the inline MSL sequence
+            # Out-of-line copy of the inline MSL sequence.
+            profile['estimate'] += 1
+            profile['fused_double'] += 3
+            profile['info:msl_sqrtf'] += 1
         elif op == 'bl' and target in CALLS:
             profile['call:' + CALLS[target]] += 1
         elif op == 'bl' and target in HOST:
@@ -235,9 +238,13 @@ def native_profile(body):
     for m in _ident_call.finditer(body):
         name = m[1]
         if name in ROUTED:
-            key = {'native_msl_sqrtf': 'msl_sqrtf', 'native_msl_sqrtf_accurate': 'msl_sqrtf_accurate',
-                   'native_frsqrte_estimate': 'estimate'}.get(name, 'call:' + name)
-            profile[key] += 1
+            if name in STEPS:
+                profile['estimate'] += 1
+                profile['fused_double'] += STEPS[name]
+            elif name == 'native_frsqrte_estimate':
+                profile['estimate'] += 1
+            else:
+                profile['call:' + name] += 1
         elif name in HOST:
             profile['host:' + name] += 1
     if re.search(r'\(\s*sqrtf\s*\)\s*\(', body):
@@ -309,7 +316,7 @@ def audit(groups, jobs=8, examined=None):
                 examined.add((origin, name))
             native = total(native_name, body, by_name, original, obj, {})
             expected = classify(original[name])
-            keys = (set(expected) | set(native)) - {'paired_fused'}
+            keys = {k for k in set(expected) | set(native) if k != 'paired_fused' and not k.startswith('info:')}
             diff = {k: [expected.get(k, 0), native.get(k, 0)] for k in sorted(keys)
                     if expected.get(k, 0) != native.get(k, 0)}
             if expected.get('paired_fused'):

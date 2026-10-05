@@ -1432,9 +1432,12 @@ def main():
     stick_body, stick_line = definition((ROOT / stick_source).read_text(),
                                         'lb_8000D148')
     stick_helper = out / 'transition_stick.c'
+    # Melee's own expf/powf series; msl_math.h routes callers to them.
+    stick_math = ''.join('#line {1} "{2}"\n{0}\n'.format(*definition((ROOT / stick_source).read_text(), name), stick_source)
+                         for name in ('expf', 'powf'))
     stick_helper.write_text('#include <math.h>\n'
                             '#include <melee/lb/lb_00CE.h>\n'
-                            f'#line {stick_line} "{stick_source}"\n{stick_body}\n')
+                            f'#line {stick_line} "{stick_source}"\n{stick_body}\n' + stick_math)
     jump_source = 'src/melee/ft/kinds/ftCommon/ftCo_Jump.c'
     jump_text = (ROOT / jump_source).read_text()
     jump_helper = out / 'transition_jump.c'

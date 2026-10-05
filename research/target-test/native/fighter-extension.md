@@ -188,8 +188,10 @@ fused instruction's operand data flow: constants from read-only sections, field
 offsets, stack spills and integer conversions. Every rewritten site, including those
 from inlined helpers, must pair with a distinct original instruction of the same
 kind and precision whose operands fit. A two-product site where the other product
-also fits is ambiguous and stays debt (`debt-fused-ambiguous`; `--accept-ambiguous`
-would record it as `rule-inferred`). Original code often leaves an eligible sum
+also fits is ambiguous. The list is derived with `--accept-ambiguous`: such sites
+take the left product and are recorded per site as `rule-inferred` evidence, apart
+from site-verified ones. Of 299 two-product sites checked, 101 discriminated and all
+fused the left product; none contradicted the rule. Original code often leaves an eligible sum
 unfused, so a definition owning an unmatched site is not rewritten.
 
 Each listed definition carries a digest of its preprocessed body. A changed body
@@ -198,14 +200,21 @@ fails the build until the list is re-derived.
 MWCC expands MSL's `extern inline sqrtf` inline everywhere (`frsqrte`, three double
 Newton steps, `frsp`), and the out-of-line weak `sqrtf__Ff` has the same body.
 `msl_math.h` routes `sqrtf` to that sequence for every skeleton unit. The generated
-`host-include/placeholder.h` routes `sqrtf_accurate` to its four-step variant.
-`C_VECMag` stands in for paired-single `PSVECMag` and keeps the host square root.
+`host-include/placeholder.h` routes `sqrtf_accurate` to its four-step variant. It
+also maps `__frsqrte` to the Gekko estimate (`native_frsqrte_estimate`). Hand-written
+MSL refinements therefore run as written, and contraction fuses their Newton steps
+like any other site. The audit counts any refinement as one estimate plus its fused
+steps, whichever form the native code takes. `C_VECMag` stands in for paired-single
+`PSVECMag` and keeps the host square root.
 
 Original trig is not libm either. `msl_math.h` routes `sinf`, `cosf` and `tanf` to the
 MSL `trigf.c`/`math_1.c` port in `numeric_math.py`. It routes `atan2f`, `acosf`,
 `asinf` and `atanf` to Melee's `lbtrigf.c`, compiled whole with its fused steps and
-its single-precision `frsqrte`/`frsp` refinements. Every call site calls the same
-routine the original object calls.
+its single-precision `frsqrte`/`frsp` refinements. `expf` and `powf` are Melee's
+`lb_00CE.c` series. `fmodf` is MSL's `math.h` inline, generated in `sdk_math.py`: its
+quotient goes through `__cvt_dbl_usll`'s saturating truncation and `__cvt_sll_flt`,
+and the result is one `fnmsubs`. Every call site calls the same routine the
+original object calls.
 
 `math_runtime.py` supplies the routing header, the generated placeholder and the
 routine definitions. Every compile of original source uses it: the skeleton
@@ -226,11 +235,10 @@ registered fails the test.
 function). Each entry pins the exact original-versus-native counts and names a
 documented class. Verified-equivalent classes cover count-only artifacts: the MSL
 trig reduction loop and the bit-checked `PSVECNormalize` emulation. Debt classes
-cover unpatched fused multiply-adds (ambiguous two-product sites separately), unmodeled
+cover unpatched fused multiply-adds, unmodeled
 SDK paired-single C alternatives,
 paired-single emulations without a bit oracle (`PSMTXConcat`, `PSMTXMultVec`),
-`PSVECMag`'s host square root, hand-written `__frsqrte` refinements
-(placeholder `__frsqrte` is an exact `1/sqrt`), and host `fmodf`/`powf`. A new or
+and `PSVECMag`'s host square root. A new or
 changed mismatch fails, and so does an entry that no longer matches. Fixing a
 function means deleting its entry, so debt only shrinks.
 

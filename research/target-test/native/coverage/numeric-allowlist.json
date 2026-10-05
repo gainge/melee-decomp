@@ -6,11 +6,8 @@
   "equivalent-sdk-emulation": "Verified equivalent: sdk_math.py emulates this paired-single routine operation by operation from its original instructions (PSVECNormalize 80342DD8), with ground_numeric bit checks; scalar fmaf text cannot count paired-single lanes.",
   "debt-sdk-c-alternative": "Numeric debt: SDK C alternative standing in for paired-single assembly whose fused lanes are not modeled.",
   "debt-psvecmag": "Numeric debt: PSVECMag is a single fnmsubs refinement of frsqrte; the C_VECMag stand-in uses the host square root.",
-  "debt-frsqrte-helper": "Numeric debt: hand-written __frsqrte refinements the original compiles to the MSL sequence; placeholder __frsqrte is an exact host 1/sqrt and the refinement steps are unfused.",
-  "debt-host-libm": "Numeric debt: the original calls Melee powf (lb_00CE.c) or the MSL inline fmodf; the native call resolves to host libm.",
   "debt-fused": "Numeric debt: MWCC fused multiply-adds not patched with fmaf; fma_contraction.py found no site-verified contraction (coverage/fma-contraction.json rejected).",
-  "debt-sdk-emulation-unverified": "Numeric debt: sdk_math.py emulates this paired-single routine from its original instructions (PSMTXConcat 80342204, PSMTXMultVec mtxvec.c:27), but no bit oracle checks it yet.",
-  "debt-fused-ambiguous": "Numeric debt: unpatched MWCC fused multiply-adds where a two-product sum fits both contractions at site level (fma_sites.py), so the left-product rule is not applied without discriminating evidence."
+  "debt-sdk-emulation-unverified": "Numeric debt: sdk_math.py emulates this paired-single routine from its original instructions (PSMTXConcat 80342204, PSMTXMultVec mtxvec.c:27), but no bit oracle checks it yet."
  },
  "entries": [
   {
@@ -519,26 +516,6 @@
   },
   {
    "build": "skeleton",
-   "origin": "src/melee/ft/ft_0899.c",
-   "function": "ft_80089B08",
-   "class": "debt-frsqrte-helper",
-   "original_vs_native": {
-    "fused": [
-     2,
-     0
-    ],
-    "host:sqrt": [
-     0,
-     1
-    ],
-    "msl_sqrtf": [
-     1,
-     0
-    ]
-   }
-  },
-  {
-   "build": "skeleton",
    "origin": "src/melee/ft/ftchangeparam.c",
    "function": "ftCo_800D0EC8",
    "class": "debt-fused",
@@ -731,22 +708,6 @@
   },
   {
    "build": "skeleton",
-   "origin": "src/melee/ft/kinds/ftCommon/ftCo_PassiveWall.c",
-   "function": "ftCo_PassiveWall_Anim",
-   "class": "debt-host-libm",
-   "original_vs_native": {
-    "call:native_lb_powf": [
-     1,
-     0
-    ],
-    "host:powf": [
-     0,
-     1
-    ]
-   }
-  },
-  {
-   "build": "skeleton",
    "origin": "src/melee/ft/kinds/ftCommon/ftCo_SpecialS.c",
    "function": "doEnter",
    "class": "debt-fused",
@@ -808,38 +769,6 @@
   {
    "build": "skeleton",
    "origin": "src/melee/it/itmaplib.c",
-   "function": "it_8027737C",
-   "class": "debt-frsqrte-helper",
-   "original_vs_native": {
-    "host:sqrt": [
-     0,
-     1
-    ],
-    "msl_sqrtf_accurate": [
-     1,
-     0
-    ]
-   }
-  },
-  {
-   "build": "skeleton",
-   "origin": "src/melee/it/itmaplib.c",
-   "function": "it_802775F0",
-   "class": "debt-frsqrte-helper",
-   "original_vs_native": {
-    "host:sqrt": [
-     0,
-     1
-    ],
-    "msl_sqrtf_accurate": [
-     1,
-     0
-    ]
-   }
-  },
-  {
-   "build": "skeleton",
-   "origin": "src/melee/it/itmaplib.c",
    "function": "it_8027770C",
    "class": "debt-fused",
    "original_vs_native": {
@@ -853,30 +782,10 @@
    "build": "skeleton",
    "origin": "src/melee/it/itmaplib.c",
    "function": "it_8027781C",
-   "class": "debt-frsqrte-helper",
+   "class": "debt-fused",
    "original_vs_native": {
     "fused": [
      4,
-     0
-    ],
-    "host:sqrt": [
-     0,
-     2
-    ],
-    "msl_sqrtf_accurate": [
-     2,
-     0
-    ]
-   }
-  },
-  {
-   "build": "skeleton",
-   "origin": "src/melee/lb/lb_00B0.c",
-   "function": "lb_8000C490",
-   "class": "debt-fused-ambiguous",
-   "original_vs_native": {
-    "fused": [
-     6,
      0
     ]
    }
@@ -896,55 +805,11 @@
   {
    "build": "skeleton",
    "origin": "src/melee/lb/lb_020A.c",
-   "function": "fn_80020AEC",
-   "class": "debt-frsqrte-helper",
-   "original_vs_native": {
-    "host:sqrt": [
-     0,
-     1
-    ],
-    "msl_sqrtf": [
-     1,
-     0
-    ]
-   }
-  },
-  {
-   "build": "skeleton",
-   "origin": "src/melee/lb/lb_020A.c",
-   "function": "lbBgFlash_80020E38",
-   "class": "debt-frsqrte-helper",
-   "original_vs_native": {
-    "fused": [
-     2,
-     0
-    ],
-    "host:sqrt": [
-     0,
-     1
-    ],
-    "msl_sqrtf": [
-     1,
-     0
-    ]
-   }
-  },
-  {
-   "build": "skeleton",
-   "origin": "src/melee/lb/lb_020A.c",
    "function": "lbBgFlash_80021410",
-   "class": "debt-frsqrte-helper",
+   "class": "debt-fused",
    "original_vs_native": {
     "fused": [
      20,
-     0
-    ],
-    "host:sqrt": [
-     0,
-     4
-    ],
-    "msl_sqrtf": [
-     4,
      0
     ]
    }
@@ -953,7 +818,7 @@
    "build": "skeleton",
    "origin": "src/melee/lb/lbcollision.c",
    "function": "lbColl_80005EBC",
-   "class": "debt-fused-ambiguous",
+   "class": "debt-fused",
    "original_vs_native": {
     "fused": [
      9,
@@ -972,8 +837,8 @@
      23
     ],
     "fused_double": [
-     3,
-     0
+     9,
+     6
     ]
    }
   },
@@ -1111,66 +976,6 @@
   },
   {
    "build": "skeleton",
-   "origin": "src/melee/mp/mpcoll.c",
-   "function": "mpColl_LoadECB_Fixed",
-   "class": "debt-fused-ambiguous",
-   "original_vs_native": {
-    "fused": [
-     4,
-     0
-    ]
-   }
-  },
-  {
-   "build": "skeleton",
-   "origin": "src/melee/mp/mplib.c",
-   "function": "mpCheckCeilingRemap",
-   "class": "debt-fused-ambiguous",
-   "original_vs_native": {
-    "fused": [
-     2,
-     0
-    ]
-   }
-  },
-  {
-   "build": "skeleton",
-   "origin": "src/melee/mp/mplib.c",
-   "function": "mpCheckFloorRemap",
-   "class": "debt-fused-ambiguous",
-   "original_vs_native": {
-    "fused": [
-     2,
-     0
-    ]
-   }
-  },
-  {
-   "build": "skeleton",
-   "origin": "src/melee/mp/mplib.c",
-   "function": "mpCheckLeftWallRemap",
-   "class": "debt-fused-ambiguous",
-   "original_vs_native": {
-    "fused": [
-     2,
-     0
-    ]
-   }
-  },
-  {
-   "build": "skeleton",
-   "origin": "src/melee/mp/mplib.c",
-   "function": "mpCheckRightWallRemap",
-   "class": "debt-fused-ambiguous",
-   "original_vs_native": {
-    "fused": [
-     2,
-     0
-    ]
-   }
-  },
-  {
-   "build": "skeleton",
    "origin": "src/melee/mp/mplib.c",
    "function": "mpLib_800511A4_RightWall",
    "class": "debt-fused",
@@ -1209,70 +1014,10 @@
    "build": "skeleton",
    "origin": "src/melee/mp/mplib.c",
    "function": "mpLib_80056C54",
-   "class": "debt-frsqrte-helper",
+   "class": "debt-fused",
    "original_vs_native": {
     "fused": [
      3,
-     0
-    ],
-    "host:sqrt": [
-     0,
-     2
-    ],
-    "msl_sqrtf": [
-     2,
-     0
-    ]
-   }
-  },
-  {
-   "build": "skeleton",
-   "origin": "src/melee/mp/mplib.c",
-   "function": "mpRemap2d",
-   "class": "debt-fused-ambiguous",
-   "original_vs_native": {
-    "fused_double": [
-     6,
-     0
-    ]
-   }
-  },
-  {
-   "build": "skeleton",
-   "origin": "src/sysdolphin/baselib/aobj.c",
-   "function": "HSD_AObjInterpretAnim",
-   "class": "debt-host-libm",
-   "original_vs_native": {
-    "call:native_msl_fmodf": [
-     1,
-     0
-    ],
-    "host:fmodf": [
-     0,
-     1
-    ]
-   }
-  },
-  {
-   "build": "skeleton",
-   "origin": "src/sysdolphin/baselib/controller.c",
-   "function": "HSD_PadADConvertCheck1",
-   "class": "debt-fused-ambiguous",
-   "original_vs_native": {
-    "fused": [
-     1,
-     0
-    ]
-   }
-  },
-  {
-   "build": "skeleton",
-   "origin": "src/sysdolphin/baselib/generator.c",
-   "function": "hsd_8039D71C",
-   "class": "debt-fused-ambiguous",
-   "original_vs_native": {
-    "fused": [
-     12,
      0
     ]
    }
@@ -1285,50 +1030,6 @@
    "original_vs_native": {
     "fused": [
      18,
-     0
-    ]
-   }
-  },
-  {
-   "build": "skeleton",
-   "origin": "src/sysdolphin/baselib/mtx.c",
-   "function": "HSD_MkRotationMtx",
-   "class": "debt-fused-ambiguous",
-   "original_vs_native": {
-    "fused": [
-     4,
-     0
-    ]
-   }
-  },
-  {
-   "build": "skeleton",
-   "origin": "src/sysdolphin/baselib/mtx.c",
-   "function": "HSD_MtxInverseConcat",
-   "class": "debt-fused-ambiguous",
-   "original_vs_native": {
-    "fused": [
-     68,
-     5
-    ]
-   }
-  },
-  {
-   "build": "skeleton",
-   "origin": "src/sysdolphin/baselib/particle.c",
-   "function": "hsd_80398F8C",
-   "class": "debt-frsqrte-helper",
-   "original_vs_native": {
-    "fused": [
-     8,
-     0
-    ],
-    "host:sqrt": [
-     0,
-     1
-    ],
-    "msl_sqrtf": [
-     1,
      0
     ]
    }
@@ -1349,41 +1050,13 @@
    "build": "skeleton",
    "origin": "src/sysdolphin/baselib/particle.c",
    "function": "hsd_8039930C",
-   "class": "debt-frsqrte-helper",
+   "class": "debt-fused",
    "original_vs_native": {
     "fused": [
      21,
      0
     ],
-    "host:sqrt": [
-     0,
-     3
-    ],
-    "msl_sqrtf": [
-     3,
-     0
-    ]
-   }
-  },
-  {
-   "build": "skeleton",
-   "origin": "src/sysdolphin/baselib/quatlib.c",
-   "function": "EulerToQuat",
-   "class": "debt-fused-ambiguous",
-   "original_vs_native": {
-    "fused": [
-     4,
-     0
-    ]
-   }
-  },
-  {
-   "build": "skeleton",
-   "origin": "src/sysdolphin/baselib/quatlib.c",
-   "function": "HSD_QuatLib_8037EC4C",
-   "class": "debt-fused-ambiguous",
-   "original_vs_native": {
-    "fused": [
+    "fused_double": [
      9,
      0
     ]
@@ -1393,7 +1066,7 @@
    "build": "skeleton",
    "origin": "src/sysdolphin/baselib/quatlib.c",
    "function": "HSD_QuatLib_8037EF28",
-   "class": "debt-fused-ambiguous",
+   "class": "debt-fused",
    "original_vs_native": {
     "fused": [
      15,

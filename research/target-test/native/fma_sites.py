@@ -239,8 +239,7 @@ def verify(obj, function, sites):
     alternative fits an instruction no other site claims; unmatched otherwise. A function still
     carrying unpatched fused instructions has fewer sites than instructions.
     """
-    instructions = [i for i in trace(obj, function)
-                    if not any(_rsqrte(t) for t in i[3:])]
+    instructions = trace(obj, function)
     edges = []
     for s in sites:
         edges.append([k for k, (_, kind, double, a, c, b) in enumerate(instructions)

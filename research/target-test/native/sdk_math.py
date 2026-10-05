@@ -142,6 +142,27 @@ static float native_msl_newton_sqrtf(float x, unsigned steps)
 }
 float native_msl_sqrtf(float x){return native_msl_newton_sqrtf(x,3);}
 float native_msl_sqrtf_accurate(float x){return native_msl_newton_sqrtf(x,4);}''')
+    # MSL math.h's inline fmodf, as MWCC emits it out of line: the s64 quotient
+    # goes through __cvt_dbl_usll (truncating, saturating, sign-applied) and
+    # __cvt_sll_flt (round to double, then frsp), and the result is one fnmsubs.
+    path = 'src/MSL/math.h'
+    body, line = definition((root / path).read_text(), 'fmodf')
+    for old, new in (('static inline float fmodf(', 'float native_msl_fmodf('),
+                     ('quotient = a / b;', 'quotient = native_cvt_dbl_usll(a / b);'),
+                     ('return a - b * quotient;', 'return fmaf(-b, (float) (double) quotient, a);')):
+        if body.count(old) != 1:
+            raise ValueError(f'original MSL fmodf changed: {old}')
+        body = body.replace(old, new)
+    chunks.extend([r'''static s64 native_cvt_dbl_usll(double x)
+{
+    uint64_t bits;memcpy(&bits,&x,8);
+    int exponent=(int)((bits>>52)&2047),shift=exponent-1075;
+    if(exponent<1023)return 0;
+    if(shift>10)return (bits>>63)?(s64)0x8000000000000000ULL:(s64)0x7FFFFFFFFFFFFFFFLL;
+    uint64_t value=(bits&UINT64_C(0xfffffffffffff))|(UINT64_C(1)<<52);
+    value=shift>=0?value<<shift:value>>-shift;
+    return (bits>>63)?-(s64)value:(s64)value;
+}''', f'#line {line} "{path}"', body])
     path='libs/dolphin/src/dolphin/mtx/mtx.c'
     body,line=definition((root/path).read_text(),'MTXRotRad')
     chunks.extend(['f32 native_msl_sinf(f32),native_msl_cosf(f32);', '#define sinf native_msl_sinf', '#define cosf native_msl_cosf', f'#line {line} "{path}"',body])

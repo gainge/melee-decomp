@@ -343,6 +343,7 @@ class Unit:
                     alternative = None
                 out.append(dict(kind=kind, double=double, rule=full[2:], owner=key,
                                 rule_site=span in spans,
+                                text=re.sub(r'\s+', ' ', self.data[span[0]:span[1]].decode('utf-8', 'replace')),
                                 alternative=alternative and alternative[1:],
                                 alternative_kind=alternative and alternative[0]))
                 for child in inner.get_children():
@@ -525,6 +526,9 @@ def derive(build_dir, jobs=8, rounds=12, accept_ambiguous=False):
                         if status not in accepted:
                             drop.add(site['owner'])
                             reasons[site['owner']] = f'{status} site in {name}'
+                    detail['rule_inferred_sites'] = sorted({s['text'] for s, st in zip(sites, statuses)
+                                                            if s['rule_site'] and st == 'ambiguous'})
+                    detail['verified_sites'] = sum(1 for st in statuses if st == 'verified')
                     worst = detail if (key[0], name) not in evidence else max(
                         evidence[(key[0], name)], detail,
                         key=lambda d: (d['unmatched'] + d['contradicted'], d['ambiguous']))

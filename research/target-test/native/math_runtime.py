@@ -17,12 +17,14 @@ def include_dir(out):
     include = Path(out) / 'host-include'
     include.mkdir(parents=True, exist_ok=True)
     placeholder = (ROOT / 'libs/doldecomp/include/placeholder.h').read_text()
-    accurate = '#define sqrtf_accurate(x) sqrtf(x)'
-    if placeholder.count(accurate) != 1:
-        raise ValueError('original sqrtf_accurate alias changed')
-    (include / 'placeholder.h').write_text(
-        '#line 1 "libs/doldecomp/include/placeholder.h"\n'
-        + placeholder.replace(accurate, '#define sqrtf_accurate(x) native_msl_sqrtf_accurate(x)'))
+    routes = {'#define sqrtf_accurate(x) sqrtf(x)': '#define sqrtf_accurate(x) native_msl_sqrtf_accurate(x)',
+              # Hand-written MSL refinements start from the Gekko estimate, not 1/sqrt.
+              '#define __frsqrte(x) (1.0 / sqrt(x))': '#define __frsqrte(x) native_frsqrte_estimate(x)'}
+    for old, new in routes.items():
+        if placeholder.count(old) != 1:
+            raise ValueError(f'original placeholder alias changed: {old}')
+        placeholder = placeholder.replace(old, new)
+    (include / 'placeholder.h').write_text('#line 1 "libs/doldecomp/include/placeholder.h"\n' + placeholder)
     return include
 
 
