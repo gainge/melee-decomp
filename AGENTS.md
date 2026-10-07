@@ -68,3 +68,13 @@ do not launch concurrently with legacy runners or stop another Dolphin session.
 The launcher changes execution tooling, not the task's acceptance criteria.
 
 Requested by the user in a side conversation on 2026-09-13.
+
+Agents outside the Windows checkout (the ext4 clone and its worktrees) request
+captures through the [capture queue](research/target-test/dolphin-launcher.md#capture-queue)
+instead of invoking the launcher themselves: submit a job with a fresh trial and a
+`--requester` naming the agent, `wait` for it, then import its result yourself.
+Unattended runs are limited to the probes in `dolphin-queue-policy.json`; other
+probes wait for the user's interactive approval. Do not approve jobs, edit the
+policy, run a second watcher or remove `watcher.lock`.
+
+Requested by the user on 2026-10-07.

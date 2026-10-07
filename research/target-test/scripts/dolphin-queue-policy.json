@@ -1,0 +1,7 @@
+{
+  "auto_run": [
+    "dtm-diagnostics-v1",
+    "dtm-diagnostics-v2",
+    "dtm-gameplay-v5"
+  ]
+}

@@ -103,9 +103,10 @@ Choose a short interval around a concrete failure; replay still starts cold.
 ```
 
 This writes an immutable diagnostic request, executes native diagnostics, and
-writes `commands.json` containing exact launcher `-Plan`, capture and import
-commands. Execute `plan` first, then `capture`, serially through the stable
-launcher. Do not interrupt or overlap another Dolphin session. Import only after
+writes `commands.json` containing exact launcher `-Plan`, capture, `enqueue` and
+import commands. Run `enqueue` to hand the capture to the
+[capture queue](../dolphin-launcher.md#capture-queue) and `wait` on it, or execute
+`plan` and then `capture` serially through the stable launcher yourself. Do not interrupt or overlap another Dolphin session. Import only after
 the capture has finished. Native source changes never require a baseline recapture.
 
 The diagnostic profile currently selects three common fighter scheduler callbacks:

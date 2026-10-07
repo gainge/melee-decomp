@@ -122,6 +122,8 @@ def prepare(report_path, window, families, output, profile='fighter'):
               '-File',r'C:\Users\gaing\Documents\GitHub\melee-decomp\research\target-test\scripts\dolphin-launch.ps1',
               '-Probe',probe,'-Trial',launch_name,'-ParametersFile',launch_name+'-launch.json']
     commands=dict(plan=launcher+['-Plan'],capture=launcher,
+                  enqueue=['.venv/bin/python','-B','research/target-test/scripts/dolphin_queue.py','submit',
+                           '--probe',probe,'--trial',launch_name,'--parameters-file',launch_name+'-launch.json'],
                   import_command=['.venv/bin/python','-B','research/target-test/native/validate_case.py','import-diagnostics',
                                   '--request',str(path),'--capture',str(ROOT/f'research/target-test/local/captures/{launch_name}/result.json'),
                                   '--output','<fresh-directory>'])

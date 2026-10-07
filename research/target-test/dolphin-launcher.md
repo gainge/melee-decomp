@@ -10,6 +10,28 @@ Older registered runners (`dtm-gameplay-v1`..`v4`, `random-css-startup-v1`,
 because executed evidence depends on them. Recording a DTM itself is manual Dolphin
 work and does not use the launcher.
 
+## Windows capture handoff
+
+Native development uses `/home/gainge/melee-decomp`; the launcher below executes
+from the Windows checkout. Linux's `research/target-test/local` symlink shares
+Windows assets, requests and results. Source files and the runner registry are
+separate copies: Linux edits do not update Windows execution code.
+
+Before capturing:
+
+1. Prepare the request in Linux; register any new runner as described below.
+2. Compare the Windows runner, registry and required support files with the
+   reviewed Linux versions. If they differ, review destination changes and copy
+   only the required updates, preserving existing registry entries and registered
+   runners. Verify the destination runner's SHA-256 against the registry. Matching
+   files need no transfer.
+3. Use the invocation below with `-Plan`, then capture without it. Import the
+   shared results and validate from Linux.
+
+Record the Linux revision, transferred files, runner ID/hash and trial name with
+the capture evidence. Preserve the shared `local` directory and pinned runtime;
+let active captures finish before updating Windows execution files.
+
 ## Invocation from WSL
 
 Use this exact executable, argument order and Windows script path so the saved
@@ -52,6 +74,55 @@ Registration records its SHA-256 in `scripts/launch-probes.json` (probe ID
 no-op and changing a registered identity rejects: preserve executed versions and
 create a new version for further changes. Registration delegates trust to that code;
 it is not a security audit.
+
+## Capture queue
+
+Agents in the ext4 clone (or any worktree) queue launcher runs instead of invoking
+the launcher themselves, so parallel agents are serialized rather than refused by
+the run lock, and nobody blocks a turn on a capture.
+`scripts/dolphin_queue.py` keeps typed jobs (`btt.dolphin-job.v1`) in
+`local/dolphin-queue/`, which both clones share through the `local` symlink. One
+watcher drains them in submission order: it runs `-Plan` and then the capture with
+this launcher, and writes the outcome back. Importing stays with the requesting agent.
+
+```bash
+.venv/bin/python -B research/target-test/scripts/dolphin_queue.py submit --probe dtm-gameplay-v5 --trial movement-01-reference-02 --parameters '{"CaseName":"movement-01"}' --requester <agent>
+.venv/bin/python -B research/target-test/scripts/dolphin_queue.py wait movement-01-reference-02
+.venv/bin/python -B research/target-test/scripts/dolphin_queue.py status
+```
+
+`validate_case.py diagnose` writes the matching `enqueue` command into
+`commands.json`. `wait` exits 0 on done, 1 on failed, 2 on held, 3 on timeout and
+4 on cancelled. It prints the job, including the `result.json` path, the launcher
+exit codes and the plan/capture logs under `local/dolphin-queue/logs/<trial>/`.
+Claude Code agents can instead run `wait` in the background or monitor it.
+
+- **Authorization:** the watcher runs probes listed in
+  [`scripts/dolphin-queue-policy.json`](scripts/dolphin-queue-policy.json) unattended,
+  and loads that list once at startup. Any other registered probe goes to `held/`
+  until the user runs `dolphin_queue.py approve <trial>` interactively. Agents must
+  not approve jobs or edit the policy.
+- **Runner identity:** a job records the probe's registry entry from the submitter's
+  committed `HEAD`, so uncommitted registrations are rejected at submit time. If the
+  Windows checkout's registry differs, the watcher fast-forwards that checkout to
+  `linux/research/target-test`, but only when it is clean and on that branch. If the
+  entry still differs, the job fails. Land runner registrations on
+  `research/target-test` before queueing them; worktree commits are never merged
+  into the Windows checkout.
+- **Trials:** a trial name can be queued once. Failed jobs are not retried; submit a
+  fresh trial. A job left `running` by a stopped watcher becomes `failed` on the next
+  start, because its launcher record may be incomplete.
+
+The user starts the watcher in a WSL terminal and stops it with Ctrl-C:
+
+```bash
+.venv/bin/python -B research/target-test/scripts/dolphin_queue.py watch
+```
+
+`watcher.lock` admits one watcher. A lock whose process is gone is replaced
+automatically. `heartbeat.json` shows the watcher's state and its auto-run list.
+Self-tests use a fake launcher and run no Dolphin:
+`.venv/bin/python -B -m unittest discover -s research/target-test/scripts -p test_dolphin_queue.py`.
 
 ## Coexistence
 
