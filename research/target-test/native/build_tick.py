@@ -188,7 +188,7 @@ void native_integrated_tick_run(unsigned samples){
         audio_data+=re.search(r'static (?:int|s8) '+table+r'\[.*?\n\};',audio_text,re.S).group()+'\n'
     append(fall,'src/melee/lb/lbaudio_ax.c',('lbAudioAx_800230C8','lbAudioAx_80023130','lbAudioAx_80023220','lbAudioAx_800233EC'),audio_data)
     ledger+=['src/melee/lb/lbaudio_ax.c']
-    append(out/'stage_wait_collision.c','src/melee/ft/kinds/ftKirby/ftkirby.c',('ftKb_SpecialN_800F1D24',))
+    append(out/'stage_wait_collision.c','src/melee/ft/kinds/ftKirby/ftkirby.c',('ftKb_SpecialN_800F1D24','ftKb_SpecialN_800F1F1C'))
     append(fall,'src/melee/ft/ft_0899.c',('fn_8008998C','ft_80089B08'),'int db_804D4AF8=1;\n')
     ledger.append('src/melee/db/dbsound.c')
     fall.write_text(fall.read_text().replace('((volatile f32*) &sp1C)[-1]', 'line_len_sqrt'))
@@ -225,9 +225,8 @@ void native_integrated_tick_run(unsigned samples){
     append(out/'scene_item_helpers.c','src/melee/lb/lbcollision.c',('lbColl_80008A5C',))
     append(fall,'src/melee/ft/ftdynamics.c',('ftCo_8009E614','ftCo_8009DD94','ftCo_8009E0A8'),'void ftCo_8009CB40(Fighter*,ssize_t,bool,FigaTree*);\nvoid ftCo_8009E4A8(Fighter*);\n')
     append(fall,'src/melee/ft/ftcommon.c',('ftCommon_8008021C',))
-    append(fall,'src/melee/ft/kinds/ftCommon/ftCo_DamageFall.c',('ftCo_80090690','ftCo_80090718'))
     append(fall,'src/melee/ft/ft_0DF0.c',('ftCo_800DEEE8',))
-    fall.write_text(fall.read_text().replace('    if (fp->dmg.x18fa_model_shift_frames != 0) {','    if (fp->dmg.x18fa_model_shift_frames != 0) {\n        native_fail("unsupported active damage shake graph");').replace('    if (temp_r6->state == SmashState_Charging || temp_r6->state == 4) {','    if (temp_r6->state == SmashState_Charging || temp_r6->state == 4) {\n        native_fail("unsupported active smash shake graph");'))
+    fall.write_text(fall.read_text().replace('    if (temp_r6->state == SmashState_Charging || temp_r6->state == 4) {','    if (temp_r6->state == SmashState_Charging || temp_r6->state == 4) {\n        native_fail("unsupported active smash shake graph");'))
     append(out/'transition_player.c','src/melee/pl/player.c',('Player_80032828','Player_SetFacingDirectionConditional','Player_GetEntity'))
     with fall.open('a') as f:
         f.write('void ftCamera_UpdateCameraBox(HSD_GObj* g){Fighter* f=GET_FIGHTER(g);if(!native_integrated_course||f->kind!=native_setup.fighter||!f->x890_cameraBox||stage_info.grkind!=native_setup.stage)native_fail("unsupported camera subject output scope");}\n')

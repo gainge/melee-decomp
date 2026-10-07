@@ -65,6 +65,11 @@ _Static_assert(sizeof(ftHurtboxInit) == 40,
 static ftCommonData common_data;
 static struct Fighter_804D6524_t common_scale_data;
 static CrowdConfig common_crowd_data;
+/* Fighter_804D6530 (ftLoadCommonData x24): per-kind damage shake graphs as
+ * guest (Vec2* graph, count) word pairs, indexed air/ground/electric by
+ * ftCo_80090594. The host keeps the pair shape with pointer-width slots. */
+static Vec2 common_damage_shake[3][8];
+static void* common_damage_shake_table[6];
 static void* common_pointers[23];
 static FighterPartsTable fighter_parts_table;
 static FighterPartsTable* typed_parts_table[Ft_Kind_Max];
@@ -190,11 +195,6 @@ u8 HSD_GObj_JObjKind = 2;
  * of it; fn_8017DF28 returns its address only in All-Star mode. */
 #include <melee/gm/types.h>
 UnkAllstarData gm_80473A18;
-/* crowdsfx.c: crowd audio state, an excluded subsystem. The reached
- * un_8032201C category 0 returns before using it; other categories fail
- * explicitly ("unsupported active crowd bookkeeping"). */
-#include <melee/sfx/crowdsfx.h>
-CrowdSFX_UnkStruct* crowdsfx_ptr;
 extern HSD_JObjInfo ftJObj;
 extern StaticPlayer player_slots[Gm_Player_NumMax];
 extern unsigned native_scene_spawn_pose_index;
@@ -800,7 +800,16 @@ static u32 host_motion_flags_for(u32 word, bool entered)
     return host;
 }
 static u32 host_motion_flags(u32 word){return host_motion_flags_for(word,true);}
-static void set_host_motion_flags(Fighter* fp,u32 word){fp->x594.x594_s32=(s32)host_motion_flags(word);}
+/* The last host-layout flag word installed per fighter. The Wait idle selector
+ * (ftwaitanim.c) calls ftCo_8009E7B4 before storing the new row's flags, so the
+ * original reads the previous motion's flags; natively those are already host. */
+static Fighter* host_flags_fighter;
+static s32 host_flags_word;
+static void set_host_motion_flags(Fighter* fp,u32 word)
+{
+    fp->x594.x594_s32=(s32)host_motion_flags(word);
+    host_flags_fighter=fp;host_flags_word=fp->x594.x594_s32;
+}
 
 void __wrap_Fighter_ChangeMotionState(Fighter_GObj* gobj, FtMotionId msid,
     MotionFlags flags, float start, float speed, float blend, Fighter_GObj* other)
@@ -865,20 +874,17 @@ void __wrap_Fighter_ChangeMotionState(Fighter_GObj* gobj, FtMotionId msid,
 
 void native_scene_original_ftCo_8009E7B4(Fighter*, u8 (*)[2]);
 
-int lb_80011ABC(void)
-{
-    native_fail("unsupported scene service: lb_80011ABC dynamics branch");
-}
-
 void __wrap_ftCo_8009E7B4(Fighter* fp, u8 (*blend)[2])
 {
     if(native_integrated_course&&initial_Fall_transition_count){
         int id=fp->anim_id;require_motion_row(id);
         u32 word=(u32)fp->x594.x594_s32;
-        if(fp->ft_data!=&fighter_data||word!=(u32)fighter_motion_rows[id].x10_animCurrFlags||
+        bool stale_host=fp==host_flags_fighter&&fp->x594.x594_s32==host_flags_word&&
+                        word!=(u32)fighter_motion_rows[id].x10_animCurrFlags;
+        if(fp->ft_data!=&fighter_data||(!stale_host&&word!=(u32)fighter_motion_rows[id].x10_animCurrFlags)||
            blend!=&fp->x28[id]||fp->dynamics_num)
             native_fail("unsupported integrated motion flags/dynamics");
-        set_host_motion_flags(fp,word);
+        if(!stale_host)set_host_motion_flags(fp,word);
         native_scene_original_ftCo_8009E7B4(fp,blend);return;
     }
     /* This source row has only loop and FighterKind bits. Convert its
@@ -909,7 +915,8 @@ void __wrap_ftData_80085CD8(Fighter* fp, Fighter* source, int anim_id)
     if(native_integrated_course&&initial_Fall_transition_count){
         require_motion_row(anim_id);
         Fighter_WaitAnimData* row=&fighter_motion_rows[anim_id];
-        if(fp!=source||fp->ft_data!=&fighter_data||fp->anim_id!=anim_id||
+        /* The Wait idle selector loads a row before recording it in anim_id. */
+        if(fp!=source||fp->ft_data!=&fighter_data||
            row->x14!=(uintptr_t)(motion_archive_body+row->x4)||
            row->x4<0||row->x8<64||(uint32_t)row->x4>motion_archive_size-row->x8)
             native_fail("invalid integrated motion archive state");
@@ -1124,6 +1131,20 @@ void native_scene_plco_prepare(const uint8_t* body, uint32_t size,
     }
     common_pointers[12]=&common_scale_data;
     common_pointers[21]=&common_crowd_data;
+    if(targets[9]>size-24)native_fail("PlCo damage shake table outside archive");
+    for(unsigned k=0;k<3;++k){
+        uint32_t graph=read_be32(body+targets[9]+8*k),count=read_be32(body+targets[9]+8*k+4);
+        if(!count||count>8||graph%4||graph>size||count*8>size-graph)
+            native_fail("invalid PlCo damage shake graph");
+        for(unsigned j=0;j<count*2;++j){
+            uint32_t word=read_be32(body+graph+4*j);
+            memcpy((float*)common_damage_shake[k]+j,&word,4);
+            if(!isfinite(((float*)common_damage_shake[k])[j]))native_fail("nonfinite PlCo damage shake value");
+        }
+        common_damage_shake_table[2*k]=common_damage_shake[k];
+        common_damage_shake_table[2*k+1]=(void*)(uintptr_t)count;
+    }
+    common_pointers[9]=common_damage_shake_table;
     if (targets[4] > size - Ft_Kind_Max * 4)
         native_fail("fighter parts pointer table outside PlCo");
     uint32_t fighter_part_desc = read_be32(body + targets[4] + native_setup.fighter * 4);

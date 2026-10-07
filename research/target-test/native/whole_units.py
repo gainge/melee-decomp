@@ -31,6 +31,97 @@ UNITS = [
     'src/melee/ft/kinds/ftCommon/ftCo_AttackAir.c',
     'src/melee/ft/kinds/ftCommon/ftCo_FallSpecial.c',
     'src/melee/ft/kinds/ftCommon/ftCo_PassiveWall.c',
+    # Pichu's remaining common motion-table units, ported eagerly.
+    'src/melee/ft/kinds/ftCommon/ftCo_0C35.c',
+    'src/melee/ft/kinds/ftCommon/ftCo_0C60.c',
+    'src/melee/ft/kinds/ftCommon/ftCo_0D72.c',
+    'src/melee/ft/kinds/ftCommon/ftCo_0D8E.c',
+    'src/melee/ft/kinds/ftCommon/ftCo_0D95.c',
+    'src/melee/ft/kinds/ftCommon/ftCo_AirCatch.c',
+    'src/melee/ft/kinds/ftCommon/ftCo_Attack100.c',
+    'src/melee/ft/kinds/ftCommon/ftCo_AttackDash.c',
+    'src/melee/ft/kinds/ftCommon/ftCo_AttackS4.c',
+    'src/melee/ft/kinds/ftCommon/ftCo_BarrelWait.c',
+    'src/melee/ft/kinds/ftCommon/ftCo_Bury.c',
+    'src/melee/ft/kinds/ftCommon/ftCo_CaptureCut.c',
+    'src/melee/ft/kinds/ftCommon/ftCo_CaptureKoopa.c',
+    'src/melee/ft/kinds/ftCommon/ftCo_CapturePulled.c',
+    'src/melee/ft/kinds/ftCommon/ftCo_Catch.c',
+    'src/melee/ft/kinds/ftCommon/ftCo_CatchCut.c',
+    'src/melee/ft/kinds/ftCommon/ftCo_CatchPull.c',
+    'src/melee/ft/kinds/ftCommon/ftCo_CliffAttack.c',
+    'src/melee/ft/kinds/ftCommon/ftCo_CliffClimb.c',
+    'src/melee/ft/kinds/ftCommon/ftCo_CliffEscape.c',
+    'src/melee/ft/kinds/ftCommon/ftCo_CliffJump.c',
+    'src/melee/ft/kinds/ftCommon/ftCo_CliffWait.c',
+    'src/melee/ft/kinds/ftCommon/ftCo_Damage.c',
+    'src/melee/ft/kinds/ftCommon/ftCo_DamageBind.c',
+    'src/melee/ft/kinds/ftCommon/ftCo_DamageFall.c',
+    'src/melee/ft/kinds/ftCommon/ftCo_DamageIce.c',
+    'src/melee/ft/kinds/ftCommon/ftCo_DamageScrew.c',
+    'src/melee/ft/kinds/ftCommon/ftCo_DamageSong.c',
+    'src/melee/ft/kinds/ftCommon/ftCo_Down.c',
+    'src/melee/ft/kinds/ftCommon/ftCo_DownAttack.c',
+    'src/melee/ft/kinds/ftCommon/ftCo_DownBound.c',
+    'src/melee/ft/kinds/ftCommon/ftCo_DownDamage.c',
+    'src/melee/ft/kinds/ftCommon/ftCo_DownSpot.c',
+    'src/melee/ft/kinds/ftCommon/ftCo_DownStand.c',
+    'src/melee/ft/kinds/ftCommon/ftCo_EscapeAir.c',
+    'src/melee/ft/kinds/ftCommon/ftCo_FallAerial.c',
+    'src/melee/ft/kinds/ftCommon/ftCo_FlyReflect.c',
+    'src/melee/ft/kinds/ftCommon/ftCo_Furafura.c',
+    'src/melee/ft/kinds/ftCommon/ftCo_ItemThrow.c',
+    'src/melee/ft/kinds/ftCommon/ftCo_JumpAerialF1.c',
+    'src/melee/ft/kinds/ftCommon/ftCo_Landing.c',
+    'src/melee/ft/kinds/ftCommon/ftCo_MissFoot.c',
+    'src/melee/ft/kinds/ftCommon/ftCo_Pass.c',
+    'src/melee/ft/kinds/ftCommon/ftCo_Passive.c',
+    'src/melee/ft/kinds/ftCommon/ftCo_PassiveCeil.c',
+    'src/melee/ft/kinds/ftCommon/ftCo_PassiveStand.c',
+    'src/melee/ft/kinds/ftCommon/ftCo_Rebound.c',
+    'src/melee/ft/kinds/ftCommon/ftCo_RunBrake.c',
+    'src/melee/ft/kinds/ftCommon/ftCo_RunDirect.c',
+    'src/melee/ft/kinds/ftCommon/ftCo_ShieldBreakDown.c',
+    'src/melee/ft/kinds/ftCommon/ftCo_ShieldBreakFall.c',
+    'src/melee/ft/kinds/ftCommon/ftCo_ShieldBreakFly.c',
+    'src/melee/ft/kinds/ftCommon/ftCo_ShieldBreakStand.c',
+    'src/melee/ft/kinds/ftCommon/ftCo_SquatRv.c',
+    'src/melee/ft/kinds/ftCommon/ftCo_SquatWait.c',
+    'src/melee/ft/kinds/ftCommon/ftCo_StopCeil.c',
+    'src/melee/ft/kinds/ftCommon/ftCo_StopWall.c',
+    'src/melee/ft/kinds/ftCommon/ftCo_Throw.c',
+    'src/melee/ft/kinds/ftCommon/ftCo_TurnRun.c',
+    'src/melee/ft/kinds/ftCommon/ftpickupitem.c',
+    # Common fighter engine units Pichu's motion table reaches, ported eagerly.
+    'src/melee/ft/ftlib.c',
+    'src/melee/ft/ftdevice.c',
+    'src/melee/ft/ftdynamics.c',
+    'src/melee/ft/ftcliffcommon.c',
+    'src/melee/ft/ft_084E.c',
+    'src/melee/ft/ft_0877.c',
+    'src/melee/ft/ft_0881.c',
+    'src/melee/ft/ft_0892.c',
+    'src/melee/ft/ft_0C31.c',
+    'src/melee/ft/ft_0C88.c',
+    'src/melee/ft/ft_0CD3.c',
+    'src/melee/ft/ft_0CDD.c',
+    'src/melee/ft/ft_0CDF.c',
+    'src/melee/ft/ft_0CE3.c',
+    'src/melee/ft/ft_0D31.c',
+    'src/melee/ft/ft_0D4D.c',
+    'src/melee/ft/ft_0DF1.c',
+    'src/melee/ft/ftCo_800C7590.c',
+    'src/melee/ft/ftCo_800C7CA0.c',
+    # Player, library and crowd units the fighter code reaches, ported eagerly.
+    'src/melee/sfx/crowdsfx.c',
+    'src/melee/sfx/crowdsfx_1.c',
+    'src/melee/pl/player.c',
+    'src/melee/pl/pl_040D.c',
+    'src/melee/pl/pltrick.c',
+    'src/melee/lb/lbvector.c',
+    'src/melee/lb/lb_00F9.c',
+    'src/melee/lb/lbcollision.c',
+    'src/melee/lb/lb_00CE.c',
     # Registered fighters' own units (definitions.FIGHTER_RUNTIME).
     *(unit for runtime in FIGHTER_RUNTIME.values() for unit in runtime.units),
     # Joint constraints: attached effect models follow their joints.
@@ -83,6 +174,120 @@ PATCHES = {
         ('    if (fp->x2224_b5) {',
          '    if (fp->x2224_b5) {\n        native_fail("unsupported active grab shake graph");',
          'grab mash shake table data is not decoded'),
+    ],
+    'src/melee/ft/kinds/ftCommon/ftCo_DamageFall.c': [
+        ('(u8) (u32) Fighter_804D6530[', '(u8) (u32) (uintptr_t) Fighter_804D6530[',
+         '64-bit pointer: the shake graph frame count is stored in a pointer slot'),
+    ],
+    'src/melee/ft/kinds/ftCommon/ftCo_Bury.c': [
+        ('        (fp->dmg.x1830_percent * p_ftCommonData->x60C) +\n            ((p_ftCommonData->x5FC *\n              (p_ftCommonData->x600 - Player_GetHandicap(fp->player_idx))) +\n             p_ftCommonData->x5F8 +',
+         '        fmaf(fp->dmg.x1830_percent, p_ftCommonData->x60C,\n'
+         '            fmaf(p_ftCommonData->x5FC,\n'
+         '                 p_ftCommonData->x600 - Player_GetHandicap(fp->player_idx),\n'
+         '                 p_ftCommonData->x5F8) +',
+         'original DOL ftCo_800C0D0C fuses the handicap and percent terms with fmadds; '
+         'the escape-count product is a separate fmuls/fadds'),
+    ],
+    'src/melee/ft/kinds/ftCommon/ftCo_DamageBind.c': [
+        ('        (fp->dmg.x1830_percent * p_ftCommonData->released_inputs) +\n            (p_ftCommonData->x65C *\n                 (p_ftCommonData->x660 - Player_GetHandicap(fp->player_idx)) +\n             p_ftCommonData->x658 +',
+         '        fmaf(fp->dmg.x1830_percent, p_ftCommonData->released_inputs,\n'
+         '            fmaf(p_ftCommonData->x65C,\n'
+         '                 p_ftCommonData->x660 - Player_GetHandicap(fp->player_idx),\n'
+         '                 p_ftCommonData->x658) +',
+         'original DOL ftCo_800C4550 fuses the handicap and percent terms with fmadds; '
+         'the escape-count product is a separate fmuls/fadds'),
+    ],
+    'src/melee/ft/kinds/ftCommon/ftCo_DamageSong.c': [
+        ('        (fp->dmg.x1830_percent * p_ftCommonData->x638) +\n        ((p_ftCommonData->x628 *\n          (p_ftCommonData->x62C - Player_GetHandicap(fp->player_idx))) +\n         p_ftCommonData->x624 +',
+         '        fmaf(fp->dmg.x1830_percent, p_ftCommonData->x638,\n'
+         '        fmaf(p_ftCommonData->x628,\n'
+         '             p_ftCommonData->x62C - Player_GetHandicap(fp->player_idx),\n'
+         '             p_ftCommonData->x624) +',
+         'original DOL ftCo_800C318C fuses the handicap and percent terms with fmadds; '
+         'the escape-count product is a separate fmuls/fadds'),
+    ],
+    'src/melee/ft/kinds/ftCommon/ftCo_Damage.c': [
+        ('sqrtf(kb_x * kb_x + kb_y * kb_y) * p_ftCommonData->x1AC',
+         'sqrtf(fmaf(kb_x, kb_x, kb_y * kb_y)) * p_ftCommonData->x1AC',
+         'original DOL ftCo_Damage_OnExitHitlag fuses the knockback magnitude, not the stick check'),
+    ],
+    'src/melee/ft/ft_0D31.c': [
+        ('void ftCo_800D331C(Fighter_GObj* gobj)\n{',
+         'void ftCo_800D331C(Fighter_GObj* gobj)\n{\n'
+         '    Fighter* scoped = GET_FIGHTER(gobj);\n'
+         '    if (!native_integrated_course || scoped->kind != native_setup.fighter || '
+         'scoped->player_idx || scoped->is_sub_fighter || scoped->victim_gobj || '
+         'scoped->item_gobj || scoped->x197C || scoped->x1980 || '
+         'scoped->is_metal || scoped->x2226_b4 || scoped->x2180 != 6 || '
+         'scoped->dmg.x18c4_source_ply != 6)\n'
+         '        native_fail("unsupported original failure cleanup state");',
+         'death cleanup supports only the scoped course fighter without grabs, pickups or modifiers'),
+    ],
+    'src/melee/ft/ft_0881.c': [
+        ('void ft_80088A50(Fighter* fp)\n{',
+         '#define lbAudioAx_80023870 native_scene_audio_stop_channel\n'
+         '#define lbAudioAx_8002500C native_scene_audio_release_handle\n'
+         '#define lbAudioAx_80025038 native_scene_audio_release_handle\n'
+         'void ft_80088A50(Fighter* fp)\n{',
+         'fighter startup audio channel stops are checked output-only commands (scene_plco.c)'),
+        ('void ft_80088C5C(Fighter_GObj* gobj)\n{',
+         '#undef lbAudioAx_80023870\n#undef lbAudioAx_8002500C\n#undef lbAudioAx_80025038\n'
+         'void ft_80088C5C(Fighter_GObj* gobj)\n{',
+         'the audio redirection covers ft_80088A50 only'),
+    ],
+    'src/melee/ft/ftdynamics.c': [
+        ('void ftCo_8009CF84(', 'void native_scene_original_ftCo_8009CF84(',
+         'scene_plco.c wraps this callback; callers inside the unit reach the wrapper'),
+        ('void ftCo_8009E7B4(', 'void native_scene_original_ftCo_8009E7B4(',
+         'scene_plco.c wraps this handoff and wait_boundary.c supplies the Wait component'),
+    ],
+    'src/melee/ft/ftdevice.c': [
+        ('(int) fp->x408.x28_colanim.ptr != 0', 'fp->x408.x28_colanim.ptr != NULL',
+         '64-bit pointer: the original tests the colour-animation pointer for null'),
+        ('    return (int) &fp->x508.x28_colanim.ptr->x7B;',
+         '    return fp->x508.x28_colanim.ptr == NULL\n'
+         '               ? 0x7B\n'
+         '               : (int) (intptr_t) &fp->x508.x28_colanim.ptr->x7B;',
+         '64-bit pointer: callers compare against 0x7B, the guest value of the field address for a null pointer'),
+    ],
+    'src/melee/ft/ftCo_800C7CA0.c': [
+        ('void ftCo_800C8064(void)\n{', 'void native_display_original_ftCo_800C8064(void)\n{',
+         'stores the metal-overlay MObj for rendering only; scene_plco.c supplies the output-free body'),
+    ],
+    'src/melee/lb/lbvector.c': [
+        ('float cosine = (a->x * b->x + a->y * b->y) / lena_lenb;',
+         'float cosine = fmaf(a->x, b->x, a->y * b->y) / lena_lenb;',
+         'original DOL lbVector_AngleXY fuses x*x onto the rounded y*y with fmadds'),
+        ('float cosine = (a->x * b->x + a->y * b->y + a->z * b->z) / lena_lenb;',
+         'float cosine = fmaf(a->z, b->z, fmaf(a->x, b->x, a->y * b->y)) / lena_lenb;',
+         'original DOL lbVector_Angle 8000D748/D750 fuses the dot product; both inlined lengths stay unfused'),
+        ('return (a->x * b->x + a->y * b->y) / (sqrtf(',
+         'return fmaf(a->x, b->x, a->y * b->y) / (sqrtf(',
+         'original DOL lbVector_CosAngle 8000DD9C fuses the dot product; both lengths stay unfused'),
+        ('        return lbVector_Len(&c_a);',
+         '        return sqrtf(fmaf(c_a.z, c_a.z, fmaf(c_a.x, c_a.x, c_a.y * c_a.y)));',
+         'original DOL lbVector_8000E838 fuses this inlined length (y*y, then x, then z), unlike lbVector_Angle'),
+        ('        return lbVector_Len(&v3);',
+         '        return sqrtf(fmaf(v3.z, v3.z, fmaf(v3.x, v3.x, v3.y * v3.y)));',
+         'original DOL lbVector_8000E838 fuses this inlined length (y*y, then x, then z), unlike lbVector_Angle'),
+    ],
+    'src/melee/lb/lbcollision.c': [
+        ('dot_diff_cb = diff_cb.x * diff_cb.x + diff_cb.y * diff_cb.y +\n                      diff_cb.z * diff_cb.z;',
+         'dot_diff_cb = native_unfused_add(native_unfused_add(diff_cb.x * diff_cb.x, diff_cb.y * diff_cb.y),\n'
+         '                                  diff_cb.z * diff_cb.z);',
+         'original DOL lbColl_800077A0 computes this squared length with fmuls/fadds; marking it keeps the '
+         'contraction rule to the fused diff_ba length, which the trace cannot tell apart'),
+    ],
+    'src/melee/pl/player.c': [
+        ('void Player_LoadPlayerCoords(', 'void native_scene_original_Player_LoadPlayerCoords(',
+         'the scene wraps this setter; callers inside the unit reach the wrapper'),
+    ],
+    'src/melee/sfx/crowdsfx.c': [
+        ('bool un_8032201C(u32 arg0, s32 cat)\n{\n    CrowdSFX_UnkStruct* data = crowdsfx_ptr;\n    HSD_GObj* gobj;\n\n    switch (cat) {\n    case 3:\n        un_80321CA4(0x13d);\n        break;\n    case 2:\n        un_80321CA4(0x13e);\n        break;\n    case 1:\n        un_80321CA4(0x13f);\n        break;\n    case 0:\n        return false;\n    }\n\n    if (arg0 != 0) {\n        if (data->xC == arg0) {\n            un_80321C70();\n        }\n\n        gobj = ftLib_FindBySpawnNum(arg0);\n        pl_8003FDC8(ftLib_GetPlayerIndex(gobj), ftLib_IsSubFighter(gobj));\n    }\n    return true;\n}\n',
+         'bool un_8032201C(u32 arg0, s32 cat)\n{\n    return cat != 0;\n}\n',
+         'crowd reaction: callers read only the category result (ftcommon.c clears knockback on it); '
+         'the crowd audio state and bonus statistic it updates have no gameplay, timing or RNG readers, '
+         'and the native scene creates no crowd GObj (gmvs.c sfx_setupCrowdSFX)'),
     ],
     'src/melee/ft/kinds/ftPikachu/ftpikachuspeciallw.c': [
         ('mv.pk.specialhi.x0', 'mv.pk.speciallw.x0',
@@ -245,11 +450,48 @@ PATCHES = {
     )],
 }
 
+def _omit_bonus_statistics(text):
+    # pl_800384DC records bonus attack/hit statistics, then sets a copied fighter
+    # event flag. Keep the flag write; the statistics have no gameplay, timing or
+    # RNG readers.
+    begin = text.index('    if (ev.x0.x2073 != 0 && ev.x0.x2073 < 0x64) {')
+    end = text.index('    fp->x2074.x10.x0.x2084_b7 = 1;', begin)
+    return text[:begin] + '    /* Output-only bonus table updates omitted. */\n' + text[end:]
+
+
+def _capsule_fma(text):
+    from build_fighter_hit import preserve_capsule_fma
+    return preserve_capsule_fma(text)
+
+
+# source -> whole-text rewrites applied after PATCHES; each asserts its targets.
+TRANSFORMS = {
+    'src/melee/lb/lbcollision.c': _capsule_fma,
+    'src/melee/pl/pltrick.c': _omit_bonus_statistics,
+}
+
 # (source, function): reason. Helper definitions that were patched and whose
 # patch now lives in PATCHES (or is no longer needed, with the reason).
-MOVED = {}
+MOVED = {
+    ('src/melee/ft/ft_0892.c', 'ft_80089884'):
+        'the union return typedef only served the helper extractor; the whole unit compiles the original',
+    ('src/melee/ft/ft_0D31.c', 'ftCo_800D331C'): 'failure cleanup guard is a ft_0D31.c patch',
+    ('src/melee/ft/ft_0881.c', 'ft_80088A50'): 'startup audio redirection is a ft_0881.c patch',
+    ('src/melee/ft/ftdynamics.c', 'native_scene_original_ftCo_8009CF84'): 'wrapper rename is a ftdynamics.c patch',
+    ('src/melee/ft/ftdynamics.c', 'native_scene_original_ftCo_8009E7B4'): 'wrapper rename is a ftdynamics.c patch',
+    ('src/melee/lb/lbvector.c', 'lbVector_AngleXY'): 'fused dot product is a lbvector.c patch',
+    ('src/melee/pl/player.c', 'native_scene_original_Player_LoadPlayerCoords'): 'wrapper rename is a player.c patch',
+    ('src/melee/lb/lbcollision.c', 'lbColl_80006E58'): 'capsule fused multiply-adds are a lbcollision.c transform',
+    ('src/melee/pl/pltrick.c', 'pl_800384DC'): 'bonus statistics omission is a pltrick.c transform',
+    ('src/melee/sfx/crowdsfx.c', 'un_8032201C'):
+        'the crowd reaction is narrowed to its category result in a crowdsfx.c patch',
+}
 # Declarations the whole units need for their host patches.
 PRELUDE = {
+    'src/melee/lb/lbcollision.c': 'static inline float native_unfused_add(float a, float b) { return a + b; }\n',
+    'src/melee/ft/ft_0D31.c': '#include "' + str(HERE / 'runtime_setup.h') + '"\n',
+    'src/melee/ft/ft_0881.c': 'void native_scene_audio_stop_channel(int, int, int, int);\n'
+                              'void native_scene_audio_release_handle(int);\n',
     'src/melee/mp/mplib.c': '#include <stdio.h>\n#include <string.h>\n'
                             'static float native_course_matrices[256][2][3][4];\n',
     'src/melee/lb/lbcommand.c': '#include <stdint.h>\n',
@@ -285,6 +527,8 @@ def generate(out, only=None):
             if text.count(original) != (count[0] if count else 1):
                 raise ValueError(f'{source}: patch target changed: {original[:60]!r}')
             text = text.replace(original, replacement)
+        if source in TRANSFORMS:
+            text = TRANSFORMS[source](text)
         # Quote includes resolve against the original directory.
         text = re.sub(r'#include "([^"]+)"',
                       lambda m: '#include <' + str((Path(source).parent / m[1]).relative_to('src')) + '>',

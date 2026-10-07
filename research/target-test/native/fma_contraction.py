@@ -78,6 +78,8 @@ class Unit:
         markers = [(data.count(b'\n', 0, m.start()) + 2, int(m[1]), m[2].decode()) for m in _MARKER.finditer(data)]
         lines = [line for line, _, _ in markers]
         self.functions = {}  # (origin, name) -> (cursor, [site], [problem])
+        # (origin, name) -> indices into its [site] that MWCC left unfused.
+        self.skip = {}
         for cursor in self.tu.cursor.get_children():
             if cursor.kind == ci.CursorKind.FUNCTION_DECL and cursor.is_definition():
                 k = bisect.bisect_right(lines, cursor.location.line) - 1
@@ -231,6 +233,21 @@ class Unit:
                 return False
         return True
 
+    def _global(self, node):
+        """A named variable with static storage: the original addresses it from a base register.
+
+        Automatic locals live in registers or stack slots, so their fields are not
+        guest-offset loads.
+        """
+        ci = clang()
+        node = self._strip(node)
+        if node.kind != ci.CursorKind.DECL_REF_EXPR or node.referenced is None:
+            return False
+        declaration = node.referenced
+        return declaration.kind == ci.CursorKind.VAR_DECL and (
+            declaration.semantic_parent.kind != ci.CursorKind.FUNCTION_DECL
+            or declaration.storage_class == ci.StorageClass.STATIC)
+
     def _offset(self, node):
         """Guest byte offset of a field or constant-index element from its base pointer."""
         ci = clang()
@@ -244,11 +261,11 @@ class Unit:
             if bits < 0 or not self._guest_safe(record, bits):
                 return None
             base = list(node.get_children())
-            arrow = any(tok.spelling == '->' for tok in node.get_tokens())
-            if arrow or not base:
+            # Only this member's own operator matters: `p->a.b` is `.` on `p->a`.
+            if not base or base[0].type.get_canonical().kind == ci.TypeKind.POINTER:
                 return bits // 8
             inner = self._offset(base[0])
-            if inner is None and self._strip(base[0]).kind == ci.CursorKind.DECL_REF_EXPR:
+            if inner is None and self._global(base[0]):
                 inner = 0
             return None if inner is None else inner + bits // 8
         if node.kind == ci.CursorKind.ARRAY_SUBSCRIPT_EXPR:
@@ -317,9 +334,11 @@ class Unit:
         """Verification sites of one function, with inlined helpers' sites per call."""
         ci = clang()
         cursor, sites, _ = self.functions[key]
-        spans = {}
+        spans, index = {}, {}
         if key in chosen:
-            spans = {self._span(s[0]): s for s in sites}
+            skipped = self.skip.get(key, ())
+            spans = {self._span(s[0]): s for i, s in enumerate(sites) if i not in skipped}
+            index = {self._span(s[0]): i for i, s in enumerate(sites)}
         out = []
 
         def visit(node, negated=False):
@@ -344,7 +363,7 @@ class Unit:
                     double = self._manual(inner)[1]
                     alternative = None
                 out.append(dict(kind=kind, double=double, rule=full[2:], owner=key,
-                                rule_site=span in spans,
+                                rule_site=span in spans, index=index.get(span),
                                 text=re.sub(r'\s+', ' ', self.data[span[0]:span[1]].decode('utf-8', 'replace')),
                                 alternative=alternative and alternative[1:],
                                 alternative_kind=alternative and alternative[0]))
@@ -369,8 +388,10 @@ class Unit:
         """Unit bytes with every site of the functions in `keys` contracted."""
         chosen = {}
         for key in keys:
-            for site in self.functions.get(key, (None, ()))[1]:
-                chosen[self._span(site[0])] = site
+            skipped = self.skip.get(key, ())
+            for i, site in enumerate(self.functions.get(key, (None, ()))[1]):
+                if i not in skipped:
+                    chosen[self._span(site[0])] = site
 
         def contains(span):
             return any(s[0] >= span[0] and s[1] <= span[1] for s in chosen)
@@ -418,12 +439,21 @@ def load(path=LIST):
     return {tuple(entry.rsplit(':', 1)): set(data['digests'][entry]) for entry in data['functions']}
 
 
-def _contract(out, source, data, keys, unit=None):
+def load_unfused(path=LIST):
+    """Per listed function, the indices of its sites MWCC left unfused."""
+    if os.environ.get('BTT_NO_FMA_CONTRACTION') or not Path(path).is_file():
+        return {}
+    data = json.loads(Path(path).read_text())
+    return {tuple(entry.rsplit(':', 1)): set(sites) for entry, sites in data.get('unfused', {}).items()}
+
+
+def _contract(out, source, data, keys, unit=None, unfused=None):
     """Write the contracted copy of one preprocessed source if it defines listed functions."""
     names = {name for _, name in keys}
     if not any(re.search(rb'\b' + re.escape(n.encode()) + rb'\s*\(', data) for n in names):
         return None
     unit = unit or Unit(data, Path(source).name + '.i')
+    unit.skip = load_unfused() if unfused is None else unfused
     wanted = [k for k in unit.functions if k in keys and unit.functions[k][1]]
     if not wanted:
         return None
@@ -565,8 +595,19 @@ def derive(build_dir, jobs=8, rounds=12, accept_ambiguous=False):
             chosen.discard(k)
             reasons[k] = 'SDK C alternative for paired-single assembly: contraction rule does not apply'
         rule_check, contradictions = Counter(), []
+        # A definition's own site that no original fused instruction fits at all is left
+        # unfused rather than rejecting the definition; every remaining site still pairs
+        # with a distinct instruction, and the final audit checks the counts. A site that
+        # fits an instruction another site claimed still rejects: the trace cannot tell
+        # base pointers apart, so which of the two MWCC fused is unknown.
+        skip = defaultdict(set)
+        site_counts = {}
+        for unit in units.values():
+            unit.skip = skip
+            for key, (_, sites, _) in unit.functions.items():
+                site_counts[key] = len(sites)
         for round_ in range(rounds):
-            evidence, owners_seen, drop = {}, set(), set()
+            evidence, owners_seen, drop, grew = {}, set(), set(), False
             for unit in units.values():
                 for key in unit.functions:
                     name = _original(key[1])
@@ -582,7 +623,7 @@ def derive(build_dir, jobs=8, rounds=12, accept_ambiguous=False):
                         continue
                     statuses, detail = fma_sites.verify(obj, name, sites)
                     accepted = {'verified', 'ambiguous'} if accept_ambiguous else {'verified'}
-                    for site, status in zip(sites, statuses):
+                    for site, status, fitting in zip(sites, statuses, detail['fitting']):
                         if not site['rule_site']:
                             continue
                         if round_ == 0:
@@ -598,9 +639,15 @@ def derive(build_dir, jobs=8, rounds=12, accept_ambiguous=False):
                                                            alternative=repr((site['alternative_kind'],
                                                                              site['alternative']))))
                         owners_seen.add(site['owner'])
-                        if status not in accepted:
+                        if (status == 'unmatched' and not fitting and site['owner'] == key
+                                and site['index'] is not None):
+                            if site['index'] not in skip[key]:
+                                skip[key].add(site['index'])
+                                grew = True
+                        elif status not in accepted:
                             drop.add(site['owner'])
                             reasons[site['owner']] = f'{status} site in {name}'
+                    detail.pop('fitting')
                     detail['rule_inferred_sites'] = sorted({s['text'] for s, st in zip(sites, statuses)
                                                             if s['rule_site'] and st == 'ambiguous'})
                     detail['verified_sites'] = sum(1 for st in statuses if st == 'verified')
@@ -611,11 +658,18 @@ def derive(build_dir, jobs=8, rounds=12, accept_ambiguous=False):
             for key in chosen - owners_seen:
                 drop.add(key)
                 reasons[key] = 'not examined: no original symbol or caller to verify against'
+            for key in chosen:
+                if skip.get(key) and len(skip[key]) >= site_counts[key]:
+                    drop.add(key)
+                    reasons[key] = 'every site unmatched'
             drop &= chosen
-            print(f'round {round_}: chosen {len(chosen)}, drop {len(drop)}', file=sys.stderr)
-            if not drop:
+            print(f'round {round_}: chosen {len(chosen)}, drop {len(drop)}, '
+                  f'unfused {sum(len(v) for k, v in skip.items() if k in chosen)}', file=sys.stderr)
+            if not drop and not grew:
                 break
             chosen -= drop
+            for key in drop:
+                skip.pop(key, None)
         for key in chosen:
             reasons.pop(key, None)
         # Count completeness per examined function under the accepted contraction.
@@ -626,7 +680,7 @@ def derive(build_dir, jobs=8, rounds=12, accept_ambiguous=False):
                 result = list(command)
                 for source in _sources(command):
                     unit = units[(label, i, source)]
-                    target = _contract(Path(temp) / 'r' / label / str(i), source, unit.data, chosen, unit)
+                    target = _contract(Path(temp) / 'r' / label / str(i), source, unit.data, chosen, unit, skip)
                     if target:
                         result[result.index(source)] = target
                 rewritten[label].append(result)
@@ -643,7 +697,8 @@ def derive(build_dir, jobs=8, rounds=12, accept_ambiguous=False):
             for key in unit.functions:
                 if key in chosen:
                     digests[key].add(unit.digest(key))
-        return candidates, chosen, evidence, reasons, problems, digests, rule_check, contradictions
+        unfused = {key: sorted(skip[key]) for key in chosen if skip.get(key)}
+        return candidates, chosen, evidence, reasons, problems, digests, rule_check, contradictions, unfused
 
 
 def _original(name):
@@ -670,7 +725,7 @@ def main():
     parser.add_argument('--accept-ambiguous', action='store_true',
                         help='also rewrite two-product sites both contractions fit (evidence class rule-inferred)')
     args = parser.parse_args()
-    candidates, chosen, evidence, reasons, problems, digests, rule_check, contradictions = derive(
+    candidates, chosen, evidence, reasons, problems, digests, rule_check, contradictions, unfused = derive(
         args.build_dir, accept_ambiguous=args.accept_ambiguous)
     args.output.write_text(json.dumps(dict(
         schema='btt.fma-contraction.v1',
@@ -678,13 +733,15 @@ def main():
                     'original fused instruction by operand data flow (fma_sites.py) in every examined function '
                     'that contains them, in every build. evidence status: verified (all fused instructions '
                     'accounted), partial (remaining unpatched debt), rule-inferred (accepted ambiguous '
-                    'two-product sites), rejected-sites. Generated by `fma_contraction.py derive`; '
-                    'numeric_audit.py checks the counts on every gate.',
+                    'two-product sites), rejected-sites. `unfused` lists, per definition, the indices of '
+                    'its own sites that pair with no original instruction and stay unfused. Generated by '
+                    '`fma_contraction.py derive`; numeric_audit.py checks the counts on every gate.',
         accept_ambiguous=args.accept_ambiguous,
         rule_check=dict(sorted(rule_check.items())),
         rule_contradictions=contradictions,
         functions=sorted(':'.join(k) for k in chosen),
         digests={':'.join(k): sorted(digests[k]) for k in sorted(chosen)},
+        unfused={':'.join(k): v for k, v in sorted(unfused.items())},
         evidence={':'.join(k): v for k, v in sorted(evidence.items())},
         rejected={':'.join(k): reasons.get(k, 'rejected') for k in sorted(candidates - chosen)},
         unrewritable_sites=problems), indent=1) + '\n')

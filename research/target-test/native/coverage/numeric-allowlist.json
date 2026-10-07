@@ -156,18 +156,6 @@
   },
   {
    "build": "build.py",
-   "origin": "src/melee/ft/fighter.c",
-   "function": "Fighter_procUpdate",
-   "class": "debt-fused",
-   "original_vs_native": {
-    "fused": [
-     8,
-     0
-    ]
-   }
-  },
-  {
-   "build": "build.py",
    "origin": "src/melee/ft/ftcommon.c",
    "function": "ftCommon_8007DD7C",
    "class": "debt-fused",
@@ -186,18 +174,6 @@
    "original_vs_native": {
     "fused": [
      2,
-     0
-    ]
-   }
-  },
-  {
-   "build": "build.py",
-   "origin": "src/melee/ft/ftcommon.c",
-   "function": "ftCommon_8007E3EC",
-   "class": "debt-fused",
-   "original_vs_native": {
-    "fused": [
-     3,
      0
     ]
    }
@@ -504,18 +480,6 @@
   },
   {
    "build": "skeleton",
-   "origin": "src/melee/ft/fighter.c",
-   "function": "Fighter_procUpdate",
-   "class": "debt-fused",
-   "original_vs_native": {
-    "fused": [
-     8,
-     0
-    ]
-   }
-  },
-  {
-   "build": "skeleton",
    "origin": "src/melee/ft/ftchangeparam.c",
    "function": "ftCo_800D0EC8",
    "class": "debt-fused",
@@ -541,24 +505,12 @@
   {
    "build": "skeleton",
    "origin": "src/melee/ft/ftcoll.c",
-   "function": "ftColl_80079C70",
-   "class": "debt-fused",
-   "original_vs_native": {
-    "fused": [
-     6,
-     0
-    ]
-   }
-  },
-  {
-   "build": "skeleton",
-   "origin": "src/melee/ft/ftcoll.c",
    "function": "ftColl_8007A06C",
    "class": "debt-fused",
    "original_vs_native": {
     "fused": [
      14,
-     0
+     2
     ]
    }
   },
@@ -582,78 +534,6 @@
    "original_vs_native": {
     "fused": [
      2,
-     0
-    ]
-   }
-  },
-  {
-   "build": "skeleton",
-   "origin": "src/melee/ft/ftcommon.c",
-   "function": "ftCommon_8007E3EC",
-   "class": "debt-fused",
-   "original_vs_native": {
-    "fused": [
-     3,
-     0
-    ]
-   }
-  },
-  {
-   "build": "skeleton",
-   "origin": "src/melee/ft/kinds/ftCommon/ftCo_Guard.c",
-   "function": "ftCo_80091BC4",
-   "class": "debt-fused",
-   "original_vs_native": {
-    "fused": [
-     2,
-     0
-    ]
-   }
-  },
-  {
-   "build": "skeleton",
-   "origin": "src/melee/ft/kinds/ftCommon/ftCo_Guard.c",
-   "function": "ftCo_800925A4",
-   "class": "debt-fused",
-   "original_vs_native": {
-    "fused": [
-     1,
-     0
-    ]
-   }
-  },
-  {
-   "build": "skeleton",
-   "origin": "src/melee/ft/kinds/ftCommon/ftCo_Guard.c",
-   "function": "ftCo_80093240",
-   "class": "debt-fused",
-   "original_vs_native": {
-    "fused": [
-     2,
-     0
-    ]
-   }
-  },
-  {
-   "build": "skeleton",
-   "origin": "src/melee/ft/kinds/ftCommon/ftCo_Guard.c",
-   "function": "ftCo_800932DC",
-   "class": "debt-fused",
-   "original_vs_native": {
-    "fused": [
-     2,
-     0
-    ]
-   }
-  },
-  {
-   "build": "skeleton",
-   "origin": "src/melee/ft/kinds/ftCommon/ftCo_JumpAerial.c",
-   "function": "ftNs_JumpAerial_Phys_Cb",
-   "class": "debt-fused",
-   "original_vs_native": {
-    "fused": [
-     1,
      0
     ]
    }
@@ -696,90 +576,6 @@
   },
   {
    "build": "skeleton",
-   "origin": "src/melee/ft/kinds/ftCommon/ftCo_PassiveWall.c",
-   "function": "ftCo_800C1E64",
-   "class": "debt-fused",
-   "original_vs_native": {
-    "fused": [
-     1,
-     0
-    ]
-   }
-  },
-  {
-   "build": "skeleton",
-   "origin": "src/melee/ft/kinds/ftCommon/ftCo_SpecialS.c",
-   "function": "doEnter",
-   "class": "debt-fused",
-   "original_vs_native": {
-    "fused": [
-     1,
-     0
-    ]
-   }
-  },
-  {
-   "build": "skeleton",
-   "origin": "src/melee/ft/kinds/ftPikachu/ftpikachuspecialn.c",
-   "function": "ftPk_SpecialN_Anim",
-   "class": "debt-fused",
-   "original_vs_native": {
-    "fused": [
-     2,
-     0
-    ]
-   }
-  },
-  {
-   "build": "skeleton",
-   "origin": "src/melee/gr/grzakogenerator.c",
-   "function": "grZakoGenerator_801CA43C",
-   "class": "debt-fused",
-   "original_vs_native": {
-    "fused": [
-     4,
-     0
-    ]
-   }
-  },
-  {
-   "build": "skeleton",
-   "origin": "src/melee/it/it_2725.c",
-   "function": "itColl_BounceOffVictim",
-   "class": "debt-fused",
-   "original_vs_native": {
-    "fused": [
-     1,
-     0
-    ]
-   }
-  },
-  {
-   "build": "skeleton",
-   "origin": "src/melee/it/item.c",
-   "function": "Item_80269F14",
-   "class": "debt-fused",
-   "original_vs_native": {
-    "fused": [
-     1,
-     0
-    ]
-   }
-  },
-  {
-   "build": "skeleton",
-   "origin": "src/melee/it/itmaplib.c",
-   "function": "it_8027770C",
-   "class": "debt-fused",
-   "original_vs_native": {
-    "fused": [
-     2,
-     0
-    ]
-   }
-  },
-  {
-   "build": "skeleton",
    "origin": "src/melee/it/itmaplib.c",
    "function": "it_8027781C",
    "class": "debt-fused",
@@ -804,58 +600,6 @@
   },
   {
    "build": "skeleton",
-   "origin": "src/melee/lb/lb_020A.c",
-   "function": "lbBgFlash_80021410",
-   "class": "debt-fused",
-   "original_vs_native": {
-    "fused": [
-     20,
-     0
-    ]
-   }
-  },
-  {
-   "build": "skeleton",
-   "origin": "src/melee/lb/lbcollision.c",
-   "function": "lbColl_80005EBC",
-   "class": "debt-fused",
-   "original_vs_native": {
-    "fused": [
-     9,
-     0
-    ]
-   }
-  },
-  {
-   "build": "skeleton",
-   "origin": "src/melee/lb/lbcollision.c",
-   "function": "lbColl_80006E58",
-   "class": "debt-fused",
-   "original_vs_native": {
-    "fused": [
-     37,
-     23
-    ],
-    "fused_double": [
-     9,
-     6
-    ]
-   }
-  },
-  {
-   "build": "skeleton",
-   "origin": "src/melee/lb/lbvector.c",
-   "function": "lbVector_RotateAboutUnitAxis",
-   "class": "debt-fused",
-   "original_vs_native": {
-    "fused": [
-     14,
-     4
-    ]
-   }
-  },
-  {
-   "build": "skeleton",
    "origin": "src/melee/mp/mpcoll.c",
    "function": "mpCollInterpolateECB",
    "class": "debt-fused",
@@ -874,7 +618,7 @@
    "original_vs_native": {
     "fused": [
      2,
-     0
+     1
     ]
    }
   },
@@ -886,7 +630,7 @@
    "original_vs_native": {
     "fused": [
      2,
-     0
+     1
     ]
    }
   },
@@ -898,7 +642,7 @@
    "original_vs_native": {
     "fused": [
      4,
-     0
+     3
     ]
    }
   },
@@ -910,67 +654,7 @@
    "original_vs_native": {
     "fused": [
      4,
-     0
-    ]
-   }
-  },
-  {
-   "build": "skeleton",
-   "origin": "src/melee/mp/mpcoll.c",
-   "function": "mpColl_800454A4_RightWall",
-   "class": "debt-fused",
-   "original_vs_native": {
-    "fused": [
-     5,
-     0
-    ]
-   }
-  },
-  {
-   "build": "skeleton",
-   "origin": "src/melee/mp/mpcoll.c",
-   "function": "mpColl_80046224_LeftWall",
-   "class": "debt-fused",
-   "original_vs_native": {
-    "fused": [
-     5,
-     0
-    ]
-   }
-  },
-  {
-   "build": "skeleton",
-   "origin": "src/melee/mp/mpcoll.c",
-   "function": "mpColl_800491C8_RightWall",
-   "class": "debt-fused",
-   "original_vs_native": {
-    "fused": [
-     4,
-     0
-    ]
-   }
-  },
-  {
-   "build": "skeleton",
-   "origin": "src/melee/mp/mpcoll.c",
-   "function": "mpColl_80049EAC_LeftWall",
-   "class": "debt-fused",
-   "original_vs_native": {
-    "fused": [
-     4,
-     0
-    ]
-   }
-  },
-  {
-   "build": "skeleton",
-   "origin": "src/melee/mp/mpcoll.c",
-   "function": "mpColl_8004A908_Floor",
-   "class": "debt-fused",
-   "original_vs_native": {
-    "fused": [
-     1,
-     0
+     2
     ]
    }
   },
@@ -1012,36 +696,12 @@
   },
   {
    "build": "skeleton",
-   "origin": "src/melee/mp/mplib.c",
-   "function": "mpLib_80056C54",
-   "class": "debt-fused",
-   "original_vs_native": {
-    "fused": [
-     3,
-     0
-    ]
-   }
-  },
-  {
-   "build": "skeleton",
    "origin": "src/sysdolphin/baselib/generator.c",
    "function": "hsd_8039DAD4",
    "class": "debt-fused",
    "original_vs_native": {
     "fused": [
      18,
-     0
-    ]
-   }
-  },
-  {
-   "build": "skeleton",
-   "origin": "src/sysdolphin/baselib/particle.c",
-   "function": "hsd_803991D8",
-   "class": "debt-fused",
-   "original_vs_native": {
-    "fused": [
-     5,
      0
     ]
    }
@@ -1058,18 +718,6 @@
     ],
     "fused_double": [
      9,
-     0
-    ]
-   }
-  },
-  {
-   "build": "skeleton",
-   "origin": "src/sysdolphin/baselib/quatlib.c",
-   "function": "HSD_QuatLib_8037EF28",
-   "class": "debt-fused",
-   "original_vs_native": {
-    "fused": [
-     15,
      0
     ]
    }

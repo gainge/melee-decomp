@@ -25,9 +25,8 @@ static HSD_Archive toy_archive,player_archive;
 static const unsigned char* toy_body;
 static struct pl_804D6470_t player_common;
 static void* player_root=&player_common;
-struct pl_804D6470_t* pl_804D6470;
-char str_PdPmdat_start_of_data[]="PdPm.dat";
-char str_plLoadCommonData[]="plLoadCommonData";
+extern struct pl_804D6470_t* pl_804D6470;
+extern char str_PdPmdat_start_of_data[],str_plLoadCommonData[];
 static bool ready;
 static unsigned be32(const unsigned char* p)
 {return (unsigned)p[0]<<24|(unsigned)p[1]<<16|(unsigned)p[2]<<8|p[3];}

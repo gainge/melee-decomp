@@ -109,8 +109,3 @@ void ftCo_8009E7B4(Fighter* fp, u8 (*blend)[2])
     if (fp->x594.x594_s32 != 0)
         fp->x594.x0_1.x597_bits = fp->kind;
 }
-
-void ftCo_DownSpot_Enter(Fighter_GObj* gobj)
-{
-    native_fail("unsupported stamina-dead Wait transition");
-}

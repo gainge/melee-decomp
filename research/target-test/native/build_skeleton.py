@@ -407,8 +407,6 @@ def main():
     gmvs_text = (ROOT / gmvs_source).read_text()
     mapping_type = player_text[player_text.index('typedef struct _ftMapping'):]
     mapping_type = mapping_type[:mapping_type.index('} ftMapping;') + len('} ftMapping;')]
-    mapping_table = player_text[player_text.index('ftMapping ftMapping_list'):]
-    mapping_table = mapping_table[:mapping_table.index('};') + 2]
     player_helper = out / 'transition_player.c'
     player_helper.write_text('#include <melee/pl/player.h>\n'
                              '#include <melee/pl/plbonus.h>\n'
@@ -425,9 +423,7 @@ def main():
                              '#include <melee/mp/mpcoll.h>\n'
                              '#include <sysdolphin/baselib/debug.h>\n'
                              '#include <sysdolphin/baselib/rumble.h>\n'
-                             + mapping_type + '\n' + mapping_table + '\n'
-                             'StaticPlayer player_slots[Gm_Player_NumMax];\n'
-                             'HSD_ObjAllocData Player_AllocData;\n'
+                             + mapping_type + '\n'
                              'u16 staleAttackInstance = 1;\n'
                              'u16 unk_804D6480 = 1;\n')
     with player_helper.open('a') as file:
@@ -1468,16 +1464,10 @@ def main():
     wind_helper.write_text('#include <melee/ft/fighter.h>\n'
                            '#include <melee/ft/ftdevice.h>\n'
                            '#include <melee/ft/kinds/ftCommon/ftCo_Bury.h>\n'
-                           'struct ftDeviceUnk3 ft_80459A68[1];\n'
-                           'struct ftDeviceUnk4 ft_804D6578;\nstruct ftDeviceUnk3 ft_80459A8C[1];\n'
-                           'struct ftDeviceUnk5 ftDevice_BuryThings[2];\nint ftDevice_BuryThingCount,ft_804D6570;\n'
                            f'#line {wind_line} "{wind_source}"\n{wind_body}\n')
     hurt_body, hurt_line = definition((ROOT / wind_source).read_text(),
                                       'ftColl_8007AF28')
     with wind_helper.open('a') as file:
-        for name in ('ftCo_800C06C0','ftCo_800C07F8'):
-            body,line=definition((ROOT/'src/melee/ft/ftdevice.c').read_text(),name)
-            file.write(f'#line {line} "src/melee/ft/ftdevice.c"\n{body}\n')
         file.write(f'#line {hurt_line} "{wind_source}"\n{hurt_body}\n')
     collision_counter_source = 'src/melee/ft/ft_0763.c'
     counter_text = (ROOT / collision_counter_source).read_text()

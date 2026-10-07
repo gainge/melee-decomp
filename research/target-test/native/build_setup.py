@@ -41,10 +41,17 @@ FIGHTER_TABLES = {
                        'ftData_UnkMotionStates1', 'ftData_UnkMotionStates2',
                        'ftData_UnkMotionStates4'),
     'fighter_callback_tables': ('ftData_UnkMotionStates3', 'ftData_SpecialS',
-                                'ftData_SpecialHi', 'ftData_SpecialN', 'ftData_SpecialLw'),
+                                'ftData_SpecialHi', 'ftData_SpecialN', 'ftData_SpecialLw',
+                                'ftData_OnKnockbackEnter', 'ftData_OnKnockbackExit',
+                                'ftData_OnItemPickupExt', 'ftData_OnItemDropExt',
+                                'ftData_OnItemPickup', 'ftData_OnItemDrop'),
     'fighter_air_special_tables': ('ftData_SpecialAirHi', 'ftData_SpecialAirLw',
                                    'ftData_SpecialAirS', 'ftData_SpecialAirN'),
 }
+# Tables whose callbacks are not HSD_GObjEvent: (table type, parameter list).
+TABLE_TYPES = {name: ('Fighter_ItemEvent', 'HSD_GObj*, bool') for name in
+               ('ftData_OnItemPickupExt', 'ftData_OnItemDropExt',
+                'ftData_OnItemPickup', 'ftData_OnItemDrop')}
 
 
 def generate_fighter_tables(out, root, group='fighter_tables'):
@@ -53,15 +60,35 @@ def generate_fighter_tables(out, root, group='fighter_tables'):
              '#include <sysdolphin/baselib/gobj.h>', '#include <melee/ft/forward.h>']
     for table in FIGHTER_TABLES[group]:
         entries = []
+        kind, parameters = TABLE_TYPES.get(table, ('HSD_GObjEvent', 'HSD_GObj*'))
         for fighter in FIGHTERS.values():
-            name = _original_row(text, f'HSD_GObjEvent {table}[Ft_Kind_Max] = {{', fighter.kind, True)
+            name = _original_row(text, f'{kind} {table}[Ft_Kind_Max] = {{', fighter.kind, True)
             if name != 'NULL':
-                lines.append(f'void {name}(HSD_GObj*);')
+                lines.append(f'void {name}({parameters});')
                 entries.append(f'[{fighter.kind}] = {name}')
-        lines.append(f'HSD_GObjEvent {table}[Ft_Kind_Max] = {{ ' + ', '.join(entries) + ' };')
+        lines.append(f'{kind} {table}[Ft_Kind_Max] = {{ ' + ', '.join(entries) + ' };')
+    if group == 'fighter_tables':
+        lines += _callback_pairs(text)
     path = out / f'{group}.c'
     path.write_text('\n'.join(lines) + '\n')
     return str(path)
+
+
+def _callback_pairs(text):
+    """ftData_UnkCallbackPairs0: per-kind texture-animation callbacks read by ftanim.c."""
+    import re
+    start = text.index('} ftData_UnkCallbackPairs0[Ft_Kind_Max] = {')
+    body = text[text.index('{', start) + 1:text.index('};', start)]
+    rows = re.findall(r'\{\s*(\w+),\s*(\w+)\s*\}', body)
+    lines = ['struct ftData_UnkCallbackPairs0_t { HSD_GObjEvent x0; void (*x4)(HSD_GObj*, int, float); }']
+    entries = []
+    for fighter in FIGHTERS.values():
+        pair = rows[fighter.kind] if fighter.kind < len(rows) else ('NULL', 'NULL')
+        if pair != ('NULL', 'NULL'):
+            lines.append(f'void {pair[0]}(HSD_GObj*); void {pair[1]}(HSD_GObj*, int, float);')
+            entries.append(f'[{fighter.kind}] = {{ {pair[0]}, {pair[1]} }}')
+    lines[0] += ' ftData_UnkCallbackPairs0[Ft_Kind_Max] = { ' + ', '.join(entries) + ' };'
+    return lines[1:] + lines[:1]
 
 
 def generate_fighter_runtime(out, root):

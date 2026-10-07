@@ -123,10 +123,13 @@ original `grt*.c` callbacks.
 [`whole_units.py`](whole_units.py) lists the original files compiled whole: the
 command interpreter (`ftaction.c`, `lbcommand.c`), map collision (`mplib.c`,
 `mpcoll.c`), fighter collision, common and ground code (`ftcoll.c`, `ftcommon.c`,
-`ft_081B.c`), the common actions the references reach, the Pikachu/Pichu specials,
-Mario's side special and the Melee/MSL math units. Each compiles from its original
-text with only registered single-match patches (64-bit pointer sites, guest-word
-layouts, output-only omissions, diagnostics), with pointer/integer casts as errors.
+`ft_081B.c`), the common fighter engine units and every common action unit in
+Pichu's motion table, the player, vector, collision-library and crowd units, the
+Pikachu/Pichu specials, Mario's side special and the Melee/MSL math units. Each
+compiles from its original text with only registered single-match patches (64-bit
+pointer sites, guest-word layouts, output-only omissions, narrowed display or audio
+couplings, explicit fused multiply-adds, diagnostics) or a registered whole-text
+transform that asserts its own targets, with pointer/integer casts as errors.
 Unresolved callees link to explicit traps; an unresolved original data symbol fails
 the build. Code not yet compiled whole is extracted by the `build_*.py` closures.
 
@@ -183,10 +186,14 @@ fusing the left product when both operands are products. Only definitions listed
 instruction's operand data flow, and every rewritten site must pair with a distinct
 original instruction of the same kind and precision. Two-product sites that the
 operands cannot discriminate take the left product and are recorded as
-`rule-inferred`; of 299 two-product sites checked, 110 discriminated and none
-contradicted the rule. MWCC often leaves eligible sums unfused, so a definition with
-an unmatched site is not rewritten. Listed definitions carry body digests; a changed
-body fails the build until re-derived.
+`rule-inferred`; of 399 two-product sites checked, 144 discriminated and none
+contradicted the rule. MWCC often leaves eligible sums unfused: a definition's own
+site that no original instruction fits at all is recorded in `unfused` and left as
+written, while the rest are rewritten. A site that fits an instruction another site
+claimed rejects the definition, because the trace does not track base pointers and
+cannot tell which of the two was fused; such definitions take explicit `fmaf`
+patches in `whole_units.py`, which the pairing assigns before rule sites. Listed
+definitions carry body digests; a changed body fails the build until re-derived.
 
 `msl_math.h` routes `sqrtf` to MSL's inline estimate-plus-three-Newton-steps sequence
 (four steps for `sqrtf_accurate`), maps `__frsqrte` to the Gekko estimate, routes
@@ -198,7 +205,11 @@ original source, including the standalone scripts.
 [`numeric_audit.py`](numeric_audit.py) reruns each of those compiles as a
 preprocessor pass and compares every compiled original function's native text with
 the original object (`build/GALE01/obj`, Gekko-mode disassembly): fused
-instructions, square-root sequences and the routine each math call reaches.
+instructions, square-root sequences and the routine each math call reaches. A
+callee counts toward its caller when MWCC inlined it: when the original object has
+no symbol for it, or, as an alternative accepted only if it reproduces every
+original count, when the original function does not call it (MWCC also expanded an
+out-of-line function in place; textual calls include dead code MWCC removed).
 [`coverage/numeric-allowlist.json`](coverage/numeric-allowlist.json) pins each known
 mismatch with exact counts and a class: verified-equivalent artifacts or debt
 (unfused sites MWCC's choices leave unexplained, SDK paired-single C alternatives,

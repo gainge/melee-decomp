@@ -132,13 +132,13 @@ Commands: [recordings and capture](native/dtm-validation.md), [divergence loop](
 
 ## Current state
 
-As of 2026-10-04 (current floors are always in
+As of 2026-10-07 (current floors are always in
 [`ratchet-floors.json`](native/coverage/ratchet-floors.json)):
 
 | Recording | Fighter | Native parity | Next stop |
 |---|---|---|---|
 | `pichu11_95.dtm` | Pichu | All 842 ticks, through course completion | — |
-| `pichu21_90.dtm` | Pichu | Through tick 574 of 1439 | `ftCo_LandingFallSpecial_Enter` |
+| `pichu21_90.dtm` | Pichu | All 1439 ticks, through course completion | — |
 | `mario12_50.dtm` | Mario | Through tick 175 of 875 | Cape article `it_802B2560` |
 
 Foundation in place:
@@ -149,11 +149,12 @@ Foundation in place:
 - Shared fighter/course backend with kind dispatch through the original `ftdata.c`
   tables; Pichu and Mario registered.
 - Whole-unit compilation of the command interpreter, map and fighter collision,
-  common fighter code, reached common actions and the Pikachu/Pichu specials, with
+  common fighter engine code, every common action unit in Pichu's motion table, the
+  player, vector, collision-library and crowd units, and the Pikachu/Pichu specials, with
   generic action-script, colour-script and effect decoding validated across all 33
   fighter archives.
 - Original numerics: verified fused multiply-add contraction, MSL square roots,
-  Melee trig, `fmodf`/`powf`/`expf`; 92 audited debt entries remain.
+  Melee trig, `fmodf`/`powf`/`expf`; 63 audited allowlist entries remain (23 unfused-site debt).
 - Ratchet floors, frontier worklist, module scope and state reachability
   dispositions. All retained calibrated-seed comparisons run on the shared course path.
 
@@ -165,11 +166,13 @@ preserve the bounded acceptance evidence of the foundation work.
 
 ### Medium term: cast-wide eager port
 
-1. **Close Pichu.** Port the remaining reached states (the frontier starts at
-   LandingFallSpecial, then Ottotto). Then record targeted DTMs that exercise the
-   unrecorded moveset (ground attacks, smashes, side special, down special
-   continuation and self-hit, ledge and wall cases) and close every reachable state
-   with an implementation and evidence disposition or a justified exclusion.
+1. **Close Pichu.** Both recordings match through completion; they reach 31 of
+   Pichu's motion states, and the frontier is exhausted. Record targeted DTMs that
+   exercise the unrecorded moveset (ground attacks, smashes, side special, down
+   special continuation and self-hit, shield, ledge and wall cases, idle) and close
+   every reachable state with an implementation and evidence disposition or a
+   justified exclusion. Remaining port targets sit in the item runtime, game-mode
+   hooks, camera and effects.
 2. **Generic article conversion.** Replace per-article host converters with
    conversion driven by the original item structs, as action scripts already are.
    Mario's cape needs it next; most fighters' projectiles do too.
@@ -178,8 +181,8 @@ preserve the bounded acceptance evidence of the foundation work.
    Link/Young Link, Captain Falcon/Ganondorf, Marth/Roy).
 4. **Capture request provenance.** Audit that every capture request pins its inputs
    by hash, so refactors cannot invalidate stored requests.
-5. **Numeric debt.** Derive a per-site contraction record for functions where MWCC
-   leaves eligible sums unfused; add bit oracles for `PSMTXConcat`/`PSMTXMultVec`;
+5. **Numeric debt.** Extend the per-site contraction record to sites the trace cannot
+   discriminate (base pointers are untracked); add bit oracles for `PSMTXConcat`/`PSMTXMultVec`;
    model `PSVECMag`. The allowlist only shrinks.
 6. **Known per-fighter blockers.** Link, Young Link, Samus and Jigglypuff
    special-attribute structs contain host pointers and Sandbag's is undefined;

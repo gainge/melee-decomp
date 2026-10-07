@@ -117,11 +117,7 @@ def generate_projectile(root, out, append):
     append(collision, 'src/melee/lb/lbcollision.c',
            ('lbColl_80005EBC', 'lbColl_80006E58', 'lbColl_8000805C',
             'lbColl_80008688', 'lbColl_8000ACFC'))
-    collision_text = (root / 'src/melee/lb/lbcollision.c').read_text()
-    hit_sfx = re.search(r'int lbColl_803B9880\[\] = \{.*?\};',
-                        collision_text, re.S).group()
-    append(collision, 'src/melee/lb/lbcollision.c', ('lbColl_80005BB0',),
-           hit_sfx + '\n')
+    append(collision, 'src/melee/lb/lbcollision.c', ('lbColl_80005BB0',))
 
     # pl_800384DC records bonus attack/hit statistics and then sets a copied
     # fighter event flag. Keep the original unconditional flag write; omit

@@ -254,7 +254,9 @@ def verify(obj, function, sites):
                     pair[k] = site
                     return True
         return False
-    for s in range(len(sites)):
+    # Explicit fmaf/fma patches cite their original instruction; rule sites
+    # compete for the instructions those leave.
+    for s in sorted(range(len(sites)), key=lambda s: sites[s].get('rule_site', True)):
         augment(s, set())
     matched = {s: k for k, s in enumerate(pair) if s >= 0}
     statuses = []
@@ -276,5 +278,6 @@ def verify(obj, function, sites):
     detail = dict(sites=len(sites), instructions=len(instructions), two_product=two_product,
                   ambiguous=ambiguous, discriminated=sum(1 for s, st in zip(sites, statuses)
                                                          if s.get('alternative') is not None and st == 'verified'),
-                  contradicted=statuses.count('contradicted'), unmatched=statuses.count('unmatched'))
+                  contradicted=statuses.count('contradicted'), unmatched=statuses.count('unmatched'),
+                  fitting=[len(e) for e in edges])
     return statuses, detail

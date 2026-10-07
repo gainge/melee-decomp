@@ -266,15 +266,21 @@ def original_name(name, original):
     return name
 
 
-def total(name, body, by_name, original, obj, memo, stack=()):
+def total(name, body, by_name, original, obj, memo, stack=(), called=None):
     """Native profile of `body` plus the helpers MWCC inlined into it.
 
-    A helper is inlined when the original object has no symbol for it and it
-    comes from a header or from the same original unit.
+    A helper comes from a header or from the same original unit. By default it
+    is inlined when the original object has no symbol for it. With `called`
+    (the original function's call targets), a helper with an out-of-line symbol
+    also counts as inlined when the original function does not call it: MWCC
+    expanded it in place as well.
     """
     profile = Counter(native_profile(body))
     for helper, count in calls(body, by_name).items():
-        if original_name(helper, original) in original or helper == name or helper in stack:
+        if helper == name or helper in stack:
+            continue
+        helper_original = original_name(helper, original)
+        if helper_original in original and (called is None or helper_original in called):
             continue
         origin, helper_body = by_name[helper]
         if not origin.startswith(('src/', 'libs/')):
@@ -282,7 +288,7 @@ def total(name, body, by_name, original, obj, memo, stack=()):
         if origin.endswith('.c') and object_for(origin) != obj:
             continue
         if helper not in memo:
-            memo[helper] = total(helper, helper_body, by_name, original, obj, memo, stack + (name,))
+            memo[helper] = total(helper, helper_body, by_name, original, obj, memo, stack + (name,), called)
         for key, value in memo[helper].items():
             profile[key] += value * count
     return profile
@@ -314,11 +320,20 @@ def audit(groups, jobs=8, examined=None):
             seen.add((label, origin, name))
             if examined is not None:
                 examined.add((origin, name))
-            native = total(native_name, body, by_name, original, obj, {})
             expected = classify(original[name])
-            keys = {k for k in set(expected) | set(native) if k != 'paired_fused' and not k.startswith('info:')}
-            diff = {k: [expected.get(k, 0), native.get(k, 0)] for k in sorted(keys)
-                    if expected.get(k, 0) != native.get(k, 0)}
+
+            def differences(native):
+                keys = {k for k in set(expected) | set(native) if k != 'paired_fused' and not k.startswith('info:')}
+                return {k: [expected.get(k, 0), native.get(k, 0)] for k in sorted(keys)
+                        if expected.get(k, 0) != native.get(k, 0)}
+            diff = differences(total(native_name, body, by_name, original, obj, {}))
+            if diff:
+                # Textual calls include dead code MWCC removed, so expanding out-of-line
+                # helpers the original does not call is only an alternative explanation,
+                # accepted when it reproduces every original count.
+                called = {target for _, _, target in original[name] if target}
+                if not differences(total(native_name, body, by_name, original, obj, {}, called=called)):
+                    diff = {}
             if expected.get('paired_fused'):
                 diff['paired_fused'] = [expected['paired_fused'], None]
             checked['functions'] += 1
