@@ -184,9 +184,26 @@ input/state discrepancies, strict stop-before-next-tick behavior and cache fault
 
 Caches default to ignored `build/native-iteration-cache`; override with
 `--cache-root`. Reference decoding keys include evidence, request and decoder
-identities. Asset packages use converter/options and input-asset identities.
-Corrupt entries fail explicitly; use a fresh cache root to rebuild without deleting
-evidence. Build, preparation, reference loading, native execution/acknowledgment and
-comparison timings are separate. Reused references report zero capture cost;
-diagnostic captures carry their own elapsed runtime. No snapshot or throughput
-claim follows from these measurements.
+identities ([caches](README.md#caches)). Asset packages use converter/options and
+input-asset identities. Corrupt entries fail explicitly; use a fresh cache root to
+rebuild without deleting evidence. Build, preparation, reference loading, native
+execution/acknowledgment and comparison timings are separate. Reused references
+report zero capture cost; diagnostic captures carry their own elapsed runtime. No
+snapshot or throughput claim follows from these measurements.
+
+## Iteration cost
+
+Measured 2026-10-06 on a 16-core machine, current tree, warm caches unless noted.
+The native simulation itself is a small part: a full 842-tick reference executes
+in 0.15 s and compares in 0.04 s.
+
+| Step | Checkout on `/mnt/c` (9p) | Checkout on ext4 |
+|---|---|---|
+| `build_skeleton.py`, cold caches | 2 min 58 s | 29 s |
+| `build_skeleton.py`, warm caches, fresh out-root | 2 min 4 s | 8 s |
+| `validate_case.py run`, one full reference | 12 s | 2 s |
+| `gate.py`, both tiers, 70 runs | 4 min 9 s | 55 s |
+
+Before the content-keyed caches (2026-10-05) a build took 5 to 5.5 minutes on
+either filesystem, almost all of it libclang contraction passes serializing in a
+thread pool, and a full gate 9 minutes on `/mnt/c`.

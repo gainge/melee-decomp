@@ -2,8 +2,10 @@
 """Build the native Target Test executables from original engine and fighter code."""
 import argparse
 from concurrent.futures import ThreadPoolExecutor
+import functools
 import hashlib
 import json
+import os
 from pathlib import Path
 import re
 import shutil
@@ -31,6 +33,7 @@ LOCAL = [str((HERE / name).relative_to(ROOT)) for name in
          ('host.c', 'skeleton_services.c', 'wait_boundary.c', 'skeleton.c')]
 
 
+@functools.lru_cache(maxsize=None)
 def original_data_symbols():
     """Names defined only as data in the original objects, or None if unbuilt."""
     objects = sorted((ROOT / 'build/GALE01/obj').rglob('*.o'))
@@ -65,11 +68,11 @@ def main():
     cc = shutil.which(args.cc)
     if not cc:
         parser.error('compiler unavailable')
-    from iteration_cache import compiler_cache, source_ledger, digest
+    from iteration_cache import CACHE_ROOT, compiler_cache, source_ledger, digest
     initial_sources = source_ledger()
     initial_sources[cc]=digest(cc)
-    run = compiler_cache(run, cc)
     out = args.out.resolve()
+    run = compiler_cache(run, cc, out=out, cache_root=CACHE_ROOT)
     out.mkdir(parents=True, exist_ok=True)
     generated = out / 'sdk_math.c'
     sdk_sources = generate(ROOT, generated)
@@ -1602,21 +1605,28 @@ def main():
     # The Wait component skeleton runs its own typed Wait commands.
     command_units = [s for s in unit_sources if Path(s).name in ('whole_ftaction.c', 'whole_lbcommand.c')]
 
-    def compile_source(source):
+    def compile_command(source):
         obj = out / (Path(source).stem + '.o')
         local_flags = (['-DftAnim_8006EBA4=native_wait_animation_handoff',
                         '-DftAnim_8006EBE8=native_wait_animation_request']
                        if source.endswith('/ftwaitanim.c') else [])
         if source in unit_sources:
             local_flags += whole_units.CAST_ERRORS
-        command = fma_contraction.prepare([cc, *flags, *local_flags, '-c', str(source), '-o', str(obj)], out)
-        return source, obj, run(command)
+        return [cc, *flags, *local_flags, '-c', str(source), '-o', str(obj)]
 
     from build_commands import generate as generate_commands
     command_sources, _ = generate_commands(out)
     sources += command_sources + ['research/target-test/native/command_native.c']
 
-    with ThreadPoolExecutor(max_workers=4) as pool:
+    # Contraction verdicts come from worker processes (fma_contraction.prepare_all);
+    # the compiles themselves release the interpreter while gcc runs.
+    prepared = dict(zip(sources, fma_contraction.prepare_all([compile_command(s) for s in sources], out)))
+
+    def compile_source(source):
+        command = prepared[source]
+        return source, out / (Path(source).stem + '.o'), run(command)
+
+    with ThreadPoolExecutor(max_workers=os.cpu_count() or 4) as pool:
         compiled = list(pool.map(compile_source, sources))
     report = {'scope': 'original Target Test scene, fighter, physics and target gameplay',
               'revision': run(['git', 'rev-parse', 'HEAD'])['stdout'].strip(),

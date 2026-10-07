@@ -22,6 +22,8 @@ import json
 import os
 from pathlib import Path
 import re
+import hashlib
+import tempfile
 import subprocess
 import sys
 
@@ -437,15 +439,88 @@ def _contract(out, source, data, keys, unit=None):
     return str(target)
 
 
-def prepare(command, out, keys=None):
-    """The command, compiling contracted `.i` copies of sources with listed functions."""
+def _list_identity():
+    """Identity of the contraction rule and its evidence list."""
+    from iteration_cache import digest
+    parts = [digest(Path(__file__))]
+    if not os.environ.get('BTT_NO_FMA_CONTRACTION') and Path(LIST).is_file():
+        parts.append(digest(LIST))
+    return parts
+
+
+def _contract_cached(out, source, data, keys, cache_root):
+    """`_contract` with its verdict and rewritten copy cached by preprocessed content.
+
+    The preprocessed text with the build directory and checkout root replaced
+    by tokens identifies the unit, so the verdict is shared across build
+    directories and survives a checkout move. The stale-evidence check in
+    `_contract` depends only on that text and the list, so a hit needs no
+    re-parse.
+    """
+    import iteration_cache
+    normalized = iteration_cache.normalize_text(data.decode('utf-8', 'surrogateescape'), out.parent)
+    identity = iteration_cache.key([normalized, _list_identity()])
+    entry = Path(cache_root) / 'contraction' / identity
+    target = out / (Path(source).stem + '.i')
+    try:
+        manifest = json.loads((entry / 'manifest.json').read_text())
+        if manifest['identity'] == identity:
+            if not manifest['rewritten']:
+                return None
+            rewritten = (entry / 'unit.i').read_text(encoding='utf-8', errors='surrogateescape')
+            if hashlib.sha256(rewritten.encode('utf-8', 'surrogateescape')).hexdigest() == manifest['sha256']:
+                out.mkdir(parents=True, exist_ok=True)
+                target.write_bytes(iteration_cache.denormalize_text(rewritten, out.parent)
+                                   .encode('utf-8', 'surrogateescape'))
+                return str(target)
+    except (OSError, ValueError, KeyError):
+        pass
+    result = _contract(out, source, data, keys)
+    entry.parent.mkdir(parents=True, exist_ok=True)
+    with tempfile.TemporaryDirectory(dir=entry.parent) as tmp:
+        stage = Path(tmp) / 'entry'
+        stage.mkdir()
+        record = dict(identity=identity, rewritten=result is not None, source=str(source))
+        if result:
+            copy = iteration_cache.normalize_text(
+                Path(result).read_text(encoding='utf-8', errors='surrogateescape'), out.parent)
+            (stage / 'unit.i').write_text(copy, encoding='utf-8', errors='surrogateescape')
+            record['sha256'] = hashlib.sha256(copy.encode('utf-8', 'surrogateescape')).hexdigest()
+        (stage / 'manifest.json').write_text(json.dumps(record))
+        iteration_cache.publish(entry, stage)
+    return result
+
+
+def prepare(command, out, keys=None, cache_root=None):
+    """The command, compiling contracted `.i` copies of sources with listed functions.
+
+    Verdicts for the listed functions are cached under `cache_root` (default:
+    the iteration cache) unless explicit `keys` are supplied.
+    """
+    cacheable = keys is None
     keys = load() if keys is None else keys
+    if cache_root is None and cacheable:
+        from iteration_cache import CACHE_ROOT
+        cache_root = CACHE_ROOT
     result = list(command)
     for source in _sources(command):
-        target = _contract(Path(out) / 'contracted', source, preprocessed(command, source), keys)
+        data = preprocessed(command, source)
+        if cacheable:
+            target = _contract_cached(Path(out) / 'contracted', source, data, keys, cache_root)
+        else:
+            target = _contract(Path(out) / 'contracted', source, data, keys)
         if target:
             result[result.index(source)] = target
     return result
+
+
+def prepare_all(commands, out, jobs=None):
+    """`prepare` for many commands in worker processes; libclang parses serialize badly in threads."""
+    from concurrent.futures import ProcessPoolExecutor
+    from functools import partial
+    jobs = jobs or os.cpu_count() or 1
+    with ProcessPoolExecutor(min(jobs, max(1, len(commands)))) as pool:
+        return list(pool.map(partial(prepare, out=out), commands))
 
 
 # ---- derivation ---------------------------------------------------------------

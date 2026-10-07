@@ -4,7 +4,7 @@ import json
 from pathlib import Path
 import struct
 
-from dtm_intake import ROOT, artifact, load_request, require, sha, verify, write_bundle
+from dtm_intake import ROOT, artifact, canonical, load_request, require, sha, verify, write_bundle
 from validation_contracts import validate
 from retained_cases import core_fields
 from retained_target import reference_core, native_core
@@ -227,7 +227,7 @@ def build_case(request_path,capture_path,bounded_ticks=None):
     artifacts=request['artifacts']+[artifact('boundary_observations',capture_path),
         {'role':'game','path':str(Path('C:/Users/gaing/Desktop/Gaming/ISOs/Super Smash Bros. Melee (USA) (v1.02).iso')),'sha256':capture['game_sha256']},
         {'role':'dolphin','path':capture['stable_executable'],'sha256':capture['dolphin_sha256']},
-        {'role':'save','path':str(ROOT/'research/target-test/local/captures/route-aligned-02/User/GC/MemoryCardA.USA.raw'),'sha256':capture['initial_save_sha256']},
+        {'role':'save','path':canonical(ROOT/'research/target-test/local/captures/route-aligned-02/User/GC/MemoryCardA.USA.raw'),'sha256':capture['initial_save_sha256']},
         artifact('configuration',folder/'initial-config/Dolphin.ini')]
     limits=['Native gameplay support is independent of reference qualification.',
             'Core, floor summaries and entity inventory/state observed per tick; detailed contacts/joints remain unqualified.']

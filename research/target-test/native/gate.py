@@ -158,8 +158,8 @@ def main():
     parser.add_argument('--out-root', type=Path, default=ROOT / 'build',
                         help='builds go to <out-root>/native-gate[-sanitize]; '
                              'reports to <out-root>/native-gate-runs/<timestamp>/')
-    parser.add_argument('--jobs', type=int, default=min(8, os.cpu_count() or 1),
-                        help='parallel tests (default min(8, cpus))')
+    parser.add_argument('--jobs', type=int, default=os.cpu_count() or 1,
+                        help='parallel tests (default: cpu count)')
     parser.add_argument('--no-sanitize', action='store_true', help='skip the sanitized tier')
     parser.add_argument('--cc', default='gcc')
     args = parser.parse_args()

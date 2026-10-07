@@ -1,4 +1,6 @@
 """Execute a qualified cold-boot case with raw controller transport."""
+import copy
+import functools
 import json
 import errno
 import os
@@ -6,15 +8,43 @@ from pathlib import Path
 import re
 import struct
 
-from dtm_intake import ROOT, artifact, require, verify
+from dtm_intake import ROOT, artifact, canonical, locate, require, verify
 from dtm_reference import build_case, IncompleteReference
 from runtime_backend import package_recipes
 from validation_contracts import validate
 
+HERE = Path(__file__).resolve().parent
+MODULE_DIRS = (HERE, ROOT/'research/target-test/scripts', ROOT/'research/target-test/reference')
+_IMPORT = re.compile(r'^(?:from\s+(\w+)\s+import|import\s+(\w+))', re.M)
+
 
 def artifact_path(path):
-    match=re.match(r'^([A-Za-z]):[\\/](.*)',path)
-    return Path('/mnt/'+match[1].lower()+'/'+match[2].replace('\\','/')) if match else Path(path)
+    return locate(path)
+
+
+@functools.lru_cache(maxsize=None)
+def module_closure(names):
+    """Local modules the named modules import, transitively: the code that decodes a reference."""
+    seen, queue = {}, list(names)
+    while queue:
+        name = queue.pop()
+        if name in seen:
+            continue
+        found = next((d/(name+'.py') for d in MODULE_DIRS if (d/(name+'.py')).is_file()), None)
+        if found is None:
+            continue
+        seen[name] = found
+        queue.extend(a or b for a, b in _IMPORT.findall(found.read_text()))
+    return sorted(seen.values())
+
+
+def normalized_paths(case):
+    """The case with every artifact path in canonical form, for location-independent comparison."""
+    case = copy.deepcopy(case)
+    for entries in (case['artifacts'], case['origin']['artifacts']):
+        for entry in entries:
+            entry['path'] = canonical(entry['path'])
+    return case
 
 
 def load_case_file(path, cache_root=None, cache_info=None):
@@ -22,25 +52,24 @@ def load_case_file(path, cache_root=None, cache_info=None):
     case=validate(json.loads(path.read_text()))
     require(case['schema']=='btt.case.v2','external cases require the cold-boot v2 contract')
     capture=next(a for a in case['artifacts'] if a['role']=='boundary_observations')
-    capture_path=artifact_path(capture['path'])
+    capture_path=locate(capture['path'])
     clip=case['endpoint']['tick'] if case['id'].endswith('-through-'+str(case['endpoint']['tick'])) else None
-    from iteration_cache import key, ledger, digest
+    from iteration_cache import key, ledger, digest, portable
     request_path=capture_path.parent/'capture-request.json'
     dependencies=[path, request_path, capture_path, path.parent/'reference-core.json',
                   ROOT/'research/target-test/scripts/launch-probes.json']
     def evidence_path(entry):
-        return verify(entry) if entry['role'] in ('definitions', 'clock_recipe') else artifact_path(entry['path'])
+        return verify(entry) if entry['role'] in ('definitions', 'clock_recipe') else locate(entry['path'])
     dependencies += [evidence_path(a) for a in case['artifacts']]
     dependencies += [capture_path.parent/name for name in
                      ('input.dtm','executed-runner.ps1','executed-support.ps1','executed-observer.cs')]
-    dependencies += [*Path(__file__).parent.glob('*.py'),
-                     * (ROOT/'research/target-test/scripts').glob('*.py'),
-                     * (ROOT/'research/target-test/reference').glob('*.py')]
+    # The decoded reference depends on the decoder's code, not on every script in the tree.
+    dependencies += module_closure(('dtm_native', 'dtm_reference'))
     if not (path.parent/'reference-core.json').is_file():
         raise IncompleteReference('reference-core.json is missing')
     identity=ledger(dependencies)
     for entry in case['artifacts']:
-        require(identity[str(evidence_path(entry).resolve())]==entry['sha256'],
+        require(identity[portable(evidence_path(entry))]==entry['sha256'],
                 'artifact hash mismatch: '+entry['role'])
     directory=Path(cache_root or ROOT/'build/native-iteration-cache')/'references'/key(identity)
     if cache_info is not None: cache_info['reference']=directory.exists()
@@ -52,7 +81,7 @@ def load_case_file(path, cache_root=None, cache_info=None):
         cached=json.loads(payload.read_text())
         return validate(cached['case']),validate(cached['reference'])
     expected,reference=build_case(request_path,capture_path,clip)
-    require(case==expected,'case differs from qualified capture/request; prepare a new explicit case')
+    require(normalized_paths(case)==normalized_paths(expected),'case differs from qualified capture/request; prepare a new explicit case')
     reference_path=path.parent/'reference-core.json'
     if not reference_path.is_file():
         raise IncompleteReference('reference-core.json is missing')

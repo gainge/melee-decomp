@@ -3,7 +3,9 @@ from __future__ import annotations
 
 import hashlib
 import json
+import os
 from pathlib import Path
+import re
 import struct
 import sys
 import tempfile
@@ -38,13 +40,44 @@ def file_sha(path):
     return digest.hexdigest()
 
 
+def canonical(path):
+    """Location-independent form of an artifact path.
+
+    Files inside the checkout, including those recorded by an earlier checkout
+    at another location (any path containing `research/target-test/`), are keyed
+    repository-relative; Windows drive paths map to their WSL mount; anything
+    else keeps its absolute path. Recorded hashes still decide whether the
+    file a key names is the artifact.
+    """
+    text = str(path)
+    match = re.match(r'^([A-Za-z]):[\\/](.*)', text)
+    if match:
+        text = '/mnt/' + match[1].lower() + '/' + match[2].replace('\\', '/')
+    marker = text.replace('\\', '/').find('research/target-test/')
+    candidate = Path(text)
+    for root in (ROOT, ROOT.resolve()):
+        for form in (Path(os.path.abspath(text)), candidate.resolve() if candidate.exists() else candidate):
+            try:
+                return form.relative_to(root).as_posix()
+            except ValueError:
+                continue
+    if marker >= 0:
+        return text[marker:]
+    return str(Path(os.path.abspath(text)))
+
+
+def locate(path):
+    """The file a recorded artifact path names in this checkout."""
+    key = canonical(path)
+    return Path(key) if os.path.isabs(key) else ROOT / key
+
+
 def artifact(role, path):
-    path = Path(path).resolve()
-    return {'role': role, 'path': str(path), 'sha256': file_sha(path)}
+    return {'role': role, 'path': canonical(path), 'sha256': file_sha(locate(path))}
 
 
 def verify(entry):
-    path = Path(entry['path'])
+    path = locate(entry['path'])
     # Capture recipes are immutable by content, not by the current checkout.
     # Archive only bytes matching the recorded hash. Native definition edits
     # must not force another Dolphin capture of unchanged observed gameplay.
@@ -159,7 +192,7 @@ def prepare(provenance, output, expected_time=None, bounded_ticks=None,
                              artifact('clock_recipe', SCRIPTS/'inject_clock.py')]
     for entry in request['artifacts']:
         if entry['role'] in ('definitions', 'clock_recipe'):
-            entry['path'] = str(verify(entry))
+            entry['path'] = canonical(verify(entry))
     write_bundle(output, {'capture-request.json': request, 'movie.json': decoded})
     return request
 
@@ -185,12 +218,12 @@ def load_request(path):
         require(request['expected_setup']==setup_for(request['character']), 'incompatible expected setup')
     else:
         require(request['character']=='pichu', 'legacy capture request only qualified Pichu')
-    data=Path(roles['movie']['path']).read_bytes()
+    data=locate(roles['movie']['path']).read_bytes()
     decoded=decode(data,request['limits']['max_records'])
     require(request['movie']=={k:v for k,v in decoded.items() if k!='records'}, 'request movie metadata differs from bytes')
-    boot=Path(roles['boot_movie']['path']).read_bytes()
+    boot=locate(roles['boot_movie']['path']).read_bytes()
     character,info,prefix=recording.validate(data,boot)
-    provenance=json.loads(Path(roles['provenance']['path']).read_text())
+    provenance=json.loads(locate(roles['provenance']['path']).read_text())
     require(character==request['character'] and request['id']==f"{character}-{provenance['name']}" and
             provenance['clock']==info['clock'] and provenance['boot_prefix_polls']==prefix and
             provenance['recording']['sha256']==sha(data) and provenance['boot_sha256']==sha(boot),

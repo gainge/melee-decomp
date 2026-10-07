@@ -24,8 +24,48 @@ the ignored `research/target-test/local/extracted/files`
 `gate.py` builds `<out-root>/native-gate` and `native-gate-sanitize` (ASan/UBSan)
 from the current tree with `build_skeleton.py`, then runs every test on both builds
 and compares their outputs where a test supports it. Reports go to
-`<out-root>/native-gate-runs/<timestamp>/`. A full run is 70 tests and takes about
-nine minutes, mostly in the full-reference cases and the numeric audit.
+`<out-root>/native-gate-runs/<timestamp>/`. A full run is 70 tests. Timings
+measured 2026-10-06 are in [divergence-loop.md](divergence-loop.md#iteration-cost);
+the checkout's filesystem dominates them (see
+[running from the WSL mount](#running-from-the-wsl-mount)).
+
+### Caches
+
+Everything a build or comparison derives from the tree is cached under ignored
+`build/native-iteration-cache` ([`iteration_cache.py`](iteration_cache.py)), keyed
+by content so a fresh out-root per iteration costs nothing it has already paid for:
+
+- **Digests** (`digests.json`): a file's SHA-256 is memoized by size and
+  modification time, the trust a build system places in a file. Set
+  `BTT_NO_DIGEST_CACHE=1` to hash every file on every use, for an audit.
+- **Contraction verdicts** (`contraction/`): `fma_contraction.prepare` keys each
+  unit by its preprocessed text (build directory and checkout root replaced by
+  tokens) plus the rule and evidence-list identity, and stores whether it is
+  rewritten and the rewritten copy. A hit needs no libclang parse. Misses run in
+  worker processes (`prepare_all`); libclang parses serialize badly in threads.
+- **Objects** (`objects/`): each successful compile is stored by its command
+  (build directory and checkout root normalized) and reused when every recorded
+  input, depfile headers included, still has the same digest. Generated inputs
+  are identified by their location-independent text. Object code is identical
+  across build directories; only debug line-table strings name the directory.
+- **Asset packages and decoded references** (`assets/`, `references/`), as before.
+  A reference's identity covers the decoder's import closure
+  (`dtm_native.module_closure`), not every script in the tree.
+
+Ledger keys are repository-relative for files inside the checkout, so build
+reports, cache manifests and case artifacts survive moving the checkout.
+Corrupt entries fail explicitly; use `--cache-root` or a fresh cache root to
+rebuild without deleting evidence. Entries are never pruned automatically.
+
+### Running from the WSL mount
+
+A checkout under `/mnt/c` is served by 9p, where each file open or stat costs
+milliseconds; hashing 2,300 sources takes 29 s there and 0.13 s on ext4. The
+caches above remove most repeated hashing, but every per-file stat, header read
+and object write still pays the mount's latency. Keep the checkout, its `.venv`
+and `build/` on the Linux filesystem; `research/target-test/local` may stay on
+the Windows side (Dolphin writes there) behind a symlink, since artifact paths
+are canonicalized (`dtm_intake.canonical`).
 
 The gate covers:
 

@@ -64,6 +64,17 @@ def float_words(struct, headers):
 
 
 @lru_cache(maxsize=None)
+def _kind_sources():
+    """Every fighter-kind source, read once: the survey resolves all 33 kinds."""
+    return tuple((path, path.read_text()) for path in sorted((ROOT / 'src/melee/ft/kinds').rglob('*.c')))
+
+
+@lru_cache(maxsize=None)
+def _ft_headers():
+    return tuple((path, path.read_text()) for path in sorted((ROOT / 'src/melee/ft').rglob('*.h')))
+
+
+@lru_cache(maxsize=None)
 def special_struct(kind):
     """The special-attribute type and its fighter directory for a fighter kind.
 
@@ -76,8 +87,7 @@ def special_struct(kind):
     name = _original_row(ftdata, 'HSD_GObjEvent ftKindCalcIndiviParamTable[Ft_Kind_Max] = {', kind)
     for _ in range(4):
         body = directory = None
-        for path in sorted((ROOT / 'src/melee/ft/kinds').rglob('*.c')):
-            text = path.read_text()
+        for path, text in _kind_sources():
             if re.search(rf'^void {name}\(', text, re.M):
                 body, _ = definition(text, name)
                 directory = path.parent.name
@@ -97,8 +107,8 @@ def special_struct(kind):
 def declaring_header(struct):
     """The src/melee/ft header that completes `struct` (its closing typedef name)."""
     pattern = re.compile(rf'}}\s*{re.escape(struct)}\s*;|^struct\s+{re.escape(struct)}\s*{{', re.M)
-    for path in sorted((ROOT / 'src/melee/ft').rglob('*.h')):
-        if pattern.search(path.read_text()):
+    for path, text in _ft_headers():
+        if pattern.search(text):
             return str(path.relative_to(ROOT / 'src'))
     raise ValueError(f'no header defines {struct}')
 

@@ -194,6 +194,67 @@ for tick in (1,2):
                 run=subprocess.run([command[command.index('-o')+1]],capture_output=True,text=True,env=dict(os.environ,ASAN_OPTIONS='detect_leaks=0'))
                 self.assertEqual(run.returncode,0,run.stderr)
 
+    def test_digest_memo_follows_content(self):
+        import os,time
+        from iteration_cache import digest
+        with tempfile.TemporaryDirectory() as tmp:
+            path=Path(tmp)/'file';path.write_bytes(b'one')
+            first=digest(path)
+            self.assertEqual(digest(path),first)
+            time.sleep(0.01);path.write_bytes(b'two')
+            self.assertNotEqual(digest(path),first)
+            # Same size and content as the first version: the digest is the first one again.
+            time.sleep(0.01);path.write_bytes(b'one')
+            self.assertEqual(digest(path),first)
+            with patch.dict(os.environ,{'BTT_NO_DIGEST_CACHE':'1'}):
+                self.assertEqual(digest(path),first)
+
+    def test_portable_ledger_keys_and_canonical_artifact_paths(self):
+        from dtm_intake import ROOT,canonical,locate
+        from iteration_cache import absolute,portable
+        inside=ROOT/'research/target-test/native/iteration_cache.py'
+        self.assertEqual(portable(inside),'research/target-test/native/iteration_cache.py')
+        self.assertEqual(absolute(portable(inside)),inside)
+        self.assertTrue(Path(portable('/tmp')).is_absolute())
+        moved='/elsewhere/checkout/research/target-test/local/recordings/run/input.dtm'
+        self.assertEqual(canonical(moved),'research/target-test/local/recordings/run/input.dtm')
+        self.assertEqual(locate(moved),ROOT/'research/target-test/local/recordings/run/input.dtm')
+        self.assertEqual(canonical(r'C:\Users\x\melee-decomp\research\target-test\local\a.dtm'),
+                         'research/target-test/local/a.dtm')
+        self.assertEqual(canonical('C:/Users/x/game.iso'),'/mnt/c/Users/x/game.iso')
+        self.assertEqual(canonical(str(inside)),portable(inside))
+
+    def test_shared_object_store_reuses_objects_across_build_directories(self):
+        import shutil
+        from build import run
+        compiler=shutil.which('gcc')
+        with tempfile.TemporaryDirectory() as tmp:
+            root=Path(tmp);source=root/'unit.c';source.write_text('int value(void){return 1;}\n')
+            results=[]
+            for name in ('a','b'):
+                out=root/name;out.mkdir()
+                command=[compiler,'-O2','-c',str(source),'-o',str(out/'unit.o')]
+                results.append(compiler_cache(run,compiler,out=out,cache_root=root/'cache')(command))
+            self.assertFalse(results[0]['cache_hit'])
+            self.assertTrue(results[1]['cache_hit'])
+            self.assertEqual((root/'a/unit.o').read_bytes(),(root/'b/unit.o').read_bytes())
+            source.write_text('int value(void){return 2;}\n')
+            self.assertFalse(compiler_cache(run,compiler,out=root/'b',cache_root=root/'cache')(command)['cache_hit'])
+
+    def test_contraction_verdict_cache_skips_reparse(self):
+        import fma_contraction
+        with tempfile.TemporaryDirectory() as tmp:
+            root=Path(tmp)
+            for name in ('a','b'):
+                out=root/name
+                command,=compile_commands(out,False)
+                # compile_commands already prepared once; prepare again under a private cache root.
+                raw=[arg if not arg.endswith('.i') else str(out/'rotation.c') for arg in command]
+                fma_contraction.prepare(raw,out,cache_root=root/'cache')
+                with patch.object(fma_contraction,'Unit',side_effect=AssertionError('reparsed a cached unit')):
+                    again=fma_contraction.prepare(raw,out,cache_root=root/'cache')
+                self.assertEqual([Path(a).name for a in again],[Path(a).name for a in command])
+
     def test_concurrent_cache_publication(self):
         import threading
         from concurrent.futures import ThreadPoolExecutor
