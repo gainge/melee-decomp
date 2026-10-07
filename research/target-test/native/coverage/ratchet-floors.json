@@ -117,36 +117,34 @@
         "tick": 875,
         "outcome": 6
       },
-      "floor": 175,
+      "floor": 875,
       "stop": {
-        "category": "unsupported_native_path",
-        "tick": 176,
-        "symbol": "it_802B2560",
-        "message": "unsupported scene service: it_802B2560",
+        "category": "matched_terminal",
+        "tick": null,
+        "symbol": null,
+        "message": null,
         "action": null
       },
       "measured_build": [
         {
           "sanitized": false,
           "tree": {
-            "revision": "417fcb330162194dcca25d672194281792024a80",
+            "revision": "0909bfef6b6afc82b8f669fb4f00a3ebbf4672e3",
             "dirty": true,
-            "diff_sha256": "6a03e13b129d083965efe5d58eede2f8c0e5b2758c37896da983bf4f003b051f",
+            "diff_sha256": "0b6f3c8df4384da59285d88454bbe4285df2e5e79b9d3f2a2aa0a2f3384ac327",
             "untracked_sources": [
-              "research/target-test/native/build_identity.py",
-              "research/target-test/native/whole_units.py"
+              "research/target-test/native/article_generic.c"
             ]
           }
         },
         {
           "sanitized": true,
           "tree": {
-            "revision": "417fcb330162194dcca25d672194281792024a80",
+            "revision": "0909bfef6b6afc82b8f669fb4f00a3ebbf4672e3",
             "dirty": true,
-            "diff_sha256": "6a03e13b129d083965efe5d58eede2f8c0e5b2758c37896da983bf4f003b051f",
+            "diff_sha256": "0b6f3c8df4384da59285d88454bbe4285df2e5e79b9d3f2a2aa0a2f3384ac327",
             "untracked_sources": [
-              "research/target-test/native/build_identity.py",
-              "research/target-test/native/whole_units.py"
+              "research/target-test/native/article_generic.c"
             ]
           }
         }

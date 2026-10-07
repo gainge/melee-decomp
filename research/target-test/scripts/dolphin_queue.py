@@ -37,7 +37,8 @@ def now() -> str:
 
 
 def read_json(path: Path) -> dict:
-    return json.loads(path.read_text(encoding="utf-8"))
+    # Windows PowerShell writes launcher records with a UTF-8 byte order mark.
+    return json.loads(path.read_text(encoding="utf-8-sig"))
 
 
 def write_json(path: Path, data: dict) -> None:

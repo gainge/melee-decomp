@@ -95,7 +95,8 @@ def main():
         targets={};offset=sub
         for _ in range(2):
             source,length=struct.unpack_from('<2I',payload,offset);targets[source]=offset+8;offset+=8+length
-        for label,value in [('texture_index',0xa2080801),('texture_frame',0xa2000803)]:
+        # Any frame operand is valid: ftAnim_800704F0 only sets a display texture frame.
+        for label,value in [('texture_index',0xa2080801)]:
             damaged=bytearray(payload)
             for source,offset in targets.items():
                 struct.pack_into('>I',damaged,offset,value);struct.pack_into('>I',damaged,pcbody+source,value)

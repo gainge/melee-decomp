@@ -24,6 +24,8 @@ void native_projectile_animation(HSD_GObj*, s32, Item_StateChangeFlags);
 void native_projectile_linked_animation(HSD_GObj*, s32, Item_StateChangeFlags);
 void native_thunder_animation(HSD_GObj*, s32, Item_StateChangeFlags);
 void native_mario_animation(HSD_GObj*, s32, Item_StateChangeFlags);
+HSD_GObj* native_generic_spawn(SpawnItem*);
+void native_generic_animation(HSD_GObj*, s32, Item_StateChangeFlags);
 void native_projectile_emit(void);
 void native_projectile_collision_record(int kind, void* source,
                                         HitCapsule* hit, Item* target,

@@ -174,8 +174,7 @@ void __wrap_ftAnim_800704F0(Fighter_GObj* gobj, int index, float frame)
     Fighter* fp = GET_FIGHTER(gobj);
     if ((!native_integrated_course && fp != binding) || fp->kind != native_setup.fighter ||
         fp->tobj_list.n_costume_tobjs != (native_integrated_course?2:0) ||
-        (index != 0 && index != 1) ||
-        (frame != 0.f && frame != 1.f && frame != 2.f))
+        (index != 0 && index != 1) || !(frame >= 0.f) || !isfinite(frame))
         native_fail("unsupported Wait texture animation output");
     /* In ftdata.c only Kirby's ftData_UnkCallbackPairs0 row has callbacks;
      * a fighter that needs them must port them here. All omitted TObj playback

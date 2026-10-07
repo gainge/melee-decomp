@@ -85,7 +85,7 @@ def main():
     spline_body,spline_line=hermite_body((ROOT/'src/sysdolphin/baselib/spline.c').read_text())
     numeric_spline.write_text('#include <math.h>\n#include <sysdolphin/baselib/spline.h>\n'+f'#line {spline_line} "src/sysdolphin/baselib/spline.c"\n'+spline_body+'\n')
     original_spline=out/'original_spline.c'
-    original_spline.write_text((ROOT/'src/sysdolphin/baselib/spline.c').read_text().replace('#include \"spline.h\"','#include <sysdolphin/baselib/spline.h>').replace('f32 splGetHelmite(', 'f32 native_unused_splGetHelmite(',1))
+    original_spline.write_text('#line 1 "src/sysdolphin/baselib/spline.c"\n'+(ROOT/'src/sysdolphin/baselib/spline.c').read_text().replace('#include \"spline.h\"','#include <sysdolphin/baselib/spline.h>').replace('f32 splGetHelmite(', 'f32 native_unused_splGetHelmite(',1))
     numeric_mtx=out/'numeric_mtx.c'
     numeric_mtx.write_text('#include <dolphin/types.h>\nf32 native_msl_sinf(f32),native_msl_cosf(f32);\n#define sinf native_msl_sinf\n#define cosf native_msl_cosf\n#line 1 \"src/sysdolphin/baselib/mtx.c\"\n'+preserve_srt_fma((ROOT/'src/sysdolphin/baselib/mtx.c').read_text()).replace('#include "mtx.h"','#include <sysdolphin/baselib/mtx.h>').replace('#include "debug.h"','#include <sysdolphin/baselib/debug.h>').replace('#include "quatlib.h"','#include <sysdolphin/baselib/quatlib.h>'))
     sdk_sources += ['src/MSL/trigf.c','src/MSL/math_data.c','src/sysdolphin/baselib/spline.c','research/target-test/native/numeric_math.py']

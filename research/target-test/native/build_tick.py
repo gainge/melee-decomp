@@ -199,6 +199,16 @@ void native_integrated_tick_run(unsigned samples){
     if fall.read_text().count(angle_xy)!=1:raise ValueError('original lbVector_AngleXY dot product changed')
     fall.write_text(fall.read_text().replace(angle_xy,'float cosine = fmaf(a->x, b->x, a->y * b->y) / lena_lenb;'))
     append(fall,'src/melee/lb/lb_020A.c',('fn_80020AEC','lbBgFlash_80020E38','fn_8002113C','calc_acos','sqrtf_store','lbBgFlash_80021410'))
+    # fn_8002113C's Euler branch copies the 16-byte rotate quaternion through a
+    # 12-byte Vec3 local. In the original frame (DOL 8002113C) rot is sp+0x70
+    # and result is sp+0x7C, so the write-back takes w from result[0][0].
+    euler=('        HSD_JObjGetRotation(jobj, (Quaternion*) &rot);\n',
+           '        HSD_JObjSetRotation(jobj, (Quaternion*) &rot);\n')
+    text=fall.read_text()
+    if any(text.count(line)!=1 for line in euler):raise ValueError('original fn_8002113C Euler rotation copy changed')
+    text=text.replace(euler[0],'        rot = (Vec3) {jobj->rotate.x, jobj->rotate.y, jobj->rotate.z};\n')
+    text=text.replace(euler[1],'        HSD_JObjSetRotation(jobj, &(Quaternion) {rot.x, rot.y, rot.z, result[0][0]});\n')
+    fall.write_text(text)
     append(out/'stage_wind.c','src/melee/lb/lb_00F9.c',('lb_800115F4',),'static struct lb_80011A50_t* lb_804D63B0;\nstatic struct lb_80011A50_t* lb_804D63AC;\nstatic int lb_804D63B4;\n')
     append(out/'stage_wait_collision.c','src/melee/ft/ft_0819.c',('ft_800819A8','inlineA0','ft_80081A00'))
     append(out/'stage_wait_collision.c','src/melee/ft/ft_081B.c',('ft_80083090_inline','ft_800831CC'))

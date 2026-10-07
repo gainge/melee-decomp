@@ -122,6 +122,10 @@ UNITS = [
     'src/melee/lb/lb_00F9.c',
     'src/melee/lb/lbcollision.c',
     'src/melee/lb/lb_00CE.c',
+    # Joint/animation helpers; Mario's cape attaches through lb_8000C2F8.
+    'src/melee/lb/lb_00B0.c',
+    # Item accessors shared by the supported articles (Mario's cape).
+    'src/melee/it/it_26B1.c',
     # Registered fighters' own units (definitions.FIGHTER_RUNTIME).
     *(unit for runtime in FIGHTER_RUNTIME.values() for unit in runtime.units),
     # Joint constraints: attached effect models follow their joints.

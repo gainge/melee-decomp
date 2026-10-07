@@ -32,8 +32,11 @@ A new fighter needs data and its own code, not edits to shared code:
   `ftPikachu` for Pichu or `ftMario` for Dr. Mario) whole, registering any 64-bit
   host patches in `whole_units.PATCHES`. Its `ftdata.c` rows then dispatch
   automatically.
-- **Articles:** one module per supported article (converter, spawn hook and
-  `Item_80268E5C` validator), plus a `module:function` builder only for
+- **Articles:** prefer the `generic` converter with the `native_generic_spawn` and
+  `native_generic_animation` hooks (`article_generic.c`), which decode the original
+  `Article` structs and item scripts; it admits item units that never read their
+  special attributes. Otherwise write one module per article (converter, spawn hook
+  and `Item_80268E5C` validator), plus a `module:function` builder only for
   article-specific closures, as `build_thunder.py` does for Thunder.
 - **Attributes:** the special-attribute struct is the one the kind's original
   `ftKindCalcIndiviParamTable` callback copies (`attribute_layout.py`); it must be

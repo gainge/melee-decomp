@@ -1,0 +1,276 @@
+/* Fighter articles converted from the original Article structs (it/types.h).
+ *
+ * The archive holds relocated big-endian 32-bit records; this builds the
+ * typed 64-bit host records the original item runtime reads. Every pointer is
+ * bounds-checked and every reached record is decoded generically: common
+ * attributes, hurt bones, per-state animation joints and item scripts, and
+ * the model's joint tree with its bind matrices. DObj, material and shape
+ * animation descriptors are display output and are dropped. Fields no
+ * supported article has exercised (dynamics, joint particles/splines/
+ * instances, reference-object chains) fail explicitly.
+ *
+ * Special attributes are item-specific. build_projectile.py admits a generic
+ * article only when its item unit never reads them, and the converter keeps
+ * the raw archive pointer, as an unconverted article does. */
+#include "host.h"
+#include "package.h"
+#include "native_fighter.h"
+#include "projectile_native.h"
+#include "runtime_setup.h"
+#include <stdint.h>
+#include <stdlib.h>
+#include <string.h>
+#include <melee/ft/fighter.h>
+#include <melee/ft/ftlib.h>
+#include <melee/it/item.h>
+#include <melee/it/types.h>
+#include <sysdolphin/baselib/aobj.h>
+#include <sysdolphin/baselib/fobj.h>
+#include <sysdolphin/baselib/jobj.h>
+
+CmdUnion* native_item_script_decode(const uint8_t*, uint32_t, uint32_t);
+
+enum { ARTICLE_LIMIT = 8, JOINT_LIMIT = 128, TRACK_LIMIT = 1024 };
+
+typedef struct {
+    const u8* body;
+    u32 size;
+    unsigned joints, anims, aobjs, tracks;
+} Reader;
+
+static u32 be32(const u8* p) { return (u32) p[0] << 24 | (u32) p[1] << 16 | (u32) p[2] << 8 | p[3]; }
+
+static const u8* span(Reader* r, u32 offset, u32 length)
+{
+    if (offset % 4 || offset > r->size || length > r->size - offset)
+        native_fail("generic article record outside archive");
+    return r->body + offset;
+}
+
+static u32 word(Reader* r, u32 offset) { return be32(span(r, offset, 4)); }
+
+static float scalar(Reader* r, u32 offset)
+{
+    u32 bits = word(r, offset);
+    float value;
+    memcpy(&value, &bits, 4);
+    if (!isfinite(value)) native_fail("nonfinite generic article scalar");
+    return value;
+}
+
+static void* host_alloc(size_t count, size_t size)
+{
+    void* p = calloc(count, size);
+    if (!p) native_fail("generic article allocation failed");
+    return p;
+}
+
+/* Float words of ItemAttr from x4 through x60_scale; x8 is an integer. */
+static ItemAttr* convert_attr(Reader* r, u32 offset)
+{
+    const u8* raw = span(r, offset, sizeof(ItemAttr));
+    _Static_assert(sizeof(ItemAttr) == 0x84, "ItemAttr layout changed");
+    ItemAttr* attr = host_alloc(1, sizeof(*attr));
+    for (unsigned i = 4; i < sizeof(*attr); i += 4) {
+        u32 bits = be32(raw + i);
+        memcpy((u8*) attr + i, &bits, 4);
+        if (i != 8 && i <= 0x60) scalar(r, offset + i);
+    }
+    attr->x0_is_heavy = raw[0] >> 7;
+    attr->x0_78 = (raw[0] >> 3) & 15;
+    attr->x0_hold_kind = raw[0] & 7;
+    attr->x1_1 = raw[1] >> 6;
+    attr->x1_3 = (raw[1] >> 5) & 1;
+    attr->x1_4 = (raw[1] >> 4) & 1;
+    attr->x1_5 = (raw[1] >> 3) & 1;
+    attr->x1_67_cam_kind = (raw[1] >> 1) & 3;
+    attr->x1_8 = raw[1] & 1;
+    attr->x3 = raw[2];
+    if (raw[3]) native_fail("generic article attribute padding changed");
+    return attr;
+}
+
+static ItHurtBoneList* convert_hurtbones(Reader* r, u32 offset)
+{
+    if (!offset) return NULL;
+    s32 count = (s32) word(r, offset);
+    u32 descs = word(r, offset + 4);
+    if (count <= 0 || count > 4 || !descs) native_fail("unsupported generic article hurt-bone list");
+    ItHurtBoneList* list = host_alloc(1, sizeof(*list));
+    list->count = count;
+    list->descs = host_alloc(count, sizeof(*list->descs));
+    for (s32 i = 0; i < count; ++i) {
+        u32 at = descs + 32 * i;
+        ItHurtBoneDesc* d = &list->descs[i];
+        span(r, at, 32);
+        d->bone_id = (s32) word(r, at);
+        d->a_offset = (Vec3) {scalar(r, at + 4), scalar(r, at + 8), scalar(r, at + 12)};
+        d->b_offset = (Vec3) {scalar(r, at + 16), scalar(r, at + 20), scalar(r, at + 24)};
+        d->scale = scalar(r, at + 28);
+    }
+    return list;
+}
+
+static HSD_FObjDesc* convert_tracks(Reader* r, u32 offset)
+{
+    HSD_FObjDesc *head = NULL, **tail = &head;
+    while (offset) {
+        if (++r->tracks > TRACK_LIMIT) native_fail("generic article track count overflow");
+        const u8* raw = span(r, offset, 20);
+        HSD_FObjDesc* f = host_alloc(1, sizeof(*f));
+        f->length = be32(raw + 4);
+        f->startframe = scalar(r, offset + 8);
+        f->type = raw[12];
+        f->frac_value = raw[13];
+        f->frac_slope = raw[14];
+        u32 stream = be32(raw + 16);
+        if (!f->length || !stream || stream > r->size || f->length > r->size - stream)
+            native_fail("generic article animation track outside archive");
+        validate_stream(r->body + stream, f->length, f->frac_value, f->frac_slope);
+        f->ad = (u8*) r->body + stream;
+        *tail = f;
+        tail = &f->next;
+        offset = be32(raw);
+    }
+    return head;
+}
+
+static HSD_AnimJoint* convert_anim(Reader* r, u32 offset, unsigned depth)
+{
+    if (!offset) return NULL;
+    if (depth > JOINT_LIMIT || ++r->anims > ARTICLE_LIMIT * JOINT_LIMIT)
+        native_fail("generic article animation tree too large");
+    const u8* raw = span(r, offset, 20);
+    if (be32(raw + 12)) native_fail("unsupported generic article reference-object animation");
+    HSD_AnimJoint* anim = host_alloc(1, sizeof(*anim));
+    anim->flags = be32(raw + 16);
+    u32 aobj = be32(raw + 8);
+    if (aobj) {
+        const u8* a = span(r, aobj, 16);
+        if (be32(a + 12)) native_fail("unsupported generic article AObj object binding");
+        HSD_AObjDesc* desc = host_alloc(1, sizeof(*desc));
+        desc->flags = be32(a);
+        desc->end_frame = scalar(r, aobj + 4);
+        desc->fobjdesc = convert_tracks(r, be32(a + 8));
+        anim->aobjdesc = desc;
+    }
+    anim->child = convert_anim(r, be32(raw), depth + 1);
+    anim->next = convert_anim(r, be32(raw + 4), depth);
+    return anim;
+}
+
+static HSD_Joint* convert_joint(Reader* r, u32 offset, unsigned depth)
+{
+    if (!offset) return NULL;
+    if (depth > JOINT_LIMIT || ++r->joints > JOINT_LIMIT)
+        native_fail("generic article joint tree too large");
+    const u8* raw = span(r, offset, 64);
+    HSD_Joint* joint = host_alloc(1, sizeof(*joint));
+    joint->flags = be32(raw + 4);
+    if (be32(raw) || be32(raw + 60) ||
+        (joint->flags & (JOBJ_PTCL | JOBJ_SPLINE | JOBJ_INSTANCE)))
+        native_fail("unsupported generic article joint descriptor");
+    joint->rotation = (Vec3) {scalar(r, offset + 20), scalar(r, offset + 24), scalar(r, offset + 28)};
+    joint->scale = (Vec3) {scalar(r, offset + 32), scalar(r, offset + 36), scalar(r, offset + 40)};
+    joint->position = (Vec3) {scalar(r, offset + 44), scalar(r, offset + 48), scalar(r, offset + 52)};
+    u32 bind = be32(raw + 56);
+    if (bind) {
+        Mtx* mtx = host_alloc(1, sizeof(Mtx));
+        span(r, bind, sizeof(Mtx));
+        for (unsigned row = 0; row < 3; ++row)
+            for (unsigned col = 0; col < 4; ++col)
+                (*mtx)[row][col] = scalar(r, bind + 16 * row + 4 * col);
+        joint->mtx = *mtx;
+    }
+    joint->child = convert_joint(r, be32(raw + 8), depth + 1);
+    joint->next = convert_joint(r, be32(raw + 12), depth);
+    return joint;
+}
+
+typedef struct {
+    const u8* body;
+    u32 offset;
+    Article* article;
+} Converted;
+static Converted converted[ARTICLE_LIMIT];
+static unsigned converted_count;
+
+Article* native_generic_article(const u8* body, u32 size, u32 offset, unsigned state_count)
+{
+    if (!native_integrated_course || !body || !state_count || state_count > 8)
+        native_fail("unsupported generic article request");
+    for (unsigned i = 0; i < converted_count; ++i)
+        if (converted[i].body == body && converted[i].offset == offset) return converted[i].article;
+    if (converted_count == ARTICLE_LIMIT) native_fail("generic article registry full");
+    Reader r = {body, size};
+    const u8* raw = span(&r, offset, 24);
+    u32 attr = be32(raw), special = be32(raw + 4), hurt = be32(raw + 8);
+    u32 states = be32(raw + 12), model = be32(raw + 16), dynamics = be32(raw + 20);
+    if (!attr || !states || !model || dynamics)
+        native_fail("unsupported generic article layout");
+    Article* article = host_alloc(1, sizeof(*article));
+    article->x0_common_attr = convert_attr(&r, attr);
+    if (special && special >= size) native_fail("generic article special attributes outside archive");
+    article->x4_specialAttributes = special ? (void*) (body + special) : NULL;
+    article->x8_hurtbones = convert_hurtbones(&r, hurt);
+    ItemStateArray* array = host_alloc(1, sizeof(*array));
+    for (unsigned i = 0; i < state_count; ++i) {
+        const u8* s = span(&r, states + 16 * i, 16);
+        if (be32(s + 8)) native_fail("unsupported generic article shape animation");
+        array->x0_itemStateDesc[i].x0_anim_joint = convert_anim(&r, be32(s), 0);
+        u32 script = be32(s + 12);
+        array->x0_itemStateDesc[i].xC_script =
+            script ? native_item_script_decode(body, size, script) : NULL;
+    }
+    article->xC_itemStates = array;
+    const u8* m = span(&r, model, 16);
+    ItemModelDesc* desc = host_alloc(1, sizeof(*desc));
+    desc->x0_joint = convert_joint(&r, be32(m), 0);
+    desc->x4_bone_count = be32(m + 4);
+    desc->x8_bone_attach_id = (s32) be32(m + 8);
+    desc->xC_bit_field = m[12];
+    if (!desc->x0_joint || desc->x4_bone_count != r.joints || m[13] || m[14] || m[15])
+        native_fail("generic article model bone count disagrees with joint tree");
+    article->x10_modelDesc = desc;
+    converted[converted_count++] = (Converted) {body, offset, article};
+    return article;
+}
+
+bool native_generic_article_owns(const Article* article)
+{
+    for (unsigned i = 0; i < converted_count; ++i)
+        if (converted[i].article == article) return true;
+    return false;
+}
+
+HSD_GObj* native_original_Item_8026862C(SpawnItem*);
+extern Article** it_804D6D38;
+
+/* The spawning fighter must be the registered primary fighter and own the
+ * article kind; the original constructor then runs unchanged. */
+HSD_GObj* native_generic_spawn(SpawnItem* spawn)
+{
+    HSD_GObj* owner = spawn ? spawn->x0_parent_gobj : NULL;
+    Fighter* fp = owner && ftLib_IsFighter(owner) ? GET_FIGHTER(owner) : NULL;
+    const NativeArticle* entry = spawn ? native_article_for_item(spawn->kind) : NULL;
+    if (!native_integrated_course || !fp || fp->kind != native_setup.fighter || fp->player_idx ||
+        !entry || entry->spawn != native_generic_spawn || !it_804D6D38 ||
+        !native_generic_article_owns(it_804D6D38[spawn->kind - It_Kind_Kuriboh]))
+        native_fail("unsupported generic article spawn scope");
+    HSD_GObj* result = native_original_Item_8026862C(spawn);
+    if (!result) return NULL;
+    Item* ip = result->user_data;
+    if (!ip || ip->entity != result || ip->kind != spawn->kind || ip->owner != owner ||
+        ip->xC4_article_data != it_804D6D38[spawn->kind - It_Kind_Kuriboh])
+        native_fail("original generic article constructor state changed");
+    return result;
+}
+
+void native_generic_animation(HSD_GObj* object, s32 state, Item_StateChangeFlags flags)
+{
+    Item* ip = object ? object->user_data : NULL;
+    if (!ip || !native_generic_article_owns(ip->xC4_article_data) || state < 0 ||
+        !ip->xBC_itemStateContainer)
+        native_fail("unsupported generic article state/animation graph");
+    native_original_Item_80268E5C(object, state, flags);
+}

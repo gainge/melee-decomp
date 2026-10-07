@@ -125,7 +125,8 @@ command interpreter (`ftaction.c`, `lbcommand.c`), map collision (`mplib.c`,
 `mpcoll.c`), fighter collision, common and ground code (`ftcoll.c`, `ftcommon.c`,
 `ft_081B.c`), the common fighter engine units and every common action unit in
 Pichu's motion table, the player, vector, collision-library and crowd units, the
-Pikachu/Pichu specials, Mario's side special and the Melee/MSL math units. Each
+joint helpers (`lb_00B0.c`) and item accessors (`it_26B1.c`), the Pikachu/Pichu and
+Mario specials and the Melee/MSL math units. Each
 compiles from its original text with only registered single-match patches (64-bit
 pointer sites, guest-word layouts, output-only omissions, narrowed display or audio
 couplings, explicit fused multiply-adds, diagnostics) or a registered whole-text
@@ -163,7 +164,15 @@ models decode on first spawn. Original `efLib`/`efAsync`/particle/generator code
 every step that consumes shared RNG or gameplay timing, including deferred and
 attached effects; only display sinks are omitted. Articles dispatch through
 `native_article_for_item`: each `ArticleDefinition` names its host converter, spawn
-hook and validator, and feeds the original item runtime (`projectile_*.c`).
+hook and validator, and feeds the original item runtime (`projectile_*.c`). The
+`generic` converter (`article_generic.c`) builds the typed records from the original
+`Article` structs: common attributes, hurt bones, per-state animation joints and
+scripts, and the model's joint tree with bind matrices. Display-only DObj, material
+and shape descriptors are dropped. Item scripts are decoded by `command_native.c`
+from a layout `build_commands.py` derives from the `itanimlist.c` handlers. Raw
+byte, halfword or word reads of a cell are placed where the host cell exposes them,
+and opcodes where those reads collide with a bitfield, or whose length depends on
+data, fail explicitly.
 
 ### Controller transport
 
@@ -279,7 +288,8 @@ the throughput experiment is in the [roadmap](../native-plan.md#long-term-standa
 ## Known limits
 
 - Support is exactly what the floors and retained comparisons cover: two Pichu
-  recordings (one complete) and Mario through tick 175, on their own courses.
+  recordings and one Mario recording, all through course completion, on their own
+  courses.
 - Contact and inventory geometry beyond the compared fields, joint matrices and
   sanitizer leak detection are not independently qualified.
 - Restore is cold replay in a fresh process; there is no engine snapshot or

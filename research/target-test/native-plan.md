@@ -139,7 +139,7 @@ As of 2026-10-07 (current floors are always in
 |---|---|---|---|
 | `pichu11_95.dtm` | Pichu | All 842 ticks, through course completion | — |
 | `pichu21_90.dtm` | Pichu | All 1439 ticks, through course completion | — |
-| `mario12_50.dtm` | Mario | Through tick 175 of 875 | Cape article `it_802B2560` |
+| `mario12_50.dtm` | Mario | All 875 ticks, through course completion | — |
 
 Foundation in place:
 
@@ -150,11 +150,13 @@ Foundation in place:
   tables; Pichu and Mario registered.
 - Whole-unit compilation of the command interpreter, map and fighter collision,
   common fighter engine code, every common action unit in Pichu's motion table, the
-  player, vector, collision-library and crowd units, and the Pikachu/Pichu specials, with
+  player, vector, collision-library, crowd, joint-helper and item-accessor units, and
+  the Pikachu/Pichu and Mario specials, with
   generic action-script, colour-script and effect decoding validated across all 33
-  fighter archives.
+  fighter archives. Mario's cape is the first article converted generically from the
+  original `Article` structs, with item scripts decoded from `itanimlist.c`.
 - Original numerics: verified fused multiply-add contraction, MSL square roots,
-  Melee trig, `fmodf`/`powf`/`expf`; 63 audited allowlist entries remain (23 unfused-site debt).
+  Melee trig, `fmodf`/`powf`/`expf`; 64 audited allowlist entries remain (24 unfused-site debt).
 - Ratchet floors, frontier worklist, module scope and state reachability
   dispositions. All retained calibrated-seed comparisons run on the shared course path.
 
@@ -166,16 +168,22 @@ preserve the bounded acceptance evidence of the foundation work.
 
 ### Medium term: cast-wide eager port
 
-1. **Close Pichu.** Both recordings match through completion; they reach 31 of
+1. **Close Pichu and Mario.** All three recordings match through completion. Mario's
+   reaches 18 of his motion states; record targeted DTMs for the rest of his moveset
+   (ground and aerial attacks, ground cape, Super Jump Punch, Mario Tornado, shield,
+   ledge and damage cases). Pichu's recordings reach 31 of
    Pichu's motion states, and the frontier is exhausted. Record targeted DTMs that
    exercise the unrecorded moveset (ground attacks, smashes, side special, down
    special continuation and self-hit, shield, ledge and wall cases, idle) and close
    every reachable state with an implementation and evidence disposition or a
    justified exclusion. Remaining port targets sit in the item runtime, game-mode
    hooks, camera and effects.
-2. **Generic article conversion.** Replace per-article host converters with
-   conversion driven by the original item structs, as action scripts already are.
-   Mario's cape needs it next; most fighters' projectiles do too.
+2. **Generic article conversion.** `article_generic.c` converts an article from the
+   original item structs, as action scripts already are; Mario's cape uses it. Move the
+   per-article converters (fireball, Thunder, Thunder Jolt) onto it. That needs typed
+   item special attributes (like `attribute_layout.py` for fighters) and item-script
+   opcodes 10 and 12, whose raw halfword reads overlap their bitfields and currently
+   reject. Most fighters' projectiles need it.
 3. **Third fighter.** Onboard Pikachu (shares Pichu's special code) or Dr. Mario
    (shares Mario's) to measure onboarding cost, then the clone pairs (Fox/Falco,
    Link/Young Link, Captain Falcon/Ganondorf, Marth/Roy).

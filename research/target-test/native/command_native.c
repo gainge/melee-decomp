@@ -352,3 +352,145 @@ CmdUnion* native_colour_decode(uint32_t offset)
     }
     return &colour_cells[offset / 4];
 }
+
+/* Item scripts (it_802799E4) share the cell format with their own opcode
+ * table: 0..9 are the common commands and 10..25 the it_803F22A8 handlers.
+ * Some handlers also read a word through a u8/u16/u32 cast of the cell; the
+ * original bytes go where that cast reads them on the host, which only works
+ * when no bitfield of the same word occupies those bytes. Opcodes where they
+ * collide stay undecodable rather than guess which view a handler wants.
+ * One image is kept per archive body, separate from the fighter image. */
+extern const unsigned char native_item_command_length[64];
+void native_item_command_layout_init(void);
+static Field item_fields[64][MAX_WORDS][MAX_FIELDS];
+static unsigned char item_field_count[64][MAX_WORDS];
+static bool item_pointer_word[64][MAX_WORDS];
+static uint32_t item_bitfield_mask[64][MAX_WORDS];
+static uint32_t item_raw_mask[64][MAX_WORDS];
+static unsigned char item_raw_width[64][MAX_WORDS];
+static bool item_unsupported[64];
+static bool item_layout_ready;
+
+void native_item_command_field(unsigned op, unsigned word, const CmdUnion* probe)
+{
+    uint32_t mask, high;
+    memcpy(&mask, probe, 4);
+    memcpy(&high, (const uint8_t*) probe + 4, 4);
+    if (op >= 64 || word >= MAX_WORDS || !mask || high)
+        native_fail("invalid generated item command field");
+    unsigned shift = (unsigned) __builtin_ctz(mask), width = (unsigned) __builtin_popcount(mask);
+    if (width < 32 && mask != (((1u << width) - 1u) << shift))
+        native_fail("noncontiguous generated item command field");
+    for (unsigned i = 0; i < item_field_count[op][word]; ++i) {
+        Field f = item_fields[op][word][i];
+        if (f.shift == shift && f.width == width) return;
+        if (shift < f.shift + f.width && f.shift < shift + width)
+            native_fail("conflicting generated item command field layouts");
+    }
+    if (item_field_count[op][word] == MAX_FIELDS) native_fail("generated item command field table full");
+    item_fields[op][word][item_field_count[op][word]++] = (Field) {shift, width};
+    item_bitfield_mask[op][word] |= mask;
+}
+
+void native_item_command_pointer(unsigned op, unsigned word)
+{
+    if (op >= 64 || word >= MAX_WORDS) native_fail("invalid generated item command pointer");
+    item_pointer_word[op][word] = true;
+}
+
+void native_item_command_raw(unsigned op, unsigned word, unsigned width, unsigned index)
+{
+    if (op >= 64 || word >= MAX_WORDS || (width != 1 && width != 2 && width != 4) ||
+        (index + 1) * width > 4 || (item_raw_width[op][word] && item_raw_width[op][word] != width))
+        native_fail("invalid generated item command raw read");
+    item_raw_width[op][word] = (unsigned char) width;
+    uint32_t bytes = width == 4 ? UINT32_MAX : ((1u << (8 * width)) - 1u) << (8 * width * index);
+    item_raw_mask[op][word] |= bytes;
+}
+
+static void item_layout_init(void)
+{
+    if (item_layout_ready) return;
+    native_item_command_layout_init();
+    for (unsigned op = 0; op < 64; ++op)
+        for (unsigned k = 0; k < MAX_WORDS; ++k)
+            if (item_raw_mask[op][k] & item_bitfield_mask[op][k]) item_unsupported[op] = true;
+    item_layout_ready = true;
+}
+
+static void item_convert(unsigned op, unsigned k, uint32_t word, CmdUnion* cell)
+{
+    uint32_t host = 0;
+    for (unsigned i = 0; i < item_field_count[op][k]; ++i) {
+        Field f = item_fields[op][k][i];
+        uint32_t mask = f.width == 32 ? UINT32_MAX : (1u << f.width) - 1u;
+        host |= ((word >> (32u - f.shift - f.width)) & mask) << f.shift;
+    }
+    if (item_raw_mask[op][k]) {
+        /* Host byte i of a u8/u16/u32 view equals the big-endian unit at
+         * the same index, each unit in host byte order. */
+        unsigned width = item_raw_width[op][k];
+        for (unsigned unit = 0; unit < 4 / width; ++unit) {
+            uint32_t bytes = width == 4 ? UINT32_MAX : ((1u << (8 * width)) - 1u) << (8 * width * unit);
+            if (!(item_raw_mask[op][k] & bytes)) continue;
+            uint32_t value = width == 4 ? word : (word >> (32 - 8 * width * (unit + 1))) &
+                                                 ((1u << (8 * width)) - 1u);
+            host |= width == 4 ? value : value << (8 * width * unit);
+        }
+    }
+    memcpy(cell, &host, 4);
+    memcpy((uint8_t*) cell + 4, &word, 4);
+}
+
+typedef struct { const uint8_t* body; uint32_t size; CmdUnion* cells; uint8_t* roles; } ItemImage;
+static ItemImage item_images[4];
+
+CmdUnion* native_item_script_decode(const uint8_t* body, uint32_t size, uint32_t offset)
+{
+    item_layout_init();
+    ItemImage* image = NULL;
+    for (unsigned i = 0; i < 4 && !image; ++i)
+        if (item_images[i].body == body) image = &item_images[i];
+        else if (!item_images[i].body) {
+            if (!body || size < 4) native_fail("invalid item command image");
+            item_images[i] = (ItemImage) {body, size & ~3u, calloc(size / 4, sizeof(CmdUnion)), calloc(size / 4, 1)};
+            if (!item_images[i].cells || !item_images[i].roles) native_fail("item command image allocation failed");
+            image = &item_images[i];
+        }
+    if (!image || image->size != (size & ~3u)) native_fail("unsupported item command image");
+    uint32_t stack[256];
+    unsigned depth = 0;
+    stack[depth++] = offset;
+    while (depth) {
+        uint32_t at = stack[--depth];
+        for (;;) {
+            if (at % 4 || at > image->size - 4) native_fail("item command outside archive");
+            uint32_t index = at / 4;
+            if (image->roles[index] == ROLE_START) break;
+            if (image->roles[index] != ROLE_NONE) native_fail("item command overlaps another command");
+            uint32_t word = be32(body + at);
+            unsigned op = word >> 26, length = native_item_command_length[op];
+            if (!length) native_fail("unknown or data-dependent item command opcode");
+            if (item_unsupported[op]) native_fail("unsupported item command raw/bitfield overlap");
+            if (length > (image->size - at) / 4) native_fail("item command truncated");
+            for (unsigned k = 0; k < length; ++k) {
+                if (image->roles[index + k] != ROLE_NONE) native_fail("item command overlaps another command");
+                uint32_t value = be32(body + at + 4 * k);
+                if (item_pointer_word[op][k]) {
+                    image->roles[index + k] = ROLE_POINTER;
+                    if (!value) { image->cells[index + k].Command_07.ptr = NULL; continue; }
+                    if (value % 4 || value > image->size - 4) native_fail("item command target outside archive");
+                    image->cells[index + k].Command_07.ptr = &image->cells[value / 4];
+                    if (depth == sizeof(stack) / sizeof(*stack)) native_fail("item command graph too deep");
+                    stack[depth++] = value;
+                } else {
+                    item_convert(op, k, value, &image->cells[index + k]);
+                    image->roles[index + k] = k ? ROLE_DATA : ROLE_START;
+                }
+            }
+            if (op == 0 || op == 6 || op == 7) break;
+            at += 4 * length;
+        }
+    }
+    return &image->cells[offset / 4];
+}

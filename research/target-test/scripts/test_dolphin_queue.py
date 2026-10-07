@@ -49,6 +49,9 @@ class QueueTests(unittest.TestCase):
             trial = command[command.index("-Trial") + 1]
             (self.local / "captures" / trial).mkdir(parents=True)
             (self.local / "captures" / trial / "result.json").write_text("{}")
+            record = self.local / "dolphin-launcher" / trial
+            record.mkdir(parents=True)
+            (record / "completion.json").write_text('{"exit": 0}', encoding="utf-8-sig")
         return self.exits[stage]
 
     def watcher(self, auto_run=("fixture-v1",)):
@@ -65,6 +68,7 @@ class QueueTests(unittest.TestCase):
         self.assertEqual(self.calls[0][1][-1], "-Plan")
         self.assertIn("fixture-01-queue.json", self.calls[1][1])
         self.assertTrue(job["outcome"]["result"].endswith("captures/fixture-01/result.json"))
+        self.assertEqual(job["outcome"]["completion"], {"exit": 0})
         params = self.local / "captures/launch-requests/fixture-01-queue.json"
         self.assertEqual(json.loads(params.read_text()), {"CaseName": "x"})
         self.assertEqual(self.synced, [])

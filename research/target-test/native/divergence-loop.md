@@ -130,6 +130,10 @@ the original function containing the draw's return address (from
 runs, with GCC clone suffixes removed), and its `callback` is the innermost enclosing
 hook. The default `fighter` profile keeps the v1 request and runner unchanged.
 
+Both diagnostics runners read the case's `btt.capture-request.v1`. Cases recorded
+under `btt.capture-request.v2` (Mario's `mario12-50`) are refused with "Unknown
+capture request" until a runner version accepts v2 requests.
+
 These are selected observations, not exhaustive callback, contact or skeleton
 coverage. Additional hook profiles need source/offset review and qualification.
 Fighter identities use player slots; joint identities use semantic paths. Raw

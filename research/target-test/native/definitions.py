@@ -45,6 +45,8 @@ class ArticleDefinition:
     `observe` is what item observations emit: 'full' hit/hurt capsules,
     'states' hitbox states only (no retained capsule oracle), or 'states-no-hurt'.
     A None converter keeps the raw archive pointer; None hooks mean unsupported.
+    The 'generic' converter decodes the original Article structs
+    (article_generic.c); pair it with the native_generic_* hooks.
     `item_source` is the original item unit, and `item_label` names its
     it_3F2F.c logic-table row.
     """
@@ -114,14 +116,18 @@ FIGHTER_RUNTIME = {
                            'native_projectile_linked_animation', 'states'))),
     'mario': FighterRuntime(
         ('melee/ft/kinds/ftMario/ftmario.h', 'melee/ft/kinds/ftMario/types.h'),
-        ('src/melee/ft/kinds/ftMario/ftmariospecials.c',),
-        (('src/melee/ft/kinds/ftMario/ftmariospecialn.c',
-          ('ftMr_SpecialAirN_Enter', 'ftMr_SpecialAirN_Anim', 'ftMr_SpecialAirN_IASA',
-           'ftMr_SpecialAirN_Phys', 'ftMr_SpecialAirN_Coll', 'ftMr_SpecialN_ItemFireSpawn')),),
+        tuple(f'src/melee/ft/kinds/ftMario/ftmariospecial{name}.c' for name in ('n', 's', 'hi', 'lw')),
+        # ftmario.c's motion table, OnLoad, OnDeath and attribute callbacks are
+        # extracted by the shared fighter build; these are its other kind hooks.
+        (('src/melee/ft/kinds/ftMario/ftmario.c',
+          ('ftMr_Init_OnTakeDamage', 'ftMr_Init_OnItemPickup', 'ftMr_Init_OnItemInvisible',
+           'ftMr_Init_OnItemVisible', 'ftMr_Init_OnItemDrop', 'ftMr_Init_OnKnockbackEnter',
+           'ftMr_Init_OnKnockbackExit')),),
         (), 'EfMrData.dat', 'BTTFXMR1', 1, 'effMarioDataTable', True, ('projectile_mario.c',), (), 4,
         (ArticleDefinition('fireball', 0, 'It_Kind_Mario_Fire', 'src/melee/it/kinds/itmariofireball.c', 'Mario fireball',
                            'native_mario_article', 'native_mario_spawn', 'native_mario_animation', 'full'),
-         ArticleDefinition('cape', 2, 'It_Kind_Mario_Cape', None, None, None, None, None, None))),
+         ArticleDefinition('cape', 2, 'It_Kind_Mario_Cape', 'src/melee/it/kinds/itmariocape.c', 'Mario cape',
+                           'generic', 'native_generic_spawn', 'native_generic_animation', 'full'))),
 }
 COURSES = {
     'pichu-targets': CourseDefinition('pichu-targets', 56, 49, 'GrTPc.dat',

@@ -147,8 +147,12 @@ def _fighter_runtime(text):
             rows[table].append(f'[{kind}] = {original}')
         articles = []
         for article in runtime.articles:
+            converter = article.converter or 'NULL'
+            if converter == 'generic':
+                converter = f'native_generic_{article.item_kind}'
+                hooks.append(f'Article* {converter}(const uint8_t*, uint32_t, uint32_t);')
             fields = [str(article.slot), article.item_kind,
-                      article.converter or 'NULL', article.spawn or 'NULL',
+                      converter, article.spawn or 'NULL',
                       article.animation or 'NULL', observe[article.observe]]
             if article.animation:
                 hooks.append(f'void {article.animation}(HSD_GObj*, s32, Item_StateChangeFlags);')

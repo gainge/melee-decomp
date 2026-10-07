@@ -723,6 +723,18 @@
    }
   },
   {
+   "build": "skeleton",
+   "origin": "src/sysdolphin/baselib/spline.c",
+   "function": "splGetSplinePoint",
+   "class": "debt-fused",
+   "original_vs_native": {
+    "fused": [
+     47,
+     26
+    ]
+   }
+  },
+  {
    "build": "test_ground_numeric.py",
    "origin": "libs/dolphin/src/dolphin/mtx/mtx.c",
    "function": "PSMTXConcat",

@@ -23,6 +23,18 @@ def _item_kinds(root):
     return {name: value for value, name in enumerate(names)}
 
 
+def _generic_row(article, text):
+    """A generic article's converter: its state count is the largest anim_id
+    its item unit's ItemStateTable names, plus one. The raw special-attribute
+    pointer it keeps is only sound for units that never read it."""
+    tables = re.findall(r'ItemStateTable \w+\[\] = \{(.*?)\n\};', text, re.S)
+    ids = [int(x) for table in tables for x in re.findall(r'\{\s*(-?\d+)\s*,', table)]
+    if len(tables) != 1 or not ids or 'x4_specialAttributes' in text or 'GET_ITEM_ATTRS' in text:
+        raise ValueError(f'{article.item_source} does not fit the generic article converter')
+    return (f'Article* native_generic_{article.item_kind}(const uint8_t* body, uint32_t size, uint32_t offset)\n'
+            f'{{ return native_generic_article(body, size, offset, {max(ids) + 1}); }}\n')
+
+
 def generate_projectile(root, out, append):
     sources = []
     ledger = ['research/target-test/native/build_projectile.py',
@@ -49,10 +61,16 @@ def generate_projectile(root, out, append):
                              .replace('data->alloc_data', 'hsd_804D0F60.alloc_data')
     particle.write_text(particle_text.replace(cleanup, transported))
     ledger.append('src/sysdolphin/baselib/particle.c')
+    generic = out / 'article_generic_rows.c'
+    generic.write_text('#include <stdint.h>\n#include <melee/it/types.h>\n'
+                       'Article* native_generic_article(const uint8_t*, uint32_t, uint32_t, unsigned);\n')
     for article in _articles():
         source = article.item_source
         name = Path(source).stem
         text = (root / source).read_text()
+        if article.converter == 'generic':
+            with generic.open('a') as file:
+                file.write(_generic_row(article, text))
         text = re.sub(r'#include "([^"]+)"',
                       r'#include <melee/it/kinds/\1>', text)
         # Retain the original MSL single precision trig implementation already
@@ -64,6 +82,8 @@ def generate_projectile(root, out, append):
         generated.write_text(f'#line 1 "{source}"\n' + text)
         sources.append(str(generated))
         ledger.append(source)
+    sources += [str(generic), 'research/target-test/native/article_generic.c']
+    ledger.append('research/target-test/native/article_generic.c')
 
     helper = out / 'projectile_helpers.c'
     helper.write_text('#include <melee/it/kinds/types.h>\n'

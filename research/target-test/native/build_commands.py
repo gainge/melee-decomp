@@ -20,6 +20,7 @@ ROOT = HERE.parents[2]
 ACTION = 'src/melee/ft/ftaction.c'
 COMMAND = 'src/melee/lb/lbcommand.c'
 TYPES = 'src/melee/lb/types.h'
+ITEM = 'src/melee/it/itanimlist.c'
 
 # Reads that the generic linear scan cannot attribute to one word, with the
 # words each original handler actually consumes. Every entry is checked
@@ -158,6 +159,69 @@ def layout(root=ROOT):
     return table, entries, pointers
 
 
+# Item handlers whose cursor movement depends on a sub-opcode in the data.
+# The native item decoder rejects them until a supported article needs one.
+ITEM_DATA_DEPENDENT = {16: 'it_8027978C'}
+_item_token = re.compile(r'NEXT_CMD\(\s*cmd\s*\)|\+\+cmd->x8\.u\b|x8\.u->(\w+)\.(\w+)'
+                         r'|\(\(\s*(u8|u16|s16)\s*\*\s*\)\s*cmd->x8\.u\s*\)\s*\[\s*(\d)\s*\]'
+                         r'|\*\s*\(\s*u32\s*\*\s*\)\s*cmd->x8\.u')
+
+
+def _item_scan(text, name):
+    body, _ = definition(text, name)
+    word, reads, raws = 0, [], []
+    for match in _item_token.finditer(body[body.index('{'):]):
+        token = match.group(0)
+        if token.startswith('NEXT') or token.startswith('++'):
+            word += 1
+        elif match[1]:
+            reads.append((word, match[1]))
+        elif match[3]:
+            width = 1 if match[3] == 'u8' else 2
+            raws.append((word, width, int(match[4])))
+        else:
+            raws.append((word, 4, 0))
+    return word, reads, raws
+
+
+def item_layout(root=ROOT):
+    """Item script opcodes: lbcommand.c 0..9 and itanimlist.c it_803F22A8 10..25.
+
+    Handlers also read some words through u8/u16/s16/u32 casts of the cell;
+    those raw reads are listed per word so the decoder can place the
+    original bytes where the host cell exposes them."""
+    text = (root / ITEM).read_text()
+    command = (root / COMMAND).read_text()
+    members, fields = _structs((root / TYPES).read_text())
+    handlers = _octal_list(text, 'ItCmd it_803F22A8[16]')
+    dispatch, _ = definition(text, 'it_802799E4')
+    if len(handlers) != 16 or 'cmd->x8.u->unk0.opcode' not in dispatch or 'opcode -= 10' not in dispatch:
+        raise ValueError('original item command dispatch changed')
+    common = _octal_list(command, 'void (*lbCommand_803B9840[16])(CommandInfo*)')
+    table = {}
+    for op in range(26):
+        if op in ITEM_DATA_DEPENDENT:
+            if handlers[op - 10] != ITEM_DATA_DEPENDENT[op]:
+                raise ValueError(f'item command {op} handler changed')
+            continue
+        if op < 10:
+            words, reads = _scan(command, common[op])
+            raws = []
+        else:
+            words, reads, raws = _item_scan(text, handlers[op - 10])
+        width = max([words] + [w + 1 for w, _ in reads] + [w + 1 for w, _, _ in raws] + [1])
+        table[op] = {'length': width, 'handler': common[op] if op < 10 else handlers[op - 10],
+                     'reads': sorted(set(reads)), 'raws': sorted(set(raws))}
+    entries, pointers, raws = [], [], []
+    for op, row in table.items():
+        entries.append((op, 0, 'unk0', 'opcode'))
+        for word, member in row['reads']:
+            for name, is_pointer, _ in fields[members[member]]:
+                (pointers if is_pointer else entries).append((op, word, member, name))
+        raws += [(op, word, width, index) for word, width, index in row['raws']]
+    return table, entries, pointers, raws
+
+
 def generate(out, root=ROOT):
     table, entries, pointers = layout(root)
     lengths = [table[op]['length'] if op in table else 0 for op in range(64)]
@@ -174,13 +238,31 @@ def generate(out, root=ROOT):
     for op, k, member, name in pointers:
         lines.append(f'    native_command_pointer({op}, {k}); /* {member}.{name} */')
     lines.append('}')
+    item_table, item_entries, item_pointers, item_raws = item_layout(root)
+    lines += ['void native_item_command_field(unsigned, unsigned, const CmdUnion*);',
+              'void native_item_command_pointer(unsigned, unsigned);',
+              'void native_item_command_raw(unsigned, unsigned, unsigned, unsigned);',
+              'const unsigned char native_item_command_length[64] = {' +
+              ','.join(str(item_table[op]['length']) if op in item_table else '0' for op in range(64)) + '};',
+              'void native_item_command_layout_init(void)', '{', '    CmdUnion u;']
+    for op, k, member, name in dict.fromkeys(item_entries):
+        lines.append(f'    memset(&u, 0, sizeof u); u.{member}.{name} = -1; '
+                     f'native_item_command_field({op}, {k}, &u);')
+    for op, k, member, name in dict.fromkeys(item_pointers):
+        lines.append(f'    native_item_command_pointer({op}, {k}); /* {member}.{name} */')
+    for op, k, width, index in item_raws:
+        lines.append(f'    native_item_command_raw({op}, {k}, {width}, {index});')
+    lines.append('}')
     path = Path(out) / 'command_layout.c'
     path.write_text('\n'.join(lines) + '\n')
     report = {str(op): {'length': row['length'], 'handlers': row['handlers'],
                         'words': [[m for m, _ in readers] for readers in row['words']]}
               for op, row in table.items()}
+    report['item'] = {str(op): {'length': row['length'], 'handler': row['handler'],
+                                'reads': row['reads'], 'raws': row['raws']}
+                      for op, row in item_table.items()}
     (Path(out) / 'command_layout.json').write_text(json.dumps(report, indent=1) + '\n')
-    return [str(path)], [ACTION, COMMAND, TYPES, 'research/target-test/native/build_commands.py']
+    return [str(path)], [ACTION, COMMAND, ITEM, TYPES, 'research/target-test/native/build_commands.py']
 
 
 if __name__ == '__main__':
