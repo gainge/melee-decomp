@@ -165,6 +165,48 @@ for tick in (1,2):
             validate_events([event],request)
         validate_events([event,dict(event,phase='exit',ordinal=2)],request)
 
+    def test_diagnostic_routes_follow_case_request(self):
+        import divergence_diagnostics as d
+        self.assertEqual(d.ROUTES['btt.capture-request.v1'],
+                         dict(fighter=('btt.diagnostic-request.v1','dtm-diagnostics-v1'),
+                              effects=('btt.diagnostic-request.v2','dtm-diagnostics-v2')))
+        self.assertEqual(d.request_profile(dict(schema='btt.diagnostic-request.v1')),('fighter','dtm-diagnostics-v1'))
+        self.assertEqual(d.request_profile(dict(schema='btt.diagnostic-request.v2')),('effects','dtm-diagnostics-v2'))
+        for profile in ('fighter','effects'):
+            self.assertEqual(d.ROUTES['btt.capture-request.v2'][profile],('btt.diagnostic-request.v3','dtm-diagnostics-v3'))
+            self.assertEqual(d.request_profile(dict(schema='btt.diagnostic-request.v3',profile=profile)),
+                             (profile,'dtm-diagnostics-v3'))
+        for request in (dict(schema='btt.diagnostic-request.v3'),dict(schema='btt.diagnostic-request.v3',profile='joints'),
+                        dict(schema='unknown')):
+            with self.subTest(request=request),self.assertRaisesRegex(ValueError,'unknown diagnostic request'):
+                d.request_profile(request)
+
+    def test_diagnostic_case_name_matches_request_identity(self):
+        import divergence_diagnostics as d
+        with tempfile.TemporaryDirectory() as tmp:
+            phase3=Path(tmp)/'research/target-test/local/phase3'
+            def write(name,text):
+                (phase3/name).mkdir(parents=True)
+                path=phase3/name/'capture-request.json';path.write_text(text)
+                return path
+            identity=dict(id='mario-mario12-50',character='mario')
+            original=write('mario12-50','original');rerecorded=write('mario12-50-v5','rerecorded')
+            orphan=Path(tmp)/'orphan.json';orphan.write_text('orphan')
+            with patch.object(d,'ROOT',Path(tmp)):
+                self.assertEqual(d.runner_case_name(original,identity),'mario12-50')
+                self.assertEqual(d.runner_case_name(rerecorded,identity),'mario12-50-v5')
+                write('mario12-50-copy','rerecorded')
+                for request in (rerecorded,orphan):
+                    with self.subTest(request=request.name),self.assertRaisesRegex(ValueError,'unique'):
+                        d.runner_case_name(request,identity)
+
+    def test_diagnostic_baseline_decides_compared_fields(self):
+        import divergence_diagnostics as d
+        with patch.object(d,'fields',dict):
+            self.assertTrue(d.baseline_fields_equal(dict(position=1,facing=2),dict(position=1)))
+            self.assertFalse(d.baseline_fields_equal(dict(position=1),dict(position=1,facing=2)))
+            self.assertFalse(d.baseline_fields_equal(dict(position=1,facing=3),dict(position=1,facing=2)))
+
     def test_incremental_compiler_invalidates_headers_and_flags(self):
         import shutil
         from build import run

@@ -11,12 +11,18 @@ from iteration_cache import digest
 
 FAMILIES = ('callbacks', 'collision', 'joints', 'rng')
 SYMBOLS = ('Fighter_procAnim', 'Fighter_procCollPos', 'Fighter_procCollResolve', 'HSD_Rand', 'HSD_Randf')
-# The effects profile (dtm-diagnostics-v2) also brackets the effect passes and
-# records each RNG draw's caller, so particle-generator draws can be attributed.
+# The effects profile also brackets the effect passes and records each RNG
+# draw's caller, so particle-generator draws can be attributed.
 CONTEXT = ('efLib_particles_proc_main', 'efLib_particles_proc_aux', 'hsd_8039EE24',
            'efAsync_QueueProcessDeferred')
-PROFILES = {'fighter': ('btt.diagnostic-request.v1', 'dtm-diagnostics-v1', ()),
-            'effects': ('btt.diagnostic-request.v2', 'dtm-diagnostics-v2', CONTEXT)}
+CONTEXTS = {'fighter': (), 'effects': CONTEXT}
+# Case capture-request schema -> profile -> (diagnostic request schema, probe).
+# v2 capture requests need dtm-diagnostics-v3, which checks their expected_setup
+# and observes the dtm-gameplay-v5 fighter state; v1 cases keep their runners.
+ROUTES = {'btt.capture-request.v1': {'fighter': ('btt.diagnostic-request.v1', 'dtm-diagnostics-v1'),
+                                     'effects': ('btt.diagnostic-request.v2', 'dtm-diagnostics-v2')},
+          'btt.capture-request.v2': {profile: ('btt.diagnostic-request.v3', 'dtm-diagnostics-v3')
+                                     for profile in CONTEXTS}}
 NATIVE_PREFIXES = ('native_scene_original_', 'native_original_')
 
 
@@ -76,6 +82,31 @@ def hooks(families, context=()):
             for name in symbols]
 
 
+def request_profile(request):
+    """(profile, probe) of a diagnostic request; v3 requests name their profile."""
+    for routes in ROUTES.values():
+        for profile,(schema,probe) in routes.items():
+            if schema==request.get('schema') and (schema!='btt.diagnostic-request.v3' or request.get('profile')==profile):
+                return profile,probe
+    raise ValueError('unknown diagnostic request')
+
+
+def runner_case_name(request, capture_request):
+    """phase3 directory (-CaseName) holding this case's exact capture request.
+
+    Re-recorded cases keep their request id (mario12-50-v5 is still
+    mario-mario12-50), so the id alone can select an older request.
+    """
+    wanted=digest(request)
+    names=[p.parent.name for p in sorted((ROOT/'research/target-test/local/phase3').glob('*/capture-request.json'))
+           if digest(p)==wanted]
+    preferred=capture_request['id'].removeprefix(capture_request['character']+'-')
+    if preferred in names:
+        return preferred
+    require(len(names)==1,'case capture request has no unique phase3 directory')
+    return names[0]
+
+
 def prepare(report_path, window, families, output, profile='fighter'):
     report_path=Path(report_path).resolve(); report=json.loads(report_path.read_text())
     case,reference=load_case_file(report['case_file'])
@@ -83,13 +114,14 @@ def prepare(report_path, window, families, output, profile='fighter'):
     start,end=map(int,window.split(':'))
     require(1<=start<=end<=case['endpoint']['tick'],'diagnostic window outside qualified reference')
     selected=families.split(',')
-    schema,probe,context=PROFILES[profile]
+    context=CONTEXTS[profile]
     require(selected and len(set(selected))==len(selected) and set(selected)<=set(FAMILIES),'unknown/duplicate diagnostic family')
     capture=artifact_path(next(a['path'] for a in case['artifacts'] if a['role']=='boundary_observations'))
     request=capture.parent/'capture-request.json'
     capture_request=json.loads(request.read_text())
-    # Current DTM runner retains its established request-directory lookup.
-    case_name=capture_request['id'].removeprefix(capture_request['character']+'-')
+    require(capture_request.get('schema') in ROUTES,'unknown case capture request')
+    schema,probe=ROUTES[capture_request['schema']][profile]
+    case_name=runner_case_name(request,capture_request)
     output=Path(output).resolve(); require(not output.exists(),'preserve diagnostic output')
     output.mkdir(parents=True)
     document=dict(schema=schema,case_id=case['id'],case_file=str(Path(report['case_file']).resolve()),
@@ -98,6 +130,8 @@ def prepare(report_path, window, families, output, profile='fighter'):
                   hooks=hooks(selected,context),entities=['selected_fighter'],joints=['root'],
                   limits=['Selected scheduler callbacks, floor summaries, fighter root and shared RNG draws only.',
                           'Raw matrices are observed without evaluating dirty transforms; no complete joint/contact coverage.'])
+    if schema=='btt.diagnostic-request.v3':
+        document['profile']=profile
     path=output/'diagnostic-request.json';path.write_text(json.dumps(document,indent=2)+'\n')
     launch_name='diagnostic-'+digest(path)[:16]
     launch_dir=ROOT/'research/target-test/local/captures/launch-requests'; launch_dir.mkdir(parents=True,exist_ok=True)
@@ -164,12 +198,18 @@ def baseline_equal(name, actual, expected):
     return actual==expected
 
 
+def baseline_fields_equal(actual, expected):
+    # Newer runners observe more fighter state than older baselines (dtm-gameplay-v5
+    # fields); the baseline decides which fields must be preserved.
+    observed=fields(actual)
+    return all(observed.get(name)==value for name,value in fields(expected).items())
+
+
 def import_diagnostics(request_path,capture_path,output):
     request_path=Path(request_path).resolve(); capture_path=Path(capture_path).resolve()
     request=json.loads(request_path.read_text())
-    profile=next((name for name,(schema,_,_) in PROFILES.items() if schema==request.get('schema')),None)
-    require(profile is not None,'unknown diagnostic request')
-    _,probe,context=PROFILES[profile]
+    profile,probe=request_profile(request)
+    context=CONTEXTS[profile]
     case,reference=load_case_file(request['case_file'])
     capture=json.loads(capture_path.read_text(encoding='utf-8-sig'))
     require(capture.get('status')=='observed' and capture.get('runtime_closed') and capture.get('stable_installation_unchanged'),
@@ -190,7 +230,7 @@ def import_diagnostics(request_path,capture_path,output):
     end=request['window'][1]
     require(len(capture['samples'])==end,'incomplete diagnostic baseline interval')
     for tick,(actual,expected) in enumerate(zip(capture['samples'],baseline['samples']),1):
-        require(actual['tick']==tick and fields(actual)==fields(expected),'instrumentation changed baseline at tick '+str(tick))
+        require(actual['tick']==tick and baseline_fields_equal(actual,expected),'instrumentation changed baseline at tick '+str(tick))
         for name in ('raw','master','copy','game','before','finish','movie_consumption','movie_after'):
             require(baseline_equal(name,actual[name],expected[name]),f'instrumentation changed {name} at tick {tick}')
     native_path=request_path.parent/'native-diagnostics.json'
@@ -201,6 +241,9 @@ def import_diagnostics(request_path,capture_path,output):
         table=original_symbols()
         for event in expected:
             if 'caller_address' in event: event['caller']=original_caller(event.pop('caller_address'),table)
+    else:
+        # dtm-diagnostics-v3 records callers for both profiles; native fighter runs omit them.
+        for event in expected: event.pop('caller_address',None)
     validate_events(expected,request);validate_events(actual,request)
     failure=None
     for index in range(max(len(expected),len(actual))):

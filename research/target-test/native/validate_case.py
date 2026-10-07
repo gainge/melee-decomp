@@ -57,7 +57,8 @@ def main():
     parser.add_argument('--window')
     parser.add_argument('--families', default='callbacks,collision,joints,rng')
     parser.add_argument('--profile', choices=('fighter', 'effects'), default='fighter',
-                        help='fighter: dtm-diagnostics-v1 hooks; effects: v2 adds effect-pass context and RNG callers')
+                        help='fighter: scheduler/collision/RNG hooks; effects adds effect-pass context and RNG callers. '
+                             'Probe follows the case request: v1 -> dtm-diagnostics-v1/v2, v2 -> dtm-diagnostics-v3')
     parser.add_argument('--build-dir', type=Path)
     parser.add_argument('--sanitize', action='store_true')
     parser.add_argument('--cache-root', type=Path)

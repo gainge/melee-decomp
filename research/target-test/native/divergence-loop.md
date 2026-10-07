@@ -121,18 +121,29 @@ can be selected independently:
 - **RNG:** shared `HSD_Rand`/`HSD_Randf` seed transitions and return values; selected
   enclosing callback context when available.
 
-`--profile effects` (request `btt.diagnostic-request.v2`, runner `dtm-diagnostics-v2`)
-adds the effect passes as context: `efLib_particles_proc_main`/`_aux`,
+`--profile effects` adds the effect passes as context: `efLib_particles_proc_main`/`_aux`,
 `hsd_8039EE24` (particle generator update) and `efAsync_QueueProcessDeferred`, as
 entry/exit events with entity `context`. Every RNG draw then also names its `caller`,
 the original function containing the draw's return address (from
 `config/GALE01/symbols.txt` for captures, from the executable's symbols for native
 runs, with GCC clone suffixes removed), and its `callback` is the innermost enclosing
-hook. The default `fighter` profile keeps the v1 request and runner unchanged.
+hook. `fighter` is the default profile.
 
-Both diagnostics runners read the case's `btt.capture-request.v1`. Cases recorded
-under `btt.capture-request.v2` (Mario's `mario12-50`) are refused with "Unknown
-capture request" until a runner version accepts v2 requests.
+The runner follows the case's capture request:
+
+| Case request | `fighter` profile | `effects` profile |
+| --- | --- | --- |
+| `btt.capture-request.v1` (Pichu phase-3 cases) | `dtm-diagnostics-v1`, request `btt.diagnostic-request.v1` | `dtm-diagnostics-v2`, request `btt.diagnostic-request.v2` |
+| `btt.capture-request.v2` (`dtm-gameplay-v4`/`v5` recordings, e.g. Mario) | `dtm-diagnostics-v3`, request `btt.diagnostic-request.v3` | same, with `"profile": "effects"` |
+
+`dtm-diagnostics-v3` checks the request's `expected_setup` (fighter, course,
+costume) instead of a fixed Pichu setup and observes the `dtm-gameplay-v5` fighter
+state every tick, so a v5 baseline can be compared. One runner serves both profiles;
+the request's `profile` selects the permitted hooks. It also accepts v1 case
+requests, but v1 cases keep the runners their existing evidence used. The launch
+`CaseName` is the `local/phase3` directory whose `capture-request.json` matches the
+reference capture's request by SHA-256, because re-recorded cases (for example
+`mario12-50-v5`) keep their original request ID.
 
 These are selected observations, not exhaustive callback, contact or skeleton
 coverage. Additional hook profiles need source/offset review and qualification.
@@ -141,7 +152,8 @@ addresses never serve as cross-runtime entity identities. Event coordinates carr
 scene tick, phase and ordinal. An unobserved requested family is incomplete.
 
 Diagnostic import verifies capture identities and compares all lightweight
-baseline observations through the requested endpoint against the original capture.
+baseline observations through the requested endpoint against the original capture,
+including the v5 fighter state when the baseline has it.
 If instrumentation changes them, the capture is rejected. Qualified diagnostic
 sidecars are compared separately; an internal diagnostic difference does not
 rewrite baseline gameplay evidence or identify an unobserved underlying cause.

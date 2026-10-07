@@ -4,7 +4,7 @@ All authorized Dolphin captures go through `scripts/dolphin-launch.ps1`, which
 dispatches to registered, versioned capture runners on a pinned Dolphin
 installation. Runners own their trial layout, fixture checks, isolation and cleanup.
 Current runners: `dtm-gameplay-v5` for recordings ([recordings and capture](native/dtm-validation.md))
-and `dtm-diagnostics-v1/v2` for diagnostic windows ([divergence loop](native/divergence-loop.md#investigate-a-window)).
+and `dtm-diagnostics-v1`..`v3` for diagnostic windows (v3 for `btt.capture-request.v2` cases) ([divergence loop](native/divergence-loop.md#investigate-a-window)).
 Older registered runners (`dtm-gameplay-v1`..`v4`, `random-css-startup-v1`,
 `gecko-boot-v5`, `platform-numeric-v2`, `rng-bank7-v2`, `rng-failure-v1`) are kept
 because executed evidence depends on them. Recording a DTM itself is manual Dolphin
