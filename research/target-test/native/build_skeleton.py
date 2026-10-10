@@ -211,7 +211,8 @@ def main():
     fighter_functions.append(('src/melee/it/it_26B1.c', 'it_8026B3F8'))
     with scene_animation.open('a') as file:
         file.write(''.join(f'#include <{header}>\n' for header in dict.fromkeys(fighter_headers)))
-        for path, name in fighter_functions:
+        # Family members share callbacks (Pichu calls ftPk_Init_LoadSpecialAttrs).
+        for path, name in dict.fromkeys(fighter_functions):
             body, line = definition((ROOT / path).read_text(), name)
             file.write(f'#line {line} "{path}"\n{body}\n')
     lookup_source = 'src/melee/ft/ftdata.c'
@@ -1481,21 +1482,9 @@ def main():
     # helper remains as the component builds' command-source slot.
     command_helper = out / 'wait_command.c'
     command_helper.write_text('/* Command interpreter: see whole_ftaction.c and whole_lbcommand.c. */\n')
-    host_include=out/'host-include/melee/ty'
-    host_include.mkdir(parents=True,exist_ok=True)
-    ty_types=(ROOT/'src/melee/ty/types.h').read_text()
-    ty_types=re.sub(r'STATIC_ASSERT\(offsetof\(struct ToyED8Data, (gobj|gobj2|jobjs|x30|archive|x54)\) == 0x[0-9A-F]+\);',
-                    '/* Excluded Toy display graph: GameCube pointer offset assertion. */',ty_types)
-    ty_types=re.sub(r'#include "([^"]+)"',r'#include <melee/ty/\1>',ty_types)
-    (host_include/'types.h').write_text('#line 1 "src/melee/ty/types.h"\n'+ty_types)
-    pika_include=out/'host-include/melee/ft/kinds/ftPikachu'
-    pika_include.mkdir(parents=True,exist_ok=True)
-    pika_types=(ROOT/'src/melee/ft/kinds/ftPikachu/types.h').read_text()
-    numeric_state='Item_GObj* x0;\n        bool x4;'
-    if pika_types.count(numeric_state)!=1:raise ValueError('original Thunder motion-variable field changed')
-    pika_types=pika_types.replace(numeric_state,'Item_GObj* x0;\n        s32 x4;')
-    pika_types=re.sub(r'#include "([^\"]+)"',r'#include <melee/ft/kinds/ftPikachu/\1>',pika_types)
-    (pika_include/'types.h').write_text('#line 1 "src/melee/ft/kinds/ftPikachu/types.h"\n'+pika_types)
+    # Header layouts the host cannot express the GameCube way (build_host_headers.py).
+    from build_host_headers import write_host_headers
+    write_host_headers(ROOT, out)
     import math_runtime
     import fma_contraction
     from build_setup import generate_setup

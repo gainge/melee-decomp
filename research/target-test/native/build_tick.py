@@ -304,14 +304,14 @@ void native_intro_emit(Fighter* fp){
     from build_projectile import generate_projectile
     projectile_sources,projectile_ledger=generate_projectile(root,out,append)
     ledger+=projectile_ledger
-    # Registered fighters' own source-closure builders (FIGHTER_RUNTIME).
+    # Registered fighters' own source-closure builders (FIGHTER_RUNTIME);
+    # family members (Pikachu/Pichu) share theirs.
     import importlib
     fighter_builder_sources=[]
-    for runtime in FIGHTER_RUNTIME.values():
-        for builder in runtime.builders:
-            module,name=builder.split(':')
-            builder_sources,builder_ledger=getattr(importlib.import_module(module),name)(root,out,append)
-            fighter_builder_sources+=builder_sources;ledger+=builder_ledger
+    for builder in dict.fromkeys(b for runtime in FIGHTER_RUNTIME.values() for b in runtime.builders):
+        module,name=builder.split(':')
+        builder_sources,builder_ledger=getattr(importlib.import_module(module),name)(root,out,append)
+        fighter_builder_sources+=builder_sources;ledger+=builder_ledger
     from build_outcome import generate_outcome
     outcome_sources,outcome_ledger=generate_outcome(root,out,append,scene,ground)
     ledger+=outcome_ledger

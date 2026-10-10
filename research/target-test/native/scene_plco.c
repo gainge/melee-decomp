@@ -518,7 +518,8 @@ static uint16_t read_be16(const uint8_t* p)
 }
 
 /* Runs the kind's original ftData_OnLoad entry and checks its gameplay
- * writes: capabilities, attribute backup and the article registrations. */
+ * writes: attribute backup and the article registrations. Capability flags
+ * such as can_walljump are per-kind original writes (Pikachu sets none). */
 static void native_scene_fighter_onload_boundary(HSD_GObj* gobj)
 {
     const NativeFighter* row = native_fighter();
@@ -530,13 +531,13 @@ static void native_scene_fighter_onload_boundary(HSD_GObj* gobj)
         if (active_fighter_registry()[row->articles[i].item_kind - It_Kind_Kuriboh])
             native_fail("fighter OnLoad dispatch state changed");
     native_original_OnLoad[native_setup.fighter](gobj);
-    if (!fp->can_walljump || fp->dat_attrs != fp->dat_attrs_backup ||
+    if (fp->dat_attrs != fp->dat_attrs_backup ||
         memcmp(fp->dat_attrs_backup, fighter_ext_attrs, row->attributes_size))
-        native_fail("fighter OnLoad capability, attrs or article registry changed");
+        native_fail("fighter OnLoad attrs or article registry changed");
     for (unsigned i = 0; i < row->article_count; ++i)
         if (active_fighter_registry()[row->articles[i].item_kind - It_Kind_Kuriboh] !=
             fighter_articles[row->articles[i].slot])
-            native_fail("fighter OnLoad capability, attrs or article registry changed");
+            native_fail("fighter OnLoad attrs or article registry changed");
 }
 
 static void native_scene_fighter_ondeath_callback(HSD_GObj* gobj)
@@ -569,8 +570,11 @@ static void native_scene_fighter_ondeath_callback(HSD_GObj* gobj)
     native_original_OnDeath[native_setup.fighter](gobj);
     if (fp->x5AC.model_num != fighter_parts_desc.x0.model_num || !fp->x221D_b2)
         native_fail("fighter original OnDeath visibility state changed");
+    /* OnDeath selects each group's variant per kind. Groups hold at most
+     * one variant (index 0); Pikachu selects 0 for group 1, which has none
+     * in any lookup, so the display update shows nothing for it. */
     for (unsigned i = 0; i < fighter_parts_desc.x0.model_num; ++i)
-        if (fp->x5F4_arr[i].prev != (i == 0 ? 0 : -1) ||
+        if ((fp->x5F4_arr[i].prev != -1 && fp->x5F4_arr[i].prev != 0) ||
             fp->x5F4_arr[i].idx != -1)
             native_fail("fighter original OnDeath visibility index changed");
     ++fighter_spawn_ondeath_calls;
@@ -1246,7 +1250,7 @@ void native_scene_character_prepare(const uint8_t* body, uint32_t size,
                                     const uint32_t targets[24])
 {
     if (!body || !targets || size<96 || size>0x40000 || public_offset>size-96 ||
-        relocation_mask != (((1u << 24) - 1u) ^ (1u << 10)))
+        (relocation_mask | (1u << 9)) != (((1u << 24) - 1u) ^ (1u << 10)))
         native_fail("invalid fighter root bounds");
     character_body_size=size;
     for (unsigned i = 0; i < 24; ++i) {
@@ -1295,9 +1299,12 @@ void native_scene_character_prepare(const uint8_t* body, uint32_t size,
     {
         extern WaitStruct* native_wait_choice_table(void);
         WaitStruct* choices = native_wait_choice_table();
-        if (!(relocation_mask & (1u << 9)) || targets[9] > size - 32)
+        /* A null archive table (Pikachu) must match a null typed table. */
+        if (!choices != !(relocation_mask & (1u << 9)))
+            native_fail("fighter Wait choices disagree with typed package");
+        if (choices && targets[9] > size - 32)
             native_fail("fighter Wait choices outside archive");
-        for (unsigned i = 0; ; ++i) {
+        for (unsigned i = 0; choices; ++i) {
             if(i>=4 || targets[9]>size-(i+1)*8)native_fail("invalid Wait table terminator");
             if ((u32) choices[i].u.i.x != read_be32(body + targets[9] + i * 8) ||
                 (u32) choices[i].u.i.y != read_be32(body + targets[9] + i * 8 + 4))

@@ -128,8 +128,9 @@ UNITS = [
     'src/melee/it/it_26B1.c',
     # Item script interpreter; generic articles run their decoded scripts here.
     'src/melee/it/itanimlist.c',
-    # Registered fighters' own units (definitions.FIGHTER_RUNTIME).
-    *(unit for runtime in FIGHTER_RUNTIME.values() for unit in runtime.units),
+    # Registered fighters' own units (definitions.FIGHTER_RUNTIME); family
+    # members share theirs.
+    *dict.fromkeys(unit for runtime in FIGHTER_RUNTIME.values() for unit in runtime.units),
     # Joint constraints: attached effect models follow their joints.
     'src/sysdolphin/baselib/robj.c',
     'src/melee/lb/lbtrigf.c',

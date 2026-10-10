@@ -1,0 +1,194 @@
+{
+  "schema": "btt.coverage.v1",
+  "setup": {
+    "fighter": "pikachu",
+    "course": "pikachu-target-test",
+    "costume": 0,
+    "origins": [
+      "pikachu-pikachu18-67-cold-origin-v2"
+    ],
+    "scope": "One full course clear (pikachu18_67, 1245 scene ticks, 18.67) matched through completion; unreached moveset states are compiled but unevidenced."
+  },
+  "items": [
+    {
+      "id": "startup",
+      "title": "Pikachu initialization and asset decoding",
+      "implementation": "implemented",
+      "evidence": "matched_cases",
+      "sources": [
+        {
+          "path": "src/melee/ft/kinds/ftPikachu/ftpikachu.c",
+          "symbol": "ftPk_Init_OnLoad"
+        },
+        {
+          "path": "src/melee/ft/ftwaitanim.c",
+          "symbol": "ftCo_8008A7A8"
+        }
+      ],
+      "conditions": [
+        "Pikachu costume0, P1, normal Target Test course",
+        "qualified cold boot, scene ticks1–1245",
+        "Null ftData Wait choice table: Wait1 is the only idle motion."
+      ],
+      "dependencies": [
+        "assets",
+        "scheduler"
+      ],
+      "cases": [
+        "pikachu-pikachu18-67"
+      ],
+      "limits": [
+        "Idle Wait variations do not exist for Pikachu; the null-table path is exercised only by Wait replays in this recording.",
+        "Core/floor/entity fields match; detailed joint/contact geometry has no independent reference qualification."
+      ],
+      "next": "Record idle, ledge, shield and damage cases to evidence the remaining common states."
+    },
+    {
+      "id": "movement",
+      "title": "Ground and air movement, jumps, air dodge and aerials",
+      "implementation": "implemented",
+      "evidence": "matched_cases",
+      "sources": [
+        {
+          "path": "src/melee/ft/kinds/ftCommon/ftCo_AttackAir.c",
+          "symbol": "ftCo_AttackAir_EnterFromMsid"
+        },
+        {
+          "path": "src/melee/ft/kinds/ftCommon/ftCo_EscapeAir.c",
+          "symbol": "ftCo_EscapeAir_Anim"
+        }
+      ],
+      "conditions": [
+        "Walk (slow/middle/fast), Turn, Dash, Run, Squat, KneeBend, JumpF, JumpAerialF/B, Fall, Landing, LandingFallSpecial, EscapeAir, AttackAirHi and AttackAirF are reached and matched."
+      ],
+      "dependencies": [
+        "startup",
+        "course"
+      ],
+      "cases": [
+        "pikachu-pikachu18-67"
+      ],
+      "limits": [
+        "Ground attacks, smashes, AttackAirN/B/Lw, shield, ledge, wall and damage states are unreached by the recording."
+      ],
+      "next": "Record ground attacks, smash attacks, the remaining aerials, shield and ledge cases."
+    },
+    {
+      "id": "specials",
+      "title": "Thunder Jolt, Skull Bash, Quick Attack and Thunder",
+      "implementation": "implemented",
+      "evidence": "matched_cases",
+      "sources": [
+        {
+          "path": "src/melee/ft/kinds/ftPikachu/ftpikachuspecialn.c",
+          "symbol": "ftPk_SpecialAirN_Anim"
+        },
+        {
+          "path": "src/melee/ft/kinds/ftPikachu/ftpikachuspecials.c",
+          "symbol": "ftPk_SpecialS_Enter"
+        },
+        {
+          "path": "src/melee/ft/kinds/ftPikachu/ftpikachuspecialhi.c",
+          "symbol": "ftPk_SpecialAirHiStart1_Anim"
+        },
+        {
+          "path": "src/melee/ft/kinds/ftPikachu/ftpikachuspeciallw.c",
+          "symbol": "ftPk_SpecialAirLwLoop0_Anim"
+        },
+        {
+          "path": "src/melee/it/kinds/itpikachuthunder.c",
+          "symbol": "it_2725_Logic39_Destroyed"
+        }
+      ],
+      "conditions": [
+        "SpecialN and SpecialAirN with Thunder Jolt articles; SpecialSStart, SpecialS0, SpecialAirS1, SpecialAirSEnd; SpecialAirHiStart0/1 and SpecialAirHiEnd (Pikachu-only recovery particle RNG); SpecialLwStart/Loop0/End and SpecialAirLwStart/Loop0/End with the Thunder cloud destroyed before reaching Pikachu."
+      ],
+      "dependencies": [
+        "movement",
+        "articles"
+      ],
+      "cases": [
+        "pikachu-pikachu18-67"
+      ],
+      "limits": [
+        "SpecialSHold, SpecialS1, SpecialSEnd, the aerial side-special start/hold/S0 states, grounded SpecialHi, and SpecialLwLoop1/SpecialAirLwLoop1 (Thunder hitting Pikachu) are unreached.",
+        "The aerial Thunder Jolt article's shape animation is dropped as display output; its gameplay is evidenced only through this recording."
+      ],
+      "next": "Record grounded up-special, side-special charge and release on both ground and air, and Thunder hitting Pikachu on both ground and air."
+    },
+    {
+      "id": "course",
+      "title": "Pikachu Target Test course through completion",
+      "implementation": "implemented",
+      "evidence": "matched_cases",
+      "sources": [
+        {
+          "path": "src/melee/gr/grtpikachu.c",
+          "symbol": "grTPk_StageData"
+        }
+      ],
+      "conditions": [
+        "All ten targets removed; completion at scene tick1245, displayed time 18.67."
+      ],
+      "dependencies": [
+        "movement",
+        "specials"
+      ],
+      "cases": [
+        "pikachu-pikachu18-67"
+      ],
+      "limits": [
+        "Course failure (fall death) is not evidenced for this course."
+      ],
+      "next": "Optionally record a fall-death failure on this course."
+    }
+  ],
+  "asset_dependencies": [
+    {
+      "archive": "PlPk.dat",
+      "purpose": "fighter attributes, scripts, articles",
+      "work_items": [
+        "startup",
+        "specials"
+      ]
+    },
+    {
+      "archive": "PlPkNr.dat",
+      "purpose": "gameplay skeleton",
+      "work_items": [
+        "startup"
+      ]
+    },
+    {
+      "archive": "PlPkAJ.dat",
+      "purpose": "motion archive",
+      "work_items": [
+        "startup",
+        "movement",
+        "specials"
+      ]
+    },
+    {
+      "archive": "GrTPk.dat",
+      "purpose": "course geometry and behavior",
+      "work_items": [
+        "course"
+      ]
+    },
+    {
+      "archive": "EfCoData.dat",
+      "purpose": "common movement/hit/target-break particle RNG",
+      "work_items": [
+        "movement",
+        "specials"
+      ]
+    },
+    {
+      "archive": "EfPkData.dat",
+      "purpose": "Pikachu-family special effect RNG",
+      "work_items": [
+        "specials"
+      ]
+    }
+  ]
+}

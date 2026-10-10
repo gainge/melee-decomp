@@ -132,7 +132,7 @@ Commands: [recordings and capture](native/dtm-validation.md), [divergence loop](
 
 ## Current state
 
-As of 2026-10-07 (current floors are always in
+As of 2026-10-10 (current floors are always in
 [`ratchet-floors.json`](native/coverage/ratchet-floors.json)):
 
 | Recording | Fighter | Native parity | Next stop |
@@ -140,6 +140,7 @@ As of 2026-10-07 (current floors are always in
 | `pichu/pichu11_95.dtm` | Pichu | All 842 ticks, through course completion | — |
 | `pichu/pichu21_90.dtm` | Pichu | All 1439 ticks, through course completion | — |
 | `mario/mario12_50.dtm` | Mario | All 875 ticks, through course completion | — |
+| `pikachu/pikachu18_67.dtm` | Pikachu | All 1245 ticks, through course completion | — |
 
 Foundation in place:
 
@@ -147,7 +148,7 @@ Foundation in place:
   per-tick facing, ground/air, percent, hitlag, jump and fast-fall fields),
   streaming first-divergence comparison and targeted diagnostics.
 - Shared fighter/course backend with kind dispatch through the original `ftdata.c`
-  tables; Pichu and Mario registered.
+  tables; Pichu, Mario and Pikachu registered.
 - Whole-unit compilation of the command interpreter, map and fighter collision,
   common fighter engine code, every common action unit in Pichu's motion table, the
   player, vector, collision-library, crowd, joint-helper and item-accessor units, and
@@ -155,7 +156,12 @@ Foundation in place:
   generic action-script, colour-script and effect decoding validated across all 33
   fighter archives. Every registered article converts generically from the original
   `Article` structs, with item scripts run by the whole `itanimlist.c` unit. Of the 83
-  articles the cast's `OnLoad` callbacks register, 39 convert (`test_article_survey.py`).
+  articles the cast's `OnLoad` callbacks register, 42 convert (`test_article_survey.py`).
+- Host header overrides as data (`build_host_headers.py`): asserted text edits and
+  big-endian bit-field reversals, checked against the original layouts by
+  `test_host_headers.py`. Motion-table constants reach the attack flags
+  (`Struct2070`) and move ID (`MotionState_x8`) through reversed bit-field views.
+  Other such unions are unaudited.
 - Original numerics: verified fused multiply-add contraction, MSL square roots,
   Melee trig, `fmodf`/`powf`/`expf`; 64 audited allowlist entries remain (24 unfused-site debt).
 - Ratchet floors, frontier worklist, module scope and state reachability
@@ -183,22 +189,37 @@ preserve the bounded acceptance evidence of the foundation work.
    The cast-wide survey's remaining blockers are special-attribute structs holding
    host pointers (Link, Young Link, Ice Climbers' strings), units that read their
    attributes through several types or hold several state tables, state arrays longer
-   than the host's 8 entries, and shape animations. Item-script opcodes 10, 12 and 16
+   than the host's 8 entries. Shape animations are dropped with the rest of the DObj
+   display output. Item-script opcodes 10, 12 and 16
    decode but no supported article runs them yet.
-3. **Third fighter.** Onboard Pikachu (shares Pichu's special code) or Dr. Mario
-   (shares Mario's) to measure onboarding cost, then the clone pairs (Fox/Falco,
+3. **Clone and family fighters.** Pikachu, the first family member onboarded,
+   matched its course clear after registration data plus generic fixes the earlier
+   fighters had not exercised: a null Wait choice table, per-kind OnLoad and OnDeath
+   writes, an article shape animation, family deduplication of shared units,
+   builders and articles, the result screen's centisecond rounding, and the
+   bit-field union decoding above. Its recording reaches 33 states; record the
+   unreached moveset (ground attacks, smashes, neutral/back/down aerials, side-special
+   charge, grounded up-special, Thunder hitting Pikachu, shield, ledge, damage).
+   Next: Dr. Mario (shares Mario's code), then the clone pairs (Fox/Falco,
    Link/Young Link, Captain Falcon/Ganondorf, Marth/Roy).
-4. **Capture request provenance.** Audit that every capture request pins its inputs
+4. **Bit-field union audit.** Find every union that pairs an integer with bit-field
+   views where the integer comes from source constants, archive data or another
+   type's bytes, and list each in `build_host_headers.HEADERS`.
+5. **Capture request provenance.** Audit that every capture request pins its inputs
    by hash, so refactors cannot invalidate stored requests.
-5. **Numeric debt.** Extend the per-site contraction record to sites the trace cannot
+6. **Numeric debt.** Extend the per-site contraction record to sites the trace cannot
    discriminate (base pointers are untracked); add bit oracles for `PSMTXConcat`/`PSMTXMultVec`;
    model `PSVECMag`. The allowlist only shrinks.
-6. **Known per-fighter blockers.** Link, Young Link, Samus and Jigglypuff
+7. **Known per-fighter blockers.** Link, Young Link, Samus and Jigglypuff
    special-attribute structs contain host pointers and Sandbag's is undefined;
    Kirby has texture callbacks (`ftData_UnkCallbackPairs0`); Zelda/Sheik transform;
    Popo runs solo but its code references partner paths; element-triggered states
    are disposed per fighter only after auditing its attacks and course
-   ([fighter reference](fighters.md)).
+   ([fighter reference](fighters.md)). Asset layouts the converters do not accept
+   yet: more than three idle Wait motions (Zelda, Peach), multi-variant visibility
+   groups (ten fighters), ftData slot 10 present (Kirby, Ness, Jigglypuff). The
+   fighter preflight (`.claude/skills/fighter-eager-port/scripts/preflight.py`)
+   reports these per fighter.
 
 Per fighter, acceptance is: every state its recordings reach matches, every state in
 its table has a disposition, and its floors are in the gate. A finite corpus does

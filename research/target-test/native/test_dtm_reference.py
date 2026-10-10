@@ -6,7 +6,7 @@ import struct
 import unittest
 
 from dtm_intake import ROOT
-from dtm_reference import input_mapping, sdk_sample, qualified_rows, IncompleteReference
+from dtm_reference import input_mapping, sdk_sample, qualified_rows, IncompleteReference, displayed_centiseconds
 from validation_contracts import validate, ContractError
 from validation_compare import compare
 
@@ -100,6 +100,12 @@ class MappingTests(unittest.TestCase):
         actual['observations'][0]['fields']['floor_normal']['value'][0]='3f800000'
         result=compare(case,reference,actual)
         self.assertEqual((result['status'],result['first_failure']['tick']),('gameplay_divergence',1))
+
+    def test_displayed_centiseconds_follow_result_screen(self):
+        # 40 subframes display as .67 (pikachu18_67), not 40*100//60 = 66.
+        self.assertEqual([displayed_centiseconds(s) for s in (0, 30, 40, 54, 57, 59)],
+                         [0, 50, 67, 90, 95, 99])
+        self.assertEqual(displayed_centiseconds(40), int(99.0*40/59.0))
 
     @unittest.skipUnless((ROOT/'research/target-test/local/captures/phase3-pichu11-qualified-01/result.json').exists(),
                          'qualified local reference absent')

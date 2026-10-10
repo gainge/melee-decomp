@@ -36,6 +36,9 @@ FIGHTERS = {
     'mario': FighterDefinition('mario', 8, 0, 'Mr', 'Mario', ('Nr',),
         'src/melee/ft/kinds/ftMario/ftmario.c', 'ftMr_Init_MotionStateTable',
         ('fireball', 'cape')),
+    'pikachu': FighterDefinition('pikachu', 13, 12, 'Pk', 'Pikachu', ('Nr',),
+        'src/melee/ft/kinds/ftPikachu/ftpikachu.c', 'ftPk_Init_MotionStateTable',
+        ('thunder', 'thunder-jolt-air', 'thunder-jolt-ground')),
 }
 @dataclass(frozen=True)
 class ArticleDefinition:
@@ -125,12 +128,35 @@ FIGHTER_RUNTIME = {
                            'generic', 'native_generic_spawn', 'native_generic_animation', 'full'),
          ArticleDefinition('cape', 2, 'It_Kind_Mario_Cape', 'src/melee/it/kinds/itmariocape.c', 'Mario cape',
                            'generic', 'native_generic_spawn', 'native_generic_animation', 'full'))),
+    'pikachu': FighterRuntime(
+        ('melee/ft/kinds/ftPikachu/ftpikachu.h', 'melee/ft/kinds/ftPikachu/types.h'),
+        tuple(f'src/melee/ft/kinds/ftPikachu/ftpikachuspecial{name}.c' for name in ('n', 's', 'hi', 'lw')),
+        # ftpikachu.c's motion table, OnLoad, OnDeath and attribute callbacks are
+        # extracted by the shared fighter build; these are its other kind hooks.
+        (('src/melee/ft/kinds/ftPikachu/ftpikachu.c',
+          ('ftPk_Init_OnItemPickup', 'ftPk_Init_OnItemInvisible', 'ftPk_Init_OnItemVisible',
+           'ftPk_Init_OnItemDrop', 'ftPk_Init_UnkMotionStates1', 'ftPk_Init_UnkMotionStates2',
+           'ftPk_Init_OnKnockbackEnter', 'ftPk_Init_OnKnockbackExit')),),
+        # Pikachu and Pichu share the Pikachu effect bank (efAsync_DatEntries).
+        (), 'EfPkData.dat', 'BTTFXPK1', 7, 'effPikachuDataTable', True,
+        (), ('build_thunder:generate_thunder',), 3,
+        (ArticleDefinition('thunder', 0, 'It_Kind_Pikachu_Thunder',
+                           'src/melee/it/kinds/itpikachuthunder.c', 'Pikachu thunder',
+                           'generic', 'native_generic_spawn', 'native_generic_animation', 'states-no-hurt'),
+         ArticleDefinition('thunder-jolt-ground', 1, 'It_Kind_Pikachu_TJolt_Ground',
+                           'src/melee/it/kinds/itpikachutjoltground.c', 'Pikachu tjolt ground',
+                           'generic', 'native_generic_spawn', 'native_generic_animation', 'full'),
+         ArticleDefinition('thunder-jolt-air', 2, 'It_Kind_Pikachu_TJolt_Air',
+                           'src/melee/it/kinds/itpikachutjoltair.c', 'Pikachu tjolt air',
+                           'generic', 'native_generic_spawn', 'native_generic_animation', 'states'))),
 }
 COURSES = {
     'pichu-targets': CourseDefinition('pichu-targets', 56, 49, 'GrTPc.dat',
         'src/melee/gr/grtpichu.c', 'grTPc_StageData'),
     'mario-targets': CourseDefinition('mario-targets', 40, 33, 'GrTMr.dat',
         'src/melee/gr/grtmario.c', 'grTMr_StageData'),
+    'pikachu-targets': CourseDefinition('pikachu-targets', 57, 50, 'GrTPk.dat',
+        'src/melee/gr/grtpikachu.c', 'grTPk_StageData'),
 }
 
 

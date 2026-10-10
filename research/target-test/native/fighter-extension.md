@@ -7,8 +7,10 @@ bulk, then let full-reference comparison find what is wrong
 the [native README](README.md); the iteration commands are in the
 [divergence loop](divergence-loop.md).
 
-Registered today: Pichu and Mario, each on its own Target Test course, costume 0,
-controller port 0.
+Registered today: Pichu, Mario and Pikachu, each on its own Target Test course,
+costume 0, controller port 0. Family members (Pikachu and Pichu) list their shared
+units, builders and article item units in each registration; the build compiles
+each once.
 
 ## 1. Get recordings
 
@@ -39,9 +41,11 @@ A new fighter needs data and its own code, not edits to shared code:
 - **Attributes:** the special-attribute struct is the one the kind's original
   `ftKindCalcIndiviParamTable` callback copies (`attribute_layout.py`); it must be
   word-typed for the finite check.
-- **Cases:** add its cases to `frontier.CASES`, `fighter_inventory.INVENTORY_CASES`
-  and [`coverage/ratchet-floors.json`](coverage/ratchet-floors.json) with floor 0 and
-  its observed stop, then raise from a passing gate run.
+- **Cases:** add its cases to `frontier.CASES` and `fighter_inventory.INVENTORY_CASES`.
+  Once a case reaches a passing stop (an explicit unsupported path or a terminal
+  match), register its floor with `ratchet.py add --case-file <case.json>
+  --comparison <comparison.json>` and raise it from passing gate runs. A diverging
+  case fails the gate at any prefix, so it cannot hold a floor.
 - **Reachability:** add dispositions for its own motion table to
   [`coverage/state-reachability.json`](coverage/state-reachability.json) (common-table
   dispositions already apply). Dispose element-triggered common states (Bury,
@@ -72,8 +76,13 @@ asset or setup rejection, and record its floor.
 
 Causes found so far: a function not yet compiled (an explicit trap); a leftover
 allowlist or a silently empty stub; an unpatched fused multiply-add or non-original
-math routine (one-ulp differences that later become logic divergences); and an asset
-layout assumption that held for one fighter only.
+math routine (one-ulp differences that later become logic divergences); an asset
+layout or per-kind assumption that held for the fighters registered so far (Pikachu's
+null Wait choice table, OnLoad capability writes, OnDeath visibility groups); and a
+big-endian integer read through a bit-field view, which decodes differently on the
+host unless its declaration is reversed (`build_skeleton.py`, `melee/ft/types.h`).
+A capture that rejects on completion time may be a converter error rather than a
+wrong expectation: the result screen shows `99 * subframes / 59` centiseconds.
 
 ## 4. Close the fighter
 
@@ -92,6 +101,11 @@ prove every trajectory.
   at the `skeleton.c` texture boundary.
 - **Articles:** the article survey (`test_article_survey.py`) lists each fighter's
   articles that the generic converter cannot take yet, with the reason.
+- **Host layout:** header edits and big-endian bit-field reversals belong in
+  `build_host_headers.HEADERS`, and unit edits in `whole_units.PATCHES`, never in
+  per-fighter build code.
+- **Asset layouts:** see the native-plan roadmap's known blockers. The fighter
+  preflight reports them per fighter before the first build.
 - **Shared touch points:** `convert_wait`/`convert_stage` default to Pichu's legacy
   package because retained Pichu tests pin its bytes.
 - **Forms and partners:** Zelda/Sheik transformation and Popo's partner references

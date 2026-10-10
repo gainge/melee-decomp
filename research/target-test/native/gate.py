@@ -55,6 +55,8 @@ TESTS = [
          note='every fighter archive motion script decodes with the native decoder; skips without assets'),
     Test('article_survey', 'test_article_survey.py', exe='article-survey-test', quick=True,
          note='every fighter archive article converts with the generic converter or is reported; registered fighters must convert; skips without assets'),
+    Test('host_headers', 'test_host_headers.py', quick=True,
+         note='host header overrides apply, and reversed bit-field structs decode integers as on the GameCube'),
     Test('attribute_layout', 'test_attribute_layout.py', quick=True,
          note='every fighter archive attribute float word, typed by its C struct, is finite; skips without assets'),
     Test('dtm_cases', 'test_dtm_cases.py', compare=True,

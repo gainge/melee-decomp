@@ -165,6 +165,13 @@ class IncompleteReference(ValueError):
     pass
 
 
+def displayed_centiseconds(subframes):
+    """The result screen's (u8)(99.0f * subframes / 59.0f) (gm_1601.c). For
+    subframes 0-59 the quotient is integral only at 0 and 59, so integer floor
+    division equals the float truncation."""
+    return 99*subframes//59
+
+
 def qualified_rows(capture, endpoint):
     rows=capture['samples']
     if not rows or [r['tick'] for r in rows]!=list(range(1,len(rows)+1)):
@@ -181,7 +188,7 @@ def qualified_rows(capture, endpoint):
         last=core[-1]
         require(last['outcome']==endpoint['outcome'] and last['targets']==[10,0], 'terminal gameplay disagrees')
         require(last['timer_subframes']<60, 'invalid match subframe')
-        require(last['timer_seconds']*100+last['timer_subframes']*100//60==endpoint['expected_centiseconds'],
+        require(last['timer_seconds']*100+displayed_centiseconds(last['timer_subframes'])==endpoint['expected_centiseconds'],
                 'observed completion time differs from expected time')
         require(last['match_frames']==last['timer_seconds']*60+last['timer_subframes'], 'timer/frame count disagree')
     return rows,core

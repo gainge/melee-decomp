@@ -1,0 +1,158 @@
+"""Host overrides of original headers, generated into <out>/host-include.
+
+The host include directory precedes -Isrc and compiled sources reach these
+headers through angle includes, so one override applies to the whole build.
+An override changes only what the 64-bit little-endian host cannot express the
+GameCube way; every edit is asserted against the original text, so a source
+change fails the build instead of silently dropping the fix.
+
+Each entry maps an original header to:
+  patches: (original, replacement, reason[, count]) text edits, as in
+           whole_units.PATCHES; each original must occur exactly once, or
+           exactly `count` times.
+  reverse_bitfields: (struct name, reason) pairs. MWCC packs bytes big-endian
+           and bit-fields MSB first; GCC on the host does the opposite. A struct
+           that overlays an integer (union with an int member, or an int
+           reinterpreted through a pointer cast) is redeclared with its bytes,
+           and each byte's bit-fields, in reverse, so a host integer decodes as
+           on the GameCube.
+"""
+import re
+from pathlib import Path
+
+_BITFIELD_INT = ('motion-table constants are big-endian packed integers read through '
+                 'this bit-field view')
+
+HEADERS = {
+    'src/melee/ty/types.h': dict(patches=[
+        (f'STATIC_ASSERT(offsetof(struct ToyED8Data, {field}) == 0x{offset});',
+         '/* Excluded Toy display graph: GameCube pointer offset assertion. */',
+         'the Toy display graph holds pointers; its GameCube offsets do not hold on the host')
+        for field, offset in (('gobj', '4'), ('gobj2', 'C'), ('jobjs', '18'),
+                              ('x30', '30'), ('archive', '50'), ('x54', '54'))]),
+    'src/melee/ft/kinds/ftPikachu/types.h': dict(patches=[
+        ('Item_GObj* x0;\n        bool x4;', 'Item_GObj* x0;\n        s32 x4;',
+         'MWCC bool is a 4-byte int; the Thunder state stores 3 (it_2725_Logic39_Destroyed), '
+         'which a host _Bool would store as 1'),
+    ]),
+    'src/melee/ft/types.h': dict(reverse_bitfields=(
+        ('Struct2070_x0', 'ft_800895E0 reinterprets the motion state x4_flags as the attack flags; '
+                          + _BITFIELD_INT),
+        ('MotionState_x8_x0', 'MotionState x8 holds FtMoveId << 24; ' + _BITFIELD_INT),
+    )),
+}
+
+_SIZES = {'s8': 1, 'u8': 1, 'char': 1, 'bool8': 1, 's16': 2, 'u16': 2,
+          's32': 4, 'u32': 4, 'int': 4, 'float': 4, 'f32': 4}
+
+
+def _block(text, start):
+    """Index just past the brace matching the one at text[start]."""
+    depth = 0
+    for i in range(start, len(text)):
+        depth += text[i] == '{'
+        depth -= text[i] == '}'
+        if depth == 0:
+            return i + 1
+    raise ValueError('unbalanced braces')
+
+
+def _members(body):
+    """Top-level member declarations of a struct body, comments removed."""
+    body = re.sub(r'//[^\n]*|/\*.*?\*/', '', body, flags=re.S)
+    members, depth, current = [], 0, ''
+    for ch in body:
+        depth += ch == '{'
+        depth -= ch == '}'
+        if ch == ';' and depth == 0:
+            if current.strip():
+                members.append(' '.join(current.split()))
+            current = ''
+        else:
+            current += ch
+    if current.strip():
+        raise ValueError(f'unterminated member: {current.strip()}')
+    return members
+
+
+def _reversed_struct(body):
+    """Reverse a struct body's byte units and each unit's bit-fields.
+
+    Returns (member declarations, size in bytes). Consecutive bit-fields must
+    fill whole bytes; nested structs must be whole bytes and are reversed too.
+    """
+    units, pending, bits = [], [], 0
+    for member in _members(body):
+        nested = re.fullmatch(r'struct (\w+) \{(.*)\} (\w+)', member)
+        field = re.fullmatch(r'(\w+) (\w+) : (\d+)', member)
+        plain = re.fullmatch(r'(\w+) (\w+)', member)
+        if field:
+            pending.append(member)
+            bits += int(field.group(3))
+            if bits % 8 == 0:
+                units.append((list(reversed(pending)), bits // 8))
+                pending, bits = [], 0
+            continue
+        if pending:
+            raise ValueError(f'bit-fields before {member!r} do not fill whole bytes')
+        if nested:
+            inner, size = _reversed_struct(nested.group(2))
+            units.append(([f'struct {nested.group(1)} {{ ' + ' '.join(m + ';' for m in inner)
+                           + f' }} {nested.group(3)}'], size))
+        elif plain and plain.group(1) in _SIZES:
+            units.append(([member], _SIZES[plain.group(1)]))
+        else:
+            raise ValueError(f'unsupported member for bit-field reversal: {member!r}')
+    if pending:
+        raise ValueError('trailing bit-fields do not fill whole bytes')
+    return [m for unit, _ in reversed(units) for m in unit], sum(size for _, size in units)
+
+
+def reverse_bitfields(text, struct):
+    """Redeclare `struct NAME { ... }` in text with reversed byte and bit order.
+
+    The replacement keeps the original line count so #line diagnostics after
+    it stay correct.
+    """
+    match = re.search(rf'\bstruct {struct} \{{', text)
+    if not match or len(re.findall(rf'\bstruct {struct} \{{', text)) != 1:
+        raise ValueError(f'expected one definition of struct {struct}')
+    end = _block(text, match.end() - 1)
+    members, size = _reversed_struct(text[match.end():end - 1])
+    if size not in (1, 2, 4, 8):
+        raise ValueError(f'struct {struct} is {size} bytes; no integer overlays it')
+    original = text[match.start():end]
+    head = f'struct {struct} {{ /* host: GameCube byte and bit order reversed */'
+    body = [f'    {m};' for m in members]
+    spare = original.count('\n') - 1 - len(body)
+    if spare < 0:
+        body, spare = ['    ' + ' '.join(m + ';' for m in members)], original.count('\n') - 2
+    return text[:match.start()] + '\n'.join([head, *body, *[''] * spare, '}']) + text[end:]
+
+
+def apply(header, text):
+    entry = HEADERS[header]
+    for patch in entry.get('patches', ()):
+        original, replacement, _, *count = patch
+        expected = count[0] if count else 1
+        if text.count(original) != expected:
+            raise ValueError(f'{header}: host patch target changed: {original!r}')
+        text = text.replace(original, replacement)
+    for struct, _ in entry.get('reverse_bitfields', ()):
+        text = reverse_bitfields(text, struct)
+    return text
+
+
+def write_host_headers(root, out):
+    """Write every override under out/host-include; returns the original headers."""
+    for header in HEADERS:
+        source = Path(root) / header
+        relative = Path(header).relative_to('src')
+        text = apply(header, source.read_text())
+        # Quote includes resolve against the original directory.
+        text = re.sub(r'#include "([^"]+)"',
+                      lambda m: f'#include <{(relative.parent / m[1]).as_posix()}>', text)
+        target = Path(out) / 'host-include' / relative
+        target.parent.mkdir(parents=True, exist_ok=True)
+        target.write_text(f'#line 1 "{header}"\n' + text)
+    return list(HEADERS)

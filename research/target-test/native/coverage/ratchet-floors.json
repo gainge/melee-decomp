@@ -149,6 +149,52 @@
           }
         }
       ]
+    },
+    {
+      "id": "pikachu-pikachu18-67",
+      "case_file": "research/target-test/local/phase5/pikachu18-67-v5-case/case.json",
+      "setup": {
+        "selection": 13,
+        "fighter": 12,
+        "stage": 57,
+        "costume": 0,
+        "port": 0
+      },
+      "case_sha256": "3ea95d9cd2ba4e80438c297a2a0b00f824f6736d9cceab13ca6f312bb18b5288",
+      "reference_sha256": "f192832feaf881e2bdb299f6980b9c6f58288c2f9cb6936d9863d4cfcb0d5ebc",
+      "endpoint": {
+        "kind": "terminal",
+        "tick": 1245,
+        "outcome": 6
+      },
+      "floor": 1245,
+      "stop": {
+        "category": "matched_terminal",
+        "tick": null,
+        "symbol": null,
+        "message": null,
+        "action": null
+      },
+      "measured_build": [
+        {
+          "sanitized": false,
+          "tree": {
+            "revision": "ef78608815bdc593ea240d677ab7134f3f240aef",
+            "dirty": true,
+            "diff_sha256": "1504d6c5a113b2260796746c431aa8b50b10baa4a932674be37cb4c01b7ab71b",
+            "untracked_sources": []
+          }
+        },
+        {
+          "sanitized": true,
+          "tree": {
+            "revision": "ef78608815bdc593ea240d677ab7134f3f240aef",
+            "dirty": true,
+            "diff_sha256": "1504d6c5a113b2260796746c431aa8b50b10baa4a932674be37cb4c01b7ab71b",
+            "untracked_sources": []
+          }
+        }
+      ]
     }
   ]
 }

@@ -6,7 +6,8 @@ prefix; the run may stop only at an explicit unsupported native path (or match
 its terminal endpoint). Divergence, mismatch, protocol and execution failures
 fail regardless of prefix. Floors are raised only by the explicit `raise`
 command from a passing two-build fighter_structure report, never lowered.
-`migrate` rebinds a floor to a re-captured reference of the same recording
+`add` registers a newly qualified case at floor 0 with the stop of a
+comparison report, which must be a passing stop. `migrate` rebinds a floor to a re-captured reference of the same recording
 whose earlier observations are bit-identical (capture_identity.py); the floor
 and stop carry over and the next gate must still meet them.
 
@@ -135,6 +136,27 @@ def raise_floors(report_path, floors_path=FLOORS):
     return changes
 
 
+def add(case_file, comparison_path, floors_path=FLOORS):
+    """Register a qualified case at floor 0, stopping where the comparison stopped."""
+    data = load(floors_path)
+    # Absolute without resolving: local/ is a symlink out of the checkout.
+    path = Path(case_file).absolute()
+    case = json.loads(path.read_text())
+    result = json.loads(Path(comparison_path).read_text())['result']
+    require(all(e['id'] != case['id'] for e in data['cases']), f"{case['id']}: floor entry exists")
+    require(result.get('case_id') == case['id'], 'comparison report is for another case')
+    require(result['status'] in PASSING,
+            f"{case['id']}: {result['status']} is not a passing stop; fix it before registering")
+    reference = next(a for a in case['artifacts'] if a['role'] == 'boundary_observations')
+    entry = dict(id=case['id'], case_file=str(path.relative_to(ROOT)), setup=case['origin']['setup'],
+                 case_sha256=sha256(path), reference_sha256=reference['sha256'],
+                 endpoint=case['endpoint'], floor=0, stop=stop_of(result), measured_build=[])
+    data['cases'].append(entry)
+    identity(entry)
+    Path(floors_path).write_text(json.dumps(data, indent=2)+'\n')
+    return dict(id=entry['id'], floor=0, stop=entry['stop'])
+
+
 def migrate(case_id, case_file, floors_path=FLOORS):
     """Rebind a floor to a re-qualified case whose reference reproduces the old one."""
     import capture_identity
@@ -142,7 +164,8 @@ def migrate(case_id, case_file, floors_path=FLOORS):
     entry = next((e for e in data['cases'] if e['id'] == case_id), None)
     require(entry is not None, f'{case_id}: no floor entry')
     old_case = json.loads(identity(entry).read_text())
-    path = Path(case_file).resolve()
+    # Absolute without resolving: local/ is a symlink out of the checkout.
+    path = Path(case_file).absolute()
     case = json.loads(path.read_text())
     require(case['id'] == entry['id'] and case['origin']['setup'] == entry['setup'] and
             case['endpoint'] == entry['endpoint'], f'{case_id}: migrated case id/setup/endpoint differs')
@@ -168,12 +191,18 @@ def main():
     up = commands.add_parser('raise', help='record floors from a passing fighter_structure report')
     up.add_argument('--report', type=Path, required=True)
     up.add_argument('--floors', type=Path, default=FLOORS)
+    new = commands.add_parser('add', help='register a qualified case at floor 0 from a comparison report')
+    new.add_argument('--case-file', type=Path, required=True)
+    new.add_argument('--comparison', type=Path, required=True)
+    new.add_argument('--floors', type=Path, default=FLOORS)
     move = commands.add_parser('migrate', help='rebind a floor to a bit-identical re-captured reference')
     move.add_argument('--id', required=True)
     move.add_argument('--case-file', type=Path, required=True)
     move.add_argument('--floors', type=Path, default=FLOORS)
     args = parser.parse_args()
-    if args.command == 'migrate':
+    if args.command == 'add':
+        print(json.dumps(add(args.case_file, args.comparison, args.floors), indent=2))
+    elif args.command == 'migrate':
         print(json.dumps(migrate(args.id, args.case_file, args.floors), indent=2))
     elif args.command == 'show':
         for entry in load(args.floors)['cases']:

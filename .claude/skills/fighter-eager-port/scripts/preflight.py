@@ -1,0 +1,458 @@
+#!/usr/bin/env python3
+"""Static preflight for eagerly porting one fighter into the Target Test native harness.
+
+Reads only the original sources, the extracted game files and the registered
+native definitions; it writes nothing unless --output is given. It answers, before
+the first build, the questions that otherwise surface one divergence at a time:
+identity and course values for definitions.py, the fighter's own and family units,
+which of them registered fighters already compile, kind branches in compiled
+shared code that this fighter activates for the first time, ftData asset slots that
+differ from the registered fighters, the effect bank, and host-layout hazards in the
+fighter's motion variables.
+
+Run from the repository root (ext4 clone) with the repository venv:
+    .venv/bin/python -B .claude/skills/fighter-eager-port/scripts/preflight.py --fighter dr-mario
+"""
+import argparse
+import json
+import re
+import sys
+from pathlib import Path
+
+
+def repo_root():
+    for path in (Path.cwd(), *Path.cwd().parents):
+        if (path / 'research/target-test/native/definitions.py').exists():
+            return path
+    sys.exit('run from inside the melee-decomp checkout')
+
+
+ROOT = repo_root()
+NATIVE = ROOT / 'research/target-test/native'
+sys.path[:0] = [str(NATIVE), str(ROOT / 'research/target-test/scripts')]
+from definitions import COURSES, FIGHTERS, FIGHTER_RUNTIME  # noqa: E402
+import attribute_layout  # noqa: E402
+import build_host_headers  # noqa: E402
+import whole_units  # noqa: E402
+
+SRC = ROOT / 'src'
+KINDS = SRC / 'melee/ft/kinds'
+PROFILES = ROOT / 'research/target-test/experiments/random-css-boot-profiles-qualified-v1.json'
+ASSETS = ROOT / 'research/target-test/local/extracted/files'
+LOCAL = ROOT / 'research/target-test/local'
+# ftData root slots the registered fighters leave null (index 10). Any other null
+# slot is a layout the converters have not necessarily seen (Pikachu: 9, the Wait
+# choice table, which prepare_wait.py and skeleton.c had to learn); a present
+# slot 10 fails prepare_wait.py's relocation-set check.
+EXPECTED_NULL_SLOTS = {10}
+# Kinds that run beside or instead of this one (fighters.md): Popo's partner
+# Nana and Zelda's transformation into Sheik. Their kind branches matter too.
+PARTNER_KINDS = {'Ft_Kind_Popo': ('Ft_Kind_Nana',), 'Ft_Kind_Zelda': ('Ft_Kind_Seak',)}
+ROOT_SLOT_MEANING = {0: 'common attributes', 2: 'character parts descriptor (x8)',
+                     3: 'motion table (xC)', 4: 'blend table (x10)',
+                     9: 'Wait choice table (x24, ftCo_8008A7A8)', 10: 'unused',
+                     17: 'hurtbox descriptor', 18: 'article table (x48)',
+                     21: 'effect bone table (x54)'}
+
+
+def strip_comments(text):
+    return re.sub(r'//[^\n]*|/\*.*?\*/', '', text, flags=re.S)
+
+
+def enum_names(text, name):
+    body = strip_comments(text[text.index(f'typedef enum {name} {{'):])
+    body = body[body.index('{') + 1:body.index('}')]
+    return [e.strip().split('=')[0].strip() for e in body.split(',') if e.strip()]
+
+
+def top_level_entries(body):
+    entries, depth, current = [], 0, ''
+    for ch in body:
+        if ch == '{':
+            depth += 1
+        elif ch == '}':
+            depth -= 1
+        if ch == ',' and depth == 0:
+            entries.append(current.strip())
+            current = ''
+        else:
+            current += ch
+    if current.strip():
+        entries.append(current.strip())
+    return entries
+
+
+def kind_tables(ftdata, kind):
+    """Every per-kind ftdata.c table's entry for this kind."""
+    rows = {}
+    for match in re.finditer(r'\b(\w+)\s*\[Ft_Kind_Max\]\s*=\s*\{', ftdata):
+        start = match.end()
+        end = ftdata.index('};', start)
+        entries = top_level_entries(strip_comments(ftdata[start:end]))
+        if len(entries) == 33:
+            rows[match.group(1)] = entries[kind]
+        else:
+            # Short tables end at the last kind with an entry
+            # (ftData_UnkCallbackPairs0 stops at Kirby's texture callbacks).
+            rows[match.group(1)] = entries[kind] if kind < len(entries) else 'NULL'
+    return rows
+
+
+def definition_index():
+    """Function name -> defining .c file under src/melee (top-level definitions)."""
+    index = {}
+    pattern = re.compile(r'^(?!static\b)[A-Za-z_][\w \t\*]*?\b(\w+)\s*\([^;{]*\)\s*\{', re.M)
+    static = re.compile(r'^static\b[\w \t\*]*?\b(\w+)\s*\([^;{]*\)\s*\{', re.M)
+    for path in (SRC / 'melee').rglob('*.c'):
+        text = path.read_text(errors='replace')
+        for regex in (pattern, static):
+            for match in regex.finditer(text):
+                index.setdefault(match.group(1), str(path.relative_to(ROOT)))
+    return index
+
+
+def function_body(text, name):
+    match = re.search(rf'^[A-Za-z_][\w \t\*]*\b{name}\s*\([^;{{]*\)\s*\{{', text, re.M)
+    if not match:
+        return ''
+    depth, i = 0, match.end() - 1
+    for j in range(i, len(text)):
+        depth += text[j] == '{'
+        depth -= text[j] == '}'
+        if depth == 0:
+            return text[i:j + 1]
+    return ''
+
+
+def registered_sources():
+    """Source -> registered fighters that already compile or extract from it."""
+    owners = {}
+    for name, runtime in FIGHTER_RUNTIME.items():
+        paths = list(runtime.units)
+        paths += [path for path, _ in runtime.extractions]
+        paths += [path for path, _ in runtime.init_helpers]
+        paths += [a.item_source for a in runtime.articles if a.item_source]
+        paths.append(FIGHTERS[name].source)
+        for path in paths:
+            owners.setdefault(path, set()).add(name)
+    return {path: sorted(names) for path, names in owners.items()}
+
+
+def effect_bank(ftdata, efasync, kind):
+    body = ftdata[ftdata.index('ftData_UnkBytePerCharacter[Ft_Kind_Max] = {'):]
+    body = body[body.index('{') + 1:body.index('};')]
+    bank = int([v.strip() for v in body.split(',') if v.strip()][kind])
+    if bank < 0:
+        return dict(bank=None)
+    strings = dict(re.findall(r'static char (\w+)\[\] = "([^"]+)";', efasync))
+    rows = re.findall(r'\{\s*(\w+),\s*(\w+),\s*NULL\s*\}',
+                      efasync[efasync.index('efAsync_DatEntries[51] = {'):])
+    archive, table = rows[bank]
+    users = [FIGHTERS[name].name for name, runtime in FIGHTER_RUNTIME.items()
+             if runtime.effect_bank == bank]
+    return dict(bank=bank, archive=strings.get(archive), table=strings.get(table),
+                registered_users=users)
+
+
+def course(profile):
+    rows = re.findall(r'\| (CKind_\w+) \| `0x([0-9A-Fa-f]+)` / `0x([0-9A-Fa-f]+)` \| `(\w+\.dat)` \| ([^|]+)\|',
+                      (ROOT / 'research/target-test/courses.md').read_text())
+    for ckind, external, internal, archive, note in rows:
+        if int(external, 16) == profile['external_stage'] and int(internal, 16) == profile['stage']:
+            # StageData names do not always follow the archive code
+            # (grTCLink_StageData loads GrTCl.dat); match the archive path.
+            source = stage_data = None
+            for path in sorted((SRC / 'melee/gr').glob('grt*.c')):
+                match = re.search(r'StageData (\w+) = \{[^;]*?"/' + re.escape(archive) + '"',
+                                  path.read_text(), re.S)
+                if match:
+                    source, stage_data = str(path.relative_to(ROOT)), match.group(1)
+                    break
+            registered = [name for name, c in COURSES.items() if c.archive == archive]
+            return dict(ckind=ckind, stage=profile['stage'], external_kind=profile['external_stage'],
+                        archive=archive, source=source, stage_data=stage_data,
+                        courses_md_note=note.strip(), registered_as=registered)
+    return dict(error='no courses.md row for the profile stage ids')
+
+
+def asset_report(datfile, dataname):
+    try:
+        from inspect_fighter_data import Archive
+    except ImportError as error:
+        return dict(error=str(error))
+    path = ASSETS / datfile
+    if not path.exists():
+        return dict(error=f'{path} absent')
+    archive = Archive(path.read_bytes())
+    root = archive.public(dataname)
+    nulls = [i for i in range(24) if root + 4 * i not in archive.relocations]
+    report = dict(archive=datfile, null_root_slots=nulls,
+                  unexpected_null_slots={i: ROOT_SLOT_MEANING.get(i, 'unknown')
+                                         for i in nulls if i not in EXPECTED_NULL_SLOTS},
+                  unexpected_present_slots=[i for i in EXPECTED_NULL_SLOTS if i not in nulls])
+    if 9 not in nulls:
+        table = archive.pointer(root + 0x24)
+        choices = []
+        for i in range(8):
+            anim, weight = archive.read(table + 8 * i, 'ii')
+            choices.append([anim, weight])
+            if anim == -1:
+                break
+        report['wait_choices'] = choices
+    parts = archive.pointer(root + 8)
+    model_num, vis = archive.read(parts, 'II')
+    groups = []
+    for slot in range(4):
+        lookup, = archive.read(vis + 4 * slot, 'I')
+        groups.append(None if not lookup else
+                      [archive.read(lookup + 8 * m, 'I')[0] for m in range(model_num)])
+    report['visibility'] = dict(model_groups=model_num, variants_per_lookup=groups)
+    # Native decoder limits as of the Pikachu port; each exceeded limit is a
+    # generalization to make in the converter and decoder before the first run.
+    limits = []
+    if len(report.get('wait_choices', [])) > 4:
+        limits.append('Wait choice table has more than 3 idle motions '
+                      '(skeleton.c wait_choices[4], prepare_wait.py anim ids 2-4)')
+    if any(count > 1 for lookup in groups if lookup for count in lookup):
+        limits.append('a visibility group has several variants '
+                      '(scene_plco.c fighter visibility group layout: group_count <= 1)')
+    if 10 not in nulls:
+        limits.append('ftData slot 10 is present (prepare_wait.py relocation-set check expects it null)')
+    if 18 in nulls:
+        limits.append('null article table: check OnLoad and the article survey for a fighter with no articles')
+    report['exceeds_native_limits'] = limits
+    code = datfile[len('Pl'):-len('.dat')]
+    report['companions'] = {name: (ASSETS / name).exists()
+                            for name in (f'Pl{code}Nr.dat', f'Pl{code}AJ.dat')}
+    return report
+
+
+def kind_branches(kind_name, own_dirs):
+    """Compiled original units (outside the fighter's own directories) that branch on this kind."""
+    compiled = set(whole_units.UNITS)
+    hits = {}
+    for path in (SRC / 'melee').rglob('*.c'):
+        rel = str(path.relative_to(ROOT))
+        if any(rel.startswith(d) for d in own_dirs):
+            continue
+        lines = [i + 1 for i, line in enumerate(path.read_text(errors='replace').splitlines())
+                 if re.search(rf'\b{kind_name}\b', line)]
+        if lines:
+            hits[rel] = dict(lines=lines[:12], compiled_whole=rel in compiled)
+    return dict(sorted(hits.items(), key=lambda item: not item[1]['compiled_whole']))
+
+
+def mv_hazards(units):
+    """Motion-variable patterns that change meaning on the 64-bit little-endian host.
+
+    Units and headers are read as the build compiles them, after
+    whole_units.PATCHES and build_host_headers.HEADERS, so fixed hazards drop out.
+    """
+    findings = []
+    headers = sorted({str(p.relative_to(ROOT)) for u in units for p in (ROOT / u).parent.glob('types.h')})
+    host = {h: build_host_headers.apply(h, (ROOT / h).read_text()) if h in build_host_headers.HEADERS
+            else (ROOT / h).read_text() for h in headers}
+    bool_fields = {(m.group(2), f) for text in host.values()
+                   for m in re.finditer(r'\{([^{}]*)\}\s*(\w+)\s*;', text)
+                   for f in re.findall(r'\bbool\s+(\w+)\s*;', m.group(1))}
+    for unit in units:
+        text = (ROOT / unit).read_text(errors='replace')
+        for original, replacement, _, *count in whole_units.PATCHES.get(unit, ()):
+            text = text.replace(original, replacement)
+        variants = {}
+        for owner, variant in re.findall(r'\bmv\.(\w+)\.(\w+)\.', text):
+            variants.setdefault(owner, set()).add(variant)
+        for owner, names in variants.items():
+            if len(names) > 1:
+                findings.append(dict(unit=unit, kind='several motion-variable structs in one unit',
+                                     detail=f'mv.{owner}: {sorted(names)}; check that every alias '
+                                            'keeps its GameCube offset and width on the host'))
+        for match in re.finditer(r'\bmv\.\w+\.(\w+)\.(\w+)\s*=\s*(-?\d+)\s*;', text):
+            if int(match.group(3)) not in (0, 1) and (match.group(1), match.group(2)) in bool_fields:
+                findings.append(dict(unit=unit, kind='integer stored in a bool motion variable',
+                                     detail=f'{match.group(0).strip()} (MWCC bool is an int; a host _Bool stores 1)'))
+    reversed_structs = {s for e in build_host_headers.HEADERS.values() for s, _ in e.get('reverse_bitfields', ())}
+    for header, text in host.items():
+        for union in re.finditer(r'union\s+(\w+)\s*\{', text):
+            body = text[union.end() - 1:build_host_headers._block(text, union.end() - 1)]
+            pointer = re.search(r'\b\w+\s*\*\s*\w+\s*;', body)
+            if pointer:
+                findings.append(dict(unit=header, kind='pointer inside a motion-variable union',
+                                     detail=f'union {union.group(1)}: {pointer.group(0)} is 8 bytes on the host; '
+                                            'fields after it no longer alias the GameCube offsets'))
+            structs = set(re.findall(r'struct (\w+)\s*\{[^{}]*:\s*\d+\s*;', body))
+            if structs - reversed_structs and re.search(r'\b(s32|u32|int)\s+\w+;', body):
+                findings.append(dict(unit=header, kind='integer/bit-field union',
+                                     detail=f'union {union.group(1)} pairs an integer with bit-fields '
+                                            f'{sorted(structs - reversed_structs)}; check where the integer comes from'))
+    findings = [dict(f) for f in {tuple(sorted(f.items())): f for f in findings}.values()]
+    for finding in findings:
+        patches = (whole_units.PATCHES.get(finding['unit'], [])
+                   + build_host_headers.HEADERS.get(finding['unit'], {}).get('patches', []))
+        if patches:
+            finding['existing_host_patches'] = list(dict.fromkeys(patch[2] for patch in patches))
+    return findings
+
+
+def known_blockers(kind, kind_name, tables, defs, own_dir):
+    """Blockers the project already tracks (native-plan.md roadmap, fighter-extension.md)."""
+    blockers = []
+    try:
+        attribute_layout.special_float_words(kind)
+    except Exception as error:  # attribute_layout raises its own NotWordTyped/ValueError
+        blockers.append(f'special attributes are not word-typed ({type(error).__name__}: {error}); '
+                        'the struct needs a word-typed definition before registration')
+    callbacks = tables.get('ftData_UnkCallbackPairs0', 'NULL')
+    if re.search(r'\bft\w+', callbacks):
+        blockers.append(f'texture callbacks in ftData_UnkCallbackPairs0 ({callbacks}); port at the skeleton.c texture boundary')
+    for partner in PARTNER_KINDS.get(kind_name, ()):
+        blockers.append(f'{partner} runs with or replaces this fighter (fighters.md: forms and partners)')
+    return blockers
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__.split('\n\n')[0])
+    parser.add_argument('--fighter', required=True, help='random-CSS profile key, e.g. pikachu, dr-mario')
+    parser.add_argument('--output', type=Path, help='also write the full report as JSON')
+    args = parser.parse_args()
+
+    profiles = json.loads(PROFILES.read_text())['profiles']
+    if args.fighter not in profiles:
+        sys.exit(f'unknown profile {args.fighter}; choose from {sorted(profiles)}')
+    profile = profiles[args.fighter]
+    forward = (SRC / 'melee/ft/forward.h').read_text()
+    kind = profile['ftkind']
+    kind_name = enum_names(forward, 'FighterKind')[kind]
+    ftdata = (SRC / 'melee/ft/ftdata.c').read_text()
+    tables = kind_tables(ftdata, kind)
+    defs = definition_index()
+
+    motion_table = tables.get('ftData_CharacterStateTables')
+    datname = re.search(r'\{\s*(\w+),\s*(\w+)\s*\}', tables.get('ftData_803C1F40', '')) if tables.get('ftData_803C1F40') else None
+    strings = {}
+    for path in KINDS.rglob('*.c'):
+        strings.update(re.findall(r'char (\w+)\[\] = "([^"]+)";', path.read_text(errors='replace')))
+    datfile = strings.get(datname.group(1)) if datname else None
+    dataname = strings.get(datname.group(2)) if datname else None
+    code = datfile[len('Pl'):-len('.dat')] if datfile else None
+
+    # Kind hooks: every per-kind callback this fighter installs.
+    hooks = {}
+    for table, entry in tables.items():
+        name = entry.lstrip('&')
+        if re.fullmatch(r'ft\w+', name) and table not in ('ftData_803C1F40',):
+            hooks[table] = dict(function=name, source=defs.get(name))
+    source = defs.get(motion_table) or next(
+        (str(p.relative_to(ROOT)) for p in KINDS.rglob('*.c')
+         if motion_table and re.search(rf'MotionState {motion_table}\[', p.read_text(errors='replace'))), None)
+
+    # Units: the fighter's own directory, plus every unit its motion table and
+    # hooks dispatch into (family code such as ftPikachu for Pichu).
+    own_dir = str(Path(source).parent) + '/' if source else None
+    table_text = (ROOT / source).read_text() if source else ''
+    table_body = table_text[table_text.find(f'MotionState {motion_table}['):] if motion_table else ''
+    table_body = table_body[:table_body.find('\n};')]
+    callbacks = sorted(set(re.findall(r'\b(ft[A-Z][a-z]\w*_\w+)\b', table_body)) - {motion_table})
+    # Common engine units (ftCommon, ft/*.c) are shared by every fighter and
+    # ported through the common tables; only kind units are fighter work.
+    def kind_unit(path):
+        return path and '/kinds/' in path and '/ftCommon/' not in path
+    callback_units = {defs[c] for c in callbacks if kind_unit(defs.get(c))}
+    hook_units = {h['source'] for h in hooks.values() if kind_unit(h['source'])}
+    own_units = sorted(str(p.relative_to(ROOT)) for p in (ROOT / own_dir).glob('*.c')) if own_dir else []
+    family_units = sorted((callback_units | hook_units) - set(own_units))
+    cross_calls = {}
+    for unit in own_units:
+        text = (ROOT / unit).read_text(errors='replace')
+        for name in set(re.findall(r'\b(ft[A-Z][a-z]\w*_\w+)\b', text)):
+            where = defs.get(name)
+            if where and '/ftCommon/' not in where and not where.startswith(own_dir) and '/kinds/' in where:
+                cross_calls.setdefault(where, set()).add(name)
+    # Reverse family: other fighters' units that use this fighter's functions
+    # (Dr. Mario reads ftMr_Init_OnLoadForDrMario from Mario's unit).
+    own_functions = {name for name, where in defs.items() if own_dir and where.startswith(own_dir)}
+    used_by = {}
+    for path in KINDS.rglob('*.c'):
+        rel = str(path.relative_to(ROOT))
+        if own_dir and rel.startswith(own_dir) or '/ftCommon/' in rel:
+            continue
+        names = own_functions & set(re.findall(r'\b(ft[A-Z][a-z]\w*_\w+)\b', path.read_text(errors='replace')))
+        if names:
+            used_by[rel] = sorted(names)
+    owners = registered_sources()
+    units = sorted(set(own_units) | set(family_units))
+    unit_report = [dict(unit=u, role='own' if u in own_units else 'family/dispatched',
+                        registered_by=owners.get(u, [])) for u in units]
+    own_dirs = sorted({str(Path(u).parent) + '/' for u in units})
+
+    report = dict(
+        fighter=args.fighter, registered=args.fighter in FIGHTERS,
+        profile=dict(status=profile['status'], ckind=profile['ckind'], ftkind=kind,
+                     kind_name=kind_name),
+        definition=dict(selection=profile['ckind'], kind=kind, code=code, datfile=datfile,
+                        dataname=dataname, source=source, motion_table=motion_table,
+                        symbol=dataname[len('ftData'):] if dataname else None),
+        course=course(profile),
+        effect=effect_bank(ftdata, (SRC / 'melee/ef/efasync.c').read_text(), kind),
+        units=unit_report,
+        cross_kind_calls={k: sorted(v) for k, v in cross_calls.items()},
+        used_by_other_fighters=used_by,
+        known_blockers=known_blockers(kind, kind_name, tables, defs, own_dir),
+        kind_hooks=hooks,
+        null_kind_tables=sorted(t for t, e in tables.items() if e == 'NULL'),
+        assets=asset_report(datfile, dataname) if datfile else dict(error='no dat filename'),
+        kind_branches_outside_own_units={k: kind_branches(k, own_dirs)
+                                         for k in (kind_name, *PARTNER_KINDS.get(kind_name, ()))},
+        host_layout_hazards=mv_hazards(units),
+        recordings=dict(
+            originals=sorted(p.name for p in (LOCAL / 'css-dtm' / args.fighter).glob('*.dtm')),
+            stored=sorted(p.name for p in (LOCAL / 'recordings/runs' / args.fighter).glob('*') if p.is_dir())),
+    )
+    if args.output:
+        args.output.write_text(json.dumps(report, indent=2) + '\n')
+
+    d, c, e, a = report['definition'], report['course'], report['effect'], report['assets']
+    print(f"== {args.fighter}: {kind_name} (kind {kind}, CSS {d['selection']}), profile {profile['status']}, "
+          f"{'registered' if report['registered'] else 'not registered'}")
+    print(f"definition: code {d['code']} symbol {d['symbol']} source {d['source']} table {d['motion_table']}")
+    print(f"course: {c.get('archive')} stage {c.get('stage')}/{c.get('external_kind')} "
+          f"{c.get('stage_data')} in {c.get('source')} ({c.get('courses_md_note')})")
+    if e.get('bank') is None:
+        print('effect: no fighter effect bank (ftData_UnkBytePerCharacter is -1)')
+    else:
+        print(f"effect: bank {e['bank']} {e['archive']} {e['table']}"
+              + (f" shared with {e['registered_users']}" if e['registered_users'] else ''))
+    print('units:')
+    for u in unit_report:
+        print(f"  {u['role']:18} {u['unit']}" + (f"  [compiled for {', '.join(u['registered_by'])}]" if u['registered_by'] else ''))
+    if report['cross_kind_calls']:
+        print('calls into other fighters\' units:')
+        for unit, names in report['cross_kind_calls'].items():
+            print(f"  {unit}: {', '.join(names[:6])}{' ...' if len(names) > 6 else ''}")
+    if used_by:
+        print('used by other fighters\' units:')
+        for unit, names in used_by.items():
+            print(f"  {unit}: {', '.join(names[:6])}{' ...' if len(names) > 6 else ''}")
+    for blocker in report['known_blockers']:
+        print(f"known blocker: {blocker}")
+    print('kind hooks: ' + ', '.join(f"{t.replace('ftData_', '')}={h['function']}" for t, h in hooks.items()))
+    if 'error' in a:
+        print(f"assets: {a['error']}")
+    else:
+        print(f"assets: null root slots {a['null_root_slots']}; unexpected {a['unexpected_null_slots'] or 'none'}; "
+              f"wait choices {a.get('wait_choices', 'null table')}; visibility {a['visibility']}")
+        for limit in a['exceeds_native_limits']:
+            print(f"  exceeds native limit: {limit}")
+    for name, branches in report['kind_branches_outside_own_units'].items():
+        compiled = [k for k, v in branches.items() if v['compiled_whole']]
+        print(f"{name} branches outside its units: {len(branches)} files, compiled whole: {compiled or 'none'}")
+    for finding in report['host_layout_hazards']:
+        print(f"hazard [{finding['kind']}] {finding['unit']}: {finding['detail']}")
+        for reason in finding.get('existing_host_patches', []):
+            print(f"    existing patch: {reason}")
+    r = report['recordings']
+    print(f"recordings: originals {r['originals'] or 'none'}; stored {r['stored'] or 'none'}")
+
+
+if __name__ == '__main__':
+    main()

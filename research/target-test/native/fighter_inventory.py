@@ -111,6 +111,7 @@ def _external_case(path):
 INVENTORY_CASES = {
     'pichu': _retained_cases,
     'mario': _external_case(ROOT/'research/target-test/local/phase5/mario-through165-case/case.json'),
+    'pikachu': _external_case(ROOT/'research/target-test/local/phase5/pikachu18-67-v5-case/case.json'),
 }
 
 

@@ -108,6 +108,7 @@ def generate_projectile(root, out, append):
     ledger.append('src/sysdolphin/baselib/particle.c')
     generic = out / 'article_generic_rows.c'
     generic.write_text(f'#include "{Path(__file__).resolve().with_name("projectile_native.h")}"\n')
+    compiled = set()
     for article in _articles():
         source = article.item_source
         name = Path(source).stem
@@ -115,6 +116,11 @@ def generate_projectile(root, out, append):
         if article.converter == 'generic':
             with generic.open('a') as file:
                 file.write(_generic_row(article, text, root))
+        # Family members (Pikachu/Pichu) register distinct item kinds run by
+        # one item unit.
+        if source in compiled:
+            continue
+        compiled.add(source)
         text = re.sub(r'#include "([^"]+)"',
                       r'#include <melee/it/kinds/\1>', text)
         # Retain the original MSL single precision trig implementation already
@@ -133,7 +139,8 @@ def generate_projectile(root, out, append):
     helper.write_text('#include <melee/it/kinds/types.h>\n'
                       '#include <melee/it/it_3F2F.h>\n'
                       '#include <melee/it/itdraw.h>\n'
-                      + ''.join(f'#include <melee/it/kinds/{Path(a.item_source).stem}.h>\n' for a in _articles())
+                      + ''.join(f'#include <melee/it/kinds/{stem}.h>\n' for stem in
+                              dict.fromkeys(Path(a.item_source).stem for a in _articles()))
                       + 'extern int ft_8045996C[Ft_Kind_Max];\n'
                       'static int db_ShowItemCollisionBubbles;\n')
     source = 'src/melee/it/it_3F2F.c'

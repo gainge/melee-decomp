@@ -233,7 +233,10 @@ Article* native_generic_article(const u8* body, u32 size, u32 offset, const Nati
     unsigned max_bone = 0;
     for (unsigned i = 0; i < state_count; ++i) {
         const u8* s = span(&r, states + 16 * i, 16);
-        if (be32(s + 8)) native_fail("unsupported generic article shape animation");
+        /* Shape animations morph DObj/PObj geometry, and every DObj is
+         * dropped, so HSD_JObjAddAnimAll has nothing to attach them to
+         * (Pikachu's aerial Thunder Jolt). */
+        if (be32(s + 8)) span(&r, be32(s + 8), 1);
         array->x0_itemStateDesc[i].x0_anim_joint = convert_anim(&r, be32(s), 0);
         u32 script = be32(s + 12);
         unsigned bone = 0;

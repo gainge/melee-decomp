@@ -171,6 +171,10 @@ change, rebuild, rerun the gate and retain the extended matched prefix with
 `ratchet.py raise`. Stop at the next unsupported path unless porting that path is
 part of the current work.
 
+Register a new case once it reaches a passing stop:
+`ratchet.py add --case-file <case.json> --comparison <comparison.json>` records
+floor 0 with that stop, taking the case's identity from the case file.
+
 ```sh
 # Full gate (includes fighter_structure); use --only fighter_structure for a quicker loop.
 .venv/bin/python -B research/target-test/native/gate.py --out-root build/<iteration>

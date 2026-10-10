@@ -107,22 +107,27 @@ def convert_wait(root, fighter='pichu', *, integrated_stage=False):
     if (walk_threshold <= 0 or turn_threshold >= 0 or squat_threshold <= 0 or
             escape_threshold >= 0 or escape_window <= 0):
         raise ValueError('unsupported common walk/turn/squat/escape thresholds')
-    table = character.pointer(root_offset + 0x24)
-    choices = []
-    for index in range(16):
-        anim_id, weight = character.read(table + index * 8, 'ii')
-        choices.append((anim_id, weight))
-        if anim_id == -1:
-            break
-        if anim_id not in (2, 3, 4) or not 0 < weight <= 100:
-            raise ValueError('unsupported fighter Wait choice')
-    else:
-        raise ValueError('Wait choice table has no bounded terminator')
-    if len(choices) < 2 or choices[-1] != (-1, -1) or sum(weight for _, weight in choices[:-1]) != 100:
-        raise ValueError('invalid fighter Wait choice weights')
+    choices, table = [], None
+    if root_offset + 0x24 in character.relocations:
+        table = character.pointer(root_offset + 0x24)
+        for index in range(16):
+            anim_id, weight = character.read(table + index * 8, 'ii')
+            choices.append((anim_id, weight))
+            if anim_id == -1:
+                break
+            if anim_id not in (2, 3, 4) or not 0 < weight <= 100:
+                raise ValueError('unsupported fighter Wait choice')
+        else:
+            raise ValueError('Wait choice table has no bounded terminator')
+        if len(choices) < 2 or choices[-1] != (-1, -1) or sum(weight for _, weight in choices[:-1]) != 100:
+            raise ValueError('invalid fighter Wait choice weights')
+    elif character.read(root_offset + 0x24, 'I') != (0,):
+        raise ValueError('unrelocated fighter Wait choice slot is not null')
+    # A null table (Pikachu) makes ftCo_8008A7A8 repeat the current Wait
+    # motion, so Wait1 is the only idle motion.
     payload = MAGIC + payload[8:] + FOOTER + struct.pack('<I', len(choices))
     payload += b''.join(struct.pack('<ii', *choice) for choice in choices)
-    idle_ids = tuple(anim_id for anim_id, _ in choices[:-1])
+    idle_ids = tuple(anim_id for anim_id, _ in choices[:-1]) or (2,)
     motion_table = character.pointer(root_offset + 12)
     blend_table = character.pointer(root_offset + 16)
     script_offsets = {}
@@ -236,7 +241,8 @@ def convert_wait(root, fighter='pichu', *, integrated_stage=False):
             if value:
                 raise ValueError('unsupported non-pointer fighter ftData root field')
             character_targets.append(0)
-    if character_relocations != ((1 << 24) - 1) ^ (1 << 10):
+    # Slot 9 is the Wait choice table, null for some fighters (see above).
+    if character_relocations != ((1 << 24) - 1) ^ (1 << 10) ^ (0 if table is not None else 1 << 9):
         raise ValueError('fighter ftData pointer relocation set changed')
     for index, length in ((0, 0x184), (16, 0x30), (20, 8)):
         character.span(character_targets[index], length)

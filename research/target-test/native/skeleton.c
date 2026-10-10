@@ -126,9 +126,12 @@ static struct {
     u32 source_offset;
     CmdUnion* typed;
 } wait_subroutines[16];
-static unsigned wait_subroutine_count, wait_choice_count=4;
+/* wait_choice_count counts table rows including the terminator; zero is a
+ * null table (Pikachu), whose only idle motion is Wait1 (id 2).
+ * wait_idle_last is the last idle motion id. */
+static unsigned wait_subroutine_count, wait_choice_count=4, wait_idle_last=4;
 static WaitStruct wait_choices[4];
-WaitStruct* native_wait_choice_table(void) { return wait_choices; }
+WaitStruct* native_wait_choice_table(void) { return wait_choice_count ? wait_choices : NULL; }
 static FigaTree wait_trees[5];
 static Fighter_WaitAnimData wait_anim_data[5];
 static u8 wait_blend[5][2];
@@ -218,7 +221,7 @@ void __wrap_ftAnim_8006EBE8(HSD_GObj* gobj, float start,
 
 FigaTree* native_wait_motion(int anim_id)
 {
-    if (!wait_motion_package || anim_id < 2 || anim_id > 4)
+    if (!wait_motion_package || anim_id < 2 || anim_id > (int) wait_idle_last)
         return NULL;
     return &wait_trees[anim_id];
 }
@@ -713,7 +716,8 @@ int main(int argc, char** argv)
         const unsigned char* choices=p+motion_size+FIGHTER_FOOTER_SIZE;
         if(memcmp(choices,"BTTWAIT1",8))native_fail("invalid startup Wait choices");
         choices+=8;wait_choice_count=read_u32(&choices,end);
-        if(wait_choice_count<2||wait_choice_count>4)native_fail("unsupported Wait choice count");
+        if(wait_choice_count==1||wait_choice_count>4)native_fail("unsupported Wait choice count");
+        wait_idle_last=wait_choice_count?wait_choice_count:2;
     }
     unsigned WAIT_FOOTER_SIZE=12+wait_choice_count*8;
     unsigned footer_size = fighter_package ? FIGHTER_FOOTER_SIZE +
@@ -780,7 +784,7 @@ int main(int argc, char** argv)
                     native_fail("missing Wait choice terminator");
                 }
             }
-            if (total_weight != 100) native_fail("invalid Wait choice weights");
+            if (wait_choice_count && total_weight != 100) native_fail("invalid Wait choice weights");
         }
         if (wait_motion_package) {
             const unsigned char* extension_end = end - 4;
@@ -792,14 +796,14 @@ int main(int argc, char** argv)
                           wait_action_package ? "BTTMOT3\0" : "BTTMOT2\0", 8))
                 native_fail("invalid Wait motion extension");
             p += 8;
-            if (read_u32(&p, extension_end) != wait_choice_count-2)
+            if (read_u32(&p, extension_end) != wait_idle_last-2)
                 native_fail("unsupported Wait motion count");
             unsigned wait1_blend = read_u32(&p, extension_end);
             if (wait1_blend != 6)
                 native_fail("unsupported Wait1 blend metadata");
             wait_blend[2][0] = 6;
             wait_trees[2] = tree;
-            for (unsigned id = 3; id < wait_choice_count+1; id++) {
+            for (unsigned id = 3; id < wait_idle_last+1; id++) {
                 if (read_u32(&p, extension_end) != id)
                     native_fail("unsupported Wait motion id");
                 unsigned flags = read_u32(&p, extension_end);
@@ -819,9 +823,9 @@ int main(int argc, char** argv)
                     memcmp(p, "BTTSCPT1", 8))
                     native_fail("invalid Wait action script footer");
                 p += 8;
-                if (read_u32(&p, extension_end) != wait_choice_count-1)
+                if (read_u32(&p, extension_end) != wait_idle_last-1)
                     native_fail("unsupported Wait action script count");
-                for (unsigned id = 2; id < wait_choice_count+1; id++) {
+                for (unsigned id = 2; id < wait_idle_last+1; id++) {
                     if (read_u32(&p, extension_end) != id)
                         native_fail("unsupported Wait action script id");
                     unsigned length = read_u32(&p, extension_end);
@@ -887,7 +891,7 @@ int main(int argc, char** argv)
                         decode_wait_commands(p, length, true);
                     p += length;
                 }
-                for (unsigned id = 2; id < wait_choice_count+1; id++)
+                for (unsigned id = 2; id < wait_idle_last+1; id++)
                     wait_anim_data[id].xC = decode_wait_commands(
                         wait_script_raw[id], wait_script_length[id], false);
             }
@@ -1401,7 +1405,7 @@ int main(int argc, char** argv)
         character->x0 = &fighter_attrs;
         if (wait_stage_package) character->x44 = &fighter_ecb_source;
         if (wait_part_package) character->x8 = &character_parts;
-        if (wait_package) character->x24 = wait_choices;
+        if (wait_package) character->x24 = native_wait_choice_table();
         binding->ft_data = character;
         binding->x108_costume_joint = &descs[0];
         binding->co_attrs = fighter_attrs;

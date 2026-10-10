@@ -18,7 +18,8 @@ A recording is a full four-port cold-boot DTM that extends
   load.
 - [`experiments/random-css-boot-profiles-qualified-v1.json`](../experiments/random-css-boot-profiles-qualified-v1.json)
   maps each of the 25 random-selectable characters to the DTM clock that makes random
-  selection resolve to it. Mario and Pichu are observed; the others are predictions
+  selection resolve to it. Mario and Pichu are observed in the profile file, and
+  Pikachu by its `pikachu18-67-reference-01` capture; the others are predictions
   until a replay observes them. Sheik is Zelda's form, not a separate selection.
 
 ```sh
@@ -53,7 +54,9 @@ Preparation writes `capture-request.json` (schema v2, with the expected setup) a
 lossless decoded `movie.json`, and reports `pending_replay`. Definition and clock
 recipes are archived in hash-addressed files so later source edits do not invalidate
 the request. `--bounded-ticks N` replaces `--expected-time` for an explicitly bounded
-reference; `--max-ticks` defaults to 10000, the native ceiling.
+reference; `--max-ticks` defaults to 10000, the native ceiling. Prepare requests
+under `local/phase3/`: the capture runners take `CaseName` as a directory there.
+Qualified cases are imported under `local/phase5/`.
 
 ## 4. Capture
 
@@ -81,8 +84,8 @@ setup, complete required observations, the movie-to-input mapping and the reques
 outcome and time; a rejection writes `rejection.json` and never a case.
 
 ```sh
-.venv/bin/python -B research/target-test/native/validate_case.py import-reference --request research/target-test/local/phase3/movement-01/capture-request.json --capture research/target-test/local/captures/movement-01-reference-01/result.json --output research/target-test/local/phase3/movement-01-case
-.venv/bin/python -B research/target-test/native/validate_case.py run --case-file research/target-test/local/phase3/movement-01-case/case.json --build-dir build/<iteration>/native-gate --asset-root research/target-test/local/extracted/files --output build/movement-01-native
+.venv/bin/python -B research/target-test/native/validate_case.py import-reference --request research/target-test/local/phase3/movement-01/capture-request.json --capture research/target-test/local/captures/movement-01-reference-01/result.json --output research/target-test/local/phase5/movement-01-case
+.venv/bin/python -B research/target-test/native/validate_case.py run --case-file research/target-test/local/phase5/movement-01-case/case.json --build-dir build/<iteration>/native-gate --asset-root research/target-test/local/extracted/files --output build/movement-01-native
 ```
 
 Imported cases are checked against their capture and request on every run, so

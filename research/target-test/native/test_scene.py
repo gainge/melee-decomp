@@ -595,7 +595,7 @@ def main():
                     f'{dynamics_result.stderr!r}\n')
     if (ext_result.returncode != 2 or ext_result.stdout or
             ext_result.stderr !=
-            'native: fighter OnLoad capability, attrs or article registry changed\n'):
+            'native: fighter OnLoad attrs or article registry changed\n'):
         parser.exit(1, f'corrupt Pichu article kind was not rejected: '
                     f'{ext_result.returncode}, {ext_result.stderr!r}\n')
     if (article_result.returncode != 2 or article_result.stdout or

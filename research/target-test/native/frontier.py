@@ -32,6 +32,7 @@ LOCAL = ROOT / 'research/target-test/local'
 CASES = {
     'pichu': (LOCAL/'phase3/pichu11-95-v5-case/case.json', LOCAL/'phase3/pichu21-90-v5-case/case.json'),
     'mario': (LOCAL/'phase5/mario12-50-v5-case/case.json',),
+    'pikachu': (LOCAL/'phase5/pikachu18-67-v5-case/case.json',),
 }
 FLOORS = Path(__file__).resolve().parent / 'coverage/ratchet-floors.json'
 NO_FRONTIER = 0
