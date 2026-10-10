@@ -154,6 +154,24 @@ def effect_bank(ftdata, efasync, kind):
                 registered_users=users)
 
 
+def damaging_surfaces(source, archive):
+    """Whether the course's on_touch_line callback returns yakumono_param hit
+    records (Fox, Falco): touching those lines damages the fighter
+    (ftCo_800C0B20), so the course reaches the knockback path."""
+    if not source or 'lbColl_80008D30_arg1*' not in (ROOT / source).read_text():
+        return False
+    from inspect_fighter_data import Archive
+    path = ASSETS / archive
+    if not path.is_file():
+        return None
+    data = Archive(path.read_bytes())
+    try:
+        param = data.public('yakumono_param')
+    except (KeyError, ValueError):
+        return False
+    return param in data.relocations
+
+
 def course(profile):
     rows = re.findall(r'\| (CKind_\w+) \| `0x([0-9A-Fa-f]+)` / `0x([0-9A-Fa-f]+)` \| `(\w+\.dat)` \| ([^|]+)\|',
                       (ROOT / 'research/target-test/courses.md').read_text())
@@ -171,7 +189,8 @@ def course(profile):
             registered = [name for name, c in COURSES.items() if c.archive == archive]
             return dict(ckind=ckind, stage=profile['stage'], external_kind=profile['external_stage'],
                         archive=archive, source=source, stage_data=stage_data,
-                        courses_md_note=note.strip(), registered_as=registered)
+                        courses_md_note=note.strip(), registered_as=registered,
+                        damaging_surfaces=damaging_surfaces(source, archive))
     return dict(error='no courses.md row for the profile stage ids')
 
 
@@ -431,7 +450,9 @@ def main():
           f"{'registered' if report['registered'] else 'not registered'}")
     print(f"definition: code {d['code']} symbol {d['symbol']} source {d['source']} table {d['motion_table']}")
     print(f"course: {c.get('archive')} stage {c.get('stage')}/{c.get('external_kind')} "
-          f"{c.get('stage_data')} in {c.get('source')} ({c.get('courses_md_note')})")
+          f"{c.get('stage_data')} in {c.get('source')} ({c.get('courses_md_note')})"
+          + (' DAMAGING SURFACES: hazard hits reach damage and knockback (hazards.md §5)'
+             if c.get('damaging_surfaces') else ''))
     if e.get('bank') is None:
         print('effect: no fighter effect bank (ftData_UnkBytePerCharacter is -1)')
     else:

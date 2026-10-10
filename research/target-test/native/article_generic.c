@@ -213,7 +213,7 @@ static void* convert_special(Reader* r, u32 offset, const NativeGenericLayout* l
 Article* native_generic_article(const u8* body, u32 size, u32 offset, const NativeGenericLayout* layout)
 {
     unsigned state_count = layout ? layout->state_count : 0;
-    if (!native_integrated_course || !body || !state_count || state_count > 8)
+    if (!native_integrated_course || !body || !state_count)
         native_fail("unsupported generic article request");
     for (unsigned i = 0; i < converted_count; ++i)
         if (converted[i].body == body && converted[i].offset == offset) return converted[i].article;
@@ -229,7 +229,10 @@ Article* native_generic_article(const u8* body, u32 size, u32 offset, const Nati
     if (special && special >= size) native_fail("generic article special attributes outside archive");
     article->x4_specialAttributes = convert_special(&r, special, layout);
     article->x8_hurtbones = convert_hurtbones(&r, hurt);
-    ItemStateArray* array = host_alloc(1, sizeof(*array));
+    /* The array's extent is the item kind's largest ItemStateTable anim_id
+     * (DAT_EXTENT), which can exceed the header's 8 (Falco's blaster has 9). */
+    size_t extent = state_count * sizeof(ItemStateDesc);
+    ItemStateArray* array = host_alloc(1, extent > sizeof(*array) ? extent : sizeof(*array));
     unsigned max_bone = 0;
     for (unsigned i = 0; i < state_count; ++i) {
         const u8* s = span(&r, states + 16 * i, 16);
@@ -263,6 +266,14 @@ Article* native_generic_article(const u8* body, u32 size, u32 offset, const Nati
     article->x10_modelDesc = desc;
     converted[converted_count++] = (Converted) {body, offset, article};
     return article;
+}
+
+/* Fighter part animations (ftData x1C) are the same AnimJoint graph. */
+HSD_AnimJoint* native_generic_anim_joint(const u8* body, u32 size, u32 offset)
+{
+    Reader r = {body, size};
+    if (!offset) native_fail("missing fighter part animation");
+    return convert_anim(&r, offset, 0);
 }
 
 bool native_generic_article_owns(const Article* article)

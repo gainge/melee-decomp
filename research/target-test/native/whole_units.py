@@ -116,6 +116,14 @@ UNITS = [
     # fighter's AttackS4/Hi4/Lw4.
     'src/melee/ft/ft_0DF0.c',
     'src/melee/ft/ftattacks4combo.c',
+    # Taking damage and knockback (Falco's course hazard is the first reached
+    # hit): damage application, wall/ceiling reflection and flight helpers.
+    'src/melee/ft/ftCo_800C7434.c',
+    'src/melee/ft/ftCo_800C703C.c',
+    'src/melee/ft/ft_0763.c',
+    'src/melee/ft/ft_07C1.c',
+    'src/melee/ft/ft_0CD1.c',
+    'src/melee/ft/ftswing.c',
     # Player, library and crowd units the fighter code reaches, ported eagerly.
     'src/melee/sfx/crowdsfx.c',
     'src/melee/sfx/crowdsfx_1.c',
@@ -281,6 +289,10 @@ PATCHES = {
          '               : (int) (intptr_t) &fp->x508.x28_colanim.ptr->x7B;',
          '64-bit pointer: callers compare against 0x7B, the guest value of the field address for a null pointer'),
     ],
+    'src/melee/ft/ft_07C1.c': [
+        ('void ft_8007C17C(Fighter_GObj* gobj)\n{', 'void native_scene_original_ft_8007C17C(Fighter_GObj* gobj)\n{',
+         'scene_plco.c wraps the thrown-hitbox setup; callers inside the unit reach the wrapper'),
+    ],
     'src/melee/ft/ftCo_800C7CA0.c': [
         ('void ftCo_800C8064(void)\n{', 'void native_display_original_ftCo_800C8064(void)\n{',
          'stores the metal-overlay MObj for rendering only; scene_plco.c supplies the output-free body'),
@@ -312,6 +324,12 @@ PATCHES = {
     'src/melee/pl/player.c': [
         ('void Player_LoadPlayerCoords(', 'void native_scene_original_Player_LoadPlayerCoords(',
          'the scene wraps this setter; callers inside the unit reach the wrapper'),
+    ],
+    'src/melee/sfx/crowdsfx_1.c': [
+        ('void un_8032233C(u32 arg0, u32 arg1)\n{\n    s32 cat;\n    CrowdSFX_UnkStruct* data = crowdsfx_ptr;\n    HSD_GObj* gobj;\n    f32 kb_mag;\n    PAD_STACK(8);\n\n    gobj = ftLib_FindBySpawnNum(arg0);\n    kb_mag = ftLib_GetCrowdKnockback(ftLib_FindBySpawnNum(arg1));\n\n    cat = un_80322298(kb_mag);\n    if (cat == 0) {\n        return;\n    }\n\n    if (gobj != NULL && ftLib_GetCrowdKnockback(gobj) >= 3.0f) {\n        un_80321D30(arg0, kb_mag);\n    } else if (data->x0 == arg0 && (f32) data->x4 < gCrowdConfig->x18) {\n        un_80321D30(arg0, kb_mag > data->x8 ? kb_mag : data->x8);\n    } else {\n        switch (cat) {\n        case 3:\n            un_80321CA4(0x144);\n            break;\n        case 2:\n            un_80321CA4(0x145);\n            break;\n        case 1:\n            un_80321CA4(0x146);\n            break;\n        }\n\n        if (cat == 3 || (cat == 2 && data->xC == arg1)) {\n            un_80321C70();\n        }\n    }\n    data->x4 = 0;\n    data->x0 = arg0;\n    data->x8 = kb_mag;\n}\n',
+         'void un_8032233C(u32 arg0, u32 arg1)\n{\n    (void) arg0;\n    (void) arg1;\n}\n',
+         'crowd reaction to a knockback (ftCo_8008DCE0): returns nothing and writes only crowd audio '
+         'state through crowdsfx_ptr, which the native scene never creates (gmvs.c sfx_setupCrowdSFX)'),
     ],
     'src/melee/sfx/crowdsfx.c': [
         ('bool un_8032201C(u32 arg0, s32 cat)\n{\n    CrowdSFX_UnkStruct* data = crowdsfx_ptr;\n    HSD_GObj* gobj;\n\n    switch (cat) {\n    case 3:\n        un_80321CA4(0x13d);\n        break;\n    case 2:\n        un_80321CA4(0x13e);\n        break;\n    case 1:\n        un_80321CA4(0x13f);\n        break;\n    case 0:\n        return false;\n    }\n\n    if (arg0 != 0) {\n        if (data->xC == arg0) {\n            un_80321C70();\n        }\n\n        gobj = ftLib_FindBySpawnNum(arg0);\n        pl_8003FDC8(ftLib_GetPlayerIndex(gobj), ftLib_IsSubFighter(gobj));\n    }\n    return true;\n}\n',
@@ -399,9 +417,6 @@ PATCHES = {
          'original DOL computes the spawn offset with fmadds'),
     ],
     'src/melee/ft/ftcoll.c': [
-        ('    if (idx == 0) {',
-         '    if (idx != 0) native_fail("unsupported active integrated damage log");\n    if (idx == 0) {',
-         'only the first damage log is modeled'),
         ('ftColl_8007B7FC(fp, (int) it_80272818(item));',
          'ftColl_8007B7FC(fp, (int) (intptr_t) it_80272818(item));',
          '64-bit pointer: the star item result is consumed as a 32-bit integer'),
@@ -517,8 +532,11 @@ MOVED = {
     ('src/melee/ft/ftdynamics.c', 'native_scene_original_ftCo_8009E7B4'): 'wrapper rename is a ftdynamics.c patch',
     ('src/melee/lb/lbvector.c', 'lbVector_AngleXY'): 'fused dot product is a lbvector.c patch',
     ('src/melee/pl/player.c', 'native_scene_original_Player_LoadPlayerCoords'): 'wrapper rename is a player.c patch',
+    ('src/melee/ft/ft_07C1.c', 'native_scene_original_ft_8007C17C'): 'wrapper rename is a ft_07C1.c patch',
     ('src/melee/lb/lbcollision.c', 'lbColl_80006E58'): 'capsule fused multiply-adds are a lbcollision.c transform',
     ('src/melee/pl/pltrick.c', 'pl_800384DC'): 'bonus statistics omission is a pltrick.c transform',
+    ('src/melee/sfx/crowdsfx_1.c', 'un_8032233C'):
+        'the crowd knockback reaction is omitted in a crowdsfx_1.c patch',
     ('src/melee/sfx/crowdsfx.c', 'un_8032201C'):
         'the crowd reaction is narrowed to its category result in a crowdsfx.c patch',
 }
@@ -559,13 +577,19 @@ def unit_path(out, source):
     return Path(out) / ('whole_' + Path(source).stem + '.c')
 
 
+# Decomp stack-padding statements (`GET_FIGHTER(0);`, ftCo_800C18A8) read
+# user_data through a null GObj and discard it. The GameCube reads low memory
+# harmlessly; the host faults. They have no effect beyond the stack frame.
+_NULL_PADDING = re.compile(r'^[ \t]*GET_FIGHTER\((?:0|NULL)\);[ \t]*\n', re.M)
+
+
 def apply_patches(source, text):
     """Apply source's PATCHES entries, each asserted against its target count."""
     for original, replacement, _, *count in PATCHES.get(source, ()):
         if text.count(original) != (count[0] if count else 1):
             raise ValueError(f'{source}: patch target changed: {original[:60]!r}')
         text = text.replace(original, replacement)
-    return text
+    return _NULL_PADDING.sub('', text)
 
 
 def generate(out, only=None):

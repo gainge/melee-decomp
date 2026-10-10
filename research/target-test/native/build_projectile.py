@@ -41,16 +41,42 @@ def _special_types(text):
             types.append(declarations[-1] if declarations else None)
         else:
             types.append(found[1])
-    return [None if t in ('void', 'f32', 'float', 's32', 'u8') else t for t in types]
+    return [None if t in ('void', 's32', 'u8') else 'f32' if t == 'float' else t for t in types]
+
+
+def _float_words(text):
+    """Word count of special attributes read as a bare f32 array: one more
+    than the largest constant index any read uses, or None where a read is
+    not a constant index (the attributes then have no derivable extent)."""
+    indices = []
+    for match in re.finditer(r'x4_specialAttributes', text):
+        start = max(text.rfind(c, 0, match.start()) for c in ';{}') + 1
+        statement = re.sub(r'\\\n|\s+', ' ', text[start:match.start()]).rstrip()
+        after = text[match.end():]
+        declared = re.search(r'f32\s*\*\s*(\w+)\s*=\s*[\w>().\-]*->$', statement)
+        if declared:
+            body = after[:after.find('\n}')]
+            uses = re.findall(rf'(\*\s*)?\b{declared[1]}\b(\s*\[\s*(\d+)\s*\])?', body)
+            if not uses or any(not deref and not index for deref, _, index in uses):
+                return None
+            indices += [int(index) if index else 0 for _, _, index in uses]
+        elif re.search(r'\*\s*\(\s*f32\s*\*\s*\)\s*[\w>().\-]*->$', statement):
+            indices.append(0)
+        else:
+            subscript = re.match(r'\s*\)\s*\[\s*(\d+)\s*\]', after)
+            if not subscript or not re.search(r'\(\s*\(\s*f32\s*\*\s*\)\s*[\w>().\-]*->$', statement):
+                return None
+            indices.append(int(subscript[1]))
+    return max(indices) + 1 if indices else None
 
 
 def generic_layout(text, root):
     """An item unit's generic article layout: (state count, special-attribute
     size, float word offsets). The state count is the largest anim_id its
     ItemStateTable names, plus one; special attributes are the one struct type
-    the unit reads them through (none: size 0, kept raw)."""
+    the unit reads them through, or a bare f32 array (none: size 0, kept raw)."""
     import attribute_layout
-    tables = re.findall(r'ItemStateTable \w+\[\] = \{(.*?)\}\s*;', text, re.S)
+    tables = re.findall(r'ItemStateTable \w+\[\w*\] = \{(.*?)\}\s*;', text, re.S)
     ids = [int(x) for table in tables for x in re.findall(r'\{\s*(-?\d+)\s*,', table)]
     reads = _special_types(text)
     if len(tables) != 1 or not ids:
@@ -59,6 +85,11 @@ def generic_layout(text, root):
         raise ValueError('item unit reads special attributes through other than one struct type')
     if not reads:
         return max(ids) + 1, 0, ()
+    if reads[0] == 'f32':
+        words = _float_words(text)
+        if words is None:
+            raise ValueError('item unit reads f32 special attributes at a non-constant index')
+        return max(ids) + 1, 4 * words, tuple(range(0, 4 * words, 4))
     struct = reads[0]
     headers = [str(p.relative_to(root / 'src')) for p in sorted((root / 'src/melee/it').rglob('*.h'))
                if re.search(rf'}}\s*{struct}\s*;', p.read_text())]

@@ -25,10 +25,42 @@ EXTRA += ['src/melee/lb/lbanim.c', 'src/melee/ft/ftanim.c',
 EXTRA += [f'src/melee/ft/kinds/ftCommon/{name}.c' for name in
           ('ftCo_AttackHi4', 'ftCo_AttackLw4', 'ftCo_AttackS3',
            'ftCo_AttackHi3', 'ftCo_AttackLw3', 'ftCo_Attack1',
-           'ftCo_Escape', 'ftCo_Guard', 'ftCo_AppealS', 'ftCo_Dash',
+           'ftCo_Escape', 'ftCo_Guard', 'ftCo_Dash',
            'ftCo_Squat', 'ftCo_Turn', 'ftCo_Walk')]
-EXTRA += ['src/melee/ft/kinds/ftFox/ftfoxappeals.c',
-          'src/melee/ft/ftwalkcommon.c']
+EXTRA += ['src/melee/ft/ftwalkcommon.c']
+# Taunts are out of scope (native-plan.md#scope). Only their input checks are
+# original code, so a taunt input reaches the entry trap (ftCo_800DEA28,
+# ftFx_AppealS_Enter) instead of being ignored; the taunt states, their entry
+# and their kind-specific bodies stay unlinked.
+TAUNT_INPUTS = (
+    ('src/melee/ft/kinds/ftCommon/ftCo_AppealS.c', ('ftCo_800DE9B8', 'ftCo_800DE9D8')),
+    ('src/melee/ft/kinds/ftFox/ftfoxappeals.c',
+     ('ftFx_AppealS_CheckIfUsed', 'ftFox_CheckAppealSCount', 'ftFx_AppealS_CheckInput')),
+    # The Arwing taunt's stage gate; false on every Target Test course.
+    ('src/melee/gr/grcorneria.c', ('grCorneria_801E2CE8',)),
+)
+
+# Tumble (DamageFall) interrupt checks for a held Hammer. Each tests the Hammer
+# first, so the Hammer states themselves (a general item) stay unlinked.
+TUMBLE_CHECKS = (
+    ('src/melee/ft/kinds/ftCommon/ftCo_HammerFall.c', ('inlineA0', 'ftCo_800C5DDC', 'ftCo_800C5CD4')),
+)
+
+
+def unit_extracts_source(entries):
+    """Functions extracted with their units' include blocks."""
+    parts = []
+    for path, names in entries:
+        text = (ROOT / path).read_text()
+        folder = str(Path(path).parent.relative_to('src'))
+        parts += [re.sub(r'#include "([^"]+)"', rf'#include <{folder}/\1>', line)
+                  for line in text.splitlines() if re.match(r'#(include|define) ', line)]
+    for path, names in entries:
+        text = (ROOT / path).read_text()
+        for name in names:
+            body, line = definition(text, name)
+            parts.append(f'#line {line} "{path}"\n{body}')
+    return '\n'.join(parts) + '\n'
 LOCAL = [str((HERE / name).relative_to(ROOT)) for name in
          ('host.c', 'skeleton_services.c', 'wait_boundary.c', 'skeleton.c')]
 
@@ -100,6 +132,7 @@ def main():
                               f'#line {line} "{parts_source}"\n{body}\n')
     with binding_helper.open('a') as file:
         for name in ('ftParts_JObjSetRotation', 'ftPartSetRotX', 'ftPartSetRotY', 'ftPartSetRotZ',
+                     'ftPartGetRotX', 'ftPartGetRotZ',
                      'ftParts_IntpJObjLoad', 'ftParts_IntpJObjInfoInit',
                      'ftParts_8007462C', 'ftParts_8007482C',
                      'ftParts_80074E58',
@@ -337,6 +370,8 @@ def main():
                    '#include <melee/gr/grinishie1.h>\n'
                    '#include <melee/gr/grcorneria.h>\n'
                    '#include <melee/gr/grvenom.h>\n'
+                   '#include <melee/ft/kinds/ftKirby/ftkirby.h>\n'
+                   '#include <melee/ft/kinds/ftKirby/types.h>\n'
                    '#include <sysdolphin/baselib/random.h>\n'
                    '#include <melee/ef/efasync.h>\n'
                    '#include <melee/ef/types.h>\n'
@@ -348,6 +383,9 @@ def main():
                 ('src/melee/gr/grinishie1.c', 'grInishie1_801FCAAC'),
                 ('src/melee/gr/grcorneria.c', 'grCorneria_801E2D90'),
                 ('src/melee/gr/grvenom.c', 'grVenom_80206D10'),
+                # Damage (Fighter_procUpdate) asks every fighter whether Kirby
+                # loses his copy ability; it returns before any Kirby state.
+                ('src/melee/ft/kinds/ftKirby/ftkirbyspecialn.c', 'ftKb_SpecialN_800F5BA4'),
                 ('src/melee/ft/kinds/ftCommon/ftCo_0A01.c', 'ftCo_800A1B38'),
                 ('src/melee/ft/kinds/ftCommon/ftCo_0A01.c', 'ftCo_800A0FB0'),
                 ('src/melee/ft/kinds/ftCommon/ftCo_0A01.c', 'ftCo_800A101C'),
@@ -693,7 +731,7 @@ def main():
          'Ground_801C3900','Ground_801C392C','Ground_801C3950','Ground_801C3960','Ground_801C3970',
          'initSinglePlayerDisplay','Ground_801C5878',
          'zeroBuffer','mem_free','alloc_user_data_ground','get_jobj_inline',
-         'Ground_801C34AC','Ground_GetStageGObj',
+         'Ground_801C34AC','Ground_GetStageGObj','Ground_GetYakumonoParam',
          'Ground_801C1CD0','Ground_801C1D38','Ground_801C2BBC','Ground_801C2BD4',
          'Ground_801C3128','Ground_801C3214','Ground_InitMapColl','Ground_UpdateMapColl',
          'Ground_801C39C0','Ground_801C3BB4','Ground_801C4210','Ground_801C42AC','Ground_801C4338')]
@@ -1330,6 +1368,8 @@ def main():
     rules_text = (ROOT / rules_source).read_text()
     mode_helper = out / 'transition_mode.c'
     mode_helper.write_text('#include <melee/gm/gmvs.h>\n'
+                           '#include <melee/gm/gm_16A2.h>\n'
+                           '#include <melee/pl/player.h>\n'
                            '#include <melee/gm/gmscene.h>\n'
                            '#include <melee/gm/types.h>\n'
                            + mode_types + '\n'
@@ -1341,7 +1381,8 @@ def main():
         body,line=definition(mode_text,'gm_Is1PMode')
         file.write(f'#line {line} "{mode_source}"\n{body}\n')
         for name in ('gm_IsCurrently1PMode','gm_IsCurrently1PMode_inline', 'gm_GetStartMeleeRules',
-                     'gm_8016B238',
+                     'gm_8016B238', 'gm_8016B248', 'gm_8016B014', 'gm_8016AE94', 'gm_8016AEA4',
+                     'gm_8016B3D8', 'gm_8016B558',
                      'gm_8016B0FC'):
             body, line = definition(rules_text, name)
             if name == 'gm_GetStartMeleeRules':
@@ -1526,16 +1567,21 @@ def main():
     fighter_source='src/melee/ft/fighter.c'
     fighter_text=(ROOT/fighter_source).read_text()
     resolve_body,_=definition(fighter_text,'Fighter_procCollResolve')
-    if resolve_body.count('bool bool1 = 0;')!=1:
+    if resolve_body.count('bool bool1 = 0;')!=1 or resolve_body.count('bool damage_bool;')!=1:
         raise ValueError('original dealt-damage numeric accumulator changed')
     # Original MSL bool is int. DOL8006D5C4 preserves the full damage in r29,
     # and8006D6FC passes it to CalcHitlag. Host _Bool would normalize4 to1.
-    # Widen only this numeric local; every condition and source call remains.
-    fighter_text=fighter_text.replace(resolve_body,resolve_body.replace('bool bool1 = 0;','s32 bool1 = 0;'),1)
+    # The knockback branch carries the applied damage through damage_bool into
+    # ftCo_80090594 and bool1 (Falco's course hazard: 10 damage, hitlag 9).
+    # Widen only these numeric locals; every condition and source call remains.
+    fighter_text=fighter_text.replace(resolve_body,resolve_body.replace('bool bool1 = 0;','s32 bool1 = 0;')
+                                      .replace('bool damage_bool;','s32 damage_bool;'),1)
     fighter_text=re.sub(r'#include "([^"]+)"',r'#include <melee/ft/\1>',fighter_text)
+    unit_extracts=out/'unit_extracts.c'
+    unit_extracts.write_text(unit_extracts_source(TAUNT_INPUTS + TUMBLE_CHECKS))
     fighter_host=out/'fighter.c'
     fighter_host.write_text(f'#line 1 "{fighter_source}"\n'+fighter_text)
-    sources = [str(fighter_host) if source==fighter_source else str(numeric_fobj) if source=='src/sysdolphin/baselib/fobj.c' else str(original_spline) if source=='src/sysdolphin/baselib/spline.c' else str(numeric_mtx) if source=='src/sysdolphin/baselib/mtx.c' else str(gobj_host) if source==gobj_source else str(rng_host) if source==rng_source else source for source in ENGINE + EXTRA + LOCAL] + item_sources + [str(numeric_trig),str(numeric_spline),str(generated), str(binding_helper),
+    sources = [str(fighter_host) if source==fighter_source else str(numeric_fobj) if source=='src/sysdolphin/baselib/fobj.c' else str(original_spline) if source=='src/sysdolphin/baselib/spline.c' else str(numeric_mtx) if source=='src/sysdolphin/baselib/mtx.c' else str(gobj_host) if source==gobj_source else str(rng_host) if source==rng_source else source for source in ENGINE + EXTRA + LOCAL] + item_sources + [str(numeric_trig),str(numeric_spline),str(generated), str(unit_extracts), str(binding_helper),
                                         str(model_helper), str(scene_animation),
                                         str(player_helper),
                                         str(scene_helper), str(scene_ftdata),

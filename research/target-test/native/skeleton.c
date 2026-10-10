@@ -151,6 +151,7 @@ void native_scene_plco_prepare(const uint8_t*, uint32_t, uint32_t,
                                const uint32_t[23]);
 void native_scene_part_maps_check(const uint8_t*, uint32_t,
                                   const uint8_t*, uint32_t);
+void native_scene_part_anims_prepare(const uint32_t[5]);
 void native_scene_character_prepare(const uint8_t*, uint32_t, uint32_t,
                                     uint32_t, const uint32_t[24]);
 void native_scene_costume_prepare(const uint8_t*, uint32_t, uint32_t,
@@ -509,6 +510,12 @@ static CmdUnion* decode_wait_commands(const unsigned char* raw,
             typed[i].set_tex_anim.idx = (word >> 18) & 0x7f;
             typed[i].set_tex_anim.idx2 = (word >> 11) & 0x7f;
             typed[i].set_tex_anim.frame = word & 0x7ff;
+        } else if (opcode == 41) {
+            /* ftAction_800727C8: ftAnim_ApplyPartAnim(part, anim, frame). */
+            typed[i].part_anim.opcode = 41;
+            typed[i].part_anim.unk1 = (s32) (word << 6) >> 25;
+            typed[i].part_anim.unk2 = (s32) (word << 13) >> 25;
+            typed[i].part_anim.unk3 = word & 0xfff;
         } else if (subroutine && i == count - 1 && opcode == 6 &&
                    (word & 0x03ffffff) == 0) {
             typed[i].Command_00.code = 6;
@@ -884,7 +891,7 @@ int main(int argc, char** argv)
                 for (unsigned i = 0; i < wait_subroutine_count; i++) {
                     u32 source_offset = read_u32(&p, extension_end);
                     u32 length = read_u32(&p, extension_end);
-                    if (length != 32 || (size_t) (extension_end - p) < length)
+                    if (length < 8 || length > 128 || (size_t) (extension_end - p) < length)
                         native_fail("unsupported Wait subroutine record");
                     wait_subroutines[i].source_offset = source_offset;
                     wait_subroutines[i].typed =
@@ -1242,6 +1249,17 @@ int main(int argc, char** argv)
                                                    fighter_targets);
 #endif
                 p += fighter_body_size;
+                if ((size_t) (extension_end - p) < 8 + 5 * 4 ||
+                    memcmp(p, "BTTPAN1\0", 8))
+                    native_fail("invalid fighter part-animation footer");
+                p += 8;
+                uint32_t part_anim_counts[5];
+                for (unsigned i = 0; i < 5; ++i)
+                    part_anim_counts[i] = read_u32(&p, extension_end);
+#ifdef NATIVE_SCENE_PROBE
+                if (scene_start_probe)
+                    native_scene_part_anims_prepare(part_anim_counts);
+#endif
                 if ((size_t) (extension_end - p) < 8 + 16 ||
                     memcmp(p, "BTTPCM1\0", 8))
                     native_fail("invalid fighter costume archive footer");

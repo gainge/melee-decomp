@@ -29,13 +29,24 @@ The MVP is **unpaused human fighter gameplay and game physics**.
   bonus-stat output fidelity. Pausing adds no benefit to the input-search
   objective; rumble is controller feedback with no in-game effect; the HUD is a
   display-only feature (see [HUD boundary](#hud-boundary)).
+- **Taunts (`Appeal*`) are excluded wholesale.** A taunt is virtually never
+  part of an optimal run, and no long-term need is expected. Only the taunt
+  input checks stay original (`build_skeleton.TAUNT_INPUTS`): they run on every
+  idle tick and gate the transitions after them. The common entry
+  (`ftCo_800DEA28`) and the Fox/Falco Arwing entry (`ftFx_AppealS_Enter`) are
+  explicit traps, so a recording that taunts stops there rather than diverging
+  silently. Taunt states, kind-specific taunt units (`ftCo_AppealS.c`,
+  `ftdrmarioappeals.c`, `ftfoxappeals.c`, `ftclinkappeals.c`) and taunt-only
+  articles are never ported. The states are `excluded_by_decision` in
+  `coverage/state-reachability.json`, so a reference that reaches one fails the
+  frontier.
 - **Dependency boundary:** retain auxiliary computations only when they affect
   supported gameplay state, timing or shared RNG, implementing only the behavior
   required by supported fighter and physics paths. Engine dependencies must not
   expand the scope; excluded features must not become milestones or acceptance
   criteria.
 
-Scope was authorized 2026-09-27 and refined 2026-10-01.
+Scope was authorized 2026-09-27 and refined 2026-10-01 and 2026-10-10 (taunts).
 
 ### HUD boundary
 
@@ -142,6 +153,7 @@ As of 2026-10-10 (current floors are always in
 | `mario/mario12_50.dtm` | Mario | All 875 ticks, through course completion | — |
 | `pikachu/pikachu18_67.dtm` | Pikachu | All 1245 ticks, through course completion | — |
 | `dr-mario/dr-mario20_23.dtm` | Dr. Mario | All 1339 ticks, through course completion | — |
+| `falco/falco14_40.dtm` | Falco | All 989 ticks, through course completion | — |
 
 Foundation in place:
 
@@ -149,15 +161,15 @@ Foundation in place:
   per-tick facing, ground/air, percent, hitlag, jump and fast-fall fields),
   streaming first-divergence comparison and targeted diagnostics.
 - Shared fighter/course backend with kind dispatch through the original `ftdata.c`
-  tables; Pichu, Mario, Pikachu and Dr. Mario registered.
+  tables; Pichu, Mario, Pikachu, Dr. Mario and Falco registered.
 - Whole-unit compilation of the command interpreter, map and fighter collision,
   common fighter engine code, every common action unit in Pichu's motion table, the
   player, vector, collision-library, crowd, joint-helper and item-accessor units, and
-  the Pikachu/Pichu and Mario specials, with
+  the Pikachu/Pichu, Mario and Fox specials, with
   generic action-script, colour-script and effect decoding validated across all 33
   fighter archives. Every registered article converts generically from the original
   `Article` structs, with item scripts run by the whole `itanimlist.c` unit. Of the 83
-  articles the cast's `OnLoad` callbacks register, 42 convert (`test_article_survey.py`).
+  articles the cast's `OnLoad` callbacks register, 50 convert (`test_article_survey.py`).
 - Host header overrides as data (`build_host_headers.py`): asserted text edits and
   big-endian bit-field reversals, checked against the original layouts by
   `test_host_headers.py`. Motion-table constants reach the attack flags
@@ -192,9 +204,8 @@ preserve the bounded acceptance evidence of the foundation work.
    hooks, camera and effects.
 2. **Generic article conversion.** Every registered article uses `article_generic.c`.
    The cast-wide survey's remaining blockers are special-attribute structs holding
-   host pointers (Link, Young Link, Ice Climbers' strings), units that read their
-   attributes through several types or hold several state tables, state arrays longer
-   than the host's 8 entries. Shape animations are dropped with the rest of the DObj
+   host pointers (Link, Young Link, Ice Climbers' strings) and units that read their
+   attributes through several struct types or hold several state tables. Shape animations are dropped with the rest of the DObj
    display output. Item-script opcodes 10, 12 and 16
    decode but no supported article runs them yet.
 3. **Clone and family fighters.** Pikachu, the first family member onboarded,
@@ -206,8 +217,8 @@ preserve the bounded acceptance evidence of the foundation work.
    unreached moveset (ground attacks, smashes, neutral/back/down aerials, side-special
    charge, grounded up-special, Thunder hitting Pikachu, shield, ledge, damage).
    Dr. Mario matched its course clear on the first native run. Its own surface
-   was registration data plus his taunt unit and the Megavitamin item unit. The
-   rest of the work was shared:
+   was registration data plus the Megavitamin item unit. The rest of the work was
+   shared:
    - asset layouts no earlier fighter had (classical-scale stage joints, bone
      dynamics, a fourth visibility lookup);
    - archive records still read raw through host structs (voice tables, shake
@@ -218,9 +229,21 @@ preserve the bounded acceptance evidence of the foundation work.
    The smoke found all of them, and the fixes also cleared Mario's, Pikachu's and
    Pichu's unrecorded smashes, dash attack, shield, dodges and falls. Its recording
    reaches 24 states; record the unreached moveset (ground attacks, smashes, the
-   remaining aerials, grounded side and up specials, Dr. Tornado, taunt, shield,
-   grab, ledge, damage). Next: the clone pairs (Fox/Falco, Link/Young Link,
-   Captain Falcon/Ganondorf, Marth/Roy).
+   remaining aerials, grounded side and up specials, Dr. Tornado, shield, grab,
+   ledge, damage).
+   Falco brought the whole Fox family in (Fox's four special units, the laser,
+   blaster and Phantasm items) and matched its course clear. His course is the first
+   with damaging surfaces and visibility-animated collision, so the recording took
+   two hazard hits, and the first native knockback: damage application, wall
+   reflection, wall tech and ceiling stops. The shared fixes were: typed course
+   hazard records and fighter part animations (both decoded with lengths taken
+   from archive relocations), an MWCC `bool` local that carries damage, a decomp
+   null stack-padding read, Wait scripts with part animations, item state arrays
+   longer than 8, unused motion rows, and whole-unit compilation of the damage
+   path. Its recording reaches 36 states; record the unreached moveset (tilts,
+   smashes, forward/up/down aerials, grounded Blaster and Phantasm, Fire Bird,
+   Reflector, grab, ledge). Fox is now mostly registration. Next: the remaining
+   clone pairs (Link/Young Link, Captain Falcon/Ganondorf, Marth/Roy).
 4. **Bit-field union audit.** Find every union that pairs an integer with bit-field
    views where the integer comes from source constants, archive data or another
    type's bytes, and list each in `build_host_headers.HEADERS`.

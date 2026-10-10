@@ -34,6 +34,7 @@ CASES = {
     'mario': (LOCAL/'phase5/mario12-50-v5-case/case.json',),
     'pikachu': (LOCAL/'phase5/pikachu18-67-v5-case/case.json',),
     'dr-mario': (LOCAL/'phase5/dr-mario20-23-v5-case/case.json',),
+    'falco': (LOCAL/'phase5/falco14-40-v5-case/case.json',),
 }
 FLOORS = Path(__file__).resolve().parent / 'coverage/ratchet-floors.json'
 NO_FRONTIER = 0

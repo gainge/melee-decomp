@@ -1,0 +1,228 @@
+{
+  "schema": "btt.coverage.v1",
+  "setup": {
+    "fighter": "falco",
+    "course": "falco-target-test",
+    "costume": 0,
+    "origins": [
+      "falco-falco14-40-cold-origin-v2"
+    ],
+    "scope": "One full course clear (falco14_40, 989 scene ticks, 14.40) matched through completion, including two course-hazard hits; the rest of the moveset runs natively (fighter-eager-port smoke.py) but has no Dolphin evidence."
+  },
+  "items": [
+    {
+      "id": "startup",
+      "title": "Falco initialization and asset decoding",
+      "implementation": "implemented",
+      "evidence": "matched_cases",
+      "sources": [
+        {
+          "path": "src/melee/ft/kinds/ftFalco/ftfalco.c",
+          "symbol": "ftFc_Init_OnLoad"
+        },
+        {
+          "path": "src/melee/ft/kinds/ftFox/ftfox.c",
+          "symbol": "ftFx_Init_OnLoadForFalco"
+        }
+      ],
+      "conditions": [
+        "Falco costume0, P1, normal Target Test course",
+        "Articles in ftData slots 0 (laser, kind from special attribute word 7), 1 (blaster, word 8) and 3 (Phantasm); slot 2 is null.",
+        "Wait2 runs part animations (ftAction_800727C8) from its command script."
+      ],
+      "dependencies": [
+        "assets",
+        "scheduler"
+      ],
+      "cases": [
+        "falco-falco14-40"
+      ],
+      "limits": [
+        "Part animations (ftData x1C) are decoded from archive relocations; only Wait2 and its blink subroutine exercise them in this recording."
+      ],
+      "next": "Record a run that dies and respawns to evidence OnDeath (blaster reference reset)."
+    },
+    {
+      "id": "movement",
+      "title": "Ground and air movement, jumps, attacks and aerials",
+      "implementation": "implemented",
+      "evidence": "matched_cases",
+      "sources": [
+        {
+          "path": "src/melee/ft/kinds/ftCommon/ftCo_AttackAir.c",
+          "symbol": "ftCo_AttackAir_EnterFromMsid"
+        }
+      ],
+      "conditions": [
+        "Wait, Walk (slow/middle/fast), Turn, Dash, KneeBend, JumpF/B, JumpAerialF/B, Fall, SquatWait, SquatRv, Landing, LandingFallSpecial, Attack11/12, AttackAirN/B, LandingAirN, GuardOn/Off, EscapeB, EscapeAir are reached and matched."
+      ],
+      "dependencies": [
+        "startup",
+        "course"
+      ],
+      "cases": [
+        "falco-falco14-40"
+      ],
+      "limits": [
+        "Tilts, smashes (with charge), dash attack, AttackAirF/Hi/Lw, grab, spot dodge and falls run natively (smoke) but are unevidenced; ledge states are unreached."
+      ],
+      "next": "Record tilts, smash attacks with charge, the remaining aerials, grab, spot dodge and ledge cases."
+    },
+    {
+      "id": "specials",
+      "title": "Blaster, Falco Phantasm, Fire Bird and Reflector",
+      "implementation": "implemented",
+      "evidence": "matched_cases",
+      "sources": [
+        {
+          "path": "src/melee/ft/kinds/ftFox/ftfoxspecialn.c",
+          "symbol": "ftFx_SpecialN_Enter"
+        },
+        {
+          "path": "src/melee/ft/kinds/ftFox/ftfoxspecials.c",
+          "symbol": "ftFx_SpecialSStart_Enter"
+        },
+        {
+          "path": "src/melee/ft/kinds/ftFox/ftfoxspecialhi.c",
+          "symbol": "ftFx_SpecialHi_Enter"
+        },
+        {
+          "path": "src/melee/ft/kinds/ftFox/ftfoxspeciallw.c",
+          "symbol": "ftFx_SpecialLw_Enter"
+        },
+        {
+          "path": "src/melee/it/kinds/itfoxlaser.c",
+          "symbol": "itFoxLaser_Logic94_Reflected"
+        },
+        {
+          "path": "src/melee/it/kinds/itfoxblaster.c",
+          "symbol": "it_802AE8A8"
+        },
+        {
+          "path": "src/melee/it/kinds/itfoxillusion.c",
+          "symbol": "it_8029CFF0"
+        }
+      ],
+      "conditions": [
+        "Aerial Blaster (SpecialAirNStart/Loop/End: blaster gun and laser items) and aerial Falco Phantasm (SpecialAirSStart/SpecialAirS: illusion item) are reached and matched; Fox's special units run their Ft_Kind_Falco branches."
+      ],
+      "dependencies": [
+        "movement"
+      ],
+      "cases": [
+        "falco-falco14-40"
+      ],
+      "limits": [
+        "Grounded Blaster and Phantasm, Fire Bird (SpecialHi/SpecialAirHi, charge, bound) and the Reflector (SpecialLw/SpecialAirLw, hold, turn, hit) run natively (smoke) but are unevidenced; the Reflector has no projectile to reflect on this course."
+      ],
+      "next": "Record grounded Blaster and Phantasm, Fire Bird on the ground and in the air (including a wall bound), and the Reflector with a turn."
+    },
+    {
+      "id": "appeal",
+      "title": "Taunts (excluded)",
+      "implementation": "excluded",
+      "evidence": "unobserved",
+      "sources": [
+        {
+          "path": "src/melee/ft/kinds/ftFox/ftfoxappeals.c",
+          "symbol": "ftFx_AppealS_CheckInput"
+        },
+        {
+          "path": "src/melee/ft/kinds/ftCommon/ftCo_AppealS.c",
+          "symbol": "ftCo_800DEA28"
+        }
+      ],
+      "conditions": [
+        "Taunts are out of scope (native-plan.md#scope). The common and Arwing taunt input checks run as original code; their entries (ftCo_800DEA28, ftFx_AppealS_Enter) are explicit traps. grCorneria_801E2CE8 makes the Arwing taunt unreachable off Corneria/Venom regardless."
+      ],
+      "dependencies": [
+        "movement"
+      ],
+      "cases": [],
+      "limits": [
+        "A recording that taunts stops at the entry trap."
+      ],
+      "next": "None; taunts are excluded wholesale."
+    },
+    {
+      "id": "course",
+      "title": "Falco Target Test course through completion",
+      "implementation": "implemented",
+      "evidence": "matched_cases",
+      "sources": [
+        {
+          "path": "src/melee/gr/grtfalco.c",
+          "symbol": "grTFc_StageData"
+        },
+        {
+          "path": "src/melee/gr/grtfalco.c",
+          "symbol": "grTFalco_80220ACC"
+        }
+      ],
+      "conditions": [
+        "All ten targets removed; completion at scene tick 989, displayed time 14.40.",
+        "Two hits from damaging joint-0 surfaces (grTFalco_80220ACC records, 10 damage, electric): DamageFlyN, FlyReflectWall, PassiveWall, PassiveWallJump, DownBoundU and StopCeil are reached and matched.",
+        "Course BRANCH visibility tracks hide joints, which disables their collision (mpLib)."
+      ],
+      "dependencies": [
+        "movement",
+        "specials"
+      ],
+      "cases": [
+        "falco-falco14-40"
+      ],
+      "limits": [
+        "Course failure (fall death) runs natively but is not evidenced for this course."
+      ],
+      "next": "Optionally record a fall-death failure and a floor-hazard hit on this course."
+    }
+  ],
+  "asset_dependencies": [
+    {
+      "archive": "PlFc.dat",
+      "purpose": "fighter attributes, scripts, articles",
+      "work_items": [
+        "startup",
+        "specials"
+      ]
+    },
+    {
+      "archive": "PlFcNr.dat",
+      "purpose": "gameplay skeleton",
+      "work_items": [
+        "startup"
+      ]
+    },
+    {
+      "archive": "PlFcAJ.dat",
+      "purpose": "motion archive",
+      "work_items": [
+        "startup",
+        "movement",
+        "specials"
+      ]
+    },
+    {
+      "archive": "GrTFc.dat",
+      "purpose": "course geometry, behavior and damaging surfaces",
+      "work_items": [
+        "course"
+      ]
+    },
+    {
+      "archive": "EfCoData.dat",
+      "purpose": "common movement/hit/target-break particle RNG",
+      "work_items": [
+        "movement",
+        "specials"
+      ]
+    },
+    {
+      "archive": "EfFxData.dat",
+      "purpose": "Fox-family special effect RNG",
+      "work_items": [
+        "specials"
+      ]
+    }
+  ]
+}

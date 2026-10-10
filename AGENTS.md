@@ -33,7 +33,9 @@ The MVP is unpaused human fighter gameplay and game physics: input, action and
 animation timing, movement, collision, targets, counts, completion/failure and
 timing. Pause/unpause adds no benefit to the input-search objective and is out of
 scope, along with CPU AI, general item behavior (including spawning and pickups),
-the HUD, rumble and display-only or audio output fidelity. Rumble is controller
+taunts, the HUD, rumble and display-only or audio output fidelity. Taunts are
+virtually never optimal in a run: only their input checks stay original, and their
+entry is an explicit trap. Rumble is controller
 feedback with no in-game effect. The HUD is display-only: model HUD code paths only
 to the extent they affect gameplay state, timing or shared RNG, using the narrowest
 equivalent, and do not mirror HUD lifecycles, layout or animation (see the
@@ -54,7 +56,7 @@ still not validated code (see the
 [implementation rules](research/target-test/native-plan.md#implementation-rules)).
 
 Requested by the user on 2026-09-27; HUD boundary added on 2026-10-01; eager-port
-direction added on 2026-10-03.
+direction added on 2026-10-03; taunts excluded on 2026-10-10.
 
 ## Dolphin capture execution
 

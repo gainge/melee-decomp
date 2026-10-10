@@ -1400,6 +1400,59 @@ static void decode_fighter_dynamics(const uint8_t* body, uint32_t size, uint32_t
     fighter_dynamics.x8 = hits ? fighter_dynamic_hits : NULL;
 }
 
+/* ftData x1C: one part-animation record per Fighter::x8B0 slot, each a part
+ * index list and the AnimJoint list ftAnim_ApplyPartAnim indexes. The list
+ * lengths come from the archive relocations (prepare_wait.part_anim_counts). */
+HSD_AnimJoint* native_generic_anim_joint(const uint8_t*, uint32_t, uint32_t);
+static ftData_x1C fighter_part_anims[5];
+static ftData_x1C* fighter_part_anim_table[5];
+static uint8_t fighter_part_anim_parts[5][64];
+static HSD_AnimJoint* fighter_part_anim_lists[5][16];
+static const uint8_t* character_body;
+void native_scene_part_anims_prepare(const uint32_t counts[5])
+{
+    _Static_assert(ARRAY_SIZE(((Fighter*) 0)->x8B0) == 5, "part-animation slot count changed");
+    const uint8_t* body = character_body;
+    uint32_t size = character_body_size;
+    if (!body) native_fail("fighter part animations before fighter data");
+    memset(fighter_part_anim_table, 0, sizeof(fighter_part_anim_table));
+    uint32_t table = (uint32_t) ((const uint8_t*) fighter_data.x1C - body);
+    bool any = false;
+    for (unsigned i = 0; i < 5; ++i) any |= counts[i] != 0;
+    if (!fighter_data.x1C) {
+        if (any) native_fail("fighter part-animation counts without a table");
+        return;
+    }
+    for (unsigned i = 0; i < 5; ++i) {
+        /* Slots past the table's extent hold other archive data. */
+        if (!counts[i]) continue;
+        if (table > size - 4 * (i + 1))
+            native_fail("fighter part-animation table outside fighter archive");
+        uint32_t record = read_be32(body + table + 4 * i);
+        if (counts[i] > ARRAY_SIZE(fighter_part_anim_lists[i]) || record > size - 12)
+            native_fail("invalid fighter part-animation record");
+        ftData_x1C* row = &fighter_part_anims[i];
+        row->x0 = (u16) (body[record] << 8 | body[record + 1]);
+        row->x2 = (u16) (body[record + 2] << 8 | body[record + 3]);
+        uint32_t parts = read_be32(body + record + 4), anims = read_be32(body + record + 8);
+        if (row->x0 >= fighter_joint_count || !row->x2 ||
+            row->x2 > ARRAY_SIZE(fighter_part_anim_parts[i]) ||
+            parts > size - row->x2 || anims > size - 4 * counts[i])
+            native_fail("invalid fighter part-animation record");
+        memcpy(fighter_part_anim_parts[i], body + parts, row->x2);
+        for (unsigned j = 0; j < row->x2; ++j)
+            if (fighter_part_anim_parts[i][j] >= fighter_joint_count)
+                native_fail("fighter part-animation part outside skeleton");
+        row->x4 = fighter_part_anim_parts[i];
+        for (unsigned k = 0; k < counts[i]; ++k)
+            fighter_part_anim_lists[i][k] =
+                native_generic_anim_joint(body, size, read_be32(body + anims + 4 * k));
+        row->x8 = fighter_part_anim_lists[i];
+        fighter_part_anim_table[i] = row;
+    }
+    fighter_data.x1C = fighter_part_anim_table;
+}
+
 void native_scene_character_prepare(const uint8_t* body, uint32_t size,
                                     uint32_t public_offset,
                                     uint32_t relocation_mask,
@@ -1409,6 +1462,7 @@ void native_scene_character_prepare(const uint8_t* body, uint32_t size,
         (relocation_mask | (1u << 9)) != (((1u << 24) - 1u) ^ (1u << 10)))
         native_fail("invalid fighter root bounds");
     character_body_size=size;
+    character_body=body;
     for (unsigned i = 0; i < 24; ++i) {
         uint32_t source = read_be32(body + public_offset + i * 4);
         void* pointer = NULL;

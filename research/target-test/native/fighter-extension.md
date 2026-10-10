@@ -7,9 +7,9 @@ bulk, then let full-reference comparison find what is wrong
 the [native README](README.md); the iteration commands are in the
 [divergence loop](divergence-loop.md).
 
-Registered today: Pichu, Mario, Pikachu and Dr. Mario, each on its own Target Test
-course, costume 0, controller port 0. Family members (Pikachu and Pichu, Mario and
-Dr. Mario) list their shared
+Registered today: Pichu, Mario, Pikachu, Dr. Mario and Falco, each on its own Target
+Test course, costume 0, controller port 0. Family members (Pikachu and Pichu, Mario
+and Dr. Mario, Falco with Fox's units) list their shared
 units, builders and article item units in each registration; the build compiles
 each once.
 
@@ -91,6 +91,13 @@ reach needs a typed decode in `scene_plco.c`; the native smoke finds the
 missing ones before any capture. A capture that selects the wrong character
 comes from the recording environment: record with only the runner's Gecko code
 ([dtm-validation.md](dtm-validation.md#1-record)).
+Archive arrays without a stored length (fighter part animations, course hazard
+records) take their extent from the archive's relocations: a run of pointers ends
+at the next word another pointer targets. MWCC `bool` is an int, so a decomp
+`bool` local that carries a count or damage needs widening on the host. Decomp
+stack-padding reads through a null GObj (`GET_FIGHTER(0);`) are removed from every
+whole unit. Taunts are excluded wholesale: only their input checks are original,
+and their entries are explicit traps.
 
 ## 4. Close the fighter
 

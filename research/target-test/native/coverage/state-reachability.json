@@ -893,6 +893,98 @@
      "note": "applies pending mushroom counters x200C/x2010; their writers are untraced"
     }
    ]
+  },
+  {
+   "family": "common taunt",
+   "table": "ftData_MotionStateList",
+   "states": [
+    [
+     264,
+     "ftCo_MS_AppealSR"
+    ],
+    [
+     265,
+     "ftCo_MS_AppealSL"
+    ]
+   ],
+   "disposition": "excluded_by_decision",
+   "decided_by": "user",
+   "date": "2026-10-10",
+   "reason": "Taunts are excluded wholesale (native-plan.md#scope): virtually never optimal in a run and not expected to be needed long term. Only the taunt input checks are original code; the entries ftCo_800DEA28 and ftFx_AppealS_Enter are explicit traps.",
+   "open_question": "None for gameplay: a recording that taunts stops at the taunt entry trap instead of reaching these states."
+  },
+  {
+   "family": "Mario taunt rows (no callbacks in this table)",
+   "table": "ftMr_Init_MotionStateTable",
+   "states": [
+    [
+     341,
+     "ftMr_MS_AppealSR"
+    ],
+    [
+     342,
+     "ftMr_MS_AppealSL"
+    ]
+   ],
+   "disposition": "excluded_by_decision",
+   "decided_by": "user",
+   "date": "2026-10-10",
+   "reason": "Taunts are excluded wholesale (native-plan.md#scope): virtually never optimal in a run and not expected to be needed long term. Only the taunt input checks are original code; the entries ftCo_800DEA28 and ftFx_AppealS_Enter are explicit traps.",
+   "open_question": "None for gameplay: a recording that taunts stops at the taunt entry trap instead of reaching these states."
+  },
+  {
+   "family": "Dr. Mario Megavitamin taunt",
+   "table": "ftDr_Init_MotionStateTable",
+   "states": [
+    [
+     341,
+     "ftMr_MS_AppealSR"
+    ],
+    [
+     342,
+     "ftMr_MS_AppealSL"
+    ]
+   ],
+   "disposition": "excluded_by_decision",
+   "decided_by": "user",
+   "date": "2026-10-10",
+   "reason": "Taunts are excluded wholesale (native-plan.md#scope): virtually never optimal in a run and not expected to be needed long term. Only the taunt input checks are original code; the entries ftCo_800DEA28 and ftFx_AppealS_Enter are explicit traps.",
+   "open_question": "None for gameplay: a recording that taunts stops at the taunt entry trap instead of reaching these states."
+  },
+  {
+   "family": "Falco Arwing taunt",
+   "table": "ftFc_Init_MotionStateTable",
+   "states": [
+    [
+     370,
+     "ftFx_MS_AppealSStartR"
+    ],
+    [
+     371,
+     "ftFx_MS_AppealSStartL"
+    ],
+    [
+     372,
+     "ftFx_MS_AppealSR"
+    ],
+    [
+     373,
+     "ftFx_MS_AppealSL"
+    ],
+    [
+     374,
+     "ftFx_MS_AppealSEndR"
+    ],
+    [
+     375,
+     "ftFx_MS_AppealSEndL"
+    ]
+   ],
+   "disposition": "excluded_by_decision",
+   "decided_by": "user",
+   "date": "2026-10-10",
+   "reason": "Taunts are excluded wholesale (native-plan.md#scope): virtually never optimal in a run and not expected to be needed long term. Only the taunt input checks are original code; the entries ftCo_800DEA28 and ftFx_AppealS_Enter are explicit traps.",
+   "open_question": "None for gameplay: a recording that taunts stops at the taunt entry trap instead of reaching these states."
   }
  ]
 }

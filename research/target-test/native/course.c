@@ -83,6 +83,18 @@ static StageParam source_stage_param;
 static MapCollData* integrated_collision;
 static HSD_Archive course_archive_identity;
 static void* source_ald_yaku[3];
+/* yakumono_param of courses with damaging surfaces (Fox, Falco): one hit
+ * record per collision line kind (floor, ceiling, right wall, left wall), which
+ * grTFalco_80220ACC hands to ftCo_800C0B20. Pointers are host-width here. */
+enum { YAKU_HIT_COUNT = 4 };
+/* ftColl_8007A06C reads kb_angle through a HitCapsule* for every log entry,
+ * including these records (offset 0x20 is the record's sfx_kind on both the
+ * GameCube and the host); each record is aligned as a HitCapsule. */
+static struct { lbColl_80008D30_arg1 hit; } __attribute__((aligned(_Alignof(HitCapsule))))
+    yaku_hits[YAKU_HIT_COUNT];
+_Static_assert(offsetof(HitCapsule, kb_angle) == offsetof(lbColl_80008D30_arg1, sfx_kind),
+               "stage hit record pun on HitCapsule.kb_angle changed");
+static void* yaku_param[YAKU_HIT_COUNT];
 static struct GroundItemData item;
 static Article mato_article;
 static ItemAttr mato_attr;
@@ -225,8 +237,10 @@ static HSD_AnimJoint* animation(unsigned id, unsigned offset)
             unsigned stream = ptr(f + 16, true);
             if (!track->length || track->length > 4096 ||
                 track->startframe < 0 || track->startframe > 32767 ||
-                track->dummy0 || track->type < 1 || track->type > 10)
+                track->dummy0 || track->type < HSD_A_J_ROTX || track->type > HSD_A_J_BRANCH)
                 native_fail("unsupported course track descriptor");
+            /* NODE/BRANCH tracks (Falco's course) hide joints; mpLib disables
+             * a hidden collision joint's lines, so they are gameplay. */
             track->ad = (u8*) span(stream, track->length);
             validate_stream(track->ad, track->length, track->frac_value, track->frac_slope);
             f = ptr(f, false);
@@ -441,8 +455,22 @@ void native_course_package(const unsigned char** cursor, const unsigned char* en
     native_item_common_package(cursor,end);
     map_data.unk0=mappings;map_data.unk4=2;map_data.unk8=objects;map_data.unkC=3;
     archive.unk4=&map_data;ready=true;
-    if(ptr(ald_offset,false)!=UINT32_MAX || ptr(ald_offset+8,false)!=UINT32_MAX || word(yaku_offset))
-        native_fail("unsupported GrTPc ALDYakuAll/yakumono metadata");
+    if(ptr(ald_offset,false)!=UINT32_MAX || ptr(ald_offset+8,false)!=UINT32_MAX)
+        native_fail("unsupported course ALDYakuAll metadata");
+    if(word(yaku_offset)) {
+        for(unsigned i=0;i<YAKU_HIT_COUNT;++i) {
+            unsigned record=ptr(yaku_offset+4*i,true);
+            span(record,sizeof(lbColl_80008D30_arg1));
+            lbColl_80008D30_arg1* hit=&yaku_hits[i].hit;
+            hit->state=word(record);hit->damage=word(record+4);hit->kb_angle=(int)word(record+8);
+            hit->unkC=word(record+12);hit->unk10=word(record+16);hit->unk14=word(record+20);
+            hit->element=word(record+24);hit->sfx_severity=(int)word(record+28);
+            hit->sfx_kind=(enum_t)word(record+32);
+            if(hit->damage>999 || hit->kb_angle<0 || hit->kb_angle>361)
+                native_fail("invalid course yakumono hit record");
+            yaku_param[i]=hit;
+        }
+    }
     source_ald_yaku[1]=(void*)span(ptr(ald_offset+4,true),28);
 }
 UnkArchiveStruct* grDatFiles_GetArchive(void)
@@ -466,7 +494,7 @@ void* native_course_archive_public(HSD_Archive* archive,const char* name)
     if(!strcmp(name,"grGroundParam"))return &param;
     if(!strcmp(name,"itemdata"))return items;
     if(!strcmp(name,"ALDYakuAll"))return source_ald_yaku;
-    if(!strcmp(name,"yakumono_param"))return (void*)span(yaku_offset,4);
+    if(!strcmp(name,"yakumono_param"))return word(yaku_offset)?(void*)yaku_param:(void*)span(yaku_offset,4);
     if(!strcmp(name,"map_ptcl") || !strcmp(name,"map_texg") || !strcmp(name,"map_plit") || !strcmp(name,"quake_model_set"))return NULL;
     native_fail("unsupported course public symbol");
 }

@@ -81,8 +81,9 @@ class DefinitionTests(unittest.TestCase):
     def test_distinct_startup_layouts_and_legacy_bytes(self):
         pichu, p = startup_package(ASSETS, setup_for('pichu'))
         mario, m = startup_package(ASSETS, setup_for('mario'))
+        # Includes the part-animation counts section (BTTPAN1: Pichu 4, 3).
         self.assertEqual(hashlib.sha256(pichu[28:]).hexdigest(),
-                         '0aba72bfd215d913dc19302948723578ab636b3c23c08d1bf078a5de0c97aca6')
+                         '7d0184447b797cfa53cb28bcb9b85e7d31a03a889474c6608e8b4a3f2c27dbf3')
         self.assertEqual(struct.unpack_from('<5I', mario, 8), (8, 0, 40, 0, 0))
         self.assertEqual(m['character_motion_archive']['row_count'], 303)
         self.assertEqual(m['wait_choices']['entries'], [(2, 70), (3, 30), (-1, -1)])

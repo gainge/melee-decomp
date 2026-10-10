@@ -42,6 +42,9 @@ FIGHTERS = {
     'dr-mario': FighterDefinition('dr-mario', 22, 21, 'Dr', 'Drmario', ('Nr',),
         'src/melee/ft/kinds/ftDrMario/ftdrmario.c', 'ftDr_Init_MotionStateTable',
         ('megavitamin', 'sheet')),
+    'falco': FighterDefinition('falco', 20, 22, 'Fc', 'Falco', ('Nr',),
+        'src/melee/ft/kinds/ftFalco/ftfalco.c', 'ftFc_Init_MotionStateTable',
+        ('laser', 'blaster', 'phantasm')),
 }
 @dataclass(frozen=True)
 class ArticleDefinition:
@@ -155,17 +158,16 @@ FIGHTER_RUNTIME = {
     'dr-mario': FighterRuntime(
         ('melee/ft/kinds/ftMario/ftmario.h', 'melee/ft/kinds/ftMario/types.h',
          'melee/ft/kinds/ftDrMario/ftdrmario.h', 'melee/ft/kinds/ftDrMario/types.h'),
-        # Mario's specials, shared by Dr. Mario, and his own taunt.
-        (*(f'src/melee/ft/kinds/ftMario/ftmariospecial{name}.c' for name in ('n', 's', 'hi', 'lw')),
-         'src/melee/ft/kinds/ftDrMario/ftdrmarioappeals.c'),
+        # Mario's specials, shared by Dr. Mario. His taunt unit is out of scope
+        # (native-plan.md#scope).
+        tuple(f'src/melee/ft/kinds/ftMario/ftmariospecial{name}.c' for name in ('n', 's', 'hi', 'lw')),
         # ftdrmario.c's motion table, OnLoad, OnDeath and attribute callbacks are
         # extracted by the shared fighter build; these are its other kind hooks
-        # and the taunt's Megavitamin helpers.
+        # and the Megavitamin helpers the whole pill unit references.
         (('src/melee/ft/kinds/ftDrMario/ftdrmario.c',
           ('ftDr_Init_OnItemPickup', 'ftDr_Init_OnItemInvisible', 'ftDr_Init_OnItemVisible',
            'ftDr_Init_OnItemDrop', 'ftDr_Init_OnKnockbackEnter', 'ftDr_Init_OnKnockbackExit',
-           'ftDr_Init_801497CC', 'ftDr_Init_80149540', 'ftDr_Init_80149844',
-           'ftDr_Init_801498A0', 'ftDr_Init_801498EC', 'ftDr_Init_80149910')),),
+           'ftDr_Init_80149844', 'ftDr_Init_801498A0', 'ftDr_Init_801498EC')),),
         (('src/melee/ft/kinds/ftMario/ftmario.c',
           ('ftMr_Init_OnLoadForDrMario', 'ftMr_Init_LoadSpecialAttrs')),),
         # Mario and Dr. Mario share the Mario effect bank (efAsync_DatEntries).
@@ -174,6 +176,30 @@ FIGHTER_RUNTIME = {
                            'src/melee/it/kinds/itdrmariopill.c', 'Dr Mario pill',
                            'generic', 'native_generic_spawn', 'native_generic_animation', 'full'),
          ArticleDefinition('sheet', 3, 'It_Kind_DrMario_Sheet', 'src/melee/it/kinds/itmariocape.c', 'Dr Mario cape',
+                           'generic', 'native_generic_spawn', 'native_generic_animation', 'full'))),
+    'falco': FighterRuntime(
+        ('melee/ft/kinds/ftFox/ftfox.h', 'melee/ft/kinds/ftFox/types.h',
+         'melee/ft/kinds/ftFalco/ftfalco.h'),
+        # Fox's specials, shared by Falco. The Arwing taunt is out of scope
+        # (native-plan.md#scope); build_skeleton.TAUNT_INPUTS keeps its input check.
+        tuple(f'src/melee/ft/kinds/ftFox/ftfoxspecial{name}.c' for name in ('n', 's', 'hi', 'lw')),
+        # ftfalco.c's motion table, OnLoad, OnDeath and attribute callbacks are
+        # extracted by the shared fighter build; these are its other kind hooks.
+        (('src/melee/ft/kinds/ftFalco/ftfalco.c',
+          ('ftFc_Init_OnItemPickup', 'ftFc_Init_OnItemInvisible', 'ftFc_Init_OnItemVisible',
+           'ftFc_Init_OnItemDrop', 'ftFc_Init_OnKnockbackEnter', 'ftFc_Init_OnKnockbackExit')),),
+        (('src/melee/ft/kinds/ftFox/ftfox.c',
+          ('ftFx_Init_OnLoadForFalco', 'ftFx_Init_LoadSpecialAttrs')),),
+        # Fox and Falco share the Fox effect bank (efAsync_DatEntries).
+        'EfFxData.dat', 'BTTFXFX1', 3, 'effFoxDataTable', True, (), (), 4,
+        # The laser and blaster kinds come from the special attributes
+        # (ftFc_Init_OnLoad's sa2[7] and sa2[8]).
+        (ArticleDefinition('laser', 0, 'It_Kind_Falco_Laser', 'src/melee/it/kinds/itfoxlaser.c', 'Falco laser',
+                           'generic', 'native_generic_spawn', 'native_generic_animation', 'full'),
+         ArticleDefinition('blaster', 1, 'It_Kind_Falco_Blaster', 'src/melee/it/kinds/itfoxblaster.c', 'Falco blaster',
+                           'generic', 'native_generic_spawn', 'native_generic_animation', 'full'),
+         ArticleDefinition('phantasm', 3, 'It_Kind_Falco_Phantasm', 'src/melee/it/kinds/itfoxillusion.c',
+                           'Falco phantasm',
                            'generic', 'native_generic_spawn', 'native_generic_animation', 'full'))),
 }
 COURSES = {
@@ -185,6 +211,8 @@ COURSES = {
         'src/melee/gr/grtpikachu.c', 'grTPk_StageData'),
     'dr-mario-targets': CourseDefinition('dr-mario-targets', 44, 37, 'GrTDr.dat',
         'src/melee/gr/grtdrmario.c', 'grTDr_StageData'),
+    'falco-targets': CourseDefinition('falco-targets', 45, 38, 'GrTFc.dat',
+        'src/melee/gr/grtfalco.c', 'grTFc_StageData'),
 }
 
 

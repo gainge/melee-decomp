@@ -17,6 +17,7 @@ add it here after fixing it.
 9. Missing code
 10. Evidence pipeline errors (the reference is right, the tooling is wrong)
 11. Archive records read raw through host structs
+12. Decomp padding reads through null pointers
 
 ---
 
@@ -49,6 +50,11 @@ state.
 
 **Fix.** Redeclare the field as `s32` through `build_host_headers.HEADERS`.
 Never use `whole_units.PATCHES` to redirect a write into a field of another type.
+
+The same applies to `bool` locals that carry a number. `Fighter_procCollResolve`
+passes the applied damage through `bool bool1` and `bool damage_bool` to
+`ftCommon_CalcHitlag`: on the host a 10-damage hit gave hitlag 4 instead of 9.
+`build_skeleton.py` widens both locals with an asserted rewrite.
 
 **Preflight flag:** "integer state stored in a motion variable".
 
@@ -120,6 +126,21 @@ Layouts other fighters' data broke, now accepted generically:
   `lb_00F9.c`. The per-motion chain table (`x10`) is still an explicit trap:
   Donkey Kong, Ganondorf, Marth, Mewtwo, Peach, Roy and Zelda have one.
 - Visibility lookup slot 3 present: the dirty bit is derived from the lookup.
+- Arrays without a stored length: the ftData x1C part-animation table (two to
+  five slots) and each slot's AnimJoint list, and the course `yakumono_param` hit
+  records. A run of relocated words ends at the next word another pointer
+  targets; `prepare_wait.part_anim_counts` packages the counts (`BTTPAN1`).
+- Wait scripts with part animations (opcode 41, Falco's Wait2 and blink
+  subroutine): `prepare_wait.py` and `skeleton.c` accept any blink of animation
+  commands and waits ending in a return.
+- Unused motion rows with flags but no symbol, motion or script (Falco).
+- Item state arrays longer than the header's 8 (Falco's blaster has 9):
+  `article_generic.c` allocates the `ItemStateTable` extent.
+- Course animation NODE/BRANCH tracks (GrTFc.dat): they hide joints, and mpLib
+  disables a hidden collision joint's lines, so they are gameplay.
+- Course damaging surfaces: a `StageData` `on_touch_line` callback
+  (`grTFalco_80220ACC`) returning `yakumono_param` hit records, applied by
+  `ftCo_800C0B20`. `course.c` decodes the records into typed storage.
 
 **Preflight flag:** "unexpected null root slots" and "exceeds native limit".
 The preflight also prints the Wait choices and visibility groups. Limits it
@@ -227,3 +248,17 @@ bounds and finiteness checks, then point the slot at it.
 
 **How to find them early.** Run `scripts/smoke.py` on a sanitized build before
 the first reference: it exercises the whole moveset natively.
+
+## 12. Decomp padding reads through null pointers
+
+**Symptom.** A sanitizer report of member access within a null `HSD_GObj`
+inside a matched original unit (`ftCo_800C18A8`, the wall-bounce effect).
+
+**Cause.** Decomp stack-padding statements such as `GET_FIGHTER(0);` read
+`user_data` through a null GObj and discard the result. The GameCube reads low
+memory harmlessly; the host faults.
+
+**Fix.** `whole_units.apply_patches` removes `GET_FIGHTER(0|NULL);` statements
+from every whole unit. A changed body needs its contraction digest refreshed
+(the digest is of the preprocessed definition).
+

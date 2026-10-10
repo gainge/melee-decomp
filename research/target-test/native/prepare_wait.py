@@ -26,6 +26,37 @@ PLCO_FOOTER = b'BTTPCO1\0'
 PLPC_FOOTER = b'BTTPCD1\0'
 COSTUME_FOOTER = b'BTTPCM1\0'
 MOTION_ARCHIVE_FOOTER = b'BTTMAJ1\0'
+PART_ANIM_FOOTER = b'BTTPAN1\0'
+PART_ANIM_SLOTS = 5  # Fighter::x8B0
+
+
+def part_anim_counts(character, root_offset):
+    """Animation count of each ftData x1C part-animation slot (0: no slot).
+
+    The archive stores no counts: scripts index the table by slot and each
+    slot's AnimJoint list by animation (ftAnim_ApplyPartAnim). Both the table
+    (up to five slots; Pichu has two) and each list are the run of relocated
+    words from their start up to the next word some other pointer targets,
+    which is where the archive lays out the next record.
+    """
+    counts = [0] * PART_ANIM_SLOTS
+    if root_offset + 0x1C not in character.relocations:
+        return counts
+    table = character.pointer(root_offset + 0x1C)
+    targets = {character.pointer(slot) for slot in character.relocations}
+    for slot in range(PART_ANIM_SLOTS):
+        cell = table + 4 * slot
+        if cell not in character.relocations or (slot and cell in targets):
+            break
+        anims = character.pointer(character.pointer(cell) + 8)
+        count = 0
+        while (anims + 4 * count in character.relocations and
+               (not count or anims + 4 * count not in targets)):
+            count += 1
+        if not count or count > 16:
+            raise ValueError('unsupported fighter part-animation list')
+        counts[slot] = count
+    return counts
 
 
 def convert_wait(root, fighter='pichu', *, integrated_stage=False):
@@ -170,7 +201,9 @@ def convert_wait(root, fighter='pichu', *, integrated_stage=False):
         cursor = 0
         while cursor < len(words) - 1:
             opcode = words[cursor] >> 26
-            if opcode in (2, 40, 52):
+            # Timer, texture animation, part animation (Falco's Wait2) and
+            # the motion flag word; skeleton.c decode_wait_commands types each.
+            if opcode in (2, 40, 41, 52):
                 cursor += 1
             elif opcode == 5:
                 if words[cursor] & 0x03ffffff:
@@ -198,9 +231,18 @@ def convert_wait(root, fighter='pichu', *, integrated_stage=False):
     if not 0 < len(subroutine_offsets) <= 16:
         raise ValueError('unsupported Wait subroutine count')
     for offset in sorted(subroutine_offsets):
-        subroutine = character.span(offset, 32)
-        words = struct.unpack('>8I', subroutine)
-        if [word >> 26 for word in words] != [40, 1, 40, 1, 40, 1, 40, 6]:
+        # A blink: texture (Pichu, Mario) or part (Falco) animation commands
+        # separated by waits, ending in a return.
+        for count in range(2, 33):
+            if character.read(offset + 4 * (count - 1), 'I')[0] >> 26 == 6:
+                break
+        else:
+            raise ValueError('unterminated Wait subroutine')
+        subroutine = character.span(offset, 4 * count)
+        words = struct.unpack(f'>{count}I', subroutine)
+        opcodes = [word >> 26 for word in words]
+        if (set(opcodes[:-1]) - {1, 40, 41} or opcodes[-1] != 6 or words[-1] & 0x03ffffff
+                or opcodes[0] == 1 or opcodes[-2] == 1):
             raise ValueError('unsupported Wait subroutine command sequence')
         extra += struct.pack('<II', offset, len(subroutine)) + subroutine
         subroutines.append({'source_offset': offset, 'length': len(subroutine),
@@ -250,6 +292,7 @@ def convert_wait(root, fighter='pichu', *, integrated_stage=False):
     extra += PLPC_FOOTER + struct.pack('<III', root_offset, character.size,
                                       character_relocations)
     extra += struct.pack('<24I', *character_targets) + character_body
+    extra += PART_ANIM_FOOTER + struct.pack(f'<{PART_ANIM_SLOTS}I', *part_anim_counts(character, root_offset))
     costume = Archive((root / f'Pl{definition.code}{definition.costumes[0]}.dat').read_bytes())
     costume_joint = costume.public(f'Ply{definition.symbol}5K_Share_joint')
     costume_matanim = costume.public(f'Ply{definition.symbol}5K_Share_matanim_joint')
@@ -280,9 +323,13 @@ def convert_wait(root, fighter='pichu', *, integrated_stage=False):
             character.string(character.pointer(record))
         elif symbol_offset:
             raise ValueError('nonrelocated fighter motion symbol')
-        if record + 12 not in character.relocations or not script_offset or loaded:
+        # Unused rows (Falco's) carry flags but no symbol, motion or script;
+        # scene_plco.c runs no commands for a null script.
+        empty = not (record in character.relocations or symbol_offset or offset or length or script_offset)
+        if loaded or (not empty and (record + 12 not in character.relocations or not script_offset)):
             raise ValueError('fighter motion script or loaded pointer changed')
-        character.pointer(record + 12)
+        if not empty:
+            character.pointer(record + 12)
         if length:
             if length > 0x8000 or offset + length > len(motion_archive):
                 raise ValueError('fighter motion segment outside its AJ archive')

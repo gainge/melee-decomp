@@ -245,6 +245,56 @@
           }
         }
       ]
+    },
+    {
+      "id": "falco-falco14-40",
+      "case_file": "research/target-test/local/phase5/falco14-40-v5-case/case.json",
+      "setup": {
+        "selection": 20,
+        "fighter": 22,
+        "stage": 45,
+        "costume": 0,
+        "port": 0
+      },
+      "case_sha256": "bf5a06b874f64644f9b07f2734c2f5d6b1e43045371f66d9f5d782ba7cda8173",
+      "reference_sha256": "d532caa5be7586ccf3d8bce527af8d2472e092441a722e232995fd821a3a6225",
+      "endpoint": {
+        "kind": "terminal",
+        "tick": 989,
+        "outcome": 6
+      },
+      "floor": 989,
+      "stop": {
+        "category": "matched_terminal",
+        "tick": null,
+        "symbol": null,
+        "message": null,
+        "action": null
+      },
+      "measured_build": [
+        {
+          "sanitized": false,
+          "tree": {
+            "revision": "a310e08cb0e21f4b9892c94bcee3a0bd2f9b3755",
+            "dirty": true,
+            "diff_sha256": "8e625306140784e615090f38b0cacfdeb43bf671ee643b89e4dbcbe997e2a2b0",
+            "untracked_sources": [
+              "research/target-test/native/coverage/falco.json"
+            ]
+          }
+        },
+        {
+          "sanitized": true,
+          "tree": {
+            "revision": "a310e08cb0e21f4b9892c94bcee3a0bd2f9b3755",
+            "dirty": true,
+            "diff_sha256": "8e625306140784e615090f38b0cacfdeb43bf671ee643b89e4dbcbe997e2a2b0",
+            "untracked_sources": [
+              "research/target-test/native/coverage/falco.json"
+            ]
+          }
+        }
+      ]
     }
   ]
 }

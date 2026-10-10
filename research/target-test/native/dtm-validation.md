@@ -19,8 +19,9 @@ A recording is a full four-port cold-boot DTM that extends
 - [`experiments/random-css-boot-profiles-qualified-v1.json`](../experiments/random-css-boot-profiles-qualified-v1.json)
   maps each of the 25 random-selectable characters to the DTM clock that makes random
   selection resolve to it. Mario and Pichu are observed in the profile file, and
-  Pikachu and Dr. Mario by their `pikachu18-67-reference-01` and
-  `dr-mario20-23-reference-01` captures; the others are predictions until a replay
+  Pikachu, Dr. Mario and Falco by their `pikachu18-67-reference-01`,
+  `dr-mario20-23-reference-01` and `falco14-40-reference-01` captures; the others
+  are predictions until a replay
   observes them. Sheik is Zelda's form, not a separate selection.
 
 ```sh

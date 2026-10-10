@@ -19,6 +19,7 @@
   "src/melee/ft/fighter.c:Fighter_procUpdate",
   "src/melee/ft/ftCo_800C7590.c:ftCo_800C7590",
   "src/melee/ft/ftCo_800C7CA0.c:fn_800C7DC4",
+  "src/melee/ft/ft_07C1.c:ft_8007C2E0",
   "src/melee/ft/ft_084E.c:ft_80085030",
   "src/melee/ft/ft_084E.c:ft_80085154",
   "src/melee/ft/ft_0899.c:ft_80089B08",
@@ -87,6 +88,8 @@
   "src/melee/ft/kinds/ftCommon/ftCo_TurnRun.c:ftCo_TurnRun_Phys",
   "src/melee/ft/kinds/ftCommon/ftpickupitem.c:ftpickupitem_80094150",
   "src/melee/ft/kinds/ftCommon/ftpickupitem.c:ftpickupitem_800942A0",
+  "src/melee/ft/kinds/ftFox/ftfoxspecialhi.c:ftFx_SpecialAirHi_Phys",
+  "src/melee/ft/kinds/ftFox/ftfoxspeciallw.c:ftFx_SpecialLw_Turn",
   "src/melee/ft/kinds/ftMario/ftmariospecials.c:ftMr_SpecialAirS_Phys",
   "src/melee/ft/kinds/ftMario/ftmariospecials.c:ftMr_SpecialS_Phys",
   "src/melee/ft/kinds/ftPikachu/ftpikachuspecialn.c:ftPk_SpecialN_Anim",
@@ -200,6 +203,9 @@
   "src/melee/ft/ftCo_800C7CA0.c:fn_800C7DC4": [
    "4a13fd38fea15f66"
   ],
+  "src/melee/ft/ft_07C1.c:ft_8007C2E0": [
+   "a8e711b010c837fc"
+  ],
   "src/melee/ft/ft_084E.c:ft_80085030": [
    "fee15657d65d56e2"
   ],
@@ -252,7 +258,7 @@
    "ad02a8dcd622be47"
   ],
   "src/melee/ft/ftcoll.c:ftColl_8007A06C": [
-   "bc700fe493d1b776"
+   "5ac466bb10308ad1"
   ],
   "src/melee/ft/ftcoll.c:updateClankDamage": [
    "f7793f452e60d97e"
@@ -352,7 +358,7 @@
    "041182bd0835367e"
   ],
   "src/melee/ft/kinds/ftCommon/ftCo_FlyReflect.c:ftCo_800C18A8": [
-   "6025f5394e4f037c"
+   "d12ab26e22e5f982"
   ],
   "src/melee/ft/kinds/ftCommon/ftCo_Guard.c:ftCo_80091BC4": [
    "ba0c110c673706c1"
@@ -404,6 +410,12 @@
   ],
   "src/melee/ft/kinds/ftCommon/ftpickupitem.c:ftpickupitem_800942A0": [
    "f90a5784cc088f7e"
+  ],
+  "src/melee/ft/kinds/ftFox/ftfoxspecialhi.c:ftFx_SpecialAirHi_Phys": [
+   "10a8a095c342a024"
+  ],
+  "src/melee/ft/kinds/ftFox/ftfoxspeciallw.c:ftFx_SpecialLw_Turn": [
+   "e67a22aec07ba3e7"
   ],
   "src/melee/ft/kinds/ftMario/ftmariospecials.c:ftMr_SpecialAirS_Phys": [
    "a96a9e62adc4c7f9"
@@ -781,6 +793,18 @@
    "unmatched": 0,
    "rule_inferred_sites": [],
    "verified_sites": 1,
+   "status": "verified"
+  },
+  "src/melee/ft/ft_07C1.c:ft_8007C2E0": {
+   "sites": 8,
+   "instructions": 8,
+   "two_product": 0,
+   "ambiguous": 0,
+   "discriminated": 0,
+   "contradicted": 0,
+   "unmatched": 0,
+   "rule_inferred_sites": [],
+   "verified_sites": 8,
    "status": "verified"
   },
   "src/melee/ft/ft_084E.c:ft_80085030": {
@@ -1662,6 +1686,30 @@
    ],
    "verified_sites": 1,
    "status": "rule-inferred"
+  },
+  "src/melee/ft/kinds/ftFox/ftfoxspecialhi.c:ftFx_SpecialAirHi_Phys": {
+   "sites": 2,
+   "instructions": 2,
+   "two_product": 0,
+   "ambiguous": 0,
+   "discriminated": 0,
+   "contradicted": 0,
+   "unmatched": 0,
+   "rule_inferred_sites": [],
+   "verified_sites": 2,
+   "status": "verified"
+  },
+  "src/melee/ft/kinds/ftFox/ftfoxspeciallw.c:ftFx_SpecialLw_Turn": {
+   "sites": 1,
+   "instructions": 1,
+   "two_product": 0,
+   "ambiguous": 0,
+   "discriminated": 0,
+   "contradicted": 0,
+   "unmatched": 0,
+   "rule_inferred_sites": [],
+   "verified_sites": 1,
+   "status": "verified"
   },
   "src/melee/ft/kinds/ftMario/ftmariospecials.c:ftMr_SpecialAirS_Phys": {
    "sites": 1,
@@ -2852,6 +2900,7 @@
   "src/melee/ft/kinds/ftCommon/ftCo_DamageBind.c:commonCall": "unmatched site in ftCo_800C4550",
   "src/melee/ft/kinds/ftCommon/ftCo_DamageIce.c:ftCo_Speed": "unmatched site in ftCo_DamageIce_Collide",
   "src/melee/ft/kinds/ftCommon/ftCo_DamageSong.c:inlineA0": "unmatched site in ftCo_800C318C",
+  "src/melee/ft/kinds/ftFox/ftfoxspecialhi.c:ftFox_SpecialHi_RotateModel": "unmatched site in ftFx_SpecialAirHi_Enter",
   "src/melee/ft/kinds/ftPikachu/ftpikachuspecialhi.c:ftPk_SpecialHi_80126C0C": "every site unmatched",
   "src/melee/ft/kinds/ftPikachu/ftpikachuspecialhi.c:ftPk_SpecialHi_80126E1C": "every site unmatched",
   "src/melee/ft/kinds/ftPikachu/ftpikachuspecialhi.c:ftPk_SpecialHi_80127064": "every site unmatched",

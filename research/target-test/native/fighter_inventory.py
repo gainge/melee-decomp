@@ -113,6 +113,7 @@ INVENTORY_CASES = {
     'mario': _external_case(ROOT/'research/target-test/local/phase5/mario-through165-case/case.json'),
     'pikachu': _external_case(ROOT/'research/target-test/local/phase5/pikachu18-67-v5-case/case.json'),
     'dr-mario': _external_case(ROOT/'research/target-test/local/phase5/dr-mario20-23-v5-case/case.json'),
+    'falco': _external_case(ROOT/'research/target-test/local/phase5/falco14-40-v5-case/case.json'),
 }
 
 

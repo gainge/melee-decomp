@@ -121,7 +121,7 @@ void native_integrated_tick_run(unsigned samples){
     source='src/melee/gm/gm_16A2.c';text=(root/source).read_text()
     spawns=out/'startup_spawns.c'
     spawns.write_text(re.sub(r'#include "([^"]+)"',r'#include <melee/gm/\1>',text[:text.index('struct gm_8016A22C_header')])+'\nstruct lbl_8046B488_event_player_init_cb_t { char pad_0[0x1BC];void (*event_player_init_cb)(s32,u8); };\nstatic int getSpawnPointIndex(int slot){native_fail("unsupported active event spawn index");return 0;}\nstatic int hasDuplicateCostume(int slot,int costume){native_fail("unsupported active event costume");return 0;}\nstatic int roll_cpu_type(void){native_fail("unsupported active event CPU roll");return 0;}\nstatic float fn_8016A4C8_attack_ratio(void){native_fail("unsupported active event attack ratio");return 0;}\n')
-    append(spawns,source,('gm_1601_GetUnkData','fn_8016A4C8'))
+    append(spawns,source,('gm_1601_GetUnkData','fn_8016A4C8','gm_8016A1F8'))
     append(mode,'src/melee/gm/gmscene.c',('gm_801A4624','gm_SetDbPauseFlag','gm_ClearDbPauseFlag','gm_801A46B8','gm_801A48A4','gm_801A4BA8','gm_801A4BB8'), 'static u64 gm_803DA888[8]={0,0x82FFFA,0,0x8EFFFA,0x800FFA,0x808FFA,0x800FFA,0};\n')
     with mode.open('a') as f:
         f.write('u64* native_scene_proc_mask(void){return &gm_80479D58.unk_10.unk_28;}\n'
@@ -242,7 +242,19 @@ void native_integrated_tick_run(unsigned samples){
         f.write('void pl_8003EC9C(int player,int sub,float percent,float damage){(void)player;(void)sub;(void)percent;(void)damage;/* Source writes bonus-only cumulative/max damage and no-hit streak; no gameplay/timing/RNG readers. */}\n')
         f.write('void pl_8003FAA8(int player,int sub,Vec3* pos,Vec3* prev){(void)player;(void)sub;(void)pos;(void)prev;/* Per-frame bonus statistics only; no gameplay/timing/RNG writes. */}\n')
         f.write('void pl_8003E114(int player,int sub,float shield){(void)player;(void)sub;(void)shield;/* Source sets the low-shield bonus flag (pl_80038788); no gameplay/timing/RNG readers. */}\n')
+        f.write('void pl_8003EC30(int player,int sub,int kind,float damage){(void)player;(void)sub;(void)kind;(void)damage;/* Source accumulates the stage-hazard damage bonus statistic (xC98, read only by plbonus.c); no gameplay/timing/RNG readers. */}\n')
+        # Taking a hit: bonus counters in the stale-move extension table and
+        # bonus flags (pl_80038824), read only by plbonus.c.
+        f.write('void pl_8003E058(int a,int b,int c,int d){(void)a;(void)b;(void)c;(void)d;/* Shield-break bonus flags. */}\n')
+        f.write('void pl_8003E150(int slot,int sub){(void)slot;(void)sub;/* xCD8 bonus counter. */}\n')
+        f.write('void pl_8003E17C(int slot,int sub,Item_GObj* item){(void)slot;(void)sub;(void)item;/* x674/x710 item-hit bonus counters. */}\n')
+        f.write('void pl_8003FE1C(int slot,int sub){(void)slot;(void)sub;/* Bonus flag 0xA. */}\n')
+        f.write('void pl_800401F0(int slot,int sub,float a,float b){(void)slot;(void)sub;(void)a;(void)b;/* xCDC/xCE0 bonus totals. */}\n')
+        f.write('void pl_80040270(int slot,int sub,float kb){(void)slot;(void)sub;(void)kb;/* xCE4 bonus counter. */}\n')
+        f.write('void pl_80040B8C(int slot,int sub,int n){(void)slot;(void)sub;(void)n;/* xC68 bonus counter. */}\n')
     ledger+=['src/melee/pl/plbonus.c','src/melee/pl/plbonuslib.c','src/melee/ft/ftcamera.c']
+    # A pure query whose result selects the caller's branch.
+    append(fall,'src/melee/pl/plbonuslib.c',('pl_8003D60C',))
     append(fall,'src/melee/ft/ftlib.c',('ftLib_IsSamePlayer','ftLib_EnableInput','ftLib_EnableAllInput','ftLib_GetPos','ftLib_GetPrevPos'))
     append(fall,'src/melee/ft/ft_0C8C.c',('fn_800C8_inline','ftCo_800C8D00','ftCo_800C8C84'))
     append(fall,'src/melee/ft/kinds/ftCommon/ftCo_0A01.c',('ftCo_800A0DA4',))

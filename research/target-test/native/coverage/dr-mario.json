@@ -117,8 +117,8 @@
     },
     {
       "id": "appeal",
-      "title": "Taunt with held Megavitamin",
-      "implementation": "implemented",
+      "title": "Taunt (excluded)",
+      "implementation": "excluded",
       "evidence": "unobserved",
       "sources": [
         {
@@ -127,21 +127,20 @@
         },
         {
           "path": "src/melee/ft/kinds/ftCommon/ftCo_AppealS.c",
-          "symbol": "ftDr_Init_80149910"
+          "symbol": "ftCo_800DEA28"
         }
       ],
       "conditions": [
-        "AppealS spawns and releases a held Megavitamin item (itDrMarioPill_Appeal_Spawn) and installs damage/death cleanup callbacks."
+        "Taunts are out of scope (native-plan.md#scope). ftCo_800DE9D8 detects the taunt input as original code; its entry ftCo_800DEA28 is an explicit trap, so the Megavitamin taunt (ftdrmarioappeals.c) is not linked."
       ],
       "dependencies": [
-        "movement",
-        "articles"
+        "movement"
       ],
       "cases": [],
       "limits": [
-        "Unevidenced; the course controller used by smoke.py has no D-pad, so the taunt has not run natively either."
+        "A recording that taunts stops at the ftCo_800DEA28 trap; the taunt states are excluded_by_decision in state-reachability.json."
       ],
-      "next": "Record a taunt, including one interrupted by landing or damage."
+      "next": "None; taunts are excluded wholesale."
     },
     {
       "id": "course",
@@ -176,8 +175,7 @@
       "purpose": "fighter attributes, scripts, articles",
       "work_items": [
         "startup",
-        "specials",
-        "appeal"
+        "specials"
       ]
     },
     {
@@ -193,8 +191,7 @@
       "work_items": [
         "startup",
         "movement",
-        "specials",
-        "appeal"
+        "specials"
       ]
     },
     {
