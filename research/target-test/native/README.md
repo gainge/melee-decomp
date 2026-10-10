@@ -24,7 +24,7 @@ the ignored `research/target-test/local/extracted/files`
 `gate.py` builds `<out-root>/native-gate` and `native-gate-sanitize` (ASan/UBSan)
 from the current tree with `build_skeleton.py`, then runs every test on both builds
 and compares their outputs where a test supports it. Reports go to
-`<out-root>/native-gate-runs/<timestamp>/`. A full run is 70 tests. Timings
+`<out-root>/native-gate-runs/<timestamp>/`. A full run is 72 tests. Timings
 measured 2026-10-06 are in [divergence-loop.md](divergence-loop.md#iteration-cost);
 the checkout's filesystem dominates them (see
 [running from the WSL mount](#running-from-the-wsl-mount)).
@@ -163,16 +163,18 @@ fighter's bank load every generator descriptor, texture header and model table, 
 models decode on first spawn. Original `efLib`/`efAsync`/particle/generator code runs
 every step that consumes shared RNG or gameplay timing, including deferred and
 attached effects; only display sinks are omitted. Articles dispatch through
-`native_article_for_item`: each `ArticleDefinition` names its host converter, spawn
-hook and validator, and feeds the original item runtime (`projectile_*.c`). The
-`generic` converter (`article_generic.c`) builds the typed records from the original
-`Article` structs: common attributes, hurt bones, per-state animation joints and
-scripts, and the model's joint tree with bind matrices. Display-only DObj, material
-and shape descriptors are dropped. Item scripts are decoded by `command_native.c`
-from a layout `build_commands.py` derives from the `itanimlist.c` handlers. Raw
-byte, halfword or word reads of a cell are placed where the host cell exposes them,
-and opcodes where those reads collide with a bitfield, or whose length depends on
-data, fail explicitly.
+`native_article_for_item`: each `ArticleDefinition` names its converter, spawn hook
+and validator, and feeds the original item runtime. The `generic` converter
+(`article_generic.c`) builds the typed records from the original `Article` structs:
+common attributes, special attributes typed by the one struct the item unit reads
+them through (size and float words from `attribute_layout.py`), hurt bones, per-state
+animation joints and scripts, and the model's joint tree with bind matrices. Display
+DObj and material descriptors are dropped. A hitbox bone a script names must exist in
+the model's dynamic bone table. Item scripts are decoded by `command_native.c` from
+a layout `build_commands.py` derives from the `itanimlist.c` handlers; each cell keeps
+its guest word, which the whole `itanimlist.c` unit reads where handlers cast a cell
+to bytes, halfwords or words. `test_article_survey.py` runs the converter on every
+fighter archive's articles and reports why the others do not convert.
 
 ### Controller transport
 
@@ -256,7 +258,7 @@ the throughput experiment is in the [roadmap](../native-plan.md#long-term-standa
 | Scene, fighter and skeleton boundaries | `skeleton.c` (gameplay entry point), `skeleton_services.c`, `scene_plco.c`, `wait_boundary.c`, `animation.c` |
 | Course | `course.c`, `course_target.inc`, `status_native.c`, `startup_aux.c` |
 | Input | `controller_native.c`, `controller_raw.c` |
-| Scripts, effects, items | `command_native.c`, `overlay_native.inc`, `effect_native.c`, `effect_generic.inc`, `item_native.c`, `projectile_*.c`, `hud_rng.c` |
+| Scripts, effects, items | `command_native.c`, `overlay_native.inc`, `effect_native.c`, `effect_generic.inc`, `item_native.c`, `article_generic.c`, `projectile_native.c`, `hud_rng.c` |
 | Build | `build_skeleton.py`, `whole_units.py`, `build_setup.py`, `build_commands.py`, `build_*.py` closures, `build_identity.py`, `iteration_cache.py` |
 | Numerics | `math_runtime.py`, `msl_math.h`, `numeric_math.py`, `sdk_math.py`, `fma_contraction.py`, `fma_sites.py`, `numeric_audit.py`, `platform_numeric.py` |
 | Assets | `prepare_*.py`, `attribute_layout.py`, `definitions.py`, `runtime_backend.py` |

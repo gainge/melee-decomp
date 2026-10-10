@@ -126,6 +126,8 @@ UNITS = [
     'src/melee/lb/lb_00B0.c',
     # Item accessors shared by the supported articles (Mario's cape).
     'src/melee/it/it_26B1.c',
+    # Item script interpreter; generic articles run their decoded scripts here.
+    'src/melee/it/itanimlist.c',
     # Registered fighters' own units (definitions.FIGHTER_RUNTIME).
     *(unit for runtime in FIGHTER_RUNTIME.values() for unit in runtime.units),
     # Joint constraints: attached effect models follow their joints.
@@ -134,9 +136,29 @@ UNITS = [
     'src/MSL/float.c',
 ]
 
+# Generated units linked only into the scene executable, with the item runtime.
+SCENE_ONLY = {'whole_itanimlist.c'}
+
+# Raw guest-byte views of an item script cell (itanimlist.c).
+_ITEM_CELL = ('decoded item cells keep the guest word in their high half (command_native.c); '
+              'the 8-byte host cell cannot be reinterpreted as guest bytes')
+
 # source -> [(original, replacement, reason[, count])]; each original must
 # occur exactly once, or exactly `count` times when given.
 PATCHES = {
+    'src/melee/it/itanimlist.c': [
+        ('((u16*) cmd->x8.u)[0]', 'NATIVE_ITEM_U16(cmd->x8.u, 0)', _ITEM_CELL, 2),
+        ('((u16*) cmd->x8.u)[1]', 'NATIVE_ITEM_U16(cmd->x8.u, 1)', _ITEM_CELL, 2),
+        ('((s16*) cmd->x8.u)[0]', '((s16) NATIVE_ITEM_U16(cmd->x8.u, 0))', _ITEM_CELL, 3),
+        ('((s16*) cmd->x8.u)[1]', '((s16) NATIVE_ITEM_U16(cmd->x8.u, 1))', _ITEM_CELL, 3),
+        ('((u8*) cmd->x8.u)[2]', 'NATIVE_ITEM_U8(cmd->x8.u, 2)', _ITEM_CELL, 7),
+        ('((u8*) cmd->x8.u)[3]', 'NATIVE_ITEM_U8(cmd->x8.u, 3)', _ITEM_CELL),
+        ('*(u32*) cmd->x8.u', 'NATIVE_ITEM_U32(cmd->x8.u)', _ITEM_CELL),
+        ('s32 opcode = ptr->opcode;', 's32 opcode = (NATIVE_ITEM_U16(cmd->x8.u, 0) >> 2) & 0xFF;',
+         'itAnimlistCmdUnk.opcode is bits 9..2 of the guest halfword; the host cell holds the guest word separately'),
+        ('cmd->x8.u = (union CmdUnion*) (ptr + 1);', 'cmd->x8.u = cmd->x8.u + 1;',
+         'ptr + 1 steps one 4-byte guest word; the host cursor steps one 8-byte cell per guest word'),
+    ],
     'src/melee/mp/mplib.c': [
         ('            HSD_ASSERTREPORT(line, 0, "%s:%d:not found lineID=%d\\n",          \\\n'
          '                             __FILE__, line, line_id);',
@@ -492,6 +514,12 @@ MOVED = {
 }
 # Declarations the whole units need for their host patches.
 PRELUDE = {
+    'src/melee/it/itanimlist.c': '#include <string.h>\n#include <dolphin/types.h>\n'
+        'static inline u32 native_item_word(const void* cell)\n'
+        '{ u32 word; memcpy(&word, (const char*) cell + 4, 4); return word; }\n'
+        '#define NATIVE_ITEM_U32(cell) native_item_word(cell)\n'
+        '#define NATIVE_ITEM_U16(cell, i) ((u16) (native_item_word(cell) >> (16 - 16 * (i))))\n'
+        '#define NATIVE_ITEM_U8(cell, i) ((u8) (native_item_word(cell) >> (24 - 8 * (i))))\n',
     'src/melee/lb/lbcollision.c': 'static inline float native_unfused_add(float a, float b) { return a + b; }\n',
     'src/melee/ft/ft_0D31.c': '#include "' + str(HERE / 'runtime_setup.h') + '"\n',
     'src/melee/ft/ft_0881.c': 'void native_scene_audio_stop_channel(int, int, int, int);\n'

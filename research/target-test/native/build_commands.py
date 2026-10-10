@@ -159,8 +159,8 @@ def layout(root=ROOT):
     return table, entries, pointers
 
 
-# Item handlers whose cursor movement depends on a sub-opcode in the data.
-# The native item decoder rejects them until a supported article needs one.
+# Item handlers whose cursor movement depends on a sub-opcode in the data;
+# command_native.c's item_execution_length gives their per-command length.
 ITEM_DATA_DEPENDENT = {16: 'it_8027978C'}
 _item_token = re.compile(r'NEXT_CMD\(\s*cmd\s*\)|\+\+cmd->x8\.u\b|x8\.u->(\w+)\.(\w+)'
                          r'|\(\(\s*(u8|u16|s16)\s*\*\s*\)\s*cmd->x8\.u\s*\)\s*\[\s*(\d)\s*\]'
@@ -188,8 +188,8 @@ def item_layout(root=ROOT):
     """Item script opcodes: lbcommand.c 0..9 and itanimlist.c it_803F22A8 10..25.
 
     Handlers also read some words through u8/u16/s16/u32 casts of the cell;
-    those raw reads are listed per word so the decoder can place the
-    original bytes where the host cell exposes them."""
+    those reads only widen a command here, and whole_units.py patches them
+    to read the guest word each cell keeps."""
     text = (root / ITEM).read_text()
     command = (root / COMMAND).read_text()
     members, fields = _structs((root / TYPES).read_text())
@@ -238,10 +238,9 @@ def generate(out, root=ROOT):
     for op, k, member, name in pointers:
         lines.append(f'    native_command_pointer({op}, {k}); /* {member}.{name} */')
     lines.append('}')
-    item_table, item_entries, item_pointers, item_raws = item_layout(root)
+    item_table, item_entries, item_pointers, _ = item_layout(root)
     lines += ['void native_item_command_field(unsigned, unsigned, const CmdUnion*);',
               'void native_item_command_pointer(unsigned, unsigned);',
-              'void native_item_command_raw(unsigned, unsigned, unsigned, unsigned);',
               'const unsigned char native_item_command_length[64] = {' +
               ','.join(str(item_table[op]['length']) if op in item_table else '0' for op in range(64)) + '};',
               'void native_item_command_layout_init(void)', '{', '    CmdUnion u;']
@@ -250,8 +249,6 @@ def generate(out, root=ROOT):
                      f'native_item_command_field({op}, {k}, &u);')
     for op, k, member, name in dict.fromkeys(item_pointers):
         lines.append(f'    native_item_command_pointer({op}, {k}); /* {member}.{name} */')
-    for op, k, width, index in item_raws:
-        lines.append(f'    native_item_command_raw({op}, {k}, {width}, {index});')
     lines.append('}')
     path = Path(out) / 'command_layout.c'
     path.write_text('\n'.join(lines) + '\n')

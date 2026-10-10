@@ -348,9 +348,12 @@ def reject_route(command, paths, payloads, asset_root, samples, directory):
             character.read(38208, 'I')[0] == 0 and
             thunder_hit >> 26 == 11 and (thunder_hit >> 13) & 127 == 0,
             'original Thunder model/hitbox root changed')
-    for label, offset, replacement in (
-        ('Thunder_model_bone_count', pc+38208, struct.pack('>I', 1)),
-        ('Thunder_hitbox_bone', pc+15560, struct.pack('>I', thunder_hit | (1 << 13))),
+    # A hitbox on bone 1 needs a dynamic bone table Thunder's model lacks
+    # (bone count 0); the original would dereference NULL.
+    for label, offset, replacement, message in (
+        ('Thunder_model_joint', pc+38204, b'\xff'*4, 'generic article record outside archive'),
+        ('Thunder_hitbox_bone', pc+15560, struct.pack('>I', thunder_hit | (1 << 13)),
+         'generic article hitbox bone outside its model'),
     ):
         damaged = bytearray(payloads[0])
         require(0 <= offset <= len(damaged)-len(replacement), 'Thunder Article corruption outside package')
@@ -360,7 +363,7 @@ def reject_route(command, paths, payloads, asset_root, samples, directory):
             child = subprocess.run(command, capture_output=True, text=True, timeout=60)
             rejections[label] = {'exit_code': child.returncode, 'diagnostic': child.stderr.strip(),
                                  'rejected': child.returncode == 2 and
-                                 'unsupported Thunder descriptor/script extent' in child.stderr}
+                                 message in child.stderr}
         finally:
             paths[0].write_bytes(payloads[0])
     effect = first.Archive((asset_root/'EfCoData.dat').read_bytes())

@@ -13,7 +13,8 @@ import random_css_boot_profiles as css
 ROOT = css.ROOT
 LOCAL = ROOT / 'research/target-test/local'
 PROFILES = ROOT / 'research/target-test/experiments/random-css-boot-profiles-qualified-v1.json'
-BOOT = LOCAL / 'css-dtm/marth_boot.dtm'
+CSS_DTM = LOCAL / 'css-dtm'
+BOOT = CSS_DTM / 'marth_boot.dtm'
 RUNS = LOCAL / 'recordings/runs'
 
 CLOCK_OFFSET = 129

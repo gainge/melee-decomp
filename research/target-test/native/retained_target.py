@@ -397,9 +397,10 @@ def reject_corruptions(command, paths, payloads, asset_root):
     if pc < 116 or pk < 0:
         raise ValueError('target package footer missing')
     mutations = [
-        ('article_pointer', 0, pc+38308, b'\xff'*4, 'ground projectile Article identity changed'),
-        ('projectile_model', 0, pc+38260, b'\xff'*4, 'unsupported PlPc ground projectile model graph'),
-        ('projectile_script', 0, pc+15172, b'\0'*4, 'unsupported PlPc projectile hitbox command graph'),
+        ('article_pointer', 0, pc+38308, b'\xff'*4, 'generic article record outside archive'),
+        ('projectile_model', 0, pc+38260, b'\xff'*4, 'generic article record outside archive'),
+        # Opcode 63 has no handler; a zeroed word would be a valid END.
+        ('projectile_script', 0, pc+15172, b'\xff'*4, 'unknown item command opcode'),
         ('projectile_effect_header', 2, pk, b'BADFXPK1', 'invalid effect package section'),
         ('projectile_effect_bank', 2, pk+12+128, b'\0'*4, 'unsupported effect generator bank version'),
     ]

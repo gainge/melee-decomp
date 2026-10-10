@@ -11,7 +11,7 @@ asking.** Paths inside frozen checkpoints are historical and stay as written.
 |---|---|---|
 | `extracted/` | Game filesystem from the user's ISO; the asset root for every native run | From the ISO ([baseline](baseline.md#asset-extraction-reproduction)) |
 | `dolphin-stable/` | Pinned Dolphin installation and file manifest; never move (firewall rules key on the path) | From the supplied Dolphin folder ([launcher](dolphin-launcher.md#pinned-runtime)) |
-| `css-dtm/` | `marth_boot.dtm` boot movie, the user's original recordings (`pichu11_95`, `pichu21_90`, `mario12_50`), the random-CSS template and the regenerable `css_boot_char.dtm` | No |
+| `css-dtm/` | `marth_boot.dtm` boot movie, the random-CSS template, the regenerable `css_boot_char.dtm` and the user's original recordings in one `<character>/` directory each (names are the random-CSS profile keys) | No |
 | `recordings/runs/` | Stored recordings with `provenance.json` | From the originals |
 | `phase3/`, `phase5/` | Capture requests and qualified cases (current `*-v5-case`, earlier cases kept for history) | Only by re-capture |
 | `qualified-recipes/` | Hash-addressed definition and clock recipe snapshots that capture requests pin | No |

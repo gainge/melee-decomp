@@ -310,12 +310,12 @@
       "evidence": "matched_cases",
       "sources": [
         {
-          "path": "research/target-test/native/projectile_native.c",
-          "symbol": "native_decode_item_hitbox"
+          "path": "research/target-test/native/article_generic.c",
+          "symbol": "native_generic_article"
         },
         {
-          "path": "research/target-test/native/projectile_linked.c",
-          "symbol": "linked_create"
+          "path": "research/target-test/native/command_native.c",
+          "symbol": "native_item_script_decode"
         },
         {
           "path": "src/melee/it/forward.h",
@@ -350,8 +350,8 @@
       "evidence": "matched_cases",
       "sources": [
         {
-          "path": "research/target-test/native/projectile_thunder.c",
-          "symbol": "decode_thunder_hitbox"
+          "path": "research/target-test/native/article_generic.c",
+          "symbol": "native_generic_article"
         },
         {
           "path": "src/melee/it/forward.h",

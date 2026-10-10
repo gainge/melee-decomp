@@ -81,8 +81,8 @@
           "symbol": "itMariofireball_UnkMotion0_Coll"
         },
         {
-          "path": "research/target-test/native/projectile_mario.c",
-          "symbol": "native_mario_article"
+          "path": "research/target-test/native/article_generic.c",
+          "symbol": "native_generic_article"
         }
       ],
       "conditions": [

@@ -59,10 +59,10 @@ class IntakeTests(unittest.TestCase):
             (folder/'case.json').write_text('{}')
             with self.assertRaisesRegex(ValueError,'changed'):intake.verify(entry)
 
-    @unittest.skipUnless((intake.recording.BOOT.parent/'pichu11_95.dtm').exists(),'local recordings absent')
+    @unittest.skipUnless((intake.recording.CSS_DTM/'pichu/pichu11_95.dtm').exists(),'local recordings absent')
     def test_real_recordings_keep_configuration_and_bytes(self):
         for name,count,frames in [('pichu11_95.dtm',11580,1465),('pichu21_90.dtm',16436,2072)]:
-            data=(intake.recording.BOOT.parent/name).read_bytes()
+            data=(intake.recording.CSS_DTM/'pichu'/name).read_bytes()
             decoded=intake.decode(data)
             self.assertEqual(decoded['record_count'],count)
             self.assertEqual(decoded['header_frames'],frames)

@@ -9,9 +9,10 @@
  * supported article has exercised (dynamics, joint particles/splines/
  * instances, reference-object chains) fail explicitly.
  *
- * Special attributes are item-specific. build_projectile.py admits a generic
- * article only when its item unit never reads them, and the converter keeps
- * the raw archive pointer, as an unconverted article does. */
+ * Special attributes take the one struct type the item unit reads them
+ * through; build_projectile.py derives its size and float words from the C
+ * definition. A unit that never reads them keeps the raw archive pointer, as
+ * an unconverted article does. */
 #include "host.h"
 #include "package.h"
 #include "native_fighter.h"
@@ -28,9 +29,9 @@
 #include <sysdolphin/baselib/fobj.h>
 #include <sysdolphin/baselib/jobj.h>
 
-CmdUnion* native_item_script_decode(const uint8_t*, uint32_t, uint32_t);
+CmdUnion* native_item_script_decode(const uint8_t*, uint32_t, uint32_t, unsigned*);
 
-enum { ARTICLE_LIMIT = 8, JOINT_LIMIT = 128, TRACK_LIMIT = 1024 };
+enum { ARTICLE_LIMIT = 16, JOINT_LIMIT = 128, TRACK_LIMIT = 1024 };
 
 typedef struct {
     const u8* body;
@@ -195,8 +196,23 @@ typedef struct {
 static Converted converted[ARTICLE_LIMIT];
 static unsigned converted_count;
 
-Article* native_generic_article(const u8* body, u32 size, u32 offset, unsigned state_count)
+static void* convert_special(Reader* r, u32 offset, const NativeGenericLayout* layout)
 {
+    if (!layout->special_size) return offset ? (void*) (r->body + offset) : NULL;
+    if (!offset || layout->special_size % 4) native_fail("generic article special attributes missing");
+    const u8* raw = span(r, offset, layout->special_size);
+    u8* special = host_alloc(1, layout->special_size);
+    for (u32 i = 0; i < layout->special_size; i += 4) {
+        u32 bits = be32(raw + i);
+        memcpy(special + i, &bits, 4);
+    }
+    for (unsigned i = 0; i < layout->float_count; ++i) scalar(r, offset + layout->floats[i]);
+    return special;
+}
+
+Article* native_generic_article(const u8* body, u32 size, u32 offset, const NativeGenericLayout* layout)
+{
+    unsigned state_count = layout ? layout->state_count : 0;
     if (!native_integrated_course || !body || !state_count || state_count > 8)
         native_fail("unsupported generic article request");
     for (unsigned i = 0; i < converted_count; ++i)
@@ -211,16 +227,19 @@ Article* native_generic_article(const u8* body, u32 size, u32 offset, unsigned s
     Article* article = host_alloc(1, sizeof(*article));
     article->x0_common_attr = convert_attr(&r, attr);
     if (special && special >= size) native_fail("generic article special attributes outside archive");
-    article->x4_specialAttributes = special ? (void*) (body + special) : NULL;
+    article->x4_specialAttributes = convert_special(&r, special, layout);
     article->x8_hurtbones = convert_hurtbones(&r, hurt);
     ItemStateArray* array = host_alloc(1, sizeof(*array));
+    unsigned max_bone = 0;
     for (unsigned i = 0; i < state_count; ++i) {
         const u8* s = span(&r, states + 16 * i, 16);
         if (be32(s + 8)) native_fail("unsupported generic article shape animation");
         array->x0_itemStateDesc[i].x0_anim_joint = convert_anim(&r, be32(s), 0);
         u32 script = be32(s + 12);
+        unsigned bone = 0;
         array->x0_itemStateDesc[i].xC_script =
-            script ? native_item_script_decode(body, size, script) : NULL;
+            script ? native_item_script_decode(body, size, script, &bone) : NULL;
+        if (bone > max_bone) max_bone = bone;
     }
     article->xC_itemStates = array;
     const u8* m = span(&r, model, 16);
@@ -229,8 +248,15 @@ Article* native_generic_article(const u8* body, u32 size, u32 offset, unsigned s
     desc->x4_bone_count = be32(m + 4);
     desc->x8_bone_attach_id = (s32) be32(m + 8);
     desc->xC_bit_field = m[12];
-    if (!desc->x0_joint || desc->x4_bone_count != r.joints || m[13] || m[14] || m[15])
-        native_fail("generic article model bone count disagrees with joint tree");
+    /* An empty model is real data: Item_802680CC then allocates a bare root.
+     * A nonzero x4_bone_count makes Item_802682F0 record every joint of the
+     * tree in a 100-entry table; single-joint projectiles leave it 0. */
+    if ((desc->x4_bone_count && r.joints > 100) || m[13] || m[14] || m[15])
+        native_fail("unsupported generic article model bone table");
+    /* it_802790C0 indexes the dynamic bone table for a nonzero hitbox bone;
+     * the table exists only for a nonzero bone count. */
+    if (max_bone && (!desc->x4_bone_count || max_bone >= r.joints))
+        native_fail("generic article hitbox bone outside its model");
     article->x10_modelDesc = desc;
     converted[converted_count++] = (Converted) {body, offset, article};
     return article;
@@ -243,6 +269,8 @@ bool native_generic_article_owns(const Article* article)
     return false;
 }
 
+/* The article survey (article_survey_main.c) links the converter alone. */
+#ifndef NATIVE_ARTICLE_SURVEY
 HSD_GObj* native_original_Item_8026862C(SpawnItem*);
 extern Article** it_804D6D38;
 
@@ -274,3 +302,4 @@ void native_generic_animation(HSD_GObj* object, s32 state, Item_StateChangeFlags
         native_fail("unsupported generic article state/animation graph");
     native_original_Item_80268E5C(object, state, flags);
 }
+#endif

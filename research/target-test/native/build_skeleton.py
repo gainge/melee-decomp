@@ -813,7 +813,7 @@ def main():
     item_mato_host.write_text(f'#line 1 "{item_mato_source}"\n'+item_mato)
     item_sources=[item_host,str(item_original),str(item_spawn),str(item_helper),str(item_collision_host),str(item_mato_host)] + [
         'src/melee/it/'+name+'.c' for name in
-        ('it_2725','ithitbox','itmaplib','itanimlist','iteffect')]
+        ('it_2725','ithitbox','itmaplib','iteffect')]
     auxiliary_host=str((HERE/'startup_aux.c').relative_to(ROOT))
     auxiliary_helper=out/'scene_startup_aux.c'
     auxiliary_helper.write_text(
@@ -1590,6 +1590,9 @@ def main():
     generated = [s for s in sources if Path(s).resolve().is_relative_to(out)]
     whole_removals = whole_units.strip(generated)
     sources += unit_sources
+    # Scene-only units read item runtime data that the component
+    # executables do not link; they join the scene's item sources.
+    item_sources += [s for s in unit_sources if Path(s).name in whole_units.SCENE_ONLY]
     from build_setup import generate_fighter_tables
     sources.append(generate_fighter_tables(out, ROOT))
     # The Wait component skeleton runs its own typed Wait commands.
@@ -1693,6 +1696,10 @@ def main():
         report['command_decode_test_link'] = run([
             cc, *flags, str(HERE / 'command_decode_main.c'), *command_objects,
             '-o', out / 'command-decode-test'])
+        # The cast-wide article survey drives the generic converter alone.
+        report['article_survey_test_link'] = run([
+            cc, *flags, '-DNATIVE_ARTICLE_SURVEY', str(HERE / 'article_survey_main.c'),
+            str(HERE / 'article_generic.c'), *command_objects, '-lm', '-o', out / 'article-survey-test'])
         report['fighter_link_probe'] = run([*command, *probe, '-lm', '-Wl,--undefined=Fighter_Create',
                                             '-o', out / 'fighter-link-probe'])
         report['fighter_unresolved_symbols'] = sorted(set(re.findall(
@@ -1821,7 +1828,8 @@ def main():
             report.get('transition_probe_link', {}).get('returncode') != 0 or
             report.get('scene_probe_link', {}).get('returncode') != 0 or
             report.get('table_reset_test_link', {}).get('returncode') != 0 or
-            report.get('command_decode_test_link', {}).get('returncode') != 0):
+            report.get('command_decode_test_link', {}).get('returncode') != 0 or
+            report.get('article_survey_test_link', {}).get('returncode') != 0):
         for s, _, r in compiled:
             if r['returncode']:
                 print(s, r['stderr'])

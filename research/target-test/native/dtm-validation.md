@@ -26,6 +26,7 @@ A recording is a full four-port cold-boot DTM that extends
 ```
 
 This writes `css_boot_char.dtm` beside the input, changing only the header clock.
+Keep original recordings in `local/css-dtm/<character>/` (profile key, e.g. `pichu`, `captain-falcon`).
 Play it in Dolphin, make a savestate once the stage starts loading, record the run
 from there and export the full movie. The saved DTM keeps the boot prefix.
 

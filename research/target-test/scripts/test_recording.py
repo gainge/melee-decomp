@@ -82,19 +82,19 @@ class RecordingTest(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, 'already exists'):
             r.store(source, boot_path=self.root / 'boot.dtm')
 
-    @unittest.skipUnless(r.BOOT.is_file() and (r.BOOT.parent / 'pichu11_95.dtm').is_file(), 'local demo DTMs absent')
+    @unittest.skipUnless(r.BOOT.is_file() and (r.CSS_DTM / 'pichu/pichu11_95.dtm').is_file(), 'local demo DTMs absent')
     def test_demo_recordings_validate(self):
         boot = r.BOOT.read_bytes()
         with patch.object(r, 'PROFILES', r.ROOT / 'research/target-test/experiments/random-css-boot-profiles-qualified-v1.json'):
             for name in ('pichu11_95.dtm', 'pichu21_90.dtm'):
-                character, info, prefix = r.validate((r.BOOT.parent / name).read_bytes(), boot)
+                character, info, prefix = r.validate((r.CSS_DTM / 'pichu' / name).read_bytes(), boot)
                 self.assertEqual(character, 'pichu')
                 self.assertEqual(prefix, 4 * 796)
 
-    @unittest.skipUnless((r.BOOT.parent / 'mario12_50.dtm').is_file(), 'local Mario DTM absent')
+    @unittest.skipUnless((r.CSS_DTM / 'mario/mario12_50.dtm').is_file(), 'local Mario DTM absent')
     def test_current_boot_clock_recipe(self):
         with patch.object(r, 'PROFILES', r.ROOT / 'research/target-test/experiments/random-css-boot-profiles-qualified-v1.json'):
-            character, info, _ = r.validate((r.BOOT.parent / 'mario12_50.dtm').read_bytes(),
+            character, info, _ = r.validate((r.CSS_DTM / 'mario/mario12_50.dtm').read_bytes(),
                                              r.BOOT.read_bytes())
         self.assertEqual(character, 'mario')
         self.assertEqual(info['clock'], 1790713927)

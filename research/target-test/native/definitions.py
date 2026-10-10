@@ -101,19 +101,16 @@ FIGHTER_RUNTIME = {
         # Pichu's retained startup package predates the integrated stage
         # section; the retained Pichu tests pin its bytes.
         'EfPkData.dat', 'BTTFXPK1', 7, 'effPikachuDataTable', False,
-        # projectile_native.c, shared by all fighters, holds the ground Thunder Jolt.
-        ('projectile_linked.c', 'projectile_thunder.c'), ('build_thunder:generate_thunder',), 3,
+        (), ('build_thunder:generate_thunder',), 3,
         (ArticleDefinition('thunder', 0, 'It_Kind_Pichu_Thunder',
-                           'src/melee/it/kinds/itpikachuthunder.c', 'Pichu thunder', 'native_thunder_article',
-                           'native_thunder_spawn', 'native_thunder_animation', 'states-no-hurt'),
+                           'src/melee/it/kinds/itpikachuthunder.c', 'Pichu thunder',
+                           'generic', 'native_generic_spawn', 'native_generic_animation', 'states-no-hurt'),
          ArticleDefinition('thunder-jolt-ground', 1, 'It_Kind_Pichu_TJolt_Ground',
                            'src/melee/it/kinds/itpikachutjoltground.c', 'Pichu tjolt ground',
-                           'native_projectile_article', 'native_projectile_spawn',
-                           'native_projectile_animation', 'full'),
+                           'generic', 'native_generic_spawn', 'native_generic_animation', 'full'),
          ArticleDefinition('thunder-jolt-air', 2, 'It_Kind_Pichu_TJolt_Air',
                            'src/melee/it/kinds/itpikachutjoltair.c', 'Pichu tjolt air',
-                           'native_projectile_linked_article', 'native_projectile_linked_spawn',
-                           'native_projectile_linked_animation', 'states'))),
+                           'generic', 'native_generic_spawn', 'native_generic_animation', 'states'))),
     'mario': FighterRuntime(
         ('melee/ft/kinds/ftMario/ftmario.h', 'melee/ft/kinds/ftMario/types.h'),
         tuple(f'src/melee/ft/kinds/ftMario/ftmariospecial{name}.c' for name in ('n', 's', 'hi', 'lw')),
@@ -123,9 +120,9 @@ FIGHTER_RUNTIME = {
           ('ftMr_Init_OnTakeDamage', 'ftMr_Init_OnItemPickup', 'ftMr_Init_OnItemInvisible',
            'ftMr_Init_OnItemVisible', 'ftMr_Init_OnItemDrop', 'ftMr_Init_OnKnockbackEnter',
            'ftMr_Init_OnKnockbackExit')),),
-        (), 'EfMrData.dat', 'BTTFXMR1', 1, 'effMarioDataTable', True, ('projectile_mario.c',), (), 4,
+        (), 'EfMrData.dat', 'BTTFXMR1', 1, 'effMarioDataTable', True, (), (), 4,
         (ArticleDefinition('fireball', 0, 'It_Kind_Mario_Fire', 'src/melee/it/kinds/itmariofireball.c', 'Mario fireball',
-                           'native_mario_article', 'native_mario_spawn', 'native_mario_animation', 'full'),
+                           'generic', 'native_generic_spawn', 'native_generic_animation', 'full'),
          ArticleDefinition('cape', 2, 'It_Kind_Mario_Cape', 'src/melee/it/kinds/itmariocape.c', 'Mario cape',
                            'generic', 'native_generic_spawn', 'native_generic_animation', 'full'))),
 }

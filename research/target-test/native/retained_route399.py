@@ -330,9 +330,12 @@ def reject_route(command, paths, payloads, asset_root, samples, directory):
             character.read(38336, 'I')[0] == 8 and
             character.read(118992, 'B')[0] != 0,
             'original linked Air projectile model/stream changed')
-    for label, offset, replacement in (
-        ('linked_Air_model_bone_count', pc+38336, struct.pack('>I', 9)),
-        ('linked_Air_bone4_rotation_stream', pc+118992, b'\0'),
+    # Generic conversion accepts any structurally valid Article, so these
+    # break structure: a joint pointer outside the archive and a stream byte
+    # that is no animation opcode.
+    for label, offset, replacement, message in (
+        ('linked_Air_model_joint', pc+38332, b'\xff'*4, 'generic article record outside archive'),
+        ('linked_Air_bone4_rotation_stream', pc+118992, b'\0', 'unsupported animation opcode'),
     ):
         damaged = bytearray(payloads[0])
         require(0 <= offset <= len(damaged)-len(replacement), 'linked Air corruption outside package')
@@ -342,7 +345,7 @@ def reject_route(command, paths, payloads, asset_root, samples, directory):
             child = subprocess.run(command, capture_output=True, text=True, timeout=60)
             rejections[label] = {'exit_code': child.returncode, 'diagnostic': child.stderr.strip(),
                                  'rejected': child.returncode == 2 and
-                                 'unsupported linked projectile descriptor/script extent' in child.stderr}
+                                 message in child.stderr}
         finally:
             paths[0].write_bytes(payloads[0])
     return rejections

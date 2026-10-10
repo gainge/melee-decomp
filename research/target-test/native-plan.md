@@ -137,9 +137,9 @@ As of 2026-10-07 (current floors are always in
 
 | Recording | Fighter | Native parity | Next stop |
 |---|---|---|---|
-| `pichu11_95.dtm` | Pichu | All 842 ticks, through course completion | — |
-| `pichu21_90.dtm` | Pichu | All 1439 ticks, through course completion | — |
-| `mario12_50.dtm` | Mario | All 875 ticks, through course completion | — |
+| `pichu/pichu11_95.dtm` | Pichu | All 842 ticks, through course completion | — |
+| `pichu/pichu21_90.dtm` | Pichu | All 1439 ticks, through course completion | — |
+| `mario/mario12_50.dtm` | Mario | All 875 ticks, through course completion | — |
 
 Foundation in place:
 
@@ -153,8 +153,9 @@ Foundation in place:
   player, vector, collision-library, crowd, joint-helper and item-accessor units, and
   the Pikachu/Pichu and Mario specials, with
   generic action-script, colour-script and effect decoding validated across all 33
-  fighter archives. Mario's cape is the first article converted generically from the
-  original `Article` structs, with item scripts decoded from `itanimlist.c`.
+  fighter archives. Every registered article converts generically from the original
+  `Article` structs, with item scripts run by the whole `itanimlist.c` unit. Of the 83
+  articles the cast's `OnLoad` callbacks register, 39 convert (`test_article_survey.py`).
 - Original numerics: verified fused multiply-add contraction, MSL square roots,
   Melee trig, `fmodf`/`powf`/`expf`; 64 audited allowlist entries remain (24 unfused-site debt).
 - Ratchet floors, frontier worklist, module scope and state reachability
@@ -178,12 +179,12 @@ preserve the bounded acceptance evidence of the foundation work.
    every reachable state with an implementation and evidence disposition or a
    justified exclusion. Remaining port targets sit in the item runtime, game-mode
    hooks, camera and effects.
-2. **Generic article conversion.** `article_generic.c` converts an article from the
-   original item structs, as action scripts already are; Mario's cape uses it. Move the
-   per-article converters (fireball, Thunder, Thunder Jolt) onto it. That needs typed
-   item special attributes (like `attribute_layout.py` for fighters) and item-script
-   opcodes 10 and 12, whose raw halfword reads overlap their bitfields and currently
-   reject. Most fighters' projectiles need it.
+2. **Generic article conversion.** Every registered article uses `article_generic.c`.
+   The cast-wide survey's remaining blockers are special-attribute structs holding
+   host pointers (Link, Young Link, Ice Climbers' strings), units that read their
+   attributes through several types or hold several state tables, state arrays longer
+   than the host's 8 entries, and shape animations. Item-script opcodes 10, 12 and 16
+   decode but no supported article runs them yet.
 3. **Third fighter.** Onboard Pikachu (shares Pichu's special code) or Dr. Mario
    (shares Mario's) to measure onboarding cost, then the clone pairs (Fox/Falco,
    Link/Young Link, Captain Falcon/Ganondorf, Marth/Roy).

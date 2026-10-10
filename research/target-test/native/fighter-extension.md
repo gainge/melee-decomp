@@ -32,12 +32,10 @@ A new fighter needs data and its own code, not edits to shared code:
   `ftPikachu` for Pichu or `ftMario` for Dr. Mario) whole, registering any 64-bit
   host patches in `whole_units.PATCHES`. Its `ftdata.c` rows then dispatch
   automatically.
-- **Articles:** prefer the `generic` converter with the `native_generic_spawn` and
-  `native_generic_animation` hooks (`article_generic.c`), which decode the original
-  `Article` structs and item scripts; it admits item units that never read their
-  special attributes. Otherwise write one module per article (converter, spawn hook
-  and `Item_80268E5C` validator), plus a `module:function` builder only for
-  article-specific closures, as `build_thunder.py` does for Thunder.
+- **Articles:** use the `generic` converter with the `native_generic_spawn` and
+  `native_generic_animation` hooks (`article_generic.c`); the article survey shows
+  whether a fighter's articles convert and why not. Add a `module:function` builder
+  only for article-specific closures, as `build_thunder.py` does for Thunder.
 - **Attributes:** the special-attribute struct is the one the kind's original
   `ftKindCalcIndiviParamTable` callback copies (`attribute_layout.py`); it must be
   word-typed for the finite check.
@@ -92,11 +90,9 @@ prove every trajectory.
   word-typed struct before registration.
 - **Texture callbacks:** only Kirby has `ftData_UnkCallbackPairs0` entries; port them
   at the `skeleton.c` texture boundary.
-- **Articles:** host conversion is per article today; generic conversion is on the
-  [roadmap](../native-plan.md#medium-term-cast-wide-eager-port). Mario's cape stops
-  there.
-- **Shared touch points:** `projectile_native.c` still holds Pichu's ground Thunder
-  Jolt converter, and `convert_wait`/`convert_stage` default to Pichu's legacy
+- **Articles:** the article survey (`test_article_survey.py`) lists each fighter's
+  articles that the generic converter cannot take yet, with the reason.
+- **Shared touch points:** `convert_wait`/`convert_stage` default to Pichu's legacy
   package because retained Pichu tests pin its bytes.
 - **Forms and partners:** Zelda/Sheik transformation and Popo's partner references
   need their own handling ([fighters](../fighters.md)).

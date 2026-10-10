@@ -23,16 +23,61 @@ def _item_kinds(root):
     return {name: value for value, name in enumerate(names)}
 
 
-def _generic_row(article, text):
-    """A generic article's converter: its state count is the largest anim_id
-    its item unit's ItemStateTable names, plus one. The raw special-attribute
-    pointer it keeps is only sound for units that never read it."""
-    tables = re.findall(r'ItemStateTable \w+\[\] = \{(.*?)\n\};', text, re.S)
+def _special_types(text):
+    """The struct type each x4_specialAttributes read uses, or None where the
+    statement shape is not recognized: a typed declaration, an assignment to a
+    variable declared earlier, or a pointer cast."""
+    types = []
+    for match in re.finditer(r'x4_specialAttributes', text):
+        start = max(text.rfind(c, 0, match.start()) for c in ';{}') + 1
+        statement = re.sub(r'\\\n|\s+', ' ', text[start:match.start()])
+        found = (re.search(r'\(\s*(\w+)\s*\*\s*\)\s*[\w>().\-]*->$', statement.rstrip()) or
+                 re.search(r'(\w+)\s*\*\s*\w+\s*=\s*[\w>().\-]*->$', statement.rstrip()))
+        if not found:
+            assigned = re.search(r'(\w+)\s*=\s*[\w>().\-]*->$', statement.rstrip())
+            declarations = re.findall(rf'(\w+)\s*\*\s*{assigned[1]}\s*[;,=)]',
+                                      text[:match.start()]) if assigned else []
+            types.append(declarations[-1] if declarations else None)
+        else:
+            types.append(found[1])
+    return [None if t in ('void', 'f32', 'float', 's32', 'u8') else t for t in types]
+
+
+def generic_layout(text, root):
+    """An item unit's generic article layout: (state count, special-attribute
+    size, float word offsets). The state count is the largest anim_id its
+    ItemStateTable names, plus one; special attributes are the one struct type
+    the unit reads them through (none: size 0, kept raw)."""
+    import attribute_layout
+    tables = re.findall(r'ItemStateTable \w+\[\] = \{(.*?)\}\s*;', text, re.S)
     ids = [int(x) for table in tables for x in re.findall(r'\{\s*(-?\d+)\s*,', table)]
-    if len(tables) != 1 or not ids or 'x4_specialAttributes' in text or 'GET_ITEM_ATTRS' in text:
-        raise ValueError(f'{article.item_source} does not fit the generic article converter')
-    return (f'Article* native_generic_{article.item_kind}(const uint8_t* body, uint32_t size, uint32_t offset)\n'
-            f'{{ return native_generic_article(body, size, offset, {max(ids) + 1}); }}\n')
+    reads = _special_types(text)
+    if len(tables) != 1 or not ids:
+        raise ValueError('item unit has no single ItemStateTable')
+    if None in reads or len(set(reads)) > 1:
+        raise ValueError('item unit reads special attributes through other than one struct type')
+    if not reads:
+        return max(ids) + 1, 0, ()
+    struct = reads[0]
+    headers = [str(p.relative_to(root / 'src')) for p in sorted((root / 'src/melee/it').rglob('*.h'))
+               if re.search(rf'}}\s*{struct}\s*;', p.read_text())]
+    if len(headers) != 1:
+        raise ValueError(f'no single item header defines {struct}')
+    floats, size = attribute_layout.float_words(struct, ('melee/it/types.h', headers[0]))
+    return max(ids) + 1, size, floats
+
+
+def _generic_row(article, text, root):
+    try:
+        states, size, floats = generic_layout(text, root)
+    except ValueError as error:
+        raise ValueError(f'{article.item_source} does not fit the generic article converter: {error}')
+    name = f'native_generic_{article.item_kind}'
+    table = f'static const uint16_t {name}_floats[] = {{ {", ".join(map(str, floats)) or "0"} }};\n'
+    return (table + f'static const NativeGenericLayout {name}_layout = '
+            f'{{ {states}, {size}, {name}_floats, {len(floats)} }};\n'
+            f'Article* {name}(const uint8_t* body, uint32_t size, uint32_t offset)\n'
+            f'{{ return native_generic_article(body, size, offset, &{name}_layout); }}\n')
 
 
 def generate_projectile(root, out, append):
@@ -62,15 +107,14 @@ def generate_projectile(root, out, append):
     particle.write_text(particle_text.replace(cleanup, transported))
     ledger.append('src/sysdolphin/baselib/particle.c')
     generic = out / 'article_generic_rows.c'
-    generic.write_text('#include <stdint.h>\n#include <melee/it/types.h>\n'
-                       'Article* native_generic_article(const uint8_t*, uint32_t, uint32_t, unsigned);\n')
+    generic.write_text(f'#include "{Path(__file__).resolve().with_name("projectile_native.h")}"\n')
     for article in _articles():
         source = article.item_source
         name = Path(source).stem
         text = (root / source).read_text()
         if article.converter == 'generic':
             with generic.open('a') as file:
-                file.write(_generic_row(article, text))
+                file.write(_generic_row(article, text, root))
         text = re.sub(r'#include "([^"]+)"',
                       r'#include <melee/it/kinds/\1>', text)
         # Retain the original MSL single precision trig implementation already
