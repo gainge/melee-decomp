@@ -10,6 +10,7 @@
 #include <string.h>
 #include <stdarg.h>
 #include <melee/gr/ground.h>
+#include <melee/lb/lb_00F9.h>
 #include <melee/gr/stage.h>
 #include <melee/gm/gmvs.h>
 #include <melee/pl/player.h>
@@ -662,6 +663,8 @@ void native_course_integrated_prepare(MapCollData* data)
         native_fail("invalid integrated course startup state");
     integrated_collision=data;
     unsigned seed=*HSD_RandSeedPtr;
+    /* Bone dynamics data pool (fighters with ftData dynamics chains). */
+    lb_8000FCDC();
     Player_80036DD8();
     ftCo_800C06C0();mpColl_80041C78();Ground_801C0378(64);
     native_course_callback_prepare();

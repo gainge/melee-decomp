@@ -195,6 +195,56 @@
           }
         }
       ]
+    },
+    {
+      "id": "dr-mario-dr-mario20-23",
+      "case_file": "research/target-test/local/phase5/dr-mario20-23-v5-case/case.json",
+      "setup": {
+        "selection": 22,
+        "fighter": 21,
+        "stage": 44,
+        "costume": 0,
+        "port": 0
+      },
+      "case_sha256": "7cd664602030122f06703dcb091ec493a2e163a5ff020a1a19536ae98ffcd0ca",
+      "reference_sha256": "6e261dabb8dfbd7bef3b67f81af771730b05fd35021921a4b7a03d1c18049096",
+      "endpoint": {
+        "kind": "terminal",
+        "tick": 1339,
+        "outcome": 6
+      },
+      "floor": 1339,
+      "stop": {
+        "category": "matched_terminal",
+        "tick": null,
+        "symbol": null,
+        "message": null,
+        "action": null
+      },
+      "measured_build": [
+        {
+          "sanitized": false,
+          "tree": {
+            "revision": "98f99de087d147e5c088d5c1fad91db7f89c404b",
+            "dirty": true,
+            "diff_sha256": "9bdb1a85cdf647bc5b803ecd3b6cf3c458cc4b6d5c8489085572e1904a65c608",
+            "untracked_sources": [
+              "research/target-test/native/coverage/dr-mario.json"
+            ]
+          }
+        },
+        {
+          "sanitized": true,
+          "tree": {
+            "revision": "98f99de087d147e5c088d5c1fad91db7f89c404b",
+            "dirty": true,
+            "diff_sha256": "9bdb1a85cdf647bc5b803ecd3b6cf3c458cc4b6d5c8489085572e1904a65c608",
+            "untracked_sources": [
+              "research/target-test/native/coverage/dr-mario.json"
+            ]
+          }
+        }
+      ]
     }
   ]
 }

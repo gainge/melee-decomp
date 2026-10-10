@@ -19,8 +19,9 @@ A recording is a full four-port cold-boot DTM that extends
 - [`experiments/random-css-boot-profiles-qualified-v1.json`](../experiments/random-css-boot-profiles-qualified-v1.json)
   maps each of the 25 random-selectable characters to the DTM clock that makes random
   selection resolve to it. Mario and Pichu are observed in the profile file, and
-  Pikachu by its `pikachu18-67-reference-01` capture; the others are predictions
-  until a replay observes them. Sheik is Zelda's form, not a separate selection.
+  Pikachu and Dr. Mario by their `pikachu18-67-reference-01` and
+  `dr-mario20-23-reference-01` captures; the others are predictions until a replay
+  observes them. Sheik is Zelda's form, not a separate selection.
 
 ```sh
 .venv/bin/python -B research/target-test/scripts/inject_clock.py research/target-test/local/css-dtm/marth_boot.dtm --character pichu
@@ -30,6 +31,17 @@ This writes `css_boot_char.dtm` beside the input, changing only the header clock
 Keep original recordings in `local/css-dtm/<character>/` (profile key, e.g. `pichu`, `captain-falcon`).
 Play it in Dolphin, make a savestate once the stage starts loading, record the run
 from there and export the full movie. The saved DTM keeps the boot prefix.
+
+Record with only the capture runner's Gecko code (`$Boot to Break the Targets`,
+`041BFA20 3860000F`) enabled. The boot seed is the tick count early in `main()`
+(`gmmain.c`), and Dolphin's code handler runs in emulated time: extra codes start
+the game 261 ticks later than the capture does. That changes the random state the
+whole run is played with, and near an icon boundary it changes the selected
+character (`dr-mario20_20` at clock 1790713926 picked Dr. Mario with the extra
+codes and Roy without them). `inject_clock.py` writes, and storage accepts, only
+clocks that select one character for every offset in that range; a recording made
+with other codes enabled can still desync wherever gameplay depends on random
+outcomes.
 
 ## 2. Store
 

@@ -589,7 +589,7 @@ def main():
                     f'{vis_result.returncode}, {vis_result.stderr!r}\n')
     if (dynamics_result.returncode != 2 or dynamics_result.stdout or
             dynamics_result.stderr !=
-            'native: fighter dynamics source record changed\n'):
+            'native: invalid fighter dynamics chain table\n'):
         parser.exit(1, f'corrupt dynamics record was not rejected: '
                     f'{dynamics_result.returncode}, '
                     f'{dynamics_result.stderr!r}\n')

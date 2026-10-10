@@ -7,8 +7,9 @@ bulk, then let full-reference comparison find what is wrong
 the [native README](README.md); the iteration commands are in the
 [divergence loop](divergence-loop.md).
 
-Registered today: Pichu, Mario and Pikachu, each on its own Target Test course,
-costume 0, controller port 0. Family members (Pikachu and Pichu) list their shared
+Registered today: Pichu, Mario, Pikachu and Dr. Mario, each on its own Target Test
+course, costume 0, controller port 0. Family members (Pikachu and Pichu, Mario and
+Dr. Mario) list their shared
 units, builders and article item units in each registration; the build compiles
 each once.
 
@@ -83,6 +84,13 @@ big-endian integer read through a bit-field view, which decodes differently on t
 host unless its declaration is reversed (`build_skeleton.py`, `melee/ft/types.h`).
 A capture that rejects on completion time may be a converter error rather than a
 wrong expectation: the result screen shows `99 * subframes / 59` centiseconds.
+Records no recording had reached were still read as raw archive bytes through
+host structs: FtSFX voice tables (whose `HSD_Randi` draw is shared RNG), shake
+tables and the shield pose. Every ftData/PlCo record an original reader can
+reach needs a typed decode in `scene_plco.c`; the native smoke finds the
+missing ones before any capture. A capture that selects the wrong character
+comes from the recording environment: record with only the runner's Gecko code
+([dtm-validation.md](dtm-validation.md#1-record)).
 
 ## 4. Close the fighter
 

@@ -141,6 +141,7 @@ As of 2026-10-10 (current floors are always in
 | `pichu/pichu21_90.dtm` | Pichu | All 1439 ticks, through course completion | — |
 | `mario/mario12_50.dtm` | Mario | All 875 ticks, through course completion | — |
 | `pikachu/pikachu18_67.dtm` | Pikachu | All 1245 ticks, through course completion | — |
+| `dr-mario/dr-mario20_23.dtm` | Dr. Mario | All 1339 ticks, through course completion | — |
 
 Foundation in place:
 
@@ -148,7 +149,7 @@ Foundation in place:
   per-tick facing, ground/air, percent, hitlag, jump and fast-fall fields),
   streaming first-divergence comparison and targeted diagnostics.
 - Shared fighter/course backend with kind dispatch through the original `ftdata.c`
-  tables; Pichu, Mario and Pikachu registered.
+  tables; Pichu, Mario, Pikachu and Dr. Mario registered.
 - Whole-unit compilation of the command interpreter, map and fighter collision,
   common fighter engine code, every common action unit in Pichu's motion table, the
   player, vector, collision-library, crowd, joint-helper and item-accessor units, and
@@ -164,6 +165,10 @@ Foundation in place:
   Other such unions are unaudited.
 - Original numerics: verified fused multiply-add contraction, MSL square roots,
   Melee trig, `fmodf`/`powf`/`expf`; 64 audited allowlist entries remain (24 unfused-site debt).
+- A native moveset smoke (`.claude/skills/fighter-eager-port/scripts/smoke.py`)
+  drives every special, attack, aerial, shield option and fall from a cold course
+  start; every registered fighter completes it with no native stop. It found the
+  shared defects below before any reference existed.
 - Ratchet floors, frontier worklist, module scope and state reachability
   dispositions. All retained calibrated-seed comparisons run on the shared course path.
 
@@ -200,8 +205,22 @@ preserve the bounded acceptance evidence of the foundation work.
    bit-field union decoding above. Its recording reaches 33 states; record the
    unreached moveset (ground attacks, smashes, neutral/back/down aerials, side-special
    charge, grounded up-special, Thunder hitting Pikachu, shield, ledge, damage).
-   Next: Dr. Mario (shares Mario's code), then the clone pairs (Fox/Falco,
-   Link/Young Link, Captain Falcon/Ganondorf, Marth/Roy).
+   Dr. Mario matched its course clear on the first native run. Its own surface
+   was registration data plus his taunt unit and the Megavitamin item unit. The
+   rest of the work was shared:
+   - asset layouts no earlier fighter had (classical-scale stage joints, bone
+     dynamics, a fourth visibility lookup);
+   - archive records still read raw through host structs (voice tables, shake
+     tables, the shield pose);
+   - the effect parameter queue's DOL adjacency, and effect services that
+     unrecorded moves reach;
+   - an audio guard listing earlier fighters' IDs.
+   The smoke found all of them, and the fixes also cleared Mario's, Pikachu's and
+   Pichu's unrecorded smashes, dash attack, shield, dodges and falls. Its recording
+   reaches 24 states; record the unreached moveset (ground attacks, smashes, the
+   remaining aerials, grounded side and up specials, Dr. Tornado, taunt, shield,
+   grab, ledge, damage). Next: the clone pairs (Fox/Falco, Link/Young Link,
+   Captain Falcon/Ganondorf, Marth/Roy).
 4. **Bit-field union audit.** Find every union that pairs an integer with bit-field
    views where the integer comes from source constants, archive data or another
    type's bytes, and list each in `build_host_headers.HEADERS`.

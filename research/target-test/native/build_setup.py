@@ -133,8 +133,10 @@ def _fighter_runtime(text):
         lines.append(f'_Static_assert(sizeof({struct}) == {size}, "{struct} layout changed");')
         lines.append(f'const uint16_t native_{block}_attribute_floats[] = {{ ' + ', '.join(map(str, offsets)) + ' };')
         lines.append(f'const unsigned native_{block}_attribute_float_count = {len(offsets)};')
-    for name, runtime in FIGHTER_RUNTIME.items():
-        kind = FIGHTERS[name].kind
+    for profile, runtime in FIGHTER_RUNTIME.items():
+        kind = FIGHTERS[profile].kind
+        # Profile keys are hyphenated (dr-mario); C identifiers are not.
+        name = profile.replace('-', '_')
         struct, _ = attribute_layout.special_struct(kind)
         _, floats, size = attribute_layout.special_float_words(kind)
         lines += [f'#include <{header}>' for header in

@@ -64,10 +64,35 @@ void (*lbl_803BF810[3])(HSD_Particle*)={efLib_Cb_ParticleRender,NULL,NULL};
     with fall.open('a') as f:
         f.write('s32 efLib_AnimCount;u32 efLib_LoadKind,efLib_EffectCount;HSD_ObjAllocData efLib_AllocData;EF_ParamEntry efLib_AnimQueue[16],efLib_ParamTable[8];\n')
     append(fall,'src/melee/lb/lb_00B0.c',('lb_8000C1C0','lb_8000C228','lb_8000C290'))
-    append(fall,source,('efLib_Create','efLib_Create_Attach','efLib_Create_Attach_Pos','efLib_Update','efLib_remove_user_data','efLib_Destroy','efLib_DestroyAll','efLib_RemoveLast','eflib_create_generator_add_appsrt','eflib_generator_add_appsrt','efLib_SpawnParticleEffect','efLib_Cb_DPtcl'))
+    append(fall,source,('efLib_Create','efLib_Create_Attach','efLib_Create_Attach_Pos','efLib_Update','efLib_remove_user_data','efLib_Destroy','efLib_DestroyAll','efLib_RemoveLast','eflib_create_generator_add_appsrt','eflib_generator_add_appsrt','efLib_SpawnParticleEffect','efLib_Cb_DPtcl','eflib_create_effect_and_attach','efLib_Create_Attach_Scale','efLib_SetParamAlpha','efLib_SetParamGfxId','efLib_Cb_ftMr_SpecialLw',
+        # The remaining create variants and effect callbacks position effect
+        # joints and generators only; extracted together so every fighter's
+        # effects run their original code.
+        'efLib_Create_AttachChild','efLib_Create_AttachChild_Scale','efLib_Create_Attach_Scale_FacingDir',
+        'efLib_CreateGenerator_Attach','efLib_CreateGenerator_Attach_AddAppSRT','efLib_CreateGenerator_Attach_Scale',
+        'efLib_CreateGenerator_AppSRT_SetScale','efLib_CreateGenerator_AppSRT_SetFacingDir',
+        'efLib_CreateGenerator_AppSRT_SetFacingDirScale','efLib_CreateGenerator_AppSRT_SetPos',
+        'efLib_Cb_SetOffsetY_FromParamY','efLib_Cb_SetScale_FromParamX','efLib_Cb_SetRotYAndTransition',
+        'efLib_Cb_SetJObjOffsetZ','efLib_Cb_SetRotY_FromFighterDir','efLib_Cb_SetRotYZ_FromFighter',
+        'efLib_Cb_Fall_FromParamY','efLib_Cb_SetOffset_FromParams','efLib_Cb_LifetimeEndSpawn',
+        'efLib_Cb_SetScaleRotY_FromFighter','efLib_Cb_SetRotYZ_FromParamZ_FighterDir','efLib_Cb_ftLg_SpecialLw',
+        'efLib_Cb_ftKp_SpecialHi','efLib_Cb_ftCo_Bury','efLib_Cb_AccumOffset_FromParams',
+        # Pausing a fighter's effects (hitlag) changes when they advance and draw particle RNG.
+        'efLib_PauseAll','efLib_ResumeAll'))
+    # Stage particle generator and sound Mario's course raises on a fall.
+    append(fall,'src/melee/gr/grlib.c',('grLib_801C96F8',))
+    append(fall,'src/melee/gr/ground.c',('Ground_801C53EC',))
     text=fall.read_text()
     text=text.replace('    desc = &((EF_EffectDesc*) efAsync_DatEntries[gfx_id / 1000]', '    native_effect_model_ensure(gfx_id);\n    desc = &((EF_EffectDesc*) efAsync_DatEntries[gfx_id / 1000]')
-    fall.write_text('void native_effect_model_ensure(int);\n'+text+'\nvoid efLib_SetTevKonstColor(HSD_JObj* jobj,s32 count,u32 konst,u32 tev0){(void)jobj;(void)count;(void)konst;(void)tev0;/* Original writes only TEV drawing colors. */}\n')
+    # efLib_SetParamAlpha/GfxId index efLib_AnimQueue[16 + i]; the DOL places
+    # efLib_ParamTable (0x458F60) directly after efLib_AnimQueue[16]
+    # (0x458EE0), so those entries are efLib_ParamTable's.
+    for old,new,count in (('EF_ParamEntry* base = efLib_AnimQueue + 0x10;','EF_ParamEntry* base = efLib_ParamTable;',2),
+                          ('efLib_AnimQueue[idx + 0x10]','efLib_ParamTable[idx]',4)):
+        if text.count(old)!=count:raise ValueError(f'eflib parameter queue source changed: {old}')
+        text=text.replace(old,new)
+    fall.write_text('void native_effect_model_ensure(int);\n'+text+'\nvoid efLib_SetTevKonstColor(HSD_JObj* jobj,s32 count,u32 konst,u32 tev0){(void)jobj;(void)count;(void)konst;(void)tev0;/* Original writes only TEV drawing colors. */}\n'
+                    +'void efLib_Cb_ApplyStoredAlpha(EF_Effect* effect){(void)effect;/* Original writes only material TEV alpha (shield transparency); native effect models carry no materials. */}\n')
     # Original alternative dispatcher; model1000 has no gameplay/event tracks.
     # The typed bank loader checks that boundary before particle creation.
     append(fall,'src/melee/ef/efalt.c',('efAlt_Spawn',),'#define EFALT_VA_ARG(t) va_arg(vlist_arg,t)\n')

@@ -16,6 +16,7 @@ add it here after fixing it.
 8. Numerics
 9. Missing code
 10. Evidence pipeline errors (the reference is right, the tooling is wrong)
+11. Archive records read raw through host structs
 
 ---
 
@@ -84,6 +85,8 @@ for the fighters registered so far. Examples:
 - "OnDeath visibility index" expected Pichu's visibility pattern.
 - The Thunder guard named `It_Kind_Pichu_Thunder`.
 
+- `lbAudioAx_80024DC4` accepted only the sound IDs earlier fighters queued.
+
 **Fix.** Rewrite the check as the invariant the original code guarantees for
 every kind. Derive accepted values from `definitions.py`, `ftdata.c` rows or the
 asset itself, never from a list of fighter names. Keep the guard: it should still
@@ -107,6 +110,16 @@ a null table by repeating Wait1.
 - Accept the shape only when the archive is unambiguous: an unrelocated slot
   whose value is zero.
 - Bound loops by the decoded count, not by constants.
+
+Layouts other fighters' data broke, now accepted generically:
+- Stage spawn joints flagged `JOBJ_CLASSICAL_SCALE` (GrTDr.dat): with unit
+  scale along the chain the world translation is unchanged
+  (`prepare_stage.py`, `skeleton.c`).
+- ftData slot 11 bone dynamics (Dr. Mario's coat tails): decoded in
+  `scene_plco.c`, set up and simulated by the original `ftdynamics.c` and
+  `lb_00F9.c`. The per-motion chain table (`x10`) is still an explicit trap:
+  Donkey Kong, Ganondorf, Marth, Mewtwo, Peach, Roy and Zelda have one.
+- Visibility lookup slot 3 present: the dirty bit is derived from the lookup.
 
 **Preflight flag:** "unexpected null root slots" and "exceeds native limit".
 The preflight also prints the Wait choices and visibility groups. Limits it
@@ -180,6 +193,37 @@ recording:
 - **Request location.** The capture runners read the request from
   `local/phase3/<CaseName>/capture-request.json`. Prepare requests there, even
   when the qualified case goes to `local/phase5/`.
+- **Wrong character in capture.** The random pick depends on the boot seed,
+  which shifts with the Dolphin environment: each extra Gecko code delays it.
+  Recordings must be made with only the runner's "Boot to Break the Targets"
+  code, and `inject_clock.py` writes a clock that selects one character for
+  every startup offset from 0 to 261. A recording made otherwise can select
+  another character (dr-mario20_20 replayed as Roy) or diverge wherever
+  gameplay depends on RNG outcomes. `recording.py` rejects offset-sensitive
+  clocks.
 - **Rejected imports.** A rejected import leaves an output directory holding only
   `rejection.json`. Import into a fresh directory, and never delete under
   `local/` without asking the user (renaming your own fresh output is fine).
+
+## 11. Archive records read raw through host structs
+
+**Symptom.** A crash, a misaligned-access report under the sanitizer, or an
+out-of-range RNG draw, in a move no recording has reached yet.
+
+**Cause.** The decoder installs every relocated ftData/PlCo slot as a raw
+pointer into the big-endian archive body, and typed decoding happens per
+record. A record nothing reached yet is still raw, so the first original
+reader sees GameCube bytes through a 64-bit host struct. Found this way: the
+FtSFX voice tables (`HSD_Randi(num)` draws shared RNG), the smash-charge and
+grab-mash shake tables, and the shield pose joint tree.
+
+A related layout case: original code that indexes past one DOL global into the
+next (`efLib_AnimQueue[16 + i]` is `efLib_ParamTable[i]`). Name the object the
+address really is, with an asserted rewrite, instead of relying on host global
+placement.
+
+**Fix.** Decode the record into typed host storage in `scene_plco.c`, with
+bounds and finiteness checks, then point the slot at it.
+
+**How to find them early.** Run `scripts/smoke.py` on a sanitized build before
+the first reference: it exercises the whole moveset natively.

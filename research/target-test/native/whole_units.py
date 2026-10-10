@@ -112,6 +112,10 @@ UNITS = [
     'src/melee/ft/ft_0DF1.c',
     'src/melee/ft/ftCo_800C7590.c',
     'src/melee/ft/ftCo_800C7CA0.c',
+    # Smash-attack charge and the two-part forward smash, reached by every
+    # fighter's AttackS4/Hi4/Lw4.
+    'src/melee/ft/ft_0DF0.c',
+    'src/melee/ft/ftattacks4combo.c',
     # Player, library and crowd units the fighter code reaches, ported eagerly.
     'src/melee/sfx/crowdsfx.c',
     'src/melee/sfx/crowdsfx_1.c',
@@ -321,6 +325,11 @@ PATCHES = {
          'host layout: the down-special state is the speciallw motion-variable struct', 2),
         ('mv.pk.specialhi.x4', 'mv.pk.speciallw.x4',
          'host layout: the down-special state is the speciallw motion-variable struct', 6),
+    ],
+    'src/melee/it/kinds/itdrmariopill.c': [
+        ('        guess = _half * guess * (_three - guess * guess * x);',
+         '        guess = _half * guess * fma(-x, guess * guess, _three);',
+         'original DOL itDrMarioPill my_sqrtf fuses 3 - x*g*g with fnmsub in each of its four Newton steps', 4),
     ],
     'src/melee/lb/lbtrigf.c': [
         ('#define SIGN_BIT (1 << 31)', '#define SIGN_BIT (-0x7FFFFFFF - 1)',
@@ -550,16 +559,21 @@ def unit_path(out, source):
     return Path(out) / ('whole_' + Path(source).stem + '.c')
 
 
+def apply_patches(source, text):
+    """Apply source's PATCHES entries, each asserted against its target count."""
+    for original, replacement, _, *count in PATCHES.get(source, ()):
+        if text.count(original) != (count[0] if count else 1):
+            raise ValueError(f'{source}: patch target changed: {original[:60]!r}')
+        text = text.replace(original, replacement)
+    return text
+
+
 def generate(out, only=None):
     paths = []
     for source in (UNITS if only is None else only):
         if source not in UNITS:
             raise ValueError(f'not a whole unit: {source}')
-        text = (ROOT / source).read_text()
-        for original, replacement, _, *count in PATCHES.get(source, ()):
-            if text.count(original) != (count[0] if count else 1):
-                raise ValueError(f'{source}: patch target changed: {original[:60]!r}')
-            text = text.replace(original, replacement)
+        text = apply_patches(source, (ROOT / source).read_text())
         if source in TRANSFORMS:
             text = TRANSFORMS[source](text)
         # Quote includes resolve against the original directory.

@@ -104,7 +104,8 @@ def resolve_kind(expression, body, archive, root, kinds_by_name):
     if not field:
         return None, f'unrecognized kind expression {expression}'
     variable, member = (field[1], field[2]) if field[1] else (field[3], field[4])
-    declared = re.search(rf'(\w+)\s*\*\s*{variable}\s*=', body)
+    # Declared with its initializer, or bare and assigned later (ftDr_Init_OnLoad).
+    declared = re.search(rf'(\w+)\s*\*\s*{variable}\s*[=;]', body)
     if not declared:
         return None, f'undeclared kind source {variable}'
     struct = declared[1]

@@ -132,7 +132,10 @@ reach the most shared code.
 Follow `dtm-validation.md`.
 
 1. **Store** each original DTM from `local/css-dtm/<key>/` with
-   `scripts/recording.py --name <run>`.
+   `scripts/recording.py --name <run>`. Recordings must be made with only the
+   capture runner's Gecko code enabled ("Boot to Break the Targets"), from a
+   `marth_boot.dtm` with the clock `inject_clock.py` writes (hazards §10).
+   Storage rejects offset-sensitive clocks; ask the user to re-record.
 2. **Register** the `FighterDefinition` and `CourseDefinition` (step 3a) first:
    `prepare` resolves the setup through them.
 3. **Prepare** the capture request into `local/phase3/<run>-v5`. The capture
@@ -197,6 +200,21 @@ e. **Plumbing**
 f. **Build and check.** Run `gate.py --out-root build/<fighter>-NN --quick
 --only fighter_structure article_survey numeric_audit`. The existing floors must
 still pass before you look at the new fighter.
+
+g. **Native smoke (no reference needed).** Build a sanitized copy
+(`build_skeleton.py --out build/<fighter>-NN/native-gate-sanitize --sanitize`)
+and run:
+
+```sh
+.venv/bin/python -B .claude/skills/fighter-eager-port/scripts/smoke.py --fighter <key> --build-dir build/<fighter>-NN/native-gate-sanitize
+```
+
+It drives every special, attack, aerial, shield option and fall from a cold
+course start and reports each native stop. Fix every one before the first
+reference, in shared code where possible, then run it for every registered
+fighter: a shared fix often clears another fighter's unreached move. It runs in
+minutes, while a reference costs a capture and finds only what one recording
+reaches.
 
 ### 4. Divergence loop
 

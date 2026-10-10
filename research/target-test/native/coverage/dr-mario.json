@@ -1,0 +1,223 @@
+{
+  "schema": "btt.coverage.v1",
+  "setup": {
+    "fighter": "dr-mario",
+    "course": "dr-mario-target-test",
+    "costume": 0,
+    "origins": [
+      "dr-mario-dr-mario20-23-cold-origin-v2"
+    ],
+    "scope": "One full course clear (dr-mario20_23, 1339 scene ticks, 20.23) matched through completion; the rest of the moveset runs natively (fighter-eager-port smoke.py) but has no Dolphin evidence."
+  },
+  "items": [
+    {
+      "id": "startup",
+      "title": "Dr. Mario initialization and asset decoding",
+      "implementation": "implemented",
+      "evidence": "matched_cases",
+      "sources": [
+        {
+          "path": "src/melee/ft/kinds/ftDrMario/ftdrmario.c",
+          "symbol": "ftDr_Init_OnLoad"
+        },
+        {
+          "path": "src/melee/ft/kinds/ftMario/ftmario.c",
+          "symbol": "ftMr_Init_OnLoadForDrMario"
+        }
+      ],
+      "conditions": [
+        "Dr. Mario costume0, P1, normal Target Test course",
+        "Articles in ftData slots 1 (Megavitamin) and 3 (Super Sheet, kind from special attribute x14); slots 0 and 2 are null.",
+        "ftDr_Init_OnDeath leaves the Megavitamin colour history (x222C/x2230) as fighter creation set it, unlike Mario."
+      ],
+      "dependencies": [
+        "assets",
+        "scheduler"
+      ],
+      "cases": [
+        "dr-mario-dr-mario20-23"
+      ],
+      "limits": [
+        "Bone dynamics (coat tails) are set up and simulated by the original code; joint geometry has no independent reference qualification.",
+        "The Megavitamin colour history starts as fighter creation leaves it, unlike Mario (no OnDeath reset); evidenced only through this recording."
+      ],
+      "next": "Record a run that dies and respawns to evidence OnDeath and the colour history across stocks."
+    },
+    {
+      "id": "movement",
+      "title": "Ground and air movement, jumps, attacks and aerials",
+      "implementation": "implemented",
+      "evidence": "matched_cases",
+      "sources": [
+        {
+          "path": "src/melee/ft/kinds/ftCommon/ftCo_AttackAir.c",
+          "symbol": "ftCo_AttackAir_EnterFromMsid"
+        },
+        {
+          "path": "src/melee/ft/kinds/ftCommon/ftCo_Landing.c",
+          "symbol": "Ft_Kind_DrMario"
+        }
+      ],
+      "conditions": [
+        "Wait, Walk (slow/middle/fast), Turn, Dash, Run, KneeBend, JumpF, JumpAerialF/B, Fall, FallSpecial, Landing, LandingFallSpecial, Ottotto/OttottoWait, EscapeAir, AttackAirB and AttackAirHi are reached and matched."
+      ],
+      "dependencies": [
+        "startup",
+        "course"
+      ],
+      "cases": [
+        "dr-mario-dr-mario20-23"
+      ],
+      "limits": [
+        "Jab, tilts, smashes (with charge), dash attack, AttackAirN/F/Lw, grab, shield, roll, spot dodge and falls run natively (smoke) but are unevidenced; ledge, wall and damage states are unreached."
+      ],
+      "next": "Record ground attacks, smash attacks with charge, the remaining aerials, shield options, grab, ledge and damage cases."
+    },
+    {
+      "id": "specials",
+      "title": "Megavitamin, Super Sheet, Super Jump Punch and Dr. Tornado",
+      "implementation": "implemented",
+      "evidence": "matched_cases",
+      "sources": [
+        {
+          "path": "src/melee/ft/kinds/ftMario/ftmariospecialn.c",
+          "symbol": "ftMr_SpecialN_VitaminRandom"
+        },
+        {
+          "path": "src/melee/ft/kinds/ftMario/ftmariospecials.c",
+          "symbol": "ftMr_SpecialS_Enter"
+        },
+        {
+          "path": "src/melee/ft/kinds/ftMario/ftmariospecialhi.c",
+          "symbol": "ftMr_SpecialHi_Enter"
+        },
+        {
+          "path": "src/melee/ft/kinds/ftMario/ftmariospeciallw.c",
+          "symbol": "ftMr_SpecialLw_Enter"
+        },
+        {
+          "path": "src/melee/it/kinds/itdrmariopill.c",
+          "symbol": "itDrMarioPill_Spawn"
+        }
+      ],
+      "conditions": [
+        "SpecialN and SpecialAirN spawn Megavitamins through Mario's non-Mario branch (colour drawn by HSD_Randi); SpecialAirS (Super Sheet) and SpecialAirHi are reached and matched."
+      ],
+      "dependencies": [
+        "movement",
+        "articles"
+      ],
+      "cases": [
+        "dr-mario-dr-mario20-23"
+      ],
+      "limits": [
+        "Grounded SpecialS and SpecialHi, and SpecialLw/SpecialAirLw (Dr. Tornado, rise by mashing), run natively but are unevidenced; the Super Sheet reflect has no projectile to reflect on this course."
+      ],
+      "next": "Record grounded Super Sheet and Super Jump Punch, and Dr. Tornado on the ground and in the air with mashing."
+    },
+    {
+      "id": "appeal",
+      "title": "Taunt with held Megavitamin",
+      "implementation": "implemented",
+      "evidence": "unobserved",
+      "sources": [
+        {
+          "path": "src/melee/ft/kinds/ftDrMario/ftdrmarioappeals.c",
+          "symbol": "ftDr_AppealS_Anim"
+        },
+        {
+          "path": "src/melee/ft/kinds/ftCommon/ftCo_AppealS.c",
+          "symbol": "ftDr_Init_80149910"
+        }
+      ],
+      "conditions": [
+        "AppealS spawns and releases a held Megavitamin item (itDrMarioPill_Appeal_Spawn) and installs damage/death cleanup callbacks."
+      ],
+      "dependencies": [
+        "movement",
+        "articles"
+      ],
+      "cases": [],
+      "limits": [
+        "Unevidenced; the course controller used by smoke.py has no D-pad, so the taunt has not run natively either."
+      ],
+      "next": "Record a taunt, including one interrupted by landing or damage."
+    },
+    {
+      "id": "course",
+      "title": "Dr. Mario Target Test course through completion",
+      "implementation": "implemented",
+      "evidence": "matched_cases",
+      "sources": [
+        {
+          "path": "src/melee/gr/grtdrmario.c",
+          "symbol": "grTDr_StageData"
+        }
+      ],
+      "conditions": [
+        "All ten targets removed; completion at scene tick 1339, displayed time 20.23. Stage spawn joints carry JOBJ_CLASSICAL_SCALE with unit scale."
+      ],
+      "dependencies": [
+        "movement",
+        "specials"
+      ],
+      "cases": [
+        "dr-mario-dr-mario20-23"
+      ],
+      "limits": [
+        "Course failure (fall death) runs natively but is not evidenced for this course."
+      ],
+      "next": "Optionally record a fall-death failure on this course."
+    }
+  ],
+  "asset_dependencies": [
+    {
+      "archive": "PlDr.dat",
+      "purpose": "fighter attributes, scripts, articles",
+      "work_items": [
+        "startup",
+        "specials",
+        "appeal"
+      ]
+    },
+    {
+      "archive": "PlDrNr.dat",
+      "purpose": "gameplay skeleton",
+      "work_items": [
+        "startup"
+      ]
+    },
+    {
+      "archive": "PlDrAJ.dat",
+      "purpose": "motion archive",
+      "work_items": [
+        "startup",
+        "movement",
+        "specials",
+        "appeal"
+      ]
+    },
+    {
+      "archive": "GrTDr.dat",
+      "purpose": "course geometry and behavior",
+      "work_items": [
+        "course"
+      ]
+    },
+    {
+      "archive": "EfCoData.dat",
+      "purpose": "common movement/hit/target-break particle RNG",
+      "work_items": [
+        "movement",
+        "specials"
+      ]
+    },
+    {
+      "archive": "EfMrData.dat",
+      "purpose": "Mario-family special effect RNG",
+      "work_items": [
+        "specials"
+      ]
+    }
+  ]
+}

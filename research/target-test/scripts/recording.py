@@ -70,14 +70,15 @@ def boot_prefix_records(boot):
 def character_for_clock(clock):
     table = json.loads(PROFILES.read_text(encoding='utf-8-sig'))
     profiles = table['profiles']
-    matches = {name for name, p in profiles.items() if p['recording_start_time'] == clock}
-    # The manual authoring tool compensates for marth_boot's measured tick
-    # offset. This predicts selection only; gameplay replay qualifies it.
+    # The startup tick offset varies with the boot path (inject_clock.ROBUST_OFFSETS),
+    # so a clock is accepted only if every plausible offset selects the same
+    # character. This predicts selection only; gameplay replay qualifies it.
     if 'calibration' in table:
-        from inject_clock import solve_clock, DEFAULT_TICK_OFFSET
-        matches.update(name for name, profile in profiles.items()
-                       if solve_clock(table, profile, DEFAULT_TICK_OFFSET) == clock)
-    require(len(matches) == 1, 'Recording clock does not select exactly one qualified character')
+        from inject_clock import ROBUST_OFFSETS, selection
+        matches = selection(table, clock, ROBUST_OFFSETS)
+    else:
+        matches = {name for name, p in profiles.items() if p['recording_start_time'] == clock}
+    require(len(matches) == 1, 'Recording clock does not select exactly one qualified character for every startup tick offset')
     return next(iter(matches))
 
 

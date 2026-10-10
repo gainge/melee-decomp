@@ -45,13 +45,12 @@ int lbAudioAx_80023870(int id, int volume, int pan, int track)
     return 0;
 }
 
-/* lbaudio_ax.c:1233 only queues this target-break sound for the audio
- * scheduler. Its queue/timer has no supported gameplay or RNG consumer. */
+/* lbaudio_ax.c:1230 only queues a sound id (fighter voices through
+ * ft_0877.c, item sounds through it_2725.c) for the audio scheduler; it
+ * returns nothing and its queue/timer has no gameplay or RNG consumer. */
 void lbAudioAx_80024DC4(int id)
 {
-    if (native_integrated_course && (id == 230052 || id == 540000 || id == 0x61))
-        return;
-    if(!native_integrated_course||id!=0x12F)
+    if(!native_integrated_course||id<0)
         native_fail("unsupported target destruction audio queue");
 }
 

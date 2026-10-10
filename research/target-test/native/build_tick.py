@@ -236,12 +236,12 @@ void native_integrated_tick_run(unsigned samples){
     append(fall,'src/melee/ft/ftdynamics.c',('ftCo_8009E614','ftCo_8009DD94','ftCo_8009E0A8'),'void ftCo_8009CB40(Fighter*,ssize_t,bool,FigaTree*);\nvoid ftCo_8009E4A8(Fighter*);\n')
     append(fall,'src/melee/ft/ftcommon.c',('ftCommon_8008021C',))
     append(fall,'src/melee/ft/ft_0DF0.c',('ftCo_800DEEE8',))
-    fall.write_text(fall.read_text().replace('    if (temp_r6->state == SmashState_Charging || temp_r6->state == 4) {','    if (temp_r6->state == SmashState_Charging || temp_r6->state == 4) {\n        native_fail("unsupported active smash shake graph");'))
     append(out/'transition_player.c','src/melee/pl/player.c',('Player_80032828','Player_SetFacingDirectionConditional','Player_GetEntity'))
     with fall.open('a') as f:
         f.write('void ftCamera_UpdateCameraBox(HSD_GObj* g){Fighter* f=GET_FIGHTER(g);if(!native_integrated_course||f->kind!=native_setup.fighter||!f->x890_cameraBox||stage_info.grkind!=native_setup.stage)native_fail("unsupported camera subject output scope");}\n')
         f.write('void pl_8003EC9C(int player,int sub,float percent,float damage){(void)player;(void)sub;(void)percent;(void)damage;/* Source writes bonus-only cumulative/max damage and no-hit streak; no gameplay/timing/RNG readers. */}\n')
         f.write('void pl_8003FAA8(int player,int sub,Vec3* pos,Vec3* prev){(void)player;(void)sub;(void)pos;(void)prev;/* Per-frame bonus statistics only; no gameplay/timing/RNG writes. */}\n')
+        f.write('void pl_8003E114(int player,int sub,float shield){(void)player;(void)sub;(void)shield;/* Source sets the low-shield bonus flag (pl_80038788); no gameplay/timing/RNG readers. */}\n')
     ledger+=['src/melee/pl/plbonus.c','src/melee/pl/plbonuslib.c','src/melee/ft/ftcamera.c']
     append(fall,'src/melee/ft/ftlib.c',('ftLib_IsSamePlayer','ftLib_EnableInput','ftLib_EnableAllInput','ftLib_GetPos','ftLib_GetPrevPos'))
     append(fall,'src/melee/ft/ft_0C8C.c',('fn_800C8_inline','ftCo_800C8D00','ftCo_800C8C84'))

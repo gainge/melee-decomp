@@ -6,7 +6,7 @@ import hashlib
 import json
 from pathlib import Path
 
-from course_replay import CourseSession, ControllerRecord, ROOT
+from course_replay import CourseCosts, CourseExecutionError, CourseSession, ControllerRecord, ROOT
 from course_search import Branch, candidate_summary, evaluate, search, search_summary
 from test_course_replay import digest, rejection, summary
 import course_fixtures as fixture
@@ -44,10 +44,14 @@ def verify(executable, asset_root, rounds):
         rejection(cases, 'empty_family', lambda: search(session, token, 447, ()), 'uniquely named')
         rejection(cases, 'prefix_rewrite', lambda: evaluate(session, token, 447, Branch('rewrite', (ControllerRecord(84, 0),))), 'cannot rewrite')
         rejection(cases, 'unsupported_transport_is_not_score', lambda: evaluate(session, token, 447, Branch('badbutton', (ControllerRecord(85, 1),))), 'A/B/X/Y/R')
-        # Valid transport reaches an unported native path (a held shield stops in
-        # an effect service not yet compiled). It must stay an error, never a
-        # score. Pick another branch when porting reaches this one.
-        invalid = evaluate(session, token, 447, Branch('unsupported_shield', (
+        # A native error must stay an error, never a score. No branch through
+        # the course controller still reaches an unported path, so a session
+        # whose native run reports one exercises the rule.
+        class UnsupportedNative:
+            def restore(self, token, horizon, suffix):
+                raise CourseExecutionError(2, b'', b'native: unsupported scene service: probe\n',
+                                           CourseCosts(0., 0., 0., 0., 0., 0.))
+        invalid = evaluate(UnsupportedNative(), token, 447, Branch('unsupported_native', (
             ControllerRecord(85, 0x20), ControllerRecord(100, 0))))
         assert invalid.status == 'invalid_native_path' and invalid.score is None
         assert invalid.failure.returncode == 2 and b'native: unsupported scene service: ' in invalid.failure.stderr

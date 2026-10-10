@@ -99,6 +99,14 @@ class RecordingTest(unittest.TestCase):
         self.assertEqual(character, 'mario')
         self.assertEqual(info['clock'], 1790713927)
 
+    @unittest.skipUnless(r.PROFILES.is_file(), 'boot profiles absent')
+    def test_offset_sensitive_clock_rejects(self):
+        # dtm-gameplay-v5 replayed this Dr. Mario clock as Roy.
+        profiles = r.ROOT / 'research/target-test/experiments/random-css-boot-profiles-qualified-v1.json'
+        with patch.object(r, 'PROFILES', profiles):
+            with self.assertRaisesRegex(ValueError, 'exactly one'):
+                r.character_for_clock(1790713926)
+            self.assertEqual(r.character_for_clock(1790713972), 'dr-mario')
 
 if __name__ == '__main__':
     unittest.main()

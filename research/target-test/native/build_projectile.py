@@ -2,6 +2,7 @@
 from pathlib import Path
 import re
 from sdk_math import definition
+import whole_units
 from definitions import FIGHTER_RUNTIME
 
 
@@ -121,6 +122,7 @@ def generate_projectile(root, out, append):
         if source in compiled:
             continue
         compiled.add(source)
+        text = whole_units.apply_patches(source, text)
         text = re.sub(r'#include "([^"]+)"',
                       r'#include <melee/it/kinds/\1>', text)
         # Retain the original MSL single precision trig implementation already

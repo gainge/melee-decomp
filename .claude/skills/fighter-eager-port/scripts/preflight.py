@@ -220,6 +220,21 @@ def asset_report(datfile, dataname):
         limits.append('ftData slot 10 is present (prepare_wait.py relocation-set check expects it null)')
     if 18 in nulls:
         limits.append('null article table: check OnLoad and the article survey for a fighter with no articles')
+    dynamics = archive.pointer(root + 0x2C)
+    chains, = archive.read(dynamics, 'I')
+    report['dynamics_chains'] = chains
+    if dynamics + 16 in archive.relocations:
+        limits.append('per-motion bone dynamics table (ftData x2C x10) is an explicit native trap '
+                      '(scene_plco.c decode_fighter_dynamics)')
+    shield = archive.pointer(root + 0x20) if root + 0x20 in archive.relocations else None
+    stack, references = ([archive.pointer(shield)] if shield is not None and shield in archive.relocations else []), False
+    while stack:
+        joint = stack.pop()
+        references |= any(joint + k in archive.relocations for k in (0, 0x10, 0x38, 0x3C))
+        stack += [archive.pointer(joint + k) for k in (8, 12) if joint + k in archive.relocations]
+    if references:
+        limits.append('shield pose joints carry class/display/envelope/robj references '
+                      '(scene_plco.c decode_shield_joint accepts none)')
     report['exceeds_native_limits'] = limits
     code = datfile[len('Pl'):-len('.dat')]
     report['companions'] = {name: (ASSETS / name).exists()

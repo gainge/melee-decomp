@@ -10,6 +10,7 @@ from definitions import COURSES
 FOOTER = b'BTTSTG4\0'
 SPAWN_FOOTER = b'BTTSPN1\0'
 COURSE_FOOTER = b'BTTCOR1\0'
+JOBJ_CLASSICAL_SCALE = 1 << 3
 
 
 def convert_stage(root: Path, course='pichu-targets', *, integrated=False):
@@ -38,8 +39,10 @@ def convert_stage(root: Path, course='pichu-targets', *, integrated=False):
 
     # Ground_801C34AC traverses the loaded JObj tree in preorder. The
     # original Ground_801C2D24 then asks lb_8000B1CC for world position.
-    # This asset's spawn ancestors have identity rotation and scale, so the
-    # world translation is exactly the sum of their descriptor translations.
+    # Spawn ancestors with identity rotation and unit scale have a world
+    # translation that is exactly the sum of their descriptor translations.
+    # JOBJ_CLASSICAL_SCALE (GrTDr.dat) only selects whether HSD_JObjMakeMatrix
+    # accumulates parent scale, which is unit along such a chain.
     rows = []
     def visit(offset, parent):
         if not offset:
@@ -67,7 +70,7 @@ def convert_stage(root: Path, course='pichu-targets', *, integrated=False):
         while cursor is not None:
             row = rows[cursor]
             srt = row['srt']
-            if (row['flags'] or srt[:3] != (0.0, 0.0, 0.0) or
+            if (row['flags'] & ~JOBJ_CLASSICAL_SCALE or srt[:3] != (0.0, 0.0, 0.0) or
                     srt[3:6] != (1.0, 1.0, 1.0)):
                 raise ValueError('stage semantic joint needs nonidentity world transform')
             position = [sum(pair) for pair in zip(position, srt[6:9])]

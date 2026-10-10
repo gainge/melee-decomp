@@ -31,6 +31,7 @@
 #include <melee/it/types.h>
 #include <melee/gr/ground.h>
 #include <melee/lb/lbarchive.h>
+#include <melee/lb/types.h>
 #include <melee/lb/lbanim.h>
 #include <melee/lb/lb_00B0.h>
 #include <melee/lb/lbfile.h>
@@ -70,6 +71,10 @@ static CrowdConfig common_crowd_data;
  * ftCo_80090594. The host keeps the pair shape with pointer-width slots. */
 static Vec2 common_damage_shake[3][8];
 static void* common_damage_shake_table[6];
+/* ftLoadCommonData x28/x2C: grab-mash and smash-charge shake graphs, guest
+ * (Vec2* graph, int count) records read through Fighter_ShakeTable_t. */
+static Vec2 common_shake_graphs[2][8];
+static struct Fighter_ShakeTable_t common_shake_tables[2];
 static void* common_pointers[23];
 static FighterPartsTable fighter_parts_table;
 static FighterPartsTable* typed_parts_table[Ft_Kind_Max];
@@ -96,6 +101,20 @@ Article** native_item_character_registry(void);
 static Article** active_fighter_registry(void){return native_integrated_course?native_item_character_registry():fighter_item_registry;}
 Article** it_804D6D38;
 static ftDynamics fighter_dynamics;
+/* ftData x20: the shield pose, an HSD_Joint tree Guard applies to the
+ * fighter's parts (ftAnim_8006FA58/80070010/80070108), and its x8 scalar. */
+static ftData_x20 fighter_shield;
+static HSD_Joint fighter_shield_joints[140];
+/* Bounded by Ft_Dynamics_NumMax (ftCo_8009CF84's assertion), by the eleven
+ * dynamics hit records ftColl_8007B320 accepts, and by a per-chain bone count
+ * far below the 0x140-entry DynamicsData pool (lb_8000FA94). */
+enum { NATIVE_DYNAMICS_CHAIN_MAX = 16, NATIVE_DYNAMICS_HIT_MAX = 11 };
+static BoneDynamicsTemplate fighter_dynamic_bones[Ft_Dynamics_NumMax];
+static struct lb_00F9_UnkDesc1Inner
+    fighter_dynamic_params[Ft_Dynamics_NumMax][NATIVE_DYNAMICS_CHAIN_MAX];
+static AbsorbDesc fighter_dynamic_hits[NATIVE_DYNAMICS_HIT_MAX];
+_Static_assert(sizeof(struct lb_00F9_UnkDesc1Inner) == 0x3C,
+               "archive dynamics parameter layout changed");
 static ftData_x30 fighter_hurtbox_desc;
 static ftData_x44_t fighter_ecb;
 static ftData_x58_t fighter_ik;
@@ -148,6 +167,11 @@ static FigaTree* motion_trees[512];
 static s8* motion_nodes[512];
 static FigaTrack* motion_tracks[512];
 static FtSFX fighter_sfx;
+/* FtSFX's three random voice tables: ft_800889F4 draws HSD_Randi(num) from
+ * the shared RNG, so num and the id list are decoded into host records. */
+enum { NATIVE_SFX_CHOICES_MAX = 16 };
+static FtSFXArr fighter_sfx_arrays[3];
+static s32 fighter_sfx_ids[3][NATIVE_SFX_CHOICES_MAX];
 static unsigned landing_wait_transitions;
 static void require_motion_row(int id)
 {
@@ -886,7 +910,7 @@ void __wrap_ftCo_8009E7B4(Fighter* fp, u8 (*blend)[2])
         bool stale_host=fp==host_flags_fighter&&fp->x594.x594_s32==host_flags_word&&
                         word!=(u32)fighter_motion_rows[id].x10_animCurrFlags;
         if(fp->ft_data!=&fighter_data||(!stale_host&&word!=(u32)fighter_motion_rows[id].x10_animCurrFlags)||
-           blend!=&fp->x28[id]||fp->dynamics_num)
+           blend!=&fp->x28[id])
             native_fail("unsupported integrated motion flags/dynamics");
         if(!stale_host)set_host_motion_flags(fp,word);
         native_scene_original_ftCo_8009E7B4(fp,blend);return;
@@ -899,7 +923,7 @@ void __wrap_ftCo_8009E7B4(Fighter* fp, u8 (*blend)[2])
         fp->x594.x594_s32 != (0x40000000u|native_setup.fighter) ||
         fighter_motion_rows[ftCo_SM_Fall].x10_animCurrFlags != (0x40000000u|native_setup.fighter) ||
         blend != &fp->x28[ftCo_SM_Fall] || (*blend)[0] || (*blend)[1] ||
-        fp->dynamics_num || fp->x2227_b6)
+        fp->x2227_b6)
         native_fail("unsupported fighter initial Fall flags or dynamics branch");
     fp->x594.x594_s32 = 0;
     fp->x594.x0.x594_b1_loop = true;
@@ -1149,6 +1173,21 @@ void native_scene_plco_prepare(const uint8_t* body, uint32_t size,
         common_damage_shake_table[2*k+1]=(void*)(uintptr_t)count;
     }
     common_pointers[9]=common_damage_shake_table;
+    for(unsigned k=0;k<2;++k){
+        uint32_t record=targets[10+k];
+        if(record>size-8)native_fail("PlCo shake table outside archive");
+        uint32_t graph=read_be32(body+record),count=read_be32(body+record+4);
+        if(!count||count>8||graph%4||graph>size||count*8>size-graph)
+            native_fail("invalid PlCo shake graph");
+        for(unsigned j=0;j<count*2;++j){
+            uint32_t word=read_be32(body+graph+4*j);
+            memcpy((float*)common_shake_graphs[k]+j,&word,4);
+            if(!isfinite(((float*)common_shake_graphs[k])[j]))native_fail("nonfinite PlCo shake value");
+        }
+        common_shake_tables[k].x0=common_shake_graphs[k];
+        common_shake_tables[k].x4=(int)count;
+        common_pointers[10+k]=&common_shake_tables[k];
+    }
     if (targets[4] > size - Ft_Kind_Max * 4)
         native_fail("fighter parts pointer table outside PlCo");
     uint32_t fighter_part_desc = read_be32(body + targets[4] + native_setup.fighter * 4);
@@ -1244,6 +1283,123 @@ CmdUnion* native_script_decode(uint32_t);
 /* Retain every relocated ftData pointer as an asset-backed address. Convert
  * the scalar blocks consumed next by ftCo_800D0FA0 into native word order.
  * Opaque records remain inaccessible until their own typed conversion. */
+static unsigned shield_joint_count;
+static HSD_Joint* decode_shield_joint(const uint8_t* body, uint32_t size, uint32_t offset)
+{
+    HSD_Joint* first = NULL;
+    HSD_Joint** link = &first;
+    while (offset) {
+        if (shield_joint_count >= fighter_joint_count || offset > size - 0x40 || offset % 4)
+            native_fail("invalid fighter shield pose joint tree");
+        HSD_Joint* joint = &fighter_shield_joints[shield_joint_count++];
+        const uint8_t* source = body + offset;
+        memset(joint, 0, sizeof(*joint));
+        /* Class name, display list, envelope and RObj would change what the
+         * pose means; PlPc/PlMr/PlPk/PlDr carry none. */
+        if (read_be32(source) || read_be32(source + 0x10) ||
+            read_be32(source + 0x38) || read_be32(source + 0x3C))
+            native_fail("unsupported fighter shield pose joint references");
+        joint->flags = read_be32(source + 4);
+        for (unsigned word = 0; word < 9; ++word) {
+            uint32_t value = read_be32(source + 0x14 + 4 * word);
+            float f;
+            memcpy(&f, &value, 4);
+            if (!isfinite(f)) native_fail("nonfinite fighter shield pose transform");
+            memcpy((uint8_t*) &joint->rotation + 4 * word, &value, 4);
+        }
+        uint32_t child = read_be32(source + 8);
+        *link = joint;
+        joint->child = child ? decode_shield_joint(body, size, child) : NULL;
+        link = &joint->next;
+        offset = read_be32(source + 12);
+    }
+    return first;
+}
+
+static void decode_fighter_shield(const uint8_t* body, uint32_t size, uint32_t record)
+{
+    _Static_assert(offsetof(HSD_Joint, scale) == offsetof(HSD_Joint, rotation) + 12 &&
+                   offsetof(HSD_Joint, position) == offsetof(HSD_Joint, rotation) + 24,
+                   "HSD_Joint transform layout changed");
+    if (record > size - 8)
+        native_fail("fighter shield pose record outside fighter archive");
+    uint32_t root = read_be32(body + record), scalar = read_be32(body + record + 4);
+    memset(&fighter_shield, 0, sizeof(fighter_shield));
+    shield_joint_count = 0;
+    /* Yoshi's record has no joint: his own guard states never read it. */
+    fighter_shield.x0 = root ? decode_shield_joint(body, size, root) : NULL;
+    memcpy(&fighter_shield.x8, &scalar, 4);
+    if (!isfinite(fighter_shield.x8))
+        native_fail("nonfinite fighter shield pose scalar");
+}
+
+/* ftData x2C: bone dynamics chains (lb_80011710 copies each chain's
+ * parameters), dynamics hit records (ftColl_8007B320) and the per-motion
+ * chain table that ftCo_8009E7B4 reads for motions with flag b4. Archive
+ * pointers are body offsets; zero is the archive's null. */
+static void decode_fighter_dynamics(const uint8_t* body, uint32_t size, uint32_t record)
+{
+    memset(&fighter_dynamics, 0, sizeof(fighter_dynamics));
+    memset(fighter_dynamic_bones, 0, sizeof(fighter_dynamic_bones));
+    if (record > size - 20)
+        native_fail("fighter dynamics record outside fighter archive");
+    uint32_t count = read_be32(body + record), bones = read_be32(body + record + 4);
+    uint32_t hits = read_be32(body + record + 8), hit_records = read_be32(body + record + 12);
+    if (count >= Ft_Dynamics_NumMax || !count != !bones ||
+        (bones && bones > size - 24u * count))
+        native_fail("invalid fighter dynamics chain table");
+    if (hits > NATIVE_DYNAMICS_HIT_MAX || !hits != !hit_records ||
+        (hit_records && hit_records > size - 20u * hits))
+        native_fail("invalid fighter dynamics hit table");
+    if (read_be32(body + record + 16))
+        native_fail("unsupported per-motion fighter dynamics table");
+    for (uint32_t i = 0; i < count; ++i) {
+        const uint8_t* source = body + bones + 24u * i;
+        BoneDynamicsTemplate* bone = &fighter_dynamic_bones[i];
+        uint32_t params = read_be32(source + 4), chain = read_be32(source + 8);
+        bone->bone_id = (enum_t) read_be32(source);
+        bone->dyn_desc.count = chain;
+        if ((uint32_t) bone->bone_id >= fighter_joint_count || !chain ||
+            chain > NATIVE_DYNAMICS_CHAIN_MAX ||
+            chain > fighter_joint_count - (uint32_t) bone->bone_id ||
+            !params || params > size - 0x3Cu * chain)
+            native_fail("invalid fighter dynamics chain");
+        for (unsigned word = 0; word < 3; ++word) {
+            uint32_t value = read_be32(source + 12 + 4 * word);
+            memcpy((uint8_t*) &bone->dyn_desc.pos + 4 * word, &value, 4);
+        }
+        for (uint32_t j = 0; j < chain; ++j)
+            for (unsigned word = 0; word < 0x3C / 4; ++word) {
+                uint32_t value = read_be32(body + params + 0x3Cu * j + 4 * word);
+                memcpy((uint8_t*) &fighter_dynamic_params[i][j] + 4 * word, &value, 4);
+            }
+        bone->dyn_desc.params = fighter_dynamic_params[i];
+        for (unsigned word = 0; word < 0x3Cu * chain / 4; ++word) {
+            float value;
+            memcpy(&value, (uint8_t*) fighter_dynamic_params[i] + 4 * word, 4);
+            if (!isfinite(value)) native_fail("nonfinite fighter dynamics parameter");
+        }
+        if (!isfinite(bone->dyn_desc.pos.x) || !isfinite(bone->dyn_desc.pos.y) ||
+            !isfinite(bone->dyn_desc.pos.z))
+            native_fail("nonfinite fighter dynamics chain position");
+    }
+    for (uint32_t i = 0; i < hits; ++i) {
+        AbsorbDesc* hit = &fighter_dynamic_hits[i];
+        for (unsigned word = 0; word < 5; ++word) {
+            uint32_t value = read_be32(body + hit_records + 20u * i + 4 * word);
+            memcpy((uint8_t*) hit + 4 * word, &value, 4);
+        }
+        if ((uint32_t) hit->x0_bone_id >= fighter_joint_count || !isfinite(hit->x4_offset.x) ||
+            !isfinite(hit->x4_offset.y) || !isfinite(hit->x4_offset.z) ||
+            !isfinite(hit->x10_size) || hit->x10_size <= 0.f)
+            native_fail("invalid fighter dynamics hit record");
+    }
+    fighter_dynamics.x0.dynamicsNum = (int) count;
+    fighter_dynamics.x0.ftDynamicBones = count ? fighter_dynamic_bones : NULL;
+    fighter_dynamics.x4 = (int) hits;
+    fighter_dynamics.x8 = hits ? fighter_dynamic_hits : NULL;
+}
+
 void native_scene_character_prepare(const uint8_t* body, uint32_t size,
                                     uint32_t public_offset,
                                     uint32_t relocation_mask,
@@ -1348,9 +1504,21 @@ void native_scene_character_prepare(const uint8_t* body, uint32_t size,
     const unsigned fields[]={4,8,12,16,20,24,36,40,44,48,52};
     int* typed[]={&fighter_sfx.x4,&fighter_sfx.x8,&fighter_sfx.xC,&fighter_sfx.x10,&fighter_sfx.x14,&fighter_sfx.x18,&fighter_sfx.x24,&fighter_sfx.x28,&fighter_sfx.x2C,&fighter_sfx.x30,&fighter_sfx.x34};
     for(unsigned i=0;i<11;++i)*typed[i]=(int)read_be32(body+targets[19]+fields[i]);
-    fighter_sfx.smash=(FtSFXArr*)(body+read_be32(body+targets[19]));
-    fighter_sfx.x1C=(FtSFXArr*)(body+read_be32(body+targets[19]+28));
-    fighter_sfx.x20=(FtSFXArr*)(body+read_be32(body+targets[19]+32));
+    FtSFXArr** choices[]={&fighter_sfx.smash,&fighter_sfx.x1C,&fighter_sfx.x20};
+    const unsigned choice_fields[]={0,28,32};
+    for(unsigned i=0;i<3;++i){
+        uint32_t table=read_be32(body+targets[19]+choice_fields[i]);
+        *choices[i]=NULL;
+        if(!table)continue;
+        if(table>size-8)native_fail("fighter SFX choice table outside fighter archive");
+        uint32_t count=read_be32(body+table),ids=read_be32(body+table+4);
+        if(!count||count>NATIVE_SFX_CHOICES_MAX||!ids||ids>size-4*count)
+            native_fail("invalid fighter SFX choice table");
+        for(uint32_t j=0;j<count;++j)fighter_sfx_ids[i][j]=(s32)read_be32(body+ids+4*j);
+        fighter_sfx_arrays[i].num=(int)count;
+        fighter_sfx_arrays[i].sfx_ids=fighter_sfx_ids[i];
+        *choices[i]=&fighter_sfx_arrays[i];
+    }
 
     fighter_data.x4C_sfx=&fighter_sfx;
     if (!(relocation_mask & (1u << 13)) ||
@@ -1412,12 +1580,9 @@ void native_scene_character_prepare(const uint8_t* body, uint32_t size,
             native_fail("fighter item registry kind bounds changed");
     memset(fighter_item_registry, 0, sizeof(fighter_item_registry));
     if(!native_integrated_course)it_804D6D38 = fighter_item_registry;
-    if (targets[11] > size - 20)
-        native_fail("fighter dynamics record outside fighter archive");
-    for (unsigned i = 0; i < 20; ++i)
-        if (body[targets[11] + i] != 0)
-            native_fail("fighter dynamics source record changed");
-    memset(&fighter_dynamics, 0, sizeof(fighter_dynamics));
+    decode_fighter_shield(body, size, targets[8]);
+    fighter_data.x20 = &fighter_shield;
+    decode_fighter_dynamics(body, size, targets[11]);
     fighter_data.x2C = &fighter_dynamics;
     if (targets[12] > size - 8)
         native_fail("fighter hurtbox descriptor outside fighter archive");
@@ -2153,7 +2318,8 @@ void ftParts_800749CC(Fighter_GObj* gobj)
     for (unsigned idx = 0; idx < 5; ++idx) {
         if (fp->x5AC.xC[idx] != (idx < 4 ?
              fighter_vis_table[0][idx] : NULL) ||
-            !!fp->x5AC.cleared[idx] != (idx >= 3))
+            /* ftParts_80074D7C clears the bit of each present lookup. */
+            !!fp->x5AC.cleared[idx] != !fp->x5AC.xC[idx])
             native_fail("fighter visibility lookup or dirty bit changed");
     }
     for (unsigned i = 0; i < fighter_parts_desc.x0.model_num; ++i)
@@ -2163,20 +2329,28 @@ void ftParts_800749CC(Fighter_GObj* gobj)
 
 void native_scene_original_ftCo_8009CF84(Fighter*);
 
-/* PlPc's relocated x2C record is 20 zero bytes, with no nested pointer
- * relocations. Execute the original zero-loop branch and check that no live
- * gameplay joint or part state was changed by a nonexistent bone chain. */
+static bool dynamic_chain_joint(unsigned joint)
+{
+    for (int i = 0; i < fighter_dynamics.x0.dynamicsNum; ++i) {
+        unsigned first = (unsigned) fighter_dynamic_bones[i].bone_id;
+        if (joint >= first && joint - first < fighter_dynamic_bones[i].dyn_desc.count)
+            return true;
+    }
+    return false;
+}
+
+/* Run the original setup over the decoded chains and check that it changed
+ * live joint and part state only on those chains (ftCo_8009CB40 walks each
+ * chain's bones by consecutive part index and first child). Setting up a
+ * chain's world matrices also cleans its ancestors' and dirties its
+ * descendants' matrix caches, so JOBJ_MTX_DIRTY may change anywhere. */
 void ftCo_8009CF84(Fighter* fp)
 {
     unsigned flags[140], part_flags8[140], part_flagsC[140];
     Vec3 translate[140], scale[140];
     Quaternion rotate[140];
     if (!fighter_ready || !fp || fp->ft_data != &fighter_data ||
-        fp->ft_data->x2C != &fighter_dynamics ||
-        fighter_dynamics.x0.dynamicsNum != 0 ||
-        fighter_dynamics.x0.ftDynamicBones != NULL ||
-        fighter_dynamics.x4 != 0 || fighter_dynamics.x8 != NULL ||
-        fighter_dynamics.x10 != NULL)
+        fp->ft_data->x2C != &fighter_dynamics || fighter_dynamics.x10 != NULL)
         native_fail("fighter typed dynamics source changed");
     for (unsigned i = 0; i < fighter_joint_count; ++i) {
         HSD_JObj* joint = fp->parts[i].joint;
@@ -2190,17 +2364,22 @@ void ftCo_8009CF84(Fighter* fp)
         scale[i] = joint->scale;
     }
     native_scene_original_ftCo_8009CF84(fp);
-    if (fp->dynamics_num != 0)
-        native_fail("fighter original zero-dynamics branch changed");
+    if (fp->dynamics_num != fighter_dynamics.x0.dynamicsNum)
+        native_fail("fighter original dynamics count changed");
+    for (int i = 0; i < fp->dynamics_num; ++i)
+        if (fp->dynamic_bone_sets[i].dyn_desc.count != fighter_dynamic_bones[i].dyn_desc.count)
+            native_fail("fighter dynamics data pool exhausted");
     for (unsigned i = 0; i < fighter_joint_count; ++i) {
         HSD_JObj* joint = fp->parts[i].joint;
-        if (flags[i] != joint->flags ||
+        if (dynamic_chain_joint(i))
+            continue;
+        if ((flags[i] ^ joint->flags) & ~JOBJ_MTX_DIRTY ||
             part_flags8[i] != fp->parts[i].x8.flags8 ||
             part_flagsC[i] != fp->parts[i].xC_u.flagsC ||
             memcmp(&translate[i], &joint->translate, sizeof(Vec3)) ||
             memcmp(&rotate[i], &joint->rotate, sizeof(Quaternion)) ||
             memcmp(&scale[i], &joint->scale, sizeof(Vec3)))
-            native_fail("fighter zero dynamics changed live joint state");
+            native_fail("fighter dynamics changed joint state outside its chains");
     }
 }
 
@@ -2210,7 +2389,7 @@ void ftCo_8009CF84(Fighter* fp)
 void ftCo_8009F578(Fighter* fp)
 {
     if (!fp || fp->kind != native_setup.fighter || fp->ft_data != &fighter_data ||
-        fp->dynamics_num != 0 || fp->x588 != NULL)
+        fp->x588 != NULL)
         native_fail("fighter light output boundary changed");
     fp->x588 = NULL;
 }

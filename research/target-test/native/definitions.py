@@ -39,6 +39,9 @@ FIGHTERS = {
     'pikachu': FighterDefinition('pikachu', 13, 12, 'Pk', 'Pikachu', ('Nr',),
         'src/melee/ft/kinds/ftPikachu/ftpikachu.c', 'ftPk_Init_MotionStateTable',
         ('thunder', 'thunder-jolt-air', 'thunder-jolt-ground')),
+    'dr-mario': FighterDefinition('dr-mario', 22, 21, 'Dr', 'Drmario', ('Nr',),
+        'src/melee/ft/kinds/ftDrMario/ftdrmario.c', 'ftDr_Init_MotionStateTable',
+        ('megavitamin', 'sheet')),
 }
 @dataclass(frozen=True)
 class ArticleDefinition:
@@ -149,6 +152,29 @@ FIGHTER_RUNTIME = {
          ArticleDefinition('thunder-jolt-air', 2, 'It_Kind_Pikachu_TJolt_Air',
                            'src/melee/it/kinds/itpikachutjoltair.c', 'Pikachu tjolt air',
                            'generic', 'native_generic_spawn', 'native_generic_animation', 'states'))),
+    'dr-mario': FighterRuntime(
+        ('melee/ft/kinds/ftMario/ftmario.h', 'melee/ft/kinds/ftMario/types.h',
+         'melee/ft/kinds/ftDrMario/ftdrmario.h', 'melee/ft/kinds/ftDrMario/types.h'),
+        # Mario's specials, shared by Dr. Mario, and his own taunt.
+        (*(f'src/melee/ft/kinds/ftMario/ftmariospecial{name}.c' for name in ('n', 's', 'hi', 'lw')),
+         'src/melee/ft/kinds/ftDrMario/ftdrmarioappeals.c'),
+        # ftdrmario.c's motion table, OnLoad, OnDeath and attribute callbacks are
+        # extracted by the shared fighter build; these are its other kind hooks
+        # and the taunt's Megavitamin helpers.
+        (('src/melee/ft/kinds/ftDrMario/ftdrmario.c',
+          ('ftDr_Init_OnItemPickup', 'ftDr_Init_OnItemInvisible', 'ftDr_Init_OnItemVisible',
+           'ftDr_Init_OnItemDrop', 'ftDr_Init_OnKnockbackEnter', 'ftDr_Init_OnKnockbackExit',
+           'ftDr_Init_801497CC', 'ftDr_Init_80149540', 'ftDr_Init_80149844',
+           'ftDr_Init_801498A0', 'ftDr_Init_801498EC', 'ftDr_Init_80149910')),),
+        (('src/melee/ft/kinds/ftMario/ftmario.c',
+          ('ftMr_Init_OnLoadForDrMario', 'ftMr_Init_LoadSpecialAttrs')),),
+        # Mario and Dr. Mario share the Mario effect bank (efAsync_DatEntries).
+        'EfMrData.dat', 'BTTFXMR1', 1, 'effMarioDataTable', True, (), (), 4,
+        (ArticleDefinition('megavitamin', 1, 'It_Kind_DrMario_Vitamin',
+                           'src/melee/it/kinds/itdrmariopill.c', 'Dr Mario pill',
+                           'generic', 'native_generic_spawn', 'native_generic_animation', 'full'),
+         ArticleDefinition('sheet', 3, 'It_Kind_DrMario_Sheet', 'src/melee/it/kinds/itmariocape.c', 'Dr Mario cape',
+                           'generic', 'native_generic_spawn', 'native_generic_animation', 'full'))),
 }
 COURSES = {
     'pichu-targets': CourseDefinition('pichu-targets', 56, 49, 'GrTPc.dat',
@@ -157,6 +183,8 @@ COURSES = {
         'src/melee/gr/grtmario.c', 'grTMr_StageData'),
     'pikachu-targets': CourseDefinition('pikachu-targets', 57, 50, 'GrTPk.dat',
         'src/melee/gr/grtpikachu.c', 'grTPk_StageData'),
+    'dr-mario-targets': CourseDefinition('dr-mario-targets', 44, 37, 'GrTDr.dat',
+        'src/melee/gr/grtdrmario.c', 'grTDr_StageData'),
 }
 
 

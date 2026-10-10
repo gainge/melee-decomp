@@ -55,6 +55,33 @@ def solve_clock(table, profile, tick_offset):
     raise ValueError(f"No clock found for {profile['name']} with tick offset {tick_offset}")
 
 
+def selection(table, clock, offsets):
+    """Characters `clock` selects across the given startup tick offsets."""
+    cal = table['calibration']
+    names = {p['icon_index']: name for name, p in table['profiles'].items()}
+    delta = clock - cal['recording_start_time']
+    return {names.get(icon_for_seed((cal['rng_initial'] + delta * cal['clock_step'] + offset) % MOD))
+            for offset in offsets}
+
+
+# The startup offset depends on the enabled Gecko codes, whose handler runs in
+# emulated time: with four codes beyond Boot to Break the Targets, playback of
+# marth_boot.dtm read back 261 (nine trials); with that code alone, as the
+# capture runners use it, the seed is the table's (offset 0), and dr-mario20_20
+# (clock 1790713926) selects Roy. A usable clock selects one character for
+# every offset in that range.
+ROBUST_OFFSETS = range(TEMPLATE_TICK_OFFSET, DEFAULT_TICK_OFFSET + 1)
+
+
+def robust_clock(table, profile):
+    """First clock that selects profile for every offset in ROBUST_OFFSETS."""
+    start = table['calibration']['recording_start_time']
+    for delta in range(MAX_SEARCH_SECONDS):
+        if selection(table, start + delta, ROBUST_OFFSETS) == {profile['name']}:
+            return start + delta
+    raise ValueError(f"No offset-insensitive clock found for {profile['name']}")
+
+
 def inject(data, clock):
     if len(data) < 256 or data[:4] != b'DTM\x1a':
         raise ValueError('Not a DTM file')
@@ -71,19 +98,24 @@ def main():
     parser.add_argument('--character', required=True, choices=sorted(known))
     parser.add_argument('--output', type=Path,
                         help=f'Output path (default: {OUTPUT_NAME} beside the input, overwritten each run)')
-    parser.add_argument('--tick-offset', type=int, default=DEFAULT_TICK_OFFSET,
-                        help='Startup ticks added to the boot seed relative to the table; '
-                             f'{TEMPLATE_TICK_OFFSET} for mario_random_css.dtm, measured on marth_boot.dtm '
-                             f'by seed readback (default {DEFAULT_TICK_OFFSET})')
+    parser.add_argument('--tick-offset', type=int,
+                        help='Solve for one startup tick offset instead of every offset in '
+                             f'{ROBUST_OFFSETS.start}..{ROBUST_OFFSETS.stop - 1}; '
+                             f'{TEMPLATE_TICK_OFFSET} for mario_random_css.dtm, {DEFAULT_TICK_OFFSET} '
+                             'measured on marth_boot.dtm by seed readback')
     args = parser.parse_args()
     output = args.output or args.dtm.with_name(OUTPUT_NAME)
     try:
         if output.resolve() == args.dtm.resolve():
             raise ValueError('Output must differ from the input')
         data = args.dtm.read_bytes()
-        clock = (known[args.character]['recording_start_time']
-                 if args.tick_offset == TEMPLATE_TICK_OFFSET
-                 else solve_clock(table, known[args.character], args.tick_offset))
+        profile = known[args.character]
+        if args.tick_offset is None:
+            clock = robust_clock(table, profile)
+        elif args.tick_offset == TEMPLATE_TICK_OFFSET:
+            clock = profile['recording_start_time']
+        else:
+            clock = solve_clock(table, profile, args.tick_offset)
         old = struct.unpack_from('<Q', data, CLOCK_OFFSET)[0] if len(data) >= 137 else None
         output.write_bytes(inject(data, clock))
     except (OSError, ValueError) as error:

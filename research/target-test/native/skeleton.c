@@ -1116,7 +1116,11 @@ int main(int argc, char** argv)
                         unsigned source = read_u32(&p, extension_end);
                         HSD_Joint* desc = &stage_spawn_desc[i];
                         desc->flags = read_u32(&p, extension_end);
-                        if ((!geometry_only&&source != (i ? 71484u : 71100u)) || desc->flags)
+                        /* The original HSD_JObjMakeMatrix honours classical
+                         * scaling; with the unit scales required below it
+                         * leaves the spawn translation unchanged. */
+                        if ((!geometry_only&&source != (i ? 71484u : 71100u)) ||
+                            desc->flags & ~JOBJ_CLASSICAL_SCALE)
                             native_fail("unsupported fighter spawn JObj ancestor");
                         desc->rotation.x = read_float(&p, extension_end);
                         desc->rotation.y = read_float(&p, extension_end);
