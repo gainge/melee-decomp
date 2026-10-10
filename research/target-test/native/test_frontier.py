@@ -265,10 +265,13 @@ class ReachabilityTests(unittest.TestCase):
                 self.assertEqual({r['disposition'] for r in result.values()},
                                  {'unreachable_requires_opponent', 'unreachable_requires_item', 'excluded_by_decision'})
                 decided = [r for r in result.values() if r['disposition'] == 'excluded_by_decision']
-                self.assertTrue(all(r['decided_by'] == 'user' and r['date'] == '2026-10-03' and r['open_question']
-                                    for r in decided))
+                self.assertTrue(all(r['decided_by'] == 'user' and r['date'] in ('2026-10-03', '2026-10-10')
+                                    and r['open_question'] for r in decided))
+                # Respawn (12, 13), lipstick swing, mushrooms, common taunt (264, 265) and kind taunts.
+                kind_taunts = {'mario': [341, 342], 'dr-mario': [341, 342], 'falco': list(range(370, 376))}
                 self.assertEqual(sorted(s for s, r in result.items() if r['disposition'] == 'excluded_by_decision'),
-                                 list(range(120, 144)) + list(range(314, 322)))
+                                 [12, 13] + list(range(120, 144)) + [264, 265] + list(range(314, 322))
+                                 + kind_taunts.get(name, []))
                 # Pickup, carry, throw and Peach's parasol paths stay open for fighter articles.
                 for open_state in (92, 93, 94, 104, 144, 174, 333, 156):
                     self.assertNotIn(open_state, result)

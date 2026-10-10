@@ -36,12 +36,15 @@ So the bias throughout is:
 **Scope.** In scope is unpaused human fighter gameplay and physics: input, action
 and animation timing, movement, collision, targets, counts, completion/failure
 and timing, plus supported fighter articles. Out of scope: pause, CPU AI, general
-items, taunts, rumble, the HUD and display or audio output. Taunts are excluded
-wholesale: only their input checks stay original (`build_skeleton.TAUNT_INPUTS`),
-their entries are explicit traps, and taunt states are `excluded_by_decision` in
-`coverage/state-reachability.json`. Never register a fighter's taunt unit. Auxiliary code stays only when
-it affects gameplay state, timing or shared RNG. Read the Scope and HUD boundary
-sections of `native-plan.md` before deciding that something is display-only.
+items, taunts, d-pad input, respawn, rumble, the HUD and display or audio output.
+A run is one stock from spawn to a score or a failure; death and the failure outcome
+are core, rebirth states are `excluded_by_decision`. Recordings never press the
+d-pad. Taunts are excluded wholesale: only their input checks stay original
+(`build_skeleton.TAUNT_INPUTS`), their entries are explicit traps, and taunt states
+are `excluded_by_decision` in `coverage/state-reachability.json`. Never register a
+fighter's taunt unit. Auxiliary code stays only when it affects gameplay state,
+timing or shared RNG. Read the Scope and HUD boundary sections of `native-plan.md`
+before deciding that something is display-only.
 
 A fighter is done when:
 - every recording matches through its endpoint;

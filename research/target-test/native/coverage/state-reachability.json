@@ -895,6 +895,25 @@
    ]
   },
   {
+   "family": "respawn",
+   "table": "ftData_MotionStateList",
+   "states": [
+    [
+     12,
+     "ftCo_MS_Rebirth"
+    ],
+    [
+     13,
+     "ftCo_MS_RebirthWait"
+    ]
+   ],
+   "disposition": "excluded_by_decision",
+   "decided_by": "user",
+   "date": "2026-10-10",
+   "reason": "A run is one stock from spawn to a score or a failure (native-plan.md#scope); respawn is out of scope. Death and the failure outcome stay core.",
+   "open_question": "None for gameplay: Target Test gives one stock, so a KO sets the failure outcome and ends the run before rebirth (frame-contract.md natural failure)."
+  },
+  {
    "family": "common taunt",
    "table": "ftData_MotionStateList",
    "states": [

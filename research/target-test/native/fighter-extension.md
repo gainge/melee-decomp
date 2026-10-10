@@ -97,7 +97,8 @@ at the next word another pointer targets. MWCC `bool` is an int, so a decomp
 `bool` local that carries a count or damage needs widening on the host. Decomp
 stack-padding reads through a null GObj (`GET_FIGHTER(0);`) are removed from every
 whole unit. Taunts are excluded wholesale: only their input checks are original,
-and their entries are explicit traps.
+and their entries are explicit traps. Recordings never press the d-pad, and none
+extends past the run's single death or completion; respawn is out of scope.
 
 ## 4. Close the fighter
 

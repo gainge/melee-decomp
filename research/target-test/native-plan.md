@@ -29,10 +29,21 @@ The MVP is **unpaused human fighter gameplay and game physics**.
   bonus-stat output fidelity. Pausing adds no benefit to the input-search
   objective; rumble is controller feedback with no in-game effect; the HUD is a
   display-only feature (see [HUD boundary](#hud-boundary)).
-- **Taunts (`Appeal*`) are excluded wholesale.** A taunt is virtually never
-  part of an optimal run, and no long-term need is expected. Only the taunt
-  input checks stay original (`build_skeleton.TAUNT_INPUTS`): they run on every
-  idle tick and gate the transitions after them. The common entry
+- **A run is one stock, from spawn to a score or a failure.** The runner models a
+  single self-contained run: the fighter spawns, and the run ends at its terminal
+  tick, either completion (a score) or failure. Death and the failure outcome are
+  core: the KO, the stock loss and the outcome timing must match. Respawn is out of
+  scope; Target Test gives one stock, so a KO ends the run before rebirth. Rebirth
+  states (`ftCo_MS_Rebirth`, `ftCo_MS_RebirthWait`) are `excluded_by_decision`, and
+  nothing past the terminal tick is compared or built toward.
+- **D-pad input is outside the runner's input domain.** Recordings and search
+  branches do not press the d-pad. Its only human gameplay use is taunting (d-pad
+  up; Fox/Falco's Arwing taunt on d-pad down, gated to Corneria/Venom); original
+  input conditioning still runs, so the d-pad press counters in `Fighter.input`
+  stay original and compared.
+- **Taunts (`Appeal*`) are excluded wholesale.** A taunt is never part of a useful
+  run. Only the taunt input checks stay original (`build_skeleton.TAUNT_INPUTS`):
+  they run on every idle tick and gate the transitions after them. The common entry
   (`ftCo_800DEA28`) and the Fox/Falco Arwing entry (`ftFx_AppealS_Enter`) are
   explicit traps, so a recording that taunts stops there rather than diverging
   silently. Taunt states, kind-specific taunt units (`ftCo_AppealS.c`,
@@ -46,7 +57,8 @@ The MVP is **unpaused human fighter gameplay and game physics**.
   expand the scope; excluded features must not become milestones or acceptance
   criteria.
 
-Scope was authorized 2026-09-27 and refined 2026-10-01 and 2026-10-10 (taunts).
+Scope was authorized 2026-09-27 and refined 2026-10-01 (HUD) and 2026-10-10 (taunts,
+d-pad input, single-run boundary).
 
 ### HUD boundary
 
