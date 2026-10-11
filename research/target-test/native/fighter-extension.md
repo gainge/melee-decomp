@@ -7,7 +7,7 @@ bulk, then let full-reference comparison find what is wrong
 the [native README](README.md); the iteration commands are in the
 [divergence loop](divergence-loop.md).
 
-Registered today: Pichu, Mario, Pikachu, Dr. Mario, Fox, Falco, Luigi, Bowser, Peach, Yoshi, Donkey Kong, Captain Falcon and Ganondorf, each on its own Target
+Registered today: Pichu, Mario, Pikachu, Dr. Mario, Fox, Falco, Luigi, Bowser, Peach, Yoshi, Donkey Kong, Captain Falcon, Ganondorf and Ness, each on its own Target
 Test course, costume 0, controller port 0. Family members (Pikachu and Pichu, Mario
 and Dr. Mario, Fox and Falco, Ganondorf with Captain Falcon's) list their
 shared units, extractions, builders and article item units in each registration;
@@ -153,6 +153,13 @@ Blaster callbacks in `ftfox.c`, which Falco's Blaster calls) is listed as an
 extraction by every member; otherwise it links as a trap for the one whose main
 unit is not extracted. Motion-row flag words carry bone-dynamics bits beside
 the kind: b4 (per-motion trees, Peach's idles) and b3 (none, Fox's Wait2).
+Ness showed that ftData slot 10 is a SquatWait choice table (a shared RNG
+draw), that an article's attributes can hold archive joints whose identity is
+gameplay (the Yo-Yo's; the generic converter maps such structs field by field
+from the 32-bit guest layout), and that an article's item unit can call into
+another fighter's item unit (the Yo-Yo's string runs on Link's hookshot
+ItemLink chains, extracted as a closed helper set). The preflight now
+reports both the SquatWait choices and such article calls.
 
 ## 4. Close the fighter
 

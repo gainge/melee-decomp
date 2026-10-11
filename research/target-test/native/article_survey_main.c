@@ -1,6 +1,7 @@
 /* Convert every article of one fighter archive with the simulator's generic
  * article converter (article_generic.c). Each stdin line names one article:
- * OFFSET STATES SPECIAL_SIZE FLOAT_COUNT FLOAT_OFFSETS...; a failure is
+ * OFFSET STATES SPECIAL_SIZE FLOAT_COUNT FLOAT_OFFSETS... HOST_SIZE MOVE_COUNT
+ * (HOST GUEST CODE)...; a failure is
  * attributed to its article and the next one continues. Writes one JSON
  * object. */
 #include <setjmp.h>
@@ -36,8 +37,18 @@ int main(int argc, char** argv)
             if (scanf("%u", &value) != 1) { fputs("truncated float words\n", stderr); return 2; }
             floats[i] = (uint16_t) value;
         }
+        static NativeAttributeMove moves[256];
+        unsigned host_size, move_count;
+        if (scanf("%u %u", &host_size, &move_count) != 2 || move_count > 256) {
+            fputs("truncated attribute moves\n", stderr); return 2;
+        }
+        for (unsigned i = 0; i < move_count; ++i) {
+            unsigned host, guest, code;
+            if (scanf("%u %u %u", &host, &guest, &code) != 3) { fputs("truncated attribute moves\n", stderr); return 2; }
+            moves[i] = (NativeAttributeMove) {(uint16_t) host, (uint16_t) guest, (uint16_t) code};
+        }
         /* Sub-word fields change no conversion outcome. */
-        NativeGenericLayout layout = {states, special, floats, count, NULL, 0};
+        NativeGenericLayout layout = {states, special, floats, count, NULL, 0, moves, move_count, host_size};
         Article* article = NULL;
         failure = NULL;
         if (!setjmp(recover))

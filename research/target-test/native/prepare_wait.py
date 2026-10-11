@@ -319,10 +319,30 @@ def convert_wait(root, fighter='pichu', *, integrated_stage=False):
                 raise ValueError('unsupported non-pointer fighter ftData root field')
             character_targets.append(0)
     # Slot 9 is the Wait choice table, null for some fighters (see above);
-    # slot 18 is the article table, null for a fighter without articles.
-    expected = ((1 << 24) - 1) ^ (1 << 10)
+    # slot 10 is the SquatWait choice table (Ness, Kirby, Jigglypuff), decoded
+    # by scene_plco.c; slot 18 is the article table, null for a fighter
+    # without articles.
+    expected = (1 << 24) - 1
     if table is None:
         expected ^= 1 << 9
+    if root_offset + 0x28 not in character.relocations:
+        if character.read(root_offset + 0x28, 'I') != (0,):
+            raise ValueError('unrelocated fighter SquatWait choice slot is not null')
+        expected ^= 1 << 10
+    else:
+        squat = character.pointer(root_offset + 0x28)
+        rows = []
+        for index in range(16):
+            anim_id, weight = character.read(squat + index * 8, 'ii')
+            if anim_id == -1:
+                break
+            if not 0 <= anim_id < motion_count or not 0 < weight <= 100:
+                raise ValueError('unsupported fighter SquatWait choice')
+            rows.append(weight)
+        else:
+            raise ValueError('SquatWait choice table has no bounded terminator')
+        if not rows or sum(rows) != 100:
+            raise ValueError('invalid fighter SquatWait choice weights')
     if not FIGHTER_RUNTIME[fighter].article_slots:
         expected ^= 1 << 18
     if character_relocations != expected:

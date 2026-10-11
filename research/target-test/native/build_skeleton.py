@@ -292,8 +292,10 @@ def main():
                    'extern CmSubject* cm_804D6458;\n'
                    'extern CmSubject* cm_804D6460;\n'
                    'extern CmSubject* cm_804D6468;\n')
+        # Items with a camera box (PK Thunder) take a subject from the same
+        # pool and return it on destruction.
         for name in ('Camera_80028F5C', 'Camera_80029020',
-                     'Camera_80029044'):
+                     'Camera_80029044', 'Camera_800290D4'):
             body, line = definition(camera_text, name)
             if name == 'Camera_80029020':
                 body = body.replace('CmSubject* Camera_80029020(',
@@ -683,7 +685,7 @@ def main():
     with scene_stage.open('a') as file:
         for source, name in [('src/melee/gr/ground.c', 'Ground_801C2D24'),
                              ('src/melee/gr/stage.c', 'Stage_80224E64'),
-                             *[('src/melee/gr/stage.c',n) for n in ('Stage_802251E8','Stage_8022524C','Stage_80225298')]]:
+                             *[('src/melee/gr/stage.c',n) for n in ('Stage_80225194','Stage_802251E8','Stage_8022524C','Stage_80225298')]]:
             body, line = definition((ROOT / source).read_text(), name)
             file.write(f'#line {line} "{source}"\n{body}\n')
     scene_course = out / 'scene_course.c'
@@ -742,7 +744,7 @@ def main():
          'Ground_801C34AC','Ground_GetStageGObj','Ground_GetYakumonoParam',
          'Ground_801C1CD0','Ground_801C1D38','Ground_801C2BBC','Ground_801C2BD4',
          'Ground_801C3128','Ground_801C3214','Ground_InitMapColl','Ground_UpdateMapColl',
-         'Ground_801C39C0','Ground_801C3BB4','Ground_801C4210','Ground_801C42AC','Ground_801C4338')]
+         'Ground_801C39C0','Ground_801C3BB4','Ground_801C3FA4','Ground_801C4210','Ground_801C42AC','Ground_801C4338')]
     course_extract += [('src/melee/gr/grmaterial.c', n) for n in
                        ('grMaterial_801C8B68','grMaterial_801C95C4')]
     course_extract += [('src/melee/gr/granime.c','grAnime_801C8138'),

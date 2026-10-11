@@ -40,19 +40,19 @@ KINDS = SRC / 'melee/ft/kinds'
 PROFILES = ROOT / 'research/target-test/experiments/random-css-boot-profiles-qualified-v1.json'
 ASSETS = ROOT / 'research/target-test/local/extracted/files'
 LOCAL = ROOT / 'research/target-test/local'
-# ftData root slots the registered fighters leave null (index 10). Any other null
-# slot is a layout the converters have not necessarily seen; a present slot 10
-# fails prepare_wait.py's relocation-set check. The converters accept a null Wait
-# choice table (9) and, for a fighter registered with no article slots, a null
+# ftData root slots that may be null. Any other null slot is a layout the
+# converters have not necessarily seen. The converters accept a null Wait choice
+# table (9), a null SquatWait choice table (10, present for Ness, Kirby and
+# Jigglypuff) and, for a fighter registered with no article slots, a null
 # article table (18).
-EXPECTED_NULL_SLOTS = {10}
-OPTIONAL_NULL_SLOTS = {9, 18}
+EXPECTED_NULL_SLOTS = set()
+OPTIONAL_NULL_SLOTS = {9, 10, 18}
 # Kinds that run beside or instead of this one (fighters.md): Popo's partner
 # Nana and Zelda's transformation into Sheik. Their kind branches matter too.
 PARTNER_KINDS = {'Ft_Kind_Popo': ('Ft_Kind_Nana',), 'Ft_Kind_Zelda': ('Ft_Kind_Seak',)}
 ROOT_SLOT_MEANING = {0: 'common attributes', 2: 'character parts descriptor (x8)',
                      3: 'motion table (xC)', 4: 'blend table (x10)',
-                     9: 'Wait choice table (x24, ftCo_8008A7A8)', 10: 'unused',
+                     9: 'Wait choice table (x24, ftCo_8008A7A8)', 10: 'SquatWait choice table (x28, ftCo_SquatWait_Anim)',
                      17: 'hurtbox descriptor', 18: 'article table (x48)',
                      21: 'effect bone table (x54)'}
 
@@ -318,7 +318,17 @@ def asset_report(datfile, dataname):
     if archive.size > 0x80000:
         limits.append(f'{datfile} data is {archive.size} bytes (package.h NATIVE_FIGHTER_ARCHIVE_MAX 0x80000)')
     if 10 not in nulls:
-        limits.append('ftData slot 10 is present (prepare_wait.py relocation-set check expects it null)')
+        squat = archive.pointer(root + 0x28)
+        rows = []
+        for index in range(16):
+            anim_id, weight = archive.read(squat + 8 * index, 'ii')
+            rows.append((anim_id, weight))
+            if anim_id == -1:
+                break
+        report['squat_wait_choices'] = rows
+        if rows[-1][0] != -1 or sum(w for _, w in rows[:-1]) != 100:
+            limits.append('SquatWait choice table is unterminated within 16 rows or its weights '
+                          'do not sum to 100 (scene_plco.c fighter_squat_choices)')
     dynamics = archive.pointer(root + 0x2C)
     chains, = archive.read(dynamics, 'I')
     report['dynamics_chains'] = chains
@@ -466,6 +476,33 @@ def known_blockers(kind, kind_name, tables, defs, own_dir):
     return blockers
 
 
+def article_item_calls(onload_body, defs):
+    """Item units of the articles OnLoad registers by kind name, and the
+    functions they call in other kind-specific item units (Ness's Yo-Yo runs
+    its string on the ItemLink chains in Link's itlinkhookshot.c). Article
+    kinds that come from special attributes (Fox's) are not named here."""
+    from test_article_survey import item_sources
+    from build_projectile import _item_kinds
+    kinds = _item_kinds(ROOT)
+    sources = item_sources()
+    units = sorted({str(sources[kinds[name]].relative_to(ROOT))
+                    for name in set(re.findall(r'\b(It_Kind_\w+)', onload_body))
+                    if name in kinds and kinds[name] in sources})
+    calls = {}
+    for unit in units:
+        text = strip_comments((ROOT / unit).read_text(errors='replace'))
+        for name in set(re.findall(r'\b(it\w+)\s*\(', text)):
+            where = defs.get(name)
+            if where and '/it/kinds/' in where and where not in units:
+                calls.setdefault(where, set()).add(name)
+    whole = set(whole_units.UNITS)
+    extracted = {(path, name) for runtime in FIGHTER_RUNTIME.values()
+                 for path, names in runtime.extractions + runtime.init_helpers for name in names}
+    return units, {unit: dict(functions=sorted(names), compiled_whole=unit in whole,
+                              missing=sorted(n for n in names if unit not in whole and (unit, n) not in extracted))
+                   for unit, names in sorted(calls.items())}
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__.split('\n\n')[0])
     parser.add_argument('--fighter', required=True, help='random-CSS profile key, e.g. pikachu, dr-mario')
@@ -535,6 +572,10 @@ def main():
         names = own_functions & set(re.findall(r'\b(ft[A-Z][a-z]\w*_\w+)\b', path.read_text(errors='replace')))
         if names:
             used_by[rel] = sorted(names)
+    onload = hooks.get('ftData_OnLoad', {})
+    onload_body = function_body((ROOT / onload['source']).read_text(errors='replace'),
+                                onload['function']) if onload.get('source') else ''
+    article_units, article_calls = article_item_calls(onload_body, defs)
     owners = registered_sources()
     units = sorted(set(own_units) | set(family_units))
     unit_report = [dict(unit=u, role='own' if u in own_units else 'family/dispatched',
@@ -553,6 +594,8 @@ def main():
         units=unit_report,
         cross_kind_calls={k: sorted(v) for k, v in cross_calls.items()},
         used_by_other_fighters=used_by,
+        article_item_units=article_units,
+        article_cross_unit_calls=article_calls,
         known_blockers=known_blockers(kind, kind_name, tables, defs, own_dir),
         kind_hooks=hooks,
         null_kind_tables=sorted(t for t, e in tables.items() if e == 'NULL'),
@@ -591,6 +634,16 @@ def main():
         print('calls into other fighters\' units:')
         for unit, names in report['cross_kind_calls'].items():
             print(f"  {unit}: {', '.join(names[:6])}{' ...' if len(names) > 6 else ''}")
+    for unit, row in article_calls.items():
+        names = row['functions']
+        if row['compiled_whole']:
+            status = 'compiled whole'
+        elif not row['missing']:
+            status = 'extracted by a registered fighter'
+        else:
+            status = f"{len(row['missing'])} not compiled: compile or extract, hazards.md §9"
+        print(f"article item units call into {unit} ({status}): "
+              f"{', '.join(names[:6])}{' ...' if len(names) > 6 else ''}")
     if used_by:
         print('used by other fighters\' units:')
         for unit, names in used_by.items():
@@ -602,7 +655,7 @@ def main():
         print(f"assets: {a['error']}")
     else:
         print(f"assets: null root slots {a['null_root_slots']}; unexpected {a['unexpected_null_slots'] or 'none'}; "
-              f"wait choices {a.get('wait_choices', 'null table')}; visibility {a['visibility']}; "
+              f"wait choices {a.get('wait_choices', 'null table')}; squat choices {a.get('squat_wait_choices', 'null table')}; visibility {a['visibility']}; "
               f"costume texture anims {a['costume_texture_anims']}, matanim {a.get('costume_matanim', 'unknown')}")
         for limit in a['exceeds_native_limits']:
             print(f"  exceeds native limit: {limit}")

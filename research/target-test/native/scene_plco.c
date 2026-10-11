@@ -111,7 +111,7 @@ static ftCo_DatAttrs fighter_attrs;
 /* Special attributes are host-endian copies of the archive's 32-bit words;
  * each fighter's original code reads them through its own struct type. */
 static _Alignas(16) uint8_t fighter_ext_attrs[0x400];
-static void* fighter_articles[8];
+static void* fighter_articles[NATIVE_ARTICLE_SLOTS_MAX];
 /* Original it_804D6D38 range: monster and character items before the Pokemon. */
 static Article* fighter_item_registry[It_PKind_Start - It_Kind_Kuriboh];
 Article** native_item_character_registry(void);
@@ -178,6 +178,8 @@ static int fighter_spawn_cpu_floor_index;
 static Vec3 fighter_spawn_cpu_floor_position;
 static uint32_t fighter_metal_offsets[140];
 static Fighter_WaitAnimData fighter_motion_rows[512];
+/* Bounded like the Wait choice table (skeleton.c WAIT_CHOICE_ROWS_MAX). */
+static WaitStruct fighter_squat_choices[16];
 static const uint8_t* motion_archive_body;
 static uint32_t motion_archive_size;
 static bool motion_archive_ready;
@@ -1548,10 +1550,10 @@ void native_scene_character_prepare(const uint8_t* body, uint32_t size,
                                     const uint32_t targets[24])
 {
     if (!body || !targets || size<96 || size>NATIVE_FIGHTER_ARCHIVE_MAX || public_offset>size-96 ||
-        (relocation_mask | (1u << 9) | (1u << 18)) != (((1u << 24) - 1u) ^ (1u << 10)))
+        (relocation_mask | (1u << 9) | (1u << 10) | (1u << 18)) != ((1u << 24) - 1u))
         native_fail("invalid fighter root bounds");
-    /* Slots 9 (Wait choices) and 18 (articles) may be null; each is checked
-     * against its typed counterpart below. */
+    /* Slots 9 (Wait choices), 10 (SquatWait choices) and 18 (articles) may be
+     * null; each is checked against its typed counterpart below. */
     character_body_size=size;
     character_body=body;
     for (unsigned i = 0; i < 24; ++i) {
@@ -1612,6 +1614,29 @@ void native_scene_character_prepare(const uint8_t* body, uint32_t size,
             if(choices[i].u.i.x==-1)break;
         }
         fighter_data.x24 = choices;
+    }
+    /* SquatWait's choice table (ftCo_SquatWait_Anim -> ftCo_8008A7A8, Ness,
+     * Kirby, Jigglypuff) has the Wait table's row shape; null repeats the
+     * current motion. The weights feed an HSD_Randi(100) draw. */
+    fighter_data.x28 = NULL;
+    if (relocation_mask & (1u << 10)) {
+        unsigned total = 0, rows = 0;
+        for (;; ++rows) {
+            if (rows >= sizeof(fighter_squat_choices) / sizeof(*fighter_squat_choices) ||
+                targets[10] > size - (rows + 1) * 8)
+                native_fail("invalid SquatWait choice terminator");
+            s32 id = (s32) read_be32(body + targets[10] + rows * 8);
+            s32 weight = (s32) read_be32(body + targets[10] + rows * 8 + 4);
+            fighter_squat_choices[rows].u.i.x = id;
+            fighter_squat_choices[rows].u.i.y = weight;
+            if (id == -1) break;
+            if (id < 0 || id >= (s32) ftData_Table_Unk0[native_setup.fighter].count ||
+                weight <= 0 || weight > 100)
+                native_fail("invalid SquatWait choice entry");
+            total += (unsigned) weight;
+        }
+        if (rows < 1 || total != 100) native_fail("invalid SquatWait choice weights");
+        fighter_data.x28 = fighter_squat_choices;
     }
     fighter_data.x40 = &fighter_pickup;
     fighter_data.x50 = &fighter_vec2;

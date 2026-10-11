@@ -1277,6 +1277,44 @@
      "note": "entry; asserts fp->item_gobj and selects the swing from itGetKind"
     }
    ]
+  },
+  {
+   "family": "Ness PSI Magnet absorbing a projectile",
+   "table": "ftNs_Init_MotionStateTable",
+   "states": [
+    [
+     369,
+     "ftNs_MS_SpecialLwHit"
+    ],
+    [
+     374,
+     "ftNs_MS_SpecialAirLwHit"
+    ]
+   ],
+   "disposition": "unreachable_requires_opponent",
+   "reason": "The Hit states are entered only from the OnAbsorb hook, which fighter.c's absorb resolution calls after an absorbable item hitbox meets the magnet's absorb capsule. ftColl_8007925C skips every item the fighter owns unless the item sets xDCD b5 (it_80275444), which no Ness article and no Target Test course item sets; Ness's course has no flippers and the targets carry no hitboxes. Only another player's projectiles (or general items outside the envelope) remain.",
+   "evidence": [
+    {
+     "path": "src/melee/ft/ftcoll.c",
+     "symbol": "ftColl_8007925C",
+     "note": "own items skipped unless xDCD_flag b5; absorb test against fp->absorb_hit"
+    },
+    {
+     "path": "src/melee/it/ithitbox.c",
+     "symbol": "it_80275444",
+     "note": "the only writer of xDCD_flag b5 = 1; called by capsule and shell items, not by any Ness article"
+    },
+    {
+     "path": "src/melee/ft/fighter.c",
+     "symbol": "ftData_OnAbsorb",
+     "note": "absorb resolution dispatches the kind's OnAbsorb hook"
+    },
+    {
+     "path": "src/melee/ft/kinds/ftNess/ftnessspeciallw.c",
+     "symbol": "ftNs_AbsorbThink_DecideAction",
+     "note": "OnAbsorb hook: heals and enters SpecialLwHit/SpecialAirLwHit"
+    }
+   ]
   }
  ]
 }

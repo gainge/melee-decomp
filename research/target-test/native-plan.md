@@ -186,6 +186,7 @@ As of 2026-10-11 (current floors are always in
 | `captain-falcon/captain-falcon13_63.dtm` | Captain Falcon | All 943 ticks, through course completion | — |
 | `ganondorf/ganondorf6_15.dtm` | Ganondorf | All 494 ticks, through course completion | — |
 | `fox/fox11_18.dtm` | Fox | All 796 ticks, through course completion | — |
+| `ness/ness25_00.dtm` | Ness | All 1625 ticks, through course completion | — |
 
 Foundation in place:
 
@@ -193,17 +194,18 @@ Foundation in place:
   per-tick facing, ground/air, percent, hitlag, jump and fast-fall fields),
   streaming first-divergence comparison and targeted diagnostics.
 - Shared fighter/course backend with kind dispatch through the original `ftdata.c`
-  tables; Pichu, Mario, Pikachu, Dr. Mario, Fox, Falco, Luigi, Bowser, Peach, Yoshi, Donkey Kong, Captain Falcon and Ganondorf registered. Course
+  tables; Pichu, Mario, Pikachu, Dr. Mario, Fox, Falco, Luigi, Bowser, Peach, Yoshi, Donkey Kong, Captain Falcon, Ganondorf and Ness registered. Course
   flippers and the general items Peach can pull convert from ItCo.dat's common item
   table with the generic article converter and run their whole item units.
 - Whole-unit compilation of the command interpreter, map and fighter collision,
   common fighter engine code, every common action unit in Pichu's motion table, the
   player, vector, collision-library, crowd, joint-helper and item-accessor units, and
-  the Pikachu/Pichu, Mario, Fox/Falco, Luigi, Bowser, Peach, Yoshi, Donkey Kong and Captain Falcon/Ganondorf specials, with
+  the Pikachu/Pichu, Mario, Fox/Falco, Luigi, Bowser, Peach, Yoshi, Donkey Kong, Captain Falcon/Ganondorf and Ness specials
+  (with Ness's bat and Yo-Yo smashes and the shared ItemLink chain helpers), with
   generic action-script, colour-script and effect decoding validated across all 33
   fighter archives. Every registered article converts generically from the original
   `Article` structs, with item scripts run by the whole `itanimlist.c` unit. Of the 83
-  articles the cast's `OnLoad` callbacks register, 54 convert (`test_article_survey.py`).
+  articles the cast's `OnLoad` callbacks register, 68 convert (`test_article_survey.py`).
 - Host header overrides as data (`build_host_headers.py`): asserted text edits and
   big-endian bit-field reversals, checked against the original layouts by
   `test_host_headers.py`. Motion-table constants reach the attack flags
@@ -465,6 +467,40 @@ preserve the bounded acceptance evidence of the foundation work.
    neutral, forward and back aerials, shield, grab, dodges, ledge, a damaging
    surface, a death). The Reflector's hit states need a projectile, which no
    solo course supplies.
+   Ness has no family units: his port was registration, his seven special and
+   smash units and eleven articles. His data and course broke assumptions the
+   earlier fighters held:
+   - ftData slot 10 is his SquatWait choice table (SquatWait1/2 at 50:50; also
+     Kirby's and Jigglypuff's), so SquatWait draws shared RNG for him;
+     `scene_plco.c` decodes it into typed rows;
+   - the Yo-Yo's special attributes hold archive joints and a material
+     animation tree, and the Yo-Yo joint's identity drives the smash hitbox
+     position, so the generic converter maps attribute structs that hold
+     pointers field by field (guest layout from clang's 32-bit PowerPC
+     target, `attribute_layout.relocated_layout`), converting joints and
+     dropping display-only trees;
+   - the Yo-Yo's string runs on ItemLink chains in Link's hookshot unit
+     (`itlinkhookshot.c`, also Sheik's chain); its ten chain helpers are a
+     closed extraction (`definitions.ITEM_LINK_HELPERS`), because the whole
+     unit's hookshot-only functions inline them and fail the numeric audit;
+   - a one-row ItemStateTable may elide its braces (the PK Fire pillar), and
+     an item logic row may name only a state table (the PK Thunder trails);
+   - his article table has 11 slots (`NATIVE_ARTICLE_SLOTS_MAX`);
+   - his course's map object 2 lists a render joint depth (`x2C`/`x30`) that
+     `Ground_GetStageGObj` walks; `course.c` decodes it;
+   - the PK Thunder ball reads the stage kind and owns a camera subject, so
+     `Stage_80225194` and `Camera_800290D4` are original code.
+   The recording matches through course completion and reaches 25 states,
+   including grounded and aerial PK Fire, the aerial PK Thunder (completing
+   during its hold) and a ceiling stop. His spawn sits in an enclosed dip, so
+   from a cold start the up smash's Yo-Yo is always over a slope (no charge)
+   and PK Thunder meets terrain before it can be steered into him; record the
+   unreached moveset (PK Flash on the ground and in the air, grounded PK
+   Thunder, PK Thunder 2 into open air and a wall, PSI Magnet on the ground
+   and in the air, the three smashes with charge, the rest of the jab, tilts,
+   dash attack, neutral and down aerials, shield, grab, dodges, ledge, a long
+   crouch, a death). PSI Magnet's hit states need an opponent's projectile, and
+   its turn states have no entry in the original.
    Next: the remaining clone pairs (Link/Young Link, Marth/Roy).
 4. **Bit-field union audit.** Find every union that pairs an integer with bit-field
    views where the integer comes from source constants, archive data or another

@@ -221,7 +221,15 @@ and run:
 It drives every special, attack, aerial, shield option and fall from a cold
 course start and reports each native stop. Fix every one before the first
 reference, in shared code where possible, then run it for every registered
-fighter: a shared fix often clears another fighter's unreached move. It runs in
+fighter: a shared fix often clears another fighter's unreached move.
+
+A state no branch reaches is not necessarily a port bug. Read its entry
+condition and check it against the course first: Ness's Yo-Yo charge needs
+level floor under the Yo-Yo, and his spawn dip slopes up on both sides. A
+temporary `fprintf` patch in `whole_units.PATCHES`, built with
+`BTT_NO_FMA_CONTRACTION=1` into a scratch directory, shows the values the
+condition reads; the replay harness treats any stderr as an error, so read
+them from the `CourseExecutionError`. Remove the patch afterwards. It runs in
 minutes, while a reference costs a capture and finds only what one recording
 reaches.
 

@@ -289,14 +289,34 @@ Layouts other fighters' data broke, now accepted generically:
   is the original DObj list (124 slots, `ftParts_80074194`; 32 for the metal
   list), not the largest count seen so far.
 
-**Preflight flag:** "unexpected null root slots" and "exceeds native limit".
-The preflight also prints the Wait choices and visibility groups. Limits it
-already knows to be exceeded:
-- ftData slot 10 present (Kirby, Ness, Jigglypuff), against `prepare_wait.py`'s
-  relocation-set check.
+- ftData slot 10, the SquatWait choice table (Ness, Kirby, Jigglypuff;
+  `ftCo_SquatWait_Anim` passes it to `ftCo_8008A7A8`): the Wait table's row
+  shape, so SquatWait draws `HSD_Randi(100)` for these fighters when its
+  motion ends. `scene_plco.c` decodes it into typed rows (the host
+  `WaitStruct` holds a pointer union); a null slot repeats the motion.
+- Article special attributes that hold archive pointers (the Yo-Yo's string
+  and Yo-Yo joints and material animation tree, `itYoyoAttributes`): the host
+  layout moves every later field. `attribute_layout.relocated_layout` lays the
+  struct out for the host and for clang's `powerpc-unknown-eabi` target and
+  emits field moves; `article_generic.c` converts joint trees (their identity
+  can be gameplay: the Yo-Yo joint selects the smash hitbox position) and
+  leaves display-only trees null (`POINTER_FIELDS`).
+- A one-row `ItemStateTable` whose row braces are elided (the PK Fire pillar):
+  `build_projectile.generic_layout` reads its first element as the anim id.
+  An `it_3F2F.c` logic row can name only its state table (the four PK Thunder
+  trails share `itnesspkthundertrail.c`); `test_article_survey.item_sources`
+  finds the owning unit by the array definition too.
+- Article tables longer than 8 slots (Ness has 11): `NATIVE_ARTICLE_SLOTS_MAX`,
+  checked per fighter by the generated rows.
+- A course map object render joint list (`UnkStageDat_x8_t` `x2C`/`x30`,
+  GrTNs.dat object 2): `Ground_GetStageGObj` marks those joints' DObj
+  materials (display), and `course.c` decodes the list so the original loop
+  runs.
 
-A null Wait choice table (slot 9) or article table (slot 18) is supported and
-not flagged. The asset line also prints the costume texture-animation count
+**Preflight flag:** "unexpected null root slots" and "exceeds native limit".
+The preflight also prints the Wait and SquatWait choices and visibility
+groups. A null Wait choice table (slot 9), SquatWait choice table (slot 10) or
+article table (slot 18) is supported and not flagged. The asset line also prints the costume texture-animation count
 and whether the default costume has a material animation tree; both are
 supported either way, and a count above five is flagged.
 
@@ -409,6 +429,26 @@ Estimate tables come from the pinned Dolphin executable: `frsqrte` at file offse
 `whole_units.PATCHES` with a reason. Place common engine units in the shared
 `UNITS` sections, not under one fighter. Extract single functions only where the
 unit cannot compile whole yet, and record why.
+
+An article's item unit can call into another fighter's item unit: Ness's
+Yo-Yo runs its string on the ItemLink chains in Link's hookshot unit
+(`itlinkhookshot.c`, which Sheik's chain also uses). Prefer compiling such a
+library unit whole in the shared `UNITS` section. Compiled whole, the
+hookshot unit failed the numeric audit in hookshot-only functions that MWCC
+inlined the chain helpers into, so the helpers the Yo-Yo calls are a closed
+extraction (`definitions.ITEM_LINK_HELPERS`) instead. That cannot collide with
+a later Link or Sheik port: compiling the unit whole removes extractions from
+it (`whole_units.py`). Run the numeric audit before choosing: a unit that
+compiles is not necessarily one that passes.
+
+Small scene services an article reaches for the first time (the PK Thunder
+ball's `Stage_80225194` stage-kind read and `Camera_800290D4` camera-subject
+release; the course's `Ground_801C3FA4`) show as "unsupported scene service".
+Add them to the matching extraction list in `build_skeleton.py` beside their
+siblings.
+
+**Preflight flag:** "article item units call into ...", from the item units of
+the articles the fighter's OnLoad registers by kind name.
 
 Bonus-statistic writers (`pl_8003*`/`pl_8004*` that only update the stale-move
 extension table or bonus flags read by `plbonus.c`) become documented no-ops in

@@ -1,0 +1,285 @@
+{
+ "schema": "btt.coverage.v1",
+ "setup": {
+  "fighter": "ness",
+  "course": "ness-target-test",
+  "costume": 0,
+  "origins": [
+   "ness-ness25-00-cold-origin-v2"
+  ],
+  "scope": "One full course clear (ness25_00, 1625 scene ticks, 25.00) matched through completion; the rest of the moveset runs natively (fighter-eager-port smoke.py) but has no Dolphin evidence."
+ },
+ "items": [
+  {
+   "id": "startup",
+   "title": "Ness initialization and asset decoding",
+   "implementation": "implemented",
+   "evidence": "matched_cases",
+   "sources": [
+    {
+     "path": "src/melee/ft/kinds/ftNess/ftness.c",
+     "symbol": "ftNs_Init_OnLoad"
+    },
+    {
+     "path": "src/melee/ft/kinds/ftNess/ftness.c",
+     "symbol": "ftNs_Init_LoadSpecialAttrs"
+    },
+    {
+     "path": "src/melee/ft/kinds/ftCommon/ftCo_SquatWait.c",
+     "symbol": "ftCo_SquatWait_Anim"
+    }
+   ],
+   "conditions": [
+    "Ness costume0, P1, normal Target Test course",
+    "Eleven articles in ftData slots 0..10 (PK Fire, PK Fire pillar, PK Flash, PK Thunder ball and four trails, PK Flash explosion, bat, Yo-Yo), as ftNs_Init_OnLoad registers them.",
+    "ftData slot 9 (Wait choices) is null and slot 10 (SquatWait choices: SquatWait1/SquatWait2 at 50:50) is present; scene_plco.c decodes slot 10, so SquatWait draws HSD_Randi(100) when its motion ends.",
+    "The Yo-Yo's special attributes hold the string and Yo-Yo joints and a material animation tree; the generic article converter maps them field by field (attribute_layout.relocated_layout) and drops the material tree as display data."
+   ],
+   "dependencies": [
+    "assets",
+    "scheduler"
+   ],
+   "cases": [
+    "ness-ness25-00"
+   ],
+   "limits": [
+    "OnDeath (article reference reset) runs natively but is unevidenced: the recording does not die.",
+    "The SquatWait choice draw runs natively (smoke crouch_long) but the recording never crouches long enough to reach it."
+   ],
+   "next": "Record a run that crouches for several seconds and one that ends in a death."
+  },
+  {
+   "id": "movement",
+   "title": "Ground and air movement, jumps, attacks and aerials",
+   "implementation": "implemented",
+   "evidence": "matched_cases",
+   "sources": [
+    {
+     "path": "src/melee/ft/kinds/ftCommon/ftCo_JumpAerial.c",
+     "symbol": "ftNs_JumpAerial_Phys_Cb"
+    },
+    {
+     "path": "src/melee/ft/kinds/ftCommon/ftCo_AttackAir.c",
+     "symbol": "ftCo_AttackAir_EnterFromMsid"
+    }
+   ],
+   "conditions": [
+    "Wait, Turn, Dash, Run, KneeBend, JumpF, JumpAerialF/B (Ness's double jump physics callback), Fall, FallSpecial, Landing, LandingFallSpecial, Attack11, AttackAirF/B/Hi, LandingAirF, EscapeAir, Ottotto, OttottoWait and StopCeil are reached and matched."
+   ],
+   "dependencies": [
+    "startup",
+    "course"
+   ],
+   "cases": [
+    "ness-ness25-00"
+   ],
+   "limits": [
+    "The rest of the jab, tilts, dash attack, AttackAirN/Lw and their landings, shield, grab, dodges and ledge states run natively (smoke) or are unreached, and are unevidenced."
+   ],
+   "next": "Record the full jab, tilts, dash attack, the remaining aerials with landings, shield, grab, dodges and ledge cases."
+  },
+  {
+   "id": "smash-attacks",
+   "title": "Baseball bat and Yo-Yo smash attacks",
+   "implementation": "implemented",
+   "evidence": "native_only",
+   "sources": [
+    {
+     "path": "src/melee/ft/kinds/ftNess/ftnessattacks4.c",
+     "symbol": "ftNs_AttackS4_Enter"
+    },
+    {
+     "path": "src/melee/ft/kinds/ftNess/ftnessattackhi4.c",
+     "symbol": "ftNs_AttackHi4_Enter"
+    },
+    {
+     "path": "src/melee/ft/kinds/ftNess/ftnessattacklw4.c",
+     "symbol": "ftNs_AttackLw4_Enter"
+    },
+    {
+     "path": "src/melee/it/kinds/itnessyoyo.c",
+     "symbol": "it_802BE65C"
+    },
+    {
+     "path": "src/melee/it/kinds/itlinkhookshot.c",
+     "symbol": "it_802A24D0"
+    }
+   ],
+   "conditions": [
+    "The forward smash (bat article), up and down smash (Yo-Yo article and its ItemLink string, the itlinkhookshot.c chain helpers in definitions.ITEM_LINK_HELPERS) and the down smash charge and release (AttackLw4Charge/Release) run natively under the sanitizer.",
+    "The Yo-Yo charges only when ftNs_AttackHi4_YoyoCheckNoObstruct finds level floor under it at frame 13. The spawn's floor is level only for x 3..20 and slopes up on both sides, so the up smash's farther Yo-Yo is always over a slope near the spawn and AttackHi4Charge/Release stay unreached natively."
+   ],
+   "dependencies": [
+    "movement"
+   ],
+   "cases": [],
+   "limits": [
+    "No smash attack is in the recording; none has Dolphin evidence.",
+    "The bat's reflector (ReflectDesc xB8) has nothing to reflect on this course."
+   ],
+   "next": "Record the forward smash, the up and down smash uncharged and charged (the up smash on level floor away from the spawn)."
+  },
+  {
+   "id": "specials",
+   "title": "PK Flash, PK Fire, PK Thunder and PSI Magnet",
+   "implementation": "implemented",
+   "evidence": "matched_cases",
+   "sources": [
+    {
+     "path": "src/melee/ft/kinds/ftNess/ftnessspecials.c",
+     "symbol": "ftNs_SpecialS_Enter"
+    },
+    {
+     "path": "src/melee/ft/kinds/ftNess/ftnessspecials.c",
+     "symbol": "ftNs_SpecialAirS_Enter"
+    },
+    {
+     "path": "src/melee/ft/kinds/ftNess/ftnessspecialhi.c",
+     "symbol": "ftNs_SpecialAirHiStart_Enter"
+    },
+    {
+     "path": "src/melee/ft/kinds/ftNess/ftnessspecialhi.c",
+     "symbol": "ftNs_SpecialHi_ItemPKThunder_CheckNessCollide"
+    },
+    {
+     "path": "src/melee/ft/kinds/ftNess/ftnessspecialn.c",
+     "symbol": "ftNs_SpecialNStart_Enter"
+    },
+    {
+     "path": "src/melee/ft/kinds/ftNess/ftnessspeciallw.c",
+     "symbol": "ftNs_SpecialLwStart_Enter"
+    },
+    {
+     "path": "src/melee/it/kinds/itnesspkfire.c",
+     "symbol": "it_802AA054"
+    },
+    {
+     "path": "src/melee/it/kinds/itnesspkthundertrail.c",
+     "symbol": "it_802AC43C"
+    }
+   ],
+   "conditions": [
+    "Grounded and aerial PK Fire (SpecialS, SpecialAirS: PK Fire and pillar items) and the aerial PK Thunder start and hold (SpecialAirHiStart/Hold: ball and four trail items, the ball's camera subject) are reached and matched; the run completes during a PK Thunder hold.",
+    "The PK Thunder ball reads the stage kind (Stage_80225194) and returns its camera subject on destruction (Camera_800290D4), both original code."
+   ],
+   "dependencies": [
+    "movement"
+   ],
+   "cases": [
+    "ness-ness25-00"
+   ],
+   "limits": [
+    "PK Flash on the ground and in the air (start, hold, release, end: flash and explosion items), grounded PK Thunder, PK Thunder ends and PSI Magnet start/hold/end run natively (smoke) but are unevidenced.",
+    "PK Thunder 2 (SpecialHi, SpecialAirHi) and its rebound (SpecialAirHiRebound) are unreached natively: the spawn area is enclosed, so the ball meets terrain before it can be steered back into Ness.",
+    "The aerial PK Flash release and end (SpecialAirNRelease/End) are unreached natively: Ness lands before the release from a cold-start jump.",
+    "PSI Magnet's hit states are disposed unreachable_requires_opponent (coverage/state-reachability.json). Its turn states (SpecialLwTurn, SpecialAirLwTurn) have no entry in the original: each is entered only from the other's ground/air transition, so they stay open but unreachable."
+   ],
+   "next": "Record grounded and aerial PK Flash (short and full charge), grounded PK Thunder, PK Thunder 2 into open air and into a wall, and grounded and aerial PSI Magnet."
+  },
+  {
+   "id": "appeal",
+   "title": "Taunts (excluded)",
+   "implementation": "excluded",
+   "evidence": "unobserved",
+   "sources": [
+    {
+     "path": "src/melee/ft/kinds/ftCommon/ftCo_AppealS.c",
+     "symbol": "ftCo_800DEA28"
+    }
+   ],
+   "conditions": [
+    "Taunts are out of scope (native-plan.md#scope). Ness has only the common taunt; its input check runs as original code and its entry (ftCo_800DEA28) is an explicit trap."
+   ],
+   "dependencies": [
+    "movement"
+   ],
+   "cases": [],
+   "limits": [
+    "A recording that taunts stops at the entry trap."
+   ],
+   "next": "None; taunts are excluded wholesale."
+  },
+  {
+   "id": "course",
+   "title": "Ness Target Test course through completion",
+   "implementation": "implemented",
+   "evidence": "matched_cases",
+   "sources": [
+    {
+     "path": "src/melee/gr/grtness.c",
+     "symbol": "grTNs_StageData"
+    },
+    {
+     "path": "src/melee/gr/ground.c",
+     "symbol": "Ground_801C3FA4"
+    }
+   ],
+   "conditions": [
+    "All ten targets removed; completion at scene tick 1625, displayed time 25.00.",
+    "Map object 2 lists one joint depth (x2C/x30) whose DObj materials Ground_GetStageGObj marks; course.c decodes the list and the original loop runs (display only, no DObjs on the host).",
+    "A ceiling stop (StopCeil) and edge teeter (Ottotto) are reached and matched."
+   ],
+   "dependencies": [
+    "movement",
+    "specials"
+   ],
+   "cases": [
+    "ness-ness25-00"
+   ],
+   "limits": [
+    "Course failure (fall death) runs natively but is unevidenced: the recording never dies. The course has no damaging surfaces or flippers."
+   ],
+   "next": "Optionally record a fall-death failure on this course."
+  }
+ ],
+ "asset_dependencies": [
+  {
+   "archive": "PlNs.dat",
+   "purpose": "fighter attributes, scripts, articles, SquatWait choices",
+   "work_items": [
+    "startup",
+    "specials",
+    "smash-attacks"
+   ]
+  },
+  {
+   "archive": "PlNsNr.dat",
+   "purpose": "gameplay skeleton",
+   "work_items": [
+    "startup"
+   ]
+  },
+  {
+   "archive": "PlNsAJ.dat",
+   "purpose": "motion archive",
+   "work_items": [
+    "startup",
+    "movement",
+    "specials",
+    "smash-attacks"
+   ]
+  },
+  {
+   "archive": "GrTNs.dat",
+   "purpose": "course geometry, behavior and render joint list",
+   "work_items": [
+    "course"
+   ]
+  },
+  {
+   "archive": "EfCoData.dat",
+   "purpose": "common movement/hit/target-break particle RNG",
+   "work_items": [
+    "movement",
+    "specials"
+   ]
+  },
+  {
+   "archive": "EfNsData.dat",
+   "purpose": "Ness special effect RNG",
+   "work_items": [
+    "specials"
+   ]
+  }
+ ]
+}

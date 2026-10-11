@@ -144,8 +144,9 @@ def item_sources():
     base = kinds['It_Kind_Kuriboh']
     result = {}
     for index, row in enumerate(rows):
+        # A row can name only its state table (the PK Thunder trails).
         for name in re.findall(r'\b(it\w+)\b', row):
-            owner = [p for p, t in units.items() if re.search(rf'^\w[\w\s\*]*\b{name}\(', t, re.M)]
+            owner = [p for p, t in units.items() if re.search(rf'^\w[\w\s\*]*\b{name}\s*[(\[]', t, re.M)]
             if owner:
                 result[base + index] = owner[0]
                 break
@@ -185,12 +186,13 @@ def survey(executable, asset_root):
                 continue
             entry['item_source'] = str(unit.relative_to(ROOT))
             try:
-                states, size, floats, _ = generic_layout(unit.read_text(), ROOT)
+                states, size, floats, _, (moves, host_size) = generic_layout(unit.read_text(), ROOT)
             except ValueError as error:
                 entry['error'] = f'layout: {error}'
                 continue
             entry['offset'] = archive.read(word, 'I')[0]
-            lines.append(' '.join(map(str, (entry['offset'], states, size, len(floats), *floats))))
+            lines.append(' '.join(map(str, (entry['offset'], states, size, len(floats), *floats,
+                                            host_size, len(moves), *(x for move in moves for x in move)))))
         if lines:
             run = subprocess.run([str(executable), str(path), '32', str(archive.size)],
                                  input='\n'.join(lines) + '\n', capture_output=True, text=True, timeout=120)

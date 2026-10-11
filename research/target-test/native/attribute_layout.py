@@ -99,6 +99,73 @@ def layout(struct, headers, declaration=''):
     return tuple(sorted(out)), tuple(sorted(sub)), probe.type.get_canonical().get_size()
 
 
+# Archive pointers a relocated attribute block may hold, by pointee type, and
+# what the host record gets: a converted joint tree, or null for display-only
+# data the native drops with every DObj (a material animation tree only reaches
+# HSD_JObjAddAnimAll, which finds no DObj to bind it to).
+POINTER_FIELDS = {'HSD_Joint': 'joint', 'HSD_MatAnimJoint': 'display'}
+MOVE_CODES = {'word': 0, 'joint': 1, 'display': 2}
+
+
+def _parse(struct, headers, declaration, target=None):
+    import fma_contraction
+    ci = fma_contraction.clang()
+    source = ''.join(f'#include <{header}>\n' for header in headers) + declaration + '\n'
+    source += f'{struct} native_attribute_layout_probe;\n'
+    result = subprocess.run(['gcc', '-I' + _host_include(), *FLAGS, '-x', 'c', '-', '-E'], cwd=ROOT,
+                            input=source.encode(), capture_output=True)
+    if result.returncode:
+        raise RuntimeError(f'preprocessing {struct} failed: {result.stderr.decode()[-1500:]}')
+    args = ['-x', 'cpp-output', '-std=gnu11', '-Wno-everything'] + (['-target', target] if target else [])
+    tu = ci.Index.create().parse('layout.i', args=args,
+                                 unsaved_files=[('layout.i', result.stdout.decode('utf-8', 'replace'))])
+    probe = next((c for c in tu.cursor.get_children()
+                  if c.spelling == 'native_attribute_layout_probe'), None)
+    if probe is None:
+        raise ValueError(f'attribute struct {struct} did not resolve')
+    return ci, probe.type.get_canonical()
+
+
+@lru_cache(maxsize=None)
+def relocated_layout(struct, headers, declaration=''):
+    """(moves, guest float offsets, guest size, host size) for an attribute
+    struct that holds archive pointers, so its host layout differs from the
+    archive words. Each move is (host offset, guest offset, code): a word
+    copied as is, or a pointer converted by its pointee (POINTER_FIELDS). The
+    guest layout is the struct laid out for the GameCube's 32-bit target."""
+    ci, host = _parse(struct, headers, declaration)
+    _, guest = _parse(struct, headers, declaration, 'powerpc-unknown-eabi')
+    moves, floats = [], []
+
+    def walk(h, g, host_offset, guest_offset, name):
+        kind = h.kind
+        if kind == ci.TypeKind.RECORD:
+            for hf, gf in zip(h.get_fields(), g.get_fields(), strict=True):
+                if hf.is_bitfield():
+                    raise NotWordTyped(f'bit-field {hf.spelling} in a relocated attribute struct')
+                walk(hf.type.get_canonical(), gf.type.get_canonical(),
+                     host_offset + hf.get_field_offsetof() // 8,
+                     guest_offset + gf.get_field_offsetof() // 8, hf.spelling)
+        elif kind == ci.TypeKind.CONSTANTARRAY:
+            he, ge = (x.get_array_element_type().get_canonical() for x in (h, g))
+            for i in range(h.get_array_size()):
+                walk(he, ge, host_offset + i * he.get_size(), guest_offset + i * ge.get_size(), name)
+        elif kind == ci.TypeKind.POINTER:
+            pointee = re.sub(r'^(struct|const)\s+', '', h.get_pointee().get_canonical().spelling)
+            if pointee not in POINTER_FIELDS:
+                raise NotWordTyped(f'attribute field {name} points to unsupported {pointee}')
+            moves.append((host_offset, guest_offset, MOVE_CODES[POINTER_FIELDS[pointee]]))
+        elif h.get_size() == 4 and guest_offset % 4 == 0:
+            if kind == ci.TypeKind.FLOAT:
+                floats.append(guest_offset)
+            moves.append((host_offset, guest_offset, MOVE_CODES['word']))
+        else:
+            raise NotWordTyped(f'attribute field {name} is not a 32-bit archive word')
+
+    walk(host, guest, 0, 0, struct)
+    return tuple(moves), tuple(floats), guest.get_size(), host.get_size()
+
+
 @lru_cache(maxsize=None)
 def _kind_sources():
     """Every fighter-kind source, read once: the survey resolves all 33 kinds."""

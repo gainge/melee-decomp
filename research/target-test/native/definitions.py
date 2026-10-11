@@ -66,6 +66,11 @@ FIGHTERS = {
         'src/melee/ft/kinds/ftCaptain/ftcaptain.c', 'ftCa_Init_MotionStateTable', ()),
     'ganondorf': FighterDefinition('ganondorf', 25, 25, 'Gn', 'Ganon', ('Nr',),
         'src/melee/ft/kinds/ftGanon/ftganon.c', 'ftGn_Init_MotionStateTable', ()),
+    'ness': FighterDefinition('ness', 11, 8, 'Ns', 'Ness', ('Nr',),
+        'src/melee/ft/kinds/ftNess/ftness.c', 'ftNs_Init_MotionStateTable',
+        ('pk-fire', 'pk-fire-pillar', 'pk-flash', 'pk-thunder', 'pk-thunder-trail-1',
+         'pk-thunder-trail-2', 'pk-thunder-trail-3', 'pk-thunder-trail-4', 'pk-flash-explode',
+         'bat', 'yoyo')),
 }
 @dataclass(frozen=True)
 class ArticleDefinition:
@@ -121,6 +126,14 @@ class FighterRuntime:
 
 # ftfox.c functions Fox's Blaster (ftfoxspecialn.c) calls for both Fox and Falco.
 FOX_BLASTER_HOOKS = ('ftFx_Init_800E5534', 'ftFx_Init_800E5588')
+# ItemLink chain helpers in Link's hookshot unit that Ness's Yo-Yo string (and
+# Sheik's chain) call; a closed set within the unit. The unit is not compiled
+# whole: its hookshot-only functions inline these helpers, and the numeric
+# audit cannot reconcile those inlined sites yet. Compiling it whole later
+# drops this extraction (whole_units.py).
+ITEM_LINK_HELPERS = ('src/melee/it/kinds/itlinkhookshot.c',
+                     ('it_802A2474', 'it_802A24A0', 'it_802A24D0', 'it_802A3C98', 'it_802A3D90',
+                      'it_802A42F4', 'it_802A43B8', 'it_802A43EC', 'it_802A4420', 'it_802A6DC8'))
 
 FIGHTER_RUNTIME = {
     'pichu': FighterRuntime(
@@ -367,6 +380,39 @@ FIGHTER_RUNTIME = {
           ('ftCa_Init_OnLoadForGanon', 'ftCa_Init_LoadSpecialAttrs')),),
         # Ganondorf has no articles (ftData x48 is null).
         'EfGnData.dat', 'BTTFXGN1', 19, 'effGanonDataTable', True, (), (), 0, ()),
+    'ness': FighterRuntime(
+        ('melee/ft/kinds/ftNess/ftness.h', 'melee/ft/kinds/ftNess/types.h'),
+        # His specials and the Yo-Yo and bat smashes; ftCo_AttackHi4.c,
+        # ftCo_AttackLw4.c and ftCo_AttackS4.c dispatch into the smash units by kind.
+        tuple(f'src/melee/ft/kinds/ftNess/ftness{name}.c' for name in
+              ('attacks4', 'attackhi4', 'attacklw4', 'specialn', 'specials', 'specialhi', 'speciallw')),
+        # ftness.c's motion table, OnLoad, OnDeath and attribute callbacks are
+        # extracted by the shared fighter build; these are its other kind hooks,
+        # the damage/death callback his article moves install and the PSI
+        # Magnet heal accessor.
+        (('src/melee/ft/kinds/ftNess/ftness.c',
+          ('ftNs_Init_OnDamage', 'ftNs_Init_OnAbsorb', 'ftNs_Init_GetAbsorbHeal',
+           'ftNs_Init_OnItemPickup', 'ftNs_Init_OnItemInvisible', 'ftNs_Init_OnItemVisible',
+           'ftNs_Init_OnItemDrop', 'ftNs_Init_OnKnockbackEnter', 'ftNs_Init_OnKnockbackExit')),
+         ITEM_LINK_HELPERS),
+        (), 'EfNsData.dat', 'BTTFXNS1', 10, 'effNessDataTable', True, (), (), 11,
+        # Slots and kinds from ftNs_Init_OnLoad; the four PK Thunder trail
+        # kinds share one item unit.
+        tuple(ArticleDefinition(name, slot, kind, f'src/melee/it/kinds/{unit}.c', label,
+                                'generic', 'native_generic_spawn', 'native_generic_animation', 'full')
+              for name, slot, kind, unit, label in (
+                  ('pk-fire', 0, 'It_Kind_Ness_PKFire', 'itnesspkfire', 'Ness PK fire'),
+                  ('pk-fire-pillar', 1, 'It_Kind_Ness_PKFire_Flame', 'itnesspkfirepillar',
+                   'Ness PK fire pillar'),
+                  ('pk-flash', 2, 'It_Kind_Ness_PKFlush', 'itnesspkflash', 'Ness PK flash'),
+                  ('pk-thunder', 3, 'It_Kind_Ness_PKThunder', 'itnesspkthunderball',
+                   'Ness PK thunder ball'),
+                  *((f'pk-thunder-trail-{n}', 3 + n, f'It_Kind_Ness_PKThunder{n}', 'itnesspkthundertrail',
+                     f'Ness PK thunder trail {n}') for n in range(1, 5)),
+                  ('pk-flash-explode', 8, 'It_Kind_Ness_PKFlush_Explode', 'itnesspkflashexplode',
+                   'Ness PK flush explode'),
+                  ('bat', 9, 'It_Kind_Ness_Bat', 'itnessbat', 'Ness bat'),
+                  ('yoyo', 10, 'It_Kind_Ness_Yoyo', 'itnessyoyo', 'Ness yo-yo')))),
 }
 # The common (ItCo.dat) items in scope. Their Articles come from ItCo.dat's
 # common item table and their logic rows from it_3F14.c's it_803F14C4. `slot`
@@ -414,6 +460,8 @@ COURSES = {
         'src/melee/gr/grtcaptain.c', 'grTCa_StageData'),
     'ganondorf-targets': CourseDefinition('ganondorf-targets', 65, 58, 'GrTGn.dat',
         'src/melee/gr/grtganon.c', 'grTGn_StageData'),
+    'ness-targets': CourseDefinition('ness-targets', 54, 47, 'GrTNs.dat',
+        'src/melee/gr/grtness.c', 'grTNs_StageData'),
 }
 
 
@@ -443,7 +491,6 @@ CAPTURE_ONLY = {
     'link': CaptureSetup(6, 6, 50, 43, 'GrTLk.dat'),
     'marth': CaptureSetup(9, 18, 52, 45, 'GrTMs.dat'),
     'mewtwo': CaptureSetup(10, 16, 53, 46, 'GrTMt.dat'),
-    'ness': CaptureSetup(11, 8, 54, 47, 'GrTNs.dat'),
     'roy': CaptureSetup(23, 26, 64, 57, 'GrTFe.dat'),
     'samus': CaptureSetup(16, 13, 59, 52, 'GrTSs.dat'),
     'young-link': CaptureSetup(21, 20, 42, 35, 'GrTCl.dat'),

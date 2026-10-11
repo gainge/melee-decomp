@@ -695,6 +695,56 @@
           }
         }
       ]
+    },
+    {
+      "id": "ness-ness25-00",
+      "case_file": "research/target-test/local/phase5/ness25-00-v5-case/case.json",
+      "setup": {
+        "selection": 11,
+        "fighter": 8,
+        "stage": 54,
+        "costume": 0,
+        "port": 0
+      },
+      "case_sha256": "c18d1f19babb29f02c8431a1fa08bed2bb9e2a273bf7b2b93461dae23f7a2589",
+      "reference_sha256": "e9ee8db9d7db96188348b70dfc202fbc9802a30bd49752f3cae45b9025442875",
+      "endpoint": {
+        "kind": "terminal",
+        "tick": 1625,
+        "outcome": 6
+      },
+      "floor": 1625,
+      "stop": {
+        "category": "matched_terminal",
+        "tick": null,
+        "symbol": null,
+        "message": null,
+        "action": null
+      },
+      "measured_build": [
+        {
+          "sanitized": false,
+          "tree": {
+            "revision": "dd8906f4682594289b1e4a8b89fb3353422c5978",
+            "dirty": true,
+            "diff_sha256": "60261ba2096775f7174c32ece27516746887ee5ad3435f38bd19e9b3b04aca17",
+            "untracked_sources": [
+              "research/target-test/native/coverage/ness.json"
+            ]
+          }
+        },
+        {
+          "sanitized": true,
+          "tree": {
+            "revision": "dd8906f4682594289b1e4a8b89fb3353422c5978",
+            "dirty": true,
+            "diff_sha256": "60261ba2096775f7174c32ece27516746887ee5ad3435f38bd19e9b3b04aca17",
+            "untracked_sources": [
+              "research/target-test/native/coverage/ness.json"
+            ]
+          }
+        }
+      ]
     }
   ]
 }

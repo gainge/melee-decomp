@@ -200,6 +200,8 @@ def _fighter_runtime(text):
         articles = [_article_row(article, observe, hooks) for article in runtime.articles]
         lines += hooks
         hooks = []
+        lines.append(f'_Static_assert({runtime.article_slots} <= NATIVE_ARTICLE_SLOTS_MAX, '
+                     f'"{profile} article table exceeds NATIVE_ARTICLE_SLOTS_MAX");')
         lines.append(f'static const NativeArticle native_{name}_articles[] = {{ ' + ', '.join(articles) + ' };')
         lines.append(f'static const NativeFighter native_{name} = {{ sizeof({struct}), '
                      f'native_{name}_attribute_floats, {len(floats)}, '

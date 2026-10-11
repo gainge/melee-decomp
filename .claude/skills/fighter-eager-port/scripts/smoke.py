@@ -155,6 +155,37 @@ FIGHTER_BRANCHES = {
         # Gerudo Dragon connects with a target after a short walk left (SpecialS).
         'gerudo_dragon_target': [R(F, 0, 0, ax(-0.5)), R(F + 21, 0)] + press(F + 32, B, ax(-1.)),
     },
+    'ness': {
+        # PK Flash charges while B is held and explodes on release or at full
+        # charge (the flash and explosion articles), steered by the stick.
+        'pk_flash_hold_release': [R(F, B), R(F + 2, B, 0, ax(1.)), R(F + 40, 0)],
+        'pk_flash_full_charge': [R(F, B), R(F + 200, 0)],
+        'pk_flash_air_hold': jump_then(F, [R(F + 8, B), R(F + 10, B, 0, ax(-1.)), R(F + 60, 0)]),
+        # PK Thunder is steered by the stick; turned back into Ness it launches
+        # him (SpecialAirHi, PK Thunder 2), and on the ground it can knock him
+        # down or bounce off a wall (SpecialAirHiRebound).
+        'pk_thunder_steer': jump_then(F, press(F + 8, B, ax(0, 1.)) + [R(F + 12, 0, 0, ax(1.)), R(F + 60, 0)]),
+        'pk_thunder_self_hit_air': jump_then(F, press(F + 8, B, ax(0, 1.)) + [R(F + 20, 0, 0, ax(0, -1.)),
+                                                                             R(F + 120, 0)]),
+        'pk_thunder_self_hit_ground': press(F, B, ax(0, 1.)) + [R(F + 14, 0, 0, ax(0, -1.)), R(F + 120, 0)],
+        'pk_thunder_self_hit_side': press(F, B, ax(0, 1.)) + [R(F + 14, 0, 0, ax(-1.)), R(F + 24, 0, 0, ax(0, -1.)),
+                                                            R(F + 34, 0, 0, ax(1.)), R(F + 120, 0)],
+        # PSI Magnet holds while B is held (SpecialLwHold) and turns on a flick
+        # behind (SpecialLwTurn).
+        'psi_magnet_hold': [R(F, B, 0, ax(0, -1.)), R(F + 2, B), R(F + 60, 0)],
+        'psi_magnet_turn': [R(F, B, 0, ax(0, -1.)), R(F + 2, B), R(F + 20, B, 0, ax(-1.)), R(F + 22, B),
+                            R(F + 60, 0)],
+        'psi_magnet_air_hold': jump_then(F, [R(F + 8, B, 0, ax(0, -1.)), R(F + 10, B), R(F + 50, 0)]),
+        # The Yo-Yo charges only over level floor at its frame-13 position
+        # (ftNs_AttackHi4_YoyoCheckNoObstruct); the spawn's floor is level
+        # for x 3..20 and slopes up on both sides, so walk left first. No
+        # spawn-area position levels the up smash's farther Yo-Yo.
+        'yoyo_down_charge_level': [R(F, 0, 0, ax(-0.5)), R(F + 20, 0), R(F + 40, A, 0, ax(0, -1.)), R(F + 42, A),
+                                   R(F + 100, 0)],
+        # SquatWait picks SquatWait1 or SquatWait2 at 50:50 when its motion
+        # ends (ftData x28, HSD_Randi(100)).
+        'crouch_long': [R(F, 0, 0, ax(0, -1.)), R(F + 320, 0)],
+    },
 }
 # Captain Falcon's special code serves both Captain family members, each with
 # its own attributes; the course-specific setups above stay per fighter.

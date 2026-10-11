@@ -85,19 +85,22 @@ def generic_layout(text, root):
     the unit reads them through, or a bare f32 array (none: size 0, kept raw)."""
     import attribute_layout
     tables = re.findall(r'ItemStateTable \w+\[\w*\] = \{(.*?)\}\s*;', text, re.S)
-    ids = [int(x) for table in tables for x in re.findall(r'\{\s*(-?\d+)\s*,', table)]
+    # A one-row table may elide the row braces (itnesspkfirepillar.c).
+    ids = [int(x) for table in tables
+           for x in (re.findall(r'\{\s*(-?\d+)\s*,', table) if '{' in table
+                     else re.findall(r'^\s*(-?\d+)\s*,', table))]
     reads = _special_types(text)
     if len(tables) != 1 or not ids:
         raise ValueError('item unit has no single ItemStateTable')
     if None in reads or len(set(reads)) > 1:
         raise ValueError('item unit reads special attributes through other than one struct type')
     if not reads:
-        return max(ids) + 1, 0, (), ()
+        return max(ids) + 1, 0, (), (), ((), 0)
     if reads[0] == 'f32':
         words = _float_words(text)
         if words is None:
             raise ValueError('item unit reads f32 special attributes at a non-constant index')
-        return max(ids) + 1, 4 * words, tuple(range(0, 4 * words, 4)), ()
+        return max(ids) + 1, 4 * words, tuple(range(0, 4 * words, 4)), (), ((), 4 * words)
     struct = reads[0]
     headers = [str(p.relative_to(root / 'src')) for p in sorted((root / 'src/melee/it').rglob('*.h'))
                if re.search(rf'}}\s*{struct}\s*;', p.read_text())]
@@ -105,21 +108,30 @@ def generic_layout(text, root):
     local = re.findall(rf'^typedef struct \w*\s*\{{[^{{}}]*\}}\s*{struct}\s*;', text, re.M)
     if len(headers) + len(local) != 1:
         raise ValueError(f'no single item header or unit declaration defines {struct}')
-    floats, subwords, size = (attribute_layout.layout(struct, ('melee/it/types.h', headers[0])) if headers else
-                              attribute_layout.layout(struct, ('melee/it/types.h',), local[0]))
-    return max(ids) + 1, size, floats, attribute_layout.subword_codes(subwords)
+    args = (struct, ('melee/it/types.h', headers[0])) if headers else (struct, ('melee/it/types.h',), local[0])
+    try:
+        floats, subwords, size = attribute_layout.layout(*args)
+    except attribute_layout.NotWordTyped:
+        # Archive pointers move the host fields (the Yo-Yo's string and yo-yo
+        # joints): convert field by field.
+        moves, floats, size, host_size = attribute_layout.relocated_layout(*args)
+        return max(ids) + 1, size, floats, (), (moves, host_size)
+    return max(ids) + 1, size, floats, attribute_layout.subword_codes(subwords), ((), size)
 
 
 def _generic_row(article, text, root):
     try:
-        states, size, floats, subwords = generic_layout(text, root)
+        states, size, floats, subwords, (moves, host_size) = generic_layout(text, root)
     except ValueError as error:
         raise ValueError(f'{article.item_source} does not fit the generic article converter: {error}')
     name = f'native_generic_{article.item_kind}'
     table = (f'static const uint16_t {name}_floats[] = {{ {", ".join(map(str, floats)) or "0"} }};\n'
-             f'static const uint16_t {name}_subwords[] = {{ {", ".join(map(str, subwords)) or "0"} }};\n')
+             f'static const uint16_t {name}_subwords[] = {{ {", ".join(map(str, subwords)) or "0"} }};\n'
+             f'static const NativeAttributeMove {name}_moves[] = '
+             f'{{ {", ".join("{%d, %d, %d}" % move for move in moves) or "{0}"} }};\n')
     return (table + f'static const NativeGenericLayout {name}_layout = '
-            f'{{ {states}, {size}, {name}_floats, {len(floats)}, {name}_subwords, {len(subwords)} }};\n'
+            f'{{ {states}, {size}, {name}_floats, {len(floats)}, {name}_subwords, {len(subwords)}, '
+            f'{name}_moves, {len(moves)}, {host_size} }};\n'
             f'Article* {name}(const uint8_t* body, uint32_t size, uint32_t offset)\n'
             f'{{ return native_generic_article(body, size, offset, &{name}_layout); }}\n')
 

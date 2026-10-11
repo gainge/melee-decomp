@@ -71,6 +71,7 @@ static unsigned matanim_count;
 static unsigned matanim_offsets[32];
 static unsigned char loop_flags[3];
 static GrJoint bindings[3][256];
+static s16 render_joints[3][16];
 static unsigned mapping_models[2], yaku_offset;
 static HSD_Spline splines[16];
 static Vec3 spline_points[16][256];
@@ -327,9 +328,20 @@ void native_course_package(const unsigned char** cursor, const unsigned char* en
         }
         /* x14 has no reader in the original (GrTPe.dat's object 2 sets it);
          * it stays unset like the presentation descriptors below. */
-        if(ptr(row+12,false)!=UINT32_MAX ||
-            word(row+44) || word(row+48))
-            native_fail("unsupported course shape/extra joint data");
+        if(ptr(row+12,false)!=UINT32_MAX)
+            native_fail("unsupported course shape animation data");
+        /* x2C/x30 list joint depths whose DObj materials Ground_GetStageGObj marks
+         * (lb_8000F9F8, a render-mode bit; GrTNs.dat object 2). Display only,
+         * but decoded so the original loop runs over the same joint walk. */
+        unsigned depths=ptr(row+44,false),depth_count=word(row+48);
+        if(depth_count>16 || (depth_count&&depths==UINT32_MAX) || (!depth_count&&depths!=UINT32_MAX))
+            native_fail("unsupported course render joint list");
+        for(unsigned j=0;j<depth_count;++j) {
+            render_joints[id][j]=(s16)be16(span(depths+2*j,2));
+            if(render_joints[id][j]<0 || render_joints[id][j]>=model_count[id])
+                native_fail("invalid course render joint depth");
+        }
+        objects[id].x2C=depth_count?render_joints[id]:NULL;objects[id].x30=(int)depth_count;
         /* x10/x18/x1C are presentation descriptors; original callback flags
          * take no camera branch. Keep their raw provenance in body, not pointers. */
         unsigned list=ptr(row+32,false),count=word(row+36);

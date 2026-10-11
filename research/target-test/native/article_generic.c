@@ -202,13 +202,41 @@ static void* convert_special(Reader* r, u32 offset, const NativeGenericLayout* l
     if (!layout->special_size) return offset ? (void*) (r->body + offset) : NULL;
     if (!offset || layout->special_size % 4) native_fail("generic article special attributes missing");
     const u8* raw = span(r, offset, layout->special_size);
+    for (unsigned i = 0; i < layout->float_count; ++i) scalar(r, offset + layout->floats[i]);
+    if (layout->move_count) {
+        if (layout->subword_count) native_fail("unsupported relocated article attribute layout");
+        u8* special = host_alloc(1, layout->host_size);
+        /* Joint trees hang off the attributes, not the model: a separate
+         * reader keeps them out of the model's bone count. */
+        Reader joints = {r->body, r->size};
+        for (unsigned i = 0; i < layout->move_count; ++i) {
+            const NativeAttributeMove* move = &layout->moves[i];
+            if (move->guest_offset > layout->special_size - 4 ||
+                move->host_offset > layout->host_size - (move->code ? sizeof(void*) : 4))
+                native_fail("relocated article attribute outside its record");
+            u32 bits = be32(raw + move->guest_offset);
+            void* pointer = NULL;
+            switch (move->code) {
+            case 0: memcpy(special + move->host_offset, &bits, 4); continue;
+            case 1:
+                if (!bits) native_fail("missing article attribute joint");
+                pointer = convert_joint(&joints, bits, 0);
+                break;
+            case 2:
+                if (bits >= r->size) native_fail("article attribute pointer outside archive");
+                break;
+            default: native_fail("unsupported article attribute move");
+            }
+            memcpy(special + move->host_offset, &pointer, sizeof pointer);
+        }
+        return special;
+    }
     u8* special = host_alloc(1, layout->special_size);
     for (u32 i = 0; i < layout->special_size; i += 4) {
         u32 bits = be32(raw + i);
         memcpy(special + i, &bits, 4);
     }
     native_restore_subwords(special, raw, layout->subwords, layout->subword_count);
-    for (unsigned i = 0; i < layout->float_count; ++i) scalar(r, offset + layout->floats[i]);
     return special;
 }
 
