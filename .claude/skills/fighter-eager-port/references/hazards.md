@@ -414,6 +414,10 @@ patch applies to the functions extracted from `ftyoshi.c` too: an extraction
 from a unit that is not compiled whole carries that unit's patches
 (`build_tick.append`).
 
+Display code can also write gameplay state: the particle display-group sort
+relinks the particle lists the next frame's effect passes walk (§8, effect
+list order). Before dropping a display routine, check what it writes.
+
 ## 7. Family code compiled twice
 
 **Symptom.** Duplicate symbols at link time, or a builder running twice.
@@ -506,18 +510,23 @@ Estimate tables come from the pinned Dolphin executable: `frsqrte` at file offse
 15983472, `fres` at 15983728. The remaining C stand-ins are `PSMTXRotAxisRad`,
 `PSVECCrossProduct` and `PSVECDotProduct`.
 
-**Effect generator order.** `hsd_8039D9C8` inserts a new generator after the
-list head, or after the generator the current walk is visiting
-(`hsd_804D78F8`), so the list order records the whole effect history. Each
-generator draws one `HSD_Randf` per update, so reordering generators that do
-not emit leaves the RNG caller stream unchanged; only the values move, and a
-divergence shows ticks later when an emission comes early or late (Samus,
-tick 396: equal draw counts, then a particle pass in a different order). When
-an effects-profile RNG diagnostic shows the same callers in a different
-arrangement, capture the `generators` family (`dtm-diagnostics-v5`): it
-snapshots the generator list, its cursor and every particle list at entry to
-each effect pass, with pointers as list indices, and names the first pass
-whose lists differ.
+**Effect list order.** The order of the generator and particle lists decides
+which generator or particle each shared draw feeds. Reordering them can leave
+the RNG caller stream unchanged for ticks: only the values move, and the
+divergence shows when an emission comes early or late. `hsd_8039D9C8` inserts
+a generator relative to the cursor the last list walk left (`hsd_804D78F8`).
+Rendering also reorders particles: `psDispParticles`' first draw pass of each
+link sorts it into display groups (`particleSort`, by kind bits 25..27 and
+TexEdge), relinking `hsd_804D0908`. The native runs that sort after each
+frame's procs (`native_particle_display_order`). Samus's recording diverged
+at tick 396 without it: a Super Missile's explosion, a target's break and her
+own jump effects first shared a list then. When an effects-profile RNG
+diagnostic shows the same callers in a different arrangement, capture the
+`generators` family (`dtm-diagnostics-v5`): it snapshots the generator list,
+its cursor and every particle list at entry to each effect pass, with
+pointers as list indices, and names the first pass whose lists differ. Its
+particle kinds differ in `DispTexture` (0x400), which the native texture stub
+never sets and only drawing reads; compare the other fields.
 
 ## 9. Missing code
 
@@ -642,6 +651,12 @@ bounds and finiteness checks, then point the slot at it.
 
 **How to find them early.** Run `scripts/smoke.py` on a sanitized build before
 the first reference: it exercises the whole moveset natively.
+
+An object can be read through another object's struct: `it_802A2428` reads
+an item's owner as an `Item` for its scale, and the Grapple Beam's owner is a
+fighter, whose GameCube `+0x38` (Item `scl`) is `x34_scale.y`. On the host the
+read landed on `facing_dir`, so the beam's scale became -1 when Samus faced
+left (`whole_units.PATCHES`, `itlinkhookshot.c`).
 
 ## 12. Decomp matching hacks that misbehave on the host
 

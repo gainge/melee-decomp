@@ -180,8 +180,9 @@ need its data tables and local types, which an extraction list now names
 alongside functions.
 Samus showed that a header patch must reach every unit that includes the header
 (`build_skeleton.host_include_copy`); that fighter part slots past the skeleton
-can be bound by an article (the Grapple Beam's `parts[0x8B]`); and that effect
-generator order can diverge with the shared draw stream unchanged
+can be bound by an article (the Grapple Beam's `parts[0x8B]`); and that
+rendering reorders the particle lists the effect passes walk (`particleSort`),
+which moves shared RNG values with the draw stream unchanged
 (`dtm-diagnostics-v5`, `generators` family).
 
 ## 4. Close the fighter

@@ -120,6 +120,7 @@ void native_integrated_tick_run(unsigned samples){
         if(native_integrated_course){extern void native_controller_step(unsigned);native_controller_step(i+1);}
         if(native_scene_frame_begin())gm_Scene_Vs_OnFrame();
         native_scene_mask_step();HSD_GObj_RunProcs();native_scene_frame_end();
+        if(native_integrated_course){extern void native_particle_display_order(void);native_particle_display_order();}
         Fighter* fp=GET_FIGHTER(Player_GetEntity(0));
         printf("{\"integrated_tick\":%u,\"motion_id\":%d,\"kind\":%d,\"stage\":%d,\"anim_frame\":%.9g,\"position\":[%.9g,%.9g,%.9g],\"self_velocity\":[%.9g,%.9g,%.9g],\"floor_index\":%d,\"environment_flags\":%u,\"ground_or_air\":%d,\"input_disabled\":%s,\"hud_enabled\":%s,\"scene_frames\":%u,\"timer_seconds\":%u,\"timer_subframes\":%u,\"scene_phase\":%u,\"match_outcome\":%u,\"rng_seed\":%u}\n",
             i+1,fp->motion_id,fp->kind,stage_info.grkind,fp->cur_anim_frame,fp->cur_pos.x,fp->cur_pos.y,fp->cur_pos.z,fp->self_vel.x,fp->self_vel.y,fp->self_vel.z,fp->coll_data.floor.index,fp->coll_data.env_flags,fp->ground_or_air,fp->input_disabled?"true":"false",controller.state.hud_enabled?"true":"false",controller.state.frame_count,controller.state.timer_seconds,controller.state.unk_2C,controller.state.unk_0,controller.state.match_result,*HSD_RandSeedPtr);

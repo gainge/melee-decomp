@@ -180,6 +180,19 @@ _ITEM_CELL = ('decoded item cells keep the guest word in their high half (comman
 # source -> [(original, replacement, reason[, count])]; each original must
 # occur exactly once, or exactly `count` times when given.
 PATCHES = {
+    'src/melee/it/kinds/itlinkhookshot.c': [
+        ('        temp_f1 = item_owner->scl * item->xCC_item_attr->x60_scale;',
+         '        temp_f1 = (item->owner->classifier == HSD_GOBJ_CLASS_FIGHTER\n'
+         '                       ? GET_FIGHTER(item->owner)->x34_scale.y\n'
+         '                       : item_owner->scl) *\n'
+         '                  item->xCC_item_attr->x60_scale;',
+         'the owner is read through Item; for a fighter owner (the Grapple Beam) the GameCube '
+         'Item.scl offset (+0x38) is Fighter x34_scale.y, which the host layout moves'),
+    ],
+    'src/sysdolphin/baselib/psdisp.c': [
+        ('    STATIC_ASSERT(sizeof(buckets[0]) == 8);\n', '',
+         'a sort bucket is two particle pointers, 16 bytes on the host'),
+    ],
     'src/melee/it/itanimlist.c': [
         ('((u16*) cmd->x8.u)[0]', 'NATIVE_ITEM_U16(cmd->x8.u, 0)', _ITEM_CELL, 2),
         ('((u16*) cmd->x8.u)[1]', 'NATIVE_ITEM_U16(cmd->x8.u, 1)', _ITEM_CELL, 2),

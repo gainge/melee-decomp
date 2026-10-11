@@ -32,6 +32,20 @@ def generate_landing(root,out,append,fall):
             text+='HSD_Generator* native_generator_cursor(void){return hsd_804D78F8;}\n'
         path=out/('startup_'+name+'.c');path.write_text('#line 1 "'+source+'"\n'+text)
         sources.append(str(path));ledger.append(source)
+    # The original renders the particle links after each frame's procs: pass 0
+    # advances psFrameNum (psDispParticles) and the first draw pass of a link
+    # sorts it into display groups (particleSort), relinking hsd_804D0908 and so
+    # the order the next frame's effect passes draw shared RNG in. GX link 7
+    # draws links 0 and 2, link 8 draws link 1. The sort is stable, so one per
+    # frame stands for every camera pass; the drawing itself is display output.
+    append(fall,'src/sysdolphin/baselib/psdisp.c',('psdisp_ParticleSortBucket','HSD_PSDisp_8040C360','psFrameNum',
+                                                  'particle_list','particleSort'),
+           'extern HSD_Particle* hsd_804D0908[16];\n')
+    with fall.open('a') as f:
+        f.write('void native_particle_display_order(void){HSD_Particle *sorted,*non_edge;'
+                'if(psFrameNum<0xFFU)psFrameNum+=1;else psFrameNum=1;'
+                'for(int link=0;link<3;++link)particleSort(link,psFrameNum,&sorted,&non_edge);}\n')
+    ledger.append('src/sysdolphin/baselib/psdisp.c')
     source='src/melee/ef/efasync.c';text='#include <melee/ft/forward.h>\n'+(root/source).read_text()
     text=re.sub(r'#include "([^"]+)"',r'#include <melee/ef/\1>',text)
     text=text.replace('void efAsync_QueueFlush(', 'void native_original_landing_effect_flush(').replace('void efAsync_LoadSync(', 'void native_unused_efAsync_LoadSync(').replace('void efAsync_QueueClear(', 'void native_unused_efAsync_QueueClear(')

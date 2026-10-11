@@ -841,6 +841,52 @@
           }
         }
       ]
+    },
+    {
+      "id": "samus-samus19-20",
+      "case_file": "research/target-test/local/phase5/samus19-20-v5-case/case.json",
+      "setup": {
+        "selection": 16,
+        "fighter": 13,
+        "stage": 59,
+        "costume": 0,
+        "port": 0
+      },
+      "case_sha256": "bd85a0f7d2bc505b33ea8b724abb5f45064ec92110c6c40db536b5a9e9824315",
+      "reference_sha256": "b49e044cd737ac284acae4bcb3fc4e1fd8c681ef30dd16013ec01ff377da9ea5",
+      "endpoint": {
+        "kind": "terminal",
+        "tick": 1277,
+        "outcome": 6
+      },
+      "floor": 1277,
+      "stop": {
+        "category": "matched_terminal",
+        "tick": null,
+        "symbol": null,
+        "message": null,
+        "action": null
+      },
+      "measured_build": [
+        {
+          "sanitized": false,
+          "tree": {
+            "revision": "80c0feb8449d4d3ce221f0c92dcc6b2e803c5529",
+            "dirty": true,
+            "diff_sha256": "8b17f8265c8ef3965b51f95979e1cd8db99aa6616b3b785e34020d0fa8586dbf",
+            "untracked_sources": []
+          }
+        },
+        {
+          "sanitized": true,
+          "tree": {
+            "revision": "80c0feb8449d4d3ce221f0c92dcc6b2e803c5529",
+            "dirty": true,
+            "diff_sha256": "8b17f8265c8ef3965b51f95979e1cd8db99aa6616b3b785e34020d0fa8586dbf",
+            "untracked_sources": []
+          }
+        }
+      ]
     }
   ]
 }

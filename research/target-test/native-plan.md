@@ -189,7 +189,7 @@ As of 2026-10-11 (current floors are always in
 | `ness/ness25_00.dtm` | Ness | All 1625 ticks, through course completion | — |
 | `ice-climbers/ice-climbers20_30.dtm` | Ice Climbers (Popo alone) | All 1343 ticks, through course completion | — |
 | `kirby/kirby17_70.dtm` | Kirby | All 1187 ticks, through course completion | — |
-| `samus/samus19_20.dtm` | Samus | 395 of 1277 ticks | Shared RNG at tick 396: effect generators feed draws in a different order (generator-list diagnostic pending) |
+| `samus/samus19_20.dtm` | Samus | All 1277 ticks, through course completion | — |
 
 Foundation in place:
 
@@ -577,13 +577,20 @@ preserve the bounded acceptance evidence of the foundation work.
    - her Grapple Beam binds its tip to fighter part 0x8B, past the skeleton, and
      its attributes hold animation lists read through their first entry;
    - a costume row may name no material animation although the archive has one.
-   The recording matches through tick 395. At 396 the shared draws match in
-   number but not in order: the particle generators feed them in a different
-   sequence, which the RNG caller stream cannot locate. The `generators`
-   diagnostic family (`dtm-diagnostics-v5`) snapshots the generator and
-   particle lists to find the first pass whose order differs.
-   Next: Samus's generator-order divergence, then the remaining clone pairs
-   (Link/Young Link, Marth/Roy).
+   - rendering sorts each particle list into display groups (`particleSort`),
+     which decides the order the next frame's effect passes draw shared RNG in;
+     the native runs that sort after each frame's procs. Found with the
+     `generators` diagnostic family (`dtm-diagnostics-v5`), which snapshots the
+     generator and particle lists at each effect pass;
+   - the beam reads its owner's scale through the `Item` layout, which for a
+     fighter owner is `x34_scale.y` only at the GameCube offset.
+   The recording matches through course completion and reaches 28 states,
+   including air missiles, aerial Bombs, an air dodge, a ceiling bump and the
+   aerial Grapple Beam. Record the unreached moveset (Charge Shot charge, store,
+   full and fire on the ground and in the air, grounded missiles, Screw Attack,
+   a grounded Bomb, tilts, smashes, the other aerials, shield, grab, rolls,
+   ledge, a death).
+   Next: the remaining clone pairs (Link/Young Link, Marth/Roy).
 4. **Bit-field union audit.** Find every union that pairs an integer with bit-field
    views where the integer comes from source constants, archive data or another
    type's bytes, and list each in `build_host_headers.HEADERS`.

@@ -7,18 +7,27 @@
   "origins": [
    "samus-samus19-20-cold-origin-v2"
   ],
-  "scope": "One full course clear (samus19_20, 1277 scene ticks, 19.20), matched through tick 395; the rest of her moveset runs natively (fighter-eager-port smoke.py)."
+  "scope": "One full course clear (samus19_20, 1277 scene ticks, 19.20) matched through completion; the rest of her moveset runs natively (fighter-eager-port smoke.py)."
  },
  "items": [
   {
    "id": "startup",
    "title": "Samus initialization and asset decoding",
    "implementation": "implemented",
-   "evidence": "divergent",
+   "evidence": "matched_cases",
    "sources": [
-    {"path": "src/melee/ft/kinds/ftSamus/ftsamus.c", "symbol": "ftSs_Init_OnLoad"},
-    {"path": "src/melee/ft/kinds/ftSamus/ftsamus.c", "symbol": "ftSs_Init_OnDeath"},
-    {"path": "src/melee/ft/kinds/ftSamus/ftsamus.c", "symbol": "ftSs_Init_LoadSpecialAttrs"}
+    {
+     "path": "src/melee/ft/kinds/ftSamus/ftsamus.c",
+     "symbol": "ftSs_Init_OnLoad"
+    },
+    {
+     "path": "src/melee/ft/kinds/ftSamus/ftsamus.c",
+     "symbol": "ftSs_Init_OnDeath"
+    },
+    {
+     "path": "src/melee/ft/kinds/ftSamus/ftsamus.c",
+     "symbol": "ftSs_Init_LoadSpecialAttrs"
+    }
    ],
    "conditions": [
     "Samus costume0, P1, normal Target Test course",
@@ -26,82 +35,131 @@
     "Four articles in ftData slots 0..3 (Bomb, Charge Shot, Missile, Grapple Beam); slot 4 is the grab's beam accessory (ftSs_Init_CreateThrowGrappleBeam).",
     "Her costume row names no material animation tree, although PlSsNr.dat has one; none is loaded."
    ],
-   "dependencies": ["assets", "scheduler"],
-   "cases": ["samus-samus19-20"],
+   "dependencies": [
+    "assets",
+    "scheduler"
+   ],
+   "cases": [
+    "samus-samus19-20"
+   ],
    "limits": [
-    "The recording matches through tick 395; tick 396 differs in shared RNG from effect-generator order (see specials).",
     "OnDeath at a real death is unevidenced: the recording does not die."
    ],
-   "next": "Settle the tick-396 generator-order divergence with the dtm-diagnostics-v5 generators family, then ratchet."
+   "next": "Record a run that ends in a death."
   },
   {
    "id": "movement",
    "title": "Ground and air movement, jab, aerials, dodges and ledge",
    "implementation": "implemented",
-   "evidence": "divergent",
+   "evidence": "matched_cases",
    "sources": [
-    {"path": "src/melee/ft/kinds/ftCommon/ftCo_Escape.c", "symbol": "ftCo_80099564"},
-    {"path": "src/melee/ft/kinds/ftCommon/ftCo_AttackAir.c", "symbol": "ftCo_AttackAir_EnterFromMsid"},
-    {"path": "src/melee/ft/kinds/ftCommon/ftCo_EscapeAir.c", "symbol": "ftCo_80099A58"}
+    {
+     "path": "src/melee/ft/kinds/ftCommon/ftCo_Escape.c",
+     "symbol": "ftCo_80099564"
+    },
+    {
+     "path": "src/melee/ft/kinds/ftCommon/ftCo_AttackAir.c",
+     "symbol": "ftCo_AttackAir_EnterFromMsid"
+    },
+    {
+     "path": "src/melee/ft/kinds/ftCommon/ftCo_EscapeAir.c",
+     "symbol": "ftCo_80099A58"
+    }
    ],
    "conditions": [
     "Her roll toggles intangibility through escape.x4 (ftCo_80099564), which the host header keeps at +4 as a 4-byte word.",
-    "The recording walks, dashes, jumps and double-jumps, jabs, up airs, air dodges and crouches; all run natively (smoke)."
+    "The recording walks, dashes, turns, jumps and double-jumps, crouches, jabs, up airs, air dodges, teeters and bonks a ceiling (StopCeil)."
    ],
-   "dependencies": ["startup"],
-   "cases": ["samus-samus19-20"],
+   "dependencies": [
+    "startup"
+   ],
+   "cases": [
+    "samus-samus19-20"
+   ],
    "limits": [
-    "Only the first 395 ticks are matched.",
-    "Tilts, smashes, the other aerials, rolls, shield and ledge actions run natively only."
+    "Tilts, smashes, the neutral, forward, back and down aerials, rolls, shield and ledge actions run natively only."
    ],
-   "next": "Record the checklist in the port report after the recording matches."
+   "next": "Record the remaining ground attacks, aerials, shield options and a ledge sequence."
   },
   {
    "id": "specials",
    "title": "Charge Shot, missiles, Screw Attack, Bomb and Morph Ball",
    "implementation": "implemented",
-   "evidence": "divergent",
+   "evidence": "matched_cases",
    "sources": [
-    {"path": "src/melee/ft/kinds/ftSamus/ftsamusspecialn.c", "symbol": "ftSs_SpecialN_Enter"},
-    {"path": "src/melee/ft/kinds/ftSamus/ftsamusspecials.c", "symbol": "ftSs_SpecialS_Enter"},
-    {"path": "src/melee/ft/kinds/ftSamus/ftsamusspecialhi.c", "symbol": "ftSs_SpecialHi_Enter"},
-    {"path": "src/melee/ft/kinds/ftSamus/ftsamusspeciallw1.c", "symbol": "ftSs_SpecialLw_Enter"},
-    {"path": "src/melee/it/kinds/itsamusmissile.c", "symbol": "it_802B70A0"}
+    {
+     "path": "src/melee/ft/kinds/ftSamus/ftsamusspecialn.c",
+     "symbol": "ftSs_SpecialN_Enter"
+    },
+    {
+     "path": "src/melee/ft/kinds/ftSamus/ftsamusspecials.c",
+     "symbol": "ftSs_SpecialS_Enter"
+    },
+    {
+     "path": "src/melee/ft/kinds/ftSamus/ftsamusspecialhi.c",
+     "symbol": "ftSs_SpecialHi_Enter"
+    },
+    {
+     "path": "src/melee/ft/kinds/ftSamus/ftsamusspeciallw1.c",
+     "symbol": "ftSs_SpecialLw_Enter"
+    },
+    {
+     "path": "src/melee/it/kinds/itsamusmissile.c",
+     "symbol": "it_802B70A0"
+    }
    ],
    "conditions": [
     "All five special units compile whole; the four article units run through the generic converter.",
-    "The recording fires homing and Super Missiles (states 351, 352) and a target breaks to a Super Missile at tick 392.",
-    "Smoke reaches every Charge Shot state (charge, store, full charge, fire, air), both missiles on the ground and in the air, Screw Attack and Bomb."
+    "The recording fires homing and Super Missiles in the air (states 351, 352), drops aerial Bombs (356, 342) and breaks targets with them.",
+    "Smoke reaches every Charge Shot state (charge, store, full charge, fire, air), both missiles on the ground and in the air, Screw Attack and Bomb.",
+    "The original renders the particle lists after each frame's procs and sorts them into display groups (particleSort), which decides the order later effect passes draw shared RNG in; the native runs that sort (native_particle_display_order)."
    ],
-   "dependencies": ["startup", "movement"],
-   "cases": ["samus-samus19-20"],
+   "dependencies": [
+    "startup",
+    "movement"
+   ],
+   "cases": [
+    "samus-samus19-20"
+   ],
    "limits": [
-    "At tick 396 the native particle generators feed shared draws in a different order from the original (Dolphin dtm-diagnostics-v3 diagnostic-cd4fa1d1fb21e543: equal draw counts through 395, particle order differs at 394).",
-    "Bombs (states 355, 356, 341, 342) are reached only after the divergence."
+    "The Charge Shot, grounded missiles, Screw Attack and grounded Bomb/Morph Ball run natively only."
    ],
-   "next": "Capture the generator and particle lists over ticks 390..395 (dtm-diagnostics-v5) and fix the first ordering difference."
+   "next": "Record the Charge Shot (charge, store, full, fire, air), grounded missiles, Screw Attack on the ground and in the air, and a grounded Bomb."
   },
   {
    "id": "grapple",
    "title": "Grab and aerial Grapple Beam",
    "implementation": "implemented",
-   "evidence": "native_only",
+   "evidence": "matched_cases",
    "sources": [
-    {"path": "src/melee/it/kinds/itsamusgrapple.c", "symbol": "it_802B743C"},
-    {"path": "src/melee/ft/kinds/ftSamus/ftsamus.c", "symbol": "ftSs_Init_CreateThrowGrappleBeam"},
-    {"path": "src/melee/ft/kinds/ftCommon/ftCo_AirCatch.c", "symbol": "ftCo_AirCatch_Anim"}
+    {
+     "path": "src/melee/it/kinds/itsamusgrapple.c",
+     "symbol": "it_802B743C"
+    },
+    {
+     "path": "src/melee/ft/kinds/ftSamus/ftsamus.c",
+     "symbol": "ftSs_Init_CreateThrowGrappleBeam"
+    },
+    {
+     "path": "src/melee/ft/kinds/ftCommon/ftCo_AirCatch.c",
+     "symbol": "ftCo_AirCatch_Anim"
+    }
    ],
    "conditions": [
     "The beam's chain uses the ItemLink helpers of itlinkhookshot.c (GRAPPLE_LINK_HELPERS) and binds its tip to fighter part 0x8B, past the 60-part skeleton; hitbox bones may name such a bound slot within MAX_FT_PARTS.",
-    "The beam attributes hold animation lists read through their first entry; the converter decodes that entry."
+    "The beam attributes hold animation lists read through their first entry; the converter decodes that entry.",
+    "The beam reads its owner's scale through the Item layout (it_802A2428); for a fighter owner that GameCube offset is Fighter x34_scale.y."
    ],
-   "dependencies": ["startup"],
-   "cases": [],
+   "dependencies": [
+    "startup"
+   ],
+   "cases": [
+    "samus-samus19-20"
+   ],
    "limits": [
-    "The recording's aerial grapple (AirCatch, tick 1267) lies past the divergence.",
-    "Throws need a grabbed fighter, which a solo course has none of."
+    "The recording grapples only in the air (AirCatch, from tick 1267 to completion); the grounded grab and its throws are native only, and throws need a grabbed fighter, which a solo course has none of."
    ],
-   "next": "Evidence the aerial grapple once the recording matches."
+   "next": "Record a grounded grab and an aerial grapple that reaches a wall."
   },
   {
    "id": "appeal",
@@ -109,12 +167,17 @@
    "implementation": "excluded",
    "evidence": "unobserved",
    "sources": [
-    {"path": "src/melee/ft/kinds/ftCommon/ftCo_AppealS.c", "symbol": "ftCo_800DEA28"}
+    {
+     "path": "src/melee/ft/kinds/ftCommon/ftCo_AppealS.c",
+     "symbol": "ftCo_800DEA28"
+    }
    ],
    "conditions": [
     "Taunts are out of scope (native-plan.md#scope). Samus has only the common taunt; its entry is an explicit trap."
    ],
-   "dependencies": ["movement"],
+   "dependencies": [
+    "movement"
+   ],
    "cases": [],
    "limits": [
     "A recording that taunts stops at the entry trap."
@@ -125,30 +188,88 @@
    "id": "course",
    "title": "Samus Target Test course",
    "implementation": "implemented",
-   "evidence": "divergent",
+   "evidence": "matched_cases",
    "sources": [
-    {"path": "src/melee/gr/grtsamus.c", "symbol": "grTSs_StageData"},
-    {"path": "src/melee/gr/ground.c", "symbol": "Ground_801C4338"}
+    {
+     "path": "src/melee/gr/grtsamus.c",
+     "symbol": "grTSs_StageData"
+    },
+    {
+     "path": "src/melee/gr/ground.c",
+     "symbol": "Ground_801C4338"
+    }
    ],
    "conditions": [
-    "Course geometry, targets and counts run the shared Target Test stage code; GrTSs.dat has no map particles."
+    "Course geometry, targets and counts run the shared Target Test stage code; GrTSs.dat has no map particles.",
+    "All ten targets removed; completion at scene tick 1277, displayed time 19.20."
    ],
-   "dependencies": ["movement", "specials"],
-   "cases": ["samus-samus19-20"],
+   "dependencies": [
+    "movement",
+    "specials"
+   ],
+   "cases": [
+    "samus-samus19-20"
+   ],
    "limits": [
-    "Matched through tick 395 (two targets broken); completion at 1277 is unevidenced.",
     "Course failure (fall death) runs natively but is unevidenced."
    ],
-   "next": "Match the recording through completion."
+   "next": "Optionally record a fall-death failure on this course."
   }
  ],
  "asset_dependencies": [
-  {"archive": "PlSs.dat", "purpose": "fighter attributes, scripts, articles", "work_items": ["startup", "specials", "grapple"]},
-  {"archive": "PlSsNr.dat", "purpose": "gameplay skeleton", "work_items": ["startup"]},
-  {"archive": "PlSsAJ.dat", "purpose": "motion archive", "work_items": ["startup", "movement", "specials"]},
-  {"archive": "PlCo.dat", "purpose": "parts table", "work_items": ["startup"]},
-  {"archive": "GrTSs.dat", "purpose": "course geometry, behavior and models", "work_items": ["course"]},
-  {"archive": "EfCoData.dat", "purpose": "common movement/hit/explosion particle RNG", "work_items": ["movement", "specials"]},
-  {"archive": "EfSsData.dat", "purpose": "Samus special effect RNG", "work_items": ["specials"]}
+  {
+   "archive": "PlSs.dat",
+   "purpose": "fighter attributes, scripts, articles",
+   "work_items": [
+    "startup",
+    "specials",
+    "grapple"
+   ]
+  },
+  {
+   "archive": "PlSsNr.dat",
+   "purpose": "gameplay skeleton",
+   "work_items": [
+    "startup"
+   ]
+  },
+  {
+   "archive": "PlSsAJ.dat",
+   "purpose": "motion archive",
+   "work_items": [
+    "startup",
+    "movement",
+    "specials"
+   ]
+  },
+  {
+   "archive": "PlCo.dat",
+   "purpose": "parts table",
+   "work_items": [
+    "startup"
+   ]
+  },
+  {
+   "archive": "GrTSs.dat",
+   "purpose": "course geometry, behavior and models",
+   "work_items": [
+    "course"
+   ]
+  },
+  {
+   "archive": "EfCoData.dat",
+   "purpose": "common movement/hit/explosion particle RNG",
+   "work_items": [
+    "movement",
+    "specials"
+   ]
+  },
+  {
+   "archive": "EfSsData.dat",
+   "purpose": "Samus special effect RNG",
+   "work_items": [
+    "specials"
+   ]
+  }
  ]
 }
