@@ -138,6 +138,10 @@ for the fighters registered so far. Examples:
   current submotion (the item-holding Wait or SquatWait).
 
 - `lbAudioAx_80024DC4` accepted only the sound IDs earlier fighters queued.
+- The spawn reset check required `fp->x40 == 0`. Popo's OnLoad sets it (his
+  spawn offset); `Fighter_UnkInitReset_80067C98` adds it to the spawn position
+  and `Fighter_Spawn` clears it afterwards, so the check now only verifies the
+  position the original computes.
 - The startup attribute modifier check rejected `x2222_b0`, which Donkey Kong's
   OnLoad sets for his cargo carry; `ftCo_800D105C` only rescales its attributes
   at a scale other than 1.
@@ -312,6 +316,23 @@ Layouts other fighters' data broke, now accepted generically:
   GrTNs.dat object 2): `Ground_GetStageGObj` marks those joints' DObj
   materials (display), and `course.c` decodes the list so the original loop
   runs.
+- A map object's joint and material animation tables (`x4`, `x8`) are
+  NULL-terminated lists of sets, and `x28` holds one loop flag per set:
+  `grAnime_801C7C1C` indexes all three by set (the Ice Climbers' course binds
+  material set 1 to joint 69). Decoding only set 0 let the optimized build read
+  past the array unnoticed; the sanitized build caught it. Tracks may start
+  before frame 0 (the FObj start frame is an `s16` offset), and the material
+  tree mirrors the joint tree, so it shares the tree bound.
+- A whole-word byte array in an attribute struct that also holds pointers (the
+  belay string's `pad_10`) converts as words, as in the word-typed layout.
+- An unrelocated -1 where the struct has a pointer (the belay string's
+  `ItemModelDesc` joint). The original would dereference it if the item were
+  constructed; it never is solo. Only the archive's relocation table tells it
+  from a corrupted pointer, so `prepare_wait.unrelocated_article_models` records
+  it in an optional package section (`BTTAUM1`, absent for every other fighter,
+  so pinned packages keep their bytes), the converter accepts it only for a
+  marked slot, and the spawn hook stops if that article is ever constructed. The
+  retained corruption tests still reject a -1 written over a relocated pointer.
 
 **Preflight flag:** "unexpected null root slots" and "exceeds native limit".
 The preflight also prints the Wait and SquatWait choices and visibility
@@ -440,6 +461,17 @@ extraction (`definitions.ITEM_LINK_HELPERS`) instead. That cannot collide with
 a later Link or Sheik port: compiling the unit whole removes extractions from
 it (`whole_units.py`). Run the numeric audit before choosing: a unit that
 compiles is not necessarily one that passes.
+
+An extraction carries its unit's prototypes for functions another unit
+defines (`ftnana.c` calls `ftNn_Init_801232A4` in `ftnanaspecialhi.c`, declared
+only at the top of `ftnana.c`); list a static helper before its callers.
+
+A unit compiled whole must also link in the sanitized build, which keeps every
+function (the optimized build garbage-collects sections). `grmaterial.c`'s
+material-class rendering needs display data symbols (`hsdMObj`, `tobj_*`), so
+only its joint and stage-object helpers are extracted; `granime.c` and
+`itzako.c` compile whole. When a whole unit replaces a native stand-in (the
+course's one-command `grAnime_801C752C`), delete the stand-in.
 
 Small scene services an article reaches for the first time (the PK Thunder
 ball's `Stage_80225194` stage-kind read and `Camera_800290D4` camera-subject
@@ -575,6 +607,19 @@ the earlier courses happened to do. Luigi's course broke three:
   and decodes the item colour table from the whole ItCo body, which integrated
   packages carry. Their hits on the fighter reach `ftColl_80078998` and the item
   stale-move table.
+
+The Ice Climbers' course broke more:
+- **Stage-object items.** Map object 2's OnInit makes each of 40 breakable ice
+  blocks an item through `it_802E6AEC` (`ityaku.c`): kind `It_PKind_Random`, the
+  last character-range kind, whose Article is ItCo.dat's RandomPokemon entry with
+  `ALDYakuAll`'s states. They are `definitions.STAGE_ITEMS`: the build emits their
+  `it_803F3100` logic rows and compiles their unit whole, a dedicated spawn hook
+  admits only ownerless pre-fighter course spawns, and the damage observer accepts
+  them. A hit runs the course callback, which hides the joint (disabling its
+  collision lines) and destroys the item.
+- **Creation serials.** The blocks are created first, so the targets carry
+  serials 40..49. Observations record each target's serial at creation instead
+  of assuming serial = slot index.
 
 **Fix.** Read the original order of operations and encode it rather than the
 earlier course's shape. Read the course's semantic slots

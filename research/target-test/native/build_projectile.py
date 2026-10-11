@@ -3,7 +3,7 @@ from pathlib import Path
 import re
 from sdk_math import definition
 import whole_units
-from definitions import COMMON_ITEMS, FIGHTER_RUNTIME
+from definitions import COMMON_ITEMS, FIGHTER_RUNTIME, STAGE_ITEMS
 
 
 def _articles():
@@ -11,9 +11,15 @@ def _articles():
             for article in runtime.articles if article.item_source]
 
 
+def _character_items():
+    """Kinds in the character item tables (it_803F3100): fighter articles and
+    stage-object items."""
+    return [*_articles(), *STAGE_ITEMS]
+
+
 def _compiled_items():
-    """Fighter articles and course items, whose item units compile whole."""
-    return [*_articles(), *COMMON_ITEMS]
+    """Fighter articles, stage-object and course items, whose item units compile whole."""
+    return [*_character_items(), *COMMON_ITEMS]
 
 
 def _item_kinds(root):
@@ -209,7 +215,7 @@ def generate_projectile(root, out, append):
     if len(callbacks) != 118:
         raise ValueError('item GX table identity changed')
     gx_rows, logic_rows = [], []
-    for article in _articles():
+    for article in _character_items():
         index = f'{article.item_kind}-It_Kind_Kuriboh'
         gx_rows.append(f' [{index}]={{{callbacks[kinds[article.item_kind] - kinds["It_Kind_Kuriboh"]]}}},\n')
         marker = text.index('// ' + article.item_label)
@@ -251,7 +257,6 @@ def generate_projectile(root, out, append):
             'ftLib_DecFighterRefCount', 'ftLib_GetPlayerIndex', 'ftLib_IsSubFighter'))
     append(helper, 'src/melee/it/it_279C.c',
            ('it_8027B070', 'it_8027B408', 'it_8027B508'))
-    append(helper, 'src/melee/it/itzako.c', ('it_2725_Logic9_Destroyed',))
     append(helper, 'src/melee/ft/ftdata.c', ('ftData_80085560',))
     append(helper, 'src/melee/db/dbitem.c', ('db_80225DD8',))
     append(helper, 'src/melee/db/dbanim.c', ('fn_8022697C',))
@@ -285,7 +290,7 @@ def generate_projectile(root, out, append):
                    'src/melee/mp/mplib.c', 'src/melee/mp/mpcoll.c',
                    'src/melee/lb/lb_00B0.c', 'src/melee/ft/ftlib.c',
                    'src/melee/ft/ftdata.c', 'src/melee/it/it_279C.c', 'src/melee/db/dbitem.c',
-                   'src/melee/db/dbanim.c', 'src/melee/it/itzako.c',
+                   'src/melee/db/dbanim.c',
                    'src/melee/ft/ft_0881.c', 'src/melee/lb/lbcollision.c',
                    'src/melee/lb/lbaudio_ax.c',
                    'src/melee/pl/pltrick.c', 'src/melee/pl/plbonuslib.c'))

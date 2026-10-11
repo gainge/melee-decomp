@@ -187,6 +187,7 @@ As of 2026-10-11 (current floors are always in
 | `ganondorf/ganondorf6_15.dtm` | Ganondorf | All 494 ticks, through course completion | — |
 | `fox/fox11_18.dtm` | Fox | All 796 ticks, through course completion | — |
 | `ness/ness25_00.dtm` | Ness | All 1625 ticks, through course completion | — |
+| `ice-climbers/ice-climbers20_30.dtm` | Ice Climbers (Popo alone) | All 1343 ticks, through course completion | — |
 
 Foundation in place:
 
@@ -194,18 +195,21 @@ Foundation in place:
   per-tick facing, ground/air, percent, hitlag, jump and fast-fall fields),
   streaming first-divergence comparison and targeted diagnostics.
 - Shared fighter/course backend with kind dispatch through the original `ftdata.c`
-  tables; Pichu, Mario, Pikachu, Dr. Mario, Fox, Falco, Luigi, Bowser, Peach, Yoshi, Donkey Kong, Captain Falcon, Ganondorf and Ness registered. Course
-  flippers and the general items Peach can pull convert from ItCo.dat's common item
-  table with the generic article converter and run their whole item units.
+  tables; Pichu, Mario, Pikachu, Dr. Mario, Fox, Falco, Luigi, Bowser, Peach, Yoshi, Donkey Kong, Captain Falcon, Ganondorf, Ness and Ice Climbers (Popo alone)
+  registered. Course flippers and the general items Peach can pull convert from
+  ItCo.dat's common item table with the generic article converter and run their whole
+  item units; the Ice Climbers' breakable blocks are stage-object items
+  (`definitions.STAGE_ITEMS`) on ItCo.dat's character-range Article.
 - Whole-unit compilation of the command interpreter, map and fighter collision,
   common fighter engine code, every common action unit in Pichu's motion table, the
   player, vector, collision-library, crowd, joint-helper and item-accessor units, and
-  the Pikachu/Pichu, Mario, Fox/Falco, Luigi, Bowser, Peach, Yoshi, Donkey Kong, Captain Falcon/Ganondorf and Ness specials
-  (with Ness's bat and Yo-Yo smashes and the shared ItemLink chain helpers), with
+  the Pikachu/Pichu, Mario, Fox/Falco, Luigi, Bowser, Peach, Yoshi, Donkey Kong, Captain Falcon/Ganondorf, Ness and Popo specials
+  (with Ness's bat and Yo-Yo smashes and the shared ItemLink chain helpers), the
+  stage animation and shared item-helper units (`granime.c`, `itzako.c`), with
   generic action-script, colour-script and effect decoding validated across all 33
   fighter archives. Every registered article converts generically from the original
   `Article` structs, with item scripts run by the whole `itanimlist.c` unit. Of the 83
-  articles the cast's `OnLoad` callbacks register, 68 convert (`test_article_survey.py`).
+  articles the cast's `OnLoad` callbacks register, 70 convert (`test_article_survey.py`).
 - Host header overrides as data (`build_host_headers.py`): asserted text edits and
   big-endian bit-field reversals, checked against the original layouts by
   `test_host_headers.py`. Motion-table constants reach the attack flags
@@ -501,6 +505,31 @@ preserve the bounded acceptance evidence of the foundation work.
    dash attack, neutral and down aerials, shield, grab, dodges, ledge, a long
    crouch, a death). PSI Magnet's hit states need an opponent's projectile, and
    its turn states have no entry in the original.
+   Ice Climbers run as Popo alone: Target Test's setup selects `ChKind_Popo`,
+   which creates no Nana, and the partner states are excluded by the user's
+   solo scope (`coverage/state-reachability.json`). His motion table dispatches
+   into two `ftNana` units, which define the partner variants of his side and up
+   specials, so they compile with his own four. His course and data broke these
+   assumptions:
+   - the course's map object 2 makes each of 40 breakable ice blocks a
+     stage-object item (`ityaku.c`, the character-range kind whose Article ItCo.dat
+     provides), created before the targets, so target creation serials no longer
+     start at 0; a hit hides the block's joint, which disables its collision;
+   - a map object's joint and material animation tables are NULL-terminated lists
+     with one loop flag per set (the course binds material set 1 to one joint), and
+     a track may start before frame 0;
+   - his OnLoad sets the spawn offset `fp->x40`;
+   - the belay string's model word is an unrelocated -1, which only the archive's
+     relocations distinguish from a corrupted pointer; the package marks it, and
+     the native stops if the string is ever constructed (the original would
+     dereference it; solo Belay never spawns it).
+   The recording matches through course completion and reaches 25 states,
+   including grounded and aerial Ice Shot, two blocks broken by neutral airs, and
+   the aerial Squall Hammer the run completes in. Record the unreached moveset
+   (grounded Squall Hammer and the aerial one past its start with B mashing, solo
+   Belay on the ground and in the air, Blizzard on the ground and in the air, the
+   jab, tilts, smashes, dash attack, the remaining aerials and landings, shield,
+   grab, dodges, ledge, a death).
    Next: the remaining clone pairs (Link/Young Link, Marth/Roy).
 4. **Bit-field union audit.** Find every union that pairs an integer with bit-field
    views where the integer comes from source constants, archive data or another
@@ -515,10 +544,9 @@ preserve the bounded acceptance evidence of the foundation work.
 7. **Known per-fighter blockers.** Link, Young Link, Samus and Jigglypuff
    special-attribute structs contain host pointers and Sandbag's is undefined;
    Kirby has texture callbacks (`ftData_UnkCallbackPairs0`); Zelda/Sheik transform;
-   Popo runs solo but its code references partner paths; element-triggered states
+   element-triggered states
    are disposed per fighter only after auditing its attacks and course
-   ([fighter reference](fighters.md)). Asset layouts the converters do not accept
-   yet: ftData slot 10 present (Kirby, Ness, Jigglypuff). The fighter preflight
+   ([fighter reference](fighters.md)). The fighter preflight
    (`.claude/skills/fighter-eager-port/scripts/preflight.py`) reports these per
    fighter.
 

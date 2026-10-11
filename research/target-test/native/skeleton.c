@@ -157,6 +157,7 @@ void native_scene_plco_prepare(const uint8_t*, uint32_t, uint32_t,
 void native_scene_part_maps_check(const uint8_t*, uint32_t,
                                   const uint8_t*, uint32_t);
 void native_scene_part_anims_prepare(const uint32_t[5]);
+void native_scene_article_models(uint32_t);
 void native_scene_character_prepare(const uint8_t*, uint32_t, uint32_t,
                                     uint32_t, const uint32_t[24]);
 void native_scene_costume_prepare(const uint8_t*, uint32_t, uint32_t,
@@ -1273,6 +1274,24 @@ int main(int argc, char** argv)
                 if (fighter_body_size > NATIVE_FIGHTER_ARCHIVE_MAX ||
                     (size_t) (extension_end - p) < fighter_body_size)
                     native_fail("invalid fighter table body size");
+                /* The optional article model section follows the body; the
+                 * article conversion in the character prepare reads it. */
+                uint32_t unrelocated_article_models = 0;
+                {
+                    const uint8_t* q = p + fighter_body_size;
+                    if ((size_t) (extension_end - q) >= 12 && !memcmp(q, "BTTAUM1\0", 8)) {
+                        q += 8;
+                        unrelocated_article_models = read_u32(&q, extension_end);
+                        if (!unrelocated_article_models)
+                            native_fail("empty unrelocated article model section");
+                    }
+                }
+#ifdef NATIVE_SCENE_PROBE
+                if (scene_start_probe)
+                    native_scene_article_models(unrelocated_article_models);
+#else
+                (void) unrelocated_article_models;
+#endif
 #ifdef NATIVE_SCENE_PROBE
                 if (scene_start_probe)
                     native_scene_character_prepare(p, fighter_body_size,
@@ -1281,6 +1300,7 @@ int main(int argc, char** argv)
                                                    fighter_targets);
 #endif
                 p += fighter_body_size;
+                if ((size_t) (extension_end - p) >= 12 && !memcmp(p, "BTTAUM1\0", 8)) p += 12;
                 if ((size_t) (extension_end - p) < 8 + 5 * 4 ||
                     memcmp(p, "BTTPAN1\0", 8))
                     native_fail("invalid fighter part-animation footer");

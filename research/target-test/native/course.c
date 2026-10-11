@@ -58,18 +58,24 @@ enum { COURSE_MODELS=3, COURSE_TREE_LIMIT=128, COURSE_REF_MODEL=3 };
 /* At most one track per joint animation type on each joint of a map object
  * (Ganondorf's course animates the most); the bound also stops a cyclic list. */
 enum { COURSE_TRACK_LIMIT=COURSE_TREE_LIMIT*HSD_A_J_BRANCH };
+/* A map object's joint and material animation tables are NULL-terminated
+ * lists of trees; a course picks one by index (grAnime_801C7C1C's arg4: the
+ * Ice Climbers' course binds material set 1 to one joint). */
+enum { COURSE_ANIM_SETS=4 };
 static HSD_Joint models[4][COURSE_TREE_LIMIT];
 static unsigned model_count[4], model_offsets[4][COURSE_TREE_LIMIT];
-static HSD_AnimJoint animations[3][COURSE_TREE_LIMIT];
-static HSD_AObjDesc aobjs[3][COURSE_TREE_LIMIT];
-static HSD_FObjDesc tracks[3][COURSE_TRACK_LIMIT];
-static unsigned anim_count[3], anim_offsets[3][COURSE_TREE_LIMIT], track_count[3], display_count;
-static HSD_AnimJoint* animation_tables[3][1];
-static HSD_MatAnimJoint matanims[32];
-static HSD_MatAnimJoint* matanim_table[1];
+static HSD_AnimJoint animations[3][COURSE_ANIM_SETS][COURSE_TREE_LIMIT];
+static HSD_AObjDesc aobjs[3][COURSE_ANIM_SETS][COURSE_TREE_LIMIT];
+static HSD_FObjDesc tracks[3][COURSE_ANIM_SETS][COURSE_TRACK_LIMIT];
+static unsigned anim_count[3][COURSE_ANIM_SETS], anim_offsets[3][COURSE_ANIM_SETS][COURSE_TREE_LIMIT],
+    track_count[3][COURSE_ANIM_SETS], display_count;
+static HSD_AnimJoint* animation_tables[3][COURSE_ANIM_SETS+1];
+static HSD_MatAnimJoint matanims[COURSE_ANIM_SETS*COURSE_TREE_LIMIT];
+static HSD_MatAnimJoint* matanim_table[COURSE_ANIM_SETS+1];
 static unsigned matanim_count;
-static unsigned matanim_offsets[32];
-static unsigned char loop_flags[3];
+static unsigned matanim_offsets[COURSE_ANIM_SETS*COURSE_TREE_LIMIT];
+static unsigned char loop_flags[3][COURSE_ANIM_SETS];
+static unsigned anim_sets[3], material_sets[3];
 static GrJoint bindings[3][256];
 static s16 render_joints[3][16];
 static unsigned mapping_models[2], yaku_offset;
@@ -108,6 +114,9 @@ static ItemModelDesc mato_model;
 static HSD_Joint mato_joint;
 static HSD_GObj* targets[10];
 static float target_facings[10];
+/* Creation serials: course objects created before the targets (the Ice
+ * Climbers' blocks) take the first ones. */
+static int target_serials[10];
 static unsigned targets_created;
 static ItHurtBoneList mato_hurtlist;
 static ItHurtBoneDesc mato_hurt;
@@ -202,21 +211,21 @@ static HSD_Joint* model(unsigned id, unsigned offset)
     joint->next = model(id, ptr(offset + 12, false));
     return joint;
 }
-static HSD_AnimJoint* animation(unsigned id, unsigned offset)
+static HSD_AnimJoint* animation(unsigned id, unsigned set, unsigned offset)
 {
     if (offset == UINT32_MAX) return NULL;
-    if (anim_count[id] >= model_count[id]) native_fail("course animation exceeds model tree");
-    unsigned i = anim_count[id]++;
-    anim_offsets[id][i]=offset;
+    if (anim_count[id][set] >= model_count[id]) native_fail("course animation exceeds model tree");
+    unsigned i = anim_count[id][set]++;
+    anim_offsets[id][set][i]=offset;
     span(offset, 20);
-    HSD_AnimJoint* anim = &animations[id][i];
+    HSD_AnimJoint* anim = &animations[id][set][i];
     if (ptr(offset + 12, false) != UINT32_MAX)
         native_fail("unsupported course RObj animation descriptor");
     anim->flags = word(offset + 16);
     unsigned a = ptr(offset + 8, false);
     if (a != UINT32_MAX) {
         span(a, 16);
-        HSD_AObjDesc* desc = &aobjs[id][i];
+        HSD_AObjDesc* desc = &aobjs[id][set][i];
         anim->aobjdesc = desc;
         desc->flags = word(a);
         desc->end_frame = scalar(a + 4);
@@ -231,9 +240,9 @@ static HSD_AnimJoint* animation(unsigned id, unsigned offset)
         unsigned f = ptr(a + 8, false);
         HSD_FObjDesc** tail = &desc->fobjdesc;
         while (f != UINT32_MAX) {
-            if (track_count[id] >= COURSE_TRACK_LIMIT) native_fail("cyclic/excessive course tracks");
+            if (track_count[id][set] >= COURSE_TRACK_LIMIT) native_fail("cyclic/excessive course tracks");
             span(f, 20);
-            HSD_FObjDesc* track = &tracks[id][track_count[id]++];
+            HSD_FObjDesc* track = &tracks[id][set][track_count[id][set]++];
             *tail = track; tail = &track->next;
             track->length = word(f + 4);
             track->startframe = scalar(f + 8);
@@ -242,24 +251,26 @@ static HSD_AnimJoint* animation(unsigned id, unsigned offset)
             track->frac_slope=formats[2];track->dummy0=formats[3];
             unsigned stream = ptr(f + 16, true);
             if (!track->length || track->length > 4096 ||
-                track->startframe < 0 || track->startframe > 32767 ||
+                track->startframe < -32768 || track->startframe > 32767 ||
                 track->dummy0 || track->type < HSD_A_J_ROTX || track->type > HSD_A_J_BRANCH)
                 native_fail("unsupported course track descriptor");
-            /* NODE/BRANCH tracks (Falco's course) hide joints; mpLib disables
-             * a hidden collision joint's lines, so they are gameplay. */
+            /* The start frame is the FObj's s16 offset; the Ice Climbers' course
+             * starts tracks before frame 0. NODE/BRANCH tracks (Falco's course)
+             * hide joints; mpLib disables a hidden collision joint's lines, so
+             * they are gameplay. */
             track->ad = (u8*) span(stream, track->length);
             validate_stream(track->ad, track->length, track->frac_value, track->frac_slope);
             f = ptr(f, false);
         }
     }
-    anim->child = animation(id, ptr(offset, false));
-    anim->next = animation(id, ptr(offset + 4, false));
+    anim->child = animation(id, set, ptr(offset, false));
+    anim->next = animation(id, set, ptr(offset + 4, false));
     return anim;
 }
 static HSD_MatAnimJoint* material(unsigned offset)
 {
     if (offset == UINT32_MAX) return NULL;
-    if (matanim_count >= 32) native_fail("excessive course material topology");
+    if (matanim_count >= COURSE_ANIM_SETS*COURSE_TREE_LIMIT) native_fail("excessive course material topology");
     for (unsigned j=0;j<matanim_count;++j)
         if(matanim_offsets[j]==offset) native_fail("cyclic course material topology");
     unsigned i=matanim_count++;matanim_offsets[i]=offset;span(offset,12);
@@ -307,24 +318,37 @@ void native_course_package(const unsigned char** cursor, const unsigned char* en
         unsigned table=ptr(row+4,false);
         if(table!=UINT32_MAX) {
             objects[id].anims=animation_tables[id];
-            animation_tables[id][0]=animation(id,ptr(table,true));
-            if(anim_count[id]!=model_count[id])
-                native_fail("course animation topology count changed");
-            for(unsigned j=0;j<model_count[id];++j) {
-                HSD_Joint* model_node=&models[id][j];
-                HSD_AnimJoint* anim_node=&animations[id][j];
-                int mc=model_node->child?model_node->child-models[id]:-1;
-                int mn=model_node->next?model_node->next-models[id]:-1;
-                int ac=anim_node->child?anim_node->child-animations[id]:-1;
-                int an=anim_node->next?anim_node->next-animations[id]:-1;
-                if(mc!=ac || mn!=an)
-                    native_fail("course animation/model topology mismatch");
+            unsigned set=0;
+            for(;relocated(table+4*set);++set) {
+                if(set==COURSE_ANIM_SETS)native_fail("excessive course animation sets");
+                animation_tables[id][set]=animation(id,set,ptr(table+4*set,true));
+                if(anim_count[id][set]!=model_count[id])
+                    native_fail("course animation topology count changed");
+                for(unsigned j=0;j<model_count[id];++j) {
+                    HSD_Joint* model_node=&models[id][j];
+                    HSD_AnimJoint* anim_node=&animations[id][set][j];
+                    int mc=model_node->child?model_node->child-models[id]:-1;
+                    int mn=model_node->next?model_node->next-models[id]:-1;
+                    int ac=anim_node->child?anim_node->child-animations[id][set]:-1;
+                    int an=anim_node->next?anim_node->next-animations[id][set]:-1;
+                    if(mc!=ac || mn!=an)
+                        native_fail("course animation/model topology mismatch");
+                }
             }
+            if(!set || word(table+4*set))native_fail("unterminated course animation table");
+            anim_sets[id]=set;
         }
         table=ptr(row+8,false);
         if(table!=UINT32_MAX) {
             if(id!=2) native_fail("unexpected course material animation map");
-            objects[id].matanims=matanim_table;matanim_table[0]=material(ptr(table,true));
+            objects[id].matanims=matanim_table;
+            unsigned set=0;
+            for(;relocated(table+4*set);++set) {
+                if(set==COURSE_ANIM_SETS)native_fail("excessive course material animation sets");
+                matanim_table[set]=material(ptr(table+4*set,true));
+            }
+            if(!set || word(table+4*set))native_fail("unterminated course material animation table");
+            material_sets[id]=set;
         }
         /* x14 has no reader in the original (GrTPe.dat's object 2 sets it);
          * it stays unset like the presentation descriptors below. */
@@ -358,9 +382,15 @@ void native_course_package(const unsigned char** cursor, const unsigned char* en
         }
         unsigned loop=ptr(row+40,false);
         if(loop!=UINT32_MAX) {
-            loop_flags[id]=*span(loop,1);
-            if(loop_flags[id]!=1) native_fail("course animation loop flag changed");
-            objects[id].x28=&loop_flags[id];
+            /* One loop flag per animation set (grAnime_801C7C1C reads x28[set]). */
+            unsigned sets=anim_sets[id]>material_sets[id]?anim_sets[id]:material_sets[id];
+            if(!sets)native_fail("course loop flags without animation sets");
+            const unsigned char* flags=span(loop,sets);
+            for(unsigned set=0;set<sets;++set) {
+                loop_flags[id][set]=flags[set];
+                if(flags[set]>1 || (!set && flags[set]!=1)) native_fail("course animation loop flag changed");
+            }
+            objects[id].x28=loop_flags[id];
         }
     }
     unsigned seen[261]={0};
@@ -526,23 +556,6 @@ bool lbArchive_800171CC(HSD_Archive** output,const char* filename,void* symbols,
     if(!map || strcmp(symbol,"map_head") || end)native_fail("invalid course archive symbol request");
     *map=&map_data;*output=&course_archive_identity;return 1;
 }
-/* Exact reached loop command; typed models contain neither RObj nor DObj.
- * Preserve the source JObj recursion, instance stop, and AObj flag write. */
-static void loop_tree(HSD_JObj* obj)
-{
-    if(obj->robj || (!(obj->flags&0x4020) && obj->u.dobj))
-        native_fail("unsupported course loop render/constraint object");
-    if(obj->aobj) HSD_AObjSetFlags(obj->aobj,AOBJ_LOOP);
-    if(!(obj->flags&JOBJ_INSTANCE))
-        for(HSD_JObj* child=obj->child;child;child=child->next)loop_tree(child);
-}
-void grAnime_801C752C(HSD_JObj* obj,s32 recurse,s32 flags,void* func,u32 type,...)
-{
-    va_list ap;va_start(ap,type);unsigned argument=va_arg(ap,unsigned);va_end(ap);
-    if(recurse!=1 || flags!=0x77A4 || func!=HSD_AObjSetFlags || type!=3 || argument!=AOBJ_LOOP)
-        native_fail("unsupported course animation foreach command");
-    if(obj)loop_tree(obj);
-}
 unsigned native_course_external_kind(void){if(!ready)native_fail("course identity before package");return source_stage_param.stkind;}
 void native_course_complete(void);
 void native_startup_aux_verify(void);
@@ -625,7 +638,8 @@ HSD_GObj* Item_8026862C(SpawnItem* spawn)
                 for(HSD_FObj* f=joint->aobj->fobj;f;f=f->next)++live_tracks[id];
             }
         }
-        if(live_tracks[id]!=track_count[id] || procs[id]!=3)
+        /* The target-stage OnInit binds each object's first animation set. */
+        if(live_tracks[id]!=track_count[id][0] || procs[id]!=3)
             native_fail("course live tracks/scheduler registrations changed");
     }
     /* Target joints belong to whichever map object the course's semantic
@@ -710,7 +724,8 @@ HSD_GObj* Item_8026862C(SpawnItem* spawn)
     unsigned expected[17]={[0]=1,[1]=1,[4]=1,[5]=1,[9]=1,[11]=1,[12]=1,[13]=1,[14]=1,[16]=1};
     if(count!=10 || memcmp(priorities,expected,sizeof(priorities)))
         native_fail("original target procedure priorities changed");
-    targets[targets_created]=result;target_facings[targets_created++]=spawn->facing_dir;
+    targets[targets_created]=result;target_serials[targets_created]=((Item*)result->user_data)->x1C;
+    target_facings[targets_created++]=spawn->facing_dir;
     return result;
 }
 
@@ -792,7 +807,7 @@ void native_course_tick_emit(void)
          * linked object with the original creation serial and Mato identity. */
         Item* ip=NULL;
         for(HSD_GObj* g=HSD_GObjPLinkHead[HSD_GOBJ_PLINK_ITEM];g;g=g->next)
-            if(g==targets[i]){Item* candidate=g->user_data;if(candidate&&candidate->kind==It_Kind_Mato&&candidate->x1C==(int)i)ip=candidate;break;}
+            if(g==targets[i]){Item* candidate=g->user_data;if(candidate&&candidate->kind==It_Kind_Mato&&candidate->x1C==target_serials[i])ip=candidate;break;}
         if(!ip)continue;
         Vec3 parent;lb_8000B1CC(stage_info.x280[199+i],NULL,&parent);
         /* itMato_UnkMotion0_Phys samples the parent during item physics; an

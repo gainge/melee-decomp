@@ -206,6 +206,43 @@ def shared_collision_bindings(archive):
     return {joint: objs for joint, objs in sorted(owners.items()) if len(objs) > 1}
 
 
+def stage_object_sites(source):
+    """Course calls that create stage-object items (definitions.STAGE_ITEMS):
+    it_802E6AEC directly or through grMaterial_801C8CFC/801C8D44 (the Ice
+    Climbers' breakable blocks). They are created before the targets."""
+    if not source:
+        return []
+    text = (ROOT / source).read_text()
+    return sorted(set(re.findall(r'\b(it_802E6AEC|grMaterial_801C8CFC|grMaterial_801C8D44)\s*\(', text)))
+
+
+def animation_sets(archive):
+    """Per map object, the joint and material animation set counts (x4, x8:
+    NULL-terminated lists) where either exceeds one; x28 holds one loop flag
+    per set (hazards.md section 5)."""
+    from inspect_fighter_data import Archive
+    path = ASSETS / archive
+    if not path.is_file():
+        return None
+    data = Archive(path.read_bytes())
+    head = data.public('map_head')
+    objects, count = data.read(head + 8, 'Ii')
+    sets = {}
+    for index in range(count):
+        row = objects + 52 * index
+        counts = []
+        for field in (4, 8):
+            n = 0
+            if row + field in data.relocations:
+                table = data.pointer(row + field)
+                while table + 4 * n in data.relocations:
+                    n += 1
+            counts.append(n)
+        if max(counts) > 1:
+            sets[index] = dict(joint=counts[0], material=counts[1])
+    return sets
+
+
 def course(profile):
     rows = re.findall(r'\| (CKind_\w+) \| `0x([0-9A-Fa-f]+)` / `0x([0-9A-Fa-f]+)` \| `(\w+\.dat)` \| ([^|]+)\|',
                       (ROOT / 'research/target-test/courses.md').read_text())
@@ -226,7 +263,9 @@ def course(profile):
                         courses_md_note=note.strip(), registered_as=registered,
                         damaging_surfaces=damaging_surfaces(source, archive),
                         flipper_slots=course_items(archive),
-                        shared_collision_bindings=shared_collision_bindings(archive))
+                        shared_collision_bindings=shared_collision_bindings(archive),
+                        stage_object_sites=stage_object_sites(source),
+                        animation_sets=animation_sets(archive))
     return dict(error='no courses.md row for the profile stage ids')
 
 
@@ -329,6 +368,14 @@ def asset_report(datfile, dataname):
         if rows[-1][0] != -1 or sum(w for _, w in rows[:-1]) != 100:
             limits.append('SquatWait choice table is unterminated within 16 rows or its weights '
                           'do not sum to 100 (scene_plco.c fighter_squat_choices)')
+    from prepare_wait import unrelocated_article_models
+    if 18 not in nulls:
+        # The table holds no count: its slots are the leading relocated words.
+        table, slots = archive.pointer(root + 0x48), 0
+        while slots < 16 and table + 4 * slots in archive.relocations:
+            slots += 1
+        mask = unrelocated_article_models(archive, root, slots)
+        report['unrelocated_article_models'] = [i for i in range(slots) if mask >> i & 1]
     dynamics = archive.pointer(root + 0x2C)
     chains, = archive.read(dynamics, 'I')
     report['dynamics_chains'] = chains
@@ -622,6 +669,11 @@ def main():
         print(f"  course flippers at semantic slots {c['flipper_slots']} (definitions.COURSE_ITEMS, hazards.md §13)")
     if c.get('shared_collision_bindings'):
         print(f"  collision joints bound by several map objects {c['shared_collision_bindings']} (last binding wins)")
+    if c.get('stage_object_sites'):
+        print(f"  course creates stage-object items via {c['stage_object_sites']} before the targets "
+              "(definitions.STAGE_ITEMS, hazards.md §13)")
+    if c.get('animation_sets'):
+        print(f"  map objects with several animation sets {c['animation_sets']} (hazards.md §5)")
     if e.get('bank') is None:
         print('effect: no fighter effect bank (ftData_UnkBytePerCharacter is -1)')
     else:
@@ -659,6 +711,9 @@ def main():
               f"costume texture anims {a['costume_texture_anims']}, matanim {a.get('costume_matanim', 'unknown')}")
         for limit in a['exceeds_native_limits']:
             print(f"  exceeds native limit: {limit}")
+        if a.get('unrelocated_article_models'):
+            print(f"  article slots {a['unrelocated_article_models']} hold an unrelocated -1 model joint word "
+                  "(packaged as BTTAUM1; the spawn stops, hazards.md §5)")
     for name, branches in report['kind_branches_outside_own_units'].items():
         compiled = [k for k, v in branches.items() if v['compiled_whole']]
         print(f"{name} branches outside its units: {len(branches)} files, compiled whole: {compiled or 'none'}")

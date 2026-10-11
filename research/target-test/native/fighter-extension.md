@@ -7,7 +7,7 @@ bulk, then let full-reference comparison find what is wrong
 the [native README](README.md); the iteration commands are in the
 [divergence loop](divergence-loop.md).
 
-Registered today: Pichu, Mario, Pikachu, Dr. Mario, Fox, Falco, Luigi, Bowser, Peach, Yoshi, Donkey Kong, Captain Falcon, Ganondorf and Ness, each on its own Target
+Registered today: Pichu, Mario, Pikachu, Dr. Mario, Fox, Falco, Luigi, Bowser, Peach, Yoshi, Donkey Kong, Captain Falcon, Ganondorf, Ness and Ice Climbers (Popo alone), each on its own Target
 Test course, costume 0, controller port 0. Family members (Pikachu and Pichu, Mario
 and Dr. Mario, Fox and Falco, Ganondorf with Captain Falcon's) list their
 shared units, extractions, builders and article item units in each registration;
@@ -160,6 +160,18 @@ from the 32-bit guest layout), and that an article's item unit can call into
 another fighter's item unit (the Yo-Yo's string runs on Link's hookshot
 ItemLink chains, extracted as a closed helper set). The preflight now
 reports both the SquatWait choices and such article calls.
+The Ice Climbers' course showed that a course can create its own stage-object
+items before the targets (40 breakable blocks, `definitions.STAGE_ITEMS`), so
+nothing may assume target creation serials start at 0; that map animation and
+material tables are lists of sets, each with its own loop flag, whose tracks can
+start before frame 0; and that an archive can hold an unrelocated -1 where a
+pointer would be (the belay string's model), which only the relocation table
+tells from corruption, so the package records it. An extraction now carries its
+unit's own prototypes for functions defined in another unit (`ftnana.c`'s calls
+into `ftnanaspecialhi.c`); a static helper is listed before its callers instead.
+Whole units must link without section GC: the sanitized build keeps every
+function, so a unit whose rendering code needs display data symbols
+(`grmaterial.c`) is extracted instead.
 
 ## 4. Close the fighter
 
@@ -185,5 +197,6 @@ prove every trajectory.
   preflight reports them per fighter before the first build.
 - **Shared touch points:** `convert_wait`/`convert_stage` default to Pichu's legacy
   package because retained Pichu tests pin its bytes.
-- **Forms and partners:** Zelda/Sheik transformation and Popo's partner references
-  need their own handling ([fighters](../fighters.md)).
+- **Forms and partners:** Zelda/Sheik transformation needs its own handling
+  ([fighters](../fighters.md)). Popo runs alone; his partner states are excluded by
+  the solo scope, and his code's partner checks run as original code with no Nana.

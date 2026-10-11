@@ -28,6 +28,9 @@ typedef struct {
     uint32_t host_size;
 } NativeGenericLayout;
 Article* native_generic_article(const uint8_t*, uint32_t, uint32_t, const NativeGenericLayout*);
+/* Set while converting an article whose model joint word the archive leaves
+ * an unrelocated -1 (prepare_wait.unrelocated_article_models). */
+extern bool native_generic_unrelocated_model;
 HSD_GObj* native_generic_spawn(SpawnItem*);
 void native_generic_animation(HSD_GObj*, s32, Item_StateChangeFlags);
 void native_projectile_emit(void);

@@ -186,6 +186,16 @@ FIGHTER_BRANCHES = {
         # ends (ftData x28, HSD_Randi(100)).
         'crouch_long': [R(F, 0, 0, ax(0, -1.)), R(F + 320, 0)],
     },
+    'ice-climbers': {
+        # Popo alone: Squall Hammer gains height while B is mashed
+        # (SpecialS1/SpecialAirS1; S2 needs Nana).
+        'squall_hammer_mash': press(F, B, ax(1.)) + [r for k in range(10) for r in press(F + 4 + 4 * k, B)],
+        'squall_hammer_air_mash': jump_then(F, press(F + 8, B, ax(-1.)) +
+                                           [r for k in range(10) for r in press(F + 12 + 4 * k, B)]),
+        # Solo Belay steered on its turn frame (SpecialHiStart_0 IASA reads the stick).
+        'belay_turn': press(F, B, ax(0, 1.)) + [R(F + 2, 0, 0, ax(-1.)), R(F + 60, 0)],
+        'ice_shot_air_repeat': jump_then(F, press(F + 8, B) + press(F + 40, X) + press(F + 46, B)),
+    },
 }
 # Captain Falcon's special code serves both Captain family members, each with
 # its own attributes; the course-specific setups above stay per fighter.

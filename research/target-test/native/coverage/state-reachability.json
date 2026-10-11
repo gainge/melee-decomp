@@ -1315,6 +1315,105 @@
      "note": "OnAbsorb hook: heals and enters SpecialLwHit/SpecialAirLwHit"
     }
    ]
+  },
+  {
+   "family": "Ice Climbers partner (Nana) states",
+   "table": "ftPp_Init_MotionStateTable",
+   "states": [
+    [
+     344,
+     "ftPp_MS_SpecialS2"
+    ],
+    [
+     346,
+     "ftPp_MS_SpecialAirS2"
+    ],
+    [
+     348,
+     "ftPp_MS_SpecialHiThrow_0"
+    ],
+    [
+     349,
+     "ftPp_MS_SpecialHiThrow2"
+    ],
+    [
+     353,
+     "ftPp_MS_SpecialAirHiThrow_0"
+    ],
+    [
+     354,
+     "ftPp_MS_SpecialAirHiThrow2"
+    ],
+    [
+     359,
+     "ftPp_MS_SpecialS_0"
+    ],
+    [
+     360,
+     "ftPp_MS_SpecialS_1"
+    ],
+    [
+     361,
+     "ftPp_MS_SpecialHi_0"
+    ],
+    [
+     362,
+     "ftPp_MS_SpecialHi_1"
+    ],
+    [
+     363,
+     "ftPp_MS_SpecialHi_2"
+    ],
+    [
+     364,
+     "ftPp_MS_SpecialHi_3"
+    ],
+    [
+     365,
+     "ftPp_MS_SpecialHi_4"
+    ],
+    [
+     366,
+     "ftPp_MS_SpecialHi_5"
+    ]
+   ],
+   "disposition": "excluded_by_decision",
+   "decided_by": "user",
+   "date": "2026-10-11",
+   "reason": "Only a single climber (Popo) is in scope (user, 2026-10-11). Target Test's setup selects ChKind_Popo (gm_801B6428), whose player mapping has no partner, so Player_GetEntityAtIndex(slot, 1) is null. With no partner, ftNn_Init_80123954 returns true and the side special takes SpecialS1/SpecialAirS1, never S2. The Belay start states switch to the solo Start_1 states when their partner range check fails, and SpecialAirHiThrow2 is entered only with the partner in her Belay states (ftNn_Init_8012309C). SpecialHiThrow2 has no entry of its own. SpecialS_0..SpecialHi_5 are the partner's own states, applied to her gobj by the ftNn_Init helpers.",
+   "open_question": "SpecialHiThrow_0 and SpecialAirHiThrow_0 also follow the Start_0 animation's end if the motion script never sets cmd_vars[2] first; the solo smoke always switches to Start_1, but the script frame is asset data, not a source proof.",
+   "evidence": [
+    {
+     "path": "src/melee/gm/gmmultiman.c",
+     "symbol": "gm_801B6428",
+     "note": "Target Test setup rewrites the Ice Climbers selection (0x0E) to solo Popo (0x20, ChKind_Popo)"
+    },
+    {
+     "path": "src/melee/pl/player.c",
+     "symbol": "ftMapping_list",
+     "note": "ChKind_Popo maps to { Ft_Kind_Popo, 0xFF }: no partner kind"
+    },
+    {
+     "path": "src/melee/ft/kinds/ftNana/ftnanaspecials.c",
+     "symbol": "ftNn_Init_80123954",
+     "note": "a null partner returns true: the side special enters S1, not S2"
+    },
+    {
+     "path": "src/melee/ft/kinds/ftPopo/ftpopospecialhi.c",
+     "symbol": "ftPp_SpecialHiStart_0_Anim",
+     "note": "partner range check fails: ftPp_SpecialHi_80122098 enters the solo Start_1"
+    },
+    {
+     "path": "src/melee/ft/kinds/ftPopo/ftpopospecialhi.c",
+     "symbol": "ftPp_SpecialHi_8012280C",
+     "note": "SpecialAirHiThrow2 entry, reached only when ftNn_Init_8012309C finds the partner in her Belay states"
+    },
+    {
+     "path": "src/melee/ft/kinds/ftNana/ftnanaspecials.c",
+     "symbol": "ftNn_Init_80123B3C",
+     "note": "applies SpecialS_0 to the partner's gobj"
+    }
+   ]
   }
  ]
 }

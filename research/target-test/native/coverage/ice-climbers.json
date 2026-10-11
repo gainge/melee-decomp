@@ -1,0 +1,256 @@
+{
+ "schema": "btt.coverage.v1",
+ "setup": {
+  "fighter": "ice-climbers",
+  "course": "ice-climbers-target-test",
+  "costume": 0,
+  "origins": [
+   "ice-climbers-ice-climbers20-30-cold-origin-v2"
+  ],
+  "scope": "Popo alone (Target Test's setup, gm_801B6428, selects ChKind_Popo; Nana out of scope). One full course clear (ice-climbers20_30, 1343 scene ticks, 20.30) matched through completion; the rest of the moveset runs natively (fighter-eager-port smoke.py) but has no Dolphin evidence."
+ },
+ "items": [
+  {
+   "id": "startup",
+   "title": "Popo initialization and asset decoding",
+   "implementation": "implemented",
+   "evidence": "matched_cases",
+   "sources": [
+    {
+     "path": "src/melee/ft/kinds/ftPopo/ftpopo.c",
+     "symbol": "ftPp_Init_OnLoad"
+    },
+    {
+     "path": "src/melee/ft/kinds/ftPopo/ftpopo.c",
+     "symbol": "ftPp_Init_LoadSpecialAttrs"
+    }
+   ],
+   "conditions": [
+    "Popo costume0, P1, normal Target Test course, selection ChKind_Popo (gm_801B6428): the player mapping has no partner, so no Nana is created.",
+    "OnLoad sets the spawn offset fp->x40 from his attributes; Fighter_UnkInitReset_80067C98 adds it to the spawn position before Fighter_Spawn clears it.",
+    "Three articles in ftData slots 0..2 (ice block, Blizzard, belay string), as ftPp_Init_OnLoad registers them. The string's model descriptor holds an unrelocated -1 joint word; the package marks it from the archive relocations, and the native stops if the string is ever constructed (the original would dereference it)."
+   ],
+   "dependencies": [
+    "assets",
+    "scheduler"
+   ],
+   "cases": [
+    "ice-climbers-ice-climbers20-30"
+   ],
+   "limits": [
+    "OnDeath (part and fighter-variable reset) runs natively but is unevidenced: the recording does not die."
+   ],
+   "next": "Record a run that ends in a death."
+  },
+  {
+   "id": "movement",
+   "title": "Ground and air movement, jumps and aerials",
+   "implementation": "implemented",
+   "evidence": "matched_cases",
+   "sources": [
+    {
+     "path": "src/melee/ft/kinds/ftCommon/ftCo_AttackAir.c",
+     "symbol": "ftCo_AttackAir_EnterFromMsid"
+    }
+   ],
+   "conditions": [
+    "Wait, WalkSlow, Turn, Dash, KneeBend, JumpF, JumpB, JumpAerialF/B, Fall, FallAerial, Landing, LandingFallSpecial, SquatWait, SquatRv, AttackAirN/F/B/Hi, LandingAirF, EscapeAir and StopCeil are reached and matched.",
+    "Two neutral airs break ice blocks (ticks 157 and 162)."
+   ],
+   "dependencies": [
+    "startup",
+    "course"
+   ],
+   "cases": [
+    "ice-climbers-ice-climbers20-30"
+   ],
+   "limits": [
+    "Jab, tilts, smashes, dash attack, AttackAirLw, the other aerial landings, shield, grab, dodges and ledge states run natively (smoke) or are unreached, and are unevidenced."
+   ],
+   "next": "Record the jab, tilts, smashes, dash attack, down aerial, the remaining landings, shield, grab, dodges and ledge cases."
+  },
+  {
+   "id": "specials",
+   "title": "Ice Shot, Squall Hammer, Belay and Blizzard (solo)",
+   "implementation": "implemented",
+   "evidence": "matched_cases",
+   "sources": [
+    {
+     "path": "src/melee/ft/kinds/ftPopo/ftpopospecialn.c",
+     "symbol": "ftPp_SpecialN_Enter"
+    },
+    {
+     "path": "src/melee/ft/kinds/ftPopo/ftpopospecialn.c",
+     "symbol": "ftPp_SpecialAirN_Enter"
+    },
+    {
+     "path": "src/melee/ft/kinds/ftPopo/ftpopospecials.c",
+     "symbol": "ftPp_SpecialS_Enter"
+    },
+    {
+     "path": "src/melee/ft/kinds/ftPopo/ftpopospecials.c",
+     "symbol": "ftPp_SpecialAirS_Enter"
+    },
+    {
+     "path": "src/melee/ft/kinds/ftPopo/ftpopospecialhi.c",
+     "symbol": "ftPp_SpecialHi_Enter"
+    },
+    {
+     "path": "src/melee/ft/kinds/ftPopo/ftpopospecialhi.c",
+     "symbol": "ftPp_SpecialAirHi_Enter"
+    },
+    {
+     "path": "src/melee/ft/kinds/ftPopo/ftpopospeciallw.c",
+     "symbol": "ftPp_SpecialLw_Enter"
+    },
+    {
+     "path": "src/melee/it/kinds/itclimbersice.c",
+     "symbol": "itClimbersice_Spawn"
+    },
+    {
+     "path": "src/melee/it/kinds/itclimbersblizzard.c",
+     "symbol": "itClimbersBlizzard_Spawn"
+    }
+   ],
+   "conditions": [
+    "Grounded and aerial Ice Shot (SpecialN, SpecialAirN: the ice item) are reached and matched and break eight targets; the run completes in the aerial Squall Hammer (SpecialAirS1).",
+    "Solo Squall Hammer (SpecialS1/SpecialAirS1), solo Belay (SpecialHiStart_0 to Start_1 to Throw_1, ground and air) and Blizzard (SpecialLw/SpecialAirLw: the Blizzard item) run natively under the sanitizer."
+   ],
+   "dependencies": [
+    "movement"
+   ],
+   "cases": [
+    "ice-climbers-ice-climbers20-30"
+   ],
+   "limits": [
+    "Only the first frames of the aerial Squall Hammer are evidenced; the grounded Squall Hammer, Belay and Blizzard have no Dolphin evidence.",
+    "The partner states (SpecialS2/SpecialAirS2, the partner Belay throws and Nana's own SpecialS_0..SpecialHi_5) are excluded by the solo-Popo scope (coverage/state-reachability.json).",
+    "Solo Belay never constructs the belay string; the native stops if it is ever spawned."
+   ],
+   "next": "Record grounded Ice Shot repeats, grounded and aerial Squall Hammer with B mashing, solo Belay on the ground and in the air, and grounded and aerial Blizzard."
+  },
+  {
+   "id": "appeal",
+   "title": "Taunts (excluded)",
+   "implementation": "excluded",
+   "evidence": "unobserved",
+   "sources": [
+    {
+     "path": "src/melee/ft/kinds/ftCommon/ftCo_AppealS.c",
+     "symbol": "ftCo_800DEA28"
+    }
+   ],
+   "conditions": [
+    "Taunts are out of scope (native-plan.md#scope). Popo has only the common taunt; its input check runs as original code and its entry (ftCo_800DEA28) is an explicit trap."
+   ],
+   "dependencies": [
+    "movement"
+   ],
+   "cases": [],
+   "limits": [
+    "A recording that taunts stops at the entry trap."
+   ],
+   "next": "None; taunts are excluded wholesale."
+  },
+  {
+   "id": "course",
+   "title": "Ice Climbers Target Test course through completion",
+   "implementation": "implemented",
+   "evidence": "matched_cases",
+   "sources": [
+    {
+     "path": "src/melee/gr/grticeclimber.c",
+     "symbol": "grTIc_StageData"
+    },
+    {
+     "path": "src/melee/gr/grticeclimber.c",
+     "symbol": "grTIceClimber_80221288"
+    },
+    {
+     "path": "src/melee/gr/grticeclimber.c",
+     "symbol": "grTIceClimber_80221208"
+    },
+    {
+     "path": "src/melee/it/kinds/ityaku.c",
+     "symbol": "it_802E6AEC"
+    },
+    {
+     "path": "src/melee/gr/granime.c",
+     "symbol": "grAnime_801C7FF8"
+    }
+   ],
+   "conditions": [
+    "All ten targets removed; completion at scene tick 1343, displayed time 20.30.",
+    "Map object 2 creates 40 breakable ice blocks as stage-object items (It_PKind_Random, ityaku.c; definitions.STAGE_ITEMS) before the targets, so the targets take creation serials 40..49. A hit runs the course callback, which hides the block joint (disabling its collision lines), quakes the camera and destroys the item; two blocks break in the recording.",
+    "Object 2 binds its second material animation set to joint 69 (grAnime_801C7FF8); the course decodes each object's NULL-terminated animation and material tables and one loop flag per set."
+   ],
+   "dependencies": [
+    "movement",
+    "specials"
+   ],
+   "cases": [
+    "ice-climbers-ice-climbers20-30"
+   ],
+   "limits": [
+    "Course failure (fall death) runs natively (smoke run_off_left/right) but is unevidenced."
+   ],
+   "next": "Optionally record a fall-death failure and a run that breaks more blocks with other attacks."
+  }
+ ],
+ "asset_dependencies": [
+  {
+   "archive": "PlPp.dat",
+   "purpose": "fighter attributes, scripts, articles",
+   "work_items": [
+    "startup",
+    "specials"
+   ]
+  },
+  {
+   "archive": "PlPpNr.dat",
+   "purpose": "gameplay skeleton",
+   "work_items": [
+    "startup"
+   ]
+  },
+  {
+   "archive": "PlPpAJ.dat",
+   "purpose": "motion archive",
+   "work_items": [
+    "startup",
+    "movement",
+    "specials"
+   ]
+  },
+  {
+   "archive": "GrTIc.dat",
+   "purpose": "course geometry, behavior, animation sets and block joints",
+   "work_items": [
+    "course"
+   ]
+  },
+  {
+   "archive": "ItCo.usd",
+   "purpose": "stage-object item Article (RandomPokemon entry) the ice blocks use",
+   "work_items": [
+    "course"
+   ]
+  },
+  {
+   "archive": "EfCoData.dat",
+   "purpose": "common movement/hit/target-break particle RNG",
+   "work_items": [
+    "movement",
+    "specials",
+    "course"
+   ]
+  },
+  {
+   "archive": "EfIcData.dat",
+   "purpose": "Ice Climbers special effect RNG",
+   "work_items": [
+    "specials"
+   ]
+  }
+ ]
+}

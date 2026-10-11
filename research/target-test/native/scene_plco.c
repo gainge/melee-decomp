@@ -336,7 +336,7 @@ void ftCo_800D105C(Fighter_GObj* gobj)
     Vec3 expected = player_slots[0].player_poses.byIndex[
         player_slots[0].transformed[0]];
     expected.x += fp->facing_dir * fp->x40 * fp->x34_scale.x;
-    if (fp->x8_spawnNum != 1 || fp->x40 != 0.f ||
+    if (fp->x8_spawnNum != 1 ||
         memcmp(&fp->cur_pos, &expected, sizeof(Vec3)) ||
         memcmp(&fp->prev_pos, &expected, sizeof(Vec3)) ||
         fp->facing_dir != player_slots[0].facing_direction ||
@@ -1544,6 +1544,12 @@ void native_scene_part_anims_prepare(const uint32_t counts[5])
     fighter_data.x1C = fighter_part_anim_table;
 }
 
+/* Article slots whose model joint word the archive leaves unrelocated
+ * (prepare_wait.unrelocated_article_models). */
+static uint32_t unrelocated_article_models;
+extern bool native_generic_unrelocated_model; /* article_generic.c */
+void native_scene_article_models(uint32_t mask) { unrelocated_article_models = mask; }
+
 void native_scene_character_prepare(const uint8_t* body, uint32_t size,
                                     uint32_t public_offset,
                                     uint32_t relocation_mask,
@@ -1728,6 +1734,8 @@ void native_scene_character_prepare(const uint8_t* body, uint32_t size,
                             row->attribute_subword_count);
     require_finite_words(fighter_ext_attrs, row->attribute_floats, row->attribute_float_count,
                          "nonfinite fighter special attribute");
+    if (unrelocated_article_models >> row->article_slots)
+        native_fail("unrelocated article model outside the article table");
     memset(fighter_articles, 0, sizeof(fighter_articles));
     for (unsigned i = 0; i < row->article_slots; ++i) {
         uint32_t article = read_be32(body + targets[18] + i * 4);
@@ -1740,8 +1748,10 @@ void native_scene_character_prepare(const uint8_t* body, uint32_t size,
         }
         if (!article || article >= size)
             native_fail("fighter article pointer outside fighter archive");
+        native_generic_unrelocated_model = (unrelocated_article_models >> i) & 1;
         fighter_articles[i] = entry->converter && native_integrated_course
             ? entry->converter(body, size, article) : (void*) (body + article);
+        native_generic_unrelocated_model = false;
     }
     fighter_data.ext_attr = fighter_ext_attrs;
     // A fighter without articles has a null table (Donkey Kong); keep it null

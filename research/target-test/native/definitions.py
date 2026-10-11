@@ -71,6 +71,9 @@ FIGHTERS = {
         ('pk-fire', 'pk-fire-pillar', 'pk-flash', 'pk-thunder', 'pk-thunder-trail-1',
          'pk-thunder-trail-2', 'pk-thunder-trail-3', 'pk-thunder-trail-4', 'pk-flash-explode',
          'bat', 'yoyo')),
+    'ice-climbers': FighterDefinition('ice-climbers', 32, 10, 'Pp', 'Popo', ('Nr',),
+        'src/melee/ft/kinds/ftPopo/ftpopo.c', 'ftPp_Init_MotionStateTable',
+        ('ice', 'blizzard', 'string')),
 }
 @dataclass(frozen=True)
 class ArticleDefinition:
@@ -126,8 +129,8 @@ class FighterRuntime:
 
 # ftfox.c functions Fox's Blaster (ftfoxspecialn.c) calls for both Fox and Falco.
 FOX_BLASTER_HOOKS = ('ftFx_Init_800E5534', 'ftFx_Init_800E5588')
-# ItemLink chain helpers in Link's hookshot unit that Ness's Yo-Yo string (and
-# Sheik's chain) call; a closed set within the unit. The unit is not compiled
+# ItemLink chain helpers in Link's hookshot unit that Ness's Yo-Yo string, the
+# Ice Climbers' belay string (and Sheik's chain) call; a closed set within the unit. The unit is not compiled
 # whole: its hookshot-only functions inline these helpers, and the numeric
 # audit cannot reconcile those inlined sites yet. Compiling it whole later
 # drops this extraction (whole_units.py).
@@ -413,6 +416,36 @@ FIGHTER_RUNTIME = {
                    'Ness PK flush explode'),
                   ('bat', 9, 'It_Kind_Ness_Bat', 'itnessbat', 'Ness bat'),
                   ('yoyo', 10, 'It_Kind_Ness_Yoyo', 'itnessyoyo', 'Ness yo-yo')))),
+    'ice-climbers': FighterRuntime(
+        ('melee/ft/kinds/ftPopo/ftpopo.h', 'melee/ft/kinds/ftPopo/types.h',
+         'melee/ft/kinds/ftNana/ftnana.h'),
+        # Popo alone: Target Test's setup selects ChKind_Popo, which spawns no
+        # Nana (gm_801B6428, gmmultiman.c). His specials, and the ftNana units that define
+        # the partner variants of his motion table's side and up specials.
+        tuple(f'src/melee/ft/kinds/ftPopo/ftpopospecial{name}.c' for name in ('n', 's', 'hi', 'lw'))
+        + ('src/melee/ft/kinds/ftNana/ftnanaspecialhi.c', 'src/melee/ft/kinds/ftNana/ftnanaspecials.c'),
+        # ftpopo.c's motion table, OnLoad, OnDeath and attribute callbacks are
+        # extracted by the shared fighter build; these are its other kind hooks
+        # and the damage/death callbacks Belay and Squall Hammer install.
+        (('src/melee/ft/kinds/ftPopo/ftpopo.c',
+          ('ftPp_Init_OnItemPickup', 'ftPp_Init_OnItemInvisible', 'ftPp_Init_OnItemVisible',
+           'ftPp_Init_OnItemDrop', 'ftPp_Init_OnKnockbackEnter', 'ftPp_Init_OnKnockbackExit',
+           'ftPp_Init_8011F16C', 'ftPp_Init_8011F190', 'ftPp_Init_8011F060')),
+         # Partner checks Popo's specials make and the damage/death callback
+         # the partner Squall Hammer installs; with no Nana they are not reached.
+         ('src/melee/ft/kinds/ftNana/ftnana.c',
+          ('ftNn_Init_8012300C', 'ftNn_Init_8012309C', 'ftNn_Init_80122FAC')),
+         ITEM_LINK_HELPERS),
+        (), 'EfIcData.dat', 'BTTFXIC1', 14, 'effIceclimberDataTable', True, (), (), 3,
+        # Slots and kinds from ftPp_Init_OnLoad.
+        tuple(ArticleDefinition(name, slot, kind, f'src/melee/it/kinds/{unit}.c', label,
+                                'generic', 'native_generic_spawn', 'native_generic_animation', 'full')
+              for name, slot, kind, unit, label in (
+                  ('ice', 0, 'It_Kind_IceClimber_Ice', 'itclimbersice', 'Ice Climbers ice'),
+                  ('blizzard', 1, 'It_Kind_IceClimber_Blizzard', 'itclimbersblizzard',
+                   'Ice Climbers blizzard'),
+                  ('string', 2, 'It_Kind_IceClimber_GumStrings', 'itclimbersstring',
+                   'Ice Climbers string (belay)')))),
 }
 # The common (ItCo.dat) items in scope. Their Articles come from ItCo.dat's
 # common item table and their logic rows from it_3F14.c's it_803F14C4. `slot`
@@ -432,6 +465,15 @@ COMMON_ITEMS = (
           ('bob-omb', 'It_Kind_BombHei', 'itbombhei', 'BombHei'),
           ('mr-saturn', 'It_Kind_Dosei', 'itdosei', 'Dosei'),
           ('beam-sword', 'It_Kind_Sword', 'itsword', 'Sword'))),
+)
+# Stage-object items: the character-range kind whose Article the item common
+# data (ItCo.dat's RandomPokemon entry, ALDYakuAll's states) provides, which a
+# course's own map setup spawns through it_802E6AEC (ityaku.c) on a map joint.
+# The Ice Climbers' course makes each breakable ice block one; a hit runs the
+# course's callback, which hides the joint and so disables its collision.
+STAGE_ITEMS = (
+    ArticleDefinition('yaku', -1, 'It_PKind_Random', 'src/melee/it/kinds/ityaku.c', 'Pokemon random',
+                      None, 'native_stage_item_spawn', 'native_stage_item_animation', 'full'),
 )
 COURSES = {
     'pichu-targets': CourseDefinition('pichu-targets', 56, 49, 'GrTPc.dat',
@@ -462,6 +504,8 @@ COURSES = {
         'src/melee/gr/grtganon.c', 'grTGn_StageData'),
     'ness-targets': CourseDefinition('ness-targets', 54, 47, 'GrTNs.dat',
         'src/melee/gr/grtness.c', 'grTNs_StageData'),
+    'ice-climbers-targets': CourseDefinition('ice-climbers-targets', 47, 40, 'GrTIc.dat',
+        'src/melee/gr/grticeclimber.c', 'grTIc_StageData'),
 }
 
 
@@ -481,11 +525,9 @@ class CaptureSetup:
     archive: str
 
 
-# Values come from the fighter-eager-port preflight. Ice Climbers' selection is
-# the solo-Popo rewrite of CSS icon 0x0E (gm_801B6428, gmmultiman.c).
+# Values come from the fighter-eager-port preflight.
 CAPTURE_ONLY = {
     'game-and-watch': CaptureSetup(3, 24, 63, 56, 'GrTGw.dat'),
-    'ice-climbers': CaptureSetup(32, 10, 47, 40, 'GrTIc.dat'),
     'jigglypuff': CaptureSetup(15, 15, 58, 51, 'GrTPr.dat'),
     'kirby': CaptureSetup(4, 4, 48, 41, 'GrTKb.dat'),
     'link': CaptureSetup(6, 6, 50, 43, 'GrTLk.dat'),

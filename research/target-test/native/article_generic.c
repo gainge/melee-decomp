@@ -193,8 +193,10 @@ typedef struct {
     const u8* body;
     u32 offset;
     Article* article;
+    bool unrelocated_model;
 } Converted;
 static Converted converted[ARTICLE_LIMIT];
+bool native_generic_unrelocated_model;
 static unsigned converted_count;
 
 static void* convert_special(Reader* r, u32 offset, const NativeGenericLayout* layout)
@@ -297,7 +299,14 @@ Article* native_generic_article(const u8* body, u32 size, u32 offset, const Nati
     article->xC_itemStates = array;
     const u8* m = span(&r, model, 16);
     ItemModelDesc* desc = host_alloc(1, sizeof(*desc));
-    desc->x0_joint = convert_joint(&r, be32(m), 0);
+    /* The Ice Climbers' belay string's model word is an unrelocated -1 (the
+     * package marks it from the archive relocations): the original would
+     * dereference it if the item were ever constructed (Item_802680CC), so
+     * the article converts and its spawn stops. */
+    bool unrelocated_model = native_generic_unrelocated_model;
+    if (unrelocated_model && be32(m) != UINT32_MAX)
+        native_fail("unrelocated article model word changed");
+    desc->x0_joint = unrelocated_model ? NULL : convert_joint(&r, be32(m), 0);
     desc->x4_bone_count = be32(m + 4);
     desc->x8_bone_attach_id = (s32) be32(m + 8);
     desc->xC_bit_field = m[12];
@@ -311,7 +320,7 @@ Article* native_generic_article(const u8* body, u32 size, u32 offset, const Nati
     if (max_bone && (!desc->x4_bone_count || max_bone >= r.joints))
         native_fail("generic article hitbox bone outside its model");
     article->x10_modelDesc = desc;
-    converted[converted_count++] = (Converted) {body, offset, article};
+    converted[converted_count++] = (Converted) {body, offset, article, unrelocated_model};
     return article;
 }
 
@@ -346,6 +355,9 @@ HSD_GObj* native_generic_spawn(SpawnItem* spawn)
         !entry || entry->spawn != native_generic_spawn || !it_804D6D38 ||
         !native_generic_article_owns(it_804D6D38[spawn->kind - It_Kind_Kuriboh]))
         native_fail("unsupported generic article spawn scope");
+    for (unsigned i = 0; i < converted_count; ++i)
+        if (converted[i].article == it_804D6D38[spawn->kind - It_Kind_Kuriboh] && converted[i].unrelocated_model)
+            native_fail("article model is an unrelocated archive word");
     HSD_GObj* result = native_original_Item_8026862C(spawn);
     if (!result) return NULL;
     Item* ip = result->user_data;
@@ -356,6 +368,25 @@ HSD_GObj* native_generic_spawn(SpawnItem* spawn)
 }
 
 extern Article** it_804D6D24;
+
+/* Stage-object items (definitions.STAGE_ITEMS) are spawned by the course's
+ * map setup before any fighter, with no owner, from the item common data's
+ * character-range Article; the original constructor then runs unchanged. */
+HSD_GObj* native_stage_item_spawn(SpawnItem* spawn)
+{
+    const NativeArticle* entry = spawn ? native_article_for_item(spawn->kind) : NULL;
+    Article* article = it_804D6D38 && spawn ? it_804D6D38[spawn->kind - It_Kind_Kuriboh] : NULL;
+    if (!native_integrated_course || !entry || entry->spawn != native_stage_item_spawn ||
+        spawn->x0_parent_gobj || spawn->x4_parent_gobj2 || HSD_GObjPLinkHead[HSD_GOBJ_PLINK_FIGHTER] ||
+        !article || !article->x0_common_attr)
+        native_fail("unsupported stage item spawn scope");
+    HSD_GObj* result = native_original_Item_8026862C(spawn);
+    if (!result) return NULL;
+    Item* ip = result->user_data;
+    if (!ip || ip->entity != result || ip->kind != spawn->kind || ip->owner || ip->xC4_article_data != article)
+        native_fail("original stage item constructor state changed");
+    return result;
+}
 
 /* Course items (definitions.COMMON_ITEMS) spawn during the target-stage
  * initialization, before any fighter, with no owner; the original
@@ -406,6 +437,17 @@ void native_generic_animation(HSD_GObj* object, s32 state, Item_StateChangeFlags
     if (!ip || !native_generic_article_owns(ip->xC4_article_data) || state < 0 ||
         !ip->xBC_itemStateContainer)
         native_fail("unsupported generic article state/animation graph");
+    native_original_Item_80268E5C(object, state, flags);
+}
+
+/* A stage-object item's states come from the item common data, not from a
+ * converted article. */
+void native_stage_item_animation(HSD_GObj* object, s32 state, Item_StateChangeFlags flags)
+{
+    Item* ip = object ? object->user_data : NULL;
+    if (!ip || !it_804D6D38 || ip->xC4_article_data != it_804D6D38[ip->kind - It_Kind_Kuriboh] ||
+        state < 0 || !ip->xBC_itemStateContainer)
+        native_fail("unsupported stage item state/animation graph");
     native_original_Item_80268E5C(object, state, flags);
 }
 #endif

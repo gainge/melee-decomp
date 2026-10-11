@@ -47,6 +47,9 @@ int main(int argc, char** argv)
             if (scanf("%u %u %u", &host, &guest, &code) != 3) { fputs("truncated attribute moves\n", stderr); return 2; }
             moves[i] = (NativeAttributeMove) {(uint16_t) host, (uint16_t) guest, (uint16_t) code};
         }
+        unsigned unrelocated;
+        if (scanf("%u", &unrelocated) != 1) { fputs("truncated model relocation flag\n", stderr); return 2; }
+        native_generic_unrelocated_model = unrelocated != 0;
         /* Sub-word fields change no conversion outcome. */
         NativeGenericLayout layout = {states, special, floats, count, NULL, 0, moves, move_count, host_size};
         Article* article = NULL;

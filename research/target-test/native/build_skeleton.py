@@ -703,6 +703,7 @@ def main():
         '#include <melee/mp/mpcoll.h>\n#include <melee/it/itzako.h>\n'
         '#include <melee/it/it_3F14.h>\n#include <melee/it/it_26B1.h>\n#include <melee/it/item.h>\n'
         '#include <melee/it/inlines.h>\n#include <melee/ft/fighter.h>\n'
+        '#include <melee/it/ithitbox.h>\n#include <melee/it/kinds/ityaku.h>\n'
         '#include <melee/ft/ftlib.h>\n#include <melee/gm/gm_unsplit.h>\n'
         '#include <sysdolphin/baselib/gobj.h>\n#include <sysdolphin/baselib/gobjobject.h>\n'
         '#include <sysdolphin/baselib/gobjplink.h>\n#include <sysdolphin/baselib/gobjuserdata.h>\n#include <sysdolphin/baselib/gobjgxlink.h>\n#include <sysdolphin/baselib/gobjproc.h>\n'
@@ -744,16 +745,18 @@ def main():
          'Ground_801C34AC','Ground_GetStageGObj','Ground_GetYakumonoParam',
          'Ground_801C1CD0','Ground_801C1D38','Ground_801C2BBC','Ground_801C2BD4',
          'Ground_801C3128','Ground_801C3214','Ground_InitMapColl','Ground_UpdateMapColl',
-         'Ground_801C39C0','Ground_801C3BB4','Ground_801C3FA4','Ground_801C4210','Ground_801C42AC','Ground_801C4338')]
+         'Ground_801C33C0','Ground_801C39C0','Ground_801C3BB4','Ground_801C3FA4','Ground_801C4210','Ground_801C42AC','Ground_801C4338')]
+    # Stage animation is compiled whole (whole_units.UNITS). Of grmaterial.c,
+    # the joint and stage-object item helpers; the rest is material rendering.
     course_extract += [('src/melee/gr/grmaterial.c', n) for n in
-                       ('grMaterial_801C8B68','grMaterial_801C95C4')]
-    course_extract += [('src/melee/gr/granime.c','grAnime_801C8138'),
-                       ('src/melee/lb/lb_00B0.c','lb_8000B804'),
+                       ('grMaterial_801C8B28','grMaterial_801C8B68','grMaterial_801C8CDC',
+                        'grMaterial_801C8CFC','grMaterial_801C8DE0','grMaterial_801C8E08',
+                        'grMaterial_801C95C4')]
+    course_extract += [('src/melee/lb/lb_00B0.c','lb_8000B804'),
                        ('src/melee/ft/ftlib.c','sgn'),
                        ('src/melee/ft/ftlib.c','ftLib_GetOpponentsDir'),
                        ('src/melee/it/it_26B1.c','it_8026B684'),
                        ('src/melee/it/it_26B1.c','it_8026B40C'),
-                       ('src/melee/it/itzako.c','it_8027B5B0'),
                        # Floor velocity for stage-carried items (Item_8026A0FC);
                        # other stage kinds' branches stay unresolved traps.
                        ('src/melee/gr/grlib.c','grLib_801C9E60')]
@@ -845,7 +848,6 @@ def main():
         ('src/melee/gm/gm_17DB.c','gm_8017E068'),
         ('src/melee/gm/gm_1879.c','gm_8018841C'),
         ('src/melee/lb/lblanguage.c','lbLang_IsSettingUS'),
-        ('src/melee/it/itzako.c','it_8027B730'),
         ('src/melee/it/it_279C.c','it_8027B0C4'),
         ('src/melee/db/dbitem.c','db_ShowItemPickupRange'),
         ('src/melee/db/dbitem.c','db_80225D64')]
@@ -1903,6 +1905,10 @@ def main():
         print(report.get('link', {}).get('stderr', 'compilation failed'))
         print(report.get('transition_probe_link', {}).get('stderr',
               'transition probe compilation or link failed'))
+        for name in ('scene_probe_link', 'table_reset_test_link', 'command_decode_test_link',
+                     'article_survey_test_link'):
+            if report.get(name, {}).get('returncode'):
+                print(name, report[name].get('stderr', ''))
         raise SystemExit(1)
     print(json.dumps({'executable': str(out / 'skeleton'),
                       'fighter_unresolved_symbols': len(report['fighter_unresolved_symbols']),

@@ -162,7 +162,7 @@ def _article_row(article, observe, hooks):
 
 def _fighter_runtime(text):
     """Per-kind native rows from FIGHTER_RUNTIME and the original ftdata.c callbacks."""
-    from definitions import COMMON_ITEMS, FIGHTER_RUNTIME
+    from definitions import COMMON_ITEMS, FIGHTER_RUNTIME, STAGE_ITEMS
     lines = ['#include <stdint.h>', '#include <stdlib.h>', '#include <melee/it/types.h>',
              *(f'#include "{Path(__file__).resolve().with_name(name)}"' for name in
                ('native_fighter.h', 'projectile_native.h', 'runtime_setup.h')),
@@ -213,6 +213,14 @@ def _fighter_runtime(text):
     items = [_article_row(item, observe, hooks) for item in COMMON_ITEMS]
     lines += hooks
     lines.append('static const NativeArticle native_common_items[] = { ' + ', '.join(items) + ' };')
+    hooks = []
+    stage = [_article_row(item, observe, hooks) for item in STAGE_ITEMS]
+    lines += hooks
+    lines.append('static const NativeArticle native_stage_items[] = { ' + ', '.join(stage) + ' };')
+    lines += ['bool native_stage_item(int item_kind){',
+              '    for (unsigned i = 0; i < sizeof(native_stage_items) / sizeof(*native_stage_items); ++i)',
+              '        if (native_stage_items[i].item_kind == item_kind) return true;',
+              '    return false;', '}']
     lines += ['bool native_common_item(int item_kind){',
               '    for (unsigned i = 0; i < sizeof(native_common_items) / sizeof(*native_common_items); ++i)',
               '        if (native_common_items[i].item_kind == item_kind) return true;',
@@ -232,5 +240,7 @@ def _fighter_runtime(text):
               '            if (native_fighters[k]->articles[i].item_kind == item_kind) return &native_fighters[k]->articles[i];',
               '    for (unsigned i = 0; i < sizeof(native_common_items) / sizeof(*native_common_items); ++i)',
               '        if (native_common_items[i].item_kind == item_kind) return &native_common_items[i];',
+              '    for (unsigned i = 0; i < sizeof(native_stage_items) / sizeof(*native_stage_items); ++i)',
+              '        if (native_stage_items[i].item_kind == item_kind) return &native_stage_items[i];',
               '    return NULL;', '}']
     return lines

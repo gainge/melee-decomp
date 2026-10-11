@@ -29,8 +29,37 @@ PLPC_FOOTER = b'BTTPCD1\0'
 COSTUME_FOOTER = b'BTTPCM1\0'
 MOTION_ARCHIVE_FOOTER = b'BTTMAJ1\0'
 PART_ANIM_FOOTER = b'BTTPAN1\0'
+# Optional: article slots whose model descriptor's joint word is an
+# unrelocated -1 (the Ice Climbers' belay string). Only the archive's
+# relocation table tells that from a corrupted pointer.
+ARTICLE_MODEL_FOOTER = b'BTTAUM1\0'
 PART_ANIM_SLOTS = 5  # Fighter::x8B0
 COSTUME_NO_MATANIM = 0xffffffff  # runtime_setup.h NATIVE_COSTUME_NO_MATANIM
+
+
+def unrelocated_article_models(character, root_offset, slots):
+    """Bit mask of article slots whose ItemModelDesc joint word is an
+    unrelocated -1. Any other unrelocated nonzero word is unsupported."""
+    mask = 0
+    table = root_offset + 0x48
+    if not slots or table not in character.relocations:
+        return 0
+    table = character.pointer(table)
+    for slot in range(slots):
+        if table + 4 * slot not in character.relocations:
+            continue
+        article = character.pointer(table + 4 * slot)
+        if article + 16 not in character.relocations:
+            continue
+        model = character.pointer(article + 16)
+        if model in character.relocations:
+            continue
+        value, = character.read(model, 'I')
+        if value == 0xffffffff:
+            mask |= 1 << slot
+        elif value:
+            raise ValueError('unsupported unrelocated article model joint word')
+    return mask
 
 
 def part_anim_counts(character, root_offset):
@@ -353,6 +382,9 @@ def convert_wait(root, fighter='pichu', *, integrated_stage=False):
     extra += PLPC_FOOTER + struct.pack('<III', root_offset, character.size,
                                       character_relocations)
     extra += struct.pack('<24I', *character_targets) + character_body
+    unrelocated = unrelocated_article_models(character, root_offset, FIGHTER_RUNTIME[fighter].article_slots)
+    if unrelocated:
+        extra += ARTICLE_MODEL_FOOTER + struct.pack('<I', unrelocated)
     extra += PART_ANIM_FOOTER + struct.pack(f'<{PART_ANIM_SLOTS}I', *part_anim_counts(character, root_offset))
     costume_archive, joint_symbol, matanim_symbol = costume_strings(definition)
     costume = Archive((root / costume_archive).read_bytes())

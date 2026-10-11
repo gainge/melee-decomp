@@ -191,8 +191,13 @@ def survey(executable, asset_root):
                 entry['error'] = f'layout: {error}'
                 continue
             entry['offset'] = archive.read(word, 'I')[0]
+            model = entry['offset'] + 16
+            joint = archive.pointer(model) if model in archive.relocations else None
+            unrelocated = int(joint is not None and joint not in archive.relocations
+                              and archive.read(joint, 'I')[0] == 0xffffffff)
             lines.append(' '.join(map(str, (entry['offset'], states, size, len(floats), *floats,
-                                            host_size, len(moves), *(x for move in moves for x in move)))))
+                                            host_size, len(moves), *(x for move in moves for x in move),
+                                            unrelocated))))
         if lines:
             run = subprocess.run([str(executable), str(path), '32', str(archive.size)],
                                  input='\n'.join(lines) + '\n', capture_output=True, text=True, timeout=120)

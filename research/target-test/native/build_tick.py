@@ -19,8 +19,16 @@ def generate_tick(root, out, scene, mode, ground, stage):
                 if '"' in include:
                     include=re.sub(r'#include "([^"]+)"',lambda m:'#include <'+str((Path(source).parent/m[1]).relative_to("src"))+'>',include)
                 f.write(include+'\n')
-            for name in names:
-                body,line=definition(text,name)
+            bodies=[definition(text,name) for name in names]
+            # The unit's own prototypes for functions defined elsewhere that the
+            # bodies call and no included header declares (ftnana.c's
+            # ftNn_Init_801232A4). Static helpers are ordered before their
+            # callers in the extraction list instead.
+            for match in re.finditer(r'^(?:/\*[^*\n]*\*/\s*)?([A-Za-z_][\w \t*]*?\b(\w+)\s*\([^;{}]*\)\s*;)',text,re.M):
+                prototype,name=match[1],match[2]
+                if prototype.startswith(('return','typedef','extern','static')) or name in names:continue
+                if any(re.search(rf'\b{name}\s*\(',body) for body,_ in bodies):f.write(prototype+'\n')
+            for body,line in bodies:
                 f.write(f'#line {line} "{source}"\n{body}\n')
         ledger.append(source)
     status=out/'startup_status.c'

@@ -60,6 +60,8 @@ extern const unsigned native_common_attribute_float_count, native_pickup_attribu
 const NativeArticle* native_article_for_item(int item_kind);
 /* Whether a common item kind is in scope (definitions.COMMON_ITEMS). */
 bool native_common_item(int item_kind);
+/* Whether an item kind is a stage-object item (definitions.STAGE_ITEMS). */
+bool native_stage_item(int item_kind);
 /* Attribute blocks are converted one big-endian word at a time; this puts
  * back the 8- and 16-bit scalars inside those words from the archive bytes.
  * Each entry is a byte offset << 1, plus 1 for a 16-bit field

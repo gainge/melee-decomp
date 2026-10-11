@@ -45,6 +45,7 @@ CASES = {
     'captain-falcon': (LOCAL/'phase5/captain-falcon13-63-v5-case/case.json',),
     'ganondorf': (LOCAL/'phase5/ganondorf6-15-v5-case/case.json',),
     'ness': (LOCAL/'phase5/ness25-00-v5-case/case.json',),
+    'ice-climbers': (LOCAL/'phase5/ice-climbers20-30-v5-case/case.json',),
 }
 FLOORS = Path(__file__).resolve().parent / 'coverage/ratchet-floors.json'
 NO_FRONTIER = 0

@@ -745,6 +745,52 @@
           }
         }
       ]
+    },
+    {
+      "id": "ice-climbers-ice-climbers20-30",
+      "case_file": "research/target-test/local/phase5/ice-climbers20-30-v5-case/case.json",
+      "setup": {
+        "selection": 32,
+        "fighter": 10,
+        "stage": 47,
+        "costume": 0,
+        "port": 0
+      },
+      "case_sha256": "c371d1cdd69e75f1221e25eef18fe34961d72ebc96de1dae1db6bbea4769883b",
+      "reference_sha256": "520c253436292c5a7c189037d797cc333b957104144b4639faefac7ddf3e24f6",
+      "endpoint": {
+        "kind": "terminal",
+        "tick": 1343,
+        "outcome": 6
+      },
+      "floor": 1343,
+      "stop": {
+        "category": "matched_terminal",
+        "tick": null,
+        "symbol": null,
+        "message": null,
+        "action": null
+      },
+      "measured_build": [
+        {
+          "sanitized": false,
+          "tree": {
+            "revision": "5bcbc8af154803a4fd020553397121613a88fe01",
+            "dirty": true,
+            "diff_sha256": "3e8dd284354473e5fdc5c65efb791833fa892b91026c0d22e6f022ecc29ea4f7",
+            "untracked_sources": []
+          }
+        },
+        {
+          "sanitized": true,
+          "tree": {
+            "revision": "5bcbc8af154803a4fd020553397121613a88fe01",
+            "dirty": true,
+            "diff_sha256": "3e8dd284354473e5fdc5c65efb791833fa892b91026c0d22e6f022ecc29ea4f7",
+            "untracked_sources": []
+          }
+        }
+      ]
     }
   ]
 }

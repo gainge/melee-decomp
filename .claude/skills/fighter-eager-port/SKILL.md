@@ -275,7 +275,10 @@ With several recordings, work the earliest stop first; the frontier orders the
 cases. Once a case reaches a passing stop (an explicit unsupported path or a
 terminal match), register it with `ratchet.py add --case-file <case.json>
 --comparison <run>/comparison.json`. A divergence fails the gate at any prefix,
-so a case can't be registered while it diverges. After each improvement, run the
+so a case can't be registered while it diverges. A terminal match on the
+optimized build can still hide an out-of-bounds read (the Ice Climbers' course
+read a second animation set past a one-entry table and matched), so run the
+case once with `--sanitize` before registering it. After each improvement, run the
 full gate (`gate.py --out-root build/<fighter>-NN`) and `ratchet.py raise
 --report <out-root>/native-gate-runs/<timestamp>/opt-fighter_structure.json`.
 

@@ -148,6 +148,11 @@ def relocated_layout(struct, headers, declaration=''):
                      guest_offset + gf.get_field_offsetof() // 8, hf.spelling)
         elif kind == ci.TypeKind.CONSTANTARRAY:
             he, ge = (x.get_array_element_type().get_canonical() for x in (h, g))
+            if he.get_size() == 1 and h.get_size() % 4 == 0 and guest_offset % 4 == 0 and host_offset % 4 == 0:
+                # An untyped placeholder, as in layout(): it converts as words.
+                for i in range(0, h.get_size(), 4):
+                    moves.append((host_offset + i, guest_offset + i, MOVE_CODES['word']))
+                return
             for i in range(h.get_array_size()):
                 walk(he, ge, host_offset + i * he.get_size(), guest_offset + i * ge.get_size(), name)
         elif kind == ci.TypeKind.POINTER:

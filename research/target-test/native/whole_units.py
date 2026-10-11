@@ -144,6 +144,8 @@ UNITS = [
     'src/melee/lb/lb_00B0.c',
     # Item accessors shared by the supported articles (Mario's cape).
     'src/melee/it/it_26B1.c',
+    # Shared item helpers: knockback, destruction and stage-object damage.
+    'src/melee/it/itzako.c',
     # Item terrain collision: thrown, dropped and bouncing articles (Peach's
     # turnips) and Pichu's Thunder.
     'src/melee/it/itgroundcoll.c',
@@ -152,6 +154,9 @@ UNITS = [
     # Registered fighters' own units (definitions.FIGHTER_RUNTIME); family
     # members share theirs.
     *dict.fromkeys(unit for runtime in FIGHTER_RUNTIME.values() for unit in runtime.units),
+    # Stage joint/material animation: animated collision joints (the Ice
+    # Climbers' course).
+    'src/melee/gr/granime.c',
     # Joint constraints: attached effect models follow their joints.
     'src/sysdolphin/baselib/robj.c',
     'src/melee/lb/lbtrigf.c',
