@@ -7,7 +7,9 @@ import tempfile
 from unittest.mock import patch
 from pathlib import Path
 
-from definitions import resolve_setup, setup_for
+import json
+
+from definitions import CAPTURE_ONLY, COURSES, FIGHTERS, resolve_setup, setup_for
 from runtime_backend import package_recipes, startup_package
 from prepare_fighter import convert_fighter
 from prepare_stage import convert_stage
@@ -17,6 +19,20 @@ ASSETS = Path(__file__).resolve().parents[1] / 'local/extracted/files'
 
 
 class DefinitionTests(unittest.TestCase):
+    def test_capture_only_rows_match_profiles_and_stay_out_of_the_build(self):
+        profiles = json.loads((Path(__file__).resolve().parents[1] /
+                               'experiments/random-css-boot-profiles-qualified-v1.json').read_text())['profiles']
+        self.assertFalse(set(CAPTURE_ONLY) & set(FIGHTERS))
+        for name, row in CAPTURE_ONLY.items():
+            with self.subTest(name=name):
+                self.assertEqual(row.kind, profiles[name]['ftkind'])
+                self.assertEqual(row.stage, profiles[name]['stage'])
+                self.assertEqual(row.external_kind, profiles[name]['external_stage'])
+                self.assertEqual(setup_for(name)['stage'], row.stage)
+                self.assertNotIn(name + '-targets', COURSES)
+                with self.assertRaises(ValueError):
+                    resolve_setup(setup_for(name))
+
     def test_selection_is_not_fighter_kind(self):
         for name in ('pichu', 'mario'):
             setup = setup_for(name)

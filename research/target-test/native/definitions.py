@@ -216,7 +216,53 @@ COURSES = {
 }
 
 
+@dataclass(frozen=True)
+class CaptureSetup:
+    """Setup identity of a fighter that has Dolphin references but no native port.
+
+    Capture requests and reference import need only the setup the game is
+    expected to load, so unported fighters stay out of FIGHTERS, which also feeds
+    the native build tables. Porting a fighter moves its row into FIGHTERS and
+    COURSES.
+    """
+    selection: int
+    kind: int
+    stage: int
+    external_kind: int
+    archive: str
+
+
+# Values come from the fighter-eager-port preflight. Ice Climbers' selection is
+# the solo-Popo rewrite of CSS icon 0x0E (gm_801B6428, gmmultiman.c).
+CAPTURE_ONLY = {
+    'bowser': CaptureSetup(5, 5, 49, 42, 'GrTKp.dat'),
+    'captain-falcon': CaptureSetup(0, 2, 41, 34, 'GrTCa.dat'),
+    'donkey-kong': CaptureSetup(1, 3, 43, 36, 'GrTDk.dat'),
+    'fox': CaptureSetup(2, 1, 46, 39, 'GrTFx.dat'),
+    'game-and-watch': CaptureSetup(3, 24, 63, 56, 'GrTGw.dat'),
+    'ganondorf': CaptureSetup(25, 25, 65, 58, 'GrTGn.dat'),
+    'ice-climbers': CaptureSetup(32, 10, 47, 40, 'GrTIc.dat'),
+    'jigglypuff': CaptureSetup(15, 15, 58, 51, 'GrTPr.dat'),
+    'kirby': CaptureSetup(4, 4, 48, 41, 'GrTKb.dat'),
+    'link': CaptureSetup(6, 6, 50, 43, 'GrTLk.dat'),
+    'luigi': CaptureSetup(7, 17, 51, 44, 'GrTLg.dat'),
+    'marth': CaptureSetup(9, 18, 52, 45, 'GrTMs.dat'),
+    'mewtwo': CaptureSetup(10, 16, 53, 46, 'GrTMt.dat'),
+    'ness': CaptureSetup(11, 8, 54, 47, 'GrTNs.dat'),
+    'peach': CaptureSetup(12, 9, 55, 48, 'GrTPe.dat'),
+    'roy': CaptureSetup(23, 26, 64, 57, 'GrTFe.dat'),
+    'samus': CaptureSetup(16, 13, 59, 52, 'GrTSs.dat'),
+    'yoshi': CaptureSetup(17, 14, 61, 54, 'GrTYs.dat'),
+    'young-link': CaptureSetup(21, 20, 42, 35, 'GrTCl.dat'),
+    'zelda': CaptureSetup(18, 19, 62, 55, 'GrTZd.dat'),
+}
+
+
 def setup_for(character):
+    if character in CAPTURE_ONLY:
+        row = CAPTURE_ONLY[character]
+        return dict(selection=row.selection, fighter=row.kind,
+                    stage=row.stage, costume=0, port=0)
     fighter = FIGHTERS[character]
     course = COURSES[character + '-targets']
     return dict(selection=fighter.selection, fighter=fighter.kind,

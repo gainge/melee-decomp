@@ -14,7 +14,7 @@ from decimal import Decimal, InvalidOperation
 SCRIPTS = Path(__file__).resolve().parents[1] / 'scripts'
 sys.path.insert(0, str(SCRIPTS))
 import recording
-from definitions import FIGHTERS, setup_for
+from definitions import CAPTURE_ONLY, FIGHTERS, setup_for
 
 ROOT = recording.ROOT
 MAX_RECORDS = 100_000
@@ -169,7 +169,7 @@ def prepare(provenance, output, expected_time=None, bounded_ticks=None,
         require(stored[key] == expected, f'provenance {key} mismatch')
     require(data[256:256+(prefix+4)*8] == boot[256:256+(prefix+4)*8],
             'movie changed the first Start-release poll group')
-    require(character in FIGHTERS, 'unregistered fighter definition')
+    require(character in FIGHTERS or character in CAPTURE_ONLY, 'unregistered fighter definition')
     require(type(max_ticks) is int and 0 < max_ticks <= 1_000_000, 'invalid tick limit')
     require((expected_time is None) != (bounded_ticks is None),
             'choose expected terminal time or an explicit bounded interval')
@@ -203,7 +203,7 @@ def load_request(path):
         ('schema id status character endpoint limits runtime_sha256 artifacts movie' +
          (' expected_setup' if request.get('schema') == 'btt.capture-request.v2' else '')).split()), 'invalid capture request fields')
     require(request['schema'] in ('btt.capture-request.v1', 'btt.capture-request.v2'), 'unknown capture request')
-    require(request['status']=='pending_replay' and request['character'] in FIGHTERS and
+    require(request['status']=='pending_replay' and (request['character'] in FIGHTERS or request['character'] in CAPTURE_ONLY) and
             request['runtime_sha256']==DOLPHIN_SHA256,'unsupported capture envelope')
     require(set(request['limits'])=={'max_ticks','max_records'} and
             type(request['limits']['max_ticks']) is int and 0<request['limits']['max_ticks']<=1000000,
