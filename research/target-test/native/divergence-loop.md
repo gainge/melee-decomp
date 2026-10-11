@@ -126,6 +126,14 @@ can be selected independently:
   rotation, scale, translation and stored matrix. Use it when a collision push
   differs by rounding and the ECB, which comes from joint world positions, is the
   remaining input. Requires `dtm-diagnostics-v4`.
+- **Generators:** with `--profile effects`, at entry to each effect pass
+  (`efLib_particles_proc_main`/`_aux`, `hsd_8039EE24`): every particle generator in
+  list order (kind, type, bank, link, id, life, generator life, random, count and
+  child count), the insertion cursor `hsd_804D78F8` as a list index, then every
+  particle list (kind, bank, id, command offset, life and owning generator as a list
+  index). Use it when the RNG callers match but are arranged differently: the list
+  order decides which generator each shared draw feeds. Requires
+  `dtm-diagnostics-v5`.
 
 `--profile effects` adds the effect passes as context: `efLib_particles_proc_main`/`_aux`,
 `hsd_8039EE24` (particle generator update) and `efAsync_QueueProcessDeferred`, as
@@ -142,9 +150,11 @@ The runner follows the case's capture request:
 | `btt.capture-request.v1` (Pichu phase-3 cases) | `dtm-diagnostics-v1`, request `btt.diagnostic-request.v1` | `dtm-diagnostics-v2`, request `btt.diagnostic-request.v2` |
 | `btt.capture-request.v2` (`dtm-gameplay-v4`/`v5` recordings, e.g. Mario) | `dtm-diagnostics-v3`, request `btt.diagnostic-request.v3` | same, with `"profile": "effects"` |
 | `btt.capture-request.v2` with the `skeleton` family | `dtm-diagnostics-v4`, request `btt.diagnostic-request.v4` | same, with `"profile": "effects"` |
+| `btt.capture-request.v2` with the `generators` family | not available | `dtm-diagnostics-v5`, request `btt.diagnostic-request.v5` |
 
-`dtm-diagnostics-v4` is `dtm-diagnostics-v3` plus the skeleton hook; other
-requests keep v3 so their evidence and procedure are unchanged.
+`dtm-diagnostics-v4` is `dtm-diagnostics-v3` plus the skeleton hook, and
+`dtm-diagnostics-v5` is v4 plus the generators family; other requests keep v3 so
+their evidence and procedure are unchanged.
 `dtm-diagnostics-v3` checks the request's `expected_setup` (fighter, course,
 costume) instead of a fixed Pichu setup and observes the `dtm-gameplay-v5` fighter
 state every tick, so a v5 baseline can be compared. One runner serves both profiles;

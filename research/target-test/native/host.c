@@ -198,6 +198,13 @@ void native_proc_trace_emit(void){if(proc_completed!=proc_event_count)native_fai
 /* Read-only, selected gameplay diagnostics. No lazy matrix evaluation here. */
 #include <melee/ft/fighter.h>
 #include <melee/ft/types.h>
+#include <sysdolphin/baselib/generator.h>
+#include <sysdolphin/baselib/particle.h>
+#include <sysdolphin/baselib/psstructs.h>
+/* Component executables link no effect runtime; the generators family runs
+ * only in the scene executable, which defines these. */
+extern HSD_Particle* hsd_804D0908[16] __attribute__((weak));
+extern HSD_Generator* hsd_804D78FC __attribute__((weak));
 static void* diagnostic_callbacks[5];
 void native_diagnostic_bind(void* anim,void* collpos,void* resolve)
 {diagnostic_callbacks[0]=anim;diagnostic_callbacks[1]=collpos;diagnostic_callbacks[2]=resolve;}
@@ -223,7 +230,7 @@ static void diagnostic_config(void)
     char extra;
     if(!window||!mask||sscanf(window,"%u:%u%c",&diagnostic_first,&diagnostic_last,&extra)!=2||
        !diagnostic_first||diagnostic_last<diagnostic_first||diagnostic_last>10000||
-       sscanf(mask,"%u%c",&diagnostic_mask,&extra)!=1||!diagnostic_mask||diagnostic_mask>31)
+       sscanf(mask,"%u%c",&diagnostic_mask,&extra)!=1||!diagnostic_mask||diagnostic_mask>63)
         native_fail("invalid diagnostic configuration");
 }
 static bool diagnostic_active(unsigned bit)
@@ -242,6 +249,43 @@ static void diagnostic_floats(const f32* values,unsigned count)
     for(unsigned i=0;i<count;++i){u32 bits;memcpy(&bits,&values[i],4);printf("%s\"%08x\"",i?",":"",bits);}
     printf("]");
 }
+/* Generators family: at entry to an effect pass, the generator list in order
+ * (with the insertion cursor as a list index) and every particle list.
+ * Pointers are reported as list indices: -1 for one outside the list. */
+HSD_Generator* native_generator_cursor(void) __attribute__((weak));
+static int diagnostic_generator_index(HSD_Generator* const* list,unsigned count,const HSD_Generator* gen)
+{for(unsigned i=0;i<count;++i)if(list[i]==gen)return (int)i;return -1;}
+static void diagnostic_generator_pointer(const char* key,HSD_Generator* const* list,unsigned count,const HSD_Generator* gen)
+{if(gen)printf(",\"%s\":%d",key,diagnostic_generator_index(list,count,gen));else printf(",\"%s\":null",key);}
+static void diagnostic_generators(const char* symbol)
+{
+    if(!&hsd_804D78FC||!hsd_804D0908||!native_generator_cursor)native_fail("generator diagnostics need the effect runtime");
+    static HSD_Generator* list[512];unsigned count=0;
+    for(HSD_Generator* gen=hsd_804D78FC;gen;gen=gen->next){
+        if(count==512)native_fail("diagnostic generator list exceeds 512");
+        list[count]=gen;
+        diagnostic_header("generators","entry",symbol);
+        printf(",\"entity\":\"generator:%u\",\"kind\":%u,\"random\":",count,gen->kind);
+        u32 bits;memcpy(&bits,&gen->random,4);printf("\"%08x\",\"count\":",bits);
+        memcpy(&bits,&gen->count,4);printf("\"%08x\",\"has_jobj\":%s",bits,gen->jobj?"true":"false");
+        printf(",\"gen_life\":%u,\"type\":%u,\"bank\":%u,\"link\":%u,\"idnum\":%u,\"life\":%u,\"num_child\":%u}\n",
+               gen->genLife,gen->type,gen->bank,gen->linkNo,gen->idnum,gen->life,gen->numChild);
+        ++count;
+    }
+    diagnostic_header("generators","entry",symbol);
+    printf(",\"entity\":\"generator_cursor\",\"generators\":%u",count);
+    diagnostic_generator_pointer("cursor",list,count,native_generator_cursor());puts("}");
+    for(unsigned link=0;link<16;++link){
+        unsigned n=0;
+        for(HSD_Particle* pp=hsd_804D0908[link];pp;pp=pp->next,++n){
+            if(n==1024)native_fail("diagnostic particle list exceeds 1024");
+            diagnostic_header("generators","entry",symbol);
+            printf(",\"entity\":\"particle:%u/%u\",\"kind\":%u,\"bank\":%u,\"idnum\":%u,\"cmd_ptr\":%u,\"life\":%u",
+                   link,n,pp->kind,pp->bank,pp->idnum,pp->cmdPtr,pp->life);
+            diagnostic_generator_pointer("generator",list,count,pp->gen);puts("}");
+        }
+    }
+}
 /* Effects profile: effect passes bracket the RNG draws they enclose. */
 void native_diagnostic_context(const char* symbol,bool after)
 {
@@ -252,6 +296,7 @@ void native_diagnostic_context(const char* symbol,bool after)
         diagnostic_header("callbacks",after?"exit":"entry",symbol);
         printf(",\"entity\":\"context\"}\n");
     }
+    if(!after&&diagnostic_active(32)&&strcmp(symbol,"efAsync_QueueProcessDeferred"))diagnostic_generators(symbol);
     if(!after)diagnostic_push(symbol);
 }
 void native_diagnostic_proc(HSD_GObj* gobj,void* callback,bool after)

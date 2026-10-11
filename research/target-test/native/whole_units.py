@@ -573,10 +573,13 @@ PATCHES = {
         ('        hit_group = cmd->x8.u->create_hitbox_0.hit_group;',
          '        if (cmd->x8.u->create_hitbox_0.id >= 4 ||\n'
          '            (!cmd->x8.u->create_hitbox_0.use_common_bone_ids &&\n'
-         '            cmd->x8.u->create_hitbox_0.bone >= native_scene_fighter_part_count()))\n'
+         '            (cmd->x8.u->create_hitbox_0.bone >= MAX_FT_PARTS ||\n'
+         '             (cmd->x8.u->create_hitbox_0.bone >= native_scene_fighter_part_count() &&\n'
+         '              !fp->parts[cmd->x8.u->create_hitbox_0.bone].joint))))\n'
          '            native_fail("unsupported target fighter hitbox index/bone");\n'
          '        hit_group = cmd->x8.u->create_hitbox_0.hit_group;',
-         'four fighter hitboxes; bone bounds against the loaded skeleton'),
+         'four fighter hitboxes; a bone past the skeleton must be a slot an article has bound '
+         '(the Grapple Beam sets parts[0x8B], it_802B7E34) within the MAX_FT_PARTS allocation'),
     ] + [(old, new, 'GameCube word copies use host cells, keeping the original word')
          for old, new in (
         ('    u32 cmd_words[3];\n    Vec3 offset;\n    Vec3 range;\n    u32 part;',

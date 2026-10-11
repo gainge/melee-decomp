@@ -234,7 +234,8 @@ static void emit_primary_fighter(void)
          * sole initialized value, so do not inspect their other fields. */
         if(h->state==HitCapsule_Disabled){printf("}");continue;}
         int bone=-1;
-        for(unsigned j=0;j<native_scene_fighter_part_count();++j)if(fp->parts[j].joint==h->jobj)bone=j;
+        /* Articles bind slots past the skeleton (the Grapple Beam's parts[0x8B]). */
+        for(unsigned j=0;j<MAX_FT_PARTS;++j)if(fp->parts[j].joint==h->jobj)bone=j;
         /* ftColl_8007B8A8 places a hitbox in world space with no bone
          * (Donkey Kong's Hand Slap); its bone index is reported as -1. */
         if((bone<0&&h->jobj)||h->x44>12||h->x45>12)

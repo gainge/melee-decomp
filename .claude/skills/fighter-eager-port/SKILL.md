@@ -259,7 +259,10 @@ edits. For each stop:
    --profile effects` records each draw's `caller_offset` (resolve it with `nm`
    and `addr2line` on the executable); a Dolphin capture records `caller_address`
    (resolve it against `config/GALE01/symbols.txt`). Matching the two draw lists
-   names the extra or missing draw. A shifted draw count can come from a gameplay
+   names the extra or missing draw. When the callers match but are arranged
+   differently, the effect generators are in a different order: the
+   `generators` family (`dtm-diagnostics-v5`, held for approval) snapshots the
+   generator and particle lists (`references/hazards.md` §8). A shifted draw count can come from a gameplay
    difference several calls earlier: Peach's extra particle draws came from a
    turnip the native destroyed instead of bouncing.
 4. **Find the root cause in the original's semantics,** not the symptom. A crash

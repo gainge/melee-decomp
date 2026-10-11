@@ -77,6 +77,9 @@ FIGHTERS = {
     'kirby': FighterDefinition('kirby', 4, 4, 'Kb', 'Kirby', ('Nr',),
         'src/melee/ft/kinds/ftKirby/ftkirby.c', 'ftKb_Init_MotionStateTable',
         ('cutter-beam', 'hammer', 'ability-star', 'capture-star')),
+    'samus': FighterDefinition('samus', 16, 13, 'Ss', 'Samus', ('Nr',),
+        'src/melee/ft/kinds/ftSamus/ftsamus.c', 'ftSs_Init_MotionStateTable',
+        ('bomb', 'charge-shot', 'missile', 'grapple-beam')),
 }
 @dataclass(frozen=True)
 class ArticleDefinition:
@@ -140,6 +143,10 @@ FOX_BLASTER_HOOKS = ('ftFx_Init_800E5534', 'ftFx_Init_800E5588')
 ITEM_LINK_HELPERS = ('src/melee/it/kinds/itlinkhookshot.c',
                      ('it_802A2474', 'it_802A24A0', 'it_802A24D0', 'it_802A3C98', 'it_802A3D90',
                       'it_802A42F4', 'it_802A43B8', 'it_802A43EC', 'it_802A4420', 'it_802A6DC8'))
+# The same unit's helpers Samus's Grapple Beam (itsamusgrapple.c) adds: owner
+# scale, moving-floor anchoring and the chain's segment matrices.
+GRAPPLE_LINK_HELPERS = (ITEM_LINK_HELPERS[0],
+                        ITEM_LINK_HELPERS[1] + ('it_802A2428', 'it_802A4454', 'it_802A6F80', 'it_802A7168'))
 
 FIGHTER_RUNTIME = {
     'pichu': FighterRuntime(
@@ -522,6 +529,29 @@ FIGHTER_RUNTIME = {
                   ('hammer', 1, 'It_Kind_Kirby_Hammer', 'itkirbyhammer', 'Kirby hammer'),
                   ('ability-star', 2, 'It_Kind_Unk1', 'it_2ADA', 'it_803F6C88'),
                   ('capture-star', 3, 'It_Kind_Unk2', 'it_2F28', 'it_803F9470')))),
+    'samus': FighterRuntime(
+        ('melee/ft/kinds/ftSamus/ftsamus.h', 'melee/ft/kinds/ftSamus/types.h'),
+        tuple(f'src/melee/ft/kinds/ftSamus/ftsamus{name}.c' for name in
+              ('specialn', 'specials', 'specialhi', 'speciallw0', 'speciallw1')),
+        # ftsamus.c's motion table, OnLoad, OnDeath and attribute callbacks are
+        # extracted by the shared fighter build; these are its other kind hooks,
+        # the damage/death callback the charge shot and missiles install, and the
+        # grab's grapple-beam accessory that ftCo_Throw.c creates by kind.
+        (('src/melee/ft/kinds/ftSamus/ftsamus.c',
+          ('ftSs_Init_80128428', 'ftSs_Init_OnItemPickup', 'ftSs_Init_OnItemInvisible',
+           'ftSs_Init_OnItemVisible', 'ftSs_Init_OnItemDrop', 'ftSs_Init_UnkMotionStates4',
+           'ftSs_Init_80128770', 'ftSs_Init_CreateThrowGrappleBeam')),
+         GRAPPLE_LINK_HELPERS),
+        (), 'EfSsData.dat', 'BTTFXSS1', 2, 'effSamusDataTable', True, (), (), 4,
+        # Slots and kinds from ftSs_Init_OnLoad; slot 4 is the grab's beam
+        # accessory, not an item.
+        tuple(ArticleDefinition(name, slot, kind, f'src/melee/it/kinds/{unit}.c', label,
+                                'generic', 'native_generic_spawn', 'native_generic_animation', 'full')
+              for name, slot, kind, unit, label in (
+                  ('bomb', 0, 'It_Kind_Samus_Bomb', 'itsamusbomb', 'Samus bomb'),
+                  ('charge-shot', 1, 'It_Kind_Samus_Charge', 'itsamuschargeshot', 'Samus charge shot'),
+                  ('missile', 2, 'It_Kind_Samus_Missile', 'itsamusmissile', 'Samus missile'),
+                  ('grapple-beam', 3, 'It_Kind_Samus_GBeam', 'itsamusgrapple', 'Samus grapple beam')))),
 }
 # The common (ItCo.dat) items in scope. Their Articles come from ItCo.dat's
 # common item table and their logic rows from it_3F14.c's it_803F14C4. `slot`
@@ -584,6 +614,8 @@ COURSES = {
         'src/melee/gr/grticeclimber.c', 'grTIc_StageData'),
     'kirby-targets': CourseDefinition('kirby-targets', 48, 41, 'GrTKb.dat',
         'src/melee/gr/grtkirby.c', 'grTKb_StageData'),
+    'samus-targets': CourseDefinition('samus-targets', 59, 52, 'GrTSs.dat',
+        'src/melee/gr/grtsamus.c', 'grTSs_StageData'),
 }
 
 
@@ -611,7 +643,6 @@ CAPTURE_ONLY = {
     'marth': CaptureSetup(9, 18, 52, 45, 'GrTMs.dat'),
     'mewtwo': CaptureSetup(10, 16, 53, 46, 'GrTMt.dat'),
     'roy': CaptureSetup(23, 26, 64, 57, 'GrTFe.dat'),
-    'samus': CaptureSetup(16, 13, 59, 52, 'GrTSs.dat'),
     'young-link': CaptureSetup(21, 20, 42, 35, 'GrTCl.dat'),
     'zelda': CaptureSetup(18, 19, 62, 55, 'GrTZd.dat'),
 }

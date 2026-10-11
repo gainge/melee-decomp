@@ -100,11 +100,16 @@ def layout(struct, headers, declaration=''):
 
 
 # Archive pointers a relocated attribute block may hold, by pointee type, and
-# what the host record gets: a converted joint tree, or null for display-only
-# data the native drops with every DObj (a material animation tree only reaches
-# HSD_JObjAddAnimAll, which finds no DObj to bind it to).
-POINTER_FIELDS = {'HSD_Joint': 'joint', 'HSD_MatAnimJoint': 'display'}
-MOVE_CODES = {'word': 0, 'joint': 1, 'display': 2}
+# what the host record gets: a converted joint tree; null for display-only
+# data the native drops with every DObj (a material or shape animation only
+# reaches HSD_JObjAddAnimAll, which finds no DObj to bind it to); or, for a
+# list of animation trees, a host list holding the converted first tree. Item
+# units read such a list only through its first entry (the Grapple Beam's
+# `*attrs->x74`); its length is not in the archive.
+POINTER_FIELDS = {'HSD_Joint': 'joint', 'HSD_MatAnimJoint': 'display',
+                  'HSD_MatAnimJoint *': 'display', 'HSD_ShapeAnimJoint *': 'display',
+                  'HSD_AnimJoint *': 'anim-list'}
+MOVE_CODES = {'word': 0, 'joint': 1, 'display': 2, 'anim-list': 3}
 
 
 def _parse(struct, headers, declaration, target=None):

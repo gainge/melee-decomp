@@ -9,10 +9,14 @@ from dtm_native import artifact_path, load_case_file
 from dtm_reference import fields
 from iteration_cache import digest
 
-FAMILIES = ('callbacks', 'collision', 'joints', 'rng', 'skeleton')
+FAMILIES = ('callbacks', 'collision', 'joints', 'rng', 'skeleton', 'generators')
 # The skeleton family brackets each joint-sourced ECB load with the ECB and every
-# joint of the fighter tree; only dtm-diagnostics-v4 observes it.
+# joint of the fighter tree; dtm-diagnostics-v4 and later observe it.
 SKELETON = 'mpColl_LoadECB_JObj'
+# The generators family snapshots the generator and particle lists at entry to
+# each effect pass of the effects profile. Their order decides which generator
+# each shared draw feeds, and a reordering leaves the draw stream unchanged
+# until emission timing moves; only dtm-diagnostics-v5 observes it.
 SYMBOLS = ('Fighter_procAnim', 'Fighter_procCollPos', 'Fighter_procCollResolve', 'HSD_Rand', 'HSD_Randf')
 # The effects profile also brackets the effect passes and records each RNG
 # draw's caller, so particle-generator draws can be attributed.
@@ -27,6 +31,7 @@ ROUTES = {'btt.capture-request.v1': {'fighter': ('btt.diagnostic-request.v1', 'd
           'btt.capture-request.v2': {profile: ('btt.diagnostic-request.v3', 'dtm-diagnostics-v3')
                                      for profile in CONTEXTS}}
 SKELETON_ROUTE = ('btt.diagnostic-request.v4', 'dtm-diagnostics-v4')
+GENERATORS_ROUTE = ('btt.diagnostic-request.v5', 'dtm-diagnostics-v5')
 NATIVE_PREFIXES = ('native_scene_original_', 'native_original_')
 
 
@@ -89,8 +94,9 @@ def hooks(families, context=()):
 
 def request_profile(request):
     """(profile, probe) of a diagnostic request; v3 and v4 requests name their profile."""
-    if request.get('schema')==SKELETON_ROUTE[0] and request.get('profile') in CONTEXTS:
-        return request['profile'],SKELETON_ROUTE[1]
+    for schema,probe in (SKELETON_ROUTE,GENERATORS_ROUTE):
+        if request.get('schema')==schema and request.get('profile') in CONTEXTS:
+            return request['profile'],probe
     for routes in ROUTES.values():
         for profile,(schema,probe) in routes.items():
             if schema==request.get('schema') and (schema!='btt.diagnostic-request.v3' or request.get('profile')==profile):
@@ -131,6 +137,10 @@ def prepare(report_path, window, families, output, profile='fighter'):
     if 'skeleton' in selected:
         require(capture_request['schema']=='btt.capture-request.v2','skeleton diagnostics need a v2 case request')
         schema,probe=SKELETON_ROUTE
+    if 'generators' in selected:
+        require(capture_request['schema']=='btt.capture-request.v2' and profile=='effects',
+                'generator diagnostics need a v2 case request and the effects profile')
+        schema,probe=GENERATORS_ROUTE
     case_name=runner_case_name(request,capture_request)
     output=Path(output).resolve(); require(not output.exists(),'preserve diagnostic output')
     output.mkdir(parents=True)
@@ -141,7 +151,7 @@ def prepare(report_path, window, families, output, profile='fighter'):
                   joints=['tree'] if 'skeleton' in selected else ['root'],
                   limits=['Selected scheduler callbacks, floor summaries, fighter joints and shared RNG draws only.',
                           'Raw matrices are observed without evaluating dirty transforms; no complete contact coverage.'])
-    if schema in ('btt.diagnostic-request.v3','btt.diagnostic-request.v4'):
+    if schema in ('btt.diagnostic-request.v3','btt.diagnostic-request.v4','btt.diagnostic-request.v5'):
         document['profile']=profile
     path=output/'diagnostic-request.json';path.write_text(json.dumps(document,indent=2)+'\n')
     launch_name='diagnostic-'+digest(path)[:16]
@@ -188,7 +198,10 @@ def validate_events(events, request):
                 'unrequested diagnostic event')
         require(event['symbol'] in [h['symbol'] for h in request['hooks']],'unknown diagnostic symbol')
         identity=(event['tick'],event['family'],event['entity'],event['symbol'])
-        if event['phase']=='entry':
+        if event['family']=='generators':
+            # Snapshots, not brackets: one per effect pass, with no exit.
+            require(event['phase']=='entry','generator snapshots are entry events')
+        elif event['phase']=='entry':
             require(identity not in active,'duplicate diagnostic entry')
             active.add(identity)
         elif event['phase']=='exit':

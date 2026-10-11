@@ -7,6 +7,7 @@
 #include <stdio.h>
 #include <melee/ft/fighter.h>
 #include <melee/ft/ftlib.h>
+#include <melee/ft/ftparts.h>
 #include <melee/it/item.h>
 #include <melee/it/it_3F2F.h>
 #include <melee/it/kinds/itpikachutjoltground.h>

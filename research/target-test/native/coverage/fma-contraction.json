@@ -4,13 +4,13 @@
  "accept_ambiguous": true,
  "rule_check": {
   "ambiguous": 173,
-  "sites": 1285,
-  "two_product": 474,
+  "sites": 1385,
+  "two_product": 477,
   "two_product_ambiguous": 173,
-  "two_product_unmatched": 117,
-  "two_product_verified": 184,
-  "unmatched": 160,
-  "verified": 952
+  "two_product_unmatched": 119,
+  "two_product_verified": 185,
+  "unmatched": 162,
+  "verified": 1050
  },
  "rule_contradictions": [],
  "functions": [
@@ -128,6 +128,9 @@
   "src/melee/ft/kinds/ftPopo/ftpopospecialn.c:ftPp_SpecialN_8011F500",
   "src/melee/ft/kinds/ftPopo/ftpopospecials.c:ftPp_SpecialS1_Phys",
   "src/melee/ft/kinds/ftPopo/ftpopospecials.c:ftPp_SpecialS2_Phys",
+  "src/melee/ft/kinds/ftSamus/ftsamusspeciallw0.c:ftSs_Init_80128AC8",
+  "src/melee/ft/kinds/ftSamus/ftsamusspeciallw1.c:ftSs_SpecialLw_8012ADF0",
+  "src/melee/ft/kinds/ftSamus/ftsamusspecialn.c:ftSs_SpecialS_8012A074",
   "src/melee/ft/kinds/ftYoshi/ftyoshiguard.c:ftYs_Shield_8012C600",
   "src/melee/ft/kinds/ftYoshi/ftyoshispecialhi.c:fn_8012E110",
   "src/melee/ft/kinds/ftYoshi/ftyoshispecialhi.c:ftYs_SpecialS_8012DF8C",
@@ -191,6 +194,23 @@
   "src/melee/it/kinds/itnessyoyo.c:it_802BF4A0_adjust_tail",
   "src/melee/it/kinds/itnessyoyo.c:my_sqrtf",
   "src/melee/it/kinds/itpeachtoadspore.c:it_802BE2E8",
+  "src/melee/it/kinds/itsamusbomb.c:my_sqrtf",
+  "src/melee/it/kinds/itsamuschargeshot.c:itSamuschargeshot_UnkMotion0_Anim",
+  "src/melee/it/kinds/itsamuschargeshot.c:it_802B56E4",
+  "src/melee/it/kinds/itsamusgrapple.c:it_802B75FC",
+  "src/melee/it/kinds/itsamusgrapple.c:it_802B900C",
+  "src/melee/it/kinds/itsamusgrapple.c:it_802B91C4",
+  "src/melee/it/kinds/itsamusgrapple.c:it_802B9328",
+  "src/melee/it/kinds/itsamusgrapple.c:it_802B9328_grav",
+  "src/melee/it/kinds/itsamusgrapple.c:it_802B99A0",
+  "src/melee/it/kinds/itsamusgrapple.c:it_802B9CE8",
+  "src/melee/it/kinds/itsamusgrapple.c:it_802B9FD4",
+  "src/melee/it/kinds/itsamusgrapple.c:it_802BA194",
+  "src/melee/it/kinds/itsamusgrapple.c:it_802BA3BC",
+  "src/melee/it/kinds/itsamusgrapple.c:it_802BA5DC",
+  "src/melee/it/kinds/itsamusgrapple.c:it_802BA760",
+  "src/melee/it/kinds/itsamusgrapple.c:samus_grapple_calc_grav",
+  "src/melee/it/kinds/itsamusmissile.c:itSamusmissile_UnkMotion1_Phys",
   "src/melee/it/kinds/itsword.c:it_80284E30",
   "src/melee/it/kinds/ityoshiegglay.c:it_27CF_Logic114_DmgReceived",
   "src/melee/it/kinds/ityoshistar.c:itYoshistar_UnkMotion0_Phys",
@@ -613,6 +633,15 @@
   "src/melee/ft/kinds/ftPopo/ftpopospecials.c:ftPp_SpecialS2_Phys": [
    "42ae5ab22fc19d92"
   ],
+  "src/melee/ft/kinds/ftSamus/ftsamusspeciallw0.c:ftSs_Init_80128AC8": [
+   "9e360a17d254289e"
+  ],
+  "src/melee/ft/kinds/ftSamus/ftsamusspeciallw1.c:ftSs_SpecialLw_8012ADF0": [
+   "2c94696b7eaa9a17"
+  ],
+  "src/melee/ft/kinds/ftSamus/ftsamusspecialn.c:ftSs_SpecialS_8012A074": [
+   "411c8e4e2598066f"
+  ],
   "src/melee/ft/kinds/ftYoshi/ftyoshiguard.c:ftYs_Shield_8012C600": [
    "310a92cc0cbcb595"
   ],
@@ -801,6 +830,57 @@
   ],
   "src/melee/it/kinds/itpeachtoadspore.c:it_802BE2E8": [
    "10cbbc55c8e11106"
+  ],
+  "src/melee/it/kinds/itsamusbomb.c:my_sqrtf": [
+   "96bcd93fa5a26c8e"
+  ],
+  "src/melee/it/kinds/itsamuschargeshot.c:itSamuschargeshot_UnkMotion0_Anim": [
+   "d9fb205cbd997f82"
+  ],
+  "src/melee/it/kinds/itsamuschargeshot.c:it_802B56E4": [
+   "d919a8ee01a92708"
+  ],
+  "src/melee/it/kinds/itsamusgrapple.c:it_802B75FC": [
+   "40fbd13b393cc003"
+  ],
+  "src/melee/it/kinds/itsamusgrapple.c:it_802B900C": [
+   "24b1d9f64739c79a"
+  ],
+  "src/melee/it/kinds/itsamusgrapple.c:it_802B91C4": [
+   "35228c8ec4e4e9db"
+  ],
+  "src/melee/it/kinds/itsamusgrapple.c:it_802B9328": [
+   "907afc7517793de1"
+  ],
+  "src/melee/it/kinds/itsamusgrapple.c:it_802B9328_grav": [
+   "edf6a4d24d56b2ea"
+  ],
+  "src/melee/it/kinds/itsamusgrapple.c:it_802B99A0": [
+   "093d28e7e66c113f"
+  ],
+  "src/melee/it/kinds/itsamusgrapple.c:it_802B9CE8": [
+   "a6ffd3f1463c3106"
+  ],
+  "src/melee/it/kinds/itsamusgrapple.c:it_802B9FD4": [
+   "8a23234b44b5b6d4"
+  ],
+  "src/melee/it/kinds/itsamusgrapple.c:it_802BA194": [
+   "f8320044ad0cd322"
+  ],
+  "src/melee/it/kinds/itsamusgrapple.c:it_802BA3BC": [
+   "6846a496d7e77948"
+  ],
+  "src/melee/it/kinds/itsamusgrapple.c:it_802BA5DC": [
+   "441c06404e4b3a12"
+  ],
+  "src/melee/it/kinds/itsamusgrapple.c:it_802BA760": [
+   "14ba3b1fe9928fbc"
+  ],
+  "src/melee/it/kinds/itsamusgrapple.c:samus_grapple_calc_grav": [
+   "b7b275f655c9e7ff"
+  ],
+  "src/melee/it/kinds/itsamusmissile.c:itSamusmissile_UnkMotion1_Phys": [
+   "5755d174dab8a96c"
   ],
   "src/melee/it/kinds/itsword.c:it_80284E30": [
    "7979f6525415b335"
@@ -2502,6 +2582,42 @@
    "verified_sites": 1,
    "status": "verified"
   },
+  "src/melee/ft/kinds/ftSamus/ftsamusspeciallw0.c:ftSs_Init_80128AC8": {
+   "sites": 1,
+   "instructions": 1,
+   "two_product": 0,
+   "ambiguous": 0,
+   "discriminated": 0,
+   "contradicted": 0,
+   "unmatched": 0,
+   "rule_inferred_sites": [],
+   "verified_sites": 1,
+   "status": "verified"
+  },
+  "src/melee/ft/kinds/ftSamus/ftsamusspeciallw1.c:ftSs_SpecialLw_8012ADF0": {
+   "sites": 1,
+   "instructions": 1,
+   "two_product": 0,
+   "ambiguous": 0,
+   "discriminated": 0,
+   "contradicted": 0,
+   "unmatched": 0,
+   "rule_inferred_sites": [],
+   "verified_sites": 1,
+   "status": "verified"
+  },
+  "src/melee/ft/kinds/ftSamus/ftsamusspecialn.c:ftSs_SpecialS_8012A074": {
+   "sites": 1,
+   "instructions": 1,
+   "two_product": 0,
+   "ambiguous": 0,
+   "discriminated": 0,
+   "contradicted": 0,
+   "unmatched": 0,
+   "rule_inferred_sites": [],
+   "verified_sites": 1,
+   "status": "verified"
+  },
   "src/melee/ft/kinds/ftYoshi/ftyoshiguard.c:ftYs_Shield_8012C600": {
    "sites": 1,
    "instructions": 1,
@@ -3426,6 +3542,186 @@
    "unmatched": 0,
    "rule_inferred_sites": [],
    "verified_sites": 2,
+   "status": "verified"
+  },
+  "src/melee/it/kinds/itsamusbomb.c:itSamusbomb_UnkMotion2_Phys": {
+   "sites": 4,
+   "instructions": 4,
+   "two_product": 0,
+   "ambiguous": 0,
+   "discriminated": 0,
+   "contradicted": 0,
+   "unmatched": 0,
+   "rule_inferred_sites": [],
+   "verified_sites": 4,
+   "status": "verified"
+  },
+  "src/melee/it/kinds/itsamuschargeshot.c:itSamuschargeshot_UnkMotion0_Anim": {
+   "sites": 1,
+   "instructions": 1,
+   "two_product": 0,
+   "ambiguous": 0,
+   "discriminated": 0,
+   "contradicted": 0,
+   "unmatched": 0,
+   "rule_inferred_sites": [],
+   "verified_sites": 1,
+   "status": "verified"
+  },
+  "src/melee/it/kinds/itsamuschargeshot.c:it_802B56E4": {
+   "sites": 3,
+   "instructions": 3,
+   "two_product": 0,
+   "ambiguous": 0,
+   "discriminated": 0,
+   "contradicted": 0,
+   "unmatched": 0,
+   "rule_inferred_sites": [],
+   "verified_sites": 3,
+   "status": "verified"
+  },
+  "src/melee/it/kinds/itsamusgrapple.c:it_802B75FC": {
+   "sites": 1,
+   "instructions": 1,
+   "two_product": 1,
+   "ambiguous": 0,
+   "discriminated": 1,
+   "contradicted": 0,
+   "unmatched": 0,
+   "rule_inferred_sites": [],
+   "verified_sites": 1,
+   "status": "verified"
+  },
+  "src/melee/it/kinds/itsamusgrapple.c:it_802B900C": {
+   "sites": 11,
+   "instructions": 11,
+   "two_product": 0,
+   "ambiguous": 0,
+   "discriminated": 0,
+   "contradicted": 0,
+   "unmatched": 0,
+   "rule_inferred_sites": [],
+   "verified_sites": 11,
+   "status": "verified"
+  },
+  "src/melee/it/kinds/itsamusgrapple.c:it_802B91C4": {
+   "sites": 9,
+   "instructions": 9,
+   "two_product": 0,
+   "ambiguous": 0,
+   "discriminated": 0,
+   "contradicted": 0,
+   "unmatched": 0,
+   "rule_inferred_sites": [],
+   "verified_sites": 9,
+   "status": "verified"
+  },
+  "src/melee/it/kinds/itsamusgrapple.c:it_802B9328": {
+   "sites": 11,
+   "instructions": 11,
+   "two_product": 0,
+   "ambiguous": 0,
+   "discriminated": 0,
+   "contradicted": 0,
+   "unmatched": 0,
+   "rule_inferred_sites": [],
+   "verified_sites": 11,
+   "status": "verified"
+  },
+  "src/melee/it/kinds/itsamusgrapple.c:it_802B99A0": {
+   "sites": 13,
+   "instructions": 13,
+   "two_product": 0,
+   "ambiguous": 0,
+   "discriminated": 0,
+   "contradicted": 0,
+   "unmatched": 0,
+   "rule_inferred_sites": [],
+   "verified_sites": 13,
+   "status": "verified"
+  },
+  "src/melee/it/kinds/itsamusgrapple.c:it_802B9CE8": {
+   "sites": 13,
+   "instructions": 13,
+   "two_product": 0,
+   "ambiguous": 0,
+   "discriminated": 0,
+   "contradicted": 0,
+   "unmatched": 0,
+   "rule_inferred_sites": [],
+   "verified_sites": 13,
+   "status": "verified"
+  },
+  "src/melee/it/kinds/itsamusgrapple.c:it_802B9FD4": {
+   "sites": 8,
+   "instructions": 8,
+   "two_product": 0,
+   "ambiguous": 0,
+   "discriminated": 0,
+   "contradicted": 0,
+   "unmatched": 0,
+   "rule_inferred_sites": [],
+   "verified_sites": 8,
+   "status": "verified"
+  },
+  "src/melee/it/kinds/itsamusgrapple.c:it_802BA194": {
+   "sites": 2,
+   "instructions": 2,
+   "two_product": 0,
+   "ambiguous": 0,
+   "discriminated": 0,
+   "contradicted": 0,
+   "unmatched": 0,
+   "rule_inferred_sites": [],
+   "verified_sites": 2,
+   "status": "verified"
+  },
+  "src/melee/it/kinds/itsamusgrapple.c:it_802BA3BC": {
+   "sites": 6,
+   "instructions": 6,
+   "two_product": 0,
+   "ambiguous": 0,
+   "discriminated": 0,
+   "contradicted": 0,
+   "unmatched": 0,
+   "rule_inferred_sites": [],
+   "verified_sites": 6,
+   "status": "verified"
+  },
+  "src/melee/it/kinds/itsamusgrapple.c:it_802BA5DC": {
+   "sites": 6,
+   "instructions": 6,
+   "two_product": 0,
+   "ambiguous": 0,
+   "discriminated": 0,
+   "contradicted": 0,
+   "unmatched": 0,
+   "rule_inferred_sites": [],
+   "verified_sites": 6,
+   "status": "verified"
+  },
+  "src/melee/it/kinds/itsamusgrapple.c:it_802BA760": {
+   "sites": 6,
+   "instructions": 6,
+   "two_product": 0,
+   "ambiguous": 0,
+   "discriminated": 0,
+   "contradicted": 0,
+   "unmatched": 0,
+   "rule_inferred_sites": [],
+   "verified_sites": 6,
+   "status": "verified"
+  },
+  "src/melee/it/kinds/itsamusmissile.c:itSamusmissile_UnkMotion1_Phys": {
+   "sites": 1,
+   "instructions": 1,
+   "two_product": 0,
+   "ambiguous": 0,
+   "discriminated": 0,
+   "contradicted": 0,
+   "unmatched": 0,
+   "rule_inferred_sites": [],
+   "verified_sites": 1,
    "status": "verified"
   },
   "src/melee/it/kinds/itsword.c:it_80284E30": {
@@ -4399,6 +4695,8 @@
   "src/melee/it/kinds/itluigifireball.c:calc_dist_2d_accurate": "unmatched site in itLuigifireball_UnkMotion0_Coll",
   "src/melee/it/kinds/itmariofireball.c:calc_dist_2d_accurate": "unmatched site in itMariofireball_UnkMotion0_Coll",
   "src/melee/it/kinds/itnessyoyo.c:it_802BFEC4": "every site unmatched",
+  "src/melee/it/kinds/itsamusbomb.c:itSamusbomb_UnkMotion2_Phys": "every site unmatched",
+  "src/melee/it/kinds/itsamusmissile.c:itSamusmissile_UnkMotion0_Phys": "every site unmatched",
   "src/melee/lb/lb_00CE.c:lb_8000D148": "unmatched site in lb_8000D148",
   "src/melee/lb/lbcollision.c:lbColl_80008FC8": "every site unmatched",
   "src/melee/lb/lbcollision.c:lbColl_800096B4": "every site unmatched",

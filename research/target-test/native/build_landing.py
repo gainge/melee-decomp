@@ -28,6 +28,8 @@ def generate_landing(root,out,append,fall):
             text=text.replace(original,'void native_original_hsd_8039EE24(u32 mask)\n{')
             text+=('\nvoid hsd_8039EE24(u32 mask){native_diagnostic_context("hsd_8039EE24",false);'
                    'native_original_hsd_8039EE24(mask);native_diagnostic_context("hsd_8039EE24",true);}\n')
+            # The generators diagnostic family reports the static insertion cursor.
+            text+='HSD_Generator* native_generator_cursor(void){return hsd_804D78F8;}\n'
         path=out/('startup_'+name+'.c');path.write_text('#line 1 "'+source+'"\n'+text)
         sources.append(str(path));ledger.append(source)
     source='src/melee/ef/efasync.c';text='#include <melee/ft/forward.h>\n'+(root/source).read_text()

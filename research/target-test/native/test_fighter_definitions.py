@@ -40,8 +40,9 @@ class DefinitionTests(unittest.TestCase):
                 archive, joint, matanim = costume_strings(fighter)
                 self.assertEqual(archive, f'Pl{fighter.code}Nr.dat')
                 self.assertEqual(joint, f'Ply{fighter.symbol}5K_Share_joint')
-                # The Captain family's costume rows name no material animation tree.
-                self.assertEqual(matanim, None if name in ('captain-falcon', 'ganondorf')
+                # The Captain family's and Samus's costume rows name no material
+                # animation tree.
+                self.assertEqual(matanim, None if name in ('captain-falcon', 'ganondorf', 'samus')
                                  else f'Ply{fighter.symbol}5K_Share_matanim_joint')
 
     def test_selection_is_not_fighter_kind(self):

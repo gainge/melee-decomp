@@ -47,6 +47,32 @@ TUMBLE_CHECKS = (
 )
 
 
+def host_include_copy(out, source):
+    """An original unit compiled as is, or a copy whose quoted includes of
+    patched headers are angled.
+
+    A quoted include resolves in the unit's own directory before any include
+    path, so it would bypass the patched host headers (build_host_headers.py):
+    ftCo_Escape.c's `#include "types.h"` would see a host _Bool where
+    ftCommon/types.h is patched to the GameCube's 4-byte word."""
+    from build_host_headers import HEADERS
+    text = (ROOT / source).read_text()
+    includes = {m[1]: str(Path(source).parent / m[1]) for m in re.finditer(r'#include "([^"]+)"', text)}
+    if not any(header in HEADERS for header in includes.values()):
+        return source
+    text = re.sub(r'#include "([^"]+)"',
+                  lambda m: '#include <' + str(Path(includes[m[1]]).relative_to('src')) + '>', text)
+    path = out / 'host_include' / Path(source).name
+    path.parent.mkdir(exist_ok=True)
+    path.write_text(f'#line 1 "{source}"\n' + text)
+    HOST_COPIES[str(path)] = source
+    return str(path)
+
+
+# Each host_include_copy path, by the original unit it stands for.
+HOST_COPIES = {}
+
+
 def unit_extracts_source(entries):
     """Functions extracted with their units' include blocks."""
     parts = []
@@ -1615,7 +1641,7 @@ def main():
     unit_extracts.write_text(unit_extracts_source(TAUNT_INPUTS + TUMBLE_CHECKS))
     fighter_host=out/'fighter.c'
     fighter_host.write_text(f'#line 1 "{fighter_source}"\n'+fighter_text)
-    sources = [str(fighter_host) if source==fighter_source else str(numeric_fobj) if source=='src/sysdolphin/baselib/fobj.c' else str(original_spline) if source=='src/sysdolphin/baselib/spline.c' else str(numeric_mtx) if source=='src/sysdolphin/baselib/mtx.c' else str(gobj_host) if source==gobj_source else str(rng_host) if source==rng_source else source for source in ENGINE + EXTRA + LOCAL] + item_sources + [str(numeric_trig),str(numeric_spline),str(generated), str(unit_extracts), str(binding_helper),
+    sources = [str(fighter_host) if source==fighter_source else str(numeric_fobj) if source=='src/sysdolphin/baselib/fobj.c' else str(original_spline) if source=='src/sysdolphin/baselib/spline.c' else str(numeric_mtx) if source=='src/sysdolphin/baselib/mtx.c' else str(gobj_host) if source==gobj_source else str(rng_host) if source==rng_source else host_include_copy(out, source) if source.startswith('src/') else source for source in ENGINE + EXTRA + LOCAL] + item_sources + [str(numeric_trig),str(numeric_spline),str(generated), str(unit_extracts), str(binding_helper),
                                         str(model_helper), str(scene_animation),
                                         str(player_helper),
                                         str(scene_helper), str(scene_ftdata),
@@ -1717,14 +1743,14 @@ def main():
                 *command, table_test_obj, ftdata_obj,
                 '-o', out / 'fighter-table-reset-test'])
         runtime = [obj for source, obj, _ in compiled
-                   if source not in (parts_source, color_source,
+                   if HOST_COPIES.get(source, source) not in (parts_source, color_source,
                                      str(scene_animation),
                                      str(scene_ftdata), str(scene_motion_tables),
                                      str(scene_stage), str(scene_course), course_host, *course_stage_sources, scene_plco, *item_sources,
                                      str(command_helper), *command_units, str(callback_extra),
                                      callback_table_helper)]
         transition_runtime = [obj for source, obj, _ in compiled
-                              if source not in (parts_source, str(color_runtime),
+                              if HOST_COPIES.get(source, source) not in (parts_source, str(color_runtime),
                                                 str(scene_animation),
                                                 str(scene_ftdata), str(scene_motion_tables),
                                                 str(scene_stage), str(scene_course), course_host, *course_stage_sources,
@@ -1813,7 +1839,7 @@ def main():
             if all(result['returncode'] == 0 for result in report['transition_probe_compilation']):
                 probe_runtime = [probe_main if source == str((HERE / 'skeleton.c').relative_to(ROOT))
                                  else obj for source, obj, _ in compiled
-                                 if source not in (parts_source, str(color_runtime),
+                                 if HOST_COPIES.get(source, source) not in (parts_source, str(color_runtime),
                                                    str(scene_animation),
                                                    str(scene_ftdata), str(scene_motion_tables),
                                                    str(scene_stage), str(scene_course), course_host, *course_stage_sources,
@@ -1830,7 +1856,7 @@ def main():
         if report['scene_probe_compilation']['returncode'] == 0:
             scene_runtime = [scene_main if source == str((HERE / 'skeleton.c').relative_to(ROOT))
                              else obj for source, obj, _ in compiled
-                             if source not in (parts_source, str(color_runtime))]
+                             if HOST_COPIES.get(source, source) not in (parts_source, str(color_runtime))]
             report['scene_link_probe'] = run([
                 *command, *scene_runtime, '-lm',
                 '-o', out / 'scene-start-link-probe'])

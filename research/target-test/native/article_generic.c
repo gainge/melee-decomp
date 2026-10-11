@@ -227,6 +227,11 @@ static void* convert_special(Reader* r, u32 offset, const NativeGenericLayout* l
             case 2:
                 if (bits >= r->size) native_fail("article attribute pointer outside archive");
                 break;
+            case 3:
+                if (!bits) break;
+                pointer = host_alloc(1, sizeof(HSD_AnimJoint*));
+                *(HSD_AnimJoint**) pointer = convert_anim(&joints, word(r, bits), 0);
+                break;
             default: native_fail("unsupported article attribute move");
             }
             memcpy(special + move->host_offset, &pointer, sizeof pointer);

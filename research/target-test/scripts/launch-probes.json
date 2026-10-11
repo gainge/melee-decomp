@@ -16,6 +16,10 @@
       "runner": "run_gdb_dtm_diagnostics_v4.ps1",
       "sha256": "b2c59f651344bf12988543892504d7a2cb8b1f8c25e127ff8dd8d154e766c627"
     },
+    "dtm-diagnostics-v5": {
+      "runner": "run_gdb_dtm_diagnostics_v5.ps1",
+      "sha256": "8ea60920d2b67e1cfaa04439db15ef6c5d82c95b4460f0cbbad190b51c5c4718"
+    },
     "dtm-gameplay-v1": {
       "runner": "run_gdb_dtm_gameplay_v1.ps1",
       "sha256": "a13b26a5d6928267e1c2895478592e8fbe300291a16da367ace9c776044d147f"

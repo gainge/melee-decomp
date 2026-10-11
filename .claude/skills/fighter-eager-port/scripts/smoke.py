@@ -215,6 +215,23 @@ FIGHTER_BRANCHES = {
         # SquatWait picks SquatWait1 or SquatWait2 at 80:20 when its motion ends.
         'crouch_long': [R(F, 0, 0, ax(0, -1.)), R(F + 320, 0)],
     },
+    'samus': {
+        # The Charge Shot charges without B held (SpecialNHold): B fires it,
+        # shield stores the charge (SpecialNCancel) and a full charge stores
+        # itself; a stored charge fires at once on the next press.
+        'charge_shot_fire': press(F, B) + press(F + 30, B),
+        'charge_shot_shield_store': press(F, B) + [R(F + 30, SHIELD), R(F + 34, 0)] + press(F + 70, B),
+        'charge_shot_full_then_fire': press(F, B) + press(F + 120, B),
+        'charge_shot_air': jump_then(F, press(F + 8, B)),
+        # The side special reads a smash input for the Super Missile
+        # (SpecialSSmash); a stick tilted for several frames first gives the
+        # homing missile.
+        'homing_missile_ground': [R(F, 0, 0, ax(0.5)), R(F + 4, B, 0, ax(1.)), R(F + 6, 0)],
+        'homing_missile_air': jump_then(F, [R(F + 8, 0, 0, ax(0.5)), R(F + 12, B, 0, ax(1.)), R(F + 14, 0)]),
+        # Shield + A in the air is the aerial Grapple Beam (AirCatch).
+        'air_grapple': jump_then(F, [R(F + 8, SHIELD | A), R(F + 10, 0), R(F + 80, 0)]),
+        'bomb_ground': press(F, B, ax(0, -1.)) + [R(F + 100, 0)],
+    },
 }
 # Captain Falcon's special code serves both Captain family members, each with
 # its own attributes; the course-specific setups above stay per fighter.

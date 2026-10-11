@@ -189,6 +189,7 @@ As of 2026-10-11 (current floors are always in
 | `ness/ness25_00.dtm` | Ness | All 1625 ticks, through course completion | — |
 | `ice-climbers/ice-climbers20_30.dtm` | Ice Climbers (Popo alone) | All 1343 ticks, through course completion | — |
 | `kirby/kirby17_70.dtm` | Kirby | All 1187 ticks, through course completion | — |
+| `samus/samus19_20.dtm` | Samus | 395 of 1277 ticks | Shared RNG at tick 396: effect generators feed draws in a different order (generator-list diagnostic pending) |
 
 Foundation in place:
 
@@ -196,15 +197,15 @@ Foundation in place:
   per-tick facing, ground/air, percent, hitlag, jump and fast-fall fields),
   streaming first-divergence comparison and targeted diagnostics.
 - Shared fighter/course backend with kind dispatch through the original `ftdata.c`
-  tables; Pichu, Mario, Pikachu, Dr. Mario, Fox, Falco, Luigi, Bowser, Peach, Yoshi, Donkey Kong, Captain Falcon, Ganondorf, Ness, Ice Climbers (Popo alone) and Kirby
-  registered. Course flippers and the general items Peach can pull convert from
+  tables; Pichu, Mario, Pikachu, Dr. Mario, Fox, Falco, Luigi, Bowser, Peach, Yoshi, Donkey Kong, Captain Falcon, Ganondorf, Ness, Ice Climbers (Popo alone), Kirby and
+  Samus registered. Course flippers and the general items Peach can pull convert from
   ItCo.dat's common item table with the generic article converter and run their whole
   item units; the Ice Climbers' breakable blocks are stage-object items
   (`definitions.STAGE_ITEMS`) on ItCo.dat's character-range Article.
 - Whole-unit compilation of the command interpreter, map and fighter collision,
   common fighter engine code, every common action unit in Pichu's motion table, the
   player, vector, collision-library, crowd, joint-helper and item-accessor units, and
-  the Pikachu/Pichu, Mario, Fox/Falco, Luigi, Bowser, Peach, Yoshi, Donkey Kong, Captain Falcon/Ganondorf, Ness, Popo and Kirby specials
+  the Pikachu/Pichu, Mario, Fox/Falco, Luigi, Bowser, Peach, Yoshi, Donkey Kong, Captain Falcon/Ganondorf, Ness, Popo, Kirby and Samus specials
   (with Ness's bat and Yo-Yo smashes and the shared ItemLink chain helpers), the
   stage animation and shared item-helper units (`granime.c`, `itzako.c`), with
   generic action-script, colour-script and effect decoding validated across all 33
@@ -564,7 +565,25 @@ preserve the bounded acceptance evidence of the foundation work.
    and Stone on the ground and in the air, five midair jumps, the jab, tilts,
    smashes, dash attacks, neutral and up aerials, shield, grab, dodges, a long
    crouch, a death).
-   Next: the remaining clone pairs (Link/Young Link, Marth/Roy).
+   Samus runs her whole moveset natively (smoke: every Charge Shot state, both
+   missiles, Screw Attack, Bomb, grab and the aerial Grapple Beam). Her port
+   broke these assumptions:
+   - a header patch reaches only units that include the patched tree; units
+     compiled from `src/` resolved `#include "types.h"` beside themselves, so
+     `ftCo_Escape.c`, `ftparts.c` and `ftanim.c` now compile through copies
+     with those includes angled;
+   - `escape {bool x0; bool x4;}` held her roll's intangibility flag inside a
+     float on the host (now 4-byte words);
+   - her Grapple Beam binds its tip to fighter part 0x8B, past the skeleton, and
+     its attributes hold animation lists read through their first entry;
+   - a costume row may name no material animation although the archive has one.
+   The recording matches through tick 395. At 396 the shared draws match in
+   number but not in order: the particle generators feed them in a different
+   sequence, which the RNG caller stream cannot locate. The `generators`
+   diagnostic family (`dtm-diagnostics-v5`) snapshots the generator and
+   particle lists to find the first pass whose order differs.
+   Next: Samus's generator-order divergence, then the remaining clone pairs
+   (Link/Young Link, Marth/Roy).
 4. **Bit-field union audit.** Find every union that pairs an integer with bit-field
    views where the integer comes from source constants, archive data or another
    type's bytes, and list each in `build_host_headers.HEADERS`.

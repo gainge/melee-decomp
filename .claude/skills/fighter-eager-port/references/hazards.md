@@ -96,6 +96,18 @@ as does the turnip's collision callback (`whole_units.PATCHES`). MSL's own
 every native translation unit and probe to share one definition, so the fix
 stays per site.
 
+`bool` pairs in a motion-variable struct move each other: `escape {bool x0;
+bool x4;}` puts x4 at host +1, inside the float other roll code writes at +0.
+Samus's roll (`ftCo_80099564`) reads x4 as her intangibility flag; UBSan
+reported a `_Bool` of 255. `ftCommon/types.h` declares both `s32`.
+
+A header patch reaches a unit only through the patched include tree. A unit
+compiled from `src/` resolves `#include "types.h"` in its own directory before
+any include path, so `ftCo_Escape.c` (and `ftparts.c`, `ftanim.c` for
+`ft/types.h`) saw the unpatched header while the units around them saw the
+patched one. `build_skeleton.host_include_copy` compiles such units through a
+copy whose quoted includes of patched headers are angled.
+
 **Preflight flag:** "integer state stored in a motion variable".
 
 ## 3. Big-endian integer/bit-field unions
@@ -162,6 +174,13 @@ asset itself, never from a list of fighter names. Keep the guard: it should stil
 catch corruption. If you rename a failure message, update every test that
 expects it (`test_scene.py` pins several).
 
+Fighter part slots past the skeleton are real: `fp->parts` holds
+`MAX_FT_PARTS` entries, and Samus's Grapple Beam binds its tip joint to
+`parts[0x8B]` (`it_802B7E34`), which the grab and AirCatch hitboxes name. The
+hitbox guard (`whole_units.PATCHES`, ftaction.c) and the hit observation
+(`course_target.inc`) bound bones by `MAX_FT_PARTS`; a slot past the skeleton
+must have a bound joint.
+
 ## 5. Asset layouts the converters had not seen
 
 **Symptom.** The Python package build fails with "expected pointer slot absent",
@@ -198,6 +217,13 @@ Layouts other fighters' data broke, now accepted generically:
   and any Wait1 blend bytes (Peach's are 30 frames, slot 44). The preflight
   reports any other idle flag bit.
 - Up to 11 visibility models (`ftParts_8007487C`'s bound; Peach has 7).
+- Article attributes holding lists of animation trees (`HSD_AnimJoint**`,
+  Samus's Grapple Beam): item units read only the first entry, so the generic
+  converter decodes it into a one-entry host list (`attribute_layout`
+  `anim-list`); material and shape animation lists are display-only and convert
+  to null.
+- A costume row with no material animation name (Captain Falcon, Ganondorf,
+  Samus) loads none, even when the costume archive has one (PlSsNr.dat).
 - Costume string tables naming their strings `str_Pl*` (Peach) instead of with
   the fighter prefix; `build_skeleton.py` copies the strings the table names.
 - OnLoad reading motion lengths (`ftData_80085E50`, Peach's float fall
@@ -480,6 +506,19 @@ Estimate tables come from the pinned Dolphin executable: `frsqrte` at file offse
 15983472, `fres` at 15983728. The remaining C stand-ins are `PSMTXRotAxisRad`,
 `PSVECCrossProduct` and `PSVECDotProduct`.
 
+**Effect generator order.** `hsd_8039D9C8` inserts a new generator after the
+list head, or after the generator the current walk is visiting
+(`hsd_804D78F8`), so the list order records the whole effect history. Each
+generator draws one `HSD_Randf` per update, so reordering generators that do
+not emit leaves the RNG caller stream unchanged; only the values move, and a
+divergence shows ticks later when an emission comes early or late (Samus,
+tick 396: equal draw counts, then a particle pass in a different order). When
+an effects-profile RNG diagnostic shows the same callers in a different
+arrangement, capture the `generators` family (`dtm-diagnostics-v5`): it
+snapshots the generator list, its cursor and every particle list at entry to
+each effect pass, with pointers as list indices, and names the first pass
+whose lists differ.
+
 ## 9. Missing code
 
 **Symptom.** An unsupported path: a trap on an unresolved symbol, or an explicit
@@ -499,7 +538,8 @@ inlined the chain helpers into, so the helpers the Yo-Yo calls are a closed
 extraction (`definitions.ITEM_LINK_HELPERS`) instead. That cannot collide with
 a later Link or Sheik port: compiling the unit whole removes extractions from
 it (`whole_units.py`). Run the numeric audit before choosing: a unit that
-compiles is not necessarily one that passes.
+compiles is not necessarily one that passes. Samus's Grapple Beam needs four
+more helpers from the same unit (`definitions.GRAPPLE_LINK_HELPERS`).
 
 An extraction carries its unit's prototypes for functions another unit
 defines (`ftnana.c` calls `ftNn_Init_801232A4` in `ftnanaspecialhi.c`, declared

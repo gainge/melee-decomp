@@ -7,7 +7,7 @@ bulk, then let full-reference comparison find what is wrong
 the [native README](README.md); the iteration commands are in the
 [divergence loop](divergence-loop.md).
 
-Registered today: Pichu, Mario, Pikachu, Dr. Mario, Fox, Falco, Luigi, Bowser, Peach, Yoshi, Donkey Kong, Captain Falcon, Ganondorf, Ness, Ice Climbers (Popo alone) and Kirby, each on its own Target
+Registered today: Pichu, Mario, Pikachu, Dr. Mario, Fox, Falco, Luigi, Bowser, Peach, Yoshi, Donkey Kong, Captain Falcon, Ganondorf, Ness, Ice Climbers (Popo alone), Kirby and Samus, each on its own Target
 Test course, costume 0, controller port 0. Family members (Pikachu and Pichu, Mario
 and Dr. Mario, Fox and Falco, Ganondorf with Captain Falcon's) list their
 shared units, extractions, builders and article item units in each registration;
@@ -178,6 +178,11 @@ costume joints are counted separately; that a fighter's string unit may be named
 other than `*strings.c` (`ftkirbydata.c`); and that a main unit's extraction may
 need its data tables and local types, which an extraction list now names
 alongside functions.
+Samus showed that a header patch must reach every unit that includes the header
+(`build_skeleton.host_include_copy`); that fighter part slots past the skeleton
+can be bound by an article (the Grapple Beam's `parts[0x8B]`); and that effect
+generator order can diverge with the shared draw stream unchanged
+(`dtm-diagnostics-v5`, `generators` family).
 
 ## 4. Close the fighter
 

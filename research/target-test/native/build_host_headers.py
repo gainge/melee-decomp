@@ -35,6 +35,11 @@ HEADERS = {
          'MWCC bool is a 4-byte int; the Thunder state stores 3 (it_2725_Logic39_Destroyed), '
          'which a host _Bool would store as 1'),
     ]),
+    'src/melee/ft/kinds/ftSamus/types.h': dict(patches=[
+        ('/* +D0 */ UNK_T xD0;', '/* +D0 */ s32 xD0;',
+         'ftSs_DatAttrs xD0 is an archive word the grapple reads as an integer duration '
+         '(itsamusgrapple.c); a host pointer would widen the struct past the archive block'),
+    ]),
     'src/melee/ft/kinds/ftYoshi/types.h': dict(patches=[
         ('''struct S_UNK_YOSHI2 {
     s32 x0;
@@ -84,6 +89,13 @@ HEADERS = {
          'Whirling Fortress (ftkoopaspecialhi.c) resets capturekoopa.xC as the walk '
          'middle_anim_frame it then advances; MWCC bool and a GameCube pointer are 4 bytes, '
          'so a host _Bool and pointer move xC off +0xC'),
+        ('''        /* fp+2340 */ bool x0;
+        /* fp+2344 */ bool x4;
+    } escape;''', '''        /* fp+2340 */ s32 x0;
+        /* fp+2344 */ s32 x4;
+    } escape;''',
+         "Samus's roll (ftCo_80099564) keeps its intangibility flag in escape.x4 at +4 while "
+         'the roll writes a float at +0; MWCC bool is 4 bytes, so a host _Bool puts x4 inside it'),
     ]),
     'src/melee/it/itgroundcoll.h': dict(patches=[
         ('bool it_', 's32 it_',
