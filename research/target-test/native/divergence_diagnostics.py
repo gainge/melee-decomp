@@ -9,7 +9,10 @@ from dtm_native import artifact_path, load_case_file
 from dtm_reference import fields
 from iteration_cache import digest
 
-FAMILIES = ('callbacks', 'collision', 'joints', 'rng')
+FAMILIES = ('callbacks', 'collision', 'joints', 'rng', 'skeleton')
+# The skeleton family brackets each joint-sourced ECB load with the ECB and every
+# joint of the fighter tree; only dtm-diagnostics-v4 observes it.
+SKELETON = 'mpColl_LoadECB_JObj'
 SYMBOLS = ('Fighter_procAnim', 'Fighter_procCollPos', 'Fighter_procCollResolve', 'HSD_Rand', 'HSD_Randf')
 # The effects profile also brackets the effect passes and records each RNG
 # draw's caller, so particle-generator draws can be attributed.
@@ -23,6 +26,7 @@ ROUTES = {'btt.capture-request.v1': {'fighter': ('btt.diagnostic-request.v1', 'd
                                      'effects': ('btt.diagnostic-request.v2', 'dtm-diagnostics-v2')},
           'btt.capture-request.v2': {profile: ('btt.diagnostic-request.v3', 'dtm-diagnostics-v3')
                                      for profile in CONTEXTS}}
+SKELETON_ROUTE = ('btt.diagnostic-request.v4', 'dtm-diagnostics-v4')
 NATIVE_PREFIXES = ('native_scene_original_', 'native_original_')
 
 
@@ -76,6 +80,7 @@ def hooks(families, context=()):
     # Keep enclosing callback context even when only RNG events are requested.
     symbols = SYMBOLS[:3] if families else ()
     symbols += SYMBOLS[3:] if 'rng' in families else ()
+    symbols += (SKELETON,) if 'skeleton' in families else ()
     symbols += tuple(context)
     text = (ROOT/'config/GALE01/symbols.txt').read_text()
     return [dict(symbol=name, address=re.search(r'^'+name+r' = .text:0x([0-9A-Fa-f]+);', text, re.M)[1].lower())
@@ -83,7 +88,9 @@ def hooks(families, context=()):
 
 
 def request_profile(request):
-    """(profile, probe) of a diagnostic request; v3 requests name their profile."""
+    """(profile, probe) of a diagnostic request; v3 and v4 requests name their profile."""
+    if request.get('schema')==SKELETON_ROUTE[0] and request.get('profile') in CONTEXTS:
+        return request['profile'],SKELETON_ROUTE[1]
     for routes in ROUTES.values():
         for profile,(schema,probe) in routes.items():
             if schema==request.get('schema') and (schema!='btt.diagnostic-request.v3' or request.get('profile')==profile):
@@ -121,16 +128,20 @@ def prepare(report_path, window, families, output, profile='fighter'):
     capture_request=json.loads(request.read_text())
     require(capture_request.get('schema') in ROUTES,'unknown case capture request')
     schema,probe=ROUTES[capture_request['schema']][profile]
+    if 'skeleton' in selected:
+        require(capture_request['schema']=='btt.capture-request.v2','skeleton diagnostics need a v2 case request')
+        schema,probe=SKELETON_ROUTE
     case_name=runner_case_name(request,capture_request)
     output=Path(output).resolve(); require(not output.exists(),'preserve diagnostic output')
     output.mkdir(parents=True)
     document=dict(schema=schema,case_id=case['id'],case_file=str(Path(report['case_file']).resolve()),
                   source_report=artifact('source_report',report_path),case_request_sha256=digest(request),
                   reference_capture=artifact('reference_capture',capture),window=[start,end],families=selected,
-                  hooks=hooks(selected,context),entities=['selected_fighter'],joints=['root'],
-                  limits=['Selected scheduler callbacks, floor summaries, fighter root and shared RNG draws only.',
-                          'Raw matrices are observed without evaluating dirty transforms; no complete joint/contact coverage.'])
-    if schema=='btt.diagnostic-request.v3':
+                  hooks=hooks(selected,context),entities=['selected_fighter'],
+                  joints=['tree'] if 'skeleton' in selected else ['root'],
+                  limits=['Selected scheduler callbacks, floor summaries, fighter joints and shared RNG draws only.',
+                          'Raw matrices are observed without evaluating dirty transforms; no complete contact coverage.'])
+    if schema in ('btt.diagnostic-request.v3','btt.diagnostic-request.v4'):
         document['profile']=profile
     path=output/'diagnostic-request.json';path.write_text(json.dumps(document,indent=2)+'\n')
     launch_name='diagnostic-'+digest(path)[:16]

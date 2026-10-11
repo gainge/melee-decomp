@@ -1004,6 +1004,86 @@
    "date": "2026-10-10",
    "reason": "Taunts are excluded wholesale (native-plan.md#scope): virtually never optimal in a run and not expected to be needed long term. Only the taunt input checks are original code; the entries ftCo_800DEA28 and ftFx_AppealS_Enter are explicit traps.",
    "open_question": "None for gameplay: a recording that taunts stops at the taunt entry trap instead of reaching these states."
+  },
+  {
+   "family": "Bowser Koopa Klaw holding a caught fighter",
+   "table": "ftKp_Init_MotionStateTable",
+   "states": [
+    [
+     348,
+     "ftKp_MS_SpecialSHit0_0"
+    ],
+    [
+     349,
+     "ftKp_MS_SpecialSHit1"
+    ],
+    [
+     350,
+     "ftKp_MS_SpecialSHit0_1"
+    ],
+    [
+     351,
+     "ftKp_MS_SpecialSEndF"
+    ],
+    [
+     352,
+     "ftKp_MS_SpecialSEndB"
+    ],
+    [
+     354,
+     "ftKp_MS_SpecialAirSHit0_0"
+    ],
+    [
+     355,
+     "ftKp_MS_SpecialAirSHit1"
+    ],
+    [
+     356,
+     "ftKp_MS_SpecialAirSHit0_1"
+    ],
+    [
+     357,
+     "ftKp_MS_SpecialAirSEndF"
+    ],
+    [
+     358,
+     "ftKp_MS_SpecialAirSEndB"
+    ]
+   ],
+   "disposition": "unreachable_requires_opponent",
+   "reason": "Koopa Klaw's start states install grab callbacks through ftCommon_8007E2D0; the grabber callback runs only when the grab box connects with another fighter and is the only entry to SpecialSHit0/SHit1 (ground and air). The wait and throw states continue from those hit states, and the throw entries apply ThrownKoopa* to fp->victim_gobj. A whiff ends SpecialSStart in ft_8008A2BC and SpecialAirSStart in ftCo_Fall_Enter, which remain open.",
+   "evidence": [
+    {
+     "path": "src/melee/ft/kinds/ftKoopa/ftkoopaspecials.c",
+     "symbol": "ftKp_SpecialS_Enter",
+     "note": "installs ftKp_SpecialS_8013302C (grabber) and ftCo_800BC7E0 (victim) via ftCommon_8007E2D0"
+    },
+    {
+     "path": "src/melee/ft/kinds/ftKoopa/ftkoopaspecials.c",
+     "symbol": "ftKp_SpecialAirS_Enter",
+     "note": "installs ftKp_SpecialS_801330E4 (grabber) and ftCo_800BC8D4 (victim)"
+    },
+    {
+     "path": "src/melee/ft/kinds/ftKoopa/ftkoopaspecials.c",
+     "symbol": "ftKp_SpecialS_8013302C",
+     "note": "grab-connect callback: enters SpecialSHit0_0/SHit1"
+    },
+    {
+     "path": "src/melee/ft/kinds/ftKoopa/ftkoopaspecials.c",
+     "symbol": "ftKp_SpecialS_801330E4",
+     "note": "grab-connect callback: enters SpecialAirSHit0_0/SHit1"
+    },
+    {
+     "path": "src/melee/ft/kinds/ftKoopa/ftkoopaspecials.c",
+     "symbol": "ftKp_SpecialSHit_IASA",
+     "note": "throw entries apply ThrownKoopaF/B to the victim"
+    },
+    {
+     "path": "src/melee/ft/kinds/ftKoopa/ftkoopaspecials.c",
+     "symbol": "ftKp_SpecialSStart_Anim",
+     "note": "whiff ends in ft_8008A2BC"
+    }
+   ]
   }
  ]
 }

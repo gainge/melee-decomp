@@ -42,11 +42,12 @@ def _type(ci, type_, offset, out, name):
 
 
 @lru_cache(maxsize=None)
-def float_words(struct, headers):
-    """Sorted byte offsets of every float in `struct`, declared by `headers`."""
+def float_words(struct, headers, declaration=''):
+    """Sorted byte offsets of every float in `struct`, declared by `headers`
+    or by `declaration`, source text placed after them."""
     import fma_contraction
     ci = fma_contraction.clang()
-    source = ''.join(f'#include <{header}>\n' for header in headers)
+    source = ''.join(f'#include <{header}>\n' for header in headers) + declaration + '\n'
     source += f'{struct} native_attribute_layout_probe;\n'
     result = subprocess.run(['gcc', *FLAGS, '-x', 'c', '-', '-E'], cwd=ROOT, input=source.encode(),
                             capture_output=True)

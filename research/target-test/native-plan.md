@@ -171,6 +171,7 @@ As of 2026-10-10 (current floors are always in
 | `dr-mario/dr-mario20_23.dtm` | Dr. Mario | All 1339 ticks, through course completion | — |
 | `falco/falco14_40.dtm` | Falco | All 989 ticks, through course completion | — |
 | `luigi/luigi19_26.dtm` | Luigi | All 1281 ticks, through course completion | — |
+| `bowser/bowser15_33.dtm` | Bowser | 374 of 1045 ticks | Tick 375: one ulp of x after an air wall-vertex push; the ECB's joint world positions differ (joint animation or matrix chain) |
 
 Foundation in place:
 
@@ -178,24 +179,24 @@ Foundation in place:
   per-tick facing, ground/air, percent, hitlag, jump and fast-fall fields),
   streaming first-divergence comparison and targeted diagnostics.
 - Shared fighter/course backend with kind dispatch through the original `ftdata.c`
-  tables; Pichu, Mario, Pikachu, Dr. Mario, Falco and Luigi registered. Course
+  tables; Pichu, Mario, Pikachu, Dr. Mario, Falco, Luigi and Bowser registered. Course
   flippers convert from ItCo.dat's common item table with the generic article
   converter and run the whole `itflipper.c` unit.
 - Whole-unit compilation of the command interpreter, map and fighter collision,
   common fighter engine code, every common action unit in Pichu's motion table, the
   player, vector, collision-library, crowd, joint-helper and item-accessor units, and
-  the Pikachu/Pichu, Mario, Fox and Luigi specials, with
+  the Pikachu/Pichu, Mario, Fox, Luigi and Bowser specials, with
   generic action-script, colour-script and effect decoding validated across all 33
   fighter archives. Every registered article converts generically from the original
   `Article` structs, with item scripts run by the whole `itanimlist.c` unit. Of the 83
-  articles the cast's `OnLoad` callbacks register, 50 convert (`test_article_survey.py`).
+  articles the cast's `OnLoad` callbacks register, 54 convert (`test_article_survey.py`).
 - Host header overrides as data (`build_host_headers.py`): asserted text edits and
   big-endian bit-field reversals, checked against the original layouts by
   `test_host_headers.py`. Motion-table constants reach the attack flags
   (`Struct2070`) and move ID (`MotionState_x8`) through reversed bit-field views.
   Other such unions are unaudited.
 - Original numerics: verified fused multiply-add contraction, MSL square roots,
-  Melee trig, `fmodf`/`powf`/`expf`; 64 audited allowlist entries remain (24 unfused-site debt).
+  Melee trig, `fmodf`/`powf`/`expf`; 63 audited allowlist entries remain (23 unfused-site debt).
 - A native moveset smoke (`.claude/skills/fighter-eager-port/scripts/smoke.py`)
   drives every special, attack, aerial, shield option and fall from a cold course
   start; every registered fighter completes it with no native stop. It found the
@@ -280,7 +281,26 @@ preserve the bounded acceptance evidence of the foundation work.
    The recording reaches 30 states; record the unreached moveset (jab, tilts,
    smashes, dash attack, neutral aerial, grounded Fireball, Green Missile including
    a misfire, grounded Super Jump Punch, Luigi Cyclone, grab, dodges, ledge).
-   Bowser's course also has flippers. Next: the remaining clone pairs (Link/Young
+   Bowser has no family units; his own surface was registration, his four special
+   units, the flame item and host widths for the Koopa Klaw and Whirling Fortress
+   motion variables, which alias each other word for word. The shared fixes were:
+   - Wait scripts walked by original command lengths and copied raw, so any
+     command (Bowser's Wait2 effect and random sound) reaches the generic scene
+     decoder;
+   - visibility lookups with several variants per model, and in-game variant
+     switches through `ftParts_80074B0C` (also needed by nine unregistered fighters);
+   - the hurtbox decode sized to the original capsule array;
+   - article attribute structs declared inside the item unit;
+   - contraction evidence for inlined helpers traced at the caller's field
+     offsets, which verified `Vec2_Interpolate` and retired the
+     `mpCollInterpolateECB` debt.
+   The recording matches 374 of 1045 ticks, through aerial Fire Breath, four
+   targets and a course hit. At tick 375, x differs by one ulp after an air
+   wall push at a wall vertex inside the ECB diamond. Every input of that push
+   reproduces Dolphin given a one-ulp ECB change, and the ECB comes from joint
+   world positions, so the cause is in Bowser's joint animation or matrix
+   chain. The current diagnostics only expose the root joint. The smoke runs his
+   whole moveset with no native stop. Next: the remaining clone pairs (Link/Young
    Link, Captain Falcon/Ganondorf, Marth/Roy).
 4. **Bit-field union audit.** Find every union that pairs an integer with bit-field
    views where the integer comes from source constants, archive data or another
@@ -296,9 +316,9 @@ preserve the bounded acceptance evidence of the foundation work.
    Popo runs solo but its code references partner paths; element-triggered states
    are disposed per fighter only after auditing its attacks and course
    ([fighter reference](fighters.md)). Asset layouts the converters do not accept
-   yet: more than three idle Wait motions (Zelda, Peach), multi-variant visibility
-   groups (ten fighters), ftData slot 10 present (Kirby, Ness, Jigglypuff). The
-   fighter preflight (`.claude/skills/fighter-eager-port/scripts/preflight.py`)
+   yet: more than three idle Wait motions (Zelda, Peach), ftData slot 10 present
+   (Kirby, Ness, Jigglypuff), more than four visibility models (Game & Watch,
+   Peach). The fighter preflight (`.claude/skills/fighter-eager-port/scripts/preflight.py`)
    reports these per fighter.
 
 Per fighter, acceptance is: every state its recordings reach matches, every state in

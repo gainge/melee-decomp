@@ -6,6 +6,7 @@ import json
 import math
 from pathlib import Path
 import struct
+from functools import lru_cache
 
 from prepare_assets import Archive, convert
 from definitions import FIGHTERS
@@ -57,6 +58,44 @@ def part_anim_counts(character, root_offset):
             raise ValueError('unsupported fighter part-animation list')
         counts[slot] = count
     return counts
+
+
+@lru_cache(maxsize=None)
+def _command_lengths():
+    from build_commands import layout
+    table, _, _ = layout()
+    return {op: row['length'] for op, row in table.items()}
+
+
+def wait_script_commands(character, offset):
+    """A Wait main script as (opcode, words) commands, walked by the original
+    command lengths (lbcommand.c, ftAction_803C0870) up to its end command.
+
+    A command's data words can be zero (opcode 10's third word), so the first
+    zero word is not the terminator. Relocated words must be subroutine
+    targets, which keep their relocation identity.
+    """
+    lengths = _command_lengths()
+    commands, cursor = [], offset
+    for _ in range(64):
+        opcode = character.read(cursor, 'I')[0] >> 26
+        if opcode not in lengths or opcode in (6, 7):
+            raise ValueError(f'unsupported Wait main command opcode {opcode}')
+        count = lengths[opcode]
+        words = character.read(cursor, f'{count}I')
+        for index in range(count):
+            relocated = cursor + 4 * index in character.relocations
+            if relocated != (opcode == 5 and index == 1):
+                raise ValueError('Wait command relocation layout changed')
+        if opcode == 5 and words[1] != character.pointer(cursor + 4):
+            raise ValueError('Wait subroutine relocation disagrees')
+        commands.append((opcode, words))
+        cursor += 4 * count
+        if opcode == 0:
+            if words[0]:
+                raise ValueError('Wait main script is not terminated')
+            return commands
+    raise ValueError('unterminated Wait command script')
 
 
 def convert_wait(root, fighter='pichu', *, integrated_stage=False):
@@ -189,37 +228,20 @@ def convert_wait(root, fighter='pichu', *, integrated_stage=False):
     extra += SCRIPT_FOOTER + struct.pack('<I', len(idle_ids))
     for anim_id in idle_ids:
         offset = script_offsets[anim_id]
-        for length in range(4, 260, 4):
-            if character.span(offset + length - 4, 4) == b'\0' * 4:
-                break
-        else:
-            raise ValueError('unterminated Wait command script')
+        commands = wait_script_commands(character, offset)
+        length = 4 * sum(len(words) for _, words in commands)
         if length <= 4:
             raise ValueError('unsupported Wait command script layout')
         script = character.span(offset, length)
-        words = struct.unpack(f'>{length // 4}I', script)
-        cursor = 0
-        while cursor < len(words) - 1:
-            opcode = words[cursor] >> 26
-            # Timer, texture animation, part animation (Falco's Wait2), rumble
-            # (Luigi's Wait2) and the motion flag word; skeleton.c
-            # decode_wait_commands types each.
-            if opcode in (2, 40, 41, 43, 52):
-                cursor += 1
-            elif opcode == 5:
-                if words[cursor] & 0x03ffffff:
+        for opcode, words in commands:
+            # Subroutine calls are the only pointers the typed decoder maps;
+            # any other command is copied raw. The scene runs every Wait row
+            # through the generic decoder (scene_plco.c); the typed scripts
+            # serve the standalone Wait probes, which reject other opcodes.
+            if opcode == 5:
+                if words[0] & 0x03ffffff:
                     raise ValueError('unsupported Wait subroutine opcode payload')
-                if cursor + 1 >= len(words) - 1:
-                    raise ValueError('Wait subroutine pointer outside command script')
-                target = character.pointer(offset + (cursor + 1) * 4)
-                if words[cursor + 1] != target:
-                    raise ValueError('Wait subroutine relocation disagrees')
-                subroutine_offsets.add(target)
-                cursor += 2
-            else:
-                raise ValueError(f'unsupported Wait main command opcode {opcode}')
-        if cursor != len(words) - 1 or words[-1] != 0:
-            raise ValueError('Wait main script is not terminated')
+                subroutine_offsets.add(words[1])
         extra += struct.pack('<II', anim_id, length) + script
         scripts.append({'id': anim_id, 'source_offset': offset,
                         'length': length,

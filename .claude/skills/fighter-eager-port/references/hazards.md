@@ -37,6 +37,14 @@ the struct that owns the state. If a field's width or type must change, add a
 `patches` entry for the header to `build_host_headers.HEADERS`, as
 `ftPikachu/types.h` has. Every edit asserts its target count and carries a reason.
 
+When the aliasing spans units or structs (Bowser's Koopa Klaw reads `unk1.xC`
+as `specials.xC`; Whirling Fortress resets `mv.co.capturekoopa.xC` as
+`walk.middle_anim_frame`), make the header word-typed instead: redeclare the
+`UNK_T` and `bool` fields of every aliased struct as `s32` so each field keeps
+its GameCube offset (`ftKoopa/types.h`, `ftCommon/types.h` capturekoopa). The
+build fails at `-Werror=pointer-to-int-cast` when original code casts such a
+`UNK_T` field to an integer, which is a reliable sign of this case.
+
 **Preflight flag:** "pointer inside a motion-variable union", "several
 motion-variable structs in one unit".
 
@@ -138,6 +146,24 @@ Layouts other fighters' data broke, now accepted generically:
   `ftAction_800728F8`): typed as `struct unk10`; the original handler runs and
   stops at the rumble-output patch in `ftcommon.c`. A Wait opcode is the fighter
   table index plus 10 (`ftAction_803C06E8[op - 10]`).
+- Wait scripts with any other command (Bowser's Wait2 spawns an effect, opcode
+  10, and picks a random sound, opcode 38; both draw shared RNG).
+  `prepare_wait.wait_script_commands` walks each script by the original command
+  lengths (a command's data word can be zero, so the first zero word is not the
+  terminator) and copies it raw. The course scene runs every Wait row through
+  the generic decoder (`scene_plco.c`); only the standalone Wait probes decode
+  the typed scripts, so `skeleton.c` skips that decode for integrated runs.
+- Visibility lookups with several variants per model (Bowser; also Game &
+  Watch, Kirby, Link, Marth, Peach, Roy, Samus, Yoshi, Young Link): a lookup's
+  `x4` points to `x0` contiguous `{index_count, indices}` variants
+  (`ftParts_80074B6C`). `scene_plco.c` decodes up to `NATIVE_VIS_VARIANT_MAX`.
+  Motion scripts switch variants in game (opcode 31, `ftAction_80071D40` ->
+  `ftParts_80074B0C`), so the `ftParts_80074D7C` boundary accepts calls outside
+  the parts setup and derives the fighter from the visibility state.
+- More hurtboxes than earlier fighters (Bowser has 15): the decode is sized to
+  the original `Fighter.hurt_capsules` array.
+- Article attribute structs declared inside the item unit (`itkoopaflame.c`):
+  `build_projectile.generic_layout` resolves them from the unit's own typedef.
 - Unused motion rows with flags but no symbol, motion or script (Falco).
 - Item state arrays longer than the header's 8 (Falco's blaster has 9):
   `article_generic.c` allocates the `ItemStateTable` extent.
@@ -151,8 +177,7 @@ Layouts other fighters' data broke, now accepted generically:
 The preflight also prints the Wait choices and visibility groups. Limits it
 already knows to be exceeded:
 - More than 3 idle Wait motions: Zelda, Peach.
-- Multi-variant visibility groups against 1: Bowser, Game & Watch, Kirby, Link,
-  Marth, Peach, Roy, Samus, Yoshi, Young Link.
+- Visibility models beyond the decoder's 4 (Game & Watch has 11, Peach 7).
 - ftData slot 10 present (Kirby, Ness, Jigglypuff), against `prepare_wait.py`'s
   relocation-set check.
 - Null article tables: Captain Falcon, Ganondorf, Marth, Roy, Donkey Kong.
@@ -209,6 +234,14 @@ BTT_NO_FMA_CONTRACTION=1 .venv/bin/python -B research/target-test/native/build_s
 
 Then check that the diff only adds entries or refreshes the digests you expect.
 A build that stops with "contraction evidence is stale" is asking for this.
+
+A site in a `static inline` helper is verified in each caller it is inlined
+into. The original reads the helper's pointed-to fields at the caller's offsets
+(`Vec2_Interpolate(t, &coll->ecb.top, ...)` loads `coll` +164), so the site
+trace rebases each pointer parameter by its call argument's field offset, and
+treats a parameter bound to anything else as unknown. Allowlisted "debt-fused"
+functions are often such helpers; when one becomes verified, the numeric audit
+reports its allowlist entry as stale, so remove the entry.
 
 ## 9. Missing code
 

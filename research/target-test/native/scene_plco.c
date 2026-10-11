@@ -88,7 +88,11 @@ static unsigned fighter_motion_count;
 static struct ftData_x8 fighter_parts_desc;
 static void* fighter_vis_table[4][4];
 static FtPartsVisLookup fighter_vis_lookup[16][4];
-static struct TempS fighter_vis_temps[16][4];
+/* A model's lookup holds x0 contiguous variants; ftParts_80074B6C shows the
+ * selected one and hides the rest (Bowser's shell, Link's sheathed sword). */
+enum { NATIVE_VIS_VARIANT_MAX = 8 };
+static struct TempS fighter_vis_temps[16][4][NATIVE_VIS_VARIANT_MAX];
+static int fighter_vis_variants[4];
 static u16 fighter_texture_indices[4][2];
 static u16* fighter_texture_index_table[4];
 static ftCo_DatAttrs fighter_attrs;
@@ -126,7 +130,8 @@ _Static_assert(sizeof(ftData_x34) == 8 && sizeof(AbsorbDesc) == 20,
 _Static_assert(sizeof(ftData_x44_t) == 28 &&
                offsetof(ftData_x44_t, unkC) == 12,
                "PlPc ECB descriptor layout changed");
-static ftHurtboxInit fighter_hurtbox_inits[14];
+/* Sized to the original Fighter hurt capsule array (Bowser has 15). */
+static ftHurtboxInit fighter_hurtbox_inits[ARRAY_SIZE(((Fighter*) 0)->hurt_capsules)];
 static CmSubject fighter_camera_subjects[70];
 CmSubject* cm_804D6458;
 CmSubject* cm_804D645C;
@@ -595,11 +600,12 @@ static void native_scene_fighter_ondeath_callback(HSD_GObj* gobj)
     native_original_OnDeath[native_setup.fighter](gobj);
     if (fp->x5AC.model_num != fighter_parts_desc.x0.model_num || !fp->x221D_b2)
         native_fail("fighter original OnDeath visibility state changed");
-    /* OnDeath selects each group's variant per kind. Groups hold at most
-     * one variant (index 0); Pikachu selects 0 for group 1, which has none
-     * in any lookup, so the display update shows nothing for it. */
+    /* OnDeath selects each model's variant per kind. Pikachu selects 0 for
+     * model 1, which has no variant in any lookup, so the display update
+     * shows nothing for it. */
     for (unsigned i = 0; i < fighter_parts_desc.x0.model_num; ++i)
-        if ((fp->x5F4_arr[i].prev != -1 && fp->x5F4_arr[i].prev != 0) ||
+        if (fp->x5F4_arr[i].prev < -1 ||
+            (fp->x5F4_arr[i].prev > 0 && fp->x5F4_arr[i].prev >= fighter_vis_variants[i]) ||
             fp->x5F4_arr[i].idx != -1)
             native_fail("fighter original OnDeath visibility index changed");
     ++fighter_spawn_ondeath_calls;
@@ -1643,7 +1649,7 @@ void native_scene_character_prepare(const uint8_t* body, uint32_t size,
         native_fail("fighter hurtbox descriptor outside fighter archive");
     uint32_t hurt_count = read_be32(body + targets[12]);
     uint32_t hurt_records = read_be32(body + targets[12] + 4);
-    if (!hurt_count || hurt_count > 14 ||
+    if (!hurt_count || hurt_count > ARRAY_SIZE(fighter_hurtbox_inits) ||
         hurt_records > size - hurt_count * 40)
         native_fail("fighter hurtbox source count or bounds changed");
     for (unsigned i = 0; i < hurt_count; ++i) {
@@ -1699,23 +1705,26 @@ void native_scene_character_prepare(const uint8_t* body, uint32_t size,
             uint32_t record = lookup + model * 8;
             uint32_t group_count = read_be32(body + record);
             uint32_t temp = read_be32(body + record + 4);
-            if (group_count > 1 || (!group_count && temp) ||
-                (group_count && temp > size - 8))
+            if (group_count > NATIVE_VIS_VARIANT_MAX || (!group_count && temp) ||
+                (group_count && temp > size - 8 * group_count))
                 native_fail("fighter visibility group layout changed");
             fighter_vis_lookup[slot][model].x0 = group_count;
-            if (group_count) {
-                uint32_t index_count = read_be32(body + temp);
-                uint32_t indices = read_be32(body + temp + 4);
+            if ((int) group_count > fighter_vis_variants[model])
+                fighter_vis_variants[model] = group_count;
+            for (unsigned variant = 0; variant < group_count; ++variant) {
+                uint32_t index_count = read_be32(body + temp + 8 * variant);
+                uint32_t indices = read_be32(body + temp + 8 * variant + 4);
                 if (!index_count || index_count > 55 ||
                     indices > size - index_count)
                     native_fail("fighter visibility indices outside fighter archive");
                 for (unsigned j = 0; j < index_count; ++j)
                     if (body[indices + j] >= (slot % 4 == 2 ? 32 : 124))
                         native_fail("fighter visibility DObj index outside allocation");
-                fighter_vis_temps[slot][model].x0 = index_count;
-                fighter_vis_temps[slot][model].x4 = (u8*) body + indices;
-                fighter_vis_lookup[slot][model].x4 =
-                    &fighter_vis_temps[slot][model];
+                fighter_vis_temps[slot][model][variant].x0 = index_count;
+                fighter_vis_temps[slot][model][variant].x4 = (u8*) body + indices;
+            }
+            if (group_count) {
+                fighter_vis_lookup[slot][model].x4 = fighter_vis_temps[slot][model];
             } else {
                 fighter_vis_lookup[slot][model].x4 = NULL;
             }
@@ -2320,11 +2329,14 @@ static unsigned visibility_calls;
 /* The original helper walks raw DObj indices solely to set render flags,
  * then clears this fighter visibility dirty bit. The typed display lists
  * have count zero, so retain the state transition and validate every typed
- * lookup/index against the allocated list capacity. */
+ * lookup/index against the allocated list capacity. Besides the parts setup
+ * (ftParts_800749CC), a motion's visibility command reaches it through
+ * ftParts_80074B0C (ftAction_80071D40). */
 void ftParts_80074D7C(FtPartsVis* vis, int idx, DObjList* list)
 {
-    Fighter* fp = visibility_fighter;
-    if (!fp || vis != &fp->x5AC || idx < 0 || idx >= 5 ||
+    Fighter* fp = vis ? (Fighter*) ((char*) vis - offsetof(Fighter, x5AC)) : NULL;
+    if (!fp || (visibility_fighter && fp != visibility_fighter) ||
+        fp->kind != native_setup.fighter || idx < 0 || idx >= 5 ||
         list != (idx == 2 ? &fp->x203C : &fp->dobj_list) ||
         list->count != 0 || !list->data || vis->model_num != fighter_parts_desc.x0.model_num)
         native_fail("fighter visibility output boundary changed");
@@ -2332,10 +2344,11 @@ void ftParts_80074D7C(FtPartsVis* vis, int idx, DObjList* list)
     if (vis->xC[idx] && vis->cleared[idx]) {
         for (unsigned model = 0; model < fighter_parts_desc.x0.model_num; ++model) {
             FtPartsVisLookup* row = &vis->xC[idx][model];
-            if (row->x0 < 0 || row->x0 > 1 ||
-                (row->x0 && (!row->x4 || row->x4->x0 <= 0 ||
-                             row->x4->x0 > 55 || !row->x4->x4)))
+            if (row->x0 < 0 || row->x0 > NATIVE_VIS_VARIANT_MAX || (row->x0 && !row->x4))
                 native_fail("fighter visibility typed lookup changed");
+            for (int group = 0; group < row->x0; ++group)
+                if (row->x4[group].x0 <= 0 || row->x4[group].x0 > 55 || !row->x4[group].x4)
+                    native_fail("fighter visibility typed lookup changed");
             for (int group = 0; group < row->x0; ++group)
                 for (int j = 0; j < row->x4[group].x0; ++j)
                     if (row->x4[group].x4[j] >= (idx == 2 ? 32 : 124))

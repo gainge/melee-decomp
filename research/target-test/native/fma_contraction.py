@@ -78,6 +78,9 @@ class Unit:
         markers = [(data.count(b'\n', 0, m.start()) + 2, int(m[1]), m[2].decode()) for m in _MARKER.finditer(data)]
         lines = [line for line, _, _ in markers]
         self.functions = {}  # (origin, name) -> (cursor, [site], [problem])
+        # While an inlined helper's sites are traced: its pointer parameters'
+        # guest offsets from the caller's base (None: not a known field address).
+        self._rebase = {}
         # (origin, name) -> indices into its [site] that MWCC left unfused.
         self.skip = {}
         for cursor in self.tu.cursor.get_children():
@@ -263,7 +266,8 @@ class Unit:
             base = list(node.get_children())
             # Only this member's own operator matters: `p->a.b` is `.` on `p->a`.
             if not base or base[0].type.get_canonical().kind == ci.TypeKind.POINTER:
-                return bits // 8
+                shift = self._pointer_shift(base[0]) if base else 0
+                return None if shift is None else shift + bits // 8
             inner = self._offset(base[0])
             if inner is None and self._global(base[0]):
                 inner = 0
@@ -285,6 +289,28 @@ class Unit:
             else:
                 inner = 0
             return inner + int(value) * size
+        return None
+
+    def _pointer_shift(self, node):
+        """Guest offset a pointer adds to its base: nonzero only for an inlined
+        helper's parameter bound to a caller field address (`&coll->ecb.top`)."""
+        ci = clang()
+        node = self._strip(node)
+        if node.kind == ci.CursorKind.DECL_REF_EXPR and node.referenced is not None:
+            return self._rebase.get(node.referenced.hash, 0)
+        return 0
+
+    def _argument_shift(self, node):
+        """The guest offset an inlined helper's pointer argument binds, or None."""
+        ci = clang()
+        node = self._strip(node)
+        if node.kind == ci.CursorKind.UNARY_OPERATOR:
+            tokens = list(node.get_tokens())
+            if tokens and tokens[0].spelling == '&':
+                return self._offset(next(node.get_children()))
+            return None
+        if node.kind == ci.CursorKind.DECL_REF_EXPR:
+            return self._pointer_shift(node)
         return None
 
     def tree(self, node, sites):
@@ -376,7 +402,18 @@ class Unit:
             if inner.kind == ci.CursorKind.CALL_EXPR and inner.spelling in helpers and depth < 8:
                 if used is not None:
                     used.add(helpers[inner.spelling])
-                out.extend(self.site_list(helpers[inner.spelling], chosen, helpers, used, depth + 1))
+                # The original reads the helper's pointed-to fields at the
+                # caller's offsets once it is inlined.
+                helper = self.functions[helpers[inner.spelling]][0]
+                rebase = {}
+                for param, argument in zip(helper.get_arguments(), inner.get_arguments()):
+                    if param.type.get_canonical().kind == ci.TypeKind.POINTER:
+                        rebase[param.hash] = self._argument_shift(argument)
+                saved, self._rebase = self._rebase, rebase
+                try:
+                    out.extend(self.site_list(helpers[inner.spelling], chosen, helpers, used, depth + 1))
+                finally:
+                    self._rebase = saved
             for child in inner.get_children():
                 visit(child)
         for child in cursor.get_children():

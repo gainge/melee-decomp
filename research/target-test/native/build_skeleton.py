@@ -208,7 +208,8 @@ def main():
     parts_text = (ROOT / parts_source).read_text()
     with scene_animation.open('a') as file:
         for name in ('ftParts_8007487C', 'ftParts_800749CC',
-                     'ftParts_80074ACC', 'ftParts_80074A4C', 'ftParts_80074A8C'):
+                     'ftParts_80074ACC', 'ftParts_80074A4C', 'ftParts_80074A8C',
+                     'ftParts_80074B0C'):
             body, line = definition(parts_text, name)
             if name == 'ftParts_800749CC':
                 body = body.replace('void ftParts_800749CC(',

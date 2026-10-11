@@ -252,24 +252,20 @@ def asset_report(datfile, dataname):
             if anim == -1:
                 break
         report['wait_choices'] = choices
-    # Main-script opcodes prepare_wait.py and skeleton.c decode_wait_commands type:
-    # end, timer, subroutine, texture/part animation, rumble and the motion flags.
-    accepted = {0, 2, 5, 40, 41, 43, 52}
+    # prepare_wait.convert_wait walks each idle Wait script by the original
+    # command lengths; a script it cannot walk (an unterminated script, a
+    # pointer outside a subroutine call) is a converter limit.
+    from prepare_wait import wait_script_commands
     motions = archive.pointer(root + 12)
-    unsupported = {}
+    unwalkable = {}
     for anim in sorted({c[0] for c in report.get('wait_choices', [])[:-1]} | {2}):
         if motions + anim * 24 + 12 not in archive.relocations:
             continue
-        script = archive.pointer(motions + anim * 24 + 12)
-        for i in range(64):
-            word, = archive.read(script + 4 * i, 'I')
-            if word >> 26 == 5:
-                continue
-            if word >> 26 not in accepted and script + 4 * i not in archive.relocations:
-                unsupported.setdefault(anim, []).append(word >> 26)
-            if word == 0:
-                break
-    report['wait_unsupported_opcodes'] = unsupported
+        try:
+            wait_script_commands(archive, archive.pointer(motions + anim * 24 + 12))
+        except ValueError as error:
+            unwalkable[anim] = str(error)
+    report['wait_unwalkable_scripts'] = unwalkable
     parts = archive.pointer(root + 8)
     model_num, vis = archive.read(parts, 'II')
     groups = []
@@ -284,12 +280,13 @@ def asset_report(datfile, dataname):
     if len(report.get('wait_choices', [])) > 4:
         limits.append('Wait choice table has more than 3 idle motions '
                       '(skeleton.c wait_choices[4], prepare_wait.py anim ids 2-4)')
-    if any(count > 1 for lookup in groups if lookup for count in lookup):
-        limits.append('a visibility group has several variants '
-                      '(scene_plco.c fighter visibility group layout: group_count <= 1)')
-    if unsupported:
-        limits.append(f'Wait main scripts use opcodes {unsupported} '
-                      '(prepare_wait.py and skeleton.c decode_wait_commands; opcode = ftAction_803C06E8 index + 10)')
+    if model_num > 4:
+        limits.append(f'{model_num} visibility models (scene_plco.c fighter texture part descriptor: 1..4)')
+    if any(count > 8 for lookup in groups if lookup for count in lookup):
+        limits.append('a visibility lookup has more than 8 variants '
+                      '(scene_plco.c NATIVE_VIS_VARIANT_MAX)')
+    if unwalkable:
+        limits.append(f'Wait main scripts prepare_wait.wait_script_commands cannot walk: {unwalkable}')
     if 10 not in nulls:
         limits.append('ftData slot 10 is present (prepare_wait.py relocation-set check expects it null)')
     if 18 in nulls:

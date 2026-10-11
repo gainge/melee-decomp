@@ -35,6 +35,38 @@ HEADERS = {
          'MWCC bool is a 4-byte int; the Thunder state stores 3 (it_2725_Logic39_Destroyed), '
          'which a host _Bool would store as 1'),
     ]),
+    'src/melee/ft/kinds/ftKoopa/types.h': dict(patches=[
+        ('''        UNK_T x0;
+        bool x4;
+        UNK_T x8;
+        bool xC;''', '''        s32 x0;
+        s32 x4;
+        s32 x8;
+        s32 xC;''',
+         'Koopa Klaw aliases unk1 with specials word for word (unk1.xC is specials.xC, unk1.x8 '
+         'is specials.facing_dir); the fields hold flags, and a host pointer or _Bool moves them'),
+        ('''        /* fp+2340 */ bool b_held;
+        /* fp+2344 */ bool x4;
+        /* fp+2348 */ int facing_dir;
+        /* fp+2348 */ bool xC;''', '''        /* fp+2340 */ s32 b_held;
+        /* fp+2344 */ s32 x4;
+        /* fp+2348 */ int facing_dir;
+        /* fp+2348 */ s32 xC;''',
+         'MWCC bool is a 4-byte int; a host _Bool moves facing_dir and xC off the offsets '
+         'unk1 aliases'),
+    ]),
+    'src/melee/ft/kinds/ftCommon/types.h': dict(patches=[
+        ('''        /* fp+2340 */ bool x0;
+        /* fp+2344 */ UNK_T x4;
+        /* fp+2348 */ float x8;
+        /* fp+234C */ float xC;''', '''        /* fp+2340 */ s32 x0;
+        /* fp+2344 */ s32 x4;
+        /* fp+2348 */ float x8;
+        /* fp+234C */ float xC;''',
+         'Whirling Fortress (ftkoopaspecialhi.c) resets capturekoopa.xC as the walk '
+         'middle_anim_frame it then advances; MWCC bool and a GameCube pointer are 4 bytes, '
+         'so a host _Bool and pointer move xC off +0xC'),
+    ]),
     'src/melee/ft/types.h': dict(reverse_bitfields=(
         ('Struct2070_x0', 'ft_800895E0 reinterprets the motion state x4_flags as the attack flags; '
                           + _BITFIELD_INT),

@@ -904,9 +904,14 @@ int main(int argc, char** argv)
                         decode_wait_commands(p, length, true);
                     p += length;
                 }
-                for (unsigned id = 2; id < wait_idle_last+1; id++)
-                    wait_anim_data[id].xC = decode_wait_commands(
-                        wait_script_raw[id], wait_script_length[id], false);
+                /* The course scene runs every Wait row through the generic
+                 * decoder (scene_plco.c); only the standalone Wait probes
+                 * execute these typed scripts, whose decoder takes the
+                 * opcodes those probes support. */
+                if (!native_integrated_course)
+                    for (unsigned id = 2; id < wait_idle_last+1; id++)
+                        wait_anim_data[id].xC = decode_wait_commands(
+                            wait_script_raw[id], wait_script_length[id], false);
             }
             if (wait_neutral_package) {
                 if ((size_t) (extension_end - p) < 136 ||

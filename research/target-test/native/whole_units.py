@@ -274,6 +274,12 @@ PATCHES = {
          'void ft_80088C5C(Fighter_GObj* gobj)\n{',
          'the audio redirection covers ft_80088A50 only'),
     ],
+    'src/melee/mp/mpcoll.c': [
+        ('void mpColl_LoadECB_JObj(CollData* coll, u32 flags)\n{',
+         'void native_scene_original_mpColl_LoadECB_JObj(CollData* coll, u32 flags)\n{',
+         'host.c wraps the joint-sourced ECB load for the skeleton diagnostic family; '
+         'callers inside the unit reach the wrapper'),
+    ],
     'src/melee/ft/ftdynamics.c': [
         ('void ftCo_8009CF84(', 'void native_scene_original_ftCo_8009CF84(',
          'scene_plco.c wraps this callback; callers inside the unit reach the wrapper'),

@@ -120,6 +120,12 @@ can be selected independently:
   callback boundaries. Dirty matrices are read without forcing evaluation.
 - **RNG:** shared `HSD_Rand`/`HSD_Randf` seed transitions and return values; selected
   enclosing callback context when available.
+- **Skeleton:** each joint-sourced ECB load (`mpColl_LoadECB_JObj`) of the fighter,
+  at entry and exit: the CollData position, ECB and desired ECB, then every joint
+  of the fighter tree depth first (child before next sibling) with its flags, local
+  rotation, scale, translation and stored matrix. Use it when a collision push
+  differs by rounding and the ECB, which comes from joint world positions, is the
+  remaining input. Requires `dtm-diagnostics-v4`.
 
 `--profile effects` adds the effect passes as context: `efLib_particles_proc_main`/`_aux`,
 `hsd_8039EE24` (particle generator update) and `efAsync_QueueProcessDeferred`, as
@@ -135,7 +141,10 @@ The runner follows the case's capture request:
 | --- | --- | --- |
 | `btt.capture-request.v1` (Pichu phase-3 cases) | `dtm-diagnostics-v1`, request `btt.diagnostic-request.v1` | `dtm-diagnostics-v2`, request `btt.diagnostic-request.v2` |
 | `btt.capture-request.v2` (`dtm-gameplay-v4`/`v5` recordings, e.g. Mario) | `dtm-diagnostics-v3`, request `btt.diagnostic-request.v3` | same, with `"profile": "effects"` |
+| `btt.capture-request.v2` with the `skeleton` family | `dtm-diagnostics-v4`, request `btt.diagnostic-request.v4` | same, with `"profile": "effects"` |
 
+`dtm-diagnostics-v4` is `dtm-diagnostics-v3` plus the skeleton hook; other
+requests keep v3 so their evidence and procedure are unchanged.
 `dtm-diagnostics-v3` checks the request's `expected_setup` (fighter, course,
 costume) instead of a fixed Pichu setup and observes the `dtm-gameplay-v5` fighter
 state every tick, so a v5 baseline can be compared. One runner serves both profiles;

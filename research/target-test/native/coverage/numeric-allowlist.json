@@ -601,18 +601,6 @@
   {
    "build": "skeleton",
    "origin": "src/melee/mp/mpcoll.c",
-   "function": "mpCollInterpolateECB",
-   "class": "debt-fused",
-   "original_vs_native": {
-    "fused": [
-     8,
-     0
-    ]
-   }
-  },
-  {
-   "build": "skeleton",
-   "origin": "src/melee/mp/mpcoll.c",
    "function": "mpColl_800439FC",
    "class": "debt-fused",
    "original_vs_native": {

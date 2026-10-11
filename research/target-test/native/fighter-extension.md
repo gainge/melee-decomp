@@ -7,7 +7,7 @@ bulk, then let full-reference comparison find what is wrong
 the [native README](README.md); the iteration commands are in the
 [divergence loop](divergence-loop.md).
 
-Registered today: Pichu, Mario, Pikachu, Dr. Mario, Falco and Luigi, each on its own Target
+Registered today: Pichu, Mario, Pikachu, Dr. Mario, Falco, Luigi and Bowser, each on its own Target
 Test course, costume 0, controller port 0. Family members (Pikachu and Pichu, Mario
 and Dr. Mario, Falco with Fox's units) list their shared
 units, builders and article item units in each registration; the build compiles
@@ -105,7 +105,12 @@ current position. Several map objects can bind one collision joint, and the last
 binding wins. A course can also spawn flippers (`definitions.COURSE_ITEMS`), whose
 Article, colour rows and logic rows come from ItCo.dat and it_3F14.c rather than
 the fighter. Each new fighter brings its course, so check the course assets
-alongside the fighter's (the preflight reports flipper slots).
+alongside the fighter's (the preflight reports flipper slots). Motion-variable structs that the original aliases word for word across
+states (Bowser's Koopa Klaw and Whirling Fortress) need word-typed host headers.
+Wait scripts are walked by the original command lengths, since a data word can be
+zero. Visibility lookups can hold several variants per model, which motion
+scripts switch in game. Contraction sites in inlined helpers are verified at the
+caller's field offsets.
 
 ## 4. Close the fighter
 

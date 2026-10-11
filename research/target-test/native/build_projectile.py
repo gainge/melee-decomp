@@ -98,9 +98,12 @@ def generic_layout(text, root):
     struct = reads[0]
     headers = [str(p.relative_to(root / 'src')) for p in sorted((root / 'src/melee/it').rglob('*.h'))
                if re.search(rf'}}\s*{struct}\s*;', p.read_text())]
-    if len(headers) != 1:
-        raise ValueError(f'no single item header defines {struct}')
-    floats, size = attribute_layout.float_words(struct, ('melee/it/types.h', headers[0]))
+    # Some units declare their attribute struct locally (itkoopaflame.c).
+    local = re.findall(rf'^typedef struct \w*\s*\{{[^{{}}]*\}}\s*{struct}\s*;', text, re.M)
+    if len(headers) + len(local) != 1:
+        raise ValueError(f'no single item header or unit declaration defines {struct}')
+    floats, size = (attribute_layout.float_words(struct, ('melee/it/types.h', headers[0])) if headers else
+                    attribute_layout.float_words(struct, ('melee/it/types.h',), local[0]))
     return max(ids) + 1, size, floats
 
 

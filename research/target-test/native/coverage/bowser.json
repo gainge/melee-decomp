@@ -1,0 +1,226 @@
+{
+ "schema": "btt.coverage.v1",
+ "setup": {
+  "fighter": "bowser",
+  "course": "bowser-target-test",
+  "costume": 0,
+  "origins": [
+   "bowser-bowser15-33-cold-origin-v2"
+  ],
+  "scope": "One full course clear (bowser15_33, 1045 scene ticks, 15.33); native parity holds through tick 374 and diverges at 375 by one ulp of x during a wall-corner push. The rest of the moveset runs natively (fighter-eager-port smoke.py) but has no Dolphin evidence."
+ },
+ "items": [
+  {
+   "id": "startup",
+   "title": "Bowser initialization and asset decoding",
+   "implementation": "implemented",
+   "evidence": "matched_cases",
+   "sources": [
+    {
+     "path": "src/melee/ft/kinds/ftKoopa/ftkoopa.c",
+     "symbol": "ftKp_Init_OnLoad"
+    },
+    {
+     "path": "src/melee/ft/kinds/ftKoopa/ftkoopa.c",
+     "symbol": "ftKp_Init_OnDeath"
+    }
+   ],
+   "conditions": [
+    "Bowser costume0, P1, normal Target Test course",
+    "One article in ftData slot 0 (flame, It_Kind_Koopa_Flame).",
+    "OnDeath sets the body armor (dmg.armor0) and the flame fuel pair (u.kp x222C/x2230) from the special attributes.",
+    "Visibility lookups hold two variants for model 0 (shell display); motion visibility commands switch them through ftParts_80074B0C."
+   ],
+   "dependencies": [
+    "assets",
+    "scheduler"
+   ],
+   "cases": [
+    "bowser-bowser15-33"
+   ],
+   "limits": [
+    "OnDeath on a death is unevidenced: the recording does not die."
+   ],
+   "next": "Record a run that dies to evidence OnDeath and the failure outcome."
+  },
+  {
+   "id": "movement",
+   "title": "Ground and air movement, jumps, attacks and aerials",
+   "implementation": "implemented",
+   "evidence": "divergent",
+   "sources": [
+    {
+     "path": "src/melee/ft/kinds/ftCommon/ftCo_AttackAir.c",
+     "symbol": "ftCo_AttackAir_EnterFromMsid"
+    }
+   ],
+   "conditions": [
+    "Wait, KneeBend, JumpF/B, JumpAerialF/B, Fall, Landing, AttackAirF, EscapeAir and LandingFallSpecial are reached and matched through tick 374.",
+    "A course hit at tick 199 (DamageAir3, 1%) with its knockback and Bowser's armor check, matched."
+   ],
+   "dependencies": [
+    "startup",
+    "course"
+   ],
+   "cases": [
+    "bowser-bowser15-33"
+   ],
+   "limits": [
+    "Tick 375: x differs by one ulp after the air wall push at a wall vertex inside the ECB diamond (mpColl_800491C8_RightWall). The ECB comes from joint world positions (mpColl_LoadECB_JObj); every downstream input reproduces Dolphin given a one-ulp ECB change, so the difference is in the joint animation or matrix chain. Turn, Pass, Squat/SquatRv, AttackS3Hi, AttackAirB/Lw, LandingAirLw and the grounded and aerial Whirling Fortress follow in the recording but are unevidenced.",
+    "Jab, the other tilts, smashes (with charge), dash attack, AttackAirN/Hi, grab, dodges, crouch and falls run natively (smoke) but are unevidenced."
+   ],
+   "next": "Resolve the tick-375 joint-chain ulp (needs per-joint Dolphin evidence), then record jab, tilts, smashes with charge, dash attack, neutral and up aerials, grab, spot dodge, rolls and ledge options."
+  },
+  {
+   "id": "specials",
+   "title": "Fire Breath, Koopa Klaw, Whirling Fortress and Bowser Bomb",
+   "implementation": "implemented",
+   "evidence": "matched_cases",
+   "sources": [
+    {
+     "path": "src/melee/ft/kinds/ftKoopa/ftkoopaspecialn.c",
+     "symbol": "ftKp_SpecialN_Enter"
+    },
+    {
+     "path": "src/melee/ft/kinds/ftKoopa/ftkoopaspecials.c",
+     "symbol": "ftKp_SpecialS_Enter"
+    },
+    {
+     "path": "src/melee/ft/kinds/ftKoopa/ftkoopaspecialhi.c",
+     "symbol": "ftKp_SpecialHi_Enter"
+    },
+    {
+     "path": "src/melee/ft/kinds/ftKoopa/ftkoopaspeciallw.c",
+     "symbol": "ftKp_SpecialLw_Enter"
+    },
+    {
+     "path": "src/melee/it/kinds/itkoopaflame.c",
+     "symbol": "itKoopaFlame_Spawn"
+    }
+   ],
+   "conditions": [
+    "Aerial Fire Breath (SpecialAirNStart/SpecialAirN, It_Kind_Koopa_Flame from item slot 0, fuel and flame RNG) is reached and matched.",
+    "Koopa Klaw hit, wait and throw states need a caught fighter (state-reachability.json)."
+   ],
+   "dependencies": [
+    "movement"
+   ],
+   "cases": [
+    "bowser-bowser15-33"
+   ],
+   "limits": [
+    "Grounded and aerial Whirling Fortress follow tick 375 in the recording and are unevidenced.",
+    "Grounded Fire Breath and fuel depletion, Koopa Klaw whiff (ground and air) and Bowser Bomb (ground, air, landing) run natively (smoke) but are unevidenced."
+   ],
+   "next": "Record grounded Fire Breath held to fuel depletion, Koopa Klaw whiffs, Bowser Bomb on the ground and in the air, and grounded Whirling Fortress."
+  },
+  {
+   "id": "appeal",
+   "title": "Taunts (excluded)",
+   "implementation": "excluded",
+   "evidence": "unobserved",
+   "sources": [
+    {
+     "path": "src/melee/ft/kinds/ftCommon/ftCo_AppealS.c",
+     "symbol": "ftCo_800DEA28"
+    }
+   ],
+   "conditions": [
+    "Taunts are out of scope (native-plan.md#scope). The common taunt input check runs as original code; its entry is an explicit trap. Bowser has no taunt unit of his own."
+   ],
+   "dependencies": [
+    "movement"
+   ],
+   "cases": [],
+   "limits": [
+    "A recording that taunts stops at the entry trap."
+   ],
+   "next": "None; taunts are excluded wholesale."
+  },
+  {
+   "id": "course",
+   "title": "Bowser Target Test course and flippers through completion",
+   "implementation": "implemented",
+   "evidence": "divergent",
+   "sources": [
+    {
+     "path": "src/melee/gr/grtkoopa.c",
+     "symbol": "grTKp_StageData"
+    },
+    {
+     "path": "src/melee/it/kinds/itflipper.c",
+     "symbol": "itFlipper_Spawn"
+    },
+    {
+     "path": "src/melee/gr/ground.c",
+     "symbol": "Ground_801C42AC"
+    }
+   ],
+   "conditions": [
+    "Ten targets; the recording clears the course at scene tick 1045 (15.33). Four targets are broken before tick 375, matched.",
+    "Stage-fixed flippers (It_Kind_Flipper, Ground_801C42AC) spawn at course start; their per-tick entity state is matched through tick 374."
+   ],
+   "dependencies": [
+    "movement",
+    "specials"
+   ],
+   "cases": [
+    "bowser-bowser15-33"
+   ],
+   "limits": [
+    "Completion is unevidenced natively: the case diverges at tick 375.",
+    "Course failure (fall death) runs natively (smoke ledge_attempt) but is not evidenced."
+   ],
+   "next": "Reach completion once the tick-375 divergence is fixed."
+  }
+ ],
+ "asset_dependencies": [
+  {
+   "archive": "PlKp.dat",
+   "purpose": "fighter attributes, scripts, articles",
+   "work_items": [
+    "startup",
+    "specials"
+   ]
+  },
+  {
+   "archive": "PlKpNr.dat",
+   "purpose": "gameplay skeleton",
+   "work_items": [
+    "startup"
+   ]
+  },
+  {
+   "archive": "PlKpAJ.dat",
+   "purpose": "motion archive",
+   "work_items": [
+    "startup",
+    "movement",
+    "specials"
+   ]
+  },
+  {
+   "archive": "GrTKp.dat",
+   "purpose": "course geometry and behavior",
+   "work_items": [
+    "course"
+   ]
+  },
+  {
+   "archive": "EfCoData.dat",
+   "purpose": "common movement/hit/target-break particle RNG",
+   "work_items": [
+    "movement",
+    "specials"
+   ]
+  },
+  {
+   "archive": "EfKpData.dat",
+   "purpose": "Bowser special and idle effect RNG",
+   "work_items": [
+    "startup",
+    "specials"
+   ]
+  }
+ ]
+}

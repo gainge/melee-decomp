@@ -222,7 +222,7 @@ static void diagnostic_config(void)
     char extra;
     if(!window||!mask||sscanf(window,"%u:%u%c",&diagnostic_first,&diagnostic_last,&extra)!=2||
        !diagnostic_first||diagnostic_last<diagnostic_first||diagnostic_last>10000||
-       sscanf(mask,"%u%c",&diagnostic_mask,&extra)!=1||!diagnostic_mask||diagnostic_mask>15)
+       sscanf(mask,"%u%c",&diagnostic_mask,&extra)!=1||!diagnostic_mask||diagnostic_mask>31)
         native_fail("invalid diagnostic configuration");
 }
 static bool diagnostic_active(unsigned bit)
@@ -285,6 +285,44 @@ void native_diagnostic_proc(HSD_GObj* gobj,void* callback,bool after)
         printf(",\"matrix\":");diagnostic_floats(&joint->mtx[0][0],12);puts("}");
     }
     if(!after)diagnostic_push(symbol);
+}
+/* Skeleton family: the joint-sourced ECB load (mpColl_LoadECB_JObj) for the
+ * observed fighter, with every joint of its tree in depth-first order. Matrices
+ * are read as stored; the load itself evaluates the ECB joints it reads. */
+static void diagnostic_skeleton(CollData* coll,bool after)
+{
+    if(!diagnostic_active(16))return;
+    HSD_GObj* gobj=coll->x0_gobj;
+    if(!gobj||gobj->classifier!=4||gobj->p_link!=8)return;
+    Fighter* fp=gobj->user_data;
+    if(&fp->coll_data!=coll)return;
+    const char* phase=after?"exit":"entry";
+    diagnostic_header("skeleton",phase,"mpColl_LoadECB_JObj");
+    printf(",\"entity\":\"fighter:%u/ecb\",\"position\":",fp->player_idx);
+    diagnostic_floats(&coll->cur_pos.x,3);printf(",\"desired_ecb\":");
+    diagnostic_floats(&coll->desired_ecb.top.x,8);printf(",\"ecb\":");
+    diagnostic_floats(&coll->ecb.top.x,8);puts("}");
+    HSD_JObj* stack[256];unsigned depth=0,index=0;
+    HSD_JObj* joint=gobj->hsd_obj;
+    if(!joint)native_fail("diagnostic fighter root missing");
+    while(joint){
+        if(index==256)native_fail("diagnostic skeleton exceeds 256 joints");
+        diagnostic_header("skeleton",phase,"mpColl_LoadECB_JObj");
+        printf(",\"entity\":\"fighter:%u/joint:%u\",\"flags\":%u,\"rotation\":",fp->player_idx,index++,joint->flags);
+        diagnostic_floats(&joint->rotate.x,4);printf(",\"scale\":");diagnostic_floats(&joint->scale.x,3);
+        printf(",\"translation\":");diagnostic_floats(&joint->translate.x,3);
+        printf(",\"matrix\":");diagnostic_floats(&joint->mtx[0][0],12);puts("}");
+        if(joint->child){if(joint->next)stack[depth++]=joint->next;joint=joint->child;}
+        else if(joint->next)joint=joint->next;
+        else joint=depth?stack[--depth]:NULL;
+    }
+}
+void native_scene_original_mpColl_LoadECB_JObj(CollData*,u32);
+void mpColl_LoadECB_JObj(CollData* coll,u32 flags)
+{
+    diagnostic_skeleton(coll,false);
+    native_scene_original_mpColl_LoadECB_JObj(coll,flags);
+    diagnostic_skeleton(coll,true);
 }
 void native_diagnostic_rng(unsigned before,unsigned after,unsigned kind,void* caller)
 {

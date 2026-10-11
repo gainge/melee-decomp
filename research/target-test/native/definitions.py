@@ -48,6 +48,9 @@ FIGHTERS = {
     'luigi': FighterDefinition('luigi', 7, 17, 'Lg', 'Luigi', ('Nr',),
         'src/melee/ft/kinds/ftLuigi/ftluigi.c', 'ftLg_Init_MotionStateTable',
         ('fireball',)),
+    'bowser': FighterDefinition('bowser', 5, 5, 'Kp', 'Koopa', ('Nr',),
+        'src/melee/ft/kinds/ftKoopa/ftkoopa.c', 'ftKp_Init_MotionStateTable',
+        ('flame',)),
 }
 @dataclass(frozen=True)
 class ArticleDefinition:
@@ -216,6 +219,23 @@ FIGHTER_RUNTIME = {
         (ArticleDefinition('fireball', 0, 'It_Kind_Luigi_Fire', 'src/melee/it/kinds/itluigifireball.c',
                            'Luigi fireball',
                            'generic', 'native_generic_spawn', 'native_generic_animation', 'full'),)),
+    'bowser': FighterRuntime(
+        ('melee/ft/kinds/ftKoopa/ftkoopa.h', 'melee/ft/kinds/ftKoopa/types.h'),
+        tuple(f'src/melee/ft/kinds/ftKoopa/ftkoopaspecial{name}.c' for name in ('n', 's', 'hi', 'lw')),
+        # ftkoopa.c's motion table, OnLoad, OnDeath and attribute callbacks are
+        # extracted by the shared fighter build; these are its other kind hooks,
+        # the Whirling Fortress damage callback and the Koopa Klaw attribute
+        # accessors its side special and ftCo_CaptureKoopa.c call.
+        (('src/melee/ft/kinds/ftKoopa/ftkoopa.c',
+          ('ftKp_Init_UnkMotionStates3', 'ftKp_Init_80132B38', 'ftKp_Init_OnItemPickup',
+           'ftKp_Init_OnItemInvisible', 'ftKp_Init_OnItemVisible', 'ftKp_Init_OnItemDrop',
+           'ftKp_Init_OnKnockbackEnter', 'ftKp_Init_OnKnockbackExit',
+           *(f'ftKp_SpecialS_80132{address}' for address in
+             ('DC0', 'DD0', 'DE0', 'DF0', 'E00', 'E10', 'E20', 'E30')))),),
+        (), 'EfKpData.dat', 'BTTFXKP1', 12, 'effKoopaDataTable', True, (), (), 1,
+        (ArticleDefinition('flame', 0, 'It_Kind_Koopa_Flame', 'src/melee/it/kinds/itkoopaflame.c',
+                           'Bowser flame',
+                           'generic', 'native_generic_spawn', 'native_generic_animation', 'full'),)),
 }
 # Items the shared target-stage initialization spawns from course semantic
 # slots, independent of the fighter: Ground_InitTargetStage's Ground_801C42AC
@@ -240,6 +260,8 @@ COURSES = {
         'src/melee/gr/grtfalco.c', 'grTFc_StageData'),
     'luigi-targets': CourseDefinition('luigi-targets', 51, 44, 'GrTLg.dat',
         'src/melee/gr/grtluigi.c', 'grTLg_StageData'),
+    'bowser-targets': CourseDefinition('bowser-targets', 49, 42, 'GrTKp.dat',
+        'src/melee/gr/grtkoopa.c', 'grTKp_StageData'),
 }
 
 
@@ -262,7 +284,6 @@ class CaptureSetup:
 # Values come from the fighter-eager-port preflight. Ice Climbers' selection is
 # the solo-Popo rewrite of CSS icon 0x0E (gm_801B6428, gmmultiman.c).
 CAPTURE_ONLY = {
-    'bowser': CaptureSetup(5, 5, 49, 42, 'GrTKp.dat'),
     'captain-falcon': CaptureSetup(0, 2, 41, 34, 'GrTCa.dat'),
     'donkey-kong': CaptureSetup(1, 3, 43, 36, 'GrTDk.dat'),
     'fox': CaptureSetup(2, 1, 46, 39, 'GrTFx.dat'),
