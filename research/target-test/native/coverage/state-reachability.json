@@ -1068,6 +1068,50 @@
      "note": "whiff ends in ft_8008A2BC"
     }
    ]
+  },
+  {
+   "family": "Captain Falcon forward smash swinging a held battering item",
+   "table": "ftCa_Init_MotionStateTable",
+   "states": [
+    [
+     341,
+     "ftCa_MS_SwordSwing4"
+    ],
+    [
+     342,
+     "ftCa_MS_BatSwing4"
+    ],
+    [
+     343,
+     "ftCa_MS_ParasolSwing4"
+    ],
+    [
+     344,
+     "ftCa_MS_HarisenSwing4"
+    ],
+    [
+     345,
+     "ftCa_MS_StarRodSwing4"
+    ],
+    [
+     346,
+     "ftCa_MS_LipstickSwing4"
+    ]
+   ],
+   "disposition": "unreachable_requires_item",
+   "reason": "ftswing.c's get_anim_id maps a forward smash with a held battering item to Captain Falcon's own Swing4 rows, and ftCo_Attack_800CCF58 asserts a held item. Captain Falcon has no articles, and the only general items in the envelope are the ones Peach's down special pulls, so he never holds one.",
+   "evidence": [
+    {
+     "path": "src/melee/ft/ftswing.c",
+     "symbol": "ftCo_Attack_800CCF58",
+     "note": "entry; asserts fp->item_gobj and selects the swing from itGetKind"
+    },
+    {
+     "path": "src/melee/ft/ftswing.c",
+     "symbol": "get_anim_id",
+     "note": "the forward-smash row (arg1 3) is swing_type + 341 for Ft_Kind_Captain"
+    }
+   ]
   }
  ]
 }

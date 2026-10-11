@@ -183,6 +183,7 @@ As of 2026-10-11 (current floors are always in
 | `peach/peach17_75.dtm` | Peach | All 1190 ticks, through course completion | — |
 | `yoshi/yoshi14_10.dtm` | Yoshi | All 971 ticks, through course completion | — |
 | `donkey-kong/donkey-kong11_08.dtm` | Donkey Kong | All 790 ticks, through course completion | — |
+| `captain-falcon/captain-falcon13_63.dtm` | Captain Falcon | All 943 ticks, through course completion | — |
 
 Foundation in place:
 
@@ -190,13 +191,13 @@ Foundation in place:
   per-tick facing, ground/air, percent, hitlag, jump and fast-fall fields),
   streaming first-divergence comparison and targeted diagnostics.
 - Shared fighter/course backend with kind dispatch through the original `ftdata.c`
-  tables; Pichu, Mario, Pikachu, Dr. Mario, Falco, Luigi, Bowser, Peach, Yoshi and Donkey Kong registered. Course
+  tables; Pichu, Mario, Pikachu, Dr. Mario, Falco, Luigi, Bowser, Peach, Yoshi, Donkey Kong and Captain Falcon registered. Course
   flippers and the general items Peach can pull convert from ItCo.dat's common item
   table with the generic article converter and run their whole item units.
 - Whole-unit compilation of the command interpreter, map and fighter collision,
   common fighter engine code, every common action unit in Pichu's motion table, the
   player, vector, collision-library, crowd, joint-helper and item-accessor units, and
-  the Pikachu/Pichu, Mario, Fox, Luigi, Bowser, Peach, Yoshi and Donkey Kong specials, with
+  the Pikachu/Pichu, Mario, Fox, Luigi, Bowser, Peach, Yoshi, Donkey Kong and Captain Falcon specials, with
   generic action-script, colour-script and effect decoding validated across all 33
   fighter archives. Every registered article converts generically from the original
   `Article` structs, with item scripts run by the whole `itanimlist.c` unit. Of the 83
@@ -403,8 +404,27 @@ preserve the bounded acceptance evidence of the foundation work.
    the air, Headbutt on the ground and in the air, grounded Spinning Kong, Hand
    Slap, jab, forward and up tilt, smashes, dash attack, forward and down aerial
    landings, shield, grab, dodges, ledge, a death).
-   Next: the remaining clone pairs (Link/Young Link, Captain Falcon/Ganondorf,
-   Marth/Roy).
+   Captain Falcon has no articles and his units are his four specials; the
+   shared engine already covered his recording's moves, so the work was asset
+   layout, all of it shared with Ganondorf:
+   - his idles have no blink subroutine, his costume no texture animations
+     (ftData x8 x8 is 0) and no material animation tree (the source costume row
+     names it NULL); the Wait package, the texture decoder and the costume
+     archive intercept take each from the data, and the costume symbol names
+     come from the source costume row;
+   - his costume strings are unprefixed file statics, which the generated
+     fighter-data unit emits under his prefix.
+   His own Swing4 rows need a held battering item and are disposed as
+   unreachable. The recording matches through course completion and reaches 19
+   states, including the wall jump, but none of his specials; record the
+   unreached moveset (Falcon Punch on the ground and in the air, angled; Raptor
+   Boost on the ground and in the air into a target, which enters its lunge, and
+   missing; Falcon Dive on the ground and in the air with a ledge grab; Falcon
+   Kick on the ground, in the air, landing and ending in the air; jab, tilts,
+   smashes, dash attack, down aerial, crouch, shield, grab, dodges, air dodge,
+   ledge, a death).
+   Next: Ganondorf, whose units are Captain Falcon's plus his own, then the
+   remaining clone pairs (Link/Young Link, Marth/Roy).
 4. **Bit-field union audit.** Find every union that pairs an integer with bit-field
    views where the integer comes from source constants, archive data or another
    type's bytes, and list each in `build_host_headers.HEADERS`.

@@ -258,6 +258,20 @@ Layouts other fighters' data broke, now accepted generically:
 - Bone-dynamics collider records (`ftDynamics.x4`/`x8`, Donkey Kong's tie):
   decoded with the chains and copied by `ftColl_8007B320`; see §12 for the
   collider struct.
+- Idle scripts without a blink subroutine (Captain Falcon): the Wait package
+  carries zero subroutines.
+- No costume texture animations (Captain Falcon, Ganondorf: ftData x8 x8 is
+  0): `ftAnim_80070200` binds that many TObjs, so `scene_plco.c` sizes the
+  index row and every startup texture check from the archive count
+  (`native_fighter_texture_count`, at most the five `CostumeTObjList` slots).
+- A costume without a material animation tree (Captain Falcon, Ganondorf): the
+  original costume row names it NULL, so `ftData_80085820` loads only the
+  joint and leaves `x4` NULL. The joint and matanim names come from the source
+  costume row (`build_setup.costume_strings`), and the costume package marks
+  the absent tree with `NATIVE_COSTUME_NO_MATANIM`.
+- Costume string tables with unprefixed, file-static names (Captain Falcon's
+  `static char nr_dat[]`): the generated fighter-data unit emits them under the
+  fighter prefix, since every fighter's strings share it.
 - Course damaging surfaces: a `StageData` `on_touch_line` callback
   (`grTFalco_80220ACC`) returning `yakumono_param` hit records, applied by
   `ftCo_800C0B20`. `course.c` decodes the records into typed storage.
@@ -269,7 +283,9 @@ already knows to be exceeded:
   relocation-set check.
 
 A null Wait choice table (slot 9) or article table (slot 18) is supported and
-not flagged.
+not flagged. The asset line also prints the costume texture-animation count
+and whether the default costume has a material animation tree; both are
+supported either way, and a count above five is flagged.
 
 ## 6. Display-only data rejected as unsupported
 

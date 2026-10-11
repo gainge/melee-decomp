@@ -101,7 +101,7 @@ static FtPartsVisLookup fighter_vis_lookup[16][NATIVE_VIS_MODEL_MAX];
 enum { NATIVE_VIS_VARIANT_MAX = 8 };
 static struct TempS fighter_vis_temps[16][NATIVE_VIS_MODEL_MAX][NATIVE_VIS_VARIANT_MAX];
 static int fighter_vis_variants[NATIVE_VIS_MODEL_MAX];
-static u16 fighter_texture_indices[4][2];
+static u16 fighter_texture_indices[4][ARRAY_SIZE(((CostumeTObjList*) 0)->costume_tobjs)];
 static u16* fighter_texture_index_table[4];
 static ftCo_DatAttrs fighter_attrs;
 /* Special attributes are host-endian copies of the archive's 32-bit words;
@@ -1757,8 +1757,7 @@ void native_scene_character_prepare(const uint8_t* body, uint32_t size,
     fighter_data.x30 = &fighter_hurtbox_desc;
     uint32_t parts_desc = targets[2];
     if (parts_desc > size - 0x15 ||
-        (read_be32(body + parts_desc)<1 || read_be32(body + parts_desc)>NATIVE_VIS_MODEL_MAX) ||
-        read_be32(body + parts_desc + 8) != 2)
+        (read_be32(body + parts_desc)<1 || read_be32(body + parts_desc)>NATIVE_VIS_MODEL_MAX))
         native_fail("fighter texture part descriptor changed");
     uint32_t vis_offset = read_be32(body + parts_desc + 4);
     uint32_t texture_table = read_be32(body + parts_desc + 12);
@@ -1815,13 +1814,19 @@ void native_scene_character_prepare(const uint8_t* body, uint32_t size,
         fighter_vis_table[slot / 4][slot % 4] = fighter_vis_lookup[slot];
     }
     fighter_parts_desc.x0.vis_table = fighter_vis_table;
-    fighter_parts_desc.x8.x8 = 2;
+    /* ftAnim_80070200 binds this many costume TObjs (Captain Falcon has
+     * none); only the default costume's index row is read. */
+    native_fighter_texture_count = read_be32(body + parts_desc + 8);
+    if (native_fighter_texture_count > ARRAY_SIZE(fighter_texture_indices[0]))
+        native_fail("fighter texture part count changed");
+    fighter_parts_desc.x8.x8 = native_fighter_texture_count;
     for (unsigned i = 0; i < 1; ++i) {
         uint32_t indices = read_be32(body + texture_table + 4 * i);
-        if (indices > size - 4)
+        if (native_fighter_texture_count &&
+            indices > size - 2 * native_fighter_texture_count)
             native_fail("fighter texture index outside fighter archive");
-        fighter_texture_indices[i][0] = read_be16(body + indices);
-        fighter_texture_indices[i][1] = read_be16(body + indices + 2);
+        for (unsigned j = 0; j < native_fighter_texture_count; ++j)
+            fighter_texture_indices[i][j] = read_be16(body + indices + 2 * j);
         fighter_texture_index_table[i] = fighter_texture_indices[i];
     }
     fighter_parts_desc.x8.xC = fighter_texture_index_table;
@@ -2153,14 +2158,14 @@ void native_scene_texture_init(Fighter* fp, struct ftData_x8_x8* desc,
                                CostumeTObjList* tobj_list, DObjList* dobj_list)
 {
     if (!fp || !desc || !tobj_list || !dobj_list ||
-        desc != &fighter_parts_desc.x8 || desc->x8 != 2 ||
+        desc != &fighter_parts_desc.x8 || desc->x8 != native_fighter_texture_count ||
         dobj_list->count != 0 || fp->costume_id != 0 ||
         desc->xC[0] != fighter_texture_indices[0])
         native_fail("fighter texture output boundary changed");
     tobj_list->n_costume_tobjs = desc->x8;
     tobj_list->x5D0 = desc->xC[0];
-    tobj_list->costume_tobjs[0] = NULL;
-    tobj_list->costume_tobjs[1] = NULL;
+    for (unsigned i = 0; i < desc->x8; ++i)
+        tobj_list->costume_tobjs[i] = NULL;
 }
 
 void native_scene_costume_prepare(const uint8_t* body, uint32_t size,
@@ -2170,7 +2175,8 @@ void native_scene_costume_prepare(const uint8_t* body, uint32_t size,
                                  uint32_t count)
 {
     if (!body || !offsets || !joints || size<64 || count != fighter_joint_count ||
-        offsets[0] != joint_root || matanim_root > size - 12)
+        offsets[0] != joint_root ||
+        (matanim_root != NATIVE_COSTUME_NO_MATANIM && matanim_root > size - 12))
         native_fail("invalid fighter default costume archive roots");
     for (uint32_t i = 0; i < count; ++i) {
         uint32_t offset = offsets[i];
@@ -2199,11 +2205,23 @@ void native_scene_costume_prepare(const uint8_t* body, uint32_t size,
                 native_fail("fighter costume joint transform disagrees with archive");
         }
     }
+    costume_joint = joints;
+    costume_archive.data = (uint8_t*) body;
+    costume_archive.name = native_fighter_assets()->costume_archive;
+    costume_ready = true;
+    /* A costume without material animations (Captain Falcon's) has no
+     * matanim symbol and a NULL name in the original costume row. */
+    if ((matanim_root == NATIVE_COSTUME_NO_MATANIM) !=
+        !native_fighter_assets()->material_symbol)
+        native_fail("fighter material animation symbol disagrees with source");
+    if (matanim_root == NATIVE_COSTUME_NO_MATANIM) {
+        costume_matanim_opaque = NULL;
+        return;
+    }
     if (read_be32(body + matanim_root) >= size ||
         read_be32(body + matanim_root + 4) != 0 ||
         read_be32(body + matanim_root + 8) >= size)
         native_fail("invalid fighter material animation symbol");
-    costume_joint = joints;
     if (matanim_root > size - fighter_joint_count * 12)
         native_fail("fighter material animation tree outside costume archive");
     for (uint32_t i = 0; i < count; ++i) {
@@ -2225,9 +2243,6 @@ void native_scene_costume_prepare(const uint8_t* body, uint32_t size,
         costume_matanim_joints[i].matanim = material?(HSD_MatAnim*)(body+material):NULL;
     }
     costume_matanim_opaque = costume_matanim_joints;
-    costume_archive.data = (uint8_t*) body;
-    costume_archive.name = native_fighter_assets()->costume_archive;
-    costume_ready = true;
 }
 
 /* The typed costume descriptors deliberately omit every DObj display tree.
@@ -2388,7 +2403,7 @@ void __wrap_ftAnim_80070308(Fighter_GObj* gobj)
     if (count != fighter_joint_count || fp->dobj_list.count != 0)
         native_fail("fighter typed part traversal or display omission changed");
     native_scene_original_ftAnim_80070308(gobj);
-    if (fp->tobj_list.n_costume_tobjs != 2 ||
+    if (fp->tobj_list.n_costume_tobjs != native_fighter_texture_count ||
         fp->tobj_list.x5D0 != fighter_texture_indices[0])
         native_fail("fighter texture metadata state changed");
     for (unsigned i = 0; i < fighter_joint_count; ++i)
@@ -2470,7 +2485,7 @@ void ftParts_800749CC(Fighter_GObj* gobj)
     if (!fp || fp->x34_scale.z != 1.f ||
         stage_info.grkind != native_setup.stage ||
         !fp->x203C.data || fp->x203C.count != 0 ||
-        fp->tobj_list.n_costume_tobjs != 2)
+        fp->tobj_list.n_costume_tobjs != native_fighter_texture_count)
         native_fail("fighter post-animation fighter state changed");
     for (unsigned i = 0; i < fighter_joint_count; ++i) {
         HSD_IDKey id =
@@ -2642,18 +2657,24 @@ bool lbArchive_80017040(HSD_Archive** dst, const char* filename,
             &CostumeListsForeachCharacter[native_setup.fighter].costume_list[0];
         HSD_GObj* gobj = HSD_GObjPLinkHead[HSD_GOBJ_PLINK_FIGHTER];
         Fighter* fp = gobj ? GET_FIGHTER(gobj) : NULL;
+        const char* material_symbol = native_fighter_assets()->material_symbol;
+        /* ftData_80085820 requests the material animation tree only when the
+         * costume row names one; otherwise the request ends after the joint
+         * (its trailing argument is the row's NULL name). */
         va_start(args, symbols);
         public_name = va_arg(args, const char*);
         material_output = va_arg(args, void*);
         material_name = va_arg(args, const char*);
-        terminator = va_arg(args, int);
+        terminator = material_output ? va_arg(args, int) : 0;
         va_end(args);
         if (!costume_ready || symbols != selected || !fp ||
             fp->kind != native_setup.fighter || fp->costume_id != 0 ||
             player->costume_id != 0 ||
             !public_name || strcmp(public_name, native_fighter_assets()->joint_symbol) ||
-            material_output != &selected->x4 || !material_name ||
-            strcmp(material_name, native_fighter_assets()->material_symbol) ||
+            (material_symbol ?
+                 material_output != &selected->x4 || !material_name ||
+                 strcmp(material_name, material_symbol) :
+                 material_output != NULL || material_name != NULL) ||
             terminator || selected->joint || selected->x4)
             native_fail("fighter costume archive request disagrees with source");
         selected->joint = costume_joint;

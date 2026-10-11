@@ -276,6 +276,16 @@ def asset_report(datfile, dataname):
         groups.append(None if not lookup else
                       [archive.read(lookup + 8 * m, 'I')[0] for m in range(model_num)])
     report['visibility'] = dict(model_groups=model_num, variants_per_lookup=groups)
+    # Costume texture animations (ftAnim_80070200 binds x8 x8 TObjs; Captain
+    # Falcon has none) and the default costume's material animation tree
+    # (absent when the source costume row names none).
+    texture_count, = archive.read(parts + 8, 'I')
+    report['costume_texture_anims'] = texture_count
+    costume = ASSETS / datfile.replace('.dat', 'Nr.dat')
+    if costume.exists():
+        report['costume_matanim'] = any(
+            s['name'].endswith('_matanim_joint')
+            for s in Archive(costume.read_bytes()).info['public_symbols'])
     # Native decoder limits as of the Pikachu port; each exceeded limit is a
     # generalization to make in the converter and decoder before the first run.
     limits = []
@@ -289,6 +299,9 @@ def asset_report(datfile, dataname):
     if any(count > 8 for lookup in groups if lookup for count in lookup):
         limits.append('a visibility lookup has more than 8 variants '
                       '(scene_plco.c NATIVE_VIS_VARIANT_MAX)')
+    if texture_count > 5:
+        limits.append(f'{texture_count} costume texture animations (CostumeTObjList holds 5; '
+                      'scene_plco.c fighter_texture_indices)')
     if unwalkable:
         limits.append(f'Wait main scripts prepare_wait.wait_script_commands cannot walk: {unwalkable}')
     if archive.size > 0x80000:
@@ -578,7 +591,8 @@ def main():
         print(f"assets: {a['error']}")
     else:
         print(f"assets: null root slots {a['null_root_slots']}; unexpected {a['unexpected_null_slots'] or 'none'}; "
-              f"wait choices {a.get('wait_choices', 'null table')}; visibility {a['visibility']}")
+              f"wait choices {a.get('wait_choices', 'null table')}; visibility {a['visibility']}; "
+              f"costume texture anims {a['costume_texture_anims']}, matanim {a.get('costume_matanim', 'unknown')}")
         for limit in a['exceeds_native_limits']:
             print(f"  exceeds native limit: {limit}")
     for name, branches in report['kind_branches_outside_own_units'].items():

@@ -545,6 +545,56 @@
           }
         }
       ]
+    },
+    {
+      "id": "captain-falcon-captain-falcon13-63",
+      "case_file": "research/target-test/local/phase5/captain-falcon13-63-v5-case/case.json",
+      "setup": {
+        "selection": 0,
+        "fighter": 2,
+        "stage": 41,
+        "costume": 0,
+        "port": 0
+      },
+      "case_sha256": "d7fadc8f060d8ed27c4e53e7eafbd260024eecca8518d0a0011ebd5ce5cbf7d0",
+      "reference_sha256": "a63edbe0fc7fe02c1e6767748872833f429b5fcd7ef4411012c75caa216a890c",
+      "endpoint": {
+        "kind": "terminal",
+        "tick": 943,
+        "outcome": 6
+      },
+      "floor": 943,
+      "stop": {
+        "category": "matched_terminal",
+        "tick": null,
+        "symbol": null,
+        "message": null,
+        "action": null
+      },
+      "measured_build": [
+        {
+          "sanitized": false,
+          "tree": {
+            "revision": "1a7f4b49ad075ec7d70b5e6d14971adf72233777",
+            "dirty": true,
+            "diff_sha256": "4e718d206d9eed69ecdbd267a0c7637f0af6e7ff96b0650a4ff7db15b421f0db",
+            "untracked_sources": [
+              "research/target-test/native/coverage/captain-falcon.json"
+            ]
+          }
+        },
+        {
+          "sanitized": true,
+          "tree": {
+            "revision": "1a7f4b49ad075ec7d70b5e6d14971adf72233777",
+            "dirty": true,
+            "diff_sha256": "4e718d206d9eed69ecdbd267a0c7637f0af6e7ff96b0650a4ff7db15b421f0db",
+            "untracked_sources": [
+              "research/target-test/native/coverage/captain-falcon.json"
+            ]
+          }
+        }
+      ]
     }
   ]
 }

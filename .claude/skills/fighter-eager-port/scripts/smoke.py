@@ -139,6 +139,18 @@ FIGHTER_BRANCHES = {
         'up_b_ground_drift': press(F, B, ax(0, 1.)) + [R(F + 5, 0, 0, ax(1.)), R(F + 90, 0)],
         'up_b_air_drift': jump_then(F, press(F + 8, B, ax(0, 1.)) + [R(F + 12, 0, 0, ax(-1.)), R(F + 90, 0)]),
     },
+    'captain-falcon': {
+        # Falcon Punch reads the stick's height for its angle on its throw frame.
+        'falcon_punch_angled_up': press(F, B) + [R(F + 4, 0, 0, ax(0, 1.)), R(F + 70, 0)],
+        'falcon_punch_air_angled_down': jump_then(F, press(F + 8, B) + [R(F + 12, 0, 0, ax(0, -1.)), R(F + 80, 0)]),
+        # The spawn is near the right edge: turn first so Raptor Boost and the
+        # grounded Falcon Kick end on the stage (SpecialSStart's miss, SpecialLwEnd).
+        'raptor_boost_left': [R(F, 0, 0, ax(-0.4)), R(F + 4, 0)] + press(F + 20, B, ax(-1.)),
+        'raptor_boost_air_left': [R(F, 0, 0, ax(-0.4)), R(F + 4, 0)] + jump_then(F + 20, press(F + 28, B, ax(-1.))),
+        'falcon_kick_ground_left': [R(F, 0, 0, ax(-0.4)), R(F + 4, 0)] + press(F + 20, B, ax(0, -1.)),
+        # From a double jump the aerial kick ends in the air (SpecialAirLwEndAir).
+        'falcon_kick_double_jump': jump_then(F, press(F + 10, X) + press(F + 16, B, ax(0, -1.))),
+    },
 }
 
 

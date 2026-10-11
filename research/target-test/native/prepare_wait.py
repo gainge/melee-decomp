@@ -13,6 +13,7 @@ from definitions import FIGHTERS, FIGHTER_RUNTIME
 import re
 from prepare_fighter import convert_fighter
 from prepare_stage import convert_stage
+from build_setup import costume_strings
 
 MAGIC = b'BTTJNT9\0'
 FOOTER = b'BTTWAIT1'
@@ -29,6 +30,7 @@ COSTUME_FOOTER = b'BTTPCM1\0'
 MOTION_ARCHIVE_FOOTER = b'BTTMAJ1\0'
 PART_ANIM_FOOTER = b'BTTPAN1\0'
 PART_ANIM_SLOTS = 5  # Fighter::x8B0
+COSTUME_NO_MATANIM = 0xffffffff  # runtime_setup.h NATIVE_COSTUME_NO_MATANIM
 
 
 def part_anim_counts(character, root_offset):
@@ -258,7 +260,8 @@ def convert_wait(root, fighter='pichu', *, integrated_stage=False):
     extra += joint_to_part + part_to_joint
     extra += SUB_FOOTER + struct.pack('<I', len(subroutine_offsets))
     subroutines = []
-    if not 0 < len(subroutine_offsets) <= 16:
+    # Captain Falcon's idles call no subroutine (no blink).
+    if len(subroutine_offsets) > 16:
         raise ValueError('unsupported Wait subroutine count')
     for offset in sorted(subroutine_offsets):
         # A blink: texture (Pichu, Mario) or part (Falco, Yoshi) animation
@@ -330,11 +333,18 @@ def convert_wait(root, fighter='pichu', *, integrated_stage=False):
                                       character_relocations)
     extra += struct.pack('<24I', *character_targets) + character_body
     extra += PART_ANIM_FOOTER + struct.pack(f'<{PART_ANIM_SLOTS}I', *part_anim_counts(character, root_offset))
-    costume = Archive((root / f'Pl{definition.code}{definition.costumes[0]}.dat').read_bytes())
-    costume_joint = costume.public(f'Ply{definition.symbol}5K_Share_joint')
-    costume_matanim = costume.public(f'Ply{definition.symbol}5K_Share_matanim_joint')
-    for slot in (costume_matanim, costume_matanim + 8):
-        costume.pointer(slot)
+    costume_archive, joint_symbol, matanim_symbol = costume_strings(definition)
+    costume = Archive((root / costume_archive).read_bytes())
+    costume_joint = costume.public(joint_symbol)
+    # A NULL matanim name (Captain Falcon) loads no material animation tree.
+    if matanim_symbol is None:
+        if any(s['name'].endswith('_matanim_joint') for s in costume.info['public_symbols']):
+            raise ValueError('fighter costume matanim symbol unnamed by source')
+        costume_matanim = COSTUME_NO_MATANIM
+    else:
+        costume_matanim = costume.public(matanim_symbol)
+        for slot in (costume_matanim, costume_matanim + 8):
+            costume.pointer(slot)
     costume_offsets = metadata['joint_offsets']
     if (costume_joint != costume_offsets[0] or
             len(costume_offsets) != metadata['joint_count'] or
@@ -450,12 +460,12 @@ def convert_wait(root, fighter='pichu', *, integrated_stage=False):
                 },
                 'selected_costume_archive': {
                     'costume_id': 0,
-                    'asset': f'Pl{definition.code}{definition.costumes[0]}.dat',
+                    'asset': costume_archive,
                     'asset_sha256': hashlib.sha256(costume.data).hexdigest(),
-                    'joint_symbol': f'Ply{definition.symbol}5K_Share_joint',
+                    'joint_symbol': joint_symbol,
                     'joint_root_offset': costume_joint,
-                    'matanim_symbol': f'Ply{definition.symbol}5K_Share_matanim_joint',
-                    'matanim_root_offset': costume_matanim,
+                    'matanim_symbol': matanim_symbol,
+                    'matanim_root_offset': None if matanim_symbol is None else costume_matanim,
                     'joint_count': len(costume_offsets),
                     'joint_offsets': costume_offsets,
                     'body_sha256': hashlib.sha256(costume_body).hexdigest(),

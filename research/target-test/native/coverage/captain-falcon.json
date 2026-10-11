@@ -1,0 +1,229 @@
+{
+ "schema": "btt.coverage.v1",
+ "setup": {
+  "fighter": "captain-falcon",
+  "course": "captain-falcon-target-test",
+  "costume": 0,
+  "origins": [
+   "captain-falcon-captain-falcon13-63-cold-origin-v2"
+  ],
+  "scope": "One full course clear (captain-falcon13_63, 943 scene ticks, 13.63); the rest of the moveset runs natively (fighter-eager-port smoke.py) but has no Dolphin evidence."
+ },
+ "asset_dependencies": [
+  {
+   "archive": "PlCa.dat",
+   "purpose": "fighter attributes and scripts",
+   "work_items": [
+    "startup",
+    "specials"
+   ]
+  },
+  {
+   "archive": "PlCaNr.dat",
+   "purpose": "gameplay skeleton",
+   "work_items": [
+    "startup"
+   ]
+  },
+  {
+   "archive": "PlCaAJ.dat",
+   "purpose": "motion archive",
+   "work_items": [
+    "startup",
+    "movement",
+    "specials"
+   ]
+  },
+  {
+   "archive": "GrTCa.dat",
+   "purpose": "course geometry and behavior",
+   "work_items": [
+    "course"
+   ]
+  },
+  {
+   "archive": "EfCoData.dat",
+   "purpose": "common movement/hit/target-break particle RNG",
+   "work_items": [
+    "movement",
+    "specials"
+   ]
+  },
+  {
+   "archive": "EfCaData.dat",
+   "purpose": "Captain Falcon special effect RNG",
+   "work_items": [
+    "specials"
+   ]
+  }
+ ],
+ "items": [
+  {
+   "id": "startup",
+   "title": "Captain Falcon initialization and asset decoding",
+   "implementation": "implemented",
+   "evidence": "matched_cases",
+   "sources": [
+    {
+     "path": "src/melee/ft/kinds/ftCaptain/ftcaptain.c",
+     "symbol": "ftCa_Init_OnLoad"
+    },
+    {
+     "path": "src/melee/ft/kinds/ftCaptain/ftcaptain.c",
+     "symbol": "ftCa_Init_OnDeath"
+    }
+   ],
+   "conditions": [
+    "Captain Falcon costume0, P1, normal Target Test course",
+    "No articles (ftData x48 null), no Wait blink subroutine, no costume texture animations (ftData x8 x8 = 0) and no costume material animation (NULL matanim name)."
+   ],
+   "dependencies": [
+    "assets",
+    "scheduler"
+   ],
+   "cases": [
+    "captain-falcon-captain-falcon13-63"
+   ],
+   "limits": [
+    "OnDeath on a death is unevidenced: the recording does not die."
+   ],
+   "next": "Record a run that dies to evidence OnDeath and the failure outcome."
+  },
+  {
+   "id": "movement",
+   "title": "Ground and air movement, wall jump and aerials",
+   "implementation": "implemented",
+   "evidence": "matched_cases",
+   "sources": [
+    {
+     "path": "src/melee/ft/kinds/ftCommon/ftCo_JumpAerial.c",
+     "symbol": "ftCo_JumpAerial_Enter"
+    },
+    {
+     "path": "src/melee/ft/kinds/ftCommon/ftCo_AttackAir.c",
+     "symbol": "ftCo_AttackAir_EnterFromMsid"
+    }
+   ],
+   "conditions": [
+    "Wait, WalkSlow, WalkMiddle, WalkFast, Turn, Dash, KneeBend, JumpF, JumpB, JumpAerialF, JumpAerialB, Fall, Landing, AttackAirN/F/B/Hi, LandingAirN and PassiveWallJump (OnLoad sets can_walljump) are reached."
+   ],
+   "dependencies": [
+    "startup",
+    "course"
+   ],
+   "cases": [
+    "captain-falcon-captain-falcon13-63"
+   ],
+   "limits": [
+    "Jab, tilts, smashes, dash attack, down aerial, landing lag of the other aerials, squat, grab, shield, dodges, air dodge and ledge options run natively (smoke) but are unevidenced."
+   ],
+   "next": "Record jab, the tilts, smashes, dash attack, down aerial, crouch, grab, shield, spot dodge, rolls, air dodge and ledge options."
+  },
+  {
+   "id": "specials",
+   "title": "Falcon Punch, Raptor Boost, Falcon Dive and Falcon Kick",
+   "implementation": "implemented",
+   "evidence": "native_only",
+   "sources": [
+    {
+     "path": "src/melee/ft/kinds/ftCaptain/ftcaptainspecialn.c",
+     "symbol": "ftCa_SpecialN_Enter"
+    },
+    {
+     "path": "src/melee/ft/kinds/ftCaptain/ftcaptainspecials.c",
+     "symbol": "ftCa_SpecialS_Enter"
+    },
+    {
+     "path": "src/melee/ft/kinds/ftCaptain/ftcaptainspecialhi.c",
+     "symbol": "ftCa_SpecialHi_Enter"
+    },
+    {
+     "path": "src/melee/ft/kinds/ftCaptain/ftcaptainspeciallw.c",
+     "symbol": "ftCa_SpecialLw_Enter"
+    }
+   ],
+   "conditions": [
+    "Every special runs natively from a cold course start (smoke) on the ground and in the air."
+   ],
+   "dependencies": [
+    "movement"
+   ],
+   "cases": [],
+   "limits": [
+    "The recording uses no special. Falcon Dive's catch and throw (SpecialHiCatch/Throw/Throw1) need a grabbed opponent and are unreachable on a solo course."
+   ],
+   "next": "Record Falcon Punch (ground, air, angled), Raptor Boost (ground and air, hit and miss), Falcon Dive (ground and air, ledge grab) and Falcon Kick (ground, air, landing and the ground-to-air edge case)."
+  },
+  {
+   "id": "item_swings",
+   "title": "Held battering-item forward smashes",
+   "implementation": "excluded",
+   "evidence": "unobserved",
+   "sources": [
+    {
+     "path": "src/melee/ft/ftswing.c",
+     "symbol": "ftCo_Attack_800CCF58"
+    }
+   ],
+   "conditions": [
+    "Captain Falcon's own Swing4 states (Sword, Bat, Parasol, Harisen, Star Rod, Lipstick) are entered only while holding a battering item."
+   ],
+   "dependencies": [
+    "movement"
+   ],
+   "cases": [],
+   "limits": [
+    "Unreachable on Captain Falcon's solo course: he has no articles and general items are out of scope."
+   ],
+   "next": "None; they need a held battering item."
+  },
+  {
+   "id": "appeal",
+   "title": "Taunts (excluded)",
+   "implementation": "excluded",
+   "evidence": "unobserved",
+   "sources": [
+    {
+     "path": "src/melee/ft/kinds/ftCommon/ftCo_AppealS.c",
+     "symbol": "ftCo_800DEA28"
+    }
+   ],
+   "conditions": [
+    "Taunts are out of scope (native-plan.md#scope). The common taunt input check runs as original code; its entry is an explicit trap. Captain Falcon has no taunt unit of his own."
+   ],
+   "dependencies": [
+    "movement"
+   ],
+   "cases": [],
+   "limits": [
+    "A recording that taunts stops at the entry trap."
+   ],
+   "next": "None; taunts are excluded wholesale."
+  },
+  {
+   "id": "course",
+   "title": "Captain Falcon Target Test course through completion",
+   "implementation": "implemented",
+   "evidence": "matched_cases",
+   "sources": [
+    {
+     "path": "src/melee/gr/grtcaptain.c",
+     "symbol": "grTCa_StageData"
+    }
+   ],
+   "conditions": [
+    "All ten targets removed; completion at scene tick 943, displayed time 13.63."
+   ],
+   "dependencies": [
+    "movement"
+   ],
+   "cases": [
+    "captain-falcon-captain-falcon13-63"
+   ],
+   "limits": [
+    "Course failure (fall death) runs natively (smoke ledge_attempt) but is not evidenced."
+   ],
+   "next": "Optionally record a fall-death failure on this course."
+  }
+ ]
+}

@@ -182,8 +182,8 @@ void __wrap_ftAnim_800704F0(Fighter_GObj* gobj, int index, float frame)
 {
     Fighter* fp = GET_FIGHTER(gobj);
     if ((!native_integrated_course && fp != binding) || fp->kind != native_setup.fighter ||
-        fp->tobj_list.n_costume_tobjs != (native_integrated_course?2:0) ||
-        (index != 0 && index != 1) || !(frame >= 0.f) || !isfinite(frame))
+        fp->tobj_list.n_costume_tobjs != (native_integrated_course?native_fighter_texture_count:0) ||
+        index < 0 || (unsigned) index >= (native_integrated_course?native_fighter_texture_count:2) || !(frame >= 0.f) || !isfinite(frame))
         native_fail("unsupported Wait texture animation output");
     /* In ftdata.c only Kirby's ftData_UnkCallbackPairs0 row has callbacks;
      * a fighter that needs them must port them here. All omitted TObj playback
@@ -196,8 +196,10 @@ void __wrap_ftAnim_800704F0(Fighter_GObj* gobj, int index, float frame)
 void __wrap_ftAnim_80070654(Fighter_GObj* gobj)
 {
     Fighter* fp=GET_FIGHTER(gobj);
-    if(!native_integrated_course||fp->kind!=native_setup.fighter||fp->tobj_list.n_costume_tobjs!=2||fp->tobj_list.costume_tobjs[0]||fp->tobj_list.costume_tobjs[1]||fp->dobj_list.count)
+    if(!native_integrated_course||fp->kind!=native_setup.fighter||fp->tobj_list.n_costume_tobjs!=native_fighter_texture_count||fp->dobj_list.count)
         native_fail("unsupported fighter texture reset output");
+    for(unsigned i=0;i<native_fighter_texture_count;++i)
+        if(fp->tobj_list.costume_tobjs[i])native_fail("unsupported fighter texture reset output");
     /* Original705E0 only requests/animates output TObjs; the registered
      * fighters' callback-pair x0 is NULL. Original70654 clears this dirty state. */
     fp->x221E_b7=false;
@@ -902,7 +904,7 @@ int main(int argc, char** argv)
                     native_fail("invalid Wait subroutine footer");
                 p += 8;
                 wait_subroutine_count=read_u32(&p,extension_end);
-                if (!wait_subroutine_count || wait_subroutine_count>16)
+                if (wait_subroutine_count>16)
                     native_fail("unsupported Wait subroutine count");
                 for (unsigned i = 0; i < wait_subroutine_count; i++) {
                     u32 source_offset = read_u32(&p, extension_end);

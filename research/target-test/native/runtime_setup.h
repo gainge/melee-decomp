@@ -19,6 +19,10 @@ typedef struct {
     const char* archive;
 } NativeCourseAssets;
 
+/* Costume package matanim root of a costume row whose material animation
+ * name is NULL (no matanim symbol in the costume archive). */
+#define NATIVE_COSTUME_NO_MATANIM 0xffffffffu
+
 const NativeFighterAssets* native_fighter_assets(void);
 const NativeCourseAssets* native_course_assets(void);
 

@@ -13,7 +13,7 @@ import shutil
 from build import ENGINE, HERE, ROOT, run
 from sdk_math import definition, enter, generate
 from build_tick import generate_tick
-from build_setup import _original_row
+from build_setup import _original_row, fighter_units
 from definitions import COURSES, FIGHTERS, FIGHTER_RUNTIME
 
 EXTRA = [f'src/sysdolphin/baselib/{name}.c' for name in
@@ -82,12 +82,6 @@ def original_data_symbols():
             if len(fields) == 3:
                 kinds.setdefault(fields[2], set()).add(fields[1])
     return {name for name, kind in kinds.items() if not kind & {'T', 't'}}
-
-
-def fighter_units(fighter):
-    """The fighter's main source and the units that hold its string tables."""
-    source = ROOT / fighter.source
-    return [source, *sorted(source.parent.glob('*strings.c'))]
 
 
 def main():
@@ -923,10 +917,17 @@ def main():
         unit_text = unit.read_text()
         start = unit_text.index(f'Fighter_CostumeStrings {prefix}Init_CostumeStrings[] = {{')
         table = unit_text[start:unit_text.index('};', start) + 2]
-        # Peach's table names its strings str_Pl* rather than with the prefix.
+        # Some tables name their strings without the prefix (Peach's str_Pl*,
+        # Captain Falcon's file-static nr_dat ...). Those are emitted under the
+        # prefix, since every fighter's strings share one generated unit.
         referenced = set(re.findall(r'\b\w+\b', table))
-        chars = [m[0] for m in re.finditer(r'^char (\w+)\[\] =\s*"[^"]+";$', unit_text, flags=re.M)
-                 if m[1].startswith(prefix) or m[1] in referenced]
+        chars = []
+        for m in re.finditer(r'^(?:static )?char (\w+)\[\] =\s*("[^"]+");$', unit_text, flags=re.M):
+            if m[1].startswith(prefix):
+                chars.append(f'char {m[1]}[] = {m[2]};')
+            elif m[1] in referenced:
+                chars.append(f'char {prefix}{m[1]}[] = {m[2]};')
+                table = re.sub(rf'\b{m[1]}\b', prefix + m[1], table)
         if not any(f'{prefix}Init_AnimDatFilename[]' in c for c in chars):
             raise ValueError(f'{fighter.name} motion archive filename missing in source')
         fighter_strings[fighter.name] = ('\n'.join(chars) + '\n' + table + '\n',

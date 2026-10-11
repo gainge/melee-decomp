@@ -59,6 +59,8 @@ FIGHTERS = {
         ('egg-throw', 'star', 'egg-lay')),
     'donkey-kong': FighterDefinition('donkey-kong', 1, 3, 'Dk', 'Donkey', ('Nr',),
         'src/melee/ft/kinds/ftDonkey/ftdonkey.c', 'ftDk_Init_MotionStateTable', ()),
+    'captain-falcon': FighterDefinition('captain-falcon', 0, 2, 'Ca', 'Captain', ('Nr',),
+        'src/melee/ft/kinds/ftCaptain/ftcaptain.c', 'ftCa_Init_MotionStateTable', ()),
 }
 @dataclass(frozen=True)
 class ArticleDefinition:
@@ -303,6 +305,17 @@ FIGHTER_RUNTIME = {
            'ftDk_Init_OnKnockbackEnter', 'ftDk_Init_OnKnockbackExit', 'ftDk_Init_8010DB3C')),),
         # Donkey Kong has no articles (ftData x48 is null).
         (), 'EfDkData.dat', 'BTTFXDK1', 8, 'effDonkeyDataTable', True, (), (), 0, ()),
+    'captain-falcon': FighterRuntime(
+        ('melee/ft/kinds/ftCaptain/ftcaptain.h', 'melee/ft/kinds/ftCaptain/types.h'),
+        tuple(f'src/melee/ft/kinds/ftCaptain/ftcaptainspecial{name}.c' for name in ('n', 's', 'hi', 'lw')),
+        # ftcaptain.c's motion table, OnLoad, OnDeath and attribute callbacks are
+        # extracted by the shared fighter build; these are its other kind hooks
+        # and the damage/death callback Raptor Boost installs.
+        (('src/melee/ft/kinds/ftCaptain/ftcaptain.c',
+          ('ftCa_Init_800E28C8', 'ftCa_Init_OnItemPickup', 'ftCa_Init_OnItemInvisible',
+           'ftCa_Init_OnItemVisible', 'ftCa_Init_OnItemDrop')),),
+        # Captain Falcon has no articles (ftData x48 is null).
+        (), 'EfCaData.dat', 'BTTFXCA1', 4, 'effCaptainDataTable', True, (), (), 0, ()),
 }
 # The common (ItCo.dat) items in scope. Their Articles come from ItCo.dat's
 # common item table and their logic rows from it_3F14.c's it_803F14C4. `slot`
@@ -344,6 +357,8 @@ COURSES = {
         'src/melee/gr/grtyoshi.c', 'grTYs_StageData'),
     'donkey-kong-targets': CourseDefinition('donkey-kong-targets', 43, 36, 'GrTDk.dat',
         'src/melee/gr/grtdonkey.c', 'grTDk_StageData'),
+    'captain-falcon-targets': CourseDefinition('captain-falcon-targets', 41, 34, 'GrTCa.dat',
+        'src/melee/gr/grtcaptain.c', 'grTCa_StageData'),
 }
 
 
@@ -366,7 +381,6 @@ class CaptureSetup:
 # Values come from the fighter-eager-port preflight. Ice Climbers' selection is
 # the solo-Popo rewrite of CSS icon 0x0E (gm_801B6428, gmmultiman.c).
 CAPTURE_ONLY = {
-    'captain-falcon': CaptureSetup(0, 2, 41, 34, 'GrTCa.dat'),
     'fox': CaptureSetup(2, 1, 46, 39, 'GrTFx.dat'),
     'game-and-watch': CaptureSetup(3, 24, 63, 56, 'GrTGw.dat'),
     'ganondorf': CaptureSetup(25, 25, 65, 58, 'GrTGn.dat'),

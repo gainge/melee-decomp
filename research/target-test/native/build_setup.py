@@ -1,8 +1,42 @@
 """Generate the native setup registry from the checked Python definitions."""
 import json
 from pathlib import Path
+import re
 
 from definitions import FIGHTERS, COURSES, setup_for
+
+ROOT = Path(__file__).resolve().parents[3]
+
+
+def fighter_units(fighter):
+    """The fighter's main source and the units that hold its string tables."""
+    source = ROOT / fighter.source
+    return [source, *sorted(source.parent.glob('*strings.c'))]
+
+
+def costume_strings(fighter):
+    """The default costume's (archive, joint symbol, matanim symbol or None),
+    resolved from the original Init_CostumeStrings table's first row."""
+    declaration = f'Fighter_CostumeStrings ft{fighter.code}_Init_CostumeStrings[] = {{'
+    unit = next(path.read_text() for path in fighter_units(fighter)
+                if declaration in path.read_text())
+    start = unit.index(declaration) + len(declaration)
+    row = re.match(r'\s*\{([^}]*)\}', unit[start:])
+    names = [name.strip() for name in row[1].split(',')]
+    if len(names) != 3:
+        raise ValueError(f'{fighter.name} costume row layout changed')
+
+    def resolve(name):
+        if name == 'NULL':
+            return None
+        value = re.search(rf'^(?:static )?char {name}\[\] =\s*"([^"]+)";$', unit, flags=re.M)
+        if not value:
+            raise ValueError(f'{fighter.name} costume string {name} missing in source')
+        return value[1]
+    archive, joint, matanim = map(resolve, names)
+    if archive != f'Pl{fighter.code}{fighter.costumes[0]}.dat' or joint is None:
+        raise ValueError(f'{fighter.name} default costume row disagrees with definition')
+    return archive, joint, matanim
 
 
 def generate_setup(out):
@@ -21,10 +55,9 @@ def generate_setup(out):
         stream.write('static const NativeFighterAssets native_fighter_asset_rows[] = {\n')
         for fighter in FIGHTERS.values():
             strings = [f'Pl{fighter.code}.dat', 'ftData'+fighter.symbol,
-                       f'Pl{fighter.code}AJ.dat', f'Pl{fighter.code}{fighter.costumes[0]}.dat',
-                       f'Ply{fighter.symbol}5K_Share_joint',
-                       f'Ply{fighter.symbol}5K_Share_matanim_joint']
-            stream.write(' {'+str(fighter.kind)+','+','.join(map(json.dumps, strings))+'},\n')
+                       f'Pl{fighter.code}AJ.dat', *costume_strings(fighter)]
+            stream.write(' {'+str(fighter.kind)+','+','.join(
+                'NULL' if value is None else json.dumps(value) for value in strings)+'},\n')
         stream.write('};\nstatic const NativeCourseAssets native_course_asset_rows[] = {\n')
         for course in COURSES.values():
             stream.write(' {'+str(course.stage)+','+str(course.external_kind)+','+json.dumps('/'+course.archive)+'},\n')

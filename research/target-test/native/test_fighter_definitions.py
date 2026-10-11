@@ -33,6 +33,17 @@ class DefinitionTests(unittest.TestCase):
                 with self.assertRaises(ValueError):
                     resolve_setup(setup_for(name))
 
+    def test_costume_symbols_come_from_the_source_costume_row(self):
+        from build_setup import costume_strings
+        for name, fighter in FIGHTERS.items():
+            with self.subTest(fighter=name):
+                archive, joint, matanim = costume_strings(fighter)
+                self.assertEqual(archive, f'Pl{fighter.code}Nr.dat')
+                self.assertEqual(joint, f'Ply{fighter.symbol}5K_Share_joint')
+                # Captain Falcon's costume row names no material animation tree.
+                self.assertEqual(matanim, None if name == 'captain-falcon'
+                                 else f'Ply{fighter.symbol}5K_Share_matanim_joint')
+
     def test_selection_is_not_fighter_kind(self):
         for name in ('pichu', 'mario'):
             setup = setup_for(name)

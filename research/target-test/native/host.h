@@ -23,6 +23,9 @@ void native_host_shutdown(void);
 void native_scheduler_init(void);
 void native_scheduler_init_items(void);
 extern bool native_integrated_course;
+/* The fighter's costume texture-animation count (ftData x8 x8), set by the
+ * scene's fighter decoder; 0 outside the course scene. */
+extern unsigned native_fighter_texture_count;
 extern bool native_platform_numeric;
 void native_scheduler_init_integrated(void);
 void native_fail(const char* message);
