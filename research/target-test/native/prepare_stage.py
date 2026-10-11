@@ -120,7 +120,10 @@ def convert_stage(root: Path, course='pichu-targets', *, integrated=False):
         if values[0] >= vertex_count or values[1] >= vertex_count or any(
                 link < -1 or link >= line_count for link in values[2:6]):
             raise ValueError('invalid collision line reference')
-        if vertex_values[values[0]] == vertex_values[values[1]]:
+        # An integrated course runs the original mpLibLoad, which prunes
+        # zero-length lines (mpPruneEmptyLines; GrTZd.dat has them); the
+        # legacy stage runtime builds its lines without it.
+        if not integrated and vertex_values[values[0]] == vertex_values[values[1]]:
             raise ValueError('stage line requires mpPruneEmptyLines')
         if index < floor_count:
             floor_flags.append(values[7])

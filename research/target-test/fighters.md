@@ -18,9 +18,13 @@ Target Test and to each fighter. Source revision for the line anchors:
 - **Zelda and Sheik share Zelda's course.** The stage is chosen first
   (`gmmultiman.c:312`); holding A swaps human Zelda to Sheik later, in `fn_8016D8AC`
   (`src/melee/gm/gmvs.c:1598`), without changing the stage. `GrTSk.dat` is reachable
-  only through a forced, nonstandard mapping. Transformation swaps entity identities
-  and copies position, velocity and input history
-  (`src/melee/ft/ftcommon.c:1260`, `ftCommon_8007EFC8`).
+  only through a forced, nonstandard mapping. Both forms exist from spawn:
+  `Player_80031AD0` creates the other form asleep beside the active one
+  (`ftMapping_list`, `src/melee/pl/player.c`), and its spawn draws shared RNG, so the
+  native creates it too (`definitions.SUB_FIGHTERS`). Transformation swaps entity
+  identities and copies position, velocity and input history
+  (`src/melee/ft/ftcommon.c:1260`, `ftCommon_8007EFC8`); it is out of scope, since a
+  run keeps one fighter.
 - **The C-stick is zeroed** for human players in Target Test (`gmvs.c:333`).
 - **No opponent and no general items.** Grab, throw, capture and opponent-applied
   states, and general-item states, are disposed in

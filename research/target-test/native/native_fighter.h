@@ -72,5 +72,7 @@ void native_restore_subwords(void* host, const uint8_t* guest, const uint16_t* f
                              unsigned count);
 /* The selected fighter's row; fails for an unregistered fighter. */
 const NativeFighter* native_fighter(void);
+/* A loaded kind's row: the selected fighter's or its sub-fighter's. */
+const NativeFighter* native_fighter_kind(unsigned kind);
 
 #endif

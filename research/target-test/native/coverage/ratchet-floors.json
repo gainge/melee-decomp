@@ -887,6 +887,52 @@
           }
         }
       ]
+    },
+    {
+      "id": "zelda-zelda28-72",
+      "case_file": "research/target-test/local/phase5/zelda28-72-v5-case/case.json",
+      "setup": {
+        "selection": 18,
+        "fighter": 19,
+        "stage": 62,
+        "costume": 0,
+        "port": 0
+      },
+      "case_sha256": "08519e88bbaff1c4553e663211f28aa49c0d24028c76db86c7131e3ae26060d1",
+      "reference_sha256": "3ad86ef071f6224d25134b7e5d368acdf296ef9c5e6c62354aaac39a5cb8a1ca",
+      "endpoint": {
+        "kind": "terminal",
+        "tick": 1848,
+        "outcome": 6
+      },
+      "floor": 1848,
+      "stop": {
+        "category": "matched_terminal",
+        "tick": null,
+        "symbol": null,
+        "message": null,
+        "action": null
+      },
+      "measured_build": [
+        {
+          "sanitized": false,
+          "tree": {
+            "revision": "360bf19aa4fda91a4559bb5c456bbf48ba1352a0",
+            "dirty": true,
+            "diff_sha256": "1efd844ff92264efc725f1d14c31131cb3173cfa67b6b8d7339c8ba874c2da07",
+            "untracked_sources": []
+          }
+        },
+        {
+          "sanitized": true,
+          "tree": {
+            "revision": "360bf19aa4fda91a4559bb5c456bbf48ba1352a0",
+            "dirty": true,
+            "diff_sha256": "1efd844ff92264efc725f1d14c31131cb3173cfa67b6b8d7339c8ba874c2da07",
+            "untracked_sources": []
+          }
+        }
+      ]
     }
   ]
 }

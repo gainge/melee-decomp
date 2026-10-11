@@ -34,7 +34,7 @@ void native_fail(const char* message);
 
 void native_rng_draw_record(unsigned seed,unsigned kind);
 unsigned native_rng_draw_count(void);
-unsigned native_scene_fighter_ondeath_rng_draws(void);
+unsigned native_scene_fighter_spawn_rng_draws(void);
 unsigned native_rng_draw_seed(unsigned index);
 unsigned native_rng_draw_kind(unsigned index);
 void native_proc_trace_before(HSD_GObj*, unsigned);

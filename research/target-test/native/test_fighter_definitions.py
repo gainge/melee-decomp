@@ -45,6 +45,32 @@ class DefinitionTests(unittest.TestCase):
                 self.assertEqual(matanim, None if name in ('captain-falcon', 'ganondorf', 'samus')
                                  else f'Ply{fighter.symbol}5K_Share_matanim_joint')
 
+    def test_sub_fighters_follow_the_original_player_mapping(self):
+        # Player_80031AD0 creates the second kind of the selection's
+        # ftMapping_list row beside the main fighter (player.c).
+        import re
+        from definitions import FIGHTER_RUNTIME, LOADED_FIGHTERS, SUB_FIGHTERS
+        root = Path(__file__).resolve().parents[3]
+        text = (root / 'src/melee/pl/player.c').read_text()
+        body = text[text.index('ftMapping ftMapping_list[ChKind_Max] = {'):]
+        rows = re.findall(r'\{\s*(\w+),\s*(\w+)(?:,\s*(\w+))?\s*\}', body[:body.index('};')])
+        kinds = (root / 'src/melee/ft/forward.h').read_text()
+        kinds = kinds[kinds.index('typedef enum FighterKind {'):]
+        names = re.findall(r'^\s*/\*[^*]*\*/\s*(Ft_Kind_\w+),', kinds[:kinds.index('}')], flags=re.M)
+        index = dict(zip(names, range(len(names))))
+        for name, fighter in FIGHTERS.items():
+            with self.subTest(fighter=name):
+                main, extra, transformation = rows[fighter.selection]
+                self.assertEqual(index[main], fighter.kind)
+                sub = FIGHTER_RUNTIME[name].sub_fighter
+                if extra == '0xFF':
+                    self.assertIsNone(sub)
+                else:
+                    self.assertEqual(index[extra], LOADED_FIGHTERS[sub].kind)
+                    self.assertEqual(transformation, 'true')
+        self.assertEqual(set(SUB_FIGHTERS), {r.sub_fighter for r in FIGHTER_RUNTIME.values()} - {None})
+        self.assertFalse(set(SUB_FIGHTERS) & set(FIGHTERS))
+
     def test_selection_is_not_fighter_kind(self):
         for name in ('pichu', 'mario'):
             setup = setup_for(name)

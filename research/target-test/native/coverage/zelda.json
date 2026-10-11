@@ -1,0 +1,299 @@
+{
+ "schema": "btt.coverage.v1",
+ "setup": {
+  "fighter": "zelda",
+  "course": "zelda-target-test",
+  "costume": 0,
+  "origins": [
+   "zelda-zelda28-72-cold-origin-v2"
+  ],
+  "scope": "One full course clear (zelda28_72, 1848 scene ticks, 28.72) matched through completion; the rest of her moveset runs natively (fighter-eager-port smoke.py). Transformation to Sheik is excluded by decision; Sheik is created asleep beside her."
+ },
+ "items": [
+  {
+   "id": "startup",
+   "title": "Zelda initialization, asset decoding and the sleeping Sheik",
+   "implementation": "implemented",
+   "evidence": "matched_cases",
+   "sources": [
+    {
+     "path": "src/melee/ft/kinds/ftZelda/ftzelda.c",
+     "symbol": "ftZd_Init_OnLoad"
+    },
+    {
+     "path": "src/melee/ft/kinds/ftZelda/ftzelda.c",
+     "symbol": "ftZd_Init_OnDeath"
+    },
+    {
+     "path": "src/melee/ft/kinds/ftZelda/ftzelda.c",
+     "symbol": "ftZd_Init_LoadSpecialAttrs"
+    },
+    {
+     "path": "src/melee/pl/player.c",
+     "symbol": "Player_80031AD0"
+    },
+    {
+     "path": "src/melee/ft/ftcolanim.c",
+     "symbol": "ftCo_800BFD04"
+    },
+    {
+     "path": "src/melee/ft/kinds/ftSeak/ftseak.c",
+     "symbol": "ftSk_Init_OnLoad"
+    }
+   ],
+   "conditions": [
+    "Zelda costume0, P1, normal Target Test course",
+    "Two articles in ftData slots 0..1 (Din's Fire, its explosion).",
+    "CKind_Zelda's ftMapping_list row names Sheik with has_transformation, so Player_80031AD0 creates Sheik after Zelda as a sleeping sub-fighter (ftCo_800BFD04): her OnLoad registers her four articles, and her Fighter_Spawn draws two shared RNG values (ftCo_800A101C). Every per-frame fighter proc skips a sleeping fighter.",
+    "The startup package carries Sheik's PlSk.dat, PlSkNr.dat and PlSkAJ.dat (prepare_wait.sub_fighter_section); Sheik and Zelda share effect bank 17."
+   ],
+   "dependencies": [
+    "assets",
+    "scheduler"
+   ],
+   "cases": [
+    "zelda-zelda28-72"
+   ],
+   "limits": [
+    "OnDeath at a real death is unevidenced: the recording does not die."
+   ],
+   "next": "Record a run that ends in a death."
+  },
+  {
+   "id": "movement",
+   "title": "Ground and air movement, jab, aerials and air dodge",
+   "implementation": "implemented",
+   "evidence": "matched_cases",
+   "sources": [
+    {
+     "path": "src/melee/ft/kinds/ftCommon/ftCo_AttackAir.c",
+     "symbol": "ftCo_AttackAir_EnterFromMsid"
+    },
+    {
+     "path": "src/melee/ft/kinds/ftCommon/ftCo_EscapeAir.c",
+     "symbol": "ftCo_80099A58"
+    },
+    {
+     "path": "src/melee/ft/kinds/ftCommon/ftCo_Pass.c",
+     "symbol": "ftCo_Pass_Anim"
+    }
+   ],
+   "conditions": [
+    "The recording walks, dashes, runs, turns, jumps and double-jumps both ways, crouches, drops through a platform (Pass), jabs, uses the neutral, forward, back and up aerials, lands from an aerial, air dodges and bumps a ceiling (StopCeil).",
+    "Her forward tilt names a gfx id (1082) ftCo_09F7.c's effect switch has no case for; the original reports it on its debug console and spawns nothing (host.c OSReport)."
+   ],
+   "dependencies": [
+    "startup"
+   ],
+   "cases": [
+    "zelda-zelda28-72"
+   ],
+   "limits": [
+    "Tilts, smashes, the down aerial, rolls, shield, grab and ledge actions run natively only."
+   ],
+   "next": "Record the ground attacks, smashes, the down aerial, shield options and a ledge sequence."
+  },
+  {
+   "id": "specials",
+   "title": "Nayru's Love, Din's Fire and Farore's Wind",
+   "implementation": "implemented",
+   "evidence": "matched_cases",
+   "sources": [
+    {
+     "path": "src/melee/ft/kinds/ftZelda/ftzeldaspecialn.c",
+     "symbol": "ftZd_SpecialN_Enter"
+    },
+    {
+     "path": "src/melee/ft/kinds/ftZelda/ftzeldaspecials.c",
+     "symbol": "ftZd_SpecialS_Enter"
+    },
+    {
+     "path": "src/melee/ft/kinds/ftZelda/ftzeldaspecialhi.c",
+     "symbol": "ftZd_SpecialHi_Enter"
+    },
+    {
+     "path": "src/melee/it/kinds/itzeldadinfire.c",
+     "symbol": "it_802C3BAC"
+    },
+    {
+     "path": "src/melee/it/kinds/itzeldadinfireexplode.c",
+     "symbol": "it_802C4580"
+    }
+   ],
+   "conditions": [
+    "The three special units compile whole; the down-special unit contributes only Din's Fire's owner helpers (ftZd_SpecialLw_8013B540 .. 8013B5EC).",
+    "The recording fires grounded Din's Fire (states 343..345) and breaks targets with its explosion, and uses the aerial Farore's Wind (352..354).",
+    "The explosion's state script plays a sound (item opcode 16, a sub-opcode-dependent length) before creating its hitbox two frames after spawning; every item command's first word carries its opcode (build_commands.item_layout).",
+    "Smoke reaches Nayru's Love on the ground and in the air, aerial Din's Fire and its steering, and the grounded and angled Farore's Wind."
+   ],
+   "dependencies": [
+    "startup",
+    "movement"
+   ],
+   "cases": [
+    "zelda-zelda28-72"
+   ],
+   "limits": [
+    "Nayru's Love, aerial Din's Fire and grounded or angled Farore's Wind run natively only."
+   ],
+   "next": "Record Nayru's Love on the ground and in the air, an aerial Din's Fire, steered Din's Fire and Farore's Wind on the ground and in several directions."
+  },
+  {
+   "id": "transformation",
+   "title": "Transformation to Sheik (excluded)",
+   "implementation": "excluded",
+   "evidence": "unobserved",
+   "sources": [
+    {
+     "path": "src/melee/ft/kinds/ftZelda/ftzeldaspeciallw.c",
+     "symbol": "ftZd_SpecialLw_Enter"
+    },
+    {
+     "path": "src/melee/ft/ftcommon.c",
+     "symbol": "ftCommon_8007EFC8"
+    }
+   ],
+   "conditions": [
+    "A run keeps one fighter: Zelda from the CSS, or Sheik selected by holding A at stage load (user decision, 2026-10-11). The down-special entries ftZd_SpecialLw_Enter and ftZd_SpecialAirLw_Enter are explicit traps; their input check stays original."
+   ],
+   "dependencies": [
+    "specials"
+   ],
+   "cases": [],
+   "limits": [
+    "A recording that uses the down special stops at the entry trap."
+   ],
+   "next": "None; transformation is excluded."
+  },
+  {
+   "id": "appeal",
+   "title": "Taunts (excluded)",
+   "implementation": "excluded",
+   "evidence": "unobserved",
+   "sources": [
+    {
+     "path": "src/melee/ft/kinds/ftCommon/ftCo_AppealS.c",
+     "symbol": "ftCo_800DEA28"
+    }
+   ],
+   "conditions": [
+    "Taunts are out of scope (native-plan.md#scope). Zelda has only the common taunt; its entry is an explicit trap."
+   ],
+   "dependencies": [
+    "movement"
+   ],
+   "cases": [],
+   "limits": [
+    "A recording that taunts stops at the entry trap."
+   ],
+   "next": "None; taunts are excluded wholesale."
+  },
+  {
+   "id": "course",
+   "title": "Zelda Target Test course",
+   "implementation": "implemented",
+   "evidence": "matched_cases",
+   "sources": [
+    {
+     "path": "src/melee/gr/grtzelda.c",
+     "symbol": "grTZd_StageData"
+    },
+    {
+     "path": "src/melee/mp/mplib.c",
+     "symbol": "mpPruneEmptyLines"
+    }
+   ],
+   "conditions": [
+    "Course geometry, targets and counts run the shared Target Test stage code. GrTZd.dat has zero-length collision lines, which the original mpLibLoad prunes (mpPruneEmptyLines).",
+    "All ten targets removed; completion at scene tick 1848, displayed time 28.72."
+   ],
+   "dependencies": [
+    "movement",
+    "specials"
+   ],
+   "cases": [
+    "zelda-zelda28-72"
+   ],
+   "limits": [
+    "Course failure (fall death) runs natively but is unevidenced."
+   ],
+   "next": "Optionally record a fall-death failure on this course."
+  }
+ ],
+ "asset_dependencies": [
+  {
+   "archive": "PlZd.dat",
+   "purpose": "fighter attributes, scripts, articles",
+   "work_items": [
+    "startup",
+    "specials"
+   ]
+  },
+  {
+   "archive": "PlZdNr.dat",
+   "purpose": "gameplay skeleton",
+   "work_items": [
+    "startup"
+   ]
+  },
+  {
+   "archive": "PlZdAJ.dat",
+   "purpose": "motion archive",
+   "work_items": [
+    "startup",
+    "movement",
+    "specials"
+   ]
+  },
+  {
+   "archive": "PlSk.dat",
+   "purpose": "sleeping sub-fighter attributes and articles",
+   "work_items": [
+    "startup"
+   ]
+  },
+  {
+   "archive": "PlSkNr.dat",
+   "purpose": "sleeping sub-fighter skeleton",
+   "work_items": [
+    "startup"
+   ]
+  },
+  {
+   "archive": "PlSkAJ.dat",
+   "purpose": "sleeping sub-fighter startup motion lengths",
+   "work_items": [
+    "startup"
+   ]
+  },
+  {
+   "archive": "PlCo.dat",
+   "purpose": "parts tables",
+   "work_items": [
+    "startup"
+   ]
+  },
+  {
+   "archive": "GrTZd.dat",
+   "purpose": "course geometry, behavior and models",
+   "work_items": [
+    "course"
+   ]
+  },
+  {
+   "archive": "EfCoData.dat",
+   "purpose": "common movement/hit/explosion particle RNG",
+   "work_items": [
+    "movement",
+    "specials"
+   ]
+  },
+  {
+   "archive": "EfZdData.dat",
+   "purpose": "Zelda special effect RNG",
+   "work_items": [
+    "specials"
+   ]
+  }
+ ]
+}

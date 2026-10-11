@@ -20,6 +20,7 @@ add it here after fixing it.
 12. Decomp matching hacks that misbehave on the host
 13. Course assumptions that held for earlier courses
 14. Held, thrown and caught articles
+15. Sub-fighters created beside the selected fighter
 
 ---
 
@@ -393,6 +394,14 @@ article table (slot 18) is supported and not flagged. The asset line also prints
 and whether the default costume has a material animation tree; both are
 supported either way, and a count above five is flagged.
 
+**Item script commands.** `command_native.c` converts each item command word's
+fields into host bit-field order, from layouts `build_commands.item_layout`
+generates from the handlers' `CmdUnion` reads. A handler that reads its words
+raw (`it_8027978C`, opcode 16, whose length depends on a sub-opcode) still needs
+its first word's opcode field converted, because `it_802799E4` dispatches on it.
+Without that field, the cell reads as opcode 0 and the script ends there: Din's
+Fire's explosion played a sound before creating its hitbox, so it never hit.
+
 ## 6. Display-only data rejected as unsupported
 
 **Symptom.** An article or model converter rejects a field (for example "shape
@@ -417,6 +426,12 @@ from a unit that is not compiled whole carries that unit's patches
 Display code can also write gameplay state: the particle display-group sort
 relinks the particle lists the next frame's effect passes walk (§8, effect
 list order). Before dropping a display routine, check what it writes.
+
+Original code also reports on its debug console and carries on: `ftCo_09F7.c`
+reports a gfx id its effect switch has no case for (Zelda's forward tilt names
+1082) and spawns nothing. `host.c` writes each `OSReport` as one `osreport: `
+line on stderr. `course_replay.py` keeps those lines in `CourseResult.console`
+and fails a run only for other stderr output, and `smoke.py` prints them.
 
 ## 7. Family code compiled twice
 
@@ -692,6 +707,12 @@ definition).
 every shared whole unit as compiled, and "padded layout cast over a data table"
 over the fighter's units.
 
+A source can also be inconsistent in a way MWCC accepts and the host compiler
+rejects: `grtzelda.c` declared `grTZelda_OnDemoInit(bool)` and defined it with
+`int`, which is one type under MWCC. Make the declaration agree with the
+definition (and with `StageData`) in the source; the generated code does not
+change.
+
 ## 13. Course assumptions that held for earlier courses
 
 **Symptom.** A native guard in `course.c`, `item.c` or the observation code
@@ -727,6 +748,10 @@ The Ice Climbers' course broke more:
 - **Creation serials.** The blocks are created first, so the targets carry
   serials 40..49. Observations record each target's serial at creation instead
   of assuming serial = slot index.
+
+Zelda's course has zero-length collision lines. The original `mpLibLoad`
+prunes them (`mpPruneEmptyLines`), and integrated courses run it on the packaged
+geometry, so `prepare_stage` rejects them only for the legacy Pichu runtime.
 
 **Fix.** Read the original order of operations and encode it rather than the
 earlier course's shape. Read the course's semantic slots
@@ -764,4 +789,38 @@ seed, computed by stepping the LCG to the pull's draw (the 14th from a cold star
 until `HSD_Randi(128)` is 0 and the kind draw selects the item. A held Beam
 Sword's swings sample its afterimage trail, a display-only path the native now
 runs for item trails.
+
+## 15. Sub-fighters created beside the selected fighter
+
+**Symptom.** A scene request for another fighter's archive ("unsupported scene
+character archive request") at tick 0, or a shared-RNG mismatch from the first
+tick.
+
+**Cause.** `Player_80031AD0` creates the second kind of the selection's
+`ftMapping_list` row (`player.c`) after the selected fighter. For Zelda that is
+Sheik, created with `has_transformation`, so `Fighter_Create` puts her to sleep
+(`ftCo_800BFD04`). Every per-frame fighter proc skips a sleeping fighter, but her
+creation is a whole fighter spawn: her archive, costume and motion headers load,
+her OnLoad registers her articles, a spawn colour reset calls her
+`ftData_UnkMotionStates4` hook, and `Fighter_Spawn` draws two shared RNG values
+(`ftCo_800A101C`). Leaving her out shifts every later draw. The Ice Climbers do
+not hit this: Target Test selects solo Popo, whose row has no second kind.
+
+**Fix.** Register the sub-fighter in `definitions.SUB_FIGHTERS`, give it a
+`FIGHTER_RUNTIME` row for the static data creation reads (extract only the kind
+hooks creation reaches; its motion states stay traps), and name it as the
+selected fighter's `FighterRuntime.sub_fighter`. Its articles keep raw archive
+pointers (`converter` None), since a sleeping fighter spawns none. The startup
+package then carries its section (`prepare_wait.sub_fighter_section`), and
+`scene_plco.c` decodes it into the second `struct scene_fighter`. A
+`Fighter_Create` wrapper selects which entry the spawn boundaries check; the
+sub-fighter takes the next camera subject, the next spawn number and only the
+Sleep entry. The selected fighter's command image is the only one decoded,
+because a sleeping fighter enters no motion with a script.
+`test_fighter_definitions` checks the sub-fighter against `ftMapping_list`, and
+the preflight reports it.
+
+Transformation itself is excluded: its entries are explicit traps
+(`EXPECTED_TRAPS` in `smoke.py`). A future Sheik port is the mirror image, with
+Zelda asleep.
 

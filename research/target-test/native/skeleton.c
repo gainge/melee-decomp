@@ -2,12 +2,13 @@
 #include <native_setup_rows.h>
 NativeSetup native_setup;
 
-const NativeFighterAssets* native_fighter_assets(void)
+const NativeFighterAssets* native_fighter_assets_kind(unsigned kind)
 {
     for(unsigned i=0;i<sizeof(native_fighter_asset_rows)/sizeof(native_fighter_asset_rows[0]);++i)
-        if(native_fighter_asset_rows[i].kind==native_setup.fighter)return &native_fighter_asset_rows[i];
+        if(native_fighter_asset_rows[i].kind==kind)return &native_fighter_asset_rows[i];
     native_fail("unsupported fighter asset definition");
 }
+const NativeFighterAssets* native_fighter_assets(void){return native_fighter_assets_kind(native_setup.fighter);}
 const NativeCourseAssets* native_course_assets(void)
 {
     for(unsigned i=0;i<sizeof(native_course_asset_rows)/sizeof(native_course_asset_rows[0]);++i)
@@ -167,6 +168,8 @@ void native_scene_costume_prepare(const uint8_t*, uint32_t, uint32_t,
                                   uint32_t, const uint32_t*, HSD_Joint*,
                                   uint32_t);
 void native_scene_motion_prepare(const uint8_t*, uint32_t);
+void native_scene_sub_fighter_begin(unsigned);
+void native_scene_sub_fighter_end(void);
 void native_scene_startup_finish(void);
 void native_status_prepare(const char*);
 void native_integrated_tick_prepare(void);
@@ -431,13 +434,13 @@ static void advance(HSD_GObj* object)
 }
 
 static void validate_tree(unsigned index, const unsigned* children,
-                          const unsigned* siblings, unsigned* expected)
+                          const unsigned* siblings, unsigned count, unsigned* expected)
 {
     if (index == NONE) return;
-    if (index >= joint_count || index != (*expected)++)
+    if (index >= count || index != (*expected)++)
         native_fail("joint hierarchy is not a unique preorder tree");
-    validate_tree(children[index], children, siblings, expected);
-    validate_tree(siblings[index], children, siblings, expected);
+    validate_tree(children[index], children, siblings, count, expected);
+    validate_tree(siblings[index], children, siblings, count, expected);
 }
 
 static FigaTree decode_motion(const unsigned char* begin,
@@ -551,6 +554,147 @@ static CmdUnion* decode_wait_commands(const unsigned char* raw,
 }
 
 CmdUnion* native_wait_command(int id){if(id<2||id>(int)wait_idle_last||!wait_anim_data[id].xC)native_fail("missing typed Wait command");return wait_anim_data[id].xC;}
+
+/* A costume skeleton's joint rows (prepare_skeleton.convert_skeleton): a
+ * unique preorder tree of typed HSD_Joint descriptors. */
+static void parse_joint_rows(const unsigned char** pp, const unsigned char* end,
+                             HSD_Joint* descs, Mtx* inverse_bind, unsigned count)
+{
+    const unsigned char* p = *pp;
+    unsigned children[MAX_JOINTS], siblings[MAX_JOINTS];
+    for (unsigned i = 0; i < count; i++) {
+        HSD_Joint* desc = &descs[i];
+        desc->flags = read_u32(&p, end);
+        children[i] = read_u32(&p, end);
+        siblings[i] = read_u32(&p, end);
+        unsigned has_bind = read_u32(&p, end);
+        if (desc->flags & ~0x701d018fu || has_bind > 1)
+            native_fail("unsupported joint flags or bind matrix flag");
+        if ((children[i] != NONE && (children[i] <= i || children[i] >= count)) ||
+            (siblings[i] != NONE && (siblings[i] <= i || siblings[i] >= count)))
+            native_fail("invalid skeleton link");
+        desc->child = children[i] == NONE ? NULL : &descs[children[i]];
+        desc->next = siblings[i] == NONE ? NULL : &descs[siblings[i]];
+        float srt[9];
+        for (unsigned k = 0; k < 9; k++) srt[k] = read_float(&p, end);
+        desc->rotation = (Vec3) {srt[0], srt[1], srt[2]};
+        desc->scale = (Vec3) {srt[3], srt[4], srt[5]};
+        desc->position = (Vec3) {srt[6], srt[7], srt[8]};
+        if (!desc->scale.x || !desc->scale.y || !desc->scale.z)
+            native_fail("zero skeleton scale");
+        for (unsigned row = 0; row < 3; row++)
+            for (unsigned col = 0; col < 4; col++)
+                inverse_bind[i][row][col] = read_float(&p, end);
+        desc->mtx = has_bind ? inverse_bind[i] : NULL;
+    }
+    unsigned expected = 0;
+    if (siblings[0] != NONE) native_fail("multiple skeleton roots");
+    validate_tree(0, children, siblings, count, &expected);
+    if (expected != count) native_fail("unreachable skeleton joints");
+    *pp = p;
+}
+
+/* A loaded fighter's ftData root table, archive body, part animations,
+ * default costume and motion archive (prepare_wait.character_sections), for
+ * the selected fighter and for a sub-fighter. */
+static void parse_character_sections(const unsigned char** pp, const unsigned char* end,
+                                     HSD_Joint* descs, unsigned descs_count)
+{
+    const unsigned char* p = *pp;
+    if ((size_t) (end - p) < 8 + 12 + 24 * 4 ||
+        memcmp(p, "BTTPCD1\0", 8))
+        native_fail("invalid fighter table footer");
+    p += 8;
+    uint32_t fighter_root_offset = read_u32(&p, end);
+    uint32_t fighter_body_size = read_u32(&p, end);
+    uint32_t fighter_relocations = read_u32(&p, end);
+    uint32_t fighter_targets[24];
+    for (unsigned i = 0; i < 24; ++i)
+        fighter_targets[i] = read_u32(&p, end);
+    if (fighter_body_size > NATIVE_FIGHTER_ARCHIVE_MAX ||
+        (size_t) (end - p) < fighter_body_size)
+        native_fail("invalid fighter table body size");
+    /* The optional article model section follows the body; the
+     * article conversion in the character prepare reads it. */
+    uint32_t unrelocated_article_models = 0;
+    {
+        const uint8_t* q = p + fighter_body_size;
+        if ((size_t) (end - q) >= 12 && !memcmp(q, "BTTAUM1\0", 8)) {
+            q += 8;
+            unrelocated_article_models = read_u32(&q, end);
+            if (!unrelocated_article_models)
+                native_fail("empty unrelocated article model section");
+        }
+    }
+#ifdef NATIVE_SCENE_PROBE
+    if (scene_start_probe)
+        native_scene_article_models(unrelocated_article_models);
+#else
+    (void) unrelocated_article_models;
+#endif
+#ifdef NATIVE_SCENE_PROBE
+    if (scene_start_probe)
+        native_scene_character_prepare(p, fighter_body_size,
+                                       fighter_root_offset,
+                                       fighter_relocations,
+                                       fighter_targets);
+#endif
+    p += fighter_body_size;
+    if ((size_t) (end - p) >= 12 && !memcmp(p, "BTTAUM1\0", 8)) p += 12;
+    if ((size_t) (end - p) < 8 + 5 * 4 ||
+        memcmp(p, "BTTPAN1\0", 8))
+        native_fail("invalid fighter part-animation footer");
+    p += 8;
+    uint32_t part_anim_counts[5];
+    for (unsigned i = 0; i < 5; ++i)
+        part_anim_counts[i] = read_u32(&p, end);
+#ifdef NATIVE_SCENE_PROBE
+    if (scene_start_probe)
+        native_scene_part_anims_prepare(part_anim_counts);
+#endif
+    if ((size_t) (end - p) < 8 + 16 ||
+        memcmp(p, "BTTPCM1\0", 8))
+        native_fail("invalid fighter costume archive footer");
+    p += 8;
+    uint32_t costume_joint_root = read_u32(&p, end);
+    uint32_t costume_matanim_root = read_u32(&p, end);
+    uint32_t costume_body_size = read_u32(&p, end);
+    uint32_t costume_joint_count = read_u32(&p, end);
+    if (costume_joint_count != descs_count ||
+        costume_joint_count > MAX_JOINTS ||
+        (size_t) (end - p) < costume_joint_count * 4)
+        native_fail("invalid fighter costume joint count");
+    uint32_t costume_offsets[MAX_JOINTS];
+    for (unsigned i = 0; i < costume_joint_count; ++i)
+        costume_offsets[i] = read_u32(&p, end);
+    if (costume_body_size > 0x100000 ||
+        (size_t) (end - p) < costume_body_size)
+        native_fail("invalid fighter costume archive body size");
+#ifdef NATIVE_SCENE_PROBE
+    if (scene_start_probe)
+        native_scene_costume_prepare(p, costume_body_size,
+                                     costume_joint_root,
+                                     costume_matanim_root,
+                                     costume_offsets, descs,
+                                     costume_joint_count);
+#endif
+    p += costume_body_size;
+    if ((size_t) (end - p) < 12 ||
+        memcmp(p, "BTTMAJ1\0", 8))
+        native_fail("invalid fighter motion archive footer");
+    p += 8;
+    uint32_t motion_archive_size = read_u32(&p, end);
+    /* The largest shipped motion archive (PlZdAJ.dat) is 2182400 bytes. */
+    if (motion_archive_size > 0x240000 ||
+        (size_t) (end - p) < motion_archive_size)
+        native_fail("invalid fighter motion archive size");
+#ifdef NATIVE_SCENE_PROBE
+    if (scene_start_probe)
+        native_scene_motion_prepare(p, motion_archive_size);
+#endif
+    p += motion_archive_size;
+    *pp = p;
+}
 
 int main(int argc, char** argv)
 {
@@ -711,36 +855,7 @@ int main(int argc, char** argv)
         native_fail("unsupported skeleton count or animation tree mode");
     HSD_Joint* descs = HSD_MemAlloc(joint_count * sizeof(*descs));
     Mtx* inverse_bind = HSD_MemAlloc(joint_count * sizeof(Mtx));
-    unsigned children[MAX_JOINTS], siblings[MAX_JOINTS];
-    for (unsigned i = 0; i < joint_count; i++) {
-        HSD_Joint* desc = &descs[i];
-        desc->flags = read_u32(&p, end);
-        children[i] = read_u32(&p, end);
-        siblings[i] = read_u32(&p, end);
-        unsigned has_bind = read_u32(&p, end);
-        if (desc->flags & ~0x701d018fu || has_bind > 1)
-            native_fail("unsupported joint flags or bind matrix flag");
-        if ((children[i] != NONE && (children[i] <= i || children[i] >= joint_count)) ||
-            (siblings[i] != NONE && (siblings[i] <= i || siblings[i] >= joint_count)))
-            native_fail("invalid skeleton link");
-        desc->child = children[i] == NONE ? NULL : &descs[children[i]];
-        desc->next = siblings[i] == NONE ? NULL : &descs[siblings[i]];
-        float srt[9];
-        for (unsigned k = 0; k < 9; k++) srt[k] = read_float(&p, end);
-        desc->rotation = (Vec3) {srt[0], srt[1], srt[2]};
-        desc->scale = (Vec3) {srt[3], srt[4], srt[5]};
-        desc->position = (Vec3) {srt[6], srt[7], srt[8]};
-        if (!desc->scale.x || !desc->scale.y || !desc->scale.z)
-            native_fail("zero skeleton scale");
-        for (unsigned row = 0; row < 3; row++)
-            for (unsigned col = 0; col < 4; col++)
-                inverse_bind[i][row][col] = read_float(&p, end);
-        desc->mtx = has_bind ? inverse_bind[i] : NULL;
-    }
-    unsigned expected = 0;
-    if (siblings[0] != NONE) native_fail("multiple skeleton roots");
-    validate_tree(0, children, siblings, &expected);
-    if (expected != joint_count) native_fail("unreachable skeleton joints");
+    parse_joint_rows(&p, end, descs, inverse_bind, joint_count);
     enum { FIGHTER_FOOTER_SIZE = 8 + 12 + 0x184 };
     if(wait_package){
         if(motion_size>(size_t)(end-p) || (size_t)(end-p)-motion_size<FIGHTER_FOOTER_SIZE+12)
@@ -1274,98 +1389,24 @@ int main(int argc, char** argv)
                                                  part_to_joint, 0x36);
 #endif
                 p += body_size;
-                if ((size_t) (extension_end - p) < 8 + 12 + 24 * 4 ||
-                    memcmp(p, "BTTPCD1\0", 8))
-                    native_fail("invalid fighter table footer");
-                p += 8;
-                uint32_t fighter_root_offset = read_u32(&p, extension_end);
-                uint32_t fighter_body_size = read_u32(&p, extension_end);
-                uint32_t fighter_relocations = read_u32(&p, extension_end);
-                uint32_t fighter_targets[24];
-                for (unsigned i = 0; i < 24; ++i)
-                    fighter_targets[i] = read_u32(&p, extension_end);
-                if (fighter_body_size > NATIVE_FIGHTER_ARCHIVE_MAX ||
-                    (size_t) (extension_end - p) < fighter_body_size)
-                    native_fail("invalid fighter table body size");
-                /* The optional article model section follows the body; the
-                 * article conversion in the character prepare reads it. */
-                uint32_t unrelocated_article_models = 0;
-                {
-                    const uint8_t* q = p + fighter_body_size;
-                    if ((size_t) (extension_end - q) >= 12 && !memcmp(q, "BTTAUM1\0", 8)) {
-                        q += 8;
-                        unrelocated_article_models = read_u32(&q, extension_end);
-                        if (!unrelocated_article_models)
-                            native_fail("empty unrelocated article model section");
-                    }
+                parse_character_sections(&p, extension_end, descs, joint_count);
+                if ((size_t) (extension_end - p) >= 8 && !memcmp(p, "BTTSFT1\0", 8)) {
+                    p += 8;
+                    unsigned sub_kind = read_u32(&p, extension_end);
+                    unsigned sub_joint_count = read_u32(&p, extension_end);
+                    if (!sub_joint_count || sub_joint_count > MAX_JOINTS)
+                        native_fail("invalid sub-fighter skeleton count");
+                    HSD_Joint* sub_descs = HSD_MemAlloc(sub_joint_count * sizeof(*sub_descs));
+                    Mtx* sub_inverse_bind = HSD_MemAlloc(sub_joint_count * sizeof(Mtx));
+                    parse_joint_rows(&p, extension_end, sub_descs, sub_inverse_bind, sub_joint_count);
+#ifdef NATIVE_SCENE_PROBE
+                    if (scene_start_probe) native_scene_sub_fighter_begin(sub_kind);
+#endif
+                    parse_character_sections(&p, extension_end, sub_descs, sub_joint_count);
+#ifdef NATIVE_SCENE_PROBE
+                    if (scene_start_probe) native_scene_sub_fighter_end();
+#endif
                 }
-#ifdef NATIVE_SCENE_PROBE
-                if (scene_start_probe)
-                    native_scene_article_models(unrelocated_article_models);
-#else
-                (void) unrelocated_article_models;
-#endif
-#ifdef NATIVE_SCENE_PROBE
-                if (scene_start_probe)
-                    native_scene_character_prepare(p, fighter_body_size,
-                                                   fighter_root_offset,
-                                                   fighter_relocations,
-                                                   fighter_targets);
-#endif
-                p += fighter_body_size;
-                if ((size_t) (extension_end - p) >= 12 && !memcmp(p, "BTTAUM1\0", 8)) p += 12;
-                if ((size_t) (extension_end - p) < 8 + 5 * 4 ||
-                    memcmp(p, "BTTPAN1\0", 8))
-                    native_fail("invalid fighter part-animation footer");
-                p += 8;
-                uint32_t part_anim_counts[5];
-                for (unsigned i = 0; i < 5; ++i)
-                    part_anim_counts[i] = read_u32(&p, extension_end);
-#ifdef NATIVE_SCENE_PROBE
-                if (scene_start_probe)
-                    native_scene_part_anims_prepare(part_anim_counts);
-#endif
-                if ((size_t) (extension_end - p) < 8 + 16 ||
-                    memcmp(p, "BTTPCM1\0", 8))
-                    native_fail("invalid fighter costume archive footer");
-                p += 8;
-                uint32_t costume_joint_root = read_u32(&p, extension_end);
-                uint32_t costume_matanim_root = read_u32(&p, extension_end);
-                uint32_t costume_body_size = read_u32(&p, extension_end);
-                uint32_t costume_joint_count = read_u32(&p, extension_end);
-                if (costume_joint_count != joint_count ||
-                    costume_joint_count > MAX_JOINTS ||
-                    (size_t) (extension_end - p) < costume_joint_count * 4)
-                    native_fail("invalid fighter costume joint count");
-                uint32_t costume_offsets[MAX_JOINTS];
-                for (unsigned i = 0; i < costume_joint_count; ++i)
-                    costume_offsets[i] = read_u32(&p, extension_end);
-                if (costume_body_size > 0x100000 ||
-                    (size_t) (extension_end - p) < costume_body_size)
-                    native_fail("invalid fighter costume archive body size");
-#ifdef NATIVE_SCENE_PROBE
-                if (scene_start_probe)
-                    native_scene_costume_prepare(p, costume_body_size,
-                                                 costume_joint_root,
-                                                 costume_matanim_root,
-                                                 costume_offsets, descs,
-                                                 costume_joint_count);
-#endif
-                p += costume_body_size;
-                if ((size_t) (extension_end - p) < 12 ||
-                    memcmp(p, "BTTMAJ1\0", 8))
-                    native_fail("invalid fighter motion archive footer");
-                p += 8;
-                uint32_t motion_archive_size = read_u32(&p, extension_end);
-                /* The largest shipped motion archive (PlZdAJ.dat) is 2182400 bytes. */
-                if (motion_archive_size > 0x240000 ||
-                    (size_t) (extension_end - p) != motion_archive_size)
-                    native_fail("invalid fighter motion archive size");
-#ifdef NATIVE_SCENE_PROBE
-                if (scene_start_probe)
-                    native_scene_motion_prepare(p, motion_archive_size);
-#endif
-                p += motion_archive_size;
             } else if (scene_start_probe) {
                 native_fail("scene startup requires PlCo common table");
             }

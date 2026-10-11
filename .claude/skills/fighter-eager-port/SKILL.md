@@ -78,7 +78,10 @@ A fighter is done when:
 - **Forms, partners and copied moves.** Zelda/Sheik transformation, Popo's
   partner Nana, and Kirby's copy abilities (whose units the preflight lists as his
   own) reach beyond one fighter's solo play. Agree with the user what the course
-  can actually reach before porting any of these paths.
+  can actually reach before porting any of these paths. Transformation is
+  excluded (a run keeps one fighter), but the other form is still created asleep
+  beside the selected one and its spawn draws shared RNG, so it is a sub-fighter
+  (`references/hazards.md` §15).
 
 ## Workflow
 
@@ -111,6 +114,9 @@ The profile key is the random-CSS key (`pikachu`, `dr-mario`,
 - **Known blockers** the project already tracks: special-attribute structs that
   are not word-typed, and partner or form kinds. Texture callbacks
   (`ftData_UnkCallbackPairs0`) are listed for extraction.
+- **Sub-fighter:** the second kind the selection's `ftMapping_list` row creates
+  beside this fighter (Zelda's Sheik), and whether `definitions.SUB_FIGHTERS`
+  registers it.
 - **Kind hooks** from every `ftdata.c` per-kind table.
 - **Asset differences:** ftData root slots that are null where registered
   fighters have data, the Wait choices and the visibility groups. Each difference
@@ -222,7 +228,10 @@ and run:
 It drives every special, attack, aerial, shield option and fall from a cold
 course start and reports each native stop. Fix every one before the first
 reference, in shared code where possible, then run it for every registered
-fighter: a shared fix often clears another fighter's unreached move.
+fighter: a shared fix often clears another fighter's unreached move. A branch
+into an excluded path (Zelda's down special) must stop at its explicit trap;
+list it in `EXPECTED_TRAPS`. Original debug-console reports (`OSReport`) are
+printed with the branch, not counted as errors.
 
 A state no branch reaches is not necessarily a port bug. Read its entry
 condition and check it against the course first: Ness's Yo-Yo charge needs

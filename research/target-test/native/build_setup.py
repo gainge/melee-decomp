@@ -3,7 +3,7 @@ import json
 from pathlib import Path
 import re
 
-from definitions import FIGHTERS, COURSES, setup_for
+from definitions import FIGHTERS, COURSES, LOADED_FIGHTERS, setup_for
 
 ROOT = Path(__file__).resolve().parents[3]
 
@@ -57,7 +57,7 @@ def generate_setup(out):
                     + '\n'.join(rows) + '\n};\n')
     with path.open('a') as stream:
         stream.write('static const NativeFighterAssets native_fighter_asset_rows[] = {\n')
-        for fighter in FIGHTERS.values():
+        for fighter in LOADED_FIGHTERS.values():
             strings = [f'Pl{fighter.code}.dat', 'ftData'+fighter.symbol,
                        f'Pl{fighter.code}AJ.dat', *costume_strings(fighter)]
             stream.write(' {'+str(fighter.kind)+','+','.join(
@@ -69,8 +69,8 @@ def generate_setup(out):
 
 
 # Per-kind ftdata.c tables the compiled fighter code reads as data. Only the
-# registered fighters' original entries are carried; ftdata.c itself (which
-# names every fighter's callbacks) is not compiled.
+# loaded fighters' original entries (definitions.LOADED_FIGHTERS) are carried;
+# ftdata.c itself (which names every fighter's callbacks) is not compiled.
 # Grouped by the executables that link them: every executable, all but the
 # Wait component, and the scene/course executable only.
 FIGHTER_TABLES = {
@@ -98,7 +98,7 @@ def generate_fighter_tables(out, root, group='fighter_tables'):
     for table in FIGHTER_TABLES[group]:
         entries = []
         kind, parameters = TABLE_TYPES.get(table, ('HSD_GObjEvent', 'HSD_GObj*'))
-        for fighter in FIGHTERS.values():
+        for fighter in LOADED_FIGHTERS.values():
             name = _original_row(text, f'{kind} {table}[Ft_Kind_Max] = {{', fighter.kind, True)
             if name != 'NULL':
                 lines.append(f'void {name}({parameters});')
@@ -119,7 +119,7 @@ def _callback_pairs(text):
     rows = re.findall(r'\{\s*(\w+),\s*(\w+)\s*\}', body)
     lines = ['struct ftData_UnkCallbackPairs0_t { HSD_GObjEvent x0; void (*x4)(HSD_GObj*, int, float); }']
     entries = []
-    for fighter in FIGHTERS.values():
+    for fighter in LOADED_FIGHTERS.values():
         pair = rows[fighter.kind] if fighter.kind < len(rows) else ('NULL', 'NULL')
         if pair != ('NULL', 'NULL'):
             lines.append(f'void {pair[0]}(HSD_GObj*); void {pair[1]}(HSD_GObj*, int, float);')
@@ -186,7 +186,7 @@ def _fighter_runtime(text):
         lines.append(f'const uint16_t native_{block}_attribute_floats[] = {{ ' + ', '.join(map(str, offsets)) + ' };')
         lines.append(f'const unsigned native_{block}_attribute_float_count = {len(offsets)};')
     for profile, runtime in FIGHTER_RUNTIME.items():
-        kind = FIGHTERS[profile].kind
+        kind = LOADED_FIGHTERS[profile].kind
         # Profile keys are hyphenated (dr-mario); C identifiers are not.
         name = profile.replace('-', '_')
         struct, _ = attribute_layout.special_struct(kind)
@@ -234,12 +234,13 @@ def _fighter_runtime(text):
     for table, entries in rows.items():
         lines.append(f'HSD_GObjEvent {table}[Ft_Kind_Max] = {{ ' + ', '.join(entries) + ' };')
     lines.append('HSD_GObjEvent ftKindCalcIndiviParamTable[Ft_Kind_Max] = { ' + ', '.join(
-        f'[{FIGHTERS[name].kind}] = native_calc_indivi_param' for name in FIGHTER_RUNTIME) + ' };')
+        f'[{LOADED_FIGHTERS[name].kind}] = native_calc_indivi_param' for name in FIGHTER_RUNTIME) + ' };')
     lines.append('const NativeFighter* const native_fighters[Ft_Kind_Max] = { ' + ', '.join(fighters) + ' };')
-    lines += ['const NativeFighter* native_fighter(void){',
-              '    const NativeFighter* fighter = native_setup.fighter < Ft_Kind_Max ? native_fighters[native_setup.fighter] : NULL;',
+    lines += ['const NativeFighter* native_fighter_kind(unsigned kind){',
+              '    const NativeFighter* fighter = kind < Ft_Kind_Max ? native_fighters[kind] : NULL;',
               '    if (!fighter) native_fail("unregistered fighter runtime data");',
               '    return fighter;', '}',
+              'const NativeFighter* native_fighter(void){ return native_fighter_kind(native_setup.fighter); }',
               'const NativeArticle* native_article_for_item(int item_kind){',
               '    for (unsigned k = 0; k < Ft_Kind_Max; ++k)',
               '        for (unsigned i = 0; native_fighters[k] && i < native_fighters[k]->article_count; ++i)',

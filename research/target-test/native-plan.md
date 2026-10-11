@@ -63,14 +63,22 @@ The MVP is **unpaused human fighter gameplay and game physics**.
   articles are never ported. The states are `excluded_by_decision` in
   `coverage/state-reachability.json`, so a reference that reaches one fails the
   frontier.
+- **A run keeps one fighter.** Zelda/Sheik transformation is excluded: a run is
+  Zelda from the CSS, or Sheik selected by holding A at stage load. The down
+  special's input check stays original and its entries
+  (`ftZd_SpecialLw_Enter`, `ftZd_SpecialAirLw_Enter`) are explicit traps; the
+  transformation states are `excluded_by_decision`. The other form is still core
+  as a sleeping sub-fighter: `Player_80031AD0` creates it beside the selected one,
+  and its spawn draws shared RNG (`definitions.SUB_FIGHTERS`).
 - **Dependency boundary:** retain auxiliary computations only when they affect
   supported gameplay state, timing or shared RNG, implementing only the behavior
   required by supported fighter and physics paths. Engine dependencies must not
   expand the scope; excluded features must not become milestones or acceptance
   criteria.
 
-Scope was authorized 2026-09-27 and refined 2026-10-01 (HUD) and 2026-10-10 (taunts,
-d-pad input, single-run boundary, course flippers).
+Scope was authorized 2026-09-27 and refined 2026-10-01 (HUD), 2026-10-10 (taunts,
+d-pad input, single-run boundary, course flippers) and 2026-10-11 (Zelda/Sheik
+transformation).
 
 ### HUD boundary
 
@@ -190,6 +198,7 @@ As of 2026-10-11 (current floors are always in
 | `ice-climbers/ice-climbers20_30.dtm` | Ice Climbers (Popo alone) | All 1343 ticks, through course completion | — |
 | `kirby/kirby17_70.dtm` | Kirby | All 1187 ticks, through course completion | — |
 | `samus/samus19_20.dtm` | Samus | All 1277 ticks, through course completion | — |
+| `zelda/zelda28_72.dtm` | Zelda | All 1848 ticks, through course completion | — |
 
 Foundation in place:
 
@@ -197,15 +206,15 @@ Foundation in place:
   per-tick facing, ground/air, percent, hitlag, jump and fast-fall fields),
   streaming first-divergence comparison and targeted diagnostics.
 - Shared fighter/course backend with kind dispatch through the original `ftdata.c`
-  tables; Pichu, Mario, Pikachu, Dr. Mario, Fox, Falco, Luigi, Bowser, Peach, Yoshi, Donkey Kong, Captain Falcon, Ganondorf, Ness, Ice Climbers (Popo alone), Kirby and
-  Samus registered. Course flippers and the general items Peach can pull convert from
+  tables; Pichu, Mario, Pikachu, Dr. Mario, Fox, Falco, Luigi, Bowser, Peach, Yoshi, Donkey Kong, Captain Falcon, Ganondorf, Ness, Ice Climbers (Popo alone), Kirby,
+  Samus and Zelda registered, with Sheik loaded as Zelda's sleeping sub-fighter. Course flippers and the general items Peach can pull convert from
   ItCo.dat's common item table with the generic article converter and run their whole
   item units; the Ice Climbers' breakable blocks are stage-object items
   (`definitions.STAGE_ITEMS`) on ItCo.dat's character-range Article.
 - Whole-unit compilation of the command interpreter, map and fighter collision,
   common fighter engine code, every common action unit in Pichu's motion table, the
   player, vector, collision-library, crowd, joint-helper and item-accessor units, and
-  the Pikachu/Pichu, Mario, Fox/Falco, Luigi, Bowser, Peach, Yoshi, Donkey Kong, Captain Falcon/Ganondorf, Ness, Popo, Kirby and Samus specials
+  the Pikachu/Pichu, Mario, Fox/Falco, Luigi, Bowser, Peach, Yoshi, Donkey Kong, Captain Falcon/Ganondorf, Ness, Popo, Kirby, Samus and Zelda specials
   (with Ness's bat and Yo-Yo smashes and the shared ItemLink chain helpers), the
   stage animation and shared item-helper units (`granime.c`, `itzako.c`), with
   generic action-script, colour-script and effect decoding validated across all 33
@@ -590,7 +599,28 @@ preserve the bounded acceptance evidence of the foundation work.
    full and fire on the ground and in the air, grounded missiles, Screw Attack,
    a grounded Bomb, tilts, smashes, the other aerials, shield, grab, rolls,
    ledge, a death).
-   Next: the remaining clone pairs (Link/Young Link, Marth/Roy).
+   Zelda runs her whole moveset natively except the excluded transformation
+   (smoke: Nayru's Love, Din's Fire steered on the ground and in the air, and
+   Farore's Wind in each direction). Her port broke these assumptions:
+   - choosing Zelda creates Sheik asleep beside her (`ftMapping_list`,
+     `Player_80031AD0`), and Sheik's spawn draws shared RNG. The startup package
+     carries a sub-fighter section, and the scene keeps each fighter's decoded
+     assets and spawn progress in its own `struct scene_fighter`;
+   - an item command whose length depends on a sub-opcode (the sound command,
+     opcode 16) got no host opcode field, so a script ended at it: Din's Fire's
+     explosion never created its hitbox;
+   - her course has zero-length collision lines, which the original
+     `mpLibLoad` prunes;
+   - original debug-console reports (`OSReport`, a gfx id with no effect case
+     in her forward tilt) are tagged console output, not native errors.
+   The recording matches through course completion and reaches 30 states,
+   including grounded Din's Fire breaking targets with its explosion, the aerial
+   Farore's Wind, the neutral, forward, back and up aerials, an air dodge, a
+   platform drop and a ceiling bump. Record the unreached moveset (Nayru's Love,
+   aerial Din's Fire, grounded and angled Farore's Wind, tilts, smashes, the down
+   aerial, shield, grab, rolls, ledge, a death).
+   Next: Sheik (selected by holding A at stage load, with Zelda asleep beside
+   her), then the remaining clone pairs (Link/Young Link, Marth/Roy).
 4. **Bit-field union audit.** Find every union that pairs an integer with bit-field
    views where the integer comes from source constants, archive data or another
    type's bytes, and list each in `build_host_headers.HEADERS`.
@@ -601,9 +631,8 @@ preserve the bounded acceptance evidence of the foundation work.
    (the skeleton diagnostic records their outputs for any joint); replace the remaining SDK
    C alternatives (`PSMTXRotAxisRad`, `PSVECCrossProduct`, `PSVECDotProduct`) with emulations
    of their paired-single originals; model `PSVECMag`. The allowlist only shrinks.
-7. **Known per-fighter blockers.** Link, Young Link, Samus and Jigglypuff
+7. **Known per-fighter blockers.** Link, Young Link and Jigglypuff
    special-attribute structs contain host pointers and Sandbag's is undefined;
-   Zelda/Sheik transform;
    element-triggered states
    are disposed per fighter only after auditing its attacks and course
    ([fighter reference](fighters.md)). The fighter preflight

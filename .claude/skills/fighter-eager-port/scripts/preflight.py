@@ -30,7 +30,7 @@ def repo_root():
 ROOT = repo_root()
 NATIVE = ROOT / 'research/target-test/native'
 sys.path[:0] = [str(NATIVE), str(ROOT / 'research/target-test/scripts')]
-from definitions import COURSES, FIGHTERS, FIGHTER_RUNTIME  # noqa: E402
+from definitions import COURSES, FIGHTERS, FIGHTER_RUNTIME, LOADED_FIGHTERS, SUB_FIGHTERS  # noqa: E402
 import attribute_layout  # noqa: E402
 import build_host_headers  # noqa: E402
 import whole_units  # noqa: E402
@@ -134,7 +134,7 @@ def registered_sources():
         paths += [path for path, _ in runtime.extractions]
         paths += [path for path, _ in runtime.init_helpers]
         paths += [a.item_source for a in runtime.articles if a.item_source]
-        paths.append(FIGHTERS[name].source)
+        paths.append(LOADED_FIGHTERS[name].source)
         for path in paths:
             owners.setdefault(path, set()).add(name)
     return {path: sorted(names) for path, names in owners.items()}
@@ -150,7 +150,7 @@ def effect_bank(ftdata, efasync, kind):
     rows = re.findall(r'\{\s*(\w+),\s*(\w+),\s*NULL\s*\}',
                       efasync[efasync.index('efAsync_DatEntries[51] = {'):])
     archive, table = rows[bank]
-    users = [FIGHTERS[name].name for name, runtime in FIGHTER_RUNTIME.items()
+    users = [LOADED_FIGHTERS[name].name for name, runtime in FIGHTER_RUNTIME.items()
              if runtime.effect_bank == bank]
     return dict(bank=bank, archive=strings.get(archive), table=strings.get(table),
                 registered_users=users)
@@ -555,7 +555,24 @@ def mv_hazards(units):
     return findings
 
 
-def known_blockers(kind, kind_name, tables, defs, own_dir):
+def sub_fighter(ckind):
+    """The second kind Player_80031AD0 creates for this selection (player.c
+    ftMapping_list), with whether a definitions.SUB_FIGHTERS row loads it."""
+    text = (SRC / 'melee/pl/player.c').read_text()
+    body = text[text.index('ftMapping ftMapping_list[ChKind_Max] = {'):]
+    rows = re.findall(r'\{\s*(\w+),\s*(\w+)(?:,\s*(\w+))?\s*\}', body[:body.index('};')])
+    _, extra, transformation = rows[ckind]
+    if extra == '0xFF':
+        return None
+    kinds = (SRC / 'melee/ft/forward.h').read_text()
+    kinds = kinds[kinds.index('typedef enum FighterKind {'):]
+    names = re.findall(r'^\s*/\*[^*]*\*/\s*(Ft_Kind_\w+),', kinds[:kinds.index('}')], flags=re.M)
+    kind = names.index(extra)
+    return dict(kind_name=extra, kind=kind, has_transformation=transformation == 'true',
+                registered=[name for name, d in SUB_FIGHTERS.items() if d.kind == kind])
+
+
+def known_blockers(kind, kind_name, tables, defs, own_dir, sub=None):
     """Blockers the project already tracks (native-plan.md roadmap, fighter-extension.md)."""
     blockers = []
     try:
@@ -563,8 +580,14 @@ def known_blockers(kind, kind_name, tables, defs, own_dir):
     except Exception as error:  # attribute_layout raises its own NotWordTyped/ValueError
         blockers.append(f'special attributes are not word-typed ({type(error).__name__}: {error}); '
                         'the struct needs a word-typed definition before registration')
+    if sub and not sub['registered']:
+        role = 'asleep' if sub['has_transformation'] else 'as an active partner'
+        blockers.append(f'{sub["kind_name"]} is created {role} beside this fighter (Player_80031AD0) and '
+                        'its spawn draws shared RNG: register it in definitions.SUB_FIGHTERS and name it as '
+                        "this fighter's FighterRuntime.sub_fighter (references/hazards.md: sub-fighters)")
     for partner in PARTNER_KINDS.get(kind_name, ()):
-        blockers.append(f'{partner} runs with or replaces this fighter (fighters.md: forms and partners)')
+        if not sub or partner != sub['kind_name']:
+            blockers.append(f'{partner} runs with or replaces this fighter (fighters.md: forms and partners)')
     return blockers
 
 
@@ -669,6 +692,9 @@ def main():
                                 onload['function']) if onload.get('source') else ''
     article_units, article_calls = article_item_calls(onload_body, defs)
     owners = registered_sources()
+    # Target Test can rewrite the CSS selection before setup (gm_801B6428 makes
+    # the Ice Climbers solo Popo); a registered definition records the result.
+    selection = FIGHTERS[args.fighter].selection if args.fighter in FIGHTERS else profile['ckind']
     units = sorted(set(own_units) | set(family_units))
     unit_report = [dict(unit=u, role='own' if u in own_units else 'family/dispatched',
                         registered_by=owners.get(u, [])) for u in units]
@@ -688,7 +714,8 @@ def main():
         used_by_other_fighters=used_by,
         article_item_units=article_units,
         article_cross_unit_calls=article_calls,
-        known_blockers=known_blockers(kind, kind_name, tables, defs, own_dir),
+        sub_fighter=sub_fighter(selection),
+        known_blockers=known_blockers(kind, kind_name, tables, defs, own_dir, sub_fighter(selection)),
         reserved_parts=reserved_parts(kind),
         kind_hooks=hooks,
         null_kind_tables=sorted(t for t, e in tables.items() if e == 'NULL'),
@@ -749,6 +776,11 @@ def main():
         print('used by other fighters\' units:')
         for unit, names in used_by.items():
             print(f"  {unit}: {', '.join(names[:6])}{' ...' if len(names) > 6 else ''}")
+    sub = report['sub_fighter']
+    if sub:
+        print(f"sub-fighter: {sub['kind_name']} (kind {sub['kind']}) created "
+              f"{'asleep' if sub['has_transformation'] else 'as a partner'} beside this fighter, "
+              f"{'registered as ' + ', '.join(sub['registered']) if sub['registered'] else 'not registered'}")
     for blocker in report['known_blockers']:
         print(f"known blocker: {blocker}")
     if report.get('reserved_parts'):

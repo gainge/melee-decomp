@@ -24,6 +24,7 @@ typedef struct {
 #define NATIVE_COSTUME_NO_MATANIM 0xffffffffu
 
 const NativeFighterAssets* native_fighter_assets(void);
+const NativeFighterAssets* native_fighter_assets_kind(unsigned kind);
 const NativeCourseAssets* native_course_assets(void);
 
 #endif

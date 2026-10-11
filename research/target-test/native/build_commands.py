@@ -212,7 +212,10 @@ def item_layout(root=ROOT):
         width = max([words] + [w + 1 for w, _ in reads] + [w + 1 for w, _, _ in raws] + [1])
         table[op] = {'length': width, 'handler': common[op] if op < 10 else handlers[op - 10],
                      'reads': sorted(set(reads)), 'raws': sorted(set(raws))}
-    entries, pointers, raws = [], [], []
+    # Every command's first word carries its opcode, which it_802799E4
+    # dispatches on; the data-dependent handlers read the rest of their
+    # words raw.
+    entries, pointers, raws = [(op, 0, 'unk0', 'opcode') for op in ITEM_DATA_DEPENDENT], [], []
     for op, row in table.items():
         entries.append((op, 0, 'unk0', 'opcode'))
         for word, member in row['reads']:

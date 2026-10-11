@@ -4,13 +4,13 @@
  "accept_ambiguous": true,
  "rule_check": {
   "ambiguous": 173,
-  "sites": 1385,
+  "sites": 1403,
   "two_product": 477,
   "two_product_ambiguous": 173,
   "two_product_unmatched": 119,
   "two_product_verified": 185,
   "unmatched": 162,
-  "verified": 1050
+  "verified": 1068
  },
  "rule_contradictions": [],
  "functions": [
@@ -145,6 +145,12 @@
   "src/melee/ft/kinds/ftYoshi/ftyoshispecials.c:ftYs_SpecialS_SpawnWallBounceEffect",
   "src/melee/ft/kinds/ftYoshi/ftyoshispecials.c:ftYs_SpecialS_UpdateLoop1Rotation",
   "src/melee/ft/kinds/ftYoshi/ftyoshispecials.c:ftYs_SpecialS_UpdateLoop1Rotation2",
+  "src/melee/ft/kinds/ftZelda/ftzeldaspecialhi.c:ftZd_SpecialHi_8013A058",
+  "src/melee/ft/kinds/ftZelda/ftzeldaspecialhi.c:ftZd_SpecialHi_8013A244",
+  "src/melee/ft/kinds/ftZelda/ftzeldaspecials.c:ftZd_SpecialAirSLoop_Anim",
+  "src/melee/ft/kinds/ftZelda/ftzeldaspecials.c:ftZd_SpecialAirSStart_Anim",
+  "src/melee/ft/kinds/ftZelda/ftzeldaspecials.c:ftZd_SpecialSLoop_Anim",
+  "src/melee/ft/kinds/ftZelda/ftzeldaspecials.c:ftZd_SpecialSStart_Anim",
   "src/melee/gr/grzakogenerator.c:grZakoGenerator_801CA43C_inline",
   "src/melee/if/ifstatus.c:ifStatus_PercentOnDeathAnimationThink",
   "src/melee/it/it_26B1.c:it_8026B1D4",
@@ -214,6 +220,10 @@
   "src/melee/it/kinds/itsword.c:it_80284E30",
   "src/melee/it/kinds/ityoshiegglay.c:it_27CF_Logic114_DmgReceived",
   "src/melee/it/kinds/ityoshistar.c:itYoshistar_UnkMotion0_Phys",
+  "src/melee/it/kinds/itzeldadinfire.c:itZeldadinfire_UnkMotion0_Anim",
+  "src/melee/it/kinds/itzeldadinfire.c:itZeldadinfire_UnkMotion0_Phys",
+  "src/melee/it/kinds/itzeldadinfire.c:itZeldadinfire_UnkMotion1_Anim",
+  "src/melee/it/kinds/itzeldadinfireexplode.c:itZeldadinfireexplode_UnkMotion0_Anim",
   "src/melee/lb/lb_00B0.c:lb_8000C490",
   "src/melee/lb/lb_00B0.c:lb_8000C868",
   "src/melee/lb/lb_00F9.c:lb_8000FD48",
@@ -684,6 +694,24 @@
   "src/melee/ft/kinds/ftYoshi/ftyoshispecials.c:ftYs_SpecialS_UpdateLoop1Rotation2": [
    "74e5f2b410eb6f44"
   ],
+  "src/melee/ft/kinds/ftZelda/ftzeldaspecialhi.c:ftZd_SpecialHi_8013A058": [
+   "cc443b10d51fc569"
+  ],
+  "src/melee/ft/kinds/ftZelda/ftzeldaspecialhi.c:ftZd_SpecialHi_8013A244": [
+   "47cb2c9b07db5e5d"
+  ],
+  "src/melee/ft/kinds/ftZelda/ftzeldaspecials.c:ftZd_SpecialAirSLoop_Anim": [
+   "a66577beabd3a3c5"
+  ],
+  "src/melee/ft/kinds/ftZelda/ftzeldaspecials.c:ftZd_SpecialAirSStart_Anim": [
+   "a88c74c5761d4537"
+  ],
+  "src/melee/ft/kinds/ftZelda/ftzeldaspecials.c:ftZd_SpecialSLoop_Anim": [
+   "77998635b0a65495"
+  ],
+  "src/melee/ft/kinds/ftZelda/ftzeldaspecials.c:ftZd_SpecialSStart_Anim": [
+   "a20eb7e94e186622"
+  ],
   "src/melee/gr/grzakogenerator.c:grZakoGenerator_801CA43C_inline": [
    "4ebc05b0db072069"
   ],
@@ -890,6 +918,18 @@
   ],
   "src/melee/it/kinds/ityoshistar.c:itYoshistar_UnkMotion0_Phys": [
    "9fb78a4d7a5df702"
+  ],
+  "src/melee/it/kinds/itzeldadinfire.c:itZeldadinfire_UnkMotion0_Anim": [
+   "39059cde701eab63"
+  ],
+  "src/melee/it/kinds/itzeldadinfire.c:itZeldadinfire_UnkMotion0_Phys": [
+   "838cf638fe4569dc"
+  ],
+  "src/melee/it/kinds/itzeldadinfire.c:itZeldadinfire_UnkMotion1_Anim": [
+   "747b98fec654271e"
+  ],
+  "src/melee/it/kinds/itzeldadinfireexplode.c:itZeldadinfireexplode_UnkMotion0_Anim": [
+   "29abf9bb1e74d41a"
   ],
   "src/melee/lb/lb_00B0.c:lb_8000C490": [
    "ea54d64f7a8b7fef"
@@ -2786,6 +2826,78 @@
    "verified_sites": 3,
    "status": "verified"
   },
+  "src/melee/ft/kinds/ftZelda/ftzeldaspecialhi.c:ftZd_SpecialHi_8013A058": {
+   "sites": 4,
+   "instructions": 4,
+   "two_product": 0,
+   "ambiguous": 0,
+   "discriminated": 0,
+   "contradicted": 0,
+   "unmatched": 0,
+   "rule_inferred_sites": [],
+   "verified_sites": 4,
+   "status": "verified"
+  },
+  "src/melee/ft/kinds/ftZelda/ftzeldaspecialhi.c:ftZd_SpecialHi_8013A244": {
+   "sites": 5,
+   "instructions": 5,
+   "two_product": 0,
+   "ambiguous": 0,
+   "discriminated": 0,
+   "contradicted": 0,
+   "unmatched": 0,
+   "rule_inferred_sites": [],
+   "verified_sites": 5,
+   "status": "verified"
+  },
+  "src/melee/ft/kinds/ftZelda/ftzeldaspecials.c:ftZd_SpecialAirSLoop_Anim": {
+   "sites": 1,
+   "instructions": 1,
+   "two_product": 0,
+   "ambiguous": 0,
+   "discriminated": 0,
+   "contradicted": 0,
+   "unmatched": 0,
+   "rule_inferred_sites": [],
+   "verified_sites": 1,
+   "status": "verified"
+  },
+  "src/melee/ft/kinds/ftZelda/ftzeldaspecials.c:ftZd_SpecialAirSStart_Anim": {
+   "sites": 1,
+   "instructions": 1,
+   "two_product": 0,
+   "ambiguous": 0,
+   "discriminated": 0,
+   "contradicted": 0,
+   "unmatched": 0,
+   "rule_inferred_sites": [],
+   "verified_sites": 1,
+   "status": "verified"
+  },
+  "src/melee/ft/kinds/ftZelda/ftzeldaspecials.c:ftZd_SpecialSLoop_Anim": {
+   "sites": 1,
+   "instructions": 1,
+   "two_product": 0,
+   "ambiguous": 0,
+   "discriminated": 0,
+   "contradicted": 0,
+   "unmatched": 0,
+   "rule_inferred_sites": [],
+   "verified_sites": 1,
+   "status": "verified"
+  },
+  "src/melee/ft/kinds/ftZelda/ftzeldaspecials.c:ftZd_SpecialSStart_Anim": {
+   "sites": 1,
+   "instructions": 1,
+   "two_product": 0,
+   "ambiguous": 0,
+   "discriminated": 0,
+   "contradicted": 0,
+   "unmatched": 0,
+   "rule_inferred_sites": [],
+   "verified_sites": 1,
+   "status": "verified"
+  },
   "src/melee/gr/grzakogenerator.c:grZakoGenerator_801CA43C": {
    "sites": 4,
    "instructions": 4,
@@ -3758,6 +3870,54 @@
    "unmatched": 0,
    "rule_inferred_sites": [],
    "verified_sites": 1,
+   "status": "verified"
+  },
+  "src/melee/it/kinds/itzeldadinfire.c:itZeldadinfire_UnkMotion0_Anim": {
+   "sites": 1,
+   "instructions": 1,
+   "two_product": 0,
+   "ambiguous": 0,
+   "discriminated": 0,
+   "contradicted": 0,
+   "unmatched": 0,
+   "rule_inferred_sites": [],
+   "verified_sites": 1,
+   "status": "verified"
+  },
+  "src/melee/it/kinds/itzeldadinfire.c:itZeldadinfire_UnkMotion0_Phys": {
+   "sites": 1,
+   "instructions": 1,
+   "two_product": 0,
+   "ambiguous": 0,
+   "discriminated": 0,
+   "contradicted": 0,
+   "unmatched": 0,
+   "rule_inferred_sites": [],
+   "verified_sites": 1,
+   "status": "verified"
+  },
+  "src/melee/it/kinds/itzeldadinfire.c:itZeldadinfire_UnkMotion1_Anim": {
+   "sites": 1,
+   "instructions": 1,
+   "two_product": 0,
+   "ambiguous": 0,
+   "discriminated": 0,
+   "contradicted": 0,
+   "unmatched": 0,
+   "rule_inferred_sites": [],
+   "verified_sites": 1,
+   "status": "verified"
+  },
+  "src/melee/it/kinds/itzeldadinfireexplode.c:itZeldadinfireexplode_UnkMotion0_Anim": {
+   "sites": 2,
+   "instructions": 2,
+   "two_product": 0,
+   "ambiguous": 0,
+   "discriminated": 0,
+   "contradicted": 0,
+   "unmatched": 0,
+   "rule_inferred_sites": [],
+   "verified_sites": 2,
    "status": "verified"
   },
   "src/melee/lb/lb_00B0.c:lb_8000C490": {

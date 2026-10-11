@@ -80,7 +80,26 @@ FIGHTERS = {
     'samus': FighterDefinition('samus', 16, 13, 'Ss', 'Samus', ('Nr',),
         'src/melee/ft/kinds/ftSamus/ftsamus.c', 'ftSs_Init_MotionStateTable',
         ('bomb', 'charge-shot', 'missile', 'grapple-beam')),
+    'zelda': FighterDefinition('zelda', 18, 19, 'Zd', 'Zelda', ('Nr',),
+        'src/melee/ft/kinds/ftZelda/ftzelda.c', 'ftZd_Init_MotionStateTable',
+        ('din-fire', 'din-fire-explode')),
 }
+# Fighters created only as another fighter's sub-fighter: Player_80031AD0
+# creates the second kind of a selection's ftMapping_list row (player.c) asleep
+# beside the main fighter (Fighter_Create -> ftCo_800BFD04). Zelda's Sheik is
+# never active, because transformation is out of scope (native-plan.md#scope),
+# but her creation runs Fighter_Spawn, which draws shared RNG. Their
+# FIGHTER_RUNTIME rows load the static data that creation reads. `selection`
+# is the sub-fighter's own character kind.
+SUB_FIGHTERS = {
+    'sheik': FighterDefinition('sheik', 19, 7, 'Sk', 'Seak', ('Nr',),
+        'src/melee/ft/kinds/ftSeak/ftseak.c', 'ftSk_Init_MotionStateTable',
+        ('needle-thrown', 'needle-held', 'vanish', 'chain')),
+}
+# Every kind the native build loads: the registered fighters and their sub-fighters.
+LOADED_FIGHTERS = {**FIGHTERS, **SUB_FIGHTERS}
+
+
 @dataclass(frozen=True)
 class ArticleDefinition:
     """One fighter article: its slot in the fighter's article table, the item
@@ -131,6 +150,8 @@ class FighterRuntime:
     builders: tuple[str, ...]
     article_slots: int
     articles: tuple[ArticleDefinition, ...]
+    # The SUB_FIGHTERS key Player_80031AD0 creates beside this fighter.
+    sub_fighter: str | None = None
 
 
 # ftfox.c functions Fox's Blaster (ftfoxspecialn.c) calls for both Fox and Falco.
@@ -552,6 +573,46 @@ FIGHTER_RUNTIME = {
                   ('charge-shot', 1, 'It_Kind_Samus_Charge', 'itsamuschargeshot', 'Samus charge shot'),
                   ('missile', 2, 'It_Kind_Samus_Missile', 'itsamusmissile', 'Samus missile'),
                   ('grapple-beam', 3, 'It_Kind_Samus_GBeam', 'itsamusgrapple', 'Samus grapple beam')))),
+    'zelda': FighterRuntime(
+        ('melee/ft/kinds/ftZelda/ftzelda.h', 'melee/ft/kinds/ftZelda/types.h'),
+        tuple(f'src/melee/ft/kinds/ftZelda/ftzeldaspecial{name}.c' for name in ('n', 's', 'hi')),
+        # ftzelda.c's motion table, OnLoad, OnDeath and attribute callbacks are
+        # extracted by the shared fighter build; these are its other kind hooks
+        # and the damage/death callback Din's Fire installs.
+        # Transformation to Sheik is out of scope (native-plan.md#scope): of the
+        # down-special unit only the Din's Fire owner helpers are extracted, so
+        # ftZd_SpecialLw_Enter and ftZd_SpecialAirLw_Enter stay explicit traps.
+        (('src/melee/ft/kinds/ftZelda/ftzelda.c',
+          ('ftZd_Init_801393AC', 'ftZd_Init_OnItemPickup', 'ftZd_Init_OnItemInvisible',
+           'ftZd_Init_OnItemVisible', 'ftZd_Init_OnItemDrop', 'ftZd_Init_OnKnockbackEnter',
+           'ftZd_Init_OnKnockbackExit')),
+         ('src/melee/ft/kinds/ftZelda/ftzeldaspeciallw.c',
+          ('ftZd_SpecialLw_8013B540', 'ftZd_SpecialLw_8013B574', 'ftZd_SpecialLw_8013B5C4',
+           'ftZd_SpecialLw_8013B5EC'))),
+        (), 'EfZdData.dat', 'BTTFXZD1', 17, 'effZeldaDataTable', True, (), (), 2,
+        # Slots and kinds from ftZd_Init_OnLoad.
+        tuple(ArticleDefinition(name, slot, kind, f'src/melee/it/kinds/{unit}.c', label,
+                                'generic', 'native_generic_spawn', 'native_generic_animation', 'full')
+              for name, slot, kind, unit, label in (
+                  ('din-fire', 0, 'It_Kind_Zelda_DinFire', 'itzeldadinfire', 'Zelda din fire'),
+                  ('din-fire-explode', 1, 'It_Kind_Zelda_DinFire_Explode', 'itzeldadinfireexplode',
+                   'Zelda din fire explode'))),
+        sub_fighter='sheik'),
+    # Zelda's sleeping sub-fighter: creation runs her OnLoad, OnDeath and
+    # attribute callbacks (the shared fighter build extracts them) and the
+    # colour-overlay hook spawn resets (ftCo_800C0134); her other kind hooks
+    # and motion states stay explicit traps. OnLoad registers her articles as
+    # raw archive pointers, since a sleeping fighter spawns none.
+    'sheik': FighterRuntime(
+        ('melee/ft/kinds/ftSeak/ftseak.h', 'melee/ft/kinds/ftSeak/types.h'),
+        (), (('src/melee/ft/kinds/ftSeak/ftseak.c', ('ftSk_Init_UnkMotionStates4',)),),
+        (), 'EfZdData.dat', 'BTTFXZD1', 17, 'effZeldaDataTable', True, (), (), 4,
+        tuple(ArticleDefinition(name, slot, kind, None, None, None, None, None, None)
+              for name, slot, kind in (
+                  ('needle-thrown', 0, 'It_Kind_Seak_NeedleThrow'),
+                  ('needle-held', 1, 'It_Kind_Seak_NeedleHeld'),
+                  ('vanish', 2, 'It_Kind_Seak_Vanish'),
+                  ('chain', 3, 'It_Kind_Seak_Chain')))),
 }
 # The common (ItCo.dat) items in scope. Their Articles come from ItCo.dat's
 # common item table and their logic rows from it_3F14.c's it_803F14C4. `slot`
@@ -616,6 +677,8 @@ COURSES = {
         'src/melee/gr/grtkirby.c', 'grTKb_StageData'),
     'samus-targets': CourseDefinition('samus-targets', 59, 52, 'GrTSs.dat',
         'src/melee/gr/grtsamus.c', 'grTSs_StageData'),
+    'zelda-targets': CourseDefinition('zelda-targets', 62, 55, 'GrTZd.dat',
+        'src/melee/gr/grtzelda.c', 'grTZd_StageData'),
 }
 
 
@@ -644,7 +707,6 @@ CAPTURE_ONLY = {
     'mewtwo': CaptureSetup(10, 16, 53, 46, 'GrTMt.dat'),
     'roy': CaptureSetup(23, 26, 64, 57, 'GrTFe.dat'),
     'young-link': CaptureSetup(21, 20, 42, 35, 'GrTCl.dat'),
-    'zelda': CaptureSetup(18, 19, 62, 55, 'GrTZd.dat'),
 }
 
 

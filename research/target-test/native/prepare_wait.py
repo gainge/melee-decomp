@@ -9,9 +9,10 @@ import struct
 from functools import lru_cache
 
 from prepare_assets import Archive, convert
-from definitions import FIGHTERS, FIGHTER_RUNTIME
+from definitions import FIGHTERS, FIGHTER_RUNTIME, LOADED_FIGHTERS
 import re
 from prepare_fighter import convert_fighter
+from prepare_skeleton import convert_skeleton
 from prepare_stage import convert_stage
 from build_setup import costume_strings
 
@@ -33,6 +34,8 @@ PART_ANIM_FOOTER = b'BTTPAN1\0'
 # unrelocated -1 (the Ice Climbers' belay string). Only the archive's
 # relocation table tells that from a corrupted pointer.
 ARTICLE_MODEL_FOOTER = b'BTTAUM1\0'
+# Optional, last: the sub-fighter's section (sub_fighter_section).
+SUB_FIGHTER_FOOTER = b'BTTSFT1\0'
 PART_ANIM_SLOTS = 5  # Fighter::x8B0
 COSTUME_NO_MATANIM = 0xffffffff  # runtime_setup.h NATIVE_COSTUME_NO_MATANIM
 
@@ -346,109 +349,12 @@ def convert_wait(root, fighter='pichu', *, integrated_stage=False):
     common_body = common.span(0, common.size)
     extra += PLCO_FOOTER + struct.pack('<II', common_root, common.size)
     extra += struct.pack('<23I', *common_pointer_offsets) + common_body
-    character_targets = []
-    character_relocations = 0
-    for index in range(24):
-        slot = root_offset + index * 4
-        if slot in character.relocations:
-            character_relocations |= 1 << index
-            character_targets.append(character.pointer(slot))
-        else:
-            value, = character.read(slot, 'I')
-            if value:
-                raise ValueError('unsupported non-pointer fighter ftData root field')
-            character_targets.append(0)
-    # Slot 9 is the Wait choice table, null for some fighters (see above);
-    # slot 10 is the SquatWait choice table (Ness, Kirby, Jigglypuff), decoded
-    # by scene_plco.c; slot 18 is the article table, null for a fighter
-    # without articles.
-    expected = (1 << 24) - 1
-    if table is None:
-        expected ^= 1 << 9
-    if root_offset + 0x28 not in character.relocations:
-        if character.read(root_offset + 0x28, 'I') != (0,):
-            raise ValueError('unrelocated fighter SquatWait choice slot is not null')
-        expected ^= 1 << 10
-    else:
-        squat = character.pointer(root_offset + 0x28)
-        rows = []
-        for index in range(16):
-            anim_id, weight = character.read(squat + index * 8, 'ii')
-            if anim_id == -1:
-                break
-            if not 0 <= anim_id < motion_count or not 0 < weight <= 100:
-                raise ValueError('unsupported fighter SquatWait choice')
-            rows.append(weight)
-        else:
-            raise ValueError('SquatWait choice table has no bounded terminator')
-        if not rows or sum(rows) != 100:
-            raise ValueError('invalid fighter SquatWait choice weights')
-    if not FIGHTER_RUNTIME[fighter].article_slots:
-        expected ^= 1 << 18
-    if character_relocations != expected:
-        raise ValueError('fighter ftData pointer relocation set changed')
-    for index, length in ((0, 0x184), (16, 0x30), (20, 8)):
-        character.span(character_targets[index], length)
-    character_body = character.span(0, character.size)
-    extra += PLPC_FOOTER + struct.pack('<III', root_offset, character.size,
-                                      character_relocations)
-    extra += struct.pack('<24I', *character_targets) + character_body
-    unrelocated = unrelocated_article_models(character, root_offset, FIGHTER_RUNTIME[fighter].article_slots)
-    if unrelocated:
-        extra += ARTICLE_MODEL_FOOTER + struct.pack('<I', unrelocated)
-    extra += PART_ANIM_FOOTER + struct.pack(f'<{PART_ANIM_SLOTS}I', *part_anim_counts(character, root_offset))
-    costume_archive, joint_symbol, matanim_symbol = costume_strings(definition)
-    costume = Archive((root / costume_archive).read_bytes())
-    costume_joint = costume.public(joint_symbol)
-    # A NULL matanim name (Captain Falcon) loads no material animation tree.
-    if matanim_symbol is None:
-        if any(s['name'].endswith('_matanim_joint') for s in costume.info['public_symbols']):
-            raise ValueError('fighter costume matanim symbol unnamed by source')
-        costume_matanim = COSTUME_NO_MATANIM
-    else:
-        costume_matanim = costume.public(matanim_symbol)
-        for slot in (costume_matanim, costume_matanim + 8):
-            costume.pointer(slot)
-    costume_offsets = metadata['joint_offsets']
-    if (costume_joint != costume_offsets[0] or
-            len(costume_offsets) != metadata['joint_count'] or
-            costume.size > 0x100000):
-        raise ValueError('fighter default costume roots or joint count changed')
-    display_refs = [(index, costume.pointer(offset + 16))
-                    for index, offset in enumerate(costume_offsets)
-                    if offset + 16 in costume.relocations]
-    costume_body = costume.span(0, costume.size)
-    extra += COSTUME_FOOTER + struct.pack('<4I', costume_joint, costume_matanim,
-                                         costume.size, len(costume_offsets))
-    extra += struct.pack(f'<{len(costume_offsets)}I', *costume_offsets)
-    extra += costume_body
-    motion_archive = (root / f'Pl{definition.code}AJ.dat').read_bytes()
-    motion_table = character.pointer(root_offset + 12)
-    nonzero_motion_rows = 0
-    for index in range(motion_count):
-        record = motion_table + index * 24
-        character.span(record, 24)
-        symbol_offset, offset, length, script_offset, flags, loaded = character.read(
-            record, '6I')
-        if record in character.relocations:
-            character.string(character.pointer(record))
-        elif symbol_offset:
-            raise ValueError('nonrelocated fighter motion symbol')
-        # Unused rows (Falco's) carry flags but no symbol, motion or script;
-        # scene_plco.c runs no commands for a null script.
-        empty = not (record in character.relocations or symbol_offset or offset or length or script_offset)
-        if loaded or (not empty and (record + 12 not in character.relocations or not script_offset)):
-            raise ValueError('fighter motion script or loaded pointer changed')
-        if not empty:
-            character.pointer(record + 12)
-        if length:
-            if length > 0x8000 or offset + length > len(motion_archive):
-                raise ValueError('fighter motion segment outside its AJ archive')
-            nonzero_motion_rows += 1
-    if not nonzero_motion_rows or len(motion_archive) > 8 * 1024 * 1024:
-        raise ValueError('unsupported motion table/archive bounds')
-    extra += MOTION_ARCHIVE_FOOTER + struct.pack('<I', len(motion_archive))
-    extra += motion_archive
+    sections, section_metadata = character_sections(root, fighter, metadata['joint_offsets'])
+    extra += sections
+    sub_fighter = FIGHTER_RUNTIME[fighter].sub_fighter
+    if sub_fighter:
+        sections, section_metadata['sub_fighter'] = sub_fighter_section(root, sub_fighter)
+        extra += sections
     payload += extra + struct.pack('<I', len(extra))
     metadata = {**metadata,
                 'scope': f'{definition.symbol} Wait motions/commands, neutral stage data, and '
@@ -510,46 +416,7 @@ def convert_wait(root, fighter='pichu', *, integrated_stage=False):
                     'host_scope': 'slot 0 fully typed 32-bit scalar fields; '
                                   'slots 1-22 asset-backed opaque data until used',
                 },
-                'character_archive_table': {
-                    'asset': f'Pl{definition.code}.dat',
-                    'asset_sha256': hashlib.sha256(character.data).hexdigest(),
-                    'public_symbol': f'ftData{definition.symbol}',
-                    'public_offset': root_offset,
-                    'relocation_mask': character_relocations,
-                    'target_offsets': character_targets,
-                    'body_sha256': hashlib.sha256(character_body).hexdigest(),
-                    'body_length': character.size,
-                    'typed_next_fields': ['x0 ftCo_DatAttrs',
-                                          'x40 itPickup', 'x50 Vec2'],
-                },
-                'selected_costume_archive': {
-                    'costume_id': 0,
-                    'asset': costume_archive,
-                    'asset_sha256': hashlib.sha256(costume.data).hexdigest(),
-                    'joint_symbol': joint_symbol,
-                    'joint_root_offset': costume_joint,
-                    'matanim_symbol': matanim_symbol,
-                    'matanim_root_offset': None if matanim_symbol is None else costume_matanim,
-                    'joint_count': len(costume_offsets),
-                    'joint_offsets': costume_offsets,
-                    'body_sha256': hashlib.sha256(costume_body).hexdigest(),
-                    'body_length': costume.size,
-                    'host_scope': 'typed JObj descriptor tree and opaque '
-                                  'non-null material animation symbol',
-                    'source_display_refs': display_refs,
-                    'typed_display_refs': 0,
-                },
-                'character_motion_archive': {
-                    'asset': f'Pl{definition.code}AJ.dat',
-                    'asset_sha256': hashlib.sha256(motion_archive).hexdigest(),
-                    'body_length': len(motion_archive),
-                    'row_count': motion_count,
-                    'nonzero_figatree_rows': nonzero_motion_rows,
-                    'zero_figatree_rows': motion_count - nonzero_motion_rows,
-                    'source_table_offset': motion_table,
-                    'scope': 'raw AJ bytes; 320 typed host motion rows; '
-                             'figatree x14 repair by original ftData_80085A14',
-                },
+                **section_metadata,
                 'character_part_descriptor': {
                     'slot': part_slot, 'source_offset': part_offset,
                     'raw_value': 0, 'relocated': True,
@@ -571,6 +438,188 @@ def convert_wait(root, fighter='pichu', *, integrated_stage=False):
                 },
                 'package_sha256': hashlib.sha256(payload).hexdigest()}
     return payload, metadata
+
+
+def character_sections(root, fighter, joint_offsets):
+    """A loaded fighter's ftData root table, archive body, part animations,
+    default costume and motion archive sections, and their metadata.
+
+    The selected fighter and its sub-fighter (FighterRuntime.sub_fighter) each
+    carry these; scene_plco.c decodes them into that fighter's assets.
+    `joint_offsets` are the costume skeleton's joint descriptors, from
+    prepare_skeleton.convert_skeleton.
+    """
+    definition = LOADED_FIGHTERS[fighter]
+    character = Archive((root / f'Pl{definition.code}.dat').read_bytes())
+    root_offset = character.public('ftData' + definition.symbol)
+    source = (Path(__file__).resolve().parents[3] / 'src/melee/ft/ftdata.c').read_text()
+    count_table = source.split('ftData_Table_Unk0[Ft_Kind_Max] = {', 1)[1].split('};', 1)[0]
+    motion_count = int(re.findall(r'\{ 0, (\d+) \}', count_table)[definition.kind])
+    table = character.pointer(root_offset + 0x24) if root_offset + 0x24 in character.relocations else None
+    extra = bytearray()
+    character_targets = []
+    character_relocations = 0
+    for index in range(24):
+        slot = root_offset + index * 4
+        if slot in character.relocations:
+            character_relocations |= 1 << index
+            character_targets.append(character.pointer(slot))
+        else:
+            value, = character.read(slot, 'I')
+            if value:
+                raise ValueError('unsupported non-pointer fighter ftData root field')
+            character_targets.append(0)
+    # Slot 9 is the Wait choice table, null for some fighters (convert_wait);
+    # slot 10 is the SquatWait choice table (Ness, Kirby, Jigglypuff), decoded
+    # by scene_plco.c; slot 18 is the article table, null for a fighter
+    # without articles.
+    expected = (1 << 24) - 1
+    if table is None:
+        expected ^= 1 << 9
+    if root_offset + 0x28 not in character.relocations:
+        if character.read(root_offset + 0x28, 'I') != (0,):
+            raise ValueError('unrelocated fighter SquatWait choice slot is not null')
+        expected ^= 1 << 10
+    else:
+        squat = character.pointer(root_offset + 0x28)
+        rows = []
+        for index in range(16):
+            anim_id, weight = character.read(squat + index * 8, 'ii')
+            if anim_id == -1:
+                break
+            if not 0 <= anim_id < motion_count or not 0 < weight <= 100:
+                raise ValueError('unsupported fighter SquatWait choice')
+            rows.append(weight)
+        else:
+            raise ValueError('SquatWait choice table has no bounded terminator')
+        if not rows or sum(rows) != 100:
+            raise ValueError('invalid fighter SquatWait choice weights')
+    if not FIGHTER_RUNTIME[fighter].article_slots:
+        expected ^= 1 << 18
+    if character_relocations != expected:
+        raise ValueError('fighter ftData pointer relocation set changed')
+    for index, length in ((0, 0x184), (16, 0x30), (20, 8)):
+        character.span(character_targets[index], length)
+    character_body = character.span(0, character.size)
+    extra += PLPC_FOOTER + struct.pack('<III', root_offset, character.size,
+                                      character_relocations)
+    extra += struct.pack('<24I', *character_targets) + character_body
+    unrelocated = unrelocated_article_models(character, root_offset, FIGHTER_RUNTIME[fighter].article_slots)
+    if unrelocated:
+        extra += ARTICLE_MODEL_FOOTER + struct.pack('<I', unrelocated)
+    extra += PART_ANIM_FOOTER + struct.pack(f'<{PART_ANIM_SLOTS}I', *part_anim_counts(character, root_offset))
+    costume_archive, joint_symbol, matanim_symbol = costume_strings(definition)
+    costume = Archive((root / costume_archive).read_bytes())
+    costume_joint = costume.public(joint_symbol)
+    # A NULL matanim name (Captain Falcon) loads no material animation tree.
+    if matanim_symbol is None:
+        if any(s['name'].endswith('_matanim_joint') for s in costume.info['public_symbols']):
+            raise ValueError('fighter costume matanim symbol unnamed by source')
+        costume_matanim = COSTUME_NO_MATANIM
+    else:
+        costume_matanim = costume.public(matanim_symbol)
+        for slot in (costume_matanim, costume_matanim + 8):
+            costume.pointer(slot)
+    costume_offsets = joint_offsets
+    if costume_joint != costume_offsets[0] or costume.size > 0x100000:
+        raise ValueError('fighter default costume roots or joint count changed')
+    display_refs = [(index, costume.pointer(offset + 16))
+                    for index, offset in enumerate(costume_offsets)
+                    if offset + 16 in costume.relocations]
+    costume_body = costume.span(0, costume.size)
+    extra += COSTUME_FOOTER + struct.pack('<4I', costume_joint, costume_matanim,
+                                         costume.size, len(costume_offsets))
+    extra += struct.pack(f'<{len(costume_offsets)}I', *costume_offsets)
+    extra += costume_body
+    motion_archive = (root / f'Pl{definition.code}AJ.dat').read_bytes()
+    motion_table = character.pointer(root_offset + 12)
+    nonzero_motion_rows = 0
+    for index in range(motion_count):
+        record = motion_table + index * 24
+        character.span(record, 24)
+        symbol_offset, offset, length, script_offset, flags, loaded = character.read(
+            record, '6I')
+        if record in character.relocations:
+            character.string(character.pointer(record))
+        elif symbol_offset:
+            raise ValueError('nonrelocated fighter motion symbol')
+        # Unused rows (Falco's) carry flags but no symbol, motion or script;
+        # scene_plco.c runs no commands for a null script.
+        empty = not (record in character.relocations or symbol_offset or offset or length or script_offset)
+        if loaded or (not empty and (record + 12 not in character.relocations or not script_offset)):
+            raise ValueError('fighter motion script or loaded pointer changed')
+        if not empty:
+            character.pointer(record + 12)
+        if length:
+            if length > 0x8000 or offset + length > len(motion_archive):
+                raise ValueError('fighter motion segment outside its AJ archive')
+            nonzero_motion_rows += 1
+    if not nonzero_motion_rows or len(motion_archive) > 8 * 1024 * 1024:
+        raise ValueError('unsupported motion table/archive bounds')
+    extra += MOTION_ARCHIVE_FOOTER + struct.pack('<I', len(motion_archive))
+    extra += motion_archive
+    return bytes(extra), {
+        'character_archive_table': {
+            'asset': f'Pl{definition.code}.dat',
+            'asset_sha256': hashlib.sha256(character.data).hexdigest(),
+            'public_symbol': f'ftData{definition.symbol}',
+            'public_offset': root_offset,
+            'relocation_mask': character_relocations,
+            'target_offsets': character_targets,
+            'body_sha256': hashlib.sha256(character_body).hexdigest(),
+            'body_length': character.size,
+            'typed_next_fields': ['x0 ftCo_DatAttrs',
+                                  'x40 itPickup', 'x50 Vec2'],
+        },
+        'selected_costume_archive': {
+            'costume_id': 0,
+            'asset': costume_archive,
+            'asset_sha256': hashlib.sha256(costume.data).hexdigest(),
+            'joint_symbol': joint_symbol,
+            'joint_root_offset': costume_joint,
+            'matanim_symbol': matanim_symbol,
+            'matanim_root_offset': None if matanim_symbol is None else costume_matanim,
+            'joint_count': len(costume_offsets),
+            'joint_offsets': costume_offsets,
+            'body_sha256': hashlib.sha256(costume_body).hexdigest(),
+            'body_length': costume.size,
+            'host_scope': 'typed JObj descriptor tree and opaque '
+                          'non-null material animation symbol',
+            'source_display_refs': display_refs,
+            'typed_display_refs': 0,
+        },
+        'character_motion_archive': {
+            'asset': f'Pl{definition.code}AJ.dat',
+            'asset_sha256': hashlib.sha256(motion_archive).hexdigest(),
+            'body_length': len(motion_archive),
+            'row_count': motion_count,
+            'nonzero_figatree_rows': nonzero_motion_rows,
+            'zero_figatree_rows': motion_count - nonzero_motion_rows,
+            'source_table_offset': motion_table,
+            'scope': 'raw AJ bytes; 320 typed host motion rows; '
+                     'figatree x14 repair by original ftData_80085A14',
+        }
+    }
+
+
+def sub_fighter_section(root, fighter):
+    """A sub-fighter's kind, costume skeleton joint rows and character
+    sections. Player_80031AD0 creates it from these after the selected fighter."""
+    definition = LOADED_FIGHTERS[fighter]
+    skeleton, metadata = convert_skeleton(root, fighter)
+    count, = struct.unpack_from('<I', skeleton, 8)
+    # convert_skeleton's rows: '<4I21f' each after the 24-byte header.
+    rows = skeleton[24:24 + 100 * count]
+    if len(rows) != 100 * count or count != metadata['joint_count']:
+        raise ValueError('sub-fighter skeleton rows changed')
+    common = Archive((root / 'PlCo.dat').read_bytes())
+    part_table = common.pointer(common.pointer(common.public('ftLoadCommonData') + 16) + definition.kind * 4)
+    if common.read(part_table + 8, 'I')[0] != metadata['part_count']:
+        raise ValueError('sub-fighter common part count disagrees with skeleton')
+    sections, section_metadata = character_sections(root, fighter, metadata['joint_offsets'])
+    payload = SUB_FIGHTER_FOOTER + struct.pack('<II', definition.kind, count) + rows + sections
+    return payload, {'fighter': fighter, 'kind': definition.kind, 'joint_count': count,
+                     'part_count': metadata['part_count'], **section_metadata}
 
 
 def main():

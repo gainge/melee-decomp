@@ -101,12 +101,20 @@ void native_host_shutdown(void)
     }
 }
 
+/* The original's debug console. Gameplay paths report through it and carry
+ * on (ftCo_09F7.c names a gfx id its switch has no effect for), so each
+ * report is one tagged stderr line that course_replay.py keeps apart from
+ * native errors. */
 void OSReport(char* format, ...)
 {
+    char report[512];
     va_list args;
     va_start(args, format);
-    vfprintf(stderr, format, args);
+    vsnprintf(report, sizeof(report), format, args);
     va_end(args);
+    for (char* c = report; *c; ++c)
+        if (*c == '\n') *c = ' ';
+    fprintf(stderr, "osreport: %s\n", report);
 }
 
 void __assert(const char* file, u32 line, const char* message)

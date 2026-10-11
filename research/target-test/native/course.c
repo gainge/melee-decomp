@@ -776,9 +776,10 @@ void native_course_integrated_finish(void)
            ip->msid!=0 || ip->anim_id!=-1)
             native_fail("target state changed during fighter creation");
     }
+    /* The selected fighter and, beside it, any sleeping sub-fighter. */
     unsigned fighters=0;
     for(HSD_GObj* f=HSD_GObjPLinkHead[HSD_GOBJ_PLINK_FIGHTER];f;f=f->next)++fighters;
-    if(fighters!=1)native_fail("integrated active fighter count changed");
+    if(fighters!=1u+(Player_GetEntityAtIndex(0,1)!=NULL))native_fail("integrated active fighter count changed");
     unsigned collision_proc=0;
     for(HSD_GObj* o=HSD_GObjPLinkHead[6];o;o=o->next)for(HSD_GObjProc* proc=o->proc;proc;proc=proc->child)
         if(proc->on_invoke==mpLib_800587FC && proc->s_link==4)++collision_proc;
@@ -789,7 +790,7 @@ void native_course_integrated_finish(void)
     unsigned before=*HSD_RandSeedPtr;Stage_80225298();
     if(*HSD_RandSeedPtr!=before || stage_info.x6D2!=10 || stage_info.x6D4!=10)
         native_fail("course stage OnLoad gameplay state changed");
-    if(native_rng_draw_count()!=12+native_scene_fighter_ondeath_rng_draws())native_fail("integrated startup RNG order changed");
+    if(native_rng_draw_count()!=12+native_scene_fighter_spawn_rng_draws())native_fail("integrated startup RNG order changed");
     printf("{\"integrated_rng_trace\":[");
     for(unsigned i=0;i<12;++i)printf("%s{\"kind\":%u,\"seed\":%u}",i?",":"",native_rng_draw_kind(i),native_rng_draw_seed(i));
     puts("]}");

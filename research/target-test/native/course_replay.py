@@ -30,6 +30,8 @@ from typing import Iterable
 from runtime_backend import package_recipes
 
 ROOT = Path(__file__).resolve().parents[3]
+# host.c tags each original OSReport line with this prefix.
+OSREPORT = b'osreport: '
 MAX_TICKS = 447
 NATIVE_MODE = '--integrated-course-probe'
 GROUP_KEYS = ('integrated_tick', 'intro_control', 'scene_counters',
@@ -298,6 +300,8 @@ class CourseResult:
     stop_reason: str
     child_pid: int
     costs: CourseCosts
+    # The original's OSReport lines (host.c), which are console output, not errors.
+    console: tuple[bytes, ...] = ()
 
     def frame(self, tick: int):
         if type(tick) is not int or not 1 <= tick <= self.actual_ticks:
@@ -501,7 +505,8 @@ class CourseSession:
                                     finished-spawned, 0., finished-started)
                 raise CourseExecutionError(child.returncode, stdout, stderr + b'\nnative course timeout', costs)
             finished = perf_counter()
-            if child.returncode or stderr:
+            console = tuple(line for line in stderr.splitlines() if line.startswith(OSREPORT))
+            if child.returncode or len(console) != len(stderr.splitlines()):
                 costs = CourseCosts(checked-started, prepared-checked, spawned-prepared,
                                     finished-spawned, 0., finished-started)
                 raise CourseExecutionError(child.returncode, stdout, stderr, costs)
@@ -517,4 +522,4 @@ class CourseSession:
         return CourseResult(horizon, len(parsed.frames), self.seed, self.provenance_json, payload,
                             stdout, parsed.frames, parsed.terminal_json, parsed.outcome,
                             parsed.remaining_targets, parsed.match_frames, parsed.timer_seconds,
-                            parsed.timer_subframes, parsed.stop_reason, child_pid, costs)
+                            parsed.timer_subframes, parsed.stop_reason, child_pid, costs, console)

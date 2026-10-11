@@ -7,8 +7,9 @@ bulk, then let full-reference comparison find what is wrong
 the [native README](README.md); the iteration commands are in the
 [divergence loop](divergence-loop.md).
 
-Registered today: Pichu, Mario, Pikachu, Dr. Mario, Fox, Falco, Luigi, Bowser, Peach, Yoshi, Donkey Kong, Captain Falcon, Ganondorf, Ness, Ice Climbers (Popo alone), Kirby and Samus, each on its own Target
-Test course, costume 0, controller port 0. Family members (Pikachu and Pichu, Mario
+Registered today: Pichu, Mario, Pikachu, Dr. Mario, Fox, Falco, Luigi, Bowser, Peach, Yoshi, Donkey Kong, Captain Falcon, Ganondorf, Ness, Ice Climbers (Popo alone), Kirby, Samus and Zelda, each on its own Target
+Test course, costume 0, controller port 0. Zelda's selection also creates Sheik
+asleep beside her (`definitions.SUB_FIGHTERS`). Family members (Pikachu and Pichu, Mario
 and Dr. Mario, Fox and Falco, Ganondorf with Captain Falcon's) list their
 shared units, extractions, builders and article item units in each registration;
 the build compiles or extracts each once.
@@ -184,6 +185,12 @@ can be bound by an article (the Grapple Beam's `parts[0x8B]`); and that
 rendering reorders the particle lists the effect passes walk (`particleSort`),
 which moves shared RNG values with the draw stream unchanged
 (`dtm-diagnostics-v5`, `generators` family).
+Zelda showed that a selection can create a second fighter: Sheik spawns asleep
+beside her and draws shared RNG, so the startup package and the scene carry a
+sub-fighter (`references/hazards.md` §15 in the fighter-eager-port skill); that
+an item command read raw by its handler still needs its opcode field decoded;
+and that original code reports through `OSReport` on paths that carry on, which
+course replays keep as console output.
 
 ## 4. Close the fighter
 
@@ -195,7 +202,7 @@ prove every trajectory.
 
 ## Known blockers
 
-- **Attribute structs:** Link, Young Link, Samus and Jigglypuff special-attribute
+- **Attribute structs:** Link, Young Link and Jigglypuff special-attribute
   structs contain host pointers, and Sandbag's is undefined. Each needs a
   word-typed struct before registration.
 - **Articles:** the article survey (`test_article_survey.py`) lists each fighter's
@@ -207,6 +214,7 @@ prove every trajectory.
   preflight reports them per fighter before the first build.
 - **Shared touch points:** `convert_wait`/`convert_stage` default to Pichu's legacy
   package because retained Pichu tests pin its bytes.
-- **Forms and partners:** Zelda/Sheik transformation needs its own handling
-  ([fighters](../fighters.md)). Popo runs alone; his partner states are excluded by
-  the solo scope, and his code's partner checks run as original code with no Nana.
+- **Forms and partners:** Zelda/Sheik transformation is excluded (a run keeps one
+  fighter); the other form is a sleeping sub-fighter ([fighters](../fighters.md)).
+  Popo runs alone; his partner states are excluded by the solo scope, and his
+  code's partner checks run as original code with no Nana.

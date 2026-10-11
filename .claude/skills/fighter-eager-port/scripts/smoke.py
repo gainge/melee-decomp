@@ -5,8 +5,9 @@ Runs a fixed family of input branches (every special on the ground and in the
 air, jab, tilts, smashes with charge, aerials, dash attack, grab, shield,
 dodges, movement and falls) from a cold course start, and reports how each
 ends: the 447-tick horizon, an original completion or failure, or a native
-error (an explicit trap, a native_fail guard or a crash). This is coverage of
-native support only; it compares nothing against Dolphin.
+error (an explicit trap, a native_fail guard or a crash). A branch whose path
+the scope excludes must stop at its explicit trap (EXPECTED_TRAPS). This is
+coverage of native support only; it compares nothing against Dolphin.
 
 Usage:
   smoke.py --fighter dr-mario --build-dir build/<fighter>-NN/native-gate [--only a,b] [--output report.json]
@@ -232,6 +233,27 @@ FIGHTER_BRANCHES = {
         'air_grapple': jump_then(F, [R(F + 8, SHIELD | A), R(F + 10, 0), R(F + 80, 0)]),
         'bomb_ground': press(F, B, ax(0, -1.)) + [R(F + 100, 0)],
     },
+    'zelda': {
+        # Din's Fire flies while B is held (ftzeldaspecials.c reads
+        # held_buttons) and is steered by the stick; release or the item's
+        # life ends it in the explosion article.
+        'din_fire_hold_steer_up': [R(F, B, 0, ax(1.)), R(F + 2, B, 0, ax(0, 1.)), R(F + 40, 0)],
+        'din_fire_full': [R(F, B, 0, ax(1.)), R(F + 2, B), R(F + 120, 0)],
+        'din_fire_air_steer_down': jump_then(F, [R(F + 8, B, 0, ax(1.)), R(F + 10, B, 0, ax(0, -1.)),
+                                                 R(F + 50, 0)]),
+        # Farore's Wind takes its direction from the stick as its start ends
+        # (ftZd_SpecialHi_8013A058/8013A244).
+        'farore_wind_side': press(F, B, ax(0, 1.)) + [R(F + 2, 0, 0, ax(1.)), R(F + 80, 0)],
+        'farore_wind_air_down': jump_then(F, press(F + 8, B, ax(0, 1.)) + [R(F + 10, 0, 0, ax(0, -1.)),
+                                                                          R(F + 80, 0)]),
+        'farore_wind_air_back': jump_then(F, press(F + 8, B, ax(0, 1.)) + [R(F + 10, 0, 0, ax(-1.)),
+                                                                          R(F + 80, 0)]),
+    },
+}
+# Branches that must stop at an explicit trap: the scope excludes their path
+# (native-plan.md#scope). Zelda's down special transforms her into Sheik.
+EXPECTED_TRAPS = {
+    'zelda': {'down_b_ground_mash': 'ftZd_SpecialLw_Enter', 'down_b_air_mash': 'ftZd_SpecialAirLw_Enter'},
 }
 # Captain Falcon's special code serves both Captain family members, each with
 # its own attributes; the course-specific setups above stay per fighter.
@@ -306,9 +328,13 @@ def run(fighter, build_dir, asset_root, only):
                                          targets=replay.remaining_targets,
                                          actions=sorted({int(a) for a in re.findall(rb'"action":(\d+)', replay.stdout)}),
                                          items=item_kinds(replay.stdout))
+                    if replay.console:
+                        results[name]['console'] = [line.decode(errors='replace') for line in replay.console]
                 except CourseExecutionError as error:
-                    results[name] = dict(status='native_error', returncode=error.returncode,
-                                         stderr=error_excerpt(error.stderr))
+                    trap = EXPECTED_TRAPS.get(fighter, {}).get(name)
+                    expected = trap and f'unsupported scene service: {trap}'.encode() in error.stderr
+                    results[name] = dict(status='expected_trap' if expected else 'native_error',
+                                         returncode=error.returncode, stderr=error_excerpt(error.stderr))
                 print(name, json.dumps(results[name])[:300], flush=True)
     return results
 

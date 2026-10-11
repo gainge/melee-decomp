@@ -126,6 +126,7 @@ INVENTORY_CASES = {
     'ice-climbers': _external_case(ROOT/'research/target-test/local/phase5/ice-climbers20-30-v5-case/case.json'),
     'kirby': _external_case(ROOT/'research/target-test/local/phase5/kirby17-70-v5-case/case.json'),
     'samus': _external_case(ROOT/'research/target-test/local/phase5/samus19-20-v5-case/case.json'),
+    'zelda': _external_case(ROOT/'research/target-test/local/phase5/zelda28-72-v5-case/case.json'),
 }
 
 

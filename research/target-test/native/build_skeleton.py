@@ -14,7 +14,7 @@ from build import ENGINE, HERE, ROOT, run
 from sdk_math import definition, enter, generate
 from build_tick import generate_tick
 from build_setup import _original_row, fighter_units
-from definitions import COURSES, FIGHTERS, FIGHTER_RUNTIME
+from definitions import COURSES, FIGHTER_RUNTIME, LOADED_FIGHTERS
 
 EXTRA = [f'src/sysdolphin/baselib/{name}.c' for name in
          ('aobj', 'jobj', 'class', 'object', 'id', 'hash', 'mtx', 'random',
@@ -253,7 +253,7 @@ def main():
     fighter_functions = []
     fighter_headers = ['melee/ft/inlines.h']
     for fighter_name, runtime in FIGHTER_RUNTIME.items():
-        fighter = FIGHTERS[fighter_name]
+        fighter = LOADED_FIGHTERS[fighter_name]
         fighter_headers += runtime.headers
         for path, names in runtime.init_helpers:
             fighter_functions += [(path, name) for name in names]
@@ -670,7 +670,7 @@ def main():
                    'void native_course_rules_prepare(void){gm_SetupRulesDefaults(&controller.start);controller.start.item_freq=-1;controller.start.x20=0;controller.start.stkind=native_course_external_kind();}\n')
     ftdata_source = 'src/melee/ft/ftdata.c'
     ftdata_text = (ROOT / ftdata_source).read_text()
-    for fighter in FIGHTERS.values():
+    for fighter in LOADED_FIGHTERS.values():
         fighter_source = ''.join(path.read_text() for path in fighter_units(fighter))
         if (f'char ft{fighter.code}_Init_DatFilename[] = "Pl{fighter.code}.dat";' not in fighter_source or
                 f'char ft{fighter.code}_Init_DataName[] = "ftData{fighter.symbol}";' not in fighter_source):
@@ -941,7 +941,7 @@ def main():
     # Each fighter's archive, costume and motion-archive names, from whichever
     # original unit defines its costume string table.
     fighter_strings = {}
-    for fighter in FIGHTERS.values():
+    for fighter in LOADED_FIGHTERS.values():
         prefix = f'ft{fighter.code}_'
         unit = next(path for path in fighter_units(fighter)
                     if f'Fighter_CostumeStrings {prefix}Init_CostumeStrings[] = {{' in path.read_text())
@@ -966,10 +966,10 @@ def main():
     for declaration, symbol in (('Fighter_CostumeStrings* ftData_803C2360[Ft_Kind_Max] = {', 'Init_CostumeStrings'),
                                 ('char* ftData_803C23E4[Ft_Kind_Max] = {', 'Init_AnimDatFilename'),
                                 ('MotionState* ftData_CharacterStateTables[Ft_Kind_Max] = {', 'Init_MotionStateTable')):
-        for fighter in FIGHTERS.values():
+        for fighter in LOADED_FIGHTERS.values():
             if _original_row(ftdata_text, declaration, fighter.kind) != f'ft{fighter.code}_{symbol}':
                 raise ValueError(f'{fighter.name} {declaration.split("[")[0]} mapping changed in source')
-    fighter_costume_counts = [(f.name, f.kind, fighter_strings[f.name][1]) for f in FIGHTERS.values()]
+    fighter_costume_counts = [(f.name, f.kind, fighter_strings[f.name][1]) for f in LOADED_FIGHTERS.values()]
     scene_ftdata.write_text(
         '#include <string.h>\n'
         '#include <melee/ft/ftdata.h>\n'
@@ -999,10 +999,10 @@ def main():
         + 'extern StaticPlayer player_slots[Gm_Player_NumMax];\n'
         + 'struct StringPair { char* a; char* b; };\n'
         + ''.join(f'extern char ft{f.code}_Init_DatFilename[], ft{f.code}_Init_DataName[];\n'
-                  for f in FIGHTERS.values())
+                  for f in LOADED_FIGHTERS.values())
         + 'struct StringPair ftData_803C1F40[Ft_Kind_Max] = {\n'
         + ''.join(f'  [{f.kind}] = {{ ft{f.code}_Init_DatFilename, ft{f.code}_Init_DataName }},\n'
-                  for f in FIGHTERS.values())
+                  for f in LOADED_FIGHTERS.values())
         + '};\n')
     with scene_ftdata.open('a') as file:
         for name in ('ftData_Table_Unk0', 'ftData_UnkIntPairs'):
@@ -1074,18 +1074,18 @@ def main():
         file.write(f'#line {init_line} "{ftdata_source}"\n{init_body}\n')
         load_body, load_line = definition(ftdata_text, 'ftData_8008572C')
         file.write(f'#line {load_line} "{ftdata_source}"\n{load_body}\n')
-        for fighter in FIGHTERS.values():
+        for fighter in LOADED_FIGHTERS.values():
             strings, _, _ = fighter_strings[fighter.name]
             file.write(strings)
         file.write('Fighter_CostumeStrings* ftData_803C2360[Ft_Kind_Max] = {\n'
-                   + ''.join(f'  [{f.kind}] = ft{f.code}_Init_CostumeStrings,\n' for f in FIGHTERS.values())
+                   + ''.join(f'  [{f.kind}] = ft{f.code}_Init_CostumeStrings,\n' for f in LOADED_FIGHTERS.values())
                    + '};\n')
         costume_body, costume_line = definition(ftdata_text,
                                                 'ftData_80085820')
         file.write(f'#line {costume_line} "{ftdata_source}"\n'
                    f'{costume_body}\n')
         file.write('char* ftData_803C23E4[Ft_Kind_Max] = {\n'
-                   + ''.join(f'  [{f.kind}] = ft{f.code}_Init_AnimDatFilename,\n' for f in FIGHTERS.values())
+                   + ''.join(f'  [{f.kind}] = ft{f.code}_Init_AnimDatFilename,\n' for f in LOADED_FIGHTERS.values())
                    + '};\n')
         for name in ('ftData_80085A14', 'ftData_80085B10'):
             motion_body, motion_line = definition(ftdata_text, name)
@@ -1108,8 +1108,8 @@ def main():
                    '      fp->team != player->team)\n'
                    '    native_fail("fighter getters disagree '
                    'with original player state");\n'
-                   '  if (fp->kind != native_setup.fighter || '
-                   'fp->ft_data != gFtDataList[native_setup.fighter] ||\n'
+                   '  if (!native_fighter_assets_kind(fp->kind) || '
+                   'fp->ft_data != gFtDataList[fp->kind] ||\n'
                    '      memcmp(&fp->co_attrs, fp->ft_data->x0, '
                    'sizeof(fp->co_attrs)) ||\n'
                    '      memcmp(&fp->x294_itPickup, fp->ft_data->x40, '
@@ -1132,7 +1132,7 @@ def main():
             *((f.source, re.search(rf'MotionState {f.motion_table}\[\w+\] = {{',
                                    (ROOT / f.source).read_text()).group(),
                str(Path(f.source).parent.relative_to('src')))
-              for f in FIGHTERS.values())]:
+              for f in LOADED_FIGHTERS.values())]:
             source_text = (ROOT / source).read_text()
             start = source_text.index(declaration)
             end = source_text.index('\n};', start) + 3
@@ -1144,7 +1144,7 @@ def main():
             file.write(prefix + f'#line {source_text[:start].count(chr(10)) + 1} '
                        f'"{source}"\n' + source_text[start:end] + '\n')
         file.write('MotionState* ftData_CharacterStateTables[Ft_Kind_Max] = {\n'
-                   + ''.join(f'  [{f.kind}] = {f.motion_table},\n' for f in FIGHTERS.values())
+                   + ''.join(f'  [{f.kind}] = {f.motion_table},\n' for f in LOADED_FIGHTERS.values())
                    + '};\n')
     color_source = 'src/melee/ft/ftcolanim.c'
     hammer_source = 'src/melee/ft/kinds/ftCommon/ftCo_HammerWait.c'
@@ -1910,6 +1910,7 @@ def main():
                         '-Wl,--wrap=ftCo_8009E7B4',
                         '-Wl,--wrap=ftData_80085CD8',
                         '-Wl,--wrap=ftAction_80073240',
+                        '-Wl,--wrap=Fighter_Create',
                         *scene_runtime, scene_trap_obj, '-lm',
                         '-o', out / 'scene-start-probe'])
     final_sources=source_ledger()

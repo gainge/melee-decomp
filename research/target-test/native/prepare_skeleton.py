@@ -8,7 +8,7 @@ from pathlib import Path
 import struct
 
 from prepare_assets import Archive, convert
-from definitions import FIGHTERS
+from definitions import LOADED_FIGHTERS as FIGHTERS
 
 MAGIC = b'BTTJNT1\0'
 NONE = 0xffffffff

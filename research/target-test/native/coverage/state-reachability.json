@@ -2165,6 +2165,33 @@
      "note": "sets flags bit1 only for Gm_PKind_NA slots"
     }
    ]
+  },
+  {
+   "family": "Zelda transformation to Sheik",
+   "table": "ftZd_Init_MotionStateTable",
+   "states": [
+    [
+     355,
+     "ftZd_MS_SpecialLw"
+    ],
+    [
+     356,
+     "ftZd_MS_SpecialLw2"
+    ],
+    [
+     357,
+     "ftZd_MS_SpecialAirLw"
+    ],
+    [
+     358,
+     "ftZd_MS_SpecialAirLw2"
+    ]
+   ],
+   "disposition": "excluded_by_decision",
+   "decided_by": "user",
+   "date": "2026-10-11",
+   "reason": "A run keeps one fighter throughout: Zelda from the CSS, or Sheik selected by holding A at stage load. The down special transforms her (ftZd_SpecialLw_8013AEAC -> ftCommon_8007EFC8 swaps her with the sleeping Sheik). Its input check stays original; the entries ftZd_SpecialLw_Enter and ftZd_SpecialAirLw_Enter are explicit traps.",
+   "open_question": "None for gameplay: a recording that uses the down special stops at the entry trap instead of reaching these states."
   }
  ]
 }

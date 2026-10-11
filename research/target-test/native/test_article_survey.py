@@ -231,7 +231,7 @@ def main():
         return
     results = survey(executable, args.asset_root)
     articles = [(name, a) for name, r in results.items() for a in r['articles']]
-    registered = {FIGHTERS[name].kind for name in FIGHTER_RUNTIME}
+    registered = {FIGHTERS[name].kind for name in FIGHTER_RUNTIME if name in FIGHTERS}
     failing_registered = sorted(f'{name}[{a["slot"]}]: {a["error"]}' for name, a in articles
                                 if a.get('error') and results[name]['kind'] in registered)
     reasons = {}
