@@ -110,7 +110,9 @@ states (Bowser's Koopa Klaw and Whirling Fortress) need word-typed host headers.
 Wait scripts are walked by the original command lengths, since a data word can be
 zero. Visibility lookups can hold several variants per model, which motion
 scripts switch in game. Contraction sites in inlined helpers are verified at the
-caller's field offsets.
+caller's field offsets. Animation can turn on quaternion joints, which reach paired-single SDK routines
+earlier fighters never ran (`PSMTXQuat` for Bowser). The skeleton diagnostic family
+finds the first joint whose matrix differs.
 
 ## 4. Close the fighter
 

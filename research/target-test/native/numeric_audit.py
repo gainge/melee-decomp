@@ -386,7 +386,8 @@ def check(groups, allowlist=None, jobs=8):
 
 # Scripts outside build_skeleton.py that compile original source with host.h,
 # each exposing compile_commands(out) -> [gcc command] for this audit.
-STANDALONE = ('build.py', 'check_raw_controller.py', 'test_ground_numeric.py', 'test_iteration.py')
+STANDALONE = ('build.py', 'check_raw_controller.py', 'test_ground_numeric.py', 'test_iteration.py',
+              'test_quat_numeric.py')
 
 
 def standalone_factories():

@@ -243,6 +243,24 @@ treats a parameter bound to anything else as unknown. Allowlisted "debt-fused"
 functions are often such helpers; when one becomes verified, the numeric audit
 reports its allowlist entry as stale, so remove the entry.
 
+**Paired-single SDK stand-ins.** `sdk_math.py` replaces the SDK's paired-single
+assembly with C. A stand-in that is not an emulation of the original lanes
+(allowlist class `debt-sdk-c-alternative`) rounds differently, and nothing shows it
+until a fighter's data reaches it. Bowser's animation sets `JOBJ_USE_QUATERNION` on
+a joint, so `HSD_MtxSRTQuat` reached `PSMTXQuat`. Its C stand-in divides where the
+original uses the Gekko `fres` estimate and one Newton step. The joint matrix
+differed by ulps, the ECB built from joint world positions followed, and the first
+compared field to differ was a wall-push position 375 ticks in. When a rounding
+difference sits downstream of joints, run the skeleton diagnostic family
+(`validate_case.py diagnose --families skeleton`, probe `dtm-diagnostics-v4`). It
+records every joint and the ECB at each joint-sourced ECB load, and the first
+joint whose local transform matches but whose matrix differs names the routine.
+Then emulate the routine lane by lane, using Dolphin's semantics (the reference is
+Dolphin), and keep the captured values as a bit oracle (`test_quat_numeric.py`).
+Estimate tables come from the pinned Dolphin executable: `frsqrte` at file offset
+15983472, `fres` at 15983728. The remaining C stand-ins are `PSMTXRotAxisRad`,
+`PSVECCrossProduct` and `PSVECDotProduct`.
+
 ## 9. Missing code
 
 **Symptom.** An unsupported path: a trap on an unresolved symbol, or an explicit

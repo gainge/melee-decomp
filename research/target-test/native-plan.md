@@ -171,7 +171,7 @@ As of 2026-10-10 (current floors are always in
 | `dr-mario/dr-mario20_23.dtm` | Dr. Mario | All 1339 ticks, through course completion | — |
 | `falco/falco14_40.dtm` | Falco | All 989 ticks, through course completion | — |
 | `luigi/luigi19_26.dtm` | Luigi | All 1281 ticks, through course completion | — |
-| `bowser/bowser15_33.dtm` | Bowser | 374 of 1045 ticks | Tick 375: one ulp of x after an air wall-vertex push; the ECB's joint world positions differ (joint animation or matrix chain) |
+| `bowser/bowser15_33.dtm` | Bowser | All 1045 ticks, through course completion | — |
 
 Foundation in place:
 
@@ -196,7 +196,8 @@ Foundation in place:
   (`Struct2070`) and move ID (`MotionState_x8`) through reversed bit-field views.
   Other such unions are unaudited.
 - Original numerics: verified fused multiply-add contraction, MSL square roots,
-  Melee trig, `fmodf`/`powf`/`expf`; 63 audited allowlist entries remain (23 unfused-site debt).
+  Melee trig, `fmodf`/`powf`/`expf`; 73 audited allowlist entries remain across six audited builds (23 unfused-site debt); `PSMTXQuat` and
+  `PSVECNormalize` are bit-checked against Dolphin.
 - A native moveset smoke (`.claude/skills/fighter-eager-port/scripts/smoke.py`)
   drives every special, attack, aerial, shield option and fall from a cold course
   start; every registered fighter completes it with no native stop. It found the
@@ -294,22 +295,31 @@ preserve the bounded acceptance evidence of the foundation work.
    - contraction evidence for inlined helpers traced at the caller's field
      offsets, which verified `Vec2_Interpolate` and retired the
      `mpCollInterpolateECB` debt.
-   The recording matches 374 of 1045 ticks, through aerial Fire Breath, four
-   targets and a course hit. At tick 375, x differs by one ulp after an air
-   wall push at a wall vertex inside the ECB diamond. Every input of that push
-   reproduces Dolphin given a one-ulp ECB change, and the ECB comes from joint
-   world positions, so the cause is in Bowser's joint animation or matrix
-   chain. The current diagnostics only expose the root joint. The smoke runs his
-   whole moveset with no native stop. Next: the remaining clone pairs (Link/Young
-   Link, Captain Falcon/Ganondorf, Marth/Roy).
+   - quaternion joints: Bowser is the first fighter whose animation sets
+     `JOBJ_USE_QUATERNION`, so `HSD_MtxSRTQuat` reached `PSMTXQuat`, whose SDK C
+     stand-in rounds differently from the paired-single original. `sdk_math.py`
+     now emulates the original lanes, including the Gekko `fres` estimate (table
+     pinned from the reference Dolphin). The ECB, built from joint world
+     positions, then matched; before, it differed by an ulp and surfaced 375 ticks
+     later as a wall-push position.
+   The skeleton diagnostic family (`dtm-diagnostics-v4`) found that cause: it
+   records every fighter joint and the ECB at each joint-sourced ECB load, and
+   `test_quat_numeric.py` keeps the captured matrices as a bit oracle. The
+   recording matches through course completion and reaches 24 states; record the
+   unreached moveset (grounded Fire Breath to fuel depletion, Koopa Klaw whiffs,
+   Bowser Bomb, grounded Whirling Fortress, jab, the other tilts, smashes, dash
+   attack, neutral and up aerials, shield, grab, dodges, ledge, a death). Next: the
+   remaining clone pairs (Link/Young Link, Captain Falcon/Ganondorf, Marth/Roy).
 4. **Bit-field union audit.** Find every union that pairs an integer with bit-field
    views where the integer comes from source constants, archive data or another
    type's bytes, and list each in `build_host_headers.HEADERS`.
 5. **Capture request provenance.** Audit that every capture request pins its inputs
    by hash, so refactors cannot invalidate stored requests.
 6. **Numeric debt.** Extend the per-site contraction record to sites the trace cannot
-   discriminate (base pointers are untracked); add bit oracles for `PSMTXConcat`/`PSMTXMultVec`;
-   model `PSVECMag`. The allowlist only shrinks.
+   discriminate (base pointers are untracked); add bit oracles for `PSMTXConcat`/`PSMTXMultVec`
+   (the skeleton diagnostic records their outputs for any joint); replace the remaining SDK
+   C alternatives (`PSMTXRotAxisRad`, `PSVECCrossProduct`, `PSVECDotProduct`) with emulations
+   of their paired-single originals; model `PSVECMag`. The allowlist only shrinks.
 7. **Known per-fighter blockers.** Link, Young Link, Samus and Jigglypuff
    special-attribute structs contain host pointers and Sandbag's is undefined;
    Kirby has texture callbacks (`ftData_UnkCallbackPairs0`); Zelda/Sheik transform;

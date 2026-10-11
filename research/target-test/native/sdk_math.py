@@ -71,6 +71,31 @@ def generate(root, output):
     for names in FUNCTIONS.values():
         chunks += [f'#define {name} PS{name[2:]}' for name in names]
     chunks.append('/* Gekko estimate table, pinned in retained Dolphin5.0-21460 executable\n * SHA2567a9841c862e076403edce5ca13d8ff985a70a80293baa38c825d22c685b157d2,\n * fileoffset15983472; tableSHA256c2a969c735c0d79a21cd55497c86baa819ffd4c526e760eb8cfb38a73320c41b. */\n#include <stdint.h>\n#include <string.h>\ndouble native_frsqrte_estimate(double magnitude)\n{\n    static const int32_t estimates[32][2]={\n        {27781120,-1384},\n        {24950784,-1267},\n        {22358016,-1165},\n        {19972096,-1077},\n        {17768448,-999},\n        {15724544,-930},\n        {13819904,-869},\n        {12042240,-814},\n        {10375168,-764},\n        {8810496,-720},\n        {7335936,-680},\n        {5945344,-643},\n        {4628480,-609},\n        {3381248,-579},\n        {2197504,-550},\n        {1071104,-523},\n        {67084288,-1956},\n        {63082496,-1792},\n        {59416576,-1648},\n        {56041472,-1522},\n        {52924416,-1412},\n        {50032640,-1316},\n        {47341568,-1228},\n        {44826624,-1150},\n        {42471424,-1082},\n        {40259584,-1018},\n        {38174720,-962},\n        {36204544,-910},\n        {34344960,-862},\n        {32579584,-818},\n        {30904320,-778},\n        {29310976,-742},\n    };\n    if(!(magnitude>0.0)||!isfinite(magnitude))native_fail("unsupported reciprocal square root magnitude");\n    uint64_t bits;memcpy(&bits,&magnitude,8);\n    unsigned exponent=(bits>>52)&2047;\n    if(!exponent||exponent==2047)native_fail("unsupported reciprocal square root exponent");\n    uint64_t fraction=bits&UINT64_C(0xfffffffffffff);\n    unsigned index=((exponent&1)<<15)|(fraction>>37);\n    unsigned segment=index>>11,within=index&2047;\n    int64_t mantissa=estimates[segment][0]+(int64_t)estimates[segment][1]*within;\n    bits=((uint64_t)(1534-((exponent+1)>>1))<<52)|((uint64_t)mantissa<<26);\n    double result;memcpy(&result,&bits,8);return result;\n}\n')
+    chunks.append(r"""/* Gekko reciprocal estimate (fres) as the reference Dolphin computes it; table
+ * pinned in the same retained executable, file offset 15983728, table SHA256
+ * 901a2ce99f4a30a883da456629dcac7f9a1650d884aa92ce13b80800c1146eda. */
+double native_fres_estimate(double value)
+{
+    static const int32_t estimates[32][2]={
+        {8386560,993},{7878656,935},{7399936,881},{6948864,832},
+        {6522880,787},{6119936,746},{5738496,708},{5376000,672},
+        {5031936,639},{4704768,609},{4392960,581},{4096000,554},
+        {3812352,530},{3540992,507},{3281920,485},{3033600,465},
+        {2795520,446},{2567168,428},{2348544,411},{2137600,395},
+        {1935360,380},{1740800,366},{1551872,347},{1374208,347},
+        {1197056,323},{1031680,323},{866304,301},{712192,301},
+        {558080,282},{413696,282},{269312,264},{134144,262},
+    };
+    uint64_t bits;memcpy(&bits,&value,8);
+    uint64_t sign=bits&UINT64_C(0x8000000000000000),exponent=bits&(UINT64_C(0x7ff)<<52);
+    /* Zero, infinity, NaN and out-of-range magnitudes take separate paths. */
+    if(exponent<(UINT64_C(895)<<52)||exponent>=(UINT64_C(1149)<<52))
+        native_fail("unsupported reciprocal estimate magnitude");
+    unsigned index=(unsigned)((bits&UINT64_C(0xfffffffffffff))>>37);
+    int64_t mantissa=estimates[index/1024][0]-(estimates[index/1024][1]*(int64_t)(index%1024)+1)/2;
+    bits=sign|((UINT64_C(0x7fd)<<52)-exponent)|((uint64_t)mantissa<<29);
+    double result;memcpy(&result,&bits,8);return result;
+}""")
     sources = []
     for filename, names in FUNCTIONS.items():
         path = 'libs/dolphin/src/dolphin/mtx/' + filename
@@ -119,6 +144,38 @@ def generate(root, output):
     Vec result={x*inverse,y*inverse,z*inverse};*dst=result;
 }'''
                 line=93
+            if name=='C_MTXQuat':
+                # Original PSMTXQuat (mtx.c): paired-single lanes, with the
+                # normalization 2/|q|^2 from fres and one Newton step rather
+                # than a division. Each ps_madd/ps_msub/ps_nmsub lane is one
+                # fused operation; ps_sum0/ps_sum1 add a pair of lanes.
+                body = r"""void C_MTXQuat(Mtx m, QuaternionPtr q) {
+    ASSERTMSGLINE(0x5C9,m,"MTXQuat():  NULL MtxPtr 'm' ");
+    ASSERTMSGLINE(0x5CA,q,"MTXQuat():  NULL QuaternionPtr 'q' ");
+    f32 x=q->x,y=q->y,z=q->z,w=q->w;
+    f32 xx=x*x,yy=y*y;                          /* ps_mul tmp2 */
+    f32 sum0=fmaf(z,z,xx),sum1=fmaf(w,w,yy);    /* ps_madd tmp4 */
+    f32 zz=z*z;                                 /* ps_mul tmp3 */
+    f32 magnitude=sum0+sum1;                    /* ps_sum0 scale */
+    f32 yw=y*w,xw=x*w;                          /* ps_muls1 tmp7 */
+    double estimate=native_fres_estimate(magnitude);
+    f32 diag_xz=sum0,diag_yz=zz+yy;             /* ps_sum1 tmp4 */
+    f32 scale=-(f32)fma((double)magnitude,estimate,-2.0); /* ps_nmsub */
+    f32 zw=z*w,ww=w*w;                          /* ps_muls1 tmp6 */
+    scale=(f32)(estimate*scale);                /* ps_mul */
+    f32 diag_xy=xx+yy;                          /* ps_sum0 tmp2 */
+    scale=scale*2.0f;                           /* fmuls */
+    f32 xy_zw=fmaf(x,y,zw),yx_ww=fmaf(y,x,ww);  /* ps_madd tmp8 (lane 1 unused) */
+    f32 xy_mzw=fmaf(x,y,-zw);                   /* ps_msub tmp6 */
+    f32 m22=-fmaf(diag_xy,scale,-1.0f);         /* ps_nmsub tmp2 */
+    f32 m11=-fmaf(diag_xz,scale,-1.0f),m00=-fmaf(diag_yz,scale,-1.0f); /* ps_nmsub tmp4 */
+    f32 xz_yw=fmaf(x,z,yw),yz_xw=fmaf(y,z,xw);  /* ps_madds0 tmp5 */
+    f32 xz_myw=-fmaf(yw,2.0f,-xz_yw),yz_mxw=-fmaf(xw,2.0f,-yz_xw); /* ps_nmsub tmp7 */
+    (void)yx_ww;
+    m[0][0]=m00;m[0][1]=xy_mzw*scale;m[0][2]=xz_yw*scale;m[0][3]=0;
+    m[1][0]=xy_zw*scale;m[1][1]=m11;m[1][2]=yz_mxw*scale;m[1][3]=0;
+    m[2][0]=xz_myw*scale;m[2][1]=yz_xw*scale;m[2][2]=m22;m[2][3]=0;
+}"""
             if name=='C_MTXMultVec':
                 # Original mtxvec.c:27 ps_mul -> ps_madd -> ps_sum0 per row.
                 # Pair z with implicit 1; read source before writing for src==dst.

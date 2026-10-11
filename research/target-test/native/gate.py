@@ -94,6 +94,8 @@ TESTS = [
     Test('platform_numeric', 'test_platform_numeric.py', quick=True),
     Test('ground_numeric', 'test_ground_numeric.py', report=False, sanitize_flag=True,
          quick=True, note='own SDK normalize probe plus 106-tick course route floor normals'),
+    Test('quat_numeric', 'test_quat_numeric.py', report=False, sanitize_flag=True,
+         quick=True, note='own SDK PSMTXQuat probe vs Dolphin quaternion joint matrices (skeleton capture)'),
     Test('numeric_audit', 'test_numeric_audit.py', quick=True,
          note='original fused/sqrt/trig numerics per compiled function vs coverage/numeric-allowlist.json'),
     Test('course', 'test_course.py'),

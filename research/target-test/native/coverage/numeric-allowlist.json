@@ -3,7 +3,7 @@
  "description": "Exact numeric_audit.py mismatches accepted per (build, origin, function). Each entry pins the original-vs-native counts; a changed mismatch, a new mismatch or an entry that no longer matches fails test_numeric_audit.py, so debt only shrinks. Remove an entry when its function is fixed.",
  "classes": {
   "equivalent-msl-trig-loop": "Verified equivalent: the generated MSL sinf/cosf reduce the argument with a four-iteration fmaf loop (numeric_math.py), counted once textually; executed fused operations equal the original 13.",
-  "equivalent-sdk-emulation": "Verified equivalent: sdk_math.py emulates this paired-single routine operation by operation from its original instructions (PSVECNormalize 80342DD8), with ground_numeric bit checks; scalar fmaf text cannot count paired-single lanes.",
+  "equivalent-sdk-emulation": "Verified equivalent: sdk_math.py emulates this paired-single routine operation by operation from its original instructions (PSVECNormalize 80342DD8, PSMTXQuat with the Gekko fres estimate), with bit checks against Dolphin (ground_numeric, quat_numeric); scalar fmaf text cannot count paired-single lanes.",
   "debt-sdk-c-alternative": "Numeric debt: SDK C alternative standing in for paired-single assembly whose fused lanes are not modeled.",
   "debt-psvecmag": "Numeric debt: PSVECMag is a single fnmsubs refinement of frsqrte; the C_VECMag stand-in uses the host square root.",
   "debt-fused": "Numeric debt: MWCC fused multiply-adds not patched with fmaf; fma_contraction.py found no site-verified contraction (coverage/fma-contraction.json rejected).",
@@ -30,8 +30,16 @@
    "build": "build.py",
    "origin": "libs/dolphin/src/dolphin/mtx/mtx.c",
    "function": "PSMTXQuat",
-   "class": "debt-sdk-c-alternative",
+   "class": "equivalent-sdk-emulation",
    "original_vs_native": {
+    "fused": [
+     0,
+     12
+    ],
+    "fused_double": [
+     0,
+     1
+    ],
     "paired_fused": [
      8,
      null
@@ -210,8 +218,16 @@
    "build": "check_raw_controller.py",
    "origin": "libs/dolphin/src/dolphin/mtx/mtx.c",
    "function": "PSMTXQuat",
-   "class": "debt-sdk-c-alternative",
+   "class": "equivalent-sdk-emulation",
    "original_vs_native": {
+    "fused": [
+     0,
+     12
+    ],
+    "fused_double": [
+     0,
+     1
+    ],
     "paired_fused": [
      8,
      null
@@ -354,8 +370,16 @@
    "build": "skeleton",
    "origin": "libs/dolphin/src/dolphin/mtx/mtx.c",
    "function": "PSMTXQuat",
-   "class": "debt-sdk-c-alternative",
+   "class": "equivalent-sdk-emulation",
    "original_vs_native": {
+    "fused": [
+     0,
+     12
+    ],
+    "fused_double": [
+     0,
+     1
+    ],
     "paired_fused": [
      8,
      null
@@ -742,8 +766,16 @@
    "build": "test_ground_numeric.py",
    "origin": "libs/dolphin/src/dolphin/mtx/mtx.c",
    "function": "PSMTXQuat",
-   "class": "debt-sdk-c-alternative",
+   "class": "equivalent-sdk-emulation",
    "original_vs_native": {
+    "fused": [
+     0,
+     12
+    ],
+    "fused_double": [
+     0,
+     1
+    ],
     "paired_fused": [
      8,
      null
@@ -856,6 +888,158 @@
   },
   {
    "build": "test_ground_numeric.py",
+   "origin": "src/MSL/trigf.c",
+   "function": "sinf",
+   "class": "equivalent-msl-trig-loop",
+   "original_vs_native": {
+    "fused": [
+     13,
+     10
+    ]
+   }
+  },
+  {
+   "build": "test_quat_numeric.py",
+   "origin": "libs/dolphin/src/dolphin/mtx/mtx.c",
+   "function": "PSMTXConcat",
+   "class": "debt-sdk-emulation-unverified",
+   "original_vs_native": {
+    "fused": [
+     0,
+     3
+    ],
+    "paired_fused": [
+     15,
+     null
+    ]
+   }
+  },
+  {
+   "build": "test_quat_numeric.py",
+   "origin": "libs/dolphin/src/dolphin/mtx/mtx.c",
+   "function": "PSMTXQuat",
+   "class": "equivalent-sdk-emulation",
+   "original_vs_native": {
+    "fused": [
+     0,
+     12
+    ],
+    "fused_double": [
+     0,
+     1
+    ],
+    "paired_fused": [
+     8,
+     null
+    ]
+   }
+  },
+  {
+   "build": "test_quat_numeric.py",
+   "origin": "libs/dolphin/src/dolphin/mtx/mtx.c",
+   "function": "PSMTXRotAxisRad",
+   "class": "debt-sdk-c-alternative",
+   "original_vs_native": {
+    "fused": [
+     2,
+     0
+    ]
+   }
+  },
+  {
+   "build": "test_quat_numeric.py",
+   "origin": "libs/dolphin/src/dolphin/mtx/mtxvec.c",
+   "function": "PSMTXMultVec",
+   "class": "debt-sdk-emulation-unverified",
+   "original_vs_native": {
+    "fused": [
+     0,
+     6
+    ],
+    "paired_fused": [
+     3,
+     null
+    ]
+   }
+  },
+  {
+   "build": "test_quat_numeric.py",
+   "origin": "libs/dolphin/src/dolphin/mtx/vec.c",
+   "function": "PSVECCrossProduct",
+   "class": "debt-sdk-c-alternative",
+   "original_vs_native": {
+    "paired_fused": [
+     2,
+     null
+    ]
+   }
+  },
+  {
+   "build": "test_quat_numeric.py",
+   "origin": "libs/dolphin/src/dolphin/mtx/vec.c",
+   "function": "PSVECDotProduct",
+   "class": "debt-sdk-c-alternative",
+   "original_vs_native": {
+    "paired_fused": [
+     1,
+     null
+    ]
+   }
+  },
+  {
+   "build": "test_quat_numeric.py",
+   "origin": "libs/dolphin/src/dolphin/mtx/vec.c",
+   "function": "PSVECMag",
+   "class": "debt-psvecmag",
+   "original_vs_native": {
+    "estimate": [
+     1,
+     0
+    ],
+    "fused": [
+     1,
+     0
+    ],
+    "host:sqrtf": [
+     0,
+     1
+    ],
+    "paired_fused": [
+     1,
+     null
+    ]
+   }
+  },
+  {
+   "build": "test_quat_numeric.py",
+   "origin": "libs/dolphin/src/dolphin/mtx/vec.c",
+   "function": "PSVECNormalize",
+   "class": "equivalent-sdk-emulation",
+   "original_vs_native": {
+    "fused": [
+     1,
+     2
+    ],
+    "paired_fused": [
+     1,
+     null
+    ]
+   }
+  },
+  {
+   "build": "test_quat_numeric.py",
+   "origin": "src/MSL/trigf.c",
+   "function": "cosf",
+   "class": "equivalent-msl-trig-loop",
+   "original_vs_native": {
+    "fused": [
+     13,
+     10
+    ]
+   }
+  },
+  {
+   "build": "test_quat_numeric.py",
    "origin": "src/MSL/trigf.c",
    "function": "sinf",
    "class": "equivalent-msl-trig-loop",

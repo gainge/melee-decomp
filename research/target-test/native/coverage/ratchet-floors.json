@@ -345,6 +345,56 @@
           }
         }
       ]
+    },
+    {
+      "id": "bowser-bowser15-33",
+      "case_file": "research/target-test/local/phase5/bowser15-33-v5-case/case.json",
+      "setup": {
+        "selection": 5,
+        "fighter": 5,
+        "stage": 49,
+        "costume": 0,
+        "port": 0
+      },
+      "case_sha256": "be4172e8b3b565a5dbae8edf780ee707b6e4b97364f6c8734e6ea5efff1d5186",
+      "reference_sha256": "e81b4f0ac197328bfb8ddcd1ac49b63206fce2efe0181a2e04bf7968b29ee801",
+      "endpoint": {
+        "kind": "terminal",
+        "tick": 1045,
+        "outcome": 6
+      },
+      "floor": 1045,
+      "stop": {
+        "category": "matched_terminal",
+        "tick": null,
+        "symbol": null,
+        "message": null,
+        "action": null
+      },
+      "measured_build": [
+        {
+          "sanitized": false,
+          "tree": {
+            "revision": "94e4baa501a08cfd90714aa601706f2bc4d3dcf1",
+            "dirty": true,
+            "diff_sha256": "79eb1560aaf82224332f5570df4d54924f86e572c3e37a5a8fb14ffd5ef1e611",
+            "untracked_sources": [
+              "research/target-test/native/test_quat_numeric.py"
+            ]
+          }
+        },
+        {
+          "sanitized": true,
+          "tree": {
+            "revision": "94e4baa501a08cfd90714aa601706f2bc4d3dcf1",
+            "dirty": true,
+            "diff_sha256": "79eb1560aaf82224332f5570df4d54924f86e572c3e37a5a8fb14ffd5ef1e611",
+            "untracked_sources": [
+              "research/target-test/native/test_quat_numeric.py"
+            ]
+          }
+        }
+      ]
     }
   ]
 }

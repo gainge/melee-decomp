@@ -241,7 +241,10 @@ edits. For each stop:
    a directory with the optimized one. It gives a source-level stack. For a value
    divergence, use `validate_case.py diagnose` (arguments in
    `divergence-loop.md`) for a native window. Request a Dolphin diagnostic only
-   when native evidence cannot settle it.
+   when native evidence cannot settle it. For a rounding difference that traces
+   back to the ECB or joints, the `skeleton` family (`dtm-diagnostics-v4`, held
+   for the user's approval) compares every joint and the ECB at each ECB load
+   (`references/hazards.md` §8).
 4. **Find the root cause in the original's semantics,** not the symptom. A crash
    can start far from where it surfaces: Pikachu's read of a freed item came from
    a bit-field decoded three functions earlier. Check the per-tick reference
