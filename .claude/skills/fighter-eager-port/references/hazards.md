@@ -446,7 +446,9 @@ only the afterimage drawing reads. It reads a sword's attributes per kind
 one; the build traps those switch cases only, so Link's sword swings run the
 original sampler. Likewise the bonus-statistics writer `pl_8003EB30` accepts a
 hit by a fighter's own article (Link's bomb), which the original skips as
-attacker == victim.
+attacker == victim. A thrown article carries its thrower's attack id, so the same
+self-hit runs `pl_80038144`'s fighter-on-fighter statistics (Young Link's bomb);
+their callees are bonus-only stubs (§9).
 
 Original code also reports on its debug console and carries on: `ftCo_09F7.c`
 reports a gfx id its effect switch has no case for (Zelda's forward tilt names
@@ -634,7 +636,9 @@ the articles the fighter's OnLoad registers by kind name.
 
 Bonus-statistic writers (`pl_8003*`/`pl_8004*` that only update the stale-move
 extension table or bonus flags read by `plbonus.c`) become documented no-ops in
-`build_tick.py`, beside the existing ones.
+`build_tick.py`, beside the existing ones. Check every field the callee writes
+for readers outside `plbonuslib.c`/`plbonus.c` first; the stale-move extension's
+`xCA0`..`xCB0` share names with unrelated `Item` fields.
 
 The frontier's presence check reads symbols plus DWARF inline records, so a
 static helper GCC inlined everywhere counts as present. A kind table that only
@@ -737,6 +741,13 @@ the GameCube's memory or stack layout:
 - A store past a scalar local (`*(&y + 6)` in the hookshot's
   `it_802A4BFC_sqrtf_offset`, reached by Link's grab). The volatile store and
   reload only round to `f32`; store to the local itself.
+- A scalar view over a table at an offset: the stuck arrow's wobble
+  (`itLinkarrow_UnkMotion4_Anim`) reads `it_803F6A84` as
+  `((f32*) &it_803F6A28 + i)[23]`, 0x5C past the arrow's 0x50-byte state table.
+  The host table holds pointers, so the read lands inside it and is usually a
+  NaN. Nothing faults: the NaN surfaced as the trig trap when Young Link's
+  course flippers built the stuck arrow's hurtbox matrix. Index the neighbouring
+  definition directly.
 - The attribute block read through a `Fighter*`: Link's aerial spin attack
   passes `fp->facing_dir1`, where `fp` is `dat_attrs`, as its landing lag
   (GameCube Fighter +0x30, `ftLk_DatAttrs` x30). On the host it read a
@@ -750,8 +761,9 @@ layout cast at the field it reads. A changed
 body needs its contraction digest refreshed (the digest is of the preprocessed
 definition).
 
-**Preflight flag:** "store before a local array" and "store past a local", over
-the fighter's units and every shared whole unit as compiled; "padded layout cast
+**Preflight flag:** "store before a local array", "store past a local" and
+"scalar view over a table at an offset", over the fighter's units, every shared
+whole unit and the item units that branch on the fighter's item kinds, as compiled; "padded layout cast
 over a data table" and "attribute block read as a Fighter" over the fighter's
 units.
 
@@ -796,6 +808,11 @@ The Ice Climbers' course broke more:
 - **Creation serials.** The blocks are created first, so the targets carry
   serials 40..49. Observations record each target's serial at creation instead
   of assuming serial = slot index.
+
+Young Link's course has flippers too, and they hit his articles: an arrow
+stuck in a wall builds its hurtbox matrix for the flipper's hit check, which
+runs code no flipper-free course reaches (§12). A clone's shared article code
+can still break on the clone's course.
 
 Zelda's course has zero-length collision lines. The original `mpLibLoad`
 prunes them (`mpPruneEmptyLines`), and integrated courses run it on the packaged

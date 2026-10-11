@@ -465,13 +465,21 @@ def stack_slot_hacks(unit, text):
     findings += [dict(unit=unit, kind='store past a local',
                       detail=f'{match.group(0)}: aims at the original stack layout; use the local itself')
                  for match in re.finditer(r'\*\s*\(\s*&\s*\w+\s*[+-]\s*\d+\s*\)', text)]
+    # `(f32*) &table + i` reads a neighbouring definition at its GameCube offset
+    # from a table of another type (the stuck arrow's wobble reads it_803F6A84
+    # 23 floats past the state table it_803F6A28, which holds pointers).
+    findings += [dict(unit=unit, kind='scalar view over a table at an offset',
+                      detail=f'{match.group(0)}: reads past {match.group(1)} at a GameCube offset; '
+                             'index the neighbouring definition directly')
+                 for match in re.finditer(r'\(\s*(?:f32|float|s32|u32|int)\s*\*\s*\)\s*&\s*(\w+)\s*\+', text)]
     return findings
 
 
-def shared_stack_slot_hacks():
-    """stack_slot_hacks over the shared whole units, as compiled."""
+def shared_stack_slot_hacks(item_units=()):
+    """stack_slot_hacks over the shared whole units and the fighter's item
+    units, as compiled."""
     findings = []
-    for unit in whole_units.UNITS:
+    for unit in sorted(set(whole_units.UNITS) | set(item_units)):
         text = (ROOT / unit).read_text(errors='replace')
         for original, replacement, _, *count in whole_units.PATCHES.get(unit, ()):
             text = text.replace(original, replacement)
@@ -703,6 +711,12 @@ def main():
     onload_body = function_body((ROOT / onload['source']).read_text(errors='replace'),
                                 onload['function']) if onload.get('source') else ''
     article_units, article_calls = article_item_calls(onload_body, defs)
+    # Item units that branch on this fighter's item kinds, including the ones
+    # OnLoad registers under kinds read from its special attributes.
+    item_family = kind_name[len('Ft_Kind_'):]
+    item_units = sorted(set(article_units) | {
+        str(p.relative_to(ROOT)) for p in (SRC / 'melee/it/kinds').glob('*.c')
+        if re.search(rf'\bIt_Kind_{item_family}_\w+', p.read_text(errors='replace'))})
     # OnLoad attaching an accessory joint from its article table (Link's
     # equipment, ftParts_800753D4) makes that slot a bare HSD_Joint.
     joint_slots = sorted({int(m) for m in re.findall(r'ftParts_800753D4\([^;]*\[(\d+)\]\s*\)', onload_body)})
@@ -738,7 +752,7 @@ def main():
         assets=asset_report(datfile, dataname) if datfile else dict(error='no dat filename'),
         kind_branches_outside_own_units={k: kind_branches(k, own_dirs)
                                          for k in (kind_name, *PARTNER_KINDS.get(kind_name, ()))},
-        host_layout_hazards=mv_hazards(units) + shared_stack_slot_hacks(),
+        host_layout_hazards=mv_hazards(units) + shared_stack_slot_hacks(item_units),
         recordings=dict(
             originals=sorted(p.name for p in (LOCAL / 'css-dtm' / args.fighter).glob('*.dtm')),
             stored=sorted(p.name for p in (LOCAL / 'recordings/runs' / args.fighter).glob('*') if p.is_dir())),

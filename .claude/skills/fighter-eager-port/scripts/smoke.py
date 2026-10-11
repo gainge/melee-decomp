@@ -249,32 +249,6 @@ FIGHTER_BRANCHES = {
         'farore_wind_air_back': jump_then(F, press(F + 8, B, ax(0, 1.)) + [R(F + 10, 0, 0, ax(-1.)),
                                                                           R(F + 80, 0)]),
     },
-    'link': {
-        # The bow charges while B is held (SpecialNLoop) and fires on release;
-        # the arrow's speed and damage scale with the charge.
-        'bow_quick': press(F, B) + [R(F + 30, 0)],
-        'bow_full_charge': [R(F, B), R(F + 90, 0), R(F + 140, 0)],
-        'bow_air': jump_then(F, [R(F + 8, B), R(F + 30, 0)]),
-        # A smash side input throws the boomerang farther; the stick's height
-        # angles it (ftlinkspecials.c calcAnglePos), and it flies back to him.
-        'boomerang_smash_up': [R(F, B, 0, ax(51 / 80, 61 / 80)), R(F + 2, 0), R(F + 200, 0)],
-        'boomerang_air': jump_then(F, [R(F + 8, B, 0, ax(1.)), R(F + 10, 0), R(F + 160, 0)]),
-        # The down special pulls a bomb into his hand (a held article); A throws
-        # it, and its fuse ends in the explosion if it is still held.
-        'bomb_throw': press(F, B, ax(0, -1.)) + press(F + 40, A, ax(1.)),
-        'bomb_hold_explode': press(F, B, ax(0, -1.)) + [R(F + 300, 0)],
-        'bomb_air_throw_down': jump_then(F, press(F + 8, B, ax(0, -1.)) + press(F + 30, A, ax(0, -1.))),
-        # Shield + A in the air fires the Hookshot (AirCatch).
-        'hookshot_air': jump_then(F, [R(F + 8, SHIELD | A), R(F + 10, 0), R(F + 80, 0)]),
-        'spin_attack_air': jump_then(F, press(F + 8, B, ax(0, 1.)) + [R(F + 120, 0)]),
-        # An A press while the forward smash's script window is open
-        # (cmd_vars[0], ftCo_800CECE8) chains AttackS42.
-        'fsmash_second': [R(F, A, 0, ax(1.)), R(F + 2, 0)] + [r for k in range(10) for r in press(F + 8 + 4 * k, A)],
-        # While the boomerang is out (used_boomerang) the side special throws
-        # nothing (SpecialS1Empty); this one lands before the second press.
-        'boomerang_empty': jump_then(F, press(F + 6, X) + [R(F + 10, B, 0, ax(1.)), R(F + 12, 0)] +
-                                     [r for k in range(8) for r in press(F + 30 + 4 * k, B, ax(1.))]),
-    },
 }
 # Branches that must stop at an explicit trap: the scope excludes their path
 # (native-plan.md#scope). Zelda's down special transforms her into Sheik.
@@ -307,6 +281,37 @@ FOX_FAMILY_BRANCHES = {
 }
 for _member in ('fox', 'falco'):
     FIGHTER_BRANCHES[_member] = {**FOX_FAMILY_BRANCHES, **FIGHTER_BRANCHES.get(_member, {})}
+
+# Link's special code serves Link and Young Link, each with his own attributes
+# and item kinds.
+LINK_FAMILY_BRANCHES = {
+    # The bow charges while B is held (SpecialNLoop) and fires on release;
+    # the arrow's speed and damage scale with the charge.
+    'bow_quick': press(F, B) + [R(F + 30, 0)],
+    'bow_full_charge': [R(F, B), R(F + 90, 0), R(F + 140, 0)],
+    'bow_air': jump_then(F, [R(F + 8, B), R(F + 30, 0)]),
+    # A smash side input throws the boomerang farther; the stick's height
+    # angles it (ftlinkspecials.c calcAnglePos), and it flies back to him.
+    'boomerang_smash_up': [R(F, B, 0, ax(51 / 80, 61 / 80)), R(F + 2, 0), R(F + 200, 0)],
+    'boomerang_air': jump_then(F, [R(F + 8, B, 0, ax(1.)), R(F + 10, 0), R(F + 160, 0)]),
+    # The down special pulls a bomb into his hand (a held article); A throws
+    # it, and its fuse ends in the explosion if it is still held.
+    'bomb_throw': press(F, B, ax(0, -1.)) + press(F + 40, A, ax(1.)),
+    'bomb_hold_explode': press(F, B, ax(0, -1.)) + [R(F + 300, 0)],
+    'bomb_air_throw_down': jump_then(F, press(F + 8, B, ax(0, -1.)) + press(F + 30, A, ax(0, -1.))),
+    # Shield + A in the air fires the Hookshot (AirCatch).
+    'hookshot_air': jump_then(F, [R(F + 8, SHIELD | A), R(F + 10, 0), R(F + 80, 0)]),
+    'spin_attack_air': jump_then(F, press(F + 8, B, ax(0, 1.)) + [R(F + 120, 0)]),
+    # An A press while the forward smash's script window is open
+    # (cmd_vars[0], ftCo_800CECE8) chains AttackS42.
+    'fsmash_second': [R(F, A, 0, ax(1.)), R(F + 2, 0)] + [r for k in range(10) for r in press(F + 8 + 4 * k, A)],
+    # While the boomerang is out (used_boomerang) the side special throws
+    # nothing (SpecialS1Empty); this one lands before the second press.
+    'boomerang_empty': jump_then(F, press(F + 6, X) + [R(F + 10, B, 0, ax(1.)), R(F + 12, 0)] +
+                                 [r for k in range(8) for r in press(F + 30 + 4 * k, B, ax(1.))]),
+}
+for _member in ('link', 'young-link'):
+    FIGHTER_BRANCHES[_member] = {**LINK_FAMILY_BRANCHES, **FIGHTER_BRANCHES.get(_member, {})}
 
 
 def branches(fighter):

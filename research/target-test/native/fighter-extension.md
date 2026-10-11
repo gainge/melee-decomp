@@ -7,10 +7,10 @@ bulk, then let full-reference comparison find what is wrong
 the [native README](README.md); the iteration commands are in the
 [divergence loop](divergence-loop.md).
 
-Registered today: Pichu, Mario, Pikachu, Dr. Mario, Fox, Falco, Luigi, Bowser, Peach, Yoshi, Donkey Kong, Captain Falcon, Ganondorf, Ness, Ice Climbers (Popo alone), Kirby, Samus, Zelda and Link, each on its own Target
+Registered today: Pichu, Mario, Pikachu, Dr. Mario, Fox, Falco, Luigi, Bowser, Peach, Yoshi, Donkey Kong, Captain Falcon, Ganondorf, Ness, Ice Climbers (Popo alone), Kirby, Samus, Zelda, Link and Young Link, each on its own Target
 Test course, costume 0, controller port 0. Zelda's selection also creates Sheik
 asleep beside her (`definitions.SUB_FIGHTERS`). Family members (Pikachu and Pichu, Mario
-and Dr. Mario, Fox and Falco, Ganondorf with Captain Falcon's) list their
+and Dr. Mario, Fox and Falco, Ganondorf with Captain Falcon's, Young Link with Link's) list their
 shared units, extractions, builders and article item units in each registration;
 the build compiles or extracts each once.
 
@@ -200,6 +200,12 @@ copies, so those callers need a static copy the contraction record covers; that
 item attributes can point straight at an animation tree; and that decomp
 matching hacks can read attributes through a `Fighter*` or store past a local,
 which the preflight now reports.
+Young Link showed that a course's flippers exercise article paths no other
+course reaches: they hit an arrow stuck in a wall, whose wobble read a table at
+its GameCube offset from a neighbouring state table (a scalar view over a table
+at an offset, which the preflight now reports, scanning every item unit that
+branches on the fighter's item kinds); and that a fighter's own thrown article
+hitting it runs the fighter-on-fighter hit statistics.
 
 ## 4. Close the fighter
 
@@ -211,8 +217,8 @@ prove every trajectory.
 
 ## Known blockers
 
-- **Attribute structs:** Link, Young Link and Jigglypuff special-attribute
-  structs contain host pointers, and Sandbag's is undefined. Each needs a
+- **Attribute structs:** Jigglypuff's special-attribute struct contains host
+  pointers, and Sandbag's is undefined. Each needs a
   word-typed struct before registration.
 - **Articles:** the article survey (`test_article_survey.py`) lists each fighter's
   articles that the generic converter cannot take yet, with the reason.

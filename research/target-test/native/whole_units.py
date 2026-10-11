@@ -235,6 +235,13 @@ PATCHES = {
          'MTXDegToRad(fmaf(lookup_table[8], rand, lookup_table[0]))',
          'MWCC fuses the spread angle (fmadds); the site trace cannot pair loads through '
          'the variable table index with the original instruction', 2),
+        ('temp_r3 = (f32*) &it_803F6A28 + ip->xDD4_itemVar.linkarrow.x9C;\n'
+         '        var_f32 = MTXDegToRad((temp_r3[31] * rand) + temp_r3[23]);',
+         'temp_r3 = &it_803F6A84[ip->xDD4_itemVar.linkarrow.x9C];\n'
+         '        var_f32 = MTXDegToRad(fmaf(temp_r3[8], rand, temp_r3[0]));',
+         'the stuck wobble reads it_803F6A84 at its GameCube offset from the 0x50-byte state '
+         'table it_803F6A28 (23 floats); the host table holds pointers, so the read lands '
+         'inside it. The spread is the same fused angle as itLinkArrow_802A81C4', 2),
     ],
     'src/sysdolphin/baselib/psdisp.c': [
         ('    STATIC_ASSERT(sizeof(buckets[0]) == 8);\n', '',

@@ -983,6 +983,56 @@
           }
         }
       ]
+    },
+    {
+      "id": "young-link-young-link10-40",
+      "case_file": "research/target-test/local/phase5/young-link10-40-v5-case/case.json",
+      "setup": {
+        "selection": 21,
+        "fighter": 20,
+        "stage": 42,
+        "costume": 0,
+        "port": 0
+      },
+      "case_sha256": "8089eeb63358692d775d9a40f7f085186e85ad21cd1714a5f243ccbf275ca050",
+      "reference_sha256": "be273b98e45a4b445b799b599b5f7dc50cdcd5758b723b12949d38e6a689454a",
+      "endpoint": {
+        "kind": "terminal",
+        "tick": 749,
+        "outcome": 6
+      },
+      "floor": 749,
+      "stop": {
+        "category": "matched_terminal",
+        "tick": null,
+        "symbol": null,
+        "message": null,
+        "action": null
+      },
+      "measured_build": [
+        {
+          "sanitized": false,
+          "tree": {
+            "revision": "b0c578ec655ecfeab3bd9267514b97a55b264f2e",
+            "dirty": true,
+            "diff_sha256": "eeec22b6b382dd0a3ebfb306f53d284a7d2504e6f67ca3dec9d5de5844e17fd3",
+            "untracked_sources": [
+              "research/target-test/native/coverage/young-link.json"
+            ]
+          }
+        },
+        {
+          "sanitized": true,
+          "tree": {
+            "revision": "b0c578ec655ecfeab3bd9267514b97a55b264f2e",
+            "dirty": true,
+            "diff_sha256": "eeec22b6b382dd0a3ebfb306f53d284a7d2504e6f67ca3dec9d5de5844e17fd3",
+            "untracked_sources": [
+              "research/target-test/native/coverage/young-link.json"
+            ]
+          }
+        }
+      ]
     }
   ]
 }

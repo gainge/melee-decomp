@@ -86,6 +86,9 @@ FIGHTERS = {
     'link': FighterDefinition('link', 6, 6, 'Lk', 'Link', ('Nr',),
         'src/melee/ft/kinds/ftLink/ftlink.c', 'ftLk_Init_MotionStateTable',
         ('bomb', 'boomerang', 'hookshot', 'arrow', 'bow')),
+    'young-link': FighterDefinition('young-link', 21, 20, 'Cl', 'Clink', ('Nr',),
+        'src/melee/ft/kinds/ftCLink/ftclink.c', 'ftCl_Init_MotionStateTable',
+        ('bomb', 'boomerang', 'hookshot', 'arrow', 'bow', 'milk')),
 }
 # Fighters created only as another fighter's sub-fighter: Player_80031AD0
 # creates the second kind of a selection's ftMapping_list row (player.c) asleep
@@ -633,6 +636,39 @@ FIGHTER_RUNTIME = {
         # Slot 6 is the equipment joint OnLoad attaches to his reserved part
         # (ftParts_800753D4 with Fighter_804D6540's row).
         joint_slots=(6,)),
+    # Young Link runs Link's specials units and attribute struct; his OnLoad
+    # and attribute callbacks delegate to ftlink.c.
+    'young-link': FighterRuntime(
+        ('melee/ft/kinds/ftCLink/ftclink.h', 'melee/ft/kinds/ftLink/ftlink.h',
+         'melee/ft/kinds/ftLink/types.h'),
+        tuple(f'src/melee/ft/kinds/ftLink/ftlink{name}.c' for name in
+              ('specialn', 'specials', 'specialhi', 'speciallw')),
+        # His other kind hooks, the Hylian shield the common Wait and
+        # SquatWait entries raise (ftCl_Init_8014919C), and the damage/death
+        # callbacks his specials install from ftlink.c.
+        (('src/melee/ft/kinds/ftCLink/ftclink.c',
+          ('ftCl_Init_OnItemPickupExt', 'ftCl_Init_OnItemInvisible', 'ftCl_Init_OnItemVisible',
+           'ftCl_Init_OnItemDropExt', 'ftCl_Init_OnItemPickup', 'ftCl_Init_OnItemDrop',
+           'ftCl_Init_OnKnockbackEnter', 'ftCl_Init_OnKnockbackExit', 'ftCl_Init_80149114',
+           'ftCl_Init_8014919C', 'ftCl_Init_80149268')),
+         ('src/melee/ft/kinds/ftLink/ftlink.c',
+          ('ftLk_Init_BoomerangExists', 'ftLk_800EAF38', 'ftLk_800EAF58'))),
+        (('src/melee/ft/kinds/ftLink/ftlink.c',
+          ('ftLk_Init_OnLoadForCLink', 'ftLk_Init_LoadSpecialAttrs')),),
+        'EfLkData.dat', 'BTTFXLK1', 6, 'effLinkDataTable', True, (), (), 7,
+        # Slots from ftCl_Init_OnLoad: Link's five under the item kinds his
+        # special attributes name, then the milk only his taunt spawns, kept
+        # as the raw archive pointer.
+        tuple(ArticleDefinition(name, slot, kind, f'src/melee/it/kinds/{unit}.c', label,
+                                'generic', 'native_generic_spawn', 'native_generic_animation', 'full')
+              for name, slot, kind, unit, label in (
+                  ('bomb', 0, 'It_Kind_CLink_Bomb', 'itlinkbomb', 'Young Link bomb'),
+                  ('boomerang', 1, 'It_Kind_CLink_Boomerang', 'itlinkboomerang', 'Young Link boomerang'),
+                  ('hookshot', 2, 'It_Kind_CLink_HShot', 'itlinkhookshot', 'Young Link hookshot'),
+                  ('arrow', 3, 'It_Kind_CLink_Arrow', 'itlinkarrow', 'Young Link arrow'),
+                  ('bow', 4, 'It_Kind_CLink_Bow', 'itlinkbow', 'Young Link bow')))
+        + (ArticleDefinition('milk', 5, 'It_Kind_CLink_Milk', None, None, None, None, None, None),),
+        joint_slots=(6,)),
     # Zelda's sleeping sub-fighter: creation runs her OnLoad, OnDeath and
     # attribute callbacks (the shared fighter build extracts them) and the
     # colour-overlay hook spawn resets (ftCo_800C0134); her other kind hooks
@@ -716,6 +752,8 @@ COURSES = {
         'src/melee/gr/grtzelda.c', 'grTZd_StageData'),
     'link-targets': CourseDefinition('link-targets', 50, 43, 'GrTLk.dat',
         'src/melee/gr/grtlink.c', 'grTLk_StageData'),
+    'young-link-targets': CourseDefinition('young-link-targets', 42, 35, 'GrTCl.dat',
+        'src/melee/gr/grtclink.c', 'grTCLink_StageData'),
 }
 
 
@@ -742,7 +780,6 @@ CAPTURE_ONLY = {
     'marth': CaptureSetup(9, 18, 52, 45, 'GrTMs.dat'),
     'mewtwo': CaptureSetup(10, 16, 53, 46, 'GrTMt.dat'),
     'roy': CaptureSetup(23, 26, 64, 57, 'GrTFe.dat'),
-    'young-link': CaptureSetup(21, 20, 42, 35, 'GrTCl.dat'),
 }
 
 

@@ -1,0 +1,288 @@
+{
+ "schema": "btt.coverage.v1",
+ "setup": {
+  "fighter": "young-link",
+  "course": "young-link-target-test",
+  "costume": 0,
+  "origins": [
+   "young-link-young-link10-40-cold-origin-v2"
+  ],
+  "scope": "One full course clear (young-link10_40, 749 scene ticks, 10.40) matched through completion; the rest of his moveset runs natively (fighter-eager-port smoke.py). He runs Link's special and item units with his own attributes and item kinds."
+ },
+ "items": [
+  {
+   "id": "startup",
+   "title": "Young Link initialization, asset decoding and the equipment joint",
+   "implementation": "implemented",
+   "evidence": "matched_cases",
+   "sources": [
+    {
+     "path": "src/melee/ft/kinds/ftCLink/ftclink.c",
+     "symbol": "ftCl_Init_OnLoad"
+    },
+    {
+     "path": "src/melee/ft/kinds/ftCLink/ftclink.c",
+     "symbol": "ftCl_Init_OnDeath"
+    },
+    {
+     "path": "src/melee/ft/kinds/ftCLink/ftclink.c",
+     "symbol": "ftCl_Init_LoadSpecialAttrs"
+    },
+    {
+     "path": "src/melee/ft/kinds/ftLink/ftlink.c",
+     "symbol": "ftLk_Init_OnLoadForCLink"
+    },
+    {
+     "path": "src/melee/ft/ftparts.c",
+     "symbol": "ftParts_800753D4"
+    }
+   ],
+   "conditions": [
+    "Young Link costume0, P1, normal Target Test course",
+    "His OnLoad and attribute callbacks delegate to ftlink.c (init_helpers): ftLk_DatAttrs is Link's struct, word-typed for the host (build_host_headers).",
+    "Five articles in ftData slots 0..4, registered under the item kinds his special attributes name (the It_Kind_CLink_* rows of Link's item units); slot 5 is the milk only his excluded taunt spawns, kept as the raw archive pointer.",
+    "Slot 6 is a bare equipment joint that OnLoad attaches to his reserved PlCo part (FighterRuntime.joint_slots), as for Link."
+   ],
+   "dependencies": [
+    "assets",
+    "scheduler"
+   ],
+   "cases": [
+    "young-link-young-link10-40"
+   ],
+   "limits": [
+    "OnDeath at a real death is unevidenced: the recording does not die."
+   ],
+   "next": "Record a run that ends in a death."
+  },
+  {
+   "id": "movement",
+   "title": "Ground and air movement, wall jump, item throw and landing",
+   "implementation": "implemented",
+   "evidence": "matched_cases",
+   "sources": [
+    {
+     "path": "src/melee/ft/kinds/ftCommon/ftCo_PassiveWall.c",
+     "symbol": "ftCo_PassiveWall_Anim"
+    },
+    {
+     "path": "src/melee/ft/kinds/ftCLink/ftclink.c",
+     "symbol": "ftCl_Init_8014919C"
+    },
+    {
+     "path": "src/melee/ft/ftafterimage.c",
+     "symbol": "ftCo_800C2FD8"
+    }
+   ],
+   "conditions": [
+    "The recording walks, dashes, jumps and double-jumps, wall-jumps (PassiveWallJump; OnLoad sets can_walljump), throws a held bomb down in the air (LightThrowAirLw4) and lands from his specials.",
+    "The common Wait and SquatWait entries raise his Hylian shield (ftCl_Init_8014919C, ftColl_8007B1B8 with attribute xC4); its reflect callback (ftCl_Init_80149114) needs a projectile from another owner and stays unreached solo.",
+    "His sword swings sample the afterimage trail from his sword attributes (ftCo_800C2FD8), as for Link."
+   ],
+   "dependencies": [
+    "startup"
+   ],
+   "cases": [
+    "young-link-young-link10-40"
+   ],
+   "limits": [
+    "The jab, tilts, smashes (including AttackS42), the dash attack, every aerial, shield, rolls, dodges, the grab and ledge actions run natively only."
+   ],
+   "next": "Record the ground attacks, both forward smash hits, each aerial (the down aerial's bounce), shield options, a grab and a ledge sequence."
+  },
+  {
+   "id": "specials",
+   "title": "Fire bow, boomerang, spin attack and bombs",
+   "implementation": "implemented",
+   "evidence": "matched_cases",
+   "sources": [
+    {
+     "path": "src/melee/ft/kinds/ftLink/ftlinkspecialn.c",
+     "symbol": "ftLk_SpecialN_Enter"
+    },
+    {
+     "path": "src/melee/ft/kinds/ftLink/ftlinkspecials.c",
+     "symbol": "ftLk_SpecialS_Enter"
+    },
+    {
+     "path": "src/melee/ft/kinds/ftLink/ftlinkspecialhi.c",
+     "symbol": "ftLk_SpecialHi_Enter"
+    },
+    {
+     "path": "src/melee/ft/kinds/ftLink/ftlinkspeciallw.c",
+     "symbol": "ftLk_SpecialLw_Enter"
+    },
+    {
+     "path": "src/melee/it/kinds/itlinkarrow.c",
+     "symbol": "itLinkarrow_UnkMotion4_Anim"
+    },
+    {
+     "path": "src/melee/it/kinds/itlinkbomb.c",
+     "symbol": "it_8029DD58"
+    },
+    {
+     "path": "src/melee/pl/pltrick.c",
+     "symbol": "pl_80038144"
+    }
+   ],
+   "conditions": [
+    "Link's four special units and his bomb, boomerang, arrow, bow and hookshot item units, compiled once for both fighters; the It_Kind_CLink_* branches select his fire arrow's sound and flame effect.",
+    "The recording draws and fires the bow on the ground and in the air (344..347), throws the boomerang (350), uses the aerial spin attack (357) and pulls bombs on the ground and in the air (358, 359).",
+    "An arrow stuck in a wall wobbles with angles read from it_803F6A84; the decomp reads that table at its GameCube offset from the state table it_803F6A28, which on the host lands inside the table's pointers (whole_units.PATCHES). His course's flippers hit the stuck arrow, so its hurtbox matrix reads the angle.",
+    "A thrown bomb that hits him runs pl_80038144's attacker statistics; those plbonuslib.c functions are output-only stubs (build_tick.py).",
+    "Smoke reaches the aerial bow's fire (349), the empty boomerang throw (352), the aerial boomerang (353), the grounded spin attack (356) and bomb throws and explosions."
+   ],
+   "dependencies": [
+    "startup",
+    "movement"
+   ],
+   "cases": [
+    "young-link-young-link10-40"
+   ],
+   "limits": [
+    "The aerial bow's full charge (SpecialAirNLoop), the boomerang catches (SpecialS2, SpecialAirS2) and the aerial empty throw (SpecialAirS1Empty) are unreached; the other specials beyond the recording run natively only."
+   ],
+   "next": "Record an aerial bow held to full charge, boomerang catches on the ground and in the air, an aerial empty throw, the grounded spin attack and bomb throws in each direction."
+  },
+  {
+   "id": "hookshot",
+   "title": "Hookshot grab and Z-air",
+   "implementation": "implemented",
+   "evidence": "native_only",
+   "sources": [
+    {
+     "path": "src/melee/ft/kinds/ftCommon/ftCo_AirCatch.c",
+     "symbol": "ftCo_AirCatch_Anim"
+    },
+    {
+     "path": "src/melee/it/kinds/itlinkhookshot.c",
+     "symbol": "it_802A2BA4"
+    }
+   ],
+   "conditions": [
+    "The hookshot item unit compiles whole for Link; its Ft_Kind_CLink branches choose only a sound (and a segment constant equal for both kinds).",
+    "Smoke fires the Z-air hookshot (360) and the grab hookshot."
+   ],
+   "dependencies": [
+    "startup",
+    "movement"
+   ],
+   "cases": [],
+   "limits": [
+    "The recording does not use the hookshot; AirCatchHit (361) is unreached."
+   ],
+   "next": "Record a Z-air that hits, a grab, and a hookshot ledge tether if the course allows one."
+  },
+  {
+   "id": "appeal",
+   "title": "Taunts and the milk (excluded)",
+   "implementation": "excluded",
+   "evidence": "unobserved",
+   "sources": [
+    {
+     "path": "src/melee/ft/kinds/ftCLink/ftclinkappeals.c",
+     "symbol": "ftCl_AppealS_Anim"
+    },
+    {
+     "path": "src/melee/ft/kinds/ftCommon/ftCo_AppealS.c",
+     "symbol": "ftCo_800DEA28"
+    }
+   ],
+   "conditions": [
+    "Taunts are out of scope (native-plan.md#scope). His side taunt (AppealSR/SL, 342..343) drinks the milk article (itclinkmilk.c); neither unit is registered, and the common taunt entry is an explicit trap."
+   ],
+   "dependencies": [
+    "movement"
+   ],
+   "cases": [],
+   "limits": [
+    "A recording that taunts stops at the entry trap."
+   ],
+   "next": "None; taunts are excluded wholesale."
+  },
+  {
+   "id": "course",
+   "title": "Young Link Target Test course",
+   "implementation": "implemented",
+   "evidence": "matched_cases",
+   "sources": [
+    {
+     "path": "src/melee/gr/grtclink.c",
+     "symbol": "grTCLink_StageData"
+    }
+   ],
+   "conditions": [
+    "Course geometry, targets, counts and three stage-fixed flippers (definitions.COURSE_ITEMS) run the shared Target Test stage code.",
+    "All ten targets removed; completion at scene tick 749, displayed time 10.40."
+   ],
+   "dependencies": [
+    "movement",
+    "specials"
+   ],
+   "cases": [
+    "young-link-young-link10-40"
+   ],
+   "limits": [
+    "Course failure (fall death) runs natively but is unevidenced."
+   ],
+   "next": "Optionally record a fall-death failure on this course."
+  }
+ ],
+ "asset_dependencies": [
+  {
+   "archive": "PlCl.dat",
+   "purpose": "fighter attributes, scripts, articles, equipment joint",
+   "work_items": [
+    "startup",
+    "specials",
+    "hookshot"
+   ]
+  },
+  {
+   "archive": "PlClNr.dat",
+   "purpose": "gameplay skeleton",
+   "work_items": [
+    "startup"
+   ]
+  },
+  {
+   "archive": "PlClAJ.dat",
+   "purpose": "motion archive",
+   "work_items": [
+    "startup",
+    "movement",
+    "specials",
+    "hookshot"
+   ]
+  },
+  {
+   "archive": "PlCo.dat",
+   "purpose": "parts tables and reserved equipment part",
+   "work_items": [
+    "startup"
+   ]
+  },
+  {
+   "archive": "GrTCl.dat",
+   "purpose": "course geometry, behavior, flippers and models",
+   "work_items": [
+    "course"
+   ]
+  },
+  {
+   "archive": "EfCoData.dat",
+   "purpose": "common movement/hit/explosion particle RNG",
+   "work_items": [
+    "movement",
+    "specials"
+   ]
+  },
+  {
+   "archive": "EfLkData.dat",
+   "purpose": "Link-family special effect RNG",
+   "work_items": [
+    "specials"
+   ]
+  }
+ ]
+}

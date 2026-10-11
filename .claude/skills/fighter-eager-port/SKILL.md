@@ -234,7 +234,10 @@ reference, in shared code where possible, then run it for every registered
 fighter: a shared fix often clears another fighter's unreached move. A branch
 into an excluded path (Zelda's down special) must stop at its explicit trap;
 list it in `EXPECTED_TRAPS`. Original debug-console reports (`OSReport`) are
-printed with the branch, not counted as errors.
+printed with the branch, not counted as errors. Fighter-specific branches for
+shared special code live in a family set (`CAPTAIN_FAMILY_BRANCHES`,
+`FOX_FAMILY_BRANCHES`, `LINK_FAMILY_BRANCHES`); add a clone to its family's
+set, since its own course can reach paths the first member's did not.
 
 A state no branch reaches is not necessarily a port bug. Read its entry
 condition and check it against the course first: Ness's Yo-Yo charge needs

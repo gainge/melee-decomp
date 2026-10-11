@@ -4,13 +4,13 @@
  "accept_ambiguous": true,
  "rule_check": {
   "ambiguous": 200,
-  "sites": 1537,
+  "sites": 1535,
   "two_product": 509,
   "two_product_ambiguous": 200,
   "two_product_unmatched": 123,
   "two_product_verified": 186,
   "unmatched": 166,
-  "verified": 1171
+  "verified": 1169
  },
  "rule_contradictions": [],
  "functions": [
@@ -191,7 +191,6 @@
   "src/melee/it/kinds/itlinkarrow.c:itLinkArrow_802A850C",
   "src/melee/it/kinds/itlinkarrow.c:itLinkArrow_Logic98_HitShield",
   "src/melee/it/kinds/itlinkarrow.c:itLinkarrow_UnkMotion2_Phys",
-  "src/melee/it/kinds/itlinkarrow.c:itLinkarrow_UnkMotion4_Anim",
   "src/melee/it/kinds/itlinkbomb.c:itLinkbomb_UnkMotion4_Phys",
   "src/melee/it/kinds/itlinkboomerang.c:it_802A13EC",
   "src/melee/it/kinds/itlinkhookshot.c:itLinkhookshot_UnkMotion8_Anim",
@@ -854,9 +853,6 @@
   ],
   "src/melee/it/kinds/itlinkarrow.c:itLinkarrow_UnkMotion2_Phys": [
    "5d0ba99ac13a11ae"
-  ],
-  "src/melee/it/kinds/itlinkarrow.c:itLinkarrow_UnkMotion4_Anim": [
-   "45d4639e8768a9fd"
   ],
   "src/melee/it/kinds/itlinkbomb.c:itLinkbomb_UnkMotion4_Phys": [
    "5147ee27b888b1fe"
@@ -3605,18 +3601,6 @@
    "status": "verified"
   },
   "src/melee/it/kinds/itlinkarrow.c:itLinkarrow_UnkMotion2_Phys": {
-   "sites": 2,
-   "instructions": 2,
-   "two_product": 0,
-   "ambiguous": 0,
-   "discriminated": 0,
-   "contradicted": 0,
-   "unmatched": 0,
-   "rule_inferred_sites": [],
-   "verified_sites": 2,
-   "status": "verified"
-  },
-  "src/melee/it/kinds/itlinkarrow.c:itLinkarrow_UnkMotion4_Anim": {
    "sites": 2,
    "instructions": 2,
    "two_product": 0,

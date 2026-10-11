@@ -200,6 +200,7 @@ As of 2026-10-11 (current floors are always in
 | `samus/samus19_20.dtm` | Samus | All 1277 ticks, through course completion | — |
 | `zelda/zelda28_72.dtm` | Zelda | All 1848 ticks, through course completion | — |
 | `link/link17_33.dtm` | Link | All 1165 ticks, through course completion | — |
+| `young-link/young-link10_40.dtm` | Young Link | All 749 ticks, through course completion | — |
 
 Foundation in place:
 
@@ -208,20 +209,20 @@ Foundation in place:
   streaming first-divergence comparison and targeted diagnostics.
 - Shared fighter/course backend with kind dispatch through the original `ftdata.c`
   tables; Pichu, Mario, Pikachu, Dr. Mario, Fox, Falco, Luigi, Bowser, Peach, Yoshi, Donkey Kong, Captain Falcon, Ganondorf, Ness, Ice Climbers (Popo alone), Kirby,
-  Samus, Zelda and Link registered, with Sheik loaded as Zelda's sleeping sub-fighter. Course flippers and the general items Peach can pull convert from
+  Samus, Zelda, Link and Young Link registered, with Sheik loaded as Zelda's sleeping sub-fighter. Course flippers and the general items Peach can pull convert from
   ItCo.dat's common item table with the generic article converter and run their whole
   item units; the Ice Climbers' breakable blocks are stage-object items
   (`definitions.STAGE_ITEMS`) on ItCo.dat's character-range Article.
 - Whole-unit compilation of the command interpreter, map and fighter collision,
   common fighter engine code, every common action unit in Pichu's motion table, the
   player, vector, collision-library, crowd, joint-helper and item-accessor units, and
-  the Pikachu/Pichu, Mario, Fox/Falco, Luigi, Bowser, Peach, Yoshi, Donkey Kong, Captain Falcon/Ganondorf, Ness, Popo, Kirby, Samus, Zelda and Link specials
+  the Pikachu/Pichu, Mario, Fox/Falco, Luigi, Bowser, Peach, Yoshi, Donkey Kong, Captain Falcon/Ganondorf, Ness, Popo, Kirby, Samus, Zelda and Link (with Young Link) specials
   (with Ness's bat and Yo-Yo smashes and Link's whole hookshot unit, which holds the shared ItemLink chain helpers), the
   stage animation and shared item-helper units (`granime.c`, `itzako.c`), with
   generic action-script, colour-script and effect decoding validated across all 33
   fighter archives. Every registered article converts generically from the original
   `Article` structs, with item scripts run by the whole `itanimlist.c` unit. Of the 83
-  articles the cast's `OnLoad` callbacks register, 70 convert (`test_article_survey.py`).
+  articles the cast's `OnLoad` callbacks register, 73 convert (`test_article_survey.py`).
 - Host header overrides as data (`build_host_headers.py`): asserted text edits and
   big-endian bit-field reversals, checked against the original layouts by
   `test_host_headers.py`. Motion-table constants reach the attack flags
@@ -256,9 +257,9 @@ preserve the bounded acceptance evidence of the foundation work.
    justified exclusion. Remaining port targets sit in the item runtime, game-mode
    hooks, camera and effects.
 2. **Generic article conversion.** Every registered article uses `article_generic.c`.
-   The cast-wide survey's remaining blockers are special-attribute structs holding
-   host pointers (Link, Young Link, Ice Climbers' strings) and units that read their
-   attributes through several struct types or hold several state tables. Shape animations are dropped with the rest of the DObj
+   The cast-wide survey's remaining blockers are Game & Watch's: item units that
+   read their attributes through several struct types, and the Chef's `void`
+   attribute pointer. Shape animations are dropped with the rest of the DObj
    display output. Item-script opcodes 10, 12 and 16
    decode but no supported article runs them yet.
 3. **Clone and family fighters.** Pikachu, the first family member onboarded,
@@ -639,9 +640,23 @@ preserve the bounded acceptance evidence of the foundation work.
    the unreached moveset (aerial bow to full charge, aerial boomerang catches and
    empty throws, the grounded spin attack, aerial bombs and throws, grab, both
    forward smash hits, tilts, the other aerials, rolls, ledge, a death).
-   Next: Young Link (his units call Link's, and his preflight already reports
-   the same equipment joint), Sheik (selected by holding A at stage load, with
-   Zelda asleep beside her), then Marth/Roy.
+   Young Link runs Link's special and item units with his own attributes and
+   item kinds, so Link's fixes carried over and the recording matched on first
+   registration. Native smoke on his course found two more:
+   - an arrow stuck in a wall wobbles with angles the decomp reads at their
+     GameCube offset from the arrow's state table, which holds pointers on the
+     host; his course's flippers hit the stuck arrow, so its hurtbox matrix read
+     a NaN angle (Link's arrow runs the same code);
+   - his own thrown bomb hitting him runs the fighter-on-fighter hit statistics
+     (`pl_80038144`), whose bonus-only callees are output-only stubs.
+   The recording matches through course completion and reaches 23 states,
+   including the bow on the ground and in the air, the boomerang, the aerial
+   spin attack, bomb pulls on the ground and in the air, an aerial bomb throw
+   and a wall jump. Record the unreached moveset (aerial bow to full charge,
+   boomerang catches, the aerial empty throw, the hookshot, grab, ground
+   attacks, smashes, aerials, shield, rolls, ledge, a death).
+   Next: Sheik (selected by holding A at stage load, with Zelda asleep beside
+   her), then Marth/Roy.
 4. **Bit-field union audit.** Find every union that pairs an integer with bit-field
    views where the integer comes from source constants, archive data or another
    type's bytes, and list each in `build_host_headers.HEADERS`.

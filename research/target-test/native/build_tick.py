@@ -275,6 +275,16 @@ void native_integrated_tick_run(unsigned samples){
         f.write('void pl_800401F0(int slot,int sub,float a,float b){(void)slot;(void)sub;(void)a;(void)b;/* xCDC/xCE0 bonus totals. */}\n')
         f.write('void pl_80040270(int slot,int sub,float kb){(void)slot;(void)sub;(void)kb;/* xCE4 bonus counter. */}\n')
         f.write('void pl_80040B8C(int slot,int sub,int n){(void)slot;(void)sub;(void)n;/* xC68 bonus counter. */}\n')
+        # A fighter's attack hitting a fighter (pl_80038144; a solo run's own
+        # thrown article): stale-move extension bonus fields and bonus flags,
+        # read only by plbonuslib.c and plbonus.c.
+        f.write('void pl_8003FE40(int slot,int sub){(void)slot;(void)sub;/* Bonus flag 0x4B. */}\n')
+        f.write('void pl_8003FE64(int slot,int sub){(void)slot;(void)sub;/* Bonus flag 0x1A. */}\n')
+        f.write('void pl_8003DFF4(int slot,int sub,int id){(void)slot;(void)sub;(void)id;/* xC90 combo, xDD1 and xCA8 bonus state. */}\n')
+        f.write('void pl_8003ED0C(int a,int b,int c,int d,float percent){(void)a;(void)b;(void)c;(void)d;(void)percent;/* xCA0/xCA4 average-percent bonus. */}\n')
+        f.write('void pl_8003EA40(int a,int b,int c,int d,int e){(void)a;(void)b;(void)c;(void)d;(void)e;/* Bonus flag 0x9B. */}\n')
+        f.write('void pl_800403FC(int a,int b,int slot,int d,int e){(void)a;(void)b;(void)slot;(void)d;(void)e;/* xCAC bonus attacker. */}\n')
+        f.write('void pl_80040D8C(int slot,int sub){(void)slot;(void)sub;/* xCB0 team-hit bonus counter. */}\n')
         # Catching a ledge after knockback (ftcliffcommon.c).
         f.write('void pl_80040048(int slot,int sub){(void)slot;(void)sub;/* xCE8 bonus counter and bonus flag 0x48. */}\n')
     ledger+=['src/melee/pl/plbonus.c','src/melee/pl/plbonuslib.c','src/melee/ft/ftcamera.c']
