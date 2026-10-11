@@ -170,8 +170,10 @@ a. **`definitions.py`**
   OnLoad/OnDeath/attribute rows become `extractions` from the fighter's main unit.
   That unit is extracted rather than compiled whole, because the build emits its
   motion table separately.
-- List family units, item units and builders even when a registered member
-  already lists them; the build deduplicates.
+- List family units, extractions, item units and builders even when a
+  registered member already lists them; the build deduplicates. Callbacks a
+  fighter's own OnLoad or attribute row delegates to in a family member's unit
+  are `init_helpers` (Pichu's, Ganondorf's).
 
 b. **Articles.** Use the `generic` converter with `native_generic_spawn` and
 `native_generic_animation`. Check `test_article_survey` for the fighter's

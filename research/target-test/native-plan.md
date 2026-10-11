@@ -184,6 +184,7 @@ As of 2026-10-11 (current floors are always in
 | `yoshi/yoshi14_10.dtm` | Yoshi | All 971 ticks, through course completion | — |
 | `donkey-kong/donkey-kong11_08.dtm` | Donkey Kong | All 790 ticks, through course completion | — |
 | `captain-falcon/captain-falcon13_63.dtm` | Captain Falcon | All 943 ticks, through course completion | — |
+| `ganondorf/ganondorf6_15.dtm` | Ganondorf | All 494 ticks, through course completion | — |
 
 Foundation in place:
 
@@ -191,13 +192,13 @@ Foundation in place:
   per-tick facing, ground/air, percent, hitlag, jump and fast-fall fields),
   streaming first-divergence comparison and targeted diagnostics.
 - Shared fighter/course backend with kind dispatch through the original `ftdata.c`
-  tables; Pichu, Mario, Pikachu, Dr. Mario, Falco, Luigi, Bowser, Peach, Yoshi, Donkey Kong and Captain Falcon registered. Course
+  tables; Pichu, Mario, Pikachu, Dr. Mario, Falco, Luigi, Bowser, Peach, Yoshi, Donkey Kong, Captain Falcon and Ganondorf registered. Course
   flippers and the general items Peach can pull convert from ItCo.dat's common item
   table with the generic article converter and run their whole item units.
 - Whole-unit compilation of the command interpreter, map and fighter collision,
   common fighter engine code, every common action unit in Pichu's motion table, the
   player, vector, collision-library, crowd, joint-helper and item-accessor units, and
-  the Pikachu/Pichu, Mario, Fox, Luigi, Bowser, Peach, Yoshi, Donkey Kong and Captain Falcon specials, with
+  the Pikachu/Pichu, Mario, Fox, Luigi, Bowser, Peach, Yoshi, Donkey Kong and Captain Falcon/Ganondorf specials, with
   generic action-script, colour-script and effect decoding validated across all 33
   fighter archives. Every registered article converts generically from the original
   `Article` structs, with item scripts run by the whole `itanimlist.c` unit. Of the 83
@@ -414,17 +415,40 @@ preserve the bounded acceptance evidence of the foundation work.
      come from the source costume row;
    - his costume strings are unprefixed file statics, which the generated
      fighter-data unit emits under his prefix.
-   His own Swing4 rows need a held battering item and are disposed as
-   unreachable. The recording matches through course completion and reaches 19
-   states, including the wall jump, but none of his specials; record the
-   unreached moveset (Falcon Punch on the ground and in the air, angled; Raptor
-   Boost on the ground and in the air into a target, which enters its lunge, and
-   missing; Falcon Dive on the ground and in the air with a ledge grab; Falcon
-   Kick on the ground, in the air, landing and ending in the air; jab, tilts,
-   smashes, dash attack, down aerial, crouch, shield, grab, dodges, air dodge,
-   ledge, a death).
-   Next: Ganondorf, whose units are Captain Falcon's plus his own, then the
-   remaining clone pairs (Link/Young Link, Marth/Roy).
+   His own Swing4 rows need a held battering item, and Falcon Dive's catch and
+   throw a grabbed fighter; both are disposed as unreachable. The recording
+   matches through course completion and reaches 19 states, including the wall
+   jump, but none of his specials; record the unreached moveset (Falcon Punch on
+   the ground and in the air, angled; Raptor Boost on the ground and in the air
+   into a target, which enters its lunge, and missing; Falcon Dive on the ground
+   and in the air with a ledge grab; Falcon Kick on the ground, in the air,
+   landing, ending in the air and rebounding off a wall; jab, tilts, smashes,
+   dash attack, down aerial, crouch, shield, grab, dodges, air dodge, ledge, a
+   death).
+   Ganondorf runs Captain Falcon's specials with his own attributes, and his
+   own unit holds only his motion table and kind hooks, so he adds no gameplay
+   code. His course and assets set native bounds from data rather than from
+   the earlier fighters:
+   - the generated stage table is sized from the registered courses (his is
+     GrKind 0x41);
+   - course animation allows one track per joint animation type on each joint
+     of a map object, since his course animates the most;
+   - damaging-surface hit records are counted from the archive's relocations
+     (three on his course, ceiling and walls; four on Falco's);
+   - target joints may hang under any map object; the semantic mapping check
+     pins each binding;
+   - a visibility variant may name as many DObjs as the original DObj list
+     holds (124; 32 for the metal list), and his body variant names 67.
+   Family members that list a shared extraction (his damage callback is
+   Captain Falcon's) get one copy. The recording matches through course
+   completion and reaches 17 states, including Wizard's Foot into a damaging
+   wall with the knockback and ground bounce; record the unreached moveset
+   (Warlock Punch on the ground and in the air, angled; Gerudo Dragon on the
+   ground and in the air into a target and missing; Dark Dive on the ground and
+   in the air with a ledge grab; Wizard's Foot in the air, landing and ending in
+   the air; dash, run, the rest of the jab, tilts, smashes, dash attack, the
+   other aerials, shield, grab, dodges, air dodge, ledge, a death).
+   Next: the remaining clone pairs (Link/Young Link, Marth/Roy).
 4. **Bit-field union audit.** Find every union that pairs an integer with bit-field
    views where the integer comes from source constants, archive data or another
    type's bytes, and list each in `build_host_headers.HEADERS`.

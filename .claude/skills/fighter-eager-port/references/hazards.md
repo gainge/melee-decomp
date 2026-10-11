@@ -274,7 +274,17 @@ Layouts other fighters' data broke, now accepted generically:
   fighter prefix, since every fighter's strings share it.
 - Course damaging surfaces: a `StageData` `on_touch_line` callback
   (`grTFalco_80220ACC`) returning `yakumono_param` hit records, applied by
-  `ftCo_800C0B20`. `course.c` decodes the records into typed storage.
+  `ftCo_800C0B20`. `course.c` decodes the records into typed storage. The
+  record count is per course (Falco four, Ganondorf three, with no floor
+  record) and not stored, so the pointer run ends at the first unrelocated
+  word.
+- Course bounds (Ganondorf): the generated stage table is sized from the
+  registered courses (his GrKind is 0x41); a map object may animate one track
+  per joint animation type on each joint; and target joints can hang under any
+  map object, not only object 2.
+- Visibility variants listing many DObjs (Ganondorf's body names 67): the bound
+  is the original DObj list (124 slots, `ftParts_80074194`; 32 for the metal
+  list), not the largest count seen so far.
 
 **Preflight flag:** "unexpected null root slots" and "exceeds native limit".
 The preflight also prints the Wait choices and visibility groups. Limits it
@@ -318,8 +328,8 @@ builders.
 
 **Fix.** List shared units, articles' `item_source` and builders in every
 member's registration. The build deduplicates them:
-- `whole_units.UNITS`, `build_tick` builders and `build_skeleton` fighter
-  functions through `dict.fromkeys`;
+- `whole_units.UNITS`, `build_tick` builders and extractions, and
+  `build_skeleton` fighter functions through `dict.fromkeys`;
 - `build_projectile` by item source.
 
 If you add a new aggregation point, deduplicate it the same way. Never drop a

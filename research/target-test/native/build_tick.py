@@ -319,8 +319,12 @@ void native_intro_emit(Fighter* fp){
     special_n=out/'startup_special_n.c'
     special_n.write_text('')
     from definitions import FIGHTER_RUNTIME
+    # Family members list the shared callbacks they reach (Ganondorf names
+    # Captain Falcon's), so each function is extracted once.
+    extractions={}
     for runtime in FIGHTER_RUNTIME.values():
-        for source,names in runtime.extractions:append(special_n,source,names)
+        for source,names in runtime.extractions:extractions.setdefault(source,{}).update(dict.fromkeys(names))
+    for source,names in extractions.items():append(special_n,source,tuple(names))
     append(out/'stage_wait_collision.c','src/melee/ft/ft_081B.c',('ft_800835B0','ft_80083F88','ft_80082708','ft_800844EC','ft_80081D0C'))
     append(out/'transition_player.c','src/melee/pl/player.c',('Player_UpdateJoystickCountByIndex','Player_SetHPByIndex'))
     controller=out/'startup_controller.c';controller.write_text('#include <sysdolphin/baselib/controller.h>\n#include <math.h>\n')

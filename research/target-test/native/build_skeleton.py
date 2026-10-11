@@ -709,7 +709,8 @@ def main():
         '#include <sysdolphin/baselib/random.h>\n#include <sysdolphin/baselib/debug.h>\n'
         ''
         + ''.join(f'extern StageData {course.stage_data};\n' for course in COURSES.values())
-        + 'static StageData* stage_datas[64] = {'
+        # Indexed by GrKind, as ground.c's stage_datas is; Ganondorf's course is 0x41.
+        + f'static StageData* stage_datas[{max(course.stage for course in COURSES.values()) + 1}] = {{'
         + ','.join(f'[{course.stage}]=&{course.stage_data}' for course in COURSES.values()) + '};\n'
         'static u8 ground_disable_storage[64];\n'
         'static u8* Ground_804D6950=ground_disable_storage;\n'

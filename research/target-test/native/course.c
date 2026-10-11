@@ -55,11 +55,14 @@ u64 native_startup_tick_period_value(void);
 static const unsigned char *body, *relocs;
 static unsigned body_size, reloc_count, map_head;
 enum { COURSE_MODELS=3, COURSE_TREE_LIMIT=128, COURSE_REF_MODEL=3 };
+/* At most one track per joint animation type on each joint of a map object
+ * (Ganondorf's course animates the most); the bound also stops a cyclic list. */
+enum { COURSE_TRACK_LIMIT=COURSE_TREE_LIMIT*HSD_A_J_BRANCH };
 static HSD_Joint models[4][COURSE_TREE_LIMIT];
 static unsigned model_count[4], model_offsets[4][COURSE_TREE_LIMIT];
 static HSD_AnimJoint animations[3][COURSE_TREE_LIMIT];
 static HSD_AObjDesc aobjs[3][COURSE_TREE_LIMIT];
-static HSD_FObjDesc tracks[3][64];
+static HSD_FObjDesc tracks[3][COURSE_TRACK_LIMIT];
 static unsigned anim_count[3], anim_offsets[3][COURSE_TREE_LIMIT], track_count[3], display_count;
 static HSD_AnimJoint* animation_tables[3][1];
 static HSD_MatAnimJoint matanims[32];
@@ -83,9 +86,11 @@ static StageParam source_stage_param;
 static MapCollData* integrated_collision;
 static HSD_Archive course_archive_identity;
 static void* source_ald_yaku[3];
-/* yakumono_param of courses with damaging surfaces (Fox, Falco): one hit
- * record per collision line kind (floor, ceiling, right wall, left wall), which
- * grTFalco_80220ACC hands to ftCo_800C0B20. Pointers are host-width here. */
+/* yakumono_param of courses with damaging surfaces: hit records by collision
+ * line kind, which the course's on_touch_line callback hands to
+ * ftCo_800C0B20. Falco's has four (floor, ceiling, right wall, left wall),
+ * Ganondorf's three (no floor); the archive stores no count, so the record
+ * pointers run until the first unrelocated word. Pointers are host-width here. */
 enum { YAKU_HIT_COUNT = 4 };
 /* ftColl_8007A06C reads kb_angle through a HitCapsule* for every log entry,
  * including these records (offset 0x20 is the record's sfx_kind on both the
@@ -225,7 +230,7 @@ static HSD_AnimJoint* animation(unsigned id, unsigned offset)
         unsigned f = ptr(a + 8, false);
         HSD_FObjDesc** tail = &desc->fobjdesc;
         while (f != UINT32_MAX) {
-            if (track_count[id] >= 64) native_fail("cyclic/excessive course tracks");
+            if (track_count[id] >= COURSE_TRACK_LIMIT) native_fail("cyclic/excessive course tracks");
             span(f, 20);
             HSD_FObjDesc* track = &tracks[id][track_count[id]++];
             *tail = track; tail = &track->next;
@@ -460,7 +465,7 @@ void native_course_package(const unsigned char** cursor, const unsigned char* en
     if(ptr(ald_offset,false)!=UINT32_MAX || ptr(ald_offset+8,false)!=UINT32_MAX)
         native_fail("unsupported course ALDYakuAll metadata");
     if(word(yaku_offset)) {
-        for(unsigned i=0;i<YAKU_HIT_COUNT;++i) {
+        for(unsigned i=0;i<YAKU_HIT_COUNT && relocated(yaku_offset+4*i);++i) {
             unsigned record=ptr(yaku_offset+4*i,true);
             span(record,sizeof(lbColl_80008D30_arg1));
             lbColl_80008D30_arg1* hit=&yaku_hits[i].hit;
@@ -611,11 +616,16 @@ HSD_GObj* Item_8026862C(SpawnItem* spawn)
         if(live_tracks[id]!=track_count[id] || procs[id]!=3)
             native_fail("course live tracks/scheduler registrations changed");
     }
+    /* Target joints belong to whichever map object the course's semantic
+     * mapping names (object 2 on most courses); the exact binding is checked
+     * against the source mapping below. */
     for(unsigned slot=199;slot<220;++slot)if(stage_info.x280[slot]) {
-        ++candidate_count;HSD_JObj* root=stage_info.map_gobjs[2]->hsd_obj;
+        ++candidate_count;
         HSD_JObj* current=stage_info.x280[slot];
-        while(current && current!=root)current=HSD_JObjGetParent(current);
-        if(current!=root)native_fail("target semantic detached from animated map");
+        while(HSD_JObjGetParent(current))current=HSD_JObjGetParent(current);
+        bool attached=false;
+        for(unsigned id=0;id<3;++id)attached|=current==stage_info.map_gobjs[id]->hsd_obj;
+        if(!attached)native_fail("target semantic detached from course maps");
     }
     for(unsigned m=0;m<2;++m)for(unsigned j=0;j<mappings[m].pair_count;++j) {
         unsigned id=mapping_models[m],index=semantic_pairs[m][2*j],slot=semantic_pairs[m][2*j+1];

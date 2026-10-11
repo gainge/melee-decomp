@@ -1,0 +1,246 @@
+{
+ "schema": "btt.coverage.v1",
+ "setup": {
+  "fighter": "ganondorf",
+  "course": "ganondorf-target-test",
+  "costume": 0,
+  "origins": [
+   "ganondorf-ganondorf6-15-cold-origin-v2"
+  ],
+  "scope": "One full course clear (ganondorf6_15, 494 scene ticks, 6.15); the rest of the moveset runs natively (fighter-eager-port smoke.py) but has no Dolphin evidence."
+ },
+ "asset_dependencies": [
+  {
+   "archive": "PlGn.dat",
+   "purpose": "fighter attributes and scripts",
+   "work_items": [
+    "startup",
+    "specials"
+   ]
+  },
+  {
+   "archive": "PlGnNr.dat",
+   "purpose": "gameplay skeleton",
+   "work_items": [
+    "startup"
+   ]
+  },
+  {
+   "archive": "PlGnAJ.dat",
+   "purpose": "motion archive",
+   "work_items": [
+    "startup",
+    "movement",
+    "specials"
+   ]
+  },
+  {
+   "archive": "GrTGn.dat",
+   "purpose": "course geometry, damaging surfaces and behavior",
+   "work_items": [
+    "course"
+   ]
+  },
+  {
+   "archive": "EfCoData.dat",
+   "purpose": "common movement/hit/target-break particle RNG",
+   "work_items": [
+    "movement",
+    "specials",
+    "course"
+   ]
+  },
+  {
+   "archive": "EfGnData.dat",
+   "purpose": "Ganondorf special effect RNG",
+   "work_items": [
+    "specials"
+   ]
+  }
+ ],
+ "items": [
+  {
+   "id": "startup",
+   "title": "Ganondorf initialization and asset decoding",
+   "implementation": "implemented",
+   "evidence": "matched_cases",
+   "sources": [
+    {
+     "path": "src/melee/ft/kinds/ftGanon/ftganon.c",
+     "symbol": "ftGn_Init_OnLoad"
+    },
+    {
+     "path": "src/melee/ft/kinds/ftGanon/ftganon.c",
+     "symbol": "ftGn_Init_OnDeath"
+    },
+    {
+     "path": "src/melee/ft/kinds/ftCaptain/ftcaptain.c",
+     "symbol": "ftCa_Init_OnLoadForGanon"
+    }
+   ],
+   "conditions": [
+    "Ganondorf costume0, P1, normal Target Test course",
+    "OnLoad and the attribute callback delegate to Captain Falcon's with his own ftCaptain_DatAttrs block; unlike Captain Falcon's OnLoad, his does not set can_walljump.",
+    "No articles (ftData x48 null), no costume texture animations and no costume material animation (NULL matanim name), two visibility models whose first variant names 67 DObjs."
+   ],
+   "dependencies": [
+    "assets",
+    "scheduler"
+   ],
+   "cases": [
+    "ganondorf-ganondorf6-15"
+   ],
+   "limits": [
+    "OnDeath on a death is unevidenced: the recording clears the course."
+   ],
+   "next": "Record a run that dies to evidence OnDeath and the failure outcome."
+  },
+  {
+   "id": "movement",
+   "title": "Ground and air movement, jab and aerials",
+   "implementation": "implemented",
+   "evidence": "matched_cases",
+   "sources": [
+    {
+     "path": "src/melee/ft/kinds/ftCommon/ftCo_JumpAerial.c",
+     "symbol": "ftCo_JumpAerial_Enter"
+    },
+    {
+     "path": "src/melee/ft/kinds/ftCommon/ftCo_AttackAir.c",
+     "symbol": "ftCo_AttackAir_EnterFromMsid"
+    }
+   ],
+   "conditions": [
+    "Wait, WalkSlow, Turn, Squat, KneeBend, JumpF, JumpAerialB, Fall, Landing, Attack11, AttackAirB/Hi and LandingAirB/Hi are reached."
+   ],
+   "dependencies": [
+    "startup",
+    "course"
+   ],
+   "cases": [
+    "ganondorf-ganondorf6-15"
+   ],
+   "limits": [
+    "Dash, run, the other walks, the rest of the jab, tilts, smashes, dash attack, neutral/forward/down aerials, grab, shield, dodges, air dodge and ledge options run natively (smoke) but are unevidenced."
+   ],
+   "next": "Record dash and run, jab to completion, the tilts, smashes, dash attack, the other aerials, grab, shield, spot dodge, rolls, air dodge and ledge options."
+  },
+  {
+   "id": "specials",
+   "title": "Warlock Punch, Gerudo Dragon, Dark Dive and Wizard's Foot",
+   "implementation": "implemented",
+   "evidence": "matched_cases",
+   "sources": [
+    {
+     "path": "src/melee/ft/kinds/ftCaptain/ftcaptainspecialn.c",
+     "symbol": "ftCa_SpecialN_Enter"
+    },
+    {
+     "path": "src/melee/ft/kinds/ftCaptain/ftcaptainspecials.c",
+     "symbol": "ftCa_SpecialS_Enter"
+    },
+    {
+     "path": "src/melee/ft/kinds/ftCaptain/ftcaptainspecialhi.c",
+     "symbol": "ftCa_SpecialHi_Enter"
+    },
+    {
+     "path": "src/melee/ft/kinds/ftCaptain/ftcaptainspeciallw.c",
+     "symbol": "ftCa_SpecialLw_Enter"
+    }
+   ],
+   "conditions": [
+    "Captain Falcon's special units run with Ganondorf's attributes and motion IDs.",
+    "The recording reaches the grounded Wizard's Foot (SpecialLw) into a damaging surface; every other special runs natively from a cold course start (smoke), including Gerudo Dragon's lunge into a target on the ground and in the air."
+   ],
+   "dependencies": [
+    "movement"
+   ],
+   "cases": [
+    "ganondorf-ganondorf6-15"
+   ],
+   "limits": [
+    "Only the grounded Wizard's Foot start is evidenced. Warlock Punch, Gerudo Dragon (start, lunge, miss), Dark Dive and the aerial Wizard's Foot are native only.",
+    "Dark Dive's catch and throw (SpecialHiCatch/Throw) need a grabbed opponent and are unreachable on a solo course (coverage/state-reachability.json).",
+    "No smoke branch reaches the grounded Wizard's Foot's end on the stage (SpecialLwEnd) or its wall rebound (SpecialHiThrow1): the course's platforms are short."
+   ],
+   "next": "Record Warlock Punch (ground, air, angled), Gerudo Dragon (ground and air, into a target and a miss), Dark Dive (ground and air, ledge grab) and Wizard's Foot (ground, air, landing and ending in the air)."
+  },
+  {
+   "id": "item_swings",
+   "title": "Item-swing forward smash rows copied from Captain Falcon",
+   "implementation": "excluded",
+   "evidence": "unobserved",
+   "sources": [
+    {
+     "path": "src/melee/ft/ftswing.c",
+     "symbol": "get_anim_id"
+    }
+   ],
+   "conditions": [
+    "Ganondorf's table copies Captain Falcon's Swing4 rows, but get_anim_id selects them only for Ft_Kind_Captain."
+   ],
+   "dependencies": [
+    "movement"
+   ],
+   "cases": [],
+   "limits": [
+    "Unreachable for Ganondorf with or without a held item."
+   ],
+   "next": "None; no code path enters them for his kind."
+  },
+  {
+   "id": "appeal",
+   "title": "Taunts (excluded)",
+   "implementation": "excluded",
+   "evidence": "unobserved",
+   "sources": [
+    {
+     "path": "src/melee/ft/kinds/ftCommon/ftCo_AppealS.c",
+     "symbol": "ftCo_800DEA28"
+    }
+   ],
+   "conditions": [
+    "Taunts are out of scope (native-plan.md#scope). The common taunt input check runs as original code; its entry is an explicit trap. Ganondorf has no taunt unit of his own."
+   ],
+   "dependencies": [
+    "movement"
+   ],
+   "cases": [],
+   "limits": [
+    "A recording that taunts stops at the entry trap."
+   ],
+   "next": "None; taunts are excluded wholesale."
+  },
+  {
+   "id": "course",
+   "title": "Ganondorf Target Test course through completion",
+   "implementation": "implemented",
+   "evidence": "matched_cases",
+   "sources": [
+    {
+     "path": "src/melee/gr/grtganon.c",
+     "symbol": "grTGn_StageData"
+    },
+    {
+     "path": "src/melee/gr/grtganon.c",
+     "symbol": "grTGanon_802249B4"
+    }
+   ],
+   "conditions": [
+    "All ten targets removed; completion at scene tick 494, displayed time 6.15.",
+    "The course's damaging surfaces (collision joint 0's ceiling and walls, three yakumono hit records) are evidenced: Wizard's Foot runs into one, then DamageFlyN and DownBoundU.",
+    "Target joints are bound from the course's semantic mapping, not only from map object 2."
+   ],
+   "dependencies": [
+    "movement"
+   ],
+   "cases": [
+    "ganondorf-ganondorf6-15"
+   ],
+   "limits": [
+    "Course failure (fall death) runs natively (smoke run_off and ledge_attempt) but is not evidenced."
+   ],
+   "next": "Optionally record a fall-death failure on this course."
+  }
+ ]
+}

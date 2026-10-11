@@ -143,16 +143,16 @@
     }
    ],
    "conditions": [
-    "Every special runs natively from a cold course start (smoke) on the ground and in the air."
+    "Every special runs natively from a cold course start (smoke) on the ground and in the air, including Raptor Boost's lunge into a target (SpecialS, SpecialAirS) and the grounded Falcon Kick's wall rebound (SpecialHiThrow1)."
    ],
    "dependencies": [
     "movement"
    ],
    "cases": [],
    "limits": [
-    "The recording uses no special. Falcon Dive's catch and throw (SpecialHiCatch/Throw/Throw1) need a grabbed opponent and are unreachable on a solo course."
+    "The recording uses no special. Falcon Dive's catch and throw (SpecialHiCatch/Throw) need a grabbed opponent and are unreachable on a solo course (coverage/state-reachability.json)."
    ],
-   "next": "Record Falcon Punch (ground, air, angled), Raptor Boost (ground and air, hit and miss), Falcon Dive (ground and air, ledge grab) and Falcon Kick (ground, air, landing and the ground-to-air edge case)."
+   "next": "Record Falcon Punch (ground, air, angled), Raptor Boost (ground and air, into a target and a miss), Falcon Dive (ground and air, ledge grab) and Falcon Kick (ground, air, landing, ending in the air and a wall rebound)."
   },
   {
    "id": "item_swings",

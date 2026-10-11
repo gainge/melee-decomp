@@ -1070,6 +1070,49 @@
    ]
   },
   {
+   "family": "Captain Falcon Falcon Dive holding a caught fighter",
+   "table": "ftCa_Init_MotionStateTable",
+   "states": [
+    [
+     355,
+     "ftCa_MS_SpecialHiCatch"
+    ],
+    [
+     356,
+     "ftCa_MS_SpecialHiThrow"
+    ]
+   ],
+   "disposition": "unreachable_requires_opponent",
+   "reason": "The ground and air up specials install ftCa_SpecialLw_800E5128 as the grab callback through ftCommon_8007E2D0; it runs only when the grab box connects with another fighter (it reads fp->victim_gobj as a Fighter) and is the only entry to SpecialHiCatch, whose animation end is the only entry to SpecialHiThrow. SpecialHiThrow1 (363) is not part of this family: the grounded down special's wall rebound enters it, and it remains open.",
+   "evidence": [
+    {
+     "path": "src/melee/ft/kinds/ftCaptain/ftcaptainspecialhi.c",
+     "symbol": "ftCa_SpecialHi_Enter",
+     "note": "installs the grab callback via ftCommon_8007E2D0"
+    },
+    {
+     "path": "src/melee/ft/kinds/ftCaptain/ftcaptainspecialhi.c",
+     "symbol": "ftCa_SpecialAirHi_Enter",
+     "note": "installs the grab callback via ftCommon_8007E2D0"
+    },
+    {
+     "path": "src/melee/ft/kinds/ftCaptain/ftcaptainspecialhi.c",
+     "symbol": "ftCa_SpecialLw_800E5128",
+     "note": "grab-connect callback: enters SpecialHiCatch with the victim fighter"
+    },
+    {
+     "path": "src/melee/ft/kinds/ftCaptain/ftcaptainspecialhi.c",
+     "symbol": "doCatchAnim",
+     "note": "SpecialHiCatch's animation end enters SpecialHiThrow"
+    },
+    {
+     "path": "src/melee/ft/kinds/ftCaptain/ftcaptainspeciallw.c",
+     "symbol": "ftCa_SpecialLw_Coll",
+     "note": "wall rebound enters SpecialHiThrow1 (363), which stays open"
+    }
+   ]
+  },
+  {
    "family": "Captain Falcon forward smash swinging a held battering item",
    "table": "ftCa_Init_MotionStateTable",
    "states": [
@@ -1110,6 +1153,93 @@
      "path": "src/melee/ft/ftswing.c",
      "symbol": "get_anim_id",
      "note": "the forward-smash row (arg1 3) is swing_type + 341 for Ft_Kind_Captain"
+    }
+   ]
+  },
+  {
+   "family": "Ganondorf Dark Dive holding a caught fighter",
+   "table": "ftGn_Init_MotionStateTable",
+   "states": [
+    [
+     355,
+     "ftCa_MS_SpecialHiCatch"
+    ],
+    [
+     356,
+     "ftCa_MS_SpecialHiThrow"
+    ]
+   ],
+   "disposition": "unreachable_requires_opponent",
+   "reason": "The ground and air up specials install ftCa_SpecialLw_800E5128 as the grab callback through ftCommon_8007E2D0; it runs only when the grab box connects with another fighter (it reads fp->victim_gobj as a Fighter) and is the only entry to SpecialHiCatch, whose animation end is the only entry to SpecialHiThrow. SpecialHiThrow1 (363) is not part of this family: the grounded down special's wall rebound enters it, and it remains open.",
+   "evidence": [
+    {
+     "path": "src/melee/ft/kinds/ftCaptain/ftcaptainspecialhi.c",
+     "symbol": "ftCa_SpecialHi_Enter",
+     "note": "installs the grab callback via ftCommon_8007E2D0"
+    },
+    {
+     "path": "src/melee/ft/kinds/ftCaptain/ftcaptainspecialhi.c",
+     "symbol": "ftCa_SpecialAirHi_Enter",
+     "note": "installs the grab callback via ftCommon_8007E2D0"
+    },
+    {
+     "path": "src/melee/ft/kinds/ftCaptain/ftcaptainspecialhi.c",
+     "symbol": "ftCa_SpecialLw_800E5128",
+     "note": "grab-connect callback: enters SpecialHiCatch with the victim fighter"
+    },
+    {
+     "path": "src/melee/ft/kinds/ftCaptain/ftcaptainspecialhi.c",
+     "symbol": "doCatchAnim",
+     "note": "SpecialHiCatch's animation end enters SpecialHiThrow"
+    },
+    {
+     "path": "src/melee/ft/kinds/ftCaptain/ftcaptainspeciallw.c",
+     "symbol": "ftCa_SpecialLw_Coll",
+     "note": "wall rebound enters SpecialHiThrow1 (363), which stays open"
+    }
+   ]
+  },
+  {
+   "family": "Ganondorf rows copied from Captain Falcon's item-swing forward smash",
+   "table": "ftGn_Init_MotionStateTable",
+   "states": [
+    [
+     341,
+     "ftCa_MS_SwordSwing4"
+    ],
+    [
+     342,
+     "ftCa_MS_BatSwing4"
+    ],
+    [
+     343,
+     "ftCa_MS_ParasolSwing4"
+    ],
+    [
+     344,
+     "ftCa_MS_HarisenSwing4"
+    ],
+    [
+     345,
+     "ftCa_MS_StarRodSwing4"
+    ],
+    [
+     346,
+     "ftCa_MS_LipstickSwing4"
+    ]
+   ],
+   "disposition": "unreachable_requires_item",
+   "reason": "ftswing.c's get_anim_id selects the forward-smash swing row (341 + swing type) only for Ft_Kind_Captain and asserts for every other kind, and ftCo_Attack_800CCF58 also asserts a held item. Ganondorf's table copies these rows, but no code path enters them for his kind, with or without an item.",
+   "evidence": [
+    {
+     "path": "src/melee/ft/ftswing.c",
+     "symbol": "get_anim_id",
+     "note": "the forward-smash row (arg1 3) exists only for Ft_Kind_Captain"
+    },
+    {
+     "path": "src/melee/ft/ftswing.c",
+     "symbol": "ftCo_Attack_800CCF58",
+     "note": "entry; asserts fp->item_gobj and selects the swing from itGetKind"
     }
    ]
   }

@@ -7,11 +7,11 @@ bulk, then let full-reference comparison find what is wrong
 the [native README](README.md); the iteration commands are in the
 [divergence loop](divergence-loop.md).
 
-Registered today: Pichu, Mario, Pikachu, Dr. Mario, Falco, Luigi, Bowser, Peach, Yoshi, Donkey Kong and Captain Falcon, each on its own Target
+Registered today: Pichu, Mario, Pikachu, Dr. Mario, Falco, Luigi, Bowser, Peach, Yoshi, Donkey Kong, Captain Falcon and Ganondorf, each on its own Target
 Test course, costume 0, controller port 0. Family members (Pikachu and Pichu, Mario
-and Dr. Mario, Falco with Fox's units) list their shared
-units, builders and article item units in each registration; the build compiles
-each once.
+and Dr. Mario, Falco with Fox's units, Ganondorf with Captain Falcon's) list their
+shared units, extractions, builders and article item units in each registration;
+the build compiles or extracts each once.
 
 ## 1. Get recordings
 
@@ -141,6 +141,13 @@ slot (`mpLib_80056C54`). The preflight flags the second kind. Captain Falcon
 showed the costume can lack what every earlier fighter had: a blink subroutine,
 texture animations and a material animation tree. The converters and decoders
 take each count from the data, and symbol names from the source costume row.
+Native bounds taken from the fighters and courses registered so far fail the
+same way. Ganondorf's course is GrKind 0x41, animates many tracks on one map
+object, has three damaging-surface hit records where Falco's has four, and
+binds its targets under another map object; one of his visibility variants
+names 67 DObjs. Size each bound from the registered data or the original
+allocation (the 124-slot DObj list), and take an uncounted archive array's
+length from its relocations.
 
 ## 4. Close the fighter
 

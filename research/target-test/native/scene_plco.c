@@ -99,6 +99,10 @@ static FtPartsVisLookup fighter_vis_lookup[16][NATIVE_VIS_MODEL_MAX];
 /* A model's lookup holds x0 contiguous variants; ftParts_80074B6C shows the
  * selected one and hides the rest (Bowser's shell, Link's sheathed sword). */
 enum { NATIVE_VIS_VARIANT_MAX = 8 };
+/* Each variant lists DObj indices into the fighter's DObj list (124 slots,
+ * ftParts_80074194) or, for lookup 2, the metal list x203C (32 slots); a list
+ * is at most one entry per slot (Ganondorf's body variant names 67). */
+enum { NATIVE_VIS_DOBJ_MAX = 124, NATIVE_VIS_METAL_DOBJ_MAX = 32 };
 static struct TempS fighter_vis_temps[16][NATIVE_VIS_MODEL_MAX][NATIVE_VIS_VARIANT_MAX];
 static int fighter_vis_variants[NATIVE_VIS_MODEL_MAX];
 static u16 fighter_texture_indices[4][ARRAY_SIZE(((CostumeTObjList*) 0)->costume_tobjs)];
@@ -1796,11 +1800,12 @@ void native_scene_character_prepare(const uint8_t* body, uint32_t size,
             for (unsigned variant = 0; variant < group_count; ++variant) {
                 uint32_t index_count = read_be32(body + temp + 8 * variant);
                 uint32_t indices = read_be32(body + temp + 8 * variant + 4);
-                if (!index_count || index_count > 55 ||
+                unsigned capacity = slot % 4 == 2 ? NATIVE_VIS_METAL_DOBJ_MAX : NATIVE_VIS_DOBJ_MAX;
+                if (!index_count || index_count > capacity ||
                     indices > size - index_count)
                     native_fail("fighter visibility indices outside fighter archive");
                 for (unsigned j = 0; j < index_count; ++j)
-                    if (body[indices + j] >= (slot % 4 == 2 ? 32 : 124))
+                    if (body[indices + j] >= capacity)
                         native_fail("fighter visibility DObj index outside allocation");
                 fighter_vis_temps[slot][model][variant].x0 = index_count;
                 fighter_vis_temps[slot][model][variant].x4 = (u8*) body + indices;
@@ -2464,11 +2469,12 @@ void ftParts_80074D7C(FtPartsVis* vis, int idx, DObjList* list)
             if (row->x0 < 0 || row->x0 > NATIVE_VIS_VARIANT_MAX || (row->x0 && !row->x4))
                 native_fail("fighter visibility typed lookup changed");
             for (int group = 0; group < row->x0; ++group)
-                if (row->x4[group].x0 <= 0 || row->x4[group].x0 > 55 || !row->x4[group].x4)
+                if (row->x4[group].x0 <= 0 || !row->x4[group].x4 ||
+                    row->x4[group].x0 > (idx == 2 ? NATIVE_VIS_METAL_DOBJ_MAX : NATIVE_VIS_DOBJ_MAX))
                     native_fail("fighter visibility typed lookup changed");
             for (int group = 0; group < row->x0; ++group)
                 for (int j = 0; j < row->x4[group].x0; ++j)
-                    if (row->x4[group].x4[j] >= (idx == 2 ? 32 : 124))
+                    if (row->x4[group].x4[j] >= (idx == 2 ? NATIVE_VIS_METAL_DOBJ_MAX : NATIVE_VIS_DOBJ_MAX))
                         native_fail("fighter visibility DObj index changed");
         }
         vis->cleared[idx] = false;

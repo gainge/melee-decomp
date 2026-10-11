@@ -61,6 +61,8 @@ FIGHTERS = {
         'src/melee/ft/kinds/ftDonkey/ftdonkey.c', 'ftDk_Init_MotionStateTable', ()),
     'captain-falcon': FighterDefinition('captain-falcon', 0, 2, 'Ca', 'Captain', ('Nr',),
         'src/melee/ft/kinds/ftCaptain/ftcaptain.c', 'ftCa_Init_MotionStateTable', ()),
+    'ganondorf': FighterDefinition('ganondorf', 25, 25, 'Gn', 'Ganon', ('Nr',),
+        'src/melee/ft/kinds/ftGanon/ftganon.c', 'ftGn_Init_MotionStateTable', ()),
 }
 @dataclass(frozen=True)
 class ArticleDefinition:
@@ -316,6 +318,25 @@ FIGHTER_RUNTIME = {
            'ftCa_Init_OnItemVisible', 'ftCa_Init_OnItemDrop')),),
         # Captain Falcon has no articles (ftData x48 is null).
         (), 'EfCaData.dat', 'BTTFXCA1', 4, 'effCaptainDataTable', True, (), (), 0, ()),
+    'ganondorf': FighterRuntime(
+        ('melee/ft/kinds/ftCaptain/ftcaptain.h', 'melee/ft/kinds/ftCaptain/types.h',
+         'melee/ft/kinds/ftGanon/ftganon.h'),
+        # Captain Falcon's specials: Ganondorf's motion table dispatches into
+        # them with his own attributes and motion IDs.
+        tuple(f'src/melee/ft/kinds/ftCaptain/ftcaptainspecial{name}.c' for name in ('n', 's', 'hi', 'lw')),
+        # ftganon.c's motion table, OnLoad, OnDeath and attribute callbacks are
+        # extracted by the shared fighter build; these are its other kind hooks
+        # and the damage/death callback Gerudo Dragon (Captain Falcon's Raptor
+        # Boost code) installs.
+        (('src/melee/ft/kinds/ftGanon/ftganon.c',
+          ('ftGn_Init_OnItemPickup', 'ftGn_Init_OnItemInvisible', 'ftGn_Init_OnItemVisible',
+           'ftGn_Init_OnItemDrop', 'ftGn_Init_OnKnockbackEnter', 'ftGn_Init_OnKnockbackExit')),
+         ('src/melee/ft/kinds/ftCaptain/ftcaptain.c', ('ftCa_Init_800E28C8',))),
+        # His OnLoad and attribute callbacks delegate to Captain Falcon's.
+        (('src/melee/ft/kinds/ftCaptain/ftcaptain.c',
+          ('ftCa_Init_OnLoadForGanon', 'ftCa_Init_LoadSpecialAttrs')),),
+        # Ganondorf has no articles (ftData x48 is null).
+        'EfGnData.dat', 'BTTFXGN1', 19, 'effGanonDataTable', True, (), (), 0, ()),
 }
 # The common (ItCo.dat) items in scope. Their Articles come from ItCo.dat's
 # common item table and their logic rows from it_3F14.c's it_803F14C4. `slot`
@@ -359,6 +380,8 @@ COURSES = {
         'src/melee/gr/grtdonkey.c', 'grTDk_StageData'),
     'captain-falcon-targets': CourseDefinition('captain-falcon-targets', 41, 34, 'GrTCa.dat',
         'src/melee/gr/grtcaptain.c', 'grTCa_StageData'),
+    'ganondorf-targets': CourseDefinition('ganondorf-targets', 65, 58, 'GrTGn.dat',
+        'src/melee/gr/grtganon.c', 'grTGn_StageData'),
 }
 
 
@@ -383,7 +406,6 @@ class CaptureSetup:
 CAPTURE_ONLY = {
     'fox': CaptureSetup(2, 1, 46, 39, 'GrTFx.dat'),
     'game-and-watch': CaptureSetup(3, 24, 63, 56, 'GrTGw.dat'),
-    'ganondorf': CaptureSetup(25, 25, 65, 58, 'GrTGn.dat'),
     'ice-climbers': CaptureSetup(32, 10, 47, 40, 'GrTIc.dat'),
     'jigglypuff': CaptureSetup(15, 15, 58, 51, 'GrTPr.dat'),
     'kirby': CaptureSetup(4, 4, 48, 41, 'GrTKb.dat'),

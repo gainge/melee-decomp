@@ -595,6 +595,56 @@
           }
         }
       ]
+    },
+    {
+      "id": "ganondorf-ganondorf6-15",
+      "case_file": "research/target-test/local/phase5/ganondorf6-15-v5-case/case.json",
+      "setup": {
+        "selection": 25,
+        "fighter": 25,
+        "stage": 65,
+        "costume": 0,
+        "port": 0
+      },
+      "case_sha256": "3e0a51b2256ac313efad9e64839a6a471f94caae5569d06ab614ce607d5236a9",
+      "reference_sha256": "b87ce0fe002465eb2c6b58dfb1728981bdc0d1afd83b7fad31f6054b320c0ae0",
+      "endpoint": {
+        "kind": "terminal",
+        "tick": 494,
+        "outcome": 6
+      },
+      "floor": 494,
+      "stop": {
+        "category": "matched_terminal",
+        "tick": null,
+        "symbol": null,
+        "message": null,
+        "action": null
+      },
+      "measured_build": [
+        {
+          "sanitized": false,
+          "tree": {
+            "revision": "7feb9b998c4abac7645a739ba5254a8256337a11",
+            "dirty": true,
+            "diff_sha256": "be522307ac85ec84b9321a3aa663c80e766fce1d772de835bdafa3dce0aa80a6",
+            "untracked_sources": [
+              "research/target-test/native/coverage/ganondorf.json"
+            ]
+          }
+        },
+        {
+          "sanitized": true,
+          "tree": {
+            "revision": "7feb9b998c4abac7645a739ba5254a8256337a11",
+            "dirty": true,
+            "diff_sha256": "be522307ac85ec84b9321a3aa663c80e766fce1d772de835bdafa3dce0aa80a6",
+            "untracked_sources": [
+              "research/target-test/native/coverage/ganondorf.json"
+            ]
+          }
+        }
+      ]
     }
   ]
 }
