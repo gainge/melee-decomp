@@ -21,10 +21,24 @@ def definition(source, name):
     match = re.search(r'^(?:(?:static|inline)\s+)*(?:struct\s+)?[A-Za-z_][A-Za-z_0-9]*\s*\*?\s*'
                       + name + r'\s*\([^;]*?\)\s*\{', masked, re.M)
     if not match:
+        # A unit-local type (`typedef struct T {...} name;`), which data the
+        # unit defines can depend on.
+        typedef = re.search(r'^typedef\s+(?:struct|union|enum)\b[^;{}]*\{', masked, re.M)
+        while typedef:
+            depth, end = 1, typedef.end()
+            while depth and end < len(masked):
+                depth += (masked[end] == '{') - (masked[end] == '}')
+                end += 1
+            close = re.match(r'\s*' + name + r'\s*;', masked[end:])
+            if close:
+                start = typedef.start()
+                return source[start:end + close.end()], source.count('\n', 0, start) + 1
+            typedef = re.compile(r'^typedef\s+(?:struct|union|enum)\b[^;{}]*\{', re.M).search(masked, end)
         # A top-level data definition (`/* addr */ Vec3 const name = {...};`,
-        # its comment masked to blanks) through the semicolon that closes it.
+        # its comment masked to blanks) through the semicolon that closes it,
+        # or a tentative one without an initializer (`struct T name;`).
         data = re.search(r'^[ \t]*(?!extern\b)[A-Za-z_][^;(){}=\n]*\b' + name
-                         + r'\s*(?:\[[^\]]*\]\s*)*=', masked, re.M)
+                         + r'\s*(?:\[[^\]]*\]\s*)*(?==|;)', masked, re.M)
         if not data:
             raise ValueError(f'missing SDK C implementation: {name}')
         start, end, depth = data.start(), data.end(), 0

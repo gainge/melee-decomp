@@ -54,6 +54,9 @@ enum { MAX_JOINTS = 140, MAX_TRACKS = 4096, NONE = UINT32_MAX };
 static Fighter* binding;
 static HSD_JObj* joints[MAX_JOINTS];
 static unsigned joint_count, mapped, tick, matrix_count;
+/* Fighter parts: the costume joints plus the parts PlCo reserves for
+ * accessory joints (Fighter_804D6540), which have no costume joint. */
+static unsigned part_count;
 static uint64_t digest = UINT64_C(14695981039346656037);
 static bool trace;
 static bool fighter_package;
@@ -179,6 +182,10 @@ void ftCo_Fall_Enter(Fighter_GObj* gobj)
     native_fail("unsupported Fall transition after unbound floor in neutral probe");
 }
 #endif
+extern struct ftData_UnkCallbackPairs0_t {
+    HSD_GObjEvent x0;
+    void (*x4)(HSD_GObj*, int, float);
+} ftData_UnkCallbackPairs0[Ft_Kind_Max];
 void __wrap_ftAnim_800704F0(Fighter_GObj* gobj, int index, float frame)
 {
     Fighter* fp = GET_FIGHTER(gobj);
@@ -186,11 +193,13 @@ void __wrap_ftAnim_800704F0(Fighter_GObj* gobj, int index, float frame)
         fp->tobj_list.n_costume_tobjs != (native_integrated_course?native_fighter_texture_count:0) ||
         index < 0 || (unsigned) index >= (native_integrated_course?native_fighter_texture_count:2) || !(frame >= 0.f) || !isfinite(frame))
         native_fail("unsupported Wait texture animation output");
-    /* In ftdata.c only Kirby's ftData_UnkCallbackPairs0 row has callbacks;
-     * a fighter that needs them must port them here. All omitted TObj playback
-     * writes are texture/AObj output, with no gameplay or RNG effect.
-     * No display objects exist in this headless slice. Retain the state bit
-     * set by the original function for the validated output-only command. */
+    /* All omitted TObj playback writes are texture/AObj output, with no
+     * gameplay or RNG effect; no display objects exist in this headless slice.
+     * The kind's texture callback still runs (Kirby's animates a copy hat's
+     * textures, and returns without one). Retain the state bit set by the
+     * original function for the validated output-only command. */
+    if (ftData_UnkCallbackPairs0[fp->kind].x4)
+        ftData_UnkCallbackPairs0[fp->kind].x4(gobj, index, frame);
     fp->x221E_b7 = true;
     texture_output_commands++;
 }
@@ -201,8 +210,9 @@ void __wrap_ftAnim_80070654(Fighter_GObj* gobj)
         native_fail("unsupported fighter texture reset output");
     for(unsigned i=0;i<native_fighter_texture_count;++i)
         if(fp->tobj_list.costume_tobjs[i])native_fail("unsupported fighter texture reset output");
-    /* Original705E0 only requests/animates output TObjs; the registered
-     * fighters' callback-pair x0 is NULL. Original70654 clears this dirty state. */
+    /* Original705E0 only requests/animates output TObjs. The kind's reset
+     * callback runs as in the original; Original70654 clears this dirty state. */
+    if(ftData_UnkCallbackPairs0[fp->kind].x0)ftData_UnkCallbackPairs0[fp->kind].x0(gobj);
     fp->x221E_b7=false;
 }
 #ifdef NATIVE_TRANSITION_PROBE
@@ -694,6 +704,7 @@ int main(int argc, char** argv)
         native_fail("facing requires fighter package");
     const unsigned char *p = data + 8, *end = data + size;
     joint_count = read_u32(&p, end);
+    part_count = joint_count;
     unsigned tree_type = read_u32(&p, end), tree_flags = read_u32(&p, end);
     unsigned motion_size = read_u32(&p, end);
     if (!joint_count || joint_count > MAX_JOINTS || tree_type != 1 || tree_flags)
@@ -877,18 +888,20 @@ int main(int argc, char** argv)
                     native_fail("invalid fighter part descriptor footer");
                 p += 8;
                 unsigned part_index = read_u32(&p, extension_end);
-                if (part_index >= joint_count)
-                    native_fail("unsupported fighter character part index");
-                character_parts.x10 = part_index;
                 if ((size_t) (extension_end - p) < 16 ||
                     memcmp(p, "BTTMAP1\0", 8))
                     native_fail("invalid fighter common part map footer");
                 p += 8;
                 unsigned joint_map_count = read_u32(&p, extension_end);
                 unsigned part_map_count = read_u32(&p, extension_end);
-                if (joint_map_count != joint_count || part_map_count != 0x36 ||
+                if (joint_map_count < joint_count || joint_map_count > MAX_JOINTS ||
+                    part_map_count != 0x36 ||
                     (size_t) (extension_end - p) < joint_map_count + part_map_count)
                     native_fail("invalid fighter common part map sizes");
+                part_count = joint_map_count;
+                if (part_index >= part_count)
+                    native_fail("unsupported fighter character part index");
+                character_parts.x10 = part_index;
                 memcpy(joint_to_part, p, joint_map_count);
                 p += joint_map_count;
                 memcpy(part_to_joint, p, part_map_count);
@@ -1219,7 +1232,7 @@ int main(int argc, char** argv)
                 int16_t ecb_bones[6];
                 for (unsigned i = 0; i < 6; i++) {
                     int16_t index = (int16_t) read_u16(&p, extension_end);
-                    if (index < 0 || index >= (int) joint_count)
+                    if (index < 0 || index >= (int) part_count)
                         native_fail("fighter ECB joint outside costume tree");
                     ecb_bones[i] = index;
                 }
@@ -1257,7 +1270,7 @@ int main(int argc, char** argv)
                     native_scene_plco_prepare(p, body_size, public_offset,
                                               targets);
                 if (scene_start_probe)
-                    native_scene_part_maps_check(joint_to_part, joint_count,
+                    native_scene_part_maps_check(joint_to_part, part_count,
                                                  part_to_joint, 0x36);
 #endif
                 p += body_size;

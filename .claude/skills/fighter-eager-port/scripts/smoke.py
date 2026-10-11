@@ -196,6 +196,25 @@ FIGHTER_BRANCHES = {
         'belay_turn': press(F, B, ax(0, 1.)) + [R(F + 2, 0, 0, ax(-1.)), R(F + 60, 0)],
         'ice_shot_air_repeat': jump_then(F, press(F + 8, B) + press(F + 40, X) + press(F + 46, B)),
     },
+    'kirby': {
+        # Five midair jumps (JumpAerialF1..F5, ftCo_JumpAerialF1.c).
+        'multi_jump': jump_then(F, [r for k in range(5) for r in press(F + 12 + 12 * k, X)]),
+        # Inhale holds while B is held (SpecialNLoop) and ends on release; with
+        # nothing caught it never captures.
+        'inhale_hold': [R(F, B), R(F + 60, 0)],
+        'inhale_air_hold': jump_then(F, [R(F + 8, B), R(F + 50, 0)]),
+        # Stone holds until B is pressed again or its duration ends; in the air
+        # it falls and lands (SpecialAirLw -> SpecialLw).
+        'stone_release': press(F, B, ax(0, -1.)) + press(F + 60, B),
+        'stone_air_fall': jump_then(F, press(F + 8, B, ax(0, -1.)) + [R(F + 200, 0)]),
+        # Final Cutter rises, falls and lands with its wave (SpecialHi1..4).
+        'final_cutter_full': press(F, B, ax(0, 1.)) + [R(F + 120, 0)],
+        'hammer_air': jump_then(F, press(F + 8, B, ax(1.))),
+        'dash_attack_air': [R(F, 0, 0, ax(1.)), R(F + 10, A, 0, ax(1.)), R(F + 12, 0), R(F + 13, Y),
+                            R(F + 15, 0)],
+        # SquatWait picks SquatWait1 or SquatWait2 at 80:20 when its motion ends.
+        'crouch_long': [R(F, 0, 0, ax(0, -1.)), R(F + 320, 0)],
+    },
 }
 # Captain Falcon's special code serves both Captain family members, each with
 # its own attributes; the course-specific setups above stay per fighter.

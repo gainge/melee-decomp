@@ -29,6 +29,8 @@ typedef struct {
 /* Largest fighter article table the native holds (Ness's has 11 slots); the
  * generated rows assert each registered fighter fits. */
 #define NATIVE_ARTICLE_SLOTS_MAX 16
+/* Largest special-attribute struct (Kirby's holds every copy ability's). */
+#define NATIVE_ATTRIBUTES_MAX 0x800
 
 typedef struct {
     size_t attributes_size; /* special attributes are big-endian 32-bit words */

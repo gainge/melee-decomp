@@ -109,7 +109,8 @@ The profile key is the random-CSS key (`pikachu`, `dr-mario`,
   units; and other fighters' units that use its functions, which a later clone
   port will need.
 - **Known blockers** the project already tracks: special-attribute structs that
-  are not word-typed, Kirby's texture callbacks, and partner or form kinds.
+  are not word-typed, and partner or form kinds. Texture callbacks
+  (`ftData_UnkCallbackPairs0`) are listed for extraction.
 - **Kind hooks** from every `ftdata.c` per-kind table.
 - **Asset differences:** ftData root slots that are null where registered
   fighters have data, the Wait choices and the visibility groups. Each difference

@@ -791,6 +791,56 @@
           }
         }
       ]
+    },
+    {
+      "id": "kirby-kirby17-70",
+      "case_file": "research/target-test/local/phase5/kirby17-70-v5-case/case.json",
+      "setup": {
+        "selection": 4,
+        "fighter": 4,
+        "stage": 48,
+        "costume": 0,
+        "port": 0
+      },
+      "case_sha256": "ca1b98c21ef6d8110936ab8d17c2c9351206efd91532083a3a9262e4c3c2a312",
+      "reference_sha256": "a4362355244535626ac791a47cf2304ae5413654a9d33222ff33fd06f7f7920b",
+      "endpoint": {
+        "kind": "terminal",
+        "tick": 1187,
+        "outcome": 6
+      },
+      "floor": 1187,
+      "stop": {
+        "category": "matched_terminal",
+        "tick": null,
+        "symbol": null,
+        "message": null,
+        "action": null
+      },
+      "measured_build": [
+        {
+          "sanitized": false,
+          "tree": {
+            "revision": "f1d8c51dff514b487168bd76590540ed926fee7a",
+            "dirty": true,
+            "diff_sha256": "0dde15194794fc33d3ef0b5544f71b73cc38a59d5da5a76714405dcea0ccfe77",
+            "untracked_sources": [
+              "research/target-test/native/coverage/kirby.json"
+            ]
+          }
+        },
+        {
+          "sanitized": true,
+          "tree": {
+            "revision": "f1d8c51dff514b487168bd76590540ed926fee7a",
+            "dirty": true,
+            "diff_sha256": "0dde15194794fc33d3ef0b5544f71b73cc38a59d5da5a76714405dcea0ccfe77",
+            "untracked_sources": [
+              "research/target-test/native/coverage/kirby.json"
+            ]
+          }
+        }
+      ]
     }
   ]
 }

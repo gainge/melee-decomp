@@ -4,13 +4,13 @@
  "accept_ambiguous": true,
  "rule_check": {
   "ambiguous": 173,
-  "sites": 1277,
-  "two_product": 471,
+  "sites": 1285,
+  "two_product": 474,
   "two_product_ambiguous": 173,
-  "two_product_unmatched": 114,
+  "two_product_unmatched": 117,
   "two_product_verified": 184,
-  "unmatched": 155,
-  "verified": 949
+  "unmatched": 160,
+  "verified": 952
  },
  "rule_contradictions": [],
  "functions": [
@@ -91,6 +91,8 @@
   "src/melee/ft/kinds/ftDonkey/ftdonkey.c:ftDk_Init_8010DB3C",
   "src/melee/ft/kinds/ftFox/ftfoxspecialhi.c:ftFx_SpecialAirHi_Phys",
   "src/melee/ft/kinds/ftFox/ftfoxspeciallw.c:ftFx_SpecialLw_Turn",
+  "src/melee/ft/kinds/ftKirby/ftkirbyspeciallw.c:ftKb_SpecialHi_800F3570",
+  "src/melee/ft/kinds/ftKirby/ftkirbyspecialn.c:ftKb_SpecialN_800F5B5C",
   "src/melee/ft/kinds/ftKoopa/ftkoopaspecialn.c:ftKp_SpecialLw_80134ACC",
   "src/melee/ft/kinds/ftLuigi/ftluigispecials.c:ftLg_SpecialAirSMisfire_Anim",
   "src/melee/ft/kinds/ftLuigi/ftluigispecials.c:ftLg_SpecialAirS_Anim",
@@ -175,6 +177,7 @@
   "src/melee/it/kinds/itdosei.c:itDosei_FacingAngle",
   "src/melee/it/kinds/itdosei.c:itDosei_UnkMotion1_Anim",
   "src/melee/it/kinds/itflipper.c:bounce",
+  "src/melee/it/kinds/itkirbycutterbeam.c:itKirbycutterbeam_UnkMotion0_Phys",
   "src/melee/it/kinds/itkoopaflame.c:itKoopaFlame_Spawn",
   "src/melee/it/kinds/itnesspkfirepillar.c:itNesspkfirepillar_Logic24_DmgReceived",
   "src/melee/it/kinds/itnesspkflash.c:itNesspkflash_SetScale",
@@ -499,6 +502,12 @@
   "src/melee/ft/kinds/ftFox/ftfoxspeciallw.c:ftFx_SpecialLw_Turn": [
    "e67a22aec07ba3e7"
   ],
+  "src/melee/ft/kinds/ftKirby/ftkirbyspeciallw.c:ftKb_SpecialHi_800F3570": [
+   "4f2414bf4eb7975c"
+  ],
+  "src/melee/ft/kinds/ftKirby/ftkirbyspecialn.c:ftKb_SpecialN_800F5B5C": [
+   "278dac62ea60cfd4"
+  ],
   "src/melee/ft/kinds/ftKoopa/ftkoopaspecialn.c:ftKp_SpecialLw_80134ACC": [
    "5eccf8017fc08c6c"
   ],
@@ -750,6 +759,9 @@
   ],
   "src/melee/it/kinds/itflipper.c:bounce": [
    "cc9a795462707101"
+  ],
+  "src/melee/it/kinds/itkirbycutterbeam.c:itKirbycutterbeam_UnkMotion0_Phys": [
+   "c45c4d68ba0e0ba4"
   ],
   "src/melee/it/kinds/itkoopaflame.c:itKoopaFlame_Spawn": [
    "cb338ff254a64c10"
@@ -1292,7 +1304,7 @@
    "unmatched": 0,
    "rule_inferred_sites": [],
    "verified_sites": 1,
-   "status": "partial"
+   "status": "verified"
   },
   "src/melee/ft/ftcliffcommon.c:ftCo_CliffCatch_Phys": {
    "sites": 1,
@@ -2027,6 +2039,30 @@
    "status": "verified"
   },
   "src/melee/ft/kinds/ftFox/ftfoxspeciallw.c:ftFx_SpecialLw_Turn": {
+   "sites": 1,
+   "instructions": 1,
+   "two_product": 0,
+   "ambiguous": 0,
+   "discriminated": 0,
+   "contradicted": 0,
+   "unmatched": 0,
+   "rule_inferred_sites": [],
+   "verified_sites": 1,
+   "status": "verified"
+  },
+  "src/melee/ft/kinds/ftKirby/ftkirbyspeciallw.c:ftKb_SpecialHi_800F3570": {
+   "sites": 1,
+   "instructions": 1,
+   "two_product": 0,
+   "ambiguous": 0,
+   "discriminated": 0,
+   "contradicted": 0,
+   "unmatched": 0,
+   "rule_inferred_sites": [],
+   "verified_sites": 1,
+   "status": "verified"
+  },
+  "src/melee/ft/kinds/ftKirby/ftkirbyspecialn.c:ftKb_SpecialN_800F5B5C": {
    "sites": 1,
    "instructions": 1,
    "two_product": 0,
@@ -3200,6 +3236,18 @@
    "verified_sites": 1,
    "status": "verified"
   },
+  "src/melee/it/kinds/itkirbycutterbeam.c:itKirbycutterbeam_UnkMotion0_Phys": {
+   "sites": 1,
+   "instructions": 1,
+   "two_product": 0,
+   "ambiguous": 0,
+   "discriminated": 0,
+   "contradicted": 0,
+   "unmatched": 0,
+   "rule_inferred_sites": [],
+   "verified_sites": 1,
+   "status": "verified"
+  },
   "src/melee/it/kinds/itkoopaflame.c:itKoopaFlame_Spawn": {
    "sites": 2,
    "instructions": 2,
@@ -4343,8 +4391,10 @@
   "src/melee/it/itmaplib.c:it_802775F0": "every site unmatched",
   "src/melee/it/itmaplib.c:product_xy": "unmatched site in it_8027781C",
   "src/melee/it/itzako.c:product_xyz": "unmatched site in it_8027C8D0",
+  "src/melee/it/kinds/it_2F28.c:it_2F28_UnkMotion0_Phys": "every site unmatched",
   "src/melee/it/kinds/itdrmariopill.c:itDrmariopill_UnkMotion0_Coll": "every site unmatched",
   "src/melee/it/kinds/itflipper.c:spinSpeedDirect": "unmatched site in itFlipper_SpinFromFighter",
+  "src/melee/it/kinds/itkirby_2F23.c:it_802F23AC": "every site unmatched",
   "src/melee/it/kinds/itlinkhookshot.c:it_802A3C98": "every site unmatched",
   "src/melee/it/kinds/itluigifireball.c:calc_dist_2d_accurate": "unmatched site in itLuigifireball_UnkMotion0_Coll",
   "src/melee/it/kinds/itmariofireball.c:calc_dist_2d_accurate": "unmatched site in itMariofireball_UnkMotion0_Coll",
@@ -4355,7 +4405,7 @@
   "src/melee/lb/lbvector.c:lbVector_CosAngle": "unmatched site in lbVector_CosAngle",
   "src/melee/lb/lbvector.c:lbVector_Len_xy_accurate": "unmatched site in lbVector_AngleXY",
   "src/melee/lb/lbvector.c:lbVector_NormalizeXY": "every site unmatched",
-  "src/melee/lb/lbvector.h:lbVector_Len": "unmatched site in lbVector_Angle",
+  "src/melee/lb/lbvector.h:lbVector_Len": "unmatched site in it_802F258C",
   "src/melee/lb/lbvector.h:lbVector_Len_xy": "unmatched site in ftNs_SpecialAirHi_Phys",
   "src/melee/mp/mpcoll.c:native_scene_original_mpColl_LoadECB_JObj": "not examined: no original symbol or caller to verify against",
   "src/melee/mp/mplib.c:mpCheckCeiling": "every site unmatched",

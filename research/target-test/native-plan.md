@@ -188,6 +188,7 @@ As of 2026-10-11 (current floors are always in
 | `fox/fox11_18.dtm` | Fox | All 796 ticks, through course completion | — |
 | `ness/ness25_00.dtm` | Ness | All 1625 ticks, through course completion | — |
 | `ice-climbers/ice-climbers20_30.dtm` | Ice Climbers (Popo alone) | All 1343 ticks, through course completion | — |
+| `kirby/kirby17_70.dtm` | Kirby | All 1187 ticks, through course completion | — |
 
 Foundation in place:
 
@@ -195,7 +196,7 @@ Foundation in place:
   per-tick facing, ground/air, percent, hitlag, jump and fast-fall fields),
   streaming first-divergence comparison and targeted diagnostics.
 - Shared fighter/course backend with kind dispatch through the original `ftdata.c`
-  tables; Pichu, Mario, Pikachu, Dr. Mario, Fox, Falco, Luigi, Bowser, Peach, Yoshi, Donkey Kong, Captain Falcon, Ganondorf, Ness and Ice Climbers (Popo alone)
+  tables; Pichu, Mario, Pikachu, Dr. Mario, Fox, Falco, Luigi, Bowser, Peach, Yoshi, Donkey Kong, Captain Falcon, Ganondorf, Ness, Ice Climbers (Popo alone) and Kirby
   registered. Course flippers and the general items Peach can pull convert from
   ItCo.dat's common item table with the generic article converter and run their whole
   item units; the Ice Climbers' breakable blocks are stage-object items
@@ -203,7 +204,7 @@ Foundation in place:
 - Whole-unit compilation of the command interpreter, map and fighter collision,
   common fighter engine code, every common action unit in Pichu's motion table, the
   player, vector, collision-library, crowd, joint-helper and item-accessor units, and
-  the Pikachu/Pichu, Mario, Fox/Falco, Luigi, Bowser, Peach, Yoshi, Donkey Kong, Captain Falcon/Ganondorf, Ness and Popo specials
+  the Pikachu/Pichu, Mario, Fox/Falco, Luigi, Bowser, Peach, Yoshi, Donkey Kong, Captain Falcon/Ganondorf, Ness, Popo and Kirby specials
   (with Ness's bat and Yo-Yo smashes and the shared ItemLink chain helpers), the
   stage animation and shared item-helper units (`granime.c`, `itzako.c`), with
   generic action-script, colour-script and effect decoding validated across all 33
@@ -216,7 +217,7 @@ Foundation in place:
   (`Struct2070`) and move ID (`MotionState_x8`) through reversed bit-field views.
   Other such unions are unaudited.
 - Original numerics: verified fused multiply-add contraction, MSL square roots,
-  Melee trig, `fmodf`/`powf`/`expf`; 73 audited allowlist entries remain across six audited builds (23 unfused-site debt); `PSMTXQuat` and
+  Melee trig, `fmodf`/`powf`/`expf`; 68 audited allowlist entries remain across six audited builds (23 unfused-site debt); `PSMTXQuat` and
   `PSVECNormalize` are bit-checked against Dolphin.
 - A native moveset smoke (`.claude/skills/fighter-eager-port/scripts/smoke.py`)
   drives every special, attack, aerial, shield option and fall from a cold course
@@ -530,6 +531,39 @@ preserve the bounded acceptance evidence of the foundation work.
    Belay on the ground and in the air, Blizzard on the ground and in the air, the
    jab, tilts, smashes, dash attack, the remaining aerials and landings, shield,
    grab, dodges, ledge, a death).
+   Kirby runs his own moveset; his copy abilities need a swallowed fighter
+   (Inhale's catch finds no fighter and no catchable item solo), so their 19
+   units stay uncompiled and his capture, swallow and copy states are disposed
+   `unreachable_requires_opponent`. His main unit is extracted whole except
+   display and menu callbacks, including its copy tables (extractions now take
+   data definitions and unit-local types), so his copy-hat bookkeeping runs
+   original code. His data broke these assumptions:
+   - PlCo reserves 13 of his 59 parts for copy-hat joints (`Fighter_804D6540`;
+     Link and Young Link reserve one each); the costume tree has 46 joints. The
+     native now keeps the part count and the costume joint count apart, and every
+     part loop skips reserved parts;
+   - his special attributes are 1060 bytes (`NATIVE_ATTRIBUTES_MAX`), his course
+     map object has 167 joints, his part-animation lists start with an unrelocated
+     -1, a low-poly visibility variant is empty, and his second item-touch point
+     has radius 0;
+   - his OnLoad points `fp->x2D0` at his multi-jump attributes and his OnDeath
+     draws shared RNG at spawn;
+   - his strings and copy tables live in `ftkirbydata.c`, which the shared build
+     reads for archive names;
+   - Stone reads a vector through a padded layout cast at its GameCube offset.
+   His multi-jump turn (`ft_800CB6EC`) reached a known fused-arithmetic debt:
+   MWCC fuses the inlined `HSD_JObjAddRotationY` add with its argument's product,
+   which a source-level contraction cannot express, so the unit carries the fused
+   form as a patch (the skeleton diagnostic showed the root yaw two ulps off,
+   then a wall push one ulp off). That also verified Yoshi's jump functions, and
+   the audit's acceptance of MWCC's one-level inlining of a self-recursive helper
+   retired two more allowlist entries. The recording matches through course
+   completion and reaches 28 states, including three midair jumps, the aerial
+   Hammer, the aerial Final Cutter with its landing wave and a ledge catch and
+   jump. Record the unreached moveset (grounded Hammer and Final Cutter, Inhale
+   and Stone on the ground and in the air, five midair jumps, the jab, tilts,
+   smashes, dash attacks, neutral and up aerials, shield, grab, dodges, a long
+   crouch, a death).
    Next: the remaining clone pairs (Link/Young Link, Marth/Roy).
 4. **Bit-field union audit.** Find every union that pairs an integer with bit-field
    views where the integer comes from source constants, archive data or another
@@ -543,7 +577,7 @@ preserve the bounded acceptance evidence of the foundation work.
    of their paired-single originals; model `PSVECMag`. The allowlist only shrinks.
 7. **Known per-fighter blockers.** Link, Young Link, Samus and Jigglypuff
    special-attribute structs contain host pointers and Sandbag's is undefined;
-   Kirby has texture callbacks (`ftData_UnkCallbackPairs0`); Zelda/Sheik transform;
+   Zelda/Sheik transform;
    element-triggered states
    are disposed per fighter only after auditing its attacks and course
    ([fighter reference](fighters.md)). The fighter preflight

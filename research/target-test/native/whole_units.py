@@ -230,6 +230,19 @@ PATCHES = {
          '    if(native_integrated_course){static unsigned observed; if(!observed++){int ji=mpJointFromLine(line_id);float* m=&native_course_matrices[ji][0][0][0];printf("{\\"first_platform_matrices\\":true,\\"joint\\":%d,\\"local_vertices\\":[[%.9g,%.9g],[%.9g,%.9g]],\\"previous_current_matrices\\":[",ji,v0_r5->x0,v0_r5->x4,v1_r6->x0,v1_r6->x4);for(unsigned k=0;k<24;++k)printf("%s%.9g",k?",":"",m[k]);printf("]}\\n");}}',
          'first platform-carry diagnostic records'),
     ],
+    'src/melee/ft/kinds/ftCommon/ftCo_JumpAerial.c': [
+        ('        HSD_JObjAddRotationY(fp->parts->joint, -MTXDegToRad(180.0F / arg1));',
+         '        {\n'
+         '            HSD_JObj* jobj = fp->parts->joint;\n'
+         '            HSD_ASSERT(1041, jobj);\n'
+         '            jobj->rotate.y = fmaf(-0.01745329252f, 180.0F / arg1, jobj->rotate.y);\n'
+         '            if (!(jobj->flags & JOBJ_MTX_INDEP_SRT)) {\n'
+         '                HSD_JObjSetMtxDirty(jobj);\n'
+         '            }\n'
+         '        }',
+         'original DOL ft_800CB6EC fuses the inlined HSD_JObjAddRotationY add with the '
+         'argument\'s product (fnmsubs), across the inline boundary'),
+    ],
     'src/melee/ft/ftcommon.c': [
         ('        lb_80014574(fp->pad_port, arg1 + 2, arg1, arg2);',
          '        /* Output-only controller rumble omitted after the original player/state guards. */',
@@ -518,6 +531,21 @@ PATCHES = {
          '        native_fail("fighter command return stack exceeds modeled capacity");',
          'host CommandInfo models three return slots'),
     ],
+    'src/melee/ft/kinds/ftKirby/ftkirby.c': [
+        ('hsdChangeClass(mobj, &ftMObj);', 'native_fail("unsupported non-null fighter material");',
+         'copy-hat DObjs carry display materials, which the native omits (as ftParts_80074194)', 2),
+    ],
+    'src/melee/ft/kinds/ftKirby/ftkirbyspeciallw.c': [
+        ('(struct ftKb_Init_803CB490_layout*) ftKb_Init_803CB490;',
+         '(struct ftKb_Init_803CB490_layout*) ((char*) &ftKb_Init_803CB4EC.vec -\n'
+         '            offsetof(struct ftKb_Init_803CB490_layout, vec));',
+         'the layout reads ftKb_Init_803CB4EC.vec at its GameCube offset past the bool table; '
+         'host data is laid out differently', 8),
+    ],
+    'src/melee/ft/kinds/ftKirby/ftkirbyspecialn.c': [
+        ('(u32) fp->victim_gobj == 0U', 'fp->victim_gobj == NULL',
+         '64-bit pointer: the null test, not its truncated low word', 2),
+    ],
     'src/melee/ft/ftaction.c': [
         ('    behavior = cmd->x8.u->sound_effect_0.behavior;',
          '    behavior = (native_script_raw(cmd->x8.u) >> 18) & 0xff;',
@@ -545,7 +573,7 @@ PATCHES = {
         ('        hit_group = cmd->x8.u->create_hitbox_0.hit_group;',
          '        if (cmd->x8.u->create_hitbox_0.id >= 4 ||\n'
          '            (!cmd->x8.u->create_hitbox_0.use_common_bone_ids &&\n'
-         '            cmd->x8.u->create_hitbox_0.bone >= native_scene_fighter_joint_count()))\n'
+         '            cmd->x8.u->create_hitbox_0.bone >= native_scene_fighter_part_count()))\n'
          '            native_fail("unsupported target fighter hitbox index/bone");\n'
          '        hit_group = cmd->x8.u->create_hitbox_0.hit_group;',
          'four fighter hitboxes; bone bounds against the loaded skeleton'),

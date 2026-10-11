@@ -74,6 +74,9 @@ FIGHTERS = {
     'ice-climbers': FighterDefinition('ice-climbers', 32, 10, 'Pp', 'Popo', ('Nr',),
         'src/melee/ft/kinds/ftPopo/ftpopo.c', 'ftPp_Init_MotionStateTable',
         ('ice', 'blizzard', 'string')),
+    'kirby': FighterDefinition('kirby', 4, 4, 'Kb', 'Kirby', ('Nr',),
+        'src/melee/ft/kinds/ftKirby/ftkirby.c', 'ftKb_Init_MotionStateTable',
+        ('cutter-beam', 'hammer', 'ability-star', 'capture-star')),
 }
 @dataclass(frozen=True)
 class ArticleDefinition:
@@ -446,6 +449,79 @@ FIGHTER_RUNTIME = {
                    'Ice Climbers blizzard'),
                   ('string', 2, 'It_Kind_IceClimber_GumStrings', 'itclimbersstring',
                    'Ice Climbers string (belay)')))),
+    'kirby': FighterRuntime(
+        ('melee/ft/kinds/ftKirby/ftkirby.h', 'melee/ft/kinds/ftKirby/types.h'),
+        # His own moveset and Inhale's capture helpers (itkirby_2F23.c). The copy
+        # abilities (ftkirbyspecial<fighter>.c) and the swallowed-victim units
+        # (ftkirbyyoshiegg.c, ftkirbycaptureyoshi.c) are entered only after
+        # Inhale captures a fighter, which a solo course has none of; their
+        # entries stay traps.
+        tuple(f'src/melee/ft/kinds/ftKirby/ftkirby{name}.c' for name in
+              ('attackdash', 'specialn', 'specials', 'specialhi', 'speciallw'))
+        + ('src/melee/it/kinds/itkirby_2F23.c',),
+        # ftkirby.c's motion table, OnLoad, OnDeath and attribute callbacks are
+        # extracted by the shared fighter build, and ftKb_SpecialN_800F1D24 and
+        # ftKb_SpecialN_800F1F1C by the shared ground collision build. These are
+        # the rest of the unit: his kind hooks, the Inhale entries and copy-hat
+        # bookkeeping. Left out are the CSS/demo callbacks
+        # (ftKb_Init_UnkDemoCallbacks0, ftKb_Init_GetMotionFileString,
+        # ftKb_SpecialN_800EEC34) and the hat draw and model-visibility
+        # callbacks (ftKb_UnkMtxFunc0, ftKb_UnkIntBoolFunc0), which are display-only.
+        # Its file-scope copy tables come first, with the type they use.
+        (('src/melee/ft/kinds/ftKirby/ftkirby.c',
+          ('ftKirby_CostumeArchive', 'ft_80459B88', 'ftKb_Init_803C9CC8', 'ftKb_Init_803C9DD0',
+           'ftKb_Init_803C9E54', 'ftKb_Init_803C9ED8', 'ftKb_Init_803C9F08', 'ftKb_Init_803C9F38',
+           'ftKb_Init_803C9F68', 'ftKb_Init_803C9F98', 'ftKb_Init_803C9FC8',
+           'ftKb_Init_800EE528', 'ftKb_Init_800EE74C', 'ftKb_Init_800EE7B8',
+           'ftKb_Init_UnkMotionStates4', 'ftKb_Init_OnItemPickup', 'ftKb_Init_OnItemInvisible',
+           'ftKb_Init_OnItemVisible', 'ftKb_Init_OnItemDrop', 'ftKb_Init_800EEB00',
+           'ftKb_Init_800EEB1C', 'ftKb_Init_OnKnockbackEnter', 'ftKb_Init_OnKnockbackExit',
+           'ftKb_SpecialN_800EED50', 'ftKb_Init_UnkMotionStates5', 'ftKb_SpecialN_800EEEC4',
+           'ftKb_Init_UnkMotionStates6', 'ftKb_SpecialN_800EF040', 'ftKb_SpecialN_insert_joint_refs',
+           'ftKb_SpecialN_800EF0E4_find_bone', 'ftKb_SpecialN_800EF0E4_finish',
+           'ftKb_SpecialN_800EF0E4', 'ftKb_SpecialN_800EF35C', 'ftKb_SpecialN_800EF438',
+           'ftKb_RemoveHatParts', 'ftKb_SpecialN_800EF69C', 'ftKb_Init_UnkCallbackPairs0_0',
+           'ftKb_Init_UnkCallbackPairs0_1', 'ftKb_SpecialN_800EFA40',
+           'ftKb_SpecialN_800EFAF0_inline', 'ftKb_SpecialN_800EFAF0', 'ftKb_LoadHat',
+           'ftKb_SpecialN_800EFB4C', 'ftKb_SpecialN_800EFBFC', 'ftKb_SpecialN_800EFC58',
+           'ftKb_SpecialN_800EFD08', 'ftKb_SpecialN_800EFD64', 'ftKb_SpecialN_800EFE1C',
+           'ftKb_SpecialN_800EFE80', 'ftKb_SpecialN_800EFF38', 'ftKb_SpecialN_800EFF9C',
+           'ftKb_SpecialN_800F0054', 'ftKb_SpecialN_800F00B8', 'ftKb_SpecialN_800F0168',
+           'ftKb_SpecialN_800F01C4', 'ftKb_SpecialN_800F0274', 'ftKb_SpecialN_800F02D0',
+           'ftKb_SpecialN_800F0380', 'ftKb_SpecialN_800F03DC', 'ftKb_SpecialN_800F0494',
+           'ftKb_SpecialN_800F04F8', 'ftKb_SpecialN_800F05A8', 'ftKb_SpecialN_800F0604',
+           'ftKb_SpecialN_800F06B4', 'ftKb_SpecialN_800F0710', 'ftKb_SpecialN_800F07C0',
+           'ftKb_SpecialN_800F081C', 'ftKb_SpecialN_800F08D4', 'ftKb_SpecialN_800F0938',
+           'ftKb_SpecialN_800F09F0', 'ftKb_SpecialN_800F0A54', 'ftKb_SpecialN_800F0B0C',
+           'ftKb_SpecialN_800F0B70', 'ftKb_SpecialN_800F0C20', 'ftKb_SpecialN_800F0C7C',
+           'ftKb_SpecialN_800F0D34', 'ftKb_SpecialN_800F0D98', 'ftKb_SpecialN_800F0E48',
+           'ftKb_SpecialN_800F0EA4', 'ftKb_SpecialN_800F0F5C', 'ftKb_LoadHatParts',
+           'ftKb_SpecialN_800F0FC0', 'ftKb_SpecialN_800F10A4', 'ftKb_SpecialN_800F10D4',
+           'ftKb_SpecialN_800F11AC', 'ftKb_SpecialN_800F11F0', 'ftKb_SpecialN_800F12C8',
+           'ftKb_SpecialN_800F130C', 'ftKb_SpecialN_800F13F0', 'ftKb_SpecialN_800F1420',
+           'ftKb_SpecialN_800F14B4', 'ftKb_SpecialN_800F15D8', 'ftKb_SpecialN_Enter',
+           'ftKb_SpecialAirN_Enter', 'ftKb_SpecialN_800F16D0', 'ftKb_SpecialN_800F190C',
+           'ftKb_SpecialN_800F19AC', 'ftKb_SpecialN_800F1A8C', 'ftKb_Init_UnkMotionStates3',
+           'ftKb_SpecialN_800F1BAC', 'fn_800F1CA0', 'ftKb_SpecialN_800F1CD8',
+           'ftKb_SpecialN_800F1DAC')),
+         # The copy-hat archive names and costumes ftkirby.c loads hats from;
+         # the shared build emits the unit's strings and default costume table.
+         ('src/melee/ft/kinds/ftKirby/ftkirbydata.c',
+          ('ftKb_Init_803CA9D0', 'ftKb_Init_803CACB0', 'ftKb_Init_803CAED0', 'ftKb_Init_803CB0F0',
+           'ftKb_Init_803CB310', 'ftKb_Init_803CB3A0', 'ftKb_Init_803CB3E8', 'ftKb_Init_803CB46C'))),
+        (), 'EfKbData.dat', 'BTTFXKB1', 5, 'effKirbyDataTable', True, (), (), 4,
+        # Slots and kinds from ftKb_Init_OnLoad. The ability-loss star
+        # (ftKb_SpecialN_800F5D04) needs a copy ability and the capture star
+        # (it_802F295C) an inhaled fighter; their logic rows carry no label, so
+        # they are named by state table. Slot 4 (ftKb_SpecialN_800F5898) is the
+        # accessory a fighter Kirby spits out wears.
+        tuple(ArticleDefinition(name, slot, kind, f'src/melee/it/kinds/{unit}.c', label,
+                                'generic', 'native_generic_spawn', 'native_generic_animation', 'full')
+              for name, slot, kind, unit, label in (
+                  ('cutter-beam', 0, 'It_Kind_Kirby_CBeam', 'itkirbycutterbeam', 'Kirby cutter beam'),
+                  ('hammer', 1, 'It_Kind_Kirby_Hammer', 'itkirbyhammer', 'Kirby hammer'),
+                  ('ability-star', 2, 'It_Kind_Unk1', 'it_2ADA', 'it_803F6C88'),
+                  ('capture-star', 3, 'It_Kind_Unk2', 'it_2F28', 'it_803F9470')))),
 }
 # The common (ItCo.dat) items in scope. Their Articles come from ItCo.dat's
 # common item table and their logic rows from it_3F14.c's it_803F14C4. `slot`
@@ -506,6 +582,8 @@ COURSES = {
         'src/melee/gr/grtness.c', 'grTNs_StageData'),
     'ice-climbers-targets': CourseDefinition('ice-climbers-targets', 47, 40, 'GrTIc.dat',
         'src/melee/gr/grticeclimber.c', 'grTIc_StageData'),
+    'kirby-targets': CourseDefinition('kirby-targets', 48, 41, 'GrTKb.dat',
+        'src/melee/gr/grtkirby.c', 'grTKb_StageData'),
 }
 
 
@@ -529,7 +607,6 @@ class CaptureSetup:
 CAPTURE_ONLY = {
     'game-and-watch': CaptureSetup(3, 24, 63, 56, 'GrTGw.dat'),
     'jigglypuff': CaptureSetup(15, 15, 58, 51, 'GrTPr.dat'),
-    'kirby': CaptureSetup(4, 4, 48, 41, 'GrTKb.dat'),
     'link': CaptureSetup(6, 6, 50, 43, 'GrTLk.dat'),
     'marth': CaptureSetup(9, 18, 52, 45, 'GrTMs.dat'),
     'mewtwo': CaptureSetup(10, 16, 53, 46, 'GrTMt.dat'),

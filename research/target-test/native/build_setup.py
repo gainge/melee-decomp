@@ -9,9 +9,13 @@ ROOT = Path(__file__).resolve().parents[3]
 
 
 def fighter_units(fighter):
-    """The fighter's main source and the units that hold its string tables."""
+    """The fighter's main source and the units that hold its string tables
+    (`*strings.c`, or Kirby's ftkirbydata.c, which defines his archive names)."""
     source = ROOT / fighter.source
-    return [source, *sorted(source.parent.glob('*strings.c'))]
+    tables = {path for path in source.parent.glob('*.c') if path != source and (
+        path.name.endswith('strings.c') or
+        f'char ft{fighter.code}_Init_DatFilename[]' in path.read_text())}
+    return [source, *sorted(tables)]
 
 
 def costume_strings(fighter):
@@ -190,6 +194,8 @@ def _fighter_runtime(text):
         lines += [f'#include <{header}>' for header in
                   (*runtime.headers, attribute_layout.declaring_header(struct))]
         lines.append(f'_Static_assert(sizeof({struct}) == {size}, "{struct} layout changed");')
+        lines.append(f'_Static_assert(sizeof({struct}) <= NATIVE_ATTRIBUTES_MAX, '
+                     f'"{struct} exceeds NATIVE_ATTRIBUTES_MAX");')
         lines.append(f'static const uint16_t native_{name}_attribute_floats[] = {{ ' + ', '.join(map(str, floats)) + ' };')
         subwords = attribute_layout.special_subwords(kind)
         lines.append(f'static const uint16_t native_{name}_attribute_subwords[] = {{ ' + (', '.join(map(str, subwords)) or '0') + ' };')

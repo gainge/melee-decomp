@@ -142,6 +142,19 @@ def _generic_row(article, text, root):
             f'{{ return native_generic_article(body, size, offset, &{name}_layout); }}\n')
 
 
+def _logic_row(text, label):
+    """An item logic table row, found by its `// label` comment or, for a row
+    the decomp has not labelled, by its state table (the row's first entry)."""
+    found = re.search(rf'^\s*// {re.escape(label)}\n', text, re.M)
+    if not found:
+        found = re.search(rf'^ *\{{\n\s*{re.escape(label)},\n', text, re.M)
+        if not found:
+            raise ValueError(f'item logic row {label} not found')
+    start = text.rfind('    {', 0, found.end())
+    end = text.index('    },', found.end()) + len('    },')
+    return text[start:end].strip().rstrip(',')
+
+
 def generate_projectile(root, out, append):
     sources = []
     ledger = ['research/target-test/native/build_projectile.py',
@@ -218,10 +231,7 @@ def generate_projectile(root, out, append):
     for article in _character_items():
         index = f'{article.item_kind}-It_Kind_Kuriboh'
         gx_rows.append(f' [{index}]={{{callbacks[kinds[article.item_kind] - kinds["It_Kind_Kuriboh"]]}}},\n')
-        marker = text.index('// ' + article.item_label)
-        start = text.rfind('    {', 0, marker)
-        end = text.index('    },', marker) + len('    },')
-        logic_rows.append(f' [{index}]=' + text[start:end].strip().rstrip(',') + ',\n')
+        logic_rows.append(f' [{index}]=' + _logic_row(text, article.item_label) + ',\n')
     with helper.open('a') as file:
         file.write('struct sdata_ItemGXLink it_803F2F28[118] = {\n' + ''.join(gx_rows) + '};\n'
                    'struct ItemLogicTable it_803F3100[118] = {\n' + ''.join(logic_rows) + '};\n')
@@ -240,10 +250,7 @@ def generate_projectile(root, out, append):
     for item in COMMON_ITEMS:
         index = f'{item.item_kind}-It_Kind_Common_Start'
         gx_rows.append(f' [{index}]={{{callbacks[kinds[item.item_kind]]}}},\n')
-        marker = text.index('// ' + item.item_label + '\n')
-        start = text.rfind('    {', 0, marker)
-        end = text.index('    },', marker) + len('    },')
-        logic_rows.append(f' [{index}]=' + text[start:end].strip().rstrip(',') + ',\n')
+        logic_rows.append(f' [{index}]=' + _logic_row(text, item.item_label) + ',\n')
     with helper.open('a') as file:
         file.write('struct sdata_ItemGXLink it_803F1418[It_Kind_Item_End - It_Kind_Common_Start] = {\n'
                    + ''.join(gx_rows) + '};\n'

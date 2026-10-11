@@ -7,7 +7,7 @@ bulk, then let full-reference comparison find what is wrong
 the [native README](README.md); the iteration commands are in the
 [divergence loop](divergence-loop.md).
 
-Registered today: Pichu, Mario, Pikachu, Dr. Mario, Fox, Falco, Luigi, Bowser, Peach, Yoshi, Donkey Kong, Captain Falcon, Ganondorf, Ness and Ice Climbers (Popo alone), each on its own Target
+Registered today: Pichu, Mario, Pikachu, Dr. Mario, Fox, Falco, Luigi, Bowser, Peach, Yoshi, Donkey Kong, Captain Falcon, Ganondorf, Ness, Ice Climbers (Popo alone) and Kirby, each on its own Target
 Test course, costume 0, controller port 0. Family members (Pikachu and Pichu, Mario
 and Dr. Mario, Fox and Falco, Ganondorf with Captain Falcon's) list their
 shared units, extractions, builders and article item units in each registration;
@@ -172,6 +172,12 @@ into `ftnanaspecialhi.c`); a static helper is listed before its callers instead.
 Whole units must link without section GC: the sanitized build keeps every
 function, so a unit whose rendering code needs display data symbols
 (`grmaterial.c`) is extracted instead.
+Kirby showed that PlCo can reserve parts for accessory joints that the costume
+tree lacks (copy hats; Link's and Young Link's equipment), so part indices and
+costume joints are counted separately; that a fighter's string unit may be named
+other than `*strings.c` (`ftkirbydata.c`); and that a main unit's extraction may
+need its data tables and local types, which an extraction list now names
+alongside functions.
 
 ## 4. Close the fighter
 
@@ -186,8 +192,6 @@ prove every trajectory.
 - **Attribute structs:** Link, Young Link, Samus and Jigglypuff special-attribute
   structs contain host pointers, and Sandbag's is undefined. Each needs a
   word-typed struct before registration.
-- **Texture callbacks:** only Kirby has `ftData_UnkCallbackPairs0` entries; port them
-  at the `skeleton.c` texture boundary.
 - **Articles:** the article survey (`test_article_survey.py`) lists each fighter's
   articles that the generic converter cannot take yet, with the reason.
 - **Host layout:** header edits and big-endian bit-field reversals belong in

@@ -322,23 +322,34 @@ def original_name(name, original):
     return name
 
 
-def total(name, body, by_name, original, obj, memo, stack=(), called=None):
+def _self_recursive(name, body):
+    return any(m[1] == name for m in _ident_call.finditer(body))
+
+
+def total(name, body, by_name, original, obj, memo, stack=(), called=None, unroll=False):
     """Native profile of `body` plus the helpers MWCC inlined into it.
 
     A helper comes from a header or from the same original unit. By default it
     is inlined when the original object has no symbol for it. With `called`
     (the original function's call targets), a helper with an out-of-line symbol
     also counts as inlined when the original function does not call it: MWCC
-    expanded it in place as well.
+    expanded it in place as well. With `unroll`, a self-recursive function is
+    expanded one level, in its callers and in itself, keeping the inner
+    recursive call (ftCo_CalcYScaledKnockback), so its symbol is still called.
     """
     profile = Counter(native_profile(body))
     for m in _ident_call.finditer(body):
         helper = m[1]
-        if helper not in by_name or helper == name or helper in stack:
+        if helper not in by_name or helper in stack:
             continue
-        helper_original = original_name(helper, original)
-        if helper_original in original and (called is None or helper_original in called):
-            continue
+        if helper == name:
+            if not (unroll and not stack):
+                continue
+        else:
+            helper_original = original_name(helper, original)
+            if (helper_original in original and (called is None or helper_original in called) and
+                    not (unroll and _self_recursive(helper, by_name[helper][1]))):
+                continue
         origin, helper_body, params = by_name[helper]
         if not origin.startswith(('src/', 'libs/')):
             continue
@@ -348,10 +359,11 @@ def total(name, body, by_name, original, obj, memo, stack=(), called=None):
                      if _literal(arg) is not None}
         if constants:
             pruned = prune_constant_branches(helper_body, constants)
-            helper_profile = total(helper, pruned, by_name, original, obj, {}, stack + (name,), called)
+            helper_profile = total(helper, pruned, by_name, original, obj, {}, stack + (name,), called, unroll)
         else:
             if helper not in memo:
-                memo[helper] = total(helper, helper_body, by_name, original, obj, memo, stack + (name,), called)
+                memo[helper] = total(helper, helper_body, by_name, original, obj, memo, stack + (name,),
+                                     called, unroll)
             helper_profile = memo[helper]
         for key, value in helper_profile.items():
             profile[key] += value
@@ -396,7 +408,9 @@ def audit(groups, jobs=8, examined=None):
                 # helpers the original does not call is only an alternative explanation,
                 # accepted when it reproduces every original count.
                 called = {target for _, _, target in original[name] if target}
-                if not differences(total(native_name, body, by_name, original, obj, {}, called=called)):
+                if (not differences(total(native_name, body, by_name, original, obj, {}, called=called)) or
+                        not differences(total(native_name, body, by_name, original, obj, {},
+                                              called=called, unroll=True))):
                     diff = {}
             if expected.get('paired_fused'):
                 diff['paired_fused'] = [expected['paired_fused'], None]

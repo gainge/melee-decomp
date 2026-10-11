@@ -19,6 +19,28 @@ NONE = 0xffffffff
 ALLOWED_FLAGS = 0x701d018f
 
 
+def reserved_parts(common, kind, part_count):
+    """Part indices PlCo reserves for the kind's accessory joints (Fighter_804D6540:
+    Kirby's copy hats, Link's and Young Link's held equipment). The costume tree
+    has no joint for them: ftParts_80074110 leaves them unbound and ftAnim skips
+    them until an accessory is attached."""
+    table = common.pointer(common.public('ftLoadCommonData') + 20)
+    slot = table + kind * 4
+    value, = common.read(slot, 'I')
+    if not value:
+        return []
+    if slot not in common.relocations:
+        raise ValueError('fighter reserved part table is not relocated')
+    descriptor = common.pointer(slot)
+    count, = common.read(descriptor + 4, 'i')
+    entries = common.pointer(descriptor)
+    parts = [common.read(entries + 4 * i, 'B')[0] for i in range(count)]
+    # ftParts_8007506C returns 1 << i, so a part's slot must fit the mask.
+    if not 0 < count <= 32 or len(set(parts)) != count or max(parts) >= part_count:
+        raise ValueError('fighter reserved part table outside its parts')
+    return parts
+
+
 def convert_skeleton(root, fighter='pichu', costume_id=0):
     definition = FIGHTERS[fighter]
     if type(costume_id) is not int or not 0 <= costume_id < len(definition.costumes):
@@ -32,10 +54,7 @@ def convert_skeleton(root, fighter='pichu', costume_id=0):
     table = common.pointer(data + 16)
     part_desc = common.pointer(table + definition.kind * 4)
     part_count, = common.read(part_desc + 8, 'I')
-    reserved_table = common.pointer(data + 20)
-    reserved, = common.read(reserved_table + definition.kind * 4, 'I')
-    if reserved:
-        raise ValueError('reserved fighter parts are unsupported in this slice')
+    reserved = reserved_parts(common, definition.kind, part_count)
     rows, seen = [], set()
 
     def optional_pointer(slot):
@@ -68,7 +87,10 @@ def convert_skeleton(root, fighter='pichu', costume_id=0):
         return index
 
     visit(costume.public(f'Ply{definition.symbol}5K_Share_joint'))
-    if len(rows) != part_count or len(rows) != metadata['nodes'] or rows[0]['next'] != NONE:
+    # The costume tree has a joint for every part but the reserved ones, and a
+    # motion animates exactly those while no accessory is attached.
+    if (len(rows) + len(reserved) != part_count or len(rows) != metadata['nodes'] or
+            rows[0]['next'] != NONE):
         raise ValueError('skeleton/part/motion counts or root structure disagree')
     payload = bytearray(MAGIC + struct.pack('<IIII', len(rows), metadata['tree_type'],
                                           metadata['tree_flags'], len(motion)))
@@ -77,7 +99,8 @@ def convert_skeleton(root, fighter='pichu', costume_id=0):
                                row['has_bind'], *row['srt'], *row['bind'])
     payload += motion
     metadata = {**metadata, 'scope': 'costume-space skeleton component; no gameplay initialization',
-                'joint_count': len(rows), 'reserved_parts': False,
+                'joint_count': len(rows), 'part_count': part_count,
+                'reserved_parts': bool(reserved), 'reserved_part_indices': reserved,
                 'display_references_omitted': sum(r['display_omitted'] for r in rows),
                 'inverse_bind_matrices': sum(r['has_bind'] for r in rows),
                 'joint_offsets': [r['offset'] for r in rows],

@@ -243,6 +243,31 @@ def animation_sets(archive):
     return sets
 
 
+def model_joint_counts(archive):
+    """Joint count of each map object's model tree, with the native bound
+    (course.c COURSE_TREE_LIMIT) when one exceeds it."""
+    from inspect_fighter_data import Archive
+    path = ASSETS / archive
+    if not path.is_file():
+        return None
+    data = Archive(path.read_bytes())
+    head = data.public('map_head')
+    objects, count = data.read(head + 8, 'Ii')
+    limit = int(re.search(r'COURSE_TREE_LIMIT=(\d+)',
+                          (ROOT / 'research/target-test/native/course.c').read_text())[1])
+    counts = []
+    for index in range(count):
+        row, n, stack = objects + 52 * index, 0, []
+        if row in data.relocations:
+            stack.append(data.pointer(row))
+        while stack:
+            joint = stack.pop()
+            n += 1
+            stack += [data.pointer(joint + f) for f in (8, 12) if joint + f in data.relocations]
+        counts.append(n)
+    return dict(counts=counts, limit=limit, exceeds=max(counts, default=0) > limit)
+
+
 def course(profile):
     rows = re.findall(r'\| (CKind_\w+) \| `0x([0-9A-Fa-f]+)` / `0x([0-9A-Fa-f]+)` \| `(\w+\.dat)` \| ([^|]+)\|',
                       (ROOT / 'research/target-test/courses.md').read_text())
@@ -265,8 +290,22 @@ def course(profile):
                         flipper_slots=course_items(archive),
                         shared_collision_bindings=shared_collision_bindings(archive),
                         stage_object_sites=stage_object_sites(source),
-                        animation_sets=animation_sets(archive))
+                        animation_sets=animation_sets(archive),
+                        model_joints=model_joint_counts(archive))
     return dict(error='no courses.md row for the profile stage ids')
+
+
+def reserved_parts(kind):
+    """Part indices PlCo reserves for the kind's accessory joints (hazards.md section 5)."""
+    from prepare_assets import Archive
+    from prepare_skeleton import reserved_parts as parts
+    path = ASSETS / 'PlCo.dat'
+    if not path.is_file():
+        return None
+    common = Archive(path.read_bytes())
+    table = common.pointer(common.public('ftLoadCommonData') + 16)
+    count, = common.read(common.pointer(table + kind * 4) + 8, 'I')
+    return parts(common, kind, count)
 
 
 def asset_report(datfile, dataname):
@@ -461,6 +500,15 @@ def mv_hazards(units):
                                      detail=f'mv.{owner}: {sorted(names)}; check that every alias '
                                             'keeps its GameCube offset and width on the host'))
         findings += stack_slot_hacks(unit, text)
+        # A pad-and-field struct cast over a data table reads a neighbouring
+        # definition at its GameCube offset (Kirby's Stone vector,
+        # ftKb_Init_803CB490_layout); host data is not laid out that way.
+        for layout, table in sorted(set(re.findall(r'\(\s*struct\s+(\w+)\s*\*\s*\)\s*(\w+)\s*;', text))):
+            body = re.search(rf'struct\s+{layout}\s*\{{([^{{}}]*)\}}', text)
+            if body and re.search(r'\bpad\w*\s*\[', body.group(1)):
+                findings.append(dict(unit=unit, kind='padded layout cast over a data table',
+                                     detail=f'(struct {layout}*) {table} reads past {table} at a GameCube '
+                                            'offset; read the neighbouring definition directly'))
         for match in re.finditer(r'\bmv\.\w+\.(\w+)\.(\w+)\s*=\s*(-?\d+)\s*;', text):
             if int(match.group(3)) not in (0, 1) and (match.group(1), match.group(2)) in bool_fields:
                 findings.append(dict(unit=unit, kind='integer stored in a bool motion variable',
@@ -515,9 +563,6 @@ def known_blockers(kind, kind_name, tables, defs, own_dir):
     except Exception as error:  # attribute_layout raises its own NotWordTyped/ValueError
         blockers.append(f'special attributes are not word-typed ({type(error).__name__}: {error}); '
                         'the struct needs a word-typed definition before registration')
-    callbacks = tables.get('ftData_UnkCallbackPairs0', 'NULL')
-    if re.search(r'\bft\w+', callbacks):
-        blockers.append(f'texture callbacks in ftData_UnkCallbackPairs0 ({callbacks}); port at the skeleton.c texture boundary')
     for partner in PARTNER_KINDS.get(kind_name, ()):
         blockers.append(f'{partner} runs with or replaces this fighter (fighters.md: forms and partners)')
     return blockers
@@ -644,6 +689,7 @@ def main():
         article_item_units=article_units,
         article_cross_unit_calls=article_calls,
         known_blockers=known_blockers(kind, kind_name, tables, defs, own_dir),
+        reserved_parts=reserved_parts(kind),
         kind_hooks=hooks,
         null_kind_tables=sorted(t for t, e in tables.items() if e == 'NULL'),
         assets=asset_report(datfile, dataname) if datfile else dict(error='no dat filename'),
@@ -674,6 +720,9 @@ def main():
               "(definitions.STAGE_ITEMS, hazards.md §13)")
     if c.get('animation_sets'):
         print(f"  map objects with several animation sets {c['animation_sets']} (hazards.md §5)")
+    if (c.get('model_joints') or {}).get('exceeds'):
+        print(f"  exceeds native limit: map object joints {c['model_joints']['counts']} > "
+              f"course.c COURSE_TREE_LIMIT {c['model_joints']['limit']}")
     if e.get('bank') is None:
         print('effect: no fighter effect bank (ftData_UnkBytePerCharacter is -1)')
     else:
@@ -702,6 +751,14 @@ def main():
             print(f"  {unit}: {', '.join(names[:6])}{' ...' if len(names) > 6 else ''}")
     for blocker in report['known_blockers']:
         print(f"known blocker: {blocker}")
+    if report.get('reserved_parts'):
+        print(f"reserved accessory parts {report['reserved_parts']}: no costume joint (supported; native part "
+              "loops skip them, hazards.md §5)")
+    callbacks = tables.get('ftData_UnkCallbackPairs0', 'NULL')
+    if re.search(r'\bft\w+', callbacks):
+        # skeleton.c's texture wrappers run the pair; the build generates the
+        # table from ftdata.c, so the callbacks must be extracted.
+        print(f"texture callbacks {callbacks}: extract them from the fighter's main unit")
     print('kind hooks: ' + ', '.join(f"{t.replace('ftData_', '')}={h['function']}" for t, h in hooks.items()))
     if 'error' in a:
         print(f"assets: {a['error']}")

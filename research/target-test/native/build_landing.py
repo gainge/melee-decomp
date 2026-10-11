@@ -64,7 +64,7 @@ void (*lbl_803BF810[3])(HSD_Particle*)={efLib_Cb_ParticleRender,NULL,NULL};
     with fall.open('a') as f:
         f.write('s32 efLib_AnimCount;u32 efLib_LoadKind,efLib_EffectCount;HSD_ObjAllocData efLib_AllocData;EF_ParamEntry efLib_AnimQueue[16],efLib_ParamTable[8];\n')
     append(fall,'src/melee/lb/lb_00B0.c',('lb_8000C1C0','lb_8000C228','lb_8000C290'))
-    append(fall,source,('efLib_Create','efLib_Create_Attach','efLib_Create_Attach_Pos','efLib_Update','efLib_remove_user_data','efLib_Destroy','efLib_DestroyAll','efLib_RemoveLast','eflib_create_generator_add_appsrt','eflib_generator_add_appsrt','efLib_SpawnParticleEffect','efLib_Cb_DPtcl','eflib_create_effect_and_attach','efLib_Create_Attach_Scale','efLib_SetParamAlpha','efLib_SetParamGfxId','efLib_Cb_ftMr_SpecialLw',
+    append(fall,source,('efLib_Create','efLib_Create_Attach','efLib_Create_Attach_Pos','efLib_Update','efLib_SetFlags','efLib_remove_user_data','efLib_Destroy','efLib_DestroyAll','efLib_RemoveLast','eflib_create_generator_add_appsrt','eflib_generator_add_appsrt','efLib_SpawnParticleEffect','efLib_Cb_DPtcl','eflib_create_effect_and_attach','efLib_Create_Attach_Scale','efLib_SetParamAlpha','efLib_SetParamGfxId','efLib_Cb_ftMr_SpecialLw',
         # The remaining create variants and effect callbacks position effect
         # joints and generators only; extracted together so every fighter's
         # effects run their original code.

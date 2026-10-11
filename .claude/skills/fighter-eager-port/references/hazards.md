@@ -149,6 +149,12 @@ for the fighters registered so far. Examples:
   tie avoids his body); it now verifies their bone bindings.
 - The hitbox observer required every active hitbox to ride a bone;
   `ftColl_8007B8A8` places one in world space (Hand Slap), bone index -1.
+- The startup modifier check also rejected `fp->x2D0`, which a multi-jump
+  fighter's OnLoad points at its attributes (Kirby); `ftCo_800D0CBC` scales its
+  jump impulses by 1 at the Target Test scale.
+- The startup RNG check expected exactly 12 draws; Kirby's OnDeath draws his
+  copy-hat roll (`HSD_Randi(5)`) at spawn. The check adds the draws the
+  fighter's own OnDeath makes, counted around the original call.
 
 **Fix.** Rewrite the check as the invariant the original code guarantees for
 every kind. Derive accepted values from `definitions.py`, `ftdata.c` rows or the
@@ -333,6 +339,26 @@ Layouts other fighters' data broke, now accepted generically:
   so pinned packages keep their bytes), the converter accepts it only for a
   marked slot, and the spawn hook stops if that article is ever constructed. The
   retained corruption tests still reject a -1 written over a relocated pointer.
+- Reserved fighter parts (`ftLoadCommonData` x14, `Fighter_804D6540`: Kirby
+  13, Link and Young Link 1): part indices kept for accessory joints (copy hats,
+  held equipment) that the costume tree has no joint for. `ftParts_80074110`
+  leaves them unbound and binds each joint to the next part, `ftAnim` skips them
+  until an accessory is attached, and a motion animates the other parts. The
+  native separates the part count (bone indices, PlCo's table) from the costume
+  joint count (traversal, motion nodes, metal tree): `scene_plco.c` decodes the
+  table into typed storage and every part loop skips reserved parts, and
+  `prepare_skeleton.reserved_parts` checks it against the costume tree.
+- A part-animation list (ftData x1C) can start with an unrelocated -1 entry
+  (Kirby's hand and mouth lists); only item-hold paths select it, so the list
+  count includes it and the native decodes it as null.
+- A visibility variant can list no DObjs (Kirby's low-poly lookup), with a null
+  index list.
+- An item-touch point (ftData x38) can have radius 0 (Kirby's second point).
+- Special attributes larger than the native buffer (Kirby's 1060 bytes hold
+  every copy ability's): `NATIVE_ATTRIBUTES_MAX`, asserted per fighter by the
+  generated rows.
+- A course map object with more joints than the course decoder held (Kirby's
+  course, 167): `course.c` `COURSE_TREE_LIMIT`, which the preflight reads.
 
 **Preflight flag:** "unexpected null root slots" and "exceeds native limit".
 The preflight also prints the Wait and SquatWait choices and visibility
@@ -437,6 +463,19 @@ records every joint and the ECB at each joint-sourced ECB load, and the first
 joint whose local transform matches but whose matrix differs names the routine.
 Then emulate the routine lane by lane, using Dolphin's semantics (the reference is
 Dolphin), and keep the captured values as a bit oracle (`test_quat_numeric.py`).
+
+MWCC inlines one level of a self-recursive function and keeps the inner
+recursive call (`ftCo_CalcYScaledKnockback`, into itself and its callers), so
+the original still calls the symbol. The numeric audit accepts that expansion as
+an alternative explanation only when it reproduces every original count.
+
+MWCC also fuses across an inline boundary: `HSD_JObjAddRotationY(j, -k * q)`
+compiles to one `fnmsubs` (the product in the argument, the add inside the
+inline), which no source expression shows, so the contraction record cannot
+reach it. Write the fused form as a unit patch (`ft_800CB6EC`, Kirby's
+multi-jump turn: its root yaw drifted two ulps, and a wall push four ticks later
+was the first compared field to differ). Allowlisted `debt-fused` entries with
+`[1, 0]` are often this.
 Estimate tables come from the pinned Dolphin executable: `frsqrte` at file offset
 15983472, `fres` at 15983728. The remaining C stand-ins are `PSMTXRotAxisRad`,
 `PSVECCrossProduct` and `PSVECDotProduct`.
@@ -465,6 +504,14 @@ compiles is not necessarily one that passes.
 An extraction carries its unit's prototypes for functions another unit
 defines (`ftnana.c` calls `ftNn_Init_801232A4` in `ftnanaspecialhi.c`, declared
 only at the top of `ftnana.c`); list a static helper before its callers.
+
+An extraction list can name a unit's data and types as well as functions: an
+initialized or tentative definition, or a `typedef struct ... Name;`, in source
+order before their users (Kirby's copy tables and `ft_80459B88` in
+`ftkirby.c`). The fighter's string units (`*strings.c`, or the unit defining
+`ft<code>_Init_DatFilename`, Kirby's `ftkirbydata.c`) are emitted by the shared
+build, so never compile them whole; extract their other tables, and the
+extraction declares the strings they name.
 
 A unit compiled whole must also link in the sanitized build, which keeps every
 function (the optimized build garbage-collects sections). `grmaterial.c`'s
@@ -575,15 +622,20 @@ the GameCube's memory or stack layout:
   `lb_Collider` (`pad_00[0x0C]`, radius, `pad_10[0x08]`, position) is the
   fighter `Fighter_x1670_t` and item `xB6C_t` collider record, whose
   `HSD_JObj*` moves the position and the stride on the host.
+- A padded layout struct cast over a data table to read the next definition at
+  its GameCube offset (`ftKb_Init_803CB490_layout`: Kirby's Stone reads
+  `ftKb_Init_803CB4EC.vec` 0x74 past a `bool` table).
 
 **Fix.** `whole_units.apply_patches` removes `GET_FIGHTER(0|NULL);` statements
 from every whole unit. The other cases are `whole_units.PATCHES` entries: point
-the store into the array, and declare the padded struct's real fields. A changed
+the store into the array, declare the padded struct's real fields, and point a
+layout cast at the field it reads. A changed
 body needs its contraction digest refreshed (the digest is of the preprocessed
 definition).
 
 **Preflight flag:** "store before a local array", over the fighter's units and
-every shared whole unit as compiled.
+every shared whole unit as compiled, and "padded layout cast over a data table"
+over the fighter's units.
 
 ## 13. Course assumptions that held for earlier courses
 

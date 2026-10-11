@@ -54,7 +54,7 @@ void mpLib_800587FC(HSD_GObj*);
 u64 native_startup_tick_period_value(void);
 static const unsigned char *body, *relocs;
 static unsigned body_size, reloc_count, map_head;
-enum { COURSE_MODELS=3, COURSE_TREE_LIMIT=128, COURSE_REF_MODEL=3 };
+enum { COURSE_MODELS=3, COURSE_TREE_LIMIT=256, COURSE_REF_MODEL=3 };
 /* At most one track per joint animation type on each joint of a map object
  * (Ganondorf's course animates the most); the bound also stops a cyclic list. */
 enum { COURSE_TRACK_LIMIT=COURSE_TREE_LIMIT*HSD_A_J_BRANCH };
@@ -789,7 +789,7 @@ void native_course_integrated_finish(void)
     unsigned before=*HSD_RandSeedPtr;Stage_80225298();
     if(*HSD_RandSeedPtr!=before || stage_info.x6D2!=10 || stage_info.x6D4!=10)
         native_fail("course stage OnLoad gameplay state changed");
-    if(native_rng_draw_count()!=12)native_fail("integrated startup RNG order changed");
+    if(native_rng_draw_count()!=12+native_scene_fighter_ondeath_rng_draws())native_fail("integrated startup RNG order changed");
     printf("{\"integrated_rng_trace\":[");
     for(unsigned i=0;i<12;++i)printf("%s{\"kind\":%u,\"seed\":%u}",i?",":"",native_rng_draw_kind(i),native_rng_draw_seed(i));
     puts("]}");

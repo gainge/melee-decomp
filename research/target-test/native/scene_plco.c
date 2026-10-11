@@ -88,8 +88,17 @@ static Fighter_804D6540_t* typed_reserved_parts[Ft_Kind_Max];
 static HSD_Archive common_archive;
 static bool common_ready;
 static ftData fighter_data;
-static unsigned fighter_joint_count, character_body_size;
-unsigned native_scene_fighter_joint_count(void){return fighter_joint_count;}
+static unsigned fighter_part_count, character_body_size;
+/* PlCo reserves parts for accessory joints (Fighter_804D6540: Kirby's copy
+ * hats, Link's and Young Link's equipment). The costume tree has a joint for
+ * every other part, and a motion animates exactly those while no accessory is
+ * attached; ftParts_80074110 leaves the reserved parts unbound. */
+static Fighter_804D6540_x0_t fighter_reserved_entries[32];
+static Fighter_804D6540_t fighter_reserved_desc;
+static bool fighter_reserved_part[140];
+static unsigned fighter_costume_joint_count;
+static void decode_reserved_parts(const uint8_t* body, uint32_t size, uint32_t descriptor);
+unsigned native_scene_fighter_part_count(void){return fighter_part_count;}
 static unsigned fighter_motion_count;
 static struct ftData_x8 fighter_parts_desc;
 static void* fighter_vis_table[4][4];
@@ -110,7 +119,7 @@ static u16* fighter_texture_index_table[4];
 static ftCo_DatAttrs fighter_attrs;
 /* Special attributes are host-endian copies of the archive's 32-bit words;
  * each fighter's original code reads them through its own struct type. */
-static _Alignas(16) uint8_t fighter_ext_attrs[0x400];
+static _Alignas(16) uint8_t fighter_ext_attrs[NATIVE_ATTRIBUTES_MAX];
 static void* fighter_articles[NATIVE_ARTICLE_SLOTS_MAX];
 /* Original it_804D6D38 range: monster and character items before the Pokemon. */
 static Article* fighter_item_registry[It_PKind_Start - It_Kind_Kuriboh];
@@ -351,9 +360,10 @@ void ftCo_800D105C(Fighter_GObj* gobj)
         !fp->x2229_b4)
         native_fail("fighter original spawn reset state changed");
     /* x2222_b0 (Donkey Kong's cargo carry) only rescales its attributes at a
-     * scale other than 1. */
+     * scale other than 1. A multi-jump fighter's OnLoad points x2D0 at its
+     * attributes (Kirby's), whose jump impulses ftCo_800D0CBC scales by 1. */
     if (fp->x34_scale.y != 1.f || fp->x197C || fp->is_metal ||
-        fp->x2229_b1 || fp->x2D0)
+        fp->x2229_b1 || (fp->x2D0 && (void*) fp->x2D0 != fp->dat_attrs))
         native_fail("unsupported fighter startup attribute modifier branch");
     if (ftKindCalcIndiviParamTable[native_setup.fighter] != native_calc_indivi_param ||
         !native_original_CalcIndiviParam[native_setup.fighter])
@@ -412,7 +422,7 @@ void __wrap_ft_80081B38(Fighter_GObj* gobj)
     const s16 bones[] = { fighter_ecb.unk0, fighter_ecb.unk2, fighter_ecb.unk4,
         fighter_ecb.unk6, fighter_ecb.unk8, fighter_ecb.unkA };
     for (unsigned i = 0; i < 6; ++i)
-        if (bones[i] < 0 || bones[i] >= fighter_joint_count || !fp->parts[bones[i]].joint)
+        if (bones[i] < 0 || bones[i] >= fighter_part_count || !fp->parts[bones[i]].joint)
             native_fail("fighter spawn ECB bone is not a live joint");
     __real_ft_80081B38(gobj);
     CollData* c = &fp->coll_data;
@@ -596,6 +606,11 @@ static void native_scene_fighter_onload_boundary(HSD_GObj* gobj)
             native_fail("fighter OnLoad attrs or article registry changed");
 }
 
+/* Shared-RNG draws the fighter's own OnDeath makes at spawn (Kirby's
+ * ftKb_Init_OnDeath draws his copy-hat roll). */
+static unsigned fighter_spawn_ondeath_rng_draws;
+unsigned native_scene_fighter_ondeath_rng_draws(void) { return fighter_spawn_ondeath_rng_draws; }
+
 static void native_scene_fighter_ondeath_callback(HSD_GObj* gobj)
 {
     Fighter* fp = gobj ? GET_FIGHTER(gobj) : NULL;
@@ -623,7 +638,9 @@ static void native_scene_fighter_ondeath_callback(HSD_GObj* gobj)
         if (fp->hurt_capsules[i].capsule.state != HurtCapsule_Enabled ||
             fp->hurt_capsules[i].capsule.skip_update_pos)
             native_fail("fighter original spawn hurtbox enable changed");
+    unsigned draws = native_rng_draw_count();
     native_original_OnDeath[native_setup.fighter](gobj);
+    fighter_spawn_ondeath_rng_draws = native_rng_draw_count() - draws;
     if (fp->x5AC.model_num != fighter_parts_desc.x0.model_num || !fp->x221D_b2)
         native_fail("fighter original OnDeath visibility state changed");
     /* OnDeath selects each model's variant per kind. Pikachu selects 0 for
@@ -783,7 +800,7 @@ static void emit_fighter_spawn_state(Fighter_GObj* gobj)
 {
     Fighter* fp = GET_FIGHTER(gobj);
     HSD_JObj* root = GET_JOBJ(gobj);
-    unsigned tracks=0;for(unsigned i=0;i<fighter_joint_count;++i)tracks+=initial_Fall_nodes[i];
+    unsigned tracks=0;for(unsigned i=0;i<fighter_costume_joint_count;++i)tracks+=initial_Fall_nodes[i];
     printf("{\"checkpoint\":\"initial-fall\","
            "\"position\":[%.9g,%.9g,%.9g],"
            "\"model_scale\":[%.9g,%.9g,%.9g],"
@@ -816,7 +833,7 @@ static void emit_fighter_spawn_state(Fighter_GObj* gobj)
            fighter_spawn_cpu_seed_before, fighter_spawn_cpu_seed_after,
            *HSD_RandSeedPtr, fp->self_vel.x, fp->self_vel.y, fp->self_vel.z,
            fighter_spawn_ondeath_calls, fp->motion_id, fp->anim_id,
-           fp->cur_anim_frame, initial_Fall_tree.frames, fighter_joint_count, tracks,
+           fp->cur_anim_frame, initial_Fall_tree.frames, fighter_costume_joint_count, tracks,
            player_slots[0].player_state, fp->x3E4_fighterCmdScript.timer,
            fp->x3E4_fighterCmdScript.frame_count, fp->parts[2].joint->translate.x,
            fp->parts[2].joint->translate.y, fp->parts[2].joint->translate.z,
@@ -1073,10 +1090,16 @@ void native_scene_startup_finish(void)
         native_fail("fighter source scene creation completion changed");
     /* Bones a dynamics chain drives (flags_b0, Peach's Fall) or that are
      * excluded (flags_b5) take no motion track. */
-    unsigned first = 0, bound = 0, unbound = 0;
-    for (unsigned i = 0; i < fighter_joint_count; ++i) {
+    unsigned first = 0, bound = 0, unbound = 0, node = 0;
+    for (unsigned i = 0; i < fighter_part_count; ++i) {
         HSD_JObj* joint = fp->parts[i].joint;
-        unsigned count = initial_Fall_nodes[i];
+        /* ftAnim_8006EDD0 skips an unbound part (!flags_b1): a reserved one. */
+        if (fighter_reserved_part[i]) {
+            if (joint || fp->parts[i].x8.x0.flags_b1 || fp->parts[i].x4_jobj2)
+                native_fail("unsupported fighter Fall joint traversal branch");
+            continue;
+        }
+        unsigned count = initial_Fall_nodes[node++];
         if (!joint || !fp->parts[i].x8.x0.flags_b1 || fp->parts[i].x8.x0.flags_b2)
             native_fail("unsupported fighter Fall joint traversal branch");
         bool skipped = fp->parts[i].x8.x0.flags_b0 || fp->parts[i].x8.x0.flags_b5;
@@ -1129,7 +1152,7 @@ static void collect_metal_joints(const uint8_t* body, uint32_t size,
 {
     while (offset) {
         uint32_t child, next, dobj;
-        if (offset > size - 56 || (offset & 3) || *count >= fighter_joint_count)
+        if (offset > size - 56 || (offset & 3) || *count >= fighter_costume_joint_count)
             native_fail("fighter metal joint descriptor outside fighter archive");
         for (unsigned i = 0; i < *count; ++i)
             if (fighter_metal_offsets[i] == offset)
@@ -1252,7 +1275,7 @@ void native_scene_plco_prepare(const uint8_t* body, uint32_t size,
     uint32_t joint_map = read_be32(body + fighter_part_desc);
     uint32_t part_map = read_be32(body + fighter_part_desc + 4);
     uint32_t part_count = read_be32(body + fighter_part_desc + 8);
-    fighter_joint_count=part_count;
+    fighter_part_count=part_count;
     if (!part_count || part_count>140 || joint_map > size - part_count ||
         part_map > size - 0x36)
         native_fail("fighter parts map bounds changed");
@@ -1261,9 +1284,9 @@ void native_scene_plco_prepare(const uint8_t* body, uint32_t size,
     fighter_parts_table.parts_num = part_count;
     typed_parts_table[native_setup.fighter] = &fighter_parts_table;
     common_pointers[4] = typed_parts_table;
-    if (targets[5] > size - Ft_Kind_Max * 4 ||
-        read_be32(body + targets[5] + native_setup.fighter * 4) != 0)
+    if (targets[5] > size - Ft_Kind_Max * 4)
         native_fail("fighter reserved parts mapping changed");
+    decode_reserved_parts(body, size, read_be32(body + targets[5] + native_setup.fighter * 4));
     common_pointers[5] = typed_reserved_parts;
     if (!common_pointers[1] || !common_pointers[22] ||
         common_data.horizontal_stick_deadzone <= 0 ||
@@ -1275,6 +1298,34 @@ void native_scene_plco_prepare(const uint8_t* body, uint32_t size,
     common_ready = true;
 }
 
+/* ftParts_8007506C returns 1 << slot, so at most 32 reserved parts. */
+static void decode_reserved_parts(const uint8_t* body, uint32_t size, uint32_t descriptor)
+{
+    memset(fighter_reserved_part, 0, sizeof(fighter_reserved_part));
+    typed_reserved_parts[native_setup.fighter] = NULL;
+    fighter_costume_joint_count = fighter_part_count;
+    if (!descriptor)
+        return;
+    if (descriptor > size - 8)
+        native_fail("fighter reserved parts mapping changed");
+    uint32_t entries = read_be32(body + descriptor);
+    uint32_t count = read_be32(body + descriptor + 4);
+    if (!count || count > ARRAY_SIZE(fighter_reserved_entries) || count >= fighter_part_count ||
+        entries > size - 4 * count)
+        native_fail("fighter reserved parts mapping changed");
+    for (unsigned i = 0; i < count; ++i) {
+        memcpy(&fighter_reserved_entries[i], body + entries + 4 * i, 4);
+        unsigned part = fighter_reserved_entries[i].x0;
+        if (part >= fighter_part_count || fighter_reserved_part[part])
+            native_fail("fighter reserved part outside its parts");
+        fighter_reserved_part[part] = true;
+    }
+    fighter_reserved_desc.x0 = fighter_reserved_entries;
+    fighter_reserved_desc.x4 = (int) count;
+    typed_reserved_parts[native_setup.fighter] = &fighter_reserved_desc;
+    fighter_costume_joint_count = fighter_part_count - count;
+}
+
 void native_scene_part_maps_check(const uint8_t* joint_to_part,
                                   uint32_t joint_count,
                                   const uint8_t* part_to_joint,
@@ -1283,19 +1334,19 @@ void native_scene_part_maps_check(const uint8_t* joint_to_part,
     const int required[] = { FtPart_TransN, FtPart_XRotN, FtPart_YRotN,
                              FtPart_HipN, FtPart_TransN2, 0x35 };
     if (!common_ready || !joint_to_part || !part_to_joint ||
-        joint_count != fighter_joint_count || part_count != 0x36 ||
-        memcmp(joint_to_part, fighter_parts_table.joint_to_part, fighter_joint_count) ||
+        joint_count != fighter_part_count || part_count != 0x36 ||
+        memcmp(joint_to_part, fighter_parts_table.joint_to_part, fighter_part_count) ||
         memcmp(part_to_joint, fighter_parts_table.part_to_joint, 0x36))
         native_fail("fighter typed parts maps disagree with PlCo");
-    for (unsigned i = 0; i < fighter_joint_count; ++i)
+    for (unsigned i = 0; i < fighter_part_count; ++i)
         if (joint_to_part[i] != 0xff && joint_to_part[i] >= 0x36)
             native_fail("fighter joint-to-part map outside bounds");
     for (unsigned i = 0; i < 0x36; ++i)
-        if (part_to_joint[i] != 0xff && part_to_joint[i] >= fighter_joint_count)
+        if (part_to_joint[i] != 0xff && part_to_joint[i] >= fighter_part_count)
             native_fail("fighter part-to-joint map outside costume tree");
     for (unsigned i = 0; i < sizeof(required) / sizeof(required[0]); ++i)
         if (part_to_joint[required[i]] == 0xff ||
-            part_to_joint[required[i]] >= fighter_joint_count)
+            part_to_joint[required[i]] >= fighter_part_count)
             native_fail("fighter required gameplay bone is unmapped");
 }
 
@@ -1345,7 +1396,7 @@ static HSD_Joint* decode_shield_joint(const uint8_t* body, uint32_t size, uint32
     HSD_Joint* first = NULL;
     HSD_Joint** link = &first;
     while (offset) {
-        if (shield_joint_count >= fighter_joint_count || offset > size - 0x40 || offset % 4)
+        if (shield_joint_count >= fighter_part_count || offset > size - 0x40 || offset % 4)
             native_fail("invalid fighter shield pose joint tree");
         HSD_Joint* joint = &fighter_shield_joints[shield_joint_count++];
         const uint8_t* source = body + offset;
@@ -1414,9 +1465,9 @@ static void decode_fighter_dynamics(const uint8_t* body, uint32_t size, uint32_t
         uint32_t params = read_be32(source + 4), chain = read_be32(source + 8);
         bone->bone_id = (enum_t) read_be32(source);
         bone->dyn_desc.count = chain;
-        if ((uint32_t) bone->bone_id >= fighter_joint_count || !chain ||
+        if ((uint32_t) bone->bone_id >= fighter_part_count || !chain ||
             chain > NATIVE_DYNAMICS_CHAIN_MAX ||
-            chain > fighter_joint_count - (uint32_t) bone->bone_id ||
+            chain > fighter_part_count - (uint32_t) bone->bone_id ||
             !params || params > size - 0x3Cu * chain)
             native_fail("invalid fighter dynamics chain");
         for (unsigned word = 0; word < 3; ++word) {
@@ -1444,7 +1495,7 @@ static void decode_fighter_dynamics(const uint8_t* body, uint32_t size, uint32_t
             uint32_t value = read_be32(body + hit_records + 20u * i + 4 * word);
             memcpy((uint8_t*) hit + 4 * word, &value, 4);
         }
-        if ((uint32_t) hit->x0_bone_id >= fighter_joint_count || !isfinite(hit->x4_offset.x) ||
+        if ((uint32_t) hit->x0_bone_id >= fighter_part_count || !isfinite(hit->x4_offset.x) ||
             !isfinite(hit->x4_offset.y) || !isfinite(hit->x4_offset.z) ||
             !isfinite(hit->x10_size) || hit->x10_size <= 0.f)
             native_fail("invalid fighter dynamics hit record");
@@ -1526,18 +1577,21 @@ void native_scene_part_anims_prepare(const uint32_t counts[5])
         row->x0 = (u16) (body[record] << 8 | body[record + 1]);
         row->x2 = (u16) (body[record + 2] << 8 | body[record + 3]);
         uint32_t parts = read_be32(body + record + 4), anims = read_be32(body + record + 8);
-        if (row->x0 >= fighter_joint_count || !row->x2 ||
+        if (row->x0 >= fighter_part_count || !row->x2 ||
             row->x2 > ARRAY_SIZE(fighter_part_anim_parts[i]) ||
             parts > size - row->x2 || anims > size - 4 * counts[i])
             native_fail("invalid fighter part-animation record");
         memcpy(fighter_part_anim_parts[i], body + parts, row->x2);
         for (unsigned j = 0; j < row->x2; ++j)
-            if (fighter_part_anim_parts[i][j] >= fighter_joint_count)
+            if (fighter_part_anim_parts[i][j] >= fighter_part_count)
                 native_fail("fighter part-animation part outside skeleton");
         row->x4 = fighter_part_anim_parts[i];
-        for (unsigned k = 0; k < counts[i]; ++k)
-            fighter_part_anim_lists[i][k] =
-                native_generic_anim_joint(body, size, read_be32(body + anims + 4 * k));
+        for (unsigned k = 0; k < counts[i]; ++k) {
+            uint32_t entry = read_be32(body + anims + 4 * k);
+            /* The archive's unrelocated -1 entry (prepare_wait.part_anim_counts). */
+            fighter_part_anim_lists[i][k] = entry == UINT32_MAX ? NULL :
+                native_generic_anim_joint(body, size, entry);
+        }
         row->x8 = fighter_part_anim_lists[i];
         fighter_part_anim_table[i] = row;
     }
@@ -1651,7 +1705,7 @@ void native_scene_character_prepare(const uint8_t* body, uint32_t size,
             native_fail("fighter effect bone table outside archive");
         for(unsigned i=0;i<5;++i){
             fighter_effect_bones[i]=(int)read_be32(body+targets[21]+4*i);
-            if(fighter_effect_bones[i]<0||fighter_effect_bones[i]>=fighter_joint_count)
+            if(fighter_effect_bones[i]<0||fighter_effect_bones[i]>=fighter_part_count)
                 native_fail("invalid fighter effect bone index");
         }
         fighter_data.x54=fighter_effect_bones;
@@ -1661,7 +1715,7 @@ void native_scene_character_prepare(const uint8_t* body, uint32_t size,
         native_fail("fighter ECB descriptor outside fighter archive");
     for (unsigned i = 0; i < 6; ++i) {
         uint16_t bone = read_be16(body + targets[17] + i * 2);
-        if (bone >= fighter_joint_count)
+        if (bone >= fighter_part_count)
             native_fail("invalid typed fighter ECB bone index");
         memcpy((uint8_t*) &fighter_ecb + i * 2, &bone, 2);
     }
@@ -1705,7 +1759,7 @@ void native_scene_character_prepare(const uint8_t* body, uint32_t size,
     uint32_t thrown_scale = read_be32(body + targets[13] + 4);
     memcpy(&fighter_thrown_hitbox.x0, &thrown_bone, 4);
     memcpy(&fighter_thrown_hitbox.scale, &thrown_scale, 4);
-    if (thrown_bone >= fighter_joint_count || !isfinite(fighter_thrown_hitbox.scale) ||
+    if (thrown_bone >= fighter_part_count || !isfinite(fighter_thrown_hitbox.scale) ||
         fighter_thrown_hitbox.scale <= 0.f)
         native_fail("invalid typed fighter thrown-hitbox bone or scale");
     for (unsigned i = 0; i < 2; ++i) {
@@ -1714,9 +1768,10 @@ void native_scene_character_prepare(const uint8_t* body, uint32_t size,
             uint32_t value = read_be32(body + targets[14] + i * 20 + word * 4);
             memcpy((uint8_t*) point + word * 4, &value, 4);
         }
-        if (point->x0_bone_id < 0 || point->x0_bone_id >= fighter_joint_count ||
+        if (point->x0_bone_id < 0 || point->x0_bone_id >= fighter_part_count ||
             !isfinite(point->x4_offset.x) || !isfinite(point->x4_offset.y) ||
-            !isfinite(point->x4_offset.z) || !isfinite(point->x10_size) || point->x10_size <= 0.f)
+            /* A zero radius is a point (Kirby's second point). */
+            !isfinite(point->x4_offset.z) || !isfinite(point->x10_size) || point->x10_size < 0.f)
             native_fail("invalid typed fighter collision-point bone or extent");
     }
     fighter_data.x34 = &fighter_thrown_hitbox;
@@ -1783,7 +1838,7 @@ void native_scene_character_prepare(const uint8_t* body, uint32_t size,
         }
         /* ftParts_SetupParts installs parts by live JObj traversal index;
          * hurtbox bone IDs use that index, not PlCo semantic part IDs. */
-        if ((unsigned) init->bone_idx >= fighter_joint_count ||
+        if ((unsigned) init->bone_idx >= fighter_part_count ||
             (unsigned) init->height > 2 || init->is_grabbable > 1 ||
             !isfinite(init->a_offset.x) || !isfinite(init->a_offset.y) ||
             !isfinite(init->a_offset.z) || !isfinite(init->b_offset.x) ||
@@ -1836,14 +1891,16 @@ void native_scene_character_prepare(const uint8_t* body, uint32_t size,
                 uint32_t index_count = read_be32(body + temp + 8 * variant);
                 uint32_t indices = read_be32(body + temp + 8 * variant + 4);
                 unsigned capacity = slot % 4 == 2 ? NATIVE_VIS_METAL_DOBJ_MAX : NATIVE_VIS_DOBJ_MAX;
-                if (!index_count || index_count > capacity ||
-                    indices > size - index_count)
+                /* An empty variant shows no DObjs (Kirby's low-poly lookup);
+                 * its index list is null. */
+                if (index_count > capacity || (!index_count && indices) ||
+                    (index_count && indices > size - index_count))
                     native_fail("fighter visibility indices outside fighter archive");
                 for (unsigned j = 0; j < index_count; ++j)
                     if (body[indices + j] >= capacity)
                         native_fail("fighter visibility DObj index outside allocation");
                 fighter_vis_temps[slot][model][variant].x0 = index_count;
-                fighter_vis_temps[slot][model][variant].x4 = (u8*) body + indices;
+                fighter_vis_temps[slot][model][variant].x4 = index_count ? (u8*) body + indices : NULL;
             }
             if (group_count) {
                 fighter_vis_lookup[slot][model].x4 = fighter_vis_temps[slot][model];
@@ -1908,7 +1965,7 @@ void native_scene_character_prepare(const uint8_t* body, uint32_t size,
         native_fail("unsupported typed fighter Fall command");
     unsigned metal_count = 0;
     collect_metal_joints(body, size, targets[23], &metal_count);
-    if (metal_count != fighter_joint_count)
+    if (metal_count != fighter_costume_joint_count)
         native_fail("fighter metal joint count changed");
     fighter_archive.data = (uint8_t*) body;
     fighter_archive.name = native_fighter_assets()->archive;
@@ -1922,7 +1979,7 @@ void native_scene_character_prepare(const uint8_t* body, uint32_t size,
     if(!targets[22]||targets[22]>size-sizeof(fighter_ik))native_fail("fighter IK descriptor outside archive or root changed");
     memcpy(&fighter_ik,body+targets[22],sizeof(fighter_ik));
     for(unsigned i=0;i<3;++i){unsigned offset=i==0?4:(i==1?12:24);uint32_t word=read_be32(body+targets[22]+offset);memcpy((uint8_t*)&fighter_ik+offset,&word,4);}
-    if(fighter_ik.x0>=fighter_joint_count||fighter_ik.x1>=fighter_joint_count||fighter_ik.x8>=fighter_joint_count||fighter_ik.x9>=fighter_joint_count||fighter_ik.x10>=fighter_joint_count||fighter_ik.x11>=fighter_joint_count||
+    if(fighter_ik.x0>=fighter_part_count||fighter_ik.x1>=fighter_part_count||fighter_ik.x8>=fighter_part_count||fighter_ik.x9>=fighter_part_count||fighter_ik.x10>=fighter_part_count||fighter_ik.x11>=fighter_part_count||
        !isfinite(fighter_ik.x4)||!isfinite(fighter_ik.xC)||!isfinite(fighter_ik.x18)||fighter_ik.x4<=0||fighter_ik.xC<=0||fighter_ik.x18<=0)
         native_fail("invalid fighter IK bone or length");
     fighter_data.x58=&fighter_ik;
@@ -2033,7 +2090,7 @@ static void decode_initial_Fall_graph(const uint8_t* bytes, uint32_t data_size,
     int segment=motion_segment(id);
     if(segment!=ftCo_SM_Fall){
         id=segment;
-        if(!motion_nodes[id]&&!(motion_nodes[id]=calloc(fighter_joint_count+1,1)))native_fail("motion node allocation failed");
+        if(!motion_nodes[id]&&!(motion_nodes[id]=calloc(fighter_costume_joint_count+1,1)))native_fail("motion node allocation failed");
         if(!motion_tracks[id]&&!(motion_tracks[id]=calloc(512,sizeof(FigaTrack))))native_fail("motion track allocation failed");
         node_data=motion_nodes[id];track_data=motion_tracks[id];
     }
@@ -2041,19 +2098,19 @@ static void decode_initial_Fall_graph(const uint8_t* bytes, uint32_t data_size,
     uint32_t nodes = read_be32(tree + 12);
     uint32_t tracks = read_be32(tree + 16);
     unsigned total = 0;
-    if (data_size < fighter_joint_count+1 ||
-        nodes > data_size - fighter_joint_count-1)
+    if (data_size < fighter_costume_joint_count+1 ||
+        nodes > data_size - fighter_costume_joint_count-1)
         native_fail("invalid fighter Fall node graph bounds");
-    for (unsigned i = 0; i < fighter_joint_count; ++i) {
+    for (unsigned i = 0; i < fighter_costume_joint_count; ++i) {
         if (body[nodes + i] > 127)
             native_fail("invalid fighter Fall node graph count");
         node_data[i] = body[nodes + i];
         total += body[nodes + i];
     }
-    if (body[nodes + fighter_joint_count] != 255 || total>512 ||
+    if (body[nodes + fighter_costume_joint_count] != 255 || total>512 ||
         data_size < total * 12 || tracks > data_size - total * 12)
         native_fail("invalid fighter Fall node graph or track total");
-    node_data[fighter_joint_count] = -1;
+    node_data[fighter_costume_joint_count] = -1;
     for (unsigned i = 0; i < total; ++i) {
         uint32_t slot = tracks + i * 12;
         const uint8_t* entry = body + slot;
@@ -2214,7 +2271,7 @@ void native_scene_costume_prepare(const uint8_t* body, uint32_t size,
                                  const uint32_t* offsets, HSD_Joint* joints,
                                  uint32_t count)
 {
-    if (!body || !offsets || !joints || size<64 || count != fighter_joint_count ||
+    if (!body || !offsets || !joints || size<64 || count != fighter_costume_joint_count ||
         offsets[0] != joint_root ||
         (matanim_root != NATIVE_COSTUME_NO_MATANIM && matanim_root > size - 12))
         native_fail("invalid fighter default costume archive roots");
@@ -2262,7 +2319,7 @@ void native_scene_costume_prepare(const uint8_t* body, uint32_t size,
         read_be32(body + matanim_root + 4) != 0 ||
         read_be32(body + matanim_root + 8) >= size)
         native_fail("invalid fighter material animation symbol");
-    if (matanim_root > size - fighter_joint_count * 12)
+    if (matanim_root > size - fighter_costume_joint_count * 12)
         native_fail("fighter material animation tree outside costume archive");
     for (uint32_t i = 0; i < count; ++i) {
         HSD_Joint* joint = &joints[i];
@@ -2293,7 +2350,7 @@ void ftPartsPObjClearDefaultClass(void) {}
 static void verify_loaded_costume_joint(HSD_JObj* runtime, HSD_Joint* source,
                                         unsigned* count)
 {
-    if (!runtime || !source || ++*count > fighter_joint_count || runtime->u.dobj ||
+    if (!runtime || !source || ++*count > fighter_costume_joint_count || runtime->u.dobj ||
         runtime->flags != (source->flags | JOBJ_MTX_DIRTY) ||
         runtime->rotate.x != source->rotation.x ||
         runtime->rotate.y != source->rotation.y ||
@@ -2318,10 +2375,17 @@ static void verify_bound_part_tree(Fighter* fp, HSD_JObj* runtime,
                                    unsigned* index)
 {
     while (runtime || source) {
+        /* ftParts_80074110 leaves a reserved part unbound and binds the
+         * joint to the next part. */
+        while (*index < fighter_part_count && fighter_reserved_part[*index]) {
+            if (fp->parts[*index].joint)
+                native_fail("fighter reserved part is bound to a costume joint");
+            ++*index;
+        }
         unsigned i = *index;
         struct FighterBone* bone;
         struct FighterBone expected_flags = { 0 };
-        if (!runtime || !source || i >= fighter_joint_count || depth >= fighter_joint_count ||
+        if (!runtime || !source || i >= fighter_part_count || depth >= fighter_part_count ||
             (runtime->flags & JOBJ_INSTANCE) ||
             runtime->id != (HSD_IDKey) source)
             native_fail("fighter bound part tree disagrees with costume source");
@@ -2373,7 +2437,7 @@ void __wrap_ftAnim_80070308(Fighter_GObj* gobj)
         fp->gobj->obj_kind != HSD_GObj_JObjKind)
         native_fail("fighter costume JObj load preconditions changed");
     verify_loaded_costume_joint(jobj, costume_joint, &count);
-    if (count != fighter_joint_count)
+    if (count != fighter_costume_joint_count)
         native_fail("fighter costume JObj traversal count changed");
     if (jobj->object.parent.class_info != HSD_CLASS_INFO(&ftJObj) ||
         HSD_JOBJ_METHOD(jobj)->make_pmtx != ftParts_JObjMakePositionMtx)
@@ -2440,14 +2504,14 @@ void __wrap_ftAnim_80070308(Fighter_GObj* gobj)
         native_fail("fighter part allocation or table binding changed");
     count = 0;
     verify_bound_part_tree(fp, jobj, costume_joint, 0, &count);
-    if (count != fighter_joint_count || fp->dobj_list.count != 0)
+    if (count != fighter_part_count || fp->dobj_list.count != 0)
         native_fail("fighter typed part traversal or display omission changed");
     native_scene_original_ftAnim_80070308(gobj);
     if (fp->tobj_list.n_costume_tobjs != native_fighter_texture_count ||
         fp->tobj_list.x5D0 != fighter_texture_indices[0])
         native_fail("fighter texture metadata state changed");
-    for (unsigned i = 0; i < fighter_joint_count; ++i)
-        if (!fp->parts[i].joint || fp->parts[i].joint->aobj)
+    for (unsigned i = 0; i < fighter_part_count; ++i)
+        if (!fighter_reserved_part[i] && (!fp->parts[i].joint || fp->parts[i].joint->aobj))
             native_fail("fighter startup unexpectedly installed joint animation");
     return;
 }
@@ -2465,10 +2529,17 @@ void ft_800C85B8(Fighter_GObj* gobj)
         fp->ft_data->x5C !=
             (HSD_Joint*) (fighter_archive.data + fighter_metal_offsets[0]))
         native_fail("fighter metal overlay allocation or source changed");
-    for (unsigned i = 0; i < fighter_joint_count; ++i) {
+    /* The metal tree walks like the costume tree; reserved parts take no
+     * metal joint. */
+    for (unsigned i = 0, k = 0; i < fighter_part_count; ++i) {
+        if (ftParts_8007506C(fp->kind, i)) {
+            if (!fighter_reserved_part[i] || fp->parts[i].joint)
+                native_fail("fighter metal overlay part mapping changed");
+            continue;
+        }
         HSD_IDKey id =
-            (HSD_IDKey) (fighter_archive.data + fighter_metal_offsets[i]);
-        if (ftParts_8007506C(fp->kind, i) || !fp->parts[i].joint)
+            (HSD_IDKey) (fighter_archive.data + fighter_metal_offsets[k++]);
+        if (fighter_reserved_part[i] || !fp->parts[i].joint)
             native_fail("fighter metal overlay part mapping changed");
         HSD_IDInsertToTable(NULL, id, fp->parts[i].joint);
         if (HSD_IDGetData(id, NULL) != fp->parts[i].joint)
@@ -2504,7 +2575,7 @@ void ftParts_80074D7C(FtPartsVis* vis, int idx, DObjList* list)
             if (row->x0 < 0 || row->x0 > NATIVE_VIS_VARIANT_MAX || (row->x0 && !row->x4))
                 native_fail("fighter visibility typed lookup changed");
             for (int group = 0; group < row->x0; ++group)
-                if (row->x4[group].x0 <= 0 || !row->x4[group].x4 ||
+                if (row->x4[group].x0 < 0 || (row->x4[group].x0 && !row->x4[group].x4) ||
                     row->x4[group].x0 > (idx == 2 ? NATIVE_VIS_METAL_DOBJ_MAX : NATIVE_VIS_DOBJ_MAX))
                     native_fail("fighter visibility typed lookup changed");
             for (int group = 0; group < row->x0; ++group)
@@ -2528,9 +2599,11 @@ void ftParts_800749CC(Fighter_GObj* gobj)
         !fp->x203C.data || fp->x203C.count != 0 ||
         fp->tobj_list.n_costume_tobjs != native_fighter_texture_count)
         native_fail("fighter post-animation fighter state changed");
-    for (unsigned i = 0; i < fighter_joint_count; ++i) {
+    for (unsigned i = 0, k = 0; i < fighter_part_count; ++i) {
+        if (fighter_reserved_part[i])
+            continue;
         HSD_IDKey id =
-            (HSD_IDKey) (fighter_archive.data + fighter_metal_offsets[i]);
+            (HSD_IDKey) (fighter_archive.data + fighter_metal_offsets[k++]);
         if (HSD_IDGetData(id, NULL) != fp->parts[i].joint)
             native_fail("fighter metal overlay ID alias lost");
     }
@@ -2579,8 +2652,10 @@ void ftCo_8009CF84(Fighter* fp)
         fp->ft_data->x2C != &fighter_dynamics ||
         (fighter_dynamics.x10 && fighter_dynamics.x10 != fighter_dynamic_motion_slots))
         native_fail("fighter typed dynamics source changed");
-    for (unsigned i = 0; i < fighter_joint_count; ++i) {
+    for (unsigned i = 0; i < fighter_part_count; ++i) {
         HSD_JObj* joint = fp->parts[i].joint;
+        if (fighter_reserved_part[i])
+            continue;
         if (!joint)
             native_fail("fighter dynamics live part missing");
         flags[i] = joint->flags;
@@ -2596,9 +2671,9 @@ void ftCo_8009CF84(Fighter* fp)
     for (int i = 0; i < fp->dynamics_num; ++i)
         if (fp->dynamic_bone_sets[i].dyn_desc.count != fighter_dynamic_bones[i].dyn_desc.count)
             native_fail("fighter dynamics data pool exhausted");
-    for (unsigned i = 0; i < fighter_joint_count; ++i) {
+    for (unsigned i = 0; i < fighter_part_count; ++i) {
         HSD_JObj* joint = fp->parts[i].joint;
-        if (dynamic_chain_joint(i))
+        if (fighter_reserved_part[i] || dynamic_chain_joint(i))
             continue;
         if ((flags[i] ^ joint->flags) & ~JOBJ_MTX_DIRTY ||
             part_flags8[i] != fp->parts[i].x8.flags8 ||

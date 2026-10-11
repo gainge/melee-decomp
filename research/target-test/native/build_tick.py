@@ -28,6 +28,11 @@ def generate_tick(root, out, scene, mode, ground, stage):
                 prototype,name=match[1],match[2]
                 if prototype.startswith(('return','typedef','extern','static')) or name in names:continue
                 if any(re.search(rf'\b{name}\s*\(',body) for body,_ in bodies):f.write(prototype+'\n')
+            # Strings the unit defines that extracted data names; the shared
+            # build emits a fighter unit's strings (build_skeleton's scene_ftdata).
+            for name in re.findall(r'^char (\w+)\[\] =',text,re.M):
+                if name not in names and any(re.search(rf'\b{name}\b',body) for body,_ in bodies):
+                    f.write(f'extern char {name}[];\n')
             for body,line in bodies:
                 f.write(f'#line {line} "{source}"\n{body}\n')
         ledger.append(source)
@@ -226,7 +231,9 @@ void native_integrated_tick_run(unsigned samples){
     append(out/'stage_wait_collision.c','src/melee/ft/ft_0819.c',('ft_800819A8','inlineA0','ft_80081A00'))
     append(out/'stage_wait_collision.c','src/melee/ft/ft_081B.c',('ft_80083090_inline','ft_800831CC'))
     append(fall,'src/melee/ft/ft_081B.c',('ft_80084A18','ft_80082B1C'))
-    append(fall,'src/melee/ft/ftchangeparam.c',('ftCo_CalcYScaledKnockback','ftCo_800D0EC8'))
+    # ftCo_800D0CBC scales a multi-jump fighter's (Kirby's) jump impulses; the
+    # original inlines ftCo_CalcYScaledKnockback into it.
+    append(fall,'src/melee/ft/ftchangeparam.c',('ftCo_CalcYScaledKnockback','ftCo_800D0EC8','ftCo_800D0CBC'))
     append(fall,'src/melee/ft/ftcommon.c',('ftCommon_ClampGroundVel','ftCommon_8007D7FC','ftCommon_8007EBAC'))
     append(fall,'src/melee/sfx/crowdsfx_1.c',('un_80322258','un_80322298','un_803224DC'))
     append(fall,'src/melee/sfx/crowdsfx.c',('un_8032201C',))

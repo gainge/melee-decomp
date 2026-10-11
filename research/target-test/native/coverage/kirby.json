@@ -1,0 +1,287 @@
+{
+ "schema": "btt.coverage.v1",
+ "setup": {
+  "fighter": "kirby",
+  "course": "kirby-target-test",
+  "costume": 0,
+  "origins": [
+   "kirby-kirby17-70-cold-origin-v2"
+  ],
+  "scope": "One full course clear (kirby17_70, 1187 scene ticks, 17.70) matched through completion; the rest of his own moveset runs natively (fighter-eager-port smoke.py). Copy abilities need a swallowed fighter."
+ },
+ "items": [
+  {
+   "id": "startup",
+   "title": "Kirby initialization and asset decoding",
+   "implementation": "implemented",
+   "evidence": "matched_cases",
+   "sources": [
+    {
+     "path": "src/melee/ft/kinds/ftKirby/ftkirby.c",
+     "symbol": "ftKb_Init_OnLoad"
+    },
+    {
+     "path": "src/melee/ft/kinds/ftKirby/ftkirby.c",
+     "symbol": "ftKb_Init_OnDeath"
+    },
+    {
+     "path": "src/melee/ft/kinds/ftKirby/ftkirby.c",
+     "symbol": "ftKb_Init_LoadSpecialAttrs"
+    },
+    {
+     "path": "src/melee/ft/ftparts.c",
+     "symbol": "ftParts_8007506C"
+    },
+    {
+     "path": "src/melee/ft/ftchangeparam.c",
+     "symbol": "ftCo_800D0CBC"
+    }
+   ],
+   "conditions": [
+    "Kirby costume0, P1, normal Target Test course",
+    "PlCo reserves 13 of Kirby's 59 parts for copy-hat joints (Fighter_804D6540); the costume tree has 46 joints, ftParts_80074110 leaves the reserved parts unbound and the motions animate the other 46.",
+    "OnLoad points fp->x2D0 at his attributes (multi-jump table), which ftCo_800D0CBC scales by 1; OnDeath draws the copy-hat roll (HSD_Randi(5)) at spawn.",
+    "Four articles in ftData slots 0..3 (Final Cutter wave, Hammer, ability-loss star, capture star); slot 4 is the accessory a spat-out fighter wears and stays unconverted.",
+    "ftData slot 10 holds his SquatWait choices (SquatWait1/SquatWait2 at 80:20)."
+   ],
+   "dependencies": [
+    "assets",
+    "scheduler"
+   ],
+   "cases": [
+    "kirby-kirby17-70"
+   ],
+   "limits": [
+    "The SquatWait choice draw runs natively (smoke crouch_long) but the recording never crouches long enough to reach it.",
+    "OnDeath at a real death is unevidenced: the recording does not die."
+   ],
+   "next": "Record a run that crouches for several seconds and one that ends in a death."
+  },
+  {
+   "id": "movement",
+   "title": "Ground and air movement, multi-jumps, aerials and ledge",
+   "implementation": "implemented",
+   "evidence": "matched_cases",
+   "sources": [
+    {
+     "path": "src/melee/ft/kinds/ftCommon/ftCo_JumpAerialF1.c",
+     "symbol": "ftCo_JumpAerialF1_Phys"
+    },
+    {
+     "path": "src/melee/ft/kinds/ftCommon/ftCo_AttackAir.c",
+     "symbol": "ftCo_AttackAir_EnterFromMsid"
+    },
+    {
+     "path": "src/melee/ft/kinds/ftCommon/ftCo_CliffWait.c",
+     "symbol": "ftCo_CliffWait_Anim"
+    },
+    {
+     "path": "src/melee/ft/kinds/ftKirby/ftkirbyattackdash.c",
+     "symbol": "ftKb_AttackDash_Anim"
+    }
+   ],
+   "conditions": [
+    "Wait, WalkSlow, Turn, Dash, Run, KneeBend, JumpF/B, Fall, LandingFallSpecial, AttackAirF/B/Lw, LandingAirF/Lw, EscapeAir, CliffCatch, CliffWait, CliffJumpQuick1/2 and JumpAerialF1..F3 are in the recording.",
+    "Kirby's multi-jump turn (ft_800CB6EC) rotates his root joint each frame with the original's fused subtract (fnmsubs across the inlined HSD_JObjAddRotationY); the wall push at tick 317 follows from it."
+   ],
+   "dependencies": [
+    "startup",
+    "course"
+   ],
+   "cases": [
+    "kirby-kirby17-70"
+   ],
+   "limits": [
+    "Jab, tilts, smashes, dash attack (AttackDash, AttackDashAir), neutral and up aerials, JumpAerialF4/F5, shield, grab and dodges run natively (smoke) and are unevidenced."
+   ],
+   "next": "Record the jab, tilts, smashes, dash attack, the remaining aerials, five midair jumps, shield, grab and dodges."
+  },
+  {
+   "id": "specials",
+   "title": "Inhale, Hammer, Final Cutter and Stone",
+   "implementation": "implemented",
+   "evidence": "matched_cases",
+   "sources": [
+    {
+     "path": "src/melee/ft/kinds/ftKirby/ftkirby.c",
+     "symbol": "ftKb_SpecialN_Enter"
+    },
+    {
+     "path": "src/melee/ft/kinds/ftKirby/ftkirbyspecialn.c",
+     "symbol": "ftKb_SpecialN_800F6070"
+    },
+    {
+     "path": "src/melee/ft/kinds/ftKirby/ftkirbyspecials.c",
+     "symbol": "ftKb_SpecialS_Enter"
+    },
+    {
+     "path": "src/melee/ft/kinds/ftKirby/ftkirbyspecialhi.c",
+     "symbol": "ftKb_SpecialHi_Enter"
+    },
+    {
+     "path": "src/melee/ft/kinds/ftKirby/ftkirbyspeciallw.c",
+     "symbol": "ftKb_SpecialLw_Enter"
+    },
+    {
+     "path": "src/melee/it/kinds/itkirbycutterbeam.c",
+     "symbol": "itKirbycutterbeam_UnkMotion0_Phys"
+    },
+    {
+     "path": "src/melee/it/kinds/itkirbyhammer.c",
+     "symbol": "itKirbyHammer_Logic8_Destroyed"
+    }
+   ],
+   "conditions": [
+    "The aerial Final Cutter (SpecialAirHi1..3, landing SpecialHi4 with its wave) and the aerial Hammer (SpecialAirS) are in the recording; they match.",
+    "Inhale on the ground and in the air, Stone on the ground and in the air (Stone's ftKb_Init_803CB4EC vector read through its layout cast, patched) and the grounded Final Cutter and Hammer run natively under the sanitizer."
+   ],
+   "dependencies": [
+    "movement"
+   ],
+   "cases": [
+    "kirby-kirby17-70"
+   ],
+   "limits": [
+    "Inhale's capture, swallow and spit states and the copy abilities are disposed unreachable_requires_opponent (coverage/state-reachability.json); Inhale's catch box finds no fighter and no catchable item on a solo course.",
+    "The aerial Stone end (SpecialAirLwEnd) is unreached natively: the air Stone lands before it ends."
+   ],
+   "next": "Record grounded Hammer and Final Cutter, Inhale on the ground and in the air, and Stone on the ground and in the air."
+  },
+  {
+   "id": "copy-abilities",
+   "title": "Copy abilities (not reachable solo)",
+   "implementation": "missing",
+   "evidence": "unobserved",
+   "sources": [
+    {
+     "path": "src/melee/ft/kinds/ftKirby/ftkirby.c",
+     "symbol": "ftKb_SpecialN_800F1BAC"
+    },
+    {
+     "path": "src/melee/ft/kinds/ftKirby/ftkirbyspecialmario.c",
+     "symbol": "ftKb_MrSpecialN_Anim"
+    }
+   ],
+   "conditions": [
+    "The 19 ftkirbyspecial<fighter>.c units are not compiled; their entries are traps. ftkirby.c's copy-hat bookkeeping is extracted and runs with hat.kind = Ft_Kind_Kirby."
+   ],
+   "dependencies": [
+    "specials"
+   ],
+   "cases": [],
+   "limits": [
+    "A copy needs a swallowed fighter, or a player flag only the Kirby ending demo and unoccupied-slot setup set."
+   ],
+   "next": "None while the course has a single fighter."
+  },
+  {
+   "id": "appeal",
+   "title": "Taunts (excluded)",
+   "implementation": "excluded",
+   "evidence": "unobserved",
+   "sources": [
+    {
+     "path": "src/melee/ft/kinds/ftCommon/ftCo_AppealS.c",
+     "symbol": "ftCo_800DEA28"
+    }
+   ],
+   "conditions": [
+    "Taunts are out of scope (native-plan.md#scope). Kirby has only the common taunt; its entry is an explicit trap."
+   ],
+   "dependencies": [
+    "movement"
+   ],
+   "cases": [],
+   "limits": [
+    "A recording that taunts stops at the entry trap."
+   ],
+   "next": "None; taunts are excluded wholesale."
+  },
+  {
+   "id": "course",
+   "title": "Kirby Target Test course",
+   "implementation": "implemented",
+   "evidence": "matched_cases",
+   "sources": [
+    {
+     "path": "src/melee/gr/grtkirby.c",
+     "symbol": "grTKb_StageData"
+    },
+    {
+     "path": "src/melee/gr/ground.c",
+     "symbol": "Ground_801C3FA4"
+    }
+   ],
+   "conditions": [
+    "Map object 2 has 167 joints (course.c COURSE_TREE_LIMIT is 256).",
+    "All ten targets removed; completion at scene tick 1187, displayed time 17.70."
+   ],
+   "dependencies": [
+    "movement",
+    "specials"
+   ],
+   "cases": [
+    "kirby-kirby17-70"
+   ],
+   "limits": [
+    "Course failure (fall death) runs natively but is unevidenced: the recording never dies."
+   ],
+   "next": "Optionally record a fall-death failure on this course."
+  }
+ ],
+ "asset_dependencies": [
+  {
+   "archive": "PlKb.dat",
+   "purpose": "fighter attributes, scripts, articles, SquatWait choices",
+   "work_items": [
+    "startup",
+    "specials"
+   ]
+  },
+  {
+   "archive": "PlKbNr.dat",
+   "purpose": "gameplay skeleton",
+   "work_items": [
+    "startup"
+   ]
+  },
+  {
+   "archive": "PlKbAJ.dat",
+   "purpose": "motion archive",
+   "work_items": [
+    "startup",
+    "movement",
+    "specials"
+   ]
+  },
+  {
+   "archive": "PlCo.dat",
+   "purpose": "parts table and reserved accessory parts",
+   "work_items": [
+    "startup"
+   ]
+  },
+  {
+   "archive": "GrTKb.dat",
+   "purpose": "course geometry, behavior and models",
+   "work_items": [
+    "course"
+   ]
+  },
+  {
+   "archive": "EfCoData.dat",
+   "purpose": "common movement/hit/target-break particle RNG",
+   "work_items": [
+    "movement",
+    "specials"
+   ]
+  },
+  {
+   "archive": "EfKbData.dat",
+   "purpose": "Kirby special effect RNG",
+   "work_items": [
+    "specials"
+   ]
+  }
+ ]
+}

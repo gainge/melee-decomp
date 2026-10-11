@@ -84,10 +84,19 @@ def part_anim_counts(character, root_offset):
             break
         anims = character.pointer(character.pointer(cell) + 8)
         count = 0
-        while (anims + 4 * count in character.relocations and
-               (not count or anims + 4 * count not in targets)):
+
+        def entry(index):
+            word = anims + 4 * index
+            # An unrelocated -1 word stands in an animation the archive omits
+            # (Kirby's hand and mouth lists start with one); only item-hold
+            # paths (ftKb_Init_OnItemPickup) select those, and the native
+            # decodes them as null.
+            return (word in character.relocations or
+                    character.read(word, 'I')[0] == 0xffffffff) if word + 4 <= character.size else False
+        while entry(count) and (not count or anims + 4 * count not in targets):
             count += 1
-        if not count or count > 16:
+        if (not count or count > 16 or
+                not any(anims + 4 * i in character.relocations for i in range(count))):
             raise ValueError('unsupported fighter part-animation list')
         counts[slot] = count
     return counts
@@ -142,14 +151,14 @@ def convert_wait(root, fighter='pichu', *, integrated_stage=False):
     part_slot = root_offset + 8
     part_offset = character.pointer(part_slot)
     part_index, = character.read(part_offset + 0x10, 'B')
-    if part_index >= metadata['joint_count']:
+    if part_index >= metadata['part_count']:
         raise ValueError('fighter character part index outside costume skeleton')
     common = Archive((root / 'PlCo.dat').read_bytes())
     common_root = common.public('ftLoadCommonData')
     common_table = common.pointer(common_root + 16)
     part_table = common.pointer(common_table + definition.kind * 4)
     part_count, = common.read(part_table + 8, 'I')
-    if part_count != metadata['joint_count']:
+    if part_count != metadata['part_count']:
         raise ValueError('fighter common part count disagrees with skeleton')
     joint_to_part_offset = common.pointer(part_table)
     part_to_joint_offset = common.pointer(part_table + 4)
@@ -168,7 +177,9 @@ def convert_wait(root, fighter='pichu', *, integrated_stage=False):
     reserved_parts_table = common.pointer(common_root + 20)
     reserved_slot = reserved_parts_table + definition.kind * 4
     reserved_value, = common.read(reserved_slot, 'I')
-    if reserved_slot in common.relocations or reserved_value != 0:
+    # The native decodes the table from PlCo (scene_plco.c); the skeleton
+    # converter has checked it against the costume tree.
+    if (reserved_slot in common.relocations) != bool(metadata['reserved_parts']):
         raise ValueError('fighter reserved part branch changed')
     common_data = common.pointer(common_root)
     common_pointer_offsets = [common.pointer(common_root + 4 * index)
@@ -327,7 +338,7 @@ def convert_wait(root, fighter='pichu', *, integrated_stage=False):
     ecb_slot = root_offset + 0x44
     ecb_source = character.pointer(ecb_slot)
     ecb_fields = character.read(ecb_source, '6h4f')
-    if (any(index < 0 or index >= metadata['joint_count']
+    if (any(index < 0 or index >= metadata['part_count']
            for index in ecb_fields[:6]) or not all(
                math.isfinite(value) and value >= 0 for value in ecb_fields[6:])):
         raise ValueError('unsupported fighter ECB joint descriptor')
@@ -555,8 +566,8 @@ def convert_wait(root, fighter='pichu', *, integrated_stage=False):
                     'part_to_joint_sha256': hashlib.sha256(part_to_joint).hexdigest(),
                     'required_bones': required_bones,
                     'reserved_part_slot': reserved_slot,
-                    'reserved_part_slot_relocated': False,
-                    'reserved_part_slot_value': 0,
+                    'reserved_part_slot_relocated': bool(metadata['reserved_parts']),
+                    'reserved_part_slot_value': reserved_value,
                 },
                 'package_sha256': hashlib.sha256(payload).hexdigest()}
     return payload, metadata
