@@ -4,6 +4,9 @@
 #include "host.h"
 #include <stddef.h>
 
+/* Fighter archive (PlXx.dat) data bound; the largest, PlNs.dat, holds 356 KiB. */
+#define NATIVE_FIGHTER_ARCHIVE_MAX 0x80000u
+
 static uint32_t read_u32(const unsigned char** cursor, const unsigned char* end)
 {
     if ((size_t) (end - *cursor) < 4) {

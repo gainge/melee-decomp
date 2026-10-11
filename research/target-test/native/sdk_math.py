@@ -21,7 +21,17 @@ def definition(source, name):
     match = re.search(r'^(?:(?:static|inline)\s+)*(?:struct\s+)?[A-Za-z_][A-Za-z_0-9]*\s*\*?\s*'
                       + name + r'\s*\([^;]*?\)\s*\{', masked, re.M)
     if not match:
-        raise ValueError(f'missing SDK C implementation: {name}')
+        # A top-level data definition (`/* addr */ Vec3 const name = {...};`,
+        # its comment masked to blanks) through the semicolon that closes it.
+        data = re.search(r'^[ \t]*(?!extern\b)[A-Za-z_][^;(){}=\n]*\b' + name
+                         + r'\s*(?:\[[^\]]*\]\s*)*=', masked, re.M)
+        if not data:
+            raise ValueError(f'missing SDK C implementation: {name}')
+        start, end, depth = data.start(), data.end(), 0
+        while end < len(masked) and (depth or masked[end] != ';'):
+            depth += (masked[end] == '{') - (masked[end] == '}')
+            end += 1
+        return source[start:end + 1], source.count('\n', 0, start) + 1
     start = match.start()
     depth = 1
     end = match.end()

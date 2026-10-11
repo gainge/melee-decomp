@@ -445,6 +445,56 @@
           }
         }
       ]
+    },
+    {
+      "id": "yoshi-yoshi14-10",
+      "case_file": "research/target-test/local/phase5/yoshi14-10-v5-case/case.json",
+      "setup": {
+        "selection": 17,
+        "fighter": 14,
+        "stage": 61,
+        "costume": 0,
+        "port": 0
+      },
+      "case_sha256": "cf5e12e086cb1fab002804e4f5035a944b87a7fefca1d5ebf45b7bc4ba0c5f51",
+      "reference_sha256": "23f04b6393c80ba8f3d9b8dd294c6f303dada978d0f96b1da386e905f29cb856",
+      "endpoint": {
+        "kind": "terminal",
+        "tick": 971,
+        "outcome": 6
+      },
+      "floor": 971,
+      "stop": {
+        "category": "matched_terminal",
+        "tick": null,
+        "symbol": null,
+        "message": null,
+        "action": null
+      },
+      "measured_build": [
+        {
+          "sanitized": false,
+          "tree": {
+            "revision": "e8363564ad3a2ef459d1fde458ff98e14621b7ff",
+            "dirty": true,
+            "diff_sha256": "9a8fe972a039c7156892071b358dcbb079f86e74cdd1099cc04e522602700c24",
+            "untracked_sources": [
+              "research/target-test/native/coverage/yoshi.json"
+            ]
+          }
+        },
+        {
+          "sanitized": true,
+          "tree": {
+            "revision": "e8363564ad3a2ef459d1fde458ff98e14621b7ff",
+            "dirty": true,
+            "diff_sha256": "9a8fe972a039c7156892071b358dcbb079f86e74cdd1099cc04e522602700c24",
+            "untracked_sources": [
+              "research/target-test/native/coverage/yoshi.json"
+            ]
+          }
+        }
+      ]
     }
   ]
 }

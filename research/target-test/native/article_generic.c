@@ -228,9 +228,11 @@ void native_restore_subwords(void* host, const uint8_t* guest, const uint16_t* f
 
 Article* native_generic_article(const u8* body, u32 size, u32 offset, const NativeGenericLayout* layout)
 {
-    unsigned state_count = layout ? layout->state_count : 0;
-    if (!native_integrated_course || !body || !state_count)
+    /* A state count of zero is real: every ItemStateTable row of the Yoshi
+     * egg lay names anim_id -1, so no state descriptor is ever read. */
+    if (!native_integrated_course || !body || !layout)
         native_fail("unsupported generic article request");
+    unsigned state_count = layout->state_count;
     for (unsigned i = 0; i < converted_count; ++i)
         if (converted[i].body == body && converted[i].offset == offset) return converted[i].article;
     if (converted_count == ARTICLE_LIMIT) native_fail("generic article registry full");
@@ -238,7 +240,7 @@ Article* native_generic_article(const u8* body, u32 size, u32 offset, const Nati
     const u8* raw = span(&r, offset, 24);
     u32 attr = be32(raw), special = be32(raw + 4), hurt = be32(raw + 8);
     u32 states = be32(raw + 12), model = be32(raw + 16), dynamics = be32(raw + 20);
-    if (!attr || !states || !model || dynamics)
+    if (!attr || (state_count && !states) || !model || dynamics)
         native_fail("unsupported generic article layout");
     Article* article = host_alloc(1, sizeof(*article));
     article->x0_common_attr = convert_attr(&r, attr);

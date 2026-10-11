@@ -289,6 +289,8 @@ def asset_report(datfile, dataname):
                       '(scene_plco.c NATIVE_VIS_VARIANT_MAX)')
     if unwalkable:
         limits.append(f'Wait main scripts prepare_wait.wait_script_commands cannot walk: {unwalkable}')
+    if archive.size > 0x80000:
+        limits.append(f'{datfile} data is {archive.size} bytes (package.h NATIVE_FIGHTER_ARCHIVE_MAX 0x80000)')
     if 10 not in nulls:
         limits.append('ftData slot 10 is present (prepare_wait.py relocation-set check expects it null)')
     if 18 in nulls:
@@ -364,7 +366,8 @@ def mv_hazards(units):
     for header, text in host.items():
         for union in re.finditer(r'union\s+(\w+)\s*\{', text):
             body = text[union.end() - 1:build_host_headers._block(text, union.end() - 1)]
-            pointer = re.search(r'\b\w+\s*\*\s*\w+\s*;', body)
+            # UNK_T is a pointer typedef: Yoshi's guard vars hid one.
+            pointer = re.search(r'(?:\b\w+\s*\*|\bUNK_T)\s*\w+\s*;', body)
             if pointer:
                 findings.append(dict(unit=header, kind='pointer inside a motion-variable union',
                                      detail=f'union {union.group(1)}: {pointer.group(0)} is 8 bytes on the host; '
@@ -374,6 +377,24 @@ def mv_hazards(units):
                 findings.append(dict(unit=header, kind='integer/bit-field union',
                                      detail=f'union {union.group(1)} pairs an integer with bit-fields '
                                             f'{sorted(structs - reversed_structs)}; check where the integer comes from'))
+    # Every struct the units read the attribute block through must keep the
+    # archive's word offsets on the host (Yoshi's ftYs_DatAttrs had UNK_T fields).
+    views = {}
+    for unit in units:
+        text = (ROOT / unit).read_text(errors='replace')
+        for view in re.findall(r'\b(\w+)\s*\*\s*\w+\s*=\s*(?:\(\s*\w+\s*\*\s*\)\s*)?'
+                               r'[\w>.\-\[\]]*(?:dat_attrs|ext_attr)\b', text):
+            views.setdefault(view, unit)
+    for view, unit in sorted(views.items()):
+        if view in ('void', 'u8', 's32', 'u32', 'f32', 'float'):
+            continue
+        try:
+            attribute_layout.layout(view, ('melee/ft/types.h', attribute_layout.declaring_header(view)))
+        except attribute_layout.NotWordTyped as error:
+            findings.append(dict(unit=unit, kind='attribute view',
+                                 detail=f'{view}: {error}; the host moves every later field'))
+        except ValueError:
+            pass
     findings = [dict(f) for f in {tuple(sorted(f.items())): f for f in findings}.values()]
     for finding in findings:
         patches = (whole_units.PATCHES.get(finding['unit'], [])

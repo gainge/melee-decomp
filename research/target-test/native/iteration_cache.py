@@ -221,12 +221,33 @@ def compiler_cache(run, compiler, out=None, cache_root=None):
         except OSError:
             return False
 
+    shadow_digests = {}
+
+    def generated_includes(command):
+        # A header generated into the build directory (host-include overrides)
+        # can shadow one an object recorded from an earlier search order; the
+        # recorded inputs alone would still verify, so key on the whole tree.
+        digests = []
+        for arg in command:
+            if not arg.startswith('-I') or not out:
+                continue
+            directory = Path(os.path.abspath(arg[2:]))
+            if not directory.is_relative_to(out) or not directory.is_dir():
+                continue
+            if directory not in shadow_digests:
+                shadow_digests[directory] = key(sorted(
+                    (path.relative_to(directory).as_posix(), input_digest(path))
+                    for path in directory.rglob('*') if path.is_file()))
+            digests.append(shadow_digests[directory])
+        return digests
+
     def cached(command):
         command = list(map(str, command))
         if not command or command[0] != compiler or '-o' not in command:
             return run(command)
         output = Path(command[command.index('-o')+1])
-        signature = key([[normalize_text(arg, out) for arg in command], compiler_identity])
+        signature = key([[normalize_text(arg, out) for arg in command], compiler_identity,
+                         generated_includes(command)])
         manifest = output.with_name(output.name+'.cache.json')
         stored = store / signature if store else None
         for candidate in [m for m in (manifest, stored and stored / 'manifest.json') if m]:

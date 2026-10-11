@@ -4,13 +4,13 @@
  "accept_ambiguous": true,
  "rule_check": {
   "ambiguous": 161,
-  "sites": 1111,
+  "sites": 1138,
   "two_product": 444,
   "two_product_ambiguous": 161,
   "two_product_unmatched": 108,
   "two_product_verified": 175,
-  "unmatched": 153,
-  "verified": 797
+  "unmatched": 147,
+  "verified": 830
  },
  "rule_contradictions": [],
  "functions": [
@@ -100,6 +100,20 @@
   "src/melee/ft/kinds/ftMario/ftmariospecials.c:ftMr_SpecialS_Phys",
   "src/melee/ft/kinds/ftPeach/ftpeachspecials.c:ftPe_SpecialSStart_Anim",
   "src/melee/ft/kinds/ftPikachu/ftpikachuspecialn.c:ftPk_SpecialN_Anim",
+  "src/melee/ft/kinds/ftYoshi/ftyoshiguard.c:ftYs_Shield_8012C600",
+  "src/melee/ft/kinds/ftYoshi/ftyoshispecialhi.c:fn_8012E110",
+  "src/melee/ft/kinds/ftYoshi/ftyoshispecialhi.c:ftYs_SpecialS_8012DF8C",
+  "src/melee/ft/kinds/ftYoshi/ftyoshispeciallw.c:fn_8012E644",
+  "src/melee/ft/kinds/ftYoshi/ftyoshispecials.c:ftYs_SpecialAirSLoop_0_Anim",
+  "src/melee/ft/kinds/ftYoshi/ftyoshispecials.c:ftYs_SpecialAirSLoop_0_Phys",
+  "src/melee/ft/kinds/ftYoshi/ftyoshispecials.c:ftYs_SpecialAirSLoop_1_Anim",
+  "src/melee/ft/kinds/ftYoshi/ftyoshispecials.c:ftYs_SpecialAirSLoop_1_Phys",
+  "src/melee/ft/kinds/ftYoshi/ftyoshispecials.c:ftYs_SpecialAirSLoop_2_Anim",
+  "src/melee/ft/kinds/ftYoshi/ftyoshispecials.c:ftYs_SpecialAirSLoop_3_Anim",
+  "src/melee/ft/kinds/ftYoshi/ftyoshispecials.c:ftYs_SpecialAirSLoop_3_Coll",
+  "src/melee/ft/kinds/ftYoshi/ftyoshispecials.c:ftYs_SpecialS_SpawnWallBounceEffect",
+  "src/melee/ft/kinds/ftYoshi/ftyoshispecials.c:ftYs_SpecialS_UpdateLoop1Rotation",
+  "src/melee/ft/kinds/ftYoshi/ftyoshispecials.c:ftYs_SpecialS_UpdateLoop1Rotation2",
   "src/melee/gr/grzakogenerator.c:grZakoGenerator_801CA43C_inline",
   "src/melee/if/ifstatus.c:ifStatus_PercentOnDeathAnimationThink",
   "src/melee/it/it_26B1.c:it_8026B1D4",
@@ -126,6 +140,8 @@
   "src/melee/it/kinds/itkoopaflame.c:itKoopaFlame_Spawn",
   "src/melee/it/kinds/itpeachtoadspore.c:it_802BE2E8",
   "src/melee/it/kinds/itsword.c:it_80284E30",
+  "src/melee/it/kinds/ityoshiegglay.c:it_27CF_Logic114_DmgReceived",
+  "src/melee/it/kinds/ityoshistar.c:itYoshistar_UnkMotion0_Phys",
   "src/melee/lb/lb_00B0.c:lb_8000C490",
   "src/melee/lb/lb_00B0.c:lb_8000C868",
   "src/melee/lb/lb_00F9.c:lb_8000FD48",
@@ -461,6 +477,48 @@
   "src/melee/ft/kinds/ftPikachu/ftpikachuspecialn.c:ftPk_SpecialN_Anim": [
    "48cd0e3d48498edd"
   ],
+  "src/melee/ft/kinds/ftYoshi/ftyoshiguard.c:ftYs_Shield_8012C600": [
+   "310a92cc0cbcb595"
+  ],
+  "src/melee/ft/kinds/ftYoshi/ftyoshispecialhi.c:fn_8012E110": [
+   "f25b5582905e0f80"
+  ],
+  "src/melee/ft/kinds/ftYoshi/ftyoshispecialhi.c:ftYs_SpecialS_8012DF8C": [
+   "7b32b67aa69d4c93"
+  ],
+  "src/melee/ft/kinds/ftYoshi/ftyoshispeciallw.c:fn_8012E644": [
+   "11d8c4e1f9f8d7d9"
+  ],
+  "src/melee/ft/kinds/ftYoshi/ftyoshispecials.c:ftYs_SpecialAirSLoop_0_Anim": [
+   "6cdad25eab78e798"
+  ],
+  "src/melee/ft/kinds/ftYoshi/ftyoshispecials.c:ftYs_SpecialAirSLoop_0_Phys": [
+   "3117c446797c4342"
+  ],
+  "src/melee/ft/kinds/ftYoshi/ftyoshispecials.c:ftYs_SpecialAirSLoop_1_Anim": [
+   "87bd088a40364da0"
+  ],
+  "src/melee/ft/kinds/ftYoshi/ftyoshispecials.c:ftYs_SpecialAirSLoop_1_Phys": [
+   "40bf0150f60d00cb"
+  ],
+  "src/melee/ft/kinds/ftYoshi/ftyoshispecials.c:ftYs_SpecialAirSLoop_2_Anim": [
+   "331732a973cce5e2"
+  ],
+  "src/melee/ft/kinds/ftYoshi/ftyoshispecials.c:ftYs_SpecialAirSLoop_3_Anim": [
+   "cd8185e40a376b70"
+  ],
+  "src/melee/ft/kinds/ftYoshi/ftyoshispecials.c:ftYs_SpecialAirSLoop_3_Coll": [
+   "14b2b86a5d3d43b0"
+  ],
+  "src/melee/ft/kinds/ftYoshi/ftyoshispecials.c:ftYs_SpecialS_SpawnWallBounceEffect": [
+   "d564ed482a35cf11"
+  ],
+  "src/melee/ft/kinds/ftYoshi/ftyoshispecials.c:ftYs_SpecialS_UpdateLoop1Rotation": [
+   "6e585ace9552c867"
+  ],
+  "src/melee/ft/kinds/ftYoshi/ftyoshispecials.c:ftYs_SpecialS_UpdateLoop1Rotation2": [
+   "74e5f2b410eb6f44"
+  ],
   "src/melee/gr/grzakogenerator.c:grZakoGenerator_801CA43C_inline": [
    "4ebc05b0db072069"
   ],
@@ -538,6 +596,12 @@
   ],
   "src/melee/it/kinds/itsword.c:it_80284E30": [
    "7979f6525415b335"
+  ],
+  "src/melee/it/kinds/ityoshiegglay.c:it_27CF_Logic114_DmgReceived": [
+   "55b4ae238c7bea3f"
+  ],
+  "src/melee/it/kinds/ityoshistar.c:itYoshistar_UnkMotion0_Phys": [
+   "9fb78a4d7a5df702"
   ],
   "src/melee/lb/lb_00B0.c:lb_8000C490": [
    "ea54d64f7a8b7fef"
@@ -766,8 +830,7 @@
  },
  "unfused": {
   "src/melee/ft/kinds/ftCommon/ftCo_Guard.c:ftCo_80091BC4": [
-   0,
-   2
+   1
   ],
   "src/melee/ft/kinds/ftCommon/ftCo_Guard.c:ftCo_800925A4": [
    1
@@ -1887,6 +1950,174 @@
    "verified_sites": 2,
    "status": "verified"
   },
+  "src/melee/ft/kinds/ftYoshi/ftyoshiguard.c:ftYs_Shield_8012C600": {
+   "sites": 1,
+   "instructions": 1,
+   "two_product": 0,
+   "ambiguous": 0,
+   "discriminated": 0,
+   "contradicted": 0,
+   "unmatched": 0,
+   "rule_inferred_sites": [],
+   "verified_sites": 1,
+   "status": "verified"
+  },
+  "src/melee/ft/kinds/ftYoshi/ftyoshispecialhi.c:fn_8012E110": {
+   "sites": 1,
+   "instructions": 1,
+   "two_product": 0,
+   "ambiguous": 0,
+   "discriminated": 0,
+   "contradicted": 0,
+   "unmatched": 0,
+   "rule_inferred_sites": [],
+   "verified_sites": 1,
+   "status": "verified"
+  },
+  "src/melee/ft/kinds/ftYoshi/ftyoshispecialhi.c:ftYs_SpecialS_8012DF8C": {
+   "sites": 2,
+   "instructions": 2,
+   "two_product": 0,
+   "ambiguous": 0,
+   "discriminated": 0,
+   "contradicted": 0,
+   "unmatched": 0,
+   "rule_inferred_sites": [],
+   "verified_sites": 2,
+   "status": "verified"
+  },
+  "src/melee/ft/kinds/ftYoshi/ftyoshispeciallw.c:fn_8012E644": {
+   "sites": 1,
+   "instructions": 1,
+   "two_product": 0,
+   "ambiguous": 0,
+   "discriminated": 0,
+   "contradicted": 0,
+   "unmatched": 0,
+   "rule_inferred_sites": [],
+   "verified_sites": 1,
+   "status": "verified"
+  },
+  "src/melee/ft/kinds/ftYoshi/ftyoshispecials.c:ftYs_SpecialAirSLoop_0_Anim": {
+   "sites": 1,
+   "instructions": 1,
+   "two_product": 0,
+   "ambiguous": 0,
+   "discriminated": 0,
+   "contradicted": 0,
+   "unmatched": 0,
+   "rule_inferred_sites": [],
+   "verified_sites": 1,
+   "status": "verified"
+  },
+  "src/melee/ft/kinds/ftYoshi/ftyoshispecials.c:ftYs_SpecialAirSLoop_0_Coll": {
+   "sites": 2,
+   "instructions": 2,
+   "two_product": 0,
+   "ambiguous": 0,
+   "discriminated": 0,
+   "contradicted": 0,
+   "unmatched": 0,
+   "rule_inferred_sites": [],
+   "verified_sites": 2,
+   "status": "verified"
+  },
+  "src/melee/ft/kinds/ftYoshi/ftyoshispecials.c:ftYs_SpecialAirSLoop_0_Phys": {
+   "sites": 5,
+   "instructions": 5,
+   "two_product": 0,
+   "ambiguous": 0,
+   "discriminated": 0,
+   "contradicted": 0,
+   "unmatched": 0,
+   "rule_inferred_sites": [],
+   "verified_sites": 5,
+   "status": "verified"
+  },
+  "src/melee/ft/kinds/ftYoshi/ftyoshispecials.c:ftYs_SpecialAirSLoop_1_Anim": {
+   "sites": 8,
+   "instructions": 8,
+   "two_product": 0,
+   "ambiguous": 0,
+   "discriminated": 0,
+   "contradicted": 0,
+   "unmatched": 0,
+   "rule_inferred_sites": [],
+   "verified_sites": 8,
+   "status": "verified"
+  },
+  "src/melee/ft/kinds/ftYoshi/ftyoshispecials.c:ftYs_SpecialAirSLoop_1_Coll": {
+   "sites": 2,
+   "instructions": 2,
+   "two_product": 0,
+   "ambiguous": 0,
+   "discriminated": 0,
+   "contradicted": 0,
+   "unmatched": 0,
+   "rule_inferred_sites": [],
+   "verified_sites": 2,
+   "status": "verified"
+  },
+  "src/melee/ft/kinds/ftYoshi/ftyoshispecials.c:ftYs_SpecialAirSLoop_1_Phys": {
+   "sites": 1,
+   "instructions": 1,
+   "two_product": 0,
+   "ambiguous": 0,
+   "discriminated": 0,
+   "contradicted": 0,
+   "unmatched": 0,
+   "rule_inferred_sites": [],
+   "verified_sites": 1,
+   "status": "verified"
+  },
+  "src/melee/ft/kinds/ftYoshi/ftyoshispecials.c:ftYs_SpecialAirSLoop_2_Anim": {
+   "sites": 1,
+   "instructions": 1,
+   "two_product": 0,
+   "ambiguous": 0,
+   "discriminated": 0,
+   "contradicted": 0,
+   "unmatched": 0,
+   "rule_inferred_sites": [],
+   "verified_sites": 1,
+   "status": "verified"
+  },
+  "src/melee/ft/kinds/ftYoshi/ftyoshispecials.c:ftYs_SpecialAirSLoop_2_Coll": {
+   "sites": 2,
+   "instructions": 2,
+   "two_product": 0,
+   "ambiguous": 0,
+   "discriminated": 0,
+   "contradicted": 0,
+   "unmatched": 0,
+   "rule_inferred_sites": [],
+   "verified_sites": 2,
+   "status": "verified"
+  },
+  "src/melee/ft/kinds/ftYoshi/ftyoshispecials.c:ftYs_SpecialAirSLoop_3_Anim": {
+   "sites": 1,
+   "instructions": 1,
+   "two_product": 0,
+   "ambiguous": 0,
+   "discriminated": 0,
+   "contradicted": 0,
+   "unmatched": 0,
+   "rule_inferred_sites": [],
+   "verified_sites": 1,
+   "status": "verified"
+  },
+  "src/melee/ft/kinds/ftYoshi/ftyoshispecials.c:ftYs_SpecialAirSLoop_3_Coll": {
+   "sites": 3,
+   "instructions": 3,
+   "two_product": 0,
+   "ambiguous": 0,
+   "discriminated": 0,
+   "contradicted": 0,
+   "unmatched": 0,
+   "rule_inferred_sites": [],
+   "verified_sites": 3,
+   "status": "verified"
+  },
   "src/melee/gr/grzakogenerator.c:grZakoGenerator_801CA43C": {
    "sites": 4,
    "instructions": 4,
@@ -2336,6 +2567,30 @@
    "status": "verified"
   },
   "src/melee/it/kinds/itsword.c:it_80284E30": {
+   "sites": 1,
+   "instructions": 1,
+   "two_product": 0,
+   "ambiguous": 0,
+   "discriminated": 0,
+   "contradicted": 0,
+   "unmatched": 0,
+   "rule_inferred_sites": [],
+   "verified_sites": 1,
+   "status": "verified"
+  },
+  "src/melee/it/kinds/ityoshiegglay.c:it_27CF_Logic114_DmgReceived": {
+   "sites": 1,
+   "instructions": 1,
+   "two_product": 0,
+   "ambiguous": 0,
+   "discriminated": 0,
+   "contradicted": 0,
+   "unmatched": 0,
+   "rule_inferred_sites": [],
+   "verified_sites": 1,
+   "status": "verified"
+  },
+  "src/melee/it/kinds/ityoshistar.c:itYoshistar_UnkMotion0_Phys": {
    "sites": 1,
    "instructions": 1,
    "two_product": 0,
@@ -3254,7 +3509,6 @@
   "src/melee/ft/ft_0DF1.c:ftCo_800DF608": "every site unmatched",
   "src/melee/ft/ftcommon.c:ftCommon_8007DD7C": "unmatched site in ftCommon_8007DD7C",
   "src/melee/ft/ftcommon.c:ftCommon_8007DFD0": "unmatched site in ftCommon_8007DFD0",
-  "src/melee/ft/ftcommon.c:ftCommon_8007EA90": "every site unmatched",
   "src/melee/ft/ftlib.c:ftLib_FindNearestOpponent": "not examined: no original symbol or caller to verify against",
   "src/melee/ft/ftlib.c:ftLib_FindNearestOpponentInDir": "not examined: no original symbol or caller to verify against",
   "src/melee/ft/kinds/ftCommon/ftCo_Bury.c:ftCo_800C0D0C": "every site unmatched",
@@ -3267,7 +3521,6 @@
   "src/melee/ft/kinds/ftCommon/ftCo_DamageBind.c:commonCall": "unmatched site in ftCo_800C4550",
   "src/melee/ft/kinds/ftCommon/ftCo_DamageIce.c:ftCo_Speed": "unmatched site in ftCo_DamageIce_Collide",
   "src/melee/ft/kinds/ftCommon/ftCo_DamageSong.c:inlineA0": "unmatched site in ftCo_800C318C",
-  "src/melee/ft/kinds/ftFox/ftfoxspecialhi.c:ftFox_SpecialHi_RotateModel": "unmatched site in ftFx_SpecialAirHi_Enter",
   "src/melee/ft/kinds/ftPikachu/ftpikachuspecialhi.c:ftPk_SpecialHi_80126C0C": "every site unmatched",
   "src/melee/ft/kinds/ftPikachu/ftpikachuspecialhi.c:ftPk_SpecialHi_80126E1C": "every site unmatched",
   "src/melee/ft/kinds/ftPikachu/ftpikachuspecialhi.c:ftPk_SpecialHi_80127064": "every site unmatched",

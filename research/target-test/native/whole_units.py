@@ -230,6 +230,17 @@ PATCHES = {
          '    if (fp->x2224_b5) {\n        native_fail("unsupported active grab shake graph");',
          'grab mash shake table data is not decoded'),
     ],
+    # ftYs_Init_8012B6E8 (OnLoad) and ftYs_Init_8012B804 (the shield-egg crack
+    # frame) walk visibility-lookup DObj indices to time material animations.
+    # The typed costume has no DObjs (display omitted), so they keep the index
+    # bound and skip the material work; the attribute end frame they record
+    # (ftYoshiAttributes.xC) feeds only that animation's frame.
+    'src/melee/ft/kinds/ftYoshi/ftyoshi.c': [
+        ('HSD_DObj* dobj_r3 = fp->dobj_list.data[index[i]];',
+         'if (index[i] >= 0x1f0 / 4) native_fail("Yoshi material DObj index outside the display list");\n'
+         '        continue;\n        HSD_DObj* dobj_r3 = fp->dobj_list.data[index[i]];',
+         'the typed costume has no DObjs; material animation is display-only', 2),
+    ],
     'src/melee/ft/kinds/ftCommon/ftCo_DamageFall.c': [
         ('(u8) (u32) Fighter_804D6530[', '(u8) (u32) (uintptr_t) Fighter_804D6530[',
          '64-bit pointer: the shake graph frame count is stored in a pointer slot'),

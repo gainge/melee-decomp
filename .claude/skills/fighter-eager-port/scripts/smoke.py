@@ -112,6 +112,21 @@ FIGHTER_BRANCHES = {
         'pull_beam_sword_swings': (PULL + press(F + 50, A, ax(0.5)) + press(F + 100, A, ax(1.))
                                    + press(F + 160, A) + press(F + 200, A, ax(0, 1.)), 12387),
     },
+    'yoshi': {
+        # Egg Roll: jump out of the roll, reverse it, and roll off a ledge.
+        'egg_roll_jump': press(F, B, ax(1.)) + [R(F + 30, Y, 0, ax(1.)), R(F + 33, 0)],
+        'egg_roll_reverse': press(F, B, ax(1.)) + [R(F + 25, 0, 0, ax(-1.)), R(F + 60, 0)],
+        'egg_roll_held': [R(F, B, 0, ax(1.)), R(F + 2, B, 0, ax(1.)), R(F + 140, 0)],
+        # Egg Throw charged by holding B, aimed with the stick.
+        'up_b_charge': [R(F, B, 0, ax(0, 1.)), R(F + 2, B, 0, ax(-1.)), R(F + 40, 0)],
+        'up_b_air_charge': jump_then(F, [R(F + 8, B, 0, ax(0, 1.)), R(F + 10, B, 0, ax(1.)), R(F + 40, 0)]),
+        # The shield egg shrinks with shield health (ftYs_Init_8012B8A4).
+        'shield_long': [R(F, SHIELD), R(F + 200, 0)],
+        # Grab out of the egg shield: the common catch reads the guard timers.
+        'shield_grab': [R(F, SHIELD), R(F + 12, SHIELD | A), R(F + 15, 0)],
+        'double_jump_only': jump_then(F, press(F + 12, X)),
+        'tongue_air_land': jump_then(F, press(F + 20, B)),
+    },
 }
 
 

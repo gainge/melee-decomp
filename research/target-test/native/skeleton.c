@@ -1267,7 +1267,7 @@ int main(int argc, char** argv)
                 uint32_t fighter_targets[24];
                 for (unsigned i = 0; i < 24; ++i)
                     fighter_targets[i] = read_u32(&p, extension_end);
-                if (fighter_body_size > 0x40000 ||
+                if (fighter_body_size > NATIVE_FIGHTER_ARCHIVE_MAX ||
                     (size_t) (extension_end - p) < fighter_body_size)
                     native_fail("invalid fighter table body size");
 #ifdef NATIVE_SCENE_PROBE

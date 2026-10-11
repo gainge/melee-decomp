@@ -1,13 +1,18 @@
 """Original source closure for the integrated startup/tick probe."""
 from sdk_math import definition
 import re
+import whole_units
 from pathlib import Path
 
 
 def generate_tick(root, out, scene, mode, ground, stage):
     ledger=[]
     def append(path, source, names, prefix=''):
+        # Extractions from units never compiled whole carry the unit's host
+        # patches (whole_units.PATCHES); a whole unit's extracted copies are
+        # removed in favor of the patched unit.
         text=(root/source).read_text()
+        if source not in whole_units.UNITS:text=whole_units.apply_patches(source,text)
         with path.open('a') as f:
             f.write(prefix)
             for include in re.findall(r'^#include .+$',text,re.M):

@@ -54,6 +54,9 @@ FIGHTERS = {
     'peach': FighterDefinition('peach', 12, 9, 'Pe', 'Peach', ('Nr',),
         'src/melee/ft/kinds/ftPeach/ftpeach.c', 'ftPe_Init_MotionStateTable',
         ('explode', 'turnip', 'parasol', 'toad', 'toad-spore')),
+    'yoshi': FighterDefinition('yoshi', 17, 14, 'Ys', 'Yoshi', ('Nr',),
+        'src/melee/ft/kinds/ftYoshi/ftyoshi.c', 'ftYs_Init_MotionStateTable',
+        ('egg-throw', 'star', 'egg-lay')),
 }
 @dataclass(frozen=True)
 class ArticleDefinition:
@@ -259,6 +262,27 @@ FIGHTER_RUNTIME = {
                   ('parasol', 'It_Kind_Peach_Parasol', 'itpeachparasol', 'Peach parasol'),
                   ('toad', 'It_Kind_Peach_Toad', 'itpeachtoad', 'Peach toad'),
                   ('toad-spore', 'It_Kind_Peach_ToadSpore', 'itpeachtoadspore', 'Peach toad spore'))))),
+    'yoshi': FighterRuntime(
+        ('melee/ft/kinds/ftYoshi/ftyoshi.h', 'melee/ft/kinds/ftYoshi/types.h'),
+        tuple(f'src/melee/ft/kinds/ftYoshi/ftyoshi{name}.c' for name in
+              ('guard', 'specialn', 'specials', 'specialhi', 'speciallw')),
+        # ftyoshi.c's motion table, OnLoad, OnDeath and attribute callbacks are
+        # extracted by the shared fighter build; these are its other kind hooks
+        # and the shield-egg and egg-roll helpers the units call.
+        (('src/melee/ft/kinds/ftYoshi/ftyoshi.c',
+          ('ftYs_Unk1_803B75C0', 'ftYs_Init_8012B6E8', 'ftYs_Init_8012B804', 'ftYs_Init_8012B8A4', 'ftYs_Init_8012B918',
+           'ftYs_Init_8012BA8C', 'ftYs_Init_8012BAC0', 'ftYs_Init_OnItemPickup',
+           'ftYs_Init_OnItemInvisible', 'ftYs_Init_OnItemVisible', 'ftYs_Init_OnItemDrop',
+           'ftYs_Init_OnKnockbackEnter', 'ftYs_Init_OnKnockbackExit')),),
+        # Slot 3 is the egg model ftCo_YoshiEgg puts on a captured opponent;
+        # a solo course has none, so it stays unread.
+        (), 'EfYsData.dat', 'BTTFXYS1', 9, 'effYoshiDataTable', True, (), (), 3,
+        tuple(ArticleDefinition(name, slot, kind, f'src/melee/it/kinds/{unit}.c', label,
+                                'generic', 'native_generic_spawn', 'native_generic_animation', 'full')
+              for slot, (name, kind, unit, label) in enumerate((
+                  ('egg-throw', 'It_Kind_Yoshi_EggThrow', 'ityoshieggthrow', 'Yoshi egg throw'),
+                  ('star', 'It_Kind_Yoshi_Star', 'ityoshistar', 'Yoshi star'),
+                  ('egg-lay', 'It_Kind_Yoshi_EggLay', 'ityoshiegglay', 'Yoshi egg lay'))))),
 }
 # The common (ItCo.dat) items in scope. Their Articles come from ItCo.dat's
 # common item table and their logic rows from it_3F14.c's it_803F14C4. `slot`
@@ -296,6 +320,8 @@ COURSES = {
         'src/melee/gr/grtkoopa.c', 'grTKp_StageData'),
     'peach-targets': CourseDefinition('peach-targets', 55, 48, 'GrTPe.dat',
         'src/melee/gr/grtpeach.c', 'grTPe_StageData'),
+    'yoshi-targets': CourseDefinition('yoshi-targets', 61, 54, 'GrTYs.dat',
+        'src/melee/gr/grtyoshi.c', 'grTYs_StageData'),
 }
 
 
@@ -332,7 +358,6 @@ CAPTURE_ONLY = {
     'ness': CaptureSetup(11, 8, 54, 47, 'GrTNs.dat'),
     'roy': CaptureSetup(23, 26, 64, 57, 'GrTFe.dat'),
     'samus': CaptureSetup(16, 13, 59, 52, 'GrTSs.dat'),
-    'yoshi': CaptureSetup(17, 14, 61, 54, 'GrTYs.dat'),
     'young-link': CaptureSetup(21, 20, 42, 35, 'GrTCl.dat'),
     'zelda': CaptureSetup(18, 19, 62, 55, 'GrTZd.dat'),
 }

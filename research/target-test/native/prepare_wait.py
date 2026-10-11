@@ -259,8 +259,9 @@ def convert_wait(root, fighter='pichu', *, integrated_stage=False):
     if not 0 < len(subroutine_offsets) <= 16:
         raise ValueError('unsupported Wait subroutine count')
     for offset in sorted(subroutine_offsets):
-        # A blink: texture (Pichu, Mario) or part (Falco) animation commands
-        # separated by waits, ending in a return.
+        # A blink: texture (Pichu, Mario) or part (Falco, Yoshi) animation
+        # commands separated by waits, ending in a return (Yoshi's waits
+        # before it).
         for count in range(2, 33):
             if character.read(offset + 4 * (count - 1), 'I')[0] >> 26 == 6:
                 break
@@ -270,7 +271,7 @@ def convert_wait(root, fighter='pichu', *, integrated_stage=False):
         words = struct.unpack(f'>{count}I', subroutine)
         opcodes = [word >> 26 for word in words]
         if (set(opcodes[:-1]) - {1, 40, 41} or opcodes[-1] != 6 or words[-1] & 0x03ffffff
-                or opcodes[0] == 1 or opcodes[-2] == 1):
+                or opcodes[0] == 1):
             raise ValueError('unsupported Wait subroutine command sequence')
         extra += struct.pack('<II', offset, len(subroutine)) + subroutine
         subroutines.append({'source_offset': offset, 'length': len(subroutine),

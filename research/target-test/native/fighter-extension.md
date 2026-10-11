@@ -7,7 +7,7 @@ bulk, then let full-reference comparison find what is wrong
 the [native README](README.md); the iteration commands are in the
 [divergence loop](divergence-loop.md).
 
-Registered today: Pichu, Mario, Pikachu, Dr. Mario, Falco, Luigi, Bowser and Peach, each on its own Target
+Registered today: Pichu, Mario, Pikachu, Dr. Mario, Falco, Luigi, Bowser, Peach and Yoshi, each on its own Target
 Test course, costume 0, controller port 0. Family members (Pikachu and Pichu, Mario
 and Dr. Mario, Falco with Fox's units) list their shared
 units, builders and article item units in each registration; the build compiles
@@ -123,6 +123,15 @@ carry `s32` on the host. Several startup checks encoded the
 registered fighters' data: four idle motions, per-motion bone dynamics, a
 blended initial Fall, OnLoad reading motion lengths, a model-only effect bank
 and a scaled course spawn joint.
+A fighter can read one attribute block through several struct views (Yoshi's
+`ftYoshiAttributes` and `ftYs_DatAttrs`). The converter's layout comes from the
+one `LoadSpecialAttrs` copies, so a range that view leaves as a byte array must
+convert as words, and every view needs word-typed fields on the host. Display
+structures the native omits (the costume DObj list) can still be walked by
+gameplay-adjacent code (Yoshi's shield-egg material timing); keep the bounds and
+skip the display work with a host patch, which extractions now carry too. A host
+header override added later must invalidate objects compiled against the
+original header; the object cache keys on the generated include tree for that.
 
 ## 4. Close the fighter
 

@@ -35,6 +35,24 @@ HEADERS = {
          'MWCC bool is a 4-byte int; the Thunder state stores 3 (it_2725_Logic39_Destroyed), '
          'which a host _Bool would store as 1'),
     ]),
+    'src/melee/ft/kinds/ftYoshi/types.h': dict(patches=[
+        ('''struct S_UNK_YOSHI2 {
+    s32 x0;
+    s32 x4;''', '''struct S_UNK_YOSHI2 {
+    s32 x0;
+    u8* x4;''',
+         'S_UNK_YOSHI2 views a visibility lookup\'s two TempS groups ({int, u8*}); a host '
+         'pointer in the first group moves the second (x8_end_index, xC_start_index)'),
+        ('''    /*  +1C */ UNK_T x1C;
+    /*  +20 */ UNK_T x20;''', '''    /*  +1C */ float x1C;
+    /*  +20 */ float x20;''',
+         'ftYs_DatAttrs views the archive attribute words ftYoshiAttributes types as floats '
+         '(ftYs_SpecialN_GetDatAttr1C/20); host pointers move every later field'),
+        ('        /* fp+235C */ UNK_T x1C;', '        /* fp+235C */ s32 x1C;',
+         'Yoshi\'s shield states run the common guard code, which reads the same words as '
+         'mv.co.guard (int x1C); a host pointer moves the x20/x24 resets off the timers '
+         'ftCo_Guard.c and ftCo_Catch.c read'),
+    ]),
     'src/melee/ft/kinds/ftKoopa/types.h': dict(patches=[
         ('''        UNK_T x0;
         bool x4;

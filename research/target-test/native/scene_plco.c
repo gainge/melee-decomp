@@ -1541,7 +1541,7 @@ void native_scene_character_prepare(const uint8_t* body, uint32_t size,
                                     uint32_t relocation_mask,
                                     const uint32_t targets[24])
 {
-    if (!body || !targets || size<96 || size>0x40000 || public_offset>size-96 ||
+    if (!body || !targets || size<96 || size>NATIVE_FIGHTER_ARCHIVE_MAX || public_offset>size-96 ||
         (relocation_mask | (1u << 9)) != (((1u << 24) - 1u) ^ (1u << 10)))
         native_fail("invalid fighter root bounds");
     character_body_size=size;
@@ -2081,8 +2081,10 @@ s32 HSD_ArchiveParse(HSD_Archive* archive, u8* bytes, size_t size)
     uint32_t frames_bits = read_be32(tree + 8);
     float frames;
     memcpy(&frames, &frames_bits, 4);
+    /* The tree type's bit 0 selects JOBJ_CLASSICAL_SCALE for the animated
+     * joints (lbAnim_8001E6D8); Yoshi's aerials and their landings are type 0. */
     if (!node_reloc || !track_reloc ||
-        read_be32(tree) != 1 || read_be32(tree + 4) != 0 ||
+        read_be32(tree) > 1 || read_be32(tree + 4) != 0 ||
         !isfinite(frames) || frames <= 0.f || frames > 1000.f ||
         read_be32(tree + 12) >= data_size ||
         read_be32(tree + 16) >= data_size)

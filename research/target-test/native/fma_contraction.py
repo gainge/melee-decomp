@@ -133,7 +133,9 @@ class Unit:
         ci = clang()
         inner = self._strip(node)
         if (inner.kind == ci.CursorKind.BINARY_OPERATOR and self._floating(inner)
-                and self._operator(inner) == '*'):
+                and self._operator(inner) == '*'
+                # MWCC folds a constant product (2 * M_PI) into one constant.
+                and any(self.tree(c, {})[0] != 'const' for c in inner.get_children())):
             return inner
         return None
 
@@ -167,7 +169,10 @@ class Unit:
         if not all(self._faithful(n) for n in (node, product, addend, *product.get_children())):
             problems.append('site text does not match its tokens')
             return
-        double = node.type.get_canonical().kind == ci.TypeKind.DOUBLE
+        # A compound assignment computes in the common type of its operands
+        # (`float += double * x` is a double fmadd, then a rounding store).
+        double = any(n.type.get_canonical().kind == ci.TypeKind.DOUBLE
+                     for n in ((node, right) if form.startswith('assign') else (node,)))
         sites.append((node, product, addend, form, double))
 
     def digest(self, key):

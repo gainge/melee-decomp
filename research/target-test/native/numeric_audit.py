@@ -199,12 +199,12 @@ def preprocess(command):
 
 
 _marker = re.compile(r'^# (\d+) "([^"]+)"[^\n]*$', re.M)
-_head = re.compile(r'([A-Za-z_]\w*)\s*\((?:[^()]|\([^()]*\))*\)\s*$')
+_head = re.compile(r'([A-Za-z_]\w*)\s*\(((?:[^()]|\([^()]*\))*)\)\s*$')
 _ident_call = re.compile(r'(?<![\w.>])([A-Za-z_]\w*)\s*\(')
 
 
 def functions(text):
-    """[(name, origin, body)] for top-level function definitions."""
+    """[(name, origin, body, parameter names)] for top-level function definitions."""
     origins = [(m.start(), m[2]) for m in _marker.finditer(text)]
     masked = re.sub(r'^#[^\n]*', lambda m: ' ' * len(m[0]), text, flags=re.M)
     masked = re.sub(r'"(?:\\.|[^"\\\n])*"|\'(?:\\.|[^\'\\\n])*\'',
@@ -217,6 +217,7 @@ def functions(text):
             if depth == 0:
                 head = _head.search(masked[last:i].rstrip())
                 name, start = (head[1] if head else None), i
+                params = _parameter_names(head[2]) if head else ()
             depth += 1
         elif c == '}':
             depth -= 1
@@ -224,7 +225,7 @@ def functions(text):
                 if name and not re.search(r'=\s*$', masked[last:start]):
                     k = bisect.bisect(starts, start) - 1
                     origin = origins[k][1] if k >= 0 else ''
-                    out.append((name, origin, masked[start:i + 1]))
+                    out.append((name, origin, masked[start:i + 1], params))
                 last, name = i + 1, None
         elif c == ';' and depth == 0:
             last = i + 1
@@ -252,8 +253,63 @@ def native_profile(body):
     return profile
 
 
-def calls(body, names):
-    return Counter(m[1] for m in _ident_call.finditer(body) if m[1] in names)
+def _parameter_names(text):
+    names = []
+    for part in text.split(','):
+        ident = re.findall(r'[A-Za-z_]\w*', part.split('[')[0])
+        if ident and ident != ['void']:
+            names.append(ident[-1])
+    return tuple(names)
+
+
+def _balanced(text, start, opening, closing):
+    """Index just past the bracket matching text[start]."""
+    depth = 0
+    for i in range(start, len(text)):
+        depth += (text[i] == opening) - (text[i] == closing)
+        if not depth:
+            return i + 1
+    raise ValueError('unbalanced helper body')
+
+
+def _call_arguments(body, end):
+    """Top-level argument texts of the call whose '(' ends at body[end - 1]."""
+    close = _balanced(body, end - 1, '(', ')')
+    args, depth, last = [], 0, end
+    for i in range(end, close - 1):
+        depth += (body[i] in '([{') - (body[i] in ')]}')
+        if body[i] == ',' and not depth:
+            args.append(body[last:i].strip())
+            last = i + 1
+    args.append(body[last:close - 1].strip())
+    return args
+
+
+def _literal(arg):
+    """Truth of a constant argument (`true` preprocesses to `1`), else None."""
+    m = re.fullmatch(r'\(*\s*(true|false|\d+)\s*\)*', arg)
+    if not m:
+        return None
+    return m[1] == 'true' or (m[1] != 'false' and int(m[1]) != 0)
+
+
+def prune_constant_branches(body, constants):
+    """`body` with `if (p)` / `if (!p)` statements on a constant-bound parameter
+    reduced to the branch taken. MWCC removes the other branch of an inlined
+    helper called with a literal, so its sites never reach the object."""
+    pattern = re.compile(r'\bif\s*\(\s*(!?)\s*(' + '|'.join(map(re.escape, constants)) + r')\s*\)\s*\{')
+    while constants:
+        m = pattern.search(body)
+        if not m:
+            break
+        then_end = _balanced(body, m.end() - 1, '{', '}')
+        taken = constants[m[2]] != bool(m[1])
+        rest = re.match(r'\s*else\s*\{', body[then_end:])
+        else_end = _balanced(body, then_end + rest.end() - 1, '{', '}') if rest else then_end
+        branch = (body[m.end():then_end - 1] if taken else
+                  body[then_end + rest.end():else_end - 1] if rest else '')
+        body = body[:m.start()] + '{' + branch + '}' + body[else_end:]
+    return body
 
 
 # ---- comparison --------------------------------------------------------------
@@ -276,21 +332,29 @@ def total(name, body, by_name, original, obj, memo, stack=(), called=None):
     expanded it in place as well.
     """
     profile = Counter(native_profile(body))
-    for helper, count in calls(body, by_name).items():
-        if helper == name or helper in stack:
+    for m in _ident_call.finditer(body):
+        helper = m[1]
+        if helper not in by_name or helper == name or helper in stack:
             continue
         helper_original = original_name(helper, original)
         if helper_original in original and (called is None or helper_original in called):
             continue
-        origin, helper_body = by_name[helper]
+        origin, helper_body, params = by_name[helper]
         if not origin.startswith(('src/', 'libs/')):
             continue
         if origin.endswith('.c') and object_for(origin) != obj:
             continue
-        if helper not in memo:
-            memo[helper] = total(helper, helper_body, by_name, original, obj, memo, stack + (name,), called)
-        for key, value in memo[helper].items():
-            profile[key] += value * count
+        constants = {param: _literal(arg) for param, arg in zip(params, _call_arguments(body, m.end()))
+                     if _literal(arg) is not None}
+        if constants:
+            pruned = prune_constant_branches(helper_body, constants)
+            helper_profile = total(helper, pruned, by_name, original, obj, {}, stack + (name,), called)
+        else:
+            if helper not in memo:
+                memo[helper] = total(helper, helper_body, by_name, original, obj, memo, stack + (name,), called)
+            helper_profile = memo[helper]
+        for key, value in helper_profile.items():
+            profile[key] += value
     return profile
 
 
@@ -306,8 +370,8 @@ def audit(groups, jobs=8, examined=None):
     objects, findings, checked, seen = {}, [], Counter(), set()
     for label, text in texts:
         defined = functions(text)
-        by_name = {name: (origin, body) for name, origin, body in defined}
-        for native_name, origin, body in defined:
+        by_name = {name: (origin, body, params) for name, origin, body, params in defined}
+        for native_name, origin, body, _ in defined:
             obj = object_for(origin)
             if obj is None:
                 continue

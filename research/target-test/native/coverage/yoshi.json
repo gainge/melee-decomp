@@ -1,0 +1,239 @@
+{
+ "schema": "btt.coverage.v1",
+ "setup": {
+  "fighter": "yoshi",
+  "course": "yoshi-target-test",
+  "costume": 0,
+  "origins": [
+   "yoshi-yoshi14-10-cold-origin-v2"
+  ],
+  "scope": "One full course clear (yoshi14_10, 971 scene ticks, 14.10); the rest of the moveset runs natively (fighter-eager-port smoke.py) but has no Dolphin evidence."
+ },
+ "asset_dependencies": [
+  {
+   "archive": "PlYs.dat",
+   "purpose": "fighter attributes, scripts, articles",
+   "work_items": [
+    "startup",
+    "specials",
+    "shield"
+   ]
+  },
+  {
+   "archive": "PlYsNr.dat",
+   "purpose": "gameplay skeleton",
+   "work_items": [
+    "startup"
+   ]
+  },
+  {
+   "archive": "PlYsAJ.dat",
+   "purpose": "motion archive",
+   "work_items": [
+    "startup",
+    "movement",
+    "specials"
+   ]
+  },
+  {
+   "archive": "GrTYs.dat",
+   "purpose": "course geometry and behavior",
+   "work_items": [
+    "course"
+   ]
+  },
+  {
+   "archive": "EfCoData.dat",
+   "purpose": "common movement/hit/target-break particle RNG",
+   "work_items": [
+    "movement",
+    "specials"
+   ]
+  },
+  {
+   "archive": "EfYsData.dat",
+   "purpose": "Yoshi special and shield effect RNG",
+   "work_items": [
+    "specials",
+    "shield"
+   ]
+  }
+ ],
+ "items": [
+  {
+   "id": "startup",
+   "title": "Yoshi initialization and asset decoding",
+   "implementation": "implemented",
+   "evidence": "matched_cases",
+   "sources": [
+    {
+     "path": "src/melee/ft/kinds/ftYoshi/ftyoshi.c",
+     "symbol": "ftYs_Init_OnLoad"
+    },
+    {
+     "path": "src/melee/ft/kinds/ftYoshi/ftyoshi.c",
+     "symbol": "ftYs_Init_OnDeath"
+    }
+   ],
+   "conditions": [
+    "Yoshi costume0, P1, normal Target Test course",
+    "Three articles in ftData slots 0-2 (thrown egg, star, egg lay); slot 3 is the captured-opponent egg model and stays unread.",
+    "No Wait choice table; OnLoad's shield-egg material timing walks DObj indices of the omitted display list (ftyoshi.c host patch).",
+    "OnLoad's shield-egg helpers read the visibility lookup through S_UNK_YOSHI2 (host layout patched); the attribute block is read as floats through ftYs_DatAttrs too, so its untyped byte ranges convert as words."
+   ],
+   "dependencies": [
+    "assets",
+    "scheduler"
+   ],
+   "cases": [
+    "yoshi-yoshi14-10"
+   ],
+   "limits": [
+    "OnDeath on a death is unevidenced: the recording does not die."
+   ],
+   "next": "Record a run that dies to evidence OnDeath and the failure outcome."
+  },
+  {
+   "id": "movement",
+   "title": "Ground and air movement, attacks and aerials",
+   "implementation": "implemented",
+   "evidence": "matched_cases",
+   "sources": [
+    {
+     "path": "src/melee/ft/kinds/ftCommon/ftCo_JumpAerial.c",
+     "symbol": "ftCo_JumpAerial_Enter"
+    },
+    {
+     "path": "src/melee/ft/kinds/ftCommon/ftCo_AttackAir.c",
+     "symbol": "ftCo_AttackAir_EnterFromMsid"
+    }
+   ],
+   "conditions": [
+    "Wait, WalkSlow, Turn, Dash, Run, RunBrake, KneeBend, JumpF, JumpAerialF (the armored double jump), Fall, Squat, SquatWait, SquatRv, Landing, LandingFallSpecial, StopCeil, Attack11, AttackLw3, AttackAirN/F/B/Hi and LandingAirN/F/B are reached.",
+    "AttackAirN/F/B/Hi and their landings use type-0 FigaTrees (no JOBJ_CLASSICAL_SCALE on the animated joints), matched."
+   ],
+   "dependencies": [
+    "startup",
+    "course"
+   ],
+   "cases": [
+    "yoshi-yoshi14-10"
+   ],
+   "limits": [
+    "Jab follow-ups, the other tilts, smashes, dash attack, down aerial, grab, dodges and ledge options run natively (smoke) but are unevidenced."
+   ],
+   "next": "Record the other tilts, smashes, dash attack, down aerial, grab, spot dodge, rolls and ledge options."
+  },
+  {
+   "id": "shield",
+   "title": "Yoshi's egg shield",
+   "implementation": "implemented",
+   "evidence": "matched_cases",
+   "sources": [
+    {
+     "path": "src/melee/ft/kinds/ftYoshi/ftyoshiguard.c",
+     "symbol": "ftYs_Init_8012BECC"
+    }
+   ],
+   "conditions": [
+    "GuardOn, GuardHold and GuardOff (Yoshi's egg shield) are reached; the shield-egg crack frame is display-only."
+   ],
+   "dependencies": [
+    "movement"
+   ],
+   "cases": [
+    "yoshi-yoshi14-10"
+   ],
+   "limits": [
+    "Shield damage (GuardDamage), the reflect-timed GuardOn and shield break need a hit and are unreachable on a solo course."
+   ],
+   "next": "None beyond shield jump and shield drop variants."
+  },
+  {
+   "id": "specials",
+   "title": "Egg Lay, Egg Roll, Egg Throw and Yoshi Bomb",
+   "implementation": "implemented",
+   "evidence": "matched_cases",
+   "sources": [
+    {
+     "path": "src/melee/ft/kinds/ftYoshi/ftyoshispecialn.c",
+     "symbol": "ftYs_SpecialN_Enter"
+    },
+    {
+     "path": "src/melee/ft/kinds/ftYoshi/ftyoshispecials.c",
+     "symbol": "ftYs_SpecialS_Enter"
+    },
+    {
+     "path": "src/melee/ft/kinds/ftYoshi/ftyoshispecialhi.c",
+     "symbol": "ftYs_SpecialHi_Enter"
+    },
+    {
+     "path": "src/melee/ft/kinds/ftYoshi/ftyoshispeciallw.c",
+     "symbol": "ftYs_SpecialLw_Enter"
+    }
+   ],
+   "conditions": [
+    "Egg Throw in the air (SpecialAirHi) spawns the egg in Yoshi's hand and throws it with the stick-angle velocity (ftYs_SpecialS_8012DF8C), matched."
+   ],
+   "dependencies": [
+    "movement"
+   ],
+   "cases": [
+    "yoshi-yoshi14-10"
+   ],
+   "limits": [
+    "Egg Lay (tongue; a capture needs an opponent, an item swallow needs a held item in range), Egg Roll (ground and air, wall bounce, jump out) and Yoshi Bomb (ground and air, star spawn) run natively (smoke) but are unevidenced."
+   ],
+   "next": "Record Egg Roll on the ground and in the air (with a wall bounce), grounded Egg Throw with a charge, Yoshi Bomb on the ground and in the air, and a whiffed Egg Lay."
+  },
+  {
+   "id": "appeal",
+   "title": "Taunts (excluded)",
+   "implementation": "excluded",
+   "evidence": "unobserved",
+   "sources": [
+    {
+     "path": "src/melee/ft/kinds/ftCommon/ftCo_AppealS.c",
+     "symbol": "ftCo_800DEA28"
+    }
+   ],
+   "conditions": [
+    "Taunts are out of scope (native-plan.md#scope). The common taunt input check runs as original code; its entry is an explicit trap. Yoshi has no taunt unit of his own."
+   ],
+   "dependencies": [
+    "movement"
+   ],
+   "cases": [],
+   "limits": [
+    "A recording that taunts stops at the entry trap."
+   ],
+   "next": "None; taunts are excluded wholesale."
+  },
+  {
+   "id": "course",
+   "title": "Yoshi Target Test course through completion",
+   "implementation": "implemented",
+   "evidence": "matched_cases",
+   "sources": [
+    {
+     "path": "src/melee/gr/grtyoshi.c",
+     "symbol": "grTYs_StageData"
+    }
+   ],
+   "conditions": [
+    "All ten targets removed; completion at scene tick 971, displayed time 14.10."
+   ],
+   "dependencies": [
+    "movement",
+    "specials"
+   ],
+   "cases": [
+    "yoshi-yoshi14-10"
+   ],
+   "limits": [
+    "Course failure (fall death) runs natively (smoke ledge_attempt) but is not evidenced."
+   ],
+   "next": "Optionally record a fall-death failure on this course."
+  }
+ ]
+}

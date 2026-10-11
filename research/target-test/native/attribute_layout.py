@@ -49,6 +49,11 @@ def _type(ci, type_, offset, out, name, sub):
         _walk(ci, type_, offset, out, sub)
     elif kind == ci.TypeKind.CONSTANTARRAY:
         element = type_.get_array_element_type().get_canonical()
+        if element.get_size() == 1 and offset % 4 == 0 and type_.get_size() % 4 == 0:
+            # A whole-word byte array is the decomp's placeholder for fields it
+            # has not typed (`u8 pad_xEC[0x114 - 0xEC]`), and another view can
+            # read them as floats (ftYs_DatAttrs); they convert as words.
+            return
         for i in range(type_.get_array_size()):
             _type(ci, element, offset + i * element.get_size(), out, name, sub)
     elif type_.get_size() in (1, 2):

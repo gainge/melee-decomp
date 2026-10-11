@@ -42,12 +42,32 @@ When the aliasing spans units or structs (Bowser's Koopa Klaw reads `unk1.xC`
 as `specials.xC`; Whirling Fortress resets `mv.co.capturekoopa.xC` as
 `walk.middle_anim_frame`), make the header word-typed instead: redeclare the
 `UNK_T` and `bool` fields of every aliased struct as `s32` so each field keeps
-its GameCube offset (`ftKoopa/types.h`, `ftCommon/types.h` capturekoopa). The
+its GameCube offset (`ftKoopa/types.h`, `ftCommon/types.h` capturekoopa; Yoshi's
+guard variables, whose `UNK_T x1C` moved the resets of the common guard timers
+that `ftCo_Guard.c` and `ftCo_Catch.c` read). The
 build fails at `-Werror=pointer-to-int-cast` when original code casts such a
 `UNK_T` field to an integer, which is a reliable sign of this case.
 
-**Preflight flag:** "pointer inside a motion-variable union", "several
-motion-variable structs in one unit".
+**Preflight flag:** "pointer inside a motion-variable union" (including
+`UNK_T`), "several motion-variable structs in one unit".
+
+The same applies to any decomp struct that views GameCube data through other
+types:
+- **Attribute views.** A fighter can read its special-attribute block through
+  several structs (Yoshi's `ftYoshiAttributes`, which `LoadSpecialAttrs`
+  copies, and `ftYs_DatAttrs`, which the up special reads). An `UNK_T`
+  placeholder in any view moves every later field; give it the type another
+  view or accessor shows (`ftYoshi/types.h`). The converter's layout comes from
+  the copied struct, so a range it leaves as `u8 pad[...]` converts as words
+  (`attribute_layout._type`): a whole-word byte array is an untyped placeholder,
+  and the other view reads those words as floats. Yoshi's egg spawned at a
+  garbage position until both were fixed.
+- **Casts onto native typed tables.** `S_UNK_YOSHI2` reads a visibility lookup's
+  two `TempS` groups as four `s32`; on the host the first group's pointer moves
+  the second. Declare the pointer so the struct matches the host table.
+
+**Preflight flag:** "attribute view" lists every struct the fighter's units read
+`dat_attrs` or `ext_attr` through that is not word-typed on the host.
 
 ## 2. `_Bool` fields holding integer states
 
@@ -210,6 +230,15 @@ Layouts other fighters' data broke, now accepted generically:
   `article_generic.c` allocates the `ItemStateTable` extent.
 - Course animation NODE/BRANCH tracks (GrTFc.dat): they hide joints, and mpLib
   disables a hidden collision joint's lines, so they are gameplay.
+- Fighter archives over 256 KiB (PlYs.dat is 287 KiB; PlNs.dat, the largest,
+  356 KiB): `package.h` `NATIVE_FIGHTER_ARCHIVE_MAX` is 512 KiB.
+- FigaTrees of type 0 (Yoshi's aerials and their landings): bit 0 of the type
+  only selects `JOBJ_CLASSICAL_SCALE` for the animated joints
+  (`lbAnim_8001E6D8`), so those joints take `HSD_JObjMakeMatrix`'s
+  parent-scale path, original code.
+- Wait blink subroutines that wait just before returning (Yoshi).
+- An article whose state table names no animation (Yoshi's egg lay; every
+  anim id is -1): the generic converter reads no state descriptor.
 - Course damaging surfaces: a `StageData` `on_touch_line` callback
   (`grTFalco_80220ACC`) returning `yakumono_param` hit records, applied by
   `ftCo_800C0B20`. `course.c` decodes the records into typed storage.
@@ -233,6 +262,14 @@ it after a bounds check, and say why in a comment. The
 the dependency table in `native-plan.md` set the scope. If a "display" path
 writes gameplay state, gates timing or draws RNG, it is not display-only: keep
 the narrowest equivalent.
+
+Fighter code can walk a display structure the native omits. Yoshi's OnLoad and
+shield states time the shield egg's material animation by walking DObj indices
+of `fp->dobj_list`, which the typed costume leaves empty. A host patch in
+`whole_units.PATCHES` keeps the index bound and skips the material work. The
+patch applies to the functions extracted from `ftyoshi.c` too: an extraction
+from a unit that is not compiled whole carries that unit's patches
+(`build_tick.append`).
 
 ## 7. Family code compiled twice
 
@@ -273,6 +310,14 @@ BTT_NO_FMA_CONTRACTION=1 .venv/bin/python -B research/target-test/native/build_s
 
 Then check that the diff only adds entries or refreshes the digests you expect.
 A build that stops with "contraction evidence is stale" is asking for this.
+
+The contraction rule follows MWCC's arithmetic: a product of two constants
+(`2 * M_PI`) folds into one literal-pool constant and is no site, and a compound
+assignment fuses in its operands' common type (`float += double * x` is a double
+`fmadd` followed by a rounding store). The numeric audit counts an inlined
+helper's calls once per caller, but prunes `if (p)` branches on a parameter the
+caller passes as a literal, since MWCC drops them (Yoshi's wall-bounce helper
+calls `atan2f` once per side).
 
 A site in a `static inline` helper is verified in each caller it is inlined
 into. The original reads the helper's pointed-to fields at the caller's offsets
@@ -337,6 +382,13 @@ recording:
   another character (dr-mario20_20 replayed as Roy) or diverge wherever
   gameplay depends on RNG outcomes. `recording.py` rejects offset-sensitive
   clocks.
+- **Stale objects.** The native object cache records each object's included
+  headers. A host header override added after an object was cached shadows the
+  original header that object recorded, so the recorded inputs alone still
+  verify. The cache key includes every generated include tree
+  (`iteration_cache.compiler_cache`). A crash that comes and goes between cold
+  starts (ASLR changes a misread pointer's low bits) is a sign of a misread
+  layout.
 - **Rejected imports.** A rejected import leaves an output directory holding only
   `rejection.json`. Import into a fresh directory, and never delete under
   `local/` without asking the user (renaming your own fresh output is fine).

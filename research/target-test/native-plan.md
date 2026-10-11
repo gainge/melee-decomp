@@ -167,7 +167,7 @@ Commands: [recordings and capture](native/dtm-validation.md), [divergence loop](
 
 ## Current state
 
-As of 2026-10-10 (current floors are always in
+As of 2026-10-11 (current floors are always in
 [`ratchet-floors.json`](native/coverage/ratchet-floors.json)):
 
 | Recording | Fighter | Native parity | Next stop |
@@ -181,6 +181,7 @@ As of 2026-10-10 (current floors are always in
 | `luigi/luigi19_26.dtm` | Luigi | All 1281 ticks, through course completion | — |
 | `bowser/bowser15_33.dtm` | Bowser | All 1045 ticks, through course completion | — |
 | `peach/peach17_75.dtm` | Peach | All 1190 ticks, through course completion | — |
+| `yoshi/yoshi14_10.dtm` | Yoshi | All 971 ticks, through course completion | — |
 
 Foundation in place:
 
@@ -188,13 +189,13 @@ Foundation in place:
   per-tick facing, ground/air, percent, hitlag, jump and fast-fall fields),
   streaming first-divergence comparison and targeted diagnostics.
 - Shared fighter/course backend with kind dispatch through the original `ftdata.c`
-  tables; Pichu, Mario, Pikachu, Dr. Mario, Falco, Luigi, Bowser and Peach registered. Course
+  tables; Pichu, Mario, Pikachu, Dr. Mario, Falco, Luigi, Bowser, Peach and Yoshi registered. Course
   flippers and the general items Peach can pull convert from ItCo.dat's common item
   table with the generic article converter and run their whole item units.
 - Whole-unit compilation of the command interpreter, map and fighter collision,
   common fighter engine code, every common action unit in Pichu's motion table, the
   player, vector, collision-library, crowd, joint-helper and item-accessor units, and
-  the Pikachu/Pichu, Mario, Fox, Luigi, Bowser and Peach specials, with
+  the Pikachu/Pichu, Mario, Fox, Luigi, Bowser, Peach and Yoshi specials, with
   generic action-script, colour-script and effect decoding validated across all 33
   fighter archives. Every registered article converts generically from the original
   `Article` structs, with item scripts run by the whole `itanimlist.c` unit. Of the 83
@@ -343,6 +344,38 @@ preserve the bounded acceptance evidence of the foundation work.
    without a counter, Peach Bomber, grounded Peach Parasol, the float aerials other
    than forward, the three forward smashes, jab, tilts, dash attack, the other
    aerials, turnip drops and ground pickups, shield, grab, dodges, ledge, a death).
+   Yoshi has no family units either: registration, his guard and four special
+   units, three articles (thrown egg, star, egg lay) and the shield egg. His
+   opponent capture (`ftCo_CaptureYoshi`, `ftCo_YoshiEgg`) and the tongue's item
+   swallow (`ityoshitongue.c`, which only enemy items allow) stay traps: a solo
+   course reaches neither. The shared fixes were:
+   - assets: fighter archives up to 512 KiB (`NATIVE_FIGHTER_ARCHIVE_MAX`;
+     PlYs.dat is 287 KiB), type-0 FigaTrees (no `JOBJ_CLASSICAL_SCALE`, Yoshi's
+     aerials and landings), a Wait blink subroutine that waits before returning,
+     and an article whose state table names no animation (the egg lay);
+   - attribute blocks: a whole-word byte array is the decomp's placeholder for
+     untyped words and converts as words, since another view
+     (`ftYs_DatAttrs`) reads the same range as floats; host header patches give
+     `ftYs_DatAttrs` and the visibility-lookup view `S_UNK_YOSHI2` their
+     GameCube layout, and word-type Yoshi's guard variables, which alias the
+     common guard timers his shield states run (the recording's shield was too
+     short to show it; the smoke's shield grab reads them);
+   - the shield egg's material timing walks DObj indices of the omitted display
+     list; an extraction from a unit that is not compiled whole now carries the
+     unit's host patches, so it keeps the index bound and skips the material work;
+   - top-level data definitions extract like functions (`ftYs_Unk1_803B75C0`);
+   - contraction evidence: a constant product (`2 * M_PI`) folds instead of
+     fusing, a compound assignment fuses in its operands' common type
+     (`float += double * x` is a double `fmadd`), and the numeric audit prunes an
+     inlined helper's branches on a literal argument, as MWCC does;
+   - the object cache keys on generated include trees, so a new host header
+     override invalidates objects that included the original header.
+   The recording matches through course completion and reaches 28 states,
+   including Egg Throw in the air and the egg shield; record the unreached
+   moveset (Egg Roll on the ground and in the air with a wall bounce and a jump
+   out, grounded Egg Throw with a charge, Yoshi Bomb on the ground and in the
+   air, a whiffed Egg Lay, the other tilts, smashes, dash attack, down aerial,
+   grab, dodges, ledge, a death).
    Next: the remaining clone pairs (Link/Young Link, Captain Falcon/Ganondorf,
    Marth/Roy).
 4. **Bit-field union audit.** Find every union that pairs an integer with bit-field
