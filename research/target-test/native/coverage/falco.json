@@ -104,7 +104,8 @@
         }
       ],
       "conditions": [
-        "Aerial Blaster (SpecialAirNStart/Loop/End: blaster gun and laser items) and aerial Falco Phantasm (SpecialAirSStart/SpecialAirS: illusion item) are reached and matched; Fox's special units run their Ft_Kind_Falco branches."
+        "Aerial Blaster (SpecialAirNStart/Loop/End: blaster gun and laser items) and aerial Falco Phantasm (SpecialAirSStart/SpecialAirS: illusion item) are reached and matched; Fox's special units run their Ft_Kind_Falco branches.",
+        "The Blaster's damage callback (ftFx_Init_800E5588) and held-gun check (ftFx_Init_800E5534) are extracted from ftfox.c as original code."
       ],
       "dependencies": [
         "movement"
@@ -113,7 +114,8 @@
         "falco-falco14-40"
       ],
       "limits": [
-        "Grounded Blaster and Phantasm, Fire Bird (SpecialHi/SpecialAirHi, charge, bound) and the Reflector (SpecialLw/SpecialAirLw, hold, turn, hit) run natively (smoke) but are unevidenced; the Reflector has no projectile to reflect on this course."
+        "Grounded Blaster and Phantasm, Fire Bird (SpecialHi/SpecialAirHi, charge, floor bound) and the Reflector (SpecialLw/SpecialAirLw, hold, turn on the ground and in the air) run natively (smoke, including the Fox-family branches) but are unevidenced.",
+        "The Reflector's hit states need a projectile to reflect, and this course has none."
       ],
       "next": "Record grounded Blaster and Phantasm, Fire Bird on the ground and in the air (including a wall bound), and the Reflector with a turn."
     },

@@ -268,6 +268,12 @@ def asset_report(datfile, dataname):
         except ValueError as error:
             unwalkable[anim] = str(error)
     report['wait_unwalkable_scripts'] = unwalkable
+    # Each idle motion row's flag word: the kind in the low bits plus the
+    # bone-dynamics bits b3/b4 (ftCo_8009E7B4) that prepare_wait.py and
+    # skeleton.c carry; any other bit is a converter limit.
+    report['wait_motion_flags'] = {
+        anim: archive.read(motions + anim * 24 + 16, 'I')[0]
+        for anim in sorted({c[0] for c in report.get('wait_choices', [])[:-1]} | {2})}
     parts = archive.pointer(root + 8)
     model_num, vis = archive.read(parts, 'II')
     groups = []
@@ -304,6 +310,11 @@ def asset_report(datfile, dataname):
                       'scene_plco.c fighter_texture_indices)')
     if unwalkable:
         limits.append(f'Wait main scripts prepare_wait.wait_script_commands cannot walk: {unwalkable}')
+    odd_flags = {anim: hex(flags) for anim, flags in report['wait_motion_flags'].items()
+                 if anim != 2 and flags & ~0x1800003F}
+    if odd_flags:
+        limits.append(f'idle motion flag bits beyond the kind and b3/b4: {odd_flags} '
+                      '(prepare_wait.py, skeleton.c Wait motion attributes)')
     if archive.size > 0x80000:
         limits.append(f'{datfile} data is {archive.size} bytes (package.h NATIVE_FIGHTER_ARCHIVE_MAX 0x80000)')
     if 10 not in nulls:

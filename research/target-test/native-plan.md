@@ -185,6 +185,7 @@ As of 2026-10-11 (current floors are always in
 | `donkey-kong/donkey-kong11_08.dtm` | Donkey Kong | All 790 ticks, through course completion | — |
 | `captain-falcon/captain-falcon13_63.dtm` | Captain Falcon | All 943 ticks, through course completion | — |
 | `ganondorf/ganondorf6_15.dtm` | Ganondorf | All 494 ticks, through course completion | — |
+| `fox/fox11_18.dtm` | Fox | All 796 ticks, through course completion | — |
 
 Foundation in place:
 
@@ -192,13 +193,13 @@ Foundation in place:
   per-tick facing, ground/air, percent, hitlag, jump and fast-fall fields),
   streaming first-divergence comparison and targeted diagnostics.
 - Shared fighter/course backend with kind dispatch through the original `ftdata.c`
-  tables; Pichu, Mario, Pikachu, Dr. Mario, Falco, Luigi, Bowser, Peach, Yoshi, Donkey Kong, Captain Falcon and Ganondorf registered. Course
+  tables; Pichu, Mario, Pikachu, Dr. Mario, Fox, Falco, Luigi, Bowser, Peach, Yoshi, Donkey Kong, Captain Falcon and Ganondorf registered. Course
   flippers and the general items Peach can pull convert from ItCo.dat's common item
   table with the generic article converter and run their whole item units.
 - Whole-unit compilation of the command interpreter, map and fighter collision,
   common fighter engine code, every common action unit in Pichu's motion table, the
   player, vector, collision-library, crowd, joint-helper and item-accessor units, and
-  the Pikachu/Pichu, Mario, Fox, Luigi, Bowser, Peach, Yoshi, Donkey Kong and Captain Falcon/Ganondorf specials, with
+  the Pikachu/Pichu, Mario, Fox/Falco, Luigi, Bowser, Peach, Yoshi, Donkey Kong and Captain Falcon/Ganondorf specials, with
   generic action-script, colour-script and effect decoding validated across all 33
   fighter archives. Every registered article converts generically from the original
   `Article` structs, with item scripts run by the whole `itanimlist.c` unit. Of the 83
@@ -276,7 +277,7 @@ preserve the bounded acceptance evidence of the foundation work.
    longer than 8, unused motion rows, and whole-unit compilation of the damage
    path. Its recording reaches 36 states; record the unreached moveset (tilts,
    smashes, forward/up/down aerials, grounded Blaster and Phantasm, Fire Bird,
-   Reflector, grab, ledge). Fox is now mostly registration.
+   Reflector, grab, ledge).
    Luigi has no family units, so his own surface was registration, his four special
    units and the fireball item; his whole-table port list equals Mario's. His
    course was the first with moving targets and flippers, and its map objects 1
@@ -448,6 +449,22 @@ preserve the bounded acceptance evidence of the foundation work.
    in the air with a ledge grab; Wizard's Foot in the air, landing and ending in
    the air; dash, run, the rest of the jab, tilts, smashes, dash attack, the
    other aerials, shield, grab, dodges, air dodge, ledge, a death).
+   Fox shares every special and item unit with Falco, so his port was
+   registration. His own unit is extracted for its kind hooks and for the
+   Blaster's held-gun check and damage callback (`ftFx_Init_800E5534`,
+   `ftFx_Init_800E5588`), which Falco's Blaster calls too; Falco now runs them
+   as original code instead of a trap. His second idle's motion row sets
+   bone-dynamics bit b3 (no dynamics for the motion, `ftCo_8009E7B4`), which
+   the Wait package and the initial Fall check carry beside Peach's b4. The
+   recording matches through course completion and reaches 28 states,
+   including the aerial Blaster, Fox Illusion run off an edge, the aerial
+   Reflector with a turn and a jump cancel, and a wall jump; record the
+   unreached moveset (grounded Blaster, aerial Fox Illusion, Fire Fox on the
+   ground and in the air with a landing and a floor bound, the grounded
+   Reflector with a turn, run, the rest of the jab, tilts, smashes, dash attack,
+   neutral, forward and back aerials, shield, grab, dodges, ledge, a damaging
+   surface, a death). The Reflector's hit states need a projectile, which no
+   solo course supplies.
    Next: the remaining clone pairs (Link/Young Link, Marth/Roy).
 4. **Bit-field union audit.** Find every union that pairs an integer with bit-field
    views where the integer comes from source constants, archive data or another

@@ -132,6 +132,7 @@ for the fighters registered so far. Examples:
 - The initial-Fall check required the row's flags to be the loop bit and kind,
   with zero blend frames; Peach's Fall row also sets b4 (per-motion dynamics)
   and blends over 10 frames, so the motion binds to the animation skeleton.
+  The check accepts both bone-dynamics bits `ftCo_8009E7B4` reads, b4 and b3.
 - The idle selector accepted only Wait and its idle ids 2..4. Wait, SquatWait
   and other looping states call it, and while an item is held it repeats the
   current submotion (the item-holding Wait or SquatWait).
@@ -183,7 +184,9 @@ Layouts other fighters' data broke, now accepted generically:
   leaves the hit pointer unread (Peach's points at data anyway).
 - Four idle motions (Peach; ids 2..5): `prepare_wait.py` and `skeleton.c`
   accept consecutive ids from Wait1 up to `WAIT_CHOICE_ROWS_MAX` rows, rows
-  with flag b4, and any Wait1 blend bytes (Peach's are 30 frames, slot 44).
+  with flag b4 or b3 (b3 turns bone dynamics off for the motion, Fox's Wait2),
+  and any Wait1 blend bytes (Peach's are 30 frames, slot 44). The preflight
+  reports any other idle flag bit.
 - Up to 11 visibility models (`ftParts_8007487C`'s bound; Peach has 7).
 - Costume string tables naming their strings `str_Pl*` (Peach) instead of with
   the fighter prefix; `build_skeleton.py` copies the strings the table names.
@@ -331,6 +334,11 @@ member's registration. The build deduplicates them:
 - `whole_units.UNITS`, `build_tick` builders and extractions, and
   `build_skeleton` fighter functions through `dict.fromkeys`;
 - `build_projectile` by item source.
+
+A helper in one member's main unit that the shared family code calls (Fox's
+Blaster callbacks in `ftfox.c`) is an extraction in every member's
+registration; the other member's build would otherwise link it as a trap
+(Falco's Blaster damage callback was one).
 
 If you add a new aggregation point, deduplicate it the same way. Never drop a
 unit from one member to avoid the duplicate: that couples the member to the other

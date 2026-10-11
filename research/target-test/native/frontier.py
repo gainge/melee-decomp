@@ -35,6 +35,7 @@ CASES = {
     'mario': (LOCAL/'phase5/mario12-50-v5-case/case.json',),
     'pikachu': (LOCAL/'phase5/pikachu18-67-v5-case/case.json',),
     'dr-mario': (LOCAL/'phase5/dr-mario20-23-v5-case/case.json',),
+    'fox': (LOCAL/'phase5/fox11-18-v5-case/case.json',),
     'falco': (LOCAL/'phase5/falco14-40-v5-case/case.json',),
     'luigi': (LOCAL/'phase5/luigi19-26-v5-case/case.json',),
     'bowser': (LOCAL/'phase5/bowser15-33-v5-case/case.json',),

@@ -832,9 +832,10 @@ int main(int argc, char** argv)
                 unsigned flags = read_u32(&p, extension_end);
                 unsigned blend = read_u32(&p, extension_end);
                 unsigned length = read_u32(&p, extension_end);
-                /* Low bits are the kind; b4 (guest bit 27) is per-motion
-                 * bone dynamics (Peach's idles). */
-                if ((flags & ~0x08000000u) != native_setup.fighter || blend >> 16 || length < 20 ||
+                /* Low bits are the kind; b3 and b4 (guest bits 28 and 27)
+                 * select the motion's bone dynamics in ftCo_8009E7B4: b4
+                 * per-motion trees (Peach's idles), b3 none (Fox's Wait2). */
+                if ((flags & ~0x18000000u) != native_setup.fighter || blend >> 16 || length < 20 ||
                     (size_t) (extension_end - p) < length)
                     native_fail("unsupported Wait motion attributes");
                 wait_trees[id] = decode_motion(p, p + length, NULL);

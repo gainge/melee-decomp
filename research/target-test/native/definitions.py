@@ -42,6 +42,9 @@ FIGHTERS = {
     'dr-mario': FighterDefinition('dr-mario', 22, 21, 'Dr', 'Drmario', ('Nr',),
         'src/melee/ft/kinds/ftDrMario/ftdrmario.c', 'ftDr_Init_MotionStateTable',
         ('megavitamin', 'sheet')),
+    'fox': FighterDefinition('fox', 2, 1, 'Fx', 'Fox', ('Nr',),
+        'src/melee/ft/kinds/ftFox/ftfox.c', 'ftFx_Init_MotionStateTable',
+        ('laser', 'blaster', 'illusion')),
     'falco': FighterDefinition('falco', 20, 22, 'Fc', 'Falco', ('Nr',),
         'src/melee/ft/kinds/ftFalco/ftfalco.c', 'ftFc_Init_MotionStateTable',
         ('laser', 'blaster', 'phantasm')),
@@ -115,6 +118,9 @@ class FighterRuntime:
     article_slots: int
     articles: tuple[ArticleDefinition, ...]
 
+
+# ftfox.c functions Fox's Blaster (ftfoxspecialn.c) calls for both Fox and Falco.
+FOX_BLASTER_HOOKS = ('ftFx_Init_800E5534', 'ftFx_Init_800E5588')
 
 FIGHTER_RUNTIME = {
     'pichu': FighterRuntime(
@@ -195,6 +201,28 @@ FIGHTER_RUNTIME = {
                            'generic', 'native_generic_spawn', 'native_generic_animation', 'full'),
          ArticleDefinition('sheet', 3, 'It_Kind_DrMario_Sheet', 'src/melee/it/kinds/itmariocape.c', 'Dr Mario cape',
                            'generic', 'native_generic_spawn', 'native_generic_animation', 'full'))),
+    'fox': FighterRuntime(
+        ('melee/ft/kinds/ftFox/ftfox.h', 'melee/ft/kinds/ftFox/types.h'),
+        # His specials. The Arwing taunt (ftfoxappeals.c) is out of scope
+        # (native-plan.md#scope); build_skeleton.TAUNT_INPUTS keeps its input check.
+        tuple(f'src/melee/ft/kinds/ftFox/ftfoxspecial{name}.c' for name in ('n', 's', 'hi', 'lw')),
+        # ftfox.c's motion table, OnLoad, OnDeath and attribute callbacks are
+        # extracted by the shared fighter build; these are its other kind hooks
+        # and the Blaster helpers.
+        (('src/melee/ft/kinds/ftFox/ftfox.c',
+          ('ftFx_Init_OnItemPickup', 'ftFx_Init_OnItemInvisible', 'ftFx_Init_OnItemVisible',
+           'ftFx_Init_OnItemDrop', 'ftFx_Init_OnKnockbackEnter', 'ftFx_Init_OnKnockbackExit',
+           *FOX_BLASTER_HOOKS)),),
+        (), 'EfFxData.dat', 'BTTFXFX1', 3, 'effFoxDataTable', True, (), (), 4,
+        # The laser and blaster kinds come from the special attributes
+        # (ftFx_Init_OnLoad's x1C and x20).
+        (ArticleDefinition('laser', 0, 'It_Kind_Fox_Laser', 'src/melee/it/kinds/itfoxlaser.c', 'Fox laser',
+                           'generic', 'native_generic_spawn', 'native_generic_animation', 'full'),
+         ArticleDefinition('blaster', 1, 'It_Kind_Fox_Blaster', 'src/melee/it/kinds/itfoxblaster.c', 'Fox blaster',
+                           'generic', 'native_generic_spawn', 'native_generic_animation', 'full'),
+         ArticleDefinition('illusion', 2, 'It_Kind_Fox_Illusion', 'src/melee/it/kinds/itfoxillusion.c',
+                           'Fox illusion',
+                           'generic', 'native_generic_spawn', 'native_generic_animation', 'full'))),
     'falco': FighterRuntime(
         ('melee/ft/kinds/ftFox/ftfox.h', 'melee/ft/kinds/ftFox/types.h',
          'melee/ft/kinds/ftFalco/ftfalco.h'),
@@ -205,7 +233,9 @@ FIGHTER_RUNTIME = {
         # extracted by the shared fighter build; these are its other kind hooks.
         (('src/melee/ft/kinds/ftFalco/ftfalco.c',
           ('ftFc_Init_OnItemPickup', 'ftFc_Init_OnItemInvisible', 'ftFc_Init_OnItemVisible',
-           'ftFc_Init_OnItemDrop', 'ftFc_Init_OnKnockbackEnter', 'ftFc_Init_OnKnockbackExit')),),
+           'ftFc_Init_OnItemDrop', 'ftFc_Init_OnKnockbackEnter', 'ftFc_Init_OnKnockbackExit')),
+         # The Blaster's held-gun check and the damage callback it installs.
+         ('src/melee/ft/kinds/ftFox/ftfox.c', FOX_BLASTER_HOOKS)),
         (('src/melee/ft/kinds/ftFox/ftfox.c',
           ('ftFx_Init_OnLoadForFalco', 'ftFx_Init_LoadSpecialAttrs')),),
         # Fox and Falco share the Fox effect bank (efAsync_DatEntries).
@@ -366,6 +396,8 @@ COURSES = {
         'src/melee/gr/grtpikachu.c', 'grTPk_StageData'),
     'dr-mario-targets': CourseDefinition('dr-mario-targets', 44, 37, 'GrTDr.dat',
         'src/melee/gr/grtdrmario.c', 'grTDr_StageData'),
+    'fox-targets': CourseDefinition('fox-targets', 46, 39, 'GrTFx.dat',
+        'src/melee/gr/grtfox.c', 'grTFx_StageData'),
     'falco-targets': CourseDefinition('falco-targets', 45, 38, 'GrTFc.dat',
         'src/melee/gr/grtfalco.c', 'grTFc_StageData'),
     'luigi-targets': CourseDefinition('luigi-targets', 51, 44, 'GrTLg.dat',
@@ -404,7 +436,6 @@ class CaptureSetup:
 # Values come from the fighter-eager-port preflight. Ice Climbers' selection is
 # the solo-Popo rewrite of CSS icon 0x0E (gm_801B6428, gmmultiman.c).
 CAPTURE_ONLY = {
-    'fox': CaptureSetup(2, 1, 46, 39, 'GrTFx.dat'),
     'game-and-watch': CaptureSetup(3, 24, 63, 56, 'GrTGw.dat'),
     'ice-climbers': CaptureSetup(32, 10, 47, 40, 'GrTIc.dat'),
     'jigglypuff': CaptureSetup(15, 15, 58, 51, 'GrTPr.dat'),

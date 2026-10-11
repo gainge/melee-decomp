@@ -167,6 +167,21 @@ CAPTAIN_FAMILY_BRANCHES = {
 }
 for _member in ('captain-falcon', 'ganondorf'):
     FIGHTER_BRANCHES[_member] = {**CAPTAIN_FAMILY_BRANCHES, **FIGHTER_BRANCHES[_member]}
+# Fox's special code serves Fox and Falco, each with its own attributes.
+FOX_FAMILY_BRANCHES = {
+    # Holding B keeps the Reflector up; a flick behind turns it (SpecialLwTurn,
+    # SpecialAirLwTurn via ftCo_800C97A8).
+    'reflector_turn': press(F, B, ax(0, -1.)) + [R(F + 2, B), R(F + 20, B, 0, ax(-1.)), R(F + 22, B),
+                                                  R(F + 50, 0)],
+    'reflector_air_turn': jump_then(F, press(F + 8, B, ax(0, -1.)) + [R(F + 10, B), R(F + 20, B, 0, ax(-1.)),
+                                                                      R(F + 22, B), R(F + 40, 0)]),
+    # Fire Fox launched down into the floor bounds off it (SpecialHiBound:
+    # ftFox_SpecialHi_IsBound and the floor angle in ftFx_SpecialAirHi_Coll).
+    'fire_fox_down_bound': jump_then(F, press(F + 12, B, ax(0, 1.)) + [R(F + 16, 0, 0, ax(0, -1.)),
+                                                                       R(F + 100, 0)]),
+}
+for _member in ('fox', 'falco'):
+    FIGHTER_BRANCHES[_member] = {**FOX_FAMILY_BRANCHES, **FIGHTER_BRANCHES.get(_member, {})}
 
 
 def branches(fighter):

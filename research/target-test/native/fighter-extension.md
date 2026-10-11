@@ -7,9 +7,9 @@ bulk, then let full-reference comparison find what is wrong
 the [native README](README.md); the iteration commands are in the
 [divergence loop](divergence-loop.md).
 
-Registered today: Pichu, Mario, Pikachu, Dr. Mario, Falco, Luigi, Bowser, Peach, Yoshi, Donkey Kong, Captain Falcon and Ganondorf, each on its own Target
+Registered today: Pichu, Mario, Pikachu, Dr. Mario, Fox, Falco, Luigi, Bowser, Peach, Yoshi, Donkey Kong, Captain Falcon and Ganondorf, each on its own Target
 Test course, costume 0, controller port 0. Family members (Pikachu and Pichu, Mario
-and Dr. Mario, Falco with Fox's units, Ganondorf with Captain Falcon's) list their
+and Dr. Mario, Fox and Falco, Ganondorf with Captain Falcon's) list their
 shared units, extractions, builders and article item units in each registration;
 the build compiles or extracts each once.
 
@@ -148,6 +148,11 @@ binds its targets under another map object; one of his visibility variants
 names 67 DObjs. Size each bound from the registered data or the original
 allocation (the 124-slot DObj list), and take an uncounted archive array's
 length from its relocations.
+A family member's helper that lives in the other member's main unit (Fox's
+Blaster callbacks in `ftfox.c`, which Falco's Blaster calls) is listed as an
+extraction by every member; otherwise it links as a trap for the one whose main
+unit is not extracted. Motion-row flag words carry bone-dynamics bits beside
+the kind: b4 (per-motion trees, Peach's idles) and b3 (none, Fox's Wait2).
 
 ## 4. Close the fighter
 

@@ -218,12 +218,13 @@ def convert_wait(root, fighter='pichu', *, integrated_stage=False):
         record = motion_table + anim_id * 24
         flags, = character.read(record + 16, 'I')
         blend = character.span(blend_table + anim_id * 2, 2)
-        # The row's low bits are the kind; flag b4 (guest bit 27) selects
-        # per-motion bone dynamics (Peach's idles), applied from the
-        # scene's motion rows like every other motion.
+        # The row's low bits are the kind; flags b3 and b4 (guest bits 28
+        # and 27) select the motion's bone dynamics (ftCo_8009E7B4: b4
+        # per-motion trees for Peach's idles, b3 none for Fox's Wait2),
+        # applied from the scene's motion rows like every other motion.
         if (details['nodes'] != metadata['joint_count'] or
                 details['tree_type'] != 1 or details['tree_flags'] != 0 or
-                flags & ~0x08000000 != definition.kind):
+                flags & ~0x18000000 != definition.kind):
             raise ValueError('unsupported fighter Wait motion metadata')
         extra += struct.pack('<4I', anim_id, flags, int.from_bytes(blend, 'little'), len(motion))
         extra += motion

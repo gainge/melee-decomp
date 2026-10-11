@@ -949,14 +949,14 @@ void __wrap_ftCo_8009E7B4(Fighter* fp, u8 (*blend)[2])
         native_scene_original_ftCo_8009E7B4(fp,blend);return;
     }
     /* The source row holds GameCube-numbered flags: the loop bit and kind,
-     * plus b4 where the fighter has per-motion dynamics (Peach). Convert them
+     * plus the bone-dynamics bits b3/b4 where a fighter sets them. Convert them
      * to the host compiler's Fighter bitfields. */
     u32 fall_flags = (u32) fighter_motion_rows[ftCo_SM_Fall].x10_animCurrFlags;
     if (!fp || fp->kind != native_setup.fighter || fp->ft_data != &fighter_data ||
         fighter_initial_Fall_requests != 1 || fighter_initial_Fall_dynamics ||
         fp->anim_id != ftCo_SM_Fall || fp->motion_id != ftCo_MS_Fall ||
         (u32) fp->x594.x594_s32 != fall_flags ||
-        (fall_flags & ~0x08000000u) != (0x40000000u|native_setup.fighter) ||
+        (fall_flags & ~0x18000000u) != (0x40000000u|native_setup.fighter) ||
         blend != &fp->x28[ftCo_SM_Fall] || fp->x2227_b6)
         native_fail("unsupported fighter initial Fall flags or dynamics branch");
     set_host_motion_flags(fp, fall_flags);

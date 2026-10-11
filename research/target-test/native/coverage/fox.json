@@ -1,0 +1,237 @@
+{
+ "schema": "btt.coverage.v1",
+ "setup": {
+  "fighter": "fox",
+  "course": "fox-target-test",
+  "costume": 0,
+  "origins": [
+   "fox-fox11-18-cold-origin-v2"
+  ],
+  "scope": "One full course clear (fox11_18, 796 scene ticks, 11.18) matched through completion; the rest of the moveset runs natively (fighter-eager-port smoke.py) but has no Dolphin evidence."
+ },
+ "items": [
+  {
+   "id": "startup",
+   "title": "Fox initialization and asset decoding",
+   "implementation": "implemented",
+   "evidence": "matched_cases",
+   "sources": [
+    {
+     "path": "src/melee/ft/kinds/ftFox/ftfox.c",
+     "symbol": "ftFx_Init_OnLoad"
+    },
+    {
+     "path": "src/melee/ft/kinds/ftFox/ftfox.c",
+     "symbol": "ftFx_Init_LoadSpecialAttrs"
+    }
+   ],
+   "conditions": [
+    "Fox costume0, P1, normal Target Test course",
+    "Articles in ftData slots 0 (laser, kind from special attribute x1C), 1 (blaster, x20) and 2 (illusion); slot 3 is null.",
+    "Wait2's motion row sets flag b3 (no bone dynamics in ftCo_8009E7B4); the Wait package carries it like Peach's b4."
+   ],
+   "dependencies": [
+    "assets",
+    "scheduler"
+   ],
+   "cases": [
+    "fox-fox11-18"
+   ],
+   "limits": [
+    "OnDeath (blaster reference reset) runs natively but is unevidenced: the recording does not die."
+   ],
+   "next": "Record a run that ends in a death."
+  },
+  {
+   "id": "movement",
+   "title": "Ground and air movement, jumps, attacks and aerials",
+   "implementation": "implemented",
+   "evidence": "matched_cases",
+   "sources": [
+    {
+     "path": "src/melee/ft/kinds/ftCommon/ftCo_AttackAir.c",
+     "symbol": "ftCo_AttackAir_EnterFromMsid"
+    },
+    {
+     "path": "src/melee/ft/ftwalljump.c",
+     "symbol": "ftWallJump_8008169C"
+    }
+   ],
+   "conditions": [
+    "Wait, WalkSlow, WalkMiddle, Turn, Dash, KneeBend, JumpF, JumpAerialF/B, Fall, Squat, Pass, Landing, LandingFallSpecial, Attack11, AttackAirHi/Lw, EscapeAir and PassiveWallJump (Fox can wall jump) are reached and matched."
+   ],
+   "dependencies": [
+    "startup",
+    "course"
+   ],
+   "cases": [
+    "fox-fox11-18"
+   ],
+   "limits": [
+    "Run, the rest of the jab, tilts, smashes (with charge), dash attack, AttackAirN/F/B and their landings, shield, grab, dodges and ledge states run natively (smoke) or are unreached, and are unevidenced."
+   ],
+   "next": "Record dash and run, the full jab, tilts, smash attacks with charge, the remaining aerials with landings, shield, grab, dodges and ledge cases."
+  },
+  {
+   "id": "specials",
+   "title": "Blaster, Fox Illusion, Fire Fox and Reflector",
+   "implementation": "implemented",
+   "evidence": "matched_cases",
+   "sources": [
+    {
+     "path": "src/melee/ft/kinds/ftFox/ftfoxspecialn.c",
+     "symbol": "ftFx_SpecialN_Enter"
+    },
+    {
+     "path": "src/melee/ft/kinds/ftFox/ftfoxspecials.c",
+     "symbol": "ftFx_SpecialSStart_Enter"
+    },
+    {
+     "path": "src/melee/ft/kinds/ftFox/ftfoxspecialhi.c",
+     "symbol": "ftFx_SpecialHi_Enter"
+    },
+    {
+     "path": "src/melee/ft/kinds/ftFox/ftfoxspeciallw.c",
+     "symbol": "ftFx_SpecialLw_Enter"
+    },
+    {
+     "path": "src/melee/ft/kinds/ftFox/ftfox.c",
+     "symbol": "ftFx_Init_800E5588"
+    },
+    {
+     "path": "src/melee/it/kinds/itfoxlaser.c",
+     "symbol": "itFoxLaser_Logic94_Reflected"
+    },
+    {
+     "path": "src/melee/it/kinds/itfoxblaster.c",
+     "symbol": "it_802AE8A8"
+    },
+    {
+     "path": "src/melee/it/kinds/itfoxillusion.c",
+     "symbol": "it_8029CFF0"
+    }
+   ],
+   "conditions": [
+    "Aerial Blaster (SpecialAirNStart/Loop: blaster gun and laser items) twice, grounded Fox Illusion into the air (SpecialSStart, SpecialS, SpecialAirS, SpecialAirSEnd: illusion item) and the aerial Reflector three times (SpecialAirLwStart/Loop, once turned with SpecialAirLwTurn) cancelled by a double jump are reached and matched.",
+    "The Blaster's damage callback (ftFx_Init_800E5588) and held-gun check (ftFx_Init_800E5534) are original code for Fox and Falco."
+   ],
+   "dependencies": [
+    "movement"
+   ],
+   "cases": [
+    "fox-fox11-18"
+   ],
+   "limits": [
+    "Grounded Blaster, the Blaster's end (SpecialAirNEnd), the grounded Reflector, aerial Fox Illusion and Fire Fox (hold, launch, landing, fall, bound) run natively (smoke) but are unevidenced.",
+    "The Reflector's hit states (SpecialLwHit, SpecialAirLwHit) need a projectile to reflect, and this course has none."
+   ],
+   "next": "Record the grounded Blaster, aerial Fox Illusion, Fire Fox on the ground and in the air (including a wall bound and a landing) and the grounded Reflector with a turn."
+  },
+  {
+   "id": "appeal",
+   "title": "Taunts (excluded)",
+   "implementation": "excluded",
+   "evidence": "unobserved",
+   "sources": [
+    {
+     "path": "src/melee/ft/kinds/ftFox/ftfoxappeals.c",
+     "symbol": "ftFx_AppealS_CheckInput"
+    },
+    {
+     "path": "src/melee/ft/kinds/ftCommon/ftCo_AppealS.c",
+     "symbol": "ftCo_800DEA28"
+    }
+   ],
+   "conditions": [
+    "Taunts are out of scope (native-plan.md#scope). The common and Arwing taunt input checks run as original code; their entries (ftCo_800DEA28, ftFx_AppealS_Enter) are explicit traps. grCorneria_801E2CE8 makes the Arwing taunt unreachable off Corneria/Venom regardless."
+   ],
+   "dependencies": [
+    "movement"
+   ],
+   "cases": [],
+   "limits": [
+    "A recording that taunts stops at the entry trap."
+   ],
+   "next": "None; taunts are excluded wholesale."
+  },
+  {
+   "id": "course",
+   "title": "Fox Target Test course through completion",
+   "implementation": "implemented",
+   "evidence": "matched_cases",
+   "sources": [
+    {
+     "path": "src/melee/gr/grtfox.c",
+     "symbol": "grTFx_StageData"
+    },
+    {
+     "path": "src/melee/gr/grtfox.c",
+     "symbol": "grTFox_80220E5C"
+    }
+   ],
+   "conditions": [
+    "All ten targets removed; completion at scene tick 796, displayed time 11.18.",
+    "A wall jump (PassiveWallJump) and a platform drop-through (Pass) are reached and matched."
+   ],
+   "dependencies": [
+    "movement",
+    "specials"
+   ],
+   "cases": [
+    "fox-fox11-18"
+   ],
+   "limits": [
+    "The course's damaging surfaces (grTFox_80220E5C records) and course failure (fall death) run natively but are unevidenced: the recording never touches a hazard or dies."
+   ],
+   "next": "Optionally record a damaging-surface hit and a fall-death failure on this course."
+  }
+ ],
+ "asset_dependencies": [
+  {
+   "archive": "PlFx.dat",
+   "purpose": "fighter attributes, scripts, articles",
+   "work_items": [
+    "startup",
+    "specials"
+   ]
+  },
+  {
+   "archive": "PlFxNr.dat",
+   "purpose": "gameplay skeleton",
+   "work_items": [
+    "startup"
+   ]
+  },
+  {
+   "archive": "PlFxAJ.dat",
+   "purpose": "motion archive",
+   "work_items": [
+    "startup",
+    "movement",
+    "specials"
+   ]
+  },
+  {
+   "archive": "GrTFx.dat",
+   "purpose": "course geometry, behavior and damaging surfaces",
+   "work_items": [
+    "course"
+   ]
+  },
+  {
+   "archive": "EfCoData.dat",
+   "purpose": "common movement/hit/target-break particle RNG",
+   "work_items": [
+    "movement",
+    "specials"
+   ]
+  },
+  {
+   "archive": "EfFxData.dat",
+   "purpose": "Fox-family special effect RNG",
+   "work_items": [
+    "specials"
+   ]
+  }
+ ]
+}
