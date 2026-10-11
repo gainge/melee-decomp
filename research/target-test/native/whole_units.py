@@ -71,6 +71,12 @@ UNITS = [
     'src/melee/ft/kinds/ftCommon/ftCo_FlyReflect.c',
     'src/melee/ft/kinds/ftCommon/ftCo_Furafura.c',
     'src/melee/ft/kinds/ftCommon/ftCo_ItemThrow.c',
+    # Parasol states: Peach's up special opens her parasol into them
+    # (ftPe_MS_ItemParasolOpen/Fall run these callbacks).
+    'src/melee/ft/kinds/ftCommon/ftCo_ItemParasolDamageFall.c',
+    'src/melee/ft/kinds/ftCommon/ftCo_ItemParasolFall.c',
+    'src/melee/ft/kinds/ftCommon/ftCo_ItemParasolFallSpecial.c',
+    'src/melee/ft/kinds/ftCommon/ftCo_ItemParasolOpen.c',
     'src/melee/ft/kinds/ftCommon/ftCo_JumpAerialF1.c',
     'src/melee/ft/kinds/ftCommon/ftCo_Landing.c',
     'src/melee/ft/kinds/ftCommon/ftCo_MissFoot.c',
@@ -138,6 +144,9 @@ UNITS = [
     'src/melee/lb/lb_00B0.c',
     # Item accessors shared by the supported articles (Mario's cape).
     'src/melee/it/it_26B1.c',
+    # Item terrain collision: thrown, dropped and bouncing articles (Peach's
+    # turnips) and Pichu's Thunder.
+    'src/melee/it/itgroundcoll.c',
     # Item script interpreter; generic articles run their decoded scripts here.
     'src/melee/it/itanimlist.c',
     # Registered fighters' own units (definitions.FIGHTER_RUNTIME); family
@@ -151,6 +160,13 @@ UNITS = [
 
 # Generated units linked only into the scene executable, with the item runtime.
 SCENE_ONLY = {'whole_itanimlist.c'}
+
+# MWCC's bool is MSL's int (src/MSL/stdbool.h). Item terrain collision ORs the
+# floor result with wall (4, 8) and ceiling (2) bits in bool locals and returns,
+# and callers test the bits (`& 0xE` bounces, `& 1` lands); a host _Bool would
+# collapse a wall hit to 1, a landing.
+_MASK_BOOL = 'MWCC bool is an int: the terrain collision mask (floor 1, ceiling 2, walls 4/8) must survive'
+
 
 # Raw guest-byte views of an item script cell (itanimlist.c).
 _ITEM_CELL = ('decoded item cells keep the guest word in their high half (command_native.c); '
@@ -422,6 +438,17 @@ PATCHES = {
          'fmaf(pika_attr->specialairn_spawn_offset.y, fp->x34_scale.y, fp->cur_pos.y)',
          'original DOL computes the spawn offset with fmadds'),
     ],
+    'src/melee/ft/kinds/ftPeach/ftpeachspeciallw.c': [
+        ('            randi_max += a->speciallw_item_table[idx + 1].randi_max;',
+         '            if (idx + 1 < a->speciallw_item_table_count)\n'
+         '                randi_max += a->speciallw_item_table[idx + 1].randi_max;',
+         'pickVeg reads one entry past the table after its last comparison; the value is '
+         'dead (randi is below the sum, so the last entry always matches), and the host '
+         'bounds the read'),
+    ],
+    'src/melee/it/kinds/itpeachturnip.c': [
+        ('    bool chk;\n', '    s32 chk;\n', _MASK_BOOL),
+    ],
     'src/melee/ft/ftcoll.c': [
         ('ftColl_8007B7FC(fp, (int) it_80272818(item));',
          'ftColl_8007B7FC(fp, (int) (intptr_t) it_80272818(item));',
@@ -513,7 +540,23 @@ def _omit_bonus_statistics(text):
     # RNG readers.
     begin = text.index('    if (ev.x0.x2073 != 0 && ev.x0.x2073 < 0x64) {')
     end = text.index('    fp->x2074.x10.x0.x2084_b7 = 1;', begin)
-    return text[:begin] + '    /* Output-only bonus table updates omitted. */\n' + text[end:]
+    text = text[:begin] + '    /* Output-only bonus table updates omitted. */\n' + text[end:]
+    # pl_80037C60 counts the entered motion's attack id in the action stats,
+    # read only by results bonuses and Fox's excluded Arwing taunt. Motion flags
+    # double as the attack word (ft_800895E0), so Turn's low byte 0x64 indexes
+    # by_attack_hi[100], past its 65 entries into the following counters.
+    from sdk_math import definition
+    body, _ = definition(text, 'pl_80037C60')
+    head = body[:body.index('{') + 1]
+    return text.replace(body, head + '\n    (void) fgp;\n    (void) prev2070_int;\n'
+                        '    /* Output-only attack statistics omitted. */\n}', 1)
+
+
+def _int_bools(text):
+    count = len(re.findall(r'\bbool\b', text))
+    if not count:
+        raise ValueError('itgroundcoll.c bool declarations changed')
+    return re.sub(r'\bbool\b', 's32', text)
 
 
 def _capsule_fma(text):
@@ -525,6 +568,8 @@ def _capsule_fma(text):
 TRANSFORMS = {
     'src/melee/lb/lbcollision.c': _capsule_fma,
     'src/melee/pl/pltrick.c': _omit_bonus_statistics,
+    # _MASK_BOOL: every bool in the unit carries or returns the mask.
+    'src/melee/it/itgroundcoll.c': _int_bools,
 }
 
 # (source, function): reason. Helper definitions that were patched and whose

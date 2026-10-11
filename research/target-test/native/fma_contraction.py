@@ -19,11 +19,13 @@ src/ stays untouched: the build compiles a contracted `.i` copy instead.
 import argparse
 import bisect
 import json
+import operator
 import os
 from pathlib import Path
 import re
 import hashlib
 import tempfile
+import struct
 import subprocess
 import sys
 
@@ -347,7 +349,16 @@ class Unit:
             op = {'*': 'mul', '+': 'add', '-': 'sub', '/': 'div'}.get(self._operator(node))
             if op:
                 left, right = node.get_children()
-                return (op, self.tree(left, sites), self.tree(right, sites))
+                left, right = self.tree(left, sites), self.tree(right, sites)
+                if left[0] == right[0] == 'const' and not (op == 'div' and right[1] == 0):
+                    # MWCC folds constant arithmetic (M_PI / 2) into one
+                    # literal-pool constant, rounded to the expression's type.
+                    value = {'mul': operator.mul, 'add': operator.add,
+                             'sub': operator.sub, 'div': operator.truediv}[op](left[1], right[1])
+                    if node.type.get_canonical().kind == ci.TypeKind.FLOAT:
+                        value = struct.unpack('<f', struct.pack('<f', value))[0]
+                    return ('const', value)
+                return (op, left, right)
         if not self._floating(node) and node.kind not in (ci.CursorKind.FLOATING_LITERAL,):
             return ('?', 'integer')
         if node.kind in (ci.CursorKind.MEMBER_REF_EXPR, ci.CursorKind.ARRAY_SUBSCRIPT_EXPR):

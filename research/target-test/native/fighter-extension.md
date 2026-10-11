@@ -7,7 +7,7 @@ bulk, then let full-reference comparison find what is wrong
 the [native README](README.md); the iteration commands are in the
 [divergence loop](divergence-loop.md).
 
-Registered today: Pichu, Mario, Pikachu, Dr. Mario, Falco, Luigi and Bowser, each on its own Target
+Registered today: Pichu, Mario, Pikachu, Dr. Mario, Falco, Luigi, Bowser and Peach, each on its own Target
 Test course, costume 0, controller port 0. Family members (Pikachu and Pichu, Mario
 and Dr. Mario, Falco with Fox's units) list their shared
 units, builders and article item units in each registration; the build compiles
@@ -102,7 +102,7 @@ extends past the run's single death or completion; respawn is out of scope.
 Courses differ as much as fighters do. A course can animate its targets, so target
 observations read the position the original sampled rather than the parent joint's
 current position. Several map objects can bind one collision joint, and the last
-binding wins. A course can also spawn flippers (`definitions.COURSE_ITEMS`), whose
+binding wins. A course can also spawn flippers (`definitions.COMMON_ITEMS`), whose
 Article, colour rows and logic rows come from ItCo.dat and it_3F14.c rather than
 the fighter. Each new fighter brings its course, so check the course assets
 alongside the fighter's (the preflight reports flipper slots). Motion-variable structs that the original aliases word for word across
@@ -113,6 +113,16 @@ scripts switch in game. Contraction sites in inlined helpers are verified at the
 caller's field offsets. Animation can turn on quaternion joints, which reach paired-single SDK routines
 earlier fighters never ran (`PSMTXQuat` for Bowser). The skeleton diagnostic family
 finds the first joint whose matrix differs.
+A fighter that holds its own article (Peach's turnips) runs the shared pickup,
+hold, throw and item terrain code, and reads the PlCo item throw table; a pull
+can also spawn a general item, which is registered as a common item. Attribute
+blocks are converted a word at a time, so their byte and halfword fields are
+restored from the archive afterwards. MWCC's `bool` is an int, and item terrain collision
+passes its wall and floor bit mask through `bool` locals and returns, so those
+carry `s32` on the host. Several startup checks encoded the
+registered fighters' data: four idle motions, per-motion bone dynamics, a
+blended initial Fall, OnLoad reading motion lengths, a model-only effect bank
+and a scaled course spawn joint.
 
 ## 4. Close the fighter
 

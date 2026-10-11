@@ -67,6 +67,22 @@ HEADERS = {
          'middle_anim_frame it then advances; MWCC bool and a GameCube pointer are 4 bytes, '
          'so a host _Bool and pointer move xC off +0xC'),
     ]),
+    'src/melee/it/itgroundcoll.h': dict(patches=[
+        ('bool it_', 's32 it_',
+         'MWCC bool is an int; these return the terrain collision mask (floor 1, ceiling 2, '
+         'walls 4/8), which callers test bit by bit and a host _Bool would collapse to 1', 19),
+    ]),
+    'src/melee/it/itCommonItems.h': dict(patches=[
+        ('''    /*  +0 */ UNK_T x0;
+    /*  +4 */ UNK_T x4;
+    /*  +8 */ UNK_T x8;
+    /*  +C */ float xC;''', '''    /*  +0 */ s32 x0;
+    /*  +4 */ s32 x4;
+    /*  +8 */ s32 x8;
+    /*  +C */ float xC;''',
+         'ItCo.dat holds unrelocated integers here (1200, 1140, 120); the generic article '
+         'converter decodes archive words, and a host pointer moves every later field'),
+    ]),
     'src/melee/ft/types.h': dict(reverse_bitfields=(
         ('Struct2070_x0', 'ft_800895E0 reinterprets the motion state x4_flags as the attack flags; '
                           + _BITFIELD_INT),

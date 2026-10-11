@@ -246,6 +246,8 @@ void native_integrated_tick_run(unsigned samples){
         # Taking a hit: bonus counters in the stale-move extension table and
         # bonus flags (pl_80038824), read only by plbonus.c.
         f.write('void pl_8003E058(int a,int b,int c,int d){(void)a;(void)b;(void)c;(void)d;/* Shield-break bonus flags. */}\n')
+        f.write('void pl_80038824(int player,int kind){(void)player;(void)kind;/* Bonus point counter (x904), read only by plbonus.c. */}\n')
+        f.write('void pl_80038788(int player,int kind,int value){(void)player;(void)kind;(void)value;/* Bonus point value, read only by plbonus.c. */}\n')
         f.write('void pl_8003E150(int slot,int sub){(void)slot;(void)sub;/* xCD8 bonus counter. */}\n')
         f.write('void pl_8003E17C(int slot,int sub,Item_GObj* item){(void)slot;(void)sub;(void)item;/* x674/x710 item-hit bonus counters. */}\n')
         f.write('void pl_8003FE1C(int slot,int sub){(void)slot;(void)sub;/* Bonus flag 0xA. */}\n')
@@ -257,12 +259,21 @@ void native_integrated_tick_run(unsigned samples){
     ledger+=['src/melee/pl/plbonus.c','src/melee/pl/plbonuslib.c','src/melee/ft/ftcamera.c']
     # A pure query whose result selects the caller's branch.
     append(fall,'src/melee/pl/plbonuslib.c',('pl_8003D60C',))
+    # Throwing an item copies the player's pending stale-move id into the
+    # thrower's x207C, which the thrown item's attack carries (it_279C.c).
+    append(fall,'src/melee/pl/plbonuslib.c',('fn_8003E998','pl_8003E978','pl_8003EA08'))
+    # Catching an item: bonus flags, and the stale-move id of another
+    # fighter's item (xD6C, which pl_8003E978 hands to the next throw).
+    append(fall,'src/melee/pl/plbonuslib.c',('pl_8003E854',))
     append(fall,'src/melee/ft/ftlib.c',('ftLib_IsSamePlayer','ftLib_EnableInput','ftLib_EnableAllInput','ftLib_GetPos','ftLib_GetPrevPos'))
     append(fall,'src/melee/ft/ft_0C8C.c',('fn_800C8_inline','ftCo_800C8D00','ftCo_800C8C84'))
     append(fall,'src/melee/ft/kinds/ftCommon/ftCo_0A01.c',('ftCo_800A0DA4',))
     append(out/'scene_item_helpers.c','src/melee/lb/lbcollision.c',('lbColl_800083C4',))
     append(fall,'src/melee/ft/ftafterimage.c',('ftCo_800C2FD8',),'#define AFTERIMAGE_ANGLE_STEP 0.0872664600610733f\n')
-    fall.write_text(fall.read_text().replace('    fp = GET_FIGHTER(gobj);\n    if (fp->x2100 == -1) {','    fp = GET_FIGHTER(gobj);\n    if(fp->x2100!=-1)native_fail("unsupported active afterimage output state");\n    if (fp->x2100 == -1) {'))
+    # Trail samples feed only the afterimage drawing. A held Beam Sword's trail
+    # (x2101_bits_8) reads the sword's own attributes; the fighter-weapon path
+    # reads per-kind attributes, undefined for kinds without a sword.
+    fall.write_text(fall.read_text().replace('    fp = GET_FIGHTER(gobj);\n    if (fp->x2100 == -1) {','    fp = GET_FIGHTER(gobj);\n    if(fp->x2100!=-1&&!fp->x2101_bits_8)native_fail("unsupported active afterimage output state");\n    if (fp->x2100 == -1) {'))
     generator=out/'startup_zako.c'
     source='src/melee/gr/grzakogenerator.c';text=(root/source).read_text()
     text=re.sub(r'#include "([^\"]+)"',r'#include <melee/gr/\1>',text)

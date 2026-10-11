@@ -1,7 +1,7 @@
 {
  "schema": "btt.state-reachability.v1",
- "description": "Motion-state reachability dispositions for the Target Test envelope: one human fighter, no opponent fighter, no general items. A state absent from this file is open. A disposition names motion states by table, id and name and cites the source entry points that establish it; frontier.py verifies each name against its table and each cited symbol against its file, and fails if a reference reaches a disposed state. excluded_by_decision records a user scope decision, not a source proof; it carries decided_by, date and the open evidence question.",
- "envelope": "One human fighter on its Target Test course; no other fighter, CPU or boss; no general items.",
+ "description": "Motion-state reachability dispositions for the Target Test envelope: one human fighter, no opponent fighter, no general items except those a supported article spawn produces (Peach's down-special pulls). A state absent from this file is open. A disposition names motion states by table, id and name and cites the source entry points that establish it; frontier.py verifies each name against its table and each cited symbol against its file, and fails if a reference reaches a disposed state. excluded_by_decision records a user scope decision, not a source proof; it carries decided_by, date and the open evidence question.",
+ "envelope": "One human fighter on its Target Test course; no other fighter, CPU or boss; no general items except the Bob-omb, Mr. Saturn and Beam Sword Peach's down special can pull.",
  "dispositions_allowed": [
   "unreachable_requires_opponent",
   "unreachable_requires_item",
@@ -732,22 +732,6 @@
    "table": "ftData_MotionStateList",
    "states": [
     [
-     120,
-     "ftCo_MS_SwordSwing1"
-    ],
-    [
-     121,
-     "ftCo_MS_SwordSwing3"
-    ],
-    [
-     122,
-     "ftCo_MS_SwordSwing4"
-    ],
-    [
-     123,
-     "ftCo_MS_SwordSwingDash"
-    ],
-    [
      124,
      "ftCo_MS_BatSwing1"
     ],
@@ -831,7 +815,7 @@
    "disposition": "excluded_by_decision",
    "decided_by": "user",
    "date": "2026-10-03",
-   "reason": "Judged extremely unlikely to be relevant to Break the Targets.",
+   "reason": "Judged extremely unlikely to be relevant to Break the Targets. The Beam Sword swings (SwordSwing1/3/4/Dash) are open: Peach's down special can pull a Beam Sword (user decision, 2026-10-10).",
    "open_question": "The swing motion is selected from the held item's attack data in the assets; no source entry site rules out a fighter article selecting it."
   },
   {

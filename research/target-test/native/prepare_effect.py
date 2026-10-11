@@ -41,8 +41,11 @@ def convert_effect(root, fighter=None):
         roots=projectile.read(0,'2I')
         # The native effect loader types one particle bank and one texture
         # bank (effect_generic.inc); the bank word carries the bank number.
-        if projectile.public(runtime.effect_table)!=0 or roots[0]>=roots[1] or roots[1]>=projectile.size or \
-                projectile.read(roots[0],'I')[0]!=0x420000|runtime.effect_bank:
+        # A table with neither (Peach's: model effects only) loads no particle
+        # bank, as efAsync_LoadSync skips psInitDataBankLoad.
+        if projectile.public(runtime.effect_table)!=0 or (roots!=(0,0) and (
+                roots[0]>=roots[1] or roots[1]>=projectile.size or
+                projectile.read(roots[0],'I')[0]!=0x420000|runtime.effect_bank)):
             raise ValueError(f'unsupported {fighter} effect roots/bank')
         payload+=runtime.effect_section.encode()+struct.pack('<I',projectile.size)+projectile.span(0,projectile.size)
     return payload,{'asset_sha256':hashlib.sha256(data).hexdigest(),'package_sha256':hashlib.sha256(payload).hexdigest(),

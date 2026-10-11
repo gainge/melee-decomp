@@ -3,7 +3,7 @@ from pathlib import Path
 import re
 from sdk_math import definition
 import whole_units
-from definitions import COURSE_ITEMS, FIGHTER_RUNTIME
+from definitions import COMMON_ITEMS, FIGHTER_RUNTIME
 
 
 def _articles():
@@ -13,7 +13,7 @@ def _articles():
 
 def _compiled_items():
     """Fighter articles and course items, whose item units compile whole."""
-    return [*_articles(), *COURSE_ITEMS]
+    return [*_articles(), *COMMON_ITEMS]
 
 
 def _item_kinds(root):
@@ -32,13 +32,16 @@ def _item_kinds(root):
 def _special_types(text):
     """The struct type each x4_specialAttributes read uses, or None where the
     statement shape is not recognized: a typed declaration, an assignment to a
-    variable declared earlier, or a pointer cast."""
+    variable declared earlier, a pointer cast, or the return value of an
+    accessor (itdosei.c's inline), typed by its declared return type."""
     types = []
     for match in re.finditer(r'x4_specialAttributes', text):
         start = max(text.rfind(c, 0, match.start()) for c in ';{}') + 1
         statement = re.sub(r'\\\n|\s+', ' ', text[start:match.start()])
         found = (re.search(r'\(\s*(\w+)\s*\*\s*\)\s*[\w>().\-]*->$', statement.rstrip()) or
                  re.search(r'(\w+)\s*\*\s*\w+\s*=\s*[\w>().\-]*->$', statement.rstrip()))
+        if not found and re.fullmatch(r'\s*return\s+[\w>().\-]*->', statement):
+            found = re.search(r'(\w+)\s*\*\s*\w+\s*\([^;{}]*\)\s*\{[^{}]*$', text[:match.start()])
         if not found:
             assigned = re.search(r'(\w+)\s*=\s*[\w>().\-]*->$', statement.rstrip())
             declarations = re.findall(rf'(\w+)\s*\*\s*{assigned[1]}\s*[;,=)]',
@@ -77,7 +80,7 @@ def _float_words(text):
 
 def generic_layout(text, root):
     """An item unit's generic article layout: (state count, special-attribute
-    size, float word offsets). The state count is the largest anim_id its
+    size, float word offsets, sub-word field codes). The state count is the largest anim_id its
     ItemStateTable names, plus one; special attributes are the one struct type
     the unit reads them through, or a bare f32 array (none: size 0, kept raw)."""
     import attribute_layout
@@ -89,12 +92,12 @@ def generic_layout(text, root):
     if None in reads or len(set(reads)) > 1:
         raise ValueError('item unit reads special attributes through other than one struct type')
     if not reads:
-        return max(ids) + 1, 0, ()
+        return max(ids) + 1, 0, (), ()
     if reads[0] == 'f32':
         words = _float_words(text)
         if words is None:
             raise ValueError('item unit reads f32 special attributes at a non-constant index')
-        return max(ids) + 1, 4 * words, tuple(range(0, 4 * words, 4))
+        return max(ids) + 1, 4 * words, tuple(range(0, 4 * words, 4)), ()
     struct = reads[0]
     headers = [str(p.relative_to(root / 'src')) for p in sorted((root / 'src/melee/it').rglob('*.h'))
                if re.search(rf'}}\s*{struct}\s*;', p.read_text())]
@@ -102,20 +105,21 @@ def generic_layout(text, root):
     local = re.findall(rf'^typedef struct \w*\s*\{{[^{{}}]*\}}\s*{struct}\s*;', text, re.M)
     if len(headers) + len(local) != 1:
         raise ValueError(f'no single item header or unit declaration defines {struct}')
-    floats, size = (attribute_layout.float_words(struct, ('melee/it/types.h', headers[0])) if headers else
-                    attribute_layout.float_words(struct, ('melee/it/types.h',), local[0]))
-    return max(ids) + 1, size, floats
+    floats, subwords, size = (attribute_layout.layout(struct, ('melee/it/types.h', headers[0])) if headers else
+                              attribute_layout.layout(struct, ('melee/it/types.h',), local[0]))
+    return max(ids) + 1, size, floats, attribute_layout.subword_codes(subwords)
 
 
 def _generic_row(article, text, root):
     try:
-        states, size, floats = generic_layout(text, root)
+        states, size, floats, subwords = generic_layout(text, root)
     except ValueError as error:
         raise ValueError(f'{article.item_source} does not fit the generic article converter: {error}')
     name = f'native_generic_{article.item_kind}'
-    table = f'static const uint16_t {name}_floats[] = {{ {", ".join(map(str, floats)) or "0"} }};\n'
+    table = (f'static const uint16_t {name}_floats[] = {{ {", ".join(map(str, floats)) or "0"} }};\n'
+             f'static const uint16_t {name}_subwords[] = {{ {", ".join(map(str, subwords)) or "0"} }};\n')
     return (table + f'static const NativeGenericLayout {name}_layout = '
-            f'{{ {states}, {size}, {name}_floats, {len(floats)} }};\n'
+            f'{{ {states}, {size}, {name}_floats, {len(floats)}, {name}_subwords, {len(subwords)} }};\n'
             f'Article* {name}(const uint8_t* body, uint32_t size, uint32_t offset)\n'
             f'{{ return native_generic_article(body, size, offset, &{name}_layout); }}\n')
 
@@ -215,7 +219,7 @@ def generate_projectile(root, out, append):
     if len(callbacks) != kinds['It_Kind_Kuriboh']:
         raise ValueError('common item GX table identity changed')
     gx_rows, logic_rows = [], []
-    for item in COURSE_ITEMS:
+    for item in COMMON_ITEMS:
         index = f'{item.item_kind}-It_Kind_Common_Start'
         gx_rows.append(f' [{index}]={{{callbacks[kinds[item.item_kind]]}}},\n')
         marker = text.index('// ' + item.item_label + '\n')
@@ -229,7 +233,6 @@ def generate_projectile(root, out, append):
                    + ''.join(logic_rows) + '};\n')
     append(helper, 'src/melee/it/it_26B1.c',
            ('it_8026B3A8', 'it_8026B894', 'it_8026BB68', 'it_8026B6C8', 'itGetKind'))
-    append(helper, 'src/melee/it/itgroundcoll.c', ('it_8026E9A4','it_8026D9A0'))
     append(helper, 'src/melee/lb/lb_00B0.c', ('lb_8000B9D8', 'lb_8000BA0C'))
     append(helper, 'src/melee/ft/ftlib.c',
            ('vector_add', 'ftLib_GetECBCenter', 'ftLib_GetTeam', 'ftLib_IncFighterRefCount',

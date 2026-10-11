@@ -131,9 +131,9 @@ void native_projectile_collision_record(int kind,void* source,
 {
     if(!native_integrated_course || (kind!=2 && kind!=1))return;
     if(kind==1 && !native_integrated_course)return;
-    /* Targets and course items (definitions.COURSE_ITEMS) take damage; only
+    /* Targets and common items (definitions.COMMON_ITEMS) take damage; only
      * targets have a semantic slot. */
-    if(!source||!target||(target->kind!=It_Kind_Mato&&!native_course_item(target->kind)))
+    if(!source||!target||(target->kind!=It_Kind_Mato&&!native_common_item(target->kind)))
         native_fail("unsupported target item damage observation");
     /* Articles observed by state only have no captured hit/contact payload.
      * The original Mato callback independently observes identity and count

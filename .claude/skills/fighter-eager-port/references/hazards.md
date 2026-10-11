@@ -19,6 +19,7 @@ add it here after fixing it.
 11. Archive records read raw through host structs
 12. Decomp padding reads through null pointers
 13. Course assumptions that held for earlier courses
+14. Held, thrown and caught articles
 
 ---
 
@@ -65,6 +66,16 @@ passes the applied damage through `bool bool1` and `bool damage_bool` to
 `ftCommon_CalcHitlag`: on the host a 10-damage hit gave hitlag 4 instead of 9.
 `build_skeleton.py` widens both locals with an asserted rewrite.
 
+Bit masks pass through `bool` locals and returns too. Item terrain collision ORs
+the floor result with wall (4, 8) and ceiling (2) bits, and callers test them
+(`& 0xE` bounces, `& 1` lands): on the host every wall hit became a landing, and
+Peach's turnip was destroyed at its first wall bounce. `itgroundcoll.c` and its
+header carry the mask in `s32` (`whole_units.TRANSFORMS`, `build_host_headers`),
+as does the turnip's collision callback (`whole_units.PATCHES`). MSL's own
+`stdbool.h` is `typedef int bool`; switching the whole build to it would need
+every native translation unit and probe to share one definition, so the fix
+stays per site.
+
 **Preflight flag:** "integer state stored in a motion variable".
 
 ## 3. Big-endian integer/bit-field unions
@@ -98,7 +109,12 @@ divergence touches one, list it in the table, which fixes it for every fighter.
 for the fighters registered so far. Examples:
 - "OnLoad capability" required `can_walljump`, which Pikachu never sets.
 - "OnDeath visibility index" expected Pichu's visibility pattern.
-- The Thunder guard named `It_Kind_Pichu_Thunder`.
+- The initial-Fall check required the row's flags to be the loop bit and kind,
+  with zero blend frames; Peach's Fall row also sets b4 (per-motion dynamics)
+  and blends over 10 frames, so the motion binds to the animation skeleton.
+- The idle selector accepted only Wait and its idle ids 2..4. Wait, SquatWait
+  and other looping states call it, and while an item is held it repeats the
+  current submotion (the item-holding Wait or SquatWait).
 
 - `lbAudioAx_80024DC4` accepted only the sound IDs earlier fighters queued.
 
@@ -132,8 +148,33 @@ Layouts other fighters' data broke, now accepted generically:
   (`prepare_stage.py`, `skeleton.c`).
 - ftData slot 11 bone dynamics (Dr. Mario's coat tails): decoded in
   `scene_plco.c`, set up and simulated by the original `ftdynamics.c` and
-  `lb_00F9.c`. The per-motion chain table (`x10`) is still an explicit trap:
-  Donkey Kong, Ganondorf, Marth, Mewtwo, Peach, Roy and Zelda have one.
+  `lb_00F9.c`. The per-motion chain table (`x10`, Peach; also Donkey Kong,
+  Ganondorf, Marth, Mewtwo, Roy and Zelda) has no stored length: it is indexed
+  by a motion's blend slot (ftData x10 byte 1) for motions with flag b4, so
+  `decode_fighter_dynamic_motions` decodes exactly the slots those motions
+  name. Bones a chain drives take no motion track. A zero hit-record count
+  leaves the hit pointer unread (Peach's points at data anyway).
+- Four idle motions (Peach; ids 2..5): `prepare_wait.py` and `skeleton.c`
+  accept consecutive ids from Wait1 up to `WAIT_CHOICE_ROWS_MAX` rows, rows
+  with flag b4, and any Wait1 blend bytes (Peach's are 30 frames, slot 44).
+- Up to 11 visibility models (`ftParts_8007487C`'s bound; Peach has 7).
+- Costume string tables naming their strings `str_Pl*` (Peach) instead of with
+  the fighter prefix; `build_skeleton.py` copies the strings the table names.
+- OnLoad reading motion lengths (`ftData_80085E50`, Peach's float fall
+  starts): the lookups run before the five startup lookups and take the typed
+  any-motion path.
+- Joints with render-pass flags (`JOBJ_ROOT_XLU`, per-joint XLU, bits 18-20 and
+  28-30): display only; `ftParts_80074194` copies them for the metal-box swap.
+- A fighter's costume joint chain with a tiny offset (Peach's 1e-6 z): the
+  translated-joint check composes the chain's translations.
+- An effect table with no particle or texture bank (EfPeData.dat, model
+  effects only): `efAsync_LoadSync` skips `psInitDataBankLoad`, and so does
+  `native_effect_bank`.
+- Motion archives up to 2.2 MB (PlPeAJ.dat; the largest is PlZdAJ.dat).
+- Course spawn joints with their own scale (GrTPe.dat's spawn joint has scale
+  10): a joint's own rotation and scale leave its origin in place, so only its
+  ancestors need identity transforms. A course map object's `x14` (GrTPe.dat)
+  has no original reader.
 - Visibility lookup slot 3 present: the dirty bit is derived from the lookup.
 - Arrays without a stored length: the ftData x1C part-animation table (two to
   five slots) and each slot's AnimJoint list, and the course `yakumono_param` hit
@@ -176,8 +217,6 @@ Layouts other fighters' data broke, now accepted generically:
 **Preflight flag:** "unexpected null root slots" and "exceeds native limit".
 The preflight also prints the Wait choices and visibility groups. Limits it
 already knows to be exceeded:
-- More than 3 idle Wait motions: Zelda, Peach.
-- Visibility models beyond the decoder's 4 (Game & Watch has 11, Peach 7).
 - ftData slot 10 present (Kirby, Ness, Jigglypuff), against `prepare_wait.py`'s
   relocation-set check.
 - Null article tables: Captain Falcon, Ganondorf, Marth, Roy, Donkey Kong.
@@ -312,7 +351,20 @@ pointer into the big-endian archive body, and typed decoding happens per
 record. A record nothing reached yet is still raw, so the first original
 reader sees GameCube bytes through a 64-bit host struct. Found this way: the
 FtSFX voice tables (`HSD_Randi(num)` draws shared RNG), the smash-charge and
-grab-mash shake tables, and the shield pose joint tree.
+grab-mash shake tables, the shield pose joint tree, the PlCo item throw table
+(`Fighter_804D6550`, velocity and angle per throw state; the first thrown item
+produced a 2^50 trig argument) and the swing speed table (`Fighter_804D654C`,
+first read by a Beam Sword swing).
+
+Sub-word scalars inside a converted attribute block are a related case: the
+block is converted one big-endian word at a time, which reverses a `u8` or
+`u16` within its word (`ReflectDesc.x20_behavior` in Mario's and Falco's
+attributes, the Beam Sword's afterimage bytes). `attribute_layout.layout`
+lists those fields and `native_restore_subwords` copies them back from the
+archive bytes, for fighter special attributes and generic articles alike.
+Attribute fields the decomp types as pointers but the archive holds as
+integers (the Beam Sword's `UNK_T x0..x8`) are retyped in
+`build_host_headers.HEADERS`; `attribute_layout` reads the host overrides.
 
 A related layout case: original code that indexes past one DOL global into the
 next (`efLib_AnimQueue[16 + i]` is `efLib_ParamTable[i]`). Name the object the
@@ -353,9 +405,9 @@ the earlier courses happened to do. Luigi's course broke three:
   collision joint 0. `Ground_InitTargetStage` creates objects 0..2 in order and
   each `Ground_InitMapColl` rebinds, so the last binding wins.
 - **Course items.** `Ground_801C42AC` spawns stage-fixed flippers at semantic
-  slots 0xFC..0x103 (Luigi, Bowser). Flippers are `definitions.COURSE_ITEMS`. The
-  build compiles `itflipper.c` whole and generates `it_803F1418`/`it_803F14C4`
-  with only course-item rows. `item.c`'s general-item boundary admits those
+  slots 0xFC..0x103 (Luigi, Bowser). Flippers are in `definitions.COMMON_ITEMS`.
+  The build compiles `itflipper.c` whole and generates `it_803F1418`/`it_803F14C4`
+  with only the common items' rows. `item.c`'s general-item boundary admits those
   kinds. `item_native.c` converts their ItCo Articles with the generic converter
   and decodes the item colour table from the whole ItCo body, which integrated
   packages carry. Their hits on the fighter reach `ftColl_80078998` and the item
@@ -366,3 +418,35 @@ earlier course's shape. Read the course's semantic slots
 (`manifests/course-assets.json`: target, flipper, spawn and camera slots) and
 its `StageData` and stage callbacks before the first run. The preflight reports
 flipper slots.
+
+## 14. Held, thrown and caught articles
+
+**Symptom.** Traps or guards in item terrain collision, throw states, the Wait
+selector or player bonus helpers once a fighter holds its own article (Peach's
+turnips).
+
+**Cause.** Earlier articles were projectiles that never entered a hand. Holding
+an article runs the shared pickup, hold and throw code (`ftpickupitem.c`,
+`ftCo_ItemThrow.c`, `item.c`), throwing reads the PlCo item throw table, a thrown
+article collides with terrain (`itgroundcoll.c`, compiled whole) and spawns the
+terrain-hit effect (`itmaplib.c` -> `it_80278800`, effect 0x405), and a throw
+copies the player's stale-move id into the thrower (`pl_8003E978`). A rebounding
+turnip can be caught again in mid air (`pl_8003E854`). The terrain result is a bit
+mask kept in MWCC-int bools (§2).
+
+**Fix.** Compile the shared item units whole and type the tables they read. A
+fighter article spawn that can produce a general item (Peach's down special
+pulls a Bob-omb, Mr. Saturn or Beam Sword at 1 in 128) registers those items in
+`definitions.COMMON_ITEMS` with `native_pulled_item_spawn`; the Beam Sword's
+swing states stay open in `state-reachability.json`.
+
+**Native coverage.** `smoke.py`'s per-fighter branches throw the held article in
+each direction and in the air, and crouch while holding it. The course controller
+has no Z, so there is no drop branch. Pulls of the general items need the shared
+RNG at a particular value, and sweeping the pull tick reaches too few states (one
+LCG stream, a few hundred positions). Their branches instead carry an initial
+seed, computed by stepping the LCG to the pull's draw (the 14th from a cold start)
+until `HSD_Randi(128)` is 0 and the kind draw selects the item. A held Beam
+Sword's swings sample its afterimage trail, a display-only path the native now
+runs for item trails.
+

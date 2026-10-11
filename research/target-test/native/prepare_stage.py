@@ -39,8 +39,8 @@ def convert_stage(root: Path, course='pichu-targets', *, integrated=False):
 
     # Ground_801C34AC traverses the loaded JObj tree in preorder. The
     # original Ground_801C2D24 then asks lb_8000B1CC for world position.
-    # Spawn ancestors with identity rotation and unit scale have a world
-    # translation that is exactly the sum of their descriptor translations.
+    # Under ancestors with identity rotation and unit scale, a joint's world
+    # origin is exactly the sum of the chain's descriptor translations.
     # JOBJ_CLASSICAL_SCALE (GrTDr.dat) only selects whether HSD_JObjMakeMatrix
     # accumulates parent scale, which is unit along such a chain.
     rows = []
@@ -70,8 +70,12 @@ def convert_stage(root: Path, course='pichu-targets', *, integrated=False):
         while cursor is not None:
             row = rows[cursor]
             srt = row['srt']
-            if (row['flags'] & ~JOBJ_CLASSICAL_SCALE or srt[:3] != (0.0, 0.0, 0.0) or
-                    srt[3:6] != (1.0, 1.0, 1.0)):
+            # The semantic joint's own rotation and scale apply after its
+            # translation, so they leave its origin in place (GrTPe.dat's
+            # spawn joint has scale 10); its ancestors' do not.
+            own = cursor == indices[0]
+            if (row['flags'] & ~JOBJ_CLASSICAL_SCALE or
+                    (not own and (srt[:3] != (0.0, 0.0, 0.0) or srt[3:6] != (1.0, 1.0, 1.0)))):
                 raise ValueError('stage semantic joint needs nonidentity world transform')
             position = [sum(pair) for pair in zip(position, srt[6:9])]
             chain.append(row['offset'])
@@ -256,7 +260,7 @@ def convert_stage(root: Path, course='pichu-targets', *, integrated=False):
     item_body_size, = struct.unpack_from('>I', item_bytes, 4)
     # The legacy package carries the common fields, public table and table
     # identities; integrated courses also convert course item Articles
-    # (definitions.COURSE_ITEMS), whose models and animations lie throughout
+    # (definitions.COMMON_ITEMS), whose models and animations lie throughout
     # the archive, so they carry the whole body.
     item_prefix_size = item_body_size if integrated else 48144
     item_relocs = sorted(slot for slot in item_archive.relocations

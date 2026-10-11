@@ -40,6 +40,18 @@ static void native_effect_bank(unsigned bank, u8* body, u32 size)
     b->body = body;
     b->size = size;
     u32 cmd = bank_word(b, 0), tex = bank_word(b, 4);
+    if (!cmd && !tex) {
+        /* Model effects only (Peach's bank): efAsync_LoadSync loads no
+         * particle bank. The model table stores no length and the original
+         * indexes it unchecked; native_effect_model_ensure validates each
+         * record it is asked for. */
+        b->model_count = (size - 8) / sizeof(u32[5]);
+        b->models = calloc(b->model_count ? b->model_count : 1, sizeof(EF_EffectDesc));
+        b->model_ready = calloc(b->model_count ? b->model_count : 1, 1);
+        if (!b->models || !b->model_ready) native_fail("effect model table allocation failed");
+        efAsync_DatEntries[bank].data = b->models;
+        return;
+    }
     if (cmd < 8 || cmd > size - 12 || tex > size - 4)
         native_fail("invalid effect bank roots");
     /* psInitDataBankLocate/Load, version 0x40..0x43 layout. */

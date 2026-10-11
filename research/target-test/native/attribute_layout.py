@@ -19,20 +19,40 @@ FLAGS = ['-std=gnu11', '-DMELEE_NATIVE', '-Isrc', '-Ilibs/dolphin/include',
          '-Ilibs/doldecomp/include']
 
 
-def _walk(ci, record_type, base, out):
+@lru_cache(maxsize=None)
+def _host_include():
+    """The host header overrides (build_host_headers.py), which precede -Isrc
+    in the build, so a struct is laid out as the host compiles it."""
+    import atexit
+    import shutil
+    import tempfile
+    import build_host_headers
+    out = tempfile.mkdtemp(prefix='btt-attribute-layout-')
+    atexit.register(shutil.rmtree, out, True)
+    build_host_headers.write_host_headers(ROOT, out)
+    return f'{out}/host-include'
+
+
+def _walk(ci, record_type, base, out, sub):
     for field in record_type.get_fields():
         offset = base + field.get_field_offsetof() // 8
-        _type(ci, field.type.get_canonical(), offset, out, field.spelling)
+        if field.is_bitfield():
+            # Bit-fields stay inside their word; the host headers reverse them
+            # (build_host_headers.py), so the word conversion keeps them.
+            continue
+        _type(ci, field.type.get_canonical(), offset, out, field.spelling, sub)
 
 
-def _type(ci, type_, offset, out, name):
+def _type(ci, type_, offset, out, name, sub):
     kind = type_.kind
     if kind == ci.TypeKind.RECORD:
-        _walk(ci, type_, offset, out)
+        _walk(ci, type_, offset, out, sub)
     elif kind == ci.TypeKind.CONSTANTARRAY:
         element = type_.get_array_element_type().get_canonical()
         for i in range(type_.get_array_size()):
-            _type(ci, element, offset + i * element.get_size(), out, name)
+            _type(ci, element, offset + i * element.get_size(), out, name, sub)
+    elif type_.get_size() in (1, 2):
+        sub.add((offset, type_.get_size()))
     elif kind == ci.TypeKind.FLOAT:
         if offset % 4:
             raise ValueError(f'misaligned float attribute field {name} at {offset:#x}')
@@ -45,11 +65,21 @@ def _type(ci, type_, offset, out, name):
 def float_words(struct, headers, declaration=''):
     """Sorted byte offsets of every float in `struct`, declared by `headers`
     or by `declaration`, source text placed after them."""
+    floats, _, size = layout(struct, headers, declaration)
+    return floats, size
+
+
+@lru_cache(maxsize=None)
+def layout(struct, headers, declaration=''):
+    """(float offsets, sub-word scalar fields as (offset, size), struct size).
+
+    A one- or two-byte scalar outside a bit-field keeps its archive byte order
+    inside the word, which a whole-word conversion would reverse."""
     import fma_contraction
     ci = fma_contraction.clang()
     source = ''.join(f'#include <{header}>\n' for header in headers) + declaration + '\n'
     source += f'{struct} native_attribute_layout_probe;\n'
-    result = subprocess.run(['gcc', *FLAGS, '-x', 'c', '-', '-E'], cwd=ROOT, input=source.encode(),
+    result = subprocess.run(['gcc', '-I' + _host_include(), *FLAGS, '-x', 'c', '-', '-E'], cwd=ROOT, input=source.encode(),
                             capture_output=True)
     if result.returncode:
         raise RuntimeError(f'preprocessing {struct} failed: {result.stderr.decode()[-1500:]}')
@@ -59,9 +89,9 @@ def float_words(struct, headers, declaration=''):
                   if c.spelling == 'native_attribute_layout_probe'), None)
     if probe is None:
         raise ValueError(f'attribute struct {struct} did not resolve')
-    out = set()
-    _type(ci, probe.type.get_canonical(), 0, out, struct)
-    return tuple(sorted(out)), probe.type.get_canonical().get_size()
+    out, sub = set(), set()
+    _type(ci, probe.type.get_canonical(), 0, out, struct, sub)
+    return tuple(sorted(out)), tuple(sorted(sub)), probe.type.get_canonical().get_size()
 
 
 @lru_cache(maxsize=None)
@@ -119,6 +149,18 @@ def special_float_words(kind):
     if struct in ('s32', 'u32'):
         return (struct, (), 4)
     return (struct,) + float_words(struct, ('melee/ft/types.h', declaring_header(struct)))
+
+
+def subword_codes(fields):
+    """native_restore_subwords entries: offset << 1, plus 1 for a 16-bit field."""
+    return tuple(offset << 1 | (size == 2) for offset, size in fields)
+
+
+def special_subwords(kind):
+    struct, _ = special_struct(kind)
+    if struct in ('s32', 'u32'):
+        return ()
+    return subword_codes(layout(struct, ('melee/ft/types.h', declaring_header(struct)))[1])
 
 
 COMMON = {

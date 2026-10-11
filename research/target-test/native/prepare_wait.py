@@ -180,12 +180,14 @@ def convert_wait(root, fighter='pichu', *, integrated_stage=False):
     choices, table = [], None
     if root_offset + 0x24 in character.relocations:
         table = character.pointer(root_offset + 0x24)
+        # Idle motions are consecutive from Wait1 (id 2); the native tables
+        # hold WAIT_CHOICE_ROWS_MAX rows (skeleton.c).
         for index in range(16):
             anim_id, weight = character.read(table + index * 8, 'ii')
             choices.append((anim_id, weight))
             if anim_id == -1:
                 break
-            if anim_id not in (2, 3, 4) or not 0 < weight <= 100:
+            if anim_id != index + 2 or not 0 < weight <= 100:
                 raise ValueError('unsupported fighter Wait choice')
         else:
             raise ValueError('Wait choice table has no bounded terminator')
@@ -212,9 +214,12 @@ def convert_wait(root, fighter='pichu', *, integrated_stage=False):
         record = motion_table + anim_id * 24
         flags, = character.read(record + 16, 'I')
         blend = character.span(blend_table + anim_id * 2, 2)
+        # The row's low bits are the kind; flag b4 (guest bit 27) selects
+        # per-motion bone dynamics (Peach's idles), applied from the
+        # scene's motion rows like every other motion.
         if (details['nodes'] != metadata['joint_count'] or
                 details['tree_type'] != 1 or details['tree_flags'] != 0 or
-                flags != definition.kind):
+                flags & ~0x08000000 != definition.kind):
             raise ValueError('unsupported fighter Wait motion metadata')
         extra += struct.pack('<4I', anim_id, flags, int.from_bytes(blend, 'little'), len(motion))
         extra += motion

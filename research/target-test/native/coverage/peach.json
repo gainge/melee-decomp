@@ -1,0 +1,266 @@
+{
+ "schema": "btt.coverage.v1",
+ "setup": {
+  "fighter": "peach",
+  "course": "peach-target-test",
+  "costume": 0,
+  "origins": [
+   "peach-peach17-75-cold-origin-v2"
+  ],
+  "scope": "One full course clear (peach17_75, 1190 scene ticks, 17.75); the rest of the moveset runs natively (fighter-eager-port smoke.py) but has no Dolphin evidence."
+ },
+ "asset_dependencies": [
+  {
+   "archive": "PlPe.dat",
+   "purpose": "fighter attributes, scripts, articles",
+   "work_items": [
+    "startup",
+    "specials",
+    "items"
+   ]
+  },
+  {
+   "archive": "PlPeNr.dat",
+   "purpose": "gameplay skeleton",
+   "work_items": [
+    "startup"
+   ]
+  },
+  {
+   "archive": "PlPeAJ.dat",
+   "purpose": "motion archive",
+   "work_items": [
+    "startup",
+    "movement",
+    "specials"
+   ]
+  },
+  {
+   "archive": "ItCo.dat",
+   "purpose": "pulled general items (Bob-omb, Mr. Saturn, Beam Sword) Articles",
+   "work_items": [
+    "items"
+   ]
+  },
+  {
+   "archive": "GrTPe.dat",
+   "purpose": "course geometry and behavior",
+   "work_items": [
+    "course"
+   ]
+  },
+  {
+   "archive": "EfCoData.dat",
+   "purpose": "common movement/hit/target-break particle RNG",
+   "work_items": [
+    "movement",
+    "specials"
+   ]
+  },
+  {
+   "archive": "EfPeData.dat",
+   "purpose": "Peach special, float and idle effect RNG",
+   "work_items": [
+    "startup",
+    "specials"
+   ]
+  }
+ ],
+ "items": [
+  {
+   "id": "startup",
+   "title": "Peach initialization and asset decoding",
+   "implementation": "implemented",
+   "evidence": "matched_cases",
+   "sources": [
+    {
+     "path": "src/melee/ft/kinds/ftPeach/ftpeach.c",
+     "symbol": "ftPe_Init_OnLoad"
+    },
+    {
+     "path": "src/melee/ft/kinds/ftPeach/ftpeach.c",
+     "symbol": "ftPe_Init_OnDeath"
+    }
+   ],
+   "conditions": [
+    "Peach costume0, P1, normal Target Test course",
+    "Five articles in ftData slots 0-4 (explode, turnip, parasol, toad, toad spore); OnLoad reads the float-fall motion lengths.",
+    "Four idle motions (Wait choice ids 2-5) whose rows set per-motion bone dynamics (flag b4); Wait1 blends over 30 frames with dynamics slot 44.",
+    "Seven visibility models; nine bone dynamics chains with a per-motion chain table; joints flagged for the translucent render pass.",
+    "The initial Fall blends over 10 frames, so its motion binds to the animation skeleton."
+   ],
+   "dependencies": [
+    "assets",
+    "scheduler"
+   ],
+   "cases": [
+    "peach-peach17-75"
+   ],
+   "limits": [
+    "OnDeath on a death is unevidenced: the recording does not die."
+   ],
+   "next": "Record a run that dies to evidence OnDeath and the failure outcome."
+  },
+  {
+   "id": "movement",
+   "title": "Ground and air movement, float, attacks and aerials",
+   "implementation": "implemented",
+   "evidence": "matched_cases",
+   "sources": [
+    {
+     "path": "src/melee/ft/kinds/ftPeach/ftpeachfloat.c",
+     "symbol": "ftPe_Float_Anim"
+    },
+    {
+     "path": "src/melee/ft/kinds/ftCommon/ftCo_AttackAir.c",
+     "symbol": "ftCo_AttackAir_EnterFromMsid"
+    }
+   ],
+   "conditions": [
+    "Wait, WalkSlow, Turn, Dash, Run, KneeBend, JumpF, JumpAerialF/B, Fall, FallAerial, FallSpecial, Squat, SquatWait, SquatRv, Landing, LandingFallSpecial, AttackAirN, LandingAirN and EscapeAir are reached and matched.",
+    "Float, FloatFallB and FloatAttackAirF are reached and matched."
+   ],
+   "dependencies": [
+    "startup",
+    "course"
+   ],
+   "cases": [
+    "peach-peach17-75"
+   ],
+   "limits": [
+    "Jab, tilts, the three forward smashes, up and down smashes, dash attack, the other aerials and float aerials, grab, dodges and ledge options run natively (smoke) but are unevidenced."
+   ],
+   "next": "Record jab, tilts, smashes, dash attack, the other aerials and float aerials, grab, spot dodge, rolls and ledge options."
+  },
+  {
+   "id": "specials",
+   "title": "Toad, Peach Bomber, Peach Parasol and Vegetable",
+   "implementation": "implemented",
+   "evidence": "matched_cases",
+   "sources": [
+    {
+     "path": "src/melee/ft/kinds/ftPeach/ftpeachspecialn.c",
+     "symbol": "ftPe_SpecialN_Enter"
+    },
+    {
+     "path": "src/melee/ft/kinds/ftPeach/ftpeachspecials.c",
+     "symbol": "ftPe_SpecialS_Enter"
+    },
+    {
+     "path": "src/melee/ft/kinds/ftPeach/ftpeachspecialhi.c",
+     "symbol": "ftPe_SpecialHi_Enter"
+    },
+    {
+     "path": "src/melee/ft/kinds/ftPeach/ftpeachspeciallw.c",
+     "symbol": "ftPe_SpecialLw_Enter"
+    }
+   ],
+   "conditions": [
+    "Vegetable (SpecialLw) pulls turnips twice; Peach Parasol from the air and the ground (SpecialAirHiStart, SpecialHiStart, ItemParasolOpen, ItemParasolFall) are reached and matched."
+   ],
+   "dependencies": [
+    "movement"
+   ],
+   "cases": [
+    "peach-peach17-75"
+   ],
+   "limits": [
+    "Toad (with and without a counter) and Peach Bomber (ground, air, hit and miss) run natively (smoke) but are unevidenced."
+   ],
+   "next": "Record Toad with and without a hit, and Peach Bomber on the ground and in the air."
+  },
+  {
+   "id": "items",
+   "title": "Held, thrown and caught articles and pulled general items",
+   "implementation": "implemented",
+   "evidence": "matched_cases",
+   "sources": [
+    {
+     "path": "src/melee/it/kinds/itpeachturnip.c",
+     "symbol": "it_802BD4AC"
+    },
+    {
+     "path": "src/melee/ft/kinds/ftCommon/ftpickupitem.c",
+     "symbol": "ftpickupitem_8009447C"
+    },
+    {
+     "path": "src/melee/it/kinds/itbombhei.c",
+     "symbol": "itBombhei_Logic6_Spawned"
+    },
+    {
+     "path": "src/melee/it/kinds/itdosei.c",
+     "symbol": "itDosei_Logic7_Spawned"
+    },
+    {
+     "path": "src/melee/it/kinds/itsword.c",
+     "symbol": "itSword_Spawn"
+    }
+   ],
+   "conditions": [
+    "Turnips are held (item state 0), thrown in the air (LightThrowAirB, LightThrowAirF4), bounce off a wall (state 1) and are caught again in mid air (state 4); each throw copies the stale-move id (pl_8003E978).",
+    "Bob-omb, Mr. Saturn and Beam Sword pulls convert from ItCo.dat and spawn through native_pulled_item_spawn."
+   ],
+   "dependencies": [
+    "specials"
+   ],
+   "cases": [
+    "peach-peach17-75"
+   ],
+   "limits": [
+    "Turnip drops and ground pickups are unevidenced; the course controller has no Z, so smoke has no drop branch.",
+    "The general-item pulls run natively only (smoke.py seeds that pull a Bob-omb and Mr. Saturn, then throw them, and a Beam Sword, then swing it); no recording pulls one (1 in 128, then Bob-omb 2 : Mr. Saturn 3 : Beam Sword 1)."
+   ],
+   "next": "Record turnip ground pickups; a recorded general-item pull needs the RNG to cooperate."
+  },
+  {
+   "id": "appeal",
+   "title": "Taunts (excluded)",
+   "implementation": "excluded",
+   "evidence": "unobserved",
+   "sources": [
+    {
+     "path": "src/melee/ft/kinds/ftCommon/ftCo_AppealS.c",
+     "symbol": "ftCo_800DEA28"
+    }
+   ],
+   "conditions": [
+    "Taunts are out of scope (native-plan.md#scope). The common taunt input check runs as original code; its entry is an explicit trap. Peach has no taunt unit of her own."
+   ],
+   "dependencies": [
+    "movement"
+   ],
+   "cases": [],
+   "limits": [
+    "A recording that taunts stops at the entry trap."
+   ],
+   "next": "None; taunts are excluded wholesale."
+  },
+  {
+   "id": "course",
+   "title": "Peach Target Test course through completion",
+   "implementation": "implemented",
+   "evidence": "matched_cases",
+   "sources": [
+    {
+     "path": "src/melee/gr/grtpeach.c",
+     "symbol": "grTPe_StageData"
+    }
+   ],
+   "conditions": [
+    "All ten targets removed; completion at scene tick 1190, displayed time 17.75.",
+    "The spawn joint carries scale 10, and map object 2 sets an unread x14 descriptor."
+   ],
+   "dependencies": [
+    "movement",
+    "specials"
+   ],
+   "cases": [
+    "peach-peach17-75"
+   ],
+   "limits": [
+    "Course failure (fall death) runs natively (smoke ledge_attempt) but is not evidenced."
+   ],
+   "next": "Optionally record a fall-death failure on this course."
+  }
+ ]
+}

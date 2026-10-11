@@ -36,7 +36,8 @@ int main(int argc, char** argv)
             if (scanf("%u", &value) != 1) { fputs("truncated float words\n", stderr); return 2; }
             floats[i] = (uint16_t) value;
         }
-        NativeGenericLayout layout = {states, special, floats, count};
+        /* Sub-word fields change no conversion outcome. */
+        NativeGenericLayout layout = {states, special, floats, count, NULL, 0};
         Article* article = NULL;
         failure = NULL;
         if (!setjmp(recover))

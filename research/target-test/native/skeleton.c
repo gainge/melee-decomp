@@ -120,8 +120,12 @@ static ftCo_DatAttrs fighter_attrs;
 static ftData_x44_t fighter_ecb_source;
 static struct ftData_x8 character_parts;
 static u8 joint_to_part[MAX_JOINTS], part_to_joint[0x36];
-static const unsigned char* wait_script_raw[5];
-static unsigned wait_script_length[5];
+/* Idle motions are the consecutive ids 2..wait_idle_last named by the
+ * fighter's Wait choice table; prepare_wait.py reads at most
+ * WAIT_CHOICE_ROWS_MAX rows, so ids stay below WAIT_ID_LIMIT. */
+enum { WAIT_CHOICE_ROWS_MAX = 16, WAIT_ID_LIMIT = WAIT_CHOICE_ROWS_MAX + 1 };
+static const unsigned char* wait_script_raw[WAIT_ID_LIMIT];
+static unsigned wait_script_length[WAIT_ID_LIMIT];
 static struct {
     u32 source_offset;
     CmdUnion* typed;
@@ -130,11 +134,12 @@ static struct {
  * null table (Pikachu), whose only idle motion is Wait1 (id 2).
  * wait_idle_last is the last idle motion id. */
 static unsigned wait_subroutine_count, wait_choice_count=4, wait_idle_last=4;
-static WaitStruct wait_choices[4];
+static WaitStruct wait_choices[WAIT_CHOICE_ROWS_MAX];
 WaitStruct* native_wait_choice_table(void) { return wait_choice_count ? wait_choices : NULL; }
-static FigaTree wait_trees[5];
-static Fighter_WaitAnimData wait_anim_data[5];
-static u8 wait_blend[5][2];
+unsigned native_wait_choice_rows(void) { return wait_choice_count; }
+static FigaTree wait_trees[WAIT_ID_LIMIT];
+static Fighter_WaitAnimData wait_anim_data[WAIT_ID_LIMIT];
+static u8 wait_blend[WAIT_ID_LIMIT][2];
 static unsigned wait_callbacks;
 static unsigned wait_selections, first_selection_id, last_selection_id;
 static uint32_t initial_seed = 1;
@@ -532,7 +537,7 @@ static CmdUnion* decode_wait_commands(const unsigned char* raw,
     return typed;
 }
 
-CmdUnion* native_wait_command(int id){if(id<2||id>4||!wait_anim_data[id].xC)native_fail("missing typed Wait command");return wait_anim_data[id].xC;}
+CmdUnion* native_wait_command(int id){if(id<2||id>(int)wait_idle_last||!wait_anim_data[id].xC)native_fail("missing typed Wait command");return wait_anim_data[id].xC;}
 
 int main(int argc, char** argv)
 {
@@ -699,7 +704,7 @@ int main(int argc, char** argv)
         children[i] = read_u32(&p, end);
         siblings[i] = read_u32(&p, end);
         unsigned has_bind = read_u32(&p, end);
-        if (desc->flags & ~0x1005018fu || has_bind > 1)
+        if (desc->flags & ~0x701d018fu || has_bind > 1)
             native_fail("unsupported joint flags or bind matrix flag");
         if ((children[i] != NONE && (children[i] <= i || children[i] >= joint_count)) ||
             (siblings[i] != NONE && (siblings[i] <= i || siblings[i] >= joint_count)))
@@ -729,7 +734,7 @@ int main(int argc, char** argv)
         const unsigned char* choices=p+motion_size+FIGHTER_FOOTER_SIZE;
         if(memcmp(choices,"BTTWAIT1",8))native_fail("invalid startup Wait choices");
         choices+=8;wait_choice_count=read_u32(&choices,end);
-        if(wait_choice_count==1||wait_choice_count>4)native_fail("unsupported Wait choice count");
+        if(wait_choice_count==1||wait_choice_count>WAIT_CHOICE_ROWS_MAX)native_fail("unsupported Wait choice count");
         wait_idle_last=wait_choice_count?wait_choice_count:2;
     }
     unsigned WAIT_FOOTER_SIZE=12+wait_choice_count*8;
@@ -811,10 +816,13 @@ int main(int argc, char** argv)
             p += 8;
             if (read_u32(&p, extension_end) != wait_idle_last-2)
                 native_fail("unsupported Wait motion count");
+            /* ftData x10 bytes: blend frames, then the per-motion dynamics
+             * slot (Peach's Wait1 is 30, 44). */
             unsigned wait1_blend = read_u32(&p, extension_end);
-            if (wait1_blend != 6)
+            if (wait1_blend >> 16)
                 native_fail("unsupported Wait1 blend metadata");
-            wait_blend[2][0] = 6;
+            wait_blend[2][0] = wait1_blend & 255;
+            wait_blend[2][1] = (wait1_blend >> 8) & 255;
             wait_trees[2] = tree;
             for (unsigned id = 3; id < wait_idle_last+1; id++) {
                 if (read_u32(&p, extension_end) != id)
@@ -822,7 +830,9 @@ int main(int argc, char** argv)
                 unsigned flags = read_u32(&p, extension_end);
                 unsigned blend = read_u32(&p, extension_end);
                 unsigned length = read_u32(&p, extension_end);
-                if (flags != native_setup.fighter || blend >> 16 || length < 20 ||
+                /* Low bits are the kind; b4 (guest bit 27) is per-motion
+                 * bone dynamics (Peach's idles). */
+                if ((flags & ~0x08000000u) != native_setup.fighter || blend >> 16 || length < 20 ||
                     (size_t) (extension_end - p) < length)
                     native_fail("unsupported Wait motion attributes");
                 wait_trees[id] = decode_motion(p, p + length, NULL);
@@ -1149,9 +1159,17 @@ int main(int argc, char** argv)
                         desc->position.x = read_float(&p, extension_end);
                         desc->position.y = read_float(&p, extension_end);
                         desc->position.z = read_float(&p, extension_end);
-                        if (desc->rotation.x != 0.f || desc->rotation.y != 0.f ||
-                            desc->rotation.z != 0.f || desc->scale.x != 1.f ||
-                            desc->scale.y != 1.f || desc->scale.z != 1.f)
+                        /* The spawn joint's own rotation and scale apply after
+                         * its translation, so its world origin is unchanged
+                         * (GrTPe.dat's has scale 10); only its ancestor must
+                         * be identity. HSD_JObjMakeMatrix computes both. */
+                        if (!isfinite(desc->rotation.x) || !isfinite(desc->rotation.y) ||
+                            !isfinite(desc->rotation.z) || !isfinite(desc->scale.x) ||
+                            !isfinite(desc->scale.y) || !isfinite(desc->scale.z) ||
+                            !desc->scale.x || !desc->scale.y || !desc->scale.z ||
+                            (i == 0 && (desc->rotation.x != 0.f || desc->rotation.y != 0.f ||
+                                        desc->rotation.z != 0.f || desc->scale.x != 1.f ||
+                                        desc->scale.y != 1.f || desc->scale.z != 1.f)))
                             native_fail("unsupported fighter spawn JObj transform");
                     }
                     stage_spawn_desc[0].child = &stage_spawn_desc[1];
@@ -1303,7 +1321,8 @@ int main(int argc, char** argv)
                     native_fail("invalid fighter motion archive footer");
                 p += 8;
                 uint32_t motion_archive_size = read_u32(&p, extension_end);
-                if (motion_archive_size > 0x200000 ||
+                /* The largest shipped motion archive (PlZdAJ.dat) is 2182400 bytes. */
+                if (motion_archive_size > 0x240000 ||
                     (size_t) (extension_end - p) != motion_archive_size)
                     native_fail("invalid fighter motion archive size");
 #ifdef NATIVE_SCENE_PROBE

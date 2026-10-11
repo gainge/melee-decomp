@@ -277,11 +277,13 @@ def asset_report(datfile, dataname):
     # Native decoder limits as of the Pikachu port; each exceeded limit is a
     # generalization to make in the converter and decoder before the first run.
     limits = []
-    if len(report.get('wait_choices', [])) > 4:
-        limits.append('Wait choice table has more than 3 idle motions '
-                      '(skeleton.c wait_choices[4], prepare_wait.py anim ids 2-4)')
-    if model_num > 4:
-        limits.append(f'{model_num} visibility models (scene_plco.c fighter texture part descriptor: 1..4)')
+    choices = report.get('wait_choices', [])
+    if len(choices) > 16 or any(c[0] != i + 2 for i, c in enumerate(choices[:-1])):
+        limits.append('Wait choice table has more than 15 idle motions or non-consecutive ids '
+                      '(skeleton.c WAIT_CHOICE_ROWS_MAX, prepare_wait.py ids 2..N)')
+    if not 1 <= model_num <= 11:
+        limits.append(f'{model_num} visibility models (original bound 11, ftParts_8007487C; '
+                      'scene_plco.c NATIVE_VIS_MODEL_MAX)')
     if any(count > 8 for lookup in groups if lookup for count in lookup):
         limits.append('a visibility lookup has more than 8 variants '
                       '(scene_plco.c NATIVE_VIS_VARIANT_MAX)')
@@ -294,9 +296,10 @@ def asset_report(datfile, dataname):
     dynamics = archive.pointer(root + 0x2C)
     chains, = archive.read(dynamics, 'I')
     report['dynamics_chains'] = chains
-    if dynamics + 16 in archive.relocations:
-        limits.append('per-motion bone dynamics table (ftData x2C x10) is an explicit native trap '
-                      '(scene_plco.c decode_fighter_dynamics)')
+    report['dynamics_per_motion'] = dynamics + 16 in archive.relocations
+    if report['dynamics_per_motion'] and chains == 0:
+        limits.append('per-motion bone dynamics table without chains '
+                      '(scene_plco.c decode_fighter_dynamic_motions rejects it)')
     shield = archive.pointer(root + 0x20) if root + 0x20 in archive.relocations else None
     stack, references = ([archive.pointer(shield)] if shield is not None and shield in archive.relocations else []), False
     while stack:

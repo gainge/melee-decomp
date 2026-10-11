@@ -243,6 +243,10 @@ def main():
             fighter_functions.append((fighter.source, _original_row(ftdata_tables, declaration, fighter.kind)))
     fighter_headers += ['melee/it/it_3F14.h', 'melee/it/it_26B1.h']
     fighter_functions.append(('src/melee/it/it_26B1.c', 'it_8026B3F8'))
+    # The callbacks keep their units' own system includes (Peach's OnLoad
+    # reads motion lengths through lbanim.h).
+    for path in dict.fromkeys(path for path, _ in fighter_functions):
+        fighter_headers += re.findall(r'^#include <([^>]+)>', (ROOT / path).read_text(), flags=re.M)
     with scene_animation.open('a') as file:
         file.write(''.join(f'#include <{header}>\n' for header in dict.fromkeys(fighter_headers)))
         # Family members share callbacks (Pichu calls ftPk_Init_LoadSpecialAttrs).
@@ -790,12 +794,12 @@ def main():
     # General items (common and Pokemon kinds) and item material classes are
     # excluded subsystems: reaching them fails here instead of reading their
     # tables, which are not linked.
-    # Course items (definitions.COURSE_ITEMS) keep the original common-item
-    # selection, reading tables that hold only their rows.
+    # Common items in scope (definitions.COMMON_ITEMS) keep the original
+    # common-item selection, reading tables that hold only their rows.
     for original, boundary in (
             ('        item_data->xC4_article_data = it_804D6D24[item_data->kind];\n'
              '        item_data->xB8_itemLogicTable = &it_803F14C4[item_data->kind];',
-             '        if (!native_course_item(item_data->kind))\n'
+             '        if (!native_common_item(item_data->kind))\n'
              '            native_fail("unsupported general item kind");\n'
              '        item_data->xC4_article_data = it_804D6D24[item_data->kind];\n'
              '        item_data->xB8_itemLogicTable = &it_803F14C4[item_data->kind];'),
@@ -804,7 +808,7 @@ def main():
              '        native_fail("unsupported general item kind");'),
             ('        GObj_SetupGXLink(gobj, it_803F1418[spawnItem->kind].x0_renderFunc, 6,\n'
              '                         0);',
-             '        if (!native_course_item(spawnItem->kind))\n'
+             '        if (!native_common_item(spawnItem->kind))\n'
              '            native_fail("unsupported general item kind");\n'
              '        GObj_SetupGXLink(gobj, it_803F1418[spawnItem->kind].x0_renderFunc, 6,\n'
              '                         0);'),
@@ -816,7 +820,7 @@ def main():
             raise ValueError('original item table selection changed')
         item_text = item_text.replace(original, boundary)
     item_text=re.sub(r'#include "([^"]+)"',r'#include <melee/it/\1>',item_text)
-    item_original.write_text('#include <stdbool.h>\nbool native_course_item(int);\n'
+    item_original.write_text('#include <stdbool.h>\nbool native_common_item(int);\n'
                              '#line 1 "src/melee/it/item.c"\n'+item_text)
     item_spawn = out/'scene_item_spawn.c'
     item_spawn_text=(ROOT/'src/melee/it/itspawn.c').read_text()
@@ -919,7 +923,10 @@ def main():
         unit_text = unit.read_text()
         start = unit_text.index(f'Fighter_CostumeStrings {prefix}Init_CostumeStrings[] = {{')
         table = unit_text[start:unit_text.index('};', start) + 2]
-        chars = re.findall(rf'^char {prefix}\w+\[\] = "[^"]+";$', unit_text, flags=re.M)
+        # Peach's table names its strings str_Pl* rather than with the prefix.
+        referenced = set(re.findall(r'\b\w+\b', table))
+        chars = [m[0] for m in re.finditer(r'^char (\w+)\[\] =\s*"[^"]+";$', unit_text, flags=re.M)
+                 if m[1].startswith(prefix) or m[1] in referenced]
         if not any(f'{prefix}Init_AnimDatFilename[]' in c for c in chars):
             raise ValueError(f'{fighter.name} motion archive filename missing in source')
         fighter_strings[fighter.name] = ('\n'.join(chars) + '\n' + table + '\n',

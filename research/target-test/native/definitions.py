@@ -51,6 +51,9 @@ FIGHTERS = {
     'bowser': FighterDefinition('bowser', 5, 5, 'Kp', 'Koopa', ('Nr',),
         'src/melee/ft/kinds/ftKoopa/ftkoopa.c', 'ftKp_Init_MotionStateTable',
         ('flame',)),
+    'peach': FighterDefinition('peach', 12, 9, 'Pe', 'Peach', ('Nr',),
+        'src/melee/ft/kinds/ftPeach/ftpeach.c', 'ftPe_Init_MotionStateTable',
+        ('explode', 'turnip', 'parasol', 'toad', 'toad-spore')),
 }
 @dataclass(frozen=True)
 class ArticleDefinition:
@@ -236,16 +239,45 @@ FIGHTER_RUNTIME = {
         (ArticleDefinition('flame', 0, 'It_Kind_Koopa_Flame', 'src/melee/it/kinds/itkoopaflame.c',
                            'Bowser flame',
                            'generic', 'native_generic_spawn', 'native_generic_animation', 'full'),)),
+    'peach': FighterRuntime(
+        ('melee/ft/kinds/ftPeach/ftpeach.h', 'melee/ft/kinds/ftPeach/types.h'),
+        tuple(f'src/melee/ft/kinds/ftPeach/ftpeach{name}.c' for name in
+              ('attacks4', 'float', 'floatattack', 'floatfall', 'specialn', 'specials', 'specialhi', 'speciallw')),
+        # ftpeach.c's motion table, OnLoad, OnDeath and attribute callbacks are
+        # extracted by the shared fighter build; these are its other kind hooks
+        # and the death/damage callback a turnip pull installs.
+        (('src/melee/ft/kinds/ftPeach/ftpeach.c',
+          ('ftPe_Init_OnDeath2', 'ftPe_Init_OnItemPickup', 'ftPe_Init_OnItemInvisible',
+           'ftPe_Init_OnItemVisible', 'ftPe_Init_OnItemDrop', 'ftPe_Init_8011B93C',
+           'ftPe_Init_OnKnockbackEnter', 'ftPe_Init_OnKnockbackExit')),),
+        (), 'EfPeData.dat', 'BTTFXPE1', 15, 'effPeachDataTable', True, (), (), 5,
+        tuple(ArticleDefinition(name, slot, kind, f'src/melee/it/kinds/{unit}.c', label,
+                                'generic', 'native_generic_spawn', 'native_generic_animation', 'full')
+              for slot, (name, kind, unit, label) in enumerate((
+                  ('explode', 'It_Kind_Peach_Explode', 'itpeachexplode', 'Peach explode'),
+                  ('turnip', 'It_Kind_Peach_Turnip', 'itpeachturnip', 'Peach turnip'),
+                  ('parasol', 'It_Kind_Peach_Parasol', 'itpeachparasol', 'Peach parasol'),
+                  ('toad', 'It_Kind_Peach_Toad', 'itpeachtoad', 'Peach toad'),
+                  ('toad-spore', 'It_Kind_Peach_ToadSpore', 'itpeachtoadspore', 'Peach toad spore'))))),
 }
-# Items the shared target-stage initialization spawns from course semantic
-# slots, independent of the fighter: Ground_InitTargetStage's Ground_801C42AC
-# creates a stage-fixed It_Kind_Flipper at each joint in slots 0xFC..0x103
-# (Luigi's and Bowser's courses). Their Articles come from ItCo.dat's common
-# item table and their logic rows from it_3F14.c's it_803F14C4. `slot` is
-# unused: course items have no fighter article slot.
-COURSE_ITEMS = (
+# The common (ItCo.dat) items in scope. Their Articles come from ItCo.dat's
+# common item table and their logic rows from it_3F14.c's it_803F14C4. `slot`
+# is unused: common items have no fighter article slot.
+# - Course items: Ground_InitTargetStage's Ground_801C42AC creates a
+#   stage-fixed It_Kind_Flipper at each joint in slots 0xFC..0x103 (Luigi's and
+#   Bowser's courses), before any fighter and with no owner.
+# - Pulled items: Peach's down special (ftpeachspeciallw.c getVeg) pulls one of
+#   these instead of a turnip when HSD_Randi selects its attribute table row;
+#   it_802BD4AC spawns it with the fighter as parent and puts it in her hand.
+COMMON_ITEMS = (
     ArticleDefinition('flipper', -1, 'It_Kind_Flipper', 'src/melee/it/kinds/itflipper.c', 'Flipper',
                       'generic', 'native_course_item_spawn', 'native_generic_animation', 'full'),
+    *(ArticleDefinition(name, -1, kind, f'src/melee/it/kinds/{unit}.c', label,
+                        'generic', 'native_pulled_item_spawn', 'native_generic_animation', 'full')
+      for name, kind, unit, label in (
+          ('bob-omb', 'It_Kind_BombHei', 'itbombhei', 'BombHei'),
+          ('mr-saturn', 'It_Kind_Dosei', 'itdosei', 'Dosei'),
+          ('beam-sword', 'It_Kind_Sword', 'itsword', 'Sword'))),
 )
 COURSES = {
     'pichu-targets': CourseDefinition('pichu-targets', 56, 49, 'GrTPc.dat',
@@ -262,6 +294,8 @@ COURSES = {
         'src/melee/gr/grtluigi.c', 'grTLg_StageData'),
     'bowser-targets': CourseDefinition('bowser-targets', 49, 42, 'GrTKp.dat',
         'src/melee/gr/grtkoopa.c', 'grTKp_StageData'),
+    'peach-targets': CourseDefinition('peach-targets', 55, 48, 'GrTPe.dat',
+        'src/melee/gr/grtpeach.c', 'grTPe_StageData'),
 }
 
 
@@ -296,7 +330,6 @@ CAPTURE_ONLY = {
     'marth': CaptureSetup(9, 18, 52, 45, 'GrTMs.dat'),
     'mewtwo': CaptureSetup(10, 16, 53, 46, 'GrTMt.dat'),
     'ness': CaptureSetup(11, 8, 54, 47, 'GrTNs.dat'),
-    'peach': CaptureSetup(12, 9, 55, 48, 'GrTPe.dat'),
     'roy': CaptureSetup(23, 26, 64, 57, 'GrTFe.dat'),
     'samus': CaptureSetup(16, 13, 59, 52, 'GrTSs.dat'),
     'yoshi': CaptureSetup(17, 14, 61, 54, 'GrTYs.dat'),

@@ -129,7 +129,7 @@ def _article_row(article, observe, hooks):
 
 def _fighter_runtime(text):
     """Per-kind native rows from FIGHTER_RUNTIME and the original ftdata.c callbacks."""
-    from definitions import COURSE_ITEMS, FIGHTER_RUNTIME
+    from definitions import COMMON_ITEMS, FIGHTER_RUNTIME
     lines = ['#include <stdint.h>', '#include <stdlib.h>', '#include <melee/it/types.h>',
              *(f'#include "{Path(__file__).resolve().with_name(name)}"' for name in
                ('native_fighter.h', 'projectile_native.h', 'runtime_setup.h')),
@@ -158,6 +158,8 @@ def _fighter_runtime(text):
                   (*runtime.headers, attribute_layout.declaring_header(struct))]
         lines.append(f'_Static_assert(sizeof({struct}) == {size}, "{struct} layout changed");')
         lines.append(f'static const uint16_t native_{name}_attribute_floats[] = {{ ' + ', '.join(map(str, floats)) + ' };')
+        subwords = attribute_layout.special_subwords(kind)
+        lines.append(f'static const uint16_t native_{name}_attribute_subwords[] = {{ ' + (', '.join(map(str, subwords)) or '0') + ' };')
         for table, declaration in tables.items():
             original = _original_row(text, declaration, kind)
             lines.append(f'void {original}(HSD_GObj*);')
@@ -168,16 +170,17 @@ def _fighter_runtime(text):
         lines.append(f'static const NativeArticle native_{name}_articles[] = {{ ' + ', '.join(articles) + ' };')
         lines.append(f'static const NativeFighter native_{name} = {{ sizeof({struct}), '
                      f'native_{name}_attribute_floats, {len(floats)}, '
+                     f'native_{name}_attribute_subwords, {len(subwords)}, '
                      f'{runtime.article_slots}, {len(runtime.articles)}, native_{name}_articles, '
                      f'"{runtime.effect_section}", {runtime.effect_bank} }};')
         fighters.append(f'[{kind}] = &native_{name}')
     hooks = []
-    items = [_article_row(item, observe, hooks) for item in COURSE_ITEMS]
+    items = [_article_row(item, observe, hooks) for item in COMMON_ITEMS]
     lines += hooks
-    lines.append('static const NativeArticle native_course_items[] = { ' + ', '.join(items) + ' };')
-    lines += ['bool native_course_item(int item_kind){',
-              '    for (unsigned i = 0; i < sizeof(native_course_items) / sizeof(*native_course_items); ++i)',
-              '        if (native_course_items[i].item_kind == item_kind) return true;',
+    lines.append('static const NativeArticle native_common_items[] = { ' + ', '.join(items) + ' };')
+    lines += ['bool native_common_item(int item_kind){',
+              '    for (unsigned i = 0; i < sizeof(native_common_items) / sizeof(*native_common_items); ++i)',
+              '        if (native_common_items[i].item_kind == item_kind) return true;',
               '    return false;', '}']
     for table, entries in rows.items():
         lines.append(f'HSD_GObjEvent {table}[Ft_Kind_Max] = {{ ' + ', '.join(entries) + ' };')
@@ -192,7 +195,7 @@ def _fighter_runtime(text):
               '    for (unsigned k = 0; k < Ft_Kind_Max; ++k)',
               '        for (unsigned i = 0; native_fighters[k] && i < native_fighters[k]->article_count; ++i)',
               '            if (native_fighters[k]->articles[i].item_kind == item_kind) return &native_fighters[k]->articles[i];',
-              '    for (unsigned i = 0; i < sizeof(native_course_items) / sizeof(*native_course_items); ++i)',
-              '        if (native_course_items[i].item_kind == item_kind) return &native_course_items[i];',
+              '    for (unsigned i = 0; i < sizeof(native_common_items) / sizeof(*native_common_items); ++i)',
+              '        if (native_common_items[i].item_kind == item_kind) return &native_common_items[i];',
               '    return NULL;', '}']
     return lines

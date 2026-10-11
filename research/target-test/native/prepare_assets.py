@@ -26,7 +26,9 @@ def convert(root, fighter, submotion_id=2):
     archive = Archive(core)
     fighter_root = archive.public('ftData' + symbol_kind)
     table = archive.pointer(fighter_root + 12)
-    if submotion_id not in (2, 3, 4):
+    # Idle motions are the consecutive ids from Wait1 (2) the Wait choice
+    # table names (prepare_wait.py); Peach has four.
+    if not 2 <= submotion_id <= 16:
         raise ValueError('unsupported Wait submotion')
     record = table + submotion_id * 24  # Fighter_WaitAnimData.
     symbol = archive.string(archive.pointer(record))

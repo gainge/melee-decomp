@@ -13,6 +13,8 @@ typedef struct {
     uint32_t special_size;
     const uint16_t* floats;
     unsigned float_count;
+    const uint16_t* subwords; /* native_restore_subwords entries */
+    unsigned subword_count;
 } NativeGenericLayout;
 Article* native_generic_article(const uint8_t*, uint32_t, uint32_t, const NativeGenericLayout*);
 HSD_GObj* native_generic_spawn(SpawnItem*);

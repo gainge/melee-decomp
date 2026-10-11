@@ -13,7 +13,10 @@ from definitions import FIGHTERS
 MAGIC = b'BTTJNT1\0'
 NONE = 0xffffffff
 # Only the observed ordinary-joint features; reject IK, instances, splines, etc.
-ALLOWED_FLAGS = 0x1005018f  # TEXGEN/SPECULAR affect display only; preserve their bits.
+# TEXGEN/SPECULAR and the render-pass bits (OPA/XLU/TEXEDGE per joint, bits
+# 18-20, and per root, bits 28-30) affect display only; ftParts_80074194 copies
+# the per-joint ones for the metal-box display swap. Preserve their bits.
+ALLOWED_FLAGS = 0x701d018f
 
 
 def convert_skeleton(root, fighter='pichu', costume_id=0):

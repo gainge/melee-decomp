@@ -244,7 +244,13 @@ edits. For each stop:
    when native evidence cannot settle it. For a rounding difference that traces
    back to the ECB or joints, the `skeleton` family (`dtm-diagnostics-v4`, held
    for the user's approval) compares every joint and the ECB at each ECB load
-   (`references/hazards.md` §8).
+   (`references/hazards.md` §8). For an RNG divergence, `diagnose --families rng
+   --profile effects` records each draw's `caller_offset` (resolve it with `nm`
+   and `addr2line` on the executable); a Dolphin capture records `caller_address`
+   (resolve it against `config/GALE01/symbols.txt`). Matching the two draw lists
+   names the extra or missing draw. A shifted draw count can come from a gameplay
+   difference several calls earlier: Peach's extra particle draws came from a
+   turnip the native destroyed instead of bouncing.
 4. **Find the root cause in the original's semantics,** not the symptom. A crash
    can start far from where it surfaces: Pikachu's read of a freed item came from
    a bit-field decoded three functions earlier. Check the per-tick reference

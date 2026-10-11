@@ -395,6 +395,56 @@
           }
         }
       ]
+    },
+    {
+      "id": "peach-peach17-75",
+      "case_file": "research/target-test/local/phase5/peach17-75-v5-case/case.json",
+      "setup": {
+        "selection": 12,
+        "fighter": 9,
+        "stage": 55,
+        "costume": 0,
+        "port": 0
+      },
+      "case_sha256": "713e730d9fb0f2ab681d54b7d445f992a76a93216f01d6c40d4322f1b34ecbf1",
+      "reference_sha256": "0dfd5b6e48d10da59ec1102410f905260aab1d8097c686a08fcc5a5602bb94f5",
+      "endpoint": {
+        "kind": "terminal",
+        "tick": 1190,
+        "outcome": 6
+      },
+      "floor": 1190,
+      "stop": {
+        "category": "matched_terminal",
+        "tick": null,
+        "symbol": null,
+        "message": null,
+        "action": null
+      },
+      "measured_build": [
+        {
+          "sanitized": false,
+          "tree": {
+            "revision": "05dac870bc374ec2cd5d01e0cc9691948275d495",
+            "dirty": true,
+            "diff_sha256": "00c11d2ca5f7379317a19dff8630a3bf83cd88e738fbb99fd6ed894ea9581629",
+            "untracked_sources": [
+              "research/target-test/native/coverage/peach.json"
+            ]
+          }
+        },
+        {
+          "sanitized": true,
+          "tree": {
+            "revision": "05dac870bc374ec2cd5d01e0cc9691948275d495",
+            "dirty": true,
+            "diff_sha256": "00c11d2ca5f7379317a19dff8630a3bf83cd88e738fbb99fd6ed894ea9581629",
+            "untracked_sources": [
+              "research/target-test/native/coverage/peach.json"
+            ]
+          }
+        }
+      ]
     }
   ]
 }

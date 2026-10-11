@@ -44,6 +44,9 @@ equivalent, and do not mirror HUD lifecycles, layout or animation (see the
 [HUD boundary](research/target-test/native-plan.md#hud-boundary)).
 Item-system support is limited to targets, course flippers (stage-fixed items the
 shared target-stage initialization spawns) and supported fighter attacks/projectiles.
+A supported article's full lifecycle (hold, throw, drop and pickup, as with Peach's
+turnips) is in scope. The only general items in scope are the ones Peach's down special
+can pull (Bob-omb, Mr. Saturn, Beam Sword), and only when a pull spawns them.
 
 Retain auxiliary computations only when they affect supported gameplay state,
 timing or shared RNG, implementing only the behavior required by supported
@@ -60,7 +63,8 @@ still not validated code (see the
 
 Requested by the user on 2026-09-27; HUD boundary added on 2026-10-01; eager-port
 direction added on 2026-10-03; taunts, d-pad input and respawn excluded and course
-flippers admitted on 2026-10-10 (see [Scope](research/target-test/native-plan.md#scope)).
+flippers admitted on 2026-10-10; Peach's article lifecycle and pulled items admitted on
+2026-10-10 (see [Scope](research/target-test/native-plan.md#scope)).
 
 ## Dolphin capture execution
 

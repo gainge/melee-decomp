@@ -207,8 +207,23 @@ static void* convert_special(Reader* r, u32 offset, const NativeGenericLayout* l
         u32 bits = be32(raw + i);
         memcpy(special + i, &bits, 4);
     }
+    native_restore_subwords(special, raw, layout->subwords, layout->subword_count);
     for (unsigned i = 0; i < layout->float_count; ++i) scalar(r, offset + layout->floats[i]);
     return special;
+}
+
+void native_restore_subwords(void* host, const uint8_t* guest, const uint16_t* fields,
+                             unsigned count)
+{
+    for (unsigned i = 0; i < count; ++i) {
+        unsigned offset = fields[i] >> 1;
+        if (fields[i] & 1) {
+            u16 value = (u16) (guest[offset] << 8 | guest[offset + 1]);
+            memcpy((u8*) host + offset, &value, 2);
+        } else {
+            ((u8*) host)[offset] = guest[offset];
+        }
+    }
 }
 
 Article* native_generic_article(const u8* body, u32 size, u32 offset, const NativeGenericLayout* layout)
@@ -237,10 +252,11 @@ Article* native_generic_article(const u8* body, u32 size, u32 offset, const Nati
     unsigned max_bone = 0;
     for (unsigned i = 0; i < state_count; ++i) {
         const u8* s = span(&r, states + 16 * i, 16);
-        /* Shape animations morph DObj/PObj geometry, and every DObj is
-         * dropped, so HSD_JObjAddAnimAll has nothing to attach them to
-         * (Pikachu's aerial Thunder Jolt). */
-        if (be32(s + 8)) span(&r, be32(s + 8), 1);
+        /* The material (x4) and shape (x8) animation slots are dropped with
+         * every DObj: shape animations morph DObj/PObj geometry, so nothing
+         * could attach them (Pikachu's aerial Thunder Jolt). They are not
+         * read, and not always pointers: the Beam Sword's ItCo descriptors
+         * hold unrelocated 0x34F4, 0x34F8 and -1 there. */
         array->x0_itemStateDesc[i].x0_anim_joint = convert_anim(&r, be32(s), 0);
         u32 script = be32(s + 12);
         unsigned bone = 0;
@@ -311,14 +327,14 @@ HSD_GObj* native_generic_spawn(SpawnItem* spawn)
 
 extern Article** it_804D6D24;
 
-/* Course items (definitions.COURSE_ITEMS) spawn during the target-stage
+/* Course items (definitions.COMMON_ITEMS) spawn during the target-stage
  * initialization, before any fighter, with no owner; the original
  * constructor then runs unchanged. */
 HSD_GObj* native_course_item_spawn(SpawnItem* spawn)
 {
     const NativeArticle* entry = spawn ? native_article_for_item(spawn->kind) : NULL;
     if (!native_integrated_course || !entry || entry->spawn != native_course_item_spawn ||
-        !native_course_item(spawn->kind) || spawn->x0_parent_gobj || spawn->x4_parent_gobj2 ||
+        !native_common_item(spawn->kind) || spawn->x0_parent_gobj || spawn->x4_parent_gobj2 ||
         HSD_GObjPLinkHead[HSD_GOBJ_PLINK_FIGHTER] || !it_804D6D24 ||
         !native_generic_article_owns(it_804D6D24[spawn->kind]))
         native_fail("unsupported course item spawn scope");
@@ -328,6 +344,29 @@ HSD_GObj* native_course_item_spawn(SpawnItem* spawn)
     if (!ip || ip->entity != result || ip->kind != spawn->kind || ip->owner ||
         ip->xC4_article_data != it_804D6D24[spawn->kind])
         native_fail("original course item constructor state changed");
+    return result;
+}
+
+/* Pulled items (definitions.COMMON_ITEMS) are general items the registered
+ * primary fighter's article spawn produces (it_802BD4AC), parented to that
+ * fighter; the original constructor then runs unchanged. */
+HSD_GObj* native_pulled_item_spawn(SpawnItem* spawn)
+{
+    HSD_GObj* owner = spawn ? spawn->x0_parent_gobj : NULL;
+    Fighter* fp = owner && ftLib_IsFighter(owner) ? GET_FIGHTER(owner) : NULL;
+    const NativeArticle* entry = spawn ? native_article_for_item(spawn->kind) : NULL;
+    if (!native_integrated_course || !fp || fp->kind != native_setup.fighter || fp->player_idx ||
+        !entry || entry->spawn != native_pulled_item_spawn || !native_common_item(spawn->kind) ||
+        !it_804D6D24 || !native_generic_article_owns(it_804D6D24[spawn->kind]))
+        native_fail("unsupported pulled item spawn scope");
+    HSD_GObj* result = native_original_Item_8026862C(spawn);
+    if (!result) return NULL;
+    Item* ip = result->user_data;
+    /* The owner is the item's own business here: Mr. Saturn's spawn clears
+     * it, and it_802BD4AC's hand-off to the fighter sets it afterwards. */
+    if (!ip || ip->entity != result || ip->kind != spawn->kind ||
+        ip->xC4_article_data != it_804D6D24[spawn->kind])
+        native_fail("original pulled item constructor state changed");
     return result;
 }
 

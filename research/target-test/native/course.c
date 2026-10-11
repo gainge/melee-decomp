@@ -320,7 +320,9 @@ void native_course_package(const unsigned char** cursor, const unsigned char* en
             if(id!=2) native_fail("unexpected course material animation map");
             objects[id].matanims=matanim_table;matanim_table[0]=material(ptr(table,true));
         }
-        if(ptr(row+12,false)!=UINT32_MAX || word(row+20) ||
+        /* x14 has no reader in the original (GrTPe.dat's object 2 sets it);
+         * it stays unset like the presentation descriptors below. */
+        if(ptr(row+12,false)!=UINT32_MAX ||
             word(row+44) || word(row+48))
             native_fail("unsupported course shape/extra joint data");
         /* x10/x18/x1C are presentation descriptors; original callback flags

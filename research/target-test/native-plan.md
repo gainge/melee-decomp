@@ -24,10 +24,18 @@ The MVP is **unpaused human fighter gameplay and game physics**.
 - **Core:** input, action transitions, animation timing, movement, collision,
   targets, counts, completion/failure and timing. Item-system support is limited
   to targets, course flippers and supported fighter attacks/projectiles. Course
-  flippers (`It_Kind_Flipper`, `definitions.COURSE_ITEMS`) are stage-fixed items the
+  flippers (`It_Kind_Flipper`, `definitions.COMMON_ITEMS`) are stage-fixed items the
   shared target-stage initialization spawns from course slots (`Ground_801C42AC`);
   they spin when hit and knock the fighter back, so a course that has them cannot
   be cleared without them. Their held and thrown paths are unreachable.
+  A supported fighter article's whole lifecycle is core, including the shared
+  hold, throw, drop and pickup code it runs: Peach pulls, throws and re-catches
+  her turnips. General items are in scope only as the outcome of a supported
+  article spawn: Peach's down special can pull a Bob-omb (`It_Kind_BombHei`), Mr.
+  Saturn (`It_Kind_Dosei`) or Beam Sword (`It_Kind_Sword`) instead of a turnip,
+  and those three items run their full original behavior. They are the only general
+  items in scope, and only when a pull spawns them. Their Articles come from ItCo.dat
+  like the flippers' (`definitions.COMMON_ITEMS`).
 - **Excluded:** pause/unpause, CPU AI, general item behavior (including spawning
   and pickups), rumble, the HUD, and presentation-only audio, rendering, UI and
   bonus-stat output fidelity. Pausing adds no benefit to the input-search
@@ -172,6 +180,7 @@ As of 2026-10-10 (current floors are always in
 | `falco/falco14_40.dtm` | Falco | All 989 ticks, through course completion | — |
 | `luigi/luigi19_26.dtm` | Luigi | All 1281 ticks, through course completion | — |
 | `bowser/bowser15_33.dtm` | Bowser | All 1045 ticks, through course completion | — |
+| `peach/peach17_75.dtm` | Peach | All 1190 ticks, through course completion | — |
 
 Foundation in place:
 
@@ -179,13 +188,13 @@ Foundation in place:
   per-tick facing, ground/air, percent, hitlag, jump and fast-fall fields),
   streaming first-divergence comparison and targeted diagnostics.
 - Shared fighter/course backend with kind dispatch through the original `ftdata.c`
-  tables; Pichu, Mario, Pikachu, Dr. Mario, Falco, Luigi and Bowser registered. Course
-  flippers convert from ItCo.dat's common item table with the generic article
-  converter and run the whole `itflipper.c` unit.
+  tables; Pichu, Mario, Pikachu, Dr. Mario, Falco, Luigi, Bowser and Peach registered. Course
+  flippers and the general items Peach can pull convert from ItCo.dat's common item
+  table with the generic article converter and run their whole item units.
 - Whole-unit compilation of the command interpreter, map and fighter collision,
   common fighter engine code, every common action unit in Pichu's motion table, the
   player, vector, collision-library, crowd, joint-helper and item-accessor units, and
-  the Pikachu/Pichu, Mario, Fox, Luigi and Bowser specials, with
+  the Pikachu/Pichu, Mario, Fox, Luigi, Bowser and Peach specials, with
   generic action-script, colour-script and effect decoding validated across all 33
   fighter archives. Every registered article converts generically from the original
   `Article` structs, with item scripts run by the whole `itanimlist.c` unit. Of the 83
@@ -268,7 +277,7 @@ preserve the bounded acceptance evidence of the foundation work.
    units and the fireball item; his whole-table port list equals Mario's. His
    course was the first with moving targets and flippers, and its map objects 1
    and 2 both bind collision joint 0. The shared fixes were:
-   - course flippers as a course item class (`definitions.COURSE_ITEMS`), with their
+   - course flippers as a course item class (`definitions.COMMON_ITEMS`), with their
      Article and the item colour table decoded from the whole ItCo body;
    - the colour script decoder holding one image per archive (PlCo and ItCo);
    - collision joints bound by several map objects keeping the last binding;
@@ -308,8 +317,34 @@ preserve the bounded acceptance evidence of the foundation work.
    recording matches through course completion and reaches 24 states; record the
    unreached moveset (grounded Fire Breath to fuel depletion, Koopa Klaw whiffs,
    Bowser Bomb, grounded Whirling Fortress, jab, the other tilts, smashes, dash
-   attack, neutral and up aerials, shield, grab, dodges, ledge, a death). Next: the
-   remaining clone pairs (Link/Young Link, Captain Falcon/Ganondorf, Marth/Roy).
+   attack, neutral and up aerials, shield, grab, dodges, ledge, a death).
+   Peach has no family units: her surface was registration, her eight units, five
+   articles, the three general items her down special can pull (Bob-omb, Mr.
+   Saturn, Beam Sword) and the common parasol states. Her recording holds,
+   throws, and re-catches turnips in mid air, so it runs the shared pickup, hold,
+   throw and item terrain code. The shared fixes were:
+   - startup and assets: four idle motions, up to 11 visibility models, the
+     per-motion bone dynamics table, Wait and Fall rows with dynamics flags and
+     blend frames (so the initial Fall blends on the animation skeleton), OnLoad
+     motion-length lookups, joint render-pass flags, a model-only effect bank, a
+     scaled course spawn joint, costume strings named `str_Pl*`;
+   - typed decodes for the PlCo item throw and swing speed tables, and byte and halfword fields
+     restored after word conversion of attribute blocks (this also corrects the
+     reflector behaviour byte Mario and Falco carry);
+   - item terrain collision compiled whole, with the collision mask kept in
+     MWCC-int bools: the host `_Bool` turned every item wall hit into a landing
+     (Peach's turnip was destroyed at its first wall bounce);
+   - the throw's stale-move hand-off (`pl_8003E978`) and the catch helper as
+     original code; attack-count statistics, which index past their table for
+     Turn's flags, omitted as output-only;
+   - contraction evidence folds constant arithmetic (`M_PI / 2`) the way MWCC's
+     literal pool holds it.
+   The recording reaches 30 states; record the unreached moveset (Toad with and
+   without a counter, Peach Bomber, grounded Peach Parasol, the float aerials other
+   than forward, the three forward smashes, jab, tilts, dash attack, the other
+   aerials, turnip drops and ground pickups, shield, grab, dodges, ledge, a death).
+   Next: the remaining clone pairs (Link/Young Link, Captain Falcon/Ganondorf,
+   Marth/Roy).
 4. **Bit-field union audit.** Find every union that pairs an integer with bit-field
    views where the integer comes from source constants, archive data or another
    type's bytes, and list each in `build_host_headers.HEADERS`.
@@ -326,10 +361,9 @@ preserve the bounded acceptance evidence of the foundation work.
    Popo runs solo but its code references partner paths; element-triggered states
    are disposed per fighter only after auditing its attacks and course
    ([fighter reference](fighters.md)). Asset layouts the converters do not accept
-   yet: more than three idle Wait motions (Zelda, Peach), ftData slot 10 present
-   (Kirby, Ness, Jigglypuff), more than four visibility models (Game & Watch,
-   Peach). The fighter preflight (`.claude/skills/fighter-eager-port/scripts/preflight.py`)
-   reports these per fighter.
+   yet: ftData slot 10 present (Kirby, Ness, Jigglypuff). The fighter preflight
+   (`.claude/skills/fighter-eager-port/scripts/preflight.py`) reports these per
+   fighter.
 
 Per fighter, acceptance is: every state its recordings reach matches, every state in
 its table has a disposition, and its floors are in the gate. A finite corpus does

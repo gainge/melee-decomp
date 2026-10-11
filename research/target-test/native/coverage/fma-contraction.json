@@ -4,13 +4,13 @@
  "accept_ambiguous": true,
  "rule_check": {
   "ambiguous": 161,
-  "sites": 1096,
-  "two_product": 433,
+  "sites": 1111,
+  "two_product": 444,
   "two_product_ambiguous": 161,
   "two_product_unmatched": 108,
-  "two_product_verified": 164,
-  "unmatched": 155,
-  "verified": 780
+  "two_product_verified": 175,
+  "unmatched": 153,
+  "verified": 797
  },
  "rule_contradictions": [],
  "functions": [
@@ -98,6 +98,7 @@
   "src/melee/ft/kinds/ftLuigi/ftluigispecials.c:ftLg_SpecialS_Anim",
   "src/melee/ft/kinds/ftMario/ftmariospecials.c:ftMr_SpecialAirS_Phys",
   "src/melee/ft/kinds/ftMario/ftmariospecials.c:ftMr_SpecialS_Phys",
+  "src/melee/ft/kinds/ftPeach/ftpeachspecials.c:ftPe_SpecialSStart_Anim",
   "src/melee/ft/kinds/ftPikachu/ftpikachuspecialn.c:ftPk_SpecialN_Anim",
   "src/melee/gr/grzakogenerator.c:grZakoGenerator_801CA43C_inline",
   "src/melee/if/ifstatus.c:ifStatus_PercentOnDeathAnimationThink",
@@ -119,8 +120,12 @@
   "src/melee/it/itspawn.c:it_8026CB9C",
   "src/melee/it/itspawn.c:it_8026CD50",
   "src/melee/it/itspawn.c:it_8026D018_inline3",
+  "src/melee/it/kinds/itdosei.c:itDosei_FacingAngle",
+  "src/melee/it/kinds/itdosei.c:itDosei_UnkMotion1_Anim",
   "src/melee/it/kinds/itflipper.c:bounce",
   "src/melee/it/kinds/itkoopaflame.c:itKoopaFlame_Spawn",
+  "src/melee/it/kinds/itpeachtoadspore.c:it_802BE2E8",
+  "src/melee/it/kinds/itsword.c:it_80284E30",
   "src/melee/lb/lb_00B0.c:lb_8000C490",
   "src/melee/lb/lb_00B0.c:lb_8000C868",
   "src/melee/lb/lb_00F9.c:lb_8000FD48",
@@ -450,6 +455,9 @@
   "src/melee/ft/kinds/ftMario/ftmariospecials.c:ftMr_SpecialS_Phys": [
    "6eb7349b98e3c0b5"
   ],
+  "src/melee/ft/kinds/ftPeach/ftpeachspecials.c:ftPe_SpecialSStart_Anim": [
+   "9a2279c447ed76b9"
+  ],
   "src/melee/ft/kinds/ftPikachu/ftpikachuspecialn.c:ftPk_SpecialN_Anim": [
    "48cd0e3d48498edd"
   ],
@@ -513,11 +521,23 @@
   "src/melee/it/itspawn.c:it_8026D018_inline3": [
    "46275b2d2081dc44"
   ],
+  "src/melee/it/kinds/itdosei.c:itDosei_FacingAngle": [
+   "047508de58b0a3d5"
+  ],
+  "src/melee/it/kinds/itdosei.c:itDosei_UnkMotion1_Anim": [
+   "f994b741b1026c7f"
+  ],
   "src/melee/it/kinds/itflipper.c:bounce": [
    "cc9a795462707101"
   ],
   "src/melee/it/kinds/itkoopaflame.c:itKoopaFlame_Spawn": [
    "cb338ff254a64c10"
+  ],
+  "src/melee/it/kinds/itpeachtoadspore.c:it_802BE2E8": [
+   "10cbbc55c8e11106"
+  ],
+  "src/melee/it/kinds/itsword.c:it_80284E30": [
+   "7979f6525415b335"
   ],
   "src/melee/lb/lb_00B0.c:lb_8000C490": [
    "ea54d64f7a8b7fef"
@@ -1843,6 +1863,18 @@
    "verified_sites": 1,
    "status": "verified"
   },
+  "src/melee/ft/kinds/ftPeach/ftpeachspecials.c:ftPe_SpecialSStart_Anim": {
+   "sites": 2,
+   "instructions": 2,
+   "two_product": 0,
+   "ambiguous": 0,
+   "discriminated": 0,
+   "contradicted": 0,
+   "unmatched": 0,
+   "rule_inferred_sites": [],
+   "verified_sites": 2,
+   "status": "verified"
+  },
   "src/melee/ft/kinds/ftPikachu/ftpikachuspecialn.c:ftPk_SpecialN_Anim": {
    "sites": 2,
    "instructions": 2,
@@ -2099,6 +2131,150 @@
    "verified_sites": 1,
    "status": "verified"
   },
+  "src/melee/it/kinds/itdosei.c:itDosei_802817A0": {
+   "sites": 1,
+   "instructions": 1,
+   "two_product": 1,
+   "ambiguous": 0,
+   "discriminated": 1,
+   "contradicted": 0,
+   "unmatched": 0,
+   "rule_inferred_sites": [],
+   "verified_sites": 1,
+   "status": "verified"
+  },
+  "src/melee/it/kinds/itdosei.c:itDosei_80282DE4": {
+   "sites": 1,
+   "instructions": 1,
+   "two_product": 1,
+   "ambiguous": 0,
+   "discriminated": 1,
+   "contradicted": 0,
+   "unmatched": 0,
+   "rule_inferred_sites": [],
+   "verified_sites": 1,
+   "status": "verified"
+  },
+  "src/melee/it/kinds/itdosei.c:itDosei_Logic7_DmgReceived": {
+   "sites": 1,
+   "instructions": 1,
+   "two_product": 1,
+   "ambiguous": 0,
+   "discriminated": 1,
+   "contradicted": 0,
+   "unmatched": 0,
+   "rule_inferred_sites": [],
+   "verified_sites": 1,
+   "status": "verified"
+  },
+  "src/melee/it/kinds/itdosei.c:itDosei_Logic7_Dropped": {
+   "sites": 1,
+   "instructions": 1,
+   "two_product": 1,
+   "ambiguous": 0,
+   "discriminated": 1,
+   "contradicted": 0,
+   "unmatched": 0,
+   "rule_inferred_sites": [],
+   "verified_sites": 1,
+   "status": "verified"
+  },
+  "src/melee/it/kinds/itdosei.c:itDosei_Logic7_PickedUp": {
+   "sites": 1,
+   "instructions": 1,
+   "two_product": 1,
+   "ambiguous": 0,
+   "discriminated": 1,
+   "contradicted": 0,
+   "unmatched": 0,
+   "rule_inferred_sites": [],
+   "verified_sites": 1,
+   "status": "verified"
+  },
+  "src/melee/it/kinds/itdosei.c:itDosei_UnkMotion0_Anim": {
+   "sites": 1,
+   "instructions": 1,
+   "two_product": 1,
+   "ambiguous": 0,
+   "discriminated": 1,
+   "contradicted": 0,
+   "unmatched": 0,
+   "rule_inferred_sites": [],
+   "verified_sites": 1,
+   "status": "verified"
+  },
+  "src/melee/it/kinds/itdosei.c:itDosei_UnkMotion1_Anim": {
+   "sites": 1,
+   "instructions": 1,
+   "two_product": 0,
+   "ambiguous": 0,
+   "discriminated": 0,
+   "contradicted": 0,
+   "unmatched": 0,
+   "rule_inferred_sites": [],
+   "verified_sites": 1,
+   "status": "verified"
+  },
+  "src/melee/it/kinds/itdosei.c:itDosei_UnkMotion2_Anim": {
+   "sites": 1,
+   "instructions": 1,
+   "two_product": 1,
+   "ambiguous": 0,
+   "discriminated": 1,
+   "contradicted": 0,
+   "unmatched": 0,
+   "rule_inferred_sites": [],
+   "verified_sites": 1,
+   "status": "verified"
+  },
+  "src/melee/it/kinds/itdosei.c:itDosei_UnkMotion2_Coll": {
+   "sites": 1,
+   "instructions": 1,
+   "two_product": 1,
+   "ambiguous": 0,
+   "discriminated": 1,
+   "contradicted": 0,
+   "unmatched": 0,
+   "rule_inferred_sites": [],
+   "verified_sites": 1,
+   "status": "verified"
+  },
+  "src/melee/it/kinds/itdosei.c:itDosei_UnkMotion4_Anim": {
+   "sites": 1,
+   "instructions": 1,
+   "two_product": 1,
+   "ambiguous": 0,
+   "discriminated": 1,
+   "contradicted": 0,
+   "unmatched": 0,
+   "rule_inferred_sites": [],
+   "verified_sites": 1,
+   "status": "verified"
+  },
+  "src/melee/it/kinds/itdosei.c:itDosei_UnkMotion9_Anim": {
+   "sites": 1,
+   "instructions": 1,
+   "two_product": 1,
+   "ambiguous": 0,
+   "discriminated": 1,
+   "contradicted": 0,
+   "unmatched": 0,
+   "rule_inferred_sites": [],
+   "verified_sites": 1,
+   "status": "verified"
+  },
+  "src/melee/it/kinds/itdosei.c:itDosei_UnkMotion9_Coll": {
+   "sites": 1,
+   "instructions": 1,
+   "two_product": 1,
+   "ambiguous": 0,
+   "discriminated": 1,
+   "contradicted": 0,
+   "unmatched": 0,
+   "rule_inferred_sites": [],
+   "verified_sites": 1,
+   "status": "verified"
+  },
   "src/melee/it/kinds/itflipper.c:itFlipper_Clanked": {
    "sites": 1,
    "instructions": 1,
@@ -2145,6 +2321,30 @@
    "unmatched": 0,
    "rule_inferred_sites": [],
    "verified_sites": 2,
+   "status": "verified"
+  },
+  "src/melee/it/kinds/itpeachtoadspore.c:it_802BE2E8": {
+   "sites": 2,
+   "instructions": 2,
+   "two_product": 0,
+   "ambiguous": 0,
+   "discriminated": 0,
+   "contradicted": 0,
+   "unmatched": 0,
+   "rule_inferred_sites": [],
+   "verified_sites": 2,
+   "status": "verified"
+  },
+  "src/melee/it/kinds/itsword.c:it_80284E30": {
+   "sites": 1,
+   "instructions": 1,
+   "two_product": 0,
+   "ambiguous": 0,
+   "discriminated": 0,
+   "contradicted": 0,
+   "unmatched": 0,
+   "rule_inferred_sites": [],
+   "verified_sites": 1,
    "status": "verified"
   },
   "src/melee/lb/lb_00B0.c:lb_8000C490": {
@@ -3042,7 +3242,6 @@
  "rejected": {
   "/home/gainge/melee-decomp/src/sysdolphin/baselib/controller.c:HSD_PadClampCheck3": "native code: no original object to verify against",
   "/home/gainge/melee-decomp/src/sysdolphin/baselib/controller.c:vec2DSqDist": "native code: no original object to verify against",
-  "libs/dolphin/src/dolphin/mtx/mtx.c:PSMTXQuat": "SDK C alternative for paired-single assembly: contraction rule does not apply",
   "libs/dolphin/src/dolphin/mtx/mtx.c:PSMTXRotAxisRad": "SDK C alternative for paired-single assembly: contraction rule does not apply",
   "libs/dolphin/src/dolphin/mtx/vec.c:PSVECCrossProduct": "SDK C alternative for paired-single assembly: contraction rule does not apply",
   "libs/dolphin/src/dolphin/mtx/vec.c:PSVECDotProduct": "SDK C alternative for paired-single assembly: contraction rule does not apply",
@@ -3088,7 +3287,7 @@
   "src/melee/lb/lbvector.c:lbVector_NormalizeXY": "every site unmatched",
   "src/melee/lb/lbvector.h:lbVector_Len": "unmatched site in lbVector_Angle",
   "src/melee/lb/lbvector.h:lbVector_Len_xy": "unmatched site in itFlipper_DmgReceived",
-  "src/melee/mp/mpcoll.c:mpColl_LoadECB_JObj": "every site unmatched",
+  "src/melee/mp/mpcoll.c:native_scene_original_mpColl_LoadECB_JObj": "not examined: no original symbol or caller to verify against",
   "src/melee/mp/mplib.c:mpCheckCeiling": "every site unmatched",
   "src/melee/mp/mplib.c:mpCheckFloor": "every site unmatched",
   "src/melee/mp/mplib.c:mpLib_8004ED5C": "every site unmatched",

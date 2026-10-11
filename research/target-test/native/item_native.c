@@ -168,7 +168,7 @@ void native_item_common_package(const unsigned char** cursor,const unsigned char
     random_pokemon_article=(Article){NULL,NULL,&random_pokemon_hurt,&random_pokemon_states,&random_pokemon_model,NULL};
     character_articles[It_PKind_Random-It_Kind_Kuriboh]=&random_pokemon_article;
     for(int kind=0;kind<(int)ARRAY_SIZE(common_articles);++kind) {
-        if(!whole || !native_integrated_course || !native_course_item(kind))continue;
+        if(!whole || !native_integrated_course || !native_common_item(kind))continue;
         const NativeArticle* item=native_article_for_item(kind);
         unsigned slot=16044+4*kind,value=be32(body+slot);bool found=false;
         for(unsigned j=0;j<count;++j) {const unsigned char* q=reloc+4*j;

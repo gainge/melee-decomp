@@ -88,23 +88,73 @@ BRANCHES = {
 }
 
 
+# Branches only one fighter can take: held articles and their throws, drops and
+# pickups. A branch given as (records, seed) starts from that initial seed:
+# Peach's down special draws HSD_Randi(128) == 0 for a general item, then picks
+# Bob-omb 2 : Mr. Saturn 3 : Beam Sword 1 (ftPe_DatAttrs). The pull at F is the
+# 14th shared draw from a cold start, so each seed below was computed by
+# stepping the LCG 13 times; it moves whenever an earlier draw is added.
+PULL = press(F, B, ax(0, -1.))
+THROW = press(F + 50, A, ax(1.))
+FIGHTER_BRANCHES = {
+    'peach': {
+        'turnip_throw_forward': PULL + press(F + 40, A, ax(1.)),
+        'turnip_throw_up': PULL + press(F + 40, A, ax(0, 1.)),
+        'turnip_smash_throw': PULL + [R(F + 40, A, 0, ax(1.)), R(F + 42, 0)],
+        'turnip_air_throw': PULL + jump_then(F + 40, press(F + 48, A, ax(-1.))),
+        # The course controller has no Z, so there is no drop branch.
+        'turnip_throw_down': PULL + press(F + 40, A, ax(0, -0.5)),
+        'turnip_hold_jump_land': PULL + jump_then(F + 40, [R(F + 100, 0)]),
+        # SquatWait repeats its item-holding submotion through the idle selector.
+        'turnip_hold_crouch': PULL + [R(F + 40, 0, 0, ax(0, -1.)), R(F + 160, 0)],
+        'pull_bob_omb_throw': (PULL + THROW, 1126909542),
+        'pull_mr_saturn_throw': (PULL + THROW, 2105892559),
+        'pull_beam_sword_swings': (PULL + press(F + 50, A, ax(0.5)) + press(F + 100, A, ax(1.))
+                                   + press(F + 160, A) + press(F + 200, A, ax(0, 1.)), 12387),
+    },
+}
+
+
+def branches(fighter):
+    return {**BRANCHES, **FIGHTER_BRANCHES.get(fighter, {})}
+
+
+def item_kinds(stdout):
+    """Item kinds present on any course tick (articles, targets, pulled items)."""
+    kinds = set()
+    for line in stdout.splitlines():
+        if line.startswith(b'{"course_tick"'):
+            kinds |= {item['kind'] for item in json.loads(line)['items']}
+    return sorted(kinds)
+
+
 def run(fighter, build_dir, asset_root, only):
+    """Each branch replays from a cold course start. A branch given as
+    (records, seed) runs from that initial seed, in its own session."""
     results = {}
-    with CourseSession(build_dir / 'scene-start-probe', asset_root, setup=setup_for(fighter)) as session:
-        token = session.checkpoint(session.run(1, (R(1, 0),)))
-        for name, records in BRANCHES.items():
-            if only and name not in only:
-                continue
-            records = tuple(sorted({r.tick: r for r in records if r.tick > 1}.values(), key=lambda r: r.tick))
-            try:
-                replay = session.restore(token, 447, records)
-                results[name] = dict(status=replay.stop_reason, ticks=replay.actual_ticks,
-                                     targets=replay.remaining_targets,
-                                     actions=sorted({int(a) for a in re.findall(rb'"action":(\d+)', replay.stdout)}))
-            except CourseExecutionError as error:
-                results[name] = dict(status='native_error', returncode=error.returncode,
-                                     stderr=error.stderr.decode(errors='replace').strip().splitlines()[-20:])
-            print(name, json.dumps(results[name])[:300], flush=True)
+    groups = {}
+    for name, branch in branches(fighter).items():
+        if only and name not in only:
+            continue
+        records, seed = branch if isinstance(branch, tuple) else (branch, None)
+        groups.setdefault(seed, []).append((name, records))
+    for seed, named in groups.items():
+        options = {} if seed is None else {'seed': seed}
+        with CourseSession(build_dir / 'scene-start-probe', asset_root, setup=setup_for(fighter),
+                           **options) as session:
+            token = session.checkpoint(session.run(1, (R(1, 0),)))
+            for name, records in named:
+                records = tuple(sorted({r.tick: r for r in records if r.tick > 1}.values(), key=lambda r: r.tick))
+                try:
+                    replay = session.restore(token, 447, records)
+                    results[name] = dict(status=replay.stop_reason, ticks=replay.actual_ticks,
+                                         targets=replay.remaining_targets,
+                                         actions=sorted({int(a) for a in re.findall(rb'"action":(\d+)', replay.stdout)}),
+                                         items=item_kinds(replay.stdout))
+                except CourseExecutionError as error:
+                    results[name] = dict(status='native_error', returncode=error.returncode,
+                                         stderr=error.stderr.decode(errors='replace').strip().splitlines()[-20:])
+                print(name, json.dumps(results[name])[:300], flush=True)
     return results
 
 
@@ -117,8 +167,8 @@ def main():
     parser.add_argument('--output', type=Path)
     args = parser.parse_args()
     only = set(args.only.split(',')) if args.only else None
-    if only and only - set(BRANCHES):
-        parser.error(f'unknown branches: {sorted(only - set(BRANCHES))}')
+    if only and only - set(branches(args.fighter)):
+        parser.error(f'unknown branches: {sorted(only - set(branches(args.fighter)))}')
     results = run(args.fighter, args.build_dir, args.asset_root, only)
     errors = sorted(name for name, result in results.items() if result['status'] == 'native_error')
     summary = dict(fighter=args.fighter, branches=len(results), native_errors=errors)

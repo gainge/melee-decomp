@@ -30,6 +30,8 @@ typedef struct {
     size_t attributes_size; /* special attributes are big-endian 32-bit words */
     const uint16_t* attribute_floats; /* byte offsets of its float words */
     unsigned attribute_float_count;
+    const uint16_t* attribute_subwords; /* native_restore_subwords entries */
+    unsigned attribute_subword_count;
     unsigned article_slots;
     unsigned article_count;
     const NativeArticle* articles;
@@ -50,10 +52,16 @@ extern const uint16_t native_common_attribute_floats[], native_pickup_attribute_
     native_vec2_attribute_floats[];
 extern const unsigned native_common_attribute_float_count, native_pickup_attribute_float_count,
     native_vec2_attribute_float_count;
-/* The registered fighter article or course item for an item kind, or NULL. */
+/* The registered fighter article or common item for an item kind, or NULL. */
 const NativeArticle* native_article_for_item(int item_kind);
-/* Whether a common item kind is a supported course item (definitions.COURSE_ITEMS). */
-bool native_course_item(int item_kind);
+/* Whether a common item kind is in scope (definitions.COMMON_ITEMS). */
+bool native_common_item(int item_kind);
+/* Attribute blocks are converted one big-endian word at a time; this puts
+ * back the 8- and 16-bit scalars inside those words from the archive bytes.
+ * Each entry is a byte offset << 1, plus 1 for a 16-bit field
+ * (attribute_layout.subword_codes). */
+void native_restore_subwords(void* host, const uint8_t* guest, const uint16_t* fields,
+                             unsigned count);
 /* The selected fighter's row; fails for an unregistered fighter. */
 const NativeFighter* native_fighter(void);
 

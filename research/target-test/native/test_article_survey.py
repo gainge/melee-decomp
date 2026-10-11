@@ -185,7 +185,7 @@ def survey(executable, asset_root):
                 continue
             entry['item_source'] = str(unit.relative_to(ROOT))
             try:
-                states, size, floats = generic_layout(unit.read_text(), ROOT)
+                states, size, floats, _ = generic_layout(unit.read_text(), ROOT)
             except ValueError as error:
                 entry['error'] = f'layout: {error}'
                 continue

@@ -66,6 +66,12 @@ _Static_assert(sizeof(ftHurtboxInit) == 40,
 static ftCommonData common_data;
 static struct Fighter_804D6524_t common_scale_data;
 static CrowdConfig common_crowd_data;
+/* ftLoadCommonData x4 (Fighter_804D6550): one f32 row per item throw state,
+ * LightThrowF through HeavyThrowLw4 (ftCo_ItemThrow.c indexes by motion). */
+static ftCo_ItemThrowAttrs common_item_throw[ftCo_MS_HeavyThrowLw4 - ftCo_MS_LightThrowF + 1];
+/* ftLoadCommonData x8 (Fighter_804D654C): swing speed per swing type (sword,
+ * bat, parasol, fan, star rod, lipstick) and swing motion (ftswing.c). */
+static float common_swing_speed[6][5];
 /* Fighter_804D6530 (ftLoadCommonData x24): per-kind damage shake graphs as
  * guest (Vec2* graph, count) word pairs, indexed air/ground/electric by
  * ftCo_80090594. The host keeps the pair shape with pointer-width slots. */
@@ -87,12 +93,14 @@ unsigned native_scene_fighter_joint_count(void){return fighter_joint_count;}
 static unsigned fighter_motion_count;
 static struct ftData_x8 fighter_parts_desc;
 static void* fighter_vis_table[4][4];
-static FtPartsVisLookup fighter_vis_lookup[16][4];
+/* ftParts_8007487C asserts at most 11 models (Fighter::x5F4_arr holds 12). */
+enum { NATIVE_VIS_MODEL_MAX = 11 };
+static FtPartsVisLookup fighter_vis_lookup[16][NATIVE_VIS_MODEL_MAX];
 /* A model's lookup holds x0 contiguous variants; ftParts_80074B6C shows the
  * selected one and hides the rest (Bowser's shell, Link's sheathed sword). */
 enum { NATIVE_VIS_VARIANT_MAX = 8 };
-static struct TempS fighter_vis_temps[16][4][NATIVE_VIS_VARIANT_MAX];
-static int fighter_vis_variants[4];
+static struct TempS fighter_vis_temps[16][NATIVE_VIS_MODEL_MAX][NATIVE_VIS_VARIANT_MAX];
+static int fighter_vis_variants[NATIVE_VIS_MODEL_MAX];
 static u16 fighter_texture_indices[4][2];
 static u16* fighter_texture_index_table[4];
 static ftCo_DatAttrs fighter_attrs;
@@ -115,6 +123,10 @@ static HSD_Joint fighter_shield_joints[140];
  * far below the 0x140-entry DynamicsData pool (lb_8000FA94). */
 enum { NATIVE_DYNAMICS_CHAIN_MAX = 16, NATIVE_DYNAMICS_HIT_MAX = 11 };
 static BoneDynamicsTemplate fighter_dynamic_bones[Ft_Dynamics_NumMax];
+/* ftData x2C x10, indexed by a motion's blend slot (ftData x10 byte 1): per
+ * chain, how many leading joints stay animated (ftCo_8009CB40), or null. */
+static s32* fighter_dynamic_motion_slots[256];
+static s32 fighter_dynamic_motion_counts[256][Ft_Dynamics_NumMax];
 static struct lb_00F9_UnkDesc1Inner
     fighter_dynamic_params[Ft_Dynamics_NumMax][NATIVE_DYNAMICS_CHAIN_MAX];
 static AbsorbDesc fighter_dynamic_hits[NATIVE_DYNAMICS_HIT_MAX];
@@ -550,6 +562,10 @@ static uint16_t read_be16(const uint8_t* p)
 /* Runs the kind's original ftData_OnLoad entry and checks its gameplay
  * writes: attribute backup and the article registrations. Capability flags
  * such as can_walljump are per-kind original writes (Pikachu sets none). */
+/* Set while the kind's OnLoad runs: Peach's reads two motion lengths
+ * (ftData_80085E50) before the startup lookups, which then take the typed
+ * any-motion path the integrated course uses after the initial Fall. */
+static bool fighter_onload_lookups;
 static void native_scene_fighter_onload_boundary(HSD_GObj* gobj)
 {
     const NativeFighter* row = native_fighter();
@@ -560,7 +576,9 @@ static void native_scene_fighter_onload_boundary(HSD_GObj* gobj)
     for (unsigned i = 0; i < row->article_count; ++i)
         if (active_fighter_registry()[row->articles[i].item_kind - It_Kind_Kuriboh])
             native_fail("fighter OnLoad dispatch state changed");
+    fighter_onload_lookups = native_integrated_course;
     native_original_OnLoad[native_setup.fighter](gobj);
+    fighter_onload_lookups = false;
     if (fp->dat_attrs != fp->dat_attrs_backup ||
         memcmp(fp->dat_attrs_backup, fighter_ext_attrs, row->attributes_size))
         native_fail("fighter OnLoad attrs or article registry changed");
@@ -902,7 +920,9 @@ void __wrap_Fighter_ChangeMotionState(Fighter_GObj* gobj, FtMotionId msid,
         fp->phys_cb != state->phys_cb || fp->coll_cb != state->coll_cb ||
         fp->cam_cb != state->cam_cb || !fp->anim_cb || !fp->input_cb ||
         !fp->phys_cb || !fp->coll_cb || !fp->cam_cb ||
-        fp->x3E4_fighterCmdScript.x8.u || fp->x8A4_animBlendFrames)
+        fp->x3E4_fighterCmdScript.x8.u ||
+        /* A zero blend argument selects the row's blend frames (Peach's: 10). */
+        fp->x8A4_animBlendFrames != fp->x28[ftCo_SM_Fall][0])
         native_fail("fighter original Fall transition completion changed");
     ++initial_Fall_transition_count;
 }
@@ -922,23 +942,21 @@ void __wrap_ftCo_8009E7B4(Fighter* fp, u8 (*blend)[2])
         if(!stale_host)set_host_motion_flags(fp,word);
         native_scene_original_ftCo_8009E7B4(fp,blend);return;
     }
-    /* This source row has only loop and FighterKind bits. Convert its
-     * GameCube bit numbering to the host compiler's Fighter bitfields. */
+    /* The source row holds GameCube-numbered flags: the loop bit and kind,
+     * plus b4 where the fighter has per-motion dynamics (Peach). Convert them
+     * to the host compiler's Fighter bitfields. */
+    u32 fall_flags = (u32) fighter_motion_rows[ftCo_SM_Fall].x10_animCurrFlags;
     if (!fp || fp->kind != native_setup.fighter || fp->ft_data != &fighter_data ||
         fighter_initial_Fall_requests != 1 || fighter_initial_Fall_dynamics ||
         fp->anim_id != ftCo_SM_Fall || fp->motion_id != ftCo_MS_Fall ||
-        fp->x594.x594_s32 != (0x40000000u|native_setup.fighter) ||
-        fighter_motion_rows[ftCo_SM_Fall].x10_animCurrFlags != (0x40000000u|native_setup.fighter) ||
-        blend != &fp->x28[ftCo_SM_Fall] || (*blend)[0] || (*blend)[1] ||
-        fp->x2227_b6)
+        (u32) fp->x594.x594_s32 != fall_flags ||
+        (fall_flags & ~0x08000000u) != (0x40000000u|native_setup.fighter) ||
+        blend != &fp->x28[ftCo_SM_Fall] || fp->x2227_b6)
         native_fail("unsupported fighter initial Fall flags or dynamics branch");
-    fp->x594.x594_s32 = 0;
-    fp->x594.x0.x594_b1_loop = true;
-    fp->x594.x0_1.x597_bits = native_setup.fighter;
+    set_host_motion_flags(fp, fall_flags);
+    s32 host_flags = fp->x594.x594_s32;
     native_scene_original_ftCo_8009E7B4(fp, blend);
-    if (!fp->x594.x0.x594_b1_loop || fp->x594.x0.x594_b0 || fp->x594.x0.x594_b2 || fp->x594.x0.x594_b3 ||
-        fp->x594.x0.x594_b4 || fp->x594.x0.x594_b5 || fp->x594.x0.x594_b6 || fp->x594.x0.x594_b7 ||
-        fp->x594.x0.x596_bits.x7 || fp->x594.x0_1.x597_bits != native_setup.fighter)
+    if (fp->x594.x594_s32 != host_flags)
         native_fail("fighter typed Fall motion flags changed");
     ++fighter_initial_Fall_dynamics;
 }
@@ -1045,15 +1063,22 @@ void native_scene_startup_finish(void)
         fp->ground_or_air != GA_Air || fp->coll_data.floor.index != -1 ||
         *HSD_RandSeedPtr != fighter_spawn_cpu_seed_after)
         native_fail("fighter source scene creation completion changed");
-    unsigned first = 0, bound = 0;
+    /* Bones a dynamics chain drives (flags_b0, Peach's Fall) or that are
+     * excluded (flags_b5) take no motion track. */
+    unsigned first = 0, bound = 0, unbound = 0;
     for (unsigned i = 0; i < fighter_joint_count; ++i) {
         HSD_JObj* joint = fp->parts[i].joint;
         unsigned count = initial_Fall_nodes[i];
         if (!joint || !fp->parts[i].x8.x0.flags_b1 || fp->parts[i].x8.x0.flags_b2)
             native_fail("unsupported fighter Fall joint traversal branch");
         bool skipped = fp->parts[i].x8.x0.flags_b0 || fp->parts[i].x8.x0.flags_b5;
+        /* A blended entry (nonzero row blend frames, Peach's Fall) binds the
+         * motion to the animation skeleton (ftAnim get_part_joint). */
+        HSD_JObj* animated = fp->x8A4_animBlendFrames ? fp->parts[i].x4_jobj2 : joint;
+        if (!animated)
+            native_fail("unsupported fighter Fall joint traversal branch");
         if (!skipped && count) {
-            HSD_AObj* aobj = joint->aobj;
+            HSD_AObj* aobj = animated->aobj;
             if (!aobj || !(aobj->flags & AOBJ_LOOP) || aobj->end_frame != initial_Fall_tree.frames ||
                 aobj->framerate != 1.f)
                 native_fail("fighter original Fall AObj state changed");
@@ -1077,12 +1102,14 @@ void native_scene_startup_finish(void)
             if (actual != count)
                 native_fail("fighter Fall FObj count differs from source");
             bound += actual;
-        } else if (joint->aobj) {
+        } else if (animated->aobj) {
             native_fail("fighter Fall unexpected AObj on empty source node");
+        } else {
+            unbound += count;
         }
         first += count;
     }
-    if (!first || bound != first)
+    if (!bound || bound + unbound != first)
         native_fail("fighter Fall source tracks were not all bound");
     emit_fighter_spawn_state(gobj);
 }
@@ -1166,6 +1193,20 @@ void native_scene_plco_prepare(const uint8_t* body, uint32_t size,
     }
     common_pointers[12]=&common_scale_data;
     common_pointers[21]=&common_crowd_data;
+    if(targets[1]>size-sizeof(common_item_throw))native_fail("PlCo item throw table outside archive");
+    for(unsigned i=0;i<sizeof(common_item_throw)/4;++i){
+        uint32_t word=read_be32(body+targets[1]+i*4);
+        memcpy((uint8_t*)common_item_throw+i*4,&word,4);
+        if(!isfinite(((float*)common_item_throw)[i]))native_fail("invalid PlCo item throw scalar");
+    }
+    common_pointers[1]=common_item_throw;
+    if(targets[2]>size-sizeof(common_swing_speed))native_fail("PlCo swing speed table outside archive");
+    for(unsigned i=0;i<sizeof(common_swing_speed)/4;++i){
+        uint32_t word=read_be32(body+targets[2]+i*4);
+        memcpy((uint8_t*)common_swing_speed+i*4,&word,4);
+        if(!isfinite(((float*)common_swing_speed)[i]))native_fail("invalid PlCo swing speed scalar");
+    }
+    common_pointers[2]=common_swing_speed;
     if(targets[9]>size-24)native_fail("PlCo damage shake table outside archive");
     for(unsigned k=0;k<3;++k){
         uint32_t graph=read_be32(body+targets[9]+8*k),count=read_be32(body+targets[9]+8*k+4);
@@ -1341,9 +1382,9 @@ static void decode_fighter_shield(const uint8_t* body, uint32_t size, uint32_t r
 }
 
 /* ftData x2C: bone dynamics chains (lb_80011710 copies each chain's
- * parameters), dynamics hit records (ftColl_8007B320) and the per-motion
- * chain table that ftCo_8009E7B4 reads for motions with flag b4. Archive
- * pointers are body offsets; zero is the archive's null. */
+ * parameters) and dynamics hit records (ftColl_8007B320); its per-motion
+ * table is decoded with the motion rows (decode_fighter_dynamic_motions).
+ * Archive pointers are body offsets; zero is the archive's null. */
 static void decode_fighter_dynamics(const uint8_t* body, uint32_t size, uint32_t record)
 {
     memset(&fighter_dynamics, 0, sizeof(fighter_dynamics));
@@ -1355,11 +1396,10 @@ static void decode_fighter_dynamics(const uint8_t* body, uint32_t size, uint32_t
     if (count >= Ft_Dynamics_NumMax || !count != !bones ||
         (bones && bones > size - 24u * count))
         native_fail("invalid fighter dynamics chain table");
-    if (hits > NATIVE_DYNAMICS_HIT_MAX || !hits != !hit_records ||
-        (hit_records && hit_records > size - 20u * hits))
+    /* ftColl_8007B320 reads x4 records; with none, x8 is unread (Peach's
+     * points at data anyway). */
+    if (hits > NATIVE_DYNAMICS_HIT_MAX || (hits && (!hit_records || hit_records > size - 20u * hits)))
         native_fail("invalid fighter dynamics hit table");
-    if (read_be32(body + record + 16))
-        native_fail("unsupported per-motion fighter dynamics table");
     for (uint32_t i = 0; i < count; ++i) {
         const uint8_t* source = body + bones + 24u * i;
         BoneDynamicsTemplate* bone = &fighter_dynamic_bones[i];
@@ -1405,6 +1445,42 @@ static void decode_fighter_dynamics(const uint8_t* body, uint32_t size, uint32_t
     fighter_dynamics.x0.ftDynamicBones = count ? fighter_dynamic_bones : NULL;
     fighter_dynamics.x4 = (int) hits;
     fighter_dynamics.x8 = hits ? fighter_dynamic_hits : NULL;
+}
+
+/* ftData x2C x10. ftCo_8009E7B4 and ftCo_8009E4A8 index it by the entered
+ * motion's blend slot, and only for motions with flag b4 (guest bit 27); the
+ * table stores no length, so exactly the slots those motions name are decoded.
+ * Runs after the motion rows. */
+static void decode_fighter_dynamic_motions(const uint8_t* body, uint32_t size,
+                                           uint32_t record, uint32_t blends)
+{
+    memset(fighter_dynamic_motion_slots, 0, sizeof(fighter_dynamic_motion_slots));
+    uint32_t table = read_be32(body + record + 16);
+    fighter_dynamics.x10 = NULL;
+    if (!table) return;
+    if (!fighter_dynamics.x0.dynamicsNum || table & 3 || table > size - 4 ||
+        blends > size - 2u * fighter_motion_count)
+        native_fail("invalid per-motion fighter dynamics table");
+    for (unsigned id = 0; id < fighter_motion_count; ++id) {
+        if (!((u32) fighter_motion_rows[id].x10_animCurrFlags & 0x08000000u))
+            continue;
+        unsigned slot = body[blends + 2 * id + 1];
+        if (table > size - 4u * (slot + 1))
+            native_fail("per-motion fighter dynamics slot outside fighter archive");
+        uint32_t counts = read_be32(body + table + 4 * slot);
+        if (!counts || fighter_dynamic_motion_slots[slot]) continue;
+        unsigned chains = (unsigned) fighter_dynamics.x0.dynamicsNum;
+        if (counts & 3 || counts > size - 4 * chains)
+            native_fail("per-motion fighter dynamics counts outside fighter archive");
+        for (unsigned i = 0; i < chains; ++i) {
+            s32 count = (s32) read_be32(body + counts + 4 * i);
+            if (count < 0 || count > 0x100)
+                native_fail("invalid per-motion fighter dynamics count");
+            fighter_dynamic_motion_counts[slot][i] = count;
+        }
+        fighter_dynamic_motion_slots[slot] = fighter_dynamic_motion_counts[slot];
+    }
+    fighter_dynamics.x10 = fighter_dynamic_motion_slots;
 }
 
 /* ftData x1C: one part-animation record per Fighter::x8B0 slot, each a part
@@ -1515,14 +1591,13 @@ void native_scene_character_prepare(const uint8_t* body, uint32_t size,
      * WaitStructs when the first idle variation becomes due. */
     {
         extern WaitStruct* native_wait_choice_table(void);
+        extern unsigned native_wait_choice_rows(void);
         WaitStruct* choices = native_wait_choice_table();
         /* A null archive table (Pikachu) must match a null typed table. */
         if (!choices != !(relocation_mask & (1u << 9)))
             native_fail("fighter Wait choices disagree with typed package");
-        if (choices && targets[9] > size - 32)
-            native_fail("fighter Wait choices outside archive");
         for (unsigned i = 0; choices; ++i) {
-            if(i>=4 || targets[9]>size-(i+1)*8)native_fail("invalid Wait table terminator");
+            if(i>=native_wait_choice_rows() || targets[9]>size-(i+1)*8)native_fail("invalid Wait table terminator");
             if ((u32) choices[i].u.i.x != read_be32(body + targets[9] + i * 8) ||
                 (u32) choices[i].u.i.y != read_be32(body + targets[9] + i * 8 + 4))
                 native_fail("fighter Wait choices disagree with typed package");
@@ -1616,6 +1691,8 @@ void native_scene_character_prepare(const uint8_t* body, uint32_t size,
         uint32_t word = read_be32(body + targets[1] + i * 4);
         memcpy(fighter_ext_attrs + i * 4, &word, 4);
     }
+    native_restore_subwords(fighter_ext_attrs, body + targets[1], row->attribute_subwords,
+                            row->attribute_subword_count);
     require_finite_words(fighter_ext_attrs, row->attribute_floats, row->attribute_float_count,
                          "nonfinite fighter special attribute");
     memset(fighter_articles, 0, sizeof(fighter_articles));
@@ -1674,7 +1751,7 @@ void native_scene_character_prepare(const uint8_t* body, uint32_t size,
     fighter_data.x30 = &fighter_hurtbox_desc;
     uint32_t parts_desc = targets[2];
     if (parts_desc > size - 0x15 ||
-        (read_be32(body + parts_desc)<1 || read_be32(body + parts_desc)>4) ||
+        (read_be32(body + parts_desc)<1 || read_be32(body + parts_desc)>NATIVE_VIS_MODEL_MAX) ||
         read_be32(body + parts_desc + 8) != 2)
         native_fail("fighter texture part descriptor changed");
     uint32_t vis_offset = read_be32(body + parts_desc + 4);
@@ -1766,6 +1843,7 @@ void native_scene_character_prepare(const uint8_t* body, uint32_t size,
             native_fail("invalid typed fighter figatree row");
     }
     fighter_data.xC = fighter_motion_rows;
+    decode_fighter_dynamic_motions(body, size, targets[11], targets[4]);
     /* Decode every row's script up front; a null row runs no commands. */
     native_script_image_init(body, size);
     for (unsigned i = 0; i < fighter_motion_count; ++i) {
@@ -1826,11 +1904,11 @@ void native_scene_motion_prepare(const uint8_t* body, uint32_t size)
  * apart from this pointer-width access. */
 Fighter_WaitAnimData* native_scene_motion_row(Fighter* fp, int msid)
 {
-    bool active_blend = initial_Fall_transition_count &&
+    bool active_blend = (initial_Fall_transition_count || fighter_onload_lookups) &&
         native_integrated_course;
     if (active_blend) {
         require_motion_row(msid);
-        if (startup_motion_parse_count != 5)
+        if (startup_motion_parse_count != (fighter_onload_lookups ? 0 : 5))
             native_fail("unsupported active Fall blend lookup order");
     }
     if (!motion_archive_ready || !fp || fp->kind != native_setup.fighter ||
@@ -1954,7 +2032,7 @@ s32 HSD_ArchiveParse(HSD_Archive* archive, u8* bytes, size_t size)
 {
     int slot = -1;
     bool is_Fall = startup_motion_active_msid == ftCo_SM_Fall;
-    bool is_landing=native_integrated_course&&initial_Fall_transition_count;
+    bool is_landing=native_integrated_course&&(initial_Fall_transition_count||fighter_onload_lookups);
     if(is_landing)require_motion_row(startup_motion_active_msid);
     if (!archive || !bytes || (!is_landing && (is_Fall ?
             (startup_motion_parse_count != 5 || initial_Fall_parse_count) :
@@ -2036,10 +2114,11 @@ bool native_course_archive_owns(HSD_Archive*);
 void* HSD_ArchiveGetPublicAddress(HSD_Archive* archive, const char* name)
 {
     if(native_course_archive_owns(archive))return native_course_archive_public(archive,name);
+    bool any_motion = native_integrated_course && (initial_Fall_transition_count || fighter_onload_lookups);
     if (!archive || !name || !archive->top_ptr || !archive->name ||
-        !startup_motion_parse_count ||
+        (!startup_motion_parse_count && !fighter_onload_lookups) ||
         strcmp(name, archive->name) ||
-        (!native_integrated_course || !initial_Fall_transition_count) && (startup_motion_active_msid == ftCo_SM_Fall ?
+        !any_motion && (startup_motion_active_msid == ftCo_SM_Fall ?
             (initial_Fall_parse_count != 1 || archive->top_ptr != &initial_Fall_tree) :
             startup_motion_active_msid !=
              startup_motion_ids[startup_motion_parse_count - 1]))
@@ -2239,9 +2318,22 @@ void __wrap_ftAnim_80070308(Fighter_GObj* gobj)
     if (!translated || translated->id != (HSD_IDKey) &costume_joint[2])
         native_fail("fighter translated costume joint identity changed");
     HSD_JObjSetupMatrix(translated);
-    if (translated->mtx[0][3] != 0.f ||
-        translated->mtx[1][3] != costume_joint[2].position.y ||
-        translated->mtx[2][3] != 0.f)
+    /* Under unrotated, unscaled ancestors each world translation is the
+     * child's plus the parent's (PSMTXConcat order); Peach's chain carries a
+     * 1e-6 z offset. */
+    for (unsigned i = 0; i < 3; ++i)
+        if (costume_joint[i].rotation.x != 0.f || costume_joint[i].rotation.y != 0.f ||
+            costume_joint[i].rotation.z != 0.f || costume_joint[i].scale.x != 1.f ||
+            costume_joint[i].scale.y != 1.f || costume_joint[i].scale.z != 1.f)
+            native_fail("fighter translated costume joint ancestors changed");
+    float expected[3];
+    for (unsigned axis = 0; axis < 3; ++axis) {
+        const float* t0 = &costume_joint[0].position.x, *t1 = &costume_joint[1].position.x,
+                   * t2 = &costume_joint[2].position.x;
+        expected[axis] = t2[axis] + (t1[axis] + t0[axis]);
+    }
+    if (translated->mtx[0][3] != expected[0] || translated->mtx[1][3] != expected[1] ||
+        translated->mtx[2][3] != expected[2])
         native_fail("fighter translated costume joint matrix changed");
     /* Fighter_80068E64 has not run yet. Exercise the installed method under
      * the Target Test's eventual z scale of 1 without persisting that state. */
@@ -2418,7 +2510,8 @@ void ftCo_8009CF84(Fighter* fp)
     Vec3 translate[140], scale[140];
     Quaternion rotate[140];
     if (!fighter_ready || !fp || fp->ft_data != &fighter_data ||
-        fp->ft_data->x2C != &fighter_dynamics || fighter_dynamics.x10 != NULL)
+        fp->ft_data->x2C != &fighter_dynamics ||
+        (fighter_dynamics.x10 && fighter_dynamics.x10 != fighter_dynamic_motion_slots))
         native_fail("fighter typed dynamics source changed");
     for (unsigned i = 0; i < fighter_joint_count; ++i) {
         HSD_JObj* joint = fp->parts[i].joint;
@@ -2594,14 +2687,18 @@ void efAsync_LoadSync(int index)
         native_fail("fighter action tables or initialization changed");
 }
 
-/* The Wait selector shares the original animation/blend path with actions.
- * Its source assignment happens after the dynamics callback, so translate the
- * guest flag word here before the host bitfields are consumed again. */
+/* The idle selector (ftwaitanim.c: ftCo_8008A7A8 picks an idle choice,
+ * ftCo_8008A6D8 repeats a submotion) shares the original animation/blend path
+ * with actions. Wait, SquatWait (its item-holding submotion too) and other
+ * looping states call it. Its source assignment happens after the dynamics
+ * callback, so translate the guest flag word here before the host bitfields
+ * are consumed again. */
 void native_scene_wait_animation_request(HSD_GObj* gobj,float start,float rate,float blend)
 {
     Fighter* fp=GET_FIGHTER(gobj);
-    if(fp->motion_id!=ftCo_MS_Wait||fp->anim_id<2||fp->anim_id>4||
-       fp->ft_data!=&fighter_data||fp->x590!=motion_tree(fp->anim_id)||
+    if(fp->anim_id<0)native_fail("unsupported integrated Wait selector animation");
+    require_motion_row(fp->anim_id);
+    if(fp->ft_data!=&fighter_data||fp->x590!=motion_tree(fp->anim_id)||
        start||rate!=1.f||blend!=fp->x28[fp->anim_id][0])
         native_fail("unsupported integrated Wait selector animation");
     set_host_motion_flags(fp,(u32)fp->x594.x594_s32);
@@ -2610,7 +2707,7 @@ void native_scene_wait_animation_request(HSD_GObj* gobj,float start,float rate,f
 void native_scene_wait_animation_handoff(HSD_GObj* gobj)
 {
     Fighter* fp=GET_FIGHTER(gobj);
-    if(fp->motion_id!=ftCo_MS_Wait||fp->ft_data!=&fighter_data)
+    if(fp->ft_data!=&fighter_data)
         native_fail("unsupported integrated Wait selector handoff");
     ftAnim_8006EBA4(gobj);
 }
