@@ -89,6 +89,8 @@ FIGHTERS = {
     'young-link': FighterDefinition('young-link', 21, 20, 'Cl', 'Clink', ('Nr',),
         'src/melee/ft/kinds/ftCLink/ftclink.c', 'ftCl_Init_MotionStateTable',
         ('bomb', 'boomerang', 'hookshot', 'arrow', 'bow', 'milk')),
+    'jigglypuff': FighterDefinition('jigglypuff', 15, 15, 'Pr', 'Purin', ('Nr',),
+        'src/melee/ft/kinds/ftPurin/ftpurin.c', 'ftPr_Init_MotionStateTable', ()),
 }
 # Fighters created only as another fighter's sub-fighter: Player_80031AD0
 # creates the second kind of a selection's ftMapping_list row (player.c) asleep
@@ -669,6 +671,28 @@ FIGHTER_RUNTIME = {
                   ('bow', 4, 'It_Kind_CLink_Bow', 'itlinkbow', 'Young Link bow')))
         + (ArticleDefinition('milk', 5, 'It_Kind_CLink_Milk', None, None, None, None, None, None),),
         joint_slots=(6,)),
+    'jigglypuff': FighterRuntime(
+        ('melee/ft/kinds/ftPurin/ftpurin.h', 'melee/ft/kinds/ftPurin/types.h'),
+        tuple(f'src/melee/ft/kinds/ftPurin/ftpurinspecial{name}.c' for name in ('n', 's', 'hi', 'lw')),
+        # ftpurin.c's motion table, OnLoad, OnDeath and attribute callbacks are
+        # extracted by the shared fighter build; these are its other kind hooks,
+        # the item-attach joint hook, the Sing effect callback, and the
+        # Rollout squash scales and collision box. The hat draw and
+        # model-visibility callbacks (ftPr_Init_UnkMtxFunc0,
+        # ftPr_Init_UnkIntBoolFunc0) are display-only.
+        (('src/melee/ft/kinds/ftPurin/ftpurin.c',
+          ('ftPr_Init_803D05C8', 'ftPr_Init_803D05D8', 'ftPr_Init_803D0610', 'ftPr_Init_8013C494', 'ftPr_Init_UnkMotionStates6', 'ftPr_Init_OnItemPickup',
+           'ftPr_Init_OnItemInvisible', 'ftPr_Init_OnItemVisible', 'ftPr_Init_OnItemDrop',
+           'ftPr_Init_OnKnockbackEnter', 'ftPr_Init_OnKnockbackExit', 'ftPr_Init_8013C94C')),),
+        # OnLoad's costume hat loader and the tables it reads; the default
+        # costume names no hat, so it only clears the hat joint.
+        (('src/melee/ft/kinds/ftPurin/ftpurin.c',
+          ('ft_8045A1E0', 'ftPr_Init_803D05B4', 'ftPr_Init_8013C360')),),
+        'EfPrData.dat', 'BTTFXPR1', 11, 'effPurinDataTable', True, (), (),
+        # She has no articles. Slot 0 of her article table is null; slot 1 is
+        # the hat model's visibility descriptor, which only a hatted costume
+        # reads (ftPr_Init_8013C360), so the native leaves it null.
+        1, ()),
     # Zelda's sleeping sub-fighter: creation runs her OnLoad, OnDeath and
     # attribute callbacks (the shared fighter build extracts them) and the
     # colour-overlay hook spawn resets (ftCo_800C0134); her other kind hooks
@@ -754,6 +778,8 @@ COURSES = {
         'src/melee/gr/grtlink.c', 'grTLk_StageData'),
     'young-link-targets': CourseDefinition('young-link-targets', 42, 35, 'GrTCl.dat',
         'src/melee/gr/grtclink.c', 'grTCLink_StageData'),
+    'jigglypuff-targets': CourseDefinition('jigglypuff-targets', 58, 51, 'GrTPr.dat',
+        'src/melee/gr/grtpurin.c', 'grTPr_StageData'),
 }
 
 
@@ -776,7 +802,6 @@ class CaptureSetup:
 # Values come from the fighter-eager-port preflight.
 CAPTURE_ONLY = {
     'game-and-watch': CaptureSetup(3, 24, 63, 56, 'GrTGw.dat'),
-    'jigglypuff': CaptureSetup(15, 15, 58, 51, 'GrTPr.dat'),
     'marth': CaptureSetup(9, 18, 52, 45, 'GrTMs.dat'),
     'mewtwo': CaptureSetup(10, 16, 53, 46, 'GrTMt.dat'),
     'roy': CaptureSetup(23, 26, 64, 57, 'GrTFe.dat'),

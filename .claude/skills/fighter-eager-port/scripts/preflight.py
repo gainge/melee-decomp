@@ -691,7 +691,9 @@ def main():
     family_units = sorted((callback_units | hook_units) - set(own_units))
     cross_calls = {}
     for unit in own_units:
-        text = (ROOT / unit).read_text(errors='replace')
+        # Comments name look-alike functions (ftpurin.c's @todo cites
+        # ftKb_SpecialN_800EFB4C); only code references are calls.
+        text = strip_comments((ROOT / unit).read_text(errors='replace'))
         for name in set(re.findall(r'\b(ft[A-Z][a-z]\w*_\w+)\b', text)):
             where = defs.get(name)
             if where and '/ftCommon/' not in where and not where.startswith(own_dir) and '/kinds/' in where:
@@ -704,7 +706,8 @@ def main():
         rel = str(path.relative_to(ROOT))
         if own_dir and rel.startswith(own_dir) or '/ftCommon/' in rel:
             continue
-        names = own_functions & set(re.findall(r'\b(ft[A-Z][a-z]\w*_\w+)\b', path.read_text(errors='replace')))
+        names = own_functions & set(re.findall(r'\b(ft[A-Z][a-z]\w*_\w+)\b',
+                                               strip_comments(path.read_text(errors='replace'))))
         if names:
             used_by[rel] = sorted(names)
     onload = hooks.get('ftData_OnLoad', {})

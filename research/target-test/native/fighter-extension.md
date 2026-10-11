@@ -7,7 +7,7 @@ bulk, then let full-reference comparison find what is wrong
 the [native README](README.md); the iteration commands are in the
 [divergence loop](divergence-loop.md).
 
-Registered today: Pichu, Mario, Pikachu, Dr. Mario, Fox, Falco, Luigi, Bowser, Peach, Yoshi, Donkey Kong, Captain Falcon, Ganondorf, Ness, Ice Climbers (Popo alone), Kirby, Samus, Zelda, Link and Young Link, each on its own Target
+Registered today: Pichu, Mario, Pikachu, Dr. Mario, Fox, Falco, Luigi, Bowser, Peach, Yoshi, Donkey Kong, Captain Falcon, Ganondorf, Ness, Ice Climbers (Popo alone), Kirby, Samus, Zelda, Link, Young Link and Jigglypuff, each on its own Target
 Test course, costume 0, controller port 0. Zelda's selection also creates Sheik
 asleep beside her (`definitions.SUB_FIGHTERS`). Family members (Pikachu and Pichu, Mario
 and Dr. Mario, Fox and Falco, Ganondorf with Captain Falcon's, Young Link with Link's) list their
@@ -206,6 +206,10 @@ its GameCube offset from a neighbouring state table (a scalar view over a table
 at an offset, which the preflight now reports, scanning every item unit that
 branches on the fighter's item kinds); and that a fighter's own thrown article
 hitting it runs the fighter-on-fighter hit statistics.
+Jigglypuff showed that an article table can hold non-article data (her hat
+model, read only for a hatted costume), and that the attribute survey must
+read archive words through the archive's data offset; it had read every
+fighter's words 32 bytes early.
 
 ## 4. Close the fighter
 
@@ -217,9 +221,8 @@ prove every trajectory.
 
 ## Known blockers
 
-- **Attribute structs:** Jigglypuff's special-attribute struct contains host
-  pointers, and Sandbag's is undefined. Each needs a
-  word-typed struct before registration.
+- **Attribute structs:** Sandbag's special-attribute struct is undefined; it
+  needs a word-typed struct before registration.
 - **Articles:** the article survey (`test_article_survey.py`) lists each fighter's
   articles that the generic converter cannot take yet, with the reason.
 - **Host layout:** header edits and big-endian bit-field reversals belong in

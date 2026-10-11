@@ -34,7 +34,7 @@ COMMON_SLOTS = {'common': 0, 'pickup': 16, 'vec2': 20}
 def nonfinite(archive, offset, floats):
     bad = []
     for word in floats:
-        value, = struct.unpack('>f', archive.data[offset + word:offset + word + 4])
+        value, = struct.unpack('>f', archive.span(offset + word, 4))
         if not math.isfinite(value):
             bad.append(word)
     return bad

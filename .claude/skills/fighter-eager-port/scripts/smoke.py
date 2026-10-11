@@ -198,8 +198,6 @@ FIGHTER_BRANCHES = {
         'ice_shot_air_repeat': jump_then(F, press(F + 8, B) + press(F + 40, X) + press(F + 46, B)),
     },
     'kirby': {
-        # Five midair jumps (JumpAerialF1..F5, ftCo_JumpAerialF1.c).
-        'multi_jump': jump_then(F, [r for k in range(5) for r in press(F + 12 + 12 * k, X)]),
         # Inhale holds while B is held (SpecialNLoop) and ends on release; with
         # nothing caught it never captures.
         'inhale_hold': [R(F, B), R(F + 60, 0)],
@@ -312,6 +310,43 @@ LINK_FAMILY_BRANCHES = {
 }
 for _member in ('link', 'young-link'):
     FIGHTER_BRANCHES[_member] = {**LINK_FAMILY_BRANCHES, **FIGHTER_BRANCHES.get(_member, {})}
+
+# Fighters whose OnLoad sets can_multijump run the common JumpAerialF1..F5
+# states (ftCo_JumpAerialF1.c) through their own table rows.
+MULTI_JUMP_BRANCHES = {
+    # Five midair jumps (JumpAerialF1..F5); a press is taken once the
+    # previous jump's interrupt window opens.
+    'multi_jump': jump_then(F, [r for k in range(30) for r in press(F + 10 + 6 * k, X)]),
+}
+for _member in ('kirby', 'jigglypuff'):
+    FIGHTER_BRANCHES[_member] = {**MULTI_JUMP_BRANCHES, **FIGHTER_BRANCHES.get(_member, {})}
+
+
+def turn_left(t):
+    """A smash turn at `t`, so the branch's own input at `t + 30` faces left."""
+    return [R(t, 0, 0, ax(-1.)), R(t + 3, 0, 0, ax())]
+
+
+L = F + 30
+FIGHTER_BRANCHES['jigglypuff'].update({
+    # Rollout charges while B is held (SpecialNLoop, x2C += xA8 up to xA4:
+    # 60 frames) and rolls on release; a reversed stick past x68 during the
+    # roll turns it (SpecialNTurn).
+    'rollout_full': [R(F, B), R(F + 100, 0), R(F + 200, 0)],
+    'rollout_turn': [R(F, B), R(F + 30, 0, 0, ax(-1.)), R(F + 40, 0), R(F + 200, 0)],
+    'rollout_left': turn_left(F) + [R(L, B), R(L + 30, 0), R(L + 200, 0)],
+    # Charged from the top of two midair jumps, so the charge completes in the air.
+    'rollout_air_full': jump_then(F, press(F + 30, X) + press(F + 70, X) +
+                                  [R(F + 80, B), R(F + 170, 0), R(F + 260, 0)]),
+    'rollout_air_turn': jump_then(F, press(F + 30, X) + press(F + 70, X) +
+                                  [R(F + 80, B), R(F + 106, 0, 0, ax(-1.)), R(F + 116, 0), R(F + 260, 0)]),
+    'rollout_air_left': turn_left(F) + jump_then(L, [R(L + 6, B), R(L + 30, 0), R(L + 200, 0)]),
+    # Sing and Rest pick their L/R rows from the facing direction.
+    'sing_left': turn_left(F) + press(L, B, ax(0, 1.)),
+    'sing_air_left': turn_left(F) + jump_then(L, press(L + 8, B, ax(0, 1.))),
+    'rest_left': turn_left(F) + press(L, B, ax(0, -1.)),
+    'rest_air_left': turn_left(F) + jump_then(L, press(L + 8, B, ax(0, -1.))),
+})
 
 
 def branches(fighter):

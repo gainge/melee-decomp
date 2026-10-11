@@ -1,0 +1,233 @@
+{
+ "schema": "btt.coverage.v1",
+ "setup": {
+  "fighter": "jigglypuff",
+  "course": "jigglypuff-target-test",
+  "costume": 0,
+  "origins": [
+   "jigglypuff-jigglypuff9-38-cold-origin-v2"
+  ],
+  "scope": "One full course clear (jigglypuff9_38, 688 scene ticks, 9.38) matched through completion; the rest of her moveset runs natively (fighter-eager-port smoke.py). She has no articles."
+ },
+ "items": [
+  {
+   "id": "startup",
+   "title": "Jigglypuff initialization and asset decoding",
+   "implementation": "implemented",
+   "evidence": "matched_cases",
+   "sources": [
+    {
+     "path": "src/melee/ft/kinds/ftPurin/ftpurin.c",
+     "symbol": "ftPr_Init_OnLoad"
+    },
+    {
+     "path": "src/melee/ft/kinds/ftPurin/ftpurin.c",
+     "symbol": "ftPr_Init_OnDeath"
+    },
+    {
+     "path": "src/melee/ft/kinds/ftPurin/ftpurin.c",
+     "symbol": "ftPr_Init_LoadSpecialAttrs"
+    },
+    {
+     "path": "src/melee/ft/kinds/ftPurin/ftpurin.c",
+     "symbol": "ftPr_Init_8013C360"
+    }
+   ],
+   "conditions": [
+    "Jigglypuff costume0, P1, normal Target Test course",
+    "OnLoad sets can_multijump and runs the costume hat loader (ftPr_Init_8013C360); the default costume names no hat, so it only clears the hat joint.",
+    "ftPurinAttributes xE8/xEC are archive floats the decomp declares as UNK_T; build_host_headers types them so Pound's xF0/xF4 keep their offsets.",
+    "Her article table has a null slot 0 and the hat model data in slot 1, read only for a hatted costume; FighterRuntime registers one empty slot.",
+    "ftData slot 10 is a SquatWait choice table (two motions, 80/20), so SquatWait draws HSD_Randi(100) when its motion ends; slot 9 (Wait choices) is null."
+   ],
+   "dependencies": [
+    "assets",
+    "scheduler"
+   ],
+   "cases": [
+    "jigglypuff-jigglypuff9-38"
+   ],
+   "limits": [
+    "OnDeath at a real death is unevidenced: the recording does not die.",
+    "Hatted costumes are unregistered."
+   ],
+   "next": "Record a run that ends in a death."
+  },
+  {
+   "id": "movement",
+   "title": "Ground and air movement, five midair jumps, aerials and hazard damage",
+   "implementation": "implemented",
+   "evidence": "matched_cases",
+   "sources": [
+    {
+     "path": "src/melee/ft/kinds/ftCommon/ftCo_JumpAerialF1.c",
+     "symbol": "ftCo_JumpAerialF1_Anim"
+    },
+    {
+     "path": "src/melee/ft/kinds/ftPurin/ftpurin.c",
+     "symbol": "ftPr_Init_MotionStateTable"
+    },
+    {
+     "path": "src/melee/gr/grtpurin.c",
+     "symbol": "grTPurin_802234F8"
+    }
+   ],
+   "conditions": [
+    "The recording dashes, runs, jumps and uses four of her five midair jumps (JumpAerialF1..F4, 341..344), each into an aerial (neutral, forward, back and down aerials).",
+    "She touches a damaging course surface (grTPurin_802234F8 yakumono_param record) into DamageFlyHi and DownBoundU, then lands from her aerials.",
+    "Smoke reaches the fifth midair jump (345)."
+   ],
+   "dependencies": [
+    "startup"
+   ],
+   "cases": [
+    "jigglypuff-jigglypuff9-38"
+   ],
+   "limits": [
+    "The jab, tilts, smashes, dash attack, up aerial, shield, rolls, dodges, the grab and ledge actions run natively only."
+   ],
+   "next": "Record the ground attacks, smashes, the up aerial, shield options, a grab and a ledge sequence."
+  },
+  {
+   "id": "specials",
+   "title": "Rollout, Pound, Sing and Rest",
+   "implementation": "implemented",
+   "evidence": "matched_cases",
+   "sources": [
+    {
+     "path": "src/melee/ft/kinds/ftPurin/ftpurinspecialn.c",
+     "symbol": "ftPr_SpecialN_Enter"
+    },
+    {
+     "path": "src/melee/ft/kinds/ftPurin/ftpurinspecialn.c",
+     "symbol": "ftPr_SpecialS_8013D764"
+    },
+    {
+     "path": "src/melee/ft/kinds/ftPurin/ftpurinspecials.c",
+     "symbol": "ftPr_SpecialS_Enter"
+    },
+    {
+     "path": "src/melee/ft/kinds/ftPurin/ftpurinspecialhi.c",
+     "symbol": "ftPr_SpecialHi_Enter"
+    },
+    {
+     "path": "src/melee/ft/kinds/ftPurin/ftpurinspeciallw.c",
+     "symbol": "ftPr_SpecialLw_Enter"
+    },
+    {
+     "path": "src/melee/gm/gmvs.c",
+     "symbol": "gm_8016B1D8"
+    }
+   ],
+   "conditions": [
+    "Her four special units compile whole. The recording uses the aerial Pound (SpecialAirS, 364) at the end of the run.",
+    "Rollout charges (SpecialNLoop/Full), rolls (SpecialNRelease), turns on a reversed stick (SpecialNTurn) and bounces off what it hits (SpecialNHit through deal_dmg_cb ftPr_SpecialS_8013D764); its squash scales and collision box are ftpurin.c data (ftPr_Init_803D05C8, ftPr_Init_803D0610).",
+    "Sing (ftpurinspecialhi.c) reads the start rules' x5_3 flag (gm_8016B1D8) before the Pokemon Stadium check; Rest is ftpurinspeciallw.c. Solo, their hitboxes can only reach targets.",
+    "Smoke reaches 346..351, 353..356, 358, 362, 363 and 365..372."
+   ],
+   "dependencies": [
+    "startup",
+    "movement"
+   ],
+   "cases": [
+    "jigglypuff-jigglypuff9-38"
+   ],
+   "limits": [
+    "The grounded Rollout end facing right (SpecialNEndR, 352), the aerial full charge (SpecialAirNChargeFull, 357), the aerial turn (SpecialAirNStartTurn, 359) and the aerial ends (SpecialAirNEndR/L, 360..361) are unreached; every other special beyond the aerial Pound runs natively only."
+   ],
+   "next": "Record Rollout charged fully in the air, an aerial Rollout turn and an aerial end, a grounded Rollout that runs out before hitting anything, Pound on the ground, Sing and Rest."
+  },
+  {
+   "id": "course",
+   "title": "Jigglypuff Target Test course",
+   "implementation": "implemented",
+   "evidence": "matched_cases",
+   "sources": [
+    {
+     "path": "src/melee/gr/grtpurin.c",
+     "symbol": "grTPr_StageData"
+    },
+    {
+     "path": "src/melee/gr/grtpurin.c",
+     "symbol": "grTPurin_80223388"
+    },
+    {
+     "path": "src/melee/gr/ground.c",
+     "symbol": "Ground_801C32D4"
+    }
+   ],
+   "conditions": [
+    "Course geometry, targets and counts run the shared Target Test stage code.",
+    "Map object 2 enables each of its collision joints 0x37..0x43 while the joint is left of x=130 (mpJointListAdd) and disables it otherwise (mpLib_80057BC0) (grTPurin_80223388: Ground_801C32D4, mpJointListAdd, mpLib_80057BC0).",
+    "Its damaging surfaces return one yakumono_param hit record (grTPurin_802234F8), applied by ftCo_800C0B20.",
+    "All ten targets removed; completion at scene tick 688, displayed time 9.38."
+   ],
+   "dependencies": [
+    "movement",
+    "specials"
+   ],
+   "cases": [
+    "jigglypuff-jigglypuff9-38"
+   ],
+   "limits": [
+    "Course failure (fall death) runs natively but is unevidenced."
+   ],
+   "next": "Optionally record a fall-death failure on this course."
+  }
+ ],
+ "asset_dependencies": [
+  {
+   "archive": "PlPr.dat",
+   "purpose": "fighter attributes, scripts, SquatWait choices",
+   "work_items": [
+    "startup",
+    "specials"
+   ]
+  },
+  {
+   "archive": "PlPrNr.dat",
+   "purpose": "gameplay skeleton",
+   "work_items": [
+    "startup"
+   ]
+  },
+  {
+   "archive": "PlPrAJ.dat",
+   "purpose": "motion archive",
+   "work_items": [
+    "startup",
+    "movement",
+    "specials"
+   ]
+  },
+  {
+   "archive": "PlCo.dat",
+   "purpose": "parts tables",
+   "work_items": [
+    "startup"
+   ]
+  },
+  {
+   "archive": "GrTPr.dat",
+   "purpose": "course geometry, behavior, damaging surfaces and models",
+   "work_items": [
+    "course"
+   ]
+  },
+  {
+   "archive": "EfCoData.dat",
+   "purpose": "common movement/hit particle RNG",
+   "work_items": [
+    "movement",
+    "specials"
+   ]
+  },
+  {
+   "archive": "EfPrData.dat",
+   "purpose": "Jigglypuff special effect RNG",
+   "work_items": [
+    "specials"
+   ]
+  }
+ ]
+}

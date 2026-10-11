@@ -4,13 +4,13 @@
  "accept_ambiguous": true,
  "rule_check": {
   "ambiguous": 200,
-  "sites": 1535,
+  "sites": 1550,
   "two_product": 509,
   "two_product_ambiguous": 200,
   "two_product_unmatched": 123,
   "two_product_verified": 186,
   "unmatched": 166,
-  "verified": 1169
+  "verified": 1184
  },
  "rule_contradictions": [],
  "functions": [
@@ -128,6 +128,15 @@
   "src/melee/ft/kinds/ftPopo/ftpopospecialn.c:ftPp_SpecialN_8011F500",
   "src/melee/ft/kinds/ftPopo/ftpopospecials.c:ftPp_SpecialS1_Phys",
   "src/melee/ft/kinds/ftPopo/ftpopospecials.c:ftPp_SpecialS2_Phys",
+  "src/melee/ft/kinds/ftPurin/ftpurinspecialn.c:ftPr_SpecialAirNChargeFull_Anim",
+  "src/melee/ft/kinds/ftPurin/ftpurinspecialn.c:ftPr_SpecialAirNChargeLoop_Anim",
+  "src/melee/ft/kinds/ftPurin/ftpurinspecialn.c:ftPr_SpecialAirNStartTurn_Anim",
+  "src/melee/ft/kinds/ftPurin/ftpurinspecialn.c:ftPr_SpecialNFull_Anim",
+  "src/melee/ft/kinds/ftPurin/ftpurinspecialn.c:ftPr_SpecialNHit_Anim",
+  "src/melee/ft/kinds/ftPurin/ftpurinspecialn.c:ftPr_SpecialNLoop_Anim",
+  "src/melee/ft/kinds/ftPurin/ftpurinspecialn.c:ftPr_SpecialNTurn_Anim",
+  "src/melee/ft/kinds/ftPurin/ftpurinspecialn.c:ftPr_SpecialNTurn_Phys",
+  "src/melee/ft/kinds/ftPurin/ftpurinspecialn.c:wallBounceEffect",
   "src/melee/ft/kinds/ftSamus/ftsamusspeciallw0.c:ftSs_Init_80128AC8",
   "src/melee/ft/kinds/ftSamus/ftsamusspeciallw1.c:ftSs_SpecialLw_8012ADF0",
   "src/melee/ft/kinds/ftSamus/ftsamusspecialn.c:ftSs_SpecialS_8012A074",
@@ -664,6 +673,33 @@
   ],
   "src/melee/ft/kinds/ftPopo/ftpopospecials.c:ftPp_SpecialS2_Phys": [
    "42ae5ab22fc19d92"
+  ],
+  "src/melee/ft/kinds/ftPurin/ftpurinspecialn.c:ftPr_SpecialAirNChargeFull_Anim": [
+   "79a2777d5d93b466"
+  ],
+  "src/melee/ft/kinds/ftPurin/ftpurinspecialn.c:ftPr_SpecialAirNChargeLoop_Anim": [
+   "9adfe8aa1c233279"
+  ],
+  "src/melee/ft/kinds/ftPurin/ftpurinspecialn.c:ftPr_SpecialAirNStartTurn_Anim": [
+   "33f40643bc089b91"
+  ],
+  "src/melee/ft/kinds/ftPurin/ftpurinspecialn.c:ftPr_SpecialNFull_Anim": [
+   "95a7e6543173ab7a"
+  ],
+  "src/melee/ft/kinds/ftPurin/ftpurinspecialn.c:ftPr_SpecialNHit_Anim": [
+   "8e020f004ebdd9e7"
+  ],
+  "src/melee/ft/kinds/ftPurin/ftpurinspecialn.c:ftPr_SpecialNLoop_Anim": [
+   "15abe1c6b8b8449b"
+  ],
+  "src/melee/ft/kinds/ftPurin/ftpurinspecialn.c:ftPr_SpecialNTurn_Anim": [
+   "7056e8737e368ad2"
+  ],
+  "src/melee/ft/kinds/ftPurin/ftpurinspecialn.c:ftPr_SpecialNTurn_Phys": [
+   "9799500273654a61"
+  ],
+  "src/melee/ft/kinds/ftPurin/ftpurinspecialn.c:wallBounceEffect": [
+   "8f64e680fe3af6c2"
   ],
   "src/melee/ft/kinds/ftSamus/ftsamusspeciallw0.c:ftSs_Init_80128AC8": [
    "9e360a17d254289e"
@@ -2708,6 +2744,126 @@
    "unmatched": 0,
    "rule_inferred_sites": [],
    "verified_sites": 1,
+   "status": "verified"
+  },
+  "src/melee/ft/kinds/ftPurin/ftpurinspecialn.c:ftPr_SpecialAirNChargeFull_Anim": {
+   "sites": 1,
+   "instructions": 1,
+   "two_product": 0,
+   "ambiguous": 0,
+   "discriminated": 0,
+   "contradicted": 0,
+   "unmatched": 0,
+   "rule_inferred_sites": [],
+   "verified_sites": 1,
+   "status": "verified"
+  },
+  "src/melee/ft/kinds/ftPurin/ftpurinspecialn.c:ftPr_SpecialAirNChargeLoop_Anim": {
+   "sites": 1,
+   "instructions": 1,
+   "two_product": 0,
+   "ambiguous": 0,
+   "discriminated": 0,
+   "contradicted": 0,
+   "unmatched": 0,
+   "rule_inferred_sites": [],
+   "verified_sites": 1,
+   "status": "verified"
+  },
+  "src/melee/ft/kinds/ftPurin/ftpurinspecialn.c:ftPr_SpecialAirNChargeRelease_Coll": {
+   "sites": 2,
+   "instructions": 2,
+   "two_product": 0,
+   "ambiguous": 0,
+   "discriminated": 0,
+   "contradicted": 0,
+   "unmatched": 0,
+   "rule_inferred_sites": [],
+   "verified_sites": 2,
+   "status": "verified"
+  },
+  "src/melee/ft/kinds/ftPurin/ftpurinspecialn.c:ftPr_SpecialAirNStartTurn_Anim": {
+   "sites": 1,
+   "instructions": 1,
+   "two_product": 0,
+   "ambiguous": 0,
+   "discriminated": 0,
+   "contradicted": 0,
+   "unmatched": 0,
+   "rule_inferred_sites": [],
+   "verified_sites": 1,
+   "status": "verified"
+  },
+  "src/melee/ft/kinds/ftPurin/ftpurinspecialn.c:ftPr_SpecialNFull_Anim": {
+   "sites": 1,
+   "instructions": 1,
+   "two_product": 0,
+   "ambiguous": 0,
+   "discriminated": 0,
+   "contradicted": 0,
+   "unmatched": 0,
+   "rule_inferred_sites": [],
+   "verified_sites": 1,
+   "status": "verified"
+  },
+  "src/melee/ft/kinds/ftPurin/ftpurinspecialn.c:ftPr_SpecialNHit_Anim": {
+   "sites": 1,
+   "instructions": 1,
+   "two_product": 0,
+   "ambiguous": 0,
+   "discriminated": 0,
+   "contradicted": 0,
+   "unmatched": 0,
+   "rule_inferred_sites": [],
+   "verified_sites": 1,
+   "status": "verified"
+  },
+  "src/melee/ft/kinds/ftPurin/ftpurinspecialn.c:ftPr_SpecialNLoop_Anim": {
+   "sites": 1,
+   "instructions": 1,
+   "two_product": 0,
+   "ambiguous": 0,
+   "discriminated": 0,
+   "contradicted": 0,
+   "unmatched": 0,
+   "rule_inferred_sites": [],
+   "verified_sites": 1,
+   "status": "verified"
+  },
+  "src/melee/ft/kinds/ftPurin/ftpurinspecialn.c:ftPr_SpecialNRelease_Coll": {
+   "sites": 2,
+   "instructions": 2,
+   "two_product": 0,
+   "ambiguous": 0,
+   "discriminated": 0,
+   "contradicted": 0,
+   "unmatched": 0,
+   "rule_inferred_sites": [],
+   "verified_sites": 2,
+   "status": "verified"
+  },
+  "src/melee/ft/kinds/ftPurin/ftpurinspecialn.c:ftPr_SpecialNTurn_Anim": {
+   "sites": 1,
+   "instructions": 1,
+   "two_product": 0,
+   "ambiguous": 0,
+   "discriminated": 0,
+   "contradicted": 0,
+   "unmatched": 0,
+   "rule_inferred_sites": [],
+   "verified_sites": 1,
+   "status": "verified"
+  },
+  "src/melee/ft/kinds/ftPurin/ftpurinspecialn.c:ftPr_SpecialNTurn_Phys": {
+   "sites": 4,
+   "instructions": 4,
+   "two_product": 0,
+   "ambiguous": 0,
+   "discriminated": 0,
+   "contradicted": 0,
+   "unmatched": 0,
+   "rule_inferred_sites": [],
+   "verified_sites": 4,
    "status": "verified"
   },
   "src/melee/ft/kinds/ftSamus/ftsamusspeciallw0.c:ftSs_Init_80128AC8": {

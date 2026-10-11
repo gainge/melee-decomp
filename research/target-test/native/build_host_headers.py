@@ -63,6 +63,13 @@ HEADERS = {
          'mv.co.guard (int x1C); a host pointer moves the x20/x24 resets off the timers '
          'ftCo_Guard.c and ftCo_Catch.c read'),
     ]),
+    'src/melee/ft/kinds/ftPurin/types.h': dict(patches=[
+        ('''    UNK_T xE8;
+    UNK_T xEC;''', '''    float xE8;
+    float xEC;''',
+         'ftPurinAttributes xE8/xEC are archive floats (0.25, 0.2) no Jigglypuff code reads; '
+         'host pointers would move xF0/xF4, which Pound reads'),
+    ]),
     'src/melee/ft/kinds/ftKoopa/types.h': dict(patches=[
         ('''        UNK_T x0;
         bool x4;

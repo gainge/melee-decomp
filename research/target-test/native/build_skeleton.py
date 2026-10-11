@@ -773,7 +773,7 @@ def main():
          'Ground_801C34AC','Ground_GetStageGObj','Ground_GetYakumonoParam',
          'Ground_801C1CD0','Ground_801C1D38','Ground_801C2BBC','Ground_801C2BD4',
          'Ground_801C3128','Ground_801C3214','Ground_InitMapColl','Ground_UpdateMapColl',
-         'Ground_801C33C0','Ground_801C39C0','Ground_801C3BB4','Ground_801C3FA4','Ground_801C4210','Ground_801C42AC','Ground_801C4338')]
+         'Ground_801C32D4','Ground_801C33C0','Ground_801C39C0','Ground_801C3BB4','Ground_801C3FA4','Ground_801C4210','Ground_801C42AC','Ground_801C4338')]
     # Stage animation is compiled whole (whole_units.UNITS). Of grmaterial.c,
     # the joint and stage-object item helpers; the rest is material rendering.
     course_extract += [('src/melee/gr/grmaterial.c', n) for n in
@@ -1444,7 +1444,7 @@ def main():
         file.write(f'#line {line} "{mode_source}"\n{body}\n')
         for name in ('gm_IsCurrently1PMode','gm_IsCurrently1PMode_inline', 'gm_GetStartMeleeRules',
                      'gm_8016B238', 'gm_8016B248', 'gm_8016B014', 'gm_8016AE94', 'gm_8016AEA4',
-                     'gm_8016B3D8', 'gm_8016B558',
+                     'gm_8016B1D8', 'gm_8016B3D8', 'gm_8016B558',
                      'gm_8016B0FC'):
             body, line = definition(rules_text, name)
             if name == 'gm_GetStartMeleeRules':

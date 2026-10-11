@@ -1033,6 +1033,56 @@
           }
         }
       ]
+    },
+    {
+      "id": "jigglypuff-jigglypuff9-38",
+      "case_file": "research/target-test/local/phase5/jigglypuff9-38-v5-case/case.json",
+      "setup": {
+        "selection": 15,
+        "fighter": 15,
+        "stage": 58,
+        "costume": 0,
+        "port": 0
+      },
+      "case_sha256": "4a94e5641a485235f032fe58f0c41847424822a8a5ef20b91e139b5b8648373b",
+      "reference_sha256": "c2c56b51808719a28801c161799f389744920695d7752078841ed8e5733de538",
+      "endpoint": {
+        "kind": "terminal",
+        "tick": 688,
+        "outcome": 6
+      },
+      "floor": 688,
+      "stop": {
+        "category": "matched_terminal",
+        "tick": null,
+        "symbol": null,
+        "message": null,
+        "action": null
+      },
+      "measured_build": [
+        {
+          "sanitized": false,
+          "tree": {
+            "revision": "c1685be6e852258d30d3aaff0bf2c4a076798107",
+            "dirty": true,
+            "diff_sha256": "a58d85eacbea855e9cdcc07a604f52bcd361b365632a958688531c87f4a21922",
+            "untracked_sources": [
+              "research/target-test/native/coverage/jigglypuff.json"
+            ]
+          }
+        },
+        {
+          "sanitized": true,
+          "tree": {
+            "revision": "c1685be6e852258d30d3aaff0bf2c4a076798107",
+            "dirty": true,
+            "diff_sha256": "a58d85eacbea855e9cdcc07a604f52bcd361b365632a958688531c87f4a21922",
+            "untracked_sources": [
+              "research/target-test/native/coverage/jigglypuff.json"
+            ]
+          }
+        }
+      ]
     }
   ]
 }

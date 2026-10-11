@@ -58,8 +58,10 @@ types:
   several structs (Yoshi's `ftYoshiAttributes`, which `LoadSpecialAttrs`
   copies, and `ftYs_DatAttrs`, which the up special reads). An `UNK_T`
   placeholder in any view moves every later field; give it the type another
-  view or accessor shows (`ftYoshi/types.h`), or `s32` when nothing reads it
-  (`ftLink/types.h`; Young Link shares `ftLk_DatAttrs`). The converter's layout comes from
+  view or accessor shows (`ftYoshi/types.h`), or the archive word's own type
+  when nothing reads it: read the words before choosing (`ftLink/types.h` holds
+  integers, `s32`; Young Link shares `ftLk_DatAttrs`; `ftPurin/types.h` xE8/xEC
+  hold 0.25 and 0.2, `float`, so the attribute survey checks them as floats). The converter's layout comes from
   the copied struct, so a range it leaves as `u8 pad[...]` converts as words
   (`attribute_layout._type`): a whole-word byte array is an untyped placeholder,
   and the other view reads those words as floats. Yoshi's egg spawned at a
@@ -319,6 +321,15 @@ Layouts other fighters' data broke, now accepted generically:
   record count is per course (Falco four, Ganondorf three, with no floor
   record) and not stored, so the pointer run ends at the first unrelocated
   word.
+- Course map procs that switch collision joints each frame (Jigglypuff's
+  object 2, `grTPurin_80223388`: a joint left of x=130 joins the collision
+  joint list, any other is removed): the procs run as original code, and each
+  ground lookup they call (`Ground_801C32D4`) is an extraction in
+  `build_skeleton.course_extract`.
+- An article table slot holding non-article data (Jigglypuff's slot 1, her
+  hat model's visibility data, read only for a hatted costume): an unregistered
+  non-null slot fails `scene_plco.c`'s article check, so `article_slots` stops
+  before it when no registered costume reads it, and the slot stays null.
 - Course bounds (Ganondorf): the generated stage table is sized from the
   registered courses (his GrKind is 0x41); a map object may animate one track
   per joint animation type on each joint; and target joints can hang under any
