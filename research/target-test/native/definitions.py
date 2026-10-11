@@ -45,6 +45,9 @@ FIGHTERS = {
     'falco': FighterDefinition('falco', 20, 22, 'Fc', 'Falco', ('Nr',),
         'src/melee/ft/kinds/ftFalco/ftfalco.c', 'ftFc_Init_MotionStateTable',
         ('laser', 'blaster', 'phantasm')),
+    'luigi': FighterDefinition('luigi', 7, 17, 'Lg', 'Luigi', ('Nr',),
+        'src/melee/ft/kinds/ftLuigi/ftluigi.c', 'ftLg_Init_MotionStateTable',
+        ('fireball',)),
 }
 @dataclass(frozen=True)
 class ArticleDefinition:
@@ -201,7 +204,29 @@ FIGHTER_RUNTIME = {
          ArticleDefinition('phantasm', 3, 'It_Kind_Falco_Phantasm', 'src/melee/it/kinds/itfoxillusion.c',
                            'Falco phantasm',
                            'generic', 'native_generic_spawn', 'native_generic_animation', 'full'))),
+    'luigi': FighterRuntime(
+        ('melee/ft/kinds/ftLuigi/ftluigi.h', 'melee/ft/kinds/ftLuigi/types.h'),
+        tuple(f'src/melee/ft/kinds/ftLuigi/ftluigispecial{name}.c' for name in ('n', 's', 'hi', 'lw')),
+        # ftluigi.c's motion table, OnLoad, OnDeath and attribute callbacks are
+        # extracted by the shared fighter build; these are its other kind hooks.
+        (('src/melee/ft/kinds/ftLuigi/ftluigi.c',
+          ('ftLg_Init_OnItemPickup', 'ftLg_Init_OnItemInvisible', 'ftLg_Init_OnItemVisible',
+           'ftLg_Init_OnItemDrop', 'ftLg_Init_OnKnockbackEnter', 'ftLg_Init_OnKnockbackExit')),),
+        (), 'EfLgData.dat', 'BTTFXLG1', 18, 'effLuigiDataTable', True, (), (), 1,
+        (ArticleDefinition('fireball', 0, 'It_Kind_Luigi_Fire', 'src/melee/it/kinds/itluigifireball.c',
+                           'Luigi fireball',
+                           'generic', 'native_generic_spawn', 'native_generic_animation', 'full'),)),
 }
+# Items the shared target-stage initialization spawns from course semantic
+# slots, independent of the fighter: Ground_InitTargetStage's Ground_801C42AC
+# creates a stage-fixed It_Kind_Flipper at each joint in slots 0xFC..0x103
+# (Luigi's and Bowser's courses). Their Articles come from ItCo.dat's common
+# item table and their logic rows from it_3F14.c's it_803F14C4. `slot` is
+# unused: course items have no fighter article slot.
+COURSE_ITEMS = (
+    ArticleDefinition('flipper', -1, 'It_Kind_Flipper', 'src/melee/it/kinds/itflipper.c', 'Flipper',
+                      'generic', 'native_course_item_spawn', 'native_generic_animation', 'full'),
+)
 COURSES = {
     'pichu-targets': CourseDefinition('pichu-targets', 56, 49, 'GrTPc.dat',
         'src/melee/gr/grtpichu.c', 'grTPc_StageData'),
@@ -213,6 +238,8 @@ COURSES = {
         'src/melee/gr/grtdrmario.c', 'grTDr_StageData'),
     'falco-targets': CourseDefinition('falco-targets', 45, 38, 'GrTFc.dat',
         'src/melee/gr/grtfalco.c', 'grTFc_StageData'),
+    'luigi-targets': CourseDefinition('luigi-targets', 51, 44, 'GrTLg.dat',
+        'src/melee/gr/grtluigi.c', 'grTLg_StageData'),
 }
 
 
@@ -245,7 +272,6 @@ CAPTURE_ONLY = {
     'jigglypuff': CaptureSetup(15, 15, 58, 51, 'GrTPr.dat'),
     'kirby': CaptureSetup(4, 4, 48, 41, 'GrTKb.dat'),
     'link': CaptureSetup(6, 6, 50, 43, 'GrTLk.dat'),
-    'luigi': CaptureSetup(7, 17, 51, 44, 'GrTLg.dat'),
     'marth': CaptureSetup(9, 18, 52, 45, 'GrTMs.dat'),
     'mewtwo': CaptureSetup(10, 16, 53, 46, 'GrTMt.dat'),
     'ness': CaptureSetup(11, 8, 54, 47, 'GrTNs.dat'),

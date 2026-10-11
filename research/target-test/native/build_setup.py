@@ -112,9 +112,24 @@ def _original_row(text, declaration, kind, allow_null=False):
     return names[kind]
 
 
+def _article_row(article, observe, hooks):
+    """One NativeArticle initializer; appends the hook declarations it names."""
+    converter = article.converter or 'NULL'
+    if converter == 'generic':
+        converter = f'native_generic_{article.item_kind}'
+        hooks.append(f'Article* {converter}(const uint8_t*, uint32_t, uint32_t);')
+    if article.spawn:
+        hooks.append(f'HSD_GObj* {article.spawn}(SpawnItem*);')
+    if article.animation:
+        hooks.append(f'void {article.animation}(HSD_GObj*, s32, Item_StateChangeFlags);')
+    fields = [str(article.slot), article.item_kind, converter, article.spawn or 'NULL',
+              article.animation or 'NULL', observe[article.observe]]
+    return '{' + ', '.join(fields) + '}'
+
+
 def _fighter_runtime(text):
     """Per-kind native rows from FIGHTER_RUNTIME and the original ftdata.c callbacks."""
-    from definitions import FIGHTER_RUNTIME
+    from definitions import COURSE_ITEMS, FIGHTER_RUNTIME
     lines = ['#include <stdint.h>', '#include <stdlib.h>', '#include <melee/it/types.h>',
              *(f'#include "{Path(__file__).resolve().with_name(name)}"' for name in
                ('native_fighter.h', 'projectile_native.h', 'runtime_setup.h')),
@@ -147,18 +162,7 @@ def _fighter_runtime(text):
             original = _original_row(text, declaration, kind)
             lines.append(f'void {original}(HSD_GObj*);')
             rows[table].append(f'[{kind}] = {original}')
-        articles = []
-        for article in runtime.articles:
-            converter = article.converter or 'NULL'
-            if converter == 'generic':
-                converter = f'native_generic_{article.item_kind}'
-                hooks.append(f'Article* {converter}(const uint8_t*, uint32_t, uint32_t);')
-            fields = [str(article.slot), article.item_kind,
-                      converter, article.spawn or 'NULL',
-                      article.animation or 'NULL', observe[article.observe]]
-            if article.animation:
-                hooks.append(f'void {article.animation}(HSD_GObj*, s32, Item_StateChangeFlags);')
-            articles.append('{' + ', '.join(fields) + '}')
+        articles = [_article_row(article, observe, hooks) for article in runtime.articles]
         lines += hooks
         hooks = []
         lines.append(f'static const NativeArticle native_{name}_articles[] = {{ ' + ', '.join(articles) + ' };')
@@ -167,6 +171,14 @@ def _fighter_runtime(text):
                      f'{runtime.article_slots}, {len(runtime.articles)}, native_{name}_articles, '
                      f'"{runtime.effect_section}", {runtime.effect_bank} }};')
         fighters.append(f'[{kind}] = &native_{name}')
+    hooks = []
+    items = [_article_row(item, observe, hooks) for item in COURSE_ITEMS]
+    lines += hooks
+    lines.append('static const NativeArticle native_course_items[] = { ' + ', '.join(items) + ' };')
+    lines += ['bool native_course_item(int item_kind){',
+              '    for (unsigned i = 0; i < sizeof(native_course_items) / sizeof(*native_course_items); ++i)',
+              '        if (native_course_items[i].item_kind == item_kind) return true;',
+              '    return false;', '}']
     for table, entries in rows.items():
         lines.append(f'HSD_GObjEvent {table}[Ft_Kind_Max] = {{ ' + ', '.join(entries) + ' };')
     lines.append('HSD_GObjEvent ftKindCalcIndiviParamTable[Ft_Kind_Max] = { ' + ', '.join(
@@ -180,5 +192,7 @@ def _fighter_runtime(text):
               '    for (unsigned k = 0; k < Ft_Kind_Max; ++k)',
               '        for (unsigned i = 0; native_fighters[k] && i < native_fighters[k]->article_count; ++i)',
               '            if (native_fighters[k]->articles[i].item_kind == item_kind) return &native_fighters[k]->articles[i];',
+              '    for (unsigned i = 0; i < sizeof(native_course_items) / sizeof(*native_course_items); ++i)',
+              '        if (native_course_items[i].item_kind == item_kind) return &native_course_items[i];',
               '    return NULL;', '}']
     return lines

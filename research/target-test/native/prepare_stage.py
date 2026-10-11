@@ -254,7 +254,11 @@ def convert_stage(root: Path, course='pichu-targets', *, integrated=False):
     item_bytes = item_path.read_bytes()
     item_archive = Archive(item_bytes)
     item_body_size, = struct.unpack_from('>I', item_bytes, 4)
-    item_prefix_size = 48144  # common fields, public table, table identities
+    # The legacy package carries the common fields, public table and table
+    # identities; integrated courses also convert course item Articles
+    # (definitions.COURSE_ITEMS), whose models and animations lie throughout
+    # the archive, so they carry the whole body.
+    item_prefix_size = item_body_size if integrated else 48144
     item_relocs = sorted(slot for slot in item_archive.relocations
                         if slot < item_prefix_size)
     payload += b'BTTITC1\0' + struct.pack('<4I', item_body_size,

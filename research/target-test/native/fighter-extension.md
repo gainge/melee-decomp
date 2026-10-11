@@ -7,7 +7,7 @@ bulk, then let full-reference comparison find what is wrong
 the [native README](README.md); the iteration commands are in the
 [divergence loop](divergence-loop.md).
 
-Registered today: Pichu, Mario, Pikachu, Dr. Mario and Falco, each on its own Target
+Registered today: Pichu, Mario, Pikachu, Dr. Mario, Falco and Luigi, each on its own Target
 Test course, costume 0, controller port 0. Family members (Pikachu and Pichu, Mario
 and Dr. Mario, Falco with Fox's units) list their shared
 units, builders and article item units in each registration; the build compiles
@@ -99,6 +99,13 @@ stack-padding reads through a null GObj (`GET_FIGHTER(0);`) are removed from eve
 whole unit. Taunts are excluded wholesale: only their input checks are original,
 and their entries are explicit traps. Recordings never press the d-pad, and none
 extends past the run's single death or completion; respawn is out of scope.
+Courses differ as much as fighters do. A course can animate its targets, so target
+observations read the position the original sampled rather than the parent joint's
+current position. Several map objects can bind one collision joint, and the last
+binding wins. A course can also spawn flippers (`definitions.COURSE_ITEMS`), whose
+Article, colour rows and logic rows come from ItCo.dat and it_3F14.c rather than
+the fighter. Each new fighter brings its course, so check the course assets
+alongside the fighter's (the preflight reports flipper slots).
 
 ## 4. Close the fighter
 

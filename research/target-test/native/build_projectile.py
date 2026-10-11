@@ -3,12 +3,17 @@ from pathlib import Path
 import re
 from sdk_math import definition
 import whole_units
-from definitions import FIGHTER_RUNTIME
+from definitions import COURSE_ITEMS, FIGHTER_RUNTIME
 
 
 def _articles():
     return [article for runtime in FIGHTER_RUNTIME.values()
             for article in runtime.articles if article.item_source]
+
+
+def _compiled_items():
+    """Fighter articles and course items, whose item units compile whole."""
+    return [*_articles(), *COURSE_ITEMS]
 
 
 def _item_kinds(root):
@@ -141,7 +146,7 @@ def generate_projectile(root, out, append):
     generic = out / 'article_generic_rows.c'
     generic.write_text(f'#include "{Path(__file__).resolve().with_name("projectile_native.h")}"\n')
     compiled = set()
-    for article in _articles():
+    for article in _compiled_items():
         source = article.item_source
         name = Path(source).stem
         text = (root / source).read_text()
@@ -173,7 +178,7 @@ def generate_projectile(root, out, append):
                       '#include <melee/it/it_3F2F.h>\n'
                       '#include <melee/it/itdraw.h>\n'
                       + ''.join(f'#include <melee/it/kinds/{stem}.h>\n' for stem in
-                              dict.fromkeys(Path(a.item_source).stem for a in _articles()))
+                              dict.fromkeys(Path(a.item_source).stem for a in _compiled_items()))
                       + 'extern int ft_8045996C[Ft_Kind_Max];\n'
                       'static int db_ShowItemCollisionBubbles;\n')
     source = 'src/melee/it/it_3F2F.c'
@@ -196,6 +201,29 @@ def generate_projectile(root, out, append):
         file.write('struct sdata_ItemGXLink it_803F2F28[118] = {\n' + ''.join(gx_rows) + '};\n'
                    'struct ItemLogicTable it_803F3100[118] = {\n' + ''.join(logic_rows) + '};\n')
     ledger.append(source)
+    # Common-item tables hold only the course items; item.c reaches them only
+    # for those kinds (build_skeleton's general-item boundary).
+    source = 'src/melee/it/it_3F14.c'
+    text = (root / source).read_text()
+    gfx = text[text.index('    it_803F1418[It_Kind_Item_End - It_Kind_Common_Start] = {'):
+               text.index('struct ItemLogicTable it_803F14C4[')]
+    callbacks = re.findall(r'\bit_\w+\b', gfx)[1:]
+    # Common kinds start at 0 and end where the monsters start (It_Kind_Item_End).
+    if len(callbacks) != kinds['It_Kind_Kuriboh']:
+        raise ValueError('common item GX table identity changed')
+    gx_rows, logic_rows = [], []
+    for item in COURSE_ITEMS:
+        index = f'{item.item_kind}-It_Kind_Common_Start'
+        gx_rows.append(f' [{index}]={{{callbacks[kinds[item.item_kind]]}}},\n')
+        marker = text.index('// ' + item.item_label + '\n')
+        start = text.rfind('    {', 0, marker)
+        end = text.index('    },', marker) + len('    },')
+        logic_rows.append(f' [{index}]=' + text[start:end].strip().rstrip(',') + ',\n')
+    with helper.open('a') as file:
+        file.write('struct sdata_ItemGXLink it_803F1418[It_Kind_Item_End - It_Kind_Common_Start] = {\n'
+                   + ''.join(gx_rows) + '};\n'
+                   'struct ItemLogicTable it_803F14C4[ARRAY_SIZE(it_803F1418)] = {\n'
+                   + ''.join(logic_rows) + '};\n')
     append(helper, 'src/melee/it/it_26B1.c',
            ('it_8026B3A8', 'it_8026B894', 'it_8026BB68', 'it_8026B6C8', 'itGetKind'))
     append(helper, 'src/melee/it/itgroundcoll.c', ('it_8026E9A4','it_8026D9A0'))

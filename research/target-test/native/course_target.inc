@@ -131,7 +131,9 @@ void native_projectile_collision_record(int kind,void* source,
 {
     if(!native_integrated_course || (kind!=2 && kind!=1))return;
     if(kind==1 && !native_integrated_course)return;
-    if(!source||!target||target->kind!=It_Kind_Mato)
+    /* Targets and course items (definitions.COURSE_ITEMS) take damage; only
+     * targets have a semantic slot. */
+    if(!source||!target||(target->kind!=It_Kind_Mato&&!native_course_item(target->kind)))
         native_fail("unsupported target item damage observation");
     /* Articles observed by state only have no captured hit/contact payload.
      * The original Mato callback independently observes identity and count
@@ -148,14 +150,14 @@ void native_projectile_collision_record(int kind,void* source,
         if(fp->gobj!=Player_GetEntity(0)||fp->kind!=native_setup.fighter)
             native_fail("unsupported primary fighter damage observation");
         for(unsigned i=0;i<4;++i)if(hit==&fp->x914[i])hit_index=i;
-        if(hit_index<0||hurt_index<0||slot<0)native_fail("native fighter collision observation identity missing");
+        if(hit_index<0||hurt_index<0||(slot<0&&target->kind==It_Kind_Mato))native_fail("native fighter collision observation identity missing");
         if(fighter_collision_count==ARRAY_SIZE(fighter_collisions))native_fail("native fighter collision observation overflow");
         fighter_collisions[fighter_collision_count++]=(NativeProjectileCollision){fp->motion_id,target->x1C,slot,hit_index,hurt_index,target->xCA0,hit->damage,true,hit->x4C,hit->x58,hit->hurt_coll_pos,hit->coll_distance};
     }else{
         Item* ip=source;
         if(!article||article->observe!=NATIVE_OBSERVE_FULL)native_fail("unsupported target item damage observation");
         for(unsigned i=0;i<4;++i)if(hit==&ip->x5D4_hitboxes[i].hit)hit_index=i;
-        if(hit_index<0||hurt_index<0||slot<0)native_fail("native collision observation identity missing");
+        if(hit_index<0||hurt_index<0||(slot<0&&target->kind==It_Kind_Mato))native_fail("native collision observation identity missing");
         if(collision_count==ARRAY_SIZE(collisions))native_fail("native collision observation overflow");
         collisions[collision_count++]=(NativeProjectileCollision){ip->x1C,target->x1C,slot,hit_index,hurt_index,target->xCA0,hit->damage,ip->owner==Player_GetEntity(0),hit->x4C,hit->x58,hit->hurt_coll_pos,hit->coll_distance};
     }
@@ -192,8 +194,12 @@ static int live_item_serial(const void* pointer)
 }
 static void emit_victims(HitVictim* victims)
 {
+    /* Item hitboxes also record the primary fighter (course items hit it). */
+    HSD_GObj* primary=Player_GetEntity(0);
     printf("[");
-    for(unsigned i=0;i<12;++i){printf("%s",i?",":"");if(!victims[i].victim)printf("null");else printf("{\"creation_serial\":%d,\"timer\":%u}",live_item_serial(victims[i].victim),victims[i].x4);}
+    for(unsigned i=0;i<12;++i){printf("%s",i?",":"");if(!victims[i].victim)printf("null");
+        else if(primary&&victims[i].victim==primary->user_data)printf("{\"fighter\":0,\"timer\":%u}",victims[i].x4);
+        else printf("{\"creation_serial\":%d,\"timer\":%u}",live_item_serial(victims[i].victim),victims[i].x4);}
     printf("]");
 }
 static u32 primary_hit_flags(const HitCapsule* h)

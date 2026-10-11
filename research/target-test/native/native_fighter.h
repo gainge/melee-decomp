@@ -50,8 +50,10 @@ extern const uint16_t native_common_attribute_floats[], native_pickup_attribute_
     native_vec2_attribute_floats[];
 extern const unsigned native_common_attribute_float_count, native_pickup_attribute_float_count,
     native_vec2_attribute_float_count;
-/* The registered article for an item kind, or NULL. */
+/* The registered fighter article or course item for an item kind, or NULL. */
 const NativeArticle* native_article_for_item(int item_kind);
+/* Whether a common item kind is a supported course item (definitions.COURSE_ITEMS). */
+bool native_course_item(int item_kind);
 /* The selected fighter's row; fails for an unregistered fighter. */
 const NativeFighter* native_fighter(void);
 

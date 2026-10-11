@@ -1,0 +1,221 @@
+{
+  "schema": "btt.coverage.v1",
+  "setup": {
+    "fighter": "luigi",
+    "course": "luigi-target-test",
+    "costume": 0,
+    "origins": [
+      "luigi-luigi19-26-cold-origin-v2"
+    ],
+    "scope": "One full course clear (luigi19_26, 1281 scene ticks, 19.26); the rest of the moveset runs natively (fighter-eager-port smoke.py) but has no Dolphin evidence."
+  },
+  "items": [
+    {
+      "id": "startup",
+      "title": "Luigi initialization and asset decoding",
+      "implementation": "implemented",
+      "evidence": "matched_cases",
+      "sources": [
+        {
+          "path": "src/melee/ft/kinds/ftLuigi/ftluigi.c",
+          "symbol": "ftLg_Init_OnLoad"
+        },
+        {
+          "path": "src/melee/ft/kinds/ftLuigi/ftluigi.c",
+          "symbol": "ftLg_Init_OnDeath"
+        }
+      ],
+      "conditions": [
+        "Luigi costume0, P1, normal Target Test course",
+        "One article in ftData slot 0 (fireball, It_Kind_Luigi_Fire)."
+      ],
+      "dependencies": [
+        "assets",
+        "scheduler"
+      ],
+      "cases": [
+        "luigi-luigi19-26"
+      ],
+      "limits": [
+        "OnDeath (cyclone-charge reset) is unevidenced: the recording does not die."
+      ],
+      "next": "Record a run that dies to evidence OnDeath and the failure outcome."
+    },
+    {
+      "id": "movement",
+      "title": "Ground and air movement, jumps, attacks and aerials",
+      "implementation": "implemented",
+      "evidence": "matched_cases",
+      "sources": [
+        {
+          "path": "src/melee/ft/kinds/ftCommon/ftCo_AttackAir.c",
+          "symbol": "ftCo_AttackAir_EnterFromMsid"
+        }
+      ],
+      "conditions": [
+        "Wait, WalkSlow, Turn, Dash, Run, KneeBend, JumpF/B, JumpAerialF/B, Fall, Landing, Ottotto, AttackS3Hi, AttackAirF/B/Hi/Lw, LandingAirF/Lw, GuardOn, Guard, GuardOff, GuardSetOff, CliffCatch, CliffWait and CliffClimbQuick are reached and matched.",
+        "Flipper hits on the fighter: DamageAir3 knockback and GuardSetOff shield hits are reached and matched."
+      ],
+      "dependencies": [
+        "startup",
+        "course"
+      ],
+      "cases": [
+        "luigi-luigi19-26"
+      ],
+      "limits": [
+        "Jab, the remaining tilts, smashes (with charge), dash attack, AttackAirN, grab, dodges, crouch and falls run natively (smoke) but are unevidenced."
+      ],
+      "next": "Record jab, tilts, smash attacks with charge, dash attack, neutral aerial, grab, spot dodge, rolls, air dodge and ledge options other than the quick climb."
+    },
+    {
+      "id": "specials",
+      "title": "Fireball, Green Missile, Super Jump Punch and Luigi Cyclone",
+      "implementation": "implemented",
+      "evidence": "matched_cases",
+      "sources": [
+        {
+          "path": "src/melee/ft/kinds/ftLuigi/ftluigispecialn.c",
+          "symbol": "ftLg_SpecialN_Enter"
+        },
+        {
+          "path": "src/melee/ft/kinds/ftLuigi/ftluigispecials.c",
+          "symbol": "ftLg_SpecialS_Enter"
+        },
+        {
+          "path": "src/melee/ft/kinds/ftLuigi/ftluigispecialhi.c",
+          "symbol": "ftLg_SpecialHi_Enter"
+        },
+        {
+          "path": "src/melee/ft/kinds/ftLuigi/ftluigispeciallw.c",
+          "symbol": "ftLg_SpecialLw_Enter"
+        },
+        {
+          "path": "src/melee/it/kinds/itluigifireball.c",
+          "symbol": "it_802C01AC"
+        }
+      ],
+      "conditions": [
+        "Aerial Fireball (SpecialAirN: It_Kind_Luigi_Fire, item slot 0) and aerial Super Jump Punch (SpecialAirHi) are reached and matched."
+      ],
+      "dependencies": [
+        "movement"
+      ],
+      "cases": [
+        "luigi-luigi19-26"
+      ],
+      "limits": [
+        "Grounded Fireball, Green Missile (charge, smash, misfire RNG draw, ground and air), grounded Super Jump Punch and Luigi Cyclone (ground and air, B-mash rise) run natively (smoke) but are unevidenced."
+      ],
+      "next": "Record grounded Fireball, Green Missile on the ground and in the air (uncharged, charged and a misfire), grounded Super Jump Punch (including the sweet spot) and Luigi Cyclone on the ground and in the air with B-mashing."
+    },
+    {
+      "id": "appeal",
+      "title": "Taunts (excluded)",
+      "implementation": "excluded",
+      "evidence": "unobserved",
+      "sources": [
+        {
+          "path": "src/melee/ft/kinds/ftCommon/ftCo_AppealS.c",
+          "symbol": "ftCo_800DEA28"
+        }
+      ],
+      "conditions": [
+        "Taunts are out of scope (native-plan.md#scope). The common taunt input check runs as original code; its entry is an explicit trap. Luigi has no taunt unit of his own."
+      ],
+      "dependencies": [
+        "movement"
+      ],
+      "cases": [],
+      "limits": [
+        "A recording that taunts stops at the entry trap."
+      ],
+      "next": "None; taunts are excluded wholesale."
+    },
+    {
+      "id": "course",
+      "title": "Luigi Target Test course, moving targets and flippers through completion",
+      "implementation": "implemented",
+      "evidence": "matched_cases",
+      "sources": [
+        {
+          "path": "src/melee/gr/grtluigi.c",
+          "symbol": "grTLg_StageData"
+        },
+        {
+          "path": "src/melee/it/kinds/itflipper.c",
+          "symbol": "itFlipper_Spawn"
+        },
+        {
+          "path": "src/melee/gr/ground.c",
+          "symbol": "Ground_801C42AC"
+        }
+      ],
+      "conditions": [
+        "All ten targets removed; completion at scene tick 1281, displayed time 19.26. All ten targets ride animated joints.",
+        "Three stage-fixed flippers (It_Kind_Flipper from semantic slots 0xFC..0x103, Ground_801C42AC) spawn at course start; Luigi's attacks spin them (DmgReceived) and their hitboxes hit him (DmgDealt), with per-tick entity state matched.",
+        "Map objects 1 and 2 both bind collision joint 0; the later binding wins (Ground_InitMapColl order)."
+      ],
+      "dependencies": [
+        "movement",
+        "specials"
+      ],
+      "cases": [
+        "luigi-luigi19-26"
+      ],
+      "limits": [
+        "Course failure (fall death) runs natively but is not evidenced for this course.",
+        "Flipper held, thrown and airborne paths keep their original rows but are unreachable for stage-fixed flippers."
+      ],
+      "next": "Optionally record a fall-death failure on this course."
+    }
+  ],
+  "asset_dependencies": [
+    {
+      "archive": "PlLg.dat",
+      "purpose": "fighter attributes, scripts, articles",
+      "work_items": [
+        "startup",
+        "specials"
+      ]
+    },
+    {
+      "archive": "PlLgNr.dat",
+      "purpose": "gameplay skeleton",
+      "work_items": [
+        "startup"
+      ]
+    },
+    {
+      "archive": "PlLgAJ.dat",
+      "purpose": "motion archive",
+      "work_items": [
+        "startup",
+        "movement",
+        "specials"
+      ]
+    },
+    {
+      "archive": "GrTLg.dat",
+      "purpose": "course geometry and behavior",
+      "work_items": [
+        "course"
+      ]
+    },
+    {
+      "archive": "EfCoData.dat",
+      "purpose": "common movement/hit/target-break particle RNG",
+      "work_items": [
+        "movement",
+        "specials"
+      ]
+    },
+    {
+      "archive": "EfLgData.dat",
+      "purpose": "Luigi special effect RNG",
+      "work_items": [
+        "specials"
+      ]
+    }
+  ]
+}

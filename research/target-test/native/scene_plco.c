@@ -96,7 +96,8 @@ static ftCo_DatAttrs fighter_attrs;
  * each fighter's original code reads them through its own struct type. */
 static _Alignas(16) uint8_t fighter_ext_attrs[0x400];
 static void* fighter_articles[8];
-static Article* fighter_item_registry[50];
+/* Original it_804D6D38 range: monster and character items before the Pokemon. */
+static Article* fighter_item_registry[It_PKind_Start - It_Kind_Kuriboh];
 Article** native_item_character_registry(void);
 static Article** active_fighter_registry(void){return native_integrated_course?native_item_character_registry():fighter_item_registry;}
 Article** it_804D6D38;
@@ -1106,7 +1107,7 @@ static void collect_metal_joints(const uint8_t* body, uint32_t size,
 
 static Fighter_804D653C_t native_colour_rows[128];
 void native_colour_image_init(const uint8_t*, uint32_t);
-CmdUnion* native_colour_decode(uint32_t);
+CmdUnion* native_colour_decode(const uint8_t*, uint32_t);
 /* Every common colour animation is decoded generically (command_native.c);
  * an overlay applied with any row runs its original script. */
 static void native_colour_prepare(const uint8_t* body,unsigned size,unsigned table)
@@ -1116,7 +1117,7 @@ static void native_colour_prepare(const uint8_t* body,unsigned size,unsigned tab
     for(unsigned i=0;i<128;++i){
         native_colour_rows[i].unk4=body[table+i*8+4];native_colour_rows[i].unk5=body[table+i*8+5];
         unsigned start=read_be32(body+table+i*8);
-        if(start)native_colour_rows[i].unk=(void*)native_colour_decode(start);
+        if(start)native_colour_rows[i].unk=(void*)native_colour_decode(body,start);
     }
 }
 

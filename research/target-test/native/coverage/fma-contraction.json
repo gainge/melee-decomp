@@ -4,13 +4,13 @@
  "accept_ambiguous": true,
  "rule_check": {
   "ambiguous": 157,
-  "sites": 1063,
-  "two_product": 427,
+  "sites": 1092,
+  "two_product": 433,
   "two_product_ambiguous": 157,
-  "two_product_unmatched": 107,
-  "two_product_verified": 163,
-  "unmatched": 158,
-  "verified": 748
+  "two_product_unmatched": 112,
+  "two_product_verified": 164,
+  "unmatched": 167,
+  "verified": 768
  },
  "rule_contradictions": [],
  "functions": [
@@ -90,6 +90,11 @@
   "src/melee/ft/kinds/ftCommon/ftpickupitem.c:ftpickupitem_800942A0",
   "src/melee/ft/kinds/ftFox/ftfoxspecialhi.c:ftFx_SpecialAirHi_Phys",
   "src/melee/ft/kinds/ftFox/ftfoxspeciallw.c:ftFx_SpecialLw_Turn",
+  "src/melee/ft/kinds/ftLuigi/ftluigispecials.c:ftLg_SpecialAirSMisfire_Anim",
+  "src/melee/ft/kinds/ftLuigi/ftluigispecials.c:ftLg_SpecialAirS_Anim",
+  "src/melee/ft/kinds/ftLuigi/ftluigispecials.c:ftLg_SpecialSFly_Enter",
+  "src/melee/ft/kinds/ftLuigi/ftluigispecials.c:ftLg_SpecialSMisfire_Anim",
+  "src/melee/ft/kinds/ftLuigi/ftluigispecials.c:ftLg_SpecialS_Anim",
   "src/melee/ft/kinds/ftMario/ftmariospecials.c:ftMr_SpecialAirS_Phys",
   "src/melee/ft/kinds/ftMario/ftmariospecials.c:ftMr_SpecialS_Phys",
   "src/melee/ft/kinds/ftPikachu/ftpikachuspecialn.c:ftPk_SpecialN_Anim",
@@ -113,6 +118,7 @@
   "src/melee/it/itspawn.c:it_8026CB9C",
   "src/melee/it/itspawn.c:it_8026CD50",
   "src/melee/it/itspawn.c:it_8026D018_inline3",
+  "src/melee/it/kinds/itflipper.c:bounce",
   "src/melee/lb/lb_00B0.c:lb_8000C490",
   "src/melee/lb/lb_00B0.c:lb_8000C868",
   "src/melee/lb/lb_00F9.c:lb_8000FD48",
@@ -417,6 +423,21 @@
   "src/melee/ft/kinds/ftFox/ftfoxspeciallw.c:ftFx_SpecialLw_Turn": [
    "e67a22aec07ba3e7"
   ],
+  "src/melee/ft/kinds/ftLuigi/ftluigispecials.c:ftLg_SpecialAirSMisfire_Anim": [
+   "8887c6490d4333e9"
+  ],
+  "src/melee/ft/kinds/ftLuigi/ftluigispecials.c:ftLg_SpecialAirS_Anim": [
+   "e11362204ae08250"
+  ],
+  "src/melee/ft/kinds/ftLuigi/ftluigispecials.c:ftLg_SpecialSFly_Enter": [
+   "cbe36d7895f033b9"
+  ],
+  "src/melee/ft/kinds/ftLuigi/ftluigispecials.c:ftLg_SpecialSMisfire_Anim": [
+   "2b3efb4807f55047"
+  ],
+  "src/melee/ft/kinds/ftLuigi/ftluigispecials.c:ftLg_SpecialS_Anim": [
+   "bc765ee1274dadd0"
+  ],
   "src/melee/ft/kinds/ftMario/ftmariospecials.c:ftMr_SpecialAirS_Phys": [
    "a96a9e62adc4c7f9"
   ],
@@ -457,7 +478,7 @@
    "27a125d6a9c4051b"
   ],
   "src/melee/it/item.c:Item_80269F14": [
-   "6239e187640f7071"
+   "7f1c65264f70c1fa"
   ],
   "src/melee/it/itmaplib.c:it_8027770C": [
    "ca25c9cff814f006"
@@ -485,6 +506,9 @@
   ],
   "src/melee/it/itspawn.c:it_8026D018_inline3": [
    "46275b2d2081dc44"
+  ],
+  "src/melee/it/kinds/itflipper.c:bounce": [
+   "cc9a795462707101"
   ],
   "src/melee/lb/lb_00B0.c:lb_8000C490": [
    "ea54d64f7a8b7fef"
@@ -1711,6 +1735,66 @@
    "verified_sites": 1,
    "status": "verified"
   },
+  "src/melee/ft/kinds/ftLuigi/ftluigispecials.c:ftLg_SpecialAirSMisfire_Anim": {
+   "sites": 1,
+   "instructions": 1,
+   "two_product": 0,
+   "ambiguous": 0,
+   "discriminated": 0,
+   "contradicted": 0,
+   "unmatched": 0,
+   "rule_inferred_sites": [],
+   "verified_sites": 1,
+   "status": "verified"
+  },
+  "src/melee/ft/kinds/ftLuigi/ftluigispecials.c:ftLg_SpecialAirS_Anim": {
+   "sites": 1,
+   "instructions": 1,
+   "two_product": 0,
+   "ambiguous": 0,
+   "discriminated": 0,
+   "contradicted": 0,
+   "unmatched": 0,
+   "rule_inferred_sites": [],
+   "verified_sites": 1,
+   "status": "verified"
+  },
+  "src/melee/ft/kinds/ftLuigi/ftluigispecials.c:ftLg_SpecialSFly_Enter": {
+   "sites": 2,
+   "instructions": 2,
+   "two_product": 1,
+   "ambiguous": 0,
+   "discriminated": 1,
+   "contradicted": 0,
+   "unmatched": 0,
+   "rule_inferred_sites": [],
+   "verified_sites": 2,
+   "status": "verified"
+  },
+  "src/melee/ft/kinds/ftLuigi/ftluigispecials.c:ftLg_SpecialSMisfire_Anim": {
+   "sites": 1,
+   "instructions": 1,
+   "two_product": 0,
+   "ambiguous": 0,
+   "discriminated": 0,
+   "contradicted": 0,
+   "unmatched": 0,
+   "rule_inferred_sites": [],
+   "verified_sites": 1,
+   "status": "verified"
+  },
+  "src/melee/ft/kinds/ftLuigi/ftluigispecials.c:ftLg_SpecialS_Anim": {
+   "sites": 1,
+   "instructions": 1,
+   "two_product": 0,
+   "ambiguous": 0,
+   "discriminated": 0,
+   "contradicted": 0,
+   "unmatched": 0,
+   "rule_inferred_sites": [],
+   "verified_sites": 1,
+   "status": "verified"
+  },
   "src/melee/ft/kinds/ftMario/ftmariospecials.c:ftMr_SpecialAirS_Phys": {
    "sites": 1,
    "instructions": 1,
@@ -1980,6 +2064,42 @@
    "status": "verified"
   },
   "src/melee/it/itspawn.c:it_8026D018": {
+   "sites": 1,
+   "instructions": 1,
+   "two_product": 0,
+   "ambiguous": 0,
+   "discriminated": 0,
+   "contradicted": 0,
+   "unmatched": 0,
+   "rule_inferred_sites": [],
+   "verified_sites": 1,
+   "status": "verified"
+  },
+  "src/melee/it/kinds/itflipper.c:itFlipper_Clanked": {
+   "sites": 1,
+   "instructions": 1,
+   "two_product": 0,
+   "ambiguous": 0,
+   "discriminated": 0,
+   "contradicted": 0,
+   "unmatched": 0,
+   "rule_inferred_sites": [],
+   "verified_sites": 1,
+   "status": "verified"
+  },
+  "src/melee/it/kinds/itflipper.c:itFlipper_DmgDealt": {
+   "sites": 1,
+   "instructions": 1,
+   "two_product": 0,
+   "ambiguous": 0,
+   "discriminated": 0,
+   "contradicted": 0,
+   "unmatched": 0,
+   "rule_inferred_sites": [],
+   "verified_sites": 1,
+   "status": "verified"
+  },
+  "src/melee/it/kinds/itflipper.c:itFlipper_HitShield": {
    "sites": 1,
    "instructions": 1,
    "two_product": 0,
@@ -2908,6 +3028,9 @@
   "src/melee/it/itmaplib.c:it_80277544": "every site unmatched",
   "src/melee/it/itmaplib.c:it_802775F0": "every site unmatched",
   "src/melee/it/itmaplib.c:product_xy": "unmatched site in it_8027781C",
+  "src/melee/it/kinds/itdrmariopill.c:itDrmariopill_UnkMotion0_Coll": "every site unmatched",
+  "src/melee/it/kinds/itflipper.c:spinSpeedDirect": "unmatched site in itFlipper_SpinFromFighter",
+  "src/melee/it/kinds/itluigifireball.c:calc_dist_2d_accurate": "unmatched site in itLuigifireball_UnkMotion0_Coll",
   "src/melee/it/kinds/itmariofireball.c:calc_dist_2d_accurate": "unmatched site in itMariofireball_UnkMotion0_Coll",
   "src/melee/lb/lb_00CE.c:lb_8000D148": "unmatched site in lb_8000D148",
   "src/melee/lb/lbcollision.c:lbColl_80008FC8": "every site unmatched",
@@ -2916,7 +3039,7 @@
   "src/melee/lb/lbvector.c:lbVector_Len_xy_accurate": "unmatched site in lbVector_AngleXY",
   "src/melee/lb/lbvector.c:lbVector_NormalizeXY": "every site unmatched",
   "src/melee/lb/lbvector.h:lbVector_Len": "unmatched site in lbVector_Angle",
-  "src/melee/lb/lbvector.h:lbVector_Len_xy": "not examined: no original symbol or caller to verify against",
+  "src/melee/lb/lbvector.h:lbVector_Len_xy": "unmatched site in itFlipper_DmgReceived",
   "src/melee/mp/mpcoll.c:Vec2_Interpolate": "unmatched site in mpCollInterpolateECB",
   "src/melee/mp/mpcoll.c:mpColl_LoadECB_JObj": "every site unmatched",
   "src/melee/mp/mplib.c:mpCheckCeiling": "every site unmatched",

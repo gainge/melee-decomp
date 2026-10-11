@@ -228,10 +228,16 @@ void native_script_image_survey(unsigned starts[64], uint32_t* pointers,
  * format: opcodes 0..9 are the common commands, 21..23 forward to fighter
  * commands 10 (effect), 17 (sound) and 57, and 10..20 are colour/light
  * commands read through union ColorOverlay_x8_t. */
-static const uint8_t* colour_body;
-static uint32_t colour_size;
-static CmdUnion* colour_cells;
-static uint8_t* colour_roles;
+/* One decoded image per archive body: PlCo's common colour table and ItCo's
+ * item colour table. */
+typedef struct {
+    const uint8_t* body;
+    uint32_t size;
+    CmdUnion* cells;
+    uint8_t* roles;
+} ColourImage;
+static ColourImage colour_images[2];
+static unsigned colour_image_count;
 static Field colour_fields[3][MAX_FIELDS];
 static unsigned char colour_field_count[3];
 enum { COLOUR_UNK, COLOUR_ROT1, COLOUR_ROT2 };
@@ -282,65 +288,73 @@ void native_colour_image_init(const uint8_t* body, uint32_t size)
         native_command_layout_init();
         layout_ready = true;
     }
-    if (!body || !size || colour_body) native_fail("invalid colour script image");
-    colour_layout_init();
-    colour_cells = calloc(size / 4, sizeof(CmdUnion));
-    colour_roles = calloc(size / 4, 1);
-    if (!colour_cells || !colour_roles) native_fail("colour script image allocation failed");
-    colour_body = body;
-    colour_size = size & ~3u;
+    if (!body || !size || colour_image_count == sizeof(colour_images) / sizeof(*colour_images))
+        native_fail("invalid colour script image");
+    for (unsigned i = 0; i < colour_image_count; ++i)
+        if (colour_images[i].body == body) native_fail("duplicate colour script image");
+    if (!colour_image_count) colour_layout_init();
+    ColourImage* im = &colour_images[colour_image_count];
+    im->cells = calloc(size / 4, sizeof(CmdUnion));
+    im->roles = calloc(size / 4, 1);
+    if (!im->cells || !im->roles) native_fail("colour script image allocation failed");
+    im->body = body;
+    im->size = size & ~3u;
+    ++colour_image_count;
 }
 
-CmdUnion* native_colour_decode(uint32_t offset)
+CmdUnion* native_colour_decode(const uint8_t* body, uint32_t offset)
 {
     uint32_t stack[256];
     unsigned depth = 0;
-    if (!colour_body) native_fail("colour script image not initialized");
+    ColourImage* im = NULL;
+    for (unsigned i = 0; i < colour_image_count; ++i)
+        if (colour_images[i].body == body) im = &colour_images[i];
+    if (!im) native_fail("colour script image not initialized");
     stack[depth++] = offset;
     while (depth) {
         uint32_t at = stack[--depth];
         for (;;) {
-            if (at % 4 || at > colour_size - 4) native_fail("colour command outside archive");
+            if (at % 4 || at > im->size - 4) native_fail("colour command outside archive");
             uint32_t index = at / 4;
-            if (colour_roles[index] == ROLE_START) break;
-            if (colour_roles[index] != ROLE_NONE) native_fail("colour command overlaps another command");
-            uint32_t word = be32(colour_body + at);
+            if (im->roles[index] == ROLE_START) break;
+            if (im->roles[index] != ROLE_NONE) native_fail("colour command overlaps another command");
+            uint32_t word = be32(im->body + at);
             unsigned op = word >> 26, length;
             const char* words = NULL;
             if (op < 10 || op == 21 || op == 22 || op == 23) {
                 unsigned command = op < 10 ? op : op == 21 ? 10 : op == 22 ? 17 : 57;
                 length = execution_length(command, word);
-                if (length > (colour_size - at) / 4) native_fail("colour command truncated");
+                if (length > (im->size - at) / 4) native_fail("colour command truncated");
                 for (unsigned k = 0; k < length; ++k) {
-                    if (colour_roles[index + k] != ROLE_NONE) native_fail("colour command overlaps another command");
-                    uint32_t value = be32(colour_body + at + 4 * k);
+                    if (im->roles[index + k] != ROLE_NONE) native_fail("colour command overlaps another command");
+                    uint32_t value = be32(im->body + at + 4 * k);
                     if (pointer_word[command][k]) {
-                        colour_roles[index + k] = ROLE_POINTER;
-                        if (!value) { colour_cells[index + k].Command_07.ptr = NULL; continue; }
-                        if (value % 4 || value > colour_size - 4) native_fail("colour command target outside archive");
-                        colour_cells[index + k].Command_07.ptr = &colour_cells[value / 4];
+                        im->roles[index + k] = ROLE_POINTER;
+                        if (!value) { im->cells[index + k].Command_07.ptr = NULL; continue; }
+                        if (value % 4 || value > im->size - 4) native_fail("colour command target outside archive");
+                        im->cells[index + k].Command_07.ptr = &im->cells[value / 4];
                         if (depth == sizeof(stack) / sizeof(*stack)) native_fail("colour command graph too deep");
                         stack[depth++] = value;
                     } else {
-                        convert(command, k, value, &colour_cells[index + k]);
-                        colour_roles[index + k] = k ? ROLE_DATA : ROLE_START;
+                        convert(command, k, value, &im->cells[index + k]);
+                        im->roles[index + k] = k ? ROLE_DATA : ROLE_START;
                     }
                 }
             } else if (op <= 20) {
                 words = colour_words[op - 10];
                 length = (unsigned) strlen(words);
-                if (length > (colour_size - at) / 4) native_fail("colour command truncated");
+                if (length > (im->size - at) / 4) native_fail("colour command truncated");
                 for (unsigned k = 0; k < length; ++k) {
-                    if (colour_roles[index + k] != ROLE_NONE) native_fail("colour command overlaps another command");
-                    uint32_t value = be32(colour_body + at + 4 * k);
-                    CmdUnion* cell = &colour_cells[index + k];
+                    if (im->roles[index + k] != ROLE_NONE) native_fail("colour command overlaps another command");
+                    uint32_t value = be32(im->body + at + 4 * k);
+                    CmdUnion* cell = &im->cells[index + k];
                     switch (words[k]) {
-                    case 'c': memcpy(cell, colour_body + at + 4 * k, 4); memcpy((uint8_t*) cell + 4, &value, 4); break;
+                    case 'c': memcpy(cell, im->body + at + 4 * k, 4); memcpy((uint8_t*) cell + 4, &value, 4); break;
                     case '1': colour_convert(COLOUR_ROT1, value, cell); break;
                     case '2': colour_convert(COLOUR_ROT2, value, cell); break;
                     default: colour_convert(COLOUR_UNK, words[k] == 'u' ? value : value & 0xfc000000u, cell); break;
                     }
-                    colour_roles[index + k] = k ? ROLE_DATA : ROLE_START;
+                    im->roles[index + k] = k ? ROLE_DATA : ROLE_START;
                 }
             } else {
                 native_fail("unsupported colour script opcode");
@@ -350,7 +364,7 @@ CmdUnion* native_colour_decode(uint32_t offset)
             at += 4 * length;
         }
     }
-    return &colour_cells[offset / 4];
+    return &im->cells[offset / 4];
 }
 
 /* Item scripts (it_802799E4) share the cell format with their own opcode

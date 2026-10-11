@@ -18,6 +18,7 @@ add it here after fixing it.
 10. Evidence pipeline errors (the reference is right, the tooling is wrong)
 11. Archive records read raw through host structs
 12. Decomp padding reads through null pointers
+13. Course assumptions that held for earlier courses
 
 ---
 
@@ -133,6 +134,10 @@ Layouts other fighters' data broke, now accepted generically:
 - Wait scripts with part animations (opcode 41, Falco's Wait2 and blink
   subroutine): `prepare_wait.py` and `skeleton.c` accept any blink of animation
   commands and waits ending in a return.
+- Wait scripts with the rumble command (opcode 43, Luigi's Wait2,
+  `ftAction_800728F8`): typed as `struct unk10`; the original handler runs and
+  stops at the rumble-output patch in `ftcommon.c`. A Wait opcode is the fighter
+  table index plus 10 (`ftAction_803C06E8[op - 10]`).
 - Unused motion rows with flags but no symbol, motion or script (Falco).
 - Item state arrays longer than the header's 8 (Falco's blaster has 9):
   `article_generic.c` allocates the `ItemStateTable` extent.
@@ -193,6 +198,18 @@ ticks before a logic divergence.
 `numeric_audit` must pass with no new allowlist entries. See the numeric section
 of `native-plan.md`.
 
+New units, and any patch to a contracted function, need the record re-derived.
+Derive from an uncontracted build, never from a gate build: the gate compiles
+contracted `.i` copies, and a derive over those silently drops most of the record.
+
+```sh
+BTT_NO_FMA_CONTRACTION=1 .venv/bin/python -B research/target-test/native/build_skeleton.py --out build/<fighter>-NN/native-nofma
+.venv/bin/python -B research/target-test/native/fma_contraction.py derive --build-dir build/<fighter>-NN/native-nofma --accept-ambiguous
+```
+
+Then check that the diff only adds entries or refreshes the digests you expect.
+A build that stops with "contraction evidence is stale" is asking for this.
+
 ## 9. Missing code
 
 **Symptom.** An unsupported path: a trap on an unresolved symbol, or an explicit
@@ -202,6 +219,14 @@ of `native-plan.md`.
 `whole_units.PATCHES` with a reason. Place common engine units in the shared
 `UNITS` sections, not under one fighter. Extract single functions only where the
 unit cannot compile whole yet, and record why.
+
+Bonus-statistic writers (`pl_8003*`/`pl_8004*` that only update the stale-move
+extension table or bonus flags read by `plbonus.c`) become documented no-ops in
+`build_tick.py`, beside the existing ones.
+
+The frontier's presence check reads symbols plus DWARF inline records, so a
+static helper GCC inlined everywhere counts as present. A kind table that only
+`ftdemo.c` reads is demo-excluded whatever its name (`ftData_803C24EC`).
 
 ## 10. Evidence pipeline errors
 
@@ -262,3 +287,31 @@ memory harmlessly; the host faults.
 from every whole unit. A changed body needs its contraction digest refreshed
 (the digest is of the preprocessed definition).
 
+## 13. Course assumptions that held for earlier courses
+
+**Symptom.** A native guard in `course.c`, `item.c` or the observation code
+fails before or soon after the first tick, before any fighter-specific code.
+
+**Cause.** Each fighter brings its own course, and native guards encoded what
+the earlier courses happened to do. Luigi's course broke three:
+- **Animated targets.** Every target rides an animated joint. `itMato` samples
+  the joint during item physics, and the map animates later in the frame, so at
+  emit time a target's position trails its parent. Observations check the parent
+  identity only; the reference checks the sampled position.
+- **Collision joints bound by several map objects.** Objects 1 and 2 both bind
+  collision joint 0. `Ground_InitTargetStage` creates objects 0..2 in order and
+  each `Ground_InitMapColl` rebinds, so the last binding wins.
+- **Course items.** `Ground_801C42AC` spawns stage-fixed flippers at semantic
+  slots 0xFC..0x103 (Luigi, Bowser). Flippers are `definitions.COURSE_ITEMS`. The
+  build compiles `itflipper.c` whole and generates `it_803F1418`/`it_803F14C4`
+  with only course-item rows. `item.c`'s general-item boundary admits those
+  kinds. `item_native.c` converts their ItCo Articles with the generic converter
+  and decodes the item colour table from the whole ItCo body, which integrated
+  packages carry. Their hits on the fighter reach `ftColl_80078998` and the item
+  stale-move table.
+
+**Fix.** Read the original order of operations and encode it rather than the
+earlier course's shape. Read the course's semantic slots
+(`manifests/course-assets.json`: target, flipper, spawn and camera slots) and
+its `StageData` and stage callbacks before the first run. The preflight reports
+flipper slots.

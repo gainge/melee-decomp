@@ -516,6 +516,12 @@ static CmdUnion* decode_wait_commands(const unsigned char* raw,
             typed[i].part_anim.unk1 = (s32) (word << 6) >> 25;
             typed[i].part_anim.unk2 = (s32) (word << 13) >> 25;
             typed[i].part_anim.unk3 = word & 0xfff;
+        } else if (!subroutine && opcode == 43) {
+            /* ftAction_800728F8: rumble, output-only past its original guards. */
+            typed[i].unk10.unk0 = 43;
+            typed[i].unk10.unk1 = (word >> 25) & 1;
+            typed[i].unk10.unk2 = (word >> 13) & 0xfff;
+            typed[i].unk10.unk3 = word & 0x1fff;
         } else if (subroutine && i == count - 1 && opcode == 6 &&
                    (word & 0x03ffffff) == 0) {
             typed[i].Command_00.code = 6;

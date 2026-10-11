@@ -44,8 +44,17 @@ struct gmm_x0* gmMainLib_804D3EE0=&language_storage;
 static ItemCommonData common;
 static it_804D6D40_t common_extra;
 static Fighter_804D653C_t colanim_zero;
+/* Integrated courses decode the whole item colour table (row 0 is null; the
+ * table ends at the first later row without a relocated script pointer);
+ * course items apply its rows on spawn (Item_8026862C, row 3). */
+static Fighter_804D653C_t colour_rows[16];
+void native_colour_image_init(const uint8_t*, uint32_t);
+CmdUnion* native_colour_decode(const uint8_t*, uint32_t);
 static it_804D6D20_t public_data;
 static Article* character_articles[It_PKind_Start-It_Kind_Kuriboh];
+/* Common items (It_Kind_Item_End starts the monsters): only course items are
+ * converted; item.c reaches no other common kind. */
+static Article* common_articles[It_Kind_Kuriboh];
 static Article random_pokemon_article;
 static ItemStateArray random_pokemon_states;
 static ItemModelDesc random_pokemon_model;
@@ -69,7 +78,10 @@ void native_item_common_package(const unsigned char** cursor,const unsigned char
     if((size_t)(end-p)<24 || memcmp(p,"BTTITC1\0",8))native_fail("invalid item common footer");
     p+=8;unsigned full=read_u32(&p,end),size=read_u32(&p,end),count=read_u32(&p,end);
     unsigned root=read_u32(&p,end);
-    if(full!=2796232 || size!=48144 || count!=1234 || root!=16688 ||
+    /* prepare_stage.py: the legacy prefix, or the whole body for integrated
+     * courses. Course items convert only from the whole body. */
+    bool whole=size==full;
+    if(full!=2796232 || size!=(whole?full:48144) || count!=(whole?44204:1234) || root!=16688 ||
        (size_t)(end-p)<size+4*count)native_fail("invalid ItCo common package bounds");
     const unsigned char* reloc=p; p+=4*count;
     const unsigned char* body=p;p+=size;*cursor=p;
@@ -155,8 +167,37 @@ void native_item_common_package(const unsigned char** cursor,const unsigned char
     random_pokemon_model.x4_bone_count=1;
     random_pokemon_article=(Article){NULL,NULL,&random_pokemon_hurt,&random_pokemon_states,&random_pokemon_model,NULL};
     character_articles[It_PKind_Random-It_Kind_Kuriboh]=&random_pokemon_article;
-    public_data=(it_804D6D20_t){&common,(Article**)(body+16044),
-        character_articles,(Article**)(body+47928),&common_extra,&colanim_zero};
+    for(int kind=0;kind<(int)ARRAY_SIZE(common_articles);++kind) {
+        if(!whole || !native_integrated_course || !native_course_item(kind))continue;
+        const NativeArticle* item=native_article_for_item(kind);
+        unsigned slot=16044+4*kind,value=be32(body+slot);bool found=false;
+        for(unsigned j=0;j<count;++j) {const unsigned char* q=reloc+4*j;
+            unsigned entry=(unsigned)q[0]|(unsigned)q[1]<<8|(unsigned)q[2]<<16|(unsigned)q[3]<<24;
+            if(entry==slot)found=true;
+        }
+        if(!item || !item->converter || !found || value>=size)
+            native_fail("invalid ItCo course item Article");
+        common_articles[kind]=item->converter(body,size,value);
+    }
+    Fighter_804D653C_t* colour_table=&colanim_zero;
+    if(whole && native_integrated_course) {
+        native_colour_image_init(body,size);
+        unsigned rows=1;
+        for(;rows<ARRAY_SIZE(colour_rows);++rows) {
+            unsigned slot=1424+8*rows;bool found=false;
+            for(unsigned j=0;j<count;++j) {const unsigned char* q=reloc+4*j;
+                unsigned entry=(unsigned)q[0]|(unsigned)q[1]<<8|(unsigned)q[2]<<16|(unsigned)q[3]<<24;
+                if(entry==slot)found=true;
+            }
+            if(!found)break;
+            colour_rows[rows].unk=native_colour_decode(body,be32(body+slot));
+            colour_rows[rows].unk4=body[slot+4];colour_rows[rows].unk5=body[slot+5];
+        }
+        if(rows==ARRAY_SIZE(colour_rows))native_fail("unbounded ItCo colour table");
+        colour_table=colour_rows;
+    }
+    public_data=(it_804D6D20_t){&common,common_articles,
+        character_articles,(Article**)(body+47928),&common_extra,colour_table};
     ready=true;
     native_startup_aux_package(cursor,end);
 }
@@ -189,7 +230,7 @@ void native_item_startup(void)
        HSD_GObjPLinkHead[HSD_GOBJ_PLINK_FIGHTER])native_fail("invalid pre-fighter item startup order");
     unsigned before=*HSD_RandSeedPtr;
     Item_80266F70();Item_80266FCC();it_8026D018();
-    if(it_804D6D28!=&common || it_804D6D04!=&colanim_zero ||
+    if(it_804D6D28!=&common || it_804D6D04!=public_data.x14 ||
        *HSD_RandSeedPtr!=before || HSD_GObjPLinkHead[7] ||
        Item_804A0C64.x3C || it_804D6D10 || it_804D6D14!=1)
         native_fail("original item startup state/RNG changed");

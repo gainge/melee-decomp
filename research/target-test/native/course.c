@@ -629,9 +629,18 @@ HSD_GObj* Item_8026862C(SpawnItem* spawn)
        memcmp(&spawn->pos,&spawn->prev_pos,sizeof(position)) ||
        stage_info.x6D2 || stage_info.x6D4)
         native_fail("course target candidate position/count changed");
-    for(unsigned id=0;id<3;++id)for(unsigned j=0;j<objects[id].unk24;++j)
-        if(groundCollJoint[bindings[id][j].x].x20!=HSD_IDGetData((HSD_IDKey)&models[id][bindings[id][j].z],NULL))
+    /* Ground_InitTargetStage creates map objects 0..2 in order and each
+     * Ground_InitMapColl rebinds its collision joints, so a joint bound by
+     * several objects (Luigi's course binds joint 0 from objects 1 and 2)
+     * keeps the last binding. */
+    bool bound[256]={0};
+    for(int id=2;id>=0;--id)for(int j=(int)objects[id].unk24-1;j>=0;--j){
+        int x=bindings[id][j].x;
+        if(bound[x])continue;
+        bound[x]=true;
+        if(groundCollJoint[x].x20!=HSD_IDGetData((HSD_IDKey)&models[id][bindings[id][j].z],NULL))
             native_fail("original course collision joint not bound");
+    }
     if(!targets_created)printf("{\"course_init_boundary\":\"Item_8026862C\",\"pre_fighter\":true,"
            "\"maps\":3,\"joint_counts\":[%u,%u,%u],\"tracks\":[%u,%u,%u],"
            "\"procs_per_map\":[%u,%u,%u],\"target_candidates\":%u,"
@@ -762,7 +771,10 @@ void native_course_tick_emit(void)
             if(g==targets[i]){Item* candidate=g->user_data;if(candidate&&candidate->kind==It_Kind_Mato&&candidate->x1C==(int)i)ip=candidate;break;}
         if(!ip)continue;
         Vec3 parent;lb_8000B1CC(stage_info.x280[199+i],NULL,&parent);
-        if(ip->xDD4_itemVar.mato.x0!=stage_info.x280[199+i]||ip->pos.x!=parent.x||ip->pos.y!=parent.y||ip->pos.z!=parent.z)native_fail("scheduled Mato parent position disagrees");
+        /* itMato_UnkMotion0_Phys samples the parent during item physics; an
+         * animated parent (Luigi's course) has moved on by this point, and the
+         * reference checks the sampled position. */
+        if(ip->xDD4_itemVar.mato.x0!=stage_info.x280[199+i])native_fail("scheduled Mato parent disagrees");
         printf("%s{\"slot\":%u,\"position\":[%.9g,%.9g,%.9g],\"parent_position\":[%.9g,%.9g,%.9g],\"floor\":%d,\"environment_flags\":%u,\"motion\":%d,\"hurt_state\":%d,\"hurt_scale\":%.9g,\"hurt_skip_update\":%s}",live_targets++?",":"",199+i,ip->pos.x,ip->pos.y,ip->pos.z,parent.x,parent.y,parent.z,ip->x378_itemColl.floor.index,ip->x378_itemColl.env_flags,ip->msid,ip->xACC_itemHurtbox[0].state,ip->xACC_itemHurtbox[0].scale,ip->xACC_itemHurtbox[0].skip_update_pos?"true":"false");
     }
     printf("]");if(native_integrated_course)native_projectile_emit();printf("}\n");

@@ -201,9 +201,10 @@ def convert_wait(root, fighter='pichu', *, integrated_stage=False):
         cursor = 0
         while cursor < len(words) - 1:
             opcode = words[cursor] >> 26
-            # Timer, texture animation, part animation (Falco's Wait2) and
-            # the motion flag word; skeleton.c decode_wait_commands types each.
-            if opcode in (2, 40, 41, 52):
+            # Timer, texture animation, part animation (Falco's Wait2), rumble
+            # (Luigi's Wait2) and the motion flag word; skeleton.c
+            # decode_wait_commands types each.
+            if opcode in (2, 40, 41, 43, 52):
                 cursor += 1
             elif opcode == 5:
                 if words[cursor] & 0x03ffffff:

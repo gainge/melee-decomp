@@ -35,7 +35,8 @@ So the bias throughout is:
 
 **Scope.** In scope is unpaused human fighter gameplay and physics: input, action
 and animation timing, movement, collision, targets, counts, completion/failure
-and timing, plus supported fighter articles. Out of scope: pause, CPU AI, general
+and timing, plus supported fighter articles and course flippers
+(`definitions.COURSE_ITEMS`). Out of scope: pause, CPU AI, general
 items, taunts, d-pad input, respawn, rumble, the HUD and display or audio output.
 A run is one stock from spawn to a score or a failure; death and the failure outcome
 are core, rebirth states are `excluded_by_decision`. Recordings never press the

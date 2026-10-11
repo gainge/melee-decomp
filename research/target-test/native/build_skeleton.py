@@ -451,6 +451,8 @@ def main():
                              '#include <melee/pl/plbonus.h>\n'
                              '#include <melee/pl/plbonuslib.h>\n'
                              '#include <melee/pl/plstale.h>\n'
+                             '#include <melee/it/types.h>\n'
+                             '#include <melee/it/inlines.h>\n'
                              '#include <melee/pl/plattack.h>\n'
                              '#include <melee/pl/pl_040D.h>\n'
                              '#include <melee/pl/pltrick.h>\n'
@@ -532,6 +534,10 @@ def main():
                                         ('src/melee/pl/plstale.c',
                                          (ROOT / 'src/melee/pl/plstale.c').read_text(),
                                          'plStale_IncrementAttackInstance'),
+                                        # A course item hitting the fighter (ftColl_80078998).
+                                        ('src/melee/pl/plstale.c',
+                                         (ROOT / 'src/melee/pl/plstale.c').read_text(),
+                                         'plStale_UpdateStaleMovesFromItem'),
                                         ('src/melee/pl/plattack.c',
                                          (ROOT / 'src/melee/pl/plattack.c').read_text(),
                                          'plAttack_80037B08'),
@@ -687,6 +693,8 @@ def main():
     scene_course.write_text(
         '#include <melee/gr/ground.h>\n#include <melee/gr/grdatfiles.h>\n'
         '#include <melee/gr/granime.h>\n#include <melee/gr/grmaterial.h>\n'
+        '#include <melee/gr/grlib.h>\n#include <melee/gr/grbigblue.h>\n'
+        '#include <melee/gr/gricemt.h>\n#include <melee/gr/grrcruise.h>\n'
         '#include <melee/ft/ftdevice.h>\n#include <melee/ty/tydisplay.h>\n#include <melee/gm/gmvs.h>\n#include <sysdolphin/baselib/particle.h>\n'
         '#include <melee/gr/inlines.h>\n#include <melee/gr/grdisplay.h>\n#include <melee/lb/lb_00B0.h>\n'
         '#include <melee/lb/lbspdisplay.h>\n#include <melee/lb/lb_013B.h>\n#include <melee/lb/lb_00F9.h>\n'
@@ -743,7 +751,10 @@ def main():
                        ('src/melee/ft/ftlib.c','ftLib_GetOpponentsDir'),
                        ('src/melee/it/it_26B1.c','it_8026B684'),
                        ('src/melee/it/it_26B1.c','it_8026B40C'),
-                       ('src/melee/it/itzako.c','it_8027B5B0')]
+                       ('src/melee/it/itzako.c','it_8027B5B0'),
+                       # Floor velocity for stage-carried items (Item_8026A0FC);
+                       # other stage kinds' branches stay unresolved traps.
+                       ('src/melee/gr/grlib.c','grLib_801C9E60')]
     with scene_course.open('a') as file:
         for source, name in course_extract:
             body, line = definition((ROOT/source).read_text(),name)
@@ -778,16 +789,24 @@ def main():
     # General items (common and Pokemon kinds) and item material classes are
     # excluded subsystems: reaching them fails here instead of reading their
     # tables, which are not linked.
+    # Course items (definitions.COURSE_ITEMS) keep the original common-item
+    # selection, reading tables that hold only their rows.
     for original, boundary in (
             ('        item_data->xC4_article_data = it_804D6D24[item_data->kind];\n'
              '        item_data->xB8_itemLogicTable = &it_803F14C4[item_data->kind];',
-             '        native_fail("unsupported general item kind");'),
+             '        if (!native_course_item(item_data->kind))\n'
+             '            native_fail("unsupported general item kind");\n'
+             '        item_data->xC4_article_data = it_804D6D24[item_data->kind];\n'
+             '        item_data->xB8_itemLogicTable = &it_803F14C4[item_data->kind];'),
             ('        item_data->xC4_article_data = it_804D6D30[idx];\n'
              '        item_data->xB8_itemLogicTable = &it_803F23CC[idx];',
              '        native_fail("unsupported general item kind");'),
             ('        GObj_SetupGXLink(gobj, it_803F1418[spawnItem->kind].x0_renderFunc, 6,\n'
              '                         0);',
-             '        native_fail("unsupported general item kind");'),
+             '        if (!native_course_item(spawnItem->kind))\n'
+             '            native_fail("unsupported general item kind");\n'
+             '        GObj_SetupGXLink(gobj, it_803F1418[spawnItem->kind].x0_renderFunc, 6,\n'
+             '                         0);'),
             ('        GObj_SetupGXLink(gobj, it_803F2310[idx].x0_renderFunc, 6, 0);',
              '        native_fail("unsupported general item kind");'),
             ('                hsdChangeClass(mobj, &it_mobj);',
@@ -796,7 +815,8 @@ def main():
             raise ValueError('original item table selection changed')
         item_text = item_text.replace(original, boundary)
     item_text=re.sub(r'#include "([^"]+)"',r'#include <melee/it/\1>',item_text)
-    item_original.write_text('#line 1 "src/melee/it/item.c"\n'+item_text)
+    item_original.write_text('#include <stdbool.h>\nbool native_course_item(int);\n'
+                             '#line 1 "src/melee/it/item.c"\n'+item_text)
     item_spawn = out/'scene_item_spawn.c'
     item_spawn_text=(ROOT/'src/melee/it/itspawn.c').read_text()
     item_spawn_text=re.sub(r'#include "([^"]+)"',r'#include <melee/it/\1>',item_spawn_text)

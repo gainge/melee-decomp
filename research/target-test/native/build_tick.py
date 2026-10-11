@@ -252,6 +252,8 @@ void native_integrated_tick_run(unsigned samples){
         f.write('void pl_800401F0(int slot,int sub,float a,float b){(void)slot;(void)sub;(void)a;(void)b;/* xCDC/xCE0 bonus totals. */}\n')
         f.write('void pl_80040270(int slot,int sub,float kb){(void)slot;(void)sub;(void)kb;/* xCE4 bonus counter. */}\n')
         f.write('void pl_80040B8C(int slot,int sub,int n){(void)slot;(void)sub;(void)n;/* xC68 bonus counter. */}\n')
+        # Catching a ledge after knockback (ftcliffcommon.c).
+        f.write('void pl_80040048(int slot,int sub){(void)slot;(void)sub;/* xCE8 bonus counter and bonus flag 0x48. */}\n')
     ledger+=['src/melee/pl/plbonus.c','src/melee/pl/plbonuslib.c','src/melee/ft/ftcamera.c']
     # A pure query whose result selects the caller's branch.
     append(fall,'src/melee/pl/plbonuslib.c',('pl_8003D60C',))

@@ -23,7 +23,11 @@ The MVP is **unpaused human fighter gameplay and game physics**.
 
 - **Core:** input, action transitions, animation timing, movement, collision,
   targets, counts, completion/failure and timing. Item-system support is limited
-  to targets and supported fighter attacks/projectiles.
+  to targets, course flippers and supported fighter attacks/projectiles. Course
+  flippers (`It_Kind_Flipper`, `definitions.COURSE_ITEMS`) are stage-fixed items the
+  shared target-stage initialization spawns from course slots (`Ground_801C42AC`);
+  they spin when hit and knock the fighter back, so a course that has them cannot
+  be cleared without them. Their held and thrown paths are unreachable.
 - **Excluded:** pause/unpause, CPU AI, general item behavior (including spawning
   and pickups), rumble, the HUD, and presentation-only audio, rendering, UI and
   bonus-stat output fidelity. Pausing adds no benefit to the input-search
@@ -58,7 +62,7 @@ The MVP is **unpaused human fighter gameplay and game physics**.
   criteria.
 
 Scope was authorized 2026-09-27 and refined 2026-10-01 (HUD) and 2026-10-10 (taunts,
-d-pad input, single-run boundary).
+d-pad input, single-run boundary, course flippers).
 
 ### HUD boundary
 
@@ -166,6 +170,7 @@ As of 2026-10-10 (current floors are always in
 | `pikachu/pikachu18_67.dtm` | Pikachu | All 1245 ticks, through course completion | — |
 | `dr-mario/dr-mario20_23.dtm` | Dr. Mario | All 1339 ticks, through course completion | — |
 | `falco/falco14_40.dtm` | Falco | All 989 ticks, through course completion | — |
+| `luigi/luigi19_26.dtm` | Luigi | All 1281 ticks, through course completion | — |
 
 Foundation in place:
 
@@ -173,11 +178,13 @@ Foundation in place:
   per-tick facing, ground/air, percent, hitlag, jump and fast-fall fields),
   streaming first-divergence comparison and targeted diagnostics.
 - Shared fighter/course backend with kind dispatch through the original `ftdata.c`
-  tables; Pichu, Mario, Pikachu, Dr. Mario and Falco registered.
+  tables; Pichu, Mario, Pikachu, Dr. Mario, Falco and Luigi registered. Course
+  flippers convert from ItCo.dat's common item table with the generic article
+  converter and run the whole `itflipper.c` unit.
 - Whole-unit compilation of the command interpreter, map and fighter collision,
   common fighter engine code, every common action unit in Pichu's motion table, the
   player, vector, collision-library, crowd, joint-helper and item-accessor units, and
-  the Pikachu/Pichu, Mario and Fox specials, with
+  the Pikachu/Pichu, Mario, Fox and Luigi specials, with
   generic action-script, colour-script and effect decoding validated across all 33
   fighter archives. Every registered article converts generically from the original
   `Article` structs, with item scripts run by the whole `itanimlist.c` unit. Of the 83
@@ -254,8 +261,27 @@ preserve the bounded acceptance evidence of the foundation work.
    longer than 8, unused motion rows, and whole-unit compilation of the damage
    path. Its recording reaches 36 states; record the unreached moveset (tilts,
    smashes, forward/up/down aerials, grounded Blaster and Phantasm, Fire Bird,
-   Reflector, grab, ledge). Fox is now mostly registration. Next: the remaining
-   clone pairs (Link/Young Link, Captain Falcon/Ganondorf, Marth/Roy).
+   Reflector, grab, ledge). Fox is now mostly registration.
+   Luigi has no family units, so his own surface was registration, his four special
+   units and the fireball item; his whole-table port list equals Mario's. His
+   course was the first with moving targets and flippers, and its map objects 1
+   and 2 both bind collision joint 0. The shared fixes were:
+   - course flippers as a course item class (`definitions.COURSE_ITEMS`), with their
+     Article and the item colour table decoded from the whole ItCo body;
+   - the colour script decoder holding one image per archive (PlCo and ItCo);
+   - collision joints bound by several map objects keeping the last binding;
+   - target observations that no longer assume static parents;
+   - the Wait rumble command (Luigi's Wait2);
+   - the character item registry sized to the original range;
+   - the item stale-move update, the floor-velocity query, and the cliff-catch
+     bonus statistic as a no-op;
+   - frontier fixes: functions GCC inlines everywhere count as present, and demo-only
+     kind tables are excluded by their readers.
+   The recording reaches 30 states; record the unreached moveset (jab, tilts,
+   smashes, dash attack, neutral aerial, grounded Fireball, Green Missile including
+   a misfire, grounded Super Jump Punch, Luigi Cyclone, grab, dodges, ledge).
+   Bowser's course also has flippers. Next: the remaining clone pairs (Link/Young
+   Link, Captain Falcon/Ganondorf, Marth/Roy).
 4. **Bit-field union audit.** Find every union that pairs an integer with bit-field
    views where the integer comes from source constants, archive data or another
    type's bytes, and list each in `build_host_headers.HEADERS`.

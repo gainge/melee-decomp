@@ -27,6 +27,7 @@
 #include <melee/it/types.h>
 #include <sysdolphin/baselib/aobj.h>
 #include <sysdolphin/baselib/fobj.h>
+#include <sysdolphin/baselib/gobjplink.h>
 #include <sysdolphin/baselib/jobj.h>
 
 CmdUnion* native_item_script_decode(const uint8_t*, uint32_t, uint32_t, unsigned*);
@@ -305,6 +306,28 @@ HSD_GObj* native_generic_spawn(SpawnItem* spawn)
     if (!ip || ip->entity != result || ip->kind != spawn->kind || ip->owner != owner ||
         ip->xC4_article_data != it_804D6D38[spawn->kind - It_Kind_Kuriboh])
         native_fail("original generic article constructor state changed");
+    return result;
+}
+
+extern Article** it_804D6D24;
+
+/* Course items (definitions.COURSE_ITEMS) spawn during the target-stage
+ * initialization, before any fighter, with no owner; the original
+ * constructor then runs unchanged. */
+HSD_GObj* native_course_item_spawn(SpawnItem* spawn)
+{
+    const NativeArticle* entry = spawn ? native_article_for_item(spawn->kind) : NULL;
+    if (!native_integrated_course || !entry || entry->spawn != native_course_item_spawn ||
+        !native_course_item(spawn->kind) || spawn->x0_parent_gobj || spawn->x4_parent_gobj2 ||
+        HSD_GObjPLinkHead[HSD_GOBJ_PLINK_FIGHTER] || !it_804D6D24 ||
+        !native_generic_article_owns(it_804D6D24[spawn->kind]))
+        native_fail("unsupported course item spawn scope");
+    HSD_GObj* result = native_original_Item_8026862C(spawn);
+    if (!result) return NULL;
+    Item* ip = result->user_data;
+    if (!ip || ip->entity != result || ip->kind != spawn->kind || ip->owner ||
+        ip->xC4_article_data != it_804D6D24[spawn->kind])
+        native_fail("original course item constructor state changed");
     return result;
 }
 

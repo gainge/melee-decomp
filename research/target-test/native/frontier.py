@@ -19,6 +19,7 @@ fields on its occupied ticks only. No captures are launched and no native code r
 import argparse
 from collections import deque
 from concurrent.futures import ThreadPoolExecutor
+from functools import lru_cache
 import json
 from pathlib import Path
 import re
@@ -35,6 +36,7 @@ CASES = {
     'pikachu': (LOCAL/'phase5/pikachu18-67-v5-case/case.json',),
     'dr-mario': (LOCAL/'phase5/dr-mario20-23-v5-case/case.json',),
     'falco': (LOCAL/'phase5/falco14-40-v5-case/case.json',),
+    'luigi': (LOCAL/'phase5/luigi19-26-v5-case/case.json',),
 }
 FLOORS = Path(__file__).resolve().parent / 'coverage/ratchet-floors.json'
 NO_FRONTIER = 0
@@ -274,9 +276,23 @@ KIND_TABLE_TYPES = ('HSD_GObjEvent', 'Event', 'Fighter_ItemEvent', 'Fighter_UnkM
                     'Fighter_UnkPtrEvent', 'Fighter_MotionFileStringGetter')
 
 
+DEMO_SOURCE = 'src/melee/ft/ftdemo.c'
+
+
+@lru_cache(maxsize=None)
+def table_readers(table):
+    """Original sources outside ftdata.c that name a kind table."""
+    pattern = re.compile(rf'\b{re.escape(table)}\b')
+    return {str(path.relative_to(ROOT)) for path in (ROOT / 'src/melee').rglob('*.c')
+            if str(path.relative_to(ROOT)) != FIGHTER_DATA and pattern.search(path.read_text(errors='replace'))}
+
+
 def kind_table_scope(table):
+    # Some demo-only tables carry address names (ftData_803C24EC), so scope
+    # comes from who reads the table, not only its name.
+    readers = table_readers(table)
     return ('item_system_excluded' if 'Item' in table else
-            'demo_excluded' if 'Demo' in table else 'fighter')
+            'demo_excluded' if 'Demo' in table or (readers and readers <= {DEMO_SOURCE}) else 'fighter')
 
 
 def fighter_hooks(kind):
@@ -431,6 +447,26 @@ def missing_closure(roots, graph, native, modules):
     return missing, sorted(foreign)
 
 
+def inlined_functions(path):
+    """Functions an object compiled only as inlined copies.
+
+    A static function GCC inlines into every caller keeps no symbol, not even a
+    local one; its abstract DWARF subprogram (DW_AT_inline "inlined" or
+    "declared as inline and inlined") records that its code is present.
+    """
+    dump = subprocess.run(['readelf', '--debug-dump=info', '--dwarf-depth=2', str(path)],
+                          capture_output=True, text=True, check=True).stdout
+    found, name, subprogram = set(), None, False
+    for line in dump.splitlines():
+        if 'Abbrev Number' in line:
+            subprogram, name = 'DW_TAG_subprogram' in line, None
+        elif subprogram and 'DW_AT_name' in line:
+            name = line.rsplit(':', 1)[-1].strip()
+        elif subprogram and name and 'DW_AT_inline' in line and re.search(r'\((declared as inline and )?inlined\)', line):
+            found.add(name)
+    return found
+
+
 def native_build(build_dir, fighter):
     """Callback status from fighter_inventory plus the executable's symbol sets."""
     from fighter_inventory import inventory
@@ -442,6 +478,8 @@ def native_build(build_dir, fighter):
         symbols = subprocess.run(['nm', '--defined-only', str(path)],
                                  capture_output=True, text=True, check=True)
         linked |= {line.split()[-1] for line in symbols.stdout.splitlines() if line.split()}
+        if path.suffix == '.o':
+            linked |= inlined_functions(path)
     identity = {k: report['build'].get(k) for k in ('report_sha256', 'executable_sha256', 'revision', 'tree', 'sanitized')}
     identity['build_dir'] = str(build_dir)
     states = {s['id']: s['callback_implementation'] for s in report['motion_states']}

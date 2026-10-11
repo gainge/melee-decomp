@@ -172,6 +172,38 @@ def damaging_surfaces(source, archive):
     return param in data.relocations
 
 
+def course_items(archive):
+    """Semantic slots 0xFC..0x103 the course declares (manifests/course-assets.json):
+    Ground_801C42AC spawns a stage-fixed flipper at each (definitions.COURSE_ITEMS)."""
+    manifest = ROOT / 'research/target-test/manifests/course-assets.json'
+    for entry in json.loads(manifest.read_text())['courses']:
+        if entry.get('archive') == archive:
+            return entry.get('inspection', {}).get('flipper_slots_present', [])
+    return None
+
+
+def shared_collision_bindings(archive):
+    """Collision joints that several map objects bind: Ground_InitMapColl runs per
+    object in creation order, so the last binding wins (hazards.md section 13)."""
+    from inspect_fighter_data import Archive
+    path = ASSETS / archive
+    if not path.is_file():
+        return None
+    data = Archive(path.read_bytes())
+    head = data.public('map_head')
+    objects, count = data.read(head + 8, 'Ii')
+    owners = {}
+    for index in range(count):
+        row = objects + 52 * index
+        bindings, = data.read(row + 36, 'i')
+        if bindings and row + 32 in data.relocations:
+            table = data.pointer(row + 32)
+            for j in range(bindings):
+                joint, _, _ = data.read(table + 6 * j, '3h')
+                owners.setdefault(joint, []).append(index)
+    return {joint: objs for joint, objs in sorted(owners.items()) if len(objs) > 1}
+
+
 def course(profile):
     rows = re.findall(r'\| (CKind_\w+) \| `0x([0-9A-Fa-f]+)` / `0x([0-9A-Fa-f]+)` \| `(\w+\.dat)` \| ([^|]+)\|',
                       (ROOT / 'research/target-test/courses.md').read_text())
@@ -190,7 +222,9 @@ def course(profile):
             return dict(ckind=ckind, stage=profile['stage'], external_kind=profile['external_stage'],
                         archive=archive, source=source, stage_data=stage_data,
                         courses_md_note=note.strip(), registered_as=registered,
-                        damaging_surfaces=damaging_surfaces(source, archive))
+                        damaging_surfaces=damaging_surfaces(source, archive),
+                        flipper_slots=course_items(archive),
+                        shared_collision_bindings=shared_collision_bindings(archive))
     return dict(error='no courses.md row for the profile stage ids')
 
 
@@ -218,6 +252,24 @@ def asset_report(datfile, dataname):
             if anim == -1:
                 break
         report['wait_choices'] = choices
+    # Main-script opcodes prepare_wait.py and skeleton.c decode_wait_commands type:
+    # end, timer, subroutine, texture/part animation, rumble and the motion flags.
+    accepted = {0, 2, 5, 40, 41, 43, 52}
+    motions = archive.pointer(root + 12)
+    unsupported = {}
+    for anim in sorted({c[0] for c in report.get('wait_choices', [])[:-1]} | {2}):
+        if motions + anim * 24 + 12 not in archive.relocations:
+            continue
+        script = archive.pointer(motions + anim * 24 + 12)
+        for i in range(64):
+            word, = archive.read(script + 4 * i, 'I')
+            if word >> 26 == 5:
+                continue
+            if word >> 26 not in accepted and script + 4 * i not in archive.relocations:
+                unsupported.setdefault(anim, []).append(word >> 26)
+            if word == 0:
+                break
+    report['wait_unsupported_opcodes'] = unsupported
     parts = archive.pointer(root + 8)
     model_num, vis = archive.read(parts, 'II')
     groups = []
@@ -235,6 +287,9 @@ def asset_report(datfile, dataname):
     if any(count > 1 for lookup in groups if lookup for count in lookup):
         limits.append('a visibility group has several variants '
                       '(scene_plco.c fighter visibility group layout: group_count <= 1)')
+    if unsupported:
+        limits.append(f'Wait main scripts use opcodes {unsupported} '
+                      '(prepare_wait.py and skeleton.c decode_wait_commands; opcode = ftAction_803C06E8 index + 10)')
     if 10 not in nulls:
         limits.append('ftData slot 10 is present (prepare_wait.py relocation-set check expects it null)')
     if 18 in nulls:
@@ -453,6 +508,10 @@ def main():
           f"{c.get('stage_data')} in {c.get('source')} ({c.get('courses_md_note')})"
           + (' DAMAGING SURFACES: hazard hits reach damage and knockback (hazards.md §5)'
              if c.get('damaging_surfaces') else ''))
+    if c.get('flipper_slots'):
+        print(f"  course flippers at semantic slots {c['flipper_slots']} (definitions.COURSE_ITEMS, hazards.md §13)")
+    if c.get('shared_collision_bindings'):
+        print(f"  collision joints bound by several map objects {c['shared_collision_bindings']} (last binding wins)")
     if e.get('bank') is None:
         print('effect: no fighter effect bank (ftData_UnkBytePerCharacter is -1)')
     else:
