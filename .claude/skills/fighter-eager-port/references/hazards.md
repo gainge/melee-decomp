@@ -58,7 +58,8 @@ types:
   several structs (Yoshi's `ftYoshiAttributes`, which `LoadSpecialAttrs`
   copies, and `ftYs_DatAttrs`, which the up special reads). An `UNK_T`
   placeholder in any view moves every later field; give it the type another
-  view or accessor shows (`ftYoshi/types.h`). The converter's layout comes from
+  view or accessor shows (`ftYoshi/types.h`), or `s32` when nothing reads it
+  (`ftLink/types.h`; Young Link shares `ftLk_DatAttrs`). The converter's layout comes from
   the copied struct, so a range it leaves as `u8 pad[...]` converts as words
   (`attribute_layout._type`): a whole-word byte array is an untyped placeholder,
   and the other view reads those words as floats. Yoshi's egg spawned at a
@@ -386,10 +387,21 @@ Layouts other fighters' data broke, now accepted generically:
   generated rows.
 - A course map object with more joints than the course decoder held (Kirby's
   course, 167): `course.c` `COURSE_TREE_LIMIT`, which the preflight reads.
+- An article-table slot holding a bare `HSD_Joint` instead of an `Article`
+  (Link's slot 6: OnLoad attaches it to his reserved part with
+  `ftParts_800753D4`). List it in `FighterRuntime.joint_slots`; the scene
+  converts it with the article joint converter (`native_generic_joint`). The
+  attached part is then bound with `flags_b2`, which `ftAnim` skips, so the
+  startup checks accept a reserved part that is either unbound or carries an
+  accessory. Young Link has the same slot.
+- Item attributes pointing straight at an animation tree (`AnimBundle.anim`,
+  the boomerang's trail jobjs) rather than at a list of them:
+  `attribute_layout.POINTER_FIELDS` maps `HSD_AnimJoint` to a converted tree,
+  and a direct `HSD_ShapeAnimJoint` to display data.
 
 **Preflight flag:** "unexpected null root slots" and "exceeds native limit".
 The preflight also prints the Wait and SquatWait choices and visibility
-groups. A null Wait choice table (slot 9), SquatWait choice table (slot 10) or
+groups, and the article slots OnLoad attaches as bare joints. A null Wait choice table (slot 9), SquatWait choice table (slot 10) or
 article table (slot 18) is supported and not flagged. The asset line also prints the costume texture-animation count
 and whether the default costume has a material animation tree; both are
 supported either way, and a count above five is flagged.
@@ -426,6 +438,15 @@ from a unit that is not compiled whole carries that unit's patches
 Display code can also write gameplay state: the particle display-group sort
 relinks the particle lists the next frame's effect passes walk (§8, effect
 list order). Before dropping a display routine, check what it writes.
+
+A trap at a display boundary should cover only the cases the original leaves
+undefined. The afterimage sampler (`ftCo_800C2FD8`) samples a sword trail that
+only the afterimage drawing reads. It reads a sword's attributes per kind
+(Link's `ftLk_DatAttrs` x64) and an uninitialized pointer for kinds without
+one; the build traps those switch cases only, so Link's sword swings run the
+original sampler. Likewise the bonus-statistics writer `pl_8003EB30` accepts a
+hit by a fighter's own article (Link's bomb), which the original skips as
+attacker == victim.
 
 Original code also reports on its debug console and carries on: `ftCo_09F7.c`
 reports a gfx id its effect switch has no case for (Zelda's forward tilt names
@@ -514,6 +535,22 @@ recursive call (`ftCo_CalcYScaledKnockback`, into itself and its callers), so
 the original still calls the symbol. The numeric audit accepts that expansion as
 an alternative explanation only when it reproduces every original count.
 
+MWCC also auto-inlines a non-static function into the later callers in its
+unit, and can contract the inlined copies while the out-of-line symbol stays
+unfused. Link's hookshot chain normalize `it_802A3C98` is unfused out of line
+(Ness's, the Ice Climbers' and Samus's articles call it) but fused, as
+`fma(z, z, fma(y, y, x*x))`, in each of the nine hookshot callers it is inlined
+into. The audit shows it as extra estimates, fused and fused-double counts in
+every caller, matching whole copies of the callee. `whole_units.PATCHES` adds a
+`static inline` copy after the definition and redirects the later calls with a
+`#define`, so the derive covers the copy in its callers and the out-of-line
+symbol keeps its own record.
+
+A site whose operands are loads through a variable index (the arrow's
+`lookup_table[8] * rand + lookup_table[0]`, `lookup_table = &table[i]`) is fused
+in the original, but the trace cannot pair it ("every site unmatched"). Write
+it as an explicit `fmaf` patch.
+
 MWCC also fuses across an inline boundary: `HSD_JObjAddRotationY(j, -k * q)`
 compiles to one `fnmsubs` (the product in the argument, the add inside the
 inline), which no source expression shows, so the contraction record cannot
@@ -558,12 +595,14 @@ Yo-Yo runs its string on the ItemLink chains in Link's hookshot unit
 (`itlinkhookshot.c`, which Sheik's chain also uses). Prefer compiling such a
 library unit whole in the shared `UNITS` section. Compiled whole, the
 hookshot unit failed the numeric audit in hookshot-only functions that MWCC
-inlined the chain helpers into, so the helpers the Yo-Yo calls are a closed
-extraction (`definitions.ITEM_LINK_HELPERS`) instead. That cannot collide with
-a later Link or Sheik port: compiling the unit whole removes extractions from
-it (`whole_units.py`). Run the numeric audit before choosing: a unit that
-compiles is not necessarily one that passes. Samus's Grapple Beam needs four
-more helpers from the same unit (`definitions.GRAPPLE_LINK_HELPERS`).
+inlined the chain helpers into, so the helpers the Yo-Yo calls were a closed
+extraction (`definitions.ITEM_LINK_HELPERS`; Samus's Grapple Beam adds four,
+`GRAPPLE_LINK_HELPERS`). Link's port compiles the unit whole as his hookshot's
+item unit, after fixing those inlined sites (§8). A unit compiled whole removes
+extractions from it: `whole_units.py` for shared units, and `build_tick.py`
+for an article's item unit, so the extraction lists stay as a record of what
+each article needs. Run the numeric audit before choosing: a unit that
+compiles is not necessarily one that passes.
 
 An extraction carries its unit's prototypes for functions another unit
 defines (`ftnana.c` calls `ftNn_Init_801232A4` in `ftnanaspecialhi.c`, declared
@@ -695,6 +734,14 @@ the GameCube's memory or stack layout:
 - A padded layout struct cast over a data table to read the next definition at
   its GameCube offset (`ftKb_Init_803CB490_layout`: Kirby's Stone reads
   `ftKb_Init_803CB4EC.vec` 0x74 past a `bool` table).
+- A store past a scalar local (`*(&y + 6)` in the hookshot's
+  `it_802A4BFC_sqrtf_offset`, reached by Link's grab). The volatile store and
+  reload only round to `f32`; store to the local itself.
+- The attribute block read through a `Fighter*`: Link's aerial spin attack
+  passes `fp->facing_dir1`, where `fp` is `dat_attrs`, as its landing lag
+  (GameCube Fighter +0x30, `ftLk_DatAttrs` x30). On the host it read a
+  different field, and the landing animation ran about 48 times too fast. Read the field
+  through the attribute struct.
 
 **Fix.** `whole_units.apply_patches` removes `GET_FIGHTER(0|NULL);` statements
 from every whole unit. The other cases are `whole_units.PATCHES` entries: point
@@ -703,9 +750,10 @@ layout cast at the field it reads. A changed
 body needs its contraction digest refreshed (the digest is of the preprocessed
 definition).
 
-**Preflight flag:** "store before a local array", over the fighter's units and
-every shared whole unit as compiled, and "padded layout cast over a data table"
-over the fighter's units.
+**Preflight flag:** "store before a local array" and "store past a local", over
+the fighter's units and every shared whole unit as compiled; "padded layout cast
+over a data table" and "attribute block read as a Fighter" over the fighter's
+units.
 
 A source can also be inconsistent in a way MWCC accepts and the host compiler
 rejects: `grtzelda.c` declared `grTZelda_OnDemoInit(bool)` and defined it with

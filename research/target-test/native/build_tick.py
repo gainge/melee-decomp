@@ -292,9 +292,16 @@ void native_integrated_tick_run(unsigned samples){
     append(out/'scene_item_helpers.c','src/melee/lb/lbcollision.c',('lbColl_800083C4',))
     append(fall,'src/melee/ft/ftafterimage.c',('ftCo_800C2FD8',),'#define AFTERIMAGE_ANGLE_STEP 0.0872664600610733f\n')
     # Trail samples feed only the afterimage drawing. A held Beam Sword's trail
-    # (x2101_bits_8) reads the sword's own attributes; the fighter-weapon path
-    # reads per-kind attributes, undefined for kinds without a sword.
-    fall.write_text(fall.read_text().replace('    fp = GET_FIGHTER(gobj);\n    if (fp->x2100 == -1) {','    fp = GET_FIGHTER(gobj);\n    if(fp->x2100!=-1&&!fp->x2101_bits_8)native_fail("unsupported active afterimage output state");\n    if (fp->x2100 == -1) {'))
+    # (x2101_bits_8) reads the sword's own attributes, and the fighter-weapon
+    # path the kind's sword attributes (Link's, Marth's); for a kind without a
+    # sword it reads an uninitialized pointer, so those cases trap.
+    text=fall.read_text()
+    undefined=('            /// @bug Undefined behavior if the fighter doesn\'t have a sword!\n            break;\n',
+               '        default:\n            break;\n        }\n        axis = 0;\n')
+    if any(text.count(case)!=1 for case in undefined):raise ValueError('original afterimage sword cases changed')
+    text=text.replace(undefined[0],'            native_fail("unsupported afterimage without sword attributes");\n            break;\n')
+    text=text.replace(undefined[1],'        default:\n            native_fail("unsupported afterimage without sword attributes");\n            break;\n        }\n        axis = 0;\n')
+    fall.write_text(text)
     generator=out/'startup_zako.c'
     source='src/melee/gr/grzakogenerator.c';text=(root/source).read_text()
     text=re.sub(r'#include "([^\"]+)"',r'#include <melee/gr/\1>',text)
@@ -337,9 +344,15 @@ void native_intro_emit(Fighter* fp){
     from definitions import FIGHTER_RUNTIME
     # Family members list the shared callbacks they reach (Ganondorf names
     # Captain Falcon's), so each function is extracted once.
+    # A unit a registered article compiles whole as its item unit
+    # (build_projectile.py) supplies its helpers itself: Link's hookshot unit
+    # holds the chain helpers Ness's, the Ice Climbers' and Samus's articles extract.
+    from build_projectile import _compiled_items
+    item_units={article.item_source for article in _compiled_items()}
     extractions={}
     for runtime in FIGHTER_RUNTIME.values():
-        for source,names in runtime.extractions:extractions.setdefault(source,{}).update(dict.fromkeys(names))
+        for source,names in runtime.extractions:
+            if source not in item_units:extractions.setdefault(source,{}).update(dict.fromkeys(names))
     for source,names in extractions.items():append(special_n,source,tuple(names))
     append(out/'stage_wait_collision.c','src/melee/ft/ft_081B.c',('ft_800835B0','ft_80083F88','ft_80082708','ft_800844EC','ft_80081D0C'))
     append(out/'transition_player.c','src/melee/pl/player.c',('Player_UpdateJoystickCountByIndex','Player_SetHPByIndex'))

@@ -156,6 +156,8 @@ def main():
                      'ftParts_IntpJObjLoad', 'ftParts_IntpJObjInfoInit',
                      'ftParts_8007462C', 'ftParts_8007482C',
                      'ftParts_80074E58',
+                     # Accessory attachment (Link's equipment joint at OnLoad).
+                     'ftParts_80075304', 'ftParts_800753D4',
                      'ftParts_SetupParts',
                      'ftParts_GetBoneIndex'):
             rot_body, rot_line = definition((ROOT / parts_source).read_text(), name)

@@ -88,6 +88,7 @@ playable kinds are present in the supplied filesystem; the `Pl*AJ.dat` files are
 containers of per-motion archives, not single DAT archives. The gate decodes every
 motion script of all 33 fighter archives (`command_decode`) and checks every typed
 attribute float (`attribute_layout`). Special-attribute structs with host pointers
-(Link, Young Link, Samus, Jigglypuff) or no definition (Sandbag) block registration
-until they are word-typed. The machine-readable inventory is
+(Jigglypuff) or no definition (Sandbag) block registration until they are
+word-typed; Link's, Young Link's and Samus's are word-typed through
+`build_host_headers.HEADERS`. The machine-readable inventory is
 [`manifests/fighters.json`](manifests/fighters.json).

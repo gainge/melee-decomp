@@ -1173,9 +1173,15 @@ void native_scene_startup_finish(void)
     unsigned first = 0, bound = 0, unbound = 0, node = 0;
     for (unsigned i = 0; i < F->fighter_part_count; ++i) {
         HSD_JObj* joint = fp->parts[i].joint;
-        /* ftAnim_8006EDD0 skips an unbound part (!flags_b1): a reserved one. */
+        /* ftAnim_8006EDD0 skips an unbound part (!flags_b1), a reserved one,
+         * and an accessory part (flags_b2): ftParts_800753D4 binds OnLoad's
+         * accessory joint to a reserved part (Link's equipment), and it takes
+         * no motion track. */
         if (F->fighter_reserved_part[i]) {
-            if (joint || fp->parts[i].x8.x0.flags_b1 || fp->parts[i].x4_jobj2)
+            bool unbound = !joint && !fp->parts[i].x4_jobj2 && !fp->parts[i].x8.x0.flags_b1;
+            bool attached = joint && fp->parts[i].x4_jobj2 && fp->parts[i].x8.x0.flags_b2 &&
+                            !joint->aobj && !fp->parts[i].x4_jobj2->aobj;
+            if (!unbound && !attached)
                 native_fail("unsupported fighter Fall joint traversal branch");
             continue;
         }
@@ -1948,6 +1954,12 @@ void native_scene_character_prepare(const uint8_t* body, uint32_t size,
         const NativeArticle* entry = NULL;
         for (unsigned k = 0; k < row->article_count; ++k)
             if (row->articles[k].slot == i) entry = &row->articles[k];
+        if (row->joint_slot_mask >> i & 1) {
+            if (!article || article >= size)
+                native_fail("fighter joint slot outside fighter archive");
+            F->fighter_articles[i] = native_generic_joint(body, size, article);
+            continue;
+        }
         if (!entry) {
             if (article) native_fail("unsupported fighter article table");
             continue;

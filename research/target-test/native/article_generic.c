@@ -189,6 +189,13 @@ static HSD_Joint* convert_joint(Reader* r, u32 offset, unsigned depth)
     return joint;
 }
 
+HSD_Joint* native_generic_joint(const u8* body, u32 size, u32 offset)
+{
+    if (!offset) native_fail("missing fighter joint slot");
+    Reader r = {body, size};
+    return convert_joint(&r, offset, 0);
+}
+
 typedef struct {
     const u8* body;
     u32 offset;
@@ -232,6 +239,7 @@ static void* convert_special(Reader* r, u32 offset, const NativeGenericLayout* l
                 pointer = host_alloc(1, sizeof(HSD_AnimJoint*));
                 *(HSD_AnimJoint**) pointer = convert_anim(&joints, word(r, bits), 0);
                 break;
+            case 4: pointer = convert_anim(&joints, bits, 0); break;
             default: native_fail("unsupported article attribute move");
             }
             memcpy(special + move->host_offset, &pointer, sizeof pointer);

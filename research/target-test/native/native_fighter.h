@@ -41,6 +41,9 @@ typedef struct {
     unsigned article_slots;
     unsigned article_count;
     const NativeArticle* articles;
+    /* Article-table slots holding a bare HSD_Joint tree (Link's equipment
+     * joint), as a bit mask; each converts with native_generic_joint. */
+    uint32_t joint_slot_mask;
     const char* effect_section;
     int effect_bank;
 } NativeFighter;
@@ -58,6 +61,8 @@ extern const uint16_t native_common_attribute_floats[], native_pickup_attribute_
     native_vec2_attribute_floats[];
 extern const unsigned native_common_attribute_float_count, native_pickup_attribute_float_count,
     native_vec2_attribute_float_count;
+/* A bare archive joint tree, converted as an article model's joints. */
+HSD_Joint* native_generic_joint(const uint8_t* body, uint32_t size, uint32_t offset);
 /* The registered fighter article or common item for an item kind, or NULL. */
 const NativeArticle* native_article_for_item(int item_kind);
 /* Whether a common item kind is in scope (definitions.COMMON_ITEMS). */

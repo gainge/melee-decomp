@@ -40,6 +40,11 @@ HEADERS = {
          'ftSs_DatAttrs xD0 is an archive word the grapple reads as an integer duration '
          '(itsamusgrapple.c); a host pointer would widen the struct past the archive block'),
     ]),
+    'src/melee/ft/kinds/ftLink/types.h': dict(patches=[
+        (f'/* +{offset} */ UNK_T x{offset};', f'/* +{offset} */ s32 x{offset};',
+         f'ftLk_DatAttrs x{offset} is an archive word no Link code reads; a host pointer '
+         'would move every later attribute (xBC item kind, xC4 shield, xD8)')
+        for offset in ('94', '9C', 'A0')]),
     'src/melee/ft/kinds/ftYoshi/types.h': dict(patches=[
         ('''struct S_UNK_YOSHI2 {
     s32 x0;

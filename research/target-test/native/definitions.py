@@ -83,6 +83,9 @@ FIGHTERS = {
     'zelda': FighterDefinition('zelda', 18, 19, 'Zd', 'Zelda', ('Nr',),
         'src/melee/ft/kinds/ftZelda/ftzelda.c', 'ftZd_Init_MotionStateTable',
         ('din-fire', 'din-fire-explode')),
+    'link': FighterDefinition('link', 6, 6, 'Lk', 'Link', ('Nr',),
+        'src/melee/ft/kinds/ftLink/ftlink.c', 'ftLk_Init_MotionStateTable',
+        ('bomb', 'boomerang', 'hookshot', 'arrow', 'bow')),
 }
 # Fighters created only as another fighter's sub-fighter: Player_80031AD0
 # creates the second kind of a selection's ftMapping_list row (player.c) asleep
@@ -152,15 +155,18 @@ class FighterRuntime:
     articles: tuple[ArticleDefinition, ...]
     # The SUB_FIGHTERS key Player_80031AD0 creates beside this fighter.
     sub_fighter: str | None = None
+    # Article-table slots that hold a bare HSD_Joint tree instead of an
+    # Article; the native converts them to host joints (article_generic.c).
+    joint_slots: tuple[int, ...] = ()
 
 
 # ftfox.c functions Fox's Blaster (ftfoxspecialn.c) calls for both Fox and Falco.
 FOX_BLASTER_HOOKS = ('ftFx_Init_800E5534', 'ftFx_Init_800E5588')
 # ItemLink chain helpers in Link's hookshot unit that Ness's Yo-Yo string, the
-# Ice Climbers' belay string (and Sheik's chain) call; a closed set within the unit. The unit is not compiled
-# whole: its hookshot-only functions inline these helpers, and the numeric
-# audit cannot reconcile those inlined sites yet. Compiling it whole later
-# drops this extraction (whole_units.py).
+# Ice Climbers' belay string (and Sheik's chain) call; a closed set within the
+# unit. Link's hookshot article compiles the unit whole, which supplies them,
+# so the build drops these extractions (build_tick.py); they record what each
+# article needs from the unit.
 ITEM_LINK_HELPERS = ('src/melee/it/kinds/itlinkhookshot.c',
                      ('it_802A2474', 'it_802A24A0', 'it_802A24D0', 'it_802A3C98', 'it_802A3D90',
                       'it_802A42F4', 'it_802A43B8', 'it_802A43EC', 'it_802A4420', 'it_802A6DC8'))
@@ -598,6 +604,35 @@ FIGHTER_RUNTIME = {
                   ('din-fire-explode', 1, 'It_Kind_Zelda_DinFire_Explode', 'itzeldadinfireexplode',
                    'Zelda din fire explode'))),
         sub_fighter='sheik'),
+    'link': FighterRuntime(
+        ('melee/ft/kinds/ftLink/ftlink.h', 'melee/ft/kinds/ftLink/types.h'),
+        tuple(f'src/melee/ft/kinds/ftLink/ftlink{name}.c' for name in
+              ('attackair', 'specialn', 'specials', 'specialhi', 'speciallw')),
+        # ftlink.c's motion table, OnLoad, OnDeath and attribute callbacks are
+        # extracted by the shared fighter build; these are its other kind hooks
+        # and the damage/death callbacks the bow, boomerang and down aerial
+        # install. The bow's damage callback ends in Young Link's
+        # ftCl_Init_80149268.
+        (('src/melee/ft/kinds/ftLink/ftlink.c',
+          ('ftLk_Init_BoomerangExists', 'ftLk_800EAF38', 'ftLk_800EAF58',
+           'ftLk_Init_OnItemPickupExt', 'ftLk_Init_OnItemInvisible', 'ftLk_Init_OnItemVisible',
+           'ftLk_Init_OnItemDropExt', 'ftLk_Init_OnItemPickup', 'ftLk_Init_OnItemDrop',
+           'ftLk_Init_OnKnockbackEnter', 'ftLk_Init_OnKnockbackExit', 'ftLk_800EB334')),
+         ('src/melee/ft/kinds/ftCLink/ftclink.c', ('ftCl_Init_80149268',))),
+        (), 'EfLkData.dat', 'BTTFXLK1', 6, 'effLinkDataTable', True, (), (), 7,
+        # Slots from ftLk_Init_OnLoad, which registers each under the item kind
+        # its special attributes name (x48, x2C, xBC, xC, x10). Slot 5 is null.
+        tuple(ArticleDefinition(name, slot, kind, f'src/melee/it/kinds/{unit}.c', label,
+                                'generic', 'native_generic_spawn', 'native_generic_animation', 'full')
+              for name, slot, kind, unit, label in (
+                  ('bomb', 0, 'It_Kind_Link_Bomb', 'itlinkbomb', 'Link bomb'),
+                  ('boomerang', 1, 'It_Kind_Link_Boomerang', 'itlinkboomerang', 'Link boomerang'),
+                  ('hookshot', 2, 'It_Kind_Link_HShot', 'itlinkhookshot', 'Link hookshot'),
+                  ('arrow', 3, 'It_Kind_Link_Arrow', 'itlinkarrow', 'Link arrow'),
+                  ('bow', 4, 'It_Kind_Link_Bow', 'itlinkbow', 'Link bow'))),
+        # Slot 6 is the equipment joint OnLoad attaches to his reserved part
+        # (ftParts_800753D4 with Fighter_804D6540's row).
+        joint_slots=(6,)),
     # Zelda's sleeping sub-fighter: creation runs her OnLoad, OnDeath and
     # attribute callbacks (the shared fighter build extracts them) and the
     # colour-overlay hook spawn resets (ftCo_800C0134); her other kind hooks
@@ -679,6 +714,8 @@ COURSES = {
         'src/melee/gr/grtsamus.c', 'grTSs_StageData'),
     'zelda-targets': CourseDefinition('zelda-targets', 62, 55, 'GrTZd.dat',
         'src/melee/gr/grtzelda.c', 'grTZd_StageData'),
+    'link-targets': CourseDefinition('link-targets', 50, 43, 'GrTLk.dat',
+        'src/melee/gr/grtlink.c', 'grTLk_StageData'),
 }
 
 
@@ -702,7 +739,6 @@ class CaptureSetup:
 CAPTURE_ONLY = {
     'game-and-watch': CaptureSetup(3, 24, 63, 56, 'GrTGw.dat'),
     'jigglypuff': CaptureSetup(15, 15, 58, 51, 'GrTPr.dat'),
-    'link': CaptureSetup(6, 6, 50, 43, 'GrTLk.dat'),
     'marth': CaptureSetup(9, 18, 52, 45, 'GrTMs.dat'),
     'mewtwo': CaptureSetup(10, 16, 53, 46, 'GrTMt.dat'),
     'roy': CaptureSetup(23, 26, 64, 57, 'GrTFe.dat'),

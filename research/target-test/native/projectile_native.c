@@ -22,13 +22,14 @@
 
 /* plbonuslib.c: pl_8003EB30 updates cumulative bonus damage, victim tables,
  * and a bonus no-hit counter. This bounded target victim (slot6) has no
- * gameplay, timing, or shared RNG dependency on those output statistics. */
+ * gameplay, timing, or shared RNG dependency on those output statistics. The
+ * original skips a hit whose attacker is its victim (Link's own bomb). */
 void pl_8003EB30(float damage, int player, int sub, int victim,
                  int victim_sub, int attack)
 {
     (void) attack;
     if (!native_integrated_course || !isfinite(damage) || damage < 0.f ||
-        player != 0 || sub != 0 || victim != 6 || victim_sub != 0)
+        player != 0 || sub != 0 || (victim != 6 && victim != player) || victim_sub != 0)
         native_fail("unsupported projectile bonus output callback");
 }
 

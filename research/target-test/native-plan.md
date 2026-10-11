@@ -199,6 +199,7 @@ As of 2026-10-11 (current floors are always in
 | `kirby/kirby17_70.dtm` | Kirby | All 1187 ticks, through course completion | — |
 | `samus/samus19_20.dtm` | Samus | All 1277 ticks, through course completion | — |
 | `zelda/zelda28_72.dtm` | Zelda | All 1848 ticks, through course completion | — |
+| `link/link17_33.dtm` | Link | All 1165 ticks, through course completion | — |
 
 Foundation in place:
 
@@ -207,15 +208,15 @@ Foundation in place:
   streaming first-divergence comparison and targeted diagnostics.
 - Shared fighter/course backend with kind dispatch through the original `ftdata.c`
   tables; Pichu, Mario, Pikachu, Dr. Mario, Fox, Falco, Luigi, Bowser, Peach, Yoshi, Donkey Kong, Captain Falcon, Ganondorf, Ness, Ice Climbers (Popo alone), Kirby,
-  Samus and Zelda registered, with Sheik loaded as Zelda's sleeping sub-fighter. Course flippers and the general items Peach can pull convert from
+  Samus, Zelda and Link registered, with Sheik loaded as Zelda's sleeping sub-fighter. Course flippers and the general items Peach can pull convert from
   ItCo.dat's common item table with the generic article converter and run their whole
   item units; the Ice Climbers' breakable blocks are stage-object items
   (`definitions.STAGE_ITEMS`) on ItCo.dat's character-range Article.
 - Whole-unit compilation of the command interpreter, map and fighter collision,
   common fighter engine code, every common action unit in Pichu's motion table, the
   player, vector, collision-library, crowd, joint-helper and item-accessor units, and
-  the Pikachu/Pichu, Mario, Fox/Falco, Luigi, Bowser, Peach, Yoshi, Donkey Kong, Captain Falcon/Ganondorf, Ness, Popo, Kirby, Samus and Zelda specials
-  (with Ness's bat and Yo-Yo smashes and the shared ItemLink chain helpers), the
+  the Pikachu/Pichu, Mario, Fox/Falco, Luigi, Bowser, Peach, Yoshi, Donkey Kong, Captain Falcon/Ganondorf, Ness, Popo, Kirby, Samus, Zelda and Link specials
+  (with Ness's bat and Yo-Yo smashes and Link's whole hookshot unit, which holds the shared ItemLink chain helpers), the
   stage animation and shared item-helper units (`granime.c`, `itzako.c`), with
   generic action-script, colour-script and effect decoding validated across all 33
   fighter archives. Every registered article converts generically from the original
@@ -495,9 +496,8 @@ preserve the bounded acceptance evidence of the foundation work.
      target, `attribute_layout.relocated_layout`), converting joints and
      dropping display-only trees;
    - the Yo-Yo's string runs on ItemLink chains in Link's hookshot unit
-     (`itlinkhookshot.c`, also Sheik's chain); its ten chain helpers are a
-     closed extraction (`definitions.ITEM_LINK_HELPERS`), because the whole
-     unit's hookshot-only functions inline them and fail the numeric audit;
+     (`itlinkhookshot.c`, also Sheik's chain), which Link's hookshot article
+     compiles whole (`definitions.ITEM_LINK_HELPERS` records the helpers);
    - a one-row ItemStateTable may elide its braces (the PK Fire pillar), and
      an item logic row may name only a state table (the PK Thunder trails);
    - his article table has 11 slots (`NATIVE_ARTICLE_SLOTS_MAX`);
@@ -619,8 +619,29 @@ preserve the bounded acceptance evidence of the foundation work.
    platform drop and a ceiling bump. Record the unreached moveset (Nayru's Love,
    aerial Din's Fire, grounded and angled Farore's Wind, tilts, smashes, the down
    aerial, shield, grab, rolls, ledge, a death).
-   Next: Sheik (selected by holding A at stage load, with Zelda asleep beside
-   her), then the remaining clone pairs (Link/Young Link, Marth/Roy).
+   Link's port broke these assumptions:
+   - his OnLoad attaches an equipment joint from article slot 6 to a reserved
+     PlCo part (`ftParts_800753D4`), so an article table slot can hold a bare
+     joint (`FighterRuntime.joint_slots`) and a reserved part can be bound;
+   - his hookshot needs the whole hookshot unit, where MWCC inlined the chain
+     normalize (`it_802A3C98`) into every later caller and contracted those
+     copies while the out-of-line symbol stays unfused; the callers use a
+     static copy the contraction record covers;
+   - two decomp matching hacks misbehave on the host: the aerial spin attack
+     reads its landing lag through a `Fighter*` view of the special attributes,
+     and a hookshot square root stores six floats past a local;
+   - his sword swings sample the afterimage trail from his own sword
+     attributes; only the kinds the original leaves undefined trap;
+   - his special attributes held three pointer placeholders, now archive words.
+   The recording matches through course completion and reaches 33 states,
+   including the bow, boomerang, aerial spin attack, a bomb pull and upward
+   throw, a self-hit knockdown by his bomb, shield and the Z-air hookshot. Record
+   the unreached moveset (aerial bow to full charge, aerial boomerang catches and
+   empty throws, the grounded spin attack, aerial bombs and throws, grab, both
+   forward smash hits, tilts, the other aerials, rolls, ledge, a death).
+   Next: Young Link (his units call Link's, and his preflight already reports
+   the same equipment joint), Sheik (selected by holding A at stage load, with
+   Zelda asleep beside her), then Marth/Roy.
 4. **Bit-field union audit.** Find every union that pairs an integer with bit-field
    views where the integer comes from source constants, archive data or another
    type's bytes, and list each in `build_host_headers.HEADERS`.
@@ -631,8 +652,8 @@ preserve the bounded acceptance evidence of the foundation work.
    (the skeleton diagnostic records their outputs for any joint); replace the remaining SDK
    C alternatives (`PSMTXRotAxisRad`, `PSVECCrossProduct`, `PSVECDotProduct`) with emulations
    of their paired-single originals; model `PSVECMag`. The allowlist only shrinks.
-7. **Known per-fighter blockers.** Link, Young Link and Jigglypuff
-   special-attribute structs contain host pointers and Sandbag's is undefined;
+7. **Known per-fighter blockers.** Jigglypuff's
+   special-attribute struct contains host pointers and Sandbag's is undefined;
    element-triggered states
    are disposed per fighter only after auditing its attacks and course
    ([fighter reference](fighters.md)). The fighter preflight

@@ -184,7 +184,10 @@ a. **`definitions.py`**
 
 b. **Articles.** Use the `generic` converter with `native_generic_spawn` and
 `native_generic_animation`. Check `test_article_survey` for the fighter's
-articles. Fix a converter limit generically in `article_generic.c` or
+articles. A slot the preflight reports as a bare joint goes in
+`FighterRuntime.joint_slots`, not `articles`. When OnLoad registers articles
+under kinds read from special attributes (Link's), read the attribute words
+from the archive to map each slot to its item kind. Fix a converter limit generically in `article_generic.c` or
 `build_projectile.py`; never fork it for one fighter.
 
 c. **Shared code.** Make each shared touch point accept this fighter:

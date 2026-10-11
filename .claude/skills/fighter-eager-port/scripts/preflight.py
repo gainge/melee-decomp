@@ -454,13 +454,18 @@ def kind_branches(kind_name, own_dirs):
 
 
 def stack_slot_hacks(unit, text):
-    """Pointer arithmetic before a local array: a matching hack that aims a store
-    at a neighbouring GameCube stack slot (mpLib_80056C54's `sqrt_tmp - 4`). On
-    the host the write lands outside the array."""
+    """Pointer arithmetic around a local: a matching hack that aims a store at a
+    neighbouring GameCube stack slot (mpLib_80056C54's `sqrt_tmp - 4`). On the
+    host the write lands outside the local."""
     arrays = set(re.findall(r'\b\w+\s+(\w+)\s*\[\s*\d+\s*\]\s*(?:=[^;]*)?;', text))
-    return [dict(unit=unit, kind='store before a local array',
-                 detail=f'{match.group(0)}: aims at the original stack layout; point it into the array')
-            for match in re.finditer(r'\b(\w+)\s*-\s*\d+\s*\)', text) if match.group(1) in arrays]
+    findings = [dict(unit=unit, kind='store before a local array',
+                     detail=f'{match.group(0)}: aims at the original stack layout; point it into the array')
+                for match in re.finditer(r'\b(\w+)\s*-\s*\d+\s*\)', text) if match.group(1) in arrays]
+    # `*(&y + 6)` reaches past a scalar local (itlinkhookshot.c's sqrtf helper).
+    findings += [dict(unit=unit, kind='store past a local',
+                      detail=f'{match.group(0)}: aims at the original stack layout; use the local itself')
+                 for match in re.finditer(r'\*\s*\(\s*&\s*\w+\s*[+-]\s*\d+\s*\)', text)]
+    return findings
 
 
 def shared_stack_slot_hacks():
@@ -509,6 +514,13 @@ def mv_hazards(units):
                 findings.append(dict(unit=unit, kind='padded layout cast over a data table',
                                      detail=f'(struct {layout}*) {table} reads past {table} at a GameCube '
                                             'offset; read the neighbouring definition directly'))
+        # The attribute block read through a Fighter* (Link's spin-attack landing
+        # lag is `fp->facing_dir1`, attribute +0x30): the host Fighter layout
+        # moves every field.
+        for match in re.finditer(r'\bFighter\s*\*\s*\w+\s*=\s*[^;]*\b(?:dat_attrs|ext_attr)\s*;', text):
+            findings.append(dict(unit=unit, kind='attribute block read as a Fighter',
+                                 detail=f'{match.group(0).strip()}: each field read is an attribute at its '
+                                        'GameCube Fighter offset; read it through the attribute struct'))
         for match in re.finditer(r'\bmv\.\w+\.(\w+)\.(\w+)\s*=\s*(-?\d+)\s*;', text):
             if int(match.group(3)) not in (0, 1) and (match.group(1), match.group(2)) in bool_fields:
                 findings.append(dict(unit=unit, kind='integer stored in a bool motion variable',
@@ -691,6 +703,9 @@ def main():
     onload_body = function_body((ROOT / onload['source']).read_text(errors='replace'),
                                 onload['function']) if onload.get('source') else ''
     article_units, article_calls = article_item_calls(onload_body, defs)
+    # OnLoad attaching an accessory joint from its article table (Link's
+    # equipment, ftParts_800753D4) makes that slot a bare HSD_Joint.
+    joint_slots = sorted({int(m) for m in re.findall(r'ftParts_800753D4\([^;]*\[(\d+)\]\s*\)', onload_body)})
     owners = registered_sources()
     # Target Test can rewrite the CSS selection before setup (gm_801B6428 makes
     # the Ice Climbers solo Popo); a registered definition records the result.
@@ -717,6 +732,7 @@ def main():
         sub_fighter=sub_fighter(selection),
         known_blockers=known_blockers(kind, kind_name, tables, defs, own_dir, sub_fighter(selection)),
         reserved_parts=reserved_parts(kind),
+        joint_slots=joint_slots,
         kind_hooks=hooks,
         null_kind_tables=sorted(t for t, e in tables.items() if e == 'NULL'),
         assets=asset_report(datfile, dataname) if datfile else dict(error='no dat filename'),
@@ -786,6 +802,10 @@ def main():
     if report.get('reserved_parts'):
         print(f"reserved accessory parts {report['reserved_parts']}: no costume joint (supported; native part "
               "loops skip them, hazards.md §5)")
+    if report['joint_slots']:
+        registered = FIGHTER_RUNTIME[args.fighter].joint_slots if args.fighter in FIGHTER_RUNTIME else ()
+        print(f"article slots {report['joint_slots']} hold a bare joint OnLoad attaches: list them in "
+              f"FighterRuntime.joint_slots ({'registered' if set(report['joint_slots']) <= set(registered) else 'not registered'}, hazards.md §5)")
     callbacks = tables.get('ftData_UnkCallbackPairs0', 'NULL')
     if re.search(r'\bft\w+', callbacks):
         # skeleton.c's texture wrappers run the pair; the build generates the

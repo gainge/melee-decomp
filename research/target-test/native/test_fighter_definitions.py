@@ -71,6 +71,24 @@ class DefinitionTests(unittest.TestCase):
         self.assertEqual(set(SUB_FIGHTERS), {r.sub_fighter for r in FIGHTER_RUNTIME.values()} - {None})
         self.assertFalse(set(SUB_FIGHTERS) & set(FIGHTERS))
 
+    def test_joint_slots_are_the_accessories_onload_attaches(self):
+        # OnLoad attaching an accessory joint from its article table
+        # (ftParts_800753D4, Link's equipment) makes that slot a bare joint.
+        import re
+        from build_setup import _original_row
+        from definitions import FIGHTER_RUNTIME, LOADED_FIGHTERS
+        root = Path(__file__).resolve().parents[3]
+        ftdata = (root / 'src/melee/ft/ftdata.c').read_text()
+        for name, runtime in FIGHTER_RUNTIME.items():
+            with self.subTest(fighter=name):
+                fighter = LOADED_FIGHTERS[name]
+                onload = _original_row(ftdata, 'HSD_GObjEvent ftData_OnLoad[Ft_Kind_Max] = {', fighter.kind)
+                text = (root / fighter.source).read_text()
+                start = text.index(f'void {onload}(')
+                body = text[start:text.index('\n}\n', start)]
+                slots = {int(m) for m in re.findall(r'ftParts_800753D4\([^;]*\[(\d+)\]\s*\)', body)}
+                self.assertEqual(set(runtime.joint_slots), slots)
+
     def test_selection_is_not_fighter_kind(self):
         for name in ('pichu', 'mario'):
             setup = setup_for(name)

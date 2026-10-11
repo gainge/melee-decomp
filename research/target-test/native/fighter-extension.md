@@ -7,7 +7,7 @@ bulk, then let full-reference comparison find what is wrong
 the [native README](README.md); the iteration commands are in the
 [divergence loop](divergence-loop.md).
 
-Registered today: Pichu, Mario, Pikachu, Dr. Mario, Fox, Falco, Luigi, Bowser, Peach, Yoshi, Donkey Kong, Captain Falcon, Ganondorf, Ness, Ice Climbers (Popo alone), Kirby, Samus and Zelda, each on its own Target
+Registered today: Pichu, Mario, Pikachu, Dr. Mario, Fox, Falco, Luigi, Bowser, Peach, Yoshi, Donkey Kong, Captain Falcon, Ganondorf, Ness, Ice Climbers (Popo alone), Kirby, Samus, Zelda and Link, each on its own Target
 Test course, costume 0, controller port 0. Zelda's selection also creates Sheik
 asleep beside her (`definitions.SUB_FIGHTERS`). Family members (Pikachu and Pichu, Mario
 and Dr. Mario, Fox and Falco, Ganondorf with Captain Falcon's) list their
@@ -159,7 +159,7 @@ draw), that an article's attributes can hold archive joints whose identity is
 gameplay (the Yo-Yo's; the generic converter maps such structs field by field
 from the 32-bit guest layout), and that an article's item unit can call into
 another fighter's item unit (the Yo-Yo's string runs on Link's hookshot
-ItemLink chains, extracted as a closed helper set). The preflight now
+ItemLink chains, which Link's hookshot article compiles whole). The preflight now
 reports both the SquatWait choices and such article calls.
 The Ice Climbers' course showed that a course can create its own stage-object
 items before the targets (40 breakable blocks, `definitions.STAGE_ITEMS`), so
@@ -191,6 +191,15 @@ sub-fighter (`references/hazards.md` §15 in the fighter-eager-port skill); that
 an item command read raw by its handler still needs its opcode field decoded;
 and that original code reports through `OSReport` on paths that carry on, which
 course replays keep as console output.
+Link showed that an article table slot can hold a bare joint that OnLoad
+attaches to a reserved part (`FighterRuntime.joint_slots`; the attached part is
+bound and takes no motion track); that an article's item unit compiled whole
+supplies the helpers other articles extract from it; that MWCC can auto-inline a
+non-static function into its unit's later callers and contract only the inlined
+copies, so those callers need a static copy the contraction record covers; that
+item attributes can point straight at an animation tree; and that decomp
+matching hacks can read attributes through a `Fighter*` or store past a local,
+which the preflight now reports.
 
 ## 4. Close the fighter
 

@@ -181,6 +181,36 @@ _ITEM_CELL = ('decoded item cells keep the guest word in their high half (comman
 # occur exactly once, or exactly `count` times when given.
 PATCHES = {
     'src/melee/it/kinds/itlinkhookshot.c': [
+        ('        *(&y + 6) = (f32) (x * guess);\n        return *(&y + 6);',
+         '        y = (f32) (x * guess);\n        return y;',
+         'a stack-slot matching hack: the store goes six floats past the volatile local, out '
+         'of bounds on the host; the volatile store and reload round the root to f32 either way'),
+        ('    arg2->z *= inv;\n    return len;\n}\n\ns32 it_802A3D90(ItemLink* item_link)',
+         '    arg2->z *= inv;\n    return len;\n}\n\n'
+         'static inline float it_802A3C98_inline(Vec3* arg0, Vec3* arg1, Vec3* arg2)\n'
+         '{\n'
+         '    f32 inv;\n'
+         '    f32 len;\n'
+         '    arg2->x = arg0->x - arg1->x;\n'
+         '    arg2->y = arg0->y - arg1->y;\n'
+         '    arg2->z = arg0->z - arg1->z;\n\n'
+         '    len = sqrtf(arg2->x * arg2->x + arg2->y * arg2->y + arg2->z * arg2->z);\n'
+         '    if (len == (f64) 0.0F) {\n'
+         '        inv = (f64) 0.0F;\n'
+         '    } else {\n'
+         '        inv = (f64) 1.0F / len;\n'
+         '    }\n'
+         '    arg2->x *= inv;\n'
+         '    arg2->y *= inv;\n'
+         '    arg2->z *= inv;\n'
+         '    return len;\n'
+         '}\n'
+         '#define it_802A3C98 it_802A3C98_inline\n\n'
+         's32 it_802A3D90(ItemLink* item_link)',
+         'MWCC inlines it_802A3C98 into every later caller in this unit and contracts the '
+         'inlined copies (fmadds), while the out-of-line symbol the Yo-Yo, belay string and '
+         'Grapple Beam call stays unfused; the later callers use a static copy the contraction '
+         'record covers'),
         ('        temp_f1 = item_owner->scl * item->xCC_item_attr->x60_scale;',
          '        temp_f1 = (item->owner->classifier == HSD_GOBJ_CLASS_FIGHTER\n'
          '                       ? GET_FIGHTER(item->owner)->x34_scale.y\n'
@@ -188,6 +218,23 @@ PATCHES = {
          '                  item->xCC_item_attr->x60_scale;',
          'the owner is read through Item; for a fighter owner (the Grapple Beam) the GameCube '
          'Item.scl offset (+0x38) is Fighter x34_scale.y, which the host layout moves'),
+    ],
+    'src/melee/ft/kinds/ftLink/ftlinkspecialhi.c': [
+        ('    Fighter* fp = GET_FIGHTER(gobj)->dat_attrs;\n'
+         '    if (ft_CheckGroundAndLedge(gobj, 0)) {\n'
+         '        ftCo_LandingFallSpecial_Enter(gobj, false, fp->facing_dir1);',
+         '    ftLk_DatAttrs* da = GET_FIGHTER(gobj)->dat_attrs;\n'
+         '    if (ft_CheckGroundAndLedge(gobj, 0)) {\n'
+         '        ftCo_LandingFallSpecial_Enter(gobj, false, da->x30);',
+         'the decomp reads the landing lag through a Fighter* view of the special attributes; '
+         'Fighter facing_dir1 is at +0x30 on the GameCube (ftLk_DatAttrs x30), which the '
+         'host Fighter layout moves'),
+    ],
+    'src/melee/it/kinds/itlinkarrow.c': [
+        ('MTXDegToRad((lookup_table[8] * rand) + lookup_table[0])',
+         'MTXDegToRad(fmaf(lookup_table[8], rand, lookup_table[0]))',
+         'MWCC fuses the spread angle (fmadds); the site trace cannot pair loads through '
+         'the variable table index with the original instruction', 2),
     ],
     'src/sysdolphin/baselib/psdisp.c': [
         ('    STATIC_ASSERT(sizeof(buckets[0]) == 8);\n', '',
