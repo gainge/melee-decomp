@@ -17,7 +17,7 @@ add it here after fixing it.
 9. Missing code
 10. Evidence pipeline errors (the reference is right, the tooling is wrong)
 11. Archive records read raw through host structs
-12. Decomp padding reads through null pointers
+12. Decomp matching hacks that misbehave on the host
 13. Course assumptions that held for earlier courses
 14. Held, thrown and caught articles
 
@@ -137,6 +137,13 @@ for the fighters registered so far. Examples:
   current submotion (the item-holding Wait or SquatWait).
 
 - `lbAudioAx_80024DC4` accepted only the sound IDs earlier fighters queued.
+- The startup attribute modifier check rejected `x2222_b0`, which Donkey Kong's
+  OnLoad sets for his cargo carry; `ftCo_800D105C` only rescales its attributes
+  at a scale other than 1.
+- The startup hurtbox check expected no bone-dynamics colliders (Donkey Kong's
+  tie avoids his body); it now verifies their bone bindings.
+- The hitbox observer required every active hitbox to ride a bone;
+  `ftColl_8007B8A8` places one in world space (Hand Slap), bone index -1.
 
 **Fix.** Rewrite the check as the invariant the original code guarantees for
 every kind. Derive accepted values from `definitions.py`, `ftdata.c` rows or the
@@ -239,6 +246,18 @@ Layouts other fighters' data broke, now accepted generically:
 - Wait blink subroutines that wait just before returning (Yoshi).
 - An article whose state table names no animation (Yoshi's egg lay; every
   anim id is -1): the generic converter reads no state descriptor.
+- A null article table (Donkey Kong): `prepare_wait.py` and `scene_plco.c`
+  accept slot 18 null exactly when the fighter registers no article slots, and
+  `ftData.x48_items` stays null as in the original.
+- A part-animation list that abuts the ftData root (Donkey Kong): no relocation
+  targets the root, so `prepare_wait.part_anim_counts` also stops at public
+  symbols.
+- Negative FigaTrack start frames (Donkey Kong's down tilt, squat and landings):
+  the original copies the `u16` into the `s16` `HSD_FObj.startframe`, so
+  0x8000.. are negative starts, not corruption.
+- Bone-dynamics collider records (`ftDynamics.x4`/`x8`, Donkey Kong's tie):
+  decoded with the chains and copied by `ftColl_8007B320`; see §12 for the
+  collider struct.
 - Course damaging surfaces: a `StageData` `on_touch_line` callback
   (`grTFalco_80220ACC`) returning `yakumono_param` hit records, applied by
   `ftCo_800C0B20`. `course.c` decodes the records into typed storage.
@@ -248,7 +267,9 @@ The preflight also prints the Wait choices and visibility groups. Limits it
 already knows to be exceeded:
 - ftData slot 10 present (Kirby, Ness, Jigglypuff), against `prepare_wait.py`'s
   relocation-set check.
-- Null article tables: Captain Falcon, Ganondorf, Marth, Roy, Donkey Kong.
+
+A null Wait choice table (slot 9) or article table (slot 18) is supported and
+not flagged.
 
 ## 6. Display-only data rejected as unsupported
 
@@ -429,18 +450,34 @@ bounds and finiteness checks, then point the slot at it.
 **How to find them early.** Run `scripts/smoke.py` on a sanitized build before
 the first reference: it exercises the whole moveset natively.
 
-## 12. Decomp padding reads through null pointers
+## 12. Decomp matching hacks that misbehave on the host
 
-**Symptom.** A sanitizer report of member access within a null `HSD_GObj`
-inside a matched original unit (`ftCo_800C18A8`, the wall-bounce effect).
+**Symptom.** A sanitizer report inside a matched original unit, in a move no
+recording has reached yet; the optimized build may silently corrupt a
+neighbouring local instead.
 
-**Cause.** Decomp stack-padding statements such as `GET_FIGHTER(0);` read
-`user_data` through a null GObj and discard the result. The GameCube reads low
-memory harmlessly; the host faults.
+**Cause.** Source written to match the original's code generation can depend on
+the GameCube's memory or stack layout:
+- Stack-padding statements such as `GET_FIGHTER(0);` read `user_data` through a
+  null GObj and discard the result (`ftCo_800C18A8`, the wall-bounce effect).
+  The GameCube reads low memory harmlessly; the host faults.
+- A store aimed before a local array at a neighbouring stack slot
+  (`sqrtf_store(x, sqrt_tmp - 4)` in `mpLib_80056C54`, reached by Donkey Kong's
+  Hand Slap; `lbColl_800077A0`). On the GameCube that slot is dead scratch; on
+  the host the write lands outside the array.
+- A padded struct standing in for a record that holds a pointer: `lb_00F9.c`'s
+  `lb_Collider` (`pad_00[0x0C]`, radius, `pad_10[0x08]`, position) is the
+  fighter `Fighter_x1670_t` and item `xB6C_t` collider record, whose
+  `HSD_JObj*` moves the position and the stride on the host.
 
 **Fix.** `whole_units.apply_patches` removes `GET_FIGHTER(0|NULL);` statements
-from every whole unit. A changed body needs its contraction digest refreshed
-(the digest is of the preprocessed definition).
+from every whole unit. The other cases are `whole_units.PATCHES` entries: point
+the store into the array, and declare the padded struct's real fields. A changed
+body needs its contraction digest refreshed (the digest is of the preprocessed
+definition).
+
+**Preflight flag:** "store before a local array", over the fighter's units and
+every shared whole unit as compiled.
 
 ## 13. Course assumptions that held for earlier courses
 

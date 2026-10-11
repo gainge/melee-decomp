@@ -4,13 +4,13 @@
  "accept_ambiguous": true,
  "rule_check": {
   "ambiguous": 161,
-  "sites": 1138,
-  "two_product": 444,
+  "sites": 1139,
+  "two_product": 445,
   "two_product_ambiguous": 161,
   "two_product_unmatched": 108,
-  "two_product_verified": 175,
+  "two_product_verified": 176,
   "unmatched": 147,
-  "verified": 830
+  "verified": 831
  },
  "rule_contradictions": [],
  "functions": [
@@ -88,6 +88,7 @@
   "src/melee/ft/kinds/ftCommon/ftCo_TurnRun.c:ftCo_TurnRun_Phys",
   "src/melee/ft/kinds/ftCommon/ftpickupitem.c:ftpickupitem_80094150",
   "src/melee/ft/kinds/ftCommon/ftpickupitem.c:ftpickupitem_800942A0",
+  "src/melee/ft/kinds/ftDonkey/ftdonkey.c:ftDk_Init_8010DB3C",
   "src/melee/ft/kinds/ftFox/ftfoxspecialhi.c:ftFx_SpecialAirHi_Phys",
   "src/melee/ft/kinds/ftFox/ftfoxspeciallw.c:ftFx_SpecialLw_Turn",
   "src/melee/ft/kinds/ftKoopa/ftkoopaspecialn.c:ftKp_SpecialLw_80134ACC",
@@ -441,6 +442,9 @@
   "src/melee/ft/kinds/ftCommon/ftpickupitem.c:ftpickupitem_800942A0": [
    "f90a5784cc088f7e"
   ],
+  "src/melee/ft/kinds/ftDonkey/ftdonkey.c:ftDk_Init_8010DB3C": [
+   "9ac8cd42d615fd1f"
+  ],
   "src/melee/ft/kinds/ftFox/ftfoxspecialhi.c:ftFx_SpecialAirHi_Phys": [
    "10a8a095c342a024"
   ],
@@ -610,16 +614,16 @@
    "0e976f902a626a1e"
   ],
   "src/melee/lb/lb_00F9.c:lb_8000FD48": [
-   "7ad99968e6662dff"
+   "24b623a755d37441"
   ],
   "src/melee/lb/lb_00F9.c:lb_800101C8": [
-   "41c8082df0d8cc5d"
+   "d7694b35ca5e2ec4"
   ],
   "src/melee/lb/lb_00F9.c:lb_800103D8": [
-   "4518ebf0ccbff494"
+   "2de099188198958f"
   ],
   "src/melee/lb/lb_00F9.c:lb_8001044C": [
-   "10e6bd873414d1a3"
+   "386fc57081874f33"
   ],
   "src/melee/lb/lb_020A.c:fn_80020AEC": [
    "87f6dda3917e91d8"
@@ -655,7 +659,7 @@
    "a489bc6bf46e1c2a"
   ],
   "src/melee/lb/lbcollision.c:lbColl_800077A0": [
-   "36ba9eecb5bf7e2d"
+   "828fbbf67b5d6171"
   ],
   "src/melee/lb/lbcollision.c:sqrDistance": [
    "afea9d8338f40fae"
@@ -742,7 +746,7 @@
    "3224ef0143ecb373"
   ],
   "src/melee/mp/mplib.c:mpLib_80056C54": [
-   "fb89e7d819e9be2f"
+   "1ec4fc6696d60e20"
   ],
   "src/melee/mp/mplib.c:mpLineIntersection": [
    "4bec981b0bafb78e"
@@ -1805,6 +1809,18 @@
    ],
    "verified_sites": 1,
    "status": "rule-inferred"
+  },
+  "src/melee/ft/kinds/ftDonkey/ftdonkey.c:ftDk_Init_8010DB3C": {
+   "sites": 1,
+   "instructions": 1,
+   "two_product": 1,
+   "ambiguous": 0,
+   "discriminated": 1,
+   "contradicted": 0,
+   "unmatched": 0,
+   "rule_inferred_sites": [],
+   "verified_sites": 1,
+   "status": "verified"
   },
   "src/melee/ft/kinds/ftFox/ftfoxspecialhi.c:ftFx_SpecialAirHi_Phys": {
    "sites": 2,

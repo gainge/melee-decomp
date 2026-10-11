@@ -234,7 +234,9 @@ static void emit_primary_fighter(void)
         if(h->state==HitCapsule_Disabled){printf("}");continue;}
         int bone=-1;
         for(unsigned j=0;j<native_scene_fighter_joint_count();++j)if(fp->parts[j].joint==h->jobj)bone=j;
-        if(bone<0||h->x44>12||h->x45>12)
+        /* ftColl_8007B8A8 places a hitbox in world space with no bone
+         * (Donkey Kong's Hand Slap); its bone index is reported as -1. */
+        if((bone<0&&h->jobj)||h->x44>12||h->x45>12)
             native_fail("invalid active primary hit observation");
         printf(",\"group\":%u,\"damage_unstaled\":%u,\"damage\":%.9g,\"b_offset\":",h->x4,h->unk_count,h->damage);
         emit_vec(&h->b_offset);

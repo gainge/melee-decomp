@@ -7,7 +7,7 @@ bulk, then let full-reference comparison find what is wrong
 the [native README](README.md); the iteration commands are in the
 [divergence loop](divergence-loop.md).
 
-Registered today: Pichu, Mario, Pikachu, Dr. Mario, Falco, Luigi, Bowser, Peach and Yoshi, each on its own Target
+Registered today: Pichu, Mario, Pikachu, Dr. Mario, Falco, Luigi, Bowser, Peach, Yoshi and Donkey Kong, each on its own Target
 Test course, costume 0, controller port 0. Family members (Pikachu and Pichu, Mario
 and Dr. Mario, Falco with Fox's units) list their shared
 units, builders and article item units in each registration; the build compiles
@@ -132,6 +132,12 @@ gameplay-adjacent code (Yoshi's shield-egg material timing); keep the bounds and
 skip the display work with a host patch, which extractions now carry too. A host
 header override added later must invalidate objects compiled against the
 original header; the object cache keys on the generated include tree for that.
+Archive layouts vary in ways the earlier fighters never showed: Donkey Kong has
+no article table, a part-animation list that runs straight into the ftData root,
+negative track start frames and bone-dynamics colliders. Decomp matching hacks can
+be host bugs: a padded struct that stands in for a record with a pointer
+(`lb_Collider`), and a store aimed before a local array at the original's stack
+slot (`mpLib_80056C54`). The preflight flags the second kind.
 
 ## 4. Close the fighter
 

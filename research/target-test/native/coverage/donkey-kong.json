@@ -1,0 +1,232 @@
+{
+ "schema": "btt.coverage.v1",
+ "setup": {
+  "fighter": "donkey-kong",
+  "course": "donkey-kong-target-test",
+  "costume": 0,
+  "origins": [
+   "donkey-kong-donkey-kong11-08-cold-origin-v2"
+  ],
+  "scope": "One full course clear (donkey-kong11_08, 790 scene ticks, 11.08); the rest of the moveset runs natively (fighter-eager-port smoke.py) but has no Dolphin evidence."
+ },
+ "asset_dependencies": [
+  {
+   "archive": "PlDk.dat",
+   "purpose": "fighter attributes and scripts",
+   "work_items": [
+    "startup",
+    "specials"
+   ]
+  },
+  {
+   "archive": "PlDkNr.dat",
+   "purpose": "gameplay skeleton",
+   "work_items": [
+    "startup"
+   ]
+  },
+  {
+   "archive": "PlDkAJ.dat",
+   "purpose": "motion archive",
+   "work_items": [
+    "startup",
+    "movement",
+    "specials"
+   ]
+  },
+  {
+   "archive": "GrTDk.dat",
+   "purpose": "course geometry and behavior",
+   "work_items": [
+    "course"
+   ]
+  },
+  {
+   "archive": "EfCoData.dat",
+   "purpose": "common movement/hit/target-break particle RNG",
+   "work_items": [
+    "movement",
+    "specials"
+   ]
+  },
+  {
+   "archive": "EfDkData.dat",
+   "purpose": "Donkey Kong special effect RNG",
+   "work_items": [
+    "specials"
+   ]
+  }
+ ],
+ "items": [
+  {
+   "id": "startup",
+   "title": "Donkey Kong initialization and asset decoding",
+   "implementation": "implemented",
+   "evidence": "matched_cases",
+   "sources": [
+    {
+     "path": "src/melee/ft/kinds/ftDonkey/ftdonkey.c",
+     "symbol": "ftDk_Init_OnLoad"
+    },
+    {
+     "path": "src/melee/ft/kinds/ftDonkey/ftdonkey.c",
+     "symbol": "ftDk_Init_OnDeath"
+    }
+   ],
+   "conditions": [
+    "Donkey Kong costume0, P1, normal Target Test course",
+    "No articles (ftData x48 null) and no Wait choice table."
+   ],
+   "dependencies": [
+    "assets",
+    "scheduler"
+   ],
+   "cases": [
+    "donkey-kong-donkey-kong11-08"
+   ],
+   "limits": [
+    "OnDeath on a death is unevidenced: the recording does not die."
+   ],
+   "next": "Record a run that dies to evidence OnDeath and the failure outcome."
+  },
+  {
+   "id": "movement",
+   "title": "Ground and air movement, attacks and aerials",
+   "implementation": "implemented",
+   "evidence": "matched_cases",
+   "sources": [
+    {
+     "path": "src/melee/ft/kinds/ftCommon/ftCo_JumpAerial.c",
+     "symbol": "ftCo_JumpAerial_Enter"
+    },
+    {
+     "path": "src/melee/ft/kinds/ftCommon/ftCo_AttackAir.c",
+     "symbol": "ftCo_AttackAir_EnterFromMsid"
+    }
+   ],
+   "conditions": [
+    "Wait, WalkMiddle, Turn, Dash, KneeBend, JumpF, JumpB, JumpAerialF, JumpAerialB, Fall, Squat, SquatRv, Landing, LandingFallSpecial, EscapeAir, AttackLw3, AttackAirN/F/B/Hi and LandingAirN/F are reached."
+   ],
+   "dependencies": [
+    "startup",
+    "course"
+   ],
+   "cases": [
+    "donkey-kong-donkey-kong11-08"
+   ],
+   "limits": [
+    "Jab, the other tilts, smashes, dash attack, down aerial, grab, shield, dodges and ledge options run natively (smoke) but are unevidenced."
+   ],
+   "next": "Record jab, forward and up tilt, smashes, dash attack, down aerial, grab, shield, spot dodge, rolls and ledge options."
+  },
+  {
+   "id": "specials",
+   "title": "Giant Punch, Headbutt, Spinning Kong and Hand Slap",
+   "implementation": "implemented",
+   "evidence": "matched_cases",
+   "sources": [
+    {
+     "path": "src/melee/ft/kinds/ftDonkey/ftdonkeyspecialn.c",
+     "symbol": "ftDk_SpecialN_Enter"
+    },
+    {
+     "path": "src/melee/ft/kinds/ftDonkey/ftdonkeyspecials.c",
+     "symbol": "ftDk_SpecialS_Enter"
+    },
+    {
+     "path": "src/melee/ft/kinds/ftDonkey/ftdonkeyspecialhi.c",
+     "symbol": "ftDk_SpecialHi_Enter"
+    },
+    {
+     "path": "src/melee/ft/kinds/ftDonkey/ftdonkeyspeciallw.c",
+     "symbol": "ftDk_SpecialLw_Enter"
+    }
+   ],
+   "conditions": [
+    "Spinning Kong in the air (SpecialAirHi) is reached and ends the course."
+   ],
+   "dependencies": [
+    "movement"
+   ],
+   "cases": [
+    "donkey-kong-donkey-kong11-08"
+   ],
+   "limits": [
+    "Giant Punch (charge, store, full and cancel, ground and air), Headbutt (ground and air), grounded Spinning Kong and Hand Slap run natively (smoke) but are unevidenced."
+   ],
+   "next": "Record Giant Punch charged, stored, released full and cancelled on the ground and in the air, Headbutt on the ground and in the air, grounded Spinning Kong and Hand Slap."
+  },
+  {
+   "id": "cargo",
+   "title": "Heavy-item carry and Cargo throw",
+   "implementation": "implemented",
+   "evidence": "unobserved",
+   "sources": [
+    {
+     "path": "src/melee/ft/kinds/ftDonkey/ftdonkeyheavywait0.c",
+     "symbol": "ftDk_MS_341_800DF980"
+    }
+   ],
+   "conditions": [
+    "The Heavy* states run when Donkey Kong picks up an item (x2222_b0, ftpickupitem.c); the ThrowF* (Cargo) states follow a forward throw of a grabbed fighter."
+   ],
+   "dependencies": [
+    "movement"
+   ],
+   "cases": [],
+   "limits": [
+    "Unreachable on a solo course: Donkey Kong has no articles and general items are out of scope, and a Cargo carry needs a grabbed opponent."
+   ],
+   "next": "None; both entries need an item or an opponent."
+  },
+  {
+   "id": "appeal",
+   "title": "Taunts (excluded)",
+   "implementation": "excluded",
+   "evidence": "unobserved",
+   "sources": [
+    {
+     "path": "src/melee/ft/kinds/ftCommon/ftCo_AppealS.c",
+     "symbol": "ftCo_800DEA28"
+    }
+   ],
+   "conditions": [
+    "Taunts are out of scope (native-plan.md#scope). The common taunt input check runs as original code; its entry is an explicit trap. Donkey Kong has no taunt unit of his own."
+   ],
+   "dependencies": [
+    "movement"
+   ],
+   "cases": [],
+   "limits": [
+    "A recording that taunts stops at the entry trap."
+   ],
+   "next": "None; taunts are excluded wholesale."
+  },
+  {
+   "id": "course",
+   "title": "Donkey Kong Target Test course through completion",
+   "implementation": "implemented",
+   "evidence": "matched_cases",
+   "sources": [
+    {
+     "path": "src/melee/gr/grtdonkey.c",
+     "symbol": "grTDk_StageData"
+    }
+   ],
+   "conditions": [
+    "All ten targets removed; completion at scene tick 790, displayed time 11.08."
+   ],
+   "dependencies": [
+    "movement",
+    "specials"
+   ],
+   "cases": [
+    "donkey-kong-donkey-kong11-08"
+   ],
+   "limits": [
+    "Course failure (fall death) runs natively (smoke ledge_attempt) but is not evidenced."
+   ],
+   "next": "Optionally record a fall-death failure on this course."
+  }
+ ]
+}

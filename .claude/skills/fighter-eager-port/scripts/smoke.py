@@ -127,6 +127,18 @@ FIGHTER_BRANCHES = {
         'double_jump_only': jump_then(F, press(F + 12, X)),
         'tongue_air_land': jump_then(F, press(F + 20, B)),
     },
+    'donkey-kong': {
+        # Giant Punch: charge to full, store a partial charge with shield and
+        # release it later (fp->u.dk.x222C counts the swings), and in the air.
+        'giant_punch_full': press(F, B) + press(F + 130, B),
+        'giant_punch_store_release': press(F, B) + [R(F + 30, SHIELD), R(F + 33, 0)] + press(F + 60, B),
+        'giant_punch_store_full': press(F, B) + [R(F + 30, SHIELD), R(F + 33, 0)] + press(F + 60, B)
+                                  + press(F + 160, B),
+        'giant_punch_air_charge': jump_then(F, press(F + 8, B) + press(F + 40, B)),
+        # Spinning Kong drifts with the stick on the ground and in the air.
+        'up_b_ground_drift': press(F, B, ax(0, 1.)) + [R(F + 5, 0, 0, ax(1.)), R(F + 90, 0)],
+        'up_b_air_drift': jump_then(F, press(F + 8, B, ax(0, 1.)) + [R(F + 12, 0, 0, ax(-1.)), R(F + 90, 0)]),
+    },
 }
 
 
@@ -141,6 +153,15 @@ def item_kinds(stdout):
         if line.startswith(b'{"course_tick"'):
             kinds |= {item['kind'] for item in json.loads(line)['items']}
     return sorted(kinds)
+
+
+def error_excerpt(stderr):
+    """A sanitizer report's error line and stack (its tail is the shadow-byte
+    legend); otherwise the last lines, where native_fail reports."""
+    lines = stderr.decode(errors='replace').strip().splitlines()
+    start = next((i for i, line in enumerate(lines) if 'ERROR: AddressSanitizer' in line
+                  or 'runtime error:' in line), None)
+    return lines[start:start + 40] if start is not None else lines[-20:]
 
 
 def run(fighter, build_dir, asset_root, only):
@@ -168,7 +189,7 @@ def run(fighter, build_dir, asset_root, only):
                                          items=item_kinds(replay.stdout))
                 except CourseExecutionError as error:
                     results[name] = dict(status='native_error', returncode=error.returncode,
-                                         stderr=error.stderr.decode(errors='replace').strip().splitlines()[-20:])
+                                         stderr=error_excerpt(error.stderr))
                 print(name, json.dumps(results[name])[:300], flush=True)
     return results
 

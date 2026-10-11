@@ -41,10 +41,12 @@ PROFILES = ROOT / 'research/target-test/experiments/random-css-boot-profiles-qua
 ASSETS = ROOT / 'research/target-test/local/extracted/files'
 LOCAL = ROOT / 'research/target-test/local'
 # ftData root slots the registered fighters leave null (index 10). Any other null
-# slot is a layout the converters have not necessarily seen (Pikachu: 9, the Wait
-# choice table, which prepare_wait.py and skeleton.c had to learn); a present
-# slot 10 fails prepare_wait.py's relocation-set check.
+# slot is a layout the converters have not necessarily seen; a present slot 10
+# fails prepare_wait.py's relocation-set check. The converters accept a null Wait
+# choice table (9) and, for a fighter registered with no article slots, a null
+# article table (18).
 EXPECTED_NULL_SLOTS = {10}
+OPTIONAL_NULL_SLOTS = {9, 18}
 # Kinds that run beside or instead of this one (fighters.md): Popo's partner
 # Nana and Zelda's transformation into Sheik. Their kind branches matter too.
 PARTNER_KINDS = {'Ft_Kind_Popo': ('Ft_Kind_Nana',), 'Ft_Kind_Zelda': ('Ft_Kind_Seak',)}
@@ -241,7 +243,7 @@ def asset_report(datfile, dataname):
     nulls = [i for i in range(24) if root + 4 * i not in archive.relocations]
     report = dict(archive=datfile, null_root_slots=nulls,
                   unexpected_null_slots={i: ROOT_SLOT_MEANING.get(i, 'unknown')
-                                         for i in nulls if i not in EXPECTED_NULL_SLOTS},
+                                         for i in nulls if i not in EXPECTED_NULL_SLOTS | OPTIONAL_NULL_SLOTS},
                   unexpected_present_slots=[i for i in EXPECTED_NULL_SLOTS if i not in nulls])
     if 9 not in nulls:
         table = archive.pointer(root + 0x24)
@@ -293,8 +295,6 @@ def asset_report(datfile, dataname):
         limits.append(f'{datfile} data is {archive.size} bytes (package.h NATIVE_FIGHTER_ARCHIVE_MAX 0x80000)')
     if 10 not in nulls:
         limits.append('ftData slot 10 is present (prepare_wait.py relocation-set check expects it null)')
-    if 18 in nulls:
-        limits.append('null article table: check OnLoad and the article survey for a fighter with no articles')
     dynamics = archive.pointer(root + 0x2C)
     chains, = archive.read(dynamics, 'I')
     report['dynamics_chains'] = chains
@@ -333,6 +333,27 @@ def kind_branches(kind_name, own_dirs):
     return dict(sorted(hits.items(), key=lambda item: not item[1]['compiled_whole']))
 
 
+def stack_slot_hacks(unit, text):
+    """Pointer arithmetic before a local array: a matching hack that aims a store
+    at a neighbouring GameCube stack slot (mpLib_80056C54's `sqrt_tmp - 4`). On
+    the host the write lands outside the array."""
+    arrays = set(re.findall(r'\b\w+\s+(\w+)\s*\[\s*\d+\s*\]\s*(?:=[^;]*)?;', text))
+    return [dict(unit=unit, kind='store before a local array',
+                 detail=f'{match.group(0)}: aims at the original stack layout; point it into the array')
+            for match in re.finditer(r'\b(\w+)\s*-\s*\d+\s*\)', text) if match.group(1) in arrays]
+
+
+def shared_stack_slot_hacks():
+    """stack_slot_hacks over the shared whole units, as compiled."""
+    findings = []
+    for unit in whole_units.UNITS:
+        text = (ROOT / unit).read_text(errors='replace')
+        for original, replacement, _, *count in whole_units.PATCHES.get(unit, ()):
+            text = text.replace(original, replacement)
+        findings += stack_slot_hacks(unit, text)
+    return findings
+
+
 def mv_hazards(units):
     """Motion-variable patterns that change meaning on the 64-bit little-endian host.
 
@@ -358,6 +379,7 @@ def mv_hazards(units):
                 findings.append(dict(unit=unit, kind='several motion-variable structs in one unit',
                                      detail=f'mv.{owner}: {sorted(names)}; check that every alias '
                                             'keeps its GameCube offset and width on the host'))
+        findings += stack_slot_hacks(unit, text)
         for match in re.finditer(r'\bmv\.\w+\.(\w+)\.(\w+)\s*=\s*(-?\d+)\s*;', text):
             if int(match.group(3)) not in (0, 1) and (match.group(1), match.group(2)) in bool_fields:
                 findings.append(dict(unit=unit, kind='integer stored in a bool motion variable',
@@ -513,7 +535,7 @@ def main():
         assets=asset_report(datfile, dataname) if datfile else dict(error='no dat filename'),
         kind_branches_outside_own_units={k: kind_branches(k, own_dirs)
                                          for k in (kind_name, *PARTNER_KINDS.get(kind_name, ()))},
-        host_layout_hazards=mv_hazards(units),
+        host_layout_hazards=mv_hazards(units) + shared_stack_slot_hacks(),
         recordings=dict(
             originals=sorted(p.name for p in (LOCAL / 'css-dtm' / args.fighter).glob('*.dtm')),
             stored=sorted(p.name for p in (LOCAL / 'recordings/runs' / args.fighter).glob('*') if p.is_dir())),

@@ -495,6 +495,56 @@
           }
         }
       ]
+    },
+    {
+      "id": "donkey-kong-donkey-kong11-08",
+      "case_file": "research/target-test/local/phase5/donkey-kong11-08-v5-case/case.json",
+      "setup": {
+        "selection": 1,
+        "fighter": 3,
+        "stage": 43,
+        "costume": 0,
+        "port": 0
+      },
+      "case_sha256": "c71725e83e3d0479e6f95e1e7ffb704ce25217dc380a299c30ac112dc4c629eb",
+      "reference_sha256": "8ba310ee1d372ff16289ff0080716645bf815cd94b6bd0cdbcab8c82a51d7cd1",
+      "endpoint": {
+        "kind": "terminal",
+        "tick": 790,
+        "outcome": 6
+      },
+      "floor": 790,
+      "stop": {
+        "category": "matched_terminal",
+        "tick": null,
+        "symbol": null,
+        "message": null,
+        "action": null
+      },
+      "measured_build": [
+        {
+          "sanitized": false,
+          "tree": {
+            "revision": "9965e1f84f8f7229d703a4648bd05ab15ca2e3e1",
+            "dirty": true,
+            "diff_sha256": "43689b4271a4285d73d61312f04f8bd86b5d6e236c3c371af61016dc58317bc9",
+            "untracked_sources": [
+              "research/target-test/native/coverage/donkey-kong.json"
+            ]
+          }
+        },
+        {
+          "sanitized": true,
+          "tree": {
+            "revision": "9965e1f84f8f7229d703a4648bd05ab15ca2e3e1",
+            "dirty": true,
+            "diff_sha256": "43689b4271a4285d73d61312f04f8bd86b5d6e236c3c371af61016dc58317bc9",
+            "untracked_sources": [
+              "research/target-test/native/coverage/donkey-kong.json"
+            ]
+          }
+        }
+      ]
     }
   ]
 }

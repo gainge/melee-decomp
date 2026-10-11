@@ -224,7 +224,7 @@ void native_integrated_tick_run(unsigned samples){
     append(fall,'src/melee/sfx/crowdsfx.c',('un_8032201C',))
     fall.write_text(fall.read_text().replace('bool un_8032201C(u32 arg0, s32 cat)\n{','bool un_8032201C(u32 arg0, s32 cat)\n{\n    if(cat!=0)native_fail("unsupported active crowd bookkeeping");'))
     append(fall,'src/melee/ft/kinds/ftCommon/ftCo_Landing.c',('ftCo_Landing_Enter','ftCo_Landing_Enter_Basic','ftCo_Landing_Anim','ftCo_Landing_IASA','ftCo_Landing_Phys','ftCo_Landing_Coll'))
-    append(fall,'src/melee/ft/ft_08A1.c',('ft_8008A244_inline','ft_8008A244','ft_8008A2BC','ft_8008A348'))
+    append(fall,'src/melee/ft/ft_08A1.c',('ft_8008A1FC','ft_8008A244_inline','ft_8008A244','ft_8008A2BC','ft_8008A348'))
     append(out/'stage_wait_collision.c','src/melee/ft/kinds/ftCommon/ftCo_FallSpecial.c',('ftCo_80096CC8',))
     append(out/'stage_wait_collision.c','src/melee/ft/ftwalljump.c',('ftWallJump_8008169C',),'static const int max_input_frames=254;\n')
     append(out/'stage_wait_collision.c','src/melee/ft/ftcliffcommon.c',('ftCliffCommon_80081298',))

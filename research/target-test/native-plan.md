@@ -182,6 +182,7 @@ As of 2026-10-11 (current floors are always in
 | `bowser/bowser15_33.dtm` | Bowser | All 1045 ticks, through course completion | — |
 | `peach/peach17_75.dtm` | Peach | All 1190 ticks, through course completion | — |
 | `yoshi/yoshi14_10.dtm` | Yoshi | All 971 ticks, through course completion | — |
+| `donkey-kong/donkey-kong11_08.dtm` | Donkey Kong | All 790 ticks, through course completion | — |
 
 Foundation in place:
 
@@ -189,13 +190,13 @@ Foundation in place:
   per-tick facing, ground/air, percent, hitlag, jump and fast-fall fields),
   streaming first-divergence comparison and targeted diagnostics.
 - Shared fighter/course backend with kind dispatch through the original `ftdata.c`
-  tables; Pichu, Mario, Pikachu, Dr. Mario, Falco, Luigi, Bowser, Peach and Yoshi registered. Course
+  tables; Pichu, Mario, Pikachu, Dr. Mario, Falco, Luigi, Bowser, Peach, Yoshi and Donkey Kong registered. Course
   flippers and the general items Peach can pull convert from ItCo.dat's common item
   table with the generic article converter and run their whole item units.
 - Whole-unit compilation of the command interpreter, map and fighter collision,
   common fighter engine code, every common action unit in Pichu's motion table, the
   player, vector, collision-library, crowd, joint-helper and item-accessor units, and
-  the Pikachu/Pichu, Mario, Fox, Luigi, Bowser, Peach and Yoshi specials, with
+  the Pikachu/Pichu, Mario, Fox, Luigi, Bowser, Peach, Yoshi and Donkey Kong specials, with
   generic action-script, colour-script and effect decoding validated across all 33
   fighter archives. Every registered article converts generically from the original
   `Article` structs, with item scripts run by the whole `itanimlist.c` unit. Of the 83
@@ -376,6 +377,32 @@ preserve the bounded acceptance evidence of the foundation work.
    out, grounded Egg Throw with a charge, Yoshi Bomb on the ground and in the
    air, a whiffed Egg Lay, the other tilts, smashes, dash attack, down aerial,
    grab, dodges, ledge, a death).
+   Donkey Kong has no family units and no articles: registration, his special
+   units, his heavy-item carry units and the common Cargo units his motion table
+   dispatches into. The carry and Cargo entries need an item or a grabbed
+   opponent, so the victim-side Cargo helpers (`ftCo_Shouldered`, `ftCo_Thrown`)
+   stay traps. The shared fixes were:
+   - assets: a null article table for a fighter registered with no article
+     slots; a part-animation list ends at the next public symbol too (Donkey
+     Kong's last list abuts the ftData root); FigaTrack start frames are the
+     original's signed `HSD_FObj.startframe`, so negative starts decode;
+   - bone dynamics collider records (his tie avoids his body): `lb_00F9.c`'s
+     padded `lb_Collider` is the fighter and item collider record, whose
+     `HSD_JObj*` moves its position and stride on the host, so a host patch
+     declares its fields; the startup hurtbox check verifies the bound colliders;
+   - `mpLib_80056C54` and `lbColl_800077A0` store a square root through a pointer
+     before a local array to hit the original's dead stack slot; on the host that
+     write is out of bounds (Hand Slap's ground points reach the first), so host
+     patches point it into the array;
+   - observation: a hitbox placed in world space (`ftColl_8007B8A8`, Hand Slap)
+     has no bone and reports bone index -1;
+   - startup: the cargo-carry flag's attribute rescale is a no-op at scale 1.
+   The recording matches through course completion and reaches 23 states,
+   including Spinning Kong in the air and the air dodge; record the unreached
+   moveset (Giant Punch charged, stored, cancelled and full on the ground and in
+   the air, Headbutt on the ground and in the air, grounded Spinning Kong, Hand
+   Slap, jab, forward and up tilt, smashes, dash attack, forward and down aerial
+   landings, shield, grab, dodges, ledge, a death).
    Next: the remaining clone pairs (Link/Young Link, Captain Falcon/Ganondorf,
    Marth/Roy).
 4. **Bit-field union audit.** Find every union that pairs an integer with bit-field

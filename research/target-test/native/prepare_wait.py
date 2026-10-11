@@ -9,7 +9,7 @@ import struct
 from functools import lru_cache
 
 from prepare_assets import Archive, convert
-from definitions import FIGHTERS
+from definitions import FIGHTERS, FIGHTER_RUNTIME
 import re
 from prepare_fighter import convert_fighter
 from prepare_stage import convert_stage
@@ -37,14 +37,16 @@ def part_anim_counts(character, root_offset):
     The archive stores no counts: scripts index the table by slot and each
     slot's AnimJoint list by animation (ftAnim_ApplyPartAnim). Both the table
     (up to five slots; Pichu has two) and each list are the run of relocated
-    words from their start up to the next word some other pointer targets,
-    which is where the archive lays out the next record.
+    words from their start up to the next word some other pointer or a public
+    symbol targets, which is where the archive lays out the next record
+    (Donkey Kong's last list abuts the ftData root).
     """
     counts = [0] * PART_ANIM_SLOTS
     if root_offset + 0x1C not in character.relocations:
         return counts
     table = character.pointer(root_offset + 0x1C)
     targets = {character.pointer(slot) for slot in character.relocations}
+    targets |= {symbol['data_offset'] for symbol in character.info['public_symbols']}
     for slot in range(PART_ANIM_SLOTS):
         cell = table + 4 * slot
         if cell not in character.relocations or (slot and cell in targets):
@@ -312,8 +314,14 @@ def convert_wait(root, fighter='pichu', *, integrated_stage=False):
             if value:
                 raise ValueError('unsupported non-pointer fighter ftData root field')
             character_targets.append(0)
-    # Slot 9 is the Wait choice table, null for some fighters (see above).
-    if character_relocations != ((1 << 24) - 1) ^ (1 << 10) ^ (0 if table is not None else 1 << 9):
+    # Slot 9 is the Wait choice table, null for some fighters (see above);
+    # slot 18 is the article table, null for a fighter without articles.
+    expected = ((1 << 24) - 1) ^ (1 << 10)
+    if table is None:
+        expected ^= 1 << 9
+    if not FIGHTER_RUNTIME[fighter].article_slots:
+        expected ^= 1 << 18
+    if character_relocations != expected:
         raise ValueError('fighter ftData pointer relocation set changed')
     for index, length in ((0, 0x184), (16, 0x30), (20, 8)):
         character.span(character_targets[index], length)

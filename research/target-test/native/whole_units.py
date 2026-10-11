@@ -207,6 +207,12 @@ PATCHES = {
          'CollLine holds a host pointer; the two-word stride is guest-only', 2),
         ('flags_base[start_id * 2]', 'groundCollLine[start_id].flags',
          'CollLine holds a host pointer; the two-word stride is guest-only'),
+        ('sqrtf_store(x_f2 + y_f0, sqrt_tmp - 4)', 'sqrtf_store(x_f2 + y_f0, sqrt_tmp)',
+         'mpLib_80056C54 stores its square root through a pointer before the array to land on '
+         'the original\'s dead stack slot; on the host that write is out of bounds'),
+        ('sqrtf_store(x_f2 + y_f0, sqrt_tmp - 5)', 'sqrtf_store(x_f2 + y_f0, sqrt_tmp + 1)',
+         'mpLib_80056C54 stores its square root through a pointer before the array to land on '
+         'the original\'s dead stack slot; on the host that write is out of bounds'),
         ('    HSD_JObjSetupMatrix(jobj);',
          '    HSD_JObjSetupMatrix(jobj);\n'
          '    if(native_integrated_course){if(joint_id<0||joint_id>=256)native_fail("course matrix diagnostic index");'
@@ -330,6 +336,15 @@ PATCHES = {
         ('void ftCo_800C8064(void)\n{', 'void native_display_original_ftCo_800C8064(void)\n{',
          'stores the metal-overlay MObj for rendering only; scene_plco.c supplies the output-free body'),
     ],
+    'src/melee/lb/lb_00F9.c': [
+        ('    /* 0x00 */ char pad_00[0x0C];\n    /* 0x0C */ f32 radius;\n'
+         '    /* 0x10 */ char pad_10[0x08];\n    /* 0x18 */ Vec3 position;\n'
+         '    /* 0x24 */ char pad_24[0x04];\n',
+         '    Vec3 offset;\n    f32 radius;\n    HSD_JObj* jobj;\n    f32 x14;\n'
+         '    Vec3 position;\n    s32 x24;\n',
+         'the colliders are Fighter_x1670_t (ftdynamics.c) or Item xB6C_t records, '
+         'whose HSD_JObj* moves position and the stride on the host'),
+    ],
     'src/melee/lb/lbvector.c': [
         ('float cosine = (a->x * b->x + a->y * b->y) / lena_lenb;',
          'float cosine = fmaf(a->x, b->x, a->y * b->y) / lena_lenb;',
@@ -348,6 +363,9 @@ PATCHES = {
          'original DOL lbVector_8000E838 fuses this inlined length (y*y, then x, then z), unlike lbVector_Angle'),
     ],
     'src/melee/lb/lbcollision.c': [
+        ('sqrtf_store(n1, sqrt_tmp - 1)', 'sqrtf_store(n1, &sqrt_tmp[1])',
+         'lbColl_800077A0 stores its square root through a pointer before the array to land on '
+         'the original\'s dead stack slot; on the host that write is out of bounds'),
         ('dot_diff_cb = diff_cb.x * diff_cb.x + diff_cb.y * diff_cb.y +\n                      diff_cb.z * diff_cb.z;',
          'dot_diff_cb = native_unfused_add(native_unfused_add(diff_cb.x * diff_cb.x, diff_cb.y * diff_cb.y),\n'
          '                                  diff_cb.z * diff_cb.z);',

@@ -344,8 +344,10 @@ void ftCo_800D105C(Fighter_GObj* gobj)
         fp->wall_jump_input_timer != 254 || fp->x2180 != 6 ||
         !fp->x2229_b4)
         native_fail("fighter original spawn reset state changed");
+    /* x2222_b0 (Donkey Kong's cargo carry) only rescales its attributes at a
+     * scale other than 1. */
     if (fp->x34_scale.y != 1.f || fp->x197C || fp->is_metal ||
-        fp->x2229_b1 || fp->x2D0 || fp->x2222_b0)
+        fp->x2229_b1 || fp->x2D0)
         native_fail("unsupported fighter startup attribute modifier branch");
     if (ftKindCalcIndiviParamTable[native_setup.fighter] != native_calc_indivi_param ||
         !native_original_CalcIndiviParam[native_setup.fighter])
@@ -1542,8 +1544,10 @@ void native_scene_character_prepare(const uint8_t* body, uint32_t size,
                                     const uint32_t targets[24])
 {
     if (!body || !targets || size<96 || size>NATIVE_FIGHTER_ARCHIVE_MAX || public_offset>size-96 ||
-        (relocation_mask | (1u << 9)) != (((1u << 24) - 1u) ^ (1u << 10)))
+        (relocation_mask | (1u << 9) | (1u << 18)) != (((1u << 24) - 1u) ^ (1u << 10)))
         native_fail("invalid fighter root bounds");
+    /* Slots 9 (Wait choices) and 18 (articles) may be null; each is checked
+     * against its typed counterpart below. */
     character_body_size=size;
     character_body=body;
     for (unsigned i = 0; i < 24; ++i) {
@@ -1684,7 +1688,7 @@ void native_scene_character_prepare(const uint8_t* body, uint32_t size,
     fighter_data.x38 = fighter_collision_points;
     const NativeFighter* row = native_fighter();
     if (row->attributes_size > sizeof(fighter_ext_attrs) || row->attributes_size % 4 ||
-        row->article_slots > ARRAY_SIZE(fighter_articles) ||
+        row->article_slots > ARRAY_SIZE(fighter_articles) || !targets[18] != !row->article_slots ||
         targets[1] > size - row->attributes_size || targets[18] > size - 4 * row->article_slots)
         native_fail("fighter extended attribute or article table outside fighter archive");
     for (unsigned i = 0; i < row->attributes_size / 4; ++i) {
@@ -1711,7 +1715,9 @@ void native_scene_character_prepare(const uint8_t* body, uint32_t size,
             ? entry->converter(body, size, article) : (void*) (body + article);
     }
     fighter_data.ext_attr = fighter_ext_attrs;
-    fighter_data.x48_items = (UNK_T*) fighter_articles;
+    // A fighter without articles has a null table (Donkey Kong); keep it null
+    // as the original does.
+    fighter_data.x48_items = targets[18] ? (UNK_T*) fighter_articles : NULL;
     for (unsigned i = 0; i < row->article_count; ++i)
         if (row->articles[i].item_kind < It_Kind_Kuriboh ||
             row->articles[i].item_kind - It_Kind_Kuriboh >= (int) ARRAY_SIZE(fighter_item_registry))
@@ -2010,8 +2016,10 @@ static void decode_initial_Fall_graph(const uint8_t* bytes, uint32_t data_size,
         unsigned start = (unsigned) entry[2] << 8 | entry[3];
         unsigned channel = entry[4];
         uint32_t stream = read_be32(entry + 8);
+        /* The original copies start into the s16 HSD_FObj.startframe
+         * (lbanim.c), so 0x8000.. are negative starts (Donkey Kong's). */
         if (!motion_relocation(bytes, data_size, relocations, slot + 8) ||
-            !length || start > 32767 || !channel || channel > 12 || channel == 4 ||
+            !length || !channel || channel > 12 || channel == 4 ||
             stream > data_size || length > data_size - stream)
             native_fail("invalid fighter Fall track descriptor");
         validate_stream(body + stream, length, entry[5], entry[6]);
@@ -2580,14 +2588,20 @@ void ftColl_8007B320(Fighter_GObj* gobj)
             native_fail("fighter typed startup motion header changed");
     if (fp->ft_data->x30 != &fighter_hurtbox_desc ||
         fp->ft_data->x2C != &fighter_dynamics ||
-        fighter_hurtbox_desc.count <= 0 || fighter_dynamics.x4 != 0)
+        fighter_hurtbox_desc.count <= 0)
         native_fail("fighter hurtbox source binding changed");
     for (unsigned i = 0; i < fighter_hurtbox_desc.count; ++i)
         if (fp->parts[fighter_hurtbox_inits[i].bone_idx].joint == NULL)
             native_fail("fighter hurtbox gameplay bone is unbound");
     native_scene_original_ftColl_8007B320(gobj);
-    if (fp->hurt_capsules_len != fighter_hurtbox_desc.count || fp->x166C != 0)
+    if (fp->hurt_capsules_len != fighter_hurtbox_desc.count ||
+        fp->x166C != (u32) fighter_dynamics.x4)
         native_fail("fighter original hurtbox counts changed");
+    /* Dynamics colliders (Donkey Kong's tie avoids his body) bind to bones. */
+    for (int i = 0; i < fighter_dynamics.x4; ++i)
+        if (fp->x1670[i].jobj == NULL ||
+            fp->x1670[i].jobj != fp->parts[fighter_dynamic_hits[i].x0_bone_id].joint)
+            native_fail("fighter dynamics collider is unbound");
     for (unsigned i = 0; i < fighter_hurtbox_desc.count; ++i) {
         const ftHurtboxInit* init = &fighter_hurtbox_inits[i];
         const FighterHurtCapsule* hurt = &fp->hurt_capsules[i];
