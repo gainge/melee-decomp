@@ -72,6 +72,7 @@ static bool animation_only;
 static bool transition_probe;
 static bool neutral_probe;
 static bool scene_start_probe;
+static bool route_server, route_server_observe;
 static bool course_init_probe;
 unsigned native_scene_camera_pool_count = 70;
 unsigned native_scene_spawn_pose_index = UINT32_MAX;
@@ -723,6 +724,13 @@ int main(int argc, char** argv)
             course_init_probe = true;
         else if (!strcmp(argv[arg], "--scene-start-probe") && !scene_start_probe)
             scene_start_probe = true;
+        else if ((!strcmp(argv[arg], "--route-server") ||
+                  !strcmp(argv[arg], "--route-server-observe")) && !scene_start_probe) {
+            scene_start_probe = true;
+            native_integrated_course = true;
+            route_server = true;
+            route_server_observe = !strcmp(argv[arg], "--route-server-observe");
+        }
         else if ((!strcmp(argv[arg], "--integrated-course-probe") ||
                   !strcmp(argv[arg], "--dtm-course-probe")) && !scene_start_probe) {
             scene_start_probe = true;
@@ -1473,7 +1481,15 @@ int main(int argc, char** argv)
             native_status_prepare(status_package);
             native_integrated_tick_prepare();
             if(native_integrated_course){extern void native_landing_effect_prepare(const char*);if(!effect_package)native_fail("landing effect package required");native_landing_effect_prepare(effect_package);}
-            if(native_integrated_course){extern void native_controller_prepare(const char*,unsigned);if(!controller_timeline)native_fail("controller timeline required");native_controller_prepare(controller_timeline,samples);}
+            if(!controller_timeline)native_fail("controller timeline required");
+            if(route_server){
+                extern void native_controller_prepare_server(const char*,unsigned);
+                extern void native_route_serve(bool);
+                native_controller_prepare_server(controller_timeline,samples);
+                native_route_serve(route_server_observe);
+            }
+            extern void native_controller_prepare(const char*,unsigned);
+            native_controller_prepare(controller_timeline,samples);
             native_integrated_tick_run(samples);
         }
         free(allocation);return 0;

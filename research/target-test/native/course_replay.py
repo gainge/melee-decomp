@@ -93,9 +93,9 @@ def _json(data):
                       parse_float=finite_float, parse_constant=invalid)
 
 
-def _horizon(tick):
-    if type(tick) is not int or not 1 <= tick <= MAX_TICKS:
-        raise ValueError(f'course horizon must be an integer in 1..{MAX_TICKS}')
+def _horizon(tick, maximum=MAX_TICKS):
+    if type(tick) is not int or not 1 <= tick <= maximum:
+        raise ValueError(f'course horizon must be an integer in 1..{maximum}')
 
 
 @dataclass(frozen=True)
@@ -181,9 +181,9 @@ def _integer(value, minimum, maximum, name):
     return value
 
 
-def _parse_output(stdout: bytes, requested_horizon: int) -> ParsedCourse:
+def _parse_output(stdout: bytes, requested_horizon: int, maximum: int = MAX_TICKS) -> ParsedCourse:
     """Preserve raw eight-row groups and require a genuine terminal marker."""
-    _horizon(requested_horizon)
+    _horizon(requested_horizon, maximum)
     try:
         lines = stdout.splitlines()
         rows = [_json(line) for line in lines]
@@ -285,10 +285,11 @@ _TICK_PREFIX = b'{"integrated_tick":'
 _REMAINING = b'"remaining_target_count":'
 
 
-def _summarize_output(stdout: bytes, requested_horizon: int) -> tuple[int, bytes | None, int, str]:
+def _summarize_output(stdout: bytes, requested_horizon: int,
+                      maximum: int = MAX_TICKS) -> tuple[int, bytes | None, int, str]:
     """Check the row structure by leading key and decode only the terminal
     marker. A full parse costs about as much as the sanitized child itself."""
-    _horizon(requested_horizon)
+    _horizon(requested_horizon, maximum)
     lines = stdout.splitlines()
     keys = [line[2:line.find(b'"', 2)] if line.startswith(b'{"') else b'' for line in lines]
     group = [key.encode() for key in GROUP_KEYS]

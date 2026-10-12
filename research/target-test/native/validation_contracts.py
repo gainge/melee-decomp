@@ -262,10 +262,10 @@ def case(value):
             'duplicate required field')
     obj(value['endpoint'], 'kind tick outcome', 'endpoint')
     if cold:
-        if value['endpoint']['kind'] == 'terminal':
+        if value['endpoint']['kind'] == 'terminal' and value['endpoint']['outcome'] == 6:
             integer(value['expected_centiseconds'], 1)
         else:
-            require(value['expected_centiseconds'] is None, 'bounded case cannot assert completion time')
+            require(value['expected_centiseconds'] is None, 'only a completion asserts a completion time')
     integer(value['endpoint']['tick'], 1)
     require(value['endpoint']['kind'] in ('bounded', 'terminal'), 'invalid endpoint')
     if value['endpoint']['kind'] == 'bounded':

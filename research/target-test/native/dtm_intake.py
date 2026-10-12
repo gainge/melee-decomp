@@ -154,7 +154,7 @@ def write_bundle(output, documents, copies=()):
 
 
 def prepare(provenance, output, expected_time=None, bounded_ticks=None,
-            max_records=MAX_RECORDS, max_ticks=MAX_TICKS):
+            max_records=MAX_RECORDS, max_ticks=MAX_TICKS, expect_failure=False):
     provenance = Path(provenance).resolve()
     stored = json.loads(provenance.read_text())
     movie = (provenance.parent / stored['recording']['path']).resolve()
@@ -174,16 +174,17 @@ def prepare(provenance, output, expected_time=None, bounded_ticks=None,
             'movie changed the first Start-release poll group')
     require(character in FIGHTERS or character in CAPTURE_ONLY, 'unregistered fighter definition')
     require(type(max_ticks) is int and 0 < max_ticks <= 1_000_000, 'invalid tick limit')
-    require((expected_time is None) != (bounded_ticks is None),
-            'choose expected terminal time or an explicit bounded interval')
+    require([expected_time is not None, bounded_ticks is not None, expect_failure].count(True) == 1,
+            'choose an expected completion time, an expected failure or an explicit bounded interval')
     if bounded_ticks is not None:
         require(type(bounded_ticks) is int and 0 < bounded_ticks <= max_ticks, 'invalid bounded interval')
     decoded = decode(data, max_records)
     request = {'schema': 'btt.capture-request.v1', 'id': f"{character}-{stored['name']}",
                'status': 'pending_replay', 'character': character,
-               'endpoint': {'kind': 'terminal' if expected_time is not None else 'bounded',
+               'endpoint': {'kind': 'bounded' if bounded_ticks is not None else 'terminal',
                             'expected_centiseconds': centiseconds(expected_time) if expected_time is not None else None,
-                            'tick': bounded_ticks, 'outcome': 6 if expected_time is not None else None},
+                            'tick': bounded_ticks,
+                            'outcome': 6 if expected_time is not None else 4 if expect_failure else None},
                'limits': {'max_records': max_records, 'max_ticks': max_ticks},
                'runtime_sha256': DOLPHIN_SHA256,
                'artifacts': [artifact('movie', movie), artifact('provenance', provenance),
@@ -236,8 +237,11 @@ def load_request(path):
     endpoint=request['endpoint']
     require(set(endpoint)=={'kind','expected_centiseconds','tick','outcome'}, 'invalid requested endpoint')
     if endpoint['kind']=='terminal':
-        require(endpoint['tick'] is None and endpoint['outcome']==6 and
-                type(endpoint['expected_centiseconds']) is int and endpoint['expected_centiseconds']>0,
+        # A completion asserts its displayed time; a failure (the stock lost) has none.
+        completion=endpoint['outcome']==6
+        require(endpoint['tick'] is None and endpoint['outcome'] in (4,6) and
+                (type(endpoint['expected_centiseconds']) is int and endpoint['expected_centiseconds']>0
+                 if completion else endpoint['expected_centiseconds'] is None),
                 'invalid terminal expectation')
     else:
         require(endpoint['kind']=='bounded' and endpoint['outcome'] is None and endpoint['expected_centiseconds'] is None and

@@ -162,6 +162,18 @@ bool native_course_terminal_emit(unsigned tick) {
         *HSD_RandSeedPtr,outcome==OUTCOME_UNK_1P_BONUS_STAGE_END?"completed":"failed");
     return true;
 }
+/* The route server's reply after each command: how far the run is and what a
+ * search scores it by, without the per-tick observation stream. */
+int native_route_state(char* out,size_t size,unsigned tick,bool terminal) {
+    VsSceneController* controller = gmVs_GetSceneController();
+    int remaining, total;
+    Ground_801C1DE4(&remaining, &total);
+    Fighter* fp = GET_FIGHTER(Player_GetEntity(0));
+    return snprintf(out,size,"{\"route_server\":\"state\",\"tick\":%u,\"terminal\":%s,\"outcome\":%u,\"remaining_targets\":%d,\"match_frames\":%u,\"timer_seconds\":%u,\"timer_subframes\":%u,\"stock\":%d,\"rng_seed\":%u,\"motion_id\":%d,\"ground_or_air\":%d,\"position\":[%.9g,%.9g],\"velocity\":[%.9g,%.9g]}\n",
+        tick,terminal?"true":"false",controller->state.match_result,remaining,controller->state.frame_count,
+        controller->state.timer_seconds,controller->state.unk_2C,Player_GetP1Stock(),*HSD_RandSeedPtr,
+        fp->motion_id,fp->ground_or_air,fp->cur_pos.x,fp->cur_pos.y,fp->self_vel.x,fp->self_vel.y);
+}
 
 ''')
     ledger += ['src/melee/ft/ft_0D31.c', 'src/melee/ft/ftcommon.c',

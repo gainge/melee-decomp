@@ -186,11 +186,15 @@ def qualified_rows(capture, endpoint):
     core=[reference_core(r) for r in rows]
     if endpoint['kind']=='terminal':
         last=core[-1]
-        require(last['outcome']==endpoint['outcome'] and last['targets']==[10,0], 'terminal gameplay disagrees')
         require(last['timer_subframes']<60, 'invalid match subframe')
-        require(last['timer_seconds']*100+displayed_centiseconds(last['timer_subframes'])==endpoint['expected_centiseconds'],
-                'observed completion time differs from expected time')
         require(last['match_frames']==last['timer_seconds']*60+last['timer_subframes'], 'timer/frame count disagree')
+        if endpoint['outcome']==6:
+            require(last['outcome']==6 and last['targets']==[10,0], 'terminal gameplay disagrees')
+            require(last['timer_seconds']*100+displayed_centiseconds(last['timer_subframes'])==endpoint['expected_centiseconds'],
+                    'observed completion time differs from expected time')
+        else:
+            require(last['outcome']==4 and last['targets'][0]==10 and last['targets'][1]>0,
+                    'failure terminal gameplay disagrees')
     return rows,core
 
 

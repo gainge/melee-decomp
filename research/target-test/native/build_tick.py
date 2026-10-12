@@ -114,8 +114,10 @@ extern void native_scene_frame_end(void),native_scene_mask_step(void),native_sce
 extern void native_status_emit(void),native_course_tick_emit(void),native_landing_effect_emit(void);
 extern void native_platform_numeric_emit(unsigned);
 extern bool native_course_terminal_emit(unsigned);
-void native_integrated_tick_run(unsigned samples){
-    for(unsigned i=0;i<samples;++i){
+/* One completed scene tick; true at the original terminal outcome. `last` marks
+ * the requested horizon for the validation stream. */
+bool native_integrated_tick_step(unsigned tick,bool last){
+    {   unsigned i=tick-1;
         native_stream_begin(i+1);
         if(native_integrated_course){extern void native_controller_step(unsigned);native_controller_step(i+1);}
         if(native_scene_frame_begin())gm_Scene_Vs_OnFrame();
@@ -132,9 +134,13 @@ void native_integrated_tick_run(unsigned samples){
                 /* fp+221A big-endian bits b1..b4: post-hitlag callback, SDI, hitlag knockback, fast fall. */
                 (fp->x221A_b1<<6)|(fp->allow_sdi<<5)|(fp->x221A_b3<<4)|(fp->fall_fast<<3));native_landing_effect_emit();}
         bool terminal=native_course_terminal_emit(i+1);
-        native_stream_end(i+1,terminal,terminal||i+1==samples);
-        if(terminal)break;
+        native_stream_end(i+1,terminal,terminal||last);
+        return terminal;
     }
+}
+void native_integrated_tick_run(unsigned samples){
+    for(unsigned i=0;i<samples;++i)
+        if(native_integrated_tick_step(i+1,i+1==samples))break;
 }
 ''')
     source='src/melee/gm/gm_16A2.c';text=(root/source).read_text()
@@ -393,4 +399,4 @@ void native_intro_emit(Fighter* fp){
     ledger+=fighter_ledger
     from build_walk import generate_walk
     generate_walk(root, out)
-    return fighter_sources+fighter_builder_sources+outcome_sources+projectile_sources+landing_sources+[str(hud),str(special_n),str(controller),str(status),str(lb),str(overlay),str(spawns),str(fall),str(generator),'research/target-test/native/controller_native.c','research/target-test/native/controller_raw.c','research/target-test/native/status_native.c','research/target-test/native/hud_rng.c'],ledger+['src/melee/gr/grzakogenerator.c','src/melee/lb/lbspdisplay.c','research/target-test/native/status_native.c','research/target-test/native/build_tick.py','research/target-test/native/prepare_status.py','research/target-test/native/controller_native.c','research/target-test/native/controller_raw.c','research/target-test/native/hud_rng.c']
+    return fighter_sources+fighter_builder_sources+outcome_sources+projectile_sources+landing_sources+[str(hud),str(special_n),str(controller),str(status),str(lb),str(overlay),str(spawns),str(fall),str(generator),'research/target-test/native/controller_native.c','research/target-test/native/controller_raw.c','research/target-test/native/route_server.c','research/target-test/native/status_native.c','research/target-test/native/hud_rng.c'],ledger+['src/melee/gr/grzakogenerator.c','src/melee/lb/lbspdisplay.c','research/target-test/native/status_native.c','research/target-test/native/build_tick.py','research/target-test/native/prepare_status.py','research/target-test/native/controller_native.c','research/target-test/native/controller_raw.c','research/target-test/native/route_server.c','research/target-test/native/hud_rng.c']

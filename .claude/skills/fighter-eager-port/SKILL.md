@@ -255,9 +255,10 @@ shared special code live in a family set (`CAPTAIN_FAMILY_BRANCHES`,
 `FOX_FAMILY_BRANCHES`, `LINK_FAMILY_BRANCHES`), and branches for shared
 common paths in a capability set (`MULTI_JUMP_BRANCHES` for fighters whose
 OnLoad sets `can_multijump`); add a clone or a fighter with the capability to
-its set, since its own course can reach paths the first member's did not. The
-course controller accepts cardinal sticks and the one diagonal (51, 61)/80, so
-an angled special input reads as up.
+its set, since its own course can reach paths the first member's did not.
+Branches run from the fighter's qualified start state on the route transport
+(`route.py`), which takes any stick angle, the C-stick, analog triggers and Z,
+so an angled special input can be written as one.
 
 A state no branch reaches is not necessarily a port bug. Read its entry
 condition and check it against the course first: Ness's Yo-Yo charge needs
@@ -265,7 +266,7 @@ level floor under the Yo-Yo, and his spawn dip slopes up on both sides. A
 temporary `fprintf` patch in `whole_units.PATCHES`, built with
 `BTT_NO_FMA_CONTRACTION=1` into a scratch directory, shows the values the
 condition reads; the replay harness treats any stderr as an error, so read
-them from the `CourseExecutionError`. Remove the patch afterwards. It runs in
+them from the `RouteExecutionError`. Remove the patch afterwards. It runs in
 minutes, while a reference costs a capture and finds only what one recording
 reaches.
 

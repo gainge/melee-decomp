@@ -241,26 +241,65 @@ stale entries fail, so debt only shrinks.
 
 ## Replay and search API
 
-[`course_replay.py`](course_replay.py) is the entry point the long-term runner grows
-from. `CourseSession` binds immutable seed/input tokens to a fresh process per
-restore; restore is cold replay, not an engine snapshot. Runs are terminal-aware (a
-failing branch stops at its terminal tick) and bounded: up to 447 ticks and 256
-`ControllerRecord`s on the normalized course transport. Tokens bind seed, inputs,
-binary, packages and prefix hashes, and runtime artifacts are hashed on every
-request. [`course_search.py`](course_search.py) scores finite named `Branch` suffixes
-from a checkpoint by targets remaining and the original timer; native errors get
-no score.
+[`route.py`](route.py) is the search runtime. A **route** is one port-1 DTM controller
+record per scene tick, run from an **origin**: a qualified case's start state. The
+origin's recording supplies every movie record before gameplay (the boot prefix and
+load period, which fix the seed and controller history), and its capture supplies
+the observed seed, the controller startup state and each port's calibrated origin.
+Loading an origin re-derives every consumed sample of its own case, so a schedule or
+conversion error stops there. `origin_for(setup)` picks the pairing's first
+terminal case from the ratchet floors.
+
+Routes run on the same raw SDK transport (`BTTRAW1`, `--dtm-course-probe`, up to
+10,000 ticks) that DTM validation uses, and search works in DTM byte space, so every
+route is producible by a controller and can be written into a capturable movie
+(`Origin.movie_for`). `Origin.pad` builds a pad from the values the SDK reports and
+rejects ones no controller byte produces. Ports 2-4 hold their first gameplay
+records for the whole route.
+
+- **`RouteSession.run`**: one cold run in a fresh process; `full=False` reads only
+  how it ended. Startup is about 9 ms and a tick about 0.1 ms (2026-10, Fox, optimized
+  build), most of a run's cost when its observations are parsed.
+- **`RouteServer`**: fork snapshots ([`route_server.c`](route_server.c)). The server
+  holds a run at a completed scene-tick boundary; `step` advances it, `push` forks
+  (the child carries on, the parent waits as the snapshot), `pop` returns to the
+  snapshot, and `branch` is push, step, pop. The engine's state is process-wide
+  globals, so a forked child is an exact copy without a state audit. A native stop
+  inside a branch ends only that child and raises `RouteExecutionError`; the server
+  is back at the snapshot. Replies carry tick, outcome, targets remaining, timer,
+  RNG seed, motion state, position and velocity; per-tick observations are discarded
+  unless the server is opened with `observe=True`. Measured at Fox's tick 400:
+  about 0.8 ms per branch plus 0.12 ms per tick, against about 110 ms for a cold
+  replay of the same prefix.
+- **`search`** ranks named routes by completion, then a live horizon, then failure;
+  then targets remaining and original timer frames. Native stops are reported,
+  never scored.
+- **[`route_capture.py`](route_capture.py)** validates a route against Dolphin
+  without a human step. `submit` predicts the route natively, writes its movie,
+  stores and prepares it (a completion requests its time, a failure the failure
+  outcome, a live route a bounded interval) and queues the capture; `finish` waits,
+  imports the case and compares the native run. Records land in
+  `local/routes/<name>/`.
 
 ```sh
-E=build/<iteration>/native-gate/scene-start-probe
-A=research/target-test/local/extracted/files
-.venv/bin/python -B research/target-test/native/course_search.py --executable $E --asset-root $A --family research/target-test/native/course_search_example.json --report build/scratch/example.json
+E=build/<iteration>/native-gate
+C=research/target-test/local/phase5/fox11-18-v5-case/case.json
+.venv/bin/python -B research/target-test/native/route.py extract --case $C --output build/scratch/fox.json
+.venv/bin/python -B research/target-test/native/route.py run --case $C --route build/scratch/fox.json --build-dir $E
+.venv/bin/python -B research/target-test/native/route_capture.py submit --case $C --route build/scratch/fox.json --name fox-route-01 --build-dir $E --requester <agent>
+.venv/bin/python -B research/target-test/native/route_capture.py finish --name fox-route-01 --build-dir $E
 ```
 
-Measured whole cold requests under shared load (2026-10, Pichu retained route,
-including hashing, startup, replay, output and parsing): completion 447 about 466 ms
-optimized, failure 177 about 342 ms. These are not engine-only throughput numbers;
-the throughput experiment is in the [roadmap](../native-plan.md#route-search-runner).
+**Tick-to-poll schedule.** A tick consumes every second four-port poll group, except
+that the emulated poll clock gains a group about every 500 ticks, and that tick
+consumes the very next group. Every qualified capture places the gains at the same
+absolute movie records (7780, 11776, 15780, 19776: 7780 + 4000k, less 4 for odd k),
+whatever the course or load length (`route.consumed_offsets`). Later positions are
+extrapolated; a wrong one rejects at import as an input-alignment mismatch.
+
+[`course_replay.py`](course_replay.py) and [`course_search.py`](course_search.py)
+keep serving the retained calibrated-seed Pichu comparisons on their normalized
+course transport (447 ticks, 256 records, main stick and A/B/X/Y/R only).
 
 ## Source map
 
@@ -276,7 +315,7 @@ the throughput experiment is in the [roadmap](../native-plan.md#route-search-run
 | Assets | `prepare_*.py`, `attribute_layout.py`, `definitions.py`, `runtime_backend.py` |
 | DTM validation | `validate_case.py`, `dtm_intake.py`, `dtm_reference.py`, `dtm_native.py`, `stream_validation.py`, `divergence_diagnostics.py`, `capture_identity.py`, `check_raw_controller.py`, `validation_contracts.py`, `validation_compare.py` |
 | Worklists and ratchet | `ratchet.py`, `frontier.py`, `fighter_inventory.py`, `coverage/` |
-| Replay and search | `course_replay.py`, `course_search.py`, `course_fixtures.py`, `replay.py`, `target_search.py` |
+| Routes and search | `route.py`, `route_server.c`, `route_capture.py`; retained: `course_replay.py`, `course_search.py`, `course_fixtures.py`, `replay.py`, `target_search.py` |
 | Retained calibrated cases | `retained_*.py` (fixture loading and comparisons), `test_*.py` |
 
 ## Evidence
@@ -307,7 +346,8 @@ the throughput experiment is in the [roadmap](../native-plan.md#route-search-run
   ([recording checklist](../fighters.md#recording-checklist)).
 - Contact and inventory geometry beyond the compared fields, joint matrices and
   sanitizer leak detection are not independently qualified.
-- Restore is cold replay in a fresh process; there is no engine snapshot or
-  same-process reset, and throughput and worker scaling are unmeasured.
+- Snapshots are forked processes; there is no in-process reset or snapshot, and
+  worker scaling is unmeasured. A route's prediction is native-only until its
+  capture matches.
 - Menu, profile, OS timer and hardware polling equivalence are outside the model;
   input enters at a declared controller boundary.

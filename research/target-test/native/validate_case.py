@@ -72,6 +72,8 @@ def main():
     endpoint = parser.add_mutually_exclusive_group()
     endpoint.add_argument('--expected-time')
     endpoint.add_argument('--bounded-ticks', type=int)
+    endpoint.add_argument('--expect-failure', action='store_true',
+                          help='terminal reference ending in the failure outcome (the stock lost)')
     parser.add_argument('--max-records', type=int, default=100000)
     parser.add_argument('--max-ticks', type=int, default=10000)
     parser.add_argument('--output', type=Path, help='fresh output directory')
@@ -114,7 +116,7 @@ def main():
         from dtm_intake import prepare
         try:
             request = prepare(args.provenance, args.output, args.expected_time,
-                              args.bounded_ticks, args.max_records, args.max_ticks)
+                              args.bounded_ticks, args.max_records, args.max_ticks, args.expect_failure)
         except (ValueError, OSError, KeyError) as error:
             parser.error(str(error))
         print(json.dumps({'id': request['id'], 'status': request['status'],

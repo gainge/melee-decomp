@@ -3,7 +3,9 @@
 A recording becomes evidence in five steps: record it in Dolphin, store it with
 checked provenance, prepare a capture request, capture its Dolphin reference, and
 import a qualified case that native runs compare against. Adding recordings is how
-coverage grows, for an existing fighter or a new one. Run everything from the
+coverage grows, for an existing fighter or a new one. A recording is either played
+by a user or generated from a native route
+([generated routes](#generated-routes)); both take the same steps from storage on. Run everything from the
 repository root in WSL with the repository `.venv`; every output location must be
 new, and originals are never modified.
 
@@ -71,8 +73,10 @@ validation; the character and course are confirmed by the capture.
 Preparation writes `capture-request.json` (schema v2, with the expected setup) and a
 lossless decoded `movie.json`, and reports `pending_replay`. Definition and clock
 recipes are archived in hash-addressed files so later source edits do not invalidate
-the request. `--bounded-ticks N` replaces `--expected-time` for an explicitly bounded
-reference; `--max-ticks` defaults to 10000, the native ceiling. Prepare requests
+the request. `--expected-time` asks for a completion at that displayed time;
+`--expect-failure` asks for the failure outcome (the stock lost, no time); and
+`--bounded-ticks N` asks for an explicitly bounded reference that asserts no
+outcome. `--max-ticks` defaults to 10000, the native ceiling. Prepare requests
 under `local/phase3/`: the capture runners take `CaseName` as a directory there.
 Qualified cases are imported under `local/phase5/`.
 
@@ -121,6 +125,23 @@ stop.
 ```sh
 .venv/bin/python -B research/target-test/native/check_raw_controller.py --capture research/target-test/local/captures/<trial>/result.json --output build/<name>-controller --sanitize
 ```
+
+## Generated routes
+
+An agent validates a native route with
+[`route_capture.py`](route_capture.py) ([route API](README.md#replay-and-search-api)):
+`submit` writes the route's movie from its origin case, stores it with
+`recording.py` (the clock and boot prefix are the origin's, so storage accepts it),
+prepares the request from the native prediction and queues the
+`dtm-gameplay-v5` capture; `finish` imports the case and runs the comparison. A
+generated movie copies its origin recording through the last record before
+gameplay, then writes each tick's pad into the poll groups up to the next consumed
+one, with a neutral tail. Because the consumed records equal the route's pads, a
+capture compares the route exactly; a misplaced record rejects at import.
+
+A generated case is evidence like a recorded one. Register it with `ratchet.py add`
+when it covers something the floors do not, or as the regression for a fix it
+surfaced.
 
 ## Transport boundaries
 

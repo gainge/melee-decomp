@@ -3,9 +3,10 @@
 
 Runs a fixed family of input branches (every special on the ground and in the
 air, jab, tilts, smashes with charge, aerials, dash attack, grab, shield,
-dodges, movement and falls) from a cold course start, and reports how each
-ends: the 447-tick horizon, an original completion or failure, or a native
-error (an explicit trap, a native_fail guard or a crash). A branch whose path
+dodges, movement and falls) from the fighter's qualified start state (its
+recording's seed and controller history, through the route transport), and
+reports how each ends: the 447-tick horizon, an original completion or
+failure, or a native error (an explicit trap, a native_fail guard or a crash). A branch whose path
 the scope excludes must stop at its explicit trap (EXPECTED_TRAPS). This is
 coverage of native support only; it compares nothing against Dolphin.
 
@@ -34,17 +35,19 @@ from time import perf_counter
 
 ROOT = Path(__file__).resolve().parents[4]
 sys.path.insert(0, str(ROOT / 'research/target-test/native'))
-from course_replay import CourseExecutionError, CourseSession, ControllerRecord as R  # noqa: E402
+from course_replay import ControllerRecord as R  # noqa: E402
+from route import RouteExecutionError, RouteSession, origin_for, route_from_records  # noqa: E402
 from definitions import FIGHTERS, setup_for  # noqa: E402
 
-A, B, X, Y, SHIELD = 0x100, 0x200, 0x400, 0x800, 0x20
+A, B, X, Y, Z, SHIELD = 0x100, 0x200, 0x400, 0x800, 0x10, 0x20
 # Inputs before about tick 100 fall in the course's start-up phase.
 START = 120
+HORIZON = 447
 
 
 def ax(x=0., y=0.):
-    # The course controller accepts the main stick only; C-stick and analog
-    # triggers stay neutral (smashes are stick + A, shield is digital R).
+    # Branches use the main stick only: smashes are stick + A, shield is
+    # digital R.
     return (x, y, 0., 0., 0., 0.)
 
 
@@ -114,7 +117,7 @@ FIGHTER_BRANCHES = {
         'turnip_throw_up': PULL + press(F + 40, A, ax(0, 1.)),
         'turnip_smash_throw': PULL + [R(F + 40, A, 0, ax(1.)), R(F + 42, 0)],
         'turnip_air_throw': PULL + jump_then(F + 40, press(F + 48, A, ax(-1.))),
-        # The course controller has no Z, so there is no drop branch.
+        'turnip_drop': PULL + press(F + 40, Z),
         'turnip_throw_down': PULL + press(F + 40, A, ax(0, -0.5)),
         'turnip_hold_jump_land': PULL + jump_then(F + 40, [R(F + 100, 0)]),
         # SquatWait repeats its item-holding submotion through the idle selector.
@@ -467,23 +470,23 @@ def error_excerpt(stderr):
 
 
 def run_group(fighter, build_dir, asset_root, seed, named):
-    """Each branch replays from a cold course start, in one session per job.
-    A branch given as (records, seed) runs from that initial seed."""
+    """Each branch replays from the fighter's qualified start state (its
+    recording's seed and controller history), in one session per job. A branch
+    given as (records, seed) runs from that initial seed instead."""
     results = {}
-    options = {} if seed is None else {'seed': seed}
-    with CourseSession(build_dir / 'scene-start-probe', asset_root, setup=setup_for(fighter), **options) as session:
+    origin = origin_for(setup_for(fighter))
+    with RouteSession(build_dir / 'scene-start-probe', asset_root, origin, seed) as session:
         for name, records in named:
-            records = (R(1, 0),) + tuple(sorted({r.tick: r for r in records if r.tick > 1}.values(),
-                                                key=lambda r: r.tick))
+            records = tuple(sorted({r.tick: r for r in records if r.tick > 1}.values(), key=lambda r: r.tick))
             try:
-                summary = session.summarize(447, records)
-                results[name] = dict(status=summary.stop_reason, ticks=summary.actual_ticks,
+                summary = session.run(route_from_records(origin, records, HORIZON), full=False)
+                results[name] = dict(status=summary.stop_reason, ticks=summary.ticks,
                                      targets=summary.remaining_targets,
                                      actions=sorted({int(a) for a in re.findall(rb'"action":(\d+)', summary.stdout)}),
                                      items=item_kinds(summary.stdout))
                 if summary.console:
                     results[name]['console'] = [line.decode(errors='replace') for line in summary.console]
-            except CourseExecutionError as error:
+            except RouteExecutionError as error:
                 trap = EXPECTED_TRAPS.get(fighter, {}).get(name)
                 expected = trap and f'unsupported scene service: {trap}'.encode() in error.stderr
                 results[name] = dict(status='expected_trap' if expected else 'native_error',

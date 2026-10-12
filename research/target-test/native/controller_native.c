@@ -46,6 +46,11 @@ void native_controller_prepare(const char* path,unsigned ticks){
         }
     }
 }
+void native_raw_server_prepare(FILE*,unsigned);
+void native_controller_prepare_server(const char* path,unsigned capacity){
+    FILE* f=fopen(path,"rb");if(!f)native_fail("controller timeline open failed");
+    raw_mode=true;native_raw_server_prepare(f,capacity);fclose(f);
+}
 void native_controller_step(unsigned tick){
     if(raw_mode){native_raw_step(tick);cursor=tick;return;}
     if(tick!=current_tick+1)native_fail("nonsequential controller timeline step");current_tick=tick;

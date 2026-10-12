@@ -33,11 +33,16 @@ static void emit_status(HSD_PadStatus* status) {
         printf("%02x%02x0000",status[p].cross_dir,(unsigned char)status[p].err);
     }
 }
-void native_raw_prepare(FILE* stream,unsigned requested) {
+/* Header and startup controller state. The run's tick bound (the header's
+ * rows, or a route server's capacity, whose header carries none) is set
+ * before the repeat-history check reads it. */
+static void prepare_startup(FILE* stream,unsigned requested,unsigned server_ticks) {
     input=stream;
     unsigned char header[12],lib[52];read_exact(header,12);
     if(memcmp(header,"BTTRAW1\0",8))fail("invalid raw transport magic");
-    count=be32(header+8);if(!count||count>1000000||requested>count)fail("invalid raw tick limit");
+    count=be32(header+8);
+    if(server_ticks){if(count)fail("route server transport carries startup state only");count=server_ticks;}
+    else if(!count||count>1000000||requested>count)fail("invalid raw tick limit");
     read_exact(lib,52);memset(&HSD_PadLibData,0,sizeof(HSD_PadLibData));
     PadLibData* p=&HSD_PadLibData;
     p->repeat_start=(int)be32(lib+12);p->repeat_interval=(int)be32(lib+16);
@@ -52,10 +57,23 @@ void native_raw_prepare(FILE* stream,unsigned requested) {
     for(unsigned i=0;i<4;i++)load_status(&HSD_PadCopyStatus[i]);
     for(unsigned i=0;i<4;i++)load_status(&HSD_PadGameStatus[i]);
     memset(&slot,0,sizeof(slot));p->queue=&slot;p->qnum=1;
+    current=0;
+}
+void native_raw_prepare(FILE* stream,unsigned requested) {
+    prepare_startup(stream,requested,0);
     records=malloc((size_t)count*48);if(!records)fail("raw transport allocation failed");
     read_exact(records,(size_t)count*48);
     if(fgetc(input)!=EOF)fail("trailing raw transport bytes");
-    current=0;
+}
+/* Route server: startup state only; each step command supplies its rows. */
+void native_raw_server_prepare(FILE* stream,unsigned capacity) {
+    prepare_startup(stream,0,capacity);
+    if(fgetc(input)!=EOF)fail("trailing raw transport bytes");
+    records=calloc(count,48);if(!records)fail("raw transport allocation failed");
+}
+void native_raw_server_row(unsigned tick,const unsigned char* row) {
+    if(!records||tick!=current+1||tick>count)fail("invalid route server row");
+    memcpy(records+(size_t)(tick-1)*48,row,48);
 }
 unsigned native_raw_count(void) { return count; }
 void native_raw_step(unsigned tick) {

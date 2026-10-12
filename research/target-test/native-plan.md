@@ -248,15 +248,25 @@ Foundation in place:
 - **Host layout as data:** header overrides and big-endian bit-field reversals
   (`build_host_headers.py`), checked against the original layouts. Motion-table
   constants reach attack flags and move IDs through reversed bit-field views; other
-  such unions are unaudited (roadmap item 2).
+  such unions are unaudited ([coverage as needed](#background-coverage-as-needed)).
 - **Original numerics:** verified fused multiply-add contraction, MSL square roots,
   Melee trig and `fmodf`/`powf`/`expf`; `PSMTXQuat` and `PSVECNormalize` are
   bit-checked against Dolphin. Remaining differences are pinned per function in
   [`numeric-allowlist.json`](native/coverage/numeric-allowlist.json), which only
   shrinks.
+- **Routes** ([route API](native/README.md#replay-and-search-api)): per-tick DTM
+  controller records from a qualified case's start state, run on the raw SDK
+  transport DTM validation uses, up to 10,000 ticks. Every recorded route
+  reproduces its case's completion time natively. Fork snapshots
+  (`RouteServer`) branch from any tick boundary; for all 27 origins, branches
+  resumed at five points on recorded and altered routes print byte-identical
+  observations to uninterrupted runs. `route_capture.py` writes a route as a
+  four-port DTM and runs the capture, import and comparison loop unattended; a
+  regenerated Fox recording and a new Fox route (30 idle ticks inserted, dying at
+  tick 754 as predicted) both match Dolphin through their terminal tick.
 - **Native moveset smoke** (`.claude/skills/fighter-eager-port/scripts/smoke.py`):
-  drives every special, attack, aerial, shield option and fall from a cold course
-  start. It runs without a reference, so it surfaces unsupported paths and host
+  drives every special, attack, aerial, shield option and fall from each fighter's
+  qualified start state on the route transport. It runs without a reference, so it surfaces unsupported paths and host
   faults in moves no recording reaches; it is not parity evidence.
 - **Worklists:** ratchet floors, the frontier worklist, module scope and state
   reachability dispositions. Retained calibrated-seed comparisons run on the shared
@@ -270,43 +280,30 @@ preserve the bounded acceptance evidence of the foundation work.
 
 ### Route-search runner
 
-1. **One transport.** Move `course_replay.py`/`course_search.py` onto the DTM
-   path's raw SDK transport: raw stick, trigger and button bytes (everything but
-   the d-pad), no 447-tick or 256-record bound. Search works in the same input
-   domain a DTM can carry, so every route is writable. The moveset smoke runs on it
-   as a cross-fighter regression.
-2. **Generated DTMs.** A writer turns a native route into a four-port DTM on the
-   qualified boot prefix, with the expected outcome and time from the native run.
-   The tick-to-record mapping (8 records per tick, with 4-record steps at fixed
-   movie positions) is fitted from a capture of the same pairing; a wrong fit
-   rejects as an input-alignment mismatch at import, never silently. The loop
-   (route, DTM, queued capture, import, compare, register, ratchet) runs without a
-   human step.
-3. **Fork snapshots and step API.** A fork server snapshots at a completed
-   scene-tick boundary: the child inherits identical memory, pointers and object
-   order, so no global-state audit is needed and one simulation per process holds.
-   Accept when resuming at ticks 30, 60 and 120, and after article creation and
-   target destruction, equals the uninterrupted run. The step API (initialize, step
-   one raw packet, observe, snapshot, restore, destroy) wraps it; snapshots name
-   their build and asset set.
-4. **Throughput measurement.** Same corpus and start states for Dolphin and native;
+Routes, the raw transport, generated DTMs and fork snapshots are in place
+([current state](#current-state)).
+
+1. **Throughput measurement.** Same corpus and start states for Dolphin and native;
    branch lengths of 1, 8, 60 and 600 ticks; 1, 2, 4 and all physical-core workers;
    median and p95 wall time, ticks/s, branches/s, restore, startup and resident
    memory; warm-up plus at least 30 timed batches; correctness runs separate from
-   timed runs. If fork restore dominates, an in-process reset and snapshot (covering
-   scheduler and object lists, controller pipeline, fighter, stage, items, RNG and
-   allocators) is the follow-up.
-5. **Mismatch pairings.** Any registered fighter on any of the 25 normal courses.
+   timed runs. The route server still formats every tick's observations before
+   discarding them; a mode that skips them is the first lever, and snapshot replies
+   should name their build and package set. If fork restore dominates, an in-process
+   reset and snapshot (covering scheduler and object lists, controller pipeline,
+   fighter, stage, items, RNG and allocators) is the follow-up.
+2. **Mismatch pairings.** Any registered fighter on any of the 25 normal courses.
    Capture adds the Force Stage code (`041B659C 386000XX`, external stage ID, which
    replaces `gm_801647F8`'s result in `gm_801B6428`) to the clock-selected boot; the
    native takes the pairing as a setup (`definitions.resolve_setup`, internal stage
    via `stage_id_map`). The extra code shifts boot timing, so each pairing's seed
    and first gameplay record come from one neutral calibration capture, taken when
    the pairing is first used.
-6. **Search.** `course_search.py` over snapshots and isolated worker processes.
+3. **Search.** A search driver over `RouteServer` snapshots (`route.search` ranks
+   named routes today) and isolated worker processes, each holding its own server.
    Share immutable assets only after a write audit (Young Link's initialization
    writes through archive-backed attributes).
-7. **RNG outcomes.** One canonical clock per pairing. Where a route wants an
+4. **RNG outcomes.** One canonical clock per pairing. Where a route wants an
    outcome its RNG does not give (a Luigi misfire), either a registered gecko code
    forces it in capture with a matching native override, or a viability search
    finds inputs, delays or a clock that reach it. A native override without a
