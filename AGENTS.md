@@ -70,6 +70,23 @@ flippers admitted on 2026-10-10; Peach's article lifecycle and pulled items admi
 2026-10-10; Zelda/Sheik transformation excluded on 2026-10-11 (see
 [Scope](research/target-test/native-plan.md#scope)).
 
+Validation is as-needed. Every registered fighter matches its recording through
+completion; further evidence comes from routes the harness produces. Agents may run
+the full loop unattended: generate a DTM from a native route, capture it through the
+queue, import it, fix the divergences it surfaces, register the case and raise its
+floor. A native route is a prediction until its capture matches. Comprehensive
+moveset recording does not block runner or search work.
+
+Mismatch pairings are in scope: any registered fighter on any of the 25 normal
+courses, captured with the Force Stage gecko code on top of the normal
+clock-selected boot. `GrTSk.dat` stays out of scope. The wireframe fighters (via the
+force-character code) follow once ported. Each pairing uses one canonical clock. An
+RNG outcome a route needs may be forced by a registered gecko code in capture with a
+matching native override, or reached by searching inputs, delays or clock; a native
+override with no capture-side equivalent is search guidance, never evidence.
+
+Requested by the user on 2026-10-12.
+
 ## Dolphin capture execution
 
 For future authorized Dolphin captures, use the stable launcher described in

@@ -17,8 +17,8 @@ porting flow and long-term runner. Recover these from commit
 
 | Retired | Content now in |
 |---|---|
-| `portability.md` (host experiments, dependency boundary, architecture decisions, throughput experiment) | [Plan: dependency boundary](native-plan.md#dependency-boundary) and [long-term roadmap](native-plan.md#long-term-standalone-runner-for-route-search); host probe results remain in `experiments/host-probes-*` |
-| `state-and-oracle.md` (snapshot state inventory, trace interchange, test matrix) | [Long-term roadmap](native-plan.md#long-term-standalone-runner-for-route-search) and the implemented [contracts](native/validation.md) |
+| `portability.md` (host experiments, dependency boundary, architecture decisions, throughput experiment) | [Plan: dependency boundary](native-plan.md#dependency-boundary) and [runner roadmap](native-plan.md#route-search-runner); host probe results remain in `experiments/host-probes-*` |
+| `state-and-oracle.md` (snapshot state inventory, trace interchange, test matrix) | [Runner roadmap](native-plan.md#route-search-runner) and the implemented [contracts](native/validation.md) |
 | `asset-semantics.md` (Captain Falcon attribute and motion-container probe) | Superseded by the native loaders and cast-wide gate checks; the result stays in `manifests/fighter-data-probe.json` |
 | `stable-dolphin-runtime.md` | [Launcher: pinned runtime](dolphin-launcher.md#pinned-runtime) |
 | `recording-workflow.md` | [Recordings and capture](native/dtm-validation.md) |
@@ -70,3 +70,16 @@ through tick 110; [phase2-checkpoint.json](native/phase2-checkpoint.json) keeps 
 evidence, but slot staging was fragile), a synthesized single-port basis DTM, and
 four-port to one-port conversion. Their scripts and runners were never committed;
 only the checkpoint remains.
+
+## Per-fighter port narratives
+
+While the cast was being registered, the plan's roadmap and the porting playbook
+carried a paragraph per fighter: what its port compiled, which shared assumptions
+its data or course broke, and how each was fixed. With every fighter registered,
+the generic lessons live in the playbook's
+[recurring causes](native/fighter-extension.md#recurring-causes) and the
+fighter-eager-port skill's hazard reference, and the unrecorded movesets in the
+[recording checklist](fighters.md#recording-checklist). Recover the narratives from
+commit **`6e7c4d77c998c5ae075fa40a58ce849b9d02a3ea`** (`native-plan.md` roadmap item 3 and
+`native/fighter-extension.md` section 3); per-fighter detail also stays in each
+fighter's commit and in `native/coverage/<fighter>.json`.

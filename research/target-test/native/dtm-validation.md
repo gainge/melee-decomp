@@ -18,11 +18,10 @@ A recording is a full four-port cold-boot DTM that extends
   load.
 - [`experiments/random-css-boot-profiles-qualified-v1.json`](../experiments/random-css-boot-profiles-qualified-v1.json)
   maps each of the 25 random-selectable characters to the DTM clock that makes random
-  selection resolve to it. Mario and Pichu are observed in the profile file, and
-  Pikachu, Dr. Mario and Falco by their `pikachu18-67-reference-01`,
-  `dr-mario20-23-reference-01` and `falco14-40-reference-01` captures; the others
-  are predictions until a replay
-  observes them. Sheik is Zelda's form, not a separate selection: holding A
+  selection resolve to it. The file marks Mario and Pichu as observed and the rest
+  as predicted; every capture verifies the observed fighter and course against its
+  request, so each registered fighter's qualified reference also confirms its clock.
+  Sheik is Zelda's form, not a separate selection: holding A
   through stage load swaps a human Zelda to Sheik after the stage is chosen
   (`fn_8016D8AC`), so a Sheik run is on Zelda's course. Record Sheik from
   `local/css-dtm/sheik_boot.dtm`, which is `marth_boot.dtm` with the selection

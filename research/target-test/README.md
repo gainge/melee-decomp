@@ -6,8 +6,9 @@ bit for bit from controller input.
 
 - **Long term:** a standalone runner for high-throughput route emulation and input
   search.
-- **Medium term (current focus):** eagerly port fighter logic across the cast,
-  verified by an iterative cross-check against DTM recordings.
+- **Current focus:** the route-search runner, validated as needed: agents capture
+  DTMs generated from native routes and fix the divergences they surface. Every
+  registered fighter matches its recording through course completion.
 - **MVP scope:** unpaused human fighter gameplay and game physics. Pause, CPU AI,
   general items, rumble, the HUD and presentation-only output are excluded, except
   where they affect gameplay state, timing or shared RNG.
@@ -28,7 +29,7 @@ state and roadmap. Current per-recording parity is in
 | [Validation contracts](native/validation.md) | Versioned origin/input/case/trace/result schemas and retained calibrated cases |
 | [Dolphin launcher](dolphin-launcher.md) | Running registered capture runners on the pinned Dolphin |
 | [Frame contract](frame-contract.md) | Scene tick order, callbacks, input layers, completion timing and measured facts |
-| [Fighters](fighters.md) | Cast-wide mechanisms, Target Test specifics and RNG hazards |
+| [Fighters](fighters.md) | Cast-wide mechanisms, Target Test specifics, RNG hazards and the per-fighter recording checklist |
 | [Courses](courses.md) | The 25 normal courses, their archives and stage dynamics |
 | [Baseline](baseline.md) | Game, source and tool identities; build and asset extraction |
 | [Reference captures](reference/README.md) | Pinned calibrated-seed Dolphin captures and their decoders |

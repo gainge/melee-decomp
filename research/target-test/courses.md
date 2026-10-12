@@ -1,9 +1,9 @@
 # Course reference
 
 The 25 normal Break the Targets courses: identities, archives, the shared stage
-machinery and the course-specific dynamics a runner must reproduce. Only the Pichu
-and Mario courses are registered in the simulator today; the rest are long-term
-[roadmap](native-plan.md#long-term-standalone-runner-for-route-search) work. Source
+machinery and the course-specific dynamics a runner must reproduce. All 25 normal
+courses are registered in the simulator, each with its own fighter (Sheik on
+Zelda's), and each matches its fighter's recording through completion. Source
 revision for the line anchors: `800752fd81d8d6765fc2dc48584e3ded7f353289`. Completion
 and failure timing are in the [frame contract](frame-contract.md#target-hit-completion-and-result-timing).
 
@@ -13,7 +13,7 @@ There are **26 source-mapped character/course combinations, of which 25 are norm
 
 The executable source table contains trailing data `{ 0x48, 0x00 }, { 0 }` while the search tests `0x148`. That mismatch is an invalid-character investigation item; valid playable IDs find earlier entries. The inventory explicitly covers the 26 valid IDs and does not interpret the trailing duplicate as a 27th course or promise safe invalid-input behavior.
 
-**Ice Climbers Target Test starts solo Popo:** [`gm_801B6428`](../../src/melee/gm/gmmultiman.c#L271) substitutes selected `CKind_PopoNana` (`0x0E`) with `ChKind_Popo` (`0x20`); stage lookup maps it back to `0x0E`. A Nana-dependent simulator pilot is therefore not representative of normal Target Test setup. Zelda and Sheik have separate source entries, but only Zelda has a CSS icon. Holding A during initialization swaps Zelda to Sheik after stage selection, preserving Zelda’s course. Mid-run transformation behavior belongs to the fighter/rules investigation.
+**Ice Climbers Target Test starts solo Popo:** [`gm_801B6428`](../../src/melee/gm/gmmultiman.c#L271) substitutes selected `CKind_PopoNana` (`0x0E`) with `ChKind_Popo` (`0x20`); stage lookup maps it back to `0x0E`. A Nana-dependent simulator pilot is therefore not representative of normal Target Test setup. Zelda and Sheik have separate source entries, but only Zelda has a CSS icon. Holding A during initialization swaps Zelda to Sheik after stage selection, preserving Zelda’s course. Mid-run transformation is out of scope ([scope](native-plan.md#scope)).
 
 **Normal-course reachability evidence:** [`icons`](../../src/melee/mn/mncharsel.c#L161) contains 25 initialized character icons and Zelda at line 228, with no Sheik icon. Normal selection copies `icons[].char_kind` at line 2655; random selection uses `HSD_Randi(0x19)` at line 2032. [`gm_801B0730`](../../src/melee/gm/gm_1B03.c#L157) copies the selected character unchanged. [`gm_801B6428`](../../src/melee/gm/gmmultiman.c#L312) chooses the stage first; later [`fn_8016D8AC`](../../src/melee/gm/gmvs.c#L1598) swaps the player’s Zelda/Sheik kind when A is held, without updating the stage. A standard search corpus therefore needs 25 courses with Zelda/Sheik initial-form variants on Zelda’s course; keep `GrTSk.dat` separately as a nonstandard mapped case.
 
@@ -55,7 +55,7 @@ The executable source table contains trailing data `{ 0x48, 0x00 }, { 0 }` while
 - [`Ground_801C34AC`](../../src/melee/gr/ground.c#L1901) maps archive joint traversal indices to semantic joint slots in `stage_info.x280`. The mapping pairs and tree traversal semantics are essential; raw vertex extraction alone is insufficient.
 - [`Ground_801C4210`](../../src/melee/gr/ground.c#L2443) scans semantic joint slots **199 through 219 inclusive**, spawns `It_Kind_Mato` at present joints, and stores both the successfully spawned count (`x6D2`) and remaining count (`x6D4`). Do not hardcode ten targets from general game knowledge: verify actual assets and successful allocation.
 - [`it_8027B5B0`](../../src/melee/it/itzako.c#L53) initializes target position from the joint and stores its reference. [`itMato_UnkMotion0_Phys`](../../src/melee/it/kinds/itmato.c#L45) recomputes target position from that joint every physics callback. Animated targets need their upstream joint transform evaluation.
-- [`Ground_801C42AC`](../../src/melee/gr/ground.c#L2466) scans slots `0xFC..0x103`, creating item kind `0x14` (`It_Kind_Flipper`) wherever a joint exists. This is a *shared capability*, not evidence that all 26 courses contain flippers. Asset inspection finds declared flipper slots in Luigi's (3), Bowser's (1), Marth's (4), Roy's (4) and Young Link's (3) courses. Runtime creation, spinning and fighter knockback are matched against Luigi's DTM reference (`definitions.COMMON_ITEMS`).
+- [`Ground_801C42AC`](../../src/melee/gr/ground.c#L2466) scans slots `0xFC..0x103`, creating item kind `0x14` (`It_Kind_Flipper`) wherever a joint exists. This is a *shared capability*, not evidence that all 26 courses contain flippers. Asset inspection finds declared flipper slots in Luigi's (3), Bowser's (1), Marth's (4), Roy's (4) and Young Link's (3) courses. Runtime creation, spinning and fighter knockback are matched against Luigi's DTM reference, and every flipper course matches its recording (`definitions.COMMON_ITEMS`).
 - [`Ground_801C2FE0`](../../src/melee/gr/ground.c#L1676) refreshes collision joints using both source stage mappings and archive mappings. Every course contains this shared collision refresh pattern. Actual moving geometry requires animation evaluation even in short/simple stage modules.
 
 ### Source-confirmed exceptions
@@ -82,13 +82,13 @@ Reproduce with:
 
 **Result: 26/26 decoded successfully.** Checks include DAT table bounds; vertex/line/joint array bounds; finite vertex/joint-bound values; valid line vertex/adjacency indices; valid collision-joint line and vertex ranges; semantic mapping pair bounds; and map-object descriptor bounds. Malformed-input probes also rejected a truncated header, out-of-body collision pointer, NaN vertex, and invalid line endpoint. This establishes internal consistency under the source layouts, not correct runtime reconstruction.
 
-- **25 archives declare ten target semantic slots; `GrTSk.dat` declares three.** Sheik's file has only two collision vertices, one line, and one collision joint. The source reachability trace above resolves this apparent anomaly: `GrTSk.dat` is a forced/nonstandard mapping, while ordinary Sheik initialization preserves Zelda’s selected course. Thus all 25 normal course archives declare ten targets; successful live spawning remains unverified.
+- **25 archives declare ten target semantic slots; `GrTSk.dat` declares three.** Sheik's file has only two collision vertices, one line, and one collision joint. The source reachability trace above resolves this apparent anomaly: `GrTSk.dat` is a forced/nonstandard mapping, while ordinary Sheik initialization preserves Zelda’s selected course. Thus all 25 normal course archives declare ten targets, and every course's recording matches live target counts through completion.
 - All 26 contain `map_head` and `coll_data`; complete public-symbol lists are in the manifest. Presence of a `yakumono_param` symbol does not itself mean source uses custom collision dynamics.
-- Declared flipper slots occur in Bowser (1), Luigi (3), Marth (4), Young Link (3), and Roy (4). Other archives have none in the scanned slot range. These are archive mapping counts, not observed successful item creation.
+- Declared flipper slots occur in Bowser (1), Luigi (3), Marth (4), Young Link (3), and Roy (4). Other archives have none in the scanned slot range. These are archive mapping counts; flipper creation is compared on each course's recording.
 - Map objects 1 and 2 have non-null joint-animation tables in 24 archives. Zelda and Sheik have a table on object 1 only. Non-null tables do not establish which targets/platforms move, or whether a track changes a gameplay-relevant transform.
 - Ice Climbers has 257 collision vertices, 235 lines, and 63 collision joints, the largest counts in this set. Jigglypuff has 101/92/15 and custom position-gated collision. Mr. Game & Watch has 15/10/4, Dr. Mario 40/35/6, and Ganondorf 34/27/10. Count alone is not a cost estimate: Ganondorf has custom collision descriptors, while character/projectile dependencies differ.
 
-The `courses.json` fields remain explicitly source-only unknowns; combine them with `course-assets.json` for decoded observations. Target semantic IDs are identifiers, not target coordinates or a guarantee that all referenced joints resolve. Remaining asset work is tree traversal validation, joint/animation evaluation, per-line flags/material interpretation, archive parameter layouts, and runtime comparison of the resulting geometry and events.
+The `courses.json` fields remain explicitly source-only unknowns; combine them with `course-assets.json` for decoded observations. Target semantic IDs are identifiers, not target coordinates or a guarantee that all referenced joints resolve. Runtime geometry and events are qualified by the native simulator's course comparisons, not by this static inspection.
 
 `scripts/inventory_courses.py --check` regenerates the source interpretation in memory
 and compares it with [`manifests/courses.json`](manifests/courses.json); regenerate

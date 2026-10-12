@@ -109,7 +109,7 @@ import commands. Run `enqueue` to hand the capture to the
 `plan` and then `capture` serially through the stable launcher yourself. Do not interrupt or overlap another Dolphin session. Import only after
 the capture has finished. Native source changes never require a baseline recapture.
 
-The diagnostic profile currently selects three common fighter scheduler callbacks:
+The `fighter` profile selects three common fighter scheduler callbacks:
 `Fighter_procAnim`, `Fighter_procCollPos`, and `Fighter_procCollResolve`. Families
 can be selected independently:
 
@@ -233,7 +233,7 @@ snapshot or throughput claim follows from these measurements.
 
 ## Iteration cost
 
-Measured 2026-10-06 on a 16-core machine, current tree, warm caches unless noted.
+Measured 2026-10-06 on a 16-core machine, warm caches unless noted.
 The native simulation itself is a small part: a full 842-tick reference executes
 in 0.15 s and compares in 0.04 s.
 
@@ -247,7 +247,3 @@ in 0.15 s and compares in 0.04 s.
 On 2026-10-11, with 22 ratchet cases run in parallel, a full gate on ext4 took
 68 s (builds about 25 s, tests 40 s) and `gate.py --quick --only fighter_structure
 article_survey numeric_audit` 39 s.
-
-Before the content-keyed caches (2026-10-05) a build took 5 to 5.5 minutes on
-either filesystem, almost all of it libclang contraction passes serializing in a
-thread pool, and a full gate 9 minutes on `/mnt/c`.

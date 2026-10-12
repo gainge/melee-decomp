@@ -49,8 +49,8 @@ by content so a fresh out-root per iteration costs nothing it has already paid f
   input, depfile headers included, still has the same digest. Generated inputs
   are identified by their location-independent text. Object code is identical
   across build directories; only debug line-table strings name the directory.
-- **Asset packages and decoded references** (`assets/`, `references/`), as before.
-  A reference's identity covers the decoder's import closure
+- **Asset packages and decoded references** (`assets/`, `references/`), keyed by
+  converter options and input identities. A reference's identity covers the decoder's import closure
   (`dtm_native.module_closure`), not every script in the tree.
 
 Ledger keys are repository-relative for files inside the checkout, so build
@@ -88,10 +88,13 @@ The gate covers:
   fixtures, all through the shared course path against pinned
   [Dolphin captures](../reference/README.md), plus deliberate corrupted-asset
   rejection.
-- **Cast-wide offline checks** (`command_decode`, `attribute_layout`): every fighter
-  archive's action scripts decode and its typed attribute floats are finite.
-- **Numerics** (`numeric_audit`): every compiled original function's fused
-  multiply-adds, square roots and math calls against the original objects.
+- **Cast-wide offline checks** (`command_decode`, `attribute_layout`,
+  `article_survey`, `host_headers`): every fighter archive's action scripts decode,
+  its typed attribute floats are finite, registered fighters' articles convert, and
+  host header overrides decode as on the GameCube.
+- **Numerics** (`numeric_audit`, `ground_numeric`, `quat_numeric`): every compiled
+  original function's fused multiply-adds, square roots and math calls against the
+  original objects, plus bit oracles for the emulated SDK routines.
 - **Replay/search** (`course_replay`, `course_search`, `replay`, `target_search`):
   determinism (A/B/A) and branch scoring.
 
@@ -134,9 +137,9 @@ command interpreter (`ftaction.c`, `lbcommand.c`), map collision (`mplib.c`,
 `mpcoll.c`), fighter collision, common and ground code (`ftcoll.c`, `ftcommon.c`,
 `ft_081B.c`), the common fighter engine units and every common action unit in
 Pichu's motion table, the player, vector, collision-library and crowd units, the
-joint helpers (`lb_00B0.c`) and item accessors (`it_26B1.c`), the Pikachu/Pichu and
-Mario specials and the Melee/MSL math units. Each
-compiles from its original text with only registered single-match patches (64-bit
+joint helpers (`lb_00B0.c`) and item accessors (`it_26B1.c`) and the Melee/MSL math
+units, plus each registered fighter's own, family and article units named in
+`definitions.FIGHTER_RUNTIME`. Each compiles from its original text with only registered single-match patches (64-bit
 pointer sites, guest-word layouts, output-only omissions, narrowed display or audio
 couplings, explicit fused multiply-adds, diagnostics) or a registered whole-text
 transform that asserts its own targets, with pointer/integer casts as errors.
@@ -257,7 +260,7 @@ A=research/target-test/local/extracted/files
 Measured whole cold requests under shared load (2026-10, Pichu retained route,
 including hashing, startup, replay, output and parsing): completion 447 about 466 ms
 optimized, failure 177 about 342 ms. These are not engine-only throughput numbers;
-the throughput experiment is in the [roadmap](../native-plan.md#long-term-standalone-runner-for-route-search).
+the throughput experiment is in the [roadmap](../native-plan.md#route-search-runner).
 
 ## Source map
 
@@ -298,9 +301,10 @@ the throughput experiment is in the [roadmap](../native-plan.md#long-term-standa
 
 ## Known limits
 
-- Support is exactly what the floors and retained comparisons cover: two Pichu
-  recordings and one Mario recording, all through course completion, on their own
-  courses.
+- Support is exactly what the floors and retained comparisons cover: one full-clear
+  recording per registered fighter (two for Pichu), each through course completion
+  on its own course. Moves those recordings do not reach have no Dolphin evidence
+  ([recording checklist](../fighters.md#recording-checklist)).
 - Contact and inventory geometry beyond the compared fields, joint matrices and
   sanitizer leak detection are not independently qualified.
 - Restore is cold replay in a fresh process; there is no engine snapshot or

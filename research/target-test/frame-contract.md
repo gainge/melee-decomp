@@ -5,7 +5,7 @@ and how completion and failure are timed, from source inspection plus measured D
 facts. The runner must reproduce this ordering; the [native plan](native-plan.md#scope)
 governs what is in scope (pause, CPU AI and presentation below create no requirement).
 
-Source baseline: `800752fd81d8d6765fc2dc48584e3ded7f353289`. All `path:line` references below refer to this commit. The sections above this line are static source inspection; runtime measurements are under [Measured reference facts](#measured-reference-facts). **Observed** means directly present in source, **inferred** means a consequence needing runtime confirmation, and **unresolved** means the dependency or timing boundary remains open.
+Source baseline: `800752fd81d8d6765fc2dc48584e3ded7f353289`. All `path:line` references below refer to this commit. Sections before the measurements are static source inspection; runtime measurements are under [Measured reference facts](#measured-reference-facts). **Observed** means directly present in source, **inferred** means a consequence needing runtime confirmation, and **unresolved** means the dependency or timing boundary remains open.
 
 ## Initialization and the first controllable frame
 
