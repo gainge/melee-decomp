@@ -44,6 +44,9 @@ def _special_types(text):
     for match in re.finditer(r'x4_specialAttributes', text):
         start = max(text.rfind(c, 0, match.start()) for c in ';{}') + 1
         statement = re.sub(r'\\\n|\s+', ' ', text[start:match.start()])
+        if _pointer_view(text, match, statement):
+            types.append('void**')
+            continue
         found = (re.search(r'\(\s*(\w+)\s*\*\s*\)\s*[\w>().\-]*->$', statement.rstrip()) or
                  re.search(r'(\w+)\s*\*\s*\w+\s*=\s*[\w>().\-]*->$', statement.rstrip()))
         if not found and re.fullmatch(r'\s*return\s+[\w>().\-]*->', statement):
@@ -56,6 +59,63 @@ def _special_types(text):
         else:
             types.append(found[1])
     return [None if t in ('void', 's32', 'u8') else 'f32' if t == 'float' else t for t in types]
+
+
+def _pointer_view(text, match, statement):
+    """The variable a `void**` view of the special attributes is held in, or
+    None: a declaration (`void** attr = ip->...->x4_specialAttributes`) or an
+    assignment to a variable declared `void**` earlier (itgamewatchrescue.c)."""
+    statement = statement.rstrip()
+    declared = re.search(r'\bvoid\s*\*\s*\*\s*(\w+)\s*=\s*[\w>().\-]*->$', statement)
+    if declared:
+        return declared[1]
+    assigned = re.search(r'(\w+)\s*=\s*[\w>().\-]*->$', statement)
+    if assigned and re.findall(rf'\b(\w+)\s*\*\s*\*\s*{assigned[1]}\s*[;,=)]', text[:match.start()])[-1:] == ['void']:
+        return assigned[1]
+    return None
+
+
+def _inline_reads(name, position, root):
+    """Constant subscripts an item inline (it/inlines.h, it/kinds/inlines.h)
+    reads from its pointer-array parameter `position`, or None where it uses
+    the parameter otherwise."""
+    for header in ('src/melee/it/inlines.h', 'src/melee/it/kinds/inlines.h'):
+        text = (root / header).read_text()
+        found = re.search(rf'\b{name}\s*\(([^)]*)\)\s*\{{', text)
+        if not found:
+            continue
+        params = [p.strip() for p in found[1].split(',')]
+        param = re.search(r'(\w+)$', params[position])[1]
+        body = text[found.end():text.index('\n}', found.end())]
+        uses = re.findall(rf'\b{param}\b(\s*\[\s*(\d+)\s*\])?', body)
+        if not uses or any(not index for _, index in uses):
+            return None
+        return [int(index) for _, index in uses]
+    return None
+
+
+def _pointer_words(text, root):
+    """Pointer count of special attributes read as a `void**` array: one more
+    than the largest constant index read (`*v`, `v[N]`, or an item inline's
+    reads of a parameter it is passed as), or None where a use is not one of
+    those."""
+    indices = []
+    for match in re.finditer(r'x4_specialAttributes', text):
+        start = max(text.rfind(c, 0, match.start()) for c in ';{}') + 1
+        statement = re.sub(r'\\\n|\s+', ' ', text[start:match.start()])
+        view = _pointer_view(text, match, statement)
+        after = text[match.end():]
+        body = after[:after.find('\n}')]
+        for use in re.finditer(rf'(\*\s*)?\b{view}\b(\s*\[\s*(\d+)\s*\])?', body):
+            if use[1] or use[3]:
+                indices.append(int(use[3]) if use[3] else 0)
+                continue
+            call = re.search(r'\b(\w+)\s*\(([^()]*)$', body[:use.start()])
+            reads = call and _inline_reads(call[1], call[2].count(','), root)
+            if not reads:
+                return None
+            indices += reads
+    return max(indices) + 1 if indices else None
 
 
 def _float_words(text):
@@ -102,6 +162,14 @@ def generic_layout(text, root):
         raise ValueError('item unit reads special attributes through other than one struct type')
     if not reads:
         return max(ids) + 1, 0, (), (), ((), 0)
+    if reads[0] == 'void**':
+        words = _pointer_words(text, root)
+        if words is None:
+            raise ValueError('item unit reads its special attribute pointers at a non-constant index')
+        moves, floats, size, host_size = attribute_layout.relocated_layout(
+            'native_article_pointer_view', ('melee/it/types.h',),
+            f'typedef struct {{ void* x[{words}]; }} native_article_pointer_view;')
+        return max(ids) + 1, size, floats, (), (moves, host_size)
     if reads[0] == 'f32':
         words = _float_words(text)
         if words is None:
@@ -266,6 +334,13 @@ def generate_projectile(root, out, append):
            ('it_8027B070', 'it_8027B408', 'it_8027B508'))
     append(helper, 'src/melee/ft/ftdata.c', ('ftData_80085560',))
     append(helper, 'src/melee/db/dbitem.c', ('db_80225DD8',))
+    # Game & Watch's articles take his colour (it_8027CE64): a material
+    # diffuse walk with no gameplay readers; the rest of the unit is GX.
+    append(helper, 'src/melee/it/itmaterial.c', ('it_80278574',))
+    # Game & Watch's Judge 7 asks for a food item (ftgamewatchspecials.c).
+    # Target Test disables items, so it_8026D324 refuses before any spawn;
+    # the food item itself stays out of scope.
+    append(helper, 'src/melee/it/kinds/itfoods.c', ('it_8028FAF4',))
     append(helper, 'src/melee/db/dbanim.c', ('fn_8022697C',))
     append(helper, 'src/melee/ft/ft_0881.c',
            ('ft_80089118', 'getStaleMul', 'ft_80089228'))
@@ -297,6 +372,7 @@ def generate_projectile(root, out, append):
                    'src/melee/mp/mplib.c', 'src/melee/mp/mpcoll.c',
                    'src/melee/lb/lb_00B0.c', 'src/melee/ft/ftlib.c',
                    'src/melee/ft/ftdata.c', 'src/melee/it/it_279C.c', 'src/melee/db/dbitem.c',
+                   'src/melee/it/itmaterial.c', 'src/melee/it/kinds/itfoods.c',
                    'src/melee/db/dbanim.c',
                    'src/melee/ft/ft_0881.c', 'src/melee/lb/lbcollision.c',
                    'src/melee/lb/lbaudio_ax.c',

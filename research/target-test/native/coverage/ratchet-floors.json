@@ -1133,6 +1133,56 @@
           }
         }
       ]
+    },
+    {
+      "id": "game-and-watch-game-and-watch5-46",
+      "case_file": "research/target-test/local/phase5/game-and-watch5-46-v5-case/case.json",
+      "setup": {
+        "selection": 3,
+        "fighter": 24,
+        "stage": 63,
+        "costume": 0,
+        "port": 0
+      },
+      "case_sha256": "b9dd5cced8f7d9063fc5c2a174726ce891b551cd0bc6e891e3b1ef3fa584dc25",
+      "reference_sha256": "3e9bcd31a907699e1ec85ef6405dbcb43e2429d077748e1f9ed82148103adee0",
+      "endpoint": {
+        "kind": "terminal",
+        "tick": 453,
+        "outcome": 6
+      },
+      "floor": 453,
+      "stop": {
+        "category": "matched_terminal",
+        "tick": null,
+        "symbol": null,
+        "message": null,
+        "action": null
+      },
+      "measured_build": [
+        {
+          "sanitized": false,
+          "tree": {
+            "revision": "24997a1d686f1d748850683a83432c5e82ccad42",
+            "dirty": true,
+            "diff_sha256": "9077b0ea8e18b7e938a64ede46add96c0f207bc41a28dea8e431de24cbc00515",
+            "untracked_sources": [
+              "research/target-test/native/coverage/game-and-watch.json"
+            ]
+          }
+        },
+        {
+          "sanitized": true,
+          "tree": {
+            "revision": "24997a1d686f1d748850683a83432c5e82ccad42",
+            "dirty": true,
+            "diff_sha256": "9077b0ea8e18b7e938a64ede46add96c0f207bc41a28dea8e431de24cbc00515",
+            "untracked_sources": [
+              "research/target-test/native/coverage/game-and-watch.json"
+            ]
+          }
+        }
+      ]
     }
   ]
 }

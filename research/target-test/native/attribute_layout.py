@@ -105,11 +105,15 @@ def layout(struct, headers, declaration=''):
 # animation only reaches HSD_JObjAddAnimAll, which finds no DObj to bind it
 # to); or, for a list of animation trees, a host list holding the converted
 # first tree. Item units read such a list only through its first entry (the
-# Grapple Beam's `*attrs->x74`); its length is not in the archive.
+# Grapple Beam's `*attrs->x74`); its length is not in the archive. An untyped
+# pointer is null as well: Game & Watch's articles pass their first attribute
+# pointer only to it_8027CE64, which stores it in gamewatch.attr, and nothing
+# reads that field.
 POINTER_FIELDS = {'HSD_Joint': 'joint', 'HSD_AnimJoint': 'anim', 'HSD_MatAnimJoint': 'display',
                   'HSD_MatAnimJoint *': 'display', 'HSD_ShapeAnimJoint': 'display',
-                  'HSD_ShapeAnimJoint *': 'display', 'HSD_AnimJoint *': 'anim-list'}
-MOVE_CODES = {'word': 0, 'joint': 1, 'display': 2, 'anim-list': 3, 'anim': 4}
+                  'HSD_ShapeAnimJoint *': 'display', 'HSD_AnimJoint *': 'anim-list',
+                  'void': 'unread'}
+MOVE_CODES = {'word': 0, 'joint': 1, 'display': 2, 'unread': 2, 'anim-list': 3, 'anim': 4}
 
 
 def _parse(struct, headers, declaration, target=None):

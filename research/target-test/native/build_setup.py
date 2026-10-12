@@ -210,6 +210,7 @@ def _fighter_runtime(text):
                for slot in runtime.joint_slots):
             raise ValueError(f'{profile} joint slot outside its article table or shared with an article')
         joint_mask = sum(1 << slot for slot in set(runtime.joint_slots))
+        section = 'NULL' if runtime.effect_section is None else f'"{runtime.effect_section}"'
         lines.append(f'_Static_assert({runtime.article_slots} <= NATIVE_ARTICLE_SLOTS_MAX, '
                      f'"{profile} article table exceeds NATIVE_ARTICLE_SLOTS_MAX");')
         lines.append(f'static const NativeArticle native_{name}_articles[] = {{ ' + ', '.join(articles) + ' };')
@@ -217,7 +218,7 @@ def _fighter_runtime(text):
                      f'native_{name}_attribute_floats, {len(floats)}, '
                      f'native_{name}_attribute_subwords, {len(subwords)}, '
                      f'{runtime.article_slots}, {len(runtime.articles)}, native_{name}_articles, '
-                     f'{joint_mask}u, "{runtime.effect_section}", {runtime.effect_bank} }};')
+                     f'{joint_mask}u, {section}, {runtime.effect_bank} }};')
         fighters.append(f'[{kind}] = &native_{name}')
     hooks = []
     items = [_article_row(item, observe, hooks) for item in COMMON_ITEMS]

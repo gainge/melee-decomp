@@ -508,6 +508,69 @@ def shared_stack_slot_hacks(item_units=()):
     return findings
 
 
+def _item_var_fields(struct):
+    """Top-level (name, offset, size) of an item-variable struct, as
+    (host, GameCube) lists, laid out through the host header overrides."""
+    out = []
+    for target in (None, 'powerpc-unknown-eabi'):
+        ci, record = attribute_layout._parse(struct, ('melee/it/types.h',), '', target)
+        out.append([(f.spelling, f.get_field_offsetof() // 8, f.type.get_canonical().get_size())
+                    for f in record.get_fields()])
+    return out
+
+
+def item_var_aliasing(item_units):
+    """Article units whose item-variable variants alias differently on the host.
+
+    `Item::xDD4_itemVar` overlays per-item structs. A unit uses the variants it
+    names and those written by shared compiled item functions it calls
+    (it_8027CE64 stores gamewatch.attr for every Game & Watch article). A field
+    pair that overlaps on one target but not the other changes what a write
+    clobbers."""
+    types_h = (SRC / 'melee/it/types.h').read_text()
+    union = types_h[:types_h.index('} xDD4_itemVar;')]
+    union = union[union.rindex('union Item_ItemVars {'):]
+    variants = {name.strip(): m.group(1) for m in re.finditer(r'^\s*(\w+)\s+([\w\s,]+);', union, re.M)
+                for name in m.group(2).split(',')}
+    writers = {}
+    for unit in whole_units.UNITS:
+        if not unit.startswith('src/melee/it/'):
+            continue
+        text = (ROOT / unit).read_text(errors='replace')
+        for m in re.finditer(r'^\w[\w\s\*]*?\b(\w+)\s*\([^;{]*\)\s*\{', text, re.M):
+            body = function_body(text, m.group(1)) or ''
+            used = set(re.findall(r'xDD4_itemVar\.(\w+)', body))
+            if used:
+                writers[m.group(1)] = used
+    findings, layouts = [], {}
+    for unit in item_units:
+        text = (ROOT / unit).read_text(errors='replace')
+        used = set(re.findall(r'xDD4_itemVar\.(\w+)', text))
+        for function, names in writers.items():
+            if re.search(rf'\b{function}\s*\(', text):
+                used |= names
+        used = sorted(v for v in used if v in variants)
+        for i, a in enumerate(used):
+            for b in used[i + 1:]:
+                if variants[a] == variants[b]:
+                    continue
+                for v in (a, b):
+                    if variants[v] not in layouts:
+                        layouts[variants[v]] = _item_var_fields(variants[v])
+                (ha, ga), (hb, gb) = layouts[variants[a]], layouts[variants[b]]
+                for (fa, ho_a, hs_a), (_, go_a, gs_a) in zip(ha, ga):
+                    for (fb, ho_b, hs_b), (_, go_b, gs_b) in zip(hb, gb):
+                        host = ho_a < ho_b + hs_b and ho_b < ho_a + hs_a
+                        guest = go_a < go_b + gs_b and go_b < go_a + gs_a
+                        if host != guest:
+                            findings.append(dict(
+                                unit=unit, kind='pointer in an item-variable union',
+                                detail=f'{a}.{fa} and {b}.{fb} {"overlap" if host else "do not overlap"} '
+                                       f'on the host but {"do" if guest else "do not"} on the GameCube; '
+                                       'give the wider field its GameCube width (build_host_headers.HEADERS)'))
+    return findings
+
+
 def mv_hazards(units):
     """Motion-variable patterns that change meaning on the 64-bit little-endian host.
 
@@ -776,7 +839,8 @@ def main():
         assets=asset_report(datfile, dataname) if datfile else dict(error='no dat filename'),
         kind_branches_outside_own_units={k: kind_branches(k, own_dirs)
                                          for k in (kind_name, *PARTNER_KINDS.get(kind_name, ()))},
-        host_layout_hazards=mv_hazards(units) + shared_stack_slot_hacks(item_units),
+        host_layout_hazards=mv_hazards(units) + shared_stack_slot_hacks(item_units)
+                            + item_var_aliasing(item_units),
         recordings=dict(
             originals=sorted(p.name for p in (LOCAL / 'css-dtm' / args.fighter).glob('*.dtm')),
             stored=sorted(p.name for p in (LOCAL / 'recordings/runs' / args.fighter).glob('*') if p.is_dir())),

@@ -203,6 +203,7 @@ As of 2026-10-11 (current floors are always in
 | `young-link/young-link10_40.dtm` | Young Link | All 749 ticks, through course completion | — |
 | `jigglypuff/jigglypuff9_38.dtm` | Jigglypuff | All 688 ticks, through course completion | — |
 | `mewtwo/mewtwo22_92.dtm` | Mewtwo | All 1500 ticks, through course completion | — |
+| `game-and-watch/game-and-watch5_46.dtm` | Game & Watch | All 453 ticks, through course completion | — |
 
 Foundation in place:
 
@@ -211,14 +212,14 @@ Foundation in place:
   streaming first-divergence comparison and targeted diagnostics.
 - Shared fighter/course backend with kind dispatch through the original `ftdata.c`
   tables; Pichu, Mario, Pikachu, Dr. Mario, Fox, Falco, Luigi, Bowser, Peach, Yoshi, Donkey Kong, Captain Falcon, Ganondorf, Ness, Ice Climbers (Popo alone), Kirby,
-  Samus, Zelda, Link, Young Link, Jigglypuff and Mewtwo registered, with Sheik loaded as Zelda's sleeping sub-fighter. Course flippers and the general items Peach can pull convert from
+  Samus, Zelda, Link, Young Link, Jigglypuff, Mewtwo and Game & Watch registered, with Sheik loaded as Zelda's sleeping sub-fighter. Course flippers and the general items Peach can pull convert from
   ItCo.dat's common item table with the generic article converter and run their whole
   item units; the Ice Climbers' breakable blocks are stage-object items
   (`definitions.STAGE_ITEMS`) on ItCo.dat's character-range Article.
 - Whole-unit compilation of the command interpreter, map and fighter collision,
   common fighter engine code, every common action unit in Pichu's motion table, the
   player, vector, collision-library, crowd, joint-helper and item-accessor units, and
-  the Pikachu/Pichu, Mario, Fox/Falco, Luigi, Bowser, Peach, Yoshi, Donkey Kong, Captain Falcon/Ganondorf, Ness, Popo, Kirby, Samus, Zelda, Link (with Young Link), Jigglypuff and Mewtwo specials
+  the Pikachu/Pichu, Mario, Fox/Falco, Luigi, Bowser, Peach, Yoshi, Donkey Kong, Captain Falcon/Ganondorf, Ness, Popo, Kirby, Samus, Zelda, Link (with Young Link), Jigglypuff, Mewtwo and Game & Watch specials (and Game & Watch's own jab, rapid jab, down tilt, side smash and aerials)
   (with Ness's bat and Yo-Yo smashes and Link's whole hookshot unit, which holds the shared ItemLink chain helpers), the
   stage animation and shared item-helper units (`granime.c`, `itzako.c`), with
   generic action-script, colour-script and effect decoding validated across all 33
@@ -680,6 +681,22 @@ preserve the bounded acceptance evidence of the foundation work.
    end, which need solid floor (his spawn floor is a pass-through platform).
    Record the unreached moveset (Shadow Ball shield cancels and an aerial full
    charge, Confusion, Disable, a grounded Teleport from solid floor, ground
+   attacks, smashes, shield, rolls, ledge, a death).
+   Game & Watch's ten articles convert generically. He was the first fighter
+   with no effect bank, whose OnLoad flattens him (a z scale other than 1,
+   which the joint and hurtbox matrices read), whose articles read their
+   first attribute word as an untyped pointer, and whose spawn point lies
+   within the spawn floor query's reach, so he starts grounded in Wait
+   rather than in Fall. The native startup checks now follow both of the
+   original's spawn branches and his z scale. A host pointer in his
+   articles' item-variable union overwrote the chef's sausage index; that
+   field is now a GameCube-width word. With these the recording matches
+   through course completion, reaching his jab, neutral air, forward air
+   and the aerial Fire. Smoke reaches every special state except two Judge
+   numbers on the ground and five in the air (a random draw) and Oil
+   Panic's catch and shoot, which need an opponent's projectile. Record the
+   unreached moveset (rapid jab, down tilt, side smash, back, up and down
+   air, Chef, Judge several times, Oil Panic, the grounded Fire, ground
    attacks, smashes, shield, rolls, ledge, a death).
    Next: Sheik (selected by holding A at stage load, with Zelda asleep beside
    her), then Marth/Roy.

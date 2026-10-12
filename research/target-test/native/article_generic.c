@@ -25,6 +25,7 @@
 #include <melee/ft/ftlib.h>
 #include <melee/it/item.h>
 #include <melee/it/types.h>
+#include <melee/it/kinds/types.h>
 #include <sysdolphin/baselib/aobj.h>
 #include <sysdolphin/baselib/fobj.h>
 #include <sysdolphin/baselib/gobjplink.h>
@@ -201,6 +202,9 @@ typedef struct {
     u32 offset;
     Article* article;
     bool unrelocated_model;
+    /* State descriptors (by anim_id) whose animation joint word is an
+     * unrelocated -1. */
+    uint32_t unrelocated_state_anims;
 } Converted;
 static Converted converted[ARTICLE_LIMIT];
 bool native_generic_unrelocated_model;
@@ -295,6 +299,8 @@ Article* native_generic_article(const u8* body, u32 size, u32 offset, const Nati
     size_t extent = state_count * sizeof(ItemStateDesc);
     ItemStateArray* array = host_alloc(1, extent > sizeof(*array) ? extent : sizeof(*array));
     unsigned max_bone = 0;
+    uint32_t unrelocated_state_anims = 0;
+    if (state_count > 32) native_fail("generic article state table too large");
     for (unsigned i = 0; i < state_count; ++i) {
         const u8* s = span(&r, states + 16 * i, 16);
         /* The material (x4) and shape (x8) animation slots are dropped with
@@ -302,7 +308,13 @@ Article* native_generic_article(const u8* body, u32 size, u32 offset, const Nati
          * could attach them (Pikachu's aerial Thunder Jolt). They are not
          * read, and not always pointers: the Beam Sword's ItCo descriptors
          * hold unrelocated 0x34F4, 0x34F8 and -1 there. */
-        array->x0_itemStateDesc[i].x0_anim_joint = convert_anim(&r, be32(s), 0);
+        /* Game & Watch's up-air Sparky (the Breath article) holds an
+         * unrelocated -1 for state 1, which it enters only if it is alive in
+         * LandingAirN (ftGw_AttackAirN_ItemSparkyOnLand). The original would
+         * bind the word as an animation joint, so entering that state with an
+         * animation update stops (native_generic_animation). */
+        if (be32(s) == UINT32_MAX) unrelocated_state_anims |= 1u << i;
+        else array->x0_itemStateDesc[i].x0_anim_joint = convert_anim(&r, be32(s), 0);
         u32 script = be32(s + 12);
         unsigned bone = 0;
         array->x0_itemStateDesc[i].xC_script =
@@ -333,7 +345,8 @@ Article* native_generic_article(const u8* body, u32 size, u32 offset, const Nati
     if (max_bone && (!desc->x4_bone_count || max_bone >= r.joints))
         native_fail("generic article hitbox bone outside its model");
     article->x10_modelDesc = desc;
-    converted[converted_count++] = (Converted) {body, offset, article, unrelocated_model};
+    converted[converted_count++] = (Converted) {body, offset, article, unrelocated_model,
+                                                unrelocated_state_anims};
     return article;
 }
 
@@ -450,6 +463,12 @@ void native_generic_animation(HSD_GObj* object, s32 state, Item_StateChangeFlags
     if (!ip || !native_generic_article_owns(ip->xC4_article_data) || state < 0 ||
         !ip->xBC_itemStateContainer)
         native_fail("unsupported generic article state/animation graph");
+    s32 anim = ip->xBC_itemStateContainer[state].anim_id;
+    if (anim >= 0 && (flags & ITEM_ANIM_UPDATE))
+        for (unsigned i = 0; i < converted_count; ++i)
+            if (converted[i].article == ip->xC4_article_data &&
+                anim < 32 && (converted[i].unrelocated_state_anims >> anim & 1))
+                native_fail("article state animation is an unrelocated archive word");
     native_original_Item_80268E5C(object, state, flags);
 }
 

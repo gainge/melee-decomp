@@ -180,6 +180,12 @@ _ITEM_CELL = ('decoded item cells keep the guest word in their high half (comman
 # source -> [(original, replacement, reason[, count])]; each original must
 # occur exactly once, or exactly `count` times when given.
 PATCHES = {
+    'src/melee/it/itzako.c': [
+        ('    item->xDD4_itemVar.gamewatch.attr = arg_attr_address;',
+         '    item->xDD4_itemVar.gamewatch.attr = (u32) (uintptr_t) arg_attr_address;',
+         'gamewatch.attr is a GameCube-width word on the host (build_host_headers.py); '
+         'nothing reads it'),
+    ],
     'src/melee/it/kinds/itlinkhookshot.c': [
         ('        *(&y + 6) = (f32) (x * guess);\n        return *(&y + 6);',
          '        y = (f32) (x * guess);\n        return y;',

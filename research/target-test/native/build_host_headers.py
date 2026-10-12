@@ -124,6 +124,18 @@ HEADERS = {
     /*  +C */ float xC;''',
          'ItCo.dat holds unrelocated integers here (1200, 1140, 120); the generic article '
          'converter decodes archive words, and a host pointer moves every later field'),
+        ('''typedef struct itGamewatch_ItemVars {
+    /* ip+DD4 */ void* attr;''', '''typedef struct itGamewatch_ItemVars {
+    /* ip+DD4 */ u32 attr;''',
+         "it_8027CE64 stores a Game & Watch article's attribute pointer here after the chef "
+         'set its sausage index (gamewatchchef.x4, +4); a GameCube pointer covers only +0, '
+         'a host pointer would overwrite the index. Nothing reads the field'),
+    ]),
+    'src/melee/it/itCharItems.h': dict(patches=[
+        ('    /* +10 */ itGamewatchchefAttrEntry entries[1];',
+         '    /* +10 */ itGamewatchchefAttrEntry entries[5];',
+         'the chef indexes one entry per sausage kind, 0..4 (ftGw_SpecialN_CreateSausage); '
+         'the generic article converter sizes the attribute block from this struct'),
     ]),
     'src/melee/ft/types.h': dict(reverse_bitfields=(
         ('Struct2070_x0', 'ft_800895E0 reinterprets the motion state x4_flags as the attack flags; '

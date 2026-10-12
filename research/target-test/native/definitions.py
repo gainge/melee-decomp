@@ -94,6 +94,10 @@ FIGHTERS = {
     'mewtwo': FighterDefinition('mewtwo', 10, 16, 'Mt', 'Mewtwo', ('Nr',),
         'src/melee/ft/kinds/ftMewtwo/ftmewtwo.c', 'ftMt_Init_MotionStateTable',
         ('disable', 'shadow-ball')),
+    'game-and-watch': FighterDefinition('game-and-watch', 3, 24, 'Gw', 'Gamewatch', ('Nr',),
+        'src/melee/ft/kinds/ftGameWatch/ftgamewatch.c', 'ftGw_Init_MotionStateTable',
+        ('greenhouse', 'manhole', 'fire', 'parachute', 'turtle', 'breath', 'judge', 'panic',
+         'chef', 'rescue')),
 }
 # Fighters created only as another fighter's sub-fighter: Player_80031AD0
 # creates the second kind of a selection's ftMapping_list row (player.c) asleep
@@ -150,10 +154,12 @@ class FighterRuntime:
     units: tuple[str, ...]
     extractions: tuple[tuple[str, tuple[str, ...]], ...]
     init_helpers: tuple[tuple[str, tuple[str, ...]], ...]
-    effect_archive: str
-    effect_section: str
+    # A kind without a fighter effect bank (ftData_UnkBytePerCharacter -1)
+    # has None archive, section and table.
+    effect_archive: str | None
+    effect_section: str | None
     effect_bank: int
-    effect_table: str
+    effect_table: str | None
     integrated_stage_package: bool
     # Native article modules (converters, spawn and animation validators),
     # and 'module:function' source-closure builders build_tick.py runs.
@@ -715,6 +721,43 @@ FIGHTER_RUNTIME = {
                   ('disable', 0, 'It_Kind_Mewtwo_Disable', 'itmewtwodisable', 'Mewtwo disable'),
                   ('shadow-ball', 1, 'It_Kind_Mewtwo_ShadowBall', 'itmewtwoshadowball',
                    'Mewtwo shadow ball')))),
+    'game-and-watch': FighterRuntime(
+        ('melee/ft/kinds/ftGameWatch/ftgamewatch.h', 'melee/ft/kinds/ftGameWatch/types.h'),
+        # His attack units replace the common jab, down tilt, side smash,
+        # rapid jab and aerials (the shared Ft_Kind_GameWatch branches).
+        tuple(f'src/melee/ft/kinds/ftGameWatch/ftgamewatch{name}.c' for name in
+              ('attack11', 'attack100', 'attacklw3', 'attacks4', 'attackair',
+               'specialn', 'specials', 'specialhi', 'speciallw')),
+        # ftgamewatch.c's motion table, OnLoad, OnDeath and attribute callbacks
+        # are extracted by the shared fighter build; these are its other kind
+        # hooks, the damage/death callback his article moves install, and the
+        # item colour callbacks ftlib.c dispatches to.
+        (('src/melee/ft/kinds/ftGameWatch/ftgamewatch.c',
+          ('ftGw_Init_OnDamage', 'ftGw_Init_8014A538', 'ftGw_Init_OnItemPickup',
+           'ftGw_Init_OnItemInvisible', 'ftGw_Init_OnItemVisible', 'ftGw_Init_OnItemDrop',
+           'ftGw_Init_UnkMotionStates4', 'ftGw_Init_8014A7F4', 'ftGw_Init_8014A814',
+           'ftGw_Init_OnAbsorb')),),
+        # He has no fighter effect bank (ftData_UnkBytePerCharacter is -1), so
+        # efAsync_LoadSync returns without loading one.
+        (), None, None, -1, None, True, (), (),
+        # Slots and kinds from ftGw_Init_OnLoad. Slot 10 is a model OnLoad
+        # copies into x5AC.xC[4], which only ftdrawcommon.c reads, so the
+        # native table stops before it and leaves it null.
+        10,
+        tuple(ArticleDefinition(name, slot, f'It_Kind_GameWatch_{kind}',
+                                f'src/melee/it/kinds/itgamewatch{name}.c', f'Game & Watch {label}',
+                                'generic', 'native_generic_spawn', 'native_generic_animation', 'full')
+              for slot, (name, kind, label) in enumerate((
+                  ('greenhouse', 'Greenhouse', 'greenhouse (insecticide spray)'),
+                  ('manhole', 'Manhole', 'manhole'),
+                  ('fire', 'Fire', 'fire'),
+                  ('parachute', 'Parachute', 'parachute'),
+                  ('turtle', 'Turtle', 'turtle'),
+                  ('breath', 'Breath', 'breath'),
+                  ('judge', 'Judge', 'judge'),
+                  ('panic', 'Panic', 'panic'),
+                  ('chef', 'Chef', 'chef'),
+                  ('rescue', 'Rescue', 'rescue'))))),
     # Zelda's sleeping sub-fighter: creation runs her OnLoad, OnDeath and
     # attribute callbacks (the shared fighter build extracts them) and the
     # colour-overlay hook spawn resets (ftCo_800C0134); her other kind hooks
@@ -804,6 +847,8 @@ COURSES = {
         'src/melee/gr/grtpurin.c', 'grTPr_StageData'),
     'mewtwo-targets': CourseDefinition('mewtwo-targets', 53, 46, 'GrTMt.dat',
         'src/melee/gr/grtmewtwo.c', 'grTMewtwo_StageData'),
+    'game-and-watch-targets': CourseDefinition('game-and-watch-targets', 63, 56, 'GrTGw.dat',
+        'src/melee/gr/grtgamewatch.c', 'grTGw_StageData'),
 }
 
 
@@ -825,7 +870,6 @@ class CaptureSetup:
 
 # Values come from the fighter-eager-port preflight.
 CAPTURE_ONLY = {
-    'game-and-watch': CaptureSetup(3, 24, 63, 56, 'GrTGw.dat'),
     'marth': CaptureSetup(9, 18, 52, 45, 'GrTMs.dat'),
     'roy': CaptureSetup(23, 26, 64, 57, 'GrTFe.dat'),
 }

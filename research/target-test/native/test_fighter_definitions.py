@@ -40,9 +40,10 @@ class DefinitionTests(unittest.TestCase):
                 archive, joint, matanim = costume_strings(fighter)
                 self.assertEqual(archive, f'Pl{fighter.code}Nr.dat')
                 self.assertEqual(joint, f'Ply{fighter.symbol}5K_Share_joint')
-                # The Captain family's and Samus's costume rows name no material
-                # animation tree.
-                self.assertEqual(matanim, None if name in ('captain-falcon', 'ganondorf', 'samus')
+                # The Captain family's, Samus's and Game & Watch's costume rows
+                # name no material animation tree.
+                self.assertEqual(matanim, None if name in ('captain-falcon', 'ganondorf', 'samus',
+                                                           'game-and-watch')
                                  else f'Ply{fighter.symbol}5K_Share_matanim_joint')
 
     def test_sub_fighters_follow_the_original_player_mapping(self):

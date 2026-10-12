@@ -44,6 +44,7 @@ typedef struct {
     /* Article-table slots holding a bare HSD_Joint tree (Link's equipment
      * joint), as a bit mask; each converts with native_generic_joint. */
     uint32_t joint_slot_mask;
+    /* NULL, with bank -1, for a kind without a fighter effect bank. */
     const char* effect_section;
     int effect_bank;
 } NativeFighter;

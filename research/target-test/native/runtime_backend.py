@@ -45,5 +45,5 @@ def package_recipes(asset_root, setup=None):
           f'Pl{fighter.code}AJ.dat', course.archive, 'ItCo.usd', 'TyDatai.usd', 'PdPm.dat', *sub_assets)),
         ('status', lambda: convert_status(root, True), ('IfAll.usd',)),
         ('effect', lambda: convert_effect(root, fighter.name),
-         ('EfCoData.dat', FIGHTER_RUNTIME[fighter.name].effect_archive)),
+         ('EfCoData.dat',) + tuple(filter(None, (FIGHTER_RUNTIME[fighter.name].effect_archive,)))),
     )

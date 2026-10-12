@@ -69,9 +69,19 @@ types:
 - **Casts onto native typed tables.** `S_UNK_YOSHI2` reads a visibility lookup's
   two `TempS` groups as four `s32`; on the host the first group's pointer moves
   the second. Declare the pointer so the struct matches the host table.
+- **Item-variable unions.** `Item::xDD4_itemVar` overlays per-item structs the
+  same way, and shared item code can write a variant the item's own unit never
+  names. `it_8027CE64` (`itzako.c`) stores every Game & Watch article's
+  attribute pointer in `gamewatch.attr` after the chef set its sausage index in
+  `gamewatchchef.x4`. The GameCube pointer covers only +0; the host pointer
+  overwrote the index, and the sausage read an attribute entry far out of
+  bounds. Nothing reads `attr`, so `itCommonItems.h` makes it a `u32` and
+  `itzako.c`'s store narrows the pointer.
 
 **Preflight flag:** "attribute view" lists every struct the fighter's units read
-`dat_attrs` or `ext_attr` through that is not word-typed on the host.
+`dat_attrs` or `ext_attr` through that is not word-typed on the host;
+"pointer in an item-variable union" lists each article unit whose item-variable
+variants (its own and those its shared callees write) include a pointer field.
 
 ## 2. `_Bool` fields holding integer states
 
@@ -414,6 +424,22 @@ Layouts other fighters' data broke, now accepted generically:
   the boomerang's trail jobjs) rather than at a list of them:
   `attribute_layout.POINTER_FIELDS` maps `HSD_AnimJoint` to a converted tree,
   and a direct `HSD_ShapeAnimJoint` to display data.
+- Item attributes read as an untyped pointer array (`void** attr =
+  ...->x4_specialAttributes`, every Game & Watch article). `build_projectile`
+  sizes the array from the constant indices read, following the view into an
+  item inline it is passed to (`Item_AttachGameWatchArticle` reads
+  `attributes[0]`), and converts each `void` pointer to null: its only consumer
+  stores it where nothing reads it.
+- An item attribute struct declaring a one-entry placeholder for a table the
+  unit indexes at run time (`itGamewatchchefAttributes.entries[1]`, indexed by
+  sausage kind 0..4). The converter sizes the attribute block from the struct,
+  so the host header gives the real count (`build_host_headers.HEADERS`).
+- An article state descriptor whose animation-joint word is an unrelocated -1
+  (Game & Watch's Sparky, state 1). The converter records it, and
+  `native_generic_animation` stops if a state change would bind it.
+- No fighter effect bank (`ftData_UnkBytePerCharacter` -1, Game & Watch):
+  `efAsync_LoadSync` returns for that index, so `FighterRuntime` names no effect
+  archive and the effect package carries no fighter section.
 
 **Preflight flag:** "unexpected null root slots" and "exceeds native limit".
 The preflight also prints the Wait and SquatWait choices and visibility
@@ -465,6 +491,11 @@ hit by a fighter's own article (Link's bomb), which the original skips as
 attacker == victim. A thrown article carries its thrower's attack id, so the same
 self-hit runs `pl_80038144`'s fighter-on-fighter statistics (Young Link's bomb);
 their callees are bonus-only stubs (§9).
+
+Material colour walks (`ftMaterial_800BFB4C` from Game & Watch's OnLoad,
+`it_80278574` for his articles) set each MObj's diffuse colour. The native
+fighter and article trees have no DObjs, so the original bodies are extracted
+as they are rather than stubbed.
 
 Original code also reports on its debug console and carries on: `ftCo_09F7.c`
 reports a gfx id its effect switch has no case for (Zelda's forward tilt names
@@ -842,6 +873,16 @@ can still break on the clone's course.
 Zelda's course has zero-length collision lines. The original `mpLibLoad`
 prunes them (`mpPruneEmptyLines`), and integrated courses run it on the packaged
 geometry, so `prepare_stage` rejects them only for the legacy Pichu runtime.
+
+Game & Watch's course puts the spawn point within 10 units of floor, so the spawn
+floor query (`ft_80082A68`) hits: `Fighter_Spawn` grounds him
+(`ftCommon_8007D6A4`), and `ftCommon_8007D92C` enters Wait instead of Fall. The
+native startup checks had pinned the airborne branch and a staged Fall entry;
+they now follow whichever branch the original takes (`scene_plco.c`
+`initial_Wait`), and the grounded Wait runs the general motion paths. His OnLoad
+also sets `x34_scale.z` to his width, which `Fighter_UpdateModelScale`,
+`Fighter_UnkApplyTransformation_8006C0F0` and the hurtbox checks read; the spawn
+checks compare against the value OnLoad leaves rather than 1.
 
 **Fix.** Read the original order of operations and encode it rather than the
 earlier course's shape. Read the course's semantic slots

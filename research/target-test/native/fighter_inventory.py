@@ -131,6 +131,7 @@ INVENTORY_CASES = {
     'young-link': _external_case(ROOT/'research/target-test/local/phase5/young-link10-40-v5-case/case.json'),
     'jigglypuff': _external_case(ROOT/'research/target-test/local/phase5/jigglypuff9-38-v5-case/case.json'),
     'mewtwo': _external_case(ROOT/'research/target-test/local/phase5/mewtwo22-92-v5-case/case.json'),
+    'game-and-watch': _external_case(ROOT/'research/target-test/local/phase5/game-and-watch5-46-v5-case/case.json'),
 }
 
 

@@ -4,13 +4,13 @@
  "accept_ambiguous": true,
  "rule_check": {
   "ambiguous": 200,
-  "sites": 1564,
+  "sites": 1565,
   "two_product": 509,
   "two_product_ambiguous": 200,
   "two_product_unmatched": 123,
   "two_product_verified": 186,
   "unmatched": 166,
-  "verified": 1198
+  "verified": 1199
  },
  "rule_contradictions": [],
  "functions": [
@@ -91,6 +91,7 @@
   "src/melee/ft/kinds/ftDonkey/ftdonkey.c:ftDk_Init_8010DB3C",
   "src/melee/ft/kinds/ftFox/ftfoxspecialhi.c:ftFx_SpecialAirHi_Phys",
   "src/melee/ft/kinds/ftFox/ftfoxspeciallw.c:ftFx_SpecialLw_Turn",
+  "src/melee/ft/kinds/ftGameWatch/ftgamewatchspecialhi.c:ftGw_SpecialHi_ItemRescueSetup",
   "src/melee/ft/kinds/ftKirby/ftkirbyspeciallw.c:ftKb_SpecialHi_800F3570",
   "src/melee/ft/kinds/ftKirby/ftkirbyspecialn.c:ftKb_SpecialN_800F5B5C",
   "src/melee/ft/kinds/ftKoopa/ftkoopaspecialn.c:ftKp_SpecialLw_80134ACC",
@@ -570,6 +571,9 @@
   ],
   "src/melee/ft/kinds/ftFox/ftfoxspeciallw.c:ftFx_SpecialLw_Turn": [
    "e67a22aec07ba3e7"
+  ],
+  "src/melee/ft/kinds/ftGameWatch/ftgamewatchspecialhi.c:ftGw_SpecialHi_ItemRescueSetup": [
+   "0fe2fc5e49df970a"
   ],
   "src/melee/ft/kinds/ftKirby/ftkirbyspeciallw.c:ftKb_SpecialHi_800F3570": [
    "4f2414bf4eb7975c"
@@ -2315,6 +2319,18 @@
    "status": "verified"
   },
   "src/melee/ft/kinds/ftFox/ftfoxspeciallw.c:ftFx_SpecialLw_Turn": {
+   "sites": 1,
+   "instructions": 1,
+   "two_product": 0,
+   "ambiguous": 0,
+   "discriminated": 0,
+   "contradicted": 0,
+   "unmatched": 0,
+   "rule_inferred_sites": [],
+   "verified_sites": 1,
+   "status": "verified"
+  },
+  "src/melee/ft/kinds/ftGameWatch/ftgamewatchspecialhi.c:ftGw_SpecialHi_ItemRescueSetup": {
    "sites": 1,
    "instructions": 1,
    "two_product": 0,

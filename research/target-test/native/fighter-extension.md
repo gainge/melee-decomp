@@ -7,7 +7,7 @@ bulk, then let full-reference comparison find what is wrong
 the [native README](README.md); the iteration commands are in the
 [divergence loop](divergence-loop.md).
 
-Registered today: Pichu, Mario, Pikachu, Dr. Mario, Fox, Falco, Luigi, Bowser, Peach, Yoshi, Donkey Kong, Captain Falcon, Ganondorf, Ness, Ice Climbers (Popo alone), Kirby, Samus, Zelda, Link, Young Link, Jigglypuff and Mewtwo, each on its own Target
+Registered today: Pichu, Mario, Pikachu, Dr. Mario, Fox, Falco, Luigi, Bowser, Peach, Yoshi, Donkey Kong, Captain Falcon, Ganondorf, Ness, Ice Climbers (Popo alone), Kirby, Samus, Zelda, Link, Young Link, Jigglypuff, Mewtwo and Game & Watch, each on its own Target
 Test course, costume 0, controller port 0. Zelda's selection also creates Sheik
 asleep beside her (`definitions.SUB_FIGHTERS`). Family members (Pikachu and Pichu, Mario
 and Dr. Mario, Fox and Falco, Ganondorf with Captain Falcon's, Young Link with Link's) list their
@@ -215,6 +215,16 @@ leaf, so a native check must follow a joint's real ancestor path rather than
 assume a chain), and that a course's damaging-surface table can index records
 by collision joint as well as line kind (eight records); the preflight now
 compares the record count against the native capacity.
+Game & Watch showed that a fighter can have no effect bank; that OnLoad can
+change the fighter's z scale, which the joint and hurtbox matrices read; that a
+spawn point can sit within the spawn floor query's reach, so the original
+grounds the fighter and enters Wait instead of Fall (the startup checks follow
+the branch the original takes); that item attributes can be untyped pointer
+arrays (`void**`) and their structs can declare a one-entry placeholder for a
+runtime-indexed table (the chef's `entries[1]`); that a host pointer in the
+item-variable union can overwrite another variant's field (the preflight now
+flags item-variable unions whose pointer fields change aliasing); and that an
+article's state descriptor can hold an unrelocated -1 animation word.
 
 ## 4. Close the fighter
 

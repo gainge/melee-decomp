@@ -196,6 +196,14 @@ struct scene_fighter {
     unsigned fighter_audio_stop_count;
     unsigned fighter_audio_release_count;
     unsigned fighter_spawn_floor_queries;
+    /* Whether the spawn floor query found floor within its 10 units, so
+     * Fighter_Spawn grounded the fighter (Game & Watch's course), and the
+     * position the query started from. */
+    bool fighter_spawn_grounded;
+    /* x34_scale.z as the kind's OnLoad leaves it: Fighter_80068E64's 1 off
+     * Flat Zone, or Game & Watch's own width attribute. */
+    float fighter_scale_z;
+    Vec3 fighter_spawn_query_position;
     unsigned fighter_spawn_camera_outputs;
     Mtx fighter_spawn_pre_transform_mtx;
     unsigned fighter_spawn_ondeath_calls;
@@ -237,6 +245,9 @@ struct scene_fighter {
     unsigned initial_Fall_command_count;
     unsigned initial_Fall_transition_count;
     unsigned initial_Fall_entry_count;
+    /* A grounded spawn's initial action: Fighter_Spawn's ftCommon_8007D92C
+     * enters Wait (ft_8008A348) instead of Fall. */
+    bool initial_Wait;
     int startup_motion_active_msid;
     HSD_Joint* costume_joint;
     HSD_MatAnimJoint costume_matanim_joints[140];
@@ -262,6 +273,12 @@ static Fighter* scene_fighter_of_kind(void)
     for (HSD_GObj* gobj = HSD_GObjPLinkHead[HSD_GOBJ_PLINK_FIGHTER]; gobj; gobj = gobj->next)
         if (GET_FIGHTER(gobj)->kind == F->kind) return GET_FIGHTER(gobj);
     return NULL;
+}
+/* The initial action has started: the fighter entered Fall from the air, or
+ * Wait from a grounded spawn. Later motions take the general paths. */
+static bool initial_action_started(void)
+{
+    return F->initial_Fall_transition_count || F->initial_Wait;
 }
 static void require_motion_row(int id)
 {
@@ -521,11 +538,16 @@ bool __wrap_ft_80082A68(Fighter_GObj* gobj)
         native_fail("fighter natural spawn floor-query branch changed");
     Vec3 position = fp->cur_pos;
     bool hit = __real_ft_80082A68(gobj);
-    if (hit || fp->coll_data.floor.index != -1 ||
-        fp->coll_data.env_flags ||
-        memcmp(&position, &fp->cur_pos, sizeof(position)))
+    /* A hit moves the fighter onto the floor it found; only y changes. */
+    if (hit ? fp->coll_data.floor.index == -1 || fp->cur_pos.x != position.x ||
+              fp->cur_pos.z != position.z ||
+              memcmp(&fp->cur_pos, &fp->coll_data.cur_pos, sizeof(Vec3))
+            : fp->coll_data.floor.index != -1 || fp->coll_data.env_flags ||
+              memcmp(&position, &fp->cur_pos, sizeof(position)))
         native_fail("fighter original spawn floor-query result changed");
     ++F->fighter_spawn_floor_queries;
+    F->fighter_spawn_grounded = hit;
+    F->fighter_spawn_query_position = position;
     return hit;
 }
 
@@ -534,21 +556,30 @@ bool __wrap_ft_80082A68(Fighter_GObj* gobj)
  * Retain the source-allocated pointer and its initialized active state. */
 void ftCamera_80076064(Fighter* fp)
 {
-    if (!fp || fp->kind != F->kind || F->fighter_spawn_floor_queries != 1 ||
-        fp->ground_or_air != GA_Air || fp->ecb_lock != 10 ||
-        !(fp->coll_data.x130_flags & CollData_X130_Locked) ||
-        fp->x1968_jumpsUsed != 1 || fp->gr_vel ||
-        fp->x98_atk_shield_kb.z || fp->cur_pos.z || fp->x74_self_accel.y ||
+    /* Fighter_Spawn grounds the fighter after a spawn floor-query hit
+     * (ftCommon_8007D6A4) and otherwise puts it in the air (ftCommon_8007D5D4).
+     * The rectangle is set from the position before the query. */
+    if (!fp) native_fail("fighter original spawn air/rectangle state changed");
+    const Vec3* query = &F->fighter_spawn_query_position;
+    bool branch = F->fighter_spawn_grounded
+        ? fp->ground_or_air == GA_Ground && !fp->ecb_lock &&
+          !(fp->coll_data.x130_flags & CollData_X130_Locked) && !fp->x1968_jumpsUsed &&
+          !fp->x1969_walljumpUsed && fp->gr_vel == fp->self_vel.x && !fp->self_vel.x
+        : fp->ground_or_air == GA_Air && fp->ecb_lock == 10 &&
+          (fp->coll_data.x130_flags & CollData_X130_Locked) && fp->x1968_jumpsUsed == 1 &&
+          !fp->gr_vel && !fp->x98_atk_shield_kb.z;
+    if (fp->kind != F->kind || F->fighter_spawn_floor_queries != 1 || !branch ||
+        fp->cur_pos.z || fp->x74_self_accel.y ||
         fp->x890_cameraBox != F->fighter_camera_subject ||
-        fp->dmg.x1930.xC.x != fp->cur_pos.x - 4.f ||
-        fp->dmg.x1930.xC.y != fp->cur_pos.x + 4.f ||
-        fp->dmg.x1930.xC.z != fp->cur_pos.y + fp->co_attrs.x17C ||
+        fp->dmg.x1930.xC.x != query->x - 4.f ||
+        fp->dmg.x1930.xC.y != query->x + 4.f ||
+        fp->dmg.x1930.xC.z != query->y + fp->co_attrs.x17C ||
         memcmp(&fp->dmg.x1930.x0, &fp->dmg.x1930.xC, sizeof(Vec3)))
         native_fail("fighter original spawn air/rectangle state changed");
     if (stage_info.grkind != native_setup.stage || F->fighter_spawn_camera_outputs ||
         fp->x890_cameraBox->state != CmSubjectState_Active)
         native_fail("unsupported fighter spawn camera output branch");
-    if (fp->x34_scale.z != 1.f)
+    if (fp->x34_scale.z != F->fighter_scale_z)
         native_fail("unsupported fighter spawn transformation branch");
     memcpy(F->fighter_spawn_pre_transform_mtx, fp->x44_mtx, sizeof(Mtx));
     ++F->fighter_spawn_camera_outputs;
@@ -558,16 +589,24 @@ void ftCamera_80076064(Fighter* fp)
  * Verify their resulting state at the following original OnDeath callback. */
 static void verify_fighter_spawn_model(Fighter* fp)
 {
-    if (F->fighter_spawn_camera_outputs != 1 || fp->x34_scale.z != 1.f ||
-        memcmp(F->fighter_spawn_pre_transform_mtx, fp->x44_mtx, sizeof(Mtx)))
+    /* A z scale other than 1 makes Fighter_UnkApplyTransformation_8006C0F0
+     * store the flattening matrix in x44_mtx, and Fighter_UpdateModelScale
+     * puts the z scale on the root's x axis. */
+    bool flat = fp->x34_scale.z != 1.f;
+    bool matrix = !flat ? !memcmp(F->fighter_spawn_pre_transform_mtx, fp->x44_mtx, sizeof(Mtx)) : true;
+    for (unsigned row = 0; flat && row < 3; ++row)
+        for (unsigned col = 0; col < 4; ++col)
+            matrix &= isfinite(fp->x44_mtx[row][col]);
+    if (F->fighter_spawn_camera_outputs != 1 || fp->x34_scale.z != F->fighter_scale_z || !matrix)
         native_fail("fighter original default transformation changed matrix");
     HSD_JObj* root = GET_JOBJ(fp->gobj);
     Vec3 scale, translation;
     HSD_JObjGetScale(root, &scale);
     HSD_JObjGetTranslation(root, &translation);
     float expected = ftCommon_GetModelScale(fp);
+    float expected_x = flat ? fp->x34_scale.z : expected;
     if (!isfinite(expected) || expected <= 0.f ||
-        scale.x != expected || scale.y != expected || scale.z != expected ||
+        scale.x != expected_x || scale.y != expected || scale.z != expected ||
         memcmp(&translation, &fp->cur_pos, sizeof(Vec3)))
         native_fail("fighter original spawn model scale or position changed");
     HSD_JObjSetupMatrix(root);
@@ -575,7 +614,7 @@ static void verify_fighter_spawn_model(Fighter* fp)
     for (unsigned row = 0; row < 3; ++row)
         for (unsigned col = 0; col < 4; ++col) {
             float value = col == 3 ? position[row] :
-                          col == row ? expected : 0.f;
+                          col == row ? (row ? expected : expected_x) : 0.f;
             if (!isfinite(root->mtx[row][col]) ||
                 fabsf(root->mtx[row][col] - value) > 0.00001f)
                 native_fail("fighter scaled spawn joint matrix changed");
@@ -647,6 +686,9 @@ static void native_scene_fighter_onload_boundary(HSD_GObj* gobj)
     fighter_onload_lookups = native_integrated_course;
     native_original_OnLoad[F->kind](gobj);
     fighter_onload_lookups = false;
+    F->fighter_scale_z = fp->x34_scale.z;
+    if (!isfinite(F->fighter_scale_z) || F->fighter_scale_z <= 0.f)
+        native_fail("fighter OnLoad z scale changed");
     if (fp->dat_attrs != fp->dat_attrs_backup ||
         memcmp(fp->dat_attrs_backup, F->fighter_ext_attrs, row->attributes_size))
         native_fail("fighter OnLoad attrs or article registry changed");
@@ -854,8 +896,11 @@ static void emit_fighter_spawn_state(Fighter_GObj* gobj)
 {
     Fighter* fp = GET_FIGHTER(gobj);
     HSD_JObj* root = GET_JOBJ(gobj);
-    unsigned tracks=0;for(unsigned i=0;i<F->fighter_costume_joint_count;++i)tracks+=F->initial_Fall_nodes[i];
-    printf("{\"checkpoint\":\"initial-fall\","
+    /* The initial action's tree: Fall from the air, Wait's submotion on a
+     * grounded spawn. The checkpoint keeps the Fall field names. */
+    FigaTree* tree = motion_tree(fp->anim_id);
+    unsigned tracks=0;for(unsigned i=0;i<F->fighter_costume_joint_count;++i)tracks+=tree->nodes[i];
+    printf("{\"checkpoint\":\"%s\","
            "\"position\":[%.9g,%.9g,%.9g],"
            "\"model_scale\":[%.9g,%.9g,%.9g],"
            "\"floor_index\":%d,\"ground_or_air\":%d,"
@@ -864,7 +909,7 @@ static void emit_fighter_spawn_state(Fighter_GObj* gobj)
            "\"cpu_floor_ray_position\":[%.9g,%.9g,%.9g],"
            "\"rng_seed_before_CPU\":%u,\"rng_seed_after_CPU\":%u,"
            "\"rng_seed_final\":%u,\"self_velocity\":[%.9g,%.9g,%.9g],"
-           "\"OnDeath_calls\":%u,\"initial_action_requested\":29,"
+           "\"OnDeath_calls\":%u,\"initial_action_requested\":%d,"
            "\"motion_id\":%d,\"anim_id\":%d,"
            "\"anim_frame\":%.9g,\"anim_duration\":%.9g,"
            "\"Fall_transition_completed\":true,\"Fighter_Create_completed\":true,"
@@ -877,6 +922,7 @@ static void emit_fighter_spawn_state(Fighter_GObj* gobj)
            "\"thrown_bone\":%d,\"thrown_scale\":%.9g,"
            "\"thrown_state\":%d,\"thrown_position\":[%.9g,%.9g,%.9g],"
            "\"collision_points\":[[%.9g,%.9g,%.9g],[%.9g,%.9g,%.9g]]}\n",
+           F->initial_Wait ? "initial-wait" : "initial-fall",
            fp->cur_pos.x, fp->cur_pos.y, fp->cur_pos.z,
            root->scale.x, root->scale.y, root->scale.z,
            fp->coll_data.floor.index, fp->ground_or_air,
@@ -886,8 +932,8 @@ static void emit_fighter_spawn_state(Fighter_GObj* gobj)
            F->fighter_spawn_cpu_floor_position.y, F->fighter_spawn_cpu_floor_position.z,
            F->fighter_spawn_cpu_seed_before, F->fighter_spawn_cpu_seed_after,
            *HSD_RandSeedPtr, fp->self_vel.x, fp->self_vel.y, fp->self_vel.z,
-           F->fighter_spawn_ondeath_calls, fp->motion_id, fp->anim_id,
-           fp->cur_anim_frame, F->initial_Fall_tree.frames, F->fighter_costume_joint_count, tracks,
+           F->fighter_spawn_ondeath_calls, F->initial_Wait ? ftCo_MS_Wait : ftCo_MS_Fall,
+           fp->motion_id, fp->anim_id, fp->cur_anim_frame, tree->frames, F->fighter_costume_joint_count, tracks,
            player_slots[0].player_state, fp->x3E4_fighterCmdScript.timer,
            fp->x3E4_fighterCmdScript.frame_count, fp->parts[2].joint->translate.x,
            fp->parts[2].joint->translate.y, fp->parts[2].joint->translate.z,
@@ -964,7 +1010,7 @@ void __wrap_Fighter_ChangeMotionState(Fighter_GObj* gobj, FtMotionId msid,
         ++F->sub_sleep_entries;
         return;
     }
-    if (native_integrated_course && F->initial_Fall_transition_count &&
+    if (native_integrated_course && initial_action_started() &&
         msid == ftCo_MS_DeadDown) {
         if (!fp || fp->kind != F->kind || fp->player_idx != 0 ||
             fp->ground_or_air != GA_Air || flags != Ft_MF_None ||
@@ -982,7 +1028,16 @@ void __wrap_Fighter_ChangeMotionState(Fighter_GObj* gobj, FtMotionId msid,
         printf("{\"motion_transition\":%u,\"action\":%d,\"submotion\":-1,\"floor\":%d,\"position\":[%.9g,%.9g,%.9g],\"blend\":%.9g,\"callbacks_installed\":true,\"rng_seed\":%u}\n",landing_wait_transitions,fp->motion_id,fp->coll_data.floor.index,fp->cur_pos.x,fp->cur_pos.y,fp->cur_pos.z,fp->x8A4_animBlendFrames,*HSD_RandSeedPtr);
         return;
     }
-    if(native_integrated_course && F->initial_Fall_transition_count) {
+    if (native_integrated_course && F->fighter_spawn_grounded && !F->initial_Wait) {
+        if (!fp || fp->kind != F->kind || F->fighter_spawn_thrown_setups != 1 ||
+            F->fighter_spawn_collision_point_setups != 1 ||
+            fp->ground_or_air != GA_Ground || fp->coll_data.floor.index == -1 ||
+            msid != ftCo_MS_Wait || flags != Ft_MF_None ||
+            start != 0.f || speed != 1.f || blend != 0.f || other)
+            native_fail("unsupported fighter source initial-action branch");
+        F->initial_Wait = true;
+    }
+    if(native_integrated_course && initial_action_started()) {
         /* The original state machine chooses transitions; check only what
          * the host representation needs and verify the installed result. */
         if(!fp||fp->kind!=F->kind||other||(int)msid<0||
@@ -1027,7 +1082,7 @@ void native_scene_original_ftCo_8009E7B4(Fighter*, u8 (*)[2]);
 
 void __wrap_ftCo_8009E7B4(Fighter* fp, u8 (*blend)[2])
 {
-    if(native_integrated_course&&F->initial_Fall_transition_count){
+    if(native_integrated_course&&initial_action_started()){
         int id=fp->anim_id;require_motion_row(id);
         u32 word=(u32)fp->x594.x594_s32;
         bool stale_host=fp==host_flags_fighter&&fp->x594.x594_s32==host_flags_word&&
@@ -1061,7 +1116,7 @@ void native_scene_original_ftData_80085CD8(Fighter*, Fighter*, int);
 
 void __wrap_ftData_80085CD8(Fighter* fp, Fighter* source, int anim_id)
 {
-    if(native_integrated_course&&F->initial_Fall_transition_count){
+    if(native_integrated_course&&initial_action_started()){
         require_motion_row(anim_id);
         Fighter_WaitAnimData* row=&F->fighter_motion_rows[anim_id];
         /* The Wait idle selector loads a row before recording it in anim_id. */
@@ -1099,7 +1154,7 @@ void __real_ftAction_80073240(Fighter_GObj*);
 void __wrap_ftAction_80073240(Fighter_GObj* gobj)
 {
     Fighter* fp = gobj ? GET_FIGHTER(gobj) : NULL;
-    if(native_integrated_course&&F->initial_Fall_command_count&&(fp->anim_id!=20||native_integrated_course)){
+    if(native_integrated_course&&(F->initial_Fall_command_count||F->initial_Wait)&&(fp->anim_id!=20||native_integrated_course)){
         if(fp->anim_id!=-1)require_motion_row(fp->anim_id);
         __real_ftAction_80073240(gobj);return;
     }
@@ -1130,7 +1185,7 @@ void native_scene_original_ftCo_Fall_Enter(Fighter_GObj*);
 void ftCo_Fall_Enter(Fighter_GObj* gobj)
 {
     Fighter* fp = gobj ? GET_FIGHTER(gobj) : NULL;
-    if(native_integrated_course&&fp&&F->initial_Fall_entry_count){
+    if(native_integrated_course&&fp&&(F->initial_Fall_entry_count||F->initial_Wait)){
         /* Original Fall_Enter grounds-to-air itself (walking off a ledge). */
         if(fp->kind!=F->kind)
             native_fail("unsupported repeated fighter Fall entry state");
@@ -1154,10 +1209,14 @@ void native_scene_startup_finish(void)
     Fighter_GObj* gobj = player_slots[0].player_entity[0];
     Fighter* fp = gobj ? GET_FIGHTER(gobj) : NULL;
     struct scene_fighter* last = sub_fighter->kind ? sub_fighter : selected_fighter;
-    if (!fp || F != selected_fighter || fp->kind != F->kind || F->initial_Fall_entry_count != 1 ||
-        F->initial_Fall_transition_count != 1 || !fp->input_disabled ||
+    bool initial = !fp ? false : F->initial_Wait
+        ? !F->initial_Fall_entry_count && !F->initial_Fall_transition_count &&
+          fp->motion_id == ftCo_MS_Wait && fp->ground_or_air == GA_Ground &&
+          fp->coll_data.floor.index != -1
+        : F->initial_Fall_entry_count == 1 && F->initial_Fall_transition_count == 1 &&
+          fp->ground_or_air == GA_Air && fp->coll_data.floor.index == -1;
+    if (!initial || F != selected_fighter || fp->kind != F->kind || !fp->input_disabled ||
         player_slots[0].player_state != 2 ||
-        fp->ground_or_air != GA_Air || fp->coll_data.floor.index != -1 ||
         *HSD_RandSeedPtr != last->fighter_spawn_cpu_seed_after)
         native_fail("fighter source scene creation completion changed");
     Fighter_GObj* sub_gobj = player_slots[0].player_entity[1];
@@ -1170,6 +1229,7 @@ void native_scene_startup_finish(void)
         native_fail("fighter source sub-fighter creation changed");
     /* Bones a dynamics chain drives (flags_b0, Peach's Fall) or that are
      * excluded (flags_b5) take no motion track. */
+    FigaTree* tree = motion_tree(fp->anim_id);
     unsigned first = 0, bound = 0, unbound = 0, node = 0;
     for (unsigned i = 0; i < F->fighter_part_count; ++i) {
         HSD_JObj* joint = fp->parts[i].joint;
@@ -1185,7 +1245,7 @@ void native_scene_startup_finish(void)
                 native_fail("unsupported fighter Fall joint traversal branch");
             continue;
         }
-        unsigned count = F->initial_Fall_nodes[node++];
+        unsigned count = tree->nodes[node++];
         if (!joint || !fp->parts[i].x8.x0.flags_b1 || fp->parts[i].x8.x0.flags_b2)
             native_fail("unsupported fighter Fall joint traversal branch");
         bool skipped = fp->parts[i].x8.x0.flags_b0 || fp->parts[i].x8.x0.flags_b5;
@@ -1196,7 +1256,10 @@ void native_scene_startup_finish(void)
             native_fail("unsupported fighter Fall joint traversal branch");
         if (!skipped && count) {
             HSD_AObj* aobj = animated->aobj;
-            if (!aobj || !(aobj->flags & AOBJ_LOOP) || aobj->end_frame != F->initial_Fall_tree.frames ||
+            /* ftAnim loops the AObjs of a motion whose row sets the loop bit
+             * (Fall's); Wait's rows do not. */
+            if (!aobj || !(aobj->flags & AOBJ_LOOP) != !fp->x594.x0.x594_b1_loop ||
+                aobj->end_frame != tree->frames ||
                 aobj->framerate != 1.f)
                 native_fail("fighter original Fall AObj state changed");
             unsigned actual = 0;
@@ -1205,7 +1268,7 @@ void native_scene_startup_finish(void)
                     native_fail("fighter Fall FObj list exceeds source count");
                 unsigned matches = 0;
                 for (unsigned t = first; t < first + count; ++t) {
-                    FigaTrack* track = &F->initial_Fall_tracks[t];
+                    FigaTrack* track = &tree->tracks[t];
                     matches += fobj->obj_type == track->obj_type &&
                                fobj->ad_head == track->ad_head &&
                                fobj->length == track->length &&
@@ -1406,7 +1469,8 @@ Fighter_GObj* __wrap_Fighter_Create(struct plAllocInfo* info)
         !info->x6.b0 && info->internal_id == selected_fighter->kind &&
             !selected_fighter->fighter_spawn_cpu_inits ? selected_fighter :
         info->x6.b0 && info->x6.has_transformation && sub_fighter->fighter_ready &&
-            info->internal_id == sub_fighter->kind && selected_fighter->initial_Fall_entry_count &&
+            info->internal_id == sub_fighter->kind &&
+            (selected_fighter->initial_Fall_entry_count || selected_fighter->initial_Wait) &&
             !sub_fighter->fighter_spawn_cpu_inits ? sub_fighter : NULL;
     if (!fighter)
         native_fail("unsupported fighter creation request");
@@ -2179,7 +2243,7 @@ void native_scene_motion_prepare(const uint8_t* body, uint32_t size)
  * apart from this pointer-width access. */
 Fighter_WaitAnimData* native_scene_motion_row(Fighter* fp, int msid)
 {
-    bool active_blend = (F->initial_Fall_transition_count || fighter_onload_lookups) &&
+    bool active_blend = (initial_action_started() || fighter_onload_lookups) &&
         native_integrated_course;
     if (active_blend) {
         require_motion_row(msid);
@@ -2224,7 +2288,7 @@ struct ftData_80085FD4_ret* ftData_80085FD4(Fighter* fp, FtMotionId msid)
 
 Fighter_WaitAnimData* native_scene_transition_motion_row(Fighter* fp, int msid)
 {
-    if(native_integrated_course&&F->initial_Fall_transition_count){
+    if(native_integrated_course&&initial_action_started()){
         require_motion_row(msid);
         if(fp->ft_data!=&F->fighter_data||fp->x24!=F->fighter_motion_rows||F->startup_motion_parse_count!=5)
             native_fail("invalid integrated motion row lookup");
@@ -2309,7 +2373,7 @@ s32 HSD_ArchiveParse(HSD_Archive* archive, u8* bytes, size_t size)
 {
     int slot = -1;
     bool is_Fall = F->startup_motion_active_msid == ftCo_SM_Fall;
-    bool is_landing=native_integrated_course&&(F->initial_Fall_transition_count||fighter_onload_lookups);
+    bool is_landing=native_integrated_course&&(initial_action_started()||fighter_onload_lookups);
     if(is_landing)require_motion_row(F->startup_motion_active_msid);
     if (!archive || !bytes || (!is_landing && (is_Fall ?
             (F->startup_motion_parse_count != 5 || F->initial_Fall_parse_count) :
@@ -2393,7 +2457,7 @@ bool native_course_archive_owns(HSD_Archive*);
 void* HSD_ArchiveGetPublicAddress(HSD_Archive* archive, const char* name)
 {
     if(native_course_archive_owns(archive))return native_course_archive_public(archive,name);
-    bool any_motion = native_integrated_course && (F->initial_Fall_transition_count || fighter_onload_lookups);
+    bool any_motion = native_integrated_course && (initial_action_started() || fighter_onload_lookups);
     if (!archive || !name || !archive->top_ptr || !archive->name ||
         (!F->startup_motion_parse_count && !fighter_onload_lookups) ||
         strcmp(name, archive->name) ||

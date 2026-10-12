@@ -33,8 +33,8 @@ def convert_effect(root, fighter=None):
         raise ValueError('unsupported landing texture metadata')
     payload=b'BTTFX01\0'+struct.pack('<I',arc.size)+arc.span(0,arc.size)
     projectile_asset = None
-    if fighter is not None:
-        from definitions import FIGHTER_RUNTIME
+    from definitions import FIGHTER_RUNTIME
+    if fighter is not None and FIGHTER_RUNTIME[fighter].effect_archive is not None:
         runtime = FIGHTER_RUNTIME[fighter]
         projectile_asset=(root/runtime.effect_archive).read_bytes()
         projectile=Archive(projectile_asset)

@@ -378,6 +378,17 @@ FIGHTER_BRANCHES['mewtwo'] = {
 }
 
 
+FIGHTER_BRANCHES['game-and-watch'] = {
+    # Judge draws its number (1..9, SpecialS1..9) with HSD_Randi, excluding
+    # the previous one, so one press reaches one number; repeat it on the
+    # ground and, one jump each, in the air.
+    'judge_repeat': [r for k in range(7) for r in press(F + 45 * k, B, ax(1.))],
+    'judge_air_repeat': [r for k in range(4) for r in jump_then(F + 75 * k, press(F + 75 * k + 8, B, ax(1.)))],
+    # Oil Panic's catch and shoot (SpecialLwCatch/Shoot) need an opponent's
+    # absorbable projectile, which a solo run never has.
+}
+
+
 def branches(fighter):
     return {**BRANCHES, **FIGHTER_BRANCHES.get(fighter, {})}
 

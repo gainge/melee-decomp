@@ -388,6 +388,8 @@ def main():
                 ('src/melee/ft/ft_0C8C.c', 'ftCo_800C8FC4'),
                 ('src/melee/ft/ftcoll.c', 'ftColl_8007AFF8'),
                 ('src/melee/ft/ftcoll.c', 'ftColl_8007B0C0'),
+                # Game & Watch's OnLoad colours every material; display only.
+                ('src/melee/ft/ftmaterial.c', 'ftMaterial_800BFB4C'),
                 ('src/melee/lb/lbcollision.c', 'lbColl_80008428')):
             body, line = definition((ROOT / path).read_text(), name)
             file.write(f'#line {line} "{path}"\n{body}\n')
@@ -766,7 +768,7 @@ def main():
     course_extract = [
         ('src/melee/gr/ground.c', n) for n in
         ('Ground_801C10B8','Ground_801C0498','Ground_801BFFB0','Ground_801C0378','Ground_801C0754','Ground_801C0800',
-         'Ground_801C28CC','Ground_OnLoad','Ground_801C38D0','Ground_801C38EC',
+         'Ground_801C28CC','Ground_801C2AD8','Ground_OnLoad','Ground_801C38D0','Ground_801C38EC',
          'Ground_801C3900','Ground_801C392C','Ground_801C3950','Ground_801C3960','Ground_801C3970',
          'initSinglePlayerDisplay','Ground_801C5878',
          'zeroBuffer','mem_free','alloc_user_data_ground','get_jobj_inline',

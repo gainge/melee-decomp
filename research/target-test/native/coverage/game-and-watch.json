@@ -1,0 +1,223 @@
+{
+ "schema": "btt.coverage.v1",
+ "setup": {
+  "fighter": "game-and-watch",
+  "course": "game-and-watch-target-test",
+  "costume": 0,
+  "origins": [
+   "game-and-watch-game-and-watch5-46-cold-origin-v2"
+  ],
+  "scope": "One full course clear (game-and-watch5_46, 453 scene ticks, 5.46) matched through completion; the rest of his moveset runs natively (fighter-eager-port smoke.py). His articles are the Greenhouse, Manhole, Fire, Parachute, Turtle, Breath (Sparky), Judge, Panic, Chef and Rescue."
+ },
+ "items": [
+  {
+   "id": "startup",
+   "title": "Game & Watch initialization, a grounded spawn and asset decoding",
+   "implementation": "implemented",
+   "evidence": "matched_cases",
+   "sources": [
+    {
+     "path": "src/melee/ft/kinds/ftGameWatch/ftgamewatch.c",
+     "symbol": "ftGw_Init_OnLoad"
+    },
+    {
+     "path": "src/melee/ft/kinds/ftGameWatch/ftgamewatch.c",
+     "symbol": "ftGw_Init_OnDeath"
+    },
+    {
+     "path": "src/melee/ft/kinds/ftGameWatch/ftgamewatch.c",
+     "symbol": "ftGw_Init_LoadSpecialAttrs"
+    },
+    {
+     "path": "src/melee/ft/fighter.c",
+     "symbol": "Fighter_UnkApplyTransformation_8006C0F0"
+    },
+    {
+     "path": "src/melee/ft/ft_081B.c",
+     "symbol": "ft_80082A68"
+    }
+   ],
+   "conditions": [
+    "Game & Watch costume0, P1, normal Target Test course",
+    "OnLoad registers article slots 0..9 under It_Kind_GameWatch_Greenhouse..Rescue; slot 10 is a model only ftdrawcommon.c reads (x5AC.xC[4]), left null.",
+    "OnLoad sets x34_scale.z to his width attribute: Fighter_UpdateModelScale puts it on the root's x scale and Fighter_UnkApplyTransformation_8006C0F0 stores the flattening matrix (x44_mtx) the hurtbox collision reads.",
+    "His spawn point is within the spawn floor query's 10 units of floor, so Fighter_Spawn grounds him (ftCommon_8007D6A4) and enters Wait instead of Fall.",
+    "He has no fighter effect bank (ftData_UnkBytePerCharacter -1)."
+   ],
+   "dependencies": [
+    "assets",
+    "scheduler"
+   ],
+   "cases": [
+    "game-and-watch-game-and-watch5-46"
+   ],
+   "limits": [
+    "OnDeath at a real death is unevidenced: the recording does not die."
+   ],
+   "next": "Record a run that ends in a death."
+  },
+  {
+   "id": "movement",
+   "title": "Ground and air movement, jab, aerials and landings",
+   "implementation": "implemented",
+   "evidence": "matched_cases",
+   "sources": [
+    {
+     "path": "src/melee/ft/kinds/ftGameWatch/ftgamewatch.c",
+     "symbol": "ftGw_Init_MotionStateTable"
+    },
+    {
+     "path": "src/melee/ft/kinds/ftGameWatch/ftgamewatchattack11.c",
+     "symbol": "ftGw_Attack11_Enter"
+    },
+    {
+     "path": "src/melee/ft/kinds/ftGameWatch/ftgamewatchattackair.c",
+     "symbol": "ftGw_AttackAirN_Enter"
+    }
+   ],
+   "conditions": [
+    "The recording turns, dashes, runs, jumps and double-jumps, falls and lands (Landing), uses his jab (Attack11, which holds the Greenhouse article), neutral air (AttackAirN with the Parachute) and the common forward air and its landing (AttackAirF, LandingAirF).",
+    "His jab, rapid jab, down tilt, side smash and aerials are his own units, reached through the shared Ft_Kind_GameWatch branches in ftCo_Attack1.c, ftCo_AttackLw3.c, ftCo_AttackS4.c, ftCo_Attack100.c and ftCo_AttackAir.c.",
+    "Smoke reaches the rapid jab (Attack100Start/Loop/End, 342..344), down tilt (AttackLw3, 345, Manhole), side smash (AttackS4, 346, Fire), back and up air with their landings (348, 349, 351, 352; Turtle and Sparky), LandingAirN (350), and the common tilts, smashes, dash attack, down air, shield, rolls, dodges and grab."
+   ],
+   "dependencies": [
+    "startup"
+   ],
+   "cases": [
+    "game-and-watch-game-and-watch5-46"
+   ],
+   "limits": [
+    "The rapid jab, down tilt, side smash, back, up and down air, the common tilts and smashes, shield, rolls, dodges, the grab and ledge actions run natively only.",
+    "Sparky's state 1 animation word is an unrelocated -1 in PlGw.dat; it is entered only if Sparky is alive in LandingAirN (ftGw_AttackAirN_ItemSparkyOnLand), and the native stops there (article_generic.c)."
+   ],
+   "next": "Record his rapid jab, down tilt, side smash, back, up and down air, and the common ground attacks, shield options, a grab and a ledge sequence."
+  },
+  {
+   "id": "specials",
+   "title": "Chef, Judge, Fire and Oil Panic",
+   "implementation": "implemented",
+   "evidence": "matched_cases",
+   "sources": [
+    {
+     "path": "src/melee/ft/kinds/ftGameWatch/ftgamewatchspecialn.c",
+     "symbol": "ftGw_SpecialN_Enter"
+    },
+    {
+     "path": "src/melee/ft/kinds/ftGameWatch/ftgamewatchspecials.c",
+     "symbol": "ftGw_SpecialS_Enter"
+    },
+    {
+     "path": "src/melee/ft/kinds/ftGameWatch/ftgamewatchspecialhi.c",
+     "symbol": "ftGw_SpecialAirHi_Enter"
+    },
+    {
+     "path": "src/melee/ft/kinds/ftGameWatch/ftgamewatchspeciallw.c",
+     "symbol": "ftGw_SpecialLw_Enter"
+    },
+    {
+     "path": "src/melee/it/kinds/itgamewatchjudge.c",
+     "symbol": "it_802C7774"
+    },
+    {
+     "path": "src/melee/it/kinds/itgamewatchrescue.c",
+     "symbol": "it_802C8038"
+    }
+   ],
+   "conditions": [
+    "His four special units and all ten article units compile whole; the articles use the generic converter, their first attribute word an untyped pointer that it_8027CE64 stores in gamewatch.attr, which nothing reads.",
+    "The recording uses the aerial Fire (SpecialAirHi, 374) with its Rescue article.",
+    "Smoke reaches Chef on the ground and in the air (353, 354), the grounded Fire (373), Oil Panic on the ground and in the air (375, 378), and Judge numbers 1, 3..8 on the ground (355, 357..362) and 1, 3..5 in the air (364, 366..368).",
+    "Judge 7 asks for a food item (it_8028FAF4); Target Test disables items, so it_8026D324 refuses and nothing spawns."
+   ],
+   "dependencies": [
+    "startup",
+    "movement"
+   ],
+   "cases": [
+    "game-and-watch-game-and-watch5-46"
+   ],
+   "limits": [
+    "Judge's number is an HSD_Randi draw excluding the previous one: 2 and 9 on the ground (356, 363) and 2, 6..9 in the air (365, 369..372) are unreached; they run the same code with a different number.",
+    "Oil Panic's catch and shoot (SpecialLwCatch/Shoot 376, 377; aerial 379, 380) need an opponent's absorbable projectile, which a solo run never has.",
+    "Chef, Judge, the grounded Fire and Oil Panic run natively only."
+   ],
+   "next": "Record Chef, Judge (several presses), Oil Panic and the grounded Fire, on the ground and in the air."
+  },
+  {
+   "id": "course",
+   "title": "Game & Watch Target Test course",
+   "implementation": "implemented",
+   "evidence": "matched_cases",
+   "sources": [
+    {
+     "path": "src/melee/gr/grtgamewatch.c",
+     "symbol": "grTGw_StageData"
+    }
+   ],
+   "conditions": [
+    "Course geometry, targets and counts run the shared Target Test stage code; it has no damaging surfaces or course items.",
+    "All ten targets removed; completion at scene tick 453, displayed time 5.46."
+   ],
+   "dependencies": [
+    "movement",
+    "specials"
+   ],
+   "cases": [
+    "game-and-watch-game-and-watch5-46"
+   ],
+   "limits": [
+    "Course failure (fall death) runs natively but is unevidenced."
+   ],
+   "next": "Optionally record a fall-death failure on this course."
+  }
+ ],
+ "asset_dependencies": [
+  {
+   "archive": "PlGw.dat",
+   "purpose": "fighter attributes, scripts and articles",
+   "work_items": [
+    "startup",
+    "movement",
+    "specials"
+   ]
+  },
+  {
+   "archive": "PlGwNr.dat",
+   "purpose": "gameplay skeleton",
+   "work_items": [
+    "startup"
+   ]
+  },
+  {
+   "archive": "PlGwAJ.dat",
+   "purpose": "motion archive",
+   "work_items": [
+    "startup",
+    "movement",
+    "specials"
+   ]
+  },
+  {
+   "archive": "PlCo.dat",
+   "purpose": "parts tables",
+   "work_items": [
+    "startup"
+   ]
+  },
+  {
+   "archive": "GrTGw.dat",
+   "purpose": "course geometry, behavior and models",
+   "work_items": [
+    "course"
+   ]
+  },
+  {
+   "archive": "EfCoData.dat",
+   "purpose": "common movement/hit particle RNG",
+   "work_items": [
+    "movement",
+    "specials"
+   ]
+  }
+ ]
+}
