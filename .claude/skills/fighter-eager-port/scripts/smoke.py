@@ -359,6 +359,24 @@ FIGHTER_BRANCHES['jigglypuff'].update({
     'rest_air_left': turn_left(F) + jump_then(L, press(L + 8, B, ax(0, -1.))),
 })
 
+FIGHTER_BRANCHES['mewtwo'] = {
+    # Shadow Ball charges after one B press; shield cancels it with the charge
+    # kept (SpecialNCancel), and the next B resumes from that charge.
+    'shadow_ball_cancel': press(F, B) + press(F + 30, SHIELD),
+    # A full jump (Y held) and a midair jump, so the start-up ends before
+    # landing; jump_then's two-frame press is a short hop.
+    'shadow_ball_air_cancel': press(F, Y, hold=10) + press(F + 30, X) + press(F + 40, B) + press(F + 64, SHIELD),
+    'shadow_ball_air_release': press(F, Y, hold=10) + press(F + 30, X) + press(F + 40, B) + press(F + 64, B),
+    # A full charge takes 119 loop frames and the aerial loop gets about 28
+    # before landing, so a grounded charge stored at 104 completes in the air
+    # (SpecialAirNLoopFull).
+    'shadow_ball_air_full': press(F, B) + press(F + 120, SHIELD) +
+                            press(F + 170, Y, hold=10) + press(F + 200, X) + press(F + 210, B),
+    # A grounded Teleport on a pass-through platform, which his spawn floor is,
+    # always leaves the ground (ftCo_8009A134 in ftMt_SpecialHi_Enter), so
+    # SpecialHiLost/SpecialHi need solid floor the cold start does not have.
+}
+
 
 def branches(fighter):
     return {**BRANCHES, **FIGHTER_BRANCHES.get(fighter, {})}

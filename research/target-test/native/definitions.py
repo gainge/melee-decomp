@@ -91,6 +91,9 @@ FIGHTERS = {
         ('bomb', 'boomerang', 'hookshot', 'arrow', 'bow', 'milk')),
     'jigglypuff': FighterDefinition('jigglypuff', 15, 15, 'Pr', 'Purin', ('Nr',),
         'src/melee/ft/kinds/ftPurin/ftpurin.c', 'ftPr_Init_MotionStateTable', ()),
+    'mewtwo': FighterDefinition('mewtwo', 10, 16, 'Mt', 'Mewtwo', ('Nr',),
+        'src/melee/ft/kinds/ftMewtwo/ftmewtwo.c', 'ftMt_Init_MotionStateTable',
+        ('disable', 'shadow-ball')),
 }
 # Fighters created only as another fighter's sub-fighter: Player_80031AD0
 # creates the second kind of a selection's ftMapping_list row (player.c) asleep
@@ -693,6 +696,25 @@ FIGHTER_RUNTIME = {
         # the hat model's visibility descriptor, which only a hatted costume
         # reads (ftPr_Init_8013C360), so the native leaves it null.
         1, ()),
+    'mewtwo': FighterRuntime(
+        ('melee/ft/kinds/ftMewtwo/ftmewtwo.h', 'melee/ft/kinds/ftMewtwo/types.h'),
+        tuple(f'src/melee/ft/kinds/ftMewtwo/ftmewtwospecial{name}.c' for name in ('n', 's', 'hi', 'lw')),
+        # ftmewtwo.c's motion table, OnLoad, OnDeath and attribute callbacks are
+        # extracted by the shared fighter build; these are its other kind hooks
+        # and the damage/death callbacks Shadow Ball installs.
+        (('src/melee/ft/kinds/ftMewtwo/ftmewtwo.c',
+          ('ftMt_Init_OnItemPickup', 'ftMt_Init_OnDeath2', 'ftMt_Init_OnTakeDamage',
+           'ftMt_Init_OnItemDrop', 'ftMt_Init_OnItemInvisible', 'ftMt_Init_OnItemVisible',
+           'ftMt_Init_UnkMotionStates4', 'ftMt_Init_OnKnockbackEnter',
+           'ftMt_Init_OnKnockbackExit')),),
+        (), 'EfMtData.dat', 'BTTFXMT1', 13, 'effMewtwoDataTable', True, (), (), 2,
+        # Slots and kinds from ftMt_Init_OnLoad.
+        tuple(ArticleDefinition(name, slot, kind, f'src/melee/it/kinds/{unit}.c', label,
+                                'generic', 'native_generic_spawn', 'native_generic_animation', 'full')
+              for name, slot, kind, unit, label in (
+                  ('disable', 0, 'It_Kind_Mewtwo_Disable', 'itmewtwodisable', 'Mewtwo disable'),
+                  ('shadow-ball', 1, 'It_Kind_Mewtwo_ShadowBall', 'itmewtwoshadowball',
+                   'Mewtwo shadow ball')))),
     # Zelda's sleeping sub-fighter: creation runs her OnLoad, OnDeath and
     # attribute callbacks (the shared fighter build extracts them) and the
     # colour-overlay hook spawn resets (ftCo_800C0134); her other kind hooks
@@ -780,6 +802,8 @@ COURSES = {
         'src/melee/gr/grtclink.c', 'grTCLink_StageData'),
     'jigglypuff-targets': CourseDefinition('jigglypuff-targets', 58, 51, 'GrTPr.dat',
         'src/melee/gr/grtpurin.c', 'grTPr_StageData'),
+    'mewtwo-targets': CourseDefinition('mewtwo-targets', 53, 46, 'GrTMt.dat',
+        'src/melee/gr/grtmewtwo.c', 'grTMewtwo_StageData'),
 }
 
 
@@ -803,7 +827,6 @@ class CaptureSetup:
 CAPTURE_ONLY = {
     'game-and-watch': CaptureSetup(3, 24, 63, 56, 'GrTGw.dat'),
     'marth': CaptureSetup(9, 18, 52, 45, 'GrTMs.dat'),
-    'mewtwo': CaptureSetup(10, 16, 53, 46, 'GrTMt.dat'),
     'roy': CaptureSetup(23, 26, 64, 57, 'GrTFe.dat'),
 }
 

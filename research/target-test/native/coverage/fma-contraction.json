@@ -4,13 +4,13 @@
  "accept_ambiguous": true,
  "rule_check": {
   "ambiguous": 200,
-  "sites": 1550,
+  "sites": 1564,
   "two_product": 509,
   "two_product_ambiguous": 200,
   "two_product_unmatched": 123,
   "two_product_verified": 186,
   "unmatched": 166,
-  "verified": 1184
+  "verified": 1198
  },
  "rule_contradictions": [],
  "functions": [
@@ -101,6 +101,9 @@
   "src/melee/ft/kinds/ftLuigi/ftluigispecials.c:ftLg_SpecialS_Anim",
   "src/melee/ft/kinds/ftMario/ftmariospecials.c:ftMr_SpecialAirS_Phys",
   "src/melee/ft/kinds/ftMario/ftmariospecials.c:ftMr_SpecialS_Phys",
+  "src/melee/ft/kinds/ftMewtwo/ftmewtwospecialhi.c:ftMt_SpecialAirHi_Enter",
+  "src/melee/ft/kinds/ftMewtwo/ftmewtwospecialhi.c:ftMt_SpecialHi_Enter",
+  "src/melee/ft/kinds/ftMewtwo/ftmewtwospeciallw.c:ftMt_SpecialLw_CreateDisable",
   "src/melee/ft/kinds/ftNana/ftnanaspecialhi.c:ftNn_Init_801237F8",
   "src/melee/ft/kinds/ftNana/ftnanaspecialhi.c:ftPp_SpecialHi_0_Phys",
   "src/melee/ft/kinds/ftNana/ftnanaspecials.c:ftPp_SpecialS_0_Coll_inline4",
@@ -219,6 +222,11 @@
   "src/melee/it/kinds/itlinkhookshot.c:it_802A6A78_normalize_diff_rev",
   "src/melee/it/kinds/itlinkhookshot.c:it_link_lerp",
   "src/melee/it/kinds/itlinkhookshot.c:test_comp",
+  "src/melee/it/kinds/itmewtwoshadowball.c:itMewtwoshadowball_UnkMotion0_Anim",
+  "src/melee/it/kinds/itmewtwoshadowball.c:it_802C4D10",
+  "src/melee/it/kinds/itmewtwoshadowball.c:it_802C519C",
+  "src/melee/it/kinds/itmewtwoshadowball.c:it_802C53F0",
+  "src/melee/it/kinds/itmewtwoshadowball.c:it_802C5B18",
   "src/melee/it/kinds/itnesspkfirepillar.c:itNesspkfirepillar_Logic24_DmgReceived",
   "src/melee/it/kinds/itnesspkflash.c:itNesspkflash_SetScale",
   "src/melee/it/kinds/itnesspkflash.c:itNesspkflash_UnkMotion0_Phys",
@@ -593,6 +601,15 @@
   "src/melee/ft/kinds/ftMario/ftmariospecials.c:ftMr_SpecialS_Phys": [
    "6eb7349b98e3c0b5"
   ],
+  "src/melee/ft/kinds/ftMewtwo/ftmewtwospecialhi.c:ftMt_SpecialAirHi_Enter": [
+   "c81fea077b69a2a2"
+  ],
+  "src/melee/ft/kinds/ftMewtwo/ftmewtwospecialhi.c:ftMt_SpecialHi_Enter": [
+   "a7ea34920626db22"
+  ],
+  "src/melee/ft/kinds/ftMewtwo/ftmewtwospeciallw.c:ftMt_SpecialLw_CreateDisable": [
+   "a4d7718723fcece5"
+  ],
   "src/melee/ft/kinds/ftNana/ftnanaspecialhi.c:ftNn_Init_801237F8": [
    "857c556011bc0194"
   ],
@@ -946,6 +963,21 @@
   ],
   "src/melee/it/kinds/itlinkhookshot.c:test_comp": [
    "ae626ae9ab3bbf56"
+  ],
+  "src/melee/it/kinds/itmewtwoshadowball.c:itMewtwoshadowball_UnkMotion0_Anim": [
+   "fbf3ffe3bc933771"
+  ],
+  "src/melee/it/kinds/itmewtwoshadowball.c:it_802C4D10": [
+   "6dcea0765f9d59a6"
+  ],
+  "src/melee/it/kinds/itmewtwoshadowball.c:it_802C519C": [
+   "1683235bbc8382b6"
+  ],
+  "src/melee/it/kinds/itmewtwoshadowball.c:it_802C53F0": [
+   "d639ec0ed5e76f0d"
+  ],
+  "src/melee/it/kinds/itmewtwoshadowball.c:it_802C5B18": [
+   "a9f1a4f1bc33603f"
   ],
   "src/melee/it/kinds/itnesspkfirepillar.c:itNesspkfirepillar_Logic24_DmgReceived": [
    "40bbd7d032907eaf"
@@ -2403,6 +2435,42 @@
    "status": "verified"
   },
   "src/melee/ft/kinds/ftMario/ftmariospecials.c:ftMr_SpecialS_Phys": {
+   "sites": 1,
+   "instructions": 1,
+   "two_product": 0,
+   "ambiguous": 0,
+   "discriminated": 0,
+   "contradicted": 0,
+   "unmatched": 0,
+   "rule_inferred_sites": [],
+   "verified_sites": 1,
+   "status": "verified"
+  },
+  "src/melee/ft/kinds/ftMewtwo/ftmewtwospecialhi.c:ftMt_SpecialAirHi_Enter": {
+   "sites": 2,
+   "instructions": 5,
+   "two_product": 0,
+   "ambiguous": 0,
+   "discriminated": 0,
+   "contradicted": 0,
+   "unmatched": 0,
+   "rule_inferred_sites": [],
+   "verified_sites": 2,
+   "status": "verified"
+  },
+  "src/melee/ft/kinds/ftMewtwo/ftmewtwospecialhi.c:ftMt_SpecialHi_Enter": {
+   "sites": 1,
+   "instructions": 4,
+   "two_product": 0,
+   "ambiguous": 0,
+   "discriminated": 0,
+   "contradicted": 0,
+   "unmatched": 0,
+   "rule_inferred_sites": [],
+   "verified_sites": 1,
+   "status": "verified"
+  },
+  "src/melee/ft/kinds/ftMewtwo/ftmewtwospeciallw.c:ftMt_SpecialLw_CreateDisable": {
    "sites": 1,
    "instructions": 1,
    "two_product": 0,
@@ -3985,6 +4053,66 @@
    ],
    "verified_sites": 8,
    "status": "rule-inferred"
+  },
+  "src/melee/it/kinds/itmewtwoshadowball.c:itMewtwoshadowball_UnkMotion0_Anim": {
+   "sites": 1,
+   "instructions": 1,
+   "two_product": 0,
+   "ambiguous": 0,
+   "discriminated": 0,
+   "contradicted": 0,
+   "unmatched": 0,
+   "rule_inferred_sites": [],
+   "verified_sites": 1,
+   "status": "verified"
+  },
+  "src/melee/it/kinds/itmewtwoshadowball.c:it_802C4D10": {
+   "sites": 3,
+   "instructions": 3,
+   "two_product": 0,
+   "ambiguous": 0,
+   "discriminated": 0,
+   "contradicted": 0,
+   "unmatched": 0,
+   "rule_inferred_sites": [],
+   "verified_sites": 3,
+   "status": "verified"
+  },
+  "src/melee/it/kinds/itmewtwoshadowball.c:it_802C519C": {
+   "sites": 2,
+   "instructions": 2,
+   "two_product": 0,
+   "ambiguous": 0,
+   "discriminated": 0,
+   "contradicted": 0,
+   "unmatched": 0,
+   "rule_inferred_sites": [],
+   "verified_sites": 2,
+   "status": "verified"
+  },
+  "src/melee/it/kinds/itmewtwoshadowball.c:it_802C53F0": {
+   "sites": 3,
+   "instructions": 3,
+   "two_product": 0,
+   "ambiguous": 0,
+   "discriminated": 0,
+   "contradicted": 0,
+   "unmatched": 0,
+   "rule_inferred_sites": [],
+   "verified_sites": 3,
+   "status": "verified"
+  },
+  "src/melee/it/kinds/itmewtwoshadowball.c:it_802C5B18": {
+   "sites": 1,
+   "instructions": 1,
+   "two_product": 0,
+   "ambiguous": 0,
+   "discriminated": 0,
+   "contradicted": 0,
+   "unmatched": 0,
+   "rule_inferred_sites": [],
+   "verified_sites": 1,
+   "status": "verified"
   },
   "src/melee/it/kinds/itnesspkfirepillar.c:itNesspkfirepillar_Logic24_DmgReceived": {
    "sites": 1,

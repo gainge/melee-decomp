@@ -1,0 +1,217 @@
+{
+ "schema": "btt.coverage.v1",
+ "setup": {
+  "fighter": "mewtwo",
+  "course": "mewtwo-target-test",
+  "costume": 0,
+  "origins": [
+   "mewtwo-mewtwo22-92-cold-origin-v2"
+  ],
+  "scope": "One full course clear (mewtwo22_92, 1500 scene ticks, 22.92) matched through completion; the rest of his moveset runs natively (fighter-eager-port smoke.py). His articles are Disable and Shadow Ball."
+ },
+ "items": [
+  {
+   "id": "startup",
+   "title": "Mewtwo initialization and asset decoding",
+   "implementation": "implemented",
+   "evidence": "matched_cases",
+   "sources": [
+    {
+     "path": "src/melee/ft/kinds/ftMewtwo/ftmewtwo.c",
+     "symbol": "ftMt_Init_OnLoad"
+    },
+    {
+     "path": "src/melee/ft/kinds/ftMewtwo/ftmewtwo.c",
+     "symbol": "ftMt_Init_OnDeath"
+    },
+    {
+     "path": "src/melee/ft/kinds/ftMewtwo/ftmewtwo.c",
+     "symbol": "ftMt_Init_LoadSpecialAttrs"
+    }
+   ],
+   "conditions": [
+    "Mewtwo costume0, P1, normal Target Test course",
+    "OnLoad registers his article table's slot 0 as It_Kind_Mewtwo_Disable and slot 1 as It_Kind_Mewtwo_ShadowBall.",
+    "His costume tree's first child (joint 1) is a leaf, so costume joint 2 is its sibling under the root rather than a grandchild; the native ftJObj matrix check follows joint 2's actual ancestor path."
+   ],
+   "dependencies": [
+    "assets",
+    "scheduler"
+   ],
+   "cases": [
+    "mewtwo-mewtwo22-92"
+   ],
+   "limits": [
+    "OnDeath at a real death is unevidenced: the recording does not die."
+   ],
+   "next": "Record a run that ends in a death."
+  },
+  {
+   "id": "movement",
+   "title": "Ground and air movement, aerials, a platform drop and hazard damage",
+   "implementation": "implemented",
+   "evidence": "matched_cases",
+   "sources": [
+    {
+     "path": "src/melee/ft/kinds/ftMewtwo/ftmewtwo.c",
+     "symbol": "ftMt_Init_MotionStateTable"
+    },
+    {
+     "path": "src/melee/gr/grtmewtwo.c",
+     "symbol": "grTMewtwo_802224B4"
+    }
+   ],
+   "conditions": [
+    "The recording dashes, turns, jumps and double-jumps, uses all five aerials and their landings (AttackAirN/F/B/Hi/Lw, LandingAirN/F), drops through a platform (Pass), teeters (Ottotto), slips (MissFoot) and crouches.",
+    "He touches damaging course surfaces of both collision joints (grTMewtwo_802224B4's yakumono_param records) into DamageAir1, DamageN1 and DamageFall."
+   ],
+   "dependencies": [
+    "startup"
+   ],
+   "cases": [
+    "mewtwo-mewtwo22-92"
+   ],
+   "limits": [
+    "The jab, tilts, smashes, dash attack, shield, rolls, dodges, the grab and ledge actions run natively only."
+   ],
+   "next": "Record the ground attacks, smashes, shield options, a grab and a ledge sequence."
+  },
+  {
+   "id": "specials",
+   "title": "Shadow Ball, Confusion, Teleport and Disable",
+   "implementation": "implemented",
+   "evidence": "matched_cases",
+   "sources": [
+    {
+     "path": "src/melee/ft/kinds/ftMewtwo/ftmewtwospecialn.c",
+     "symbol": "ftMt_SpecialN_Enter"
+    },
+    {
+     "path": "src/melee/ft/kinds/ftMewtwo/ftmewtwo.c",
+     "symbol": "ftMt_Init_OnTakeDamage"
+    },
+    {
+     "path": "src/melee/it/kinds/itmewtwoshadowball.c",
+     "symbol": "it_802C5000"
+    },
+    {
+     "path": "src/melee/ft/kinds/ftMewtwo/ftmewtwospecials.c",
+     "symbol": "ftMt_SpecialS_Enter"
+    },
+    {
+     "path": "src/melee/ft/kinds/ftMewtwo/ftmewtwospecialhi.c",
+     "symbol": "ftMt_SpecialHiStart_Enter"
+    },
+    {
+     "path": "src/melee/ft/kinds/ftMewtwo/ftmewtwospeciallw.c",
+     "symbol": "ftMt_SpecialLw_Enter"
+    }
+   ],
+   "conditions": [
+    "His four special units and both article units compile whole; the articles use the generic converter.",
+    "The recording charges a grounded Shadow Ball to full (SpecialNStart/Loop/LoopFull/End, 341..343, 345), fires a partial aerial one (SpecialAirNStart/Loop/End, 346, 347, 350) and uses the aerial Teleport (SpecialAirHiStart/Lost/Hi, 356..358).",
+    "Shadow Ball installs ftMt_Init_OnDeath2/OnTakeDamage as its death and damage callbacks, so a hit drops the held ball.",
+    "Smoke reaches the grounded and aerial shield cancels (SpecialNCancel 344, SpecialAirNCancel 349), the aerial full charge (SpecialAirNLoopFull 348), Confusion on the ground and in the air (351, 352), the grounded Teleport start (353) and Disable on the ground and in the air (359, 360)."
+   ],
+   "dependencies": [
+    "startup",
+    "movement"
+   ],
+   "cases": [
+    "mewtwo-mewtwo22-92"
+   ],
+   "limits": [
+    "The grounded Teleport travel and end (SpecialHiLost 354, SpecialHi 355) are unreached: ftMt_SpecialHi_Enter leaves the ground on a pass-through platform (ftCo_8009A134), and his spawn floor is one.",
+    "Shadow Ball's cancels and aerial full charge, Confusion and Disable run natively only. Solo, Confusion's reflect and grab and Disable's stun have no opponent to reach."
+   ],
+   "next": "Record Shadow Ball cancelled by shield on the ground and in the air, a fully charged aerial Shadow Ball, Confusion, Disable, and a grounded Teleport from solid floor."
+  },
+  {
+   "id": "course",
+   "title": "Mewtwo Target Test course",
+   "implementation": "implemented",
+   "evidence": "matched_cases",
+   "sources": [
+    {
+     "path": "src/melee/gr/grtmewtwo.c",
+     "symbol": "grTMewtwo_StageData"
+    },
+    {
+     "path": "src/melee/gr/grtmewtwo.c",
+     "symbol": "grTMewtwo_802224B4"
+    }
+   ],
+   "conditions": [
+    "Course geometry, targets and counts run the shared Target Test stage code; map objects 1 and 2 update their collision each frame (Ground_UpdateMapColl, Ground_UpdateWindAndMapColl).",
+    "Its damaging surfaces return a yakumono_param hit record by collision joint (0 or 1) and line kind: eight records, applied by ftCo_800C0B20.",
+    "All ten targets removed; completion at scene tick 1500, displayed time 22.92."
+   ],
+   "dependencies": [
+    "movement",
+    "specials"
+   ],
+   "cases": [
+    "mewtwo-mewtwo22-92"
+   ],
+   "limits": [
+    "Course failure (fall death) runs natively but is unevidenced."
+   ],
+   "next": "Optionally record a fall-death failure on this course."
+  }
+ ],
+ "asset_dependencies": [
+  {
+   "archive": "PlMt.dat",
+   "purpose": "fighter attributes, scripts and articles",
+   "work_items": [
+    "startup",
+    "specials"
+   ]
+  },
+  {
+   "archive": "PlMtNr.dat",
+   "purpose": "gameplay skeleton",
+   "work_items": [
+    "startup"
+   ]
+  },
+  {
+   "archive": "PlMtAJ.dat",
+   "purpose": "motion archive",
+   "work_items": [
+    "startup",
+    "movement",
+    "specials"
+   ]
+  },
+  {
+   "archive": "PlCo.dat",
+   "purpose": "parts tables",
+   "work_items": [
+    "startup"
+   ]
+  },
+  {
+   "archive": "GrTMt.dat",
+   "purpose": "course geometry, behavior, damaging surfaces and models",
+   "work_items": [
+    "course"
+   ]
+  },
+  {
+   "archive": "EfCoData.dat",
+   "purpose": "common movement/hit particle RNG",
+   "work_items": [
+    "movement",
+    "specials"
+   ]
+  },
+  {
+   "archive": "EfMtData.dat",
+   "purpose": "Mewtwo special effect RNG",
+   "work_items": [
+    "specials"
+   ]
+  }
+ ]
+}

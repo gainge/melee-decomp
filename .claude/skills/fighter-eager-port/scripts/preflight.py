@@ -174,6 +174,26 @@ def damaging_surfaces(source, archive):
     return param in data.relocations
 
 
+def yakumono_records(archive):
+    """The course's yakumono_param hit-record count: relocated words from the
+    table start, which course.c loads up to YAKU_HIT_COUNT."""
+    from inspect_fighter_data import Archive
+    path = ASSETS / archive
+    if not path.is_file():
+        return None
+    data = Archive(path.read_bytes())
+    try:
+        param = data.public('yakumono_param')
+    except (KeyError, ValueError):
+        return None
+    count = 0
+    while param + 4 * count in data.relocations:
+        count += 1
+    limit = int(re.search(r'YAKU_HIT_COUNT = (\d+)',
+                          (ROOT / 'research/target-test/native/course.c').read_text())[1])
+    return dict(count=count, limit=limit, exceeds=count > limit)
+
+
 def course_items(archive):
     """Semantic slots 0xFC..0x103 the course declares (manifests/course-assets.json):
     Ground_801C42AC spawns a stage-fixed flipper at each (definitions.COURSE_ITEMS)."""
@@ -287,6 +307,7 @@ def course(profile):
                         archive=archive, source=source, stage_data=stage_data,
                         courses_md_note=note.strip(), registered_as=registered,
                         damaging_surfaces=damaging_surfaces(source, archive),
+                        yakumono_records=yakumono_records(archive),
                         flipper_slots=course_items(archive),
                         shared_collision_bindings=shared_collision_bindings(archive),
                         stage_object_sites=stage_object_sites(source),
@@ -771,6 +792,9 @@ def main():
           f"{c.get('stage_data')} in {c.get('source')} ({c.get('courses_md_note')})"
           + (' DAMAGING SURFACES: hazard hits reach damage and knockback (hazards.md §5)'
              if c.get('damaging_surfaces') else ''))
+    if (c.get('yakumono_records') or {}).get('exceeds'):
+        print(f"  exceeds native limit: {c['yakumono_records']['count']} yakumono_param hit records > "
+              f"course.c YAKU_HIT_COUNT {c['yakumono_records']['limit']}")
     if c.get('flipper_slots'):
         print(f"  course flippers at semantic slots {c['flipper_slots']} (definitions.COURSE_ITEMS, hazards.md §13)")
     if c.get('shared_collision_bindings'):

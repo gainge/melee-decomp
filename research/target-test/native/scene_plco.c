@@ -2537,6 +2537,28 @@ static void verify_loaded_costume_joint(HSD_JObj* runtime, HSD_Joint* source,
         verify_loaded_costume_joint(runtime->next, source->next, count);
 }
 
+/* Finds the loaded JObj for `target` by walking the loaded and source trees
+ * together, recording the source ancestors from the root down. */
+static HSD_JObj* find_costume_joint(HSD_JObj* runtime, HSD_Joint* source,
+                                    HSD_Joint* target, HSD_Joint** path,
+                                    unsigned depth, unsigned* length)
+{
+    for (; runtime && source; runtime = runtime->next, source = source->next) {
+        if (depth >= 8)
+            native_fail("fighter translated costume joint is too deep");
+        path[depth] = source;
+        if (source == target) {
+            *length = depth + 1;
+            return runtime;
+        }
+        HSD_JObj* found = find_costume_joint(runtime->child, source->child, target,
+                                             path, depth + 1, length);
+        if (found)
+            return found;
+    }
+    return NULL;
+}
+
 static void verify_bound_part_tree(Fighter* fp, HSD_JObj* runtime,
                                    HSD_Joint* source, unsigned depth,
                                    unsigned* index)
@@ -2609,24 +2631,28 @@ void __wrap_ftAnim_80070308(Fighter_GObj* gobj)
     if (jobj->object.parent.class_info != HSD_CLASS_INFO(&ftJObj) ||
         HSD_JOBJ_METHOD(jobj)->make_pmtx != ftParts_JObjMakePositionMtx)
         native_fail("fighter root did not acquire original ftJObj class");
-    translated = jobj->child && jobj->child->child ?
-        jobj->child->child : NULL;
+    /* Costume joint 2 is a grandchild of the root (Mario's chain) or a
+     * sibling of the first child (Mewtwo's leaf TransN). */
+    HSD_Joint* path[8];
+    unsigned path_length = 0;
+    translated = find_costume_joint(jobj, F->costume_joint, &F->costume_joint[2], path, 0,
+                                    &path_length);
     if (!translated || translated->id != (HSD_IDKey) &F->costume_joint[2])
         native_fail("fighter translated costume joint identity changed");
     HSD_JObjSetupMatrix(translated);
     /* Under unrotated, unscaled ancestors each world translation is the
      * child's plus the parent's (PSMTXConcat order); Peach's chain carries a
      * 1e-6 z offset. */
-    for (unsigned i = 0; i < 3; ++i)
-        if (F->costume_joint[i].rotation.x != 0.f || F->costume_joint[i].rotation.y != 0.f ||
-            F->costume_joint[i].rotation.z != 0.f || F->costume_joint[i].scale.x != 1.f ||
-            F->costume_joint[i].scale.y != 1.f || F->costume_joint[i].scale.z != 1.f)
+    for (unsigned i = 0; i < path_length; ++i)
+        if (path[i]->rotation.x != 0.f || path[i]->rotation.y != 0.f ||
+            path[i]->rotation.z != 0.f || path[i]->scale.x != 1.f ||
+            path[i]->scale.y != 1.f || path[i]->scale.z != 1.f)
             native_fail("fighter translated costume joint ancestors changed");
     float expected[3];
     for (unsigned axis = 0; axis < 3; ++axis) {
-        const float* t0 = &F->costume_joint[0].position.x, *t1 = &F->costume_joint[1].position.x,
-                   * t2 = &F->costume_joint[2].position.x;
-        expected[axis] = t2[axis] + (t1[axis] + t0[axis]);
+        expected[axis] = (&path[0]->position.x)[axis];
+        for (unsigned i = 1; i < path_length; ++i)
+            expected[axis] = (&path[i]->position.x)[axis] + expected[axis];
     }
     if (translated->mtx[0][3] != expected[0] || translated->mtx[1][3] != expected[1] ||
         translated->mtx[2][3] != expected[2])

@@ -1083,6 +1083,56 @@
           }
         }
       ]
+    },
+    {
+      "id": "mewtwo-mewtwo22-92",
+      "case_file": "research/target-test/local/phase5/mewtwo22-92-v5-case/case.json",
+      "setup": {
+        "selection": 10,
+        "fighter": 16,
+        "stage": 53,
+        "costume": 0,
+        "port": 0
+      },
+      "case_sha256": "3c146f55f9e329d9c8446fd3ba47a3fe348f6b36cc7f5b17cf88ad629530d27f",
+      "reference_sha256": "35c5ce452a6c50f59feac0cc5afc01bf70860e27ef433105c30ed163c8ea0faf",
+      "endpoint": {
+        "kind": "terminal",
+        "tick": 1500,
+        "outcome": 6
+      },
+      "floor": 1500,
+      "stop": {
+        "category": "matched_terminal",
+        "tick": null,
+        "symbol": null,
+        "message": null,
+        "action": null
+      },
+      "measured_build": [
+        {
+          "sanitized": false,
+          "tree": {
+            "revision": "912e2846b00600b1511248dc5d184d8436c11cba",
+            "dirty": true,
+            "diff_sha256": "098b88301384ef9d34fb668126b93a02d7affd73997e30c1271d21bb5efff226",
+            "untracked_sources": [
+              "research/target-test/native/coverage/mewtwo.json"
+            ]
+          }
+        },
+        {
+          "sanitized": true,
+          "tree": {
+            "revision": "912e2846b00600b1511248dc5d184d8436c11cba",
+            "dirty": true,
+            "diff_sha256": "098b88301384ef9d34fb668126b93a02d7affd73997e30c1271d21bb5efff226",
+            "untracked_sources": [
+              "research/target-test/native/coverage/mewtwo.json"
+            ]
+          }
+        }
+      ]
     }
   ]
 }

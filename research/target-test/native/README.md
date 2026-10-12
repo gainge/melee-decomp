@@ -14,7 +14,7 @@ the ignored `research/target-test/local/extracted/files`
 ([baseline](../baseline.md#asset-extraction-reproduction)); outputs go under `build/`.
 
 ```sh
-.venv/bin/python -B research/target-test/native/gate.py --out-root build/<iteration>   # both builds, all tests
+.venv/bin/python -B research/target-test/native/gate.py --out-root build/<iteration> --jobs 8   # both builds, all tests
 .venv/bin/python -B research/target-test/native/gate.py --quick                         # optimized build, core subset
 .venv/bin/python -B research/target-test/native/gate.py --only fighter_structure numeric_audit
 .venv/bin/python -B research/target-test/native/gate.py --skip-build --build-dir build/<iteration>/native-gate
@@ -67,6 +67,14 @@ and object write still pays the mount's latency. Keep the checkout, its `.venv`
 and `build/` on the Linux filesystem; `research/target-test/local` may stay on
 the Windows side (Dolphin writes there) behind a symlink, since artifact paths
 are canonicalized (`dtm_intake.canonical`).
+
+Reads through that symlink can fail with `OSError: [Errno 12] Cannot allocate
+memory` while gigabytes are free. Each 9p read request (`msize=65536`) needs a
+contiguous 64 KiB kernel buffer, and once a build has filled the page cache,
+memory can be too fragmented to supply one (`dmesg`: `page allocation failure:
+order:4` under `p9_client_read`). Fewer concurrent readers make this rarer, so
+run the full gate with `--jobs 8`. A gate failure whose traceback ends in a file
+read is this, not a regression: rerun the same builds with `--skip-build`.
 
 The gate covers:
 

@@ -202,6 +202,7 @@ As of 2026-10-11 (current floors are always in
 | `link/link17_33.dtm` | Link | All 1165 ticks, through course completion | — |
 | `young-link/young-link10_40.dtm` | Young Link | All 749 ticks, through course completion | — |
 | `jigglypuff/jigglypuff9_38.dtm` | Jigglypuff | All 688 ticks, through course completion | — |
+| `mewtwo/mewtwo22_92.dtm` | Mewtwo | All 1500 ticks, through course completion | — |
 
 Foundation in place:
 
@@ -210,14 +211,14 @@ Foundation in place:
   streaming first-divergence comparison and targeted diagnostics.
 - Shared fighter/course backend with kind dispatch through the original `ftdata.c`
   tables; Pichu, Mario, Pikachu, Dr. Mario, Fox, Falco, Luigi, Bowser, Peach, Yoshi, Donkey Kong, Captain Falcon, Ganondorf, Ness, Ice Climbers (Popo alone), Kirby,
-  Samus, Zelda, Link, Young Link and Jigglypuff registered, with Sheik loaded as Zelda's sleeping sub-fighter. Course flippers and the general items Peach can pull convert from
+  Samus, Zelda, Link, Young Link, Jigglypuff and Mewtwo registered, with Sheik loaded as Zelda's sleeping sub-fighter. Course flippers and the general items Peach can pull convert from
   ItCo.dat's common item table with the generic article converter and run their whole
   item units; the Ice Climbers' breakable blocks are stage-object items
   (`definitions.STAGE_ITEMS`) on ItCo.dat's character-range Article.
 - Whole-unit compilation of the command interpreter, map and fighter collision,
   common fighter engine code, every common action unit in Pichu's motion table, the
   player, vector, collision-library, crowd, joint-helper and item-accessor units, and
-  the Pikachu/Pichu, Mario, Fox/Falco, Luigi, Bowser, Peach, Yoshi, Donkey Kong, Captain Falcon/Ganondorf, Ness, Popo, Kirby, Samus, Zelda, Link (with Young Link) and Jigglypuff specials
+  the Pikachu/Pichu, Mario, Fox/Falco, Luigi, Bowser, Peach, Yoshi, Donkey Kong, Captain Falcon/Ganondorf, Ness, Popo, Kirby, Samus, Zelda, Link (with Young Link), Jigglypuff and Mewtwo specials
   (with Ness's bat and Yo-Yo smashes and Link's whole hookshot unit, which holds the shared ItemLink chain helpers), the
   stage animation and shared item-helper units (`granime.c`, `itzako.c`), with
   generic action-script, colour-script and effect decoding validated across all 33
@@ -667,6 +668,19 @@ preserve the bounded acceptance evidence of the foundation work.
    unreached moveset (Rollout charged fully and turned in the air, a grounded
    Rollout that runs out before hitting anything, Pound on the ground, Sing,
    Rest, ground attacks, smashes, the up aerial, shield, rolls, ledge, a death).
+   Mewtwo's Disable and Shadow Ball convert generically. Two native
+   assumptions broke: a startup check took costume joint 2 to be the root's
+   grandchild (his first child joint is a leaf, so joint 2 is its sibling),
+   and his course's damaging surfaces hold eight hit records, four per
+   collision joint, past the native table's four. With both generalized the
+   recording matches through course completion and reaches 35 states,
+   including a fully charged grounded Shadow Ball, a partial aerial one, the
+   aerial Teleport, all five aerials and hits from both joints' surfaces.
+   Smoke reaches every special state except the grounded Teleport travel and
+   end, which need solid floor (his spawn floor is a pass-through platform).
+   Record the unreached moveset (Shadow Ball shield cancels and an aerial full
+   charge, Confusion, Disable, a grounded Teleport from solid floor, ground
+   attacks, smashes, shield, rolls, ledge, a death).
    Next: Sheik (selected by holding A at stage load, with Zelda asleep beside
    her), then Marth/Roy.
 4. **Bit-field union audit.** Find every union that pairs an integer with bit-field
@@ -722,8 +736,8 @@ Sequenced after the medium-term flow has delivered a correct fighter and course:
 6. **Search.** Extend `course_search.py` (named branches scored by targets remaining
    and the original timer) over snapshots instead of cold replay.
 7. **More courses and start conditions.** The 25 normal courses
-   ([course reference](courses.md)); custom stage dynamics on Fox, Falco, Mewtwo,
-   Ganondorf and Jigglypuff courses and Ice Climbers material objects.
+   ([course reference](courses.md)); custom stage dynamics on Fox, Falco,
+   Ganondorf, Jigglypuff and Mewtwo courses and Ice Climbers material objects.
 
 GPU, reinforcement learning, distributed search and a numerical speedup target are
 deliberately deferred.

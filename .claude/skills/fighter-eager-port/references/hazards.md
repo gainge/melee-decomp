@@ -237,6 +237,9 @@ Layouts other fighters' data broke, now accepted generically:
   28-30): display only; `ftParts_80074194` copies them for the metal-box swap.
 - A fighter's costume joint chain with a tiny offset (Peach's 1e-6 z): the
   translated-joint check composes the chain's translations.
+- A costume tree whose first child joint is a leaf (Mewtwo's): costume joint 2
+  is then the root's second child, not its grandchild, so the translated-joint
+  check (`scene_plco.c find_costume_joint`) follows joint 2's real ancestor path.
 - An effect table with no particle or texture bank (EfPeData.dat, model
   effects only): `efAsync_LoadSync` skips `psInitDataBankLoad`, and so does
   `native_effect_bank`.
@@ -319,8 +322,10 @@ Layouts other fighters' data broke, now accepted generically:
   (`grTFalco_80220ACC`) returning `yakumono_param` hit records, applied by
   `ftCo_800C0B20`. `course.c` decodes the records into typed storage. The
   record count is per course (Falco four, Ganondorf three, with no floor
-  record) and not stored, so the pointer run ends at the first unrelocated
-  word.
+  record, Mewtwo eight: four line kinds for each of two collision joints,
+  `grTMewtwo_802224B4`) and not stored, so the pointer run ends at the first
+  unrelocated word. `course.c YAKU_HIT_COUNT` bounds it and fails on more; the
+  preflight reports the count against it.
 - Course map procs that switch collision joints each frame (Jigglypuff's
   object 2, `grTPurin_80223388`: a joint left of x=130 joins the collision
   joint list, any other is removed): the procs run as original code, and each
@@ -681,6 +686,15 @@ recording:
   (`iteration_cache.compiler_cache`). A crash that comes and goes between cold
   starts (ASLR changes a misread pointer's low bits) is a sign of a misread
   layout.
+- **ENOMEM reading `local/`.** `local/` is the Windows checkout, which WSL
+  mounts over 9p (`/mnt/c`, `msize=65536`). Each 9p read takes a contiguous
+  64 KiB kernel buffer (an order-4 `GFP_NOFS` allocation). After a build has
+  filled the page cache, that allocation can fail with gigabytes free, and the
+  read returns `OSError: [Errno 12] Cannot allocate memory`; `dmesg` shows
+  `page allocation failure: order:4` under `p9_client_read`. The test that read
+  a reference fails, not the native code. Run the gate with `--jobs 8`, and on
+  an ENOMEM traceback in a file read rerun the same build with `--skip-build`
+  rather than treating it as a regression.
 - **Rejected imports.** A rejected import leaves an output directory holding only
   `rejection.json`. Import into a fresh directory, and never delete under
   `local/` without asking the user (renaming your own fresh output is fine).

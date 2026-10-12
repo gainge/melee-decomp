@@ -314,7 +314,8 @@ so a case can't be registered while it diverges. A terminal match on the
 optimized build can still hide an out-of-bounds read (the Ice Climbers' course
 read a second animation set past a one-entry table and matched), so run the
 case once with `--sanitize` before registering it. After each improvement, run the
-full gate (`gate.py --out-root build/<fighter>-NN`) and `ratchet.py raise
+full gate (`gate.py --out-root build/<fighter>-NN --jobs 8`; fewer concurrent
+reads of `local/` avoid the 9p ENOMEM in `references/hazards.md` §10) and `ratchet.py raise
 --report <out-root>/native-gate-runs/<timestamp>/opt-fighter_structure.json`.
 
 ### 5. Close-out

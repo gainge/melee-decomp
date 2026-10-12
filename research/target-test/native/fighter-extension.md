@@ -7,7 +7,7 @@ bulk, then let full-reference comparison find what is wrong
 the [native README](README.md); the iteration commands are in the
 [divergence loop](divergence-loop.md).
 
-Registered today: Pichu, Mario, Pikachu, Dr. Mario, Fox, Falco, Luigi, Bowser, Peach, Yoshi, Donkey Kong, Captain Falcon, Ganondorf, Ness, Ice Climbers (Popo alone), Kirby, Samus, Zelda, Link, Young Link and Jigglypuff, each on its own Target
+Registered today: Pichu, Mario, Pikachu, Dr. Mario, Fox, Falco, Luigi, Bowser, Peach, Yoshi, Donkey Kong, Captain Falcon, Ganondorf, Ness, Ice Climbers (Popo alone), Kirby, Samus, Zelda, Link, Young Link, Jigglypuff and Mewtwo, each on its own Target
 Test course, costume 0, controller port 0. Zelda's selection also creates Sheik
 asleep beside her (`definitions.SUB_FIGHTERS`). Family members (Pikachu and Pichu, Mario
 and Dr. Mario, Fox and Falco, Ganondorf with Captain Falcon's, Young Link with Link's) list their
@@ -210,6 +210,11 @@ Jigglypuff showed that an article table can hold non-article data (her hat
 model, read only for a hatted costume), and that the attribute survey must
 read archive words through the archive's data offset; it had read every
 fighter's words 32 bytes early.
+Mewtwo showed that the costume tree's shape varies (his first child joint is a
+leaf, so a native check must follow a joint's real ancestor path rather than
+assume a chain), and that a course's damaging-surface table can index records
+by collision joint as well as line kind (eight records); the preflight now
+compares the record count against the native capacity.
 
 ## 4. Close the fighter
 

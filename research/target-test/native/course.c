@@ -96,9 +96,10 @@ static void* source_ald_yaku[3];
 /* yakumono_param of courses with damaging surfaces: hit records by collision
  * line kind, which the course's on_touch_line callback hands to
  * ftCo_800C0B20. Falco's has four (floor, ceiling, right wall, left wall),
- * Ganondorf's three (no floor); the archive stores no count, so the record
+ * Ganondorf's three (no floor), Mewtwo's four for each of two collision
+ * joints (grTMewtwo_802224B4); the archive stores no count, so the record
  * pointers run until the first unrelocated word. Pointers are host-width here. */
-enum { YAKU_HIT_COUNT = 4 };
+enum { YAKU_HIT_COUNT = 8 };
 /* ftColl_8007A06C reads kb_angle through a HitCapsule* for every log entry,
  * including these records (offset 0x20 is the record's sfx_kind on both the
  * GameCube and the host); each record is aligned as a HitCapsule. */
@@ -519,6 +520,8 @@ void native_course_package(const unsigned char** cursor, const unsigned char* en
                 native_fail("invalid course yakumono hit record");
             yaku_param[i]=hit;
         }
+        if(relocated(yaku_offset+4*YAKU_HIT_COUNT))
+            native_fail("course yakumono hit records exceed native capacity");
     }
     source_ald_yaku[1]=(void*)span(ptr(ald_offset+4,true),28);
 }
