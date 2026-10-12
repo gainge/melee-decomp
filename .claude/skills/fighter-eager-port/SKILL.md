@@ -272,7 +272,8 @@ reaches.
 ```
 
 `--build-dir` rebuilds incrementally from the current tree. Use a new `NN` after
-edits. For each stop:
+edits. Runs that share a `--build-dir` must run one after another: two at once
+rebuild the same directory concurrently and break each other's build. For each stop:
 
 1. **Read the stop:** status, tick, field and native message.
 2. **Locate it.** Find the reference's action at that tick. Fighter-table states

@@ -7,7 +7,7 @@ add it here after fixing it.
 ## Contents
 
 1. Host layout: 64-bit pointers in motion-variable unions
-2. Host layout: `_Bool` fields holding integer states
+2. Host layout: `_Bool` fields and parameters holding integer states
 3. Host layout: big-endian integer/bit-field unions
 4. Shared guards that encode one fighter's values
 5. Asset layouts the converters had not seen
@@ -83,7 +83,7 @@ types:
 "pointer in an item-variable union" lists each article unit whose item-variable
 variants (its own and those its shared callees write) include a pointer field.
 
-## 2. `_Bool` fields holding integer states
+## 2. `_Bool` fields and parameters holding integer states
 
 **Symptom.** A comparison such as `== 3` never succeeds, so a state never
 changes.
@@ -122,7 +122,24 @@ any include path, so `ftCo_Escape.c` (and `ftparts.c`, `ftanim.c` for
 patched one. `build_skeleton.host_include_copy` compiles such units through a
 copy whose quoted includes of patched headers are angled.
 
-**Preflight flag:** "integer state stored in a motion variable".
+`bool` parameters narrow the same way, and the value can come from fighter data
+rather than code. The colour-animation script command passes its 18-bit lifetime
+into `ftCo_800BFFD0`'s `bool`, which hands it on as the overlay's frame count
+(`lb_800144C8`'s `x4_pri`). On the host every script colour animation lasted one
+frame. That is invisible for colour-only overlays, but Roy's Blazer starts one
+whose script spawns his sword flame every third frame (GFX 0x413 on the
+`ftData` x54 effect bones), so the second flame and its RNG draws never
+happened. `ftcolanim.c` and `ftcolanim.h` declare it `int`. The same rewrite
+covers the roll's PlCo `x324` (5) passed through `ftCo_800992A8`, the
+item-visibility command value (`ftCommon_8007F5CC`), and `grAnime`'s animation
+and joint indices. A shared unit compiled from `src/` (`build_skeleton` EXTRA)
+takes its `whole_units.PATCHES` through `host_include_copy` as well.
+
+**Preflight flags:** "integer state stored in a motion variable" and "bool
+parameter carrying a number". The second flags any script command field,
+arithmetic or indexed value passed into a `bool` parameter, and any `bool`
+parameter used as a number, in the fighter's units and the shared compiled
+sources. It does not trace data fields such as PlCo's `x324`.
 
 ## 3. Big-endian integer/bit-field unions
 

@@ -389,6 +389,36 @@ FIGHTER_BRANCHES['game-and-watch'] = {
 }
 
 
+# Marth's special code serves Marth and Roy, each with his own attributes.
+def _dancing_blade(t, stick):
+    # Each swing's script opens a window (cmd_vars[0]: frames 8..27, 16..33
+    # and 15..38 in both archives) where a B press starts the next swing; a press before
+    # it locks the combo out (cmd_vars[1]). The stick's height at the press
+    # picks the Hi, S or Lw variant (p_ftCommonData x21C).
+    return press(t, B, ax(1.)) + [r for k in range(3) for r in press(t + 12 + 24 * k, B, stick)]
+
+
+MARS_FAMILY_BRANCHES = {
+    'dancing_blade_up': _dancing_blade(F, ax(0, 1.)),
+    'dancing_blade_side': _dancing_blade(F, ax()),
+    'dancing_blade_down': _dancing_blade(F, ax(0, -1.)),
+    # A full jump and a midair jump keep every aerial swing off the floor.
+    'dancing_blade_air_up': press(F, Y, hold=10) + press(F + 20, X) + _dancing_blade(F + 26, ax(0, 1.)),
+    'dancing_blade_air_down': press(F, Y, hold=10) + press(F + 20, X) + _dancing_blade(F + 26, ax(0, -1.)),
+    'dancing_blade_air_side': press(F, Y, hold=10) + press(F + 20, X) + _dancing_blade(F + 26, ax()),
+    # Shield Breaker charges while B is held (SpecialNLoop) and swings on
+    # release, or fully charged (End1) after x0 * 30 loop frames: Marth's 120,
+    # Roy's 210. No jump stays airborne that long, so the aerial full charge
+    # (SpecialAirNEnd1) is unreached from a cold start.
+    'shield_breaker_release': [R(F, B), R(F + 40, 0)],
+    'shield_breaker_full': [R(F, B), R(F + 240, 0)],
+    'shield_breaker_air': press(F, Y, hold=10) + press(F + 20, X) + [R(F + 26, B), R(F + 110, 0)],
+    # Counter's hit (SpecialLwHit) needs an opponent's attack, which a solo run never has.
+}
+for _member in ('marth', 'roy'):
+    FIGHTER_BRANCHES[_member] = {**MARS_FAMILY_BRANCHES, **FIGHTER_BRANCHES.get(_member, {})}
+
+
 def branches(fighter):
     return {**BRANCHES, **FIGHTER_BRANCHES.get(fighter, {})}
 

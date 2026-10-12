@@ -180,6 +180,31 @@ _ITEM_CELL = ('decoded item cells keep the guest word in their high half (comman
 # source -> [(original, replacement, reason[, count])]; each original must
 # occur exactly once, or exactly `count` times when given.
 PATCHES = {
+    'src/melee/gr/granime.c': [
+        ('void grAnime_801C8138(HSD_GObj* gobj, enum_t arg1, bool arg2)',
+         'void grAnime_801C8138(HSD_GObj* gobj, enum_t arg1, s32 arg2)',
+         'MWCC bool is an int; arg2 is an animation index (negative skips) that a host _Bool '
+         'would collapse to 0 or 1'),
+        ('bool grAnime_801C83D0(HSD_GObj* gobj, bool arg1, enum_t arg2)',
+         'bool grAnime_801C83D0(HSD_GObj* gobj, s32 arg1, enum_t arg2)',
+         'MWCC bool is an int; arg1 is the joint index grAnime_801C8318 looks up'),
+    ],
+    'src/melee/ft/kinds/ftCommon/ftCo_Escape.c': [
+        ('FtMotionId msid, bool arg2)', 'FtMotionId msid, int arg2)',
+         'MWCC bool is an int; the roll passes PlCo common data x324 (5) through it into '
+         'escape.x0, which a host _Bool would store as 1', 4),
+        ('FtMotionId msid,\n                                       bool arg2);',
+         'FtMotionId msid,\n                                       int arg2);',
+         'the prototypes of the definitions above', 3),
+        ('FtMotionId msid,\n                                       bool);',
+         'FtMotionId msid,\n                                       int);',
+         'the prototype of ftCo_800992A8 above'),
+    ],
+    'src/melee/ft/ftcolanim.c': [
+        ('bool ftCo_800BFFD0(Fighter* fp, FtColAnim arg1, bool arg2)',
+         'bool ftCo_800BFFD0(Fighter* fp, FtColAnim arg1, int arg2)',
+         "the overlay lifetime is an int count; see build_host_headers.py's ftcolanim.h entry"),
+    ],
     'src/melee/it/itzako.c': [
         ('    item->xDD4_itemVar.gamewatch.attr = arg_attr_address;',
          '    item->xDD4_itemVar.gamewatch.attr = (u32) (uintptr_t) arg_attr_address;',
@@ -317,6 +342,10 @@ PATCHES = {
          'argument\'s product (fnmsubs), across the inline boundary'),
     ],
     'src/melee/ft/ftcommon.c': [
+        ('void ftCommon_8007F5CC(Item_GObj* gobj, bool arg1)',
+         'void ftCommon_8007F5CC(Item_GObj* gobj, s32 arg1)',
+         "MWCC bool is an int; the item-visibility script command passes its 26-bit value, "
+         'which the comparison with x221E_b3 reads whole'),
         ('        lb_80014574(fp->pad_port, arg1 + 2, arg1, arg2);',
          '        /* Output-only controller rumble omitted after the original player/state guards. */',
          'rumble is controller output with no in-game effect'),

@@ -204,6 +204,8 @@ As of 2026-10-11 (current floors are always in
 | `jigglypuff/jigglypuff9_38.dtm` | Jigglypuff | All 688 ticks, through course completion | — |
 | `mewtwo/mewtwo22_92.dtm` | Mewtwo | All 1500 ticks, through course completion | — |
 | `game-and-watch/game-and-watch5_46.dtm` | Game & Watch | All 453 ticks, through course completion | — |
+| `marth/marth15_65.dtm` | Marth | All 1064 ticks, through course completion | — |
+| `roy/roy10_83.dtm` | Roy | All 775 ticks, through course completion | — |
 
 Foundation in place:
 
@@ -212,14 +214,14 @@ Foundation in place:
   streaming first-divergence comparison and targeted diagnostics.
 - Shared fighter/course backend with kind dispatch through the original `ftdata.c`
   tables; Pichu, Mario, Pikachu, Dr. Mario, Fox, Falco, Luigi, Bowser, Peach, Yoshi, Donkey Kong, Captain Falcon, Ganondorf, Ness, Ice Climbers (Popo alone), Kirby,
-  Samus, Zelda, Link, Young Link, Jigglypuff, Mewtwo and Game & Watch registered, with Sheik loaded as Zelda's sleeping sub-fighter. Course flippers and the general items Peach can pull convert from
+  Samus, Zelda, Link, Young Link, Jigglypuff, Mewtwo, Game & Watch, Marth and Roy registered, with Sheik loaded as Zelda's sleeping sub-fighter. Course flippers and the general items Peach can pull convert from
   ItCo.dat's common item table with the generic article converter and run their whole
   item units; the Ice Climbers' breakable blocks are stage-object items
   (`definitions.STAGE_ITEMS`) on ItCo.dat's character-range Article.
 - Whole-unit compilation of the command interpreter, map and fighter collision,
   common fighter engine code, every common action unit in Pichu's motion table, the
   player, vector, collision-library, crowd, joint-helper and item-accessor units, and
-  the Pikachu/Pichu, Mario, Fox/Falco, Luigi, Bowser, Peach, Yoshi, Donkey Kong, Captain Falcon/Ganondorf, Ness, Popo, Kirby, Samus, Zelda, Link (with Young Link), Jigglypuff, Mewtwo and Game & Watch specials (and Game & Watch's own jab, rapid jab, down tilt, side smash and aerials)
+  the Pikachu/Pichu, Mario, Fox/Falco, Luigi, Bowser, Peach, Yoshi, Donkey Kong, Captain Falcon/Ganondorf, Ness, Popo, Kirby, Samus, Zelda, Link (with Young Link), Jigglypuff, Mewtwo, Game & Watch and Marth/Roy specials (and Game & Watch's own jab, rapid jab, down tilt, side smash and aerials)
   (with Ness's bat and Yo-Yo smashes and Link's whole hookshot unit, which holds the shared ItemLink chain helpers), the
   stage animation and shared item-helper units (`granime.c`, `itzako.c`), with
   generic action-script, colour-script and effect decoding validated across all 33
@@ -260,9 +262,9 @@ preserve the bounded acceptance evidence of the foundation work.
    justified exclusion. Remaining port targets sit in the item runtime, game-mode
    hooks, camera and effects.
 2. **Generic article conversion.** Every registered article uses `article_generic.c`.
-   The cast-wide survey's remaining blockers are Game & Watch's: item units that
-   read their attributes through several struct types, and the Chef's `void`
-   attribute pointer. Shape animations are dropped with the rest of the DObj
+   The cast-wide survey has no remaining blockers: Game & Watch's articles, which
+   read their attributes through several struct types and an untyped pointer
+   array, convert generically. Shape animations are dropped with the rest of the DObj
    display output. Item-script opcodes 10, 12 and 16
    decode but no supported article runs them yet.
 3. **Clone and family fighters.** Pikachu, the first family member onboarded,
@@ -698,8 +700,24 @@ preserve the bounded acceptance evidence of the foundation work.
    unreached moveset (rapid jab, down tilt, side smash, back, up and down
    air, Chef, Judge several times, Oil Panic, the grounded Fire, ground
    attacks, smashes, shield, rolls, ledge, a death).
+   Marth and Roy share Marth's special units, Roy with his own attributes,
+   and neither has articles. Marth's recording matched through course
+   completion at once. Roy's diverged at Blazer: the colour-animation script
+   command passes its frame lifetime through a `bool` parameter, which the
+   host narrowed to 1, so the colour script that spawns his sword flame
+   every third frame stopped after the first. That parameter, and the other
+   compiled `bool` parameters that carry numbers, now take their GameCube
+   `int` type, and the preflight flags the class. Both recordings match
+   through course completion. Smoke reaches every special state except the
+   aerial full-charge Shield Breaker (a longer airborne charge than any jump
+   gives), Roy's aerial fourth Dancing Blade swing (he lands first) and
+   Counter's hit, which needs an opponent's attack. Record the unreached
+   moveset (Shield Breaker released and fully charged, Dancing Blade's Hi, S
+   and Lw chains on the ground and in the air, the grounded Dolphin
+   Slash/Blazer, Counter, ground attacks, smashes, shield, rolls, ledge for
+   Roy, a death).
    Next: Sheik (selected by holding A at stage load, with Zelda asleep beside
-   her), then Marth/Roy.
+   her).
 4. **Bit-field union audit.** Find every union that pairs an integer with bit-field
    views where the integer comes from source constants, archive data or another
    type's bytes, and list each in `build_host_headers.HEADERS`.

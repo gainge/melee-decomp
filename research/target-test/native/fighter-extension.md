@@ -7,10 +7,10 @@ bulk, then let full-reference comparison find what is wrong
 the [native README](README.md); the iteration commands are in the
 [divergence loop](divergence-loop.md).
 
-Registered today: Pichu, Mario, Pikachu, Dr. Mario, Fox, Falco, Luigi, Bowser, Peach, Yoshi, Donkey Kong, Captain Falcon, Ganondorf, Ness, Ice Climbers (Popo alone), Kirby, Samus, Zelda, Link, Young Link, Jigglypuff, Mewtwo and Game & Watch, each on its own Target
+Registered today: Pichu, Mario, Pikachu, Dr. Mario, Fox, Falco, Luigi, Bowser, Peach, Yoshi, Donkey Kong, Captain Falcon, Ganondorf, Ness, Ice Climbers (Popo alone), Kirby, Samus, Zelda, Link, Young Link, Jigglypuff, Mewtwo, Game & Watch, Marth and Roy, each on its own Target
 Test course, costume 0, controller port 0. Zelda's selection also creates Sheik
 asleep beside her (`definitions.SUB_FIGHTERS`). Family members (Pikachu and Pichu, Mario
-and Dr. Mario, Fox and Falco, Ganondorf with Captain Falcon's, Young Link with Link's) list their
+and Dr. Mario, Fox and Falco, Ganondorf with Captain Falcon's, Young Link with Link's, Roy with Marth's) list their
 shared units, extractions, builders and article item units in each registration;
 the build compiles or extracts each once.
 
@@ -225,6 +225,12 @@ runtime-indexed table (the chef's `entries[1]`); that a host pointer in the
 item-variable union can overwrite another variant's field (the preflight now
 flags item-variable unions whose pointer fields change aliasing); and that an
 article's state descriptor can hold an unrelocated -1 animation word.
+Roy showed that fighter data can carry numbers through `bool` parameters: the
+colour-animation script command's frame lifetime reached `ftCo_800BFFD0` as a
+host `_Bool`, so a colour script that spawns effects (his sword flame) ran for
+one frame. Compiled `bool` parameters that carry numbers now take the GameCube
+`int` type, and the preflight flags script fields, arithmetic and indexed
+values passed into `bool` parameters.
 
 ## 4. Close the fighter
 

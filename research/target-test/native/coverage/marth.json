@@ -1,0 +1,209 @@
+{
+ "schema": "btt.coverage.v1",
+ "setup": {
+  "fighter": "marth",
+  "course": "marth-target-test",
+  "costume": 0,
+  "origins": [
+   "marth-marth15-65-cold-origin-v2"
+  ],
+  "scope": "One full course clear (marth15_65, 1064 scene ticks, 15.65) matched through completion; the rest of his moveset runs natively (fighter-eager-port smoke.py). He has no articles."
+ },
+ "items": [
+  {
+   "id": "startup",
+   "title": "Marth initialization and asset decoding",
+   "implementation": "implemented",
+   "evidence": "matched_cases",
+   "sources": [
+    {
+     "path": "src/melee/ft/kinds/ftMars/ftmars.c",
+     "symbol": "ftMs_Init_OnLoad"
+    },
+    {
+     "path": "src/melee/ft/kinds/ftMars/ftmars.c",
+     "symbol": "ftMs_Init_OnDeath"
+    },
+    {
+     "path": "src/melee/ft/kinds/ftMars/ftmars.c",
+     "symbol": "ftMs_Init_LoadSpecialAttrs"
+    }
+   ],
+   "conditions": [
+    "Marth costume0, P1, normal Target Test course",
+    "His article table (ftData x48) is null; OnLoad only copies his attributes."
+   ],
+   "dependencies": [
+    "assets",
+    "scheduler"
+   ],
+   "cases": [
+    "marth-marth15-65"
+   ],
+   "limits": [
+    "OnDeath at a real death is unevidenced: the recording does not die."
+   ],
+   "next": "Record a run that ends in a death."
+  },
+  {
+   "id": "movement",
+   "title": "Ground and air movement, aerials, ledge and flipper hits",
+   "implementation": "implemented",
+   "evidence": "matched_cases",
+   "sources": [
+    {
+     "path": "src/melee/ft/kinds/ftMars/ftmars.c",
+     "symbol": "ftMs_Init_MotionStateTable"
+    },
+    {
+     "path": "src/melee/it/kinds/itflipper.c",
+     "symbol": "itFlipper_Spawn"
+    }
+   ],
+   "conditions": [
+    "The recording walks, dashes, runs, turns, jumps and double-jumps, falls and lands, drops through a platform (Pass), crouches, air-dodges (EscapeAir), uses up tilt and the neutral, forward and up aerials (AttackHi3, AttackAirN/F/Hi), and catches and leaves a ledge (CliffCatch, CliffWait, CliffJumpQuick1/2).",
+    "Course flippers hit him twice (DamageAir3), the first during Dolphin Slash."
+   ],
+   "dependencies": [
+    "startup"
+   ],
+   "cases": [
+    "marth-marth15-65"
+   ],
+   "limits": [
+    "The jab, tilts other than up tilt, smashes, dash attack, shield, rolls, dodges and the grab run natively only."
+   ],
+   "next": "Record the ground attacks, smashes, shield options and a grab."
+  },
+  {
+   "id": "specials",
+   "title": "Shield Breaker, Dancing Blade, Dolphin Slash and Counter",
+   "implementation": "implemented",
+   "evidence": "matched_cases",
+   "sources": [
+    {
+     "path": "src/melee/ft/kinds/ftMars/ftmarsspecialn.c",
+     "symbol": "ftMs_SpecialN_Enter"
+    },
+    {
+     "path": "src/melee/ft/kinds/ftMars/ftmarsspecials.c",
+     "symbol": "ftMs_SpecialS_Enter"
+    },
+    {
+     "path": "src/melee/ft/kinds/ftMars/ftmarsspecialhi.c",
+     "symbol": "ftMs_SpecialHi_Enter"
+    },
+    {
+     "path": "src/melee/ft/kinds/ftMars/ftmarsspeciallw.c",
+     "symbol": "ftMs_SpecialLw_Enter"
+    },
+    {
+     "path": "src/melee/ft/ftcolanim.c",
+     "symbol": "ftCo_800BFFD0"
+    }
+   ],
+   "conditions": [
+    "Marth's four special units compile whole and serve Marth and Roy, each with his own attributes; ftmars.c's Shield Breaker charge callbacks pick their effect by kind.",
+    "The recording uses the aerial Dancing Blade's first swing (SpecialAirS1, 358) and Dolphin Slash on the ground and in the air (SpecialHi 367, SpecialAirHi 368) into FallSpecial and LandingFallSpecial.",
+    "Smoke reaches Shield Breaker's charge, release and full charge on the ground (341..344) and its aerial charge and release (345..347), every grounded and aerial Dancing Blade swing (349..366), and Counter on the ground and in the air (369, 371)."
+   ],
+   "dependencies": [
+    "startup",
+    "movement"
+   ],
+   "cases": [
+    "marth-marth15-65"
+   ],
+   "limits": [
+    "The aerial full-charge Shield Breaker (SpecialAirNEnd1, 348) needs x0 * 30 = 120 airborne loop frames, which no jump from this course reaches.",
+    "Counter's hit (SpecialLwHit 370, SpecialAirLwHit 372) needs an opponent's attack, which a solo run never has.",
+    "Shield Breaker, Dancing Blade past its first aerial swing and Counter run natively only."
+   ],
+   "next": "Record Shield Breaker released early and fully charged, Dancing Blade's Hi, S and Lw chains on the ground and in the air, the grounded Dolphin Slash and Counter."
+  },
+  {
+   "id": "course",
+   "title": "Marth Target Test course",
+   "implementation": "implemented",
+   "evidence": "matched_cases",
+   "sources": [
+    {
+     "path": "src/melee/gr/grtmars.c",
+     "symbol": "grTMs_StageData"
+    }
+   ],
+   "conditions": [
+    "Course geometry, targets, counts and four stage-fixed flippers (definitions.COMMON_ITEMS) run the shared Target Test stage code; it has no damaging surfaces.",
+    "All ten targets removed; completion at scene tick 1064, displayed time 15.65."
+   ],
+   "dependencies": [
+    "movement",
+    "specials"
+   ],
+   "cases": [
+    "marth-marth15-65"
+   ],
+   "limits": [
+    "Course failure (fall death) runs natively but is unevidenced."
+   ],
+   "next": "Optionally record a fall-death failure on this course."
+  }
+ ],
+ "asset_dependencies": [
+  {
+   "archive": "PlMs.dat",
+   "purpose": "fighter attributes and scripts",
+   "work_items": [
+    "startup",
+    "movement",
+    "specials"
+   ]
+  },
+  {
+   "archive": "PlMsNr.dat",
+   "purpose": "gameplay skeleton",
+   "work_items": [
+    "startup"
+   ]
+  },
+  {
+   "archive": "PlMsAJ.dat",
+   "purpose": "motion archive",
+   "work_items": [
+    "startup",
+    "movement",
+    "specials"
+   ]
+  },
+  {
+   "archive": "PlCo.dat",
+   "purpose": "parts tables and colour animations",
+   "work_items": [
+    "startup",
+    "specials"
+   ]
+  },
+  {
+   "archive": "GrTMs.dat",
+   "purpose": "course geometry, behavior, flippers and models",
+   "work_items": [
+    "course"
+   ]
+  },
+  {
+   "archive": "EfCoData.dat",
+   "purpose": "common movement/hit particle RNG",
+   "work_items": [
+    "movement",
+    "specials"
+   ]
+  },
+  {
+   "archive": "EfMsData.dat",
+   "purpose": "Marth special effect RNG (Shield Breaker charge)",
+   "work_items": [
+    "specials"
+   ]
+  }
+ ]
+}

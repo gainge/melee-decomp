@@ -98,6 +98,10 @@ FIGHTERS = {
         'src/melee/ft/kinds/ftGameWatch/ftgamewatch.c', 'ftGw_Init_MotionStateTable',
         ('greenhouse', 'manhole', 'fire', 'parachute', 'turtle', 'breath', 'judge', 'panic',
          'chef', 'rescue')),
+    'marth': FighterDefinition('marth', 9, 18, 'Ms', 'Mars', ('Nr',),
+        'src/melee/ft/kinds/ftMars/ftmars.c', 'ftMs_Init_MotionStateTable', ()),
+    'roy': FighterDefinition('roy', 23, 26, 'Fe', 'Emblem', ('Nr',),
+        'src/melee/ft/kinds/ftEmblem/ftemblem.c', 'ftFe_Init_MotionStateTable', ()),
 }
 # Fighters created only as another fighter's sub-fighter: Player_80031AD0
 # creates the second kind of a selection's ftMapping_list row (player.c) asleep
@@ -188,6 +192,10 @@ ITEM_LINK_HELPERS = ('src/melee/it/kinds/itlinkhookshot.c',
 # scale, moving-floor anchoring and the chain's segment matrices.
 GRAPPLE_LINK_HELPERS = (ITEM_LINK_HELPERS[0],
                         ITEM_LINK_HELPERS[1] + ('it_802A2428', 'it_802A4454', 'it_802A6F80', 'it_802A7168'))
+
+# ftmars.c's Dancing Blade/Shield Breaker charge callbacks: ftmarsspecialn.c
+# installs them for Marth and Roy alike, and their effect choice is by kind.
+MARS_SPECIALN_HOOKS = ('ftMs_SpecialN_801365A8', 'ftMs_SpecialN_8013666C', 'ftMs_SpecialN_80136730')
 
 FIGHTER_RUNTIME = {
     'pichu': FighterRuntime(
@@ -758,6 +766,36 @@ FIGHTER_RUNTIME = {
                   ('panic', 'Panic', 'panic'),
                   ('chef', 'Chef', 'chef'),
                   ('rescue', 'Rescue', 'rescue'))))),
+    'marth': FighterRuntime(
+        ('melee/ft/kinds/ftMars/ftmars.h', 'melee/ft/kinds/ftMars/types.h'),
+        tuple(f'src/melee/ft/kinds/ftMars/ftmarsspecial{name}.c' for name in ('n', 's', 'hi', 'lw')),
+        # ftmars.c's motion table, OnLoad, OnDeath and attribute callbacks are
+        # extracted by the shared fighter build; these are its other kind hooks
+        # and the callbacks Shield Breaker installs.
+        (('src/melee/ft/kinds/ftMars/ftmars.c',
+          ('ftMs_Init_OnItemPickup', 'ftMs_Init_OnItemInvisible', 'ftMs_Init_OnItemVisible',
+           'ftMs_Init_OnItemDrop', 'ftMs_Init_OnKnockbackEnter', 'ftMs_Init_OnKnockbackExit')
+          + MARS_SPECIALN_HOOKS),),
+        # Marth has no articles (ftData x48 is null).
+        (), 'EfMsData.dat', 'BTTFXMS1', 16, 'effMarsDataTable', True, (), (), 0, ()),
+    'roy': FighterRuntime(
+        ('melee/ft/kinds/ftMars/ftmars.h', 'melee/ft/kinds/ftMars/types.h',
+         'melee/ft/kinds/ftEmblem/ftemblem.h'),
+        # Marth's specials: Roy's motion table dispatches into them with his
+        # own attributes and motion IDs.
+        tuple(f'src/melee/ft/kinds/ftMars/ftmarsspecial{name}.c' for name in ('n', 's', 'hi', 'lw')),
+        # ftemblem.c's motion table, OnLoad, OnDeath and attribute callbacks are
+        # extracted by the shared fighter build; these are its other kind hooks
+        # and the callbacks Marth's Shield Breaker installs.
+        (('src/melee/ft/kinds/ftEmblem/ftemblem.c',
+          ('ftFe_Init_OnItemPickup', 'ftFe_Init_OnItemInvisible', 'ftFe_Init_OnItemVisible',
+           'ftFe_Init_OnItemDrop', 'ftFe_Init_OnKnockbackEnter', 'ftFe_Init_OnKnockbackExit')),
+         ('src/melee/ft/kinds/ftMars/ftmars.c', MARS_SPECIALN_HOOKS)),
+        # His OnLoad and attribute callbacks delegate to Marth's.
+        (('src/melee/ft/kinds/ftMars/ftmars.c',
+          ('ftMs_Init_OnLoadForRoy', 'ftMs_Init_LoadSpecialAttrs')),),
+        # Roy has no articles (ftData x48 is null).
+        'EfFeData.dat', 'BTTFXFE1', 49, 'effEmblemDataTable', True, (), (), 0, ()),
     # Zelda's sleeping sub-fighter: creation runs her OnLoad, OnDeath and
     # attribute callbacks (the shared fighter build extracts them) and the
     # colour-overlay hook spawn resets (ftCo_800C0134); her other kind hooks
@@ -778,8 +816,9 @@ FIGHTER_RUNTIME = {
 # common item table and their logic rows from it_3F14.c's it_803F14C4. `slot`
 # is unused: common items have no fighter article slot.
 # - Course items: Ground_InitTargetStage's Ground_801C42AC creates a
-#   stage-fixed It_Kind_Flipper at each joint in slots 0xFC..0x103 (Luigi's and
-#   Bowser's courses), before any fighter and with no owner.
+#   stage-fixed It_Kind_Flipper at each joint in slots 0xFC..0x103 a course
+#   has (Luigi's, Bowser's, Young Link's, Marth's and Roy's), before any
+#   fighter and with no owner.
 # - Pulled items: Peach's down special (ftpeachspeciallw.c getVeg) pulls one of
 #   these instead of a turnip when HSD_Randi selects its attribute table row;
 #   it_802BD4AC spawns it with the fighter as parent and puts it in her hand.
@@ -849,6 +888,10 @@ COURSES = {
         'src/melee/gr/grtmewtwo.c', 'grTMewtwo_StageData'),
     'game-and-watch-targets': CourseDefinition('game-and-watch-targets', 63, 56, 'GrTGw.dat',
         'src/melee/gr/grtgamewatch.c', 'grTGw_StageData'),
+    'marth-targets': CourseDefinition('marth-targets', 52, 45, 'GrTMs.dat',
+        'src/melee/gr/grtmars.c', 'grTMs_StageData'),
+    'roy-targets': CourseDefinition('roy-targets', 64, 57, 'GrTFe.dat',
+        'src/melee/gr/grtemblem.c', 'grTFe_StageData'),
 }
 
 
@@ -869,10 +912,7 @@ class CaptureSetup:
 
 
 # Values come from the fighter-eager-port preflight.
-CAPTURE_ONLY = {
-    'marth': CaptureSetup(9, 18, 52, 45, 'GrTMs.dat'),
-    'roy': CaptureSetup(23, 26, 64, 57, 'GrTFe.dat'),
-}
+CAPTURE_ONLY = {}
 
 
 def setup_for(character):

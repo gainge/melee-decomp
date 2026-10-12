@@ -137,6 +137,26 @@ HEADERS = {
          'the chef indexes one entry per sausage kind, 0..4 (ftGw_SpecialN_CreateSausage); '
          'the generic article converter sizes the attribute block from this struct'),
     ]),
+    'src/melee/ft/ftcommon.h': dict(patches=[
+        ('/* 07F5CC */ void ftCommon_8007F5CC(Item_GObj*, bool);',
+         '/* 07F5CC */ void ftCommon_8007F5CC(Item_GObj*, s32);',
+         'MWCC bool is an int; the item-visibility script command value (ftcommon.c patch)'),
+    ]),
+    'src/melee/gr/granime.h': dict(patches=[
+        ('/* 1C8138 */ void grAnime_801C8138(HSD_GObj*, enum_t, bool);',
+         '/* 1C8138 */ void grAnime_801C8138(HSD_GObj*, enum_t, s32);',
+         'MWCC bool is an int; the third argument is an animation index (granime.c patch)'),
+        ('/* 1C83D0 */ bool grAnime_801C83D0(HSD_GObj*, bool, enum_t);',
+         '/* 1C83D0 */ bool grAnime_801C83D0(HSD_GObj*, s32, enum_t);',
+         'MWCC bool is an int; the second argument is a joint index (granime.c patch)'),
+    ]),
+    'src/melee/ft/ftcolanim.h': dict(patches=[
+        ('/* 0BFFD0 */ bool ftCo_800BFFD0(Fighter*, FtColAnim, bool);',
+         '/* 0BFFD0 */ bool ftCo_800BFFD0(Fighter*, FtColAnim, int);',
+         "MWCC bool is a 4-byte int; the third argument is the overlay's frame lifetime "
+         "(lb_800144C8's x4_pri), which the colour-animation script command passes as a "
+         'count (Roy\'s Blazer: 16) that a host _Bool would narrow to 1'),
+    ]),
     'src/melee/ft/types.h': dict(reverse_bitfields=(
         ('Struct2070_x0', 'ft_800895E0 reinterprets the motion state x4_flags as the attack flags; '
                           + _BITFIELD_INT),

@@ -430,9 +430,14 @@ def asset_report(datfile, dataname):
                           'do not sum to 100 (scene_plco.c fighter_squat_choices)')
     from prepare_wait import unrelocated_article_models
     if 18 not in nulls:
-        # The table holds no count: its slots are the leading relocated words.
-        table, slots = archive.pointer(root + 0x48), 0
-        while slots < 16 and table + 4 * slots in archive.relocations:
+        # The table holds no count, and slots can be null: it runs up to the
+        # next word some pointer or a public symbol targets, which in every
+        # fighter archive is the ftData root that follows it (as
+        # prepare_wait.part_anim_counts bounds its lists).
+        targets = {archive.read(slot, 'I')[0] for slot in archive.relocations}
+        targets |= {symbol['data_offset'] for symbol in archive.info['public_symbols']}
+        table, slots = archive.pointer(root + 0x48), 1
+        while slots < 16 and table + 4 * slots not in targets:
             slots += 1
         mask = unrelocated_article_models(archive, root, slots)
         report['unrelocated_article_models'] = [i for i in range(slots) if mask >> i & 1]
@@ -568,6 +573,89 @@ def item_var_aliasing(item_units):
                                 detail=f'{a}.{fa} and {b}.{fb} {"overlap" if host else "do not overlap"} '
                                        f'on the host but {"do" if guest else "do not"} on the GameCube; '
                                        'give the wider field its GameCube width (build_host_headers.HEADERS)'))
+    return findings
+
+
+def _host_source(path):
+    """A source or header as the build compiles it (host patches applied)."""
+    text = (ROOT / path).read_text(errors='replace')
+    if path in build_host_headers.HEADERS:
+        text = build_host_headers.apply(path, text)
+    text = whole_units.apply_patches(path, text) if path in whole_units.PATCHES else text
+    return _COMMENT.sub(' ', text)
+
+
+def _split_args(text):
+    args, depth, current = [], 0, ''
+    for ch in text:
+        depth += ch in '(['
+        depth -= ch in ')]'
+        if ch == ',' and depth == 0:
+            args.append(current.strip())
+            current = ''
+        else:
+            current += ch
+    return args + [current.strip()] if current.strip() or args else args
+
+
+def _call_args(text, start):
+    depth, j = 1, start
+    while depth and j < len(text):
+        depth += text[j] == '('
+        depth -= text[j] == ')'
+        j += 1
+    return _split_args(text[start:j - 1])
+
+
+# A declaration or definition: a return type, then the name at statement start.
+_PROTOTYPE = re.compile(r'^[ \t]*(?:static\s+|inline\s+|extern\s+)*\w[\w \t]*?[\s\*]+(\w+)\s*\(([^;{}()]*)\)\s*[;{]', re.M)
+_COMMENT = re.compile(r'/\*.*?\*/|//[^\n]*', re.S)
+_BOOL_PARAM = re.compile(r'\s*(?:const\s+)?bool\s+(\w+)\s*$|\s*(?:const\s+)?bool\s*$')
+
+
+def bool_value_params(units):
+    """Values a host _Bool would narrow: MWCC bool is a 4-byte int.
+
+    A `bool` parameter that receives a script command field or an arithmetic or
+    indexed value, or that its function uses as a number, carries more than 0
+    and 1 on the GameCube (Roy's Blazer passes a 16-frame colour lifetime through
+    ftCo_800BFFD0's bool). Scans the fighter's units and the shared compiled
+    sources, after the host patches, so fixed parameters drop out."""
+    import build_skeleton
+    shared = set(whole_units.UNITS) | {s for s in build_skeleton.ENGINE + build_skeleton.EXTRA + build_skeleton.LOCAL
+                                       if s.startswith('src/') and s.endswith('.c')}
+    bools = {}
+    for header in (SRC / 'melee').rglob('*.h'):
+        for m in _PROTOTYPE.finditer(_host_source(str(header.relative_to(ROOT)))):
+            bools.setdefault(m.group(1), [bool(_BOOL_PARAM.fullmatch(p)) for p in _split_args(m.group(2))])
+    findings = []
+    for unit in sorted(set(units) | shared):
+        text = _host_source(unit)
+        local = dict(bools)
+        for m in _PROTOTYPE.finditer(text):
+            local[m.group(1)] = [bool(_BOOL_PARAM.fullmatch(p)) for p in _split_args(m.group(2))]
+        for m in re.finditer(r'^\w[\w \t\*]*?\b(\w+)\s*\(([^;{}()]*)\)\s*\{', text, re.M):
+            body = function_body(text, m.group(1))
+            for param in _split_args(m.group(2)):
+                b = _BOOL_PARAM.fullmatch(param)
+                if b and b.group(1) and re.search(
+                        rf'\[\s*{b.group(1)}\s*\]|\b{b.group(1)}\s*[<>]=?\s*-|\b{b.group(1)}\s*[-+*/%](?![-+=])'
+                        rf'|[-+*/%]\s*{b.group(1)}\b(?!\s*=)', body):
+                    findings.append(dict(unit=unit, kind='bool parameter carrying a number',
+                                         detail=f'{m.group(1)} uses {b.group(1)} as a number; give it its '
+                                                'GameCube int type (whole_units.PATCHES and the prototype)'))
+        for c in re.finditer(r'\b(\w+)\s*\(', text):
+            flags = local.get(c.group(1))
+            if not flags or re.search(r'(?:bool|void|int|s32|\*)\s*$', text[max(0, c.start() - 30):c.start()]):
+                continue
+            args = _call_args(text, c.end())
+            if len(args) != len(flags):
+                continue
+            for flag, arg in zip(flags, args):
+                if flag and (re.search(r'x8\.u->|cmd->', arg) or re.search(r'[^-]\s[-+*%]\s|\[', arg)):
+                    findings.append(dict(unit=unit, kind='bool parameter carrying a number',
+                                         detail=f'{c.group(1)}(... {arg} ...) passes a non-boolean value into a '
+                                                'bool parameter; give it its GameCube int type'))
     return findings
 
 
@@ -840,7 +928,7 @@ def main():
         kind_branches_outside_own_units={k: kind_branches(k, own_dirs)
                                          for k in (kind_name, *PARTNER_KINDS.get(kind_name, ()))},
         host_layout_hazards=mv_hazards(units) + shared_stack_slot_hacks(item_units)
-                            + item_var_aliasing(item_units),
+                            + item_var_aliasing(item_units) + bool_value_params(units + item_units),
         recordings=dict(
             originals=sorted(p.name for p in (LOCAL / 'css-dtm' / args.fighter).glob('*.dtm')),
             stored=sorted(p.name for p in (LOCAL / 'recordings/runs' / args.fighter).glob('*') if p.is_dir())),

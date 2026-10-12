@@ -48,18 +48,20 @@ TUMBLE_CHECKS = (
 
 
 def host_include_copy(out, source):
-    """An original unit compiled as is, or a copy whose quoted includes of
-    patched headers are angled.
+    """An original unit compiled as is, or a copy with its host patches
+    (whole_units.PATCHES) and with its quoted includes of patched headers angled.
 
     A quoted include resolves in the unit's own directory before any include
     path, so it would bypass the patched host headers (build_host_headers.py):
     ftCo_Escape.c's `#include "types.h"` would see a host _Bool where
     ftCommon/types.h is patched to the GameCube's 4-byte word."""
     from build_host_headers import HEADERS
+    import whole_units
     text = (ROOT / source).read_text()
     includes = {m[1]: str(Path(source).parent / m[1]) for m in re.finditer(r'#include "([^"]+)"', text)}
-    if not any(header in HEADERS for header in includes.values()):
+    if source not in whole_units.PATCHES and not any(header in HEADERS for header in includes.values()):
         return source
+    text = whole_units.apply_patches(source, text)
     text = re.sub(r'#include "([^"]+)"',
                   lambda m: '#include <' + str(Path(includes[m[1]]).relative_to('src')) + '>', text)
     path = out / 'host_include' / Path(source).name

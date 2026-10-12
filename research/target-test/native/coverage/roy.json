@@ -1,0 +1,215 @@
+{
+ "schema": "btt.coverage.v1",
+ "setup": {
+  "fighter": "roy",
+  "course": "roy-target-test",
+  "costume": 0,
+  "origins": [
+   "roy-roy10-83-cold-origin-v2"
+  ],
+  "scope": "One full course clear (roy10_83, 775 scene ticks, 10.83) matched through completion; the rest of his moveset runs natively (fighter-eager-port smoke.py). He has no articles."
+ },
+ "items": [
+  {
+   "id": "startup",
+   "title": "Roy initialization and asset decoding",
+   "implementation": "implemented",
+   "evidence": "matched_cases",
+   "sources": [
+    {
+     "path": "src/melee/ft/kinds/ftEmblem/ftemblem.c",
+     "symbol": "ftFe_Init_OnLoad"
+    },
+    {
+     "path": "src/melee/ft/kinds/ftEmblem/ftemblem.c",
+     "symbol": "ftFe_Init_OnDeath"
+    },
+    {
+     "path": "src/melee/ft/kinds/ftMars/ftmars.c",
+     "symbol": "ftMs_Init_OnLoadForRoy"
+    },
+    {
+     "path": "src/melee/ft/kinds/ftMars/ftmars.c",
+     "symbol": "ftMs_Init_LoadSpecialAttrs"
+    }
+   ],
+   "conditions": [
+    "Roy costume0, P1, normal Target Test course",
+    "His OnLoad and attribute callbacks delegate to Marth's (ftMs_Init_OnLoadForRoy, ftMs_Init_LoadSpecialAttrs); his article table (ftData x48) is null."
+   ],
+   "dependencies": [
+    "assets",
+    "scheduler"
+   ],
+   "cases": [
+    "roy-roy10-83"
+   ],
+   "limits": [
+    "OnDeath at a real death is unevidenced: the recording does not die."
+   ],
+   "next": "Record a run that ends in a death."
+  },
+  {
+   "id": "movement",
+   "title": "Ground and air movement, aerials and a flipper hit",
+   "implementation": "implemented",
+   "evidence": "matched_cases",
+   "sources": [
+    {
+     "path": "src/melee/ft/kinds/ftEmblem/ftemblem.c",
+     "symbol": "ftFe_Init_MotionStateTable"
+    },
+    {
+     "path": "src/melee/it/kinds/itflipper.c",
+     "symbol": "itFlipper_Spawn"
+    }
+   ],
+   "conditions": [
+    "The recording walks, dashes, turns, jumps and double-jumps, falls and lands, crouches and stands (Squat, SquatRv), air-dodges (EscapeAir) and uses the forward and down aerials with their landing (AttackAirF, AttackAirLw, LandingAirLw).",
+    "A course flipper hits him during a forward air (DamageFlyLw into DamageFall)."
+   ],
+   "dependencies": [
+    "startup"
+   ],
+   "cases": [
+    "roy-roy10-83"
+   ],
+   "limits": [
+    "The jab, tilts, smashes, dash attack, shield, rolls, dodges, the grab and ledge actions run natively only."
+   ],
+   "next": "Record the ground attacks, smashes, shield options, a grab and a ledge sequence."
+  },
+  {
+   "id": "specials",
+   "title": "Shield Breaker, Dancing Blade, Blazer and Counter",
+   "implementation": "implemented",
+   "evidence": "matched_cases",
+   "sources": [
+    {
+     "path": "src/melee/ft/kinds/ftMars/ftmarsspecialn.c",
+     "symbol": "ftMs_SpecialN_Enter"
+    },
+    {
+     "path": "src/melee/ft/kinds/ftMars/ftmarsspecials.c",
+     "symbol": "ftMs_SpecialS_Enter"
+    },
+    {
+     "path": "src/melee/ft/kinds/ftMars/ftmarsspecialhi.c",
+     "symbol": "ftMs_SpecialHi_Enter"
+    },
+    {
+     "path": "src/melee/ft/kinds/ftMars/ftmarsspeciallw.c",
+     "symbol": "ftMs_SpecialLw_Enter"
+    },
+    {
+     "path": "src/melee/ft/ftcolanim.c",
+     "symbol": "ftCo_800BFFD0"
+    }
+   ],
+   "conditions": [
+    "Marth's four special units compile whole and serve Marth and Roy, each with his own attributes; ftmars.c's Shield Breaker charge callbacks pick their effect by kind.",
+    "The recording uses the grounded Dancing Blade's first swing (SpecialS1, 349), the aerial first swing (SpecialAirS1, 358) and the aerial Blazer (SpecialAirHi, 368) into LandingFallSpecial.",
+    "Blazer's script applies colour animation 13 for 16 frames (ftCo_800BFFD0); its colour script spawns Roy's sword flame (GFX 0x413, through ftData x54's effect bones) every third frame, which draws shared RNG.",
+    "Smoke reaches Shield Breaker's charge, release and full charge on the ground (341..344) and its aerial charge and release (345..347), every grounded Dancing Blade swing (349..357), the aerial swings through the third (358..363), the grounded Blazer (367) and Counter on the ground and in the air (369, 371)."
+   ],
+   "dependencies": [
+    "startup",
+    "movement"
+   ],
+   "cases": [
+    "roy-roy10-83"
+   ],
+   "limits": [
+    "The aerial full-charge Shield Breaker (SpecialAirNEnd1, 348) needs x0 * 30 = 210 airborne loop frames, which no jump from this course reaches.",
+    "The aerial Dancing Blade's fourth swing (SpecialAirS4Hi/S/Lw, 364..366) is unreached: from a full jump and a midair jump he lands during the third swing, which continues as the grounded one.",
+    "Counter's hit (SpecialLwHit 370, SpecialAirLwHit 372) needs an opponent's attack, which a solo run never has.",
+    "Shield Breaker, Dancing Blade past its first swings, the grounded Blazer and Counter run natively only."
+   ],
+   "next": "Record Shield Breaker released early and fully charged, Dancing Blade's Hi, S and Lw chains on the ground and in the air, the grounded Dolphin Slash and Counter."
+  },
+  {
+   "id": "course",
+   "title": "Roy Target Test course",
+   "implementation": "implemented",
+   "evidence": "matched_cases",
+   "sources": [
+    {
+     "path": "src/melee/gr/grtemblem.c",
+     "symbol": "grTFe_StageData"
+    }
+   ],
+   "conditions": [
+    "Course geometry, targets, counts and four stage-fixed flippers (definitions.COMMON_ITEMS) run the shared Target Test stage code; it has no damaging surfaces.",
+    "All ten targets removed; completion at scene tick 775, displayed time 10.83."
+   ],
+   "dependencies": [
+    "movement",
+    "specials"
+   ],
+   "cases": [
+    "roy-roy10-83"
+   ],
+   "limits": [
+    "Course failure (fall death) runs natively but is unevidenced."
+   ],
+   "next": "Optionally record a fall-death failure on this course."
+  }
+ ],
+ "asset_dependencies": [
+  {
+   "archive": "PlFe.dat",
+   "purpose": "fighter attributes and scripts",
+   "work_items": [
+    "startup",
+    "movement",
+    "specials"
+   ]
+  },
+  {
+   "archive": "PlFeNr.dat",
+   "purpose": "gameplay skeleton",
+   "work_items": [
+    "startup"
+   ]
+  },
+  {
+   "archive": "PlFeAJ.dat",
+   "purpose": "motion archive",
+   "work_items": [
+    "startup",
+    "movement",
+    "specials"
+   ]
+  },
+  {
+   "archive": "PlCo.dat",
+   "purpose": "parts tables and colour animations",
+   "work_items": [
+    "startup",
+    "specials"
+   ]
+  },
+  {
+   "archive": "GrTFe.dat",
+   "purpose": "course geometry, behavior, flippers and models",
+   "work_items": [
+    "course"
+   ]
+  },
+  {
+   "archive": "EfCoData.dat",
+   "purpose": "common movement/hit particle RNG",
+   "work_items": [
+    "movement",
+    "specials"
+   ]
+  },
+  {
+   "archive": "EfFeData.dat",
+   "purpose": "Roy special effect RNG (Shield Breaker charge)",
+   "work_items": [
+    "specials"
+   ]
+  }
+ ]
+}

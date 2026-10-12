@@ -1183,6 +1183,98 @@
           }
         }
       ]
+    },
+    {
+      "id": "marth-marth15-65",
+      "case_file": "research/target-test/local/phase5/marth15-65-v5-case/case.json",
+      "setup": {
+        "selection": 9,
+        "fighter": 18,
+        "stage": 52,
+        "costume": 0,
+        "port": 0
+      },
+      "case_sha256": "cf9329e7519784ac9a84299bbd123bd36afa5a0cc375893e5dbb563e39423b54",
+      "reference_sha256": "afdcb23a29ded3fad5da66c68cd1bfdecf64615611cad43f633970db5b2b4048",
+      "endpoint": {
+        "kind": "terminal",
+        "tick": 1064,
+        "outcome": 6
+      },
+      "floor": 1064,
+      "stop": {
+        "category": "matched_terminal",
+        "tick": null,
+        "symbol": null,
+        "message": null,
+        "action": null
+      },
+      "measured_build": [
+        {
+          "sanitized": false,
+          "tree": {
+            "revision": "9587b7ba760efee9d2a97e9586aa180079e34004",
+            "dirty": true,
+            "diff_sha256": "c5f4253aa68dc0643065e6c9c66a0790d2e5b0ee00ee6e2be9fb89d8f524a145",
+            "untracked_sources": []
+          }
+        },
+        {
+          "sanitized": true,
+          "tree": {
+            "revision": "9587b7ba760efee9d2a97e9586aa180079e34004",
+            "dirty": true,
+            "diff_sha256": "c5f4253aa68dc0643065e6c9c66a0790d2e5b0ee00ee6e2be9fb89d8f524a145",
+            "untracked_sources": []
+          }
+        }
+      ]
+    },
+    {
+      "id": "roy-roy10-83",
+      "case_file": "research/target-test/local/phase5/roy10-83-v5-case/case.json",
+      "setup": {
+        "selection": 23,
+        "fighter": 26,
+        "stage": 64,
+        "costume": 0,
+        "port": 0
+      },
+      "case_sha256": "273462b78373f46449155c4a7cf2633242ddcff2d489f61b1b02778a51b3dac4",
+      "reference_sha256": "5102a7b2c65325c16041d656b563540fd6037a11323b01db47f6b6feda997e94",
+      "endpoint": {
+        "kind": "terminal",
+        "tick": 775,
+        "outcome": 6
+      },
+      "floor": 775,
+      "stop": {
+        "category": "matched_terminal",
+        "tick": null,
+        "symbol": null,
+        "message": null,
+        "action": null
+      },
+      "measured_build": [
+        {
+          "sanitized": false,
+          "tree": {
+            "revision": "9587b7ba760efee9d2a97e9586aa180079e34004",
+            "dirty": true,
+            "diff_sha256": "c5f4253aa68dc0643065e6c9c66a0790d2e5b0ee00ee6e2be9fb89d8f524a145",
+            "untracked_sources": []
+          }
+        },
+        {
+          "sanitized": true,
+          "tree": {
+            "revision": "9587b7ba760efee9d2a97e9586aa180079e34004",
+            "dirty": true,
+            "diff_sha256": "c5f4253aa68dc0643065e6c9c66a0790d2e5b0ee00ee6e2be9fb89d8f524a145",
+            "untracked_sources": []
+          }
+        }
+      ]
     }
   ]
 }
