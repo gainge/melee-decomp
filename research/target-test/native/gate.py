@@ -225,6 +225,11 @@ def main():
     for variant, directory, other in variants:
         for t in tests:
             tag = 'opt' if variant == 'optimized' else 'sanitize'
+            # The optimized run already executes a compare test on the sanitized
+            # build and checks the two builds agree; its other checks do not
+            # depend on the executable.
+            if tag == 'sanitize' and t.compare:
+                continue
             work.append((t, tag, command(t, directory, reports, tag, args.quick, other)))
 
     print(f'running {len(work)} test runs, {args.jobs} parallel; reports: {reports}', flush=True)

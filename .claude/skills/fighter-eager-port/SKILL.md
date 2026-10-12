@@ -230,8 +230,20 @@ and run:
 
 It drives every special, attack, aerial, shield option and fall from a cold
 course start and reports each native stop. Fix every one before the first
-reference, in shared code where possible, then run it for every registered
-fighter: a shared fix often clears another fighter's unreached move. A branch
+reference, in shared code where possible. `--failed-from <report.json>` reruns
+only the branches that stopped in an earlier `--output` report. Then sweep
+every registered fighter in the foreground (about half a minute on a process
+pool; `--jobs` sets its size), comparing against the previous sweep:
+
+```sh
+.venv/bin/python -B .claude/skills/fighter-eager-port/scripts/smoke.py --fighter all --build-dir build/<fighter>-NN/native-gate-sanitize --output build/<fighter>-NN/smoke.json --baseline <previous smoke.json>
+```
+
+A shared fix often clears another fighter's unreached move, and can also stop
+one reaching a state it used to: `--baseline` lists every branch whose status,
+targets, reached actions or item kinds changed (lost and gained), with a
+per-fighter `changed` list in the summary. Account for each change before
+moving on; only native errors fail the run. A branch
 into an excluded path (Zelda's down special) must stop at its explicit trap;
 list it in `EXPECTED_TRAPS`. Original debug-console reports (`OSReport`) are
 printed with the branch, not counted as errors. Fighter-specific branches for

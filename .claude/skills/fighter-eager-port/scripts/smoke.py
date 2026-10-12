@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Native-only moveset smoke for a registered fighter, before any reference.
+"""Native-only moveset smoke for registered fighters, before any reference.
 
 Runs a fixed family of input branches (every special on the ground and in the
 air, jab, tilts, smashes with charge, aerials, dash attack, grab, shield,
@@ -10,16 +10,27 @@ the scope excludes must stop at its explicit trap (EXPECTED_TRAPS). This is
 coverage of native support only; it compares nothing against Dolphin.
 
 Usage:
-  smoke.py --fighter dr-mario --build-dir build/<fighter>-NN/native-gate [--only a,b] [--output report.json]
+  smoke.py --fighter dr-mario --build-dir build/<fighter>-NN/native-gate-sanitize [--only a,b]
+  smoke.py --fighter all --build-dir ... --output report.json [--baseline previous.json ...]
+  smoke.py --failed-from previous.json --build-dir ...
+
+Branches run on a process pool (--jobs). --baseline names earlier reports
+(btt.smoke.v2, or a single-fighter report of `fighter` and `results`) and
+lists each branch whose status, tick count, targets, reached actions or item
+kinds changed, so a shared fix shows every fighter it moved. Only native
+errors fail the run.
 
 Use a sanitized build directory (build_skeleton.py --sanitize) to turn crashes
 into source-level reports.
 """
 import argparse
+from concurrent.futures import ProcessPoolExecutor, as_completed
 import json
+import os
 from pathlib import Path
 import re
 import sys
+from time import perf_counter
 
 ROOT = Path(__file__).resolve().parents[4]
 sys.path.insert(0, str(ROOT / 'research/target-test/native'))
@@ -353,12 +364,18 @@ def branches(fighter):
     return {**BRANCHES, **FIGHTER_BRANCHES.get(fighter, {})}
 
 
+ITEMS, ITEMS_END = b'"items":[', b'],"collisions":'
+KIND = re.compile(rb'"kind":(\d+)')
+
+
 def item_kinds(stdout):
-    """Item kinds present on any course tick (articles, targets, pulled items)."""
+    """Item kinds present on any course tick (articles, targets, pulled items),
+    read from each course_tick row's items array."""
     kinds = set()
     for line in stdout.splitlines():
         if line.startswith(b'{"course_tick"'):
-            kinds |= {item['kind'] for item in json.loads(line)['items']}
+            start = line.index(ITEMS)
+            kinds.update(int(kind) for kind in KIND.findall(line, start, line.index(ITEMS_END, start)))
     return sorted(kinds)
 
 
@@ -371,58 +388,175 @@ def error_excerpt(stderr):
     return lines[start:start + 40] if start is not None else lines[-20:]
 
 
-def run(fighter, build_dir, asset_root, only):
-    """Each branch replays from a cold course start. A branch given as
-    (records, seed) runs from that initial seed, in its own session."""
+def run_group(fighter, build_dir, asset_root, seed, named):
+    """Each branch replays from a cold course start, in one session per job.
+    A branch given as (records, seed) runs from that initial seed."""
     results = {}
-    groups = {}
-    for name, branch in branches(fighter).items():
-        if only and name not in only:
-            continue
-        records, seed = branch if isinstance(branch, tuple) else (branch, None)
-        groups.setdefault(seed, []).append((name, records))
-    for seed, named in groups.items():
-        options = {} if seed is None else {'seed': seed}
-        with CourseSession(build_dir / 'scene-start-probe', asset_root, setup=setup_for(fighter),
-                           **options) as session:
-            token = session.checkpoint(session.run(1, (R(1, 0),)))
-            for name, records in named:
-                records = tuple(sorted({r.tick: r for r in records if r.tick > 1}.values(), key=lambda r: r.tick))
-                try:
-                    replay = session.restore(token, 447, records)
-                    results[name] = dict(status=replay.stop_reason, ticks=replay.actual_ticks,
-                                         targets=replay.remaining_targets,
-                                         actions=sorted({int(a) for a in re.findall(rb'"action":(\d+)', replay.stdout)}),
-                                         items=item_kinds(replay.stdout))
-                    if replay.console:
-                        results[name]['console'] = [line.decode(errors='replace') for line in replay.console]
-                except CourseExecutionError as error:
-                    trap = EXPECTED_TRAPS.get(fighter, {}).get(name)
-                    expected = trap and f'unsupported scene service: {trap}'.encode() in error.stderr
-                    results[name] = dict(status='expected_trap' if expected else 'native_error',
-                                         returncode=error.returncode, stderr=error_excerpt(error.stderr))
-                print(name, json.dumps(results[name])[:300], flush=True)
-    return results
+    options = {} if seed is None else {'seed': seed}
+    with CourseSession(build_dir / 'scene-start-probe', asset_root, setup=setup_for(fighter), **options) as session:
+        for name, records in named:
+            records = (R(1, 0),) + tuple(sorted({r.tick: r for r in records if r.tick > 1}.values(),
+                                                key=lambda r: r.tick))
+            try:
+                summary = session.summarize(447, records)
+                results[name] = dict(status=summary.stop_reason, ticks=summary.actual_ticks,
+                                     targets=summary.remaining_targets,
+                                     actions=sorted({int(a) for a in re.findall(rb'"action":(\d+)', summary.stdout)}),
+                                     items=item_kinds(summary.stdout))
+                if summary.console:
+                    results[name]['console'] = [line.decode(errors='replace') for line in summary.console]
+            except CourseExecutionError as error:
+                trap = EXPECTED_TRAPS.get(fighter, {}).get(name)
+                expected = trap and f'unsupported scene service: {trap}'.encode() in error.stderr
+                results[name] = dict(status='expected_trap' if expected else 'native_error',
+                                     returncode=error.returncode, stderr=error_excerpt(error.stderr))
+    return fighter, results
+
+
+def plan(selection, jobs):
+    """Split each fighter's branches into (fighter, seed, branches) jobs: about
+    four per worker, so the pool stays full while session setup is amortized."""
+    groups = []
+    for fighter, names in selection.items():
+        by_seed = {}
+        for name, branch in branches(fighter).items():
+            if name in names:
+                records, seed = branch if isinstance(branch, tuple) else (branch, None)
+                by_seed.setdefault(seed, []).append((name, records))
+        groups += [(fighter, seed, named) for seed, named in by_seed.items()]
+    size = max(1, -(-sum(len(named) for *_, named in groups) // (4 * jobs)))
+    return sorted(((fighter, seed, named[i:i + size]) for fighter, seed, named in groups
+                   for i in range(0, len(named), size)), key=lambda job: -len(job[2]))
+
+
+def run(selection, build_dir, asset_root, jobs, report_branch):
+    """Results per fighter, in branch definition order."""
+    work = plan(selection, jobs)
+    results = {fighter: {} for fighter in selection}
+
+    def record(fighter, found):
+        results[fighter].update(found)
+        for name, result in found.items():
+            report_branch(fighter, name, result)
+    if jobs == 1 or len(work) <= 1:
+        for fighter, seed, named in work:
+            record(*run_group(fighter, build_dir, asset_root, seed, named))
+    else:
+        with ProcessPoolExecutor(min(jobs, len(work))) as pool:
+            futures = [pool.submit(run_group, fighter, build_dir, asset_root, seed, named)
+                       for fighter, seed, named in work]
+            for future in as_completed(futures):
+                record(*future.result())
+    return {fighter: {name: results[fighter][name] for name in branches(fighter) if name in results[fighter]}
+            for fighter in selection}
+
+
+def load_reports(paths):
+    """Branch results per fighter from earlier reports; later files win."""
+    found = {}
+    for path in paths:
+        report = json.loads(path.read_text())
+        if 'fighters' in report:
+            for fighter, entry in report['fighters'].items():
+                found.setdefault(fighter, {}).update(entry['results'])
+        else:
+            found.setdefault(report['fighter'], {}).update(report['results'])
+    return found
+
+
+COMPARED = ('status', 'ticks', 'targets', 'actions', 'items')
+
+
+def changes(before, after):
+    """Per-branch differences; reached actions and item kinds as lost/gained."""
+    changed = {}
+    for name in sorted(before.keys() & after.keys()):
+        delta = {}
+        for field in COMPARED:
+            old, new = before[name].get(field), after[name].get(field)
+            if old == new:
+                continue
+            if isinstance(old, list) and isinstance(new, list):
+                delta[field] = dict(lost=sorted(set(old) - set(new)), gained=sorted(set(new) - set(old)))
+            else:
+                delta[field] = dict(before=old, after=new)
+        if delta:
+            changed[name] = delta
+    return changed
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument('--fighter', required=True, choices=sorted(FIGHTERS))
+    parser.add_argument('--fighter', help="a fighter key, a comma-separated list, or 'all'")
     parser.add_argument('--build-dir', type=Path, required=True)
     parser.add_argument('--asset-root', type=Path, default=ROOT / 'research/target-test/local/extracted/files')
     parser.add_argument('--only', help='comma-separated branch names')
+    parser.add_argument('--failed-from', type=Path,
+                        help="run only the branches that were native errors in this earlier report")
+    parser.add_argument('--baseline', type=Path, action='append', default=[],
+                        help='an earlier report to compare against (repeatable)')
+    parser.add_argument('--jobs', type=int, default=os.cpu_count() or 1)
     parser.add_argument('--output', type=Path)
     args = parser.parse_args()
+    if args.jobs < 1:
+        parser.error('--jobs must be at least 1')
+    if args.failed_from:
+        failed = {fighter: {name for name, result in found.items() if result['status'] == 'native_error'}
+                  for fighter, found in load_reports([args.failed_from]).items()}
+        failed = {fighter: names for fighter, names in failed.items() if names}
+    if args.fighter == 'all':
+        fighters = sorted(FIGHTERS)
+    elif args.fighter:
+        fighters = args.fighter.split(',')
+    elif args.failed_from:
+        fighters = sorted(failed)
+    else:
+        parser.error('--fighter is required without --failed-from')
+    unknown = sorted(set(fighters) - set(FIGHTERS))
+    if unknown:
+        parser.error(f'unknown fighters: {unknown}')
     only = set(args.only.split(',')) if args.only else None
-    if only and only - set(branches(args.fighter)):
-        parser.error(f'unknown branches: {sorted(only - set(branches(args.fighter)))}')
-    results = run(args.fighter, args.build_dir, args.asset_root, only)
-    errors = sorted(name for name, result in results.items() if result['status'] == 'native_error')
-    summary = dict(fighter=args.fighter, branches=len(results), native_errors=errors)
+    if only and only - {name for fighter in fighters for name in branches(fighter)}:
+        parser.error(f'unknown branches: {sorted(only - {n for f in fighters for n in branches(f)})}')
+    selection = {}
+    for fighter in fighters:
+        names = set(branches(fighter))
+        if only:
+            names &= only
+        if args.failed_from:
+            names &= failed.get(fighter, set())
+        if names:
+            selection[fighter] = names
+    baseline = load_reports(args.baseline)
+
+    def report_branch(fighter, name, result):
+        # One fighter prints every branch; a sweep prints only what needs a look.
+        before = baseline.get(fighter, {}).get(name)
+        changed = before is not None and changes({name: before}, {name: result})
+        if len(selection) == 1 or result['status'] == 'native_error' or changed:
+            label = name if len(selection) == 1 else f'{fighter} {name}'
+            shown = changed[name] if changed and result['status'] != 'native_error' else result
+            print(label, json.dumps(shown)[:300], flush=True)
+
+    started = perf_counter()
+    results = run(selection, args.build_dir, args.asset_root, args.jobs, report_branch)
+    fighters = {}
+    for fighter, found in results.items():
+        entry = dict(branches=len(found),
+                     native_errors=[name for name, result in found.items() if result['status'] == 'native_error'])
+        if fighter in baseline:
+            entry['changed'] = changes(baseline[fighter], found)
+        fighters[fighter] = dict(entry, results=found)
+    summary = dict(fighters=len(fighters), branches=sum(entry['branches'] for entry in fighters.values()),
+                   native_errors={f: e['native_errors'] for f, e in fighters.items() if e['native_errors']},
+                   seconds=round(perf_counter() - started, 1))
+    if baseline:
+        summary['changed'] = {f: sorted(e['changed']) for f, e in fighters.items() if e.get('changed')}
     if args.output:
-        args.output.write_text(json.dumps(dict(summary, results=results), indent=2) + '\n')
+        report = dict(schema='btt.smoke.v2', build_dir=str(args.build_dir), fighters=fighters)
+        args.output.write_text(json.dumps(report, indent=2) + '\n')
     print(json.dumps(summary))
-    return 1 if errors else 0
+    return 1 if summary['native_errors'] else 0
 
 
 if __name__ == '__main__':

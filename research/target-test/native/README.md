@@ -22,9 +22,10 @@ the ignored `research/target-test/local/extracted/files`
 ```
 
 `gate.py` builds `<out-root>/native-gate` and `native-gate-sanitize` (ASan/UBSan)
-from the current tree with `build_skeleton.py`, then runs every test on both builds
-and compares their outputs where a test supports it. Reports go to
-`<out-root>/native-gate-runs/<timestamp>/`. A full run is 72 tests. Timings
+from the current tree with `build_skeleton.py`, then runs every test on both builds.
+A test that compares builds runs once, on the optimized build with the sanitized one
+as its comparison, so it covers both without a second sanitized run. Reports go to
+`<out-root>/native-gate-runs/<timestamp>/`. A full run is 68 test runs. Timings
 measured 2026-10-06 are in [divergence-loop.md](divergence-loop.md#iteration-cost);
 the checkout's filesystem dominates them (see
 [running from the WSL mount](#running-from-the-wsl-mount)).

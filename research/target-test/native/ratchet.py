@@ -101,6 +101,13 @@ def native_stream(path):
         return [strip(json.loads(line)) for line in stream if line.strip()]
 
 
+def native_stream_sha256(path):
+    """Digest of native_stream: equal digests mean equal records, so each run can
+    hash its own stream and builds compare without reparsing both."""
+    canonical = json.dumps(native_stream(path), sort_keys=True, separators=(',', ':'))
+    return hashlib.sha256(canonical.encode()).hexdigest()
+
+
 def build_tree(executable):
     """Source-tree identity of the build that measured a floor (dirty builds included)."""
     report = json.loads((Path(executable).parent/'build-report.json').read_text())

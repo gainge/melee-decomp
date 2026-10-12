@@ -1,5 +1,6 @@
 """Shared setup/packages and full-reference floors for qualified Pichu/Mario DTM cases."""
 import argparse
+from concurrent.futures import ProcessPoolExecutor
 import copy
 import json
 import os
@@ -62,6 +63,65 @@ def mario_hits(path):
     return hits
 
 
+def check_case(index, executable, entry, asset_root, output):
+    """One case on one build: its floor and the case-specific checks."""
+    report = execute_file(ratchet.identity(entry), executable, asset_root, output)
+    result = report['result']
+    failed = ratchet.evaluate(entry, result)
+    run = dict(case=entry['id'], executable=str(executable), floor=entry['floor'],
+               raisable=not failed and result['matched_prefix'] > entry['floor'],
+               result=result, stop=ratchet.stop_of(result), timings=report['timings'],
+               comparison=str(output/'comparison.json'), native=str(output/'native.jsonl'))
+    run['native_sha256'] = ratchet.native_stream_sha256(output/'native.jsonl')
+    with tempfile.TemporaryDirectory(prefix='btt-fighter-structure-') as tmp:
+        if index == 0 and result['first_failure']:
+            ratchet_self_checks(entry, result, tmp)
+        if entry['id'] == 'mario-mario12-50' and not failed:
+            hits = mario_hits(output/'native.jsonl')
+            early = [hit for hit in hits if hit['tick'] <= MARIO_HIT_TICK]
+            require(len(early) == 1 and early[0]['tick'] == MARIO_HIT_TICK and
+                    early[0]['projectile_serial'] == 10 and
+                    early[0]['target_slot'] == 200 and early[0]['damage'] == 6 and
+                    early[0]['owner_player0'], f'Mario fireball hit attribution changed: {hits}')
+            run['native_hit_attribution'] = early[0]
+            run['native_hits'] = len(hits)
+            # A valid external stage ID for another course must fail
+            # before the original stage dispatcher indexes its tables.
+            command = list(report['command'])
+            data = bytearray(Path(command[1]).read_bytes())
+            footer = data.index(b'BTTCOR2\0')
+            relocations, params = struct.unpack_from('<II', data, footer+16)
+            body = footer+36+4*relocations
+            stage = struct.unpack_from('>I', data, body+params+0xB0)[0]
+            struct.pack_into('>I', data, body+stage, 49)
+            malformed = Path(tmp)/'bad-mario-course.btt'
+            malformed.write_bytes(data)
+            command[1] = str(malformed)
+            command.remove('--validation-stream')
+            rejected = subprocess.run(command, capture_output=True, timeout=30,
+                env=dict(os.environ, ASAN_OPTIONS='detect_leaks=0'))
+            require(rejected.returncode == 2 and b'StageParam identity/count' in rejected.stderr
+                    and b'AddressSanitizer' not in rejected.stderr,
+                    f'unsafe Mario course identity rejection: {rejected.stderr}')
+        if entry['id'] == 'pichu-pichu11-95':
+            command = list(report['command'])
+            original = Path(command[1]).read_bytes()
+            malformed = Path(tmp)/'bad-setup.btt'
+            command[1] = str(malformed)
+            command.remove('--validation-stream')
+            for offset, value in ((8, 8), (12, 0), (16, 40), (20, 1), (24, 1)):
+                data = bytearray(original)
+                struct.pack_into('<I', data, offset, value)
+                malformed.write_bytes(data)
+                rejected = subprocess.run(command, capture_output=True, timeout=30,
+                    env=dict(os.environ, ASAN_OPTIONS='detect_leaks=0'))
+                require(rejected.returncode == 2 and
+                        b'unsupported simulation setup' in rejected.stderr and
+                        b'AddressSanitizer' not in rejected.stderr,
+                        f'unsafe setup rejection at byte {offset}: {rejected.stderr}')
+    return run, failed
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--executable', type=Path, required=True)
@@ -69,72 +129,24 @@ def main():
     parser.add_argument('--asset-root', type=Path, required=True)
     parser.add_argument('--report', type=Path, required=True)
     parser.add_argument('--floors', type=Path, default=ratchet.FLOORS)
+    parser.add_argument('--jobs', type=int, default=os.cpu_count() or 1)
     args = parser.parse_args()
     tests = unittest.defaultTestLoader.loadTestsFromName('test_fighter_definitions')
     require(unittest.TextTestRunner().run(tests).wasSuccessful(), 'definition checks failed')
     floors = ratchet.load(args.floors)
     executables = [args.executable] + ([args.compare_executable] if args.compare_executable else [])
-    results, failures = [], []
-    with tempfile.TemporaryDirectory(prefix='btt-fighter-structure-') as tmp:
-        for index, executable in enumerate(executables):
-            for entry in floors['cases']:
-                path = ratchet.identity(entry)
-                name = entry['id']
-                output = args.report.parent/(args.report.stem+'-cases')/f'{index}-{name}'
-                report = execute_file(path, executable, args.asset_root, output)
-                result = report['result']
-                failed = ratchet.evaluate(entry, result)
-                failures += failed
-                results.append(dict(case=name, executable=str(executable), floor=entry['floor'],
-                                    raisable=not failed and result['matched_prefix'] > entry['floor'],
-                                    result=result, stop=ratchet.stop_of(result), timings=report['timings'],
-                                    comparison=str(output/'comparison.json'),
-                                    native=str(output/'native.jsonl')))
-                if index == 0 and result['first_failure']:
-                    ratchet_self_checks(entry, result, tmp)
-                if name == 'mario-mario12-50' and not failed:
-                    hits = mario_hits(output/'native.jsonl')
-                    early = [hit for hit in hits if hit['tick'] <= MARIO_HIT_TICK]
-                    require(len(early) == 1 and early[0]['tick'] == MARIO_HIT_TICK and
-                            early[0]['projectile_serial'] == 10 and
-                            early[0]['target_slot'] == 200 and early[0]['damage'] == 6 and
-                            early[0]['owner_player0'], f'Mario fireball hit attribution changed: {hits}')
-                    results[-1]['native_hit_attribution'] = early[0]
-                    results[-1]['native_hits'] = len(hits)
-                    # A valid external stage ID for another course must fail
-                    # before the original stage dispatcher indexes its tables.
-                    command = list(report['command'])
-                    data = bytearray(Path(command[1]).read_bytes())
-                    footer = data.index(b'BTTCOR2\0')
-                    relocations, params = struct.unpack_from('<II', data, footer+16)
-                    body = footer+36+4*relocations
-                    stage = struct.unpack_from('>I', data, body+params+0xB0)[0]
-                    struct.pack_into('>I', data, body+stage, 49)
-                    malformed = Path(tmp)/f'{index}-bad-mario-course.btt'
-                    malformed.write_bytes(data)
-                    command[1] = str(malformed)
-                    command.remove('--validation-stream')
-                    rejected = subprocess.run(command, capture_output=True, timeout=30,
-                        env=dict(os.environ, ASAN_OPTIONS='detect_leaks=0'))
-                    require(rejected.returncode == 2 and b'StageParam identity/count' in rejected.stderr
-                            and b'AddressSanitizer' not in rejected.stderr,
-                            f'unsafe Mario course identity rejection: {rejected.stderr}')
-                if name == 'pichu-pichu11-95':
-                    command = list(report['command'])
-                    original = Path(command[1]).read_bytes()
-                    malformed = Path(tmp)/f'{index}-bad-setup.btt'
-                    command[1] = str(malformed)
-                    command.remove('--validation-stream')
-                    for offset, value in ((8, 8), (12, 0), (16, 40), (20, 1), (24, 1)):
-                        data = bytearray(original)
-                        struct.pack_into('<I', data, offset, value)
-                        malformed.write_bytes(data)
-                        rejected = subprocess.run(command, capture_output=True, timeout=30,
-                            env=dict(os.environ, ASAN_OPTIONS='detect_leaks=0'))
-                        require(rejected.returncode == 2 and
-                                b'unsupported simulation setup' in rejected.stderr and
-                                b'AddressSanitizer' not in rejected.stderr,
-                                f'unsafe setup rejection at byte {offset}: {rejected.stderr}')
+    # Every case runs in its own fresh process and output directory, so cases
+    # and builds are independent. The longest references start first so none
+    # is left running alone; results keep the build-then-case order.
+    work = [(index, executable, entry, args.asset_root,
+             args.report.parent/(args.report.stem+'-cases')/f'{index}-{entry["id"]}')
+            for index, executable in enumerate(executables) for entry in floors['cases']]
+    order = sorted(range(len(work)), key=lambda i: -work[i][2]['floor'])
+    with ProcessPoolExecutor(max(1, min(args.jobs, len(work)))) as pool:
+        finished = dict(zip(order, pool.map(check_case, *zip(*(work[i] for i in order)))))
+    done = [finished[i] for i in range(len(work))]
+    results = [run for run, _ in done]
+    failures = [failure for _, failed in done for failure in failed]
     if args.compare_executable:
         for entry in floors['cases']:
             optimized, other = (r for r in results if r['case'] == entry['id'])
@@ -143,7 +155,7 @@ def main():
                 failures.append(f"{entry['id']}: build variants stop differently: "
                                 f"{optimized['stop']} at {optimized['result']['matched_prefix']} vs "
                                 f"{other['stop']} at {other['result']['matched_prefix']}")
-            elif ratchet.native_stream(optimized['native']) != ratchet.native_stream(other['native']):
+            elif optimized['native_sha256'] != other['native_sha256']:
                 failures.append(f"{entry['id']}: build variants emit different native records")
     passed = not failures
     args.report.parent.mkdir(parents=True, exist_ok=True)

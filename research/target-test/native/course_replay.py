@@ -266,6 +266,74 @@ def _state_hash(frames):
 
 
 @dataclass(frozen=True)
+class CourseSummary:
+    """How a run ended, without per-tick observations. Coverage tooling (the
+    fighter smoke) needs only this; it cannot be checkpointed or scored."""
+    requested_horizon: int
+    actual_ticks: int
+    seed: int
+    provenance_json: bytes
+    stdout: bytes
+    terminal_json: bytes | None
+    remaining_targets: int
+    stop_reason: str
+    costs: CourseCosts
+    console: tuple[bytes, ...] = ()
+
+
+_TICK_PREFIX = b'{"integrated_tick":'
+_REMAINING = b'"remaining_target_count":'
+
+
+def _summarize_output(stdout: bytes, requested_horizon: int) -> tuple[int, bytes | None, int, str]:
+    """Check the row structure by leading key and decode only the terminal
+    marker. A full parse costs about as much as the sanitized child itself."""
+    _horizon(requested_horizon)
+    lines = stdout.splitlines()
+    keys = [line[2:line.find(b'"', 2)] if line.startswith(b'{"') else b'' for line in lines]
+    group = [key.encode() for key in GROUP_KEYS]
+    diagnostics = {key.encode() for key in DIAGNOSTIC_KEYS}
+    ticks, terminal, last_course, index = 0, None, None, 0
+    while index < len(lines):
+        if keys[index] == group[0]:
+            number = lines[index][len(_TICK_PREFIX):].split(b',', 1)[0]
+            if (terminal is not None or keys[index:index + 8] != group or not number.isdigit() or
+                    int(number) != ticks + 1):
+                raise CourseProtocolError('incomplete or nonsequential native course tick group')
+            ticks += 1
+            if ticks > requested_horizon:
+                raise CourseProtocolError('native course exceeds requested horizon')
+            last_course = lines[index + 4]
+            index += 8
+            continue
+        if keys[index] == b'course_terminal':
+            if terminal is not None or not ticks or index != len(lines) - 1 or keys[index - 1] != group[-1]:
+                raise CourseProtocolError('misplaced or duplicate course terminal marker')
+            terminal = lines[index]
+        elif keys[index] not in diagnostics:
+            raise CourseProtocolError('unsupported native course diagnostic row')
+        index += 1
+    if not ticks:
+        raise CourseProtocolError('native course returned no complete ticks')
+    if terminal is None:
+        if ticks != requested_horizon:
+            raise CourseProtocolError('native course stopped without a terminal marker')
+        start = last_course.find(_REMAINING)
+        digits = last_course[start + len(_REMAINING):].split(b',', 1)[0] if start >= 0 else b''
+        if not digits.isdigit():
+            raise CourseProtocolError('invalid course remaining targets')
+        return ticks, None, int(digits), 'horizon'
+    try:
+        row = _json(terminal)
+    except (ValueError, UnicodeError) as error:
+        raise CourseProtocolError('invalid native course JSON') from error
+    if (type(row) is not dict or set(row) != TERMINAL_KEYS or row['course_terminal'] is not True or
+            row['completed_ticks'] != ticks or row['stop_reason'] not in ('failed', 'completed')):
+        raise CourseProtocolError('invalid course terminal marker fields')
+    return ticks, terminal, _integer(row['remaining_targets'], 0, 10, 'remaining targets'), row['stop_reason']
+
+
+@dataclass(frozen=True)
 class CourseCosts:
     preflight_seconds: float
     transport_seconds: float
@@ -273,6 +341,11 @@ class CourseCosts:
     cold_replay_child_seconds: float
     parse_and_prefix_check_seconds: float
     total_seconds: float
+
+
+def _costs(started, checked, prepared, spawned, finished, ended):
+    return CourseCosts(checked - started, prepared - checked, spawned - prepared,
+                       finished - spawned, ended - finished, ended - started)
 
 
 class CourseExecutionError(RuntimeError):
@@ -431,8 +504,21 @@ class CourseSession:
 
     def run(self, horizon: int, records: Iterable[ControllerRecord] = ()) -> CourseResult:
         started = perf_counter()
+        self._ready()
         _horizon(horizon)
         return self._run(horizon, tuple(records), started)
+
+    def summarize(self, horizon: int, records: Iterable[ControllerRecord] = ()) -> CourseSummary:
+        """A cold run reported only by how it ended (CourseSummary)."""
+        started = perf_counter()
+        self._ready()
+        _horizon(horizon)
+        checked = perf_counter()
+        payload = _transport(tuple(records), horizon)
+        stdout, console, _, times = self._execute(horizon, payload, started, checked)
+        ticks, terminal, remaining, stop_reason = _summarize_output(stdout, horizon)
+        return CourseSummary(horizon, ticks, self.seed, self.provenance_json, stdout, terminal,
+                             remaining, stop_reason, _costs(*times, perf_counter()), console)
 
     def checkpoint(self, result: CourseResult) -> CourseToken:
         self._ready()
@@ -483,9 +569,22 @@ class CourseSession:
         return self._run(horizon, prefix + suffix, started, token)
 
     def _run(self, horizon, records, started, token=None):
-        self._ready()
+        """Callers have checked the pins (_ready) once for this request."""
         checked = perf_counter()
         payload = _transport(records, horizon)
+        stdout, console, child_pid, times = self._execute(horizon, payload, started, checked)
+        parsed = _parse_output(stdout, horizon)
+        if token is not None:
+            if (len(parsed.frames) < token.tick or _state_hash(parsed.frames[:token.tick]) != token.prefix_state_sha256 or
+                    (token.terminal_json is not None and parsed.terminal_json != token.terminal_json)):
+                raise CourseProtocolError('cold replay did not reproduce course checkpoint prefix')
+        return CourseResult(horizon, len(parsed.frames), self.seed, self.provenance_json, payload,
+                            stdout, parsed.frames, parsed.terminal_json, parsed.outcome,
+                            parsed.remaining_targets, parsed.match_frames, parsed.timer_seconds,
+                            parsed.timer_subframes, parsed.stop_reason, child_pid,
+                            _costs(*times, perf_counter()), console)
+
+    def _execute(self, horizon, payload, started, checked):
         timeline = Path(self._directory.name) / 'controller.btt'
         timeline.write_bytes(payload)
         command = [str(self.executable), str(self._packages['startup']), str(horizon), self.mode,
@@ -501,25 +600,12 @@ class CourseSession:
                 child.kill()
                 stdout, stderr = child.communicate()
                 finished = perf_counter()
-                costs = CourseCosts(checked-started, prepared-checked, spawned-prepared,
-                                    finished-spawned, 0., finished-started)
+                costs = _costs(started, checked, prepared, spawned, finished, finished)
                 raise CourseExecutionError(child.returncode, stdout, stderr + b'\nnative course timeout', costs)
             finished = perf_counter()
             console = tuple(line for line in stderr.splitlines() if line.startswith(OSREPORT))
             if child.returncode or len(console) != len(stderr.splitlines()):
-                costs = CourseCosts(checked-started, prepared-checked, spawned-prepared,
-                                    finished-spawned, 0., finished-started)
+                costs = _costs(started, checked, prepared, spawned, finished, finished)
                 raise CourseExecutionError(child.returncode, stdout, stderr, costs)
             child_pid = child.pid
-        parsed = _parse_output(stdout, horizon)
-        if token is not None:
-            if (len(parsed.frames) < token.tick or _state_hash(parsed.frames[:token.tick]) != token.prefix_state_sha256 or
-                    (token.terminal_json is not None and parsed.terminal_json != token.terminal_json)):
-                raise CourseProtocolError('cold replay did not reproduce course checkpoint prefix')
-        ended = perf_counter()
-        costs = CourseCosts(checked-started, prepared-checked, spawned-prepared,
-                            finished-spawned, ended-finished, ended-started)
-        return CourseResult(horizon, len(parsed.frames), self.seed, self.provenance_json, payload,
-                            stdout, parsed.frames, parsed.terminal_json, parsed.outcome,
-                            parsed.remaining_targets, parsed.match_frames, parsed.timer_seconds,
-                            parsed.timer_subframes, parsed.stop_reason, child_pid, costs, console)
+        return stdout, console, child_pid, (started, checked, prepared, spawned, finished)

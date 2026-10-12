@@ -244,6 +244,10 @@ in 0.15 s and compares in 0.04 s.
 | `validate_case.py run`, one full reference | 12 s | 2 s |
 | `gate.py`, both tiers, 70 runs | 4 min 9 s | 55 s |
 
+On 2026-10-11, with 22 ratchet cases run in parallel, a full gate on ext4 took
+68 s (builds about 25 s, tests 40 s) and `gate.py --quick --only fighter_structure
+article_survey numeric_audit` 39 s.
+
 Before the content-keyed caches (2026-10-05) a build took 5 to 5.5 minutes on
 either filesystem, almost all of it libclang contraction passes serializing in a
 thread pool, and a full gate 9 minutes on `/mnt/c`.

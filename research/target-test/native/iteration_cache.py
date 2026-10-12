@@ -100,7 +100,10 @@ def key(value):
 def portable(path):
     """Ledger key: repository-relative inside the checkout, else the resolved absolute path."""
     absolute = Path(os.path.abspath(str(path)))
-    for candidate in (absolute, absolute.resolve()):
+    # Resolving walks every component, and local/ links into the Windows mount
+    # where each lstat is slow, so resolve only when the plain form misses.
+    for candidate in (lambda: absolute, absolute.resolve):
+        candidate = candidate()
         for root in (ROOT, ROOT.resolve()):
             try:
                 return candidate.relative_to(root).as_posix()

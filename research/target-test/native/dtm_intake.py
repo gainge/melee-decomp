@@ -55,10 +55,12 @@ def canonical(path):
         text = '/mnt/' + match[1].lower() + '/' + match[2].replace('\\', '/')
     marker = text.replace('\\', '/').find('research/target-test/')
     candidate = Path(text)
+    # Resolve only when the plain form misses (see iteration_cache.portable).
+    forms = (lambda: Path(os.path.abspath(text)), lambda: candidate.resolve() if candidate.exists() else candidate)
     for root in (ROOT, ROOT.resolve()):
-        for form in (Path(os.path.abspath(text)), candidate.resolve() if candidate.exists() else candidate):
+        for form in forms:
             try:
-                return form.relative_to(root).as_posix()
+                return form().relative_to(root).as_posix()
             except ValueError:
                 continue
     if marker >= 0:

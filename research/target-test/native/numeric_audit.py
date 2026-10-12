@@ -201,6 +201,8 @@ def preprocess(command):
 _marker = re.compile(r'^# (\d+) "([^"]+)"[^\n]*$', re.M)
 _head = re.compile(r'([A-Za-z_]\w*)\s*\(((?:[^()]|\([^()]*\))*)\)\s*$')
 _ident_call = re.compile(r'(?<![\w.>])([A-Za-z_]\w*)\s*\(')
+# Only braces and semicolons change the scan state, so the scan visits just those.
+_structure = re.compile(r'[{};]')
 
 
 def functions(text):
@@ -212,7 +214,8 @@ def functions(text):
     out, depth, last, start, name = [], 0, 0, 0, None
     import bisect
     starts = [p for p, _ in origins]
-    for i, c in enumerate(masked):
+    for match in _structure.finditer(masked):
+        i, c = match.start(), match[0]
         if c == '{':
             if depth == 0:
                 head = _head.search(masked[last:i].rstrip())

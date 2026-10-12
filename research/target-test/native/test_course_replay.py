@@ -83,6 +83,23 @@ def unit_checks():
     rejection(cases, 'legacy_failure_state', lambda: _parse_output(live+b'{"failure_state":true}\n', 1), 'unsupported native course diagnostic', CourseProtocolError)
     rejection(cases, 'unknown_diagnostic', lambda: _parse_output(live+b'{"unexpected":true}\n', 1), 'unsupported native course diagnostic', CourseProtocolError)
     rejection(cases, 'JSON_float_overflow', lambda: _parse_output(live.replace(b'"position":[0,', b'"position":[1e400,'), 1), 'invalid native course JSON', CourseProtocolError)
+    for output, horizon in ((live, 1), (failed, 447), (complete, 447), (complete, 3)):
+        full = _parse_output(output, horizon)
+        assert api._summarize_output(output, horizon) == (len(full.frames), full.terminal_json,
+                                                          full.remaining_targets, full.stop_reason)
+    for name, output, horizon, text in (
+        ('empty_native_output', b'', 1, 'no complete ticks'),
+        ('short_live_output', live, 2, 'without a terminal'),
+        ('incomplete_group', b'\n'.join(live.splitlines()[:-1]), 1, 'incomplete'),
+        ('nonsequential_group', live.replace(b'"integrated_tick":1', b'"integrated_tick":2'), 1, 'nonsequential'),
+        ('orphan_row', live + b'{"motion_state":true}\n', 1, 'diagnostic'),
+        ('duplicate_terminal', failed + failed.splitlines()[-1] + b'\n', 447, 'misplaced'),
+        ('continued_terminal', failed + live, 447, 'misplaced'),
+        ('marker_tick_disagreement', failed.replace(b'"completed_ticks":2', b'"completed_ticks":3'), 447, 'fields'),
+        ('legacy_failure_state', live + b'{"failure_state":true}\n', 1, 'unsupported native course diagnostic'),
+    ):
+        rejection(cases, 'summary_' + name, lambda output=output, horizon=horizon: api._summarize_output(output, horizon),
+                  text, CourseProtocolError)
     # Real transported f32 multiply/divide, including the retained negative79/80.
     f32 = lambda x: struct.unpack('<f', struct.pack('<f', x))[0]
     for x, y in ((-79/80, 0), (0, -1), (0, 0), (51/80, 61/80)):
