@@ -1275,6 +1275,56 @@
           }
         }
       ]
+    },
+    {
+      "id": "sheik-sheik9-25",
+      "case_file": "research/target-test/local/phase5/sheik9-25-v5-case/case.json",
+      "setup": {
+        "selection": 19,
+        "fighter": 7,
+        "stage": 62,
+        "costume": 0,
+        "port": 0
+      },
+      "case_sha256": "603eeb8f6e9e0716ade0bf3dcafeb879dbce5891fcc088fde63d3601b734d5c0",
+      "reference_sha256": "c54efc25649bde4f887a9b7c988344b511d41bf8326e6cd03a10cde8c4790e7b",
+      "endpoint": {
+        "kind": "terminal",
+        "tick": 680,
+        "outcome": 6
+      },
+      "floor": 680,
+      "stop": {
+        "category": "matched_terminal",
+        "tick": null,
+        "symbol": null,
+        "message": null,
+        "action": null
+      },
+      "measured_build": [
+        {
+          "sanitized": false,
+          "tree": {
+            "revision": "092788b5f3f846a912fbbf18c69047a324414c34",
+            "dirty": true,
+            "diff_sha256": "8633bb36b0cdc9ef5e1a725886f386d01c2562c810c38ddb5858d19747b662b8",
+            "untracked_sources": [
+              "research/target-test/native/coverage/sheik.json"
+            ]
+          }
+        },
+        {
+          "sanitized": true,
+          "tree": {
+            "revision": "092788b5f3f846a912fbbf18c69047a324414c34",
+            "dirty": true,
+            "diff_sha256": "8633bb36b0cdc9ef5e1a725886f386d01c2562c810c38ddb5858d19747b662b8",
+            "untracked_sources": [
+              "research/target-test/native/coverage/sheik.json"
+            ]
+          }
+        }
+      ]
     }
   ]
 }

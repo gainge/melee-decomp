@@ -1,0 +1,311 @@
+{
+ "schema": "btt.coverage.v1",
+ "setup": {
+  "fighter": "sheik",
+  "course": "zelda-target-test",
+  "costume": 0,
+  "origins": [
+   "sheik-sheik9-25-cold-origin-v2"
+  ],
+  "scope": "One full course clear (sheik9_25, 680 scene ticks, 9.25) matched through completion; the rest of her moveset runs natively (fighter-eager-port smoke.py). She is selected as Zelda with A held through stage load and runs on Zelda's course, with Zelda asleep beside her. Transformation to Zelda is excluded by decision. Her articles are the thrown and held needles, Vanish and the chain."
+ },
+ "items": [
+  {
+   "id": "startup",
+   "title": "Held-A selection, Sheik initialization, asset decoding and the sleeping Zelda",
+   "implementation": "implemented",
+   "evidence": "matched_cases",
+   "sources": [
+    {
+     "path": "src/melee/gm/gmvs.c",
+     "symbol": "fn_8016D8AC"
+    },
+    {
+     "path": "src/melee/ft/kinds/ftSeak/ftseak.c",
+     "symbol": "ftSk_Init_OnLoad"
+    },
+    {
+     "path": "src/melee/ft/kinds/ftSeak/ftseak.c",
+     "symbol": "ftSk_Init_OnDeath"
+    },
+    {
+     "path": "src/melee/ft/kinds/ftSeak/ftseak.c",
+     "symbol": "ftSk_Init_LoadSpecialAttrs"
+    },
+    {
+     "path": "src/melee/pl/player.c",
+     "symbol": "Player_80031AD0"
+    },
+    {
+     "path": "src/melee/ft/kinds/ftZelda/ftzelda.c",
+     "symbol": "ftZd_Init_OnLoad"
+    }
+   ],
+   "conditions": [
+    "Sheik costume0, P1, Zelda's Target Test course",
+    "The recording extends sheik_boot.dtm, marth_boot.dtm with the selection A held through stage load, and a clock that selects Zelda; fn_8016D8AC swaps a human player's Zelda to Sheik (CKind_Seak, selection 19) when A is held as the match sets up its players. gm_801B6428 chose the stage before that, so the course is Zelda's (definitions.SHARED_COURSES).",
+    "Four articles in ftData slots 0..3 (thrown and held needles, Vanish, the chain); slots 4 and 5 are bare joint trees her chain poses her arm with (FighterRuntime.joint_slots).",
+    "CKind_Seak's ftMapping_list row names Zelda with has_transformation, so Player_80031AD0 creates Zelda after Sheik as a sleeping sub-fighter; her Fighter_Spawn draws shared RNG. Sheik and Zelda share effect bank 17."
+   ],
+   "dependencies": [
+    "assets",
+    "scheduler"
+   ],
+   "cases": [
+    "sheik-sheik9-25"
+   ],
+   "limits": [
+    "OnDeath at a real death is unevidenced: the recording does not die."
+   ],
+   "next": "Record a run that ends in a death."
+  },
+  {
+   "id": "movement",
+   "title": "Ground and air movement, aerials and a wall jump",
+   "implementation": "implemented",
+   "evidence": "matched_cases",
+   "sources": [
+    {
+     "path": "src/melee/ft/kinds/ftCommon/ftCo_AttackAir.c",
+     "symbol": "ftCo_AttackAir_EnterFromMsid"
+    },
+    {
+     "path": "src/melee/ft/kinds/ftCommon/ftCo_PassiveWall.c",
+     "symbol": "ftCo_800C1E64"
+    }
+   ],
+   "conditions": [
+    "The recording walks, turns, dashes, jumps and double-jumps both ways, falls and lands, uses the neutral, back and up aerials, lands from the neutral aerial (LandingAirN) and wall-jumps (PassiveWallJump, 203; OnLoad sets can_walljump).",
+    "Smoke reaches the jab combo, tilts, smashes and their charges, dash attack, forward and down aerials, shield, rolls, dodges, the grab and a ledge attempt."
+   ],
+   "dependencies": [
+    "startup"
+   ],
+   "cases": [
+    "sheik-sheik9-25"
+   ],
+   "limits": [
+    "The jab, tilts, smashes, dash attack, forward and down aerials, shield, rolls, dodges, the grab and ledge actions run natively only."
+   ],
+   "next": "Record the ground attacks, smashes, the forward and down aerials, shield options, a grab and a ledge sequence."
+  },
+  {
+   "id": "specials",
+   "title": "Needle Storm, the chain and Vanish",
+   "implementation": "implemented",
+   "evidence": "matched_cases",
+   "sources": [
+    {
+     "path": "src/melee/ft/kinds/ftSeak/ftseakspecialn.c",
+     "symbol": "ftSk_SpecialN_Enter"
+    },
+    {
+     "path": "src/melee/ft/kinds/ftSeak/ftseakspecials.c",
+     "symbol": "ftSk_SpecialS_Enter"
+    },
+    {
+     "path": "src/melee/ft/kinds/ftSeak/ftseakspecials.c",
+     "symbol": "ftSk_SpecialS_80110610"
+    },
+    {
+     "path": "src/melee/ft/kinds/ftSeak/ftseakspecialhi.c",
+     "symbol": "ftSk_SpecialHi_Enter"
+    },
+    {
+     "path": "src/melee/it/kinds/itseakneedlethrown.c",
+     "symbol": "it_802AFD8C"
+    },
+    {
+     "path": "src/melee/it/kinds/itseakneedleheld.c",
+     "symbol": "it_802B19AC"
+    },
+    {
+     "path": "src/melee/it/kinds/itseakvanish.c",
+     "symbol": "it_802B1C60"
+    },
+    {
+     "path": "src/melee/it/kinds/itseakchain.c",
+     "symbol": "it_802BAF2C"
+    },
+    {
+     "path": "src/melee/ft/kinds/ftNess/ftnessattackhi4.c",
+     "symbol": "ftNs_AttackHi4_YoyoCheckEnvColl"
+    }
+   ],
+   "conditions": [
+    "Her neutral, side and up special units and all four article units compile whole; the articles use the generic converter. The chain runs on Link's ItemLink helpers (itlinkhookshot.c) and tests its tip against the stage with Ness's Yo-Yo check.",
+    "The recording throws aerial Needle Storm three times (SpecialAirNStart/End, 345, 348) and ends on the aerial chain start (SpecialAirSStart, 352).",
+    "Smoke reaches the grounded and aerial charge, shield store and throw (341..348), the chain on the ground and in the air with its stick-driven whip (349..354), and Vanish on the ground and in the air (355..360)."
+   ],
+   "dependencies": [
+    "startup",
+    "movement"
+   ],
+   "cases": [
+    "sheik-sheik9-25"
+   ],
+   "limits": [
+    "The needle charge and store, the grounded needles, the chain beyond its aerial start and Vanish run natively only."
+   ],
+   "next": "Record a charged and a stored Needle Storm on the ground and in the air, the chain whipped on the ground and in the air, and Vanish in several directions."
+  },
+  {
+   "id": "transformation",
+   "title": "Transformation to Zelda (excluded)",
+   "implementation": "excluded",
+   "evidence": "unobserved",
+   "sources": [
+    {
+     "path": "src/melee/ft/kinds/ftSeak/ftseakspeciallw.c",
+     "symbol": "ftSk_SpecialLw_Enter"
+    },
+    {
+     "path": "src/melee/ft/kinds/ftSeak/ftseakspeciallw.c",
+     "symbol": "ftSk_SpecialAirLw_Enter"
+    },
+    {
+     "path": "src/melee/ft/ftcommon.c",
+     "symbol": "ftCommon_8007EFC8"
+    }
+   ],
+   "conditions": [
+    "A run keeps one fighter: Zelda from the CSS, or Sheik selected by holding A at stage load (user decision, 2026-10-11). The down-special unit holds only the transformation and is not compiled; its entries ftSk_SpecialLw_Enter and ftSk_SpecialAirLw_Enter are explicit traps, and their input check stays original."
+   ],
+   "dependencies": [
+    "specials"
+   ],
+   "cases": [],
+   "limits": [
+    "A recording that uses the down special stops at the entry trap."
+   ],
+   "next": "None; transformation is excluded."
+  },
+  {
+   "id": "appeal",
+   "title": "Taunts (excluded)",
+   "implementation": "excluded",
+   "evidence": "unobserved",
+   "sources": [
+    {
+     "path": "src/melee/ft/kinds/ftCommon/ftCo_AppealS.c",
+     "symbol": "ftCo_800DEA28"
+    }
+   ],
+   "conditions": [
+    "Taunts are out of scope (native-plan.md#scope). Sheik has only the common taunt; its entry is an explicit trap."
+   ],
+   "dependencies": [
+    "movement"
+   ],
+   "cases": [],
+   "limits": [
+    "A recording that taunts stops at the entry trap."
+   ],
+   "next": "None; taunts are excluded wholesale."
+  },
+  {
+   "id": "course",
+   "title": "Zelda's Target Test course for Sheik",
+   "implementation": "implemented",
+   "evidence": "matched_cases",
+   "sources": [
+    {
+     "path": "src/melee/gr/grtzelda.c",
+     "symbol": "grTZd_StageData"
+    }
+   ],
+   "conditions": [
+    "Course geometry, targets and counts run the shared Target Test stage code on Zelda's course (GrTZd.dat); Sheik's own GrTSk.dat is a nonstandard mapping no normal selection reaches (courses.md).",
+    "All ten targets removed; completion at scene tick 680, displayed time 9.25."
+   ],
+   "dependencies": [
+    "movement",
+    "specials"
+   ],
+   "cases": [
+    "sheik-sheik9-25"
+   ],
+   "limits": [
+    "Course failure (fall death) runs natively but is unevidenced."
+   ],
+   "next": "Optionally record a fall-death failure on this course."
+  }
+ ],
+ "asset_dependencies": [
+  {
+   "archive": "PlSk.dat",
+   "purpose": "fighter attributes, scripts, articles and chain arm poses",
+   "work_items": [
+    "startup",
+    "movement",
+    "specials"
+   ]
+  },
+  {
+   "archive": "PlSkNr.dat",
+   "purpose": "gameplay skeleton",
+   "work_items": [
+    "startup"
+   ]
+  },
+  {
+   "archive": "PlSkAJ.dat",
+   "purpose": "motion archive",
+   "work_items": [
+    "startup",
+    "movement",
+    "specials"
+   ]
+  },
+  {
+   "archive": "PlZd.dat",
+   "purpose": "sleeping sub-fighter attributes and articles",
+   "work_items": [
+    "startup"
+   ]
+  },
+  {
+   "archive": "PlZdNr.dat",
+   "purpose": "sleeping sub-fighter skeleton",
+   "work_items": [
+    "startup"
+   ]
+  },
+  {
+   "archive": "PlZdAJ.dat",
+   "purpose": "sleeping sub-fighter startup motion lengths",
+   "work_items": [
+    "startup"
+   ]
+  },
+  {
+   "archive": "PlCo.dat",
+   "purpose": "parts tables",
+   "work_items": [
+    "startup"
+   ]
+  },
+  {
+   "archive": "GrTZd.dat",
+   "purpose": "course geometry, behavior and models",
+   "work_items": [
+    "course"
+   ]
+  },
+  {
+   "archive": "EfCoData.dat",
+   "purpose": "common movement/hit particle RNG",
+   "work_items": [
+    "movement",
+    "specials"
+   ]
+  },
+  {
+   "archive": "EfZdData.dat",
+   "purpose": "Sheik and Zelda special effect RNG",
+   "work_items": [
+    "specials"
+   ]
+  }
+ ]
+}

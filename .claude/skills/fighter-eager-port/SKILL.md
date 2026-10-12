@@ -81,7 +81,9 @@ A fighter is done when:
   can actually reach before porting any of these paths. Transformation is
   excluded (a run keeps one fighter), but the other form is still created asleep
   beside the selected one and its spawn draws shared RNG, so it is a sub-fighter
-  (`references/hazards.md` §15).
+  (`references/hazards.md` §15). Sheik is selected as Zelda with A held through
+  stage load and runs on Zelda's course (`definitions.SHARED_COURSES`); her
+  recordings extend `sheik_boot.dtm` (hazards §10).
 
 ## Workflow
 
@@ -97,7 +99,8 @@ stop at the first divergence.
 ```
 
 The profile key is the random-CSS key (`pikachu`, `dr-mario`,
-`captain-falcon`, ...). The preflight reports:
+`captain-falcon`, ...) or a held-A form (`sheik`, `recording.HELD_A_FORMS`).
+The preflight reports:
 
 - **Registration values:** CSS selection, kind, code, source and motion table,
   plus the course stage IDs, archive and `StageData` source. The profile status
@@ -185,7 +188,8 @@ a. **`definitions.py`**
 b. **Articles.** Use the `generic` converter with `native_generic_spawn` and
 `native_generic_animation`. Check `test_article_survey` for the fighter's
 articles. A slot the preflight reports as a bare joint goes in
-`FighterRuntime.joint_slots`, not `articles`. When OnLoad registers articles
+`FighterRuntime.joint_slots`, not `articles`, and `article_slots` must cover
+every slot it reports fighter code reading. When OnLoad registers articles
 under kinds read from special attributes (Link's), read the attribute words
 from the archive to map each slot to its item kind. Fix a converter limit generically in `article_generic.c` or
 `build_projectile.py`; never fork it for one fighter.

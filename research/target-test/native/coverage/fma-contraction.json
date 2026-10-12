@@ -4,13 +4,13 @@
  "accept_ambiguous": true,
  "rule_check": {
   "ambiguous": 200,
-  "sites": 1565,
-  "two_product": 509,
+  "sites": 1622,
+  "two_product": 510,
   "two_product_ambiguous": 200,
-  "two_product_unmatched": 123,
+  "two_product_unmatched": 124,
   "two_product_verified": 186,
-  "unmatched": 166,
-  "verified": 1199
+  "unmatched": 167,
+  "verified": 1255
  },
  "rule_contradictions": [],
  "functions": [
@@ -144,6 +144,13 @@
   "src/melee/ft/kinds/ftSamus/ftsamusspeciallw0.c:ftSs_Init_80128AC8",
   "src/melee/ft/kinds/ftSamus/ftsamusspeciallw1.c:ftSs_SpecialLw_8012ADF0",
   "src/melee/ft/kinds/ftSamus/ftsamusspecialn.c:ftSs_SpecialS_8012A074",
+  "src/melee/ft/kinds/ftSeak/ftseakspecialhi.c:ftSk_SpecialHi_80113838",
+  "src/melee/ft/kinds/ftSeak/ftseakspecialhi.c:ftSk_SpecialHi_80113A30",
+  "src/melee/ft/kinds/ftSeak/ftseakspecialhi.c:my_sqrtf",
+  "src/melee/ft/kinds/ftSeak/ftseakspecialn.c:ftSk_SpecialN_80111FBC",
+  "src/melee/ft/kinds/ftSeak/ftseakspecialn.c:shootNeedles",
+  "src/melee/ft/kinds/ftSeak/ftseakspecials.c:ftSk_SpecialS_80110490",
+  "src/melee/ft/kinds/ftSeak/ftseakspecials.c:ftSk_SpecialS_80110610",
   "src/melee/ft/kinds/ftYoshi/ftyoshiguard.c:ftYs_Shield_8012C600",
   "src/melee/ft/kinds/ftYoshi/ftyoshispecialhi.c:fn_8012E110",
   "src/melee/ft/kinds/ftYoshi/ftyoshispecialhi.c:ftYs_SpecialS_8012DF8C",
@@ -257,6 +264,12 @@
   "src/melee/it/kinds/itsamusgrapple.c:it_802BA760",
   "src/melee/it/kinds/itsamusgrapple.c:samus_grapple_calc_grav",
   "src/melee/it/kinds/itsamusmissile.c:itSamusmissile_UnkMotion1_Phys",
+  "src/melee/it/kinds/itseakchain.c:it_802BBB0C",
+  "src/melee/it/kinds/itseakchain.c:it_802BBC38",
+  "src/melee/it/kinds/itseakchain.c:it_802BBD64",
+  "src/melee/it/kinds/itseakchain.c:it_802BBED0",
+  "src/melee/it/kinds/itseakchain.c:it_802BC080",
+  "src/melee/it/kinds/itseakneedlethrown.c:it_802AFF08",
   "src/melee/it/kinds/itsword.c:it_80284E30",
   "src/melee/it/kinds/ityoshiegglay.c:it_27CF_Logic114_DmgReceived",
   "src/melee/it/kinds/ityoshistar.c:itYoshistar_UnkMotion0_Phys",
@@ -731,6 +744,27 @@
   "src/melee/ft/kinds/ftSamus/ftsamusspecialn.c:ftSs_SpecialS_8012A074": [
    "411c8e4e2598066f"
   ],
+  "src/melee/ft/kinds/ftSeak/ftseakspecialhi.c:ftSk_SpecialHi_80113838": [
+   "7084966b64924166"
+  ],
+  "src/melee/ft/kinds/ftSeak/ftseakspecialhi.c:ftSk_SpecialHi_80113A30": [
+   "b95c6002cbb3d67a"
+  ],
+  "src/melee/ft/kinds/ftSeak/ftseakspecialhi.c:my_sqrtf": [
+   "d1d9f571dd559b07"
+  ],
+  "src/melee/ft/kinds/ftSeak/ftseakspecialn.c:ftSk_SpecialN_80111FBC": [
+   "1c1b58e0a12a26b5"
+  ],
+  "src/melee/ft/kinds/ftSeak/ftseakspecialn.c:shootNeedles": [
+   "7de5c4136958701f"
+  ],
+  "src/melee/ft/kinds/ftSeak/ftseakspecials.c:ftSk_SpecialS_80110490": [
+   "b999cfc6030c6c14"
+  ],
+  "src/melee/ft/kinds/ftSeak/ftseakspecials.c:ftSk_SpecialS_80110610": [
+   "bb921f277773cbbd"
+  ],
   "src/melee/ft/kinds/ftYoshi/ftyoshiguard.c:ftYs_Shield_8012C600": [
    "310a92cc0cbcb595"
   ],
@@ -1070,6 +1104,24 @@
   "src/melee/it/kinds/itsamusmissile.c:itSamusmissile_UnkMotion1_Phys": [
    "5755d174dab8a96c"
   ],
+  "src/melee/it/kinds/itseakchain.c:it_802BBB0C": [
+   "63717a41ae70c4ad"
+  ],
+  "src/melee/it/kinds/itseakchain.c:it_802BBC38": [
+   "2cb5bcf382fb68d3"
+  ],
+  "src/melee/it/kinds/itseakchain.c:it_802BBD64": [
+   "3bad4dfeeb7d4810"
+  ],
+  "src/melee/it/kinds/itseakchain.c:it_802BBED0": [
+   "83e7f80246d7ee25"
+  ],
+  "src/melee/it/kinds/itseakchain.c:it_802BC080": [
+   "7d363291c63e22de"
+  ],
+  "src/melee/it/kinds/itseakneedlethrown.c:it_802AFF08": [
+   "50726758070ba8fa"
+  ],
   "src/melee/it/kinds/itsword.c:it_80284E30": [
    "7979f6525415b335"
   ],
@@ -1321,6 +1373,9 @@
    1
   ],
   "src/melee/ft/kinds/ftCommon/ftCo_Guard.c:ftCo_800925A4": [
+   1
+  ],
+  "src/melee/ft/kinds/ftSeak/ftseakspecials.c:ftSk_SpecialS_80110490": [
    1
   ],
   "src/melee/it/it_26B1.c:it_8026B1D4": [
@@ -2986,6 +3041,78 @@
    "verified_sites": 1,
    "status": "verified"
   },
+  "src/melee/ft/kinds/ftSeak/ftseakspecialhi.c:ftSk_SpecialHi_80113838": {
+   "sites": 4,
+   "instructions": 4,
+   "two_product": 0,
+   "ambiguous": 0,
+   "discriminated": 0,
+   "contradicted": 0,
+   "unmatched": 0,
+   "rule_inferred_sites": [],
+   "verified_sites": 4,
+   "status": "verified"
+  },
+  "src/melee/ft/kinds/ftSeak/ftseakspecialhi.c:ftSk_SpecialHi_80113A30": {
+   "sites": 5,
+   "instructions": 5,
+   "two_product": 0,
+   "ambiguous": 0,
+   "discriminated": 0,
+   "contradicted": 0,
+   "unmatched": 0,
+   "rule_inferred_sites": [],
+   "verified_sites": 5,
+   "status": "verified"
+  },
+  "src/melee/ft/kinds/ftSeak/ftseakspecialn.c:ftSk_SpecialN_80111FBC": {
+   "sites": 1,
+   "instructions": 1,
+   "two_product": 0,
+   "ambiguous": 0,
+   "discriminated": 0,
+   "contradicted": 0,
+   "unmatched": 0,
+   "rule_inferred_sites": [],
+   "verified_sites": 1,
+   "status": "verified"
+  },
+  "src/melee/ft/kinds/ftSeak/ftseakspecialn.c:shootNeedles": {
+   "sites": 5,
+   "instructions": 5,
+   "two_product": 0,
+   "ambiguous": 0,
+   "discriminated": 0,
+   "contradicted": 0,
+   "unmatched": 0,
+   "rule_inferred_sites": [],
+   "verified_sites": 5,
+   "status": "verified"
+  },
+  "src/melee/ft/kinds/ftSeak/ftseakspecials.c:ftSk_SpecialS_80110490": {
+   "sites": 2,
+   "instructions": 5,
+   "two_product": 0,
+   "ambiguous": 0,
+   "discriminated": 0,
+   "contradicted": 0,
+   "unmatched": 0,
+   "rule_inferred_sites": [],
+   "verified_sites": 2,
+   "status": "verified"
+  },
+  "src/melee/ft/kinds/ftSeak/ftseakspecials.c:ftSk_SpecialS_80110610": {
+   "sites": 1,
+   "instructions": 1,
+   "two_product": 0,
+   "ambiguous": 0,
+   "discriminated": 0,
+   "contradicted": 0,
+   "unmatched": 0,
+   "rule_inferred_sites": [],
+   "verified_sites": 1,
+   "status": "verified"
+  },
   "src/melee/ft/kinds/ftYoshi/ftyoshiguard.c:ftYs_Shield_8012C600": {
    "sites": 1,
    "instructions": 1,
@@ -4476,6 +4603,78 @@
    "unmatched": 0,
    "rule_inferred_sites": [],
    "verified_sites": 1,
+   "status": "verified"
+  },
+  "src/melee/it/kinds/itseakchain.c:it_802BBB0C": {
+   "sites": 6,
+   "instructions": 6,
+   "two_product": 0,
+   "ambiguous": 0,
+   "discriminated": 0,
+   "contradicted": 0,
+   "unmatched": 0,
+   "rule_inferred_sites": [],
+   "verified_sites": 6,
+   "status": "verified"
+  },
+  "src/melee/it/kinds/itseakchain.c:it_802BBC38": {
+   "sites": 6,
+   "instructions": 6,
+   "two_product": 0,
+   "ambiguous": 0,
+   "discriminated": 0,
+   "contradicted": 0,
+   "unmatched": 0,
+   "rule_inferred_sites": [],
+   "verified_sites": 6,
+   "status": "verified"
+  },
+  "src/melee/it/kinds/itseakchain.c:it_802BBD64": {
+   "sites": 6,
+   "instructions": 6,
+   "two_product": 0,
+   "ambiguous": 0,
+   "discriminated": 0,
+   "contradicted": 0,
+   "unmatched": 0,
+   "rule_inferred_sites": [],
+   "verified_sites": 6,
+   "status": "verified"
+  },
+  "src/melee/it/kinds/itseakchain.c:it_802BBED0": {
+   "sites": 7,
+   "instructions": 7,
+   "two_product": 0,
+   "ambiguous": 0,
+   "discriminated": 0,
+   "contradicted": 0,
+   "unmatched": 0,
+   "rule_inferred_sites": [],
+   "verified_sites": 7,
+   "status": "verified"
+  },
+  "src/melee/it/kinds/itseakchain.c:it_802BC080": {
+   "sites": 10,
+   "instructions": 10,
+   "two_product": 0,
+   "ambiguous": 0,
+   "discriminated": 0,
+   "contradicted": 0,
+   "unmatched": 0,
+   "rule_inferred_sites": [],
+   "verified_sites": 10,
+   "status": "verified"
+  },
+  "src/melee/it/kinds/itseakneedlethrown.c:it_802AFF08": {
+   "sites": 3,
+   "instructions": 3,
+   "two_product": 0,
+   "ambiguous": 0,
+   "discriminated": 0,
+   "contradicted": 0,
+   "unmatched": 0,
+   "rule_inferred_sites": [],
+   "verified_sites": 3,
    "status": "verified"
   },
   "src/melee/it/kinds/itsword.c:it_80284E30": {

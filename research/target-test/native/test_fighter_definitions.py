@@ -69,15 +69,32 @@ class DefinitionTests(unittest.TestCase):
                 else:
                     self.assertEqual(index[extra], LOADED_FIGHTERS[sub].kind)
                     self.assertEqual(transformation, 'true')
-        self.assertEqual(set(SUB_FIGHTERS), {r.sub_fighter for r in FIGHTER_RUNTIME.values()} - {None})
+        subs = {r.sub_fighter for r in FIGHTER_RUNTIME.values()} - {None}
+        self.assertLessEqual(subs, set(LOADED_FIGHTERS))
+        self.assertEqual(set(SUB_FIGHTERS), subs - set(FIGHTERS))
         self.assertFalse(set(SUB_FIGHTERS) & set(FIGHTERS))
 
-    def test_joint_slots_are_the_accessories_onload_attaches(self):
+    def test_held_a_forms_share_their_base_course(self):
+        # fn_8016D8AC swaps the held-A form in after the stage was chosen.
+        import sys
+        sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'scripts'))
+        from recording import HELD_A_FORMS
+        from definitions import SHARED_COURSES, course_for
+        for base, form in HELD_A_FORMS.items():
+            with self.subTest(form=form):
+                self.assertEqual(course_for(form), course_for(base))
+                self.assertEqual(SHARED_COURSES[form], base + '-targets')
+                self.assertEqual(resolve_setup(setup_for(form))[0].name, form)
+                self.assertNotEqual(setup_for(form), setup_for(base))
+
+    def test_joint_slots_are_the_bare_joints_fighter_code_reads(self):
         # OnLoad attaching an accessory joint from its article table
-        # (ftParts_800753D4, Link's equipment) makes that slot a bare joint.
+        # (ftParts_800753D4, Link's equipment) or fighter code reading a slot
+        # into an HSD_Joint (Sheik's chain arm poses) makes that slot a bare joint.
         import re
         from build_setup import _original_row
         from definitions import FIGHTER_RUNTIME, LOADED_FIGHTERS
+        from test_article_survey import article_slot_reads
         root = Path(__file__).resolve().parents[3]
         ftdata = (root / 'src/melee/ft/ftdata.c').read_text()
         for name, runtime in FIGHTER_RUNTIME.items():
@@ -88,7 +105,11 @@ class DefinitionTests(unittest.TestCase):
                 start = text.index(f'void {onload}(')
                 body = text[start:text.index('\n}\n', start)]
                 slots = {int(m) for m in re.findall(r'ftParts_800753D4\([^;]*\[(\d+)\]\s*\)', body)}
+                units = [str(p.relative_to(root)) for p in (root / fighter.source).parent.glob('*.c')]
+                slots |= {slot for slot, reads in article_slot_reads(units).items()
+                          if any(joint for _, joint in reads)}
                 self.assertEqual(set(runtime.joint_slots), slots)
+                self.assertTrue(all(slot < runtime.article_slots for slot in slots))
 
     def test_selection_is_not_fighter_kind(self):
         for name in ('pichu', 'mario'):

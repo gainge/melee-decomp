@@ -436,7 +436,13 @@ Layouts other fighters' data broke, now accepted generically:
   converts it with the article joint converter (`native_generic_joint`). The
   attached part is then bound with `flags_b2`, which `ftAnim` skips, so the
   startup checks accept a reserved part that is either unbound or carries an
-  accessory. Young Link has the same slot.
+  accessory. Young Link has the same slot. Fighter code can also read a slot
+  past OnLoad's registrations directly: Sheik's chain poses her arm from the
+  bare joint trees in slots 4 and 5 (`ftSk_SpecialS_80110610` reads them as
+  `HSD_Joint**`), so with 4 registered slots the read was null and the chain
+  crashed. The preflight lists every slot fighter code reads
+  (`test_article_survey.article_slot_reads`) and flags one past the registered
+  count; a slot read into an `HSD_Joint` belongs in `joint_slots`.
 - Item attributes pointing straight at an animation tree (`AnimBundle.anim`,
   the boomerang's trail jobjs) rather than at a list of them:
   `attribute_layout.POINTER_FIELDS` maps `HSD_AnimJoint` to a converted tree,
@@ -746,6 +752,19 @@ recording:
 - **Rejected imports.** A rejected import leaves an output directory holding only
   `rejection.json`. Import into a fresh directory, and never delete under
   `local/` without asking the user (renaming your own fresh output is fine).
+- **Reused item storage in victim lists.** "ambiguous active primary Item
+  victim generation" is the observation refusing to guess, not a gameplay
+  divergence. `HSD_ObjAlloc`'s free list hands a freed item's storage to the
+  next item, and a hitbox's victim entries are raw pointers, so an entry for a
+  destroyed target can match the next item, exactly as in the original. The
+  observation binds each owner's victim entries to the generation its hit
+  struck (`course_target.inc` `bind_victim`) and names victims by that binding;
+  it still stops on an active entry no observed hit bound.
+- **Forms selected by a held button.** Sheik is Zelda's selection with A held
+  through stage load (`fn_8016D8AC`). Her recordings extend `sheik_boot.dtm`
+  (`marth_boot.dtm` with the selection A held), whose prefix runs through the A
+  release, and storage maps the Zelda clock to her (`recording.HELD_A_FORMS`).
+  The capture checks the swapped character kind (19) and her course (Zelda's).
 
 ## 11. Archive records read raw through host structs
 
@@ -946,7 +965,7 @@ tick.
 
 **Cause.** `Player_80031AD0` creates the second kind of the selection's
 `ftMapping_list` row (`player.c`) after the selected fighter. For Zelda that is
-Sheik, created with `has_transformation`, so `Fighter_Create` puts her to sleep
+Sheik (and for Sheik, Zelda), created with `has_transformation`, so `Fighter_Create` puts her to sleep
 (`ftCo_800BFD04`). Every per-frame fighter proc skips a sleeping fighter, but her
 creation is a whole fighter spawn: her archive, costume and motion headers load,
 her OnLoad registers her articles, a spawn colour reset calls her
@@ -954,11 +973,14 @@ her OnLoad registers her articles, a spawn colour reset calls her
 (`ftCo_800A101C`). Leaving her out shifts every later draw. The Ice Climbers do
 not hit this: Target Test selects solo Popo, whose row has no second kind.
 
-**Fix.** Register the sub-fighter in `definitions.SUB_FIGHTERS`, give it a
+**Fix.** Register a sub-fighter no selection reaches in `definitions.SUB_FIGHTERS`
+(a selectable one, as Zelda and Sheik are for each other, keeps its own
+`FIGHTERS` row), give it a
 `FIGHTER_RUNTIME` row for the static data creation reads (extract only the kind
 hooks creation reaches; its motion states stay traps), and name it as the
-selected fighter's `FighterRuntime.sub_fighter`. Its articles keep raw archive
-pointers (`converter` None), since a sleeping fighter spawns none. The startup
+selected fighter's `FighterRuntime.sub_fighter`. A sub-fighter registered only
+as one keeps raw archive pointers for its articles (`converter` None), since a
+sleeping fighter spawns none; a selectable one converts them as when selected. The startup
 package then carries its section (`prepare_wait.sub_fighter_section`), and
 `scene_plco.c` decodes it into the second `struct scene_fighter`. A
 `Fighter_Create` wrapper selects which entry the spawn boundaries check; the
@@ -969,6 +991,6 @@ because a sleeping fighter enters no motion with a script.
 the preflight reports it.
 
 Transformation itself is excluded: its entries are explicit traps
-(`EXPECTED_TRAPS` in `smoke.py`). A future Sheik port is the mirror image, with
+(`EXPECTED_TRAPS` in `smoke.py`). Sheik's port is the mirror image, with
 Zelda asleep.
 

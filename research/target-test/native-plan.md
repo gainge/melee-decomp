@@ -206,6 +206,7 @@ As of 2026-10-11 (current floors are always in
 | `game-and-watch/game-and-watch5_46.dtm` | Game & Watch | All 453 ticks, through course completion | — |
 | `marth/marth15_65.dtm` | Marth | All 1064 ticks, through course completion | — |
 | `roy/roy10_83.dtm` | Roy | All 775 ticks, through course completion | — |
+| `sheik/sheik9_25.dtm` | Sheik | All 680 ticks, through course completion | — |
 
 Foundation in place:
 
@@ -214,20 +215,20 @@ Foundation in place:
   streaming first-divergence comparison and targeted diagnostics.
 - Shared fighter/course backend with kind dispatch through the original `ftdata.c`
   tables; Pichu, Mario, Pikachu, Dr. Mario, Fox, Falco, Luigi, Bowser, Peach, Yoshi, Donkey Kong, Captain Falcon, Ganondorf, Ness, Ice Climbers (Popo alone), Kirby,
-  Samus, Zelda, Link, Young Link, Jigglypuff, Mewtwo, Game & Watch, Marth and Roy registered, with Sheik loaded as Zelda's sleeping sub-fighter. Course flippers and the general items Peach can pull convert from
+  Samus, Zelda, Link, Young Link, Jigglypuff, Mewtwo, Game & Watch, Marth, Roy and Sheik registered: every fighter a normal selection reaches. Zelda and Sheik each load the other as a sleeping sub-fighter. Course flippers and the general items Peach can pull convert from
   ItCo.dat's common item table with the generic article converter and run their whole
   item units; the Ice Climbers' breakable blocks are stage-object items
   (`definitions.STAGE_ITEMS`) on ItCo.dat's character-range Article.
 - Whole-unit compilation of the command interpreter, map and fighter collision,
   common fighter engine code, every common action unit in Pichu's motion table, the
   player, vector, collision-library, crowd, joint-helper and item-accessor units, and
-  the Pikachu/Pichu, Mario, Fox/Falco, Luigi, Bowser, Peach, Yoshi, Donkey Kong, Captain Falcon/Ganondorf, Ness, Popo, Kirby, Samus, Zelda, Link (with Young Link), Jigglypuff, Mewtwo, Game & Watch and Marth/Roy specials (and Game & Watch's own jab, rapid jab, down tilt, side smash and aerials)
+  the Pikachu/Pichu, Mario, Fox/Falco, Luigi, Bowser, Peach, Yoshi, Donkey Kong, Captain Falcon/Ganondorf, Ness, Popo, Kirby, Samus, Zelda, Link (with Young Link), Jigglypuff, Mewtwo, Game & Watch, Marth/Roy and Sheik specials (and Game & Watch's own jab, rapid jab, down tilt, side smash and aerials)
   (with Ness's bat and Yo-Yo smashes and Link's whole hookshot unit, which holds the shared ItemLink chain helpers), the
   stage animation and shared item-helper units (`granime.c`, `itzako.c`), with
   generic action-script, colour-script and effect decoding validated across all 33
   fighter archives. Every registered article converts generically from the original
-  `Article` structs, with item scripts run by the whole `itanimlist.c` unit. Of the 83
-  articles the cast's `OnLoad` callbacks register, 73 convert (`test_article_survey.py`).
+  `Article` structs, with item scripts run by the whole `itanimlist.c` unit. All 83
+  articles the cast's `OnLoad` callbacks register convert (`test_article_survey.py`).
 - Host header overrides as data (`build_host_headers.py`): asserted text edits and
   big-endian bit-field reversals, checked against the original layouts by
   `test_host_headers.py`. Motion-table constants reach the attack flags
@@ -716,8 +717,25 @@ preserve the bounded acceptance evidence of the foundation work.
    and Lw chains on the ground and in the air, the grounded Dolphin
    Slash/Blazer, Counter, ground attacks, smashes, shield, rolls, ledge for
    Roy, a death).
-   Next: Sheik (selected by holding A at stage load, with Zelda asleep beside
-   her).
+   Sheik is selected as Zelda with A held through stage load: the original
+   swaps the player's kind after it chose the stage, so she runs on Zelda's
+   course with Zelda asleep beside her. Her recordings extend a second
+   qualified boot movie, `sheik_boot.dtm`, and storage resolves the Zelda
+   clock to her (`recording.HELD_A_FORMS`). Her chain poses her arm from two
+   article-table slots that hold bare joint trees, not articles, which the
+   preflight now finds from the fighter code that reads them. Her recording
+   also showed that a freed target's storage is reused for the next item
+   while her hitbox still lists it as a victim, as in the original (the item
+   pool's free list); the native observation now names each victim by the
+   generation its hit bound. The recording matches through course
+   completion, reaching aerial Needle Storm, the aerial chain start, three
+   aerials and a wall jump. Smoke reaches every special state except the
+   excluded transformation. Record the unreached moveset (charged and stored
+   Needle Storm on the ground and in the air, the chain on the ground and in
+   the air, Vanish in several directions, ground attacks, smashes, the
+   forward and down aerials, shield, rolls, a grab, ledge, a death).
+   Every fighter a normal selection reaches is now registered; further
+   fighter work is recordings that widen each moveset's matched coverage.
 4. **Bit-field union audit.** Find every union that pairs an integer with bit-field
    views where the integer comes from source constants, archive data or another
    type's bytes, and list each in `build_host_headers.HEADERS`.

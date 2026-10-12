@@ -22,7 +22,12 @@ A recording is a full four-port cold-boot DTM that extends
   Pikachu, Dr. Mario and Falco by their `pikachu18-67-reference-01`,
   `dr-mario20-23-reference-01` and `falco14-40-reference-01` captures; the others
   are predictions until a replay
-  observes them. Sheik is Zelda's form, not a separate selection.
+  observes them. Sheik is Zelda's form, not a separate selection: holding A
+  through stage load swaps a human Zelda to Sheik after the stage is chosen
+  (`fn_8016D8AC`), so a Sheik run is on Zelda's course. Record Sheik from
+  `local/css-dtm/sheik_boot.dtm`, which is `marth_boot.dtm` with the selection
+  A held through stage load, with Zelda's clock; storage then records the run
+  as Sheik's (`recording.HELD_A_FORMS`).
 
 ```sh
 .venv/bin/python -B research/target-test/scripts/inject_clock.py research/target-test/local/css-dtm/marth_boot.dtm --character pichu
@@ -53,8 +58,9 @@ outcomes.
 The recording is copied to `local/recordings/runs/<character>/<name>/` with a
 `provenance.json` (hashes, clock, frame count, prefix length). Storage checks the
 game, the four-port layout, the absence of reset/disc events, that the clock selects
-exactly one qualified character, and that every port matches `marth_boot.dtm`
-through the Start release (frame 796). This is provenance checking, not gameplay
+exactly one qualified character, and that every port matches a qualified boot
+movie through its last menu-button release: `marth_boot.dtm` through the Start
+release (frame 796), or `sheik_boot.dtm` through the held A's release (frame 1148). This is provenance checking, not gameplay
 validation; the character and course are confirmed by the capture.
 
 ## 3. Prepare a capture request

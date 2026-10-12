@@ -9,7 +9,7 @@ import struct
 from functools import lru_cache
 
 from prepare_assets import Archive, convert
-from definitions import FIGHTERS, FIGHTER_RUNTIME, LOADED_FIGHTERS
+from definitions import FIGHTERS, FIGHTER_RUNTIME, LOADED_FIGHTERS, course_for
 import re
 from prepare_fighter import convert_fighter
 from prepare_skeleton import convert_skeleton
@@ -336,7 +336,7 @@ def convert_wait(root, fighter='pichu', *, integrated_stage=False):
     extra += struct.pack('<4f', *vertical_smash_fields)
     extra += struct.pack('<4fi', walk_threshold, turn_threshold,
                          squat_threshold, escape_threshold, escape_window)
-    stage_payload, stage_metadata = convert_stage(root, fighter + '-targets', integrated=integrated_stage)
+    stage_payload, stage_metadata = convert_stage(root, course_for(fighter).name, integrated=integrated_stage)
     extra += stage_payload
     ecb_slot = root_offset + 0x44
     ecb_source = character.pointer(ecb_slot)

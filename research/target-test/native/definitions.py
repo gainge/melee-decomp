@@ -102,19 +102,20 @@ FIGHTERS = {
         'src/melee/ft/kinds/ftMars/ftmars.c', 'ftMs_Init_MotionStateTable', ()),
     'roy': FighterDefinition('roy', 23, 26, 'Fe', 'Emblem', ('Nr',),
         'src/melee/ft/kinds/ftEmblem/ftemblem.c', 'ftFe_Init_MotionStateTable', ()),
-}
-# Fighters created only as another fighter's sub-fighter: Player_80031AD0
-# creates the second kind of a selection's ftMapping_list row (player.c) asleep
-# beside the main fighter (Fighter_Create -> ftCo_800BFD04). Zelda's Sheik is
-# never active, because transformation is out of scope (native-plan.md#scope),
-# but her creation runs Fighter_Spawn, which draws shared RNG. Their
-# FIGHTER_RUNTIME rows load the static data that creation reads. `selection`
-# is the sub-fighter's own character kind.
-SUB_FIGHTERS = {
+    # Selected as Zelda with A held through stage load (recording.HELD_A_FORMS):
+    # her selection is the character kind fn_8016D8AC (gmvs.c) swaps in.
     'sheik': FighterDefinition('sheik', 19, 7, 'Sk', 'Seak', ('Nr',),
         'src/melee/ft/kinds/ftSeak/ftseak.c', 'ftSk_Init_MotionStateTable',
         ('needle-thrown', 'needle-held', 'vanish', 'chain')),
 }
+# Fighters created only as another fighter's sub-fighter: Player_80031AD0
+# creates the second kind of a selection's ftMapping_list row (player.c) asleep
+# beside the main fighter (Fighter_Create -> ftCo_800BFD04), and that creation
+# runs Fighter_Spawn, which draws shared RNG. A sub-fighter's FIGHTER_RUNTIME
+# row loads the static data creation reads. `selection` is its own character
+# kind. Zelda and Sheik are each other's sub-fighters and both are selectable,
+# so none is registered here.
+SUB_FIGHTERS = {}
 # Every kind the native build loads: the registered fighters and their sub-fighters.
 LOADED_FIGHTERS = {**FIGHTERS, **SUB_FIGHTERS}
 
@@ -796,21 +797,34 @@ FIGHTER_RUNTIME = {
           ('ftMs_Init_OnLoadForRoy', 'ftMs_Init_LoadSpecialAttrs')),),
         # Roy has no articles (ftData x48 is null).
         'EfFeData.dat', 'BTTFXFE1', 49, 'effEmblemDataTable', True, (), (), 0, ()),
-    # Zelda's sleeping sub-fighter: creation runs her OnLoad, OnDeath and
-    # attribute callbacks (the shared fighter build extracts them) and the
-    # colour-overlay hook spawn resets (ftCo_800C0134); her other kind hooks
-    # and motion states stay explicit traps. OnLoad registers her articles as
-    # raw archive pointers, since a sleeping fighter spawns none.
     'sheik': FighterRuntime(
         ('melee/ft/kinds/ftSeak/ftseak.h', 'melee/ft/kinds/ftSeak/types.h'),
-        (), (('src/melee/ft/kinds/ftSeak/ftseak.c', ('ftSk_Init_UnkMotionStates4',)),),
-        (), 'EfZdData.dat', 'BTTFXZD1', 17, 'effZeldaDataTable', True, (), (), 4,
-        tuple(ArticleDefinition(name, slot, kind, None, None, None, None, None, None)
-              for name, slot, kind in (
-                  ('needle-thrown', 0, 'It_Kind_Seak_NeedleThrow'),
-                  ('needle-held', 1, 'It_Kind_Seak_NeedleHeld'),
-                  ('vanish', 2, 'It_Kind_Seak_Vanish'),
-                  ('chain', 3, 'It_Kind_Seak_Chain')))),
+        tuple(f'src/melee/ft/kinds/ftSeak/ftseakspecial{name}.c' for name in ('n', 's', 'hi')),
+        # ftseak.c's motion table, OnLoad, OnDeath and attribute callbacks are
+        # extracted by the shared fighter build; these are its other kind hooks
+        # and the damage/death callback her needles and chain install. Her chain
+        # tests its tip against the stage with Ness's Yo-Yo check and runs on
+        # Link's ItemLink helpers.
+        # Transformation to Zelda is out of scope (native-plan.md#scope): the
+        # down-special unit holds only the transformation, so its entries stay
+        # explicit traps.
+        (('src/melee/ft/kinds/ftSeak/ftseak.c',
+          ('ftSk_Init_80110198', 'ftSk_Init_UnkMotionStates4', 'ftSk_Init_OnItemPickup',
+           'ftSk_Init_OnItemInvisible', 'ftSk_Init_OnItemVisible', 'ftSk_Init_OnItemDrop',
+           'ftSk_Init_OnKnockbackEnter', 'ftSk_Init_OnKnockbackExit')),
+         ('src/melee/ft/kinds/ftNess/ftnessattackhi4.c', ('ftNs_AttackHi4_YoyoCheckEnvColl',)),
+         ITEM_LINK_HELPERS),
+        (), 'EfZdData.dat', 'BTTFXZD1', 17, 'effZeldaDataTable', True, (), (), 6,
+        # Slots and kinds from ftSk_Init_OnLoad; slots 4 and 5 are the bare
+        # joint trees her chain poses her arm with (ftSk_SpecialS_80110610).
+        tuple(ArticleDefinition(name, slot, kind, f'src/melee/it/kinds/{unit}.c', label,
+                                'generic', 'native_generic_spawn', 'native_generic_animation', 'full')
+              for name, slot, kind, unit, label in (
+                  ('needle-thrown', 0, 'It_Kind_Seak_NeedleThrow', 'itseakneedlethrown', 'Sheik needle thrown'),
+                  ('needle-held', 1, 'It_Kind_Seak_NeedleHeld', 'itseakneedleheld', 'Sheik needle held'),
+                  ('vanish', 2, 'It_Kind_Seak_Vanish', 'itseakvanish', 'Sheik vanish'),
+                  ('chain', 3, 'It_Kind_Seak_Chain', 'itseakchain', 'Sheik chain'))),
+        sub_fighter='zelda', joint_slots=(4, 5)),
 }
 # The common (ItCo.dat) items in scope. Their Articles come from ItCo.dat's
 # common item table and their logic rows from it_3F14.c's it_803F14C4. `slot`
@@ -915,13 +929,22 @@ class CaptureSetup:
 CAPTURE_ONLY = {}
 
 
+# Fighters whose run is on another selection's course: fn_8016D8AC swaps
+# Zelda to Sheik after gm_801B6428 chose the stage from the CSS selection.
+SHARED_COURSES = {'sheik': 'zelda-targets'}
+
+
+def course_for(fighter):
+    return COURSES[SHARED_COURSES.get(fighter, fighter + '-targets')]
+
+
 def setup_for(character):
     if character in CAPTURE_ONLY:
         row = CAPTURE_ONLY[character]
         return dict(selection=row.selection, fighter=row.kind,
                     stage=row.stage, costume=0, port=0)
     fighter = FIGHTERS[character]
-    course = COURSES[character + '-targets']
+    course = course_for(character)
     return dict(selection=fighter.selection, fighter=fighter.kind,
                 stage=course.stage, costume=0, port=0)
 
@@ -933,7 +956,7 @@ def resolve_setup(setup):
         raise ValueError("invalid simulation setup")
     for name, fighter in FIGHTERS.items():
         if setup == setup_for(name):
-            return fighter, COURSES[name + '-targets']
+            return fighter, course_for(name)
     raise ValueError('unsupported fighter/course/costume/controller setup: ' + str(setup))
 
 

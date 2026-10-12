@@ -161,7 +161,8 @@ def prepare(provenance, output, expected_time=None, bounded_ticks=None,
     require(movie.parent == provenance.parent, 'recording path escapes stored run')
     data = movie.read_bytes()
     require(sha(data) == stored['recording']['sha256'], 'stored movie hash mismatch')
-    boot = recording.BOOT.read_bytes()
+    boot_path = recording.boot_for(data)
+    boot = boot_path.read_bytes()
     character, info, prefix = recording.validate(data, boot)
     require(stored['boot_sha256'] == sha(boot), 'boot hash mismatch')
     require(data[113:129] == boot[113:129], 'recording game image identity differs from boot')
@@ -186,7 +187,7 @@ def prepare(provenance, output, expected_time=None, bounded_ticks=None,
                'limits': {'max_records': max_records, 'max_ticks': max_ticks},
                'runtime_sha256': DOLPHIN_SHA256,
                'artifacts': [artifact('movie', movie), artifact('provenance', provenance),
-                             artifact('boot_movie', recording.BOOT),
+                             artifact('boot_movie', boot_path),
                              artifact('clock_profiles', recording.PROFILES)],
                'movie': {k: v for k, v in decoded.items() if k != 'records'}}
     request.update(schema='btt.capture-request.v2', expected_setup=setup_for(character))

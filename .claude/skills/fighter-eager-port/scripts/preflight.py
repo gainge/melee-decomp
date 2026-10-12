@@ -747,21 +747,43 @@ def mv_hazards(units):
     return findings
 
 
+def mapping_rows():
+    """player.c ftMapping_list rows by character kind: (kind, second kind,
+    has_transformation) as enum names."""
+    text = (SRC / 'melee/pl/player.c').read_text()
+    body = text[text.index('ftMapping ftMapping_list[ChKind_Max] = {'):]
+    return re.findall(r'\{\s*(\w+),\s*(\w+)(?:,\s*(\w+))?\s*\}', body[:body.index('};')])
+
+
+def fighter_kind_names():
+    kinds = (SRC / 'melee/ft/forward.h').read_text()
+    kinds = kinds[kinds.index('typedef enum FighterKind {'):]
+    return re.findall(r'^\s*/\*[^*]*\*/\s*(Ft_Kind_\w+),', kinds[:kinds.index('}')], flags=re.M)
+
+
+def form_profile(profiles, form):
+    """A held-A form's profile (recording.HELD_A_FORMS): its base selection's
+    clock and course, with the character and fighter kind of the base row's
+    second kind, which fn_8016D8AC (gmvs.c) swaps in."""
+    import recording
+    base = next(b for b, f in recording.HELD_A_FORMS.items() if f == form)
+    profile = dict(profiles[base], name=form, form_of=base)
+    rows = mapping_rows()
+    second = rows[profile['ckind']][1]
+    profile['ftkind'] = fighter_kind_names().index(second)
+    profile['ckind'] = next(i for i, row in enumerate(rows) if row[0] == second)
+    return profile
+
+
 def sub_fighter(ckind):
     """The second kind Player_80031AD0 creates for this selection (player.c
     ftMapping_list), with whether a definitions.SUB_FIGHTERS row loads it."""
-    text = (SRC / 'melee/pl/player.c').read_text()
-    body = text[text.index('ftMapping ftMapping_list[ChKind_Max] = {'):]
-    rows = re.findall(r'\{\s*(\w+),\s*(\w+)(?:,\s*(\w+))?\s*\}', body[:body.index('};')])
-    _, extra, transformation = rows[ckind]
+    _, extra, transformation = mapping_rows()[ckind]
     if extra == '0xFF':
         return None
-    kinds = (SRC / 'melee/ft/forward.h').read_text()
-    kinds = kinds[kinds.index('typedef enum FighterKind {'):]
-    names = re.findall(r'^\s*/\*[^*]*\*/\s*(Ft_Kind_\w+),', kinds[:kinds.index('}')], flags=re.M)
-    kind = names.index(extra)
+    kind = fighter_kind_names().index(extra)
     return dict(kind_name=extra, kind=kind, has_transformation=transformation == 'true',
-                registered=[name for name, d in SUB_FIGHTERS.items() if d.kind == kind])
+                registered=[name for name, d in LOADED_FIGHTERS.items() if d.kind == kind])
 
 
 def known_blockers(kind, kind_name, tables, defs, own_dir, sub=None):
@@ -812,14 +834,20 @@ def article_item_calls(onload_body, defs):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__.split('\n\n')[0])
-    parser.add_argument('--fighter', required=True, help='random-CSS profile key, e.g. pikachu, dr-mario')
+    parser.add_argument('--fighter', required=True,
+                        help='random-CSS profile key (e.g. pikachu, dr-mario) or held-A form (sheik)')
     parser.add_argument('--output', type=Path, help='also write the full report as JSON')
     args = parser.parse_args()
 
     profiles = json.loads(PROFILES.read_text())['profiles']
-    if args.fighter not in profiles:
-        sys.exit(f'unknown profile {args.fighter}; choose from {sorted(profiles)}')
-    profile = profiles[args.fighter]
+    import recording
+    if args.fighter in recording.HELD_A_FORMS.values():
+        profile = form_profile(profiles, args.fighter)
+    elif args.fighter in profiles:
+        profile = profiles[args.fighter]
+    else:
+        sys.exit(f'unknown profile {args.fighter}; choose from '
+                 f'{sorted(profiles) + sorted(recording.HELD_A_FORMS.values())}')
     forward = (SRC / 'melee/ft/forward.h').read_text()
     kind = profile['ftkind']
     kind_name = enum_names(forward, 'FighterKind')[kind]
@@ -894,7 +922,12 @@ def main():
         if re.search(rf'\bIt_Kind_{item_family}_\w+', p.read_text(errors='replace'))})
     # OnLoad attaching an accessory joint from its article table (Link's
     # equipment, ftParts_800753D4) makes that slot a bare HSD_Joint.
-    joint_slots = sorted({int(m) for m in re.findall(r'ftParts_800753D4\([^;]*\[(\d+)\]\s*\)', onload_body)})
+    joint_slots = {int(m) for m in re.findall(r'ftParts_800753D4\([^;]*\[(\d+)\]\s*\)', onload_body)}
+    # Fighter code can also read slots directly (Sheik's chain poses her arm
+    # from two bare joint trees); OnLoad registers only the articles.
+    from test_article_survey import article_slot_reads
+    slot_reads = article_slot_reads(own_units)
+    joint_slots = sorted(joint_slots | {slot for slot, reads in slot_reads.items() if any(j for _, j in reads)})
     owners = registered_sources()
     # Target Test can rewrite the CSS selection before setup (gm_801B6428 makes
     # the Ice Climbers solo Popo); a registered definition records the result.
@@ -922,6 +955,7 @@ def main():
         known_blockers=known_blockers(kind, kind_name, tables, defs, own_dir, sub_fighter(selection)),
         reserved_parts=reserved_parts(kind),
         joint_slots=joint_slots,
+        article_slot_reads={slot: sorted({f for f, _ in reads}) for slot, reads in slot_reads.items()},
         kind_hooks=hooks,
         null_kind_tables=sorted(t for t, e in tables.items() if e == 'NULL'),
         assets=asset_report(datfile, dataname) if datfile else dict(error='no dat filename'),
@@ -997,8 +1031,14 @@ def main():
               "loops skip them, hazards.md §5)")
     if report['joint_slots']:
         registered = FIGHTER_RUNTIME[args.fighter].joint_slots if args.fighter in FIGHTER_RUNTIME else ()
-        print(f"article slots {report['joint_slots']} hold a bare joint OnLoad attaches: list them in "
+        print(f"article slots {report['joint_slots']} hold a bare joint OnLoad attaches or fighter code reads: list them in "
               f"FighterRuntime.joint_slots ({'registered' if set(report['joint_slots']) <= set(registered) else 'not registered'}, hazards.md §5)")
+    slots = FIGHTER_RUNTIME[args.fighter].article_slots if args.fighter in FIGHTER_RUNTIME else None
+    for slot, functions in sorted(report['article_slot_reads'].items()):
+        print(f"article slot {slot} read by {', '.join(functions)}"
+              + ('' if slots is None or slot < slots else
+                 f": outside the registered {slots} article slots; read the use and register the slot or "
+                 "confirm the path is unreachable"))
     callbacks = tables.get('ftData_UnkCallbackPairs0', 'NULL')
     if re.search(r'\bft\w+', callbacks):
         # skeleton.c's texture wrappers run the pair; the build generates the

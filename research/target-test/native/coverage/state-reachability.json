@@ -2192,6 +2192,33 @@
    "date": "2026-10-11",
    "reason": "A run keeps one fighter throughout: Zelda from the CSS, or Sheik selected by holding A at stage load. The down special transforms her (ftZd_SpecialLw_8013AEAC -> ftCommon_8007EFC8 swaps her with the sleeping Sheik). Its input check stays original; the entries ftZd_SpecialLw_Enter and ftZd_SpecialAirLw_Enter are explicit traps.",
    "open_question": "None for gameplay: a recording that uses the down special stops at the entry trap instead of reaching these states."
+  },
+  {
+   "family": "Sheik transformation to Zelda",
+   "table": "ftSk_Init_MotionStateTable",
+   "states": [
+    [
+     361,
+     "ftSk_MS_SpecialLw"
+    ],
+    [
+     362,
+     "ftSk_MS_SpecialLw2"
+    ],
+    [
+     363,
+     "ftSk_MS_SpecialAirLw"
+    ],
+    [
+     364,
+     "ftSk_MS_SpecialAirLw2"
+    ]
+   ],
+   "disposition": "excluded_by_decision",
+   "decided_by": "user",
+   "date": "2026-10-11",
+   "reason": "A run keeps one fighter throughout: Sheik selected by holding A at stage load, with Zelda asleep beside her. The down special transforms her (fn_8011412C -> ftCommon_8007EFC8 swaps her with the sleeping Zelda). Its input check stays original; the entries ftSk_SpecialLw_Enter and ftSk_SpecialAirLw_Enter are explicit traps.",
+   "open_question": "None for gameplay: a recording that uses the down special stops at the entry trap instead of reaching these states."
   }
  ]
 }

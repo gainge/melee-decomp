@@ -7,9 +7,10 @@ bulk, then let full-reference comparison find what is wrong
 the [native README](README.md); the iteration commands are in the
 [divergence loop](divergence-loop.md).
 
-Registered today: Pichu, Mario, Pikachu, Dr. Mario, Fox, Falco, Luigi, Bowser, Peach, Yoshi, Donkey Kong, Captain Falcon, Ganondorf, Ness, Ice Climbers (Popo alone), Kirby, Samus, Zelda, Link, Young Link, Jigglypuff, Mewtwo, Game & Watch, Marth and Roy, each on its own Target
-Test course, costume 0, controller port 0. Zelda's selection also creates Sheik
-asleep beside her (`definitions.SUB_FIGHTERS`). Family members (Pikachu and Pichu, Mario
+Registered today: Pichu, Mario, Pikachu, Dr. Mario, Fox, Falco, Luigi, Bowser, Peach, Yoshi, Donkey Kong, Captain Falcon, Ganondorf, Ness, Ice Climbers (Popo alone), Kirby, Samus, Zelda, Link, Young Link, Jigglypuff, Mewtwo, Game & Watch, Marth, Roy and Sheik, each on its own Target
+Test course (Sheik on Zelda's, `definitions.SHARED_COURSES`), costume 0,
+controller port 0. Zelda's selection also creates Sheik asleep beside her, and
+Sheik's creates Zelda (`FighterRuntime.sub_fighter`). Family members (Pikachu and Pichu, Mario
 and Dr. Mario, Fox and Falco, Ganondorf with Captain Falcon's, Young Link with Link's, Roy with Marth's) list their
 shared units, extractions, builders and article item units in each registration;
 the build compiles or extracts each once.
@@ -231,6 +232,15 @@ host `_Bool`, so a colour script that spawns effects (his sword flame) ran for
 one frame. Compiled `bool` parameters that carry numbers now take the GameCube
 `int` type, and the preflight flags script fields, arithmetic and indexed
 values passed into `bool` parameters.
+Sheik showed that a fighter can come from a selection with a held button:
+holding A through stage load swaps Zelda to Sheik after the stage was chosen
+(`fn_8016D8AC`), so her recordings extend a held-A boot movie and storage maps
+the Zelda clock to her (`recording.HELD_A_FORMS`). Fighter code can read the
+article table directly (her chain's arm poses are two bare joint trees in slots
+4 and 5), which the preflight finds from those reads. An item pool's freed
+storage goes to the next item while a hitbox still lists the old one as a
+victim, as in the original; the observation names each victim by the
+generation its hit bound.
 
 ## 4. Close the fighter
 
@@ -255,5 +265,6 @@ prove every trajectory.
   package because retained Pichu tests pin its bytes.
 - **Forms and partners:** Zelda/Sheik transformation is excluded (a run keeps one
   fighter); the other form is a sleeping sub-fighter ([fighters](../fighters.md)).
+  Sheik is selected with A held through stage load (`recording.HELD_A_FORMS`).
   Popo runs alone; his partner states are excluded by the solo scope, and his
   code's partner checks run as original code with no Nana.

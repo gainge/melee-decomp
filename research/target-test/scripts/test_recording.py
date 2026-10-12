@@ -1,4 +1,4 @@
-"""Cold-boot recording intake: marth_boot prefix, clock-selected character, immutable storage."""
+"""Cold-boot recording intake: qualified boot prefixes, clock-selected character and held-A form, immutable storage."""
 import json
 from pathlib import Path
 import struct
@@ -8,7 +8,7 @@ from unittest.mock import patch
 
 import recording as r
 
-CLOCKS = {'pichu': 111, 'mario': 222}
+CLOCKS = {'pichu': 111, 'mario': 222, 'zelda': 333}
 NEUTRAL, A, START = 0, 0x02, 0x01
 
 
@@ -67,10 +67,26 @@ class RecordingTest(unittest.TestCase):
         for kwargs, message in [({'mask': 1}, 'four controller'), ({'savestate': 1}, 'cold-boot')]:
             with self.assertRaisesRegex(ValueError, message):
                 r.validate(self.recording(**kwargs), self.boot)
-        with self.assertRaisesRegex(ValueError, 'Start release'):
+        with self.assertRaisesRegex(ValueError, 'menu-button release'):
             r.validate(dtm(BOOT_FRAMES[:START_END]), self.boot)
         with self.assertRaisesRegex(ValueError, 'GALE01'):
             r.validate(b'\0' * 264, self.boot)
+
+    def test_held_a_boot_selects_the_form(self):
+        # The selection A stays held through the Start press and stage load.
+        frames = [NEUTRAL] * 5 + [A] * 2 + [A] * 3 + [A | START] * 3 + [A] * 6 + [NEUTRAL] * 20
+        boot = dtm(frames, clock=999)
+        self.assertEqual(r.boot_prefix_records(boot), 4 * 19)
+        recording = dtm(frames[:19] + [NEUTRAL] * 4 + [A] * 3, clock=333)
+        self.assertEqual(r.validate(recording, boot)[0], 'sheik')
+        with self.assertRaisesRegex(ValueError, 'only for Zelda'):
+            r.validate(dtm(frames[:19] + [NEUTRAL] * 4, clock=111), boot)
+        with self.assertRaisesRegex(ValueError, 'selection inputs'):
+            r.validate(recording, self.boot)
+        with patch.object(r, 'BOOTS', (self.root / 'boot.dtm', self.root / 'held.dtm')):
+            (self.root / 'held.dtm').write_bytes(boot)
+            self.assertEqual(r.boot_for(recording), self.root / 'held.dtm')
+            self.assertEqual(r.boot_for(self.recording()), self.root / 'boot.dtm')
 
     def test_store_is_immutable_and_records_provenance(self):
         source = self.root / 'my_run.dtm'
@@ -98,6 +114,16 @@ class RecordingTest(unittest.TestCase):
                                              r.BOOT.read_bytes())
         self.assertEqual(character, 'mario')
         self.assertEqual(info['clock'], 1790713927)
+
+    @unittest.skipUnless(r.HELD_A_BOOT.is_file() and (r.CSS_DTM / 'sheik/sheik9_25.dtm').is_file(),
+                         'local Sheik DTMs absent')
+    def test_sheik_recording_validates(self):
+        data = (r.CSS_DTM / 'sheik/sheik9_25.dtm').read_bytes()
+        self.assertEqual(r.boot_for(data), r.HELD_A_BOOT)
+        with patch.object(r, 'PROFILES', r.ROOT / 'research/target-test/experiments/random-css-boot-profiles-qualified-v1.json'):
+            character, _, prefix = r.validate(data, r.HELD_A_BOOT.read_bytes())
+        self.assertEqual(character, 'sheik')
+        self.assertEqual(prefix, 4 * 1148)
 
     @unittest.skipUnless(r.PROFILES.is_file(), 'boot profiles absent')
     def test_offset_sensitive_clock_rejects(self):

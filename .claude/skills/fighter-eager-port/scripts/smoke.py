@@ -258,11 +258,30 @@ FIGHTER_BRANCHES = {
         'farore_wind_air_back': jump_then(F, press(F + 8, B, ax(0, 1.)) + [R(F + 10, 0, 0, ax(-1.)),
                                                                           R(F + 80, 0)]),
     },
+    'sheik': {
+        # Needle Storm charges while B is held (ftseakspecialn.c), throws on
+        # release and stores the charge on a shield press; a stored charge
+        # throws at the next press.
+        'needle_charge_release': [R(F, B), R(F + 30, 0)],
+        'needle_charge_full': [R(F, B), R(F + 120, 0)],
+        'needle_shield_store_then_throw': [R(F, B), R(F + 30, B | SHIELD), R(F + 33, 0)] + press(F + 70, B),
+        'needle_air_charge_release': jump_then(F, [R(F + 8, B), R(F + 30, 0)]),
+        'needle_air_shield_store': jump_then(F, [R(F + 8, B), R(F + 20, B | SHIELD), R(F + 23, 0)]),
+        # The chain stays out while B is held and follows the stick's change
+        # each frame (ftSk_SpecialS lstick_delta).
+        'chain_hold_whip': [R(F, B, 0, ax(1.)), R(F + 2, B), R(F + 24, B, 0, ax(0, 1.)), R(F + 30, B, 0, ax(1.)),
+                            R(F + 36, B), R(F + 44, B, 0, ax(0, -1.)), R(F + 50, B), R(F + 90, 0)],
+        'chain_air_hold': jump_then(F, [R(F + 8, B, 0, ax(1.)), R(F + 10, B), R(F + 60, 0)]),
+        # Vanish reappears in the stick's direction (ftseakspecialhi.c).
+        'vanish_side': press(F, B, ax(0, 1.)) + [R(F + 2, 0, 0, ax(1.)), R(F + 90, 0)],
+        'vanish_air_down': jump_then(F, press(F + 8, B, ax(0, 1.)) + [R(F + 10, 0, 0, ax(0, -1.)), R(F + 90, 0)]),
+    },
 }
 # Branches that must stop at an explicit trap: the scope excludes their path
-# (native-plan.md#scope). Zelda's down special transforms her into Sheik.
+# (native-plan.md#scope). Zelda's and Sheik's down specials transform them.
 EXPECTED_TRAPS = {
     'zelda': {'down_b_ground_mash': 'ftZd_SpecialLw_Enter', 'down_b_air_mash': 'ftZd_SpecialAirLw_Enter'},
+    'sheik': {'down_b_ground_mash': 'ftSk_SpecialLw_Enter', 'down_b_air_mash': 'ftSk_SpecialAirLw_Enter'},
 }
 # Captain Falcon's special code serves both Captain family members, each with
 # its own attributes; the course-specific setups above stay per fighter.

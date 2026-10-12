@@ -66,6 +66,42 @@ def registrations(kind):
 
 
 @lru_cache(maxsize=None)
+def _functions(text):
+    """Top-level function bodies (name, body) of one unit, comments stripped."""
+    text = re.sub(r'/\*.*?\*/|//[^\n]*', '', text, flags=re.S)
+    for match in re.finditer(r'^[A-Za-z_][\w \t\*]*\b(\w+)\s*\([^;{]*\)\s*\{', text, re.M):
+        depth = 0
+        for end in range(match.end() - 1, len(text)):
+            depth += text[end] == '{'
+            depth -= text[end] == '}'
+            if depth == 0:
+                yield match[1], text[match.start():end + 1]
+                break
+
+
+def article_slot_reads(units):
+    """Article-table slots fighter code reads other than through OnLoad's
+    it_8026B3F8 registrations: {slot: [(function, typed_as_joint)]}. A slot read
+    into an HSD_Joint variable holds a bare joint tree (FighterRuntime.joint_slots):
+    Sheik's chain poses her arm from slots 4 and 5 (ftSk_SpecialS_80110610)."""
+    reads = {}
+    for unit in units:
+        for name, body in _functions((ROOT / unit).read_text(errors='replace')):
+            if 'x48_items' not in body:
+                continue
+            aliases = set(re.findall(r'(\w+)\s*=\s*[\w>.\-]*x48_items\s*;', body))
+            sites = [(m[1], m[2], m[3]) for m in re.finditer(
+                r'(?:(\w+)\s*=\s*)?(\w+(?:->x48_items)?)\[(\d+)\]', body)
+                if m[2] in aliases or m[2].endswith('x48_items')]
+            for target, _, slot in sites:
+                line = body[:body.find(f'[{slot}]')].rsplit('\n', 1)[-1]
+                if 'it_8026B3F8' in line:
+                    continue
+                joint = bool(target and re.search(rf'HSD_Joint\s*\**\s*{target}\b', body))
+                reads.setdefault(int(slot), []).append((name, joint))
+    return reads
+
+
 def _offset(struct, member, headers):
     """Guest byte offset of member (a dotted field path or an array index) in
     struct, from libclang laid out for the GameCube's PowerPC target."""

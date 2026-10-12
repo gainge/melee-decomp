@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
-"""Validate and store a user-recorded cold-boot DTM that extends marth_boot.dtm."""
+"""Validate and store a user-recorded cold-boot DTM that extends a qualified boot
+movie (marth_boot.dtm, or sheik_boot.dtm for the held-A form)."""
 from __future__ import annotations
 import argparse
 import json
@@ -15,6 +16,13 @@ LOCAL = ROOT / 'research/target-test/local'
 PROFILES = ROOT / 'research/target-test/experiments/random-css-boot-profiles-qualified-v1.json'
 CSS_DTM = LOCAL / 'css-dtm'
 BOOT = CSS_DTM / 'marth_boot.dtm'
+# marth_boot.dtm with P1's selection A held through stage load. fn_8016D8AC
+# (gmvs.c) swaps a human player's Zelda to Sheik when A is held as the match
+# sets up its players; gm_801B6428 chose the stage before that, so the run
+# stays on Zelda's course.
+HELD_A_BOOT = CSS_DTM / 'sheik_boot.dtm'
+BOOTS = (BOOT, HELD_A_BOOT)
+HELD_A_FORMS = {'zelda': 'sheik'}
 RUNS = LOCAL / 'recordings/runs'
 
 CLOCK_OFFSET = 129
@@ -51,20 +59,38 @@ def header(data):
             'clock': struct.unpack_from('<Q', data, CLOCK_OFFSET)[0]}
 
 
-def boot_prefix_records(boot):
-    """Record count through the CSS Start release.
+def p1_buttons(movie):
+    return [r[0] for r in RECORD.iter_unpack(movie[HEADER_BYTES:])][::PORTS]
 
-    Only the cursor movement, the A selection and the Start press decide the
-    character and stage load; the boot's neutral tail ends wherever the
-    recorder made their savestate, so recordings diverge from it at varying
-    points. Port 1 is the controller driving the menu.
-    """
-    p1 = [r[0] for r in RECORD.iter_unpack(boot[HEADER_BYTES:])][::PORTS]
+
+def menu_presses(boot):
+    """P1's frames holding A and Start; each must be one contiguous press.
+    Port 1 is the controller driving the menu."""
+    p1 = p1_buttons(boot)
+    presses = {}
     for name, flag in (('A', BUTTON_A), ('Start', BUTTON_START)):
         frames = [i for i, buttons in enumerate(p1) if buttons & flag]
         require(frames and frames == list(range(frames[0], frames[-1] + 1)),
                 f'Boot reference needs one contiguous {name} press')
-    return PORTS * (max(i for i, b in enumerate(p1) if b & BUTTON_START) + 1)
+        presses[name] = frames
+    return presses
+
+
+def boot_prefix_records(boot):
+    """Record count through the last menu-button release.
+
+    Only the cursor movement, the A selection and the Start press decide the
+    character and stage load (and, in the held-A boot, the A held through
+    player setup decides Zelda's form); the boot's neutral tail ends wherever
+    the recorder made their savestate, so recordings diverge from it at varying
+    points.
+    """
+    return PORTS * (max(frames[-1] for frames in menu_presses(boot).values()) + 1)
+
+
+def holds_a_through_setup(boot):
+    presses = menu_presses(boot)
+    return presses['A'][-1] > presses['Start'][-1]
 
 
 def character_for_clock(clock):
@@ -86,19 +112,32 @@ def validate(data, boot):
     info = header(data)
     header(boot)
     character = character_for_clock(info['clock'])
+    if holds_a_through_setup(boot):
+        require(character in HELD_A_FORMS, 'Holding A through stage load selects another form only for Zelda')
+        character = HELD_A_FORMS[character]
     prefix = boot_prefix_records(boot)
-    require(info['input_polls'] > prefix, 'Recording ends before the CSS Start release')
+    require(info['input_polls'] > prefix, 'Recording ends before the last menu-button release')
     start = HEADER_BYTES
     require(data[start:start + prefix * 8] == boot[start:start + prefix * 8],
-            'Recording changed the character-selection inputs; expected the marth_boot cursor, A and Start inputs')
+            'Recording changed the character-selection inputs; expected a qualified boot\'s cursor, A and Start inputs')
     return character, info, prefix
 
 
-def store(movie, name=None, boot_path=BOOT):
+def boot_for(data):
+    """The qualified boot movie whose selection inputs the recording extends."""
+    for path in BOOTS:
+        boot = path.read_bytes()
+        prefix = boot_prefix_records(boot)
+        if data[HEADER_BYTES:HEADER_BYTES + prefix * 8] == boot[HEADER_BYTES:HEADER_BYTES + prefix * 8]:
+            return path
+    return BOOT
+
+
+def store(movie, name=None, boot_path=None):
     source = Path(movie).resolve()
     name = slug(name or source.stem.replace('_', '-').lower())
     data = source.read_bytes()
-    boot = Path(boot_path).read_bytes()
+    boot = Path(boot_path or boot_for(data)).read_bytes()
     character, info, prefix = validate(data, boot)
     folder = RUNS / character / name
     require(not folder.exists(), 'Run name already exists; originals are never overwritten')

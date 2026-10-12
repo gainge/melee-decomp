@@ -85,6 +85,38 @@ static struct {
     int serial;
 } observed_items[1024];
 static unsigned observed_item_count;
+/* Victim entries hold raw pointers, and HSD_ObjAlloc's free list hands a freed
+ * Item's storage to the next one, so an entry can outlive its victim and then
+ * match a new generation, as it does in the original. Each hit binds its owner's
+ * entries for that victim (a hitbox group shares its victims) to the generation
+ * it hit (native_projectile_collision_record, before the original records the
+ * victim), so the observation keeps naming the generation the original hit. */
+static struct {
+    const void* owner;
+    const void* victim;
+    int serial;
+} victim_bindings[1024];
+static unsigned victim_binding_count;
+static void bind_victim(const void* owner, const Item* victim)
+{
+    for (unsigned i = 0; i < victim_binding_count; ++i)
+        if (victim_bindings[i].owner == owner && victim_bindings[i].victim == victim) {
+            victim_bindings[i].serial = victim->x1C;
+            return;
+        }
+    if (victim_binding_count == ARRAY_SIZE(victim_bindings))
+        native_fail("Item victim binding observation overflow");
+    victim_bindings[victim_binding_count].owner = owner;
+    victim_bindings[victim_binding_count].victim = victim;
+    victim_bindings[victim_binding_count++].serial = victim->x1C;
+}
+static const int* bound_victim_serial(const void* owner, const void* victim)
+{
+    for (unsigned i = 0; i < victim_binding_count; ++i)
+        if (victim_bindings[i].owner == owner && victim_bindings[i].victim == victim)
+            return &victim_bindings[i].serial;
+    return NULL;
+}
 static void remember_item(const Item* ip)
 {
     bool reused = false;
@@ -107,12 +139,14 @@ static void remember_item(const Item* ip)
         Fighter* fp = g ? GET_FIGHTER(g) : NULL;
         if (!fp) native_fail("Item rebind observation has no primary fighter");
         /* Raw victim pointers carry no creation generation. Do not silently
-         * reinterpret a still-active primary victim when its address returns. */
+         * reinterpret a still-active primary victim when its address returns
+         * unless its hit bound the generation. */
         for (unsigned i = 0; i < 4; ++i) {
             HitCapsule* h = &fp->x914[i];
             if (h->state == HitCapsule_Disabled) continue;
             for (unsigned j = 0; j < 12; ++j)
-                if (h->victims_1[j].victim == ip || h->victims_2[j].victim == ip)
+                if ((h->victims_1[j].victim == ip || h->victims_2[j].victim == ip) &&
+                    !bound_victim_serial(fp, ip))
                     native_fail("ambiguous active primary Item victim generation");
         }
     }
@@ -145,7 +179,7 @@ void native_projectile_collision_record(int kind,void* source,
     int hit_index=-1,hurt_index=-1,slot=-1;
     for(unsigned i=0;i<target->xAC8_hurtboxNum;++i)if(hurt==&target->xACC_itemHurtbox[i])hurt_index=i;
     for(unsigned i=199;i<209;++i)if(target->xDD4_itemVar.mato.x0==stage_info.x280[i])slot=i;
-    if(native_integrated_course)remember_item(target);
+    if(native_integrated_course){remember_item(target);bind_victim(source,target);}
     if(kind==1){
         Fighter* fp=source;
         if(fp->gobj!=Player_GetEntity(0)||fp->kind!=native_setup.fighter)
@@ -193,14 +227,15 @@ static int live_item_serial(const void* pointer)
     }
     return -1;
 }
-static void emit_victims(HitVictim* victims)
+static void emit_victims(const void* owner,const HitVictim* victims)
 {
     /* Item hitboxes also record the primary fighter (course items hit it). */
     HSD_GObj* primary=Player_GetEntity(0);
     printf("[");
     for(unsigned i=0;i<12;++i){printf("%s",i?",":"");if(!victims[i].victim)printf("null");
         else if(primary&&victims[i].victim==primary->user_data)printf("{\"fighter\":0,\"timer\":%u}",victims[i].x4);
-        else printf("{\"creation_serial\":%d,\"timer\":%u}",live_item_serial(victims[i].victim),victims[i].x4);}
+        else{const int* bound=bound_victim_serial(owner,victims[i].victim);
+            printf("{\"creation_serial\":%d,\"timer\":%u}",bound?*bound:live_item_serial(victims[i].victim),victims[i].x4);}}
     printf("]");
 }
 static u32 primary_hit_flags(const HitCapsule* h)
@@ -246,7 +281,7 @@ static void emit_primary_fighter(void)
         emit_vec(&h->x4C);printf(",\"previous_position\":");emit_vec(&h->x58);
         printf(",\"hurt_coll_position\":");emit_vec(&h->hurt_coll_pos);
         printf(",\"collision_distance\":%.9g,\"victim_counts\":[%u,%u],\"victims_1\":",h->coll_distance,h->x44,h->x45);
-        emit_victims(h->victims_1);printf(",\"victims_2\":");emit_victims(h->victims_2);printf("}");
+        emit_victims(fp,h->victims_1);printf(",\"victims_2\":");emit_victims(fp,h->victims_2);printf("}");
     }
     printf("],\"fighter_collisions\":[");
     for(unsigned i=0;i<fighter_collision_count;++i){
@@ -285,7 +320,7 @@ void native_projectile_emit(void)
             if(h->x44>12||h->x45>12)native_fail("invalid observed hit victim count");
             printf("%s{\"index\":%u,\"state\":%d,\"damage\":%.9g,\"scale\":%.9g,\"flags\":\"%04x%02x%02x\",\"position\":",i?",":"",i,h->state,h->damage,h->scale,flags0,flags2,flags3);emit_vec(&h->x4C);
             printf(",\"previous_position\":");emit_vec(&h->x58);printf(",\"hurt_coll_position\":");emit_vec(&h->hurt_coll_pos);
-            printf(",\"collision_distance\":%.9g,\"victim_counts\":[%u,%u],\"victims_1\":",h->coll_distance,h->x44,h->x45);emit_victims(h->victims_1);printf(",\"victims_2\":");emit_victims(h->victims_2);printf("}");
+            printf(",\"collision_distance\":%.9g,\"victim_counts\":[%u,%u],\"victims_1\":",h->coll_distance,h->x44,h->x45);emit_victims(ip,h->victims_1);printf(",\"victims_2\":");emit_victims(ip,h->victims_2);printf("}");
         }
         printf("],\"hurtboxes\":[");
         /* Hurt payloads of state-only articles without hurt observation have
