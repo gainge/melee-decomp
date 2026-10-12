@@ -1383,6 +1383,98 @@
           }
         }
       ]
+    },
+    {
+      "id": "bowser-bowser-on-pichu-cal-01",
+      "case_file": "research/target-test/local/phase5/bowser-on-pichu-cal-01-case/case.json",
+      "setup": {
+        "selection": 5,
+        "fighter": 5,
+        "stage": 56,
+        "costume": 0,
+        "port": 0
+      },
+      "case_sha256": "0dcc2faa0207fd22baea6e7f0d80c9e65fab16c622c927c0028b4ec83a68298b",
+      "reference_sha256": "ae48b59826ce0d9bcbb40222799cde1e02e44c88f44746815444c5568b25d503",
+      "endpoint": {
+        "kind": "bounded",
+        "tick": 240,
+        "outcome": null
+      },
+      "floor": 240,
+      "stop": {
+        "category": "matched_interval",
+        "tick": null,
+        "symbol": null,
+        "message": null,
+        "action": null
+      },
+      "measured_build": [
+        {
+          "sanitized": false,
+          "tree": {
+            "revision": "20ac8771de2e69dfd70c9e3b96d55dc0709952d8",
+            "dirty": true,
+            "diff_sha256": "620927cc255307ad9418beb01241814d87dc47fd67e625e66a7d6d8a32cf4180",
+            "untracked_sources": []
+          }
+        },
+        {
+          "sanitized": true,
+          "tree": {
+            "revision": "20ac8771de2e69dfd70c9e3b96d55dc0709952d8",
+            "dirty": true,
+            "diff_sha256": "620927cc255307ad9418beb01241814d87dc47fd67e625e66a7d6d8a32cf4180",
+            "untracked_sources": []
+          }
+        }
+      ]
+    },
+    {
+      "id": "pichu-pichu-on-luigi-cal-01",
+      "case_file": "research/target-test/local/phase5/pichu-on-luigi-cal-01-case/case.json",
+      "setup": {
+        "selection": 24,
+        "fighter": 23,
+        "stage": 51,
+        "costume": 0,
+        "port": 0
+      },
+      "case_sha256": "248c7ee233ee139480e86d0654a5031acdd6d2c2f3895972f1cc2c589b0a9068",
+      "reference_sha256": "a7e56524c28bdccf34339ecf851784d42beb5a2d310006b4f1243148fe389618",
+      "endpoint": {
+        "kind": "bounded",
+        "tick": 240,
+        "outcome": null
+      },
+      "floor": 240,
+      "stop": {
+        "category": "matched_interval",
+        "tick": null,
+        "symbol": null,
+        "message": null,
+        "action": null
+      },
+      "measured_build": [
+        {
+          "sanitized": false,
+          "tree": {
+            "revision": "20ac8771de2e69dfd70c9e3b96d55dc0709952d8",
+            "dirty": true,
+            "diff_sha256": "620927cc255307ad9418beb01241814d87dc47fd67e625e66a7d6d8a32cf4180",
+            "untracked_sources": []
+          }
+        },
+        {
+          "sanitized": true,
+          "tree": {
+            "revision": "20ac8771de2e69dfd70c9e3b96d55dc0709952d8",
+            "dirty": true,
+            "diff_sha256": "620927cc255307ad9418beb01241814d87dc47fd67e625e66a7d6d8a32cf4180",
+            "untracked_sources": []
+          }
+        }
+      ]
     }
   ]
 }

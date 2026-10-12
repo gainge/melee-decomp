@@ -394,13 +394,14 @@ ROUTES = ROOT / 'research/target-test/local/routes'
 
 
 def calibrated_cases(setup=None):
-    """Mismatch pairings' calibration cases (route_capture.py calibrate) whose
-    neutral run matched natively."""
+    """Mismatch pairings' imported calibration cases (route_capture.py
+    calibrate). The start state comes from the capture, so it holds whether or
+    not the native run matched yet."""
     found = []
     for record in sorted(ROUTES.glob('*/validation.json')):
         value = json.loads(record.read_text())
         capture = json.loads((record.parent / 'capture.json').read_text())
-        if (capture.get('calibration') and value.get('status', '').startswith('matched')
+        if (capture.get('calibration') and value.get('case_file')
                 and (setup is None or capture['setup'] == setup)):
             found.append(ROOT / value['case_file'])
     return found

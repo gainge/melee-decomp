@@ -205,7 +205,11 @@ FIGHTER_RUNTIME = {
          'melee/ft/kinds/ftPichu/ftpichu.h', 'melee/ft/kinds/ftPichu/types.h'),
         # Pikachu's specials, shared by Pichu.
         tuple(f'src/melee/ft/kinds/ftPikachu/ftpikachuspecial{name}.c' for name in ('n', 's', 'hi', 'lw')),
-        (),
+        # ftpichu.c's motion table, OnLoad, OnDeath and attribute callbacks are
+        # extracted by the shared fighter build; these are its other kind hooks.
+        (('src/melee/ft/kinds/ftPichu/ftpichu.c',
+          ('ftPc_Init_OnItemPickup', 'ftPc_Init_OnItemInvisible', 'ftPc_Init_OnItemVisible',
+           'ftPc_Init_OnItemDrop', 'ftPc_Init_OnKnockbackEnter', 'ftPc_Init_OnKnockbackExit')),),
         (('src/melee/ft/kinds/ftPikachu/ftpikachu.c',
           ('ftPk_Init_OnLoadForPichu', 'ftPk_Init_LoadSpecialAttrs')),),
         # Pichu's retained startup package predates the integrated stage

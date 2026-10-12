@@ -46,8 +46,8 @@ A new fighter needs data and its own code, not edits to shared code:
   `ftKindCalcIndiviParamTable` callback copies (`attribute_layout.py`); it must be
   word-typed for the finite check.
 - **Cases:** add its cases to `frontier.CASES` and `fighter_inventory.INVENTORY_CASES`.
-  Once a case reaches a passing stop (an explicit unsupported path or a terminal
-  match), register its floor with `ratchet.py add --case-file <case.json>
+  Once a case reaches a passing stop (an explicit unsupported path, a terminal
+  match, or for a bounded case a match of its whole interval), register its floor with `ratchet.py add --case-file <case.json>
   --comparison <comparison.json>` and raise it from passing gate runs. A diverging
   case fails the gate at any prefix, so it cannot hold a floor.
 - **Reachability:** add dispositions for its own motion table to

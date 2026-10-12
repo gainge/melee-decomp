@@ -24,8 +24,11 @@ def ratchet_self_checks(entry, result, tmp):
     entry = dict(entry, floor=result['matched_prefix'], stop=ratchet.stop_of(result))
     lowered = dict(entry, floor=result['matched_prefix']+1)
     require(ratchet.evaluate(lowered, result), 'prefix below floor was accepted')
+    # A terminal case that matches only an interval never reached its outcome; a
+    # bounded case cannot claim one.
+    wrong_match = 'matched_terminal' if entry['endpoint']['kind'] == 'bounded' else 'matched_interval'
     for status in ('gameplay_divergence', 'initialization_mismatch', 'input_alignment_mismatch',
-                   'protocol_failure', 'execution_failure', 'matched_interval'):
+                   'protocol_failure', 'execution_failure', wrong_match):
         diverged = copy.deepcopy(result)
         diverged['status'] = status
         require(ratchet.evaluate(dict(entry, floor=0), diverged), f'{status} was accepted')

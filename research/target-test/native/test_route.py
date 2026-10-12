@@ -56,6 +56,13 @@ def check_movie(origin):
     for index, offset in enumerate(offsets):
         pad = route.pads[index] if index < len(route.pads) else origin.neutral()
         assert movie[R.HEADER + 8 * offset:R.HEADER + 8 * offset + 8] == pad.record
+    # Calibration movies keep the boot through the poll group after its last
+    # menu release, as storage and preparation require.
+    boot = recording.boot_for(origin.movie).read_bytes()
+    prefix = recording.boot_prefix_records(boot)
+    calibration = origin.calibration_movie(prefix + recording.PORTS, 60)
+    assert recording.validate(calibration, boot)[0] == character
+    assert calibration[R.HEADER:R.HEADER + (prefix + 4) * 8] == boot[R.HEADER:R.HEADER + (prefix + 4) * 8]
     return character
 
 

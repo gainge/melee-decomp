@@ -26,7 +26,11 @@ from dtm_intake import ROOT, require
 FLOORS = Path(__file__).resolve().parent/'coverage/ratchet-floors.json'
 SCHEMA = 'btt.ratchet-floors.v2'
 STOP_IDENTITY = ('category', 'symbol', 'message', 'action')
-PASSING = ('unsupported_native_path', 'matched_terminal')
+def passing(status, endpoint):
+    """An explicit unsupported path, or a match of the case's whole interval: its
+    terminal tick, or every tick of a bounded case (a calibration's neutral run)."""
+    whole = 'matched_interval' if endpoint['kind'] == 'bounded' else 'matched_terminal'
+    return status in ('unsupported_native_path', whole)
 STOP_CHANGE = 'record it with `ratchet.py raise`'
 
 
@@ -75,10 +79,10 @@ def describe(stop):
 def evaluate(entry, result):
     """Return a list of failure messages; empty means the floor holds."""
     status, prefix, stop = result['status'], result['matched_prefix'], stop_of(result)
-    if status not in PASSING:
+    if not passing(status, entry['endpoint']):
         return [f"{entry['id']}: {status} at tick {stop['tick']} "
                 f"(field {(result['first_failure'] or {}).get('field')}); only an explicit "
-                f"unsupported native path or terminal match is acceptable"]
+                f"unsupported native path or a whole-interval match is acceptable"]
     if prefix < entry['floor']:
         return [f"{entry['id']}: matched prefix {prefix} is below floor {entry['floor']} "
                 f"(stopped at {stop['tick']}: {describe(stop)})"]
@@ -152,7 +156,7 @@ def add(case_file, comparison_path, floors_path=FLOORS):
     result = json.loads(Path(comparison_path).read_text())['result']
     require(all(e['id'] != case['id'] for e in data['cases']), f"{case['id']}: floor entry exists")
     require(result.get('case_id') == case['id'], 'comparison report is for another case')
-    require(result['status'] in PASSING,
+    require(passing(result['status'], case['endpoint']),
             f"{case['id']}: {result['status']} is not a passing stop; fix it before registering")
     reference = next(a for a in case['artifacts'] if a['role'] == 'boundary_observations')
     entry = dict(id=case['id'], case_file=str(path.relative_to(ROOT)), setup=case['origin']['setup'],

@@ -293,16 +293,16 @@ branches, a throughput measurement and native mismatch pairings are in place
 
 1. **Mismatch captures.** The `dtm-gameplay-v6` runner (v5 plus the Force Stage
    code, `041B659C 386000XX`, taking the stage from a v3 request) and
-   `route_capture.py calibrate` are ready; a pairing's first capture calibrates its
-   seed and first gameplay record. Calibrate a few pairings that cover the gaps
-   below, then calibrate further pairings as routes need them. A native smoke of
-   every fighter on every course stops in: Pichu's knockback hook
-   (`ftPc_Init_OnKnockbackEnter`, on hazard courses); host undefined behaviour in
-   `ftCo_Pass.c:45` (Game & Watch dropping through platforms, a `bool` holding 20)
-   and `ftpurinspecialn.c:571` (Jigglypuff's Rollout reading past an object);
-   bottom-death transitions on Pichu's course; Sheik's target damage observation
-   on Luigi's course; Peach's retiring item effects and failure cleanup; Yoshi's
-   and Link's unsupported motion graph IDs.
+   `route_capture.py calibrate` capture a pairing's first neutral run, which fixes
+   its seed and first gameplay record. Bowser and Fox on Pichu's course and Pichu
+   on Luigi's match their 240-tick calibrations; the last surfaced and closed
+   Pichu's knockback hooks. Calibrate further pairings as routes need them. A
+   native smoke of every fighter on every course still stops in: host undefined
+   behaviour in `ftCo_Pass.c:45` (Game & Watch dropping through platforms, a `bool`
+   holding 20) and `ftpurinspecialn.c:571` (Jigglypuff's Rollout reading past an
+   object); bottom-death transitions on Pichu's course; Sheik's target damage
+   observation on Luigi's course; Peach's retiring item effects and failure
+   cleanup; Yoshi's and Link's unsupported motion graph IDs.
 2. **Throughput follow-ups.** Compare against Dolphin on the same corpus for the
    break-even per branch; name the build and package set in snapshot replies. If
    fork cost dominates short branches, an in-process reset and snapshot (covering

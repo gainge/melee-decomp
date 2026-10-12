@@ -108,7 +108,9 @@ def calibrate(character, course, name, requester, ticks=240):
     folder = ROUTES / name
     require(not folder.exists(), f'route {name} already exists; choose a fresh name')
     own = R.origin_for(setup_for(character))
-    prefix = recording.boot_prefix_records(recording.boot_for(own.movie).read_bytes())
+    # Through the poll group after the last menu release, which storage and
+    # preparation require to match the boot.
+    prefix = recording.boot_prefix_records(recording.boot_for(own.movie).read_bytes()) + recording.PORTS
     folder.mkdir(parents=True)
     return capture(name, own.calibration_movie(prefix, ticks), {'bounded_ticks': ticks}, course, requester,
                    {'schema': 'btt.route-capture.v1', 'calibration': True, 'origin': own.id,
