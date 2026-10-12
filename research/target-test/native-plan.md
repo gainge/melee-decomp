@@ -308,8 +308,32 @@ branches, a throughput measurement and native mismatch pairings are in place
    fork cost dominates short branches, an in-process reset and snapshot (covering
    scheduler and object lists, controller pipeline, fighter, stage, items, RNG and
    allocators) is the follow-up.
-3. **Search.** A search driver over `RouteServer` snapshots (`route.search` ranks
-   named routes today) and isolated worker processes, each holding its own server.
+3. **Search.** Fox on Fox's course is the pilot, against a conservative 10.00
+   target. Inputs follow TAS rules: any controller state on any tick. Worker count
+   is a parameter of every driver. In order:
+   - *Trimming* (`trim.py`): a local search that drops and shifts inputs of a
+     completing route on fork-snapshot branches. It is the last pass of any search
+     and the first end-to-end check of the improve, capture, compare loop. From
+     Fox's recorded 11.18 it reaches 9.67 in about 30 seconds on 16 workers, and
+     that route matches its Dolphin capture through completion
+     (`fox-fox11-18-trim-01`).
+   - *State features*: which targets are broken, actionability, jumps, facing, own
+     live projectiles and a full gameplay-state hash, so equal states merge and
+     states can be binned.
+   - *Random-access snapshots*: a pool of parked fork snapshots addressed by id,
+     with eviction and replay from the nearest kept one, since an archive restores
+     arbitrary states rather than the last pushed one.
+   - *Archive search*: bins keyed by broken targets and coarse state hold the
+     earliest state reaching them; the driver picks a bin, restores it and branches
+     closed-loop moves (actions that wait for actionability, with analog values
+     reduced to those the game distinguishes). A projectile in flight is credited
+     by a short neutral continuation rather than a travel model. Target order comes
+     from archive statistics, not a hand-built kinematic graph, and the score is
+     completion time alone: engine quirks appear as fewer frames, never as rewards.
+   - The best route is captured whenever it improves. Search seeks out paths the
+     regression cases never covered, so a native record is a prediction until its
+     capture matches.
+
    Share immutable assets only after a write audit (Young Link's initialization
    writes through archive-backed attributes).
 4. **RNG outcomes.** One canonical clock per pairing. Where a route wants an

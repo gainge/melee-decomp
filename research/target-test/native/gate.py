@@ -73,6 +73,8 @@ TESTS = [
          note='every qualified case as a route origin: recorded route ends as its case does, generated movies and pads round-trip; skips without cases'),
     Test('route_server', 'test_route_server.py',
          note='fork-snapshot branches print exactly what cold runs print after the snapshot tick; a native stop in a branch keeps the snapshot; skips without cases'),
+    Test('trim', 'test_trim.py',
+         note="route trimming on the end of Fox's recorded route: completes sooner, cold run agrees, worker count does not change the edits; skips without cases"),
     Test('target_search', 'test_target_search.py', rounds=True, compare=True, quick=True,
          note='B90 vs no-B target search, tick 150'),
     Test('replay', 'test_replay.py', rounds=True, compare=True,

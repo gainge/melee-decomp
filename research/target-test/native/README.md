@@ -277,6 +277,12 @@ records for the whole route.
 - **`search`** ranks named routes by completion, then a live horizon, then failure;
   then targets remaining and original timer frames. Native stops are reported,
   never scored.
+- **[`trim.py`](trim.py)** shortens a completing route: walking its ticks in order,
+  it branches every edit at a tick (drop the next 1..k inputs, move an input change
+  one tick earlier or later), keeps the one completing earliest if it beats the
+  route, and repeats until a pass accepts nothing. Each worker holds a route server
+  in lockstep and every candidate is scored before choosing, so the result does not
+  depend on the worker count (`--workers`).
 - **[`route_capture.py`](route_capture.py)** validates a route against Dolphin
   without a human step. `submit` predicts the route natively, writes its movie,
   stores and prepares it (a completion requests its time, a failure the failure
