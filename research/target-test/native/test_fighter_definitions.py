@@ -121,10 +121,18 @@ class DefinitionTests(unittest.TestCase):
 
     def test_incompatible_setups_reject(self):
         setup = setup_for('mario')
-        for field, value in [('selection', 0), ('fighter', 23), ('stage', 56),
+        # 60 is GrTSk.dat's stage, reachable only by forcing and not registered.
+        for field, value in [('selection', 0), ('fighter', 23), ('stage', 60),
                              ('costume', 1), ('port', 1), ('costume', False), ('fighter', 0.0)]:
             with self.subTest(field=field), self.assertRaises(ValueError):
                 resolve_setup(dict(setup, **{field: value}))
+
+    def test_mismatch_setups_resolve_to_the_forced_course(self):
+        setup = setup_for('mario', 'pichu-targets')
+        self.assertEqual(setup, dict(setup_for('mario'), stage=56))
+        fighter, course = resolve_setup(setup)
+        self.assertEqual((fighter.name, course.name), ('mario', 'pichu-targets'))
+        self.assertEqual(setup_for('mario', 'mario-targets'), setup_for('mario'))
 
     def test_replay_default_and_explicit_setup_share_recipes(self):
         implicit, a = package_recipes(ASSETS)

@@ -20,6 +20,7 @@ import subprocess
 import sys
 
 import route as R
+from definitions import COURSES, FIGHTERS, course_on, setup_for
 from dtm_intake import ROOT, canonical, prepare, require
 from dtm_reference import IncompleteReference, import_reference
 import dtm_native
@@ -31,6 +32,8 @@ LOCAL = ROOT / 'research/target-test/local'
 ROUTES = LOCAL / 'routes'
 QUEUE = ROOT / 'research/target-test/scripts/dolphin_queue.py'
 PROBE = 'dtm-gameplay-v5'
+# Forces the stage for mismatch pairings; normal pairings keep v5's boot timing.
+MISMATCH_PROBE = 'dtm-gameplay-v6'
 ASSETS = LOCAL / 'extracted/files'
 
 
@@ -43,6 +46,35 @@ def queue(*arguments):
                           capture_output=True, text=True)
 
 
+def course_of(setup):
+    """A setup's course name when it is a mismatch pairing, else None."""
+    for name in FIGHTERS:
+        own = setup_for(name)
+        if all(own[key] == setup[key] for key in ('selection', 'fighter', 'costume', 'port')):
+            return None if own['stage'] == setup['stage'] else course_on(setup['stage']).name
+    raise ValueError(f'unregistered setup {setup}')
+
+
+def capture(name, movie_bytes, endpoint, course, requester, record):
+    """Store a movie as a run, prepare its request and queue the capture. A
+    mismatch pairing's request (v3) names its forced stage and needs the v6 runner."""
+    folder = ROUTES / name
+    movie = folder / f'{name}.dtm'
+    movie.write_bytes(movie_bytes)
+    stored = recording.store(movie, name)
+    request_dir = LOCAL / 'phase3' / name
+    request = prepare(stored['provenance'], request_dir, course=course, **endpoint)
+    probe = MISMATCH_PROBE if course else PROBE
+    job = queue('submit', '--probe', probe, '--trial', trial(name),
+                '--parameters', json.dumps({'CaseName': name}), '--requester', requester)
+    require(job.returncode == 0, f'queue submit failed: {job.stderr.strip()}')
+    record.update(name=name, endpoint=request['endpoint'], request_id=request['id'], trial=trial(name),
+                  probe=probe, setup=request['expected_setup'], movie=stored['movie'],
+                  provenance=stored['provenance'], request=canonical(request_dir / 'capture-request.json'))
+    (folder / 'capture.json').write_text(json.dumps(record, indent=2) + '\n')
+    return record
+
+
 def submit(case, route_path, name, build_dir, requester, tail_ticks=300):
     recording.slug(name)
     folder = ROUTES / name
@@ -51,30 +83,36 @@ def submit(case, route_path, name, build_dir, requester, tail_ticks=300):
     route = R.load_route(route_path, origin)
     with R.RouteSession(Path(build_dir) / 'scene-start-probe', ASSETS, origin) as session:
         prediction = session.run(route, full=False)
-    folder.mkdir(parents=True)
-    (folder / 'route.json').write_text(json.dumps(route.to_json()) + '\n')
-    movie = folder / f'{name}.dtm'
-    movie.write_bytes(origin.movie_for(route, tail_ticks))
-    stored = recording.store(movie, name)
-    request_dir = LOCAL / 'phase3' / name
     if prediction.stop_reason == 'completed':
         cs = prediction.centiseconds
-        request = prepare(stored['provenance'], request_dir, expected_time=f'{cs // 100}.{cs % 100:02d}')
+        endpoint = {'expected_time': f'{cs // 100}.{cs % 100:02d}'}
     elif prediction.stop_reason == 'failed':
-        request = prepare(stored['provenance'], request_dir, expect_failure=True)
+        endpoint = {'expect_failure': True}
     else:
-        request = prepare(stored['provenance'], request_dir, bounded_ticks=prediction.ticks)
-    job = queue('submit', '--probe', PROBE, '--trial', trial(name),
-                '--parameters', json.dumps({'CaseName': name}), '--requester', requester)
-    require(job.returncode == 0, f'queue submit failed: {job.stderr.strip()}')
-    record = {'schema': 'btt.route-capture.v1', 'name': name, 'origin': origin.id,
-              'origin_case': canonical(case), 'route_sha256': route.sha256(),
-              'prediction': R.summary(prediction), 'endpoint': request['endpoint'],
-              'request_id': request['id'], 'trial': trial(name),
-              'movie': stored['movie'], 'provenance': stored['provenance'],
-              'request': canonical(request_dir / 'capture-request.json')}
-    (folder / 'capture.json').write_text(json.dumps(record, indent=2) + '\n')
-    return record
+        endpoint = {'bounded_ticks': prediction.ticks}
+    folder.mkdir(parents=True)
+    (folder / 'route.json').write_text(json.dumps(route.to_json()) + '\n')
+    return capture(name, origin.movie_for(route, tail_ticks), endpoint, course_of(origin.setup), requester,
+                   {'schema': 'btt.route-capture.v1', 'origin': origin.id, 'origin_case': canonical(case),
+                    'route_sha256': route.sha256(), 'prediction': R.summary(prediction)})
+
+
+def calibrate(character, course, name, requester, ticks=240):
+    """The first capture of a mismatch pairing: the character's own qualified
+    recording through its last menu release, then neutral input, with the stage
+    forced. Its case is the pairing's origin (route.origin_for), and its native
+    comparison is the pairing's first parity check."""
+    recording.slug(name)
+    require(course in COURSES and setup_for(character, course) != setup_for(character),
+            'calibration is for a mismatch pairing: another registered course')
+    folder = ROUTES / name
+    require(not folder.exists(), f'route {name} already exists; choose a fresh name')
+    own = R.origin_for(setup_for(character))
+    prefix = recording.boot_prefix_records(recording.boot_for(own.movie).read_bytes())
+    folder.mkdir(parents=True)
+    return capture(name, own.calibration_movie(prefix, ticks), {'bounded_ticks': ticks}, course, requester,
+                   {'schema': 'btt.route-capture.v1', 'calibration': True, 'origin': own.id,
+                    'origin_case': canonical(own.case_path), 'prediction': None})
 
 
 def finish(name, build_dir, timeout=None):
@@ -123,6 +161,12 @@ def main():
     new.add_argument('--build-dir', type=Path, required=True)
     new.add_argument('--requester', required=True, help='agent name recorded on the queue job')
     new.add_argument('--tail-ticks', type=int, default=300)
+    calibration = commands.add_parser('calibrate')
+    calibration.add_argument('--character', required=True)
+    calibration.add_argument('--course', required=True, help="another registered course, e.g. 'pichu-targets'")
+    calibration.add_argument('--name', required=True)
+    calibration.add_argument('--requester', required=True)
+    calibration.add_argument('--ticks', type=int, default=240)
     done = commands.add_parser('finish')
     done.add_argument('--name', required=True)
     done.add_argument('--build-dir', type=Path, required=True)
@@ -131,6 +175,8 @@ def main():
     try:
         if args.command == 'submit':
             value = submit(args.case, args.route, args.name, args.build_dir, args.requester, args.tail_ticks)
+        elif args.command == 'calibrate':
+            value = calibrate(args.character, args.course, args.name, args.requester, args.ticks)
         else:
             value = finish(args.name, args.build_dir, args.timeout)
     except (ValueError, R.RouteExecutionError) as error:

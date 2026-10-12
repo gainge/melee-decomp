@@ -47,8 +47,13 @@ def generate_setup(out):
     path = out / 'host-include/native_setup_rows.h'
     path.parent.mkdir(parents=True, exist_ok=True)
     rows = []
-    for name in FIGHTERS:
-        setup = setup_for(name)
+    # Each fighter's own pairing first (the default setup is the first row),
+    # then every mismatch pairing.
+    pairs = [(name, None) for name in FIGHTERS]
+    pairs += [(name, course) for name in FIGHTERS for course in COURSES
+              if setup_for(name, course) != setup_for(name)]
+    for name, course in pairs:
+        setup = setup_for(name, course)
         values = ','.join(str(setup[key]) for key in
                           ('selection', 'fighter', 'stage', 'costume', 'port'))
         rows.append('    {' + values + '},')

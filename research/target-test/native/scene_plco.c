@@ -538,13 +538,20 @@ bool __wrap_ft_80082A68(Fighter_GObj* gobj)
         native_fail("fighter natural spawn floor-query branch changed");
     Vec3 position = fp->cur_pos;
     bool hit = __real_ft_80082A68(gobj);
-    /* A hit moves the fighter onto the floor it found; only y changes. */
+    /* A hit moves the fighter onto the floor it found; only y changes. A miss
+     * leaves the fighter in place; its collision box can still touch a wall
+     * (env_flags), as a large fighter does at another fighter's spawn. */
     if (hit ? fp->coll_data.floor.index == -1 || fp->cur_pos.x != position.x ||
               fp->cur_pos.z != position.z ||
               memcmp(&fp->cur_pos, &fp->coll_data.cur_pos, sizeof(Vec3))
-            : fp->coll_data.floor.index != -1 || fp->coll_data.env_flags ||
+            : fp->coll_data.floor.index != -1 ||
               memcmp(&position, &fp->cur_pos, sizeof(position)))
+    {
+        fprintf(stderr, "native: spawn floor query hit=%d floor=%d env=%#x position=(%.9g,%.9g)->(%.9g,%.9g)\n",
+                hit, fp->coll_data.floor.index, fp->coll_data.env_flags,
+                position.x, position.y, fp->cur_pos.x, fp->cur_pos.y);
         native_fail("fighter original spawn floor-query result changed");
+    }
     ++F->fighter_spawn_floor_queries;
     F->fighter_spawn_grounded = hit;
     F->fighter_spawn_query_position = position;

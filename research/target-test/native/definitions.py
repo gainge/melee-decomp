@@ -1,7 +1,8 @@
 """Checked fighter/course identities; registration is not gameplay qualification.
 
 Selection (CSS kind), active fighter kind, costume and stage are separate values.
-Only the normal Target Test pairings below are admitted by the current backend.
+Any registered fighter may run on any registered course: its own course is the
+normal pairing, another is a mismatch, which capture reaches by forcing the stage.
 """
 from dataclasses import asdict, dataclass
 
@@ -938,15 +939,22 @@ def course_for(fighter):
     return COURSES[SHARED_COURSES.get(fighter, fighter + '-targets')]
 
 
-def setup_for(character):
+def setup_for(character, course=None):
+    """The character's setup on `course` (a COURSES name), by default its own."""
     if character in CAPTURE_ONLY:
+        if course is not None:
+            raise ValueError('capture-only fighters have no mismatch pairings')
         row = CAPTURE_ONLY[character]
         return dict(selection=row.selection, fighter=row.kind,
                     stage=row.stage, costume=0, port=0)
     fighter = FIGHTERS[character]
-    course = course_for(character)
+    course = course_for(character) if course is None else COURSES[course]
     return dict(selection=fighter.selection, fighter=fighter.kind,
                 stage=course.stage, costume=0, port=0)
+
+
+def course_on(stage):
+    return next((course for course in COURSES.values() if course.stage == stage), None)
 
 
 def resolve_setup(setup):
@@ -954,9 +962,10 @@ def resolve_setup(setup):
     if (type(setup) is not dict or set(setup) != {"selection", "fighter", "stage", "costume", "port"}
             or any(type(value) is not int or value < 0 for value in setup.values())):
         raise ValueError("invalid simulation setup")
+    course = course_on(setup['stage'])
     for name, fighter in FIGHTERS.items():
-        if setup == setup_for(name):
-            return fighter, course_for(name)
+        if course is not None and setup == setup_for(name, course.name):
+            return fighter, course
     raise ValueError('unsupported fighter/course/costume/controller setup: ' + str(setup))
 
 

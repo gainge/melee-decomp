@@ -143,6 +143,26 @@ A generated case is evidence like a recorded one. Register it with `ratchet.py a
 when it covers something the floors do not, or as the regression for a fix it
 surfaced.
 
+## Mismatch pairings
+
+A mismatch pairing runs a fighter on another fighter's course. Capture keeps the
+character's clock-selected boot and adds the Force Stage gecko code
+(`041B659C 386000XX`), which replaces `gm_801B6428`'s stage lookup (`gm_801647F8`)
+with the external stage ID `XX` after the CSS has chosen the character. Preparing
+with `course=` (or `route_capture.py`, which does it from the route's origin)
+writes a `btt.capture-request.v3` request whose `expected_setup` names the forced
+course and whose `force_stage` is its external ID; only the `dtm-gameplay-v6`
+runner accepts v3, and import checks the capture forced that stage. Normal
+pairings keep v2 requests and v5, whose boot timing their recordings share.
+
+The extra code runs in emulated time, so a pairing's seed and first gameplay
+record differ from its character's own course. A pairing's first capture is
+therefore a calibration (`route_capture.py calibrate --character C --course K
+--name N --requester R`): the character's qualified recording through its last menu
+release, then neutral input, captured for a bounded interval. Its case is the
+pairing's origin (`route.origin_for` finds it), and its native comparison is the
+pairing's first parity check. Routes on the pairing then start from it.
+
 ## Transport boundaries
 
 - Movie records, four-port poll groups, VI/header frames, scene ticks and match

@@ -37,7 +37,7 @@ ROOT = Path(__file__).resolve().parents[4]
 sys.path.insert(0, str(ROOT / 'research/target-test/native'))
 from course_replay import ControllerRecord as R  # noqa: E402
 from route import RouteExecutionError, RouteSession, origin_for, route_from_records  # noqa: E402
-from definitions import FIGHTERS, setup_for  # noqa: E402
+from definitions import COURSES, FIGHTERS, setup_for  # noqa: E402
 
 A, B, X, Y, Z, SHIELD = 0x100, 0x200, 0x400, 0x800, 0x10, 0x20
 # Inputs before about tick 100 fall in the course's start-up phase.
@@ -469,13 +469,15 @@ def error_excerpt(stderr):
     return lines[start:start + 40] if start is not None else lines[-20:]
 
 
-def run_group(fighter, build_dir, asset_root, seed, named):
+def run_group(fighter, build_dir, asset_root, seed, named, course=None):
     """Each branch replays from the fighter's qualified start state (its
     recording's seed and controller history), in one session per job. A branch
-    given as (records, seed) runs from that initial seed instead."""
+    given as (records, seed) runs from that initial seed instead; `course` puts
+    the fighter on another course (a native-only mismatch what-if)."""
     results = {}
     origin = origin_for(setup_for(fighter))
-    with RouteSession(build_dir / 'scene-start-probe', asset_root, origin, seed) as session:
+    with RouteSession(build_dir / 'scene-start-probe', asset_root, origin, seed,
+                      setup_for(fighter, course)) as session:
         for name, records in named:
             records = tuple(sorted({r.tick: r for r in records if r.tick > 1}.values(), key=lambda r: r.tick))
             try:
@@ -510,7 +512,7 @@ def plan(selection, jobs):
                    for i in range(0, len(named), size)), key=lambda job: -len(job[2]))
 
 
-def run(selection, build_dir, asset_root, jobs, report_branch):
+def run(selection, build_dir, asset_root, jobs, report_branch, course=None):
     """Results per fighter, in branch definition order."""
     work = plan(selection, jobs)
     results = {fighter: {} for fighter in selection}
@@ -521,10 +523,10 @@ def run(selection, build_dir, asset_root, jobs, report_branch):
             report_branch(fighter, name, result)
     if jobs == 1 or len(work) <= 1:
         for fighter, seed, named in work:
-            record(*run_group(fighter, build_dir, asset_root, seed, named))
+            record(*run_group(fighter, build_dir, asset_root, seed, named, course))
     else:
         with ProcessPoolExecutor(min(jobs, len(work))) as pool:
-            futures = [pool.submit(run_group, fighter, build_dir, asset_root, seed, named)
+            futures = [pool.submit(run_group, fighter, build_dir, asset_root, seed, named, course)
                        for fighter, seed, named in work]
             for future in as_completed(futures):
                 record(*future.result())
@@ -572,6 +574,8 @@ def main():
     parser.add_argument('--build-dir', type=Path, required=True)
     parser.add_argument('--asset-root', type=Path, default=ROOT / 'research/target-test/local/extracted/files')
     parser.add_argument('--only', help='comma-separated branch names')
+    parser.add_argument('--course', help="run every selected fighter on this course (a COURSES name, "
+                                         "e.g. 'pichu-targets'): a native-only mismatch what-if")
     parser.add_argument('--failed-from', type=Path,
                         help="run only the branches that were native errors in this earlier report")
     parser.add_argument('--baseline', type=Path, action='append', default=[],
@@ -620,7 +624,9 @@ def main():
             print(label, json.dumps(shown)[:300], flush=True)
 
     started = perf_counter()
-    results = run(selection, args.build_dir, args.asset_root, args.jobs, report_branch)
+    if args.course and args.course not in COURSES:
+        parser.error(f'unknown course {args.course}')
+    results = run(selection, args.build_dir, args.asset_root, args.jobs, report_branch, args.course)
     fighters = {}
     for fighter, found in results.items():
         entry = dict(branches=len(found),
@@ -634,7 +640,7 @@ def main():
     if baseline:
         summary['changed'] = {f: sorted(e['changed']) for f, e in fighters.items() if e.get('changed')}
     if args.output:
-        report = dict(schema='btt.smoke.v2', build_dir=str(args.build_dir), fighters=fighters)
+        report = dict(schema='btt.smoke.v2', build_dir=str(args.build_dir), course=args.course, fighters=fighters)
         args.output.write_text(json.dumps(report, indent=2) + '\n')
     print(json.dumps(summary))
     return 1 if summary['native_errors'] else 0

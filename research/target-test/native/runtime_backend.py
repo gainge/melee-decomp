@@ -4,7 +4,7 @@ import hashlib
 import json
 import struct
 
-from definitions import FIGHTER_RUNTIME, LOADED_FIGHTERS, descriptor, resolve_setup, setup_for
+from definitions import FIGHTER_RUNTIME, LOADED_FIGHTERS, course_for, descriptor, resolve_setup, setup_for
 from prepare_wait import convert_wait
 from prepare_status import convert_status
 from prepare_effect import convert_effect
@@ -15,10 +15,12 @@ class UnsupportedNativeSetup(ValueError):
 
 
 def startup_package(root, setup):
-    fighter, _ = resolve_setup(setup)
+    fighter, course = resolve_setup(setup)
     setup = dict(setup)
-    integrated = FIGHTER_RUNTIME[fighter.name].integrated_stage_package
-    payload, metadata = convert_wait(root, fighter.name, integrated_stage=integrated)
+    # Only Pichu's own pairing keeps its retained pre-integration stage section.
+    integrated = (FIGHTER_RUNTIME[fighter.name].integrated_stage_package
+                  or course != course_for(fighter.name))
+    payload, metadata = convert_wait(root, fighter.name, integrated_stage=integrated, course=course.name)
     envelope = b'BTTSET1\0' + struct.pack('<5I', *(setup[key] for key in
                           ('selection', 'fighter', 'stage', 'costume', 'port')))
     wrapped = envelope + payload

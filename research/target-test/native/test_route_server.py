@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """Fork snapshots: a branch resumed from a snapshot prints exactly what the
 uninterrupted cold run prints after that tick, including object order and RNG;
-repeated branches are identical; a native stop inside a branch leaves the
-snapshot intact."""
+repeated branches are identical; batched branches equal single ones; a native
+stop inside a branch leaves the snapshot intact."""
 import argparse
 import json
 from pathlib import Path
@@ -53,6 +53,16 @@ def check(session, origin):
                 assert server.observed == after_tick(expected, tick), (origin.id, tick, name)
                 rows.append({'tick': tick, 'branch': name, 'lines': len(server.observed),
                              'native_stop': stop.decode() if stop else None})
+            # One batched request gives each branch the state or stop its own push/step/pop gave.
+            singles = []
+            for pads in (recorded, delayed):
+                try:
+                    singles.append(server.branch(pads[tick:]))
+                except R.RouteExecutionError as error:
+                    singles.append(error.stderr.splitlines()[0])
+            batched = [value if isinstance(value, dict) else value.stderr.splitlines()[0]
+                       for value in server.branches([recorded[tick:], delayed[tick:]])]
+            assert batched == singles and server.tick == tick, (origin.id, tick, 'batched branches')
     return rows
 
 

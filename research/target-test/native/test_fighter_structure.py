@@ -109,7 +109,10 @@ def check_case(index, executable, entry, asset_root, output):
             malformed = Path(tmp)/'bad-setup.btt'
             command[1] = str(malformed)
             command.remove('--validation-stream')
-            for offset, value in ((8, 8), (12, 0), (16, 40), (20, 1), (24, 1)):
+            # Stage 60 (GrTSk.dat) is unregistered. A registered course that
+            # disagrees with the packaged one fails its StageParam identity
+            # check instead (the Mario case above).
+            for offset, value in ((8, 8), (12, 0), (16, 60), (20, 1), (24, 1)):
                 data = bytearray(original)
                 struct.pack_into('<I', data, offset, value)
                 malformed.write_bytes(data)

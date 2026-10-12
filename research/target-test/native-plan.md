@@ -264,6 +264,13 @@ Foundation in place:
   four-port DTM and runs the capture, import and comparison loop unattended; a
   regenerated Fox recording and a new Fox route (30 idle ticks inserted, dying at
   tick 754 as predicted) both match Dolphin through their terminal tick.
+  The route server is quiet (observation emitters run but nothing is formatted)
+  and takes batched branches: on an 8-core host, 1,500 one-tick to 45
+  six-hundred-tick branches per second per worker, and up to 264,000 ticks/s
+  with 16 workers ([native README](native/README.md#replay-and-search-api)).
+- **Mismatch pairings (native):** any registered fighter on any registered course
+  (`setup_for(character, course)`); the smoke runs with `--course` as a native-only
+  what-if from the fighter's own start state.
 - **Native moveset smoke** (`.claude/skills/fighter-eager-port/scripts/smoke.py`):
   drives every special, attack, aerial, shield option and fall from each fighter's
   qualified start state on the route transport. It runs without a reference, so it surfaces unsupported paths and host
@@ -280,25 +287,27 @@ preserve the bounded acceptance evidence of the foundation work.
 
 ### Route-search runner
 
-Routes, the raw transport, generated DTMs and fork snapshots are in place
+Routes, the raw transport, generated DTMs, quiet fork snapshots with batched
+branches, a throughput measurement and native mismatch pairings are in place
 ([current state](#current-state)).
 
-1. **Throughput measurement.** Same corpus and start states for Dolphin and native;
-   branch lengths of 1, 8, 60 and 600 ticks; 1, 2, 4 and all physical-core workers;
-   median and p95 wall time, ticks/s, branches/s, restore, startup and resident
-   memory; warm-up plus at least 30 timed batches; correctness runs separate from
-   timed runs. The route server still formats every tick's observations before
-   discarding them; a mode that skips them is the first lever, and snapshot replies
-   should name their build and package set. If fork restore dominates, an in-process
-   reset and snapshot (covering scheduler and object lists, controller pipeline,
-   fighter, stage, items, RNG and allocators) is the follow-up.
-2. **Mismatch pairings.** Any registered fighter on any of the 25 normal courses.
-   Capture adds the Force Stage code (`041B659C 386000XX`, external stage ID, which
-   replaces `gm_801647F8`'s result in `gm_801B6428`) to the clock-selected boot; the
-   native takes the pairing as a setup (`definitions.resolve_setup`, internal stage
-   via `stage_id_map`). The extra code shifts boot timing, so each pairing's seed
-   and first gameplay record come from one neutral calibration capture, taken when
-   the pairing is first used.
+1. **Mismatch captures.** The `dtm-gameplay-v6` runner (v5 plus the Force Stage
+   code, `041B659C 386000XX`, taking the stage from a v3 request) and
+   `route_capture.py calibrate` are ready; a pairing's first capture calibrates its
+   seed and first gameplay record. Calibrate a few pairings that cover the gaps
+   below, then calibrate further pairings as routes need them. A native smoke of
+   every fighter on every course stops in: Pichu's knockback hook
+   (`ftPc_Init_OnKnockbackEnter`, on hazard courses); host undefined behaviour in
+   `ftCo_Pass.c:45` (Game & Watch dropping through platforms, a `bool` holding 20)
+   and `ftpurinspecialn.c:571` (Jigglypuff's Rollout reading past an object);
+   bottom-death transitions on Pichu's course; Sheik's target damage observation
+   on Luigi's course; Peach's retiring item effects and failure cleanup; Yoshi's
+   and Link's unsupported motion graph IDs.
+2. **Throughput follow-ups.** Compare against Dolphin on the same corpus for the
+   break-even per branch; name the build and package set in snapshot replies. If
+   fork cost dominates short branches, an in-process reset and snapshot (covering
+   scheduler and object lists, controller pipeline, fighter, stage, items, RNG and
+   allocators) is the follow-up.
 3. **Search.** A search driver over `RouteServer` snapshots (`route.search` ranks
    named routes today) and isolated worker processes, each holding its own server.
    Share immutable assets only after a write audit (Young Link's initialization

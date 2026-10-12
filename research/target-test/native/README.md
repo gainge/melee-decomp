@@ -258,19 +258,22 @@ rejects ones no controller byte produces. Ports 2-4 hold their first gameplay
 records for the whole route.
 
 - **`RouteSession.run`**: one cold run in a fresh process; `full=False` reads only
-  how it ended. Startup is about 9 ms and a tick about 0.1 ms (2026-10, Fox, optimized
-  build), most of a run's cost when its observations are parsed.
+  how it ended. `seed=` and `setup=` (the same fighter on another course) replace
+  the origin's; no capture starts from either, so such runs are native-only
+  what-ifs.
 - **`RouteServer`**: fork snapshots ([`route_server.c`](route_server.c)). The server
   holds a run at a completed scene-tick boundary; `step` advances it, `push` forks
   (the child carries on, the parent waits as the snapshot), `pop` returns to the
-  snapshot, and `branch` is push, step, pop. The engine's state is process-wide
-  globals, so a forked child is an exact copy without a state audit. A native stop
-  inside a branch ends only that child and raises `RouteExecutionError`; the server
-  is back at the snapshot. Replies carry tick, outcome, targets remaining, timer,
-  RNG seed, motion state, position and velocity; per-tick observations are discarded
-  unless the server is opened with `observe=True`. Measured at Fox's tick 400:
-  about 0.8 ms per branch plus 0.12 ms per tick, against about 110 ms for a cold
-  replay of the same prefix.
+  snapshot, and `branch` is push, step, pop. `branches` sends a whole batch in one
+  request: one fork per branch, each branch's stderr through its own pipe. The
+  engine's state is process-wide globals, so a forked child is an exact copy
+  without a state audit. A native stop inside a branch ends only that child and
+  is reported as `RouteExecutionError`; the server is back at the snapshot.
+  Replies carry tick, outcome, targets remaining, timer, RNG seed, motion state,
+  position and velocity. Unless opened with `observe=True` the server is quiet
+  ([`quiet_output.c`](quiet_output.c)): every observation emitter still runs, with
+  its arguments and consistency checks, so a quiet run stops where an observed one
+  does, but nothing is formatted, which is about two thirds of a tick.
 - **`search`** ranks named routes by completion, then a live horizon, then failure;
   then targets remaining and original timer frames. Native stops are reported,
   never scored.
@@ -278,8 +281,9 @@ records for the whole route.
   without a human step. `submit` predicts the route natively, writes its movie,
   stores and prepares it (a completion requests its time, a failure the failure
   outcome, a live route a bounded interval) and queues the capture; `finish` waits,
-  imports the case and compares the native run. Records land in
-  `local/routes/<name>/`.
+  imports the case and compares the native run. `calibrate` makes a mismatch
+  pairing's first capture ([mismatch pairings](dtm-validation.md#mismatch-pairings)),
+  whose case becomes the pairing's origin. Records land in `local/routes/<name>/`.
 
 ```sh
 E=build/<iteration>/native-gate
@@ -289,6 +293,15 @@ C=research/target-test/local/phase5/fox11-18-v5-case/case.json
 .venv/bin/python -B research/target-test/native/route_capture.py submit --case $C --route build/scratch/fox.json --name fox-route-01 --build-dir $E --requester <agent>
 .venv/bin/python -B research/target-test/native/route_capture.py finish --name fox-route-01 --build-dir $E
 ```
+
+**Throughput** ([`bench_route.py`](bench_route.py); 2026-10-12, Ryzen 7 7800X3D,
+8 cores / 16 threads, WSL2, optimized build, Fox snapshot at tick 120, batches of
+64 branches per worker): a cold start is 8.6 ms; a quiet tick about 0.035 ms and
+a fork about 0.6 ms. One worker gives about 1,500 one-tick, 960 eight-tick, 270
+sixty-tick or 45 six-hundred-tick branches per second; 16 workers about 12,300,
+8,600, 2,170 and 440 (130,000 to 264,000 ticks/s for long branches). Scaling is
+near linear to 4 workers and about 0.75 per thread beyond the 8 physical cores.
+A server's resident set is about 13 MB.
 
 **Tick-to-poll schedule.** A tick consumes every second four-port poll group, except
 that the emulated poll clock gains a group about every 500 ticks, and that tick
@@ -315,7 +328,7 @@ course transport (447 ticks, 256 records, main stick and A/B/X/Y/R only).
 | Assets | `prepare_*.py`, `attribute_layout.py`, `definitions.py`, `runtime_backend.py` |
 | DTM validation | `validate_case.py`, `dtm_intake.py`, `dtm_reference.py`, `dtm_native.py`, `stream_validation.py`, `divergence_diagnostics.py`, `capture_identity.py`, `check_raw_controller.py`, `validation_contracts.py`, `validation_compare.py` |
 | Worklists and ratchet | `ratchet.py`, `frontier.py`, `fighter_inventory.py`, `coverage/` |
-| Routes and search | `route.py`, `route_server.c`, `route_capture.py`; retained: `course_replay.py`, `course_search.py`, `course_fixtures.py`, `replay.py`, `target_search.py` |
+| Routes and search | `route.py`, `route_server.c`, `quiet_output.c`, `route_capture.py`, `bench_route.py`; retained: `course_replay.py`, `course_search.py`, `course_fixtures.py`, `replay.py`, `target_search.py` |
 | Retained calibrated cases | `retained_*.py` (fixture loading and comparisons), `test_*.py` |
 
 ## Evidence
@@ -346,8 +359,7 @@ course transport (447 ticks, 256 records, main stick and A/B/X/Y/R only).
   ([recording checklist](../fighters.md#recording-checklist)).
 - Contact and inventory geometry beyond the compared fields, joint matrices and
   sanitizer leak detection are not independently qualified.
-- Snapshots are forked processes; there is no in-process reset or snapshot, and
-  worker scaling is unmeasured. A route's prediction is native-only until its
-  capture matches.
+- Snapshots are forked processes; there is no in-process reset or snapshot. A
+  route's prediction is native-only until its capture matches.
 - Menu, profile, OS timer and hardware polling equivalence are outside the model;
   input enters at a declared controller boundary.

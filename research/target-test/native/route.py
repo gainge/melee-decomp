@@ -23,6 +23,7 @@ from pathlib import Path
 import struct
 import subprocess
 import tempfile
+import threading
 from time import perf_counter
 
 from course_replay import CourseProtocolError, OSREPORT, _parse_output, _summarize_output
@@ -149,6 +150,7 @@ class Origin:
         # Ports 2-4 are not players; hold their first gameplay records for the
         # whole route so the generated movie and the transport agree by construction.
         self.others = tuple(self._record(self.first + port) for port in range(1, PORTS))
+        self._rows = {}
         for row, ix in zip(case['input']['records'], indices):
             expected = bytes.fromhex(row['raw'])
             actual = self._sample(b''.join(self._record(i) for i in ix))
@@ -187,6 +189,18 @@ class Origin:
             levels.append(byte)
         return Pad(RECORD.pack(flags, *levels, *axes))
 
+    def rows(self, pads):
+        """Raw transport rows (the SDK sample of every port) for pads; routes
+        repeat pads heavily, so each pad converts once."""
+        cache = self._rows
+        out = []
+        for pad in pads:
+            row = cache.get(pad.record)
+            if row is None:
+                row = cache[pad.record] = self._sample(self._group(pad))
+            out.append(row)
+        return b''.join(out)
+
     def neutral(self):
         return self.pad()
 
@@ -195,7 +209,7 @@ class Origin:
         self._check(route)
         return (b'BTTRAW1\0' + struct.pack('>I', len(route.pads)) + bytes.fromhex(self.startup['pad_lib']) +
                 b''.join(bytes.fromhex(self.startup[k]) for k in ('master', 'copy', 'game')) +
-                b''.join(self._sample(self._group(pad)) for pad in route.pads))
+                self.rows(route.pads))
 
     def movie_for(self, route, tail_ticks=300):
         """A four-port cold-boot DTM: this origin's recording up to the first
@@ -220,6 +234,23 @@ class Origin:
         for offset in (13, 237):
             struct.pack_into('<Q', header, offset, struct.unpack_from('<Q', self.movie, offset)[0] * count // source)
         return bytes(header) + bytes(body)
+
+    def calibration_movie(self, prefix_records, ticks):
+        """This origin's recording through `prefix_records` (its boot's last menu
+        release), then neutral input long enough to load any course and play
+        `ticks` ticks: the first capture of a pairing whose gameplay start is
+        not known yet."""
+        require(0 < prefix_records <= self.first and prefix_records % GROUP == 0,
+                'calibration prefix must end on a poll group before gameplay')
+        groups = prefix_records // GROUP + 2 * (2000 + ticks)  # load polls plus the run, generously
+        body = self.movie[HEADER:HEADER + 8 * prefix_records] + self._group(self.neutral()) * (groups - prefix_records // GROUP)
+        header = bytearray(self.movie[:HEADER])
+        source = struct.unpack_from('<Q', self.movie, 21)[0]
+        count = len(body) // 8
+        struct.pack_into('<Q', header, 21, count)
+        for offset in (13, 237):
+            struct.pack_into('<Q', header, offset, struct.unpack_from('<Q', self.movie, offset)[0] * count // source)
+        return bytes(header) + body
 
     def _check(self, route):
         require(type(route) is Route and route.origin_id == self.id, 'route belongs to another origin')
@@ -254,11 +285,15 @@ class RouteExecutionError(RuntimeError):
 class RouteSession:
     """Prepared packages for one origin; each run is a fresh native process."""
 
-    def __init__(self, executable, asset_root, origin: Origin, seed=None):
-        """`seed` replaces the origin's observed seed. No capture starts from
-        it, so its runs are native-only what-ifs, never evidence."""
+    def __init__(self, executable, asset_root, origin: Origin, seed=None, setup=None):
+        """`seed` replaces the origin's observed seed and `setup` its pairing (the
+        same fighter on another course). No capture starts from either, so their
+        runs are native-only what-ifs, never evidence."""
         self.origin = origin
         self.seed = origin.seed if seed is None else seed
+        self.setup = origin.setup if setup is None else setup
+        require(all(self.setup[k] == origin.setup[k] for k in ('selection', 'fighter', 'costume', 'port')),
+                'a setup override changes only the course')
         self.executable = Path(executable).resolve()
         self.executable_sha256 = hashlib.sha256(self.executable.read_bytes()).hexdigest()
         build = json.loads((self.executable.parent / 'build-report.json').read_text())
@@ -269,7 +304,7 @@ class RouteSession:
         self._directory = tempfile.TemporaryDirectory(prefix='btt-route-')
         folder = Path(self._directory.name)
         self.packages = {}
-        _, recipes = package_recipes(Path(asset_root).resolve(), origin.setup)
+        _, recipes = package_recipes(Path(asset_root).resolve(), self.setup)
         for name, convert, _ in recipes:
             path = folder / f'{name}.btt'
             path.write_bytes(convert()[0])
@@ -355,9 +390,27 @@ def origin_cases(setup=None):
             if row['endpoint']['kind'] == 'terminal' and (setup is None or row['setup'] == setup)]
 
 
+ROUTES = ROOT / 'research/target-test/local/routes'
+
+
+def calibrated_cases(setup=None):
+    """Mismatch pairings' calibration cases (route_capture.py calibrate) whose
+    neutral run matched natively."""
+    found = []
+    for record in sorted(ROUTES.glob('*/validation.json')):
+        value = json.loads(record.read_text())
+        capture = json.loads((record.parent / 'capture.json').read_text())
+        if (capture.get('calibration') and value.get('status', '').startswith('matched')
+                and (setup is None or capture['setup'] == setup)):
+            found.append(ROOT / value['case_file'])
+    return found
+
+
 def origin_for(setup):
-    found = origin_cases(setup)
-    require(found, f'no qualified case starts {setup}')
+    """A pairing's start state: its first qualified full-run case, else its
+    calibration case."""
+    found = origin_cases(setup) or calibrated_cases(setup)
+    require(found, f'no qualified case starts {setup}; calibrate the pairing first')
     return Origin(found[0])
 
 
@@ -402,7 +455,7 @@ class RouteServer:
                                   b''.join(bytes.fromhex(origin.startup[k]) for k in ('master', 'copy', 'game')))
         command = session.command(self._startup, MAX_TICKS)
         command[3] = '--route-server-observe' if observe else '--route-server'
-        self._stderr = tempfile.TemporaryFile()
+        self._stderr, self._stderr_read = tempfile.TemporaryFile(), 0
         self._child = subprocess.Popen(command, cwd=ROOT, env=session.environment, stdin=subprocess.PIPE,
                                        stdout=subprocess.PIPE, stderr=self._stderr)
         self.observed = []
@@ -412,8 +465,7 @@ class RouteServer:
         while True:
             line = self._child.stdout.readline()
             if not line:
-                self._stderr.seek(0)
-                raise RouteExecutionError(self._child.wait(), b'', self._stderr.read())
+                raise RouteExecutionError(self._child.wait(), b'', self._new_stderr())
             if not line.startswith(b'{"route_server"'):
                 self.observed.append(line.rstrip(b"\n"))
                 continue
@@ -424,10 +476,16 @@ class RouteServer:
             if kind == 'popped' and expected != 'popped':
                 # The branch's process stopped mid-command; its parent reports it.
                 self.depth, self.tick = value['depth'], value['tick']
-                self._stderr.seek(0)
-                raise RouteExecutionError(value['child_status'], b'', self._stderr.read())
+                raise RouteExecutionError(value['child_status'], b'', self._new_stderr())
             require(kind == expected, f'route server replied {kind}, expected {expected}')
             return value
+
+    def _new_stderr(self):
+        """What the server wrote to stderr since the last read: one stop's report."""
+        self._stderr.seek(self._stderr_read)
+        data = self._stderr.read()
+        self._stderr_read = self._stderr.tell()
+        return data
 
     def _send(self, data):
         self._child.stdin.write(data)
@@ -437,11 +495,53 @@ class RouteServer:
         pads = tuple(pads)
         require(pads and self.tick + len(pads) <= MAX_TICKS, 'step must stay within the native ceiling')
         origin = self.session.origin
-        rows = b''.join(origin._sample(origin._group(pad)) for pad in pads)
+        rows = origin.rows(pads)
         self._send(b'S' + struct.pack('<I', len(pads)) + rows)
         self.state = self._reply('state')
         self.tick = self.state['tick']
         return self.state
+
+    def branches(self, branches):
+        """Run each pad sequence from the current state and come back: one fork
+        per branch, one request for the batch. Returns, in order, each branch's
+        final state, or the RouteExecutionError of a native stop."""
+        origin = self.session.origin
+        branches = [tuple(pads) for pads in branches]
+        require(branches and all(pads and self.tick + len(pads) <= MAX_TICKS for pads in branches),
+                'branches must be nonempty and stay within the native ceiling')
+        payload = bytearray(b'B' + struct.pack('<I', len(branches)))
+        for pads in branches:
+            payload += struct.pack('<I', len(pads))
+            payload += origin.rows(pads)
+        # Replies can fill the pipe before a large batch is written, so write
+        # from another thread while this one reads.
+        writer = threading.Thread(target=self._send, args=(bytes(payload),))
+        writer.start()
+        results, state = [], None
+        try:
+            while len(results) < len(branches):
+                line = self._child.stdout.readline()
+                if not line:
+                    raise RouteExecutionError(self._child.wait(), b'', b'route server exited')
+                if not line.startswith(b'{"route_server"'):
+                    self.observed.append(line.rstrip(b'\n'))
+                    continue
+                value = json.loads(line)
+                if value['route_server'] == 'state':
+                    state = value
+                elif value['route_server'] == 'branch':
+                    if value['child_status']:
+                        results.append(RouteExecutionError(value['child_status'], b'',
+                                                           value['stderr'].encode()))
+                    else:
+                        require(state is not None, 'branch reply without its state')
+                        results.append(state)
+                    state = None
+                else:
+                    raise ValueError(f"unexpected route server reply {value['route_server']}")
+        finally:
+            writer.join()
+        return results
 
     def push(self):
         self._send(b'P')

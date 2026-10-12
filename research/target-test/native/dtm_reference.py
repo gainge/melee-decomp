@@ -198,6 +198,11 @@ def qualified_rows(capture, endpoint):
     return rows,core
 
 
+def expected_setup(request):
+    """The pairing a request asks for: its own course, or a forced one (v3)."""
+    return request['expected_setup'] if request['schema']=='btt.capture-request.v3' else setup_for(request['character'])
+
+
 def inspect_capture(request_path, capture_path):
     request=load_request(request_path)
     capture_path=Path(capture_path).resolve();folder=capture_path.parent
@@ -220,7 +225,10 @@ def inspect_capture(request_path, capture_path):
     require(capture['embedded_configuration']==request['movie']['configuration_hex'], 'movie configuration mismatch')
     require(capture['initial_save_sha256']==capture['original_save_sha256_after'], 'initial save changed')
     setup=capture['gameplay']
-    require((setup['ckind'],setup['ftkind'],setup['stage'],setup['controller'],setup.get('costume'))==tuple(setup_for(request['character'])[k] for k in ('selection','fighter','stage'))+('00',0),
+    if request['schema']=='btt.capture-request.v3':
+        require(capture.get('force_stage')==request['force_stage'], 'capture did not force the requested stage')
+    expected=expected_setup(request)
+    require((setup['ckind'],setup['ftkind'],setup['stage'],setup['controller'],setup.get('costume'))==tuple(expected[k] for k in ('selection','fighter','stage'))+('00',0),
             'incompatible observed fighter/course/controller')
     rows,core=qualified_rows(capture,request['endpoint'])
     mapping=input_mapping(capture,movie)[:len(rows)]
@@ -243,7 +251,7 @@ def build_case(request_path,capture_path,bounded_ticks=None):
     limits=['Native gameplay support is independent of reference qualification.',
             'Core, floor summaries and entity inventory/state observed per tick; detailed contacts/joints remain unqualified.']
     origin={'schema':'btt.origin.v2','id':origin_id,'kind':'clock_cold_boot','qualification':'qualified',
-            'setup':setup_for(request['character']),
+            'setup':expected_setup(request),
             'initialization':{'seed':int(capture['before_course_setup']['rng'],16),
                               'seed_phase':'before_scene_init','recipe':request['id'],'clock':request['movie']['clock']},
             'boundary':{'coordinate':'scene_tick','tick':0,'phase':'before_scene_init'},

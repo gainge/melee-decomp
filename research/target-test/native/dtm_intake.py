@@ -14,7 +14,7 @@ from decimal import Decimal, InvalidOperation
 SCRIPTS = Path(__file__).resolve().parents[1] / 'scripts'
 sys.path.insert(0, str(SCRIPTS))
 import recording
-from definitions import CAPTURE_ONLY, FIGHTERS, setup_for
+from definitions import CAPTURE_ONLY, COURSES, FIGHTERS, course_on, setup_for
 
 ROOT = recording.ROOT
 MAX_RECORDS = 100_000
@@ -154,7 +154,9 @@ def write_bundle(output, documents, copies=()):
 
 
 def prepare(provenance, output, expected_time=None, bounded_ticks=None,
-            max_records=MAX_RECORDS, max_ticks=MAX_TICKS, expect_failure=False):
+            max_records=MAX_RECORDS, max_ticks=MAX_TICKS, expect_failure=False, course=None):
+    """`course` (a COURSES name other than the character's own) prepares a
+    mismatch request (schema v3) that the capture reaches by forcing the stage."""
     provenance = Path(provenance).resolve()
     stored = json.loads(provenance.read_text())
     movie = (provenance.parent / stored['recording']['path']).resolve()
@@ -192,6 +194,10 @@ def prepare(provenance, output, expected_time=None, bounded_ticks=None,
                              artifact('clock_profiles', recording.PROFILES)],
                'movie': {k: v for k, v in decoded.items() if k != 'records'}}
     request.update(schema='btt.capture-request.v2', expected_setup=setup_for(character))
+    if course is not None and setup_for(character, course) != setup_for(character):
+        require(character not in CAPTURE_ONLY, 'capture-only fighters have no mismatch pairings')
+        request.update(schema='btt.capture-request.v3', expected_setup=setup_for(character, course),
+                       force_stage=COURSES[course].external_kind)
     request['artifacts'] += [artifact('definitions', Path(__file__).parent/'definitions.py'),
                              artifact('clock_recipe', SCRIPTS/'inject_clock.py')]
     for entry in request['artifacts']:
@@ -203,10 +209,13 @@ def prepare(provenance, output, expected_time=None, bounded_ticks=None,
 
 def load_request(path):
     request = json.loads(Path(path).read_text(encoding='utf-8-sig'))
+    schema = request.get('schema') if type(request) is dict else None
+    extra = {'btt.capture-request.v2': ' expected_setup', 'btt.capture-request.v3': ' expected_setup force_stage'}
     require(type(request) is dict and set(request)==set(
         ('schema id status character endpoint limits runtime_sha256 artifacts movie' +
-         (' expected_setup' if request.get('schema') == 'btt.capture-request.v2' else '')).split()), 'invalid capture request fields')
-    require(request['schema'] in ('btt.capture-request.v1', 'btt.capture-request.v2'), 'unknown capture request')
+         extra.get(schema, '')).split()), 'invalid capture request fields')
+    require(schema in ('btt.capture-request.v1', 'btt.capture-request.v2', 'btt.capture-request.v3'),
+            'unknown capture request')
     require(request['status']=='pending_replay' and (request['character'] in FIGHTERS or request['character'] in CAPTURE_ONLY) and
             request['runtime_sha256']==DOLPHIN_SHA256,'unsupported capture envelope')
     require(set(request['limits'])=={'max_ticks','max_records'} and
@@ -214,12 +223,17 @@ def load_request(path):
             'invalid capture limits')
     roles={entry['role']:entry for entry in request['artifacts']}
     require(len(roles)==len(request['artifacts']) and set(roles)==({'movie','provenance','boot_movie','clock_profiles'} |
-                ({'definitions','clock_recipe'} if request['schema']=='btt.capture-request.v2' else set())),
+                ({'definitions','clock_recipe'} if schema!='btt.capture-request.v1' else set())),
             'invalid capture artifact roles')
     for entry in request['artifacts']:
         verify(entry)
-    if request['schema']=='btt.capture-request.v2':
+    if schema=='btt.capture-request.v2':
         require(request['expected_setup']==setup_for(request['character']), 'incompatible expected setup')
+    elif schema=='btt.capture-request.v3':
+        course=course_on(request['expected_setup'].get('stage')) if type(request['expected_setup']) is dict else None
+        require(course is not None and request['expected_setup']==setup_for(request['character'], course.name) and
+                request['expected_setup']!=setup_for(request['character']) and
+                request['force_stage']==course.external_kind, 'incompatible mismatch setup')
     else:
         require(request['character']=='pichu', 'legacy capture request only qualified Pichu')
     data=locate(roles['movie']['path']).read_bytes()
