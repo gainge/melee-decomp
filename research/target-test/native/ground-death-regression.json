@@ -1,0 +1,192 @@
+{
+  "cases": [
+    {
+      "name": "bowser-bowser-on-pichu-cal-01-t6",
+      "origin": "bowser-bowser-on-pichu-cal-01",
+      "case": "research/target-test/local/phase5/bowser-on-pichu-cal-01-case/case.json",
+      "prefix": [
+        [
+          21,
+          "0040000082777c74"
+        ],
+        [
+          1,
+          "0044c800c74f7c74"
+        ],
+        [
+          63,
+          "0040000082777c74"
+        ],
+        [
+          20,
+          "00400000d2777c74"
+        ],
+        [
+          9,
+          "08400000d2777c74"
+        ],
+        [
+          12,
+          "00400000d2777c74"
+        ],
+        [
+          1,
+          "08400000d2777c74"
+        ],
+        [
+          42,
+          "00400000d2777c74"
+        ],
+        [
+          9,
+          "08400000d2777c74"
+        ],
+        [
+          15,
+          "00400000d2777c74"
+        ],
+        [
+          1,
+          "08400000d2777c74"
+        ],
+        [
+          20,
+          "0040000032777c74"
+        ]
+      ],
+      "program": {
+        "limit": 120,
+        "abort_on_timeout": true,
+        "steps": [
+          {
+            "pad": "004000005a777c74",
+            "min": 1,
+            "max": 1,
+            "until": "none",
+            "param": 0.0
+          },
+          {
+            "pad": "004000005a777c74",
+            "min": 0,
+            "max": 90,
+            "until": "near-floor",
+            "param": 8.0
+          },
+          {
+            "pad": "0044c80082277c74",
+            "min": 1,
+            "max": 1,
+            "until": "none",
+            "param": 0.0
+          },
+          {
+            "pad": "0040000082777c74",
+            "min": 0,
+            "max": 40,
+            "until": "grounded",
+            "param": 0.0
+          },
+          {
+            "pad": "0040000082777c74",
+            "min": 0,
+            "max": 40,
+            "until": "motion-changed",
+            "param": 0.0
+          },
+          {
+            "pad": "0040000082777c74",
+            "min": 1,
+            "max": 40,
+            "until": "actionable",
+            "param": 0.0
+          },
+          {
+            "pad": "00400000d2777c74",
+            "min": 24,
+            "max": 24,
+            "until": "none",
+            "param": 0.0
+          }
+        ]
+      },
+      "death_tick": 286,
+      "rng_before_death_terminal": [
+        1064320134,
+        674156193,
+        1102868394
+      ]
+    },
+    {
+      "name": "fox-fox-on-pichu-cal-01-t6",
+      "origin": "fox-fox-on-pichu-cal-01",
+      "case": "research/target-test/local/phase5/fox-on-pichu-cal-01-case/case.json",
+      "prefix": [
+        [
+          18,
+          "0040000032777c74"
+        ],
+        [
+          67,
+          "0040000082777c74"
+        ],
+        [
+          6,
+          "00400000d2777c74"
+        ],
+        [
+          18,
+          "00400000cd5c7c74"
+        ],
+        [
+          3,
+          "04400000c74f7c74"
+        ],
+        [
+          16,
+          "0040000082777c74"
+        ]
+      ],
+      "program": {
+        "limit": 120,
+        "abort_on_timeout": true,
+        "steps": [
+          {
+            "pad": "004000005a777c74",
+            "min": 0,
+            "max": 90,
+            "until": "grounded",
+            "param": 0.0
+          },
+          {
+            "pad": "0040000082777c74",
+            "min": 0,
+            "max": 40,
+            "until": "motion-changed",
+            "param": 0.0
+          },
+          {
+            "pad": "0040000082777c74",
+            "min": 1,
+            "max": 40,
+            "until": "actionable",
+            "param": 0.0
+          },
+          {
+            "pad": "0040000032777c74",
+            "min": 16,
+            "max": 16,
+            "until": "none",
+            "param": 0.0
+          }
+        ]
+      },
+      "death_tick": 186,
+      "rng_before_death_terminal": [
+        1012690606,
+        3490915881,
+        3904351393
+      ]
+    }
+  ],
+  "note": "Native search reproducers for the original positional bottom-blast check while grounded on a moving Pichu-course floor. Not Dolphin qualification."
+}

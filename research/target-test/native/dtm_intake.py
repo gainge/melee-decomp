@@ -54,6 +54,9 @@ def canonical(path):
     if match:
         text = '/mnt/' + match[1].lower() + '/' + match[2].replace('\\', '/')
     marker = text.replace('\\', '/').find('research/target-test/')
+    # A recorded key is already repository-relative, whatever the working directory.
+    if marker == 0:
+        return text.replace('\\', '/')
     candidate = Path(text)
     # Resolve only when the plain form misses (see iteration_cache.portable).
     forms = (lambda: Path(os.path.abspath(text)), lambda: candidate.resolve() if candidate.exists() else candidate)

@@ -282,8 +282,11 @@ static bool initial_action_started(void)
 }
 static void require_motion_row(int id)
 {
-    if(id<0||(unsigned)id>=F->fighter_motion_count||!F->fighter_motion_rows[id].x0)
-        native_fail("unsupported integrated motion graph ID");
+    if(id<0||(unsigned)id>=F->fighter_motion_count||!F->fighter_motion_rows[id].x0){
+        static char message[96];
+        snprintf(message,sizeof message,"unsupported integrated motion graph ID %d (of %u)",id,F->fighter_motion_count);
+        native_fail(message);
+    }
 }
 /* Rows naming the same animation segment share one parsed tree, as the
  * original keeps x590 when ftData_80085CD8 finds the segment cached. */
@@ -823,8 +826,8 @@ bool ftCo_800A0FB0(Vec3* pos, int* line, u32* flags, Vec3* normal,
 void efAsync_QueueClear(EF_QueuedEffect** head)
 {
     if (native_integrated_course && F->fighter_spawn_empty_queue_clears == 1) {
-        if (!head || *head)
-            native_fail("unsupported nonempty retiring item effects queue");
+        if (!head)
+            native_fail("null retiring item effects queue");
         for (HSD_GObj* gobj = HSD_GObjPLinkHead[HSD_GOBJ_PLINK_ITEM];
              gobj; gobj = gobj->next) {
             Item* item = gobj->user_data;
@@ -832,6 +835,11 @@ void efAsync_QueueClear(EF_QueuedEffect** head)
             const NativeArticle* article = native_article_for_item(item->kind);
             if (item->kind != It_Kind_Mato && !(article && article->spawn))
                 native_fail("unsupported retiring item effects queue owner");
+            /* Item_8026A8EC cancels pending effects before freeing the item.
+             * A supported article can retire before its priority-9 flush (for
+             * example Mario's cape on death with effect 1150 queued). Keep the
+             * original clear: it frees requests without dispatching effects or
+             * consuming shared RNG. Flushing here would change that ordering. */
             native_scene_original_efAsync_QueueClear(head);
             if (*head) native_fail("original retiring item effects queue changed");
             return;
@@ -1019,8 +1027,12 @@ void __wrap_Fighter_ChangeMotionState(Fighter_GObj* gobj, FtMotionId msid,
     }
     if (native_integrated_course && initial_action_started() &&
         msid == ftCo_MS_DeadDown) {
+        /* The original blast-zone check is positional, even while grounded
+         * on a floor below the boundary (including moving course geometry).
+         * Preserve that state through the original death entry. */
         if (!fp || fp->kind != F->kind || fp->player_idx != 0 ||
-            fp->ground_or_air != GA_Air || flags != Ft_MF_None ||
+            (fp->ground_or_air != GA_Air && fp->ground_or_air != GA_Ground) ||
+            flags != Ft_MF_None ||
             start || speed != 1.f || blend || other || fp->x2219_b1)
             native_fail("unsupported original bottom-death transition");
         __real_Fighter_ChangeMotionState(gobj, msid, flags, start, speed, blend, other);
@@ -2273,16 +2285,20 @@ Fighter_WaitAnimData* native_scene_motion_row(Fighter* fp, int msid)
     return row;
 }
 
-/* The original ftAnim blend tail reads only the row's two motion bits.
- * Transport the typed pointer-width row into its distinct return layout. */
+/* The original ftAnim blend tail reads only the row's two motion bits, and
+ * other callers its size. Transport the typed pointer-width row into its
+ * distinct return layout. */
 struct ftData_80085FD4_ret* ftData_80085FD4(Fighter* fp, FtMotionId msid)
 {
     static struct ftData_80085FD4_ret result;
     if (!native_integrated_course || !fp || fp->ft_data != &F->fighter_data)
         native_fail("unsupported original Fall blend flag lookup");
-    require_motion_row(msid);
+    if(msid<0||(unsigned)msid>=F->fighter_motion_count)
+        native_fail("unsupported integrated motion graph ID");
+    /* An empty row is an answer, not an entry: ftCo_AttackS4's angle choice asks
+     * whether the fighter has the angled animation at all (x8), and Fox has none. */
     Fighter_WaitAnimData* row = &F->fighter_motion_rows[msid];
-    host_motion_flags((u32)row->x10_animCurrFlags);
+    host_motion_flags_for((u32)row->x10_animCurrFlags, row->x0 != NULL);
     result.x0 = row->x0;
     result.x4 = (void*)(intptr_t)row->x4;
     result.x8 = row->x8;

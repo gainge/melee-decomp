@@ -23,6 +23,7 @@ state and roadmap. Current per-recording parity is in
 |---|---|
 | [Native plan](native-plan.md) | Goals, scope and HUD/dependency boundaries, implementation rules, roadmap |
 | [Native simulator](native/README.md) | Architecture, build, behavioral gate, replay/search API, evidence |
+| [Navigation search](navigation-search.md) | Movement-discovery findings, alcove milestone, incremental experiments and possible learning extensions |
 | [Fighter porting playbook](native/fighter-extension.md) | Onboarding and eagerly porting a fighter |
 | [Divergence loop](native/divergence-loop.md) | Validate, choose the next slice, diagnose, fix and ratchet |
 | [Recordings and capture](native/dtm-validation.md) | Record a DTM, capture its Dolphin reference, import a case |

@@ -269,20 +269,251 @@ records for the whole route.
   engine's state is process-wide globals, so a forked child is an exact copy
   without a state audit. A native stop inside a branch ends only that child and
   is reported as `RouteExecutionError`; the server is back at the snapshot.
-  Replies carry tick, outcome, targets remaining, timer, RNG seed, motion state,
-  position and velocity. Unless opened with `observe=True` the server is quiet
+  Replies carry tick, outcome, targets remaining, which broke (bit i for the
+  target at stage joint 199+i) and in what order, timer, RNG seed, motion state
+  and frame, jumps used, jump squat, whether the fighter stands on a platform,
+  damage percent, whether input is disabled, wall contact and wall jumps,
+  facing, live and own items, position, velocity and a state hash. The hash
+  covers the fighter, every live item, the RNG seed and the broken targets, heap
+  addresses included, so it compares only within one server's process tree;
+  the server reads input into static storage so its own allocations never move
+  the game's. Unless opened with `observe=True` the server is quiet
   ([`quiet_output.c`](quiet_output.c)): every observation emitter still runs, with
   its arguments and consistency checks, so a quiet run stops where an observed one
   does, but nothing is formatted, which is about two thirds of a tick.
+- **`programs`** (on the server or on a snapshot) runs state-triggered moves
+  ([`route_server.c`](route_server.c) 'N'; legacy 'M' remains accepted): each program is a list of `Step`s,
+  each holding a pad at least `min` ticks, then until a condition on the
+  fighter's state holds or `max` ticks (grounded, airborne, touching a wall,
+  falling, actionable, motion changed, a target broke, near the floor below). The
+  server checks the condition before every tick, so timing adapts to the fighter
+  and course, and reports how long each step ran: the result is the end state and
+  the exact pads held, an ordinary route. Conditions only read state; the floor
+  check scans floor lines itself because `mpCheckFloor`'s bounding check writes
+  joint flags the game's collision reads.
+  `Program(steps, limit)` imposes a shared budget on actual elapsed ticks and
+  aborts when a conditional prerequisite times out; plain lists retain the old
+  continue-on-timeout behavior. Early matches leave time for subsequent actions.
+  Results unpack as `(state, pads)` and also expose `durations`, `stop`
+  (`complete`, `budget`, `timeout`, `terminal`) and `motions` (counts of actual
+  motion entries, not requested inputs). Rebuild the server when updating the
+  client: bounded programs use the new 'N' command.
+- **`keep`** (on the server or on a snapshot) returns a **`Snapshot`**: a parked
+  server process of its own, reached through a Unix socket, which can `branch`,
+  `keep` and `step` any number of times until closed. This is random access: a
+  search returns to any state it kept, not only the last pushed one. Each costs
+  about 2 ms and 0.6 MB.
+- **[`search.py`](search.py)** is the archive search. Bins key a state by its broken
+  targets, coarse position and fighter state and its movement category (free
+  movement, a committed action by its motion, damage, special fall, ledge), and
+  keep the earliest state reaching each, with its snapshot (capped, and shed when
+  memory runs short; evicted ones are kept again from their parent or the root).
+  While input is disabled (the entry) each tick is its own bin, so a search needs
+  no seed route: the start state alone is enough (`--seed-route` and
+  `--seed-recorded` add routes). Each round picks a count of broken targets,
+  mostly the deepest reached, then a bin by one of three policies: guided (an
+  early tick plus travel time to the next target, by the path around the walls
+  from [`geometry.py`](geometry.py), at a speed the search estimates from its own
+  progress), flood (the earliest arrivals, each expanded about once) and novel
+  (coarse regions picked least); when the deepest progress stalls, picks shift
+  from guided toward flood and novel. A bin within reach of its next target is
+  struck once: every attack direction, c-stick, special and short-hop aerial.
+  Macros run as programs, and some open with a state-triggered move: a waveland
+  air dodge near the floor, an action at a jump's apex, a wall jump on wall
+  contact, or a grounded technique on landing, optionally first waiting until the
+  fighter can act. Macros of jumps, attacks, specials, shields and stick holds over the
+  technique vocabulary, some opening with a technique, branch from it. A bin ahead
+  of the best route's nearby states splices the best route's remaining inputs.
+  `--order` requires an opening (or a whole order), judged on the server's break
+  order; `--ceiling-frames` is the time to beat, reported but never a bound (a
+  first completion needs the deep exploration a bound would cut off).
+  `--movement-options` experimentally allocates half the non-strike proposals to
+  [`navigation.py`](navigation.py): sustained running jumps, double jumps, wall
+  jump chains and upward air dodges. Half are broad samples and half refine
+  several promising families from the same snapshot. Their separate
+  `--movement-limit` defaults to 120 ticks; ordinary macros keep their 48-tick
+  budget. The options use no course coordinates or recorded continuation inputs.
+  `--composable-movement` selects an alternative proposal grammar and implies
+  `--movement-options`. It composes coast, aerial jump, wall jump and air dodge
+  phases with independent drift, delay and dodge direction. Airborne starts can
+  continue without another jump. Timing may be relative to the start of a phase
+  or to falling; wall jumps wait for contact. Mutations can insert, remove or
+  replace actions as well as refine timing and partial drift. Ground starts use
+  the fighter's own jumpsquat; repeated aerial jumps are allowed, with actual
+  execution decided by the native runner. No maximum-jump assumption is made.
+  By itself this uses one broad batch plus one refinement batch. The legacy
+  grammar stays available for comparisons.
+  `--launch-pool` protects grounded, input-enabled setups on distinct surfaces
+  and in distinct position/speed bins. It reserves a third of worker selections
+  (at least one), cycling surface contexts without a target-distance preference.
+  Its `--launch-cap` defaults to 256 states; no surface keeps more than 32.
+  Surfaces come from sampled collision lines, with a spatial fallback when a
+  grounded observation does not match the sampled geometry. This association is
+  advisory, including on moving stages. Native snapshots determine execution.
+  `--persistent-movement` implies the launch pool and movement options. Each
+  exact launch snapshot keeps at most eight maneuver elites; half the next broad
+  batch mutates saved programs, including their run-ups. New native states never
+  inherit old elites. Both grammars work with this independent switch.
+  `--launch-refinements N` (default 0/off, maximum 32) implies persistent movement
+  and gives promising exact launch states up to N additional expansions. A small
+  separate pool retains at most 16 states with their own elites and lazy native
+  snapshots even if ordinary launch bins are replaced. Admission requires an
+  observed improvement under the existing local movement score. At most half
+  the launch-selection share goes to these revisits; a single launch slot
+  alternates fresh/revisit rounds. They consume the ordinary branch/work budget.
+  States are admitted at most once per run; spent leases close their snapshots,
+  keeping only a hash for that admission history. Reports expose admissions,
+  completed/expired budgets, active/peak states and actual revisit counts.
+  `--diverse-refinements` limits these leases to four active states per surface
+  context and one per horizontal position bin. Admission first favors surfaces
+  with fewer lifetime admissions, then fewer active leases, then local movement
+  promise. It implies three revisits unless a positive `--launch-refinements`
+  count is supplied. Unfilled slots remain available to ordinary launch sampling.
+  Reports include lifetime admissions/picks per surface and quota deferrals.
+  These quotas are generic allocation experiments, not learned reachability.
+  `--ground-options` reserves a quarter of non-strike proposals for dash/reversal
+  on the ground or landing/wavelanding followed by a dash from the air. These use
+  the movement tick budget and never append a jump automatically. Landing travel
+  waits for the native landing motion to end before flicking the stick: the
+  general `actionable` predicate alone can admit a flick during landing lag,
+  which expires and becomes a walk. Reports distinguish proposed travel from
+  actual dash/run entries and waveland-program air-dodge/landing observations.
+  Launch snapshots share the existing global snapshot budget. These switches
+  remain experimental and independently configurable in search/puzzles/portfolio.
+  Search and puzzle runs accept `--max-program-ticks` to cap simulated branch work at
+  round boundaries, alongside the wall-time cap. A final round may exceed the
+  tick budget; reports retain actual work. This excludes setup/guide/replay work.
+  Search's `--first-solution` stops discovery at the first successful round and
+  suppresses the inline trimmer. With no `--goal`, success means all ten targets;
+  with a goal, it means that target under the requested opening order. Its `first`
+  report records discovery work and whether success came from supplied inputs.
+  `first.json` preserves that round's successful route before later improvements;
+  seeded success also writes the usual raw result even when no round executes.
+  The independent experimental `--checkpoints` flag offers intermediate motion
+  and contact changes, input-step boundaries, and target breaks to the archive.
+  Each arrival retains its exact input prefix; movement refinement can use a
+  useful arrival even when later inputs fail. Ordinary observations are spaced
+  at least four ticks apart and capped at 32 per program; target breaks bypass
+  that throttle. Endpoint-only execution remains the default for ablations.
+  Archive bins retain the full jump-use count, including multi-jump fighters.
+  `--approach-pool` is a separate experiment: observe checkpoints into a bounded
+  pool (`--approach-cap`, default 256) that receives roughly a third of worker
+  selections. It separates contact, drift and jump-resource contexts, favors
+  target proximity within each, and leaves ordinary endpoint exploration active.
+  Intermediate states enter the main archive only for target progress, unless
+  `--checkpoints` also explicitly requests broad retention. Pool prefixes replay
+  through the native runner; they are not injected states. Pool snapshots share
+  the existing memory cap. Both experimental flags remain off by default.
+  `--wall-aware-guide` independently enables conservative collision-line
+  rasterization and visible connections from boundary queries to free cells.
+  It prevents target-radius seeds through solid walls and replaces unresolved
+  straight-line fallbacks with a finite penalty. It is guidance, not a claim
+  about fighter reachability; narrow gaps, attacks through walls and moving
+  geometry remain approximations. The legacy guide remains the default control.
+  Puzzle runs support the same flags and record execution counters, source and
+  executable hashes, and per-frame traces of solving continuations. See the
+  [navigation experiments](../navigation-search.md) for evidence and limitations.
+  The wall-guidance campaign also supplied exact Mario cape-retirement failures.
+  [`test_item_effects.py`](test_item_effects.py) retains them: supported items
+  cancel pending effects with the original queue-clear routine, including when
+  death cleanup precedes the effect flush. Cancellation must not spawn particles
+  or consume shared RNG.
+  Only completion time is scored. `--prefix-route` with `--prefix-ticks` starts
+  the search that many inputs into a route, and `--goal` makes it a navigation
+  puzzle: the first state breaking that target is kept (`solved.json`) and later
+  rounds only look for an earlier one; the goal is the implied opening, judged
+  on the breaks after the prefix. `--key-velocity` adds the fighter's heading,
+  rise or fall and spent wall jump to the bin key, so the earliest arrival at a
+  wall (often falling away from it) no longer shadows a later state poised to
+  jump off it. `--learn-guide` raises the guide's distance where a round's
+  expansions make no headway (a real-time heuristic update: a cell's estimate
+  becomes at least the cheapest of its successors', and barren cells cost a
+  whole macro, spreading to their guide neighbours), since the field prices a
+  climb above a jump's reach as nearly free; it also scales every policy's pick
+  weight by the region's yield of new cells per pick. Every run ends with
+  `archive.json`, the archive dump for `heatmap.py`.
+- **[`puzzles.py`](puzzles.py)** measures movement on its own: a puzzle is an
+  origin, a prefix of inputs and one target to break, scored by the ticks from
+  the prefix to the break and the wall-clock and branches to find it. `build`
+  cuts an origin's recording at each break (from the state after break i, break
+  the target the human broke next, with the human's tick count as the reference;
+  the recording supplies the start state and the bar, never inputs) and adds
+  scratch puzzles (each target from a calibration origin's start, no
+  reference). `run` takes a suite and the search's flags, stops each puzzle at
+  its first solve (`--improve` keeps going) or its budget, and writes
+  `results.jsonl`, each solving route, archive dump and heatmap under
+  `local/search/puzzles/<name>/`; `compare` prints runs side by side.
+  [`puzzles/fox.json`](puzzles/fox.json) is Fox's suite.
+- **[`heatmap.py`](heatmap.py)** draws an archive dump: one panel per count of
+  broken targets with the collision lines, the targets and every cell coloured
+  by tick and sized by picks, and the learned guide corrections shaded, so a
+  stall (a crowd of often-picked cells at the foot of a wall) is visible.
+- **[`geometry.py`](geometry.py)** turns the server's collision lines (route_server.c
+  'G': every line where it is now, moving joints included) into path distances to
+  each target around the solid lines, climbing costing more than level travel,
+  sampled along a neutral run so moving geometry gets fields of its own. It takes
+  milliseconds and stores nothing.
+- **[`techniques.py`](techniques.py)** builds techniques from the fighter's own state:
+  short and full hops and wavedashes timed from its jump squat, air dodges in every
+  vocabulary direction (wavelands down, climbs up), fast fall, double jump, shield
+  drop on platforms (the stick inside the drop window the shield's spot dodge and
+  roll checks leave) and wall jumps against a wall for fighters that can. Stick directions
+  are the cardinals, the diagonals and shallow angles 10 to 30 degrees off
+  horizontal.
+- **[`portfolio.py`](portfolio.py)** varies the target order: one constrained search per
+  opening, `--parallel` at a time sharing `--cores` workers. Successive halving
+  keeps the better half and doubles their time each round; an arm resumes from its
+  best route and its frontier (the earliest state at each count of broken targets,
+  which every search writes), so one that has not completed keeps its progress.
+  While its opening is incomplete, an arm's guidance aims at the next required
+  target rather than the nearest.
 - **`search`** ranks named routes by completion, then a live horizon, then failure;
   then targets remaining and original timer frames. Native stops are reported,
   never scored.
 - **[`trim.py`](trim.py)** shortens a completing route: walking its ticks in order,
   it branches every edit at a tick (drop the next 1..k inputs, move an input change
   one tick earlier or later), keeps the one completing earliest if it beats the
-  route, and repeats until a pass accepts nothing. Each worker holds a route server
+  route, and repeats until a pass accepts nothing; `--techniques` also tries each
+  technique the tick's state allows, with the rest of the route shifted by up to
+  two ticks. Each worker holds a route server
   in lockstep and every candidate is scored before choosing, so the result does not
   depend on the worker count (`--workers`).
+- **[`shortcuts.py`](shortcuts.py)** experimentally replaces longer movement
+  windows between grounded locomotion landmarks. It proposes shorter neutral,
+  run, partial-stick, brake and reversal inputs, then replays the preserved
+  suffix. Endpoint position/velocity only allocate trials; they never establish
+  state equivalence. The first requested `--goal` break must retain the original
+  target order and occur sooner; without `--goal`, the objective is earlier
+  course completion. Every accepted edit is cold-replayed, and subsequent passes
+  retrace the changed route. Defaults: eight windows, 128 proposals per window,
+  one pass, 240-tick maximum window and 96-tick maximum replacement. This initial
+  proposal family repositions on the ground; it does not synthesize arbitrary
+  aerial transfers or import segments from other branches yet. Reports separate
+  replacement/suffix work, rejected continuations, and native-stop reproducers.
+  Existing routes/reports are preserved. Example:
+
+  ```sh
+  .venv/bin/python -B research/target-test/native/shortcuts.py \
+    --case research/target-test/local/phase5/mario-on-fox-nav-cal-01-case/case.json \
+    --route research/target-test/local/routes/mario-fox-wall-guide-entry-01/route.json \
+    --build-dir build/nav-ground-death-01 --goal 6 --workers 2 \
+    --output build/<fresh-directory>/mario-shortcut.json
+  ```
+  Search, puzzles and portfolio also accept `--shortcut-passes N` (default 0,
+  disabled) to run this refinement after successful discovery, after releasing
+  search snapshots. Tune it with `--shortcut-windows`, `--shortcut-candidates`,
+  `--shortcut-max-span`, `--shortcut-max-length` and independent `--shortcut-seed`.
+  A supplied puzzle/search prefix is protected exactly. Reports separate raw
+  discovery quality/work/time from refinement quality/work/time, including replay
+  work and native failures. Refinement has its own bounded proposal budget and
+  is outside the discovery time/tick caps; `pipeline_seconds` in search includes
+  session transitions as well. A native failure saves diagnostics and a reproducer
+  and is raised instead of being treated as a rejected shortcut.
+  Puzzles preserve `.first.json` and `.discovery.json` alongside the final route,
+  `.trace.json` and `.shortcuts.json`. With refinement enabled, puzzle `ticks`
+  means the final interval; `discovery_ticks` retains the raw best interval.
+  Search retains its discovery outputs and writes `best-refined.json` or
+  `solved-refined.json`; portfolio ranks and resumes from the refined completion.
 - **[`route_capture.py`](route_capture.py)** validates a route against Dolphin
   without a human step. `submit` predicts the route natively, writes its movie,
   stores and prepares it (a completion requests its time, a failure the failure
@@ -334,7 +565,7 @@ course transport (447 ticks, 256 records, main stick and A/B/X/Y/R only).
 | Assets | `prepare_*.py`, `attribute_layout.py`, `definitions.py`, `runtime_backend.py` |
 | DTM validation | `validate_case.py`, `dtm_intake.py`, `dtm_reference.py`, `dtm_native.py`, `stream_validation.py`, `divergence_diagnostics.py`, `capture_identity.py`, `check_raw_controller.py`, `validation_contracts.py`, `validation_compare.py` |
 | Worklists and ratchet | `ratchet.py`, `frontier.py`, `fighter_inventory.py`, `coverage/` |
-| Routes and search | `route.py`, `route_server.c`, `quiet_output.c`, `route_capture.py`, `bench_route.py`; retained: `course_replay.py`, `course_search.py`, `course_fixtures.py`, `replay.py`, `target_search.py` |
+| Routes and search | `route.py`, `route_server.c`, `quiet_output.c`, `route_capture.py`, `bench_route.py`, `search.py`, `trim.py`, `shortcuts.py`, `techniques.py`, `geometry.py`, `portfolio.py`, `puzzles.py`, `heatmap.py`; retained: `course_replay.py`, `course_search.py`, `course_fixtures.py`, `replay.py`, `target_search.py` |
 | Retained calibrated cases | `retained_*.py` (fixture loading and comparisons), `test_*.py` |
 
 ## Evidence

@@ -1,0 +1,1014 @@
+{
+  "schema": "btt.navigation-experiment.v1",
+  "experiment": "wall-aware-guide-v1",
+  "workers": 15,
+  "branches_per_cell": 64,
+  "approach_cap": 256,
+  "movement_options": true,
+  "approach_pool": true,
+  "checkpoints": false,
+  "prefix_ticks": 0,
+  "identity": {
+    "sources": {
+      "research/target-test/native/search.py": "a9b6b6120547215937bf08611e9a513bdd783f236d8adca8949dadbd4f8afa23",
+      "research/target-test/native/route.py": "5d4ba7f01bc25cf0842729b2ce53e4ea84f09bcc888788e99e1597c4733f00b0",
+      "research/target-test/native/techniques.py": "6c8fb9b1c59c543cb6cd57e913cb0136ba0fe58a42286bef092a5b599ce5ebda",
+      "research/target-test/native/geometry.py": "d327685b911538cac3b16dc16477327734b90809409a8b32ae888baa406e36e5",
+      "research/target-test/native/puzzles.py": "be4a19b6300668b23db73cbf7aea1b829eea227ed8ac417ae8ad2161921940c2",
+      "research/target-test/native/route_server.c": "359e02468ec9f8a6f484ffd768145e3f1a5b074a9ada1d0e9d11280eff8f6997",
+      "research/target-test/native/navigation.py": "e003c322b0a32dd957ba6c3502d76534420391ec676e2ceeac9a89f2e44302d7"
+    },
+    "executable": "build/nav-checkpoints-01/scene-start-probe",
+    "executable_sha256": "fe636320f9033242e1adf52ded1fc388d2d1a3fa4c9439fc6cad266655453b43"
+  },
+  "results": [
+    {
+      "origin": "fox-fox-on-fox-cal-01",
+      "goal": 6,
+      "solved": false,
+      "ticks": null,
+      "first": null,
+      "branches": 91264,
+      "program_ticks": 3125277,
+      "native_stops": 0,
+      "native_stop_examples": [],
+      "cells": 8194,
+      "approach_peak": 256,
+      "approach_picks": 469,
+      "run": "nav-wall-guide-v1-off-fox-s12",
+      "seed": 12,
+      "wall_aware_guide": false,
+      "budget_seconds": 60.0,
+      "first_break_tick": null
+    },
+    {
+      "origin": "fox-fox-on-fox-cal-01",
+      "goal": 6,
+      "solved": false,
+      "ticks": null,
+      "first": null,
+      "branches": 86464,
+      "program_ticks": 2989692,
+      "native_stops": 0,
+      "native_stop_examples": [],
+      "cells": 7345,
+      "approach_peak": 256,
+      "approach_picks": 434,
+      "run": "nav-wall-guide-v1-off-fox-s13",
+      "seed": 13,
+      "wall_aware_guide": false,
+      "budget_seconds": 60.0,
+      "first_break_tick": null
+    },
+    {
+      "origin": "mario-mario-on-fox-nav-cal-01",
+      "goal": 6,
+      "solved": true,
+      "ticks": 590,
+      "first": {
+        "ticks": 590,
+        "seconds": 55.4,
+        "branches": 96064,
+        "rounds": 101
+      },
+      "branches": 96064,
+      "program_ticks": 3268441,
+      "native_stops": 65,
+      "native_stop_examples": [
+        {
+          "reason": "native: unsupported nonempty retiring item effects queue",
+          "route": "mario-mario-on-fox-nav-cal-01-t6-stop-00.json",
+          "program": "mario-mario-on-fox-nav-cal-01-t6-stop-00-program.json"
+        }
+      ],
+      "cells": 6609,
+      "approach_peak": 256,
+      "approach_picks": 487,
+      "run": "nav-wall-guide-v1-off-mario-fox-s12",
+      "seed": 12,
+      "wall_aware_guide": false,
+      "budget_seconds": 60.0,
+      "first_break_tick": 590,
+      "fox_course_diagnostic": {
+        "target": [
+          60,
+          120
+        ],
+        "break_position": [
+          73,
+          111.263741
+        ],
+        "break_motion": 348,
+        "max_fighter_y": 111.278114,
+        "nearest_position": [
+          70.558403,
+          108.557236
+        ],
+        "nearest_distance": 15.569737373189854
+      }
+    },
+    {
+      "origin": "mario-mario-on-fox-nav-cal-01",
+      "goal": 6,
+      "solved": true,
+      "ticks": 638,
+      "first": {
+        "ticks": 638,
+        "seconds": 19.6,
+        "branches": 37504,
+        "rounds": 40
+      },
+      "branches": 37504,
+      "program_ticks": 1311432,
+      "native_stops": 1,
+      "native_stop_examples": [
+        {
+          "reason": "native: unsupported nonempty retiring item effects queue",
+          "route": "mario-mario-on-fox-nav-cal-01-t6-stop-00.json",
+          "program": "mario-mario-on-fox-nav-cal-01-t6-stop-00-program.json"
+        }
+      ],
+      "cells": 2787,
+      "approach_peak": 256,
+      "approach_picks": 175,
+      "run": "nav-wall-guide-v1-off-mario-fox-s13",
+      "seed": 13,
+      "wall_aware_guide": false,
+      "budget_seconds": 60.0,
+      "first_break_tick": 638,
+      "fox_course_diagnostic": {
+        "target": [
+          60,
+          120
+        ],
+        "break_position": [
+          66.1487503,
+          107.200058
+        ],
+        "break_motion": 67,
+        "max_fighter_y": 107.200058,
+        "nearest_position": [
+          66.1487503,
+          107.200058
+        ],
+        "nearest_distance": 14.200198782239429
+      }
+    },
+    {
+      "origin": "pichu-pichu-on-fox-nav-cal-01",
+      "goal": 6,
+      "solved": true,
+      "ticks": 632,
+      "first": {
+        "ticks": 632,
+        "seconds": 33.1,
+        "branches": 60544,
+        "rounds": 64
+      },
+      "branches": 60544,
+      "program_ticks": 2095392,
+      "native_stops": 0,
+      "native_stop_examples": [],
+      "cells": 5689,
+      "approach_peak": 256,
+      "approach_picks": 297,
+      "run": "nav-wall-guide-v1-off-pichu-fox-s12",
+      "seed": 12,
+      "wall_aware_guide": false,
+      "budget_seconds": 60.0,
+      "first_break_tick": 632,
+      "fox_course_diagnostic": {
+        "target": [
+          60,
+          120
+        ],
+        "break_position": [
+          73.9499741,
+          -20.85989
+        ],
+        "break_motion": 364,
+        "max_fighter_y": 68.8801193,
+        "nearest_position": [
+          88.8795242,
+          68.4301147
+        ],
+        "nearest_distance": 59.10566798432737
+      }
+    },
+    {
+      "origin": "pichu-pichu-on-fox-nav-cal-01",
+      "goal": 6,
+      "solved": true,
+      "ticks": 382,
+      "first": {
+        "ticks": 382,
+        "seconds": 12.7,
+        "branches": 27904,
+        "rounds": 30
+      },
+      "branches": 27904,
+      "program_ticks": 973652,
+      "native_stops": 0,
+      "native_stop_examples": [],
+      "cells": 2764,
+      "approach_peak": 256,
+      "approach_picks": 133,
+      "run": "nav-wall-guide-v1-off-pichu-fox-s13",
+      "seed": 13,
+      "wall_aware_guide": false,
+      "budget_seconds": 60.0,
+      "first_break_tick": 382,
+      "fox_course_diagnostic": {
+        "target": [
+          60,
+          120
+        ],
+        "break_position": [
+          68.5499878,
+          3.61011553
+        ],
+        "break_motion": 364,
+        "max_fighter_y": 38.3780098,
+        "nearest_position": [
+          46.3499794,
+          36.1601105
+        ],
+        "nearest_distance": 84.94380574092871
+      }
+    },
+    {
+      "origin": "bowser-bowser-on-pichu-cal-01",
+      "goal": 6,
+      "solved": true,
+      "ticks": 198,
+      "first": {
+        "ticks": 198,
+        "seconds": 9.3,
+        "branches": 5824,
+        "rounds": 7
+      },
+      "branches": 5824,
+      "program_ticks": 195507,
+      "native_stops": 0,
+      "native_stop_examples": [],
+      "cells": 795,
+      "approach_peak": 170,
+      "approach_picks": 20,
+      "run": "nav-wall-guide-v1-off-transfer-s12",
+      "seed": 12,
+      "wall_aware_guide": false,
+      "budget_seconds": 30.0,
+      "first_break_tick": 198
+    },
+    {
+      "origin": "pichu-pichu-on-luigi-cal-01",
+      "goal": 6,
+      "solved": true,
+      "ticks": 169,
+      "first": {
+        "ticks": 169,
+        "seconds": 2.3,
+        "branches": 2944,
+        "rounds": 4
+      },
+      "branches": 2944,
+      "program_ticks": 101167,
+      "native_stops": 0,
+      "native_stop_examples": [],
+      "cells": 436,
+      "approach_peak": 129,
+      "approach_picks": 7,
+      "run": "nav-wall-guide-v1-off-transfer-s12",
+      "seed": 12,
+      "wall_aware_guide": false,
+      "budget_seconds": 30.0,
+      "first_break_tick": 169
+    },
+    {
+      "origin": "fox-fox-on-pichu-cal-01",
+      "goal": 6,
+      "solved": true,
+      "ticks": 214,
+      "first": {
+        "ticks": 214,
+        "seconds": 9.0,
+        "branches": 5824,
+        "rounds": 7
+      },
+      "branches": 5824,
+      "program_ticks": 180120,
+      "native_stops": 0,
+      "native_stop_examples": [],
+      "cells": 822,
+      "approach_peak": 178,
+      "approach_picks": 21,
+      "run": "nav-wall-guide-v1-off-transfer-s12",
+      "seed": 12,
+      "wall_aware_guide": false,
+      "budget_seconds": 30.0,
+      "first_break_tick": 214
+    },
+    {
+      "origin": "bowser-bowser-on-pichu-cal-01",
+      "goal": 6,
+      "solved": true,
+      "ticks": 238,
+      "first": {
+        "ticks": 238,
+        "seconds": 11.8,
+        "branches": 12544,
+        "rounds": 14
+      },
+      "branches": 12544,
+      "program_ticks": 416218,
+      "native_stops": 0,
+      "native_stop_examples": [],
+      "cells": 1430,
+      "approach_peak": 168,
+      "approach_picks": 66,
+      "run": "nav-wall-guide-v1-off-transfer-s13",
+      "seed": 13,
+      "wall_aware_guide": false,
+      "budget_seconds": 30.0,
+      "first_break_tick": 238
+    },
+    {
+      "origin": "pichu-pichu-on-luigi-cal-01",
+      "goal": 6,
+      "solved": true,
+      "ticks": 181,
+      "first": {
+        "ticks": 181,
+        "seconds": 3.2,
+        "branches": 5824,
+        "rounds": 7
+      },
+      "branches": 5824,
+      "program_ticks": 174066,
+      "native_stops": 0,
+      "native_stop_examples": [],
+      "cells": 939,
+      "approach_peak": 203,
+      "approach_picks": 24,
+      "run": "nav-wall-guide-v1-off-transfer-s13",
+      "seed": 13,
+      "wall_aware_guide": false,
+      "budget_seconds": 30.0,
+      "first_break_tick": 181
+    },
+    {
+      "origin": "fox-fox-on-pichu-cal-01",
+      "goal": 6,
+      "solved": true,
+      "ticks": 179,
+      "first": {
+        "ticks": 179,
+        "seconds": 9.9,
+        "branches": 8704,
+        "rounds": 10
+      },
+      "branches": 8704,
+      "program_ticks": 273838,
+      "native_stops": 0,
+      "native_stop_examples": [],
+      "cells": 1247,
+      "approach_peak": 200,
+      "approach_picks": 39,
+      "run": "nav-wall-guide-v1-off-transfer-s13",
+      "seed": 13,
+      "wall_aware_guide": false,
+      "budget_seconds": 30.0,
+      "first_break_tick": 179
+    },
+    {
+      "origin": "fox-fox-on-fox-cal-01",
+      "goal": 6,
+      "solved": false,
+      "ticks": null,
+      "first": null,
+      "branches": 66304,
+      "program_ticks": 2259916,
+      "native_stops": 0,
+      "native_stop_examples": [],
+      "cells": 4832,
+      "approach_peak": 256,
+      "approach_picks": 336,
+      "run": "nav-wall-guide-v1-on-fox-s12",
+      "seed": 12,
+      "wall_aware_guide": true,
+      "budget_seconds": 60.0,
+      "first_break_tick": null
+    },
+    {
+      "origin": "fox-fox-on-fox-cal-01",
+      "goal": 6,
+      "solved": false,
+      "ticks": null,
+      "first": null,
+      "branches": 64384,
+      "program_ticks": 2181674,
+      "native_stops": 0,
+      "native_stop_examples": [],
+      "cells": 5462,
+      "approach_peak": 256,
+      "approach_picks": 350,
+      "run": "nav-wall-guide-v1-on-fox-s13",
+      "seed": 13,
+      "wall_aware_guide": true,
+      "budget_seconds": 60.0,
+      "first_break_tick": null
+    },
+    {
+      "origin": "mario-mario-on-fox-nav-cal-01",
+      "goal": 6,
+      "solved": true,
+      "ticks": 708,
+      "first": {
+        "ticks": 708,
+        "seconds": 46.4,
+        "branches": 49024,
+        "rounds": 52
+      },
+      "branches": 49024,
+      "program_ticks": 1720822,
+      "native_stops": 0,
+      "native_stop_examples": [],
+      "cells": 4594,
+      "approach_peak": 256,
+      "approach_picks": 231,
+      "run": "nav-wall-guide-v1-on-mario-fox-s12",
+      "seed": 12,
+      "wall_aware_guide": true,
+      "budget_seconds": 60.0,
+      "first_break_tick": 708,
+      "fox_course_diagnostic": {
+        "target": [
+          60,
+          120
+        ],
+        "break_position": [
+          48.5754776,
+          107.03009
+        ],
+        "break_motion": 67,
+        "max_fighter_y": 116.025101,
+        "nearest_position": [
+          49.3249016,
+          114.490936
+        ],
+        "nearest_distance": 12.012806166994395
+      }
+    },
+    {
+      "origin": "mario-mario-on-fox-nav-cal-01",
+      "goal": 6,
+      "solved": false,
+      "ticks": null,
+      "first": null,
+      "branches": 62464,
+      "program_ticks": 2177660,
+      "native_stops": 3,
+      "native_stop_examples": [
+        {
+          "reason": "native: unsupported nonempty retiring item effects queue",
+          "route": "mario-mario-on-fox-nav-cal-01-t6-stop-00.json",
+          "program": "mario-mario-on-fox-nav-cal-01-t6-stop-00-program.json"
+        }
+      ],
+      "cells": 4598,
+      "approach_peak": 256,
+      "approach_picks": 302,
+      "run": "nav-wall-guide-v1-on-mario-fox-s13",
+      "seed": 13,
+      "wall_aware_guide": true,
+      "budget_seconds": 60.0,
+      "first_break_tick": null
+    },
+    {
+      "origin": "pichu-pichu-on-fox-nav-cal-01",
+      "goal": 6,
+      "solved": true,
+      "ticks": 659,
+      "first": {
+        "ticks": 659,
+        "seconds": 54.5,
+        "branches": 58624,
+        "rounds": 62
+      },
+      "branches": 58624,
+      "program_ticks": 2029125,
+      "native_stops": 0,
+      "native_stop_examples": [],
+      "cells": 5226,
+      "approach_peak": 256,
+      "approach_picks": 303,
+      "run": "nav-wall-guide-v1-on-pichu-fox-s12",
+      "seed": 12,
+      "wall_aware_guide": true,
+      "budget_seconds": 60.0,
+      "first_break_tick": 659,
+      "fox_course_diagnostic": {
+        "target": [
+          60,
+          120
+        ],
+        "break_position": [
+          72.5918579,
+          122.25238
+        ],
+        "break_motion": 67,
+        "max_fighter_y": 124.562393,
+        "nearest_position": [
+          64.5140991,
+          118.950096
+        ],
+        "nearest_distance": 4.63458618366697
+      }
+    },
+    {
+      "origin": "pichu-pichu-on-fox-nav-cal-01",
+      "goal": 6,
+      "solved": true,
+      "ticks": 548,
+      "first": {
+        "ticks": 548,
+        "seconds": 13.6,
+        "branches": 21184,
+        "rounds": 23
+      },
+      "branches": 21184,
+      "program_ticks": 737325,
+      "native_stops": 0,
+      "native_stop_examples": [],
+      "cells": 2938,
+      "approach_peak": 256,
+      "approach_picks": 104,
+      "run": "nav-wall-guide-v1-on-pichu-fox-s13",
+      "seed": 13,
+      "wall_aware_guide": true,
+      "budget_seconds": 60.0,
+      "first_break_tick": 548,
+      "fox_course_diagnostic": {
+        "target": [
+          60,
+          120
+        ],
+        "break_position": [
+          46.2009659,
+          -16.6098938
+        ],
+        "break_motion": 364,
+        "max_fighter_y": 71.2301178,
+        "nearest_position": [
+          56.600975,
+          71.1901169
+        ],
+        "nearest_distance": 48.92809069630952
+      }
+    },
+    {
+      "origin": "bowser-bowser-on-pichu-cal-01",
+      "goal": 6,
+      "solved": true,
+      "ticks": 190,
+      "first": {
+        "ticks": 190,
+        "seconds": 13.4,
+        "branches": 12544,
+        "rounds": 14
+      },
+      "branches": 12544,
+      "program_ticks": 403727,
+      "native_stops": 0,
+      "native_stop_examples": [],
+      "cells": 1499,
+      "approach_peak": 174,
+      "approach_picks": 52,
+      "run": "nav-wall-guide-v1-on-transfer-s12",
+      "seed": 12,
+      "wall_aware_guide": true,
+      "budget_seconds": 30.0,
+      "first_break_tick": 190
+    },
+    {
+      "origin": "pichu-pichu-on-luigi-cal-01",
+      "goal": 6,
+      "solved": true,
+      "ticks": 189,
+      "first": {
+        "ticks": 189,
+        "seconds": 2.7,
+        "branches": 2944,
+        "rounds": 4
+      },
+      "branches": 2944,
+      "program_ticks": 101189,
+      "native_stops": 0,
+      "native_stop_examples": [],
+      "cells": 556,
+      "approach_peak": 149,
+      "approach_picks": 10,
+      "run": "nav-wall-guide-v1-on-transfer-s12",
+      "seed": 12,
+      "wall_aware_guide": true,
+      "budget_seconds": 30.0,
+      "first_break_tick": 189
+    },
+    {
+      "origin": "fox-fox-on-pichu-cal-01",
+      "goal": 6,
+      "solved": true,
+      "ticks": 154,
+      "first": {
+        "ticks": 154,
+        "seconds": 8.7,
+        "branches": 3904,
+        "rounds": 5
+      },
+      "branches": 3904,
+      "program_ticks": 127108,
+      "native_stops": 0,
+      "native_stop_examples": [],
+      "cells": 482,
+      "approach_peak": 148,
+      "approach_picks": 10,
+      "run": "nav-wall-guide-v1-on-transfer-s12",
+      "seed": 12,
+      "wall_aware_guide": true,
+      "budget_seconds": 30.0,
+      "first_break_tick": 154
+    },
+    {
+      "origin": "bowser-bowser-on-pichu-cal-01",
+      "goal": 6,
+      "solved": true,
+      "ticks": 184,
+      "first": {
+        "ticks": 184,
+        "seconds": 10.7,
+        "branches": 8704,
+        "rounds": 10
+      },
+      "branches": 8704,
+      "program_ticks": 283336,
+      "native_stops": 0,
+      "native_stop_examples": [],
+      "cells": 1110,
+      "approach_peak": 175,
+      "approach_picks": 39,
+      "run": "nav-wall-guide-v1-on-transfer-s13",
+      "seed": 13,
+      "wall_aware_guide": true,
+      "budget_seconds": 30.0,
+      "first_break_tick": 184
+    },
+    {
+      "origin": "pichu-pichu-on-luigi-cal-01",
+      "goal": 6,
+      "solved": true,
+      "ticks": 178,
+      "first": {
+        "ticks": 178,
+        "seconds": 3.1,
+        "branches": 4864,
+        "rounds": 6
+      },
+      "branches": 4864,
+      "program_ticks": 147268,
+      "native_stops": 0,
+      "native_stop_examples": [],
+      "cells": 645,
+      "approach_peak": 168,
+      "approach_picks": 17,
+      "run": "nav-wall-guide-v1-on-transfer-s13",
+      "seed": 13,
+      "wall_aware_guide": true,
+      "budget_seconds": 30.0,
+      "first_break_tick": 178
+    },
+    {
+      "origin": "fox-fox-on-pichu-cal-01",
+      "goal": 6,
+      "solved": true,
+      "ticks": 165,
+      "first": {
+        "ticks": 165,
+        "seconds": 9.7,
+        "branches": 6784,
+        "rounds": 8
+      },
+      "branches": 6784,
+      "program_ticks": 201595,
+      "native_stops": 0,
+      "native_stop_examples": [],
+      "cells": 997,
+      "approach_peak": 193,
+      "approach_picks": 26,
+      "run": "nav-wall-guide-v1-on-transfer-s13",
+      "seed": 13,
+      "wall_aware_guide": true,
+      "budget_seconds": 30.0,
+      "first_break_tick": 165
+    }
+  ],
+  "capture_validation": [
+    {
+      "name": "pichu-on-fox-nav-cal-01",
+      "status": "matched_interval",
+      "matched_prefix": 240,
+      "first_failure": null,
+      "case_file": "research/target-test/local/phase5/pichu-on-fox-nav-cal-01-case/case.json",
+      "comparison": "build/route-validations/pichu-on-fox-nav-cal-01-01/comparison.json"
+    },
+    {
+      "name": "mario-on-fox-nav-cal-01",
+      "status": "matched_interval",
+      "matched_prefix": 240,
+      "first_failure": null,
+      "case_file": "research/target-test/local/phase5/mario-on-fox-nav-cal-01-case/case.json",
+      "comparison": "build/route-validations/mario-on-fox-nav-cal-01-01/comparison.json"
+    },
+    {
+      "name": "pichu-fox-wall-guide-entry-01",
+      "status": "matched_interval",
+      "matched_prefix": 659,
+      "first_failure": null,
+      "case_file": "research/target-test/local/phase5/pichu-fox-wall-guide-entry-01-case/case.json",
+      "comparison": "build/route-validations/pichu-fox-wall-guide-entry-01-01/comparison.json"
+    },
+    {
+      "name": "mario-fox-wall-guide-entry-01",
+      "status": "matched_interval",
+      "matched_prefix": 708,
+      "first_failure": null,
+      "case_file": "research/target-test/local/phase5/mario-fox-wall-guide-entry-01-case/case.json",
+      "comparison": "build/route-validations/mario-fox-wall-guide-entry-01-01/comparison.json"
+    }
+  ],
+  "native_replay": {
+    "passed": true,
+    "routes": [
+      {
+        "route": "research/target-test/local/search/puzzles/nav-wall-guide-v1-off-transfer-s12/bowser-bowser-on-pichu-cal-01-t6.json",
+        "ticks": 198,
+        "full_trace_equal": true,
+        "sha256": "0076599461f0797c7371f4cae9244215cc1b9a5081882789e30e5082bbd60764"
+      },
+      {
+        "route": "research/target-test/local/search/puzzles/nav-wall-guide-v1-off-transfer-s13/bowser-bowser-on-pichu-cal-01-t6.json",
+        "ticks": 238,
+        "full_trace_equal": true,
+        "sha256": "05d0f3380fb3f30cbfc453cbd9a1d00e26b8c5a0fe540e1f025bf655cfb7aca5"
+      },
+      {
+        "route": "research/target-test/local/search/puzzles/nav-wall-guide-v1-on-transfer-s12/bowser-bowser-on-pichu-cal-01-t6.json",
+        "ticks": 190,
+        "full_trace_equal": true,
+        "sha256": "7e8f7451f3d3e97ebc39467a9726fa561e59c26f99b61fa9baea3296829c3126"
+      },
+      {
+        "route": "research/target-test/local/search/puzzles/nav-wall-guide-v1-on-transfer-s13/bowser-bowser-on-pichu-cal-01-t6.json",
+        "ticks": 184,
+        "full_trace_equal": true,
+        "sha256": "7fbd6fe8b64bb8de492ef6547d5c7971a570130270b5a505109cb0ae6385f4a1"
+      },
+      {
+        "route": "research/target-test/local/search/puzzles/nav-wall-guide-v1-off-transfer-s12/pichu-pichu-on-luigi-cal-01-t6.json",
+        "ticks": 169,
+        "full_trace_equal": true,
+        "sha256": "123cc8d6daee400aee2e3a7909f6d134f9d767f916e031a11dcbd40a60ee446e"
+      },
+      {
+        "route": "research/target-test/local/search/puzzles/nav-wall-guide-v1-off-transfer-s13/pichu-pichu-on-luigi-cal-01-t6.json",
+        "ticks": 181,
+        "full_trace_equal": true,
+        "sha256": "d0ae8fced2d756ac408192a72430bfc304afd30661326a765b6807abe6145039"
+      },
+      {
+        "route": "research/target-test/local/search/puzzles/nav-wall-guide-v1-on-transfer-s12/pichu-pichu-on-luigi-cal-01-t6.json",
+        "ticks": 189,
+        "full_trace_equal": true,
+        "sha256": "b9132c7a1ccbde02b76af14f199c5a7498f670afe8f02faf170c7020d4e8d7c1"
+      },
+      {
+        "route": "research/target-test/local/search/puzzles/nav-wall-guide-v1-on-transfer-s13/pichu-pichu-on-luigi-cal-01-t6.json",
+        "ticks": 178,
+        "full_trace_equal": true,
+        "sha256": "46c42dafcfb98ecbcdaf59a199a7038e4f7d94419f8bd0f5e1fb4dc8bb1107b0"
+      },
+      {
+        "route": "research/target-test/local/search/puzzles/nav-wall-guide-v1-off-transfer-s12/fox-fox-on-pichu-cal-01-t6.json",
+        "ticks": 214,
+        "full_trace_equal": true,
+        "sha256": "5a0a6afe037b8249efad26d0628ea71bb6b7d1a311686ccfe7e403ec30576840"
+      },
+      {
+        "route": "research/target-test/local/search/puzzles/nav-wall-guide-v1-off-transfer-s13/fox-fox-on-pichu-cal-01-t6.json",
+        "ticks": 179,
+        "full_trace_equal": true,
+        "sha256": "b9e46371bf4a65b508d0f5969582b7c3cfe223b12aea662587da554ff46ea53a"
+      },
+      {
+        "route": "research/target-test/local/search/puzzles/nav-wall-guide-v1-on-transfer-s12/fox-fox-on-pichu-cal-01-t6.json",
+        "ticks": 154,
+        "full_trace_equal": true,
+        "sha256": "68b7747f2c016172f4bbab9c8beecd28b16096c38141f81244349d7888073015"
+      },
+      {
+        "route": "research/target-test/local/search/puzzles/nav-wall-guide-v1-on-transfer-s13/fox-fox-on-pichu-cal-01-t6.json",
+        "ticks": 165,
+        "full_trace_equal": true,
+        "sha256": "b7979db8044b8d49029b9bde7108ba1e6e5cc9c2766c7ce1eab732fe80fe2235"
+      },
+      {
+        "route": "research/target-test/local/search/puzzles/nav-wall-guide-v1-off-pichu-fox-s12/pichu-pichu-on-fox-nav-cal-01-t6.json",
+        "ticks": 632,
+        "full_trace_equal": true,
+        "sha256": "8135672bc24955d0ddd94ed679238c9070f1527303c589ec8d3a2bad7413de16"
+      },
+      {
+        "route": "research/target-test/local/search/puzzles/nav-wall-guide-v1-off-pichu-fox-s13/pichu-pichu-on-fox-nav-cal-01-t6.json",
+        "ticks": 382,
+        "full_trace_equal": true,
+        "sha256": "a7e381a067b568305208bfae6d4cb7c3eca61655403df6941de05f47df21ee3a"
+      },
+      {
+        "route": "research/target-test/local/search/puzzles/nav-wall-guide-v1-on-pichu-fox-s12/pichu-pichu-on-fox-nav-cal-01-t6.json",
+        "ticks": 659,
+        "full_trace_equal": true,
+        "sha256": "6fa878fa3c4a7097480e90973d0f685ee90c5a42bea73fd33c0eaa6db2ac014a"
+      },
+      {
+        "route": "research/target-test/local/search/puzzles/nav-wall-guide-v1-on-pichu-fox-s13/pichu-pichu-on-fox-nav-cal-01-t6.json",
+        "ticks": 548,
+        "full_trace_equal": true,
+        "sha256": "6e696f824d2795d4a4a7e8ef2a30d63c498c4d3354d1227c9aed5a634b085f04"
+      },
+      {
+        "route": "research/target-test/local/search/puzzles/nav-wall-guide-v1-off-mario-fox-s12/mario-mario-on-fox-nav-cal-01-t6.json",
+        "ticks": 590,
+        "full_trace_equal": true,
+        "sha256": "6f4c76606302a3a9dd76254dcce2a666f803f57a901e1359243178301886602f"
+      },
+      {
+        "route": "research/target-test/local/search/puzzles/nav-wall-guide-v1-off-mario-fox-s13/mario-mario-on-fox-nav-cal-01-t6.json",
+        "ticks": 638,
+        "full_trace_equal": true,
+        "sha256": "e53da92bc4957ebcfddb6a04818626461fa03bc91b0b53cb139cf5a4bf67ec88"
+      },
+      {
+        "route": "research/target-test/local/search/puzzles/nav-wall-guide-v1-on-mario-fox-s12/mario-mario-on-fox-nav-cal-01-t6.json",
+        "ticks": 708,
+        "full_trace_equal": true,
+        "sha256": "766a448eabc056d37be283b389b3a8d7d9582e4d554e350972dc74017350cab8"
+      }
+    ]
+  },
+  "tests": {
+    "build/nav-checkpoints-01/walls-search-test.json": {
+      "passed": true,
+      "rounds": 6,
+      "opening_masks": 1,
+      "cells": 409,
+      "branches": 316,
+      "best_frames": 654,
+      "native_stops": 0,
+      "movement_branches": 112,
+      "checkpoints": 810,
+      "checkpoint_offers": 219,
+      "approach_picks": 7,
+      "approach_peak": 64,
+      "wall_aware_approach_picks": 6,
+      "wall_aware_cells": 371
+    },
+    "build/nav-checkpoints-01/walls-puzzles-test.json": {
+      "passed": true,
+      "puzzle": "fox-fox11-18-after02-t5",
+      "reference_ticks": 22,
+      "solved_tick": 191,
+      "solved_ticks": 50,
+      "cells": 67,
+      "branches": 152,
+      "corrections": 18,
+      "native_stops": 0,
+      "checkpoint_solved_tick": null,
+      "checkpoint_offers": 235,
+      "approach_solved_tick": 223,
+      "approach_picks": 4,
+      "wall_aware_solved_tick": 206,
+      "wall_aware_approach_picks": 13
+    },
+    "build/nav-checkpoints-01-san/walls-search-test.json": {
+      "passed": true,
+      "rounds": 6,
+      "opening_masks": 1,
+      "cells": 409,
+      "branches": 316,
+      "best_frames": 654,
+      "native_stops": 0,
+      "movement_branches": 112,
+      "checkpoints": 810,
+      "checkpoint_offers": 219,
+      "approach_picks": 7,
+      "approach_peak": 64,
+      "wall_aware_approach_picks": 6,
+      "wall_aware_cells": 371
+    },
+    "build/nav-checkpoints-01-san/walls-puzzles-test.json": {
+      "passed": true,
+      "puzzle": "fox-fox11-18-after02-t5",
+      "reference_ticks": 22,
+      "solved_tick": 191,
+      "solved_ticks": 50,
+      "cells": 67,
+      "branches": 152,
+      "corrections": 18,
+      "native_stops": 0,
+      "checkpoint_solved_tick": null,
+      "checkpoint_offers": 235,
+      "approach_solved_tick": 223,
+      "approach_picks": 4,
+      "wall_aware_solved_tick": 206,
+      "wall_aware_approach_picks": 13
+    }
+  },
+  "limits": [
+    "Two seeds and one required first target per pairing; not full routes or reliability coverage.",
+    "Target acquisition is not alcove entry: three Pichu/Fox solutions use remote Thunder.",
+    "Native routes are predictions except the specific intervals explicitly matched against captures.",
+    "Search trials were sequential; background queued Dolphin capture overlapped portions of the campaign. Wall times are descriptive, not isolated throughput measurements.",
+    "Conservative raster and fixed target radius approximate navigation, not fighter or attack reach."
+  ],
+  "native_cleanup_fix": {
+    "regression": {
+      "passed": true,
+      "runs": {
+        "build/nav-mario-effects-01/scene-start-probe": {
+          "nav-wall-guide-v1-off-mario-fox-s12": {
+            "retirement_tick": 266,
+            "terminal_tick": 267,
+            "outcome": 4
+          },
+          "nav-wall-guide-v1-on-mario-fox-s13": {
+            "retirement_tick": 219,
+            "terminal_tick": 220,
+            "outcome": 4
+          },
+          "nav-wall-guide-v1-off-mario-fox-s13": {
+            "retirement_tick": 303,
+            "terminal_tick": 304,
+            "outcome": 4
+          },
+          "successful_route": {
+            "ticks": 708
+          }
+        },
+        "build/nav-mario-effects-01-san/scene-start-probe": {
+          "nav-wall-guide-v1-off-mario-fox-s12": {
+            "retirement_tick": 266,
+            "terminal_tick": 267,
+            "outcome": 4
+          },
+          "nav-wall-guide-v1-on-mario-fox-s13": {
+            "retirement_tick": 219,
+            "terminal_tick": 220,
+            "outcome": 4
+          },
+          "nav-wall-guide-v1-off-mario-fox-s13": {
+            "retirement_tick": 303,
+            "terminal_tick": 304,
+            "outcome": 4
+          },
+          "successful_route": {
+            "ticks": 708
+          }
+        }
+      },
+      "baseline_compared": true,
+      "cross_build_compared": true
+    },
+    "retained_report": "build/nav-mario-effects-01/retained-cases.json",
+    "retained_passed": true,
+    "executables": {
+      "build/nav-mario-effects-01/scene-start-probe": "12cc75f06aa351abbfb80a0a0f90715ad162560910664598b6dcc830556bdfab",
+      "build/nav-mario-effects-01-san/scene-start-probe": "2fcabe1c81c384d41113ea1a63e453cf1f1e05449615fd6fb2043ef7da04aa7d"
+    }
+  },
+  "captured_cases_check": {
+    "report": "build/nav-wall-guide-01/captured-cases.json",
+    "passed": true,
+    "cross_build_compared": true,
+    "prefixes": {
+      "pichu-pichu-on-fox-nav-cal-01": 240,
+      "mario-mario-on-fox-nav-cal-01": 240,
+      "pichu-pichu-fox-wall-guide-entry-01": 659,
+      "mario-mario-fox-wall-guide-entry-01": 708
+    }
+  },
+  "all_retained_cases_check": {
+    "report": "build/nav-wall-guide-01/all-retained-cases.json",
+    "passed": true,
+    "cross_build_compared": true,
+    "runs": 84
+  }
+}

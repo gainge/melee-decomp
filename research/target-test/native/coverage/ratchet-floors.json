@@ -1527,6 +1527,733 @@
           }
         }
       ]
+    },
+    {
+      "id": "fox-fox11-18-search-01",
+      "case_file": "research/target-test/local/phase5/fox11-18-search-01-case/case.json",
+      "setup": {
+        "selection": 2,
+        "fighter": 1,
+        "stage": 46,
+        "costume": 0,
+        "port": 0
+      },
+      "case_sha256": "bf48633d2e2d8d9373a95820c4092a2d8cfddc678f9340c1edcdf707cd9bf4e6",
+      "reference_sha256": "dd058aa271d97f86d60ab2bc0acb8482ac409b720de214bcd1437248a520a38d",
+      "endpoint": {
+        "kind": "terminal",
+        "tick": 633,
+        "outcome": 6
+      },
+      "floor": 633,
+      "stop": {
+        "category": "matched_terminal",
+        "tick": null,
+        "symbol": null,
+        "message": null,
+        "action": null
+      },
+      "measured_build": [
+        {
+          "sanitized": false,
+          "tree": {
+            "revision": "e9ed27088cbf94c39e985b4036c2f3c9287b5024",
+            "dirty": true,
+            "diff_sha256": "cce5fd393a33ecf40208ae43d5fc5e673f80301347b7025c607307962e0a83bb",
+            "untracked_sources": [
+              "research/target-test/native/search.py",
+              "research/target-test/native/test_search.py"
+            ]
+          }
+        },
+        {
+          "sanitized": true,
+          "tree": {
+            "revision": "e9ed27088cbf94c39e985b4036c2f3c9287b5024",
+            "dirty": true,
+            "diff_sha256": "cce5fd393a33ecf40208ae43d5fc5e673f80301347b7025c607307962e0a83bb",
+            "untracked_sources": [
+              "research/target-test/native/search.py",
+              "research/target-test/native/test_search.py"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "fox-fox11-18-search-02",
+      "case_file": "research/target-test/local/phase5/fox11-18-search-02-case/case.json",
+      "setup": {
+        "selection": 2,
+        "fighter": 1,
+        "stage": 46,
+        "costume": 0,
+        "port": 0
+      },
+      "case_sha256": "8c8e785dddccfa3bc7e648e795c42d155277d942a6ace41a817bb1dca2781bc8",
+      "reference_sha256": "ae8cd1cff81e94a1249f9c52f6653d5f94e105d25f1bd866eb4302e957fafbe3",
+      "endpoint": {
+        "kind": "terminal",
+        "tick": 572,
+        "outcome": 6
+      },
+      "floor": 572,
+      "stop": {
+        "category": "matched_terminal",
+        "tick": null,
+        "symbol": null,
+        "message": null,
+        "action": null
+      },
+      "measured_build": [
+        {
+          "sanitized": false,
+          "tree": {
+            "revision": "e9ed27088cbf94c39e985b4036c2f3c9287b5024",
+            "dirty": true,
+            "diff_sha256": "cce5fd393a33ecf40208ae43d5fc5e673f80301347b7025c607307962e0a83bb",
+            "untracked_sources": [
+              "research/target-test/native/search.py",
+              "research/target-test/native/test_search.py"
+            ]
+          }
+        },
+        {
+          "sanitized": true,
+          "tree": {
+            "revision": "e9ed27088cbf94c39e985b4036c2f3c9287b5024",
+            "dirty": true,
+            "diff_sha256": "cce5fd393a33ecf40208ae43d5fc5e673f80301347b7025c607307962e0a83bb",
+            "untracked_sources": [
+              "research/target-test/native/search.py",
+              "research/target-test/native/test_search.py"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "fox-fox11-18-hazard-01",
+      "case_file": "research/target-test/local/phase5/fox11-18-hazard-01-case/case.json",
+      "setup": {
+        "selection": 2,
+        "fighter": 1,
+        "stage": 46,
+        "costume": 0,
+        "port": 0
+      },
+      "case_sha256": "641a4b38afce13d09c3b318b6fd743f4e2d9589613d55e0a57f5073b06a349af",
+      "reference_sha256": "6aa936ee20bc742821e3a638dd7864a4a2cf92b696790d72f6c390873d07319d",
+      "endpoint": {
+        "kind": "terminal",
+        "tick": 604,
+        "outcome": 4
+      },
+      "floor": 604,
+      "stop": {
+        "category": "matched_terminal",
+        "tick": null,
+        "symbol": null,
+        "message": null,
+        "action": null
+      },
+      "measured_build": [
+        {
+          "sanitized": false,
+          "tree": {
+            "revision": "e9ed27088cbf94c39e985b4036c2f3c9287b5024",
+            "dirty": true,
+            "diff_sha256": "3678da2e101a0d6bf4f2a4b3dfbf080edd522da723f9652a5d9039c22ab866b6",
+            "untracked_sources": []
+          }
+        },
+        {
+          "sanitized": true,
+          "tree": {
+            "revision": "e9ed27088cbf94c39e985b4036c2f3c9287b5024",
+            "dirty": true,
+            "diff_sha256": "3678da2e101a0d6bf4f2a4b3dfbf080edd522da723f9652a5d9039c22ab866b6",
+            "untracked_sources": []
+          }
+        }
+      ]
+    },
+    {
+      "id": "fox-fox11-18-clean-01",
+      "case_file": "research/target-test/local/phase5/fox11-18-clean-01-case/case.json",
+      "setup": {
+        "selection": 2,
+        "fighter": 1,
+        "stage": 46,
+        "costume": 0,
+        "port": 0
+      },
+      "case_sha256": "1d9b28f3329f66b697586a6192b2997a91e63ae8775cbb2d566254fcadb6a150",
+      "reference_sha256": "204f2959228e16d6632f8dbb184491eb7411797a92e009a4cd78511527a165c6",
+      "endpoint": {
+        "kind": "terminal",
+        "tick": 577,
+        "outcome": 6
+      },
+      "floor": 577,
+      "stop": {
+        "category": "matched_terminal",
+        "tick": null,
+        "symbol": null,
+        "message": null,
+        "action": null
+      },
+      "measured_build": [
+        {
+          "sanitized": false,
+          "tree": {
+            "revision": "e9ed27088cbf94c39e985b4036c2f3c9287b5024",
+            "dirty": true,
+            "diff_sha256": "3678da2e101a0d6bf4f2a4b3dfbf080edd522da723f9652a5d9039c22ab866b6",
+            "untracked_sources": []
+          }
+        },
+        {
+          "sanitized": true,
+          "tree": {
+            "revision": "e9ed27088cbf94c39e985b4036c2f3c9287b5024",
+            "dirty": true,
+            "diff_sha256": "3678da2e101a0d6bf4f2a4b3dfbf080edd522da723f9652a5d9039c22ab866b6",
+            "untracked_sources": []
+          }
+        }
+      ]
+    },
+    {
+      "id": "fox-fox11-18-tech-01",
+      "case_file": "research/target-test/local/phase5/fox11-18-tech-01-case/case.json",
+      "setup": {
+        "selection": 2,
+        "fighter": 1,
+        "stage": 46,
+        "costume": 0,
+        "port": 0
+      },
+      "case_sha256": "72cf9e07164252db052592c76ca533e200e59124554381098da1de0e2538b9a3",
+      "reference_sha256": "2552c56908fc8846870b5e819bd7b5e96c9e6e492fc5712b4ec82d3e7f12e2b5",
+      "endpoint": {
+        "kind": "terminal",
+        "tick": 564,
+        "outcome": 6
+      },
+      "floor": 564,
+      "stop": {
+        "category": "matched_terminal",
+        "tick": null,
+        "symbol": null,
+        "message": null,
+        "action": null
+      },
+      "measured_build": [
+        {
+          "sanitized": false,
+          "tree": {
+            "revision": "e9ed27088cbf94c39e985b4036c2f3c9287b5024",
+            "dirty": true,
+            "diff_sha256": "c0b4a59c5b9a35a97d5e2d8efa44a0faed3cf57985913f4972b159f73ab9db22",
+            "untracked_sources": [
+              "research/target-test/native/portfolio.py",
+              "research/target-test/native/techniques.py",
+              "research/target-test/native/test_techniques.py"
+            ]
+          }
+        },
+        {
+          "sanitized": true,
+          "tree": {
+            "revision": "e9ed27088cbf94c39e985b4036c2f3c9287b5024",
+            "dirty": true,
+            "diff_sha256": "c0b4a59c5b9a35a97d5e2d8efa44a0faed3cf57985913f4972b159f73ab9db22",
+            "untracked_sources": [
+              "research/target-test/native/portfolio.py",
+              "research/target-test/native/techniques.py",
+              "research/target-test/native/test_techniques.py"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "fox-fox-scratch-01",
+      "case_file": "research/target-test/local/phase5/fox-scratch-01-case/case.json",
+      "setup": {
+        "selection": 2,
+        "fighter": 1,
+        "stage": 46,
+        "costume": 0,
+        "port": 0
+      },
+      "case_sha256": "e7fd154594ad82923e7d5fa62c47c235732a31b05818662d38c8f2995fa212f1",
+      "reference_sha256": "b62b510fd9f2e61f982ae57374dd5d14c395179247f3229d565a04b5527485c5",
+      "endpoint": {
+        "kind": "terminal",
+        "tick": 870,
+        "outcome": 6
+      },
+      "floor": 870,
+      "stop": {
+        "category": "matched_terminal",
+        "tick": null,
+        "symbol": null,
+        "message": null,
+        "action": null
+      },
+      "measured_build": [
+        {
+          "sanitized": false,
+          "tree": {
+            "revision": "e9ed27088cbf94c39e985b4036c2f3c9287b5024",
+            "dirty": true,
+            "diff_sha256": "dcb77af56169c91b7cb9e2a5ae4aa2a2598dca539263d4c25c8f0718bb9ecc7f",
+            "untracked_sources": [
+              "research/target-test/native/geometry.py",
+              "research/target-test/native/portfolio.py",
+              "research/target-test/native/techniques.py",
+              "research/target-test/native/test_techniques.py"
+            ]
+          }
+        },
+        {
+          "sanitized": true,
+          "tree": {
+            "revision": "e9ed27088cbf94c39e985b4036c2f3c9287b5024",
+            "dirty": true,
+            "diff_sha256": "dcb77af56169c91b7cb9e2a5ae4aa2a2598dca539263d4c25c8f0718bb9ecc7f",
+            "untracked_sources": [
+              "research/target-test/native/geometry.py",
+              "research/target-test/native/portfolio.py",
+              "research/target-test/native/techniques.py",
+              "research/target-test/native/test_techniques.py"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "fox-fox-nav-alcove-01",
+      "case_file": "research/target-test/local/phase5/fox-nav-alcove-01-case/case.json",
+      "setup": {
+        "selection": 2,
+        "fighter": 1,
+        "stage": 46,
+        "costume": 0,
+        "port": 0
+      },
+      "case_sha256": "02ff15f6492f6f7c7f8d76a655c38571e8368506c42bc0482723cedf8967aaa7",
+      "reference_sha256": "31283469bb0b0618d817b39dc0f6852999c7c5c76270d2597798cd1395f6bb85",
+      "endpoint": {
+        "kind": "bounded",
+        "tick": 616,
+        "outcome": null
+      },
+      "floor": 616,
+      "stop": {
+        "category": "matched_interval",
+        "tick": null,
+        "symbol": null,
+        "message": null,
+        "action": null
+      },
+      "measured_build": [
+        {
+          "sanitized": false,
+          "tree": {
+            "revision": "e9ed27088cbf94c39e985b4036c2f3c9287b5024",
+            "dirty": true,
+            "diff_sha256": "ef5a29f7b7179997dfc54a112317dcb1f4c7c8ef5d706f24d1a0076c92318632",
+            "untracked_sources": [
+              "research/target-test/native/geometry.py",
+              "research/target-test/native/heatmap.py",
+              "research/target-test/native/navigation.py",
+              "research/target-test/native/portfolio.py",
+              "research/target-test/native/puzzles.py",
+              "research/target-test/native/puzzles/fox.json",
+              "research/target-test/native/techniques.py",
+              "research/target-test/native/test_puzzles.py",
+              "research/target-test/native/test_techniques.py"
+            ]
+          }
+        },
+        {
+          "sanitized": true,
+          "tree": {
+            "revision": "e9ed27088cbf94c39e985b4036c2f3c9287b5024",
+            "dirty": true,
+            "diff_sha256": "24134053d7e036c1ca8e8c51f09b1e61bd07646e08bbe4b12caacc24e5c5e714",
+            "untracked_sources": [
+              "research/target-test/native/geometry.py",
+              "research/target-test/native/heatmap.py",
+              "research/target-test/native/navigation.py",
+              "research/target-test/native/portfolio.py",
+              "research/target-test/native/puzzles.py",
+              "research/target-test/native/puzzles/fox.json",
+              "research/target-test/native/techniques.py",
+              "research/target-test/native/test_navigation.py",
+              "research/target-test/native/test_puzzles.py",
+              "research/target-test/native/test_techniques.py"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "pichu-pichu-on-fox-nav-cal-01",
+      "case_file": "research/target-test/local/phase5/pichu-on-fox-nav-cal-01-case/case.json",
+      "setup": {
+        "selection": 24,
+        "fighter": 23,
+        "stage": 46,
+        "costume": 0,
+        "port": 0
+      },
+      "case_sha256": "cf70bb7bc58b4b1b69daab6d9cdd4cb5917dd3b356b3e2300df8f1223888dc78",
+      "reference_sha256": "28a9e62c17b72aabd6a12a261fa09e8290b9c740a84ea9cc750e2081459b0679",
+      "endpoint": {
+        "kind": "bounded",
+        "tick": 240,
+        "outcome": null
+      },
+      "floor": 240,
+      "stop": {
+        "category": "matched_interval",
+        "tick": null,
+        "symbol": null,
+        "message": null,
+        "action": null
+      },
+      "measured_build": [
+        {
+          "sanitized": false,
+          "tree": {
+            "revision": "e9ed27088cbf94c39e985b4036c2f3c9287b5024",
+            "dirty": true,
+            "diff_sha256": "725689169eeecede8627fe6ad48d4fde41ec487ce38b91f23c892437c9997564",
+            "untracked_sources": [
+              "research/target-test/native/geometry.py",
+              "research/target-test/native/heatmap.py",
+              "research/target-test/native/navigation.py",
+              "research/target-test/native/portfolio.py",
+              "research/target-test/native/puzzles.py",
+              "research/target-test/native/puzzles/fox.json",
+              "research/target-test/native/techniques.py",
+              "research/target-test/native/test_geometry.py",
+              "research/target-test/native/test_navigation.py",
+              "research/target-test/native/test_puzzles.py",
+              "research/target-test/native/test_techniques.py"
+            ]
+          }
+        },
+        {
+          "sanitized": true,
+          "tree": {
+            "revision": "e9ed27088cbf94c39e985b4036c2f3c9287b5024",
+            "dirty": true,
+            "diff_sha256": "725689169eeecede8627fe6ad48d4fde41ec487ce38b91f23c892437c9997564",
+            "untracked_sources": [
+              "research/target-test/native/geometry.py",
+              "research/target-test/native/heatmap.py",
+              "research/target-test/native/navigation.py",
+              "research/target-test/native/portfolio.py",
+              "research/target-test/native/puzzles.py",
+              "research/target-test/native/puzzles/fox.json",
+              "research/target-test/native/techniques.py",
+              "research/target-test/native/test_geometry.py",
+              "research/target-test/native/test_navigation.py",
+              "research/target-test/native/test_puzzles.py",
+              "research/target-test/native/test_techniques.py"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "mario-mario-on-fox-nav-cal-01",
+      "case_file": "research/target-test/local/phase5/mario-on-fox-nav-cal-01-case/case.json",
+      "setup": {
+        "selection": 8,
+        "fighter": 0,
+        "stage": 46,
+        "costume": 0,
+        "port": 0
+      },
+      "case_sha256": "20c61f2a734d7459f826d748099e811ab649a12a44ba6583c1d461d5e3cb1fbb",
+      "reference_sha256": "a5fc9cbd2525959e1b58449a9d0faa79db44b2e07688317890892e50db348d2e",
+      "endpoint": {
+        "kind": "bounded",
+        "tick": 240,
+        "outcome": null
+      },
+      "floor": 240,
+      "stop": {
+        "category": "matched_interval",
+        "tick": null,
+        "symbol": null,
+        "message": null,
+        "action": null
+      },
+      "measured_build": [
+        {
+          "sanitized": false,
+          "tree": {
+            "revision": "e9ed27088cbf94c39e985b4036c2f3c9287b5024",
+            "dirty": true,
+            "diff_sha256": "725689169eeecede8627fe6ad48d4fde41ec487ce38b91f23c892437c9997564",
+            "untracked_sources": [
+              "research/target-test/native/geometry.py",
+              "research/target-test/native/heatmap.py",
+              "research/target-test/native/navigation.py",
+              "research/target-test/native/portfolio.py",
+              "research/target-test/native/puzzles.py",
+              "research/target-test/native/puzzles/fox.json",
+              "research/target-test/native/techniques.py",
+              "research/target-test/native/test_geometry.py",
+              "research/target-test/native/test_navigation.py",
+              "research/target-test/native/test_puzzles.py",
+              "research/target-test/native/test_techniques.py"
+            ]
+          }
+        },
+        {
+          "sanitized": true,
+          "tree": {
+            "revision": "e9ed27088cbf94c39e985b4036c2f3c9287b5024",
+            "dirty": true,
+            "diff_sha256": "725689169eeecede8627fe6ad48d4fde41ec487ce38b91f23c892437c9997564",
+            "untracked_sources": [
+              "research/target-test/native/geometry.py",
+              "research/target-test/native/heatmap.py",
+              "research/target-test/native/navigation.py",
+              "research/target-test/native/portfolio.py",
+              "research/target-test/native/puzzles.py",
+              "research/target-test/native/puzzles/fox.json",
+              "research/target-test/native/techniques.py",
+              "research/target-test/native/test_geometry.py",
+              "research/target-test/native/test_navigation.py",
+              "research/target-test/native/test_puzzles.py",
+              "research/target-test/native/test_techniques.py"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "pichu-pichu-fox-wall-guide-entry-01",
+      "case_file": "research/target-test/local/phase5/pichu-fox-wall-guide-entry-01-case/case.json",
+      "setup": {
+        "selection": 24,
+        "fighter": 23,
+        "stage": 46,
+        "costume": 0,
+        "port": 0
+      },
+      "case_sha256": "2dd444a428c5fd9f9699efb8e3a990dc73f1df7aa54631f42d1196a0d0c5f2d1",
+      "reference_sha256": "5338f18310c8e4cf1c485f6d4f568dc4adf5f45d0da7f53066ce1389bdbb7a58",
+      "endpoint": {
+        "kind": "bounded",
+        "tick": 659,
+        "outcome": null
+      },
+      "floor": 659,
+      "stop": {
+        "category": "matched_interval",
+        "tick": null,
+        "symbol": null,
+        "message": null,
+        "action": null
+      },
+      "measured_build": [
+        {
+          "sanitized": false,
+          "tree": {
+            "revision": "e9ed27088cbf94c39e985b4036c2f3c9287b5024",
+            "dirty": true,
+            "diff_sha256": "725689169eeecede8627fe6ad48d4fde41ec487ce38b91f23c892437c9997564",
+            "untracked_sources": [
+              "research/target-test/native/geometry.py",
+              "research/target-test/native/heatmap.py",
+              "research/target-test/native/navigation.py",
+              "research/target-test/native/portfolio.py",
+              "research/target-test/native/puzzles.py",
+              "research/target-test/native/puzzles/fox.json",
+              "research/target-test/native/techniques.py",
+              "research/target-test/native/test_geometry.py",
+              "research/target-test/native/test_navigation.py",
+              "research/target-test/native/test_puzzles.py",
+              "research/target-test/native/test_techniques.py"
+            ]
+          }
+        },
+        {
+          "sanitized": true,
+          "tree": {
+            "revision": "e9ed27088cbf94c39e985b4036c2f3c9287b5024",
+            "dirty": true,
+            "diff_sha256": "725689169eeecede8627fe6ad48d4fde41ec487ce38b91f23c892437c9997564",
+            "untracked_sources": [
+              "research/target-test/native/geometry.py",
+              "research/target-test/native/heatmap.py",
+              "research/target-test/native/navigation.py",
+              "research/target-test/native/portfolio.py",
+              "research/target-test/native/puzzles.py",
+              "research/target-test/native/puzzles/fox.json",
+              "research/target-test/native/techniques.py",
+              "research/target-test/native/test_geometry.py",
+              "research/target-test/native/test_navigation.py",
+              "research/target-test/native/test_puzzles.py",
+              "research/target-test/native/test_techniques.py"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "mario-mario-fox-wall-guide-entry-01",
+      "case_file": "research/target-test/local/phase5/mario-fox-wall-guide-entry-01-case/case.json",
+      "setup": {
+        "selection": 8,
+        "fighter": 0,
+        "stage": 46,
+        "costume": 0,
+        "port": 0
+      },
+      "case_sha256": "0c6e5e723afa123d1ac66f4ccef0e761759103e328dedbb76474ebec9fd910be",
+      "reference_sha256": "23553597342164e0b735e689ca4041859d1a95082e6310a3332116062956e394",
+      "endpoint": {
+        "kind": "bounded",
+        "tick": 708,
+        "outcome": null
+      },
+      "floor": 708,
+      "stop": {
+        "category": "matched_interval",
+        "tick": null,
+        "symbol": null,
+        "message": null,
+        "action": null
+      },
+      "measured_build": [
+        {
+          "sanitized": false,
+          "tree": {
+            "revision": "e9ed27088cbf94c39e985b4036c2f3c9287b5024",
+            "dirty": true,
+            "diff_sha256": "725689169eeecede8627fe6ad48d4fde41ec487ce38b91f23c892437c9997564",
+            "untracked_sources": [
+              "research/target-test/native/geometry.py",
+              "research/target-test/native/heatmap.py",
+              "research/target-test/native/navigation.py",
+              "research/target-test/native/portfolio.py",
+              "research/target-test/native/puzzles.py",
+              "research/target-test/native/puzzles/fox.json",
+              "research/target-test/native/techniques.py",
+              "research/target-test/native/test_geometry.py",
+              "research/target-test/native/test_navigation.py",
+              "research/target-test/native/test_puzzles.py",
+              "research/target-test/native/test_techniques.py"
+            ]
+          }
+        },
+        {
+          "sanitized": true,
+          "tree": {
+            "revision": "e9ed27088cbf94c39e985b4036c2f3c9287b5024",
+            "dirty": true,
+            "diff_sha256": "725689169eeecede8627fe6ad48d4fde41ec487ce38b91f23c892437c9997564",
+            "untracked_sources": [
+              "research/target-test/native/geometry.py",
+              "research/target-test/native/heatmap.py",
+              "research/target-test/native/navigation.py",
+              "research/target-test/native/portfolio.py",
+              "research/target-test/native/puzzles.py",
+              "research/target-test/native/puzzles/fox.json",
+              "research/target-test/native/techniques.py",
+              "research/target-test/native/test_geometry.py",
+              "research/target-test/native/test_navigation.py",
+              "research/target-test/native/test_puzzles.py",
+              "research/target-test/native/test_techniques.py"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "fox-fox-launch-pool-alcove-01",
+      "case_file": "research/target-test/local/phase5/fox-launch-pool-alcove-01-case/case.json",
+      "setup": {
+        "selection": 2,
+        "fighter": 1,
+        "stage": 46,
+        "costume": 0,
+        "port": 0
+      },
+      "case_sha256": "b6097569173cd73529afbf6fae92ff0eedab2d536ac6583d4078b5a1ca01ef63",
+      "reference_sha256": "02bb4e8a5bb19c54a84dcd94db2e80ad63c155af3f78c9ab91c3674efbce546f",
+      "endpoint": {
+        "kind": "bounded",
+        "tick": 523,
+        "outcome": null
+      },
+      "floor": 523,
+      "stop": {
+        "category": "matched_interval",
+        "tick": null,
+        "symbol": null,
+        "message": null,
+        "action": null
+      },
+      "measured_build": [
+        {
+          "sanitized": false,
+          "tree": {
+            "revision": "e9ed27088cbf94c39e985b4036c2f3c9287b5024",
+            "dirty": true,
+            "diff_sha256": "7fb96a438320584e9f36b2928e9b8494ed24063a344d0d5fc6131b05fc4bd6c8",
+            "untracked_sources": [
+              "research/target-test/native/geometry.py",
+              "research/target-test/native/heatmap.py",
+              "research/target-test/native/item-effects-regression.json",
+              "research/target-test/native/navigation.py",
+              "research/target-test/native/portfolio.py",
+              "research/target-test/native/puzzles.py",
+              "research/target-test/native/puzzles/fox.json",
+              "research/target-test/native/techniques.py",
+              "research/target-test/native/test_geometry.py",
+              "research/target-test/native/test_item_effects.py",
+              "research/target-test/native/test_navigation.py",
+              "research/target-test/native/test_puzzles.py",
+              "research/target-test/native/test_techniques.py"
+            ]
+          }
+        },
+        {
+          "sanitized": true,
+          "tree": {
+            "revision": "e9ed27088cbf94c39e985b4036c2f3c9287b5024",
+            "dirty": true,
+            "diff_sha256": "7fb96a438320584e9f36b2928e9b8494ed24063a344d0d5fc6131b05fc4bd6c8",
+            "untracked_sources": [
+              "research/target-test/native/geometry.py",
+              "research/target-test/native/heatmap.py",
+              "research/target-test/native/item-effects-regression.json",
+              "research/target-test/native/navigation.py",
+              "research/target-test/native/portfolio.py",
+              "research/target-test/native/puzzles.py",
+              "research/target-test/native/puzzles/fox.json",
+              "research/target-test/native/techniques.py",
+              "research/target-test/native/test_geometry.py",
+              "research/target-test/native/test_item_effects.py",
+              "research/target-test/native/test_navigation.py",
+              "research/target-test/native/test_puzzles.py",
+              "research/target-test/native/test_techniques.py"
+            ]
+          }
+        }
+      ]
     }
   ]
 }

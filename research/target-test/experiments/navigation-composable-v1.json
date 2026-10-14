@@ -1,0 +1,8376 @@
+{
+  "schema": "btt.navigation-composable-experiment.v1",
+  "identity": {
+    "sources": {
+      "research/target-test/native/search.py": "b643ae2e484ea94dfe903e8961eaa68451bc32e6fd4eb1fda63170cd4ccb5cf1",
+      "research/target-test/native/route.py": "5d4ba7f01bc25cf0842729b2ce53e4ea84f09bcc888788e99e1597c4733f00b0",
+      "research/target-test/native/techniques.py": "6c8fb9b1c59c543cb6cd57e913cb0136ba0fe58a42286bef092a5b599ce5ebda",
+      "research/target-test/native/geometry.py": "d327685b911538cac3b16dc16477327734b90809409a8b32ae888baa406e36e5",
+      "research/target-test/native/puzzles.py": "3c8e84b105dafe361687addb00856e4ca8b06fc2058479d330d104307fc6a849",
+      "research/target-test/native/route_server.c": "359e02468ec9f8a6f484ffd768145e3f1a5b074a9ada1d0e9d11280eff8f6997",
+      "research/target-test/native/navigation.py": "9bd65e8d0b43499c7374f1513955c2895ab1e7db7f8d5188591123695619664b"
+    },
+    "executable": "build/nav-mario-effects-01/scene-start-probe",
+    "executable_sha256": "12cc75f06aa351abbfb80a0a0f90715ad162560910664598b6dcc830556bdfab"
+  },
+  "budget": {
+    "program_ticks": 2000000,
+    "round_boundary_overshoot": true,
+    "seconds_safety_cap": 120
+  },
+  "notes": [
+    "Native-only experiment; no new Dolphin captures.",
+    "All scratch puzzles have empty prefixes; recorded-launch diagnostics are separate.",
+    "Initial composable Fox seed 12 overlaps test_search; do not interpret timing ratios as isolated throughput.",
+    "Physical entry/landing coordinates are trace diagnostics, not search inputs."
+  ],
+  "summary": {
+    "fox-fox-on-fox-cal-01:scratch:legacy": {
+      "trials": 3,
+      "solved": 0,
+      "native_stops": 0
+    },
+    "mario-mario-on-fox-nav-cal-01:scratch:legacy": {
+      "trials": 3,
+      "solved": 1,
+      "native_stops": 0
+    },
+    "bowser-bowser-on-pichu-cal-01:scratch:legacy": {
+      "trials": 2,
+      "solved": 2,
+      "native_stops": 0
+    },
+    "fox-fox-on-pichu-cal-01:scratch:legacy": {
+      "trials": 2,
+      "solved": 2,
+      "native_stops": 0
+    },
+    "fox-fox11-18:recorded-launch:legacy": {
+      "trials": 2,
+      "solved": 2,
+      "native_stops": 0
+    },
+    "fox-fox-on-fox-cal-01:scratch:composable": {
+      "trials": 3,
+      "solved": 0,
+      "native_stops": 0
+    },
+    "mario-mario-on-fox-nav-cal-01:scratch:composable": {
+      "trials": 3,
+      "solved": 0,
+      "native_stops": 0
+    },
+    "bowser-bowser-on-pichu-cal-01:scratch:composable": {
+      "trials": 2,
+      "solved": 2,
+      "native_stops": 0
+    },
+    "fox-fox-on-pichu-cal-01:scratch:composable": {
+      "trials": 2,
+      "solved": 2,
+      "native_stops": 0
+    },
+    "fox-fox11-18:recorded-launch:composable": {
+      "trials": 2,
+      "solved": 2,
+      "native_stops": 0
+    }
+  },
+  "trials": [
+    {
+      "puzzle": "fox-fox-on-fox-cal-01-t6",
+      "kind": "scratch",
+      "origin": "fox-fox-on-fox-cal-01",
+      "goal": 6,
+      "initial_state": {
+        "position": [
+          -100,
+          -75
+        ],
+        "velocity": [
+          0,
+          0
+        ],
+        "motion_id": 29,
+        "jumps_used": 1,
+        "ground_or_air": 1
+      },
+      "prefix_ticks": 0,
+      "reference_ticks": null,
+      "solved": false,
+      "first": null,
+      "ticks": null,
+      "seconds": 52.8,
+      "rounds": 63,
+      "branches": 59584,
+      "cells": 5016,
+      "levels": {
+        "0": 0
+      },
+      "native_stops": 0,
+      "corrections": 0,
+      "native_stop_examples": [],
+      "movement_branches": 29792,
+      "program_ticks": 2014672,
+      "checkpoints": 124423,
+      "checkpoint_offers": 0,
+      "approach_cells": 256,
+      "approach_offers": 2831,
+      "approach_picks": 327,
+      "approach_peak": 256,
+      "motion_entries": {
+        "42": 10698,
+        "14": 6972,
+        "15": 7821,
+        "18": 6388,
+        "16": 6027,
+        "39": 602,
+        "40": 466,
+        "20": 885,
+        "41": 78,
+        "24": 4425,
+        "43": 4722,
+        "25": 3385,
+        "249": 398,
+        "17": 2085,
+        "29": 4583,
+        "360": 18,
+        "361": 16,
+        "363": 47,
+        "364": 5,
+        "68": 96,
+        "64": 33,
+        "245": 71,
+        "246": 5,
+        "26": 767,
+        "182": 1516,
+        "235": 130,
+        "347": 152,
+        "28": 1382,
+        "180": 542,
+        "27": 3911,
+        "348": 242,
+        "351": 1202,
+        "352": 1383,
+        "236": 7026,
+        "350": 568,
+        "234": 342,
+        "203": 3267,
+        "21": 149,
+        "349": 116,
+        "60": 71,
+        "233": 397,
+        "53": 19,
+        "32": 3331,
+        "354": 246,
+        "353": 20,
+        "69": 81,
+        "57": 4,
+        "66": 440,
+        "67": 452,
+        "50": 16,
+        "71": 420,
+        "365": 240,
+        "366": 838,
+        "55": 6,
+        "344": 39,
+        "345": 28,
+        "346": 16,
+        "369": 484,
+        "0": 4217,
+        "250": 105,
+        "368": 586,
+        "356": 234,
+        "74": 311,
+        "65": 29,
+        "1": 313,
+        "73": 207,
+        "63": 24,
+        "72": 40,
+        "44": 12,
+        "70": 5,
+        "35": 4210,
+        "355": 10,
+        "51": 9,
+        "178": 1,
+        "45": 5,
+        "19": 3,
+        "56": 1,
+        "359": 11,
+        "358": 148,
+        "357": 7,
+        "88": 401,
+        "183": 101,
+        "247": 209,
+        "199": 4,
+        "200": 3,
+        "202": 9,
+        "90": 114,
+        "248": 17,
+        "196": 7,
+        "191": 8,
+        "341": 3,
+        "342": 2,
+        "251": 1,
+        "343": 58,
+        "197": 19,
+        "204": 2,
+        "201": 1,
+        "184": 6,
+        "186": 1
+      },
+      "executed_moves": {
+        "ground_jump": 4152,
+        "double_jump": 5293,
+        "wall_jump": 3267,
+        "air_dodge": 7026
+      },
+      "program_stops": {
+        "complete": 31857,
+        "budget": 6148,
+        "timeout": 16951,
+        "terminal": 4628
+      },
+      "program_steps": {
+        "near-floor": 2565,
+        "none": 157503,
+        "falling": 2617,
+        "actionable": 18478,
+        "wall": 8036,
+        "grounded": 2036,
+        "airborne": 16763
+      },
+      "run": "nav-composable-v1-off-all-s13",
+      "seed": 13,
+      "composable": false,
+      "budget_program_ticks": 2000000,
+      "budget_seconds": 120.0,
+      "closest_retained_approaches": [
+        {
+          "x": 54.4057083,
+          "y": 81.484108,
+          "tick": 522,
+          "velocity": [
+            0.829999983,
+            0.0460000187
+          ],
+          "jumps": 2,
+          "air": 1,
+          "wall": 0,
+          "chosen": 2,
+          "distance": 42.97570890891335
+        },
+        {
+          "x": 54.8009567,
+          "y": 81.3001099,
+          "tick": 523,
+          "velocity": [
+            0.829999983,
+            -0.183999985
+          ],
+          "jumps": 2,
+          "air": 1,
+          "wall": 0,
+          "chosen": 0,
+          "distance": 43.068537354260684
+        },
+        {
+          "x": 51.2562065,
+          "y": 81.484108,
+          "tick": 522,
+          "velocity": [
+            0.0152499229,
+            0.0460000187
+          ],
+          "jumps": 2,
+          "air": 1,
+          "wall": 0,
+          "chosen": 0,
+          "distance": 44.02625101647657
+        },
+        {
+          "x": 58.719532,
+          "y": 77.9881058,
+          "tick": 427,
+          "velocity": [
+            0.829999983,
+            -0.874000013
+          ],
+          "jumps": 2,
+          "air": 1,
+          "wall": 0,
+          "chosen": 0,
+          "distance": 48.28103489286864
+        }
+      ],
+      "launch_neighborhood_audit": {
+        "main_cells": [
+          {
+            "x": 2.91528416,
+            "y": 10.0001011,
+            "tick": 312,
+            "mask": 0,
+            "chosen": 0,
+            "found": 0,
+            "air": 0,
+            "category": "free"
+          },
+          {
+            "x": 3.34605241,
+            "y": 10.0001001,
+            "tick": 362,
+            "mask": 0,
+            "chosen": 0,
+            "found": 0,
+            "air": 0,
+            "category": "free"
+          },
+          {
+            "x": -14.2572231,
+            "y": 10.0001001,
+            "tick": 363,
+            "mask": 0,
+            "chosen": 0,
+            "found": 0,
+            "air": 0,
+            "category": "free"
+          },
+          {
+            "x": -7.69321918,
+            "y": 10.0001001,
+            "tick": 355,
+            "mask": 0,
+            "chosen": 0,
+            "found": 0,
+            "air": 0,
+            "category": "free"
+          },
+          {
+            "x": -1.77467847,
+            "y": 10.0001001,
+            "tick": 332,
+            "mask": 0,
+            "chosen": 0,
+            "found": 0,
+            "air": 0,
+            "category": "free"
+          },
+          {
+            "x": -14.3753567,
+            "y": 10.0001001,
+            "tick": 352,
+            "mask": 0,
+            "chosen": 0,
+            "found": 0,
+            "air": 0,
+            "category": "free"
+          }
+        ],
+        "approach_cells": [
+          {
+            "x": 9.9814539,
+            "y": 10.0001001,
+            "tick": 481,
+            "velocity": [
+              -0.295000017,
+              0
+            ],
+            "jumps": 0,
+            "air": 0,
+            "wall": 0,
+            "chosen": 1,
+            "distance": 163.11803136690781
+          },
+          {
+            "x": 9.9988327,
+            "y": 10.0001001,
+            "tick": 444,
+            "velocity": [
+              0.9187392,
+              0
+            ],
+            "jumps": 0,
+            "air": 0,
+            "wall": 0,
+            "chosen": 0,
+            "distance": 163.11133592038664
+          },
+          {
+            "x": 9.7366457,
+            "y": 10.0001001,
+            "tick": 498,
+            "velocity": [
+              -0.300000012,
+              0
+            ],
+            "jumps": 0,
+            "air": 0,
+            "wall": 0,
+            "chosen": 0,
+            "distance": 163.21443326870912
+          }
+        ],
+        "main_picks": 0,
+        "approach_picks": 1
+      }
+    },
+    {
+      "puzzle": "mario-mario-on-fox-nav-cal-01-t6",
+      "kind": "scratch",
+      "origin": "mario-mario-on-fox-nav-cal-01",
+      "goal": 6,
+      "initial_state": {
+        "position": [
+          -100,
+          -75
+        ],
+        "velocity": [
+          0,
+          0
+        ],
+        "motion_id": 29,
+        "jumps_used": 1,
+        "ground_or_air": 1
+      },
+      "prefix_ticks": 0,
+      "reference_ticks": null,
+      "solved": false,
+      "first": null,
+      "ticks": null,
+      "seconds": 50.8,
+      "rounds": 61,
+      "branches": 57664,
+      "cells": 4064,
+      "levels": {
+        "0": 0
+      },
+      "native_stops": 0,
+      "corrections": 0,
+      "native_stop_examples": [],
+      "movement_branches": 28832,
+      "program_ticks": 2003091,
+      "checkpoints": 109631,
+      "checkpoint_offers": 0,
+      "approach_cells": 256,
+      "approach_offers": 3453,
+      "approach_picks": 283,
+      "approach_peak": 256,
+      "motion_entries": {
+        "42": 9080,
+        "14": 6928,
+        "18": 3776,
+        "15": 4560,
+        "16": 3791,
+        "20": 582,
+        "39": 497,
+        "40": 320,
+        "24": 3174,
+        "25": 2533,
+        "17": 1531,
+        "347": 16,
+        "27": 3203,
+        "236": 5817,
+        "26": 406,
+        "29": 4059,
+        "203": 2876,
+        "346": 447,
+        "350": 225,
+        "32": 1383,
+        "67": 303,
+        "68": 69,
+        "66": 323,
+        "69": 83,
+        "28": 1335,
+        "182": 637,
+        "234": 176,
+        "245": 26,
+        "235": 82,
+        "345": 96,
+        "21": 205,
+        "249": 307,
+        "43": 3927,
+        "44": 14,
+        "64": 18,
+        "233": 219,
+        "348": 175,
+        "180": 266,
+        "65": 27,
+        "53": 6,
+        "60": 22,
+        "35": 8624,
+        "349": 420,
+        "0": 2763,
+        "71": 91,
+        "57": 2,
+        "344": 25,
+        "343": 6,
+        "51": 8,
+        "63": 16,
+        "50": 9,
+        "41": 126,
+        "58": 6,
+        "246": 8,
+        "250": 25,
+        "19": 28,
+        "23": 2,
+        "72": 125,
+        "74": 64,
+        "73": 3,
+        "1": 509,
+        "56": 1,
+        "45": 2,
+        "55": 8,
+        "62": 4,
+        "46": 1,
+        "178": 2,
+        "90": 39,
+        "248": 67,
+        "88": 3,
+        "247": 2,
+        "183": 23,
+        "197": 4,
+        "38": 58,
+        "200": 1,
+        "204": 7,
+        "199": 1,
+        "196": 1
+      },
+      "executed_moves": {
+        "ground_jump": 2939,
+        "double_jump": 4538,
+        "wall_jump": 2876,
+        "air_dodge": 5817
+      },
+      "program_stops": {
+        "complete": 30777,
+        "budget": 6735,
+        "timeout": 16852,
+        "terminal": 3300
+      },
+      "program_steps": {
+        "near-floor": 2423,
+        "none": 153066,
+        "falling": 2510,
+        "actionable": 17299,
+        "wall": 8062,
+        "grounded": 2124,
+        "airborne": 16552
+      },
+      "run": "nav-composable-v1-off-all-s13",
+      "seed": 13,
+      "composable": false,
+      "budget_program_ticks": 2000000,
+      "budget_seconds": 120.0,
+      "closest_retained_approaches": [
+        {
+          "x": 48.7303467,
+          "y": 52.1992569,
+          "tick": 568,
+          "velocity": [
+            -0.178826377,
+            -0.336479068
+          ],
+          "jumps": 2,
+          "air": 1,
+          "wall": 0,
+          "chosen": 0,
+          "distance": 89.63002680117864
+        },
+        {
+          "x": 42.8973045,
+          "y": 49.655014,
+          "tick": 570,
+          "velocity": [
+            -0.180000022,
+            -0.233986139
+          ],
+          "jumps": 2,
+          "air": 1,
+          "wall": 0,
+          "chosen": 0,
+          "distance": 94.16087838847844
+        },
+        {
+          "x": 53.763073,
+          "y": 45.2086105,
+          "tick": 518,
+          "velocity": [
+            0.0126951337,
+            -0.235542253
+          ],
+          "jumps": 2,
+          "air": 1,
+          "wall": 0,
+          "chosen": 0,
+          "distance": 97.71439710100287
+        },
+        {
+          "x": 50.3172112,
+          "y": 44.1238823,
+          "tick": 505,
+          "velocity": [
+            0.205843851,
+            0.0845933482
+          ],
+          "jumps": 2,
+          "air": 1,
+          "wall": 0,
+          "chosen": 0,
+          "distance": 100.10692543915428
+        }
+      ]
+    },
+    {
+      "puzzle": "bowser-bowser-on-pichu-cal-01-t6",
+      "kind": "scratch",
+      "origin": "bowser-bowser-on-pichu-cal-01",
+      "goal": 6,
+      "initial_state": {
+        "position": [
+          24.5916023,
+          -16.0660019
+        ],
+        "velocity": [
+          0,
+          0
+        ],
+        "motion_id": 29,
+        "jumps_used": 1,
+        "ground_or_air": 1
+      },
+      "prefix_ticks": 0,
+      "reference_ticks": null,
+      "solved": true,
+      "first": {
+        "ticks": 184,
+        "seconds": 10.7,
+        "branches": 8704,
+        "rounds": 10
+      },
+      "ticks": 184,
+      "seconds": 10.8,
+      "rounds": 10,
+      "branches": 8704,
+      "cells": 1110,
+      "levels": {
+        "0": 0,
+        "1": 184
+      },
+      "native_stops": 0,
+      "corrections": 0,
+      "native_stop_examples": [],
+      "movement_branches": 4330,
+      "program_ticks": 283336,
+      "checkpoints": 15008,
+      "checkpoint_offers": 2,
+      "approach_cells": 175,
+      "approach_offers": 644,
+      "approach_picks": 39,
+      "approach_peak": 175,
+      "motion_entries": {
+        "42": 2813,
+        "14": 1189,
+        "24": 352,
+        "39": 42,
+        "18": 277,
+        "15": 320,
+        "40": 25,
+        "16": 251,
+        "182": 48,
+        "234": 13,
+        "25": 301,
+        "20": 69,
+        "29": 336,
+        "27": 713,
+        "236": 1339,
+        "41": 3,
+        "250": 92,
+        "32": 871,
+        "26": 43,
+        "28": 174,
+        "43": 91,
+        "17": 45,
+        "51": 2,
+        "67": 72,
+        "360": 31,
+        "347": 20,
+        "359": 4,
+        "245": 8,
+        "353": 105,
+        "66": 64,
+        "68": 19,
+        "362": 33,
+        "69": 17,
+        "0": 508,
+        "21": 48,
+        "180": 6,
+        "50": 3,
+        "233": 19,
+        "65": 6,
+        "71": 2,
+        "60": 4,
+        "64": 2,
+        "35": 177,
+        "344": 8,
+        "235": 3,
+        "345": 2,
+        "246": 1,
+        "44": 1,
+        "74": 1,
+        "70": 1,
+        "363": 1
+      },
+      "executed_moves": {
+        "ground_jump": 344,
+        "double_jump": 887,
+        "wall_jump": 0,
+        "air_dodge": 1339
+      },
+      "program_stops": {
+        "complete": 4681,
+        "budget": 1026,
+        "timeout": 2496,
+        "terminal": 501
+      },
+      "program_steps": {
+        "near-floor": 375,
+        "none": 21346,
+        "falling": 350,
+        "actionable": 3047,
+        "grounded": 301,
+        "wall": 287,
+        "airborne": 1845
+      },
+      "run": "nav-composable-v1-off-all-s13",
+      "seed": 13,
+      "composable": false,
+      "budget_program_ticks": 2000000,
+      "budget_seconds": 120.0,
+      "closest_retained_approaches": [
+        {
+          "x": 61.6983032,
+          "y": -16.7327347,
+          "tick": 184,
+          "velocity": [
+            0.710000098,
+            -0.970000386
+          ],
+          "jumps": 2,
+          "air": 1,
+          "wall": 0,
+          "chosen": 0,
+          "distance": 24.589380538101366
+        },
+        {
+          "x": 66.1483078,
+          "y": -23.5327358,
+          "tick": 189,
+          "velocity": [
+            0.800000012,
+            -1.62000036
+          ],
+          "jumps": 2,
+          "air": 1,
+          "wall": 0,
+          "chosen": 0,
+          "distance": 24.66274043267494
+        },
+        {
+          "x": 58.148304,
+          "y": -13.1827335,
+          "tick": 179,
+          "velocity": [
+            0.800000012,
+            -0.32000041
+          ],
+          "jumps": 2,
+          "air": 1,
+          "wall": 0,
+          "chosen": 0,
+          "distance": 24.856392895764703
+        },
+        {
+          "x": 69.34832,
+          "y": -30.9627361,
+          "tick": 193,
+          "velocity": [
+            0.800000012,
+            -1.89999998
+          ],
+          "jumps": 2,
+          "air": 1,
+          "wall": 0,
+          "chosen": 1,
+          "distance": 29.227962153012214
+        }
+      ],
+      "max_height": -12.6127319,
+      "min_target_distance": 30.554162830927652,
+      "route_motion_entries": [
+        {
+          "tick": 0,
+          "motion_id": 29,
+          "position": [
+            24.5916023,
+            -16.0660019
+          ],
+          "velocity": [
+            0,
+            0
+          ],
+          "jumps_used": 1,
+          "wall_jumps_used": 0
+        },
+        {
+          "tick": 25,
+          "motion_id": 42,
+          "position": [
+            24.5915985,
+            -45.5971947
+          ],
+          "velocity": [
+            0,
+            -1.89999998
+          ],
+          "jumps_used": 0,
+          "wall_jumps_used": 0
+        },
+        {
+          "tick": 55,
+          "motion_id": 14,
+          "position": [
+            16.2036648,
+            -48.1555519
+          ],
+          "velocity": [
+            0,
+            0
+          ],
+          "jumps_used": 0,
+          "wall_jumps_used": 0
+        },
+        {
+          "tick": 85,
+          "motion_id": 18,
+          "position": [
+            3.84678435,
+            -49.9495583
+          ],
+          "velocity": [
+            0,
+            0
+          ],
+          "jumps_used": 0,
+          "wall_jumps_used": 0
+        },
+        {
+          "tick": 96,
+          "motion_id": 15,
+          "position": [
+            -1.25105047,
+            -50.047226
+          ],
+          "velocity": [
+            -0.0780908316,
+            -0.00231033564
+          ],
+          "jumps_used": 0,
+          "wall_jumps_used": 0
+        },
+        {
+          "tick": 98,
+          "motion_id": 18,
+          "position": [
+            -2.33606815,
+            -50.0263557
+          ],
+          "velocity": [
+            -0.0521724373,
+            -0.000857755076
+          ],
+          "jumps_used": 0,
+          "wall_jumps_used": 0
+        },
+        {
+          "tick": 99,
+          "motion_id": 20,
+          "position": [
+            -2.84871292,
+            -50.0096436
+          ],
+          "velocity": [
+            -0.0521769561,
+            -0.000514740648
+          ],
+          "jumps_used": 0,
+          "wall_jumps_used": 0
+        },
+        {
+          "tick": 107,
+          "motion_id": 24,
+          "position": [
+            2.91539121,
+            -50.2284851
+          ],
+          "velocity": [
+            1.23019838,
+            -0.0525494367
+          ],
+          "jumps_used": 0,
+          "wall_jumps_used": 0
+        },
+        {
+          "tick": 115,
+          "motion_id": 25,
+          "position": [
+            6.13591146,
+            -48.0027008
+          ],
+          "velocity": [
+            1,
+            2.79999995
+          ],
+          "jumps_used": 1,
+          "wall_jumps_used": 0
+        },
+        {
+          "tick": 156,
+          "motion_id": 27,
+          "position": [
+            37.9080048,
+            -38.7127228
+          ],
+          "velocity": [
+            0.889999986,
+            2.67000008
+          ],
+          "jumps_used": 2,
+          "wall_jumps_used": 0
+        },
+        {
+          "tick": 176,
+          "motion_id": 66,
+          "position": [
+            55.7483025,
+            -12.6127319
+          ],
+          "velocity": [
+            0.800000012,
+            0.0699995756
+          ],
+          "jumps_used": 2,
+          "wall_jumps_used": 0
+        }
+      ]
+    },
+    {
+      "puzzle": "fox-fox-on-pichu-cal-01-t6",
+      "kind": "scratch",
+      "origin": "fox-fox-on-pichu-cal-01",
+      "goal": 6,
+      "initial_state": {
+        "position": [
+          24.5916023,
+          -16.0660019
+        ],
+        "velocity": [
+          0,
+          0
+        ],
+        "motion_id": 29,
+        "jumps_used": 1,
+        "ground_or_air": 1
+      },
+      "prefix_ticks": 0,
+      "reference_ticks": null,
+      "solved": true,
+      "first": {
+        "ticks": 165,
+        "seconds": 9.7,
+        "branches": 6784,
+        "rounds": 8
+      },
+      "ticks": 165,
+      "seconds": 9.9,
+      "rounds": 8,
+      "branches": 6784,
+      "cells": 997,
+      "levels": {
+        "0": 0,
+        "1": 165
+      },
+      "native_stops": 0,
+      "corrections": 0,
+      "native_stop_examples": [],
+      "movement_branches": 3326,
+      "program_ticks": 201595,
+      "checkpoints": 10218,
+      "checkpoint_offers": 2,
+      "approach_cells": 193,
+      "approach_offers": 519,
+      "approach_picks": 26,
+      "approach_peak": 193,
+      "motion_entries": {
+        "42": 1849,
+        "14": 1505,
+        "18": 257,
+        "39": 42,
+        "40": 28,
+        "24": 200,
+        "26": 29,
+        "28": 142,
+        "25": 146,
+        "15": 368,
+        "16": 355,
+        "17": 139,
+        "41": 4,
+        "29": 650,
+        "250": 101,
+        "0": 906,
+        "27": 393,
+        "32": 306,
+        "203": 154,
+        "236": 637,
+        "69": 10,
+        "67": 47,
+        "350": 76,
+        "351": 29,
+        "352": 80,
+        "66": 43,
+        "180": 1,
+        "182": 26,
+        "68": 18,
+        "365": 35,
+        "366": 29,
+        "368": 7,
+        "251": 1,
+        "71": 5,
+        "43": 199,
+        "354": 26,
+        "234": 31,
+        "72": 4,
+        "369": 17,
+        "20": 19,
+        "63": 3,
+        "64": 4,
+        "35": 231,
+        "74": 1,
+        "356": 3,
+        "233": 31,
+        "347": 3,
+        "60": 3,
+        "245": 5,
+        "44": 1,
+        "65": 10,
+        "344": 8,
+        "360": 1,
+        "361": 1,
+        "364": 1,
+        "235": 7,
+        "21": 1,
+        "345": 5,
+        "346": 4,
+        "73": 1
+      },
+      "executed_moves": {
+        "ground_jump": 175,
+        "double_jump": 535,
+        "wall_jump": 154,
+        "air_dodge": 637
+      },
+      "program_stops": {
+        "complete": 2864,
+        "budget": 694,
+        "timeout": 2282,
+        "terminal": 944
+      },
+      "program_steps": {
+        "near-floor": 273,
+        "none": 13186,
+        "falling": 289,
+        "actionable": 2483,
+        "wall": 840,
+        "grounded": 214,
+        "airborne": 1411
+      },
+      "run": "nav-composable-v1-off-all-s13",
+      "seed": 13,
+      "composable": false,
+      "budget_program_ticks": 2000000,
+      "budget_seconds": 120.0,
+      "closest_retained_approaches": [
+        {
+          "x": 76.8132324,
+          "y": -12.9136648,
+          "tick": 199,
+          "velocity": [
+            0.829999983,
+            -0.230000004
+          ],
+          "jumps": 2,
+          "air": 1,
+          "wall": 0,
+          "chosen": 0,
+          "distance": 5.738103415511279
+        },
+        {
+          "x": 92.8232498,
+          "y": -17.3229523,
+          "tick": 217,
+          "velocity": [
+            0.829999983,
+            -1.10399997
+          ],
+          "jumps": 2,
+          "air": 1,
+          "wall": 0,
+          "chosen": 0,
+          "distance": 7.496950429693287
+        },
+        {
+          "x": 88.4132156,
+          "y": -17.3229523,
+          "tick": 217,
+          "velocity": [
+            0.420000315,
+            -1.10399997
+          ],
+          "jumps": 2,
+          "air": 1,
+          "wall": 0,
+          "chosen": 0,
+          "distance": 7.867354105010356
+        },
+        {
+          "x": 80.3732224,
+          "y": -20.036953,
+          "tick": 202,
+          "velocity": [
+            0.829999983,
+            2.11600018
+          ],
+          "jumps": 2,
+          "air": 1,
+          "wall": 0,
+          "chosen": 0,
+          "distance": 9.47775361008631
+        }
+      ],
+      "max_height": -16.0660019,
+      "min_target_distance": 22.849687711070803,
+      "route_motion_entries": [
+        {
+          "tick": 0,
+          "motion_id": 29,
+          "position": [
+            24.5916023,
+            -16.0660019
+          ],
+          "velocity": [
+            0,
+            0
+          ],
+          "jumps_used": 1,
+          "wall_jumps_used": 0
+        },
+        {
+          "tick": 18,
+          "motion_id": 42,
+          "position": [
+            24.5916023,
+            -45.6631813
+          ],
+          "velocity": [
+            0,
+            -2.79999995
+          ],
+          "jumps_used": 0,
+          "wall_jumps_used": 0
+        },
+        {
+          "tick": 48,
+          "motion_id": 14,
+          "position": [
+            17.3920822,
+            -47.925808
+          ],
+          "velocity": [
+            0,
+            0
+          ],
+          "jumps_used": 0,
+          "wall_jumps_used": 0
+        },
+        {
+          "tick": 85,
+          "motion_id": 15,
+          "position": [
+            2.88401079,
+            -50.0409966
+          ],
+          "velocity": [
+            0.298467517,
+            0.0302843489
+          ],
+          "jumps_used": 0,
+          "wall_jumps_used": 0
+        },
+        {
+          "tick": 90,
+          "motion_id": 16,
+          "position": [
+            3.72259569,
+            -49.9037476
+          ],
+          "velocity": [
+            0.803430796,
+            0.0553658456
+          ],
+          "jumps_used": 0,
+          "wall_jumps_used": 0
+        },
+        {
+          "tick": 101,
+          "motion_id": 24,
+          "position": [
+            11.0843153,
+            -50.1126595
+          ],
+          "velocity": [
+            1.22305691,
+            -0.004022073
+          ],
+          "jumps_used": 0,
+          "wall_jumps_used": 0
+        },
+        {
+          "tick": 104,
+          "motion_id": 25,
+          "position": [
+            13.969492,
+            -46.6230583
+          ],
+          "velocity": [
+            1.6022234,
+            3.68000007
+          ],
+          "jumps_used": 1,
+          "wall_jumps_used": 0
+        },
+        {
+          "tick": 118,
+          "motion_id": 250,
+          "position": [
+            34.300621,
+            -27.5656929
+          ],
+          "velocity": [
+            1.32222366,
+            0
+          ],
+          "jumps_used": 1,
+          "wall_jumps_used": 0
+        },
+        {
+          "tick": 124,
+          "motion_id": 29,
+          "position": [
+            41.7417412,
+            -27.7956924
+          ],
+          "velocity": [
+            0.829999983,
+            -0.230000004
+          ],
+          "jumps_used": 1,
+          "wall_jumps_used": 0
+        },
+        {
+          "tick": 141,
+          "motion_id": 27,
+          "position": [
+            55.9017715,
+            -55.3196831
+          ],
+          "velocity": [
+            0.879999995,
+            4.18600035
+          ],
+          "jumps_used": 2,
+          "wall_jumps_used": 0
+        },
+        {
+          "tick": 159,
+          "motion_id": 66,
+          "position": [
+            70.8817978,
+            -19.3016758
+          ],
+          "velocity": [
+            0.829999983,
+            0.0460000187
+          ],
+          "jumps_used": 2,
+          "wall_jumps_used": 0
+        }
+      ]
+    },
+    {
+      "puzzle": "fox-fox-on-fox-cal-01-t6",
+      "kind": "scratch",
+      "origin": "fox-fox-on-fox-cal-01",
+      "goal": 6,
+      "initial_state": {
+        "position": [
+          -100,
+          -75
+        ],
+        "velocity": [
+          0,
+          0
+        ],
+        "motion_id": 29,
+        "jumps_used": 1,
+        "ground_or_air": 1
+      },
+      "prefix_ticks": 0,
+      "reference_ticks": null,
+      "solved": false,
+      "first": null,
+      "ticks": null,
+      "seconds": 55.0,
+      "rounds": 62,
+      "branches": 58624,
+      "cells": 5159,
+      "levels": {
+        "0": 0
+      },
+      "native_stops": 0,
+      "corrections": 0,
+      "native_stop_examples": [],
+      "movement_branches": 29312,
+      "program_ticks": 2014364,
+      "checkpoints": 125476,
+      "checkpoint_offers": 0,
+      "approach_cells": 256,
+      "approach_offers": 3365,
+      "approach_picks": 286,
+      "approach_peak": 256,
+      "motion_entries": {
+        "42": 8792,
+        "14": 7894,
+        "15": 7665,
+        "16": 5833,
+        "24": 4382,
+        "25": 3405,
+        "27": 3125,
+        "18": 6257,
+        "39": 653,
+        "40": 403,
+        "29": 4322,
+        "43": 5813,
+        "236": 5614,
+        "203": 2446,
+        "66": 288,
+        "365": 154,
+        "366": 466,
+        "28": 1062,
+        "69": 58,
+        "350": 426,
+        "182": 1313,
+        "234": 203,
+        "65": 24,
+        "369": 297,
+        "354": 157,
+        "344": 23,
+        "345": 18,
+        "346": 10,
+        "20": 845,
+        "32": 2124,
+        "233": 346,
+        "17": 2112,
+        "347": 136,
+        "60": 61,
+        "26": 764,
+        "64": 28,
+        "360": 17,
+        "361": 16,
+        "363": 7,
+        "67": 312,
+        "63": 34,
+        "53": 31,
+        "0": 3760,
+        "21": 149,
+        "235": 97,
+        "249": 263,
+        "51": 12,
+        "68": 60,
+        "180": 573,
+        "348": 83,
+        "349": 80,
+        "41": 53,
+        "368": 459,
+        "351": 1056,
+        "352": 1234,
+        "353": 25,
+        "71": 377,
+        "1": 151,
+        "35": 5954,
+        "250": 113,
+        "245": 119,
+        "356": 369,
+        "72": 82,
+        "56": 2,
+        "44": 17,
+        "251": 8,
+        "74": 67,
+        "73": 125,
+        "57": 4,
+        "55": 9,
+        "341": 7,
+        "342": 61,
+        "359": 7,
+        "358": 310,
+        "50": 8,
+        "70": 3,
+        "364": 8,
+        "19": 2,
+        "246": 10,
+        "343": 48,
+        "214": 1,
+        "357": 22,
+        "88": 468,
+        "183": 232,
+        "200": 6,
+        "247": 237,
+        "90": 198,
+        "355": 43,
+        "191": 120,
+        "192": 16,
+        "248": 49,
+        "199": 11,
+        "202": 17,
+        "196": 36,
+        "38": 1,
+        "184": 1,
+        "197": 68,
+        "195": 5,
+        "194": 2,
+        "201": 8,
+        "187": 1,
+        "204": 1
+      },
+      "executed_moves": {
+        "ground_jump": 4169,
+        "double_jump": 4187,
+        "wall_jump": 2446,
+        "air_dodge": 5614
+      },
+      "program_stops": {
+        "complete": 31572,
+        "budget": 6491,
+        "timeout": 16599,
+        "terminal": 3962
+      },
+      "program_steps": {
+        "none": 158208,
+        "wall": 8479,
+        "near-floor": 2542,
+        "actionable": 17188,
+        "falling": 2561,
+        "grounded": 1960,
+        "airborne": 17230
+      },
+      "run": "nav-composable-v1-off-all-s14",
+      "seed": 14,
+      "composable": false,
+      "budget_program_ticks": 2000000,
+      "budget_seconds": 120.0,
+      "closest_retained_approaches": [
+        {
+          "x": 57.2682152,
+          "y": 88.3994522,
+          "tick": 689,
+          "velocity": [
+            -1.11473417e-08,
+            0.200293362
+          ],
+          "jumps": 2,
+          "air": 1,
+          "wall": 0,
+          "chosen": 0,
+          "distance": 32.960240434272514
+        },
+        {
+          "x": 48.6434288,
+          "y": 86.9099731,
+          "tick": 688,
+          "velocity": [
+            -8.12641243e-09,
+            0.146013856
+          ],
+          "jumps": 2,
+          "air": 1,
+          "wall": 0,
+          "chosen": 1,
+          "distance": 36.012233324384795
+        },
+        {
+          "x": 48.719677,
+          "y": 86.8259888,
+          "tick": 689,
+          "velocity": [
+            0.0762499943,
+            -0.0839861482
+          ],
+          "jumps": 2,
+          "air": 1,
+          "wall": 0,
+          "chosen": 0,
+          "distance": 36.126526197831154
+        },
+        {
+          "x": 48.5973511,
+          "y": 86.512001,
+          "tick": 690,
+          "velocity": [
+            -0.124000005,
+            -0.313986152
+          ],
+          "jumps": 2,
+          "air": 1,
+          "wall": -1,
+          "chosen": 2,
+          "distance": 36.60979485927902
+        }
+      ],
+      "launch_neighborhood_audit": {
+        "main_cells": [
+          {
+            "x": -12.9919376,
+            "y": 10.0001001,
+            "tick": 406,
+            "mask": 0,
+            "chosen": 0,
+            "found": 0,
+            "air": 0,
+            "category": "free"
+          },
+          {
+            "x": -4.10663462,
+            "y": 10.0001001,
+            "tick": 525,
+            "mask": 0,
+            "chosen": 0,
+            "found": 0,
+            "air": 0,
+            "category": "free"
+          },
+          {
+            "x": 2.55550599,
+            "y": 10.0001001,
+            "tick": 534,
+            "mask": 0,
+            "chosen": 0,
+            "found": 0,
+            "air": 0,
+            "category": "free"
+          },
+          {
+            "x": 0.160007402,
+            "y": 10.0001001,
+            "tick": 558,
+            "mask": 0,
+            "chosen": 0,
+            "found": 0,
+            "air": 0,
+            "category": "free"
+          },
+          {
+            "x": -3.28373814,
+            "y": 10.0001001,
+            "tick": 576,
+            "mask": 0,
+            "chosen": 0,
+            "found": 0,
+            "air": 0,
+            "category": "free"
+          },
+          {
+            "x": -11.5984335,
+            "y": 10.0001001,
+            "tick": 692,
+            "mask": 0,
+            "chosen": 0,
+            "found": 0,
+            "air": 0,
+            "category": "free"
+          }
+        ],
+        "approach_cells": [
+          {
+            "x": 9.62720299,
+            "y": 10.0001001,
+            "tick": 720,
+            "velocity": [
+              0,
+              0
+            ],
+            "jumps": 0,
+            "air": 0,
+            "wall": 0,
+            "chosen": 0,
+            "distance": 163.2587760443793
+          },
+          {
+            "x": 9.60403824,
+            "y": 10.0001001,
+            "tick": 673,
+            "velocity": [
+              -0.71587497,
+              -2.79999995
+            ],
+            "jumps": 0,
+            "air": 0,
+            "wall": 0,
+            "chosen": 0,
+            "distance": 163.2682592511393
+          }
+        ],
+        "main_picks": 0,
+        "approach_picks": 0
+      }
+    },
+    {
+      "puzzle": "mario-mario-on-fox-nav-cal-01-t6",
+      "kind": "scratch",
+      "origin": "mario-mario-on-fox-nav-cal-01",
+      "goal": 6,
+      "initial_state": {
+        "position": [
+          -100,
+          -75
+        ],
+        "velocity": [
+          0,
+          0
+        ],
+        "motion_id": 29,
+        "jumps_used": 1,
+        "ground_or_air": 1
+      },
+      "prefix_ticks": 0,
+      "reference_ticks": null,
+      "solved": false,
+      "first": null,
+      "ticks": null,
+      "seconds": 47.2,
+      "rounds": 61,
+      "branches": 57664,
+      "cells": 3580,
+      "levels": {
+        "0": 0
+      },
+      "native_stops": 0,
+      "corrections": 0,
+      "native_stop_examples": [],
+      "movement_branches": 28832,
+      "program_ticks": 2016125,
+      "checkpoints": 107741,
+      "checkpoint_offers": 0,
+      "approach_cells": 256,
+      "approach_offers": 2106,
+      "approach_picks": 319,
+      "approach_peak": 256,
+      "motion_entries": {
+        "42": 9190,
+        "14": 7073,
+        "18": 3532,
+        "15": 4153,
+        "16": 3870,
+        "24": 3638,
+        "25": 2981,
+        "39": 468,
+        "27": 3514,
+        "40": 345,
+        "43": 2319,
+        "236": 7670,
+        "249": 298,
+        "203": 4245,
+        "66": 482,
+        "350": 288,
+        "28": 1560,
+        "69": 90,
+        "346": 600,
+        "65": 19,
+        "349": 260,
+        "348": 245,
+        "344": 37,
+        "180": 276,
+        "182": 760,
+        "29": 4088,
+        "17": 1554,
+        "345": 111,
+        "53": 15,
+        "26": 480,
+        "64": 19,
+        "233": 183,
+        "41": 36,
+        "67": 429,
+        "58": 6,
+        "63": 24,
+        "20": 529,
+        "21": 238,
+        "234": 138,
+        "235": 81,
+        "60": 16,
+        "19": 64,
+        "51": 6,
+        "68": 110,
+        "347": 12,
+        "71": 169,
+        "32": 1811,
+        "56": 1,
+        "35": 5339,
+        "57": 3,
+        "72": 10,
+        "50": 17,
+        "55": 11,
+        "1": 371,
+        "250": 91,
+        "74": 107,
+        "62": 6,
+        "343": 70,
+        "0": 3399,
+        "44": 6,
+        "73": 2,
+        "23": 5,
+        "245": 11,
+        "70": 53,
+        "88": 27,
+        "246": 1,
+        "90": 10,
+        "247": 24,
+        "248": 5
+      },
+      "executed_moves": {
+        "ground_jump": 3461,
+        "double_jump": 5074,
+        "wall_jump": 4245,
+        "air_dodge": 7670
+      },
+      "program_stops": {
+        "complete": 30911,
+        "budget": 6840,
+        "timeout": 16004,
+        "terminal": 3909
+      },
+      "program_steps": {
+        "none": 154105,
+        "wall": 7862,
+        "near-floor": 2498,
+        "actionable": 17479,
+        "falling": 2502,
+        "grounded": 1918,
+        "airborne": 16976
+      },
+      "run": "nav-composable-v1-off-all-s14",
+      "seed": 14,
+      "composable": false,
+      "budget_program_ticks": 2000000,
+      "budget_seconds": 120.0,
+      "closest_retained_approaches": [
+        {
+          "x": -98.5494385,
+          "y": 4.63487434,
+          "tick": 293,
+          "velocity": [
+            1.04844153,
+            1.04844153
+          ],
+          "jumps": 2,
+          "air": 1,
+          "wall": 0,
+          "chosen": 0,
+          "distance": 260.36768310339613
+        },
+        {
+          "x": -88.3407288,
+          "y": 0.481963724,
+          "tick": 286,
+          "velocity": [
+            0.0449999943,
+            0.0510138571
+          ],
+          "jumps": 2,
+          "air": 1,
+          "wall": 0,
+          "chosen": 2,
+          "distance": 260.9593161487685
+        },
+        {
+          "x": -88.3401031,
+          "y": 0.437977582,
+          "tick": 287,
+          "velocity": [
+            0.000624991953,
+            -0.0439861417
+          ],
+          "jumps": 2,
+          "air": 1,
+          "wall": 0,
+          "chosen": 0,
+          "distance": 261.02293121717133
+        },
+        {
+          "x": -100.399712,
+          "y": 8.16460228,
+          "tick": 331,
+          "velocity": [
+            -0.0767525882,
+            -0.276752591
+          ],
+          "jumps": 2,
+          "air": 1,
+          "wall": 0,
+          "chosen": 0,
+          "distance": 261.40652377981644
+        }
+      ]
+    },
+    {
+      "puzzle": "fox-recorded-launch-t6",
+      "kind": "recorded-launch",
+      "origin": "fox-fox11-18",
+      "goal": 6,
+      "initial_state": {
+        "position": [
+          -4.4277997,
+          10.0001001
+        ],
+        "velocity": [
+          0,
+          0
+        ],
+        "motion_id": 20,
+        "jumps_used": 0,
+        "ground_or_air": 0
+      },
+      "prefix_ticks": 488,
+      "reference_ticks": 96,
+      "solved": true,
+      "first": {
+        "ticks": 118,
+        "seconds": 10.9,
+        "branches": 12544,
+        "rounds": 14
+      },
+      "ticks": 118,
+      "seconds": 11.1,
+      "rounds": 14,
+      "branches": 12544,
+      "cells": 2505,
+      "levels": {
+        "5": 488,
+        "6": 606
+      },
+      "native_stops": 0,
+      "corrections": 0,
+      "native_stop_examples": [],
+      "movement_branches": 6184,
+      "program_ticks": 498926,
+      "checkpoints": 33446,
+      "checkpoint_offers": 12,
+      "approach_cells": 256,
+      "approach_offers": 1619,
+      "approach_picks": 57,
+      "approach_peak": 256,
+      "motion_entries": {
+        "233": 147,
+        "15": 2273,
+        "24": 941,
+        "361": 100,
+        "363": 56,
+        "365": 51,
+        "366": 47,
+        "26": 224,
+        "43": 1703,
+        "39": 114,
+        "40": 110,
+        "29": 2059,
+        "182": 313,
+        "245": 61,
+        "18": 1538,
+        "20": 208,
+        "21": 34,
+        "350": 127,
+        "351": 541,
+        "352": 507,
+        "16": 1742,
+        "17": 586,
+        "27": 1001,
+        "25": 689,
+        "236": 1567,
+        "347": 41,
+        "348": 9,
+        "354": 46,
+        "28": 260,
+        "203": 385,
+        "32": 690,
+        "42": 1920,
+        "90": 154,
+        "200": 2,
+        "248": 28,
+        "250": 62,
+        "234": 80,
+        "369": 28,
+        "353": 3,
+        "235": 29,
+        "67": 111,
+        "180": 113,
+        "35": 2249,
+        "14": 196,
+        "63": 11,
+        "72": 105,
+        "66": 76,
+        "356": 223,
+        "41": 12,
+        "344": 10,
+        "345": 8,
+        "246": 7,
+        "88": 319,
+        "247": 180,
+        "60": 20,
+        "360": 5,
+        "364": 69,
+        "68": 23,
+        "65": 9,
+        "69": 15,
+        "359": 3,
+        "358": 308,
+        "73": 1,
+        "53": 6,
+        "0": 251,
+        "183": 43,
+        "74": 4,
+        "71": 54,
+        "249": 36,
+        "204": 5,
+        "368": 7,
+        "55": 4,
+        "349": 2,
+        "64": 5,
+        "202": 12,
+        "70": 1,
+        "191": 13,
+        "50": 2,
+        "44": 1,
+        "19": 1,
+        "197": 1,
+        "201": 2,
+        "346": 59,
+        "38": 35,
+        "199": 2,
+        "196": 1
+      },
+      "executed_moves": {
+        "ground_jump": 913,
+        "double_jump": 1261,
+        "wall_jump": 385,
+        "air_dodge": 1567
+      },
+      "program_stops": {
+        "complete": 8137,
+        "budget": 1342,
+        "timeout": 2829,
+        "terminal": 236
+      },
+      "program_steps": {
+        "none": 41953,
+        "near-floor": 628,
+        "wall": 3482,
+        "airborne": 6058,
+        "grounded": 557,
+        "falling": 633,
+        "actionable": 499
+      },
+      "run": "nav-composable-v1-off-launch-s12",
+      "seed": 12,
+      "composable": false,
+      "budget_program_ticks": 2000000,
+      "budget_seconds": 120.0,
+      "closest_retained_approaches": [
+        {
+          "x": 54.3433647,
+          "y": 113.652847,
+          "tick": 615,
+          "velocity": [
+            -1.16000021,
+            0.377062321
+          ],
+          "jumps": 2,
+          "air": 1,
+          "wall": 0,
+          "chosen": 0,
+          "distance": 0.8380507916447226
+        },
+        {
+          "x": 54.3433647,
+          "y": 118.739037,
+          "tick": 631,
+          "velocity": [
+            -2.87732451e-08,
+            0.516992331
+          ],
+          "jumps": 2,
+          "air": 1,
+          "wall": 0,
+          "chosen": 0,
+          "distance": 0.9886079124582614
+        },
+        {
+          "x": 58.2776947,
+          "y": 118.684219,
+          "tick": 637,
+          "velocity": [
+            0.460085571,
+            0.744900286
+          ],
+          "jumps": 2,
+          "air": 1,
+          "wall": 0,
+          "chosen": 0,
+          "distance": 0.9949274276896237
+        },
+        {
+          "x": 51.4881096,
+          "y": 117.350937,
+          "tick": 663,
+          "velocity": [
+            -0.0516731516,
+            0.136564761
+          ],
+          "jumps": 2,
+          "air": 1,
+          "wall": 0,
+          "chosen": 0,
+          "distance": 1.0890992755678455
+        }
+      ],
+      "max_height": 103.361794,
+      "min_target_distance": 17.331619408128166,
+      "route_motion_entries": [
+        {
+          "tick": 488,
+          "motion_id": 20,
+          "position": [
+            -4.4277997,
+            10.0001001
+          ],
+          "velocity": [
+            0,
+            0
+          ],
+          "jumps_used": 0,
+          "wall_jumps_used": 0
+        },
+        {
+          "tick": 495,
+          "motion_id": 24,
+          "position": [
+            10.5721998,
+            10.0001001
+          ],
+          "velocity": [
+            2.03999996,
+            0
+          ],
+          "jumps_used": 0,
+          "wall_jumps_used": 0
+        },
+        {
+          "tick": 498,
+          "motion_id": 25,
+          "position": [
+            15.8722,
+            13.6801004
+          ],
+          "velocity": [
+            1.70000005,
+            3.68000007
+          ],
+          "jumps_used": 1,
+          "wall_jumps_used": 0
+        },
+        {
+          "tick": 525,
+          "motion_id": 27,
+          "position": [
+            53.932209,
+            32.8160973
+          ],
+          "velocity": [
+            0.879999995,
+            4.18600035
+          ],
+          "jumps_used": 2,
+          "wall_jumps_used": 0
+        },
+        {
+          "tick": 552,
+          "motion_id": 203,
+          "position": [
+            69.5833588,
+            58.8981171
+          ],
+          "velocity": [
+            0,
+            0
+          ],
+          "jumps_used": 2,
+          "wall_jumps_used": 1
+        },
+        {
+          "tick": 606,
+          "motion_id": 365,
+          "position": [
+            64.853363,
+            103.361794
+          ],
+          "velocity": [
+            -0.650000036,
+            0
+          ],
+          "jumps_used": 2,
+          "wall_jumps_used": 3
+        }
+      ],
+      "fox_alcove_entry_tick": 567,
+      "fox_alcove_landing_tick": null
+    },
+    {
+      "puzzle": "fox-recorded-launch-t6",
+      "kind": "recorded-launch",
+      "origin": "fox-fox11-18",
+      "goal": 6,
+      "initial_state": {
+        "position": [
+          -4.4277997,
+          10.0001001
+        ],
+        "velocity": [
+          0,
+          0
+        ],
+        "motion_id": 20,
+        "jumps_used": 0,
+        "ground_or_air": 0
+      },
+      "prefix_ticks": 488,
+      "reference_ticks": 96,
+      "solved": true,
+      "first": {
+        "ticks": 97,
+        "seconds": 11.1,
+        "branches": 12544,
+        "rounds": 14
+      },
+      "ticks": 97,
+      "seconds": 11.3,
+      "rounds": 14,
+      "branches": 12544,
+      "cells": 2604,
+      "levels": {
+        "5": 488,
+        "6": 585
+      },
+      "native_stops": 0,
+      "corrections": 0,
+      "native_stop_examples": [],
+      "movement_branches": 6250,
+      "program_ticks": 502729,
+      "checkpoints": 33536,
+      "checkpoint_offers": 1,
+      "approach_cells": 256,
+      "approach_offers": 1458,
+      "approach_picks": 56,
+      "approach_peak": 256,
+      "motion_entries": {
+        "15": 1915,
+        "16": 1441,
+        "17": 360,
+        "18": 1260,
+        "347": 30,
+        "20": 142,
+        "29": 2521,
+        "350": 104,
+        "24": 611,
+        "236": 1341,
+        "182": 206,
+        "234": 39,
+        "26": 133,
+        "25": 407,
+        "27": 990,
+        "88": 538,
+        "60": 12,
+        "28": 285,
+        "43": 2031,
+        "233": 56,
+        "66": 82,
+        "203": 352,
+        "42": 1365,
+        "250": 113,
+        "32": 948,
+        "90": 445,
+        "199": 4,
+        "248": 59,
+        "67": 70,
+        "235": 11,
+        "351": 749,
+        "21": 24,
+        "50": 3,
+        "39": 83,
+        "40": 77,
+        "14": 130,
+        "35": 2398,
+        "180": 59,
+        "68": 15,
+        "365": 42,
+        "366": 202,
+        "369": 73,
+        "354": 46,
+        "368": 158,
+        "344": 5,
+        "345": 4,
+        "64": 9,
+        "353": 4,
+        "352": 713,
+        "55": 3,
+        "245": 126,
+        "246": 18,
+        "51": 3,
+        "69": 15,
+        "348": 168,
+        "71": 77,
+        "360": 8,
+        "361": 5,
+        "249": 17,
+        "201": 6,
+        "247": 381,
+        "183": 169,
+        "0": 421,
+        "356": 215,
+        "358": 102,
+        "191": 15,
+        "72": 3,
+        "204": 3,
+        "2": 9,
+        "65": 3,
+        "364": 2,
+        "19": 1,
+        "202": 12,
+        "41": 2,
+        "44": 2,
+        "200": 5,
+        "214": 2,
+        "63": 5,
+        "196": 2,
+        "346": 2,
+        "363": 1,
+        "341": 1,
+        "359": 3,
+        "74": 1,
+        "70": 1,
+        "73": 2,
+        "53": 1,
+        "57": 1,
+        "349": 2
+      },
+      "executed_moves": {
+        "ground_jump": 540,
+        "double_jump": 1275,
+        "wall_jump": 352,
+        "air_dodge": 1341
+      },
+      "program_stops": {
+        "budget": 1341,
+        "complete": 7840,
+        "timeout": 2942,
+        "terminal": 421
+      },
+      "program_steps": {
+        "near-floor": 618,
+        "none": 41547,
+        "falling": 610,
+        "airborne": 6109,
+        "grounded": 560,
+        "wall": 3795,
+        "actionable": 642
+      },
+      "run": "nav-composable-v1-off-launch-s13",
+      "seed": 13,
+      "composable": false,
+      "budget_program_ticks": 2000000,
+      "budget_seconds": 120.0,
+      "closest_retained_approaches": [
+        {
+          "x": 71.623764,
+          "y": 118.657257,
+          "tick": 621,
+          "velocity": [
+            -1.11473417e-08,
+            0.200293362
+          ],
+          "jumps": 1,
+          "air": 1,
+          "wall": 0,
+          "chosen": 0,
+          "distance": 0.9061281872588417
+        },
+        {
+          "x": 71.8617401,
+          "y": 118.684212,
+          "tick": 607,
+          "velocity": [
+            -4.87277454e-08,
+            0.875531137
+          ],
+          "jumps": 1,
+          "air": 1,
+          "wall": 1,
+          "chosen": 0,
+          "distance": 1.1003372487069694
+        },
+        {
+          "x": 62.9860306,
+          "y": 108.680099,
+          "tick": 577,
+          "velocity": [
+            0.504000008,
+            3.68000007
+          ],
+          "jumps": 1,
+          "air": 1,
+          "wall": 0,
+          "chosen": 0,
+          "distance": 1.9799007819051486
+        },
+        {
+          "x": 67.0380402,
+          "y": 112.599907,
+          "tick": 584,
+          "velocity": [
+            0.58099997,
+            0
+          ],
+          "jumps": 1,
+          "air": 1,
+          "wall": 0,
+          "chosen": 0,
+          "distance": 2.100483986198485
+        }
+      ],
+      "max_height": 105.000099,
+      "min_target_distance": 15.09593841929133,
+      "route_motion_entries": [
+        {
+          "tick": 488,
+          "motion_id": 20,
+          "position": [
+            -4.4277997,
+            10.0001001
+          ],
+          "velocity": [
+            0,
+            0
+          ],
+          "jumps_used": 0,
+          "wall_jumps_used": 0
+        },
+        {
+          "tick": 495,
+          "motion_id": 24,
+          "position": [
+            10.5721998,
+            10.0001001
+          ],
+          "velocity": [
+            2.03999996,
+            0
+          ],
+          "jumps_used": 0,
+          "wall_jumps_used": 0
+        },
+        {
+          "tick": 498,
+          "motion_id": 25,
+          "position": [
+            15.8722,
+            13.6801004
+          ],
+          "velocity": [
+            1.70000005,
+            3.68000007
+          ],
+          "jumps_used": 1,
+          "wall_jumps_used": 0
+        },
+        {
+          "tick": 519,
+          "motion_id": 27,
+          "position": [
+            46.5522041,
+            43.1660995
+          ],
+          "velocity": [
+            0.879999995,
+            4.18600035
+          ],
+          "jumps_used": 2,
+          "wall_jumps_used": 0
+        },
+        {
+          "tick": 532,
+          "motion_id": 236,
+          "position": [
+            51.9204292,
+            78.0437012
+          ],
+          "velocity": [
+            1.04821706,
+            2.58560252
+          ],
+          "jumps_used": 2,
+          "wall_jumps_used": 0
+        },
+        {
+          "tick": 564,
+          "motion_id": 43,
+          "position": [
+            61.7000961,
+            105.000099
+          ],
+          "velocity": [
+            0.302858174,
+            -0.784683228
+          ],
+          "jumps_used": 0,
+          "wall_jumps_used": 0
+        },
+        {
+          "tick": 574,
+          "motion_id": 15,
+          "position": [
+            62.4161682,
+            105.000099
+          ],
+          "velocity": [
+            0.287499964,
+            0
+          ],
+          "jumps_used": 0,
+          "wall_jumps_used": 0
+        },
+        {
+          "tick": 579,
+          "motion_id": 16,
+          "position": [
+            65.389328,
+            105.000099
+          ],
+          "velocity": [
+            0.767303288,
+            0
+          ],
+          "jumps_used": 0,
+          "wall_jumps_used": 0
+        },
+        {
+          "tick": 585,
+          "motion_id": 360,
+          "position": [
+            71.1310654,
+            105.000099
+          ],
+          "velocity": [
+            0.977241695,
+            0
+          ],
+          "jumps_used": 0,
+          "wall_jumps_used": 0
+        }
+      ],
+      "fox_alcove_entry_tick": 533,
+      "fox_alcove_landing_tick": 564
+    },
+    {
+      "puzzle": "fox-fox-on-fox-cal-01-t6",
+      "kind": "scratch",
+      "origin": "fox-fox-on-fox-cal-01",
+      "goal": 6,
+      "initial_state": {
+        "position": [
+          -100,
+          -75
+        ],
+        "velocity": [
+          0,
+          0
+        ],
+        "motion_id": 29,
+        "jumps_used": 1,
+        "ground_or_air": 1
+      },
+      "prefix_ticks": 0,
+      "reference_ticks": null,
+      "solved": false,
+      "first": null,
+      "ticks": null,
+      "seconds": 48.2,
+      "rounds": 63,
+      "branches": 59584,
+      "cells": 4157,
+      "levels": {
+        "0": 0
+      },
+      "native_stops": 0,
+      "corrections": 0,
+      "native_stop_examples": [],
+      "movement_branches": 29792,
+      "program_ticks": 2023399,
+      "checkpoints": 126463,
+      "checkpoint_offers": 0,
+      "approach_cells": 256,
+      "approach_offers": 2909,
+      "approach_picks": 292,
+      "approach_peak": 256,
+      "motion_entries": {
+        "14": 7724,
+        "42": 10943,
+        "15": 8080,
+        "24": 4622,
+        "25": 3481,
+        "18": 6721,
+        "20": 848,
+        "29": 4040,
+        "26": 885,
+        "27": 3084,
+        "236": 6451,
+        "16": 6300,
+        "17": 2176,
+        "39": 606,
+        "40": 456,
+        "51": 11,
+        "60": 67,
+        "182": 1586,
+        "233": 383,
+        "203": 3164,
+        "235": 132,
+        "64": 18,
+        "249": 325,
+        "180": 637,
+        "365": 234,
+        "366": 776,
+        "369": 621,
+        "245": 39,
+        "32": 2172,
+        "43": 5070,
+        "234": 337,
+        "28": 1053,
+        "350": 450,
+        "347": 131,
+        "41": 83,
+        "0": 3995,
+        "67": 334,
+        "68": 84,
+        "66": 351,
+        "368": 819,
+        "69": 80,
+        "250": 62,
+        "351": 1220,
+        "352": 1016,
+        "354": 213,
+        "71": 403,
+        "74": 125,
+        "344": 30,
+        "73": 14,
+        "44": 18,
+        "35": 5564,
+        "21": 147,
+        "63": 28,
+        "50": 8,
+        "65": 32,
+        "360": 23,
+        "361": 60,
+        "348": 179,
+        "349": 155,
+        "72": 94,
+        "70": 64,
+        "55": 9,
+        "19": 6,
+        "345": 26,
+        "346": 17,
+        "53": 16,
+        "353": 88,
+        "251": 2,
+        "57": 6,
+        "356": 494,
+        "359": 17,
+        "246": 3,
+        "357": 20,
+        "358": 287,
+        "56": 2,
+        "45": 5,
+        "1": 426,
+        "363": 95,
+        "341": 2,
+        "342": 2,
+        "343": 2,
+        "364": 49,
+        "355": 86,
+        "88": 136,
+        "247": 74,
+        "183": 112,
+        "90": 33,
+        "38": 1,
+        "204": 1,
+        "200": 6,
+        "201": 4,
+        "199": 3,
+        "191": 1,
+        "248": 9,
+        "202": 1,
+        "47": 1
+      },
+      "executed_moves": {
+        "ground_jump": 4366,
+        "double_jump": 4137,
+        "wall_jump": 3164,
+        "air_dodge": 6451
+      },
+      "program_stops": {
+        "complete": 31980,
+        "budget": 6304,
+        "timeout": 16779,
+        "terminal": 4521
+      },
+      "program_steps": {
+        "none": 157804,
+        "near-floor": 2548,
+        "wall": 7757,
+        "actionable": 19579,
+        "falling": 2604,
+        "airborne": 16163,
+        "grounded": 2099
+      },
+      "run": "nav-composable-v1-off-s12",
+      "seed": 12,
+      "composable": false,
+      "budget_program_ticks": 2000000,
+      "budget_seconds": 120.0,
+      "closest_retained_approaches": [
+        {
+          "x": 40.6223869,
+          "y": 69.478096,
+          "tick": 456,
+          "velocity": [
+            0.829999983,
+            1.42600012
+          ],
+          "jumps": 2,
+          "air": 1,
+          "wall": 0,
+          "chosen": 0,
+          "distance": 72.22359422418006
+        },
+        {
+          "x": 47.0834389,
+          "y": 62.489563,
+          "tick": 453,
+          "velocity": [
+            0.829999983,
+            -0.230000004
+          ],
+          "jumps": 2,
+          "air": 1,
+          "wall": 0,
+          "chosen": 0,
+          "distance": 74.91882767585174
+        },
+        {
+          "x": 30.402359,
+          "y": 74.6761093,
+          "tick": 447,
+          "velocity": [
+            0.0800001174,
+            1.88600016
+          ],
+          "jumps": 2,
+          "air": 1,
+          "wall": 0,
+          "chosen": 0,
+          "distance": 76.11348747457613
+        },
+        {
+          "x": 33,
+          "y": 81.1621094,
+          "tick": 452,
+          "velocity": [
+            0.5600003,
+            0.506000042
+          ],
+          "jumps": 2,
+          "air": 1,
+          "wall": 1,
+          "chosen": 0,
+          "distance": 76.5543252849512
+        }
+      ],
+      "launch_neighborhood_audit": {
+        "main_cells": [
+          {
+            "x": 1.73026252,
+            "y": 10.0001001,
+            "tick": 387,
+            "mask": 0,
+            "chosen": 0,
+            "found": 0,
+            "air": 0,
+            "category": "free"
+          },
+          {
+            "x": -8.86889362,
+            "y": 10.0001001,
+            "tick": 389,
+            "mask": 0,
+            "chosen": 0,
+            "found": 0,
+            "air": 0,
+            "category": "free"
+          },
+          {
+            "x": 1.54694605,
+            "y": 10.0001001,
+            "tick": 414,
+            "mask": 0,
+            "chosen": 0,
+            "found": 0,
+            "air": 0,
+            "category": "free"
+          },
+          {
+            "x": -13.8492451,
+            "y": 10.0001001,
+            "tick": 401,
+            "mask": 0,
+            "chosen": 0,
+            "found": 0,
+            "air": 0,
+            "category": "free"
+          },
+          {
+            "x": -1.38524318,
+            "y": 10.0001001,
+            "tick": 402,
+            "mask": 0,
+            "chosen": 0,
+            "found": 0,
+            "air": 0,
+            "category": "free"
+          },
+          {
+            "x": -12.7500801,
+            "y": 10.0001001,
+            "tick": 386,
+            "mask": 0,
+            "chosen": 0,
+            "found": 0,
+            "air": 0,
+            "category": "free"
+          },
+          {
+            "x": -11.8133345,
+            "y": 10.0001001,
+            "tick": 420,
+            "mask": 0,
+            "chosen": 0,
+            "found": 0,
+            "air": 0,
+            "category": "free"
+          }
+        ],
+        "approach_cells": [
+          {
+            "x": 9.28410721,
+            "y": 10.0001001,
+            "tick": 447,
+            "velocity": [
+              0,
+              0
+            ],
+            "jumps": 0,
+            "air": 0,
+            "wall": 0,
+            "chosen": 0,
+            "distance": 163.40267050940366
+          },
+          {
+            "x": 9.79878426,
+            "y": 10.0001001,
+            "tick": 466,
+            "velocity": [
+              -0.24000001,
+              0
+            ],
+            "jumps": 0,
+            "air": 0,
+            "wall": 0,
+            "chosen": 0,
+            "distance": 163.1895973577871
+          },
+          {
+            "x": 9.79896545,
+            "y": 10.0001001,
+            "tick": 374,
+            "velocity": [
+              1.14047885,
+              0
+            ],
+            "jumps": 0,
+            "air": 0,
+            "wall": 0,
+            "chosen": 0,
+            "distance": 163.18952530141337
+          },
+          {
+            "x": 1.54694605,
+            "y": 10.0001001,
+            "tick": 414,
+            "velocity": [
+              0.51000005,
+              0
+            ],
+            "jumps": 0,
+            "air": 0,
+            "wall": 0,
+            "chosen": 0,
+            "distance": 165.71398149278716
+          },
+          {
+            "x": 8.01239586,
+            "y": 10.0001001,
+            "tick": 429,
+            "velocity": [
+              -0.381845593,
+              0
+            ],
+            "jumps": 0,
+            "air": 0,
+            "wall": 0,
+            "chosen": 0,
+            "distance": 163.68829864450302
+          },
+          {
+            "x": 9.95074081,
+            "y": 10.0001001,
+            "tick": 413,
+            "velocity": [
+              -0.609499872,
+              -2.73000026
+            ],
+            "jumps": 0,
+            "air": 0,
+            "wall": 0,
+            "chosen": 0,
+            "distance": 163.1299123584057
+          }
+        ],
+        "main_picks": 0,
+        "approach_picks": 0
+      }
+    },
+    {
+      "puzzle": "mario-mario-on-fox-nav-cal-01-t6",
+      "kind": "scratch",
+      "origin": "mario-mario-on-fox-nav-cal-01",
+      "goal": 6,
+      "initial_state": {
+        "position": [
+          -100,
+          -75
+        ],
+        "velocity": [
+          0,
+          0
+        ],
+        "motion_id": 29,
+        "jumps_used": 1,
+        "ground_or_air": 1
+      },
+      "prefix_ticks": 0,
+      "reference_ticks": null,
+      "solved": true,
+      "first": {
+        "ticks": 708,
+        "seconds": 43.8,
+        "branches": 49024,
+        "rounds": 52
+      },
+      "ticks": 708,
+      "seconds": 44.2,
+      "rounds": 52,
+      "branches": 49024,
+      "cells": 4594,
+      "levels": {
+        "0": 0,
+        "1": 708
+      },
+      "native_stops": 0,
+      "corrections": 0,
+      "native_stop_examples": [],
+      "movement_branches": 24468,
+      "program_ticks": 1720822,
+      "checkpoints": 94130,
+      "checkpoint_offers": 8,
+      "approach_cells": 256,
+      "approach_offers": 3279,
+      "approach_picks": 231,
+      "approach_peak": 256,
+      "motion_entries": {
+        "42": 8791,
+        "14": 6379,
+        "15": 4358,
+        "18": 3157,
+        "16": 3817,
+        "39": 485,
+        "40": 285,
+        "44": 7,
+        "24": 2911,
+        "43": 3787,
+        "26": 438,
+        "236": 4958,
+        "20": 463,
+        "21": 184,
+        "29": 3453,
+        "17": 1608,
+        "347": 14,
+        "25": 2356,
+        "27": 2739,
+        "346": 351,
+        "64": 23,
+        "28": 1216,
+        "182": 658,
+        "234": 117,
+        "349": 410,
+        "350": 176,
+        "58": 7,
+        "235": 56,
+        "66": 268,
+        "71": 193,
+        "345": 103,
+        "203": 2181,
+        "67": 307,
+        "343": 61,
+        "69": 70,
+        "32": 1328,
+        "53": 9,
+        "249": 184,
+        "51": 5,
+        "41": 70,
+        "180": 244,
+        "68": 70,
+        "344": 17,
+        "348": 146,
+        "233": 149,
+        "251": 1,
+        "35": 6447,
+        "65": 11,
+        "250": 29,
+        "74": 7,
+        "55": 8,
+        "0": 1921,
+        "1": 195,
+        "63": 19,
+        "57": 2,
+        "72": 67,
+        "19": 2,
+        "50": 8,
+        "245": 12,
+        "246": 2,
+        "62": 4,
+        "60": 14,
+        "45": 4,
+        "46": 1,
+        "73": 5,
+        "178": 1,
+        "70": 3,
+        "88": 167,
+        "247": 101,
+        "90": 121,
+        "183": 8,
+        "248": 27,
+        "38": 33,
+        "199": 1,
+        "202": 22,
+        "191": 2,
+        "204": 7,
+        "197": 1
+      },
+      "executed_moves": {
+        "ground_jump": 2794,
+        "double_jump": 3955,
+        "wall_jump": 2181,
+        "air_dodge": 4958
+      },
+      "program_stops": {
+        "complete": 26157,
+        "budget": 5815,
+        "timeout": 14860,
+        "terminal": 2192
+      },
+      "program_steps": {
+        "none": 129049,
+        "near-floor": 2152,
+        "wall": 7308,
+        "actionable": 14598,
+        "falling": 2145,
+        "grounded": 1739,
+        "airborne": 14166
+      },
+      "run": "nav-composable-v1-off-s12",
+      "seed": 12,
+      "composable": false,
+      "budget_program_ticks": 2000000,
+      "budget_seconds": 120.0,
+      "closest_retained_approaches": [
+        {
+          "x": 51.5977592,
+          "y": 113.919991,
+          "tick": 715,
+          "velocity": [
+            -0.601999998,
+            -0.0949999988
+          ],
+          "jumps": 2,
+          "air": 1,
+          "wall": 0,
+          "chosen": 0,
+          "distance": 0.6096878720844707
+        },
+        {
+          "x": 51.1382599,
+          "y": 117.535118,
+          "tick": 748,
+          "velocity": [
+            -1.04399943,
+            0.722499371
+          ],
+          "jumps": 1,
+          "air": 1,
+          "wall": 0,
+          "chosen": 0,
+          "distance": 0.7108974372418404
+        },
+        {
+          "x": 58.8897552,
+          "y": 117.450829,
+          "tick": 720,
+          "velocity": [
+            1.18799973,
+            1.63499975
+          ],
+          "jumps": 2,
+          "air": 1,
+          "wall": 0,
+          "chosen": 0,
+          "distance": 0.8311008887128519
+        },
+        {
+          "x": 71.5835342,
+          "y": 117.474724,
+          "tick": 753,
+          "velocity": [
+            1.20100307,
+            0
+          ],
+          "jumps": 1,
+          "air": 1,
+          "wall": 1,
+          "chosen": 0,
+          "distance": 0.9804695986952656
+        }
+      ],
+      "max_height": 116.025101,
+      "min_target_distance": 12.012806166994395,
+      "route_motion_entries": [
+        {
+          "tick": 0,
+          "motion_id": 29,
+          "position": [
+            -100,
+            -75
+          ],
+          "velocity": [
+            0,
+            0
+          ],
+          "jumps_used": 1,
+          "wall_jumps_used": 0
+        },
+        {
+          "tick": 20,
+          "motion_id": 42,
+          "position": [
+            -100,
+            -89.9999008
+          ],
+          "velocity": [
+            0,
+            -1.70000005
+          ],
+          "jumps_used": 0,
+          "wall_jumps_used": 0
+        },
+        {
+          "tick": 49,
+          "motion_id": 14,
+          "position": [
+            -100,
+            -89.9999008
+          ],
+          "velocity": [
+            0,
+            0
+          ],
+          "jumps_used": 0,
+          "wall_jumps_used": 0
+        },
+        {
+          "tick": 85,
+          "motion_id": 39,
+          "position": [
+            -100,
+            -89.9999008
+          ],
+          "velocity": [
+            0,
+            0
+          ],
+          "jumps_used": 0,
+          "wall_jumps_used": 0
+        },
+        {
+          "tick": 86,
+          "motion_id": 44,
+          "position": [
+            -100,
+            -89.9999008
+          ],
+          "velocity": [
+            0,
+            0
+          ],
+          "jumps_used": 0,
+          "wall_jumps_used": 0
+        },
+        {
+          "tick": 101,
+          "motion_id": 15,
+          "position": [
+            -99.8000031,
+            -89.9999008
+          ],
+          "velocity": [
+            0.200000003,
+            0
+          ],
+          "jumps_used": 0,
+          "wall_jumps_used": 0
+        },
+        {
+          "tick": 106,
+          "motion_id": 16,
+          "position": [
+            -97.7117157,
+            -89.9999008
+          ],
+          "velocity": [
+            0.541170835,
+            0
+          ],
+          "jumps_used": 0,
+          "wall_jumps_used": 0
+        },
+        {
+          "tick": 110,
+          "motion_id": 24,
+          "position": [
+            -95.1812973,
+            -89.9999008
+          ],
+          "velocity": [
+            0.620143354,
+            0
+          ],
+          "jumps_used": 0,
+          "wall_jumps_used": 0
+        },
+        {
+          "tick": 114,
+          "motion_id": 25,
+          "position": [
+            -92.3287582,
+            -87.6998978
+          ],
+          "velocity": [
+            1.35211468,
+            2.29999995
+          ],
+          "jumps_used": 1,
+          "wall_jumps_used": 0
+        },
+        {
+          "tick": 133,
+          "motion_id": 203,
+          "position": [
+            -85.2377548,
+            -62.0499039
+          ],
+          "velocity": [
+            0,
+            0
+          ],
+          "jumps_used": 1,
+          "wall_jumps_used": 1
+        },
+        {
+          "tick": 163,
+          "motion_id": 28,
+          "position": [
+            -111.65374,
+            -33.2199173
+          ],
+          "velocity": [
+            0.884000003,
+            2.20499992
+          ],
+          "jumps_used": 2,
+          "wall_jumps_used": 1
+        },
+        {
+          "tick": 186,
+          "motion_id": 236,
+          "position": [
+            -90.7179871,
+            -6.80763626
+          ],
+          "velocity": [
+            2.00773692,
+            1.93728995
+          ],
+          "jumps_used": 2,
+          "wall_jumps_used": 1
+        },
+        {
+          "tick": 222,
+          "motion_id": 43,
+          "position": [
+            -74.7646866,
+            10.0001001
+          ],
+          "velocity": [
+            0.46507442,
+            -0.65861249
+          ],
+          "jumps_used": 0,
+          "wall_jumps_used": 0
+        },
+        {
+          "tick": 232,
+          "motion_id": 18,
+          "position": [
+            -73.1891632,
+            10.0001001
+          ],
+          "velocity": [
+            0,
+            0
+          ],
+          "jumps_used": 0,
+          "wall_jumps_used": 0
+        },
+        {
+          "tick": 233,
+          "motion_id": 20,
+          "position": [
+            -73.1891632,
+            10.0001001
+          ],
+          "velocity": [
+            0,
+            0
+          ],
+          "jumps_used": 0,
+          "wall_jumps_used": 0
+        },
+        {
+          "tick": 242,
+          "motion_id": 29,
+          "position": [
+            -59.6891632,
+            10.0001001
+          ],
+          "velocity": [
+            0.860000014,
+            0
+          ],
+          "jumps_used": 1,
+          "wall_jumps_used": 0
+        },
+        {
+          "tick": 272,
+          "motion_id": 28,
+          "position": [
+            -40.3581581,
+            -22.7299042
+          ],
+          "velocity": [
+            -0.884000003,
+            2.20499992
+          ],
+          "jumps_used": 2,
+          "wall_jumps_used": 0
+        },
+        {
+          "tick": 293,
+          "motion_id": 203,
+          "position": [
+            -54.7622452,
+            1.63008738
+          ],
+          "velocity": [
+            0,
+            0
+          ],
+          "jumps_used": 2,
+          "wall_jumps_used": 1
+        },
+        {
+          "tick": 338,
+          "motion_id": 29,
+          "position": [
+            -15.2672596,
+            14.1350641
+          ],
+          "velocity": [
+            0.61499995,
+            -1.59500086
+          ],
+          "jumps_used": 2,
+          "wall_jumps_used": 1
+        },
+        {
+          "tick": 343,
+          "motion_id": 42,
+          "position": [
+            -12.8672619,
+            10.0001001
+          ],
+          "velocity": [
+            0.389999866,
+            -1.70000005
+          ],
+          "jumps_used": 0,
+          "wall_jumps_used": 0
+        },
+        {
+          "tick": 347,
+          "motion_id": 18,
+          "position": [
+            -11.9072628,
+            10.0001001
+          ],
+          "velocity": [
+            0.149999857,
+            0
+          ],
+          "jumps_used": 0,
+          "wall_jumps_used": 0
+        },
+        {
+          "tick": 367,
+          "motion_id": 24,
+          "position": [
+            -11.7872629,
+            10.0001001
+          ],
+          "velocity": [
+            0,
+            0
+          ],
+          "jumps_used": 0,
+          "wall_jumps_used": 0
+        },
+        {
+          "tick": 371,
+          "motion_id": 25,
+          "position": [
+            -10.7872629,
+            12.3001003
+          ],
+          "velocity": [
+            1,
+            2.29999995
+          ],
+          "jumps_used": 1,
+          "wall_jumps_used": 0
+        },
+        {
+          "tick": 402,
+          "motion_id": 27,
+          "position": [
+            16.4407368,
+            39.3300858
+          ],
+          "velocity": [
+            0.884000003,
+            2.20499992
+          ],
+          "jumps_used": 2,
+          "wall_jumps_used": 0
+        },
+        {
+          "tick": 434,
+          "motion_id": 236,
+          "position": [
+            43.1087532,
+            63.3550682
+          ],
+          "velocity": [
+            -1.55277633e-07,
+            2.78999972
+          ],
+          "jumps_used": 2,
+          "wall_jumps_used": 0
+        },
+        {
+          "tick": 482,
+          "motion_id": 35,
+          "position": [
+            33.6987572,
+            52.90485
+          ],
+          "velocity": [
+            -0.860000014,
+            -1.70000005
+          ],
+          "jumps_used": 2,
+          "wall_jumps_used": 0
+        },
+        {
+          "tick": 509,
+          "motion_id": 43,
+          "position": [
+            10.4787474,
+            10.0001001
+          ],
+          "velocity": [
+            -0.860000014,
+            -1.70000005
+          ],
+          "jumps_used": 0,
+          "wall_jumps_used": 0
+        },
+        {
+          "tick": 519,
+          "motion_id": 15,
+          "position": [
+            5.31874704,
+            10.0001001
+          ],
+          "velocity": [
+            -0.11999999,
+            0
+          ],
+          "jumps_used": 0,
+          "wall_jumps_used": 0
+        },
+        {
+          "tick": 526,
+          "motion_id": 16,
+          "position": [
+            7.5563817,
+            10.0001001
+          ],
+          "velocity": [
+            0.524236619,
+            0
+          ],
+          "jumps_used": 0,
+          "wall_jumps_used": 0
+        },
+        {
+          "tick": 531,
+          "motion_id": 24,
+          "position": [
+            10.7780352,
+            10.0001001
+          ],
+          "velocity": [
+            0.646745861,
+            0
+          ],
+          "jumps_used": 0,
+          "wall_jumps_used": 0
+        },
+        {
+          "tick": 535,
+          "motion_id": 25,
+          "position": [
+            13.7316694,
+            12.3001003
+          ],
+          "velocity": [
+            1.37339664,
+            2.29999995
+          ],
+          "jumps_used": 1,
+          "wall_jumps_used": 0
+        },
+        {
+          "tick": 565,
+          "motion_id": 27,
+          "position": [
+            47.4841614,
+            39.8800888
+          ],
+          "velocity": [
+            0.884000003,
+            2.20499992
+          ],
+          "jumps_used": 2,
+          "wall_jumps_used": 0
+        },
+        {
+          "tick": 595,
+          "motion_id": 203,
+          "position": [
+            69.7622375,
+            61.855072
+          ],
+          "velocity": [
+            0,
+            0
+          ],
+          "jumps_used": 2,
+          "wall_jumps_used": 1
+        },
+        {
+          "tick": 620,
+          "motion_id": 236,
+          "position": [
+            47.5929565,
+            90.6950684
+          ],
+          "velocity": [
+            -1.55277633e-07,
+            2.78999972
+          ],
+          "jumps_used": 2,
+          "wall_jumps_used": 1
+        },
+        {
+          "tick": 665,
+          "motion_id": 43,
+          "position": [
+            47.4960022,
+            105.000099
+          ],
+          "velocity": [
+            -0.765000224,
+            -1.46898639
+          ],
+          "jumps_used": 0,
+          "wall_jumps_used": 0
+        },
+        {
+          "tick": 675,
+          "motion_id": 15,
+          "position": [
+            47,
+            105.000099
+          ],
+          "velocity": [
+            -0.304545611,
+            0
+          ],
+          "jumps_used": 0,
+          "wall_jumps_used": 0
+        },
+        {
+          "tick": 676,
+          "motion_id": 24,
+          "position": [
+            47.2181702,
+            105.000099
+          ],
+          "velocity": [
+            -0.244545609,
+            0
+          ],
+          "jumps_used": 0,
+          "wall_jumps_used": 0
+        },
+        {
+          "tick": 680,
+          "motion_id": 25,
+          "position": [
+            47.1788597,
+            106.400101
+          ],
+          "velocity": [
+            -1.05163646,
+            1.39999998
+          ],
+          "jumps_used": 1,
+          "wall_jumps_used": 0
+        },
+        {
+          "tick": 703,
+          "motion_id": 67,
+          "position": [
+            47,
+            112.380089
+          ],
+          "velocity": [
+            -0.814999998,
+            -0.785000324
+          ],
+          "jumps_used": 1,
+          "wall_jumps_used": 0
+        }
+      ],
+      "fox_alcove_entry_tick": 610,
+      "fox_alcove_landing_tick": 665
+    },
+    {
+      "puzzle": "bowser-bowser-on-pichu-cal-01-t6",
+      "kind": "scratch",
+      "origin": "bowser-bowser-on-pichu-cal-01",
+      "goal": 6,
+      "initial_state": {
+        "position": [
+          24.5916023,
+          -16.0660019
+        ],
+        "velocity": [
+          0,
+          0
+        ],
+        "motion_id": 29,
+        "jumps_used": 1,
+        "ground_or_air": 1
+      },
+      "prefix_ticks": 0,
+      "reference_ticks": null,
+      "solved": true,
+      "first": {
+        "ticks": 190,
+        "seconds": 12.5,
+        "branches": 12544,
+        "rounds": 14
+      },
+      "ticks": 190,
+      "seconds": 12.6,
+      "rounds": 14,
+      "branches": 12544,
+      "cells": 1499,
+      "levels": {
+        "0": 0,
+        "1": 190
+      },
+      "native_stops": 0,
+      "corrections": 0,
+      "native_stop_examples": [],
+      "movement_branches": 6250,
+      "program_ticks": 403727,
+      "checkpoints": 21393,
+      "checkpoint_offers": 2,
+      "approach_cells": 174,
+      "approach_offers": 690,
+      "approach_picks": 52,
+      "approach_peak": 174,
+      "motion_entries": {
+        "42": 3384,
+        "14": 1814,
+        "15": 457,
+        "16": 284,
+        "18": 344,
+        "39": 71,
+        "40": 47,
+        "24": 514,
+        "25": 383,
+        "182": 49,
+        "51": 3,
+        "347": 24,
+        "27": 1039,
+        "236": 2023,
+        "32": 999,
+        "17": 79,
+        "41": 18,
+        "29": 559,
+        "250": 159,
+        "60": 8,
+        "20": 182,
+        "180": 14,
+        "353": 119,
+        "233": 17,
+        "64": 2,
+        "53": 3,
+        "26": 49,
+        "28": 429,
+        "63": 6,
+        "43": 108,
+        "67": 98,
+        "21": 80,
+        "0": 1068,
+        "68": 20,
+        "66": 109,
+        "362": 57,
+        "69": 27,
+        "344": 10,
+        "360": 48,
+        "65": 7,
+        "35": 260,
+        "245": 11,
+        "235": 6,
+        "56": 1,
+        "234": 8,
+        "55": 1,
+        "178": 1,
+        "71": 4,
+        "246": 2,
+        "74": 2,
+        "341": 3,
+        "342": 2,
+        "345": 1,
+        "72": 1,
+        "361": 2,
+        "44": 2,
+        "359": 2,
+        "50": 5
+      },
+      "executed_moves": {
+        "ground_jump": 432,
+        "double_jump": 1468,
+        "wall_jump": 0,
+        "air_dodge": 2023
+      },
+      "program_stops": {
+        "complete": 6632,
+        "budget": 1373,
+        "timeout": 3488,
+        "terminal": 1051
+      },
+      "program_steps": {
+        "none": 30672,
+        "near-floor": 544,
+        "actionable": 4362,
+        "falling": 523,
+        "wall": 426,
+        "grounded": 431,
+        "airborne": 2775
+      },
+      "run": "nav-composable-v1-off-s12",
+      "seed": 12,
+      "composable": false,
+      "budget_program_ticks": 2000000,
+      "budget_seconds": 120.0,
+      "closest_retained_approaches": [
+        {
+          "x": 102.584618,
+          "y": -23.9111404,
+          "tick": 225,
+          "velocity": [
+            0.700000167,
+            0.199999571
+          ],
+          "jumps": 2,
+          "air": 1,
+          "wall": 0,
+          "chosen": 0,
+          "distance": 17.26564825994542
+        },
+        {
+          "x": 65.5625839,
+          "y": -18.1328392,
+          "tick": 185,
+          "velocity": [
+            0.800000012,
+            -1.36000037
+          ],
+          "jumps": 2,
+          "air": 1,
+          "wall": 0,
+          "chosen": 1,
+          "distance": 19.803270373303725
+        },
+        {
+          "x": 69.112587,
+          "y": -26.7728405,
+          "tick": 190,
+          "velocity": [
+            0.710000098,
+            -1.89999998
+          ],
+          "jumps": 2,
+          "air": 1,
+          "wall": 0,
+          "chosen": 0,
+          "distance": 23.13748027988331
+        },
+        {
+          "x": 57.1218758,
+          "y": -12.4737101,
+          "tick": 172,
+          "velocity": [
+            0.670000196,
+            -0.190000415
+          ],
+          "jumps": 2,
+          "air": 1,
+          "wall": 0,
+          "chosen": 0,
+          "distance": 25.86612770588726
+        }
+      ],
+      "max_height": -10.3228359,
+      "min_target_distance": 27.79559481015574,
+      "route_motion_entries": [
+        {
+          "tick": 0,
+          "motion_id": 29,
+          "position": [
+            24.5916023,
+            -16.0660019
+          ],
+          "velocity": [
+            0,
+            0
+          ],
+          "jumps_used": 1,
+          "wall_jumps_used": 0
+        },
+        {
+          "tick": 25,
+          "motion_id": 42,
+          "position": [
+            24.5915985,
+            -45.5971947
+          ],
+          "velocity": [
+            0,
+            -1.89999998
+          ],
+          "jumps_used": 0,
+          "wall_jumps_used": 0
+        },
+        {
+          "tick": 55,
+          "motion_id": 14,
+          "position": [
+            16.2036648,
+            -48.1555519
+          ],
+          "velocity": [
+            0,
+            0
+          ],
+          "jumps_used": 0,
+          "wall_jumps_used": 0
+        },
+        {
+          "tick": 101,
+          "motion_id": 20,
+          "position": [
+            -3.47465563,
+            -49.9690323
+          ],
+          "velocity": [
+            0,
+            0
+          ],
+          "jumps_used": 0,
+          "wall_jumps_used": 0
+        },
+        {
+          "tick": 106,
+          "motion_id": 24,
+          "position": [
+            -0.0543416739,
+            -50.061409
+          ],
+          "velocity": [
+            1.11926866,
+            -0.0404647551
+          ],
+          "jumps_used": 0,
+          "wall_jumps_used": 0
+        },
+        {
+          "tick": 114,
+          "motion_id": 25,
+          "position": [
+            2.57629585,
+            -47.6128082
+          ],
+          "velocity": [
+            1,
+            2.79999995
+          ],
+          "jumps_used": 1,
+          "wall_jumps_used": 0
+        },
+        {
+          "tick": 154,
+          "motion_id": 27,
+          "position": [
+            36.5662804,
+            -36.4228287
+          ],
+          "velocity": [
+            0.889999986,
+            2.67000008
+          ],
+          "jumps_used": 2,
+          "wall_jumps_used": 0
+        },
+        {
+          "tick": 182,
+          "motion_id": 66,
+          "position": [
+            63.1625824,
+            -14.4428387
+          ],
+          "velocity": [
+            0.800000012,
+            -0.970000386
+          ],
+          "jumps_used": 2,
+          "wall_jumps_used": 0
+        }
+      ]
+    },
+    {
+      "puzzle": "fox-fox-on-pichu-cal-01-t6",
+      "kind": "scratch",
+      "origin": "fox-fox-on-pichu-cal-01",
+      "goal": 6,
+      "initial_state": {
+        "position": [
+          24.5916023,
+          -16.0660019
+        ],
+        "velocity": [
+          0,
+          0
+        ],
+        "motion_id": 29,
+        "jumps_used": 1,
+        "ground_or_air": 1
+      },
+      "prefix_ticks": 0,
+      "reference_ticks": null,
+      "solved": true,
+      "first": {
+        "ticks": 154,
+        "seconds": 8.4,
+        "branches": 3904,
+        "rounds": 5
+      },
+      "ticks": 154,
+      "seconds": 8.5,
+      "rounds": 5,
+      "branches": 3904,
+      "cells": 482,
+      "levels": {
+        "0": 0,
+        "1": 154
+      },
+      "native_stops": 0,
+      "corrections": 0,
+      "native_stop_examples": [],
+      "movement_branches": 1930,
+      "program_ticks": 127108,
+      "checkpoints": 6259,
+      "checkpoint_offers": 2,
+      "approach_cells": 148,
+      "approach_offers": 371,
+      "approach_picks": 10,
+      "approach_peak": 148,
+      "motion_entries": {
+        "42": 1620,
+        "14": 1122,
+        "18": 152,
+        "39": 29,
+        "15": 228,
+        "16": 230,
+        "44": 2,
+        "40": 12,
+        "24": 183,
+        "25": 149,
+        "27": 290,
+        "17": 81,
+        "29": 414,
+        "0": 221,
+        "26": 8,
+        "236": 242,
+        "250": 86,
+        "203": 72,
+        "32": 129,
+        "41": 3,
+        "20": 72,
+        "353": 1,
+        "245": 7,
+        "347": 2,
+        "348": 1,
+        "351": 7,
+        "352": 3,
+        "67": 15,
+        "43": 16,
+        "53": 2,
+        "182": 13,
+        "235": 4,
+        "63": 1,
+        "28": 19,
+        "365": 11,
+        "66": 27,
+        "354": 6,
+        "366": 13,
+        "368": 4,
+        "69": 5,
+        "68": 6,
+        "350": 14,
+        "180": 1,
+        "234": 2,
+        "60": 3,
+        "246": 5,
+        "21": 34,
+        "233": 5,
+        "360": 1,
+        "361": 1,
+        "369": 3,
+        "65": 4,
+        "71": 3,
+        "344": 2,
+        "345": 2,
+        "346": 2,
+        "363": 1,
+        "35": 14
+      },
+      "executed_moves": {
+        "ground_jump": 157,
+        "double_jump": 309,
+        "wall_jump": 72,
+        "air_dodge": 242
+      },
+      "program_stops": {
+        "complete": 1655,
+        "budget": 504,
+        "timeout": 1530,
+        "terminal": 215
+      },
+      "program_steps": {
+        "none": 7599,
+        "near-floor": 158,
+        "wall": 370,
+        "actionable": 1820,
+        "falling": 150,
+        "grounded": 106,
+        "airborne": 556
+      },
+      "run": "nav-composable-v1-off-s12",
+      "seed": 12,
+      "composable": false,
+      "budget_program_ticks": 2000000,
+      "budget_seconds": 120.0,
+      "closest_retained_approaches": [
+        {
+          "x": 69.9301224,
+          "y": -11.9609194,
+          "tick": 177,
+          "velocity": [
+            0.829999983,
+            -1.33399999
+          ],
+          "jumps": 2,
+          "air": 1,
+          "wall": 0,
+          "chosen": 0,
+          "distance": 14.10135972194397
+        },
+        {
+          "x": 61.5906715,
+          "y": -2.02624106,
+          "tick": 155,
+          "velocity": [
+            0.829999983,
+            -1.33399999
+          ],
+          "jumps": 2,
+          "air": 1,
+          "wall": 0,
+          "chosen": 0,
+          "distance": 18.20413494578335
+        },
+        {
+          "x": 68.2306824,
+          "y": -20.5522327,
+          "tick": 163,
+          "velocity": [
+            0.829999983,
+            -2.25399995
+          ],
+          "jumps": 2,
+          "air": 1,
+          "wall": 0,
+          "chosen": 0,
+          "distance": 20.840420670419398
+        },
+        {
+          "x": 56.4527626,
+          "y": -5.96220684,
+          "tick": 149,
+          "velocity": [
+            0.829999983,
+            -0.643999994
+          ],
+          "jumps": 2,
+          "air": 1,
+          "wall": 0,
+          "chosen": 0,
+          "distance": 21.68679118303688
+        }
+      ],
+      "max_height": -4.72020674,
+      "min_target_distance": 32.13669363705956,
+      "route_motion_entries": [
+        {
+          "tick": 0,
+          "motion_id": 29,
+          "position": [
+            24.5916023,
+            -16.0660019
+          ],
+          "velocity": [
+            0,
+            0
+          ],
+          "jumps_used": 1,
+          "wall_jumps_used": 0
+        },
+        {
+          "tick": 18,
+          "motion_id": 42,
+          "position": [
+            24.5916023,
+            -45.6631813
+          ],
+          "velocity": [
+            0,
+            -2.79999995
+          ],
+          "jumps_used": 0,
+          "wall_jumps_used": 0
+        },
+        {
+          "tick": 48,
+          "motion_id": 14,
+          "position": [
+            17.3920822,
+            -47.925808
+          ],
+          "velocity": [
+            0,
+            0
+          ],
+          "jumps_used": 0,
+          "wall_jumps_used": 0
+        },
+        {
+          "tick": 85,
+          "motion_id": 15,
+          "position": [
+            2.88401079,
+            -50.0409966
+          ],
+          "velocity": [
+            0.298467517,
+            0.0302843489
+          ],
+          "jumps_used": 0,
+          "wall_jumps_used": 0
+        },
+        {
+          "tick": 90,
+          "motion_id": 16,
+          "position": [
+            3.72259569,
+            -49.9037476
+          ],
+          "velocity": [
+            0.803430796,
+            0.0553658456
+          ],
+          "jumps_used": 0,
+          "wall_jumps_used": 0
+        },
+        {
+          "tick": 93,
+          "motion_id": 24,
+          "position": [
+            5.0437851,
+            -49.848278
+          ],
+          "velocity": [
+            0.866300285,
+            0.0426864214
+          ],
+          "jumps_used": 0,
+          "wall_jumps_used": 0
+        },
+        {
+          "tick": 96,
+          "motion_id": 25,
+          "position": [
+            6.9281888,
+            -46.1842155
+          ],
+          "velocity": [
+            1.30671835,
+            3.68000007
+          ],
+          "jumps_used": 1,
+          "wall_jumps_used": 0
+        },
+        {
+          "tick": 128,
+          "motion_id": 27,
+          "position": [
+            38.9827271,
+            -40.7382126
+          ],
+          "velocity": [
+            0.879999995,
+            4.18600035
+          ],
+          "jumps_used": 2,
+          "wall_jumps_used": 0
+        },
+        {
+          "tick": 142,
+          "motion_id": 344,
+          "position": [
+            50.6227493,
+            -6.28420687
+          ],
+          "velocity": [
+            0.810000002,
+            0.96600008
+          ],
+          "jumps_used": 2,
+          "wall_jumps_used": 0
+        },
+        {
+          "tick": 146,
+          "motion_id": 345,
+          "position": [
+            53.6627502,
+            -4.72020674
+          ],
+          "velocity": [
+            0.730000079,
+            0.0460000187
+          ],
+          "jumps_used": 2,
+          "wall_jumps_used": 0
+        }
+      ]
+    },
+    {
+      "puzzle": "fox-fox-on-fox-cal-01-t6",
+      "kind": "scratch",
+      "origin": "fox-fox-on-fox-cal-01",
+      "goal": 6,
+      "initial_state": {
+        "position": [
+          -100,
+          -75
+        ],
+        "velocity": [
+          0,
+          0
+        ],
+        "motion_id": 29,
+        "jumps_used": 1,
+        "ground_or_air": 1
+      },
+      "prefix_ticks": 0,
+      "reference_ticks": null,
+      "solved": false,
+      "first": null,
+      "ticks": null,
+      "seconds": 36.8,
+      "rounds": 49,
+      "branches": 46144,
+      "cells": 4227,
+      "levels": {
+        "0": 0
+      },
+      "native_stops": 0,
+      "corrections": 0,
+      "native_stop_examples": [],
+      "movement_branches": 23072,
+      "program_ticks": 2036143,
+      "checkpoints": 112257,
+      "checkpoint_offers": 0,
+      "approach_cells": 256,
+      "approach_offers": 2540,
+      "approach_picks": 239,
+      "approach_peak": 256,
+      "motion_entries": {
+        "42": 8897,
+        "14": 10862,
+        "15": 5556,
+        "16": 3405,
+        "20": 7845,
+        "249": 2633,
+        "18": 6850,
+        "21": 569,
+        "24": 7235,
+        "25": 5938,
+        "236": 8161,
+        "182": 1303,
+        "26": 911,
+        "28": 1668,
+        "27": 5054,
+        "180": 548,
+        "203": 1908,
+        "29": 3793,
+        "55": 13,
+        "64": 25,
+        "44": 12,
+        "43": 2754,
+        "17": 933,
+        "354": 213,
+        "60": 60,
+        "39": 456,
+        "40": 384,
+        "53": 19,
+        "347": 142,
+        "344": 41,
+        "233": 423,
+        "67": 361,
+        "66": 394,
+        "365": 219,
+        "366": 480,
+        "0": 3615,
+        "235": 129,
+        "69": 107,
+        "74": 37,
+        "234": 298,
+        "350": 570,
+        "351": 878,
+        "352": 925,
+        "368": 336,
+        "369": 169,
+        "72": 164,
+        "32": 1925,
+        "245": 144,
+        "63": 35,
+        "68": 90,
+        "246": 49,
+        "353": 19,
+        "348": 136,
+        "349": 126,
+        "71": 273,
+        "356": 428,
+        "35": 3769,
+        "345": 36,
+        "346": 18,
+        "19": 2,
+        "65": 30,
+        "250": 45,
+        "41": 36,
+        "50": 17,
+        "70": 5,
+        "358": 514,
+        "73": 8,
+        "341": 7,
+        "360": 14,
+        "361": 10,
+        "364": 5,
+        "51": 6,
+        "359": 61,
+        "1": 75,
+        "342": 5,
+        "363": 6,
+        "57": 4,
+        "56": 1,
+        "343": 2,
+        "355": 7,
+        "23": 1,
+        "45": 4,
+        "214": 1,
+        "88": 79,
+        "247": 36,
+        "90": 69,
+        "183": 58,
+        "204": 2,
+        "248": 12,
+        "191": 10,
+        "251": 1,
+        "201": 4,
+        "199": 2,
+        "200": 2,
+        "357": 41
+      },
+      "executed_moves": {
+        "ground_jump": 6849,
+        "double_jump": 6722,
+        "wall_jump": 1908,
+        "air_dodge": 8161
+      },
+      "program_stops": {
+        "complete": 30835,
+        "budget": 7273,
+        "timeout": 4364,
+        "terminal": 3672
+      },
+      "program_steps": {
+        "near-floor": 1965,
+        "none": 156541,
+        "falling": 6282,
+        "actionable": 14291,
+        "wall": 5714,
+        "grounded": 1566,
+        "airborne": 2123
+      },
+      "run": "nav-composable-v1-on-all-s13",
+      "seed": 13,
+      "composable": true,
+      "budget_program_ticks": 2000000,
+      "budget_seconds": 120.0,
+      "closest_retained_approaches": [
+        {
+          "x": 33,
+          "y": 77.0681,
+          "tick": 395,
+          "velocity": [
+            0.440000325,
+            -0.874000013
+          ],
+          "jumps": 2,
+          "air": 1,
+          "wall": 1,
+          "chosen": 0,
+          "distance": 73.67118083027178
+        },
+        {
+          "x": 33,
+          "y": 77.6201019,
+          "tick": 387,
+          "velocity": [
+            0.829999983,
+            0.96600008
+          ],
+          "jumps": 2,
+          "air": 1,
+          "wall": 1,
+          "chosen": 0,
+          "distance": 73.84619247844545
+        },
+        {
+          "x": 33,
+          "y": 78.5860977,
+          "tick": 393,
+          "velocity": [
+            2.98023224e-07,
+            -0.413999975
+          ],
+          "jumps": 2,
+          "air": 1,
+          "wall": 0,
+          "chosen": 0,
+          "distance": 74.21257027637013
+        },
+        {
+          "x": 46.8324394,
+          "y": 62.489563,
+          "tick": 377,
+          "velocity": [
+            0.829999983,
+            -0.230000004
+          ],
+          "jumps": 2,
+          "air": 1,
+          "wall": 0,
+          "chosen": 1,
+          "distance": 74.93964928787156
+        }
+      ],
+      "launch_neighborhood_audit": {
+        "main_cells": [
+          {
+            "x": -12.27145,
+            "y": 10.0001001,
+            "tick": 251,
+            "mask": 0,
+            "chosen": 0,
+            "found": 0,
+            "air": 0,
+            "category": "free"
+          },
+          {
+            "x": -9.76868439,
+            "y": 10.0001001,
+            "tick": 302,
+            "mask": 0,
+            "chosen": 0,
+            "found": 0,
+            "air": 0,
+            "category": "free"
+          },
+          {
+            "x": -5.94296122,
+            "y": 10.0001001,
+            "tick": 277,
+            "mask": 0,
+            "chosen": 0,
+            "found": 0,
+            "air": 0,
+            "category": "free"
+          },
+          {
+            "x": -14.1551695,
+            "y": 10.0001001,
+            "tick": 295,
+            "mask": 0,
+            "chosen": 0,
+            "found": 0,
+            "air": 0,
+            "category": "free"
+          },
+          {
+            "x": 0.038541615,
+            "y": 10.0001001,
+            "tick": 276,
+            "mask": 0,
+            "chosen": 0,
+            "found": 0,
+            "air": 0,
+            "category": "free"
+          },
+          {
+            "x": 1.14264035,
+            "y": 10.0001001,
+            "tick": 354,
+            "mask": 0,
+            "chosen": 0,
+            "found": 0,
+            "air": 0,
+            "category": "free"
+          }
+        ],
+        "approach_cells": [
+          {
+            "x": 9.82534409,
+            "y": 10.0001001,
+            "tick": 503,
+            "velocity": [
+              0,
+              0
+            ],
+            "jumps": 0,
+            "air": 0,
+            "wall": 0,
+            "chosen": 0,
+            "distance": 163.17905750378617
+          },
+          {
+            "x": 8.36556244,
+            "y": 10.0001001,
+            "tick": 306,
+            "velocity": [
+              0.58099997,
+              -2.79999995
+            ],
+            "jumps": 0,
+            "air": 0,
+            "wall": 0,
+            "chosen": 0,
+            "distance": 163.60775615485895
+          },
+          {
+            "x": 9.76844501,
+            "y": 10.0001001,
+            "tick": 507,
+            "velocity": [
+              0.661885321,
+              0
+            ],
+            "jumps": 0,
+            "air": 0,
+            "wall": 0,
+            "chosen": 1,
+            "distance": 163.20169256775844
+          },
+          {
+            "x": 9.93913078,
+            "y": 10.0001001,
+            "tick": 419,
+            "velocity": [
+              -0.829999983,
+              -2.79999995
+            ],
+            "jumps": 0,
+            "air": 0,
+            "wall": 0,
+            "chosen": 0,
+            "distance": 163.13441960162328
+          },
+          {
+            "x": 4.89643288,
+            "y": 10.0001001,
+            "tick": 462,
+            "velocity": [
+              -0.829999983,
+              -2.79999995
+            ],
+            "jumps": 0,
+            "air": 0,
+            "wall": 0,
+            "chosen": 0,
+            "distance": 164.71606242688733
+          }
+        ],
+        "main_picks": 0,
+        "approach_picks": 1
+      }
+    },
+    {
+      "puzzle": "mario-mario-on-fox-nav-cal-01-t6",
+      "kind": "scratch",
+      "origin": "mario-mario-on-fox-nav-cal-01",
+      "goal": 6,
+      "initial_state": {
+        "position": [
+          -100,
+          -75
+        ],
+        "velocity": [
+          0,
+          0
+        ],
+        "motion_id": 29,
+        "jumps_used": 1,
+        "ground_or_air": 1
+      },
+      "prefix_ticks": 0,
+      "reference_ticks": null,
+      "solved": false,
+      "first": null,
+      "ticks": null,
+      "seconds": 36.2,
+      "rounds": 47,
+      "branches": 44224,
+      "cells": 2973,
+      "levels": {
+        "0": 0
+      },
+      "native_stops": 0,
+      "corrections": 0,
+      "native_stop_examples": [],
+      "movement_branches": 22112,
+      "program_ticks": 2004154,
+      "checkpoints": 100947,
+      "checkpoint_offers": 0,
+      "approach_cells": 256,
+      "approach_offers": 1986,
+      "approach_picks": 215,
+      "approach_peak": 256,
+      "motion_entries": {
+        "42": 6800,
+        "14": 10553,
+        "15": 4072,
+        "20": 6647,
+        "21": 2864,
+        "249": 2197,
+        "18": 4792,
+        "16": 2718,
+        "24": 6890,
+        "25": 5710,
+        "236": 7756,
+        "182": 992,
+        "26": 1036,
+        "28": 1342,
+        "27": 4102,
+        "180": 400,
+        "203": 2273,
+        "29": 3487,
+        "234": 213,
+        "17": 787,
+        "346": 509,
+        "67": 367,
+        "348": 194,
+        "66": 396,
+        "350": 244,
+        "233": 321,
+        "43": 2379,
+        "235": 78,
+        "39": 425,
+        "40": 314,
+        "69": 81,
+        "74": 7,
+        "32": 892,
+        "60": 26,
+        "23": 18,
+        "245": 38,
+        "63": 21,
+        "64": 26,
+        "345": 129,
+        "68": 71,
+        "71": 278,
+        "19": 140,
+        "50": 17,
+        "347": 13,
+        "53": 13,
+        "35": 4090,
+        "250": 50,
+        "62": 12,
+        "349": 218,
+        "65": 27,
+        "0": 2804,
+        "344": 29,
+        "58": 5,
+        "55": 8,
+        "246": 17,
+        "41": 24,
+        "44": 11,
+        "51": 5,
+        "343": 56,
+        "1": 394,
+        "72": 66,
+        "73": 1,
+        "57": 1,
+        "45": 2,
+        "56": 2,
+        "70": 1,
+        "214": 2
+      },
+      "executed_moves": {
+        "ground_jump": 6746,
+        "double_jump": 5444,
+        "wall_jump": 2273,
+        "air_dodge": 7756
+      },
+      "program_stops": {
+        "complete": 28873,
+        "budget": 7838,
+        "timeout": 4266,
+        "terminal": 3247
+      },
+      "program_steps": {
+        "near-floor": 1856,
+        "none": 147074,
+        "falling": 6158,
+        "actionable": 13714,
+        "wall": 6261,
+        "grounded": 1557,
+        "airborne": 1447
+      },
+      "run": "nav-composable-v1-on-all-s13",
+      "seed": 13,
+      "composable": true,
+      "budget_program_ticks": 2000000,
+      "budget_seconds": 120.0,
+      "closest_retained_approaches": [
+        {
+          "x": -104.322121,
+          "y": 8.04176426,
+          "tick": 273,
+          "velocity": [
+            0.0944577456,
+            0.0423826277
+          ],
+          "jumps": 2,
+          "air": 1,
+          "wall": 0,
+          "chosen": 0,
+          "distance": 265.6033023996678
+        },
+        {
+          "x": -93.8166122,
+          "y": -6.22978258,
+          "tick": 244,
+          "velocity": [
+            0.849237621,
+            0.849237621
+          ],
+          "jumps": 2,
+          "air": 1,
+          "wall": 0,
+          "chosen": 0,
+          "distance": 272.68621805178554
+        },
+        {
+          "x": -104.854233,
+          "y": -2.73992801,
+          "tick": 212,
+          "velocity": [
+            0.636000395,
+            0.684999466
+          ],
+          "jumps": 2,
+          "air": 1,
+          "wall": 0,
+          "chosen": 0,
+          "distance": 273.3414742196993
+        },
+        {
+          "x": -85.0757446,
+          "y": -10.0399284,
+          "tick": 240,
+          "velocity": [
+            0.848000407,
+            -0.170000553
+          ],
+          "jumps": 2,
+          "air": 1,
+          "wall": 0,
+          "chosen": 1,
+          "distance": 275.47420358181256
+        }
+      ]
+    },
+    {
+      "puzzle": "bowser-bowser-on-pichu-cal-01-t6",
+      "kind": "scratch",
+      "origin": "bowser-bowser-on-pichu-cal-01",
+      "goal": 6,
+      "initial_state": {
+        "position": [
+          24.5916023,
+          -16.0660019
+        ],
+        "velocity": [
+          0,
+          0
+        ],
+        "motion_id": 29,
+        "jumps_used": 1,
+        "ground_or_air": 1
+      },
+      "prefix_ticks": 0,
+      "reference_ticks": null,
+      "solved": true,
+      "first": {
+        "ticks": 240,
+        "seconds": 12.6,
+        "branches": 9664,
+        "rounds": 11
+      },
+      "ticks": 240,
+      "seconds": 12.8,
+      "rounds": 11,
+      "branches": 9664,
+      "cells": 1271,
+      "levels": {
+        "0": 0,
+        "1": 240
+      },
+      "native_stops": 0,
+      "corrections": 0,
+      "native_stop_examples": [],
+      "movement_branches": 4810,
+      "program_ticks": 487885,
+      "checkpoints": 25604,
+      "checkpoint_offers": 1,
+      "approach_cells": 186,
+      "approach_offers": 708,
+      "approach_picks": 44,
+      "approach_peak": 186,
+      "motion_entries": {
+        "42": 3388,
+        "14": 3389,
+        "20": 1606,
+        "21": 676,
+        "29": 1615,
+        "15": 566,
+        "16": 319,
+        "18": 828,
+        "24": 1285,
+        "25": 991,
+        "236": 1931,
+        "27": 1347,
+        "182": 328,
+        "26": 244,
+        "28": 255,
+        "180": 172,
+        "234": 63,
+        "233": 140,
+        "250": 369,
+        "35": 220,
+        "0": 632,
+        "353": 95,
+        "362": 40,
+        "67": 77,
+        "360": 41,
+        "69": 16,
+        "43": 89,
+        "66": 74,
+        "39": 55,
+        "60": 7,
+        "32": 563,
+        "245": 46,
+        "235": 9,
+        "347": 10,
+        "246": 38,
+        "68": 15,
+        "17": 38,
+        "72": 62,
+        "71": 3,
+        "40": 39,
+        "44": 1,
+        "65": 10,
+        "53": 1,
+        "50": 3,
+        "363": 2,
+        "63": 2,
+        "41": 7,
+        "344": 10,
+        "55": 1,
+        "345": 1,
+        "70": 1,
+        "359": 3,
+        "56": 1,
+        "74": 1
+      },
+      "executed_moves": {
+        "ground_jump": 1235,
+        "double_jump": 1602,
+        "wall_jump": 0,
+        "air_dodge": 1931
+      },
+      "program_stops": {
+        "complete": 7034,
+        "budget": 1975,
+        "terminal": 622,
+        "timeout": 33
+      },
+      "program_steps": {
+        "near-floor": 411,
+        "none": 36206,
+        "falling": 1607,
+        "actionable": 3385,
+        "grounded": 357,
+        "wall": 315,
+        "airborne": 62
+      },
+      "run": "nav-composable-v1-on-all-s13",
+      "seed": 13,
+      "composable": true,
+      "budget_program_ticks": 2000000,
+      "budget_seconds": 120.0,
+      "closest_retained_approaches": [
+        {
+          "x": 106.459793,
+          "y": -21.2279587,
+          "tick": 230,
+          "velocity": [
+            0.780000031,
+            0.589999557
+          ],
+          "jumps": 2,
+          "air": 1,
+          "wall": 0,
+          "chosen": 1,
+          "distance": 19.294883030620003
+        },
+        {
+          "x": 111.509804,
+          "y": -22.4779644,
+          "tick": 240,
+          "velocity": [
+            0.279999912,
+            -0.710000396
+          ],
+          "jumps": 2,
+          "air": 1,
+          "wall": 0,
+          "chosen": 0,
+          "distance": 23.155089158334906
+        },
+        {
+          "x": 110.209785,
+          "y": -20.2279625,
+          "tick": 235,
+          "velocity": [
+            0.730000079,
+            -0.0600004196
+          ],
+          "jumps": 2,
+          "air": 1,
+          "wall": 0,
+          "chosen": 0,
+          "distance": 23.445837087355756
+        },
+        {
+          "x": 109.637901,
+          "y": -20.2279625,
+          "tick": 235,
+          "velocity": [
+            0.539374948,
+            -0.0600004196
+          ],
+          "jumps": 2,
+          "air": 1,
+          "wall": 0,
+          "chosen": 0,
+          "distance": 23.5121323941319
+        }
+      ],
+      "max_height": -16.0660019,
+      "min_target_distance": 22.993469640896144,
+      "route_motion_entries": [
+        {
+          "tick": 0,
+          "motion_id": 29,
+          "position": [
+            24.5916023,
+            -16.0660019
+          ],
+          "velocity": [
+            0,
+            0
+          ],
+          "jumps_used": 1,
+          "wall_jumps_used": 0
+        },
+        {
+          "tick": 25,
+          "motion_id": 42,
+          "position": [
+            24.5915985,
+            -45.5971947
+          ],
+          "velocity": [
+            0,
+            -1.89999998
+          ],
+          "jumps_used": 0,
+          "wall_jumps_used": 0
+        },
+        {
+          "tick": 55,
+          "motion_id": 14,
+          "position": [
+            16.2036648,
+            -48.1555519
+          ],
+          "velocity": [
+            0,
+            0
+          ],
+          "jumps_used": 0,
+          "wall_jumps_used": 0
+        },
+        {
+          "tick": 86,
+          "motion_id": 20,
+          "position": [
+            3.39575434,
+            -49.9729042
+          ],
+          "velocity": [
+            0,
+            0
+          ],
+          "jumps_used": 0,
+          "wall_jumps_used": 0
+        },
+        {
+          "tick": 87,
+          "motion_id": 24,
+          "position": [
+            3.82038975,
+            -49.921505
+          ],
+          "velocity": [
+            0.876575887,
+            0.0775554627
+          ],
+          "jumps_used": 0,
+          "wall_jumps_used": 0
+        },
+        {
+          "tick": 95,
+          "motion_id": 25,
+          "position": [
+            5.32361174,
+            -47.0893173
+          ],
+          "velocity": [
+            1,
+            2.79999995
+          ],
+          "jumps_used": 1,
+          "wall_jumps_used": 0
+        },
+        {
+          "tick": 133,
+          "motion_id": 27,
+          "position": [
+            34.7797623,
+            -32.0993347
+          ],
+          "velocity": [
+            0.889999986,
+            2.67000008
+          ],
+          "jumps_used": 2,
+          "wall_jumps_used": 0
+        },
+        {
+          "tick": 138,
+          "motion_id": 250,
+          "position": [
+            39.0797615,
+            -29.6407719
+          ],
+          "velocity": [
+            0.840000033,
+            0
+          ],
+          "jumps_used": 2,
+          "wall_jumps_used": 0
+        },
+        {
+          "tick": 145,
+          "motion_id": 29,
+          "position": [
+            44.9097633,
+            -29.770771
+          ],
+          "velocity": [
+            0.790000021,
+            -0.129999995
+          ],
+          "jumps_used": 2,
+          "wall_jumps_used": 0
+        },
+        {
+          "tick": 176,
+          "motion_id": 42,
+          "position": [
+            64.4397736,
+            -73.1288071
+          ],
+          "velocity": [
+            0.480000317,
+            -1.89999998
+          ],
+          "jumps_used": 0,
+          "wall_jumps_used": 0
+        },
+        {
+          "tick": 182,
+          "motion_id": 20,
+          "position": [
+            66.1197739,
+            -75.8697357
+          ],
+          "velocity": [
+            0.180000305,
+            0
+          ],
+          "jumps_used": 0,
+          "wall_jumps_used": 0
+        },
+        {
+          "tick": 185,
+          "motion_id": 24,
+          "position": [
+            69.2997742,
+            -77.2402039
+          ],
+          "velocity": [
+            0.999999881,
+            0
+          ],
+          "jumps_used": 0,
+          "wall_jumps_used": 0
+        },
+        {
+          "tick": 193,
+          "motion_id": 25,
+          "position": [
+            74.539772,
+            -77.6379471
+          ],
+          "velocity": [
+            1,
+            2.79999995
+          ],
+          "jumps_used": 1,
+          "wall_jumps_used": 0
+        },
+        {
+          "tick": 214,
+          "motion_id": 27,
+          "position": [
+            93.3297806,
+            -46.267952
+          ],
+          "velocity": [
+            0.889999986,
+            2.67000008
+          ],
+          "jumps_used": 2,
+          "wall_jumps_used": 0
+        },
+        {
+          "tick": 231,
+          "motion_id": 67,
+          "position": [
+            107.189804,
+            -20.7679596
+          ],
+          "velocity": [
+            0.730000019,
+            0.459999561
+          ],
+          "jumps_used": 2,
+          "wall_jumps_used": 0
+        }
+      ]
+    },
+    {
+      "puzzle": "fox-fox-on-pichu-cal-01-t6",
+      "kind": "scratch",
+      "origin": "fox-fox-on-pichu-cal-01",
+      "goal": 6,
+      "initial_state": {
+        "position": [
+          24.5916023,
+          -16.0660019
+        ],
+        "velocity": [
+          0,
+          0
+        ],
+        "motion_id": 29,
+        "jumps_used": 1,
+        "ground_or_air": 1
+      },
+      "prefix_ticks": 0,
+      "reference_ticks": null,
+      "solved": true,
+      "first": {
+        "ticks": 170,
+        "seconds": 8.7,
+        "branches": 2944,
+        "rounds": 4
+      },
+      "ticks": 170,
+      "seconds": 8.8,
+      "rounds": 4,
+      "branches": 2944,
+      "cells": 679,
+      "levels": {
+        "0": 0,
+        "1": 170
+      },
+      "native_stops": 0,
+      "corrections": 0,
+      "native_stop_examples": [],
+      "movement_branches": 1428,
+      "program_ticks": 165549,
+      "checkpoints": 8483,
+      "checkpoint_offers": 1,
+      "approach_cells": 167,
+      "approach_offers": 525,
+      "approach_picks": 9,
+      "approach_peak": 167,
+      "motion_entries": {
+        "42": 990,
+        "14": 1364,
+        "20": 852,
+        "29": 936,
+        "18": 291,
+        "15": 154,
+        "16": 107,
+        "245": 25,
+        "24": 387,
+        "25": 304,
+        "236": 397,
+        "27": 621,
+        "182": 97,
+        "26": 98,
+        "28": 81,
+        "180": 29,
+        "234": 23,
+        "0": 143,
+        "233": 43,
+        "250": 161,
+        "246": 9,
+        "43": 21,
+        "17": 20,
+        "344": 4,
+        "354": 11,
+        "350": 28,
+        "39": 16,
+        "40": 14,
+        "235": 13,
+        "66": 25,
+        "365": 8,
+        "366": 7,
+        "67": 18,
+        "32": 147,
+        "347": 5,
+        "348": 2,
+        "351": 14,
+        "352": 6,
+        "360": 1,
+        "361": 1,
+        "363": 1,
+        "364": 1,
+        "69": 5,
+        "74": 3,
+        "203": 111,
+        "21": 2,
+        "41": 1,
+        "345": 3,
+        "68": 4,
+        "369": 2,
+        "64": 1,
+        "35": 14,
+        "353": 1,
+        "63": 3,
+        "60": 1,
+        "65": 2,
+        "70": 1,
+        "72": 3,
+        "71": 2,
+        "346": 2
+      },
+      "executed_moves": {
+        "ground_jump": 402,
+        "double_jump": 702,
+        "wall_jump": 111,
+        "air_dodge": 397
+      },
+      "program_stops": {
+        "complete": 1963,
+        "budget": 663,
+        "timeout": 182,
+        "terminal": 136
+      },
+      "program_steps": {
+        "near-floor": 115,
+        "none": 10486,
+        "falling": 553,
+        "actionable": 1208,
+        "wall": 447,
+        "grounded": 74,
+        "airborne": 47
+      },
+      "run": "nav-composable-v1-on-all-s13",
+      "seed": 13,
+      "composable": true,
+      "budget_program_ticks": 2000000,
+      "budget_seconds": 120.0,
+      "closest_retained_approaches": [
+        {
+          "x": 65.5023651,
+          "y": -3.17651725,
+          "tick": 145,
+          "velocity": [
+            0.670000136,
+            -2.48399997
+          ],
+          "jumps": 2,
+          "air": 1,
+          "wall": 0,
+          "chosen": 0,
+          "distance": 15.477524471368064
+        },
+        {
+          "x": 68.5523682,
+          "y": -17.090517,
+          "tick": 150,
+          "velocity": [
+            0.570000231,
+            -2.79999995
+          ],
+          "jumps": 2,
+          "air": 1,
+          "wall": 0,
+          "chosen": 0,
+          "distance": 17.05862466208319
+        },
+        {
+          "x": 72.0823593,
+          "y": -17.090517,
+          "tick": 150,
+          "velocity": [
+            0.570000231,
+            -2.79999995
+          ],
+          "jumps": 2,
+          "air": 1,
+          "wall": 0,
+          "chosen": 0,
+          "distance": 17.374673837021483
+        },
+        {
+          "x": 61.4523544,
+          "y": 11.3134823,
+          "tick": 135,
+          "velocity": [
+            0.829999983,
+            -0.183999985
+          ],
+          "jumps": 2,
+          "air": 1,
+          "wall": 0,
+          "chosen": 0,
+          "distance": 24.1437330916018
+        }
+      ],
+      "max_height": 11.4974823,
+      "min_target_distance": 17.894909978045366,
+      "route_motion_entries": [
+        {
+          "tick": 0,
+          "motion_id": 29,
+          "position": [
+            24.5916023,
+            -16.0660019
+          ],
+          "velocity": [
+            0,
+            0
+          ],
+          "jumps_used": 1,
+          "wall_jumps_used": 0
+        },
+        {
+          "tick": 18,
+          "motion_id": 42,
+          "position": [
+            24.5916023,
+            -45.6631813
+          ],
+          "velocity": [
+            0,
+            -2.79999995
+          ],
+          "jumps_used": 0,
+          "wall_jumps_used": 0
+        },
+        {
+          "tick": 48,
+          "motion_id": 14,
+          "position": [
+            17.3920822,
+            -47.925808
+          ],
+          "velocity": [
+            0,
+            0
+          ],
+          "jumps_used": 0,
+          "wall_jumps_used": 0
+        },
+        {
+          "tick": 86,
+          "motion_id": 20,
+          "position": [
+            2.13357878,
+            -50.0845757
+          ],
+          "velocity": [
+            0,
+            0
+          ],
+          "jumps_used": 0,
+          "wall_jumps_used": 0
+        },
+        {
+          "tick": 93,
+          "motion_id": 24,
+          "position": [
+            13.9260626,
+            -49.4688606
+          ],
+          "velocity": [
+            2.03752828,
+            0.100397959
+          ],
+          "jumps_used": 0,
+          "wall_jumps_used": 0
+        },
+        {
+          "tick": 96,
+          "motion_id": 25,
+          "position": [
+            18.3123379,
+            -45.8590469
+          ],
+          "velocity": [
+            1.70000005,
+            3.68000007
+          ],
+          "jumps_used": 1,
+          "wall_jumps_used": 0
+        },
+        {
+          "tick": 108,
+          "motion_id": 250,
+          "position": [
+            37.1523361,
+            -28.0165253
+          ],
+          "velocity": [
+            1.46000028,
+            0
+          ],
+          "jumps_used": 1,
+          "wall_jumps_used": 0
+        },
+        {
+          "tick": 114,
+          "motion_id": 29,
+          "position": [
+            45.2623329,
+            -28.2465248
+          ],
+          "velocity": [
+            0.810000002,
+            -0.230000004
+          ],
+          "jumps_used": 1,
+          "wall_jumps_used": 0
+        },
+        {
+          "tick": 116,
+          "motion_id": 27,
+          "position": [
+            46.4823341,
+            -24.5205231
+          ],
+          "velocity": [
+            0.429999977,
+            4.18600035
+          ],
+          "jumps_used": 2,
+          "wall_jumps_used": 0
+        },
+        {
+          "tick": 151,
+          "motion_id": 354,
+          "position": [
+            72.5183563,
+            -17.090517
+          ],
+          "velocity": [
+            0.436000168,
+            0
+          ],
+          "jumps_used": 2,
+          "wall_jumps_used": 0
+        }
+      ]
+    },
+    {
+      "puzzle": "fox-fox-on-fox-cal-01-t6",
+      "kind": "scratch",
+      "origin": "fox-fox-on-fox-cal-01",
+      "goal": 6,
+      "initial_state": {
+        "position": [
+          -100,
+          -75
+        ],
+        "velocity": [
+          0,
+          0
+        ],
+        "motion_id": 29,
+        "jumps_used": 1,
+        "ground_or_air": 1
+      },
+      "prefix_ticks": 0,
+      "reference_ticks": null,
+      "solved": false,
+      "first": null,
+      "ticks": null,
+      "seconds": 44.7,
+      "rounds": 50,
+      "branches": 47104,
+      "cells": 5237,
+      "levels": {
+        "0": 0
+      },
+      "native_stops": 0,
+      "corrections": 0,
+      "native_stop_examples": [],
+      "movement_branches": 23552,
+      "program_ticks": 2025460,
+      "checkpoints": 111423,
+      "checkpoint_offers": 0,
+      "approach_cells": 256,
+      "approach_offers": 2663,
+      "approach_picks": 252,
+      "approach_peak": 256,
+      "motion_entries": {
+        "42": 7443,
+        "14": 10503,
+        "15": 5025,
+        "18": 5865,
+        "20": 7071,
+        "249": 2192,
+        "24": 6585,
+        "25": 5402,
+        "16": 3044,
+        "29": 4554,
+        "203": 2091,
+        "26": 973,
+        "28": 1312,
+        "43": 3748,
+        "236": 7778,
+        "67": 380,
+        "17": 822,
+        "60": 57,
+        "39": 422,
+        "27": 4747,
+        "182": 1157,
+        "233": 338,
+        "66": 397,
+        "180": 370,
+        "64": 27,
+        "21": 499,
+        "234": 256,
+        "40": 307,
+        "360": 18,
+        "361": 15,
+        "363": 10,
+        "347": 109,
+        "348": 68,
+        "349": 10,
+        "235": 94,
+        "32": 2208,
+        "69": 85,
+        "365": 237,
+        "366": 329,
+        "368": 334,
+        "68": 90,
+        "41": 28,
+        "350": 498,
+        "63": 28,
+        "341": 3,
+        "342": 3,
+        "44": 8,
+        "351": 859,
+        "352": 868,
+        "354": 206,
+        "369": 242,
+        "65": 23,
+        "70": 4,
+        "51": 6,
+        "19": 4,
+        "71": 248,
+        "74": 18,
+        "72": 82,
+        "353": 20,
+        "73": 165,
+        "245": 91,
+        "246": 46,
+        "50": 13,
+        "356": 316,
+        "0": 4031,
+        "1": 80,
+        "344": 26,
+        "345": 20,
+        "346": 128,
+        "55": 5,
+        "35": 5414,
+        "57": 3,
+        "53": 12,
+        "56": 2,
+        "251": 1,
+        "364": 8,
+        "358": 228,
+        "250": 15,
+        "355": 1,
+        "88": 238,
+        "247": 161,
+        "90": 109,
+        "248": 39,
+        "183": 47,
+        "214": 1,
+        "359": 4,
+        "191": 34,
+        "178": 1,
+        "202": 1,
+        "201": 2
+      },
+      "executed_moves": {
+        "ground_jump": 6375,
+        "double_jump": 6059,
+        "wall_jump": 2091,
+        "air_dodge": 7778
+      },
+      "program_stops": {
+        "complete": 31454,
+        "budget": 7182,
+        "timeout": 4071,
+        "terminal": 4397
+      },
+      "program_steps": {
+        "none": 158321,
+        "wall": 6143,
+        "near-floor": 2037,
+        "actionable": 13998,
+        "falling": 6447,
+        "grounded": 1625,
+        "airborne": 1784
+      },
+      "run": "nav-composable-v1-on-all-s14",
+      "seed": 14,
+      "composable": true,
+      "budget_program_ticks": 2000000,
+      "budget_seconds": 120.0,
+      "closest_retained_approaches": [
+        {
+          "x": 54.7369614,
+          "y": 66.1200943,
+          "tick": 409,
+          "velocity": [
+            0,
+            -0.183999985
+          ],
+          "jumps": 2,
+          "air": 1,
+          "wall": 0,
+          "chosen": 0,
+          "distance": 66.2891573031802
+        },
+        {
+          "x": 54.7369614,
+          "y": 66.2580948,
+          "tick": 407,
+          "velocity": [
+            0,
+            0.276000023
+          ],
+          "jumps": 2,
+          "air": 1,
+          "wall": 0,
+          "chosen": 0,
+          "distance": 66.3685135423251
+        },
+        {
+          "x": 63.5994606,
+          "y": 66.1200943,
+          "tick": 409,
+          "velocity": [
+            0.778124988,
+            -0.183999985
+          ],
+          "jumps": 2,
+          "air": 1,
+          "wall": 0,
+          "chosen": 1,
+          "distance": 66.61137194231078
+        },
+        {
+          "x": 67.6398392,
+          "y": 66.1200943,
+          "tick": 409,
+          "velocity": [
+            0.138125092,
+            -0.183999985
+          ],
+          "jumps": 2,
+          "air": 1,
+          "wall": 0,
+          "chosen": 0,
+          "distance": 67.86211471882434
+        }
+      ],
+      "launch_neighborhood_audit": {
+        "main_cells": [
+          {
+            "x": -8.68030071,
+            "y": 10.0001001,
+            "tick": 293,
+            "mask": 0,
+            "chosen": 1,
+            "found": 47,
+            "air": 0,
+            "category": "free"
+          },
+          {
+            "x": -12.518425,
+            "y": 10.0001001,
+            "tick": 304,
+            "mask": 0,
+            "chosen": 0,
+            "found": 0,
+            "air": 0,
+            "category": "free"
+          },
+          {
+            "x": -10.6386833,
+            "y": 10.0001001,
+            "tick": 307,
+            "mask": 0,
+            "chosen": 0,
+            "found": 0,
+            "air": 0,
+            "category": "free"
+          },
+          {
+            "x": 2.63184834,
+            "y": 10.0001001,
+            "tick": 300,
+            "mask": 0,
+            "chosen": 0,
+            "found": 0,
+            "air": 0,
+            "category": "free"
+          },
+          {
+            "x": -3.13000107,
+            "y": 10.0001001,
+            "tick": 319,
+            "mask": 0,
+            "chosen": 0,
+            "found": 0,
+            "air": 0,
+            "category": "free"
+          },
+          {
+            "x": 4.89960098,
+            "y": 10.0001001,
+            "tick": 304,
+            "mask": 0,
+            "chosen": 0,
+            "found": 0,
+            "air": 0,
+            "category": "free"
+          }
+        ],
+        "approach_cells": [],
+        "main_picks": 1,
+        "approach_picks": 0
+      }
+    },
+    {
+      "puzzle": "mario-mario-on-fox-nav-cal-01-t6",
+      "kind": "scratch",
+      "origin": "mario-mario-on-fox-nav-cal-01",
+      "goal": 6,
+      "initial_state": {
+        "position": [
+          -100,
+          -75
+        ],
+        "velocity": [
+          0,
+          0
+        ],
+        "motion_id": 29,
+        "jumps_used": 1,
+        "ground_or_air": 1
+      },
+      "prefix_ticks": 0,
+      "reference_ticks": null,
+      "solved": false,
+      "first": null,
+      "ticks": null,
+      "seconds": 36.8,
+      "rounds": 48,
+      "branches": 45184,
+      "cells": 3377,
+      "levels": {
+        "0": 0
+      },
+      "native_stops": 0,
+      "corrections": 0,
+      "native_stop_examples": [],
+      "movement_branches": 22592,
+      "program_ticks": 2033196,
+      "checkpoints": 101934,
+      "checkpoint_offers": 0,
+      "approach_cells": 256,
+      "approach_offers": 2957,
+      "approach_picks": 229,
+      "approach_peak": 256,
+      "motion_entries": {
+        "42": 7357,
+        "14": 10812,
+        "15": 3921,
+        "20": 6405,
+        "21": 2893,
+        "249": 2008,
+        "24": 5937,
+        "25": 5003,
+        "18": 4177,
+        "29": 3422,
+        "26": 743,
+        "203": 1847,
+        "16": 2457,
+        "43": 3410,
+        "236": 5451,
+        "67": 247,
+        "39": 387,
+        "62": 7,
+        "28": 972,
+        "27": 3262,
+        "66": 221,
+        "71": 71,
+        "17": 663,
+        "64": 20,
+        "19": 44,
+        "182": 835,
+        "234": 191,
+        "23": 5,
+        "40": 244,
+        "349": 325,
+        "350": 151,
+        "345": 72,
+        "235": 43,
+        "69": 55,
+        "346": 304,
+        "68": 45,
+        "180": 422,
+        "41": 22,
+        "63": 21,
+        "60": 15,
+        "233": 344,
+        "344": 13,
+        "348": 119,
+        "65": 14,
+        "53": 8,
+        "32": 641,
+        "58": 8,
+        "35": 8124,
+        "0": 2622,
+        "70": 3,
+        "56": 1,
+        "347": 9,
+        "245": 44,
+        "343": 3,
+        "50": 7,
+        "246": 11,
+        "44": 8,
+        "72": 8,
+        "55": 3,
+        "51": 5,
+        "74": 2,
+        "1": 150,
+        "250": 1,
+        "45": 4,
+        "46": 1,
+        "57": 2
+      },
+      "executed_moves": {
+        "ground_jump": 5746,
+        "double_jump": 4234,
+        "wall_jump": 1847,
+        "air_dodge": 5451
+      },
+      "program_stops": {
+        "complete": 30247,
+        "budget": 7842,
+        "timeout": 4287,
+        "terminal": 2808
+      },
+      "program_steps": {
+        "none": 149166,
+        "wall": 5903,
+        "near-floor": 1866,
+        "actionable": 13796,
+        "falling": 5926,
+        "grounded": 1572,
+        "airborne": 1437
+      },
+      "run": "nav-composable-v1-on-all-s14",
+      "seed": 14,
+      "composable": true,
+      "budget_program_ticks": 2000000,
+      "budget_seconds": 120.0,
+      "closest_retained_approaches": [
+        {
+          "x": 56.1516533,
+          "y": 61.0695229,
+          "tick": 629,
+          "velocity": [
+            0.134870619,
+            -0.665374517
+          ],
+          "jumps": 2,
+          "air": 1,
+          "wall": 0,
+          "chosen": 0,
+          "distance": 73.80951029260842
+        },
+        {
+          "x": 54.7800484,
+          "y": 57.3968124,
+          "tick": 622,
+          "velocity": [
+            0.134983048,
+            0.207183242
+          ],
+          "jumps": 2,
+          "air": 1,
+          "wall": 0,
+          "chosen": 0,
+          "distance": 78.93113269093536
+        },
+        {
+          "x": 61.1721916,
+          "y": 59.2857933,
+          "tick": 615,
+          "velocity": [
+            0.220057473,
+            0.356283426
+          ],
+          "jumps": 1,
+          "air": 1,
+          "wall": 0,
+          "chosen": 0,
+          "distance": 80.234759037891
+        },
+        {
+          "x": 46.6821556,
+          "y": 57.680172,
+          "tick": 622,
+          "velocity": [
+            0.128393129,
+            0.242905855
+          ],
+          "jumps": 2,
+          "air": 1,
+          "wall": 0,
+          "chosen": 0,
+          "distance": 80.99768529193669
+        }
+      ]
+    },
+    {
+      "puzzle": "fox-fox-on-fox-cal-01-t6",
+      "kind": "scratch",
+      "origin": "fox-fox-on-fox-cal-01",
+      "goal": 6,
+      "initial_state": {
+        "position": [
+          -100,
+          -75
+        ],
+        "velocity": [
+          0,
+          0
+        ],
+        "motion_id": 29,
+        "jumps_used": 1,
+        "ground_or_air": 1
+      },
+      "prefix_ticks": 0,
+      "reference_ticks": null,
+      "solved": false,
+      "first": null,
+      "ticks": null,
+      "seconds": 42.8,
+      "rounds": 49,
+      "branches": 46144,
+      "cells": 4890,
+      "levels": {
+        "0": 0
+      },
+      "native_stops": 0,
+      "corrections": 0,
+      "native_stop_examples": [],
+      "movement_branches": 23072,
+      "program_ticks": 2018578,
+      "checkpoints": 109446,
+      "checkpoint_offers": 0,
+      "approach_cells": 256,
+      "approach_offers": 2302,
+      "approach_picks": 244,
+      "approach_peak": 256,
+      "motion_entries": {
+        "14": 10733,
+        "42": 8296,
+        "15": 5111,
+        "18": 5958,
+        "20": 7438,
+        "249": 2542,
+        "16": 3127,
+        "24": 6504,
+        "25": 5320,
+        "26": 866,
+        "182": 1158,
+        "234": 303,
+        "233": 327,
+        "29": 3983,
+        "236": 8240,
+        "180": 429,
+        "39": 409,
+        "40": 338,
+        "21": 539,
+        "235": 93,
+        "27": 4903,
+        "365": 236,
+        "366": 450,
+        "43": 2014,
+        "17": 865,
+        "369": 220,
+        "67": 413,
+        "53": 18,
+        "28": 1504,
+        "203": 2388,
+        "350": 547,
+        "351": 990,
+        "352": 1043,
+        "60": 49,
+        "66": 415,
+        "354": 218,
+        "65": 34,
+        "70": 5,
+        "32": 2076,
+        "64": 22,
+        "41": 73,
+        "347": 109,
+        "348": 135,
+        "349": 10,
+        "69": 104,
+        "360": 18,
+        "361": 14,
+        "245": 103,
+        "246": 39,
+        "72": 110,
+        "368": 313,
+        "71": 571,
+        "68": 103,
+        "74": 122,
+        "35": 3633,
+        "0": 4378,
+        "344": 35,
+        "345": 33,
+        "73": 68,
+        "50": 8,
+        "51": 2,
+        "363": 4,
+        "356": 195,
+        "55": 6,
+        "346": 132,
+        "250": 158,
+        "353": 18,
+        "63": 21,
+        "1": 12,
+        "44": 5,
+        "358": 291,
+        "56": 1,
+        "19": 2,
+        "364": 3,
+        "88": 434,
+        "247": 433,
+        "90": 170,
+        "251": 1,
+        "248": 48,
+        "191": 31,
+        "183": 82,
+        "201": 3,
+        "200": 6,
+        "57": 1,
+        "341": 1,
+        "199": 5,
+        "202": 16,
+        "38": 118,
+        "184": 1,
+        "204": 3,
+        "196": 2,
+        "23": 2
+      },
+      "executed_moves": {
+        "ground_jump": 6186,
+        "double_jump": 6407,
+        "wall_jump": 2388,
+        "air_dodge": 8240
+      },
+      "program_stops": {
+        "complete": 30737,
+        "budget": 7130,
+        "timeout": 3996,
+        "terminal": 4281
+      },
+      "program_steps": {
+        "none": 154326,
+        "near-floor": 2069,
+        "wall": 5652,
+        "actionable": 14043,
+        "falling": 5984,
+        "airborne": 1998,
+        "grounded": 1604
+      },
+      "run": "nav-composable-v1-on-fox-s12",
+      "seed": 12,
+      "composable": true,
+      "budget_program_ticks": 2000000,
+      "budget_seconds": 120.0,
+      "closest_retained_approaches": [
+        {
+          "x": 50.9100037,
+          "y": 65.1081085,
+          "tick": 375,
+          "velocity": [
+            0.189999908,
+            1.42600012
+          ],
+          "jumps": 2,
+          "air": 1,
+          "wall": 0,
+          "chosen": 0,
+          "distance": 68.55196340929518
+        },
+        {
+          "x": 33,
+          "y": 74.4460983,
+          "tick": 450,
+          "velocity": [
+            0.829999983,
+            1.88600016
+          ],
+          "jumps": 2,
+          "air": 1,
+          "wall": 1,
+          "chosen": 1,
+          "distance": 73.26024961574858
+        },
+        {
+          "x": 33,
+          "y": 74.6301041,
+          "tick": 447,
+          "velocity": [
+            0.829999983,
+            -1.33399999
+          ],
+          "jumps": 2,
+          "air": 1,
+          "wall": 1,
+          "chosen": 0,
+          "distance": 73.30801246240172
+        },
+        {
+          "x": 33,
+          "y": 73.572113,
+          "tick": 379,
+          "velocity": [
+            0.809249997,
+            -1.79400003
+          ],
+          "jumps": 2,
+          "air": 1,
+          "wall": 1,
+          "chosen": 0,
+          "distance": 73.31156592616932
+        }
+      ],
+      "launch_neighborhood_audit": {
+        "main_cells": [
+          {
+            "x": -6.82383823,
+            "y": 10.0001001,
+            "tick": 273,
+            "mask": 0,
+            "chosen": 0,
+            "found": 0,
+            "air": 0,
+            "category": "free"
+          },
+          {
+            "x": 1.01615548,
+            "y": 10.0001001,
+            "tick": 273,
+            "mask": 0,
+            "chosen": 0,
+            "found": 0,
+            "air": 0,
+            "category": "free"
+          },
+          {
+            "x": -10.1137571,
+            "y": 10.0001001,
+            "tick": 306,
+            "mask": 0,
+            "chosen": 0,
+            "found": 0,
+            "air": 0,
+            "category": "free"
+          },
+          {
+            "x": -10.2886572,
+            "y": 10.0001001,
+            "tick": 278,
+            "mask": 0,
+            "chosen": 0,
+            "found": 0,
+            "air": 0,
+            "category": "free"
+          },
+          {
+            "x": 5.07483482,
+            "y": 10.0001001,
+            "tick": 331,
+            "mask": 0,
+            "chosen": 0,
+            "found": 0,
+            "air": 0,
+            "category": "free"
+          },
+          {
+            "x": -8.52663994,
+            "y": 10.0001001,
+            "tick": 318,
+            "mask": 0,
+            "chosen": 0,
+            "found": 0,
+            "air": 0,
+            "category": "free"
+          }
+        ],
+        "approach_cells": [
+          {
+            "x": 9.9361763,
+            "y": 10.0001001,
+            "tick": 413,
+            "velocity": [
+              0,
+              0
+            ],
+            "jumps": 0,
+            "air": 0,
+            "wall": 0,
+            "chosen": 1,
+            "distance": 163.1355679921168
+          },
+          {
+            "x": 8.70475864,
+            "y": 10.0001001,
+            "tick": 413,
+            "velocity": [
+              -0.110000104,
+              0
+            ],
+            "jumps": 0,
+            "air": 0,
+            "wall": 0,
+            "chosen": 0,
+            "distance": 163.53951441421975
+          },
+          {
+            "x": -0.151176333,
+            "y": 10.0001001,
+            "tick": 286,
+            "velocity": [
+              0.829999983,
+              -2.48399997
+            ],
+            "jumps": 0,
+            "air": 0,
+            "wall": 0,
+            "chosen": 0,
+            "distance": 166.151037345859
+          },
+          {
+            "x": 9.97184277,
+            "y": 10.0001001,
+            "tick": 325,
+            "velocity": [
+              0.456258029,
+              0
+            ],
+            "jumps": 0,
+            "air": 0,
+            "wall": 0,
+            "chosen": 1,
+            "distance": 163.12174268982542
+          },
+          {
+            "x": 9.57528973,
+            "y": 10.0001001,
+            "tick": 305,
+            "velocity": [
+              0.768263936,
+              0
+            ],
+            "jumps": 0,
+            "air": 0,
+            "wall": 0,
+            "chosen": 0,
+            "distance": 163.28007551055123
+          },
+          {
+            "x": 9.41617489,
+            "y": 10.0001001,
+            "tick": 408,
+            "velocity": [
+              -0.300000012,
+              0
+            ],
+            "jumps": 0,
+            "air": 0,
+            "wall": 0,
+            "chosen": 0,
+            "distance": 163.3464136517413
+          },
+          {
+            "x": 9.6809988,
+            "y": 10.0001001,
+            "tick": 373,
+            "velocity": [
+              -0.58099997,
+              -2.79999995
+            ],
+            "jumps": 0,
+            "air": 0,
+            "wall": 0,
+            "chosen": 1,
+            "distance": 163.23688434549106
+          }
+        ],
+        "main_picks": 0,
+        "approach_picks": 3
+      }
+    },
+    {
+      "puzzle": "fox-recorded-launch-t6",
+      "kind": "recorded-launch",
+      "origin": "fox-fox11-18",
+      "goal": 6,
+      "initial_state": {
+        "position": [
+          -4.4277997,
+          10.0001001
+        ],
+        "velocity": [
+          0,
+          0
+        ],
+        "motion_id": 20,
+        "jumps_used": 0,
+        "ground_or_air": 0
+      },
+      "prefix_ticks": 488,
+      "reference_ticks": 96,
+      "solved": true,
+      "first": {
+        "ticks": 184,
+        "seconds": 17.9,
+        "branches": 21184,
+        "rounds": 23
+      },
+      "ticks": 184,
+      "seconds": 18.2,
+      "rounds": 23,
+      "branches": 21184,
+      "cells": 3237,
+      "levels": {
+        "5": 488,
+        "6": 672
+      },
+      "native_stops": 0,
+      "corrections": 0,
+      "native_stop_examples": [],
+      "movement_branches": 10548,
+      "program_ticks": 687082,
+      "checkpoints": 42420,
+      "checkpoint_offers": 1,
+      "approach_cells": 256,
+      "approach_offers": 1656,
+      "approach_picks": 105,
+      "approach_peak": 256,
+      "motion_entries": {
+        "233": 182,
+        "15": 2204,
+        "24": 1204,
+        "361": 53,
+        "363": 65,
+        "365": 67,
+        "366": 276,
+        "26": 279,
+        "43": 2737,
+        "39": 224,
+        "40": 131,
+        "29": 2100,
+        "182": 330,
+        "245": 145,
+        "18": 1968,
+        "20": 666,
+        "21": 184,
+        "350": 168,
+        "351": 719,
+        "352": 791,
+        "16": 1469,
+        "17": 495,
+        "27": 1568,
+        "25": 905,
+        "236": 2351,
+        "347": 60,
+        "348": 64,
+        "354": 59,
+        "28": 405,
+        "203": 395,
+        "14": 976,
+        "32": 514,
+        "42": 1916,
+        "234": 113,
+        "369": 103,
+        "67": 110,
+        "60": 33,
+        "66": 129,
+        "71": 460,
+        "180": 107,
+        "63": 13,
+        "72": 119,
+        "235": 40,
+        "249": 127,
+        "344": 11,
+        "345": 8,
+        "88": 197,
+        "247": 172,
+        "41": 18,
+        "360": 6,
+        "364": 59,
+        "44": 3,
+        "57": 4,
+        "356": 176,
+        "35": 2967,
+        "359": 5,
+        "358": 176,
+        "357": 89,
+        "250": 102,
+        "53": 7,
+        "368": 168,
+        "199": 2,
+        "200": 3,
+        "183": 95,
+        "0": 640,
+        "201": 10,
+        "64": 10,
+        "353": 6,
+        "349": 2,
+        "341": 4,
+        "342": 2,
+        "51": 5,
+        "68": 26,
+        "69": 25,
+        "90": 104,
+        "65": 9,
+        "70": 63,
+        "248": 11,
+        "202": 26,
+        "74": 8,
+        "56": 2,
+        "246": 33,
+        "343": 59,
+        "73": 112,
+        "346": 4,
+        "19": 2,
+        "38": 6,
+        "55": 5,
+        "191": 9,
+        "204": 1,
+        "197": 28,
+        "192": 5,
+        "195": 2,
+        "196": 16,
+        "1": 1,
+        "194": 1,
+        "244": 2,
+        "50": 1
+      },
+      "executed_moves": {
+        "ground_jump": 1184,
+        "double_jump": 1973,
+        "wall_jump": 395,
+        "air_dodge": 2351
+      },
+      "program_stops": {
+        "complete": 16305,
+        "budget": 2140,
+        "timeout": 2115,
+        "terminal": 624
+      },
+      "program_steps": {
+        "none": 76095,
+        "near-floor": 1029,
+        "wall": 3152,
+        "airborne": 538,
+        "grounded": 974,
+        "falling": 2986,
+        "actionable": 1204
+      },
+      "run": "nav-composable-v1-on-launch-s12",
+      "seed": 12,
+      "composable": true,
+      "budget_program_ticks": 2000000,
+      "budget_seconds": 120.0,
+      "closest_retained_approaches": [
+        {
+          "x": 66.5709915,
+          "y": 113.29628,
+          "tick": 655,
+          "velocity": [
+            -0.58099997,
+            -0.230000004
+          ],
+          "jumps": 2,
+          "air": 1,
+          "wall": 0,
+          "chosen": 0,
+          "distance": 1.139428553912995
+        },
+        {
+          "x": 65.4028473,
+          "y": 118.792679,
+          "tick": 652,
+          "velocity": [
+            -1.06051373,
+            2.58058333
+          ],
+          "jumps": 2,
+          "air": 1,
+          "wall": 0,
+          "chosen": 0,
+          "distance": 1.7830414308586005
+        },
+        {
+          "x": 71.8002625,
+          "y": 119.683914,
+          "tick": 647,
+          "velocity": [
+            0,
+            3.49600029
+          ],
+          "jumps": 2,
+          "air": 1,
+          "wall": 1,
+          "chosen": 0,
+          "distance": 1.8643997501346803
+        },
+        {
+          "x": 57.1475639,
+          "y": 118.823769,
+          "tick": 671,
+          "velocity": [
+            -0.143259615,
+            0.348598391
+          ],
+          "jumps": 2,
+          "air": 1,
+          "wall": 0,
+          "chosen": 0,
+          "distance": 2.027341823655844
+        }
+      ],
+      "max_height": 118.340096,
+      "min_target_distance": 13.105543914283603,
+      "route_motion_entries": [
+        {
+          "tick": 488,
+          "motion_id": 20,
+          "position": [
+            -4.4277997,
+            10.0001001
+          ],
+          "velocity": [
+            0,
+            0
+          ],
+          "jumps_used": 0,
+          "wall_jumps_used": 0
+        },
+        {
+          "tick": 489,
+          "motion_id": 24,
+          "position": [
+            -2.68779969,
+            10.0001001
+          ],
+          "velocity": [
+            1.74000001,
+            0
+          ],
+          "jumps_used": 0,
+          "wall_jumps_used": 0
+        },
+        {
+          "tick": 492,
+          "motion_id": 25,
+          "position": [
+            2.09220028,
+            13.6801004
+          ],
+          "velocity": [
+            1.70000005,
+            3.68000007
+          ],
+          "jumps_used": 1,
+          "wall_jumps_used": 0
+        },
+        {
+          "tick": 504,
+          "motion_id": 27,
+          "position": [
+            20.3521996,
+            43.1661034
+          ],
+          "velocity": [
+            0.879999995,
+            4.18600035
+          ],
+          "jumps_used": 2,
+          "wall_jumps_used": 0
+        },
+        {
+          "tick": 532,
+          "motion_id": 354,
+          "position": [
+            34.4740028,
+            69.2481079
+          ],
+          "velocity": [
+            0.643999994,
+            0
+          ],
+          "jumps_used": 2,
+          "wall_jumps_used": 0
+        },
+        {
+          "tick": 574,
+          "motion_id": 356,
+          "position": [
+            38.8795319,
+            65.4839249
+          ],
+          "velocity": [
+            3.28753209,
+            1.90581548
+          ],
+          "jumps_used": 2,
+          "wall_jumps_used": 0
+        },
+        {
+          "tick": 604,
+          "motion_id": 358,
+          "position": [
+            70.9904938,
+            104.874832
+          ],
+          "velocity": [
+            1.04843223,
+            0.421990037
+          ],
+          "jumps_used": 2,
+          "wall_jumps_used": 0
+        },
+        {
+          "tick": 607,
+          "motion_id": 357,
+          "position": [
+            73,
+            105.000099
+          ],
+          "velocity": [
+            0.988432288,
+            -3.4000001
+          ],
+          "jumps_used": 0,
+          "wall_jumps_used": 0
+        },
+        {
+          "tick": 613,
+          "motion_id": 15,
+          "position": [
+            73,
+            105.000099
+          ],
+          "velocity": [
+            0.299999982,
+            0
+          ],
+          "jumps_used": 0,
+          "wall_jumps_used": 0
+        },
+        {
+          "tick": 618,
+          "motion_id": 16,
+          "position": [
+            72.6189728,
+            105.000099
+          ],
+          "velocity": [
+            0.805336118,
+            0
+          ],
+          "jumps_used": 0,
+          "wall_jumps_used": 0
+        },
+        {
+          "tick": 623,
+          "motion_id": 24,
+          "position": [
+            73,
+            105.000099
+          ],
+          "velocity": [
+            0.983986557,
+            0
+          ],
+          "jumps_used": 0,
+          "wall_jumps_used": 0
+        },
+        {
+          "tick": 626,
+          "motion_id": 25,
+          "position": [
+            73,
+            108.680099
+          ],
+          "velocity": [
+            1.40390897,
+            3.68000007
+          ],
+          "jumps_used": 1,
+          "wall_jumps_used": 0
+        },
+        {
+          "tick": 630,
+          "motion_id": 250,
+          "position": [
+            71.5261765,
+            112.599915
+          ],
+          "velocity": [
+            1.32390904,
+            0
+          ],
+          "jumps_used": 1,
+          "wall_jumps_used": 0
+        },
+        {
+          "tick": 636,
+          "motion_id": 29,
+          "position": [
+            72.1722946,
+            112.369911
+          ],
+          "velocity": [
+            0.829999983,
+            -0.230000004
+          ],
+          "jumps_used": 1,
+          "wall_jumps_used": 0
+        },
+        {
+          "tick": 644,
+          "motion_id": 66,
+          "position": [
+            72.4081039,
+            102.249916
+          ],
+          "velocity": [
+            0.810000002,
+            -2.06999993
+          ],
+          "jumps_used": 1,
+          "wall_jumps_used": 0
+        },
+        {
+          "tick": 646,
+          "motion_id": 42,
+          "position": [
+            72.8689728,
+            105.000099
+          ],
+          "velocity": [
+            0.778124988,
+            -2.52999997
+          ],
+          "jumps_used": 0,
+          "wall_jumps_used": 0
+        },
+        {
+          "tick": 650,
+          "motion_id": 15,
+          "position": [
+            73,
+            105.000099
+          ],
+          "velocity": [
+            0.630304635,
+            0
+          ],
+          "jumps_used": 0,
+          "wall_jumps_used": 0
+        },
+        {
+          "tick": 652,
+          "motion_id": 16,
+          "position": [
+            71.8850632,
+            105.000099
+          ],
+          "velocity": [
+            0.789008856,
+            0
+          ],
+          "jumps_used": 0,
+          "wall_jumps_used": 0
+        },
+        {
+          "tick": 661,
+          "motion_id": 60,
+          "position": [
+            72.1650467,
+            105.000099
+          ],
+          "velocity": [
+            -5.12599945e-05,
+            0
+          ],
+          "jumps_used": 0,
+          "wall_jumps_used": 0
+        }
+      ],
+      "fox_alcove_entry_tick": 582,
+      "fox_alcove_landing_tick": 607
+    },
+    {
+      "puzzle": "fox-recorded-launch-t6",
+      "kind": "recorded-launch",
+      "origin": "fox-fox11-18",
+      "goal": 6,
+      "initial_state": {
+        "position": [
+          -4.4277997,
+          10.0001001
+        ],
+        "velocity": [
+          0,
+          0
+        ],
+        "motion_id": 20,
+        "jumps_used": 0,
+        "ground_or_air": 0
+      },
+      "prefix_ticks": 488,
+      "reference_ticks": 96,
+      "solved": true,
+      "first": {
+        "ticks": 93,
+        "seconds": 3.5,
+        "branches": 4864,
+        "rounds": 6
+      },
+      "ticks": 93,
+      "seconds": 3.7,
+      "rounds": 6,
+      "branches": 4864,
+      "cells": 1400,
+      "levels": {
+        "5": 488,
+        "6": 581
+      },
+      "native_stops": 0,
+      "corrections": 0,
+      "native_stop_examples": [],
+      "movement_branches": 2410,
+      "program_ticks": 159509,
+      "checkpoints": 9044,
+      "checkpoint_offers": 10,
+      "approach_cells": 256,
+      "approach_offers": 992,
+      "approach_picks": 21,
+      "approach_peak": 256,
+      "motion_entries": {
+        "15": 400,
+        "16": 293,
+        "17": 101,
+        "18": 350,
+        "347": 15,
+        "20": 140,
+        "29": 784,
+        "350": 55,
+        "24": 269,
+        "236": 799,
+        "182": 67,
+        "234": 18,
+        "26": 51,
+        "25": 185,
+        "27": 567,
+        "88": 61,
+        "60": 6,
+        "28": 145,
+        "43": 334,
+        "233": 16,
+        "66": 41,
+        "203": 101,
+        "42": 575,
+        "32": 188,
+        "250": 58,
+        "35": 450,
+        "14": 168,
+        "39": 31,
+        "40": 30,
+        "180": 9,
+        "354": 31,
+        "351": 179,
+        "352": 218,
+        "67": 50,
+        "71": 51,
+        "344": 5,
+        "202": 14,
+        "183": 34,
+        "247": 113,
+        "245": 54,
+        "68": 11,
+        "365": 25,
+        "366": 19,
+        "369": 14,
+        "368": 5,
+        "345": 125,
+        "64": 2,
+        "50": 6,
+        "353": 1,
+        "235": 6,
+        "69": 12,
+        "21": 22,
+        "63": 3,
+        "348": 5,
+        "0": 32,
+        "51": 1,
+        "346": 166,
+        "360": 2,
+        "361": 2,
+        "246": 18,
+        "65": 2,
+        "356": 86,
+        "56": 1,
+        "72": 6,
+        "41": 4,
+        "44": 2,
+        "199": 1,
+        "90": 12,
+        "74": 7,
+        "248": 3,
+        "191": 2,
+        "363": 1,
+        "357": 8,
+        "358": 23
+      },
+      "executed_moves": {
+        "ground_jump": 236,
+        "double_jump": 712,
+        "wall_jump": 101,
+        "air_dodge": 799
+      },
+      "program_stops": {
+        "budget": 529,
+        "complete": 3826,
+        "timeout": 478,
+        "terminal": 31
+      },
+      "program_steps": {
+        "near-floor": 248,
+        "none": 17421,
+        "falling": 779,
+        "airborne": 49,
+        "grounded": 225,
+        "wall": 719,
+        "actionable": 216
+      },
+      "run": "nav-composable-v1-on-launch-s13",
+      "seed": 13,
+      "composable": true,
+      "budget_program_ticks": 2000000,
+      "budget_seconds": 120.0,
+      "closest_retained_approaches": [
+        {
+          "x": 71.7107697,
+          "y": 118.762733,
+          "tick": 615,
+          "velocity": [
+            -2.58959201e-08,
+            0.46529308
+          ],
+          "jumps": 1,
+          "air": 1,
+          "wall": 0,
+          "chosen": 0,
+          "distance": 1.0425714343521435
+        },
+        {
+          "x": 71.8617401,
+          "y": 118.684219,
+          "tick": 609,
+          "velocity": [
+            -4.87277454e-08,
+            0.875531137
+          ],
+          "jumps": 1,
+          "air": 1,
+          "wall": 1,
+          "chosen": 0,
+          "distance": 1.1003416014624814
+        },
+        {
+          "x": 64.0936127,
+          "y": 108.680099,
+          "tick": 586,
+          "velocity": [
+            -0.720000029,
+            3.68000007
+          ],
+          "jumps": 1,
+          "air": 1,
+          "wall": 0,
+          "chosen": 0,
+          "distance": 2.2618135864066113
+        },
+        {
+          "x": 60.6936111,
+          "y": 112.886467,
+          "tick": 590,
+          "velocity": [
+            -0.860000014,
+            0
+          ],
+          "jumps": 2,
+          "air": 1,
+          "wall": 0,
+          "chosen": 0,
+          "distance": 2.3787011114773278
+        }
+      ],
+      "max_height": 99.2201157,
+      "min_target_distance": 20.813033623912837,
+      "route_motion_entries": [
+        {
+          "tick": 488,
+          "motion_id": 20,
+          "position": [
+            -4.4277997,
+            10.0001001
+          ],
+          "velocity": [
+            0,
+            0
+          ],
+          "jumps_used": 0,
+          "wall_jumps_used": 0
+        },
+        {
+          "tick": 491,
+          "motion_id": 24,
+          "position": [
+            1.71220005,
+            10.0001001
+          ],
+          "velocity": [
+            1.9799999,
+            0
+          ],
+          "jumps_used": 0,
+          "wall_jumps_used": 0
+        },
+        {
+          "tick": 494,
+          "motion_id": 25,
+          "position": [
+            6.89219952,
+            13.6801004
+          ],
+          "velocity": [
+            1.70000005,
+            3.68000007
+          ],
+          "jumps_used": 1,
+          "wall_jumps_used": 0
+        },
+        {
+          "tick": 517,
+          "motion_id": 27,
+          "position": [
+            39.6622047,
+            40.636097
+          ],
+          "velocity": [
+            0.429999977,
+            4.18600035
+          ],
+          "jumps_used": 2,
+          "wall_jumps_used": 0
+        },
+        {
+          "tick": 532,
+          "motion_id": 354,
+          "position": [
+            51.1262169,
+            75.0901031
+          ],
+          "velocity": [
+            0.643999994,
+            0
+          ],
+          "jumps_used": 2,
+          "wall_jumps_used": 0
+        },
+        {
+          "tick": 574,
+          "motion_id": 356,
+          "position": [
+            61.1742134,
+            73.220108
+          ],
+          "velocity": [
+            -2.11489251e-07,
+            3.79999995
+          ],
+          "jumps_used": 2,
+          "wall_jumps_used": 0
+        }
+      ],
+      "fox_alcove_entry_tick": 576,
+      "fox_alcove_landing_tick": null
+    },
+    {
+      "puzzle": "mario-mario-on-fox-nav-cal-01-t6",
+      "kind": "scratch",
+      "origin": "mario-mario-on-fox-nav-cal-01",
+      "goal": 6,
+      "initial_state": {
+        "position": [
+          -100,
+          -75
+        ],
+        "velocity": [
+          0,
+          0
+        ],
+        "motion_id": 29,
+        "jumps_used": 1,
+        "ground_or_air": 1
+      },
+      "prefix_ticks": 0,
+      "reference_ticks": null,
+      "solved": false,
+      "first": null,
+      "ticks": null,
+      "seconds": 35.3,
+      "rounds": 47,
+      "branches": 44224,
+      "cells": 2975,
+      "levels": {
+        "0": 0
+      },
+      "native_stops": 0,
+      "corrections": 0,
+      "native_stop_examples": [],
+      "movement_branches": 22112,
+      "program_ticks": 2001902,
+      "checkpoints": 94617,
+      "checkpoint_offers": 0,
+      "approach_cells": 256,
+      "approach_offers": 1830,
+      "approach_picks": 209,
+      "approach_peak": 256,
+      "motion_entries": {
+        "42": 7701,
+        "14": 10076,
+        "15": 3431,
+        "20": 6000,
+        "21": 2826,
+        "249": 1896,
+        "18": 4073,
+        "24": 5593,
+        "25": 4571,
+        "203": 2250,
+        "16": 2183,
+        "26": 795,
+        "182": 880,
+        "234": 218,
+        "236": 7267,
+        "233": 306,
+        "29": 3434,
+        "180": 363,
+        "43": 1667,
+        "67": 376,
+        "27": 3686,
+        "350": 208,
+        "17": 649,
+        "65": 26,
+        "39": 315,
+        "345": 61,
+        "28": 1347,
+        "40": 208,
+        "346": 492,
+        "58": 7,
+        "66": 365,
+        "348": 193,
+        "70": 2,
+        "69": 98,
+        "71": 26,
+        "32": 1006,
+        "245": 41,
+        "72": 28,
+        "68": 76,
+        "63": 9,
+        "64": 12,
+        "347": 9,
+        "41": 86,
+        "235": 47,
+        "19": 54,
+        "50": 12,
+        "44": 5,
+        "35": 4770,
+        "74": 9,
+        "0": 3009,
+        "53": 4,
+        "62": 4,
+        "251": 1,
+        "56": 1,
+        "349": 185,
+        "246": 17,
+        "344": 28,
+        "250": 9,
+        "51": 4,
+        "1": 381,
+        "55": 3,
+        "60": 8,
+        "23": 4,
+        "73": 2,
+        "57": 1
+      },
+      "executed_moves": {
+        "ground_jump": 5366,
+        "double_jump": 5033,
+        "wall_jump": 2250,
+        "air_dodge": 7267
+      },
+      "program_stops": {
+        "complete": 28628,
+        "budget": 7733,
+        "timeout": 4230,
+        "terminal": 3633
+      },
+      "program_steps": {
+        "none": 141046,
+        "near-floor": 1901,
+        "wall": 5865,
+        "actionable": 14395,
+        "falling": 5412,
+        "grounded": 1600,
+        "airborne": 1239
+      },
+      "run": "nav-composable-v1-on-mario-s12",
+      "seed": 12,
+      "composable": true,
+      "budget_program_ticks": 2000000,
+      "budget_seconds": 120.0,
+      "closest_retained_approaches": [
+        {
+          "x": -88.5861435,
+          "y": -6.04212856,
+          "tick": 242,
+          "velocity": [
+            0.394150555,
+            -0.499562025
+          ],
+          "jumps": 2,
+          "air": 1,
+          "wall": 0,
+          "chosen": 0,
+          "distance": 271.0073966084712
+        },
+        {
+          "x": -89.8365402,
+          "y": -5.54256678,
+          "tick": 241,
+          "velocity": [
+            0.00665053725,
+            -0.404562026
+          ],
+          "jumps": 2,
+          "air": 1,
+          "wall": 0,
+          "chosen": 0,
+          "distance": 271.54218169989883
+        },
+        {
+          "x": -90.1765137,
+          "y": -6.04212856,
+          "tick": 242,
+          "velocity": [
+            -0.0755994841,
+            -0.499562025
+          ],
+          "jumps": 2,
+          "air": 1,
+          "wall": 0,
+          "chosen": 0,
+          "distance": 271.7669529487086
+        },
+        {
+          "x": -93.2100296,
+          "y": -6.0804162,
+          "tick": 224,
+          "velocity": [
+            0.452858359,
+            0.249400243
+          ],
+          "jumps": 2,
+          "air": 1,
+          "wall": 0,
+          "chosen": 1,
+          "distance": 272.0420496628073
+        }
+      ]
+    },
+    {
+      "puzzle": "bowser-bowser-on-pichu-cal-01-t6",
+      "kind": "scratch",
+      "origin": "bowser-bowser-on-pichu-cal-01",
+      "goal": 6,
+      "initial_state": {
+        "position": [
+          24.5916023,
+          -16.0660019
+        ],
+        "velocity": [
+          0,
+          0
+        ],
+        "motion_id": 29,
+        "jumps_used": 1,
+        "ground_or_air": 1
+      },
+      "prefix_ticks": 0,
+      "reference_ticks": null,
+      "solved": true,
+      "first": {
+        "ticks": 171,
+        "seconds": 13.7,
+        "branches": 11584,
+        "rounds": 13
+      },
+      "ticks": 171,
+      "seconds": 13.8,
+      "rounds": 13,
+      "branches": 11584,
+      "cells": 1501,
+      "levels": {
+        "0": 0,
+        "1": 171
+      },
+      "native_stops": 0,
+      "corrections": 0,
+      "native_stop_examples": [],
+      "movement_branches": 5682,
+      "program_ticks": 552776,
+      "checkpoints": 27552,
+      "checkpoint_offers": 3,
+      "approach_cells": 190,
+      "approach_offers": 787,
+      "approach_picks": 56,
+      "approach_peak": 190,
+      "motion_entries": {
+        "42": 3206,
+        "14": 3444,
+        "20": 1758,
+        "180": 155,
+        "182": 296,
+        "24": 1369,
+        "26": 254,
+        "28": 317,
+        "15": 551,
+        "16": 350,
+        "18": 1056,
+        "234": 57,
+        "25": 982,
+        "236": 2265,
+        "233": 132,
+        "21": 779,
+        "29": 1782,
+        "27": 1826,
+        "0": 1183,
+        "250": 245,
+        "353": 122,
+        "67": 84,
+        "32": 688,
+        "66": 105,
+        "360": 51,
+        "362": 53,
+        "43": 141,
+        "63": 5,
+        "72": 3,
+        "40": 30,
+        "71": 3,
+        "39": 36,
+        "35": 533,
+        "347": 25,
+        "50": 9,
+        "64": 5,
+        "44": 4,
+        "245": 18,
+        "19": 1,
+        "235": 7,
+        "69": 23,
+        "68": 26,
+        "65": 8,
+        "246": 8,
+        "344": 8,
+        "41": 4,
+        "17": 36,
+        "60": 2,
+        "73": 1,
+        "55": 1,
+        "359": 1,
+        "341": 1
+      },
+      "executed_moves": {
+        "ground_jump": 1236,
+        "double_jump": 2143,
+        "wall_jump": 0,
+        "air_dodge": 2265
+      },
+      "program_stops": {
+        "complete": 8117,
+        "budget": 2204,
+        "terminal": 1227,
+        "timeout": 36
+      },
+      "program_steps": {
+        "none": 41289,
+        "near-floor": 510,
+        "actionable": 3865,
+        "falling": 1922,
+        "wall": 384,
+        "grounded": 429,
+        "airborne": 112
+      },
+      "run": "nav-composable-v1-on-transfer-s12",
+      "seed": 12,
+      "composable": true,
+      "budget_program_ticks": 2000000,
+      "budget_seconds": 120.0,
+      "closest_retained_approaches": [
+        {
+          "x": 91.2331009,
+          "y": -18.063858,
+          "tick": 232,
+          "velocity": [
+            -0.800000012,
+            0.0699995756
+          ],
+          "jumps": 2,
+          "air": 1,
+          "wall": -1,
+          "chosen": 0,
+          "distance": 7.095930232258065
+        },
+        {
+          "x": 89.1646118,
+          "y": -19.0838604,
+          "tick": 236,
+          "velocity": [
+            -0.800000012,
+            -0.450000405
+          ],
+          "jumps": 2,
+          "air": 1,
+          "wall": -1,
+          "chosen": 0,
+          "distance": 7.844778437325678
+        },
+        {
+          "x": 90.7964706,
+          "y": -20.3738613,
+          "tick": 238,
+          "velocity": [
+            -0.800000012,
+            -0.710000396
+          ],
+          "jumps": 2,
+          "air": 1,
+          "wall": -1,
+          "chosen": 0,
+          "distance": 13.790736634993115
+        },
+        {
+          "x": 95.299881,
+          "y": -23.547493,
+          "tick": 230,
+          "velocity": [
+            -0.360000134,
+            -0.580000401
+          ],
+          "jumps": 2,
+          "air": 1,
+          "wall": 0,
+          "chosen": 0,
+          "distance": 14.543618836658364
+        }
+      ],
+      "max_height": -14.166296,
+      "min_target_distance": 18.352728993980254,
+      "route_motion_entries": [
+        {
+          "tick": 0,
+          "motion_id": 29,
+          "position": [
+            24.5916023,
+            -16.0660019
+          ],
+          "velocity": [
+            0,
+            0
+          ],
+          "jumps_used": 1,
+          "wall_jumps_used": 0
+        },
+        {
+          "tick": 25,
+          "motion_id": 42,
+          "position": [
+            24.5915985,
+            -45.5971947
+          ],
+          "velocity": [
+            0,
+            -1.89999998
+          ],
+          "jumps_used": 0,
+          "wall_jumps_used": 0
+        },
+        {
+          "tick": 55,
+          "motion_id": 14,
+          "position": [
+            16.2036648,
+            -48.1555519
+          ],
+          "velocity": [
+            0,
+            0
+          ],
+          "jumps_used": 0,
+          "wall_jumps_used": 0
+        },
+        {
+          "tick": 86,
+          "motion_id": 20,
+          "position": [
+            3.39575434,
+            -49.9729042
+          ],
+          "velocity": [
+            0,
+            0
+          ],
+          "jumps_used": 0,
+          "wall_jumps_used": 0
+        },
+        {
+          "tick": 95,
+          "motion_id": 24,
+          "position": [
+            10.8019829,
+            -49.7109489
+          ],
+          "velocity": [
+            1.35911179,
+            0.0491357706
+          ],
+          "jumps_used": 0,
+          "wall_jumps_used": 0
+        },
+        {
+          "tick": 103,
+          "motion_id": 25,
+          "position": [
+            14.8030167,
+            -48.6362915
+          ],
+          "velocity": [
+            1,
+            1.60000002
+          ],
+          "jumps_used": 1,
+          "wall_jumps_used": 0
+        },
+        {
+          "tick": 123,
+          "motion_id": 27,
+          "position": [
+            32.7930145,
+            -40.2662888
+          ],
+          "velocity": [
+            0.889999986,
+            2.67000008
+          ],
+          "jumps_used": 2,
+          "wall_jumps_used": 0
+        },
+        {
+          "tick": 162,
+          "motion_id": 360,
+          "position": [
+            70.938324,
+            -32.686306
+          ],
+          "velocity": [
+            0.790000021,
+            1.73000002
+          ],
+          "jumps_used": 2,
+          "wall_jumps_used": 0
+        }
+      ]
+    },
+    {
+      "puzzle": "fox-fox-on-pichu-cal-01-t6",
+      "kind": "scratch",
+      "origin": "fox-fox-on-pichu-cal-01",
+      "goal": 6,
+      "initial_state": {
+        "position": [
+          24.5916023,
+          -16.0660019
+        ],
+        "velocity": [
+          0,
+          0
+        ],
+        "motion_id": 29,
+        "jumps_used": 1,
+        "ground_or_air": 1
+      },
+      "prefix_ticks": 0,
+      "reference_ticks": null,
+      "solved": true,
+      "first": {
+        "ticks": 152,
+        "seconds": 8.5,
+        "branches": 2944,
+        "rounds": 4
+      },
+      "ticks": 152,
+      "seconds": 8.6,
+      "rounds": 4,
+      "branches": 2944,
+      "cells": 732,
+      "levels": {
+        "0": 0,
+        "1": 152
+      },
+      "native_stops": 0,
+      "corrections": 0,
+      "native_stop_examples": [],
+      "movement_branches": 1450,
+      "program_ticks": 153036,
+      "checkpoints": 7751,
+      "checkpoint_offers": 2,
+      "approach_cells": 166,
+      "approach_offers": 536,
+      "approach_picks": 15,
+      "approach_peak": 166,
+      "motion_entries": {
+        "42": 966,
+        "14": 1189,
+        "20": 633,
+        "29": 815,
+        "18": 419,
+        "24": 368,
+        "25": 268,
+        "26": 55,
+        "15": 218,
+        "16": 155,
+        "245": 36,
+        "182": 68,
+        "234": 10,
+        "236": 500,
+        "233": 30,
+        "180": 39,
+        "40": 23,
+        "17": 23,
+        "27": 597,
+        "361": 2,
+        "365": 17,
+        "369": 5,
+        "235": 4,
+        "360": 1,
+        "60": 2,
+        "28": 91,
+        "366": 12,
+        "39": 29,
+        "41": 3,
+        "250": 125,
+        "0": 180,
+        "32": 112,
+        "350": 25,
+        "351": 10,
+        "352": 5,
+        "43": 13,
+        "66": 38,
+        "354": 9,
+        "65": 5,
+        "203": 108,
+        "69": 8,
+        "67": 27,
+        "72": 2,
+        "368": 4,
+        "356": 1,
+        "21": 13,
+        "347": 6,
+        "68": 5,
+        "50": 3,
+        "348": 2,
+        "246": 7,
+        "353": 1,
+        "57": 1,
+        "71": 1,
+        "344": 2,
+        "345": 2,
+        "346": 2,
+        "53": 1
+      },
+      "executed_moves": {
+        "ground_jump": 323,
+        "double_jump": 688,
+        "wall_jump": 108,
+        "air_dodge": 500
+      },
+      "program_stops": {
+        "complete": 1972,
+        "budget": 571,
+        "timeout": 237,
+        "terminal": 164
+      },
+      "program_steps": {
+        "none": 10310,
+        "near-floor": 127,
+        "wall": 489,
+        "actionable": 1017,
+        "falling": 449,
+        "airborne": 45,
+        "grounded": 107
+      },
+      "run": "nav-composable-v1-on-transfer-s12",
+      "seed": 12,
+      "composable": true,
+      "budget_program_ticks": 2000000,
+      "budget_seconds": 120.0,
+      "closest_retained_approaches": [
+        {
+          "x": 69.3223495,
+          "y": -10.3525181,
+          "tick": 151,
+          "velocity": [
+            0.320000261,
+            -2.25399995
+          ],
+          "jumps": 2,
+          "air": 1,
+          "wall": 0,
+          "chosen": 0,
+          "distance": 12.152397358449754
+        },
+        {
+          "x": 66.4017181,
+          "y": 1.65348196,
+          "tick": 142,
+          "velocity": [
+            0.71587497,
+            -0.183999985
+          ],
+          "jumps": 2,
+          "air": 1,
+          "wall": 0,
+          "chosen": 0,
+          "distance": 15.845067553708864
+        },
+        {
+          "x": 65.1223526,
+          "y": 1.65348196,
+          "tick": 142,
+          "velocity": [
+            0.260000348,
+            -0.183999985
+          ],
+          "jumps": 2,
+          "air": 1,
+          "wall": 0,
+          "chosen": 0,
+          "distance": 16.428978968941905
+        },
+        {
+          "x": 67.6423492,
+          "y": -10.3525181,
+          "tick": 151,
+          "velocity": [
+            -0.0999996215,
+            -2.25399995
+          ],
+          "jumps": 2,
+          "air": 1,
+          "wall": 0,
+          "chosen": 0,
+          "distance": 16.7874069035005
+        }
+      ],
+      "max_height": 1.83748198,
+      "min_target_distance": 17.254589530265143,
+      "route_motion_entries": [
+        {
+          "tick": 0,
+          "motion_id": 29,
+          "position": [
+            24.5916023,
+            -16.0660019
+          ],
+          "velocity": [
+            0,
+            0
+          ],
+          "jumps_used": 1,
+          "wall_jumps_used": 0
+        },
+        {
+          "tick": 18,
+          "motion_id": 42,
+          "position": [
+            24.5916023,
+            -45.6631813
+          ],
+          "velocity": [
+            0,
+            -2.79999995
+          ],
+          "jumps_used": 0,
+          "wall_jumps_used": 0
+        },
+        {
+          "tick": 48,
+          "motion_id": 14,
+          "position": [
+            17.3920822,
+            -47.925808
+          ],
+          "velocity": [
+            0,
+            0
+          ],
+          "jumps_used": 0,
+          "wall_jumps_used": 0
+        },
+        {
+          "tick": 86,
+          "motion_id": 20,
+          "position": [
+            2.13357878,
+            -50.0845757
+          ],
+          "velocity": [
+            0,
+            0
+          ],
+          "jumps_used": 0,
+          "wall_jumps_used": 0
+        },
+        {
+          "tick": 93,
+          "motion_id": 24,
+          "position": [
+            13.9260626,
+            -49.4688606
+          ],
+          "velocity": [
+            2.03752828,
+            0.100397959
+          ],
+          "jumps_used": 0,
+          "wall_jumps_used": 0
+        },
+        {
+          "tick": 96,
+          "motion_id": 25,
+          "position": [
+            18.3123379,
+            -45.8590469
+          ],
+          "velocity": [
+            1.70000005,
+            3.68000007
+          ],
+          "jumps_used": 1,
+          "wall_jumps_used": 0
+        },
+        {
+          "tick": 108,
+          "motion_id": 250,
+          "position": [
+            37.1523361,
+            -28.0165253
+          ],
+          "velocity": [
+            1.46000028,
+            0
+          ],
+          "jumps_used": 1,
+          "wall_jumps_used": 0
+        },
+        {
+          "tick": 114,
+          "motion_id": 29,
+          "position": [
+            45.2823334,
+            -28.2465248
+          ],
+          "velocity": [
+            0.829999983,
+            -0.230000004
+          ],
+          "jumps_used": 1,
+          "wall_jumps_used": 0
+        },
+        {
+          "tick": 123,
+          "motion_id": 27,
+          "position": [
+            52.8023491,
+            -34.1805229
+          ],
+          "velocity": [
+            0.879999995,
+            4.18600035
+          ],
+          "jumps_used": 2,
+          "wall_jumps_used": 0
+        },
+        {
+          "tick": 139,
+          "motion_id": 65,
+          "position": [
+            64.1623459,
+            1.51548195
+          ],
+          "velocity": [
+            0.5600003,
+            0.506000042
+          ],
+          "jumps_used": 2,
+          "wall_jumps_used": 0
+        }
+      ]
+    }
+  ],
+  "validation": {
+    "navigation": {
+      "passed": true,
+      "motions": {
+        "18": 3,
+        "24": 6,
+        "25": 6,
+        "27": 6,
+        "236": 6,
+        "20": 3
+      },
+      "refinement_branches": 16,
+      "composable": {
+        "direct_dodges": 3,
+        "refinement_branches": 32
+      },
+      "transfer": {
+        "mario-mario-on-fox-nav-cal-01": {
+          "branches": 32,
+          "checkpoints_replayed": 101
+        },
+        "fox-fox-on-pichu-cal-01": {
+          "branches": 32,
+          "checkpoints_replayed": 138
+        }
+      }
+    },
+    "search": {
+      "passed": true,
+      "rounds": 6,
+      "opening_masks": 1,
+      "cells": 409,
+      "branches": 316,
+      "best_frames": 654,
+      "native_stops": 0,
+      "movement_branches": 112,
+      "checkpoints": 810,
+      "checkpoint_offers": 219,
+      "approach_picks": 7,
+      "approach_peak": 64,
+      "wall_aware_approach_picks": 6,
+      "wall_aware_cells": 371,
+      "composable_movement_branches": 120
+    },
+    "navigation-san": {
+      "passed": true,
+      "motions": {
+        "18": 3,
+        "24": 6,
+        "25": 6,
+        "27": 6,
+        "236": 6,
+        "20": 3
+      },
+      "refinement_branches": 16,
+      "composable": {
+        "direct_dodges": 3,
+        "refinement_branches": 32
+      },
+      "transfer": {
+        "mario-mario-on-fox-nav-cal-01": {
+          "branches": 32,
+          "checkpoints_replayed": 101
+        },
+        "bowser-bowser-on-pichu-cal-01": {
+          "branches": 32,
+          "checkpoints_replayed": 141
+        }
+      }
+    },
+    "replay": {
+      "passed": true,
+      "routes": [
+        {
+          "route": "research/target-test/local/search/puzzles/nav-composable-v1-off-all-s13/bowser-bowser-on-pichu-cal-01-t6.json",
+          "ticks": 184,
+          "route_sha256": "a693a4a2ed1a8df21102a8962a389a13e09fa966085b6ba03e0f8d470b76af2f",
+          "stdout_sha256": "7fbd6fe8b64bb8de492ef6547d5c7971a570130270b5a505109cb0ae6385f4a1",
+          "optimized_sanitized_equal": true
+        },
+        {
+          "route": "research/target-test/local/search/puzzles/nav-composable-v1-off-all-s13/fox-fox-on-pichu-cal-01-t6.json",
+          "ticks": 165,
+          "route_sha256": "50aafd5f7a7a2786e8d064ea71a597243870fb4e8f1b18a74de3fbef6ca1daf5",
+          "stdout_sha256": "b7979db8044b8d49029b9bde7108ba1e6e5cc9c2766c7ce1eab732fe80fe2235",
+          "optimized_sanitized_equal": true
+        },
+        {
+          "route": "research/target-test/local/search/puzzles/nav-composable-v1-off-launch-s12/fox-recorded-launch-t6.json",
+          "ticks": 606,
+          "route_sha256": "e96dfe1367c17cb5446878575ce9ad81f3aef14b132d7dcb536631a9212c49e9",
+          "stdout_sha256": "2fe81cb59002995d5428476170f914a59b7f5f0e055de58e808d67475c07c89e",
+          "optimized_sanitized_equal": true
+        },
+        {
+          "route": "research/target-test/local/search/puzzles/nav-composable-v1-off-launch-s13/fox-recorded-launch-t6.json",
+          "ticks": 585,
+          "route_sha256": "6ed7c3ab10fc4df77260b718891c934af713375faa64567137cbda74cd77e9e9",
+          "stdout_sha256": "5778bc1484c1a0aea2b3fec47cd3f830b44511546d9a60c7d2e9a006c255ee7e",
+          "optimized_sanitized_equal": true
+        },
+        {
+          "route": "research/target-test/local/search/puzzles/nav-composable-v1-off-s12/mario-mario-on-fox-nav-cal-01-t6.json",
+          "ticks": 708,
+          "route_sha256": "fd08dd2012f2b3f0911943c108f0937d1e442fc98379e363799b411d2209fdf5",
+          "stdout_sha256": "766a448eabc056d37be283b389b3a8d7d9582e4d554e350972dc74017350cab8",
+          "optimized_sanitized_equal": true
+        },
+        {
+          "route": "research/target-test/local/search/puzzles/nav-composable-v1-off-s12/bowser-bowser-on-pichu-cal-01-t6.json",
+          "ticks": 190,
+          "route_sha256": "a7f710c494e80f9846503cdae76186b887ab3230c419dc192b804e1204936098",
+          "stdout_sha256": "7e8f7451f3d3e97ebc39467a9726fa561e59c26f99b61fa9baea3296829c3126",
+          "optimized_sanitized_equal": true
+        },
+        {
+          "route": "research/target-test/local/search/puzzles/nav-composable-v1-off-s12/fox-fox-on-pichu-cal-01-t6.json",
+          "ticks": 154,
+          "route_sha256": "21e56d25f0b6b7fd5653eae1f54a9840567724b6b8c9b9f04edc1c5335216c74",
+          "stdout_sha256": "68b7747f2c016172f4bbab9c8beecd28b16096c38141f81244349d7888073015",
+          "optimized_sanitized_equal": true
+        },
+        {
+          "route": "research/target-test/local/search/puzzles/nav-composable-v1-on-all-s13/bowser-bowser-on-pichu-cal-01-t6.json",
+          "ticks": 240,
+          "route_sha256": "932d980f26c4463a7613254cf9d09017ac0dbe9d353d77a68dc63aeaec7cf4c9",
+          "stdout_sha256": "21e3488a87ecf300190df79e6615f75dc5a7d94fc5ebdde86f826c86d26d4997",
+          "optimized_sanitized_equal": true
+        },
+        {
+          "route": "research/target-test/local/search/puzzles/nav-composable-v1-on-all-s13/fox-fox-on-pichu-cal-01-t6.json",
+          "ticks": 170,
+          "route_sha256": "5aa7cbceca728cf2c4fdffec5ee92d84dc36b42c949ce1834e99229e10eac228",
+          "stdout_sha256": "7109fdad68cc83251f396932af08c6f6131ab21256ace6a99848b103470e87d6",
+          "optimized_sanitized_equal": true
+        },
+        {
+          "route": "research/target-test/local/search/puzzles/nav-composable-v1-on-launch-s12/fox-recorded-launch-t6.json",
+          "ticks": 672,
+          "route_sha256": "408b543b5d14f14a11291e57e4a53cd201c3b2c6df81d50621bd96fb972d68e9",
+          "stdout_sha256": "019dc889c2032dd216d080b4ce5afaa55bdfca03b03348f6f2c3e0c306fc08f9",
+          "optimized_sanitized_equal": true
+        },
+        {
+          "route": "research/target-test/local/search/puzzles/nav-composable-v1-on-launch-s13/fox-recorded-launch-t6.json",
+          "ticks": 581,
+          "route_sha256": "b028ae0b703138d607614ee2dde65b4278015c0297ba3cc5816e9a6d4e0b8d0f",
+          "stdout_sha256": "402e7fb773dbdb5c14d54e8c2af74cd1519d177ed6f4d9ee9865e4a417888ab8",
+          "optimized_sanitized_equal": true
+        },
+        {
+          "route": "research/target-test/local/search/puzzles/nav-composable-v1-on-transfer-s12/bowser-bowser-on-pichu-cal-01-t6.json",
+          "ticks": 171,
+          "route_sha256": "ad052744842a7c888e8222c943ca622fe87d6c9f2c83edc08baddd5d1aa914f9",
+          "stdout_sha256": "c02af4415b499ddaf077775d4696595fc368c90b702747325bc74cad946e6129",
+          "optimized_sanitized_equal": true
+        },
+        {
+          "route": "research/target-test/local/search/puzzles/nav-composable-v1-on-transfer-s12/fox-fox-on-pichu-cal-01-t6.json",
+          "ticks": 152,
+          "route_sha256": "91b0e78a29f1253bc84db052906d4c1831791873422a574cbff4c09326b03c10",
+          "stdout_sha256": "2877e55aef25cc657699a4a0d4c722d2ebc13387d7fc98f91ca59c4478ac4fbb",
+          "optimized_sanitized_equal": true
+        }
+      ]
+    },
+    "family-probe": {
+      "schema": "btt.composable-family-probe.v1",
+      "origin": "fox-fox11-18",
+      "prefix_ticks": 488,
+      "seed": 101,
+      "samples": 4096,
+      "unfiltered_draws": 68096,
+      "program_ticks": 455078,
+      "limit": 120,
+      "diagnostic_changes": {
+        "family_filter": [
+          "jump",
+          "dodge"
+        ],
+        "finish": 80,
+        "attack": [
+          0,
+          0
+        ]
+      },
+      "entry_programs": 16,
+      "landing_programs": 4,
+      "native_errors": [],
+      "dolphin_capture": false,
+      "witness": {
+        "tick": 565,
+        "option": {
+          "run": 5,
+          "takeoff": 80,
+          "phases": [
+            {
+              "action": "jump",
+              "wait": 0,
+              "drift": 80,
+              "anchor": "falling",
+              "side": 1,
+              "angle": 30
+            },
+            {
+              "action": "dodge",
+              "wait": 14,
+              "drift": 20,
+              "anchor": "none",
+              "side": 1,
+              "angle": 57
+            }
+          ],
+          "finish": 80,
+          "finish_drift": 40,
+          "attack": [
+            0,
+            0
+          ],
+          "can_wall": true
+        },
+        "state": {
+          "route_server": "state",
+          "tick": 565,
+          "terminal": false,
+          "outcome": 0,
+          "remaining_targets": 5,
+          "broken_targets": 62,
+          "break_order": "32654",
+          "match_frames": 441,
+          "timer_seconds": 7,
+          "timer_subframes": 21,
+          "stock": 1,
+          "rng_seed": 941930698,
+          "motion_id": 43,
+          "anim_frame": 0,
+          "allow_interrupt": 1,
+          "ground_or_air": 0,
+          "facing": 1,
+          "jumps_used": 0,
+          "percent": 0,
+          "jumpsquat": 3,
+          "on_platform": 1,
+          "input_disabled": 0,
+          "wall": 0,
+          "wall_jumps_used": 0,
+          "can_wall_jump": 1,
+          "items": 5,
+          "own_items": 0,
+          "position": [
+            67.233139,
+            105.000099
+          ],
+          "velocity": [
+            0.379706144,
+            -1.25766039
+          ],
+          "hash": "cb1bf32d5f45968d"
+        },
+        "motions": {
+          "15": 1,
+          "16": 1,
+          "24": 1,
+          "25": 1,
+          "27": 1,
+          "43": 1,
+          "236": 1
+        },
+        "route": "build/nav-composable-01/jump-dodge-witness.json"
+      }
+    },
+    "family-probe-confirmation": {
+      "passed": true,
+      "finish": 40,
+      "limit": 120,
+      "landing_tick": 565,
+      "ticks_from_supplied_launch": 77,
+      "optimized_sanitized_equal": true,
+      "stdout_sha256": "8e111fdb38f4d2481560af159b1d4dbf6f5f88845c1f2d699f890a9a8086ff10"
+    }
+  }
+}

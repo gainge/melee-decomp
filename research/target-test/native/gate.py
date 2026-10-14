@@ -42,6 +42,7 @@ class Test:
     rounds: bool = False
     compare: bool = False
     backend_dir: bool = False
+    output_dir: bool = False
     sanitize_flag: bool = False
     quick: bool = False
     note: str = ''
@@ -72,9 +73,27 @@ TESTS = [
     Test('route', 'test_route.py',
          note='every qualified case as a route origin: recorded route ends as its case does, generated movies and pads round-trip; skips without cases'),
     Test('route_server', 'test_route_server.py',
-         note='fork-snapshot branches print exactly what cold runs print after the snapshot tick; a native stop in a branch keeps the snapshot; skips without cases'),
+         note='fork-snapshot branches print exactly what cold runs print after the snapshot tick; a native stop in a branch keeps the snapshot; kept snapshots branch as the server does; skips without cases'),
     Test('trim', 'test_trim.py',
          note="route trimming on the end of Fox's recorded route: completes sooner, cold run agrees, worker count does not change the edits; skips without cases"),
+    Test('shortcuts', 'test_shortcuts.py',
+         note='grounded-window Mario shortcut preserves target order, rejects failed suffixes, and cold-replays; bounded native-only regression'),
+    Test('shortcut_pipeline', 'test_shortcut_pipeline.py', report=False, output_dir=True,
+         note='optional discovery refinement preserves first routes and prefixes, handles completion and accounts for native failures'),
+    Test('techniques', 'test_techniques.py',
+         note="every fighter's hops leave the ground after its own jump squat, wavedashes land on the dodge tick, shield drops fall through platforms; skips without cases"),
+    Test('navigation', 'test_navigation.py',
+         note='sustained movement executes jumps and air dodges, motion telemetry matches frame replay, local refinement is reproducible'),
+    Test('geometry', 'test_geometry.py', quick=True,
+         note='synthetic wall, floor, ceiling, corner and slope guidance; no game assets needed'),
+    Test('item_effects', 'test_item_effects.py', compare=True,
+         note='Mario cape retirement cancels pending effects without changing RNG; exact search reproducers and cross-build replay'),
+    Test('ground_death', 'test_ground_death.py', compare=True,
+         note='original positional bottom death while grounded on moving floors; search reproducers and cross-build replay'),
+    Test('search', 'test_search.py',
+         note="archive search from Fox's recorded route: reproducible for its seed, archived routes replay to their states, the best route's cold run completes as reported; skips without cases"),
+    Test('puzzles', 'test_puzzles.py',
+         note="navigation puzzles cut from Fox's recording: a prefixed, goal-bound search with the velocity key and guide learning is reproducible and its solving route replays; skips without cases"),
     Test('target_search', 'test_target_search.py', rounds=True, compare=True, quick=True,
          note='B90 vs no-B target search, tick 150'),
     Test('replay', 'test_replay.py', rounds=True, compare=True,
@@ -125,6 +144,8 @@ def command(test, build, reports, variant, quick, other_build):
         cmd += ['--stdout', str(base.with_suffix('.stdout'))]
     if test.backend_dir:
         cmd += ['--stdout-dir', str(base) + '-raw']
+    if test.output_dir:
+        cmd += ['--output-dir', str(base)]
     if test.rounds:
         cmd += ['--rounds', '1' if quick else '3']
     if test.compare and other_build is not None:

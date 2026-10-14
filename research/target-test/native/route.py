@@ -20,6 +20,7 @@ import hashlib
 import json
 import os
 from pathlib import Path
+import socket
 import struct
 import subprocess
 import tempfile
@@ -301,6 +302,7 @@ class RouteSession:
         if build['sanitized']:
             previous = self.environment.get('ASAN_OPTIONS', '')
             self.environment['ASAN_OPTIONS'] = (previous + ':' if previous else '') + 'detect_leaks=0'
+        self._pool = None
         self._directory = tempfile.TemporaryDirectory(prefix='btt-route-')
         folder = Path(self._directory.name)
         self.packages = {}
@@ -310,7 +312,15 @@ class RouteSession:
             path.write_bytes(convert()[0])
             self.packages[name] = path
 
+    def snapshot_pool(self):
+        """The socket kept snapshots connect to; quiet servers name it."""
+        if self._pool is None:
+            self._pool = SnapshotPool(Path(self._directory.name) / 'snapshots.sock')
+        return self._pool
+
     def close(self):
+        if self._pool is not None:
+            self._pool.close()
         self._directory.cleanup()
 
     def __enter__(self):
@@ -456,8 +466,11 @@ class RouteServer:
                                   b''.join(bytes.fromhex(origin.startup[k]) for k in ('master', 'copy', 'game')))
         command = session.command(self._startup, MAX_TICKS)
         command[3] = '--route-server-observe' if observe else '--route-server'
+        environment = session.environment
+        if not observe:
+            environment = dict(environment, BTT_ROUTE_SOCKET=str(session.snapshot_pool().path))
         self._stderr, self._stderr_read = tempfile.TemporaryFile(), 0
-        self._child = subprocess.Popen(command, cwd=ROOT, env=session.environment, stdin=subprocess.PIPE,
+        self._child = subprocess.Popen(command, cwd=ROOT, env=environment, stdin=subprocess.PIPE,
                                        stdout=subprocess.PIPE, stderr=self._stderr)
         self.observed = []
         self.state = self._reply('state')
@@ -506,43 +519,25 @@ class RouteServer:
         """Run each pad sequence from the current state and come back: one fork
         per branch, one request for the batch. Returns, in order, each branch's
         final state, or the RouteExecutionError of a native stop."""
-        origin = self.session.origin
-        branches = [tuple(pads) for pads in branches]
-        require(branches and all(pads and self.tick + len(pads) <= MAX_TICKS for pads in branches),
-                'branches must be nonempty and stay within the native ceiling')
-        payload = bytearray(b'B' + struct.pack('<I', len(branches)))
-        for pads in branches:
-            payload += struct.pack('<I', len(pads))
-            payload += origin.rows(pads)
-        # Replies can fill the pipe before a large batch is written, so write
-        # from another thread while this one reads.
-        writer = threading.Thread(target=self._send, args=(bytes(payload),))
-        writer.start()
-        results, state = [], None
-        try:
-            while len(results) < len(branches):
-                line = self._child.stdout.readline()
-                if not line:
-                    raise RouteExecutionError(self._child.wait(), b'', b'route server exited')
-                if not line.startswith(b'{"route_server"'):
-                    self.observed.append(line.rstrip(b'\n'))
-                    continue
-                value = json.loads(line)
-                if value['route_server'] == 'state':
-                    state = value
-                elif value['route_server'] == 'branch':
-                    if value['child_status']:
-                        results.append(RouteExecutionError(value['child_status'], b'',
-                                                           value['stderr'].encode()))
-                    else:
-                        require(state is not None, 'branch reply without its state')
-                        results.append(state)
-                    state = None
-                else:
-                    raise ValueError(f"unexpected route server reply {value['route_server']}")
-        finally:
-            writer.join()
-        return results
+        return _branches(self.session.origin, self.tick, branches, self._send,
+                         self._child.stdout.readline, self.observed)
+
+    def geometry(self):
+        """Every collision line as it is now: (x0, y0, x1, y1, kind, platform, enabled)."""
+        self._send(b'G')
+        return [tuple(line) for line in self._reply('geometry')['lines']]
+
+    def programs(self, programs):
+        """Run step sequences or bounded Programs from here and come back.
+
+        Results unpack as (state, pads); durations and stop describe execution.
+        """
+        return _programs(self.session.origin, self.tick, programs, self._send,
+                         self._child.stdout.readline, self.observed)
+
+    def keep(self, pads=()):
+        """A snapshot `pads` ticks on from here; the server stays where it was."""
+        return _keep(self.session, self.tick, pads, self._send, self._child.stdout.readline, self.observed)
 
     def push(self):
         self._send(b'P')
@@ -569,6 +564,277 @@ class RouteServer:
             self._child.wait(timeout=30)
         self._stderr.close()
         self._startup.unlink(missing_ok=True)
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *_):
+        self.close()
+
+
+def _branches(origin, tick, branches, send, readline, observed):
+    branches = [tuple(pads) for pads in branches]
+    require(branches and all(pads and tick + len(pads) <= MAX_TICKS for pads in branches),
+            'branches must be nonempty and stay within the native ceiling')
+    payload = bytearray(b'B' + struct.pack('<I', len(branches)))
+    for pads in branches:
+        payload += struct.pack('<I', len(pads))
+        payload += origin.rows(pads)
+    # Replies can fill the pipe before a large batch is written, so write
+    # from another thread while this one reads.
+    writer = threading.Thread(target=send, args=(bytes(payload),))
+    writer.start()
+    results, state = [], None
+    try:
+        while len(results) < len(branches):
+            line = readline()
+            if not line:
+                raise RouteExecutionError(-1, b'', b'route server exited')
+            if not line.startswith(b'{"route_server"'):
+                observed.append(line.rstrip(b'\n'))
+                continue
+            value = json.loads(line)
+            if value['route_server'] == 'state':
+                state = value
+            elif value['route_server'] == 'branch':
+                if value['child_status']:
+                    results.append(RouteExecutionError(value['child_status'], b'', value['stderr'].encode()))
+                else:
+                    require(state is not None, 'branch reply without its state')
+                    results.append(state)
+                state = None
+            else:
+                raise ValueError(f"unexpected route server reply {value['route_server']}")
+    finally:
+        writer.join()
+    return results
+
+
+# Conditions a program step waits for (build_outcome.py ROUTE_*); each reads
+# state the game keeps and writes nothing.
+CONDITIONS = {'none': 0, 'grounded': 1, 'airborne': 2, 'wall': 3, 'falling': 4, 'actionable': 5,
+              'motion-changed': 6, 'target-broke': 7, 'near-floor': 8}
+PROGRAM_STEPS = 256
+
+
+@dataclass(frozen=True)
+class Step:
+    """Hold `pad` at least `min` ticks, then until `until` holds (checked before
+    each tick, with `param` for near-floor's height) or `max` ticks."""
+    pad: Pad
+    min: int = 0
+    max: int = 1
+    until: str = 'none'
+    param: float = 0.0
+
+    def __post_init__(self):
+        require(self.until in CONDITIONS and 0 <= self.min <= self.max <= 0xFFFF, f'invalid program step {self}')
+
+
+@dataclass(frozen=True)
+class Program:
+    """Steps sharing an actual elapsed-tick budget. A timed-out prerequisite
+    stops the program by default; plain step sequences retain legacy behavior.
+    Optional checkpoints observe intermediate arrivals without changing inputs."""
+    steps: tuple
+    limit: int
+    abort_on_timeout: bool = True
+    checkpoints: bool = False
+
+    def __post_init__(self):
+        object.__setattr__(self, 'steps', tuple(self.steps))
+        require(0 < len(self.steps) <= PROGRAM_STEPS, 'programs need 1..256 steps')
+        require(type(self.limit) is int and 0 < self.limit <= MAX_TICKS, 'invalid program budget')
+
+    def __iter__(self):
+        return iter(self.steps)
+
+
+@dataclass
+class ProgramResult:
+    state: dict
+    pads: tuple
+    durations: tuple
+    stop: str
+    motions: dict
+    checkpoints: tuple = ()
+
+    def arrivals(self):
+        """Observed intermediate arrivals followed by the final state, once each."""
+        return (*self.checkpoints, self.state)
+
+    def __iter__(self):
+        # Preserve the original two-value unpacking API.
+        return iter((self.state, self.pads))
+
+
+def _programs(origin, tick, programs, send, readline, observed):
+    """Run each program from here and come back. Returns, in order, (state, pads)
+    with the pads the program actually held tick by tick, or the
+    RouteExecutionError of a native stop."""
+    programs = [p if isinstance(p, Program) else Program(tuple(p), MAX_TICKS - tick, False)
+                for p in programs]
+    require(programs, 'empty program batch')
+    require(0 <= tick < MAX_TICKS, 'program must start before the native ceiling')
+    payload = bytearray(b'N' + struct.pack('<I', len(programs)))
+    for program in programs:
+        payload += struct.pack('<III', len(program.steps), min(program.limit, MAX_TICKS - tick),
+                               int(program.abort_on_timeout) | (int(program.checkpoints) << 1))
+        for step in program:
+            payload += origin.rows((step.pad,)) + struct.pack('<HHBxf', step.min, step.max,
+                                                            CONDITIONS[step.until], step.param)
+    writer = threading.Thread(target=send, args=(bytes(payload),))
+    writer.start()
+    results, state, durations, stop, motions = [], None, None, None, {}
+    checkpoints = []
+    try:
+        while len(results) < len(programs):
+            line = readline()
+            if not line:
+                raise RouteExecutionError(-1, b'', b'route server exited')
+            if not line.startswith(b'{"route_server"'):
+                observed.append(line.rstrip(b'\n'))
+                continue
+            value = json.loads(line)
+            kind = value['route_server']
+            if kind == 'state':
+                if state is not None and state['tick'] < value['tick']:
+                    checkpoints.append(state)
+                state = value
+            elif kind == 'durations':
+                durations = value['ticks']
+                stop = value['stop']
+                motions = {int(k): v for k, v in value.get('motions', {}).items()}
+            elif kind == 'program':
+                if value['child_status']:
+                    results.append(RouteExecutionError(value['child_status'], b'', value['stderr'].encode()))
+                else:
+                    require(state is not None and durations is not None, 'program reply without its state')
+                    program = programs[len(results)]
+                    require(len(durations) == len(program.steps) and
+                            all(type(t) is int and 0 <= t <= s.max for s, t in zip(program, durations)) and
+                            sum(durations) == state['tick'] - tick and sum(durations) <= program.limit,
+                            'invalid program durations')
+                    pads = tuple(step.pad for step, ticks in zip(program, durations) for _ in range(ticks))
+                    require(all(tick < s['tick'] < state['tick'] for s in checkpoints),
+                            'checkpoint outside the executed program')
+                    results.append(ProgramResult(state, pads, tuple(durations), stop, motions,
+                                                 tuple(checkpoints)))
+                state = durations = stop = None
+                checkpoints = []
+            else:
+                raise ValueError(f'unexpected route server reply {kind}')
+    finally:
+        writer.join()
+    return results
+
+
+def _keep(session, tick, pads, send, readline, observed):
+    pads = tuple(pads)
+    require(tick + len(pads) <= MAX_TICKS, 'keep must stay within the native ceiling')
+    send(b'K' + struct.pack('<I', len(pads)) + session.origin.rows(pads))
+    while True:
+        line = readline()
+        if not line:
+            raise RouteExecutionError(-1, b'', b'route server exited')
+        if line.startswith(b'{"route_server"'):
+            break
+        observed.append(line.rstrip(b'\n'))
+    value = json.loads(line)
+    if value['route_server'] == 'error':
+        raise ValueError(value['message'])
+    require(value['route_server'] == 'kept', f"route server replied {value['route_server']}, expected kept")
+    if not value['pid']:
+        raise RouteExecutionError(1, b'', value['stderr'].encode())
+    return session.snapshot_pool().accept(value['pid'], session)
+
+
+class SnapshotPool:
+    """Where kept snapshots connect (route_server.c 'K'): each says hello with
+    its pid, and the keeper's reply names the pid, so concurrent keeps pair up."""
+
+    def __init__(self, path):
+        self.path = path
+        self._listener = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
+        self._listener.bind(str(path))
+        self._listener.listen(1024)
+        self._pending, self._lock = {}, threading.Lock()
+
+    def accept(self, pid, session):
+        with self._lock:
+            while pid not in self._pending:
+                connection, _ = self._listener.accept()
+                stream = connection.makefile('rb')
+                hello = json.loads(stream.readline())
+                require(hello['route_server'] == 'snapshot', 'snapshot hello expected')
+                self._pending[hello['pid']] = connection, stream
+            connection, stream = self._pending.pop(pid)
+        return Snapshot(session, connection, stream)
+
+    def close(self):
+        with self._lock:
+            for connection, stream in self._pending.values():
+                stream.close()
+                connection.close()
+            self._pending.clear()
+        self._listener.close()
+
+
+class Snapshot:
+    """A kept state, held by a parked server process of its own. It can branch
+    and keep further snapshots any number of times, from any thread (one request
+    at a time per snapshot), until closed."""
+
+    def __init__(self, session, connection, stream):
+        self.session, self._connection, self._stream = session, connection, stream
+        self._lock = threading.Lock()
+        self.state = json.loads(stream.readline())
+        require(self.state['route_server'] == 'state', 'snapshot state expected')
+        self.tick = self.state['tick']
+
+    def _send(self, data):
+        self._connection.sendall(data)
+
+    def step(self, pads):
+        """Advance this snapshot itself; what it held is gone."""
+        pads = tuple(pads)
+        require(pads and self.tick + len(pads) <= MAX_TICKS, 'step must stay within the native ceiling')
+        with self._lock:
+            self._send(b'S' + struct.pack('<I', len(pads)) + self.session.origin.rows(pads))
+            value = json.loads(self._stream.readline() or b'{"route_server":"exited"}')
+        if value['route_server'] == 'exited':
+            raise RouteExecutionError(-1, b'', b'snapshot stopped while stepping')
+        if value['route_server'] == 'error':
+            raise ValueError(value['message'])
+        self.state, self.tick = value, value['tick']
+        return value
+
+    def branches(self, branches):
+        """As RouteServer.branches, from this snapshot."""
+        with self._lock:
+            return _branches(self.session.origin, self.tick, branches, self._send, self._stream.readline, [])
+
+    def geometry(self):
+        """As RouteServer.geometry, at this snapshot's tick."""
+        with self._lock:
+            self._send(b'G')
+            value = json.loads(self._stream.readline())
+        require(value['route_server'] == 'geometry', 'geometry reply expected')
+        return [tuple(line) for line in value['lines']]
+
+    def programs(self, programs):
+        """As RouteServer.programs, from this snapshot."""
+        with self._lock:
+            return _programs(self.session.origin, self.tick, programs, self._send, self._stream.readline, [])
+
+    def keep(self, pads=()):
+        with self._lock:
+            return _keep(self.session, self.tick, pads, self._send, self._stream.readline, [])
+
+    def close(self):
+        if self._connection.fileno() >= 0:
+            self._stream.close()
+            self._connection.close()
 
     def __enter__(self):
         return self

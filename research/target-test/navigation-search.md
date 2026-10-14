@@ -1,0 +1,319 @@
+# Geometry-aware route discovery
+
+Status and findings from the 2026-10-13 experiments. The [native plan](native-plan.md)
+governs scope and validation; [native/README.md](native/README.md) documents flags,
+commands and artifacts. Linked reports retain settings, seeds, source/build
+identities, trial results and validation records.
+
+## Objective and current status
+
+Discover routes for any supported fighter on any of the 25 normal courses,
+including mismatch pairings. Derive movement capabilities from native state,
+attributes or simulation, and navigation opportunities from collision geometry
+or observed trajectories. Do not supply pairing-specific waypoints, jump heights,
+tuned sequences or human continuation inputs to clean-start discovery.
+
+The diagnostic milestone is repeatable Fox alcove entry and target acquisition
+from varied reachable starts, including spawn. The spawn wall is a second movement
+problem; unchanged search logic must also transfer to other fighters and courses.
+Single successes exist, including a capture-matched clean-start Fox entry, but
+**reliable discovery remains unresolved**. The latest whole-course pilots did not
+complete. An earlier capture-matched 12.41 completion remains recorded in the
+[route-search roadmap](native-plan.md#route-search-runner).
+
+The strongest findings are:
+
+- Execution budgets were dropping conditional follow-ups; this is fixed.
+- Movement vocabulary alone is insufficient. Search can find jump/jump/dodge
+  entries from a useful launch, but often allocates little work to such setups.
+- More retained states or more revisits do not consistently improve discovery.
+- Grounded-window refinement can shorten discovered routes, provided the entire
+  continuation is replayed. Similar endpoints do not establish equivalent states.
+
+All navigation switches remain experimental and disabled by default. Native
+routes are predictions until matched against Dolphin; optimized/sanitized agreement
+checks native consistency, not game accuracy.
+
+## Implemented mechanisms
+
+| Mechanism | Purpose and boundary |
+|---|---|
+| Bounded `Program(steps, limit)` | Budget actual elapsed ticks, preserving actions after early condition matches. A timed-out prerequisite aborts bounded programs; plain step sequences retain continue-on-timeout behavior. Legacy server callers remain supported. |
+| `--movement-options` | Sample sustained running jumps, double jumps, wall-jump chains and upward dodges; refine several promising families from the same snapshot. Movement programs default to 120 ticks, ordinary macros to 48. |
+| `--composable-movement` | Alternative grammar with independently timed coast/jump/wall-jump/dodge phases, partial drift and structural mutation. Airborne starts need not spend another jump. |
+| `--checkpoints` | Offer intermediate motion/contact changes, step boundaries and target breaks with exact executed prefixes. Full jump-use counts preserve multi-jump resources. Broad retention can increase archive cost and competition. |
+| `--approach-pool` | Protect up to 256 arrivals across contact, momentum and movement-resource contexts; roughly one third of worker selections use the pool. Intermediate states need not enter the main archive except for target progress. |
+| `--wall-aware-guide` | Rasterize solid collision lines conservatively; connect boundary queries to visible free cells and penalize unresolved queries instead of using cheap through-wall distance. Guidance does not prove physical reachability or attack reach. |
+| `--launch-pool` | Reserve grounded exploration across sampled surfaces and position/speed alternatives, without ranking that share by target distance. Cap at 256 states and 32 per surface context. |
+| `--persistent-movement` | Retain up to eight maneuver elites per exact launch state for mutation on revisits. Implies launch pooling and movement options. |
+| `--ground-options` | Reserve a quarter of non-strike proposals for dash/reversal or land/waveland-then-dash. Wait for landing motion to end before issuing a fresh dash flick. |
+| `--launch-refinements N` | Give up to 16 promising exact launch states bounded extra expansions, using at most half the launch-selection share and the ordinary work budget. Implies persistent movement. |
+| `--diverse-refinements` | Limit leases to four per surface context and one per horizontal position bin; favor surfaces with fewer lifetime admissions. This is an allocation heuristic, not learned reachability. |
+| `--shortcut-passes N` | After successful discovery, search shorter grounded windows and replay their preserved suffixes. Protect supplied prefixes, preserve target order and cold-verify accepted edits. Refinement has a separate budget. |
+
+Selected states always retain executable input prefixes. Pool snapshots share the
+global snapshot budget; replacement and eviction release ownership. Geometry
+associations are advisory, especially on moving stages. The runner decides actual
+action availability and execution; reports count executed techniques separately
+from proposed inputs.
+
+## Earlier experiments: findings and evidence
+
+These diagnostic samples use too few seeds to establish reliability or justify
+changing defaults. First-solution quality and discovery cost are separate outcomes.
+
+| Experiment | Result and implication | Evidence |
+|---|---|---|
+| Budget repair and movement options | Recorded-prefix Fox alcove: budget-only seed 11 failed; options solved seeds 11/13 in 174/196 ticks, while seed 12 failed. Both clean-start trials failed. Options expose useful movement but do not reliably discover its setup. | `local/search/puzzles/nav-{budget,options}-*`; `build/nav-options-02/alcove-comparison.json` |
+| Intermediate arrivals | One-seed comparison: Fox remained unsolved; Bowser/Pichu lost its solve; Pichu/Luigi improved its actual target break from 222 to 156 ticks. Indiscriminate retention has mixed benefits and can lower throughput. | `local/search/puzzles/nav-checkpoints-{off,on}-{fox,transfer}-s12/`; `build/nav-checkpoints-01{,-san}/` |
+| Bounded approach pool | Both modes solved all six mismatch trials; the pool used fewer branches in all six, but shortened only two first routes. Neither Fox seed solved. | [approaches report](experiments/navigation-approaches-v1.json) |
+| Wall-aware geometry | Corrected a demonstrated through-wall fallback: outer-wall approaches priced about 141–144 units instead of 30. Existing mismatch route lengths improved in five of six trials, but discovery work was mixed and Fox remained unsolved. Mario physically entered; Pichu often acquired the target remotely with Thunder. Track acquisition separately from entry. | [wall-guide report](experiments/navigation-wall-guide-v1.json) |
+| Composable continuations | Spawn solves, legacy → composable: Fox 0/3 → 0/3; Mario 1/3 → 0/3; both Pichu-course transfers 2/2 → 2/2. Fewer prerequisite timeouts and more executed techniques did not establish better discovery. | [composable report](experiments/navigation-composable-v1.json) |
+
+The supplied-launch diagnostic is particularly useful: both grammars solved both
+Fox seeds from the recorded launch, and the legacy grammar found a jump/jump/air-dodge
+entry. A family-only probe also found an entry without specials or wall jumps,
+landing 77 ticks after that launch. Neither is clean-start evidence. In the six
+spawn trials, 37 retained main-archive cells near the diagnostic launch region
+received only one selection in total. This suggests an allocation problem without
+proving those states equivalent to the supplied launch. Diagnostic coordinates
+and witness inputs must not become search parameters.
+
+### Capture-qualified intervals and native fixes
+
+Each interval below matches in optimized and sanitized builds and has a registered
+ratchet floor. None is a full-course completion.
+
+| Case | Evidence | Floor (scene ticks) |
+|---|---|---:|
+| `fox-fox-nav-alcove-01` | 442 recorded-prefix ticks plus 174 searched ticks | 616 |
+| `pichu-pichu-on-fox-nav-cal-01` | Neutral mismatch calibration | 240 |
+| `mario-mario-on-fox-nav-cal-01` | Neutral mismatch calibration | 240 |
+| `pichu-fox-wall-guide-entry-01` | Clean-start physical entry using up special | 659 |
+| `mario-fox-wall-guide-entry-01` | Clean-start jump/wall-jump/air-dodge entry | 708 |
+| `fox-fox-launch-pool-alcove-01` | Clean-start entry without Fire Fox | 523 |
+
+Search also exposed two native boundary errors, now fixed with exact reproducers:
+
+- Mario cape retirement must cancel pending item effects with the original queue
+  clear, without spawning effects or consuming particle RNG. See
+  [item-effects regression](native/test_item_effects.py).
+- Bottom death can begin while grounded on a moving floor. The harness now admits
+  the original transition without forcing an airborne state. See
+  [ground-death regression](native/test_ground_death.py).
+
+Preserve original error-bearing trials and their executables; do not silently
+substitute repaired outcomes. Native stops contribute no candidate states and
+must be reported separately from simulated deaths. The launch report records
+43 retained reference cases matching across both corrected builds.
+
+## Grounded launch allocation and travel experiment (2026-10-13)
+
+Protected launch exploration, persistence and ground travel together discovered
+the capture-qualified Fox route: alcove landing at scene tick 507, target 6 first
+at 523, using jumps, wall jumps and air dodges without Fire Fox. It spent 1,792,207
+simulated branch ticks. Only one of two Fox seeds solved; Mario also remained
+one of two, and both Pichu-course pairings solved with longer first routes than
+baseline. This establishes feasibility, not repeatability or an overall gain.
+
+Persistence was underused: Fox reused elites in only six batches per seed, despite
+205/230 protected launch selections. The initial ablation lacked ground-only and
+launch-plus-ground controls, so it could not establish which mechanisms were
+necessary. Settings, original native stops, repaired transfer reruns and validation
+are in [the launch report](experiments/navigation-launch-v1.json); the four
+spawn-only puzzles are in [the launch suite](native/puzzles/navigation-launch-v1.json).
+
+## Ground travel isolation, refinement budgets and shortcut windows (2026-10-13)
+
+The follow-up isolated ground travel, launch pooling, persistent elites and three
+leased revisits. All 32 trials used the corrected build, seeds 12/13, 15 workers,
+64 branches, legacy movement grammar, wall-aware guidance and the approach pool.
+They started from spawn, required target 6 first and stopped at first success or
+two million simulated branch ticks, with a three-minute backstop.
+
+Entries give first target-break scene ticks for seeds **12 / 13**; a dash means
+no solution within budget.
+
+| Pairing | Ground travel | + launch pool | + persistent elites | + three leased revisits |
+|---|---:|---:|---:|---:|
+| Fox / Fox | — / — | — / 493 | 523 / — | — / 456 |
+| Mario / Fox | — / — | — / — | — / 568 | — / — |
+| Bowser / Pichu | 235 / 291 | 219 / 231 | 219 / 231 | 230 / 309 |
+| Fox / Pichu | 150 / 150 | 217 / 354 | 217 / 354 | 186 / 340 |
+
+Persistence is not necessary for the observed Fox entry: launch pooling plus
+ground travel found the simpler jump/jump/air-dodge sequence. Leases found a faster
+instance, but still solved only one Fox seed and lost Mario's success. More elite
+reuse did not establish a reliability gain. Twelve of sixteen retained Fox leases
+in the failed seed-12 run were on the spawn floor, suggesting redundant admission;
+this final-pool audit is not a lifetime selection census.
+
+The separate grounded-window prototype shortened the captured Mario route through
+three verified passes: **708 → 571 → 547 → 523** scene ticks. An endpoint closer
+in position/velocity/facing than the winning replacement still failed the suffix,
+demonstrating why endpoint similarity cannot validate composition. Fox's earlier
+523-tick discovery shortened to 496; tested Pichu-stage routes and a recorded Fox
+completion did not improve under their proposal budgets.
+
+All trials had zero native stops; successful routes agreed in optimized/sanitized
+cold replay. The eight combined controls reproduced the preceding experiment.
+Shortcut results are native predictions, with no new Dolphin capture. Full trials,
+work accounting and validation are in
+[the refinement report](experiments/navigation-refinement-v1.json).
+
+## Automatic window refinement and surface admission (2026-10-13)
+
+`--shortcut-passes` now connects grounded-window refinement to successful discovery
+after releasing search snapshots. Each pass retraces the changed route and accepts
+only earlier success with the preserved target order and replayed continuation.
+The prototype proposes ground travel; arbitrary aerial transfers and borrowed
+branch segments remain unimplemented.
+
+### Paired interval results
+
+The leased and diverse-admission arms used the same four spawn puzzles, seeds
+12/13, two-million branch-tick cap, three-minute backstop, 15 workers, 64 branches,
+three leased revisits and three shortcut passes. Only admission differed. Neither
+arm received route inputs; target 6 had to break first. Entries are raw discovery
+tick → refined tick.
+
+| Pairing | Leased, seed 12 | Leased, seed 13 | Diverse, seed 12 | Diverse, seed 13 |
+|---|---:|---:|---:|---:|
+| Fox / Fox | — | 456 → 416 | — | — |
+| Mario / Fox | — | — | — | — |
+| Bowser / Pichu | 230 → 230 | 309 → 309 | 223 → 223 | 290 → 290 |
+| Fox / Pichu | 186 → 186 | 340 → 340 | 191 → 191 | 340 → 340 |
+
+The leased arm exactly reproduced all eight prior discovery trials. Refinement
+saved 40 ticks (8.8%) on its Fox route, costing 252,131 additional observed native
+ticks including replay. The other eight successful discoveries did not improve.
+Diverse admission enforced its quotas but lost the Fox success; both Mario seeds
+still failed. Keep admission and refinement independent: meeting an occupancy
+bound is not evidence of better continuation selection.
+
+All 16 trials had zero native stops. Discovery spent 17,578,509 branch ticks;
+refinement added 497,423 observed ticks. These exclude some setup/process overhead.
+
+### Whole-course pilots
+
+One clean-start seed-13 trial per pairing used diverse admission, the same refinement settings,
+a ten-million branch-tick cap and ten-minute backstop, with no prescribed target
+order. Both hit wall time before the work cap:
+
+| Pairing | Targets reached | Branch ticks | Rounds | Archive cells | Earliest frontier scene tick |
+|---|---:|---:|---:|---:|---:|
+| Fox / Fox | 8/10 | 8,343,594 | 228 | 34,877 | 1438 |
+| Mario / Fox | 3/10 | 6,333,999 | 178 | 13,443 | 282 |
+
+Fox's saved frontier lacks targets 0 and 6; no retained branch broke target 6.
+Mario broke only targets 1, 2 and 5 anywhere in its archive. Fox's rounds 51–100
+took roughly twice as long as its first 50, warranting profiling as archives grow.
+Neither pilot has a matched admission control or establishes that ten million
+ticks suffice. No refinement ran because neither completed.
+
+All nine successful interval discoveries and both frontiers agreed in cold replay
+across native builds; search, puzzle, shortcut and pipeline regressions passed.
+These routes remain native predictions. Protocols, identities, exact controls,
+artifacts and validation are in
+[the pipeline report](experiments/navigation-pipeline-v1.json).
+
+## Pruning benchmark (2026-10-14)
+
+Every switch above was measured on one protocol: the four spawn puzzles of
+[the launch suite](native/puzzles/navigation-launch-v1.json) (target 6 first, no
+supplied inputs), seeds 11–18, 15 workers, 64 branches, a two-million branch-tick
+cap with a three-minute backstop, build `build/prune-01`. Entries are solves out of
+eight seeds, with the median first-break scene tick of the solved seeds. Runs are
+under `local/search/puzzles/prune-<arm>-s<seed>/`; the driver scripts and tables are
+under `local/search/prune/`.
+
+| Arm | Switches | Fox/Fox | Mario/Fox | Bowser/Pichu | Fox/Pichu |
+|---|---|---:|---:|---:|---:|
+| base | none | 0/8 | 0/8 | 4/8 (241) | 8/8 (188) |
+| wall | wall-aware guide | 0/8 | 0/8 | 2/8 (222) | 8/8 (198) |
+| move | wall + movement options + ground options | 0/8 | 0/8 | 5/8 (211) | 8/8 (204) |
+| pool | move + launch pool + approach pool | 2/8 (473) | 1/8 (553) | 8/8 (222) | 8/8 (228) |
+| leased | pool + three leased revisits (persistent elites) | 2/8 (527) | 0/8 | 8/8 (233) | 8/8 (196) |
+| pool − wall | | 3/8 (528) | 0/8 | 8/8 (223) | 8/8 (219) |
+| pool − approach pool | | 0/8 | 0/8 | 8/8 (267) | 8/8 (308) |
+| pool − launch pool | | 0/8 | 1/8 (590) | 8/8 (232) | 8/8 (152) |
+| pool − ground options | | 3/8 (403) | 2/8 (541) | 8/8 (236) | 8/8 (184) |
+| pool − movement options | | 0/8 | 0/8 | 8/8 (251) | 8/8 (217) |
+| pool + checkpoints | | 1/8 (523) | 1/8 (469) | 8/8 (219) | 8/8 (170) |
+| pool + composable movement | | 0/8 | 0/8 | 8/8 (232) | 8/8 (205) |
+| pool + learn guide | | 1/8 (489) | 3/8 (491) | 8/8 (232) | 8/8 (191) |
+| pool + velocity key | | 1/8 (436) | 2/8 (471) | 8/8 (233) | 8/8 (242) |
+| **core** | movement options + launch pool + approach pool | 3/8 (421) | 2/8 (576) | 8/8 (231) | 8/8 (203) |
+| **core + learn guide** | | **7/8 (482)** | 1/8 (480) | 8/8 (247) | 8/8 (247) |
+
+Core and core + learn guide were replicated on seeds 19–26: Fox/Fox 3/16 against
+12/16 (Fisher exact p ≈ 0.003), Mario/Fox 4/16 against 3/16, both Pichu-course
+pairings 16/16 under both. The fastest clean-start alcove entry is core, seed 15,
+at scene tick 362. Every solving route cold-replayed to its goal; no trial had a
+native stop.
+
+What the table establishes:
+
+- Movement options, the launch pool and the approach pool are each necessary for
+  any clean-start Fox alcove entry; removing any one returns Fox/Fox to 0/8.
+- The learned guide correction (LRTA\* raises on the legacy Dijkstra field) turns the
+  alcove from an occasional solve into a reliable one, and only on the legacy field:
+  on the wall-aware field, which is already conservative at the outer walls, the same
+  raises push exploration away from the approach zone (1/8). Its cost is longer first
+  routes on open courses (Fox/Pichu median 230 against 182 ticks).
+- The wall-aware guide, ground options, persistent elites, leased and diverse
+  refinements, checkpoints, the composable grammar and the velocity key give no
+  measurable gain on any pairing at this budget; the wall-aware guide and ground
+  options cost wall clock or proposals for nothing.
+- Mario on Fox's course is unsolved by everything (at most 4/16); it is the open
+  problem for the next mechanism, not a tuning target.
+
+`Archive.next_target` now memoises its answer on the cell until a learned
+correction changes, because selection asked it of every live cell every round;
+profiling the driver showed about a third of its wall time there, growing with
+the archive. Results are unchanged (two trials reproduced exactly) and trials run
+about 20% faster at these archive sizes.
+
+## Next work and acceptance
+
+1. **Reuse grounded segments during discovery.** Retain short grounded-to-grounded
+   input segments within one fighter/course search. Compatibility allocates trials;
+   replay each segment from the actual new prefix and archive the resulting states
+   alongside old branches. Judge usefulness by downstream target progress as well
+   as local distance. Surface connectivity or approximate endpoints cannot prove
+   reusable state equivalence.
+2. **Isolate admission changes.** Compare surface quotas separately from position-bin
+   quotas, which may suppress useful momentum/facing alternatives. Measure lifetime
+   admissions, selections and continuation success before adding more revisits.
+3. **Profile scaling.** Inspect archive selection, guide costs and recalibration.
+   `Archive.select` computes reach estimates even for policies whose weights do not
+   use them; this is a profiling candidate, not a measured cause of pilot slowdown.
+4. **Benchmark discovery and refinement separately.** Use fixed mismatch pairings,
+   canonical clocks, varied movement/course structures and at least eight seeds
+   per pairing. Supply no route inputs. Measure at two, ten and fifty million branch
+   ticks with declared wall-time backstops and actual work at every stop.
+
+Report full-completion rate, target coverage on failures, work/time to first
+completion, raw/refined match-frame scores and total pipeline cost. Discovery
+caps are checked at round boundaries and may overshoot; they exclude setup and
+replay. Refinement needs its own recorded cap or reserved share for equal-total-budget
+comparisons. Preserve first, best-discovered and refined inputs with source/build
+identities; report native errors separately, including missing rollout telemetry.
+
+Before milestone acceptance, declare seeds, budgets and a quantitative success
+threshold. Test repeated alcove entry/acquisition from varied physically reachable
+input prefixes and integrate it into clean-start search, then check transfer and
+regressions. Recorded-prefix success does not establish setup discovery. Shorter
+traversal is a separate optimization after reliability.
+
+Cold-replay successful witnesses across optimized/sanitized builds. Use the
+[capture queue](dolphin-launcher.md#capture-queue) for representative breakthroughs
+or suspected deviations; import results, fix mismatches and register matching
+cases/floors. Preserve prior evidence and capture policy.
+
+Longer-term options are geometry-derived entrance goals, selective arrival diversity
+and empirical movement graphs whose edges are replayed from actual route states.
+Learning may later rank movement proposals or provide a goal-conditioned local
+controller, while snapshot search and exact simulation remain the core. Include
+training cost and held-out starts/pairings in comparisons; learning is not a
+prerequisite or a new validation gate.

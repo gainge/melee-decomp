@@ -30,6 +30,10 @@ typedef struct {
     NativeTargetHurt hurt[2];
 } NativeTargetCallback;
 static NativeTargetCallback target_callbacks[8];
+/* Bit i: the target at stage joint 199+i broke; the order, one hex digit of
+ * i+1 per break, oldest first (route-server state). */
+unsigned native_broken_targets;
+unsigned long long native_break_order;
 static unsigned target_callback_count;
 
 bool native_original_it_802D85F4(Item_GObj*);
@@ -72,6 +76,10 @@ bool it_802D85F4(Item_GObj* g)
     }
     bool result = native_original_it_802D85F4(g);
     c->remaining_after = stage_info.x6D4;
+    if (c->remaining_after < c->remaining_before) {
+        native_broken_targets |= 1u << (c->target_slot - 199);
+        native_break_order = native_break_order << 4 | (unsigned) (c->target_slot - 199 + 1);
+    }
     return result;
 }
 

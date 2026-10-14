@@ -2,8 +2,13 @@
 """Fork snapshots: a branch resumed from a snapshot prints exactly what the
 uninterrupted cold run prints after that tick, including object order and RNG;
 repeated branches are identical; batched branches equal single ones; a native
-stop inside a branch leaves the snapshot intact."""
+stop inside a branch leaves the snapshot intact. Kept snapshots (random access)
+branch exactly as the server does from the same tick, keep further snapshots, hash
+equal states equally whatever path reached them, and survive a native stop in a
+keep. A program's held inputs, replayed as a branch, reach its state, and a step
+waiting for a condition stops on the first tick it holds."""
 import argparse
+from dataclasses import replace
 import json
 from pathlib import Path
 
@@ -63,7 +68,126 @@ def check(session, origin):
             batched = [value if isinstance(value, dict) else value.stderr.splitlines()[0]
                        for value in server.branches([recorded[tick:], delayed[tick:]])]
             assert batched == singles and server.tick == tick, (origin.id, tick, 'batched branches')
+    rows.append(check_kept(session, origin, points))
+    rows.append(check_programs(session, origin))
     return rows
+
+
+def check_programs(session, origin):
+    recorded, neutral = origin.recorded.pads, origin.neutral()
+    jump, dodge = origin.pad(('X',)), origin.pad(('L',), stick=(57, -57), triggers=(140, 0))
+    programs = {'apex': [R.Step(jump, 1, 1), R.Step(neutral, 1, 90, 'falling')],
+                'waveland': [R.Step(jump, 4, 4), R.Step(neutral, 0, 90, 'near-floor', 4.0), R.Step(dodge, 1, 1)],
+                'wall': [R.Step(origin.pad(stick=(80, 0)), 0, 40, 'wall'), R.Step(origin.pad(stick=(-80, 0)), 1, 1)],
+                'actionable': [R.Step(neutral, 0, 60, 'actionable'), R.Step(jump, 1, 1)]}
+    with R.RouteServer(session) as server:
+        server.step(recorded[:120])
+        results = server.programs(list(programs.values()))
+        for (name, _), (state, pads) in zip(programs.items(), results):
+            again = server.branches([pads])[0]
+            assert again['hash'] == state['hash'], (origin.id, name, 'program inputs replay differently')
+        state, pads = results[0]
+        before = server.branches([pads[:-1]])[0]
+        if state['ground_or_air'] == 1 and len(pads) > 2:
+            assert state['velocity'][1] < 0 <= before['velocity'][1], (origin.id, 'falling step stopped late')
+        # An immediately true wait must leave its unspent budget for the action.
+        here = 'airborne' if server.state['ground_or_air'] else 'grounded'
+        opposite = 'grounded' if here == 'airborne' else 'airborne'
+        cases = [
+            R.Program((R.Step(neutral, 0, 90, here), R.Step(jump, 1, 1)), 48),
+            R.Program((R.Step(neutral, 0, 0, opposite), R.Step(jump, 1, 1)), 48),
+            R.Program((R.Step(neutral, 0, 0, opposite), R.Step(jump, 1, 1)), 48, False),
+            R.Program((R.Step(neutral, 3, 3), R.Step(jump, 1, 1)), 3),
+            R.Program((R.Step(neutral, 9, 9),), 3),
+            R.Program((R.Step(neutral, 1, 1, 'target-broke'), R.Step(jump, 1, 1)), 48),
+        ]
+        checked = server.programs(cases)
+        assert checked[0].durations == (0, 1) and checked[0].stop == 'complete'
+        assert checked[1].durations == (0, 0) and checked[1].stop == 'timeout'
+        assert checked[2].durations == (0, 1) and checked[2].stop == 'complete'
+        assert checked[3].durations == (3, 0) and checked[3].stop == 'budget'
+        assert checked[4].durations == (3,) and checked[4].stop == 'budget'
+        # The target may already have an attack approaching it at this prefix;
+        # use the observed mask to judge timeout at the last allowed wait tick.
+        expected = 'complete' if checked[5].state['broken_targets'] != server.state['broken_targets'] else 'timeout'
+        assert checked[5].stop == expected, (origin.id, checked[5])
+        with server.keep() as kept:
+            repeated = kept.programs(cases)
+        for got, again in zip(checked, repeated):
+            assert got == again, (origin.id, 'bounded kept program')
+            replay = server.branches([got.pads])[0] if got.pads else server.state
+            assert replay['hash'] == got.state['hash'], (origin.id, 'bounded program replay')
+        # Observation must change neither execution nor batch isolation. Include
+        # zero-tick timeouts, exact budget stops and conditional continuations.
+        observed = server.programs([replace(p, checkpoints=True) for p in cases] + cases)
+        for index, result in enumerate(observed):
+            assert replace(result, checkpoints=()) == checked[index % len(cases)]
+            ticks = [s['tick'] for s in result.checkpoints]
+            assert ticks == sorted(set(ticks))
+            for arrival in result.checkpoints:
+                replay = server.branches([result.pads[:arrival['tick'] - server.tick]])[0]
+                assert replay == arrival, (origin.id, 'checkpoint replay')
+        # Retain every actual target break, even between throttled movement
+        # observations. Compare with an independent frame-by-frame traversal.
+        from search import steps_of
+        segment = recorded[120:320]
+        program = R.Program(steps_of(segment), len(segment), checkpoints=True)
+        result = server.programs([program])[0]
+        actual, mask = [], server.state['broken_targets']
+        with server.keep() as walker:
+            for pad in result.pads:
+                arrival = walker.step((pad,))
+                if arrival['broken_targets'] != mask:
+                    actual.append((arrival['tick'], arrival['broken_targets']))
+                mask = arrival['broken_targets']
+        seen, mask = [], server.state['broken_targets']
+        for arrival in result.arrivals():
+            if arrival['broken_targets'] != mask:
+                seen.append((arrival['tick'], arrival['broken_targets']))
+            mask = arrival['broken_targets']
+            replay = server.branches([result.pads[:arrival['tick'] - server.tick]])[0]
+            assert replay == arrival, (origin.id, 'recorded checkpoint replay')
+        assert seen == actual, (origin.id, 'missed target-break checkpoint')
+        # A terminal outcome interrupts the rest of the program and is replayable.
+        with server.keep(recorded[120:-10]) as finish:
+            final = finish.programs([R.Program(steps_of(recorded[-10:]) + [R.Step(neutral, 60, 60)],
+                                              R.MAX_TICKS - finish.tick, checkpoints=True)])[0]
+            assert final.state['terminal'] and final.stop == 'terminal', origin.id
+            assert finish.branches([final.pads])[0]['hash'] == final.state['hash']
+            assert all(s['tick'] < final.state['tick'] for s in final.checkpoints)
+    return {'programs': {name: len(pads) for name, (_, pads) in zip(programs, results)}}
+
+
+def check_kept(session, origin, points):
+    recorded = origin.recorded.pads
+    delayed = lambda tick: recorded[:tick] + (origin.neutral(),) * 30 + recorded[tick:]
+    stops = 0
+    with R.RouteServer(session) as server:
+        root = server.keep()
+        assert root.tick == 0 and root.state['hash'] == server.state['hash'], 'root snapshot differs'
+        previous = root
+        for tick in points:
+            kept = previous.keep(recorded[previous.tick:tick])
+            server.step(recorded[server.tick:tick])
+            assert kept.state == dict(server.state, route_server='state'), (origin.id, tick, 'kept state')
+            direct = root.keep(recorded[:tick])
+            assert direct.state['hash'] == kept.state['hash'], (origin.id, tick, 'path-dependent hash')
+            direct.close()
+            families = [recorded[tick:tick + 60], delayed(tick)[tick:]]
+            mine = [v if isinstance(v, dict) else v.stderr.splitlines()[0] for v in kept.branches(families)]
+            theirs = [v if isinstance(v, dict) else v.stderr.splitlines()[0] for v in server.branches(families)]
+            assert mine == theirs, (origin.id, tick, 'kept branches')
+            stops += sum(not isinstance(v, dict) for v in mine)
+            try:
+                kept.keep(delayed(tick)[tick:]).close()
+            except R.RouteExecutionError:
+                assert kept.branches([recorded[tick:tick + 1]])[0]['tick'] == tick + 1, 'keeper lost after a stop'
+            if previous is not root:
+                previous.close()
+            previous = kept
+        previous.close()
+        root.close()
+    return {'kept_points': list(points), 'kept_native_stops': stops}
 
 
 def main():

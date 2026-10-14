@@ -163,16 +163,123 @@ bool native_course_terminal_emit(unsigned tick) {
     return true;
 }
 /* The route server's reply after each command: how far the run is and what a
- * search scores it by, without the per-tick observation stream. */
+ * search scores and bins it by, without the per-tick observation stream. */
+#include <melee/it/inlines.h>
+#include <melee/it/types.h>
+#include <melee/mp/mpcoll.h>
+#include <melee/mp/mplib.h>
+#include <sysdolphin/baselib/gobj.h>
+extern unsigned native_broken_targets;
+extern unsigned long long native_break_order;
+static unsigned long long route_hash(unsigned long long h,const void* data,size_t size) {
+    const unsigned char* p = data;
+    for (size_t i = 0; i < size; ++i) h = (h ^ p[i]) * 0x100000001B3ull;
+    return h;
+}
+/* Every collision line where it is now (moving joints included): endpoints,
+ * kind, pass-through and enabled, for search guidance around walls. */
+int native_course_line_count(void);
+int native_route_geometry(char* out,size_t size,unsigned tick) {
+    CollLine* lines = mpGetGroundCollLine();
+    int count = native_course_line_count();
+    size_t used = (size_t) snprintf(out,size,"{\"route_server\":\"geometry\",\"tick\":%u,\"lines\":[",tick);
+    for (int i = 0; i < count && used < size; ++i) {
+        Vec3 a, b;
+        mpLineGetV0Pos(i,&a);
+        mpLineGetV1Pos(i,&b);
+        used += (size_t) snprintf(out+used,size-used,"%s[%.9g,%.9g,%.9g,%.9g,%u,%d,%d]",i?",":"",
+            a.x,a.y,b.x,b.y,(unsigned)(lines[i].flags&LINE_FLAG_KIND),
+            (mpLineGetFlags(i)&LINE_FLAG_PLATFORM)!=0,(lines[i].flags&LINE_FLAG_ENABLED)!=0);
+    }
+    if (used < size) used += (size_t) snprintf(out+used,size-used,"]}\n");
+    return (int) used;
+}
+/* Conditions a route program's step waits for (route_server.c 'M'). Each reads
+ * state the game keeps and writes nothing, so evaluating one cannot change the
+ * run: the floor scan reads line endpoints rather than calling mpCheckFloor,
+ * whose bounding check writes joint flags the game's collision reads. */
+enum { ROUTE_NONE, ROUTE_GROUNDED, ROUTE_AIRBORNE, ROUTE_WALL, ROUTE_FALLING,
+       ROUTE_ACTIONABLE, ROUTE_MOTION_CHANGED, ROUTE_TARGET_BROKE, ROUTE_NEAR_FLOOR,
+       ROUTE_CONDITIONS };
+typedef struct { int motion; unsigned broken; int airborne; unsigned walls; } NativeRouteMark;
+void native_route_mark(NativeRouteMark* mark) {
+    Fighter* fp = GET_FIGHTER(Player_GetEntity(0));
+    mark->motion = fp->motion_id;
+    mark->broken = native_broken_targets;
+    mark->airborne = fp->ground_or_air != GA_Ground;
+    mark->walls = fp->coll_data.env_flags & (Collide_RightWallHug | Collide_LeftWallHug);
+}
+/* Height above the nearest enabled floor line (platforms included) straight
+ * below (x, y), or a negative value when none is below. */
+static float route_floor_below(float x, float y) {
+    CollLine* lines = mpGetGroundCollLine();
+    int count = native_course_line_count();
+    float best = -1.0f;
+    for (int i = 0; i < count; ++i) {
+        if ((lines[i].flags & LINE_FLAG_KIND) != CollLine_Floor || !(lines[i].flags & LINE_FLAG_ENABLED))
+            continue;
+        Vec3 a, b;
+        mpLineGetV0Pos(i,&a);
+        mpLineGetV1Pos(i,&b);
+        float lo = a.x < b.x ? a.x : b.x, hi = a.x < b.x ? b.x : a.x;
+        if (x < lo || x > hi || hi == lo) continue;
+        float ly = a.y + (b.y - a.y) * (x - a.x) / (b.x - a.x);
+        float height = y - ly;
+        if (height >= -0.5f && (best < 0 || height < best)) best = height < 0 ? 0 : height;
+    }
+    return best;
+}
+bool native_route_condition(int condition, float param, const NativeRouteMark* mark) {
+    Fighter* fp = GET_FIGHTER(Player_GetEntity(0));
+    bool airborne = fp->ground_or_air != GA_Ground;
+    int m = fp->motion_id;
+    switch (condition) {
+    case ROUTE_NONE: return false;
+    case ROUTE_GROUNDED: return !airborne;
+    case ROUTE_AIRBORNE: return airborne;
+    case ROUTE_WALL: return (fp->coll_data.env_flags & (Collide_RightWallHug|Collide_LeftWallHug)) != 0;
+    case ROUTE_FALLING: return airborne && fp->self_vel.y < 0;
+    /* Free movement (ftCo_MS_Wait..FallAerialB, Squat..Landing) or an action's
+     * interrupt window. */
+    case ROUTE_ACTIONABLE:
+        return !fp->input_disabled && ((m >= 14 && m <= 34) || (m >= 39 && m <= 42) || fp->allow_interrupt);
+    case ROUTE_MOTION_CHANGED: return m != mark->motion;
+    case ROUTE_TARGET_BROKE: return native_broken_targets != mark->broken;
+    case ROUTE_NEAR_FLOOR: {
+        if (!airborne || fp->self_vel.y >= 0) return false;
+        float height = route_floor_below(fp->cur_pos.x, fp->cur_pos.y);
+        return height >= 0 && height <= param;
+    }
+    }
+    native_fail("unknown route program condition");
+    return false;
+}
+
 int native_route_state(char* out,size_t size,unsigned tick,bool terminal) {
     VsSceneController* controller = gmVs_GetSceneController();
     int remaining, total;
     Ground_801C1DE4(&remaining, &total);
-    Fighter* fp = GET_FIGHTER(Player_GetEntity(0));
-    return snprintf(out,size,"{\"route_server\":\"state\",\"tick\":%u,\"terminal\":%s,\"outcome\":%u,\"remaining_targets\":%d,\"match_frames\":%u,\"timer_seconds\":%u,\"timer_subframes\":%u,\"stock\":%d,\"rng_seed\":%u,\"motion_id\":%d,\"ground_or_air\":%d,\"position\":[%.9g,%.9g],\"velocity\":[%.9g,%.9g]}\n",
-        tick,terminal?"true":"false",controller->state.match_result,remaining,controller->state.frame_count,
+    HSD_GObj* fighter = Player_GetEntity(0);
+    Fighter* fp = GET_FIGHTER(fighter);
+    /* Equal hashes at equal ticks merge search states. The fighter and every
+     * live item are hashed whole (their pointers included, which only splits
+     * states that could have merged); the stage's own motion is a function of
+     * the tick, and targets are items. */
+    unsigned long long h = route_hash(0xCBF29CE484222325ull, fp, sizeof *fp);
+    h = route_hash(h, HSD_RandSeedPtr, sizeof *HSD_RandSeedPtr);
+    h = route_hash(h, &native_broken_targets, sizeof native_broken_targets);
+    unsigned items = 0, own = 0;
+    for (HSD_GObj* g = HSD_GObjPLinkHead[HSD_GOBJ_PLINK_ITEM]; g; g = g->next) {
+        Item* ip = GET_ITEM(g);
+        h = route_hash(h, ip, sizeof *ip);
+        items++;
+        own += ip->owner == fighter;
+    }
+    return snprintf(out,size,"{\"route_server\":\"state\",\"tick\":%u,\"terminal\":%s,\"outcome\":%u,\"remaining_targets\":%d,\"broken_targets\":%u,\"break_order\":\"%llx\",\"match_frames\":%u,\"timer_seconds\":%u,\"timer_subframes\":%u,\"stock\":%d,\"rng_seed\":%u,\"motion_id\":%d,\"anim_frame\":%.9g,\"allow_interrupt\":%d,\"ground_or_air\":%d,\"facing\":%.9g,\"jumps_used\":%u,\"percent\":%.9g,\"jumpsquat\":%.9g,\"on_platform\":%d,\"input_disabled\":%d,\"wall\":%d,\"wall_jumps_used\":%u,\"can_wall_jump\":%d,\"items\":%u,\"own_items\":%u,\"position\":[%.9g,%.9g],\"velocity\":[%.9g,%.9g],\"hash\":\"%016llx\"}\n",
+        tick,terminal?"true":"false",controller->state.match_result,remaining,native_broken_targets,native_break_order,controller->state.frame_count,
         controller->state.timer_seconds,controller->state.unk_2C,Player_GetP1Stock(),*HSD_RandSeedPtr,
-        fp->motion_id,fp->ground_or_air,fp->cur_pos.x,fp->cur_pos.y,fp->self_vel.x,fp->self_vel.y);
+        fp->motion_id,fp->cur_anim_frame,fp->allow_interrupt,fp->ground_or_air,fp->facing_dir,fp->x1968_jumpsUsed,fp->dmg.x1830_percent,fp->co_attrs.jump_startup_time,fp->ground_or_air==GA_Ground&&mpColl_IsOnPlatform(&fp->coll_data),fp->input_disabled,(fp->coll_data.env_flags&Collide_RightWallHug)?-1:(fp->coll_data.env_flags&Collide_LeftWallHug)?1:0,fp->x1969_walljumpUsed,(int)fp->can_walljump,
+        items,own,fp->cur_pos.x,fp->cur_pos.y,fp->self_vel.x,fp->self_vel.y,h);
 }
 
 ''')

@@ -525,6 +525,8 @@ void native_course_package(const unsigned char** cursor, const unsigned char* en
     }
     source_ald_yaku[1]=(void*)span(ptr(ald_offset+4,true),28);
 }
+/* The integrated course's collision line count (route-server geometry). */
+int native_course_line_count(void){return integrated_collision?integrated_collision->line_count:0;}
 UnkArchiveStruct* grDatFiles_GetArchive(void)
 {
     if(native_integrated_course)return native_original_grDatFiles_GetArchive();

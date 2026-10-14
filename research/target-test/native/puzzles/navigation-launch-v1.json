@@ -1,0 +1,37 @@
+{
+ "schema": "btt.puzzles.v1",
+ "puzzles": [
+  {
+   "name": "fox-fox-on-fox-cal-01-t6",
+   "kind": "scratch",
+   "origin": "fox-fox-on-fox-cal-01",
+   "prefix": [],
+   "goal": 6,
+   "reference_ticks": null
+  },
+  {
+   "name": "mario-mario-on-fox-nav-cal-01-t6",
+   "kind": "scratch",
+   "origin": "mario-mario-on-fox-nav-cal-01",
+   "prefix": [],
+   "goal": 6,
+   "reference_ticks": null
+  },
+  {
+   "name": "bowser-bowser-on-pichu-cal-01-t6",
+   "kind": "scratch",
+   "origin": "bowser-bowser-on-pichu-cal-01",
+   "prefix": [],
+   "goal": 6,
+   "reference_ticks": null
+  },
+  {
+   "name": "fox-fox-on-pichu-cal-01-t6",
+   "kind": "scratch",
+   "origin": "fox-fox-on-pichu-cal-01",
+   "prefix": [],
+   "goal": 6,
+   "reference_ticks": null
+  }
+ ]
+}

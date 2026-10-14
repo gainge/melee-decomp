@@ -98,13 +98,14 @@ def submit(case, route_path, name, build_dir, requester, tail_ticks=300):
 
 
 def calibrate(character, course, name, requester, ticks=240):
-    """The first capture of a mismatch pairing: the character's own qualified
-    recording through its last menu release, then neutral input, with the stage
-    forced. Its case is the pairing's origin (route.origin_for), and its native
-    comparison is the pairing's first parity check."""
+    """A pairing's neutral start: the character's own qualified recording
+    through its last menu release, then neutral input, with the stage forced for
+    a mismatch pairing. Its case is a start state that carries no route, so a
+    search from it derives its route from scratch (route.calibrated_cases), and
+    its native comparison is the pairing's first parity check."""
     recording.slug(name)
-    require(course in COURSES and setup_for(character, course) != setup_for(character),
-            'calibration is for a mismatch pairing: another registered course')
+    require(course in COURSES, f'unregistered course {course}')
+    mismatch = setup_for(character, course) != setup_for(character)
     folder = ROUTES / name
     require(not folder.exists(), f'route {name} already exists; choose a fresh name')
     own = R.origin_for(setup_for(character))
@@ -112,7 +113,8 @@ def calibrate(character, course, name, requester, ticks=240):
     # preparation require to match the boot.
     prefix = recording.boot_prefix_records(recording.boot_for(own.movie).read_bytes()) + recording.PORTS
     folder.mkdir(parents=True)
-    return capture(name, own.calibration_movie(prefix, ticks), {'bounded_ticks': ticks}, course, requester,
+    return capture(name, own.calibration_movie(prefix, ticks), {'bounded_ticks': ticks},
+                   course if mismatch else None, requester,
                    {'schema': 'btt.route-capture.v1', 'calibration': True, 'origin': own.id,
                     'origin_case': canonical(own.case_path), 'prediction': None})
 
@@ -165,7 +167,7 @@ def main():
     new.add_argument('--tail-ticks', type=int, default=300)
     calibration = commands.add_parser('calibrate')
     calibration.add_argument('--character', required=True)
-    calibration.add_argument('--course', required=True, help="another registered course, e.g. 'pichu-targets'")
+    calibration.add_argument('--course', required=True, help="a registered course, e.g. 'pichu-targets'")
     calibration.add_argument('--name', required=True)
     calibration.add_argument('--requester', required=True)
     calibration.add_argument('--ticks', type=int, default=240)
