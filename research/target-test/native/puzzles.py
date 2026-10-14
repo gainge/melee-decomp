@@ -34,7 +34,7 @@ import route as R
 import shortcuts as S
 from dtm_intake import ROOT, require
 from heatmap import render
-from search import Search, opening_of
+from search import Search, ablation_options, add_ablation_arguments, opening_of
 
 HERE = Path(__file__).resolve().parent
 SUITES = HERE / 'puzzles'
@@ -100,14 +100,7 @@ def run_puzzle(session, puzzle, args, folder):
     shortcut_options = S.options(args)
     with Search(session, args.workers, args.seed, cell_size=args.cell_size, temperature=args.temperature,
                 branches=args.branches, snapshot_cap=args.snapshot_cap, prefix=prefix, goal=puzzle['goal'],
-                key_velocity=args.key_velocity, learn=args.learn_guide,
-                movement_options=args.movement_options, movement_limit=args.movement_limit,
-                checkpoints=args.checkpoints, approach_pool=args.approach_pool,
-                approach_cap=args.approach_cap, wall_aware_guide=args.wall_aware_guide,
-                composable_movement=args.composable_movement, launch_pool=args.launch_pool,
-                launch_cap=args.launch_cap, persistent_movement=args.persistent_movement,
-                ground_options=args.ground_options, launch_refinements=args.launch_refinements,
-                diverse_refinements=args.diverse_refinements) as search:
+                **ablation_options(args)) as search:
         while perf_counter() - started < 60 * args.minutes:
             if args.max_program_ticks is not None and search.stats['program_ticks'] >= args.max_program_ticks:
                 break
@@ -164,11 +157,8 @@ def run_puzzle(session, puzzle, args, folder):
             'native_stop_examples': native_stops,
             'movement_branches': report['movement_branches'],
             'program_ticks': report['program_ticks'],
-            'checkpoints': report['checkpoints'], 'checkpoint_offers': report['checkpoint_offers'],
             **{k: report[k] for k in ('approach_cells', 'approach_offers', 'approach_picks', 'approach_peak')},
-            **{k: report[k] for k in ('launch_cells', 'launch_picks', 'launch_offers', 'launch_peak',
-                                    'launch_surfaces', 'maneuver_elites', 'ground_branches', 'ground_proposals',
-                                    'ground_executed', 'persistent_expansions', 'persistent_reuses', 'refinement')},
+            **{k: report[k] for k in ('launch_cells', 'launch_picks', 'launch_offers', 'launch_peak', 'launch_surfaces')},
             'motion_entries': report['motion_entries'],
             'executed_moves': report['executed_moves'],
             'program_stops': report['program_stops'], 'program_steps': report['program_steps']}
@@ -234,24 +224,7 @@ def main():
     run.add_argument('--cell-size', type=float, default=10.0)
     run.add_argument('--temperature', type=float, default=30.0)
     run.add_argument('--snapshot-cap', type=int, default=6000)
-    run.add_argument('--key-velocity', action='store_true')
-    run.add_argument('--learn-guide', action='store_true')
-    run.add_argument('--wall-aware-guide', action='store_true')
-    run.add_argument('--movement-options', action='store_true')
-    run.add_argument('--composable-movement', action='store_true',
-                     help='experimental editable movement phases; implies --movement-options')
-    run.add_argument('--movement-limit', type=int, default=120)
-    run.add_argument('--launch-pool', action='store_true')
-    run.add_argument('--launch-cap', type=int, default=256)
-    run.add_argument('--launch-refinements', type=int, default=0,
-                        help='extra expansions per promising exact launch (0 disables; implies persistent movement)')
-    run.add_argument('--diverse-refinements', action='store_true',
-                     help='balance refinement leases across surfaces; implies 3 launch refinements if zero')
-    run.add_argument('--persistent-movement', action='store_true')
-    run.add_argument('--ground-options', action='store_true')
-    run.add_argument('--checkpoints', action='store_true')
-    run.add_argument('--approach-pool', action='store_true')
-    run.add_argument('--approach-cap', type=int, default=256)
+    add_ablation_arguments(run)
     S.add_arguments(run)
 
     compare = sub.add_parser('compare', help='print runs side by side')

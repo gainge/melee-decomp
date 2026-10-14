@@ -11,7 +11,7 @@ import random
 from dataclasses import replace
 
 import route as R
-from search import Search, Archive, Approaches, Launches, Refinements, fit, key_of
+from search import Search, Archive, Approaches, Launches, fit, key_of
 
 ROUNDS = 6
 
@@ -82,11 +82,10 @@ def check_launches():
         picked[0].chosen += 1
     assert set(pool.selections.values()) == {1}, 'near-target surface monopolized picks'
     old = next(c for c in pool.cells() if c.state['position'][1] == 20)
-    old.maneuvers.append(('old-state-only', old.state))
     old.chosen = 5
     assert pool.offer((), dict(old.state, tick=199, hash='earlier'))
     replacement = next(c for c in pool.cells() if c.state['hash'] == 'earlier')
-    assert replacement.chosen == 5 and not replacement.maneuvers and not old.maneuvers
+    assert replacement.chosen == 5
     assert pool.select(1, random.Random(7), 200, exclude=('earlier',)) == [], 'bound/exclusion ignored'
     for bad in (dict(base, ground_or_air=1), dict(base, motion_id=24), dict(base, input_disabled=True),
                 dict(base, motion_id=43, allow_interrupt=0), dict(base, break_order='2')):
@@ -94,71 +93,9 @@ def check_launches():
     assert pool.surface(dict(base, position=(20, 150))) == ('region', 0, 5), 'stale floor forced on moving state'
 
 
-def check_refinements():
-    archive = Archive(10, 30, [{0: (100, 100)}] * 1000, 2, order=(0,))
-    pool = Launches(archive, [(0, 0, 100, 0, 1, 0, 1)], 8)
-    state = dict(terminal=False, input_disabled=False, broken_targets=0, break_order='0',
-                 motion_id=14, allow_interrupt=0, ground_or_air=0, jumps_used=0, wall_jumps_used=0,
-                 wall=0, own_items=0, facing=1, velocity=(0, 0), position=(10, 0), tick=200, hash='lease')
-    assert pool.offer((), state)
-    original = pool.cells()[0]
-    original.maneuver_goal = 0
-    original.maneuvers = [('candidate', dict(state, position=(80, 90), tick=220))]
-    leases = Refinements(archive, visits=3, capacity=1)
-    leases.offer([original])
-    assert leases.admitted == leases.peak == 1
-    lease = leases.cells()[0]
-    assert lease is not original and lease.maneuvers is not original.maneuvers
-    assert pool.offer((), dict(state, tick=199, hash='earlier'))
-    assert not original.maneuvers and lease.maneuvers, 'pool eviction erased lease'
-    rng = random.Random(7)
-    for remaining in (2, 1, 0):
-        assert leases.select(10, rng, 1000) == [lease]
-        assert lease.refinement_left == remaining
-    leases.retire(1000)
-    assert not leases.cells() and leases.completed == 1 and leases.picks == 3
-    leases.offer([lease])
-    leases.offer([original])
-    assert leases.admitted == 1, 'spent state admitted again'
-    original.maneuvers = [('candidate', dict(state, position=(80, 90), tick=220))]
-    leases.offer([original])
-    assert not leases.cells(), 'hash budget reset after retirement'
-    bounded = Refinements(archive, 3)
-    bounded.offer([original])
-    assert not bounded.select(1, rng, 200) and bounded.expired == 1
-    original.maneuvers = [('idle', state)]
-    no_gain = Refinements(archive, 3)
-    no_gain.offer([original])
-    assert not no_gain.cells(), 'unproductive launch leased'
-
-    # A mass of good states on one surface must leave capacity for another;
-    # adjacent native states in one position bin do not consume separate leases.
-    diverse = Refinements(archive, 3, diverse=True)
-    original.maneuvers = [('candidate', dict(state, position=(80, 90), tick=220))]
-    candidates = [replace(original, state=dict(state, position=(x, 0), hash=f'{surface}-{x}'),
-                          launch_context=(0, 0, ('floor', surface)))
-                  for surface in (0, 1) for x in (0, 1, 10, 20, 30, 40, 50)]
-    diverse.offer(candidates)
-    assert len(diverse.cells()) == 8 and diverse.surface_peak == 4
-    assert diverse.quota_deferrals > 0
-    assert len({(c.launch_context, int(c.state['position'][0] // 10)) for c in diverse.cells()}) == 8
-    # After retirement, lifetime admission favors a new surface even when the
-    # already-used surface supplies a better local improvement.
-    fair = Refinements(archive, 1, capacity=1, diverse=True)
-    fair.offer(candidates[:1])
-    fair.select(1, rng, 1000)
-    fair.retire(1000)
-    fair.offer([candidates[2], candidates[7]])
-    assert fair.cells()[0].launch_context[-1] == ('floor', 1)
-
-
-def run(session, origin, movement_options=False, checkpoints=False, approach_pool=False, wall_aware_guide=False,
-        composable_movement=False, launches=False, launch_refinements=0, diverse_refinements=False):
-    with Search(session, workers=3, seed=7, branches=16, movement_options=movement_options,
-                checkpoints=checkpoints, approach_pool=approach_pool, approach_cap=64,
-                wall_aware_guide=wall_aware_guide, composable_movement=composable_movement,
-                launch_pool=launches, launch_cap=64, persistent_movement=launches, ground_options=launches,
-                launch_refinements=launch_refinements, diverse_refinements=diverse_refinements) as search:
+def run(session, origin, **ablation):
+    """A short search with the defaults, or with the named mechanisms switched off."""
+    with Search(session, workers=3, seed=7, branches=16, approach_cap=64, launch_cap=64, **ablation) as search:
         search.seed_route(origin.recorded)
         # Identical locations with different remaining jumps must not merge,
         # including resources only multi-jump fighters can possess.
@@ -171,23 +108,16 @@ def run(session, origin, movement_options=False, checkpoints=False, approach_poo
         for cell in sample:
             with search.root.keep(cell.pads) as replayed:
                 assert replayed.state['hash'] == cell.state['hash'], (cell.key, cell.tick, 'archived route replay')
-        if approach_pool:
+        if search.approaches:
             assert search.approaches.peak <= 64 and search.approaches.picks > 0
             for cell in search.approaches.cells():
                 assert search.archive.allowed(cell.state)
                 assert search.snapshot(cell).state['hash'] == cell.state['hash'], 'approach replay'
-        if launches:
+        if search.launches:
             assert search.launches.peak <= 64 and search.launches.picks > 0
             for cell in search.launches.cells():
-                assert len(cell.maneuvers) <= 8 and search.archive.allowed(cell.state)
+                assert search.archive.allowed(cell.state)
                 assert search.snapshot(cell).state['hash'] == cell.state['hash'], 'launch replay'
-        if launch_refinements or diverse_refinements:
-            assert search.refinements.peak <= 16 and search.refinements.picks > 0
-            assert search.refinements.picks <= 3 * search.refinements.admitted
-            for cell in search.refinements.cells():
-                assert search.snapshot(cell).state == cell.state, 'leased state replay'
-            if diverse_refinements:
-                assert search.refinements.surface_peak <= 4
         frames, tick, pads, _ = search.best
         # A completion earlier in a round shortens the best route before its path
         # is reseeded; a bin at or past the new end has nothing to splice.
@@ -229,7 +159,6 @@ def main():
     args = parser.parse_args()
     check_approaches()
     check_launches()
-    check_refinements()
     # Condition maxima must not erase actions that can execute after an early match.
     steps = (R.Step(None, 0, 60, 'wall'), R.Step(None, 1, 1))
     program = fit(steps, 48)
@@ -242,31 +171,16 @@ def main():
     with R.RouteSession(args.executable, args.asset_root, origin) as session:
         first, again = run(session, origin), run(session, origin)
         assert first == again, 'search is not reproducible for its seed and worker count'
-        movement, repeated = run(session, origin, True), run(session, origin, True)
-        assert movement == repeated and movement[0]['movement_branches'] > 0, 'movement search reproducibility'
-        checkpoints, repeated = run(session, origin, True, True), run(session, origin, True, True)
-        assert checkpoints == repeated and checkpoints[0]['checkpoint_offers'] > 0, 'checkpoint search reproducibility'
-        approaches, repeated = run(session, origin, True, False, True), run(session, origin, True, False, True)
-        assert approaches == repeated and approaches[0]['approach_picks'] > 0, 'approach search reproducibility'
-        walls = run(session, origin, True, False, True, True)
-        repeated = run(session, origin, True, False, True, True)
-        assert walls == repeated and walls[0]['approach_picks'] > 0, 'wall-aware search reproducibility'
-        composed = run(session, origin, approach_pool=True, wall_aware_guide=True, composable_movement=True)
-        repeated = run(session, origin, approach_pool=True, wall_aware_guide=True, composable_movement=True)
-        assert composed == repeated and composed[0]['movement_branches'] > 0, 'composable search reproducibility'
-        launch = run(session, origin, approach_pool=True, wall_aware_guide=True, composable_movement=True, launches=True)
-        repeated = run(session, origin, approach_pool=True, wall_aware_guide=True, composable_movement=True, launches=True)
-        assert launch == repeated and launch[0]['persistent_expansions'] > 0, 'launch search reproducibility'
-        refined = run(session, origin, approach_pool=True, wall_aware_guide=True,
-                      launches=True, launch_refinements=3)
-        repeated = run(session, origin, approach_pool=True, wall_aware_guide=True,
-                       launches=True, launch_refinements=3)
-        assert refined == repeated, 'leased refinement reproducibility'
-        diverse = run(session, origin, approach_pool=True, wall_aware_guide=True,
-                      launches=True, diverse_refinements=True)
-        repeated = run(session, origin, approach_pool=True, wall_aware_guide=True,
-                       launches=True, diverse_refinements=True)
-        assert diverse == repeated, 'diverse refinement reproducibility'
+        assert first[0]['movement_branches'] > 0 and first[0]['approach_picks'] > 0 and first[0]['launch_picks'] > 0
+        assert first[0]['corrections'] > 0, 'the learned guide made no correction'
+        plain = dict(learn=False, movement_options=False, launch_pool=False, approach_pool=False)
+        bare, repeated = run(session, origin, **plain), run(session, origin, **plain)
+        assert bare == repeated and bare != first, 'bare search reproducibility'
+        assert bare[0]['movement_branches'] == bare[0]['approach_picks'] == bare[0]['launch_picks'] == 0
+        ablations = {}
+        for name in plain:
+            ablations[name], repeated = run(session, origin, **{name: False}), run(session, origin, **{name: False})
+            assert ablations[name] == repeated and ablations[name] != first, f'{name} ablation reproducibility'
         opening_masks = constrained(session, origin)
         report, frames, tick, pads, _ = first
         result = session.run(R.Route(origin.id, pads), full=False)
@@ -274,15 +188,11 @@ def main():
             (R.summary(result), frames, tick)
     summary = {'passed': True, 'rounds': ROUNDS, 'opening_masks': opening_masks, 'cells': report['cells'], 'branches': report['branches'],
                'best_frames': frames, 'native_stops': report['native_stops'],
-               'movement_branches': movement[0]['movement_branches'],
-               'checkpoints': checkpoints[0]['checkpoints'],
-               'checkpoint_offers': checkpoints[0]['checkpoint_offers'],
-               'approach_picks': approaches[0]['approach_picks'], 'approach_peak': approaches[0]['approach_peak'],
-               'wall_aware_approach_picks': walls[0]['approach_picks'], 'wall_aware_cells': walls[0]['cells'],
-               'composable_movement_branches': composed[0]['movement_branches'],
-               'launch_picks': launch[0]['launch_picks'], 'persistent_expansions': launch[0]['persistent_expansions'],
-               'ground_branches': launch[0]['ground_branches'], 'refinement': refined[0]['refinement'],
-               'diverse_refinement': diverse[0]['refinement']}
+               'movement_branches': report['movement_branches'], 'corrections': report['corrections'],
+               'approach_picks': report['approach_picks'], 'approach_peak': report['approach_peak'],
+               'launch_picks': report['launch_picks'], 'launch_surfaces': report['launch_surfaces'],
+               'bare_cells': bare[0]['cells'],
+               'ablation_cells': {name: value[0]['cells'] for name, value in ablations.items()}}
     if args.report:
         args.report.write_text(json.dumps(summary, indent=2) + '\n')
     print(json.dumps(summary))

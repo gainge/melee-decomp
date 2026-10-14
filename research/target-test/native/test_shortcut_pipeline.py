@@ -82,12 +82,9 @@ def integration(session, original, improved, folder, workers):
     puzzle = dict(name='saved-mario', kind='recorded', origin=session.origin.id, goal=6,
                   prefix=[p.hex() for p in original.pads[:boundary]], reference_ticks=None)
     args = SimpleNamespace(workers=workers, seed=19, cell_size=10, temperature=30, branches=16,
-                           snapshot_cap=100, key_velocity=False, learn_guide=False,
-                           movement_options=False, movement_limit=120, checkpoints=False,
-                           approach_pool=False, approach_cap=256, wall_aware_guide=False,
-                           composable_movement=False, launch_pool=False, launch_cap=256,
-                           persistent_movement=False, ground_options=False, launch_refinements=0,
-                           diverse_refinements=True, minutes=1, max_program_ticks=1000, improve=True)
+                           snapshot_cap=100, learn_guide=False, movement_options=False, movement_limit=120,
+                           approach_pool=False, approach_cap=256, launch_pool=True, launch_cap=64,
+                           minutes=1, max_program_ticks=1000, improve=True)
     instances = []
 
     class Discovery:
@@ -148,7 +145,7 @@ def integration(session, original, improved, folder, workers):
         assert first_solution['refined_ticks'] < first_solution['discovery_ticks']
         assert first_solution['discovery_ticks'] == len(original.pads) - boundary
     off, on = rows
-    assert instances[0].kwargs == instances[1].kwargs and instances[1].kwargs['diverse_refinements']
+    assert instances[0].kwargs == instances[1].kwargs and instances[1].kwargs['launch_cap'] == 64
     assert all(off[k] == on[k] for k in ('branches', 'rounds', 'program_ticks', 'native_stops'))
     assert off['ticks'] == len(improved.pads) - boundary and 'discovery_ticks' not in off
     assert on['discovery_ticks'] == off['ticks'] and on['ticks'] == on['refined_ticks']

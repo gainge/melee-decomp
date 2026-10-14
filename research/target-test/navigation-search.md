@@ -36,23 +36,25 @@ checks native consistency, not game accuracy.
 
 ## Implemented mechanisms
 
+After the [pruning benchmark](#pruning-benchmark-2026-10-14) the search runs
+with four mechanisms by default, each with a `--no-*` switch for ablations:
+
 | Mechanism | Purpose and boundary |
 |---|---|
-| Bounded `Program(steps, limit)` | Budget actual elapsed ticks, preserving actions after early condition matches. A timed-out prerequisite aborts bounded programs; plain step sequences retain continue-on-timeout behavior. Legacy server callers remain supported. |
-| `--movement-options` | Sample sustained running jumps, double jumps, wall-jump chains and upward dodges; refine several promising families from the same snapshot. Movement programs default to 120 ticks, ordinary macros to 48. |
-| `--composable-movement` | Alternative grammar with independently timed coast/jump/wall-jump/dodge phases, partial drift and structural mutation. Airborne starts need not spend another jump. |
-| `--checkpoints` | Offer intermediate motion/contact changes, step boundaries and target breaks with exact executed prefixes. Full jump-use counts preserve multi-jump resources. Broad retention can increase archive cost and competition. |
-| `--approach-pool` | Protect up to 256 arrivals across contact, momentum and movement-resource contexts; roughly one third of worker selections use the pool. Intermediate states need not enter the main archive except for target progress. |
-| `--wall-aware-guide` | Rasterize solid collision lines conservatively; connect boundary queries to visible free cells and penalize unresolved queries instead of using cheap through-wall distance. Guidance does not prove physical reachability or attack reach. |
-| `--launch-pool` | Reserve grounded exploration across sampled surfaces and position/speed alternatives, without ranking that share by target distance. Cap at 256 states and 32 per surface context. |
-| `--persistent-movement` | Retain up to eight maneuver elites per exact launch state for mutation on revisits. Implies launch pooling and movement options. |
-| `--ground-options` | Reserve a quarter of non-strike proposals for dash/reversal or land/waveland-then-dash. Wait for landing motion to end before issuing a fresh dash flick. |
-| `--launch-refinements N` | Give up to 16 promising exact launch states bounded extra expansions, using at most half the launch-selection share and the ordinary work budget. Implies persistent movement. |
-| `--diverse-refinements` | Limit leases to four per surface context and one per horizontal position bin; favor surfaces with fewer lifetime admissions. This is an allocation heuristic, not learned reachability. |
+| Bounded `Program(steps, limit)` | Budget actual elapsed ticks, preserving actions after early condition matches. A timed-out prerequisite aborts bounded programs; plain step sequences retain continue-on-timeout behavior. |
+| Movement options (`navigation.py`) | Half the non-strike proposals: sustained running jumps, double jumps, wall-jump chains and upward dodges; a broad batch, then refinement of its best families from the same snapshot. Movement programs default to 120 ticks, ordinary macros to 48. |
+| Approach pool | Protect up to 256 intermediate arrivals across contact, momentum and movement-resource contexts near the next target; about a third of the ordinary selections. Intermediate states enter the main archive only for target progress. |
+| Launch pool | Reserve a third of each round's picks for grounded setups across sampled surfaces and position/speed alternatives, without ranking by target distance. Cap 256 states, 32 per surface context. |
+| Learned guide | LRTA\* raises on the Dijkstra field where a round's expansions make no headway, plus region pick weights scaled by yield. Necessary for reliable alcove entry; works on the thin legacy raster, not on a conservative one. |
 | `--shortcut-passes N` | After successful discovery, search shorter grounded windows and replay their preserved suffixes. Protect supplied prefixes, preserve target order and cold-verify accepted edits. Refinement has a separate budget. |
 
-Selected states always retain executable input prefixes. Pool snapshots share the
-global snapshot budget; replacement and eviction release ownership. Geometry
+Removed after measuring no gain (their experiments remain recorded below): the
+composable movement grammar, ground travel options, persistent maneuver elites,
+leased and surface-diverse launch refinements, broad checkpoint retention in the
+main archive, the velocity bin key and the wall-aware guide.
+
+Selected states always retain executable input prefixes. Pool snapshots share
+the global snapshot budget; replacement and eviction release ownership. Geometry
 associations are advisory, especially on moving stages. The runner decides actual
 action availability and execution; reports count executed techniques separately
 from proposed inputs.
@@ -276,22 +278,24 @@ about 20% faster at these archive sizes.
 
 ## Next work and acceptance
 
-1. **Reuse grounded segments during discovery.** Retain short grounded-to-grounded
-   input segments within one fighter/course search. Compatibility allocates trials;
-   replay each segment from the actual new prefix and archive the resulting states
-   alongside old branches. Judge usefulness by downstream target progress as well
-   as local distance. Surface connectivity or approximate endpoints cannot prove
-   reusable state equivalence.
-2. **Isolate admission changes.** Compare surface quotas separately from position-bin
-   quotas, which may suppress useful momentum/facing alternatives. Measure lifetime
-   admissions, selections and continuation success before adding more revisits.
-3. **Profile scaling.** Inspect archive selection, guide costs and recalibration.
-   `Archive.select` computes reach estimates even for policies whose weights do not
-   use them; this is a profiling candidate, not a measured cause of pilot slowdown.
-4. **Benchmark discovery and refinement separately.** Use fixed mismatch pairings,
-   canonical clocks, varied movement/course structures and at least eight seeds
-   per pairing. Supply no route inputs. Measure at two, ten and fifty million branch
-   ticks with declared wall-time backstops and actual work at every stop.
+The pruning benchmark is the acceptance harness: four spawn puzzles, eight or
+more seeds, a branch-tick cap, judged against the default and `--no-learn-guide`
+arms. Mario on Fox's course (at most 4 of 16 seeds) is the open problem.
+
+1. **Simulation wrapper.** Reset to a snapshot, step k ticks, observe: the
+   interface both a probed navigation graph and a learned local controller need.
+2. **Probed navigation graph.** Nodes on landable surfaces and walls, edges from
+   simulating each movement option with a few parameters; Dijkstra over it gives
+   reachability-based guidance and a plan, with nothing authored per pairing.
+3. **Goal-conditioned controller** if the graph falls short: trained from archive
+   starts with hindsight goals and plugged in as the explore operator beside the
+   random macros; imitation from the search's own successful branches as a warm
+   start. Declare the held-out-course test before training.
+4. **Reuse grounded segments during discovery.** Retain short grounded-to-grounded
+   input segments within one fighter/course search and replay each from the
+   actual new prefix; endpoint similarity cannot prove state equivalence.
+5. **Benchmark discovery and refinement separately** at two, ten and fifty
+   million branch ticks with declared wall-time backstops.
 
 Report full-completion rate, target coverage on failures, work/time to first
 completion, raw/refined match-frame scores and total pipeline cost. Discovery

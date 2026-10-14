@@ -8,18 +8,30 @@ restores each one's kept snapshot (route_server.c 'K') and branches random
 macros from it: one to three moves, each a press (jump, attack, c-stick, special,
 shield, or nothing) with a stick direction from the technique vocabulary, then a
 stick hold; some open with a technique the bin's state allows (techniques.py),
-timed from the fighter's own jump squat. Every branch's end
-state (and intermediate arrivals with --checkpoints) is offered back to the archive; a completion that beats the best route
-replaces it. A new bin ahead of the best route's nearby states with the same
-broken targets also tries the best route's remaining inputs from the nearest of
-them (a splice), so an improvement partway through is carried to completion.
+timed from the fighter's own jump squat. Half the branches are sustained
+movement options (navigation.py): jump chains with wall jumps and air dodges,
+sampled broadly and then refined around the best of the batch. Every branch's
+end state is offered back to the archive, and every intermediate arrival the
+server observes is offered to two bounded side pools that the main archive's
+earliest-arrival rule would otherwise discard: the approach pool keeps
+near-target states by contact, momentum and jump resources, and the launch
+pool keeps grounded setups spread over the course's surfaces. A completion that
+beats the best route replaces it. A new bin ahead of the best route's nearby
+states with the same broken targets also tries the best route's remaining
+inputs from the nearest of them (a splice), so an improvement partway through
+is carried to completion.
 
 Each pick chooses a count of broken targets, mostly the deepest reached, then a
 bin with that count, favouring an early tick plus the travel time to the nearest unbroken
 target (targets move with the stage alone, so one neutral run tracks them) and
-bins picked less often. Every depth of the route is explored, an earlier state at
-one depth is carried to the next, and expansion leans toward the next target. Only completion time is scored; techniques and
-quirks are moves to try, never rewards. Seed routes put every state along them in
+bins picked less often. The guide's distance is corrected as the search runs: a
+cell whose expansions make no headway is priced at least as far as its best
+successor (an LRTA* update), so the foot of a wall the field prices as nearly
+free stops absorbing picks. A third of each round's picks come from the launch
+pool and about a third of the rest from the approach pool. Every depth of the
+route is explored, an earlier state at one depth is carried to the next, and
+expansion leans toward the next target. Only completion time is scored;
+techniques and quirks are moves to try, never rewards. Seed routes put every state along them in
 the archive, so search starts from the best route known; each new best is trimmed
 (trim.py) and seeded the same way.
 
@@ -82,10 +94,10 @@ LEVEL_UNIFORM = 0.25
 LOW_MEMORY = 2 << 30
 # Ticks of target positions tracked; later ticks use the last.
 TRACK_TICKS = 1000
-# Horizontal speed (units per tick) below which the velocity key reads as still.
+# Horizontal speed (units per tick) below which a pool's momentum context reads as still.
 VELOCITY_DEAD_BAND = 0.3
-# With --learn-guide, a region's pick weight is scaled by its yield (new cells
-# per pick), never below this floor, so barren regions keep a trickle of picks.
+# With the learned guide, a region's pick weight is scaled by its yield (new
+# cells per pick), never below this floor, so barren regions keep a trickle of picks.
 YIELD_FLOOR = 0.05
 
 
@@ -225,11 +237,6 @@ class Cell:
     found: int = field(default=0)
     struck: bool = False         # strike macros already tried from here
     approach_distance: float = math.inf  # refreshed when selecting from the separate pool
-    launch_context: tuple | None = None
-    maneuver_goal: int | None = None
-    maneuvers: list = field(default_factory=list)
-    refinement_left: int = 0
-    refinement_lease: bool = False
     guide: tuple | None = None   # (correction epoch, slot, distance) memo of Archive.next_target
 
 
@@ -263,28 +270,20 @@ def category(motion):
     return CATEGORY.get(motion, f'motion-{motion}')
 
 
-def key_of(state, size, motion=False, velocity=False):
+def key_of(state, size, motion=False):
     """A state's bin. While the fighter ignores input (its entry), each tick has
     its own bin: those states differ only in how soon control starts, and one
     bin for all of them would keep only the first. Otherwise: broken targets,
     position cell, ground or air, jumps, own items, facing, and the movement
     category (category()), so a knockback, a recovery or a committed action is
     new ground rather than a later arrival where the fighter already was. With
-    `motion` every motion, free movement included, is part of the key. With
-    `velocity` the key also holds which way the fighter moves and whether its
-    wall jump is spent: the earliest arrival at a wall is often falling away
-    from it, and would otherwise shadow a later one poised to jump off it."""
+    `motion` every motion, free movement included, is part of the key."""
     if state['input_disabled']:
         return (state['broken_targets'], 'entry', state['tick'])
     x, y = state['position']
     key = (state['broken_targets'], math.floor(x / size), math.floor(y / size), state['ground_or_air'],
            state['jumps_used'], state['own_items'] > 0, state['facing'] > 0,
            category(state['motion_id']))
-    if velocity:
-        vx, vy = state['velocity']
-        heading = 0 if abs(vx) < VELOCITY_DEAD_BAND else (1 if vx > 0 else -1)
-        rising = bool(state['ground_or_air']) and vy > 0
-        key += (heading, rising, min(state['wall_jumps_used'], 1))
     return key + (state['motion_id'],) if motion else key
 
 
@@ -316,11 +315,10 @@ def opening_of(state):
 
 
 class Archive:
-    def __init__(self, cell_size, temperature, track, speed, motion=False, order=(), velocity=False,
-                 learn=False, base=()):
+    def __init__(self, cell_size, temperature, track, speed, motion=False, order=(), learn=True, base=()):
         self.cells, self.seen, self.order = {}, set(), tuple(order)
         self.region_chosen, self.region_found, self.stalled, self.guide = Counter(), Counter(), False, None
-        self.cell_size, self.temperature, self.motion, self.velocity = cell_size, temperature, motion, velocity
+        self.cell_size, self.temperature, self.motion = cell_size, temperature, motion
         self.track, self.speed, self.learn = track, speed, learn
         # Targets the root state had already broken: a search from a mid-route
         # state judges its opening on the breaks that follow them.
@@ -332,7 +330,7 @@ class Archive:
         self.epoch = 0   # bumps when corrections change; invalidates Cell.guide memos
 
     def key(self, state):
-        return key_of(state, self.cell_size, self.motion, self.velocity)
+        return key_of(state, self.cell_size, self.motion)
 
     def prior(self, slot, x, y, tick):
         """The field's own distance to a target, or the straight line where no
@@ -571,7 +569,6 @@ class Approaches:
 
     @staticmethod
     def close_cell(cell):
-        cell.maneuvers.clear()
         if cell.snapshot is not None:
             cell.snapshot.close()
             cell.snapshot = None
@@ -690,7 +687,6 @@ class Launches:
         if slot is None:
             return False
         context = (state['broken_targets'], slot, self.surface(state))
-        cell.launch_context = context
         x, _ = state['position']
         vx = state['velocity'][0]
         speed = 0 if abs(vx) < VELOCITY_DEAD_BAND else (1 if vx > 0 else -1) * min(4, 1 + int(abs(vx) / .5))
@@ -702,7 +698,6 @@ class Launches:
             if old.tick <= cell.tick:
                 return False
             cell.chosen = old.chosen
-            # A different native state never inherits another state's elites.
             Approaches.close_cell(old)
         bucket[key] = cell
         while len(bucket) > self.PER_SURFACE:
@@ -746,117 +741,21 @@ class Launches:
         return picked
 
 
-class Refinements:
-    """Small leases on exact launch states that produced useful continuations.
-
-    Copies own their elites and lazy snapshots, so ordinary pool eviction cannot
-    cancel an admitted lease. Only hashes survive retirement (for at-most-once
-    admission); native states/snapshots are bounded by capacity. No extra branch
-    work is hidden: selection replaces part of the existing launch share.
-    """
-    def __init__(self, archive, visits, capacity=16, diverse=False):
-        require(visits > 0 and capacity > 0, 'invalid launch refinement budget')
-        self.archive, self.visits, self.capacity = archive, visits, capacity
-        self.active, self.seen = {}, set()
-        self.picks = self.admitted = self.completed = self.expired = self.peak = 0
-        self.surface_picks = Counter()
-        self.diverse = diverse
-        self.surface_admissions = Counter()
-        self.quota_deferrals = 0
-        self.surface_peak = 0
-
-    def cells(self):
-        return list(self.active.values())
-
-    def promise(self, cell):
-        slot = cell.maneuver_goal
-        if slot is None or not cell.maneuvers:
-            return -math.inf
-        def cost(s):
-            if s['terminal'] or not self.archive.allowed(s):
-                return math.inf
-            if s['broken_targets'] >> slot & 1:
-                return -100000
-            return self.archive.estimate(slot, *s['position'], s['tick']) + .25 * (s['tick'] - cell.tick)
-        gain = cost(cell.state) - min(cost(s) for _, s in cell.maneuvers)
-        return gain if math.isfinite(gain) else -math.inf
-
-    def offer(self, cells):
-        candidates = sorted(cells, key=self.promise, reverse=True)
-        while candidates:
-            if self.diverse:
-                # Admission, not only selection, must leave space for other
-                # surfaces. Re-evaluate after each admission in this batch.
-                counts = Counter(c.launch_context for c in self.cells())
-                positions = {(c.launch_context, math.floor(c.state['position'][0] / self.archive.cell_size))
-                             for c in self.cells()}
-                candidates.sort(key=lambda c: (self.surface_admissions[c.launch_context],
-                                                counts[c.launch_context], -self.promise(c)))
-            cell = candidates.pop(0)
-            key = cell.state['hash']
-            if (len(self.active) >= self.capacity or cell.refinement_lease or
-                    cell.launch_context is None or key in self.seen or self.promise(cell) <= 0):
-                continue
-            if self.diverse and (counts[cell.launch_context] >= min(4, self.capacity) or
-                    (cell.launch_context, math.floor(cell.state['position'][0] / self.archive.cell_size)) in positions):
-                self.quota_deferrals += 1
-                continue
-            # The exact input prefix is retained, never a synthetic state or a
-            # transfer of elites between superficially equivalent launch bins.
-            self.active[key] = replace(cell, snapshot=None, maneuvers=list(cell.maneuvers),
-                                       refinement_left=self.visits, refinement_lease=True)
-            self.seen.add(key)
-            self.admitted += 1
-            self.surface_admissions[cell.launch_context] += 1
-            self.peak = max(self.peak, len(self.active))
-            self.surface_peak = max(self.surface_peak,
-                                    sum(c.launch_context == cell.launch_context for c in self.cells()))
-
-    def retire(self, bound):
-        for key, cell in list(self.active.items()):
-            if cell.refinement_left <= 0 or cell.tick >= bound:
-                self.completed += cell.refinement_left <= 0
-                self.expired += cell.refinement_left > 0
-                Approaches.close_cell(cell)
-                del self.active[key]
-
-    def select(self, count, rng, bound):
-        self.retire(bound)
-        candidates = self.cells()
-        picked = []
-        for _ in range(min(count, len(candidates))):
-            # Spend each admitted budget fairly, first across surfaces and then
-            # across generations. Promise controls admission, not endless rank.
-            rank = lambda c: (self.surface_picks[c.launch_context], -c.refinement_left)
-            least = min(map(rank, candidates))
-            cell = rng.choice([c for c in candidates if rank(c) == least])
-            candidates.remove(cell)
-            cell.refinement_left -= 1
-            self.surface_picks[cell.launch_context] += 1
-            self.picks += 1
-            picked.append(cell)
-        return picked
-
-
 class Search:
     def __init__(self, session, workers, seed, cell_size=10.0, temperature=30.0,
                  branches=64, macro_limit=48, snapshot_cap=6000, speed=2.0, motion_key=False, order=(),
-                 geometry=True, prefix=(), goal=None, key_velocity=False, learn=False,
-                 movement_options=False, movement_limit=120, checkpoints=False,
-                 approach_pool=False, approach_cap=256, wall_aware_guide=False, composable_movement=False,
-                 launch_pool=False, launch_cap=256, persistent_movement=False, ground_options=False,
-                 launch_refinements=0, diverse_refinements=False):
+                 geometry=True, prefix=(), goal=None, learn=True,
+                 movement_options=True, movement_limit=120,
+                 approach_pool=True, approach_cap=256, launch_pool=True, launch_cap=256):
         """A search from the origin's start state, or from `prefix` ticks of
         inputs on it. With `goal` (a target slot) the search is a navigation
         puzzle: it records the first state that breaks the goal and then only
         looks for earlier ones; the goal is the required opening unless `order`
-        says otherwise. The archive's pads are relative to the prefix."""
+        says otherwise. The archive's pads are relative to the prefix. The
+        learned guide, movement options and both pools are on by default and
+        switched off only for ablations."""
         require(workers >= 1, 'search needs at least one worker')
         require(0 < movement_limit <= R.MAX_TICKS, 'invalid movement program budget')
-        require(0 <= launch_refinements <= 32, 'launch refinements must be between 0 and 32')
-        if diverse_refinements and not launch_refinements:
-            launch_refinements = 3
-        persistent_movement = persistent_movement or bool(launch_refinements)
         self.session, self.workers = session, workers
         self.rng = random.Random(seed)
         self.moves = Moves(session.origin, self.rng)
@@ -864,16 +763,13 @@ class Search:
         if goal is not None and not order:
             order = (goal,)
         self.branch_count, self.macro_limit, self.snapshot_cap = branches, macro_limit, snapshot_cap
-        self.movement_options = movement_options or composable_movement or persistent_movement
-        self.movement_limit, self.composable_movement = movement_limit, composable_movement
-        self.persistent_movement, self.ground_options = persistent_movement, ground_options
-        self.checkpoints = checkpoints
+        self.movement_options, self.movement_limit = movement_options, movement_limit
         self.server = R.RouteServer(session)
         self.root = self.server.keep(self.prefix)
         if goal is not None:
             require(not self.root.state['broken_targets'] >> goal & 1, 'the prefix already broke the goal')
         self.archive = Archive(cell_size, temperature, target_track(session, TRACK_TICKS), speed, motion_key, order,
-                               key_velocity, learn, opening_of(self.root.state))
+                               learn, opening_of(self.root.state))
         self.approaches = Approaches(self.archive, approach_cap) if approach_pool else None
         self.pool = ThreadPoolExecutor(workers)
         self.best = None                     # (frames, tick, pads, state)
@@ -883,20 +779,15 @@ class Search:
         self.path_pads = ()                  # that route's inputs (the best may be newer until reseeded)
         self.stats = {'rounds': 0, 'branches': 0, 'native_stops': 0, 'failures': 0, 'improvements': 0,
                       'splices': 0, 'memory_evictions': 0, 'stalled_rounds': 0,
-                      'strikes': 0, 'movement_branches': 0, 'program_ticks': 0,
-                      'checkpoints': 0, 'checkpoint_offers': 0}
-        self.stats.update(ground_branches=0, persistent_expansions=0, persistent_reuses=0)
-        self.ground_proposals, self.ground_executed = Counter(), Counter()
+                      'strikes': 0, 'movement_branches': 0, 'program_ticks': 0}
         self.program_stops = Counter()
         self.program_steps = Counter()
         self.motion_entries = Counter()
         self.progress, self.stalled_rounds = None, 0
         if geometry:
             with self.root.keep() as walker:
-                self.archive.guide = Guide.build(walker, session.origin.neutral(), self.archive.track, TRACK_TICKS,
-                                                wall_aware=wall_aware_guide)
-        self.launches = Launches(self.archive, self.root.geometry(), launch_cap) if launch_pool or persistent_movement else None
-        self.refinements = Refinements(self.archive, launch_refinements, diverse=diverse_refinements) if launch_refinements else None
+                self.archive.guide = Guide.build(walker, session.origin.neutral(), self.archive.track, TRACK_TICKS)
+        self.launches = Launches(self.archive, self.root.geometry(), launch_cap) if launch_pool else None
         # The start state itself is a bin, so a search needs no seed route.
         self.archive.offer((), self.root.state)
         if self.launches:
@@ -913,8 +804,7 @@ class Search:
 
     def retained_cells(self):
         return (list(self.archive.cells.values()) + (self.approaches.cells() if self.approaches else []) +
-                (self.launches.cells() if self.launches else []) +
-                (self.refinements.cells() if self.refinements else []))
+                (self.launches.cells() if self.launches else []))
 
     def __enter__(self):
         return self
@@ -1021,8 +911,9 @@ class Search:
             return [error] * len(macros)
 
     def run_programs(self, cell, programs):
-        """Each program's (end state, inputs it held), or its native stop."""
-        if self.checkpoints or self.approaches or self.launches:
+        """Each program's (end state, inputs it held), or its native stop. The
+        pools observe every intermediate arrival the server reports."""
+        if self.approaches or self.launches:
             programs = [replace(p, checkpoints=True) if isinstance(p, R.Program) else
                         R.Program(tuple(p), R.MAX_TICKS - cell.tick, False, True) for p in programs]
         try:
@@ -1048,9 +939,7 @@ class Search:
                 return self.archive.estimate(slot, x, y, state['tick']) + 0.25 * (state['tick'] - cell.tick)
 
             extra, results = navigation.refine(lambda batch: self.run_programs(cell, batch),
-                self.session.origin, cell.state, toward, movement_count, limit, random.Random(seed), score,
-                composable=self.composable_movement,
-                memory=cell.maneuvers if self.persistent_movement and cell.launch_context is not None else None)
+                self.session.origin, cell.state, toward, movement_count, limit, random.Random(seed), score)
             programs += extra
             outcomes += results
         return programs, outcomes
@@ -1081,14 +970,7 @@ class Search:
         bound = self.bound()
         cells = []
         if self.launches:
-            count = max(1, self.workers // 3)
-            if self.refinements:
-                # A single launch slot alternates fresh/revisit rounds. Larger
-                # shares always keep at least half available for fresh setups.
-                reuse = count // 2 if count > 1 else self.stats['rounds'] % 2
-                cells = self.refinements.select(reuse, self.rng, bound)
-            cells += self.launches.select(count - len(cells), self.rng, bound,
-                                          {c.state['hash'] for c in cells})
+            cells = self.launches.select(max(1, self.workers // 3), self.rng, bound)
         if self.approaches and self.approaches.buckets:
             count = sum(self.rng.random() < 1 / 3 for _ in range(self.workers - len(cells)))
             cells += self.approaches.select(count, self.rng, bound, {c.state['hash'] for c in cells})
@@ -1108,30 +990,11 @@ class Search:
                           self.moves.strikes(cell.state, toward_stick(cell, self.archive.track, slot), limit)]
             remaining = max(0, self.branch_count - len(macros))
             movement_count = remaining // 2 if self.movement_options and slot is not None else 0
-            travel_count = remaining // 4 if self.ground_options and slot is not None else 0
-            travel_kinds = {}
-            for _ in range(travel_count):
-                tx = self.archive.track[min(cell.tick, len(self.archive.track)) - 1][slot][0]
-                toward = 1 if tx >= cell.state['position'][0] else -1
-                option = navigation.GroundTravel.sample(cell.state, toward, self.rng)
-                travel_kinds[len(macros)] = option.kind
-                macros.append(option.program(self.session.origin, cell.state, min(self.movement_limit, bound-cell.tick)))
-                self.ground_proposals[option.kind] += 1
-            self.stats['ground_branches'] += travel_count
-            macros += [self.moves.program(limit, cell.state) for _ in range(remaining - movement_count - travel_count)]
+            macros += [self.moves.program(limit, cell.state) for _ in range(remaining - movement_count)]
             seed = self.rng.randrange(1 << 63) if movement_count else 0
             self.stats['movement_branches'] += movement_count
-            if self.persistent_movement and cell.launch_context is not None and movement_count:
-                if cell.maneuver_goal != slot:
-                    cell.maneuvers.clear()
-                    cell.maneuver_goal = slot
-                self.stats['persistent_expansions'] += 1
-                self.stats['persistent_reuses'] += bool(cell.maneuvers)
-            plans.append((cell, macros, movement_count, seed, min(self.movement_limit, bound - cell.tick), slot, travel_kinds))
+            plans.append((cell, macros, movement_count, seed, min(self.movement_limit, bound - cell.tick), slot))
         results = list(self.pool.map(self.evaluate_plan, plans))
-        if self.refinements:
-            # Copy new elites before child arrivals can evict their launch bins.
-            self.refinements.offer([p[0] for p in plans])
         improved, ahead, expansions = False, [], []
         for plan, (programs, outcomes) in zip(plans, results):
             cell = plan[0]
@@ -1146,11 +1009,6 @@ class Search:
                     self.stats['program_ticks'] += len(macro)
                     self.motion_entries.update(outcome.motions)
                     self.program_stops[outcome.stop] += 1
-                    if index in plan[6]:
-                        kind = plan[6][index]
-                        self.ground_executed[kind + '_dash_or_run'] += bool(outcome.motions.get(20) or outcome.motions.get(21))
-                        if kind == 'waveland':
-                            self.ground_executed['waveland_landed'] += bool(outcome.motions.get(236) and outcome.motions.get(43))
                     for step, ticks in zip(program, outcome.durations):
                         if ticks:
                             self.program_steps[step.until] += 1
@@ -1168,7 +1026,6 @@ class Search:
                         {'pad': step.pad.hex(), 'min': step.min, 'max': step.max, 'until': step.until,
                          'param': step.param} for step in program]))
                     continue
-                self.stats['checkpoints'] += len(outcome.checkpoints)
                 for arrival in outcome.arrivals():
                     segment = macro[:arrival['tick'] - cell.tick]
                     pads = cell.pads + segment
@@ -1186,16 +1043,13 @@ class Search:
                         self.approaches.offer(pads, arrival, cell, segment)
                     if self.launches:
                         self.launches.offer(pads, arrival, cell, segment)
-                    # The separate pool observes intermediate approaches without
-                    # flooding the ordinary archive. Always retain target progress.
-                    keep = (arrival is outcome.state or self.checkpoints or
-                            arrival['broken_targets'] != cell.state['broken_targets'])
+                    # The pools observe intermediate arrivals; the archive keeps
+                    # only end states and target progress, so that one program's
+                    # trail does not flood it.
+                    keep = arrival is outcome.state or arrival['broken_targets'] != cell.state['broken_targets']
                     if keep and self.archive.offer(pads, arrival, cell, segment):
                         cell.found += 1
-                        self.stats['checkpoint_offers'] += arrival is not outcome.state
                         ahead.append(self.archive.cells[self.archive.key(arrival)])
-        if self.refinements:
-            self.refinements.retire(self.bound())
         # A new bin ahead of the best route's nearby states with the same broken
         # targets tries the rest of the best route from there.
         plans = [(cell, self.splices(cell)) for cell in ahead]
@@ -1263,19 +1117,6 @@ class Search:
                 'launch_offers': self.launches.offers if self.launches else 0,
                 'launch_peak': self.launches.peak if self.launches else 0,
                 'launch_surfaces': len(self.launches.buckets) if self.launches else 0,
-                'maneuver_elites': sum(len(c.maneuvers) for c in self.launches.cells()) if self.launches else 0,
-                'refinement': (dict(active=len(self.refinements.active), admitted=self.refinements.admitted,
-                                   picks=self.refinements.picks, completed=self.refinements.completed,
-                                   expired=self.refinements.expired, peak=self.refinements.peak,
-                                   visits=self.refinements.visits,
-                                   diverse=self.refinements.diverse,
-                                   surface_peak=self.refinements.surface_peak,
-                                   quota_deferrals=self.refinements.quota_deferrals,
-                                   surfaces=[dict(context=k, admitted=n, picks=self.refinements.surface_picks[k])
-                                             for k, n in self.refinements.surface_admissions.items()],
-                                   elites=sum(len(c.maneuvers) for c in self.refinements.cells()))
-                               if self.refinements else None),
-                'ground_proposals': dict(self.ground_proposals), 'ground_executed': dict(self.ground_executed),
                 'program_stops': dict(self.program_stops), 'program_steps': dict(self.program_steps),
                 'motion_entries': dict(self.motion_entries),
                 'executed_moves': {name: sum(self.motion_entries[m] for m in ids) for name, ids in
@@ -1307,13 +1148,32 @@ class Search:
                                    chosen=c.chosen, distance=self.approaches.rank(c)[0])
                                for c in self.approaches.cells()] if self.approaches else []
         value['launches'] = [dict(x=c.state['position'][0], y=c.state['position'][1], tick=c.tick,
-                                  velocity=c.state['velocity'], chosen=c.chosen, context=c.launch_context,
-                                  elites=len(c.maneuvers), jumps=c.state['jumps_used'])
+                                  velocity=c.state['velocity'], chosen=c.chosen, jumps=c.state['jumps_used'])
                              for c in self.launches.cells()] if self.launches else []
-        value['refinements'] = [dict(hash=c.state['hash'], tick=c.tick, position=c.state['position'],
-                                     context=c.launch_context, remaining=c.refinement_left,
-                                     elites=len(c.maneuvers)) for c in self.refinements.cells()] if self.refinements else []
         Path(path).write_text(json.dumps(value) + '\n')
+
+
+def add_ablation_arguments(parser):
+    """The mechanisms a search runs with by default, each with an opt-out for
+    ablations, and their sizes (search.py, puzzles.py and portfolio.py share them)."""
+    parser.add_argument('--no-learn-guide', dest='learn_guide', action='store_false',
+                        help='ablation: keep the Dijkstra guide fixed instead of raising it where expansion makes no headway')
+    parser.add_argument('--no-movement-options', dest='movement_options', action='store_false',
+                        help='ablation: random macros only, no sustained jump chains')
+    parser.add_argument('--movement-limit', type=int, default=120, help='tick budget for movement options')
+    parser.add_argument('--no-launch-pool', dest='launch_pool', action='store_false',
+                        help='ablation: no protected pool of grounded setups')
+    parser.add_argument('--launch-cap', type=int, default=256)
+    parser.add_argument('--no-approach-pool', dest='approach_pool', action='store_false',
+                        help='ablation: no pool of intermediate arrivals near the next target')
+    parser.add_argument('--approach-cap', type=int, default=256)
+
+
+def ablation_options(args):
+    """Search keyword arguments from add_ablation_arguments()."""
+    return dict(learn=args.learn_guide, movement_options=args.movement_options,
+                movement_limit=args.movement_limit, launch_pool=args.launch_pool, launch_cap=args.launch_cap,
+                approach_pool=args.approach_pool, approach_cap=args.approach_cap)
 
 
 def main():
@@ -1344,35 +1204,13 @@ def main():
     parser.add_argument('--speed', type=float, default=2.0, help='units per tick when guiding toward targets')
     parser.add_argument('--no-geometry', dest='geometry', action='store_false',
                         help='guide by straight lines instead of paths around the walls')
-    parser.add_argument('--wall-aware-guide', action='store_true',
-                        help='experimental: connect raster-boundary queries without crossing solid collision lines')
     parser.add_argument('--motion-key', action='store_true', help='bin by motion too')
     parser.add_argument('--order', default='', help='required opening: target slots (stage joint minus 199) in order, e.g. 4,0')
     parser.add_argument('--no-trim', dest='trim', action='store_false', help='do not trim each new best route')
     parser.add_argument('--prefix-route', type=Path, help='route whose first --prefix-ticks inputs precede the search')
     parser.add_argument('--prefix-ticks', type=int, default=0)
     parser.add_argument('--goal', type=int, help='target slot to break: a navigation puzzle rather than a full route')
-    parser.add_argument('--key-velocity', action='store_true', help='bin by heading, rise or fall and wall jump too')
-    parser.add_argument('--learn-guide', action='store_true',
-                        help='raise the guide where expansion makes no headway, and let barren regions yield picks')
-    parser.add_argument('--movement-options', action='store_true',
-                        help='sample sustained jump chains and refine their parameters from each selected snapshot')
-    parser.add_argument('--composable-movement', action='store_true',
-                        help='experimental: use editable movement phases; implies --movement-options')
-    parser.add_argument('--launch-pool', action='store_true', help='reserve expansion effort for grounded surface setups')
-    parser.add_argument('--launch-cap', type=int, default=256)
-    parser.add_argument('--diverse-refinements', action='store_true', help='cap leases per surface/position and balance admission; implies three refinements if unset')
-    parser.add_argument('--launch-refinements', type=int, default=0,
-                        help='extra expansions per promising exact launch (0 disables; implies persistent movement)')
-    parser.add_argument('--persistent-movement', action='store_true',
-                        help='keep maneuver elites at exact launch snapshots; implies --launch-pool and --movement-options')
-    parser.add_argument('--ground-options', action='store_true', help='reserve proposals for dash, landing and waveland travel')
-    parser.add_argument('--movement-limit', type=int, default=120, help='tick budget for compound movement programs')
-    parser.add_argument('--checkpoints', action='store_true',
-                        help='retain intermediate motion/contact arrivals and target breaks within programs')
-    parser.add_argument('--approach-pool', action='store_true',
-                        help='observe checkpoints into a bounded approach pool with a separate expansion share')
-    parser.add_argument('--approach-cap', type=int, default=256)
+    add_ablation_arguments(parser)
     args = parser.parse_args()
     require(args.max_program_ticks is None or args.max_program_ticks > 0, 'program tick budget must be positive')
     require(not args.output.exists(), 'preserve existing search output')
@@ -1392,14 +1230,7 @@ def main():
                    args.branches, snapshot_cap=args.snapshot_cap, speed=args.speed,
                    motion_key=args.motion_key, order=order,
                    geometry=args.geometry, prefix=prefix, goal=args.goal,
-                   key_velocity=args.key_velocity, learn=args.learn_guide,
-                   movement_options=args.movement_options, movement_limit=args.movement_limit,
-                   checkpoints=args.checkpoints, approach_pool=args.approach_pool,
-                   approach_cap=args.approach_cap, wall_aware_guide=args.wall_aware_guide,
-                   composable_movement=args.composable_movement, launch_pool=args.launch_pool,
-                   launch_cap=args.launch_cap, persistent_movement=args.persistent_movement,
-                   ground_options=args.ground_options, launch_refinements=args.launch_refinements,
-                   diverse_refinements=args.diverse_refinements) as search:
+                   **ablation_options(args)) as search:
         for route in seeds:
             search.seed_route(route)
         if search.best is not None or search.solved is not None:

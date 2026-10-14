@@ -29,6 +29,7 @@ import time
 
 import route as R
 from dtm_intake import ROOT, require
+from search import add_ablation_arguments
 
 SEARCH = Path(__file__).resolve().parent / 'search.py'
 
@@ -70,30 +71,12 @@ def run_round(arms, minutes, args, folder, seeds):
                             '--shortcut-max-span', str(args.shortcut_max_span),
                             '--shortcut-max-length', str(args.shortcut_max_length),
                             '--shortcut-seed', str(args.shortcut_seed)]
-            if args.movement_options:
-                command += ['--movement-options', '--movement-limit', str(args.movement_limit)]
-            if args.composable_movement:
-                command += ['--composable-movement']
-                if not args.movement_options:
-                    command += ['--movement-limit', str(args.movement_limit)]
-            if args.launch_pool or args.persistent_movement or args.launch_refinements or args.diverse_refinements:
-                command += ['--launch-pool', '--launch-cap', str(args.launch_cap)]
-            if args.diverse_refinements:
-                command += ['--diverse-refinements']
-            if args.launch_refinements:
-                command += ['--launch-refinements', str(args.launch_refinements)]
-            if args.persistent_movement:
-                command += ['--persistent-movement']
-            if args.ground_options:
-                command += ['--ground-options']
-            if (args.ground_options or args.persistent_movement or args.launch_refinements or args.diverse_refinements) and not (args.movement_options or args.composable_movement):
-                command += ['--movement-limit', str(args.movement_limit)]
-            if args.checkpoints:
-                command += ['--checkpoints']
-            if args.wall_aware_guide:
-                command += ['--wall-aware-guide']
-            if args.approach_pool:
-                command += ['--approach-pool', '--approach-cap', str(args.approach_cap)]
+            command += ['--movement-limit', str(args.movement_limit), '--launch-cap', str(args.launch_cap),
+                        '--approach-cap', str(args.approach_cap)]
+            for flag, enabled in (('--no-learn-guide', args.learn_guide), ('--no-movement-options', args.movement_options),
+                                  ('--no-launch-pool', args.launch_pool), ('--no-approach-pool', args.approach_pool)):
+                if not enabled:
+                    command.append(flag)
             for seed in [p for p in own if p.is_file()] + seeds:
                 command += ['--seed-route', str(seed)]
             log = (folder / f'{name}.log').open('w')
@@ -137,20 +120,7 @@ def main():
                         help='kept snapshots in all, split evenly over the arms running at once')
     parser.add_argument('--seed', type=int, default=1)
     parser.add_argument('--temperature', type=float, default=60.0)
-    parser.add_argument('--movement-options', action='store_true')
-    parser.add_argument('--composable-movement', action='store_true')
-    parser.add_argument('--launch-pool', action='store_true')
-    parser.add_argument('--launch-cap', type=int, default=256)
-    parser.add_argument('--diverse-refinements', action='store_true')
-    parser.add_argument('--launch-refinements', type=int, default=0,
-                        help='extra expansions per promising exact launch (0 disables; implies persistent movement)')
-    parser.add_argument('--persistent-movement', action='store_true')
-    parser.add_argument('--ground-options', action='store_true')
-    parser.add_argument('--movement-limit', type=int, default=120)
-    parser.add_argument('--checkpoints', action='store_true')
-    parser.add_argument('--approach-pool', action='store_true')
-    parser.add_argument('--wall-aware-guide', action='store_true')
-    parser.add_argument('--approach-cap', type=int, default=256)
+    add_ablation_arguments(parser)
     args = parser.parse_args()
     require(not args.output.exists(), 'preserve existing portfolio output')
     args.output.mkdir(parents=True)

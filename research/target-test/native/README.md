@@ -327,59 +327,38 @@ records for the whole route.
   `--order` requires an opening (or a whole order), judged on the server's break
   order; `--ceiling-frames` is the time to beat, reported but never a bound (a
   first completion needs the deep exploration a bound would cut off).
-  `--movement-options` experimentally allocates half the non-strike proposals to
+  Half the non-strike proposals are movement options from
   [`navigation.py`](navigation.py): sustained running jumps, double jumps, wall
-  jump chains and upward air dodges. Half are broad samples and half refine
-  several promising families from the same snapshot. Their separate
-  `--movement-limit` defaults to 120 ticks; ordinary macros keep their 48-tick
-  budget. The options use no course coordinates or recorded continuation inputs.
-  `--composable-movement` selects an alternative proposal grammar and implies
-  `--movement-options`. It composes coast, aerial jump, wall jump and air dodge
-  phases with independent drift, delay and dodge direction. Airborne starts can
-  continue without another jump. Timing may be relative to the start of a phase
-  or to falling; wall jumps wait for contact. Mutations can insert, remove or
-  replace actions as well as refine timing and partial drift. Ground starts use
-  the fighter's own jumpsquat; repeated aerial jumps are allowed, with actual
-  execution decided by the native runner. No maximum-jump assumption is made.
-  By itself this uses one broad batch plus one refinement batch. The legacy
-  grammar stays available for comparisons.
-  `--launch-pool` protects grounded, input-enabled setups on distinct surfaces
-  and in distinct position/speed bins. It reserves a third of worker selections
-  (at least one), cycling surface contexts without a target-distance preference.
-  Its `--launch-cap` defaults to 256 states; no surface keeps more than 32.
-  Surfaces come from sampled collision lines, with a spatial fallback when a
-  grounded observation does not match the sampled geometry. This association is
-  advisory, including on moving stages. Native snapshots determine execution.
-  `--persistent-movement` implies the launch pool and movement options. Each
-  exact launch snapshot keeps at most eight maneuver elites; half the next broad
-  batch mutates saved programs, including their run-ups. New native states never
-  inherit old elites. Both grammars work with this independent switch.
-  `--launch-refinements N` (default 0/off, maximum 32) implies persistent movement
-  and gives promising exact launch states up to N additional expansions. A small
-  separate pool retains at most 16 states with their own elites and lazy native
-  snapshots even if ordinary launch bins are replaced. Admission requires an
-  observed improvement under the existing local movement score. At most half
-  the launch-selection share goes to these revisits; a single launch slot
-  alternates fresh/revisit rounds. They consume the ordinary branch/work budget.
-  States are admitted at most once per run; spent leases close their snapshots,
-  keeping only a hash for that admission history. Reports expose admissions,
-  completed/expired budgets, active/peak states and actual revisit counts.
-  `--diverse-refinements` limits these leases to four active states per surface
-  context and one per horizontal position bin. Admission first favors surfaces
-  with fewer lifetime admissions, then fewer active leases, then local movement
-  promise. It implies three revisits unless a positive `--launch-refinements`
-  count is supplied. Unfilled slots remain available to ordinary launch sampling.
-  Reports include lifetime admissions/picks per surface and quota deferrals.
-  These quotas are generic allocation experiments, not learned reachability.
-  `--ground-options` reserves a quarter of non-strike proposals for dash/reversal
-  on the ground or landing/wavelanding followed by a dash from the air. These use
-  the movement tick budget and never append a jump automatically. Landing travel
-  waits for the native landing motion to end before flicking the stick: the
-  general `actionable` predicate alone can admit a flick during landing lag,
-  which expires and becomes a walk. Reports distinguish proposed travel from
-  actual dash/run entries and waveland-program air-dodge/landing observations.
-  Launch snapshots share the existing global snapshot budget. These switches
-  remain experimental and independently configurable in search/puzzles/portfolio.
+  jump chains and upward air dodges, compiled to programs whose steps wait on the
+  fighter's own state. Half of each batch are broad samples and half refine the
+  batch's best families from the same snapshot. Their `--movement-limit`
+  defaults to 120 ticks; ordinary macros keep their 48-tick budget. The options
+  use no course coordinates or recorded inputs.
+  Two bounded side pools keep states the archive's earliest-arrival rule would
+  discard, both fed by the intermediate arrivals the server observes along every
+  program (motion and contact changes, step boundaries and target breaks, at
+  least four ticks apart and at most 32 per program; the main archive keeps only
+  end states and target progress). The launch pool (`--launch-cap`, default 256,
+  at most 32 per surface) protects grounded, input-enabled setups on distinct
+  surfaces and in distinct position/speed bins, and takes a third of each round's
+  picks, cycling surfaces without a target-distance preference; surfaces come
+  from sampled collision lines with a spatial fallback, an advisory association
+  on moving stages. The approach pool (`--approach-cap`, default 256) separates
+  contact, drift and jump-resource contexts near the next target, favours target
+  proximity within each, and takes about a third of the remaining picks. Pool
+  prefixes replay through the native runner; they are not injected states, and
+  pool snapshots share the memory cap.
+  The learned guide raises the Dijkstra distance where a round's expansions make
+  no headway (a real-time heuristic update: a cell's estimate becomes at least
+  the cheapest of its successors', and barren cells cost a whole macro, spreading
+  to their guide neighbours), since the field prices a climb above a jump's
+  reach as nearly free; it also scales every policy's pick weight by the
+  region's yield of new cells per pick.
+  These four mechanisms are the defaults because each is necessary for a
+  clean-start Fox alcove entry on the [pruning benchmark](../navigation-search.md#pruning-benchmark-2026-10-14);
+  `--no-movement-options`, `--no-launch-pool`, `--no-approach-pool` and
+  `--no-learn-guide` switch them off for ablations, in search, puzzles and
+  portfolio alike.
   Search and puzzle runs accept `--max-program-ticks` to cap simulated branch work at
   round boundaries, alongside the wall-time cap. A final round may exceed the
   tick budget; reports retain actual work. This excludes setup/guide/replay work.
@@ -389,27 +368,7 @@ records for the whole route.
   report records discovery work and whether success came from supplied inputs.
   `first.json` preserves that round's successful route before later improvements;
   seeded success also writes the usual raw result even when no round executes.
-  The independent experimental `--checkpoints` flag offers intermediate motion
-  and contact changes, input-step boundaries, and target breaks to the archive.
-  Each arrival retains its exact input prefix; movement refinement can use a
-  useful arrival even when later inputs fail. Ordinary observations are spaced
-  at least four ticks apart and capped at 32 per program; target breaks bypass
-  that throttle. Endpoint-only execution remains the default for ablations.
   Archive bins retain the full jump-use count, including multi-jump fighters.
-  `--approach-pool` is a separate experiment: observe checkpoints into a bounded
-  pool (`--approach-cap`, default 256) that receives roughly a third of worker
-  selections. It separates contact, drift and jump-resource contexts, favors
-  target proximity within each, and leaves ordinary endpoint exploration active.
-  Intermediate states enter the main archive only for target progress, unless
-  `--checkpoints` also explicitly requests broad retention. Pool prefixes replay
-  through the native runner; they are not injected states. Pool snapshots share
-  the existing memory cap. Both experimental flags remain off by default.
-  `--wall-aware-guide` independently enables conservative collision-line
-  rasterization and visible connections from boundary queries to free cells.
-  It prevents target-radius seeds through solid walls and replaces unresolved
-  straight-line fallbacks with a finite penalty. It is guidance, not a claim
-  about fighter reachability; narrow gaps, attacks through walls and moving
-  geometry remain approximations. The legacy guide remains the default control.
   Puzzle runs support the same flags and record execution counters, source and
   executable hashes, and per-frame traces of solving continuations. See the
   [navigation experiments](../navigation-search.md) for evidence and limitations.
@@ -422,16 +381,8 @@ records for the whole route.
   the search that many inputs into a route, and `--goal` makes it a navigation
   puzzle: the first state breaking that target is kept (`solved.json`) and later
   rounds only look for an earlier one; the goal is the implied opening, judged
-  on the breaks after the prefix. `--key-velocity` adds the fighter's heading,
-  rise or fall and spent wall jump to the bin key, so the earliest arrival at a
-  wall (often falling away from it) no longer shadows a later state poised to
-  jump off it. `--learn-guide` raises the guide's distance where a round's
-  expansions make no headway (a real-time heuristic update: a cell's estimate
-  becomes at least the cheapest of its successors', and barren cells cost a
-  whole macro, spreading to their guide neighbours), since the field prices a
-  climb above a jump's reach as nearly free; it also scales every policy's pick
-  weight by the region's yield of new cells per pick. Every run ends with
-  `archive.json`, the archive dump for `heatmap.py`.
+  on the breaks after the prefix. Every run ends with `archive.json`, the
+  archive dump for `heatmap.py`.
 - **[`puzzles.py`](puzzles.py)** measures movement on its own: a puzzle is an
   origin, a prefix of inputs and one target to break, scored by the ticks from
   the prefix to the break and the wall-clock and branches to find it. `build`

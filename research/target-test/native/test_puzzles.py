@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Navigation puzzles: Fox's recording cuts into one puzzle per break with the
-human's ticks as the reference; a short search on the quickest one, binning by
-velocity and learning the guide, is reproducible for its seed, judges its
+human's ticks as the reference; a short search on the quickest one is
+reproducible for its seed with the defaults and without the pools, judges its
 opening on the breaks after the prefix, and a solving route replays from the
 origin to a state with the goal broken at the tick it reported."""
 import argparse
@@ -15,11 +15,9 @@ from search import Search
 ROUNDS = 12
 
 
-def run(session, puzzle, checkpoints=False, approach_pool=False, wall_aware_guide=False):
+def run(session, puzzle, **ablation):
     prefix = tuple(R.Pad.from_hex(text) for text in puzzle['prefix'])
-    with Search(session, workers=3, seed=7, branches=16, prefix=prefix, goal=puzzle['goal'],
-                key_velocity=True, learn=True, checkpoints=checkpoints, approach_pool=approach_pool,
-                wall_aware_guide=wall_aware_guide) as search:
+    with Search(session, workers=3, seed=7, branches=16, prefix=prefix, goal=puzzle['goal'], **ablation) as search:
         assert search.root.tick == len(prefix), 'root is not at the prefix'
         assert search.archive.allowed(search.root.state), 'the prefix state breaks its own opening'
         assert search.archive.order == (puzzle['goal'],), 'the goal is not the implied opening'
@@ -60,13 +58,10 @@ def main():
         puzzle = min(puzzles, key=lambda p: p['reference_ticks'])
         first, again = run(session, puzzle), run(session, puzzle)
         assert first == again, 'puzzle search is not reproducible for its seed and worker count'
-        checkpoint, repeated = run(session, puzzle, True), run(session, puzzle, True)
-        assert checkpoint == repeated and checkpoint[0]['checkpoint_offers'] > 0, 'checkpoint puzzle reproducibility'
-        approach, repeated = run(session, puzzle, approach_pool=True), run(session, puzzle, approach_pool=True)
-        assert approach == repeated and approach[0]['approach_picks'] > 0, 'approach puzzle reproducibility'
-        walls = run(session, puzzle, approach_pool=True, wall_aware_guide=True)
-        repeated = run(session, puzzle, approach_pool=True, wall_aware_guide=True)
-        assert walls == repeated and walls[0]['approach_picks'] > 0, 'wall-aware puzzle reproducibility'
+        assert first[0]['approach_picks'] > 0 and first[0]['launch_picks'] > 0
+        no_pools = dict(approach_pool=False, launch_pool=False)
+        bare, repeated = run(session, puzzle, **no_pools), run(session, puzzle, **no_pools)
+        assert bare == repeated and bare[0]['approach_picks'] == bare[0]['launch_picks'] == 0, 'pool-free puzzle reproducibility'
         report, solved, corrections, found = first
         route = R.Route.from_json(found) if found else None
         if solved is not None:
@@ -77,9 +72,8 @@ def main():
     summary = {'passed': True, 'puzzle': puzzle['name'], 'reference_ticks': puzzle['reference_ticks'],
                'solved_tick': solved, 'solved_ticks': report['solved_ticks'], 'cells': report['cells'],
                'branches': report['branches'], 'corrections': corrections, 'native_stops': report['native_stops'],
-               'checkpoint_solved_tick': checkpoint[1], 'checkpoint_offers': checkpoint[0]['checkpoint_offers'],
-               'approach_solved_tick': approach[1], 'approach_picks': approach[0]['approach_picks'],
-               'wall_aware_solved_tick': walls[1], 'wall_aware_approach_picks': walls[0]['approach_picks']}
+               'approach_picks': report['approach_picks'], 'launch_picks': report['launch_picks'],
+               'pool_free_solved_tick': bare[1]}
     if args.report:
         args.report.write_text(json.dumps(summary, indent=2) + '\n')
     print(json.dumps(summary))

@@ -496,6 +496,22 @@ branches, a throughput measurement and native mismatch pairings are in place
    native stops. Larger archive throughput and discovery remain open work.
    No new Dolphin capture or change to native acceptance criteria.
 
+   Pruning (2026-10-14): every navigation switch above was measured on one
+   protocol (four spawn puzzles, target 6 first, eight seeds, two million branch
+   ticks; replication on eight more seeds for the finalists). Movement options,
+   the launch pool and the approach pool are each necessary for any clean-start
+   Fox alcove entry, and the learned guide correction on top of them makes it
+   reliable (12 of 16 seeds against 3 of 16); those four are now the search's
+   defaults with `--no-*` ablation switches. The velocity key, wall-aware guide,
+   ground options, persistent elites, leased and diverse refinements, checkpoints
+   retention and the composable grammar measured no gain and were removed; the
+   dated entries above record what they were. Mario on Fox's course stays
+   unsolved by everything (at most 4 of 16) and is the open navigation problem.
+   Driver selection memoises each cell's guide estimate, since recomputing it
+   for every live cell each round took a third of the driver's wall time. The
+   [pruning benchmark](navigation-search.md#pruning-benchmark-2026-10-14) has
+   the full table.
+
    Share immutable assets only after a write audit (Young Link's initialization
    writes through archive-backed attributes).
 4. **RNG outcomes.** One canonical clock per pairing. Where a route wants an
