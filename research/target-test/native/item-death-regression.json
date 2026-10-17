@@ -1,0 +1,33 @@
+{
+  "schema": "btt.item-death-regression.v1",
+  "note": "Exact search reproducer (2026-10-17 benchmark widening smoke run, seed 11): Peach on Ganondorf's course falls to the bottom boundary holding a pulled turnip. The original death cleanup releases the held item (Item_8026A8EC, pl_8003EA08, pl_8003EA74) before the stock ends; the guard used to reject any held item.",
+  "cases": [
+    {
+      "name": "peach-on-ganondorf-turnip-death",
+      "origin": "peach-peach-on-ganondorf-cal-01",
+      "case": "research/target-test/local/phase5/peach-on-ganondorf-cal-01-case/case.json",
+      "held_item_kind": 103,
+      "prefix": [
+        [1, "0440000082277c74"], [1, "0040000082277c74"], [28, "00400000d2777c74"], [2, "00400000d2777cc4"],
+        [3, "00400000d2777c74"], [1, "0240000082777c74"], [20, "0040000082777c74"], [46, "00400000d2777c74"],
+        [1, "0240000082777c74"], [18, "00400000bbb07c74"], [23, "00400000d2777c74"], [6, "08400000d2777c74"],
+        [5, "00400000d2777c74"], [1, "0440000082c77c74"], [20, "0040000082777c74"], [26, "0040000032777c74"],
+        [1, "0840000032777c74"], [24, "0040000082777c74"], [1, "0040000082777cc4"], [13, "0040000082777c74"],
+        [13, "00400000d2777c74"], [1, "0040000032777c74"], [1, "0044c80082c77c74"], [1, "02400000d2777c74"],
+        [6, "00400000d2777c74"]
+      ],
+      "program": {
+        "limit": 48,
+        "abort_on_timeout": true,
+        "steps": [
+          {"pad": "00400000493e7c74", "min": 0, "max": 60, "until": "actionable", "param": 0.0},
+          {"pad": "00400000493e7c74", "min": 0, "max": 90, "until": "near-floor", "param": 4.0},
+          {"pad": "0044c800375c7c74", "min": 1, "max": 1, "until": "none", "param": 0.0},
+          {"pad": "0044c800c74f7c74", "min": 1, "max": 1, "until": "none", "param": 0.0}
+        ]
+      },
+      "death_tick": 296,
+      "rng_before_death_terminal": [401225188, 2709652, 1192458123]
+    }
+  ]
+}

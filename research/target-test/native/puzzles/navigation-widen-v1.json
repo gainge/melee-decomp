@@ -1,0 +1,70 @@
+{
+ "schema": "btt.puzzles.v1",
+ "note": "Benchmark widening (2026-10-17): Ganondorf's course (hazards, moving targets) and Marth's course (complex geometry) with Peach, Samus, Jigglypuff and each course's own fighter, from each pairing's neutral calibration spawn. The goal is the target the one-seed whole-course smoke search broke latest anywhere in its archive (local/search/widen/difficulty.json), declared before any mechanism work; it must break first.",
+ "puzzles": [
+  {
+   "name": "ganondorf-ganondorf-on-ganondorf-cal-01-t8",
+   "kind": "scratch",
+   "origin": "ganondorf-ganondorf-on-ganondorf-cal-01",
+   "prefix": [],
+   "goal": 8,
+   "reference_ticks": null
+  },
+  {
+   "name": "jigglypuff-jigglypuff-on-ganondorf-cal-01-t8",
+   "kind": "scratch",
+   "origin": "jigglypuff-jigglypuff-on-ganondorf-cal-01",
+   "prefix": [],
+   "goal": 8,
+   "reference_ticks": null
+  },
+  {
+   "name": "peach-peach-on-ganondorf-cal-01-t8",
+   "kind": "scratch",
+   "origin": "peach-peach-on-ganondorf-cal-01",
+   "prefix": [],
+   "goal": 8,
+   "reference_ticks": null
+  },
+  {
+   "name": "samus-samus-on-ganondorf-cal-01-t3",
+   "kind": "scratch",
+   "origin": "samus-samus-on-ganondorf-cal-01",
+   "prefix": [],
+   "goal": 3,
+   "reference_ticks": null
+  },
+  {
+   "name": "marth-marth-on-marth-cal-01-t3",
+   "kind": "scratch",
+   "origin": "marth-marth-on-marth-cal-01",
+   "prefix": [],
+   "goal": 3,
+   "reference_ticks": null
+  },
+  {
+   "name": "jigglypuff-jigglypuff-on-marth-cal-01-t7",
+   "kind": "scratch",
+   "origin": "jigglypuff-jigglypuff-on-marth-cal-01",
+   "prefix": [],
+   "goal": 7,
+   "reference_ticks": null
+  },
+  {
+   "name": "peach-peach-on-marth-cal-01-t7",
+   "kind": "scratch",
+   "origin": "peach-peach-on-marth-cal-01",
+   "prefix": [],
+   "goal": 7,
+   "reference_ticks": null
+  },
+  {
+   "name": "samus-samus-on-marth-cal-01-t7",
+   "kind": "scratch",
+   "origin": "samus-samus-on-marth-cal-01",
+   "prefix": [],
+   "goal": 7,
+   "reference_ticks": null
+  }
+ ]
+}

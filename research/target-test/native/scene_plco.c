@@ -465,6 +465,17 @@ void native_scene_audio_release_handle(int handle)
     ++F->fighter_audio_release_count;
 }
 
+/* Subaction command 9 and the heavy-hit damage states request a background
+ * flash (lb_0219.c): a colour overlay on a display GObj that no gameplay path
+ * reads and that draws no RNG. The flash GObj does not exist here, and the
+ * narrowest equivalent of the output is nothing. Search reached it through
+ * Fox's smash scripts (test_bg_flash.py). */
+void lbBgFlash_80021C48(unsigned kind, unsigned priority)
+{
+    (void)kind;
+    (void)priority;
+}
+
 /* Scene-only guard around the original, asset-backed ECB setup body. */
 void __real_ft_80081B38(Fighter_GObj*);
 void __wrap_ft_80081B38(Fighter_GObj* gobj)

@@ -2346,6 +2346,934 @@
           }
         }
       ]
+    },
+    {
+      "id": "peach-peach-on-ganondorf-cal-01",
+      "case_file": "research/target-test/local/phase5/peach-on-ganondorf-cal-01-case/case.json",
+      "setup": {
+        "selection": 12,
+        "fighter": 9,
+        "stage": 65,
+        "costume": 0,
+        "port": 0
+      },
+      "case_sha256": "984c298171dfc6d56278e44c38a4639be6008f85dc842cbbc29bfc5d6923cb08",
+      "reference_sha256": "448c40ca6016c06d2437b544f06eeb5ce6f1f6acddd392f7a092708484b01387",
+      "endpoint": {
+        "kind": "bounded",
+        "tick": 240,
+        "outcome": null
+      },
+      "floor": 240,
+      "stop": {
+        "category": "matched_interval",
+        "tick": null,
+        "symbol": null,
+        "message": null,
+        "action": null
+      },
+      "measured_build": [
+        {
+          "sanitized": false,
+          "tree": {
+            "revision": "2a54ac63470dfd8cdf08d5ea4ab554cd0d94423b",
+            "dirty": true,
+            "diff_sha256": "fb2cc7d519fc8743ea8a7365dbbe3d51ef87ca16b678ad4fe59dd6233410a5cc",
+            "untracked_sources": [
+              "research/target-test/native/bg-flash-regression.json",
+              "research/target-test/native/item-death-regression.json",
+              "research/target-test/native/puzzles/navigation-widen-v1.json",
+              "research/target-test/native/test_bg_flash.py",
+              "research/target-test/native/test_item_death.py"
+            ]
+          }
+        },
+        {
+          "sanitized": true,
+          "tree": {
+            "revision": "2a54ac63470dfd8cdf08d5ea4ab554cd0d94423b",
+            "dirty": true,
+            "diff_sha256": "fb2cc7d519fc8743ea8a7365dbbe3d51ef87ca16b678ad4fe59dd6233410a5cc",
+            "untracked_sources": [
+              "research/target-test/native/bg-flash-regression.json",
+              "research/target-test/native/item-death-regression.json",
+              "research/target-test/native/puzzles/navigation-widen-v1.json",
+              "research/target-test/native/test_bg_flash.py",
+              "research/target-test/native/test_item_death.py"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "samus-samus-on-ganondorf-cal-01",
+      "case_file": "research/target-test/local/phase5/samus-on-ganondorf-cal-01-case/case.json",
+      "setup": {
+        "selection": 16,
+        "fighter": 13,
+        "stage": 65,
+        "costume": 0,
+        "port": 0
+      },
+      "case_sha256": "cd4c52d840be258a4e8e5ad5e607bd6bcc98dd4233ba609841d62ade8a21c326",
+      "reference_sha256": "90be78be6364c274692133a54ea84ae62f9eac13294640c7e891f47d04355092",
+      "endpoint": {
+        "kind": "bounded",
+        "tick": 240,
+        "outcome": null
+      },
+      "floor": 240,
+      "stop": {
+        "category": "matched_interval",
+        "tick": null,
+        "symbol": null,
+        "message": null,
+        "action": null
+      },
+      "measured_build": [
+        {
+          "sanitized": false,
+          "tree": {
+            "revision": "2a54ac63470dfd8cdf08d5ea4ab554cd0d94423b",
+            "dirty": true,
+            "diff_sha256": "fb2cc7d519fc8743ea8a7365dbbe3d51ef87ca16b678ad4fe59dd6233410a5cc",
+            "untracked_sources": [
+              "research/target-test/native/bg-flash-regression.json",
+              "research/target-test/native/item-death-regression.json",
+              "research/target-test/native/puzzles/navigation-widen-v1.json",
+              "research/target-test/native/test_bg_flash.py",
+              "research/target-test/native/test_item_death.py"
+            ]
+          }
+        },
+        {
+          "sanitized": true,
+          "tree": {
+            "revision": "2a54ac63470dfd8cdf08d5ea4ab554cd0d94423b",
+            "dirty": true,
+            "diff_sha256": "fb2cc7d519fc8743ea8a7365dbbe3d51ef87ca16b678ad4fe59dd6233410a5cc",
+            "untracked_sources": [
+              "research/target-test/native/bg-flash-regression.json",
+              "research/target-test/native/item-death-regression.json",
+              "research/target-test/native/puzzles/navigation-widen-v1.json",
+              "research/target-test/native/test_bg_flash.py",
+              "research/target-test/native/test_item_death.py"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "jigglypuff-jigglypuff-on-ganondorf-cal-01",
+      "case_file": "research/target-test/local/phase5/jigglypuff-on-ganondorf-cal-01-case/case.json",
+      "setup": {
+        "selection": 15,
+        "fighter": 15,
+        "stage": 65,
+        "costume": 0,
+        "port": 0
+      },
+      "case_sha256": "b4f3841b6d45658b8279b2c47e755603e3d981e4b1cfccfc51e4ef9fc8121293",
+      "reference_sha256": "74d16d6194ca6db4f8784d63359333e40fa41560b2c26b1c96f114360c6be6b2",
+      "endpoint": {
+        "kind": "bounded",
+        "tick": 240,
+        "outcome": null
+      },
+      "floor": 240,
+      "stop": {
+        "category": "matched_interval",
+        "tick": null,
+        "symbol": null,
+        "message": null,
+        "action": null
+      },
+      "measured_build": [
+        {
+          "sanitized": false,
+          "tree": {
+            "revision": "2a54ac63470dfd8cdf08d5ea4ab554cd0d94423b",
+            "dirty": true,
+            "diff_sha256": "fb2cc7d519fc8743ea8a7365dbbe3d51ef87ca16b678ad4fe59dd6233410a5cc",
+            "untracked_sources": [
+              "research/target-test/native/bg-flash-regression.json",
+              "research/target-test/native/item-death-regression.json",
+              "research/target-test/native/puzzles/navigation-widen-v1.json",
+              "research/target-test/native/test_bg_flash.py",
+              "research/target-test/native/test_item_death.py"
+            ]
+          }
+        },
+        {
+          "sanitized": true,
+          "tree": {
+            "revision": "2a54ac63470dfd8cdf08d5ea4ab554cd0d94423b",
+            "dirty": true,
+            "diff_sha256": "fb2cc7d519fc8743ea8a7365dbbe3d51ef87ca16b678ad4fe59dd6233410a5cc",
+            "untracked_sources": [
+              "research/target-test/native/bg-flash-regression.json",
+              "research/target-test/native/item-death-regression.json",
+              "research/target-test/native/puzzles/navigation-widen-v1.json",
+              "research/target-test/native/test_bg_flash.py",
+              "research/target-test/native/test_item_death.py"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "ganondorf-ganondorf-on-ganondorf-cal-01",
+      "case_file": "research/target-test/local/phase5/ganondorf-on-ganondorf-cal-01-case/case.json",
+      "setup": {
+        "selection": 25,
+        "fighter": 25,
+        "stage": 65,
+        "costume": 0,
+        "port": 0
+      },
+      "case_sha256": "9d5c4c6aca2af568df4fd83d8ba9263f171bd13a99195445b5a4ee90018a9a5e",
+      "reference_sha256": "03054d176ff5e8342bfa69ae4008080b5429899e280b4e40d0ee2396192c6d39",
+      "endpoint": {
+        "kind": "bounded",
+        "tick": 240,
+        "outcome": null
+      },
+      "floor": 240,
+      "stop": {
+        "category": "matched_interval",
+        "tick": null,
+        "symbol": null,
+        "message": null,
+        "action": null
+      },
+      "measured_build": [
+        {
+          "sanitized": false,
+          "tree": {
+            "revision": "2a54ac63470dfd8cdf08d5ea4ab554cd0d94423b",
+            "dirty": true,
+            "diff_sha256": "fb2cc7d519fc8743ea8a7365dbbe3d51ef87ca16b678ad4fe59dd6233410a5cc",
+            "untracked_sources": [
+              "research/target-test/native/bg-flash-regression.json",
+              "research/target-test/native/item-death-regression.json",
+              "research/target-test/native/puzzles/navigation-widen-v1.json",
+              "research/target-test/native/test_bg_flash.py",
+              "research/target-test/native/test_item_death.py"
+            ]
+          }
+        },
+        {
+          "sanitized": true,
+          "tree": {
+            "revision": "2a54ac63470dfd8cdf08d5ea4ab554cd0d94423b",
+            "dirty": true,
+            "diff_sha256": "fb2cc7d519fc8743ea8a7365dbbe3d51ef87ca16b678ad4fe59dd6233410a5cc",
+            "untracked_sources": [
+              "research/target-test/native/bg-flash-regression.json",
+              "research/target-test/native/item-death-regression.json",
+              "research/target-test/native/puzzles/navigation-widen-v1.json",
+              "research/target-test/native/test_bg_flash.py",
+              "research/target-test/native/test_item_death.py"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "peach-peach-on-marth-cal-01",
+      "case_file": "research/target-test/local/phase5/peach-on-marth-cal-01-case/case.json",
+      "setup": {
+        "selection": 12,
+        "fighter": 9,
+        "stage": 52,
+        "costume": 0,
+        "port": 0
+      },
+      "case_sha256": "48e759e8b9eacbc66b4341fa94a8eae6089da5116d9d50fb2412a1a155bf1001",
+      "reference_sha256": "252de51c5fab6cc17eda7755066682ad48f9fd7b79c42bc2882a0371f2c6fdb4",
+      "endpoint": {
+        "kind": "bounded",
+        "tick": 240,
+        "outcome": null
+      },
+      "floor": 240,
+      "stop": {
+        "category": "matched_interval",
+        "tick": null,
+        "symbol": null,
+        "message": null,
+        "action": null
+      },
+      "measured_build": [
+        {
+          "sanitized": false,
+          "tree": {
+            "revision": "2a54ac63470dfd8cdf08d5ea4ab554cd0d94423b",
+            "dirty": true,
+            "diff_sha256": "fb2cc7d519fc8743ea8a7365dbbe3d51ef87ca16b678ad4fe59dd6233410a5cc",
+            "untracked_sources": [
+              "research/target-test/native/bg-flash-regression.json",
+              "research/target-test/native/item-death-regression.json",
+              "research/target-test/native/puzzles/navigation-widen-v1.json",
+              "research/target-test/native/test_bg_flash.py",
+              "research/target-test/native/test_item_death.py"
+            ]
+          }
+        },
+        {
+          "sanitized": true,
+          "tree": {
+            "revision": "2a54ac63470dfd8cdf08d5ea4ab554cd0d94423b",
+            "dirty": true,
+            "diff_sha256": "fb2cc7d519fc8743ea8a7365dbbe3d51ef87ca16b678ad4fe59dd6233410a5cc",
+            "untracked_sources": [
+              "research/target-test/native/bg-flash-regression.json",
+              "research/target-test/native/item-death-regression.json",
+              "research/target-test/native/puzzles/navigation-widen-v1.json",
+              "research/target-test/native/test_bg_flash.py",
+              "research/target-test/native/test_item_death.py"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "samus-samus-on-marth-cal-01",
+      "case_file": "research/target-test/local/phase5/samus-on-marth-cal-01-case/case.json",
+      "setup": {
+        "selection": 16,
+        "fighter": 13,
+        "stage": 52,
+        "costume": 0,
+        "port": 0
+      },
+      "case_sha256": "68028c4a1da44bb7500b9cb03e2771e4ae714905bab2ae46bd0c51d58ac2905b",
+      "reference_sha256": "b9612f22522480378a7f3713c44eee7976774715b666d1e330ed2472c7ed9a9d",
+      "endpoint": {
+        "kind": "bounded",
+        "tick": 240,
+        "outcome": null
+      },
+      "floor": 240,
+      "stop": {
+        "category": "matched_interval",
+        "tick": null,
+        "symbol": null,
+        "message": null,
+        "action": null
+      },
+      "measured_build": [
+        {
+          "sanitized": false,
+          "tree": {
+            "revision": "2a54ac63470dfd8cdf08d5ea4ab554cd0d94423b",
+            "dirty": true,
+            "diff_sha256": "fb2cc7d519fc8743ea8a7365dbbe3d51ef87ca16b678ad4fe59dd6233410a5cc",
+            "untracked_sources": [
+              "research/target-test/native/bg-flash-regression.json",
+              "research/target-test/native/item-death-regression.json",
+              "research/target-test/native/puzzles/navigation-widen-v1.json",
+              "research/target-test/native/test_bg_flash.py",
+              "research/target-test/native/test_item_death.py"
+            ]
+          }
+        },
+        {
+          "sanitized": true,
+          "tree": {
+            "revision": "2a54ac63470dfd8cdf08d5ea4ab554cd0d94423b",
+            "dirty": true,
+            "diff_sha256": "fb2cc7d519fc8743ea8a7365dbbe3d51ef87ca16b678ad4fe59dd6233410a5cc",
+            "untracked_sources": [
+              "research/target-test/native/bg-flash-regression.json",
+              "research/target-test/native/item-death-regression.json",
+              "research/target-test/native/puzzles/navigation-widen-v1.json",
+              "research/target-test/native/test_bg_flash.py",
+              "research/target-test/native/test_item_death.py"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "jigglypuff-jigglypuff-on-marth-cal-01",
+      "case_file": "research/target-test/local/phase5/jigglypuff-on-marth-cal-01-case/case.json",
+      "setup": {
+        "selection": 15,
+        "fighter": 15,
+        "stage": 52,
+        "costume": 0,
+        "port": 0
+      },
+      "case_sha256": "926a6487a7bf2da06b215b78311627f0d5db4cefb3e78bec5dd1f18407e4dc4a",
+      "reference_sha256": "bec4c91863828b2164c024d915034f5d2ac26c4889423eac9cfe9d76144ec612",
+      "endpoint": {
+        "kind": "bounded",
+        "tick": 240,
+        "outcome": null
+      },
+      "floor": 240,
+      "stop": {
+        "category": "matched_interval",
+        "tick": null,
+        "symbol": null,
+        "message": null,
+        "action": null
+      },
+      "measured_build": [
+        {
+          "sanitized": false,
+          "tree": {
+            "revision": "2a54ac63470dfd8cdf08d5ea4ab554cd0d94423b",
+            "dirty": true,
+            "diff_sha256": "fb2cc7d519fc8743ea8a7365dbbe3d51ef87ca16b678ad4fe59dd6233410a5cc",
+            "untracked_sources": [
+              "research/target-test/native/bg-flash-regression.json",
+              "research/target-test/native/item-death-regression.json",
+              "research/target-test/native/puzzles/navigation-widen-v1.json",
+              "research/target-test/native/test_bg_flash.py",
+              "research/target-test/native/test_item_death.py"
+            ]
+          }
+        },
+        {
+          "sanitized": true,
+          "tree": {
+            "revision": "2a54ac63470dfd8cdf08d5ea4ab554cd0d94423b",
+            "dirty": true,
+            "diff_sha256": "fb2cc7d519fc8743ea8a7365dbbe3d51ef87ca16b678ad4fe59dd6233410a5cc",
+            "untracked_sources": [
+              "research/target-test/native/bg-flash-regression.json",
+              "research/target-test/native/item-death-regression.json",
+              "research/target-test/native/puzzles/navigation-widen-v1.json",
+              "research/target-test/native/test_bg_flash.py",
+              "research/target-test/native/test_item_death.py"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "marth-marth-on-marth-cal-01",
+      "case_file": "research/target-test/local/phase5/marth-on-marth-cal-01-case/case.json",
+      "setup": {
+        "selection": 9,
+        "fighter": 18,
+        "stage": 52,
+        "costume": 0,
+        "port": 0
+      },
+      "case_sha256": "caac0c84d563a126d0b513569e0a07d75d3729c413b3fafcad0b386570694263",
+      "reference_sha256": "896dec414ef8fdda49f6c2f8c724cfe76128293fec844cc4c7b9b9ef6c3f8484",
+      "endpoint": {
+        "kind": "bounded",
+        "tick": 240,
+        "outcome": null
+      },
+      "floor": 240,
+      "stop": {
+        "category": "matched_interval",
+        "tick": null,
+        "symbol": null,
+        "message": null,
+        "action": null
+      },
+      "measured_build": [
+        {
+          "sanitized": false,
+          "tree": {
+            "revision": "2a54ac63470dfd8cdf08d5ea4ab554cd0d94423b",
+            "dirty": true,
+            "diff_sha256": "fb2cc7d519fc8743ea8a7365dbbe3d51ef87ca16b678ad4fe59dd6233410a5cc",
+            "untracked_sources": [
+              "research/target-test/native/bg-flash-regression.json",
+              "research/target-test/native/item-death-regression.json",
+              "research/target-test/native/puzzles/navigation-widen-v1.json",
+              "research/target-test/native/test_bg_flash.py",
+              "research/target-test/native/test_item_death.py"
+            ]
+          }
+        },
+        {
+          "sanitized": true,
+          "tree": {
+            "revision": "2a54ac63470dfd8cdf08d5ea4ab554cd0d94423b",
+            "dirty": true,
+            "diff_sha256": "fb2cc7d519fc8743ea8a7365dbbe3d51ef87ca16b678ad4fe59dd6233410a5cc",
+            "untracked_sources": [
+              "research/target-test/native/bg-flash-regression.json",
+              "research/target-test/native/item-death-regression.json",
+              "research/target-test/native/puzzles/navigation-widen-v1.json",
+              "research/target-test/native/test_bg_flash.py",
+              "research/target-test/native/test_item_death.py"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "peach-peach-on-ganondorf-whole-smoke-01",
+      "case_file": "research/target-test/local/phase5/peach-on-ganondorf-whole-smoke-01-case/case.json",
+      "setup": {
+        "selection": 12,
+        "fighter": 9,
+        "stage": 65,
+        "costume": 0,
+        "port": 0
+      },
+      "case_sha256": "c54d7db9df0700b5566e4243a8b52e7d0acb6c71c9f8cf1a5060fe53adf6aded",
+      "reference_sha256": "e0b931edb4e3606d452a73cf774de78a18b1f31a80a442c1ddd70ff5b8a8b4af",
+      "endpoint": {
+        "kind": "terminal",
+        "tick": 814,
+        "outcome": 6
+      },
+      "floor": 814,
+      "stop": {
+        "category": "matched_terminal",
+        "tick": null,
+        "symbol": null,
+        "message": null,
+        "action": null
+      },
+      "measured_build": [
+        {
+          "sanitized": false,
+          "tree": {
+            "revision": "2a54ac63470dfd8cdf08d5ea4ab554cd0d94423b",
+            "dirty": true,
+            "diff_sha256": "fb2cc7d519fc8743ea8a7365dbbe3d51ef87ca16b678ad4fe59dd6233410a5cc",
+            "untracked_sources": [
+              "research/target-test/native/bg-flash-regression.json",
+              "research/target-test/native/item-death-regression.json",
+              "research/target-test/native/puzzles/navigation-widen-v1.json",
+              "research/target-test/native/test_bg_flash.py",
+              "research/target-test/native/test_item_death.py"
+            ]
+          }
+        },
+        {
+          "sanitized": true,
+          "tree": {
+            "revision": "2a54ac63470dfd8cdf08d5ea4ab554cd0d94423b",
+            "dirty": true,
+            "diff_sha256": "fb2cc7d519fc8743ea8a7365dbbe3d51ef87ca16b678ad4fe59dd6233410a5cc",
+            "untracked_sources": [
+              "research/target-test/native/bg-flash-regression.json",
+              "research/target-test/native/item-death-regression.json",
+              "research/target-test/native/puzzles/navigation-widen-v1.json",
+              "research/target-test/native/test_bg_flash.py",
+              "research/target-test/native/test_item_death.py"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "samus-samus-on-ganondorf-whole-smoke-01",
+      "case_file": "research/target-test/local/phase5/samus-on-ganondorf-whole-smoke-01-case/case.json",
+      "setup": {
+        "selection": 16,
+        "fighter": 13,
+        "stage": 65,
+        "costume": 0,
+        "port": 0
+      },
+      "case_sha256": "e339c5efb7a7c283576a33135dce2cf978a76b6b1bf930f451c219b858ff32ca",
+      "reference_sha256": "ea25d5a06902168fb29b4b852d29a6396f284806c315f4aa85631b4a7f48403c",
+      "endpoint": {
+        "kind": "terminal",
+        "tick": 569,
+        "outcome": 6
+      },
+      "floor": 569,
+      "stop": {
+        "category": "matched_terminal",
+        "tick": null,
+        "symbol": null,
+        "message": null,
+        "action": null
+      },
+      "measured_build": [
+        {
+          "sanitized": false,
+          "tree": {
+            "revision": "2a54ac63470dfd8cdf08d5ea4ab554cd0d94423b",
+            "dirty": true,
+            "diff_sha256": "fb2cc7d519fc8743ea8a7365dbbe3d51ef87ca16b678ad4fe59dd6233410a5cc",
+            "untracked_sources": [
+              "research/target-test/native/bg-flash-regression.json",
+              "research/target-test/native/item-death-regression.json",
+              "research/target-test/native/puzzles/navigation-widen-v1.json",
+              "research/target-test/native/test_bg_flash.py",
+              "research/target-test/native/test_item_death.py"
+            ]
+          }
+        },
+        {
+          "sanitized": true,
+          "tree": {
+            "revision": "2a54ac63470dfd8cdf08d5ea4ab554cd0d94423b",
+            "dirty": true,
+            "diff_sha256": "fb2cc7d519fc8743ea8a7365dbbe3d51ef87ca16b678ad4fe59dd6233410a5cc",
+            "untracked_sources": [
+              "research/target-test/native/bg-flash-regression.json",
+              "research/target-test/native/item-death-regression.json",
+              "research/target-test/native/puzzles/navigation-widen-v1.json",
+              "research/target-test/native/test_bg_flash.py",
+              "research/target-test/native/test_item_death.py"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "jigglypuff-jigglypuff-on-ganondorf-whole-smoke-01",
+      "case_file": "research/target-test/local/phase5/jigglypuff-on-ganondorf-whole-smoke-01-case/case.json",
+      "setup": {
+        "selection": 15,
+        "fighter": 15,
+        "stage": 65,
+        "costume": 0,
+        "port": 0
+      },
+      "case_sha256": "b2056dd4ed13e3740960e9960b080bc11f5af0195e2af1161191b32e59eebb6b",
+      "reference_sha256": "b297df115932e65343c08a48a2fd7fbb6fbddd7576472966f50810dbb45849e8",
+      "endpoint": {
+        "kind": "terminal",
+        "tick": 832,
+        "outcome": 6
+      },
+      "floor": 832,
+      "stop": {
+        "category": "matched_terminal",
+        "tick": null,
+        "symbol": null,
+        "message": null,
+        "action": null
+      },
+      "measured_build": [
+        {
+          "sanitized": false,
+          "tree": {
+            "revision": "2a54ac63470dfd8cdf08d5ea4ab554cd0d94423b",
+            "dirty": true,
+            "diff_sha256": "fb2cc7d519fc8743ea8a7365dbbe3d51ef87ca16b678ad4fe59dd6233410a5cc",
+            "untracked_sources": [
+              "research/target-test/native/bg-flash-regression.json",
+              "research/target-test/native/item-death-regression.json",
+              "research/target-test/native/puzzles/navigation-widen-v1.json",
+              "research/target-test/native/test_bg_flash.py",
+              "research/target-test/native/test_item_death.py"
+            ]
+          }
+        },
+        {
+          "sanitized": true,
+          "tree": {
+            "revision": "2a54ac63470dfd8cdf08d5ea4ab554cd0d94423b",
+            "dirty": true,
+            "diff_sha256": "fb2cc7d519fc8743ea8a7365dbbe3d51ef87ca16b678ad4fe59dd6233410a5cc",
+            "untracked_sources": [
+              "research/target-test/native/bg-flash-regression.json",
+              "research/target-test/native/item-death-regression.json",
+              "research/target-test/native/puzzles/navigation-widen-v1.json",
+              "research/target-test/native/test_bg_flash.py",
+              "research/target-test/native/test_item_death.py"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "ganondorf-ganondorf-on-ganondorf-whole-smoke-01",
+      "case_file": "research/target-test/local/phase5/ganondorf-on-ganondorf-whole-smoke-01-case/case.json",
+      "setup": {
+        "selection": 25,
+        "fighter": 25,
+        "stage": 65,
+        "costume": 0,
+        "port": 0
+      },
+      "case_sha256": "b9fa139851562386d929bda0ac235d46d19d9ce48a3b5fc69cd3b8f513b97a67",
+      "reference_sha256": "8874f7de18b7dd671b215916b12710c3fff5dfaa8efeaba2cc6a6e1de3d0c035",
+      "endpoint": {
+        "kind": "terminal",
+        "tick": 984,
+        "outcome": 6
+      },
+      "floor": 984,
+      "stop": {
+        "category": "matched_terminal",
+        "tick": null,
+        "symbol": null,
+        "message": null,
+        "action": null
+      },
+      "measured_build": [
+        {
+          "sanitized": false,
+          "tree": {
+            "revision": "2a54ac63470dfd8cdf08d5ea4ab554cd0d94423b",
+            "dirty": true,
+            "diff_sha256": "fb2cc7d519fc8743ea8a7365dbbe3d51ef87ca16b678ad4fe59dd6233410a5cc",
+            "untracked_sources": [
+              "research/target-test/native/bg-flash-regression.json",
+              "research/target-test/native/item-death-regression.json",
+              "research/target-test/native/puzzles/navigation-widen-v1.json",
+              "research/target-test/native/test_bg_flash.py",
+              "research/target-test/native/test_item_death.py"
+            ]
+          }
+        },
+        {
+          "sanitized": true,
+          "tree": {
+            "revision": "2a54ac63470dfd8cdf08d5ea4ab554cd0d94423b",
+            "dirty": true,
+            "diff_sha256": "fb2cc7d519fc8743ea8a7365dbbe3d51ef87ca16b678ad4fe59dd6233410a5cc",
+            "untracked_sources": [
+              "research/target-test/native/bg-flash-regression.json",
+              "research/target-test/native/item-death-regression.json",
+              "research/target-test/native/puzzles/navigation-widen-v1.json",
+              "research/target-test/native/test_bg_flash.py",
+              "research/target-test/native/test_item_death.py"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "peach-peach-on-marth-whole-smoke-01",
+      "case_file": "research/target-test/local/phase5/peach-on-marth-whole-smoke-01-case/case.json",
+      "setup": {
+        "selection": 12,
+        "fighter": 9,
+        "stage": 52,
+        "costume": 0,
+        "port": 0
+      },
+      "case_sha256": "521f2782336ee4d2430b47c5bef0b8097c74e3f6d009338446626d3d85e4aa13",
+      "reference_sha256": "b775c2674427f34c1ad01723cabdeaa8f5e60646c3effbc04847c11b8a09e7ea",
+      "endpoint": {
+        "kind": "terminal",
+        "tick": 1625,
+        "outcome": 6
+      },
+      "floor": 1625,
+      "stop": {
+        "category": "matched_terminal",
+        "tick": null,
+        "symbol": null,
+        "message": null,
+        "action": null
+      },
+      "measured_build": [
+        {
+          "sanitized": false,
+          "tree": {
+            "revision": "2a54ac63470dfd8cdf08d5ea4ab554cd0d94423b",
+            "dirty": true,
+            "diff_sha256": "fb2cc7d519fc8743ea8a7365dbbe3d51ef87ca16b678ad4fe59dd6233410a5cc",
+            "untracked_sources": [
+              "research/target-test/native/bg-flash-regression.json",
+              "research/target-test/native/item-death-regression.json",
+              "research/target-test/native/puzzles/navigation-widen-v1.json",
+              "research/target-test/native/test_bg_flash.py",
+              "research/target-test/native/test_item_death.py"
+            ]
+          }
+        },
+        {
+          "sanitized": true,
+          "tree": {
+            "revision": "2a54ac63470dfd8cdf08d5ea4ab554cd0d94423b",
+            "dirty": true,
+            "diff_sha256": "fb2cc7d519fc8743ea8a7365dbbe3d51ef87ca16b678ad4fe59dd6233410a5cc",
+            "untracked_sources": [
+              "research/target-test/native/bg-flash-regression.json",
+              "research/target-test/native/item-death-regression.json",
+              "research/target-test/native/puzzles/navigation-widen-v1.json",
+              "research/target-test/native/test_bg_flash.py",
+              "research/target-test/native/test_item_death.py"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "samus-samus-on-marth-whole-smoke-01",
+      "case_file": "research/target-test/local/phase5/samus-on-marth-whole-smoke-01-case/case.json",
+      "setup": {
+        "selection": 16,
+        "fighter": 13,
+        "stage": 52,
+        "costume": 0,
+        "port": 0
+      },
+      "case_sha256": "756256363960cbe46f94c8645242f3a86e3ea94fa0fd802d9fd708da4d6d2a76",
+      "reference_sha256": "00a117ce66013b3df1b72f9dd98c0aa315fe5f7c2f76dfa2203cdcce586bc20b",
+      "endpoint": {
+        "kind": "terminal",
+        "tick": 1838,
+        "outcome": 6
+      },
+      "floor": 1838,
+      "stop": {
+        "category": "matched_terminal",
+        "tick": null,
+        "symbol": null,
+        "message": null,
+        "action": null
+      },
+      "measured_build": [
+        {
+          "sanitized": false,
+          "tree": {
+            "revision": "2a54ac63470dfd8cdf08d5ea4ab554cd0d94423b",
+            "dirty": true,
+            "diff_sha256": "fb2cc7d519fc8743ea8a7365dbbe3d51ef87ca16b678ad4fe59dd6233410a5cc",
+            "untracked_sources": [
+              "research/target-test/native/bg-flash-regression.json",
+              "research/target-test/native/item-death-regression.json",
+              "research/target-test/native/puzzles/navigation-widen-v1.json",
+              "research/target-test/native/test_bg_flash.py",
+              "research/target-test/native/test_item_death.py"
+            ]
+          }
+        },
+        {
+          "sanitized": true,
+          "tree": {
+            "revision": "2a54ac63470dfd8cdf08d5ea4ab554cd0d94423b",
+            "dirty": true,
+            "diff_sha256": "fb2cc7d519fc8743ea8a7365dbbe3d51ef87ca16b678ad4fe59dd6233410a5cc",
+            "untracked_sources": [
+              "research/target-test/native/bg-flash-regression.json",
+              "research/target-test/native/item-death-regression.json",
+              "research/target-test/native/puzzles/navigation-widen-v1.json",
+              "research/target-test/native/test_bg_flash.py",
+              "research/target-test/native/test_item_death.py"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "jigglypuff-jigglypuff-on-marth-whole-smoke-01",
+      "case_file": "research/target-test/local/phase5/jigglypuff-on-marth-whole-smoke-01-case/case.json",
+      "setup": {
+        "selection": 15,
+        "fighter": 15,
+        "stage": 52,
+        "costume": 0,
+        "port": 0
+      },
+      "case_sha256": "dd464bde3e2d339b77e4c460570b58cd0e5bc9de2df3cfc6aeb855c65e145805",
+      "reference_sha256": "146295b8e46348e9732c17c4671d28a93121d9ee6cfb752aa57af0da5d29b08c",
+      "endpoint": {
+        "kind": "terminal",
+        "tick": 1915,
+        "outcome": 6
+      },
+      "floor": 1915,
+      "stop": {
+        "category": "matched_terminal",
+        "tick": null,
+        "symbol": null,
+        "message": null,
+        "action": null
+      },
+      "measured_build": [
+        {
+          "sanitized": false,
+          "tree": {
+            "revision": "2a54ac63470dfd8cdf08d5ea4ab554cd0d94423b",
+            "dirty": true,
+            "diff_sha256": "fb2cc7d519fc8743ea8a7365dbbe3d51ef87ca16b678ad4fe59dd6233410a5cc",
+            "untracked_sources": [
+              "research/target-test/native/bg-flash-regression.json",
+              "research/target-test/native/item-death-regression.json",
+              "research/target-test/native/puzzles/navigation-widen-v1.json",
+              "research/target-test/native/test_bg_flash.py",
+              "research/target-test/native/test_item_death.py"
+            ]
+          }
+        },
+        {
+          "sanitized": true,
+          "tree": {
+            "revision": "2a54ac63470dfd8cdf08d5ea4ab554cd0d94423b",
+            "dirty": true,
+            "diff_sha256": "fb2cc7d519fc8743ea8a7365dbbe3d51ef87ca16b678ad4fe59dd6233410a5cc",
+            "untracked_sources": [
+              "research/target-test/native/bg-flash-regression.json",
+              "research/target-test/native/item-death-regression.json",
+              "research/target-test/native/puzzles/navigation-widen-v1.json",
+              "research/target-test/native/test_bg_flash.py",
+              "research/target-test/native/test_item_death.py"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "marth-marth-on-marth-whole-smoke-01",
+      "case_file": "research/target-test/local/phase5/marth-on-marth-whole-smoke-01-case/case.json",
+      "setup": {
+        "selection": 9,
+        "fighter": 18,
+        "stage": 52,
+        "costume": 0,
+        "port": 0
+      },
+      "case_sha256": "d58f8a9ed5edb3865452b4d001fe6fdb136d989c83c897028db3a1752f471217",
+      "reference_sha256": "bc479f56b8244c5d02981d97d605b675f61f567e7a08c1f7d8e73b005cbee6c5",
+      "endpoint": {
+        "kind": "terminal",
+        "tick": 1260,
+        "outcome": 6
+      },
+      "floor": 1260,
+      "stop": {
+        "category": "matched_terminal",
+        "tick": null,
+        "symbol": null,
+        "message": null,
+        "action": null
+      },
+      "measured_build": [
+        {
+          "sanitized": false,
+          "tree": {
+            "revision": "2a54ac63470dfd8cdf08d5ea4ab554cd0d94423b",
+            "dirty": true,
+            "diff_sha256": "fb2cc7d519fc8743ea8a7365dbbe3d51ef87ca16b678ad4fe59dd6233410a5cc",
+            "untracked_sources": [
+              "research/target-test/native/bg-flash-regression.json",
+              "research/target-test/native/item-death-regression.json",
+              "research/target-test/native/puzzles/navigation-widen-v1.json",
+              "research/target-test/native/test_bg_flash.py",
+              "research/target-test/native/test_item_death.py"
+            ]
+          }
+        },
+        {
+          "sanitized": true,
+          "tree": {
+            "revision": "2a54ac63470dfd8cdf08d5ea4ab554cd0d94423b",
+            "dirty": true,
+            "diff_sha256": "fb2cc7d519fc8743ea8a7365dbbe3d51ef87ca16b678ad4fe59dd6233410a5cc",
+            "untracked_sources": [
+              "research/target-test/native/bg-flash-regression.json",
+              "research/target-test/native/item-death-regression.json",
+              "research/target-test/native/puzzles/navigation-widen-v1.json",
+              "research/target-test/native/test_bg_flash.py",
+              "research/target-test/native/test_item_death.py"
+            ]
+          }
+        }
+      ]
     }
   ]
 }

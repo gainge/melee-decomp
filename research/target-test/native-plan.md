@@ -505,8 +505,12 @@ branches, a throughput measurement and native mismatch pairings are in place
    defaults with `--no-*` ablation switches. The velocity key, wall-aware guide,
    ground options, persistent elites, leased and diverse refinements, checkpoints
    retention and the composable grammar measured no gain and were removed; the
-   dated entries above record what they were. Mario on Fox's course stays
-   unsolved by everything (at most 4 of 16) and is the open navigation problem.
+   dated entries above record what they were. Mario on Fox's course stayed
+   unsolved by everything at two million branch ticks (at most 4 of 16); the
+   [budget sweep](navigation-search.md#mariofox-budget-sweep-2026-10-17)
+   (2026-10-17) solves it on 7 of 8 seeds at ten million and 8 of 8 at fifty,
+   under both the default and `--no-learn-guide` arms, so it was a budget
+   artefact rather than a missing mechanism.
    Driver selection memoises each cell's guide estimate, since recomputing it
    for every live cell each round took a third of the driver's wall time. The
    [pruning benchmark](navigation-search.md#pruning-benchmark-2026-10-14) has

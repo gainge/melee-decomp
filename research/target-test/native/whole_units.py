@@ -409,11 +409,11 @@ PATCHES = {
          '    Fighter* scoped = GET_FIGHTER(gobj);\n'
          '    if (!native_integrated_course || scoped->kind != native_setup.fighter || '
          'scoped->player_idx || scoped->is_sub_fighter || scoped->victim_gobj || '
-         'scoped->item_gobj || scoped->x197C || scoped->x1980 || '
+         'scoped->x197C || scoped->x1980 || '
          'scoped->is_metal || scoped->x2226_b4 || scoped->x2180 != 6 || '
          'scoped->dmg.x18c4_source_ply != 6)\n'
          '        native_fail("unsupported original failure cleanup state");',
-         'death cleanup supports only the scoped course fighter without grabs, pickups or modifiers'),
+         'death cleanup supports only the scoped course fighter without grabs or modifiers; a held item takes the original release path (Peach dies holding a turnip)'),
     ],
     'src/melee/ft/ft_0881.c': [
         ('void ft_80088A50(Fighter* fp)\n{',

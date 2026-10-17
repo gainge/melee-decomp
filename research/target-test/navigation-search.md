@@ -103,6 +103,17 @@ Search also exposed two native boundary errors, now fixed with exact reproducers
 - Bottom death can begin while grounded on a moving floor. The harness now admits
   the original transition without forcing an airborne state. See
   [ground-death regression](native/test_ground_death.py).
+- Death while holding an item (2026-10-17, Peach on Ganondorf's course falling
+  out with a pulled turnip): the death cleanup guard rejected any held item,
+  although the original release path was already linked. It now takes that
+  path; the frozen pre-fix build rejects the exact state. See
+  [item-death regression](native/test_item_death.py).
+- Background flash on a heavy hit (2026-10-17, Fox at 20% hit by his course's
+  pit hazard during an up smash): the damage entry requests a display-only
+  colour overlay through an unresolved scene service, which trapped. It is now
+  answered with nothing; the hit's own damage, state and RNG are unchanged and
+  the frozen build traps at the exact tick. See
+  [background-flash regression](native/test_bg_flash.py).
 
 Preserve original error-bearing trials and their executables; do not silently
 substitute repaired outcomes. Native stops contribute no candidate states and
@@ -276,11 +287,131 @@ profiling the driver showed about a third of its wall time there, growing with
 the archive. Results are unchanged (two trials reproduced exactly) and trials run
 about 20% faster at these archive sizes.
 
+## Mario/Fox budget sweep (2026-10-17)
+
+The pruning benchmark's one unsolved pairing was re-run at larger budgets to
+decide whether it needs a new mechanism or more work. Same puzzle (Mario on
+Fox's course from spawn, target 6 first), same seeds 11–18, 15 workers, 64
+branches, build `build/capture-01`; the two-million rows are the pruning runs.
+Wall backstops (15 and 60 minutes) never bound. Runs are under
+`local/search/puzzles/sweep-<arm>-<cap>-s<seed>/`; the driver and the paired
+summary (`sweep_summary.py`, an exact two-sided sign test over the seeds that
+solve under one arm only) are under `local/search/sweep/`.
+
+| Arm | Cap | Solved | Median break tick | Mean branch ticks used | Mean seconds |
+|---|---:|---:|---:|---:|---:|
+| default | 2M | 1/8 | 480 | 1.9M | 25 |
+| `--no-learn-guide` | 2M | 2/8 | 576 | 1.9M | 25 |
+| default | 10M | 7/8 | 529 | 5.2M | 78 |
+| `--no-learn-guide` | 10M | 8/8 | 576 | 3.2M | 44 |
+| default | 50M | 8/8 | 532 | 5.5M | 85 |
+| `--no-learn-guide` | 50M | 8/8 | 576 | 3.2M | 45 |
+
+Paired by seed, raising the cap from two to ten million gains six seeds and
+loses none under both arms (sign p = 0.031); fifty million adds only the default
+arm's last seed (18, break at tick 891 after 12.9 million ticks). The two arms
+are indistinguishable on solves at ten million (one discordant seed) and
+identical at fifty. Every solving route cold-replayed to its break; no trial had
+a native stop.
+
+What this establishes: Mario on Fox's course was a budget artefact, not a
+missing mechanism. The default mechanisms find the alcove on every seed within
+about 13 million branch ticks, under four minutes of wall clock. The learned
+guide's trade is the one seen on the open courses at two million: on this
+pairing it spends about 60% more ticks to solve and finds first routes about 45
+ticks shorter. Neither arm's first route approaches the whole-course search's
+own result on this pairing (alcove platform reached in 779 ticks on the graph,
+the refined captured route breaks target 6 last at tick 1697), so first-break
+tick on an ordered puzzle remains a reliability measure, not a quality one.
+
+## Benchmark widening: Ganondorf's and Marth's courses (2026-10-17)
+
+The benchmark had one course and two mismatch pairings on a second. Eight
+pairings were added on the two courses the user named for variance: Ganondorf's
+(hazards, moving targets) and Marth's (complex geometry, four flippers), each
+with Peach, Samus, Jigglypuff and the course's own fighter. Each pairing's start
+is a neutral calibration captured through the queue
+(`<fighter>-on-<course>-cal-01`, all eight matched through tick 240 and are
+registered ratchet cases). Nothing was authored per pairing.
+
+**Smoke runs** (one whole-course search from spawn per pairing, seed 11, 15
+workers, ten minutes, first solution; `local/search/widen/smoke-*`). Every
+pairing completed the course; the human recordings are 6.15 s for Ganondorf and
+15.65 s for Marth on their own courses.
+
+| Pairing | First solution | Found after | Branch ticks | Native stops |
+|---|---:|---:|---:|---:|
+| Samus / Ganondorf | 7.40 s | 45 s | 1.4M | 0 |
+| Peach / Ganondorf | 11.48 s | 67 s | 1.7M | 290 (below) |
+| Jigglypuff / Ganondorf | 11.78 s | 80 s | 2.6M | 0 |
+| Ganondorf / Ganondorf | 14.31 s | 136 s | 3.7M | 0 |
+| Marth / Marth | 18.92 s | 129 s | 3.5M | 0 |
+| Peach / Marth | 25.00 s | 219 s | 4.7M | 0 |
+| Samus / Marth | 28.55 s | 279 s | 7.1M | 0 |
+| Jigglypuff / Marth | 29.83 s | 169 s | 4.8M | 0 |
+
+The Peach stops were one native boundary, now fixed with an exact reproducer
+([item-death regression](native/test_item_death.py)): death while holding a
+pulled turnip. All eight first solutions were captured the same day
+(`<pairing>-whole-smoke-01`) and match Dolphin through completion on both
+builds; they are registered with floors at their completion ticks (569 to
+1915), so every pairing in the widened benchmark has a captured whole-course
+route.
+
+**Hazards and flippers.** Replaying the routes with damage tracked: on
+Ganondorf's course Peach (two 10% hits) and Samus (one) both route through the
+same hazard near x −92, y 51, whose knockback carries them about 120 units
+toward target 7 within 40 ticks (distance to the target 154 → 39 and 157 → 57);
+Ganondorf and Jigglypuff take no damage. On Marth's course every route takes
+one to three 1% flipper hits, each of which shortens the distance to the next
+target (for example Peach 36 → 2 units in 40 ticks before breaking target 6).
+The search uses hazards as boosts when they point the right way; nothing
+distinguishes hazards from other geometry in its proposals.
+
+**Spawn-puzzle suite** ([navigation-widen-v1](native/puzzles/navigation-widen-v1.json)):
+one puzzle per pairing whose goal is the target the smoke search broke latest
+anywhere in its archive (`local/search/widen/difficulty.json`: target 8 on
+Ganondorf's course except Samus's 3, target 7 on Marth's except Marth's 3),
+declared before any mechanism work; it must break first. Seeds 11–18, 15
+workers, 64 branches, ten million branch ticks, build `build/widen-01`
+(`local/search/puzzles/widen-<arm>-10M-s<seed>/`, summary
+`local/search/widen/widen_summary.py`).
+
+| Puzzle | default | `--no-learn-guide` | default shorter / longer (both solved) |
+|---|---:|---:|---:|
+| Ganondorf / Ganondorf t8 | 8/8 (188) | 8/8 (182) | 4 / 4 |
+| Jigglypuff / Ganondorf t8 | 8/8 (272) | 8/8 (287) | 4 / 4 |
+| Peach / Ganondorf t8 | 8/8 (234) | 8/8 (240) | 5 / 3 |
+| Samus / Ganondorf t3 | 8/8 (369) | 8/8 (367) | 3 / 5 |
+| Marth / Marth t3 | 8/8 (382) | 8/8 (343) | 2 / 6 |
+| Jigglypuff / Marth t7 | 8/8 (616) | 8/8 (542) | 4 / 4 |
+| Peach / Marth t7 | 8/8 (521) | 8/8 (580) | 7 / 1 |
+| Samus / Marth t7 | 8/8 (422) | 8/8 (465) | 5 / 3 |
+
+Entries are solves with the median first-break scene tick. Every trial solved
+under both arms in about 20 seconds and under 1.5 million branch ticks, with no
+native stops; no paired difference between the arms reaches significance. The
+suite therefore checks transfer and guards regressions; it does not separate
+mechanisms. Fox's alcove and Mario's climb remain the discriminating puzzles.
+
+The legacy suite's other three puzzles at the ten-million cap, same seeds and
+build (`local/search/puzzles/legacy-<arm>-10M-s<seed>/`): Fox/Fox 8/8 (494)
+default against 7/8 (452) without the learned guide; Bowser/Pichu 8/8 (247)
+against 8/8 (231); Fox/Pichu 8/8 (247) against 8/8 (203). With Mario/Fox from
+the budget sweep, the default arm solves all twelve benchmark puzzles on every
+seed at ten million ticks. One Fox trial hit a native boundary (the
+[background flash](#capture-qualified-intervals-and-native-fixes), fixed) and
+still solved.
+
 ## Next work and acceptance
 
 The pruning benchmark is the acceptance harness: four spawn puzzles, eight or
-more seeds, a branch-tick cap, judged against the default and `--no-learn-guide`
-arms. Mario on Fox's course (at most 4 of 16 seeds) is the open problem.
+more seeds, a ten-million branch-tick cap (raised from two million on
+2026-10-17, since the smaller cap hid a solvable pairing), judged against the
+default and `--no-learn-guide` arms with the paired per-seed sign test. After the
+[budget sweep](#mariofox-budget-sweep-2026-10-17) no registered pairing is
+unsolved at ten million branch ticks; the open questions are transfer to
+further pairings and courses, and route quality.
 
 1. **Simulation wrapper: done** (`native/sim.py`, 2026-10-14). Throughput on
    this host (`bench_sim.py`, Fox, 15 workers, six ticks per action, measured
