@@ -282,11 +282,79 @@ The pruning benchmark is the acceptance harness: four spawn puzzles, eight or
 more seeds, a branch-tick cap, judged against the default and `--no-learn-guide`
 arms. Mario on Fox's course (at most 4 of 16 seeds) is the open problem.
 
-1. **Simulation wrapper.** Reset to a snapshot, step k ticks, observe: the
-   interface both a probed navigation graph and a learned local controller need.
-2. **Probed navigation graph.** Nodes on landable surfaces and walls, edges from
-   simulating each movement option with a few parameters; Dijkstra over it gives
-   reachability-based guidance and a plan, with nothing authored per pairing.
+1. **Simulation wrapper: done** (`native/sim.py`, 2026-10-14). Throughput on
+   this host (`bench_sim.py`, Fox, 15 workers, six ticks per action, measured
+   beside another 15-worker job): 12,700 decisions/s without observations and
+   6,500 with; one worker 2,100 and 2,000; movement-option programs 1,500/s
+   run-only or 1,000/s advanced in place (47,000 program ticks/s); 1,300
+   resets/s; 11 MB per snapshot process. A batch step is pipelined on one
+   thread (every request sent, then each reply read in order) with the
+   server's binary state reply (`route_server.c` 'T'), so no thread pool, JSON
+   parse or per-sim thread hand-off remains; what is left per sim is the
+   socket send and receive (about 30 us together, mostly the kernel waking the
+   snapshot process), the action's pads and the state dict (about 25 us), and
+   with observations the ray cast (about 40 us). One worker is engine-bound
+   (0.45 ms a step of six ticks). The next lever is a native hub that fans one
+   request out to the N snapshot processes and gathers N binary states, which
+   removes the per-sim socket calls from the Python thread; worth building when
+   a controller needs more than about 13,000 decisions/s.
+2. **Floor graph: built by the search** (`native/graph.py`, 2026-10-14). The
+   fixed-option probe (`probe_graph.py`) had reached no floor beyond Fox's
+   spawn pit, whose only exit is a jump at the wall, a wall jump at its apex,
+   an aerial jump and an upward air dodge onto a ledge 100 units up; neither a
+   138-program grid nor one 64-proposal refinement executes the wall jump at the
+   right moment. The search does, so edges are now the search's own
+   discoveries: `Search(floors=...)` makes every other floor a goal and records
+   the first landing on each. Fox on Fox's course, seed 1, two million branch
+   ticks per launch floor: all 18 floors reached, 237 edges, every edge cold-run
+   verified, 36 million branch ticks in 16 minutes. From spawn the fastest way
+   out is down to the floor below (103 ticks) and the alcove platform is reached
+   in 403 ticks; the roof floors take about 900. From spawn alone each of four
+   seeds landed on 12 or 13 of the 17 other floors within two million ticks.
+   The graph is single-seed existence evidence per edge; reliability per edge
+   needs the eight-seed protocol where an edge matters. Moving floors are
+   priced at their start-of-run positions (Pichu's course will need per-tick
+   floor positions in the guide). Mario on Fox's course needs eight million
+   branch ticks per launch floor rather than two; at that budget its graph is
+   complete too: 18 of 18 floors, 253 cold-verified edges, 122 million branch
+   ticks in 68 minutes (`local/search/graph/mario-mario-on-fox-nav-cal-01-graph-8m-s1.json`).
+   Mario leaves the spawn pit upward onto the ledge in 542 ticks and reaches
+   the alcove platform in 779, where the target search had reached the alcove
+   on at most 4 of 16 seeds. Mario's whole-route search from spawn (plain
+   defaults, 15 workers, ten minutes, seeds 11 and 12) then completed the
+   course on both seeds, the first from-scratch completions on this pairing:
+   41.36 s found after 276 s and 9.1 million branch ticks, and 36.72 s after
+   175 s and 5.6 million; both cold-run to completion
+   (`local/search/whole/mario-whole-plain-s1{1,2}/best.json`). The refined
+   routes were captured through the queue on 2026-10-17 and match Dolphin
+   through completion on both builds: `fox-fox-whole-refined-01` (15.28 s,
+   floor 1042) and `mario-mario-on-fox-whole-refined-01` (26.21 s, floor 1698),
+   the first captured from-spawn completions under the pruned defaults and the
+   first on the Mario/Fox pairing. The unrefined 22.03, 39.08, 41.36 and 36.72 s
+   routes remain uncaptured predictions.
+
+   **The graph as search guidance does not help on Fox** (`--graph`,
+   2026-10-14). Pricing: a grounded state costs the graph's ticks to the floor
+   nearest the target plus the field from there, with the field trusted only
+   where the target is within the fighter's calibrated jump reach (sim.py's
+   full hop, aerial jumps and wall jump); an airborne state is priced through
+   the floors it can still reach. On the "target 6 first" spawn puzzle this
+   went 0 of 8 seeds against 7 of 8 for the plain learned guide: the graph's
+   shortest way to the alcove drops to the floor below first, and every graph
+   route breaks target 5 on the way, which the ordered puzzle forbids. On the
+   ten recorded puzzles both arms solve 10 of 10 and pricing lengthened several
+   first solutions. Seeding: with the order relaxed (`--any-order`) and the
+   graph's launch routes seeded into the archive, the whole-route search from
+   spawn never completed in ten minutes on two seeds (frontier nine targets at
+   ticks 2283 and 2198), while the plain search completed on both (22.03 s
+   after 2.5 minutes, 39.08 s after 6 minutes): the first-landing routes are
+   long and roundabout, they fill the deepest archive levels with late states,
+   and the depth-first pick policy follows them. The pruned search already
+   navigates Fox's course (10 of 10 recorded puzzles in 2.5 minutes, alcove in
+   153 ticks against the human's 142), so there is little for the graph to
+   add there; its value is as the search's own evidence (edges with pads) for
+   imitation, and on pairings where the plain search fails. `--graph` and
+   `--any-order` stay available and off.
 3. **Goal-conditioned controller** if the graph falls short: trained from archive
    starts with hindsight goals and plugged in as the explore operator beside the
    random macros; imitation from the search's own successful branches as a warm

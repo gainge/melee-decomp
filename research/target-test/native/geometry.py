@@ -115,12 +115,45 @@ class Field:
         return None
 
 
+FLOOR_TOLERANCE = 2.0
+
+
+def floor_under(lines, state):
+    """Index of the enabled floor line a grounded state stands on, or None:
+    the line whose span covers the fighter's x and whose height at that x is
+    nearest the fighter's y (its position lies on its floor line)."""
+    if state['ground_or_air']:
+        return None
+    x, y = state['position']
+    best = None
+    for i, (x0, y0, x1, y1, kind, _, enabled) in enumerate(lines):
+        if not enabled or kind != 1 or abs(x1 - x0) < EPSILON or not min(x0, x1) - 1 <= x <= max(x0, x1) + 1:
+            continue
+        error = abs(y - (y0 + (y1 - y0) * (x - x0) / (x1 - x0)))
+        if error <= FLOOR_TOLERANCE and (best is None or error < best[0]):
+            best = (error, i)
+    return None if best is None else best[1]
+
+
+def floor_points(line, spacing=CELL):
+    """Points along a floor line every `spacing` units, ends included."""
+    x0, y0, x1, y1 = line[:4]
+    count = max(1, int(math.hypot(x1 - x0, y1 - y0) / spacing))
+    return [(x0 + (x1 - x0) * i / count, y0 + (y1 - y0) * i / count) for i in range(count + 1)]
+
+
 class Guide:
     """Fields for the geometry along a neutral run: `samples` holds
     (first tick, field) pairs, a new field only where the lines changed."""
 
     def __init__(self, samples):
         self.samples = samples
+
+    def field_at(self, tick):
+        return next((f for start, f in reversed(self.samples) if start <= tick), self.samples[0][1])
+
+    def lines_at(self, tick):
+        return self.field_at(tick).lines
 
     @classmethod
     def build(cls, snapshot, neutral, track, ticks):
@@ -130,7 +163,8 @@ class Guide:
         the stage animates on its own clock)."""
         targets = {slot: [tick_targets[slot] for tick_targets in track] for slot in track[0]}
         samples, previous, state = [], None, snapshot.state
-        for tick in range(snapshot.tick, ticks, SAMPLE):
+        # A root past the tracked ticks still gets one sample: its own geometry.
+        for tick in range(snapshot.tick, max(ticks, snapshot.tick + 1), SAMPLE):
             if tick > snapshot.tick:
                 if state['terminal']:
                     break
@@ -142,5 +176,4 @@ class Guide:
         return cls(samples)
 
     def distance(self, slot, x, y, tick):
-        field = next((f for start, f in reversed(self.samples) if start <= tick), self.samples[0][1])
-        return field.distance(slot, x, y)
+        return self.field_at(tick).distance(slot, x, y)

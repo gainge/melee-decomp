@@ -168,3 +168,110 @@ overwrite one.
 
 These use synthetic fixtures under `local/dolphin-launcher-tests/`; no Dolphin
 process or accepted trial is touched.
+
+## DTM video export (Windows Dolphin, WSL FFmpeg)
+
+`dtm-video-v2` plays a cold-boot Melee DTM in the pinned Windows Dolphin, dumps
+lossless FFV1 AVI segments and optional DSP WAV audio, pauses at movie end, and
+closes Dolphin normally to flush the files. WSL's existing `ffmpeg` and `ffprobe`
+then produce a 640×480 H.264/AAC MP4. No Windows FFmpeg installation, PNG image
+sequence, or screen recording is needed. Playback speed does not determine the
+encoded video's timing; Dolphin timestamps its dump using emulated ticks.
+
+The user can run the whole export from WSL:
+
+```bash
+.venv/bin/python -B research/target-test/scripts/dump_dtm_video.py check
+.venv/bin/python -B research/target-test/scripts/dump_dtm_video.py run /path/to/movie.dtm --trial movie-video-01 --reference-trial original-reference-01
+```
+
+`run` stages the DTM by SHA-256, invokes the stable launcher with `-Plan` first,
+then captures and encodes. `--reference-trial` names an existing observed capture
+of the **same movie**. It copies that capture's initial config and Gecko codes,
+including Force Stage/Force Character or RNG codes, while setting isolated dump
+paths, enabling rendering and using the usual pinned initial memory card. It
+rejects a reference that used a different initial card. Without this option, the
+runner uses the usual Boot to Break the Targets code and the pinned initial card;
+that default is suitable only for movies recorded with that setup. Movies that
+start from a savestate and games other than GALE01 are not supported. This is a
+rendered replay, not a new gameplay qualification.
+
+Audio is included by default; use `--no-audio` for a silent export. Melee uses
+Dolphin's DSP WAV; its unused DTK WAV is ignored. Dolphin can split video at
+resolution changes: the encoder sorts segments by numeric index, normalizes each
+to 640×480 with the correct aspect ratio, and joins them before muxing audio.
+The final MP4 is decoded for verification. After success, raw AVI dumps, DSP/DTK
+WAV files and intermediate MP4s are deleted automatically. The final MP4, DTM,
+logs, settings, runner archives, source hashes and encoding metadata are retained.
+Failed exports keep their dumps for diagnosis or retry. Add `--keep-dumps` to
+`run` or `encode` to retain the media intermediates after success. No existing
+trial or output video is overwritten.
+
+Output: `local/captures/movie-video-01/video.mp4`. To encode an already completed
+dump, retry a failed encoding without replaying Dolphin, or select a destination
+for the initial MP4 encoding:
+
+```bash
+.venv/bin/python -B research/target-test/scripts/dump_dtm_video.py encode movie-video-01
+.venv/bin/python -B research/target-test/scripts/dump_dtm_video.py encode movie-video-01 --output /path/to/movie.mp4
+```
+
+Re-encoding after a successful export requires having used `--keep-dumps`.
+To clean up a previously successful export's retained media:
+
+```bash
+.venv/bin/python -B research/target-test/scripts/dump_dtm_video.py cleanup movie-video-01
+```
+
+Cleanup verifies the final MP4's recorded SHA-256 and decodes it before deleting
+media. It records the removed paths, sizes and hashes in the encoding manifest,
+and preserves the original capture result, including a recovered v1 rejection.
+
+Agents use `prepare` instead of `run`. It stages the movie and prints the typed
+queue submission and subsequent encode command. The normal queue rules apply:
+registration must be committed before submission, and `dtm-video-v2` is **not**
+on the unattended policy list, so the user must approve a queued job interactively.
+Do not change the policy or approve the job as an agent. A user's direct `run`
+invocation uses the launcher lease and refuses an existing Dolphin session.
+
+Deployment requires `run_gdb_dtm_video_v2.ps1`, `dolphin_video_support.ps1` and the
+updated `launch-probes.json` in the Windows checkout. Existing launcher, stable
+support and `dtm_movie_observer_v1.cs` files must match the Linux copies. No pinned
+runtime files or global Dolphin preferences are modified. Register the finalized
+runner with `register_probe.py` as usual. Further changes after registration need
+a new runner version.
+
+Checks without Dolphin:
+
+```bash
+.venv/bin/python -B -m unittest discover -s research/target-test/scripts -p test_dump_dtm_video.py
+```
+
+`scripts/test_dolphin_video.ps1` checks settings generation and runner parsing in
+Windows PowerShell without starting Dolphin. The Python tests exercise actual WSL
+FFmpeg conversion of synthetic resolution-changing clips with audio, preservation
+of existing output, and DTM staging. An actual Dolphin playback is still required
+to validate a newly deployed runner end to end.
+
+Settings and lifecycle were checked against the pinned Dolphin source:
+[graphics settings](https://github.com/dolphin-emu/dolphin/blob/a9544510468740b77cf06ef28daaa65fe247fd32/Source/Core/Core/Config/GraphicsSettings.cpp),
+[FFmpeg frame dumping](https://github.com/dolphin-emu/dolphin/blob/a9544510468740b77cf06ef28daaa65fe247fd32/Source/Core/VideoCommon/FrameDumpFFMpeg.cpp),
+[movie end/pause](https://github.com/dolphin-emu/dolphin/blob/a9544510468740b77cf06ef28daaa65fe247fd32/Source/Core/Core/Movie.cpp).
+
+The executed `dtm-video-v1` runner is retained. It incorrectly required the
+observed VI frame count to reach the DTM header's declared frame count. Dolphin's
+actual movie-end condition is exhaustion of the input payload **or** exceeding
+the recorded tick limit, so a valid replay can end below that frame count.
+`dtm-video-v2` accepts the observed end of read-only playback and records the
+header counts as diagnostics instead of treating them as an additional stop gate.
+
+To recover a v1 trial rejected **only** by that check without replaying Dolphin:
+
+```bash
+.venv/bin/python -B research/target-test/scripts/dump_dtm_video.py encode fox-capture-01 --recover-frame-count
+```
+
+Recovery checks the recorded playback/end states, movie hash and before/after
+installation inventories, then encodes and decodes the saved dumps. It preserves
+the original rejected `result.json` and writes a separate encoding manifest with
+the recovery reason. Other rejections and isolation failures remain rejected.

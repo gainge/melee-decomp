@@ -769,7 +769,7 @@ class SnapshotPool:
                 require(hello['route_server'] == 'snapshot', 'snapshot hello expected')
                 self._pending[hello['pid']] = connection, stream
             connection, stream = self._pending.pop(pid)
-        return Snapshot(session, connection, stream)
+        return Snapshot(session, connection, stream, pid)
 
     def close(self):
         with self._lock:
@@ -780,14 +780,41 @@ class SnapshotPool:
         self._listener.close()
 
 
+# The binary state reply (route_server.c 'T'): a status byte, then the fields of
+# the JSON state in its order, little-endian. Floats are the JSON values (the
+# server prints each with %.9g and reads it back), so a decoded record equals
+# the JSON state dict field for field.
+STATE_RECORD = struct.Struct('<BIBIiIQIIIiIidiidIddiiiIiIIddddQ')
+
+
+def decode_state(data):
+    """(status, state dict) of one binary state reply."""
+    (status, tick, terminal, outcome, remaining, broken, order, frames, seconds, subframes, stock, seed, motion,
+     anim, allow, air, facing, jumps, percent, squat, platform, disabled, wall, wall_jumps, can_wall, items, own,
+     x, y, vx, vy, h) = STATE_RECORD.unpack(data)
+    return status, {'route_server': 'state', 'tick': tick, 'terminal': bool(terminal), 'outcome': outcome,
+                    'remaining_targets': remaining, 'broken_targets': broken, 'break_order': format(order, 'x'),
+                    'match_frames': frames, 'timer_seconds': seconds, 'timer_subframes': subframes, 'stock': stock,
+                    'rng_seed': seed, 'motion_id': motion, 'anim_frame': anim, 'allow_interrupt': allow,
+                    'ground_or_air': air, 'facing': facing, 'jumps_used': jumps, 'percent': percent,
+                    'jumpsquat': squat, 'on_platform': platform, 'input_disabled': disabled, 'wall': wall,
+                    'wall_jumps_used': wall_jumps, 'can_wall_jump': can_wall, 'items': items, 'own_items': own,
+                    'position': [x, y], 'velocity': [vx, vy], 'hash': format(h, '016x')}
+
+
 class Snapshot:
     """A kept state, held by a parked server process of its own. It can branch
     and keep further snapshots any number of times, from any thread (one request
-    at a time per snapshot), until closed."""
+    at a time per snapshot), until closed.
 
-    def __init__(self, session, connection, stream):
-        self.session, self._connection, self._stream = session, connection, stream
+    A step is split into `send_step` and `receive_step` so a client stepping
+    many snapshots can send every request before reading any reply: each
+    snapshot is its own process, so they run at once without client threads."""
+
+    def __init__(self, session, connection, stream, pid=None):
+        self.session, self._connection, self._stream, self.pid = session, connection, stream, pid
         self._lock = threading.Lock()
+        self._binary = False
         self.state = json.loads(stream.readline())
         require(self.state['route_server'] == 'state', 'snapshot state expected')
         self.tick = self.state['tick']
@@ -795,19 +822,56 @@ class Snapshot:
     def _send(self, data):
         self._connection.sendall(data)
 
-    def step(self, pads):
-        """Advance this snapshot itself; what it held is gone."""
+    def step(self, pads, binary=False):
+        """Advance this snapshot itself; what it held is gone. `binary` asks for
+        the server's binary state reply (STATE_RECORD), which older servers lack."""
+        self.send_step(pads, binary)
+        return self.receive_step()
+
+    def send_step(self, pads, binary=False):
+        """Send a step; the snapshot is locked until receive_step reads its reply."""
         pads = tuple(pads)
         require(pads and self.tick + len(pads) <= MAX_TICKS, 'step must stay within the native ceiling')
-        with self._lock:
-            self._send(b'S' + struct.pack('<I', len(pads)) + self.session.origin.rows(pads))
-            value = json.loads(self._stream.readline() or b'{"route_server":"exited"}')
-        if value['route_server'] == 'exited':
-            raise RouteExecutionError(-1, b'', b'snapshot stopped while stepping')
-        if value['route_server'] == 'error':
-            raise ValueError(value['message'])
+        self._lock.acquire()
+        try:
+            self._binary = binary
+            self._send((b'T' if binary else b'S') + struct.pack('<I', len(pads)) + self.session.origin.rows(pads))
+        except BaseException:
+            self._lock.release()
+            raise
+
+    def receive_step(self):
+        try:
+            if self._binary:
+                try:
+                    data = self._stream.read(STATE_RECORD.size)
+                except ConnectionResetError:   # the process stopped with the request unread
+                    data = b''
+                if len(data) != STATE_RECORD.size:
+                    raise RouteExecutionError(-1, b'', b'snapshot stopped while stepping')
+                status, value = decode_state(data)
+                if status:
+                    raise ValueError('run already ended')
+            else:
+                value = json.loads(self._stream.readline() or b'{"route_server":"exited"}')
+                if value['route_server'] == 'exited':
+                    raise RouteExecutionError(-1, b'', b'snapshot stopped while stepping')
+                if value['route_server'] == 'error':
+                    raise ValueError(value['message'])
+        finally:
+            self._lock.release()
         self.state, self.tick = value, value['tick']
         return value
+
+    def supports_binary_step(self):
+        """Whether the server answers 'T'. An older server stops on an unknown
+        command, so the probe steps a throwaway keep of this snapshot."""
+        with self.keep() as probe:
+            try:
+                probe.step((self.session.origin.neutral(),), binary=True)
+            except RouteExecutionError:
+                return False
+        return True
 
     def branches(self, branches):
         """As RouteServer.branches, from this snapshot."""

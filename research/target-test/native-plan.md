@@ -512,6 +512,39 @@ branches, a throughput measurement and native mismatch pairings are in place
    [pruning benchmark](navigation-search.md#pruning-benchmark-2026-10-14) has
    the full table.
 
+   Simulation wrapper (2026-10-14): `native/sim.py` gives the probed navigation
+   graph and a future goal-conditioned controller one interface over the route
+   server: a world per origin, parked start snapshots that episodes fork from,
+   tick-level actions (90, held for k ticks) and movement-option programs, and a
+   fixed-order fighter-neutral observation (state, goal offset and guide
+   distance, rays against the collision lines, attributes measured by probing
+   the engine). Throughput is Python-bound at about 3,500 observed decisions per
+   second on 15 processes; a batched native step is the next lever. The first
+   graph probe shows Fox's spawn exit needs search-grade allocation per edge,
+   not a fixed option grid, so `native/graph.py` builds the graph with the
+   search itself (`Search(floors=...)`: every other floor a goal, the first
+   landing on each recorded with its pads). Fox's full floor graph: 18 of 18
+   floors, 237 cold-verified edges, 36 million branch ticks in 16 minutes. The
+   batched simulation step (`'T'` binary state reply, pipelined `SimBatch`)
+   gives about 12,700 observed-off and 6,500 observed-on decisions per second
+   on 15 processes. Using the graph to price targets or to seed the archive
+   does not help the search on Fox's course, where the pruned search already
+   solves all ten recorded puzzles and completes the course from spawn in
+   minutes (22.03 s and 39.08 s on two seeds); graph routes are evidence for
+   imitation. Mario on Fox's course, the pairing the target search could not
+   crack, completes from spawn on both seeds tried (41.36 s and 36.72 s, in
+   five and three minutes of search).
+   Refinement of those routes with the existing tools (trim with techniques,
+   shortcut passes, seeded search): Fox 22.03 to 15.28 s in about an hour,
+   Mario 36.72 to 26.21 s in 70 minutes with one seeded search; trimming
+   dominates the wall clock on long routes (16 and 47 minutes) and the
+   shortcut passes accepted nothing on trimmed routes. Both refined routes
+   match Dolphin through completion (2026-10-17): `fox-fox-whole-refined-01`
+   has floor 1042 and `mario-mario-on-fox-whole-refined-01` floor 1698. The
+   unrefined routes stay native predictions. Movies and per-target
+   timelines are under `local/search/whole/dtm/`. See
+   [navigation experiments](navigation-search.md#next-work-and-acceptance).
+
    Share immutable assets only after a write audit (Young Link's initialization
    writes through archive-backed attributes).
 4. **RNG outcomes.** One canonical clock per pairing. Where a route wants an

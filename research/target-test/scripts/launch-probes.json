@@ -44,6 +44,14 @@
       "runner": "run_gdb_dtm_gameplay_v6.ps1",
       "sha256": "c2fe7e78163b713e64bb9921d12eefce42777c06b2a90c652382f231830a7e94"
     },
+    "dtm-video-v1": {
+      "runner": "run_gdb_dtm_video_v1.ps1",
+      "sha256": "820632d40ef465510af5fb69033b614ea307d12dde5515d13cf8269678c96a85"
+    },
+    "dtm-video-v2": {
+      "runner": "run_gdb_dtm_video_v2.ps1",
+      "sha256": "e0c93a44300d1647ad6976f40342dca947251479b45cc38ce60d9c27d6068c3a"
+    },
     "gecko-boot-v5": {
       "runner": "run_gdb_gecko_boot_v5.ps1",
       "sha256": "2ea0c6e7c1089ebd40fb473bf9a196857bbdc0c9feda440aa3d04cf3f4eb3011"

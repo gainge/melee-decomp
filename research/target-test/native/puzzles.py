@@ -100,7 +100,7 @@ def run_puzzle(session, puzzle, args, folder):
     shortcut_options = S.options(args)
     with Search(session, args.workers, args.seed, cell_size=args.cell_size, temperature=args.temperature,
                 branches=args.branches, snapshot_cap=args.snapshot_cap, prefix=prefix, goal=puzzle['goal'],
-                **ablation_options(args)) as search:
+                graph=args.graph, any_order=args.any_order, **ablation_options(args)) as search:
         while perf_counter() - started < 60 * args.minutes:
             if args.max_program_ticks is not None and search.stats['program_ticks'] >= args.max_program_ticks:
                 break
@@ -224,6 +224,8 @@ def main():
     run.add_argument('--cell-size', type=float, default=10.0)
     run.add_argument('--temperature', type=float, default=30.0)
     run.add_argument('--snapshot-cap', type=int, default=6000)
+    run.add_argument('--graph', type=Path, help='floor graph report (graph.py) to price targets by')
+    run.add_argument('--any-order', action='store_true', help='the goal need not break first')
     add_ablation_arguments(run)
     S.add_arguments(run)
 

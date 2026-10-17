@@ -12,6 +12,9 @@
  * no process ever holds input buffered past its command across a fork.
  *
  *   'S' u32le n, n raw rows (48 bytes)  step n ticks (stops at the outcome)
+ *   'T' as S, replied as one binary record: u8 status (0 stepped, 1 the run
+ *       had already ended and no tick ran), then the state as the packed
+ *       little-endian struct native_route_state_binary writes (build_outcome.py)
  *   'B' u32le count, then count times:   run each branch from here and come back;
  *       u32le n, n raw rows             one 'branch' reply each, after its state
  *   'P'                                 push a snapshot
@@ -57,6 +60,7 @@
 
 bool native_integrated_tick_step(unsigned tick, bool last);
 int native_route_state(char* out, size_t size, unsigned tick, bool terminal);
+int native_route_state_binary(unsigned char* out, size_t size, unsigned tick, bool terminal);
 int native_route_geometry(char* out, size_t size, unsigned tick);
 typedef struct { int motion; unsigned broken; int airborne; unsigned walls; } NativeRouteMark;
 void native_route_mark(NativeRouteMark* mark);
@@ -146,6 +150,21 @@ static void step(void)
     }
     run_rows(rows, count);
     reply_state();
+}
+
+/* The binary step: a fixed-size reply whatever happened, so the client reads
+ * one record without inspecting a kind byte first. */
+static void step_binary(void)
+{
+    unsigned count;
+    unsigned char* rows = read_rows(&count, false);
+    unsigned char record[256];
+    record[0] = ended;
+    if (!ended) run_rows(rows, count);
+    int n = native_route_state_binary(record + 1, sizeof record - 1, tick, ended);
+    if (n < 0) native_fail("route server binary state overflow");
+    fflush(stdout);
+    write_all((const char*) record, (size_t) n + 1);
 }
 
 static void push(void)
@@ -469,6 +488,7 @@ void native_route_serve(bool observe)
         read_all(&op, 1);
         switch (op) {
         case 'S': step(); break;
+        case 'T': step_binary(); break;
         case 'B': branches(); break;
         case 'P': push(); break;
         case 'K': keep(); break;

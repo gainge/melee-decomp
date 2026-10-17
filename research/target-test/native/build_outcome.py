@@ -90,6 +90,7 @@ def generate_outcome(root, out, append, scene, ground):
     # readers. Audio mapping and fighter handles remain in original helpers.
     death.write_text(death.read_text() + r'''
 #include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
 #include <melee/gm/gmvs.h>
 #include <melee/gm/types.h>
@@ -255,31 +256,104 @@ bool native_route_condition(int condition, float param, const NativeRouteMark* m
     return false;
 }
 
-int native_route_state(char* out,size_t size,unsigned tick,bool terminal) {
+/* What every state reply carries: the fighter's and the run's summary, and the
+ * hash that merges equal search states. Equal hashes at equal ticks merge. The
+ * fighter and every live item are hashed whole (their pointers included, which
+ * only splits states that could have merged); the stage's own motion is a
+ * function of the tick, and targets are items. */
+typedef struct {
+    unsigned outcome, items, own, jumps_used, wall_jumps_used;
+    int remaining, stock, motion_id, allow_interrupt, ground_or_air, on_platform, input_disabled, wall, can_wall_jump;
+    float anim_frame, facing, percent, jumpsquat, x, y, vx, vy;
+    unsigned long long hash;
+} NativeRouteSummary;
+static void route_summary(NativeRouteSummary* s) {
     VsSceneController* controller = gmVs_GetSceneController();
-    int remaining, total;
-    Ground_801C1DE4(&remaining, &total);
+    int total;
+    Ground_801C1DE4(&s->remaining, &total);
     HSD_GObj* fighter = Player_GetEntity(0);
     Fighter* fp = GET_FIGHTER(fighter);
-    /* Equal hashes at equal ticks merge search states. The fighter and every
-     * live item are hashed whole (their pointers included, which only splits
-     * states that could have merged); the stage's own motion is a function of
-     * the tick, and targets are items. */
     unsigned long long h = route_hash(0xCBF29CE484222325ull, fp, sizeof *fp);
     h = route_hash(h, HSD_RandSeedPtr, sizeof *HSD_RandSeedPtr);
     h = route_hash(h, &native_broken_targets, sizeof native_broken_targets);
-    unsigned items = 0, own = 0;
+    s->items = s->own = 0;
     for (HSD_GObj* g = HSD_GObjPLinkHead[HSD_GOBJ_PLINK_ITEM]; g; g = g->next) {
         Item* ip = GET_ITEM(g);
         h = route_hash(h, ip, sizeof *ip);
-        items++;
-        own += ip->owner == fighter;
+        s->items++;
+        s->own += ip->owner == fighter;
     }
+    s->hash = h;
+    s->outcome = controller->state.match_result;
+    s->stock = Player_GetP1Stock();
+    s->motion_id = fp->motion_id;
+    s->anim_frame = fp->cur_anim_frame;
+    s->allow_interrupt = fp->allow_interrupt;
+    s->ground_or_air = fp->ground_or_air;
+    s->facing = fp->facing_dir;
+    s->jumps_used = fp->x1968_jumpsUsed;
+    s->percent = fp->dmg.x1830_percent;
+    s->jumpsquat = fp->co_attrs.jump_startup_time;
+    s->on_platform = fp->ground_or_air == GA_Ground && mpColl_IsOnPlatform(&fp->coll_data);
+    s->input_disabled = fp->input_disabled;
+    s->wall = (fp->coll_data.env_flags & Collide_RightWallHug) ? -1 : (fp->coll_data.env_flags & Collide_LeftWallHug) ? 1 : 0;
+    s->wall_jumps_used = fp->x1969_walljumpUsed;
+    s->can_wall_jump = (int) fp->can_walljump;
+    s->x = fp->cur_pos.x; s->y = fp->cur_pos.y;
+    s->vx = fp->self_vel.x; s->vy = fp->self_vel.y;
+}
+
+int native_route_state(char* out,size_t size,unsigned tick,bool terminal) {
+    VsSceneController* controller = gmVs_GetSceneController();
+    NativeRouteSummary s;
+    route_summary(&s);
     return snprintf(out,size,"{\"route_server\":\"state\",\"tick\":%u,\"terminal\":%s,\"outcome\":%u,\"remaining_targets\":%d,\"broken_targets\":%u,\"break_order\":\"%llx\",\"match_frames\":%u,\"timer_seconds\":%u,\"timer_subframes\":%u,\"stock\":%d,\"rng_seed\":%u,\"motion_id\":%d,\"anim_frame\":%.9g,\"allow_interrupt\":%d,\"ground_or_air\":%d,\"facing\":%.9g,\"jumps_used\":%u,\"percent\":%.9g,\"jumpsquat\":%.9g,\"on_platform\":%d,\"input_disabled\":%d,\"wall\":%d,\"wall_jumps_used\":%u,\"can_wall_jump\":%d,\"items\":%u,\"own_items\":%u,\"position\":[%.9g,%.9g],\"velocity\":[%.9g,%.9g],\"hash\":\"%016llx\"}\n",
-        tick,terminal?"true":"false",controller->state.match_result,remaining,native_broken_targets,native_break_order,controller->state.frame_count,
-        controller->state.timer_seconds,controller->state.unk_2C,Player_GetP1Stock(),*HSD_RandSeedPtr,
-        fp->motion_id,fp->cur_anim_frame,fp->allow_interrupt,fp->ground_or_air,fp->facing_dir,fp->x1968_jumpsUsed,fp->dmg.x1830_percent,fp->co_attrs.jump_startup_time,fp->ground_or_air==GA_Ground&&mpColl_IsOnPlatform(&fp->coll_data),fp->input_disabled,(fp->coll_data.env_flags&Collide_RightWallHug)?-1:(fp->coll_data.env_flags&Collide_LeftWallHug)?1:0,fp->x1969_walljumpUsed,(int)fp->can_walljump,
-        items,own,fp->cur_pos.x,fp->cur_pos.y,fp->self_vel.x,fp->self_vel.y,h);
+        tick,terminal?"true":"false",s.outcome,s.remaining,native_broken_targets,native_break_order,controller->state.frame_count,
+        controller->state.timer_seconds,controller->state.unk_2C,s.stock,*HSD_RandSeedPtr,
+        s.motion_id,s.anim_frame,s.allow_interrupt,s.ground_or_air,s.facing,s.jumps_used,s.percent,s.jumpsquat,s.on_platform,s.input_disabled,s.wall,s.wall_jumps_used,s.can_wall_jump,
+        s.items,s.own,s.x,s.y,s.vx,s.vy,s.hash);
+}
+
+/* The same state as one little-endian struct (route_server.c 'T'), for a
+ * client that unpacks it in one call instead of parsing JSON. Its floats are
+ * the JSON reply's values: each is printed with %.9g and read back, so the two
+ * replies compare equal field for field (the exact float32 would differ from
+ * the JSON value in its last bits once widened to a double). */
+static double route_json_float(float value) {
+    char text[32];
+    snprintf(text, sizeof text, "%.9g", value);
+    return strtod(text, 0);
+}
+typedef struct __attribute__((packed)) {
+    unsigned int tick; unsigned char terminal; unsigned int outcome; int remaining; unsigned int broken;
+    unsigned long long break_order; unsigned int match_frames, timer_seconds, timer_subframes; int stock;
+    unsigned int rng_seed; int motion_id; double anim_frame; int allow_interrupt, ground_or_air; double facing;
+    unsigned int jumps_used; double percent, jumpsquat; int on_platform, input_disabled, wall;
+    unsigned int wall_jumps_used; int can_wall_jump; unsigned int items, own_items;
+    double x, y, vx, vy; unsigned long long hash;
+} NativeRouteStateRecord;
+_Static_assert(sizeof(NativeRouteStateRecord) == 161, "route.STATE_RECORD is this record behind one status byte");
+int native_route_state_binary(unsigned char* out,size_t size,unsigned tick,bool terminal) {
+    if (size < sizeof(NativeRouteStateRecord)) return -1;
+    VsSceneController* controller = gmVs_GetSceneController();
+    NativeRouteSummary s;
+    route_summary(&s);
+    NativeRouteStateRecord r = {
+        .tick = tick, .terminal = terminal, .outcome = s.outcome, .remaining = s.remaining,
+        .broken = native_broken_targets, .break_order = native_break_order,
+        .match_frames = controller->state.frame_count, .timer_seconds = controller->state.timer_seconds,
+        .timer_subframes = controller->state.unk_2C, .stock = s.stock, .rng_seed = *HSD_RandSeedPtr,
+        .motion_id = s.motion_id, .anim_frame = route_json_float(s.anim_frame),
+        .allow_interrupt = s.allow_interrupt, .ground_or_air = s.ground_or_air,
+        .facing = route_json_float(s.facing), .jumps_used = s.jumps_used,
+        .percent = route_json_float(s.percent), .jumpsquat = route_json_float(s.jumpsquat),
+        .on_platform = s.on_platform, .input_disabled = s.input_disabled, .wall = s.wall,
+        .wall_jumps_used = s.wall_jumps_used, .can_wall_jump = s.can_wall_jump,
+        .items = s.items, .own_items = s.own,
+        .x = route_json_float(s.x), .y = route_json_float(s.y),
+        .vx = route_json_float(s.vx), .vy = route_json_float(s.vy), .hash = s.hash };
+    memcpy(out, &r, sizeof r);
+    return (int) sizeof r;
 }
 
 ''')

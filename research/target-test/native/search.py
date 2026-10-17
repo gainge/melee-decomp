@@ -47,6 +47,7 @@ import argparse
 from collections import Counter
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass, field, replace
+import gzip
 import json
 import math
 import os
@@ -58,7 +59,7 @@ import route as R
 from dtm_intake import ROOT, require
 import techniques as T
 import navigation
-from geometry import CELL as GUIDE_CELL, Guide
+from geometry import CELL as GUIDE_CELL, Guide, floor_points, floor_under
 from trim import trim
 
 COMPLETED = 6
@@ -94,6 +95,8 @@ LEVEL_UNIFORM = 0.25
 LOW_MEMORY = 2 << 30
 # Ticks of target positions tracked; later ticks use the last.
 TRACK_TICKS = 1000
+# Floor goals (Search floors=) take guide slots from here up, above the ten targets.
+FLOOR_SLOT = 100
 # Horizontal speed (units per tick) below which a pool's momentum context reads as still.
 VELOCITY_DEAD_BAND = 0.3
 # With the learned guide, a region's pick weight is scaled by its yield (new
@@ -328,6 +331,83 @@ class Archive:
         # learn_round() raises them where expansion made no headway.
         self.correction = {}
         self.epoch = 0   # bumps when corrections change; invalidates Cell.guide memos
+        self.excluded = set()   # guide slots no longer sought (floor goals already landed on)
+        # Floor-graph guidance (graph.py FloorGraph): a grounded state is priced
+        # by the ticks the graph needs from its floor to the floor nearest the
+        # target plus the field from there; an airborne state by the nearest
+        # floor it could land on. The field alone prices a climb it cannot see
+        # as nearly free; the graph knows what the search has actually done.
+        self.graph, self.graph_lines, self.land, self._floor_cost = None, None, {}, {}
+
+    def set_graph(self, graph, lines, attributes):
+        """Price every target from every floor by the field, but only where the
+        target is no higher above the floor than the fighter's measured reach
+        from the ground (`attributes`, sim.py: full hop, every aerial jump, a
+        wall jump): the field prices any climb as cheap, and that optimism is
+        what the graph is for. Floors are the lines at the root; moving floors
+        are priced where they start. The track already carries a guide slot
+        per floor (FLOOR_SLOT + floor), which airborne states are priced by."""
+        self.graph, self.graph_lines, self._floor_cost, self.attributes = graph, lines, {}, attributes
+        self.excluded.update(FLOOR_SLOT + floor for floor in graph.nodes)
+        jumps = max(0, (attributes.jumps_max or 1) - 1)
+        self.climb = (attributes.full_hop or 0.0) + (attributes.double_jump or 0.0) * jumps + (attributes.wall_jump_dy or 0.0)
+        for slot in self.track[0]:
+            if slot >= FLOOR_SLOT:
+                continue
+            self.land[slot] = {}
+            target_y = self.track[0][slot][1]
+            for floor in graph.nodes:
+                points = floor_points(lines[floor])
+                if target_y - min(y for _, y in points) > self.climb:
+                    self.land[slot][floor] = math.inf
+                else:
+                    self.land[slot][floor] = min(self.prior(slot, x, y + 1.0, 0) for x, y in points)
+
+    def air_reach(self, state):
+        """How much higher an airborne fighter can still get: its aerial jumps
+        left and an unspent wall jump, by the measured attributes."""
+        a = self.attributes
+        left = max(0, (a.jumps_max or 1) - state['jumps_used'])
+        reach = (a.double_jump or 0.0) * left
+        if state['can_wall_jump'] and not state['wall_jumps_used']:
+            reach += a.wall_jump_dy or 0.0
+        return reach
+
+    def floor_cost(self, slot, floor):
+        """Distance-equivalent of the cheapest way from a floor to a target:
+        graph ticks at the estimated speed to a floor, then the field."""
+        key = (slot, floor, self.speed)
+        cost = self._floor_cost.get(key)
+        if cost is None:
+            reach = self.graph.ticks[floor]
+            cost = self._floor_cost[key] = min((self.speed * reach[other] + self.land[slot][other]
+                                                for other in reach if other in self.land[slot]), default=math.inf)
+        return cost
+
+    def estimate_state(self, slot, state):
+        """Path length to a target from a state: by the floor graph when one
+        is set, else the field; with any learned correction."""
+        x, y = state['position']
+        if self.graph is None:
+            return self.estimate(slot, x, y, state['tick'])
+        direct = self.prior(slot, x, y, state['tick'])
+        floor = floor_under(self.graph_lines, state)
+        if floor is not None:
+            cost = self.floor_cost(slot, floor)
+        else:
+            # Airborne: the field to each floor it can still rise to, then the
+            # floor's own price.
+            ceiling = y + self.air_reach(state)
+            prices = {f: self.prior(FLOOR_SLOT + f, x, y, state['tick']) + self.floor_cost(slot, f)
+                      for f in self.graph.nodes}
+            within = [prices[f] for f, node in self.graph.nodes.items() if node['y'][0] <= ceiling]
+            # Below every floor (falling out of the course) the price stays
+            # finite so selection weights do; such states die soon anyway.
+            cost = min(within) if within else min(prices.values())
+        # A target within striking distance is near whatever the graph says.
+        if direct <= STRIKE_RADIUS:
+            cost = min(cost, direct)
+        return cost + self.correction.get((slot, self.guide_cell(x, y)), 0.0)
 
     def key(self, state):
         return key_of(state, self.cell_size, self.motion)
@@ -367,8 +447,8 @@ class Archive:
             targets = {self.order[len(broken)]: targets[self.order[len(broken)]]}
         best = (None, 0.0)
         for slot in targets:
-            if not mask >> slot & 1:
-                distance = self.estimate(slot, x, y, cell.tick)
+            if not mask >> slot & 1 and slot not in self.excluded:
+                distance = self.estimate_state(slot, cell.state)
                 if best[0] is None or distance < best[1]:
                     best = (slot, distance)
         return best
@@ -395,11 +475,14 @@ class Archive:
             for cell in cells:
                 if cell.tick > first.tick:
                     rate = (start - self.next_target(cell)[1]) / (cell.tick - first.tick)
-                    if rate > 0:
+                    if rate > 0 and math.isfinite(rate):
                         rates.append(rate)
         if len(rates) >= 20:
             rates.sort()
-            self.speed = min(SPEED_RANGE[1], max(SPEED_RANGE[0], rates[int(len(rates) * 0.9)]))
+            speed = min(SPEED_RANGE[1], max(SPEED_RANGE[0], rates[int(len(rates) * 0.9)]))
+            if speed != self.speed:
+                self.speed = speed
+                self.epoch += 1     # graph-priced estimates depend on the speed
 
     def learn_round(self, expansions, macro_limit):
         """Raise the guide where a round's expansions made no headway, as a
@@ -418,16 +501,15 @@ class Archive:
             if slot is None:
                 continue
             x, y = cell.state['position']
-            here = self.estimate(slot, x, y, cell.tick)
+            here = self.estimate_state(slot, cell.state)
             costs = []
             for state in children:
                 if state['broken_targets'] >> slot & 1:
                     costs.append((state['tick'] - cell.tick) * self.speed)
                 else:
-                    cx, cy = state['position']
-                    costs.append((state['tick'] - cell.tick) * self.speed + self.estimate(slot, cx, cy, state['tick']))
+                    costs.append((state['tick'] - cell.tick) * self.speed + self.estimate_state(slot, state))
             observed = min(costs) if costs else macro_limit * self.speed + here
-            if observed > here:
+            if observed > here and math.isfinite(observed) and math.isfinite(here):
                 key = (slot, self.guide_cell(x, y))
                 self.correction[key] = self.correction.get(key, 0.0) + observed - here
                 raised[key] = cell.tick
@@ -440,7 +522,7 @@ class Archive:
                         nx, ny = x + di * GUIDE_CELL, y + dj * GUIDE_CELL
                         step = GUIDE_CELL * math.hypot(di, dj)
                         short = here - step - self.estimate(slot, nx, ny, tick)
-                        if short > 0:
+                        if short > 0 and math.isfinite(short):
                             key = (slot, (i + di, j + dj))
                             self.correction[key] = self.correction.get(key, 0.0) + short
         if (len(self.correction), sum(self.correction.values())) != before:
@@ -744,23 +826,34 @@ class Launches:
 class Search:
     def __init__(self, session, workers, seed, cell_size=10.0, temperature=30.0,
                  branches=64, macro_limit=48, snapshot_cap=6000, speed=2.0, motion_key=False, order=(),
-                 geometry=True, prefix=(), goal=None, learn=True,
+                 geometry=True, prefix=(), goal=None, floors=(), learn=True,
                  movement_options=True, movement_limit=120,
-                 approach_pool=True, approach_cap=256, launch_pool=True, launch_cap=256):
+                 approach_pool=True, approach_cap=256, launch_pool=True, launch_cap=256, graph=None,
+                 any_order=False):
         """A search from the origin's start state, or from `prefix` ticks of
         inputs on it. With `goal` (a target slot) the search is a navigation
         puzzle: it records the first state that breaks the goal and then only
         looks for earlier ones; the goal is the required opening unless `order`
-        says otherwise. The archive's pads are relative to the prefix. The
-        learned guide, movement options and both pools are on by default and
-        switched off only for ablations."""
+        says otherwise. With `floors` (indices into the root's collision lines)
+        the search is a travel puzzle: it records the first grounded,
+        input-enabled state on each of those floors (`landings`) and the guide
+        prices distance to the floors still unreached rather than to targets.
+        The archive's pads are relative to the prefix. The learned guide,
+        movement options and both pools are on by default and switched off
+        only for ablations. `graph` (a graph.py FloorGraph or its report path)
+        prices targets by the floors the search has already found routes
+        between, and seeds its routes where the prefix lets them replay. With
+        `any_order` a goal is not the required opening: other targets may break
+        first, as they do on the graph's routes."""
         require(workers >= 1, 'search needs at least one worker')
         require(0 < movement_limit <= R.MAX_TICKS, 'invalid movement program budget')
+        require(goal is None or not floors, 'a search has a target goal or floor goals, not both')
         self.session, self.workers = session, workers
         self.rng = random.Random(seed)
         self.moves = Moves(session.origin, self.rng)
-        self.prefix, self.goal = tuple(prefix), goal
-        if goal is not None and not order:
+        self.prefix, self.goal, self.floors = tuple(prefix), goal, frozenset(floors)
+        self.landings = {}                   # floor index: (tick, pads, state), the first landing on each
+        if goal is not None and not order and not any_order:
             order = (goal,)
         self.branch_count, self.macro_limit, self.snapshot_cap = branches, macro_limit, snapshot_cap
         self.movement_options, self.movement_limit = movement_options, movement_limit
@@ -768,7 +861,25 @@ class Search:
         self.root = self.server.keep(self.prefix)
         if goal is not None:
             require(not self.root.state['broken_targets'] >> goal & 1, 'the prefix already broke the goal')
-        self.archive = Archive(cell_size, temperature, target_track(session, TRACK_TICKS), speed, motion_key, order,
+        track = target_track(session, TRACK_TICKS)
+        if graph is not None:
+            # Guide slots for every floor, so airborne states can be priced to
+            # the floors they can land on (Archive.set_graph excludes them as goals).
+            from graph import FloorGraph
+            graph = graph if isinstance(graph, FloorGraph) else FloorGraph.load(graph)
+            lines = self.root.geometry()
+            require(graph.matches(lines), 'the floor graph was built on different floors')
+            points = {f: floor_points(lines[f]) for f in graph.nodes}
+            track = [{**targets, **{FLOOR_SLOT + f: points[f][tick % len(points[f])] for f in graph.nodes}}
+                     for tick, targets in enumerate(track)]
+        if self.floors:
+            # Each floor is a guide target of its own, seeded along its whole
+            # length; the real targets leave the guide so it pulls toward floors.
+            lines = self.root.geometry()
+            require(all(0 <= f < len(lines) and lines[f][4] == 1 for f in self.floors), 'floor goals must index floor lines')
+            points = {f: floor_points(lines[f]) for f in self.floors}
+            track = [{FLOOR_SLOT + f: points[f][tick % len(points[f])] for f in self.floors} for tick in range(len(track))]
+        self.archive = Archive(cell_size, temperature, track, speed, motion_key, order,
                                learn, opening_of(self.root.state))
         self.approaches = Approaches(self.archive, approach_cap) if approach_pool else None
         self.pool = ThreadPoolExecutor(workers)
@@ -788,6 +899,21 @@ class Search:
             with self.root.keep() as walker:
                 self.archive.guide = Guide.build(walker, session.origin.neutral(), self.archive.track, TRACK_TICKS)
         self.launches = Launches(self.archive, self.root.geometry(), launch_cap) if launch_pool else None
+        if graph is not None:
+            # The fighter's reach, measured by sim.py's calibration probes.
+            from types import SimpleNamespace
+            from sim import Attributes
+            attributes = Attributes.load_or_calibrate(SimpleNamespace(root=self.root, origin=session.origin,
+                                                                      session=session, lines=lines))
+            self.archive.set_graph(graph, lines, attributes)
+            # The graph's routes to every floor are the search's own earlier
+            # discoveries: seeded, their states are stepping stones from the
+            # first round, where the prefix lets them replay.
+            self.stats['seeded_launches'] = 0
+            for floor, pads in sorted(graph.launches.items()):
+                if len(pads) > len(self.prefix) and pads[:len(self.prefix)] == self.prefix:
+                    self.seed_route(R.Route(session.origin.id, pads))
+                    self.stats['seeded_launches'] += 1
         # The start state itself is a bin, so a search needs no seed route.
         self.archive.offer((), self.root.state)
         if self.launches:
@@ -955,13 +1081,31 @@ class Search:
         return self.best[1] if self.best else R.MAX_TICKS
 
     def solve(self, pads, state):
-        """True when the state breaks the goal earlier than any seen."""
+        """True when the state breaks the goal earlier than any seen, or is the
+        first landing on one of the goal floors."""
+        if self.floors:
+            if (state['ground_or_air'] or state['input_disabled'] or state['terminal'] or
+                    state['tick'] <= self.root.tick or len(self.landings) == len(self.floors)):
+                return False
+            lines = self.archive.guide.lines_at(state['tick']) if self.archive.guide else self.root.geometry()
+            floor = floor_under(lines, state)
+            if floor not in self.floors or floor in self.landings:
+                return False
+            self.landings[floor] = (state['tick'], pads, state)
+            # The guide stops pulling toward a floor once it is reached.
+            self.archive.excluded.add(FLOOR_SLOT + floor)
+            self.archive.epoch += 1
+            return True
         if self.goal is None or not state['broken_targets'] >> self.goal & 1:
             return False
         if self.solved is None or state['tick'] < self.solved[0]:
             self.solved = (state['tick'], pads, state)
             return True
         return False
+
+    @property
+    def floors_done(self):
+        return bool(self.floors) and len(self.landings) == len(self.floors)
 
     def round(self):
         """One round of expansion; True when the best route or the goal's
@@ -983,7 +1127,7 @@ class Search:
             limit = min(self.macro_limit, bound - cell.tick)
             macros = []
             slot, distance = self.archive.next_target(cell)
-            if not cell.struck and slot is not None and distance <= STRIKE_RADIUS:
+            if not cell.struck and slot is not None and distance <= STRIKE_RADIUS and not self.floors:
                 cell.struck = True
                 self.stats['strikes'] += 1
                 macros = [steps_of(m) for m in
@@ -1063,7 +1207,7 @@ class Search:
         levels = self.archive.levels()
         deepest = max(levels, default=0)
         progress = (deepest, -levels.get(deepest, 0), self.best[0] if self.best else None,
-                    self.solved[0] if self.solved else None)
+                    self.solved[0] if self.solved else None, len(self.landings))
         if progress != self.progress:
             self.progress, self.stalled_rounds = progress, 0
         else:
@@ -1104,6 +1248,7 @@ class Search:
                 'best_centiseconds': state['timer_seconds'] * 100 + 99 * state['timer_subframes'] // 59 if state else None,
                 'goal': self.goal, 'solved_tick': self.solved[0] if self.solved else None,
                 'solved_ticks': self.solved[0] - self.root.tick if self.solved else None,
+                'floors': sorted(self.floors), 'landings': {str(f): t for f, (t, _, _) in self.landings.items()},
                 'cells': len(self.archive.cells), 'masks': len(masks),
                 'levels': self.archive.levels(), 'speed': round(self.archive.speed, 2),
                 'corrections': len(self.archive.correction),
@@ -1151,6 +1296,19 @@ class Search:
                                   velocity=c.state['velocity'], chosen=c.chosen, jumps=c.state['jumps_used'])
                              for c in self.launches.cells()] if self.launches else []
         Path(path).write_text(json.dumps(value) + '\n')
+
+    def dump_starts(self, path):
+        """Grounded, input-enabled, free-movement archive cells with their pads,
+        gzip-compressed: start states for sim.py (World.start_archive)."""
+        cells = [{'x': c.state['position'][0], 'y': c.state['position'][1], 'tick': c.tick, 'mask': c.key[0],
+                  'pads': ''.join(p.hex() for p in c.pads)}
+                 for c in self.archive.cells.values()
+                 if not c.state['input_disabled'] and not c.state['ground_or_air'] and
+                 category(c.state['motion_id']) == 'free' and not c.state['terminal']]
+        value = {'schema': 'btt.archive-starts.v1', 'origin': self.session.origin.id,
+                 'prefix': [p.hex() for p in self.prefix], 'cells': cells}
+        with gzip.open(path, 'wt') as out:
+            out.write(json.dumps(value) + '\n')
 
 
 def add_ablation_arguments(parser):
@@ -1210,6 +1368,8 @@ def main():
     parser.add_argument('--prefix-route', type=Path, help='route whose first --prefix-ticks inputs precede the search')
     parser.add_argument('--prefix-ticks', type=int, default=0)
     parser.add_argument('--goal', type=int, help='target slot to break: a navigation puzzle rather than a full route')
+    parser.add_argument('--graph', type=Path, help='floor graph report (graph.py) to price targets by')
+    parser.add_argument('--any-order', action='store_true', help='a --goal need not break first')
     add_ablation_arguments(parser)
     args = parser.parse_args()
     require(args.max_program_ticks is None or args.max_program_ticks > 0, 'program tick budget must be positive')
@@ -1229,8 +1389,8 @@ def main():
             Search(session, args.workers, args.seed, args.cell_size, args.temperature,
                    args.branches, snapshot_cap=args.snapshot_cap, speed=args.speed,
                    motion_key=args.motion_key, order=order,
-                   geometry=args.geometry, prefix=prefix, goal=args.goal,
-                   **ablation_options(args)) as search:
+                   geometry=args.geometry, prefix=prefix, goal=args.goal, graph=args.graph,
+                   any_order=args.any_order, **ablation_options(args)) as search:
         for route in seeds:
             search.seed_route(route)
         if search.best is not None or search.solved is not None:
@@ -1273,6 +1433,7 @@ def main():
             if args.target_frames and search.best and search.best[0] <= args.target_frames:
                 break
         search.dump(args.output / 'archive.json')
+        search.dump_starts(args.output / 'starts.json.gz')
         report = dict(search.report(), seconds=round(perf_counter() - started, 1), seed=args.seed,
                       workers=args.workers, origin=origin.id, order=list(order), prefix_ticks=len(prefix),
                       ceiling_frames=args.ceiling_frames,

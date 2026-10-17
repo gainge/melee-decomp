@@ -5,7 +5,7 @@ repeated branches are identical; batched branches equal single ones; a native
 stop inside a branch leaves the snapshot intact. Kept snapshots (random access)
 branch exactly as the server does from the same tick, keep further snapshots, hash
 equal states equally whatever path reached them, and survive a native stop in a
-keep. A program's held inputs, replayed as a branch, reach its state, and a step
+keep. The binary step reply decodes to the JSON one. A program's held inputs, replayed as a branch, reach its state, and a step
 waiting for a condition stops on the first tick it holds."""
 import argparse
 from dataclasses import replace
@@ -155,6 +155,16 @@ def check_programs(session, origin):
             assert final.state['terminal'] and final.stop == 'terminal', origin.id
             assert finish.branches([final.pads])[0]['hash'] == final.state['hash']
             assert all(s['tick'] < final.state['tick'] for s in final.checkpoints)
+            # Both step replies refuse a step after the end the same way.
+            with finish.keep() as by_json, finish.keep() as by_record:
+                assert by_record.step(final.pads, binary=True) == by_json.step(final.pads)
+                for snapshot, binary in ((by_json, False), (by_record, True)):
+                    try:
+                        snapshot.step(recorded[:1], binary=binary)
+                    except ValueError as error:
+                        assert str(error) == 'run already ended', (origin.id, binary)
+                    else:
+                        raise AssertionError((origin.id, binary, 'a step after the end did not fail'))
     return {'programs': {name: len(pads) for name, (_, pads) in zip(programs, results)}}
 
 
@@ -172,6 +182,9 @@ def check_kept(session, origin, points):
             assert kept.state == dict(server.state, route_server='state'), (origin.id, tick, 'kept state')
             direct = root.keep(recorded[:tick])
             assert direct.state['hash'] == kept.state['hash'], (origin.id, tick, 'path-dependent hash')
+            # The binary step ('T') decodes to the JSON step's dict, floats included.
+            with root.keep() as by_record:
+                assert by_record.step(recorded[:tick], binary=True) == direct.state, (origin.id, tick, 'binary state')
             direct.close()
             families = [recorded[tick:tick + 60], delayed(tick)[tick:]]
             mine = [v if isinstance(v, dict) else v.stderr.splitlines()[0] for v in kept.branches(families)]

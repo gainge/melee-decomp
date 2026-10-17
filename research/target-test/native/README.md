@@ -302,7 +302,15 @@ records for the whole route.
   server process of its own, reached through a Unix socket, which can `branch`,
   `keep` and `step` any number of times until closed. This is random access: a
   search returns to any state it kept, not only the last pushed one. Each costs
-  about 2 ms and 0.6 MB.
+  about 2 ms and 0.6 MB. `step(pads, binary=True)` asks for the binary state
+  reply ('T': a status byte, then the JSON state's fields as one little-endian
+  struct, `route.STATE_RECORD`), which decodes with one unpack instead of a JSON
+  parse; its floats are the JSON reply's values (the server prints each with
+  `%.9g` and reads it back), so the two replies decode to equal dicts and a
+  state compares the same whichever reply produced it. A step is also split
+  into `send_step` and `receive_step` (the snapshot stays locked between them)
+  so a client can send every snapshot's request before reading any reply:
+  the snapshots are separate processes and run at once without client threads.
 - **[`search.py`](search.py)** is the archive search. Bins key a state by its broken
   targets, coarse position and fighter state and its movement category (free
   movement, a committed action by its motion, damage, special fall, ledge), and
@@ -383,6 +391,62 @@ records for the whole route.
   rounds only look for an earlier one; the goal is the implied opening, judged
   on the breaks after the prefix. Every run ends with `archive.json`, the
   archive dump for `heatmap.py`.
+- **[`sim.py`](sim.py)** is the simulation wrapper the probed navigation graph
+  and a learned local controller share: reset to a kept state, act, observe. A
+  `World` holds one origin's context (server, root snapshot at an optional
+  prefix, target track, geometry guide, calibrated attributes); a `Start` is a
+  parked snapshot every episode forks from (`world.start(pads)`,
+  `start_recorded(tick)`, `record(sim)`, `start_archive(starts.json.gz, rng, n)`
+  from a search's grounded archive cells, which `search.py` writes beside
+  `archive.json`); a `Sim` is one episode over one snapshot process. It steps a
+  tick-level action, one of 90 (nine stick directions times none, jump tap,
+  jump hold, attack, special, shield and four c-stick presses) held for `k`
+  ticks (default 6), with one release tick inserted when the previous pad
+  already held the button, or a movement-option program (`navigation.Maneuver`,
+  any `route.Program`), which runs as the server does and then advances the
+  episode by the pads it held. `SimBatch.step_all` steps many sims in one
+  pipelined round on the calling thread: every request is sent, then each reply
+  is read in order and its sim's bookkeeping and observation done while the
+  later sims still run, with the binary state reply where the server has it
+  (`World.binary`, probed once on a throwaway keep, since an older server stops
+  on the command). Programs still run on a thread per sim. The
+  observation is a fixed-order float vector (`OBSERVATION_NAMES`): the fighter
+  (velocity, facing, air, jumps and wall jumps used and left, wall contact,
+  input flags, animation frame, jump squat, percent, a one-hot of the motion
+  category; the motion id never appears raw), the goal (offset, bearing, the
+  guide distance from a Dijkstra field built with the goal as its only target
+  and cached per goal cell, the descent direction), 16 rays from the body to the
+  nearest solid line and, separately, the nearest pass-through platform within
+  60 units, the fighter's measured attributes and the episode time. Attributes
+  are measured, never tabled: `Attributes.calibrate` probes the engine from the
+  standing state (short and full hop heights, aerial jump gain and count, fall
+  and fast-fall speed, air and run speed, wall-jump displacement where a wall is
+  within reach) and caches the result per origin and executable under
+  `local/search/sim/calibration/`. Every reached state replays from the sim's
+  pads (`Sim.route`, `World.verify` cold-runs it). `bench_sim.py` measures the
+  wrapper's throughput; `probe_graph.py` probes floor-to-floor reachability by a
+  fixed option grid from grounded launch states, the smoke test of the graph.
+- **[`graph.py`](graph.py)** builds a pairing's floor graph with the search
+  itself. Nodes are the course's enabled floor lines; from the floor the
+  fighter stands on after its entry, one search per launch floor runs with
+  `Search(floors=...)`: every other floor is a goal, the guide prices distance
+  to the floors still unreached (each floor seeded along its length as a guide
+  target of its own, the real targets left out), and the first grounded,
+  input-enabled landing on each floor is recorded with its pads. Floors reached
+  become launch floors from their landing states, breadth first. Every edge is
+  cold-run and its landing floor checked on a fresh server; the report
+  (`btt.floor-graph.v1`, under `local/search/graph/`) holds the edges with
+  their pads, the launches, the per-floor search statistics and a
+  shortest-path table from the spawn floor; `graph.py show` prints it. Moving
+  floors are priced at their start-of-run positions and judged at their tick.
+  A search or puzzle run can take a report with `--graph`: targets are then
+  priced through the floors (graph ticks plus the field from the floor
+  nearest the target, the field trusted only within the fighter's calibrated
+  jump reach), and the graph's routes are seeded where the prefix lets them
+  replay; `--any-order` lets a puzzle's goal break after other targets, as it
+  does on those routes. Measured on Fox this guidance does not help (see the
+  [navigation experiments](../navigation-search.md#next-work-and-acceptance)),
+  so it is off by default.
 - **[`puzzles.py`](puzzles.py)** measures movement on its own: a puzzle is an
   origin, a prefix of inputs and one target to break, scored by the ticks from
   the prefix to the break and the wall-clock and branches to find it. `build`
