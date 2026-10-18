@@ -128,6 +128,18 @@ Search also exposed two native boundary errors, now fixed with exact reproducers
   fighter's own articles are now observed like the others, with no target slot;
   the frozen build rejects the exact hit. See
   [article-hit regression](native/test_article_hit.py).
+- Yoshi's up-air landing against a wall (2026-10-17, Yoshi on his own course,
+  `yoshi-yoshi-on-yoshi-whole-smoke-01`, tick 1087): the position differed by
+  a few thousandths because the ECB width differed, not the physics. The
+  original binds a figatree's `type` bit to `JOBJ_CLASSICAL_SCALE` on every
+  joint it animates (`lbAnim_8001E6D8`), and Yoshi's five aerials and their
+  landings are the only type-0 motions among the registered fighters; the
+  native typed every runtime figatree as 1. `LandingAirHi` squashes joint 3
+  (scale 1.013/0.977 at the first fractional frame), and under the original
+  non-classical scale that squash reaches the ECB bones differently, which
+  the wall push turns into the x difference. The native now keeps the tree's
+  own type; no separate reproducer, since the full route pins the exact
+  values and now matches Dolphin through completion (floor 1406).
 
 Preserve original error-bearing trials and their executables; do not silently
 substitute repaired outcomes. Native stops contribute no candidate states and
@@ -449,16 +461,15 @@ Both expected negatives came out negative with no native shortcut, and Fox's
 miss is the one target that is physically out of his reach. The four
 completions were captured (`<pairing>-whole-smoke-01`): Jigglypuff/Yoshi,
 Falco/Falco and Marth/Falco match Dolphin through completion and are
-registered with floors, so Marth's hazard boost is real. **Yoshi/Yoshi
-diverges at tick 1087**, the first tick of his up-air landing
-(`ftCo_MS_LandingAirHi`, animation rate 2.315 per tick): Dolphin's x moves
-−0.812, +0.172, −0.454, +0.061 over the next ticks while the velocity stays
-monotonic, so the landing animation's root translation drives the position,
-and the native differs by −0.005, −0.016, +0.014, −0.0005 per tick. Yoshi's
-qualified recording never occupies `AttackAirHi` or `LandingAirHi`, so this
-is an unvalidated animation path, most likely root-translation sampling at a
-fractional rate; it is an open item for the divergence loop and the Yoshi
-route stays an unmatched prediction. The
+registered with floors, so Marth's hazard boost is real. Yoshi/Yoshi first
+diverged at tick 1087, the first fractional frame of his up-air landing
+(`ftCo_MS_LandingAirHi`, animation rate 2.315 per tick) while a wall pushed
+him: Dolphin's x moved −0.812, +0.172, −0.454, +0.061 over the next ticks
+with a monotonic velocity, because the position is the wall minus the ECB
+half-width, and the native's ECB differed by −0.005, −0.016, +0.014, −0.0005.
+The cause was the figatree type bit that selects classical scale (see
+[native fixes](#capture-qualified-intervals-and-native-fixes)); the route
+now matches Dolphin through completion and is registered at floor 1406. The
 misses that are humanly possible share one shape: a specific chain of maximal
 commitments (Ganondorf's three-move climb, Jigglypuff's jump–Pound–air-dodge
 escape) or a specific attack through geometry (Young Link's enclosed target),
@@ -466,10 +477,11 @@ which random macros and the movement options express only by accident. Those
 cases, not tuning, are the design input for the next mechanism; see
 [known reachability](#next-work-and-acceptance).
 
-Three native boundaries surfaced here and were fixed with exact reproducers,
-listed under [capture-qualified intervals](#capture-qualified-intervals-and-native-fixes):
-deaths holding a pulled bomb or after a self-inflicted bomb hit, and a
-fighter striking its own bomb to detonate it.
+Four native errors surfaced here and were fixed, listed under
+[capture-qualified intervals](#capture-qualified-intervals-and-native-fixes):
+deaths holding a pulled bomb or after a self-inflicted bomb hit, a fighter
+striking its own bomb to detonate it (each with an exact reproducer), and the
+figatree classical-scale type behind Yoshi's landing (pinned by its floor).
 
 ## Next work and acceptance
 

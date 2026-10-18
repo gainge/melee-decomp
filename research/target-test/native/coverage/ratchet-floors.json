@@ -4058,6 +4058,52 @@
           }
         }
       ]
+    },
+    {
+      "id": "yoshi-yoshi-on-yoshi-whole-smoke-01",
+      "case_file": "research/target-test/local/phase5/yoshi-on-yoshi-whole-smoke-01-case/case.json",
+      "setup": {
+        "selection": 17,
+        "fighter": 14,
+        "stage": 61,
+        "costume": 0,
+        "port": 0
+      },
+      "case_sha256": "506b052046de4d01b9ad61c55b4032e3bc90321b1ac8fd12dc560f6fd8660ee0",
+      "reference_sha256": "00d49fa25977f0d82a1b18d7b3ca8286f11e3a2cbd265ee5fc536085d965f09a",
+      "endpoint": {
+        "kind": "terminal",
+        "tick": 1406,
+        "outcome": 6
+      },
+      "floor": 1406,
+      "stop": {
+        "category": "matched_terminal",
+        "tick": null,
+        "symbol": null,
+        "message": null,
+        "action": null
+      },
+      "measured_build": [
+        {
+          "sanitized": false,
+          "tree": {
+            "revision": "3517b00491152e221b9266512bd9649fe9e1c7b1",
+            "dirty": true,
+            "diff_sha256": "7238889466084c2e19891c0ec5a825b1fe4927ab022cc677f2f7888fa1723377",
+            "untracked_sources": []
+          }
+        },
+        {
+          "sanitized": true,
+          "tree": {
+            "revision": "3517b00491152e221b9266512bd9649fe9e1c7b1",
+            "dirty": true,
+            "diff_sha256": "7238889466084c2e19891c0ec5a825b1fe4927ab022cc677f2f7888fa1723377",
+            "untracked_sources": []
+          }
+        }
+      ]
     }
   ]
 }

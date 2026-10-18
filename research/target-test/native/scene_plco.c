@@ -2457,7 +2457,11 @@ s32 HSD_ArchiveParse(HSD_Archive* archive, u8* bytes, size_t size)
     float frames;
     memcpy(&frames, &frames_bits, 4);
     /* The tree type's bit 0 selects JOBJ_CLASSICAL_SCALE for the animated
-     * joints (lbAnim_8001E6D8); Yoshi's aerials and their landings are type 0. */
+     * joints (lbAnim_8001E6D8): a type-0 tree clears it on the joints it
+     * animates, and only a later type-1 tree that animates the same joint
+     * sets it back, so the flag carries between motions. Yoshi's aerials and
+     * their landings are type 0; with a scaled joint (LandingAirHi squashes
+     * joint 3) the flag decides how that scale reaches the ECB bones. */
     if (!node_reloc || !track_reloc ||
         read_be32(tree) > 1 || read_be32(tree + 4) != 0 ||
         !isfinite(frames) || frames <= 0.f || frames > 1000.f ||
@@ -2465,7 +2469,7 @@ s32 HSD_ArchiveParse(HSD_Archive* archive, u8* bytes, size_t size)
         read_be32(tree + 16) >= data_size)
         native_fail("fighter AJ FigaTree header changed");
     FigaTree* typed = (is_Fall||is_landing) ? motion_tree(F->startup_motion_active_msid) : &F->startup_motion_trees[slot];
-    typed->type = 1;
+    typed->type = (int) read_be32(tree);
     typed->flags = 0;
     typed->frames = frames;
     typed->nodes = NULL;
