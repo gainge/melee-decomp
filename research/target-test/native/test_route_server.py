@@ -182,6 +182,10 @@ def check_kept(session, origin, points):
             assert kept.state == dict(server.state, route_server='state'), (origin.id, tick, 'kept state')
             direct = root.keep(recorded[:tick])
             assert direct.state['hash'] == kept.state['hash'], (origin.id, tick, 'path-dependent hash')
+            # The item list agrees with the state's counts, on the server and a snapshot.
+            for items, state in ((server.items(), server.state), (direct.items(), direct.state)):
+                assert len(items) == state['items'], (origin.id, tick, 'item count')
+                assert sum(item[7] for item in items) == state['own_items'], (origin.id, tick, 'own items')
             # The binary step ('T') decodes to the JSON step's dict, floats included.
             with root.keep() as by_record:
                 assert by_record.step(recorded[:tick], binary=True) == direct.state, (origin.id, tick, 'binary state')

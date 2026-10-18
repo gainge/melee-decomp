@@ -77,6 +77,12 @@ def run_round(arms, minutes, args, folder, seeds):
                                   ('--no-launch-pool', args.launch_pool), ('--no-approach-pool', args.approach_pool)):
                 if not enabled:
                     command.append(flag)
+            if args.projectiles:
+                command.append('--projectiles')
+            if args.families:
+                command.append('--families')
+            if args.reach_pricing:
+                command.append('--reach-pricing')
             for seed in [p for p in own if p.is_file()] + seeds:
                 command += ['--seed-route', str(seed)]
             log = (folder / f'{name}.log').open('w')

@@ -1,0 +1,10 @@
+{
+ "schema": "btt.puzzles.v1",
+ "note": "Projectile envelope evaluation (2026-10-18): Young Link's enclosed target 3 (broken only by projectiles or pokes through the box), Link on the same course and target, Samus on Marth's course target 3 (the widen suite's goal, in missile range), and the Fox alcove benchmark puzzle as the regression control. Scratch puzzles from each pairing's calibration spawn; the goal must break first.",
+ "puzzles": [
+  {"name": "young-link-young-link-on-young-link-cal-01-t3", "kind": "scratch", "origin": "young-link-young-link-on-young-link-cal-01", "prefix": [], "goal": 3, "reference_ticks": null},
+  {"name": "link-link-on-young-link-cal-01-t3", "kind": "scratch", "origin": "link-link-on-young-link-cal-01", "prefix": [], "goal": 3, "reference_ticks": null},
+  {"name": "samus-samus-on-marth-cal-01-t3", "kind": "scratch", "origin": "samus-samus-on-marth-cal-01", "prefix": [], "goal": 3, "reference_ticks": null},
+  {"name": "fox-fox-on-fox-cal-01-t6", "kind": "scratch", "origin": "fox-fox-on-fox-cal-01", "prefix": [], "goal": 6, "reference_ticks": null}
+ ]
+}

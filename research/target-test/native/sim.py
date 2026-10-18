@@ -48,7 +48,7 @@ DEFAULT_K = 6        # ticks one tick-level action is held
 SETTLE = 110         # neutral ticks until every fighter stands after its entry (test_techniques)
 FLOOR_TOLERANCE = 2.0
 CALIBRATION = ROOT / 'research/target-test/local/search/sim/calibration'
-CALIBRATION_SCHEMA = 'btt.sim-calibration.v1'
+CALIBRATION_SCHEMA = 'btt.sim-calibration.v2'   # v2 adds the specials' measured displacement
 # Normalisation constants: fixed, so fighter differences enter only through the measured attributes.
 SPEED_SCALE, HEIGHT_SCALE, DISTANCE_SCALE, PATH_SCALE = 5.0, 100.0, 100.0, 400.0
 
@@ -233,6 +233,11 @@ class Attributes:
     wall_jump_dx: float | None = None
     wall_jump_dy: float | None = None
     full_hop_reach: float | None = None
+    # Each special pressed at the top of a full hop (neutral, up, forward,
+    # back, down): the height it then gains above the press and how far it
+    # carries sideways; special_rise is the best gain, for reach pricing.
+    specials: dict | None = None
+    special_rise: float | None = None
 
     SCALES = {'short_hop': HEIGHT_SCALE, 'full_hop': HEIGHT_SCALE, 'double_jump': HEIGHT_SCALE, 'jumps_max': 5.0,
               'run_speed': SPEED_SCALE, 'air_speed': SPEED_SCALE, 'fall_speed': SPEED_SCALE,
@@ -251,8 +256,9 @@ class Attributes:
         path = cls.path(world)
         if path.is_file():
             value = json.loads(path.read_text())
-            require(value.get('schema') == CALIBRATION_SCHEMA, 'unknown calibration schema')
-            return cls(**value['attributes'])
+            if value.get('schema') == CALIBRATION_SCHEMA:
+                return cls(**value['attributes'])
+            # An older schema: measure again rather than serve a partial record.
         attributes = cls.calibrate(world)
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text(json.dumps({'schema': CALIBRATION_SCHEMA, 'origin': world.origin.id,
@@ -357,6 +363,43 @@ class Probes:
         out.run_speed = self.run_speed()
         if self.state['can_wall_jump'] and out.full_hop_reach is not None:
             out.wall_jump_dx, out.wall_jump_dy = self.wall_jump(out)
+        out.specials = self.specials()
+        rises = [v['rise'] for v in out.specials.values()]
+        out.special_rise = round(max(rises), 3) if rises else None
+        return out
+
+    def specials(self):
+        """Each special pressed once at the top of a full hop: the height
+        gained above the press and the sideways carry until landing or 200
+        ticks. Nothing per fighter: a special that does not move the fighter
+        measures zero."""
+        out = {}
+        forward = T.STICKS['right' if self.facing > 0 else 'left']
+        back = T.STICKS['left' if self.facing > 0 else 'right']
+        for name, stick in (('neutral', (0, 0)), ('up', T.STICKS['up']), ('forward', forward),
+                            ('back', back), ('down', T.STICKS['down'])):
+            pressed = []
+            def plan(states):
+                n = len(states)
+                if n <= self.squat:
+                    return self.pad(('X',))
+                last = states[-1]
+                if not pressed:
+                    if last['ground_or_air'] and last['velocity'][1] < 0:
+                        pressed.append(n)
+                        return self.pad(('B',), stick)
+                    return self.neutral
+                if n - pressed[0] > 200 or (not last['ground_or_air'] and n - pressed[0] > 2):
+                    return None
+                return self.neutral
+            states = self.walk(plan)
+            if not pressed or pressed[0] >= len(states):
+                continue
+            x0, y0 = states[pressed[0] - 1]['position']
+            after = states[pressed[0]:]
+            out[name] = {'rise': round(max((s['position'][1] - y0 for s in after), default=0.0), 3),
+                         'dx': round(max((abs(s['position'][0] - x0) for s in after), default=0.0), 3),
+                         'ticks': len(after)}
         return out
 
     def double_jumps(self, y0):

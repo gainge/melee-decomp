@@ -100,7 +100,9 @@ def run_puzzle(session, puzzle, args, folder):
     shortcut_options = S.options(args)
     with Search(session, args.workers, args.seed, cell_size=args.cell_size, temperature=args.temperature,
                 branches=args.branches, snapshot_cap=args.snapshot_cap, prefix=prefix, goal=puzzle['goal'],
-                graph=args.graph, any_order=args.any_order, **ablation_options(args)) as search:
+                graph=args.graph, any_order=args.any_order,
+                branch_log=str(folder / f"{puzzle['name']}.branches.jsonl.gz") if args.log_branches else None,
+                **ablation_options(args)) as search:
         while perf_counter() - started < 60 * args.minutes:
             if args.max_program_ticks is not None and search.stats['program_ticks'] >= args.max_program_ticks:
                 break
@@ -156,6 +158,7 @@ def run_puzzle(session, puzzle, args, folder):
             'native_stops': report['native_stops'], 'corrections': report['corrections'],
             'native_stop_examples': native_stops,
             'movement_branches': report['movement_branches'],
+            'strikes': report.get('strikes'), 'fires': report.get('fires'),
             'program_ticks': report['program_ticks'],
             **{k: report[k] for k in ('approach_cells', 'approach_offers', 'approach_picks', 'approach_peak')},
             **{k: report[k] for k in ('launch_cells', 'launch_picks', 'launch_offers', 'launch_peak', 'launch_surfaces')},

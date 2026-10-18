@@ -197,6 +197,26 @@ int native_route_geometry(char* out,size_t size,unsigned tick) {
     if (used < size) used += (size_t) snprintf(out+used,size-used,"]}\n");
     return (int) used;
 }
+/* Every live item where it is now (targets, articles, pulled items): kind,
+ * serial, position, velocity, facing, whether the primary fighter owns it,
+ * ground or air, item state and how many of its hitboxes are enabled (an
+ * article with none, such as a dash's trail, cannot break anything).
+ * Read-only; for projectile reach probes. */
+int native_route_items(char* out,size_t size,unsigned tick) {
+    HSD_GObj* fighter = Player_GetEntity(0);
+    size_t used = (size_t) snprintf(out,size,"{\"route_server\":\"items\",\"tick\":%u,\"items\":[",tick);
+    int i = 0;
+    for (HSD_GObj* g = HSD_GObjPLinkHead[HSD_GOBJ_PLINK_ITEM]; g && used < size; g = g->next, ++i) {
+        Item* ip = GET_ITEM(g);
+        int hits = 0;
+        for (int h = 0; h < 4; ++h) hits += ip->x5D4_hitboxes[h].hit.state != HitCapsule_Disabled;
+        used += (size_t) snprintf(out+used,size-used,"%s[%d,%d,%.9g,%.9g,%.9g,%.9g,%.9g,%d,%d,%d,%d]",i?",":"",
+            (int) ip->kind,(int) ip->x1C,ip->pos.x,ip->pos.y,ip->x40_vel.x,ip->x40_vel.y,ip->facing_dir,
+            ip->owner == fighter,ip->ground_or_air != GA_Ground,(int) ip->msid,hits);
+    }
+    if (used < size) used += (size_t) snprintf(out+used,size-used,"]}\n");
+    return (int) used;
+}
 /* Conditions a route program's step waits for (route_server.c 'M'). Each reads
  * state the game keeps and writes nothing, so evaluating one cannot change the
  * run: the floor scan reads line endpoints rather than calling mpCheckFloor,

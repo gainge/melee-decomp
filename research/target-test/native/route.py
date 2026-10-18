@@ -527,6 +527,11 @@ class RouteServer:
         self._send(b'G')
         return [tuple(line) for line in self._reply('geometry')['lines']]
 
+    def items(self):
+        """Every live item as it is now: (kind, serial, x, y, vx, vy, facing, own, airborne, state, hits)."""
+        self._send(b'I')
+        return [tuple(item) for item in self._reply('items')['items']]
+
     def programs(self, programs):
         """Run step sequences or bounded Programs from here and come back.
 
@@ -885,6 +890,14 @@ class Snapshot:
             value = json.loads(self._stream.readline())
         require(value['route_server'] == 'geometry', 'geometry reply expected')
         return [tuple(line) for line in value['lines']]
+
+    def items(self):
+        """As RouteServer.items, at this snapshot's tick."""
+        with self._lock:
+            self._send(b'I')
+            value = json.loads(self._stream.readline())
+        require(value['route_server'] == 'items', 'items reply expected')
+        return [tuple(item) for item in value['items']]
 
     def programs(self, programs):
         """As RouteServer.programs, from this snapshot."""

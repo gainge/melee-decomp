@@ -128,6 +128,7 @@ def native(session, origin):
         assert attributes.double_jump > 0 and attributes.jumps_max >= 1
         assert attributes.run_speed > 0 and attributes.fall_speed > 0
         assert attributes.fast_fall_speed >= attributes.fall_speed
+        assert attributes.specials and attributes.special_rise is not None and attributes.special_rise > 0, attributes.specials
         assert Attributes(**json.loads(Attributes.path(world).read_text())['attributes']) == attributes
         start = world.start((origin.neutral(),) * S.SETTLE)
         assert not start.state['ground_or_air'] and not start.state['input_disabled']

@@ -4104,6 +4104,184 @@
           }
         }
       ]
+    },
+    {
+      "id": "young-link-young-link-on-young-link-whole-proj-01",
+      "case_file": "research/target-test/local/phase5/young-link-on-young-link-whole-proj-01-case/case.json",
+      "setup": {
+        "selection": 21,
+        "fighter": 20,
+        "stage": 42,
+        "costume": 0,
+        "port": 0
+      },
+      "case_sha256": "95750aeb513c952d05dec44193e895e4543b01273913297cec7c7c6dce3c3188",
+      "reference_sha256": "e4c4587b1eea0ba835c825bfe0090dc69e851e00bcf5b5eca82c9bac931d046a",
+      "endpoint": {
+        "kind": "terminal",
+        "tick": 1889,
+        "outcome": 6
+      },
+      "floor": 1889,
+      "stop": {
+        "category": "matched_terminal",
+        "tick": null,
+        "symbol": null,
+        "message": null,
+        "action": null
+      },
+      "measured_build": [
+        {
+          "sanitized": false,
+          "tree": {
+            "revision": "92da92c582f2f97493955250401448fff280d28f",
+            "dirty": true,
+            "diff_sha256": "2c32d3d8efd38b75b41da85d5618ee7b40b9db32fa4605740eb616c6733d6f0e",
+            "untracked_sources": [
+              "research/target-test/native/envelopes.py",
+              "research/target-test/native/families.py",
+              "research/target-test/native/puzzles/projectiles-v1.json",
+              "research/target-test/native/test_envelopes.py",
+              "research/target-test/native/test_families.py"
+            ]
+          }
+        },
+        {
+          "sanitized": true,
+          "tree": {
+            "revision": "92da92c582f2f97493955250401448fff280d28f",
+            "dirty": true,
+            "diff_sha256": "2c32d3d8efd38b75b41da85d5618ee7b40b9db32fa4605740eb616c6733d6f0e",
+            "untracked_sources": [
+              "research/target-test/native/envelopes.py",
+              "research/target-test/native/families.py",
+              "research/target-test/native/puzzles/projectiles-v1.json",
+              "research/target-test/native/test_envelopes.py",
+              "research/target-test/native/test_families.py"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "ganondorf-ganondorf-on-yoshi-whole-reach-01",
+      "case_file": "research/target-test/local/phase5/ganondorf-on-yoshi-whole-reach-01-case/case.json",
+      "setup": {
+        "selection": 25,
+        "fighter": 25,
+        "stage": 61,
+        "costume": 0,
+        "port": 0
+      },
+      "case_sha256": "2879f0f7ae60c191fa90157d996956772a374840c9a2f412d92b6cc5a293f673",
+      "reference_sha256": "61ee82f22eb672fce1f1b9ac0b175b443942e6f470154c29c7a9b52244aa3058",
+      "endpoint": {
+        "kind": "terminal",
+        "tick": 1877,
+        "outcome": 6
+      },
+      "floor": 1877,
+      "stop": {
+        "category": "matched_terminal",
+        "tick": null,
+        "symbol": null,
+        "message": null,
+        "action": null
+      },
+      "measured_build": [
+        {
+          "sanitized": false,
+          "tree": {
+            "revision": "92da92c582f2f97493955250401448fff280d28f",
+            "dirty": true,
+            "diff_sha256": "05f7a046a267face61879fb53e48cd0b6544c5a1aa06dc49de5cc3b5a2214ce2",
+            "untracked_sources": [
+              "research/target-test/native/envelopes.py",
+              "research/target-test/native/families.py",
+              "research/target-test/native/puzzles/projectiles-v1.json",
+              "research/target-test/native/reorder.py",
+              "research/target-test/native/test_envelopes.py",
+              "research/target-test/native/test_families.py"
+            ]
+          }
+        },
+        {
+          "sanitized": true,
+          "tree": {
+            "revision": "92da92c582f2f97493955250401448fff280d28f",
+            "dirty": true,
+            "diff_sha256": "05f7a046a267face61879fb53e48cd0b6544c5a1aa06dc49de5cc3b5a2214ce2",
+            "untracked_sources": [
+              "research/target-test/native/envelopes.py",
+              "research/target-test/native/families.py",
+              "research/target-test/native/puzzles/projectiles-v1.json",
+              "research/target-test/native/reorder.py",
+              "research/target-test/native/test_envelopes.py",
+              "research/target-test/native/test_families.py"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "ganondorf-ganondorf-on-falco-whole-reach-01",
+      "case_file": "research/target-test/local/phase5/ganondorf-on-falco-whole-reach-01-case/case.json",
+      "setup": {
+        "selection": 25,
+        "fighter": 25,
+        "stage": 45,
+        "costume": 0,
+        "port": 0
+      },
+      "case_sha256": "dc86ebc74454d3000eee127961655129e3d2d6c7d10644c2b57d823715c7c3ac",
+      "reference_sha256": "b728a70e89dbfb6a455dcb91cee8f8838f0c0165d3d0e457d9a7c67e15eb8dfc",
+      "endpoint": {
+        "kind": "terminal",
+        "tick": 1576,
+        "outcome": 6
+      },
+      "floor": 1576,
+      "stop": {
+        "category": "matched_terminal",
+        "tick": null,
+        "symbol": null,
+        "message": null,
+        "action": null
+      },
+      "measured_build": [
+        {
+          "sanitized": false,
+          "tree": {
+            "revision": "92da92c582f2f97493955250401448fff280d28f",
+            "dirty": true,
+            "diff_sha256": "5663709d09e5f24c54d2e826d72811ac061bccd20d143c3acf9f5420f1ad36a1",
+            "untracked_sources": [
+              "research/target-test/native/envelopes.py",
+              "research/target-test/native/families.py",
+              "research/target-test/native/puzzles/projectiles-v1.json",
+              "research/target-test/native/reorder.py",
+              "research/target-test/native/test_envelopes.py",
+              "research/target-test/native/test_families.py"
+            ]
+          }
+        },
+        {
+          "sanitized": true,
+          "tree": {
+            "revision": "92da92c582f2f97493955250401448fff280d28f",
+            "dirty": true,
+            "diff_sha256": "5663709d09e5f24c54d2e826d72811ac061bccd20d143c3acf9f5420f1ad36a1",
+            "untracked_sources": [
+              "research/target-test/native/envelopes.py",
+              "research/target-test/native/families.py",
+              "research/target-test/native/puzzles/projectiles-v1.json",
+              "research/target-test/native/reorder.py",
+              "research/target-test/native/test_envelopes.py",
+              "research/target-test/native/test_families.py"
+            ]
+          }
+        }
+      ]
     }
   ]
 }

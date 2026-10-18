@@ -370,6 +370,9 @@ records for the whole route.
   Search and puzzle runs accept `--max-program-ticks` to cap simulated branch work at
   round boundaries, alongside the wall-time cap. A final round may exceed the
   tick budget; reports retain actual work. This excludes setup/guide/replay work.
+  `--log-branches` writes every ordinary proposal and its arrivals, with the
+  realized advantage, to `branches.jsonl.gz` in the output (puzzles: one per
+  puzzle): the dataset for mined macros and learned proposers.
   Search's `--first-solution` stops discovery at the first successful round and
   suppresses the inline trimmer. With no `--goal`, success means all ten targets;
   with a goal, it means that target under the requested opening order. Its `first`
@@ -391,6 +394,58 @@ records for the whole route.
   rounds only look for an earlier one; the goal is the implied opening, judged
   on the breaks after the prefix. Every run ends with `archive.json`, the
   archive dump for `heatmap.py`.
+- **[`envelopes.py`](envelopes.py)** measures a fighter's projectile reach. A
+  calibration probe fires every special over a fixed vocabulary (each stick
+  direction, standing and at the top of a full hop, tapped, held and tapped
+  twice for charge moves) from the origin's standing state facing each way and
+  records, through the server's item report (`route_server.c` 'I': kind,
+  serial, position, velocity, facing, owner, air, state, enabled hitboxes),
+  where the items it spawned go while they can hit, as (ticks since the press,
+  offset ahead, offset up) from where the fighter began the variant; cached per
+  origin and executable beside the attribute calibration. Nothing is authored
+  per fighter: a fighter without projectiles has an empty envelope. Geometry is
+  not modelled, since projectiles die on walls, bounce or ignore geometry for
+  part of their path; the probe fires on the course itself, so a wall near the
+  spawn truncates what it sees (Fox's lasers reach 104 units from the open
+  side of his pit and die on the other wall). The search therefore grows the
+  envelope as it goes: each surface the launch pool admits a grounded state on
+  is probed once from that state (one surface a round, counted as
+  `envelope_probes` and `envelope_ticks`), new trajectories reseed the guide
+  and every cell may try projectile strikes again; the grown envelope is in
+  `archive.json`. The search's `--projectiles` uses the envelope two ways: each target's guide field is also
+  seeded from every position the target lies at an envelope offset from, at the
+  flight's ticks times the guide speed, so a firing position is priced like an
+  approach; and a cell whose offset to an unbroken target the envelope covers
+  (within 10 units, beyond the ordinary strike radius) tries the covering
+  specials once as strikes, each held until the projectile is due. The
+  server's actual break decides and the learned guide prices misses up, as it
+  does walls. Off by default until measured on the benchmark
+  ([`puzzles/projectiles-v1.json`](puzzles/projectiles-v1.json)).
+- **Reach pricing** (`--reach-pricing`): the guide prices a state by the best
+  of its own position and the positions its unspent resources can still lift
+  it to, each lift costed as a climb: a full hop when grounded, each aerial
+  jump left, an unspent wall jump and the best special while the fighter is
+  in free movement, all from `sim.py`'s measured attributes, which now include
+  each special pressed at the top of a full hop (the height it gains and the
+  sideways carry; calibration schema v2). The field alone prices a ledge above
+  a wall as unreachable, so a state poised below it with jumps and a special
+  left looked no better than one on the floor. The apex-triggered move's menu
+  also offers a special (neutral, up, forward or down) beside the double jump,
+  air dodge, fast fall and aerial. Off by default until measured.
+- **[`families.py`](families.py)** resamples the search's ordinary macros by
+  what they achieve. With `--families` each macro is drawn by family (its
+  opening: plain, a technique class the state allows or a server-timed move;
+  its press; its stick direction class relative to facing), and every proposal
+  is credited with the headway its best arrival made against the guide beyond
+  what the guide expected, in macros at the guide's travel speed (the
+  quantity the learned guide compares). Families are then drawn by a clipped
+  exponential of their decayed mean advantage per (airborne, wall contact)
+  state class, floored so none is excluded: advantage-weighted regression's
+  rule, applied online within one run to the search's own branches. Weights
+  start neutral and nothing is authored per fighter or course; the report's
+  `families` summary lists the best and worst arms and `archive.json` holds
+  the table. Off by default until measured on the benchmark
+  (`local/search/families/`).
 - **[`sim.py`](sim.py)** is the simulation wrapper the probed navigation graph
   and a learned local controller share: reset to a kept state, act, observe. A
   `World` holds one origin's context (server, root snapshot at an optional
@@ -529,6 +584,14 @@ records for the whole route.
   means the final interval; `discovery_ticks` retains the raw best interval.
   Search retains its discovery outputs and writes `best-refined.json` or
   `solved-refined.json`; portfolio ranks and resumes from the refined completion.
+- **[`reorder.py`](reorder.py)** varies a completed route's target order as
+  segment puzzles: the route is cut at each break and, from that state, a
+  search must break one of the next `--lookahead` later targets of the route
+  first, seeded with the original route so the remainder can splice back once
+  the pulled-forward target is broken. A candidate completing sooner replaces
+  the route; passes repeat until none does. Every candidate is an ordinary
+  `search.py` run under the given budget (`<output>/pass-<n>/<break>-t<slot>/`),
+  the report lists them all, and the result is a prediction until captured.
 - **[`route_capture.py`](route_capture.py)** validates a route against Dolphin
   without a human step. `submit` predicts the route natively, writes its movie,
   stores and prepares it (a completion requests its time, a failure the failure

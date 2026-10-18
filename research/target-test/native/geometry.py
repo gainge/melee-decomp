@@ -34,8 +34,13 @@ EPSILON = 1e-8
 class Field:
     """Distances to each target for one arrangement of the collision lines."""
 
-    def __init__(self, lines, targets):
+    def __init__(self, lines, targets, reach=()):
+        """`reach`: (dx, dy, cost) offsets a projectile covers (envelopes.py),
+        in forward coordinates and mirrored here: a target's field is also
+        seeded, at that cost, from every point the target lies at such an
+        offset from, so a firing position is priced like an approach."""
         self.lines = lines  # advisory surface association, including pass-through floors
+        self.reach = tuple(reach)
         solid = [line for line in lines if line[6] and not line[5]]
         self.solid, self.targets = solid, targets
         xs = [v for line in lines for v in (line[0], line[2])] + [x for track in targets.values() for x, _ in track]
@@ -77,6 +82,16 @@ class Field:
                         if d <= REACH and distance[j * width + i] > 0:
                             distance[j * width + i] = 0.0
                             queue.append((0.0, j * width + i))
+        if self.reach:
+            points = {(math.floor(tx / CELL), math.floor(ty / CELL)): (tx, ty) for tx, ty in track}
+            for tx, ty in points.values():
+                for dx, dy, cost in self.reach:
+                    for sign in (1, -1):
+                        # A firing position on a floor lifts to the body's cell, as queries do.
+                        cell = self.open_cell(tx - sign * dx, ty - dy)
+                        if cell is not None and cost < distance[cell]:
+                            distance[cell] = cost
+                            queue.append((cost, cell))
         heapq.heapify(queue)
         moves = [(di, dj) for di in (-1, 0, 1) for dj in (-1, 0, 1) if di or dj]
         while queue:
@@ -101,18 +116,25 @@ class Field:
                     heapq.heappush(queue, (d + step, neighbour))
         return distance
 
-    def distance(self, slot, x, y):
-        """Guidance distance, or None where the grid has no path to offer.
-        A standing fighter's position lies on its floor line, whose cell is
-        blocked; its body is above, so the cells just above stand in for it."""
+    def open_cell(self, x, y):
+        """The cell at a point, or the first open cell within three above it:
+        a standing fighter's position lies on its floor line, whose cell is
+        blocked; its body is above. None inside thicker geometry."""
         for lift in (0, 1, 2, 3):
             cell = self.cell(x, y + lift * CELL)
             if cell is None:
                 return None
             if not self.blocked[cell]:
-                d = self.distances[slot][cell]
-                return None if math.isinf(d) else d
+                return cell
         return None
+
+    def distance(self, slot, x, y):
+        """Guidance distance, or None where the grid has no path to offer."""
+        cell = self.open_cell(x, y)
+        if cell is None:
+            return None
+        d = self.distances[slot][cell]
+        return None if math.isinf(d) else d
 
 
 FLOOR_TOLERANCE = 2.0
@@ -156,7 +178,7 @@ class Guide:
         return self.field_at(tick).lines
 
     @classmethod
-    def build(cls, snapshot, neutral, track, ticks):
+    def build(cls, snapshot, neutral, track, ticks, reach=()):
         """From a snapshot: step it neutrally, sampling the lines, until `ticks`
         or the run ends (a search from a mid-route state may fall to its death
         under neutral input; the geometry seen until then still serves, since
@@ -171,7 +193,7 @@ class Guide:
                 state = snapshot.step((neutral,) * SAMPLE)
             lines = snapshot.geometry()
             if lines != previous:
-                samples.append((tick, Field(lines, targets)))
+                samples.append((tick, Field(lines, targets, reach)))
                 previous = lines
         return cls(samples)
 

@@ -59,7 +59,8 @@ import route as R
 from dtm_intake import ROOT, require
 import techniques as T
 import navigation
-from geometry import CELL as GUIDE_CELL, Guide, floor_points, floor_under
+import families as F
+from geometry import CELL as GUIDE_CELL, Guide, UPWARD as CLIMB, floor_points, floor_under
 from trim import trim
 
 COMPLETED = 6
@@ -118,12 +119,13 @@ class Moves:
             self._pads[key] = self.origin.pad(buttons, stick, cstick, triggers)
         return self._pads[key]
 
-    def move(self, squat):
+    def move(self, squat, press=None, stick=None):
         """One press and a stick hold. A jump is a tap (short hop) or held
-        through the fighter's own jump squat (full hop)."""
+        through the fighter's own jump squat (full hop). A family fixes the
+        press and stick (families.py); otherwise both are random."""
         rng = self.rng
-        stick = rng.choice(DIRECTIONS)
-        press = rng.choice(PRESSES)
+        stick = rng.choice(DIRECTIONS) if stick is None else stick
+        press = rng.choice(PRESSES) if press is None else press
         if press == 'none':
             pads = [self.pad(stick=stick)] * rng.randint(1, 12)
         elif press == 'jump':
@@ -164,30 +166,49 @@ class Moves:
             pads += self.move(squat)
         return tuple(pads[:limit]) or (self.pad(),)
 
-    def triggered(self, state):
+    def triggered(self, state, kind=None):
         """A move whose timing the server decides from the fighter's state
         (route_server.c 'M'), with the conditions' parameters drawn here:
           waveland     drift until near the floor, air dodge at a landing angle
           apex         jump, drift until falling, then a double jump, air dodge,
-                       fast fall or aerial
+                       fast fall, aerial or special
+          apex chain   jump, and at each apex the next resource: a double jump,
+                       then a special, then an upward air dodge
           wall jump    drift left or right until touching a wall, flick away
           land         drift until airborne then grounded, then a grounded technique
         Any of them may first wait until the fighter can act."""
         rng, S = self.rng, R.Step
-        drift = self.pad(stick=rng.choice(DIRECTIONS))
+        direction = rng.choice(DIRECTIONS)
+        drift = self.pad(stick=direction)
         squat = round(state['jumpsquat'])
-        kind = rng.choice(('waveland', 'apex', 'wall-jump', 'land'))
+        kind = rng.choice(('waveland', 'apex', 'apex-chain', 'wall-jump', 'land')) if kind is None else kind
         if kind == 'waveland':
             angle = rng.choice(T.LANDING)
             steps = [S(drift, 0, 90, 'near-floor', rng.choice((2.0, 4.0, 8.0, 12.0))),
                      S(self.pad(('L',), T.STICKS[angle], triggers=(140, 0)), 1, 1)]
         elif kind == 'apex':
+            side = T.STICKS['right' if state['facing'] > 0 else 'left']
             then = rng.choice([[self.pad(('X',), T.STICKS[rng.choice(T.DRIFT)])],
                                [self.pad(('L',), rng.choice(DIRECTIONS), triggers=(140, 0))],
                                [self.pad(), self.pad(stick=T.STICKS['down'])],
-                               [self.pad(cstick=rng.choice(CSTICK))]])
+                               [self.pad(cstick=rng.choice(CSTICK))],
+                               [self.pad(('B',), rng.choice(((0, 0), T.STICKS['up'], side, T.STICKS['down'])))]])
             steps = [S(self.pad(('X',)), 1, rng.choice((1, squat + 1))), S(drift, 1, 90, 'falling')]
             steps += [S(pad, 1, 1) for pad in then]
+        elif kind == 'apex-chain':
+            # Every resource at its own apex, each to full extent: the shape of
+            # a maximal climb, with no fighter named (which special rises is
+            # the engine's business, so its direction is drawn). Each stage
+            # drifts its own way, since a climb may have to lean away from a
+            # ceiling and then back over an edge.
+            side = T.STICKS['right' if state['facing'] > 0 else 'left']
+            special = self.pad(('B',), rng.choice((T.STICKS['up'], (0, 0), side)))
+            drifts = [rng.choice(T.DRIFT) for _ in range(3)]
+            lean = [T.STICKS[d] for d in drifts]
+            steps = [S(self.pad(('X',), lean[0]), squat + 1, squat + 1), S(self.pad(stick=lean[0]), 1, 90, 'falling'),
+                     S(self.pad(('X',), lean[1]), 1, 1), S(self.pad(stick=lean[1]), 1, 90, 'falling'),
+                     S(special, 1, 1), S(self.pad(stick=lean[2]), 1, 90, 'falling'),
+                     S(self.pad(('L',), T.STICKS[rng.choice(('up', 'up-left', 'up-right'))], triggers=(140, 0)), 1, 1)]
         elif kind == 'wall-jump':
             side = rng.choice((1, -1))
             away = (-side * 80, 0) if rng.random() < 0.5 else (-side * 75, 27)
@@ -209,6 +230,35 @@ class Moves:
         steps += steps_of(self.macro(limit, state)[:self.rng.choice((0, 8, 16, 32))] if steps else
                           self.macro(limit, state))
         return fit(steps, limit)
+
+
+    def candidates(self, state):
+        """Every family (families.py) the state allows."""
+        names = [name for name, _ in self.techniques.for_state(state)]
+        return [(opening, press, direction) for opening in F.openings_for(state, names)
+                for press in PRESSES for direction in F.DIRECTION_CLASSES]
+
+    def program_for(self, limit, state, family):
+        """A macro of the family: its opening, then a first move with its press
+        and a stick of its direction class, then up to two random moves."""
+        opening, press, direction = family
+        facing = state['facing']
+        squat = round(state['jumpsquat'])
+        sticks = [d for d in DIRECTIONS if F.direction_class(d, facing) == direction] or [(0, 0)]
+        steps = []
+        pads = []
+        if opening.startswith('trig:'):
+            steps += self.triggered(state, opening[5:])
+        elif opening.startswith('tech:'):
+            options = [p for name, p in self.techniques.for_state(state) if F.technique_class(name) == opening[5:]]
+            if options:
+                pads += self.rng.choice(options)
+        pads += self.move(squat, press, self.rng.choice(sticks))
+        for _ in range(self.rng.randint(0, 2)):
+            pads += self.move(squat)
+        if steps:
+            pads = pads[:self.rng.choice((8, 16, 32))]
+        return fit(steps + steps_of(tuple(pads[:limit]) or (self.pad(),)), limit)
 
 
 def steps_of(pads):
@@ -239,6 +289,7 @@ class Cell:
     chosen: int = 0
     found: int = field(default=0)
     struck: bool = False         # strike macros already tried from here
+    fired: bool = False          # projectile strikes (envelopes.py) already tried from here
     approach_distance: float = math.inf  # refreshed when selecting from the separate pool
     guide: tuple | None = None   # (correction epoch, slot, distance) memo of Archive.next_target
 
@@ -338,6 +389,36 @@ class Archive:
         # floor it could land on. The field alone prices a climb it cannot see
         # as nearly free; the graph knows what the search has actually done.
         self.graph, self.graph_lines, self.land, self._floor_cost = None, None, {}, {}
+        # Reach pricing (set_reach): a state is priced by the best of its own
+        # position and the positions its unspent jumps, wall jump and special
+        # can still lift it to, each lift costed as a climb, so the field's
+        # missing paths (a ledge above a wall) stop pricing as unreachable.
+        self.attributes, self.reach_pricing = None, False
+
+    def set_reach(self, attributes):
+        self.attributes, self.reach_pricing = attributes, True
+
+    def lifts(self, state):
+        """Cumulative heights the fighter can still gain from this state by its
+        measured attributes: each remaining aerial jump (a full hop first when
+        grounded), then an unspent wall jump, then the best special while it
+        is still available (free movement, not special fall)."""
+        a = self.attributes
+        heights, total = [], 0.0
+        if not state['ground_or_air']:
+            total += a.full_hop or 0.0
+            heights.append(total)
+        left = max(0, (a.jumps_max or 1) - state['jumps_used'])
+        for _ in range(min(left, 5)):
+            total += a.double_jump or 0.0
+            heights.append(total)
+        if state['can_wall_jump'] and not state['wall_jumps_used'] and a.wall_jump_dy:
+            total += a.wall_jump_dy
+            heights.append(total)
+        if a.special_rise and state['motion_id'] in FREE:
+            total += a.special_rise
+            heights.append(total)
+        return [h for h in heights if h > 0]
 
     def set_graph(self, graph, lines, attributes):
         """Price every target from every floor by the field, but only where the
@@ -389,7 +470,12 @@ class Archive:
         is set, else the field; with any learned correction."""
         x, y = state['position']
         if self.graph is None:
-            return self.estimate(slot, x, y, state['tick'])
+            if not self.reach_pricing:
+                return self.estimate(slot, x, y, state['tick'])
+            best = self.prior(slot, x, y, state['tick'])
+            for lift in self.lifts(state):
+                best = min(best, self.prior(slot, x, y + lift, state['tick']) + lift * CLIMB)
+            return best + self.correction.get((slot, self.guide_cell(x, y)), 0.0)
         direct = self.prior(slot, x, y, state['tick'])
         floor = floor_under(self.graph_lines, state)
         if floor is not None:
@@ -829,7 +915,7 @@ class Search:
                  geometry=True, prefix=(), goal=None, floors=(), learn=True,
                  movement_options=True, movement_limit=120,
                  approach_pool=True, approach_cap=256, launch_pool=True, launch_cap=256, graph=None,
-                 any_order=False):
+                 any_order=False, projectiles=False, families=False, reach_pricing=False, branch_log=None):
         """A search from the origin's start state, or from `prefix` ticks of
         inputs on it. With `goal` (a target slot) the search is a navigation
         puzzle: it records the first state that breaks the goal and then only
@@ -844,7 +930,12 @@ class Search:
         prices targets by the floors the search has already found routes
         between, and seeds its routes where the prefix lets them replay. With
         `any_order` a goal is not the required opening: other targets may break
-        first, as they do on the graph's routes."""
+        first, as they do on the graph's routes. With `projectiles` the
+        fighter's measured projectile envelope (envelopes.py) seeds the guide
+        from every firing position and a cell whose offset to a target an
+        envelope covers tries the covering special as a strike. With
+        `families` ordinary macros are drawn by family (families.py), each
+        family resampled by the advantage its proposals realized in this run."""
         require(workers >= 1, 'search needs at least one worker')
         require(0 < movement_limit <= R.MAX_TICKS, 'invalid movement program budget')
         require(goal is None or not floors, 'a search has a target goal or floor goals, not both')
@@ -890,15 +981,24 @@ class Search:
         self.path_pads = ()                  # that route's inputs (the best may be newer until reseeded)
         self.stats = {'rounds': 0, 'branches': 0, 'native_stops': 0, 'failures': 0, 'improvements': 0,
                       'splices': 0, 'memory_evictions': 0, 'stalled_rounds': 0,
-                      'strikes': 0, 'movement_branches': 0, 'program_ticks': 0}
+                      'strikes': 0, 'fires': 0, 'envelope_probes': 0, 'envelope_ticks': 0,
+                      'movement_branches': 0, 'program_ticks': 0}
         self.program_stops = Counter()
         self.program_steps = Counter()
         self.motion_entries = Counter()
         self.progress, self.stalled_rounds = None, 0
+        # The projectile envelope starts from the cached spawn calibration and
+        # grows during the search: each new launch-pool surface is probed once
+        # (grow_envelope), since walls near the spawn truncate what one probe sees.
+        self.envelope, self.probed_surfaces, self.speed, self.geometry = None, set(), speed, geometry
+        if projectiles:
+            from envelopes import Envelope
+            self.envelope = Envelope.load_or_calibrate(self.root, session.origin, session)
         if geometry:
-            with self.root.keep() as walker:
-                self.archive.guide = Guide.build(walker, session.origin.neutral(), self.archive.track, TRACK_TICKS)
+            self.build_guide()
         self.launches = Launches(self.archive, self.root.geometry(), launch_cap) if launch_pool else None
+        if self.launches and self.envelope is not None and not self.root.state['ground_or_air']:
+            self.probed_surfaces.add(self.launches.surface(self.root.state))
         if graph is not None:
             # The fighter's reach, measured by sim.py's calibration probes.
             from types import SimpleNamespace
@@ -919,8 +1019,22 @@ class Search:
         if self.launches:
             self.launches.offer((), self.root.state)
         self.stop_examples, self.stop_programs = {}, {}
+        self.bandit = F.Bandit() if families else None
+        # The branch log (`--log-branches`): one gzip JSON line per executed
+        # ordinary proposal, with the cell it left, the family drawn, the
+        # program, its arrivals and the realized advantage, so a run's own
+        # branches are the dataset mined macros and a learned proposer read.
+        self.branch_log = gzip.open(branch_log, 'at') if branch_log else None
+        self.branch_rows = 0
+        if reach_pricing:
+            from types import SimpleNamespace
+            from sim import Attributes
+            self.archive.set_reach(Attributes.load_or_calibrate(SimpleNamespace(
+                root=self.root, origin=session.origin, session=session, lines=self.root.geometry())))
 
     def close(self):
+        if self.branch_log:
+            self.branch_log.close()
         self.pool.shutdown()
         for cell in self.retained_cells():
             if cell.snapshot is not None:
@@ -1036,6 +1150,111 @@ class Search:
         except R.RouteExecutionError as error:
             return [error] * len(macros)
 
+    def advantage(self, cell, slot, here, outcome):
+        """How much nearer a proposal's best arrival came than the guide
+        expected, in macros at the guide's speed (families.py); None without
+        a target or a finite estimate."""
+        if here is None or slot is None:
+            return None
+        speed = self.archive.speed
+        costs = []
+        for state in outcome.arrivals():
+            ticks = (state['tick'] - cell.tick) * speed
+            if state['broken_targets'] >> slot & 1:
+                costs.append(ticks)
+            elif not state['terminal']:
+                costs.append(ticks + self.archive.estimate_state(slot, state))
+        observed = min(costs) if costs else self.macro_limit * speed + here
+        if not (math.isfinite(observed) and math.isfinite(here)):
+            return None
+        return (here - observed) / (self.macro_limit * speed)
+
+    def log_branch(self, cell, slot, here, family, program, outcome):
+        state = cell.state
+        steps = [{'pad': step.pad.hex(), 'min': step.min, 'max': step.max, 'until': step.until, 'param': step.param}
+                 for step in program]
+        row = {'round': self.stats['rounds'], 'tick': cell.tick, 'mask': state['broken_targets'],
+               'position': state['position'], 'velocity': state['velocity'], 'facing': state['facing'],
+               'air': state['ground_or_air'], 'jumps_used': state['jumps_used'], 'wall': state['wall'],
+               'wall_jumps_used': state['wall_jumps_used'], 'motion': state['motion_id'],
+               'category': category(state['motion_id']), 'slot': slot, 'estimate': here,
+               'family': list(family) if family else None, 'program': steps, 'durations': list(outcome.durations),
+               'stop': outcome.stop, 'pads': len(outcome.pads),
+               'arrivals': [{'tick': a['tick'], 'position': a['position'], 'velocity': a['velocity'],
+                             'mask': a['broken_targets'], 'air': a['ground_or_air'], 'motion': a['motion_id'],
+                             'terminal': a['terminal']} for a in outcome.arrivals()],
+               'advantage': self.advantage(cell, slot, here, outcome)}
+        self.branch_log.write(json.dumps(row) + '\n')
+        self.branch_rows += 1
+
+    def credit(self, cell, slot, here, family, outcome):
+        """Credit the family with the proposal's advantage (families.py)."""
+        advantage = self.advantage(cell, slot, here, outcome)
+        if advantage is not None:
+            self.bandit.observe(F.state_class(cell.state), family, advantage)
+
+    def build_guide(self):
+        """The guide's fields, seeded from the envelope's firing positions when
+        there is one: a projectile's flight is priced at the guide's nominal speed."""
+        reach = ()
+        if self.envelope is not None and not self.envelope.empty:
+            reach = [(dx, dy, dt * self.speed) for dx, dy, dt in self.envelope.reach(GUIDE_CELL)]
+        with self.root.keep() as walker:
+            self.archive.guide = Guide.build(walker, self.session.origin.neutral(), self.archive.track, TRACK_TICKS, reach)
+
+    def grow_envelope(self, per_round=1):
+        """Probe the projectile vocabulary from a launch-pool state on each
+        surface not yet probed, at most `per_round` surfaces a round. New
+        trajectories reseed the guide.
+        """
+        if self.envelope is None or not self.launches:
+            return
+        from envelopes import Envelope
+        probed = 0
+        for cell in self.launches.cells():
+            if probed >= per_round:
+                break
+            surface = self.launches.surface(cell.state)
+            if surface in self.probed_surfaces:
+                continue
+            self.probed_surfaces.add(surface)
+            probed += 1
+            try:
+                grown, report = Envelope.calibrate(self.snapshot(cell), self.session.origin)
+            except (R.RouteExecutionError, ValueError):
+                continue
+            self.stats['envelope_probes'] += 1
+            self.stats['envelope_ticks'] += report['ticks']
+            if self.envelope.merge(grown):
+                # New trajectories reseed the guide; cells that already fired
+                # keep their mark, since retrying every cell after each
+                # growth spent hundreds of strikes per run for nothing measurable.
+                if self.geometry:
+                    self.build_guide()
+                self.archive.epoch += 1
+
+    def fires(self, cell, bound, per_target=2):
+        """Projectile strikes from a cell: for each unbroken target whose offset
+        the envelope covers, the covering specials (nearest arrival first),
+        each held until the projectile is due; a longer budget than a macro,
+        bounded by the best route."""
+        state = cell.state
+        facing = 1 if state['facing'] > 0 else -1
+        x, y = state['position']
+        squat = round(state['jumpsquat'])
+        targets = self.archive.track[min(cell.tick, len(self.archive.track)) - 1]
+        broken = opening_of(state)[len(self.archive.base):]
+        wanted = self.archive.order[len(broken)] if len(broken) < len(self.archive.order) else None
+        programs = []
+        for slot, (tx, ty) in targets.items():
+            if state['broken_targets'] >> slot & 1 or slot >= FLOOR_SLOT or (wanted is not None and slot != wanted):
+                continue
+            for name, dt in self.envelope.covering((tx - x) * facing, ty - y)[:per_target]:
+                limit = min(max(self.macro_limit, dt + 40), bound - cell.tick)
+                if limit > 0:
+                    programs.append(self.envelope.strike(self.session.origin, name, facing, squat, dt, limit))
+        return programs
+
     def run_programs(self, cell, programs):
         """Each program's (end state, inputs it held), or its native stop. The
         pools observe every intermediate arrival the server reports."""
@@ -1132,20 +1351,38 @@ class Search:
                 self.stats['strikes'] += 1
                 macros = [steps_of(m) for m in
                           self.moves.strikes(cell.state, toward_stick(cell, self.archive.track, slot), limit)]
+            if self.envelope is not None and not self.envelope.empty and not cell.fired and not self.floors:
+                cell.fired = True
+                fires = self.fires(cell, bound)
+                self.stats['fires'] += len(fires)
+                macros += fires
             remaining = max(0, self.branch_count - len(macros))
             movement_count = remaining // 2 if self.movement_options and slot is not None else 0
-            macros += [self.moves.program(limit, cell.state) for _ in range(remaining - movement_count)]
+            tags = [None] * len(macros)
+            if self.bandit is not None:
+                chosen = self.bandit.choose(F.state_class(cell.state), self.moves.candidates(cell.state),
+                                            self.rng, remaining - movement_count)
+                macros += [self.moves.program_for(limit, cell.state, family) for family in chosen]
+                tags += chosen
+            else:
+                macros += [self.moves.program(limit, cell.state) for _ in range(remaining - movement_count)]
             seed = self.rng.randrange(1 << 63) if movement_count else 0
             self.stats['movement_branches'] += movement_count
-            plans.append((cell, macros, movement_count, seed, min(self.movement_limit, bound - cell.tick), slot))
+            plans.append((cell, macros, movement_count, seed, min(self.movement_limit, bound - cell.tick), slot, tags))
         results = list(self.pool.map(self.evaluate_plan, plans))
         improved, ahead, expansions = False, [], []
         for plan, (programs, outcomes) in zip(plans, results):
-            cell = plan[0]
+            cell, slot, tags = plan[0], plan[5], plan[6]
             children = []
             expansions.append((cell, self.archive.next_target(cell)[0], children))
+            here = self.archive.estimate_state(slot, cell.state) if (self.bandit is not None or self.branch_log) and slot is not None else None
             for index, (program, outcome) in enumerate(zip(programs, outcomes)):
                 self.stats['branches'] += 1
+                tag = tags[index] if index < len(tags) else None
+                if here is not None and tag is not None and self.bandit is not None and not isinstance(outcome, R.RouteExecutionError):
+                    self.credit(cell, slot, here, tag, outcome)
+                if self.branch_log and not isinstance(outcome, R.RouteExecutionError):
+                    self.log_branch(cell, slot, here, tag, program, outcome)
                 if isinstance(outcome, R.RouteExecutionError):
                     state, macro = outcome, ()
                 else:
@@ -1217,6 +1454,7 @@ class Search:
             self.archive.calibrate_speed()
         if self.archive.learn:
             self.archive.learn_round(expansions, self.macro_limit)
+        self.grow_envelope()
         self.stats['stalled_rounds'] += self.archive.stalled
         self.stats['rounds'] += 1
         self.stats['improvements'] += improved
@@ -1267,7 +1505,8 @@ class Search:
                 'executed_moves': {name: sum(self.motion_entries[m] for m in ids) for name, ids in
                                    {'dash': (20,), 'run': (21,), 'ground_jump': (25, 26), 'double_jump': (27, 28),
                                     'wall_jump': (203,), 'air_dodge': (236,)}.items()},
-                **self.stats}
+                **self.stats, 'families': self.bandit.summary() if self.bandit else None,
+                'branch_rows': self.branch_rows}
 
     def dump(self, path):
         """The archive as JSON for heatmap.py: every cell's position, tick,
@@ -1295,6 +1534,12 @@ class Search:
         value['launches'] = [dict(x=c.state['position'][0], y=c.state['position'][1], tick=c.tick,
                                   velocity=c.state['velocity'], chosen=c.chosen, jumps=c.state['jumps_used'])
                              for c in self.launches.cells()] if self.launches else []
+        if self.bandit is not None:
+            value['families'] = self.bandit.dump()
+        if self.envelope is not None:
+            value['envelope'] = {'probed_surfaces': sorted(map(list, self.probed_surfaces)),
+                                 'reach': self.envelope.reach(GUIDE_CELL),
+                                 'variants': {name: points for name, points in self.envelope.variants.items() if points}}
         Path(path).write_text(json.dumps(value) + '\n')
 
     def dump_starts(self, path):
@@ -1325,13 +1570,27 @@ def add_ablation_arguments(parser):
     parser.add_argument('--no-approach-pool', dest='approach_pool', action='store_false',
                         help='ablation: no pool of intermediate arrivals near the next target')
     parser.add_argument('--approach-cap', type=int, default=256)
+    parser.add_argument('--projectiles', action='store_true',
+                        help='measured projectile envelope (envelopes.py): seeds the guide from firing positions and tries covering specials as strikes')
+    parser.add_argument('--families', action='store_true',
+                        help='advantage-weighted proposal families (families.py): resample macro families by the headway they realize')
+    parser.add_argument('--log-branches', dest='log_branches', action='store_true',
+                        help='write every ordinary proposal and its arrivals to branches.jsonl.gz in the output (the dataset for mined macros and learned proposers)')
+    parser.add_argument('--reach-pricing', dest='reach_pricing', action='store_true',
+                        help="price states by what their unspent jumps, wall jump and special can still reach (sim.py attributes)")
 
 
 def ablation_options(args):
     """Search keyword arguments from add_ablation_arguments()."""
     return dict(learn=args.learn_guide, movement_options=args.movement_options,
                 movement_limit=args.movement_limit, launch_pool=args.launch_pool, launch_cap=args.launch_cap,
-                approach_pool=args.approach_pool, approach_cap=args.approach_cap)
+                approach_pool=args.approach_pool, approach_cap=args.approach_cap, projectiles=args.projectiles,
+                families=args.families, reach_pricing=args.reach_pricing)
+
+
+def branch_log_path(args, output):
+    """Where a run's branch log goes, or None without --log-branches."""
+    return str(Path(output) / 'branches.jsonl.gz') if args.log_branches else None
 
 
 def main():
@@ -1390,7 +1649,8 @@ def main():
                    args.branches, snapshot_cap=args.snapshot_cap, speed=args.speed,
                    motion_key=args.motion_key, order=order,
                    geometry=args.geometry, prefix=prefix, goal=args.goal, graph=args.graph,
-                   any_order=args.any_order, **ablation_options(args)) as search:
+                   any_order=args.any_order, branch_log=branch_log_path(args, args.output),
+                   **ablation_options(args)) as search:
         for route in seeds:
             search.seed_route(route)
         if search.best is not None or search.solved is not None:
