@@ -302,6 +302,9 @@ void native_integrated_tick_run(unsigned samples){
     # Catching an item: bonus flags, and the stale-move id of another
     # fighter's item (xD6C, which pl_8003E978 hands to the next throw).
     append(fall,'src/melee/pl/plbonuslib.c',('pl_8003E854',))
+    # Dying while holding an item clears the pending stale-move id (xD44),
+    # and a credited last hit (the fighter's own bomb) sets bonus flag 0x78.
+    append(fall,'src/melee/pl/plbonuslib.c',('pl_8003EA74','pl_8004065C'))
     append(fall,'src/melee/ft/ftlib.c',('ftLib_IsSamePlayer','ftLib_EnableInput','ftLib_EnableAllInput','ftLib_GetPos','ftLib_GetPrevPos'))
     append(fall,'src/melee/ft/ft_0C8C.c',('fn_800C8_inline','ftCo_800C8D00','ftCo_800C8C84'))
     append(fall,'src/melee/ft/kinds/ftCommon/ftCo_0A01.c',('ftCo_800A0DA4',))

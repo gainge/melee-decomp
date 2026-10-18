@@ -3274,6 +3274,790 @@
           }
         }
       ]
+    },
+    {
+      "id": "yoshi-yoshi-on-yoshi-cal-01",
+      "case_file": "research/target-test/local/phase5/yoshi-on-yoshi-cal-01-case/case.json",
+      "setup": {
+        "selection": 17,
+        "fighter": 14,
+        "stage": 61,
+        "costume": 0,
+        "port": 0
+      },
+      "case_sha256": "28af87251a45162d8a751c05a75c50963120ea9bd0d6100d343865ae75e586d3",
+      "reference_sha256": "dd045fe3690f8200ed33bfe0edddb288dfd3667d7ed7eef134f665e75d5177d4",
+      "endpoint": {
+        "kind": "bounded",
+        "tick": 240,
+        "outcome": null
+      },
+      "floor": 240,
+      "stop": {
+        "category": "matched_interval",
+        "tick": null,
+        "symbol": null,
+        "message": null,
+        "action": null
+      },
+      "measured_build": [
+        {
+          "sanitized": false,
+          "tree": {
+            "revision": "7c48a21851d4df34edd744a6428f5393ac3a41fc",
+            "dirty": true,
+            "diff_sha256": "24168aaa29dc6c3e7861a3b1ccd9b7c2bf3632c33ad48f0e9a0fab8365cc2902",
+            "untracked_sources": [
+              "research/target-test/native/article-hit-regression.json",
+              "research/target-test/native/self-bomb-death-regression.json",
+              "research/target-test/native/test_article_hit.py",
+              "research/target-test/native/test_self_bomb_death.py"
+            ]
+          }
+        },
+        {
+          "sanitized": true,
+          "tree": {
+            "revision": "7c48a21851d4df34edd744a6428f5393ac3a41fc",
+            "dirty": true,
+            "diff_sha256": "24168aaa29dc6c3e7861a3b1ccd9b7c2bf3632c33ad48f0e9a0fab8365cc2902",
+            "untracked_sources": [
+              "research/target-test/native/article-hit-regression.json",
+              "research/target-test/native/self-bomb-death-regression.json",
+              "research/target-test/native/test_article_hit.py",
+              "research/target-test/native/test_self_bomb_death.py"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "jigglypuff-jigglypuff-on-yoshi-cal-01",
+      "case_file": "research/target-test/local/phase5/jigglypuff-on-yoshi-cal-01-case/case.json",
+      "setup": {
+        "selection": 15,
+        "fighter": 15,
+        "stage": 61,
+        "costume": 0,
+        "port": 0
+      },
+      "case_sha256": "0407572d9b257914dcdc3281ca0afac023327eb2fde841c5471de0eab70e16c3",
+      "reference_sha256": "6b752b19c306ff5af5e414c79c4b498666cc41e21515999aeda966ab5c1a5841",
+      "endpoint": {
+        "kind": "bounded",
+        "tick": 240,
+        "outcome": null
+      },
+      "floor": 240,
+      "stop": {
+        "category": "matched_interval",
+        "tick": null,
+        "symbol": null,
+        "message": null,
+        "action": null
+      },
+      "measured_build": [
+        {
+          "sanitized": false,
+          "tree": {
+            "revision": "7c48a21851d4df34edd744a6428f5393ac3a41fc",
+            "dirty": true,
+            "diff_sha256": "24168aaa29dc6c3e7861a3b1ccd9b7c2bf3632c33ad48f0e9a0fab8365cc2902",
+            "untracked_sources": [
+              "research/target-test/native/article-hit-regression.json",
+              "research/target-test/native/self-bomb-death-regression.json",
+              "research/target-test/native/test_article_hit.py",
+              "research/target-test/native/test_self_bomb_death.py"
+            ]
+          }
+        },
+        {
+          "sanitized": true,
+          "tree": {
+            "revision": "7c48a21851d4df34edd744a6428f5393ac3a41fc",
+            "dirty": true,
+            "diff_sha256": "24168aaa29dc6c3e7861a3b1ccd9b7c2bf3632c33ad48f0e9a0fab8365cc2902",
+            "untracked_sources": [
+              "research/target-test/native/article-hit-regression.json",
+              "research/target-test/native/self-bomb-death-regression.json",
+              "research/target-test/native/test_article_hit.py",
+              "research/target-test/native/test_self_bomb_death.py"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "ganondorf-ganondorf-on-yoshi-cal-01",
+      "case_file": "research/target-test/local/phase5/ganondorf-on-yoshi-cal-01-case/case.json",
+      "setup": {
+        "selection": 25,
+        "fighter": 25,
+        "stage": 61,
+        "costume": 0,
+        "port": 0
+      },
+      "case_sha256": "4507560a4e5c615b49a2edb6531a3d797a0bf2604cc23547b748f47693cf149d",
+      "reference_sha256": "e4d5ddd56b422bc3afe18482d79738ccb0a9efd69dc4de3f39089dabf11b7fce",
+      "endpoint": {
+        "kind": "bounded",
+        "tick": 240,
+        "outcome": null
+      },
+      "floor": 240,
+      "stop": {
+        "category": "matched_interval",
+        "tick": null,
+        "symbol": null,
+        "message": null,
+        "action": null
+      },
+      "measured_build": [
+        {
+          "sanitized": false,
+          "tree": {
+            "revision": "7c48a21851d4df34edd744a6428f5393ac3a41fc",
+            "dirty": true,
+            "diff_sha256": "24168aaa29dc6c3e7861a3b1ccd9b7c2bf3632c33ad48f0e9a0fab8365cc2902",
+            "untracked_sources": [
+              "research/target-test/native/article-hit-regression.json",
+              "research/target-test/native/self-bomb-death-regression.json",
+              "research/target-test/native/test_article_hit.py",
+              "research/target-test/native/test_self_bomb_death.py"
+            ]
+          }
+        },
+        {
+          "sanitized": true,
+          "tree": {
+            "revision": "7c48a21851d4df34edd744a6428f5393ac3a41fc",
+            "dirty": true,
+            "diff_sha256": "24168aaa29dc6c3e7861a3b1ccd9b7c2bf3632c33ad48f0e9a0fab8365cc2902",
+            "untracked_sources": [
+              "research/target-test/native/article-hit-regression.json",
+              "research/target-test/native/self-bomb-death-regression.json",
+              "research/target-test/native/test_article_hit.py",
+              "research/target-test/native/test_self_bomb_death.py"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "young-link-young-link-on-young-link-cal-01",
+      "case_file": "research/target-test/local/phase5/young-link-on-young-link-cal-01-case/case.json",
+      "setup": {
+        "selection": 21,
+        "fighter": 20,
+        "stage": 42,
+        "costume": 0,
+        "port": 0
+      },
+      "case_sha256": "c40901d9b18dc5ed4f64429ebf2bb7cf14983e82ed650520ae4f5acfcaa033a0",
+      "reference_sha256": "033341b8031b78c36de8e54d0f7c189cae0d4145e035ca09e66b2056427d6580",
+      "endpoint": {
+        "kind": "bounded",
+        "tick": 240,
+        "outcome": null
+      },
+      "floor": 240,
+      "stop": {
+        "category": "matched_interval",
+        "tick": null,
+        "symbol": null,
+        "message": null,
+        "action": null
+      },
+      "measured_build": [
+        {
+          "sanitized": false,
+          "tree": {
+            "revision": "7c48a21851d4df34edd744a6428f5393ac3a41fc",
+            "dirty": true,
+            "diff_sha256": "24168aaa29dc6c3e7861a3b1ccd9b7c2bf3632c33ad48f0e9a0fab8365cc2902",
+            "untracked_sources": [
+              "research/target-test/native/article-hit-regression.json",
+              "research/target-test/native/self-bomb-death-regression.json",
+              "research/target-test/native/test_article_hit.py",
+              "research/target-test/native/test_self_bomb_death.py"
+            ]
+          }
+        },
+        {
+          "sanitized": true,
+          "tree": {
+            "revision": "7c48a21851d4df34edd744a6428f5393ac3a41fc",
+            "dirty": true,
+            "diff_sha256": "24168aaa29dc6c3e7861a3b1ccd9b7c2bf3632c33ad48f0e9a0fab8365cc2902",
+            "untracked_sources": [
+              "research/target-test/native/article-hit-regression.json",
+              "research/target-test/native/self-bomb-death-regression.json",
+              "research/target-test/native/test_article_hit.py",
+              "research/target-test/native/test_self_bomb_death.py"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "jigglypuff-jigglypuff-on-young-link-cal-01",
+      "case_file": "research/target-test/local/phase5/jigglypuff-on-young-link-cal-01-case/case.json",
+      "setup": {
+        "selection": 15,
+        "fighter": 15,
+        "stage": 42,
+        "costume": 0,
+        "port": 0
+      },
+      "case_sha256": "86ffc24012028adc4c3ad083572d7b955093bd268e33f967a7088b2dbefcae73",
+      "reference_sha256": "abf2c23f1f67d001f7396c015d694b9d232a808055bb17e33bc5db817404dc43",
+      "endpoint": {
+        "kind": "bounded",
+        "tick": 240,
+        "outcome": null
+      },
+      "floor": 240,
+      "stop": {
+        "category": "matched_interval",
+        "tick": null,
+        "symbol": null,
+        "message": null,
+        "action": null
+      },
+      "measured_build": [
+        {
+          "sanitized": false,
+          "tree": {
+            "revision": "7c48a21851d4df34edd744a6428f5393ac3a41fc",
+            "dirty": true,
+            "diff_sha256": "24168aaa29dc6c3e7861a3b1ccd9b7c2bf3632c33ad48f0e9a0fab8365cc2902",
+            "untracked_sources": [
+              "research/target-test/native/article-hit-regression.json",
+              "research/target-test/native/self-bomb-death-regression.json",
+              "research/target-test/native/test_article_hit.py",
+              "research/target-test/native/test_self_bomb_death.py"
+            ]
+          }
+        },
+        {
+          "sanitized": true,
+          "tree": {
+            "revision": "7c48a21851d4df34edd744a6428f5393ac3a41fc",
+            "dirty": true,
+            "diff_sha256": "24168aaa29dc6c3e7861a3b1ccd9b7c2bf3632c33ad48f0e9a0fab8365cc2902",
+            "untracked_sources": [
+              "research/target-test/native/article-hit-regression.json",
+              "research/target-test/native/self-bomb-death-regression.json",
+              "research/target-test/native/test_article_hit.py",
+              "research/target-test/native/test_self_bomb_death.py"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "link-link-on-young-link-cal-01",
+      "case_file": "research/target-test/local/phase5/link-on-young-link-cal-01-case/case.json",
+      "setup": {
+        "selection": 6,
+        "fighter": 6,
+        "stage": 42,
+        "costume": 0,
+        "port": 0
+      },
+      "case_sha256": "dc556b44080a4561c1c5419ac6809091aa16a800f296d92faaf40a725fd971c6",
+      "reference_sha256": "1afa21796b33437ba3550ef9c3a8b9706f7ed233c437706c87ef922d83c9f9c6",
+      "endpoint": {
+        "kind": "bounded",
+        "tick": 240,
+        "outcome": null
+      },
+      "floor": 240,
+      "stop": {
+        "category": "matched_interval",
+        "tick": null,
+        "symbol": null,
+        "message": null,
+        "action": null
+      },
+      "measured_build": [
+        {
+          "sanitized": false,
+          "tree": {
+            "revision": "7c48a21851d4df34edd744a6428f5393ac3a41fc",
+            "dirty": true,
+            "diff_sha256": "24168aaa29dc6c3e7861a3b1ccd9b7c2bf3632c33ad48f0e9a0fab8365cc2902",
+            "untracked_sources": [
+              "research/target-test/native/article-hit-regression.json",
+              "research/target-test/native/self-bomb-death-regression.json",
+              "research/target-test/native/test_article_hit.py",
+              "research/target-test/native/test_self_bomb_death.py"
+            ]
+          }
+        },
+        {
+          "sanitized": true,
+          "tree": {
+            "revision": "7c48a21851d4df34edd744a6428f5393ac3a41fc",
+            "dirty": true,
+            "diff_sha256": "24168aaa29dc6c3e7861a3b1ccd9b7c2bf3632c33ad48f0e9a0fab8365cc2902",
+            "untracked_sources": [
+              "research/target-test/native/article-hit-regression.json",
+              "research/target-test/native/self-bomb-death-regression.json",
+              "research/target-test/native/test_article_hit.py",
+              "research/target-test/native/test_self_bomb_death.py"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "fox-fox-on-young-link-cal-01",
+      "case_file": "research/target-test/local/phase5/fox-on-young-link-cal-01-case/case.json",
+      "setup": {
+        "selection": 2,
+        "fighter": 1,
+        "stage": 42,
+        "costume": 0,
+        "port": 0
+      },
+      "case_sha256": "b69e4c471956616907da64f80ccdcbc86a85b7ce63a4a8d4276c920993a98a7b",
+      "reference_sha256": "ff3c49b4fdca93c849ecef42dc32670c48b0e7880c13dd3156ed4bf6f45608dd",
+      "endpoint": {
+        "kind": "bounded",
+        "tick": 240,
+        "outcome": null
+      },
+      "floor": 240,
+      "stop": {
+        "category": "matched_interval",
+        "tick": null,
+        "symbol": null,
+        "message": null,
+        "action": null
+      },
+      "measured_build": [
+        {
+          "sanitized": false,
+          "tree": {
+            "revision": "7c48a21851d4df34edd744a6428f5393ac3a41fc",
+            "dirty": true,
+            "diff_sha256": "24168aaa29dc6c3e7861a3b1ccd9b7c2bf3632c33ad48f0e9a0fab8365cc2902",
+            "untracked_sources": [
+              "research/target-test/native/article-hit-regression.json",
+              "research/target-test/native/self-bomb-death-regression.json",
+              "research/target-test/native/test_article_hit.py",
+              "research/target-test/native/test_self_bomb_death.py"
+            ]
+          }
+        },
+        {
+          "sanitized": true,
+          "tree": {
+            "revision": "7c48a21851d4df34edd744a6428f5393ac3a41fc",
+            "dirty": true,
+            "diff_sha256": "24168aaa29dc6c3e7861a3b1ccd9b7c2bf3632c33ad48f0e9a0fab8365cc2902",
+            "untracked_sources": [
+              "research/target-test/native/article-hit-regression.json",
+              "research/target-test/native/self-bomb-death-regression.json",
+              "research/target-test/native/test_article_hit.py",
+              "research/target-test/native/test_self_bomb_death.py"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "ganondorf-ganondorf-on-young-link-cal-01",
+      "case_file": "research/target-test/local/phase5/ganondorf-on-young-link-cal-01-case/case.json",
+      "setup": {
+        "selection": 25,
+        "fighter": 25,
+        "stage": 42,
+        "costume": 0,
+        "port": 0
+      },
+      "case_sha256": "673227ca116fb80b9d6e24529961ff2514fb42728c98e3403429e9926eeda117",
+      "reference_sha256": "552c8e67dec1711d2801324e65dad74570628d534ff39200119e7be0a04ea529",
+      "endpoint": {
+        "kind": "bounded",
+        "tick": 240,
+        "outcome": null
+      },
+      "floor": 240,
+      "stop": {
+        "category": "matched_interval",
+        "tick": null,
+        "symbol": null,
+        "message": null,
+        "action": null
+      },
+      "measured_build": [
+        {
+          "sanitized": false,
+          "tree": {
+            "revision": "7c48a21851d4df34edd744a6428f5393ac3a41fc",
+            "dirty": true,
+            "diff_sha256": "24168aaa29dc6c3e7861a3b1ccd9b7c2bf3632c33ad48f0e9a0fab8365cc2902",
+            "untracked_sources": [
+              "research/target-test/native/article-hit-regression.json",
+              "research/target-test/native/self-bomb-death-regression.json",
+              "research/target-test/native/test_article_hit.py",
+              "research/target-test/native/test_self_bomb_death.py"
+            ]
+          }
+        },
+        {
+          "sanitized": true,
+          "tree": {
+            "revision": "7c48a21851d4df34edd744a6428f5393ac3a41fc",
+            "dirty": true,
+            "diff_sha256": "24168aaa29dc6c3e7861a3b1ccd9b7c2bf3632c33ad48f0e9a0fab8365cc2902",
+            "untracked_sources": [
+              "research/target-test/native/article-hit-regression.json",
+              "research/target-test/native/self-bomb-death-regression.json",
+              "research/target-test/native/test_article_hit.py",
+              "research/target-test/native/test_self_bomb_death.py"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "falco-falco-on-falco-cal-01",
+      "case_file": "research/target-test/local/phase5/falco-on-falco-cal-01-case/case.json",
+      "setup": {
+        "selection": 20,
+        "fighter": 22,
+        "stage": 45,
+        "costume": 0,
+        "port": 0
+      },
+      "case_sha256": "ff7ef165a1d2c3bc8538242ee09e813a7a52f33681be750d990cda099fd50fff",
+      "reference_sha256": "e0f5074426e7b24a022f3e3fa92c92e39d88d20fe2ceb2b853280dc745c15413",
+      "endpoint": {
+        "kind": "bounded",
+        "tick": 240,
+        "outcome": null
+      },
+      "floor": 240,
+      "stop": {
+        "category": "matched_interval",
+        "tick": null,
+        "symbol": null,
+        "message": null,
+        "action": null
+      },
+      "measured_build": [
+        {
+          "sanitized": false,
+          "tree": {
+            "revision": "7c48a21851d4df34edd744a6428f5393ac3a41fc",
+            "dirty": true,
+            "diff_sha256": "24168aaa29dc6c3e7861a3b1ccd9b7c2bf3632c33ad48f0e9a0fab8365cc2902",
+            "untracked_sources": [
+              "research/target-test/native/article-hit-regression.json",
+              "research/target-test/native/self-bomb-death-regression.json",
+              "research/target-test/native/test_article_hit.py",
+              "research/target-test/native/test_self_bomb_death.py"
+            ]
+          }
+        },
+        {
+          "sanitized": true,
+          "tree": {
+            "revision": "7c48a21851d4df34edd744a6428f5393ac3a41fc",
+            "dirty": true,
+            "diff_sha256": "24168aaa29dc6c3e7861a3b1ccd9b7c2bf3632c33ad48f0e9a0fab8365cc2902",
+            "untracked_sources": [
+              "research/target-test/native/article-hit-regression.json",
+              "research/target-test/native/self-bomb-death-regression.json",
+              "research/target-test/native/test_article_hit.py",
+              "research/target-test/native/test_self_bomb_death.py"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "ganondorf-ganondorf-on-falco-cal-01",
+      "case_file": "research/target-test/local/phase5/ganondorf-on-falco-cal-01-case/case.json",
+      "setup": {
+        "selection": 25,
+        "fighter": 25,
+        "stage": 45,
+        "costume": 0,
+        "port": 0
+      },
+      "case_sha256": "b3d5e02d209198a55f0f053ab0fd8b73f2ad87f7bb2308aa39870c482720617e",
+      "reference_sha256": "14e102da44d1e9a57ec5210e1611ab3803869d29ea1a17317613d3c91ad3f61d",
+      "endpoint": {
+        "kind": "bounded",
+        "tick": 240,
+        "outcome": null
+      },
+      "floor": 240,
+      "stop": {
+        "category": "matched_interval",
+        "tick": null,
+        "symbol": null,
+        "message": null,
+        "action": null
+      },
+      "measured_build": [
+        {
+          "sanitized": false,
+          "tree": {
+            "revision": "7c48a21851d4df34edd744a6428f5393ac3a41fc",
+            "dirty": true,
+            "diff_sha256": "24168aaa29dc6c3e7861a3b1ccd9b7c2bf3632c33ad48f0e9a0fab8365cc2902",
+            "untracked_sources": [
+              "research/target-test/native/article-hit-regression.json",
+              "research/target-test/native/self-bomb-death-regression.json",
+              "research/target-test/native/test_article_hit.py",
+              "research/target-test/native/test_self_bomb_death.py"
+            ]
+          }
+        },
+        {
+          "sanitized": true,
+          "tree": {
+            "revision": "7c48a21851d4df34edd744a6428f5393ac3a41fc",
+            "dirty": true,
+            "diff_sha256": "24168aaa29dc6c3e7861a3b1ccd9b7c2bf3632c33ad48f0e9a0fab8365cc2902",
+            "untracked_sources": [
+              "research/target-test/native/article-hit-regression.json",
+              "research/target-test/native/self-bomb-death-regression.json",
+              "research/target-test/native/test_article_hit.py",
+              "research/target-test/native/test_self_bomb_death.py"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "marth-marth-on-falco-cal-01",
+      "case_file": "research/target-test/local/phase5/marth-on-falco-cal-01-case/case.json",
+      "setup": {
+        "selection": 9,
+        "fighter": 18,
+        "stage": 45,
+        "costume": 0,
+        "port": 0
+      },
+      "case_sha256": "e6f7faf5e3162ccd45a993d83296b6d9e1b07cd0af7478e8843bb5eee8feb306",
+      "reference_sha256": "60a955e532c415ee085dbb0f1b049ea6e4d7eeafab9455131c4d632bd823a810",
+      "endpoint": {
+        "kind": "bounded",
+        "tick": 240,
+        "outcome": null
+      },
+      "floor": 240,
+      "stop": {
+        "category": "matched_interval",
+        "tick": null,
+        "symbol": null,
+        "message": null,
+        "action": null
+      },
+      "measured_build": [
+        {
+          "sanitized": false,
+          "tree": {
+            "revision": "7c48a21851d4df34edd744a6428f5393ac3a41fc",
+            "dirty": true,
+            "diff_sha256": "24168aaa29dc6c3e7861a3b1ccd9b7c2bf3632c33ad48f0e9a0fab8365cc2902",
+            "untracked_sources": [
+              "research/target-test/native/article-hit-regression.json",
+              "research/target-test/native/self-bomb-death-regression.json",
+              "research/target-test/native/test_article_hit.py",
+              "research/target-test/native/test_self_bomb_death.py"
+            ]
+          }
+        },
+        {
+          "sanitized": true,
+          "tree": {
+            "revision": "7c48a21851d4df34edd744a6428f5393ac3a41fc",
+            "dirty": true,
+            "diff_sha256": "24168aaa29dc6c3e7861a3b1ccd9b7c2bf3632c33ad48f0e9a0fab8365cc2902",
+            "untracked_sources": [
+              "research/target-test/native/article-hit-regression.json",
+              "research/target-test/native/self-bomb-death-regression.json",
+              "research/target-test/native/test_article_hit.py",
+              "research/target-test/native/test_self_bomb_death.py"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "jigglypuff-jigglypuff-on-yoshi-whole-smoke-01",
+      "case_file": "research/target-test/local/phase5/jigglypuff-on-yoshi-whole-smoke-01-case/case.json",
+      "setup": {
+        "selection": 15,
+        "fighter": 15,
+        "stage": 61,
+        "costume": 0,
+        "port": 0
+      },
+      "case_sha256": "1bd5a1195a7e62ed63b1da2060dc3721585f391da6e9455235f4e10fcbf92ecb",
+      "reference_sha256": "6b405e0a3adb67b616dfe2b704c9d933154dbdd4cebda8a1fb6c7da82d625a12",
+      "endpoint": {
+        "kind": "terminal",
+        "tick": 1440,
+        "outcome": 6
+      },
+      "floor": 1440,
+      "stop": {
+        "category": "matched_terminal",
+        "tick": null,
+        "symbol": null,
+        "message": null,
+        "action": null
+      },
+      "measured_build": [
+        {
+          "sanitized": false,
+          "tree": {
+            "revision": "7c48a21851d4df34edd744a6428f5393ac3a41fc",
+            "dirty": true,
+            "diff_sha256": "24168aaa29dc6c3e7861a3b1ccd9b7c2bf3632c33ad48f0e9a0fab8365cc2902",
+            "untracked_sources": [
+              "research/target-test/native/article-hit-regression.json",
+              "research/target-test/native/self-bomb-death-regression.json",
+              "research/target-test/native/test_article_hit.py",
+              "research/target-test/native/test_self_bomb_death.py"
+            ]
+          }
+        },
+        {
+          "sanitized": true,
+          "tree": {
+            "revision": "7c48a21851d4df34edd744a6428f5393ac3a41fc",
+            "dirty": true,
+            "diff_sha256": "24168aaa29dc6c3e7861a3b1ccd9b7c2bf3632c33ad48f0e9a0fab8365cc2902",
+            "untracked_sources": [
+              "research/target-test/native/article-hit-regression.json",
+              "research/target-test/native/self-bomb-death-regression.json",
+              "research/target-test/native/test_article_hit.py",
+              "research/target-test/native/test_self_bomb_death.py"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "falco-falco-on-falco-whole-smoke-01",
+      "case_file": "research/target-test/local/phase5/falco-on-falco-whole-smoke-01-case/case.json",
+      "setup": {
+        "selection": 20,
+        "fighter": 22,
+        "stage": 45,
+        "costume": 0,
+        "port": 0
+      },
+      "case_sha256": "2a0b034d3a42b7b2c53e9b9458581cc371dfcba3fdcf80f99b748822d8e73675",
+      "reference_sha256": "680d9cfab6771736cdc9e363d92c4efa7eed403933e4c98f3f4090c91bee7fed",
+      "endpoint": {
+        "kind": "terminal",
+        "tick": 1306,
+        "outcome": 6
+      },
+      "floor": 1306,
+      "stop": {
+        "category": "matched_terminal",
+        "tick": null,
+        "symbol": null,
+        "message": null,
+        "action": null
+      },
+      "measured_build": [
+        {
+          "sanitized": false,
+          "tree": {
+            "revision": "7c48a21851d4df34edd744a6428f5393ac3a41fc",
+            "dirty": true,
+            "diff_sha256": "24168aaa29dc6c3e7861a3b1ccd9b7c2bf3632c33ad48f0e9a0fab8365cc2902",
+            "untracked_sources": [
+              "research/target-test/native/article-hit-regression.json",
+              "research/target-test/native/self-bomb-death-regression.json",
+              "research/target-test/native/test_article_hit.py",
+              "research/target-test/native/test_self_bomb_death.py"
+            ]
+          }
+        },
+        {
+          "sanitized": true,
+          "tree": {
+            "revision": "7c48a21851d4df34edd744a6428f5393ac3a41fc",
+            "dirty": true,
+            "diff_sha256": "24168aaa29dc6c3e7861a3b1ccd9b7c2bf3632c33ad48f0e9a0fab8365cc2902",
+            "untracked_sources": [
+              "research/target-test/native/article-hit-regression.json",
+              "research/target-test/native/self-bomb-death-regression.json",
+              "research/target-test/native/test_article_hit.py",
+              "research/target-test/native/test_self_bomb_death.py"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "marth-marth-on-falco-whole-smoke-01",
+      "case_file": "research/target-test/local/phase5/marth-on-falco-whole-smoke-01-case/case.json",
+      "setup": {
+        "selection": 9,
+        "fighter": 18,
+        "stage": 45,
+        "costume": 0,
+        "port": 0
+      },
+      "case_sha256": "1f3ca951075c3ee4e00b77618b5723111cc6c59536d7e2c6e1faf5e2503e4a6a",
+      "reference_sha256": "67b269de42ba09ac99a1c5f052f9455a8eac623cb5a64ff0170b2beafcfaf629",
+      "endpoint": {
+        "kind": "terminal",
+        "tick": 1983,
+        "outcome": 6
+      },
+      "floor": 1983,
+      "stop": {
+        "category": "matched_terminal",
+        "tick": null,
+        "symbol": null,
+        "message": null,
+        "action": null
+      },
+      "measured_build": [
+        {
+          "sanitized": false,
+          "tree": {
+            "revision": "7c48a21851d4df34edd744a6428f5393ac3a41fc",
+            "dirty": true,
+            "diff_sha256": "24168aaa29dc6c3e7861a3b1ccd9b7c2bf3632c33ad48f0e9a0fab8365cc2902",
+            "untracked_sources": [
+              "research/target-test/native/article-hit-regression.json",
+              "research/target-test/native/self-bomb-death-regression.json",
+              "research/target-test/native/test_article_hit.py",
+              "research/target-test/native/test_self_bomb_death.py"
+            ]
+          }
+        },
+        {
+          "sanitized": true,
+          "tree": {
+            "revision": "7c48a21851d4df34edd744a6428f5393ac3a41fc",
+            "dirty": true,
+            "diff_sha256": "24168aaa29dc6c3e7861a3b1ccd9b7c2bf3632c33ad48f0e9a0fab8365cc2902",
+            "untracked_sources": [
+              "research/target-test/native/article-hit-regression.json",
+              "research/target-test/native/self-bomb-death-regression.json",
+              "research/target-test/native/test_article_hit.py",
+              "research/target-test/native/test_self_bomb_death.py"
+            ]
+          }
+        }
+      ]
     }
   ]
 }

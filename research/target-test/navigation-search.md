@@ -114,6 +114,20 @@ Search also exposed two native boundary errors, now fixed with exact reproducers
   answered with nothing; the hit's own damage, state and RNG are unchanged and
   the frozen build traps at the exact tick. See
   [background-flash regression](native/test_bg_flash.py).
+- Dying with a pulled bomb, or after a self-inflicted bomb hit (2026-10-17,
+  Young Link on his own course): the player item-stat service the release path
+  calls was an unresolved trap, the cleanup guard rejected a last attacker or
+  damage source that is the fighter itself, and the death bonus stub rejected
+  the same, although the original early-returns for a self-credited KO and
+  only reaches the HUD stock-loss trigger. All three now take the original
+  paths; the frozen build rejects both exact states. See
+  [self-bomb death regression](native/test_self_bomb_death.py).
+- Striking one's own article (2026-10-17, Link's up special hitting his held
+  bomb on Young Link's course, the hand detonation): the collision observation
+  rejected any damaged item that was not a target, flipper or stage object. The
+  fighter's own articles are now observed like the others, with no target slot;
+  the frozen build rejects the exact hit. See
+  [article-hit regression](native/test_article_hit.py).
 
 Preserve original error-bearing trials and their executables; do not silently
 substitute repaired outcomes. Native stops contribute no candidate states and
@@ -403,6 +417,60 @@ seed at ten million ticks. One Fox trial hit a native boundary (the
 [background flash](#capture-qualified-intervals-and-native-fixes), fixed) and
 still solved.
 
+## Reachability stress test: Yoshi's, Young Link's and Falco's courses (2026-10-17)
+
+Three courses the user named for reachability edge cases, each with pairings
+that stress the mechanic in question: Yoshi's high platform (target 4 at
+y 165) with Jigglypuff and Ganondorf; Young Link's starting tube and enclosed
+target 3 with Jigglypuff (rising Pound), Link (bomb detonation), Fox (wall
+jumps) and Ganondorf; Falco's high top-left target 1 with Ganondorf and Marth,
+who have no wall jump. Same protocol as the widening smoke runs: a neutral
+calibration captured through the queue (all eleven matched, registered as
+ratchet cases), then one whole-course search from spawn (seed 11, 15 workers,
+ten minutes, first solution; `local/search/stress/smoke-*`). The user supplied
+ground truth before the runs: Fox has no known way to complete Young Link's
+course and Ganondorf cannot escape its pit.
+
+| Pairing | Targets | First solution | Branch ticks | What happened |
+|---|---:|---:|---:|---|
+| Yoshi / Yoshi | 10 | 21.35 s | 4.1M | |
+| Jigglypuff / Yoshi | 10 | 21.92 s | 10.9M | |
+| Ganondorf / Yoshi | 9 | — | 12.9M | Target 4 unreached; closest states airborne at (−95, 145), 20 units short on the correct (left) side. Reachable only by chaining full jump, double jump and Dark Dive to full extent. |
+| Young Link / Young Link | 9 | — | 12.9M | Enclosed target 3 unreached; states within 8 units of it were never re-selected. Two native stops (below). |
+| Jigglypuff / Young Link | 1 | — | 21.4M | Never left the tube (max y 100, rim at 120). The escape chains jumps, rising Pounds with a delay window and an air dodge. |
+| Link / Young Link | 2 | — | 21.0M | Never left the tube (max y 60); broke target 4 outside it with a projectile. One native stop (below). |
+| Fox / Young Link | 9 | — | 12.3M | Escaped by wall jumps; only the enclosed target 3 left, as expected: no projectile or poke reaches it. |
+| Ganondorf / Young Link | 0 | — | 19.7M | Never above y 50 inside the tube, as expected. |
+| Falco / Falco | 10 | 19.68 s | 4.2M | |
+| Ganondorf / Falco | 9 | — | 14.1M | Target 1 (−135, 125) unreached; closest states at (−122, 73) although he reached y 171 elsewhere. |
+| Marth / Falco | 10 | 30.97 s | 6.5M | Reached target 1 by a hazard boost: the sixth hit (60%) launches him from (−64, −10) to (−107, 47), then a double jump and Dolphin Slash break it at (−132, 94). |
+
+Both expected negatives came out negative with no native shortcut, and Fox's
+miss is the one target that is physically out of his reach. The four
+completions were captured (`<pairing>-whole-smoke-01`): Jigglypuff/Yoshi,
+Falco/Falco and Marth/Falco match Dolphin through completion and are
+registered with floors, so Marth's hazard boost is real. **Yoshi/Yoshi
+diverges at tick 1087**, the first tick of his up-air landing
+(`ftCo_MS_LandingAirHi`, animation rate 2.315 per tick): Dolphin's x moves
+−0.812, +0.172, −0.454, +0.061 over the next ticks while the velocity stays
+monotonic, so the landing animation's root translation drives the position,
+and the native differs by −0.005, −0.016, +0.014, −0.0005 per tick. Yoshi's
+qualified recording never occupies `AttackAirHi` or `LandingAirHi`, so this
+is an unvalidated animation path, most likely root-translation sampling at a
+fractional rate; it is an open item for the divergence loop and the Yoshi
+route stays an unmatched prediction. The
+misses that are humanly possible share one shape: a specific chain of maximal
+commitments (Ganondorf's three-move climb, Jigglypuff's jump–Pound–air-dodge
+escape) or a specific attack through geometry (Young Link's enclosed target),
+which random macros and the movement options express only by accident. Those
+cases, not tuning, are the design input for the next mechanism; see
+[known reachability](#next-work-and-acceptance).
+
+Three native boundaries surfaced here and were fixed with exact reproducers,
+listed under [capture-qualified intervals](#capture-qualified-intervals-and-native-fixes):
+deaths holding a pulled bomb or after a self-inflicted bomb hit, and a
+fighter striking its own bomb to detonate it.
+
 ## Next work and acceptance
 
 The pruning benchmark is the acceptance harness: four spawn puzzles, eight or
@@ -412,6 +480,26 @@ default and `--no-learn-guide` arms with the paired per-seed sign test. After th
 [budget sweep](#mariofox-budget-sweep-2026-10-17) no registered pairing is
 unsolved at ten million branch ticks; the open questions are transfer to
 further pairings and courses, and route quality.
+
+Known reachability cases the search misses (user-supplied ground truth, from
+the [stress test](#reachability-stress-test-yoshis-young-links-and-falcos-courses-2026-10-17)),
+to be used as evaluation targets and never as authored search parameters:
+
+- Ganondorf on Yoshi's course, target 4: reachable only from the left by full
+  jump, double jump and Dark Dive each to full extent. The search found the
+  side and stopped 20 units short.
+- Jigglypuff on Young Link's course: the tube escape chains jumps, rising
+  Pounds inside a delay window and an air dodge; jumps alone or Pounds alone
+  fall short. The search never left the tube.
+- Young Link's enclosed target 3: broken only by attacks that reach through
+  the box or by projectiles (a returning boomerang, Thunder). The search
+  parked beside it and never re-selected those states, so this is attack
+  selection and guide pricing, not movement.
+
+The first two are long-tail commitment chains that the current proposal
+vocabulary generates only by accident; candidates for mined macros, measured
+commitment chains or a learned proposer, measured on the frozen benchmark
+before any becomes a default.
 
 1. **Simulation wrapper: done** (`native/sim.py`, 2026-10-14). Throughput on
    this host (`bench_sim.py`, Fox, 15 workers, six ticks per action, measured

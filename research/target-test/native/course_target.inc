@@ -176,7 +176,7 @@ void native_projectile_collision_record(int kind,void* source,
     /* Targets, common items (definitions.COMMON_ITEMS) and stage-object items
      * (definitions.STAGE_ITEMS) take damage; only targets have a semantic slot. */
     if(!source||!target||(target->kind!=It_Kind_Mato&&!native_common_item(target->kind)&&
-                          !native_stage_item(target->kind)))
+                          !native_stage_item(target->kind)&&!native_article_for_item(target->kind)))
         native_fail("unsupported target item damage observation");
     /* Articles observed by state only have no captured hit/contact payload.
      * The original Mato callback independently observes identity and count

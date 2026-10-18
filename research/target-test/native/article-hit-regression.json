@@ -1,0 +1,182 @@
+{
+ "schema": "btt.article-hit-regression.v1",
+ "note": "Exact search reproducer (2026-10-17 reachability stress run, Link on Young Link's course, seed 11): Link's up special strikes his own held bomb. The original item damage path (it_8026F9AC) lets a fighter hit an article; the native collision observation used to reject any damaged item that was not a target, flipper or stage object.",
+ "cases": [
+  {
+   "name": "link-up-special-hits-own-bomb",
+   "origin": "link-link-on-young-link-cal-01",
+   "case": "research/target-test/local/phase5/link-on-young-link-cal-01-case/case.json",
+   "prefix": [
+    [
+     46,
+     "0040000082c77c74"
+    ],
+    [
+     1,
+     "0044c800375c7c74"
+    ],
+    [
+     1,
+     "0044c80082777c74"
+    ],
+    [
+     48,
+     "0040000032777c74"
+    ],
+    [
+     3,
+     "0440000082277c74"
+    ],
+    [
+     1,
+     "0040000082277c74"
+    ],
+    [
+     7,
+     "08400000d1857c74"
+    ],
+    [
+     24,
+     "00400000d1857c74"
+    ],
+    [
+     1,
+     "0840000033857c74"
+    ],
+    [
+     12,
+     "0040000033857c74"
+    ],
+    [
+     1,
+     "0840000082777c74"
+    ],
+    [
+     5,
+     "0040000082777c74"
+    ],
+    [
+     1,
+     "0044c8003d4f7c74"
+    ],
+    [
+     7,
+     "0840000032777c74"
+    ],
+    [
+     11,
+     "00400000d1857c74"
+    ],
+    [
+     3,
+     "00400000d2777c74"
+    ],
+    [
+     7,
+     "08400000d2777c74"
+    ],
+    [
+     28,
+     "00400000d2777c74"
+    ],
+    [
+     7,
+     "0840000082777c74"
+    ],
+    [
+     13,
+     "00400000375c7c74"
+    ],
+    [
+     1,
+     "0840000032777c74"
+    ],
+    [
+     1,
+     "0240000082c77c74"
+    ],
+    [
+     2,
+     "0040000082c77c74"
+    ],
+    [
+     26,
+     "00400000c74f7c74"
+    ],
+    [
+     2,
+     "04400000bbb07c74"
+    ],
+    [
+     1,
+     "00400000bbb07c74"
+    ],
+    [
+     2,
+     "00400000d1692c74"
+    ],
+    [
+     14,
+     "00400000d1697c74"
+    ],
+    [
+     2,
+     "00400000cd927c74"
+    ]
+   ],
+   "program": {
+    "limit": 48,
+    "abort_on_timeout": true,
+    "steps": [
+     {
+      "pad": "0040000032777c74",
+      "min": 0,
+      "max": 60,
+      "until": "actionable",
+      "param": 0.0
+     },
+     {
+      "pad": "0840000082777c74",
+      "min": 1,
+      "max": 7,
+      "until": "none",
+      "param": 0.0
+     },
+     {
+      "pad": "0040000032777c74",
+      "min": 1,
+      "max": 90,
+      "until": "falling",
+      "param": 0.0
+     },
+     {
+      "pad": "0040000082777c24",
+      "min": 1,
+      "max": 1,
+      "until": "none",
+      "param": 0.0
+     },
+     {
+      "pad": "004000003d9f7c74",
+      "min": 12,
+      "max": 12,
+      "until": "none",
+      "param": 0.0
+     },
+     {
+      "pad": "0040000082c77c74",
+      "min": 4,
+      "max": 4,
+      "until": "none",
+      "param": 0.0
+     }
+    ]
+   },
+   "hit_tick": 307,
+   "source_motion_id": 357,
+   "bomb_item_kind": 58,
+   "damage": 6,
+   "old_stop": "native: unsupported target item damage observation"
+  }
+ ]
+}

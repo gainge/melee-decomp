@@ -208,3 +208,11 @@ void ifStatus_802F6C04(s32 player_idx)
     if(!native_integrated_course||player_idx!=0)native_fail("unsupported damage-digit stock-loss animation");
     ifStatus_TriggerStockLoss(player_idx, if_802F7C30);
 }
+/* A self-credited KO (the fighter's own bomb) reaches the same trigger
+ * through Player_UpdateKOsBySlot; only the unreached callback differs. */
+#line 925 "src/melee/if/ifstatus.c"
+void ifStatus_802F6D10(s32 player_idx)
+{
+    if(!native_integrated_course||player_idx!=0)native_fail("unsupported damage-digit stock-loss animation");
+    ifStatus_TriggerStockLoss(player_idx, if_802F7D08);
+}

@@ -23,8 +23,9 @@ def generate_outcome(root, out, append, scene, ground):
         '    if (!native_integrated_course || scoped->kind != native_setup.fighter || '
         'scoped->player_idx || scoped->is_sub_fighter || scoped->victim_gobj || '
         'scoped->x197C || scoped->x1980 || '
-        'scoped->is_metal || scoped->x2226_b4 || scoped->x2180 != 6 || '
-        'scoped->dmg.x18c4_source_ply != 6)\n'
+        'scoped->is_metal || scoped->x2226_b4 || '
+'(scoped->x2180 != 6 && scoped->x2180 != scoped->player_idx) || '
+        '(scoped->dmg.x18c4_source_ply != 6 && scoped->dmg.x18c4_source_ply != scoped->player_idx))\n'
         '        native_fail("unsupported original failure cleanup state");')
     death.write_text(text)
     append(death, 'src/melee/ft/kinds/ftCommon/ftCo_Throw.c', ('ftCo_800DD100',))
@@ -130,10 +131,11 @@ void pl_8003D644(int player,int sub,int motion,int attack) {
     /* Original function updates bonus-only cumulative death records. */
 }
 void pl_8003DF44(int player,int sub) {
-    if (!native_integrated_course || player || sub ||
-        GET_FIGHTER(Player_GetEntity(0))->dmg.x18c4_source_ply != 6)
+    int source = GET_FIGHTER(Player_GetEntity(0))->dmg.x18c4_source_ply;
+    if (!native_integrated_course || player || sub || (source != 6 && source != 0))
         native_fail("unsupported death bonus attacker");
-    /* Original early return for no last attacker. */
+    /* Original early return for no last attacker or the fighter itself (its
+     * own bomb); only another player's credit would write bonus records. */
 }
 
 #include <melee/gr/ground.h>
