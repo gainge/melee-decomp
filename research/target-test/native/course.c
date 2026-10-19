@@ -127,6 +127,11 @@ static struct GroundItemData* items[2];
 Article* it_804A0F60[30];
 static unsigned initial_seed;
 static bool ready, active;
+/* Virtual stage (virtual_stage.py): the host's semantic joints named here take
+ * these world positions; checked against the live tree once it exists. */
+static bool virtual_course;
+static unsigned virtual_count, virtual_slot[16];
+static Vec3 virtual_position[16];
 
 static unsigned be32(const unsigned char* p)
 {
@@ -525,6 +530,83 @@ void native_course_package(const unsigned char** cursor, const unsigned char* en
     }
     source_ald_yaku[1]=(void*)span(ptr(ald_offset+4,true),28);
 }
+/* Descriptor flags that leave HSD_JObjMakeMatrix's translation alone: classical
+ * scaling (unit along these chains) and the render-only root bits. */
+enum { COURSE_TRANSLATION_SAFE_FLAGS = JOBJ_CLASSICAL_SCALE | JOBJ_ROOT_MASK };
+void native_course_virtual_prepare(unsigned count, const unsigned* slots, const Vec3* positions)
+{
+    if(!native_integrated_course || !ready || active || !count || count>16)
+        native_fail("virtual stage override outside package load");
+    /* Ground_801C34AC binds semantic slots to the loaded tree's joints in
+     * preorder, the order models[id][] holds them; under ancestors with identity
+     * rotation and unit scale a joint's world origin is the chain's summed
+     * translations (prepare_stage.py's reasoning), so the own translation
+     * becomes the requested position less its ancestors'. */
+    int parent[COURSE_MODELS][COURSE_TREE_LIMIT];
+    for(unsigned id=0;id<COURSE_MODELS;++id){
+        parent[id][0]=-1;
+        for(unsigned i=0;i<model_count[id];++i){
+            HSD_Joint* joint=&models[id][i];
+            if(joint->child)parent[id][joint->child-models[id]]=(int)i;
+            if(joint->next)parent[id][joint->next-models[id]]=parent[id][i];
+        }
+    }
+    for(unsigned n=0;n<count;++n){
+        unsigned id=COURSE_MODELS,index=0;
+        for(unsigned m=0;m<2&&id==COURSE_MODELS;++m)for(unsigned j=0;j<(unsigned)mappings[m].pair_count;++j)
+            if((unsigned)semantic_pairs[m][2*j+1]==slots[n]){id=mapping_models[m];index=semantic_pairs[m][2*j];break;}
+        if(id==COURSE_MODELS)native_fail("virtual stage slot without a host semantic joint");
+        Vec3 ancestors={0,0,0};
+        for(int a=parent[id][index];a>=0;a=parent[id][a]){
+            HSD_Joint* anc=&models[id][a];
+            if(anc->flags&~COURSE_TRANSLATION_SAFE_FLAGS || anc->rotation.x||anc->rotation.y||anc->rotation.z ||
+               anc->scale.x!=1.f||anc->scale.y!=1.f||anc->scale.z!=1.f)
+                native_fail("virtual stage semantic joint under a transforming ancestor");
+            ancestors.x+=anc->position.x;ancestors.y+=anc->position.y;ancestors.z+=anc->position.z;
+        }
+        HSD_Joint* own=&models[id][index];
+        if(own->flags&~COURSE_TRANSLATION_SAFE_FLAGS)native_fail("virtual stage semantic joint has transform flags");
+        own->position=(Vec3){positions[n].x-ancestors.x,positions[n].y-ancestors.y,positions[n].z-ancestors.z};
+        /* Relaxation, virtual courses only: the host's joint animation on an
+         * overridden joint would replace this translation from its frame-zero
+         * keys on (Fox's course moves targets 199 and 204), and moving
+         * targets are out of scope. The joint keeps no animation, so the
+         * live track count the target constructor checks drops by its tracks. */
+        for(unsigned set=0;set<anim_sets[id];++set){
+            HSD_AnimJoint* anim=&animations[id][set][index];
+            if(!anim->aobjdesc)continue;
+            for(HSD_FObjDesc* track=anim->aobjdesc->fobjdesc;track;track=track->next)--track_count[id][set];
+            anim->aobjdesc=NULL;
+        }
+        virtual_slot[n]=slots[n];virtual_position[n]=positions[n];
+    }
+    /* Relaxation, virtual courses only: the host's collision joint bindings
+     * name the host's own joints and would attach the one virtual joint to a
+     * host model joint (mpLib_800552B0), moving it with the host's animation.
+     * With no bindings the original load leaves the joint unbound and static,
+     * and Item_8026862C's binding check has nothing to compare. */
+    for(unsigned id=0;id<COURSE_MODELS;++id){objects[id].unk20=NULL;objects[id].unk24=0;}
+    virtual_count=count;virtual_course=true;
+}
+/* After the original startup built the tree, loaded the map and spawned the
+ * targets: every override holds exactly, no binding from any source reaches a
+ * collision joint, and the host's hazard callback answers no virtual line. */
+static void native_course_virtual_verify(void)
+{
+    for(unsigned n=0;n<virtual_count;++n){
+        Vec3 world;
+        if(!stage_info.x280[virtual_slot[n]])native_fail("virtual stage semantic joint missing from the live tree");
+        lb_8000B1CC(stage_info.x280[virtual_slot[n]],NULL,&world);
+        if(memcmp(&world,&virtual_position[n],sizeof world))
+            native_fail("virtual stage semantic joint world position not representable");
+    }
+    /* Ground_801C33C0 answers from both the archive bindings (now none) and the
+     * host's static StageData joint table, which Ground_InitMapColl also applies. */
+    for(int map=0;map<COURSE_MODELS;++map)for(int joint=0;joint<256;++joint)
+        if(Ground_801C33C0(map,joint)!=-1)native_fail("virtual stage inherits a host collision joint binding");
+    if(stage_info.on_touch_line)for(int line=0;line<integrated_collision->line_count;++line)
+        if(stage_info.on_touch_line(line))native_fail("virtual stage line inherits a host hazard");
+}
 /* The integrated course's collision line count (route-server geometry). */
 int native_course_line_count(void){return integrated_collision?integrated_collision->line_count:0;}
 UnkArchiveStruct* grDatFiles_GetArchive(void)
@@ -767,6 +849,7 @@ void native_course_integrated_prepare(MapCollData* data)
             native_fail("original ALDYakuAll typed state assignment changed");
     }
     native_course_complete();
+    if(virtual_course)native_course_virtual_verify();
     printf("{\"integrated_course_ready\":true,\"stage_external\":%u,\"stage_internal\":%u,"
            "\"toy_display_id\":%d,\"toy_runtime_category_flags\":4,\"typed_character_registry_count\":118,\"ALDYakuAll_assignment_checked\":true,"
            "\"seed_before_stage\":%u,\"seed_after_targets\":%u,\"input_tick_period\":%llu}\n",source_stage_param.stkind,native_setup.stage,stage_info.x6E4[0],seed,*HSD_RandSeedPtr,(unsigned long long)native_startup_tick_period_value());

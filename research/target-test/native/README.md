@@ -155,6 +155,66 @@ topology, finiteness); no shared code pins one fighter's bytes. Attribute float
 typing comes from the original C structs (`attribute_layout.py`): every float word
 of the common, pickup, vector and special-attribute blocks must be finite.
 
+### Virtual stages
+
+A virtual stage ([`virtual_stage.py`](virtual_stage.py)) is synthetic static
+collision geometry, a spawn point and ten target positions run by the unmodified
+engine: fighter physics, item physics and target breaking are the original code on
+the original fighter and item data, and only the map is invented. They exist to
+give a geometry-general movement model a training distribution the 25 real
+courses cannot supply. They are training data only: nothing run on a virtual
+stage is captured in Dolphin or registered as a floor, and `RouteSession` marks
+such sessions with `virtual_stage`.
+
+The map reaches the engine as the course's own geometry does. `prepare_stage.py`
+writes the stage's vertices, linked and flagged lines, global ranges and one
+collision joint into the `BTTSTG5` block in place of the host course's, followed
+by a `BTTVST1` trailer: a count of `(slot, x, y, z)` world positions for the
+host's semantic joints (slot 0 the spawn, 199 to 208 the targets, optionally 148
+to 152 the camera and blast-zone points). The pairing's course archive remains
+the host for everything else: its model trees, the Mato article, the GroundParam
+camera and blast zones, its stage callbacks. `skeleton.c` parses the trailer
+after the geometry it applies to and requires the virtual shape (one joint
+whose ranges are the global ranges, which tile every line in the four static
+groups, and whose bounds enclose every vertex), then `course.c`'s
+`native_course_virtual_prepare` sets each named joint descriptor's translation
+so that the chain's summed translations equal the requested position, with the
+same ancestor-identity reasoning `prepare_stage.py` uses, before the original
+startup instantiates the tree, loads the map through `mpLibLoad` and spawns the
+targets at the joints. After startup it checks the live tree: each overridden
+joint's world position equals the request exactly, no binding from the archive
+or the host's `StageData` table reaches any collision joint, and the host's
+touch-line callback answers no line (hazards key on the host's own joint
+indices).
+
+Two checks relax on virtual courses only. The host's collision joint bindings
+are dropped: they name the host's joints and would bind the single virtual joint
+to a host model joint, moving it with the host's animation; unbound, the original
+load leaves it static. The host's joint animation is removed from each overridden
+semantic joint: its frame-zero keys would replace the requested translation
+(Fox's course moves targets 199 and 204), and moving targets are out of scope;
+the constructor's live-track count check follows. Every other loader check stays
+active, and a real course's package is byte-for-byte unchanged.
+
+[`test_virtual_stage.py`](test_virtual_stage.py) is the correctness evidence: Zelda's
+course (no bindings, no hazards, no animated semantic joints) fed through the
+virtual path replays the Zelda and Sheik recordings exactly, every observation line
+after startup identical through completion; Fox's course diverges only where its
+moving targets must. Generated stages load as written (the server's geometry
+equals the generator's lines, the targets are live items at the spec positions
+once their first physics tick returns them to their joints, the fighter starts at
+the spec spawn) and a short search on an easy one breaks targets.
+
+Static geometry only, for now. Moving collision, hazards and moving targets were
+spiked on 2026-10-18 (navigation-search.md, "Virtual stages with moving geometry,
+moving targets and hazards"): the engine moves geometry by binding collision
+joints to animated model joints, moves targets by animating their joints, and
+hurts through the course's touch-line callback, which answers a hit record per
+line. [`fobj.py`](fobj.py) is the codec for the engine's key-frame streams that
+every moving element needs (every track of every course decodes and re-encodes;
+gate `fobj`); the designed `BTTVST2` trailer carries a synthetic map object
+(tree, tracks, semantic pairs, bindings, hazard table) in place of the host's.
+
 ### Action scripts and transitions
 
 Action scripts are decoded generically when the fighter archive loads.
@@ -446,6 +506,36 @@ records for the whole route.
   `families` summary lists the best and worst arms and `archive.json` holds
   the table. Off by default until measured on the benchmark
   (`local/search/families/`).
+- **[`mined.py`](mined.py)** turns branch logs into a library of macros worth
+  proposing again and replays them (`--mined PATH`, a library file or a
+  directory holding `<origin id>.json`, in search, puzzles and portfolio
+  alike). `mine` keeps a logged proposal when its realized advantage is in the
+  top share of its state class (airborne, wall contact, jumps used, motion
+  category), when an arrival broke a target, or when an arrival landed in free
+  movement on a floor other than the one under the cell; each kept row is a
+  segment holding the program with its conditions (so a replay re-times itself
+  on the new state), the class, a signature of the geometry around the cell
+  (`sim.py`'s sixteen rays quantized to thirds of their range, plus a platform
+  bit), the family if one was drawn, and its provenance, with identical
+  programs merged and at most `PER_CLASS` segments per class by advantage.
+  In the search a quarter of each pick's ordinary macro slots are drawn from
+  the segments of the cell's class, those of the cell's signature first, the
+  class alone otherwise, and the random generator where the class is unknown;
+  replays are logged with a `mined` key, never credited to the families
+  bandit, and counted as `mined_branches`, `mined_signature_hits` and
+  `mined_class_misses`. The library is data the search produced, so a library
+  mined on one pairing applies to any other; whether it helps is measured on
+  the benchmark ([mined macros](../navigation-search.md#mined-macros-2026-10-18)).
+  Off by default.
+- **[`virtual_dataset.py`](virtual_dataset.py)** runs the search with the
+  branch log on over generated virtual stages (every `--easy-every`th with the
+  easy parameters) for a list of origins, each bounded by a branch-tick cap
+  and a wall backstop and ended at its first completion, and writes the stage
+  spec, report, archive dump, start states and branch log per stage with a
+  manifest (`btt.virtual-dataset.v1`) at the top. Each run's deepest archived
+  route is replayed cold on a fresh server and must reach the same observable
+  state (the state hash carries heap addresses and differs across processes).
+  Interrupted datasets resume. Training data only.
 - **[`sim.py`](sim.py)** is the simulation wrapper the probed navigation graph
   and a learned local controller share: reset to a kept state, act, observe. A
   `World` holds one origin's context (server, root snapshot at an optional
@@ -640,10 +730,10 @@ course transport (447 ticks, 256 records, main stick and A/B/X/Y/R only).
 | Scripts, effects, items | `command_native.c`, `overlay_native.inc`, `effect_native.c`, `effect_generic.inc`, `item_native.c`, `article_generic.c`, `projectile_native.c`, `hud_rng.c` |
 | Build | `build_skeleton.py`, `whole_units.py`, `build_setup.py`, `build_commands.py`, `build_*.py` closures, `build_identity.py`, `iteration_cache.py` |
 | Numerics | `math_runtime.py`, `msl_math.h`, `numeric_math.py`, `sdk_math.py`, `fma_contraction.py`, `fma_sites.py`, `numeric_audit.py`, `platform_numeric.py` |
-| Assets | `prepare_*.py`, `attribute_layout.py`, `definitions.py`, `runtime_backend.py` |
+| Assets | `prepare_*.py`, `attribute_layout.py`, `definitions.py`, `runtime_backend.py`, `virtual_stage.py`, `fobj.py` |
 | DTM validation | `validate_case.py`, `dtm_intake.py`, `dtm_reference.py`, `dtm_native.py`, `stream_validation.py`, `divergence_diagnostics.py`, `capture_identity.py`, `check_raw_controller.py`, `validation_contracts.py`, `validation_compare.py` |
 | Worklists and ratchet | `ratchet.py`, `frontier.py`, `fighter_inventory.py`, `coverage/` |
-| Routes and search | `route.py`, `route_server.c`, `quiet_output.c`, `route_capture.py`, `bench_route.py`, `search.py`, `trim.py`, `shortcuts.py`, `techniques.py`, `geometry.py`, `portfolio.py`, `puzzles.py`, `heatmap.py`; retained: `course_replay.py`, `course_search.py`, `course_fixtures.py`, `replay.py`, `target_search.py` |
+| Routes and search | `route.py`, `route_server.c`, `quiet_output.c`, `route_capture.py`, `bench_route.py`, `search.py`, `mined.py`, `virtual_dataset.py`, `trim.py`, `shortcuts.py`, `techniques.py`, `geometry.py`, `portfolio.py`, `puzzles.py`, `heatmap.py`; retained: `course_replay.py`, `course_search.py`, `course_fixtures.py`, `replay.py`, `target_search.py` |
 | Retained calibrated cases | `retained_*.py` (fixture loading and comparisons), `test_*.py` |
 
 ## Evidence

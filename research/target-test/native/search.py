@@ -60,6 +60,7 @@ from dtm_intake import ROOT, require
 import techniques as T
 import navigation
 import families as F
+import mined as M
 from geometry import CELL as GUIDE_CELL, Guide, UPWARD as CLIMB, floor_points, floor_under
 from trim import trim
 
@@ -915,7 +916,8 @@ class Search:
                  geometry=True, prefix=(), goal=None, floors=(), learn=True,
                  movement_options=True, movement_limit=120,
                  approach_pool=True, approach_cap=256, launch_pool=True, launch_cap=256, graph=None,
-                 any_order=False, projectiles=False, families=False, reach_pricing=False, branch_log=None):
+                 any_order=False, projectiles=False, families=False, reach_pricing=False, branch_log=None,
+                 mined=None):
         """A search from the origin's start state, or from `prefix` ticks of
         inputs on it. With `goal` (a target slot) the search is a navigation
         puzzle: it records the first state that breaks the goal and then only
@@ -935,7 +937,10 @@ class Search:
         from every firing position and a cell whose offset to a target an
         envelope covers tries the covering special as a strike. With
         `families` ordinary macros are drawn by family (families.py), each
-        family resampled by the advantage its proposals realized in this run."""
+        family resampled by the advantage its proposals realized in this run.
+        With `mined` (a mined.py library, its file, or a directory of one per
+        origin) a share of each pick's ordinary macros replays segments mined
+        from earlier branch logs for the cell's state class."""
         require(workers >= 1, 'search needs at least one worker')
         require(0 < movement_limit <= R.MAX_TICKS, 'invalid movement program budget')
         require(goal is None or not floors, 'a search has a target goal or floor goals, not both')
@@ -1026,6 +1031,14 @@ class Search:
         # branches are the dataset mined macros and a learned proposer read.
         self.branch_log = gzip.open(branch_log, 'at') if branch_log else None
         self.branch_rows = 0
+        # Mined segments (`--mined`) are matched to a cell by the geometry
+        # around it at the root: a moving stage's later lines only shift the
+        # preference, never what the engine runs.
+        self.mined, self.mined_lines = None, None
+        if mined is not None:
+            self.mined = mined if isinstance(mined, M.Library) else M.Library.resolve(mined, session.origin.id)
+            self.mined_lines = self.root.geometry()
+            self.stats.update(mined_branches=0, mined_signature_hits=0, mined_class_misses=0)
         if reach_pricing:
             from types import SimpleNamespace
             from sim import Attributes
@@ -1169,7 +1182,7 @@ class Search:
             return None
         return (here - observed) / (self.macro_limit * speed)
 
-    def log_branch(self, cell, slot, here, family, program, outcome):
+    def log_branch(self, cell, slot, here, family, program, outcome, mined=None):
         state = cell.state
         steps = [{'pad': step.pad.hex(), 'min': step.min, 'max': step.max, 'until': step.until, 'param': step.param}
                  for step in program]
@@ -1184,6 +1197,8 @@ class Search:
                              'mask': a['broken_targets'], 'air': a['ground_or_air'], 'motion': a['motion_id'],
                              'terminal': a['terminal']} for a in outcome.arrivals()],
                'advantage': self.advantage(cell, slot, here, outcome)}
+        if mined is not None:
+            row['mined'] = {'library': self.mined.id, 'segment': mined}
         self.branch_log.write(json.dumps(row) + '\n')
         self.branch_rows += 1
 
@@ -1359,13 +1374,22 @@ class Search:
             remaining = max(0, self.branch_count - len(macros))
             movement_count = remaining // 2 if self.movement_options and slot is not None else 0
             tags = [None] * len(macros)
+            ordinary = remaining - movement_count
+            if self.mined is not None and ordinary:
+                picks, matched = self.mined.draw(cell.state, self.mined_lines, self.rng, round(ordinary * M.SHARE))
+                macros += [self.mined.program(index, limit) for index in picks]
+                tags += [('mined', index) for index in picks]
+                self.stats['mined_branches'] += len(picks)
+                self.stats['mined_signature_hits'] += len(picks) if matched else 0
+                self.stats['mined_class_misses'] += not picks
+                ordinary -= len(picks)
             if self.bandit is not None:
                 chosen = self.bandit.choose(F.state_class(cell.state), self.moves.candidates(cell.state),
-                                            self.rng, remaining - movement_count)
+                                            self.rng, ordinary)
                 macros += [self.moves.program_for(limit, cell.state, family) for family in chosen]
                 tags += chosen
             else:
-                macros += [self.moves.program(limit, cell.state) for _ in range(remaining - movement_count)]
+                macros += [self.moves.program(limit, cell.state) for _ in range(ordinary)]
             seed = self.rng.randrange(1 << 63) if movement_count else 0
             self.stats['movement_branches'] += movement_count
             plans.append((cell, macros, movement_count, seed, min(self.movement_limit, bound - cell.tick), slot, tags))
@@ -1379,10 +1403,12 @@ class Search:
             for index, (program, outcome) in enumerate(zip(programs, outcomes)):
                 self.stats['branches'] += 1
                 tag = tags[index] if index < len(tags) else None
-                if here is not None and tag is not None and self.bandit is not None and not isinstance(outcome, R.RouteExecutionError):
-                    self.credit(cell, slot, here, tag, outcome)
+                mined = tag[1] if tag is not None and tag[0] == 'mined' else None
+                family = None if mined is not None else tag
+                if here is not None and family is not None and self.bandit is not None and not isinstance(outcome, R.RouteExecutionError):
+                    self.credit(cell, slot, here, family, outcome)
                 if self.branch_log and not isinstance(outcome, R.RouteExecutionError):
-                    self.log_branch(cell, slot, here, tag, program, outcome)
+                    self.log_branch(cell, slot, here, family, program, outcome, mined)
                 if isinstance(outcome, R.RouteExecutionError):
                     state, macro = outcome, ()
                 else:
@@ -1578,14 +1604,19 @@ def add_ablation_arguments(parser):
                         help='write every ordinary proposal and its arrivals to branches.jsonl.gz in the output (the dataset for mined macros and learned proposers)')
     parser.add_argument('--reach-pricing', dest='reach_pricing', action='store_true',
                         help="price states by what their unspent jumps, wall jump and special can still reach (sim.py attributes)")
+    parser.add_argument('--mined', type=Path,
+                        help='mined-macro library (mined.py), or a directory with <origin id>.json: replay its segments as a share of ordinary macros')
 
 
 def ablation_options(args):
     """Search keyword arguments from add_ablation_arguments()."""
+    # The opt-in mechanisms default off for callers that build their own
+    # argument objects (graph.py, the tests) without the newer flags.
     return dict(learn=args.learn_guide, movement_options=args.movement_options,
                 movement_limit=args.movement_limit, launch_pool=args.launch_pool, launch_cap=args.launch_cap,
-                approach_pool=args.approach_pool, approach_cap=args.approach_cap, projectiles=args.projectiles,
-                families=args.families, reach_pricing=args.reach_pricing)
+                approach_pool=args.approach_pool, approach_cap=args.approach_cap,
+                projectiles=getattr(args, 'projectiles', False), families=getattr(args, 'families', False),
+                reach_pricing=getattr(args, 'reach_pricing', False), mined=getattr(args, 'mined', None))
 
 
 def branch_log_path(args, output):

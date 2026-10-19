@@ -672,6 +672,278 @@ registered recording bit for bit. Moving collision (joints bound to animated
 model joints), hazards and moving targets are not covered by this path and
 are the medium-term requirement noted in the plan.
 
+## Mined macros (2026-10-18)
+
+`mined.py` and `--mined`: the branch log of a run is mined for the proposals
+worth proposing again, and a later search replays them. A logged proposal is
+kept when its realized advantage lies in the top tenth of its state class
+(airborne, wall contact, jumps used, motion category), when an arrival broke
+a target, or when an arrival landed in free movement on a floor other than
+the one under the cell it left. A kept row is a segment: the program with its
+conditions, so a replay re-times itself on the new state as the original did
+(a waveland still waits for the floor); the class; a signature of the
+geometry around the cell (`sim.py`'s sixteen rays quantized to thirds of
+their range plus a platform bit); the family if one was drawn; provenance.
+Identical programs merge; at most 4,000 segments per class, highest
+advantage first. In the search a quarter of each pick's ordinary macro slots
+replay segments of the cell's class, those with the cell's signature first,
+the class alone otherwise, the random generator where the class is unknown.
+Replays are logged with a `mined` key, never credited to the families
+bandit, and counted (`mined_branches`, `mined_signature_hits`,
+`mined_class_misses`). The library is data the search produced; the mining
+and replay are the same for every pairing.
+
+**Protocol.** The frozen benchmark (`puzzles/navigation-launch-v1.json`,
+seeds 11 to 18, ten million branch ticks, 15 workers, first solution) was
+run as a fresh default arm with the branch log on (`minebase-default-s*`);
+its 32 puzzle-seeds reproduce the recorded `apexbench2-default-s*` runs tick
+for tick and branch for branch, so the log leaves the search's random stream
+untouched, and these runs are the control. One library per pairing was
+mined from that pairing's eight logs (`local/search/mined/libraries/minebase/`:
+Fox/Fox 611k rows to 48,295 segments in 131 classes, Mario/Fox 752k to
+49,336, Bowser/Pichu 55k to 3,359, Fox/Pichu 38k to 2,815; roughly half kept
+for advantage, the rest for landings and breaks), and the mined arm
+(`minebench-mined-s*`) ran the same suite with each puzzle's own library.
+This is a within-distribution test: the library was mined from the very
+puzzles it is replayed on, the most favourable case. Summary
+`local/search/mined/bench_summary.py`, paired per seed.
+
+| Puzzle | Solved base / mined | Both solved: mined faster / slower (sign test) | Median first-break ticks base / mined | Fewer / more branches | Median branches base / mined |
+|---|---:|---:|---:|---:|---:|
+| Fox / Fox t6 | 8 / 8 | 4 / 4 (p 1.0) | 444 / 468 | 2 / 6 (p 0.29) | 55k / 91k |
+| Mario / Fox t6 | 8 / 8 | 3 / 5 (p 0.73) | 548 / 550 | 5 / 3 (p 0.73) | 78k / 82k |
+| Bowser / Pichu t6 | 8 / 8 | 3 / 5 (p 0.73) | 226 / 243 | 4 / 4 (p 1.0) | 7.7k / 5.8k |
+| Fox / Pichu t6 | 8 / 8 | 5 / 3 (p 0.73) | 180 / 218 | 4 / 2 (p 0.69) | 4.4k / 4.9k |
+
+No paired difference reaches significance; reliability is unchanged (every
+seed solves under both arms, as the default already does). The replayed
+segments are individually better proposals than the random ones they
+displace: across the mined arm's own logs (`mined_rates.py`) a mined row
+has positive advantage 18.5% of the time against 15.6% on Fox's course,
+22.7% against 19.6% for Mario, 7.7% against 2.0% for Bowser on Pichu's and
+12.0% against 4.5% for Fox on Pichu's, and breaks a target two to five times
+as often; yet the first break comes no sooner. On these puzzles the search's
+cost is in which cells it picks and how it prices them, not in the quality of
+the macro drawn once a cell is picked, which is the same conclusion the
+families bandit reached.
+
+**Transfer** (`minetransfer-*`, same seeds and budget, the arm against the
+same control): the Fox/Fox library on Fox on Pichu's course (same fighter,
+other course) solves 8 of 8, 4 faster and 4 slower, median 180 against 180
+ticks, branches 5.3k against 4.4k; its signatures almost never match (18 to
+40 hits of 470 to 700 replays a run), so the draw is by class alone. The
+Mario/Fox library on Fox's own course (same course, other fighter) solves 8
+of 8 but its first break is later on every seed (0 faster, 8 slower, p 0.01;
+median 558 against 444 ticks) at similar branch counts (71k against 55k, 3
+fewer and 5 more): Mario's hops and dodges replayed by Fox reach the alcove
+by worse routes before the random proposals find the better ones, so the
+first solution found is later. Programs do not transfer across fighters
+unchanged; timing conditions re-time a program on the new state but not on
+another fighter's jump heights.
+
+**Whole-course refinement** (`local/search/mined/whole/`, Fox from spawn,
+15 workers, ten minutes, first solution, the Fox/Fox library from the
+benchmark logs; the library saw only the target-6 puzzle, never a whole
+route):
+
+| Seed | Base: first completion (route, wall, branches) | Mined: first completion (route, wall, branches) | Mined replays |
+|---|---|---|---:|
+| 11 | 47.38 s, 528 s, 366k | 27.99 s, 92 s, 74k | 8.1k |
+| 12 | 30.52 s, 376 s, 271k | 24.62 s, 138 s, 121k | 12.8k |
+| 13 | 31.85 s, 278 s, 244k | 26.30 s, 255 s, 204k | 22.7k |
+
+Three of three seeds complete sooner with fewer branches and with a better
+first route (a sign test on three pairs cannot reach significance: p 0.25).
+The puzzle benchmark measures the alcove entry alone, where picking and
+pricing dominate; a whole route has nine further targets, and the mined
+landings and breaks (the segments the puzzle benchmark discards as the
+goal's own breaks) are what the whole run reuses. This is the within-course
+case with the library mined on the same fighter and course.
+
+**Verdict:** keep opt-in. On the frozen benchmark it is a wash, across
+fighters it makes the first solution worse, and the whole-course gain is
+three seeds on one pairing with a library mined on that pairing: a candidate
+for a whole-course benchmark (several pairings, eight seeds, library mined
+from each pairing's own puzzle logs), not for the default. A library is in
+any case worth keeping as a dataset: the kept rows are the breaks and
+landings a learned proposer would train on.
+
+## Virtual-stage dataset 01 (2026-10-18)
+
+`virtual_dataset.py`: the search with the branch log on over generated
+stages, for a list of origins, each run bounded by two million branch ticks
+and three minutes and ended at its first completion, under
+`local/search/virtual/dataset-01/<origin>/<stage seed>/` (stage spec,
+report, archive dump, start states, branch log, the deepest archived route
+and the best route when complete) with `manifest.json`
+(`btt.virtual-dataset.v1`: origins, seeds, parameters, executable hash, a
+row per run). Every run's deepest archived route is replayed cold on a fresh
+server and compared on its observable fields (tick, mask, position, velocity,
+motion, jumps, air, facing); the state hash is not comparable across
+processes, since it covers heap addresses (`route_server.c`).
+
+**What ran.** Fox on Fox's course and Mario on Fox's course as hosts, stage
+seeds 1000 to 1019, every fourth seed with the easy parameters, 15 workers:
+36 runs in 23 minutes of compute (two seeds, 1004 and 1016, failed to
+generate under the easy parameters: `could not place ten targets`, the
+rejection sampler running out of attempts with targets confined to 60 units
+of the spawn, 2 of 5 easy seeds). Ganondorf on Yoshi's course as host fails
+at load (`virtual stage semantic joint under a transforming ancestor`: a
+semantic joint of that course's model tree sits under a scaled or rotated
+ancestor, which the override's summed-translation reasoning does not cover),
+so that origin is absent.
+
+| Origin | Runs | Completed 10/10 | Targets broken (runs) | Branch rows | Median branches / run | Bytes | Deaths (terminal failures) |
+|---|---:|---:|---|---:|---:|---:|---:|
+| Fox / Fox host | 18 | 14 | 8: 1, 9: 3, 10: 14 | 640k | 38.7k | 44.6 MB | 1,793 |
+| Mario / Fox host | 18 | 16 | 9: 2, 10: 16 | 685k | 42.0k | 45.4 MB | 821 |
+
+All 36 cold replays match. The easy stages complete in 282 to 545 ticks,
+the default ones in 537 to 1,698 ticks (Mario's routes are longer than
+Fox's on the same stages, as on the real courses). Deaths come from the
+pits and the host's blast zones, concentrated on the stages with pits (Fox
+seed 1007: 479 of 37.8k rows); no stage kills the fighter at spawn. The six
+runs that stopped short all hit the tick cap with an archive cell within 1
+to 5 units of each unbroken target (Fox 1003 slot 2, 1009 slot 3, 1010 slot
+7 under a ceiling 10 units above it, 1015 slots 3 and 8; Mario 1005 slot
+5, 1006 slot 3), so these are strike selection and budget, not
+reachability; whether a human could break each was not checked.
+Generator notes for later, not fixed: easy placement fails on some seeds;
+targets can sit in a 10-unit slot between a floor and a block's underside
+(1010), which the real courses never do; the dataset is static geometry
+only. The dataset is 140 MB on disk, 1.33 million rows, and took a third of
+the hour budgeted, so the next one can take three times the stages.
+
+## Virtual stages with moving geometry, moving targets and hazards: spike (2026-10-18, late)
+
+The static virtual path strips exactly the machinery that moves things and
+hurts, so this spike read that machinery in the engine, inventoried what the
+25 real courses do with it, and wrote the one piece of code every moving
+element needs, a codec for the engine's key-frame streams. Nothing here
+changes the search or the static path.
+
+**How the engine moves and hurts (all original code the native already runs).**
+
+- *Moving collision.* A course binds a collision joint to a joint of a map
+  object's model tree (`GrJoint` entries: collision joint, model joint in
+  preorder). `Ground_InitMapColl` binds them at startup and each map object's
+  per-frame procedure (`Ground_UpdateMapColl`, which every target course
+  installs on the object that holds its map) recomputes a bound joint's
+  vertices as the model joint's world matrix times the vertex's stored
+  coordinates (`mpLib_80055E9C`): the stored vertices are in the joint's
+  local frame. Pichu's course is the plain case (collision joints 0 to 9
+  bound to joints 1 to 10, each with one vertical translation track). Line
+  kinds stay fixed (no target course uses the dynamic line group, which
+  reclassifies lines by their current direction), so a translating platform
+  keeps its floor and wall kinds; a rotating one would need that group. A
+  joint hidden by a visibility track (`NODE`, `BRANCH`) disables every line
+  of the collision joint bound to it (`mpJointHide`): appearing and
+  disappearing geometry comes for free.
+- *Moving targets.* A target is the Mato item parented to its semantic joint;
+  the item follows the joint each physics tick. Fox's targets 199 and 204 move
+  because their joints carry translation tracks (a 600-frame loop of a
+  one-frame hold and two eased halves); Pichu's targets sit under animated
+  parents. Both courses are registered and match Dolphin, so the native
+  handles moving targets already.
+- *Animation.* Each map object binds its animation set 0 at startup (loop flag
+  set), one `AObj` per animated joint with one `FObj` track per channel
+  (translation, rotation, scale, path, visibility). `course.c` already
+  parses these descriptors from the archive into its own tables and checks
+  the live track count against them in the target constructor.
+- *Hazards.* `stage_info.on_touch_line(line)` answers a hit record or
+  nothing; `ftCo_800C0B20` asks it every frame for the floor, ceiling and
+  wall the fighter touches and applies the record as a hit (damage,
+  knockback angle, element). Every course's callback keys on *its own
+  collision joint index* and the line's kind and answers from the archive's
+  `yakumono_param` records: Fox joint 1 (four fire records, damage 10, angle
+  by kind: the burners), Falco joint 0 (four), Ganondorf joint 0 (ceiling and
+  walls only), Mewtwo joints 0 and 1 (two elements), Jigglypuff one record.
+  Burners, spikes and the rest are one mechanism: a hit record on a joint's
+  lines. `fox-fox11-18-hazard-01` (a native hazard hit and the death after
+  it, matched) is the registered evidence.
+- *Flippers.* `Ground_InitTargetStage` spawns a stage-fixed flipper at every
+  semantic joint in slots 252 to 259 (Luigi's and Young Link's courses three,
+  Bowser's one); the native course-item path covers them and Young Link's
+  registered whole-course routes exercise it. A virtual flipper is a semantic
+  pair in those slots.
+- *Why some hosts fail today.* The target semantics of six courses (Pichu,
+  Luigi, Peach, Yoshi, Young Link, Ganondorf on Yoshi's) sit under scaled or
+  rotated ancestors, which the translation override cannot place. The host
+  tree is the problem, not the geometry.
+
+**Inventory** (every course archive, `scratchpad/inventory.py` during the spike):
+object 0 is the camera, blast-zone and spawn tree on every course (identity
+transforms); the map object (2 on 24 courses, 1 on Ganondorf's) holds the
+target semantics, the collision bindings and the animation; the third object
+is a seven-joint tree every course shares. Tracks across the 25 courses: 776
+(11,251 keys), opcodes CON 7,966, LIN 1,742, SPL0 1,180, SPL 331, SLP 32,
+formats mostly 8- and 16-bit fixed point with a few floats, start frames
+nonzero on the Ice Climbers' and Pichu's courses.
+
+**Codec** (`native/fobj.py`, gate `fobj`): `decode` reads a stream as
+`HSD_FObjInterpretAnim` does, `encode` writes one, `sample` evaluates a track
+on a frame by the interpolation each opcode applies, `linear_track` and
+`smooth_track` build tracks from (frame, value) points. Every track of every
+course decodes and re-encodes to the same keys; 775 of 776 re-encode to the
+same bytes (Peach's packer spent a redundant count byte once). Fox's target
+199 decodes to the keys its data holds and samples to the expected positions.
+
+**Design for the fuller path** (recommended): a `BTTVST2` trailer that
+carries a synthetic map object instead of overriding the host's.
+
+- The trailer replaces the host's map object (the one holding the target
+  semantics): its joint tree (parent, translation; identity rotation and
+  scale), its animation set 0 (per joint and channel: float formats, start
+  frame, the stream bytes the codec writes; one end frame), its semantic
+  pairs (targets 199 to 208, flippers 252 to 259), its collision bindings
+  (collision joint to joint), and a hazard table (up to eight hit records
+  with the `lbColl_80008D30_arg1` fields, and a record index per line). The
+  `BTTSTG5` block carries as many collision joints as the stage needs (each
+  joint's line ranges inside the group ranges, its vertex range, its bounds;
+  vertices of a bound joint in that joint's local frame). The host still
+  supplies object 0 (spawn, camera and blast-zone overrides as today), the
+  seven-joint object, the Mato article, the ground parameters, its stage
+  callbacks (every host runs the map object's collision binding, animation
+  start and per-frame collision refresh) and the loop flags.
+- `course.c` fills the same `models`, `animations`, `aobjs`, `tracks`,
+  `semantic_pairs` and `bindings` tables for that object from the trailer
+  instead of the archive, so the original startup, the target constructor's
+  identity checks (semantic binding, live track count, bound collision
+  joints) and the per-frame refresh run unchanged. One more virtual-only
+  relaxation: after the stage table installs the host's touch-line callback,
+  a native callback answering from the hazard table replaces it (the host's
+  keys on its own joint indices and records). Verification after startup:
+  every semantic joint's world position on frame zero equals the request,
+  `Ground_801C33C0` reports exactly the declared bindings, and the callback
+  answers exactly the declared record for every line.
+- Acceptance is round trips with real evidence, as for the static path:
+  Fox's course rebuilt from its own archive through the trailer (tree,
+  raw tracks, hazard lines of joint 1 by kind) must replay its registered
+  whole-course recording and `fox-fox11-18-hazard-01` bit for bit (moving
+  targets and hazards); Pichu's course (bound moving platforms, targets under
+  animated parents, nonzero start frames) its recording; Young Link's course
+  (flippers, bound joints) its recording; Zelda's stays exact. With the tree
+  synthesized, the six failing hosts become usable and any registered pairing
+  can host.
+- Generator extensions: moving platforms (a joint per platform, linear tracks
+  between waypoints over 120 to 600 frames, lines in the joint's frame),
+  moving targets (eased loops like Fox's), hazards (a record on the faces of
+  a block or on a ceiling: burners are fire records on a floor, spikes
+  records on walls and ceilings), appearing platforms (a visibility track),
+  flippers (a free point). The search needs nothing new: it already tracks
+  moving lines and targets along a neutral run, and hazard hits are ordinary
+  damage and knockback in the state it observes.
+- Deferred: rotating or scaling platforms (the dynamic line group and the
+  full-matrix path), spline paths (`PATH` tracks; the generator uses
+  translation tracks), material and shape animation (display only).
+
+Estimate: about 300 lines of C (trailer parse in `skeleton.c`, table build,
+callback and verification in `course.c`), about 400 lines of Python (the
+serializer, `from_course` rebuilt to extract trees, tracks, bindings and
+hazards, generator additions) and the round-trip tests. The risks are the
+ones the static spike had, in the same places: the loader's identity checks
+around the replaced object and the exactness of the round trips.
+
 ## Next work and acceptance
 
 The pruning benchmark is the acceptance harness: four spawn puzzles, eight or
@@ -740,6 +1012,22 @@ character-specific movement options as a last resort. Order of work:
    break, re-solve the next segment with a different required target and
    splice; the guide's ordering replaces greedy-nearest where the costs and
    envelopes justify it.
+7. **Virtual stages: landed (2026-10-18, late).** `native/virtual_stage.py`
+   builds synthetic static maps (vertices, linked and flagged lines, one
+   collision joint, spawn and ten targets) into the stage package with a
+   `BTTVST1` trailer that repositions the host course's semantic joints; the
+   engine runs them unchanged (README, "Virtual stages"). The round trip is
+   exact: Zelda's course through the virtual path replays the Zelda and Sheik
+   recordings observation for observation through completion. Fox's course
+   cannot round-trip because its targets 199 and 204 move with the host
+   animation, which the virtual path strips; Fox is still the host for
+   generated stages. Generated stages load as written and a search on an easy
+   one breaks targets within a round; stepping is about ten percent faster
+   than on Fox's course. Virtual stages are training data only, never
+   evidence. Moving collision, hazards and moving targets: spiked 2026-10-18
+   (late), see [the spike](#virtual-stages-with-moving-geometry-moving-targets-and-hazards-spike-2026-10-18-late);
+   the key-frame codec (`fobj.py`) landed, the `BTTVST2` synthetic map object
+   is designed and not yet built.
 6. **Generality path (agreed 2026-10-18, late).** Mined macros are per
    pairing in raw form, so the route to a general movement model is: branch
    logging; mined macros within a pairing; a virtual-stage probe in the
@@ -750,7 +1038,9 @@ character-specific movement options as a last resort. Order of work:
    evidence. Static geometry comes first; moving stage elements and
    platforms, static hazards and moving hazards are a medium-term
    requirement for a truly general model and are to be prioritized once the
-   static path works.
+   static path works; the user's direction is to avoid over-investing in the
+   static MVP and to push for that fuller support as the step after mined
+   macros and the first virtual dataset.
 5. **Learned controller viability study** ([controller-study.md](controller-study.md),
    written 2026-10-18, no training): what the
    search already produces as training data (branches, graph edges, solved

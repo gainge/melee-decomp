@@ -49,7 +49,9 @@ def check_movie(origin):
     tail = 60
     movie = origin.movie_for(route, tail)
     character, info, prefix = recording.validate(movie, recording.boot_for(movie).read_bytes())
-    assert setup_for(character) == origin.setup, (character, origin.id)
+    # A mismatch pairing keeps the character's setup but another course.
+    assert {k: v for k, v in setup_for(character).items() if k != 'stage'} == \
+        {k: v for k, v in origin.setup.items() if k != 'stage'}, (character, origin.id)
     assert info['input_polls'] == (len(movie) - R.HEADER) // 8
     assert movie[R.HEADER:R.HEADER + 8 * origin.first] == origin.movie[R.HEADER:R.HEADER + 8 * origin.first]
     offsets = R.consumed_offsets(origin.first, len(route.pads) + tail)

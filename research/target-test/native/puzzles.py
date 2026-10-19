@@ -100,8 +100,8 @@ def run_puzzle(session, puzzle, args, folder):
     shortcut_options = S.options(args)
     with Search(session, args.workers, args.seed, cell_size=args.cell_size, temperature=args.temperature,
                 branches=args.branches, snapshot_cap=args.snapshot_cap, prefix=prefix, goal=puzzle['goal'],
-                graph=args.graph, any_order=args.any_order,
-                branch_log=str(folder / f"{puzzle['name']}.branches.jsonl.gz") if args.log_branches else None,
+                graph=getattr(args, 'graph', None), any_order=getattr(args, 'any_order', False),
+                branch_log=str(folder / f"{puzzle['name']}.branches.jsonl.gz") if getattr(args, 'log_branches', False) else None,
                 **ablation_options(args)) as search:
         while perf_counter() - started < 60 * args.minutes:
             if args.max_program_ticks is not None and search.stats['program_ticks'] >= args.max_program_ticks:
@@ -159,6 +159,7 @@ def run_puzzle(session, puzzle, args, folder):
             'native_stop_examples': native_stops,
             'movement_branches': report['movement_branches'],
             'strikes': report.get('strikes'), 'fires': report.get('fires'),
+            **{k: report[k] for k in ('mined_branches', 'mined_signature_hits', 'mined_class_misses') if k in report},
             'program_ticks': report['program_ticks'],
             **{k: report[k] for k in ('approach_cells', 'approach_offers', 'approach_picks', 'approach_peak')},
             **{k: report[k] for k in ('launch_cells', 'launch_picks', 'launch_offers', 'launch_peak', 'launch_surfaces')},
@@ -261,7 +262,7 @@ def main():
         identity = {'executable': str(executable), 'executable_sha256': sha256(executable.read_bytes()).hexdigest(),
                     'sources': {str(p.relative_to(ROOT)): sha256(p.read_bytes()).hexdigest()
                                 for p in [HERE / n for n in ('search.py', 'route.py', 'techniques.py', 'geometry.py',
-                                                             'puzzles.py', 'route_server.c', 'navigation.py')]}}
+                                                             'puzzles.py', 'route_server.c', 'navigation.py', 'mined.py')]}}
         if args.shortcut_passes:
             identity['sources'][str((HERE / 'shortcuts.py').relative_to(ROOT))] = sha256(
                 (HERE / 'shortcuts.py').read_bytes()).hexdigest()

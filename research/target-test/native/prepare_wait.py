@@ -143,7 +143,7 @@ def wait_script_commands(character, offset):
     raise ValueError('unterminated Wait command script')
 
 
-def convert_wait(root, fighter='pichu', *, integrated_stage=False, course=None):
+def convert_wait(root, fighter='pichu', *, integrated_stage=False, course=None, virtual_stage=None):
     definition = FIGHTERS[fighter]
     payload, metadata = convert_fighter(root, fighter)
     character = Archive((root / f'Pl{definition.code}.dat').read_bytes())
@@ -337,7 +337,7 @@ def convert_wait(root, fighter='pichu', *, integrated_stage=False, course=None):
     extra += struct.pack('<4fi', walk_threshold, turn_threshold,
                          squat_threshold, escape_threshold, escape_window)
     stage_payload, stage_metadata = convert_stage(root, course or course_for(fighter).name,
-                                                  integrated=integrated_stage)
+                                                  integrated=integrated_stage, virtual=virtual_stage)
     extra += stage_payload
     ecb_slot = root_offset + 0x44
     ecb_source = character.pointer(ecb_slot)

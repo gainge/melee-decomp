@@ -13,7 +13,14 @@ COURSE_FOOTER = b'BTTCOR1\0'
 JOBJ_CLASSICAL_SCALE = 1 << 3
 
 
-def convert_stage(root: Path, course='pichu-targets', *, integrated=False):
+def convert_stage(root: Path, course='pichu-targets', *, integrated=False, virtual=None):
+    """The course's stage package. With `virtual` (virtual_stage.Geometry) the
+    geometry block carries that synthetic map instead of the course's own and a
+    BTTVST1 trailer names the world positions its semantic joints must take; the
+    course archive stays the host for everything else (models, article, blast
+    zones, camera). A virtual stage is training data only, never evidence."""
+    if virtual is not None and not integrated:
+        raise ValueError('virtual stages need the integrated course path')
     definition = COURSES[course]
     path = root / definition.archive
     data = path.read_bytes()
@@ -99,48 +106,54 @@ def convert_stage(root: Path, course='pichu-targets', *, integrated=False):
     floor_start, floor_count = global_ranges[:2]
     if floor_start < 0 or floor_count < 0 or floor_start + floor_count > line_count:
         raise ValueError('course floor range changed')
-    payload = bytearray((b'BTTSTG5\0' if integrated else FOOTER) + struct.pack('<III3f', vertex_count,
-                            line_count, joint_count, *spawn))
     if any(start < 0 or count < 0 or start + count > line_count
            for start, count in zip(global_ranges[::2], global_ranges[1::2])):
         raise ValueError('invalid stage global line range')
-    for slot in (148, 149, 150, 151, 152):
-        payload += struct.pack('<3f', *semantic_positions[slot])
-    payload += struct.pack('<10h', *global_ranges)
-    vertex_values = []
-    for index in range(vertex_count):
-        values = archive.read(vertices + 8 * index, '2f')
-        if not all(math.isfinite(value) for value in values):
-            raise ValueError('nonfinite collision vertex')
-        payload += struct.pack('<2f', *values)
-        vertex_values.append(values)
-    floor_flags = []
-    for index in range(line_count):
-        values = archive.read(lines + 16 * index, '2H4h2H')
-        if values[0] >= vertex_count or values[1] >= vertex_count or any(
-                link < -1 or link >= line_count for link in values[2:6]):
-            raise ValueError('invalid collision line reference')
-        # An integrated course runs the original mpLibLoad, which prunes
-        # zero-length lines (mpPruneEmptyLines; GrTZd.dat has them); the
-        # legacy stage runtime builds its lines without it.
-        if not integrated and vertex_values[values[0]] == vertex_values[values[1]]:
-            raise ValueError('stage line requires mpPruneEmptyLines')
-        if index < floor_count:
-            floor_flags.append(values[7])
-        payload += struct.pack('<2H4h2H', *values)
-    for index in range(joint_count):
-        values = archive.read(joints + 40 * index, '10h4f2h')
-        if not all(math.isfinite(value) for value in values[10:14]):
-            raise ValueError('nonfinite collision joint bounds')
-        for group in range(5):
-            start, count = values[2 * group:2 * group + 2]
-            if count < 0 or (count and (start < 0 or start + count > line_count)):
-                raise ValueError('collision joint line range outside geometry')
-        start, count = values[14:16]
-        if count < 0 or (count and (start < 0 or start + count > vertex_count)):
-            raise ValueError('collision joint vertex range outside geometry')
-        payload += struct.pack('<10h4f2h', *values)
-
+    if virtual is not None:
+        # The whole geometry block, then the semantic override trailer; the
+        # host's camera and blast-zone points stand unless the stage overrides them.
+        payload = bytearray(b'BTTSTG5\0' + virtual.geometry_block(semantic_positions) + virtual.trailer())
+        vertex_count, line_count, joint_count = virtual.counts()
+        floor_flags = virtual.floor_flags()
+    else:
+        payload = bytearray((b'BTTSTG5\0' if integrated else FOOTER) + struct.pack('<III3f', vertex_count,
+                            line_count, joint_count, *spawn))
+        for slot in (148, 149, 150, 151, 152):
+            payload += struct.pack('<3f', *semantic_positions[slot])
+        payload += struct.pack('<10h', *global_ranges)
+        vertex_values = []
+        for index in range(vertex_count):
+            values = archive.read(vertices + 8 * index, '2f')
+            if not all(math.isfinite(value) for value in values):
+                raise ValueError('nonfinite collision vertex')
+            payload += struct.pack('<2f', *values)
+            vertex_values.append(values)
+        floor_flags = []
+        for index in range(line_count):
+            values = archive.read(lines + 16 * index, '2H4h2H')
+            if values[0] >= vertex_count or values[1] >= vertex_count or any(
+                    link < -1 or link >= line_count for link in values[2:6]):
+                raise ValueError('invalid collision line reference')
+            # An integrated course runs the original mpLibLoad, which prunes
+            # zero-length lines (mpPruneEmptyLines; GrTZd.dat has them); the
+            # legacy stage runtime builds its lines without it.
+            if not integrated and vertex_values[values[0]] == vertex_values[values[1]]:
+                raise ValueError('stage line requires mpPruneEmptyLines')
+            if index < floor_count:
+                floor_flags.append(values[7])
+            payload += struct.pack('<2H4h2H', *values)
+        for index in range(joint_count):
+            values = archive.read(joints + 40 * index, '10h4f2h')
+            if not all(math.isfinite(value) for value in values[10:14]):
+                raise ValueError('nonfinite collision joint bounds')
+            for group in range(5):
+                start, count = values[2 * group:2 * group + 2]
+                if count < 0 or (count and (start < 0 or start + count > line_count)):
+                    raise ValueError('collision joint line range outside geometry')
+            start, count = values[14:16]
+            if count < 0 or (count and (start < 0 or start + count > vertex_count)):
+                raise ValueError('collision joint vertex range outside geometry')
+            payload += struct.pack('<10h4f2h', *values)
     if not integrated:
         moving_slot = objects + 52 * 2
         bindings = archive.pointer(moving_slot + 32)
@@ -292,6 +305,7 @@ def convert_stage(root: Path, course='pichu-targets', *, integrated=False):
         'item_common_prefix_bytes': item_prefix_size,
         'item_common_prefix_sha256': hashlib.sha256(item_bytes[32:32+item_prefix_size]).hexdigest(),
         'course': course, 'integrated_geometry_only': integrated,
+        'virtual_stage': None if virtual is None else virtual.describe(),
         'asset': path.name, 'asset_sha256': hashlib.sha256(data).hexdigest(),
         'map_head_offset': map_head, 'map_object_zero_root': root_offset,
         'spawn_semantic_slot': 0, 'spawn_traversal_index': spawn_index,
