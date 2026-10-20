@@ -1,32 +1,44 @@
 #!/usr/bin/env python3
-"""Virtual stages (virtual_stage.py) run the real engine on synthetic geometry.
+"""Virtual stages (virtual_stage.py) run the real engine on synthetic maps.
 
-Round trip: a static real course's own collision map, spawn and target
-positions, serialized through the virtual path (one collision joint, semantic
-overrides), replays its registered recording exactly: every observation the
-cold run prints after the startup rows is identical, tick for tick, through
-completion. Zelda's course is the host (no collision bindings, no hazards, no
-animated semantic joints); Fox's course cannot round-trip because its targets
-199 and 204 move with the host animation, which the virtual path strips, so its
-divergence is checked to be exactly that. Then a generated stage loads on
-Fox's course as host: the server's geometry equals what the generator wrote,
-the ten targets are live items at the spec positions, the fighter starts at the
-spec spawn, and a short search on a trivially easy stage breaks a target.
-Virtual stages are training data only: nothing here is evidence."""
+Round trips: a real course's own map (collision joints, the map object's tree
+and raw tracks, semantic pairs, collision bindings, the lines its touch-line
+callback answers with a hit record) fed through the BTTVST2 trailer replays
+its registered recordings exactly: every observation the cold run prints after
+the startup rows is identical, tick for tick, through completion. Fox's course
+covers moving targets and the burners (its whole-course recording and the
+hazard-hit case), Pichu's bound moving platforms, targets under animated
+parents and nonzero start frames (through the integrated stage path, which
+its own retained package predates, so the real run is checked against the
+case's ending too), Young Link's flippers and bound joints, Zelda's and Sheik's
+a static tree. Then generated stages load as written on Fox's course as host:
+the server's geometry equals what the generator wrote, moving platforms and
+targets are where the codec says after a run of neutral ticks, an appearing
+platform disables while hidden, a burner floor damages the fighter, flippers
+are live items at their points, and a short search on an easy moving stage
+breaks a target. Virtual stages are training data only: nothing here is
+evidence."""
 import argparse
 import json
 from pathlib import Path
 import random
 import time
 
+import fobj as F
 import route as R
 import virtual_stage as V
 from definitions import setup_for
+from dtm_intake import ROOT
 from search import Search
 
-HOSTS = (('zelda', 'zelda-targets'), ('sheik', 'zelda-targets'))
+HOSTS = (('fox', 'fox-targets'), ('pichu', 'pichu-targets'), ('young-link', 'young-link-targets'),
+         ('zelda', 'zelda-targets'), ('sheik', 'zelda-targets'))
+HAZARD_CASE = ROOT / 'research/target-test/local/phase5/fox11-18-hazard-01-case/case.json'
 GENERATED_HOST = 'fox'
-TARGET_KIND = V.MATO
+# The server prints positions with nine significant digits of the engine's
+# single-precision arithmetic; the codec samples in double precision.
+TOLERANCE = 1e-4
+RUN_TICKS = 50
 
 
 def after_startup(stdout):
@@ -37,45 +49,51 @@ def after_startup(stdout):
     return lines[start + 1:]
 
 
-def round_trip(executable, asset_root, fighter, course):
-    origin = R.origin_for(setup_for(fighter))
-    geometry = V.from_course(asset_root, course)
-    with R.RouteSession(executable, asset_root, origin) as real, \
-            R.RouteSession(executable, asset_root, origin, virtual_stage=geometry) as virtual:
-        expected = real.run(origin.recorded)
-        actual = virtual.run(origin.recorded)
+def close(actual, expected, tolerance=TOLERANCE):
+    return len(actual) == len(expected) and all(
+        len(a) == len(b) and all(abs(x - y) <= tolerance for x, y in zip(a, b)) for a, b in zip(actual, expected))
+
+
+def compare_runs(expected, actual, label):
     assert (expected.ticks, expected.outcome, expected.stop_reason) == (actual.ticks, actual.outcome, actual.stop_reason), \
-        (fighter, course, 'virtual round trip ends differently')
+        (label, 'virtual round trip ends differently', (expected.ticks, expected.outcome, expected.stop_reason),
+         (actual.ticks, actual.outcome, actual.stop_reason))
     expected_lines, actual_lines = after_startup(expected.stdout), after_startup(actual.stdout)
     first = next((i for i, (a, b) in enumerate(zip(expected_lines, actual_lines)) if a != b), None)
     assert first is None and len(expected_lines) == len(actual_lines), \
-        (fighter, course, 'virtual round trip diverges at observation line', first)
-    return {'origin': origin.id, 'course': course, 'ticks': actual.ticks, 'outcome': actual.outcome,
-            'observation_lines': len(actual_lines), 'lines': len(geometry.lines), 'vertices': len(geometry.vertices)}
+        (label, 'virtual round trip diverges at observation line', first,
+         None if first is None else (expected_lines[first][:300], actual_lines[first][:300]))
+    return len(actual_lines)
 
 
-def moving_host_diverges(executable, asset_root):
-    """Fox's course: the first observation line already differs, and only in
-    target 204's z (its track's quantized key against the descriptor)."""
-    origin = R.origin_for(setup_for(GENERATED_HOST))
-    geometry = V.from_course(asset_root, 'fox-targets')
-    with R.RouteSession(executable, asset_root, origin) as real, \
+def round_trip(executable, asset_root, fighter, course, origin=None):
+    """The origin's recorded route on the real course and through the trailer."""
+    origin = R.origin_for(setup_for(fighter)) if origin is None else origin
+    geometry = V.from_course(asset_root, course)
+    # Pichu's own pairing keeps a retained pre-integration package; the
+    # trailer needs the integrated path, so the real run takes it too, and its
+    # ending is checked against the case so that path is itself evidence.
+    integrated = True if fighter == 'pichu' else None
+    with R.RouteSession(executable, asset_root, origin, integrated=integrated) as real, \
             R.RouteSession(executable, asset_root, origin, virtual_stage=geometry) as virtual:
-        expected = after_startup(real.run(R.Route(origin.id, origin.recorded.pads[:2])).stdout)
-        actual = after_startup(virtual.run(R.Route(origin.id, origin.recorded.pads[:2])).stdout)
-    first = next((i for i, (a, b) in enumerate(zip(expected, actual)) if a != b), None)
-    assert first is not None, 'a host with moving targets round-tripped; the animation strip is gone'
-    real_targets = {t['slot']: t['position'] for t in json.loads(expected[first])['targets']}
-    virtual_targets = {t['slot']: t['position'] for t in json.loads(actual[first])['targets']}
-    differing = sorted(slot for slot in real_targets if real_targets[slot] != virtual_targets[slot])
-    assert differing == [204] and real_targets[204][:2] == virtual_targets[204][:2], (real_targets, virtual_targets)
-    return {'first_differing_line': first, 'slot': 204, 'real_z': real_targets[204][2],
-            'virtual_z': virtual_targets[204][2]}
+        expected = real.run(origin.recorded)
+        actual = virtual.run(origin.recorded)
+    case = json.loads(origin.case_path.read_text())
+    if case['endpoint']['kind'] == 'terminal':
+        assert expected.stop_reason == {6: 'completed', 4: 'failed'}[case['endpoint']['outcome']] and \
+            expected.ticks == case['endpoint']['tick'], (origin.id, expected.ticks, expected.stop_reason)
+    lines = compare_runs(expected, actual, (fighter, course, origin.id))
+    return {'origin': origin.id, 'course': course, 'ticks': actual.ticks, 'outcome': actual.outcome,
+            'observation_lines': lines, 'lines': len(geometry.lines), 'vertices': len(geometry.vertices),
+            'collision_joints': geometry.joint_count(), 'tracks': sum(len(j.tracks) for j in geometry.joints),
+            'bindings': len(geometry.bindings), 'hazard_lines': sum(l.hazard >= 0 for l in geometry.lines),
+            'flippers': len(geometry.flippers)}
 
 
-def loaded_as_written(executable, asset_root, geometry, origin):
+def loaded_as_written(executable, asset_root, geometry, origin, ticks=RUN_TICKS):
+    """Frame 0 as written, then the moving parts where the codec says."""
     with R.RouteSession(executable, asset_root, origin, virtual_stage=geometry) as session, R.RouteServer(session) as server:
-        assert server.geometry() == geometry.expected_lines(), 'server geometry differs from the generated stage'
+        assert close(server.geometry(), geometry.expected_lines(0), 0), 'server geometry differs from the generated stage'
         assert tuple(server.state['position']) == geometry.spawn[:2], (server.state['position'], geometry.spawn)
         assert server.state['remaining_targets'] == 10
         # A target spawns grounded, so the constructor rests it on the floor
@@ -83,11 +101,73 @@ def loaded_as_written(executable, asset_root, geometry, origin):
         # the real courses.
         server.step((origin.neutral(),))
         items = server.items()
-        targets = sorted((item[2], item[3]) for item in items if item[0] == TARGET_KIND)
-        assert len(items) == 10 and targets == sorted(t[:2] for t in geometry.targets), (targets, geometry.targets)
-        server.step((origin.neutral(),))
+        targets = sorted(item[2:4] for item in items if item[0] == V.MATO)
+        assert len(targets) == 10 and close(targets, sorted(geometry.target_positions(1))), (targets, geometry.target_positions(1))
+        flippers = sorted(item[2:4] for item in items if item[0] == V.FLIPPER)
+        assert close(flippers, sorted(f[:2] for f in geometry.flippers)), (flippers, geometry.flippers)
+        assert len(items) == 10 + len(geometry.flippers), [item[0] for item in items]
+        # The map's animation frame is the server tick: a moving platform and a
+        # sweeping target are where their tracks say.
+        server.step((origin.neutral(),) * (ticks - 1))
+        lines = server.geometry()
+        assert close(lines, geometry.expected_lines(ticks)), [(a, b) for a, b in zip(lines, geometry.expected_lines(ticks)) if not close([a], [b])]
+        targets = sorted(item[2:4] for item in server.items() if item[0] == V.MATO)
+        assert close(targets, sorted(geometry.target_positions(ticks))), (targets, geometry.target_positions(ticks))
+        moved = sum(a[:4] != b[:4] for a, b in zip(lines, geometry.expected_lines(0)))
         return {'name': geometry.name, 'lines': len(geometry.lines), 'vertices': len(geometry.vertices),
-                'position_after_two_ticks': server.state['position']}
+                'collision_joints': geometry.joint_count(), 'bindings': len(geometry.bindings),
+                'tracks': sum(len(j.tracks) for j in geometry.joints), 'hazards': len(geometry.hazards),
+                'flippers': len(geometry.flippers), 'lines_moved_by_tick': {str(ticks): moved},
+                'position_after_run': server.state['position'], 'percent': server.state['percent']}
+
+
+def burner_stage():
+    """A flat ground whose floor is a burner: the fighter lands on it at once."""
+    vertices = [(-100.0, 0.0), (100.0, 0.0), (100.0, -40.0), (-100.0, -40.0)]
+    lines = [V.Line(0, 1, V.FLOOR, 0, 0, 0), V.Line(1, 2, V.RIGHT_WALL), V.Line(2, 3, V.CEILING), V.Line(3, 0, V.LEFT_WALL)]
+    targets = [(-80.0 + 18 * i, 60.0, 0.0) for i in range(10)]
+    return V.Geometry(vertices, lines, (0.0, 15.0, 0.0), targets, name='burner', hazards=[V.fire_record(V.FLOOR)])
+
+
+def burner_hurts(executable, asset_root, origin):
+    with R.RouteSession(executable, asset_root, origin, virtual_stage=burner_stage()) as session, R.RouteServer(session) as server:
+        assert server.state['percent'] == 0
+        percent, airborne = [], []
+        for _ in range(60):
+            server.step((origin.neutral(),))
+            percent.append(server.state['percent'])
+            airborne.append(server.state['ground_or_air'])
+        assert max(percent) >= 10, ('the burner floor dealt no damage', percent)
+        hit = next(i for i, p in enumerate(percent) if p >= 10)
+        # The record's knockback (angle 90) lifts the fighter off the floor.
+        assert any(airborne[hit:]), ('no knockback after the burner hit', airborne)
+        return {'first_hit_tick': hit + 1, 'percent': percent[-1]}
+
+
+def appearing_stage():
+    """A ground and one platform visible for 40 frames of an 80-frame loop."""
+    vertices = [(-100.0, 0.0), (100.0, 0.0), (100.0, -40.0), (-100.0, -40.0), (0.0, 0.0), (30.0, 0.0)]
+    lines = [V.Line(0, 1, V.FLOOR), V.Line(1, 2, V.RIGHT_WALL), V.Line(2, 3, V.CEILING), V.Line(3, 0, V.LEFT_WALL),
+             V.Line(4, 5, V.FLOOR, V.PLATFORM, 1)]
+    joints = [V.Joint(-1)] + [V.Joint(0, (-80.0 + 18 * i, 60.0, 0.0)) for i in range(10)] + \
+        [V.Joint(0, (-20.0, 40.0, 0.0), tracks=[V.Track(F.NODE, [F.Key(F.CON, 1.0, None, 40), F.Key(F.CON, 0.0, None, 40)])])]
+    return V.Geometry(vertices, lines, (-60.0, 15.0, 0.0), None, name='appearing', joints=joints,
+                      pairs={slot: 1 + i for i, slot in enumerate(V.TARGET_SLOTS)}, bindings={1: 11},
+                      vertex_joints=[0, 0, 0, 0, 1, 1], end_frame=80.0)
+
+
+def appearing_platform(executable, asset_root, origin):
+    geometry = appearing_stage()
+    with R.RouteSession(executable, asset_root, origin, virtual_stage=geometry) as session, R.RouteServer(session) as server:
+        enabled = {}
+        for tick in (0, 39, 40, 41, 79, 80, 81):
+            if tick > server.tick:
+                server.step((origin.neutral(),) * (tick - server.tick))
+            platform = server.geometry()[1]
+            assert close([platform], [geometry.expected_lines(tick)[1]]), (tick, platform, geometry.expected_lines(tick)[1])
+            enabled[tick] = platform[6]
+    assert enabled == {0: 1, 39: 1, 40: 0, 41: 0, 79: 0, 80: 1, 81: 1}, enabled
+    return {'enabled_by_tick': {str(k): v for k, v in enabled.items()}}
 
 
 def easy_search(executable, asset_root, geometry, origin, rounds):
@@ -106,8 +186,20 @@ def easy_search(executable, asset_root, geometry, origin, rounds):
             assert replayed.state['hash'] == cell.state['hash'], 'virtual archive replay'
             assert replayed.state['broken_targets'] == cell.state['broken_targets']
         report = search.report()
-    return {'levels': {str(k): v for k, v in levels.items()}, 'cells': report['cells'],
+    return {'name': geometry.name, 'levels': {str(k): v for k, v in levels.items()}, 'cells': report['cells'],
             'first_break_tick': cell.tick, 'seconds': round(time.perf_counter() - started, 1)}
+
+
+def generated_with(predicate, params, seeds=range(1, 200)):
+    """The first seeded stage with the wanted feature."""
+    for seed in seeds:
+        try:
+            geometry = V.generate(random.Random(seed), params, name=f'seed-{seed}')
+        except ValueError:
+            continue
+        if predicate(geometry):
+            return geometry
+    raise AssertionError('no generated stage with the wanted feature')
 
 
 def main():
@@ -118,15 +210,22 @@ def main():
     parser.add_argument('--rounds', type=int, default=8)
     args = parser.parse_args()
     executable, asset_root = args.executable.resolve(), args.asset_root.resolve()
-    if not all(R.origin_cases(setup_for(f)) for f, _ in HOSTS) or not R.origin_cases(setup_for(GENERATED_HOST)):
+    if not all(R.origin_cases(setup_for(f)) for f, _ in HOSTS) or not HAZARD_CASE.exists():
         print('skip: qualified cases missing')
         return 0
-    report = {'round_trips': [round_trip(executable, asset_root, f, c) for f, c in HOSTS],
-              'moving_host': moving_host_diverges(executable, asset_root)}
+    report = {'round_trips': [round_trip(executable, asset_root, f, c) for f, c in HOSTS]}
+    report['round_trips'].append(round_trip(executable, asset_root, 'fox', 'fox-targets', R.Origin(HAZARD_CASE)))
     origin = R.origin_for(setup_for(GENERATED_HOST))
     report['generated'] = [loaded_as_written(executable, asset_root, V.generate(random.Random(seed)), origin)
                            for seed in (1, 2, 3)]
-    easy = V.generate(random.Random(5), V.EASY)
+    moving = generated_with(lambda g: g.bindings and any(j.track(F.TRAX) or j.track(F.TRAY) for j in g.joints), V.Params())
+    report['moving_platform'] = loaded_as_written(executable, asset_root, moving, origin)
+    assert report['moving_platform']['lines_moved_by_tick'][str(RUN_TICKS)] > 0, 'the moving platform did not move'
+    with_flipper = generated_with(lambda g: g.flippers, V.Params())
+    report['flipper'] = loaded_as_written(executable, asset_root, with_flipper, origin)
+    report['burner'] = burner_hurts(executable, asset_root, origin)
+    report['appearing'] = appearing_platform(executable, asset_root, origin)
+    easy = generated_with(lambda g: g.bindings, V.EASY_MOVING)
     report['easy'] = loaded_as_written(executable, asset_root, easy, origin)
     report['easy_search'] = easy_search(executable, asset_root, easy, origin, args.rounds)
     report['passed'] = True

@@ -20,7 +20,7 @@ comes from recordings.
 | `starts.json.gz` | 800 to 2,000 cells | grounded, input-enabled free-movement cells with their pads from the root | episode starts for `sim.py` (`World.start_archive`), and every pad prefix is a demonstration from spawn to that cell |
 | `best.json`, `solved.json`, `first.json` | one to three | the completing or goal-breaking route's pads | demonstrations with an exact return |
 | floor graph reports | 237 (Fox), 253 (Mario) edges | floor-to-floor pads, cold-verified | floor transfer demonstrations |
-| branch outcomes | not logged today | (state, program, end state, arrivals) per branch; about 4,000 per round, 100k to 300k per run | the advantage-weighted dataset; needs a logger (one gzip line per branch) |
+| `branches.jsonl.gz` (`--log-branches`) | 100k to 750k rows per run | (state, program, end state, arrivals, realized advantage) per branch; datasets 01 and 02 hold 3.9M rows from generated stages | the advantage-weighted dataset |
 
 The observation side exists: `sim.py` gives a 74-float observation (fighter
 state, goal offset and guide descent, 16 rays, measured attributes, time), 90
@@ -74,9 +74,12 @@ proposal concentration, not sample throughput.
 
 ## Go/no-go
 
-Go on the branch logger now, since it costs little and every later step needs
-it. Go on A once plan item 2 exists: A is its cross-run generalization and
-shares its code. B waits on two signals: A shows that conditioning on the
+The branch logger and families (plan item 2) exist. Measured since this study
+(families, mined macros and projectiles are each a wash on time to solve although
+mined rows break targets 2 to 5 times as often), proposal quality is not the
+bottleneck, so A is demoted: the next learned component is a cost-to-go or
+pick-value model for ranking cells and pricing states, trained on the branch logs
+and virtual datasets (see [next work](navigation-search.md#next-work), item 3). B waits on two signals: A shows that conditioning on the
 state concentrates proposals better than the per-run bandit, and the stress
 misses that remain are chains the family alphabet cannot express. C is a no.
 

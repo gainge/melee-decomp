@@ -6,6 +6,7 @@ import struct
 
 from prepare_assets import Archive
 from definitions import COURSES
+from virtual_stage import map_object
 
 FOOTER = b'BTTSTG4\0'
 SPAWN_FOOTER = b'BTTSPN1\0'
@@ -16,9 +17,13 @@ JOBJ_CLASSICAL_SCALE = 1 << 3
 def convert_stage(root: Path, course='pichu-targets', *, integrated=False, virtual=None):
     """The course's stage package. With `virtual` (virtual_stage.Geometry) the
     geometry block carries that synthetic map instead of the course's own and a
-    BTTVST1 trailer names the world positions its semantic joints must take; the
-    course archive stays the host for everything else (models, article, blast
-    zones, camera). A virtual stage is training data only, never evidence."""
+    BTTVST2 trailer carries the map object replacing the course's (its joint
+    tree, animation, target and flipper semantics and collision bindings), the
+    hit records its lines answer and the positions object 0's spawn, camera and
+    blast-zone joints must take; the course archive stays the host for
+    everything else (object 0, the seven-joint object, the Mato article, the
+    ground parameters, its stage callbacks). A virtual stage is training data
+    only, never evidence."""
     if virtual is not None and not integrated:
         raise ValueError('virtual stages need the integrated course path')
     definition = COURSES[course]
@@ -110,9 +115,10 @@ def convert_stage(root: Path, course='pichu-targets', *, integrated=False, virtu
            for start, count in zip(global_ranges[::2], global_ranges[1::2])):
         raise ValueError('invalid stage global line range')
     if virtual is not None:
-        # The whole geometry block, then the semantic override trailer; the
-        # host's camera and blast-zone points stand unless the stage overrides them.
-        payload = bytearray(b'BTTSTG5\0' + virtual.geometry_block(semantic_positions) + virtual.trailer())
+        # The whole geometry block, then the map-object trailer; the host's
+        # camera and blast-zone points stand unless the stage overrides them.
+        map_id, _ = map_object(archive)
+        payload = bytearray(b'BTTSTG5\0' + virtual.geometry_block(semantic_positions) + virtual.trailer(map_id))
         vertex_count, line_count, joint_count = virtual.counts()
         floor_flags = virtual.floor_flags()
     else:

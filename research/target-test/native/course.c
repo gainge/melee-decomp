@@ -127,11 +127,17 @@ static struct GroundItemData* items[2];
 Article* it_804A0F60[30];
 static unsigned initial_seed;
 static bool ready, active;
-/* Virtual stage (virtual_stage.py): the host's semantic joints named here take
- * these world positions; checked against the live tree once it exists. */
+/* Virtual stage (virtual_stage.py): the BTTVST2 trailer's map object replaces
+ * the host's in the tables above, object 0's semantic joints named here take
+ * these world positions, and its hit records answer the touch-line callback
+ * by line; all checked against the live tree once it exists. */
 static bool virtual_course;
-static unsigned virtual_count, virtual_slot[16];
+static unsigned virtual_object, virtual_count, virtual_slot[16];
 static Vec3 virtual_position[16];
+static struct { lbColl_80008D30_arg1 hit; } __attribute__((aligned(_Alignof(HitCapsule))))
+    virtual_hits[YAKU_HIT_COUNT];
+static unsigned virtual_hit_count, virtual_line_count;
+static signed char virtual_line_hit[4096];
 
 static unsigned be32(const unsigned char* p)
 {
@@ -530,82 +536,274 @@ void native_course_package(const unsigned char** cursor, const unsigned char* en
     }
     source_ald_yaku[1]=(void*)span(ptr(ald_offset+4,true),28);
 }
-/* Descriptor flags that leave HSD_JObjMakeMatrix's translation alone: classical
- * scaling (unit along these chains) and the render-only root bits. */
-enum { COURSE_TRANSLATION_SAFE_FLAGS = JOBJ_CLASSICAL_SCALE | JOBJ_ROOT_MASK };
-void native_course_virtual_prepare(unsigned count, const unsigned* slots, const Vec3* positions)
+/* Descriptor flags under which HSD_JObjMakeMatrix composes a joint's world
+ * matrix from something other than its parent's and its own SRT (billboards,
+ * quaternions, user and independent matrices); the rest are render flags or
+ * classical scaling, unit along these chains. */
+enum { COURSE_TRANSFORM_FLAGS = JOBJ_VBILLBOARD | JOBJ_HBILLBOARD | JOBJ_RBILLBOARD | JOBJ_PBILLBOARD |
+       JOBJ_USE_QUATERNION | JOBJ_USER_DEF_MTX | JOBJ_MTX_INDEP_PARENT | JOBJ_MTX_INDEP_SRT };
+static float vread_float(const unsigned char** p, const unsigned char* end)
 {
-    if(!native_integrated_course || !ready || active || !count || count>16)
-        native_fail("virtual stage override outside package load");
-    /* Ground_801C34AC binds semantic slots to the loaded tree's joints in
-     * preorder, the order models[id][] holds them; under ancestors with identity
-     * rotation and unit scale a joint's world origin is the chain's summed
-     * translations (prepare_stage.py's reasoning), so the own translation
-     * becomes the requested position less its ancestors'. */
-    int parent[COURSE_MODELS][COURSE_TREE_LIMIT];
-    for(unsigned id=0;id<COURSE_MODELS;++id){
-        parent[id][0]=-1;
-        for(unsigned i=0;i<model_count[id];++i){
-            HSD_Joint* joint=&models[id][i];
-            if(joint->child)parent[id][joint->child-models[id]]=(int)i;
-            if(joint->next)parent[id][joint->next-models[id]]=parent[id][i];
+    unsigned bits = read_u32(p, end); float value;
+    memcpy(&value, &bits, 4);
+    if (!isfinite(value)) native_fail("nonfinite virtual stage scalar");
+    return value;
+}
+static unsigned vread_u16(const unsigned char** p, const unsigned char* end)
+{
+    if ((size_t) (end - *p) < 2) native_fail("truncated virtual stage trailer");
+    unsigned value = (*p)[0] | (*p)[1] << 8; *p += 2; return value;
+}
+static int virtual_parent[COURSE_TREE_LIMIT];
+/* Hazards answer by line: the host's callback keys on its own joint indices
+ * and records, which mean nothing on a synthetic map. */
+static lbColl_80008D30_arg1* native_virtual_touch_line(int line)
+{
+    if (line < 0 || (unsigned) line >= virtual_line_count || virtual_line_hit[line] < 0) return NULL;
+    return &virtual_hits[virtual_line_hit[line]].hit;
+}
+/* Object 0's spawn, camera and blast-zone joints take requested world
+ * positions. Ground_801C34AC binds semantic slots to the loaded tree's joints
+ * in preorder, the order models[id][] holds them; under ancestors with
+ * identity rotation and unit scale a joint's world origin is the chain's
+ * summed translations (prepare_stage.py's reasoning), so the own translation
+ * becomes the requested position less its ancestors'. */
+static void virtual_override(unsigned slot, Vec3 position)
+{
+    unsigned id = COURSE_MODELS, index = 0;
+    for (unsigned m = 0; m < 2 && id == COURSE_MODELS; ++m)
+        for (unsigned j = 0; j < (unsigned) mappings[m].pair_count; ++j)
+            if ((unsigned) semantic_pairs[m][2 * j + 1] == slot) { id = mapping_models[m]; index = semantic_pairs[m][2 * j]; break; }
+    if (id == COURSE_MODELS || id == virtual_object) native_fail("virtual stage override outside the host's object 0");
+    int parent[COURSE_TREE_LIMIT];
+    parent[0] = -1;
+    for (unsigned i = 0; i < model_count[id]; ++i) {
+        HSD_Joint* joint = &models[id][i];
+        if (joint->child) parent[joint->child - models[id]] = (int) i;
+        if (joint->next) parent[joint->next - models[id]] = parent[i];
+    }
+    Vec3 ancestors = {0, 0, 0};
+    for (int a = parent[index]; a >= 0; a = parent[a]) {
+        HSD_Joint* anc = &models[id][a];
+        if (anc->flags & COURSE_TRANSFORM_FLAGS || anc->rotation.x || anc->rotation.y || anc->rotation.z ||
+            anc->scale.x != 1.f || anc->scale.y != 1.f || anc->scale.z != 1.f)
+            native_fail("virtual stage semantic joint under a transforming ancestor");
+        ancestors.x += anc->position.x; ancestors.y += anc->position.y; ancestors.z += anc->position.z;
+    }
+    HSD_Joint* own = &models[id][index];
+    if (own->flags & COURSE_TRANSFORM_FLAGS) native_fail("virtual stage semantic joint has transform flags");
+    own->position = (Vec3){position.x - ancestors.x, position.y - ancestors.y, position.z - ancestors.z};
+    for (unsigned set = 0; set < anim_sets[id]; ++set)
+        if (animations[id][set][index].aobjdesc) native_fail("virtual stage override on an animated host joint");
+    virtual_slot[virtual_count] = slot; virtual_position[virtual_count++] = position;
+}
+/* The trailer's map object replaces the host's in every table the original
+ * startup reads for it (objects[id] and the mapping that names its targets),
+ * before the JObj tree is built, so the tree load, the semantic binding, the
+ * collision binding, the animation start and the per-frame refresh run
+ * unchanged on synthetic data. The host's material animation and render joint
+ * list for that object are display only and dropped with it. */
+void native_course_virtual_prepare(const unsigned char* p, const unsigned char* end, const MapCollData* map)
+{
+    if (!native_integrated_course || !ready || active || !map)
+        native_fail("virtual stage trailer outside package load");
+    unsigned id = read_u32(&p, end), count = read_u32(&p, end);
+    if (id >= COURSE_MODELS || !count || count > COURSE_TREE_LIMIT) native_fail("virtual stage object or joint count unsupported");
+    unsigned mapping = 2;
+    for (unsigned m = 0; m < 2; ++m) if (mapping_models[m] == id) mapping = m;
+    bool holds_targets = false;
+    if (mapping < 2) for (unsigned j = 0; j < (unsigned) mappings[mapping].pair_count; ++j)
+        holds_targets |= semantic_pairs[mapping][2 * j + 1] == 199;
+    if (!holds_targets) native_fail("virtual stage replaces an object without the host's target semantics");
+    virtual_object = id;
+    memset(models[id], 0, sizeof models[id]); model_count[id] = count;
+    for (unsigned i = 0; i < count; ++i) {
+        HSD_Joint* joint = &models[id][i];
+        int parent = (int) read_u32(&p, end);
+        joint->flags = read_u32(&p, end);
+        animations[id][0][i].flags = read_u32(&p, end);
+        joint->rotation = (Vec3){vread_float(&p, end), vread_float(&p, end), vread_float(&p, end)};
+        joint->scale = (Vec3){vread_float(&p, end), vread_float(&p, end), vread_float(&p, end)};
+        joint->position = (Vec3){vread_float(&p, end), vread_float(&p, end), vread_float(&p, end)};
+        if (joint->flags & (JOBJ_INSTANCE | JOBJ_PTCL | JOBJ_SPLINE) || !joint->scale.x || !joint->scale.y || !joint->scale.z)
+            native_fail("unsupported virtual stage joint descriptor");
+        /* A preorder: each parent is the previous joint or one of its ancestors. */
+        bool ordered = i ? false : parent == -1;
+        for (int a = (int) i - 1; !ordered && a >= 0; a = virtual_parent[a]) ordered = parent == a;
+        if (!ordered) native_fail("virtual stage joint tree is not a preorder");
+        virtual_parent[i] = parent;
+        model_offsets[id][i] = UINT32_MAX - i;
+        if (parent >= 0) {
+            HSD_Joint** tail = &models[id][parent].child;
+            while (*tail) tail = &(*tail)->next;
+            *tail = joint;
         }
     }
-    for(unsigned n=0;n<count;++n){
-        unsigned id=COURSE_MODELS,index=0;
-        for(unsigned m=0;m<2&&id==COURSE_MODELS;++m)for(unsigned j=0;j<(unsigned)mappings[m].pair_count;++j)
-            if((unsigned)semantic_pairs[m][2*j+1]==slots[n]){id=mapping_models[m];index=semantic_pairs[m][2*j];break;}
-        if(id==COURSE_MODELS)native_fail("virtual stage slot without a host semantic joint");
-        Vec3 ancestors={0,0,0};
-        for(int a=parent[id][index];a>=0;a=parent[id][a]){
-            HSD_Joint* anc=&models[id][a];
-            if(anc->flags&~COURSE_TRANSLATION_SAFE_FLAGS || anc->rotation.x||anc->rotation.y||anc->rotation.z ||
-               anc->scale.x!=1.f||anc->scale.y!=1.f||anc->scale.z!=1.f)
-                native_fail("virtual stage semantic joint under a transforming ancestor");
-            ancestors.x+=anc->position.x;ancestors.y+=anc->position.y;ancestors.z+=anc->position.z;
+    /* Animation set 0: one AnimJoint per joint (topology as the model's), an
+     * AObj on each joint with tracks, one end frame; the same tables the
+     * archive parse fills, so the target constructor's live-track count check
+     * covers them. */
+    for (unsigned set = 0; set < COURSE_ANIM_SETS; ++set) { anim_count[id][set] = 0; track_count[id][set] = 0; }
+    memset(animations[id][0] + count, 0, sizeof animations[id][0] - count * sizeof animations[id][0][0]);
+    memset(aobjs[id][0], 0, sizeof aobjs[id][0]);
+    for (unsigned i = 0; i < count; ++i) {
+        HSD_AnimJoint* anim = &animations[id][0][i];
+        anim->child = anim->next = NULL; anim->aobjdesc = NULL; anim->robj_anim = NULL;
+        if (virtual_parent[i] >= 0) {
+            HSD_AnimJoint** tail = &animations[id][0][virtual_parent[i]].child;
+            while (*tail) tail = &(*tail)->next;
+            *tail = anim;
         }
-        HSD_Joint* own=&models[id][index];
-        if(own->flags&~COURSE_TRANSLATION_SAFE_FLAGS)native_fail("virtual stage semantic joint has transform flags");
-        own->position=(Vec3){positions[n].x-ancestors.x,positions[n].y-ancestors.y,positions[n].z-ancestors.z};
-        /* Relaxation, virtual courses only: the host's joint animation on an
-         * overridden joint would replace this translation from its frame-zero
-         * keys on (Fox's course moves targets 199 and 204), and moving
-         * targets are out of scope. The joint keeps no animation, so the
-         * live track count the target constructor checks drops by its tracks. */
-        for(unsigned set=0;set<anim_sets[id];++set){
-            HSD_AnimJoint* anim=&animations[id][set][index];
-            if(!anim->aobjdesc)continue;
-            for(HSD_FObjDesc* track=anim->aobjdesc->fobjdesc;track;track=track->next)--track_count[id][set];
-            anim->aobjdesc=NULL;
-        }
-        virtual_slot[n]=slots[n];virtual_position[n]=positions[n];
     }
-    /* Relaxation, virtual courses only: the host's collision joint bindings
-     * name the host's own joints and would attach the one virtual joint to a
-     * host model joint (mpLib_800552B0), moving it with the host's animation.
-     * With no bindings the original load leaves the joint unbound and static,
-     * and Item_8026862C's binding check has nothing to compare. */
-    for(unsigned id=0;id<COURSE_MODELS;++id){objects[id].unk20=NULL;objects[id].unk24=0;}
-    virtual_count=count;virtual_course=true;
+    float end_frame = vread_float(&p, end);
+    unsigned tracks_total = read_u32(&p, end);
+    if (tracks_total > COURSE_TRACK_LIMIT) native_fail("excessive virtual stage tracks");
+    unsigned previous = 0;
+    for (unsigned t = 0; t < tracks_total; ++t) {
+        unsigned joint = read_u32(&p, end);
+        if (joint >= count || joint < previous) native_fail("virtual stage tracks out of joint order");
+        previous = joint;
+        HSD_FObjDesc* track = &tracks[id][0][track_count[id][0]++];
+        track->type = read_byte(&p, end); track->frac_value = read_byte(&p, end);
+        track->frac_slope = read_byte(&p, end); track->dummy0 = read_byte(&p, end);
+        track->startframe = vread_float(&p, end);
+        track->length = read_u32(&p, end);
+        if (!track->length || track->length > 4096 || (size_t) (end - p) < track->length ||
+            track->startframe < -32768 || track->startframe > 32767 || track->dummy0 ||
+            track->type < HSD_A_J_ROTX || track->type > HSD_A_J_BRANCH)
+            native_fail("unsupported virtual stage track descriptor");
+        track->ad = (u8*) p; p += track->length;
+        validate_stream(track->ad, track->length, track->frac_value, track->frac_slope);
+        track->next = NULL;
+        HSD_AObjDesc* desc = &aobjs[id][0][joint];
+        if (!animations[id][0][joint].aobjdesc) {
+            animations[id][0][joint].aobjdesc = desc;
+            desc->flags = 0; desc->obj_id = NULL; desc->fobjdesc = track;
+            if (end_frame <= 0 || end_frame > 10000) native_fail("unsupported virtual stage end frame");
+            desc->end_frame = end_frame;
+        } else {
+            HSD_FObjDesc** tail = &desc->fobjdesc;
+            while (*tail) { if ((*tail)->type == track->type) native_fail("virtual stage joint repeats a track channel"); tail = &(*tail)->next; }
+            *tail = track;
+        }
+    }
+    anim_count[id][0] = count;
+    if (tracks_total) {
+        animation_tables[id][0] = animations[id][0]; animation_tables[id][1] = NULL;
+        objects[id].anims = animation_tables[id]; anim_sets[id] = 1;
+        loop_flags[id][0] = 1; objects[id].x28 = loop_flags[id];
+    } else {
+        /* A static object, as Zelda's course ships it: no animation table and no loop flags. */
+        objects[id].anims = NULL; anim_sets[id] = 0; objects[id].x28 = NULL;
+    }
+    objects[id].matanims = NULL; material_sets[id] = 0;
+    objects[id].x2C = NULL; objects[id].x30 = 0;
+    objects[id].joint = &models[id][0];
+    /* Semantic pairs: the ten targets and up to eight flippers. */
+    unsigned pairs = read_u32(&p, end);
+    if (!pairs || pairs > 21) native_fail("virtual stage semantic pair count unsupported");
+    bool slot_seen[261] = {0}; unsigned targets_named = 0;
+    for (unsigned j = 0; j < pairs; ++j) {
+        unsigned joint = vread_u16(&p, end), slot = vread_u16(&p, end);
+        if (joint >= count || !((slot >= 199 && slot <= 208) || (slot >= 252 && slot <= 259)) || slot_seen[slot])
+            native_fail("invalid virtual stage semantic pair");
+        slot_seen[slot] = true; targets_named += slot <= 208;
+        semantic_pairs[mapping][2 * j] = (s16) joint; semantic_pairs[mapping][2 * j + 1] = (s16) slot;
+    }
+    if (targets_named != 10) native_fail("virtual stage lacks a target slot");
+    mappings[mapping].pair_count = (s32) pairs;
+    /* Collision bindings: the trailer's for this object; the host's other
+     * objects bind nothing (Luigi's course binds joint 0 from objects 1 and 2,
+     * which would move a synthetic joint with a host model joint). */
+    unsigned binding_count = read_u32(&p, end);
+    if (binding_count > 256) native_fail("virtual stage binding count unsupported");
+    for (unsigned other = 0; other < COURSE_MODELS; ++other) { objects[other].unk20 = NULL; objects[other].unk24 = 0; }
+    for (unsigned b = 0; b < binding_count; ++b) {
+        unsigned collision = vread_u16(&p, end), joint = vread_u16(&p, end);
+        if (collision >= (unsigned) map->joint_count || !joint || joint >= count)
+            native_fail("virtual stage binding outside the joints");
+        for (unsigned k = 0; k < b; ++k)
+            if (bindings[id][k].x == (int) collision || bindings[id][k].z == (int) joint)
+                native_fail("virtual stage binding repeats a joint");
+        bindings[id][b] = (GrJoint){(s16) collision, -1, (s16) joint};
+    }
+    objects[id].unk20 = binding_count ? bindings[id] : NULL; objects[id].unk24 = binding_count;
+    /* Hazards: hit records with the same validation as the archive's
+     * yakumono records, then one record index per packaged line. */
+    virtual_hit_count = read_u32(&p, end);
+    if (virtual_hit_count > YAKU_HIT_COUNT) native_fail("virtual stage hit records exceed native capacity");
+    for (unsigned h = 0; h < virtual_hit_count; ++h) {
+        lbColl_80008D30_arg1* hit = &virtual_hits[h].hit;
+        hit->state = read_u32(&p, end); hit->damage = read_u32(&p, end); hit->kb_angle = (int) read_u32(&p, end);
+        hit->unkC = read_u32(&p, end); hit->unk10 = read_u32(&p, end); hit->unk14 = read_u32(&p, end);
+        hit->element = read_u32(&p, end); hit->sfx_severity = (int) read_u32(&p, end);
+        hit->sfx_kind = (enum_t) read_u32(&p, end);
+        if (hit->damage > 999 || hit->kb_angle < 0 || hit->kb_angle > 361) native_fail("invalid virtual stage hit record");
+    }
+    virtual_line_count = read_u32(&p, end);
+    if (virtual_line_count != (unsigned) map->line_count || virtual_line_count > sizeof virtual_line_hit)
+        native_fail("virtual stage hazard lines disagree with the geometry");
+    for (unsigned l = 0; l < virtual_line_count; ++l) {
+        int record = (signed char) read_byte(&p, end);
+        if (record < -1 || record >= (int) virtual_hit_count) native_fail("virtual stage line names a missing hit record");
+        virtual_line_hit[l] = (signed char) record;
+    }
+    /* Object 0's spawn, camera and blast-zone overrides. */
+    unsigned overrides = read_u32(&p, end);
+    if (!overrides || overrides > 16) native_fail("unsupported virtual stage override count");
+    virtual_count = 0;
+    bool spawn_named = false;
+    for (unsigned n = 0; n < overrides; ++n) {
+        unsigned slot = read_u32(&p, end);
+        Vec3 position = {vread_float(&p, end), vread_float(&p, end), vread_float(&p, end)};
+        if (!(slot == 0 || (slot >= 148 && slot <= 152))) native_fail("unsupported virtual stage semantic override");
+        for (unsigned k = 0; k < virtual_count; ++k) if (virtual_slot[k] == slot) native_fail("duplicate virtual stage semantic override");
+        spawn_named |= slot == 0;
+        virtual_override(slot, position);
+    }
+    if (!spawn_named || p != end) native_fail("virtual stage trailer lacks the spawn or carries extra bytes");
+    virtual_course = true;
 }
 /* After the original startup built the tree, loaded the map and spawned the
- * targets: every override holds exactly, no binding from any source reaches a
- * collision joint, and the host's hazard callback answers no virtual line. */
+ * targets: every override and every static semantic joint of the synthetic
+ * object sits where its descriptors say (an animated chain is the engine's
+ * own evaluation and is checked by the Python tests against the codec),
+ * Ground_801C33C0 reports exactly the declared bindings and nothing else,
+ * and the touch-line callback answers exactly the declared record per line. */
 static void native_course_virtual_verify(void)
 {
-    for(unsigned n=0;n<virtual_count;++n){
+    for (unsigned n = 0; n < virtual_count; ++n) {
         Vec3 world;
-        if(!stage_info.x280[virtual_slot[n]])native_fail("virtual stage semantic joint missing from the live tree");
-        lb_8000B1CC(stage_info.x280[virtual_slot[n]],NULL,&world);
-        if(memcmp(&world,&virtual_position[n],sizeof world))
+        if (!stage_info.x280[virtual_slot[n]]) native_fail("virtual stage semantic joint missing from the live tree");
+        lb_8000B1CC(stage_info.x280[virtual_slot[n]], NULL, &world);
+        if (memcmp(&world, &virtual_position[n], sizeof world))
             native_fail("virtual stage semantic joint world position not representable");
     }
-    /* Ground_801C33C0 answers from both the archive bindings (now none) and the
-     * host's static StageData joint table, which Ground_InitMapColl also applies. */
-    for(int map=0;map<COURSE_MODELS;++map)for(int joint=0;joint<256;++joint)
-        if(Ground_801C33C0(map,joint)!=-1)native_fail("virtual stage inherits a host collision joint binding");
-    if(stage_info.on_touch_line)for(int line=0;line<integrated_collision->line_count;++line)
-        if(stage_info.on_touch_line(line))native_fail("virtual stage line inherits a host hazard");
+    unsigned id = virtual_object, mapping = mapping_models[0] == id ? 0 : 1;
+    for (unsigned j = 0; j < (unsigned) mappings[mapping].pair_count; ++j) {
+        unsigned index = semantic_pairs[mapping][2 * j], slot = semantic_pairs[mapping][2 * j + 1];
+        Vec3 expected = {0, 0, 0};
+        bool animated = false, identity = true;
+        for (int a = (int) index; a >= 0; a = virtual_parent[a]) {
+            HSD_Joint* joint = &models[id][a];
+            if (animations[id][0][a].aobjdesc) animated = true;
+            if (a != (int) index && (joint->flags & COURSE_TRANSFORM_FLAGS || joint->rotation.x || joint->rotation.y ||
+                joint->rotation.z || joint->scale.x != 1.f || joint->scale.y != 1.f || joint->scale.z != 1.f)) identity = false;
+            expected.x += joint->position.x; expected.y += joint->position.y; expected.z += joint->position.z;
+        }
+        if (!stage_info.x280[slot]) native_fail("virtual stage semantic joint missing from the live tree");
+        Vec3 world; lb_8000B1CC(stage_info.x280[slot], NULL, &world);
+        if (!animated && identity && memcmp(&world, &expected, sizeof world))
+            native_fail("virtual stage semantic joint world position not representable");
+    }
+    for (int map = 0; map < COURSE_MODELS; ++map) for (int joint = 0; joint < 256; ++joint) {
+        int expected = -1;
+        if (map == (int) id) for (unsigned b = 0; b < objects[id].unk24; ++b) if (bindings[id][b].x == joint) expected = bindings[id][b].z;
+        if (Ground_801C33C0(map, joint) != expected) native_fail("virtual stage collision joint bindings disagree");
+    }
+    if (stage_info.on_touch_line != native_virtual_touch_line) native_fail("virtual stage hazard callback not installed");
+    for (int line = 0; line < integrated_collision->line_count; ++line)
+        if (Ground_801C5700(line) != native_virtual_touch_line(line)) native_fail("virtual stage hazard answer disagrees");
 }
 /* The integrated course's collision line count (route-server geometry). */
 int native_course_line_count(void){return integrated_collision?integrated_collision->line_count:0;}
@@ -832,6 +1030,9 @@ void native_course_integrated_prepare(MapCollData* data)
     ftCo_800C06C0();mpColl_80041C78();Ground_801C0378(64);
     native_course_callback_prepare();
     Stage_802251E8(gm_GetStartMeleeRules()->stkind,NULL);
+    /* Relaxation, virtual courses only: the host's touch-line callback keys on
+     * its own joint indices and records; the trailer's hazard table answers instead. */
+    if(virtual_course)stage_info.on_touch_line=native_virtual_touch_line;
     native_startup_aux_verify();
     if(stage_info.grkind!=native_setup.stage || stage_info.param!=&param ||
        stage_info.coll_data!=data || stage_info.x6E4[0]!=-1 || *HSD_RandSeedPtr!=seed)

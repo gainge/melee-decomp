@@ -286,13 +286,15 @@ class RouteExecutionError(RuntimeError):
 class RouteSession:
     """Prepared packages for one origin; each run is a fresh native process."""
 
-    def __init__(self, executable, asset_root, origin: Origin, seed=None, setup=None, virtual_stage=None):
+    def __init__(self, executable, asset_root, origin: Origin, seed=None, setup=None, virtual_stage=None,
+                 integrated=None):
         """`seed` replaces the origin's observed seed and `setup` its pairing (the
         same fighter on another course). No capture starts from either, so their
         runs are native-only what-ifs, never evidence. `virtual_stage` (a
-        virtual_stage.Geometry) replaces the course's collision map, spawn and
-        target positions with synthetic ones on the pairing's course as host:
-        training data for geometry-general movement, never evidence either."""
+        virtual_stage.Geometry) replaces the course's map with a synthetic one
+        on the pairing's course as host: training data for geometry-general
+        movement, never evidence either. `integrated` forces the integrated
+        stage path (runtime_backend.startup_package)."""
         self.origin = origin
         self.virtual_stage = virtual_stage
         self.seed = origin.seed if seed is None else seed
@@ -310,7 +312,7 @@ class RouteSession:
         self._directory = tempfile.TemporaryDirectory(prefix='btt-route-')
         folder = Path(self._directory.name)
         self.packages = {}
-        _, recipes = package_recipes(Path(asset_root).resolve(), self.setup, virtual_stage)
+        _, recipes = package_recipes(Path(asset_root).resolve(), self.setup, virtual_stage, integrated)
         for name, convert, _ in recipes:
             path = folder / f'{name}.btt'
             path.write_bytes(convert()[0])

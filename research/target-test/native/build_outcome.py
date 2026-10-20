@@ -180,7 +180,8 @@ static unsigned long long route_hash(unsigned long long h,const void* data,size_
     return h;
 }
 /* Every collision line where it is now (moving joints included): endpoints,
- * kind, pass-through and enabled, for search guidance around walls. */
+ * kind, pass-through and enabled (a hidden joint's lines, disabled by
+ * mpJointHide, count as not enabled), for search guidance around walls. */
 int native_course_line_count(void);
 int native_route_geometry(char* out,size_t size,unsigned tick) {
     CollLine* lines = mpGetGroundCollLine();
@@ -192,7 +193,7 @@ int native_route_geometry(char* out,size_t size,unsigned tick) {
         mpLineGetV1Pos(i,&b);
         used += (size_t) snprintf(out+used,size-used,"%s[%.9g,%.9g,%.9g,%.9g,%u,%d,%d]",i?",":"",
             a.x,a.y,b.x,b.y,(unsigned)(lines[i].flags&LINE_FLAG_KIND),
-            (mpLineGetFlags(i)&LINE_FLAG_PLATFORM)!=0,(lines[i].flags&LINE_FLAG_ENABLED)!=0);
+            (mpLineGetFlags(i)&LINE_FLAG_PLATFORM)!=0,(lines[i].flags&(LINE_FLAG_ENABLED|LINE_FLAG_HIDDEN))==LINE_FLAG_ENABLED);
     }
     if (used < size) used += (size_t) snprintf(out+used,size-used,"]}\n");
     return (int) used;

@@ -1,1158 +1,223 @@
-# Geometry-aware route discovery
+# Route search: current state
 
-Status and findings from the 2026-10-13 experiments. The [native plan](native-plan.md)
-governs scope and validation; [native/README.md](native/README.md) documents flags,
-commands and artifacts. Linked reports retain settings, seeds, source/build
-identities, trial results and validation records.
+How the native search discovers routes, what each mechanism measured, and what to do
+next. The [native plan](native-plan.md) governs scope and validation;
+[native/README.md](native/README.md) documents flags and commands. Dated experiments,
+run locations, settings and per-seed detail are in the
+[evidence log](experiments/navigation-history.md); section names below point into it.
 
-## Objective and current status
+## Objective and acceptance bar
 
-Discover routes for any supported fighter on any of the 25 normal courses,
-including mismatch pairings. Derive movement capabilities from native state,
-attributes or simulation, and navigation opportunities from collision geometry
-or observed trajectories. Do not supply pairing-specific waypoints, jump heights,
-tuned sequences or human continuation inputs to clean-start discovery.
+Discover routes for any supported fighter on any of the 25 normal courses, including
+mismatch pairings, from a clean start. Movement capabilities come from native state,
+measured attributes or simulation; opportunities come from collision geometry or
+observed trajectories. Nothing is authored per pairing: no waypoints, jump heights,
+tuned sequences or human continuation inputs. Priority order (user, 2026-10-17/18):
+**generalized clean-start navigation first, route time second.** Fast movement and
+climbing should emerge from measured parameters, a generic grammar and learned
+weighting; character-specific options are a last resort.
 
-The diagnostic milestone is repeatable Fox alcove entry and target acquisition
-from varied reachable starts, including spawn. The spawn wall is a second movement
-problem; unchanged search logic must also transfer to other fighters and courses.
-Single successes exist, including a capture-matched clean-start Fox entry, but
-**reliable discovery remains unresolved**. The latest whole-course pilots did not
-complete. An earlier capture-matched 12.41 completion remains recorded in the
-[route-search roadmap](native-plan.md#route-search-runner).
+Every route is a native prediction until a Dolphin capture matches. Optimized/sanitized
+cold-replay agreement checks native consistency only.
 
-The strongest findings are:
+## Status
 
-- Execution budgets were dropping conditional follow-ups; this is fixed.
-- Movement vocabulary alone is insufficient. Search can find jump/jump/dodge
-  entries from a useful launch, but often allocates little work to such setups.
-- More retained states or more revisits do not consistently improve discovery.
-- Grounded-window refinement can shorten discovered routes, provided the entire
-  continuation is replayed. Similar endpoints do not establish equivalent states.
+- **Navigation is reliable on the frozen benchmark.** The default search solves all
+  twelve spawn puzzles on every seed at ten million branch ticks (Fox's alcove and
+  Mario's climb included), with no native stops.
+- **Whole-course completion works for every pairing tried that a human can finish, bar the tube escapes.** First
+  solutions from spawn took 22-47 s of route time (Fox 15.28 s after refinement; the
+  human Fox route is 7.3 s). Captured and matched through completion: Fox, Mario on
+  Fox's course, eight Ganondorf/Marth-course pairings, Jigglypuff/Yoshi,
+  Falco/Falco, Marth/Falco, Ganondorf/Yoshi, Ganondorf/Falco and Young Link/Young Link.
+  Open: Jigglypuff (and Link) leaving Young Link's tube; Fox and Ganondorf there are expected negatives.
+- **Opt-in mechanisms are undecided.** Projectiles, reach pricing, families and mined
+  macros each unlocked or sped one case but none moved the puzzle benchmark; the
+  benchmark is saturated, so it cannot rank them (see [Next work](#next-work)).
+- **Moving stages are the weakest area** (dataset 02: 7 of 21 stages with a moving
+  platform complete against 16 of 24 without).
 
-All navigation switches remain experimental and disabled by default. Native
-routes are predictions until matched against Dolphin; optimized/sanitized agreement
-checks native consistency, not game accuracy.
+## Mechanisms
 
-## Implemented mechanisms
-
-After the [pruning benchmark](#pruning-benchmark-2026-10-14) the search runs
-with four mechanisms by default, each with a `--no-*` switch for ablations:
+Defaults, each with a `--no-*` ablation switch. Selected states always retain
+executable input prefixes; geometry associations are advisory (moving stages); the
+runner decides what executes, and reports count executed techniques apart from
+proposed inputs.
 
 | Mechanism | Purpose and boundary |
 |---|---|
-| Bounded `Program(steps, limit)` | Budget actual elapsed ticks, preserving actions after early condition matches. A timed-out prerequisite aborts bounded programs; plain step sequences retain continue-on-timeout behavior. |
-| Movement options (`navigation.py`) | Half the non-strike proposals: sustained running jumps, double jumps, wall-jump chains and upward dodges; a broad batch, then refinement of its best families from the same snapshot. Movement programs default to 120 ticks, ordinary macros to 48. |
-| Approach pool | Protect up to 256 intermediate arrivals across contact, momentum and movement-resource contexts near the next target; about a third of the ordinary selections. Intermediate states enter the main archive only for target progress. |
-| Launch pool | Reserve a third of each round's picks for grounded setups across sampled surfaces and position/speed alternatives, without ranking by target distance. Cap 256 states, 32 per surface context. |
-| Learned guide | LRTA\* raises on the Dijkstra field where a round's expansions make no headway, plus region pick weights scaled by yield. Necessary for reliable alcove entry; works on the thin legacy raster, not on a conservative one. |
-| `--shortcut-passes N` | After successful discovery, search shorter grounded windows and replay their preserved suffixes. Protect supplied prefixes, preserve target order and cold-verify accepted edits. Refinement has a separate budget. |
+| Bounded `Program(steps, limit)` | Budgets actual elapsed ticks; a timed-out prerequisite aborts a bounded program. |
+| Movement options (`navigation.py`) | Half the non-strike proposals: running jumps, double jumps, wall-jump chains, upward dodges, and the apex-triggered menu (double jump, air dodge, fast fall, aerial, special) with an apex chain of maximal climb stages, each drawing its own drift. 120-tick programs. |
+| Approach pool | Up to 256 intermediate arrivals near the next target, across contact, momentum and jump-resource contexts; about a third of ordinary picks. |
+| Launch pool | A third of each round's picks reserved for grounded setups across sampled surfaces; 256 states, 32 per surface; no target-distance ranking. |
+| Learned guide | LRTA\* raises on the Dijkstra field where expansions make no headway, plus region pick weights scaled by yield. Needed for reliable alcove entry on the legacy raster; costs about 60% more ticks and finds shorter first routes. |
 
-Removed after measuring no gain (their experiments remain recorded below): the
-composable movement grammar, ground travel options, persistent maneuver elites,
-leased and surface-diverse launch refinements, broad checkpoint retention in the
-main archive, the velocity bin key and the wall-aware guide.
+Opt-in, with the evidence-based verdict:
 
-Selected states always retain executable input prefixes. Pool snapshots share
-the global snapshot budget; replacement and eviction release ownership. Geometry
-associations are advisory, especially on moving stages. The runner decides actual
-action availability and execution; reports count executed techniques separately
-from proposed inputs.
-
-## Earlier experiments: findings and evidence
-
-These diagnostic samples use too few seeds to establish reliability or justify
-changing defaults. First-solution quality and discovery cost are separate outcomes.
-
-| Experiment | Result and implication | Evidence |
+| Switch | What it does | Verdict |
 |---|---|---|
-| Budget repair and movement options | Recorded-prefix Fox alcove: budget-only seed 11 failed; options solved seeds 11/13 in 174/196 ticks, while seed 12 failed. Both clean-start trials failed. Options expose useful movement but do not reliably discover its setup. | `local/search/puzzles/nav-{budget,options}-*`; `build/nav-options-02/alcove-comparison.json` |
-| Intermediate arrivals | One-seed comparison: Fox remained unsolved; Bowser/Pichu lost its solve; Pichu/Luigi improved its actual target break from 222 to 156 ticks. Indiscriminate retention has mixed benefits and can lower throughput. | `local/search/puzzles/nav-checkpoints-{off,on}-{fox,transfer}-s12/`; `build/nav-checkpoints-01{,-san}/` |
-| Bounded approach pool | Both modes solved all six mismatch trials; the pool used fewer branches in all six, but shortened only two first routes. Neither Fox seed solved. | [approaches report](experiments/navigation-approaches-v1.json) |
-| Wall-aware geometry | Corrected a demonstrated through-wall fallback: outer-wall approaches priced about 141–144 units instead of 30. Existing mismatch route lengths improved in five of six trials, but discovery work was mixed and Fox remained unsolved. Mario physically entered; Pichu often acquired the target remotely with Thunder. Track acquisition separately from entry. | [wall-guide report](experiments/navigation-wall-guide-v1.json) |
-| Composable continuations | Spawn solves, legacy → composable: Fox 0/3 → 0/3; Mario 1/3 → 0/3; both Pichu-course transfers 2/2 → 2/2. Fewer prerequisite timeouts and more executed techniques did not establish better discovery. | [composable report](experiments/navigation-composable-v1.json) |
+| `--projectiles` | Measured per-fighter projectile envelopes seed the guide and add covering specials as strikes; envelope grows from each launch surface | Wash on puzzles, 3x branches. Completed Young Link's course (29.40 s, captured) and Samus on Marth's; needed late-arrival near points. |
+| `--reach-pricing` | Prices a state by what its unspent jumps, wall jump and special can still reach | With the apex chain completed Ganondorf on Yoshi's (29.20 s) and on Falco's (24.18 s), both captured; one seed each. |
+| `--families` | Resamples proposal families by decayed advantage (AWR rule, floored) | Wash twice (puzzles, widen suite). |
+| `--mined` | Replays segments mined from branch logs by state class and geometry signature | Wash on puzzles; harmful across fighters (Mario's library on Fox: later on 8/8 seeds); 3/3 better on whole-course Fox with its own library. |
+| `--graph`, `--any-order` | Floor-graph pricing and seeding | Harmful on Fox; the graph's value is its cold-verified edges as evidence. |
+| `--shortcut-passes N` | Grounded-window refinement after discovery; protects prefixes, cold-verifies edits | Saved 40 ticks on one Fox route, nothing on trimmed routes. |
+| `--log-branches` | Writes every proposal and arrival to `branches.jsonl.gz` (65 B/row) | Dataset for mined macros and learned models; leaves the random stream untouched. |
 
-The supplied-launch diagnostic is particularly useful: both grammars solved both
-Fox seeds from the recorded launch, and the legacy grammar found a jump/jump/air-dodge
-entry. A family-only probe also found an entry without specials or wall jumps,
-landing 77 ticks after that launch. Neither is clean-start evidence. In the six
-spawn trials, 37 retained main-archive cells near the diagnostic launch region
-received only one selection in total. This suggests an allocation problem without
-proving those states equivalent to the supplied launch. Diagnostic coordinates
-and witness inputs must not become search parameters.
+Removed after measuring no gain: composable movement grammar, ground travel options,
+persistent/leased elites, surface-diverse admission, broad checkpoint retention, the
+velocity bin key, the wall-aware guide. The
+[evidence log](experiments/navigation-history.md#pruning-benchmark-2026-10-14) has the
+ablation table.
 
-### Capture-qualified intervals and native fixes
+## Measurement protocol
 
-Each interval below matches in optimized and sanitized builds and has a registered
-ratchet floor. None is a full-course completion.
+- **Frozen puzzle benchmark:** [launch suite](native/puzzles/navigation-launch-v1.json)
+  (Fox/Fox, Mario/Fox, Bowser/Pichu, Fox/Pichu; target 6 first, spawn start),
+  seeds 11-18, 15 workers, 64 branches, **ten million branch ticks**, paired per-seed
+  sign test against the default arm. Supplementary:
+  [widen suite](native/puzzles/navigation-widen-v1.json) (eight Ganondorf/Marth-course
+  pairings, a transfer check, not a discriminator) and
+  [projectile suite](native/puzzles/projectiles-v1.json).
+- **Whole-course smoke:** one search from spawn per pairing, seed 11, ten minutes,
+  first solution; the first solution is captured.
+- **Stress pairings** with user-supplied ground truth (never search parameters): Fox
+  cannot finish Young Link's course; Ganondorf cannot escape its pit there; Ganondorf
+  on Yoshi's target 4 needs jump + double jump + up special from the left; Jigglypuff
+  escapes Young Link's tube by jump, rising Pound in a delay window and air dodge;
+  Falco's top-left target usually needs a damage boost for fighters without a wall jump.
+- Report completion rate, target coverage on failures, work and time to first
+  completion, raw and refined route length, pipeline cost, and native stops separately.
+  Declare seeds, budgets and thresholds first. Discovery caps are checked at round
+  boundaries and exclude setup and replay. Recorded-prefix success is not setup
+  discovery; shorter traversal is judged after reliability.
 
-| Case | Evidence | Floor (scene ticks) |
-|---|---|---:|
-| `fox-fox-nav-alcove-01` | 442 recorded-prefix ticks plus 174 searched ticks | 616 |
-| `pichu-pichu-on-fox-nav-cal-01` | Neutral mismatch calibration | 240 |
-| `mario-mario-on-fox-nav-cal-01` | Neutral mismatch calibration | 240 |
-| `pichu-fox-wall-guide-entry-01` | Clean-start physical entry using up special | 659 |
-| `mario-fox-wall-guide-entry-01` | Clean-start jump/wall-jump/air-dodge entry | 708 |
-| `fox-fox-launch-pool-alcove-01` | Clean-start entry without Fire Fox | 523 |
+## Headline results
 
-Search also exposed two native boundary errors, now fixed with exact reproducers:
+| Result | Source section |
+|---|---|
+| Movement options, launch pool and approach pool are each necessary for any clean-start Fox alcove entry (0/8 without any one). Learned guide: 3/16 -> 12/16 (p 0.003). | [Pruning benchmark](experiments/navigation-history.md#pruning-benchmark-2026-10-14) |
+| Mario/Fox "unsolved" was a budget artefact: 1/8 at 2M, 7/8 at 10M, 8/8 at 50M. | [Budget sweep](experiments/navigation-history.md#mariofox-budget-sweep-2026-10-17) |
+| Eight Ganondorf/Marth-course pairings all complete from spawn (7.4-29.8 s), all captured and matched. | [Widening](experiments/navigation-history.md#benchmark-widening-ganondorfs-and-marths-courses-2026-10-17) |
+| Hazards and flippers are used as boosts when they point the right way; nothing in the search distinguishes them from other geometry. | same |
+| Stress misses were commitment chains (Ganondorf's climb, Jigglypuff's tube escape) and reach through geometry (Young Link's enclosed target). Apex chain + reach pricing solved the Ganondorf climbs, projectiles the enclosed target; the Jigglypuff escape is open. | [Stress test](experiments/navigation-history.md#reachability-stress-test-yoshis-young-links-and-falcos-courses-2026-10-17) |
+| Proposal quality is not the bottleneck: mined rows break targets 2-5x as often as random macros, with no sooner first break. Cost is in cell selection and pricing. | [Mined macros](experiments/navigation-history.md#mined-macros-2026-10-18) |
+| Floor graph: Fox 18/18 floors, 237 cold-verified edges; Mario 253 edges (8M ticks per launch floor). | [Next work (old)](experiments/navigation-history.md#next-work-and-acceptance) |
+| Whole-course refinement dominates wall time (trim 16-47 min per long route): Fox 22.03 -> 15.28 s, Mario 36.72 -> 26.21 s, both captured. | same |
 
-- Mario cape retirement must cancel pending item effects with the original queue
-  clear, without spawning effects or consuming particle RNG. See
-  [item-effects regression](native/test_item_effects.py).
-- Bottom death can begin while grounded on a moving floor. The harness now admits
-  the original transition without forcing an airborne state. See
-  [ground-death regression](native/test_ground_death.py).
-- Death while holding an item (2026-10-17, Peach on Ganondorf's course falling
-  out with a pulled turnip): the death cleanup guard rejected any held item,
-  although the original release path was already linked. It now takes that
-  path; the frozen pre-fix build rejects the exact state. See
-  [item-death regression](native/test_item_death.py).
-- Background flash on a heavy hit (2026-10-17, Fox at 20% hit by his course's
-  pit hazard during an up smash): the damage entry requests a display-only
-  colour overlay through an unresolved scene service, which trapped. It is now
-  answered with nothing; the hit's own damage, state and RNG are unchanged and
-  the frozen build traps at the exact tick. See
-  [background-flash regression](native/test_bg_flash.py).
-- Dying with a pulled bomb, or after a self-inflicted bomb hit (2026-10-17,
-  Young Link on his own course): the player item-stat service the release path
-  calls was an unresolved trap, the cleanup guard rejected a last attacker or
-  damage source that is the fighter itself, and the death bonus stub rejected
-  the same, although the original early-returns for a self-credited KO and
-  only reaches the HUD stock-loss trigger. All three now take the original
-  paths; the frozen build rejects both exact states. See
-  [self-bomb death regression](native/test_self_bomb_death.py).
-- Striking one's own article (2026-10-17, Link's up special hitting his held
-  bomb on Young Link's course, the hand detonation): the collision observation
-  rejected any damaged item that was not a target, flipper or stage object. The
-  fighter's own articles are now observed like the others, with no target slot;
-  the frozen build rejects the exact hit. See
-  [article-hit regression](native/test_article_hit.py).
-- Yoshi's up-air landing against a wall (2026-10-17, Yoshi on his own course,
-  `yoshi-yoshi-on-yoshi-whole-smoke-01`, tick 1087): the position differed by
-  a few thousandths because the ECB width differed, not the physics. The
-  original binds a figatree's `type` bit to `JOBJ_CLASSICAL_SCALE` on every
-  joint it animates (`lbAnim_8001E6D8`), and Yoshi's five aerials and their
-  landings are the only type-0 motions among the registered fighters; the
-  native typed every runtime figatree as 1. `LandingAirHi` squashes joint 3
-  (scale 1.013/0.977 at the first fractional frame), and under the original
-  non-classical scale that squash reaches the ECB bones differently, which
-  the wall push turns into the x difference. The native now keeps the tree's
-  own type; no separate reproducer, since the full route pins the exact
-  values and now matches Dolphin through completion (floor 1406).
+Capture-qualified bounded intervals (floors in
+[ratchet-floors.json](native/coverage/ratchet-floors.json)): `fox-fox-nav-alcove-01`
+(616), `pichu-fox-wall-guide-entry-01` (659), `mario-fox-wall-guide-entry-01` (708),
+`fox-fox-launch-pool-alcove-01` (523); whole-course routes are listed in the plan's
+current-state table and the ratchet file.
 
-Preserve original error-bearing trials and their executables; do not silently
-substitute repaired outcomes. Native stops contribute no candidate states and
-must be reported separately from simulated deaths. The launch report records
-43 retained reference cases matching across both corrected builds.
+### Native boundary errors the search exposed
 
-## Grounded launch allocation and travel experiment (2026-10-13)
+Each has an exact reproducer, and the frozen pre-fix build rejects the same state.
+Preserve original error-bearing trials; native stops contribute no candidate states and
+are reported apart from simulated deaths.
 
-Protected launch exploration, persistence and ground travel together discovered
-the capture-qualified Fox route: alcove landing at scene tick 507, target 6 first
-at 523, using jumps, wall jumps and air dodges without Fire Fox. It spent 1,792,207
-simulated branch ticks. Only one of two Fox seeds solved; Mario also remained
-one of two, and both Pichu-course pairings solved with longer first routes than
-baseline. This establishes feasibility, not repeatability or an overall gain.
+| Boundary | Regression |
+|---|---|
+| Mario cape retirement must cancel pending item effects without spawning effects or consuming RNG | [test_item_effects.py](native/test_item_effects.py) |
+| Bottom death while grounded on a moving floor | [test_ground_death.py](native/test_ground_death.py) |
+| Death while holding an item (Peach's pulled turnip) | [test_item_death.py](native/test_item_death.py) |
+| Heavy-hit background flash requested an unresolved display service | [test_bg_flash.py](native/test_bg_flash.py) |
+| Dying with a pulled bomb or after a self-inflicted bomb hit | [test_self_bomb_death.py](native/test_self_bomb_death.py) |
+| Striking one's own article (Link's bomb detonation) | [test_article_hit.py](native/test_article_hit.py) |
+| Yoshi up-air landing: runtime figatrees must keep their own type bit (classical scale), which shifts ECB bones | pinned by `yoshi-yoshi-on-yoshi-whole-smoke-01` (floor 1406) |
 
-Persistence was underused: Fox reused elites in only six batches per seed, despite
-205/230 protected launch selections. The initial ablation lacked ground-only and
-launch-plus-ground controls, so it could not establish which mechanisms were
-necessary. Settings, original native stops, repaired transfer reruns and validation
-are in [the launch report](experiments/navigation-launch-v1.json); the four
-spawn-only puzzles are in [the launch suite](native/puzzles/navigation-launch-v1.json).
+## Virtual stages
 
-## Ground travel isolation, refinement budgets and shortcut windows (2026-10-13)
+Synthetic courses are training and stress data only, never evidence. `virtual_stage.py`
+writes a `BTTVST2` trailer carrying a synthetic map object (joint tree, animation
+tracks, semantic target/flipper pairs, collision bindings, hazard table) in place of the
+host course's; the original `mpLib` load, binding, animation and per-frame collision
+refresh run unchanged. Supported: static and moving or appearing platforms, sweeping
+targets, hazard blocks (fire records), flippers. Deferred: rotating/scaling platforms
+(dynamic line group), spline `PATH` tracks (so Falco's, Mewtwo's and Luigi's courses
+cannot be rebuilt by `from_course`).
 
-The follow-up isolated ground travel, launch pooling, persistent elites and three
-leased revisits. All 32 trials used the corrected build, seeds 12/13, 15 workers,
-64 branches, legacy movement grammar, wall-aware guidance and the approach pool.
-They started from spawn, required target 6 first and stopped at first success or
-two million simulated branch ticks, with a three-minute backstop.
+Acceptance is the round trip: Fox's whole course and `fox-fox11-18-hazard-01`, Pichu's,
+Young Link's, Zelda's and Sheik's recordings replay observation for observation through
+the virtual path. Details in the
+[evidence log](experiments/navigation-history.md#virtual-stages-with-moving-geometry-moving-targets-and-hazards-2026-10-18-late)
+and [native/README.md](native/README.md#virtual-stages).
 
-Entries give first target-break scene ticks for seeds **12 / 13**; a dash means
-no solution within budget.
+Datasets (`virtual_dataset.py`, two million branch ticks and three minutes per stage,
+first completion, every deepest route cold-replayed):
 
-| Pairing | Ground travel | + launch pool | + persistent elites | + three leased revisits |
-|---|---:|---:|---:|---:|
-| Fox / Fox | — / — | — / 493 | 523 / — | — / 456 |
-| Mario / Fox | — / — | — / — | — / 568 | — / — |
-| Bowser / Pichu | 235 / 291 | 219 / 231 | 219 / 231 | 230 / 309 |
-| Fox / Pichu | 150 / 150 | 217 / 354 | 217 / 354 | 186 / 340 |
-
-Persistence is not necessary for the observed Fox entry: launch pooling plus
-ground travel found the simpler jump/jump/air-dodge sequence. Leases found a faster
-instance, but still solved only one Fox seed and lost Mario's success. More elite
-reuse did not establish a reliability gain. Twelve of sixteen retained Fox leases
-in the failed seed-12 run were on the spawn floor, suggesting redundant admission;
-this final-pool audit is not a lifetime selection census.
-
-The separate grounded-window prototype shortened the captured Mario route through
-three verified passes: **708 → 571 → 547 → 523** scene ticks. An endpoint closer
-in position/velocity/facing than the winning replacement still failed the suffix,
-demonstrating why endpoint similarity cannot validate composition. Fox's earlier
-523-tick discovery shortened to 496; tested Pichu-stage routes and a recorded Fox
-completion did not improve under their proposal budgets.
-
-All trials had zero native stops; successful routes agreed in optimized/sanitized
-cold replay. The eight combined controls reproduced the preceding experiment.
-Shortcut results are native predictions, with no new Dolphin capture. Full trials,
-work accounting and validation are in
-[the refinement report](experiments/navigation-refinement-v1.json).
-
-## Automatic window refinement and surface admission (2026-10-13)
-
-`--shortcut-passes` now connects grounded-window refinement to successful discovery
-after releasing search snapshots. Each pass retraces the changed route and accepts
-only earlier success with the preserved target order and replayed continuation.
-The prototype proposes ground travel; arbitrary aerial transfers and borrowed
-branch segments remain unimplemented.
-
-### Paired interval results
-
-The leased and diverse-admission arms used the same four spawn puzzles, seeds
-12/13, two-million branch-tick cap, three-minute backstop, 15 workers, 64 branches,
-three leased revisits and three shortcut passes. Only admission differed. Neither
-arm received route inputs; target 6 had to break first. Entries are raw discovery
-tick → refined tick.
-
-| Pairing | Leased, seed 12 | Leased, seed 13 | Diverse, seed 12 | Diverse, seed 13 |
-|---|---:|---:|---:|---:|
-| Fox / Fox | — | 456 → 416 | — | — |
-| Mario / Fox | — | — | — | — |
-| Bowser / Pichu | 230 → 230 | 309 → 309 | 223 → 223 | 290 → 290 |
-| Fox / Pichu | 186 → 186 | 340 → 340 | 191 → 191 | 340 → 340 |
-
-The leased arm exactly reproduced all eight prior discovery trials. Refinement
-saved 40 ticks (8.8%) on its Fox route, costing 252,131 additional observed native
-ticks including replay. The other eight successful discoveries did not improve.
-Diverse admission enforced its quotas but lost the Fox success; both Mario seeds
-still failed. Keep admission and refinement independent: meeting an occupancy
-bound is not evidence of better continuation selection.
-
-All 16 trials had zero native stops. Discovery spent 17,578,509 branch ticks;
-refinement added 497,423 observed ticks. These exclude some setup/process overhead.
-
-### Whole-course pilots
-
-One clean-start seed-13 trial per pairing used diverse admission, the same refinement settings,
-a ten-million branch-tick cap and ten-minute backstop, with no prescribed target
-order. Both hit wall time before the work cap:
-
-| Pairing | Targets reached | Branch ticks | Rounds | Archive cells | Earliest frontier scene tick |
-|---|---:|---:|---:|---:|---:|
-| Fox / Fox | 8/10 | 8,343,594 | 228 | 34,877 | 1438 |
-| Mario / Fox | 3/10 | 6,333,999 | 178 | 13,443 | 282 |
-
-Fox's saved frontier lacks targets 0 and 6; no retained branch broke target 6.
-Mario broke only targets 1, 2 and 5 anywhere in its archive. Fox's rounds 51–100
-took roughly twice as long as its first 50, warranting profiling as archives grow.
-Neither pilot has a matched admission control or establishes that ten million
-ticks suffice. No refinement ran because neither completed.
-
-All nine successful interval discoveries and both frontiers agreed in cold replay
-across native builds; search, puzzle, shortcut and pipeline regressions passed.
-These routes remain native predictions. Protocols, identities, exact controls,
-artifacts and validation are in
-[the pipeline report](experiments/navigation-pipeline-v1.json).
-
-## Pruning benchmark (2026-10-14)
-
-Every switch above was measured on one protocol: the four spawn puzzles of
-[the launch suite](native/puzzles/navigation-launch-v1.json) (target 6 first, no
-supplied inputs), seeds 11–18, 15 workers, 64 branches, a two-million branch-tick
-cap with a three-minute backstop, build `build/prune-01`. Entries are solves out of
-eight seeds, with the median first-break scene tick of the solved seeds. Runs are
-under `local/search/puzzles/prune-<arm>-s<seed>/`; the driver scripts and tables are
-under `local/search/prune/`.
-
-| Arm | Switches | Fox/Fox | Mario/Fox | Bowser/Pichu | Fox/Pichu |
-|---|---|---:|---:|---:|---:|
-| base | none | 0/8 | 0/8 | 4/8 (241) | 8/8 (188) |
-| wall | wall-aware guide | 0/8 | 0/8 | 2/8 (222) | 8/8 (198) |
-| move | wall + movement options + ground options | 0/8 | 0/8 | 5/8 (211) | 8/8 (204) |
-| pool | move + launch pool + approach pool | 2/8 (473) | 1/8 (553) | 8/8 (222) | 8/8 (228) |
-| leased | pool + three leased revisits (persistent elites) | 2/8 (527) | 0/8 | 8/8 (233) | 8/8 (196) |
-| pool − wall | | 3/8 (528) | 0/8 | 8/8 (223) | 8/8 (219) |
-| pool − approach pool | | 0/8 | 0/8 | 8/8 (267) | 8/8 (308) |
-| pool − launch pool | | 0/8 | 1/8 (590) | 8/8 (232) | 8/8 (152) |
-| pool − ground options | | 3/8 (403) | 2/8 (541) | 8/8 (236) | 8/8 (184) |
-| pool − movement options | | 0/8 | 0/8 | 8/8 (251) | 8/8 (217) |
-| pool + checkpoints | | 1/8 (523) | 1/8 (469) | 8/8 (219) | 8/8 (170) |
-| pool + composable movement | | 0/8 | 0/8 | 8/8 (232) | 8/8 (205) |
-| pool + learn guide | | 1/8 (489) | 3/8 (491) | 8/8 (232) | 8/8 (191) |
-| pool + velocity key | | 1/8 (436) | 2/8 (471) | 8/8 (233) | 8/8 (242) |
-| **core** | movement options + launch pool + approach pool | 3/8 (421) | 2/8 (576) | 8/8 (231) | 8/8 (203) |
-| **core + learn guide** | | **7/8 (482)** | 1/8 (480) | 8/8 (247) | 8/8 (247) |
-
-Core and core + learn guide were replicated on seeds 19–26: Fox/Fox 3/16 against
-12/16 (Fisher exact p ≈ 0.003), Mario/Fox 4/16 against 3/16, both Pichu-course
-pairings 16/16 under both. The fastest clean-start alcove entry is core, seed 15,
-at scene tick 362. Every solving route cold-replayed to its goal; no trial had a
-native stop.
-
-What the table establishes:
-
-- Movement options, the launch pool and the approach pool are each necessary for
-  any clean-start Fox alcove entry; removing any one returns Fox/Fox to 0/8.
-- The learned guide correction (LRTA\* raises on the legacy Dijkstra field) turns the
-  alcove from an occasional solve into a reliable one, and only on the legacy field:
-  on the wall-aware field, which is already conservative at the outer walls, the same
-  raises push exploration away from the approach zone (1/8). Its cost is longer first
-  routes on open courses (Fox/Pichu median 230 against 182 ticks).
-- The wall-aware guide, ground options, persistent elites, leased and diverse
-  refinements, checkpoints, the composable grammar and the velocity key give no
-  measurable gain on any pairing at this budget; the wall-aware guide and ground
-  options cost wall clock or proposals for nothing.
-- Mario on Fox's course is unsolved by everything (at most 4/16); it is the open
-  problem for the next mechanism, not a tuning target.
-
-`Archive.next_target` now memoises its answer on the cell until a learned
-correction changes, because selection asked it of every live cell every round;
-profiling the driver showed about a third of its wall time there, growing with
-the archive. Results are unchanged (two trials reproduced exactly) and trials run
-about 20% faster at these archive sizes.
-
-## Mario/Fox budget sweep (2026-10-17)
-
-The pruning benchmark's one unsolved pairing was re-run at larger budgets to
-decide whether it needs a new mechanism or more work. Same puzzle (Mario on
-Fox's course from spawn, target 6 first), same seeds 11–18, 15 workers, 64
-branches, build `build/capture-01`; the two-million rows are the pruning runs.
-Wall backstops (15 and 60 minutes) never bound. Runs are under
-`local/search/puzzles/sweep-<arm>-<cap>-s<seed>/`; the driver and the paired
-summary (`sweep_summary.py`, an exact two-sided sign test over the seeds that
-solve under one arm only) are under `local/search/sweep/`.
-
-| Arm | Cap | Solved | Median break tick | Mean branch ticks used | Mean seconds |
-|---|---:|---:|---:|---:|---:|
-| default | 2M | 1/8 | 480 | 1.9M | 25 |
-| `--no-learn-guide` | 2M | 2/8 | 576 | 1.9M | 25 |
-| default | 10M | 7/8 | 529 | 5.2M | 78 |
-| `--no-learn-guide` | 10M | 8/8 | 576 | 3.2M | 44 |
-| default | 50M | 8/8 | 532 | 5.5M | 85 |
-| `--no-learn-guide` | 50M | 8/8 | 576 | 3.2M | 45 |
-
-Paired by seed, raising the cap from two to ten million gains six seeds and
-loses none under both arms (sign p = 0.031); fifty million adds only the default
-arm's last seed (18, break at tick 891 after 12.9 million ticks). The two arms
-are indistinguishable on solves at ten million (one discordant seed) and
-identical at fifty. Every solving route cold-replayed to its break; no trial had
-a native stop.
-
-What this establishes: Mario on Fox's course was a budget artefact, not a
-missing mechanism. The default mechanisms find the alcove on every seed within
-about 13 million branch ticks, under four minutes of wall clock. The learned
-guide's trade is the one seen on the open courses at two million: on this
-pairing it spends about 60% more ticks to solve and finds first routes about 45
-ticks shorter. Neither arm's first route approaches the whole-course search's
-own result on this pairing (alcove platform reached in 779 ticks on the graph,
-the refined captured route breaks target 6 last at tick 1697), so first-break
-tick on an ordered puzzle remains a reliability measure, not a quality one.
-
-## Benchmark widening: Ganondorf's and Marth's courses (2026-10-17)
-
-The benchmark had one course and two mismatch pairings on a second. Eight
-pairings were added on the two courses the user named for variance: Ganondorf's
-(hazards, moving targets) and Marth's (complex geometry, four flippers), each
-with Peach, Samus, Jigglypuff and the course's own fighter. Each pairing's start
-is a neutral calibration captured through the queue
-(`<fighter>-on-<course>-cal-01`, all eight matched through tick 240 and are
-registered ratchet cases). Nothing was authored per pairing.
-
-**Smoke runs** (one whole-course search from spawn per pairing, seed 11, 15
-workers, ten minutes, first solution; `local/search/widen/smoke-*`). Every
-pairing completed the course; the human recordings are 6.15 s for Ganondorf and
-15.65 s for Marth on their own courses.
-
-| Pairing | First solution | Found after | Branch ticks | Native stops |
-|---|---:|---:|---:|---:|
-| Samus / Ganondorf | 7.40 s | 45 s | 1.4M | 0 |
-| Peach / Ganondorf | 11.48 s | 67 s | 1.7M | 290 (below) |
-| Jigglypuff / Ganondorf | 11.78 s | 80 s | 2.6M | 0 |
-| Ganondorf / Ganondorf | 14.31 s | 136 s | 3.7M | 0 |
-| Marth / Marth | 18.92 s | 129 s | 3.5M | 0 |
-| Peach / Marth | 25.00 s | 219 s | 4.7M | 0 |
-| Samus / Marth | 28.55 s | 279 s | 7.1M | 0 |
-| Jigglypuff / Marth | 29.83 s | 169 s | 4.8M | 0 |
-
-The Peach stops were one native boundary, now fixed with an exact reproducer
-([item-death regression](native/test_item_death.py)): death while holding a
-pulled turnip. All eight first solutions were captured the same day
-(`<pairing>-whole-smoke-01`) and match Dolphin through completion on both
-builds; they are registered with floors at their completion ticks (569 to
-1915), so every pairing in the widened benchmark has a captured whole-course
-route.
-
-**Hazards and flippers.** Replaying the routes with damage tracked: on
-Ganondorf's course Peach (two 10% hits) and Samus (one) both route through the
-same hazard near x −92, y 51, whose knockback carries them about 120 units
-toward target 7 within 40 ticks (distance to the target 154 → 39 and 157 → 57);
-Ganondorf and Jigglypuff take no damage. On Marth's course every route takes
-one to three 1% flipper hits, each of which shortens the distance to the next
-target (for example Peach 36 → 2 units in 40 ticks before breaking target 6).
-The search uses hazards as boosts when they point the right way; nothing
-distinguishes hazards from other geometry in its proposals.
-
-**Spawn-puzzle suite** ([navigation-widen-v1](native/puzzles/navigation-widen-v1.json)):
-one puzzle per pairing whose goal is the target the smoke search broke latest
-anywhere in its archive (`local/search/widen/difficulty.json`: target 8 on
-Ganondorf's course except Samus's 3, target 7 on Marth's except Marth's 3),
-declared before any mechanism work; it must break first. Seeds 11–18, 15
-workers, 64 branches, ten million branch ticks, build `build/widen-01`
-(`local/search/puzzles/widen-<arm>-10M-s<seed>/`, summary
-`local/search/widen/widen_summary.py`).
-
-| Puzzle | default | `--no-learn-guide` | default shorter / longer (both solved) |
-|---|---:|---:|---:|
-| Ganondorf / Ganondorf t8 | 8/8 (188) | 8/8 (182) | 4 / 4 |
-| Jigglypuff / Ganondorf t8 | 8/8 (272) | 8/8 (287) | 4 / 4 |
-| Peach / Ganondorf t8 | 8/8 (234) | 8/8 (240) | 5 / 3 |
-| Samus / Ganondorf t3 | 8/8 (369) | 8/8 (367) | 3 / 5 |
-| Marth / Marth t3 | 8/8 (382) | 8/8 (343) | 2 / 6 |
-| Jigglypuff / Marth t7 | 8/8 (616) | 8/8 (542) | 4 / 4 |
-| Peach / Marth t7 | 8/8 (521) | 8/8 (580) | 7 / 1 |
-| Samus / Marth t7 | 8/8 (422) | 8/8 (465) | 5 / 3 |
-
-Entries are solves with the median first-break scene tick. Every trial solved
-under both arms in about 20 seconds and under 1.5 million branch ticks, with no
-native stops; no paired difference between the arms reaches significance. The
-suite therefore checks transfer and guards regressions; it does not separate
-mechanisms. Fox's alcove and Mario's climb remain the discriminating puzzles.
-
-The legacy suite's other three puzzles at the ten-million cap, same seeds and
-build (`local/search/puzzles/legacy-<arm>-10M-s<seed>/`): Fox/Fox 8/8 (494)
-default against 7/8 (452) without the learned guide; Bowser/Pichu 8/8 (247)
-against 8/8 (231); Fox/Pichu 8/8 (247) against 8/8 (203). With Mario/Fox from
-the budget sweep, the default arm solves all twelve benchmark puzzles on every
-seed at ten million ticks. One Fox trial hit a native boundary (the
-[background flash](#capture-qualified-intervals-and-native-fixes), fixed) and
-still solved.
-
-## Reachability stress test: Yoshi's, Young Link's and Falco's courses (2026-10-17)
-
-Three courses the user named for reachability edge cases, each with pairings
-that stress the mechanic in question: Yoshi's high platform (target 4 at
-y 165) with Jigglypuff and Ganondorf; Young Link's starting tube and enclosed
-target 3 with Jigglypuff (rising Pound), Link (bomb detonation), Fox (wall
-jumps) and Ganondorf; Falco's high top-left target 1 with Ganondorf and Marth,
-who have no wall jump. Same protocol as the widening smoke runs: a neutral
-calibration captured through the queue (all eleven matched, registered as
-ratchet cases), then one whole-course search from spawn (seed 11, 15 workers,
-ten minutes, first solution; `local/search/stress/smoke-*`). The user supplied
-ground truth before the runs: Fox has no known way to complete Young Link's
-course and Ganondorf cannot escape its pit.
-
-| Pairing | Targets | First solution | Branch ticks | What happened |
+| Dataset | Runs | Completed | Rows | Note |
 |---|---:|---:|---:|---|
-| Yoshi / Yoshi | 10 | 21.35 s | 4.1M | |
-| Jigglypuff / Yoshi | 10 | 21.92 s | 10.9M | |
-| Ganondorf / Yoshi | 9 | — | 12.9M | Target 4 unreached; closest states airborne at (−95, 145), 20 units short on the correct (left) side. Reachable only by chaining full jump, double jump and Dark Dive to full extent. |
-| Young Link / Young Link | 9 | — | 12.9M | Enclosed target 3 unreached; states within 8 units of it were never re-selected. Two native stops (below). |
-| Jigglypuff / Young Link | 1 | — | 21.4M | Never left the tube (max y 100, rim at 120). The escape chains jumps, rising Pounds with a delay window and an air dodge. |
-| Link / Young Link | 2 | — | 21.0M | Never left the tube (max y 60); broke target 4 outside it with a projectile. One native stop (below). |
-| Fox / Young Link | 9 | — | 12.3M | Escaped by wall jumps; only the enclosed target 3 left, as expected: no projectile or poke reaches it. |
-| Ganondorf / Young Link | 0 | — | 19.7M | Never above y 50 inside the tube, as expected. |
-| Falco / Falco | 10 | 19.68 s | 4.2M | |
-| Ganondorf / Falco | 9 | — | 14.1M | Target 1 (−135, 125) unreached; closest states at (−122, 73) although he reached y 171 elsewhere. |
-| Marth / Falco | 10 | 30.97 s | 6.5M | Reached target 1 by a hazard boost: the sixth hit (60%) launches him from (−64, −10) to (−107, 47), then a double jump and Dolphin Slash break it at (−132, 94). |
+| 01, static | 36 | 30 | 1.33M | Fox and Mario hosts; the six stalls are strike selection and budget |
+| 02, moving features on | 60 | 38 | 2.54M | adds Ganondorf/Yoshi host; moving platforms hurt completion; hazards and flippers neutral |
 
-Both expected negatives came out negative with no native shortcut, and Fox's
-miss is the one target that is physically out of his reach. The four
-completions were captured (`<pairing>-whole-smoke-01`): Jigglypuff/Yoshi,
-Falco/Falco and Marth/Falco match Dolphin through completion and are
-registered with floors, so Marth's hazard boost is real. Yoshi/Yoshi first
-diverged at tick 1087, the first fractional frame of his up-air landing
-(`ftCo_MS_LandingAirHi`, animation rate 2.315 per tick) while a wall pushed
-him: Dolphin's x moved −0.812, +0.172, −0.454, +0.061 over the next ticks
-with a monotonic velocity, because the position is the wall minus the ECB
-half-width, and the native's ECB differed by −0.005, −0.016, +0.014, −0.0005.
-The cause was the figatree type bit that selects classical scale (see
-[native fixes](#capture-qualified-intervals-and-native-fixes)); the route
-now matches Dolphin through completion and is registered at floor 1406. The
-misses that are humanly possible share one shape: a specific chain of maximal
-commitments (Ganondorf's three-move climb, Jigglypuff's jump–Pound–air-dodge
-escape) or a specific attack through geometry (Young Link's enclosed target),
-which random macros and the movement options express only by accident. Those
-cases, not tuning, are the design input for the next mechanism; see
-[known reachability](#next-work-and-acceptance).
+Generator caveats: targets can land in a 10-unit slot under a ceiling, which real
+courses never do; whether a human could finish each unsolved stage is unchecked.
 
-Four native errors surfaced here and were fixed, listed under
-[capture-qualified intervals](#capture-qualified-intervals-and-native-fixes):
-deaths holding a pulled bomb or after a self-inflicted bomb hit, a fighter
-striking its own bomb to detonate it (each with an exact reproducer), and the
-figatree classical-scale type behind Yoshi's landing (pinned by its floor).
+## Open problems
 
-## Projectile reach envelopes (2026-10-18)
+- Jigglypuff in Young Link's tube: the escape is a chain of maximal commitments the
+  grammar reaches only by accident.
+- Moving stages: the guide prices a platform where a neutral run sampled it, so a
+  target above a platform that has moved on is priced from a floor that is gone;
+  hazards are invisible to the guide.
+- Archive growth slows rounds (Fox rounds 51-100 took about twice as long as 1-50).
+- Discovery routes are long (22-47 s) and refinement is the wall-clock cost.
+- Re-ordering a finished route does not yet splice back: pulled-forward targets rarely
+  rejoin the original remainder at the tried budget.
 
-Plan item 1, built the same day: the route server reports live items
-(`route_server.c` 'I', with each item's enabled hitbox count), `envelopes.py`
-measures where a fighter's specials put hitboxes over a fixed vocabulary from
-the standing state facing each way, the search seeds each target's guide
-field from the envelope's firing positions and tries covering specials as
-strikes (`--projectiles`), and the envelope grows during the search from each
-launch-pool surface as it appears, since walls near the spawn truncate what
-one probe sees (Young Link's tube hides every projectile; Fox's lasers reach
-104 units one way). Two probe frames were tried: offsets from the fighter's
-position at the press were wrong for airborne variants, because the firing
-cell is grounded and runs the hop too, so offsets are from where the variant
-began. Points are kept only while the item has an enabled hitbox, which keeps
-Fox Illusion (its article hits) and drops bombs in flight.
+## Next work
 
-Benchmark, `puzzles/projectiles-v1.json` (Young Link's enclosed target 3,
-Link on the same, Samus on Marth's course target 3, the Fox alcove control),
-seeds 11 to 18, ten million branch ticks, projectile arm against the default
-(`local/search/projectiles/`, `projbench-<arm>-s<seed>`, `bench_summary.py`):
+Ordered by leverage, from the plan agreed 2026-10-18, the measured evidence and a
+synthesis of what is blocking evaluation.
 
-| Puzzle | Solved base / proj | Both solved: proj faster / slower (sign test) | Median first-break ticks base / proj | Median branches base / proj |
-|---|---:|---:|---:|---:|
-| Young Link / Young Link t3 | 8 / 8 | 3 / 5 (p 0.73) | 605 / 654 | 90k / 61k |
-| Link / Young Link t3 | 0 / 0 | | | |
-| Samus / Marth t3 | 8 / 8 | 5 / 3 (p 0.73) | 427 / 374 | 12.5k / 9.2k |
-| Fox / Fox t6 | 8 / 7 | 3 / 4 (p 1.0) | 482 / 461 | 45k / 119k |
+1. **Replace the saturated benchmark.** The puzzle suite is 8/8 everywhere at ten
+   million ticks, so every mechanism since reads as a wash. Build a whole-course
+   benchmark (benchmark, widen and stress pairings x eight seeds; completion rate,
+   branches and wall to first completion, first-route ticks) and a held-out
+   virtual-stage suite whose stage seeds never inform tuning or training (hundreds of
+   stages give the power eight-seed sign tests lack). Keep results in one
+   machine-readable ledger instead of prose tables.
+2. **Multi-seed the single-seed wins, then decide defaults.** Ganondorf/Yoshi,
+   Ganondorf/Falco (reach pricing + apex chain) and Young Link (`--projectiles`)
+   each completed on one seed. Run eight seeds each plus an all-opt-ins arm on the
+   whole-course benchmark; turn on what pays and remove what does not.
+3. **Invest in selection and pricing, not proposals.** Better macros did not shorten
+   time to solve, so train a cost-to-go / pick-value model on the branch logs and
+   dataset 01/02 (hindsight labels; features are the `sim.py` observation plus guide
+   distance) and use it to rank cells and price states beside the Dijkstra + LRTA\*
+   guide. This reorders the [controller study](controller-study.md): value and
+   selection first, a goal-conditioned controller only if stress-miss chains remain
+   inexpressible. Declare held-out real courses before training.
+4. **Moving-aware pricing and hazard lines.** A time-indexed floor field (or pricing
+   from the platform's track) and hazard lines priced as walls or boosts; measure on
+   dataset 02's unsolved seeds before changing defaults. Real moving courses (Pichu)
+   benefit too.
+5. **Close the last reachability miss by measurement.** Jigglypuff's tube escape.
+   Try the held-back "repeat a press with a delay" grammar shape only if the
+   benchmark of step 1 shows sampling cannot concentrate on partial progress;
+   otherwise let step 3 carry it.
+6. **Separate discovery from optimization.** Re-solve a reordered route's remainder
+   as the original route's own ordered segments (seeded) rather than a free search;
+   make trimming incremental with early exit; add a continue-from-first-solution mode
+   with splicing; report discovery and refinement cost separately with their own
+   budgets.
+7. **Throughput.** Profile the archive-growth slowdown; build the native fan-out hub
+   for `sim.py` (worth it past about 13,000 decisions/s); consider an in-process
+   reset only if short branches dominate; measure the Dolphin-vs-native break-even.
+8. **Use search as a native-bug fuzzer.** Search has surfaced seven native boundary
+   errors. Sample routes from every new pairing run through the
+   [capture queue](dolphin-launcher.md#capture-queue) within `dolphin-queue-policy.json`,
+   import, fix and raise floors: the highest-yield validation per Dolphin hour.
+9. **Virtual-stage completeness.** Rotating/scaling platforms, spline tracks, the two
+   generator fixes above, and a human-possible filter so an unsolved stage is a
+   meaningful negative.
+10. **Deferred:** tick-level sequence model (data regime does not exist), GPU,
+    distributed search. Untested lever: treating the canonical clock (RNG seed) as a
+    route degree of freedom.
 
-A wash on first-break ticks with no paired difference on any puzzle, one Fox
-miss (seed 15, 740 strikes fired), three times the branches on Fox and four to
-six times the wall time everywhere. The puzzle form makes the enclosed target
-the required opening, which the plain search already solves; the original
-miss was the whole-course search parking beside the target and never
-re-selecting it, so the decisive test is the whole-course run (below).
-Afterwards strike retries after each growth were removed (the cells that had
-fired keep their mark) and the probe's variants run in parallel (identical
-result, 2.6 s against 5.9 s for Samus).
-
-**Whole-course runs** (seed 11, first solution, `local/search/projectiles/whole/`):
-Samus on Marth's course completed at 36.43 s with projectiles (8 workers,
-twelve minutes) against the base smoke's 28.55 s (15 workers, ten minutes), one
-seed each. Young Link on his own course, where the base search had parked 4,108
-archive cells within 40 units of the enclosed target 3 and picked them 77 times
-in all, still ended at nine targets with 7,832 projectile strikes: the only
-projectile that reaches the target is the boomerang returning through the box
-to a fighter standing beside it, and such points lay inside the 30-unit range
-the envelope left to the ordinary strikes, whose 20-tick hold ends long before
-the boomerang returns. With near points admitted when they arrive after that
-hold (`envelopes.NEAR_TICKS`), the whole-course search completed Young Link's
-course from spawn at **29.40 s** (15 workers, 4,377 strikes, 26 surfaces
-probed), the first clean-start completion of this pairing; submitted for
-capture as `young-link-on-young-link-whole-proj-01` (prediction 5,586 frames),
-which **matched Dolphin through completion** the same day (1,889 ticks, case
-`young-link-on-young-link-whole-proj-01-case`): the boomerang break is real.
-
-## Advantage-weighted proposal families (2026-10-18)
-
-Plan item 2, `families.py` and `--families`: each ordinary macro is drawn by
-family (opening: plain, a technique class or a server-timed move; press;
-stick direction class relative to facing), credited with the headway its best
-arrival made against the guide beyond the guide's expectation (in macros at
-the guide's speed, the learned guide's own quantity), and families are
-resampled per (airborne, wall) state class by a clipped exponential of their
-decayed mean advantage with a floor, so none is excluded. Measured on the
-frozen benchmark (`puzzles/navigation-launch-v1.json`, seeds 11 to 18, ten
-million branch ticks) against the recorded default-arm runs at the same
-budget (`legacy-default-10M-s*`, `sweep-default-10000000-s*` for Mario/Fox);
-runs `fambench-families-s*`, summary `local/search/families/bench_summary.py`:
-
-| Puzzle | Solved base / families | Both solved: families faster / slower | Median first-break ticks base / families | Median branches base / families |
-|---|---:|---:|---:|---:|
-| Fox / Fox t6 | 8 / 8 | 4 / 4 | 494 / 442 | 40k / 81k |
-| Mario / Fox t6 | 7 / 8 | 2 / 5 | 529 / 577 | 94k / 70k |
-| Bowser / Pichu t6 | 8 / 8 | 5 / 3 | 247 / 238 | 8.2k / 5.8k |
-| Fox / Pichu t6 | 8 / 8 | 5 / 3 | 247 / 200 | 5.8k / 3.9k |
-
-No paired difference reaches significance. Reliability is not worse and
-Mario/Fox gains the one seed the default arm missed (seed 18, solved in 44k
-branches where the default spent 280k without a break); branches to the first
-break fall on three puzzles and double on Fox's own course. Inconclusive at
-this budget. The second measurement, the same evening: on the widen suite
-(eight pairings, seeds 11 to 18, `famwiden-<arm>-s*`) every puzzle solves
-under both arms and the paired first-break ticks pool to 14 faster against 18
-slower (p 0.6), Samus on Ganondorf's course 0 of 4 faster; whole-course runs
-on the stress misses (`local/search/families/whole/`) leave Ganondorf on
-Yoshi's and Falco's courses at nine and Jigglypuff in Young Link's tube at one,
-as the default does. Families stay opt-in.
-
-## Reach pricing, apex specials and order swaps (2026-10-18)
-
-Plan items 3 and 4, built the same evening. `sim.py`'s calibration (schema
-v2) now measures each special pressed at the top of a full hop (Fox: Fire Fox
-rises 79 units, reversed Illusion carries 84 sideways); the apex-triggered
-move's menu offers a special beside the double jump, air dodge, fast fall and
-aerial (on for every search, since it only widens a random menu); and
-`--reach-pricing` prices a state by the best of its position and the
-positions its unspent jumps, wall jump and special can still lift it to, each
-lift costed as a climb. `reorder.py` varies a completed route's target order
-as segment puzzles (cut at a break, require a later target next, seed the
-original route so its remainder can splice back).
-
-Ganondorf on Yoshi's course, target 4 (seed 11, 15 workers, twenty minutes,
-`local/search/reach/`): with reach pricing alone the closest states were air
-dodges at y 131; with the apex chain as well they are Dark Dives at y 146
-(from the floor at y 55 left of the target: measured full hop 27.3, aerial
-jump 19.9 and Dark Dive rise 41.9 sum to 89, and the run tops out there),
-nine targets both times, nine reached by round 200 of 490 so budget was not
-the limit. The target sits at y 165 above a platform at y 135 and beside one
-at y 150; the measured maximal chain from the highest launch floor is 4 units
-short of the y 150 platform, so either the human launches elsewhere or a
-mechanic the calibration does not measure (a ledge grab at the top of the
-rise) closes the gap; asked the user. The user's answer: from the higher
-surface left of the spawn, drift left to clear a ceiling, jump, double jump,
-then up special drifting right to clear the obstacle's left edge. The chain
-held one drift direction for all its stages; with each stage drawing its own
-drift, the same run completed Yoshi's course from spawn at **29.20 s** (1,752
-frames, ten targets at tick 1876, 268k branches, twelve minutes, states up to
-y 184 and five grounded on the y 135 platform): the first clean-start
-completion of this pairing, captured as `ganondorf-on-yoshi-whole-reach-01`
-and **matched through completion** (1,877 ticks, registered with its floor).
-The ablation without reach pricing (the chain alone,
-`ganondorf-on-yoshi-chainonly-s11`, same seed and budget) stays at nine
-targets after 449k branches, so on this seed the completion needs both: the
-chain to express the climb and the pricing to keep picking the states poised
-for it.
-
-The apex special and the apex chain are on for every search, so the default
-arm was re-measured on the frozen benchmark (`apexbench2-default-s*`, seeds
-11 to 18, ten million branch ticks) against the recorded default runs: every
-puzzle solves on every seed, including Mario on Fox's course at seed 18 where
-the recorded default had missed (8 of 8 against 7 of 8); on the common seeds
-Fox's alcove is faster on 6 of 7 (median 439 against 506 ticks), Mario slower
-on 6 of 7 (549 against 529), Bowser and Fox on Pichu's course mixed; no tick
-change reaches significance.
-
-Ganondorf on Falco's course (the high top-left target 1, which the stress
-run left as its ninth; the user noted it usually needs a damage boost for
-fighters without a wall jump) completed from spawn at **24.18 s** with
-reach pricing and the apex chain (1,451 frames, ten targets at tick 1575,
-529k branches, seed 11, `local/search/reach/ganondorf-on-falco-reach-s11`);
-captured as `ganondorf-on-falco-whole-reach-01` and **matched through
-completion** (1,576 ticks, registered with its floor). All three humanly
-possible stress misses of 2026-10-17 are now clean-start completions matched
-in Dolphin; Jigglypuff in Young Link's tube is the one that remains.
-
-First pass of `reorder.py` on the captured 15.28 s Fox route (917 frames; two
-minutes and two million branch ticks per candidate, lookahead two, eight
-workers, `local/search/reorder/fox-whole-refined-01-s11/`): fifteen candidates,
-three completed (1,200 to 1,919 frames), none under the route. At that budget
-a pulled-forward target rarely leads back onto the original remainder, so the
-splice does not fire and the search has to rediscover the rest; the next step
-is to solve the remainder as the original route's own segments in order (each
-a goal puzzle from the new state, seeded) rather than as a free search.
-
-## Branch log and the virtual-stage spike (2026-10-18, late)
-
-`--log-branches` writes every ordinary proposal to `branches.jsonl.gz` in the
-run's output (puzzle runs: `<puzzle>.branches.jsonl.gz`): the cell it left
-(position, velocity, facing, air, jumps, wall, motion and category, broken
-mask, tick), the next target and the guide's estimate, the family drawn when
-families are on, the program's steps and durations, every arrival and the
-realized advantage. About 65 bytes a row compressed, so a 400k-branch run
-is some 25 MB. This is the dataset for mined macros and for the controller
-study's designs.
-
-**Virtual stages are feasible with a bounded change.** The engine's collision
-data is already native-owned: `prepare_stage.py` serializes each course's
-vertices, lines (with their flags), collision joints (line ranges, bounds,
-vertex ranges), global ranges, spawn and semantic points into the `BTTSTG5`
-stage package, and `skeleton.c` hands those static arrays to the course as
-its runtime map, so a generated package with synthetic geometry and one
-static collision joint goes through the original `mpLib` load untouched. The
-spawn point and the ten targets are semantic joints of the host course's
-model tree (`stage_info.x280` slot 0 and 199 to 208), whose positions come
-from the course archive's joint descriptors that `course.c` parses into its
-own `models` tables; a virtual stage therefore needs a host course archive
-(a static one without hazards) plus a small override that sets those
-descriptors' translations before the JObj tree is built, exactly the
-ancestor-identity reasoning `prepare_stage.py` already applies. Two of the
-loader's identity checks must relax for a virtual course: the collision joint
-bindings (the host's bindings name its own joints) and the semantic-position
-agreement, which compares the runtime joint with the same overridden
-descriptor and so still holds. Blast zones, camera and the Mato article come
-from the host. The correctness test is the round trip: a real course's own
-geometry and joint positions fed through the virtual path must reproduce its
-registered recording bit for bit. Moving collision (joints bound to animated
-model joints), hazards and moving targets are not covered by this path and
-are the medium-term requirement noted in the plan.
-
-## Mined macros (2026-10-18)
-
-`mined.py` and `--mined`: the branch log of a run is mined for the proposals
-worth proposing again, and a later search replays them. A logged proposal is
-kept when its realized advantage lies in the top tenth of its state class
-(airborne, wall contact, jumps used, motion category), when an arrival broke
-a target, or when an arrival landed in free movement on a floor other than
-the one under the cell it left. A kept row is a segment: the program with its
-conditions, so a replay re-times itself on the new state as the original did
-(a waveland still waits for the floor); the class; a signature of the
-geometry around the cell (`sim.py`'s sixteen rays quantized to thirds of
-their range plus a platform bit); the family if one was drawn; provenance.
-Identical programs merge; at most 4,000 segments per class, highest
-advantage first. In the search a quarter of each pick's ordinary macro slots
-replay segments of the cell's class, those with the cell's signature first,
-the class alone otherwise, the random generator where the class is unknown.
-Replays are logged with a `mined` key, never credited to the families
-bandit, and counted (`mined_branches`, `mined_signature_hits`,
-`mined_class_misses`). The library is data the search produced; the mining
-and replay are the same for every pairing.
-
-**Protocol.** The frozen benchmark (`puzzles/navigation-launch-v1.json`,
-seeds 11 to 18, ten million branch ticks, 15 workers, first solution) was
-run as a fresh default arm with the branch log on (`minebase-default-s*`);
-its 32 puzzle-seeds reproduce the recorded `apexbench2-default-s*` runs tick
-for tick and branch for branch, so the log leaves the search's random stream
-untouched, and these runs are the control. One library per pairing was
-mined from that pairing's eight logs (`local/search/mined/libraries/minebase/`:
-Fox/Fox 611k rows to 48,295 segments in 131 classes, Mario/Fox 752k to
-49,336, Bowser/Pichu 55k to 3,359, Fox/Pichu 38k to 2,815; roughly half kept
-for advantage, the rest for landings and breaks), and the mined arm
-(`minebench-mined-s*`) ran the same suite with each puzzle's own library.
-This is a within-distribution test: the library was mined from the very
-puzzles it is replayed on, the most favourable case. Summary
-`local/search/mined/bench_summary.py`, paired per seed.
-
-| Puzzle | Solved base / mined | Both solved: mined faster / slower (sign test) | Median first-break ticks base / mined | Fewer / more branches | Median branches base / mined |
-|---|---:|---:|---:|---:|---:|
-| Fox / Fox t6 | 8 / 8 | 4 / 4 (p 1.0) | 444 / 468 | 2 / 6 (p 0.29) | 55k / 91k |
-| Mario / Fox t6 | 8 / 8 | 3 / 5 (p 0.73) | 548 / 550 | 5 / 3 (p 0.73) | 78k / 82k |
-| Bowser / Pichu t6 | 8 / 8 | 3 / 5 (p 0.73) | 226 / 243 | 4 / 4 (p 1.0) | 7.7k / 5.8k |
-| Fox / Pichu t6 | 8 / 8 | 5 / 3 (p 0.73) | 180 / 218 | 4 / 2 (p 0.69) | 4.4k / 4.9k |
-
-No paired difference reaches significance; reliability is unchanged (every
-seed solves under both arms, as the default already does). The replayed
-segments are individually better proposals than the random ones they
-displace: across the mined arm's own logs (`mined_rates.py`) a mined row
-has positive advantage 18.5% of the time against 15.6% on Fox's course,
-22.7% against 19.6% for Mario, 7.7% against 2.0% for Bowser on Pichu's and
-12.0% against 4.5% for Fox on Pichu's, and breaks a target two to five times
-as often; yet the first break comes no sooner. On these puzzles the search's
-cost is in which cells it picks and how it prices them, not in the quality of
-the macro drawn once a cell is picked, which is the same conclusion the
-families bandit reached.
-
-**Transfer** (`minetransfer-*`, same seeds and budget, the arm against the
-same control): the Fox/Fox library on Fox on Pichu's course (same fighter,
-other course) solves 8 of 8, 4 faster and 4 slower, median 180 against 180
-ticks, branches 5.3k against 4.4k; its signatures almost never match (18 to
-40 hits of 470 to 700 replays a run), so the draw is by class alone. The
-Mario/Fox library on Fox's own course (same course, other fighter) solves 8
-of 8 but its first break is later on every seed (0 faster, 8 slower, p 0.01;
-median 558 against 444 ticks) at similar branch counts (71k against 55k, 3
-fewer and 5 more): Mario's hops and dodges replayed by Fox reach the alcove
-by worse routes before the random proposals find the better ones, so the
-first solution found is later. Programs do not transfer across fighters
-unchanged; timing conditions re-time a program on the new state but not on
-another fighter's jump heights.
-
-**Whole-course refinement** (`local/search/mined/whole/`, Fox from spawn,
-15 workers, ten minutes, first solution, the Fox/Fox library from the
-benchmark logs; the library saw only the target-6 puzzle, never a whole
-route):
-
-| Seed | Base: first completion (route, wall, branches) | Mined: first completion (route, wall, branches) | Mined replays |
-|---|---|---|---:|
-| 11 | 47.38 s, 528 s, 366k | 27.99 s, 92 s, 74k | 8.1k |
-| 12 | 30.52 s, 376 s, 271k | 24.62 s, 138 s, 121k | 12.8k |
-| 13 | 31.85 s, 278 s, 244k | 26.30 s, 255 s, 204k | 22.7k |
-
-Three of three seeds complete sooner with fewer branches and with a better
-first route (a sign test on three pairs cannot reach significance: p 0.25).
-The puzzle benchmark measures the alcove entry alone, where picking and
-pricing dominate; a whole route has nine further targets, and the mined
-landings and breaks (the segments the puzzle benchmark discards as the
-goal's own breaks) are what the whole run reuses. This is the within-course
-case with the library mined on the same fighter and course.
-
-**Verdict:** keep opt-in. On the frozen benchmark it is a wash, across
-fighters it makes the first solution worse, and the whole-course gain is
-three seeds on one pairing with a library mined on that pairing: a candidate
-for a whole-course benchmark (several pairings, eight seeds, library mined
-from each pairing's own puzzle logs), not for the default. A library is in
-any case worth keeping as a dataset: the kept rows are the breaks and
-landings a learned proposer would train on.
-
-## Virtual-stage dataset 01 (2026-10-18)
-
-`virtual_dataset.py`: the search with the branch log on over generated
-stages, for a list of origins, each run bounded by two million branch ticks
-and three minutes and ended at its first completion, under
-`local/search/virtual/dataset-01/<origin>/<stage seed>/` (stage spec,
-report, archive dump, start states, branch log, the deepest archived route
-and the best route when complete) with `manifest.json`
-(`btt.virtual-dataset.v1`: origins, seeds, parameters, executable hash, a
-row per run). Every run's deepest archived route is replayed cold on a fresh
-server and compared on its observable fields (tick, mask, position, velocity,
-motion, jumps, air, facing); the state hash is not comparable across
-processes, since it covers heap addresses (`route_server.c`).
-
-**What ran.** Fox on Fox's course and Mario on Fox's course as hosts, stage
-seeds 1000 to 1019, every fourth seed with the easy parameters, 15 workers:
-36 runs in 23 minutes of compute (two seeds, 1004 and 1016, failed to
-generate under the easy parameters: `could not place ten targets`, the
-rejection sampler running out of attempts with targets confined to 60 units
-of the spawn, 2 of 5 easy seeds). Ganondorf on Yoshi's course as host fails
-at load (`virtual stage semantic joint under a transforming ancestor`: a
-semantic joint of that course's model tree sits under a scaled or rotated
-ancestor, which the override's summed-translation reasoning does not cover),
-so that origin is absent.
-
-| Origin | Runs | Completed 10/10 | Targets broken (runs) | Branch rows | Median branches / run | Bytes | Deaths (terminal failures) |
-|---|---:|---:|---|---:|---:|---:|---:|
-| Fox / Fox host | 18 | 14 | 8: 1, 9: 3, 10: 14 | 640k | 38.7k | 44.6 MB | 1,793 |
-| Mario / Fox host | 18 | 16 | 9: 2, 10: 16 | 685k | 42.0k | 45.4 MB | 821 |
-
-All 36 cold replays match. The easy stages complete in 282 to 545 ticks,
-the default ones in 537 to 1,698 ticks (Mario's routes are longer than
-Fox's on the same stages, as on the real courses). Deaths come from the
-pits and the host's blast zones, concentrated on the stages with pits (Fox
-seed 1007: 479 of 37.8k rows); no stage kills the fighter at spawn. The six
-runs that stopped short all hit the tick cap with an archive cell within 1
-to 5 units of each unbroken target (Fox 1003 slot 2, 1009 slot 3, 1010 slot
-7 under a ceiling 10 units above it, 1015 slots 3 and 8; Mario 1005 slot
-5, 1006 slot 3), so these are strike selection and budget, not
-reachability; whether a human could break each was not checked.
-Generator notes for later, not fixed: easy placement fails on some seeds;
-targets can sit in a 10-unit slot between a floor and a block's underside
-(1010), which the real courses never do; the dataset is static geometry
-only. The dataset is 140 MB on disk, 1.33 million rows, and took a third of
-the hour budgeted, so the next one can take three times the stages.
-
-## Virtual stages with moving geometry, moving targets and hazards: spike (2026-10-18, late)
-
-The static virtual path strips exactly the machinery that moves things and
-hurts, so this spike read that machinery in the engine, inventoried what the
-25 real courses do with it, and wrote the one piece of code every moving
-element needs, a codec for the engine's key-frame streams. Nothing here
-changes the search or the static path.
-
-**How the engine moves and hurts (all original code the native already runs).**
-
-- *Moving collision.* A course binds a collision joint to a joint of a map
-  object's model tree (`GrJoint` entries: collision joint, model joint in
-  preorder). `Ground_InitMapColl` binds them at startup and each map object's
-  per-frame procedure (`Ground_UpdateMapColl`, which every target course
-  installs on the object that holds its map) recomputes a bound joint's
-  vertices as the model joint's world matrix times the vertex's stored
-  coordinates (`mpLib_80055E9C`): the stored vertices are in the joint's
-  local frame. Pichu's course is the plain case (collision joints 0 to 9
-  bound to joints 1 to 10, each with one vertical translation track). Line
-  kinds stay fixed (no target course uses the dynamic line group, which
-  reclassifies lines by their current direction), so a translating platform
-  keeps its floor and wall kinds; a rotating one would need that group. A
-  joint hidden by a visibility track (`NODE`, `BRANCH`) disables every line
-  of the collision joint bound to it (`mpJointHide`): appearing and
-  disappearing geometry comes for free.
-- *Moving targets.* A target is the Mato item parented to its semantic joint;
-  the item follows the joint each physics tick. Fox's targets 199 and 204 move
-  because their joints carry translation tracks (a 600-frame loop of a
-  one-frame hold and two eased halves); Pichu's targets sit under animated
-  parents. Both courses are registered and match Dolphin, so the native
-  handles moving targets already.
-- *Animation.* Each map object binds its animation set 0 at startup (loop flag
-  set), one `AObj` per animated joint with one `FObj` track per channel
-  (translation, rotation, scale, path, visibility). `course.c` already
-  parses these descriptors from the archive into its own tables and checks
-  the live track count against them in the target constructor.
-- *Hazards.* `stage_info.on_touch_line(line)` answers a hit record or
-  nothing; `ftCo_800C0B20` asks it every frame for the floor, ceiling and
-  wall the fighter touches and applies the record as a hit (damage,
-  knockback angle, element). Every course's callback keys on *its own
-  collision joint index* and the line's kind and answers from the archive's
-  `yakumono_param` records: Fox joint 1 (four fire records, damage 10, angle
-  by kind: the burners), Falco joint 0 (four), Ganondorf joint 0 (ceiling and
-  walls only), Mewtwo joints 0 and 1 (two elements), Jigglypuff one record.
-  Burners, spikes and the rest are one mechanism: a hit record on a joint's
-  lines. `fox-fox11-18-hazard-01` (a native hazard hit and the death after
-  it, matched) is the registered evidence.
-- *Flippers.* `Ground_InitTargetStage` spawns a stage-fixed flipper at every
-  semantic joint in slots 252 to 259 (Luigi's and Young Link's courses three,
-  Bowser's one); the native course-item path covers them and Young Link's
-  registered whole-course routes exercise it. A virtual flipper is a semantic
-  pair in those slots.
-- *Why some hosts fail today.* The target semantics of six courses (Pichu,
-  Luigi, Peach, Yoshi, Young Link, Ganondorf on Yoshi's) sit under scaled or
-  rotated ancestors, which the translation override cannot place. The host
-  tree is the problem, not the geometry.
-
-**Inventory** (every course archive, `scratchpad/inventory.py` during the spike):
-object 0 is the camera, blast-zone and spawn tree on every course (identity
-transforms); the map object (2 on 24 courses, 1 on Ganondorf's) holds the
-target semantics, the collision bindings and the animation; the third object
-is a seven-joint tree every course shares. Tracks across the 25 courses: 776
-(11,251 keys), opcodes CON 7,966, LIN 1,742, SPL0 1,180, SPL 331, SLP 32,
-formats mostly 8- and 16-bit fixed point with a few floats, start frames
-nonzero on the Ice Climbers' and Pichu's courses.
-
-**Codec** (`native/fobj.py`, gate `fobj`): `decode` reads a stream as
-`HSD_FObjInterpretAnim` does, `encode` writes one, `sample` evaluates a track
-on a frame by the interpolation each opcode applies, `linear_track` and
-`smooth_track` build tracks from (frame, value) points. Every track of every
-course decodes and re-encodes to the same keys; 775 of 776 re-encode to the
-same bytes (Peach's packer spent a redundant count byte once). Fox's target
-199 decodes to the keys its data holds and samples to the expected positions.
-
-**Design for the fuller path** (recommended): a `BTTVST2` trailer that
-carries a synthetic map object instead of overriding the host's.
-
-- The trailer replaces the host's map object (the one holding the target
-  semantics): its joint tree (parent, translation; identity rotation and
-  scale), its animation set 0 (per joint and channel: float formats, start
-  frame, the stream bytes the codec writes; one end frame), its semantic
-  pairs (targets 199 to 208, flippers 252 to 259), its collision bindings
-  (collision joint to joint), and a hazard table (up to eight hit records
-  with the `lbColl_80008D30_arg1` fields, and a record index per line). The
-  `BTTSTG5` block carries as many collision joints as the stage needs (each
-  joint's line ranges inside the group ranges, its vertex range, its bounds;
-  vertices of a bound joint in that joint's local frame). The host still
-  supplies object 0 (spawn, camera and blast-zone overrides as today), the
-  seven-joint object, the Mato article, the ground parameters, its stage
-  callbacks (every host runs the map object's collision binding, animation
-  start and per-frame collision refresh) and the loop flags.
-- `course.c` fills the same `models`, `animations`, `aobjs`, `tracks`,
-  `semantic_pairs` and `bindings` tables for that object from the trailer
-  instead of the archive, so the original startup, the target constructor's
-  identity checks (semantic binding, live track count, bound collision
-  joints) and the per-frame refresh run unchanged. One more virtual-only
-  relaxation: after the stage table installs the host's touch-line callback,
-  a native callback answering from the hazard table replaces it (the host's
-  keys on its own joint indices and records). Verification after startup:
-  every semantic joint's world position on frame zero equals the request,
-  `Ground_801C33C0` reports exactly the declared bindings, and the callback
-  answers exactly the declared record for every line.
-- Acceptance is round trips with real evidence, as for the static path:
-  Fox's course rebuilt from its own archive through the trailer (tree,
-  raw tracks, hazard lines of joint 1 by kind) must replay its registered
-  whole-course recording and `fox-fox11-18-hazard-01` bit for bit (moving
-  targets and hazards); Pichu's course (bound moving platforms, targets under
-  animated parents, nonzero start frames) its recording; Young Link's course
-  (flippers, bound joints) its recording; Zelda's stays exact. With the tree
-  synthesized, the six failing hosts become usable and any registered pairing
-  can host.
-- Generator extensions: moving platforms (a joint per platform, linear tracks
-  between waypoints over 120 to 600 frames, lines in the joint's frame),
-  moving targets (eased loops like Fox's), hazards (a record on the faces of
-  a block or on a ceiling: burners are fire records on a floor, spikes
-  records on walls and ceilings), appearing platforms (a visibility track),
-  flippers (a free point). The search needs nothing new: it already tracks
-  moving lines and targets along a neutral run, and hazard hits are ordinary
-  damage and knockback in the state it observes.
-- Deferred: rotating or scaling platforms (the dynamic line group and the
-  full-matrix path), spline paths (`PATH` tracks; the generator uses
-  translation tracks), material and shape animation (display only).
-
-Estimate: about 300 lines of C (trailer parse in `skeleton.c`, table build,
-callback and verification in `course.c`), about 400 lines of Python (the
-serializer, `from_course` rebuilt to extract trees, tracks, bindings and
-hazards, generator additions) and the round-trip tests. The risks are the
-ones the static spike had, in the same places: the loader's identity checks
-around the replaced object and the exactness of the round trips.
-
-## Next work and acceptance
-
-The pruning benchmark is the acceptance harness: four spawn puzzles, eight or
-more seeds, a ten-million branch-tick cap (raised from two million on
-2026-10-17, since the smaller cap hid a solvable pairing), judged against the
-default and `--no-learn-guide` arms with the paired per-seed sign test. After the
-[budget sweep](#mariofox-budget-sweep-2026-10-17) no registered pairing is
-unsolved at ten million branch ticks; the open questions are transfer to
-further pairings and courses, and route quality.
-
-Known reachability cases the search misses (user-supplied ground truth, from
-the [stress test](#reachability-stress-test-yoshis-young-links-and-falcos-courses-2026-10-17)),
-to be used as evaluation targets and never as authored search parameters:
-
-- Ganondorf on Yoshi's course, target 4: reachable only from the left by full
-  jump, double jump and Dark Dive each to full extent. The search found the
-  side and stopped 20 units short.
-- Jigglypuff on Young Link's course: the tube escape chains jumps, rising
-  Pounds inside a delay window and an air dodge; jumps alone or Pounds alone
-  fall short. The search never left the tube.
-- Young Link's enclosed target 3: broken only by attacks that reach through
-  the box or by projectiles (a returning boomerang, Thunder). The search
-  parked beside it and never re-selected those states, so this is attack
-  selection and guide pricing, not movement.
-
-The first two are long-tail commitment chains that the current proposal
-vocabulary generates only by accident; the third is a reach the search cannot
-see. All three are evaluation puzzles for the mechanisms below, measured on
-the frozen benchmark before any becomes a default.
-
-### Plan agreed 2026-10-18
-
-The user's priorities: generalized clean-start navigation first, route time
-second; fast movement and climbing should emerge from parameters embedded in
-the system (measured attributes, generic grammar, learned weighting), with
-character-specific movement options as a last resort. Order of work:
-
-1. **Projectile reach envelopes.** A calibration probe (beside the attribute
-   probe in `sim.py`) fires every special over the strike vocabulary (each
-   stick direction, grounded and airborne, a few hold lengths for charge
-   moves) in open space and records the spawned projectiles' positions over
-   time, through a route-server command that reports live items (kind,
-   position, velocity, owner). The envelope is per fighter and measured, never
-   authored. It widens where strikes are attempted: a cell whose offset to a
-   target falls inside an envelope gets the covering special as a strike, held
-   long enough for the measured travel time, and it makes guide pricing
-   optimistic for targets inside an envelope. There is no geometry check:
-   projectiles self-destruct on walls, bounce (Mario's fireball) or ignore
-   geometry for part of their path (the boomerangs), so the server's actual
-   break decides and the learned guide prices misses up, as it does walls.
-   Melee hitbox reach is deferred.
-2. **Advantage-weighted proposal sampling.** Every proposal carries a family
-   (opening technique, press, direction class, hold class, triggered kind) and
-   a coarse state class; realized guide progress per family within a run is
-   tracked and families are sampled by a clipped exponential of their
-   advantage over a uniform floor (advantage-weighted regression's rule:
-   resample by measured advantage, never to zero; the HAL report's one
-   transferable mechanism). Learned online per run, reset per pairing.
-3. **Fighter-neutral grammar and pricing.** Specials join the apex-triggered
-   menu (today: double jump, air dodge, fast fall, aerial), and calibration
-   measures each special's displacement so an airborne state is priced by what
-   its unspent resources can still reach. A generic "repeat a press with a
-   delay" shape is held back unless step 2 cannot concentrate on partial
-   progress.
-4. **Target order as segment puzzles.** Over a completed route, cut at a
-   break, re-solve the next segment with a different required target and
-   splice; the guide's ordering replaces greedy-nearest where the costs and
-   envelopes justify it.
-7. **Virtual stages: landed (2026-10-18, late).** `native/virtual_stage.py`
-   builds synthetic static maps (vertices, linked and flagged lines, one
-   collision joint, spawn and ten targets) into the stage package with a
-   `BTTVST1` trailer that repositions the host course's semantic joints; the
-   engine runs them unchanged (README, "Virtual stages"). The round trip is
-   exact: Zelda's course through the virtual path replays the Zelda and Sheik
-   recordings observation for observation through completion. Fox's course
-   cannot round-trip because its targets 199 and 204 move with the host
-   animation, which the virtual path strips; Fox is still the host for
-   generated stages. Generated stages load as written and a search on an easy
-   one breaks targets within a round; stepping is about ten percent faster
-   than on Fox's course. Virtual stages are training data only, never
-   evidence. Moving collision, hazards and moving targets: spiked 2026-10-18
-   (late), see [the spike](#virtual-stages-with-moving-geometry-moving-targets-and-hazards-spike-2026-10-18-late);
-   the key-frame codec (`fobj.py`) landed, the `BTTVST2` synthetic map object
-   is designed and not yet built.
-6. **Generality path (agreed 2026-10-18, late).** Mined macros are per
-   pairing in raw form, so the route to a general movement model is: branch
-   logging; mined macros within a pairing; a virtual-stage probe in the
-   native (hook the loaded collision lines and target spawns, with a
-   real-course round trip that must reproduce a registered recording bit
-   for bit); then a goal-conditioned controller trained on virtual geometry
-   as a proposal source. Virtual stages are training data only, never
-   evidence. Static geometry comes first; moving stage elements and
-   platforms, static hazards and moving hazards are a medium-term
-   requirement for a truly general model and are to be prioritized once the
-   static path works; the user's direction is to avoid over-investing in the
-   static MVP and to push for that fuller support as the step after mined
-   macros and the first virtual dataset.
-5. **Learned controller viability study** ([controller-study.md](controller-study.md),
-   written 2026-10-18, no training): what the
-   search already produces as training data (branches, graph edges, solved
-   routes, hindsight goals), candidate designs from a contextual family
-   policy up to a goal-conditioned six-tick controller, cost, a held-out
-   pairing declared first, and a go/no-go. Human replays are unavailable and
-   out of scope by the reference-only rule.
-
-1. **Simulation wrapper: done** (`native/sim.py`, 2026-10-14). Throughput on
-   this host (`bench_sim.py`, Fox, 15 workers, six ticks per action, measured
-   beside another 15-worker job): 12,700 decisions/s without observations and
-   6,500 with; one worker 2,100 and 2,000; movement-option programs 1,500/s
-   run-only or 1,000/s advanced in place (47,000 program ticks/s); 1,300
-   resets/s; 11 MB per snapshot process. A batch step is pipelined on one
-   thread (every request sent, then each reply read in order) with the
-   server's binary state reply (`route_server.c` 'T'), so no thread pool, JSON
-   parse or per-sim thread hand-off remains; what is left per sim is the
-   socket send and receive (about 30 us together, mostly the kernel waking the
-   snapshot process), the action's pads and the state dict (about 25 us), and
-   with observations the ray cast (about 40 us). One worker is engine-bound
-   (0.45 ms a step of six ticks). The next lever is a native hub that fans one
-   request out to the N snapshot processes and gathers N binary states, which
-   removes the per-sim socket calls from the Python thread; worth building when
-   a controller needs more than about 13,000 decisions/s.
-2. **Floor graph: built by the search** (`native/graph.py`, 2026-10-14). The
-   fixed-option probe (`probe_graph.py`) had reached no floor beyond Fox's
-   spawn pit, whose only exit is a jump at the wall, a wall jump at its apex,
-   an aerial jump and an upward air dodge onto a ledge 100 units up; neither a
-   138-program grid nor one 64-proposal refinement executes the wall jump at the
-   right moment. The search does, so edges are now the search's own
-   discoveries: `Search(floors=...)` makes every other floor a goal and records
-   the first landing on each. Fox on Fox's course, seed 1, two million branch
-   ticks per launch floor: all 18 floors reached, 237 edges, every edge cold-run
-   verified, 36 million branch ticks in 16 minutes. From spawn the fastest way
-   out is down to the floor below (103 ticks) and the alcove platform is reached
-   in 403 ticks; the roof floors take about 900. From spawn alone each of four
-   seeds landed on 12 or 13 of the 17 other floors within two million ticks.
-   The graph is single-seed existence evidence per edge; reliability per edge
-   needs the eight-seed protocol where an edge matters. Moving floors are
-   priced at their start-of-run positions (Pichu's course will need per-tick
-   floor positions in the guide). Mario on Fox's course needs eight million
-   branch ticks per launch floor rather than two; at that budget its graph is
-   complete too: 18 of 18 floors, 253 cold-verified edges, 122 million branch
-   ticks in 68 minutes (`local/search/graph/mario-mario-on-fox-nav-cal-01-graph-8m-s1.json`).
-   Mario leaves the spawn pit upward onto the ledge in 542 ticks and reaches
-   the alcove platform in 779, where the target search had reached the alcove
-   on at most 4 of 16 seeds. Mario's whole-route search from spawn (plain
-   defaults, 15 workers, ten minutes, seeds 11 and 12) then completed the
-   course on both seeds, the first from-scratch completions on this pairing:
-   41.36 s found after 276 s and 9.1 million branch ticks, and 36.72 s after
-   175 s and 5.6 million; both cold-run to completion
-   (`local/search/whole/mario-whole-plain-s1{1,2}/best.json`). The refined
-   routes were captured through the queue on 2026-10-17 and match Dolphin
-   through completion on both builds: `fox-fox-whole-refined-01` (15.28 s,
-   floor 1042) and `mario-mario-on-fox-whole-refined-01` (26.21 s, floor 1698),
-   the first captured from-spawn completions under the pruned defaults and the
-   first on the Mario/Fox pairing. The unrefined 22.03, 39.08, 41.36 and 36.72 s
-   routes remain uncaptured predictions.
-
-   **The graph as search guidance does not help on Fox** (`--graph`,
-   2026-10-14). Pricing: a grounded state costs the graph's ticks to the floor
-   nearest the target plus the field from there, with the field trusted only
-   where the target is within the fighter's calibrated jump reach (sim.py's
-   full hop, aerial jumps and wall jump); an airborne state is priced through
-   the floors it can still reach. On the "target 6 first" spawn puzzle this
-   went 0 of 8 seeds against 7 of 8 for the plain learned guide: the graph's
-   shortest way to the alcove drops to the floor below first, and every graph
-   route breaks target 5 on the way, which the ordered puzzle forbids. On the
-   ten recorded puzzles both arms solve 10 of 10 and pricing lengthened several
-   first solutions. Seeding: with the order relaxed (`--any-order`) and the
-   graph's launch routes seeded into the archive, the whole-route search from
-   spawn never completed in ten minutes on two seeds (frontier nine targets at
-   ticks 2283 and 2198), while the plain search completed on both (22.03 s
-   after 2.5 minutes, 39.08 s after 6 minutes): the first-landing routes are
-   long and roundabout, they fill the deepest archive levels with late states,
-   and the depth-first pick policy follows them. The pruned search already
-   navigates Fox's course (10 of 10 recorded puzzles in 2.5 minutes, alcove in
-   153 ticks against the human's 142), so there is little for the graph to
-   add there; its value is as the search's own evidence (edges with pads) for
-   imitation, and on pairings where the plain search fails. `--graph` and
-   `--any-order` stay available and off.
-3. **Goal-conditioned controller** if the graph falls short: trained from archive
-   starts with hindsight goals and plugged in as the explore operator beside the
-   random macros; imitation from the search's own successful branches as a warm
-   start. Declare the held-out-course test before training.
-4. **Reuse grounded segments during discovery.** Retain short grounded-to-grounded
-   input segments within one fighter/course search and replay each from the
-   actual new prefix; endpoint similarity cannot prove state equivalence.
-5. **Benchmark discovery and refinement separately** at two, ten and fifty
-   million branch ticks with declared wall-time backstops.
-
-Report full-completion rate, target coverage on failures, work/time to first
-completion, raw/refined match-frame scores and total pipeline cost. Discovery
-caps are checked at round boundaries and may overshoot; they exclude setup and
-replay. Refinement needs its own recorded cap or reserved share for equal-total-budget
-comparisons. Preserve first, best-discovered and refined inputs with source/build
-identities; report native errors separately, including missing rollout telemetry.
-
-Before milestone acceptance, declare seeds, budgets and a quantitative success
-threshold. Test repeated alcove entry/acquisition from varied physically reachable
-input prefixes and integrate it into clean-start search, then check transfer and
-regressions. Recorded-prefix success does not establish setup discovery. Shorter
-traversal is a separate optimization after reliability.
-
-Cold-replay successful witnesses across optimized/sanitized builds. Use the
-[capture queue](dolphin-launcher.md#capture-queue) for representative breakthroughs
-or suspected deviations; import results, fix mismatches and register matching
-cases/floors. Preserve prior evidence and capture policy.
-
-Longer-term options are geometry-derived entrance goals, selective arrival diversity
-and empirical movement graphs whose edges are replayed from actual route states.
-Learning may later rank movement proposals or provide a goal-conditioned local
-controller, while snapshot search and exact simulation remain the core. Include
-training cost and held-out starts/pairings in comparisons; learning is not a
-prerequisite or a new validation gate.
+Cold-replay successful witnesses across optimized and sanitized builds. Submit
+representative breakthroughs and suspected deviations to the capture queue, import
+results, fix mismatches and register matching cases and floors. Learning is not a
+prerequisite or a validation gate; snapshot search and exact simulation stay the core.

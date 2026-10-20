@@ -316,238 +316,29 @@ branches, a throughput measurement and native mismatch pairings are in place
    fork cost dominates short branches, an in-process reset and snapshot (covering
    scheduler and object lists, controller pipeline, fighter, stage, items, RNG and
    allocators) is the follow-up.
-3. **Search.** Fox on Fox's course is the pilot. Inputs follow TAS rules: any
-   controller state on any tick. Worker count is a parameter of every driver.
-   - *Trimming* (`trim.py`): a local search that drops and shifts inputs of a
-     completing route on fork-snapshot branches; the last pass of any search.
-   - *State features*: the server's state reply names the broken targets, motion,
-     jumps, facing, own items and a gameplay-state hash, so equal states merge
-     and states can be binned.
-   - *Kept snapshots*: parked server processes reached by socket, so a search
-     returns to any archived state.
-   - *Archive search* (`search.py`): bins keyed by broken targets and coarse
-     fighter state hold the earliest state reaching them. Picks spread evenly over
-     the count of broken targets and lean toward an early tick plus the travel
-     time to the nearest unbroken target; random macros branch from the picked
-     bin. A bin ahead of the best route's nearby states splices the best route's
-     remaining inputs, which carries an improvement partway through to
-     completion, and each new best is trimmed. The score is completion time alone.
-
-   From Fox's recorded 11.18, trimming alone reaches 9.67, and a series of
-   search runs (about an hour on 15 workers, while the driver was developed)
-   reaches 7.45; every captured step (9.67, 8.46, 7.45)
-   matches Dolphin through completion and is registered
-   (`fox-fox11-18-trim-01`, `-search-01`, `-search-02`). One uninterrupted run
-   from 11.18 with fixed settings (15 workers, seed 11, temperature 60) reaches
-   7.53 in 18 minutes and nothing more in the remaining 42; it matches Dolphin
-   (`fox-fox11-18-clean-01`). Techniques (`techniques.py`: hops, wavedashes,
-   wavelands, fast fall, shield drop, timed from each fighter's own state and
-   checked for every registered fighter) as search moves and trim edits, with
-   route-order arms (`portfolio.py`), reach 7.31, which matches Dolphin
-   (`fox-fox11-18-tech-01`). Arms with other openings reach six or seven targets
-   but have not completed a route yet. From scratch (`fox-on-fox-cal-01`, a
-   neutral calibration as the only start, no route), 20 minutes with the order
-   of the best route required reach five targets. Guidance by paths around the
-   walls (`geometry.py`), a travel speed estimated from search's own progress and
-   strikes near a target let a target 3 or a target 6 opening (the top of the
-   course) break its target from scratch. The ordered route still stalls at five:
-   from the human route's own state in the pit, search climbs to target 4 in about
-   390 ticks where the human takes 137, by specials rather than wall jumps; it
-   finds wall jumps (and air dodges) but does not chain them. State-triggered
-   moves (route programs: a waveland air dodge near the floor, an action at a
-   jump's apex, a wall jump on contact, a technique on landing, timed by the
-   server from the fighter's state) cut that climb to about 245 ticks, and with
-   the ceiling as a measure rather than a bound, 20 minutes from the neutral
-   start alone complete all ten targets in 12.41; the route matches Dolphin
-   (`fox-scratch-01`). Fox's course has
-   damaging hazard boxes (`grTFox_80220E5C`, collision joint 1); a native
-   hazard hit, its knockback and the bottom death after it match Dolphin
-   (`fox-fox11-18-hazard-01`), so search may use hazard boosts. Search runs into native
-   gaps the regression cases never covered (Fox's forward smash asked for the
-   absent angled animation and stopped), so a native record is a prediction
-   until its capture matches; the best route is captured as it improves. Open:
-   longer portfolio rounds, more characters and courses, character-specific
-   moves, projectile credit before a target breaks, and the cost of restoring
-   evicted bins.
-
-   *Navigation puzzles* (`puzzles.py`) measure movement apart from whole
-   routes, since the stalls above are movement failures (the guide prices a
-   climb above a jump's reach as nearly free, so guided picks crowd the foot of
-   a wall; a bin keeps its earliest arrival, often falling away from the wall,
-   over a later state poised to jump off it) and a whole-route run takes an
-   hour to show one of them. A puzzle is an origin, a prefix of inputs and one
-   target to break, scored by the ticks from the prefix to the break and the
-   time to find it. Fox's suite (`puzzles/fox.json`) cuts the 11.18 recording
-   at each break, with the human's tick count as the bar (the recording gives
-   the start state and the bar, never inputs), and adds each target from the
-   `fox-on-fox-cal-01` start. Two search changes are measured on it:
-   `--key-velocity` (heading, rise or fall and the spent wall jump in the bin
-   key) and `--learn-guide` (a real-time heuristic update that raises the guide
-   where expansion makes no headway, and region pick weights scaled by their
-   yield). `heatmap.py` draws an archive dump over the course.
-
-   The opt-in `--wall-aware-guide` corrects blocked-grid queries using visible
-   connections to free cells and prevents through-wall target seeds. A two-seed,
-   six-pairing ablation remains mixed; Fox/Fox's alcove is still unsolved under
-   its short budgets. The clean-start Mario/Fox example chains jumps, a wall
-   jump and an upward air dodge into the alcove, then hits with back air; it
-   matches Dolphin through tick 708 (`mario-fox-wall-guide-entry-01`). A Pichu/Fox
-   entry using up special matches through tick 659 (`pichu-fox-wall-guide-entry-01`).
-   These bounded first-target cases and neutral calibrations are regression
-   evidence, not full-course completions. See [navigation experiments](navigation-search.md)
-   for all controls, remote-attack distinctions and remaining movement-resource
-   work. No course coordinates or character-specific timings were added to search.
-
-   First round (15 workers, seed 11, two minutes per recorded puzzle, three per
-   scratch puzzle; ticks from the prefix to the first break, with the seconds
-   to find it where it took more than a few):
-
-   | puzzle (human ticks) | base | learn | velocity | both |
-   |---|---|---|---|---|
-   | after00 target 2 (118) | 161 | 172 | 169 | 143 |
-   | after01 target 1 (23) | 26 | 26 | 26 | 26 |
-   | after02 target 5 (22) | 32 | 36 | 51 | 36 |
-   | after03 target 4, the pit (154) | 214 @45 s | 148 @100 s | none | 157 @100 s |
-   | after04 target 3 (125) | 51 | 51 | 54 | 54 |
-   | after05 target 6, the alcove (142) | none | none | none | none |
-   | after06 target 7 (49) | 75 | 63 | 120 | 67 |
-   | after07 target 8 (23) | 28 | 23 | 22 | 23 |
-   | after08 target 9 (24) | 35 | 35 | 35 | 35 |
-   | after09 target 0 (115) | 152 | 107 | 106 | 138 |
-   | scratch targets solved of ten | 9 | 7 | 7 | 6 |
-
-   The learned guide finds shorter breaks on the long puzzles (the pit under
-   the human's count, target 0 and target 7) but reaches its first solve later,
-   and the velocity key costs more than it gives (the archive grows by half and
-   first solves come later or not at all), so neither flag is a default. Neither
-   touches the two failures. Target 6 sits in an alcove open only from below
-   (pillars at x 35 to 45 and 75 to 85, ceiling at y 130, a pass-through
-   platform at y 105, the target at y 120): the human runs the floor at y 10,
-   full hops at x 13 and double jumps at x 44 to land on the platform. The
-   search reaches the air under the alcove only by Fire Fox, which ends in a
-   helpless fall, and with a few thousand picks spread over more than ten
-   thousand bins it expands the cells on the human's approach at most twice
-   each. The lesson is that a target behind a
-   precise jump is a problem of concentration, not of pricing: the guide prices
-   the alcove correctly, but a random macro from a cell on the approach finds
-   the jump with a probability too small for the picks that cell gets. That
-   argues for the round-two items: state-triggered compound options (a double
-   jump at a chosen position, a drift held until a height) so one macro covers
-   the whole approach, and a probed navigation graph whose edges are such
-   options, so that the guide prices reachability rather than distance. Scratch
-   target 6 fails the same way from the neutral start, and in a 20-minute
-   whole-route run from that start (seed 11, no order) the defaults reach eight
-   targets with 6 among the two left, the learned guide six; neither completes,
-   where the 12.41 run did, so whole-route outcomes vary by seed more than by
-   either flag.
-
-   Navigation follow-up (2026-10-13): the program fitter reserved conditional
-   waits' maximum durations against a 48-tick budget and removed their follow-up
-   actions before execution. Bounded server programs now account for actual
-   elapsed ticks and stop on an unmet prerequisite. Experimental
-   `--movement-options` adds sustained jump chains and local parameter refinement.
-   The first recorded-prefix alcove run solved in 174 ticks after 12.1 seconds of
-   search; another seed failed from both that prefix and the clean start within
-   two minutes. This is not yet reliable alcove discovery. The
-   [navigation document](navigation-search.md) tracks experiments, validation,
-   and the remaining entrance-goal and arrival-state work.
-   The 174-tick continuation matches Dolphin through tick 616 on optimized and
-   sanitized builds; bounded case `fox-fox-nav-alcove-01` has floor 616.
-
-   Grounded exploration follow-up (2026-10-13): experimental surface-balanced
-   launch retention, persistent local refinement and dash/landing/waveland
-   proposals discovered a clean-start Fox alcove break at scene tick 523,
-   without Fire Fox. The single capture matches through that interval on both
-   builds; `fox-fox-launch-pool-alcove-01` has floor 523. Fox solves one of two
-   seeds with the combined switches versus zero of two in the controls; other
-   pairings give mixed discovery/route-quality results. Keep the switches
-   experimental. Search also exposed grounded death on moving Pichu-course
-   floors: admit the original positional death transition without requiring
-   airborne state. Native reproducers and all 43 registered cases pass on both
-   builds. The [experiment](navigation-search.md#grounded-launch-allocation-and-travel-experiment-2026-10-13)
-   preserves the ablation, repaired transfer runs and remaining allocation work.
-
-   Isolation/refinement follow-up (2026-10-13): 32 native-only trials isolate
-   ground travel, launch pooling, persistent elites and three additional leased
-   refinements. Launch+ground alone finds Fox's jump/aerial-jump/air-dodge alcove
-   entry (break 493); the leased arm finds break 456. Each solves one of two
-   seeds, and Mario does not improve reliably; keep the switches experimental.
-   A separate grounded-window prototype validates each replacement by replaying
-   its preserved suffix, then cold-replaying the edited route. Three composed
-   edits shorten the saved Mario first-target interval from 708 to 523 ticks;
-   a Fox interval shortens 523 to 496. No new capture: these are native
-   predictions. All 20 successful search routes and the shortcut outputs match
-   optimized/sanitized builds, with no native stops. See the
-   [experiment](navigation-search.md#ground-travel-isolation-refinement-budgets-and-shortcut-windows-2026-10-13)
-   for limits and the proposed future segment-reuse integration.
-
-   Automatic-refinement follow-up (2026-10-13): search, puzzles and portfolio
-   now optionally run grounded-window refinement after discovery, preserving
-   raw routes and protected prefixes and separating discovery/refinement work.
-   Sixteen paired native trials reproduce the old discovery controls exactly;
-   the discovered Fox alcove route shortens 456 to 416 ticks. A separate
-   surface-diverse lease-admission policy enforces its quotas but does not
-   improve discovery in this two-seed sample, so it remains opt-in. The
-   [pipeline experiment](navigation-search.md#automatic-window-refinement-and-surface-admission-2026-10-13)
-   records the bounded whole-course pilot and the larger-budget evaluation plan.
-   Ten-minute, one-seed whole-course pilots reach eight targets with Fox and
-   three with Mario; neither completes or reaches its ten-million-branch-tick
-   cap. Both partial frontiers match optimized/sanitized cold replay, with no
-   native stops. Larger archive throughput and discovery remain open work.
-   No new Dolphin capture or change to native acceptance criteria.
-
-   Pruning (2026-10-14): every navigation switch above was measured on one
-   protocol (four spawn puzzles, target 6 first, eight seeds, two million branch
-   ticks; replication on eight more seeds for the finalists). Movement options,
-   the launch pool and the approach pool are each necessary for any clean-start
-   Fox alcove entry, and the learned guide correction on top of them makes it
-   reliable (12 of 16 seeds against 3 of 16); those four are now the search's
-   defaults with `--no-*` ablation switches. The velocity key, wall-aware guide,
-   ground options, persistent elites, leased and diverse refinements, checkpoints
-   retention and the composable grammar measured no gain and were removed; the
-   dated entries above record what they were. Mario on Fox's course stayed
-   unsolved by everything at two million branch ticks (at most 4 of 16); the
-   [budget sweep](navigation-search.md#mariofox-budget-sweep-2026-10-17)
-   (2026-10-17) solves it on 7 of 8 seeds at ten million and 8 of 8 at fifty,
-   under both the default and `--no-learn-guide` arms, so it was a budget
-   artefact rather than a missing mechanism.
-   Driver selection memoises each cell's guide estimate, since recomputing it
-   for every live cell each round took a third of the driver's wall time. The
-   [pruning benchmark](navigation-search.md#pruning-benchmark-2026-10-14) has
-   the full table.
-
-   Simulation wrapper (2026-10-14): `native/sim.py` gives the probed navigation
-   graph and a future goal-conditioned controller one interface over the route
-   server: a world per origin, parked start snapshots that episodes fork from,
-   tick-level actions (90, held for k ticks) and movement-option programs, and a
-   fixed-order fighter-neutral observation (state, goal offset and guide
-   distance, rays against the collision lines, attributes measured by probing
-   the engine). Throughput is Python-bound at about 3,500 observed decisions per
-   second on 15 processes; a batched native step is the next lever. The first
-   graph probe shows Fox's spawn exit needs search-grade allocation per edge,
-   not a fixed option grid, so `native/graph.py` builds the graph with the
-   search itself (`Search(floors=...)`: every other floor a goal, the first
-   landing on each recorded with its pads). Fox's full floor graph: 18 of 18
-   floors, 237 cold-verified edges, 36 million branch ticks in 16 minutes. The
-   batched simulation step (`'T'` binary state reply, pipelined `SimBatch`)
-   gives about 12,700 observed-off and 6,500 observed-on decisions per second
-   on 15 processes. Using the graph to price targets or to seed the archive
-   does not help the search on Fox's course, where the pruned search already
-   solves all ten recorded puzzles and completes the course from spawn in
-   minutes (22.03 s and 39.08 s on two seeds); graph routes are evidence for
-   imitation. Mario on Fox's course, the pairing the target search could not
-   crack, completes from spawn on both seeds tried (41.36 s and 36.72 s, in
-   five and three minutes of search).
-   Refinement of those routes with the existing tools (trim with techniques,
-   shortcut passes, seeded search): Fox 22.03 to 15.28 s in about an hour,
-   Mario 36.72 to 26.21 s in 70 minutes with one seeded search; trimming
-   dominates the wall clock on long routes (16 and 47 minutes) and the
-   shortcut passes accepted nothing on trimmed routes. Both refined routes
-   match Dolphin through completion (2026-10-17): `fox-fox-whole-refined-01`
-   has floor 1042 and `mario-mario-on-fox-whole-refined-01` floor 1698. The
-   unrefined routes stay native predictions. Movies and per-target
-   timelines are under `local/search/whole/dtm/`. See
-   [navigation experiments](navigation-search.md#next-work-and-acceptance).
+3. **Search.** Fox on Fox's course was the pilot; inputs follow TAS rules (any
+   controller state on any tick) and worker count is a parameter of every driver.
+   Current state, mechanism verdicts and next work are in
+   [navigation search](navigation-search.md); the dated chronicle of how it got here
+   is in the [evidence log](experiments/navigation-history.md#appendix-route-search-roadmap-chronicle-from-the-native-plan-as-of-2026-10-18).
+   - *Archive search* (`search.py`): bins keyed by broken targets, coarse position,
+     fighter state and movement category hold the earliest state reaching each, with a
+     kept fork snapshot. Rounds pick a bin (guided by path distance around walls,
+     flood, novel) and branch macros and state-triggered movement programs from it.
+     Defaults: movement options, launch pool, approach pool and the learned guide.
+   - *Refinement*: `trim.py` (drop and shift inputs of a completing route),
+     `shortcuts.py` (grounded-window replacement), `reorder.py` (target-order
+     segment puzzles). Refinement is the wall-clock cost on long routes.
+   - *Measurement*: `puzzles.py` isolates movement from whole routes; the frozen
+     four-puzzle benchmark is 8/8 on every seed at ten million branch ticks.
+   - *Results*: from-spawn completions are captured and match Dolphin through
+     completion for Fox (15.28 s refined), Mario on Fox's course, eight
+     Ganondorf/Marth-course pairings and six stress pairings (Yoshi, Falco and
+     Young Link courses). Fox's hand-seeded route reached 7.31 s
+     (`fox-fox11-18-tech-01`); from-scratch discovery is 22-47 s before
+     refinement. Hazard boosts are real (`fox-fox11-18-hazard-01`).
+   - *Open*: Jigglypuff and Link leaving Young Link's tube, moving-stage pricing,
+     a non-saturated whole-course benchmark, and route quality.
 
    Share immutable assets only after a write audit (Young Link's initialization
    writes through archive-backed attributes).

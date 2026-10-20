@@ -157,63 +157,96 @@ of the common, pickup, vector and special-attribute blocks must be finite.
 
 ### Virtual stages
 
-A virtual stage ([`virtual_stage.py`](virtual_stage.py)) is synthetic static
-collision geometry, a spawn point and ten target positions run by the unmodified
-engine: fighter physics, item physics and target breaking are the original code on
-the original fighter and item data, and only the map is invented. They exist to
-give a geometry-general movement model a training distribution the 25 real
-courses cannot supply. They are training data only: nothing run on a virtual
-stage is captured in Dolphin or registered as a floor, and `RouteSession` marks
-such sessions with `virtual_stage`.
+A virtual stage ([`virtual_stage.py`](virtual_stage.py)) is a synthetic map run
+by the unmodified engine: collision geometry in one or more collision joints, a
+synthetic map object (a joint tree with animation set 0, the target and flipper
+semantics, collision bindings) and a hazard table. Fighter physics, item
+physics, target breaking, moving collision, target motion and hazard hits are
+the original code on the original fighter and item data; only the map is
+invented. They exist to give a geometry-general movement model a training
+distribution the 25 real courses cannot supply. They are training data only:
+nothing run on a virtual stage is captured in Dolphin or registered as a floor,
+and `RouteSession` marks such sessions with `virtual_stage`.
 
-The map reaches the engine as the course's own geometry does. `prepare_stage.py`
-writes the stage's vertices, linked and flagged lines, global ranges and one
-collision joint into the `BTTSTG5` block in place of the host course's, followed
-by a `BTTVST1` trailer: a count of `(slot, x, y, z)` world positions for the
-host's semantic joints (slot 0 the spawn, 199 to 208 the targets, optionally 148
-to 152 the camera and blast-zone points). The pairing's course archive remains
-the host for everything else: its model trees, the Mato article, the GroundParam
-camera and blast zones, its stage callbacks. `skeleton.c` parses the trailer
-after the geometry it applies to and requires the virtual shape (one joint
-whose ranges are the global ranges, which tile every line in the four static
-groups, and whose bounds enclose every vertex), then `course.c`'s
-`native_course_virtual_prepare` sets each named joint descriptor's translation
-so that the chain's summed translations equal the requested position, with the
-same ancestor-identity reasoning `prepare_stage.py` uses, before the original
-startup instantiates the tree, loads the map through `mpLibLoad` and spawns the
-targets at the joints. After startup it checks the live tree: each overridden
-joint's world position equals the request exactly, no binding from the archive
-or the host's `StageData` table reaches any collision joint, and the host's
-touch-line callback answers no line (hazards key on the host's own joint
-indices).
+The engine moves and hurts through machinery every target course already uses:
+a collision joint bound to a model joint has its vertices recomputed each frame
+from the joint's world matrix (`mpLib_80055E9C`), so a bound joint stores its
+vertices in the joint's local frame and a translation track moves the platform;
+a joint hidden by a visibility track disables its collision joint's lines
+(`mpJointHide`, `mpJointUnhide`); a target is the Mato item parented to its
+semantic joint and follows it; the course's touch-line callback answers a hit
+record per line that `ftCo_800C0B20` applies on contact. The map's animation
+frame is the server tick. Translation only: rotating or scaling platforms would
+need the dynamic line group and are out of scope.
 
-Two checks relax on virtual courses only. The host's collision joint bindings
-are dropped: they name the host's joints and would bind the single virtual joint
-to a host model joint, moving it with the host's animation; unbound, the original
-load leaves it static. The host's joint animation is removed from each overridden
-semantic joint: its frame-zero keys would replace the requested translation
-(Fox's course moves targets 199 and 204), and moving targets are out of scope;
-the constructor's live-track count check follows. Every other loader check stays
-active, and a real course's package is byte-for-byte unchanged.
+The map reaches the engine as the course's own does. `prepare_stage.py` writes
+the stage's vertices, linked and flagged lines, global ranges and collision
+joints (each joint's line ranges tiling its group in joint order, its vertex
+range, its bounds) into the `BTTSTG5` block in place of the host course's,
+followed by a `BTTVST2` trailer: the map object replacing the host's (the one
+whose semantic mapping holds the targets: object 2 on 24 courses, object 1 on
+Ganondorf's) as a joint tree in preorder (parent, flags, animation-joint flags,
+rotation, scale, translation), its animation set 0 (one end frame; per track the
+joint, channel, value and slope formats, start frame and the key stream
+[`fobj.py`](fobj.py) writes), its semantic pairs (targets 199 to 208, flippers
+252 to 259), its collision bindings (collision joint to model joint), up to
+eight hit records with one record index per packaged line, and the world
+positions object 0's spawn (slot 0) and optionally camera and blast-zone joints
+(148 to 152) must take. The pairing's course archive remains the host for
+everything else: object 0, the seven-joint object, the Mato article, the
+GroundParam camera and blast zones, its stage callbacks and loop flags.
+`skeleton.c` checks the joint partition after the geometry it applies to and
+hands the trailer to `course.c`, whose `native_course_virtual_prepare` fills the
+same `models`, `animations`, `aobjs`, `tracks`, semantic-pair and binding
+tables for the replaced object that the archive parse fills, before the
+original startup instantiates the tree, binds the collision joints, starts the
+animation at frame 0, loads the map through `mpLibLoad` and spawns the targets
+and flippers at the joints; the target constructor's identity checks (semantic
+binding, live track count, bound collision joints) and the per-frame refresh
+run unchanged. After startup it checks the live tree: every override and every
+static semantic joint sits where its descriptors say, `Ground_801C33C0` reports
+exactly the declared bindings and nothing else, and the touch-line callback
+answers exactly the declared record for every line.
 
-[`test_virtual_stage.py`](test_virtual_stage.py) is the correctness evidence: Zelda's
-course (no bindings, no hazards, no animated semantic joints) fed through the
-virtual path replays the Zelda and Sheik recordings exactly, every observation line
-after startup identical through completion; Fox's course diverges only where its
-moving targets must. Generated stages load as written (the server's geometry
-equals the generator's lines, the targets are live items at the spec positions
-once their first physics tick returns them to their joints, the fighter starts at
-the spec spawn) and a short search on an easy one breaks targets.
+Three relaxations apply on virtual courses only. The host's touch-line callback
+keys on its own joint indices and records, so after `Stage_802251E8` installs it
+a native callback answering from the trailer's table replaces it. The host's
+other objects bind no collision joints (Luigi's course binds joint 0 from
+objects 1 and 2, which would move a synthetic joint with a host model joint).
+The replaced object's material animation and render-joint list, display only,
+go with it. Every other loader check stays active, and a real course's package
+is byte-for-byte unchanged.
 
-Static geometry only, for now. Moving collision, hazards and moving targets were
-spiked on 2026-10-18 (navigation-search.md, "Virtual stages with moving geometry,
-moving targets and hazards"): the engine moves geometry by binding collision
-joints to animated model joints, moves targets by animating their joints, and
-hurts through the course's touch-line callback, which answers a hit record per
-line. [`fobj.py`](fobj.py) is the codec for the engine's key-frame streams that
-every moving element needs (every track of every course decodes and re-encodes;
-gate `fobj`); the designed `BTTVST2` trailer carries a synthetic map object
-(tree, tracks, semantic pairs, bindings, hazard table) in place of the host's.
+[`test_virtual_stage.py`](test_virtual_stage.py) is the correctness evidence: a
+real course's own map extracted from its archive (`from_course`: collision
+joints, tree, raw tracks, pairs, bindings, and the hazard lines its callback
+answers, read from `src/melee/gr/grt*.c`) fed through the trailer replays its
+registered recordings exactly, every observation line after startup identical
+through completion: Fox's course (moving targets, burners; its whole-course
+recording and the hazard-hit case `fox-fox11-18-hazard-01`), Pichu's (bound
+moving platforms, targets under animated parents, nonzero start frames; its own
+retained package predates the integrated stage path, so the real run takes
+that path too and is checked against the case's ending), Young Link's (three
+flippers, bound joints), Zelda's and Sheik's (a static tree). Generated stages
+load as written: the server's geometry equals the generator's lines, moving
+platforms and sweeping targets are where the codec says after fifty ticks, an
+appearing platform's lines report disabled while hidden, a burner floor
+damages and lifts the fighter, flippers are live items at their points, and a
+short search on an easy moving stage breaks a target. Hosts whose target
+semantics sit under transformed ancestors (Luigi's, Peach's, Yoshi's, Young
+Link's courses) load, since the tree is synthesized.
+
+The generator ([`Params`](virtual_stage.py)) places a ground with pits,
+floating blocks (hazard blocks burn on every face with Fox's records),
+pass-through platforms, moving platforms (a collision joint each, linear tracks
+between two points over 120 to 600 frames), appearing platforms (a visibility
+track), sweeping targets (eased loops like Fox's), flippers (free points) and
+the spawn; each feature's count range switches it off, `STATIC` leaves them all
+out, and `EASY_MOVING` is a trivially solvable stage with one moving platform.
+Targets keep 24 units apart and 8 in x: they spawn grounded on the floor below
+their joints and push each other apart there before rising.
+[`virtual_dataset.py`](virtual_dataset.py) generates with the features on by
+default (`--static` for geometry only).
 
 ### Action scripts and transitions
 
@@ -371,162 +404,97 @@ records for the whole route.
   into `send_step` and `receive_step` (the snapshot stays locked between them)
   so a client can send every snapshot's request before reading any reply:
   the snapshots are separate processes and run at once without client threads.
-- **[`search.py`](search.py)** is the archive search. Bins key a state by its broken
-  targets, coarse position and fighter state and its movement category (free
-  movement, a committed action by its motion, damage, special fall, ledge), and
-  keep the earliest state reaching each, with its snapshot (capped, and shed when
-  memory runs short; evicted ones are kept again from their parent or the root).
-  While input is disabled (the entry) each tick is its own bin, so a search needs
-  no seed route: the start state alone is enough (`--seed-route` and
-  `--seed-recorded` add routes). Each round picks a count of broken targets,
-  mostly the deepest reached, then a bin by one of three policies: guided (an
-  early tick plus travel time to the next target, by the path around the walls
-  from [`geometry.py`](geometry.py), at a speed the search estimates from its own
-  progress), flood (the earliest arrivals, each expanded about once) and novel
-  (coarse regions picked least); when the deepest progress stalls, picks shift
-  from guided toward flood and novel. A bin within reach of its next target is
-  struck once: every attack direction, c-stick, special and short-hop aerial.
-  Macros run as programs, and some open with a state-triggered move: a waveland
-  air dodge near the floor, an action at a jump's apex, a wall jump on wall
-  contact, or a grounded technique on landing, optionally first waiting until the
-  fighter can act. Macros of jumps, attacks, specials, shields and stick holds over the
-  technique vocabulary, some opening with a technique, branch from it. A bin ahead
-  of the best route's nearby states splices the best route's remaining inputs.
-  `--order` requires an opening (or a whole order), judged on the server's break
-  order; `--ceiling-frames` is the time to beat, reported but never a bound (a
-  first completion needs the deep exploration a bound would cut off).
-  Half the non-strike proposals are movement options from
-  [`navigation.py`](navigation.py): sustained running jumps, double jumps, wall
-  jump chains and upward air dodges, compiled to programs whose steps wait on the
-  fighter's own state. Half of each batch are broad samples and half refine the
-  batch's best families from the same snapshot. Their `--movement-limit`
-  defaults to 120 ticks; ordinary macros keep their 48-tick budget. The options
-  use no course coordinates or recorded inputs.
-  Two bounded side pools keep states the archive's earliest-arrival rule would
-  discard, both fed by the intermediate arrivals the server observes along every
-  program (motion and contact changes, step boundaries and target breaks, at
-  least four ticks apart and at most 32 per program; the main archive keeps only
-  end states and target progress). The launch pool (`--launch-cap`, default 256,
-  at most 32 per surface) protects grounded, input-enabled setups on distinct
-  surfaces and in distinct position/speed bins, and takes a third of each round's
-  picks, cycling surfaces without a target-distance preference; surfaces come
-  from sampled collision lines with a spatial fallback, an advisory association
-  on moving stages. The approach pool (`--approach-cap`, default 256) separates
-  contact, drift and jump-resource contexts near the next target, favours target
-  proximity within each, and takes about a third of the remaining picks. Pool
-  prefixes replay through the native runner; they are not injected states, and
-  pool snapshots share the memory cap.
-  The learned guide raises the Dijkstra distance where a round's expansions make
-  no headway (a real-time heuristic update: a cell's estimate becomes at least
-  the cheapest of its successors', and barren cells cost a whole macro, spreading
-  to their guide neighbours), since the field prices a climb above a jump's
-  reach as nearly free; it also scales every policy's pick weight by the
-  region's yield of new cells per pick.
-  These four mechanisms are the defaults because each is necessary for a
-  clean-start Fox alcove entry on the [pruning benchmark](../navigation-search.md#pruning-benchmark-2026-10-14);
-  `--no-movement-options`, `--no-launch-pool`, `--no-approach-pool` and
-  `--no-learn-guide` switch them off for ablations, in search, puzzles and
-  portfolio alike.
-  Search and puzzle runs accept `--max-program-ticks` to cap simulated branch work at
-  round boundaries, alongside the wall-time cap. A final round may exceed the
-  tick budget; reports retain actual work. This excludes setup/guide/replay work.
-  `--log-branches` writes every ordinary proposal and its arrivals, with the
-  realized advantage, to `branches.jsonl.gz` in the output (puzzles: one per
-  puzzle): the dataset for mined macros and learned proposers.
-  Search's `--first-solution` stops discovery at the first successful round and
-  suppresses the inline trimmer. With no `--goal`, success means all ten targets;
-  with a goal, it means that target under the requested opening order. Its `first`
-  report records discovery work and whether success came from supplied inputs.
-  `first.json` preserves that round's successful route before later improvements;
-  seeded success also writes the usual raw result even when no round executes.
-  Archive bins retain the full jump-use count, including multi-jump fighters.
-  Puzzle runs support the same flags and record execution counters, source and
-  executable hashes, and per-frame traces of solving continuations. See the
-  [navigation experiments](../navigation-search.md) for evidence and limitations.
-  The wall-guidance campaign also supplied exact Mario cape-retirement failures.
-  [`test_item_effects.py`](test_item_effects.py) retains them: supported items
-  cancel pending effects with the original queue-clear routine, including when
-  death cleanup precedes the effect flush. Cancellation must not spawn particles
-  or consume shared RNG.
-  Only completion time is scored. `--prefix-route` with `--prefix-ticks` starts
-  the search that many inputs into a route, and `--goal` makes it a navigation
-  puzzle: the first state breaking that target is kept (`solved.json`) and later
-  rounds only look for an earlier one; the goal is the implied opening, judged
-  on the breaks after the prefix. Every run ends with `archive.json`, the
-  archive dump for `heatmap.py`.
-- **[`envelopes.py`](envelopes.py)** measures a fighter's projectile reach. A
-  calibration probe fires every special over a fixed vocabulary (each stick
-  direction, standing and at the top of a full hop, tapped, held and tapped
-  twice for charge moves) from the origin's standing state facing each way and
-  records, through the server's item report (`route_server.c` 'I': kind,
-  serial, position, velocity, facing, owner, air, state, enabled hitboxes),
-  where the items it spawned go while they can hit, as (ticks since the press,
-  offset ahead, offset up) from where the fighter began the variant; cached per
-  origin and executable beside the attribute calibration. Nothing is authored
-  per fighter: a fighter without projectiles has an empty envelope. Geometry is
-  not modelled, since projectiles die on walls, bounce or ignore geometry for
-  part of their path; the probe fires on the course itself, so a wall near the
-  spawn truncates what it sees (Fox's lasers reach 104 units from the open
-  side of his pit and die on the other wall). The search therefore grows the
-  envelope as it goes: each surface the launch pool admits a grounded state on
-  is probed once from that state (one surface a round, counted as
-  `envelope_probes` and `envelope_ticks`), new trajectories reseed the guide
-  and every cell may try projectile strikes again; the grown envelope is in
-  `archive.json`. The search's `--projectiles` uses the envelope two ways: each target's guide field is also
-  seeded from every position the target lies at an envelope offset from, at the
-  flight's ticks times the guide speed, so a firing position is priced like an
-  approach; and a cell whose offset to an unbroken target the envelope covers
-  (within 10 units, beyond the ordinary strike radius) tries the covering
-  specials once as strikes, each held until the projectile is due. The
-  server's actual break decides and the learned guide prices misses up, as it
-  does walls. Off by default until measured on the benchmark
-  ([`puzzles/projectiles-v1.json`](puzzles/projectiles-v1.json)).
-- **Reach pricing** (`--reach-pricing`): the guide prices a state by the best
-  of its own position and the positions its unspent resources can still lift
-  it to, each lift costed as a climb: a full hop when grounded, each aerial
-  jump left, an unspent wall jump and the best special while the fighter is
-  in free movement, all from `sim.py`'s measured attributes, which now include
-  each special pressed at the top of a full hop (the height it gains and the
-  sideways carry; calibration schema v2). The field alone prices a ledge above
-  a wall as unreachable, so a state poised below it with jumps and a special
-  left looked no better than one on the floor. The apex-triggered move's menu
-  also offers a special (neutral, up, forward or down) beside the double jump,
-  air dodge, fast fall and aerial. Off by default until measured.
-- **[`families.py`](families.py)** resamples the search's ordinary macros by
-  what they achieve. With `--families` each macro is drawn by family (its
-  opening: plain, a technique class the state allows or a server-timed move;
-  its press; its stick direction class relative to facing), and every proposal
-  is credited with the headway its best arrival made against the guide beyond
-  what the guide expected, in macros at the guide's travel speed (the
-  quantity the learned guide compares). Families are then drawn by a clipped
-  exponential of their decayed mean advantage per (airborne, wall contact)
-  state class, floored so none is excluded: advantage-weighted regression's
-  rule, applied online within one run to the search's own branches. Weights
-  start neutral and nothing is authored per fighter or course; the report's
-  `families` summary lists the best and worst arms and `archive.json` holds
-  the table. Off by default until measured on the benchmark
-  (`local/search/families/`).
-- **[`mined.py`](mined.py)** turns branch logs into a library of macros worth
-  proposing again and replays them (`--mined PATH`, a library file or a
-  directory holding `<origin id>.json`, in search, puzzles and portfolio
-  alike). `mine` keeps a logged proposal when its realized advantage is in the
-  top share of its state class (airborne, wall contact, jumps used, motion
-  category), when an arrival broke a target, or when an arrival landed in free
-  movement on a floor other than the one under the cell; each kept row is a
-  segment holding the program with its conditions (so a replay re-times itself
-  on the new state), the class, a signature of the geometry around the cell
-  (`sim.py`'s sixteen rays quantized to thirds of their range, plus a platform
-  bit), the family if one was drawn, and its provenance, with identical
-  programs merged and at most `PER_CLASS` segments per class by advantage.
-  In the search a quarter of each pick's ordinary macro slots are drawn from
-  the segments of the cell's class, those of the cell's signature first, the
-  class alone otherwise, and the random generator where the class is unknown;
-  replays are logged with a `mined` key, never credited to the families
-  bandit, and counted as `mined_branches`, `mined_signature_hits` and
-  `mined_class_misses`. The library is data the search produced, so a library
-  mined on one pairing applies to any other; whether it helps is measured on
-  the benchmark ([mined macros](../navigation-search.md#mined-macros-2026-10-18)).
-  Off by default.
+- **[`search.py`](search.py)** is the archive search. Bins key a state by broken
+  targets, coarse position, fighter state and movement category (free movement, a
+  committed action by motion, damage, special fall, ledge) and keep the earliest
+  arrival with its snapshot (capped and shed under memory pressure; evicted ones
+  re-keep from their parent or the root). While input is disabled each tick is its
+  own bin, so the start state alone suffices (`--seed-route`, `--seed-recorded` add
+  routes).
+  - *Picking:* a count of broken targets (mostly the deepest), then a bin by guided
+    (early tick plus path distance from [`geometry.py`](geometry.py) at an estimated
+    speed), flood (earliest arrivals) or novel (least-picked regions); picks shift
+    from guided to flood and novel when progress stalls. A bin within reach of its
+    next target is struck once (every attack direction, c-stick, special,
+    short-hop aerial). A bin ahead of the best route's nearby states splices its
+    remaining inputs.
+  - *Proposals:* macros of jumps, attacks, specials, shields and stick holds over the
+    [`techniques.py`](techniques.py) vocabulary, some opening with a state-triggered
+    move; half the non-strike proposals are [`navigation.py`](navigation.py)
+    movement options (broad batch, then refinement of the best families from the
+    same snapshot), `--movement-limit` 120 ticks against 48 for macros. Nothing uses
+    course coordinates or recorded inputs.
+  - *Side pools:* fed by intermediate arrivals along every program (motion and
+    contact changes, step boundaries, target breaks; at least 4 ticks apart, at most
+    32 per program). The launch pool (`--launch-cap` 256, 32 per surface) protects
+    grounded, input-enabled setups across surfaces and position/speed bins and takes
+    a third of each round's picks. The approach pool (`--approach-cap` 256) holds
+    contact, drift and jump-resource contexts near the next target and takes about a
+    third of the rest. Pool prefixes replay through the native runner; snapshots
+    share the memory cap.
+  - *Learned guide:* raises the Dijkstra distance where a round's expansions make no
+    headway (LRTA\*; barren cells cost a whole macro, spreading to guide neighbours)
+    and scales pick weights by regional yield.
+  - *Defaults and ablations:* movement options, launch pool, approach pool and the
+    learned guide, each necessary for clean-start Fox alcove entry
+    ([benchmark](../navigation-search.md#measurement-protocol));
+    `--no-movement-options`, `--no-launch-pool`, `--no-approach-pool`,
+    `--no-learn-guide` switch them off in search, puzzles and portfolio.
+  - *Budgets and goals:* `--max-program-ticks` caps simulated branch work at round
+    boundaries (a final round may overshoot; setup, guide and replay work are
+    excluded) beside the wall-time cap. `--order` requires an opening order, judged
+    on the server's break order; `--ceiling-frames` is reported, never a bound.
+    `--prefix-route` with `--prefix-ticks` starts the search inside a route and
+    `--goal` makes it a puzzle: the first state breaking that target is kept
+    (`solved.json`) and later rounds look for an earlier one. `--first-solution`
+    stops at the first success and suppresses the inline trimmer; `first.json`
+    preserves that round's route and the report records whether supplied inputs
+    produced it. With no `--goal`, success is all ten targets. Only completion time
+    is scored. Archive bins retain the full jump-use count.
+  - *Logging:* `--log-branches` writes every ordinary proposal and its arrivals,
+    with the realized advantage, to `branches.jsonl.gz`. Every run ends with
+    `archive.json` for `heatmap.py`.
+  - Mario cape retirement must cancel pending item effects without spawning
+    particles or consuming RNG ([`test_item_effects.py`](test_item_effects.py)).
+- **[`envelopes.py`](envelopes.py)** measures a fighter's projectile reach. A probe
+  fires every special over a fixed vocabulary (each stick direction, standing and at
+  the top of a full hop, tapped, held, tapped twice for charge moves) facing each
+  way, and records through the server's item report (`route_server.c` 'I') where
+  spawned items can hit, as (ticks since the press, offset ahead, offset up) from
+  where the variant began. Cached per origin and executable beside the attribute
+  calibration; a fighter without projectiles has an empty envelope. Geometry is not
+  modelled (projectiles die on walls, bounce or ignore geometry for part of their
+  path), and a wall near the spawn truncates what the probe sees, so the search
+  grows the envelope by probing from each surface the launch pool admits (one per
+  round; `envelope_probes`, `envelope_ticks`). `--projectiles` seeds each target's
+  guide field from envelope firing positions and tries covering specials once as
+  strikes, held until the projectile is due; points arriving after the ordinary
+  strike hold ends are admitted (`NEAR_TICKS`). The server's actual break decides.
+  Off by default ([verdict](../navigation-search.md#mechanisms)).
+- **Reach pricing** (`--reach-pricing`): prices a state by the best of its position
+  and where its unspent resources (full hop when grounded, aerial jumps, wall jump,
+  best special) can lift it, each lift costed as a climb from `sim.py`'s measured
+  attributes (calibration schema v2 includes specials pressed at the top of a full
+  hop). The apex-triggered menu also offers a special. Off by default.
+- **[`families.py`](families.py)** (`--families`) draws each ordinary macro by family
+  (opening, press, stick direction class relative to facing) and credits it with the
+  headway its best arrival made against the guide beyond expectation. Families are
+  resampled per (airborne, wall contact) class by a clipped exponential of decayed
+  mean advantage with a floor, so none is excluded; online within one run, nothing
+  authored. The report's `families` summary and `archive.json` hold the table. Off
+  by default.
+- **[`mined.py`](mined.py)** (`--mined PATH`, a library file or a directory of
+  `<origin id>.json`) mines branch logs for proposals worth repeating and replays
+  them. `mine` keeps a proposal whose realized advantage is in the top share of its
+  state class, whose arrival broke a target, or that landed in free movement on a
+  different floor; each segment holds the program with its conditions (so replay
+  re-times on the new state), class, a geometry signature (`sim.py`'s sixteen rays
+  quantized to thirds, plus a platform bit), family and provenance. Identical
+  programs merge; at most `PER_CLASS` per class. A quarter of each pick's ordinary
+  slots replay segments of the cell's class, signature matches first; replays are
+  logged with a `mined` key, not credited to the families bandit, and counted
+  (`mined_branches`, `mined_signature_hits`, `mined_class_misses`). Off by default;
+  libraries do not transfer across fighters.
 - **[`virtual_dataset.py`](virtual_dataset.py)** runs the search with the
   branch log on over generated virtual stages (every `--easy-every`th with the
   easy parameters) for a list of origins, each bounded by a branch-tick cap
@@ -536,62 +504,37 @@ records for the whole route.
   route is replayed cold on a fresh server and must reach the same observable
   state (the state hash carries heap addresses and differs across processes).
   Interrupted datasets resume. Training data only.
-- **[`sim.py`](sim.py)** is the simulation wrapper the probed navigation graph
-  and a learned local controller share: reset to a kept state, act, observe. A
-  `World` holds one origin's context (server, root snapshot at an optional
-  prefix, target track, geometry guide, calibrated attributes); a `Start` is a
-  parked snapshot every episode forks from (`world.start(pads)`,
-  `start_recorded(tick)`, `record(sim)`, `start_archive(starts.json.gz, rng, n)`
-  from a search's grounded archive cells, which `search.py` writes beside
-  `archive.json`); a `Sim` is one episode over one snapshot process. It steps a
-  tick-level action, one of 90 (nine stick directions times none, jump tap,
-  jump hold, attack, special, shield and four c-stick presses) held for `k`
-  ticks (default 6), with one release tick inserted when the previous pad
-  already held the button, or a movement-option program (`navigation.Maneuver`,
-  any `route.Program`), which runs as the server does and then advances the
-  episode by the pads it held. `SimBatch.step_all` steps many sims in one
-  pipelined round on the calling thread: every request is sent, then each reply
-  is read in order and its sim's bookkeeping and observation done while the
-  later sims still run, with the binary state reply where the server has it
-  (`World.binary`, probed once on a throwaway keep, since an older server stops
-  on the command). Programs still run on a thread per sim. The
-  observation is a fixed-order float vector (`OBSERVATION_NAMES`): the fighter
-  (velocity, facing, air, jumps and wall jumps used and left, wall contact,
-  input flags, animation frame, jump squat, percent, a one-hot of the motion
-  category; the motion id never appears raw), the goal (offset, bearing, the
-  guide distance from a Dijkstra field built with the goal as its only target
-  and cached per goal cell, the descent direction), 16 rays from the body to the
-  nearest solid line and, separately, the nearest pass-through platform within
-  60 units, the fighter's measured attributes and the episode time. Attributes
-  are measured, never tabled: `Attributes.calibrate` probes the engine from the
-  standing state (short and full hop heights, aerial jump gain and count, fall
-  and fast-fall speed, air and run speed, wall-jump displacement where a wall is
-  within reach) and caches the result per origin and executable under
-  `local/search/sim/calibration/`. Every reached state replays from the sim's
-  pads (`Sim.route`, `World.verify` cold-runs it). `bench_sim.py` measures the
-  wrapper's throughput; `probe_graph.py` probes floor-to-floor reachability by a
-  fixed option grid from grounded launch states, the smoke test of the graph.
-- **[`graph.py`](graph.py)** builds a pairing's floor graph with the search
-  itself. Nodes are the course's enabled floor lines; from the floor the
-  fighter stands on after its entry, one search per launch floor runs with
-  `Search(floors=...)`: every other floor is a goal, the guide prices distance
-  to the floors still unreached (each floor seeded along its length as a guide
-  target of its own, the real targets left out), and the first grounded,
-  input-enabled landing on each floor is recorded with its pads. Floors reached
-  become launch floors from their landing states, breadth first. Every edge is
-  cold-run and its landing floor checked on a fresh server; the report
-  (`btt.floor-graph.v1`, under `local/search/graph/`) holds the edges with
-  their pads, the launches, the per-floor search statistics and a
-  shortest-path table from the spawn floor; `graph.py show` prints it. Moving
-  floors are priced at their start-of-run positions and judged at their tick.
-  A search or puzzle run can take a report with `--graph`: targets are then
-  priced through the floors (graph ticks plus the field from the floor
-  nearest the target, the field trusted only within the fighter's calibrated
-  jump reach), and the graph's routes are seeded where the prefix lets them
-  replay; `--any-order` lets a puzzle's goal break after other targets, as it
-  does on those routes. Measured on Fox this guidance does not help (see the
-  [navigation experiments](../navigation-search.md#next-work-and-acceptance)),
-  so it is off by default.
+- **[`sim.py`](sim.py)** is the simulation wrapper the floor graph and a future
+  learned controller share: reset to a kept state, act, observe. A `World` holds one
+  origin's context (server, root snapshot, target track, geometry guide, calibrated
+  attributes); a `Start` is a parked snapshot episodes fork from (`world.start(pads)`,
+  `start_recorded(tick)`, `start_archive(starts.json.gz, rng, n)` from a search's
+  grounded cells); a `Sim` is one episode. Actions: one of 90 (nine stick directions
+  times none, jump tap, jump hold, attack, special, shield and four c-stick presses)
+  held `k` ticks (default 6) with a release tick inserted when the pad already held
+  the button, or a movement-option program. `SimBatch.step_all` pipelines many sims
+  on one thread (all requests sent, then replies read in order), using the binary
+  state reply where available (`World.binary`). The observation is a fixed-order
+  float vector (`OBSERVATION_NAMES`): fighter state (the motion id never appears
+  raw), goal offset, bearing and guide distance and descent, 16 rays to the nearest
+  solid line plus the nearest pass-through platform within 60 units, measured
+  attributes and episode time. Attributes are measured, never tabled
+  (`Attributes.calibrate`: hop heights, aerial jumps, fall speeds, air and run speed,
+  wall-jump displacement, specials), cached per origin and executable under
+  `local/search/sim/calibration/`. Every reached state replays from its pads
+  (`Sim.route`, `World.verify`). `bench_sim.py` measures throughput; `probe_graph.py`
+  is the fixed-option smoke test of floor reachability.
+- **[`graph.py`](graph.py)** builds a pairing's floor graph with the search itself:
+  nodes are enabled floor lines; one search per launch floor runs with
+  `Search(floors=...)` (every other floor a goal) and records the first grounded,
+  input-enabled landing on each with its pads; reached floors become launch floors,
+  breadth first. Every edge is cold-run and its landing floor checked. The report
+  (`btt.floor-graph.v1`, `local/search/graph/`) holds edges, launches, per-floor
+  statistics and shortest paths from the spawn floor; `graph.py show` prints it.
+  Moving floors are priced at their start-of-run positions. `--graph` prices targets
+  through the floors and seeds replayable graph routes, and `--any-order` lets a
+  puzzle goal break after other targets. Off by default: it does not help on Fox
+  ([verdict](../navigation-search.md#mechanisms)).
 - **[`puzzles.py`](puzzles.py)** measures movement on its own: a puzzle is an
   origin, a prefix of inputs and one target to break, scored by the ticks from
   the prefix to the break and the wall-clock and branches to find it. `build`

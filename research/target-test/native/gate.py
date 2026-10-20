@@ -99,7 +99,7 @@ TESTS = [
     Test('fobj', 'test_fobj.py', quick=True,
          note="joint animation key streams: every track of every course archive decodes and re-encodes to the same keys, Fox's moving target keys, synthetic float tracks sample where their points say; course archives optional"),
     Test('virtual_stage', 'test_virtual_stage.py',
-         note="virtual stages: Zelda's and Sheik's recordings replay exactly through the virtual path, Fox's moving targets diverge only there, generated stages load as written and an easy one is searched; skips without cases"),
+         note="virtual stages: Fox's (moving targets, hazards), Pichu's (bound moving platforms), Young Link's (flippers), Zelda's and Sheik's recordings replay exactly through the trailer, generated moving stages load as written and an easy moving one is searched; skips without cases"),
     Test('item_effects', 'test_item_effects.py', compare=True,
          note='Mario cape retirement cancels pending effects without changing RNG; exact search reproducers and cross-build replay'),
     Test('ground_death', 'test_ground_death.py', compare=True,

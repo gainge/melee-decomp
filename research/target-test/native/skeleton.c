@@ -106,13 +106,11 @@ static CollVtx stage_runtime_vertices[88];
 static CollLine stage_runtime_lines[87];
 static CollJoint stage_runtime_joints[12];
 static MapCollData stage_runtime_map;
-/* A virtual stage (virtual_stage.py): synthetic static geometry on a host
- * course, whose semantic joints (spawn, targets, optionally camera and blast
- * zone) take the trailer's world positions. Training data, never evidence. */
-enum { STAGE_VIRTUAL_MAX_SLOTS = 16 };
+/* A virtual stage (virtual_stage.py): synthetic geometry on a host course,
+ * whose map object the BTTVST2 trailer replaces; course.c parses the trailer
+ * once the host archive's tables exist. Training data, never evidence. */
 static bool stage_virtual;
-static unsigned stage_virtual_count, stage_virtual_slot[STAGE_VIRTUAL_MAX_SLOTS];
-static Vec3 stage_virtual_position[STAGE_VIRTUAL_MAX_SLOTS];
+static const unsigned char *stage_virtual_trailer, *stage_virtual_trailer_end;
 extern CollVtx* groundCollVtx;
 extern CollLine* groundCollLine;
 extern CollJoint* groundCollJoint;
@@ -161,7 +159,7 @@ void native_target_scene_prepare(void);
 void native_course_package(const unsigned char** p, const unsigned char* end);
 void native_course_begin(void);
 void native_course_integrated_prepare(MapCollData*);
-void native_course_virtual_prepare(unsigned, const unsigned*, const Vec3*);
+void native_course_virtual_prepare(const unsigned char*, const unsigned char*, const MapCollData*);
 void native_course_integrated_finish(void);
 void native_target_scene_spawn(void);
 #ifdef NATIVE_SCENE_PROBE
@@ -1182,53 +1180,57 @@ int main(int argc, char** argv)
                     joint->vtx_start = (int16_t) read_u16(&p, extension_end);
                     joint->vtx_count = (int16_t) read_u16(&p, extension_end);
                 }
-                if (geometry_only && (size_t) (extension_end - p) >= 8 && !memcmp(p, "BTTVST1\0", 8)) {
+                if (geometry_only && (size_t) (extension_end - p) >= 8 && !memcmp(p, "BTTVST2\0", 8)) {
                     p += 8;
                     stage_virtual = true;
-                    stage_virtual_count = read_u32(&p, extension_end);
-                    if (!stage_virtual_count || stage_virtual_count > STAGE_VIRTUAL_MAX_SLOTS)
-                        native_fail("unsupported virtual stage override count");
-                    bool required[11] = {0};
-                    for (unsigned i = 0; i < stage_virtual_count; i++) {
-                        unsigned slot = read_u32(&p, extension_end);
-                        Vec3* pos = &stage_virtual_position[i];
-                        pos->x = read_float(&p, extension_end);
-                        pos->y = read_float(&p, extension_end);
-                        pos->z = read_float(&p, extension_end);
-                        /* The spawn, the ten targets, or the camera and blast-zone points. */
-                        if (!(slot == 0 || (slot >= 148 && slot <= 152) || (slot >= 199 && slot <= 208)) ||
-                            !isfinite(pos->x) || !isfinite(pos->y) || !isfinite(pos->z))
-                            native_fail("unsupported virtual stage semantic override");
-                        for (unsigned j = 0; j < i; j++)
-                            if (stage_virtual_slot[j] == slot) native_fail("duplicate virtual stage semantic override");
-                        stage_virtual_slot[i] = slot;
-                        if (slot == 0) required[0] = true;
-                        else if (slot >= 199) required[slot - 198] = true;
+                    unsigned length = read_u32(&p, extension_end);
+                    if ((size_t) (extension_end - p) < length) native_fail("truncated virtual stage trailer");
+                    stage_virtual_trailer = p; stage_virtual_trailer_end = p + length;
+                    p += length;
+                    /* The collision joints partition the map: each joint's
+                     * line ranges tile its group in joint order, its vertex
+                     * range tiles the vertices in joint order, its lines use
+                     * its own vertices (mpJointFromLine keys on v0, and
+                     * mpLib_80055E9C moves a bound joint's vertex range as a
+                     * whole) and its bounds enclose them, in the same frame. */
+                    unsigned next_vertex = 0;
+                    for (unsigned j = 0; j < stage_collision_joint_count; j++) {
+                        MapJoint* joint = &stage_joints[j];
+                        if (joint->vtx_count < 0 || joint->vtx_start != (int) next_vertex)
+                            native_fail("virtual stage joint vertex ranges do not tile the vertices");
+                        next_vertex += joint->vtx_count;
+                        for (unsigned g = 0; g < MapLineGroup_Count; g++)
+                            for (int i = 0; i < joint->ranges[g].count; i++) {
+                                MapLine* line = &stage_lines[joint->ranges[g].start + i];
+                                if (line->v0_idx < joint->vtx_start || line->v0_idx >= joint->vtx_start + joint->vtx_count ||
+                                    line->v1_idx < joint->vtx_start || line->v1_idx >= joint->vtx_start + joint->vtx_count)
+                                    native_fail("virtual stage line uses another joint's vertex");
+                            }
+                        for (int i = 0; i < joint->vtx_count; i++) {
+                            Vec2* v = &stage_vertices[joint->vtx_start + i];
+                            if (v->x < joint->left_bound || v->x > joint->right_bound ||
+                                v->y < joint->bottom_bound || v->y > joint->top_bound)
+                                native_fail("virtual stage joint bounds exclude a vertex");
+                        }
                     }
-                    for (unsigned i = 0; i < 11; i++)
-                        if (!required[i]) native_fail("virtual stage lacks a spawn or target override");
-                    /* One static joint over the whole map, bound to nothing:
-                     * its ranges are the global ranges, which tile every line,
-                     * and its bounds enclose every vertex. The host's hazard
-                     * and binding checks in course.c rely on this shape. */
-                    MapJoint* joint = &stage_joints[0];
-                    if (stage_collision_joint_count != 1 || joint->vtx_start != 0 ||
-                        joint->vtx_count != (int) stage_vertex_count)
-                        native_fail("virtual stage needs one collision joint over every vertex");
-                    unsigned next = 0;
+                    if (next_vertex != stage_vertex_count) native_fail("virtual stage vertices outside every joint");
+                    unsigned next_line = 0;
                     for (unsigned g = 0; g < MapLineGroup_Count; g++) {
-                        if (joint->ranges[g].start != stage_ranges[g].start ||
-                            joint->ranges[g].count != stage_ranges[g].count ||
-                            (stage_ranges[g].count && stage_ranges[g].start != (int) next))
-                            native_fail("virtual stage joint ranges disagree with the global ranges");
-                        next += stage_ranges[g].count;
+                        if (stage_ranges[g].count && stage_ranges[g].start != (int) next_line)
+                            native_fail("virtual stage global ranges out of order");
+                        unsigned cursor = next_line;
+                        for (unsigned j = 0; j < stage_collision_joint_count; j++) {
+                            struct MapLineRange* range = &stage_joints[j].ranges[g];
+                            if (range->count < 0 || (range->count && range->start != (int) cursor))
+                                native_fail("virtual stage joint ranges do not tile the group");
+                            cursor += range->count;
+                        }
+                        if (cursor != next_line + stage_ranges[g].count)
+                            native_fail("virtual stage joint ranges do not cover the group");
+                        next_line += stage_ranges[g].count;
                     }
-                    if (next != stage_line_count || stage_ranges[MapLineGroup_Dynamic].count)
+                    if (next_line != stage_line_count || stage_ranges[MapLineGroup_Dynamic].count)
                         native_fail("virtual stage lines outside the static groups");
-                    for (unsigned i = 0; i < stage_vertex_count; i++)
-                        if (stage_vertices[i].x < joint->left_bound || stage_vertices[i].x > joint->right_bound ||
-                            stage_vertices[i].y < joint->bottom_bound || stage_vertices[i].y > joint->top_bound)
-                            native_fail("virtual stage joint bounds exclude a vertex");
                 }
                 if(!geometry_only){
                 if (read_u32(&p, extension_end) != 10)
@@ -1528,7 +1530,7 @@ int main(int argc, char** argv)
         stage_runtime_map.lines=stage_lines;stage_runtime_map.line_count=stage_line_count;
         stage_runtime_map.joints=stage_joints;stage_runtime_map.joint_count=stage_collision_joint_count;
         for(unsigned g=0;g<MapLineGroup_Count;++g)stage_runtime_map.ranges[g]=stage_ranges[g];
-        if(stage_virtual)native_course_virtual_prepare(stage_virtual_count,stage_virtual_slot,stage_virtual_position);
+        if(stage_virtual)native_course_virtual_prepare(stage_virtual_trailer,stage_virtual_trailer_end,&stage_runtime_map);
         native_course_integrated_prepare(&stage_runtime_map);
         native_target_scene_spawn();
         native_course_integrated_finish();

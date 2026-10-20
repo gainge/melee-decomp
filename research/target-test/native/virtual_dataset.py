@@ -41,10 +41,12 @@ REPLAY_FIELDS = ('tick', 'broken_targets', 'position', 'velocity', 'motion_id', 
                  'ground_or_air', 'facing', 'terminal')
 
 
-def params_for(index, easy_every):
+def params_for(index, easy_every, static=False):
     """Every `easy_every`th stage uses the easy parameters, so the dataset has
-    trivially solvable stages beside the full distribution."""
-    return ('easy', V.EASY) if easy_every and index % easy_every == 0 else ('default', V.Params())
+    trivially solvable stages beside the full distribution; `static` leaves
+    out moving geometry, moving targets, hazards and flippers."""
+    return ('easy', V.EASY) if easy_every and index % easy_every == 0 else \
+        ('static', V.STATIC) if static else ('default', V.Params())
 
 
 def deepest(search):
@@ -135,6 +137,7 @@ def main():
     parser.add_argument('--stages', type=int, default=20, help='stages per origin')
     parser.add_argument('--seed-base', type=int, default=1000, help='stage seeds are seed-base + index')
     parser.add_argument('--easy-every', type=int, default=4, help='every nth stage uses the easy parameters (0: none)')
+    parser.add_argument('--static', action='store_true', help='static geometry only: no moving platforms, moving targets, hazards or flippers')
     parser.add_argument('--max-program-ticks', type=int, default=2_000_000)
     parser.add_argument('--minutes', type=float, default=3.0)
     parser.add_argument('--workers', type=int, default=os.cpu_count() or 1)
@@ -144,7 +147,8 @@ def main():
     args = parser.parse_args()
     executable, asset_root = args.executable.resolve(), args.asset_root.resolve()
     args.output.mkdir(parents=True, exist_ok=True)
-    params = {'default': V.Params().__dict__, 'easy': V.EASY.__dict__, 'easy_every': args.easy_every,
+    params = {'default': (V.STATIC if args.static else V.Params()).__dict__, 'easy': V.EASY.__dict__,
+              'static': args.static, 'easy_every': args.easy_every,
               'max_program_ticks': args.max_program_ticks, 'minutes': args.minutes, 'workers': args.workers,
               'branches': args.branches, 'improve': args.improve}
     for origin_id in args.origin:
@@ -155,7 +159,7 @@ def main():
             if (folder / 'report.json').exists():
                 print(json.dumps({'skip': str(folder)}), flush=True)
                 continue
-            kind, stage_params = params_for(index, args.easy_every)
+            kind, stage_params = params_for(index, args.easy_every, args.static)
             try:
                 geometry = V.generate(random.Random(seed), stage_params, name=f'{kind}-{seed}')
             except ValueError as error:
