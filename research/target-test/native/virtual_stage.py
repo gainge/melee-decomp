@@ -64,6 +64,19 @@ MAX_HITS = 8               # course.c's hit record capacity (YAKU_HIT_COUNT)
 MAX_PAIRS = 21             # course.c's semantic pairs per mapping
 BOUND_PAD = 8.0            # the real courses pad a joint's bounds by eight units around its vertices
 TAN60 = 1.7320508368950045
+
+
+def line_kind(a, b):
+    """The kind of a clockwise solid's edge from a to b, by the rule the engine
+    walks and Geometry.validate checks: floors and ceilings up to 60 degrees
+    from horizontal (left to right on top, right to left underneath), walls
+    beyond."""
+    dx, dy = b[0] - a[0], b[1] - a[1]
+    if dx > 0 and abs(dy) < TAN60 * dx:
+        return FLOOR
+    if dx < 0 and abs(dy) < -TAN60 * dx:
+        return CEILING
+    return RIGHT_WALL if dy < 0 else LEFT_WALL
 # Descriptor flags under which HSD_JObjMakeMatrix composes a joint's world
 # matrix from something other than its parent's and its own SRT (billboards,
 # quaternions, user and independent matrices) or that point at data a trailer
@@ -261,6 +274,9 @@ class Geometry:
     joint_bounds: list = None      # (left, bottom, right, top) per collision joint; computed when None
     end_frame: float = 600.0
     flippers: list = field(default_factory=list)   # flipper points when the tree is built here
+    # What generated it, for analysis only: each stage element placed, with
+    # its knobs, transform, sockets and the targets it seats.
+    pieces: list = field(default_factory=list)
 
     def __post_init__(self):
         self.vertices = [(float(x), float(y)) for x, y in self.vertices]
@@ -571,7 +587,7 @@ class Geometry:
                 'bindings': {str(k): v for k, v in self.bindings.items()},
                 'hazards': [list(h) for h in self.hazards], 'vertex_joints': self.vertex_joints,
                 'joint_bounds': None if self.joint_bounds is None else [list(b) for b in self.joint_bounds],
-                'end_frame': self.end_frame}
+                'end_frame': self.end_frame, **({'pieces': self.pieces} if self.pieces else {})}
 
     @classmethod
     def from_json(cls, data):
@@ -580,7 +596,7 @@ class Geometry:
                    data.get('empty_lines_ok', False), [Joint.from_json(j) for j in data['joints']],
                    {int(k): v for k, v in data['pairs'].items()}, {int(k): v for k, v in data.get('bindings', {}).items()},
                    data.get('hazards', []), data.get('vertex_joints'), data.get('joint_bounds'),
-                   data.get('end_frame', 600.0))
+                   data.get('end_frame', 600.0), pieces=data.get('pieces', []))
 
 
 def _point(value):
@@ -778,6 +794,247 @@ def from_course(root, course):
 
 
 # ---------------------------------------------------------------------------
+# Jittered real courses
+
+
+def course_frame(root, course):
+    """A real course's camera and blast-zone points (slots 148 to 152), so a
+    jittered copy carries its own frame whichever course hosts it."""
+    archive = Archive((root / COURSES[course].archive).read_bytes())
+    semantics = host_semantics(archive)
+    return {slot: semantics[slot] for slot in EXTRA_SLOTS}
+
+
+@dataclass(frozen=True)
+class JitterParams:
+    """Invariant-preserving perturbations of a real course: a per-axis scale
+    about the spawn, a shift of each static solid component, a shift of each
+    static target and a slide of the spawn along its floor. Every bound is a
+    maximum; zero switches the perturbation off."""
+    scale: tuple = (0.9, 1.1)
+    shift: float = 8.0
+    target_shift: float = 10.0
+    spawn_slide: float = 20.0
+    target_clearance: float = 8.0     # a moved target keeps this far from every line (or its original distance)
+    target_spacing: float = 24.0      # and from every other target, 8 apart in x, as generate() places them
+    gap_keep: float = 0.5             # a moved component keeps this share of its original gap to the rest
+
+
+# Jitter versions by name: a seed's jitter is only reproducible within one.
+# v2 widens every bound (scale, component and target shifts, spawn slide)
+# for more variety around the seen courses.
+JITTERS = {'v1': JitterParams(),
+           'v2': JitterParams(scale=(0.85, 1.2), shift=16.0, target_shift=24.0, spawn_slide=40.0)}
+
+
+def _grain(value):
+    """A scaled coordinate on a 1/64 grain: sums along a joint chain then stay
+    exact in the engine's single precision, so a jittered stage loads exactly
+    as written (the generator's quarter grain does the same)."""
+    return round(value * 64) / 64
+
+
+def _f32(value):
+    return struct.unpack('<f', struct.pack('<f', value))[0]
+
+
+def _segment_distance(a, b, c, d):
+    """Distance between segments ab and cd (zero when they cross)."""
+    def cross(o, p, q):
+        return (p[0] - o[0]) * (q[1] - o[1]) - (p[1] - o[1]) * (q[0] - o[0])
+    d1, d2, d3, d4 = cross(c, d, a), cross(c, d, b), cross(a, b, c), cross(a, b, d)
+    if ((d1 > 0) != (d2 > 0)) and ((d3 > 0) != (d4 > 0)) and d1 and d2 and d3 and d4:
+        return 0.0
+    return min(_point_segment(a, c, d), _point_segment(b, c, d), _point_segment(c, a, b), _point_segment(d, a, b))
+
+
+def _point_segment(p, a, b):
+    dx, dy = b[0] - a[0], b[1] - a[1]
+    length = dx * dx + dy * dy
+    t = 0.0 if length == 0 else max(0.0, min(1.0, ((p[0] - a[0]) * dx + (p[1] - a[1]) * dy) / length))
+    return math.hypot(p[0] - a[0] - t * dx, p[1] - a[1] - t * dy)
+
+
+def _disk(rng, radius):
+    if radius <= 0:
+        return 0.0, 0.0
+    r, theta = radius * math.sqrt(rng.random()), rng.uniform(0, 2 * math.pi)
+    return r * math.cos(theta), r * math.sin(theta)
+
+
+def _scaled_track(track, factor, offset):
+    """A translation track with every value v as offset + factor * v (and
+    slopes times factor), re-encoded in floats; the identity keeps the stream."""
+    if factor == 1 and offset == 0:
+        return track
+    keys = [F.Key(k.op, None if k.value is None else _grain(offset + factor * k.value),
+                  None if k.slope is None else factor * k.slope, k.wait) for k in track.decoded()]
+    return Track(track.channel, keys, None, F.FLOAT, F.FLOAT, track.start)
+
+
+def _scaled_joint(joint, factors, pivot):
+    """A joint with its translation (descriptor and tracks) scaled: about the
+    pivot for the root, linearly below it."""
+    offsets = [p - f * p for p, f in zip(pivot, factors)] if joint.parent == -1 else [0.0, 0.0, 0.0]
+    # A unit factor passes the value through, so an identity jitter keeps
+    # every bit (a sum would turn -0.0 into 0.0).
+    position = tuple(v if f == 1 else _grain(o + f * v) for o, f, v in zip(offsets, factors, joint.position))
+    tracks = tuple(_scaled_track(t, factors[TRANSLATION_CHANNELS[t.channel]], offsets[TRANSLATION_CHANNELS[t.channel]])
+                   if t.channel in TRANSLATION_CHANNELS else t for t in joint.tracks)
+    return replace(joint, position=position, tracks=tracks)
+
+
+def _components(geometry):
+    """Static solid components: lines of unbound collision joints connected
+    through shared vertices or explicit links; a component linked into a
+    bound joint is left out (it moves with its partner)."""
+    static = {i for i, line in enumerate(geometry.lines) if line.joint not in geometry.bindings}
+    parent = {i: i for i in static}
+
+    def find(i):
+        while parent[i] != i:
+            parent[i] = parent[parent[i]]
+            i = parent[i]
+        return i
+    by_vertex, pinned = {}, set()
+    order = [i for i, _ in geometry.ordered()]
+    for i in static:
+        line = geometry.lines[i]
+        for v in (line.v0, line.v1):
+            if v in by_vertex:
+                parent[find(i)] = find(by_vertex[v])
+            by_vertex[v] = i
+        for link in (line.links or ()):
+            if link < 0:
+                continue
+            other = order[link]
+            if other in static:
+                parent[find(i)] = find(other)
+            else:
+                pinned.add(i)
+    groups = {}
+    for i in static:
+        groups.setdefault(find(i), set()).add(i)
+    return [g for g in groups.values() if not any(find(i) in {find(p) for p in pinned} for i in g)]
+
+
+def jitter(geometry, rng, params=JitterParams(), frame=None, name=None):
+    """A perturbed copy of a stage (a real course through from_course, its
+    `frame` from course_frame): raises ValueError when a draw breaks an
+    invariant, so callers retry with the next draw."""
+    rng = random.Random(rng) if not isinstance(rng, random.Random) else rng
+    pivot = geometry.spawn
+    strict = True
+    for index in list(geometry.bindings.values()) + [geometry.pairs[s] for s in TARGET_SLOTS]:
+        try:
+            geometry.world(index, 0.0, strict=True)
+        except ValueError:
+            strict = False
+    sx, sy = rng.uniform(*params.scale), rng.uniform(*params.scale)
+    if not strict:
+        # Under rotating or scaling ancestors only a uniform scale commutes
+        # with the tree's transforms.
+        sx = sy = math.sqrt(sx * sy)
+    factors = (sx, sy, 1.0)
+    affine = lambda p: tuple(v if f == 1 else _grain(c + f * (v - c)) for c, f, v in zip(pivot, factors, p))
+    linear = lambda p: tuple(v if f == 1 else _grain(f * v) for f, v in zip(factors, p))
+    vertices = [affine((x, y, 0.0))[:2] if j not in geometry.bindings else linear((x, y))
+                for (x, y), j in zip(geometry.vertices, geometry.vertex_joints)]
+    joints = [_scaled_joint(j, factors, pivot) for j in geometry.joints]
+    bounds = None
+    if geometry.joint_bounds is not None:
+        bounds = []
+        for joint, (left, bottom, right, top) in enumerate(geometry.joint_bounds):
+            if joint in geometry.bindings:
+                (a, b), (c, d) = linear((left, bottom)), linear((right, top))
+            else:
+                (a, b), (c, d) = affine((left, bottom, 0))[:2], affine((right, top, 0))[:2]
+            bounds.append((min(a, c), min(b, d), max(a, c), max(b, d)))
+    semantic = {slot: affine(point) for slot, point in (frame or geometry.semantic).items()}
+    scaled = replace(geometry, vertices=vertices, joints=joints, joint_bounds=bounds, semantic=semantic,
+                     targets=None, flippers=[])
+
+    # Static components shift apart from each other by at most `shift`,
+    # keeping a share of each original gap; the spawn's floor stays put.
+    lines = scaled.lines
+    segment = lambda i, verts: (verts[lines[i].v0], verts[lines[i].v1])
+    targets = [scaled.world(scaled.pairs[s], 0.0, strict=False)[:2] for s in TARGET_SLOTS]
+    components = _components(scaled)
+    spawn_floor = None
+    for i, line in enumerate(lines):
+        (x0, y0), (x1, y1) = segment(i, vertices)
+        if line.kind == FLOOR and line.joint not in scaled.bindings and min(x0, x1) <= pivot[0] <= max(x0, x1):
+            y = y0 + (y1 - y0) * (pivot[0] - x0) / (x1 - x0)
+            if y <= pivot[1] + 1 and (spawn_floor is None or y > spawn_floor[1]):
+                spawn_floor = (i, y)
+    for component in components:
+        if params.shift <= 0 or (spawn_floor is not None and spawn_floor[0] in component):
+            continue
+        dx, dy = (_grain(d) for d in _disk(rng, params.shift))
+        moved = {v for i in component for v in (lines[i].v0, lines[i].v1)}
+        trial = [(_f32(x + dx), _f32(y + dy)) if v in moved else (x, y) for v, (x, y) in enumerate(vertices)]
+        others = [i for i in range(len(lines)) if i not in component and lines[i].joint not in scaled.bindings]
+        gap_before = min((_segment_distance(*segment(i, vertices), *segment(k, vertices))
+                          for i in component for k in others), default=math.inf)
+        gap_after = min((_segment_distance(*segment(i, trial), *segment(k, trial))
+                         for i in component for k in others), default=math.inf)
+        near_before = min((_point_segment(t, *segment(i, vertices)) for t in targets for i in component), default=math.inf)
+        near_after = min((_point_segment(t, *segment(i, trial)) for t in targets for i in component), default=math.inf)
+        if gap_after >= params.gap_keep * gap_before and gap_after > 0 and \
+                near_after >= min(near_before, params.target_clearance):
+            vertices = trial
+    all_segments = [segment(i, vertices) for i, line in enumerate(lines) if line.joint not in scaled.bindings]
+    moving_segments = [(tuple(a), tuple(b)) for a, b in
+                       ((l[:2], l[2:4]) for l, line in zip(replace(scaled, vertices=vertices).expected_lines(0),
+                                                           (line for _, line in scaled.ordered()))
+                        if line.joint in scaled.bindings)]
+
+    # Static targets move by at most `target_shift` without crossing a line or
+    # crowding a line or another target more than the course already does.
+    joints = list(scaled.joints)
+    for k, slot in enumerate(TARGET_SLOTS):
+        index = scaled.pairs[slot]
+        if params.target_shift <= 0 or scaled.animated(index):
+            continue
+        try:
+            here = replace(scaled, joints=joints).world(index, 0.0, strict=True)[:2]
+        except ValueError:
+            continue
+        dx, dy = (_grain(d) for d in _disk(rng, params.target_shift))
+        new = (here[0] + dx, here[1] + dy)
+        segments_all = all_segments + moving_segments
+        if any(_segment_distance(here, new, a, b) == 0 for a, b in segments_all):
+            continue
+        clear_before = min((_point_segment(here, a, b) for a, b in segments_all), default=math.inf)
+        clear_after = min((_point_segment(new, a, b) for a, b in segments_all), default=math.inf)
+        if clear_after < min(clear_before, params.target_clearance):
+            continue
+        others = [t for j, t in enumerate(targets) if j != k]
+        spacing_before = min((math.hypot(here[0] - t[0], here[1] - t[1]) for t in others), default=math.inf)
+        spacing_after = min((math.hypot(new[0] - t[0], new[1] - t[1]) for t in others), default=math.inf)
+        x_before = min((abs(here[0] - t[0]) for t in others), default=math.inf)
+        x_after = min((abs(new[0] - t[0]) for t in others), default=math.inf)
+        if spacing_after < min(spacing_before, params.target_spacing) or x_after < min(x_before, 8.0):
+            continue
+        joint = joints[index]
+        joints[index] = replace(joint, position=(_f32(joint.position[0] + dx), _f32(joint.position[1] + dy),
+                                                 joint.position[2]))
+        targets[k] = new
+
+    # The spawn slides along the floor under it, at its height above it.
+    spawn = pivot
+    if spawn_floor is not None and params.spawn_slide > 0:
+        (x0, y0), (x1, y1) = segment(spawn_floor[0], vertices)
+        lift = pivot[1] - (y0 + (y1 - y0) * (pivot[0] - x0) / (x1 - x0))
+        low, high = max(min(x0, x1) + 10, pivot[0] - params.spawn_slide), min(max(x0, x1) - 10, pivot[0] + params.spawn_slide)
+        if low < high:
+            x = _grain(rng.uniform(low, high))
+            spawn = (x, _f32(y0 + (y1 - y0) * (x - x0) / (x1 - x0) + lift), pivot[2])
+    return replace(scaled, vertices=vertices, joints=joints, spawn=spawn,
+                   name=name or f'{geometry.name}-jitter')
+
+
+# ---------------------------------------------------------------------------
 # Generation
 
 @dataclass(frozen=True)
@@ -789,8 +1046,28 @@ class Params:
     between two points over a period of 120 to 600 frames (Young Link's
     course cycles in 200, Fox's targets in 600), moving targets sweep an eased
     loop like Fox's, hazard blocks carry Fox's burner records on their faces,
-    appearing platforms are visible for half their period, and a flipper is a
-    free point. Each feature's count range switches it off at (0, 0)."""
+    appearing platforms are visible for half their period, moving blocks are
+    solids that travel as moving platforms do (burning with
+    `moving_block_hazard` probability, as Luigi's and Mewtwo's moving hazards
+    do), and a flipper is a free point. Targets keep `target_headroom` units
+    free above them. Hills are trapezoid bumps on the ground and sloped blocks are
+    floating wedges, domes, solids with a sloped underside, and slanted
+    parallelograms; their slopes draw from `slope_angles`, and a slope steeper
+    than 60 degrees is a wall, as the engine classifies it.
+
+    Voids: open pits are bottomless gaps that split the ground into islands,
+    `no_ground` is the chance a stage keeps only a small spawn island, and
+    `free_targets` is the share of targets drawn anywhere in free space
+    (down to 90 below the ground) rather than above a surface; on the seen
+    courses 39% of targets have no floor beneath them. `hug_targets` is the
+    share seated 8 to 16 off a wall or ceiling face, exempt from the
+    headroom rule: 39% of seen targets have a solid within 15 to the side
+    and 25% one within 20 above (stage_stats.py). Pieces are elements
+    from `stage_elements` placed whole, mirrored and turned (`element_turns`
+    weighs upright, quarter turns and any angle), whose sockets supply the
+    first targets and, with `element_spawn` probability, the spawn;
+    `element_free` is the share of stages left without pieces. Each feature's
+    count range switches it off at (0, 0)."""
     width: tuple = (220.0, 300.0)
     height: tuple = (200.0, 280.0)
     blocks: tuple = (3, 8)
@@ -806,17 +1083,50 @@ class Params:
     hazard_blocks: tuple = (0, 1)
     appearing_platforms: tuple = (0, 1)
     flippers: tuple = (0, 1)
+    moving_blocks: tuple = (0, 1)
+    moving_block_hazard: float = 0.75
+    target_headroom: float = 20.0
     period: tuple = (120, 600)
     travel: tuple = (20.0, 60.0)   # a moving platform's or target's sweep
+    hills: tuple = (0, 0)
+    sloped_blocks: tuple = (0, 0)
+    # Slope angles in degrees as (weight, low, high) bands, after the seen
+    # courses' 72 sloped lines (median 45, quartiles 27 and 56): shallow ramps,
+    # mid slopes, steep floors near the engine's 60-degree limit, and walls.
+    slope_angles: tuple = ((0.3, 6.0, 25.0), (0.3, 25.0, 45.0), (0.25, 45.0, 59.0), (0.15, 62.0, 75.0))
+    open_pits: tuple = (0, 0)
+    open_pit_width: tuple = (25.0, 100.0)
+    no_ground: float = 0.0
+    free_targets: float = 0.0
+    hug_targets: float = 0.0
+    elements: tuple = (0, 0)
+    element_free: float = 0.3
+    element_names: tuple = ()      # the elements to draw from; empty for all
+    element_turns: tuple = (0.5, 0.3, 0.2)
+    element_spawn: float = 0.5
 
     def static(self):
         """The same distribution without moving geometry, moving targets,
         hazards or flippers."""
         return replace(self, moving_platforms=(0, 0), moving_targets=(0, 0), hazard_blocks=(0, 0),
-                       appearing_platforms=(0, 0), flippers=(0, 0))
+                       appearing_platforms=(0, 0), flippers=(0, 0), moving_blocks=(0, 0))
 
 
 STATIC = Params().static()
+# The default distribution with slopes, and its static counterpart.
+SLOPED = replace(Params(), hills=(0, 2), sloped_blocks=(1, 4))
+SLOPED_STATIC = SLOPED.static()
+# Toward the seen courses' target statistics (stage_stats.py): one to three
+# bottomless gaps, ground-free stages in two of five, 35% of targets in free
+# space over the voids and 40% seated off a wall or ceiling face, and fewer
+# slopes than SLOPED (whose share of sloped lines is twice the seen 6%).
+VOIDS = replace(SLOPED, open_pits=(1, 3), open_pit_width=(30.0, 120.0), no_ground=0.4, free_targets=0.35,
+                hug_targets=0.4, sloped_blocks=(0, 3), hills=(0, 1))
+VOIDS_STATIC = VOIDS.static()
+# Voids plus up to three pieces from stage_elements on a wider stage (pieces
+# run 30 to 250 units across); the floating blocks fill in around them.
+PIECES = replace(VOIDS, width=(260.0, 380.0), blocks=(1, 6), elements=(1, 3))
+PIECES_STATIC = PIECES.static()
 # Easy targets sit within `easy_reach` of the spawn above its floor; ten of
 # them 24 units apart and 8 in x need this much room for the rejection
 # sampler to place them on most seeds.
@@ -827,7 +1137,15 @@ EASY = Params(width=(200.0, 240.0), height=(120.0, 160.0), blocks=(0, 0), platfo
 EASY_MOVING = Params(width=(200.0, 240.0), height=(120.0, 160.0), blocks=(0, 0), platforms=(0, 0), pits=(0, 0),
                      ledge_probability=0.0, target_height=(8.0, 60.0), easy=True, easy_reach=100.0, moving_platforms=(1, 1),
                      moving_targets=(2, 2), hazard_blocks=(0, 0), appearing_platforms=(0, 0), flippers=(0, 0),
-                     period=(180, 240), travel=(20.0, 30.0))
+                     moving_blocks=(0, 0), period=(180, 240), travel=(20.0, 30.0))
+# Generated stages carry Fox's camera and blast-zone points (slots 148 to
+# 152: the camera origin, the camera bounds' corners, the blast zone's
+# corners, read by Ground_801C3A64 and Ground_801C3BB4), which the parameter
+# ranges above were sized inside. Without them a stage would take its host
+# course's frame, so the same stage would kill at different heights on
+# different hosts (Ganondorf's course: bottom -75; Yoshi's: -200).
+FRAME = {148: (0.0, 0.0, 0.0), 149: (-172.0, 175.0, 0.0), 150: (170.0, -180.0, 0.0),
+         151: (-215.0, 220.0, 0.0), 152: (220.0, -223.90402221679688, 0.0)}
 
 
 def generate(rng, params=Params(), name=None):
@@ -854,17 +1172,54 @@ def generate(rng, params=Params(), name=None):
         cuts.append((start, start + pit_w, _unit(rng.uniform(40, 90))))
         cursor = start + pit_w + 40
     slab_bottom = ground_y - 20 - max([c[2] for c in cuts], default=0)
-    surface = [(-half_w, ground_y)]
-    for start, end, depth in cuts:
-        surface += [(start, ground_y), (start, ground_y - depth), (end, ground_y - depth), (end, ground_y)]
-    surface.append((half_w, ground_y))
-    loop = surface + [(half_w, slab_bottom), (-half_w, slab_bottom)]
-    builder.loop(loop, ledge=False)
-    builder.solids.append((-half_w, slab_bottom, half_w, ground_y))
-    for start, end, depth in cuts:
-        builder.holes.append((start, ground_y - depth, end, ground_y))
-    ground_floors = [((a, ground_y), (b, ground_y)) for a, b in
-                     zip([-half_w] + [c[1] for c in cuts], [c[0] for c in cuts] + [half_w])]
+    # Hills sit on the ground between the pits, at least 20 from either.
+    hills = []
+    if params.hills != (0, 0):
+        spans = list(zip([-half_w] + [c[1] for c in cuts], [c[0] for c in cuts] + [half_w]))
+        for _ in range(rng.randint(*params.hills)):
+            for _attempt in range(20):
+                outline = _hill(rng, params, ground_y)
+                width = outline[-1][0]
+                lo, hi = rng.choice(spans)
+                if hi - lo < width + 40:
+                    continue
+                x = _unit(rng.uniform(lo + 20, hi - 20 - width))
+                if any(x < h[-1][0] + 20 and x + width > h[0][0] - 20 for h in hills):
+                    continue
+                hills.append([(x + px, py) for px, py in outline])
+                break
+    features = sorted([(c[0], [(c[0], ground_y), (c[0], ground_y - c[2]), (c[1], ground_y - c[2]), (c[1], ground_y)], c)
+                       for c in cuts] + [(h[0][0], h, None) for h in hills])
+    ground_floors = []
+    islands = _islands(rng, params, half_w, [(p[0][0], p[-1][0]) for _, p, _ in features])
+    ends = [-half_w] + [v for lo, hi, _, _ in islands for v in (lo, hi)] + [half_w]
+    voids = [(lo, hi) for lo, hi in zip(ends[::2], ends[1::2]) if hi - lo > 10]
+    for lo, hi, ledges, bare in islands:
+        surface = [(lo, ground_y)]
+        for _, points, cut in features:
+            if not bare and lo <= points[0][0] and points[-1][0] <= hi:
+                surface += points
+                if cut:
+                    builder.holes.append((cut[0], ground_y - cut[2], cut[1], ground_y))
+                else:
+                    builder.shapes.append(points)
+        surface.append((hi, ground_y))
+        first = len(builder.lines)
+        under = ground_y - 20 if bare else slab_bottom
+        builder.loop(surface + [(hi, under), (lo, under)], ledge=False)
+        # An island's end over a void may be a ledge; its end floor carries the flag.
+        for k in range(first, len(builder.lines)):
+            line = builder.lines[k]
+            a, b = builder.vertices[line.v0], builder.vertices[line.v1]
+            if line.kind == FLOOR and ((a == (lo, ground_y) and ledges[0]) or (b == (hi, ground_y) and ledges[1])):
+                builder.lines[k] = replace(line, lo_flags=line.lo_flags | LEDGE)
+        builder.solids.append((lo, under, hi, ground_y))
+        ground_floors += [(a, b) for a, b in zip(surface, surface[1:]) if a[1] == b[1] == ground_y and b[0] > a[0]]
+    # Pieces first, largest features before the primitives that fill around them.
+    pieces = []
+    if params.elements != (0, 0):
+        import stage_elements
+        pieces = stage_elements.place(builder, rng, params, (-half_w + 10, ground_y + params.clearance, half_w - 10, top - 30))
     # Floating blocks; the hazard blocks burn on every face.
     hazard_blocks = rng.randint(*params.hazard_blocks)
     for n in range(rng.randint(*params.blocks) + hazard_blocks):
@@ -875,6 +1230,42 @@ def generate(rng, params=Params(), name=None):
             if builder.free(x, y, x + w, y + h):
                 builder.block(x, y, x + w, y + h, ledge=rng.random() < params.ledge_probability,
                               hazard=n < hazard_blocks)
+                break
+    if params.sloped_blocks != (0, 0):
+        for _ in range(rng.randint(*params.sloped_blocks)):
+            for _attempt in range(40):
+                outline = _sloped_block(rng, params)
+                w = max(px for px, _ in outline)
+                h = max(py for _, py in outline)
+                x = _unit(rng.uniform(-half_w + 10, half_w - 10 - w))
+                y = _unit(rng.uniform(ground_y + params.clearance, top - 30 - h))
+                points = [(x + px, y + py) for px, py in outline]
+                if builder.free(x, y, x + w, y + h):
+                    builder.sloped(points, ledge=rng.random() < params.ledge_probability)
+                    break
+    # Moving blocks claim their swept boxes before the platforms take the
+    # room, but their vertices (their own collision joints) are written after
+    # the static joint's, as the package groups vertices by joint.
+    pending_blocks = []
+    for _ in range(rng.randint(*params.moving_blocks)):
+        hazard = rng.random() < params.moving_block_hazard
+        for _attempt in range(80):
+            # The travel is drawn first, so the swept box is drawn inside the
+            # stage rather than rejected at its edges.
+            w, h = _unit(rng.uniform(20, 40)), _unit(rng.uniform(10, 20))
+            dx, dy = (_unit(rng.uniform(*params.travel)), 0.0) if rng.random() < 0.5 else (0.0, _unit(rng.uniform(*params.travel)))
+            if rng.random() < 0.5:
+                dx, dy = -dx, -dy
+            low_x, high_x = -half_w + 10 - min(dx, 0), half_w - 10 - w - max(dx, 0)
+            low_y, high_y = ground_y + params.clearance - min(dy, 0), top - 30 - h - max(dy, 0)
+            if low_x > high_x or low_y > high_y:
+                continue
+            x, y = _unit(rng.uniform(low_x, high_x)), _unit(rng.uniform(low_y, high_y))
+            x0, x1 = min(x, x + dx), max(x + w, x + w + dx)
+            y0, y1 = min(y, y + dy), max(y + h, y + h + dy)
+            if builder.free(x0, y0, x1, y1):
+                builder.solids.append((x0, y0, x1, y1))
+                pending_blocks.append((x, y, x + w, y + h, (dx, dy), rng.randint(*params.period), hazard))
                 break
     # Pass-through platforms, static ones first: a moving or appearing
     # platform is its own collision joint and its vertices come after the
@@ -909,34 +1300,84 @@ def generate(rng, params=Params(), name=None):
             if builder.free(x, y - 2, x + w, y + 2):
                 builder.appearing_platform(x, y, x + w, rng.randint(*params.period))
                 break
+    for block in pending_blocks:
+        builder.moving_block(*block)
     # Spawn above the widest ground segment, as the real courses place it a few
     # units above a floor.
-    (ax, ay), (bx, _) = max(ground_floors, key=lambda f: f[1][0] - f[0][0])
-    spawn = (_unit(rng.uniform(ax + 15, bx - 15)), ay + 15.0, 0.0)
+    spawns = [(piece, socket) for piece in pieces for socket in piece['sockets'] if socket['kind'] == 'spawn']
+    if spawns and rng.random() < params.element_spawn:
+        piece, socket = rng.choice(spawns)
+        piece['spawn'] = True
+        spawn = (socket['pos'][0], socket['pos'][1], 0.0)
+    else:
+        (ax, ay), (bx, _) = max(ground_floors, key=lambda f: f[1][0] - f[0][0])
+        spawn = (_unit(rng.uniform(ax + 15, bx - 15)), ay + 15.0, 0.0)
     # Targets above surfaces, apart from each other and outside every solid;
     # the sweeping ones keep their whole sweep free.
     targets, flippers = [], []
-    surfaces = ground_floors + builder.surfaces
+    surfaces = [f for f in ground_floors + builder.surfaces if f[1][0] - f[0][0] >= 12]
     if params.easy:
         surfaces = [f for f in ground_floors if f[0][0] <= spawn[0] <= f[1][0]]
+    # Pieces' target sockets come first: the piece exists to seat them, and
+    # they keep only the spacing rule (a pocket's target sits closer to its
+    # ceiling than `target_headroom`).
+    for piece in pieces:
+        piece['targets'] = []
+        for socket in piece['sockets']:
+            x, y = socket['pos']
+            if socket['kind'] != 'target' or len(targets) == 10 or y > top - 10 or \
+                    any(math.hypot(x - tx, y - ty) < 24 or abs(x - tx) < 8 for tx, ty, _ in targets):
+                continue
+            targets.append((x, y, 0.0))
+            piece['targets'].append(len(targets) - 1)
+    fixed = len(targets)
     moving_targets = rng.randint(*params.moving_targets)
     flipper_count = rng.randint(*params.flippers)
     for _attempt in range(4000):
         if len(targets) == 10 + flipper_count:
             break
-        (ax, ay), (bx, _) = rng.choice(surfaces)
-        x = _unit(rng.uniform(ax + 5, bx - 5))
-        y = _unit(ay + rng.uniform(*params.target_height))
-        if params.easy and abs(x - spawn[0]) > params.easy_reach:
+        mode = rng.random() if params.free_targets or params.hug_targets else 1.0
+        hugging = False
+        if mode < params.free_targets:
+            # In free space over the ground's voids when it has any (a
+            # floating block may still lie beneath), anywhere otherwise.
+            if voids:
+                lo, hi = rng.choice(voids)
+                x = _unit(rng.uniform(max(lo + 5, -half_w + 10), min(hi - 5, half_w - 10)))
+            else:
+                x = _unit(rng.uniform(-half_w + 10, half_w - 10))
+            y = _unit(rng.uniform(max(ground_y - 90, -180.0), top - 30))
+        elif mode < params.free_targets + params.hug_targets:
+            # Off a static wall or ceiling face, along its outward normal
+            # (the solid is on each edge's right).
+            faces = [l for l in builder.lines if l.kind != FLOOR and not l.joint and not l.platform and l.hazard < 0]
+            face = rng.choice(faces)
+            (ax, ay), (bx, by) = builder.vertices[face.v0], builder.vertices[face.v1]
+            length = math.hypot(bx - ax, by - ay)
+            t, d = rng.uniform(0.1, 0.9), rng.uniform(8, 16)
+            x = _unit(ax + (bx - ax) * t - (by - ay) / length * d)
+            y = _unit(ay + (by - ay) * t + (bx - ax) / length * d)
+            if not -half_w + 10 <= x <= half_w - 10 or y < max(ground_y - 90, -180.0):
+                continue
+            hugging = True
+        else:
+            (ax, ay), (bx, by) = rng.choice(surfaces)
+            x = _unit(rng.uniform(ax + 5, bx - 5))
+            y = _unit(ay + (by - ay) * (x - ax) / (bx - ax) + rng.uniform(*params.target_height))
+        # An easy band too narrow for ten targets widens as attempts run out,
+        # rather than failing the seed.
+        if params.easy and abs(x - spawn[0]) > params.easy_reach * (1 + 0.5 * (_attempt // 1000)):
             continue
         sweep = (0.0, 0.0)
-        if len(targets) < moving_targets:
+        if len(targets) - fixed < moving_targets:
             sweep = (_unit(rng.uniform(*params.travel)), 0.0) if rng.random() < 0.5 else (0.0, _unit(rng.uniform(*params.travel)))
             if rng.random() < 0.5:
                 sweep = (-sweep[0], -sweep[1])
         x0, x1, y0, y1 = min(x, x + sweep[0]), max(x, x + sweep[0]), min(y, y + sweep[1]), max(y, y + sweep[1])
         margin = 6 if len(targets) < 10 else 10
         if y1 > top - 10 or not builder.free(x0 - margin, y0 - margin, x1 + margin, y1 + margin, margin=0):
+            continue
+        if not hugging and not builder.free(x0 - margin, y1, x1 + margin, y1 + params.target_headroom, margin=0):
             continue
         # Targets spawn grounded on the floor below their joints and push each
         # other apart there when they stand within a few units in x, which
@@ -956,7 +1397,9 @@ def generate(rng, params=Params(), name=None):
             targets.append((x, y, 0.0))
     if len(targets) != 10 + flipper_count:
         raise ValueError('could not place ten targets; loosen the parameters')
-    return builder.geometry(spawn, targets[:10], flippers, name or f'generated-{width:g}x{height:g}')
+    geometry = builder.geometry(spawn, targets[:10], flippers, name or f'generated-{width:g}x{height:g}')
+    geometry.pieces = pieces
+    return geometry
 
 
 def _unit(value):
@@ -964,11 +1407,113 @@ def _unit(value):
     return round(value * 4) / 4
 
 
+def _islands(rng, params, half_w, taken):
+    """The ground's spans as (left, right, (left ledge, right ledge), bare):
+    the whole width; or cut by bottomless gaps, kept 20 from pits and hills
+    (`taken`) and 30 from each other and the stage's ends; or, with
+    `no_ground` probability, one small bare spawn island. Ends over a void
+    are ledges with `ledge_probability`."""
+    if not params.no_ground and params.open_pits == (0, 0):
+        return [(-half_w, half_w, (False, False), False)]
+    ledge = lambda: rng.random() < params.ledge_probability
+    if rng.random() < params.no_ground:
+        w = _unit(rng.uniform(40, 90))
+        x = _unit(rng.uniform(-half_w + 10, half_w - 10 - w))
+        return [(x, x + w, (ledge(), ledge()), True)]
+    gaps = []
+    for _ in range(rng.randint(*params.open_pits)):
+        for _attempt in range(20):
+            w = _unit(rng.uniform(*params.open_pit_width))
+            x = _unit(rng.uniform(-half_w + 30, half_w - 30 - w))
+            if all(x + w + 20 <= a or x >= b + 20 for a, b in taken) and \
+                    all(x + w + 30 <= a or x >= b + 30 for a, b in gaps):
+                gaps.append((x, x + w))
+                break
+    ends = [-half_w] + [v for gap in sorted(gaps) for v in gap] + [half_w]
+    return [(lo, hi, (ledge(), ledge()), False) for lo, hi in zip(ends[::2], ends[1::2])]
+
+
+def _slope(rng, params, floor=False):
+    """A slope angle in degrees from `slope_angles`; `floor` keeps to the bands
+    the engine walks (under 60 degrees)."""
+    bands = [b for b in params.slope_angles if not floor or b[2] < 60]
+    pick = rng.random() * sum(b[0] for b in bands)
+    for weight, low, high in bands:
+        pick -= weight
+        if pick <= 0:
+            break
+    return rng.uniform(low, high)
+
+
+def _run(height, angle):
+    """The horizontal run of a slope rising `height` at `angle` degrees, on the
+    quarter-unit grain and never steeper than the angle asks."""
+    return max(0.25, math.ceil(height / math.tan(math.radians(angle)) * 4) / 4)
+
+
+def _hill(rng, params, ground_y):
+    """A trapezoid bump's surface from x 0: up a slope, a flat top, down another."""
+    height = _unit(rng.uniform(8, 40))
+    up, down = _run(height, _slope(rng, params, floor=True)), _run(height, _slope(rng, params, floor=True))
+    top = _unit(rng.uniform(10, 60))
+    return [(0.0, ground_y), (up, ground_y + height), (up + top, ground_y + height), (up + top + down, ground_y)]
+
+
+def _sloped_block(rng, params):
+    """A clockwise solid with sloped faces, its lower left at the origin: a
+    wedge (a sloped top), a dome (two slopes and a flat top), an overhang (a
+    sloped underside) or a slant (a parallelogram whose sides lean). Mirrored
+    half the time."""
+    shape = rng.choice(('wedge', 'dome', 'overhang', 'slant'))
+    t = _unit(rng.uniform(8, 20))
+    if shape == 'wedge':
+        rise = _unit(rng.uniform(10, 45))
+        w = _run(rise, _slope(rng, params, floor=True))
+        points = [(0.0, t), (w, t + rise), (w, 0.0), (0.0, 0.0)]
+    elif shape == 'dome':
+        rise = _unit(rng.uniform(8, 35))
+        up, down = _run(rise, _slope(rng, params, floor=True)), _run(rise, _slope(rng, params, floor=True))
+        top = _unit(rng.uniform(10, 40))
+        w = up + top + down
+        points = [(0.0, t), (up, t + rise), (up + top, t + rise), (w, t), (w, 0.0), (0.0, 0.0)]
+    elif shape == 'overhang':
+        drop = _unit(rng.uniform(10, 40))
+        w = _run(drop, _slope(rng, params, floor=True))
+        points = [(0.0, t + drop), (w, t + drop), (w, drop), (0.0, 0.0)]
+    else:
+        h = _unit(rng.uniform(20, 70))
+        lean = _run(h, _slope(rng, params))
+        w = _unit(rng.uniform(10, 30))
+        points = [(lean, h), (lean + w, h), (w, 0.0), (0.0, 0.0)]
+    if rng.random() < 0.5:
+        right = max(px for px, _ in points)
+        points = [(right - px, py) for px, py in reversed(points)]
+    return points
+
+
+def _rect_meets_polygon(x0, y0, x1, y1, polygon):
+    """Whether a box overlaps a polygon's interior or edges."""
+    def inside(px, py):
+        hit = False
+        for (ax, ay), (bx, by) in zip(polygon, polygon[1:] + polygon[:1]):
+            if (ay > py) != (by > py) and px < ax + (py - ay) * (bx - ax) / (by - ay):
+                hit = not hit
+        return hit
+    if any(x0 <= px <= x1 and y0 <= py <= y1 for px, py in polygon):
+        return True
+    if any(inside(px, py) for px, py in ((x0, y0), (x1, y0), (x1, y1), (x0, y1))):
+        return True
+    box = [(x0, y0), (x1, y0), (x1, y1), (x0, y1)]
+    return any(_segment_distance(a, b, c, d) == 0
+               for a, b in zip(polygon, polygon[1:] + polygon[:1]) for c, d in zip(box, box[1:] + box[:1]))
+
+
 class _Builder:
     def __init__(self, rng, params):
         self.rng, self.params = rng, params
         self.vertices, self.vertex_joints, self.lines = [], [], []
         self.solids, self.holes, self.surfaces = [], [], []
+        self.shapes = []              # solids that are not boxes, as polygons
         self.hazards = []
         self.hazard_index = {}
         # Model joints beyond the root and the target joints: platforms and
@@ -990,7 +1535,8 @@ class _Builder:
                 if not any(hx0 <= x0 and x1 <= hx1 and hy0 <= y0 and y1 <= hy1
                            for hx0, hy0, hx1, hy1 in self.holes):
                     return False
-        return True
+        return not any(_rect_meets_polygon(x0 - margin, y0 - margin, x1 + margin, y1 + margin, shape)
+                       for shape in self.shapes)
 
     def record(self, kind):
         if kind not in self.hazard_index:
@@ -998,25 +1544,28 @@ class _Builder:
             self.hazards.append(fire_record(kind))
         return self.hazard_index[kind]
 
-    def loop(self, points, ledge, hazard=False):
+    def loop(self, points, ledge, hazard=False, joint=0, offset=(0.0, 0.0), surface=True):
         """A clockwise polygon around a solid: each edge's kind follows its
-        direction."""
-        ids = [self.vertex(x, y) for x, y in points]
+        direction (`line_kind`). With a collision joint, its vertices are in
+        that joint's frame, at `offset` from the polygon's world position."""
+        ids = [self.vertex(x - offset[0], y - offset[1], joint) for x, y in points]
         for i in range(len(points)):
             a, b = ids[i], ids[(i + 1) % len(points)]
             (x0, y0), (x1, y1) = points[i], points[(i + 1) % len(points)]
-            if y0 == y1:
-                kind = FLOOR if x1 > x0 else CEILING
-            else:
-                kind = RIGHT_WALL if y1 < y0 else LEFT_WALL
-            self.lines.append(Line(a, b, kind, LEDGE if (ledge and kind == FLOOR) else 0, 0,
+            kind = line_kind((x0, y0), (x1, y1))
+            self.lines.append(Line(a, b, kind, LEDGE if (ledge and kind == FLOOR) else 0, joint,
                                    self.record(kind) if hazard else -1))
-            if kind == FLOOR and not hazard:
+            if kind == FLOOR and not hazard and surface:
                 self.surfaces.append(((x0, y0), (x1, y1)))
 
     def block(self, x0, y0, x1, y1, ledge, hazard=False):
         self.loop([(x0, y1), (x1, y1), (x1, y0), (x0, y0)], ledge, hazard)
         self.solids.append((x0, y0, x1, y1))
+
+    def sloped(self, points, ledge, hazard=False):
+        """A clockwise solid of any shape, claimed as a polygon."""
+        self.loop(points, ledge, hazard)
+        self.shapes.append(list(points))
 
     def platform(self, x0, y, x1, joint=0, offset=(0.0, 0.0), surface=True):
         """A pass-through platform; with a collision joint, its vertices are in
@@ -1040,6 +1589,18 @@ class _Builder:
         self.platform(x0, y, x1, joint, (x0, y), surface=False)
         self.solids.append((min(x0, x0 + travel[0]), min(y, y + travel[1]) - 1,
                             max(x1, x1 + travel[0]), max(y, y + travel[1]) + 1))
+
+    def moving_block(self, x0, y0, x1, y1, travel, period, hazard):
+        """A solid on its own collision joint, travelling as a moving platform
+        does; the joint's origin is the block's lower left corner. The caller
+        has already claimed its swept box among the solids."""
+        joint = self.collision_joints
+        self.collision_joints += 1
+        half = period // 2
+        tracks = [Track(F.TRAX, F.linear_track([(0, x0), (half, x0 + travel[0]), (period, x0)])),
+                  Track(F.TRAY, F.linear_track([(0, y0), (half, y0 + travel[1]), (period, y0)]))]
+        self.platform_joints.append(((x0, y0, 0.0), tracks, joint))
+        self.loop([(x0, y1), (x1, y1), (x1, y0), (x0, y0)], False, hazard, joint, (x0, y0), surface=False)
 
     def appearing_platform(self, x0, y, x1, period):
         """A platform visible for the first half of its period: a NODE track
@@ -1081,7 +1642,7 @@ class _Builder:
         # Every track is a full loop, so the object's end frame is the longest
         # period; shorter loops hold their last value until the object restarts.
         end_frame = float(max([sum(t.wait for t in track.decoded() if t.wait) for j in joints for track in j.tracks] or [600]))
-        return Geometry(self.vertices, self.lines, spawn, None, name=name, joints=joints, pairs=pairs,
+        return Geometry(self.vertices, self.lines, spawn, None, semantic=FRAME, name=name, joints=joints, pairs=pairs,
                         bindings=bindings, hazards=self.hazards, vertex_joints=self.vertex_joints,
                         end_frame=end_frame)
 

@@ -7,11 +7,12 @@ arrived. This driver generates stages (virtual_stage.py, seeded, a share of
 them with the easy parameters), runs the archive search on each as the host
 pairing's fighter, with the branch log on and bounded by a branch-tick cap
 and a wall backstop, and keeps what a training pipeline reads: the stage
-spec, the search report, the archive dump, the grounded start states and the
-branch log, under `<output>/<origin>/<stage seed>/`, with a manifest at the
-top. A run ends at its first completion unless `--improve`. Each run's
-deepest archived route is replayed cold on a fresh server and must reach the
-same state, so the dataset's routes are known to reproduce. Everything here
+spec, the search report, the archive dump, the grounded start states, the
+archive tree (Search.dump_tree) and the branch log, under
+`<output>/<origin>/<stage seed>/`, with a manifest at the top. A run ends
+at its first completion unless `--improve`. Each run's deepest archived
+route is replayed cold on a fresh server and must reach the same state, so
+the dataset's routes are known to reproduce. Everything here
 is training data: nothing on a virtual stage is captured or registered.
 
 Runs are skipped where a report already exists, so an interrupted dataset
@@ -74,6 +75,7 @@ def run_stage(executable, asset_root, origin, geometry, folder, args, seed):
         report = dict(search.report(), seconds=round(perf_counter() - started, 1), seed=seed)
         search.dump(folder / 'archive.json')
         search.dump_starts(folder / 'starts.json.gz')
+        search.dump_tree(folder / 'tree.json.gz')
         cell = deepest(search)
         report['deepest'] = None
         if cell is not None:

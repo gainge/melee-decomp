@@ -32,6 +32,9 @@ import json
 import math
 from pathlib import Path
 
+import features as X
+from features import BODY_LIFT, CATEGORIES, DISTANCE_SCALE, FIGHTER_NAMES, HEIGHT_SCALE, PATH_SCALE, RAY_MAX, \
+    RAY_NAMES, RAYS, SPEED_SCALE, directions, rays
 import route as R
 from dtm_intake import ROOT, require
 from geometry import CELL, Field, Guide
@@ -39,9 +42,6 @@ import search
 from search import FREE, category, target_track, TRACK_TICKS
 import techniques as T
 
-RAYS = 16            # rays at equal angles from the body point
-RAY_MAX = 60.0       # stage units; a ray that hits nothing reports 1.0 (the goal path carries the far field)
-BODY_LIFT = 4.0      # ray origin above the position: a standing fighter's position is on its floor line
 GOAL_CELL = 8.0      # goal fields are cached at this granularity
 GOAL_REACH = 12.0    # a point goal counts as reached within this distance
 DEFAULT_K = 6        # ticks one tick-level action is held
@@ -49,8 +49,6 @@ SETTLE = 110         # neutral ticks until every fighter stands after its entry 
 FLOOR_TOLERANCE = 2.0
 CALIBRATION = ROOT / 'research/target-test/local/search/sim/calibration'
 CALIBRATION_SCHEMA = 'btt.sim-calibration.v2'   # v2 adds the specials' measured displacement
-# Normalisation constants: fixed, so fighter differences enter only through the measured attributes.
-SPEED_SCALE, HEIGHT_SCALE, DISTANCE_SCALE, PATH_SCALE = 5.0, 100.0, 100.0, 400.0
 
 STICK_SETS = {'compact': ('neutral', 'right', 'up', 'left', 'down', 'up-right', 'up-left', 'down-left', 'down-right'),
               'full': tuple(T.STICKS)}
@@ -58,13 +56,8 @@ PRESSES = ('none', 'jump-tap', 'jump-hold', 'attack', 'special', 'shield', 'c-up
 PRESS_BUTTON = {'jump-tap': 'X', 'jump-hold': 'X', 'attack': 'A', 'special': 'B', 'shield': 'L'}
 CSTICK = {'c-up': (0, 80), 'c-down': (0, -80), 'c-left': (-80, 0), 'c-right': (80, 0)}
 TRIGGER = 140        # L trigger above its origin, as techniques.py presses shields and dodges
-CATEGORIES = ('free', 'damage', 'special-fall', 'ledge', 'attack', 'other')
-FIGHTER_NAMES = ('vx', 'vy', 'facing', 'airborne', 'on_platform', 'jumps_used', 'jumps_left', 'can_wall_jump',
-                 'wall', 'wall_jumps_used', 'input_disabled', 'allow_interrupt', 'actionable', 'anim_frame',
-                 'jumpsquat', 'percent') + tuple(f'category_{c}' for c in CATEGORIES)
 GOAL_NAMES = ('goal_dx', 'goal_dy', 'goal_distance', 'goal_cos', 'goal_sin', 'goal_path', 'goal_has_path',
               'goal_descent_x', 'goal_descent_y')
-RAY_NAMES = tuple(f'ray_{i}_{kind}' for i in range(RAYS) for kind in ('solid', 'platform'))
 ATTRIBUTE_NAMES = ('short_hop', 'full_hop', 'double_jump', 'jumps_max', 'run_speed', 'air_speed',
                    'fall_speed', 'fast_fall_speed', 'wall_jump_dx', 'wall_jump_dy')
 OBSERVATION_NAMES = FIGHTER_NAMES + GOAL_NAMES + RAY_NAMES + tuple(f'attribute_{n}' for n in ATTRIBUTE_NAMES) + ('time',)
@@ -171,51 +164,6 @@ def reached(state, goal, world):
         return bool(state['broken_targets'] >> goal.slot & 1)
     x, y = state['position']
     return math.hypot(x - goal.x, y - goal.y) <= goal.reach
-
-
-_DIRECTIONS = {}
-
-
-def directions(count):
-    """Unit vectors of `count` rays at equal angles from the +x axis."""
-    found = _DIRECTIONS.get(count)
-    if found is None:
-        found = _DIRECTIONS[count] = [(math.cos(2 * math.pi * i / count), math.sin(2 * math.pi * i / count))
-                                      for i in range(count)]
-    return found
-
-
-def rays(lines, x, y, count=RAYS, length=RAY_MAX):
-    """For `count` rays from (x, y) at equal angles, the fraction of `length`
-    to the nearest enabled solid line and, separately, to the nearest enabled
-    pass-through platform; 1.0 where the ray hits nothing within `length`.
-
-    Lines are the outer loop: a line's offset and the numerator of its hit
-    distance are the same for every ray, a line no point of which is within
-    `length` cannot shorten any ray, and the hit distance is tested before the
-    parameter along the line is computed."""
-    solid, platform = [length] * count, [length] * count
-    unit = directions(count)
-    for x0, y0, x1, y1, _, is_platform, enabled in lines:
-        if not enabled:
-            continue
-        sx, sy = x1 - x0, y1 - y0
-        ox, oy = x0 - x, y0 - y
-        along = sx * sx + sy * sy
-        s = -(ox * sx + oy * sy) / along if along else 0.0
-        s = 0.0 if s < 0.0 else 1.0 if s > 1.0 else s
-        if (ox + s * sx) ** 2 + (oy + s * sy) ** 2 > length * length:
-            continue
-        numerator = ox * sy - oy * sx
-        nearest = platform if is_platform else solid
-        for i, (dx, dy) in enumerate(unit):
-            denominator = dx * sy - dy * sx
-            if abs(denominator) < 1e-12:
-                continue
-            t = numerator / denominator
-            if 0 <= t < nearest[i] and -1e-9 <= (ox * dy - oy * dx) / denominator <= 1 + 1e-9:
-                nearest[i] = t
-    return [(s / length, p / length) for s, p in zip(solid, platform)]
 
 
 @dataclass
@@ -486,25 +434,14 @@ def actionable(state):
 
 
 def category_of(state):
-    kind = category(state['motion_id'])
-    if kind in CATEGORIES:
-        return kind
-    return 'other' if state['allow_interrupt'] else 'attack'
+    return X.kind_of(category(state['motion_id']), state['allow_interrupt'])
 
 
 def observation(world, state, goal, attributes, tick0=0):
     """The fixed-order observation (OBSERVATION_NAMES) of a state toward a goal."""
     x, y = state['position']
-    vx, vy = state['velocity']
-    kind = category_of(state)
     jumps_max = attributes.jumps_max if attributes and attributes.jumps_max else 0
-    out = [vx / SPEED_SCALE, vy / SPEED_SCALE, 1.0 if state['facing'] > 0 else -1.0,
-           float(bool(state['ground_or_air'])), float(bool(state['on_platform'])),
-           state['jumps_used'] / 5.0, max(0, jumps_max - state['jumps_used']) / 5.0,
-           float(bool(state['can_wall_jump'])), float(state['wall']), state['wall_jumps_used'] / 2.0,
-           float(bool(state['input_disabled'])), float(bool(state['allow_interrupt'])), float(actionable(state)),
-           state['anim_frame'] / 60.0, state['jumpsquat'] / 10.0, state['percent'] / 100.0]
-    out += [1.0 if kind == c else 0.0 for c in CATEGORIES]
+    out = X.fighter(state, category_of(state), actionable(state), jumps_max)
     if goal is None:
         out += [0.0] * len(GOAL_NAMES)
     else:

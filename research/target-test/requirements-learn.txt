@@ -1,0 +1,6 @@
+# Learned navigation (rl_*.py) only; the native harness, search and benchmarks stay
+# stdlib-only and import torch lazily. Install into the repository .venv:
+#   .venv/bin/python -m pip install --index-url https://download.pytorch.org/whl/cu128 -r research/target-test/requirements-learn.txt
+# CUDA 12.8 wheels; verified 2026-10-20 under WSL2 on an RTX 4070 SUPER (driver CUDA 13.3).
+torch==2.11.0
+numpy==2.2.6

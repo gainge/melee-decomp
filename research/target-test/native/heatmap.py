@@ -16,7 +16,7 @@ from pathlib import Path
 
 PANEL = 640
 MARGIN = 20.0
-FLOOR, CEILING, RIGHT_WALL, LEFT_WALL = range(4)
+FLOOR, CEILING, RIGHT_WALL, LEFT_WALL = 1, 2, 4, 8   # the route server's line kinds (MapLineGroup bits)
 
 
 def colour(fraction):

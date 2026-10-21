@@ -155,8 +155,146 @@ first completion, every deepest route cold-replayed):
 Generator caveats: targets can land in a 10-unit slot under a ceiling, which real
 courses never do; whether a human could finish each unsolved stage is unchecked.
 
+## Learned navigation
+
+Agreed with the user 2026-10-20 (tools in
+[native/README.md](native/README.md#replay-and-search-api)). The search
+stays the outer loop. A goal-conditioned actor-critic trained on virtual stages
+contributes a critic for cell selection and pricing and an actor as a share of
+proposals. The engine is deterministic and resettable, so Go-Explore's
+robustification phase has no counterpart: a found route is final. Learning's value
+here is amortization and generalization, priors that make search on a new pairing
+cheaper, and expressing commitment chains. The order is offline critic → critic in
+search → PPO actor, with Fox first and other fighters after.
+
+Declared before any training ([learn-split-v1.json](native/puzzles/learn-split-v1.json)):
+- **Held-out courses:** Marth's, Yoshi's, Young Link's, Falco's, Luigi's and
+  Mewtwo's. They are never jittered, trained on or tuned on, and are evaluated
+  on their real archives.
+- **Jitter sources:** the remaining courses `from_course` can represent. Fox's
+  and Pichu's courses are among them, so they are seen.
+- **Held-out seeds:** generator seeds 900000 to 900999 and jitter seeds
+  910000 to 910999.
+- **Held-out fighters:** Falco and Samus.
+
+Evaluation:
+- **Suite V:** held-out generated stages the oracle solved (24 static, 24 moving).
+- **Suite W:** whole-course real pairings at phase gates. Every pairing but Fox's
+  and Mario's runs on a held-out course, and the suite includes Pichu on Luigi's
+  course for moving hazards.
+- **Suite P:** the frozen puzzles, as a regression check.
+
+Results go to the [ledger](experiments/ledger.jsonl), and a mechanism is accepted
+when the paired sign test on V favours it (p < 0.05) with completions on V and W
+no lower than the default minus one. V must first separate the default from
+`--no-learn-guide` (positive control).
+
+Findings that shaped the build:
+
+- **Archive trees are wide and shallow.** A 3,287-cell tree had 3,169 leaves
+  (median depth 9), and only 31 cells lay on a lineage that broke a target.
+  Hindsight ticks-to-target labels are therefore about 1% of cells and never
+  see dead ends. The first critic is trained instead on **pick value**: the
+  best advantage among one expansion's proposals (Search.advantage). Every pick
+  carries this label, and it targets selection directly.
+- **One search uses about three cores:** load average 3 with 15 workers. The
+  Python driver is the bottleneck, so datasets run four searches of four
+  workers side by side.
+- **`TRACK_TICKS = 1000` freezes the target track and guide after tick 1000,**
+  while discovery routes run 1,300 to 2,800 ticks. Unfixed.
+- **Rays read the guide's 60-tick samples,** so they are stale on moving
+  platforms. Unfixed.
+- **Generated stages took their host's blast zone.** They now carry Fox's frame.
+- **`sim.Actions` re-presses a held jump every k=6 ticks,** which likely denies
+  jumpsquat ≥6 fighters a full hop. `ActionsV2` continues a held jump.
+
+The frozen suite (seed 11) reproduces `apexbench2-default-s11` branch for branch with
+all of the above in place, so the default search is unchanged.
+
+Results on suite V (48 stages, Fox, seed 11, 3M branch ticks; ledger rows):
+
+| Arm | Completed | vs `--no-learn-guide`: cheaper / dearer, median cost ratio |
+|---|---|---|
+| default (learned guide on) | 42 | 13 / 35 (sign p 0.002), 1.14 |
+| `--no-learn-guide` | 48 | reference |
+| pick critic, share 0.25, on default | 46 | 11 / 37 (p 0.0002), 1.15 |
+| pick critic, share 0.25, on `--no-learn-guide` | 47 | 23 / 25 (p 0.89), 1.00 |
+| pick critic, share 0.5, on `--no-learn-guide` | 46 | 23 / 25 (p 0.89), 1.00 |
+| pick critic, share 1.0, on `--no-learn-guide` | 46 | 30 / 18 (p 0.11), 0.92 |
+| PPO pilot 02 policy, share 0.25, on `--no-learn-guide` | 48 | 46 / 2 (p 8e-12), 0.39 |
+| PPO pilot 02 policy, share 0.25, on default | 48 | 46 / 2 (p 8e-12), 0.43 |
+
+- **The positive control separates in reverse.** LRTA* (the learned guide) pays
+  on real-course traps such as Fox's alcove, and the generator builds none, so on
+  V it only delays the search. Learned arms are compared against both baselines,
+  and V does not stand in for real courses until the generator builds dead ends.
+- **The pick critic passes offline and fails in search.** Trained on 220k picks
+  from 275 dataset-03 stages, it ranks held-out stages' picks at Spearman 0.72
+  (the prior: -0.42), yet adds nothing to either baseline, like families and
+  mined macros before it. Even at the full share the gain (0.92) is not
+  significant and costs two completions: cell selection is a weak lever on V.
+- **PPO learns goal reaching on held-out stages.** Pilot 02 (backward-curriculum
+  starts 30 to 240 ticks before an oracle break, 240-tick horizon, 1.8M decisions,
+  31 minutes) rises from 12% to 68% success on held-out logged stages, with
+  deaths near zero. Pilot 01 learned to die instead: a death cost only the rest
+  of the horizon while a timeout also paid the bootstrapped distance, so death
+  now also costs the potential's clipped range. The environment runs about 1,500
+  decisions a second, a third of the planned rate.
+- **The policy as a proposal source is the first learned mechanism to win on V.**
+  A quarter of each pick's ordinary proposals are its closed-loop rollouts (up to
+  240 ticks, their ticks counted as cost). On either baseline it completes all 48
+  stages at about 0.4 times the branch ticks (2.95 times faster on static stages,
+  2.13 on moving ones) and under half the wall time, with routes of the same
+  length. Against the default it is cheaper on 47 of 48. V is the generator's own
+  distribution on held-out seeds, so this is in-distribution generalization.
+- **On real courses it does not yet transfer as a whole.** Suite W (7 pairings ×
+  seeds 11-14, 20M ticks, policy on the default search): 23 completions against
+  22, cheaper on 14 of 21 pairs where both completed and dearer on 10 (sign p 0.54),
+  median cost ratio 0.93 [0.66, 1.09]. The Fox-only policy was zero-shot on every
+  fighter but Fox.
+
+  | Pairing | Completed default / policy | Policy cheaper / dearer | Median cost, M ticks | Rollouts reaching their target |
+  |---|---|---|---|---|
+  | Samus on Marth | 4 / 4 | 4 / 0 | 7.4 / 3.2 | 37% |
+  | Pichu on Luigi | 4 / 4 | 3 / 1 | 1.1 / 0.8 | 30% |
+  | Falco on Falco | 4 / 4 | 2 / 2 | 2.6 / 2.8 | 17% |
+  | Ganondorf on Yoshi | 3 / 3 | 2 / 2 | 9.9 / 8.8 | 22% |
+  | Mario on Fox | 3 / 4 | 2 / 2 | 9.5 / 13.5 | 10% |
+  | Fox on Fox | 4 / 4 | 1 / 3 | 10.4 / 11.9 | 21% |
+  | Jigglypuff on Young Link | 0 / 0 | – | – | 1% |
+
+  The gain is largest where routes are open and short-range (Marth's course, about
+  2.3 times cheaper on every seed, for a fighter the policy never saw) and absent on
+  Fox's own course, whose cost is dominated by the alcove the generator does not
+  build (the frozen target track past tick 1,000 may also mislead its observations;
+  untested). The policy's rollouts are a
+  quarter of the cost on every pairing, so where they rarely reach (Mario on Fox,
+  the tube) they mostly tax the search.
+- **Real-course jitters rarely complete at 3M ticks** (Fox's own course: 0 of 6;
+  it needs about 10M unjittered), so they are training data only and stay out of V.
+
 ## Open problems
 
+- **The oracle fails at two scales** (2026-10-21, [`landings.py`](native/landings.py)
+  over every oracle-labelled stage, 3M branch ticks, one seed):
+
+  | Stages | Solved | Unsolved, a landing never stood on (meso) | Unsolved, every landing stood on (macro) |
+  |---|---|---|---|
+  | Seen-course jitters (v1, 95) | 26 | 52 | 17 |
+  | `PIECES`/`VOIDS` smoke (41) | 11 | 19 | 11 |
+  | Earlier generator presets (192) | 178 | 9 | 5 |
+
+  - **Meso:** the search never makes a committed climb to the next landing. For
+    example, stage `pieces-smoke-01/5016` never leaves its spawn island, whose
+    nearest landings are 96 to 144 units up (jump, double jump and up-special in
+    one sequence).
+  - **Macro:** every target is broken somewhere, but no single route links them
+    within budget.
+
+  The user reviewed these stages visually: each is completable by Fox and easy
+  for a human, so the limit is the search, not the stages. The reachability fill
+  ([`reachability.py`](native/reachability.py)) agrees: it rules out none of the
+  141 targets no oracle broke in 488 stages.
 - Jigglypuff in Young Link's tube: the escape is a chain of maximal commitments the
   grammar reaches only by accident.
 - Moving stages: the guide prices a platform where a neutral run sampled it, so a

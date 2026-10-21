@@ -231,8 +231,10 @@ flippers, bound joints), Zelda's and Sheik's (a static tree). Generated stages
 load as written: the server's geometry equals the generator's lines, moving
 platforms and sweeping targets are where the codec says after fifty ticks, an
 appearing platform's lines report disabled while hidden, a burner floor
-damages and lifts the fighter, flippers are live items at their points, and a
-short search on an easy moving stage breaks a target. Hosts whose target
+damages and lifts the fighter, flippers are live items at their points, a
+generated stage with sloped floors and ceilings loads as written, a fighter runs
+up a 45-degree floor grounded, and a short search on an easy moving stage breaks
+a target. Hosts whose target
 semantics sit under transformed ancestors (Luigi's, Peach's, Yoshi's, Young
 Link's courses) load, since the tree is synthesized.
 
@@ -243,10 +245,135 @@ between two points over 120 to 600 frames), appearing platforms (a visibility
 track), sweeping targets (eased loops like Fox's), flippers (free points) and
 the spawn; each feature's count range switches it off, `STATIC` leaves them all
 out, and `EASY_MOVING` is a trivially solvable stage with one moving platform.
-Targets keep 24 units apart and 8 in x: they spawn grounded on the floor below
-their joints and push each other apart there before rising.
-[`virtual_dataset.py`](virtual_dataset.py) generates with the features on by
-default (`--static` for geometry only).
+Every edge of a solid takes its kind from its direction by the engine's rule
+(`line_kind`): floors and ceilings up to 60 degrees from horizontal, walls
+beyond, which is what `Geometry.validate` checks and what fighters walk.
+`SLOPED` (and `SLOPED_STATIC`) adds hills, trapezoid bumps on the ground, and
+sloped blocks (wedges, domes, solids with a sloped underside and slanted
+parallelograms) with angles drawn from the seen courses' distribution; the
+default parameters build no slopes, so earlier seeds generate the same stages.
+Sloped solids are claimed as polygons, and a target over a slope sits its
+height above the slope under it. Targets keep 24 units apart and 8 in x: they
+spawn grounded on the floor below their joints and push each other apart there
+before rising; they also keep 20 units free above them, a generator choice
+(the seen courses seat some pocket targets 10 units under a ceiling). Moving blocks are solids on their own bound collision joints
+(burning with probability 0.75), standing in for Luigi's and Mewtwo's moving
+hazards, which `from_course` cannot read. Their swept boxes are claimed before
+the platforms take the room, and their vertices are written after the static
+joint's, as the package groups vertices by joint. Easy stages widen their target
+band as placement attempts run out rather than failing a seed. Every generated
+stage carries Fox's camera and blast-zone points (`FRAME`, slots 148 to 152:
+`Ground_801C3A64` reads the camera origin and bounds and `Ground_801C3BB4` the
+blast zone's corners less the camera offset), the frame the parameter ranges
+were sized in. Without them a stage takes its host course's frame and kills at
+different heights on different hosts (Ganondorf's course: bottom -75; Yoshi's:
+-200). [`virtual_dataset.py`](virtual_dataset.py) generates with the features on
+by default (`--static` for geometry only).
+
+`VOIDS` (and `VOIDS_STATIC`) adds open space beneath targets, which the seen
+courses have and the earlier presets never build (39% of seen targets have no
+floor within 400 units below; every earlier generated target has one). It
+cuts the ground into islands with one to three bottomless gaps, and keeps
+only a small spawn island on two stages in five. It places 35% of targets in
+free space over the voids (down to 90 below the ground) and 40% at 8 to 16
+units off a wall or ceiling face (exempt from the headroom rule), rather than
+above a surface. Island ends over a void are ledges with the usual
+probability, and it builds fewer slopes than `SLOPED`. `PIECES` (and
+`PIECES_STATIC`) is `VOIDS` on a wider stage with up to three stage elements
+(below).
+
+[`stage_stats.py`](stage_stats.py) measures the same target statistics on the
+seen courses and on every preset: no floor within 400 below, 50 or more below
+the spawn, pocketed, a solid within 15 to the side or 20 above, hidden from the
+spawn, and the share of sloped lines. These measures, not one course's shape,
+set the presets' rates. On 2026-10-21, `PIECES` is near the seen courses on
+all of them except pockets (9% against 21%), which come from enclosure
+elements. The older presets have no floorless targets and almost none beside a
+wall or under a ceiling.
+
+[`reachability.py`](reachability.py) is an optimistic Fox flood fill over a
+grid of free-space cells, about half a second a stage:
+- **Movement:** a floor restores a 146-unit rise budget. Rising and level air
+  travel spend it, falling is free, and alternating walls refund a wall jump.
+- **Moving parts:** moving platforms are floors at every phase and never block.
+- **Breaking a target:** it is breakable from a reached cell within an
+  attack's reach (through walls too, as hitboxes are) or level with it along a
+  clear line (the blaster).
+
+It is necessary, not sufficient. `--check SUITES` validates it against oracle
+runs: every target an oracle broke must come out reachable.
+[`test_reachability.py`](test_reachability.py) covers its known cases.
+
+[`landings.py`](landings.py) splits a stage into landing zones:
+- **Zones:** floor lines chained end to end (a slope into a flat run is one
+  zone), pass-through platforms, and moving platforms.
+- **Moves:** it reads an oracle run's grounded cells (`starts.json.gz`), links
+  each cell to its nearest stored ancestor by pad prefix, and reports each zone
+  change with its ticks, plus the zones never stood on.
+
+It is the unit for macro planning (which zones and targets, in what order) and
+for meso skills (one zone to the next).
+
+[`stage_elements.py`](stage_elements.py) holds stage elements as data (knobs,
+boxes that merge into outlines, sloped polygons, platforms, target and spawn
+sockets, coordinates as arithmetic over knobs) so the viewer and the generator
+read the same specs. A transform (mirror, rotation by any angle, scale per
+axis) moves an element's outline, and every edge then takes the kind its new
+direction implies by `line_kind`: the engine has no notion of a rotated piece,
+only of lines whose kind follows their direction. A platform tilted past a
+floor's angle is dropped (as a solid it would be a wall, closing the way it
+offered), and sockets the new geometry breaks are
+dropped with a note. `preview` builds a standalone stage around one element.
+`generate` places pieces (`Params.elements`) after the ground and before every
+other feature. Each piece is a random element with uniform knobs, mirrored half
+the time and upright, quarter-turned or at any angle, at a spot clear of
+everything so far. It claims its bounding box, so primitives keep their
+clearance and other targets stay out. Its surviving target sockets take the
+first target slots (exempt from the headroom rule: a pocket's target sits
+under its ceiling), and a spawn socket becomes the spawn with probability
+`element_spawn`. A share of stages (`element_free`, 30%) has no pieces, so
+the distribution the policy already handles stays in the mix. Each piece draws
+from its own stream, and `Geometry.pieces` records each piece's element,
+knobs, transform, sockets and seated targets (in `stage.json`; the stage
+suite's features list the pieces).
+[`test_stage_elements.py`](test_stage_elements.py) checks that the default
+`alcove` rebuilds Fox's alcove line for line, that every element validates
+under random knobs and transforms, and that the presets compose stages whose
+records match their targets. `test_virtual_stage.py` loads rotated elements,
+a void stage and a composed stage on the engine.
+
+[`stage_probes.py`](stage_probes.py) measures what the engine does with
+geometry the generator does not build yet (narrow holes and roofs, hits through
+walls, ceiling contact, ledge catches, chained wall jumps, riders, solids
+appearing on the fighter, burner launches, slopes) for seven fighters; the
+results and what they mean for stage elements are in
+[stage-elements.md](../stage-elements.md#2-engine-facts-probed).
+
+`jitter` perturbs a real course as `from_course` reads it (19 of the 25 courses;
+Mario's, Falco's, Luigi's, Captain Falcon's, Mewtwo's and Game & Watch's
+animations are not representable) and keeps the course's invariants:
+- **Scale:** a per-axis scale (v2: 0.85 to 1.2) about the spawn, applied to
+  unbound vertices, bound joints' local vertices, joint translations,
+  translation tracks (through the `fobj` codec) and the course's own frame
+  (`course_frame`). It is uniform under a rotating or scaling ancestor, where
+  only that commutes.
+- **Component shifts:** each static solid component shifts by up to 16 units
+  if it keeps half its gap to the rest and does not crowd a target.
+- **Target shifts:** static targets shift by up to 24 units without crossing
+  a line or crowding a line or another target more than the course already
+  does.
+- **Spawn:** the spawn slides along its floor, up to 40 units.
+
+The bounds are versioned (`JITTERS`). A seed's jitter reproduces only within
+one version, so a stage suite records its version and refuses to resume under
+another. v1 (0.9 to 1.1, 8, 10, 20) built the first datasets; v2 roughly
+doubles the movement (median target shift 8 to 13 units across the sources).
+
+Scaled values sit on a 1/64 grain and shifted ones are rounded to single
+precision, so a jittered course loads exactly as written. An identity jitter
+packages every representable course byte for byte (`test_learn_harness.py`).
+Jitter sources and held-out courses are declared in
+[`puzzles/learn-split-v1.json`](puzzles/learn-split-v1.json).
 
 ### Action scripts and transitions
 
@@ -452,8 +579,40 @@ records for the whole route.
     produced it. With no `--goal`, success is all ten targets. Only completion time
     is scored. Archive bins retain the full jump-use count.
   - *Logging:* `--log-branches` writes every ordinary proposal and its arrivals,
-    with the realized advantage, to `branches.jsonl.gz`. Every run ends with
+    with the realized advantage, to `branches.jsonl.gz`. Each row names its cell and
+    the cell's parent by id, and carries the guide's raw prior to the cell's next
+    target (the estimate includes the learned correction, which changes as the run
+    goes). The run also dumps `tree.json.gz` (`Search.dump_tree`,
+    `btt.archive-tree.v2`): every archived and pooled cell with its ancestors, each
+    with its parent id and the pads from the parent, so a cell's route is its chain
+    of segments. Each cell also carries the state fields, motion kind, actionable
+    flag and guide priors to every unbroken target that `features.py` reads,
+    beside the guide's sampled lines and the target track. Every run ends with
     `archive.json` for `heatmap.py`.
+  - *Virtual stages:* `--virtual-stage STAGE.json` searches a generated or jittered
+    stage hosted by the case's pairing (native-only data, never evidence).
+  - *Learned critic* (`--critic CHECKPOINT`, opt-in): adds a `learned` selection
+    policy taking `--critic-share` (0.25) of archive picks from the others in
+    proportion. The critic predicts each cell's value toward its next target from
+    `features.critic` and prices it as the guided policy prices its estimate: a
+    target critic by the cell's tick plus predicted ticks to the break; a pick
+    critic by the estimate less the headway its best proposal is predicted to
+    realize (advantage times the macro limit: a learned one-step lookahead).
+    Predictions are
+    memoised per cell and slot and computed in batches on the CPU (numpy), so the
+    run stays reproducible for its seed. A checkpoint trained under another split
+    or feature schema is refused, and attributes come from the real-course
+    calibration only.
+  - *Learned navigator* (`--policy POLICY.json`, opt-in; an `rl_train.py` policy
+    exported by `rl_policy.py export`): `--policy-share` (0.25) of each pick's
+    ordinary proposals are the policy's closed-loop rollouts from the cell's
+    snapshot toward its next target, up to `--policy-limit` (240) ticks, the
+    training horizon, rather than the macro limit. The search replays each
+    rollout's pads as an ordinary proposal, so the pools, archive, branch log
+    (rows tagged `policy`) and native-stop handling see it unchanged; the rollout's
+    ticks are the proposal's cost. Observations come from the search's own track
+    and guide, inference is numpy on the CPU and each rollout samples from its own
+    stream drawn from the search's, so the run is reproducible for its seed.
   - Mario cape retirement must cancel pending item effects without spawning
     particles or consuming RNG ([`test_item_effects.py`](test_item_effects.py)).
 - **[`envelopes.py`](envelopes.py)** measures a fighter's projectile reach. A probe
@@ -504,6 +663,60 @@ records for the whole route.
   route is replayed cold on a fresh server and must reach the same observable
   state (the state hash carries heap addresses and differs across processes).
   Interrupted datasets resume. Training data only.
+- **Learned navigation** (the plan agreed 2026-10-20, in
+  [navigation-search.md](../navigation-search.md#learned-navigation)). The
+  train/evaluation split is declared in
+  [`puzzles/learn-split-v1.json`](puzzles/learn-split-v1.json): held-out courses,
+  jitter sources, generator and jitter seed ranges, and held-out fighters.
+  Every checkpoint and ledger row is stamped with the split's hash.
+  - [`stage_suite.py`](stage_suite.py) `build` generates stages for a seed range
+    (or jitters a declared source course, `--course`) and labels each with
+    the default search as an oracle: first completion under a branch-tick cap,
+    a second seed only on a miss, solvable "yes" or "unknown" (never
+    "impossible"), and the branch ticks to completion as difficulty. Seeds
+    must lie in the split's range, and `--search-flag=--log-branches` turns
+    the oracle runs into a training dataset. `emit` writes a benchmark suite
+    from held-out manifests' solved stages, stratified by kind
+    (`static=24`, `default:moving=24`) in seed order.
+  - [`benchmark.py`](benchmark.py) runs arms (`--arm name=flags`) of
+    `search.py` over a suite (`btt.bench-suite.v1`: items of origin plus
+    optional virtual stage, goal and flags; seeds; budget), interleaving arms
+    per seed and item. It resumes from the ledger and appends a row per run.
+    The suites are `puzzles/bench-V-v1.json` (held-out virtual stages, the
+    discriminator), `puzzles/bench-W-v1.json` (whole-course real pairings,
+    run at phase gates) and the frozen puzzle suite via `ledger.py
+    import-puzzles`.
+  - [`ledger.py`](ledger.py) is the append-only `experiments/ledger.jsonl`
+    (`btt.ledger.v1`), with `compare` pairing arms per item and seed. An
+    unsolved run is worse than any solved one, so the exact sign test covers
+    every discordant pair; the Wilcoxon test and the bootstrap median cost
+    ratio cover pairs both arms solved. Pairs that differ in budget,
+    executable or split are refused.
+  - [`features.py`](features.py) is the one definition of the features
+    training and search share (stdlib only): the fighter block (also
+    `sim.observation`'s), rays and the critic's input for a state toward one
+    target.
+  - [`rl_offline.py`](rl_offline.py) builds labelled rows from logged stage
+    suites and fits and evaluates a critic ([`rl_model.py`](rl_model.py):
+    JSON checkpoints, numpy inference for the search). `--kind pick` labels
+    each expansion with the best advantage its proposals realized, one label
+    per pick. `--kind target` labels tree cells with hindsight ticks to each
+    target, from descendants whose first break was that target; it is
+    sparse, since archive trees are wide and shallow and few cells lie on a
+    breaking lineage.
+  - [`rl_env.py`](rl_env.py) provides goal-conditioned episodes on stage
+    worlds. Actions (`ActionsV2`) are a press, the full stick set and a wait
+    of 1 to 18 ticks; a held jump continues, so chained holds make full hops
+    for any jumpsquat. The reward is the tick cost plus guide-potential
+    shaping. Episodes start before a break on the oracle's completing route,
+    or from archive starts. Native stops reset their own episode and keep a
+    reproducer. [`rl_train.py`](rl_train.py) is PPO with semi-Markov GAE over
+    rotating training worlds, with greedy evaluation on held-out stages. A
+    death costs the remaining horizon plus the potential's clipped range, so
+    it is never cheaper than a failure that survives and bootstraps.
+    Learning dependencies (torch, numpy) are in
+    [`../requirements-learn.txt`](../requirements-learn.txt); everything else
+    stays stdlib-only.
 - **[`sim.py`](sim.py)** is the simulation wrapper the floor graph and a future
   learned controller share: reset to a kept state, act, observe. A `World` holds one
   origin's context (server, root snapshot, target track, geometry guide, calibrated
@@ -551,6 +764,27 @@ records for the whole route.
   broken targets with the collision lines, the targets and every cell coloured
   by tick and sized by picks, and the learned guide corrections shaded, so a
   stall (a crowd of often-picked cells at the foot of a wall) is visible.
+- **[`stage_view.py`](stage_view.py)** is the stage viewer: real courses,
+  generated and jittered stages, stage files, stage elements (with live knobs
+  through `stage_elements.preview`) and run directories, drawn in a browser with
+  line kinds, solids, hazards, ledges, targets with their hurt sphere to scale
+  (the course's Mato article, radius 6.6) and their clearance from walls and
+  ceilings, the camera and blast-zone frame, stage pieces' bounds, the
+  `reachability.py` fill, the animation loop on a tick slider, measuring and
+  reach tools, archive, tree and start cells, trajectories and two-pane
+  comparison. Its Suite tab (and `export OUT.html suite:FOLDER`) is a review
+  gallery of a stage suite: each stage's oracle outcome, never-broken targets,
+  pieces and fill verdict, opening into its oracle run. `stage_view.py serve
+  [--build-dir B]` runs it on `http://localhost:8765/` (WSL forwards localhost,
+  so the Windows browser reaches it); `export OUT.html SPEC... [--run DIR]` writes
+  one self-contained page. Python evaluates the model and ships each frame's
+  joint offsets, visibility and target positions, so the page only adds offsets:
+  it never reimplements key-stream decoding or the loop rule, and
+  `test_stage_view.py` holds both its Python and JavaScript reconstruction to
+  `Geometry.expected_lines`. Routes carry pads only, so with `--build-dir` they
+  are replayed natively for their trajectory. Held-out courses and seeds load
+  like any other, under a held-out badge and banner. Courses whose animation
+  `from_course` cannot express show their descriptor pose with a warning.
 - **[`geometry.py`](geometry.py)** turns the server's collision lines (route_server.c
   'G': every line where it is now, moving joints included) into path distances to
   each target around the solid lines, climbing costing more than level travel,
@@ -676,7 +910,7 @@ course transport (447 ticks, 256 records, main stick and A/B/X/Y/R only).
 | Assets | `prepare_*.py`, `attribute_layout.py`, `definitions.py`, `runtime_backend.py`, `virtual_stage.py`, `fobj.py` |
 | DTM validation | `validate_case.py`, `dtm_intake.py`, `dtm_reference.py`, `dtm_native.py`, `stream_validation.py`, `divergence_diagnostics.py`, `capture_identity.py`, `check_raw_controller.py`, `validation_contracts.py`, `validation_compare.py` |
 | Worklists and ratchet | `ratchet.py`, `frontier.py`, `fighter_inventory.py`, `coverage/` |
-| Routes and search | `route.py`, `route_server.c`, `quiet_output.c`, `route_capture.py`, `bench_route.py`, `search.py`, `mined.py`, `virtual_dataset.py`, `trim.py`, `shortcuts.py`, `techniques.py`, `geometry.py`, `portfolio.py`, `puzzles.py`, `heatmap.py`; retained: `course_replay.py`, `course_search.py`, `course_fixtures.py`, `replay.py`, `target_search.py` |
+| Routes and search | `route.py`, `route_server.c`, `quiet_output.c`, `route_capture.py`, `bench_route.py`, `search.py`, `mined.py`, `virtual_dataset.py`, `trim.py`, `shortcuts.py`, `techniques.py`, `geometry.py`, `portfolio.py`, `puzzles.py`, `heatmap.py`, `stage_view.py`; retained: `course_replay.py`, `course_search.py`, `course_fixtures.py`, `replay.py`, `target_search.py` |
 | Retained calibrated cases | `retained_*.py` (fixture loading and comparisons), `test_*.py` |
 
 ## Evidence

@@ -83,6 +83,14 @@ and virtual datasets (see [next work](navigation-search.md#next-work), item 3). 
 state concentrates proposals better than the per-run bandit, and the stress
 misses that remain are chains the family alphabet cannot express. C is a no.
 
+On 2026-10-20 the user chose design B's shape: a goal-conditioned actor-critic
+trained by RL on virtual stages, with the critic used for selection and pricing and
+the actor as a share of proposals. The order still puts the critic first: offline
+critic, critic in search, then PPO for the actor, warm-started where search data
+allows. The critic is first trained on pick value rather than hindsight
+ticks-to-target, because archive trees label too few cells (see
+[learned navigation](navigation-search.md#learned-navigation)).
+
 The reference-only rule is respected throughout: every datum is a branch the
 native engine ran from inputs the search chose. A movement prior from human
 versus play would be outside the rule and is not part of this study.

@@ -1,0 +1,16 @@
+{
+ "schema": "btt.learn-split.v1",
+ "declared": "2026-10-20",
+ "note": "Train/evaluation split for learned navigation (the learned-navigator plan, decisions of 2026-10-20). Declared before any training or tuning; its SHA-256 is stamped into every checkpoint and ledger row, and a checkpoint trained under another split is refused. Held-out courses are never jittered, trained on or used to tune anything; they are evaluated on their real archives. Jitter sources are the only real courses whose geometry may enter training, and every real-course result on them is labelled seen. Generator seeds in the held-out range never train or tune; evaluation suites draw from them. Held-out fighters never train; they are evaluated zero-shot and by few-shot fine-tuning.",
+ "held_out_courses": ["marth-targets", "yoshi-targets", "young-link-targets", "falco-targets", "luigi-targets", "mewtwo-targets"],
+ "jitter_sources": ["fox-targets", "pichu-targets", "zelda-targets", "mario-targets", "pikachu-targets", "dr-mario-targets",
+                    "bowser-targets", "peach-targets", "donkey-kong-targets", "captain-falcon-targets", "ganondorf-targets",
+                    "ness-targets", "ice-climbers-targets", "kirby-targets", "samus-targets", "link-targets",
+                    "jigglypuff-targets", "game-and-watch-targets", "roy-targets"],
+ "jitter_sources_note": "Candidates; the from_course survey (coverage/virtual-courses.json) decides which are representable. A jitter source that cannot be represented simply contributes nothing; it does not move to the held-out set.",
+ "held_out_generator_seeds": [900000, 900999],
+ "held_out_jitter_seeds": [910000, 910999],
+ "training_generator_seeds": [1000, 899999],
+ "held_out_fighters": ["falco", "samus"],
+ "first_fighter": "fox"
+}

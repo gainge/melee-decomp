@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Stage Viewer</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="viewer.css">
+</head>
+<body>
+<header id="top">
+  <button id="toggle-side" class="ghost" title="Show or hide the side panel" aria-label="Side panel">&#9776;</button>
+  <div id="titles"></div>
+  <div class="spacer"></div>
+  <button id="theme" class="ghost" title="Colour theme">auto</button>
+</header>
+<div id="banner" hidden></div>
+<main>
+  <aside id="side">
+    <section>
+      <nav id="tabs" role="tablist"></nav>
+      <div id="tab-body"></div>
+    </section>
+    <section>
+      <h2>Layers</h2>
+      <div id="layers" class="checks"></div>
+      <div id="hit-controls"></div>
+    </section>
+    <section id="overlay-section" hidden>
+      <h2>Overlays</h2>
+      <div id="overlay-list"></div>
+      <div id="overlay-controls"></div>
+    </section>
+    <section>
+      <h2>Details</h2>
+      <div id="details"></div>
+    </section>
+  </aside>
+  <div id="work">
+    <div id="toolbar">
+      <div class="seg" id="tools">
+        <button data-tool="pan" title="Drag to pan, wheel to zoom (P)">Pan</button>
+        <button data-tool="measure" title="Drag to measure; snaps to vertices, target centres and hit-area edges (M)">Measure</button>
+        <button data-tool="reach" title="Click a point for Fox's reach bands (R)">Reach</button>
+      </div>
+      <button id="fit" title="Fit the stage (F)">Fit</button>
+      <button id="fit-blast" title="Fit the blast zone">Blast zone</button>
+      <label class="inline"><input type="checkbox" id="compare"> Compare</label>
+      <span id="cursor" class="mono muted"></span>
+    </div>
+    <div id="panes"></div>
+    <div id="timeline">
+      <button id="play" title="Play or pause (Space)">Play</button>
+      <button id="step-back" title="Back one tick (Left; Shift for ten)">&lsaquo;</button>
+      <button id="step-fwd" title="Forward one tick (Right; Shift for ten)">&rsaquo;</button>
+      <input type="range" id="tick" min="0" max="0" value="0" aria-label="Tick">
+      <span id="tick-label" class="mono"></span>
+      <select id="speed" title="Playback speed (60 ticks per second at 1x)">
+        <option value="0.25">0.25x</option><option value="0.5">0.5x</option><option value="1" selected>1x</option>
+        <option value="2">2x</option><option value="4">4x</option>
+      </select>
+    </div>
+  </div>
+</main>
+<div id="tip" hidden></div>
+<script src="viewer.js"></script>
+</body>
+</html>

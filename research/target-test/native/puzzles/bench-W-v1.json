@@ -1,0 +1,18 @@
+{
+ "schema": "btt.bench-suite.v1",
+ "name": "W",
+ "note": "Whole-course real pairings from spawn, first completion, run at phase gates of the learned-navigator plan (2026-10-20). Fox/Fox and Mario/Fox are on a jitter-source course (seen); Samus/Marth, Falco/Falco, Ganondorf/Yoshi, Jigglypuff/Young Link and Pichu/Luigi are on held-out courses (learn-split-v1.json), Falco and Samus being held-out fighters. Ganondorf/Yoshi carries --reach-pricing, the setting that completed it; Jigglypuff/Young Link is the open tube escape (stress); Pichu/Luigi covers moving hazards.",
+ "seeds": [11, 12, 13, 14],
+ "max_program_ticks": 20000000,
+ "minutes": 15,
+ "workers": 15,
+ "items": [
+  {"name": "fox-on-fox", "origin": "fox-fox-on-fox-cal-01"},
+  {"name": "mario-on-fox", "origin": "mario-mario-on-fox-nav-cal-01"},
+  {"name": "samus-on-marth", "origin": "samus-samus-on-marth-cal-01"},
+  {"name": "falco-on-falco", "origin": "falco-falco-on-falco-cal-01"},
+  {"name": "ganondorf-on-yoshi", "origin": "ganondorf-ganondorf-on-yoshi-cal-01", "flags": ["--reach-pricing"]},
+  {"name": "jigglypuff-on-young-link", "origin": "jigglypuff-jigglypuff-on-young-link-cal-01"},
+  {"name": "pichu-on-luigi", "origin": "pichu-pichu-on-luigi-cal-01"}
+ ]
+}

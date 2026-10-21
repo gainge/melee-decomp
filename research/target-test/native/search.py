@@ -48,6 +48,7 @@ from collections import Counter
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass, field, replace
 import gzip
+import itertools
 import json
 import math
 import os
@@ -58,6 +59,7 @@ from time import perf_counter
 import route as R
 from dtm_intake import ROOT, require
 import techniques as T
+import features as X
 import navigation
 import families as F
 import mined as M
@@ -278,6 +280,11 @@ def fit(steps, limit):
     return R.Program(tuple(steps), limit)
 
 
+# Cell ids name archive states in branch logs and tree dumps; they follow the
+# creation order, which a seed fixes, and never enter the search's decisions.
+CELL_IDS = itertools.count()
+
+
 @dataclass
 class Cell:
     key: tuple
@@ -293,6 +300,8 @@ class Cell:
     fired: bool = False          # projectile strikes (envelopes.py) already tried from here
     approach_distance: float = math.inf  # refreshed when selecting from the separate pool
     guide: tuple | None = None   # (correction epoch, slot, distance) memo of Archive.next_target
+    learned: tuple | None = None  # (slot, value) memo of Archive.learned_values
+    id: int = field(default_factory=lambda: next(CELL_IDS))
 
 
 def available_memory():
@@ -390,6 +399,9 @@ class Archive:
         # floor it could land on. The field alone prices a climb it cannot see
         # as nearly free; the graph knows what the search has actually done.
         self.graph, self.graph_lines, self.land, self._floor_cost = None, None, {}, {}
+        # A learned critic (set_critic) adds a selection policy; without one
+        # the shares and the random stream are the defaults'.
+        self.critic, self.shares, self.stalled_shares = None, SHARES, STALLED_SHARES
         # Reach pricing (set_reach): a state is priced by the best of its own
         # position and the positions its unspent jumps, wall jump and special
         # can still lift it to, each lift costed as a climb, so the field's
@@ -398,6 +410,51 @@ class Archive:
 
     def set_reach(self, attributes):
         self.attributes, self.reach_pricing = attributes, True
+
+    def set_critic(self, critic, attributes, jumps_max, share, macro_limit):
+        """A learned critic (rl_model.NumpyCritic) as one more selection
+        policy, taking `share` of the picks from the others in proportion."""
+        self.critic, self.critic_attributes, self.critic_jumps = critic, attributes, jumps_max
+        self.critic_macro = macro_limit
+        self.shares = {k: v * (1 - share) for k, v in SHARES.items()} | {'learned': share}
+        self.stalled_shares = {k: v * (1 - share) for k, v in STALLED_SHARES.items()} | {'learned': share}
+        self._line_indices = {}
+        self.critic_calls = self.critic_rows = 0
+
+    def learned_values(self, cells):
+        """The critic's value of each cell toward its next target (memoised
+        per cell and slot; computed for the missing ones in one batch): ticks
+        to break it for a target critic, the expected advantage of expanding
+        it for a pick critic. None where the cell has no target."""
+        missing, rows = [], []
+        for cell in cells:
+            slot = self.next_target(cell)[0]
+            if cell.learned is not None and cell.learned[0] == slot:
+                continue
+            if slot is None:
+                cell.learned = (None, None)
+                continue
+            state = cell.state
+            x, y = state['position']
+            tick = state['tick']
+            start = next((t for t, _ in reversed(self.guide.samples) if t <= tick), self.guide.samples[0][0])                 if self.guide else 0
+            index = self._line_indices.get(start)
+            if index is None:
+                index = self._line_indices[start] = X.LineIndex(self.guide.lines_at(tick) if self.guide else ())
+            actionable = not state['input_disabled'] and (state['motion_id'] in FREE or bool(state['allow_interrupt']))
+            kind = X.kind_of(category(state['motion_id']), state['allow_interrupt'])
+            target = self.track[min(tick, len(self.track)) - 1][slot]
+            remaining = 10 - bin(state['broken_targets']).count('1')
+            rows.append(X.critic(state, kind, actionable, target, self.prior(slot, x, y, tick), index,
+                                 self.critic_attributes, self.critic_jumps, remaining))
+            missing.append((cell, slot))
+        if rows:
+            values = self.critic.ticks(rows) if self.critic.kind == 'target' else self.critic.predict(rows)
+            for (cell, slot), value in zip(missing, values):
+                cell.learned = (slot, value if math.isfinite(value) else None)
+            self.critic_calls += 1
+            self.critic_rows += len(rows)
+        return [cell.learned[1] for cell in cells]
 
     def lifts(self, state):
         """Cumulative heights the fighter can still gain from this state by its
@@ -664,8 +721,17 @@ class Archive:
         x, y = cell.state['position']
         return (bin(cell.key[0]).count('1'), math.floor(x / REGION), math.floor(y / REGION))
 
-    def weight(self, policy, cell, first_tick, first_estimate, estimate):
-        if policy == 'guided':
+    def weight(self, policy, cell, first_tick, first_estimate, estimate, learned=None):
+        if policy == 'learned':
+            # `learned` is (the cell's learned estimate, the least among the
+            # candidates), priced as the guided policy prices its own; a cell
+            # the critic cannot price gets a negligible weight.
+            value, best = learned
+            if value is None:
+                weight = 1e-9
+            else:
+                weight = math.exp(-(value - best) / self.temperature) / math.sqrt(1 + cell.chosen)
+        elif policy == 'guided':
             weight = math.exp(-(estimate - first_estimate) / self.temperature) / math.sqrt(1 + cell.chosen)
         elif policy == 'flood':
             # Earliest arrivals first, each expanded about once: a uniform-cost
@@ -691,7 +757,7 @@ class Archive:
         for cell in self.cells.values():
             if cell.tick < bound and cell.state['hash'] not in exclude:
                 by_level.setdefault(bin(cell.key[0]).count('1'), []).append(cell)
-        shares = STALLED_SHARES if self.stalled else SHARES
+        shares = self.stalled_shares if self.stalled else self.shares
         picked, taken = [], set()
         levels = sorted(by_level)
         deepest = max(levels, default=0)
@@ -710,7 +776,24 @@ class Archive:
             policy = rng.choices(list(shares), list(shares.values()))[0]
             estimates = [c.tick + self.reach(c) for c in cells]
             first_tick, first_estimate = min(c.tick for c in cells), min(estimates)
-            weights = [self.weight(policy, c, first_tick, first_estimate, e) for c, e in zip(cells, estimates)]
+            if policy == 'learned':
+                # A target critic estimates the cell's own ticks to the break;
+                # a pick critic the advantage its best proposal will realize,
+                # so the cell's best child is expected at its estimate less
+                # that many macros' worth of headway (Search.advantage): a
+                # learned one-step lookahead on the guided estimate.
+                values = self.learned_values(cells)
+                learned = [None if v is None else c.tick + v if self.critic.kind == 'target' else e - v * self.critic_macro
+                           for c, e, v in zip(cells, estimates, values)]
+                known = [v for v in learned if v is not None]
+                if not known:
+                    policy = 'guided'
+                else:
+                    best = min(known)
+                    weights = [self.weight(policy, c, first_tick, first_estimate, e, (v, best))
+                               for c, e, v in zip(cells, estimates, learned)]
+            if policy != 'learned':
+                weights = [self.weight(policy, c, first_tick, first_estimate, e) for c, e in zip(cells, estimates)]
             cell = rng.choices(cells, weights)[0]
             taken.add(id(cell))
             picked.append(cell)
@@ -917,7 +1000,8 @@ class Search:
                  movement_options=True, movement_limit=120,
                  approach_pool=True, approach_cap=256, launch_pool=True, launch_cap=256, graph=None,
                  any_order=False, projectiles=False, families=False, reach_pricing=False, branch_log=None,
-                 mined=None):
+                 mined=None, critic=None, critic_share=0.25, policy=None, policy_share=0.25, policy_limit=240,
+                 policy_temperature=1.0):
         """A search from the origin's start state, or from `prefix` ticks of
         inputs on it. With `goal` (a target slot) the search is a navigation
         puzzle: it records the first state that breaks the goal and then only
@@ -940,7 +1024,10 @@ class Search:
         family resampled by the advantage its proposals realized in this run.
         With `mined` (a mined.py library, its file, or a directory of one per
         origin) a share of each pick's ordinary macros replays segments mined
-        from earlier branch logs for the cell's state class."""
+        from earlier branch logs for the cell's state class. With `policy` (an
+        exported rl_train navigator, rl_policy.py) a share of them are the
+        policy's closed-loop rollouts toward the cell's next target, each up to
+        `policy_limit` ticks rather than the macro limit, as it was trained."""
         require(workers >= 1, 'search needs at least one worker')
         require(0 < movement_limit <= R.MAX_TICKS, 'invalid movement program budget')
         require(goal is None or not floors, 'a search has a target goal or floor goals, not both')
@@ -1039,6 +1126,23 @@ class Search:
             self.mined = mined if isinstance(mined, M.Library) else M.Library.resolve(mined, session.origin.id)
             self.mined_lines = self.root.geometry()
             self.stats.update(mined_branches=0, mined_signature_hits=0, mined_class_misses=0)
+        if critic is not None:
+            # A learned critic (rl_model.py) trained under the declared split,
+            # with the attributes it was trained on: measured on the real
+            # course, never calibrated here on a virtual one.
+            import rl_model
+            from ledger import split_sha256
+            from rl_offline import attributes_for
+            loaded = rl_model.NumpyCritic(critic, split_sha256())
+            vector, jumps = attributes_for(session.origin.id, session.executable_sha256)
+            self.archive.set_critic(loaded, vector, jumps, critic_share, self.macro_limit)
+        # A trained navigator (rl_policy.py, `--policy`) takes a share of each
+        # pick's ordinary proposals, played closed-loop from the cell toward its
+        # next target; its rollout ticks are the proposals' cost.
+        self.proposer, self.policy_share = None, policy_share
+        if policy is not None:
+            import rl_policy
+            self.proposer = rl_policy.Proposer(self, policy, policy_limit, policy_temperature)
         if reach_pricing:
             from types import SimpleNamespace
             from sim import Attributes
@@ -1182,15 +1286,24 @@ class Search:
             return None
         return (here - observed) / (self.macro_limit * speed)
 
-    def log_branch(self, cell, slot, here, family, program, outcome, mined=None):
+    def log_branch(self, cell, slot, here, family, program, outcome, mined=None, policy=False):
         state = cell.state
         steps = [{'pad': step.pad.hex(), 'min': step.min, 'max': step.max, 'until': step.until, 'param': step.param}
                  for step in program]
-        row = {'round': self.stats['rounds'], 'tick': cell.tick, 'mask': state['broken_targets'],
+        row = {'round': self.stats['rounds'], 'cell': cell.id, 'parent': cell.parent.id if cell.parent else None,
+               'tick': cell.tick, 'mask': state['broken_targets'],
                'position': state['position'], 'velocity': state['velocity'], 'facing': state['facing'],
                'air': state['ground_or_air'], 'jumps_used': state['jumps_used'], 'wall': state['wall'],
                'wall_jumps_used': state['wall_jumps_used'], 'motion': state['motion_id'],
-               'category': category(state['motion_id']), 'slot': slot, 'estimate': here,
+               'category': category(state['motion_id']), 'percent': state['percent'],
+               'on_platform': state['on_platform'], 'can_wall_jump': state['can_wall_jump'],
+               'anim_frame': state['anim_frame'], 'allow_interrupt': state['allow_interrupt'],
+               'input_disabled': state['input_disabled'], 'jumpsquat': state['jumpsquat'],
+               'slot': slot, 'estimate': here,
+               # The guide's own path length, without the learned correction
+               # the estimate carries (the critic's stationary prior).
+               'prior': None if slot is None or self.archive.guide is None else
+                        round(self.archive.prior(slot, *state['position'], state['tick']), 3),
                'family': list(family) if family else None, 'program': steps, 'durations': list(outcome.durations),
                'stop': outcome.stop, 'pads': len(outcome.pads),
                'arrivals': [{'tick': a['tick'], 'position': a['position'], 'velocity': a['velocity'],
@@ -1199,6 +1312,8 @@ class Search:
                'advantage': self.advantage(cell, slot, here, outcome)}
         if mined is not None:
             row['mined'] = {'library': self.mined.id, 'segment': mined}
+        if policy:
+            row['policy'] = {'checkpoint': self.proposer.policy.meta['source_sha256']}
         self.branch_log.write(json.dumps(row) + '\n')
         self.branch_rows += 1
 
@@ -1355,7 +1470,7 @@ class Search:
         cells += self.archive.select(self.workers - len(cells), self.rng, bound,
                                      {c.state['hash'] for c in cells})
         require(cells, 'archive has nothing left to expand')
-        plans = []
+        plans, requests = [], []
         for cell in cells:
             self.archive.note_chosen(cell)
             limit = min(self.macro_limit, bound - cell.tick)
@@ -1383,6 +1498,11 @@ class Search:
                 self.stats['mined_signature_hits'] += len(picks) if matched else 0
                 self.stats['mined_class_misses'] += not picks
                 ordinary -= len(picks)
+            if self.proposer is not None and ordinary and slot is not None:
+                count = round(ordinary * self.policy_share)
+                if count:
+                    requests.append((len(plans), slot, bound - cell.tick, count))
+                    ordinary -= count
             if self.bandit is not None:
                 chosen = self.bandit.choose(F.state_class(cell.state), self.moves.candidates(cell.state),
                                             self.rng, ordinary)
@@ -1393,6 +1513,15 @@ class Search:
             seed = self.rng.randrange(1 << 63) if movement_count else 0
             self.stats['movement_branches'] += movement_count
             plans.append((cell, macros, movement_count, seed, min(self.movement_limit, bound - cell.tick), slot, tags))
+        if requests:
+            asks = [(plans[i][0].pads, self.snapshot(plans[i][0]), plans[i][0].state, slot, limit)
+                    for i, slot, limit, count in requests for _ in range(count)]
+            rolled = iter(self.proposer.rollouts(asks, self.rng))
+            for i, _, _, count in requests:
+                found = [pads for pads in (next(rolled) for _ in range(count)) if pads]
+                self.stats['program_ticks'] += sum(map(len, found))
+                plans[i][1].extend(steps_of(pads) for pads in found)
+                plans[i][6].extend([('policy', None)] * len(found))
         results = list(self.pool.map(self.evaluate_plan, plans))
         improved, ahead, expansions = False, [], []
         for plan, (programs, outcomes) in zip(plans, results):
@@ -1403,17 +1532,19 @@ class Search:
             for index, (program, outcome) in enumerate(zip(programs, outcomes)):
                 self.stats['branches'] += 1
                 tag = tags[index] if index < len(tags) else None
+                learned = tag is not None and tag[0] == 'policy'
                 mined = tag[1] if tag is not None and tag[0] == 'mined' else None
-                family = None if mined is not None else tag
+                family = None if mined is not None or learned else tag
                 if here is not None and family is not None and self.bandit is not None and not isinstance(outcome, R.RouteExecutionError):
                     self.credit(cell, slot, here, family, outcome)
                 if self.branch_log and not isinstance(outcome, R.RouteExecutionError):
-                    self.log_branch(cell, slot, here, family, program, outcome, mined)
+                    self.log_branch(cell, slot, here, family, program, outcome, mined, learned)
                 if isinstance(outcome, R.RouteExecutionError):
                     state, macro = outcome, ()
                 else:
                     state, macro = outcome
-                    self.stats['program_ticks'] += len(macro)
+                    # A policy proposal's ticks were counted as its rollout ran.
+                    self.stats['program_ticks'] += 0 if learned else len(macro)
                     self.motion_entries.update(outcome.motions)
                     self.program_stops[outcome.stop] += 1
                     for step, ticks in zip(program, outcome.durations):
@@ -1532,6 +1663,9 @@ class Search:
                                    {'dash': (20,), 'run': (21,), 'ground_jump': (25, 26), 'double_jump': (27, 28),
                                     'wall_jump': (203,), 'air_dodge': (236,)}.items()},
                 **self.stats, 'families': self.bandit.summary() if self.bandit else None,
+                **({'critic_calls': self.archive.critic_calls, 'critic_rows': self.archive.critic_rows}
+                   if self.archive.critic is not None else {}),
+                **(self.proposer.stats if self.proposer is not None else {}),
                 'branch_rows': self.branch_rows}
 
     def dump(self, path):
@@ -1567,6 +1701,50 @@ class Search:
                                  'reach': self.envelope.reach(GUIDE_CELL),
                                  'variants': {name: points for name, points in self.envelope.variants.items() if points}}
         Path(path).write_text(json.dumps(value) + '\n')
+
+    def dump_tree(self, path):
+        """Every archived and pooled cell with its ancestors, gzip-compressed:
+        id, parent id and the pads from the parent (`segment`), so a cell's
+        route from the root is its chain of segments. With the branch log's
+        cell and parent ids this rebuilds the search tree exactly, for
+        hindsight-relabelled training (any descendant is a goal its ancestor
+        reached in the ticks between them)."""
+        live = list(self.archive.cells.values())
+        live += self.approaches.cells() if self.approaches else []
+        live += self.launches.cells() if self.launches else []
+        found = {}
+        for cell in live:
+            while cell is not None and cell.id not in found:
+                found[cell.id] = cell
+                cell = cell.parent
+        def row(c):
+            state = c.state
+            x, y = state['position']
+            out = {'id': c.id, 'parent': c.parent.id if c.parent else None, 'tick': c.tick,
+                   'segment': ''.join(p.hex() for p in c.macro), 'x': x, 'y': y,
+                   'mask': state['broken_targets'], 'air': state['ground_or_air'],
+                   'category': category(state['motion_id']), 'terminal': state['terminal'],
+                   'state': {k: state[k] for k in X.STATE_FIELDS},
+                   'kind': X.kind_of(category(state['motion_id']), state['allow_interrupt']),
+                   'actionable': not state['input_disabled'] and
+                                 (state['motion_id'] in FREE or bool(state['allow_interrupt']))}
+            # The guide's own path length to each unbroken target (no learned
+            # correction: those change as the search runs), the critic's prior.
+            if self.archive.guide is not None and not state['terminal']:
+                out['priors'] = [None if state['broken_targets'] >> s & 1 else
+                                 round(self.archive.prior(s, x, y, state['tick']), 3) for s in range(10)]
+            return out
+        rows = [row(c) for c in sorted(found.values(), key=lambda c: c.id)]
+        track = self.archive.track
+        value = {'schema': 'btt.archive-tree.v2', 'origin': self.session.origin.id,
+                 'prefix': [p.hex() for p in self.prefix], 'root_tick': self.root.tick, 'cells': rows,
+                 # What the features read beside each cell: the guide's sampled
+                 # lines (rays) and the target track the search priced by.
+                 'samples': [[tick, field.lines] for tick, field in self.archive.guide.samples]
+                            if self.archive.guide is not None else [],
+                 'track': [{str(k): list(v) for k, v in t.items()} for t in track]}
+        with gzip.open(path, 'wt') as out:
+            out.write(json.dumps(value) + '\n')
 
     def dump_starts(self, path):
         """Grounded, input-enabled, free-movement archive cells with their pads,
@@ -1606,6 +1784,14 @@ def add_ablation_arguments(parser):
                         help="price states by what their unspent jumps, wall jump and special can still reach (sim.py attributes)")
     parser.add_argument('--mined', type=Path,
                         help='mined-macro library (mined.py), or a directory with <origin id>.json: replay its segments as a share of ordinary macros')
+    parser.add_argument('--critic', type=Path,
+                        help='learned critic checkpoint (rl_model.py, rl_offline.py train): one more selection policy')
+    parser.add_argument('--critic-share', type=float, default=0.25, help="the critic policy's share of archive picks")
+    parser.add_argument('--policy', type=Path,
+                        help='trained navigator (rl_train.py, exported by rl_policy.py): a share of ordinary proposals played closed-loop')
+    parser.add_argument('--policy-share', type=float, default=0.25, help="the policy's share of each pick's ordinary proposals")
+    parser.add_argument('--policy-limit', type=int, default=240, help='tick budget of one policy rollout')
+    parser.add_argument('--policy-temperature', type=float, default=1.0, help='sampling temperature (0: greedy)')
 
 
 def ablation_options(args):
@@ -1616,7 +1802,11 @@ def ablation_options(args):
                 movement_limit=args.movement_limit, launch_pool=args.launch_pool, launch_cap=args.launch_cap,
                 approach_pool=args.approach_pool, approach_cap=args.approach_cap,
                 projectiles=getattr(args, 'projectiles', False), families=getattr(args, 'families', False),
-                reach_pricing=getattr(args, 'reach_pricing', False), mined=getattr(args, 'mined', None))
+                reach_pricing=getattr(args, 'reach_pricing', False), mined=getattr(args, 'mined', None),
+                critic=getattr(args, 'critic', None), critic_share=getattr(args, 'critic_share', 0.25),
+                policy=getattr(args, 'policy', None), policy_share=getattr(args, 'policy_share', 0.25),
+                policy_limit=getattr(args, 'policy_limit', 240),
+                policy_temperature=getattr(args, 'policy_temperature', 1.0))
 
 
 def branch_log_path(args, output):
@@ -1660,6 +1850,9 @@ def main():
     parser.add_argument('--goal', type=int, help='target slot to break: a navigation puzzle rather than a full route')
     parser.add_argument('--graph', type=Path, help='floor graph report (graph.py) to price targets by')
     parser.add_argument('--any-order', action='store_true', help='a --goal need not break first')
+    parser.add_argument('--virtual-stage', type=Path,
+                        help="stage JSON (virtual_stage.py, stage_suite.py) to search instead of the case's course, "
+                             "hosted by the case's pairing: native-only training and evaluation data, never evidence")
     add_ablation_arguments(parser)
     args = parser.parse_args()
     require(args.max_program_ticks is None or args.max_program_ticks > 0, 'program tick budget must be positive')
@@ -1671,11 +1864,17 @@ def main():
     seeds = [R.load_route(path, origin) for path in args.seed_route] + ([origin.recorded] if args.seed_recorded else [])
     prefix = R.load_route(args.prefix_route, origin).pads[:args.prefix_ticks] if args.prefix_route else ()
     require(len(prefix) == args.prefix_ticks, 'prefix route is shorter than --prefix-ticks')
+    virtual = None
+    if args.virtual_stage:
+        import virtual_stage as V
+        require(not args.seed_recorded and not args.seed_route and not args.prefix_route,
+                "a virtual stage has no recording or routes of the case's course")
+        virtual = V.Geometry.from_json(json.loads(args.virtual_stage.read_text()))
     log = (args.output / 'log.jsonl').open('w')
     started = perf_counter()
     first = None
     first_route = found_route = None
-    with R.RouteSession(args.build_dir / 'scene-start-probe', args.asset_root, origin) as session, \
+    with R.RouteSession(args.build_dir / 'scene-start-probe', args.asset_root, origin, virtual_stage=virtual) as session, \
             Search(session, args.workers, args.seed, args.cell_size, args.temperature,
                    args.branches, snapshot_cap=args.snapshot_cap, speed=args.speed,
                    motion_key=args.motion_key, order=order,
@@ -1725,6 +1924,8 @@ def main():
                 break
         search.dump(args.output / 'archive.json')
         search.dump_starts(args.output / 'starts.json.gz')
+        if args.log_branches:
+            search.dump_tree(args.output / 'tree.json.gz')
         report = dict(search.report(), seconds=round(perf_counter() - started, 1), seed=args.seed,
                       workers=args.workers, origin=origin.id, order=list(order), prefix_ticks=len(prefix),
                       ceiling_frames=args.ceiling_frames,
@@ -1765,7 +1966,7 @@ def main():
         # Search owns many snapshots. Release them before post-refinement, and
         # retain the discovered artifacts and discovery cost independently.
         name = 'solved-refined.json' if args.goal is not None else 'best-refined.json'
-        with R.RouteSession(args.build_dir / 'scene-start-probe', args.asset_root, origin) as session:
+        with R.RouteSession(args.build_dir / 'scene-start-probe', args.asset_root, origin, virtual_stage=virtual) as session:
             refined, refinement = S.refine_route(session, found_route, output=args.output / name,
                 goal=args.goal, start_tick=len(prefix), workers=min(args.workers, 4),
                 discovery_seconds=report['seconds'],
