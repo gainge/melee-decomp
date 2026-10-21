@@ -164,19 +164,20 @@ def potential(world, goal, state):
     x, y = state['position']
     path, _ = world.path(goal, x, y, state['tick'])
     if path is None:
-        gx, gy = goal.position(world, state['tick'])
+        gx, gy = goal.nearest(x, y) if goal.kind == 'zone' else goal.position(world, state['tick'])
         path = math.hypot(gx - x, gy - y)
     return -min(path / SPEED, PHI_CLIP)
 
 
 class EnvBatch:
     """Episodes stepped together across stage worlds. `sampler(rng)` returns
-    (stage world, start pads, goal, horizon, source) for each reset."""
+    (stage world, start pads, goal, horizon, source) for each reset; a
+    sampler with a `release(world)` hears when an episode leaves its world."""
 
     def __init__(self, worlds, count, sampler, seed=0, observe=True):
         require(worlds, 'an environment needs a stage world')
         self.worlds, self.sampler, self.rng = worlds, sampler, random.Random(seed)
-        self.actions = {id(w): ActionsV2(w.world.origin) for w in worlds}
+        self.actions = {}           # by id(world): a sampler may bring new worlds
         self.episodes = [None] * count
         self.observe = observe
         self.native_stops = []
@@ -186,6 +187,8 @@ class EnvBatch:
     def reset(self, i):
         if self.episodes[i] is not None:
             self.episodes[i].sim.close()
+            if hasattr(self.sampler, 'release'):
+                self.sampler.release(self.episodes[i].world)
         world, pads, goal, horizon, source = self.sampler(self.rng)
         start = world.start(pads)
         sim = S.Sim(world.world, start, goal, observe=self.observe)
@@ -206,7 +209,10 @@ class EnvBatch:
         held = []
         for episode, (press, stick, wait) in zip(self.episodes, actions):
             sim = episode.sim
-            pads = self.actions[id(episode.world)].pads(press, stick, wait, sim.pads[-1] if sim.pads else None)
+            actions = self.actions.get(id(episode.world))
+            if actions is None:
+                actions = self.actions[id(episode.world)] = ActionsV2(episode.world.world.origin)
+            pads = actions.pads(press, stick, wait, sim.pads[-1] if sim.pads else None)
             sim.snap.send_step(pads, episode.world.world.binary)
             held.append(pads)
         out = []

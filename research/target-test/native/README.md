@@ -717,6 +717,24 @@ records for the whole route.
     Learning dependencies (torch, numpy) are in
     [`../requirements-learn.txt`](../requirements-learn.txt); everything else
     stays stdlib-only.
+  - [`rl_meso.py`](rl_meso.py) builds meso tasks. A task starts on one landing
+    zone ([`landings.py`](landings.py)) and is reached on standing on another
+    (`sim.Goal.landing`), in as few ticks as possible.
+    - **Starts:** the stage's spawn moved onto the start landing, at the
+      generator's spawn height. One stage world, cached per stage and start,
+      serves every task from that landing.
+    - **Goals:** every other static landing the reachability fill reaches,
+      with its rise and run as curriculum features. Oracle moves label the
+      pairs a search made, with the ticks to beat.
+    - **Curriculum:** draws a rise band first, then tasks near the success
+      boundary.
+    - **Episodes:** run on `EnvBatch` with the zone goal's guide field for
+      shaping.
+
+    `ClimbScript` (jump, double jump, up-special, rising beside a landing's
+    nearer end) is a baseline and a bootstrap prior only, as real routes climb
+    faster with wall jumps, airdodges and wavelands. `rl_meso.py survey` runs
+    it and random play on a few stages' tasks.
 - **[`sim.py`](sim.py)** is the simulation wrapper the floor graph and a future
   learned controller share: reset to a kept state, act, observe. A `World` holds one
   origin's context (server, root snapshot, target track, geometry guide, calibrated

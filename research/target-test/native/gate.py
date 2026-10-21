@@ -110,6 +110,8 @@ TESTS = [
          note="stage viewer: the page's offsets (Python and, under node, JavaScript) rebuild expected_lines and target positions on every frame of generated stages and animated courses, split labels, overlays, the stage_elements contract, the server's API and path guard and the self-contained export; no build needed"),
     Test('learn_harness', 'test_learn_harness.py', quick=True,
          note="learned-navigation harness without the engine: ledger statistics and censored pairing, report rows, the held-out suite emitter and split ranges, and the generator's frame, headroom, joint grouping and moving blocks"),
+    Test('meso', 'test_meso.py',
+         note="meso tasks on the engine: landings become tasks whose moved spawn stands the fighter on the start landing, a zone goal is reached exactly on standing on its landing, the scripted climb makes a 90-unit climb reproducibly, and an EnvBatch over the curriculum steps, resets and returns every world; skips without the qualified Fox case"),
     Test('learn', 'test_learn.py',
          note="learned navigation on the engine: archive-tree pads replay to their logged states, a critic-guided and a policy-proposing search are each reproducible for their seed, ActionsV2 hold and release edges, fixed-seed episodes step identically and replay cold; skips without cases or numpy"),
     Test('item_effects', 'test_item_effects.py', compare=True,

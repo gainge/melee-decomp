@@ -131,12 +131,14 @@ class Actions:
 @dataclass(frozen=True)
 class Goal:
     """Where an episode is going: a point (reached within `reach`), a cell of a
-    field (its centre), or a target slot (reached when it breaks)."""
+    field (its centre), a target slot (reached when it breaks), or a landing
+    zone (landings.py: reached on standing on any of its static segments)."""
     kind: str
     x: float = 0.0
     y: float = 0.0
     slot: int | None = None
     reach: float = GOAL_REACH
+    segments: tuple = ()
 
     @classmethod
     def point(cls, x, y, reach=GOAL_REACH):
@@ -151,10 +153,40 @@ class Goal:
     def target(cls, slot):
         return cls('target', slot=slot)
 
+    @classmethod
+    def landing(cls, segments):
+        """A landing zone's floor segments ((x0, y0), (x1, y1)), left to right."""
+        segments = tuple((tuple(map(float, a)), tuple(map(float, b))) for a, b in segments)
+        (x0, y0), (x1, y1) = max(segments, key=lambda s: s[1][0] - s[0][0])
+        return cls('zone', (x0 + x1) / 2, (y0 + y1) / 2, None, GOAL_REACH, segments)
+
     def position(self, world, tick):
         if self.kind == 'target':
             return world.track[min(tick, len(world.track)) - 1][self.slot]
         return self.x, self.y
+
+    def nearest(self, x, y):
+        """The point of a zone goal's surface nearest (x, y); a point goal's point."""
+        if self.kind != 'zone':
+            return self.x, self.y
+        best = None
+        for (x0, y0), (x1, y1) in self.segments:
+            dx, dy = x1 - x0, y1 - y0
+            t = max(0.0, min(1.0, ((x - x0) * dx + (y - y0) * dy) / (dx * dx + dy * dy or 1.0)))
+            px, py = x0 + t * dx, y0 + t * dy
+            d = (px - x) ** 2 + (py - y) ** 2
+            if best is None or d < best[0]:
+                best = (d, px, py)
+        return best[1], best[2]
+
+    def points(self, spacing=8.0, lift=4.0):
+        """Seeds for a zone goal's guide field: its surface every `spacing`
+        units, `lift` above it (where a standing fighter's cell is)."""
+        out = []
+        for (x0, y0), (x1, y1) in self.segments:
+            steps = max(1, int(math.hypot(x1 - x0, y1 - y0) / spacing))
+            out += [(x0 + (x1 - x0) * k / steps, y0 + (y1 - y0) * k / steps + lift) for k in range(steps + 1)]
+        return out
 
 
 def reached(state, goal, world):
@@ -163,6 +195,14 @@ def reached(state, goal, world):
     if goal.kind == 'target':
         return bool(state['broken_targets'] >> goal.slot & 1)
     x, y = state['position']
+    if goal.kind == 'zone':
+        if state['ground_or_air']:
+            return False
+        for (x0, y0), (x1, y1) in goal.segments:
+            if x0 - 1 <= x <= x1 + 1 and x1 > x0 and \
+                    abs(y - (y0 + (y1 - y0) * (min(max(x, x0), x1) - x0) / (x1 - x0))) <= FLOOR_TOLERANCE:
+                return True
+        return False
     return math.hypot(x - goal.x, y - goal.y) <= goal.reach
 
 
@@ -445,7 +485,7 @@ def observation(world, state, goal, attributes, tick0=0):
     if goal is None:
         out += [0.0] * len(GOAL_NAMES)
     else:
-        gx, gy = goal.position(world, state['tick'])
+        gx, gy = goal.nearest(x, y) if goal.kind == 'zone' else goal.position(world, state['tick'])
         dx, dy = gx - x, gy - y
         distance = math.hypot(dx, dy)
         path, descent = world.path(goal, x, y, state['tick'])
@@ -563,14 +603,18 @@ class World:
         return buckets.get((math.floor(x / RAY_MAX), math.floor(y / RAY_MAX)), ())
 
     def field_for(self, goal, tick):
-        """A field whose only target is the goal point, cached per goal cell and
-        geometry sample; None for target goals (the guide serves them)."""
+        """A field whose only target is the goal point (a zone goal: its whole
+        surface), cached per goal cell (or zone) and geometry sample; a target
+        goal takes the guide's own field."""
         if goal.kind == 'target':
             return self.sample_field(tick)
-        key = (self.sample_tick(tick), math.floor(goal.x / GOAL_CELL), math.floor(goal.y / GOAL_CELL))
+        if goal.kind == 'zone':
+            key = (self.sample_tick(tick), goal.segments)
+        else:
+            key = (self.sample_tick(tick), math.floor(goal.x / GOAL_CELL), math.floor(goal.y / GOAL_CELL))
         field = self._fields.get(key)
         if field is None:
-            field = Field(self.sample_lines(tick), {0: [(goal.x, goal.y)]})
+            field = Field(self.sample_lines(tick), {0: goal.points() if goal.kind == 'zone' else [(goal.x, goal.y)]})
             self._fields[key] = field
             if len(self._fields) > 256:
                 self._fields.popitem(last=False)
