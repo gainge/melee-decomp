@@ -78,8 +78,9 @@ floor. A native route is a prediction until its capture matches. Comprehensive
 moveset recording does not block runner or search work.
 
 Mismatch pairings are in scope: any registered fighter on any of the 25 normal
-courses, captured with the Force Stage gecko code on top of the normal
-clock-selected boot. `GrTSk.dat` stays out of scope. The wireframe fighters (via the
+courses, captured with the Force Stage gecko code on top of the generated
+force-character boot (on Linux hosts; recorded 2026-11-07, see
+[boot path](research/target-test/devbox.md#boot-path)). `GrTSk.dat` stays out of scope. The wireframe fighters (via the
 force-character code) follow once ported. Each pairing uses one canonical clock. An
 RNG outcome a route needs may be forced by a registered gecko code in capture with a
 matching native override, or reached by searching inputs, delays or clock; a native

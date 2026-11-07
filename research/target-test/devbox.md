@@ -85,12 +85,53 @@ Capture settings that differ from the Windows runners:
 - The DTM header's tick budget (`tickCount`, offset 237) must cover the run.
   Playback ends once emulated CPU ticks pass it, and a zero budget ends it at boot,
   leaving every port disconnected.
-- No memory card. The boot movie dismisses the "no memory card" prompt with A, and
-  an unlock-all gecko code (`0445BF28 FFFFFFFF`, `0445BF2C FFFFFFFF`) makes all 25
-  CSS icons selectable. Both were checked on this runtime: the Target Test CSS is
-  reached with the route and stop instruction the Windows runners asserted.
+- No memory card ([boot path](#boot-path)).
 - Dolphin runs as the runner's child process, so the movie observer can read its
   memory through `/proc/<pid>/mem` under the default Yama `ptrace_scope=1`.
+
+`scripts/dolphin_linux.py` holds the capture primitives: runtime verification
+against its manifest, an isolated trial (fresh user directory, generated
+settings, its own GDB port, Dolphin as a child process), the GDB stub client and
+the movie observer. Trials are independent, so captures run concurrently.
+
+- **Observer:** `MovieManager`'s member layout at this revision is the same under
+  GCC as under MSVC, so the Windows observer's offsets carry over. It is located by
+  its copy of the full DTM header and input payload and read through
+  `/proc/<pid>/mem`.
+- **Initial pause:** with a GDB port, Dolphin queues `SetState(Paused)` as a host
+  job after the stub accepts the connection, and the headless frontend runs host
+  jobs every 100 ms. A continue handled before that job is undone by it, and the CPU
+  then waits with nothing polling the stub. A trial waits 1 s after connecting,
+  with the CPU halted, before its first continue.
+
+### Boot path
+
+Boot movies are generated (`scripts/boot_movie.py`), not recorded. Every fighter
+uses the same movie:
+
+1. The Boot to Break the Targets code (`041BFA20 3860000F`) goes straight to the
+   Target Test CSS after the boot scene.
+2. With no memory card, the boot scene shows the "no memory card" prompt; the movie
+   dismisses it with A. An unlock-all code (`0445BF28 FFFFFFFF`,
+   `0445BF2C FFFFFFFF`) makes all 25 icons selectable, and the game never saves.
+3. The movie moves the cursor to the Fox icon, selects it and presses Start. The
+   Force Character code rewrites that icon's character kind
+   (`003F0C3D 000000XX`, `icons[10].char_kind`), so the CSS selects and preloads the
+   forced character itself. A later override (`gm_801B6428`'s load of the saved
+   selection) loads a fighter the CSS preload did not budget for, and the game
+   asserts in `lbmemory.c`.
+4. Sheik is Zelda with A held in the frame the CSS accepts Start (`fn_8016D8AC`).
+   The A that selected the icon stays held, because a fresh A press on the CSS
+   picks the coin back up.
+
+Menu presses last 16 polls. Scene ticks consume every second poll group, and a
+shorter press can fall entirely on unread polls. Positions in the movie are
+measured on this runtime: the CSS appears at poll 837 and accepts cursor input
+from poll 913. `scripts/check_boot.py` boots every registered fighter (13 at a
+time, about 20 s) and checks the loaded selection, fighter, course, costume and
+targets against `definitions.py`. Run it after rebuilding the runtime or changing
+the boot. It passes for all 26 fighters at several clocks, so the boot does not
+depend on the RTC.
 
 A capture from this runtime is not interchangeable with a Windows capture: the
 executable identity differs, and so do the in-process movie-manager offsets the
