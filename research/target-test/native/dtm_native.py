@@ -61,8 +61,9 @@ def load_case_file(path, cache_root=None, cache_info=None):
     def evidence_path(entry):
         return verify(entry) if entry['role'] in ('definitions', 'clock_recipe') else locate(entry['path'])
     dependencies += [evidence_path(a) for a in case['artifacts']]
+    executed=json.loads(capture_path.read_text(encoding='utf-8-sig')).get('executed')
     dependencies += [capture_path.parent/name for name in
-                     ('input.dtm','executed-runner.ps1','executed-support.ps1','executed-observer.cs')]
+                     ['input.dtm',*(executed or ('executed-runner.ps1','executed-support.ps1','executed-observer.cs'))]]
     # The decoded reference depends on the decoder's code, not on every script in the tree.
     dependencies += module_closure(('dtm_native', 'dtm_reference'))
     if not (path.parent/'reference-core.json').is_file():

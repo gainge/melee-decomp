@@ -17,7 +17,7 @@ class BootMovieTests(unittest.TestCase):
         self.assertEqual(movie[:4], b'DTM\x1a')
         self.assertEqual(movie[4:10], b'GALE01')
         self.assertEqual((movie[10], movie[11], movie[12]), (0, 0x0F, 0))   # GC, four pads, cold boot
-        self.assertEqual(struct.unpack_from('<Q', movie, 21)[0], polls)
+        self.assertEqual(struct.unpack_from('<Q', movie, 21)[0], polls * bm.PORTS)
         self.assertEqual(movie[81:85], b'Null')
         self.assertEqual(movie[113:129], MD5)
         self.assertEqual(struct.unpack_from('<Q', movie, 129)[0], 0x386D4380)
@@ -32,17 +32,18 @@ class BootMovieTests(unittest.TestCase):
         # Playback ends once emulated ticks pass the header's tick count; zero
         # ends it at boot and leaves every port disconnected.
         movie = bm.movie(bm.boot(), MD5, 0)
-        polls = struct.unpack_from('<Q', movie, 21)[0]
+        polls = struct.unpack_from('<Q', movie, 21)[0] // bm.PORTS
         ticks = struct.unpack_from('<Q', movie, 237)[0]
         self.assertGreater(ticks, bm.CPU_HZ * polls // bm.POLLS_PER_SECOND)
 
-    def test_only_port_one_is_connected(self):
+    def test_other_ports_are_connected_and_neutral(self):
         movie = bm.movie([(3, bm.pad(['a'], stick=(128, 255)))], MD5, 0)
         groups = [movie[256 + 32 * i:256 + 32 * (i + 1)] for i in range(3)]
         for group in groups:
             flags = [struct.unpack_from('<H', group, 8 * port)[0] for port in range(bm.PORTS)]
             self.assertEqual(flags[0], bm.CONNECTED | bm.BUTTONS['a'])
-            self.assertEqual(flags[1:], [0, 0, 0])
+            self.assertEqual(flags[1:], [bm.CONNECTED] * 3)
+            self.assertEqual(group[8:16], bm.NEUTRAL)
             self.assertEqual(group[4:6], bytes([128, 255]))
 
     def test_sheik_keeps_the_selecting_a_held_through_start(self):

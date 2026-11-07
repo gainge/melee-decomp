@@ -9,6 +9,7 @@ Nothing is written into the emulated game except the gecko codes a trial names.
 """
 from __future__ import annotations
 
+import ctypes
 import hashlib
 import json
 import os
@@ -105,6 +106,9 @@ def iso():
     return path
 
 
+REQUEST_SECONDS = 30   # any single stub reply; resumes pass their own budget
+
+
 class RspError(RuntimeError):
     pass
 
@@ -118,6 +122,10 @@ class Rsp:
 
     def _byte(self):
         while not self.buffer:
+            # Dolphin writes its '+' and the reply separately without
+            # TCP_NODELAY, so its reply waits for our ACK of the '+'. Linux
+            # delays that ACK by up to 40 ms unless quick-ACK is re-armed.
+            self.sock.setsockopt(socket.IPPROTO_TCP, socket.TCP_QUICKACK, 1)
             chunk = self.sock.recv(65536)
             if not chunk:
                 raise RspError('stub closed the connection')
@@ -147,7 +155,7 @@ class Rsp:
         data = body.encode('ascii')
         self.sock.sendall(b'$%s#%02x' % (data, sum(data) % 256))
 
-    def request(self, body, timeout=None):
+    def request(self, body, timeout=REQUEST_SECONDS):
         self.send(body)
         return self.receive(timeout)
 
@@ -174,7 +182,7 @@ class Rsp:
     def breakpoint(self, address, on=True):
         self.expect_ok(f"{'Z' if on else 'z'}0,{address:x},4")
 
-    def resume(self, timeout=None):
+    def resume(self, timeout=120):
         """Continue until the next stop; returns the stop reply."""
         reply = self.request('c', timeout)
         if not reply.startswith('T05'):
@@ -280,6 +288,11 @@ class MovieObserver:
                     input_count=struct.unpack_from('<Q', state, self.INPUTS)[0])
 
 
+def _die_with_parent():
+    # A runner killed by a timeout must not leave its Dolphin running.
+    ctypes.CDLL('libc.so.6', use_errno=True).prctl(1, 9)   # PR_SET_PDEATHSIG, SIGKILL
+
+
 def _free_port():
     with socket.socket() as probe:
         probe.bind(('127.0.0.1', 0))
@@ -358,13 +371,17 @@ class Trial:
         self.port = _free_port()
         (user / 'Config/Dolphin.ini').write_text(dolphin_ini(self.port))
         (user / 'GameSettings/GALE01.ini').write_text(game_settings(self.codes))
+        # Dolphin rewrites its settings while it runs; keep them as generated.
+        shutil.copytree(user / 'Config', self.directory / 'initial-config')
+        shutil.copytree(user / 'GameSettings', self.directory / 'initial-game-settings')
         movie = self.directory / 'input.dtm'
         movie.write_bytes(self.movie_bytes)
         self.log = open(self.directory / 'dolphin.log', 'wb')
         self.command = [str(self.runtime['executable']), '-p', 'headless', '-u', str(user),
                         '-e', str(self.iso), '-m', str(movie)]
         self.process = subprocess.Popen(self.command, cwd=self.directory, stdout=self.log,
-                                        stderr=subprocess.STDOUT, stdin=subprocess.DEVNULL)
+                                        stderr=subprocess.STDOUT, stdin=subprocess.DEVNULL,
+                                        preexec_fn=_die_with_parent)
         deadline = time.monotonic() + self.connect_seconds
         while True:
             try:

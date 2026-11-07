@@ -3,7 +3,10 @@
 Generated movies replace hand-recorded boots on a Linux host: the boot path is
 the Boot to Break the Targets and Force Character gecko codes (dolphin_linux)
 plus a few menu presses, so a movie is a short list of (poll count, pad)
-segments. Ports 2-4 are disconnected on every poll.
+segments. Ports 2-4 are connected and neutral on every poll: Dolphin plays
+records in the order controllers are read, whatever their port, and the SDK
+reads disconnected ports only when it probes them, so only four connected ports
+keep each poll group's records on ports 1-4.
 
 The header embeds its emulation settings (bSaveConfig), so playback does not
 depend on the trial's Dolphin.ini. They are the pinned runtime's defaults except
@@ -37,7 +40,6 @@ def pad(buttons=(), stick=(128, 128), cstick=(128, 128), triggers=(0, 0)):
 
 
 NEUTRAL = pad()
-DISCONNECTED = RECORD.pack(0, 0, 0, 128, 128, 128, 128)
 
 
 def header(polls, game_md5, start_time):
@@ -45,7 +47,9 @@ def header(polls, game_md5, start_time):
     h[0:4] = b'DTM\x1a'
     h[4:10] = b'GALE01'
     h[11] = (1 << PORTS) - 1                     # four GC controllers
-    struct.pack_into('<QQ', h, 13, polls // 2, polls)
+    # VI frames are an estimate (Dolphin only displays them); the input count is
+    # every port's record, as Dolphin writes it.
+    struct.pack_into('<QQ', h, 13, polls // 2, polls * PORTS)
     h[49:49 + 22] = b'btt generated boot v1'.ljust(22, b'\0')
     h[81:85] = b'Null'
     h[97:100] = b'HLE'
@@ -70,7 +74,7 @@ def movie(segments, game_md5, start_time):
     for count, record in segments:
         if count < 0 or len(record) != RECORD.size:
             raise ValueError('invalid segment')
-        body += (record + DISCONNECTED * (PORTS - 1)) * count
+        body += (record + NEUTRAL * (PORTS - 1)) * count
         polls += count
     return header(polls, game_md5, start_time) + bytes(body)
 
@@ -87,14 +91,17 @@ def md5_of(path):
 # unlocked, and the CSS icon dolphin_linux.FORCED_ICON (Fox's) selected; the
 # Force Character code decides which character that icon stands for. Poll
 # positions were measured on the 5.0-21460 Linux runtime with this exact
-# sequence: the CSS appears at poll 837 and its cursor accepts input from poll
-# 913. Menu presses last 16 polls (6 frames) because scene ticks consume every
-# second poll group, so a shorter press can fall entirely on unread polls.
+# sequence: the CSS appears at poll 650 and its cursor accepts input from poll
+# 706. A scene tick consumes every second poll group, so the cursor moves 1.24
+# units per two polls at full deflection, from (-31, -21.5); the coin it holds
+# sits at (+2.7, -2.0) from it. The travel below leaves the coin at (-20.9, 10.0),
+# over a frame's travel inside the Fox icon (x -24.4..-17.4, y 6..13). Menu
+# presses last 16 polls (8 ticks).
 MENU_PRESS = 16
 CARD_PROMPT = [(14, NEUTRAL), (MENU_PRESS, pad(['a']))] * 20     # dismiss "no memory card"
-TO_ICON = [(940 - 600, NEUTRAL),                                 # CSS entry countdown
-           (73, pad(stick=(128, 255))),                          # up to the Fox icon row
-           (16, pad(stick=(255, 128))),                          # right onto the Fox icon
+TO_ICON = [(730 - 600, NEUTRAL),                                 # CSS entry countdown
+           (54, pad(stick=(128, 255))),                          # up 27 frames: y -21.5 to 12.0
+           (12, pad(stick=(255, 128))),                          # right 6 frames: x -31.0 to -23.6
            (20, NEUTRAL)]
 
 
