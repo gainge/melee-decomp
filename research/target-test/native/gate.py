@@ -24,6 +24,13 @@ HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[2]
 ASSET_ROOT = ROOT / 'research/target-test/local/extracted/files'
 STALE_MARKER = 'may predate the source tree'
+SKIP_MARKER = 'skip:'   # a test without its fixture prints this and exits 0
+
+
+def skip_reason(output):
+    """The reason a passing test gave for skipping its checks, if it did."""
+    return next((line.strip()[len(SKIP_MARKER):].strip() for line in output.splitlines()
+                 if line.strip().startswith(SKIP_MARKER)), None)
 TAIL_LINES = 40
 
 PROBE = 'scene-start-probe'
@@ -313,7 +320,10 @@ def main():
             t, tag = futures[future]
             code, elapsed, output = future.result()
             results.append((t, tag, code, elapsed, output))
-            print(f'  {"PASS" if code == 0 else "FAIL"}  {tag:8s} {t.name:18s} {elapsed:6.1f}s', flush=True)
+            reason = skip_reason(output) if code == 0 else None
+            status = 'FAIL' if code else 'SKIP' if reason else 'PASS'
+            print(f'  {status}  {tag:8s} {t.name:18s} {elapsed:6.1f}s' + (f'  ({reason})' if reason else ''),
+                  flush=True)
             if code:
                 failures.append(f'{tag}:{t.name}')
                 print(tail(output), flush=True)
@@ -323,13 +333,16 @@ def main():
     if stale:
         print(f'note: stale-source RuntimeWarning emitted by {", ".join(stale)}; '
               'the executable may predate the tree (rebuild)')
-    passed = len(results) - len([r for r in results if r[2]])
+    skipped = sorted(f'{tag}:{t.name}' for t, tag, code, _, out in results if code == 0 and skip_reason(out))
+    passed = len(results) - len([r for r in results if r[2]]) - len(skipped)
     print(f'\nbuild: ' + (', '.join(f'{k} {v:.1f}s' for k, v in build_times.items()) or 'skipped')
-          + f'; tests: {wall:.1f}s wall; {passed}/{len(results)} passed')
+          + f'; tests: {wall:.1f}s wall; {passed}/{len(results)} passed, {len(skipped)} skipped')
     if failures:
         print(f'GATE FAIL: {", ".join(sorted(failures))}')
         return 1
-    print('GATE PASS')
+    # Skips are not failures (a fixture may be absent on this host), but a pass
+    # must not hide them.
+    print('GATE PASS' + (f' with {len(skipped)} skipped: {", ".join(skipped)}' if skipped else ''))
     return 0
 
 
