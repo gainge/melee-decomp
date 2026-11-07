@@ -9,11 +9,13 @@ import sys
 import tempfile
 import unittest
 
-from dtm_intake import ROOT, artifact, require
+from dtm_intake import ROOT, artifact, locate, require
+import route
+from definitions import setup_for
 from prepare_wait import convert_wait
 from prepare_status import convert_status
 from prepare_effect import convert_effect
-from test_integrated_target import parse_stdout
+from retained_target import parse_stdout
 from dtm_native import execute_file
 
 
@@ -25,10 +27,17 @@ def main():
     parser.add_argument('--report',type=Path,required=True)
     args=parser.parse_args()
     suite=unittest.TestSuite(unittest.defaultTestLoader.loadTestsFromName(name)
-                            for name in ('test_dtm_intake','test_dtm_reference'))
+                            for name in ('test_dtm_intake','test_dtm_reference','test_validation_contracts'))
     checks=unittest.TextTestRunner().run(suite)
     require(checks.wasSuccessful(),'DTM contract tests failed')
-    capture_path=ROOT/'research/target-test/local/captures/phase3-pichu11-startup-01/result.json'
+    # A qualified Pichu calibration supplies the startup controller history
+    # and the one real case this test runs.
+    found=route.calibrated_cases(setup_for('pichu'))
+    if not found:
+        print('skip: no qualified Pichu calibration case');return
+    case_path=found[0]
+    case_doc=json.loads(case_path.read_text())
+    capture_path=locate(next(a['path'] for a in case_doc['artifacts'] if a['role']=='boundary_observations'))
     capture=json.loads(capture_path.read_text())
     startup=capture['startup']
     raw=bytearray(b'BTTRAW1\0'+struct.pack('>I',512)+bytes.fromhex(startup['pad_lib'])+
@@ -68,16 +77,12 @@ def main():
             transport.write_bytes(raw)
             results.append({'executable':artifact('executable',executable),'ticks':512,'records':512,
                             'rejections':rejected})
-            for case_name in ('pichu11-95','pichu21-90'):
-                case_path=ROOT/f'research/target-test/local/phase3/{case_name}-case/case.json'
-                report=execute_file(case_path,executable,args.asset_root,folder/f'{len(results)}-{case_name}')
-                result=report['result']
-                require(result['matched_prefix']>=95 and result['status'] in
-                        ('unsupported_native_path','matched_terminal'),
-                        f'{case_name} lost its qualified native prefix: {result}')
-                case_results.append({'case':case_name,'executable':str(executable),
-                                     'status':result['status'],'matched_prefix':result['matched_prefix'],
-                                     'first_failure':result['first_failure']})
+            report=execute_file(case_path,executable,args.asset_root,folder/f'{len(results)}-case')
+            result=report['result']
+            require(result['status']=='matched_interval' and result['matched_prefix']==case_doc['endpoint']['tick'],
+                    f"{case_doc['id']} lost its qualified native prefix: {result}")
+            case_results.append({'case':case_doc['id'],'executable':str(executable),
+                                 'status':result['status'],'matched_prefix':result['matched_prefix']})
         require(all(out==outputs[0] for out in outputs),'optimized/sanitized capacity output differs')
     report={'passed':True,'contract_tests':checks.testsRun,'capacity':results,'cases':case_results,
             'fixture':artifact('startup_controller_history',capture_path),

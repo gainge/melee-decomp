@@ -109,21 +109,21 @@ Search also exposed two native boundary errors, now fixed with exact reproducers
 
 - Mario cape retirement must cancel pending item effects with the original queue
   clear, without spawning effects or consuming particle RNG. See
-  [item-effects regression](../native/test_item_effects.py).
+  `item-effects regression`.
 - Bottom death can begin while grounded on a moving floor. The harness now admits
   the original transition without forcing an airborne state. See
-  [ground-death regression](../native/test_ground_death.py).
+  `ground-death regression`.
 - Death while holding an item (2026-10-17, Peach on Ganondorf's course falling
   out with a pulled turnip): the death cleanup guard rejected any held item,
   although the original release path was already linked. It now takes that
   path; the frozen pre-fix build rejects the exact state. See
-  [item-death regression](../native/test_item_death.py).
+  `item-death regression`.
 - Background flash on a heavy hit (2026-10-17, Fox at 20% hit by his course's
   pit hazard during an up smash): the damage entry requests a display-only
   colour overlay through an unresolved scene service, which trapped. It is now
   answered with nothing; the hit's own damage, state and RNG are unchanged and
   the frozen build traps at the exact tick. See
-  [background-flash regression](../native/test_bg_flash.py).
+  `background-flash regression`.
 - Dying with a pulled bomb, or after a self-inflicted bomb hit (2026-10-17,
   Young Link on his own course): the player item-stat service the release path
   calls was an unresolved trap, the cleanup guard rejected a last attacker or
@@ -131,13 +131,13 @@ Search also exposed two native boundary errors, now fixed with exact reproducers
   the same, although the original early-returns for a self-credited KO and
   only reaches the HUD stock-loss trigger. All three now take the original
   paths; the frozen build rejects both exact states. See
-  [self-bomb death regression](../native/test_self_bomb_death.py).
+  `self-bomb death regression`.
 - Striking one's own article (2026-10-17, Link's up special hitting his held
   bomb on Young Link's course, the hand detonation): the collision observation
   rejected any damaged item that was not a target, flipper or stage object. The
   fighter's own articles are now observed like the others, with no target slot;
   the frozen build rejects the exact hit. See
-  [article-hit regression](../native/test_article_hit.py).
+  `article-hit regression`.
 - Yoshi's up-air landing against a wall (2026-10-17, Yoshi on his own course,
   `yoshi-yoshi-on-yoshi-whole-smoke-01`, tick 1087): the position differed by
   a few thousandths because the ECB width differed, not the physics. The
@@ -387,7 +387,7 @@ pairing completed the course; the human recordings are 6.15 s for Ganondorf and
 | Jigglypuff / Marth | 29.83 s | 169 s | 4.8M | 0 |
 
 The Peach stops were one native boundary, now fixed with an exact reproducer
-([item-death regression](../native/test_item_death.py)): death while holding a
+(`item-death regression`): death while holding a
 pulled turnip. All eight first solutions were captured the same day
 (`<pairing>-whole-smoke-01`) and match Dolphin through completion on both
 builds; they are registered with floors at their completion ticks (569 to

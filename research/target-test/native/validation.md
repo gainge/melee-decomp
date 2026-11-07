@@ -56,5 +56,5 @@ episode.
 
 ```sh
 .venv/bin/python -B research/target-test/native/test_validation_contracts.py
-.venv/bin/python -B research/target-test/native/gate.py --only validation_cases course_backend course_replay route447 failure
+.venv/bin/python -B research/target-test/native/gate.py --only dtm_cases iteration fighter_structure
 ```

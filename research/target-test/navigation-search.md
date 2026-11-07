@@ -121,19 +121,22 @@ current-state table and the ratchet file.
 
 ### Native boundary errors the search exposed
 
-Each has an exact reproducer, and the frozen pre-fix build rejects the same state.
+Each had an exact reproducer, and the frozen pre-fix build rejected the same state.
+The reproducers started from Windows-host captures and were retired with them on
+2026-11-07 (git history keeps them); the fixes stay in the source, and the moveset
+tours exercise the same paths.
 Preserve original error-bearing trials; native stops contribute no candidate states and
 are reported apart from simulated deaths.
 
 | Boundary | Regression |
 |---|---|
-| Mario cape retirement must cancel pending item effects without spawning effects or consuming RNG | [test_item_effects.py](native/test_item_effects.py) |
-| Bottom death while grounded on a moving floor | [test_ground_death.py](native/test_ground_death.py) |
-| Death while holding an item (Peach's pulled turnip) | [test_item_death.py](native/test_item_death.py) |
-| Heavy-hit background flash requested an unresolved display service | [test_bg_flash.py](native/test_bg_flash.py) |
-| Dying with a pulled bomb or after a self-inflicted bomb hit | [test_self_bomb_death.py](native/test_self_bomb_death.py) |
-| Striking one's own article (Link's bomb detonation) | [test_article_hit.py](native/test_article_hit.py) |
-| Yoshi up-air landing: runtime figatrees must keep their own type bit (classical scale), which shifts ECB bones | pinned by `yoshi-yoshi-on-yoshi-whole-smoke-01` (floor 1406) |
+| Mario cape retirement must cancel pending item effects without spawning effects or consuming RNG | `test_item_effects.py` (retired) |
+| Bottom death while grounded on a moving floor | `test_ground_death.py` (retired) |
+| Death while holding an item (Peach's pulled turnip) | `test_item_death.py` (retired) |
+| Heavy-hit background flash requested an unresolved display service | `test_bg_flash.py` (retired) |
+| Dying with a pulled bomb or after a self-inflicted bomb hit | `test_self_bomb_death.py` (retired) |
+| Striking one's own article (Link's bomb detonation) | `test_article_hit.py` (retired) |
+| Yoshi up-air landing: runtime figatrees must keep their own type bit (classical scale), which shifts ECB bones | pinned by `yoshi-yoshi-on-yoshi-whole-smoke-01` (floor 1406, Windows host) |
 
 ## Virtual stages
 

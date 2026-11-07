@@ -310,7 +310,8 @@ branches, a throughput measurement and native mismatch pairings are in place
    retirement guard has since been corrected from exact Mario/Fox search
    failures: supported items use original queue cancellation without dispatching
    effects or consuming RNG. The remaining smoke paths were not rechecked in
-   that correction; `test_item_effects.py` retains its three native reproducers.
+   that correction. Its three native reproducers were Windows-host fixtures and
+   were retired with that evidence on 2026-11-07.
 2. **Throughput follow-ups.** Compare against Dolphin on the same corpus for the
    break-even per branch; name the build and package set in snapshot replies. If
    fork cost dominates short branches, an in-process reset and snapshot (covering

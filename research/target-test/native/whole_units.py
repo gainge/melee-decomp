@@ -321,7 +321,7 @@ PATCHES = {
          '    if(native_integrated_course){if(joint_id<0||joint_id>=256)native_fail("course matrix diagnostic index");'
          'memcpy(native_course_matrices[joint_id][0],native_course_matrices[joint_id][1],48);'
          'memcpy(native_course_matrices[joint_id][1],jobj->mtx,48);}',
-         'platform-carry diagnostic matrices (test_integrated_landing, test_platform_numeric)'),
+         'platform-carry diagnostic matrices'),
         ('    speed->z = 0.0F;',
          '    speed->z = 0.0F;\n'
          '    if(native_integrated_course){static unsigned observed; if(!observed++)printf("{\\"first_platform_carry\\":true,\\"floor\\":%d,\\"before\\":[%.9g,%.9g,%.9g],\\"previous_vertices\\":[[%.9g,%.9g],[%.9g,%.9g]],\\"current_vertices\\":[[%.9g,%.9g],[%.9g,%.9g]],\\"remapped\\":[%.9g,%.9g],\\"difference\\":[%.9g,%.9g,%.9g]}\\n",line_id,pos->x,pos->y,pos->z,v0_r5->x10,v0_r5->x14,v1_r6->x10,v1_r6->x14,v0_r5->pos.x,v0_r5->pos.y,v1_r6->pos.x,v1_r6->pos.y,new_x,new_y,speed->x,speed->y,speed->z);}\n'

@@ -8,6 +8,10 @@ attestations, per-experiment validation reports) is history, recoverable from gi
 commit `75306a3029c8f09605bc88f7fbea678f39757eea`.
 
 The captures are frozen evidence. Nothing in this directory regenerates them.
+They stayed on the Windows host, and the gate tests that read them were removed
+on 2026-11-07 (the Linux host's floors are the moveset tours, [devbox](../devbox.md));
+the decoders remain because the case importer derives its compared fields from
+them. The tables below record which tests read each capture.
 
 ## Modules
 
@@ -48,18 +52,7 @@ the same captures. To re-verify, call the same functions the native tests call
 route/projectile captures; `flag` and `verify_binary`; the `decode` helpers on real
 and synthetic inputs), canonicalise the results as sorted JSON and compare digests
 between the original modules (recoverable from commit
-`75306a3029c8f09605bc88f7fbea678f39757eea`) and these. The end-to-end check is the
-native suite that reads the captures:
-
-```sh
-.venv/bin/python -B research/target-test/native/test_integrated_course_backend.py \
-  --executable build/<iteration>/native-gate/scene-start-probe \
-  --asset-root research/target-test/local/extracted/files \
-  --stdout-dir <scratch>/backend-out --report <scratch>/backend.json
-```
-
-Use scratch report paths outside `native/`; the checkpoint files there are preserved
-records.
+`75306a3029c8f09605bc88f7fbea678f39757eea`) and these. The end-to-end check was the native suite that read the captures.
 
 ## Follow-up worth doing
 

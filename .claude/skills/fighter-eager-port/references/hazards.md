@@ -600,7 +600,7 @@ difference sits downstream of joints, run the skeleton diagnostic family
 records every joint and the ECB at each joint-sourced ECB load, and the first
 joint whose local transform matches but whose matrix differs names the routine.
 Then emulate the routine lane by lane, using Dolphin's semantics (the reference is
-Dolphin), and keep the captured values as a bit oracle (`test_quat_numeric.py`).
+Dolphin), and keep the captured values as a bit oracle beside the emulation's test.
 
 MWCC inlines one level of a self-recursive function and keeps the inner
 recursive call (`ftCo_CalcYScaledKnockback`, into itself and its callers), so

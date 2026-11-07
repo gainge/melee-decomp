@@ -93,11 +93,8 @@ The gate covers:
   `article_survey`, `host_headers`): every fighter archive's action scripts decode,
   its typed attribute floats are finite, registered fighters' articles convert, and
   host header overrides decode as on the GameCube.
-- **Numerics** (`numeric_audit`, `ground_numeric`, `quat_numeric`): every compiled
-  original function's fused multiply-adds, square roots and math calls against the
-  original objects, plus bit oracles for the emulated SDK routines.
-- **Replay/search** (`course_replay`, `course_search`, `replay`, `target_search`):
-  determinism (A/B/A) and branch scoring.
+- **Numerics** (`numeric_audit`): every compiled original function's fused
+  multiply-adds, square roots and math calls against the original objects.
 
 A passing gate is silent on behavior no reference reaches. Build reports record the
 git revision plus `tree` (`build_identity.py`): whether the tree was dirty and a hash
@@ -682,8 +679,6 @@ records for the whole route.
     strikes next, moving landings) and `meso_checkpoint`. Inference, random
     streams and refusals follow the navigator's, and a checkpoint of another
     task kind is refused by either flag.
-  - Mario cape retirement must cancel pending item effects without spawning
-    particles or consuming RNG ([`test_item_effects.py`](test_item_effects.py)).
 - **[`envelopes.py`](envelopes.py)** measures a fighter's projectile reach. A probe
   fires every special over a fixed vocabulary (each stick direction, standing and at
   the top of a full hop, tapped, held, tapped twice for charge moves) facing each
@@ -1112,9 +1107,8 @@ absolute movie records (7780, 11776, 15780, 19776: 7780 + 4000k, less 4 for odd 
 whatever the course or load length (`route.consumed_offsets`). Later positions are
 extrapolated; a wrong one rejects at import as an input-alignment mismatch.
 
-[`course_replay.py`](course_replay.py) and [`course_search.py`](course_search.py)
-keep serving the retained calibrated-seed Pichu comparisons on their normalized
-course transport (447 ticks, 256 records, main stick and A/B/X/Y/R only).
+[`course_replay.py`](course_replay.py) keeps the normalized course record type
+(`ControllerRecord`) that the smoke and tours write branches in.
 
 ## Source map
 

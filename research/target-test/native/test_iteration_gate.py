@@ -7,6 +7,8 @@ import unittest
 from unittest.mock import patch
 
 from dtm_intake import ROOT,require
+import route
+from definitions import setup_for
 from dtm_native import execute_file
 from dtm_reference import fields
 
@@ -20,13 +22,17 @@ def main():
     args=p.parse_args()
     tests=unittest.defaultTestLoader.loadTestsFromName('test_iteration')
     require(unittest.TextTestRunner().run(tests).wasSuccessful(),'iteration unit checks failed')
-    case=ROOT/'research/target-test/local/phase3/pichu11-95-through95-case/case.json'
+    # Any qualified bounded case serves; a calibration is the cheapest.
+    found=route.calibrated_cases(setup_for('pichu'))
+    if not found:
+        print('skip: no qualified Pichu calibration case');return
+    case=found[0];horizon=json.loads(case.read_text())['endpoint']['tick']
     results=[]
     with tempfile.TemporaryDirectory(prefix='btt-iteration-') as tmp:
         for index,executable in enumerate([args.executable]+([args.compare_executable] if args.compare_executable else [])):
             folder=Path(tmp)/str(index)
             passing=execute_file(case,executable,args.asset_root,folder/'pass')
-            require(passing['result']['status']=='matched_interval' and passing['result']['matched_prefix']==95,'bounded prefix mismatch')
+            require(passing['result']['status']=='matched_interval' and passing['result']['matched_prefix']==horizon,'bounded prefix mismatch')
             for field in ('position','input80'):
                 def perturb(group,native):
                     result=fields(group,native)
