@@ -280,7 +280,11 @@ units off a wall or ceiling face (exempt from the headroom rule), rather than
 above a surface. Island ends over a void are ledges with the usual
 probability, and it builds fewer slopes than `SLOPED`. `PIECES` (and
 `PIECES_STATIC`) is `VOIDS` on a wider stage with up to three stage elements
-(below).
+(below). `VOIDS2` and `PIECES2` (`voids2`, `pieces2`) keep flippers 40 units
+from the spawn; dataset 04 used the first versions, where a flipper beside the
+spawn can bump the idle fighter to its death before the target track is
+recorded (an oracle error), and those presets stay as they were so its seeds
+reproduce.
 
 [`stage_stats.py`](stage_stats.py) measures the same target statistics on the
 seen courses and on every preset: no floor within 400 below, 50 or more below
@@ -309,10 +313,41 @@ runs: every target an oracle broke must come out reachable.
   zone), pass-through platforms, and moving platforms.
 - **Moves:** it reads an oracle run's grounded cells (`starts.json.gz`), links
   each cell to its nearest stored ancestor by pad prefix, and reports each zone
-  change with its ticks, plus the zones never stood on.
+  change with its ticks, plus the zones never stood on (`links` lists every
+  change with its two cells).
 
 It is the unit for macro planning (which zones and targets, in what order) and
 for meso skills (one zone to the next).
+
+[`macro.py`](macro.py) is the macro planner over those zones (stdlib only):
+- **Landing graph:** stations every 30 units along each zone the fill reaches,
+  joined by runs and by air moves whose path is clear (around a zone's lip
+  when an alcove opens sideways or a target sits under a floor). An air move
+  needs the fill from its start zone to reach its landing (`pairwise_fill`,
+  about half a second a zone), and a climb past the jump budget that the
+  fill allows is priced as wall jumps. A search's observed moves
+  (`observed_moves`, from `starts.json.gz` cells) are edges at the ticks it
+  took.
+- **Cost model:** `PhysicalCost` prices runs, rises, falls and drifts from
+  `sim.Attributes` (`Physics.from_attributes`; Fox's calibration is the
+  default). A learned estimator replaces it through the same `air`, `run`
+  and `land_ticks`.
+- **Target sites:** strike points within the fill's reach of each target in
+  reached free space (standing when they stand on a zone), entered from any
+  zone and left by a fall to any zone with the rise the entry left unspent;
+  blaster shots that break their target a flight after the fighter is free;
+  a site per phase of a moving target, valid while it is near that position.
+- **Planning:** a backward Held-Karp DP over (broken mask, last site) is
+  exact for this abstraction; `plan()` is its order from the spawn,
+  `replan(x, y, mask, tick, ...)` and `next_target` read the same table from
+  any state, and orders with a moving target are improved under exact waits.
+  `evaluate_order` prices a fixed order.
+
+`macro.py plan STAGE_FOLDER` prints a plan; `oracle-breaks` re-runs each
+solved stage's oracle route for its break order and `validate` compares plans
+with them (training suites only, unless `--heldout` labels a final
+evaluation). The module docstring has the search-integration design.
+[`test_macro.py`](test_macro.py) covers it without the engine.
 
 [`stage_elements.py`](stage_elements.py) holds stage elements as data (knobs,
 boxes that merge into outlines, sloped polygons, platforms, target and spawn
@@ -612,7 +647,40 @@ records for the whole route.
     (rows tagged `policy`) and native-stop handling see it unchanged; the rollout's
     ticks are the proposal's cost. Observations come from the search's own track
     and guide, inference is numpy on the CPU and each rollout samples from its own
-    stream drawn from the search's, so the run is reproducible for its seed.
+    stream drawn from the search's, so the run is reproducible for its seed. A
+    policy plays in the action space it was trained in (`ActionsV2` or
+    `ActionsV3`, by its checkpoint's schema).
+  - *Macro prior* (`--macro-prior`, opt-in): with any required opening done, a
+    cell's next target is the macro planner's ([`macro.py`](macro.py)) first
+    target of the cheapest planned order of the rest from the cell's state,
+    rather than the nearest unbroken target. The guide still prices the
+    distance to it, so the plan steers selection without forcing an order;
+    `--order` with the whole plan is the hard form, and a mispriced leg traps
+    it. The planner is built once per run from the virtual stage (or the
+    course with its frame) and the origin's calibrated attributes. A run
+    stays reproducible for its seed.
+  - *Meso skill* (`--meso-policy POLICY.json`, opt-in; an `rl_meso_train.py`
+    export, task kind `meso`): `--meso-share` (0.25) of each pick's ordinary
+    proposals, of the same count the `--policy` share is taken from, are the
+    skill's closed-loop rollouts from the cell's snapshot toward a landing
+    (`sim.Goal.landing`), ending on standing on it, in a terminal state or
+    after `--meso-limit` ticks (default `rl_meso.HORIZON`, 300, the training
+    horizon). The landing is the first one the macro planner's plan from the
+    cell's state crosses to before its next break (`MacroPlanner.next_landing`):
+    the plan chooses that break, as `--macro-prior` does, unless a required
+    opening or a puzzle's goal fixes it. The planner is the one
+    `--macro-prior` builds, built once either flag is on. A cell whose plan
+    reaches its next break without landing first (a strike from where it
+    stands, or an airborne chain), or whose next landing moves (the goal's
+    segments are where it starts), gets no meso proposals: those slots stay
+    ordinary macros, as the strike itself is the strike macros', the approach
+    pool's and the target navigator's job, and a landing past the break
+    would skip it. Proposals replay like the navigator's (rows tagged `meso`
+    with the checkpoint and zone; rollout ticks are their cost), and the
+    report carries `meso_*` counts (picks given a landing, picks whose plan
+    strikes next, moving landings) and `meso_checkpoint`. Inference, random
+    streams and refusals follow the navigator's, and a checkpoint of another
+    task kind is refused by either flag.
   - Mario cape retirement must cancel pending item effects without spawning
     particles or consuming RNG ([`test_item_effects.py`](test_item_effects.py)).
 - **[`envelopes.py`](envelopes.py)** measures a fighter's projectile reach. A probe
@@ -677,21 +745,72 @@ records for the whole route.
     must lie in the split's range, and `--search-flag=--log-branches` turns
     the oracle runs into a training dataset. `emit` writes a benchmark suite
     from held-out manifests' solved stages, stratified by kind
-    (`static=24`, `default:moving=24`) in seed order.
+    (`static=24`, `default:moving=24`) in seed order. `relabel` runs a
+    learned navigator's search (`--policy`) as a second oracle on a training
+    suite's unsolved stages at the suite's own budget, into
+    `relabel-<tag>-s<seed>/` beside the oracle runs, recording the policy's
+    hash; a completion marks the stage solvable by that tag while
+    `difficulty` stays the default oracle's. `improve` searches a training
+    suite's solved stages for time instead of a first completion (discovery
+    to the budget, then `--shortcut-passes` of refinement, a navigator
+    proposing when `--policy` is given) into `improve-<tag>-s<seed>/`, and
+    keeps each stage's `best_known` route (timer, frames, run, route file)
+    across every run on it, so training can take the best route known.
+    Held-out suites are refused by both.
+
+    Large builds run one job per stage on a shared queue (dataset 04's
+    `build_dataset04.sh`, which took a third off a fixed-lane layout in
+    replay). Their supporting flags:
+    - `--no-manifest`: concurrent jobs of one suite leave the manifest to a
+      final `manifest` call.
+    - `--defer-seeds`: runs the first oracle seed on every stage and records
+      the others as `pending_seeds`.
+    - `--resume-seeds`: runs the pending seeds afterwards, so a first pass is
+      usable early.
+
+    `--minutes` should leave the tick cap binding, or labels depend on
+    machine load.
   - [`benchmark.py`](benchmark.py) runs arms (`--arm name=flags`) of
     `search.py` over a suite (`btt.bench-suite.v1`: items of origin plus
     optional virtual stage, goal and flags; seeds; budget), interleaving arms
     per seed and item. It resumes from the ledger and appends a row per run.
     The suites are `puzzles/bench-V-v1.json` (held-out virtual stages, the
     discriminator), `puzzles/bench-W-v1.json` (whole-course real pairings,
-    run at phase gates) and the frozen puzzle suite via `ledger.py
-    import-puzzles`.
+    run at phase gates), `puzzles/bench-WT-v1.json` (the same pairings with
+    `objective: time`: discovery runs to the budget keeping the fastest
+    completion, then `shortcut_passes` of refinement, and the row's
+    `centiseconds` is the measure) and the frozen puzzle suite via
+    `ledger.py import-puzzles`.
   - [`ledger.py`](ledger.py) is the append-only `experiments/ledger.jsonl`
     (`btt.ledger.v1`), with `compare` pairing arms per item and seed. An
     unsolved run is worse than any solved one, so the exact sign test covers
     every discordant pair; the Wilcoxon test and the bootstrap median cost
     ratio cover pairs both arms solved. Pairs that differ in budget,
-    executable or split are refused.
+    executable, split or objective are refused. `--measure centiseconds`
+    pairs on route time (the best completion's in-game timer) instead of
+    branch ticks: what a route cost to find and how fast it is are different
+    questions, and the second is the one the references answer.
+  - [`progress.py`](progress.py) is the gauge for the long learn jobs: given
+    trainer run folders, `benchmark.py run` logs and `stage_suite.py` pass
+    logs it prints each one's position (iterations, items or stages done),
+    its recent rate and a rate-extrapolated remaining time, and whether the
+    log is still being written, so a chain of jobs shows which step is live.
+    Totals the logs do not carry come from `--iterations` and `--total`.
+  - [`references.py`](references.py) keeps the standard a route is judged
+    against, per pairing, in
+    [`puzzles/route-references-v1.json`](puzzles/route-references-v1.json):
+    `build` takes every qualified full-run case's timer at completion from
+    the ratchet floors (`human` recordings, clean-start `native` routes and
+    `human-derived` routes whose origin chain reaches a recording) and keeps
+    the `external` records and tool-assisted times, which `import-csv` reads
+    from the snapshot sheets in [`../resources/`](../resources/) (fighters
+    by row, courses by column; partial runs and pairings not shown
+    completable are kept as such) or which are entered by hand, each with
+    its source (a `glitch` entry is shown, never the standard). `report` joins a
+    suite's ledger rows to their runs' `best_centiseconds` and prints each
+    arm's route time per pairing as a ratio to the standard (`--standard
+    human|rta|tas`). Branch ticks say what a route cost to find; this says
+    how fast it is.
   - [`features.py`](features.py) is the one definition of the features
     training and search share (stdlib only): the fighter block (also
     `sim.observation`'s), rays and the critic's input for a state toward one
@@ -707,13 +826,29 @@ records for the whole route.
   - [`rl_env.py`](rl_env.py) provides goal-conditioned episodes on stage
     worlds. Actions (`ActionsV2`) are a press, the full stick set and a wait
     of 1 to 18 ticks; a held jump continues, so chained holds make full hops
-    for any jumpsquat. The reward is the tick cost plus guide-potential
+    for any jumpsquat. `ActionsV3` (`btt.actions.v3`) keeps every v2 entry at
+    its index and appends what the search's proposals press and v2 cannot:
+    air-dodge sticks at each integer angle of `navigation.py`'s maneuvers
+    (1 to 90 degrees up, either side), the shield drop's sticks, and the
+    special and the shield held for the wait as the jump is (194 sticks and
+    12 presses against 21 and 10). A v2 decision is the same v3 decision, so
+    v2 demonstrations stay valid and a v2 network widens by head rows. The reward is the tick cost plus guide-potential
     shaping. Episodes start before a break on the oracle's completing route,
     or from archive starts. Native stops reset their own episode and keep a
     reproducer. [`rl_train.py`](rl_train.py) is PPO with semi-Markov GAE over
     rotating training worlds, with greedy evaluation on held-out stages. A
     death costs the remaining horizon plus the potential's clipped range, so
-    it is never cheaper than a failure that survives and bootstraps.
+    it is never cheaper than a failure that survives and bootstraps. A run
+    trains in `--actions` v2 or v3 and may continue from an earlier checkpoint
+    (`--warm-start`): one in a narrower space the run's extends is widened
+    (`widen_state`, shared with the meso trainer), and the checkpoint records
+    its provenance. Every save also exports `policy.json` for the search.
+    Training stages are the suites' oracle-solved stages plus those a
+    relabel run solved (`--oracle-only` leaves the latter out, for a
+    control that separates new stages from extra training). The backward
+    curriculum follows each stage's first completion, or with `--routes
+    best` its best known route (`stage_suite.py improve`), so the policy
+    learns toward fast routes rather than first ones.
     Learning dependencies (torch, numpy) are in
     [`../requirements-learn.txt`](../requirements-learn.txt); everything else
     stays stdlib-only.
@@ -735,6 +870,72 @@ records for the whole route.
     nearer end) is a baseline and a bootstrap prior only, as real routes climb
     faster with wall jumps, airdodges and wavelands. `rl_meso.py survey` runs
     it and random play on a few stages' tasks.
+  - [`meso_demos.py`](meso_demos.py) builds demonstrations for the meso skill,
+    a weak behaviour-cloning prior, as numpy shards with a manifest (format in
+    its docstring).
+    - **Oracle moves:** per zone pair of each training-split suite stage, the
+      fastest archive links (`landings.links`) re-simulated from the parent
+      cell to the first tick on the goal landing, decoded into the fewest
+      decisions of the build's action space that reproduce the pads exactly
+      and replayed to the same tick and state. Pads the space cannot express
+      are dropped and counted. In ActionsV2 that loses 37% of tried moves
+      (search air-dodge angles, a special held 2 to 3 ticks, air dodges on
+      consecutive ticks), most of them high climbs; `--actions v3` writes
+      `demos-02/` in ActionsV3, which keeps 10,155 of the 10,160 pairs (the
+      other five start on their goal); 22 tried links still drop, each an
+      attack held across ticks, and a later link of the pair is kept.
+    - **Scripted climbs:** `ClimbScript` successes on generated training-range
+      stages and on each oracle stage's pairs, which also compares the two.
+
+    Held-out suites are refused; the output is training data, never evidence.
+  - [`rl_meso_train.py`](rl_meso_train.py) trains the meso skill with
+    `rl_train`'s PPO (network, rollouts, semi-Markov GAE, update and
+    checkpoint) on `EnvBatch` episodes over meso tasks, with the horizon
+    `rl_meso.HORIZON`.
+    - **Pools:** training stages are generated from the training seed range
+      at offset 700000, cycling the pieces, pieces-static, voids, default,
+      static and easy presets seed by seed, plus optional v2 jitters of
+      declared jitter sources. Evaluation stages come from held-out generator
+      seeds from 900800 (suite V's seeds are refused), optional held-out
+      jitters from 910800, and optional held-out stage-suite folders whose
+      oracle runs label pairs with ticks. Task lists are cached per stage key
+      under `local/search/meso/tasks/`, keyed by a fingerprint of the code
+      that derives them, and derived in parallel.
+    - **Start worlds:** a live set (24 by default) is open, the curriculum
+      samples only its tasks, and a few are replaced every few iterations,
+      opened on threads. A start whose fighter never stands after its entry
+      (about one in twenty) or stands off the start landing leaves the
+      rotation.
+    - **Warm start and value:** training starts from a target-goal checkpoint
+      (ppo-pilot-02 by default) with the same schemas. `--actions v3` trains
+      in ActionsV3 and widens a v2 checkpoint: the trunk, value head and v2
+      rows are copied, each new row starts from the nearest v2 row with its
+      bias lowered so the new rows sharing that row together start at
+      exp(-`--widen-penalty`) (1.0) of its probability, and the v2 actions keep
+      their relative probabilities. v2 demonstration sets load into a v3 run as
+      they are. `--value-warmup`
+      fits only the value head first; the pilot's critic explains about 60%
+      of meso return variance from the first iteration, so it is off by
+      default.
+    - **Demonstrations:** `--demos` reads `meso_demos.py` sets through their
+      manifests (schemas checked) and adds a weighted cross-entropy on the
+      demonstrated actions, its coefficient decaying linearly to zero over
+      `--demo-decay` iterations, so the prior bootstraps without capping the
+      policy.
+    - **Evaluation:** on the held-out tasks (a fixed, band-stratified
+      selection), per rise band: the greedy policy, the policy sampled at
+      temperature 1 (as the search's proposer plays it), `ClimbScript` and
+      seeded random play, with success, median ticks, a paired sign test of
+      the greedy policy against the script and ratios to oracle ticks. The
+      oracle started wherever its search stood on the landing, so its ratio
+      is a reference rather than a bound. Reports are JSON beside the
+      checkpoint; `evaluate --ledger` appends one ledger row per task and arm
+      (cost in episode ticks, `task_kind: meso`) for `ledger.py compare`.
+    - **Checkpoints:** `rl_train`'s format with `task_kind: 'meso'`, exported
+      to `policy.json` for `rl_policy.NumpyPolicy` at every save, which
+      `search.py --meso-policy` plays as a proposal source.
+
+    Episodes on virtual stages are training data, never evidence.
 - **[`sim.py`](sim.py)** is the simulation wrapper the floor graph and a future
   learned controller share: reset to a kept state, act, observe. A `World` holds one
   origin's context (server, root snapshot, target track, geometry guide, calibrated

@@ -294,13 +294,15 @@ def main():
     for course in ('fox-targets', 'pichu-targets', 'zelda-targets'):
         source = V.from_course(asset_root, course)
         frame = V.course_frame(asset_root, course)
-        for seed in range(910000, 910040):
-            try:
-                jittered = V.jitter(source, random.Random(seed), frame=frame, name=f'{course}-jitter-{seed}')
-                break
-            except ValueError:
-                continue
-        report['jittered'].append(jitter_loads(executable, asset_root, jittered, origin))
+        for version in sorted(V.JITTERS):
+            for seed in range(910000, 910040):
+                try:
+                    jittered = V.jitter(source, random.Random(seed), V.JITTERS[version], frame=frame,
+                                        name=f'{course}-jitter-{version}-{seed}')
+                    break
+                except ValueError:
+                    continue
+            report['jittered'].append(jitter_loads(executable, asset_root, jittered, origin))
     with_flipper = generated_with(lambda g: g.flippers, V.Params())
     report['flipper'] = loaded_as_written(executable, asset_root, with_flipper, origin)
     report['burner'] = burner_hurts(executable, asset_root, origin)

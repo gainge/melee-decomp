@@ -31,6 +31,14 @@ cold-replay agreement checks native consistency only.
   Fox's course, eight Ganondorf/Marth-course pairings, Jigglypuff/Yoshi,
   Falco/Falco, Marth/Falco, Ganondorf/Yoshi, Ganondorf/Falco and Young Link/Young Link.
   Open: Jigglypuff (and Link) leaving Young Link's tube; Fox and Ganondorf there are expected negatives.
+- **The learned target navigator pays on held-out stages and on real courses.**
+  With a quarter of each pick's proposals as its rollouts, navigator 03 completes
+  every suite V stage at 0.24 of the default's cost and the suite W real-course
+  pairings at 0.53 (cheaper on 18 of 28, no completion lost), Fox-trained and
+  zero-shot on the other fighters; a further generation, with or without the
+  stages its own search newly solved, changes nothing on V, which is
+  saturated for first-completion cost; see
+  [Learned navigation](#learned-navigation).
 - **Opt-in mechanisms are undecided.** Projectiles, reach pricing, families and mined
   macros each unlocked or sped one case but none moved the puzzle benchmark; the
   benchmark is saturated, so it cannot rank them (see [Next work](#next-work)).
@@ -224,6 +232,73 @@ Results on suite V (48 stages, Fox, seed 11, 3M branch ticks; ledger rows):
 | PPO pilot 02 policy, share 0.25, on `--no-learn-guide` | 48 | 46 / 2 (p 8e-12), 0.39 |
 | PPO pilot 02 policy, share 0.25, on default | 48 | 46 / 2 (p 8e-12), 0.43 |
 
+The policy rows above were measured before the
+2026-10-22 fix to proposal tags in `Search.round`: without `--families`,
+ordinary macros carried no tags, so the `policy` tags fell on the first
+ordinary macros instead of on the rollouts. Rollout ticks were counted twice,
+those macros' ticks not at all, and `policy` branch-log rows were ordinary
+macros. The ledger keeps those rows as `policy-02`; the corrected arm is
+`policy-02-fix`, cheaper than them on every stage (median ratio 0.81), so the
+bias overstated the policy's cost.
+
+Re-run 2026-10-24 against the default (the macro planner and the meso skill
+with it; ledger rows):
+
+| Arm | Completed | vs default: cheaper / dearer, median cost ratio |
+|---|---|---|
+| default | 42 | reference |
+| `--macro-prior` | 45 | 25 / 20 (p 0.55), 1.00 |
+| `--meso-policy` meso-04 | 48 | 36 / 12 (p 0.0007), 0.85 [0.75, 0.91] |
+| `--macro-prior --meso-policy` meso-04 | 47 | 34 / 14 (p 0.006), 0.89 |
+| `--policy` pilot 02 (`policy-02-fix`) | 48 | 48 / 0 (p 7e-15), 0.31 [0.26, 0.38] |
+| `--policy` pilot 02 `--meso-policy` meso-04 | 48 | 48 / 0 (p 7e-15), 0.28 [0.25, 0.33] |
+| `--policy` navigator 03 | 48 | 48 / 0 (p 7e-15), 0.24 [0.21, 0.25] |
+| `--policy` navigator 04 (relabelled stages added) | 48 | 48 / 0 (p 7e-15), 0.22 [0.20, 0.25] |
+| `--policy` navigator 04 control (oracle stages only) | 48 | 48 / 0 (p 7e-15), 0.21 [0.19, 0.24] |
+
+- **A second navigator generation pays again.** Navigator 03 continues
+  pilot 02 under ActionsV3 (its v2 weights widened, new rows at exp(-1) of
+  the row they copy) on datasets 03 and 04 (44 folders, jitters included)
+  for 9.2e6 decisions in 3.0 h. Its held-out success on the logged stages
+  (16 stages, 256 episodes per evaluation) rises from 0.61 over the first
+  third to 0.75 over the last, peaking at 0.84 and still noisy (the last
+  three: 0.83, 0.68, 0.63), so the eval is small rather than the policy
+  converged. In search it is cheaper than pilot 02 on 40 of 48 stages
+  (median ratio 0.76 [0.67, 0.84], Wilcoxon p 4e-6) and 0.24 of the
+  default; the eight dearer stages are four `default` and four `static`
+  presets, ratio 1.0 to 1.6. Each generation so far has paid in V; real
+  courses (suite W) decide whether the gain transfers.
+- **A third generation does not pay on V, with or without new stages.**
+  Navigator 03's search, at the oracle's own budget, solves 45 of the 132
+  dataset 04 training stages the oracle left unsolved (`stage_suite.py
+  relabel`). Navigator 04 continues navigator 03 on every solved stage, old
+  and new (9.2e6 decisions, 3.3 h; held-out eval 0.78 at the end, 0.89 at
+  best); a control continues it on the oracle-solved stages alone (0.85 and
+  0.90). Against navigator 03 neither is distinguishable: navigator 04 is
+  cheaper on 27 stages and dearer on 21 (ratio 0.98 [0.94, 1.03], sign p
+  0.47), the control on 29 and 19 (0.98 [0.89, 1.03], p 0.19), and the two
+  against each other split 24 and 24. Suite V is saturated for the cost of a
+  first completion: every arm from navigator 03 on completes every stage in
+  about 13 s of wall time, a fifth of the default's cost, and the stages the
+  relabel adds are not the stages V asks about. Route time is the measure
+  with headroom left (see [Next work](#next-work)).
+- **The target navigator is the component that pays.** Pilot 02's rollouts
+  act on every pick, reach their target on 58% of rollouts and take 29% of
+  all branch ticks; the search completes every stage at 0.31 times the cost.
+  The meso skill does not stack on it: against `policy-02-fix` the combined
+  arm is cheaper on 25 stages and dearer on 23 (median ratio 0.995).
+- **The meso skill pays a little, the macro prior nothing.** meso-04
+  (ActionsV3, demonstrations, 9.2e6 decisions: 76% greedy success on held-out
+  landing tasks) lands 84% of its rollouts for 10% of the ticks, but it may
+  only act on the 32% of eligible picks whose plan crosses a landing before
+  its next break; the rest are strikes. Reaching a landing is one step removed
+  from a break. The planner's order prior matches its Spearman 0.23 against
+  the oracle's order: a wash.
+- **The skill's weak band is partly the horizon.** Of the oracle's 15,787
+  zone-to-zone moves on dataset 04, 8% rise 100+ units, and the oracle itself
+  needs more than the 300-tick horizon for 31% of those; the skill lands 29%
+  of such held-out tasks greedily.
+
 - **The positive control separates in reverse.** LRTA* (the learned guide) pays
   on real-course traps such as Fox's alcove, and the generator builds none, so on
   V it only delays the search. Learned arms are compared against both baselines,
@@ -247,29 +322,74 @@ Results on suite V (48 stages, Fox, seed 11, 3M branch ticks; ledger rows):
   2.13 on moving ones) and under half the wall time, with routes of the same
   length. Against the default it is cheaper on 47 of 48. V is the generator's own
   distribution on held-out seeds, so this is in-distribution generalization.
-- **On real courses it does not yet transfer as a whole.** Suite W (7 pairings ×
-  seeds 11-14, 20M ticks, policy on the default search): 23 completions against
-  22, cheaper on 14 of 21 pairs where both completed and dearer on 10 (sign p 0.54),
-  median cost ratio 0.93 [0.66, 1.09]. The Fox-only policy was zero-shot on every
-  fighter but Fox.
+- **On real courses the navigator transfers, and the second generation more.**
+  Suite W (7 pairings × seeds 11-14, 20M ticks, 15-minute backstop, the policy
+  on the default search, run 2026-10-28 with the corrected accounting;
+  ledger rows):
 
-  | Pairing | Completed default / policy | Policy cheaper / dearer | Median cost, M ticks | Rollouts reaching their target |
+  | Arm | Completed (default 22) | vs default: cheaper / dearer, median cost ratio |
+  |---|---|---|
+  | `--policy` pilot 02 (`policy-02-fix`) | 23 | 19 / 5 (p 0.007), 0.73 [0.54, 0.90] |
+  | `--policy` navigator 03 | 22 | 18 / 5 (p 0.01), 0.53 [0.39, 0.74] |
+
+  Navigator 03 against pilot 02: cheaper on 14 pairs, dearer on 10 (sign p
+  0.54), median ratio 0.72 [0.57, 1.13] (Wilcoxon p 0.05). Both policies were
+  zero-shot on every fighter but Fox; navigator 03 had seen jitters of the
+  seen courses (Fox's among them), pilot 02 no real course at all. The biased
+  accounting had read pilot 02 as a wash on W (ratio 0.93, p 0.27): the
+  double-counted rollout ticks hid a gain of about a quarter.
+
+  | Pairing | Completed default / pilot 02 / navigator 03 | Median cost, M ticks | Navigator 03 cheaper / dearer than default | Rollouts reaching their target (pilot 02 / navigator 03) |
   |---|---|---|---|---|
-  | Samus on Marth | 4 / 4 | 4 / 0 | 7.4 / 3.2 | 37% |
-  | Pichu on Luigi | 4 / 4 | 3 / 1 | 1.1 / 0.8 | 30% |
-  | Falco on Falco | 4 / 4 | 2 / 2 | 2.6 / 2.8 | 17% |
-  | Ganondorf on Yoshi | 3 / 3 | 2 / 2 | 9.9 / 8.8 | 22% |
-  | Mario on Fox | 3 / 4 | 2 / 2 | 9.5 / 13.5 | 10% |
-  | Fox on Fox | 4 / 4 | 1 / 3 | 10.4 / 11.9 | 21% |
-  | Jigglypuff on Young Link | 0 / 0 | – | – | 1% |
+  | Samus on Marth | 4 / 4 / 4 | 7.4 / 2.5 / 1.6 | 4 / 0 | 36% / 29% |
+  | Pichu on Luigi | 4 / 4 / 4 | 1.1 / 0.7 / 0.6 | 4 / 0 | 25% / 25% |
+  | Falco on Falco | 4 / 4 / 4 | 2.6 / 2.3 / 1.8 | 4 / 0 | 15% / 15% |
+  | Fox on Fox | 4 / 4 / 4 | 10.4 / 9.5 / 4.9 | 3 / 1 | 20% / 28% |
+  | Mario on Fox | 3 / 4 / 4 | 9.5 / 10.6 / 9.0 | 2 / 2 | 10% / 16% |
+  | Ganondorf on Yoshi | 3 / 3 / 2 | 9.9 / 6.8 / 7.2 | 1 / 2 | 23% / 22% |
+  | Jigglypuff on Young Link | 0 / 0 / 0 | – | – | 1% / 0% |
 
-  The gain is largest where routes are open and short-range (Marth's course, about
-  2.3 times cheaper on every seed, for a fighter the policy never saw) and absent on
-  Fox's own course, whose cost is dominated by the alcove the generator does not
-  build (the frozen target track past tick 1,000 may also mislead its observations;
-  untested). The policy's rollouts are a
-  quarter of the cost on every pairing, so where they rarely reach (Mario on Fox,
-  the tube) they mostly tax the search.
+  **The navigator's routes are slower.** Suite W measures the first
+  completion, and its route time on the in-game timer
+  ([`references.py`](native/references.py) `report --suite W`, the median of
+  the completed seeds against the registered human recording):
+
+  | Pairing | default | pilot 02 | navigator 03 | Own recording | Record (RTA) | Tool-assisted |
+  |---|---|---|---|---|---|---|
+  | Fox on Fox | 31.2 s | 32.0 s | 38.6 s | 11.18 s | 6.38 s | 5.21 s |
+  | Falco on Falco | 20.5 s | 18.7 s | 28.1 s | 14.40 s | 4.53 s | 3.80 s |
+  | Pichu on Luigi | 9.1 s | 17.6 s | 15.3 s | – | 2.85 s | 2.41 s |
+  | Samus on Marth | 29.4 s | 30.4 s | 31.9 s | – | 8.57 s | 6.87 s |
+  | Mario on Fox | 37.3 s | 34.2 s | 34.3 s | – | 9.97 s | 8.45 s |
+  | Ganondorf on Yoshi | 32.2 s | 31.2 s | 33.3 s | – | 9.77 s | 8.92 s |
+  | Jigglypuff on Young Link | – | – | – | – | 16.62 s | none |
+
+  The records come from the user's snapshot sheets of 2026-10-28
+  ([`resources/`](resources/), imported by `references.py import-csv`); some
+  depend on exploits the search does not model (the invincibility bypass
+  glitch, geometry clips, glitched burner hits), and which ones is not yet
+  marked. The default's first routes are 3 to 5 times the record, the
+  navigator's 3.4 to 6.2 times.
+
+  The rollouts reach targets by the shortest path a 240-tick episode rewards,
+  and the search takes the first completion they give it, so cheaper search
+  buys longer routes: the objective the navigator was trained and judged on
+  is cost to a completion, not the completion's time. This is the gap the
+  reordered [Next work](#next-work) addresses first.
+
+  The gain is largest on open, short-range courses (Marth's: 4.6 times
+  cheaper for a fighter the policy never saw) and now reaches Fox's own course
+  (2.1 times), where navigator 03's rollouts reach their target more often
+  (28% against 20%): the jitters of Fox's course are in its training set, so
+  that part is seen-course gain, not transfer. Ganondorf on Yoshi's course is
+  the one pairing the navigator does not help: each arm fails a different
+  seed at the 15-minute backstop with nine targets, target 4 never broken
+  (its only known approach is a full jump, double jump and up-special from
+  the left), and the policies' rollouts do not find it either. The rollouts are 23% to 46%
+  of every pairing's ticks whatever they reach, so Young Link's tube, where
+  none reach, is taxed and no closer. Routes are predictions; the first
+  completions were captured and matched before any policy existed, and these
+  runs add no new captures.
 - **Real-course jitters rarely complete at 3M ticks** (Fox's own course: 0 of 6;
   it needs about 10M unjittered), so they are training data only and stay out of V.
 
@@ -307,53 +427,73 @@ Results on suite V (48 stages, Fox, seed 11, 3M branch ticks; ledger rows):
 
 ## Next work
 
-Ordered by leverage, from the plan agreed 2026-10-18, the measured evidence and a
-synthesis of what is blocking evaluation.
+Reordered 2026-10-28 with the user: the goal is a system that trains itself to
+discover routes and then make them faster, judged against the standard of
+human real-time runs and tool-assisted runs. Efficiency stays on the list
+because every later step pays for it, but it no longer leads. The learned
+navigator so far makes finding a route cheaper (0.24 of the default's cost on
+held-out stages, 0.53 on real courses); nothing learned yet makes the route
+faster, and route time is where the gap to the standard lies (Fox 15.28 s
+refined against the 7.3 s human route; discovery routes 22-47 s).
 
-1. **Replace the saturated benchmark.** The puzzle suite is 8/8 everywhere at ten
-   million ticks, so every mechanism since reads as a wash. Build a whole-course
-   benchmark (benchmark, widen and stress pairings x eight seeds; completion rate,
-   branches and wall to first completion, first-route ticks) and a held-out
-   virtual-stage suite whose stage seeds never inform tuning or training (hundreds of
-   stages give the power eight-seed sign tests lack). Keep results in one
-   machine-readable ledger instead of prose tables.
-2. **Multi-seed the single-seed wins, then decide defaults.** Ganondorf/Yoshi,
-   Ganondorf/Falco (reach pricing + apex chain) and Young Link (`--projectiles`)
-   each completed on one seed. Run eight seeds each plus an all-opt-ins arm on the
-   whole-course benchmark; turn on what pays and remove what does not.
-3. **Invest in selection and pricing, not proposals.** Better macros did not shorten
-   time to solve, so train a cost-to-go / pick-value model on the branch logs and
-   dataset 01/02 (hindsight labels; features are the `sim.py` observation plus guide
-   distance) and use it to rank cells and price states beside the Dijkstra + LRTA\*
-   guide. This reorders the [controller study](controller-study.md): value and
-   selection first, a goal-conditioned controller only if stress-miss chains remain
-   inexpressible. Declare held-out real courses before training.
-4. **Moving-aware pricing and hazard lines.** A time-indexed floor field (or pricing
-   from the platform's track) and hazard lines priced as walls or boosts; measure on
-   dataset 02's unsolved seeds before changing defaults. Real moving courses (Pichu)
-   benefit too.
-5. **Close the last reachability miss by measurement.** Jigglypuff's tube escape.
-   Try the held-back "repeat a press with a delay" grammar shape only if the
-   benchmark of step 1 shows sampling cannot concentrate on partial progress;
-   otherwise let step 3 carry it.
-6. **Separate discovery from optimization.** Re-solve a reordered route's remainder
-   as the original route's own ordered segments (seeded) rather than a free search;
-   make trimming incremental with early exit; add a continue-from-first-solution mode
-   with splicing; report discovery and refinement cost separately with their own
-   budgets.
-7. **Throughput.** Profile the archive-growth slowdown; build the native fan-out hub
-   for `sim.py` (worth it past about 13,000 decisions/s); consider an in-process
-   reset only if short branches dominate; measure the Dolphin-vs-native break-even.
-8. **Use search as a native-bug fuzzer.** Search has surfaced seven native boundary
-   errors. Sample routes from every new pairing run through the
-   [capture queue](dolphin-launcher.md#capture-queue) within `dolphin-queue-policy.json`,
-   import, fix and raise floors: the highest-yield validation per Dolphin hour.
-9. **Virtual-stage completeness.** Rotating/scaling platforms, spline tracks, the two
-   generator fixes above, and a human-possible filter so an unsolved stage is a
-   meaningful negative.
-10. **Deferred:** tick-level sequence model (data regime does not exist), GPU,
-    distributed search. Untested lever: treating the canonical clock (RNG seed) as a
-    route degree of freedom.
+1. **Make route time the measured objective.** Route frames become a ledger
+   cost beside branch ticks (`compare --cost frames`), and a reference suite
+   of real pairings carries the standard per pairing
+   ([`references.py`](native/references.py): the registered human recordings,
+   the user's record and tool-assisted sheets, each by provenance), and every
+   run reports a ratio to the standard. Built 2026-10-28: ledger rows carry
+   the route's `centiseconds` and the run's `objective`, `ledger.py compare
+   --measure centiseconds` pairs arms on route time, and suite WT
+   ([`bench-WT-v1.json`](native/puzzles/bench-WT-v1.json)) searches suite
+   W's pairings for time (no first-solution stop, two shortcut passes). Not
+   yet run.
+2. **Learn from refined routes, not first routes.** Demonstrations and the
+   backward curriculum come from first completions. Run `--improve` with the
+   navigator on solved training stages to label each with its best known
+   route (frames, run, policy hash), refreshed whenever a run beats it, and
+   train on those (`rl_train.py --routes best`): the reward already charges
+   ticks, so the policy chases time once its targets are fast routes. The
+   same relabel loop, pointed at a second label. Built 2026-10-28, not yet
+   run; the first experiment is improve with navigator 03 over the solved
+   training stages, retrain, then suite WT against the default.
+3. **A time-to-go critic for the whole route.** The pick critic failed on
+   first-break advantages, a weak label. With best-known routes the label is
+   frames from a state to the finish, which is what a search optimizing time
+   needs for selection and pricing. The critic gets its second trial there.
+4. **Expressiveness ceilings, found by failure.** Ganondorf's fourth Yoshi
+   target and the Young Link tube are commitment chains no arm finds; records
+   are built from such chains plus wavedash, waveland, wall-jump and
+   momentum techniques the grammar can express but rarely samples. Each
+   ceiling becomes a stress item; the fix pattern is the apex chain's: give
+   the sampler a way to propose it, let the learner weight it. Server-timed
+   waits for one-frame windows are still unbuilt.
+5. **Long-route infrastructure.** The target track and guide freeze at tick
+   1,000 (`TRACK_TICKS`) while routes run to 2,800, and rays on moving
+   platforms are up to 60 ticks stale; both bite harder as routes get longer
+   and tighter. Moving-aware pricing (a time-indexed floor field, hazards
+   priced as walls or boosts) belongs here.
+6. **Multi-fighter.** Phase 6 of the learned-navigator plan: trained fighter
+   embedding, Falco and Samus held out. Fighter coverage is the ceiling after
+   the above; a Fox-only navigator is zero-shot elsewhere.
+7. **Efficiency, kept warm.** Observation features in the C-side reply (about
+   twice the training rate), the archive-growth slowdown, the native fan-out
+   hub past about 13,000 decisions/s, separate discovery and refinement
+   budgets with incremental trimming and splice-back.
+8. **Evidence and the native-bug fuzzer.** Sample routes from every new
+   pairing run through the capture queue within `dolphin-queue-policy.json`,
+   import, fix and raise floors. A faster route is a prediction until its
+   capture matches.
+9. **Virtual-stage completeness.** Rotating and scaling platforms, spline
+   tracks, and a human-possible filter so an unsolved stage is a meaningful
+   negative.
+10. **Deferred:** tick-level sequence model, GPU search, distributed search,
+    the canonical clock as a route degree of freedom.
+
+Tool-assisted parity is not promised: such runs exploit frame-exact RNG and
+physics the search rediscovers from inputs, and the last tenth of a route is
+where refinement cost explodes. Matching human records on most pairings is
+the realistic medium-term target; closing on tool-assisted times is judged per
+course by the ratio of step 1.
 
 Cold-replay successful witnesses across optimized and sanitized builds. Submit
 representative breakthroughs and suspected deviations to the capture queue, import

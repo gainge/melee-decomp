@@ -20,6 +20,14 @@ held button releases it for one tick first, since the game reads presses on
 their edge. Decisions are therefore semi-Markov: a reward's discount is
 gamma to the ticks it took.
 
+`ActionsV3` (`btt.actions.v3`) keeps every v2 entry at its v2 index and
+appends what the search's own proposals press: air-dodge sticks at every
+integer angle navigation.py's maneuvers use, the shield drop's sticks, and
+the special and shield held for the wait as the jump is. A v2 decision is
+the same v3 decision, so v2 demonstrations stay valid and a v2 network
+widens by head rows (`widening`). `SPACES` names both spaces with their
+vocabularies; `EnvBatch(actions=ActionsV3)` plays v3.
+
 Reward, per decision of `dt` ticks toward a target goal: -dt/100, plus the
 potential term gamma^dt * phi(s') - phi(s) with phi the negative guide path
 length to the target in ticks at the search's nominal speed (straight line
@@ -82,6 +90,131 @@ class ActionsV2:
         return lead + (down,) + (hold,) * (rest - 1)
 
 
+# ActionsV3: ActionsV2's entries at their v2 indices, with new entries appended,
+# so every v2 decision is the same v3 decision and a v2 network widens by rows.
+# The additions are what the search's own proposals press and meso_demos could
+# not express in v2: air dodges at navigation.Maneuver's integer angles (1..90
+# degrees above horizontal, either side), the shield drop's sticks
+# (techniques.SHIELD_DROP), and the special and shield held for the wait
+# (Moves.move holds B for 1 to 3 ticks; macros chain air dodges on
+# consecutive ticks, L still down).
+def _dodge_sticks():
+    out = {}
+    known = set(T.STICKS.values())
+    for side, name in ((1, 'right'), (-1, 'left')):
+        for degrees in range(1, 91):
+            radians = math.radians(degrees)
+            # navigation.Maneuver.program's rounding, so the pads match its dodges exactly.
+            xy = (side * round(80 * math.cos(radians)), round(80 * math.sin(radians)))
+            if xy not in known:
+                known.add(xy)
+                out[f'{name}-up{degrees}'] = xy
+    return out
+
+
+STICK_VECTORS_V3 = {**T.STICKS, **T.SHIELD_DROP, **_dodge_sticks()}
+STICKS_V3 = STICKS + tuple(name for name in STICK_VECTORS_V3 if name not in T.STICKS)
+PRESSES_V3 = PRESSES + ('special-hold', 'shield-hold')
+PRESS_BUTTON_V3 = {**S.PRESS_BUTTON, 'special-hold': 'B', 'shield-hold': 'L'}
+HOLDS_V3 = ('jump-hold', 'special-hold', 'shield-hold')
+# The v2 entry each new one is closest to in effect, for widening a v2 network.
+PRESS_PARENT_V3 = {'special-hold': 'special', 'shield-hold': 'shield'}
+ACTION_SCHEMA_V3 = 'btt.actions.v3'
+
+
+class ActionsV3:
+    """ActionsV2's (press, stick, wait) over the v3 vocabularies. Every hold
+    press behaves as v2's jump-hold: the button stays down for the wait, and
+    a hold of the button the previous pad already held continues it."""
+
+    def __init__(self, origin):
+        self.base = S.Actions(origin, 'full')
+        self.sizes = (len(PRESSES_V3), len(STICKS_V3), len(WAITS))
+
+    def pads(self, press, stick, wait, previous=None):
+        press, stick_xy, wait = PRESSES_V3[press], STICK_VECTORS_V3[STICKS_V3[stick]], WAITS[wait]
+        hold = self.base.pad(stick=stick_xy)
+        if press == 'none':
+            return (hold,) * wait
+        if press in S.CSTICK:
+            return (self.base.pad(stick=stick_xy, cstick=S.CSTICK[press]),) + (hold,) * (wait - 1)
+        button = PRESS_BUTTON_V3[press]
+        down = self.base.pad((button,), stick_xy)
+        held = previous is not None and S.pressed(previous, button)
+        if held and press in HOLDS_V3:
+            return (down,) * wait
+        lead = (hold,) if held else ()
+        rest = wait - len(lead)
+        if rest <= 0:
+            return lead
+        if press in HOLDS_V3:
+            return lead + (down,) * rest
+        return lead + (down,) + (hold,) * (rest - 1)
+
+
+@dataclass(frozen=True)
+class ActionSpace:
+    schema: str
+    presses: tuple
+    sticks: tuple
+    waits: tuple
+    vectors: dict           # stick name -> (x, y)
+    actions: type
+
+    @property
+    def sizes(self):
+        return (len(self.presses), len(self.sticks), len(self.waits))
+
+    def describe(self):
+        """The manifest and checkpoint form: schema and vocabularies."""
+        return {'schema': self.schema, 'presses': list(self.presses), 'sticks': list(self.sticks),
+                'waits': list(self.waits)}
+
+
+SPACES = {'v2': ActionSpace(ACTION_SCHEMA, PRESSES, STICKS, WAITS, dict(T.STICKS), ActionsV2),
+          'v3': ActionSpace(ACTION_SCHEMA_V3, PRESSES_V3, STICKS_V3, WAITS, STICK_VECTORS_V3, ActionsV3)}
+
+
+def space(name_or_schema):
+    """An action space by short name ('v2', 'v3') or schema."""
+    for name, found in SPACES.items():
+        if name_or_schema in (name, found.schema):
+            return found
+    raise ValueError(f'unknown action space {name_or_schema!r}')
+
+
+def extends(wide, narrow):
+    """True when every entry of `narrow` sits at the same index in `wide`, so
+    narrow decisions are wide decisions unchanged."""
+    return all(w[:len(n)] == n for w, n in ((wide.presses, narrow.presses), (wide.sticks, narrow.sticks),
+                                              (wide.waits, narrow.waits)))
+
+
+def widening(wide, narrow):
+    """Per head, for each wide row: (the narrow row it starts from, whether it
+    is new, how many new rows share that narrow row). Kept entries map to
+    themselves; a new stick to the nearest narrow stick by (x, y); a new press
+    to PRESS_PARENT_V3's entry."""
+    require(extends(wide, narrow), f'{wide.schema} does not extend {narrow.schema}')
+    heads = []
+    for head, (names, old) in enumerate(((wide.presses, narrow.presses), (wide.sticks, narrow.sticks),
+                                         (wide.waits, narrow.waits))):
+        rows = []
+        for name in names[len(old):]:
+            if head == 1:
+                x, y = wide.vectors[name]
+                source = min(range(len(old)), key=lambda k: (math.hypot(x - narrow.vectors[old[k]][0],
+                                                                          y - narrow.vectors[old[k]][1]), k))
+            else:
+                parent = PRESS_PARENT_V3.get(name)
+                require(parent in old, f'no {narrow.schema} entry to widen {name!r} from')
+                source = old.index(parent)
+            rows.append(source)
+        shared = {s: rows.count(s) for s in rows}
+        heads.append([(k, False, 0) for k in range(len(old))] + [(s, True, shared[s]) for s in rows])
+    return heads
+
+
 def load_attributes(origin_id, executable_sha256):
     """The origin's attributes as measured on its real course (sim.py --origin)."""
     path = S.CALIBRATION / f'{origin_id}-{executable_sha256[:12]}.json'
@@ -92,9 +225,12 @@ def load_attributes(origin_id, executable_sha256):
 
 
 class StageWorld:
-    """One stage's simulation context and its episode starts."""
+    """One stage's simulation context and its episode starts: the archive
+    starts of a search run (`folder`) and the breaks along its completing
+    route (`route`, a route file in that folder; best.json, or a refined
+    route such as best-refined.json)."""
 
-    def __init__(self, executable, asset_root, origin, geometry=None, folder=None, start_cap=24):
+    def __init__(self, executable, asset_root, origin, geometry=None, folder=None, start_cap=24, route='best.json'):
         self.session = R.RouteSession(executable, asset_root, origin, virtual_stage=geometry)
         self.world = S.World(self.session, calibrate=False)
         self.world.attributes = load_attributes(origin.id, self.session.executable_sha256)
@@ -108,7 +244,7 @@ class StageWorld:
                 with gzip.open(starts, 'rt') as source:
                     value = json.load(source)
                 self.cells = value['cells']
-            best = Path(folder) / 'best.json'
+            best = Path(folder) / route
             if best.is_file():
                 self.route = R.load_route(best, origin)
                 self.breaks = self.break_ticks(self.route.pads)
@@ -174,9 +310,10 @@ class EnvBatch:
     (stage world, start pads, goal, horizon, source) for each reset; a
     sampler with a `release(world)` hears when an episode leaves its world."""
 
-    def __init__(self, worlds, count, sampler, seed=0, observe=True):
+    def __init__(self, worlds, count, sampler, seed=0, observe=True, actions=ActionsV2):
         require(worlds, 'an environment needs a stage world')
         self.worlds, self.sampler, self.rng = worlds, sampler, random.Random(seed)
+        self.action_class = actions
         self.actions = {}           # by id(world): a sampler may bring new worlds
         self.episodes = [None] * count
         self.observe = observe
@@ -211,7 +348,7 @@ class EnvBatch:
             sim = episode.sim
             actions = self.actions.get(id(episode.world))
             if actions is None:
-                actions = self.actions[id(episode.world)] = ActionsV2(episode.world.world.origin)
+                actions = self.actions[id(episode.world)] = self.action_class(episode.world.world.origin)
             pads = actions.pads(press, stick, wait, sim.pads[-1] if sim.pads else None)
             sim.snap.send_step(pads, episode.world.world.binary)
             held.append(pads)

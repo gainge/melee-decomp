@@ -32,6 +32,7 @@ from __future__ import annotations
 
 import argparse
 from collections import OrderedDict
+from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass, replace
 import hashlib
 import json
@@ -142,12 +143,14 @@ def tasks_for(key, geometry, moves=None, max_run=260.0):
 
 class Stages:
     """Stages by key with their zones, and stage worlds per (stage, spawn),
-    least recently used first out; a world in use is never closed."""
+    least recently used first out; a world in use is never closed. A start
+    whose fighter never stands is closed and refused from then on."""
 
     def __init__(self, executable, asset_root, origin, capacity=24):
         self.exe, self.assets, self.origin, self.capacity = executable, asset_root, origin, capacity
         self.geometry, self.zones, self.worlds = {}, {}, OrderedDict()
         self.in_use = {}
+        self.unready = set()
 
     def add(self, geometry):
         key = stage_key(geometry)
@@ -156,24 +159,69 @@ class Stages:
 
     def world(self, task):
         key = (task.stage, task.spawn)
+        if key in self.unready:
+            raise ValueError('the fighter never stood after its entry')
         found = self.worlds.get(key)
         if found is not None:
             self.worlds.move_to_end(key)
             return found
-        while len(self.worlds) >= self.capacity:
+        self._room(1)
+        found = self.worlds[key] = self._open(key)
+        return found
+
+    def open_many(self, tasks, threads=4):
+        """Open the start worlds of `tasks` that are not open, `threads` at a
+        time (much of an opening waits on the engine, so threads overlap).
+        Returns {key: reason} for starts whose fighter never stands."""
+        keys = list(dict.fromkeys((t.stage, t.spawn) for t in tasks if (t.stage, t.spawn) not in self.worlds))
+        if not keys:
+            return {}
+        self._room(len(keys))
+        with ThreadPoolExecutor(max(1, threads)) as pool:
+            futures = [pool.submit(self._open, key) for key in keys]
+        failures, fatal = {}, None
+        for key, future in zip(keys, futures):
+            error = future.exception()
+            if error is None:
+                self.worlds[key] = future.result()
+            elif isinstance(error, ValueError):
+                failures[key] = str(error)
+            else:
+                fatal = fatal or error
+        if fatal is not None:
+            raise fatal
+        return failures
+
+    def _room(self, count):
+        while len(self.worlds) + count > self.capacity:
             idle = next((k for k in self.worlds if not self.in_use.get(k)), None)
             if idle is None:
                 break
             self.worlds.pop(idle).close()
-        geometry = replace(self.geometry[task.stage], spawn=(task.spawn[0], task.spawn[1], 0.0), targets=None)
+
+    def _open(self, key):
+        stage, spawn = key
+        geometry = replace(self.geometry[stage], spawn=(spawn[0], spawn[1], 0.0), targets=None)
         found = E.StageWorld(self.exe, self.assets, self.origin, geometry)
-        found.ready = ready_pads(found)
+        try:
+            found.ready = ready_pads(found)
+        except ValueError:
+            found.close()
+            self.unready.add(key)
+            raise
+        except Exception:
+            found.close()
+            raise
         found.key = key
-        self.worlds[key] = found
         return found
 
     def goal(self, task):
         return S.Goal.landing(self.zones[task.stage][task.goal]['segments'])
+
+    def drop(self, key):
+        """Close an idle world now rather than when the cache next fills."""
+        if not self.in_use.get(key) and key in self.worlds:
+            self.worlds.pop(key).close()
 
     def close(self):
         for world in self.worlds.values():
@@ -197,14 +245,29 @@ def ready_pads(world):
 class Curriculum:
     """Tasks sampled toward the success boundary: weight 0.05 + p(1 - p)
     with p the task's smoothed success rate (a fresh task counts as 0.5), and
-    a rise band drawn first so a band with many tasks does not crowd the rest."""
+    a rise band drawn first so a band with many tasks does not crowd the rest.
+    `restrict` narrows sampling to the tasks of a few start worlds (opening a
+    world costs about a second, so a trainer keeps a live set and rotates
+    it); statistics and the report cover every task."""
 
     def __init__(self, tasks):
         self.tasks = list(tasks)
         self.stats = {t.key: [0, 0] for t in self.tasks}     # successes, attempts
+        self.bands = {}
+        for task in self.tasks:
+            self.bands.setdefault(task.band, []).append(task)
+        self.by_band = self.bands
+
+    def restrict(self, starts=None):
+        """Sample only tasks whose start world (stage, spawn) is in `starts`;
+        None samples every task."""
+        if starts is None:
+            self.by_band = self.bands
+            return
         self.by_band = {}
         for task in self.tasks:
-            self.by_band.setdefault(task.band, []).append(task)
+            if (task.stage, task.spawn) in starts:
+                self.by_band.setdefault(task.band, []).append(task)
 
     def rate(self, task):
         wins, tries = self.stats[task.key]
@@ -223,7 +286,7 @@ class Curriculum:
 
     def report(self):
         out = {}
-        for band, pool in sorted(self.by_band.items()):
+        for band, pool in sorted(self.bands.items()):
             wins = sum(self.stats[t.key][0] for t in pool)
             tries = sum(self.stats[t.key][1] for t in pool)
             out[f'{BANDS[band][0]:g}..{BANDS[band][1]:g}'] = {'tasks': len(pool), 'tries': tries,

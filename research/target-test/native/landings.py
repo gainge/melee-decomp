@@ -94,19 +94,29 @@ def ancestry(cells):
     return parent
 
 
-def moves(geometry, cells, spawn_zone=None):
-    """Zone changes between linked grounded cells: {(a, b): fastest ticks},
-    plus the zones stood on. `a` is None for the spawn's own first landing."""
-    zone_list = zones(geometry)
+def links(zone_list, cells, spawn_zone=None):
+    """Every zone change between linked grounded cells, in cell order:
+    (parent index or None, child index, from zone, to zone, ticks), plus the
+    zones stood on. The from zone is `spawn_zone` for a parentless cell."""
     where = [zone_at(zone_list, c['x'], c['y']) for c in cells]
     parent = ancestry(cells)
-    best, stood = {}, {z for z in where if z is not None}
+    out, stood = [], {z for z in where if z is not None}
     for i, p in enumerate(parent):
         a = where[p] if p is not None else spawn_zone
         b = where[i]
         if b is None or a == b:
             continue
-        ticks = cells[i]['tick'] - (cells[p]['tick'] if p is not None else 0)
+        out.append((p, i, a, b, cells[i]['tick'] - (cells[p]['tick'] if p is not None else 0)))
+    return out, stood
+
+
+def moves(geometry, cells, spawn_zone=None):
+    """Zone changes between linked grounded cells: {(a, b): fastest ticks},
+    plus the zones stood on. `a` is None for the spawn's own first landing."""
+    zone_list = zones(geometry)
+    found, stood = links(zone_list, cells, spawn_zone)
+    best = {}
+    for _, _, a, b, ticks in found:
         if (a, b) not in best or ticks < best[(a, b)]:
             best[(a, b)] = ticks
     return zone_list, best, stood

@@ -126,6 +126,9 @@ def composition(seeds=range(60)):
             if piece['spawn']:
                 assert any(s['kind'] == 'spawn' and s['pos'] == list(geometry.spawn[:2]) for s in piece['sockets']), seed
                 spawns += 1
+        kept = V.generate(random.Random(seed), V.PIECES2)
+        assert all(math.hypot(f[0] - kept.spawn[0], f[1] - kept.spawn[1]) >= V.PIECES2.flipper_spawn_clearance
+                   for f in kept.flippers), seed
         open_stage = V.generate(random.Random(seed), V.VOIDS)
         voids += sum(floorless(open_stage, t) for t in open_stage.targets)
     assert len(placed) == len(E.ELEMENTS), placed

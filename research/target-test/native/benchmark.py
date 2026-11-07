@@ -4,18 +4,25 @@
 A suite (`btt.bench-suite.v1`) names items (an origin case, optionally a
 virtual stage or a goal slot, optionally flags every arm shares on that item),
 seeds and a budget. `run` executes every (seed, item, arm) as its own
-search.py process, first solution only, interleaving arms per seed and item
+search.py process, interleaving arms per seed and item
 so that paired runs sit close together in time, and appends one ledger row
 per finished run (ledger.py). Runs resume: a run whose report is already in
 the ledger is skipped, a finished run not yet in it is imported, and an
 interrupted run's directory is moved aside before rerunning, since search.py
 never overwrites output.
 
+A suite's objective is `first` (the default: discovery ends at the first
+completion and the cost is branch ticks to it) or `time` (discovery runs to
+the budget keeping the fastest completion, then `shortcut_passes` of
+refinement; the ledger row's `centiseconds` is the measure, compared with
+`ledger.py compare --measure centiseconds`). The two never pair.
 Suites:
 - V (`stage_suite.py emit`): held-out generated stages the oracle completed,
   the discriminator for learned mechanisms; virtual stages are training and
   evaluation data only, never evidence.
 - W (`puzzles/bench-W-v1.json`): whole-course real pairings, at phase gates.
+- WT (`puzzles/bench-WT-v1.json`): the same pairings searched for time, the
+  measure against the route references (references.py).
 - P: the frozen puzzle suite through puzzles.py, imported with
   `ledger.py import-puzzles`.
 """
@@ -24,6 +31,7 @@ from __future__ import annotations
 import argparse
 from datetime import datetime
 import fnmatch
+import hashlib
 import json
 import os
 from pathlib import Path
@@ -40,9 +48,13 @@ RUNS = ROOT / 'research/target-test/local/search/bench'
 SEARCH = Path(__file__).resolve().parent / 'search.py'
 
 
+OBJECTIVES = ('first', 'time')
+
+
 def load_suite(path):
     suite = json.loads(Path(path).read_text())
     require(suite.get('schema') == SCHEMA, f'{path} is not a benchmark suite')
+    require(suite.get('objective', 'first') in OBJECTIVES, f"{path}: unknown objective {suite.get('objective')!r}")
     names = [item['name'] for item in suite['items']]
     require(len(set(names)) == len(names), 'suite item names must be unique')
     return suite
@@ -56,19 +68,24 @@ def parse_arm(spec):
 
 
 def checkpoint_of(flags):
-    """SHA-256 of a learned checkpoint an arm loads, so the ledger pins it."""
-    for option in ('--policy', '--critic'):
-        if option in flags:
-            return L.file_sha256(flags[flags.index(option) + 1])
-    return None
+    """SHA-256 of the learned checkpoints an arm loads, so the ledger pins them:
+    one checkpoint's hash, or the hash of their hashes in flag order."""
+    found = [L.file_sha256(flags[flags.index(option) + 1])
+             for option in ('--policy', '--critic', '--meso-policy') if option in flags]
+    if len(found) <= 1:
+        return found[0] if found else None
+    return hashlib.sha256(''.join(found).encode()).hexdigest()
 
 
 def command(suite, item, arm_flags, seed, build_dir, output, workers):
     case = find_origin(item['origin']).case_path
     out = [sys.executable, '-B', str(SEARCH), '--case', str(case), '--build-dir', str(build_dir),
            '--output', str(output), '--seed', str(seed), '--workers', str(workers),
-           '--minutes', str(suite['minutes']), '--max-program-ticks', str(suite['max_program_ticks']),
-           '--first-solution']
+           '--minutes', str(suite['minutes']), '--max-program-ticks', str(suite['max_program_ticks'])]
+    if suite.get('objective', 'first') == 'first':
+        out.append('--first-solution')
+    else:
+        out += ['--shortcut-passes', str(suite.get('shortcut_passes', 0))]
     if item.get('stage'):
         out += ['--virtual-stage', str(ROOT / item['stage'])]
     if item.get('goal') is not None:
@@ -108,10 +125,11 @@ def run(suite_path, build_dir, arms, runs=RUNS, items='*', seeds=None, workers=N
                         continue
                 row = L.row_from_report(json.loads(report.read_text()), suite=suite['name'], arm=arm,
                                         item=item['name'], flags=list(item.get('flags', ())) + list(flags),
-                                        run=output, split=split, checkpoint=checkpoint_of(flags))
+                                        run=output, split=split, checkpoint=checkpoint_of(flags),
+                                        objective=suite.get('objective', 'first'))
                 L.append(row, ledger)
                 print(json.dumps({k: row[k] for k in ('suite', 'arm', 'item', 'seed', 'completed', 'cost',
-                                                      'targets', 'seconds', 'native_stops')}), flush=True)
+                                                      'centiseconds', 'targets', 'seconds', 'native_stops')}), flush=True)
 
 
 def main():

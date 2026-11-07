@@ -320,6 +320,13 @@ class Geometry:
             raise ValueError('virtual vertices must be grouped by collision joint in order')
         if self.joint_bounds is not None and len(self.joint_bounds) != joint_count:
             raise ValueError('virtual joint bounds count disagrees with the joints')
+        if self.joint_bounds is not None:
+            # The package loader refuses a joint whose bounds miss one of its
+            # own vertices (skeleton.c), comparing single-precision values.
+            for (x, y), j in zip(self.vertices, self.vertex_joints):
+                left, bottom, right, top = (_f32(v) for v in self.joint_bounds[j])
+                if not (left <= _f32(x) <= right and bottom <= _f32(y) <= top):
+                    raise ValueError(f'virtual joint {j} bounds exclude a vertex')
         for i, line in enumerate(self.lines):
             if line.kind not in GROUPS or line.lo_flags & ~(MATERIAL_MASK | PLATFORM | LEDGE):
                 raise ValueError(f'unsupported virtual line flags on line {i}')
@@ -983,9 +990,18 @@ def jitter(geometry, rng, params=JitterParams(), frame=None, name=None):
         if gap_after >= params.gap_keep * gap_before and gap_after > 0 and \
                 near_after >= min(near_before, params.target_clearance):
             vertices = trial
+    # A shifted component may leave its joint's bounds; the course's own
+    # margins stay where it does not.
+    if bounds is not None:
+        bounds = [list(b) for b in bounds]
+        for (x, y), j in zip(vertices, scaled.vertex_joints):
+            if j not in scaled.bindings:
+                b = bounds[j]
+                b[0], b[1], b[2], b[3] = min(b[0], x), min(b[1], y), max(b[2], x), max(b[3], y)
+        bounds = [tuple(b) for b in bounds]
     all_segments = [segment(i, vertices) for i, line in enumerate(lines) if line.joint not in scaled.bindings]
     moving_segments = [(tuple(a), tuple(b)) for a, b in
-                       ((l[:2], l[2:4]) for l, line in zip(replace(scaled, vertices=vertices).expected_lines(0),
+                       ((l[:2], l[2:4]) for l, line in zip(replace(scaled, vertices=vertices, joint_bounds=bounds).expected_lines(0),
                                                            (line for _, line in scaled.ordered()))
                         if line.joint in scaled.bindings)]
 
@@ -1030,7 +1046,7 @@ def jitter(geometry, rng, params=JitterParams(), frame=None, name=None):
         if low < high:
             x = _grain(rng.uniform(low, high))
             spawn = (x, _f32(y0 + (y1 - y0) * (x - x0) / (x1 - x0) + lift), pivot[2])
-    return replace(scaled, vertices=vertices, joints=joints, spawn=spawn,
+    return replace(scaled, vertices=vertices, joints=joints, spawn=spawn, joint_bounds=bounds,
                    name=name or f'{geometry.name}-jitter')
 
 
@@ -1099,6 +1115,9 @@ class Params:
     no_ground: float = 0.0
     free_targets: float = 0.0
     hug_targets: float = 0.0
+    # A flipper this close to the spawn bumps the idle fighter off its floor
+    # before it can act (dataset 04: stage pieces 7067 died at tick 86).
+    flipper_spawn_clearance: float = 0.0
     elements: tuple = (0, 0)
     element_free: float = 0.3
     element_names: tuple = ()      # the elements to draw from; empty for all
@@ -1127,6 +1146,14 @@ VOIDS_STATIC = VOIDS.static()
 # run 30 to 250 units across); the floating blocks fill in around them.
 PIECES = replace(VOIDS, width=(260.0, 380.0), blocks=(1, 6), elements=(1, 3))
 PIECES_STATIC = PIECES.static()
+# The same distributions with flippers kept 40 from the spawn. VOIDS and
+# PIECES stay as dataset 04 generated them (10 of its 165 stages put a
+# flipper nearer, one close enough to kill the idle fighter), so their seeds
+# still reproduce its stages.
+VOIDS2 = replace(VOIDS, flipper_spawn_clearance=40.0)
+VOIDS2_STATIC = VOIDS2.static()
+PIECES2 = replace(PIECES, flipper_spawn_clearance=40.0)
+PIECES2_STATIC = PIECES2.static()
 # Easy targets sit within `easy_reach` of the spawn above its floor; ten of
 # them 24 units apart and 8 in x need this much room for the rejection
 # sampler to place them on most seeds.
@@ -1387,6 +1414,8 @@ def generate(rng, params=Params(), name=None):
                or abs(x - tx) < 8 or abs(x + sweep[0] - tx) < 8 for tx, ty, _ in targets):
             continue
         if any(math.hypot(x - fx, y - fy) < 20 for fx, fy, _ in flippers):
+            continue
+        if len(targets) >= 10 and math.hypot(x - spawn[0], y - spawn[1]) < params.flipper_spawn_clearance:
             continue
         if len(targets) < 10:
             targets.append((x, y, 0.0))

@@ -15,6 +15,14 @@ differ, so unsolved seeds count against an arm rather than dropping out. The
 Wilcoxon signed-rank test and the bootstrap median ratio use only the pairs
 both arms completed, where costs are finite. Nothing here draws randomness
 except the bootstrap, which is seeded.
+
+A row also carries the route's time on the in-game timer (`centiseconds`,
+the best completion's) and the run's objective: `first` when discovery ended
+at the first completion, `time` when it ran to its budget for the fastest
+one and refined it. `compare --measure centiseconds` pairs on route time
+instead of branch ticks; rows recorded before the field was kept read it
+from their run's report. Objectives never pair: a first-completion route and
+a route searched for time are not the same measurement.
 """
 from __future__ import annotations
 
@@ -34,7 +42,12 @@ SCHEMA = 'btt.ledger.v1'
 LEDGER = ROOT / 'research/target-test/experiments/ledger.jsonl'
 SPLIT = ROOT / 'research/target-test/native/puzzles/learn-split-v1.json'
 # Fields a paired comparison holds fixed: pairs that differ in any are refused.
-HELD_FIXED = ('max_program_ticks', 'executable_sha256', 'split_sha256')
+# What a row measures: a search's branch ticks to completion by default, or an
+# episode's ticks on a meso task (rl_meso_train.py); costs of different kinds
+# never pair.
+HELD_FIXED = ('max_program_ticks', 'executable_sha256', 'split_sha256', 'task_kind', 'cost_unit', 'objective')
+KIND_DEFAULTS = {'task_kind': 'search', 'cost_unit': 'branch_ticks', 'objective': 'first'}
+MEASURES = ('cost', 'centiseconds')
 REQUIRED = ('suite', 'arm', 'item', 'seed', 'completed', 'cost', 'program_ticks', 'branches', 'seconds')
 
 
@@ -54,7 +67,8 @@ def git_commit():
         return None
 
 
-def row_from_report(report, *, suite, arm, item, flags, run, split=None, checkpoint=None, training_cost=None):
+def row_from_report(report, *, suite, arm, item, flags, run, split=None, checkpoint=None, training_cost=None,
+                    objective='first'):
     """A ledger row from a search.py report.json."""
     first = report.get('first') or {}
     goal = report.get('goal') is not None
@@ -70,6 +84,8 @@ def row_from_report(report, *, suite, arm, item, flags, run, split=None, checkpo
         'first_seconds': first.get('seconds') if completed else None,
         'first_tick': first.get('tick') if completed else None,
         'first_frames': first.get('frames') if completed else None,
+        'centiseconds': report.get('best_centiseconds') if completed else None,
+        'objective': objective,
         'targets': max(levels, default=0),
         'program_ticks': report['program_ticks'], 'branches': report['branches'], 'rounds': report.get('rounds'),
         'seconds': report['seconds'], 'native_stops': report.get('native_stop_count', 0),
@@ -83,7 +99,7 @@ def row_from_report(report, *, suite, arm, item, flags, run, split=None, checkpo
 def append(row, ledger=LEDGER):
     missing = [k for k in REQUIRED if k not in row]
     require(not missing, f'ledger row lacks {missing}')
-    row = dict(row, schema=SCHEMA, recorded=datetime.now(timezone.utc).isoformat(timespec='seconds'),
+    row = dict(KIND_DEFAULTS, **row, schema=SCHEMA, recorded=datetime.now(timezone.utc).isoformat(timespec='seconds'),
                commit=row.get('commit') or git_commit())
     ledger = Path(ledger)
     ledger.parent.mkdir(parents=True, exist_ok=True)
@@ -174,8 +190,23 @@ def bootstrap_median_ratio(a, b, samples=10_000, seed=0):
             'high': medians[int(0.975 * samples) - 1]}
 
 
-def compare(rows, suite, arm_a, arm_b, items=None):
-    """Arm B against arm A on one suite, paired on (item, seed)."""
+def route_centiseconds(row):
+    """A completed row's route time: its field, or its run's report for rows
+    recorded before the field was kept."""
+    if not row['completed']:
+        return None
+    if row.get('centiseconds') is not None:
+        return row['centiseconds']
+    report = Path(row['run']) / 'report.json'
+    if not report.is_file():
+        report = ROOT / row['run'] / 'report.json'
+    return json.loads(report.read_text()).get('best_centiseconds') if report.is_file() else None
+
+
+def compare(rows, suite, arm_a, arm_b, items=None, measure='cost'):
+    """Arm B against arm A on one suite, paired on (item, seed), by branch
+    ticks (`cost`) or route time (`centiseconds`)."""
+    require(measure in MEASURES, f'unknown measure {measure!r}')
     found = latest(r for r in rows if r['suite'] == suite)
     keys = sorted({(item, seed) for (_, arm, item, seed) in found if arm == arm_a})
     pairs = []
@@ -185,14 +216,19 @@ def compare(rows, suite, arm_a, arm_b, items=None):
         a, b = found.get((suite, arm_a, item, seed)), found.get((suite, arm_b, item, seed))
         if a is None or b is None:
             continue
-        differs = [k for k in HELD_FIXED if a.get(k) != b.get(k)]
+        differs = [k for k in HELD_FIXED if a.get(k, KIND_DEFAULTS.get(k)) != b.get(k, KIND_DEFAULTS.get(k))]
         require(not differs, f'{item} seed {seed}: arms differ in {differs}; not comparable')
         pairs.append((item, seed, a, b))
     inf = math.inf
-    cost = lambda r: r['cost'] if r['completed'] else inf
+    value = (lambda r: r['cost']) if measure == 'cost' else route_centiseconds
+    if measure != 'cost':
+        missing = [(item, seed) for item, seed, a, b in pairs if a['completed'] and value(a) is None or
+                   b['completed'] and value(b) is None]
+        require(not missing, f'no route time for {missing[:3]}')
+    cost = lambda r: value(r) if r['completed'] else inf
     wins = sum(cost(b) < cost(a) for *_, a, b in pairs)
     losses = sum(cost(b) > cost(a) for *_, a, b in pairs)
-    both = [(a['cost'], b['cost']) for *_, a, b in pairs if a['completed'] and b['completed']]
+    both = [(value(a), value(b)) for *_, a, b in pairs if a['completed'] and b['completed']]
     w_p, w_plus = wilcoxon([math.log(y) - math.log(x) for x, y in both if x > 0 and y > 0])
     per_item = {}
     for item, seed, a, b in pairs:
@@ -204,13 +240,13 @@ def compare(rows, suite, arm_a, arm_b, items=None):
         entry['b_better'] += cost(b) < cost(a)
         entry['b_worse'] += cost(b) > cost(a)
         if a['completed']:
-            entry['a_costs'].append(a['cost'])
+            entry['a_costs'].append(value(a))
         if b['completed']:
-            entry['b_costs'].append(b['cost'])
+            entry['b_costs'].append(value(b))
     for entry in per_item.values():
         entry['a_median'] = statistics.median(entry.pop('a_costs')) if entry['a_costs'] else None
         entry['b_median'] = statistics.median(entry.pop('b_costs')) if entry['b_costs'] else None
-    return {'suite': suite, 'a': arm_a, 'b': arm_b, 'pairs': len(pairs),
+    return {'suite': suite, 'a': arm_a, 'b': arm_b, 'measure': measure, 'pairs': len(pairs),
             'a_completed': sum(a['completed'] for *_, a, _ in pairs),
             'b_completed': sum(b['completed'] for *_, b in pairs),
             'b_better': wins, 'b_worse': losses, 'sign_p': sign_test(wins, losses),
@@ -247,12 +283,14 @@ def import_puzzles(run_dir, suite, arm, flags, seed, max_program_ticks, executab
 
 
 def print_comparison(result):
-    print(f"suite {result['suite']}: {result['b']} vs {result['a']} over {result['pairs']} pairs")
+    time = result.get('measure') == 'centiseconds'
+    better, worse, what = ('faster', 'slower', 'route time') if time else ('cheaper', 'dearer', 'cost')
+    print(f"suite {result['suite']}: {result['b']} vs {result['a']} over {result['pairs']} pairs, by {what}")
     print(f"  completed {result['a']} {result['a_completed']}, {result['b']} {result['b_completed']}; "
-          f"{result['b']} cheaper {result['b_better']}, dearer {result['b_worse']} (sign p {result['sign_p']:.3g})")
+          f"{result['b']} {better} {result['b_better']}, {worse} {result['b_worse']} (sign p {result['sign_p']:.3g})")
     ratio = result['median_ratio_b_over_a']
     if ratio:
-        print(f"  both completed {result['both_completed']}: median cost ratio {ratio['median']:.3f} "
+        print(f"  both completed {result['both_completed']}: median {what} ratio {ratio['median']:.3f} "
               f"[{ratio['low']:.3f}, {ratio['high']:.3f}], Wilcoxon p {result['wilcoxon_log_ratio_p']:.3g}")
     print(f"  native stops {result['a']} {result['a_native_stops']}, {result['b']} {result['b_native_stops']}")
     width = max([len(i) for i in result['per_item']] + [4])
@@ -270,6 +308,7 @@ def main():
     cmp_.add_argument('--suite', required=True)
     cmp_.add_argument('a')
     cmp_.add_argument('b')
+    cmp_.add_argument('--measure', choices=MEASURES, default='cost', help='branch ticks (cost) or route time')
     cmp_.add_argument('--json', action='store_true')
     lst = sub.add_parser('list', help='per (suite, arm): rows, completions, median cost')
     lst.add_argument('--suite')
@@ -284,7 +323,7 @@ def main():
     args = parser.parse_args()
     rows = load(args.ledger)
     if args.command == 'compare':
-        result = compare(rows, args.suite, args.a, args.b)
+        result = compare(rows, args.suite, args.a, args.b, measure=args.measure)
         print(json.dumps(result, indent=1) if args.json else '', end='\n' if args.json else '')
         if not args.json:
             print_comparison(result)

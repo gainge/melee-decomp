@@ -1,0 +1,47 @@
+{
+ "schema": "btt.bench-suite.v1",
+ "name": "WT",
+ "note": "Suite W's pairings searched for route time: discovery to the budget keeping the fastest completion, two shortcut passes; the measure is the route's timer against the references (references.py), compared with ledger.py compare --measure centiseconds.",
+ "seeds": [
+  11,
+  12
+ ],
+ "max_program_ticks": 20000000,
+ "minutes": 15,
+ "workers": 15,
+ "items": [
+  {
+   "name": "fox-on-fox",
+   "origin": "fox-fox-on-fox-cal-01"
+  },
+  {
+   "name": "mario-on-fox",
+   "origin": "mario-mario-on-fox-nav-cal-01"
+  },
+  {
+   "name": "samus-on-marth",
+   "origin": "samus-samus-on-marth-cal-01"
+  },
+  {
+   "name": "falco-on-falco",
+   "origin": "falco-falco-on-falco-cal-01"
+  },
+  {
+   "name": "ganondorf-on-yoshi",
+   "origin": "ganondorf-ganondorf-on-yoshi-cal-01",
+   "flags": [
+    "--reach-pricing"
+   ]
+  },
+  {
+   "name": "jigglypuff-on-young-link",
+   "origin": "jigglypuff-jigglypuff-on-young-link-cal-01"
+  },
+  {
+   "name": "pichu-on-luigi",
+   "origin": "pichu-pichu-on-luigi-cal-01"
+  }
+ ],
+ "objective": "time",
+ "shortcut_passes": 2
+}

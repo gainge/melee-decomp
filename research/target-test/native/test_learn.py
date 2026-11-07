@@ -7,7 +7,10 @@ tree (Search.dump_tree) rebuilds every sampled cell's pads from its chain of
 segments, and those pads replay to the cell's logged state; a search with a
 learned critic (a fixed random checkpoint) is reproducible for its seed and
 prices cells through the critic, and so is a search with a fixed random
-policy, whose rollouts it replays as proposals and counts as program ticks;
+policy, whose rollouts it replays as proposals and counts as program ticks,
+and so is a search with a fixed random meso skill played toward the macro
+planner's next landings, whose proposals the branch log tags with their
+zone, while a checkpoint of the wrong task kind or action set is refused;
 ActionsV2 continues a held jump and releases
 any other held button for one tick before pressing it again; fixed-seed
 episodes (rl_env.EnvBatch) step identically twice, and an episode's route
@@ -105,8 +108,10 @@ def critic_reproducible(executable, asset_root, origin, geometry, checkpoint, ro
     return reports[0]
 
 
-def random_policy(path, seed=0):
-    """A fixed random navigator in the exported format (rl_policy.export)."""
+def random_policy(path, seed=0, actions=None, task_kind=None):
+    """A fixed random navigator in the exported format (rl_policy.export):
+    ActionsV2 unless `actions` names another schema, and without a task kind
+    (an export from before they were recorded) unless one is given."""
     import rl_env as E
     import rl_policy as P
     import sim as S
@@ -115,13 +120,16 @@ def random_policy(path, seed=0):
     n, width = len(S.OBSERVATION_NAMES), 16
     layer = lambda rows, cols: {'weight': [[rng.gauss(0, 0.2) for _ in range(cols)] for _ in range(rows)],
                                 'bias': [0.0] * rows}
-    sizes = [len(E.PRESSES), len(E.STICKS), len(E.WAITS)]
+    try:
+        sizes = list(E.space(actions or E.ACTION_SCHEMA).sizes)
+    except ValueError:
+        sizes = [len(E.PRESSES), len(E.STICKS), len(E.WAITS)]
     Path(path).write_text(json.dumps({
         'schema': P.SCHEMA, 'observation': P.OBSERVATION_SCHEMA, 'observation_names': list(S.OBSERVATION_NAMES),
-        'actions': E.ACTION_SCHEMA, 'sizes': sizes, 'activation': 'tanh', 'trunk': [layer(width, n)],
+        'actions': actions or E.ACTION_SCHEMA, 'sizes': sizes, 'activation': 'tanh', 'trunk': [layer(width, n)],
         'heads': [layer(k, width) for k in sizes], 'value': layer(1, width), 'split_sha256': split_sha256(),
-        'origin': None, 'executable_sha256': None, 'train': [], 'source_sha256': 'random', 'decisions': 0,
-        'last_eval': None}))
+        'origin': None, 'executable_sha256': None, 'train': [], 'source_sha256': f'random-{task_kind or "target"}',
+        'decisions': 0, 'last_eval': None, **({'task_kind': task_kind} if task_kind else {})}))
 
 
 def policy_reproducible(executable, asset_root, origin, geometry, checkpoint, rounds):
@@ -138,6 +146,64 @@ def policy_reproducible(executable, asset_root, origin, geometry, checkpoint, ro
     assert reports[0]['policy_rollouts'] > 0 and reports[0]['policy_ticks'] > 0, 'the policy proposed nothing'
     assert reports[0]['program_ticks'] >= reports[0]['policy_ticks'], 'rollout ticks are not counted'
     return reports[0]
+
+
+def refused(make):
+    try:
+        make()
+    except ValueError as error:
+        return str(error)
+    raise AssertionError('a mismatched checkpoint was accepted')
+
+
+def meso_reproducible(executable, asset_root, origin, folder, rounds):
+    """A search with a random meso skill twice from one seed; its proposals
+    are counted and tagged, and mismatched checkpoints are refused. The stage
+    is a static one whose plan from the spawn crosses to another landing
+    first (the easy stage's plan only strikes and chains)."""
+    import rl_env as E
+    import rl_policy as P
+    geometry = V.generate(random.Random(12), V.STATIC, name='learn-static-12')
+    meso = folder / 'meso.json'
+    random_policy(meso, 1, E.ACTION_SCHEMA_V3, 'meso')
+    reports, tagged = [], []
+    for run in range(2):
+        log = folder / f'meso-{run}.branches.jsonl.gz'
+        with V.open_session(executable, asset_root, origin, geometry) as session, \
+                Search(session, 2, 9, branches=8, meso_policy=meso, meso_share=0.5, meso_limit=60,
+                       branch_log=str(log)) as search:
+            for _ in range(rounds):
+                search.round()
+            report = search.report()
+            if run == 0:
+                target = folder / 'target.json'
+                random_policy(target, 2, task_kind='target')
+                random_policy(folder / 'v9.json', 3, 'btt.actions.v9', 'meso')
+                messages = [refused(lambda: P.MesoProposer(search, target, search.meso.planner)),
+                            refused(lambda: P.MesoProposer(search, folder / 'v9.json', search.meso.planner)),
+                            refused(lambda: P.Proposer(search, meso))]
+        reports.append({k: report[k] for k in report if k.startswith('meso_') or
+                        k in ('branches', 'program_ticks', 'cells', 'levels', 'branch_rows')})
+        with gzip.open(log, 'rt') as source:
+            rows = [json.loads(line) for line in source]
+        # Cell ids count across the process, so a row is known by its cell's state.
+        tagged.append([(r['tick'], r['position'], r['meso']['zone'], r['stop'], r['pads']) for r in rows if 'meso' in r])
+    assert reports[0] == reports[1], reports
+    assert tagged[0] == tagged[1], 'meso proposals differ between runs'
+    first = reports[0]
+    assert first['meso_rollouts'] > 0 and first['meso_ticks'] > 0, f'the meso skill proposed nothing: {first}'
+    assert first['program_ticks'] >= first['meso_ticks'], 'rollout ticks are not counted'
+    assert first['meso_goals'] >= 1 and tagged[0], 'no logged proposal is tagged meso'
+    assert all(zone is not None and pads <= 60 for _, _, zone, _, pads in tagged[0])
+    # The tagged rows are the rollouts themselves, not macros beside them. A
+    # rollout that dies runs out its last decision's wait (at most 18 ticks),
+    # which its replay, stopping at the terminal tick, does not.
+    logged = sum(pads for *_, pads in tagged[0])
+    deaths = sum(stop == 'terminal' for _, _, _, stop, _ in tagged[0])
+    assert first['meso_stops'] or logged <= first['meso_ticks'] <= logged + 18 * deaths, \
+        f"meso tags do not mark the rollouts ({logged} logged, {first['meso_ticks']} rolled out)"
+    assert first['meso_checkpoint'] == 'random-meso'
+    return {**first, 'tagged_rows': len(tagged[0]), 'refused': messages}
 
 
 def actions_v2(origin):
@@ -211,6 +277,7 @@ def main():
         report['critic'] = critic_reproducible(executable, asset_root, origin, geometry, tmp / 'critic.json', args.rounds)
         random_policy(tmp / 'policy.json')
         report['policy'] = policy_reproducible(executable, asset_root, origin, geometry, tmp / 'policy.json', args.rounds)
+        report['meso'] = meso_reproducible(executable, asset_root, origin, tmp, args.rounds)
         report['actions'] = actions_v2(origin)
         report['episodes'] = episodes(executable, asset_root, origin, geometry, tmp)
     report['passed'] = True

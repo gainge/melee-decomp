@@ -407,9 +407,16 @@ class Archive:
         # can still lift it to, each lift costed as a climb, so the field's
         # missing paths (a ledge above a wall) stop pricing as unreachable.
         self.attributes, self.reach_pricing = None, False
+        # A macro planner (set_planner, macro.py) chooses the next target by
+        # the cheapest planned order of the rest rather than by nearness; the
+        # guide still prices the distance to it, so it is a soft prior.
+        self.planner = None
 
     def set_reach(self, attributes):
         self.attributes, self.reach_pricing = attributes, True
+
+    def set_planner(self, planner):
+        self.planner = planner
 
     def set_critic(self, critic, attributes, jumps_max, share, macro_limit):
         """A learned critic (rl_model.NumpyCritic) as one more selection
@@ -572,7 +579,8 @@ class Archive:
 
     def next_target(self, cell):
         """(slot, distance) of the next required opening target, or with the
-        opening done the nearest unbroken target: the path around the course's
+        opening done the macro planner's next target when one is set, else
+        the nearest unbroken target: the path around the course's
         walls (geometry.py), or the straight line where no path is known.
         Selection asks this of every live cell each round, so the answer is
         memoised on the cell until a learned correction changes."""
@@ -589,6 +597,10 @@ class Archive:
         broken = opening_of(cell.state)[len(self.base):]
         if len(broken) < len(self.order):
             targets = {self.order[len(broken)]: targets[self.order[len(broken)]]}
+        elif self.planner is not None:
+            slot, _ = self.planner.next_target(x, y, mask, cell.tick, grounded=not cell.state['ground_or_air'])
+            if slot is not None and slot in targets and slot not in self.excluded:
+                return slot, self.estimate_state(slot, cell.state)
         best = (None, 0.0)
         for slot in targets:
             if not mask >> slot & 1 and slot not in self.excluded:
@@ -814,6 +826,7 @@ class Approaches:
         require(capacity > 0, 'approach capacity must be positive')
         self.archive, self.capacity = archive, capacity
         self.buckets = {}
+        self.size = 0               # cells across every bucket, kept as they change
         self.offers = self.picks = self.peak = 0
 
     def cells(self):
@@ -852,23 +865,31 @@ class Approaches:
                 return False
             cell.chosen = old.chosen
             self.close_cell(old)
+        if old is None:
+            self.size += 1
         bucket[region] = cell
         if len(bucket) > self.PER_CONTEXT:
             worst = max(bucket, key=lambda key: self.rank(bucket[key]))
             self.close_cell(bucket.pop(worst))
+            self.size -= 1
         # Shrink the most populated context first so a mass of airborne states
-        # cannot crowd out every grounded or differently resourced setup.
-        while sum(map(len, self.buckets.values())) > self.capacity:
-            key = max(self.buckets, key=lambda k: (len(self.buckets[k]),
-                      -k[0].bit_count(), max(self.rank(c) for c in self.buckets[k].values())))
+        # cannot crowd out every grounded or differently resourced setup. Only
+        # the fullest buckets can hold the maximum, so the full key (the
+        # costly part) is ranked among them alone, in the same order, which
+        # picks the same bucket as ranking every one.
+        while self.size > self.capacity:
+            fullest = max(map(len, self.buckets.values()))
+            key = max((k for k, b in self.buckets.items() if len(b) == fullest),
+                      key=lambda k: (-k[0].bit_count(), max(self.rank(c) for c in self.buckets[k].values())))
             crowded = self.buckets[key]
             worst = max(crowded, key=lambda k: self.rank(crowded[k]))
             self.close_cell(crowded.pop(worst))
+            self.size -= 1
             if not crowded:
                 del self.buckets[key]
         accepted = self.buckets.get(context, {}).get(region) is cell
         self.offers += accepted
-        self.peak = max(self.peak, sum(map(len, self.buckets.values())))
+        self.peak = max(self.peak, self.size)
         return accepted
 
     def select(self, count, rng, bound, exclude=()):
@@ -1001,7 +1022,8 @@ class Search:
                  approach_pool=True, approach_cap=256, launch_pool=True, launch_cap=256, graph=None,
                  any_order=False, projectiles=False, families=False, reach_pricing=False, branch_log=None,
                  mined=None, critic=None, critic_share=0.25, policy=None, policy_share=0.25, policy_limit=240,
-                 policy_temperature=1.0):
+                 policy_temperature=1.0, macro_prior=False, meso_policy=None, meso_share=0.25, meso_limit=None,
+                 meso_temperature=1.0, asset_root=None):
         """A search from the origin's start state, or from `prefix` ticks of
         inputs on it. With `goal` (a target slot) the search is a navigation
         puzzle: it records the first state that breaks the goal and then only
@@ -1027,7 +1049,10 @@ class Search:
         from earlier branch logs for the cell's state class. With `policy` (an
         exported rl_train navigator, rl_policy.py) a share of them are the
         policy's closed-loop rollouts toward the cell's next target, each up to
-        `policy_limit` ticks rather than the macro limit, as it was trained."""
+        `policy_limit` ticks rather than the macro limit, as it was trained.
+        With `meso_policy` (an exported rl_meso_train skill) a share of them
+        are its rollouts toward the macro planner's next landing for the cell
+        (`meso_limit` ticks, by default its training horizon)."""
         require(workers >= 1, 'search needs at least one worker')
         require(0 < movement_limit <= R.MAX_TICKS, 'invalid movement program budget')
         require(goal is None or not floors, 'a search has a target goal or floor goals, not both')
@@ -1148,6 +1173,48 @@ class Search:
             from sim import Attributes
             self.archive.set_reach(Attributes.load_or_calibrate(SimpleNamespace(
                 root=self.root, origin=session.origin, session=session, lines=self.root.geometry())))
+        planner = self.macro_planner(asset_root) if macro_prior or meso_policy is not None else None
+        if macro_prior:
+            self.archive.set_planner(planner)
+        # The meso skill (rl_policy.MesoProposer, `--meso-policy`) takes a
+        # share of each pick's ordinary proposals, played toward the landing
+        # the same planner crosses to next; its rollout ticks are their cost.
+        self.meso, self.meso_share = None, meso_share
+        if meso_policy is not None:
+            import rl_policy
+            self.meso = rl_policy.MesoProposer(self, meso_policy, planner, meso_limit, meso_temperature)
+
+    def macro_planner(self, asset_root):
+        """The macro planner (macro.py) over the virtual stage, or the course
+        with its frame, priced by the origin's calibrated attributes."""
+        import macro
+        import sim
+        import virtual_stage as V
+        from definitions import COURSES
+        session = self.session
+        geometry, frame = session.virtual_stage, None
+        if geometry is None:
+            course = next(name for name, c in COURSES.items() if c.stage == session.setup['stage'])
+            geometry, frame = V.from_course(asset_root, course), V.course_frame(asset_root, course)
+        calibration = sim.CALIBRATION / f'{session.origin.id}-{session.executable_sha256[:12]}.json'
+        require(calibration.is_file(), f'the macro planner needs the calibration {calibration.name} (sim.py --origin)')
+        return macro.MacroPlanner(geometry, macro.load_physics(session.origin.id, session.executable_sha256),
+                                  frame=frame)
+
+    def meso_goal(self, cell):
+        """(zone, sim.Goal) of the landing the cell crosses to next on the
+        macro plan, or None (rl_policy.MesoProposer.landing). A pending
+        required opening, or a puzzle's goal, fixes the next target;
+        otherwise the plan chooses it, as `--macro-prior` does."""
+        state = cell.state
+        broken = opening_of(state)[len(self.archive.base):]
+        order = self.archive.order
+        target = order[len(broken)] if len(broken) < len(order) else self.goal
+        if target is not None and state['broken_targets'] >> target & 1:
+            target = None
+        x, y = state['position']
+        return self.meso.landing(cell.id, x, y, state['broken_targets'], cell.tick,
+                                 not state['ground_or_air'], target)
 
     def close(self):
         if self.branch_log:
@@ -1286,7 +1353,7 @@ class Search:
             return None
         return (here - observed) / (self.macro_limit * speed)
 
-    def log_branch(self, cell, slot, here, family, program, outcome, mined=None, policy=False):
+    def log_branch(self, cell, slot, here, family, program, outcome, mined=None, learned=None):
         state = cell.state
         steps = [{'pad': step.pad.hex(), 'min': step.min, 'max': step.max, 'until': step.until, 'param': step.param}
                  for step in program]
@@ -1312,8 +1379,10 @@ class Search:
                'advantage': self.advantage(cell, slot, here, outcome)}
         if mined is not None:
             row['mined'] = {'library': self.mined.id, 'segment': mined}
-        if policy:
+        if learned is not None and learned[0] == 'policy':
             row['policy'] = {'checkpoint': self.proposer.policy.meta['source_sha256']}
+        elif learned is not None:
+            row['meso'] = {'checkpoint': self.meso.policy.meta['source_sha256'], 'zone': learned[1]}
         self.branch_log.write(json.dumps(row) + '\n')
         self.branch_rows += 1
 
@@ -1470,7 +1539,7 @@ class Search:
         cells += self.archive.select(self.workers - len(cells), self.rng, bound,
                                      {c.state['hash'] for c in cells})
         require(cells, 'archive has nothing left to expand')
-        plans, requests = [], []
+        plans, requests, meso_requests = [], [], []
         for cell in cells:
             self.archive.note_chosen(cell)
             limit = min(self.macro_limit, bound - cell.tick)
@@ -1498,10 +1567,18 @@ class Search:
                 self.stats['mined_signature_hits'] += len(picks) if matched else 0
                 self.stats['mined_class_misses'] += not picks
                 ordinary -= len(picks)
+            shared = ordinary
             if self.proposer is not None and ordinary and slot is not None:
                 count = round(ordinary * self.policy_share)
                 if count:
                     requests.append((len(plans), slot, bound - cell.tick, count))
+                    ordinary -= count
+            if self.meso is not None and ordinary and slot is not None and not self.floors:
+                # Both learned shares are of the same ordinary count.
+                count = min(ordinary, round(shared * self.meso_share))
+                landing = self.meso_goal(cell) if count else None
+                if landing is not None:
+                    meso_requests.append((len(plans), landing, bound - cell.tick, count))
                     ordinary -= count
             if self.bandit is not None:
                 chosen = self.bandit.choose(F.state_class(cell.state), self.moves.candidates(cell.state),
@@ -1520,8 +1597,21 @@ class Search:
             for i, _, _, count in requests:
                 found = [pads for pads in (next(rolled) for _ in range(count)) if pads]
                 self.stats['program_ticks'] += sum(map(len, found))
+                # Tags index the plan's programs, and ordinary macros carry
+                # none without families, so a learned tag needs them padded.
+                plans[i][6].extend([None] * (len(plans[i][1]) - len(plans[i][6])))
                 plans[i][1].extend(steps_of(pads) for pads in found)
                 plans[i][6].extend([('policy', None)] * len(found))
+        if meso_requests:
+            asks = [(plans[i][0].pads, self.snapshot(plans[i][0]), plans[i][0].state, goal, limit)
+                    for i, (_, goal), limit, count in meso_requests for _ in range(count)]
+            rolled = iter(self.meso.rollouts(asks, self.rng))
+            for i, (zone, _), _, count in meso_requests:
+                found = [pads for pads in (next(rolled) for _ in range(count)) if pads]
+                self.stats['program_ticks'] += sum(map(len, found))
+                plans[i][6].extend([None] * (len(plans[i][1]) - len(plans[i][6])))
+                plans[i][1].extend(steps_of(pads) for pads in found)
+                plans[i][6].extend([('meso', zone)] * len(found))
         results = list(self.pool.map(self.evaluate_plan, plans))
         improved, ahead, expansions = False, [], []
         for plan, (programs, outcomes) in zip(plans, results):
@@ -1532,9 +1622,9 @@ class Search:
             for index, (program, outcome) in enumerate(zip(programs, outcomes)):
                 self.stats['branches'] += 1
                 tag = tags[index] if index < len(tags) else None
-                learned = tag is not None and tag[0] == 'policy'
+                learned = tag if tag is not None and tag[0] in ('policy', 'meso') else None
                 mined = tag[1] if tag is not None and tag[0] == 'mined' else None
-                family = None if mined is not None or learned else tag
+                family = None if mined is not None or learned is not None else tag
                 if here is not None and family is not None and self.bandit is not None and not isinstance(outcome, R.RouteExecutionError):
                     self.credit(cell, slot, here, family, outcome)
                 if self.branch_log and not isinstance(outcome, R.RouteExecutionError):
@@ -1543,8 +1633,8 @@ class Search:
                     state, macro = outcome, ()
                 else:
                     state, macro = outcome
-                    # A policy proposal's ticks were counted as its rollout ran.
-                    self.stats['program_ticks'] += 0 if learned else len(macro)
+                    # A learned proposal's ticks were counted as its rollout ran.
+                    self.stats['program_ticks'] += 0 if learned is not None else len(macro)
                     self.motion_entries.update(outcome.motions)
                     self.program_stops[outcome.stop] += 1
                     for step, ticks in zip(program, outcome.durations):
@@ -1666,6 +1756,8 @@ class Search:
                 **({'critic_calls': self.archive.critic_calls, 'critic_rows': self.archive.critic_rows}
                    if self.archive.critic is not None else {}),
                 **(self.proposer.stats if self.proposer is not None else {}),
+                **({**self.meso.stats, 'meso_checkpoint': self.meso.policy.meta['source_sha256']}
+                   if self.meso is not None else {}),
                 'branch_rows': self.branch_rows}
 
     def dump(self, path):
@@ -1792,6 +1884,13 @@ def add_ablation_arguments(parser):
     parser.add_argument('--policy-share', type=float, default=0.25, help="the policy's share of each pick's ordinary proposals")
     parser.add_argument('--policy-limit', type=int, default=240, help='tick budget of one policy rollout')
     parser.add_argument('--policy-temperature', type=float, default=1.0, help='sampling temperature (0: greedy)')
+    parser.add_argument('--macro-prior', dest='macro_prior', action='store_true',
+                        help="choose each cell's next target by the macro planner's cheapest order (macro.py) rather than nearness")
+    parser.add_argument('--meso-policy', type=Path,
+                        help="meso skill (rl_meso_train.py's policy.json): a share of ordinary proposals played toward the macro planner's next landing")
+    parser.add_argument('--meso-share', type=float, default=0.25, help="the meso skill's share of each pick's ordinary proposals")
+    parser.add_argument('--meso-limit', type=int, help='tick budget of one meso rollout (default: its training horizon, rl_meso.HORIZON)')
+    parser.add_argument('--meso-temperature', type=float, default=1.0, help='meso sampling temperature (0: greedy)')
 
 
 def ablation_options(args):
@@ -1806,7 +1905,10 @@ def ablation_options(args):
                 critic=getattr(args, 'critic', None), critic_share=getattr(args, 'critic_share', 0.25),
                 policy=getattr(args, 'policy', None), policy_share=getattr(args, 'policy_share', 0.25),
                 policy_limit=getattr(args, 'policy_limit', 240),
-                policy_temperature=getattr(args, 'policy_temperature', 1.0))
+                policy_temperature=getattr(args, 'policy_temperature', 1.0),
+                macro_prior=getattr(args, 'macro_prior', False), meso_policy=getattr(args, 'meso_policy', None),
+                meso_share=getattr(args, 'meso_share', 0.25), meso_limit=getattr(args, 'meso_limit', None),
+                meso_temperature=getattr(args, 'meso_temperature', 1.0), asset_root=getattr(args, 'asset_root', None))
 
 
 def branch_log_path(args, output):

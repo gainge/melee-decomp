@@ -14,9 +14,16 @@ episode starts at the cell, as a training episode starts at its start.
 Inference is a numpy forward pass of exported weights on the CPU, and each
 rollout samples its actions from its own random stream drawn from the
 search's, so a search with a policy is deterministic for its seed and never
-needs torch. A checkpoint carries the observation and action schemas and the
-declared split, and is refused if any differs. What a policy finds is a
-proposal, never evidence: routes stay predictions until a capture matches.
+needs torch. A checkpoint carries the observation and action schemas, the
+declared split and its task kind, and is refused if any differs; a policy
+plays in the action space it was trained in (rl_env.ActionsV2 or ActionsV3,
+by its schema). What a policy finds is a proposal, never evidence: routes
+stay predictions until a capture matches.
+
+`Proposer` plays a target navigator (rl_train.py, task kind 'target') toward
+each cell's next target; `MesoProposer` plays the meso skill (rl_meso_train.py,
+task kind 'meso') toward a landing zone the search picks for the cell
+(macro.MacroPlanner.next_landing), stopping on standing on it.
 
     rl_policy.py export --policy RUN/policy.pt --output RUN/policy.json
 """
@@ -26,6 +33,7 @@ import argparse
 from collections import OrderedDict
 import hashlib
 import json
+import os
 from pathlib import Path
 import random
 
@@ -55,22 +63,40 @@ def export(policy, output):
            'executable_sha256': value['executable_sha256'], 'train': value['train'],
            'source_sha256': hashlib.sha256(Path(policy).read_bytes()).hexdigest(),
            'decisions': value['history'][-1]['decisions'] if value['history'] else 0,
-           'last_eval': evals[-1] if evals else None}
+           'last_eval': evals[-1] if evals else None, 'task_kind': value.get('task_kind', 'target')}
     Path(output).write_text(json.dumps(out) + '\n')
     return out
+
+
+def _numpy():
+    """numpy, with its BLAS held to one thread when this is its first import:
+    the search's own worker threads already fill the cores, and a forward
+    pass this small gains nothing from more."""
+    import sys
+    if 'numpy' not in sys.modules:
+        for name in ('OPENBLAS_NUM_THREADS', 'OMP_NUM_THREADS', 'MKL_NUM_THREADS'):
+            os.environ.setdefault(name, '1')
+    import numpy
+    return numpy
 
 
 class NumpyPolicy:
     """CPU inference: factorized (press, stick, wait) action logits."""
 
-    def __init__(self, path, split_sha256=None):
-        import numpy as np
+    def __init__(self, path, split_sha256=None, task_kind=None):
+        np = _numpy()
         value = json.loads(Path(path).read_text())
         require(value.get('schema') == SCHEMA, f'{path} is not an exported policy (rl_policy.py export)')
+        # Exports from before task kinds were recorded are target navigators.
+        require(task_kind is None or value.get('task_kind', 'target') == task_kind,
+                f"{path} is a {value.get('task_kind', 'target')} policy, not a {task_kind} one")
         require(value['observation'] == OBSERVATION_SCHEMA and value['observation_names'] == list(S.OBSERVATION_NAMES),
                 f'{path} was trained on another observation')
-        require(value['actions'] == E.ACTION_SCHEMA and
-                value['sizes'] == [len(E.PRESSES), len(E.STICKS), len(E.WAITS)], f'{path} uses another action set')
+        try:
+            self.space = E.space(value['actions'])
+        except ValueError:
+            self.space = None
+        require(self.space is not None and value['sizes'] == list(self.space.sizes), f'{path} uses another action set')
         require(split_sha256 is None or value['split_sha256'] == split_sha256, f'{path} was trained under another split')
         self.np, self.meta = np, value
         load = lambda l: (np.asarray(l['weight'], dtype=np.float64), np.asarray(l['bias'], dtype=np.float64))
@@ -133,20 +159,24 @@ class SearchWorld(S.World):
 
 
 class Proposer:
-    """The policy's proposals for a round: closed-loop rollouts from cells."""
+    """The policy's proposals for a round: closed-loop rollouts from cells.
+    `task_kind` is the checkpoint kind it plays and `name` prefixes its stats
+    (the search's report and branch-log tag)."""
+
+    task_kind, name = 'target', 'policy'
 
     def __init__(self, search, path, limit=240, temperature=1.0):
         from ledger import split_sha256
-        self.policy = NumpyPolicy(path, split_sha256())
+        self.policy = NumpyPolicy(path, split_sha256(), self.task_kind)
         self.world = SearchWorld(search, E.load_attributes(search.session.origin.id, search.session.executable_sha256))
-        self.actions = E.ActionsV2(search.session.origin)
+        self.actions = self.policy.space.actions(search.session.origin)
         self.limit, self.temperature = limit, temperature
-        self.stats = {'policy_rollouts': 0, 'policy_decisions': 0, 'policy_ticks': 0, 'policy_reached': 0,
-                      'policy_stops': 0}
+        self.stats = {f'{self.name}_{k}': 0 for k in ('rollouts', 'decisions', 'ticks', 'reached', 'stops')}
 
     def rollouts(self, requests, rng):
-        """Pads per request (cell pads, the cell's snapshot, its state, slot,
-        tick limit), in order; each rollout forks the snapshot.
+        """Pads per request (cell pads, the cell's snapshot, its state, goal,
+        tick limit), in order; each rollout forks the snapshot. A goal is a
+        target slot or a sim.Goal.
         Each rollout draws its own stream from `rng` up front, so results do
         not depend on how requests are chunked or interleaved."""
         self.world.refresh()
@@ -160,8 +190,9 @@ class Proposer:
     def _run(self, chunk, streams):
         sims, limits, pads = [], [], []
         try:
-            for cell_pads, snapshot, state, slot, limit in chunk:
-                sims.append(S.Sim(self.world, S.Start(tuple(cell_pads), snapshot, state), S.Goal.target(slot)))
+            for cell_pads, snapshot, state, goal, limit in chunk:
+                goal = goal if isinstance(goal, S.Goal) else S.Goal.target(goal)
+                sims.append(S.Sim(self.world, S.Start(tuple(cell_pads), snapshot, state), goal))
                 limits.append(min(limit, self.limit))
                 pads.append([])
             active = [i for i, sim in enumerate(sims) if not sim.done and limits[i] > 0]
@@ -178,27 +209,67 @@ class Proposer:
                 still = []
                 for i, step in sent:
                     sim = sims[i]
-                    self.stats['policy_decisions'] += 1
+                    self.stats[f'{self.name}_decisions'] += 1
                     pads[i] += step
                     try:
                         state = sim.snap.receive_step()
                     except R.RouteExecutionError:
                         # The replay reproduces the stop, and the search
                         # records it as it records any proposal's.
-                        self.stats['policy_stops'] += 1
+                        self.stats[f'{self.name}_stops'] += 1
                         continue
                     sim._advance(state, step)
                     if sim.reached:
-                        self.stats['policy_reached'] += 1
+                        self.stats[f'{self.name}_reached'] += 1
                     elif not sim.done and len(pads[i]) < limits[i]:
                         still.append(i)
                 active = still
         finally:
             for sim in sims:
                 sim.close()
-        self.stats['policy_rollouts'] += len(chunk)
-        self.stats['policy_ticks'] += sum(map(len, pads))
+        self.stats[f'{self.name}_rollouts'] += len(chunk)
+        self.stats[f'{self.name}_ticks'] += sum(map(len, pads))
         return [tuple(p) for p in pads]
+
+
+class MesoProposer(Proposer):
+    """The meso skill's proposals: rollouts toward a landing zone of the
+    search's macro planner, each ending on standing on it (sim.reached), at
+    its tick limit or in a terminal state. The skill was trained from
+    standing starts over `rl_meso.HORIZON` ticks, the default limit."""
+
+    task_kind, name = 'meso', 'meso'
+
+    def __init__(self, search, path, planner, limit=None, temperature=1.0):
+        if limit is None:
+            from rl_meso import HORIZON as limit
+        super().__init__(search, path, limit, temperature)
+        self.planner, self._goals, self._cells = planner, {}, {}
+        self.stats.update(meso_goals=0, meso_strike_next=0, meso_moving=0)
+
+    def landing(self, key, x, y, mask, tick, grounded, target=None):
+        """(zone, sim.Goal) of the landing a picked cell crosses to first on
+        the plan to its next break (`target`, else the plan's own), or None.
+        None when the plan reaches that break without landing first: what is
+        left is the strike itself, which the strike macros, the approach
+        pool and the target navigator serve, and a landing past the break
+        would skip it. None too when the next landing moves, as the goal's
+        segments are where it starts the run. Memoised per cell (`key`)."""
+        if key not in self._cells:
+            zone, _ = self.planner.next_landing(x, y, mask, tick, grounded, target)
+            self._cells[key] = zone
+        zone = self._cells[key]
+        if zone is None:
+            self.stats['meso_strike_next'] += 1
+            return None
+        if self.planner.zones[zone]['kind'] == 'moving':
+            self.stats['meso_moving'] += 1
+            return None
+        self.stats['meso_goals'] += 1
+        goal = self._goals.get(zone)
+        if goal is None:
+            goal = self._goals[zone] = S.Goal.landing(self.planner.zones[zone]['segments'])
+        return zone, goal
 
 
 def main():
