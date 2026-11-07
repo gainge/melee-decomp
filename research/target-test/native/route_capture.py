@@ -6,6 +6,10 @@ compared capture, with no human step.
           and queue its capture (dtm-gameplay-v5, which the queue runs unattended)
   finish  wait for the capture, import it as a case and compare the native run
 
+On a Linux host (a runtime under local/dolphin) the capture runs synchronously
+on that runtime (scripts/capture_gameplay.py) from a generated boot, with no
+queue, stored run or clock profile; `finish` then imports and compares.
+
 The native prediction chooses the requested endpoint: a completion requests its
 completion time, a failure the failure outcome, and a route still live at its
 last tick a bounded reference through that tick. The capture runner stops at
@@ -21,12 +25,15 @@ import sys
 
 import route as R
 from definitions import COURSES, FIGHTERS, course_on, setup_for
-from dtm_intake import ROOT, canonical, prepare, require
+from dtm_intake import ROOT, canonical, prepare, prepare_generated, require
 from dtm_reference import IncompleteReference, import_reference
 import dtm_native
 
 sys.path.insert(0, str(ROOT / 'research/target-test/scripts'))
 import recording  # noqa: E402
+import boot_movie  # noqa: E402
+import capture_gameplay  # noqa: E402
+import dolphin_linux  # noqa: E402
 
 LOCAL = ROOT / 'research/target-test/local'
 ROUTES = LOCAL / 'routes'
@@ -35,6 +42,23 @@ PROBE = 'dtm-gameplay-v5'
 # Forces the stage for mismatch pairings; normal pairings keep v5's boot timing.
 MISMATCH_PROBE = 'dtm-gameplay-v6'
 ASSETS = LOCAL / 'extracted/files'
+
+
+# Each pairing's canonical clock until a route needs another (native-plan.md#scope).
+CANONICAL_CLOCK = 0x386D4380
+
+
+def linux_host():
+    return any(dolphin_linux.RUNTIMES.glob('*.json'))
+
+
+def character_of(setup):
+    """The registered fighter a setup belongs to, on its own course or forced onto another."""
+    for name in FIGHTERS:
+        own = setup_for(name)
+        if all(own[key] == setup[key] for key in ('selection', 'fighter', 'costume', 'port')):
+            return name
+    raise ValueError(f'unregistered setup {setup}')
 
 
 def trial(name):
@@ -55,12 +79,23 @@ def course_of(setup):
     raise ValueError(f'unregistered setup {setup}')
 
 
-def capture(name, movie_bytes, endpoint, course, requester, record):
+def capture(name, movie_bytes, endpoint, course, requester, record, character=None):
     """Store a movie as a run, prepare its request and queue the capture. A
-    mismatch pairing's request (v3) names its forced stage and needs the v6 runner."""
+    mismatch pairing's request (v3) names its forced stage and needs the v6 runner.
+    On a Linux host the request is v4 and the capture runs here and now."""
     folder = ROUTES / name
     movie = folder / f'{name}.dtm'
     movie.write_bytes(movie_bytes)
+    if linux_host():
+        request_dir = LOCAL / 'phase3' / name
+        request = prepare_generated(movie, character, name, request_dir, course=course, **endpoint)
+        result = capture_gameplay.capture(request_dir / 'capture-request.json', trial(name))
+        record.update(name=name, platform='linux', endpoint=request['endpoint'], request_id=request['id'],
+                      trial=trial(name), probe=capture_gameplay.RUNNER_VERSION, setup=request['expected_setup'],
+                      movie=canonical(movie), request=canonical(request_dir / 'capture-request.json'),
+                      result=canonical(result))
+        (folder / 'capture.json').write_text(json.dumps(record, indent=2) + '\n')
+        return record
     stored = recording.store(movie, name)
     request_dir = LOCAL / 'phase3' / name
     request = prepare(stored['provenance'], request_dir, course=course, **endpoint)
@@ -94,7 +129,8 @@ def submit(case, route_path, name, build_dir, requester, tail_ticks=300):
     (folder / 'route.json').write_text(json.dumps(route.to_json()) + '\n')
     return capture(name, origin.movie_for(route, tail_ticks), endpoint, course_of(origin.setup), requester,
                    {'schema': 'btt.route-capture.v1', 'origin': origin.id, 'origin_case': canonical(case),
-                    'route_sha256': route.sha256(), 'prediction': R.summary(prediction)})
+                    'route_sha256': route.sha256(), 'prediction': R.summary(prediction)},
+                   character_of(origin.setup))
 
 
 def calibrate(character, course, name, requester, ticks=240):
@@ -108,6 +144,16 @@ def calibrate(character, course, name, requester, ticks=240):
     mismatch = setup_for(character, course) != setup_for(character)
     folder = ROUTES / name
     require(not folder.exists(), f'route {name} already exists; choose a fresh name')
+    if linux_host():
+        # The generated boot needs no origin: neutral input after it covers
+        # the course load and `ticks` ticks.
+        game_md5 = boot_movie.md5_of(dolphin_linux.iso())
+        movie = boot_movie.movie(boot_movie.boot(held_a=character == 'sheik', tail=3000 + 2 * ticks),
+                                 game_md5, CANONICAL_CLOCK)
+        folder.mkdir(parents=True)
+        return capture(name, movie, {'bounded_ticks': ticks}, course if mismatch else None, requester,
+                       {'schema': 'btt.route-capture.v1', 'calibration': True, 'origin': None,
+                        'clock': CANONICAL_CLOCK, 'prediction': None}, character)
     own = R.origin_for(setup_for(character))
     # Through the poll group after the last menu release, which storage and
     # preparation require to match the boot.
@@ -123,11 +169,18 @@ def finish(name, build_dir, timeout=None):
     folder = ROUTES / name
     record = json.loads((folder / 'capture.json').read_text())
     require(not (folder / 'validation.json').exists(), f'route {name} is already validated')
-    wait = queue('wait', record['trial'], *(['--timeout', str(timeout)] if timeout else []))
-    job = json.loads(wait.stdout) if wait.stdout.strip() else {}
-    result = {'schema': 'btt.route-validation.v1', 'name': name, 'prediction': record['prediction'],
-              'queue_exit': wait.returncode, 'job': job}
-    if wait.returncode == 0:
+    if record.get('platform') == 'linux':
+        observed = json.loads((ROOT / record['result']).read_text())
+        result = {'schema': 'btt.route-validation.v1', 'name': name, 'prediction': record['prediction'],
+                  'capture_status': observed['status'], 'capture_error': observed.get('error')}
+        returncode = 0 if observed['status'] == 'observed' else 1
+    else:
+        wait = queue('wait', record['trial'], *(['--timeout', str(timeout)] if timeout else []))
+        job = json.loads(wait.stdout) if wait.stdout.strip() else {}
+        result = {'schema': 'btt.route-validation.v1', 'name': name, 'prediction': record['prediction'],
+                  'queue_exit': wait.returncode, 'job': job}
+        returncode = wait.returncode
+    if returncode == 0:
         capture = LOCAL / 'captures' / record['trial'] / 'result.json'
         case_dir = LOCAL / 'phase5' / f'{name}-case'
         try:
@@ -149,7 +202,7 @@ def finish(name, build_dir, timeout=None):
                           comparison=str(output / 'comparison.json'))
     else:
         result['status'] = {1: 'capture_failed', 2: 'capture_held', 3: 'timeout', 4: 'cancelled'}.get(
-            wait.returncode, 'queue_error')
+            returncode, 'queue_error')
     if result['status'] not in ('timeout', 'capture_held'):
         (folder / 'validation.json').write_text(json.dumps(result, indent=2) + '\n')
     return result
@@ -163,13 +216,13 @@ def main():
     new.add_argument('--route', type=Path, required=True)
     new.add_argument('--name', required=True, help='fresh run name: lowercase, digits, hyphens')
     new.add_argument('--build-dir', type=Path, required=True)
-    new.add_argument('--requester', required=True, help='agent name recorded on the queue job')
+    new.add_argument('--requester', default='agent', help='agent name recorded on the queue job')
     new.add_argument('--tail-ticks', type=int, default=300)
     calibration = commands.add_parser('calibrate')
     calibration.add_argument('--character', required=True)
     calibration.add_argument('--course', required=True, help="a registered course, e.g. 'pichu-targets'")
     calibration.add_argument('--name', required=True)
-    calibration.add_argument('--requester', required=True)
+    calibration.add_argument('--requester', default='agent')
     calibration.add_argument('--ticks', type=int, default=240)
     done = commands.add_parser('finish')
     done.add_argument('--name', required=True)

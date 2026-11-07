@@ -402,8 +402,10 @@ FLOORS = Path(__file__).resolve().parent / 'coverage/ratchet-floors.json'
 def origin_cases(setup=None):
     """Qualified full-run cases (the ratchet floors), optionally for one setup."""
     cases = json.loads(FLOORS.read_text())['cases']
+    # Floors whose cases this host does not hold (another host's evidence) cannot start a route.
     return [ROOT / row['case_file'] for row in cases
-            if row['endpoint']['kind'] == 'terminal' and (setup is None or row['setup'] == setup)]
+            if row['endpoint']['kind'] == 'terminal' and (setup is None or row['setup'] == setup)
+            and (ROOT / row['case_file']).is_file()]
 
 
 ROUTES = ROOT / 'research/target-test/local/routes'
