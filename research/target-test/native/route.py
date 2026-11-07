@@ -38,6 +38,7 @@ PORTS = 4
 GROUP = PORTS                     # records per poll group
 TICK_RECORDS = 2 * GROUP          # two poll groups per scene tick
 MAX_TICKS = 10000                 # native ceiling (skeleton.c)
+ORIGIN_TICKS = 240                # an origin's checked start: a calibration's whole run
 CONNECTED = 0x4000
 # DTM flag bits a route may press. Start pauses and the d-pad only taunts, both
 # outside the runner's input domain.
@@ -45,23 +46,39 @@ BUTTONS = {'A': 0x2, 'B': 0x4, 'X': 0x8, 'Y': 0x10, 'Z': 0x20, 'L': 0x400, 'R': 
 ALLOWED = CONNECTED | sum(BUTTONS.values())
 
 
-def consumed_offsets(first, ticks):
+def recorded_gain(k):
+    """The k-th poll-clock gain on the hand-recorded boot (Windows runtime)."""
+    return 7780 + 4000 * k - 4 * (k & 1)
+
+
+def generated_gain(k):
+    """The k-th poll-clock gain on the generated boot (Linux runtime), measured
+    in all 26 fighters' tours: gains 0-13 sit at 7772 + 4000k, plus 12 for odd k
+    and 20 for k = 1, about every 500.5 VI frames."""
+    return 7772 + 4000 * k + (20 if k == 1 else 12 if k & 1 else 0)
+
+
+GAINS = {'clock_cold_boot': recorded_gain, 'generated_cold_boot': generated_gain}
+
+
+def consumed_offsets(first, ticks, gain_at=recorded_gain):
     """Movie record index of the poll group each scene tick consumes.
 
     Ticks consume every second poll group, except that the emulated poll clock
     gains a group about every 500 ticks, and that tick consumes the very next
-    group. Every qualified capture places those gains at the same absolute
-    records (7780, 11776, 15780, 19776), whatever the course or load length:
-    7780 + 4000k, less 4 for odd k. Positions past 19776 are extrapolated, and a
-    capture's input-alignment check rejects a wrong one.
+    group. The gains sit at the same absolute records for every course and load
+    length of a boot path (`gain_at`). Shortly after a gain the consumed group
+    can also jitter by one (strides 4 and 12 instead of 8 and 8), depending on
+    the frame's work, so a capture's observed consumption, not this schedule,
+    is what a case replays.
     """
     require(first % GROUP == 0, 'first gameplay record must start a poll group')
     offsets, current, k = [], first, 0
-    while 7780 + 4000 * k - 4 * (k & 1) <= first:
+    while gain_at(k) <= first:
         k += 1
     for _ in range(ticks):
         offsets.append(current)
-        gain = 7780 + 4000 * k - 4 * (k & 1)
+        gain = gain_at(k)
         if current + GROUP == gain:
             current, k = gain, k + 1
         else:
@@ -145,9 +162,12 @@ class Origin:
         require(all(len(s) == 1 for s in sources), 'origin case merged controller productions')
         indices = [s[0]['movie_indices'] for s in sources]
         self.first = indices[0][0]
+        self.gain_at = GAINS[case['origin']['kind']]
         require(all(ix == list(range(ix[0], ix[0] + PORTS)) for ix in indices), 'unexpected poll layout')
-        require([ix[0] for ix in indices] == consumed_offsets(self.first, len(indices)),
-                'origin case does not follow the poll schedule')
+        observed, scheduled = [ix[0] for ix in indices], consumed_offsets(self.first, len(indices), self.gain_at)
+        # An origin starts routes, so only its start must follow the schedule;
+        # later jitter is the case's own observation.
+        require(observed[:ORIGIN_TICKS] == scheduled[:ORIGIN_TICKS], 'origin case does not follow the poll schedule')
         # Ports 2-4 are not players; hold their first gameplay records for the
         # whole route so the generated movie and the transport agree by construction.
         self.others = tuple(self._record(self.first + port) for port in range(1, PORTS))
@@ -220,7 +240,7 @@ class Origin:
         self._check(route)
         require(type(tail_ticks) is int and 0 <= tail_ticks <= MAX_TICKS, 'invalid tail')
         pads = route.pads + (self.neutral(),) * tail_ticks
-        offsets = consumed_offsets(self.first, len(pads))
+        offsets = consumed_offsets(self.first, len(pads), self.gain_at)
         body = bytearray(self.movie[HEADER:HEADER + 8 * self.first])
         for index, pad in enumerate(pads):
             end = offsets[index + 1] if index + 1 < len(offsets) else offsets[index] + TICK_RECORDS

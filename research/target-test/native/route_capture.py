@@ -165,6 +165,26 @@ def calibrate(character, course, name, requester, ticks=240):
                     'origin_case': canonical(own.case_path), 'prediction': None})
 
 
+def input_alignment(record, case_file):
+    """Whether the capture consumed the route's own pads. Poll-clock jitter can
+    move a tick onto its neighbour's group; the case still records what Dolphin
+    did, but then it is not the route the prediction ran."""
+    route_path = ROUTES / record['name'] / 'route.json'
+    if not route_path.is_file():
+        return {'status': 'no_route'}
+    origin = R.Origin(ROOT / record['origin_case'])
+    route = R.load_route(route_path, origin)
+    case = json.loads(case_file.read_text())
+    movie = (ROOT / record['movie']).read_bytes() if 'movie' in record else None
+    consumed = [row['sources'][0]['movie_indices'][0] for row in case['input']['consumption']]
+    if movie is None:
+        return {'status': 'no_movie'}
+    for tick, (index, pad) in enumerate(zip(consumed, route.pads), 1):
+        if movie[R.HEADER + 8 * index:R.HEADER + 8 * index + 8] != pad.record:
+            return {'status': 'shifted', 'first_tick': tick, 'ticks': len(route.pads)}
+    return {'status': 'aligned', 'ticks': min(len(consumed), len(route.pads))}
+
+
 def finish(name, build_dir, timeout=None):
     folder = ROUTES / name
     record = json.loads((folder / 'capture.json').read_text())
@@ -196,6 +216,7 @@ def finish(name, build_dir, timeout=None):
             report = dtm_native.execute_file(case_dir / 'case.json', Path(build_dir) / 'scene-start-probe',
                                              ASSETS, output)
             compared = report['result']
+            result['input_alignment'] = input_alignment(record, case_dir / 'case.json')
             if compared['status'] in ('matched_interval', 'matched_terminal'):
                 # A matched run needs only its comparison; the stream is for diagnosis.
                 (output / 'native.jsonl').unlink()

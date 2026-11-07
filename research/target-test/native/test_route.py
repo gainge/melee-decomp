@@ -54,7 +54,7 @@ def check_movie(origin):
         {k: v for k, v in origin.setup.items() if k != 'stage'}, (character, origin.id)
     assert info['input_polls'] == (len(movie) - R.HEADER) // 8
     assert movie[R.HEADER:R.HEADER + 8 * origin.first] == origin.movie[R.HEADER:R.HEADER + 8 * origin.first]
-    offsets = R.consumed_offsets(origin.first, len(route.pads) + tail)
+    offsets = R.consumed_offsets(origin.first, len(route.pads) + tail, origin.gain_at)
     for index, offset in enumerate(offsets):
         pad = route.pads[index] if index < len(route.pads) else origin.neutral()
         assert movie[R.HEADER + 8 * offset:R.HEADER + 8 * offset + 8] == pad.record
