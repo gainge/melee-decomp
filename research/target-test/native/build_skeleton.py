@@ -1602,7 +1602,10 @@ def main():
              '-Ilibs/dolphin/include', '-Ilibs/doldecomp/include',
              '-O1' if args.sanitize else '-O2', '-g',
              '-fno-fast-math', '-ffp-contract=off', '-fno-strict-aliasing',
-             '-ffunction-sections', '-fdata-sections', '-Werror=implicit-function-declaration']
+             '-ffunction-sections', '-fdata-sections', '-Werror=implicit-function-declaration',
+             # GCC 14 made these errors; the decomp's callback tables mix
+             # bool and int parameters, which GCC 11 only warned about.
+             '-Wno-error=incompatible-pointer-types']
     if args.sanitize:
         flags += ['-fsanitize=address,undefined', '-fno-sanitize-recover=all',
                   '-fno-omit-frame-pointer', '-fno-pie', '-no-pie']

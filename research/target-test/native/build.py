@@ -28,7 +28,10 @@ def compile_flags(out, sanitize=False):
              *math_runtime.flags(out),
              '-Isrc', '-Ilibs/dolphin/include', '-Ilibs/doldecomp/include', '-O1' if sanitize else '-O2',
              '-g', '-fno-fast-math', '-ffp-contract=off', '-fno-strict-aliasing',
-             '-ffunction-sections', '-fdata-sections', '-Werror=implicit-function-declaration']
+             '-ffunction-sections', '-fdata-sections', '-Werror=implicit-function-declaration',
+             # GCC 14 made these errors; the decomp's callback tables mix
+             # bool and int parameters, which GCC 11 only warned about.
+             '-Wno-error=incompatible-pointer-types']
     if sanitize:
         flags += ['-fsanitize=address,undefined', '-fno-sanitize-recover=all',
                   '-fno-omit-frame-pointer', '-fno-pie', '-no-pie']
