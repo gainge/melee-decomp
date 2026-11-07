@@ -1,9 +1,8 @@
 # Dolphin launcher and runtime
 
 This is the Windows capture backend: it needs the Windows checkout, the pinned
-Windows Dolphin and a WSL Linux checkout on the same machine. A Linux host without
-them has no capture backend until a Linux one is qualified
-([devbox](devbox.md#linux-capture-backend)); there, capture requests wait.
+Windows Dolphin and a WSL Linux checkout on the same machine. A Linux host captures
+with its own headless runtime instead ([devbox](devbox.md#capture-runtime)).
 
 All authorized Dolphin captures go through `scripts/dolphin-launch.ps1`, which
 dispatches to registered, versioned capture runners on a pinned Dolphin

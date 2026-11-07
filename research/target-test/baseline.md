@@ -12,7 +12,7 @@ This establishes executable reproduction, not host gameplay portability.
 
 - Development host: Linux x86-64 with GCC; Python tooling in the repository
   `.venv`. All recorded evidence so far was built on WSL2 Ubuntu 22.04 with GCC
-  11.4 ([host requirements](devbox.md#toolchain-identity)). The pinned Dolphin runs
+  11.4 ([host requirements](devbox.md#toolchain)). The pinned Dolphin runs
   on the Windows side ([launcher](dolphin-launcher.md)).
 - The user's ISO is extracted with DolphinTool into ignored
   `research/target-test/local/extracted`; the matching DOL is copied to ignored

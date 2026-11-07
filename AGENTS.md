@@ -110,10 +110,13 @@ policy, run a second watcher or remove `watcher.lock`.
 
 Requested by the user on 2026-10-07.
 
-On a Linux host without the Windows checkout (such as the devbox), there is no
-capture backend until a Linux one is qualified
-([Linux host setup](research/target-test/devbox.md#linux-capture-backend)). Do not
-submit jobs there; stop at the capture request and report it, and treat native
-routes as predictions. New hosts are set up and checked with that document.
+On a Linux host (such as the devbox), captures run on the host's own headless
+Dolphin ([Linux host setup](research/target-test/devbox.md#capture-runtime)), and the
+Windows launcher, capture queue and approval rules above do not apply: agents run
+captures directly, with no approval or queueing step. Until the Linux capture runner
+is in place, stop at the capture request and report it, and treat native routes as
+predictions. The old `local/` corpus is not copied to a Linux host; captures from its
+runtime form a new canonical set. The host compiler is the toolchain, with no
+containers. New hosts are set up and checked with that document.
 
 Recorded on 2026-11-07 for the move to a Linux devbox.

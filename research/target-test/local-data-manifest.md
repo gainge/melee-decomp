@@ -28,11 +28,10 @@ not portable entry points: substitute paths when rerunning one.
 
 ## Moving to a new host
 
-Copy every entry above as a plain directory, plus the one legacy file a gate test
-hashes, `native-root-audits/fighter-hit160-next171-independent-review-20260928T214229Z.json`;
-nothing in `build/` needs to move. [devbox.md](devbox.md#move-the-data) has the
-transfer command, and `scripts/check_local.py` checks the result against hashes the
-repository already tracks.
+A Linux host does not copy this directory. It regenerates `extracted/` from the ISO
+and new evidence from its own capture runtime ([devbox](devbox.md#setup)).
+`scripts/check_local.py` checks what is present against hashes the repository
+tracks.
 
 ## Legacy, deletable after review
 

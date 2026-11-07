@@ -90,7 +90,7 @@ def check_layout(root, report):
         report.error(f'{local} is a dangling symlink to {local.readlink()}')
         return False
     if not local.is_dir():
-        report.error(f'{local} is missing; copy the essential entries (devbox.md#move-the-data)')
+        report.error(f'{local} is missing; run scripts/setup_linux_host.sh (devbox.md#setup)')
         return False
     report.note(f"local/ is a {'symlink to ' + str(local.resolve()) if local.is_symlink() else 'plain directory'}")
     for entry, need in ESSENTIAL:
