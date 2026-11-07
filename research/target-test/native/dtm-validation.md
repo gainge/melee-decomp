@@ -53,7 +53,7 @@ outcomes.
 ## 2. Store
 
 ```sh
-.venv/bin/python -B research/target-test/scripts/recording.py 'C:\Users\gaing\Desktop\pichu-run.dtm' --name movement-01
+.venv/bin/python -B research/target-test/scripts/recording.py /path/to/pichu-run.dtm --name movement-01
 ```
 
 The recording is copied to `local/recordings/runs/<character>/<name>/` with a
@@ -83,7 +83,9 @@ Qualified cases are imported under `local/phase5/`.
 ## 4. Capture
 
 New requests use the `dtm-gameplay-v5` runner through the
-[stable launcher](../dolphin-launcher.md). Save a parameters file such as
+[stable launcher](../dolphin-launcher.md), the Windows capture backend; a host
+without it has no capture path until the Linux backend is qualified
+([devbox](../devbox.md#linux-capture-backend)). Save a parameters file such as
 `{"CaseName":"movement-01"}` in ignored `local/captures/launch-requests/`, then plan
 and run with a fresh trial name:
 

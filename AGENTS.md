@@ -109,3 +109,11 @@ probes wait for the user's interactive approval. Do not approve jobs, edit the
 policy, run a second watcher or remove `watcher.lock`.
 
 Requested by the user on 2026-10-07.
+
+On a Linux host without the Windows checkout (such as the devbox), there is no
+capture backend until a Linux one is qualified
+([Linux host setup](research/target-test/devbox.md#linux-capture-backend)). Do not
+submit jobs there; stop at the capture request and report it, and treat native
+routes as predictions. New hosts are set up and checked with that document.
+
+Recorded on 2026-11-07 for the move to a Linux devbox.

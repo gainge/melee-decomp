@@ -58,15 +58,19 @@ A fighter is done when:
 
 ## Ground rules
 
-- **Where to work.** Use the ext4 clone (`~/melee-decomp`) and the repository
-  `.venv` (`.venv/bin/python -B`). `research/target-test/local` is a symlink to
-  the Windows checkout and holds data that cannot be regenerated. Never delete
-  anything there without asking.
+- **Where to work.** Use the Linux checkout on a native Linux filesystem and the
+  repository `.venv` (`.venv/bin/python -B`). `research/target-test/local` (a
+  plain directory, or on the WSL host a symlink to the Windows checkout) holds
+  data that cannot be regenerated. Never delete anything there without asking.
+  Host setup is in `research/target-test/devbox.md`.
 - **Fresh outputs.** Every output directory must be new. Never edit a ledgered
   build input while a build runs.
-- **Captures.** Use the capture queue only. `dtm-gameplay-v5`,
-  `dtm-diagnostics-v1` and `dtm-diagnostics-v2` run unattended. Any other probe,
-  including `dtm-diagnostics-v3`, waits for the user's approval. The user runs
+- **Captures.** Use the capture queue only. The probes in
+  `research/target-test/scripts/dolphin-queue-policy.json` (`dtm-gameplay-v5`/`v6`,
+  `dtm-diagnostics-v1`/`v2`) run unattended. Any other probe, including
+  `dtm-diagnostics-v3`, waits for the user's approval. A host with no qualified
+  capture backend (see `devbox.md`) cannot capture: stop at the request and
+  report it. The user runs
   the single watcher. Never approve jobs, edit the queue policy, start a watcher
   or remove `watcher.lock`. If a job doesn't progress, ask the user.
 - **Commits.** Commit only when the user asks. Leave the tree ready to review and
@@ -320,8 +324,9 @@ so a case can't be registered while it diverges. A terminal match on the
 optimized build can still hide an out-of-bounds read (the Ice Climbers' course
 read a second animation set past a one-entry table and matched), so run the
 case once with `--sanitize` before registering it. After each improvement, run the
-full gate (`gate.py --out-root build/<fighter>-NN --jobs 8`; fewer concurrent
-reads of `local/` avoid the 9p ENOMEM in `references/hazards.md` §10) and `ratchet.py raise
+full gate (`gate.py --out-root build/<fighter>-NN --jobs 8`; when `local/` is on
+the WSL 9p mount, fewer concurrent reads avoid the ENOMEM in `references/hazards.md` §10)
+and `ratchet.py raise
 --report <out-root>/native-gate-runs/<timestamp>/opt-fighter_structure.json`.
 
 ### 5. Close-out

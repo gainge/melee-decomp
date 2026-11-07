@@ -36,6 +36,7 @@ state and roadmap. Current per-recording parity is in
 | [Baseline](baseline.md) | Game, source and tool identities; build and asset extraction |
 | [Reference captures](reference/README.md) | Pinned calibrated-seed Dolphin captures and their decoders |
 | [Local data](local-data-manifest.md) | What lives in the untracked `local/` directory |
+| [Linux host setup](devbox.md) | Standing up a new Linux host: toolchain, data transfer, first gates, what does not transfer |
 | [Archive](archive.md) | Retired research documents and how to recover them |
 
 Machine-readable inventories live in `manifests/` and `native/coverage/`. Game assets,
@@ -43,8 +44,8 @@ recordings, captures and build outputs stay in ignored `local/` and `build/`.
 
 ## Environment and checks
 
-Follow the repository [AGENTS.md](../../AGENTS.md): use the repository `.venv`. From the
-repository root in WSL/Linux:
+Follow the repository [AGENTS.md](../../AGENTS.md): use the repository `.venv`. A new
+host is set up with [devbox.md](devbox.md). From the repository root on Linux:
 
 ```sh
 python3 -m venv .venv

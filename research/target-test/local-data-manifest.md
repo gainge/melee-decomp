@@ -18,6 +18,21 @@ asking.** Paths inside frozen checkpoints are historical and stay as written.
 | `captures/` | Dolphin capture results: the DTM references behind every qualified case, the 11 pinned calibrated-seed captures ([reference](reference/README.md)), and the memory cards the runners copy (`route-aligned-02`, `menu-02`) | Only by re-capture, which needs new pins |
 | `dolphin-launcher/` | Launch records and the run lock; `platform-numeric-02` is read by `test_platform_numeric` | No |
 | `baseline-main.dol`, `baseline-build.log` | Rebuilt matching DOL and build log cited by `manifests/baseline.json` | By rebuilding |
+| `routes/` | Native routes and their generated DTMs, read by `route.py`, `route_capture.py` and `references.py` | Partly, by re-running searches |
+| `search/` | Route-search and learned-navigation work: benchmark and puzzle runs, virtual-stage datasets (`stages/`, the largest part), meso tasks and demonstrations, trained checkpoints (`learn/`), calibration caches (`sim/`) and the driver scripts and logs behind [the search evidence log](experiments/navigation-history.md) | Only by re-running hours of search and training |
+| `dolphin-queue/` | Capture queue state and per-trial logs ([launcher](dolphin-launcher.md#capture-queue)) | No (history only once empty) |
+
+Driver scripts, logs and reports under `search/` record the absolute paths of the
+host that ran them (`/home/gainge/...`, `/mnt/c/...`). They are records of what ran,
+not portable entry points: substitute paths when rerunning one.
+
+## Moving to a new host
+
+Copy every entry above as a plain directory, plus the one legacy file a gate test
+hashes, `native-root-audits/fighter-hit160-next171-independent-review-20260928T214229Z.json`;
+nothing in `build/` needs to move. [devbox.md](devbox.md#move-the-data) has the
+transfer command, and `scripts/check_local.py` checks the result against hashes the
+repository already tracks.
 
 ## Legacy, deletable after review
 

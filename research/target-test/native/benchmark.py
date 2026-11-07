@@ -40,7 +40,7 @@ import subprocess
 import sys
 
 import ledger as L
-from dtm_intake import ROOT, require
+from dtm_intake import ROOT, locate, require
 from puzzles import find_origin
 
 SCHEMA = 'btt.bench-suite.v1'
@@ -87,7 +87,8 @@ def command(suite, item, arm_flags, seed, build_dir, output, workers):
     else:
         out += ['--shortcut-passes', str(suite.get('shortcut_passes', 0))]
     if item.get('stage'):
-        out += ['--virtual-stage', str(ROOT / item['stage'])]
+        # Suites written on another host record its absolute paths.
+        out += ['--virtual-stage', str(locate(item['stage']))]
     if item.get('goal') is not None:
         out += ['--goal', str(item['goal'])]
     return out + list(item.get('flags', ())) + list(arm_flags)

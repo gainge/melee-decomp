@@ -28,7 +28,7 @@ as its comparison, so it covers both without a second sanitized run. Reports go 
 `<out-root>/native-gate-runs/<timestamp>/`. A full run is 68 test runs. Timings
 measured 2026-10-06 are in [divergence-loop.md](divergence-loop.md#iteration-cost);
 the checkout's filesystem dominates them (see
-[running from the WSL mount](#running-from-the-wsl-mount)).
+[checkout filesystem](#checkout-filesystem)).
 
 ### Caches
 
@@ -58,15 +58,16 @@ reports, cache manifests and case artifacts survive moving the checkout.
 Corrupt entries fail explicitly; use `--cache-root` or a fresh cache root to
 rebuild without deleting evidence. Entries are never pruned automatically.
 
-### Running from the WSL mount
+### Checkout filesystem
 
-A checkout under `/mnt/c` is served by 9p, where each file open or stat costs
-milliseconds; hashing 2,300 sources takes 29 s there and 0.13 s on ext4. The
-caches above remove most repeated hashing, but every per-file stat, header read
-and object write still pays the mount's latency. Keep the checkout, its `.venv`
-and `build/` on the Linux filesystem; `research/target-test/local` may stay on
-the Windows side (Dolphin writes there) behind a symlink, since artifact paths
-are canonicalized (`dtm_intake.canonical`).
+Keep the checkout, its `.venv` and `build/` on a native Linux filesystem. On a
+WSL host, a checkout under `/mnt/c` is served by 9p, where each file open or stat
+costs milliseconds; hashing 2,300 sources takes 29 s there and 0.13 s on ext4.
+The caches above remove most repeated hashing, but every per-file stat, header
+read and object write still pays the mount's latency. `research/target-test/local`
+may be a plain directory or a symlink elsewhere (on the WSL host it points into
+the Windows checkout, where Dolphin writes), since artifact paths are
+canonicalized (`dtm_intake.canonical`). Host setup is in [devbox.md](../devbox.md).
 
 Reads through that symlink can fail with `OSError: [Errno 12] Cannot allocate
 memory` while gigabytes are free. Each 9p read request (`msize=65536`) needs a

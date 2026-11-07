@@ -5654,8 +5654,8 @@
   }
  },
  "rejected": {
-  "/home/gainge/melee-decomp/src/sysdolphin/baselib/controller.c:HSD_PadClampCheck3": "native code: no original object to verify against",
-  "/home/gainge/melee-decomp/src/sysdolphin/baselib/controller.c:vec2DSqDist": "native code: no original object to verify against",
+  "@ROOT@/src/sysdolphin/baselib/controller.c:HSD_PadClampCheck3": "native code: no original object to verify against",
+  "@ROOT@/src/sysdolphin/baselib/controller.c:vec2DSqDist": "native code: no original object to verify against",
   "libs/dolphin/src/dolphin/mtx/mtx.c:PSMTXRotAxisRad": "SDK C alternative for paired-single assembly: contraction rule does not apply",
   "libs/dolphin/src/dolphin/mtx/vec.c:PSVECCrossProduct": "SDK C alternative for paired-single assembly: contraction rule does not apply",
   "libs/dolphin/src/dolphin/mtx/vec.c:PSVECDotProduct": "SDK C alternative for paired-single assembly: contraction rule does not apply",

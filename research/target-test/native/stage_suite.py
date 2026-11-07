@@ -65,9 +65,13 @@ PARAMS = {'default': V.Params(), 'static': V.STATIC, 'easy': V.EASY, 'easy-movin
 
 
 def repo_path(path):
-    """Relative to the repository when inside it (the checkouts differ), else absolute."""
-    path = Path(path).resolve()
-    return str(path.relative_to(ROOT)) if path.is_relative_to(ROOT) else str(path)
+    """Relative to the repository when inside it (the checkouts differ), else absolute.
+
+    The unresolved form is tried first: when `local/` is a symlink out of the
+    checkout, resolving would make every stage path absolute and host-specific.
+    """
+    from iteration_cache import portable
+    return portable(path)
 
 
 def split_range(split, jitter=False):

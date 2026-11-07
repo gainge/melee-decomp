@@ -780,6 +780,9 @@ def main():
     args = parser.parse_args()
     candidates, chosen, evidence, reasons, problems, digests, rule_check, contradictions, unfused = derive(
         args.build_dir, accept_ambiguous=args.accept_ambiguous)
+    # Native helper sources are named by absolute path; tokenize the checkout so
+    # the committed list does not change with the host it was derived on.
+    from iteration_cache import normalize_text
     args.output.write_text(json.dumps(dict(
         schema='btt.fma-contraction.v1',
         description='Definitions whose MWCC contraction sites (fma_contraction.py) each pair with a distinct '
@@ -796,7 +799,7 @@ def main():
         digests={':'.join(k): sorted(digests[k]) for k in sorted(chosen)},
         unfused={':'.join(k): v for k, v in sorted(unfused.items())},
         evidence={':'.join(k): v for k, v in sorted(evidence.items())},
-        rejected={':'.join(k): reasons.get(k, 'rejected') for k in sorted(candidates - chosen)},
+        rejected={normalize_text(':'.join(k)): reasons.get(k, 'rejected') for k in sorted(candidates - chosen)},
         unrewritable_sites=problems), indent=1) + '\n')
     print(json.dumps(dict(candidates=len(candidates), chosen=len(chosen),
                           rejected=len(candidates - chosen))))

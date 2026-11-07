@@ -10,7 +10,7 @@ shared code that this fighter activates for the first time, ftData asset slots t
 differ from the registered fighters, the effect bank, and host-layout hazards in the
 fighter's motion variables.
 
-Run from the repository root (ext4 clone) with the repository venv:
+Run from the repository root of the Linux checkout with the repository venv:
     .venv/bin/python -B .claude/skills/fighter-eager-port/scripts/preflight.py --fighter dr-mario
 """
 import argparse

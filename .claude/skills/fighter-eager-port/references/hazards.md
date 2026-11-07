@@ -740,15 +740,16 @@ recording:
   (`iteration_cache.compiler_cache`). A crash that comes and goes between cold
   starts (ASLR changes a misread pointer's low bits) is a sign of a misread
   layout.
-- **ENOMEM reading `local/`.** `local/` is the Windows checkout, which WSL
-  mounts over 9p (`/mnt/c`, `msize=65536`). Each 9p read takes a contiguous
-  64 KiB kernel buffer (an order-4 `GFP_NOFS` allocation). After a build has
-  filled the page cache, that allocation can fail with gigabytes free, and the
-  read returns `OSError: [Errno 12] Cannot allocate memory`; `dmesg` shows
-  `page allocation failure: order:4` under `p9_client_read`. The test that read
-  a reference fails, not the native code. Run the gate with `--jobs 8`, and on
-  an ENOMEM traceback in a file read rerun the same build with `--skip-build`
-  rather than treating it as a regression.
+- **ENOMEM reading `local/` (WSL host only).** There `local/` is the Windows
+  checkout, which WSL mounts over 9p (`/mnt/c`, `msize=65536`). Each 9p read
+  takes a contiguous 64 KiB kernel buffer (an order-4 `GFP_NOFS` allocation).
+  After a build has filled the page cache, that allocation can fail with
+  gigabytes free, and the read returns `OSError: [Errno 12] Cannot allocate
+  memory`; `dmesg` shows `page allocation failure: order:4` under
+  `p9_client_read`. The test that read a reference fails, not the native code.
+  Run the gate with `--jobs 8`, and on an ENOMEM traceback in a file read
+  rerun the same build with `--skip-build` rather than treating it as a
+  regression.
 - **Rejected imports.** A rejected import leaves an output directory holding only
   `rejection.json`. Import into a fresh directory, and never delete under
   `local/` without asking the user (renaming your own fresh output is fine).

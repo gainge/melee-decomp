@@ -2,5 +2,7 @@
 # stdlib-only and import torch lazily. Install into the repository .venv:
 #   .venv/bin/python -m pip install --index-url https://download.pytorch.org/whl/cu128 -r research/target-test/requirements-learn.txt
 # CUDA 12.8 wheels; verified 2026-10-20 under WSL2 on an RTX 4070 SUPER (driver CUDA 13.3).
+# A host without an NVIDIA GPU uses https://download.pytorch.org/whl/cpu instead; the
+# rl_* scripts fall back to the CPU (rl_meso_train.py also takes --cpu to force it).
 torch==2.11.0
 numpy==2.2.6

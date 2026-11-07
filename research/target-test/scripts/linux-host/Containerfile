@@ -1,0 +1,18 @@
+# Reference toolchain for the Target Test native harness: the Ubuntu 22.04
+# GCC 11 / glibc 2.35 environment every recorded native result was built with.
+# A host whose own compiler or C library differs runs its first gate here, so a
+# data or transfer problem is told apart from compiler drift (devbox.md).
+# Built and used by reference_toolchain.sh; the checkout is mounted, not copied.
+FROM docker.io/library/ubuntu:22.04
+
+RUN apt-get update \
+ && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
+      build-essential python3 python3-venv git ca-certificates \
+ && rm -rf /var/lib/apt/lists/* \
+ && git config --system --add safe.directory '*'
+
+# The venv lives in the image: a host venv is built against the host's Python
+# and cannot run here, and AGENTS.md keeps one venv per OS.
+COPY requirements.txt /opt/requirements.txt
+RUN python3 -m venv /opt/venv \
+ && /opt/venv/bin/python -m pip install --no-cache-dir -r /opt/requirements.txt

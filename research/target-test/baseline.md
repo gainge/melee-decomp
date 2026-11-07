@@ -10,8 +10,10 @@ This establishes executable reproduction, not host gameplay portability.
 
 ## Environment and inputs
 
-- Development host: WSL2 Linux x86-64 with GCC; Python tooling in the repository
-  `.venv`. The pinned Dolphin runs on the Windows side ([launcher](dolphin-launcher.md)).
+- Development host: Linux x86-64 with GCC; Python tooling in the repository
+  `.venv`. All recorded evidence so far was built on WSL2 Ubuntu 22.04 with GCC
+  11.4 ([host requirements](devbox.md#toolchain-identity)). The pinned Dolphin runs
+  on the Windows side ([launcher](dolphin-launcher.md)).
 - The user's ISO is extracted with DolphinTool into ignored
   `research/target-test/local/extracted`; the matching DOL is copied to ignored
   `orig/GALE01/sys/main.dol` for the original build and the numeric audit.
@@ -48,7 +50,12 @@ shell syntax (replace placeholders with paths):
 DolphinTool.exe extract -i "GAME.iso" -o "REPO\research\target-test\local\extracted" -q
 ```
 
-Then from the repository root in WSL:
+A Linux Dolphin build ships the same tool as `dolphin-tool`
+(`dolphin-tool extract -i GAME.iso -o research/target-test/local/extracted -q`). Copying
+an existing `extracted/` is equivalent; `scripts/check_local.py` verifies it against
+`manifests/assets.json` either way.
+
+Then from the repository root:
 
 ```sh
 .venv/bin/python research/target-test/scripts/inspect_assets.py --root research/target-test/local/extracted --output research/target-test/local/assets-rerun.json

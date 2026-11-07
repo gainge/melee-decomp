@@ -3,8 +3,8 @@
  "name": "V",
  "note": "Held-out virtual stages for learned navigation (2026-10-20): Fox host, the oracle's solved stages in seed order, 24 static and 24 with moving features (platforms, blocks, targets, hazards), seed 11, 3M branch ticks; budget binds, the 15-minute backstop only guards.",
  "manifests": [
-  "/mnt/c/Users/gaing/Documents/GitHub/melee-decomp/research/target-test/local/search/stages/heldout-static-v1/manifest.json",
-  "/mnt/c/Users/gaing/Documents/GitHub/melee-decomp/research/target-test/local/search/stages/heldout-default-v1/manifest.json"
+  "research/target-test/local/search/stages/heldout-static-v1/manifest.json",
+  "research/target-test/local/search/stages/heldout-default-v1/manifest.json"
  ],
  "split_sha256": "ebf62bc64576a184d0ca6d5168872ba6454292c3080502a48b28b682a48219f9",
  "seeds": [
@@ -17,7 +17,7 @@
   {
    "name": "static-900000",
    "origin": "fox-fox-on-fox-cal-01",
-   "stage": "/mnt/c/Users/gaing/Documents/GitHub/melee-decomp/research/target-test/local/search/stages/heldout-static-v1/900000/stage.json",
+   "stage": "research/target-test/local/search/stages/heldout-static-v1/900000/stage.json",
    "difficulty": 1974476,
    "features": {
     "lines": 20,
@@ -32,7 +32,7 @@
   {
    "name": "static-900001",
    "origin": "fox-fox-on-fox-cal-01",
-   "stage": "/mnt/c/Users/gaing/Documents/GitHub/melee-decomp/research/target-test/local/search/stages/heldout-static-v1/900001/stage.json",
+   "stage": "research/target-test/local/search/stages/heldout-static-v1/900001/stage.json",
    "difficulty": 2538201,
    "features": {
     "lines": 24,
@@ -47,7 +47,7 @@
   {
    "name": "static-900002",
    "origin": "fox-fox-on-fox-cal-01",
-   "stage": "/mnt/c/Users/gaing/Documents/GitHub/melee-decomp/research/target-test/local/search/stages/heldout-static-v1/900002/stage.json",
+   "stage": "research/target-test/local/search/stages/heldout-static-v1/900002/stage.json",
    "difficulty": 1954398,
    "features": {
     "lines": 35,
@@ -62,7 +62,7 @@
   {
    "name": "static-900003",
    "origin": "fox-fox-on-fox-cal-01",
-   "stage": "/mnt/c/Users/gaing/Documents/GitHub/melee-decomp/research/target-test/local/search/stages/heldout-static-v1/900003/stage.json",
+   "stage": "research/target-test/local/search/stages/heldout-static-v1/900003/stage.json",
    "difficulty": 2675161,
    "features": {
     "lines": 28,
@@ -77,7 +77,7 @@
   {
    "name": "static-900004",
    "origin": "fox-fox-on-fox-cal-01",
-   "stage": "/mnt/c/Users/gaing/Documents/GitHub/melee-decomp/research/target-test/local/search/stages/heldout-static-v1/900004/stage.json",
+   "stage": "research/target-test/local/search/stages/heldout-static-v1/900004/stage.json",
    "difficulty": 1345575,
    "features": {
     "lines": 28,
@@ -92,7 +92,7 @@
   {
    "name": "static-900005",
    "origin": "fox-fox-on-fox-cal-01",
-   "stage": "/mnt/c/Users/gaing/Documents/GitHub/melee-decomp/research/target-test/local/search/stages/heldout-static-v1/900005/stage.json",
+   "stage": "research/target-test/local/search/stages/heldout-static-v1/900005/stage.json",
    "difficulty": 2004213,
    "features": {
     "lines": 27,
@@ -107,7 +107,7 @@
   {
    "name": "static-900006",
    "origin": "fox-fox-on-fox-cal-01",
-   "stage": "/mnt/c/Users/gaing/Documents/GitHub/melee-decomp/research/target-test/local/search/stages/heldout-static-v1/900006/stage.json",
+   "stage": "research/target-test/local/search/stages/heldout-static-v1/900006/stage.json",
    "difficulty": 2142165,
    "features": {
     "lines": 22,
@@ -122,7 +122,7 @@
   {
    "name": "static-900007",
    "origin": "fox-fox-on-fox-cal-01",
-   "stage": "/mnt/c/Users/gaing/Documents/GitHub/melee-decomp/research/target-test/local/search/stages/heldout-static-v1/900007/stage.json",
+   "stage": "research/target-test/local/search/stages/heldout-static-v1/900007/stage.json",
    "difficulty": 1992667,
    "features": {
     "lines": 35,
@@ -137,7 +137,7 @@
   {
    "name": "static-900008",
    "origin": "fox-fox-on-fox-cal-01",
-   "stage": "/mnt/c/Users/gaing/Documents/GitHub/melee-decomp/research/target-test/local/search/stages/heldout-static-v1/900008/stage.json",
+   "stage": "research/target-test/local/search/stages/heldout-static-v1/900008/stage.json",
    "difficulty": 2009156,
    "features": {
     "lines": 33,
@@ -152,7 +152,7 @@
   {
    "name": "static-900009",
    "origin": "fox-fox-on-fox-cal-01",
-   "stage": "/mnt/c/Users/gaing/Documents/GitHub/melee-decomp/research/target-test/local/search/stages/heldout-static-v1/900009/stage.json",
+   "stage": "research/target-test/local/search/stages/heldout-static-v1/900009/stage.json",
    "difficulty": 1671125,
    "features": {
     "lines": 24,
@@ -167,7 +167,7 @@
   {
    "name": "static-900010",
    "origin": "fox-fox-on-fox-cal-01",
-   "stage": "/mnt/c/Users/gaing/Documents/GitHub/melee-decomp/research/target-test/local/search/stages/heldout-static-v1/900010/stage.json",
+   "stage": "research/target-test/local/search/stages/heldout-static-v1/900010/stage.json",
    "difficulty": 2673945,
    "features": {
     "lines": 37,
@@ -182,7 +182,7 @@
   {
    "name": "static-900011",
    "origin": "fox-fox-on-fox-cal-01",
-   "stage": "/mnt/c/Users/gaing/Documents/GitHub/melee-decomp/research/target-test/local/search/stages/heldout-static-v1/900011/stage.json",
+   "stage": "research/target-test/local/search/stages/heldout-static-v1/900011/stage.json",
    "difficulty": 1475237,
    "features": {
     "lines": 30,
@@ -197,7 +197,7 @@
   {
    "name": "static-900012",
    "origin": "fox-fox-on-fox-cal-01",
-   "stage": "/mnt/c/Users/gaing/Documents/GitHub/melee-decomp/research/target-test/local/search/stages/heldout-static-v1/900012/stage.json",
+   "stage": "research/target-test/local/search/stages/heldout-static-v1/900012/stage.json",
    "difficulty": 1537825,
    "features": {
     "lines": 32,
@@ -212,7 +212,7 @@
   {
    "name": "static-900013",
    "origin": "fox-fox-on-fox-cal-01",
-   "stage": "/mnt/c/Users/gaing/Documents/GitHub/melee-decomp/research/target-test/local/search/stages/heldout-static-v1/900013/stage.json",
+   "stage": "research/target-test/local/search/stages/heldout-static-v1/900013/stage.json",
    "difficulty": 1879054,
    "features": {
     "lines": 32,
@@ -227,7 +227,7 @@
   {
    "name": "static-900014",
    "origin": "fox-fox-on-fox-cal-01",
-   "stage": "/mnt/c/Users/gaing/Documents/GitHub/melee-decomp/research/target-test/local/search/stages/heldout-static-v1/900014/stage.json",
+   "stage": "research/target-test/local/search/stages/heldout-static-v1/900014/stage.json",
    "difficulty": 1988525,
    "features": {
     "lines": 46,
@@ -242,7 +242,7 @@
   {
    "name": "static-900015",
    "origin": "fox-fox-on-fox-cal-01",
-   "stage": "/mnt/c/Users/gaing/Documents/GitHub/melee-decomp/research/target-test/local/search/stages/heldout-static-v1/900015/stage.json",
+   "stage": "research/target-test/local/search/stages/heldout-static-v1/900015/stage.json",
    "difficulty": 1584689,
    "features": {
     "lines": 28,
@@ -257,7 +257,7 @@
   {
    "name": "static-900016",
    "origin": "fox-fox-on-fox-cal-01",
-   "stage": "/mnt/c/Users/gaing/Documents/GitHub/melee-decomp/research/target-test/local/search/stages/heldout-static-v1/900016/stage.json",
+   "stage": "research/target-test/local/search/stages/heldout-static-v1/900016/stage.json",
    "difficulty": 1445889,
    "features": {
     "lines": 24,
@@ -272,7 +272,7 @@
   {
    "name": "static-900017",
    "origin": "fox-fox-on-fox-cal-01",
-   "stage": "/mnt/c/Users/gaing/Documents/GitHub/melee-decomp/research/target-test/local/search/stages/heldout-static-v1/900017/stage.json",
+   "stage": "research/target-test/local/search/stages/heldout-static-v1/900017/stage.json",
    "difficulty": 1586862,
    "features": {
     "lines": 39,
@@ -287,7 +287,7 @@
   {
    "name": "static-900018",
    "origin": "fox-fox-on-fox-cal-01",
-   "stage": "/mnt/c/Users/gaing/Documents/GitHub/melee-decomp/research/target-test/local/search/stages/heldout-static-v1/900018/stage.json",
+   "stage": "research/target-test/local/search/stages/heldout-static-v1/900018/stage.json",
    "difficulty": 2288350,
    "features": {
     "lines": 25,
@@ -302,7 +302,7 @@
   {
    "name": "static-900019",
    "origin": "fox-fox-on-fox-cal-01",
-   "stage": "/mnt/c/Users/gaing/Documents/GitHub/melee-decomp/research/target-test/local/search/stages/heldout-static-v1/900019/stage.json",
+   "stage": "research/target-test/local/search/stages/heldout-static-v1/900019/stage.json",
    "difficulty": 1758568,
    "features": {
     "lines": 27,
@@ -317,7 +317,7 @@
   {
    "name": "static-900020",
    "origin": "fox-fox-on-fox-cal-01",
-   "stage": "/mnt/c/Users/gaing/Documents/GitHub/melee-decomp/research/target-test/local/search/stages/heldout-static-v1/900020/stage.json",
+   "stage": "research/target-test/local/search/stages/heldout-static-v1/900020/stage.json",
    "difficulty": 2163236,
    "features": {
     "lines": 29,
@@ -332,7 +332,7 @@
   {
    "name": "static-900021",
    "origin": "fox-fox-on-fox-cal-01",
-   "stage": "/mnt/c/Users/gaing/Documents/GitHub/melee-decomp/research/target-test/local/search/stages/heldout-static-v1/900021/stage.json",
+   "stage": "research/target-test/local/search/stages/heldout-static-v1/900021/stage.json",
    "difficulty": 2020509,
    "features": {
     "lines": 25,
@@ -347,7 +347,7 @@
   {
    "name": "static-900022",
    "origin": "fox-fox-on-fox-cal-01",
-   "stage": "/mnt/c/Users/gaing/Documents/GitHub/melee-decomp/research/target-test/local/search/stages/heldout-static-v1/900022/stage.json",
+   "stage": "research/target-test/local/search/stages/heldout-static-v1/900022/stage.json",
    "difficulty": 1295476,
    "features": {
     "lines": 33,
@@ -362,7 +362,7 @@
   {
    "name": "static-900023",
    "origin": "fox-fox-on-fox-cal-01",
-   "stage": "/mnt/c/Users/gaing/Documents/GitHub/melee-decomp/research/target-test/local/search/stages/heldout-static-v1/900023/stage.json",
+   "stage": "research/target-test/local/search/stages/heldout-static-v1/900023/stage.json",
    "difficulty": 1400514,
    "features": {
     "lines": 27,
@@ -377,7 +377,7 @@
   {
    "name": "default-900100",
    "origin": "fox-fox-on-fox-cal-01",
-   "stage": "/mnt/c/Users/gaing/Documents/GitHub/melee-decomp/research/target-test/local/search/stages/heldout-default-v1/900100/stage.json",
+   "stage": "research/target-test/local/search/stages/heldout-default-v1/900100/stage.json",
    "difficulty": 1528486,
    "features": {
     "lines": 27,
@@ -392,7 +392,7 @@
   {
    "name": "default-900101",
    "origin": "fox-fox-on-fox-cal-01",
-   "stage": "/mnt/c/Users/gaing/Documents/GitHub/melee-decomp/research/target-test/local/search/stages/heldout-default-v1/900101/stage.json",
+   "stage": "research/target-test/local/search/stages/heldout-default-v1/900101/stage.json",
    "difficulty": 1248402,
    "features": {
     "lines": 36,
@@ -407,7 +407,7 @@
   {
    "name": "default-900102",
    "origin": "fox-fox-on-fox-cal-01",
-   "stage": "/mnt/c/Users/gaing/Documents/GitHub/melee-decomp/research/target-test/local/search/stages/heldout-default-v1/900102/stage.json",
+   "stage": "research/target-test/local/search/stages/heldout-default-v1/900102/stage.json",
    "difficulty": 1369465,
    "features": {
     "lines": 26,
@@ -422,7 +422,7 @@
   {
    "name": "default-900104",
    "origin": "fox-fox-on-fox-cal-01",
-   "stage": "/mnt/c/Users/gaing/Documents/GitHub/melee-decomp/research/target-test/local/search/stages/heldout-default-v1/900104/stage.json",
+   "stage": "research/target-test/local/search/stages/heldout-default-v1/900104/stage.json",
    "difficulty": 2529692,
    "features": {
     "lines": 33,
@@ -437,7 +437,7 @@
   {
    "name": "default-900106",
    "origin": "fox-fox-on-fox-cal-01",
-   "stage": "/mnt/c/Users/gaing/Documents/GitHub/melee-decomp/research/target-test/local/search/stages/heldout-default-v1/900106/stage.json",
+   "stage": "research/target-test/local/search/stages/heldout-default-v1/900106/stage.json",
    "difficulty": 1901240,
    "features": {
     "lines": 32,
@@ -452,7 +452,7 @@
   {
    "name": "default-900107",
    "origin": "fox-fox-on-fox-cal-01",
-   "stage": "/mnt/c/Users/gaing/Documents/GitHub/melee-decomp/research/target-test/local/search/stages/heldout-default-v1/900107/stage.json",
+   "stage": "research/target-test/local/search/stages/heldout-default-v1/900107/stage.json",
    "difficulty": 2573827,
    "features": {
     "lines": 29,
@@ -467,7 +467,7 @@
   {
    "name": "default-900108",
    "origin": "fox-fox-on-fox-cal-01",
-   "stage": "/mnt/c/Users/gaing/Documents/GitHub/melee-decomp/research/target-test/local/search/stages/heldout-default-v1/900108/stage.json",
+   "stage": "research/target-test/local/search/stages/heldout-default-v1/900108/stage.json",
    "difficulty": 1197292,
    "features": {
     "lines": 23,
@@ -482,7 +482,7 @@
   {
    "name": "default-900109",
    "origin": "fox-fox-on-fox-cal-01",
-   "stage": "/mnt/c/Users/gaing/Documents/GitHub/melee-decomp/research/target-test/local/search/stages/heldout-default-v1/900109/stage.json",
+   "stage": "research/target-test/local/search/stages/heldout-default-v1/900109/stage.json",
    "difficulty": 2247472,
    "features": {
     "lines": 30,
@@ -497,7 +497,7 @@
   {
    "name": "default-900110",
    "origin": "fox-fox-on-fox-cal-01",
-   "stage": "/mnt/c/Users/gaing/Documents/GitHub/melee-decomp/research/target-test/local/search/stages/heldout-default-v1/900110/stage.json",
+   "stage": "research/target-test/local/search/stages/heldout-default-v1/900110/stage.json",
    "difficulty": 2013618,
    "features": {
     "lines": 34,
@@ -512,7 +512,7 @@
   {
    "name": "default-900111",
    "origin": "fox-fox-on-fox-cal-01",
-   "stage": "/mnt/c/Users/gaing/Documents/GitHub/melee-decomp/research/target-test/local/search/stages/heldout-default-v1/900111/stage.json",
+   "stage": "research/target-test/local/search/stages/heldout-default-v1/900111/stage.json",
    "difficulty": 1829665,
    "features": {
     "lines": 26,
@@ -527,7 +527,7 @@
   {
    "name": "default-900112",
    "origin": "fox-fox-on-fox-cal-01",
-   "stage": "/mnt/c/Users/gaing/Documents/GitHub/melee-decomp/research/target-test/local/search/stages/heldout-default-v1/900112/stage.json",
+   "stage": "research/target-test/local/search/stages/heldout-default-v1/900112/stage.json",
    "difficulty": 2402633,
    "features": {
     "lines": 29,
@@ -542,7 +542,7 @@
   {
    "name": "default-900114",
    "origin": "fox-fox-on-fox-cal-01",
-   "stage": "/mnt/c/Users/gaing/Documents/GitHub/melee-decomp/research/target-test/local/search/stages/heldout-default-v1/900114/stage.json",
+   "stage": "research/target-test/local/search/stages/heldout-default-v1/900114/stage.json",
    "difficulty": 2705946,
    "features": {
     "lines": 27,
@@ -557,7 +557,7 @@
   {
    "name": "default-900115",
    "origin": "fox-fox-on-fox-cal-01",
-   "stage": "/mnt/c/Users/gaing/Documents/GitHub/melee-decomp/research/target-test/local/search/stages/heldout-default-v1/900115/stage.json",
+   "stage": "research/target-test/local/search/stages/heldout-default-v1/900115/stage.json",
    "difficulty": 1941879,
    "features": {
     "lines": 32,
@@ -572,7 +572,7 @@
   {
    "name": "default-900116",
    "origin": "fox-fox-on-fox-cal-01",
-   "stage": "/mnt/c/Users/gaing/Documents/GitHub/melee-decomp/research/target-test/local/search/stages/heldout-default-v1/900116/stage.json",
+   "stage": "research/target-test/local/search/stages/heldout-default-v1/900116/stage.json",
    "difficulty": 2153409,
    "features": {
     "lines": 28,
@@ -587,7 +587,7 @@
   {
    "name": "default-900117",
    "origin": "fox-fox-on-fox-cal-01",
-   "stage": "/mnt/c/Users/gaing/Documents/GitHub/melee-decomp/research/target-test/local/search/stages/heldout-default-v1/900117/stage.json",
+   "stage": "research/target-test/local/search/stages/heldout-default-v1/900117/stage.json",
    "difficulty": 2162724,
    "features": {
     "lines": 27,
@@ -602,7 +602,7 @@
   {
    "name": "default-900119",
    "origin": "fox-fox-on-fox-cal-01",
-   "stage": "/mnt/c/Users/gaing/Documents/GitHub/melee-decomp/research/target-test/local/search/stages/heldout-default-v1/900119/stage.json",
+   "stage": "research/target-test/local/search/stages/heldout-default-v1/900119/stage.json",
    "difficulty": 2123223,
    "features": {
     "lines": 29,
@@ -617,7 +617,7 @@
   {
    "name": "default-900120",
    "origin": "fox-fox-on-fox-cal-01",
-   "stage": "/mnt/c/Users/gaing/Documents/GitHub/melee-decomp/research/target-test/local/search/stages/heldout-default-v1/900120/stage.json",
+   "stage": "research/target-test/local/search/stages/heldout-default-v1/900120/stage.json",
    "difficulty": 1082618,
    "features": {
     "lines": 27,
@@ -632,7 +632,7 @@
   {
    "name": "default-900121",
    "origin": "fox-fox-on-fox-cal-01",
-   "stage": "/mnt/c/Users/gaing/Documents/GitHub/melee-decomp/research/target-test/local/search/stages/heldout-default-v1/900121/stage.json",
+   "stage": "research/target-test/local/search/stages/heldout-default-v1/900121/stage.json",
    "difficulty": 2201707,
    "features": {
     "lines": 24,
@@ -647,7 +647,7 @@
   {
    "name": "default-900122",
    "origin": "fox-fox-on-fox-cal-01",
-   "stage": "/mnt/c/Users/gaing/Documents/GitHub/melee-decomp/research/target-test/local/search/stages/heldout-default-v1/900122/stage.json",
+   "stage": "research/target-test/local/search/stages/heldout-default-v1/900122/stage.json",
    "difficulty": 1042026,
    "features": {
     "lines": 30,
@@ -662,7 +662,7 @@
   {
    "name": "default-900123",
    "origin": "fox-fox-on-fox-cal-01",
-   "stage": "/mnt/c/Users/gaing/Documents/GitHub/melee-decomp/research/target-test/local/search/stages/heldout-default-v1/900123/stage.json",
+   "stage": "research/target-test/local/search/stages/heldout-default-v1/900123/stage.json",
    "difficulty": 1263789,
    "features": {
     "lines": 38,
@@ -677,7 +677,7 @@
   {
    "name": "default-900124",
    "origin": "fox-fox-on-fox-cal-01",
-   "stage": "/mnt/c/Users/gaing/Documents/GitHub/melee-decomp/research/target-test/local/search/stages/heldout-default-v1/900124/stage.json",
+   "stage": "research/target-test/local/search/stages/heldout-default-v1/900124/stage.json",
    "difficulty": 2914523,
    "features": {
     "lines": 33,
@@ -692,7 +692,7 @@
   {
    "name": "default-900125",
    "origin": "fox-fox-on-fox-cal-01",
-   "stage": "/mnt/c/Users/gaing/Documents/GitHub/melee-decomp/research/target-test/local/search/stages/heldout-default-v1/900125/stage.json",
+   "stage": "research/target-test/local/search/stages/heldout-default-v1/900125/stage.json",
    "difficulty": 2136598,
    "features": {
     "lines": 38,
@@ -707,7 +707,7 @@
   {
    "name": "default-900126",
    "origin": "fox-fox-on-fox-cal-01",
-   "stage": "/mnt/c/Users/gaing/Documents/GitHub/melee-decomp/research/target-test/local/search/stages/heldout-default-v1/900126/stage.json",
+   "stage": "research/target-test/local/search/stages/heldout-default-v1/900126/stage.json",
    "difficulty": 2801871,
    "features": {
     "lines": 26,
@@ -722,7 +722,7 @@
   {
    "name": "default-900127",
    "origin": "fox-fox-on-fox-cal-01",
-   "stage": "/mnt/c/Users/gaing/Documents/GitHub/melee-decomp/research/target-test/local/search/stages/heldout-default-v1/900127/stage.json",
+   "stage": "research/target-test/local/search/stages/heldout-default-v1/900127/stage.json",
    "difficulty": 1059852,
    "features": {
     "lines": 31,

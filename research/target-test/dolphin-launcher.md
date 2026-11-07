@@ -1,5 +1,10 @@
 # Dolphin launcher and runtime
 
+This is the Windows capture backend: it needs the Windows checkout, the pinned
+Windows Dolphin and a WSL Linux checkout on the same machine. A Linux host without
+them has no capture backend until a Linux one is qualified
+([devbox](devbox.md#linux-capture-backend)); there, capture requests wait.
+
 All authorized Dolphin captures go through `scripts/dolphin-launch.ps1`, which
 dispatches to registered, versioned capture runners on a pinned Dolphin
 installation. Runners own their trial layout, fixture checks, isolation and cleanup.
@@ -14,9 +19,9 @@ work and does not use the launcher.
 
 ## Windows capture handoff
 
-Native development uses `/home/gainge/melee-decomp`; the launcher below executes
-from the Windows checkout. Linux's `research/target-test/local` symlink shares
-Windows assets, requests and results. Source files and the runner registry are
+Native development uses the Linux checkout on the WSL filesystem; the launcher
+below executes from the Windows checkout. Linux's `research/target-test/local`
+symlink shares Windows assets, requests and results. Source files and the runner registry are
 separate copies: Linux edits do not update Windows execution code.
 
 Before capturing:
@@ -79,7 +84,7 @@ it is not a security audit.
 
 ## Capture queue
 
-Agents in the ext4 clone (or any worktree) queue launcher runs instead of invoking
+Agents in the Linux checkout (or any worktree) queue launcher runs instead of invoking
 the launcher themselves, so parallel agents are serialized rather than refused by
 the run lock, and nobody blocks a turn on a capture.
 `scripts/dolphin_queue.py` keeps typed jobs (`btt.dolphin-job.v1`) in
