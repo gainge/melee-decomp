@@ -1,0 +1,1306 @@
+{
+  "schema": "btt.ratchet-floors.v2",
+  "description": "Minimum matched prefix per qualified full-reference DTM case. Raised only by ratchet.py raise; never lowered. case_sha256/reference_sha256 bind each floor to its case file and Dolphin boundary_observations capture. stop identifies the expected stop: category (result status), tick, symbol (unsupported scene service or null), message (native failure message or null) and action (requested action of a rejected transition or null).",
+  "cases": [
+    {
+      "id": "bowser-bowser-tour-01",
+      "case_file": "research/target-test/local/phase5/bowser-tour-01-case/case.json",
+      "setup": {
+        "selection": 5,
+        "fighter": 5,
+        "stage": 49,
+        "costume": 0,
+        "port": 0
+      },
+      "case_sha256": "d88127b1bc87a182fc3d986eb48943b1d8df2eab05528a41904fe4f0724135ec",
+      "reference_sha256": "752c1ae51e045603300c5bd312653f37b0d68bc4af7111fc72f9eca452acaa5f",
+      "endpoint": {
+        "kind": "bounded",
+        "tick": 3594,
+        "outcome": null
+      },
+      "floor": 3594,
+      "stop": {
+        "category": "matched_interval",
+        "tick": null,
+        "symbol": null,
+        "message": null,
+        "action": null
+      },
+      "measured_build": [
+        {
+          "sanitized": false,
+          "tree": {
+            "revision": "a39cd46e5d38b7e42585ee0575034fc451584af3",
+            "dirty": true,
+            "diff_sha256": "5ab710345ee146dba652542ded210a4af617e19bd18191887fc87a5f2ad299e6",
+            "untracked_sources": [
+              "research/target-test/native/coverage/ratchet-floors.json"
+            ]
+          }
+        },
+        {
+          "sanitized": true,
+          "tree": {
+            "revision": "a39cd46e5d38b7e42585ee0575034fc451584af3",
+            "dirty": true,
+            "diff_sha256": "5ab710345ee146dba652542ded210a4af617e19bd18191887fc87a5f2ad299e6",
+            "untracked_sources": [
+              "research/target-test/native/coverage/ratchet-floors.json"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "captain-falcon-captain-falcon-tour-01",
+      "case_file": "research/target-test/local/phase5/captain-falcon-tour-01-case/case.json",
+      "setup": {
+        "selection": 0,
+        "fighter": 2,
+        "stage": 41,
+        "costume": 0,
+        "port": 0
+      },
+      "case_sha256": "0a36c20e8b9cefb0200d9fcd72d50f23301a9e7e7a4fc35062a89dbfc08203df",
+      "reference_sha256": "9bacdee50baab8c307f4be1e000e2715b710655ac58dd7db9c510bb7e4eade9a",
+      "endpoint": {
+        "kind": "bounded",
+        "tick": 4263,
+        "outcome": null
+      },
+      "floor": 4263,
+      "stop": {
+        "category": "matched_interval",
+        "tick": null,
+        "symbol": null,
+        "message": null,
+        "action": null
+      },
+      "measured_build": [
+        {
+          "sanitized": false,
+          "tree": {
+            "revision": "a39cd46e5d38b7e42585ee0575034fc451584af3",
+            "dirty": true,
+            "diff_sha256": "5ab710345ee146dba652542ded210a4af617e19bd18191887fc87a5f2ad299e6",
+            "untracked_sources": [
+              "research/target-test/native/coverage/ratchet-floors.json"
+            ]
+          }
+        },
+        {
+          "sanitized": true,
+          "tree": {
+            "revision": "a39cd46e5d38b7e42585ee0575034fc451584af3",
+            "dirty": true,
+            "diff_sha256": "5ab710345ee146dba652542ded210a4af617e19bd18191887fc87a5f2ad299e6",
+            "untracked_sources": [
+              "research/target-test/native/coverage/ratchet-floors.json"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "donkey-kong-donkey-kong-tour-01",
+      "case_file": "research/target-test/local/phase5/donkey-kong-tour-01-case/case.json",
+      "setup": {
+        "selection": 1,
+        "fighter": 3,
+        "stage": 43,
+        "costume": 0,
+        "port": 0
+      },
+      "case_sha256": "babf06f59609fb2a14f161257c6ca5a9a889995610ad90d9383473088cb10845",
+      "reference_sha256": "895a6003907ae3cdee47d5678374079f4931262f1f831107dfa91eb34f8aca6c",
+      "endpoint": {
+        "kind": "bounded",
+        "tick": 4224,
+        "outcome": null
+      },
+      "floor": 4224,
+      "stop": {
+        "category": "matched_interval",
+        "tick": null,
+        "symbol": null,
+        "message": null,
+        "action": null
+      },
+      "measured_build": [
+        {
+          "sanitized": false,
+          "tree": {
+            "revision": "a39cd46e5d38b7e42585ee0575034fc451584af3",
+            "dirty": true,
+            "diff_sha256": "5ab710345ee146dba652542ded210a4af617e19bd18191887fc87a5f2ad299e6",
+            "untracked_sources": [
+              "research/target-test/native/coverage/ratchet-floors.json"
+            ]
+          }
+        },
+        {
+          "sanitized": true,
+          "tree": {
+            "revision": "a39cd46e5d38b7e42585ee0575034fc451584af3",
+            "dirty": true,
+            "diff_sha256": "5ab710345ee146dba652542ded210a4af617e19bd18191887fc87a5f2ad299e6",
+            "untracked_sources": [
+              "research/target-test/native/coverage/ratchet-floors.json"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "dr-mario-dr-mario-tour-01",
+      "case_file": "research/target-test/local/phase5/dr-mario-tour-01-case/case.json",
+      "setup": {
+        "selection": 22,
+        "fighter": 21,
+        "stage": 44,
+        "costume": 0,
+        "port": 0
+      },
+      "case_sha256": "a03183110ba4eb23f3fe8026cfc17e52d162edf49f596ad21177932c267faca3",
+      "reference_sha256": "e890b62bc2bae5001ee383acaf4d6348fc9fe46269b932b0f285d599aab4fb32",
+      "endpoint": {
+        "kind": "terminal",
+        "tick": 2950,
+        "outcome": 4
+      },
+      "floor": 2950,
+      "stop": {
+        "category": "matched_terminal",
+        "tick": null,
+        "symbol": null,
+        "message": null,
+        "action": null
+      },
+      "measured_build": [
+        {
+          "sanitized": false,
+          "tree": {
+            "revision": "a39cd46e5d38b7e42585ee0575034fc451584af3",
+            "dirty": true,
+            "diff_sha256": "5ab710345ee146dba652542ded210a4af617e19bd18191887fc87a5f2ad299e6",
+            "untracked_sources": [
+              "research/target-test/native/coverage/ratchet-floors.json"
+            ]
+          }
+        },
+        {
+          "sanitized": true,
+          "tree": {
+            "revision": "a39cd46e5d38b7e42585ee0575034fc451584af3",
+            "dirty": true,
+            "diff_sha256": "5ab710345ee146dba652542ded210a4af617e19bd18191887fc87a5f2ad299e6",
+            "untracked_sources": [
+              "research/target-test/native/coverage/ratchet-floors.json"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "falco-falco-tour-01",
+      "case_file": "research/target-test/local/phase5/falco-tour-01-case/case.json",
+      "setup": {
+        "selection": 20,
+        "fighter": 22,
+        "stage": 45,
+        "costume": 0,
+        "port": 0
+      },
+      "case_sha256": "1c460f177077aec1da38ac3c7754dd332449ab56a4226153edb5487408cd0c50",
+      "reference_sha256": "ab774bec7c87253bb94b8b264bb6e70898e8fdff9319415b5c8198b79fe291ab",
+      "endpoint": {
+        "kind": "terminal",
+        "tick": 3116,
+        "outcome": 4
+      },
+      "floor": 3116,
+      "stop": {
+        "category": "matched_terminal",
+        "tick": null,
+        "symbol": null,
+        "message": null,
+        "action": null
+      },
+      "measured_build": [
+        {
+          "sanitized": false,
+          "tree": {
+            "revision": "a39cd46e5d38b7e42585ee0575034fc451584af3",
+            "dirty": true,
+            "diff_sha256": "5ab710345ee146dba652542ded210a4af617e19bd18191887fc87a5f2ad299e6",
+            "untracked_sources": [
+              "research/target-test/native/coverage/ratchet-floors.json"
+            ]
+          }
+        },
+        {
+          "sanitized": true,
+          "tree": {
+            "revision": "a39cd46e5d38b7e42585ee0575034fc451584af3",
+            "dirty": true,
+            "diff_sha256": "5ab710345ee146dba652542ded210a4af617e19bd18191887fc87a5f2ad299e6",
+            "untracked_sources": [
+              "research/target-test/native/coverage/ratchet-floors.json"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "fox-fox-tour-01",
+      "case_file": "research/target-test/local/phase5/fox-tour-01-case/case.json",
+      "setup": {
+        "selection": 2,
+        "fighter": 1,
+        "stage": 46,
+        "costume": 0,
+        "port": 0
+      },
+      "case_sha256": "761c5ae3081418a6df5dd5a5e38a5e26691b7a82d138522807c323ccbd8ca265",
+      "reference_sha256": "b6e165d61f7b95cf740db41fdf96329c115bc61997dc175b401fdd8a9285ab81",
+      "endpoint": {
+        "kind": "terminal",
+        "tick": 3592,
+        "outcome": 4
+      },
+      "floor": 3592,
+      "stop": {
+        "category": "matched_terminal",
+        "tick": null,
+        "symbol": null,
+        "message": null,
+        "action": null
+      },
+      "measured_build": [
+        {
+          "sanitized": false,
+          "tree": {
+            "revision": "a39cd46e5d38b7e42585ee0575034fc451584af3",
+            "dirty": true,
+            "diff_sha256": "5ab710345ee146dba652542ded210a4af617e19bd18191887fc87a5f2ad299e6",
+            "untracked_sources": [
+              "research/target-test/native/coverage/ratchet-floors.json"
+            ]
+          }
+        },
+        {
+          "sanitized": true,
+          "tree": {
+            "revision": "a39cd46e5d38b7e42585ee0575034fc451584af3",
+            "dirty": true,
+            "diff_sha256": "5ab710345ee146dba652542ded210a4af617e19bd18191887fc87a5f2ad299e6",
+            "untracked_sources": [
+              "research/target-test/native/coverage/ratchet-floors.json"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "game-and-watch-game-and-watch-tour-01",
+      "case_file": "research/target-test/local/phase5/game-and-watch-tour-01-case/case.json",
+      "setup": {
+        "selection": 3,
+        "fighter": 24,
+        "stage": 63,
+        "costume": 0,
+        "port": 0
+      },
+      "case_sha256": "e06bf8e0f02a39abce8977adf9edace6e8c3aa00a260e96319bc2c27c692112c",
+      "reference_sha256": "6c75d398415afcced6210527af78edee8256dc5a516489d1f74593a421f7d997",
+      "endpoint": {
+        "kind": "bounded",
+        "tick": 3722,
+        "outcome": null
+      },
+      "floor": 3722,
+      "stop": {
+        "category": "matched_interval",
+        "tick": null,
+        "symbol": null,
+        "message": null,
+        "action": null
+      },
+      "measured_build": [
+        {
+          "sanitized": false,
+          "tree": {
+            "revision": "a39cd46e5d38b7e42585ee0575034fc451584af3",
+            "dirty": true,
+            "diff_sha256": "5ab710345ee146dba652542ded210a4af617e19bd18191887fc87a5f2ad299e6",
+            "untracked_sources": [
+              "research/target-test/native/coverage/ratchet-floors.json"
+            ]
+          }
+        },
+        {
+          "sanitized": true,
+          "tree": {
+            "revision": "a39cd46e5d38b7e42585ee0575034fc451584af3",
+            "dirty": true,
+            "diff_sha256": "5ab710345ee146dba652542ded210a4af617e19bd18191887fc87a5f2ad299e6",
+            "untracked_sources": [
+              "research/target-test/native/coverage/ratchet-floors.json"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "ganondorf-ganondorf-tour-01",
+      "case_file": "research/target-test/local/phase5/ganondorf-tour-01-case/case.json",
+      "setup": {
+        "selection": 25,
+        "fighter": 25,
+        "stage": 65,
+        "costume": 0,
+        "port": 0
+      },
+      "case_sha256": "aa1c1e7b6107fff5fed54b771f08e71b8df2ce4ed6c6d48d18662f13696921d8",
+      "reference_sha256": "dda8a1ed97dd7ae837933753f1223899c81ced92993d54e56e0d0186282c6f7e",
+      "endpoint": {
+        "kind": "bounded",
+        "tick": 3464,
+        "outcome": null
+      },
+      "floor": 3464,
+      "stop": {
+        "category": "matched_interval",
+        "tick": null,
+        "symbol": null,
+        "message": null,
+        "action": null
+      },
+      "measured_build": [
+        {
+          "sanitized": false,
+          "tree": {
+            "revision": "a39cd46e5d38b7e42585ee0575034fc451584af3",
+            "dirty": true,
+            "diff_sha256": "5ab710345ee146dba652542ded210a4af617e19bd18191887fc87a5f2ad299e6",
+            "untracked_sources": [
+              "research/target-test/native/coverage/ratchet-floors.json"
+            ]
+          }
+        },
+        {
+          "sanitized": true,
+          "tree": {
+            "revision": "a39cd46e5d38b7e42585ee0575034fc451584af3",
+            "dirty": true,
+            "diff_sha256": "5ab710345ee146dba652542ded210a4af617e19bd18191887fc87a5f2ad299e6",
+            "untracked_sources": [
+              "research/target-test/native/coverage/ratchet-floors.json"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "ice-climbers-ice-climbers-tour-01",
+      "case_file": "research/target-test/local/phase5/ice-climbers-tour-01-case/case.json",
+      "setup": {
+        "selection": 32,
+        "fighter": 10,
+        "stage": 47,
+        "costume": 0,
+        "port": 0
+      },
+      "case_sha256": "67f6fa28aaa6151267614c0a7f050c43698cf1ed6b9543cbb643c29ef03ed4a3",
+      "reference_sha256": "713172a29edd387d64345d650ba74e8611944810c5227b627786f643c42061d8",
+      "endpoint": {
+        "kind": "bounded",
+        "tick": 2659,
+        "outcome": null
+      },
+      "floor": 2659,
+      "stop": {
+        "category": "matched_interval",
+        "tick": null,
+        "symbol": null,
+        "message": null,
+        "action": null
+      },
+      "measured_build": [
+        {
+          "sanitized": false,
+          "tree": {
+            "revision": "a39cd46e5d38b7e42585ee0575034fc451584af3",
+            "dirty": true,
+            "diff_sha256": "5ab710345ee146dba652542ded210a4af617e19bd18191887fc87a5f2ad299e6",
+            "untracked_sources": [
+              "research/target-test/native/coverage/ratchet-floors.json"
+            ]
+          }
+        },
+        {
+          "sanitized": true,
+          "tree": {
+            "revision": "a39cd46e5d38b7e42585ee0575034fc451584af3",
+            "dirty": true,
+            "diff_sha256": "5ab710345ee146dba652542ded210a4af617e19bd18191887fc87a5f2ad299e6",
+            "untracked_sources": [
+              "research/target-test/native/coverage/ratchet-floors.json"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "jigglypuff-jigglypuff-tour-01",
+      "case_file": "research/target-test/local/phase5/jigglypuff-tour-01-case/case.json",
+      "setup": {
+        "selection": 15,
+        "fighter": 15,
+        "stage": 58,
+        "costume": 0,
+        "port": 0
+      },
+      "case_sha256": "6c68e0105992e31273902545794ad0232eb392f5d06081d2238991896fef5b2d",
+      "reference_sha256": "4e8eed76968a7f2cb96e948df4a7e196fc24eac26a0d83842259d356cdc8ecef",
+      "endpoint": {
+        "kind": "bounded",
+        "tick": 6722,
+        "outcome": null
+      },
+      "floor": 6722,
+      "stop": {
+        "category": "matched_interval",
+        "tick": null,
+        "symbol": null,
+        "message": null,
+        "action": null
+      },
+      "measured_build": [
+        {
+          "sanitized": false,
+          "tree": {
+            "revision": "a39cd46e5d38b7e42585ee0575034fc451584af3",
+            "dirty": true,
+            "diff_sha256": "5ab710345ee146dba652542ded210a4af617e19bd18191887fc87a5f2ad299e6",
+            "untracked_sources": [
+              "research/target-test/native/coverage/ratchet-floors.json"
+            ]
+          }
+        },
+        {
+          "sanitized": true,
+          "tree": {
+            "revision": "a39cd46e5d38b7e42585ee0575034fc451584af3",
+            "dirty": true,
+            "diff_sha256": "5ab710345ee146dba652542ded210a4af617e19bd18191887fc87a5f2ad299e6",
+            "untracked_sources": [
+              "research/target-test/native/coverage/ratchet-floors.json"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "kirby-kirby-tour-01",
+      "case_file": "research/target-test/local/phase5/kirby-tour-01-case/case.json",
+      "setup": {
+        "selection": 4,
+        "fighter": 4,
+        "stage": 48,
+        "costume": 0,
+        "port": 0
+      },
+      "case_sha256": "350ca38400be11a281f264badc7db598c16d2194391b3e2616117398a121ddce",
+      "reference_sha256": "4ec64bdbf64c28390c49e3e3660cdd44d074c719f0e210ffd9a09672e7bade32",
+      "endpoint": {
+        "kind": "bounded",
+        "tick": 4856,
+        "outcome": null
+      },
+      "floor": 4856,
+      "stop": {
+        "category": "matched_interval",
+        "tick": null,
+        "symbol": null,
+        "message": null,
+        "action": null
+      },
+      "measured_build": [
+        {
+          "sanitized": false,
+          "tree": {
+            "revision": "a39cd46e5d38b7e42585ee0575034fc451584af3",
+            "dirty": true,
+            "diff_sha256": "5ab710345ee146dba652542ded210a4af617e19bd18191887fc87a5f2ad299e6",
+            "untracked_sources": [
+              "research/target-test/native/coverage/ratchet-floors.json"
+            ]
+          }
+        },
+        {
+          "sanitized": true,
+          "tree": {
+            "revision": "a39cd46e5d38b7e42585ee0575034fc451584af3",
+            "dirty": true,
+            "diff_sha256": "5ab710345ee146dba652542ded210a4af617e19bd18191887fc87a5f2ad299e6",
+            "untracked_sources": [
+              "research/target-test/native/coverage/ratchet-floors.json"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "link-link-tour-01",
+      "case_file": "research/target-test/local/phase5/link-tour-01-case/case.json",
+      "setup": {
+        "selection": 6,
+        "fighter": 6,
+        "stage": 50,
+        "costume": 0,
+        "port": 0
+      },
+      "case_sha256": "a50bea376121cdb96d48af5363d917de0313b1a5d86a8b388a8c224cbf55630e",
+      "reference_sha256": "1617fa3768764ab06c5bd612d1008ced3a2a68733497f0035f7a204b65a4f087",
+      "endpoint": {
+        "kind": "bounded",
+        "tick": 5242,
+        "outcome": null
+      },
+      "floor": 5242,
+      "stop": {
+        "category": "matched_interval",
+        "tick": null,
+        "symbol": null,
+        "message": null,
+        "action": null
+      },
+      "measured_build": [
+        {
+          "sanitized": false,
+          "tree": {
+            "revision": "a39cd46e5d38b7e42585ee0575034fc451584af3",
+            "dirty": true,
+            "diff_sha256": "5ab710345ee146dba652542ded210a4af617e19bd18191887fc87a5f2ad299e6",
+            "untracked_sources": [
+              "research/target-test/native/coverage/ratchet-floors.json"
+            ]
+          }
+        },
+        {
+          "sanitized": true,
+          "tree": {
+            "revision": "a39cd46e5d38b7e42585ee0575034fc451584af3",
+            "dirty": true,
+            "diff_sha256": "5ab710345ee146dba652542ded210a4af617e19bd18191887fc87a5f2ad299e6",
+            "untracked_sources": [
+              "research/target-test/native/coverage/ratchet-floors.json"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "luigi-luigi-tour-01",
+      "case_file": "research/target-test/local/phase5/luigi-tour-01-case/case.json",
+      "setup": {
+        "selection": 7,
+        "fighter": 17,
+        "stage": 51,
+        "costume": 0,
+        "port": 0
+      },
+      "case_sha256": "1995476e0c1396b9265e8dc3d904befcbb42d0c10b67fc197e5c2261e54a42d1",
+      "reference_sha256": "c44afe7b6095f10351394ed474a0a8cd64507cf34eaeb93049ad062a85cc2a65",
+      "endpoint": {
+        "kind": "terminal",
+        "tick": 2679,
+        "outcome": 4
+      },
+      "floor": 2679,
+      "stop": {
+        "category": "matched_terminal",
+        "tick": null,
+        "symbol": null,
+        "message": null,
+        "action": null
+      },
+      "measured_build": [
+        {
+          "sanitized": false,
+          "tree": {
+            "revision": "a39cd46e5d38b7e42585ee0575034fc451584af3",
+            "dirty": true,
+            "diff_sha256": "5ab710345ee146dba652542ded210a4af617e19bd18191887fc87a5f2ad299e6",
+            "untracked_sources": [
+              "research/target-test/native/coverage/ratchet-floors.json"
+            ]
+          }
+        },
+        {
+          "sanitized": true,
+          "tree": {
+            "revision": "a39cd46e5d38b7e42585ee0575034fc451584af3",
+            "dirty": true,
+            "diff_sha256": "5ab710345ee146dba652542ded210a4af617e19bd18191887fc87a5f2ad299e6",
+            "untracked_sources": [
+              "research/target-test/native/coverage/ratchet-floors.json"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "mario-mario-tour-01",
+      "case_file": "research/target-test/local/phase5/mario-tour-01-case/case.json",
+      "setup": {
+        "selection": 8,
+        "fighter": 0,
+        "stage": 40,
+        "costume": 0,
+        "port": 0
+      },
+      "case_sha256": "c2c1dabdbee2da74c6eaf69a5e3fec5954341b4f5ac678efe103b0eee75b1ccf",
+      "reference_sha256": "3927c680cb28bd63bbda58bcafe8aa4d46a04696e24bb97a8947c3aeb1c87ce1",
+      "endpoint": {
+        "kind": "bounded",
+        "tick": 3210,
+        "outcome": null
+      },
+      "floor": 3210,
+      "stop": {
+        "category": "matched_interval",
+        "tick": null,
+        "symbol": null,
+        "message": null,
+        "action": null
+      },
+      "measured_build": [
+        {
+          "sanitized": false,
+          "tree": {
+            "revision": "a39cd46e5d38b7e42585ee0575034fc451584af3",
+            "dirty": true,
+            "diff_sha256": "5ab710345ee146dba652542ded210a4af617e19bd18191887fc87a5f2ad299e6",
+            "untracked_sources": [
+              "research/target-test/native/coverage/ratchet-floors.json"
+            ]
+          }
+        },
+        {
+          "sanitized": true,
+          "tree": {
+            "revision": "a39cd46e5d38b7e42585ee0575034fc451584af3",
+            "dirty": true,
+            "diff_sha256": "5ab710345ee146dba652542ded210a4af617e19bd18191887fc87a5f2ad299e6",
+            "untracked_sources": [
+              "research/target-test/native/coverage/ratchet-floors.json"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "marth-marth-tour-01",
+      "case_file": "research/target-test/local/phase5/marth-tour-01-case/case.json",
+      "setup": {
+        "selection": 9,
+        "fighter": 18,
+        "stage": 52,
+        "costume": 0,
+        "port": 0
+      },
+      "case_sha256": "8585ff51d71033b38df173a981e43e0ca5e33006cf1863c8b4b725939612c41f",
+      "reference_sha256": "473c1a2de615938c0f9d37b7e224a7b38913fe40d8a5a69b6be326d7e9adcad7",
+      "endpoint": {
+        "kind": "bounded",
+        "tick": 4640,
+        "outcome": null
+      },
+      "floor": 4640,
+      "stop": {
+        "category": "matched_interval",
+        "tick": null,
+        "symbol": null,
+        "message": null,
+        "action": null
+      },
+      "measured_build": [
+        {
+          "sanitized": false,
+          "tree": {
+            "revision": "a39cd46e5d38b7e42585ee0575034fc451584af3",
+            "dirty": true,
+            "diff_sha256": "5ab710345ee146dba652542ded210a4af617e19bd18191887fc87a5f2ad299e6",
+            "untracked_sources": [
+              "research/target-test/native/coverage/ratchet-floors.json"
+            ]
+          }
+        },
+        {
+          "sanitized": true,
+          "tree": {
+            "revision": "a39cd46e5d38b7e42585ee0575034fc451584af3",
+            "dirty": true,
+            "diff_sha256": "5ab710345ee146dba652542ded210a4af617e19bd18191887fc87a5f2ad299e6",
+            "untracked_sources": [
+              "research/target-test/native/coverage/ratchet-floors.json"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "mewtwo-mewtwo-tour-01",
+      "case_file": "research/target-test/local/phase5/mewtwo-tour-01-case/case.json",
+      "setup": {
+        "selection": 10,
+        "fighter": 16,
+        "stage": 53,
+        "costume": 0,
+        "port": 0
+      },
+      "case_sha256": "8fa1b23d80f822edf82aebfc8389653a516469fb6d26fbe60af25b2c61d7fb31",
+      "reference_sha256": "a035315d18d445ad173cb3c3ec65db92af0658ad42ceff46f8d000079117d83c",
+      "endpoint": {
+        "kind": "bounded",
+        "tick": 3361,
+        "outcome": null
+      },
+      "floor": 3361,
+      "stop": {
+        "category": "matched_interval",
+        "tick": null,
+        "symbol": null,
+        "message": null,
+        "action": null
+      },
+      "measured_build": [
+        {
+          "sanitized": false,
+          "tree": {
+            "revision": "a39cd46e5d38b7e42585ee0575034fc451584af3",
+            "dirty": true,
+            "diff_sha256": "5ab710345ee146dba652542ded210a4af617e19bd18191887fc87a5f2ad299e6",
+            "untracked_sources": [
+              "research/target-test/native/coverage/ratchet-floors.json"
+            ]
+          }
+        },
+        {
+          "sanitized": true,
+          "tree": {
+            "revision": "a39cd46e5d38b7e42585ee0575034fc451584af3",
+            "dirty": true,
+            "diff_sha256": "5ab710345ee146dba652542ded210a4af617e19bd18191887fc87a5f2ad299e6",
+            "untracked_sources": [
+              "research/target-test/native/coverage/ratchet-floors.json"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "ness-ness-tour-01",
+      "case_file": "research/target-test/local/phase5/ness-tour-01-case/case.json",
+      "setup": {
+        "selection": 11,
+        "fighter": 8,
+        "stage": 54,
+        "costume": 0,
+        "port": 0
+      },
+      "case_sha256": "070f213fd7a0673ffe899676bc99c5cf7359de35b3b68a9863020c5ac519a250",
+      "reference_sha256": "380246965868bd0e1e3c13b76ce442cec89b5a0c975b395b40c010443e1b1441",
+      "endpoint": {
+        "kind": "bounded",
+        "tick": 5465,
+        "outcome": null
+      },
+      "floor": 5465,
+      "stop": {
+        "category": "matched_interval",
+        "tick": null,
+        "symbol": null,
+        "message": null,
+        "action": null
+      },
+      "measured_build": [
+        {
+          "sanitized": false,
+          "tree": {
+            "revision": "a39cd46e5d38b7e42585ee0575034fc451584af3",
+            "dirty": true,
+            "diff_sha256": "5ab710345ee146dba652542ded210a4af617e19bd18191887fc87a5f2ad299e6",
+            "untracked_sources": [
+              "research/target-test/native/coverage/ratchet-floors.json"
+            ]
+          }
+        },
+        {
+          "sanitized": true,
+          "tree": {
+            "revision": "a39cd46e5d38b7e42585ee0575034fc451584af3",
+            "dirty": true,
+            "diff_sha256": "5ab710345ee146dba652542ded210a4af617e19bd18191887fc87a5f2ad299e6",
+            "untracked_sources": [
+              "research/target-test/native/coverage/ratchet-floors.json"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "peach-peach-tour-01",
+      "case_file": "research/target-test/local/phase5/peach-tour-01-case/case.json",
+      "setup": {
+        "selection": 12,
+        "fighter": 9,
+        "stage": 55,
+        "costume": 0,
+        "port": 0
+      },
+      "case_sha256": "54c411a36ac51c9d00d69bc4e6e6c79927e1b0f36b15fd5ea8432e88fefeb09f",
+      "reference_sha256": "1374f32c0aa3c34b24381d0a1f83bce7700247c6a3a20e65807a922ce57ce74f",
+      "endpoint": {
+        "kind": "bounded",
+        "tick": 4148,
+        "outcome": null
+      },
+      "floor": 4148,
+      "stop": {
+        "category": "matched_interval",
+        "tick": null,
+        "symbol": null,
+        "message": null,
+        "action": null
+      },
+      "measured_build": [
+        {
+          "sanitized": false,
+          "tree": {
+            "revision": "a39cd46e5d38b7e42585ee0575034fc451584af3",
+            "dirty": true,
+            "diff_sha256": "5ab710345ee146dba652542ded210a4af617e19bd18191887fc87a5f2ad299e6",
+            "untracked_sources": [
+              "research/target-test/native/coverage/ratchet-floors.json"
+            ]
+          }
+        },
+        {
+          "sanitized": true,
+          "tree": {
+            "revision": "a39cd46e5d38b7e42585ee0575034fc451584af3",
+            "dirty": true,
+            "diff_sha256": "5ab710345ee146dba652542ded210a4af617e19bd18191887fc87a5f2ad299e6",
+            "untracked_sources": [
+              "research/target-test/native/coverage/ratchet-floors.json"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "pichu-pichu-tour-01",
+      "case_file": "research/target-test/local/phase5/pichu-tour-01-case/case.json",
+      "setup": {
+        "selection": 24,
+        "fighter": 23,
+        "stage": 56,
+        "costume": 0,
+        "port": 0
+      },
+      "case_sha256": "9889abbd2f849474e1a3a97f80762185b6107380fc17037e97f22af002455c99",
+      "reference_sha256": "2cdf01fa99f162f76adf2ae78f3ddb6fb5b37cd310becf78719a42806b2a0a99",
+      "endpoint": {
+        "kind": "terminal",
+        "tick": 1958,
+        "outcome": 4
+      },
+      "floor": 1958,
+      "stop": {
+        "category": "matched_terminal",
+        "tick": null,
+        "symbol": null,
+        "message": null,
+        "action": null
+      },
+      "measured_build": [
+        {
+          "sanitized": false,
+          "tree": {
+            "revision": "a39cd46e5d38b7e42585ee0575034fc451584af3",
+            "dirty": true,
+            "diff_sha256": "5ab710345ee146dba652542ded210a4af617e19bd18191887fc87a5f2ad299e6",
+            "untracked_sources": [
+              "research/target-test/native/coverage/ratchet-floors.json"
+            ]
+          }
+        },
+        {
+          "sanitized": true,
+          "tree": {
+            "revision": "a39cd46e5d38b7e42585ee0575034fc451584af3",
+            "dirty": true,
+            "diff_sha256": "5ab710345ee146dba652542ded210a4af617e19bd18191887fc87a5f2ad299e6",
+            "untracked_sources": [
+              "research/target-test/native/coverage/ratchet-floors.json"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "pikachu-pikachu-tour-01",
+      "case_file": "research/target-test/local/phase5/pikachu-tour-01-case/case.json",
+      "setup": {
+        "selection": 13,
+        "fighter": 12,
+        "stage": 57,
+        "costume": 0,
+        "port": 0
+      },
+      "case_sha256": "f87adaca8b2be23702e9cc167dbbccfa13fee9871cee62ba497949689d681f52",
+      "reference_sha256": "ca112e8fc4e9e982541196ccba2b4101946e2bc01a72e8ab78e0fa30c219c806",
+      "endpoint": {
+        "kind": "bounded",
+        "tick": 3535,
+        "outcome": null
+      },
+      "floor": 3535,
+      "stop": {
+        "category": "matched_interval",
+        "tick": null,
+        "symbol": null,
+        "message": null,
+        "action": null
+      },
+      "measured_build": [
+        {
+          "sanitized": false,
+          "tree": {
+            "revision": "a39cd46e5d38b7e42585ee0575034fc451584af3",
+            "dirty": true,
+            "diff_sha256": "5ab710345ee146dba652542ded210a4af617e19bd18191887fc87a5f2ad299e6",
+            "untracked_sources": [
+              "research/target-test/native/coverage/ratchet-floors.json"
+            ]
+          }
+        },
+        {
+          "sanitized": true,
+          "tree": {
+            "revision": "a39cd46e5d38b7e42585ee0575034fc451584af3",
+            "dirty": true,
+            "diff_sha256": "5ab710345ee146dba652542ded210a4af617e19bd18191887fc87a5f2ad299e6",
+            "untracked_sources": [
+              "research/target-test/native/coverage/ratchet-floors.json"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "roy-roy-tour-01",
+      "case_file": "research/target-test/local/phase5/roy-tour-01-case/case.json",
+      "setup": {
+        "selection": 23,
+        "fighter": 26,
+        "stage": 64,
+        "costume": 0,
+        "port": 0
+      },
+      "case_sha256": "224b360046182a00eab1fdc87d8098dbf0fb63878a2c5cf7124d4e30292f3978",
+      "reference_sha256": "90ff5cbe297a874ebc0b0f8a98a66832e38708660b2b23cc4a8d0a1fabbf8b44",
+      "endpoint": {
+        "kind": "terminal",
+        "tick": 4181,
+        "outcome": 4
+      },
+      "floor": 4181,
+      "stop": {
+        "category": "matched_terminal",
+        "tick": null,
+        "symbol": null,
+        "message": null,
+        "action": null
+      },
+      "measured_build": [
+        {
+          "sanitized": false,
+          "tree": {
+            "revision": "a39cd46e5d38b7e42585ee0575034fc451584af3",
+            "dirty": true,
+            "diff_sha256": "5ab710345ee146dba652542ded210a4af617e19bd18191887fc87a5f2ad299e6",
+            "untracked_sources": [
+              "research/target-test/native/coverage/ratchet-floors.json"
+            ]
+          }
+        },
+        {
+          "sanitized": true,
+          "tree": {
+            "revision": "a39cd46e5d38b7e42585ee0575034fc451584af3",
+            "dirty": true,
+            "diff_sha256": "5ab710345ee146dba652542ded210a4af617e19bd18191887fc87a5f2ad299e6",
+            "untracked_sources": [
+              "research/target-test/native/coverage/ratchet-floors.json"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "samus-samus-tour-01",
+      "case_file": "research/target-test/local/phase5/samus-tour-01-case/case.json",
+      "setup": {
+        "selection": 16,
+        "fighter": 13,
+        "stage": 59,
+        "costume": 0,
+        "port": 0
+      },
+      "case_sha256": "d24bf7b1a3886275e9335eb43b0d72c42496dd50ae5eef2493afd1fff7bdcff7",
+      "reference_sha256": "8cc037849ab4e81c9fbbea1ab560c7969526038299c021cb471b4539c5dcb866",
+      "endpoint": {
+        "kind": "bounded",
+        "tick": 3969,
+        "outcome": null
+      },
+      "floor": 3969,
+      "stop": {
+        "category": "matched_interval",
+        "tick": null,
+        "symbol": null,
+        "message": null,
+        "action": null
+      },
+      "measured_build": [
+        {
+          "sanitized": false,
+          "tree": {
+            "revision": "a39cd46e5d38b7e42585ee0575034fc451584af3",
+            "dirty": true,
+            "diff_sha256": "5ab710345ee146dba652542ded210a4af617e19bd18191887fc87a5f2ad299e6",
+            "untracked_sources": [
+              "research/target-test/native/coverage/ratchet-floors.json"
+            ]
+          }
+        },
+        {
+          "sanitized": true,
+          "tree": {
+            "revision": "a39cd46e5d38b7e42585ee0575034fc451584af3",
+            "dirty": true,
+            "diff_sha256": "5ab710345ee146dba652542ded210a4af617e19bd18191887fc87a5f2ad299e6",
+            "untracked_sources": [
+              "research/target-test/native/coverage/ratchet-floors.json"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "sheik-sheik-tour-01",
+      "case_file": "research/target-test/local/phase5/sheik-tour-01-case/case.json",
+      "setup": {
+        "selection": 19,
+        "fighter": 7,
+        "stage": 62,
+        "costume": 0,
+        "port": 0
+      },
+      "case_sha256": "166b9676411f6ec8d1b376b02250912751cfbf0bf224cfed2420cc571cab2b1f",
+      "reference_sha256": "bc5f9414417c37b5fdcf2f189753c37328f40a936332dc10fc6e22ab7762ea8d",
+      "endpoint": {
+        "kind": "terminal",
+        "tick": 3767,
+        "outcome": 4
+      },
+      "floor": 3767,
+      "stop": {
+        "category": "matched_terminal",
+        "tick": null,
+        "symbol": null,
+        "message": null,
+        "action": null
+      },
+      "measured_build": [
+        {
+          "sanitized": false,
+          "tree": {
+            "revision": "a39cd46e5d38b7e42585ee0575034fc451584af3",
+            "dirty": true,
+            "diff_sha256": "5ab710345ee146dba652542ded210a4af617e19bd18191887fc87a5f2ad299e6",
+            "untracked_sources": [
+              "research/target-test/native/coverage/ratchet-floors.json"
+            ]
+          }
+        },
+        {
+          "sanitized": true,
+          "tree": {
+            "revision": "a39cd46e5d38b7e42585ee0575034fc451584af3",
+            "dirty": true,
+            "diff_sha256": "5ab710345ee146dba652542ded210a4af617e19bd18191887fc87a5f2ad299e6",
+            "untracked_sources": [
+              "research/target-test/native/coverage/ratchet-floors.json"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "yoshi-yoshi-tour-01",
+      "case_file": "research/target-test/local/phase5/yoshi-tour-01-case/case.json",
+      "setup": {
+        "selection": 17,
+        "fighter": 14,
+        "stage": 61,
+        "costume": 0,
+        "port": 0
+      },
+      "case_sha256": "213ddd764065bd20188251019870b49acda507457f331b49974cf7a854ab8e7e",
+      "reference_sha256": "bf7fa4bef94ba9de5d4655f4342602115a5212c333bf7f455b52802c9213edfa",
+      "endpoint": {
+        "kind": "bounded",
+        "tick": 3206,
+        "outcome": null
+      },
+      "floor": 3206,
+      "stop": {
+        "category": "matched_interval",
+        "tick": null,
+        "symbol": null,
+        "message": null,
+        "action": null
+      },
+      "measured_build": [
+        {
+          "sanitized": false,
+          "tree": {
+            "revision": "a39cd46e5d38b7e42585ee0575034fc451584af3",
+            "dirty": true,
+            "diff_sha256": "5ab710345ee146dba652542ded210a4af617e19bd18191887fc87a5f2ad299e6",
+            "untracked_sources": [
+              "research/target-test/native/coverage/ratchet-floors.json"
+            ]
+          }
+        },
+        {
+          "sanitized": true,
+          "tree": {
+            "revision": "a39cd46e5d38b7e42585ee0575034fc451584af3",
+            "dirty": true,
+            "diff_sha256": "5ab710345ee146dba652542ded210a4af617e19bd18191887fc87a5f2ad299e6",
+            "untracked_sources": [
+              "research/target-test/native/coverage/ratchet-floors.json"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "young-link-young-link-tour-01",
+      "case_file": "research/target-test/local/phase5/young-link-tour-01-case/case.json",
+      "setup": {
+        "selection": 21,
+        "fighter": 20,
+        "stage": 42,
+        "costume": 0,
+        "port": 0
+      },
+      "case_sha256": "5aa8b137e51af62fd131b1b4aa7065bf3668c5bf310fa0b44cc60929708b822c",
+      "reference_sha256": "ca91bf0cc4e74ab4fdc1c2f70cf381a2c9beee131bb28eefb85f2ed4768c123f",
+      "endpoint": {
+        "kind": "bounded",
+        "tick": 4752,
+        "outcome": null
+      },
+      "floor": 4752,
+      "stop": {
+        "category": "matched_interval",
+        "tick": null,
+        "symbol": null,
+        "message": null,
+        "action": null
+      },
+      "measured_build": [
+        {
+          "sanitized": false,
+          "tree": {
+            "revision": "a39cd46e5d38b7e42585ee0575034fc451584af3",
+            "dirty": true,
+            "diff_sha256": "5ab710345ee146dba652542ded210a4af617e19bd18191887fc87a5f2ad299e6",
+            "untracked_sources": [
+              "research/target-test/native/coverage/ratchet-floors.json"
+            ]
+          }
+        },
+        {
+          "sanitized": true,
+          "tree": {
+            "revision": "a39cd46e5d38b7e42585ee0575034fc451584af3",
+            "dirty": true,
+            "diff_sha256": "5ab710345ee146dba652542ded210a4af617e19bd18191887fc87a5f2ad299e6",
+            "untracked_sources": [
+              "research/target-test/native/coverage/ratchet-floors.json"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "zelda-zelda-tour-01",
+      "case_file": "research/target-test/local/phase5/zelda-tour-01-case/case.json",
+      "setup": {
+        "selection": 18,
+        "fighter": 19,
+        "stage": 62,
+        "costume": 0,
+        "port": 0
+      },
+      "case_sha256": "433e937684f526bc007930660cab16f6ef04aedc7c8accdb84c24037cff4d8a7",
+      "reference_sha256": "1215a39511542d32dd083f5197dea2125441d651cd32c1d122b6b3f3018ec900",
+      "endpoint": {
+        "kind": "terminal",
+        "tick": 3593,
+        "outcome": 4
+      },
+      "floor": 3593,
+      "stop": {
+        "category": "matched_terminal",
+        "tick": null,
+        "symbol": null,
+        "message": null,
+        "action": null
+      },
+      "measured_build": [
+        {
+          "sanitized": false,
+          "tree": {
+            "revision": "a39cd46e5d38b7e42585ee0575034fc451584af3",
+            "dirty": true,
+            "diff_sha256": "5ab710345ee146dba652542ded210a4af617e19bd18191887fc87a5f2ad299e6",
+            "untracked_sources": [
+              "research/target-test/native/coverage/ratchet-floors.json"
+            ]
+          }
+        },
+        {
+          "sanitized": true,
+          "tree": {
+            "revision": "a39cd46e5d38b7e42585ee0575034fc451584af3",
+            "dirty": true,
+            "diff_sha256": "5ab710345ee146dba652542ded210a4af617e19bd18191887fc87a5f2ad299e6",
+            "untracked_sources": [
+              "research/target-test/native/coverage/ratchet-floors.json"
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}

@@ -13,6 +13,7 @@ import unittest
 from dtm_intake import ROOT, require
 from dtm_native import execute_file
 import ratchet
+from definitions import setup_for
 
 # The fireball hit retained from the bounded Mario acceptance slice.
 MARIO_HIT_TICK = 165
@@ -79,15 +80,17 @@ def check_case(index, executable, entry, asset_root, output):
     with tempfile.TemporaryDirectory(prefix='btt-fighter-structure-') as tmp:
         if index == 0 and result['first_failure']:
             ratchet_self_checks(entry, result, tmp)
-        if entry['id'] == 'mario-mario12-50' and not failed:
-            hits = mario_hits(output/'native.jsonl')
-            early = [hit for hit in hits if hit['tick'] <= MARIO_HIT_TICK]
-            require(len(early) == 1 and early[0]['tick'] == MARIO_HIT_TICK and
-                    early[0]['projectile_serial'] == 10 and
-                    early[0]['target_slot'] == 200 and early[0]['damage'] == 6 and
-                    early[0]['owner_player0'], f'Mario fireball hit attribution changed: {hits}')
-            run['native_hit_attribution'] = early[0]
-            run['native_hits'] = len(hits)
+        if entry['setup'] == setup_for('mario') and not failed:
+            if entry['id'] == 'mario-mario12-50':
+                # The recorded run's first fireball hit; other Mario cases have no such pin.
+                hits = mario_hits(output/'native.jsonl')
+                early = [hit for hit in hits if hit['tick'] <= MARIO_HIT_TICK]
+                require(len(early) == 1 and early[0]['tick'] == MARIO_HIT_TICK and
+                        early[0]['projectile_serial'] == 10 and
+                        early[0]['target_slot'] == 200 and early[0]['damage'] == 6 and
+                        early[0]['owner_player0'], f'Mario fireball hit attribution changed: {hits}')
+                run['native_hit_attribution'] = early[0]
+                run['native_hits'] = len(hits)
             # A valid external stage ID for another course must fail
             # before the original stage dispatcher indexes its tables.
             command = list(report['command'])
@@ -106,7 +109,7 @@ def check_case(index, executable, entry, asset_root, output):
             require(rejected.returncode == 2 and b'StageParam identity/count' in rejected.stderr
                     and b'AddressSanitizer' not in rejected.stderr,
                     f'unsafe Mario course identity rejection: {rejected.stderr}')
-        if entry['id'] == 'pichu-pichu11-95':
+        if entry['setup'] == setup_for('pichu'):
             command = list(report['command'])
             original = Path(command[1]).read_bytes()
             malformed = Path(tmp)/'bad-setup.btt'
@@ -125,6 +128,10 @@ def check_case(index, executable, entry, asset_root, output):
                         b'unsupported simulation setup' in rejected.stderr and
                         b'AddressSanitizer' not in rejected.stderr,
                         f'unsafe setup rejection at byte {offset}: {rejected.stderr}')
+    if not failed:
+        # Only its hash is kept; a passing run's stream (tens of MB per case)
+        # would otherwise accumulate with every gate run.
+        (output/'native.jsonl').unlink()
     return run, failed
 
 

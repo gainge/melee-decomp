@@ -1,6 +1,6 @@
 {
   "schema": "btt.ratchet-floors.v2",
-  "description": "Minimum matched prefix per qualified full-reference DTM case. Raised only by ratchet.py raise; never lowered. case_sha256/reference_sha256 bind each floor to its case file and Dolphin boundary_observations capture. stop identifies the expected stop: category (result status), tick, symbol (unsupported scene service or null), message (native failure message or null) and action (requested action of a rejected transition or null).",
+  "description": "Archived: the floors measured on the WSL2/Windows host (GCC 11.4, Windows Dolphin 5.0-21460) for its qualified cases, whose evidence stayed on that host. Nothing reads this file; it records what was measured there. Minimum matched prefix per qualified full-reference DTM case. Raised only by ratchet.py raise; never lowered. case_sha256/reference_sha256 bind each floor to its case file and Dolphin boundary_observations capture. stop identifies the expected stop: category (result status), tick, symbol (unsupported scene service or null), message (native failure message or null) and action (requested action of a rejected transition or null).",
   "cases": [
     {
       "id": "pichu-pichu11-95",

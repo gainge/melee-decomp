@@ -196,6 +196,9 @@ def finish(name, build_dir, timeout=None):
             report = dtm_native.execute_file(case_dir / 'case.json', Path(build_dir) / 'scene-start-probe',
                                              ASSETS, output)
             compared = report['result']
+            if compared['status'] in ('matched_interval', 'matched_terminal'):
+                # A matched run needs only its comparison; the stream is for diagnosis.
+                (output / 'native.jsonl').unlink()
             result.update(status=compared['status'], matched_prefix=compared['matched_prefix'],
                           first_failure=compared['first_failure'],
                           case_file=canonical(case_dir / 'case.json'),
