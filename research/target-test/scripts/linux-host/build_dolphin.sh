@@ -6,7 +6,9 @@
 #
 #   build_dolphin.sh [--jobs N]
 #
-# Only the headless frontend is built. Every library is vendored (no pkg-config),
+# Only the headless frontend is built, with one frontend patch (nogui-movie.patch:
+# the headless frontend ignores --movie at this revision). Every library is
+# vendored (no pkg-config),
 # so the runtime does not change when system libraries are updated; it still
 # links the host's glibc and libstdc++, which the manifest records.
 set -euo pipefail
@@ -36,6 +38,12 @@ if [ "$(git -C "$WORK/src" rev-parse -q --verify HEAD 2>/dev/null)" != "$REVISIO
     git -C "$WORK/src" fetch -q --depth 1 origin "$REVISION"
     git -C "$WORK/src" checkout -q --detach FETCH_HEAD
 fi
+# The source tree is reset to the revision plus the patch, so a stale or edited
+# checkout cannot leak into the build.
+PATCH="$HERE/nogui-movie.patch"
+git -C "$WORK/src" checkout -q -- .
+git -C "$WORK/src" apply "$PATCH"
+PATCH_SHA="$(sha256sum "$PATCH" | cut -c1-64)"
 git -C "$WORK/src" submodule update --init --depth 1 --jobs 8 -q -- "${SUBMODULES[@]/#/Externals/}"
 
 # LINUX_LOCAL_DEV reads Sys/ beside the executable, so the installed directory is
@@ -62,16 +70,17 @@ if [ -d "$DEST" ]; then
     echo "$ID already installed at $DEST"
     exit 0
 fi
-"$ROOT/.venv/bin/python" -I - "$STAGE" "$REVISION" "$EXE_SHA" <<'EOF' > "$STAGE.json"
+"$ROOT/.venv/bin/python" -I - "$STAGE" "$REVISION" "$EXE_SHA" "$PATCH_SHA" <<'EOF' > "$STAGE.json"
 import hashlib, json, os, platform, subprocess, sys
 from pathlib import Path
-stage, revision, exe = Path(sys.argv[1]), sys.argv[2], sys.argv[3]
+stage, revision, exe, patch = Path(sys.argv[1]), sys.argv[2], sys.argv[3], sys.argv[4]
 files = {p.relative_to(stage).as_posix(): hashlib.sha256(p.read_bytes()).hexdigest()
          for p in sorted(stage.rglob('*')) if p.is_file()}
 first = lambda cmd: subprocess.run(cmd, capture_output=True, text=True).stdout.splitlines()[0]
 print(json.dumps({
     'schema': 'btt.dolphin-runtime.v1',
     'source_revision': revision,
+    'patches': {'nogui-movie.patch': patch},
     'executable': 'dolphin-emu-nogui',
     'executable_sha256': exe,
     'compiler': first(['g++', '--version']),

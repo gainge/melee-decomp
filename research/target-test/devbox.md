@@ -71,12 +71,24 @@ the host's glibc and libstdc++. `LINUX_LOCAL_DEV` makes Dolphin read `Sys/` (whi
 holds the default game settings) from beside the executable, so the installed
 directory is the whole runtime.
 
+The build applies one frontend patch, [`nogui-movie.patch`](scripts/linux-host/nogui-movie.patch):
+at this revision the headless frontend parses `--movie` but only the Qt frontend
+starts playback. The patch makes the same call Qt does. The manifest records its
+hash.
+
 Capture settings that differ from the Windows runners:
 
 - `-p headless`, `GFXBackend = Null`, `[DSP] Backend = No Audio Output`.
 - `[Interface] DebugModeEnabled = True`. This is what the Windows runners' `-d`
   flag sets. Without it the JIT emits no breakpoint checks and the GDB stub's
   breakpoints never fire.
+- The DTM header's tick budget (`tickCount`, offset 237) must cover the run.
+  Playback ends once emulated CPU ticks pass it, and a zero budget ends it at boot,
+  leaving every port disconnected.
+- No memory card. The boot movie dismisses the "no memory card" prompt with A, and
+  an unlock-all gecko code (`0445BF28 FFFFFFFF`, `0445BF2C FFFFFFFF`) makes all 25
+  CSS icons selectable. Both were checked on this runtime: the Target Test CSS is
+  reached with the route and stop instruction the Windows runners asserted.
 - Dolphin runs as the runner's child process, so the movie observer can read its
   memory through `/proc/<pid>/mem` under the default Yama `ptrace_scope=1`.
 

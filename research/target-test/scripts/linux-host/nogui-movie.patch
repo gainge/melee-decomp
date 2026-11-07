@@ -1,0 +1,35 @@
+diff --git a/Source/Core/DolphinNoGUI/MainNoGUI.cpp b/Source/Core/DolphinNoGUI/MainNoGUI.cpp
+index 6cbb275..6b146d6 100644
+--- a/Source/Core/DolphinNoGUI/MainNoGUI.cpp
++++ b/Source/Core/DolphinNoGUI/MainNoGUI.cpp
+@@ -24,6 +24,7 @@
+ #include "Core/Core.h"
+ #include "Core/DolphinAnalytics.h"
+ #include "Core/Host.h"
++#include "Core/Movie.h"
+ #include "Core/System.h"
+ 
+ #include "UICommon/CommandLineParse.h"
+@@ -285,6 +286,22 @@ int main(int argc, char* argv[])
+     return 1;
+   }
+ 
++  // As DolphinQt's MainWindow does for --movie: the parser accepts the option for
++  // every frontend, but only Qt starts playback.
++  if (options.is_set("movie"))
++  {
++    std::optional<std::string> movie_savestate;
++    if (!game_specified ||
++        !Core::System::GetInstance().GetMovie().PlayInput(
++            static_cast<const char*>(options.get("movie")), &movie_savestate))
++    {
++      fprintf(stderr, "Could not play the movie.\n");
++      return 1;
++    }
++    boot->boot_session_data.SetSavestateData(std::move(movie_savestate),
++                                             DeleteSavestateAfterBoot::No);
++  }
++
+   Core::AddOnStateChangedCallback([](Core::State state) {
+     if (state == Core::State::Uninitialized)
+       s_platform->Stop();
