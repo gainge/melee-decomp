@@ -28,7 +28,7 @@ import threading
 from time import perf_counter
 
 from course_replay import CourseProtocolError, OSREPORT, _parse_output, _summarize_output
-from dtm_intake import ROOT, canonical, locate, require
+from dtm_intake import ROOT, canonical, locate, read_json, require
 from dtm_reference import sdk_sample
 from runtime_backend import package_recipes
 
@@ -154,7 +154,7 @@ class Origin:
         self.startup = {k: case['input']['startup'][k] for k in ('pad_lib', 'master', 'copy', 'game')}
         self.movie_path = _verified(_artifact(case, 'movie'))
         self.movie = self.movie_path.read_bytes()
-        capture = json.loads(_verified(_artifact(case, 'boundary_observations')).read_text(encoding='utf-8-sig'))
+        capture = read_json(_verified(_artifact(case, 'boundary_observations')))
         self.pad_origin = bytes.fromhex(capture['startup']['origin'])
         require(len(self.pad_origin) == 12 * PORTS, 'capture lacks per-port controller origins')
         consumption = case['input']['consumption']

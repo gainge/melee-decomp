@@ -9,12 +9,13 @@ at the first original outcome or at the request's tick budget.
   capture_gameplay.py --request local/phase3/<name>/capture-request.json --trial <name>-reference-01
 
 The trial lands in local/captures/<trial>/ with the executed sources beside the
-result, whose hashes the result records.
+result (result.json.gz), whose hashes the result records.
 """
 from __future__ import annotations
 
 import argparse
 import datetime
+import gzip
 import hashlib
 import json
 from pathlib import Path
@@ -236,7 +237,7 @@ def main():
     parser.add_argument('--timeout', type=int, default=120, help='seconds allowed between two stops')
     args = parser.parse_args()
     result_path = capture(args.request, args.trial, args.timeout)
-    result = json.loads(result_path.read_text())
+    result = json.loads(gzip.decompress(result_path.read_bytes()))
     print(json.dumps({k: result.get(k) for k in ('status', 'error', 'endpoint', 'terminal_tick', 'terminal_outcome')}
                      | {'ticks': len(result.get('samples', [])), 'result': str(result_path)}, indent=2))
     return 0 if result['status'] == 'observed' else 2
@@ -286,8 +287,8 @@ def capture(request_path, trial_name, timeout=120):
     if not result['stable_installation_unchanged'] and result['status'] == 'observed':
         result.update(status='rejected', error='runtime installation changed during the trial')
     result['finished_utc'] = datetime.datetime.now(datetime.timezone.utc).isoformat()
-    path = root / 'result.json'
-    path.write_text(json.dumps(result, indent=1) + '\n')
+    path = root / 'result.json.gz'
+    path.write_bytes(gzip.compress((json.dumps(result) + '\n').encode(), compresslevel=6, mtime=0))
     return path
 
 

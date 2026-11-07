@@ -548,6 +548,7 @@ def _contract_cached(out, source, data, keys, cache_root):
     try:
         manifest = json.loads((entry / 'manifest.json').read_text())
         if manifest['identity'] == identity:
+            iteration_cache.touch(entry)
             if not manifest['rewritten']:
                 return None
             rewritten = (entry / 'unit.i').read_text(encoding='utf-8', errors='surrogateescape')

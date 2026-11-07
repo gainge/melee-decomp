@@ -8,7 +8,7 @@ from pathlib import Path
 import re
 import struct
 
-from dtm_intake import ROOT, artifact, canonical, locate, require, verify
+from dtm_intake import ROOT, artifact, canonical, locate, read_json, require, verify
 from dtm_reference import build_case, IncompleteReference
 from runtime_backend import package_recipes
 from validation_contracts import validate
@@ -54,20 +54,22 @@ def load_case_file(path, cache_root=None, cache_info=None):
     capture=next(a for a in case['artifacts'] if a['role']=='boundary_observations')
     capture_path=locate(capture['path'])
     clip=case['endpoint']['tick'] if case['id'].endswith('-through-'+str(case['endpoint']['tick'])) else None
-    from iteration_cache import key, ledger, digest, portable
+    from iteration_cache import key, ledger, digest, portable, touch
     request_path=capture_path.parent/'capture-request.json'
-    dependencies=[path, request_path, capture_path, path.parent/'reference-core.json',
+    reference_path=next((p for p in (path.parent/'reference-core.json.gz', path.parent/'reference-core.json') if p.is_file()),
+                        None)
+    if reference_path is None:
+        raise IncompleteReference('reference-core.json is missing')
+    dependencies=[path, request_path, capture_path, reference_path,
                   ROOT/'research/target-test/scripts/launch-probes.json']
     def evidence_path(entry):
         return verify(entry) if entry['role'] in ('definitions', 'clock_recipe') else locate(entry['path'])
     dependencies += [evidence_path(a) for a in case['artifacts']]
-    executed=json.loads(capture_path.read_text(encoding='utf-8-sig')).get('executed')
+    executed=read_json(capture_path).get('executed')
     dependencies += [capture_path.parent/name for name in
                      ['input.dtm',*(executed or ('executed-runner.ps1','executed-support.ps1','executed-observer.cs'))]]
     # The decoded reference depends on the decoder's code, not on every script in the tree.
     dependencies += module_closure(('dtm_native', 'dtm_reference'))
-    if not (path.parent/'reference-core.json').is_file():
-        raise IncompleteReference('reference-core.json is missing')
     identity=ledger(dependencies)
     for entry in case['artifacts']:
         require(identity[portable(evidence_path(entry))]==entry['sha256'],
@@ -80,13 +82,11 @@ def load_case_file(path, cache_root=None, cache_info=None):
         require(manifest['identity']==identity and digest(payload)==manifest['sha256'],
                 'corrupt qualified reference cache')
         cached=json.loads(payload.read_text())
+        touch(directory)
         return validate(cached['case']),validate(cached['reference'])
     expected,reference=build_case(request_path,capture_path,clip)
     require(normalized_paths(case)==normalized_paths(expected),'case differs from qualified capture/request; prepare a new explicit case')
-    reference_path=path.parent/'reference-core.json'
-    if not reference_path.is_file():
-        raise IncompleteReference('reference-core.json is missing')
-    actual=json.loads(reference_path.read_text())
+    actual=read_json(reference_path)
     if reference!=actual:
         raise IncompleteReference('reference trace changed or incomplete')
     import tempfile

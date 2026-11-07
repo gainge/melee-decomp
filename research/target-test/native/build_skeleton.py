@@ -119,6 +119,8 @@ def main():
     parser.add_argument('--cc', default='gcc')
     parser.add_argument('--sanitize', action='store_true')
     args = parser.parse_args()
+    import iteration_cache
+    iteration_cache.prune()
     cc = shutil.which(args.cc)
     if not cc:
         parser.error('compiler unavailable')

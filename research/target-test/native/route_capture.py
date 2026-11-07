@@ -25,7 +25,7 @@ import sys
 
 import route as R
 from definitions import COURSES, FIGHTERS, course_on, setup_for
-from dtm_intake import ROOT, canonical, prepare, prepare_generated, require
+from dtm_intake import ROOT, canonical, prepare, prepare_generated, read_json, require
 from dtm_reference import IncompleteReference, import_reference
 import dtm_native
 
@@ -190,7 +190,7 @@ def finish(name, build_dir, timeout=None):
     record = json.loads((folder / 'capture.json').read_text())
     require(not (folder / 'validation.json').exists(), f'route {name} is already validated')
     if record.get('platform') == 'linux':
-        observed = json.loads((ROOT / record['result']).read_text())
+        observed = read_json(ROOT / record['result'])
         result = {'schema': 'btt.route-validation.v1', 'name': name, 'prediction': record['prediction'],
                   'capture_status': observed['status'], 'capture_error': observed.get('error')}
         returncode = 0 if observed['status'] == 'observed' else 1
@@ -201,7 +201,7 @@ def finish(name, build_dir, timeout=None):
                   'queue_exit': wait.returncode, 'job': job}
         returncode = wait.returncode
     if returncode == 0:
-        capture = LOCAL / 'captures' / record['trial'] / 'result.json'
+        capture = ROOT / record['result'] if 'result' in record else LOCAL / 'captures' / record['trial'] / 'result.json'
         case_dir = LOCAL / 'phase5' / f'{name}-case'
         try:
             # An earlier finish may have imported it; every run re-verifies a

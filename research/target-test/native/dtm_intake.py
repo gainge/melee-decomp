@@ -1,6 +1,7 @@
 """Immutable four-port recording intake. Preparation is not replay qualification."""
 from __future__ import annotations
 
+import gzip
 import hashlib
 import json
 import os
@@ -143,14 +144,29 @@ def decode(data, max_records=MAX_RECORDS):
             'records': records}
 
 
+def gzip_bytes(data):
+    """Deterministic gzip (no name, mtime 0), so a document's hash depends only
+    on its content. Per-tick captures and traces compress about 30:1."""
+    return gzip.compress(data, compresslevel=6, mtime=0)
+
+
+def read_json(path):
+    """A JSON document, gzip-compressed when its name ends in .gz."""
+    data = Path(path).read_bytes()
+    return json.loads((gzip.decompress(data) if str(path).endswith('.gz') else data).decode('utf-8-sig'))
+
+
 def write_bundle(output, documents, copies=()):
+    """Write documents into a fresh directory at once; a name ending in .gz is
+    stored compressed."""
     output = Path(output).resolve()
     require(not output.exists(), 'preserve existing output; choose a fresh directory')
     output.parent.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory(prefix='.prepare-', dir=output.parent) as folder:
         stage = Path(folder)
         for name, doc in documents.items():
-            (stage / name).write_text(json.dumps(doc, indent=2) + '\n')
+            text = (json.dumps(doc, indent=None if name.endswith('.gz') else 2) + '\n').encode()
+            (stage / name).write_bytes(gzip_bytes(text) if name.endswith('.gz') else text)
         for name, data in copies:
             (stage / name).write_bytes(data)
         stage.rename(output)

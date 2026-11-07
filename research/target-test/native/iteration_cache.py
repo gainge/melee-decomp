@@ -30,6 +30,62 @@ _persisted = None   # loaded on first use; new entries are flushed at exit
 _dirty = False
 
 
+# The cache is content-addressed and immutable, so entries never go stale; it is
+# bounded by size instead, evicting the least recently used entries (a hit
+# refreshes an entry's mtime) once it passes the cap. BTT_CACHE_MAX_GB sets the
+# cap; entries used within GRACE_SECONDS are kept so a concurrent run never loses
+# an entry it just resolved.
+STORES = ('objects', 'assets', 'contraction', 'references')
+MAX_BYTES = int(float(os.environ.get('BTT_CACHE_MAX_GB', '8')) * 2**30)
+GRACE_SECONDS = 1800
+
+
+def touch(path):
+    """Mark a cache entry used, for eviction order."""
+    try:
+        os.utime(path)
+    except OSError:
+        pass
+
+
+def _entry_bytes(path):
+    if path.is_dir():
+        return sum(f.stat().st_size for f in path.rglob('*') if f.is_file())
+    return path.stat().st_size
+
+
+def prune(cache_root=None, max_bytes=None, grace=GRACE_SECONDS):
+    """Evict least recently used entries until the cache is under 80% of its
+    cap; returns (bytes before, bytes after, entries removed)."""
+    import time
+    root = Path(cache_root or CACHE_ROOT)
+    max_bytes = MAX_BYTES if max_bytes is None else max_bytes
+    entries = []
+    for store in STORES:
+        if (root / store).is_dir():
+            for entry in (root / store).iterdir():
+                try:
+                    entries.append((entry.stat().st_mtime, _entry_bytes(entry), entry))
+                except OSError:
+                    continue
+    total = before = sum(size for _, size, _ in entries)
+    removed = 0
+    if total > max_bytes:
+        now = time.time()
+        for mtime, size, entry in sorted(entries):
+            if total <= 0.8 * max_bytes:
+                break
+            if now - mtime < grace:
+                continue
+            if entry.is_dir():
+                shutil.rmtree(entry, ignore_errors=True)
+            else:
+                entry.unlink(missing_ok=True)
+            total -= size
+            removed += 1
+    return before, total, removed
+
+
 def _hash_file(path):
     result = hashlib.sha256()
     with Path(path).open('rb') as stream:
@@ -266,6 +322,8 @@ def compiler_cache(run, compiler, out=None, cache_root=None):
                     shutil.copyfile(stored / 'object', output)
                 if candidate is not manifest:
                     manifest.write_text(json.dumps(old))
+                if stored is not None:
+                    touch(stored)
                 return dict(command=command, returncode=0, stdout='', stderr='', cache_hit=True)
             except (OSError, ValueError, KeyError):
                 continue
@@ -306,6 +364,7 @@ def package(cache_root, name, identity, convert):
         manifest = json.loads((directory/'manifest.json').read_text())
         if manifest['identity'] != identity or digest(payload) != manifest['sha256']:
             raise ValueError('corrupt prepared-asset cache: '+str(directory))
+        touch(directory)
         return payload, True
     directory.parent.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory(dir=directory.parent) as tmp:

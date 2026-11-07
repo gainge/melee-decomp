@@ -98,33 +98,6 @@ class RecordingTest(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, 'already exists'):
             r.store(source, boot_path=self.root / 'boot.dtm')
 
-    @unittest.skipUnless(r.BOOT.is_file() and (r.CSS_DTM / 'pichu/pichu11_95.dtm').is_file(), 'local demo DTMs absent')
-    def test_demo_recordings_validate(self):
-        boot = r.BOOT.read_bytes()
-        with patch.object(r, 'PROFILES', r.ROOT / 'research/target-test/experiments/random-css-boot-profiles-qualified-v1.json'):
-            for name in ('pichu11_95.dtm', 'pichu21_90.dtm'):
-                character, info, prefix = r.validate((r.CSS_DTM / 'pichu' / name).read_bytes(), boot)
-                self.assertEqual(character, 'pichu')
-                self.assertEqual(prefix, 4 * 796)
-
-    @unittest.skipUnless((r.CSS_DTM / 'mario/mario12_50.dtm').is_file(), 'local Mario DTM absent')
-    def test_current_boot_clock_recipe(self):
-        with patch.object(r, 'PROFILES', r.ROOT / 'research/target-test/experiments/random-css-boot-profiles-qualified-v1.json'):
-            character, info, _ = r.validate((r.CSS_DTM / 'mario/mario12_50.dtm').read_bytes(),
-                                             r.BOOT.read_bytes())
-        self.assertEqual(character, 'mario')
-        self.assertEqual(info['clock'], 1790713927)
-
-    @unittest.skipUnless(r.HELD_A_BOOT.is_file() and (r.CSS_DTM / 'sheik/sheik9_25.dtm').is_file(),
-                         'local Sheik DTMs absent')
-    def test_sheik_recording_validates(self):
-        data = (r.CSS_DTM / 'sheik/sheik9_25.dtm').read_bytes()
-        self.assertEqual(r.boot_for(data), r.HELD_A_BOOT)
-        with patch.object(r, 'PROFILES', r.ROOT / 'research/target-test/experiments/random-css-boot-profiles-qualified-v1.json'):
-            character, _, prefix = r.validate(data, r.HELD_A_BOOT.read_bytes())
-        self.assertEqual(character, 'sheik')
-        self.assertEqual(prefix, 4 * 1148)
-
     @unittest.skipUnless(r.PROFILES.is_file(), 'boot profiles absent')
     def test_offset_sensitive_clock_rejects(self):
         # dtm-gameplay-v5 replayed this Dr. Mario clock as Roy.

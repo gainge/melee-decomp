@@ -16,14 +16,18 @@ from dataclasses import dataclass
 import datetime
 import os
 from pathlib import Path
+import shutil
 import subprocess
 import sys
 import time
+
+import iteration_cache
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[2]
 ASSET_ROOT = ROOT / 'research/target-test/local/extracted/files'
 STALE_MARKER = 'may predate the source tree'
+KEEP_RUNS = 20          # newest report directories kept under <out-root>/native-gate-runs
 SKIP_MARKER = 'skip:'   # a test without its fixture prints this and exits 0
 
 
@@ -227,6 +231,12 @@ def main():
     stamp = datetime.datetime.now().strftime('%Y%m%d-%H%M%S')
     reports = out_root / 'native-gate-runs' / stamp
     reports.mkdir(parents=True)
+    for old in sorted((out_root / 'native-gate-runs').iterdir())[:-KEEP_RUNS]:
+        shutil.rmtree(old, ignore_errors=True)
+    before, after, removed = iteration_cache.prune()
+    if removed:
+        print(f'iteration cache: {before / 2**30:.1f} GiB over its cap; evicted {removed} entries '
+              f'to {after / 2**30:.1f} GiB')
 
     failures = []
     build_times = {}

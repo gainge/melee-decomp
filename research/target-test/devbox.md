@@ -137,7 +137,23 @@ A capture from this runtime is not interchangeable with a Windows capture: the
 executable identity differs, and so do the in-process movie-manager offsets the
 observer reads. Captures from it form a new canonical set.
 
-## Iteration cache and build outputs
+## Storage bounds
 
-`build/` holds run outputs and the iteration cache. Nothing in it needs to move
-between hosts, since cache objects are keyed on the compiler binary's digest.
+Work here repeats (builds, captures, comparisons, gate runs), so nothing it
+writes may grow without bound:
+
+- **Captures and references** are stored gzip-compressed (`result.json.gz`,
+  `reference-core.json.gz`, deterministic so their hashes are stable), about
+  30:1. A moveset tour costs about 3 MB in `local/` instead of 53 MB.
+- **Comparisons** keep their report and drop the native stream (about 90 MB a
+  tour) once a run passes; a failing run keeps it for diagnosis.
+- **The iteration cache** (`build/native-iteration-cache`) is capped at 8 GiB
+  (`BTT_CACHE_MAX_GB`). The gate and `build_skeleton.py` evict its least
+  recently used entries beyond the cap, sparing anything used in the last 30
+  minutes.
+- **Gate runs** keep their 20 newest report directories per `--out-root`.
+
+Build directories (`build/<name>/native-gate`, about 300 MB each) are named by
+whoever runs a build; reuse a name rather than minting a new one per iteration.
+`build/` never needs to move between hosts, since cache objects are keyed on the
+compiler binary's digest.

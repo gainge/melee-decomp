@@ -1,12 +1,15 @@
 """Asset-free first-divergence protocol and cache fault tests."""
 from copy import deepcopy
 import json
+import os
 from pathlib import Path
 import sys
 import tempfile
+import time
 import unittest
 from unittest.mock import patch
 
+import iteration_cache
 from iteration_cache import package, compiler_cache
 from stream_validation import run_stream, PROTOCOL
 from retained_target import GROUP_KEYS
@@ -324,5 +327,22 @@ for tick in (1,2):
             with self.assertRaisesRegex(ValueError,'corrupt'):
                 package(tmp,'wait',{'source':'a'},converter)
 
+
+
+class CacheBoundTests(unittest.TestCase):
+    def test_prune_evicts_least_recently_used_outside_the_grace_window(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root, now = Path(folder), time.time()
+            for index, age in enumerate((7200, 5400, 3600, 60)):
+                entry = root / 'objects' / f'entry{index}'
+                entry.mkdir(parents=True)
+                (entry / 'object').write_bytes(b'x' * 1000)
+                os.utime(entry, (now - age, now - age))
+            self.assertEqual(iteration_cache.prune(root, max_bytes=2500), (4000, 2000, 2))
+            self.assertEqual(sorted(p.name for p in (root / 'objects').iterdir()), ['entry2', 'entry3'])
+            # Under its cap the cache is left alone, and a fresh entry survives any cap.
+            self.assertEqual(iteration_cache.prune(root, max_bytes=10_000), (2000, 2000, 0))
+            self.assertEqual(iteration_cache.prune(root, max_bytes=0)[2], 1)
+            self.assertEqual([p.name for p in (root / 'objects').iterdir()], ['entry3'])
 
 if __name__=='__main__':unittest.main()

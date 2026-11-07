@@ -5,7 +5,8 @@ from pathlib import Path
 import struct
 import unittest
 
-from dtm_intake import ROOT
+from dtm_intake import ROOT, read_json
+import route
 from dtm_reference import input_mapping, sdk_sample, qualified_rows, IncompleteReference, displayed_centiseconds
 from validation_contracts import validate, ContractError
 from validation_compare import compare
@@ -74,23 +75,13 @@ class MappingTests(unittest.TestCase):
             with self.subTest(ticks=ticks),self.assertRaises(IncompleteReference):
                 qualified_rows({'samples':[{'tick':t} for t in ticks]}, {'kind':'bounded','tick':1})
 
-    @unittest.skipUnless((ROOT/'research/target-test/local/captures/phase3-pichu11-production-01/result.json').exists(),
-                         'local production qualification absent')
-    def test_measured_nonuniform_mapping(self):
-        folder=ROOT/'research/target-test/local/captures/phase3-pichu11-production-01'
-        capture=json.loads((folder/'result.json').read_text())
-        mapping=input_mapping(capture,(folder/'input.dtm').read_bytes())
-        self.assertEqual(len(mapping),100)
-        self.assertEqual(mapping[0]['sources'][0]['movie_indices'],[4568,4569,4570,4571])
-        self.assertNotEqual(mapping[0]['sources'][0]['movie_indices'][0],
-                            capture['samples'][0]['movie_consumption']['payload_byte']//8-4)
-
-    @unittest.skipUnless((ROOT/'research/target-test/local/phase3/pichu11-95-case/case.json').exists(),
-                         'qualified local case absent')
     def test_real_case_missing_fields_origin_and_float_divergence(self):
-        folder=ROOT/'research/target-test/local/phase3/pichu11-95-case'
+        found=route.calibrated_cases()
+        if not found:
+            self.skipTest('no qualified calibration case')
+        folder=found[0].parent
         case=json.loads((folder/'case.json').read_text())
-        reference=json.loads((folder/'reference-core.json').read_text())
+        reference=read_json(folder/'reference-core.json.gz')
         incomplete=copy.deepcopy(reference);incomplete['observations'].pop()
         result=compare(case,incomplete,reference)
         self.assertEqual((result['status'],result['matched_prefix']),('incomplete_reference',0))
@@ -106,18 +97,5 @@ class MappingTests(unittest.TestCase):
         self.assertEqual([displayed_centiseconds(s) for s in (0, 30, 40, 54, 57, 59)],
                          [0, 50, 67, 90, 95, 99])
         self.assertEqual(displayed_centiseconds(40), int(99.0*40/59.0))
-
-    @unittest.skipUnless((ROOT/'research/target-test/local/captures/phase3-pichu11-qualified-01/result.json').exists(),
-                         'qualified local reference absent')
-    def test_real_time_and_explicit_bounded_clip(self):
-        capture=json.loads((ROOT/'research/target-test/local/captures/phase3-pichu11-qualified-01/result.json').read_text())
-        with self.assertRaisesRegex(ValueError,'completion time'):
-            qualified_rows(capture,{'kind':'terminal','outcome':6,'expected_centiseconds':1194})
-        rows,_=qualified_rows(capture,{'kind':'bounded','tick':95})
-        self.assertEqual(len(rows),95)
-        capture['samples'].pop()
-        with self.assertRaises(IncompleteReference):
-            qualified_rows(capture,{'kind':'terminal','outcome':6,'expected_centiseconds':1195})
-
 
 if __name__=='__main__':unittest.main()

@@ -9,7 +9,7 @@ import sys
 import tempfile
 import unittest
 
-from dtm_intake import ROOT, artifact, locate, require
+from dtm_intake import ROOT, artifact, locate, read_json, require
 import route
 from definitions import setup_for
 from prepare_wait import convert_wait
@@ -38,7 +38,7 @@ def main():
     case_path=found[0]
     case_doc=json.loads(case_path.read_text())
     capture_path=locate(next(a['path'] for a in case_doc['artifacts'] if a['role']=='boundary_observations'))
-    capture=json.loads(capture_path.read_text())
+    capture=read_json(capture_path)
     startup=capture['startup']
     raw=bytearray(b'BTTRAW1\0'+struct.pack('>I',512)+bytes.fromhex(startup['pad_lib'])+
                   b''.join(bytes.fromhex(startup[k]) for k in ('master','copy','game'))+

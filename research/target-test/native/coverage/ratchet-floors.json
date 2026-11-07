@@ -12,8 +12,8 @@
         "costume": 0,
         "port": 0
       },
-      "case_sha256": "d88127b1bc87a182fc3d986eb48943b1d8df2eab05528a41904fe4f0724135ec",
-      "reference_sha256": "752c1ae51e045603300c5bd312653f37b0d68bc4af7111fc72f9eca452acaa5f",
+      "case_sha256": "41b555b5dc3dcf2a98787c3531967d80e2e069008f728e32c987d499b6ec0723",
+      "reference_sha256": "25c98ae637b64211889e81865600fa5a7f42754d9a88b382d253ec9719a3b9fd",
       "endpoint": {
         "kind": "bounded",
         "tick": 3594,
@@ -31,23 +31,19 @@
         {
           "sanitized": false,
           "tree": {
-            "revision": "a39cd46e5d38b7e42585ee0575034fc451584af3",
+            "revision": "af13a265c3724b6ed1b079da85f9153f7200e936",
             "dirty": true,
-            "diff_sha256": "5ab710345ee146dba652542ded210a4af617e19bd18191887fc87a5f2ad299e6",
-            "untracked_sources": [
-              "research/target-test/native/coverage/ratchet-floors.json"
-            ]
+            "diff_sha256": "4754183bba9b96521dc2ea9f75b78d7aedfed721948756d35b50248f7795e5c0",
+            "untracked_sources": []
           }
         },
         {
           "sanitized": true,
           "tree": {
-            "revision": "a39cd46e5d38b7e42585ee0575034fc451584af3",
+            "revision": "af13a265c3724b6ed1b079da85f9153f7200e936",
             "dirty": true,
-            "diff_sha256": "5ab710345ee146dba652542ded210a4af617e19bd18191887fc87a5f2ad299e6",
-            "untracked_sources": [
-              "research/target-test/native/coverage/ratchet-floors.json"
-            ]
+            "diff_sha256": "4754183bba9b96521dc2ea9f75b78d7aedfed721948756d35b50248f7795e5c0",
+            "untracked_sources": []
           }
         }
       ]
@@ -62,8 +58,8 @@
         "costume": 0,
         "port": 0
       },
-      "case_sha256": "0a36c20e8b9cefb0200d9fcd72d50f23301a9e7e7a4fc35062a89dbfc08203df",
-      "reference_sha256": "9bacdee50baab8c307f4be1e000e2715b710655ac58dd7db9c510bb7e4eade9a",
+      "case_sha256": "095b8dcf80c6f00b62ba22f7bd884700a7b489237c486d7606e9a2a6ede28a8f",
+      "reference_sha256": "0b991362bdacf86ff222d2fe9f62cb53bcd80ee48c73796856a720f89af3e10a",
       "endpoint": {
         "kind": "bounded",
         "tick": 4263,
@@ -81,30 +77,26 @@
         {
           "sanitized": false,
           "tree": {
-            "revision": "a39cd46e5d38b7e42585ee0575034fc451584af3",
+            "revision": "af13a265c3724b6ed1b079da85f9153f7200e936",
             "dirty": true,
-            "diff_sha256": "5ab710345ee146dba652542ded210a4af617e19bd18191887fc87a5f2ad299e6",
-            "untracked_sources": [
-              "research/target-test/native/coverage/ratchet-floors.json"
-            ]
+            "diff_sha256": "4754183bba9b96521dc2ea9f75b78d7aedfed721948756d35b50248f7795e5c0",
+            "untracked_sources": []
           }
         },
         {
           "sanitized": true,
           "tree": {
-            "revision": "a39cd46e5d38b7e42585ee0575034fc451584af3",
+            "revision": "af13a265c3724b6ed1b079da85f9153f7200e936",
             "dirty": true,
-            "diff_sha256": "5ab710345ee146dba652542ded210a4af617e19bd18191887fc87a5f2ad299e6",
-            "untracked_sources": [
-              "research/target-test/native/coverage/ratchet-floors.json"
-            ]
+            "diff_sha256": "4754183bba9b96521dc2ea9f75b78d7aedfed721948756d35b50248f7795e5c0",
+            "untracked_sources": []
           }
         }
       ]
     },
     {
-      "id": "donkey-kong-donkey-kong-tour-01",
-      "case_file": "research/target-test/local/phase5/donkey-kong-tour-01-case/case.json",
+      "id": "donkey-kong-donkey-kong-tour-02",
+      "case_file": "research/target-test/local/phase5/donkey-kong-tour-02-case/case.json",
       "setup": {
         "selection": 1,
         "fighter": 3,
@@ -112,8 +104,8 @@
         "costume": 0,
         "port": 0
       },
-      "case_sha256": "babf06f59609fb2a14f161257c6ca5a9a889995610ad90d9383473088cb10845",
-      "reference_sha256": "895a6003907ae3cdee47d5678374079f4931262f1f831107dfa91eb34f8aca6c",
+      "case_sha256": "b59a4ef1e73dd003c9062012b350ac81cc1e64ede2bb7f2dd7d77579754a5c2a",
+      "reference_sha256": "0d9e98066119403d4f6c579e2876824f0503aa93963b62db8f92a501f3f0d604",
       "endpoint": {
         "kind": "bounded",
         "tick": 4224,
@@ -131,23 +123,19 @@
         {
           "sanitized": false,
           "tree": {
-            "revision": "a39cd46e5d38b7e42585ee0575034fc451584af3",
+            "revision": "af13a265c3724b6ed1b079da85f9153f7200e936",
             "dirty": true,
-            "diff_sha256": "5ab710345ee146dba652542ded210a4af617e19bd18191887fc87a5f2ad299e6",
-            "untracked_sources": [
-              "research/target-test/native/coverage/ratchet-floors.json"
-            ]
+            "diff_sha256": "4754183bba9b96521dc2ea9f75b78d7aedfed721948756d35b50248f7795e5c0",
+            "untracked_sources": []
           }
         },
         {
           "sanitized": true,
           "tree": {
-            "revision": "a39cd46e5d38b7e42585ee0575034fc451584af3",
+            "revision": "af13a265c3724b6ed1b079da85f9153f7200e936",
             "dirty": true,
-            "diff_sha256": "5ab710345ee146dba652542ded210a4af617e19bd18191887fc87a5f2ad299e6",
-            "untracked_sources": [
-              "research/target-test/native/coverage/ratchet-floors.json"
-            ]
+            "diff_sha256": "4754183bba9b96521dc2ea9f75b78d7aedfed721948756d35b50248f7795e5c0",
+            "untracked_sources": []
           }
         }
       ]
@@ -162,8 +150,8 @@
         "costume": 0,
         "port": 0
       },
-      "case_sha256": "a03183110ba4eb23f3fe8026cfc17e52d162edf49f596ad21177932c267faca3",
-      "reference_sha256": "e890b62bc2bae5001ee383acaf4d6348fc9fe46269b932b0f285d599aab4fb32",
+      "case_sha256": "5a36e6bbfb27b5fcf9c46478f7fa36cc12f94972f63aa539368e2f905e1799ff",
+      "reference_sha256": "b431f659880d0c4a410deb05938e9e2f425aa6b825d1f4907be67740a71d3142",
       "endpoint": {
         "kind": "terminal",
         "tick": 2950,
@@ -181,23 +169,19 @@
         {
           "sanitized": false,
           "tree": {
-            "revision": "a39cd46e5d38b7e42585ee0575034fc451584af3",
+            "revision": "af13a265c3724b6ed1b079da85f9153f7200e936",
             "dirty": true,
-            "diff_sha256": "5ab710345ee146dba652542ded210a4af617e19bd18191887fc87a5f2ad299e6",
-            "untracked_sources": [
-              "research/target-test/native/coverage/ratchet-floors.json"
-            ]
+            "diff_sha256": "4754183bba9b96521dc2ea9f75b78d7aedfed721948756d35b50248f7795e5c0",
+            "untracked_sources": []
           }
         },
         {
           "sanitized": true,
           "tree": {
-            "revision": "a39cd46e5d38b7e42585ee0575034fc451584af3",
+            "revision": "af13a265c3724b6ed1b079da85f9153f7200e936",
             "dirty": true,
-            "diff_sha256": "5ab710345ee146dba652542ded210a4af617e19bd18191887fc87a5f2ad299e6",
-            "untracked_sources": [
-              "research/target-test/native/coverage/ratchet-floors.json"
-            ]
+            "diff_sha256": "4754183bba9b96521dc2ea9f75b78d7aedfed721948756d35b50248f7795e5c0",
+            "untracked_sources": []
           }
         }
       ]
@@ -212,8 +196,8 @@
         "costume": 0,
         "port": 0
       },
-      "case_sha256": "1c460f177077aec1da38ac3c7754dd332449ab56a4226153edb5487408cd0c50",
-      "reference_sha256": "ab774bec7c87253bb94b8b264bb6e70898e8fdff9319415b5c8198b79fe291ab",
+      "case_sha256": "2d24d48b6a7142156d50f17721f50b1634bc89afada6781909575a8f3ae6d65a",
+      "reference_sha256": "04e676d19fc9d35970403d7c1d679a8ea6a962c5b4dbaf035756ce3dd2292c93",
       "endpoint": {
         "kind": "terminal",
         "tick": 3116,
@@ -231,30 +215,26 @@
         {
           "sanitized": false,
           "tree": {
-            "revision": "a39cd46e5d38b7e42585ee0575034fc451584af3",
+            "revision": "af13a265c3724b6ed1b079da85f9153f7200e936",
             "dirty": true,
-            "diff_sha256": "5ab710345ee146dba652542ded210a4af617e19bd18191887fc87a5f2ad299e6",
-            "untracked_sources": [
-              "research/target-test/native/coverage/ratchet-floors.json"
-            ]
+            "diff_sha256": "4754183bba9b96521dc2ea9f75b78d7aedfed721948756d35b50248f7795e5c0",
+            "untracked_sources": []
           }
         },
         {
           "sanitized": true,
           "tree": {
-            "revision": "a39cd46e5d38b7e42585ee0575034fc451584af3",
+            "revision": "af13a265c3724b6ed1b079da85f9153f7200e936",
             "dirty": true,
-            "diff_sha256": "5ab710345ee146dba652542ded210a4af617e19bd18191887fc87a5f2ad299e6",
-            "untracked_sources": [
-              "research/target-test/native/coverage/ratchet-floors.json"
-            ]
+            "diff_sha256": "4754183bba9b96521dc2ea9f75b78d7aedfed721948756d35b50248f7795e5c0",
+            "untracked_sources": []
           }
         }
       ]
     },
     {
-      "id": "fox-fox-tour-01",
-      "case_file": "research/target-test/local/phase5/fox-tour-01-case/case.json",
+      "id": "fox-fox-tour-02",
+      "case_file": "research/target-test/local/phase5/fox-tour-02-case/case.json",
       "setup": {
         "selection": 2,
         "fighter": 1,
@@ -262,8 +242,8 @@
         "costume": 0,
         "port": 0
       },
-      "case_sha256": "761c5ae3081418a6df5dd5a5e38a5e26691b7a82d138522807c323ccbd8ca265",
-      "reference_sha256": "b6e165d61f7b95cf740db41fdf96329c115bc61997dc175b401fdd8a9285ab81",
+      "case_sha256": "eb62f7b7a3c03deafb570e1f7695511136ddc4cb8aac32af240f193a7867a046",
+      "reference_sha256": "8db0da1b45c92c19e245a689793bb3a05c8657433b346c127d0321d7fc8f83e7",
       "endpoint": {
         "kind": "terminal",
         "tick": 3592,
@@ -281,23 +261,19 @@
         {
           "sanitized": false,
           "tree": {
-            "revision": "a39cd46e5d38b7e42585ee0575034fc451584af3",
+            "revision": "af13a265c3724b6ed1b079da85f9153f7200e936",
             "dirty": true,
-            "diff_sha256": "5ab710345ee146dba652542ded210a4af617e19bd18191887fc87a5f2ad299e6",
-            "untracked_sources": [
-              "research/target-test/native/coverage/ratchet-floors.json"
-            ]
+            "diff_sha256": "4754183bba9b96521dc2ea9f75b78d7aedfed721948756d35b50248f7795e5c0",
+            "untracked_sources": []
           }
         },
         {
           "sanitized": true,
           "tree": {
-            "revision": "a39cd46e5d38b7e42585ee0575034fc451584af3",
+            "revision": "af13a265c3724b6ed1b079da85f9153f7200e936",
             "dirty": true,
-            "diff_sha256": "5ab710345ee146dba652542ded210a4af617e19bd18191887fc87a5f2ad299e6",
-            "untracked_sources": [
-              "research/target-test/native/coverage/ratchet-floors.json"
-            ]
+            "diff_sha256": "4754183bba9b96521dc2ea9f75b78d7aedfed721948756d35b50248f7795e5c0",
+            "untracked_sources": []
           }
         }
       ]
@@ -312,8 +288,8 @@
         "costume": 0,
         "port": 0
       },
-      "case_sha256": "e06bf8e0f02a39abce8977adf9edace6e8c3aa00a260e96319bc2c27c692112c",
-      "reference_sha256": "6c75d398415afcced6210527af78edee8256dc5a516489d1f74593a421f7d997",
+      "case_sha256": "bf8c791fcb302d586bfdd37498eee7eb854e4902bd548969f7f69a7999fdd7a3",
+      "reference_sha256": "93c5f5343178950858819dd8e5005db5639c81e753f00350eaa2c0557baea5e3",
       "endpoint": {
         "kind": "bounded",
         "tick": 3722,
@@ -331,23 +307,19 @@
         {
           "sanitized": false,
           "tree": {
-            "revision": "a39cd46e5d38b7e42585ee0575034fc451584af3",
+            "revision": "af13a265c3724b6ed1b079da85f9153f7200e936",
             "dirty": true,
-            "diff_sha256": "5ab710345ee146dba652542ded210a4af617e19bd18191887fc87a5f2ad299e6",
-            "untracked_sources": [
-              "research/target-test/native/coverage/ratchet-floors.json"
-            ]
+            "diff_sha256": "4754183bba9b96521dc2ea9f75b78d7aedfed721948756d35b50248f7795e5c0",
+            "untracked_sources": []
           }
         },
         {
           "sanitized": true,
           "tree": {
-            "revision": "a39cd46e5d38b7e42585ee0575034fc451584af3",
+            "revision": "af13a265c3724b6ed1b079da85f9153f7200e936",
             "dirty": true,
-            "diff_sha256": "5ab710345ee146dba652542ded210a4af617e19bd18191887fc87a5f2ad299e6",
-            "untracked_sources": [
-              "research/target-test/native/coverage/ratchet-floors.json"
-            ]
+            "diff_sha256": "4754183bba9b96521dc2ea9f75b78d7aedfed721948756d35b50248f7795e5c0",
+            "untracked_sources": []
           }
         }
       ]
@@ -362,8 +334,8 @@
         "costume": 0,
         "port": 0
       },
-      "case_sha256": "aa1c1e7b6107fff5fed54b771f08e71b8df2ce4ed6c6d48d18662f13696921d8",
-      "reference_sha256": "dda8a1ed97dd7ae837933753f1223899c81ced92993d54e56e0d0186282c6f7e",
+      "case_sha256": "6268ce1a5887bcbf38fea639f57816d42a0aae3386997d223fd0dbe07b47123e",
+      "reference_sha256": "086933e94bd4942fc18e6273dfe55ae3cf547f84731e83a403a889f302b41546",
       "endpoint": {
         "kind": "bounded",
         "tick": 3464,
@@ -381,23 +353,19 @@
         {
           "sanitized": false,
           "tree": {
-            "revision": "a39cd46e5d38b7e42585ee0575034fc451584af3",
+            "revision": "af13a265c3724b6ed1b079da85f9153f7200e936",
             "dirty": true,
-            "diff_sha256": "5ab710345ee146dba652542ded210a4af617e19bd18191887fc87a5f2ad299e6",
-            "untracked_sources": [
-              "research/target-test/native/coverage/ratchet-floors.json"
-            ]
+            "diff_sha256": "4754183bba9b96521dc2ea9f75b78d7aedfed721948756d35b50248f7795e5c0",
+            "untracked_sources": []
           }
         },
         {
           "sanitized": true,
           "tree": {
-            "revision": "a39cd46e5d38b7e42585ee0575034fc451584af3",
+            "revision": "af13a265c3724b6ed1b079da85f9153f7200e936",
             "dirty": true,
-            "diff_sha256": "5ab710345ee146dba652542ded210a4af617e19bd18191887fc87a5f2ad299e6",
-            "untracked_sources": [
-              "research/target-test/native/coverage/ratchet-floors.json"
-            ]
+            "diff_sha256": "4754183bba9b96521dc2ea9f75b78d7aedfed721948756d35b50248f7795e5c0",
+            "untracked_sources": []
           }
         }
       ]
@@ -412,8 +380,8 @@
         "costume": 0,
         "port": 0
       },
-      "case_sha256": "67f6fa28aaa6151267614c0a7f050c43698cf1ed6b9543cbb643c29ef03ed4a3",
-      "reference_sha256": "713172a29edd387d64345d650ba74e8611944810c5227b627786f643c42061d8",
+      "case_sha256": "4a0dd70e7127f9c9ff6daef4060ab13fc9f6da8bbf07eed08d583d6a17aa494f",
+      "reference_sha256": "2e21c887a8d83f3fc5ba59b8cf10881bc388b95ae9f652004762fe0f923d18f9",
       "endpoint": {
         "kind": "bounded",
         "tick": 2659,
@@ -431,30 +399,26 @@
         {
           "sanitized": false,
           "tree": {
-            "revision": "a39cd46e5d38b7e42585ee0575034fc451584af3",
+            "revision": "af13a265c3724b6ed1b079da85f9153f7200e936",
             "dirty": true,
-            "diff_sha256": "5ab710345ee146dba652542ded210a4af617e19bd18191887fc87a5f2ad299e6",
-            "untracked_sources": [
-              "research/target-test/native/coverage/ratchet-floors.json"
-            ]
+            "diff_sha256": "4754183bba9b96521dc2ea9f75b78d7aedfed721948756d35b50248f7795e5c0",
+            "untracked_sources": []
           }
         },
         {
           "sanitized": true,
           "tree": {
-            "revision": "a39cd46e5d38b7e42585ee0575034fc451584af3",
+            "revision": "af13a265c3724b6ed1b079da85f9153f7200e936",
             "dirty": true,
-            "diff_sha256": "5ab710345ee146dba652542ded210a4af617e19bd18191887fc87a5f2ad299e6",
-            "untracked_sources": [
-              "research/target-test/native/coverage/ratchet-floors.json"
-            ]
+            "diff_sha256": "4754183bba9b96521dc2ea9f75b78d7aedfed721948756d35b50248f7795e5c0",
+            "untracked_sources": []
           }
         }
       ]
     },
     {
-      "id": "jigglypuff-jigglypuff-tour-01",
-      "case_file": "research/target-test/local/phase5/jigglypuff-tour-01-case/case.json",
+      "id": "jigglypuff-jigglypuff-tour-02",
+      "case_file": "research/target-test/local/phase5/jigglypuff-tour-02-case/case.json",
       "setup": {
         "selection": 15,
         "fighter": 15,
@@ -462,8 +426,8 @@
         "costume": 0,
         "port": 0
       },
-      "case_sha256": "6c68e0105992e31273902545794ad0232eb392f5d06081d2238991896fef5b2d",
-      "reference_sha256": "4e8eed76968a7f2cb96e948df4a7e196fc24eac26a0d83842259d356cdc8ecef",
+      "case_sha256": "a88b20dc9286a791794ba7b36388db76fb2700d6769ca28fe4ee49b73d5a983f",
+      "reference_sha256": "ec20a66295b93de5649e0b25dd2a599f2d55157ceb63199c23bd6d1b3525b3fa",
       "endpoint": {
         "kind": "bounded",
         "tick": 6722,
@@ -481,23 +445,19 @@
         {
           "sanitized": false,
           "tree": {
-            "revision": "a39cd46e5d38b7e42585ee0575034fc451584af3",
+            "revision": "af13a265c3724b6ed1b079da85f9153f7200e936",
             "dirty": true,
-            "diff_sha256": "5ab710345ee146dba652542ded210a4af617e19bd18191887fc87a5f2ad299e6",
-            "untracked_sources": [
-              "research/target-test/native/coverage/ratchet-floors.json"
-            ]
+            "diff_sha256": "4754183bba9b96521dc2ea9f75b78d7aedfed721948756d35b50248f7795e5c0",
+            "untracked_sources": []
           }
         },
         {
           "sanitized": true,
           "tree": {
-            "revision": "a39cd46e5d38b7e42585ee0575034fc451584af3",
+            "revision": "af13a265c3724b6ed1b079da85f9153f7200e936",
             "dirty": true,
-            "diff_sha256": "5ab710345ee146dba652542ded210a4af617e19bd18191887fc87a5f2ad299e6",
-            "untracked_sources": [
-              "research/target-test/native/coverage/ratchet-floors.json"
-            ]
+            "diff_sha256": "4754183bba9b96521dc2ea9f75b78d7aedfed721948756d35b50248f7795e5c0",
+            "untracked_sources": []
           }
         }
       ]
@@ -512,8 +472,8 @@
         "costume": 0,
         "port": 0
       },
-      "case_sha256": "350ca38400be11a281f264badc7db598c16d2194391b3e2616117398a121ddce",
-      "reference_sha256": "4ec64bdbf64c28390c49e3e3660cdd44d074c719f0e210ffd9a09672e7bade32",
+      "case_sha256": "4b7f1be1696e3740461d172c7135c424cf09e512dc6c1af8b93d39001459f633",
+      "reference_sha256": "c8bd3ae23012740e1193e8d90133bbbdc976f58726bf19907517282f04556364",
       "endpoint": {
         "kind": "bounded",
         "tick": 4856,
@@ -531,23 +491,19 @@
         {
           "sanitized": false,
           "tree": {
-            "revision": "a39cd46e5d38b7e42585ee0575034fc451584af3",
+            "revision": "af13a265c3724b6ed1b079da85f9153f7200e936",
             "dirty": true,
-            "diff_sha256": "5ab710345ee146dba652542ded210a4af617e19bd18191887fc87a5f2ad299e6",
-            "untracked_sources": [
-              "research/target-test/native/coverage/ratchet-floors.json"
-            ]
+            "diff_sha256": "4754183bba9b96521dc2ea9f75b78d7aedfed721948756d35b50248f7795e5c0",
+            "untracked_sources": []
           }
         },
         {
           "sanitized": true,
           "tree": {
-            "revision": "a39cd46e5d38b7e42585ee0575034fc451584af3",
+            "revision": "af13a265c3724b6ed1b079da85f9153f7200e936",
             "dirty": true,
-            "diff_sha256": "5ab710345ee146dba652542ded210a4af617e19bd18191887fc87a5f2ad299e6",
-            "untracked_sources": [
-              "research/target-test/native/coverage/ratchet-floors.json"
-            ]
+            "diff_sha256": "4754183bba9b96521dc2ea9f75b78d7aedfed721948756d35b50248f7795e5c0",
+            "untracked_sources": []
           }
         }
       ]
@@ -562,8 +518,8 @@
         "costume": 0,
         "port": 0
       },
-      "case_sha256": "a50bea376121cdb96d48af5363d917de0313b1a5d86a8b388a8c224cbf55630e",
-      "reference_sha256": "1617fa3768764ab06c5bd612d1008ced3a2a68733497f0035f7a204b65a4f087",
+      "case_sha256": "652cda660d9977bcca260a4e4a5c04dd73310c5ce51ed02ca6a8f6d957c46fa8",
+      "reference_sha256": "b16cadc0fb409920ec02ba6f98f67b25f2745ef7d31cefa75d32199339ad0548",
       "endpoint": {
         "kind": "bounded",
         "tick": 5242,
@@ -581,23 +537,19 @@
         {
           "sanitized": false,
           "tree": {
-            "revision": "a39cd46e5d38b7e42585ee0575034fc451584af3",
+            "revision": "af13a265c3724b6ed1b079da85f9153f7200e936",
             "dirty": true,
-            "diff_sha256": "5ab710345ee146dba652542ded210a4af617e19bd18191887fc87a5f2ad299e6",
-            "untracked_sources": [
-              "research/target-test/native/coverage/ratchet-floors.json"
-            ]
+            "diff_sha256": "4754183bba9b96521dc2ea9f75b78d7aedfed721948756d35b50248f7795e5c0",
+            "untracked_sources": []
           }
         },
         {
           "sanitized": true,
           "tree": {
-            "revision": "a39cd46e5d38b7e42585ee0575034fc451584af3",
+            "revision": "af13a265c3724b6ed1b079da85f9153f7200e936",
             "dirty": true,
-            "diff_sha256": "5ab710345ee146dba652542ded210a4af617e19bd18191887fc87a5f2ad299e6",
-            "untracked_sources": [
-              "research/target-test/native/coverage/ratchet-floors.json"
-            ]
+            "diff_sha256": "4754183bba9b96521dc2ea9f75b78d7aedfed721948756d35b50248f7795e5c0",
+            "untracked_sources": []
           }
         }
       ]
@@ -612,8 +564,8 @@
         "costume": 0,
         "port": 0
       },
-      "case_sha256": "1995476e0c1396b9265e8dc3d904befcbb42d0c10b67fc197e5c2261e54a42d1",
-      "reference_sha256": "c44afe7b6095f10351394ed474a0a8cd64507cf34eaeb93049ad062a85cc2a65",
+      "case_sha256": "8216bcc1203025e882705f9307979948fb9e954f87b51a9154151b78a8d3e798",
+      "reference_sha256": "19a05f49ceebed82bfab491bbd5a5b499ac5ff6bb802832bda9d6feabf75e7a9",
       "endpoint": {
         "kind": "terminal",
         "tick": 2679,
@@ -631,23 +583,19 @@
         {
           "sanitized": false,
           "tree": {
-            "revision": "a39cd46e5d38b7e42585ee0575034fc451584af3",
+            "revision": "af13a265c3724b6ed1b079da85f9153f7200e936",
             "dirty": true,
-            "diff_sha256": "5ab710345ee146dba652542ded210a4af617e19bd18191887fc87a5f2ad299e6",
-            "untracked_sources": [
-              "research/target-test/native/coverage/ratchet-floors.json"
-            ]
+            "diff_sha256": "4754183bba9b96521dc2ea9f75b78d7aedfed721948756d35b50248f7795e5c0",
+            "untracked_sources": []
           }
         },
         {
           "sanitized": true,
           "tree": {
-            "revision": "a39cd46e5d38b7e42585ee0575034fc451584af3",
+            "revision": "af13a265c3724b6ed1b079da85f9153f7200e936",
             "dirty": true,
-            "diff_sha256": "5ab710345ee146dba652542ded210a4af617e19bd18191887fc87a5f2ad299e6",
-            "untracked_sources": [
-              "research/target-test/native/coverage/ratchet-floors.json"
-            ]
+            "diff_sha256": "4754183bba9b96521dc2ea9f75b78d7aedfed721948756d35b50248f7795e5c0",
+            "untracked_sources": []
           }
         }
       ]
@@ -662,8 +610,8 @@
         "costume": 0,
         "port": 0
       },
-      "case_sha256": "c2c1dabdbee2da74c6eaf69a5e3fec5954341b4f5ac678efe103b0eee75b1ccf",
-      "reference_sha256": "3927c680cb28bd63bbda58bcafe8aa4d46a04696e24bb97a8947c3aeb1c87ce1",
+      "case_sha256": "5687b1c6a159c3d76149f25e86f1000041f82b3d9f4aa87078b984b0fa3d1166",
+      "reference_sha256": "7515907f47d0d45a2a2d91a0fc39f122980aa5158116ed7e32386736eec8a6fc",
       "endpoint": {
         "kind": "bounded",
         "tick": 3210,
@@ -681,23 +629,19 @@
         {
           "sanitized": false,
           "tree": {
-            "revision": "a39cd46e5d38b7e42585ee0575034fc451584af3",
+            "revision": "af13a265c3724b6ed1b079da85f9153f7200e936",
             "dirty": true,
-            "diff_sha256": "5ab710345ee146dba652542ded210a4af617e19bd18191887fc87a5f2ad299e6",
-            "untracked_sources": [
-              "research/target-test/native/coverage/ratchet-floors.json"
-            ]
+            "diff_sha256": "4754183bba9b96521dc2ea9f75b78d7aedfed721948756d35b50248f7795e5c0",
+            "untracked_sources": []
           }
         },
         {
           "sanitized": true,
           "tree": {
-            "revision": "a39cd46e5d38b7e42585ee0575034fc451584af3",
+            "revision": "af13a265c3724b6ed1b079da85f9153f7200e936",
             "dirty": true,
-            "diff_sha256": "5ab710345ee146dba652542ded210a4af617e19bd18191887fc87a5f2ad299e6",
-            "untracked_sources": [
-              "research/target-test/native/coverage/ratchet-floors.json"
-            ]
+            "diff_sha256": "4754183bba9b96521dc2ea9f75b78d7aedfed721948756d35b50248f7795e5c0",
+            "untracked_sources": []
           }
         }
       ]
@@ -712,8 +656,8 @@
         "costume": 0,
         "port": 0
       },
-      "case_sha256": "8585ff51d71033b38df173a981e43e0ca5e33006cf1863c8b4b725939612c41f",
-      "reference_sha256": "473c1a2de615938c0f9d37b7e224a7b38913fe40d8a5a69b6be326d7e9adcad7",
+      "case_sha256": "17d18c48eccf6a7af0399f6a2406cb6c65523e775984460a129408d66bcdc582",
+      "reference_sha256": "170fb7ae02acdbab01cf134f24b6acd91c364e480ca854d3f8f364fdfa38d339",
       "endpoint": {
         "kind": "bounded",
         "tick": 4640,
@@ -731,23 +675,19 @@
         {
           "sanitized": false,
           "tree": {
-            "revision": "a39cd46e5d38b7e42585ee0575034fc451584af3",
+            "revision": "af13a265c3724b6ed1b079da85f9153f7200e936",
             "dirty": true,
-            "diff_sha256": "5ab710345ee146dba652542ded210a4af617e19bd18191887fc87a5f2ad299e6",
-            "untracked_sources": [
-              "research/target-test/native/coverage/ratchet-floors.json"
-            ]
+            "diff_sha256": "4754183bba9b96521dc2ea9f75b78d7aedfed721948756d35b50248f7795e5c0",
+            "untracked_sources": []
           }
         },
         {
           "sanitized": true,
           "tree": {
-            "revision": "a39cd46e5d38b7e42585ee0575034fc451584af3",
+            "revision": "af13a265c3724b6ed1b079da85f9153f7200e936",
             "dirty": true,
-            "diff_sha256": "5ab710345ee146dba652542ded210a4af617e19bd18191887fc87a5f2ad299e6",
-            "untracked_sources": [
-              "research/target-test/native/coverage/ratchet-floors.json"
-            ]
+            "diff_sha256": "4754183bba9b96521dc2ea9f75b78d7aedfed721948756d35b50248f7795e5c0",
+            "untracked_sources": []
           }
         }
       ]
@@ -762,8 +702,8 @@
         "costume": 0,
         "port": 0
       },
-      "case_sha256": "8fa1b23d80f822edf82aebfc8389653a516469fb6d26fbe60af25b2c61d7fb31",
-      "reference_sha256": "a035315d18d445ad173cb3c3ec65db92af0658ad42ceff46f8d000079117d83c",
+      "case_sha256": "cb35be78675cd68bcc7c1e842c50a0cf4eeb8ecdc3344e9a497f07bb9b753994",
+      "reference_sha256": "6e7fb0f1fd6a53f01a2c8b2a3b429ad1d896a3e64012f0784ad67e0e2e51e906",
       "endpoint": {
         "kind": "bounded",
         "tick": 3361,
@@ -781,30 +721,26 @@
         {
           "sanitized": false,
           "tree": {
-            "revision": "a39cd46e5d38b7e42585ee0575034fc451584af3",
+            "revision": "af13a265c3724b6ed1b079da85f9153f7200e936",
             "dirty": true,
-            "diff_sha256": "5ab710345ee146dba652542ded210a4af617e19bd18191887fc87a5f2ad299e6",
-            "untracked_sources": [
-              "research/target-test/native/coverage/ratchet-floors.json"
-            ]
+            "diff_sha256": "4754183bba9b96521dc2ea9f75b78d7aedfed721948756d35b50248f7795e5c0",
+            "untracked_sources": []
           }
         },
         {
           "sanitized": true,
           "tree": {
-            "revision": "a39cd46e5d38b7e42585ee0575034fc451584af3",
+            "revision": "af13a265c3724b6ed1b079da85f9153f7200e936",
             "dirty": true,
-            "diff_sha256": "5ab710345ee146dba652542ded210a4af617e19bd18191887fc87a5f2ad299e6",
-            "untracked_sources": [
-              "research/target-test/native/coverage/ratchet-floors.json"
-            ]
+            "diff_sha256": "4754183bba9b96521dc2ea9f75b78d7aedfed721948756d35b50248f7795e5c0",
+            "untracked_sources": []
           }
         }
       ]
     },
     {
-      "id": "ness-ness-tour-01",
-      "case_file": "research/target-test/local/phase5/ness-tour-01-case/case.json",
+      "id": "ness-ness-tour-02",
+      "case_file": "research/target-test/local/phase5/ness-tour-02-case/case.json",
       "setup": {
         "selection": 11,
         "fighter": 8,
@@ -812,8 +748,8 @@
         "costume": 0,
         "port": 0
       },
-      "case_sha256": "070f213fd7a0673ffe899676bc99c5cf7359de35b3b68a9863020c5ac519a250",
-      "reference_sha256": "380246965868bd0e1e3c13b76ce442cec89b5a0c975b395b40c010443e1b1441",
+      "case_sha256": "3e4161c3f7289534bcebdb3eb5750303219459af9044b444daaba1fba92dd5e1",
+      "reference_sha256": "c05cfc48ce4836fcaad721a03828ddc75bc2d0cc32e8576ebce92f6cd19b0238",
       "endpoint": {
         "kind": "bounded",
         "tick": 5465,
@@ -831,23 +767,19 @@
         {
           "sanitized": false,
           "tree": {
-            "revision": "a39cd46e5d38b7e42585ee0575034fc451584af3",
+            "revision": "af13a265c3724b6ed1b079da85f9153f7200e936",
             "dirty": true,
-            "diff_sha256": "5ab710345ee146dba652542ded210a4af617e19bd18191887fc87a5f2ad299e6",
-            "untracked_sources": [
-              "research/target-test/native/coverage/ratchet-floors.json"
-            ]
+            "diff_sha256": "4754183bba9b96521dc2ea9f75b78d7aedfed721948756d35b50248f7795e5c0",
+            "untracked_sources": []
           }
         },
         {
           "sanitized": true,
           "tree": {
-            "revision": "a39cd46e5d38b7e42585ee0575034fc451584af3",
+            "revision": "af13a265c3724b6ed1b079da85f9153f7200e936",
             "dirty": true,
-            "diff_sha256": "5ab710345ee146dba652542ded210a4af617e19bd18191887fc87a5f2ad299e6",
-            "untracked_sources": [
-              "research/target-test/native/coverage/ratchet-floors.json"
-            ]
+            "diff_sha256": "4754183bba9b96521dc2ea9f75b78d7aedfed721948756d35b50248f7795e5c0",
+            "untracked_sources": []
           }
         }
       ]
@@ -862,8 +794,8 @@
         "costume": 0,
         "port": 0
       },
-      "case_sha256": "54c411a36ac51c9d00d69bc4e6e6c79927e1b0f36b15fd5ea8432e88fefeb09f",
-      "reference_sha256": "1374f32c0aa3c34b24381d0a1f83bce7700247c6a3a20e65807a922ce57ce74f",
+      "case_sha256": "d13d6ab7b8b19a2361363dd16f6d3ddf4d46373bc947e2ca2ee9b7d270669181",
+      "reference_sha256": "2227741755d947722d5a59a18a7d2bd36c5a56418ecfa5b9f234e778834d2090",
       "endpoint": {
         "kind": "bounded",
         "tick": 4148,
@@ -881,30 +813,26 @@
         {
           "sanitized": false,
           "tree": {
-            "revision": "a39cd46e5d38b7e42585ee0575034fc451584af3",
+            "revision": "af13a265c3724b6ed1b079da85f9153f7200e936",
             "dirty": true,
-            "diff_sha256": "5ab710345ee146dba652542ded210a4af617e19bd18191887fc87a5f2ad299e6",
-            "untracked_sources": [
-              "research/target-test/native/coverage/ratchet-floors.json"
-            ]
+            "diff_sha256": "4754183bba9b96521dc2ea9f75b78d7aedfed721948756d35b50248f7795e5c0",
+            "untracked_sources": []
           }
         },
         {
           "sanitized": true,
           "tree": {
-            "revision": "a39cd46e5d38b7e42585ee0575034fc451584af3",
+            "revision": "af13a265c3724b6ed1b079da85f9153f7200e936",
             "dirty": true,
-            "diff_sha256": "5ab710345ee146dba652542ded210a4af617e19bd18191887fc87a5f2ad299e6",
-            "untracked_sources": [
-              "research/target-test/native/coverage/ratchet-floors.json"
-            ]
+            "diff_sha256": "4754183bba9b96521dc2ea9f75b78d7aedfed721948756d35b50248f7795e5c0",
+            "untracked_sources": []
           }
         }
       ]
     },
     {
-      "id": "pichu-pichu-tour-01",
-      "case_file": "research/target-test/local/phase5/pichu-tour-01-case/case.json",
+      "id": "pichu-pichu-tour-02",
+      "case_file": "research/target-test/local/phase5/pichu-tour-02-case/case.json",
       "setup": {
         "selection": 24,
         "fighter": 23,
@@ -912,8 +840,8 @@
         "costume": 0,
         "port": 0
       },
-      "case_sha256": "9889abbd2f849474e1a3a97f80762185b6107380fc17037e97f22af002455c99",
-      "reference_sha256": "2cdf01fa99f162f76adf2ae78f3ddb6fb5b37cd310becf78719a42806b2a0a99",
+      "case_sha256": "fa16d34c897eef16200d21681f447aa3ca3e641d170f8fc5eca2d8813fabc511",
+      "reference_sha256": "73ee0dcbb628b672b9d909d7fe4ae3ec1d3cf9282ce3b8971239767274b0aec6",
       "endpoint": {
         "kind": "terminal",
         "tick": 1958,
@@ -931,23 +859,19 @@
         {
           "sanitized": false,
           "tree": {
-            "revision": "a39cd46e5d38b7e42585ee0575034fc451584af3",
+            "revision": "af13a265c3724b6ed1b079da85f9153f7200e936",
             "dirty": true,
-            "diff_sha256": "5ab710345ee146dba652542ded210a4af617e19bd18191887fc87a5f2ad299e6",
-            "untracked_sources": [
-              "research/target-test/native/coverage/ratchet-floors.json"
-            ]
+            "diff_sha256": "4754183bba9b96521dc2ea9f75b78d7aedfed721948756d35b50248f7795e5c0",
+            "untracked_sources": []
           }
         },
         {
           "sanitized": true,
           "tree": {
-            "revision": "a39cd46e5d38b7e42585ee0575034fc451584af3",
+            "revision": "af13a265c3724b6ed1b079da85f9153f7200e936",
             "dirty": true,
-            "diff_sha256": "5ab710345ee146dba652542ded210a4af617e19bd18191887fc87a5f2ad299e6",
-            "untracked_sources": [
-              "research/target-test/native/coverage/ratchet-floors.json"
-            ]
+            "diff_sha256": "4754183bba9b96521dc2ea9f75b78d7aedfed721948756d35b50248f7795e5c0",
+            "untracked_sources": []
           }
         }
       ]
@@ -962,8 +886,8 @@
         "costume": 0,
         "port": 0
       },
-      "case_sha256": "f87adaca8b2be23702e9cc167dbbccfa13fee9871cee62ba497949689d681f52",
-      "reference_sha256": "ca112e8fc4e9e982541196ccba2b4101946e2bc01a72e8ab78e0fa30c219c806",
+      "case_sha256": "6dc5a489ccad6d000611c1e69b4c826fffbd306178e594a8ceac553e976db376",
+      "reference_sha256": "eef28803cee0f09cbdb696648ba200472b4f359cb2a74516cadac7a0584316aa",
       "endpoint": {
         "kind": "bounded",
         "tick": 3535,
@@ -981,30 +905,26 @@
         {
           "sanitized": false,
           "tree": {
-            "revision": "a39cd46e5d38b7e42585ee0575034fc451584af3",
+            "revision": "af13a265c3724b6ed1b079da85f9153f7200e936",
             "dirty": true,
-            "diff_sha256": "5ab710345ee146dba652542ded210a4af617e19bd18191887fc87a5f2ad299e6",
-            "untracked_sources": [
-              "research/target-test/native/coverage/ratchet-floors.json"
-            ]
+            "diff_sha256": "4754183bba9b96521dc2ea9f75b78d7aedfed721948756d35b50248f7795e5c0",
+            "untracked_sources": []
           }
         },
         {
           "sanitized": true,
           "tree": {
-            "revision": "a39cd46e5d38b7e42585ee0575034fc451584af3",
+            "revision": "af13a265c3724b6ed1b079da85f9153f7200e936",
             "dirty": true,
-            "diff_sha256": "5ab710345ee146dba652542ded210a4af617e19bd18191887fc87a5f2ad299e6",
-            "untracked_sources": [
-              "research/target-test/native/coverage/ratchet-floors.json"
-            ]
+            "diff_sha256": "4754183bba9b96521dc2ea9f75b78d7aedfed721948756d35b50248f7795e5c0",
+            "untracked_sources": []
           }
         }
       ]
     },
     {
-      "id": "roy-roy-tour-01",
-      "case_file": "research/target-test/local/phase5/roy-tour-01-case/case.json",
+      "id": "roy-roy-tour-02",
+      "case_file": "research/target-test/local/phase5/roy-tour-02-case/case.json",
       "setup": {
         "selection": 23,
         "fighter": 26,
@@ -1012,8 +932,8 @@
         "costume": 0,
         "port": 0
       },
-      "case_sha256": "224b360046182a00eab1fdc87d8098dbf0fb63878a2c5cf7124d4e30292f3978",
-      "reference_sha256": "90ff5cbe297a874ebc0b0f8a98a66832e38708660b2b23cc4a8d0a1fabbf8b44",
+      "case_sha256": "7f2f66b77b2671c3408240177ecff95c38773501451fbd4cf10c39d8c656466c",
+      "reference_sha256": "f45f8b55c1e9ec4f153fa67f418fbbb1d6375c451b187b20c2487eb39a4b03e5",
       "endpoint": {
         "kind": "terminal",
         "tick": 4181,
@@ -1031,23 +951,19 @@
         {
           "sanitized": false,
           "tree": {
-            "revision": "a39cd46e5d38b7e42585ee0575034fc451584af3",
+            "revision": "af13a265c3724b6ed1b079da85f9153f7200e936",
             "dirty": true,
-            "diff_sha256": "5ab710345ee146dba652542ded210a4af617e19bd18191887fc87a5f2ad299e6",
-            "untracked_sources": [
-              "research/target-test/native/coverage/ratchet-floors.json"
-            ]
+            "diff_sha256": "4754183bba9b96521dc2ea9f75b78d7aedfed721948756d35b50248f7795e5c0",
+            "untracked_sources": []
           }
         },
         {
           "sanitized": true,
           "tree": {
-            "revision": "a39cd46e5d38b7e42585ee0575034fc451584af3",
+            "revision": "af13a265c3724b6ed1b079da85f9153f7200e936",
             "dirty": true,
-            "diff_sha256": "5ab710345ee146dba652542ded210a4af617e19bd18191887fc87a5f2ad299e6",
-            "untracked_sources": [
-              "research/target-test/native/coverage/ratchet-floors.json"
-            ]
+            "diff_sha256": "4754183bba9b96521dc2ea9f75b78d7aedfed721948756d35b50248f7795e5c0",
+            "untracked_sources": []
           }
         }
       ]
@@ -1062,8 +978,8 @@
         "costume": 0,
         "port": 0
       },
-      "case_sha256": "d24bf7b1a3886275e9335eb43b0d72c42496dd50ae5eef2493afd1fff7bdcff7",
-      "reference_sha256": "8cc037849ab4e81c9fbbea1ab560c7969526038299c021cb471b4539c5dcb866",
+      "case_sha256": "45075915508c62dd3512714504b10936114fac3e91903a96d8d33e916b29fc69",
+      "reference_sha256": "d62b4c7c835e9b7f6e4171bdc16e3f697a9fde61b5b9eb2c716aba5e08341f90",
       "endpoint": {
         "kind": "bounded",
         "tick": 3969,
@@ -1081,30 +997,26 @@
         {
           "sanitized": false,
           "tree": {
-            "revision": "a39cd46e5d38b7e42585ee0575034fc451584af3",
+            "revision": "af13a265c3724b6ed1b079da85f9153f7200e936",
             "dirty": true,
-            "diff_sha256": "5ab710345ee146dba652542ded210a4af617e19bd18191887fc87a5f2ad299e6",
-            "untracked_sources": [
-              "research/target-test/native/coverage/ratchet-floors.json"
-            ]
+            "diff_sha256": "4754183bba9b96521dc2ea9f75b78d7aedfed721948756d35b50248f7795e5c0",
+            "untracked_sources": []
           }
         },
         {
           "sanitized": true,
           "tree": {
-            "revision": "a39cd46e5d38b7e42585ee0575034fc451584af3",
+            "revision": "af13a265c3724b6ed1b079da85f9153f7200e936",
             "dirty": true,
-            "diff_sha256": "5ab710345ee146dba652542ded210a4af617e19bd18191887fc87a5f2ad299e6",
-            "untracked_sources": [
-              "research/target-test/native/coverage/ratchet-floors.json"
-            ]
+            "diff_sha256": "4754183bba9b96521dc2ea9f75b78d7aedfed721948756d35b50248f7795e5c0",
+            "untracked_sources": []
           }
         }
       ]
     },
     {
-      "id": "sheik-sheik-tour-01",
-      "case_file": "research/target-test/local/phase5/sheik-tour-01-case/case.json",
+      "id": "sheik-sheik-tour-02",
+      "case_file": "research/target-test/local/phase5/sheik-tour-02-case/case.json",
       "setup": {
         "selection": 19,
         "fighter": 7,
@@ -1112,8 +1024,8 @@
         "costume": 0,
         "port": 0
       },
-      "case_sha256": "166b9676411f6ec8d1b376b02250912751cfbf0bf224cfed2420cc571cab2b1f",
-      "reference_sha256": "bc5f9414417c37b5fdcf2f189753c37328f40a936332dc10fc6e22ab7762ea8d",
+      "case_sha256": "e3fa20a723da3f8f55a9db7b148b7a87b49c4246c195578212ce62d32825bcff",
+      "reference_sha256": "4c0aa90cf857cc48c8bb2461cdf28412d0454b241dba6a1bb9372a2720b99036",
       "endpoint": {
         "kind": "terminal",
         "tick": 3767,
@@ -1131,30 +1043,26 @@
         {
           "sanitized": false,
           "tree": {
-            "revision": "a39cd46e5d38b7e42585ee0575034fc451584af3",
+            "revision": "af13a265c3724b6ed1b079da85f9153f7200e936",
             "dirty": true,
-            "diff_sha256": "5ab710345ee146dba652542ded210a4af617e19bd18191887fc87a5f2ad299e6",
-            "untracked_sources": [
-              "research/target-test/native/coverage/ratchet-floors.json"
-            ]
+            "diff_sha256": "4754183bba9b96521dc2ea9f75b78d7aedfed721948756d35b50248f7795e5c0",
+            "untracked_sources": []
           }
         },
         {
           "sanitized": true,
           "tree": {
-            "revision": "a39cd46e5d38b7e42585ee0575034fc451584af3",
+            "revision": "af13a265c3724b6ed1b079da85f9153f7200e936",
             "dirty": true,
-            "diff_sha256": "5ab710345ee146dba652542ded210a4af617e19bd18191887fc87a5f2ad299e6",
-            "untracked_sources": [
-              "research/target-test/native/coverage/ratchet-floors.json"
-            ]
+            "diff_sha256": "4754183bba9b96521dc2ea9f75b78d7aedfed721948756d35b50248f7795e5c0",
+            "untracked_sources": []
           }
         }
       ]
     },
     {
-      "id": "yoshi-yoshi-tour-01",
-      "case_file": "research/target-test/local/phase5/yoshi-tour-01-case/case.json",
+      "id": "yoshi-yoshi-tour-02",
+      "case_file": "research/target-test/local/phase5/yoshi-tour-02-case/case.json",
       "setup": {
         "selection": 17,
         "fighter": 14,
@@ -1162,8 +1070,8 @@
         "costume": 0,
         "port": 0
       },
-      "case_sha256": "213ddd764065bd20188251019870b49acda507457f331b49974cf7a854ab8e7e",
-      "reference_sha256": "bf7fa4bef94ba9de5d4655f4342602115a5212c333bf7f455b52802c9213edfa",
+      "case_sha256": "ec3efca1a37d21159d0c5c805c83f3e10c33a516a92f26011ef00a22abfce1e9",
+      "reference_sha256": "376d51f3a1fa73df1ac37a1be85b03ba443723462523a550930ff0a8eef08739",
       "endpoint": {
         "kind": "bounded",
         "tick": 3206,
@@ -1181,30 +1089,26 @@
         {
           "sanitized": false,
           "tree": {
-            "revision": "a39cd46e5d38b7e42585ee0575034fc451584af3",
+            "revision": "af13a265c3724b6ed1b079da85f9153f7200e936",
             "dirty": true,
-            "diff_sha256": "5ab710345ee146dba652542ded210a4af617e19bd18191887fc87a5f2ad299e6",
-            "untracked_sources": [
-              "research/target-test/native/coverage/ratchet-floors.json"
-            ]
+            "diff_sha256": "4754183bba9b96521dc2ea9f75b78d7aedfed721948756d35b50248f7795e5c0",
+            "untracked_sources": []
           }
         },
         {
           "sanitized": true,
           "tree": {
-            "revision": "a39cd46e5d38b7e42585ee0575034fc451584af3",
+            "revision": "af13a265c3724b6ed1b079da85f9153f7200e936",
             "dirty": true,
-            "diff_sha256": "5ab710345ee146dba652542ded210a4af617e19bd18191887fc87a5f2ad299e6",
-            "untracked_sources": [
-              "research/target-test/native/coverage/ratchet-floors.json"
-            ]
+            "diff_sha256": "4754183bba9b96521dc2ea9f75b78d7aedfed721948756d35b50248f7795e5c0",
+            "untracked_sources": []
           }
         }
       ]
     },
     {
-      "id": "young-link-young-link-tour-01",
-      "case_file": "research/target-test/local/phase5/young-link-tour-01-case/case.json",
+      "id": "young-link-young-link-tour-02",
+      "case_file": "research/target-test/local/phase5/young-link-tour-02-case/case.json",
       "setup": {
         "selection": 21,
         "fighter": 20,
@@ -1212,8 +1116,8 @@
         "costume": 0,
         "port": 0
       },
-      "case_sha256": "5aa8b137e51af62fd131b1b4aa7065bf3668c5bf310fa0b44cc60929708b822c",
-      "reference_sha256": "ca91bf0cc4e74ab4fdc1c2f70cf381a2c9beee131bb28eefb85f2ed4768c123f",
+      "case_sha256": "ba4071cea8c7fe180dc48d8dc60a2a77aa35108343395a1e2193568df638916d",
+      "reference_sha256": "607fd215da97899570570c0de58b78170d855fc2ac6b1f0c353c2760f37d1394",
       "endpoint": {
         "kind": "bounded",
         "tick": 4752,
@@ -1231,23 +1135,19 @@
         {
           "sanitized": false,
           "tree": {
-            "revision": "a39cd46e5d38b7e42585ee0575034fc451584af3",
+            "revision": "af13a265c3724b6ed1b079da85f9153f7200e936",
             "dirty": true,
-            "diff_sha256": "5ab710345ee146dba652542ded210a4af617e19bd18191887fc87a5f2ad299e6",
-            "untracked_sources": [
-              "research/target-test/native/coverage/ratchet-floors.json"
-            ]
+            "diff_sha256": "4754183bba9b96521dc2ea9f75b78d7aedfed721948756d35b50248f7795e5c0",
+            "untracked_sources": []
           }
         },
         {
           "sanitized": true,
           "tree": {
-            "revision": "a39cd46e5d38b7e42585ee0575034fc451584af3",
+            "revision": "af13a265c3724b6ed1b079da85f9153f7200e936",
             "dirty": true,
-            "diff_sha256": "5ab710345ee146dba652542ded210a4af617e19bd18191887fc87a5f2ad299e6",
-            "untracked_sources": [
-              "research/target-test/native/coverage/ratchet-floors.json"
-            ]
+            "diff_sha256": "4754183bba9b96521dc2ea9f75b78d7aedfed721948756d35b50248f7795e5c0",
+            "untracked_sources": []
           }
         }
       ]
@@ -1262,8 +1162,8 @@
         "costume": 0,
         "port": 0
       },
-      "case_sha256": "433e937684f526bc007930660cab16f6ef04aedc7c8accdb84c24037cff4d8a7",
-      "reference_sha256": "1215a39511542d32dd083f5197dea2125441d651cd32c1d122b6b3f3018ec900",
+      "case_sha256": "1a2c587ff90eea65b3a2e8bf1837ca0267df575dc071d41a003dad0ad54baee7",
+      "reference_sha256": "57086878d624ec13b8f95cd1b5b7de6fe8a3c45c843718e1be2aa30d531abee9",
       "endpoint": {
         "kind": "terminal",
         "tick": 3593,
@@ -1281,23 +1181,19 @@
         {
           "sanitized": false,
           "tree": {
-            "revision": "a39cd46e5d38b7e42585ee0575034fc451584af3",
+            "revision": "af13a265c3724b6ed1b079da85f9153f7200e936",
             "dirty": true,
-            "diff_sha256": "5ab710345ee146dba652542ded210a4af617e19bd18191887fc87a5f2ad299e6",
-            "untracked_sources": [
-              "research/target-test/native/coverage/ratchet-floors.json"
-            ]
+            "diff_sha256": "4754183bba9b96521dc2ea9f75b78d7aedfed721948756d35b50248f7795e5c0",
+            "untracked_sources": []
           }
         },
         {
           "sanitized": true,
           "tree": {
-            "revision": "a39cd46e5d38b7e42585ee0575034fc451584af3",
+            "revision": "af13a265c3724b6ed1b079da85f9153f7200e936",
             "dirty": true,
-            "diff_sha256": "5ab710345ee146dba652542ded210a4af617e19bd18191887fc87a5f2ad299e6",
-            "untracked_sources": [
-              "research/target-test/native/coverage/ratchet-floors.json"
-            ]
+            "diff_sha256": "4754183bba9b96521dc2ea9f75b78d7aedfed721948756d35b50248f7795e5c0",
+            "untracked_sources": []
           }
         }
       ]

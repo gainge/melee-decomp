@@ -4,12 +4,13 @@ import json
 from pathlib import Path
 import struct
 
-from dtm_intake import ROOT, artifact, canonical, load_request, require, sha, verify, write_bundle
+from dtm_intake import ROOT, artifact, canonical, load_request, read_json, require, sha, verify, write_bundle
 from validation_contracts import validate
 from retained_cases import core_fields
 from retained_target import reference_core, native_core
 
 LINUX_RUNNER = 'dtm-gameplay-linux-v1'
+REFERENCE = 'reference-core.json.gz'   # a case's decoded reference trace (earlier cases: reference-core.json)
 LINUX_SOURCES = ('capture_gameplay.py', 'dolphin_linux.py', 'boot_movie.py')
 GAME_SHA256 = '0de05981a34156b9cedcef73c73d4244ac05cf6149ab3c9cfed917698819e464'
 
@@ -211,7 +212,7 @@ def expected_setup(request):
 def inspect_capture(request_path, capture_path):
     request=load_request(request_path)
     capture_path=Path(capture_path).resolve();folder=capture_path.parent
-    capture=json.loads(capture_path.read_text(encoding='utf-8-sig'))
+    capture=read_json(capture_path)
     if capture['status']!='observed' or not capture['runtime_closed']:
         raise IncompleteReference('capture did not finish cleanly')
     require(capture['stable_installation_unchanged'], 'changed runtime installation')
@@ -299,5 +300,5 @@ def build_case(request_path,capture_path,bounded_ticks=None):
 
 def import_reference(request_path,capture_path,output,bounded_ticks=None):
     case,trace=build_case(request_path,capture_path,bounded_ticks)
-    write_bundle(output,{'case.json':case,'reference-core.json':trace})
+    write_bundle(output,{'case.json':case,REFERENCE:trace})
     return case
