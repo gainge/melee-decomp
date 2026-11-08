@@ -3049,6 +3049,256 @@
           }
         }
       ]
+    },
+    {
+      "id": "ganondorf-rq-portfolio-ganondorf-yoshi-s11-01",
+      "case_file": "research/target-test/local/phase5/rq-portfolio-ganondorf-yoshi-s11-01-case/case.json",
+      "setup": {
+        "selection": 25,
+        "fighter": 25,
+        "stage": 61,
+        "costume": 0,
+        "port": 0
+      },
+      "case_sha256": "4a82e28864370852d92ab657b2035bcfadf831b6fd4df0d95518c4118d253ea8",
+      "reference_sha256": "dad4f496fbc486c99d8a2d34cb0cbd6780097e28236b830bd2764ee890c7015d",
+      "endpoint": {
+        "kind": "terminal",
+        "tick": 1572,
+        "outcome": 6
+      },
+      "floor": 1572,
+      "stop": {
+        "category": "matched_terminal",
+        "tick": null,
+        "symbol": null,
+        "message": null,
+        "action": null
+      },
+      "measured_build": [
+        {
+          "sanitized": false,
+          "tree": {
+            "revision": "7840dcf97bcc931ba5f5c772436760e906669b1a",
+            "dirty": true,
+            "diff_sha256": "d507d3c305e30ad2699c2f335a423b7c860d0092be349ba76c4c7fd8ce12c8cc",
+            "untracked_sources": [
+              "research/target-test/native/trace_core.py"
+            ]
+          }
+        },
+        {
+          "sanitized": true,
+          "tree": {
+            "revision": "7840dcf97bcc931ba5f5c772436760e906669b1a",
+            "dirty": true,
+            "diff_sha256": "d507d3c305e30ad2699c2f335a423b7c860d0092be349ba76c4c7fd8ce12c8cc",
+            "untracked_sources": [
+              "research/target-test/native/trace_core.py"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "fox-rq-default-fox-fox-s12-01",
+      "case_file": "research/target-test/local/phase5/rq-default-fox-fox-s12-01-case/case.json",
+      "setup": {
+        "selection": 2,
+        "fighter": 1,
+        "stage": 46,
+        "costume": 0,
+        "port": 0
+      },
+      "case_sha256": "4cbc5f1ec9bf3bbad61fea5b5d7bab94cff6e7a94f4d98cbf2868fc51dd6767a",
+      "reference_sha256": "39cd7d079f91c87dd696d363f9569c337abeba87865497acffe971d124eec9fd",
+      "endpoint": {
+        "kind": "terminal",
+        "tick": 1251,
+        "outcome": 6
+      },
+      "floor": 1251,
+      "stop": {
+        "category": "matched_terminal",
+        "tick": null,
+        "symbol": null,
+        "message": null,
+        "action": null
+      },
+      "measured_build": [
+        {
+          "sanitized": false,
+          "tree": {
+            "revision": "7840dcf97bcc931ba5f5c772436760e906669b1a",
+            "dirty": true,
+            "diff_sha256": "d507d3c305e30ad2699c2f335a423b7c860d0092be349ba76c4c7fd8ce12c8cc",
+            "untracked_sources": [
+              "research/target-test/native/trace_core.py"
+            ]
+          }
+        },
+        {
+          "sanitized": true,
+          "tree": {
+            "revision": "7840dcf97bcc931ba5f5c772436760e906669b1a",
+            "dirty": true,
+            "diff_sha256": "d507d3c305e30ad2699c2f335a423b7c860d0092be349ba76c4c7fd8ce12c8cc",
+            "untracked_sources": [
+              "research/target-test/native/trace_core.py"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "pichu-rq-default-pichu-luigi-s11-01",
+      "case_file": "research/target-test/local/phase5/rq-default-pichu-luigi-s11-01-case/case.json",
+      "setup": {
+        "selection": 24,
+        "fighter": 23,
+        "stage": 51,
+        "costume": 0,
+        "port": 0
+      },
+      "case_sha256": "602d2da67a9d7449dbb3aa8829fd2ad064cdde67f4371f3690b22ba2e8c923b9",
+      "reference_sha256": "0b8b6f3a15af60633c1a532b9393723fde8a34b2c3ad083e97791e21daa9c67f",
+      "endpoint": {
+        "kind": "terminal",
+        "tick": 473,
+        "outcome": 6
+      },
+      "floor": 473,
+      "stop": {
+        "category": "matched_terminal",
+        "tick": null,
+        "symbol": null,
+        "message": null,
+        "action": null
+      },
+      "measured_build": [
+        {
+          "sanitized": false,
+          "tree": {
+            "revision": "7840dcf97bcc931ba5f5c772436760e906669b1a",
+            "dirty": true,
+            "diff_sha256": "d507d3c305e30ad2699c2f335a423b7c860d0092be349ba76c4c7fd8ce12c8cc",
+            "untracked_sources": [
+              "research/target-test/native/trace_core.py"
+            ]
+          }
+        },
+        {
+          "sanitized": true,
+          "tree": {
+            "revision": "7840dcf97bcc931ba5f5c772436760e906669b1a",
+            "dirty": true,
+            "diff_sha256": "d507d3c305e30ad2699c2f335a423b7c860d0092be349ba76c4c7fd8ce12c8cc",
+            "untracked_sources": [
+              "research/target-test/native/trace_core.py"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "fox-rq-portfolio-fox-marth-s12-01",
+      "case_file": "research/target-test/local/phase5/rq-portfolio-fox-marth-s12-01-case/case.json",
+      "setup": {
+        "selection": 2,
+        "fighter": 1,
+        "stage": 52,
+        "costume": 0,
+        "port": 0
+      },
+      "case_sha256": "71f8b43a14e591b3ded3317b5084590fafce107dc4a435e428803978efc77517",
+      "reference_sha256": "2a09df345423e2754342dda55635dce8e294f68c53f70b59f3dabadcca782119",
+      "endpoint": {
+        "kind": "terminal",
+        "tick": 1304,
+        "outcome": 6
+      },
+      "floor": 1304,
+      "stop": {
+        "category": "matched_terminal",
+        "tick": null,
+        "symbol": null,
+        "message": null,
+        "action": null
+      },
+      "measured_build": [
+        {
+          "sanitized": false,
+          "tree": {
+            "revision": "7840dcf97bcc931ba5f5c772436760e906669b1a",
+            "dirty": true,
+            "diff_sha256": "d507d3c305e30ad2699c2f335a423b7c860d0092be349ba76c4c7fd8ce12c8cc",
+            "untracked_sources": [
+              "research/target-test/native/trace_core.py"
+            ]
+          }
+        },
+        {
+          "sanitized": true,
+          "tree": {
+            "revision": "7840dcf97bcc931ba5f5c772436760e906669b1a",
+            "dirty": true,
+            "diff_sha256": "d507d3c305e30ad2699c2f335a423b7c860d0092be349ba76c4c7fd8ce12c8cc",
+            "untracked_sources": [
+              "research/target-test/native/trace_core.py"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "mario-rq-trim10m-mario-fox-s11-01",
+      "case_file": "research/target-test/local/phase5/rq-trim10m-mario-fox-s11-01-case/case.json",
+      "setup": {
+        "selection": 8,
+        "fighter": 0,
+        "stage": 46,
+        "costume": 0,
+        "port": 0
+      },
+      "case_sha256": "9f8c0e2df650af361bb872f8554239fab062d7e38d56d629e658f235fd10e276",
+      "reference_sha256": "9c3cf18c2990af899d756bafa8a30a3ba2f9cb0f146cbd74bd87546bf27ec387",
+      "endpoint": {
+        "kind": "terminal",
+        "tick": 1613,
+        "outcome": 6
+      },
+      "floor": 1613,
+      "stop": {
+        "category": "matched_terminal",
+        "tick": null,
+        "symbol": null,
+        "message": null,
+        "action": null
+      },
+      "measured_build": [
+        {
+          "sanitized": false,
+          "tree": {
+            "revision": "7840dcf97bcc931ba5f5c772436760e906669b1a",
+            "dirty": true,
+            "diff_sha256": "d507d3c305e30ad2699c2f335a423b7c860d0092be349ba76c4c7fd8ce12c8cc",
+            "untracked_sources": [
+              "research/target-test/native/trace_core.py"
+            ]
+          }
+        },
+        {
+          "sanitized": true,
+          "tree": {
+            "revision": "7840dcf97bcc931ba5f5c772436760e906669b1a",
+            "dirty": true,
+            "diff_sha256": "d507d3c305e30ad2699c2f335a423b7c860d0092be349ba76c4c7fd8ce12c8cc",
+            "untracked_sources": [
+              "research/target-test/native/trace_core.py"
+            ]
+          }
+        }
+      ]
     }
   ]
 }
