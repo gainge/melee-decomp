@@ -1,0 +1,129 @@
+{
+  "schema": "btt.route-quality-suite.v1",
+  "date": "2026-11-08",
+  "source_revision": "11a7c1e55a4fb037a3dd4ac1342e33b6fff84b0d",
+  "cases": [
+    {
+      "id": "fox-fox",
+      "case": "research/target-test/local/phase5/fox-cal-01-case/case.json",
+      "case_sha256": "ef8ea49091a3e2924396559a12c7d045b8c02d856c96198319df86ce4b4176fb",
+      "strata": [
+        "vanilla",
+        "walls",
+        "specialist-development"
+      ]
+    },
+    {
+      "id": "fox-marth",
+      "case": "research/target-test/local/phase5/fox-on-marth-cal-01-case/case.json",
+      "case_sha256": "6ed0739e20508fba1cc705711755929f7a41a43b04070ef0f7c0ad09f1456d79",
+      "strata": [
+        "mismatch",
+        "flippers",
+        "specialist-transfer"
+      ]
+    },
+    {
+      "id": "falco-falco",
+      "case": "research/target-test/local/phase5/falco-cal-01-case/case.json",
+      "case_sha256": "280e24acd2ec384ef48945bc075d99856b926ebfd0da026cc9409c4b0d3f9517",
+      "strata": [
+        "vanilla",
+        "hazard-boost",
+        "vertical"
+      ]
+    },
+    {
+      "id": "mario-fox",
+      "case": "research/target-test/local/phase5/rq-mario-fox-cal-02-case/case.json",
+      "case_sha256": "f39307e100c162a3b53cdbbd041eec3f9a46530b1f888942e54478ea08f22964",
+      "strata": [
+        "mismatch",
+        "walls",
+        "fighter-transfer"
+      ]
+    },
+    {
+      "id": "ganondorf-yoshi",
+      "case": "research/target-test/local/phase5/rq-ganondorf-yoshi-cal-02-case/case.json",
+      "case_sha256": "f4011dfa627cc31d9d2317e9baf6d9b28a5922c4eae3fb82417033b160c91198",
+      "strata": [
+        "mismatch",
+        "vertical",
+        "resource-chain"
+      ]
+    },
+    {
+      "id": "pichu-luigi",
+      "case": "research/target-test/local/phase5/rq-pichu-luigi-cal-02-case/case.json",
+      "case_sha256": "400b3a2de830a96f6db92792a2b7d39d4b45ea84e59c669bbd3c0949c8016159",
+      "strata": [
+        "mismatch",
+        "moving-platforms",
+        "hazards"
+      ]
+    },
+    {
+      "id": "samus-marth",
+      "case": "research/target-test/local/phase5/rq-samus-marth-cal-02-case/case.json",
+      "case_sha256": "d7df4531e6da84e0428fbedd1ef7edcff28026104c698845aa23e9dbc5fe7fb7",
+      "strata": [
+        "mismatch",
+        "projectiles",
+        "flippers"
+      ]
+    }
+  ],
+  "seeds": [
+    11,
+    12
+  ],
+  "discovery": {
+    "program_ticks": 20000000,
+    "checkpoints": [
+      2000000,
+      5000000,
+      10000000,
+      20000000
+    ],
+    "minutes": 20,
+    "workers": 4,
+    "branches": 64,
+    "snapshot_cap": 1500,
+    "trim": false,
+    "first_solution": false
+  },
+  "refinement": {
+    "seed": 11,
+    "optimizer_seeds": [
+      11,
+      12
+    ],
+    "requested_ticks": 2000000,
+    "minutes": 5,
+    "workers": 4
+  },
+  "primary": [
+    "completion count over all attempted case-seeds",
+    "best cold-replayed match_frames at budget, paired only when both complete; report wins/losses/ties and raw coverage alongside"
+  ],
+  "secondary": [
+    "first completion work and frames",
+    "best frames versus executed discovery ticks",
+    "refinement frame reduction from identical input, total requested/executed ticks",
+    "whole pipeline wall seconds including setup, probes and cold replay",
+    "native stops separately from simulated deaths",
+    "Dolphin matched terminal and input alignment separately from native replay"
+  ],
+  "interpretation": {
+    "scope": "exploratory feasibility panel, not population estimate or confirmatory significance test",
+    "failures": "never omit failed cases or assign an invented route time",
+    "strata": "overlapping labels, not independent samples",
+    "selection": "freeze algorithms before evaluation; do not tune on panel results",
+    "reference": "external records are descriptive only until rules/exploits are audited",
+    "fairness": "program tick cap excludes setup and replay in existing search; report these separately, portfolio must charge all arms and probes",
+    "learning": "prior learned weights unavailable on current host; no comparison against unavailable checkpoints",
+    "promotion": "candidate must preserve observed completion coverage and improve route time in more than one relevant pairing; confirm on expanded seeds and new pairings before changing defaults",
+    "phase": "exact native snapshots retain full state; route suffixes require whole-run replay"
+  }
+}
