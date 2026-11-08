@@ -224,6 +224,9 @@ def main():
         parser.error(f'asset root missing: {ASSET_ROOT}')
     if args.skip_build and not args.build_dir:
         parser.error('--skip-build requires --build-dir')
+    # A named build is reused; otherwise the gate would build elsewhere and
+    # leave the named one untested.
+    args.skip_build = args.skip_build or args.build_dir is not None
 
     out_root = args.out_root.resolve()
     opt_dir = (args.build_dir.resolve() if args.skip_build else out_root / 'native-gate')
