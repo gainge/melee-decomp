@@ -95,7 +95,8 @@ if [ -x .venv/bin/python ]; then
     .venv/bin/python -m pip install -q -r "$TT/requirements.txt" && ok "requirements.txt installed" \
         || fail "requirements.txt did not install into .venv (pins: $(grep -v '^#' "$TT/requirements.txt" | tr '\n' ' '))"
     if [ $LEARN = 1 ]; then
-        .venv/bin/python -m pip install -q --index-url https://download.pytorch.org/whl/cpu -r "$TT/requirements-learn.txt" \
+        .venv/bin/python -m pip install -q --index-url https://download.pytorch.org/whl/cpu \
+            --extra-index-url https://pypi.org/simple -r "$TT/requirements-learn.txt" \
             && ok "requirements-learn.txt installed (CPU torch)" \
             || fail "requirements-learn.txt did not install; a pin may have no wheel for $(.venv/bin/python --version). Report it rather than changing pins silently"
     fi
