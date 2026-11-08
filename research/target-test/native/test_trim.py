@@ -18,11 +18,12 @@ def main():
     parser.add_argument('--asset-root', type=Path, required=True)
     parser.add_argument('--report', type=Path)
     args = parser.parse_args()
-    found = [R.Origin(path) for path in R.origin_cases() if path.is_file()]
-    origin = next((o for o in found if o.id.startswith('fox-') and o.recorded.pads), None)
-    if origin is None:
-        print('skip: no qualified Fox case')
+    # The slowest full clear, so the trim has slack to remove.
+    found = R.completing_cases('fox')
+    if not found:
+        print('skip: no completing Fox case')
         return
+    origin = R.Origin(max(found, key=lambda p: json.loads(p.read_text())['expected_centiseconds']))
     route = origin.recorded
     start = len(route.pads) - WINDOW
     with R.RouteSession(args.executable, args.asset_root, origin) as session:

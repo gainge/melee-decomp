@@ -272,11 +272,14 @@ def main():
     parser.add_argument('--rounds', type=int, default=8)
     args = parser.parse_args()
     executable, asset_root = args.executable.resolve(), args.asset_root.resolve()
-    if not all(R.origin_cases(setup_for(f)) for f, _ in HOSTS) or not HAZARD_CASE.exists():
+    if not all(R.origin_cases(setup_for(f)) for f, _ in HOSTS):
         print('skip: qualified cases missing')
         return 0
     report = {'round_trips': [round_trip(executable, asset_root, f, c) for f, c in HOSTS]}
-    report['round_trips'].append(round_trip(executable, asset_root, 'fox', 'fox-targets', R.Origin(HAZARD_CASE)))
+    # A hazard hit is checked only where a qualified route takes one.
+    if HAZARD_CASE.exists():
+        report['round_trips'].append(round_trip(executable, asset_root, 'fox', 'fox-targets', R.Origin(HAZARD_CASE)))
+    report['hazard_checked'] = HAZARD_CASE.exists()
     origin = R.origin_for(setup_for(GENERATED_HOST))
     report['generated'] = [loaded_as_written(executable, asset_root, V.generate(random.Random(seed)), origin)
                            for seed in (1, 2, 3)]

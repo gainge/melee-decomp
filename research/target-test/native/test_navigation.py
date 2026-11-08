@@ -48,8 +48,7 @@ def main():
     parser.add_argument('--transfer-origin', action='append', default=[],
                         help='additional qualified/calibrated pairing id for checkpoint replay')
     args = parser.parse_args()
-    origin = next((R.Origin(p) for p in R.origin_cases() if p.is_file() and
-                   json.loads(p.read_text())['id'] == 'fox-fox11-18'), None)
+    origin = R.completing_origin('fox')
     if origin is None:
         print('skip: no qualified Fox origin')
         return

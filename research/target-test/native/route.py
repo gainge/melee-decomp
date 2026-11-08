@@ -162,7 +162,8 @@ class Origin:
         require(all(len(s) == 1 for s in sources), 'origin case merged controller productions')
         indices = [s[0]['movie_indices'] for s in sources]
         self.first = indices[0][0]
-        self.gain_at = GAINS[case['origin']['kind']]
+        self.kind = case['origin']['kind']
+        self.gain_at = GAINS[self.kind]
         require(all(ix == list(range(ix[0], ix[0] + PORTS)) for ix in indices), 'unexpected poll layout')
         observed, scheduled = [ix[0] for ix in indices], consumed_offsets(self.first, len(indices), self.gain_at)
         # An origin starts routes, so only its start must follow the schedule;
@@ -419,13 +420,29 @@ def search(session, routes):
 FLOORS = Path(__file__).resolve().parent / 'coverage/ratchet-floors.json'
 
 
-def origin_cases(setup=None):
-    """Qualified full-run cases (the ratchet floors), optionally for one setup."""
+def origin_cases(setup=None, terminal=False):
+    """The ratchet floors' cases, optionally for one setup or only those that run
+    to an original outcome. Every floor starts from its pairing's qualified boot,
+    so any of them is a route origin."""
     cases = json.loads(FLOORS.read_text())['cases']
     # Floors whose cases this host does not hold (another host's evidence) cannot start a route.
     return [ROOT / row['case_file'] for row in cases
-            if row['endpoint']['kind'] == 'terminal' and (setup is None or row['setup'] == setup)
+            if (not terminal or row['endpoint']['kind'] == 'terminal') and (setup is None or row['setup'] == setup)
             and (ROOT / row['case_file']).is_file()]
+
+
+def completing_cases(fighter):
+    """The fighter's floor cases that run to a completion (real full clears)."""
+    from definitions import setup_for
+    return [path for path in origin_cases(setup_for(fighter), terminal=True)
+            if json.loads(path.read_text())['endpoint']['outcome'] == 6]
+
+
+def completing_origin(fighter):
+    """The fighter's first full clear, which the search and refinement tests take
+    as their origin; None until one is qualified."""
+    found = completing_cases(fighter)
+    return Origin(found[0]) if found else None
 
 
 ROUTES = ROOT / 'research/target-test/local/routes'

@@ -163,8 +163,7 @@ def main():
     steps = (R.Step(None, 0, 60, 'wall'), R.Step(None, 1, 1))
     program = fit(steps, 48)
     assert program.steps == steps and program.limit == 48 and program.abort_on_timeout
-    origin = next((R.Origin(p) for p in R.origin_cases() if p.is_file() and
-                   json.loads(p.read_text())['id'] == 'fox-fox11-18'), None)
+    origin = R.completing_origin('fox')
     if origin is None:
         print('skip: no qualified Fox case')
         return

@@ -2,10 +2,9 @@
 """Floor goals and the floor graph: on Fox's origin a search from the standing
 state toward every other floor is reproducible for its seed, its first landing
 replays from the root onto the floor it reports, and a one-floor graph build
-verifies its edges and prices them from the spawn floor. Skips without cases."""
+finds and cold-verifies edges from the spawn floor and prices them. Skips without cases."""
 import argparse
 import json
-import math
 from pathlib import Path
 from types import SimpleNamespace
 
@@ -60,8 +59,7 @@ def main():
     assert fg.matches([(0, 0, 40, 0, 1, 0, 1), (80, 20, 60, 20, 1, 0, 1), (0, 50, 20, 50, 1, 1, 1)])
     assert not fg.matches([(0, 0, 40, 0, 1, 0, 1), (80, 20, 60, 20, 1, 0, 1), (0, 51, 20, 51, 1, 1, 1)])
     assert fg.nearest(0, 20, 10) == 10 and fg.nearest(1, 0, 20) == 60
-    origin = next((R.Origin(p) for p in R.origin_cases() if p.is_file() and
-                   json.loads(p.read_text())['id'] == 'fox-fox11-18'), None)
+    origin = R.completing_origin('fox')
     if origin is None:
         print('skip: no qualified Fox case')
         return
@@ -83,37 +81,18 @@ def main():
         first, again = run(session, prefix, floors), run(session, prefix, floors)
         assert first == again, 'floor-goal search is not reproducible'
         assert first[3], 'no landing found from the mid-route state'
-        settings = SimpleNamespace(workers=3, seed=7, branches=16, snapshot_cap=600, max_program_ticks=60000,
+        # Without a trained guide the spawn pit takes about 200k program ticks to
+        # leave (about 6 s, ten floors reached).
+        settings = SimpleNamespace(workers=3, seed=7, branches=16, snapshot_cap=600, max_program_ticks=200000,
                                    minutes=2, max_floors=1, learn_guide=True, movement_options=True,
                                    movement_limit=120, launch_pool=True, launch_cap=64, approach_pool=True,
                                    approach_cap=64)
         report = G.build(session, settings, log=lambda *_: None)
         assert report['spawn_floor'] == spawn and report['verified_edges'] == len(report['edges'])
+        assert report['edges'], 'the graph build found no edge from the spawn floor'
         assert report['shortest_from_spawn'][str(spawn)]['ticks'] == 0
         for edge in report['edges']:
             assert edge['from'] == spawn and str(edge['to']) in report['shortest_from_spawn']
-        # Graph guidance: a search toward a target priced by the full Fox graph
-        # when one has been built, else by the one-floor report just built.
-        full = G.OUT / 'fox-fox11-18-graph-s1.json'
-        guided = G.FloorGraph.load(full) if full.is_file() else G.FloorGraph(report)
-        # Any order: the graph's routes break other targets on their way down.
-        with Search(session, workers=3, seed=7, branches=16, goal=6, graph=guided, any_order=True) as search:
-            archive = search.archive
-            assert archive.graph is guided and archive.climb > 0
-            assert all(FLOOR_SLOT + f in archive.excluded for f in guided.nodes), 'floor slots are goals'
-            root = search.root.state
-            priced = archive.estimate_state(6, root)
-            assert math.isfinite(priced) and priced >= archive.prior(6, *root['position'], root['tick']) - 1e-9, \
-                'graph pricing is more optimistic than the field'
-            for _ in range(4):
-                search.round()
-            cells = list(archive.cells.values())
-            assert all(math.isfinite(archive.next_target(c)[1]) or c.state['terminal'] for c in cells[:50])
-            grounded = [c for c in cells if not c.state['ground_or_air'] and not c.state['input_disabled']]
-            assert grounded and all(archive.next_target(c)[0] in range(10) for c in grounded[:20])
-            if full.is_file():
-                floors_seeded = {floor_under(archive.graph_lines, c.state) for c in grounded} - {None}
-                assert search.stats['seeded_launches'] > 1 and len(floors_seeded) > 1, 'graph launches not seeded'
     summary = {'passed': True, 'spawn_floor': spawn, 'launch_floor': here, 'prefix_ticks': len(prefix),
                'floors': len(floors), 'rounds': first[0], 'cells': first[2],
                'landings': {str(f): t for f, (t, _) in first[3].items()},

@@ -28,8 +28,7 @@ from search import Search
 
 
 def origin_fox():
-    return next((R.Origin(p) for p in R.origin_cases() if p.is_file() and
-                 json.loads(p.read_text())['id'] == 'fox-fox11-18'), None)
+    return R.completing_origin('fox')
 
 
 def ensure_calibration(executable, asset_root, origin):

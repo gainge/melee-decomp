@@ -1197,6 +1197,98 @@
           }
         }
       ]
+    },
+    {
+      "id": "fox-fox-search-01",
+      "case_file": "research/target-test/local/phase5/fox-search-01-case/case.json",
+      "setup": {
+        "selection": 2,
+        "fighter": 1,
+        "stage": 46,
+        "costume": 0,
+        "port": 0
+      },
+      "case_sha256": "c498e5c85c95aca70fb41ac850c40289933ce969108652ab4af15085c07a7379",
+      "reference_sha256": "b72ed5ebe417557549eaaccdaaf77ec47d29489acc9716a67be171482f4cc015",
+      "endpoint": {
+        "kind": "terminal",
+        "tick": 1848,
+        "outcome": 6
+      },
+      "floor": 1848,
+      "stop": {
+        "category": "matched_terminal",
+        "tick": null,
+        "symbol": null,
+        "message": null,
+        "action": null
+      },
+      "measured_build": [
+        {
+          "sanitized": false,
+          "tree": {
+            "revision": "5744ee0ce09233c50d2cc2aa808280c95d68b536",
+            "dirty": true,
+            "diff_sha256": "142a11e1d9b169d5333760c70bbdfd3a8ae4233bc0689c4911e67155739562e7",
+            "untracked_sources": []
+          }
+        },
+        {
+          "sanitized": true,
+          "tree": {
+            "revision": "5744ee0ce09233c50d2cc2aa808280c95d68b536",
+            "dirty": true,
+            "diff_sha256": "142a11e1d9b169d5333760c70bbdfd3a8ae4233bc0689c4911e67155739562e7",
+            "untracked_sources": []
+          }
+        }
+      ]
+    },
+    {
+      "id": "fox-fox-search-first-01",
+      "case_file": "research/target-test/local/phase5/fox-search-first-01-case/case.json",
+      "setup": {
+        "selection": 2,
+        "fighter": 1,
+        "stage": 46,
+        "costume": 0,
+        "port": 0
+      },
+      "case_sha256": "8bd9e09c211cd33483bae03aee8b234ac7c353523ba2ba13f06800e87c6018ce",
+      "reference_sha256": "20623a2b6c7f53b9f5301bac0d67df1c6d9a8bd83566bb52e93e3e549d746bea",
+      "endpoint": {
+        "kind": "terminal",
+        "tick": 2010,
+        "outcome": 6
+      },
+      "floor": 2010,
+      "stop": {
+        "category": "matched_terminal",
+        "tick": null,
+        "symbol": null,
+        "message": null,
+        "action": null
+      },
+      "measured_build": [
+        {
+          "sanitized": false,
+          "tree": {
+            "revision": "5744ee0ce09233c50d2cc2aa808280c95d68b536",
+            "dirty": true,
+            "diff_sha256": "142a11e1d9b169d5333760c70bbdfd3a8ae4233bc0689c4911e67155739562e7",
+            "untracked_sources": []
+          }
+        },
+        {
+          "sanitized": true,
+          "tree": {
+            "revision": "5744ee0ce09233c50d2cc2aa808280c95d68b536",
+            "dirty": true,
+            "diff_sha256": "142a11e1d9b169d5333760c70bbdfd3a8ae4233bc0689c4911e67155739562e7",
+            "untracked_sources": []
+          }
+        }
+      ]
     }
   ]
 }

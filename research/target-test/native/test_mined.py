@@ -130,8 +130,7 @@ def main():
     summary = {'passed': result.wasSuccessful(), 'synthetic_tests': result.testsRun}
     if result.wasSuccessful() and args.executable:
         import route as R
-        origin = next((R.Origin(p) for p in R.origin_cases() if p.is_file() and
-                       json.loads(p.read_text())['id'] == 'fox-fox11-18'), None)
+        origin = R.completing_origin('fox')
         if origin is None:
             print('skip: no qualified Fox case')
         else:

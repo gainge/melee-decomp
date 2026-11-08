@@ -148,23 +148,25 @@ def check_programs(session, origin):
             replay = server.branches([result.pads[:arrival['tick'] - server.tick]])[0]
             assert replay == arrival, (origin.id, 'recorded checkpoint replay')
         assert seen == actual, (origin.id, 'missed target-break checkpoint')
-        # A terminal outcome interrupts the rest of the program and is replayable.
-        with server.keep(recorded[120:-10]) as finish:
-            final = finish.programs([R.Program(steps_of(recorded[-10:]) + [R.Step(neutral, 60, 60)],
-                                              R.MAX_TICKS - finish.tick, checkpoints=True)])[0]
-            assert final.state['terminal'] and final.stop == 'terminal', origin.id
-            assert finish.branches([final.pads])[0]['hash'] == final.state['hash']
-            assert all(s['tick'] < final.state['tick'] for s in final.checkpoints)
-            # Both step replies refuse a step after the end the same way.
-            with finish.keep() as by_json, finish.keep() as by_record:
-                assert by_record.step(final.pads, binary=True) == by_json.step(final.pads)
-                for snapshot, binary in ((by_json, False), (by_record, True)):
-                    try:
-                        snapshot.step(recorded[:1], binary=binary)
-                    except ValueError as error:
-                        assert str(error) == 'run already ended', (origin.id, binary)
-                    else:
-                        raise AssertionError((origin.id, binary, 'a step after the end did not fail'))
+        # A terminal outcome interrupts the rest of the program and is replayable;
+        # a bounded case (a moveset tour) has no outcome to interrupt with.
+        if json.loads(origin.case_path.read_text())['endpoint']['kind'] == 'terminal':
+            with server.keep(recorded[120:-10]) as finish:
+                final = finish.programs([R.Program(steps_of(recorded[-10:]) + [R.Step(neutral, 60, 60)],
+                                                  R.MAX_TICKS - finish.tick, checkpoints=True)])[0]
+                assert final.state['terminal'] and final.stop == 'terminal', origin.id
+                assert finish.branches([final.pads])[0]['hash'] == final.state['hash']
+                assert all(s['tick'] < final.state['tick'] for s in final.checkpoints)
+                # Both step replies refuse a step after the end the same way.
+                with finish.keep() as by_json, finish.keep() as by_record:
+                    assert by_record.step(final.pads, binary=True) == by_json.step(final.pads)
+                    for snapshot, binary in ((by_json, False), (by_record, True)):
+                        try:
+                            snapshot.step(recorded[:1], binary=binary)
+                        except ValueError as error:
+                            assert str(error) == 'run already ended', (origin.id, binary)
+                        else:
+                            raise AssertionError((origin.id, binary, 'a step after the end did not fail'))
     return {'programs': {name: len(pads) for name, (_, pads) in zip(programs, results)}}
 
 

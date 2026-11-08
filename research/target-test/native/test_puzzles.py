@@ -15,6 +15,9 @@ from search import Search
 ROUNDS = 12
 
 
+MIN_REFERENCE_TICKS = 60
+
+
 def run(session, puzzle, **ablation):
     prefix = tuple(R.Pad.from_hex(text) for text in puzzle['prefix'])
     with Search(session, workers=3, seed=7, branches=16, prefix=prefix, goal=puzzle['goal'], **ablation) as search:
@@ -44,8 +47,7 @@ def main():
     parser.add_argument('--asset-root', type=Path, required=True)
     parser.add_argument('--report', type=Path)
     args = parser.parse_args()
-    origin = next((R.Origin(p) for p in R.origin_cases() if p.is_file() and
-                   json.loads(p.read_text())['id'] == 'fox-fox11-18'), None)
+    origin = R.completing_origin('fox')
     if origin is None:
         print('skip: no qualified Fox case')
         return
@@ -55,7 +57,10 @@ def main():
         assert all(p['reference_ticks'] > 0 for p in puzzles)
         # References telescope to the last break's tick, inside the recording.
         assert sum(p['reference_ticks'] for p in puzzles) <= len(origin.recorded.pads)
-        puzzle = min(puzzles, key=lambda p: p['reference_ticks'])
+        # The shortest leg that needs movement: a leg of a few ticks is solved
+        # before either side pool is drawn from.
+        puzzle = min((p for p in puzzles if p['reference_ticks'] >= MIN_REFERENCE_TICKS),
+                     key=lambda p: p['reference_ticks'])
         first, again = run(session, puzzle), run(session, puzzle)
         assert first == again, 'puzzle search is not reproducible for its seed and worker count'
         assert first[0]['approach_picks'] > 0 and first[0]['launch_picks'] > 0
