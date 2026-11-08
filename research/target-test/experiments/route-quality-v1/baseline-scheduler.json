@@ -1,0 +1,56 @@
+{
+  "reason": "Reuse worker capacity after specialist panel; active original searches finish unchanged",
+  "parallel": 4,
+  "per_search": {
+    "program_ticks": 20000000,
+    "checkpoints": [
+      2000000,
+      5000000,
+      10000000,
+      20000000
+    ],
+    "minutes": 20,
+    "workers": 4,
+    "branches": 64,
+    "snapshot_cap": 1500,
+    "trim": false,
+    "first_solution": false
+  },
+  "jobs": [
+    {
+      "case": "samus-marth",
+      "seed": 11
+    },
+    {
+      "case": "fox-fox",
+      "seed": 12
+    },
+    {
+      "case": "fox-marth",
+      "seed": 12
+    },
+    {
+      "case": "falco-falco",
+      "seed": 12
+    },
+    {
+      "case": "mario-fox",
+      "seed": 12
+    },
+    {
+      "case": "ganondorf-yoshi",
+      "seed": 12
+    },
+    {
+      "case": "pichu-luigi",
+      "seed": 12
+    },
+    {
+      "case": "samus-marth",
+      "seed": 12
+    }
+  ],
+  "note": "Original scheduler rejects reserved unstarted directories. This expected scheduling exception is not a native run failure. Completed continuation directories are linked into the original location only after their cold checks finish.",
+  "suite_sha256": "cbb59e17209b8b8963bbd7bf271f5fb89399e31f857ba985a743e60f1fe42843",
+  "search_sha256": "e4851136ce902e1b715e1634f4362d5b0d1d50c09e453c9361d4fc60b3e115b4"
+}

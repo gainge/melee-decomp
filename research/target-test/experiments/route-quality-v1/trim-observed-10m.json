@@ -1,0 +1,721 @@
+[
+  {
+    "case": "fox-fox",
+    "returncode": 0,
+    "command": [
+      "/home/gibson/projects/melee-decomp/.venv/bin/python",
+      "-B",
+      "/home/gibson/projects/melee-decomp/research/target-test/native/quality_trim_control.py",
+      "--case",
+      "/home/gibson/projects/melee-decomp/research/target-test/local/phase5/fox-cal-01-case/case.json",
+      "--route",
+      "/home/gibson/projects/melee-decomp/research/target-test/local/search/route-quality-v1/default/fox-fox-s11/best.json",
+      "--build-dir",
+      "/home/gibson/projects/melee-decomp/build/host-09/native-gate",
+      "--asset-root",
+      "/home/gibson/projects/melee-decomp/research/target-test/local/extracted/files",
+      "--output",
+      "/home/gibson/projects/melee-decomp/research/target-test/local/search/route-quality-v1/trim-observed-10m/fox-fox",
+      "--ticks",
+      "10000000"
+    ],
+    "schema": "btt.quality-trim-control.v1",
+    "initial_frames": 1321,
+    "final_frames": 1306,
+    "saved_frames": 15,
+    "budget": 10000000,
+    "charged_ticks": 9990725,
+    "work": {
+      "initial_cold": {
+        "requested_ticks": 1446,
+        "observed_ticks": 1446,
+        "charged_ticks": 1446,
+        "unknown_calls": 0
+      },
+      "branches": {
+        "requested_ticks": 17964515,
+        "observed_ticks": 9976144,
+        "charged_ticks": 9976144,
+        "unknown_calls": 0
+      },
+      "advance": {
+        "requested_ticks": 11704,
+        "observed_ticks": 11704,
+        "charged_ticks": 11704,
+        "unknown_calls": 0
+      },
+      "final_cold": {
+        "requested_ticks": 1431,
+        "observed_ticks": 1431,
+        "charged_ticks": 1431,
+        "unknown_calls": 0
+      }
+    },
+    "edits": [
+      {
+        "tick": 1178,
+        "edit": "drop1",
+        "frames": 1320
+      },
+      {
+        "tick": 1355,
+        "edit": "drop2",
+        "frames": 1318
+      },
+      {
+        "tick": 1356,
+        "edit": "drop7",
+        "frames": 1311
+      },
+      {
+        "tick": 1399,
+        "edit": "drop1",
+        "frames": 1310
+      },
+      {
+        "tick": 1072,
+        "edit": "drop1",
+        "frames": 1309
+      },
+      {
+        "tick": 1112,
+        "edit": "drop1",
+        "frames": 1308
+      },
+      {
+        "tick": 1179,
+        "edit": "drop1",
+        "frames": 1307
+      },
+      {
+        "tick": 1269,
+        "edit": "drop1",
+        "frames": 1306
+      }
+    ],
+    "batches": 2934,
+    "passes": 3,
+    "native_stops": [],
+    "cold_verified": true,
+    "input_sha256": "59fa75fed26072bdba7ee915c7ecc55536a1acd5a71dde2a3b49d41ae385fbb5",
+    "route_sha256": "2e6503a1f9cfff5151a941780e619774889ee140759f506c56cd0cfe432a25c0",
+    "executable_sha256": "b66d396cb3a4c9c8b505cce79ddcf2f193d9a62ce705535e91c3b815c50bcb00",
+    "seconds": 89.29090100601024,
+    "interpretation": "Deterministic observed-work follow-up, not a frozen primary arm. Native prediction until Dolphin parity.",
+    "total_seconds": 89.39660675999767
+  },
+  {
+    "case": "fox-marth",
+    "returncode": 0,
+    "command": [
+      "/home/gibson/projects/melee-decomp/.venv/bin/python",
+      "-B",
+      "/home/gibson/projects/melee-decomp/research/target-test/native/quality_trim_control.py",
+      "--case",
+      "/home/gibson/projects/melee-decomp/research/target-test/local/phase5/fox-on-marth-cal-01-case/case.json",
+      "--route",
+      "/home/gibson/projects/melee-decomp/research/target-test/local/search/route-quality-v1/default/fox-marth-s11/best.json",
+      "--build-dir",
+      "/home/gibson/projects/melee-decomp/build/host-09/native-gate",
+      "--asset-root",
+      "/home/gibson/projects/melee-decomp/research/target-test/local/extracted/files",
+      "--output",
+      "/home/gibson/projects/melee-decomp/research/target-test/local/search/route-quality-v1/trim-observed-10m/fox-marth",
+      "--ticks",
+      "10000000"
+    ],
+    "schema": "btt.quality-trim-control.v1",
+    "initial_frames": 1327,
+    "final_frames": 1324,
+    "saved_frames": 3,
+    "budget": 10000000,
+    "charged_ticks": 9994001,
+    "work": {
+      "initial_cold": {
+        "requested_ticks": 1452,
+        "observed_ticks": 1452,
+        "charged_ticks": 1452,
+        "unknown_calls": 0
+      },
+      "branches": {
+        "requested_ticks": 14570750,
+        "observed_ticks": 9982804,
+        "charged_ticks": 9982804,
+        "unknown_calls": 0
+      },
+      "advance": {
+        "requested_ticks": 8296,
+        "observed_ticks": 8296,
+        "charged_ticks": 8296,
+        "unknown_calls": 0
+      },
+      "final_cold": {
+        "requested_ticks": 1449,
+        "observed_ticks": 1449,
+        "charged_ticks": 1449,
+        "unknown_calls": 0
+      }
+    },
+    "edits": [
+      {
+        "tick": 1433,
+        "edit": "drop1",
+        "frames": 1326
+      },
+      {
+        "tick": 1443,
+        "edit": "drop2",
+        "frames": 1324
+      }
+    ],
+    "batches": 2076,
+    "passes": 2,
+    "native_stops": [],
+    "cold_verified": true,
+    "input_sha256": "bc7f64b23791c1faec1db5d346113c8bcac351b8dbe5afc687b34174a25baed3",
+    "route_sha256": "b7beeaa8063d395f539d192073ba5fd6a3b356ca92d0a049163ea7a40ecac1f1",
+    "executable_sha256": "b66d396cb3a4c9c8b505cce79ddcf2f193d9a62ce705535e91c3b815c50bcb00",
+    "seconds": 118.85832258001028,
+    "interpretation": "Deterministic observed-work follow-up, not a frozen primary arm. Native prediction until Dolphin parity.",
+    "total_seconds": 118.96412449199124
+  },
+  {
+    "case": "falco-falco",
+    "returncode": 0,
+    "command": [
+      "/home/gibson/projects/melee-decomp/.venv/bin/python",
+      "-B",
+      "/home/gibson/projects/melee-decomp/research/target-test/native/quality_trim_control.py",
+      "--case",
+      "/home/gibson/projects/melee-decomp/research/target-test/local/phase5/falco-cal-01-case/case.json",
+      "--route",
+      "/home/gibson/projects/melee-decomp/research/target-test/local/search/route-quality-v1/default/falco-falco-s11/best.json",
+      "--build-dir",
+      "/home/gibson/projects/melee-decomp/build/host-09/native-gate",
+      "--asset-root",
+      "/home/gibson/projects/melee-decomp/research/target-test/local/extracted/files",
+      "--output",
+      "/home/gibson/projects/melee-decomp/research/target-test/local/search/route-quality-v1/trim-observed-10m/falco-falco",
+      "--ticks",
+      "10000000"
+    ],
+    "schema": "btt.quality-trim-control.v1",
+    "initial_frames": 837,
+    "final_frames": 831,
+    "saved_frames": 6,
+    "budget": 10000000,
+    "charged_ticks": 5751520,
+    "work": {
+      "initial_cold": {
+        "requested_ticks": 962,
+        "observed_ticks": 962,
+        "charged_ticks": 962,
+        "unknown_calls": 0
+      },
+      "branches": {
+        "requested_ticks": 7538896,
+        "observed_ticks": 5741962,
+        "charged_ticks": 5741962,
+        "unknown_calls": 0
+      },
+      "advance": {
+        "requested_ticks": 7640,
+        "observed_ticks": 7640,
+        "charged_ticks": 7640,
+        "unknown_calls": 0
+      },
+      "final_cold": {
+        "requested_ticks": 956,
+        "observed_ticks": 956,
+        "charged_ticks": 956,
+        "unknown_calls": 0
+      }
+    },
+    "edits": [
+      {
+        "tick": 746,
+        "edit": "drop1",
+        "frames": 836
+      },
+      {
+        "tick": 817,
+        "edit": "drop1",
+        "frames": 835
+      },
+      {
+        "tick": 824,
+        "edit": "drop1",
+        "frames": 834
+      },
+      {
+        "tick": 885,
+        "edit": "drop4",
+        "frames": 831
+      }
+    ],
+    "batches": 1914,
+    "passes": 2,
+    "native_stops": [],
+    "cold_verified": true,
+    "input_sha256": "d01ec235ff24991ad291d39af725d938c21aa61dba8bab88f2ae8a3d6b67f93d",
+    "route_sha256": "1e837cb9597bfd42885e028307568533a10793dfd7c1c5ccbcd51ba979fb6ecd",
+    "executable_sha256": "b66d396cb3a4c9c8b505cce79ddcf2f193d9a62ce705535e91c3b815c50bcb00",
+    "seconds": 45.67134459600493,
+    "interpretation": "Deterministic observed-work follow-up, not a frozen primary arm. Native prediction until Dolphin parity.",
+    "total_seconds": 45.777118639001856
+  },
+  {
+    "case": "mario-fox",
+    "returncode": 0,
+    "command": [
+      "/home/gibson/projects/melee-decomp/.venv/bin/python",
+      "-B",
+      "/home/gibson/projects/melee-decomp/research/target-test/native/quality_trim_control.py",
+      "--case",
+      "/home/gibson/projects/melee-decomp/research/target-test/local/phase5/rq-mario-fox-cal-02-case/case.json",
+      "--route",
+      "/home/gibson/projects/melee-decomp/research/target-test/local/search/route-quality-v1/default/mario-fox-s11/best.json",
+      "--build-dir",
+      "/home/gibson/projects/melee-decomp/build/host-09/native-gate",
+      "--asset-root",
+      "/home/gibson/projects/melee-decomp/research/target-test/local/extracted/files",
+      "--output",
+      "/home/gibson/projects/melee-decomp/research/target-test/local/search/route-quality-v1/trim-observed-10m/mario-fox",
+      "--ticks",
+      "10000000"
+    ],
+    "schema": "btt.quality-trim-control.v1",
+    "initial_frames": 1618,
+    "final_frames": 1488,
+    "saved_frames": 130,
+    "budget": 10000000,
+    "charged_ticks": 9988575,
+    "work": {
+      "initial_cold": {
+        "requested_ticks": 1743,
+        "observed_ticks": 1743,
+        "charged_ticks": 1743,
+        "unknown_calls": 0
+      },
+      "branches": {
+        "requested_ticks": 13278146,
+        "observed_ticks": 9978347,
+        "charged_ticks": 9978347,
+        "unknown_calls": 0
+      },
+      "advance": {
+        "requested_ticks": 6872,
+        "observed_ticks": 6872,
+        "charged_ticks": 6872,
+        "unknown_calls": 0
+      },
+      "final_cold": {
+        "requested_ticks": 1613,
+        "observed_ticks": 1613,
+        "charged_ticks": 1613,
+        "unknown_calls": 0
+      }
+    },
+    "edits": [
+      {
+        "tick": 422,
+        "edit": "drop6",
+        "frames": 1612
+      },
+      {
+        "tick": 426,
+        "edit": "drop5",
+        "frames": 1607
+      },
+      {
+        "tick": 437,
+        "edit": "drop8",
+        "frames": 1599
+      },
+      {
+        "tick": 437,
+        "edit": "drop8",
+        "frames": 1591
+      },
+      {
+        "tick": 437,
+        "edit": "drop1",
+        "frames": 1590
+      },
+      {
+        "tick": 497,
+        "edit": "drop3",
+        "frames": 1587
+      },
+      {
+        "tick": 497,
+        "edit": "drop8",
+        "frames": 1579
+      },
+      {
+        "tick": 497,
+        "edit": "drop8",
+        "frames": 1571
+      },
+      {
+        "tick": 497,
+        "edit": "drop6",
+        "frames": 1565
+      },
+      {
+        "tick": 499,
+        "edit": "drop1",
+        "frames": 1564
+      },
+      {
+        "tick": 503,
+        "edit": "drop8",
+        "frames": 1556
+      },
+      {
+        "tick": 503,
+        "edit": "drop1",
+        "frames": 1555
+      },
+      {
+        "tick": 519,
+        "edit": "drop6",
+        "frames": 1549
+      },
+      {
+        "tick": 566,
+        "edit": "drop1",
+        "frames": 1548
+      },
+      {
+        "tick": 636,
+        "edit": "drop2",
+        "frames": 1546
+      },
+      {
+        "tick": 1007,
+        "edit": "drop1",
+        "frames": 1545
+      },
+      {
+        "tick": 1215,
+        "edit": "drop2",
+        "frames": 1543
+      },
+      {
+        "tick": 1217,
+        "edit": "drop1",
+        "frames": 1542
+      },
+      {
+        "tick": 1233,
+        "edit": "drop5",
+        "frames": 1537
+      },
+      {
+        "tick": 1259,
+        "edit": "drop1",
+        "frames": 1536
+      },
+      {
+        "tick": 1267,
+        "edit": "drop3",
+        "frames": 1533
+      },
+      {
+        "tick": 1270,
+        "edit": "drop2",
+        "frames": 1531
+      },
+      {
+        "tick": 1274,
+        "edit": "drop8",
+        "frames": 1523
+      },
+      {
+        "tick": 1274,
+        "edit": "drop8",
+        "frames": 1515
+      },
+      {
+        "tick": 1274,
+        "edit": "drop3",
+        "frames": 1512
+      },
+      {
+        "tick": 1286,
+        "edit": "drop1",
+        "frames": 1511
+      },
+      {
+        "tick": 1346,
+        "edit": "drop4",
+        "frames": 1507
+      },
+      {
+        "tick": 1442,
+        "edit": "drop1",
+        "frames": 1506
+      },
+      {
+        "tick": 1446,
+        "edit": "drop3",
+        "frames": 1503
+      },
+      {
+        "tick": 1505,
+        "edit": "drop3",
+        "frames": 1500
+      },
+      {
+        "tick": 1508,
+        "edit": "drop1",
+        "frames": 1499
+      },
+      {
+        "tick": 1582,
+        "edit": "drop8",
+        "frames": 1491
+      },
+      {
+        "tick": 1582,
+        "edit": "drop5",
+        "frames": 1488
+      }
+    ],
+    "batches": 1751,
+    "passes": 2,
+    "native_stops": [],
+    "cold_verified": true,
+    "input_sha256": "3e7708962466f4e7fc925e50cf4b5751642f205ffcbc68d5299ac40cb99cb468",
+    "route_sha256": "13688479f9ab7226d2de5f4ab9ec764bc17c52c63de1653ba3ffa65cea2b3741",
+    "executable_sha256": "b66d396cb3a4c9c8b505cce79ddcf2f193d9a62ce705535e91c3b815c50bcb00",
+    "seconds": 67.9771061539941,
+    "interpretation": "Deterministic observed-work follow-up, not a frozen primary arm. Native prediction until Dolphin parity.",
+    "total_seconds": 68.08765313201002
+  },
+  {
+    "case": "ganondorf-yoshi",
+    "status": "no_native_completion"
+  },
+  {
+    "case": "pichu-luigi",
+    "returncode": 0,
+    "command": [
+      "/home/gibson/projects/melee-decomp/.venv/bin/python",
+      "-B",
+      "/home/gibson/projects/melee-decomp/research/target-test/native/quality_trim_control.py",
+      "--case",
+      "/home/gibson/projects/melee-decomp/research/target-test/local/phase5/rq-pichu-luigi-cal-02-case/case.json",
+      "--route",
+      "/home/gibson/projects/melee-decomp/research/target-test/local/search/route-quality-v1/default/pichu-luigi-s11/best.json",
+      "--build-dir",
+      "/home/gibson/projects/melee-decomp/build/host-09/native-gate",
+      "--asset-root",
+      "/home/gibson/projects/melee-decomp/research/target-test/local/extracted/files",
+      "--output",
+      "/home/gibson/projects/melee-decomp/research/target-test/local/search/route-quality-v1/trim-observed-10m/pichu-luigi",
+      "--ticks",
+      "10000000"
+    ],
+    "schema": "btt.quality-trim-control.v1",
+    "initial_frames": 348,
+    "final_frames": 339,
+    "saved_frames": 9,
+    "budget": 10000000,
+    "charged_ticks": 1703740,
+    "work": {
+      "initial_cold": {
+        "requested_ticks": 473,
+        "observed_ticks": 473,
+        "charged_ticks": 473,
+        "unknown_calls": 0
+      },
+      "branches": {
+        "requested_ticks": 1818302,
+        "observed_ticks": 1699099,
+        "charged_ticks": 1699099,
+        "unknown_calls": 0
+      },
+      "advance": {
+        "requested_ticks": 3704,
+        "observed_ticks": 3704,
+        "charged_ticks": 3704,
+        "unknown_calls": 0
+      },
+      "final_cold": {
+        "requested_ticks": 464,
+        "observed_ticks": 464,
+        "charged_ticks": 464,
+        "unknown_calls": 0
+      }
+    },
+    "edits": [
+      {
+        "tick": 194,
+        "edit": "drop8",
+        "frames": 343
+      },
+      {
+        "tick": 341,
+        "edit": "drop1",
+        "frames": 342
+      },
+      {
+        "tick": 387,
+        "edit": "drop1",
+        "frames": 341
+      },
+      {
+        "tick": 444,
+        "edit": "drop2",
+        "frames": 339
+      }
+    ],
+    "batches": 930,
+    "passes": 2,
+    "native_stops": [],
+    "cold_verified": true,
+    "input_sha256": "f82cefbe16282c16bd0781190700b291b994efdd97a329667febd40223dd8ebd",
+    "route_sha256": "3a3b69b201b3eb486666426cc6257cf41ae5e947d84e17ad27a3b1c1e7333176",
+    "executable_sha256": "b66d396cb3a4c9c8b505cce79ddcf2f193d9a62ce705535e91c3b815c50bcb00",
+    "seconds": 17.132358110990026,
+    "interpretation": "Deterministic observed-work follow-up, not a frozen primary arm. Native prediction until Dolphin parity.",
+    "total_seconds": 17.233356776996516
+  },
+  {
+    "case": "samus-marth",
+    "returncode": 0,
+    "command": [
+      "/home/gibson/projects/melee-decomp/.venv/bin/python",
+      "-B",
+      "/home/gibson/projects/melee-decomp/research/target-test/native/quality_trim_control.py",
+      "--case",
+      "/home/gibson/projects/melee-decomp/research/target-test/local/phase5/rq-samus-marth-cal-02-case/case.json",
+      "--route",
+      "/home/gibson/projects/melee-decomp/research/target-test/local/search/route-quality-v1/default/samus-marth-s11/best.json",
+      "--build-dir",
+      "/home/gibson/projects/melee-decomp/build/host-09/native-gate",
+      "--asset-root",
+      "/home/gibson/projects/melee-decomp/research/target-test/local/extracted/files",
+      "--output",
+      "/home/gibson/projects/melee-decomp/research/target-test/local/search/route-quality-v1/trim-observed-10m/samus-marth",
+      "--ticks",
+      "10000000"
+    ],
+    "schema": "btt.quality-trim-control.v1",
+    "initial_frames": 1401,
+    "final_frames": 1374,
+    "saved_frames": 27,
+    "budget": 10000000,
+    "charged_ticks": 9995737,
+    "work": {
+      "initial_cold": {
+        "requested_ticks": 1526,
+        "observed_ticks": 1526,
+        "charged_ticks": 1526,
+        "unknown_calls": 0
+      },
+      "branches": {
+        "requested_ticks": 17408444,
+        "observed_ticks": 9982956,
+        "charged_ticks": 9982956,
+        "unknown_calls": 0
+      },
+      "advance": {
+        "requested_ticks": 9756,
+        "observed_ticks": 9756,
+        "charged_ticks": 9756,
+        "unknown_calls": 0
+      },
+      "final_cold": {
+        "requested_ticks": 1499,
+        "observed_ticks": 1499,
+        "charged_ticks": 1499,
+        "unknown_calls": 0
+      }
+    },
+    "edits": [
+      {
+        "tick": 0,
+        "edit": "drop1",
+        "frames": 1400
+      },
+      {
+        "tick": 88,
+        "edit": "drop4",
+        "frames": 1396
+      },
+      {
+        "tick": 719,
+        "edit": "drop1",
+        "frames": 1395
+      },
+      {
+        "tick": 813,
+        "edit": "drop2",
+        "frames": 1393
+      },
+      {
+        "tick": 865,
+        "edit": "drop3",
+        "frames": 1390
+      },
+      {
+        "tick": 889,
+        "edit": "drop3",
+        "frames": 1387
+      },
+      {
+        "tick": 929,
+        "edit": "drop2",
+        "frames": 1386
+      },
+      {
+        "tick": 982,
+        "edit": "drop2",
+        "frames": 1384
+      },
+      {
+        "tick": 983,
+        "edit": "drop2",
+        "frames": 1382
+      },
+      {
+        "tick": 1024,
+        "edit": "drop1",
+        "frames": 1381
+      },
+      {
+        "tick": 1149,
+        "edit": "hold",
+        "frames": 1379
+      },
+      {
+        "tick": 1150,
+        "edit": "drop1",
+        "frames": 1378
+      },
+      {
+        "tick": 1199,
+        "edit": "drop3",
+        "frames": 1375
+      },
+      {
+        "tick": 1259,
+        "edit": "drop2",
+        "frames": 1374
+      }
+    ],
+    "batches": 2453,
+    "passes": 2,
+    "native_stops": [],
+    "cold_verified": true,
+    "input_sha256": "7bf4d5bec6864435f3a523532d29560b775d46dedf798d43c6a0e40454a36ea9",
+    "route_sha256": "ffac158e879336a67dc60a6987c56e05e01600b73f53cb1280e0f3dbe80cd8dc",
+    "executable_sha256": "b66d396cb3a4c9c8b505cce79ddcf2f193d9a62ce705535e91c3b815c50bcb00",
+    "seconds": 110.12721437199798,
+    "interpretation": "Deterministic observed-work follow-up, not a frozen primary arm. Native prediction until Dolphin parity.",
+    "total_seconds": 110.23616607800068
+  }
+]

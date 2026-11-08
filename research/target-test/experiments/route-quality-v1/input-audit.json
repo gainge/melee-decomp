@@ -1,0 +1,435 @@
+{
+  "schema": "btt.route-quality-input-audit.v1",
+  "passed": true,
+  "checks": [
+    {
+      "source": "meso-requested-comparison.json",
+      "case": "fox-fox",
+      "strategy": "grounded",
+      "seed": 11,
+      "input_sha256": "59fa75fed26072bdba7ee915c7ecc55536a1acd5a71dde2a3b49d41ae385fbb5"
+    },
+    {
+      "source": "meso-requested-comparison.json",
+      "case": "fox-fox",
+      "strategy": "chain",
+      "seed": 11,
+      "input_sha256": "59fa75fed26072bdba7ee915c7ecc55536a1acd5a71dde2a3b49d41ae385fbb5"
+    },
+    {
+      "source": "meso-requested-comparison.json",
+      "case": "fox-fox",
+      "strategy": "grounded",
+      "seed": 12,
+      "input_sha256": "59fa75fed26072bdba7ee915c7ecc55536a1acd5a71dde2a3b49d41ae385fbb5"
+    },
+    {
+      "source": "meso-requested-comparison.json",
+      "case": "fox-fox",
+      "strategy": "chain",
+      "seed": 12,
+      "input_sha256": "59fa75fed26072bdba7ee915c7ecc55536a1acd5a71dde2a3b49d41ae385fbb5"
+    },
+    {
+      "source": "meso-requested-comparison.json",
+      "case": "fox-marth",
+      "strategy": "grounded",
+      "seed": 11,
+      "input_sha256": "bc7f64b23791c1faec1db5d346113c8bcac351b8dbe5afc687b34174a25baed3"
+    },
+    {
+      "source": "meso-requested-comparison.json",
+      "case": "fox-marth",
+      "strategy": "chain",
+      "seed": 11,
+      "input_sha256": "bc7f64b23791c1faec1db5d346113c8bcac351b8dbe5afc687b34174a25baed3"
+    },
+    {
+      "source": "meso-requested-comparison.json",
+      "case": "fox-marth",
+      "strategy": "grounded",
+      "seed": 12,
+      "input_sha256": "bc7f64b23791c1faec1db5d346113c8bcac351b8dbe5afc687b34174a25baed3"
+    },
+    {
+      "source": "meso-requested-comparison.json",
+      "case": "fox-marth",
+      "strategy": "chain",
+      "seed": 12,
+      "input_sha256": "bc7f64b23791c1faec1db5d346113c8bcac351b8dbe5afc687b34174a25baed3"
+    },
+    {
+      "source": "meso-requested-comparison.json",
+      "case": "falco-falco",
+      "strategy": "grounded",
+      "seed": 11,
+      "input_sha256": "d01ec235ff24991ad291d39af725d938c21aa61dba8bab88f2ae8a3d6b67f93d"
+    },
+    {
+      "source": "meso-requested-comparison.json",
+      "case": "falco-falco",
+      "strategy": "chain",
+      "seed": 11,
+      "input_sha256": "d01ec235ff24991ad291d39af725d938c21aa61dba8bab88f2ae8a3d6b67f93d"
+    },
+    {
+      "source": "meso-requested-comparison.json",
+      "case": "falco-falco",
+      "strategy": "grounded",
+      "seed": 12,
+      "input_sha256": "d01ec235ff24991ad291d39af725d938c21aa61dba8bab88f2ae8a3d6b67f93d"
+    },
+    {
+      "source": "meso-requested-comparison.json",
+      "case": "falco-falco",
+      "strategy": "chain",
+      "seed": 12,
+      "input_sha256": "d01ec235ff24991ad291d39af725d938c21aa61dba8bab88f2ae8a3d6b67f93d"
+    },
+    {
+      "source": "meso-requested-comparison.json",
+      "case": "mario-fox",
+      "strategy": "grounded",
+      "seed": 11,
+      "input_sha256": "3e7708962466f4e7fc925e50cf4b5751642f205ffcbc68d5299ac40cb99cb468"
+    },
+    {
+      "source": "meso-requested-comparison.json",
+      "case": "mario-fox",
+      "strategy": "chain",
+      "seed": 11,
+      "input_sha256": "3e7708962466f4e7fc925e50cf4b5751642f205ffcbc68d5299ac40cb99cb468"
+    },
+    {
+      "source": "meso-requested-comparison.json",
+      "case": "mario-fox",
+      "strategy": "grounded",
+      "seed": 12,
+      "input_sha256": "3e7708962466f4e7fc925e50cf4b5751642f205ffcbc68d5299ac40cb99cb468"
+    },
+    {
+      "source": "meso-requested-comparison.json",
+      "case": "mario-fox",
+      "strategy": "chain",
+      "seed": 12,
+      "input_sha256": "3e7708962466f4e7fc925e50cf4b5751642f205ffcbc68d5299ac40cb99cb468"
+    },
+    {
+      "source": "meso-requested-comparison.json",
+      "case": "pichu-luigi",
+      "strategy": "grounded",
+      "seed": 11,
+      "input_sha256": "f82cefbe16282c16bd0781190700b291b994efdd97a329667febd40223dd8ebd"
+    },
+    {
+      "source": "meso-requested-comparison.json",
+      "case": "pichu-luigi",
+      "strategy": "chain",
+      "seed": 11,
+      "input_sha256": "f82cefbe16282c16bd0781190700b291b994efdd97a329667febd40223dd8ebd"
+    },
+    {
+      "source": "meso-requested-comparison.json",
+      "case": "pichu-luigi",
+      "strategy": "grounded",
+      "seed": 12,
+      "input_sha256": "f82cefbe16282c16bd0781190700b291b994efdd97a329667febd40223dd8ebd"
+    },
+    {
+      "source": "meso-requested-comparison.json",
+      "case": "pichu-luigi",
+      "strategy": "chain",
+      "seed": 12,
+      "input_sha256": "f82cefbe16282c16bd0781190700b291b994efdd97a329667febd40223dd8ebd"
+    },
+    {
+      "source": "meso-requested-comparison.json",
+      "case": "samus-marth",
+      "strategy": "grounded",
+      "seed": 11,
+      "input_sha256": "7bf4d5bec6864435f3a523532d29560b775d46dedf798d43c6a0e40454a36ea9"
+    },
+    {
+      "source": "meso-requested-comparison.json",
+      "case": "samus-marth",
+      "strategy": "chain",
+      "seed": 11,
+      "input_sha256": "7bf4d5bec6864435f3a523532d29560b775d46dedf798d43c6a0e40454a36ea9"
+    },
+    {
+      "source": "meso-requested-comparison.json",
+      "case": "samus-marth",
+      "strategy": "grounded",
+      "seed": 12,
+      "input_sha256": "7bf4d5bec6864435f3a523532d29560b775d46dedf798d43c6a0e40454a36ea9"
+    },
+    {
+      "source": "meso-requested-comparison.json",
+      "case": "samus-marth",
+      "strategy": "chain",
+      "seed": 12,
+      "input_sha256": "7bf4d5bec6864435f3a523532d29560b775d46dedf798d43c6a0e40454a36ea9"
+    },
+    {
+      "source": "meso-observed-comparison.json",
+      "case": "fox-fox",
+      "strategy": "grounded",
+      "seed": 11,
+      "input_sha256": "59fa75fed26072bdba7ee915c7ecc55536a1acd5a71dde2a3b49d41ae385fbb5"
+    },
+    {
+      "source": "meso-observed-comparison.json",
+      "case": "fox-fox",
+      "strategy": "chain",
+      "seed": 11,
+      "input_sha256": "59fa75fed26072bdba7ee915c7ecc55536a1acd5a71dde2a3b49d41ae385fbb5"
+    },
+    {
+      "source": "meso-observed-comparison.json",
+      "case": "fox-fox",
+      "strategy": "grounded",
+      "seed": 12,
+      "input_sha256": "59fa75fed26072bdba7ee915c7ecc55536a1acd5a71dde2a3b49d41ae385fbb5"
+    },
+    {
+      "source": "meso-observed-comparison.json",
+      "case": "fox-fox",
+      "strategy": "chain",
+      "seed": 12,
+      "input_sha256": "59fa75fed26072bdba7ee915c7ecc55536a1acd5a71dde2a3b49d41ae385fbb5"
+    },
+    {
+      "source": "meso-observed-comparison.json",
+      "case": "fox-marth",
+      "strategy": "grounded",
+      "seed": 11,
+      "input_sha256": "bc7f64b23791c1faec1db5d346113c8bcac351b8dbe5afc687b34174a25baed3"
+    },
+    {
+      "source": "meso-observed-comparison.json",
+      "case": "fox-marth",
+      "strategy": "chain",
+      "seed": 11,
+      "input_sha256": "bc7f64b23791c1faec1db5d346113c8bcac351b8dbe5afc687b34174a25baed3"
+    },
+    {
+      "source": "meso-observed-comparison.json",
+      "case": "fox-marth",
+      "strategy": "grounded",
+      "seed": 12,
+      "input_sha256": "bc7f64b23791c1faec1db5d346113c8bcac351b8dbe5afc687b34174a25baed3"
+    },
+    {
+      "source": "meso-observed-comparison.json",
+      "case": "fox-marth",
+      "strategy": "chain",
+      "seed": 12,
+      "input_sha256": "bc7f64b23791c1faec1db5d346113c8bcac351b8dbe5afc687b34174a25baed3"
+    },
+    {
+      "source": "meso-observed-comparison.json",
+      "case": "falco-falco",
+      "strategy": "grounded",
+      "seed": 11,
+      "input_sha256": "d01ec235ff24991ad291d39af725d938c21aa61dba8bab88f2ae8a3d6b67f93d"
+    },
+    {
+      "source": "meso-observed-comparison.json",
+      "case": "falco-falco",
+      "strategy": "chain",
+      "seed": 11,
+      "input_sha256": "d01ec235ff24991ad291d39af725d938c21aa61dba8bab88f2ae8a3d6b67f93d"
+    },
+    {
+      "source": "meso-observed-comparison.json",
+      "case": "falco-falco",
+      "strategy": "grounded",
+      "seed": 12,
+      "input_sha256": "d01ec235ff24991ad291d39af725d938c21aa61dba8bab88f2ae8a3d6b67f93d"
+    },
+    {
+      "source": "meso-observed-comparison.json",
+      "case": "falco-falco",
+      "strategy": "chain",
+      "seed": 12,
+      "input_sha256": "d01ec235ff24991ad291d39af725d938c21aa61dba8bab88f2ae8a3d6b67f93d"
+    },
+    {
+      "source": "meso-observed-comparison.json",
+      "case": "mario-fox",
+      "strategy": "grounded",
+      "seed": 11,
+      "input_sha256": "3e7708962466f4e7fc925e50cf4b5751642f205ffcbc68d5299ac40cb99cb468"
+    },
+    {
+      "source": "meso-observed-comparison.json",
+      "case": "mario-fox",
+      "strategy": "chain",
+      "seed": 11,
+      "input_sha256": "3e7708962466f4e7fc925e50cf4b5751642f205ffcbc68d5299ac40cb99cb468"
+    },
+    {
+      "source": "meso-observed-comparison.json",
+      "case": "mario-fox",
+      "strategy": "grounded",
+      "seed": 12,
+      "input_sha256": "3e7708962466f4e7fc925e50cf4b5751642f205ffcbc68d5299ac40cb99cb468"
+    },
+    {
+      "source": "meso-observed-comparison.json",
+      "case": "mario-fox",
+      "strategy": "chain",
+      "seed": 12,
+      "input_sha256": "3e7708962466f4e7fc925e50cf4b5751642f205ffcbc68d5299ac40cb99cb468"
+    },
+    {
+      "source": "meso-observed-comparison.json",
+      "case": "pichu-luigi",
+      "strategy": "grounded",
+      "seed": 11,
+      "input_sha256": "f82cefbe16282c16bd0781190700b291b994efdd97a329667febd40223dd8ebd"
+    },
+    {
+      "source": "meso-observed-comparison.json",
+      "case": "pichu-luigi",
+      "strategy": "chain",
+      "seed": 11,
+      "input_sha256": "f82cefbe16282c16bd0781190700b291b994efdd97a329667febd40223dd8ebd"
+    },
+    {
+      "source": "meso-observed-comparison.json",
+      "case": "pichu-luigi",
+      "strategy": "grounded",
+      "seed": 12,
+      "input_sha256": "f82cefbe16282c16bd0781190700b291b994efdd97a329667febd40223dd8ebd"
+    },
+    {
+      "source": "meso-observed-comparison.json",
+      "case": "pichu-luigi",
+      "strategy": "chain",
+      "seed": 12,
+      "input_sha256": "f82cefbe16282c16bd0781190700b291b994efdd97a329667febd40223dd8ebd"
+    },
+    {
+      "source": "meso-observed-comparison.json",
+      "case": "samus-marth",
+      "strategy": "grounded",
+      "seed": 11,
+      "input_sha256": "7bf4d5bec6864435f3a523532d29560b775d46dedf798d43c6a0e40454a36ea9"
+    },
+    {
+      "source": "meso-observed-comparison.json",
+      "case": "samus-marth",
+      "strategy": "chain",
+      "seed": 11,
+      "input_sha256": "7bf4d5bec6864435f3a523532d29560b775d46dedf798d43c6a0e40454a36ea9"
+    },
+    {
+      "source": "meso-observed-comparison.json",
+      "case": "samus-marth",
+      "strategy": "grounded",
+      "seed": 12,
+      "input_sha256": "7bf4d5bec6864435f3a523532d29560b775d46dedf798d43c6a0e40454a36ea9"
+    },
+    {
+      "source": "meso-observed-comparison.json",
+      "case": "samus-marth",
+      "strategy": "chain",
+      "seed": 12,
+      "input_sha256": "7bf4d5bec6864435f3a523532d29560b775d46dedf798d43c6a0e40454a36ea9"
+    },
+    {
+      "source": "trim-observed.json",
+      "case": "fox-fox",
+      "strategy": null,
+      "seed": null,
+      "input_sha256": "59fa75fed26072bdba7ee915c7ecc55536a1acd5a71dde2a3b49d41ae385fbb5"
+    },
+    {
+      "source": "trim-observed.json",
+      "case": "fox-marth",
+      "strategy": null,
+      "seed": null,
+      "input_sha256": "bc7f64b23791c1faec1db5d346113c8bcac351b8dbe5afc687b34174a25baed3"
+    },
+    {
+      "source": "trim-observed.json",
+      "case": "falco-falco",
+      "strategy": null,
+      "seed": null,
+      "input_sha256": "d01ec235ff24991ad291d39af725d938c21aa61dba8bab88f2ae8a3d6b67f93d"
+    },
+    {
+      "source": "trim-observed.json",
+      "case": "mario-fox",
+      "strategy": null,
+      "seed": null,
+      "input_sha256": "3e7708962466f4e7fc925e50cf4b5751642f205ffcbc68d5299ac40cb99cb468"
+    },
+    {
+      "source": "trim-observed.json",
+      "case": "pichu-luigi",
+      "strategy": null,
+      "seed": null,
+      "input_sha256": "f82cefbe16282c16bd0781190700b291b994efdd97a329667febd40223dd8ebd"
+    },
+    {
+      "source": "trim-observed.json",
+      "case": "samus-marth",
+      "strategy": null,
+      "seed": null,
+      "input_sha256": "7bf4d5bec6864435f3a523532d29560b775d46dedf798d43c6a0e40454a36ea9"
+    },
+    {
+      "source": "trim-observed-10m.json",
+      "case": "fox-fox",
+      "strategy": null,
+      "seed": null,
+      "input_sha256": "59fa75fed26072bdba7ee915c7ecc55536a1acd5a71dde2a3b49d41ae385fbb5"
+    },
+    {
+      "source": "trim-observed-10m.json",
+      "case": "fox-marth",
+      "strategy": null,
+      "seed": null,
+      "input_sha256": "bc7f64b23791c1faec1db5d346113c8bcac351b8dbe5afc687b34174a25baed3"
+    },
+    {
+      "source": "trim-observed-10m.json",
+      "case": "falco-falco",
+      "strategy": null,
+      "seed": null,
+      "input_sha256": "d01ec235ff24991ad291d39af725d938c21aa61dba8bab88f2ae8a3d6b67f93d"
+    },
+    {
+      "source": "trim-observed-10m.json",
+      "case": "mario-fox",
+      "strategy": null,
+      "seed": null,
+      "input_sha256": "3e7708962466f4e7fc925e50cf4b5751642f205ffcbc68d5299ac40cb99cb468"
+    },
+    {
+      "source": "trim-observed-10m.json",
+      "case": "pichu-luigi",
+      "strategy": null,
+      "seed": null,
+      "input_sha256": "f82cefbe16282c16bd0781190700b291b994efdd97a329667febd40223dd8ebd"
+    },
+    {
+      "source": "trim-observed-10m.json",
+      "case": "samus-marth",
+      "strategy": null,
+      "seed": null,
+      "input_sha256": "7bf4d5bec6864435f3a523532d29560b775d46dedf798d43c6a0e40454a36ea9"
+    }
+  ],
+  "count": 60,
+  "expected": {
+    "fox-fox": "59fa75fed26072bdba7ee915c7ecc55536a1acd5a71dde2a3b49d41ae385fbb5",
+    "fox-marth": "bc7f64b23791c1faec1db5d346113c8bcac351b8dbe5afc687b34174a25baed3",
+    "falco-falco": "d01ec235ff24991ad291d39af725d938c21aa61dba8bab88f2ae8a3d6b67f93d",
+    "mario-fox": "3e7708962466f4e7fc925e50cf4b5751642f205ffcbc68d5299ac40cb99cb468",
+    "pichu-luigi": "f82cefbe16282c16bd0781190700b291b994efdd97a329667febd40223dd8ebd",
+    "samus-marth": "7bf4d5bec6864435f3a523532d29560b775d46dedf798d43c6a0e40454a36ea9"
+  }
+}

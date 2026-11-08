@@ -1,0 +1,11 @@
+{
+  "reason": "10M diagnostic launch reused2M output path; preserve-output guard rejected before native execution. Per-case native reports/routes never changed. Aggregate metadata reconstructed from those reports and original CLI. Failed launch metadata preserved here.",
+  "preserved_report_sha256": {
+    "fox-fox": "4325ab46b6b721776db029f612885a9346b29e40f9d4910ee717544d4fa8a5c2",
+    "fox-marth": "603680dc8d1b4308b4c1bb0771df678f1666aea576a5d730733ad4ebc2b55c56",
+    "falco-falco": "7f357ed42624a8dd333341e9efb64eb4835959210d463f53062b9c56fb4e39f4",
+    "mario-fox": "79e1c6b365b3c0cb03ef0140f9b6e5142a07ca95f23a7d87559f4322c0d91f8f",
+    "pichu-luigi": "7de0400a0c64d980b8c67f060885d051d7cdadfcbbedbc550e614efe8dcf0549",
+    "samus-marth": "a36e8c3c75c26989a44628dcce5c24a1033eb1849c30649540cdfed30cc1087a"
+  }
+}

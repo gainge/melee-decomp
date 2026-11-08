@@ -1,0 +1,165 @@
+{
+  "schema": "btt.route-quality-package.v1",
+  "suite": "research/target-test/native/puzzles/route-quality-v1.json",
+  "suite_sha256": "cbb59e17209b8b8963bbd7bf271f5fb89399e31f857ba985a743e60f1fe42843",
+  "base_revision": "11a7c1e55a4fb037a3dd4ac1342e33b6fff84b0d",
+  "reporting_followup_revision": "b95b95bd7",
+  "branches": [
+    {
+      "role": "specialist",
+      "model": "gpt-6-astra",
+      "reasoning_effort": "high",
+      "branch": "codex/route-specialist",
+      "commit": "b4968c82cc4cbfa90fbaadbe4918e81b29568555",
+      "worktree": "/home/gibson/.codex/worktrees/route-specialist/melee-decomp"
+    },
+    {
+      "role": "meso",
+      "model": "gpt-6-astra",
+      "reasoning_effort": "high",
+      "branch": "codex/route-meso",
+      "commit": "a3de4105749406fd6c68cf4b562c00c1c4216487",
+      "worktree": "/home/gibson/.codex/worktrees/route-meso/melee-decomp"
+    },
+    {
+      "role": "macro",
+      "model": "gpt-6-astra",
+      "reasoning_effort": "high",
+      "branch": "codex/route-macro",
+      "commit": "d502de7684aa36978beeb66e311bf48d3d3eb70d",
+      "worktree": "/home/gibson/.codex/worktrees/route-macro/melee-decomp"
+    }
+  ],
+  "files": {
+    "baseline-scheduler.json": {
+      "bytes": 1299,
+      "sha256": "b7b617a9f5ba1a118723b8f0491176e68c987d01a174ed16f2e2f5473f1d9601"
+    },
+    "captures.json": {
+      "bytes": 8985,
+      "sha256": "ff4b565c2e2b2650bafcd1666cf74ba7461ce0a654b75b781bd9dbf10cf657f4"
+    },
+    "default-metrics.json": {
+      "bytes": 41493,
+      "sha256": "6d374aeec746462a52473fdeb18548842d33aa4b772fa37d829e3042c881ce07"
+    },
+    "default-progress.json.gz": {
+      "bytes": 567270,
+      "sha256": "5d279d5c6983c25acc20066226ea2ace8b752655a68a21856c5a1125c94de41a"
+    },
+    "default-reports.json.gz": {
+      "bytes": 12022,
+      "sha256": "82b18d74d3ca2b47290c0e573ca7f0ca3831ec59fc9d011f3ada911db0d60bd4"
+    },
+    "default-routes.json.gz": {
+      "bytes": 11318,
+      "sha256": "aab976af308a3462a2e6880e8ff54bf833f6aaa9fbd84729d345b7d3ada0303d"
+    },
+    "full-reference-checks.json.gz": {
+      "bytes": 5549,
+      "sha256": "9e131dceeb4ec0402a33ae739dd6f48d62860dad6ee5d0d5bcd4fbc9e43649d3"
+    },
+    "incumbents.json": {
+      "bytes": 4807,
+      "sha256": "3ac97fb9b0a363f97177301ca0705119c0ed2a529dbdd5b65cd789f7562dc373"
+    },
+    "input-audit.json": {
+      "bytes": 14032,
+      "sha256": "80837e52ecdcaeee7321e16f984436eb9f2b497aa5ac2ff6ded1ee63bbd85613"
+    },
+    "meso-observed-comparison.json": {
+      "bytes": 18081,
+      "sha256": "35ead9d2c3627e857fe86d8877845b1f634ba9bdbe9a1d97120b384bd2aeb3ac"
+    },
+    "meso-observed-sanitized.json": {
+      "bytes": 1523,
+      "sha256": "7f8b016ff67e627f1ba82f8e649d1325830e6c32c8d71c9a6ec91565d6205b3f"
+    },
+    "meso-requested-comparison.json": {
+      "bytes": 18068,
+      "sha256": "27a2cf16ea81b8cd2f6681c97e46671c96aaab20cb8c29a4cd091cf15af7895e"
+    },
+    "meso-requested-sanitized.json": {
+      "bytes": 1859,
+      "sha256": "d9938cbad3d5ac215c2f58f1cee031ce50672c530e1e48a68bde500fe218c0df"
+    },
+    "portfolio-comparison.json": {
+      "bytes": 7069,
+      "sha256": "bc1203b8cae83f0ca3c9e0436c44cb0d272f76645d55224bc6d688bceeb525dc"
+    },
+    "portfolio-metrics.json": {
+      "bytes": 42753,
+      "sha256": "5bd9dca49602425a672d11b133644f29307568515bd069e9a9896840d5594c6d"
+    },
+    "portfolio-progress.json.gz": {
+      "bytes": 2749,
+      "sha256": "7259a0b369000debc2bae0203326f60161b24ae9275a8f7d12247bdecafa72b8"
+    },
+    "portfolio-reports.json.gz": {
+      "bytes": 41903,
+      "sha256": "96c8082835e09345663d8a45dddbeea5ca79f0729c4fda54c9d1484e0be398c7"
+    },
+    "portfolio-routes.json.gz": {
+      "bytes": 12083,
+      "sha256": "70d5279a6ead44bbb605cb283c6660c4538286d56fc5fada043ee6603de644a4"
+    },
+    "qualified-floors.json": {
+      "bytes": 11615,
+      "sha256": "e3a4c54ed3e824d2b42e57e7d91892e7a28065ff50e1fc4bc0a07e69469e7719"
+    },
+    "results.json": {
+      "bytes": 13393,
+      "sha256": "fcf61ab75f29ed93452abd9ef1ee1756da406da78daceffe034ee1e1939bfc7c"
+    },
+    "specialist-comparison.json": {
+      "bytes": 2653,
+      "sha256": "54a55c2fe3826c227496ca07a2134f3207841f40cd6cd0e82e5267b2fe59ccea"
+    },
+    "specialist-metrics.json": {
+      "bytes": 12603,
+      "sha256": "bc17817e3a23570639ee705de6df2893d7861d2e5c436c9d093fa9dcfefca3ce"
+    },
+    "specialist-progress.json.gz": {
+      "bytes": 246844,
+      "sha256": "7b620f0f9f36c09f99fe5226654b9df8b6435a777f2aab5d06a46bad78b62880"
+    },
+    "specialist-reports.json.gz": {
+      "bytes": 10565,
+      "sha256": "60ca93fa13faf2b0d296ea62199fec9d8bbc72bb6c3967108d0cdec603cf8f0f"
+    },
+    "specialist-routes.json.gz": {
+      "bytes": 4287,
+      "sha256": "ef6a1e1ddae4c527e9b31602c90728c158128ad9c0da969eca3a977ea558537e"
+    },
+    "trim-launch-recovery.json": {
+      "bytes": 822,
+      "sha256": "3ccf762eb7e19daeabcb2108e4f10e2480a0de748b67700761dfad7a7dd2910e"
+    },
+    "trim-observed-10m-protocol.json": {
+      "bytes": 406,
+      "sha256": "bb2ba920e37f0c1756b4c113a30de908f0ed713084e05b937b3c647d14485423"
+    },
+    "trim-observed-10m-routes.json.gz": {
+      "bytes": 2963,
+      "sha256": "01042c59ba306813639784be3b9b7dbc2bab2a6dfa2dccd5345802c6b241cbb1"
+    },
+    "trim-observed-10m.json": {
+      "bytes": 19467,
+      "sha256": "8cc007b7b8bab26d664b0c9f238d61c874826a74fefd117c52501197384471de"
+    },
+    "trim-observed-protocol.json": {
+      "bytes": 350,
+      "sha256": "f8ebbab829534b49ceea2c084d2b02167a12ba4307d4f37b78dce107b5a99aa6"
+    },
+    "trim-observed-routes.json.gz": {
+      "bytes": 3092,
+      "sha256": "1edd8db03a137ee84c0e76d2d2b5e01dc072af72600f766c4ace224fc0fcc751"
+    },
+    "trim-observed.json": {
+      "bytes": 14089,
+      "sha256": "d786e4a8a08466d6451e74306cdc6c652639236a1fba0990d31772a19ade6a61"
+    }
+  },
+  "retained_local": "research/target-test/local/search/route-quality-v1",
+  "gzip_format": "UTF-8 JSON compressed with gzip. Route bundles map run IDs to complete route JSON; no game assets included."
+}

@@ -1,0 +1,316 @@
+[
+  {
+    "schema": "btt.route-validation.v1",
+    "name": "rq-default-fox-fox-s12-01",
+    "prediction": {
+      "ticks": 1251,
+      "stop_reason": "completed",
+      "outcome": 6,
+      "remaining_targets": 0,
+      "match_frames": 1126,
+      "timer": [
+        18,
+        46
+      ],
+      "centiseconds": 1877,
+      "seconds": 0.1097
+    },
+    "capture_status": "observed",
+    "capture_error": null,
+    "input_alignment": {
+      "status": "aligned",
+      "ticks": 1251
+    },
+    "status": "matched_terminal",
+    "matched_prefix": 1251,
+    "first_failure": null,
+    "case_file": "research/target-test/local/phase5/rq-default-fox-fox-s12-01-case/case.json",
+    "comparison": "build/host-09/route-validations/rq-default-fox-fox-s12-01-01/comparison.json"
+  },
+  {
+    "schema": "btt.route-validation.v1",
+    "name": "rq-meso-mario-fox-s11-01",
+    "prediction": {
+      "ticks": 1664,
+      "stop_reason": "completed",
+      "outcome": 6,
+      "remaining_targets": 0,
+      "match_frames": 1539,
+      "timer": [
+        25,
+        39
+      ],
+      "centiseconds": 2565,
+      "seconds": 0.1274
+    },
+    "capture_status": "observed",
+    "capture_error": null,
+    "input_alignment": {
+      "status": "aligned",
+      "ticks": 1664
+    },
+    "status": "matched_terminal",
+    "matched_prefix": 1664,
+    "first_failure": null,
+    "case_file": "research/target-test/local/phase5/rq-meso-mario-fox-s11-01-case/case.json",
+    "comparison": "build/host-09/route-validations/rq-meso-mario-fox-s11-01-01/comparison.json"
+  },
+  {
+    "schema": "btt.route-validation.v1",
+    "name": "rq-portfolio-ganondorf-yoshi-s11-01",
+    "prediction": {
+      "ticks": 1572,
+      "stop_reason": "completed",
+      "outcome": 6,
+      "remaining_targets": 0,
+      "match_frames": 1447,
+      "timer": [
+        24,
+        7
+      ],
+      "centiseconds": 2411,
+      "seconds": 0.1516
+    },
+    "capture_status": "observed",
+    "capture_error": null,
+    "input_alignment": {
+      "status": "aligned",
+      "ticks": 1572
+    },
+    "status": "matched_terminal",
+    "matched_prefix": 1572,
+    "first_failure": null,
+    "case_file": "research/target-test/local/phase5/rq-portfolio-ganondorf-yoshi-s11-01-case/case.json",
+    "comparison": "build/host-09/route-validations/rq-portfolio-ganondorf-yoshi-s11-01-01/comparison.json"
+  },
+  {
+    "schema": "btt.route-validation.v1",
+    "name": "rq-portfolio-fox-marth-s12-01",
+    "prediction": {
+      "ticks": 1304,
+      "stop_reason": "completed",
+      "outcome": 6,
+      "remaining_targets": 0,
+      "match_frames": 1179,
+      "timer": [
+        19,
+        39
+      ],
+      "centiseconds": 1965,
+      "seconds": 0.1927
+    },
+    "capture_status": "observed",
+    "capture_error": null,
+    "input_alignment": {
+      "status": "aligned",
+      "ticks": 1304
+    },
+    "status": "matched_terminal",
+    "matched_prefix": 1304,
+    "first_failure": null,
+    "case_file": "research/target-test/local/phase5/rq-portfolio-fox-marth-s12-01-case/case.json",
+    "comparison": "build/host-09/route-validations/rq-portfolio-fox-marth-s12-01-01/comparison.json"
+  },
+  {
+    "schema": "btt.route-validation.v1",
+    "name": "rq-trim10m-mario-fox-s11-01",
+    "prediction": {
+      "ticks": 1613,
+      "stop_reason": "completed",
+      "outcome": 6,
+      "remaining_targets": 0,
+      "match_frames": 1488,
+      "timer": [
+        24,
+        48
+      ],
+      "centiseconds": 2480,
+      "seconds": 0.1328
+    },
+    "capture_status": "observed",
+    "capture_error": null,
+    "input_alignment": {
+      "status": "aligned",
+      "ticks": 1613
+    },
+    "status": "matched_terminal",
+    "matched_prefix": 1613,
+    "first_failure": null,
+    "case_file": "research/target-test/local/phase5/rq-trim10m-mario-fox-s11-01-case/case.json",
+    "comparison": "/home/gibson/projects/melee-decomp/build/host-09/route-validations/rq-trim10m-mario-fox-s11-01-01/comparison.json"
+  },
+  {
+    "schema": "btt.route-validation.v1",
+    "name": "rq-default-falco-falco-s11-01",
+    "prediction": {
+      "ticks": 962,
+      "stop_reason": "completed",
+      "outcome": 6,
+      "remaining_targets": 0,
+      "match_frames": 837,
+      "timer": [
+        13,
+        57
+      ],
+      "centiseconds": 1395,
+      "seconds": 0.1065
+    },
+    "capture_status": "observed",
+    "capture_error": null,
+    "input_alignment": {
+      "status": "aligned",
+      "ticks": 962
+    },
+    "status": "matched_terminal",
+    "matched_prefix": 962,
+    "first_failure": null,
+    "case_file": "research/target-test/local/phase5/rq-default-falco-falco-s11-01-case/case.json",
+    "comparison": "/home/gibson/projects/melee-decomp/build/host-09/route-validations/rq-default-falco-falco-s11-01-01/comparison.json",
+    "case": "falco-falco"
+  },
+  {
+    "schema": "btt.route-validation.v1",
+    "name": "rq-default-fox-fox-s11-01",
+    "prediction": {
+      "ticks": 1446,
+      "stop_reason": "completed",
+      "outcome": 6,
+      "remaining_targets": 0,
+      "match_frames": 1321,
+      "timer": [
+        22,
+        1
+      ],
+      "centiseconds": 2201,
+      "seconds": 0.153
+    },
+    "capture_status": "observed",
+    "capture_error": null,
+    "input_alignment": {
+      "status": "aligned",
+      "ticks": 1446
+    },
+    "status": "matched_terminal",
+    "matched_prefix": 1446,
+    "first_failure": null,
+    "case_file": "research/target-test/local/phase5/rq-default-fox-fox-s11-01-case/case.json",
+    "comparison": "/home/gibson/projects/melee-decomp/build/host-09/route-validations/rq-default-fox-fox-s11-01-01/comparison.json",
+    "case": "fox-fox"
+  },
+  {
+    "schema": "btt.route-validation.v1",
+    "name": "rq-default-fox-marth-s11-01",
+    "prediction": {
+      "ticks": 1452,
+      "stop_reason": "completed",
+      "outcome": 6,
+      "remaining_targets": 0,
+      "match_frames": 1327,
+      "timer": [
+        22,
+        7
+      ],
+      "centiseconds": 2211,
+      "seconds": 0.2787
+    },
+    "capture_status": "observed",
+    "capture_error": null,
+    "input_alignment": {
+      "status": "aligned",
+      "ticks": 1452
+    },
+    "status": "matched_terminal",
+    "matched_prefix": 1452,
+    "first_failure": null,
+    "case_file": "research/target-test/local/phase5/rq-default-fox-marth-s11-01-case/case.json",
+    "comparison": "/home/gibson/projects/melee-decomp/build/host-09/route-validations/rq-default-fox-marth-s11-01-01/comparison.json",
+    "case": "fox-marth"
+  },
+  {
+    "schema": "btt.route-validation.v1",
+    "name": "rq-default-pichu-luigi-s11-01",
+    "prediction": {
+      "ticks": 473,
+      "stop_reason": "completed",
+      "outcome": 6,
+      "remaining_targets": 0,
+      "match_frames": 348,
+      "timer": [
+        5,
+        48
+      ],
+      "centiseconds": 580,
+      "seconds": 0.0741
+    },
+    "capture_status": "observed",
+    "capture_error": null,
+    "input_alignment": {
+      "status": "aligned",
+      "ticks": 473
+    },
+    "status": "matched_terminal",
+    "matched_prefix": 473,
+    "first_failure": null,
+    "case_file": "research/target-test/local/phase5/rq-default-pichu-luigi-s11-01-case/case.json",
+    "comparison": "/home/gibson/projects/melee-decomp/build/host-09/route-validations/rq-default-pichu-luigi-s11-01-01/comparison.json",
+    "case": "pichu-luigi"
+  },
+  {
+    "schema": "btt.route-validation.v1",
+    "name": "rq-specialist-fox-fox-s11-01",
+    "prediction": {
+      "ticks": 1341,
+      "stop_reason": "completed",
+      "outcome": 6,
+      "remaining_targets": 0,
+      "match_frames": 1216,
+      "timer": [
+        20,
+        16
+      ],
+      "centiseconds": 2026,
+      "seconds": 0.1315
+    },
+    "capture_status": "observed",
+    "capture_error": null,
+    "input_alignment": {
+      "status": "aligned",
+      "ticks": 1341
+    },
+    "status": "matched_terminal",
+    "matched_prefix": 1341,
+    "first_failure": null,
+    "case_file": "research/target-test/local/phase5/rq-specialist-fox-fox-s11-01-case/case.json",
+    "comparison": "/home/gibson/projects/melee-decomp/build/host-09/route-validations/rq-specialist-fox-fox-s11-01-01/comparison.json",
+    "case": "fox-fox"
+  },
+  {
+    "schema": "btt.route-validation.v1",
+    "name": "rq-specialist-fox-marth-s11-01",
+    "prediction": {
+      "ticks": 1269,
+      "stop_reason": "completed",
+      "outcome": 6,
+      "remaining_targets": 0,
+      "match_frames": 1144,
+      "timer": [
+        19,
+        4
+      ],
+      "centiseconds": 1906,
+      "seconds": 0.2087
+    },
+    "capture_status": "observed",
+    "capture_error": null,
+    "input_alignment": {
+      "status": "aligned",
+      "ticks": 1269
+    },
+    "status": "matched_terminal",
+    "matched_prefix": 1269,
+    "first_failure": null,
+    "case_file": "research/target-test/local/phase5/rq-specialist-fox-marth-s11-01-case/case.json",
+    "comparison": "/home/gibson/projects/melee-decomp/build/host-09/route-validations/rq-specialist-fox-marth-s11-01-01/comparison.json",
+    "case": "fox-marth"
+  }
+]

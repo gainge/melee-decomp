@@ -24,6 +24,12 @@ cold-replay agreement checks native consistency only.
 
 ## Status
 
+- **The 2026-11-08 quality screen does not justify a new default.** Three isolated
+  prototypes produce useful individual routes, with mixed paired results. The
+  [results and next experiments](#route-quality-experiments-2026-11-08) distinguish
+  route time, completion coverage, computation and capture evidence. Earlier
+  learned-navigation results below remain historical evidence; their checkpoints
+  are unavailable on the current host.
 - **Navigation is reliable on the frozen benchmark.** The default search solves all
   twelve spawn puzzles on every seed at ten million branch ticks (Fox's alcove and
   Mario's climb included), with no native stops.
@@ -437,9 +443,10 @@ with it; ledger rows):
 The shared [quality panel](native/puzzles/route-quality-v1.json) separates two
 questions: what route a method discovers from spawn, and how much it improves a
 fixed completed route. Its seven pairings cover Fox/Fox, Falco/Falco, Fox/Marth,
-Mario/Fox, Ganondorf/Yoshi, Pichu/Luigi and Samus/Marth. These exercise vanilla
+Mario/Fox, Ganondorf/Yoshi, Pichu/Luigi and Samus/Marth. These cover vanilla
 courses, fighter transfer, walls, vertical resource chains, flippers, moving
-geometry and projectile opportunities. Labels overlap; seven cases are not seven
+geometry and projectile opportunities. Feature labels describe the courses, not
+proof that every route uses a particular hazard, projectile or movement technique. Labels overlap; seven cases are not seven
 independent samples of every feature. The panel is deliberately a feasibility
 screen, not an estimate over all 650 pairings.
 
@@ -485,6 +492,112 @@ Three mechanisms are tested in isolated worktrees:
 | Trajectory-chain refinement | Retiming and replacing airborne as well as grounded segments can preserve useful movement chains while removing slack. Position, momentum, resources, contact and phase rank candidates; full-tail completion decides acceptance. | It cannot improve beyond existing grounded shortcut proposals under the same metered refinement budget. |
 | Co-break-informed constrained restart portfolio | Sets broken together by simulated programs choose alternative opening constraints, alongside an unrestricted restart arm. The measured default already allows every target order. | Probe and restart costs consume more opportunity than diversification recovers, or completion coverage falls. A benefit from the unrestricted arm does not establish value from grouping. |
 
+#### Completed feasibility results
+
+The three Astra/high implementations remain opt-in on `codex/route-specialist`,
+`codex/route-meso` and `codex/route-macro`. None is justified as a new default.
+The shared [evidence package](experiments/route-quality-v1/) preserves the baseline
+metrics, progress curves, first/best input routes, refinement controls, comparison
+records and capture qualifications. Raw archives and capture runners remain in
+`local/`; branch commits preserve each implementation and its detailed report.
+
+The default completes **12 of 14** discovery attempts. Both failures reached nine
+broken targets: Ganondorf/Yoshi seed 11 and Mario/Fox seed 12. All 14 receive the
+full proposal budget, with round overshoot recorded, and have zero native stops.
+Continuing search after the first completion materially improves the route; these
+are best-at-budget results, not first-solution times.
+
+| Pairing | Default frames, seeds 11 / 12 | Fox specialist | Constrained portfolio |
+|---|---:|---:|---:|
+| Fox / Fox | 1321 / 1126 | 1216 / 1784 | 1923 / 1266 |
+| Fox / Marth | 1327 / 1490 | 1144 / 1708 | 1415 / 1179 |
+| Falco / Falco | 837 / 673 | outside applicability | 804 / 640 |
+| Mario / Fox | 1618 / failed | outside applicability | 1833 / failed |
+| Ganondorf / Yoshi | failed / 1178 | outside applicability | 1447 / 1325 |
+| Pichu / Luigi | 348 / 422 | outside applicability | 397 / 673 |
+| Samus / Marth | 1401 / 1779 | outside applicability | 1307 / 1331 |
+
+**Character specialization:** two wins and two losses across the two Fox pairings;
+median paired candidate/default frame ratio **1.0334**, or 3.34% slower. Both
+seed-11 wins are Dolphin matched, but the seed-12 regressions are larger than the
+wins. Motion audits confirm the extra Fire Fox commitments actually execute in
+both wins and losses; use of a recognizable technique is not evidence of useful
+routing. Calibration costs 1,240 additional ticks across four runs. Unsupported
+fighters retain the generic stream, checked separately; they are not four more
+successful specialist tests. This rejects promotion of the tested fixed mixture,
+not the broader idea of character-specific controllers.
+
+**Macro portfolio:** 13 of 14 completions versus the default's 12 of 14, with **5 faster and 7 slower** paired completions. The median paired
+frame ratio is **1.0953**, or 9.53% slower. It gains the Ganondorf seed-11
+completion, loses no completed pairing/seed, and both methods fail Mario seed 12
+with nine targets reached. The probe and every losing arm consume the
+20M proposal budget. Fox/Marth seed 12 wins through the genuine two-target opening
+set `{1,2}`. Several other useful outcomes come from the unrestricted restart or
+singleton constraints; Ganondorf seed 12's final singleton winner also beats its
+multi-target arm. Restarting, compressing the archive into probe frontiers and
+constraining openings all change together. A matched restart-only control and a
+random-group control are needed to attribute any benefit to co-break structure.
+The witnessed sets also omit alternative attacks from a common launch state, so
+this experiment does not evaluate the full attack-cover proposal below.
+
+**Meso refinement:** in both the frozen requested-work panel and a separate
+observed-work follow-up, chain refinement versus grounded shortcuts has **3 wins,
+1 loss and 8 ties**. All 48 outputs cold-replay; there are zero native stops.
+The observed follow-up equalizes actual simulated work much better: the requested
+panel used 20.20M observed ticks for chain versus 15.96M for grounded; the follow-up
+uses 23.96M for each arm across its 12 runs. Ganondorf's unavailable seed-11 input
+remains unavailable even though seed 12 later completed. The Mario result is
+useful but narrow; the other improved pairing, Samus, saves only four frames.
+
+| Fixed seed-11 input | Input frames | Chain, observed 2M, optimizer seeds 11 / 12 | Standard trim, observed 2M | Standard trim, observed 10M diagnostic |
+|---|---:|---:|---:|---:|
+| Fox / Fox | 1321 | 1321 / 1321 | 1321 | 1306 |
+| Fox / Marth | 1327 | 1327 / 1327 | 1327 | 1324 |
+| Falco / Falco | 837 | 837 / 837 | 837 | 831 |
+| Mario / Fox | 1618 | 1539 / 1592 | 1618 | 1488 |
+| Ganondorf / Yoshi | unavailable | — | — | — |
+| Pichu / Luigi | 348 | 348 / 348 | 339 | 339 |
+| Samus / Marth | 1401 | 1397 / 1397 | 1396 | 1374 |
+
+Standard trim is deterministic, with one run per input; duplicating it across
+seeds would invent replication. At 2M it beats chain on Pichu and Samus, loses on
+Mario and ties on three inputs. At 10M it improves every available input, but
+that fivefold allowance is a **budget diagnostic**, not a matched comparison.
+Falco and Pichu stop below that cap after a pass with no improving edit. Several
+other scans exhaust their budget partway through a pass. In particular, the
+2M no-change Fox, Marth, Falco and Mario scans advance only 313, 271, 439 and 218
+scene ticks respectively. Those zeros do not establish a local optimum or show
+that existing trimming is ineffective. The chain neighborhood instead fixes the
+original suffix and target order, and has no extra neutral settling tail; these
+constraints can reject useful local improvements.
+
+These experiments are not project records or an end-to-end victory over the
+existing pipeline. A stronger same-origin Falco incumbent from ordinary search
+with interleaved trimming cold-replays at **581 frames**, faster than either
+no-trim discovery arm. Its seed, worker count and unmetered trim cost differ, so
+it supplies incumbent context rather than a fair paired control. The current
+host lacks the previously trained navigator checkpoints. No conclusion here
+compares these prototypes against that learned policy, and none demonstrates
+closing the RTA/TAS gap.
+
+Eleven selected routes match their intended inputs and Dolphin terminal state:
+five default controls, two specialist wins, two portfolio routes, the 1,539-frame
+Mario chain route and the 1,488-frame Mario trim diagnostic. Eight have additionally
+passed full qualified references on optimized and sanitized builds and are
+registered in the ratchet. Other routes remain native predictions. Native cold
+checks and sanitizer agreement are reported separately from Dolphin parity.
+
+The initial baseline coordinator was deliberately handed off after six completed
+jobs to reuse freed capacity; no active native attempt was interrupted. All
+remaining runs retain their frozen per-run settings. Host concurrency changed,
+so pipeline seconds are secondary, not controlled CPU comparisons. A later trim
+launch accidentally selected an occupied output directory; preservation guards
+rejected it before simulation. Original per-case reports/routes were intact, and
+aggregate/log recovery is documented in `trim-launch-recovery.json`. All reported
+trim experiments executed the frozen v1 control. Reporting-only v2 changes now
+record partial versus completed scans explicitly and retain cold-replay errors
+as unverified attempted slots; they do not alter the measured algorithms.
+
 These experiments test mechanisms, not complete architectures. The following
 proposals remain distinct follow-ups, with explicit evidence needed:
 
@@ -499,6 +612,9 @@ proposals remain distinct follow-ups, with explicit evidence needed:
    completion cost, including repertoire construction and transfer to new courses.
 2. **Learn cost to finish from improved routes.** Train on best known routes,
    remaining-target masks and arrival context, with elapsed frames as the cost.
+   The current critic features contain a remaining-target count and one target's
+   features; a finish-cost model needs the identities and positions of the
+   remaining targets. Equal counts can describe very different remaining tours.
    A short goal-reaching controller can serve as a proposal generator, but its
    success rate is not the objective. Hindsight goals can recycle failed probes
    ([HER](https://arxiv.org/abs/1707.01495)); they must retain real resource and
@@ -516,7 +632,10 @@ proposals remain distinct follow-ups, with explicit evidence needed:
 4. **Phase-aware state abstraction and guidance.** Keep exact simulator snapshots
    as the execution state; use compact descriptions only for selection. Extend
    target and geometry predictions beyond the current 1,000-tick clamp and score
-   moving platforms at arrival time. Do not merge an earlier low-momentum arrival
+   moving platforms at arrival time. Fighter features include animation frame but
+   collapse motion identities into six categories; test character/action-phase
+   features for commitments whose control windows differ within one category.
+   Do not merge an earlier low-momentum arrival
    with a later useful launch merely because their position cells agree. Test
    selective context diversity and phase-aware guidance separately on moving and
    static controls, accounting for the extra probes and memory.
@@ -529,6 +648,55 @@ proposals remain distinct follow-ups, with explicit evidence needed:
    commitments and platform phase, with real-course quality as the acceptance
    criterion. The current panel becomes development data once its results guide
    changes; subsequent claims need untouched pairings and seeds.
+
+#### Recommended sequence
+
+1. **Establish the practical quality/compute frontier.** Meter all native
+   execution at the transport boundary, including restores, calibration, rejected
+   suffixes and validation. Record requested and observed ticks plus unknown-stop
+   charges. Compare uninterrupted discovery, scheduled restart, interleaved trim
+   and a discovery/refinement allocation sweep from identical origins. Include
+   the strongest available incumbents. This makes budget allocation a measured
+   decision and prevents a new proposal mechanism from winning against an
+   artificially weak no-trim baseline. Keep wall time and peak memory alongside
+   simulator work; neither replaces route frames or failure counts.
+2. **Build conditional fighter transitions, beginning with Fox.** Use reachable
+   snapshots to pose short arrival tasks; optimize timing, retain several exit
+   contexts, and verify their continuation value. Test generic-only, fixed-mixture
+   and context-selected options with construction cost included. The observed
+   specialist losses argue against merely increasing special-move frequency.
+   For refinement, first isolate neutral-tail allowance, then local replanning,
+   before combining them with new proposal families. Success means shorter whole
+   routes on untouched courses without losing completion coverage, not better
+   local landing accuracy.
+3. **Separate macro diversification from clustering.** Hold probe seeds,
+   restart count, archive initialization and total work fixed; compare unrestricted
+   restarts, random opening sets and witnessed sets. Only then add witnesses at
+   intermediate launch contexts and state-dependent attack-cover edges. Log the
+   actual target-breaking attacker/event before imposing move-specific break
+   conditions. Evaluate full downstream completion and saved frames, not group
+   frequency, number of graph edges or locally broken targets.
+4. **Train on the quality objective after improving the oracle.** Generate and
+   refine complete routes, then train a character-conditioned controller and
+   finish-cost model using the actual remaining target set, action phase,
+   resources and stage phase. Test actor proposals and value-based selection
+   separately. Extend moving-stage guidance beyond the 1,000-tick clamp as its
+   own ablation; this panel's short Pichu routes do not adequately test that
+   limitation. Synthetic stages should reproduce observed routing failures and
+   share the same quality labels. Report data generation/training cost separately
+   and amortized over a declared number of uses.
+
+Freeze the next panel before tuning: retain this one as development data, add
+untouched vanilla, mismatch and moving-hazard pairings, and expand independent
+search seeds. Report each pairing's completion count and conditional frame
+ratios, distributions of paired changes and uncertainty across pairings; avoid
+pretending that two seeds on one course establish transfer. Use best-so-far
+quality curves over **fully metered work** and a fixed wall-time view to show
+anytime tradeoffs. Keep failures outside timer averages and visible in coverage;
+report native-stop or validation errors separately from gameplay failures.
+External record gaps become acceptance context only after exploit/rule and timer
+compatibility are annotated. Do not replace this set of measures with a single
+weighted reward that can conceal lost completions.
 
 ### Earlier roadmap
 

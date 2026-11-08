@@ -1,0 +1,9 @@
+{
+  "schema": "btt.trim-control-panel.v1",
+  "declared": "2026-11-08",
+  "budget": 10000000,
+  "seeds": "deterministic; one run per input",
+  "input": "frozen default seed11 best per pairing",
+  "source_sha256": "386f45230108a8d5f8b7f8c6c05678226b143d58b46b33da88d45c72a265ee84",
+  "label": "post-panel budget diagnostic after incomplete 2M scans; not an equal-budget competitor; no technique insertion"
+}

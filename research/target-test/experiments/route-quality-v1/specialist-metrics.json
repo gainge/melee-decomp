@@ -1,0 +1,482 @@
+[
+  {
+    "case": "fox-fox",
+    "seed": 11,
+    "command": [
+      "/home/gibson/projects/melee-decomp/.venv/bin/python",
+      "-B",
+      "/home/gibson/.codex/worktrees/route-specialist/melee-decomp/research/target-test/native/search.py",
+      "--case",
+      "/home/gibson/projects/melee-decomp/research/target-test/local/phase5/fox-cal-01-case/case.json",
+      "--build-dir",
+      "/home/gibson/projects/melee-decomp/build/host-09/native-gate",
+      "--asset-root",
+      "/home/gibson/projects/melee-decomp/research/target-test/local/extracted/files",
+      "--output",
+      "/home/gibson/.codex/worktrees/route-specialist/melee-decomp/research/target-test/local/specialist/panel-v1/fox-fox-s11",
+      "--seed",
+      "11",
+      "--no-trim",
+      "--max-program-ticks",
+      "20000000",
+      "--minutes",
+      "20",
+      "--workers",
+      "4",
+      "--branches",
+      "64",
+      "--snapshot-cap",
+      "1500",
+      "--fox-specialist"
+    ],
+    "returncode": 0,
+    "suite_sha256": "cbb59e17209b8b8963bbd7bf271f5fb89399e31f857ba985a743e60f1fe42843",
+    "case_sha256": "ef8ea49091a3e2924396559a12c7d045b8c02d856c96198319df86ce4b4176fb",
+    "executable_sha256": "b66d396cb3a4c9c8b505cce79ddcf2f193d9a62ce705535e91c3b815c50bcb00",
+    "search_sha256": "9d05eba56c0efb56d4db0d592e022fc8b97d69b05d4f55decbb96fedd6ddac69",
+    "strata": [
+      "vanilla",
+      "walls",
+      "specialist-development"
+    ],
+    "best_frames": 1216,
+    "best_tick": 1341,
+    "best_centiseconds": 2026,
+    "program_ticks": 20002581,
+    "branches": 745792,
+    "first": {
+      "tick": 2509,
+      "frames": 2384,
+      "seconds": 73.269,
+      "program_ticks": 3082233,
+      "branches": 87872,
+      "seeded": false
+    },
+    "levels": {
+      "0": 0,
+      "1": 121,
+      "2": 164,
+      "3": 307,
+      "4": 448,
+      "5": 488,
+      "6": 564,
+      "7": 703,
+      "8": 853,
+      "9": 1060,
+      "10": 1340
+    },
+    "native_stop_count": 0,
+    "seconds": 979.6,
+    "pipeline_seconds": 979.624,
+    "checkpoints": [
+      {
+        "budget": 2000000,
+        "best_frames": null
+      },
+      {
+        "budget": 5000000,
+        "best_frames": 1563
+      },
+      {
+        "budget": 10000000,
+        "best_frames": 1316
+      },
+      {
+        "budget": 20000000,
+        "best_frames": 1216
+      }
+    ],
+    "budget_overshoot": 2581,
+    "first_replay": {
+      "ticks": 2509,
+      "stop_reason": "completed",
+      "outcome": 6,
+      "remaining_targets": 0,
+      "match_frames": 2384,
+      "timer": [
+        39,
+        44
+      ],
+      "centiseconds": 3973,
+      "seconds": 0.1856,
+      "route_sha256": "2c309454980579d931610d33c13a60bcccb75ec68e6cc2bbfe4e59fe197ae911",
+      "agrees": true
+    },
+    "best_replay": {
+      "ticks": 1341,
+      "stop_reason": "completed",
+      "outcome": 6,
+      "remaining_targets": 0,
+      "match_frames": 1216,
+      "timer": [
+        20,
+        16
+      ],
+      "centiseconds": 2026,
+      "seconds": 0.1187,
+      "route_sha256": "be8d4c22cb3690d55f96a183d7e0c2c02f4e68c7b32573a0b3838d7b23d17ef3",
+      "agrees": true
+    },
+    "total_seconds": 980.791
+  },
+  {
+    "case": "fox-marth",
+    "seed": 11,
+    "command": [
+      "/home/gibson/projects/melee-decomp/.venv/bin/python",
+      "-B",
+      "/home/gibson/.codex/worktrees/route-specialist/melee-decomp/research/target-test/native/search.py",
+      "--case",
+      "/home/gibson/projects/melee-decomp/research/target-test/local/phase5/fox-on-marth-cal-01-case/case.json",
+      "--build-dir",
+      "/home/gibson/projects/melee-decomp/build/host-09/native-gate",
+      "--asset-root",
+      "/home/gibson/projects/melee-decomp/research/target-test/local/extracted/files",
+      "--output",
+      "/home/gibson/.codex/worktrees/route-specialist/melee-decomp/research/target-test/local/specialist/panel-v1/fox-marth-s11",
+      "--seed",
+      "11",
+      "--no-trim",
+      "--max-program-ticks",
+      "20000000",
+      "--minutes",
+      "20",
+      "--workers",
+      "4",
+      "--branches",
+      "64",
+      "--snapshot-cap",
+      "1500",
+      "--fox-specialist"
+    ],
+    "returncode": 0,
+    "suite_sha256": "cbb59e17209b8b8963bbd7bf271f5fb89399e31f857ba985a743e60f1fe42843",
+    "case_sha256": "6ed0739e20508fba1cc705711755929f7a41a43b04070ef0f7c0ad09f1456d79",
+    "executable_sha256": "b66d396cb3a4c9c8b505cce79ddcf2f193d9a62ce705535e91c3b815c50bcb00",
+    "search_sha256": "9d05eba56c0efb56d4db0d592e022fc8b97d69b05d4f55decbb96fedd6ddac69",
+    "strata": [
+      "mismatch",
+      "flippers",
+      "specialist-transfer"
+    ],
+    "best_frames": 1144,
+    "best_tick": 1269,
+    "best_centiseconds": 1906,
+    "program_ticks": 20000289,
+    "branches": 678592,
+    "first": {
+      "tick": 1405,
+      "frames": 1280,
+      "seconds": 75.512,
+      "program_ticks": 2678655,
+      "branches": 71424,
+      "seeded": false
+    },
+    "levels": {
+      "0": 0,
+      "1": 118,
+      "2": 235,
+      "3": 347,
+      "4": 410,
+      "5": 442,
+      "6": 518,
+      "7": 570,
+      "8": 904,
+      "9": 972,
+      "10": 1268
+    },
+    "native_stop_count": 0,
+    "seconds": 1034.6,
+    "pipeline_seconds": 1034.658,
+    "checkpoints": [
+      {
+        "budget": 2000000,
+        "best_frames": null
+      },
+      {
+        "budget": 5000000,
+        "best_frames": 1196
+      },
+      {
+        "budget": 10000000,
+        "best_frames": 1194
+      },
+      {
+        "budget": 20000000,
+        "best_frames": 1144
+      }
+    ],
+    "budget_overshoot": 289,
+    "first_replay": {
+      "ticks": 1405,
+      "stop_reason": "completed",
+      "outcome": 6,
+      "remaining_targets": 0,
+      "match_frames": 1280,
+      "timer": [
+        21,
+        20
+      ],
+      "centiseconds": 2133,
+      "seconds": 0.1698,
+      "route_sha256": "e92a50460b4749b343350a6bb8c4de992a7f47983fc244b02e871da13e46f3ec",
+      "agrees": true
+    },
+    "best_replay": {
+      "ticks": 1269,
+      "stop_reason": "completed",
+      "outcome": 6,
+      "remaining_targets": 0,
+      "match_frames": 1144,
+      "timer": [
+        19,
+        4
+      ],
+      "centiseconds": 1906,
+      "seconds": 0.1594,
+      "route_sha256": "74d357e0e905a54ba3bda3163b604fdc37b0571bd8ba0a354b4b22eb053480ec",
+      "agrees": true
+    },
+    "total_seconds": 1035.625
+  },
+  {
+    "case": "fox-fox",
+    "seed": 12,
+    "command": [
+      "/home/gibson/projects/melee-decomp/.venv/bin/python",
+      "-B",
+      "/home/gibson/.codex/worktrees/route-specialist/melee-decomp/research/target-test/native/search.py",
+      "--case",
+      "/home/gibson/projects/melee-decomp/research/target-test/local/phase5/fox-cal-01-case/case.json",
+      "--build-dir",
+      "/home/gibson/projects/melee-decomp/build/host-09/native-gate",
+      "--asset-root",
+      "/home/gibson/projects/melee-decomp/research/target-test/local/extracted/files",
+      "--output",
+      "/home/gibson/.codex/worktrees/route-specialist/melee-decomp/research/target-test/local/specialist/panel-v1/fox-fox-s12",
+      "--seed",
+      "12",
+      "--no-trim",
+      "--max-program-ticks",
+      "20000000",
+      "--minutes",
+      "20",
+      "--workers",
+      "4",
+      "--branches",
+      "64",
+      "--snapshot-cap",
+      "1500",
+      "--fox-specialist"
+    ],
+    "returncode": 0,
+    "suite_sha256": "cbb59e17209b8b8963bbd7bf271f5fb89399e31f857ba985a743e60f1fe42843",
+    "case_sha256": "ef8ea49091a3e2924396559a12c7d045b8c02d856c96198319df86ce4b4176fb",
+    "executable_sha256": "b66d396cb3a4c9c8b505cce79ddcf2f193d9a62ce705535e91c3b815c50bcb00",
+    "search_sha256": "9d05eba56c0efb56d4db0d592e022fc8b97d69b05d4f55decbb96fedd6ddac69",
+    "strata": [
+      "vanilla",
+      "walls",
+      "specialist-development"
+    ],
+    "best_frames": 1784,
+    "best_tick": 1909,
+    "best_centiseconds": 2973,
+    "program_ticks": 20000743,
+    "branches": 696640,
+    "first": {
+      "tick": 2396,
+      "frames": 2271,
+      "seconds": 53.606,
+      "program_ticks": 2234891,
+      "branches": 63232,
+      "seeded": false
+    },
+    "levels": {
+      "0": 0,
+      "1": 119,
+      "2": 152,
+      "3": 240,
+      "4": 1003,
+      "5": 1151,
+      "6": 1397,
+      "7": 1599,
+      "8": 1685,
+      "9": 1826,
+      "10": 1908
+    },
+    "native_stop_count": 0,
+    "seconds": 1029.6,
+    "pipeline_seconds": 1029.71,
+    "checkpoints": [
+      {
+        "budget": 2000000,
+        "best_frames": null
+      },
+      {
+        "budget": 5000000,
+        "best_frames": 2119
+      },
+      {
+        "budget": 10000000,
+        "best_frames": 1794
+      },
+      {
+        "budget": 20000000,
+        "best_frames": 1784
+      }
+    ],
+    "budget_overshoot": 743,
+    "first_replay": {
+      "ticks": 2396,
+      "stop_reason": "completed",
+      "outcome": 6,
+      "remaining_targets": 0,
+      "match_frames": 2271,
+      "timer": [
+        37,
+        51
+      ],
+      "centiseconds": 3785,
+      "seconds": 0.2179,
+      "route_sha256": "fdb5e1292c4a3a4265d476d55c7166b6d94b1883a83d02922c8a85250504a001",
+      "agrees": true
+    },
+    "best_replay": {
+      "ticks": 1909,
+      "stop_reason": "completed",
+      "outcome": 6,
+      "remaining_targets": 0,
+      "match_frames": 1784,
+      "timer": [
+        29,
+        44
+      ],
+      "centiseconds": 2973,
+      "seconds": 0.193,
+      "route_sha256": "f7c0d2aab9992cdd419545408e679f6962803d6d44ca6de361571f6e0e38893d",
+      "agrees": true
+    },
+    "total_seconds": 1031.02
+  },
+  {
+    "case": "fox-marth",
+    "seed": 12,
+    "command": [
+      "/home/gibson/projects/melee-decomp/.venv/bin/python",
+      "-B",
+      "/home/gibson/.codex/worktrees/route-specialist/melee-decomp/research/target-test/native/search.py",
+      "--case",
+      "/home/gibson/projects/melee-decomp/research/target-test/local/phase5/fox-on-marth-cal-01-case/case.json",
+      "--build-dir",
+      "/home/gibson/projects/melee-decomp/build/host-09/native-gate",
+      "--asset-root",
+      "/home/gibson/projects/melee-decomp/research/target-test/local/extracted/files",
+      "--output",
+      "/home/gibson/.codex/worktrees/route-specialist/melee-decomp/research/target-test/local/specialist/panel-v1/fox-marth-s12",
+      "--seed",
+      "12",
+      "--no-trim",
+      "--max-program-ticks",
+      "20000000",
+      "--minutes",
+      "20",
+      "--workers",
+      "4",
+      "--branches",
+      "64",
+      "--snapshot-cap",
+      "1500",
+      "--fox-specialist"
+    ],
+    "returncode": 0,
+    "suite_sha256": "cbb59e17209b8b8963bbd7bf271f5fb89399e31f857ba985a743e60f1fe42843",
+    "case_sha256": "6ed0739e20508fba1cc705711755929f7a41a43b04070ef0f7c0ad09f1456d79",
+    "executable_sha256": "b66d396cb3a4c9c8b505cce79ddcf2f193d9a62ce705535e91c3b815c50bcb00",
+    "search_sha256": "9d05eba56c0efb56d4db0d592e022fc8b97d69b05d4f55decbb96fedd6ddac69",
+    "strata": [
+      "mismatch",
+      "flippers",
+      "specialist-transfer"
+    ],
+    "best_frames": 1708,
+    "best_tick": 1833,
+    "best_centiseconds": 2846,
+    "program_ticks": 20003861,
+    "branches": 654272,
+    "first": {
+      "tick": 1935,
+      "frames": 1810,
+      "seconds": 120.494,
+      "program_ticks": 3472467,
+      "branches": 91712,
+      "seeded": false
+    },
+    "levels": {
+      "0": 0,
+      "1": 118,
+      "2": 255,
+      "3": 390,
+      "4": 475,
+      "5": 518,
+      "6": 612,
+      "7": 682,
+      "8": 1072,
+      "9": 1166,
+      "10": 1832
+    },
+    "native_stop_count": 0,
+    "seconds": 1122.9,
+    "pipeline_seconds": 1122.933,
+    "checkpoints": [
+      {
+        "budget": 2000000,
+        "best_frames": null
+      },
+      {
+        "budget": 5000000,
+        "best_frames": 1753
+      },
+      {
+        "budget": 10000000,
+        "best_frames": 1713
+      },
+      {
+        "budget": 20000000,
+        "best_frames": 1708
+      }
+    ],
+    "budget_overshoot": 3861,
+    "first_replay": {
+      "ticks": 1935,
+      "stop_reason": "completed",
+      "outcome": 6,
+      "remaining_targets": 0,
+      "match_frames": 1810,
+      "timer": [
+        30,
+        10
+      ],
+      "centiseconds": 3016,
+      "seconds": 0.241,
+      "route_sha256": "9073fbd0add4438ab92b5958f8e32a5d2d162d3bdfe39f45d2e9577da9871f29",
+      "agrees": true
+    },
+    "best_replay": {
+      "ticks": 1833,
+      "stop_reason": "completed",
+      "outcome": 6,
+      "remaining_targets": 0,
+      "match_frames": 1708,
+      "timer": [
+        28,
+        28
+      ],
+      "centiseconds": 2846,
+      "seconds": 0.2284,
+      "route_sha256": "e79dd573cac6d5409b1bf60fae174e34b0e206bb0f2077955ae3c7a3261ad2c1",
+      "agrees": true
+    },
+    "total_seconds": 1124.115
+  }
+]

@@ -1,0 +1,33 @@
+{
+  "schema": "btt.refinement-validation.v2",
+  "checks": [
+    {
+      "name": "mario-fox-chain-s11",
+      "route_sha256": "53922f426c1ff0bcd4d7e4f3098430d77ecfd30fe88132ad3c731ed20fcd5d2f",
+      "duplicate_of": "/home/gibson/.codex/worktrees/route-meso/melee-decomp/research/target-test/experiments/route-meso-v1/sanitized.json:mario-fox-chain-s11"
+    },
+    {
+      "name": "mario-fox-chain-s12",
+      "route_sha256": "aeac1e9a35c2d1b1c475748b4796797050bc60fa06df4080a63ef991d9d5f294",
+      "status": "matched",
+      "executable_sha256": "549906f29762085ad3d9ad9ab3e08a72e882287c146e0468e10773e7d330bc5c",
+      "validation": "full-public-state-trace-and-full-cold",
+      "requested_ticks": 5151,
+      "observed_ticks": 5151,
+      "seconds": 1.006664
+    },
+    {
+      "name": "samus-marth-chain-s11",
+      "route_sha256": "253ccfbd27c6e354b97e1f1c876805406377702628a84027e256ff4d0b2a7994",
+      "duplicate_of": "/home/gibson/.codex/worktrees/route-meso/melee-decomp/research/target-test/experiments/route-meso-v1/sanitized.json:samus-marth-chain-s11"
+    },
+    {
+      "name": "samus-marth-chain-s12",
+      "route_sha256": "f7f10a59df9b5568216d18d59194cc070f5b55b89e91a167e083766c7cfdf758",
+      "duplicate_of": "/home/gibson/.codex/worktrees/route-meso/melee-decomp/research/target-test/experiments/route-meso-v1/sanitized.json:samus-marth-chain-s12"
+    }
+  ],
+  "cost_scope": "Separate post-optimization validation; excluded from optimizer budget.",
+  "requested_ticks": 5151,
+  "seconds": 1.006664
+}
