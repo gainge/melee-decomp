@@ -4,8 +4,7 @@ import struct
 
 from dtm_intake import ROOT, artifact, canonical, load_request, read_json, require, sha, verify, write_bundle
 from validation_contracts import validate
-from retained_cases import core_fields
-from retained_target import reference_core, native_core
+from trace_core import core_fields, native_core, reference_core
 
 LINUX_RUNNER = 'dtm-gameplay-linux-v1'
 REFERENCE = 'reference-core.json.gz'   # a case's decoded reference trace

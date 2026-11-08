@@ -1,12 +1,10 @@
 #!/usr/bin/env python3
-"""Import a capture as a case, or execute a case (imported or retained) natively."""
+"""Import a capture as a case, execute a case natively, or summarize a comparison."""
 import argparse
 import hashlib
 import json
 from pathlib import Path
 
-from course_replay import CourseSession, ControllerRecord, CourseExecutionError, CourseProtocolError
-from retained_cases import CASE_IDS, LIMITS, compare_case, load_case
 from validation_contracts import validate
 from runtime_backend import UnsupportedNativeSetup
 
@@ -15,49 +13,13 @@ def digest(path):
     return hashlib.sha256(path.read_bytes()).hexdigest()
 
 
-def execute(case, executable, asset_root, requested_horizon=None):
-    doc = case['document']
-    horizon = requested_horizon or doc['endpoint']['tick']
-    records = tuple(ControllerRecord(t, b, p, tuple(axes)) for t, p, b, *axes in case['records'])
-    executable = executable.resolve()
-    with CourseSession(executable, asset_root, seed=doc['origin']['initialization']['seed']) as session:
-        try:
-            run = session.run(horizon, records)
-        except (CourseExecutionError, CourseProtocolError) as error:
-            detail = str(error)
-            result = {'schema': 'btt.result.v1', 'case_id': doc['id'],
-                      'status': 'protocol_failure' if isinstance(error, CourseProtocolError) else
-                      'unsupported_native_path' if error.returncode == 2 and
-                      'unsupported' in detail else 'execution_failure',
-                      'matched_prefix': 0, 'first_failure': {'tick': None, 'phase': 'completed_scene_tick',
-                      'field': 'execution', 'expected': None, 'actual': None, 'detail': detail},
-                      'provenance': [{'role': 'native_executable', 'path': str(executable),
-                                      'sha256': digest(executable)}], 'limits': LIMITS}
-            return {'result': validate(result), 'comparisons': {}, 'native_stdout': getattr(error, 'stdout', b'').decode(),
-                    'runtime_succeeded': False}
-        provenance = [{'role': 'native_executable', 'path': str(executable), 'sha256': digest(executable)},
-                      {'role': 'build_report', 'path': str(session.build_report),
-                       'sha256': digest(session.build_report)}]
-        report = compare_case(case, run.stdout.decode(), horizon, provenance)
-        report['runtime_succeeded'] = True
-        report['native_stdout'] = run.stdout.decode()
-        report['runtime_provenance'] = json.loads(run.provenance_json)
-        import retained_cases
-        import validation_compare
-        import validation_contracts
-        report['adapter_sha256'] = {Path(m.__file__).name: digest(Path(m.__file__))
-                                    for m in (retained_cases, validation_compare, validation_contracts)}
-        return report
-
-
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('command', choices=('import-reference', 'export', 'run', 'inspect'))
+    parser.add_argument('command', choices=('import-reference', 'run', 'inspect'))
     parser.add_argument('--report', type=Path)
     parser.add_argument('--build-dir', type=Path)
     parser.add_argument('--sanitize', action='store_true')
     parser.add_argument('--cache-root', type=Path)
-    parser.add_argument('--case', choices=CASE_IDS)
     parser.add_argument('--case-file', type=Path)
     parser.add_argument('--request', type=Path)
     parser.add_argument('--capture', type=Path)
@@ -94,8 +56,8 @@ def main():
         print(json.dumps({'id': doc['id'], 'endpoint': doc['endpoint'], 'status': 'reference_qualified'}))
         return 0
     if args.case_file is not None:
-        if args.command != 'run' or args.case is not None or (args.executable is None and args.build_dir is None) or args.asset_root is None:
-            parser.error('--case-file requires run, --executable, --asset-root, and no retained --case')
+        if args.command != 'run' or (args.executable is None and args.build_dir is None) or args.asset_root is None:
+            parser.error('--case-file requires run, --executable or --build-dir, and --asset-root')
         if args.sanitize and args.build_dir is None:
             parser.error('--sanitize requires --build-dir; explicit executables retain their recorded variant')
         if args.executable is not None and args.build_dir is not None:
@@ -152,23 +114,7 @@ def main():
             return 1
         print(json.dumps(report['result']))
         return 0 if report['result']['status'].startswith('matched_') else 1
-    if args.case is None:
-        parser.error('export/run requires --case')
-    if args.command == 'run' and (args.executable is None or args.asset_root is None):
-        parser.error('run requires --executable and --asset-root')
-    case = load_case(args.case)
-    args.output.mkdir(parents=True)
-    for name, document in [('case', case['document']), ('reference-core', case['reference'])]:
-        (args.output / (name + '.json')).write_text(json.dumps(document, indent=2) + '\n')
-    if args.command == 'export':
-        print(f'Exported {args.case}; no native execution or new qualification')
-        return 0
-    report = execute(case, args.executable, args.asset_root)
-    (args.output / 'native.jsonl').write_text(report.pop('native_stdout'))
-    report['case'] = case['document']
-    (args.output / 'comparison.json').write_text(json.dumps(report, indent=2) + '\n')
-    print(json.dumps(report['result']))
-    return 0 if report['result']['status'] == 'matched_terminal' else 1
+    parser.error('run requires --case-file')
 
 
 if __name__ == '__main__':

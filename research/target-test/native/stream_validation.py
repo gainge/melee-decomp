@@ -7,7 +7,7 @@ import subprocess
 import time
 
 from dtm_reference import fields
-from retained_target import GROUP_KEYS
+from trace_core import GROUP_KEYS
 from validation_compare import IncrementalComparison
 
 PROTOCOL = 'btt.native-stream.v1'

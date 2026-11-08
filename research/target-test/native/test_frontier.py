@@ -9,7 +9,7 @@ from fighter_inventory import ROOT, motion_rows
 from definitions import FIGHTERS
 from fighter_inventory import fighter_motion_states
 from frontier import (MODULE_SCOPE, REACHABILITY, add_table_edges, check_reachability, load_reachability,
-                      unreachable_only, annotate_calibrated, classify, command_tables,
+                      unreachable_only, classify, command_tables,
                       fighter_hooks, floor_entries, frontiers, load_module_scope, missing_closure,
                       module_class, occupancy, parse_disassembly, scoped_list, worklist)
 
@@ -115,22 +115,6 @@ class FrontierEvidenceTests(unittest.TestCase):
                 path.write_text(json.dumps(document))
                 with self.assertRaises(ValueError):
                     floor_entries(path)
-
-
-class CalibratedFixtureTests(unittest.TestCase):
-    def test_fixture_reach_is_separate_from_status_and_order(self):
-        states = [state(i, n) for i, n in enumerate(('A', 'B'))]
-        recordings = [dict(id='r1', frontier=1, actions=occupancy(observations([0, 1])))]
-        rows = worklist(states, recordings)
-        before = [(r['id'], r['status'], r['next_unmatched_tick']) for r in rows]
-        fixtures = [dict(id='fixture', origin='calibrated', horizon=3,
-                         actions=occupancy(observations([1, 1, 0])))]
-        annotate_calibrated(rows, fixtures)
-        self.assertEqual([(r['id'], r['status'], r['next_unmatched_tick']) for r in rows], before)
-        b = next(r for r in rows if r['id'] == 1)
-        self.assertEqual(b['calibrated_fixtures']['fixture']['first_tick'], 1)
-        self.assertEqual(b['calibrated_fixtures']['fixture']['oracle_horizon'], 3)
-        self.assertNotIn('fixture', b['cases'])
 
 
 DISASSEMBLY = """
@@ -302,14 +286,14 @@ class ReachabilityTests(unittest.TestCase):
             result = load_reachability(self.states, self.definition, self.write(directory, [decision]))
         self.assertEqual(result[120]['open_question'], 'q')
         with self.assertRaises(ValueError):
-            check_reachability(result, [dict(id='r1', actions=occupancy(observations([120])))], [])
+            check_reachability(result, [dict(id='r1', actions=occupancy(observations([120])))])
 
     def test_reference_reaching_a_disposed_state_fails(self):
         dispositions = {213: dict(disposition='unreachable_requires_opponent', family='f')}
         recordings = [dict(id='r1', actions=occupancy(observations([14, 212])))]
-        check_reachability(dispositions, recordings, [])
+        check_reachability(dispositions, recordings)
         with self.assertRaises(ValueError):
-            check_reachability(dispositions, recordings, [dict(id='fixture', actions=occupancy(observations([213])))])
+            check_reachability(dispositions, recordings + [dict(id='r2', actions=occupancy(observations([213])))])
 
 
 class ModuleScopeTests(unittest.TestCase):

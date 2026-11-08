@@ -8,8 +8,7 @@ the prefix, occupied again after it), beyond_frontier (first occupied after the
 prefix) or unreached. Rows are ordered by the earliest occupied tick after a
 frontier, so the first row names the next slice the references require.
 
-Retained calibrated-seed fixtures are reported in a separate field and never
-change status or order. With --build-dir, each row also lists its motion-table
+With --build-dir, each row also lists its motion-table
 callbacks missing from that build and the original functions reachable from them
 that the build lacks, and a fighter summary deduplicates those lists for bulk
 porting. States disposed unreachable in coverage/state-reachability.json leave the
@@ -218,46 +217,14 @@ def load_reachability(states, definition, path=REACHABILITY):
     return result
 
 
-def check_reachability(dispositions, recordings, fixtures):
+def check_reachability(dispositions, recordings):
     """A reference occupying a disposed state falsifies the disposition."""
-    for source in [*recordings, *fixtures]:
+    for source in recordings:
         reached = sorted(set(source['actions']) & set(dispositions))
         if reached:
             raise ValueError(f'{source["id"]} reaches disposed states: '
                              f'{[(s, dispositions[s]["disposition"]) for s in reached]}; '
                              'revise coverage/state-reachability.json')
-
-
-def calibrated_reach(kind):
-    """Retained calibrated fixtures for this fighter, kept apart from cold-boot evidence."""
-    from retained_cases import CASE_IDS, load_case
-    fixtures = []
-    for case_id in CASE_IDS:
-        case = load_case(case_id)
-        document = case['document']
-        if document['origin']['setup']['fighter'] != kind:
-            continue
-        fixtures.append(dict(id=case_id, origin=document['origin']['id'],
-                             horizon=document['endpoint']['tick'],
-                             actions=occupancy(case['reference']['observations'])))
-    return fixtures
-
-
-def annotate_calibrated(rows, fixtures):
-    for row in rows:
-        reach = {}
-        for fixture in fixtures:
-            entry = fixture['actions'].get(row['id'])
-            if entry is None:
-                continue
-            reach[fixture['id']] = dict(
-                origin=fixture['origin'], first_tick=entry['first_tick'],
-                entries=len(entry['spans']), spans=entry['spans'],
-                oracle_horizon=fixture['horizon'],
-                # The retained gate compares native output with these references
-                # through the horizon; this tool does not rerun that comparison.
-                native_evidence='retained_gate_through_horizon')
-        row['calibrated_fixtures'] = reach
 
 
 # Function-pointer kind tables in ftdata.c. MotionState* tables are excluded:
@@ -619,7 +586,7 @@ def annotate_build(rows, states, definition, build_dir, objects, closure=True, s
 
 
 def build(fighter, case_files, comparison_files=(), floor_file=None, overrides=(),
-          build_dir=None, objects=OBJECTS, closure=True, calibrated=True, scope_file=MODULE_SCOPE,
+          build_dir=None, objects=OBJECTS, closure=True, scope_file=MODULE_SCOPE,
           reachability_file=REACHABILITY):
     from dtm_native import load_case_file
     definition = FIGHTERS[fighter]
@@ -648,23 +615,18 @@ def build(fighter, case_files, comparison_files=(), floor_file=None, overrides=(
                                terminal_tick=case['endpoint']['tick'], frontier=frontier,
                                frontier_evidence=evidence, actions=actions))
     rows = worklist(states, recordings)
-    fixtures = calibrated_reach(definition.kind) if calibrated else []
-    annotate_calibrated(rows, fixtures)
     dispositions = load_reachability(states, definition, reachability_file)
-    check_reachability(dispositions, recordings, fixtures)
+    check_reachability(dispositions, recordings)
     for row in rows:
         row['reachability'] = dispositions.get(row['id'], dict(disposition='open'))
     report = dict(schema='btt.frontier.v1', fighter=fighter,
                   recordings=[{k: v for k, v in r.items() if k != 'actions'} for r in recordings],
-                  calibrated_fixtures=[{k: v for k, v in f.items() if k != 'actions'} for f in fixtures],
                   reachability=dict(path=str(reachability_file), sha256=digest(Path(reachability_file)),
                                     unreachable_states=len(dispositions)),
                   motion_states=rows,
                   limits=['Occupancy of an action on a tick, not execution of every callback or branch.',
                           'A frontier is the evidence-backed matched prefix; ticks after it are unvalidated even when a state matched earlier.',
-                          'Recordings without frontier evidence use frontier 0 and list every reached state as pending.',
-                          'status, ordering and frontiers use cold-boot recordings only. calibrated_fixtures '
-                          'reports retained calibrated-seed fixtures separately; they never change status or order.'])
+                          'Recordings without frontier evidence use frontier 0 and list every reached state as pending.'])
     if build_dir is not None:
         report['port_summary'] = annotate_build(rows, states, definition, Path(build_dir), Path(objects), closure,
                                                 scope_file)
@@ -674,7 +636,7 @@ def build(fighter, case_files, comparison_files=(), floor_file=None, overrides=(
 def table(report, top):
     built = 'port_summary' in report
     lines = [f'{"id":>4} {"state":<28} {"status":<16} {"next":>5}  per-recording (first/next/from)'
-             + ('  | missing callbacks/port/coupled' if built else '') + '  | calibrated']
+             + ('  | missing callbacks/port/coupled' if built else '')]
     for row in report['motion_states'][:top]:
         detail = '; '.join(
             f'{name.split("-", 1)[-1]}:{c["first_tick"] or "-"}/{c["next_unmatched_tick"] or "-"}'
@@ -686,9 +648,8 @@ def table(report, top):
             port = '-' if closure is None else sum(i['scope'] in ('in_scope', 'unclassified') for i in closure.values())
             coupled = '-' if closure is None else sum(i['scope'] == 'excluded_coupled' for i in closure.values())
             detail += f'  | {len(native["missing_callbacks"])}/{port}/{coupled}'
-        calibrated = ','.join(f'{k.split("-", 1)[-1]}@{v["first_tick"]}' for k, v in row['calibrated_fixtures'].items())
         lines.append(f'{row["id"]:>4} {row["name"].split("_MS_")[-1]:<28} {row["status"]:<16} '
-                     f'{row["next_unmatched_tick"] or "-":>5}  {detail}  | {calibrated or "-"}')
+                     f'{row["next_unmatched_tick"] or "-":>5}  {detail}')
     return '\n'.join(lines)
 
 

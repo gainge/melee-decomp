@@ -13,7 +13,7 @@ import tempfile
 from prepare_effect import convert_effect
 from prepare_status import convert_status
 from prepare_wait import convert_wait
-from retained_target import MODE, parse_stdout
+from trace_core import MODE, parse_stdout
 
 
 def digest(path):

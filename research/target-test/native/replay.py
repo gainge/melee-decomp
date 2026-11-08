@@ -30,7 +30,7 @@ import warnings
 from time import perf_counter
 from typing import Iterable
 
-from retained_target import course_payloads
+from trace_core import course_payloads
 
 ROOT = Path(__file__).resolve().parents[3]
 GROUP_KEYS = ('integrated_tick', 'intro_control', 'scene_counters',

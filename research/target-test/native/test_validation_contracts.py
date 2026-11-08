@@ -4,21 +4,29 @@ import unittest
 
 from validation_contracts import ContractError, validate
 from validation_compare import compare
-from inventory_pichu import command_table, motion_rows
+from fighter_inventory import command_table, motion_rows
 
 
 def documents():
-    origin = {'schema': 'btt.origin.v1', 'id': 'synthetic-test', 'kind': 'calibrated_fixture',
-              'qualification': 'retained_fixture', 'setup': dict(selection=24, fighter=23, stage=56, costume=0, port=0),
-              'initialization': dict(seed=1, seed_phase='before_scene_init', recipe=None, clock=None),
+    """A synthetic two-tick generated-boot case, its reference and a native trace."""
+    roles = ('movie', 'boot_recipe', 'boundary_observations', 'game', 'dolphin', 'configuration')
+    artifacts = [dict(role=r, path=f'test/{r}', sha256='00'*32) for r in roles]
+    origin = {'schema': 'btt.origin.v2', 'id': 'synthetic-test', 'kind': 'generated_cold_boot',
+              'qualification': 'qualified', 'setup': dict(selection=24, fighter=23, stage=56, costume=0, port=0),
+              'initialization': dict(seed=1, seed_phase='before_scene_init', recipe='synthetic', clock=0),
               'boundary': dict(coordinate='scene_tick', tick=0, phase='before_scene_init'),
-              'artifacts': [], 'limits': ['Synthetic unit fixture; no game evidence.']}
-    inputs = dict(schema='btt.input.v1', representation='normalized_game_pad_f32', coordinate='scene_tick',
-                  sampling='changes', consumption=[], records=[dict(index=1, port=0, buttons=0, axes=['00000000']*6)])
-    case = dict(schema='btt.case.v1', id='synthetic', origin=origin, input=inputs, artifacts=[],
+              'artifacts': artifacts, 'limits': ['Synthetic unit fixture; no game evidence.']}
+    inputs = dict(schema='btt.input.v2', representation='observed_sdk_pad', coordinate='scene_tick',
+                  sampling='samples', startup=dict(pad_lib='00'*52, master='00'*272, copy='00'*272, game='00'*272),
+                  records=[dict(index=t, raw='00'*48) for t in (1, 2)],
+                  consumption=[dict(scene_tick=t, phase='before_scene_tick',
+                                    sources=[dict(production_sequence=t, movie_indices=[4*t, 4*t+1, 4*t+2, 4*t+3])])
+                               for t in (1, 2)])
+    case = dict(schema='btt.case.v2', id='synthetic', origin=origin, input=inputs, artifacts=artifacts,
                 requirements=[dict(field='x', type='f32_bits', ticks=[1, 2]),
                               dict(field='outcome', type='u32', ticks=[1, 2])],
-                endpoint=dict(kind='terminal', tick=2, outcome=6), limits=origin['limits'])
+                endpoint=dict(kind='terminal', tick=2, outcome=6), expected_centiseconds=3,
+                limits=origin['limits'])
     trace = dict(schema='btt.trace.v1', origin_id=origin['id'], coordinate='scene_tick',
                  phase='completed_scene_tick', observations=[
                      dict(tick=t, fields=dict(x=dict(type='f32_bits', value='00000000'),
@@ -31,7 +39,7 @@ class Contracts(unittest.TestCase):
     def test_terminal_and_bounded(self):
         case, ref, native = documents()
         self.assertEqual(compare(case, ref, native)['status'], 'matched_terminal')
-        case['endpoint'] = dict(kind='bounded', tick=2, outcome=None)
+        case.update(endpoint=dict(kind='bounded', tick=2, outcome=None), expected_centiseconds=None)
         self.assertEqual(compare(case, ref, native)['status'], 'matched_interval')
 
     def test_exact_float_sign_and_earliest(self):
@@ -95,44 +103,20 @@ class Contracts(unittest.TestCase):
         with self.assertRaises(ContractError):
             validate(case)
 
-    def test_clock_origin_requires_actual_state(self):
+    def test_origin_requires_generated_boot_artifacts(self):
         case, _, _ = documents()
-        origin = case['origin']
-        origin.update(kind='clock_savestate', qualification='candidate')
-        origin['initialization'].update(recipe='clock-profile-test', clock=123)
-        with self.assertRaises(ContractError):
-            validate(origin)
-        origin['artifacts'] = [dict(role=r, path=f'test/{r}', sha256='00'*32) for r in
-            ('boot_movie', 'canonical_state', 'startup_input', 'boundary_observations',
-             'game', 'dolphin', 'save', 'configuration')]
-        validate(origin)
-        with self.assertRaises(ContractError):
-            validate(case)
-        case['artifacts'] = [dict(role=r, path=f'test/{r}', sha256='00'*32)
-                             for r in ('movie', 'recording_state')]
-        validate(case)  # Structural validity is not origin qualification.
-
-    def test_raw_samples_and_consumption(self):
-        case, _, _ = documents()
-        inputs = case['input']
-        inputs.update(representation='raw_gc_pad', coordinate='movie_poll', sampling='samples',
-                      records=[dict(index=5, port=0, buttons=0, main=[-128, 127], cstick=[0, 0],
-                                    triggers=[0, 255], analog_ab=[0, 0], error=0)],
-                      consumption=[dict(sample_index=5, port=0, scene_tick=1, phase='before_scene_tick')])
-        validate(inputs)
-        inputs['consumption'][0]['sample_index'] = 6
-        with self.assertRaises(ContractError):
-            validate(inputs)
-
-    def test_legacy_cannot_claim_poll_mapping(self):
-        case, _, _ = documents()
-        case['input']['coordinate'] = 'movie_poll'
+        validate(case)
+        case['origin']['artifacts'] = case['origin']['artifacts'][1:]
         with self.assertRaises(ContractError):
             validate(case)
 
-    def test_nonfinite_input(self):
+    def test_input_needs_every_tick_mapped(self):
         case, _, _ = documents()
-        case['input']['records'][0]['axes'][0] = '7f800000'
+        case['input']['consumption'].pop()
+        with self.assertRaises(ContractError):
+            validate(case)
+        case, _, _ = documents()
+        case['input']['consumption'][0]['sources'][0]['movie_indices'][1] = 4
         with self.assertRaises(ContractError):
             validate(case)
 

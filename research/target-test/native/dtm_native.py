@@ -14,7 +14,7 @@ from runtime_backend import package_recipes
 from validation_contracts import validate
 
 HERE = Path(__file__).resolve().parent
-MODULE_DIRS = (HERE, ROOT/'research/target-test/scripts', ROOT/'research/target-test/reference')
+MODULE_DIRS = (HERE, ROOT/'research/target-test/scripts')
 _IMPORT = re.compile(r'^(?:from\s+(\w+)\s+import|import\s+(\w+))', re.M)
 
 

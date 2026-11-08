@@ -15,7 +15,7 @@ from definitions import setup_for
 from prepare_wait import convert_wait
 from prepare_status import convert_status
 from prepare_effect import convert_effect
-from retained_target import parse_stdout
+from trace_core import parse_stdout
 from dtm_native import execute_file
 
 

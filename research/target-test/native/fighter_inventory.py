@@ -83,18 +83,6 @@ def command_table(text, symbol, count, traps=()):
             for i, name in sorted(values.items())]
 
 
-def _retained_cases():
-    from retained_cases import CASE_IDS, load_case
-    cases = {}
-    for name in CASE_IDS:
-        case = load_case(name)
-        observed = {}
-        for row in case['reference']['observations']:
-            observed.setdefault(str(row['fields']['action']['value']), []).append(row['tick'])
-        cases[name] = (observed, case['document']['artifacts'], {})
-    return cases
-
-
 def _external_case(path):
     def load():
         from dtm_native import load_case_file
@@ -115,9 +103,8 @@ def cases_for(fighter):
 
 
 def inventory_cases(fighter):
-    """Action observations attached to an inventory: the fighter's floor cases,
-    and Pichu's retained fixtures."""
-    cases = _retained_cases() if fighter == 'pichu' else {}
+    """Action observations attached to an inventory: the fighter's floor cases."""
+    cases = {}
     for path in cases_for(fighter):
         cases.update(_external_case(path)())
     return cases
@@ -137,7 +124,7 @@ def inventory(build_dir=None, with_cases=False, fighter="pichu"):
     for path in sorted(HERE.iterdir()):
         if path.suffix not in ('.c', '.h', '.inc', '.py') or path.name.startswith('test_'):
             continue
-        if path.name in ('inventory_pichu.py', 'fighter_inventory.py', 'retained_cases.py', 'validation_contracts.py'):
+        if path.name in ('fighter_inventory.py', 'validation_contracts.py'):
             continue
         name = str(path.relative_to(ROOT))
         text = path.read_text()

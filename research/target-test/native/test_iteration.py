@@ -12,7 +12,7 @@ from unittest.mock import patch
 import iteration_cache
 from iteration_cache import package, compiler_cache
 from stream_validation import run_stream, PROTOCOL
-from retained_target import GROUP_KEYS
+from trace_core import GROUP_KEYS
 from test_validation_contracts import documents
 from validation_compare import IncrementalComparison
 

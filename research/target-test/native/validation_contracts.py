@@ -1,7 +1,9 @@
 """Executable, versioned JSON contracts for BTT validation (stdlib only).
 
 These validate document structure and cross-field invariants, not artifact contents
-or gameplay parity. Retained normalized inputs must never be labeled raw movie input.
+or gameplay parity. Every case starts from a generated cold boot: an origin is
+its capture's pre-initialization state and its inputs are the SDK samples the
+capture observed.
 Unknown fields/versions reject so a newer contract cannot silently lose meaning.
 """
 from __future__ import annotations
@@ -64,105 +66,33 @@ def boundary(value):
 
 def origin(value):
     obj(value, 'schema id kind qualification setup initialization boundary artifacts limits', 'origin')
-    cold = value['schema'] == 'btt.origin.v2'
-    require(cold or value['schema'] == 'btt.origin.v1', 'unsupported origin schema')
+    require(value['schema'] == 'btt.origin.v2', 'unsupported origin schema')
     string(value['id'])
-    require(value['kind'] == 'generated_cold_boot' if cold else
-            value['kind'] in ('calibrated_fixture', 'clock_savestate'), 'invalid origin kind')
+    require(value['kind'] == 'generated_cold_boot', 'invalid origin kind')
+    require(value['qualification'] in ('candidate', 'qualified'), 'invalid origin qualification')
     obj(value['setup'], 'selection fighter stage costume port', 'setup')
     for n in value['setup'].values():
         integer(n)
     require(value['setup']['port'] <= 3, 'invalid controller port')
     obj(value['initialization'], 'seed seed_phase recipe clock', 'initialization')
     integer(value['initialization']['seed'])
-    require(value['initialization']['seed_phase'] in
-            ('before_scene_init', 'before_scene_tick', 'completed_scene_tick'), 'invalid seed phase')
+    string(value['initialization']['recipe'])
+    integer(value['initialization']['clock'], 0, 2**64-1)
     boundary(value['boundary'])
+    require(value['initialization']['seed_phase'] == 'before_scene_init' and
+            value['boundary'] == {'coordinate': 'scene_tick', 'tick': 0, 'phase': 'before_scene_init'},
+            'cold origin requires pre-initialization seed boundary')
     artifacts(value['artifacts'])
+    # A generated boot (scripts/boot_movie.py) is its own recipe: no recorded
+    # boot or memory card stands behind it.
+    require({'movie', 'boot_recipe', 'boundary_observations', 'game', 'dolphin', 'configuration'} <=
+            {v['role'] for v in value['artifacts']}, 'origin missing required artifacts')
     sequence(value['limits'])
     for limit in value['limits']:
         string(limit)
-    if value['kind'] == 'calibrated_fixture':
-        require(value['qualification'] == 'retained_fixture', 'invalid calibrated qualification')
-        require(value['initialization']['recipe'] is None and
-                value['initialization']['clock'] is None, 'calibrated fixture is not a clock recipe')
-    else:
-        require(value['qualification'] in ('candidate', 'qualified'), 'invalid origin qualification')
-        string(value['initialization']['recipe'])
-        integer(value['initialization']['clock'], 0, 2**64-1)
-        roles = {v['role'] for v in value['artifacts']}
-        # A generated boot (scripts/boot_movie.py) is its own recipe: no recorded
-        # boot or memory card stands behind it.
-        required = ({'movie', 'boot_recipe', 'boundary_observations', 'game', 'dolphin', 'configuration'}
-                    if cold else
-                    {'boot_movie', 'canonical_state', 'startup_input', 'boundary_observations',
-                     'game', 'dolphin', 'save', 'configuration'})
-        require(required <= roles,
-                'clock origin missing required artifacts')
-        if cold:
-            require(value['initialization']['seed_phase'] == 'before_scene_init' and
-                    value['boundary'] == {'coordinate': 'scene_tick', 'tick': 0,
-                                          'phase': 'before_scene_init'},
-                    'cold origin requires pre-initialization seed boundary')
 
 
 def inputs(value):
-    require(type(value) is dict, 'input must be an object')
-    if value.get('schema') == 'btt.input.v2':
-        return cold_inputs(value)
-    obj(value, 'schema representation coordinate sampling records consumption', 'input')
-    require(value['schema'] == 'btt.input.v1', 'unsupported input schema')
-    require(value['representation'] in ('normalized_game_pad_f32', 'raw_gc_pad'),
-            'unsupported input representation')
-    require(value['coordinate'] in ('scene_tick', 'movie_poll'), 'unsupported input coordinate')
-    require(value['sampling'] in ('changes', 'samples'), 'unsupported input sampling')
-    sequence(value['records'])
-    require(value['records'], 'empty input timeline')
-    previous = (-1, -1)
-    for row in value['records']:
-        raw = value['representation'] == 'raw_gc_pad'
-        obj(row, 'index port buttons ' + ('main cstick triggers analog_ab error' if raw else 'axes'), 'input row')
-        integer(row['index'])
-        integer(row['port'], 0, 3)
-        require((row['index'], row['port']) > previous, 'nonsequential input records')
-        previous = row['index'], row['port']
-        integer(row['buttons'], 0, 65535)
-        if raw:
-            for key in ('main', 'cstick', 'triggers', 'analog_ab'):
-                sequence(row[key])
-                require(len(row[key]) == 2, 'raw pad pair required')
-                for n in row[key]:
-                    integer(n, -128 if key in ('main', 'cstick') else 0,
-                            127 if key in ('main', 'cstick') else 255)
-            integer(row['error'], -128, 127)
-        else:
-            sequence(row['axes'])
-            require(len(row['axes']) == 6, 'six axes required')
-            for bits in row['axes']:
-                hex_bytes(bits, 4)
-                require(int(bits, 16) & 0x7f800000 != 0x7f800000, 'nonfinite input axis')
-    sequence(value['consumption'])
-    prior = -1
-    identities = {(r['index'], r['port']) for r in value['records']}
-    for row in value['consumption']:
-        obj(row, 'sample_index port scene_tick phase', 'consumption')
-        integer(row['sample_index'])
-        integer(row['port'], 0, 3)
-        integer(row['scene_tick'])
-        require(row['scene_tick'] >= prior, 'nonsequential consumption')
-        prior = row['scene_tick']
-        require((row['sample_index'], row['port']) in identities, 'consumption references missing sample')
-        require(row['phase'] == 'before_scene_tick', 'unsupported consumption phase')
-    if value['representation'] == 'normalized_game_pad_f32':
-        require(value['coordinate'] == 'scene_tick' and not value['consumption'],
-                'retained normalized input has no movie-poll mapping')
-        require(all(r['index'] >= 1 for r in value['records']), 'scene input starts at tick one')
-    else:
-        require(value['coordinate'] == 'movie_poll' and value['sampling'] == 'samples',
-                'raw input requires explicit movie-poll samples')
-
-
-def cold_inputs(value):
     obj(value, 'schema representation coordinate sampling startup records consumption', 'cold input')
     require(value['schema'] == 'btt.input.v2' and value['representation'] == 'observed_sdk_pad' and
             value['coordinate'] == 'scene_tick' and value['sampling'] == 'samples', 'invalid cold input encoding')
@@ -233,21 +163,12 @@ def trace(value):
 
 
 def case(value):
-    require(type(value) is dict, 'case must be an object')
-    cold = value.get('schema') == 'btt.case.v2'
-    obj(value, 'schema id origin input artifacts requirements endpoint limits' +
-        (' expected_centiseconds' if cold else ''), 'case')
-    require(cold or value['schema'] == 'btt.case.v1', 'unsupported case schema')
+    obj(value, 'schema id origin input artifacts requirements endpoint limits expected_centiseconds', 'case')
+    require(value['schema'] == 'btt.case.v2', 'unsupported case schema')
     string(value['id'])
     origin(value['origin'])
     inputs(value['input'])
-    require((value['origin']['schema'], value['input']['schema']) ==
-            (('btt.origin.v2', 'btt.input.v2') if cold else ('btt.origin.v1', 'btt.input.v1')),
-            'case and nested contract versions differ')
     artifacts(value['artifacts'])
-    if value['origin']['kind'] == 'clock_savestate':
-        require({'movie', 'recording_state'} <= {v['role'] for v in value['artifacts']},
-                'recording requires movie and actual companion state')
     sequence(value['requirements'])
     require(value['requirements'], 'case needs required observations')
     for row in value['requirements']:
@@ -263,11 +184,10 @@ def case(value):
     require(len({r['field'] for r in value['requirements']}) == len(value['requirements']),
             'duplicate required field')
     obj(value['endpoint'], 'kind tick outcome', 'endpoint')
-    if cold:
-        if value['endpoint']['kind'] == 'terminal' and value['endpoint']['outcome'] == 6:
-            integer(value['expected_centiseconds'], 1)
-        else:
-            require(value['expected_centiseconds'] is None, 'only a completion asserts a completion time')
+    if value['endpoint']['kind'] == 'terminal' and value['endpoint']['outcome'] == 6:
+        integer(value['expected_centiseconds'], 1)
+    else:
+        require(value['expected_centiseconds'] is None, 'only a completion asserts a completion time')
     integer(value['endpoint']['tick'], 1)
     require(value['endpoint']['kind'] in ('bounded', 'terminal'), 'invalid endpoint')
     if value['endpoint']['kind'] == 'bounded':
@@ -279,9 +199,8 @@ def case(value):
                 'terminal outcome must be observed')
     require(all(t <= value['endpoint']['tick'] for r in value['requirements'] for t in r['ticks']),
             'requirement beyond endpoint')
-    if value['input']['coordinate'] == 'scene_tick':
-        require(all(r['index'] <= value['endpoint']['tick'] for r in value['input']['records']),
-                'input beyond endpoint')
+    require(all(r['index'] <= value['endpoint']['tick'] for r in value['input']['records']),
+            'input beyond endpoint')
     sequence(value['limits'])
     for limit in value['limits']:
         string(limit)
@@ -318,9 +237,8 @@ def result(value):
         string(limit)
 
 
-VALIDATORS = {'btt.origin.v1': origin, 'btt.input.v1': inputs,
-              'btt.case.v1': case, 'btt.trace.v1': trace, 'btt.result.v1': result,
-              'btt.origin.v2': origin, 'btt.input.v2': inputs, 'btt.case.v2': case}
+VALIDATORS = {'btt.origin.v2': origin, 'btt.input.v2': inputs, 'btt.case.v2': case,
+              'btt.trace.v1': trace, 'btt.result.v1': result}
 
 
 def validate(value):
