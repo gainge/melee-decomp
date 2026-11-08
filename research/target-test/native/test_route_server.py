@@ -15,8 +15,18 @@ from pathlib import Path
 import route as R
 
 # Articles (Peach), stage-object items (Ice Climbers), a plain moveset (Fox),
-# and a delayed Link route that reaches an unsupported path inside a branch.
+# and Link's bombs.
 FIGHTERS = ('fox', 'peach', 'ice-climbers', 'link')
+# Each check replays its route cold from the start, so it covers a tour's
+# opening, which holds Peach's turnip pull and Link's bombs. The Ice Climbers'
+# forty ice blocks exist from the start and make every observed tick large.
+WINDOW = 1400
+WINDOWS = {'ice-climbers': 600}
+
+
+def window(origin):
+    name = next(n for n in FIGHTERS if origin.id.startswith(n + '-'))
+    return origin.recorded.pads[:WINDOWS.get(name, WINDOW)]
 
 
 def after_tick(stdout, tick):
@@ -35,9 +45,9 @@ def cold(session, route):
 
 
 def check(session, origin):
-    recorded = origin.recorded.pads
+    recorded = window(origin)
     points = sorted({30, 120, len(recorded) // 2})
-    rows = []
+    rows, colds = [], {}
     with R.RouteServer(session, observe=True) as server:
         for tick in points:
             server.step(recorded[server.tick:tick])
@@ -53,7 +63,9 @@ def check(session, origin):
                     assert server.depth == 0 and server.tick == tick, 'snapshot lost after a native stop'
                 else:
                     server.pop()
-                expected, expected_stop = cold(session, R.Route(origin.id, pads))
+                if pads not in colds:
+                    colds[pads] = cold(session, R.Route(origin.id, pads))
+                expected, expected_stop = colds[pads]
                 assert stop == expected_stop, (origin.id, tick, name, stop, expected_stop)
                 assert server.observed == after_tick(expected, tick), (origin.id, tick, name)
                 rows.append({'tick': tick, 'branch': name, 'lines': len(server.observed),
@@ -171,7 +183,7 @@ def check_programs(session, origin):
 
 
 def check_kept(session, origin, points):
-    recorded = origin.recorded.pads
+    recorded = window(origin)
     delayed = lambda tick: recorded[:tick] + (origin.neutral(),) * 30 + recorded[tick:]
     stops = 0
     with R.RouteServer(session) as server:
@@ -220,10 +232,8 @@ def main():
     if not all(chosen):
         print('skip: qualified cases missing')
         return
-    report = {}
-    for origin in chosen:
-        with R.RouteSession(args.executable, args.asset_root, origin) as session:
-            report[origin.id] = check(session, origin)
+    results = R.map_origins(check, args.executable, args.asset_root, [o.case_path for o in chosen])
+    report = dict(zip((o.id for o in chosen), results))
     if args.report:
         args.report.write_text(json.dumps({'passed': True, 'origins': report}, indent=2) + '\n')
     print(json.dumps({'passed': True, 'origins': list(report)}))

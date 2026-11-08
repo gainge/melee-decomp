@@ -24,6 +24,7 @@ are live items at their points, and a short search on an easy moving stage
 breaks a target. Virtual stages are training data only: nothing here is
 evidence."""
 import argparse
+from concurrent.futures import ProcessPoolExecutor
 import json
 from pathlib import Path
 import random
@@ -275,7 +276,10 @@ def main():
     if not all(R.origin_cases(setup_for(f)) for f, _ in HOSTS):
         print('skip: qualified cases missing')
         return 0
-    report = {'round_trips': [round_trip(executable, asset_root, f, c) for f, c in HOSTS]}
+    # Each round trip replays a whole recording; they are independent.
+    with ProcessPoolExecutor(len(HOSTS)) as pool:
+        trips = [pool.submit(round_trip, executable, asset_root, f, c) for f, c in HOSTS]
+        report = {'round_trips': [trip.result() for trip in trips]}
     # A hazard hit is checked only where a qualified route takes one.
     if HAZARD_CASE.exists():
         report['round_trips'].append(round_trip(executable, asset_root, 'fox', 'fox-targets', R.Origin(HAZARD_CASE)))

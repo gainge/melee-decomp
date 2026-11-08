@@ -102,10 +102,9 @@ def main():
     if not origins:
         print('skip: no qualified cases')
         return
-    rows = {}
-    for origin in origins.values():
-        with R.RouteSession(args.executable, args.asset_root, origin) as session:
-            rows[origin.id] = check(session, origin)
+    chosen = list(origins.values())
+    rows = dict(zip((o.id for o in chosen),
+                    R.map_origins(check, args.executable, args.asset_root, [o.case_path for o in chosen])))
     # The check runs only where a route stands on a platform; moveset tours stay
     # near the spawn, so require that it ran at all and report how widely.
     dropped = sum('shield_drop_tick' in row for row in rows.values())

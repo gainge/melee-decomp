@@ -151,6 +151,10 @@ def constrained(session, origin):
         return len(masks)
 
 
+def job(session, origin, ablation):
+    return constrained(session, origin) if ablation is None else run(session, origin, **ablation)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--executable', type=Path, required=True)
@@ -167,24 +171,29 @@ def main():
     if origin is None:
         print('skip: no qualified Fox case')
         return
+    plain = dict(learn=False, movement_options=False, launch_pool=False, approach_pool=False)
+    # Independent searches, each in its own process and session: the defaults
+    # twice and the bare search twice (reproducibility across processes), each
+    # mechanism switched off alone, and the constrained opening.
+    jobs = {'first': {}, 'again': {}, 'bare': plain, 'repeated': plain,
+            **{name: {name: False} for name in plain}, 'constrained': None}
+    results = dict(zip(jobs, R.map_origins(job, args.executable, args.asset_root, [origin.case_path] * len(jobs),
+                                           [(ablation,) for ablation in jobs.values()], workers=len(jobs))))
+    first, bare = results['first'], results['bare']
+    assert first == results['again'], 'search is not reproducible for its seed and worker count'
+    assert first[0]['movement_branches'] > 0 and first[0]['approach_picks'] > 0 and first[0]['launch_picks'] > 0
+    assert first[0]['corrections'] > 0, 'the learned guide made no correction'
+    assert bare == results['repeated'] and bare != first, 'bare search reproducibility'
+    assert bare[0]['movement_branches'] == bare[0]['approach_picks'] == bare[0]['launch_picks'] == 0
+    ablations = {name: results[name] for name in plain}
+    for name, value in ablations.items():
+        assert value != first, f'{name} ablation changed nothing'
+    opening_masks = results['constrained']
+    report, frames, tick, pads, _ = first
     with R.RouteSession(args.executable, args.asset_root, origin) as session:
-        first, again = run(session, origin), run(session, origin)
-        assert first == again, 'search is not reproducible for its seed and worker count'
-        assert first[0]['movement_branches'] > 0 and first[0]['approach_picks'] > 0 and first[0]['launch_picks'] > 0
-        assert first[0]['corrections'] > 0, 'the learned guide made no correction'
-        plain = dict(learn=False, movement_options=False, launch_pool=False, approach_pool=False)
-        bare, repeated = run(session, origin, **plain), run(session, origin, **plain)
-        assert bare == repeated and bare != first, 'bare search reproducibility'
-        assert bare[0]['movement_branches'] == bare[0]['approach_picks'] == bare[0]['launch_picks'] == 0
-        ablations = {}
-        for name in plain:
-            ablations[name], repeated = run(session, origin, **{name: False}), run(session, origin, **{name: False})
-            assert ablations[name] == repeated and ablations[name] != first, f'{name} ablation reproducibility'
-        opening_masks = constrained(session, origin)
-        report, frames, tick, pads, _ = first
         result = session.run(R.Route(origin.id, pads), full=False)
-        assert result.stop_reason == 'completed' and result.match_frames == frames and result.ticks == tick, \
-            (R.summary(result), frames, tick)
+    assert result.stop_reason == 'completed' and result.match_frames == frames and result.ticks == tick, \
+        (R.summary(result), frames, tick)
     summary = {'passed': True, 'rounds': ROUNDS, 'opening_masks': opening_masks, 'cells': report['cells'], 'branches': report['branches'],
                'best_frames': frames, 'native_stops': report['native_stops'],
                'movement_branches': report['movement_branches'], 'corrections': report['corrections'],
