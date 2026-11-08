@@ -26,6 +26,14 @@ class ComparisonTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             indexed([row('a', 10), row('a', 20)])
 
+    def test_backstop_is_not_equal_proposal_budget(self):
+        baseline = dict(row('a', 100), program_ticks=10_000_000)
+        candidate = dict(row('a', 90), program_ticks=20_000_000)
+        report = compare([baseline], [candidate], [('a', 11)])
+        self.assertEqual(report['common_completions'], 1)
+        self.assertEqual(report['both_budget_common_completions'], 0)
+        self.assertIsNone(report['median_ratio_both_budget_common_completions'])
+
 
 if __name__ == '__main__':
     unittest.main()
