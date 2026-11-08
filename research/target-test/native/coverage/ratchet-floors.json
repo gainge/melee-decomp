@@ -2999,6 +2999,56 @@
           }
         }
       ]
+    },
+    {
+      "id": "mario-rq-meso-mario-fox-s11-01",
+      "case_file": "research/target-test/local/phase5/rq-meso-mario-fox-s11-01-case/case.json",
+      "setup": {
+        "selection": 8,
+        "fighter": 0,
+        "stage": 46,
+        "costume": 0,
+        "port": 0
+      },
+      "case_sha256": "6ba131188f8a01473a1d80e93ab8817b1ac91f35f6a071d5b6841d5e307992fb",
+      "reference_sha256": "fdb0642497cd02a55e9691bb04f71a12185cf2033c25b2c665aee2b610cb2260",
+      "endpoint": {
+        "kind": "terminal",
+        "tick": 1664,
+        "outcome": 6
+      },
+      "floor": 1664,
+      "stop": {
+        "category": "matched_terminal",
+        "tick": null,
+        "symbol": null,
+        "message": null,
+        "action": null
+      },
+      "measured_build": [
+        {
+          "sanitized": false,
+          "tree": {
+            "revision": "7840dcf97bcc931ba5f5c772436760e906669b1a",
+            "dirty": true,
+            "diff_sha256": "d507d3c305e30ad2699c2f335a423b7c860d0092be349ba76c4c7fd8ce12c8cc",
+            "untracked_sources": [
+              "research/target-test/native/trace_core.py"
+            ]
+          }
+        },
+        {
+          "sanitized": true,
+          "tree": {
+            "revision": "7840dcf97bcc931ba5f5c772436760e906669b1a",
+            "dirty": true,
+            "diff_sha256": "d507d3c305e30ad2699c2f335a423b7c860d0092be349ba76c4c7fd8ce12c8cc",
+            "untracked_sources": [
+              "research/target-test/native/trace_core.py"
+            ]
+          }
+        }
+      ]
     }
   ]
 }

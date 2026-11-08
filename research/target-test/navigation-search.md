@@ -483,7 +483,7 @@ Three mechanisms are tested in isolated worktrees:
 |---|---|---|
 | Fox specialist mixed with generic movement | Calibrated Fire Fox steering and Illusion commitments expose useful movement that short generic proposals undersample; one character's mechanics transfer across courses. | Faster discovery without faster completed routes, or gains confined to one pairing/seed. |
 | Trajectory-chain refinement | Retiming and replacing airborne as well as grounded segments can preserve useful movement chains while removing slack. Position, momentum, resources, contact and phase rank candidates; full-tail completion decides acceptance. | It cannot improve beyond existing grounded shortcut proposals under the same metered refinement budget. |
-| Empirical target groups | Sets broken together by actual simulated programs identify useful attack opportunities; allowing any order within a constrained set can admit routes strict opening orders exclude. | Probe and restart costs consume more opportunity than the alternative orders recover, or completion coverage falls. |
+| Co-break-informed constrained restart portfolio | Sets broken together by simulated programs choose alternative opening constraints, alongside an unrestricted restart arm. The measured default already allows every target order. | Probe and restart costs consume more opportunity than diversification recovers, or completion coverage falls. A benefit from the unrestricted arm does not establish value from grouping. |
 
 These experiments test mechanisms, not complete architectures. The following
 proposals remain distinct follow-ups, with explicit evidence needed:
