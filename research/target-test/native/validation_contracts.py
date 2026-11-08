@@ -67,7 +67,7 @@ def origin(value):
     cold = value['schema'] == 'btt.origin.v2'
     require(cold or value['schema'] == 'btt.origin.v1', 'unsupported origin schema')
     string(value['id'])
-    require(value['kind'] in ('clock_cold_boot', 'generated_cold_boot') if cold else
+    require(value['kind'] == 'generated_cold_boot' if cold else
             value['kind'] in ('calibrated_fixture', 'clock_savestate'), 'invalid origin kind')
     obj(value['setup'], 'selection fighter stage costume port', 'setup')
     for n in value['setup'].values():
@@ -92,11 +92,9 @@ def origin(value):
         integer(value['initialization']['clock'], 0, 2**64-1)
         roles = {v['role'] for v in value['artifacts']}
         # A generated boot (scripts/boot_movie.py) is its own recipe: no recorded
-        # boot, clock profiles or memory card stand behind it.
+        # boot or memory card stands behind it.
         required = ({'movie', 'boot_recipe', 'boundary_observations', 'game', 'dolphin', 'configuration'}
-                    if value['kind'] == 'generated_cold_boot' else
-                    {'boot_movie', 'movie', 'provenance', 'clock_profiles', 'boundary_observations',
-                     'game', 'dolphin', 'save', 'configuration'} if cold else
+                    if cold else
                     {'boot_movie', 'canonical_state', 'startup_input', 'boundary_observations',
                      'game', 'dolphin', 'save', 'configuration'})
         require(required <= roles,

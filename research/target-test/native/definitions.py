@@ -103,7 +103,7 @@ FIGHTERS = {
         'src/melee/ft/kinds/ftMars/ftmars.c', 'ftMs_Init_MotionStateTable', ()),
     'roy': FighterDefinition('roy', 23, 26, 'Fe', 'Emblem', ('Nr',),
         'src/melee/ft/kinds/ftEmblem/ftemblem.c', 'ftFe_Init_MotionStateTable', ()),
-    # Selected as Zelda with A held through stage load (recording.HELD_A_FORMS):
+    # Selected as Zelda with A held through stage load (HELD_A_FORMS):
     # her selection is the character kind fn_8016D8AC (gmvs.c) swaps in.
     'sheik': FighterDefinition('sheik', 19, 7, 'Sk', 'Seak', ('Nr',),
         'src/melee/ft/kinds/ftSeak/ftseak.c', 'ftSk_Init_MotionStateTable',
@@ -937,6 +937,8 @@ CAPTURE_ONLY = {}
 # Fighters whose run is on another selection's course: fn_8016D8AC swaps
 # Zelda to Sheik after gm_801B6428 chose the stage from the CSS selection.
 SHARED_COURSES = {'sheik': 'zelda-targets'}
+# The form a selection becomes when A is held through stage load.
+HELD_A_FORMS = {'zelda': 'sheik'}
 
 
 def course_for(fighter):

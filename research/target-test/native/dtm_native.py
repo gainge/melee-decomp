@@ -9,7 +9,7 @@ import re
 import struct
 
 from dtm_intake import ROOT, artifact, canonical, locate, read_json, require, verify
-from dtm_reference import build_case, IncompleteReference
+from dtm_reference import REFERENCE, build_case, IncompleteReference
 from runtime_backend import package_recipes
 from validation_contracts import validate
 
@@ -56,18 +56,14 @@ def load_case_file(path, cache_root=None, cache_info=None):
     clip=case['endpoint']['tick'] if case['id'].endswith('-through-'+str(case['endpoint']['tick'])) else None
     from iteration_cache import key, ledger, digest, portable, touch
     request_path=capture_path.parent/'capture-request.json'
-    reference_path=next((p for p in (path.parent/'reference-core.json.gz', path.parent/'reference-core.json') if p.is_file()),
-                        None)
-    if reference_path is None:
-        raise IncompleteReference('reference-core.json is missing')
-    dependencies=[path, request_path, capture_path, reference_path,
-                  ROOT/'research/target-test/scripts/launch-probes.json']
+    reference_path=path.parent/REFERENCE
+    if not reference_path.is_file():
+        raise IncompleteReference(f'{REFERENCE} is missing')
+    dependencies=[path, request_path, capture_path, reference_path]
     def evidence_path(entry):
-        return verify(entry) if entry['role'] in ('definitions', 'clock_recipe') else locate(entry['path'])
+        return verify(entry) if entry['role']=='definitions' else locate(entry['path'])
     dependencies += [evidence_path(a) for a in case['artifacts']]
-    executed=read_json(capture_path).get('executed')
-    dependencies += [capture_path.parent/name for name in
-                     ['input.dtm',*(executed or ('executed-runner.ps1','executed-support.ps1','executed-observer.cs'))]]
+    dependencies += [capture_path.parent/name for name in ['input.dtm',*read_json(capture_path)['executed']]]
     # The decoded reference depends on the decoder's code, not on every script in the tree.
     dependencies += module_closure(('dtm_native', 'dtm_reference'))
     identity=ledger(dependencies)

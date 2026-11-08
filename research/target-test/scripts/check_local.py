@@ -1,22 +1,20 @@
 #!/usr/bin/env python3
 """Check a checkout's untracked game data against hashes the repository already tracks.
 
-Run after moving `research/target-test/local/` (and the user's DOL) to a new host,
-before the first gate. It reads only; nothing is written.
+Run on a new host after setup (devbox.md#setup), before the first gate, or
+whenever `local/` is in doubt. It reads only; nothing is written.
 
 - the essential `local/` entries ([local data](../local-data-manifest.md)) exist;
 - `local/extracted/files` matches `manifests/assets.json`;
 - every ratchet case in `native/coverage/ratchet-floors.json` is the exact case file
-  its floor was measured on, and the in-checkout artifacts it pins (recording, boot
-  movie, recipes, Dolphin reference, memory card, configuration, pinned Windows
-  Dolphin executable) match their hashes;
+  its floor was measured on, and the in-checkout artifacts it pins (movie, boot
+  recipe, definitions, capture, Dolphin runtime manifest, game image,
+  configuration) match their hashes;
 - `orig/GALE01/sys/main.dol` is the expected DOL.
 
 Recorded artifact paths name the checkout that recorded them, so any path containing
 `research/target-test/` is looked up in this checkout (the rule
-`dtm_intake.canonical` applies). The ISO lives outside the checkout and is not
-checked. The Windows Dolphin pin only identifies the runtime that captured the
-evidence, so a missing one warns instead of failing.
+`dtm_intake.canonical` applies).
 
     .venv/bin/python research/target-test/scripts/check_local.py [--sizes-only]
 """
@@ -32,22 +30,16 @@ MARKER = 'research/target-test/'
 # (path under local/, what needs it). Only `gate` entries fail the check when missing.
 ESSENTIAL = (
     ('extracted/files', 'gate'),
-    ('css-dtm', 'gate'),
-    ('recordings/runs', 'gate'),
     ('phase3', 'gate'),
     ('phase5', 'gate'),
     ('qualified-recipes', 'gate'),
     ('captures', 'gate'),
-    ('dolphin-launcher/platform-numeric-02', 'gate'),
-    ('native-root-audits/fighter-hit160-next171-independent-review-20260928T214229Z.json', 'gate'),
+    ('dolphin', 'captures'),
     ('routes', 'search'),
     ('search', 'search'),
-    ('dolphin-stable', 'evidence identity'),
 )
 # Capture recipes are frozen by content under qualified-recipes/ (dtm_intake.verify).
-FROZEN_ROLES = ('definitions', 'clock_recipe')
-# Pinned for provenance; no native run reads them.
-EVIDENCE_ONLY_ROLES = ('dolphin',)
+FROZEN_ROLES = ('definitions',)
 
 
 def sha256(path):
@@ -65,7 +57,7 @@ def sha1(path):
 def locate(root, recorded):
     """The file a recorded artifact path names in this checkout, or None when it
     names something outside any checkout."""
-    text = str(recorded).replace('\\', '/')
+    text = str(recorded)
     marker = text.find(MARKER)
     return root / text[marker:] if marker >= 0 else None
 
@@ -119,7 +111,7 @@ def check_assets(root, report, sizes_only=False):
 def check_cases(root, report, sizes_only=False):
     floors = json.loads((root / 'research/target-test/native/coverage/ratchet-floors.json').read_text())
     recipes = root / 'research/target-test/local/qualified-recipes'
-    good, external, missing_evidence = 0, set(), set()
+    good, external = 0, set()
     for entry in floors['cases']:
         case_path = root / entry['case_file']
         if not case_path.is_file():
@@ -137,9 +129,6 @@ def check_cases(root, report, sizes_only=False):
                 external.add(artifact['role'])
                 continue
             if not path.is_file():
-                if artifact['role'] in EVIDENCE_ONLY_ROLES:
-                    missing_evidence.add(str(path.relative_to(root)))
-                    continue
                 report.error(f"{entry['id']}: {artifact['role']} missing: {path.relative_to(root)}")
                 ok = False
             elif not sizes_only and sha256(path) != artifact['sha256']:
@@ -150,8 +139,6 @@ def check_cases(root, report, sizes_only=False):
                 + (' (presence only for artifacts)' if sizes_only else ''))
     if external:
         report.note(f"not checked (outside the checkout): {', '.join(sorted(external))}")
-    for path in sorted(missing_evidence):
-        report.warn(f'evidence-only artifact missing: {path}')
 
 
 def check_dol(root, report, expected):

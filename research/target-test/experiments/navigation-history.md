@@ -1275,7 +1275,7 @@ regressions. Recorded-prefix success does not establish setup discovery. Shorter
 traversal is a separate optimization after reliability.
 
 Cold-replay successful witnesses across optimized/sanitized builds. Use the
-[capture queue](../dolphin-launcher.md#capture-queue) for representative breakthroughs
+capture queue for representative breakthroughs
 or suspected deviations; import results, fix mismatches and register matching
 cases/floors. Preserve prior evidence and capture policy.
 

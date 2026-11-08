@@ -76,10 +76,7 @@ class DefinitionTests(unittest.TestCase):
 
     def test_held_a_forms_share_their_base_course(self):
         # fn_8016D8AC swaps the held-A form in after the stage was chosen.
-        import sys
-        sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'scripts'))
-        from recording import HELD_A_FORMS
-        from definitions import SHARED_COURSES, course_for
+        from definitions import HELD_A_FORMS, SHARED_COURSES, course_for
         for base, form in HELD_A_FORMS.items():
             with self.subTest(form=form):
                 self.assertEqual(course_for(form), course_for(base))

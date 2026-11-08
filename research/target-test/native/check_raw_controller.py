@@ -9,7 +9,7 @@ from pathlib import Path
 import struct
 import subprocess
 
-from dtm_intake import ROOT, artifact, write_bundle, require
+from dtm_intake import ROOT, artifact, read_json, write_bundle, require
 
 
 def compile_commands(output, sanitize=False):
@@ -35,7 +35,7 @@ def compile_commands(output, sanitize=False):
 
 def check(capture_path, output, sanitize=False):
     capture_path = Path(capture_path).resolve()
-    capture = json.loads(capture_path.read_text(encoding='utf-8-sig'))
+    capture = read_json(capture_path)
     require(capture['status'] == 'observed' and capture['runtime_closed'], 'capture did not finish cleanly')
     rows, startup = capture['samples'], capture['startup']
     require(rows and all('raw' in row for row in rows), 'selected raw input observations required')

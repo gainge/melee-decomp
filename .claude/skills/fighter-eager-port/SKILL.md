@@ -14,7 +14,7 @@ so read them when a step points there:
 - `research/target-test/native-plan.md`: goals, scope, implementation rules, roadmap.
 - `research/target-test/native/fighter-extension.md`: the playbook.
 - `research/target-test/native/divergence-loop.md` and `dtm-validation.md`: commands.
-- `research/target-test/dolphin-launcher.md#capture-queue`: captures.
+- `research/target-test/devbox.md#capture-runtime`: captures.
 
 ## What "done" means and why the approach matters
 
@@ -59,20 +59,14 @@ A fighter is done when:
 ## Ground rules
 
 - **Where to work.** Use the Linux checkout on a native Linux filesystem and the
-  repository `.venv` (`.venv/bin/python -B`). `research/target-test/local` (a
-  plain directory, or on the WSL host a symlink to the Windows checkout) holds
-  data that cannot be regenerated. Never delete anything there without asking.
+  repository `.venv` (`.venv/bin/python -B`). `research/target-test/local` holds
+  captures and cases that are slow to regenerate. Never delete anything there without asking.
   Host setup is in `research/target-test/devbox.md`.
 - **Fresh outputs.** Every output directory must be new. Never edit a ledgered
   build input while a build runs.
-- **Captures.** Use the capture queue only. The probes in
-  `research/target-test/scripts/dolphin-queue-policy.json` (`dtm-gameplay-v5`/`v6`,
-  `dtm-diagnostics-v1`/`v2`) run unattended. Any other probe, including
-  `dtm-diagnostics-v3`, waits for the user's approval. A host with no qualified
-  capture backend (see `devbox.md`) cannot capture: stop at the request and
-  report it. The user runs
-  the single watcher. Never approve jobs, edit the queue policy, start a watcher
-  or remove `watcher.lock`. If a job doesn't progress, ask the user.
+- **Captures.** Run them directly on the host's headless Dolphin through
+  `route_capture.py` (`devbox.md#capture-runtime`); there is no queue or approval
+  step; a capture runs synchronously.
 - **Commits.** Commit only when the user asks. Leave the tree ready to review and
   say what changed.
 - **When to ask the user.** Ask about scope decisions: item interactions, a state
@@ -86,14 +80,14 @@ A fighter is done when:
   excluded (a run keeps one fighter), but the other form is still created asleep
   beside the selected one and its spawn draws shared RNG, so it is a sub-fighter
   (`references/hazards.md` §15). Sheik is selected as Zelda with A held through
-  stage load and runs on Zelda's course (`definitions.SHARED_COURSES`); her
-  recordings extend `sheik_boot.dtm` (hazards §10).
+  stage load and runs on Zelda's course (`definitions.SHARED_COURSES`); the
+  generated boot holds A for her (`devbox.md#boot-path`).
 
 ## Workflow
 
 Each phase ends with something you can check. Keep going until the fighter is
-done or you are blocked on something only the user can provide (recordings,
-approval of a probe that does not run unattended, or a scope decision). Don't
+done or you are blocked on something only the user can provide (a scope
+decision, or a recording of a move no tour or search reaches). Don't
 stop at the first divergence.
 
 ### 1. Preflight (static, before any build)
@@ -103,7 +97,7 @@ stop at the first divergence.
 ```
 
 The profile key is the random-CSS key (`pikachu`, `dr-mario`,
-`captain-falcon`, ...) or a held-A form (`sheik`, `recording.HELD_A_FORMS`).
+`captain-falcon`, ...) or a held-A form (`sheik`, `definitions.HELD_A_FORMS`).
 The preflight reports:
 
 - **Registration values:** CSS selection, kind, code, source and motion table,
@@ -148,35 +142,30 @@ candidates. Prefer one whose units are mostly already compiled by a registered
 fighter, such as a clone of one: the onboarding cost is lowest, and its fixes
 reach the most shared code.
 
-### 2. Recordings → qualified cases
+### 2. Captures → qualified cases
 
-Follow `dtm-validation.md`.
+Follow `dtm-validation.md`. Every capture starts from the generated
+force-character boot (`devbox.md#boot-path`), so no hand recording is needed.
 
-1. **Store** each original DTM from `local/css-dtm/<key>/` with
-   `scripts/recording.py --name <run>`. Recordings must be made with only the
-   capture runner's Gecko code enabled ("Boot to Break the Targets"), from a
-   `marth_boot.dtm` with the clock `inject_clock.py` writes (hazards §10).
-   Storage rejects offset-sensitive clocks; ask the user to re-record.
-2. **Register** the `FighterDefinition` and `CourseDefinition` (step 3a) first:
-   `prepare` resolves the setup through them.
-3. **Prepare** the capture request into `local/phase3/<run>-v5`. The capture
-   runner reads requests only from `phase3`. Use `--expected-time` for a course
-   clear (ask the user for the result-screen time if the filename doesn't make
-   it clear) or `--bounded-ticks` otherwise.
-4. **Capture.** Submit to the queue (`dolphin_queue.py submit --probe
-   dtm-gameplay-v5 --trial <run>-reference-01 --parameters
-   '{"CaseName":"<run>-v5"}' --requester <you>`), then `wait` in the background.
-   A capture runs at about 2 ticks/s, so do step 3 meanwhile.
-5. **Import** into a fresh `local/phase5/<run>-v5-case`. If the import rejects,
-   read the reason and check `references/hazards.md` §10 before doubting the
-   recording.
+1. **Register** the `FighterDefinition` and `CourseDefinition` (step 3a) first:
+   requests resolve the setup through them.
+2. **Calibrate.** `route_capture.py calibrate --character <key> --course
+   <key>-targets --name <key>-cal-01` captures 240 neutral ticks and imports
+   nothing yet; `finish --name <key>-cal-01 --build-dir ...` imports the case into
+   `local/phase5/<key>-cal-01-case` and compares it natively.
+3. **Tour.** Once the calibration matches, `native/tour.py` builds the moveset
+   tour natively from the calibrated start; `route_capture.py submit` captures it
+   and `finish` imports and compares it. A full clear comes from `search.py`
+   (`navigation-search.md`) the same way.
+4. If an import rejects, read the reason and check `references/hazards.md` §10
+   before doubting the capture.
 
 ### 3. Register and port eagerly (no reference needed yet)
 
 a. **`definitions.py`**
 - Add the `FighterDefinition`, `CourseDefinition` and `FIGHTER_RUNTIME` entry,
   taking values from the preflight. The `FIGHTERS` key must be the profile key,
-  and the course key must be `<key>-targets`: recording storage, the frontier,
+  and the course key must be `<key>-targets`: capture requests, the frontier,
   `setup_for` and the preflight all rely on those names.
 - Set `integrated_stage_package=True`; Pichu's `False` is a legacy pin. A fighter
   that shares an effect bank also shares its `effect_section` tag.
@@ -277,7 +266,7 @@ reaches.
 ### 4. Divergence loop
 
 ```sh
-.venv/bin/python -B research/target-test/native/validate_case.py run --case-file research/target-test/local/phase5/<run>-v5-case/case.json --build-dir build/<fighter>-NN/native-gate --asset-root research/target-test/local/extracted/files --output build/<fighter>-run-NN
+.venv/bin/python -B research/target-test/native/validate_case.py run --case-file research/target-test/local/phase5/<run>-case/case.json --build-dir build/<fighter>-NN/native-gate --asset-root research/target-test/local/extracted/files --output build/<fighter>-run-NN
 ```
 
 `--build-dir` rebuilds incrementally from the current tree. Use a new `NN` after
@@ -291,20 +280,14 @@ rebuild the same directory concurrently and break each other's build. For each s
 3. **Get detail.** For a crash, rerun with `--sanitize --build-dir
    build/<fighter>-NN/native-gate-sanitize`. A sanitized build must never share
    a directory with the optimized one. It gives a source-level stack. For a value
-   divergence, use `validate_case.py diagnose` (arguments in
-   `divergence-loop.md`) for a native window. Request a Dolphin diagnostic only
-   when native evidence cannot settle it. For a rounding difference that traces
-   back to the ECB or joints, the `skeleton` family (`dtm-diagnostics-v4`, held
-   for the user's approval) compares every joint and the ECB at each ECB load
-   (`references/hazards.md` §8). For an RNG divergence, `diagnose --families rng
-   --profile effects` records each draw's `caller_offset` (resolve it with `nm`
-   and `addr2line` on the executable); a Dolphin capture records `caller_address`
-   (resolve it against `config/GALE01/symbols.txt`). Matching the two draw lists
-   names the extra or missing draw. When the callers match but are arranged
-   differently, the effect lists are in a different order: the `generators`
-   family (`dtm-diagnostics-v5`, held for approval) snapshots the generator and
-   particle lists (`references/hazards.md` §8, effect list order). A shifted draw count can come from a gameplay
-   difference several calls earlier: Peach's extra particle draws came from a
+   divergence, the engine emits a native diagnostic window (callbacks,
+   collision, joints, RNG draws with their `caller_offset`, resolved with `nm` and
+   `addr2line`) through `stream_validation.run_stream`'s `diagnostic` argument
+   (`divergence-loop.md`). There is no Dolphin-side diagnostic runner on this
+   host; when native evidence cannot settle a divergence, add the observation to
+   a new `capture_gameplay.py` runner version (`references/hazards.md` §8 lists
+   what the ECB, joint and effect-list comparisons need). A shifted draw count
+   can come from a gameplay difference several calls earlier: Peach's extra particle draws came from a
    turnip the native destroyed instead of bouncing.
 4. **Find the root cause in the original's semantics,** not the symptom. A crash
    can start far from where it surfaces: Pikachu's read of a freed item came from
@@ -324,9 +307,7 @@ so a case can't be registered while it diverges. A terminal match on the
 optimized build can still hide an out-of-bounds read (the Ice Climbers' course
 read a second animation set past a one-entry table and matched), so run the
 case once with `--sanitize` before registering it. After each improvement, run the
-full gate (`gate.py --out-root build/<fighter>-NN --jobs 8`; when `local/` is on
-the WSL 9p mount, fewer concurrent reads avoid the ENOMEM in `references/hazards.md` §10)
-and `ratchet.py raise
+full gate (`gate.py --out-root build/<fighter>-NN`) and `ratchet.py raise
 --report <out-root>/native-gate-runs/<timestamp>/opt-fighter_structure.json`.
 
 ### 5. Close-out

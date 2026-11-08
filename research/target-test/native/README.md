@@ -60,22 +60,12 @@ rebuild without deleting evidence. Entries are never pruned automatically.
 
 ### Checkout filesystem
 
-Keep the checkout, its `.venv` and `build/` on a native Linux filesystem. On a
-WSL host, a checkout under `/mnt/c` is served by 9p, where each file open or stat
-costs milliseconds; hashing 2,300 sources takes 29 s there and 0.13 s on ext4.
-The caches above remove most repeated hashing, but every per-file stat, header
-read and object write still pays the mount's latency. `research/target-test/local`
-may be a plain directory or a symlink elsewhere (on the WSL host it points into
-the Windows checkout, where Dolphin writes), since artifact paths are
-canonicalized (`dtm_intake.canonical`). Host setup is in [devbox.md](../devbox.md).
-
-Reads through that symlink can fail with `OSError: [Errno 12] Cannot allocate
-memory` while gigabytes are free. Each 9p read request (`msize=65536`) needs a
-contiguous 64 KiB kernel buffer, and once a build has filled the page cache,
-memory can be too fragmented to supply one (`dmesg`: `page allocation failure:
-order:4` under `p9_client_read`). Fewer concurrent readers make this rarer, so
-run the full gate with `--jobs 8`. A gate failure whose traceback ends in a file
-read is this, not a regression: rerun the same builds with `--skip-build`.
+Keep the checkout, its `.venv` and `build/` on a native Linux filesystem. A
+network or 9p mount (a WSL `/mnt/c` checkout) makes each file open or stat cost
+milliseconds; hashing 2,300 sources takes 29 s there and 0.13 s on ext4.
+`research/target-test/local` may be a plain directory or a symlink elsewhere, since
+artifact paths are canonicalized (`dtm_intake.canonical`). Host setup is in
+[devbox.md](../devbox.md).
 
 The gate covers:
 
@@ -1076,18 +1066,19 @@ records for the whole route.
   the report lists them all, and the result is a prediction until captured.
 - **[`route_capture.py`](route_capture.py)** validates a route against Dolphin
   without a human step. `submit` predicts the route natively, writes its movie,
-  stores and prepares it (a completion requests its time, a failure the failure
-  outcome, a live route a bounded interval) and queues the capture; `finish` waits,
-  imports the case and compares the native run. `calibrate` makes a mismatch
-  pairing's first capture ([mismatch pairings](dtm-validation.md#mismatch-pairings)),
-  whose case becomes the pairing's origin. Records land in `local/routes/<name>/`.
+  prepares its request (a completion requests its time, a failure the failure
+  outcome, a live route a bounded interval) and captures it on the host's
+  runtime; `finish` imports the case and compares the native run. `calibrate`
+  makes a pairing's first capture
+  ([calibrations](dtm-validation.md#calibrations-and-mismatch-pairings)), whose
+  case becomes the pairing's origin. Records land in `local/routes/<name>/`.
 
 ```sh
 E=build/<iteration>/native-gate
-C=research/target-test/local/phase5/fox11-18-v5-case/case.json
+C=research/target-test/local/phase5/fox-search-01-case/case.json
 .venv/bin/python -B research/target-test/native/route.py extract --case $C --output build/scratch/fox.json
 .venv/bin/python -B research/target-test/native/route.py run --case $C --route build/scratch/fox.json --build-dir $E
-.venv/bin/python -B research/target-test/native/route_capture.py submit --case $C --route build/scratch/fox.json --name fox-route-01 --build-dir $E --requester <agent>
+.venv/bin/python -B research/target-test/native/route_capture.py submit --case $C --route build/scratch/fox.json --name fox-route-01 --build-dir $E
 .venv/bin/python -B research/target-test/native/route_capture.py finish --name fox-route-01 --build-dir $E
 ```
 
@@ -1122,7 +1113,7 @@ extrapolated; a wrong one rejects at import as an input-alignment mismatch.
 | Build | `build_skeleton.py`, `whole_units.py`, `build_setup.py`, `build_commands.py`, `build_*.py` closures, `build_identity.py`, `iteration_cache.py` |
 | Numerics | `math_runtime.py`, `msl_math.h`, `numeric_math.py`, `sdk_math.py`, `fma_contraction.py`, `fma_sites.py`, `numeric_audit.py`, `platform_numeric.py` |
 | Assets | `prepare_*.py`, `attribute_layout.py`, `definitions.py`, `runtime_backend.py`, `virtual_stage.py`, `fobj.py` |
-| DTM validation | `validate_case.py`, `dtm_intake.py`, `dtm_reference.py`, `dtm_native.py`, `stream_validation.py`, `divergence_diagnostics.py`, `capture_identity.py`, `check_raw_controller.py`, `validation_contracts.py`, `validation_compare.py` |
+| DTM validation | `validate_case.py`, `dtm_intake.py`, `dtm_reference.py`, `dtm_native.py`, `stream_validation.py`, `capture_identity.py`, `check_raw_controller.py`, `validation_contracts.py`, `validation_compare.py` |
 | Worklists and ratchet | `ratchet.py`, `frontier.py`, `fighter_inventory.py`, `coverage/` |
 | Routes and search | `route.py`, `route_server.c`, `quiet_output.c`, `route_capture.py`, `bench_route.py`, `search.py`, `mined.py`, `virtual_dataset.py`, `trim.py`, `shortcuts.py`, `techniques.py`, `geometry.py`, `portfolio.py`, `puzzles.py`, `heatmap.py`, `stage_view.py`; retained: `course_replay.py`, `course_search.py`, `course_fixtures.py`, `replay.py`, `target_search.py` |
 | Retained calibrated cases | `retained_*.py` (fixture loading and comparisons), `test_*.py` |

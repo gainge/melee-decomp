@@ -11,8 +11,10 @@ import argparse
 import json
 from pathlib import Path
 
-# Fields a newer runner version adds to each row's gameplay record.
-ADDED = {'dtm-gameplay-v5': {'state'}}
+from dtm_intake import read_json
+
+# Fields a newer runner version adds to each row's gameplay record, by version.
+ADDED = {}
 # Run- or runner-specific top-level fields that legitimately differ.
 RUN_FIELDS = {'trial', 'started_utc', 'finished_utc', 'runner_version', 'script_sha256',
               'capture_request_sha256', 'movie_observer_address', 'listener_before_connect',
@@ -21,7 +23,7 @@ RUN_FIELDS = {'trial', 'started_utc', 'finished_utc', 'runner_version', 'script_
 
 
 def load(path):
-    return json.loads(Path(path).read_text(encoding='utf-8-sig'))
+    return read_json(path)
 
 
 def strip(value, added):

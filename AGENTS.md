@@ -26,8 +26,8 @@ For `research/target-test`, follow the current
 [bounded native plan](research/target-test/native-plan.md). Native implementation
 is the primary work; Dolphin supplies targeted regression evidence. Historical
 reference-campaign gates (see [archive.md](research/target-test/archive.md)) do not block
-starting the port. Preserve prior evidence and registered/executed runners; do not
-resume the broad legacy capture campaign by default.
+starting the port. Preserve prior evidence and the runner sources each capture
+executed; do not resume the broad legacy capture campaign by default.
 
 The MVP is unpaused human fighter gameplay and game physics: input, action and
 animation timing, movement, collision, targets, counts, completion/failure and
@@ -72,8 +72,8 @@ flippers admitted on 2026-10-10; Peach's article lifecycle and pulled items admi
 
 Validation is as-needed. Every registered fighter matches its recording through
 completion; further evidence comes from routes the harness produces. Agents may run
-the full loop unattended: generate a DTM from a native route, capture it through the
-queue, import it, fix the divergences it surfaces, register the case and raise its
+the full loop unattended: generate a DTM from a native route, capture it on the
+host's Dolphin, import it, fix the divergences it surfaces, register the case and raise its
 floor. A native route is a prediction until its capture matches. Comprehensive
 moveset recording does not block runner or search work.
 
@@ -90,34 +90,15 @@ Requested by the user on 2026-10-12.
 
 ## Dolphin capture execution
 
-For future authorized Dolphin captures, use the stable launcher described in
-[research/target-test/dolphin-launcher.md](research/target-test/dolphin-launcher.md).
-Invoke its exact documented PowerShell `-File` prefix with varying parameters so
-the saved launcher approval can apply. Use `-Plan` before a new invocation.
-Finalize and register new runner versions with `register_probe.py`; preserve
-registered/executed versions. Let existing captures finish before switching;
-do not launch concurrently with legacy runners or stop another Dolphin session.
-The launcher changes execution tooling, not the task's acceptance criteria.
+Captures run on the host's own headless Dolphin
+([capture runtime](research/target-test/devbox.md#capture-runtime)): agents run them
+directly through `route_capture.py` (`submit`, `calibrate`, `finish`) or
+`scripts/capture_gameplay.py`, with no launcher, queue or approval step. Each capture
+records the runner sources it executed; a runner change is a new runner version. The
+old `local/` corpus is not copied to a new host; captures from its runtime form the
+canonical set. The host compiler is the toolchain, with no containers. New hosts are
+set up and checked with that document.
 
-Requested by the user in a side conversation on 2026-09-13.
-
-Agents outside the Windows checkout (the ext4 clone and its worktrees) request
-captures through the [capture queue](research/target-test/dolphin-launcher.md#capture-queue)
-instead of invoking the launcher themselves: submit a job with a fresh trial and a
-`--requester` naming the agent, `wait` for it, then import its result yourself.
-Unattended runs are limited to the probes in `dolphin-queue-policy.json`; other
-probes wait for the user's interactive approval. Do not approve jobs, edit the
-policy, run a second watcher or remove `watcher.lock`.
-
-Requested by the user on 2026-10-07.
-
-On a Linux host (such as the devbox), captures run on the host's own headless
-Dolphin ([Linux host setup](research/target-test/devbox.md#capture-runtime)), and the
-Windows launcher, capture queue and approval rules above do not apply: agents run
-captures directly, with no approval or queueing step. Until the Linux capture runner
-is in place, stop at the capture request and report it, and treat native routes as
-predictions. The old `local/` corpus is not copied to a Linux host; captures from its
-runtime form a new canonical set. The host compiler is the toolchain, with no
-containers. New hosts are set up and checked with that document.
-
-Recorded on 2026-11-07 for the move to a Linux devbox.
+Recorded on 2026-11-07 for the move to a Linux devbox; the Windows capture tooling
+(PowerShell launcher, capture queue and registered runners) was retired on 2026-11-07
+at the user's request.

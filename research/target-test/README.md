@@ -27,9 +27,8 @@ state and roadmap. Current per-recording parity is in
 | [Search evidence log](experiments/navigation-history.md) | Dated experiments, settings, seeds and run locations behind the verdicts |
 | [Fighter porting playbook](native/fighter-extension.md) | Onboarding and eagerly porting a fighter |
 | [Divergence loop](native/divergence-loop.md) | Validate, choose the next slice, diagnose, fix and ratchet |
-| [Recordings and capture](native/dtm-validation.md) | Record a DTM, capture its Dolphin reference, import a case |
+| [Captures](native/dtm-validation.md) | Capture a DTM's Dolphin reference, import a case |
 | [Validation contracts](native/validation.md) | Versioned origin/input/case/trace/result schemas and retained calibrated cases |
-| [Dolphin launcher](dolphin-launcher.md) | Running registered capture runners on the pinned Dolphin |
 | [Frame contract](frame-contract.md) | Scene tick order, callbacks, input layers, completion timing and measured facts |
 | [Fighters](fighters.md) | Cast-wide mechanisms, Target Test specifics, RNG hazards and the per-fighter recording checklist |
 | [Courses](courses.md) | The 25 normal courses, their archives and stage dynamics |

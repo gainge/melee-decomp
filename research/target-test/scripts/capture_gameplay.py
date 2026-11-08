@@ -1,10 +1,11 @@
 #!/usr/bin/env python3
 """Capture a per-tick gameplay reference on the Linux runtime (dtm-gameplay-linux-v1).
 
-The Linux port of the dtm-gameplay-v6 runner: the same breakpoints, instruction
-checks and per-tick observations, written in the same result.json row schema,
-for a btt.capture-request.v4 (a generated boot movie plus gecko codes). It stops
-at the first original outcome or at the request's tick budget.
+Breakpoints at the scene tick, controller production and consumption, each
+checked against its expected instruction, record the per-tick observations a
+case is built from (dtm_reference.py), for a btt.capture-request.v4 (a
+generated boot movie plus gecko codes). It stops at the first original outcome
+or at the request's tick budget.
 
   capture_gameplay.py --request local/phase3/<name>/capture-request.json --trial <name>-reference-01
 

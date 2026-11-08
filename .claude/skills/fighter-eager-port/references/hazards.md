@@ -595,10 +595,10 @@ a joint, so `HSD_MtxSRTQuat` reached `PSMTXQuat`. Its C stand-in divides where t
 original uses the Gekko `fres` estimate and one Newton step. The joint matrix
 differed by ulps, the ECB built from joint world positions followed, and the first
 compared field to differ was a wall-push position 375 ticks in. When a rounding
-difference sits downstream of joints, run the skeleton diagnostic family
-(`validate_case.py diagnose --families skeleton`, probe `dtm-diagnostics-v4`). It
-records every joint and the ECB at each joint-sourced ECB load, and the first
-joint whose local transform matches but whose matrix differs names the routine.
+difference sits downstream of joints, compare every joint and the ECB at each
+joint-sourced ECB load (the native diagnostic window's skeleton family, against
+the same observation added to a capture runner version): the first joint whose
+local transform matches but whose matrix differs names the routine.
 Then emulate the routine lane by lane, using Dolphin's semantics (the reference is
 Dolphin), and keep the captured values as a bit oracle beside the emulation's test.
 
@@ -645,10 +645,10 @@ TexEdge), relinking `hsd_804D0908`. The native runs that sort after each
 frame's procs (`native_particle_display_order`). Samus's recording diverged
 at tick 396 without it: a Super Missile's explosion, a target's break and her
 own jump effects first shared a list then. When an effects-profile RNG
-diagnostic shows the same callers in a different arrangement, capture the
-`generators` family (`dtm-diagnostics-v5`): it snapshots the generator list,
-its cursor and every particle list at entry to each effect pass, with
-pointers as list indices, and names the first pass whose lists differ. Its
+diagnostic shows the same callers in a different arrangement, compare the
+`generators` family: a snapshot of the generator list, its cursor and every
+particle list at entry to each effect pass, with pointers as list indices,
+names the first pass whose lists differ. Its
 particle kinds differ in `DispTexture` (0x400), which the native texture stub
 never sets and only drawing reads; compare the other fields.
 
@@ -722,17 +722,13 @@ recording:
 - **Completion time.** The result screen shows `(u8)(99.0f * subframes / 59.0f)`
   centiseconds (`gm_1601.c`), not `subframes * 100 / 60`. `dtm_reference.py`
   uses the original formula.
-- **Request location.** The capture runners read the request from
-  `local/phase3/<CaseName>/capture-request.json`. Prepare requests there, even
-  when the qualified case goes to `local/phase5/`.
-- **Wrong character in capture.** The random pick depends on the boot seed,
-  which shifts with the Dolphin environment: each extra Gecko code delays it.
-  Recordings must be made with only the runner's "Boot to Break the Targets"
-  code, and `inject_clock.py` writes a clock that selects one character for
-  every startup offset from 0 to 261. A recording made otherwise can select
-  another character (dr-mario20_20 replayed as Roy) or diverge wherever
-  gameplay depends on RNG outcomes. `recording.py` rejects offset-sensitive
-  clocks.
+- **Request location.** `route_capture.py` prepares each request in
+  `local/phase3/<name>/capture-request.json`; the qualified case goes to
+  `local/phase5/<name>-case/`.
+- **Wrong character in capture.** The generated boot selects the character with
+  the Force Character gecko code (`devbox.md#boot-path`); the capture checks the
+  observed selection, fighter kind and stage against the request's setup and
+  rejects a mismatch.
 - **Stale objects.** The native object cache records each object's included
   headers. A host header override added after an object was cached shadows the
   original header that object recorded, so the recorded inputs alone still
@@ -740,16 +736,6 @@ recording:
   (`iteration_cache.compiler_cache`). A crash that comes and goes between cold
   starts (ASLR changes a misread pointer's low bits) is a sign of a misread
   layout.
-- **ENOMEM reading `local/` (WSL host only).** There `local/` is the Windows
-  checkout, which WSL mounts over 9p (`/mnt/c`, `msize=65536`). Each 9p read
-  takes a contiguous 64 KiB kernel buffer (an order-4 `GFP_NOFS` allocation).
-  After a build has filled the page cache, that allocation can fail with
-  gigabytes free, and the read returns `OSError: [Errno 12] Cannot allocate
-  memory`; `dmesg` shows `page allocation failure: order:4` under
-  `p9_client_read`. The test that read a reference fails, not the native code.
-  Run the gate with `--jobs 8`, and on an ENOMEM traceback in a file read
-  rerun the same build with `--skip-build` rather than treating it as a
-  regression.
 - **Rejected imports.** A rejected import leaves an output directory holding only
   `rejection.json`. Import into a fresh directory, and never delete under
   `local/` without asking the user (renaming your own fresh output is fine).
@@ -762,10 +748,9 @@ recording:
   struck (`course_target.inc` `bind_victim`) and names victims by that binding;
   it still stops on an active entry no observed hit bound.
 - **Forms selected by a held button.** Sheik is Zelda's selection with A held
-  through stage load (`fn_8016D8AC`). Her recordings extend `sheik_boot.dtm`
-  (`marth_boot.dtm` with the selection A held), whose prefix runs through the A
-  release, and storage maps the Zelda clock to her (`recording.HELD_A_FORMS`).
-  The capture checks the swapped character kind (19) and her course (Zelda's).
+  through stage load (`fn_8016D8AC`). Her generated boot holds A from the
+  selection through stage load (`definitions.HELD_A_FORMS`), and the capture
+  checks the swapped character kind (19) and her course (Zelda's).
 
 ## 11. Archive records read raw through host structs
 

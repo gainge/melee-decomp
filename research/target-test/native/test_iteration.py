@@ -152,64 +152,6 @@ for tick in (1,2):
                 self.assertIn('interrupted',failure['detail'])
                 self.assertIn('synthetic observation overflow',self.stderr)
 
-    def test_dotnet_capture_timing(self):
-        from divergence_diagnostics import capture_elapsed
-        self.assertEqual(capture_elapsed(dict(started_utc='2026-10-03T15:05:10.5836357Z',
-                                             finished_utc='2026-10-03T15:07:10.5836357Z')),120)
-
-    def test_diagnostic_padding_and_incomplete_events(self):
-        from divergence_diagnostics import baseline_equal,validate_events
-        self.assertTrue(baseline_equal('raw','00'*48,('00'*11+'ff')*4))
-        self.assertFalse(baseline_equal('raw','00'*48,'01'+'00'*47))
-        request=dict(window=[1,1],families=['callbacks'],hooks=[dict(symbol='Fighter_procAnim')])
-        event=dict(diagnostic='btt.diagnostic-event.v1',tick=1,ordinal=1,family='callbacks',
-                   phase='entry',symbol='Fighter_procAnim',entity='fighter:0')
-        with self.assertRaisesRegex(ValueError,'incomplete'):
-            validate_events([event],request)
-        validate_events([event,dict(event,phase='exit',ordinal=2)],request)
-
-    def test_diagnostic_routes_follow_case_request(self):
-        import divergence_diagnostics as d
-        self.assertEqual(d.ROUTES['btt.capture-request.v1'],
-                         dict(fighter=('btt.diagnostic-request.v1','dtm-diagnostics-v1'),
-                              effects=('btt.diagnostic-request.v2','dtm-diagnostics-v2')))
-        self.assertEqual(d.request_profile(dict(schema='btt.diagnostic-request.v1')),('fighter','dtm-diagnostics-v1'))
-        self.assertEqual(d.request_profile(dict(schema='btt.diagnostic-request.v2')),('effects','dtm-diagnostics-v2'))
-        for profile in ('fighter','effects'):
-            self.assertEqual(d.ROUTES['btt.capture-request.v2'][profile],('btt.diagnostic-request.v3','dtm-diagnostics-v3'))
-            self.assertEqual(d.request_profile(dict(schema='btt.diagnostic-request.v3',profile=profile)),
-                             (profile,'dtm-diagnostics-v3'))
-        for request in (dict(schema='btt.diagnostic-request.v3'),dict(schema='btt.diagnostic-request.v3',profile='joints'),
-                        dict(schema='unknown')):
-            with self.subTest(request=request),self.assertRaisesRegex(ValueError,'unknown diagnostic request'):
-                d.request_profile(request)
-
-    def test_diagnostic_case_name_matches_request_identity(self):
-        import divergence_diagnostics as d
-        with tempfile.TemporaryDirectory() as tmp:
-            phase3=Path(tmp)/'research/target-test/local/phase3'
-            def write(name,text):
-                (phase3/name).mkdir(parents=True)
-                path=phase3/name/'capture-request.json';path.write_text(text)
-                return path
-            identity=dict(id='mario-mario12-50',character='mario')
-            original=write('mario12-50','original');rerecorded=write('mario12-50-v5','rerecorded')
-            orphan=Path(tmp)/'orphan.json';orphan.write_text('orphan')
-            with patch.object(d,'ROOT',Path(tmp)):
-                self.assertEqual(d.runner_case_name(original,identity),'mario12-50')
-                self.assertEqual(d.runner_case_name(rerecorded,identity),'mario12-50-v5')
-                write('mario12-50-copy','rerecorded')
-                for request in (rerecorded,orphan):
-                    with self.subTest(request=request.name),self.assertRaisesRegex(ValueError,'unique'):
-                        d.runner_case_name(request,identity)
-
-    def test_diagnostic_baseline_decides_compared_fields(self):
-        import divergence_diagnostics as d
-        with patch.object(d,'fields',dict):
-            self.assertTrue(d.baseline_fields_equal(dict(position=1,facing=2),dict(position=1)))
-            self.assertFalse(d.baseline_fields_equal(dict(position=1),dict(position=1,facing=2)))
-            self.assertFalse(d.baseline_fields_equal(dict(position=1,facing=3),dict(position=1,facing=2)))
-
     def test_incremental_compiler_invalidates_headers_and_flags(self):
         import shutil
         from build import run
@@ -264,9 +206,6 @@ for tick in (1,2):
         moved='/elsewhere/checkout/research/target-test/local/recordings/run/input.dtm'
         self.assertEqual(canonical(moved),'research/target-test/local/recordings/run/input.dtm')
         self.assertEqual(locate(moved),ROOT/'research/target-test/local/recordings/run/input.dtm')
-        self.assertEqual(canonical(r'C:\Users\x\melee-decomp\research\target-test\local\a.dtm'),
-                         'research/target-test/local/a.dtm')
-        self.assertEqual(canonical('C:/Users/x/game.iso'),'/mnt/c/Users/x/game.iso')
         self.assertEqual(canonical(str(inside)),portable(inside))
 
     def test_shared_object_store_reuses_objects_across_build_directories(self):

@@ -20,7 +20,7 @@ behavior.
 | Contract | Fields | Notes |
 |---|---|---|
 | `btt.origin.v1` | `id`, `kind`, `qualification`, `setup`, `initialization`, `boundary`, `artifacts`, `limits` | `setup` is selection, fighter, stage, costume, port. `initialization` names a seed and its phase (`before_scene_init`, `before_scene_tick`, `completed_scene_tick`) so a post-startup seed cannot pose as an initialization value. Kinds: `calibrated_fixture` (retained cases) and the historical `clock_savestate` |
-| `btt.origin.v2` | as v1 | `clock_cold_boot`: observed pre-initialization RNG and pinned runtime/setup artifacts |
+| `btt.origin.v2` | as v1 | `generated_cold_boot`: observed pre-initialization RNG and pinned runtime/setup artifacts |
 | `btt.input.v1` | `representation`, `coordinate`, `sampling`, `records`, `consumption` | `normalized_game_pad_f32` on scene ticks (retained cases, changes-only sampling); historical `raw_gc_pad` on movie polls |
 | `btt.input.v2` | | Selected SDK samples with production and movie provenance, plus startup controller history |
 | `btt.case.v1` / `v2` | `id`, `origin`, `input`, `artifacts`, `requirements`, `endpoint`, `limits` (v2 adds `expected_centiseconds`) | Each requirement has `field`, `type` and an explicit sorted `ticks` array; sparse coverage stays sparse. `endpoint` is `bounded` or `terminal` with tick and outcome; a terminal case must require its outcome |

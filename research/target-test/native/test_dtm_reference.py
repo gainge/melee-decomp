@@ -54,7 +54,7 @@ class MappingTests(unittest.TestCase):
     def test_v1_rejects_cold_boot_kind(self):
         # Version dispatch must never reinterpret the historical savestate schema.
         with self.assertRaises(ContractError):
-            validate({'schema':'btt.origin.v1','kind':'clock_cold_boot'})
+            validate({'schema':'btt.origin.v1','kind':'generated_cold_boot'})
 
     def test_v2_requires_complete_mapping(self):
         startup={'pad_lib':'00'*52,**{key:'00'*272 for key in ('master','copy','game')}}

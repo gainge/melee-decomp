@@ -37,19 +37,19 @@ class CheckLocalTests(unittest.TestCase):
         self.reference = self.local / 'captures/trial/result.json'
         self.reference.parent.mkdir(parents=True)
         self.reference.write_bytes(b'reference')
-        dolphin = self.local / 'dolphin-stable/Dolphin.exe'
-        dolphin.write_bytes(b'exe')
+        dolphin = self.local / 'dolphin/runtime.json'
+        dolphin.write_bytes(b'manifest')
         recipe = b'recipe'
         (self.local / 'qualified-recipes' / digest(recipe)).write_bytes(recipe)
         # Recorded by another checkout, as frozen cases are.
         case = {'artifacts': [
             {'role': 'boundary_observations', 'sha256': digest(b'reference'),
-             'path': '/mnt/c/elsewhere/research/target-test/local/captures/trial/result.json'},
+             'path': '/elsewhere/research/target-test/local/captures/trial/result.json'},
             {'role': 'definitions', 'sha256': digest(recipe),
              'path': '/old/research/target-test/native/definitions.py'},
-            {'role': 'dolphin', 'sha256': digest(b'exe'),
-             'path': 'C:\\old\\research\\target-test\\local\\dolphin-stable\\Dolphin.exe'},
-            {'role': 'game', 'sha256': '0' * 64, 'path': 'C:/ISOs/game.iso'}]}
+            {'role': 'dolphin', 'sha256': digest(b'manifest'),
+             'path': 'research/target-test/local/dolphin/runtime.json'},
+            {'role': 'game', 'sha256': '0' * 64, 'path': '/ISOs/game.iso'}]}
         self.case = self.local / 'phase5/case.json'
         self.case.write_text(json.dumps(case))
         (tt / 'native/coverage').mkdir(parents=True)
@@ -84,11 +84,9 @@ class CheckLocalTests(unittest.TestCase):
 
     def test_missing_entries_split_by_need(self):
         (self.local / 'search').rmdir()
-        (self.local / 'dolphin-stable/Dolphin.exe').unlink()
         report = check_local.check(self.root)
         self.assertEqual(report.errors, [])
         self.assertTrue(any('local/search' in w for w in report.warnings))
-        self.assertTrue(any('evidence-only artifact missing' in w for w in report.warnings))
         (self.local / 'phase3').rmdir()
         self.assertTrue(any('local/phase3' in e for e in check_local.check(self.root).errors))
 

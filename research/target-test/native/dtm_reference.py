@@ -1,6 +1,4 @@
 """Qualification of registered DTM captures and strict case export."""
-from definitions import setup_for
-import json
 from pathlib import Path
 import struct
 
@@ -10,7 +8,7 @@ from retained_cases import core_fields
 from retained_target import reference_core, native_core
 
 LINUX_RUNNER = 'dtm-gameplay-linux-v1'
-REFERENCE = 'reference-core.json.gz'   # a case's decoded reference trace (earlier cases: reference-core.json)
+REFERENCE = 'reference-core.json.gz'   # a case's decoded reference trace
 LINUX_SOURCES = ('capture_gameplay.py', 'dolphin_linux.py', 'boot_movie.py')
 GAME_SHA256 = '0de05981a34156b9cedcef73c73d4244ac05cf6149ab3c9cfed917698819e464'
 
@@ -55,7 +53,7 @@ def fields(row, native=False):
 
 
 def fighter_state(row, native=False):
-    """Per-tick fighter fields captured by dtm-gameplay-v5 (empty for older captures).
+    """Per-tick fighter fields the capture runner records.
 
     Facing, ground/air state, ground and animation speed, percent, hitlag, jump
     counts and the fp+221A hitlag/fast-fall bits locate a first divergence
@@ -73,9 +71,7 @@ def fighter_state(row, native=False):
                     jumps_used=motion['jumps_used'],
                     hitlag_fall_flags=motion['hitlag_fall_flags'])
     else:
-        state=row['gameplay'].get('state')
-        if state is None:
-            return {}
+        state=row['gameplay']['state']
         air=bytes.fromhex(state['air'])
         jumps=bytes.fromhex(state['jumps'])
         values=dict(facing=state['facing'],ground_or_air=int.from_bytes(air[0:4],'big'),
@@ -111,7 +107,7 @@ def sdk_sample(packed, origin):
 
 def input_mapping(capture, movie):
     require(capture['startup']['serial_mode_spec']=='0000030000000005', 'unsupported SI mode/spec')
-    require(capture.get('raw_productions'), 'capture lacks raw production observations; use gameplay runner v2')
+    require(capture.get('raw_productions'), 'capture lacks raw production observations')
     events=[(p['sequence'],'produce',p) for p in capture['raw_productions']]
     events += [(r['consumption_sequence'],'consume',r) for r in capture['samples']]
     require(len({e[0] for e in events})==len(events), 'duplicate input event sequence')
@@ -203,12 +199,6 @@ def qualified_rows(capture, endpoint):
     return rows,core
 
 
-def expected_setup(request):
-    """The pairing a request asks for: its own course, or a forced one (v3, v4)."""
-    return (request['expected_setup'] if request['schema'] in ('btt.capture-request.v3','btt.capture-request.v4')
-            else setup_for(request['character']))
-
-
 def inspect_capture(request_path, capture_path):
     request=load_request(request_path)
     capture_path=Path(capture_path).resolve();folder=capture_path.parent
@@ -217,36 +207,24 @@ def inspect_capture(request_path, capture_path):
         raise IncompleteReference('capture did not finish cleanly')
     require(capture['stable_installation_unchanged'], 'changed runtime installation')
     require(capture['capture_request_sha256']==sha(Path(request_path).read_bytes()), 'capture request mismatch')
-    if request['schema']=='btt.capture-request.v4':
-        # Linux runtime: the result names its executed sources and the
-        # runtime manifest; there is no save and no runner registry.
-        require(capture.get('platform')=='linux' and capture['runner_version']==LINUX_RUNNER, 'unknown Linux runner')
-        require((capture['runtime'],capture['runtime_manifest_sha256'])==
-                (request['runtime']['identity'],request['runtime']['manifest_sha256']), 'Dolphin runtime mismatch')
-        require(set(capture['executed'])=={'executed-'+n for n in LINUX_SOURCES}, 'incomplete executed sources')
-        for filename,digest in capture['executed'].items():
-            require(sha((folder/filename).read_bytes())==digest, f'capture artifact mismatch: {filename}')
-        require(sha((folder/'input.dtm').read_bytes())==capture['movie_sha256'], 'capture artifact mismatch: input.dtm')
-        require(capture['gecko']==request['gecko'], 'capture ran other gecko codes than requested')
-        require(capture['iso_sha256']==GAME_SHA256, 'game image identity unverified')
-    else:
-        require(capture['dolphin_sha256']==request['runtime_sha256'], 'Dolphin identity mismatch')
-        for filename,key in [('input.dtm','movie_sha256'),('executed-runner.ps1','script_sha256'),
-                             ('executed-support.ps1','support_sha256'),('executed-observer.cs','observer_sha256')]:
-            require(sha((folder/filename).read_bytes())==capture[key],f'capture artifact mismatch: {filename}')
-        registry=json.loads((ROOT/'research/target-test/scripts/launch-probes.json').read_text())
-        registered=registry['probes'].get(capture['runner_version'])
-        require(registered is not None and registered['sha256']==capture['script_sha256'],
-                'capture runner is not a registered immutable version')
-        require(capture['initial_save_sha256']==capture['original_save_sha256_after'], 'initial save changed')
+    # The result names its executed sources and the runtime manifest; the
+    # generated boot runs without a memory card.
+    require(capture.get('platform')=='linux' and capture['runner_version']==LINUX_RUNNER, 'unknown capture runner')
+    require((capture['runtime'],capture['runtime_manifest_sha256'])==
+            (request['runtime']['identity'],request['runtime']['manifest_sha256']), 'Dolphin runtime mismatch')
+    require(set(capture['executed'])=={'executed-'+n for n in LINUX_SOURCES}, 'incomplete executed sources')
+    for filename,digest in capture['executed'].items():
+        require(sha((folder/filename).read_bytes())==digest, f'capture artifact mismatch: {filename}')
+    require(sha((folder/'input.dtm').read_bytes())==capture['movie_sha256'], 'capture artifact mismatch: input.dtm')
+    require(capture['gecko']==request['gecko'], 'capture ran other gecko codes than requested')
+    require(capture['iso_sha256']==GAME_SHA256, 'game image identity unverified')
     movie=(folder/'input.dtm').read_bytes()
     require(sha(movie)==next(a['sha256'] for a in request['artifacts'] if a['role']=='movie'),'wrong replay movie')
     require(capture.get('game_md5')==request['movie']['game_md5'], 'game image identity unverified')
     require(capture['embedded_configuration']==request['movie']['configuration_hex'], 'movie configuration mismatch')
     setup=capture['gameplay']
-    if request['schema'] in ('btt.capture-request.v3','btt.capture-request.v4'):
-        require(capture.get('force_stage')==request.get('force_stage'), 'capture did not force the requested stage')
-    expected=expected_setup(request)
+    require(capture.get('force_stage')==request.get('force_stage'), 'capture did not force the requested stage')
+    expected=request['expected_setup']
     require((setup['ckind'],setup['ftkind'],setup['stage'],setup['controller'],setup.get('costume'))==tuple(expected[k] for k in ('selection','fighter','stage'))+('00',0),
             'incompatible observed fighter/course/controller')
     rows,core=qualified_rows(capture,request['endpoint'])
@@ -262,23 +240,15 @@ def build_case(request_path,capture_path,bounded_ticks=None):
         request=dict(request,endpoint={'kind':'bounded','tick':bounded_ticks,'outcome':None,'expected_centiseconds':None})
     capture_path=Path(capture_path).resolve();folder=capture_path.parent
     origin_id=request['id']+'-cold-origin-v2'
-    if request['schema']=='btt.capture-request.v4':
-        runtime=ROOT/'research/target-test/local/dolphin'/(capture['runtime']+'.json')
-        artifacts=request['artifacts']+[artifact('boundary_observations',capture_path),
-            {'role':'game','path':canonical(next((ROOT/'research/target-test/resources').glob('*.iso'))),'sha256':GAME_SHA256},
-            {'role':'dolphin','path':canonical(runtime),'sha256':capture['runtime_manifest_sha256']},
-            artifact('configuration',folder/'initial-config/Dolphin.ini')]
-    else:
-        artifacts=request['artifacts']+[artifact('boundary_observations',capture_path),
-            {'role':'game','path':str(Path('C:/Users/gaing/Desktop/Gaming/ISOs/Super Smash Bros. Melee (USA) (v1.02).iso')),'sha256':capture['game_sha256']},
-            {'role':'dolphin','path':capture['stable_executable'],'sha256':capture['dolphin_sha256']},
-            {'role':'save','path':canonical(ROOT/'research/target-test/local/captures/route-aligned-02/User/GC/MemoryCardA.USA.raw'),'sha256':capture['initial_save_sha256']},
-            artifact('configuration',folder/'initial-config/Dolphin.ini')]
+    runtime=ROOT/'research/target-test/local/dolphin'/(capture['runtime']+'.json')
+    artifacts=request['artifacts']+[artifact('boundary_observations',capture_path),
+        {'role':'game','path':canonical(next((ROOT/'research/target-test/resources').glob('*.iso'))),'sha256':GAME_SHA256},
+        {'role':'dolphin','path':canonical(runtime),'sha256':capture['runtime_manifest_sha256']},
+        artifact('configuration',folder/'initial-config/Dolphin.ini')]
     limits=['Native gameplay support is independent of reference qualification.',
             'Core, floor summaries and entity inventory/state observed per tick; detailed contacts/joints remain unqualified.']
-    kind='generated_cold_boot' if request['schema']=='btt.capture-request.v4' else 'clock_cold_boot'
-    origin={'schema':'btt.origin.v2','id':origin_id,'kind':kind,'qualification':'qualified',
-            'setup':expected_setup(request),
+    origin={'schema':'btt.origin.v2','id':origin_id,'kind':'generated_cold_boot','qualification':'qualified',
+            'setup':request['expected_setup'],
             'initialization':{'seed':int(capture['before_course_setup']['rng'],16),
                               'seed_phase':'before_scene_init','recipe':request['id'],'clock':request['movie']['clock']},
             'boundary':{'coordinate':'scene_tick','tick':0,'phase':'before_scene_init'},

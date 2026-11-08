@@ -18,12 +18,13 @@ to new recordings for a registered fighter as much as to a new one.
 
 ## 1. Get recordings
 
-A fighter's evidence is its DTM recordings. Collect one full course clear plus
-recordings that deliberately use each move family (ground attacks, smash attacks,
-aerials, every special in both air states, landing and wall/ledge cases), so the
-frontier has the whole moveset to drive. Record, capture and import each one as
-described in [recordings and capture](dtm-validation.md); each import yields a
-qualified case.
+A fighter's evidence is its captured DTMs, each starting from the generated
+force-character boot. A calibration fixes the pairing's start; a moveset tour
+(`tour.py`) uses each move family the smoke branches cover (ground attacks, smash
+attacks, aerials, specials in both air states, landing and wall/ledge cases), and a
+search can supply a full course clear, so the frontier has the whole moveset to
+drive. Capture and import each one as described in
+[captures](dtm-validation.md); each import yields a qualified case.
 
 ## 2. Register the fighter
 
@@ -67,9 +68,9 @@ asset or setup rejection, and record its floor.
    over extracting functions.
 2. Run the gate. Each case stops at its first divergence or unsupported path.
 3. For an unsupported path, port the source behind it. For a divergence, inspect
-   the original source at the failing field and phase; use `validate_case.py
-   diagnose` for a native window, and request a Dolphin diagnostic capture only when
-   native evidence cannot settle it.
+   the original source at the failing field and phase; use a native diagnostic
+   window ([divergence loop](divergence-loop.md#investigate-a-window)), and add an
+   observation to the capture runner only when native evidence cannot settle it.
 4. Fix at the source, rebuild, rerun the gate and `ratchet.py raise`.
 
 ```sh
@@ -134,10 +135,9 @@ fix for each.
   add and remove collision joints at run time, and index damaging-surface records
   by collision joint as well as line kind. Course bounds come from the registered
   data.
-- **Recording environment:** a capture that selects the wrong character, or rejects
-  on completion time, can come from the recording rather than the native: record with
-  only the runner's Gecko code ([recordings](dtm-validation.md#1-record)), and the
-  result screen shows `99 * subframes / 59` centiseconds.
+- **Completion time:** a capture that rejects on completion time can come from the
+  expectation rather than the native: the result screen shows `99 * subframes / 59`
+  centiseconds.
 
 Scope boundaries apply throughout: taunts are excluded wholesale (only their input
 checks are original and their entries trap), recordings never press the d-pad, and
@@ -169,6 +169,6 @@ prove every trajectory.
   package because retained Pichu tests pin its bytes.
 - **Forms and partners:** Zelda/Sheik transformation is excluded (a run keeps one
   fighter); the other form is a sleeping sub-fighter ([fighters](../fighters.md)).
-  Sheik is selected with A held through stage load (`recording.HELD_A_FORMS`).
+  Sheik is selected with A held through stage load (`definitions.HELD_A_FORMS`).
   Popo runs alone; his partner states are excluded by the solo scope, and his
   code's partner checks run as original code with no Nana.

@@ -483,8 +483,8 @@ refined against the 7.3 s human route; discovery routes 22-47 s).
    hub past about 13,000 decisions/s, separate discovery and refinement
    budgets with incremental trimming and splice-back.
 8. **Evidence and the native-bug fuzzer.** Sample routes from every new
-   pairing run through the capture queue within `dolphin-queue-policy.json`,
-   import, fix and raise floors. A faster route is a prediction until its
+   pairing captured on the host (`route_capture.py`), import, fix and raise
+   floors. A faster route is a prediction until its
    capture matches.
 9. **Virtual-stage completeness.** Rotating and scaling platforms, spline
    tracks, and a human-possible filter so an unsolved stage is a meaningful
@@ -499,6 +499,6 @@ the realistic medium-term target; closing on tool-assisted times is judged per
 course by the ratio of step 1.
 
 Cold-replay successful witnesses across optimized and sanitized builds. Submit
-representative breakthroughs and suspected deviations to the capture queue, import
-results, fix mismatches and register matching cases and floors. Learning is not a
+representative breakthroughs and suspected deviations for capture
+(`route_capture.py submit`), import results, fix mismatches and register matching cases and floors. Learning is not a
 prerequisite or a validation gate; snapshot search and exact simulation stay the core.

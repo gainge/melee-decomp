@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Prepare cold-boot recordings, or export/execute retained validation cases."""
+"""Import a capture as a case, or execute a case (imported or retained) natively."""
 import argparse
 import hashlib
 import json
@@ -52,15 +52,8 @@ def execute(case, executable, asset_root, requested_horizon=None):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('command', choices=('prepare', 'import-reference', 'export', 'run', 'inspect', 'diagnose', 'import-diagnostics'))
+    parser.add_argument('command', choices=('import-reference', 'export', 'run', 'inspect'))
     parser.add_argument('--report', type=Path)
-    parser.add_argument('--window')
-    parser.add_argument('--families', default='callbacks,collision,joints,rng')
-    parser.add_argument('--profile', choices=('fighter', 'effects'), default='fighter',
-                        help='fighter: scheduler/collision/RNG hooks; effects adds effect-pass context and RNG callers. '
-                             'Probe follows the case request: v1 -> dtm-diagnostics-v1/v2, v2 -> dtm-diagnostics-v3; '
-                             'the skeleton family (v2 cases) -> dtm-diagnostics-v4; the generators family '
-                             '(v2 cases, effects profile) -> dtm-diagnostics-v5')
     parser.add_argument('--build-dir', type=Path)
     parser.add_argument('--sanitize', action='store_true')
     parser.add_argument('--cache-root', type=Path)
@@ -68,14 +61,7 @@ def main():
     parser.add_argument('--case-file', type=Path)
     parser.add_argument('--request', type=Path)
     parser.add_argument('--capture', type=Path)
-    parser.add_argument('--provenance', type=Path)
-    endpoint = parser.add_mutually_exclusive_group()
-    endpoint.add_argument('--expected-time')
-    endpoint.add_argument('--bounded-ticks', type=int)
-    endpoint.add_argument('--expect-failure', action='store_true',
-                          help='terminal reference ending in the failure outcome (the stock lost)')
-    parser.add_argument('--max-records', type=int, default=100000)
-    parser.add_argument('--max-ticks', type=int, default=10000)
+    parser.add_argument('--bounded-ticks', type=int, help='import only the first ticks of the capture')
     parser.add_argument('--output', type=Path, help='fresh output directory')
     parser.add_argument('--executable', type=Path)
     parser.add_argument('--asset-root', type=Path)
@@ -91,9 +77,6 @@ def main():
     if args.output is None: parser.error('--output is required')
     if args.output.exists():
         parser.error('preserve existing output; choose a fresh directory')
-    if args.command in ('diagnose','import-diagnostics'):
-        from divergence_diagnostics import cli
-        return cli(args)
     if args.command == 'import-reference':
         if args.request is None or args.capture is None:
             parser.error('import-reference requires --request and --capture')
@@ -109,18 +92,6 @@ def main():
             print(json.dumps(report))
             return 1
         print(json.dumps({'id': doc['id'], 'endpoint': doc['endpoint'], 'status': 'reference_qualified'}))
-        return 0
-    if args.command == 'prepare':
-        if args.provenance is None or args.case is not None:
-            parser.error('prepare requires --provenance and does not accept --case')
-        from dtm_intake import prepare
-        try:
-            request = prepare(args.provenance, args.output, args.expected_time,
-                              args.bounded_ticks, args.max_records, args.max_ticks, args.expect_failure)
-        except (ValueError, OSError, KeyError) as error:
-            parser.error(str(error))
-        print(json.dumps({'id': request['id'], 'status': request['status'],
-                          'request': str(args.output / 'capture-request.json')}))
         return 0
     if args.case_file is not None:
         if args.command != 'run' or args.case is not None or (args.executable is None and args.build_dir is None) or args.asset_root is None:

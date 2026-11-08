@@ -46,39 +46,31 @@ BUTTONS = {'A': 0x2, 'B': 0x4, 'X': 0x8, 'Y': 0x10, 'Z': 0x20, 'L': 0x400, 'R': 
 ALLOWED = CONNECTED | sum(BUTTONS.values())
 
 
-def recorded_gain(k):
-    """The k-th poll-clock gain on the hand-recorded boot (Windows runtime)."""
-    return 7780 + 4000 * k - 4 * (k & 1)
-
-
-def generated_gain(k):
-    """The k-th poll-clock gain on the generated boot (Linux runtime), measured
+def poll_gain(k):
+    """The k-th poll-clock gain on the generated boot, measured
     in all 26 fighters' tours: gains 0-13 sit at 7772 + 4000k, plus 12 for odd k
     and 20 for k = 1, about every 500.5 VI frames."""
     return 7772 + 4000 * k + (20 if k == 1 else 12 if k & 1 else 0)
 
 
-GAINS = {'clock_cold_boot': recorded_gain, 'generated_cold_boot': generated_gain}
-
-
-def consumed_offsets(first, ticks, gain_at=recorded_gain):
+def consumed_offsets(first, ticks):
     """Movie record index of the poll group each scene tick consumes.
 
     Ticks consume every second poll group, except that the emulated poll clock
     gains a group about every 500 ticks, and that tick consumes the very next
     group. The gains sit at the same absolute records for every course and load
-    length of a boot path (`gain_at`). Shortly after a gain the consumed group
+    length (`poll_gain`). Shortly after a gain the consumed group
     can also jitter by one (strides 4 and 12 instead of 8 and 8), depending on
     the frame's work, so a capture's observed consumption, not this schedule,
     is what a case replays.
     """
     require(first % GROUP == 0, 'first gameplay record must start a poll group')
     offsets, current, k = [], first, 0
-    while gain_at(k) <= first:
+    while poll_gain(k) <= first:
         k += 1
     for _ in range(ticks):
         offsets.append(current)
-        gain = gain_at(k)
+        gain = poll_gain(k)
         if current + GROUP == gain:
             current, k = gain, k + 1
         else:
@@ -162,10 +154,9 @@ class Origin:
         require(all(len(s) == 1 for s in sources), 'origin case merged controller productions')
         indices = [s[0]['movie_indices'] for s in sources]
         self.first = indices[0][0]
-        self.kind = case['origin']['kind']
-        self.gain_at = GAINS[self.kind]
+        require(case['origin']['kind'] == 'generated_cold_boot', 'origin is not a generated-boot capture')
         require(all(ix == list(range(ix[0], ix[0] + PORTS)) for ix in indices), 'unexpected poll layout')
-        observed, scheduled = [ix[0] for ix in indices], consumed_offsets(self.first, len(indices), self.gain_at)
+        observed, scheduled = [ix[0] for ix in indices], consumed_offsets(self.first, len(indices))
         # An origin starts routes, so only its start must follow the schedule;
         # later jitter is the case's own observation.
         require(observed[:ORIGIN_TICKS] == scheduled[:ORIGIN_TICKS], 'origin case does not follow the poll schedule')
@@ -241,7 +232,7 @@ class Origin:
         self._check(route)
         require(type(tail_ticks) is int and 0 <= tail_ticks <= MAX_TICKS, 'invalid tail')
         pads = route.pads + (self.neutral(),) * tail_ticks
-        offsets = consumed_offsets(self.first, len(pads), self.gain_at)
+        offsets = consumed_offsets(self.first, len(pads))
         body = bytearray(self.movie[HEADER:HEADER + 8 * self.first])
         for index, pad in enumerate(pads):
             end = offsets[index + 1] if index + 1 < len(offsets) else offsets[index] + TICK_RECORDS
@@ -256,23 +247,6 @@ class Origin:
         for offset in (13, 237):
             struct.pack_into('<Q', header, offset, struct.unpack_from('<Q', self.movie, offset)[0] * count // source)
         return bytes(header) + bytes(body)
-
-    def calibration_movie(self, prefix_records, ticks):
-        """This origin's recording through `prefix_records` (its boot's last menu
-        release), then neutral input long enough to load any course and play
-        `ticks` ticks: the first capture of a pairing whose gameplay start is
-        not known yet."""
-        require(0 < prefix_records <= self.first and prefix_records % GROUP == 0,
-                'calibration prefix must end on a poll group before gameplay')
-        groups = prefix_records // GROUP + 2 * (2000 + ticks)  # load polls plus the run, generously
-        body = self.movie[HEADER:HEADER + 8 * prefix_records] + self._group(self.neutral()) * (groups - prefix_records // GROUP)
-        header = bytearray(self.movie[:HEADER])
-        source = struct.unpack_from('<Q', self.movie, 21)[0]
-        count = len(body) // 8
-        struct.pack_into('<Q', header, 21, count)
-        for offset in (13, 237):
-            struct.pack_into('<Q', header, offset, struct.unpack_from('<Q', self.movie, offset)[0] * count // source)
-        return bytes(header) + body
 
     def _check(self, route):
         require(type(route) is Route and route.origin_id == self.id, 'route belongs to another origin')
@@ -443,6 +417,25 @@ def completing_origin(fighter):
     as their origin; None until one is qualified."""
     found = completing_cases(fighter)
     return Origin(found[0]) if found else None
+
+
+def _check_case(check, executable, asset_root, case_path, extra):
+    origin = Origin(case_path)
+    with RouteSession(executable, asset_root, origin) as session:
+        return check(session, origin, *extra)
+
+
+def map_origins(check, executable, asset_root, case_paths, extra=None, workers=8):
+    """check(session, origin, *extra) for each case, each in its own process and
+    session; the results in order. A check is the engine's time and Python
+    decoding its output, so threads would serialize on the interpreter. `check`
+    must be a module-level function."""
+    from concurrent.futures import ProcessPoolExecutor
+    case_paths = list(case_paths)
+    extra = extra or [()] * len(case_paths)
+    with ProcessPoolExecutor(min(workers, len(case_paths)) or 1) as pool:
+        return list(pool.map(_check_case, [check] * len(case_paths), [executable] * len(case_paths),
+                             [asset_root] * len(case_paths), case_paths, extra))
 
 
 ROUTES = ROOT / 'research/target-test/local/routes'

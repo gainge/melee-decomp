@@ -1,10 +1,9 @@
 # Linux host setup
 
 How a Linux host runs the whole Target Test loop: the native harness, route search
-and headless Dolphin captures. The original WSL2 + Windows setup (PowerShell
-launcher, capture queue, pinned Windows Dolphin) is described in the
-[launcher](dolphin-launcher.md) and stays as the record of how the existing evidence
-was produced. It is not used on a Linux host.
+and headless Dolphin captures. Agents run captures directly on the host
+(`native/route_capture.py`, [captures](native/dtm-validation.md)), with no launcher,
+queue or approval step.
 
 ## Setup
 
@@ -13,7 +12,7 @@ git clone https://github.com/gainge/melee-decomp.git && cd melee-decomp
 git switch research/target-test
 sudo apt-get install build-essential python3-venv git rsync cmake
 # put the GALE01 v1.02 ISO in research/target-test/resources/
-research/target-test/scripts/setup_linux_host.sh --build-decomp --dolphin
+research/target-test/scripts/setup_linux_host.sh --build-decomp --dolphin --learn
 ```
 
 The bootstrap checks everything and is safe to rerun. It creates the repository
@@ -30,7 +29,7 @@ capture runtime, and runs `scripts/check_local.py`.
 | `orig/GALE01/sys/main.dol`, `local/extracted/` | The ISO, through the decomp's pinned `dtk` (`vfs cp --no-decompress`) | Checked against the DOL SHA-1 and `manifests/assets.json` |
 | Original decomp objects (`build/GALE01/obj`, `build/binutils`) | `configure.py` + `ninja` | Rebuilds the matching DOL |
 | Capture runtime (`local/dolphin/<id>/`) | `scripts/linux-host/build_dolphin.sh` | [Below](#capture-runtime) |
-| `requirements-learn.txt` | CPU torch index (`--learn`) | Optional; only the `rl_*.py` scripts |
+| `requirements-learn.txt` | CPU torch index (`--learn`), numpy from PyPI | The `rl_*.py` scripts and the gate's learning tests, which skip without it; about 1 GB in `.venv` |
 
 No containers. The ISO is the only game input. Dolphin's `dolphin-tool` is not
 needed for extraction.
@@ -76,11 +75,10 @@ at this revision the headless frontend parses `--movie` but only the Qt frontend
 starts playback. The patch makes the same call Qt does. The manifest records its
 hash.
 
-Capture settings that differ from the Windows runners:
+Capture settings:
 
 - `-p headless`, `GFXBackend = Null`, `[DSP] Backend = No Audio Output`.
-- `[Interface] DebugModeEnabled = True`. This is what the Windows runners' `-d`
-  flag sets. Without it the JIT emits no breakpoint checks and the GDB stub's
+- `[Interface] DebugModeEnabled = True` (what the `-d` flag sets). Without it the JIT emits no breakpoint checks and the GDB stub's
   breakpoints never fire.
 - The DTM header's tick budget (`tickCount`, offset 237) must cover the run.
   Playback ends once emulated CPU ticks pass it, and a zero budget ends it at boot,
@@ -94,10 +92,9 @@ against its manifest, an isolated trial (fresh user directory, generated
 settings, its own GDB port, Dolphin as a child process), the GDB stub client and
 the movie observer. Trials are independent, so captures run concurrently.
 
-- **Observer:** `MovieManager`'s member layout at this revision is the same under
-  GCC as under MSVC, so the Windows observer's offsets carry over. It is located by
-  its copy of the full DTM header and input payload and read through
-  `/proc/<pid>/mem`.
+- **Observer:** `MovieManager` is located by its copy of the full DTM header and
+  input payload and read through `/proc/<pid>/mem`, at this revision's member
+  offsets.
 - **Initial pause:** with a GDB port, Dolphin queues `SetState(Paused)` as a host
   job after the stub accepts the connection, and the headless frontend runs host
   jobs every 100 ms. A continue handled before that job is undone by it, and the CPU
@@ -133,9 +130,9 @@ targets against `definitions.py`. Run it after rebuilding the runtime or changin
 the boot. It passes for all 26 fighters at several clocks, so the boot does not
 depend on the RTC.
 
-A capture from this runtime is not interchangeable with a Windows capture: the
-executable identity differs, and so do the in-process movie-manager offsets the
-observer reads. Captures from it form a new canonical set.
+A capture records the runtime identity and manifest hash it ran on, and the
+importer checks them against its request. Captures from another runtime form a
+separate canonical set.
 
 ## Storage bounds
 
@@ -144,7 +141,7 @@ writes may grow without bound:
 
 - **Captures and references** are stored gzip-compressed (`result.json.gz`,
   `reference-core.json.gz`, deterministic so their hashes are stable), about
-  30:1. A moveset tour costs about 3 MB in `local/` instead of 53 MB.
+  30:1. A moveset tour costs about 3 MB in `local/`.
 - **Comparisons** keep their report and drop the native stream (about 90 MB a
   tour) once a run passes; a failing run keeps it for diagnosis.
 - **The iteration cache** (`build/native-iteration-cache`) is capped at 8 GiB

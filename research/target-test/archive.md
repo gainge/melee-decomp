@@ -20,7 +20,7 @@ porting flow and long-term runner. Recover these from commit
 | `portability.md` (host experiments, dependency boundary, architecture decisions, throughput experiment) | [Plan: dependency boundary](native-plan.md#dependency-boundary) and [runner roadmap](native-plan.md#route-search-runner); host probe results remain in `experiments/host-probes-*` |
 | `state-and-oracle.md` (snapshot state inventory, trace interchange, test matrix) | [Runner roadmap](native-plan.md#route-search-runner) and the implemented [contracts](native/validation.md) |
 | `asset-semantics.md` (Captain Falcon attribute and motion-container probe) | Superseded by the native loaders and cast-wide gate checks; the result stays in `manifests/fighter-data-probe.json` |
-| `stable-dolphin-runtime.md` | [Launcher: pinned runtime](dolphin-launcher.md#pinned-runtime) |
+| `stable-dolphin-runtime.md` | [Windows capture tooling](#windows-capture-tooling-2026-11-07) (retired with it) |
 | `recording-workflow.md` | [Recordings and capture](native/dtm-validation.md) |
 
 The same commit has the long-form versions of the trimmed documents: the phase-by-phase
@@ -47,8 +47,8 @@ studies; and the R21 handoff and audits. Their durable measurements are in the
 [frame contract](frame-contract.md#measured-reference-facts). The removed tooling
 (58 legacy runners, the audit/report/projection chains, UI state transport helpers and
 `tasks.json`) is in the same commit; the decoders the native tests still need were
-extracted into [`reference/`](reference/README.md). `scripts/lua/` remains as
-unmaintained reference for Lua-scripted captures.
+extracted into [`reference/`](reference/README.md). `scripts/lua/` (Lua-scripted
+captures) was retired with the [Windows capture tooling](#windows-capture-tooling-2026-11-07).
 
 Lessons that still apply:
 
@@ -64,7 +64,8 @@ Lessons that still apply:
 ## Retired recording-origin experiments (2026-09-29 to 2026-10-03)
 
 Three ways of producing user recordings were tried before settling on clock injection
-into the recorded `marth_boot.dtm` ([recordings and capture](native/dtm-validation.md)):
+into the recorded `marth_boot.dtm` (itself retired with the
+[Windows capture tooling](#windows-capture-tooling-2026-11-07)):
 a clock-selected canonical savestate installed in a Dolphin slot (reached Pichu parity
 through tick 110; [phase2-checkpoint.json](native/phase2-checkpoint.json) keeps the
 evidence, but slot staging was fragile), a synthesized single-port basis DTM, and
@@ -83,3 +84,19 @@ fighter-eager-port skill's hazard reference, and the unrecorded movesets in the
 commit **`6e7c4d77c998c5ae075fa40a58ce849b9d02a3ea`** (`native-plan.md` roadmap item 3 and
 `native/fighter-extension.md` section 3); per-fighter detail also stays in each
 fighter's commit and in `native/coverage/<fighter>.json`.
+
+## Windows capture tooling (2026-11-07)
+
+The evidence through 2026-11-06 was captured on a pinned Windows Dolphin from a WSL
+checkout: PowerShell runners (`run_gdb_*_vN.ps1`) with a C# movie observer, a
+stable launcher with a runner registry (`launch-probes.json`, `register_probe.py`),
+an approval-gated capture queue (`dolphin_queue.py`), Dolphin-side diagnostic
+captures (`divergence_diagnostics.py`), frame-dump video export, and recorded boots
+with clock-selected characters (`recording.py`, `inject_clock.py`,
+`random_css_boot_profiles.py`, `local/css-dtm/`). Their capture requests were
+schemas v1-v3 and their origins `clock_cold_boot`; the 79 floors measured on them
+were archived as `coverage/ratchet-floors-windows.json`. A Linux host captures on
+its own headless runtime from a generated boot ([devbox](devbox.md#capture-runtime)),
+so the tooling was retired at the user's request. Recover it from commit
+**`b3567fe6f785dedfcea549ce25a16d5028620b0f`**
+(`research/target-test/scripts/`, `dolphin-launcher.md`).

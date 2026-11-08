@@ -1,4 +1,5 @@
-"""Immutable four-port recording intake. Preparation is not replay qualification."""
+"""Capture requests for generated-boot movies, and the shared artifact rules.
+Preparation is not replay qualification."""
 from __future__ import annotations
 
 import gzip
@@ -14,19 +15,42 @@ from decimal import Decimal, InvalidOperation
 
 SCRIPTS = Path(__file__).resolve().parents[1] / 'scripts'
 sys.path.insert(0, str(SCRIPTS))
-import recording
-from definitions import CAPTURE_ONLY, COURSES, FIGHTERS, course_on, setup_for
+from definitions import COURSES, FIGHTERS, course_on, setup_for
 
-ROOT = recording.ROOT
+ROOT = Path(__file__).resolve().parents[3]
 MAX_RECORDS = 100_000
 MAX_TICKS = 10_000
 REVISION = 'a9544510468740b77cf06ef28daaa65fe247fd32'
-DOLPHIN_SHA256 = '7a9841c862e076403edce5ca13d8ff985a70a80293baa38c825d22c685b157d2'
+HEADER_BYTES = 256
+RECORD = struct.Struct('<H6B')
+PORTS = 4
+CLOCK_OFFSET = 129
 
 
 def require(ok, message):
     if not ok:
         raise ValueError(message)
+
+
+def slug(value):
+    require(re.fullmatch(r'[a-z0-9]+(?:-[a-z0-9]+)*', value or ''),
+            'Name must use lowercase letters, digits and single hyphens')
+    return value
+
+
+def header(data):
+    require(len(data) >= HEADER_BYTES + 8 and (len(data) - HEADER_BYTES) % 8 == 0, 'Incomplete GameCube DTM')
+    require(data[:10] == b'DTM\x1aGALE01' and data[10] == 0, 'Expected GALE01 GameCube DTM')
+    require(data[11] == 15, 'Expected all four controller ports enabled')
+    require(data[12] == 0, 'Expected a cold-boot recording; savestate-start DTMs are not supported')
+    count = struct.unpack_from('<Q', data, 21)[0]
+    require(count == (len(data) - HEADER_BYTES) // 8, 'DTM input count does not match its payload')
+    require(count % PORTS == 0, 'Expected complete four-port poll groups')
+    # Reset and disc-change flags would move the game off the booted path.
+    require(not any(r[0] & 0x3000 for r in RECORD.iter_unpack(data[HEADER_BYTES:])),
+            'Console reset/disc changes are not supported')
+    return {'input_polls': count, 'frames': count // PORTS,
+            'clock': struct.unpack_from('<Q', data, CLOCK_OFFSET)[0]}
 
 
 def sha(data):
@@ -46,18 +70,14 @@ def canonical(path):
 
     Files inside the checkout, including those recorded by an earlier checkout
     at another location (any path containing `research/target-test/`), are keyed
-    repository-relative; Windows drive paths map to their WSL mount; anything
-    else keeps its absolute path. Recorded hashes still decide whether the
-    file a key names is the artifact.
+    repository-relative; anything else keeps its absolute path. Recorded
+    hashes still decide whether the file a key names is the artifact.
     """
     text = str(path)
-    match = re.match(r'^([A-Za-z]):[\\/](.*)', text)
-    if match:
-        text = '/mnt/' + match[1].lower() + '/' + match[2].replace('\\', '/')
-    marker = text.replace('\\', '/').find('research/target-test/')
+    marker = text.find('research/target-test/')
     # A recorded key is already repository-relative, whatever the working directory.
     if marker == 0:
-        return text.replace('\\', '/')
+        return text
     candidate = Path(text)
     # Resolve only when the plain form misses (see iteration_cache.portable).
     forms = (lambda: Path(os.path.abspath(text)), lambda: candidate.resolve() if candidate.exists() else candidate)
@@ -87,7 +107,7 @@ def verify(entry):
     # Capture recipes are immutable by content, not by the current checkout.
     # Archive only bytes matching the recorded hash. Native definition edits
     # must not force another Dolphin capture of unchanged observed gameplay.
-    if entry['role'] in ('definitions', 'clock_recipe'):
+    if entry['role'] == 'definitions':
         frozen = ROOT/'research/target-test/local/qualified-recipes'/entry['sha256']
         if frozen.exists():
             require(file_sha(frozen) == entry['sha256'], 'corrupt frozen capture recipe')
@@ -118,7 +138,7 @@ def centiseconds(text):
 
 
 def decode(data, max_records=MAX_RECORDS):
-    info = recording.header(data)
+    info = header(data)
     require(type(max_records) is int and 0 < max_records <= 10_000_000, 'invalid record limit')
     require(info['input_polls'] <= max_records, 'movie exceeds configured record limit')
     require(data[137] == 1, 'cold-boot intake requires embedded movie configuration')
@@ -126,7 +146,7 @@ def decode(data, max_records=MAX_RECORDS):
     require(data[153] == 0 and data[161] == 0, 'bongos/GBA controllers are unsupported')
     require(not any(data[163:169]), 'unrecognized reserved configuration bytes')
     records = []
-    for index, values in enumerate(recording.RECORD.iter_unpack(data[256:])):
+    for index, values in enumerate(RECORD.iter_unpack(data[256:])):
         flags, left, right, x, y, cx, cy = values
         # These are emulator samples, not signed SDK PADStatus values. Origin
         # subtraction, SI quantization and errors are observed during capture.
@@ -172,60 +192,6 @@ def write_bundle(output, documents, copies=()):
         stage.rename(output)
 
 
-def prepare(provenance, output, expected_time=None, bounded_ticks=None,
-            max_records=MAX_RECORDS, max_ticks=MAX_TICKS, expect_failure=False, course=None):
-    """`course` (a COURSES name other than the character's own) prepares a
-    mismatch request (schema v3) that the capture reaches by forcing the stage."""
-    provenance = Path(provenance).resolve()
-    stored = json.loads(provenance.read_text())
-    movie = (provenance.parent / stored['recording']['path']).resolve()
-    require(movie.parent == provenance.parent, 'recording path escapes stored run')
-    data = movie.read_bytes()
-    require(sha(data) == stored['recording']['sha256'], 'stored movie hash mismatch')
-    boot_path = recording.boot_for(data)
-    boot = boot_path.read_bytes()
-    character, info, prefix = recording.validate(data, boot)
-    require(stored['boot_sha256'] == sha(boot), 'boot hash mismatch')
-    require(data[113:129] == boot[113:129], 'recording game image identity differs from boot')
-    require(data[137:169] == boot[137:169], 'recording configuration differs from qualified boot envelope')
-    for key, expected in [('character', character), ('clock', info['clock']),
-                          ('input_polls', info['input_polls']), ('boot_prefix_polls', prefix)]:
-        require(stored[key] == expected, f'provenance {key} mismatch')
-    require(data[256:256+(prefix+4)*8] == boot[256:256+(prefix+4)*8],
-            'movie changed the first Start-release poll group')
-    require(character in FIGHTERS or character in CAPTURE_ONLY, 'unregistered fighter definition')
-    require(type(max_ticks) is int and 0 < max_ticks <= 1_000_000, 'invalid tick limit')
-    require([expected_time is not None, bounded_ticks is not None, expect_failure].count(True) == 1,
-            'choose an expected completion time, an expected failure or an explicit bounded interval')
-    if bounded_ticks is not None:
-        require(type(bounded_ticks) is int and 0 < bounded_ticks <= max_ticks, 'invalid bounded interval')
-    decoded = decode(data, max_records)
-    request = {'schema': 'btt.capture-request.v1', 'id': f"{character}-{stored['name']}",
-               'status': 'pending_replay', 'character': character,
-               'endpoint': {'kind': 'bounded' if bounded_ticks is not None else 'terminal',
-                            'expected_centiseconds': centiseconds(expected_time) if expected_time is not None else None,
-                            'tick': bounded_ticks,
-                            'outcome': 6 if expected_time is not None else 4 if expect_failure else None},
-               'limits': {'max_records': max_records, 'max_ticks': max_ticks},
-               'runtime_sha256': DOLPHIN_SHA256,
-               'artifacts': [artifact('movie', movie), artifact('provenance', provenance),
-                             artifact('boot_movie', boot_path),
-                             artifact('clock_profiles', recording.PROFILES)],
-               'movie': {k: v for k, v in decoded.items() if k != 'records'}}
-    request.update(schema='btt.capture-request.v2', expected_setup=setup_for(character))
-    if course is not None and setup_for(character, course) != setup_for(character):
-        require(character not in CAPTURE_ONLY, 'capture-only fighters have no mismatch pairings')
-        request.update(schema='btt.capture-request.v3', expected_setup=setup_for(character, course),
-                       force_stage=COURSES[course].external_kind)
-    request['artifacts'] += [artifact('definitions', Path(__file__).parent/'definitions.py'),
-                             artifact('clock_recipe', SCRIPTS/'inject_clock.py')]
-    for entry in request['artifacts']:
-        if entry['role'] in ('definitions', 'clock_recipe'):
-            entry['path'] = canonical(verify(entry))
-    write_bundle(output, {'capture-request.json': request, 'movie.json': decoded})
-    return request
-
-
 GENERATED_ROLES = {'movie', 'boot_recipe', 'definitions'}
 
 
@@ -257,7 +223,7 @@ def prepare_generated(movie, character, name, output, course=None, runtime_ident
     boot (scripts/boot_movie.py), captured on a Linux runtime with gecko codes
     choosing the character and, for a mismatch pairing, the course."""
     import dolphin_linux as dl
-    recording.slug(name)
+    slug(name)
     require(character in FIGHTERS, 'unregistered fighter definition')
     movie = Path(movie).resolve()
     data = movie.read_bytes()
@@ -310,57 +276,5 @@ def load_generated_request(request):
 
 def load_request(path):
     request = json.loads(Path(path).read_text(encoding='utf-8-sig'))
-    schema = request.get('schema') if type(request) is dict else None
-    if schema == 'btt.capture-request.v4':
-        return load_generated_request(request)
-    extra = {'btt.capture-request.v2': ' expected_setup', 'btt.capture-request.v3': ' expected_setup force_stage'}
-    require(type(request) is dict and set(request)==set(
-        ('schema id status character endpoint limits runtime_sha256 artifacts movie' +
-         extra.get(schema, '')).split()), 'invalid capture request fields')
-    require(schema in ('btt.capture-request.v1', 'btt.capture-request.v2', 'btt.capture-request.v3'),
-            'unknown capture request')
-    require(request['status']=='pending_replay' and (request['character'] in FIGHTERS or request['character'] in CAPTURE_ONLY) and
-            request['runtime_sha256']==DOLPHIN_SHA256,'unsupported capture envelope')
-    require(set(request['limits'])=={'max_ticks','max_records'} and
-            type(request['limits']['max_ticks']) is int and 0<request['limits']['max_ticks']<=1000000,
-            'invalid capture limits')
-    roles={entry['role']:entry for entry in request['artifacts']}
-    require(len(roles)==len(request['artifacts']) and set(roles)==({'movie','provenance','boot_movie','clock_profiles'} |
-                ({'definitions','clock_recipe'} if schema!='btt.capture-request.v1' else set())),
-            'invalid capture artifact roles')
-    for entry in request['artifacts']:
-        verify(entry)
-    if schema=='btt.capture-request.v2':
-        require(request['expected_setup']==setup_for(request['character']), 'incompatible expected setup')
-    elif schema=='btt.capture-request.v3':
-        course=course_on(request['expected_setup'].get('stage')) if type(request['expected_setup']) is dict else None
-        require(course is not None and request['expected_setup']==setup_for(request['character'], course.name) and
-                request['expected_setup']!=setup_for(request['character']) and
-                request['force_stage']==course.external_kind, 'incompatible mismatch setup')
-    else:
-        require(request['character']=='pichu', 'legacy capture request only qualified Pichu')
-    data=locate(roles['movie']['path']).read_bytes()
-    decoded=decode(data,request['limits']['max_records'])
-    require(request['movie']=={k:v for k,v in decoded.items() if k!='records'}, 'request movie metadata differs from bytes')
-    boot=locate(roles['boot_movie']['path']).read_bytes()
-    character,info,prefix=recording.validate(data,boot)
-    provenance=json.loads(locate(roles['provenance']['path']).read_text())
-    require(character==request['character'] and request['id']==f"{character}-{provenance['name']}" and
-            provenance['clock']==info['clock'] and provenance['boot_prefix_polls']==prefix and
-            provenance['recording']['sha256']==sha(data) and provenance['boot_sha256']==sha(boot),
-            'request/provenance origin mismatch')
-    require(data[113:129]==boot[113:129] and data[137:169]==boot[137:169] and
-            data[256:256+(prefix+4)*8]==boot[256:256+(prefix+4)*8], 'incompatible boot prefix/configuration')
-    endpoint=request['endpoint']
-    require(set(endpoint)=={'kind','expected_centiseconds','tick','outcome'}, 'invalid requested endpoint')
-    if endpoint['kind']=='terminal':
-        # A completion asserts its displayed time; a failure (the stock lost) has none.
-        completion=endpoint['outcome']==6
-        require(endpoint['tick'] is None and endpoint['outcome'] in (4,6) and
-                (type(endpoint['expected_centiseconds']) is int and endpoint['expected_centiseconds']>0
-                 if completion else endpoint['expected_centiseconds'] is None),
-                'invalid terminal expectation')
-    else:
-        require(endpoint['kind']=='bounded' and endpoint['outcome'] is None and endpoint['expected_centiseconds'] is None and
-                type(endpoint['tick']) is int and 0<endpoint['tick']<=request['limits']['max_ticks'], 'invalid bounded expectation')
-    return request
+    require(type(request) is dict and request.get('schema') == 'btt.capture-request.v4', 'unknown capture request')
+    return load_generated_request(request)

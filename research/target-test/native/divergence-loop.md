@@ -2,7 +2,7 @@
 
 The day-to-day loop for porting: validate qualified DTM cases, choose the next
 slice, diagnose a failure, fix it and ratchet the floor. Dolphin references are
-captured once per recording ([recordings and capture](dtm-validation.md)) and reused
+captured once per movie ([captures](dtm-validation.md)) and reused
 across every native edit. The per-fighter procedure is the
 [porting playbook](fighter-extension.md).
 
@@ -12,8 +12,8 @@ Run from the repository root with `.venv`. Choose a fresh output directory for
 every run; neither previous results nor qualified references are overwritten.
 
 ```sh
-.venv/bin/python -B research/target-test/native/validate_case.py run --case-file research/target-test/local/phase3/pichu11-95-v5-case/case.json --build-dir build/<iteration>/native-gate --asset-root research/target-test/local/extracted/files --output build/iteration-pichu11-01
-.venv/bin/python -B research/target-test/native/validate_case.py inspect --report build/iteration-pichu11-01/comparison.json
+.venv/bin/python -B research/target-test/native/validate_case.py run --case-file research/target-test/local/phase5/pichu-tour-02-case/case.json --build-dir build/<iteration>/native-gate --asset-root research/target-test/local/extracted/files --output build/iteration-pichu-01
+.venv/bin/python -B research/target-test/native/validate_case.py inspect --report build/iteration-pichu-01/comparison.json
 ```
 
 Add `--sanitize` and use a separate build directory for ASan/UBSan. An explicit
@@ -96,86 +96,48 @@ proof. `--no-closure` reports callbacks only.
 
 ## Investigate a window
 
-Choose a short interval around a concrete failure; replay still starts cold.
+Choose a short interval around a concrete failure; replay still starts cold. The
+engine emits diagnostic events (`btt.diagnostic-event.v1`) for a window of ticks
+and a set of families: pass `diagnostic={'window': '94:96', 'mask': M,
+'context': False}` to `dtm_native.execute_file`, and the events land in the run's
+`native.jsonl` and the report's `diagnostics` list. The mask bits are callbacks 1, collision
+2, joints 4, RNG 8, skeleton 16 and generators 32.
 
-```sh
-.venv/bin/python -B research/target-test/native/validate_case.py diagnose --report build/iteration-pichu11-01/comparison.json --window 94:96 --families callbacks,collision,joints,rng --output build/iteration-pichu11-diagnostic01
-```
-
-This writes an immutable diagnostic request, executes native diagnostics, and
-writes `commands.json` containing exact launcher `-Plan`, capture, `enqueue` and
-import commands. Run `enqueue` to hand the capture to the
-[capture queue](../dolphin-launcher.md#capture-queue) and `wait` on it, or execute
-`plan` and then `capture` serially through the stable launcher yourself. Do not interrupt or overlap another Dolphin session. Import only after
-the capture has finished. Native source changes never require a baseline recapture.
-
-The `fighter` profile selects three common fighter scheduler callbacks:
-`Fighter_procAnim`, `Fighter_procCollPos`, and `Fighter_procCollResolve`. Families
-can be selected independently:
-
-- **Callbacks:** callback entry/exit and fighter action.
+- **Callbacks:** entry/exit of the fighter scheduler callbacks `Fighter_procAnim`,
+  `Fighter_procCollPos` and `Fighter_procCollResolve`, and the fighter action.
 - **Collision:** entry/exit positions, velocity, environment/floor flags and normals
-  at the two selected collision callbacks.
-- **Joints:** fighter root local transform, flags and existing matrix at selected
-  callback boundaries. Dirty matrices are read without forcing evaluation.
-- **RNG:** shared `HSD_Rand`/`HSD_Randf` seed transitions and return values; selected
-  enclosing callback context when available.
+  at the two collision callbacks.
+- **Joints:** fighter root local transform, flags and existing matrix at callback
+  boundaries. Dirty matrices are read without forcing evaluation.
+- **RNG:** shared `HSD_Rand`/`HSD_Randf` seed transitions and return values, with
+  the enclosing callback context.
 - **Skeleton:** each joint-sourced ECB load (`mpColl_LoadECB_JObj`) of the fighter,
   at entry and exit: the CollData position, ECB and desired ECB, then every joint
   of the fighter tree depth first (child before next sibling) with its flags, local
   rotation, scale, translation and stored matrix. Use it when a collision push
   differs by rounding and the ECB, which comes from joint world positions, is the
-  remaining input. Requires `dtm-diagnostics-v4`.
-- **Generators:** with `--profile effects`, at entry to each effect pass
+  remaining input.
+- **Generators:** with `context`, at entry to each effect pass
   (`efLib_particles_proc_main`/`_aux`, `hsd_8039EE24`): every particle generator in
   list order (kind, type, bank, link, id, life, generator life, random, count and
   child count), the insertion cursor `hsd_804D78F8` as a list index, then every
   particle list (kind, bank, id, command offset, life and owning generator as a list
   index). Use it when the RNG callers match but are arranged differently: the list
-  order decides which generator each shared draw feeds. Requires
-  `dtm-diagnostics-v5`.
+  order decides which generator each shared draw feeds.
 
-`--profile effects` adds the effect passes as context: `efLib_particles_proc_main`/`_aux`,
-`hsd_8039EE24` (particle generator update) and `efAsync_QueueProcessDeferred`, as
-entry/exit events with entity `context`. Every RNG draw then also names its `caller`,
-the original function containing the draw's return address (from
-`config/GALE01/symbols.txt` for captures, from the executable's symbols for native
-runs, with GCC clone suffixes removed), and its `callback` is the innermost enclosing
-hook. `fighter` is the default profile.
+`context` adds the effect passes (`efLib_particles_proc_main`/`_aux`,
+`hsd_8039EE24`, `efAsync_QueueProcessDeferred`) as entry/exit events. Every RNG
+draw then also names its `caller_offset`, the return address as an offset from
+`native_diagnostic_rng` (resolve it with `nm` and `addr2line`), and its `callback` is the
+innermost enclosing hook.
 
-The runner follows the case's capture request:
-
-| Case request | `fighter` profile | `effects` profile |
-| --- | --- | --- |
-| `btt.capture-request.v1` (Pichu phase-3 cases) | `dtm-diagnostics-v1`, request `btt.diagnostic-request.v1` | `dtm-diagnostics-v2`, request `btt.diagnostic-request.v2` |
-| `btt.capture-request.v2` (`dtm-gameplay-v4`/`v5` recordings, e.g. Mario) | `dtm-diagnostics-v3`, request `btt.diagnostic-request.v3` | same, with `"profile": "effects"` |
-| `btt.capture-request.v2` with the `skeleton` family | `dtm-diagnostics-v4`, request `btt.diagnostic-request.v4` | same, with `"profile": "effects"` |
-| `btt.capture-request.v2` with the `generators` family | not available | `dtm-diagnostics-v5`, request `btt.diagnostic-request.v5` |
-
-`dtm-diagnostics-v4` is `dtm-diagnostics-v3` plus the skeleton hook, and
-`dtm-diagnostics-v5` is v4 plus the generators family; other requests keep v3 so
-their evidence and procedure are unchanged.
-`dtm-diagnostics-v3` checks the request's `expected_setup` (fighter, course,
-costume) instead of a fixed Pichu setup and observes the `dtm-gameplay-v5` fighter
-state every tick, so a v5 baseline can be compared. One runner serves both profiles;
-the request's `profile` selects the permitted hooks. It also accepts v1 case
-requests, but v1 cases keep the runners their existing evidence used. The launch
-`CaseName` is the `local/phase3` directory whose `capture-request.json` matches the
-reference capture's request by SHA-256, because re-recorded cases (for example
-`mario12-50-v5`) keep their original request ID.
-
-These are selected observations, not exhaustive callback, contact or skeleton
-coverage. Additional hook profiles need source/offset review and qualification.
-Fighter identities use player slots; joint identities use semantic paths. Raw
-addresses never serve as cross-runtime entity identities. Event coordinates carry
-scene tick, phase and ordinal. An unobserved requested family is incomplete.
-
-Diagnostic import verifies capture identities and compares all lightweight
-baseline observations through the requested endpoint against the original capture,
-including the v5 fighter state when the baseline has it.
-If instrumentation changes them, the capture is rejected. Qualified diagnostic
-sidecars are compared separately; an internal diagnostic difference does not
-rewrite baseline gameplay evidence or identify an unobserved underlying cause.
+The capture runner records no diagnostic families. When native events cannot
+settle a divergence, the matching observation is added to a new
+`capture_gameplay.py` runner version (breakpoints at the same symbols from
+`config/GALE01/symbols.txt`), and its captures are imported and compared like
+any other. These are selected observations, not exhaustive callback, contact or
+skeleton coverage. Fighter identities use player slots; joint identities use
+semantic paths; raw addresses never serve as cross-runtime entity identities.
 
 ## Fix and revalidate
 
@@ -228,7 +190,7 @@ identities ([caches](README.md#caches)). Asset packages use converter/options an
 input-asset identities. Corrupt entries fail explicitly; use a fresh cache root to
 rebuild without deleting evidence. Build, preparation, reference loading, native
 execution/acknowledgment and comparison timings are separate. Reused references
-report zero capture cost; diagnostic captures carry their own elapsed runtime. No
+report zero capture cost. No
 snapshot or throughput claim follows from these measurements.
 
 ## Iteration cost

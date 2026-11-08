@@ -762,11 +762,11 @@ def fighter_kind_names():
 
 
 def form_profile(profiles, form):
-    """A held-A form's profile (recording.HELD_A_FORMS): its base selection's
+    """A held-A form's profile (definitions.HELD_A_FORMS): its base selection's
     clock and course, with the character and fighter kind of the base row's
     second kind, which fn_8016D8AC (gmvs.c) swaps in."""
-    import recording
-    base = next(b for b, f in recording.HELD_A_FORMS.items() if f == form)
+    from definitions import HELD_A_FORMS
+    base = next(b for b, f in HELD_A_FORMS.items() if f == form)
     profile = dict(profiles[base], name=form, form_of=base)
     rows = mapping_rows()
     second = rows[profile['ckind']][1]
@@ -840,14 +840,14 @@ def main():
     args = parser.parse_args()
 
     profiles = json.loads(PROFILES.read_text())['profiles']
-    import recording
-    if args.fighter in recording.HELD_A_FORMS.values():
+    from definitions import HELD_A_FORMS
+    if args.fighter in HELD_A_FORMS.values():
         profile = form_profile(profiles, args.fighter)
     elif args.fighter in profiles:
         profile = profiles[args.fighter]
     else:
         sys.exit(f'unknown profile {args.fighter}; choose from '
-                 f'{sorted(profiles) + sorted(recording.HELD_A_FORMS.values())}')
+                 f'{sorted(profiles) + sorted(HELD_A_FORMS.values())}')
     forward = (SRC / 'melee/ft/forward.h').read_text()
     kind = profile['ftkind']
     kind_name = enum_names(forward, 'FighterKind')[kind]
@@ -963,9 +963,7 @@ def main():
                                          for k in (kind_name, *PARTNER_KINDS.get(kind_name, ()))},
         host_layout_hazards=mv_hazards(units) + shared_stack_slot_hacks(item_units)
                             + item_var_aliasing(item_units) + bool_value_params(units + item_units),
-        recordings=dict(
-            originals=sorted(p.name for p in (LOCAL / 'css-dtm' / args.fighter).glob('*.dtm')),
-            stored=sorted(p.name for p in (LOCAL / 'recordings/runs' / args.fighter).glob('*') if p.is_dir())),
+        cases=sorted(p.name.removesuffix('-case') for p in (LOCAL / 'phase5').glob(f'{args.fighter}-*-case')),
     )
     if args.output:
         args.output.write_text(json.dumps(report, indent=2) + '\n')
@@ -1063,8 +1061,7 @@ def main():
         print(f"hazard [{finding['kind']}] {finding['unit']}: {finding['detail']}")
         for reason in finding.get('existing_host_patches', []):
             print(f"    existing patch: {reason}")
-    r = report['recordings']
-    print(f"recordings: originals {r['originals'] or 'none'}; stored {r['stored'] or 'none'}")
+    print(f"captured cases: {', '.join(report['cases']) or 'none'}")
 
 
 if __name__ == '__main__':

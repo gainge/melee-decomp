@@ -6,7 +6,6 @@ import argparse
 import json
 from pathlib import Path
 import struct
-import sys
 
 import route as R
 from definitions import setup_for
@@ -14,8 +13,6 @@ from dtm_intake import decode
 from dtm_reference import sdk_sample
 from route_capture import character_of
 
-sys.path.insert(0, str(R.ROOT / 'research/target-test/scripts'))
-import recording  # noqa: E402
 
 def origins():
     return [R.Origin(path) for path in R.origin_cases() if path.is_file()]
@@ -56,33 +53,35 @@ def check_movie(origin):
     route = origin.recorded
     tail = 60
     movie = origin.movie_for(route, tail)
-    generated = origin.kind == 'generated_cold_boot'
-    if generated:
-        # A generated boot has no recorded boot to validate against; the intake
-        # decodes its header and the setup names the fighter.
-        info = {'input_polls': decode(movie)['record_count']}
-        character = character_of(origin.setup)
-    else:
-        character, info, prefix = recording.validate(movie, recording.boot_for(movie).read_bytes())
+    info = {'input_polls': decode(movie)['record_count']}
+    character = character_of(origin.setup)
     # A mismatch pairing keeps the character's setup but another course.
     assert {k: v for k, v in setup_for(character).items() if k != 'stage'} == \
         {k: v for k, v in origin.setup.items() if k != 'stage'}, (character, origin.id)
     assert info['input_polls'] == (len(movie) - R.HEADER) // 8
     assert movie[R.HEADER:R.HEADER + 8 * origin.first] == origin.movie[R.HEADER:R.HEADER + 8 * origin.first]
-    offsets = R.consumed_offsets(origin.first, len(route.pads) + tail, origin.gain_at)
+    offsets = R.consumed_offsets(origin.first, len(route.pads) + tail)
     for index, offset in enumerate(offsets):
         pad = route.pads[index] if index < len(route.pads) else origin.neutral()
         assert movie[R.HEADER + 8 * offset:R.HEADER + 8 * offset + 8] == pad.record
-    if generated:
-        return character
-    # Calibration movies keep the boot through the poll group after its last
-    # menu release, as storage and preparation require.
-    boot = recording.boot_for(origin.movie).read_bytes()
-    prefix = recording.boot_prefix_records(boot)
-    calibration = origin.calibration_movie(prefix + recording.PORTS, 60)
-    assert recording.validate(calibration, boot)[0] == character
-    assert calibration[R.HEADER:R.HEADER + (prefix + 4) * 8] == boot[R.HEADER:R.HEADER + (prefix + 4) * 8]
     return character
+
+
+def check_case(session, origin, determinism):
+    check_pads(origin)
+    character = check_movie(origin)
+    case = json.loads(origin.case_path.read_text())
+    result = session.run(origin.recorded, full=False)
+    expected = {6: 'completed', 4: 'failed', None: 'horizon'}[case['endpoint']['outcome']]
+    assert result.stop_reason == expected, (origin.id, result.stop_reason)
+    assert result.ticks == case['endpoint']['tick'] == len(origin.recorded.pads), (origin.id, result.ticks)
+    if expected == 'completed':
+        assert result.centiseconds == case['expected_centiseconds'], (origin.id, result.centiseconds)
+    if determinism:
+        again = session.run(origin.recorded, full=True)
+        assert again.stdout == result.stdout, 'route replay is not deterministic'
+    return {'origin': origin.id, 'character': character, 'ticks': result.ticks,
+            'stop': result.stop_reason, 'seconds': round(result.seconds, 3)}
 
 
 def main():
@@ -96,23 +95,8 @@ def main():
     if not found:
         print('skip: no qualified cases')
         return
-    rows = []
-    for origin in found:
-        check_pads(origin)
-        character = check_movie(origin)
-        case = json.loads(origin.case_path.read_text())
-        with R.RouteSession(args.executable, args.asset_root, origin) as session:
-            result = session.run(origin.recorded, full=False)
-            expected = {6: 'completed', 4: 'failed', None: 'horizon'}[case['endpoint']['outcome']]
-            assert result.stop_reason == expected, (origin.id, result.stop_reason)
-            assert result.ticks == case['endpoint']['tick'] == len(origin.recorded.pads), (origin.id, result.ticks)
-            if expected == 'completed':
-                assert result.centiseconds == case['expected_centiseconds'], (origin.id, result.centiseconds)
-            if origin is found[0]:
-                again = session.run(origin.recorded, full=True)
-                assert again.stdout == result.stdout, 'route replay is not deterministic'
-        rows.append({'origin': origin.id, 'character': character, 'ticks': result.ticks,
-                     'stop': result.stop_reason, 'seconds': round(result.seconds, 3)})
+    rows = R.map_origins(check_case, args.executable, args.asset_root, [o.case_path for o in found],
+                         [(o is found[0],) for o in found])
     report = {'passed': True, 'origins': rows}
     if args.report:
         args.report.write_text(json.dumps(report, indent=2) + '\n')
