@@ -1289,6 +1289,1616 @@
           }
         }
       ]
+    },
+    {
+      "id": "bowser-bowser-break-01",
+      "case_file": "research/target-test/local/phase5/bowser-break-01-case/case.json",
+      "setup": {
+        "selection": 5,
+        "fighter": 5,
+        "stage": 49,
+        "costume": 0,
+        "port": 0
+      },
+      "case_sha256": "7b348d4077e1f16790827e652ca208c86616e219389ca37e738822d62a59a5e8",
+      "reference_sha256": "8048c74e23f6d66a8eb6d4de8adc22edfbcbab5d641a0a9cf1c1a2726a36645e",
+      "endpoint": {
+        "kind": "bounded",
+        "tick": 315,
+        "outcome": null
+      },
+      "floor": 315,
+      "stop": {
+        "category": "matched_interval",
+        "tick": null,
+        "symbol": null,
+        "message": null,
+        "action": null
+      },
+      "measured_build": [
+        {
+          "sanitized": false,
+          "tree": {
+            "revision": "399f1da2cff41a92d7250c9f3be72354ad6bcb2c",
+            "dirty": true,
+            "diff_sha256": "887a82e4ff243c15a5ec7335efb2955691671c101ce5d7b19201b7b7dc28a3e1",
+            "untracked_sources": []
+          }
+        },
+        {
+          "sanitized": true,
+          "tree": {
+            "revision": "399f1da2cff41a92d7250c9f3be72354ad6bcb2c",
+            "dirty": true,
+            "diff_sha256": "887a82e4ff243c15a5ec7335efb2955691671c101ce5d7b19201b7b7dc28a3e1",
+            "untracked_sources": []
+          }
+        }
+      ]
+    },
+    {
+      "id": "captain-falcon-captain-falcon-break-01",
+      "case_file": "research/target-test/local/phase5/captain-falcon-break-01-case/case.json",
+      "setup": {
+        "selection": 0,
+        "fighter": 2,
+        "stage": 41,
+        "costume": 0,
+        "port": 0
+      },
+      "case_sha256": "015e1174965cf0ef414cbdfaf1ecd3280b5b07c0a063898a644f60dd5108c29d",
+      "reference_sha256": "8b52b398cc1fd4bbd7a56cfb764d847f41c1a388408d8769722acc58df2c2ef3",
+      "endpoint": {
+        "kind": "bounded",
+        "tick": 330,
+        "outcome": null
+      },
+      "floor": 330,
+      "stop": {
+        "category": "matched_interval",
+        "tick": null,
+        "symbol": null,
+        "message": null,
+        "action": null
+      },
+      "measured_build": [
+        {
+          "sanitized": false,
+          "tree": {
+            "revision": "399f1da2cff41a92d7250c9f3be72354ad6bcb2c",
+            "dirty": true,
+            "diff_sha256": "887a82e4ff243c15a5ec7335efb2955691671c101ce5d7b19201b7b7dc28a3e1",
+            "untracked_sources": []
+          }
+        },
+        {
+          "sanitized": true,
+          "tree": {
+            "revision": "399f1da2cff41a92d7250c9f3be72354ad6bcb2c",
+            "dirty": true,
+            "diff_sha256": "887a82e4ff243c15a5ec7335efb2955691671c101ce5d7b19201b7b7dc28a3e1",
+            "untracked_sources": []
+          }
+        }
+      ]
+    },
+    {
+      "id": "donkey-kong-donkey-kong-break-01",
+      "case_file": "research/target-test/local/phase5/donkey-kong-break-01-case/case.json",
+      "setup": {
+        "selection": 1,
+        "fighter": 3,
+        "stage": 43,
+        "costume": 0,
+        "port": 0
+      },
+      "case_sha256": "0ca85745f7f2a08b34219719fd707e90d7be52697d57ada03a26d2b5871a82ca",
+      "reference_sha256": "4890b7626c488422206627a9bc45bf2ad91712ae7097640afa569cf6f2d969ad",
+      "endpoint": {
+        "kind": "bounded",
+        "tick": 318,
+        "outcome": null
+      },
+      "floor": 318,
+      "stop": {
+        "category": "matched_interval",
+        "tick": null,
+        "symbol": null,
+        "message": null,
+        "action": null
+      },
+      "measured_build": [
+        {
+          "sanitized": false,
+          "tree": {
+            "revision": "399f1da2cff41a92d7250c9f3be72354ad6bcb2c",
+            "dirty": true,
+            "diff_sha256": "887a82e4ff243c15a5ec7335efb2955691671c101ce5d7b19201b7b7dc28a3e1",
+            "untracked_sources": []
+          }
+        },
+        {
+          "sanitized": true,
+          "tree": {
+            "revision": "399f1da2cff41a92d7250c9f3be72354ad6bcb2c",
+            "dirty": true,
+            "diff_sha256": "887a82e4ff243c15a5ec7335efb2955691671c101ce5d7b19201b7b7dc28a3e1",
+            "untracked_sources": []
+          }
+        }
+      ]
+    },
+    {
+      "id": "dr-mario-dr-mario-break-01",
+      "case_file": "research/target-test/local/phase5/dr-mario-break-01-case/case.json",
+      "setup": {
+        "selection": 22,
+        "fighter": 21,
+        "stage": 44,
+        "costume": 0,
+        "port": 0
+      },
+      "case_sha256": "a196fcf3b19bfc63ff4ee2afcd734bc966a3047bbde453f65df586c2170271fd",
+      "reference_sha256": "bb1568c69a8995f5f1753b4685eb12b9c86cbfe4dbb58cfe7c3973ec3ac735e8",
+      "endpoint": {
+        "kind": "bounded",
+        "tick": 442,
+        "outcome": null
+      },
+      "floor": 442,
+      "stop": {
+        "category": "matched_interval",
+        "tick": null,
+        "symbol": null,
+        "message": null,
+        "action": null
+      },
+      "measured_build": [
+        {
+          "sanitized": false,
+          "tree": {
+            "revision": "399f1da2cff41a92d7250c9f3be72354ad6bcb2c",
+            "dirty": true,
+            "diff_sha256": "887a82e4ff243c15a5ec7335efb2955691671c101ce5d7b19201b7b7dc28a3e1",
+            "untracked_sources": []
+          }
+        },
+        {
+          "sanitized": true,
+          "tree": {
+            "revision": "399f1da2cff41a92d7250c9f3be72354ad6bcb2c",
+            "dirty": true,
+            "diff_sha256": "887a82e4ff243c15a5ec7335efb2955691671c101ce5d7b19201b7b7dc28a3e1",
+            "untracked_sources": []
+          }
+        }
+      ]
+    },
+    {
+      "id": "falco-falco-break-01",
+      "case_file": "research/target-test/local/phase5/falco-break-01-case/case.json",
+      "setup": {
+        "selection": 20,
+        "fighter": 22,
+        "stage": 45,
+        "costume": 0,
+        "port": 0
+      },
+      "case_sha256": "62785e611d89e0d3f9df1c9eaa939c31b321d4ce39b140fe8e47d2e235d5249e",
+      "reference_sha256": "d9ac25fd97d5dedfbcecd90aa93523c01a095a368888984a5b074d9aa689fbac",
+      "endpoint": {
+        "kind": "bounded",
+        "tick": 224,
+        "outcome": null
+      },
+      "floor": 224,
+      "stop": {
+        "category": "matched_interval",
+        "tick": null,
+        "symbol": null,
+        "message": null,
+        "action": null
+      },
+      "measured_build": [
+        {
+          "sanitized": false,
+          "tree": {
+            "revision": "399f1da2cff41a92d7250c9f3be72354ad6bcb2c",
+            "dirty": true,
+            "diff_sha256": "887a82e4ff243c15a5ec7335efb2955691671c101ce5d7b19201b7b7dc28a3e1",
+            "untracked_sources": []
+          }
+        },
+        {
+          "sanitized": true,
+          "tree": {
+            "revision": "399f1da2cff41a92d7250c9f3be72354ad6bcb2c",
+            "dirty": true,
+            "diff_sha256": "887a82e4ff243c15a5ec7335efb2955691671c101ce5d7b19201b7b7dc28a3e1",
+            "untracked_sources": []
+          }
+        }
+      ]
+    },
+    {
+      "id": "game-and-watch-game-and-watch-break-01",
+      "case_file": "research/target-test/local/phase5/game-and-watch-break-01-case/case.json",
+      "setup": {
+        "selection": 3,
+        "fighter": 24,
+        "stage": 63,
+        "costume": 0,
+        "port": 0
+      },
+      "case_sha256": "7c9987cf69348e8f5f876a3f4a1f3b8c60d174bdb868c750936fa3cb6c2490df",
+      "reference_sha256": "5f6ef7132be30795c6d75b7ca117e31a41c6674b83b8d997849334aa84a2a606",
+      "endpoint": {
+        "kind": "bounded",
+        "tick": 166,
+        "outcome": null
+      },
+      "floor": 166,
+      "stop": {
+        "category": "matched_interval",
+        "tick": null,
+        "symbol": null,
+        "message": null,
+        "action": null
+      },
+      "measured_build": [
+        {
+          "sanitized": false,
+          "tree": {
+            "revision": "399f1da2cff41a92d7250c9f3be72354ad6bcb2c",
+            "dirty": true,
+            "diff_sha256": "887a82e4ff243c15a5ec7335efb2955691671c101ce5d7b19201b7b7dc28a3e1",
+            "untracked_sources": []
+          }
+        },
+        {
+          "sanitized": true,
+          "tree": {
+            "revision": "399f1da2cff41a92d7250c9f3be72354ad6bcb2c",
+            "dirty": true,
+            "diff_sha256": "887a82e4ff243c15a5ec7335efb2955691671c101ce5d7b19201b7b7dc28a3e1",
+            "untracked_sources": []
+          }
+        }
+      ]
+    },
+    {
+      "id": "ganondorf-ganondorf-break-01",
+      "case_file": "research/target-test/local/phase5/ganondorf-break-01-case/case.json",
+      "setup": {
+        "selection": 25,
+        "fighter": 25,
+        "stage": 65,
+        "costume": 0,
+        "port": 0
+      },
+      "case_sha256": "50c43109c29585c54ef2cee3d711ba53bcb200d027bd0e750c54f25f98f007a1",
+      "reference_sha256": "cc1ebb18e545edae68f0720aa88aedb7d7b2829acb1a002848f5f7163ea47c43",
+      "endpoint": {
+        "kind": "bounded",
+        "tick": 193,
+        "outcome": null
+      },
+      "floor": 193,
+      "stop": {
+        "category": "matched_interval",
+        "tick": null,
+        "symbol": null,
+        "message": null,
+        "action": null
+      },
+      "measured_build": [
+        {
+          "sanitized": false,
+          "tree": {
+            "revision": "399f1da2cff41a92d7250c9f3be72354ad6bcb2c",
+            "dirty": true,
+            "diff_sha256": "887a82e4ff243c15a5ec7335efb2955691671c101ce5d7b19201b7b7dc28a3e1",
+            "untracked_sources": []
+          }
+        },
+        {
+          "sanitized": true,
+          "tree": {
+            "revision": "399f1da2cff41a92d7250c9f3be72354ad6bcb2c",
+            "dirty": true,
+            "diff_sha256": "887a82e4ff243c15a5ec7335efb2955691671c101ce5d7b19201b7b7dc28a3e1",
+            "untracked_sources": []
+          }
+        }
+      ]
+    },
+    {
+      "id": "ice-climbers-ice-climbers-break-01",
+      "case_file": "research/target-test/local/phase5/ice-climbers-break-01-case/case.json",
+      "setup": {
+        "selection": 32,
+        "fighter": 10,
+        "stage": 47,
+        "costume": 0,
+        "port": 0
+      },
+      "case_sha256": "7a9797a3a5ea574020eb0ec5591788c32a58add8ade3737694a959e4c82954c1",
+      "reference_sha256": "661e5110b3de42fad26fc1af66b2d61d1f2e805e83abc7acc5845c6532d6f4e3",
+      "endpoint": {
+        "kind": "bounded",
+        "tick": 658,
+        "outcome": null
+      },
+      "floor": 658,
+      "stop": {
+        "category": "matched_interval",
+        "tick": null,
+        "symbol": null,
+        "message": null,
+        "action": null
+      },
+      "measured_build": [
+        {
+          "sanitized": false,
+          "tree": {
+            "revision": "399f1da2cff41a92d7250c9f3be72354ad6bcb2c",
+            "dirty": true,
+            "diff_sha256": "887a82e4ff243c15a5ec7335efb2955691671c101ce5d7b19201b7b7dc28a3e1",
+            "untracked_sources": []
+          }
+        },
+        {
+          "sanitized": true,
+          "tree": {
+            "revision": "399f1da2cff41a92d7250c9f3be72354ad6bcb2c",
+            "dirty": true,
+            "diff_sha256": "887a82e4ff243c15a5ec7335efb2955691671c101ce5d7b19201b7b7dc28a3e1",
+            "untracked_sources": []
+          }
+        }
+      ]
+    },
+    {
+      "id": "jigglypuff-jigglypuff-break-01",
+      "case_file": "research/target-test/local/phase5/jigglypuff-break-01-case/case.json",
+      "setup": {
+        "selection": 15,
+        "fighter": 15,
+        "stage": 58,
+        "costume": 0,
+        "port": 0
+      },
+      "case_sha256": "c59d2d337f2533c1af0d83de17366bb09bd4312a3c64d95a9b7465f620e76c88",
+      "reference_sha256": "40458cbfe5dbf6cf2cb954ff2ef534f7c71651c7babe5cd7064624d07e907dfb",
+      "endpoint": {
+        "kind": "bounded",
+        "tick": 235,
+        "outcome": null
+      },
+      "floor": 235,
+      "stop": {
+        "category": "matched_interval",
+        "tick": null,
+        "symbol": null,
+        "message": null,
+        "action": null
+      },
+      "measured_build": [
+        {
+          "sanitized": false,
+          "tree": {
+            "revision": "399f1da2cff41a92d7250c9f3be72354ad6bcb2c",
+            "dirty": true,
+            "diff_sha256": "887a82e4ff243c15a5ec7335efb2955691671c101ce5d7b19201b7b7dc28a3e1",
+            "untracked_sources": []
+          }
+        },
+        {
+          "sanitized": true,
+          "tree": {
+            "revision": "399f1da2cff41a92d7250c9f3be72354ad6bcb2c",
+            "dirty": true,
+            "diff_sha256": "887a82e4ff243c15a5ec7335efb2955691671c101ce5d7b19201b7b7dc28a3e1",
+            "untracked_sources": []
+          }
+        }
+      ]
+    },
+    {
+      "id": "kirby-kirby-break-01",
+      "case_file": "research/target-test/local/phase5/kirby-break-01-case/case.json",
+      "setup": {
+        "selection": 4,
+        "fighter": 4,
+        "stage": 48,
+        "costume": 0,
+        "port": 0
+      },
+      "case_sha256": "eb91b06541e2305970c11cb638768f1f279a1db4c2c354d374e7a12f79106004",
+      "reference_sha256": "5db48e98b6114fcd8099c924181b5b9c656be8a6879e6d68e9901fe9919df3a2",
+      "endpoint": {
+        "kind": "bounded",
+        "tick": 315,
+        "outcome": null
+      },
+      "floor": 315,
+      "stop": {
+        "category": "matched_interval",
+        "tick": null,
+        "symbol": null,
+        "message": null,
+        "action": null
+      },
+      "measured_build": [
+        {
+          "sanitized": false,
+          "tree": {
+            "revision": "399f1da2cff41a92d7250c9f3be72354ad6bcb2c",
+            "dirty": true,
+            "diff_sha256": "887a82e4ff243c15a5ec7335efb2955691671c101ce5d7b19201b7b7dc28a3e1",
+            "untracked_sources": []
+          }
+        },
+        {
+          "sanitized": true,
+          "tree": {
+            "revision": "399f1da2cff41a92d7250c9f3be72354ad6bcb2c",
+            "dirty": true,
+            "diff_sha256": "887a82e4ff243c15a5ec7335efb2955691671c101ce5d7b19201b7b7dc28a3e1",
+            "untracked_sources": []
+          }
+        }
+      ]
+    },
+    {
+      "id": "link-link-break-01",
+      "case_file": "research/target-test/local/phase5/link-break-01-case/case.json",
+      "setup": {
+        "selection": 6,
+        "fighter": 6,
+        "stage": 50,
+        "costume": 0,
+        "port": 0
+      },
+      "case_sha256": "896d2ad715d63d6949f1ce1b84d98eaf5570872aeabceb7b8c681554bd73bc40",
+      "reference_sha256": "b5cd874757fbd511aa07f2eb6e4a6298d3f629a14636acb747f9b3f6e4e3da29",
+      "endpoint": {
+        "kind": "bounded",
+        "tick": 340,
+        "outcome": null
+      },
+      "floor": 340,
+      "stop": {
+        "category": "matched_interval",
+        "tick": null,
+        "symbol": null,
+        "message": null,
+        "action": null
+      },
+      "measured_build": [
+        {
+          "sanitized": false,
+          "tree": {
+            "revision": "399f1da2cff41a92d7250c9f3be72354ad6bcb2c",
+            "dirty": true,
+            "diff_sha256": "887a82e4ff243c15a5ec7335efb2955691671c101ce5d7b19201b7b7dc28a3e1",
+            "untracked_sources": []
+          }
+        },
+        {
+          "sanitized": true,
+          "tree": {
+            "revision": "399f1da2cff41a92d7250c9f3be72354ad6bcb2c",
+            "dirty": true,
+            "diff_sha256": "887a82e4ff243c15a5ec7335efb2955691671c101ce5d7b19201b7b7dc28a3e1",
+            "untracked_sources": []
+          }
+        }
+      ]
+    },
+    {
+      "id": "luigi-luigi-break-01",
+      "case_file": "research/target-test/local/phase5/luigi-break-01-case/case.json",
+      "setup": {
+        "selection": 7,
+        "fighter": 17,
+        "stage": 51,
+        "costume": 0,
+        "port": 0
+      },
+      "case_sha256": "e1596ede4a256ef75807557907a1bd0dc6778f15a93987f1d3ceccd1472e01be",
+      "reference_sha256": "f02acd226ccd9dc32e15621f82f67afe5f939956354d561cb9ec47cecab5339b",
+      "endpoint": {
+        "kind": "bounded",
+        "tick": 178,
+        "outcome": null
+      },
+      "floor": 178,
+      "stop": {
+        "category": "matched_interval",
+        "tick": null,
+        "symbol": null,
+        "message": null,
+        "action": null
+      },
+      "measured_build": [
+        {
+          "sanitized": false,
+          "tree": {
+            "revision": "399f1da2cff41a92d7250c9f3be72354ad6bcb2c",
+            "dirty": true,
+            "diff_sha256": "887a82e4ff243c15a5ec7335efb2955691671c101ce5d7b19201b7b7dc28a3e1",
+            "untracked_sources": []
+          }
+        },
+        {
+          "sanitized": true,
+          "tree": {
+            "revision": "399f1da2cff41a92d7250c9f3be72354ad6bcb2c",
+            "dirty": true,
+            "diff_sha256": "887a82e4ff243c15a5ec7335efb2955691671c101ce5d7b19201b7b7dc28a3e1",
+            "untracked_sources": []
+          }
+        }
+      ]
+    },
+    {
+      "id": "mario-mario-break-01",
+      "case_file": "research/target-test/local/phase5/mario-break-01-case/case.json",
+      "setup": {
+        "selection": 8,
+        "fighter": 0,
+        "stage": 40,
+        "costume": 0,
+        "port": 0
+      },
+      "case_sha256": "386ac58e29c1f28ac0b4e0bdf8bd4f9b1ec4a2e2558bd764cdcdd5ddf6095f0a",
+      "reference_sha256": "2e2ab90d7fb1fa678ce087ecc4f8e72f55f765bb1459b2c0f123fe09fe09e844",
+      "endpoint": {
+        "kind": "bounded",
+        "tick": 234,
+        "outcome": null
+      },
+      "floor": 234,
+      "stop": {
+        "category": "matched_interval",
+        "tick": null,
+        "symbol": null,
+        "message": null,
+        "action": null
+      },
+      "measured_build": [
+        {
+          "sanitized": false,
+          "tree": {
+            "revision": "399f1da2cff41a92d7250c9f3be72354ad6bcb2c",
+            "dirty": true,
+            "diff_sha256": "887a82e4ff243c15a5ec7335efb2955691671c101ce5d7b19201b7b7dc28a3e1",
+            "untracked_sources": []
+          }
+        },
+        {
+          "sanitized": true,
+          "tree": {
+            "revision": "399f1da2cff41a92d7250c9f3be72354ad6bcb2c",
+            "dirty": true,
+            "diff_sha256": "887a82e4ff243c15a5ec7335efb2955691671c101ce5d7b19201b7b7dc28a3e1",
+            "untracked_sources": []
+          }
+        }
+      ]
+    },
+    {
+      "id": "marth-marth-break-01",
+      "case_file": "research/target-test/local/phase5/marth-break-01-case/case.json",
+      "setup": {
+        "selection": 9,
+        "fighter": 18,
+        "stage": 52,
+        "costume": 0,
+        "port": 0
+      },
+      "case_sha256": "1efa8269765be0d1532bc60d34942cdcdff0262c1f2ee9b62ecb03c8fdcc9934",
+      "reference_sha256": "08d662b4e02f074d64567374914b727ca16a24ac041e0a70a9a0a1e041c2b859",
+      "endpoint": {
+        "kind": "bounded",
+        "tick": 376,
+        "outcome": null
+      },
+      "floor": 376,
+      "stop": {
+        "category": "matched_interval",
+        "tick": null,
+        "symbol": null,
+        "message": null,
+        "action": null
+      },
+      "measured_build": [
+        {
+          "sanitized": false,
+          "tree": {
+            "revision": "399f1da2cff41a92d7250c9f3be72354ad6bcb2c",
+            "dirty": true,
+            "diff_sha256": "887a82e4ff243c15a5ec7335efb2955691671c101ce5d7b19201b7b7dc28a3e1",
+            "untracked_sources": []
+          }
+        },
+        {
+          "sanitized": true,
+          "tree": {
+            "revision": "399f1da2cff41a92d7250c9f3be72354ad6bcb2c",
+            "dirty": true,
+            "diff_sha256": "887a82e4ff243c15a5ec7335efb2955691671c101ce5d7b19201b7b7dc28a3e1",
+            "untracked_sources": []
+          }
+        }
+      ]
+    },
+    {
+      "id": "mewtwo-mewtwo-break-01",
+      "case_file": "research/target-test/local/phase5/mewtwo-break-01-case/case.json",
+      "setup": {
+        "selection": 10,
+        "fighter": 16,
+        "stage": 53,
+        "costume": 0,
+        "port": 0
+      },
+      "case_sha256": "09392a4eebbc500c4740856472a3fe13d4b8e8bf2fcc1a598f852984f9cee76c",
+      "reference_sha256": "f172c7412da7df68ea6a7c1875be23cfab177358f7aab6528ecf4e00722c3cef",
+      "endpoint": {
+        "kind": "bounded",
+        "tick": 290,
+        "outcome": null
+      },
+      "floor": 290,
+      "stop": {
+        "category": "matched_interval",
+        "tick": null,
+        "symbol": null,
+        "message": null,
+        "action": null
+      },
+      "measured_build": [
+        {
+          "sanitized": false,
+          "tree": {
+            "revision": "399f1da2cff41a92d7250c9f3be72354ad6bcb2c",
+            "dirty": true,
+            "diff_sha256": "887a82e4ff243c15a5ec7335efb2955691671c101ce5d7b19201b7b7dc28a3e1",
+            "untracked_sources": []
+          }
+        },
+        {
+          "sanitized": true,
+          "tree": {
+            "revision": "399f1da2cff41a92d7250c9f3be72354ad6bcb2c",
+            "dirty": true,
+            "diff_sha256": "887a82e4ff243c15a5ec7335efb2955691671c101ce5d7b19201b7b7dc28a3e1",
+            "untracked_sources": []
+          }
+        }
+      ]
+    },
+    {
+      "id": "ness-ness-break-01",
+      "case_file": "research/target-test/local/phase5/ness-break-01-case/case.json",
+      "setup": {
+        "selection": 11,
+        "fighter": 8,
+        "stage": 54,
+        "costume": 0,
+        "port": 0
+      },
+      "case_sha256": "99955ebb0e0ad365070621e80aa76d7e2971d246d09a577dd37269f1eee35ccd",
+      "reference_sha256": "00b1857da919d7cf2c9b4904f6a47d1e655d6bac20fcb800a4518af37fb22464",
+      "endpoint": {
+        "kind": "bounded",
+        "tick": 266,
+        "outcome": null
+      },
+      "floor": 266,
+      "stop": {
+        "category": "matched_interval",
+        "tick": null,
+        "symbol": null,
+        "message": null,
+        "action": null
+      },
+      "measured_build": [
+        {
+          "sanitized": false,
+          "tree": {
+            "revision": "399f1da2cff41a92d7250c9f3be72354ad6bcb2c",
+            "dirty": true,
+            "diff_sha256": "887a82e4ff243c15a5ec7335efb2955691671c101ce5d7b19201b7b7dc28a3e1",
+            "untracked_sources": []
+          }
+        },
+        {
+          "sanitized": true,
+          "tree": {
+            "revision": "399f1da2cff41a92d7250c9f3be72354ad6bcb2c",
+            "dirty": true,
+            "diff_sha256": "887a82e4ff243c15a5ec7335efb2955691671c101ce5d7b19201b7b7dc28a3e1",
+            "untracked_sources": []
+          }
+        }
+      ]
+    },
+    {
+      "id": "peach-peach-break-01",
+      "case_file": "research/target-test/local/phase5/peach-break-01-case/case.json",
+      "setup": {
+        "selection": 12,
+        "fighter": 9,
+        "stage": 55,
+        "costume": 0,
+        "port": 0
+      },
+      "case_sha256": "f7539f77c053613da16554a6e3f10b92d9928d30a0e6e95f1d3f92d78056fa48",
+      "reference_sha256": "1c4cfe3a70c3c2b9f3808825213ffa9f1fdbbff73c2b047fbfd133025c9c6938",
+      "endpoint": {
+        "kind": "bounded",
+        "tick": 251,
+        "outcome": null
+      },
+      "floor": 251,
+      "stop": {
+        "category": "matched_interval",
+        "tick": null,
+        "symbol": null,
+        "message": null,
+        "action": null
+      },
+      "measured_build": [
+        {
+          "sanitized": false,
+          "tree": {
+            "revision": "399f1da2cff41a92d7250c9f3be72354ad6bcb2c",
+            "dirty": true,
+            "diff_sha256": "887a82e4ff243c15a5ec7335efb2955691671c101ce5d7b19201b7b7dc28a3e1",
+            "untracked_sources": []
+          }
+        },
+        {
+          "sanitized": true,
+          "tree": {
+            "revision": "399f1da2cff41a92d7250c9f3be72354ad6bcb2c",
+            "dirty": true,
+            "diff_sha256": "887a82e4ff243c15a5ec7335efb2955691671c101ce5d7b19201b7b7dc28a3e1",
+            "untracked_sources": []
+          }
+        }
+      ]
+    },
+    {
+      "id": "pichu-pichu-break-01",
+      "case_file": "research/target-test/local/phase5/pichu-break-01-case/case.json",
+      "setup": {
+        "selection": 24,
+        "fighter": 23,
+        "stage": 56,
+        "costume": 0,
+        "port": 0
+      },
+      "case_sha256": "8ba8bf0a9ec9899476ab8d0dd55a0e55fd84ef18f8cb06b868942ef9f711542f",
+      "reference_sha256": "ff335f0feb8afd654ba1d0fba1ecbee4652836487ce7c328a10a1d5978426972",
+      "endpoint": {
+        "kind": "terminal",
+        "tick": 433,
+        "outcome": 4
+      },
+      "floor": 433,
+      "stop": {
+        "category": "matched_terminal",
+        "tick": null,
+        "symbol": null,
+        "message": null,
+        "action": null
+      },
+      "measured_build": [
+        {
+          "sanitized": false,
+          "tree": {
+            "revision": "399f1da2cff41a92d7250c9f3be72354ad6bcb2c",
+            "dirty": true,
+            "diff_sha256": "887a82e4ff243c15a5ec7335efb2955691671c101ce5d7b19201b7b7dc28a3e1",
+            "untracked_sources": []
+          }
+        },
+        {
+          "sanitized": true,
+          "tree": {
+            "revision": "399f1da2cff41a92d7250c9f3be72354ad6bcb2c",
+            "dirty": true,
+            "diff_sha256": "887a82e4ff243c15a5ec7335efb2955691671c101ce5d7b19201b7b7dc28a3e1",
+            "untracked_sources": []
+          }
+        }
+      ]
+    },
+    {
+      "id": "pikachu-pikachu-break-01",
+      "case_file": "research/target-test/local/phase5/pikachu-break-01-case/case.json",
+      "setup": {
+        "selection": 13,
+        "fighter": 12,
+        "stage": 57,
+        "costume": 0,
+        "port": 0
+      },
+      "case_sha256": "248e4e2868444c6da8ae6c1f498c6571fb9deffbf73fadc0ad4c721ed87f38cb",
+      "reference_sha256": "b6c418813e669e7cfa071fbf5f25343e63228e1f43be456eea67bbabf641c43d",
+      "endpoint": {
+        "kind": "bounded",
+        "tick": 243,
+        "outcome": null
+      },
+      "floor": 243,
+      "stop": {
+        "category": "matched_interval",
+        "tick": null,
+        "symbol": null,
+        "message": null,
+        "action": null
+      },
+      "measured_build": [
+        {
+          "sanitized": false,
+          "tree": {
+            "revision": "399f1da2cff41a92d7250c9f3be72354ad6bcb2c",
+            "dirty": true,
+            "diff_sha256": "887a82e4ff243c15a5ec7335efb2955691671c101ce5d7b19201b7b7dc28a3e1",
+            "untracked_sources": []
+          }
+        },
+        {
+          "sanitized": true,
+          "tree": {
+            "revision": "399f1da2cff41a92d7250c9f3be72354ad6bcb2c",
+            "dirty": true,
+            "diff_sha256": "887a82e4ff243c15a5ec7335efb2955691671c101ce5d7b19201b7b7dc28a3e1",
+            "untracked_sources": []
+          }
+        }
+      ]
+    },
+    {
+      "id": "roy-roy-break-01",
+      "case_file": "research/target-test/local/phase5/roy-break-01-case/case.json",
+      "setup": {
+        "selection": 23,
+        "fighter": 26,
+        "stage": 64,
+        "costume": 0,
+        "port": 0
+      },
+      "case_sha256": "8b6b9584a02b8bfbababb7212f48c6e8c778def4b85a0452f86b765a9dbb15b0",
+      "reference_sha256": "0665f1dc76658a49f44734fbb4ba6d3644c1b89e03dcfc7b8a5d205e558d5cd9",
+      "endpoint": {
+        "kind": "bounded",
+        "tick": 238,
+        "outcome": null
+      },
+      "floor": 238,
+      "stop": {
+        "category": "matched_interval",
+        "tick": null,
+        "symbol": null,
+        "message": null,
+        "action": null
+      },
+      "measured_build": [
+        {
+          "sanitized": false,
+          "tree": {
+            "revision": "399f1da2cff41a92d7250c9f3be72354ad6bcb2c",
+            "dirty": true,
+            "diff_sha256": "887a82e4ff243c15a5ec7335efb2955691671c101ce5d7b19201b7b7dc28a3e1",
+            "untracked_sources": []
+          }
+        },
+        {
+          "sanitized": true,
+          "tree": {
+            "revision": "399f1da2cff41a92d7250c9f3be72354ad6bcb2c",
+            "dirty": true,
+            "diff_sha256": "887a82e4ff243c15a5ec7335efb2955691671c101ce5d7b19201b7b7dc28a3e1",
+            "untracked_sources": []
+          }
+        }
+      ]
+    },
+    {
+      "id": "samus-samus-break-01",
+      "case_file": "research/target-test/local/phase5/samus-break-01-case/case.json",
+      "setup": {
+        "selection": 16,
+        "fighter": 13,
+        "stage": 59,
+        "costume": 0,
+        "port": 0
+      },
+      "case_sha256": "71e8b53ccb6698f398aeaa050012461e0ca92f54f457c8638895605a08143c1b",
+      "reference_sha256": "947a78bf915cd471fa68f2239c4c9788dabfd70fbdd41d0cf4f637a8a10b78b5",
+      "endpoint": {
+        "kind": "bounded",
+        "tick": 408,
+        "outcome": null
+      },
+      "floor": 408,
+      "stop": {
+        "category": "matched_interval",
+        "tick": null,
+        "symbol": null,
+        "message": null,
+        "action": null
+      },
+      "measured_build": [
+        {
+          "sanitized": false,
+          "tree": {
+            "revision": "399f1da2cff41a92d7250c9f3be72354ad6bcb2c",
+            "dirty": true,
+            "diff_sha256": "887a82e4ff243c15a5ec7335efb2955691671c101ce5d7b19201b7b7dc28a3e1",
+            "untracked_sources": []
+          }
+        },
+        {
+          "sanitized": true,
+          "tree": {
+            "revision": "399f1da2cff41a92d7250c9f3be72354ad6bcb2c",
+            "dirty": true,
+            "diff_sha256": "887a82e4ff243c15a5ec7335efb2955691671c101ce5d7b19201b7b7dc28a3e1",
+            "untracked_sources": []
+          }
+        }
+      ]
+    },
+    {
+      "id": "sheik-sheik-break-01",
+      "case_file": "research/target-test/local/phase5/sheik-break-01-case/case.json",
+      "setup": {
+        "selection": 19,
+        "fighter": 7,
+        "stage": 62,
+        "costume": 0,
+        "port": 0
+      },
+      "case_sha256": "5a3a46fd37616b2276fa1c73312fe0cde40cff34c6e1775293ec14950503a959",
+      "reference_sha256": "0336f8286326d783e981a92591fd0eb6d6489c07cb3851ca08107a2177655256",
+      "endpoint": {
+        "kind": "bounded",
+        "tick": 184,
+        "outcome": null
+      },
+      "floor": 184,
+      "stop": {
+        "category": "matched_interval",
+        "tick": null,
+        "symbol": null,
+        "message": null,
+        "action": null
+      },
+      "measured_build": [
+        {
+          "sanitized": false,
+          "tree": {
+            "revision": "399f1da2cff41a92d7250c9f3be72354ad6bcb2c",
+            "dirty": true,
+            "diff_sha256": "887a82e4ff243c15a5ec7335efb2955691671c101ce5d7b19201b7b7dc28a3e1",
+            "untracked_sources": []
+          }
+        },
+        {
+          "sanitized": true,
+          "tree": {
+            "revision": "399f1da2cff41a92d7250c9f3be72354ad6bcb2c",
+            "dirty": true,
+            "diff_sha256": "887a82e4ff243c15a5ec7335efb2955691671c101ce5d7b19201b7b7dc28a3e1",
+            "untracked_sources": []
+          }
+        }
+      ]
+    },
+    {
+      "id": "yoshi-yoshi-break-01",
+      "case_file": "research/target-test/local/phase5/yoshi-break-01-case/case.json",
+      "setup": {
+        "selection": 17,
+        "fighter": 14,
+        "stage": 61,
+        "costume": 0,
+        "port": 0
+      },
+      "case_sha256": "eab89157dd075206346ec64a983f1e87d863306958b5128b5b3ff5746a88bf0c",
+      "reference_sha256": "e1512203327a8f82113952a83d5089ed7231d6de14c495734c1d5eb252f9e8e0",
+      "endpoint": {
+        "kind": "bounded",
+        "tick": 289,
+        "outcome": null
+      },
+      "floor": 289,
+      "stop": {
+        "category": "matched_interval",
+        "tick": null,
+        "symbol": null,
+        "message": null,
+        "action": null
+      },
+      "measured_build": [
+        {
+          "sanitized": false,
+          "tree": {
+            "revision": "399f1da2cff41a92d7250c9f3be72354ad6bcb2c",
+            "dirty": true,
+            "diff_sha256": "887a82e4ff243c15a5ec7335efb2955691671c101ce5d7b19201b7b7dc28a3e1",
+            "untracked_sources": []
+          }
+        },
+        {
+          "sanitized": true,
+          "tree": {
+            "revision": "399f1da2cff41a92d7250c9f3be72354ad6bcb2c",
+            "dirty": true,
+            "diff_sha256": "887a82e4ff243c15a5ec7335efb2955691671c101ce5d7b19201b7b7dc28a3e1",
+            "untracked_sources": []
+          }
+        }
+      ]
+    },
+    {
+      "id": "young-link-young-link-break-01",
+      "case_file": "research/target-test/local/phase5/young-link-break-01-case/case.json",
+      "setup": {
+        "selection": 21,
+        "fighter": 20,
+        "stage": 42,
+        "costume": 0,
+        "port": 0
+      },
+      "case_sha256": "478c2e4dc0940f44ebda99fa6e79cf841f92984825073bea6a90fda869d36bb6",
+      "reference_sha256": "81215efe639df94f3965cca3c8627bfbdd3c5faa8df5d83361c7f1b1e2aa03ae",
+      "endpoint": {
+        "kind": "bounded",
+        "tick": 667,
+        "outcome": null
+      },
+      "floor": 667,
+      "stop": {
+        "category": "matched_interval",
+        "tick": null,
+        "symbol": null,
+        "message": null,
+        "action": null
+      },
+      "measured_build": [
+        {
+          "sanitized": false,
+          "tree": {
+            "revision": "399f1da2cff41a92d7250c9f3be72354ad6bcb2c",
+            "dirty": true,
+            "diff_sha256": "887a82e4ff243c15a5ec7335efb2955691671c101ce5d7b19201b7b7dc28a3e1",
+            "untracked_sources": []
+          }
+        },
+        {
+          "sanitized": true,
+          "tree": {
+            "revision": "399f1da2cff41a92d7250c9f3be72354ad6bcb2c",
+            "dirty": true,
+            "diff_sha256": "887a82e4ff243c15a5ec7335efb2955691671c101ce5d7b19201b7b7dc28a3e1",
+            "untracked_sources": []
+          }
+        }
+      ]
+    },
+    {
+      "id": "zelda-zelda-break-01",
+      "case_file": "research/target-test/local/phase5/zelda-break-01-case/case.json",
+      "setup": {
+        "selection": 18,
+        "fighter": 19,
+        "stage": 62,
+        "costume": 0,
+        "port": 0
+      },
+      "case_sha256": "5d4d47876b030fd3a420e9669bb7c449d970e62e5a216b5fd57a431d5c020c23",
+      "reference_sha256": "8dcd81267895affd35fe85175b35eaf22d58d10b0a6c4e43ba8480ef22e62991",
+      "endpoint": {
+        "kind": "bounded",
+        "tick": 260,
+        "outcome": null
+      },
+      "floor": 260,
+      "stop": {
+        "category": "matched_interval",
+        "tick": null,
+        "symbol": null,
+        "message": null,
+        "action": null
+      },
+      "measured_build": [
+        {
+          "sanitized": false,
+          "tree": {
+            "revision": "399f1da2cff41a92d7250c9f3be72354ad6bcb2c",
+            "dirty": true,
+            "diff_sha256": "887a82e4ff243c15a5ec7335efb2955691671c101ce5d7b19201b7b7dc28a3e1",
+            "untracked_sources": []
+          }
+        },
+        {
+          "sanitized": true,
+          "tree": {
+            "revision": "399f1da2cff41a92d7250c9f3be72354ad6bcb2c",
+            "dirty": true,
+            "diff_sha256": "887a82e4ff243c15a5ec7335efb2955691671c101ce5d7b19201b7b7dc28a3e1",
+            "untracked_sources": []
+          }
+        }
+      ]
+    },
+    {
+      "id": "fox-fox-on-bowser-element-01",
+      "case_file": "research/target-test/local/phase5/fox-on-bowser-element-01-case/case.json",
+      "setup": {
+        "selection": 2,
+        "fighter": 1,
+        "stage": 49,
+        "costume": 0,
+        "port": 0
+      },
+      "case_sha256": "538d5529432b47dd88c6327c52d13b00854a7b9bf98f7395b76890223d9df306",
+      "reference_sha256": "7e7f4e6da87c4938b0348049ab171d6274e369644a0cccf0c8a5e4f52e124b34",
+      "endpoint": {
+        "kind": "bounded",
+        "tick": 198,
+        "outcome": null
+      },
+      "floor": 198,
+      "stop": {
+        "category": "matched_interval",
+        "tick": null,
+        "symbol": null,
+        "message": null,
+        "action": null
+      },
+      "measured_build": [
+        {
+          "sanitized": false,
+          "tree": {
+            "revision": "399f1da2cff41a92d7250c9f3be72354ad6bcb2c",
+            "dirty": true,
+            "diff_sha256": "887a82e4ff243c15a5ec7335efb2955691671c101ce5d7b19201b7b7dc28a3e1",
+            "untracked_sources": []
+          }
+        },
+        {
+          "sanitized": true,
+          "tree": {
+            "revision": "399f1da2cff41a92d7250c9f3be72354ad6bcb2c",
+            "dirty": true,
+            "diff_sha256": "887a82e4ff243c15a5ec7335efb2955691671c101ce5d7b19201b7b7dc28a3e1",
+            "untracked_sources": []
+          }
+        }
+      ]
+    },
+    {
+      "id": "fox-fox-on-falco-element-01",
+      "case_file": "research/target-test/local/phase5/fox-on-falco-element-01-case/case.json",
+      "setup": {
+        "selection": 2,
+        "fighter": 1,
+        "stage": 45,
+        "costume": 0,
+        "port": 0
+      },
+      "case_sha256": "6706572483dd6595e3114d1d9dbac8e6dcc5a761f20c77c2c7bd3752a61984e3",
+      "reference_sha256": "fa03afb831460efcc163126349de8fffb6864123c72ca5141ebf513b3ce92fcf",
+      "endpoint": {
+        "kind": "bounded",
+        "tick": 248,
+        "outcome": null
+      },
+      "floor": 248,
+      "stop": {
+        "category": "matched_interval",
+        "tick": null,
+        "symbol": null,
+        "message": null,
+        "action": null
+      },
+      "measured_build": [
+        {
+          "sanitized": false,
+          "tree": {
+            "revision": "399f1da2cff41a92d7250c9f3be72354ad6bcb2c",
+            "dirty": true,
+            "diff_sha256": "887a82e4ff243c15a5ec7335efb2955691671c101ce5d7b19201b7b7dc28a3e1",
+            "untracked_sources": []
+          }
+        },
+        {
+          "sanitized": true,
+          "tree": {
+            "revision": "399f1da2cff41a92d7250c9f3be72354ad6bcb2c",
+            "dirty": true,
+            "diff_sha256": "887a82e4ff243c15a5ec7335efb2955691671c101ce5d7b19201b7b7dc28a3e1",
+            "untracked_sources": []
+          }
+        }
+      ]
+    },
+    {
+      "id": "fox-fox-on-fox-element-01",
+      "case_file": "research/target-test/local/phase5/fox-on-fox-element-01-case/case.json",
+      "setup": {
+        "selection": 2,
+        "fighter": 1,
+        "stage": 46,
+        "costume": 0,
+        "port": 0
+      },
+      "case_sha256": "eed4dcd9bfa7928a48846e010317e800518645fcc5e3b47e6a8fe7836d9e035b",
+      "reference_sha256": "0ea9385f927ebc0422df6fa7003483c795c5c7ed2da136f48c22701f745e6d01",
+      "endpoint": {
+        "kind": "terminal",
+        "tick": 541,
+        "outcome": 4
+      },
+      "floor": 541,
+      "stop": {
+        "category": "matched_terminal",
+        "tick": null,
+        "symbol": null,
+        "message": null,
+        "action": null
+      },
+      "measured_build": [
+        {
+          "sanitized": false,
+          "tree": {
+            "revision": "399f1da2cff41a92d7250c9f3be72354ad6bcb2c",
+            "dirty": true,
+            "diff_sha256": "887a82e4ff243c15a5ec7335efb2955691671c101ce5d7b19201b7b7dc28a3e1",
+            "untracked_sources": []
+          }
+        },
+        {
+          "sanitized": true,
+          "tree": {
+            "revision": "399f1da2cff41a92d7250c9f3be72354ad6bcb2c",
+            "dirty": true,
+            "diff_sha256": "887a82e4ff243c15a5ec7335efb2955691671c101ce5d7b19201b7b7dc28a3e1",
+            "untracked_sources": []
+          }
+        }
+      ]
+    },
+    {
+      "id": "fox-fox-on-ganondorf-element-01",
+      "case_file": "research/target-test/local/phase5/fox-on-ganondorf-element-01-case/case.json",
+      "setup": {
+        "selection": 2,
+        "fighter": 1,
+        "stage": 65,
+        "costume": 0,
+        "port": 0
+      },
+      "case_sha256": "3f52cf957747df24c72bf904ae4f3649db868f75f4117d58365faa344a8f3afc",
+      "reference_sha256": "1ab87fd9fc6ee26a84dfda0c5acd55f9766b52c003830e2d6ea232d28a8dac56",
+      "endpoint": {
+        "kind": "terminal",
+        "tick": 215,
+        "outcome": 4
+      },
+      "floor": 215,
+      "stop": {
+        "category": "matched_terminal",
+        "tick": null,
+        "symbol": null,
+        "message": null,
+        "action": null
+      },
+      "measured_build": [
+        {
+          "sanitized": false,
+          "tree": {
+            "revision": "399f1da2cff41a92d7250c9f3be72354ad6bcb2c",
+            "dirty": true,
+            "diff_sha256": "887a82e4ff243c15a5ec7335efb2955691671c101ce5d7b19201b7b7dc28a3e1",
+            "untracked_sources": []
+          }
+        },
+        {
+          "sanitized": true,
+          "tree": {
+            "revision": "399f1da2cff41a92d7250c9f3be72354ad6bcb2c",
+            "dirty": true,
+            "diff_sha256": "887a82e4ff243c15a5ec7335efb2955691671c101ce5d7b19201b7b7dc28a3e1",
+            "untracked_sources": []
+          }
+        }
+      ]
+    },
+    {
+      "id": "fox-fox-on-jigglypuff-element-01",
+      "case_file": "research/target-test/local/phase5/fox-on-jigglypuff-element-01-case/case.json",
+      "setup": {
+        "selection": 2,
+        "fighter": 1,
+        "stage": 58,
+        "costume": 0,
+        "port": 0
+      },
+      "case_sha256": "bb108de4bcef9accb393fe14b76cd0a030ee9578f7e6639316548e79001ddc1d",
+      "reference_sha256": "682cfa59de45080cb6d178132d3acafc7bd0b3fe4532a9eb8a36b0baea1ca298",
+      "endpoint": {
+        "kind": "bounded",
+        "tick": 206,
+        "outcome": null
+      },
+      "floor": 206,
+      "stop": {
+        "category": "matched_interval",
+        "tick": null,
+        "symbol": null,
+        "message": null,
+        "action": null
+      },
+      "measured_build": [
+        {
+          "sanitized": false,
+          "tree": {
+            "revision": "399f1da2cff41a92d7250c9f3be72354ad6bcb2c",
+            "dirty": true,
+            "diff_sha256": "887a82e4ff243c15a5ec7335efb2955691671c101ce5d7b19201b7b7dc28a3e1",
+            "untracked_sources": []
+          }
+        },
+        {
+          "sanitized": true,
+          "tree": {
+            "revision": "399f1da2cff41a92d7250c9f3be72354ad6bcb2c",
+            "dirty": true,
+            "diff_sha256": "887a82e4ff243c15a5ec7335efb2955691671c101ce5d7b19201b7b7dc28a3e1",
+            "untracked_sources": []
+          }
+        }
+      ]
+    },
+    {
+      "id": "fox-fox-on-luigi-element-01",
+      "case_file": "research/target-test/local/phase5/fox-on-luigi-element-01-case/case.json",
+      "setup": {
+        "selection": 2,
+        "fighter": 1,
+        "stage": 51,
+        "costume": 0,
+        "port": 0
+      },
+      "case_sha256": "650da3bb30b87bdaa5449745c403fd469c4bc25223ecfc2a8d94a532e96c7341",
+      "reference_sha256": "eb1fa26492271217eb0d342a2cc7ea0413d86a74f229c66841ac71c763e26592",
+      "endpoint": {
+        "kind": "bounded",
+        "tick": 162,
+        "outcome": null
+      },
+      "floor": 162,
+      "stop": {
+        "category": "matched_interval",
+        "tick": null,
+        "symbol": null,
+        "message": null,
+        "action": null
+      },
+      "measured_build": [
+        {
+          "sanitized": false,
+          "tree": {
+            "revision": "399f1da2cff41a92d7250c9f3be72354ad6bcb2c",
+            "dirty": true,
+            "diff_sha256": "887a82e4ff243c15a5ec7335efb2955691671c101ce5d7b19201b7b7dc28a3e1",
+            "untracked_sources": []
+          }
+        },
+        {
+          "sanitized": true,
+          "tree": {
+            "revision": "399f1da2cff41a92d7250c9f3be72354ad6bcb2c",
+            "dirty": true,
+            "diff_sha256": "887a82e4ff243c15a5ec7335efb2955691671c101ce5d7b19201b7b7dc28a3e1",
+            "untracked_sources": []
+          }
+        }
+      ]
+    },
+    {
+      "id": "fox-fox-on-marth-element-01",
+      "case_file": "research/target-test/local/phase5/fox-on-marth-element-01-case/case.json",
+      "setup": {
+        "selection": 2,
+        "fighter": 1,
+        "stage": 52,
+        "costume": 0,
+        "port": 0
+      },
+      "case_sha256": "b46cce3d3b428f19fadc29f9bd0cfda004f0e317c49f26b6e633fe1bc0cce648",
+      "reference_sha256": "1658c40f6e284147ac1150f46ee09693f22ef2a62086d7b897bd8abf9cfeefff",
+      "endpoint": {
+        "kind": "terminal",
+        "tick": 241,
+        "outcome": 4
+      },
+      "floor": 241,
+      "stop": {
+        "category": "matched_terminal",
+        "tick": null,
+        "symbol": null,
+        "message": null,
+        "action": null
+      },
+      "measured_build": [
+        {
+          "sanitized": false,
+          "tree": {
+            "revision": "399f1da2cff41a92d7250c9f3be72354ad6bcb2c",
+            "dirty": true,
+            "diff_sha256": "887a82e4ff243c15a5ec7335efb2955691671c101ce5d7b19201b7b7dc28a3e1",
+            "untracked_sources": []
+          }
+        },
+        {
+          "sanitized": true,
+          "tree": {
+            "revision": "399f1da2cff41a92d7250c9f3be72354ad6bcb2c",
+            "dirty": true,
+            "diff_sha256": "887a82e4ff243c15a5ec7335efb2955691671c101ce5d7b19201b7b7dc28a3e1",
+            "untracked_sources": []
+          }
+        }
+      ]
+    },
+    {
+      "id": "fox-fox-on-mewtwo-element-01",
+      "case_file": "research/target-test/local/phase5/fox-on-mewtwo-element-01-case/case.json",
+      "setup": {
+        "selection": 2,
+        "fighter": 1,
+        "stage": 53,
+        "costume": 0,
+        "port": 0
+      },
+      "case_sha256": "959d78f6a7b8fe048e7244823fbf31566e1818ba5b022444680a024acbbdb14e",
+      "reference_sha256": "b29813bb4a48402e22e2092c6642b489ff29fa8b35a07bbca433abfcef262885",
+      "endpoint": {
+        "kind": "bounded",
+        "tick": 289,
+        "outcome": null
+      },
+      "floor": 289,
+      "stop": {
+        "category": "matched_interval",
+        "tick": null,
+        "symbol": null,
+        "message": null,
+        "action": null
+      },
+      "measured_build": [
+        {
+          "sanitized": false,
+          "tree": {
+            "revision": "399f1da2cff41a92d7250c9f3be72354ad6bcb2c",
+            "dirty": true,
+            "diff_sha256": "887a82e4ff243c15a5ec7335efb2955691671c101ce5d7b19201b7b7dc28a3e1",
+            "untracked_sources": []
+          }
+        },
+        {
+          "sanitized": true,
+          "tree": {
+            "revision": "399f1da2cff41a92d7250c9f3be72354ad6bcb2c",
+            "dirty": true,
+            "diff_sha256": "887a82e4ff243c15a5ec7335efb2955691671c101ce5d7b19201b7b7dc28a3e1",
+            "untracked_sources": []
+          }
+        }
+      ]
+    },
+    {
+      "id": "fox-fox-on-roy-element-01",
+      "case_file": "research/target-test/local/phase5/fox-on-roy-element-01-case/case.json",
+      "setup": {
+        "selection": 2,
+        "fighter": 1,
+        "stage": 64,
+        "costume": 0,
+        "port": 0
+      },
+      "case_sha256": "03088120c2f04276d6b94f736cc4037b92447e14c8c6935e94a23abc3e88d76b",
+      "reference_sha256": "b119ccc35278db6d08b73a412d4b99ed44ea06c29d335c21b82050d95d0eafd3",
+      "endpoint": {
+        "kind": "bounded",
+        "tick": 241,
+        "outcome": null
+      },
+      "floor": 241,
+      "stop": {
+        "category": "matched_interval",
+        "tick": null,
+        "symbol": null,
+        "message": null,
+        "action": null
+      },
+      "measured_build": [
+        {
+          "sanitized": false,
+          "tree": {
+            "revision": "399f1da2cff41a92d7250c9f3be72354ad6bcb2c",
+            "dirty": true,
+            "diff_sha256": "887a82e4ff243c15a5ec7335efb2955691671c101ce5d7b19201b7b7dc28a3e1",
+            "untracked_sources": []
+          }
+        },
+        {
+          "sanitized": true,
+          "tree": {
+            "revision": "399f1da2cff41a92d7250c9f3be72354ad6bcb2c",
+            "dirty": true,
+            "diff_sha256": "887a82e4ff243c15a5ec7335efb2955691671c101ce5d7b19201b7b7dc28a3e1",
+            "untracked_sources": []
+          }
+        }
+      ]
+    },
+    {
+      "id": "fox-fox-on-young-link-element-01",
+      "case_file": "research/target-test/local/phase5/fox-on-young-link-element-01-case/case.json",
+      "setup": {
+        "selection": 2,
+        "fighter": 1,
+        "stage": 42,
+        "costume": 0,
+        "port": 0
+      },
+      "case_sha256": "b9938db07f16e856751752026f42de8a5a4a864332cd66aca61836a67d03004d",
+      "reference_sha256": "987899b2e303583dc0eeb05451e517ee4656c89a1c35fd600d258f0b6bd359de",
+      "endpoint": {
+        "kind": "bounded",
+        "tick": 357,
+        "outcome": null
+      },
+      "floor": 357,
+      "stop": {
+        "category": "matched_interval",
+        "tick": null,
+        "symbol": null,
+        "message": null,
+        "action": null
+      },
+      "measured_build": [
+        {
+          "sanitized": false,
+          "tree": {
+            "revision": "399f1da2cff41a92d7250c9f3be72354ad6bcb2c",
+            "dirty": true,
+            "diff_sha256": "887a82e4ff243c15a5ec7335efb2955691671c101ce5d7b19201b7b7dc28a3e1",
+            "untracked_sources": []
+          }
+        },
+        {
+          "sanitized": true,
+          "tree": {
+            "revision": "399f1da2cff41a92d7250c9f3be72354ad6bcb2c",
+            "dirty": true,
+            "diff_sha256": "887a82e4ff243c15a5ec7335efb2955691671c101ce5d7b19201b7b7dc28a3e1",
+            "untracked_sources": []
+          }
+        }
+      ]
     }
   ]
 }

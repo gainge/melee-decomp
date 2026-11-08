@@ -193,43 +193,22 @@ Commands: [recordings and capture](native/dtm-validation.md), [divergence loop](
 
 Every fighter a normal selection reaches is registered: the 25 CSS selections (Ice
 Climbers as Popo alone) plus Sheik, selected as Zelda with A held through stage load
-and run on Zelda's course. Each has one qualified full-clear recording that matches
-bit for bit through course completion. The floors in
-[`ratchet-floors.json`](native/coverage/ratchet-floors.json) are authoritative; the
-table restates them.
+and run on Zelda's course. The floors in
+[`ratchet-floors.json`](native/coverage/ratchet-floors.json) are authoritative. Each
+case is a generated-boot capture matched bit for bit through its whole interval, and
+the set is shaped so each kind of risk has its own short case rather than every
+fighter needing a full clear:
 
-| Recording | Fighter | Matched ticks |
-|---|---|---|
-| `pichu/pichu11_95.dtm` | Pichu | 842 |
-| `pichu/pichu21_90.dtm` | Pichu | 1439 |
-| `mario/mario12_50.dtm` | Mario | 875 |
-| `pikachu/pikachu18_67.dtm` | Pikachu | 1245 |
-| `dr-mario/dr-mario20_23.dtm` | Dr. Mario | 1339 |
-| `falco/falco14_40.dtm` | Falco | 989 |
-| `luigi/luigi19_26.dtm` | Luigi | 1281 |
-| `bowser/bowser15_33.dtm` | Bowser | 1045 |
-| `peach/peach17_75.dtm` | Peach | 1190 |
-| `yoshi/yoshi14_10.dtm` | Yoshi | 971 |
-| `donkey-kong/donkey-kong11_08.dtm` | Donkey Kong | 790 |
-| `captain-falcon/captain-falcon13_63.dtm` | Captain Falcon | 943 |
-| `ganondorf/ganondorf6_15.dtm` | Ganondorf | 494 |
-| `fox/fox11_18.dtm` | Fox | 796 |
-| `ness/ness25_00.dtm` | Ness | 1625 |
-| `ice-climbers/ice-climbers20_30.dtm` | Ice Climbers (Popo alone) | 1343 |
-| `kirby/kirby17_70.dtm` | Kirby | 1187 |
-| `samus/samus19_20.dtm` | Samus | 1277 |
-| `zelda/zelda28_72.dtm` | Zelda | 1848 |
-| `link/link17_33.dtm` | Link | 1165 |
-| `young-link/young-link10_40.dtm` | Young Link | 749 |
-| `jigglypuff/jigglypuff9_38.dtm` | Jigglypuff | 688 |
-| `mewtwo/mewtwo22_92.dtm` | Mewtwo | 1500 |
-| `game-and-watch/game-and-watch5_46.dtm` | Game & Watch | 453 |
-| `marth/marth15_65.dtm` | Marth | 1064 |
-| `roy/roy10_83.dtm` | Roy | 775 |
-| `sheik/sheik9_25.dtm` | Sheik | 680 |
+| Cases | What they cover |
+|---|---|
+| A moveset tour per fighter (`tour.py`), own course | Each move family near the spawn; several end in a KO, the failure outcome |
+| A three-target break per fighter (search frontier), own course | The fighter's own attacks and projectiles breaking targets, and the course near the spawn |
+| Fox on each element course (mismatch pairings) | A hazard hit (Fox, Ganondorf, Jigglypuff), a flipper launch (Luigi, Bowser, Marth, Roy, Young Link), the custom collision dynamics (Falco, Mewtwo) |
+| Fox's searched full clears | Completion and its displayed time, shared by every fighter |
 
-A course clear exercises only part of each moveset. The per-fighter list of moves no
-recording reaches yet is in the [fighter reference](fighters.md#recording-checklist).
+Completion and timing are shared code, so further full clears are search output
+(times), not validation. The per-fighter list of moves no case reaches yet is in the
+[fighter reference](fighters.md#recording-checklist).
 
 Foundation in place:
 

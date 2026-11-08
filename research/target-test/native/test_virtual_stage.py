@@ -41,7 +41,7 @@ from search import Search
 
 HOSTS = (('fox', 'fox-targets'), ('pichu', 'pichu-targets'), ('young-link', 'young-link-targets'),
          ('zelda', 'zelda-targets'), ('sheik', 'zelda-targets'))
-HAZARD_CASE = ROOT / 'research/target-test/local/phase5/fox11-18-hazard-01-case/case.json'
+HAZARD_CASE = ROOT / 'research/target-test/local/phase5/fox-on-fox-element-01-case/case.json'
 GENERATED_HOST = 'fox'
 # The server prints positions with nine significant digits of the engine's
 # single-precision arithmetic; the codec samples in double precision.
