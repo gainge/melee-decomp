@@ -68,7 +68,6 @@ if [ ${#missing[@]} -gt 0 ]; then
 else
     ok "gcc, git, rsync, python3, venv, cmake"
 fi
-command -v ffmpeg >/dev/null && ok "ffmpeg (DTM video export only)" || warn "no ffmpeg (needed only for DTM video export)"
 
 section "Toolchain identity"
 if command -v gcc >/dev/null; then
