@@ -46,7 +46,7 @@ A new fighter needs data and its own code, not edits to shared code:
 - **Attributes:** the special-attribute struct is the one the kind's original
   `ftKindCalcIndiviParamTable` callback copies (`attribute_layout.py`); it must be
   word-typed for the finite check.
-- **Cases:** add its cases to `frontier.CASES` and `fighter_inventory.INVENTORY_CASES`.
+- **Cases:** its ratchet floors are its cases (`fighter_inventory.cases_for`, used by `frontier.py` and the inventory).
   Once a case reaches a passing stop (an explicit unsupported path, a terminal
   match, or for a bounded case a match of its whole interval), register its floor with `ratchet.py add --case-file <case.json>
   --comparison <comparison.json>` and raise it from passing gate runs. A diverging

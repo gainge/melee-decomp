@@ -192,7 +192,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--build-dir', type=Path, required=True)
     parser.add_argument('--asset-root', type=Path, default=ROOT / 'research/target-test/local/extracted/files')
-    parser.add_argument('--origin', default='fox-fox11-18')
+    parser.add_argument('--origin', default='fox-fox-search-01')
     parser.add_argument('--depth', type=int, default=3)
     parser.add_argument('--workers', type=int, default=8)
     parser.add_argument('--verify', type=int, default=12, help='edges replayed from the root')

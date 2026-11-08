@@ -26,38 +26,9 @@ import re
 import subprocess
 
 from definitions import FIGHTERS
-from fighter_inventory import COMMON_SOURCE, COMMON_TABLE, ROOT, digest, fighter_motion_states
+from fighter_inventory import COMMON_SOURCE, COMMON_TABLE, ROOT, cases_for, digest, fighter_motion_states
 
 LOCAL = ROOT / 'research/target-test/local'
-# Qualified full-recording cases; bounded through-N cases share their recording.
-CASES = {
-    'pichu': (LOCAL/'phase3/pichu11-95-v5-case/case.json', LOCAL/'phase3/pichu21-90-v5-case/case.json'),
-    'mario': (LOCAL/'phase5/mario12-50-v5-case/case.json',),
-    'pikachu': (LOCAL/'phase5/pikachu18-67-v5-case/case.json',),
-    'dr-mario': (LOCAL/'phase5/dr-mario20-23-v5-case/case.json',),
-    'fox': (LOCAL/'phase5/fox11-18-v5-case/case.json',),
-    'falco': (LOCAL/'phase5/falco14-40-v5-case/case.json',),
-    'luigi': (LOCAL/'phase5/luigi19-26-v5-case/case.json',),
-    'bowser': (LOCAL/'phase5/bowser15-33-v5-case/case.json',),
-    'peach': (LOCAL/'phase5/peach17-75-v5-case/case.json',),
-    'yoshi': (LOCAL/'phase5/yoshi14-10-v5-case/case.json',),
-    'donkey-kong': (LOCAL/'phase5/donkey-kong11-08-v5-case/case.json',),
-    'captain-falcon': (LOCAL/'phase5/captain-falcon13-63-v5-case/case.json',),
-    'ganondorf': (LOCAL/'phase5/ganondorf6-15-v5-case/case.json',),
-    'ness': (LOCAL/'phase5/ness25-00-v5-case/case.json',),
-    'ice-climbers': (LOCAL/'phase5/ice-climbers20-30-v5-case/case.json',),
-    'kirby': (LOCAL/'phase5/kirby17-70-v5-case/case.json',),
-    'samus': (LOCAL/'phase5/samus19-20-v5-case/case.json',),
-    'zelda': (LOCAL/'phase5/zelda28-72-v5-case/case.json',),
-    'link': (LOCAL/'phase5/link17-33-v5-case/case.json',),
-    'young-link': (LOCAL/'phase5/young-link10-40-v5-case/case.json',),
-    'jigglypuff': (LOCAL/'phase5/jigglypuff9-38-v5-case/case.json',),
-    'mewtwo': (LOCAL/'phase5/mewtwo22-92-v5-case/case.json',),
-    'game-and-watch': (LOCAL/'phase5/game-and-watch5-46-v5-case/case.json',),
-    'marth': (LOCAL/'phase5/marth15-65-v5-case/case.json',),
-    'roy': (LOCAL/'phase5/roy10-83-v5-case/case.json',),
-    'sheik': (LOCAL/'phase5/sheik9-25-v5-case/case.json',),
-}
 FLOORS = Path(__file__).resolve().parent / 'coverage/ratchet-floors.json'
 NO_FRONTIER = 0
 OBJECTS = ROOT / 'build/GALE01/obj'
@@ -753,7 +724,7 @@ def main():
     if args.output.exists():
         parser.error('preserve existing report; choose a fresh output')
     floor_file = args.floors or (FLOORS if FLOORS.is_file() else None)
-    report = build(args.fighter, args.case_file or CASES[args.fighter], args.comparison,
+    report = build(args.fighter, args.case_file or cases_for(args.fighter), args.comparison,
                    floor_file, overrides, args.build_dir, args.original_objects, not args.no_closure,
                    scope_file=args.module_scope, reachability_file=args.reachability)
     args.output.parent.mkdir(parents=True, exist_ok=True)

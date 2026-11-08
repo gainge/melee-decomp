@@ -107,35 +107,20 @@ def _external_case(path):
     return load
 
 
-# Action observations attached to an inventory, per registered fighter.
-INVENTORY_CASES = {
-    'pichu': _retained_cases,
-    'mario': _external_case(ROOT/'research/target-test/local/phase5/mario-through165-case/case.json'),
-    'pikachu': _external_case(ROOT/'research/target-test/local/phase5/pikachu18-67-v5-case/case.json'),
-    'dr-mario': _external_case(ROOT/'research/target-test/local/phase5/dr-mario20-23-v5-case/case.json'),
-    'fox': _external_case(ROOT/'research/target-test/local/phase5/fox11-18-v5-case/case.json'),
-    'falco': _external_case(ROOT/'research/target-test/local/phase5/falco14-40-v5-case/case.json'),
-    'luigi': _external_case(ROOT/'research/target-test/local/phase5/luigi19-26-v5-case/case.json'),
-    'bowser': _external_case(ROOT/'research/target-test/local/phase5/bowser15-33-v5-case/case.json'),
-    'peach': _external_case(ROOT/'research/target-test/local/phase5/peach17-75-v5-case/case.json'),
-    'yoshi': _external_case(ROOT/'research/target-test/local/phase5/yoshi14-10-v5-case/case.json'),
-    'donkey-kong': _external_case(ROOT/'research/target-test/local/phase5/donkey-kong11-08-v5-case/case.json'),
-    'captain-falcon': _external_case(ROOT/'research/target-test/local/phase5/captain-falcon13-63-v5-case/case.json'),
-    'ganondorf': _external_case(ROOT/'research/target-test/local/phase5/ganondorf6-15-v5-case/case.json'),
-    'ness': _external_case(ROOT/'research/target-test/local/phase5/ness25-00-v5-case/case.json'),
-    'ice-climbers': _external_case(ROOT/'research/target-test/local/phase5/ice-climbers20-30-v5-case/case.json'),
-    'kirby': _external_case(ROOT/'research/target-test/local/phase5/kirby17-70-v5-case/case.json'),
-    'samus': _external_case(ROOT/'research/target-test/local/phase5/samus19-20-v5-case/case.json'),
-    'zelda': _external_case(ROOT/'research/target-test/local/phase5/zelda28-72-v5-case/case.json'),
-    'link': _external_case(ROOT/'research/target-test/local/phase5/link17-33-v5-case/case.json'),
-    'young-link': _external_case(ROOT/'research/target-test/local/phase5/young-link10-40-v5-case/case.json'),
-    'jigglypuff': _external_case(ROOT/'research/target-test/local/phase5/jigglypuff9-38-v5-case/case.json'),
-    'mewtwo': _external_case(ROOT/'research/target-test/local/phase5/mewtwo22-92-v5-case/case.json'),
-    'game-and-watch': _external_case(ROOT/'research/target-test/local/phase5/game-and-watch5-46-v5-case/case.json'),
-    'marth': _external_case(ROOT/'research/target-test/local/phase5/marth15-65-v5-case/case.json'),
-    'roy': _external_case(ROOT/'research/target-test/local/phase5/roy10-83-v5-case/case.json'),
-    'sheik': _external_case(ROOT/'research/target-test/local/phase5/sheik9-25-v5-case/case.json'),
-}
+def cases_for(fighter):
+    """The fighter's ratchet-floor cases on its own course."""
+    from definitions import setup_for
+    floors = json.loads((Path(__file__).resolve().parent / 'coverage/ratchet-floors.json').read_text())['cases']
+    return tuple(ROOT / row['case_file'] for row in floors if row['setup'] == setup_for(fighter))
+
+
+def inventory_cases(fighter):
+    """Action observations attached to an inventory: the fighter's floor cases,
+    and Pichu's retained fixtures."""
+    cases = _retained_cases() if fighter == 'pichu' else {}
+    for path in cases_for(fighter):
+        cases.update(_external_case(path)())
+    return cases
 
 
 def inventory(build_dir=None, with_cases=False, fighter="pichu"):
@@ -198,7 +183,7 @@ def inventory(build_dir=None, with_cases=False, fighter="pichu"):
                            'common_commands': command_table(common, 'lbCommand_803B9840[16]', 16, traps),
                            'fighter_commands': command_table(commands, 'ftAction_803C06E8[]', 49, traps)}
     if with_cases:
-        for case_id, (actions, references, extra) in INVENTORY_CASES[fighter]().items():
+        for case_id, (actions, references, extra) in inventory_cases(fighter).items():
             result['action_observations'][case_id] = dict(actions=actions, references=references, **extra)
     return result
 

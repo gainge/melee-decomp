@@ -89,7 +89,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--build-dir', type=Path, required=True)
     parser.add_argument('--asset-root', type=Path, default=ROOT / 'research/target-test/local/extracted/files')
-    parser.add_argument('--origin', default='fox-fox11-18')
+    parser.add_argument('--origin', default='fox-fox-search-01')
     parser.add_argument('--workers', default='1,4,8,15')
     parser.add_argument('--k', default='1,4,6,8')
     parser.add_argument('--steps', type=int, default=300)

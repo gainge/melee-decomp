@@ -65,7 +65,7 @@ class Test:
 
 TESTS = [
     Test('fighter_structure', 'test_fighter_structure.py', compare=True,
-         note='setup isolation, shared assets, full-reference floors (coverage/ratchet-floors.json) and Mario fireball hit at 165'),
+         note='setup isolation, shared assets, full-reference floors (coverage/ratchet-floors.json) and the stage-dispatch guard'),
     Test('iteration', 'test_iteration_gate.py', compare=True, note='acknowledged DTM streaming, first failure and verified caching'),
     Test('command_decode', 'test_command_decode.py', exe='command-decode-test', quick=True,
          note='every fighter archive motion script decodes with the native decoder; skips without assets'),
