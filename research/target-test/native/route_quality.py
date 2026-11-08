@@ -28,6 +28,22 @@ def checkpoints(rows, budgets):
          and r.get('best_frames') is not None), default=None)} for budget in budgets]
 
 
+def cold_replay(path, case_path, args, expected):
+    evidence = dict(route_file_sha256=digest(path), agrees=False)
+    try:
+        origin = R.Origin(case_path)
+        route = R.load_route(path, origin)
+        evidence['route_sha256'] = route.sha256()
+        with R.RouteSession(args.build_dir / 'scene-start-probe', args.asset_root, origin) as session:
+            result = session.run(route, full=False)
+        evidence.update(R.summary(result))
+        evidence['agrees'] = result.stop_reason == 'completed' and result.match_frames == expected
+    except Exception as error:
+        # A replay failure belongs in the attempted slot's evidence and denominator.
+        evidence['error'] = dict(type=type(error).__name__, message=str(error))
+    return evidence
+
+
 def run_one(case, seed, args, suite):
     folder = args.output / f"{case['id']}-s{seed}"
     if folder.exists():
@@ -47,7 +63,8 @@ def run_one(case, seed, args, suite):
     started = perf_counter()
     with (args.output / f"{case['id']}-s{seed}.log").open('w') as log:
         child = subprocess.run(command, stdout=log, stderr=subprocess.STDOUT)
-    row = dict(case=case['id'], seed=seed, command=command, returncode=child.returncode,
+    row = dict(schema='btt.route-quality-metrics.v2',
+               case=case['id'], seed=seed, command=command, returncode=child.returncode,
                suite_sha256=digest(args.suite), case_sha256=case['case_sha256'],
                executable_sha256=digest(args.build_dir / 'scene-start-probe'),
                search_sha256=digest(args.search), strata=case['strata'])
@@ -64,12 +81,8 @@ def run_one(case, seed, args, suite):
             path = folder / f'{name}.json'
             if not path.is_file():
                 continue
-            origin = R.Origin(case_path)
-            with R.RouteSession(args.build_dir / 'scene-start-probe', args.asset_root, origin) as session:
-                result = session.run(R.load_route(path, origin), full=False)
-            row[f'{name}_replay'] = dict(R.summary(result), route_sha256=digest(path))
             expected = report['best_frames'] if name == 'best' else report['first']['frames']
-            row[f'{name}_replay']['agrees'] = result.stop_reason == 'completed' and result.match_frames == expected
+            row[f'{name}_replay'] = cold_replay(path, case_path, args, expected)
     row['total_seconds'] = round(perf_counter() - started, 3)
     (args.output / f"{case['id']}-s{seed}.metrics.json").write_text(json.dumps(row, indent=2) + '\n')
     print(json.dumps({k: row.get(k) for k in ['case', 'seed', 'returncode', 'best_frames', 'program_ticks', 'total_seconds']}), flush=True)

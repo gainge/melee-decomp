@@ -45,16 +45,23 @@ def optimize(session, route, limit=2_000_000, workers=4, seconds=300):
         raise ValueError('trim control needs a completed route')
     pads, frames = route.pads[:initial.ticks], initial.match_frames
     edits, native_stops, batches, passes = [], [], 0, 0
+    scans, stop_reason = [], None
     exhausted = False
     with T.Trimmer(session, workers) as trimmer:
         while not exhausted:
             passes += 1
             trimmer.rewind(())
             tick, changed = 0, False
+            scan = dict(pass_number=passes, initial_scene_ticks=len(pads), edits_before=len(edits))
             while tick < len(pads) - 1:
                 family = T.candidates(pads, tick, session.origin.neutral(), 8)
                 request = sum(len(rest) for _, rest in family)
-                if not meter.fits(request + workers) or perf_counter() - started >= seconds:
+                if not meter.fits(request + workers):
+                    stop_reason = 'budget'
+                    exhausted = True
+                    break
+                if perf_counter() - started >= seconds:
+                    stop_reason = 'time'
                     exhausted = True
                     break
                 shares = [list(range(w, len(family), workers)) for w in range(workers)]
@@ -87,7 +94,12 @@ def optimize(session, route, limit=2_000_000, workers=4, seconds=300):
                 for state in replies:
                     meter.add('advance', 1, state['tick'] - tick)
                 tick += 1
+            scan.update(last_tick=tick, final_scene_ticks=len(pads), edits_after=len(edits),
+                        completed=not exhausted)
+            scans.append(scan)
             if not changed:
+                if not exhausted:
+                    stop_reason = 'no_improving_edit'
                 break
     final = R.Route(route.origin_id, pads)
     if not meter.fits(len(pads), reserve=False):
@@ -96,10 +108,12 @@ def optimize(session, route, limit=2_000_000, workers=4, seconds=300):
     meter.add('final_cold', len(pads), cold.ticks)
     if cold.stop_reason != 'completed' or cold.match_frames != frames:
         raise AssertionError('trim control cold replay disagrees')
-    report = dict(schema='btt.quality-trim-control.v1', initial_frames=initial.match_frames,
+    report = dict(schema='btt.quality-trim-control.v2', initial_frames=initial.match_frames,
                   final_frames=frames, saved_frames=initial.match_frames - frames,
                   budget=limit, charged_ticks=meter.charged, work=meter.rows, edits=edits,
                   batches=batches, passes=passes, native_stops=native_stops,
+                  completed_passes=sum(scan['completed'] for scan in scans),
+                  scans=scans, stop_reason=stop_reason,
                   cold_verified=True, input_sha256=route.sha256(), route_sha256=final.sha256(),
                   executable_sha256=session.executable_sha256, seconds=perf_counter() - started,
                   interpretation='Deterministic observed-work follow-up, not a frozen primary arm. Native prediction until Dolphin parity.')
