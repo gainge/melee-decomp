@@ -46,8 +46,8 @@ scheduler, invocation, allocation, item-lifetime, joint-binding, phase and pause
 studies; and the R21 handoff and audits. Their durable measurements are in the
 [frame contract](frame-contract.md#measured-reference-facts). The removed tooling
 (58 legacy runners, the audit/report/projection chains, UI state transport helpers and
-`tasks.json`) is in the same commit; the decoders the native tests still need were
-extracted into [`reference/`](reference/README.md). `scripts/lua/` (Lua-scripted
+`tasks.json`) is in the same commit; the decoders kept from them went with the
+[retained Pichu fixtures](#retained-pichu-fixtures-2026-11-07). `scripts/lua/` (Lua-scripted
 captures) was retired with the [Windows capture tooling](#windows-capture-tooling-2026-11-07).
 
 Lessons that still apply:
@@ -100,3 +100,14 @@ its own headless runtime from a generated boot ([devbox](devbox.md#capture-runti
 so the tooling was retired at the user's request. Recover it from commit
 **`b3567fe6f785dedfcea549ce25a16d5028620b0f`**
 (`research/target-test/scripts/`, `dolphin-launcher.md`).
+
+## Retained Pichu fixtures (2026-11-07)
+
+The first port was accepted against calibrated-seed Pichu fixtures: two retained
+cases (`pichu-completion447`, `pichu-failure177`) and their route, fighter-hit,
+first-target and failure gates (`native/retained_*.py`), the decoders and eleven
+pinned Windows captures they read (`reference/`), and the v1 origin, input and case
+contracts written for them. The captures stayed on the Windows host, and Pichu's
+tour and break floors cover the same gameplay, so they were removed; the core-field
+helpers live code shared with them are in `native/trace_core.py`. Recover them from
+commit **`7840dcf97`**.

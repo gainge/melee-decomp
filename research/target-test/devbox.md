@@ -63,7 +63,9 @@ that hashes every file and records the compiler, glibc and linked libraries. The
 build takes about a minute on 32 cores. Its working tree under `build/dolphin` is
 disposable; the installed runtime is an evidence identity and is never
 overwritten. A rebuild that produces a different executable installs under a new
-identity.
+identity. The executable embeds its source paths, so the same revision built in a
+checkout at another path (another host, or a moved clone) is a different identity:
+its captures form their own set, and cases name the runtime they were captured on.
 
 Vendoring keeps system library updates from changing the runtime; it still links
 the host's glibc and libstdc++. `LINUX_LOCAL_DEV` makes Dolphin read `Sys/` (which

@@ -12,7 +12,7 @@ runs fast enough, with snapshot/branching and many workers, for high-throughput 
 emulation and input search. Dolphin is the reference, never the search runtime.
 
 **Current focus: the route-search runner, validated as needed.** Every registered
-fighter matches its recording through course completion. Further evidence comes from
+fighter matches its ratchet floors ([current state](#current-state)). Further evidence comes from
 the runs the harness itself produces: agents write DTMs from native routes, capture
 them, and fix the divergences they surface. A native route is a prediction until its
 capture matches. Comprehensive moveset recording does not block runner or search
@@ -255,8 +255,7 @@ Foundation in place:
   qualified start state on the route transport. It runs without a reference, so it surfaces unsupported paths and host
   faults in moves no recording reaches; it is not parity evidence.
 - **Worklists:** ratchet floors, the frontier worklist, module scope and state
-  reachability dispositions. Retained calibrated-seed comparisons run on the shared
-  course path.
+  reachability dispositions.
 
 Phase checkpoints ([phase 3](native/phase3-checkpoint.json),
 [phase 4](native/phase4-checkpoint.json), [phase 5](native/phase5-checkpoint.json))

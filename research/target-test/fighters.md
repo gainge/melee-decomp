@@ -95,11 +95,12 @@ ever registered. The machine-readable inventory is
 
 ## Recording checklist
 
-Every registered fighter matches one full-clear recording through completion. The
-moves below are what no qualified recording reaches yet; record each family
-deliberately, then let the [frontier](native/divergence-loop.md#choose-the-next-slice)
-report which states remain. Pichu has two recordings; the rest one each. "Smoke"
-notes are native-only: the moveset smoke reached the path without a reference.
+The table was drawn against the Windows-era full-clear recordings and has not been
+re-drawn against the current floors ([current state](native-plan.md#current-state)).
+The moveset tours cover each smoke branch their summaries list as kept
+(`local/routes/tours/<fighter>-tour-*.tour.json`), so the table overstates what no
+capture reaches. "Smoke" notes are native-only: the moveset smoke reached the path
+without a reference.
 
 | Fighter | Unrecorded moveset | Not reachable solo, or smoke notes |
 |---|---|---|

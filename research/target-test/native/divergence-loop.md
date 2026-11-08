@@ -57,8 +57,10 @@ Each matched prefix comes from evidence: the ratchet floor file
 reports (bounded and full cases of one recording share its origin and movie),
 or an explicit `--frontier CASE_ID=TICK`. A recording without evidence uses
 frontier0. Statuses describe action occupancy on observed ticks, not callback or
-branch coverage. Retained calibrated-seed fixtures appear only in each row's
-`calibrated_fixtures` field and never change status or order.
+branch coverage. It reads terminal cases only, and every fighter's floors include
+bounded tours and breaks, so name its terminal cases with `--case-file`. Its
+`test_frontier.py` is outside the gate and fails where
+`coverage/state-reachability.json` disagrees with the current motion tables.
 
 `--build-dir` adds, per row, the motion-table callbacks that build traps or lacks
 and the original functions reachable from them that it lacks (`missing_closure`,
@@ -209,3 +211,9 @@ in 0.15 s and compares in 0.04 s.
 On 2026-10-11, with 22 ratchet cases run in parallel, a full gate on ext4 took
 68 s (builds about 25 s, tests 40 s) and `gate.py --quick --only fighter_structure
 article_survey numeric_audit` 39 s.
+
+On 2026-11-07 on the Linux devbox (32 threads, GCC 15.2), a full gate over 63
+ratchet cases (115,277 ticks) took 65 s: builds 21 s, tests 53 s, 64 test runs.
+Independent sessions inside a test run in their own processes
+(`route.map_origins`), and the sanitized tier runs only tests that start the engine
+on paths no other sanitized test drives (`gate.py`'s `sanitized` flag).

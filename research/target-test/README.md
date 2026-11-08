@@ -8,7 +8,8 @@ bit for bit from controller input.
   search.
 - **Current focus:** the route-search runner, validated as needed: agents capture
   DTMs generated from native routes and fix the divergences they surface. Every
-  registered fighter matches its recording through course completion.
+  registered fighter matches its ratchet floors
+  ([current state](native-plan.md#current-state)).
 - **MVP scope:** unpaused human fighter gameplay and game physics. Pause, CPU AI,
   general items, rumble, the HUD and presentation-only output are excluded, except
   where they affect gameplay state, timing or shared RNG.
@@ -28,12 +29,11 @@ state and roadmap. Current per-recording parity is in
 | [Fighter porting playbook](native/fighter-extension.md) | Onboarding and eagerly porting a fighter |
 | [Divergence loop](native/divergence-loop.md) | Validate, choose the next slice, diagnose, fix and ratchet |
 | [Captures](native/dtm-validation.md) | Capture a DTM's Dolphin reference, import a case |
-| [Validation contracts](native/validation.md) | Versioned origin/input/case/trace/result schemas and retained calibrated cases |
+| [Validation contracts](native/validation.md) | Versioned origin/input/case/trace/result schemas |
 | [Frame contract](frame-contract.md) | Scene tick order, callbacks, input layers, completion timing and measured facts |
 | [Fighters](fighters.md) | Cast-wide mechanisms, Target Test specifics, RNG hazards and the per-fighter recording checklist |
 | [Courses](courses.md) | The 25 normal courses, their archives and stage dynamics |
 | [Baseline](baseline.md) | Game, source and tool identities; build and asset extraction |
-| [Reference captures](reference/README.md) | Pinned calibrated-seed Dolphin captures and their decoders |
 | [Local data](local-data-manifest.md) | What lives in the untracked `local/` directory |
 | [Linux host setup](devbox.md) | Standing up a new Linux host: toolchain, data transfer, first gates, what does not transfer |
 | [Archive](archive.md) | Retired research documents and how to recover them |

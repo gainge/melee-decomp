@@ -70,8 +70,9 @@ flippers admitted on 2026-10-10; Peach's article lifecycle and pulled items admi
 2026-10-10; Zelda/Sheik transformation excluded on 2026-10-11 (see
 [Scope](research/target-test/native-plan.md#scope)).
 
-Validation is as-needed. Every registered fighter matches its recording through
-completion; further evidence comes from routes the harness produces. Agents may run
+Validation is as-needed. Every registered fighter matches its ratchet floors (a
+moveset tour and a three-target break on its own course); further evidence comes
+from routes the harness produces. Agents may run
 the full loop unattended: generate a DTM from a native route, capture it on the
 host's Dolphin, import it, fix the divergences it surfaces, register the case and raise its
 floor. A native route is a prediction until its capture matches. Comprehensive

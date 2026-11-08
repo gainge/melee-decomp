@@ -70,9 +70,8 @@ Extraction itself used the installed DolphinTool, not a newly written ISO parser
 
 ## Boot paths
 
-Recordings start from a recorded cold boot to the Target Test character-select
-screen with a character clock injected
-([recordings and capture](native/dtm-validation.md)). The retained calibrated-seed
-captures used an older normal-menu path; its RNG history differs, so seeds from the
-two paths are not interchangeable
+Every capture starts from the generated boot: gecko codes boot to the Target Test
+character-select screen and force the character, and the movie dismisses the
+no-memory-card prompt ([boot path](devbox.md#boot-path)). Boot paths differ in RNG
+history, so seeds from different paths are not interchangeable
 ([frame contract](frame-contract.md#consumed-polls-versus-ticks)).

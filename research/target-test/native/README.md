@@ -17,18 +17,19 @@ the ignored `research/target-test/local/extracted/files`
 .venv/bin/python -B research/target-test/native/gate.py --out-root build/<iteration> --jobs 8   # both builds, all tests
 .venv/bin/python -B research/target-test/native/gate.py --quick                         # optimized build, core subset
 .venv/bin/python -B research/target-test/native/gate.py --only fighter_structure numeric_audit
-.venv/bin/python -B research/target-test/native/gate.py --skip-build --build-dir build/<iteration>/native-gate
+.venv/bin/python -B research/target-test/native/gate.py --build-dir build/<iteration>/native-gate   # reuse a build
 .venv/bin/python -B research/target-test/native/gate.py --list
 ```
 
 `gate.py` builds `<out-root>/native-gate` and `native-gate-sanitize` (ASan/UBSan)
-from the current tree with `build_skeleton.py`, then runs every test on both builds.
-A test that compares builds runs once, on the optimized build with the sanitized one
-as its comparison, so it covers both without a second sanitized run. Reports go to
-`<out-root>/native-gate-runs/<timestamp>/`. A full run is 68 test runs. Timings
-measured 2026-10-06 are in [divergence-loop.md](divergence-loop.md#iteration-cost);
-the checkout's filesystem dominates them (see
-[checkout filesystem](#checkout-filesystem)).
+from the current tree with `build_skeleton.py`, then runs every test on the
+optimized build and the engine tests on the sanitized one. A test that compares
+builds runs once, on the optimized build with the sanitized one as its comparison;
+a test that starts no engine process, or only drives engine paths other sanitized
+tests already run (the search heuristics), runs on the optimized build alone. Reports
+go to `<out-root>/native-gate-runs/<timestamp>/`, the newest 20 kept. A full run is
+64 test runs, about a minute on the devbox
+([iteration cost](divergence-loop.md#iteration-cost)).
 
 ### Caches
 
@@ -74,11 +75,11 @@ The gate covers:
   [divergence loop](divergence-loop.md#fix-and-revalidate).
 - **DTM machinery** (`dtm_cases`, `iteration`, `validation_cases`): intake and
   mapping rejection, streaming, first-failure stop, caches and contracts.
-- **Retained calibrated-seed comparisons**: the Pichu route through completion
-  447, failure 177, fighter hits, first target, input, intro, landing and numeric
-  fixtures, all through the shared course path against pinned
-  [Dolphin captures](../reference/README.md), plus deliberate corrupted-asset
-  rejection.
+- **Component probes** (`tick`, `integrated`, `course`, `scene`, `neutral`,
+  `transition`, `fighter`, `skeleton`, `wait`): Pichu's scene startup, stage and
+  target constructors, Wait and Fall on tracked data
+  (`experiments/pichu-initialization.json` and the assets), plus deliberate
+  corrupted-asset rejection.
 - **Cast-wide offline checks** (`command_decode`, `attribute_layout`,
   `article_survey`, `host_headers`): every fighter archive's action scripts decode,
   its typed attribute floats are finite, registered fighters' articles convert, and
@@ -1113,10 +1114,9 @@ extrapolated; a wrong one rejects at import as an input-alignment mismatch.
 | Build | `build_skeleton.py`, `whole_units.py`, `build_setup.py`, `build_commands.py`, `build_*.py` closures, `build_identity.py`, `iteration_cache.py` |
 | Numerics | `math_runtime.py`, `msl_math.h`, `numeric_math.py`, `sdk_math.py`, `fma_contraction.py`, `fma_sites.py`, `numeric_audit.py`, `platform_numeric.py` |
 | Assets | `prepare_*.py`, `attribute_layout.py`, `definitions.py`, `runtime_backend.py`, `virtual_stage.py`, `fobj.py` |
-| DTM validation | `validate_case.py`, `dtm_intake.py`, `dtm_reference.py`, `dtm_native.py`, `stream_validation.py`, `capture_identity.py`, `check_raw_controller.py`, `validation_contracts.py`, `validation_compare.py` |
+| DTM validation | `validate_case.py`, `dtm_intake.py`, `dtm_reference.py`, `trace_core.py`, `dtm_native.py`, `stream_validation.py`, `capture_identity.py`, `check_raw_controller.py`, `validation_contracts.py`, `validation_compare.py` |
 | Worklists and ratchet | `ratchet.py`, `frontier.py`, `fighter_inventory.py`, `coverage/` |
-| Routes and search | `route.py`, `route_server.c`, `quiet_output.c`, `route_capture.py`, `bench_route.py`, `search.py`, `mined.py`, `virtual_dataset.py`, `trim.py`, `shortcuts.py`, `techniques.py`, `geometry.py`, `portfolio.py`, `puzzles.py`, `heatmap.py`, `stage_view.py`; retained: `course_replay.py`, `course_search.py`, `course_fixtures.py`, `replay.py`, `target_search.py` |
-| Retained calibrated cases | `retained_*.py` (fixture loading and comparisons), `test_*.py` |
+| Routes and search | `route.py`, `route_server.c`, `quiet_output.c`, `route_capture.py`, `bench_route.py`, `search.py`, `mined.py`, `virtual_dataset.py`, `trim.py`, `shortcuts.py`, `techniques.py`, `geometry.py`, `portfolio.py`, `puzzles.py`, `heatmap.py`, `stage_view.py`; `course_replay.py` and `replay.py` (component probes' course runs) |
 
 ## Evidence
 
@@ -1124,8 +1124,6 @@ extrapolated; a wrong one rejects at import as an input-alignment mismatch.
   qualified case's matched prefix and expected stop, bound to case and reference hashes.
 - **Qualified DTM cases** and their Dolphin references live in ignored `local/`
   ([local data](../local-data-manifest.md)).
-- **Retained calibrated-seed captures** (eleven, SHA-256 pinned) are read through
-  [`reference/capture.py`](../reference/capture.py).
 - **Checkpoints:** the `*-checkpoint.json` files are frozen records of executable
   milestones as of their date. `phase3`/`phase4`/`phase5` record the DTM workflow
   foundation; the `wait-*` files record the incremental calibrated Pichu port
@@ -1134,16 +1132,18 @@ extrapolated; a wrong one rejects at import as an input-alignment mismatch.
   results and asset/package identities, not source hashes; earlier provenance hashes
   are recoverable from commit `75306a3029c8f09605bc88f7fbea678f39757eea`
   ([archive](../archive.md)).
-- **Historical coverage:** `coverage/pichu.json` (phase 1 work items) and
-  `coverage/phase5-guard-audit.json` (route-guard migration ledger) are superseded by
-  the frontier worklist and reachability dispositions.
+- **Coverage worklists:** `coverage/<fighter>.json` records each fighter's work items
+  and their evidence. Their case citations name the Windows-era recordings, none of
+  which is on a Linux host; the items have not been re-evidenced against the current
+  floors. `coverage/phase5-guard-audit.json` (route-guard migration ledger) is
+  historical.
 
 ## Known limits
 
-- Support is exactly what the floors and retained comparisons cover: one full-clear
-  recording per registered fighter (two for Pichu), each through course completion
-  on its own course. Moves those recordings do not reach have no Dolphin evidence
-  ([recording checklist](../fighters.md#recording-checklist)).
+- Support is exactly what the floors cover ([current state](../native-plan.md#current-state)):
+  a moveset tour and a three-target break per fighter on its own course, Fox on the
+  element courses and Fox's full clears. Moves and courses those cases do not reach
+  have no Dolphin evidence.
 - Contact and inventory geometry beyond the compared fields, joint matrices and
   sanitizer leak detection are not independently qualified.
 - Snapshots are forked processes; there is no in-process reset or snapshot. A
