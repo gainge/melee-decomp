@@ -12,10 +12,12 @@ Discover routes for any supported fighter on any of the 25 normal courses, inclu
 mismatch pairings, from a clean start. Movement capabilities come from native state,
 measured attributes or simulation; opportunities come from collision geometry or
 observed trajectories. Nothing is authored per pairing: no waypoints, jump heights,
-tuned sequences or human continuation inputs. Priority order (user, 2026-10-17/18):
-**generalized clean-start navigation first, route time second.** Fast movement and
-climbing should emerge from measured parameters, a generic grammar and learned
-weighting; character-specific options are a last resort.
+tuned sequences or human continuation inputs. The current objective is discovery
+and optimization of fast whole-course routes. The user explicitly admitted
+character specialization and layered character/general models as experiments on
+2026-11-08. Character mechanics can shape proposal families; their usefulness must
+be measured across courses, including mismatches, rather than assumed from a
+successful demonstration.
 
 Every route is a native prediction until a Dolphin capture matches. Optimized/sanitized
 cold-replay agreement checks native consistency only.
@@ -429,6 +431,106 @@ with it; ledger rows):
   rejoin the original remainder at the tried budget.
 
 ## Next work
+
+### Route-quality experiments, 2026-11-08
+
+The shared [quality panel](native/puzzles/route-quality-v1.json) separates two
+questions: what route a method discovers from spawn, and how much it improves a
+fixed completed route. Its seven pairings cover Fox/Fox, Falco/Falco, Fox/Marth,
+Mario/Fox, Ganondorf/Yoshi, Pichu/Luigi and Samus/Marth. These exercise vanilla
+courses, fighter transfer, walls, vertical resource chains, flippers, moving
+geometry and projectile opportunities. Labels overlap; seven cases are not seven
+independent samples of every feature. The panel is deliberately a feasibility
+screen, not an estimate over all 650 pairings.
+
+Discovery uses seeds 11 and 12, four workers, 64 proposals, a 1,500-snapshot cap,
+20 million proposal-program ticks and a 20-minute backstop. It continues after
+completion without trimming. Refinement uses the same baseline seed-11 winner
+for both methods, optimizer seeds 11 and 12, and two million requested ticks
+including replacement, prefix, suffix and verification work. A missing starting
+completion is a missing refinement task, never a silently substituted easier
+route. Prior learned checkpoints are absent from this host, so the executable
+baseline is the current unlearned default; historical learning results are not
+treated as a contemporaneous control.
+
+The primary measures are completion coverage over **all attempted runs**, then
+paired completion frames among common successes. Always retain the underlying
+per-case table; a median over successful routes alone can reward losing hard
+cases. Checkpoints at 2M, 5M, 10M and 20M show when a useful route becomes
+available. First-completion cost, refinement savings, native stops, setup work,
+elapsed pipeline time and Dolphin parity are separate measures. Target counts on
+failures diagnose discovery progress but do not substitute for completing a run.
+Human/TAS ratios are descriptive until rules, timer conversion and relevant
+exploits have been checked. Two seeds do not support confident significance or
+generalization claims; repeat promising effects on new seeds and pairings before
+promotion. This follows the evaluation concern in
+[Agarwal et al.](https://arxiv.org/abs/2108.13264): small-run point estimates can
+hide substantial uncertainty.
+
+An accounting audit found that `Search.stats['program_ticks']` excludes splice
+suffix evaluations, snapshot reconstruction and some calibration work; durations
+before native stops can also be unknown. The discovery cap is a reproducible
+**proposal budget**, not equal total simulator cost. Portfolio arms must charge
+their probes and all losing arms to that budget and report auxiliary costs.
+Elapsed times include overhead but share a host with other experiments. A common
+meter at the native transport boundary is needed before claiming end-to-end
+compute efficiency. The refinement experiment separately meters requested work,
+so its budget is not numerically comparable to discovery ticks.
+
+Three mechanisms are tested in isolated worktrees:
+
+| Experiment | Hypothesis | Decisive failure |
+|---|---|---|
+| Fox specialist mixed with generic movement | Calibrated Fire Fox steering and Illusion commitments expose useful movement that short generic proposals undersample; one character's mechanics transfer across courses. | Faster discovery without faster completed routes, or gains confined to one pairing/seed. |
+| Trajectory-chain refinement | Retiming and replacing airborne as well as grounded segments can preserve useful movement chains while removing slack. Position, momentum, resources, contact and phase rank candidates; full-tail completion decides acceptance. | It cannot improve beyond existing grounded shortcut proposals under the same metered refinement budget. |
+| Empirical target groups | Sets broken together by actual simulated programs identify useful attack opportunities; allowing any order within a constrained set can admit routes strict opening orders exclude. | Probe and restart costs consume more opportunity than the alternative orders recover, or completion coverage falls. |
+
+These experiments test mechanisms, not complete architectures. The following
+proposals remain distinct follow-ups, with explicit evidence needed:
+
+1. **A repertoire of fast transitions for each fighter.** Generate short
+   navigation tasks from exact reachable snapshots and retain several fast
+   outcomes distinguished by exit momentum, jump resources, contact and target
+   sets. A universal planner asks for an arrival context; the fighter layer
+   proposes executable transitions. This is an application hypothesis inspired
+   by [MAP-Elites](https://arxiv.org/abs/1504.04909), not evidence that adding more
+   archive bins will help: velocity bins and mined macros already had negative
+   results here. Compare alternative arrival contexts on their actual downstream
+   completion cost, including repertoire construction and transfer to new courses.
+2. **Learn cost to finish from improved routes.** Train on best known routes,
+   remaining-target masks and arrival context, with elapsed frames as the cost.
+   A short goal-reaching controller can serve as a proposal generator, but its
+   success rate is not the objective. Hindsight goals can recycle failed probes
+   ([HER](https://arxiv.org/abs/1707.01495)); they must retain real resource and
+   stage-phase context and cannot be relabelled into invented full completions.
+   Compare best route at fixed online budget, then separately account for training
+   and data-generation cost amortized over the declared number of pairings.
+3. **A state-dependent attack-cover planner.** Store witnesses connecting launch
+   contexts to target subsets and resulting landing/recovery contexts. These are
+   directed, resource-dependent transitions, not distances in a target-position
+   travelling-salesman problem. Probe promising launch regions and use the graph
+   to propose orders, then execute and verify every edge. Compare against the
+   simple empirical groups before adding a learned graph model. Enforcing a
+   particular breaking move needs attacker/event provenance: the fighter's motion
+   when a delayed projectile hits is not proof of the breaking move.
+4. **Phase-aware state abstraction and guidance.** Keep exact simulator snapshots
+   as the execution state; use compact descriptions only for selection. Extend
+   target and geometry predictions beyond the current 1,000-tick clamp and score
+   moving platforms at arrival time. Do not merge an earlier low-momentum arrival
+   with a later useful launch merely because their position cells agree. Test
+   selective context diversity and phase-aware guidance separately on moving and
+   static controls, accounting for the extra probes and memory.
+5. **A two-stage quality curriculum.** Discover diverse completions, optimize
+   them, then distill the improved transitions and routes. Preserve alternate
+   orders and terminal contexts rather than only the fastest local target break.
+   The existing exact-snapshot archive already has the return-and-explore
+   structure of [Go-Explore](https://www.nature.com/articles/s41586-020-03157-9).
+   Synthetic tasks should target observed failures such as dead ends, long
+   commitments and platform phase, with real-course quality as the acceptance
+   criterion. The current panel becomes development data once its results guide
+   changes; subsequent claims need untouched pairings and seeds.
+
+### Earlier roadmap
 
 Reordered 2026-10-28 with the user: the goal is a system that trains itself to
 discover routes and then make them faster, judged against the standard of
