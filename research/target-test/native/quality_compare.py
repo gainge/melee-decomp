@@ -32,7 +32,7 @@ def verified_frames(row):
     return None
 
 
-def compare(baseline, candidate, keys):
+def compare(baseline, candidate, keys, proposal_budget=20_000_000):
     baseline, candidate = indexed(baseline), indexed(candidate)
     rows = []
     for case, seed in keys:
@@ -48,11 +48,17 @@ def compare(baseline, candidate, keys):
             outcome = 'neither_completed'
         rows.append(dict(case=case, seed=seed, baseline_frames=x, candidate_frames=y,
                          baseline_present=a is not None, candidate_present=b is not None,
+                         baseline_proposal_ticks=a.get('program_ticks') if a else None,
+                         candidate_proposal_ticks=b.get('program_ticks') if b else None,
+                         both_reached_proposal_budget=bool(a and b and
+                             (a.get('program_ticks') or 0) >= proposal_budget and
+                             (b.get('program_ticks') or 0) >= proposal_budget),
                          outcome=outcome,
                          frames_saved=x - y if x is not None and y is not None else None,
                          ratio=y / x if x is not None and y is not None else None,
                          candidate_native_stops=b.get('native_stop_count') if b else None))
     ratios = [r['ratio'] for r in rows if r['ratio'] is not None]
+    full_ratios = [r['ratio'] for r in rows if r['ratio'] is not None and r['both_reached_proposal_budget']]
     return dict(schema='btt.route-quality-comparison.v1', attempted_slots=len(keys),
                 baseline_completions=sum(r['baseline_frames'] is not None for r in rows),
                 candidate_completions=sum(r['candidate_frames'] is not None for r in rows),
@@ -62,7 +68,9 @@ def compare(baseline, candidate, keys):
                           ('faster', 'slower', 'tie', 'lost_completion', 'gained_completion', 'neither_completed')},
                 median_ratio_common_completions=statistics.median(ratios) if ratios else None,
                 common_completions=len(ratios), pairs=rows,
-                interpretation='Exploratory paired observations, not a significance test. Missing and failed runs remain in the denominator. Native replay is not Dolphin parity.')
+                both_budget_common_completions=len(full_ratios),
+                median_ratio_both_budget_common_completions=statistics.median(full_ratios) if full_ratios else None,
+                interpretation='Exploratory paired observations, not a significance test. Missing and failed runs remain in the denominator. Runs stopped by wall backstop did not receive the full proposal budget. Native replay is not Dolphin parity.')
 
 
 def main():
@@ -78,7 +86,8 @@ def main():
     if not names or (args.select and set(args.select.split(',')) != set(names)):
         parser.error('unknown or empty selection')
     keys = [(name, seed) for name in names for seed in suite['seeds']]
-    result = compare(json.loads(args.baseline.read_text()), json.loads(args.candidate.read_text()), keys)
+    result = compare(json.loads(args.baseline.read_text()), json.loads(args.candidate.read_text()), keys,
+                     suite['discovery']['program_ticks'])
     args.output.write_text(json.dumps(result, indent=2) + '\n')
     print(json.dumps({k: v for k, v in result.items() if k != 'pairs'}))
 
