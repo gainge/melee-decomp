@@ -461,14 +461,18 @@ def replay(route_json, executable, asset_root=ASSET_ROOT, ticks=None):
     origin = load_origin(route.origin_id)
     pads = route.pads if ticks is None else route.pads[:ticks]
     with R.RouteSession(Path(executable), asset_root, origin) as session, R.RouteServer(session) as server:
+        silhouette = session.supports_fighter()
         states = [server.state]
         items = [server.items()]
         frames = [server.geometry()]
+        figures = [server.fighter()] if silhouette else None
         for pad in pads:
             state = server.step((pad,))
             states.append(state)
             items.append(server.items())
             frames.append(server.geometry())
+            if silhouette:
+                figures.append(server.fighter())
             if state['terminal']:
                 break
     columns = {key: [s.get(key) for s in states] for key in STATE_COLUMNS}
@@ -492,6 +496,12 @@ def replay(route_json, executable, asset_root=ASSET_ROOT, ticks=None):
         'fighter': columns,
         'items': [[[it[0], it[1], it[2], it[3], it[6], it[7], it[8], it[9], it[10]] for it in row] for row in items],
         'lines': compress_lines(frames),
+        # Per tick: the ECB relative to the position, hurt capsules as
+        # [ax, ay, bx, by, radius, state] and hit capsules as
+        # [ax, ay, bx, by, radius, state] (this tick's segment; disabled
+        # ones left out), as the engine holds them after the tick.
+        'silhouette': [{'ecb': f['ecb'], 'hurt': f['hurt'], 'hit': [h for h in f['hit'] if h[5]], 'anim_id': f['anim_id']}
+                       for f in figures] if silhouette else None,
         'inputs': inputs, 'breaks': breaks,
         'result': {'stop_reason': stop, 'outcome': last['outcome'], 'remaining_targets': last['remaining_targets'],
                    'match_frames': last['match_frames'], 'scene_ticks': last['tick'],
@@ -540,12 +550,14 @@ def _parse_enum(text, enum_name, start_value, counts):
 
 
 _motion_cache = {}
+TABLE_COMMENT = re.compile(r'//\s*ft\w+?_MS_(\w+)\s*=\s*(\d+)')
 
 
 def motion_names(fighter):
-    """Motion ids to names: the common enum and the fighter's own, from the
-    decomp headers when this checkout has them; a fighter without an enum
-    keeps the common names only."""
+    """Motion ids to names: the common enum, the fighter's own enum where the
+    decomp has one, and the `// ftXx_MS_Name = N` annotations of its motion
+    state table (Ganondorf's table is annotated with Captain Falcon's names
+    and has no enum). Empty without the decomp sources."""
     if fighter in _motion_cache:
         return _motion_cache[fighter]
     names, counts = {}, {}
@@ -560,6 +572,10 @@ def motion_names(fighter):
             enum = re.search(r'typedef enum (\w+_MotionState)\s*\{', text)
             if enum:
                 names.update(_parse_enum(text, enum.group(1), counts['ftCo_MS_Count'], counts))
+        source = ROOT / definition.source
+        if source.is_file():
+            for name, value in TABLE_COMMENT.findall(source.read_text()):
+                names.setdefault(int(value), name)
     _motion_cache[fighter] = {str(k): v for k, v in names.items() if k >= 0}
     return _motion_cache[fighter]
 

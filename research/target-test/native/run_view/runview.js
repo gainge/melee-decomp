@@ -416,16 +416,45 @@ if (typeof document !== 'undefined') (() => {
     ctx.globalAlpha = 1;
   }
 
-  // A placeholder body until the engine's silhouette arrives: a capsule on
-  // the fighter's position (its feet), a wedge for facing, the motion above.
+  // A capsule between two world points with a world radius.
+  function capsule(ctx, T, ax, ay, bx, by, r) {
+    const [sax, say] = T(ax, ay), [sbx, sby] = T(bx, by), sr = Math.max(r * S.view.scale, 1.5);
+    const angle = Math.atan2(sby - say, sbx - sax);
+    ctx.beginPath();
+    ctx.arc(sax, say, sr, angle + Math.PI / 2, angle - Math.PI / 2);
+    ctx.arc(sbx, sby, sr, angle - Math.PI / 2, angle + Math.PI / 2);
+    ctx.closePath();
+  }
+
+  // The engine's silhouette when the build emits it (hurt capsules, the ECB
+  // diamond and active hitboxes); otherwise a placeholder capsule on the
+  // fighter's position (its feet). A wedge marks facing, the motion sits above.
   function drawFighter(ctx, T) {
     const f = F(), t = S.tick;
     const x = f.x[t], y = f.y[t], facing = f.facing[t];
     const width = 8, height = 15;
     const [sx, sy] = T(x, y), scale = S.view.scale;
-    const hw = (width / 2) * scale, hh = height * scale, rr = Math.min(hw, hh / 2);
-    ctx.fillStyle = col('--fighter-fill'); ctx.strokeStyle = col('--fighter'); ctx.lineWidth = 2;
-    ctx.beginPath(); ctx.roundRect(sx - hw, sy - hh, 2 * hw, hh, rr); ctx.fill(); ctx.stroke();
+    const hw = (width / 2) * scale;
+    let hh = height * scale;
+    const figure = S.doc.replay.silhouette && S.doc.replay.silhouette[t];
+    if (figure) {
+      const [tx, ty, bx, by, rx, ry, lx, ly] = figure.ecb;
+      hh = Math.max(ty * scale, 4);
+      ctx.fillStyle = col('--fighter-fill'); ctx.strokeStyle = col('--hurt'); ctx.lineWidth = 1.5;
+      for (const [ax, ay, bx2, by2, r] of figure.hurt) { capsule(ctx, T, ax, ay, bx2, by2, r); ctx.fill(); ctx.stroke(); }
+      ctx.strokeStyle = col('--fighter'); ctx.lineWidth = 1.5; ctx.setLineDash([3, 3]);
+      const d = [[x + tx, y + ty], [x + rx, y + ry], [x + bx, y + by], [x + lx, y + ly]].map(([px, py]) => T(px, py));
+      ctx.beginPath(); ctx.moveTo(d[0][0], d[0][1]); for (const [px, py] of d.slice(1)) ctx.lineTo(px, py); ctx.closePath(); ctx.stroke();
+      ctx.setLineDash([]);
+      if (S.layers.hitareas) {
+        ctx.strokeStyle = col('--hit'); ctx.fillStyle = col('--hit'); ctx.lineWidth = 2;
+        for (const [ax, ay, bx2, by2, r] of figure.hit) { capsule(ctx, T, ax, ay, bx2, by2, r); ctx.globalAlpha = 0.25; ctx.fill(); ctx.globalAlpha = 1; ctx.stroke(); }
+      }
+    } else {
+      const rr = Math.min(hw, hh / 2);
+      ctx.fillStyle = col('--fighter-fill'); ctx.strokeStyle = col('--fighter'); ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.roundRect(sx - hw, sy - hh, 2 * hw, hh, rr); ctx.fill(); ctx.stroke();
+    }
     ctx.fillStyle = col('--fighter');
     const fx = sx + facing * hw, fy = sy - hh * 0.72;
     ctx.beginPath(); ctx.moveTo(fx, fy - 4 * Math.min(1, scale / 2)); ctx.lineTo(fx + facing * 6, fy); ctx.lineTo(fx, fy + 4 * Math.min(1, scale / 2)); ctx.closePath(); ctx.fill();

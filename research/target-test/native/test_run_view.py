@@ -180,10 +180,14 @@ def motion_names():
     if not common.is_file():
         return 'skipped: decomp headers missing'
     RV._motion_cache.clear()
+    counts = {}
+    RV._parse_enum(common.read_text(), 'ftCommon_MotionState', -1, counts)
+    count = counts['ftCo_MS_Count']
     names = RV.motion_names('ganondorf')
     require(names['14'] == 'Wait' and names['24'] == 'KneeBend' and names['0'] == 'DeadDown', f'common names {names.get("14")} {names.get("24")}')
     require('-1' not in names, 'None is not a state')
-    count = max(int(k) for k in names) + 1
+    # Ganondorf has no enum of its own; its table's annotations carry Captain Falcon's names.
+    require(names[str(count)] == 'SwordSwing4' and 'SpecialN' in names.values(), f'ganondorf table names at {count}: {names.get(str(count))}')
     fox = RV.motion_names('fox')
     require(fox[str(count)] == 'SpecialNStart' and fox['24'] == 'KneeBend', f'fox names at {count}: {fox.get(str(count))}')
     require(not any(v.endswith('Count') for v in fox.values()), 'Count entries are not states')
@@ -274,7 +278,19 @@ def replay(executable, asset_root, folder):
     for tick, slot in document['breaks']:
         require(fighter['broken_targets'][tick] >> slot & 1 and not fighter['broken_targets'][tick - 1] >> slot & 1, 'break ticks')
     require(fighter['match_frames'][-1] >= 0 and document['result']['stop_reason'] in ('horizon', 'completed', 'failed'), 'result')
-    require(document['inputs'][0]['stick'] == [0, 0] or True, 'inputs decode')
+    silhouette = document['silhouette']
+    if silhouette is not None:
+        require(len(silhouette) == n + 1, 'a silhouette per tick')
+        for tick in (0, n // 2, n):
+            figure = silhouette[tick]
+            require(len(figure['ecb']) == 8 and figure['ecb'][1] > figure['ecb'][3], 'ECB top above bottom')
+            require(figure['hurt'] and all(len(h) == 6 and h[4] > 0 for h in figure['hurt']), 'hurt capsules with radii')
+            # Hurt capsules sit on the fighter: within a body length of its position.
+            x, y = fighter['x'][tick], fighter['y'][tick]
+            require(all(abs(h[0] - x) < 40 and abs(h[1] - y) < 60 for h in figure['hurt']), f'hurt capsules near the fighter at tick {tick}')
+        moved = any(silhouette[k]['hurt'][0][:2] != silhouette[k + 1]['hurt'][0][:2] for k in range(n))
+        require(moved or n < 2, 'hurt capsules follow the animation')
+    silhouette_note = 'present' if silhouette is not None else 'build predates the fighter reply'
     cache = RV.ReplayCache(executable.parent, asset_root, folder=folder / 'cache')
     with mock.patch.object(RV, 'load_origin', lambda origin_id: origin), \
             mock.patch.object(RV, 'pairing_of_setup', lambda setup: ('fox', 'fox-targets')), \
@@ -286,7 +302,7 @@ def replay(executable, asset_root, folder):
         again = cache.document(dict(route_json, pads=route_json['pads'][:30]))
         require(again['replay']['result'] == whole['replay']['result'] and again['schema'] == RV.VIEW_SCHEMA, 'cached document reloads')
         require(isinstance(whole['motion_names'], dict), 'motion names ride along')
-    return {'origin': origin.id, 'ticks': n, 'breaks': len(document['breaks'])}
+    return {'origin': origin.id, 'ticks': n, 'breaks': len(document['breaks']), 'silhouette': silhouette_note}
 
 
 def main():

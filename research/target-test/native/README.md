@@ -995,10 +995,14 @@ records for the whole route.
   discovered routes catalogued as `btt.run.v1` runs (`register`, files under
   `research/target-test/runs/`), unregistered run directories scanned read-only
   (`--scan LABEL=DIR`), each replayed once per build through the route server
-  (state, items and collision lines per tick, cached under `build/run-viewer/cache/`)
-  and played back in a browser: pause, scrub, single-tick step, break jumps, the
+  (state, items, collision lines and the fighter's silhouette per tick, cached
+  under `build/run-viewer/cache/`) and played back in a browser: hurt capsules,
+  ECB and active hitboxes, pause, scrub, single-tick step, break jumps, the
   scene tick, match frame and in-game timer together, the pad of each tick, and a
-  filterable table of runs by fighter, course, evidence status and time. `serve`
+  filterable table of runs by fighter, course, evidence status and time. The
+  silhouette is the server's 'F' reply (`native_route_fighter`), read-only like
+  'G' and 'I'; it applies each hurt capsule's bone transform itself because the
+  game refreshes hurt positions only when a hitbox is near. `serve`
   listens on every interface (port 8766; `scripts/linux-host/btt-run-viewer.service`
   runs it as a user unit). Replay output is native-only and labelled so; evidence
   statuses come from `local/routes`. `test_run_view.py` holds the envelope, the

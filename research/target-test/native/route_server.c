@@ -64,6 +64,7 @@ int native_route_state(char* out, size_t size, unsigned tick, bool terminal);
 int native_route_state_binary(unsigned char* out, size_t size, unsigned tick, bool terminal);
 int native_route_geometry(char* out, size_t size, unsigned tick);
 int native_route_items(char* out, size_t size, unsigned tick);
+int native_route_fighter(char* out, size_t size, unsigned tick);
 typedef struct { int motion; unsigned broken; int airborne; unsigned walls; } NativeRouteMark;
 void native_route_mark(NativeRouteMark* mark);
 bool native_route_condition(int condition, float param, const NativeRouteMark* mark);
@@ -481,6 +482,15 @@ static void items(void)
     write_all(line, (size_t) n);
 }
 
+static void fighter(void)
+{
+    static char line[1 << 16];
+    int n = native_route_fighter(line, sizeof line, tick);
+    if (n < 0 || (size_t) n >= sizeof line) native_fail("route server fighter overflow");
+    fflush(stdout);
+    write_all(line, (size_t) n);
+}
+
 void native_route_serve(bool observe)
 {
     fflush(stdout);
@@ -505,6 +515,7 @@ void native_route_serve(bool observe)
         case 'K': keep(); break;
         case 'G': geometry(); break;
         case 'I': items(); break;
+        case 'F': fighter(); break;
         case 'M': programs(false); break;
         case 'N': programs(true); break;
         case 'Q':

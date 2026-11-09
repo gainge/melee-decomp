@@ -122,11 +122,18 @@ mark evidence the capture pipeline did not produce).
    Ganondorf/Fox campaign's ten qualified routes, `test_run_view.py` in the
    gate (`run_view`), the `btt-run-viewer` unit and the `run-register` skill.
    The service scans the campaign's in-progress run directories read-only.
-2. **Silhouette** (next): the route server's fighter reply (`route_server.c`,
-   an emitter beside `native_route_items` in `build_outcome.py`): ECB, hurt
-   capsules (`hurt_capsules[].capsule.a_pos/b_pos/scale`), active hit capsules
-   (`x914[].x4C/x58/scale`) and the current animation name, drawn in the
-   player in place of the placeholder capsule. Until then a fighter whose
-   motion enum the decomp lacks (Ganondorf's specials) shows numeric ids.
+2. **Silhouette** (done 2026-11-09): the route server's fighter reply ('F',
+   `native_route_fighter` beside `native_route_items` in `build_outcome.py`)
+   carries the ECB relative to the position, every hurt capsule's segment and
+   radius with its bone transform applied (the game refreshes hurt positions
+   only when a hitbox is near, so the emitter applies the transform itself,
+   as the collision pass does) and every hit capsule's state, centre and
+   radius. The player draws hurt capsules, the ECB diamond and active hitboxes
+   in place of the placeholder; a build without the reply (detected by its
+   format string in the executable) falls back to the placeholder. Motion names
+   come from the common enum, the fighter's enum where one exists and the
+   `// ftXx_MS_Name = N` annotations of its motion table (Ganondorf's table
+   carries Captain Falcon's names). Asking for the silhouette every tick leaves
+   the run's state and hash unchanged (checked on the 13.77 route).
 3. **Adoption**: translate other experiments' results into runs as they are
    worth keeping; records for more pairings in `runs/records.json`.

@@ -218,6 +218,38 @@ int native_route_items(char* out,size_t size,unsigned tick) {
     if (used < size) used += (size_t) snprintf(out+used,size-used,"]}\n");
     return (int) used;
 }
+/* The fighter's silhouette where it is now, for drawing a run (route_server.c
+ * 'F'): the ECB relative to its position, every hurt capsule's segment and
+ * radius (its bone transform applied here, as the collision pass applies it on
+ * demand, since the game refreshes hurt positions only when a hitbox is
+ * near), and every hit capsule's state, this tick's and the last tick's
+ * centre and radius. Read-only; never for search. */
+#include <melee/lb/lb_00B0.h>
+int native_route_fighter(char* out,size_t size,unsigned tick) {
+    Fighter* fp = GET_FIGHTER(Player_GetEntity(0));
+    CollData* cd = &fp->coll_data;
+    size_t used = (size_t) snprintf(out,size,"{\"route_server\":\"fighter\",\"tick\":%u,\"position\":[%.9g,%.9g],\"facing\":%.9g,\"anim_id\":%d,\"ecb\":[%.9g,%.9g,%.9g,%.9g,%.9g,%.9g,%.9g,%.9g],\"hurt\":[",
+        tick,fp->cur_pos.x,fp->cur_pos.y,fp->facing_dir,(int) fp->anim_id,
+        cd->ecb.top.x,cd->ecb.top.y,cd->ecb.bottom.x,cd->ecb.bottom.y,cd->ecb.right.x,cd->ecb.right.y,cd->ecb.left.x,cd->ecb.left.y);
+    for (unsigned i = 0; i < fp->hurt_capsules_len && used < size; ++i) {
+        HurtCapsule* h = &fp->hurt_capsules[i].capsule;
+        Vec3 a = {0, 0, 0}, b = {0, 0, 0};
+        if (h->bone) {
+            lb_8000B1CC(h->bone,&h->a_offset,&a);
+            lb_8000B1CC(h->bone,&h->b_offset,&b);
+        }
+        used += (size_t) snprintf(out+used,size-used,"%s[%.9g,%.9g,%.9g,%.9g,%.9g,%d]",i?",":"",
+            a.x,a.y,b.x,b.y,h->scale,(int) h->state);
+    }
+    if (used < size) used += (size_t) snprintf(out+used,size-used,"],\"hit\":[");
+    for (int i = 0; i < 4 && used < size; ++i) {
+        HitCapsule* h = &fp->x914[i];
+        used += (size_t) snprintf(out+used,size-used,"%s[%.9g,%.9g,%.9g,%.9g,%.9g,%d]",i?",":"",
+            h->x4C.x,h->x4C.y,h->x58.x,h->x58.y,h->scale,(int) h->state);
+    }
+    if (used < size) used += (size_t) snprintf(out+used,size-used,"]}\n");
+    return (int) used;
+}
 /* Conditions a route program's step waits for (route_server.c 'M'). Each reads
  * state the game keeps and writes nothing, so evaluating one cannot change the
  * run: the floor scan reads line endpoints rather than calling mpCheckFloor,

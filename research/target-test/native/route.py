@@ -313,6 +313,11 @@ class RouteSession:
             path.write_bytes(convert()[0])
             self.packages[name] = path
 
+    def supports_fighter(self):
+        """Whether the build answers 'F': its reply's format string is in the
+        executable, so no server has to be risked on the probe."""
+        return b'"route_server":"fighter"' in self.executable.read_bytes()
+
     def snapshot_pool(self):
         """The socket kept snapshots connect to; quiet servers name it."""
         if self._pool is None:
@@ -569,6 +574,15 @@ class RouteServer:
         """Every live item as it is now: (kind, serial, x, y, vx, vy, facing, own, airborne, state, hits)."""
         self._send(b'I')
         return [tuple(item) for item in self._reply('items')['items']]
+
+    def fighter(self):
+        """The fighter's silhouette as it is now (route_server.c 'F'): position,
+        facing, animation id, the ECB relative to the position, every hurt
+        capsule's world segment and radius and every hit capsule's state and
+        segment. For drawing a run; a server built before the command stops
+        on it (RouteSession.supports_fighter)."""
+        self._send(b'F')
+        return self._reply('fighter')
 
     def programs(self, programs):
         """Run step sequences or bounded Programs from here and come back.
