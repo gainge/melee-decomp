@@ -1,0 +1,132 @@
+# Run viewer
+
+A browser page, served from the devbox, for browsing and playing back discovered
+Target Test runs on any fighter/course pairing. It grows out of the
+[stage viewer](native/README.md) (`stage_view.py`), which proved the pattern:
+Python evaluates the model and ships plain documents, the page only draws. The
+[native plan](native-plan.md) governs what the engine models; nothing here adds
+scope to it.
+
+## What a run is
+
+A run is one stock from spawn to a score or a failure, defined entirely by its
+inputs. The project already has that object: `btt.route.v1`, one port-1 controller
+record per scene tick from a named origin (a qualified case's start state, which
+fixes the pairing, seed and controller history). Every search, refinement,
+splice and capture writes it (`best.json`, `route.json`), its SHA-256 is the
+identity qualifications and captures bind to, and `route.py` replays it on a
+native build. The viewer keeps it as the payload and does not invent a second
+input encoding.
+
+What the route lacks is a place in a catalogue: a name, the pairing in words,
+what its author measured, and what evidence backs it. That is the envelope:
+
+```json
+{
+  "schema": "btt.run.v1",
+  "name": "gx-steered-826-01",
+  "fighter": "ganondorf", "course": "fox-targets",
+  "route": {"schema": "btt.route.v1", "origin": "ganondorf-gx-cal-01", "pads": ["0040000080808080", "..."]},
+  "claimed": {"match_frames": 826, "centiseconds": 1377, "outcome": 6, "scene_ticks": 951},
+  "evidence": {"status": "matched_terminal", "validation": "local/routes/gx-steered-826-01/validation.json"},
+  "source": {"kind": "experiment", "path": "research/target-test/experiments/ganondorf-fox", "commit": "e6147eadf",
+             "route_path": "local/ganondorf-fox/opening-sdi-join07/best.json"},
+  "tags": ["record-campaign"], "notes": "...", "created": "2026-11-09"
+}
+```
+
+- `route` is inline, so a run file is self-contained and survives `local/` not
+  travelling between hosts (a 1000-tick route is about 20 KB).
+- `claimed` is what the writer measured. The viewer replays every run and shows
+  its own numbers; a disagreement is flagged, never silently resolved.
+- `evidence.status` is one of `prediction` (native only), `captured` (a Dolphin
+  capture exists) or the validation's own status (`matched_interval`,
+  `matched_terminal`, a divergence). It is read from the registered
+  `local/routes/<name>/validation.json` when one is named, so the viewer cannot
+  claim more than the capture pipeline did.
+- Run files live under version-controlled `research/target-test/runs/<fighter>/<course>/<name>.json`.
+  Registering a run is writing that file; `run_view.py register` does it from any
+  `best.json` (origin → pairing, report → claimed, `local/routes` → evidence).
+
+The viewer also scans unregistered run directories (`local/search/*`, an
+experiment's `local/*/best.json`) read-only as `prediction`s, so in-flight work is
+browsable without touching it.
+
+## Playback document
+
+Replaying a route on the native build yields `btt.run-view.v1`: per tick the
+fighter's position, velocity, motion id, animation frame, facing, ground/air,
+damage, jumps, the broken-target mask, match frame, timer seconds and
+subframes; per tick the live items (targets, projectiles, pulled items) from the
+server's `I` reply; and, from a new read-only route-server reply, the fighter's
+silhouette: ECB diamond, hurt capsules (`hurt_capsules[].capsule.a_pos/b_pos/scale`),
+active hit capsules (`x914[].x4C/x58/scale`) and the current animation name.
+The stage comes from `stage_view.load_course` (lines, moving joints, targets,
+camera and blast frame), so stage animation is the model's and the fighter is
+the engine's. Documents are cached by route SHA-256 and build digest under
+`build/run-viewer/cache/`; a replay of a 1000-tick route takes a few seconds.
+
+Motion labels come from the decomp's `ftCommon_MotionState` enum
+(`src/melee/ft/kinds/ftCommon/forward.h`) and the fighter's own enum where one
+exists, with the engine's animation name beside it; a fighter without a named
+enum shows its animation name and numeric id.
+
+Replay output is native-only: the page labels it so and shows the evidence
+status next to every number.
+
+## Page
+
+One page, two regions:
+
+- **Browse**: a filterable table of runs (fighter, course, status, time, name,
+  tags, text search), sorted by time by default, grouped per pairing with the
+  best run first. Rows open the player; a pairing's rows can be compared by
+  time against a user-entered reference (the RTA record a campaign is chasing).
+- **Player**: canvas with the stage, targets (present/broken), items, the
+  fighter silhouette, facing and motion label; a trail of recent positions; the
+  input of the current tick (stick, buttons) read straight from the pad record.
+  Transport: play/pause, speed, scrub, single-tick step, jump to next target
+  break, with the scene tick, match frame and in-game timer (`SS.CC`, the
+  score's own units) shown together. Keyboard: space, arrows, shift-arrows,
+  `[`/`]` for breaks.
+
+The page is plain HTML, CSS and JavaScript with no build step, like the stage
+viewer; the drawing core is small (lines by kind, targets, capsules) and kept
+separate from the stage viewer's so neither page's tests depend on the other.
+
+## Service
+
+`run_view.py serve --host 0.0.0.0 --port 8766 --build-dir build/run-viewer/native-gate`
+runs under a systemd user unit (`~/.config/systemd/user/btt-run-viewer.service`;
+lingering is already enabled for the user, so it starts at boot). It binds every
+interface, reachable over the LAN and Tailscale addresses; the server reads only
+under `research/target-test` and `local/`, and writes only its cache. The native
+build it replays on is its own (`build/run-viewer`), never a build another
+agent's experiments use.
+
+## Registering runs (skill)
+
+A skill, `run-register`, tells an agent how to add a run when a record is found
+or an experiment finishes: run `run_view.py register ROUTE --name --notes
+[--report] [--tags]`, check the replay agrees with the claim, commit the run
+file. It also covers translating an existing experiment's routes (its results
+or qualification files) in bulk, and what never to do (edit a route's pads,
+mark evidence the capture pipeline did not produce).
+
+## Status and plan
+
+1. **Foundation** (done 2026-11-09): `run_view.py` (`register`, `index`,
+   `replay`, `serve`; `/api/runs`, `/api/run?path=`), the page with browse and
+   player (position, facing, motion label, targets and items from the engine,
+   the pad of each tick, scene tick, match frame and timer), `runs/` with the
+   Ganondorf/Fox campaign's ten qualified routes, `test_run_view.py` in the
+   gate (`run_view`), the `btt-run-viewer` unit and the `run-register` skill.
+   The service scans the campaign's in-progress run directories read-only.
+2. **Silhouette** (next): the route server's fighter reply (`route_server.c`,
+   an emitter beside `native_route_items` in `build_outcome.py`): ECB, hurt
+   capsules (`hurt_capsules[].capsule.a_pos/b_pos/scale`), active hit capsules
+   (`x914[].x4C/x58/scale`) and the current animation name, drawn in the
+   player in place of the placeholder capsule. Until then a fighter whose
+   motion enum the decomp lacks (Ganondorf's specials) shows numeric ids.
+3. **Adoption**: translate other experiments' results into runs as they are
+   worth keeping; records for more pairings in `runs/records.json`.

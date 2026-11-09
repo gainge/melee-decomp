@@ -1,0 +1,7 @@
+{
+  "schema": "btt.run-records.v1",
+  "description": "Human records per pairing (fighter/course), in the score's centiseconds, for the run viewer's comparison column. User-supplied reference points, never evidence.",
+  "records": {
+    "ganondorf/fox-targets": {"centiseconds": 1245, "source": "RTA record supplied by the user on 2026-11-09"}
+  }
+}

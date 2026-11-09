@@ -26,6 +26,7 @@ state and roadmap. Current per-recording parity is in
 | [Native simulator](native/README.md) | Architecture, build, behavioral gate, replay/search API, evidence |
 | [Route search](navigation-search.md) | Current search mechanisms and verdicts, benchmark protocol, virtual stages, open problems, next work |
 | [Search evidence log](experiments/navigation-history.md) | Dated experiments, settings, seeds and run locations behind the verdicts |
+| [Run viewer](run-viewer.md) | Browsing and playing back discovered runs; the `btt.run.v1` run format and how runs are registered |
 | [Fighter porting playbook](native/fighter-extension.md) | Onboarding and eagerly porting a fighter |
 | [Divergence loop](native/divergence-loop.md) | Validate, choose the next slice, diagnose, fix and ratchet |
 | [Captures](native/dtm-validation.md) | Capture a DTM's Dolphin reference, import a case |

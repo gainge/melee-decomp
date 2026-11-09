@@ -117,6 +117,8 @@ TESTS = [
          note="the optimistic reachability fill: Fox's course reachable everywhere, a thin sealed cell only through its shell and a thick one not at all, a target above the rise budget out of reach, and under 3 s a generated stage; course archives optional"),
     Test('stage_view', 'test_stage_view.py', sanitized=False, quick=True,
          note="stage viewer: the page's offsets (Python and, under node, JavaScript) rebuild expected_lines and target positions on every frame of generated stages and animated courses, split labels, overlays, the stage_elements contract, the server's API and path guard and the self-contained export; no build needed"),
+    Test('run_view', 'test_run_view.py', sanitized=False, quick=True,
+         note="run viewer: the btt.run.v1 envelope (make, validate, write, list), claims from every report shape (a horizon has no time), scanned run directories, pad decoding, line-change compression (Python and, under node, JavaScript), motion names from the decomp enums, the server's API and path guard, and on the build a short replay of an origin's recording with its cached document; replay skips without cases"),
     Test('learn_harness', 'test_learn_harness.py', sanitized=False, quick=True,
          note="learned-navigation harness without the engine: ledger statistics and censored pairing, report rows, the held-out suite emitter and split ranges, and the generator's frame, headroom, joint grouping and moving blocks"),
     Test('meso', 'test_meso.py',

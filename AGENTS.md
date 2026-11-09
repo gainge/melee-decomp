@@ -89,6 +89,18 @@ override with no capture-side equivalent is search guidance, never evidence.
 
 Requested by the user on 2026-10-12.
 
+## Run viewer and run registration
+
+Discovered runs are browsed and played back in the run viewer
+([run-viewer.md](research/target-test/run-viewer.md)), which runs on the devbox as
+the `btt-run-viewer` systemd user unit on port 8766. A run is a `btt.route.v1` route
+inside a `btt.run.v1` envelope under `research/target-test/runs/`; register new
+records and translate experiments with the `run-register` skill
+(`native/run_view.py register`). Evidence statuses come from the capture pipeline's
+own records and are never written by hand; replay numbers are native-only.
+
+Requested by the user on 2026-11-09.
+
 ## Dolphin capture execution
 
 Captures run on the host's own headless Dolphin

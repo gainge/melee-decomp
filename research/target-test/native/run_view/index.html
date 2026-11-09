@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Run Viewer</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="runview.css">
+</head>
+<body>
+<header id="top">
+  <button id="toggle-side" class="ghost" title="Show or hide the run list" aria-label="Run list">&#9776;</button>
+  <div id="title"><span class="app">Run viewer</span><span id="run-title" class="title"></span><span id="run-badges"></span></div>
+  <div class="spacer"></div>
+  <span id="status" class="muted"></span>
+  <button id="theme" class="ghost" title="Colour theme">auto</button>
+</header>
+<main>
+  <aside id="side">
+    <section id="filters">
+      <div class="row">
+        <select id="f-fighter" title="Fighter"><option value="">any fighter</option></select>
+        <select id="f-course" title="Course"><option value="">any course</option></select>
+      </div>
+      <div class="row">
+        <select id="f-status" title="Evidence status">
+          <option value="">any status</option>
+          <option value="matched">matched</option>
+          <option value="captured">captured</option>
+          <option value="prediction">prediction</option>
+        </select>
+        <select id="f-sort" title="Sort">
+          <option value="time">by time</option>
+          <option value="frames">by frames</option>
+          <option value="created">newest first</option>
+          <option value="name">by name</option>
+        </select>
+      </div>
+      <div class="row">
+        <input type="search" id="f-text" placeholder="search name, tags, notes" aria-label="Search">
+      </div>
+      <div class="row checks">
+        <label><input type="checkbox" id="f-registered"> registered only</label>
+        <label><input type="checkbox" id="f-complete"> completed only</label>
+        <label><input type="checkbox" id="f-dupes"> show duplicates</label>
+      </div>
+      <div id="count" class="note"></div>
+    </section>
+    <section id="runs-section">
+      <table id="runs">
+        <thead><tr><th>run · pairing</th><th class="num">time · evidence</th></tr></thead>
+        <tbody id="run-rows"></tbody>
+      </table>
+    </section>
+  </aside>
+  <div id="work">
+    <div id="toolbar">
+      <button id="fit" title="Fit the stage (F)">Fit</button>
+      <label class="inline" title="Keep the fighter centred (C)"><input type="checkbox" id="follow"> Follow</label>
+      <span class="sep"></span>
+      <div id="layers" class="checks inline-checks"></div>
+      <span class="spacer"></span>
+      <span id="cursor" class="mono muted"></span>
+    </div>
+    <div id="stage"><canvas id="canvas"></canvas><div id="empty" class="muted">Pick a run from the list</div></div>
+    <div id="timeline">
+      <button id="play" title="Play or pause (Space)">Play</button>
+      <button id="step-back" title="Back one tick (Left; Shift for ten)">&lsaquo;</button>
+      <button id="step-fwd" title="Forward one tick (Right; Shift for ten)">&rsaquo;</button>
+      <button id="break-back" title="Previous target break ([)">&laquo; break</button>
+      <button id="break-fwd" title="Next target break (])">break &raquo;</button>
+      <input type="range" id="tick" min="0" max="0" value="0" aria-label="Tick">
+      <span id="clock" class="mono"></span>
+      <select id="speed" title="Playback speed (60 ticks per second at 1x)">
+        <option value="0.1">0.1x</option><option value="0.25">0.25x</option><option value="0.5">0.5x</option>
+        <option value="1" selected>1x</option><option value="2">2x</option>
+      </select>
+    </div>
+    <div id="info">
+      <section><h2>State</h2><dl id="state" class="kv"></dl></section>
+      <section><h2>Inputs</h2><div id="inputs"></div></section>
+      <section><h2>Breaks</h2><ol id="breaks"></ol></section>
+      <section><h2>Run</h2><dl id="meta" class="kv"></dl></section>
+    </div>
+  </div>
+</main>
+<script src="runview.js"></script>
+</body>
+</html>

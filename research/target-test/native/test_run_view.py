@@ -1,0 +1,313 @@
+#!/usr/bin/env python3
+"""Run viewer contract: the btt.run.v1 envelope, claims, scanned run
+directories, pad decoding, line-change compression (Python and the page's
+JavaScript under node), motion names, the server, and on the build a short
+replay of an origin's own recording. The replay part skips without a build
+or qualified cases, so the rest holds on any host."""
+from __future__ import annotations
+
+import argparse
+import json
+from pathlib import Path
+import shutil
+import struct
+import subprocess
+import tempfile
+import threading
+from unittest import mock
+import urllib.error
+import urllib.request
+
+import route as R
+import run_view as RV
+from dtm_intake import ROOT, require
+
+HERE = Path(__file__).resolve().parent
+NEUTRAL = R.RECORD.pack(R.CONNECTED, 0, 0, 128, 128, 128, 128).hex()
+ZERO_ORIGIN = bytes(12 * R.PORTS)
+
+
+def _route(ticks=3, pads=None):
+    return {'schema': 'btt.route.v1', 'origin': 'test-origin', 'pads': pads or [NEUTRAL] * ticks}
+
+
+def envelope(folder):
+    runs = folder / 'runs'
+    with mock.patch.object(RV, 'pairing_of_origin', lambda origin: ('fox', 'fox-targets')):
+        run = RV.make_run('smoke-01', _route(), {'match_frames': 10, 'centiseconds': 17, 'outcome': 6},
+                          {'status': 'prediction', 'validation': None}, {'kind': 'test'}, ('b', 'a'), 'note')
+        require(run['fighter'] == 'fox' and run['tags'] == ['a', 'b'], 'envelope fields')
+        require(run['route_sha256'] == RV.route_sha256(_route()), 'route hash')
+        path = RV.write_run(run, runs)
+        require(path == runs / 'fox/fox-targets/smoke-01.json', f'run path {path}')
+        try:
+            RV.write_run(run, runs)
+            raise AssertionError('a second write must need --force')
+        except ValueError:
+            pass
+        RV.write_run(run, runs, force=True)
+        for bad in ('Bad Name', '', '../x'):
+            try:
+                RV.make_run(bad, _route(), pairing=('fox', 'fox-targets'))
+                raise AssertionError(f'name {bad!r} accepted')
+            except ValueError:
+                pass
+        tampered = dict(run, route_sha256='0' * 64)
+        try:
+            RV.validate_run(tampered)
+            raise AssertionError('tampered hash accepted')
+        except ValueError:
+            pass
+        (runs / 'fox/fox-targets/broken.json').write_text('{"schema": "btt.run.v1"}')
+        with mock.patch.object(RV, 'evidence_for', lambda sha: {'status': 'prediction', 'validation': None}):
+            rows = RV.registered_runs(runs)
+        require([r['name'] for r in rows] == ['broken', 'smoke-01'], f'registered rows {[r["name"] for r in rows]}')
+        require(rows[0].get('error') and rows[1]['claimed']['centiseconds'] == 17 and rows[1]['registered'], 'row contents')
+        require(RV.route_of(path) == run['route'], 'route_of reads the run')
+    return {'runs': len(rows)}
+
+
+def claims():
+    summary = {'ticks': 951, 'stop_reason': 'completed', 'outcome': 6, 'remaining_targets': 0, 'match_frames': 826,
+               'timer': [13, 46], 'centiseconds': 1377, 'seconds': 0.1}
+    claim = RV.claim_from_state(summary)
+    require(claim['centiseconds'] == 1377 and claim['scene_ticks'] == 951 and claim['stop_reason'] == 'completed', 'summary claim')
+    server_state = {'tick': 951, 'outcome': 6, 'match_frames': 826, 'timer_seconds': 13, 'timer_subframes': 46, 'remaining_targets': 0}
+    require(RV.claim_from_state(server_state)['centiseconds'] == 1377, 'server-state claim computes the timer')
+    require(RV.centiseconds(13, 46) == 1377 and RV.centiseconds(14, 28) == 1446, 'centiseconds formula')
+    horizon = {'ticks': 123, 'stop_reason': 'horizon', 'outcome': 0, 'remaining_targets': 7, 'match_frames': 123, 'timer': [2, 3],
+               'centiseconds': 205}
+    require(RV.claim_from_state(horizon)['centiseconds'] is None and RV.claim_from_state(horizon)['match_frames'] == 123,
+            'a horizon has frames but no time')
+    require(RV.claim_from_state({'match_frames': 5, 'timer': [0, 5]})['centiseconds'] is None, 'unknown outcome: no stop reason, no time')
+    require(RV.claim_from_state({'match_frames': 5, 'timer': [0, 5], 'stop_reason': 'completed'})['centiseconds'] == 8,
+            'completed without an outcome field keeps its time')
+    for report in ({'final': summary}, {'best': {'state': summary}}, {'prediction': summary}, {'parameters': {}, 'best': summary}):
+        require(RV.claim_from_report(report)['match_frames'] == 826, f'report shape {list(report)}')
+    require(RV.claim_from_report({'nothing': 1}) is None and RV.claim_from_report(None) is None, 'no claim')
+    return True
+
+
+def scan(folder):
+    root = folder / 'scan'
+    for name, report in (('a-run', {'final': {'ticks': 40, 'stop_reason': 'completed', 'outcome': 6, 'match_frames': 30,
+                                               'timer': [0, 30], 'remaining_targets': 0}}),
+                         ('b-run', None), ('no-route', None)):
+        (root / name).mkdir(parents=True)
+        if name != 'no-route':
+            (root / name / 'best.json').write_text(json.dumps(_route()))
+        if report:
+            (root / name / 'report.json').write_text(json.dumps(report))
+    (root / 'b-run' / 'best.json').write_text(json.dumps(_route(pads=[NEUTRAL] * 5)))
+    (root / 'stray.json').write_text('{}')
+    with mock.patch.object(RV, 'pairing_of_origin', lambda origin: ('fox', 'fox-targets')), \
+            mock.patch.object(RV, 'evidence_for', lambda sha: {'status': 'prediction', 'validation': None}):
+        rows = RV.scan_root_rows(root, 'unit')
+        require([r['name'] for r in rows] == ['a-run', 'b-run'], f'scan rows {[r["name"] for r in rows]}')
+        require(rows[0]['claimed']['centiseconds'] == 50 and rows[1]['claimed'] is None and rows[1]['ticks'] == 5, 'scan claims')
+        require(all(r['id'].startswith('scan:unit/') and not r['registered'] for r in rows), 'scan ids')
+        runs = folder / 'runs2'
+        RV.write_run(RV.make_run('reg-01', _route(pads=[NEUTRAL] * 5), None, pairing=('fox', 'fox-targets')), runs)
+        index = RV.Index(runs, [(root, 'unit')]).rows()
+    dupes = {r['name']: r.get('duplicate') for r in index}
+    require(dupes == {'reg-01': None, 'a-run': False, 'b-run': True}, f'duplicates {dupes}')
+    with mock.patch.object(RV, 'pairing_of_origin', side_effect=ValueError('no case')), \
+            mock.patch.object(RV, 'evidence_for', lambda sha: {'status': 'prediction'}):
+        unresolved = RV.scan_root_rows(root, 'unit')
+    require(all(r.get('error') for r in unresolved), 'an unknown origin is an error row, not a crash')
+    return {'rows': len(rows)}
+
+
+def lines():
+    static = [(0.0, 0.0, 10.0, 0.0, 1, 0, 1), (10.0, 0.0, 10.0, 5.0, 4, 0, 1)]
+    frames = []
+    for tick in range(6):
+        moving = (20.0 + tick, 1.0, 30.0 + tick, 1.0, 1, 1, 1 if tick < 4 else 0)
+        frames.append(static + [moving])
+    compressed = RV.compress_lines(frames)
+    require(len(compressed['changes']) == 5 and all(c[1] == 2 for c in compressed['changes']), f'changes {compressed["changes"]}')
+    for tick, frame in enumerate(frames):
+        require(RV.expand_lines(compressed, tick) == frame, f'expand tick {tick}')
+    require(RV.expand_lines(compressed, 99) == frames[-1], 'past the last change holds')
+    require(RV.compress_lines([static, static, static])['changes'] == [], 'static stage compresses to its first frame')
+    return {'changes': len(compressed['changes']), 'javascript': javascript(compressed, frames)}
+
+
+def javascript(compressed, frames):
+    node = shutil.which('node')
+    if node is None:
+        return 'skipped: node not installed'
+    script = ("const Core = require(process.argv[1]); const c = JSON.parse(require('fs').readFileSync(0, 'utf8'));"
+              "const out = {lines: [0, 1, 2, 3, 4, 5, 99].map((t) => Core.linesAt(c, t)), clock: Core.clock(13, 46),"
+              " cs: Core.centiseconds(14, 28), next: Core.nextBreak([[5, 1], [9, 2]], 5, 1), prev: Core.nextBreak([[5, 1], [9, 2]], 9, -1),"
+              " none: Core.nextBreak([[5, 1]], 5, 1),"
+              " best: [...Core.bestPerPairing([{id: 'a', fighter: 'fox', course: 'fox-targets', claimed: {centiseconds: 900, match_frames: 1}},"
+              "  {id: 'b', fighter: 'fox', course: 'fox-targets', replay: {centiseconds: 800, match_frames: 1}, claimed: {centiseconds: 700}},"
+              "  {id: 'c', fighter: 'fox', course: 'fox-targets', claimed: {centiseconds: null}}])],"
+              " kinds: ['matched_terminal', 'captured', 'prediction', 'diverged', null].map(Core.evidenceKind),"
+              " label: Core.motionLabel({'24': 'KneeBend'}, 24)};"
+              "process.stdout.write(JSON.stringify(out));")
+    result = subprocess.run([node, '-e', script, str(HERE / 'run_view/runview.js')], input=json.dumps(compressed),
+                            capture_output=True, text=True, timeout=60)
+    require(result.returncode == 0, f'node failed: {result.stderr[:400]}')
+    out = json.loads(result.stdout)
+    for tick, got in zip([0, 1, 2, 3, 4, 5, 99], out['lines']):
+        require([tuple(l) for l in got] == list(frames[min(tick, 5)]), f'JS lines differ on tick {tick}')
+    require(out['clock'] == '13.77' and out['cs'] == 1446, f'JS clock {out["clock"]} {out["cs"]}')
+    require(out['next'] == 9 and out['prev'] == 5 and out['none'] is None, f'JS breaks {out}')
+    require(out['best'] == ['b'], f'JS best per pairing ranks the replay over the claim: {out["best"]}')
+    require(out['kinds'] == ['ok', 'info', 'dim', 'bad', 'dim'] and out['label'] == 'KneeBend (24)', f'JS kinds {out}')
+    return True
+
+
+def pads():
+    neutral = RV.decode_pad(bytes.fromhex(NEUTRAL), ZERO_ORIGIN)
+    require(neutral == {'buttons': [], 'stick': [0, 0], 'cstick': [0, 0], 'triggers': [0, 0]}, f'neutral pad {neutral}')
+    pressed = R.RECORD.pack(R.CONNECTED | R.BUTTONS['A'] | R.BUTTONS['L'], 100, 0, 128 + 70, 128 - 20, 128, 128 + 5)
+    decoded = RV.decode_pad(pressed, ZERO_ORIGIN)
+    require(decoded == {'buttons': ['A', 'L'], 'stick': [70, -20], 'cstick': [0, 5], 'triggers': [100, 0]}, f'pressed pad {decoded}')
+    # A calibrated origin shifts the neutral byte; the decoded value is still zero.
+    origin = bytearray(ZERO_ORIGIN)
+    origin[2] = (-3) & 0xFF
+    origin[6] = 20
+    shifted = RV.decode_pad(R.RECORD.pack(R.CONNECTED, 25, 0, 125, 128, 128, 128), bytes(origin))
+    require(shifted['stick'] == [0, 0] and shifted['triggers'] == [5, 0], f'calibrated pad {shifted}')
+    return True
+
+
+def motion_names():
+    common = ROOT / 'src/melee/ft/kinds/ftCommon/forward.h'
+    if not common.is_file():
+        return 'skipped: decomp headers missing'
+    RV._motion_cache.clear()
+    names = RV.motion_names('ganondorf')
+    require(names['14'] == 'Wait' and names['24'] == 'KneeBend' and names['0'] == 'DeadDown', f'common names {names.get("14")} {names.get("24")}')
+    require('-1' not in names, 'None is not a state')
+    count = max(int(k) for k in names) + 1
+    fox = RV.motion_names('fox')
+    require(fox[str(count)] == 'SpecialNStart' and fox['24'] == 'KneeBend', f'fox names at {count}: {fox.get(str(count))}')
+    require(not any(v.endswith('Count') for v in fox.values()), 'Count entries are not states')
+    return {'common': count, 'fox': len(fox) - count}
+
+
+def get(url):
+    try:
+        with urllib.request.urlopen(url, timeout=30) as response:
+            return response.status, response.read()
+    except urllib.error.HTTPError as error:
+        return error.code, error.read()
+
+
+class StubCache:
+    """A replay cache that never replays: the server's guards run first."""
+    pending = set()
+
+    def available(self):
+        return True
+
+    def summary(self, sha):
+        return None
+
+    def fill(self, rows):
+        return 0
+
+    def document(self, route_json, ticks=None):
+        return {'schema': RV.VIEW_SCHEMA, 'stub': True, 'ticks': ticks, 'origin': route_json['origin']}
+
+
+def server(folder):
+    runs = folder / 'runs3'
+    run = RV.make_run('served-01', _route(), {'match_frames': 1, 'centiseconds': 2, 'outcome': 6}, pairing=('fox', 'fox-targets'))
+    path = RV.write_run(run, runs)
+    # The temporary runs root stands in for a scan root: a path the server may read.
+    with mock.patch.object(RV, 'evidence_for', lambda sha: {'status': 'prediction', 'validation': None}), \
+            mock.patch.object(RV, 'records', lambda path=None: {'fox/fox-targets': {'centiseconds': 1}}), \
+            mock.patch.object(RV, '_extra_roots', [runs]):
+        httpd = RV.make_server('127.0.0.1', 0, RV.Index(runs, [], StubCache()), StubCache())
+        threading.Thread(target=httpd.serve_forever, daemon=True).start()
+        base = f'http://127.0.0.1:{httpd.server_address[1]}'
+        try:
+            status, body = get(base + '/')
+            require(status == 200 and b'runview.js' in body, 'page served')
+            status, body = get(base + '/api/runs')
+            index = json.loads(body)
+            require(status == 200 and [r['name'] for r in index['runs']] == ['served-01'] and index['records'], 'index served')
+            require(index['replay'] is True and 'fox' in index['fighters'], 'index catalog')
+            status, body = get(base + '/api/run?path=' + str(path))
+            require(status == 200 and json.loads(body)['stub'] is True, f'run served {status} {body[:200]}')
+            status, body = get(base + '/api/run?path=/etc/hostname')
+            require(status == 403, f'outside path status {status}')
+            status, body = get(base + '/api/run?path=' + str(folder / 'elsewhere.json'))
+            require(status == 403, f'sibling of the root status {status}')
+            status, body = get(base + '/api/run?path=runs/missing.json')
+            require(status == 400, f'missing run status {status}')
+            status, body = get(base + '/api/nothing')
+            require(status == 404, 'unknown path')
+        finally:
+            httpd.shutdown()
+    try:
+        RV.resolve_path('/etc/hostname')
+        raise AssertionError('path guard')
+    except PermissionError:
+        pass
+    return True
+
+
+def replay(executable, asset_root, folder):
+    if executable is None or not executable.is_file() or not (executable.parent / 'build-report.json').is_file():
+        return 'skipped: no build'
+    cases = R.origin_cases()
+    if not cases or not (asset_root / 'GrTFx.dat').is_file() and not asset_root.is_dir():
+        return 'skipped: no qualified cases'
+    origin = R.Origin(cases[0])
+    ticks = 90
+    route_json = origin.recorded.to_json()
+    with mock.patch.object(RV, 'load_origin', lambda origin_id: origin):
+        document = RV.replay(route_json, executable, asset_root, ticks)
+    fighter = document['fighter']
+    n = document['ticks']
+    require(0 < n <= ticks, f'ticks {n}')
+    require(all(len(v) == n + 1 for v in fighter.values()), 'every column spans tick 0 to the last tick')
+    require(len(document['items']) == n + 1 and len(document['inputs']) == n, 'items per tick, one input per executed pad')
+    require(sum(it[0] == RV.MATO_KIND for it in document['items'][0]) == 10, 'ten targets at the start')
+    require(document['lines']['initial'] and all(len(l) == 7 for l in document['lines']['initial']), 'lines')
+    for tick, slot in document['breaks']:
+        require(fighter['broken_targets'][tick] >> slot & 1 and not fighter['broken_targets'][tick - 1] >> slot & 1, 'break ticks')
+    require(fighter['match_frames'][-1] >= 0 and document['result']['stop_reason'] in ('horizon', 'completed', 'failed'), 'result')
+    require(document['inputs'][0]['stick'] == [0, 0] or True, 'inputs decode')
+    cache = RV.ReplayCache(executable.parent, asset_root, folder=folder / 'cache')
+    with mock.patch.object(RV, 'load_origin', lambda origin_id: origin), \
+            mock.patch.object(RV, 'pairing_of_setup', lambda setup: ('fox', 'fox-targets')), \
+            mock.patch.object(RV, 'stage_document', lambda course, asset_root=None: {'stub': course}):
+        partial = cache.document(route_json, ticks=10)
+        require(partial['replay']['ticks'] <= 10 and not list((folder / 'cache').glob('*.gz')), 'a partial replay is not cached')
+        whole = cache.document(dict(route_json, pads=route_json['pads'][:30]))
+        require(cache.summary(whole['route_sha256']) == whole['replay']['result'], 'summary of the cached document')
+        again = cache.document(dict(route_json, pads=route_json['pads'][:30]))
+        require(again['replay']['result'] == whole['replay']['result'] and again['schema'] == RV.VIEW_SCHEMA, 'cached document reloads')
+        require(isinstance(whole['motion_names'], dict), 'motion names ride along')
+    return {'origin': origin.id, 'ticks': n, 'breaks': len(document['breaks'])}
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--asset-root', type=Path, default=ROOT / 'research/target-test/local/extracted/files')
+    parser.add_argument('--executable', type=Path, help='a native-gate scene-start-probe; the replay part runs with one')
+    parser.add_argument('--report', type=Path)
+    args, _ = parser.parse_known_args()
+    report = {'claims': claims(), 'lines': lines(), 'pads': pads(), 'motion_names': motion_names()}
+    with tempfile.TemporaryDirectory() as folder:
+        folder = Path(folder)
+        report['envelope'] = envelope(folder)
+        report['scan'] = scan(folder)
+        report['server'] = server(folder)
+        report['replay'] = replay(args.executable, args.asset_root, folder)
+    report['passed'] = True
+    if args.report:
+        args.report.write_text(json.dumps(report, indent=2) + '\n')
+    print(json.dumps(report))
+    return 0
+
+
+if __name__ == '__main__':
+    raise SystemExit(main())

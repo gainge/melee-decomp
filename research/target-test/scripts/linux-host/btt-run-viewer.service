@@ -1,0 +1,21 @@
+# The run viewer (research/target-test/run-viewer.md) as a systemd user unit.
+# Install with install_run_viewer.sh; lingering must be enabled for the user
+# (loginctl enable-linger) so it starts at boot without a login session.
+[Unit]
+Description=Target Test run viewer (research/target-test/native/run_view.py)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+WorkingDirectory=%h/projects/melee-decomp
+Environment=PYTHONUNBUFFERED=1
+ExecStart=%h/projects/melee-decomp/.venv/bin/python -B research/target-test/native/run_view.py serve \
+    --host 0.0.0.0 --port 8766 \
+    --build-dir build/run-viewer/native-gate \
+    --scan codex-ganondorf-fox=%h/.codex/worktrees/ganondorf-fox/melee-decomp/research/target-test/local/ganondorf-fox
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=default.target

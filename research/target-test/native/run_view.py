@@ -1,0 +1,907 @@
+#!/usr/bin/env python3
+"""Run viewer: discovered routes catalogued, replayed natively and played back
+in a browser (see ../run-viewer.md).
+
+A run is a `btt.route.v1` route (origin + one pad per scene tick) inside a
+`btt.run.v1` envelope that names it, states its pairing, what its author
+measured and what evidence backs it. Registered runs live under
+research/target-test/runs/<fighter>/<course>/<name>.json; unregistered run
+directories (a search's or an experiment's `best.json`) are scanned read-only
+and shown as predictions.
+
+    run_view.py serve [--host 0.0.0.0] [--port 8766] [--build-dir build/run-viewer/native-gate] [--scan DIR]...
+    run_view.py register local/routes/gx-steered-826-01 [--name N] [--tags a,b] [--notes TEXT]
+    run_view.py register path/to/best.json --name N --report path/to/report.json
+    run_view.py index [--scan DIR]...
+    run_view.py replay RUN_OR_ROUTE --out view.json[.gz]
+
+Replaying a route on the native build yields the playback document
+(`btt.run-view.v1`): the fighter's state, every live item and every collision
+line per tick, straight from the engine, so moving platforms and targets are
+where the game puts them. Replay output is native-only and the page labels it
+so; the evidence status comes from the capture pipeline's own records.
+"""
+from __future__ import annotations
+
+import argparse
+import datetime as dt
+import gzip
+import hashlib
+import json
+import os
+from pathlib import Path
+import re
+import struct
+import sys
+import threading
+from urllib.parse import parse_qs, urlparse
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+
+HERE = Path(__file__).resolve().parent
+sys.path.insert(0, str(HERE))
+
+import route as R                                   # noqa: E402
+from definitions import COURSES, FIGHTERS, course_on, resolve_setup   # noqa: E402
+
+TT = HERE.parent                                     # research/target-test
+ROOT = TT.parents[1]
+ASSET_ROOT = TT / 'local/extracted/files'
+ASSETS = HERE / 'run_view'
+RUNS = TT / 'runs'
+RECORDS = RUNS / 'records.json'
+DEFAULT_BUILD = ROOT / 'build/run-viewer/native-gate'
+RUN_SCHEMA = 'btt.run.v1'
+VIEW_SCHEMA = 'btt.run-view.v1'
+ROUTE_SCHEMA = 'btt.route.v1'
+MATO_KIND = 209
+ROUTE_FILES = ('best.json', 'route.json')
+NAME = re.compile(r'^[a-z0-9][a-z0-9._-]{0,79}$')
+
+
+def require(condition, message):
+    if not condition:
+        raise ValueError(message)
+
+
+# ---------------------------------------------------------------------------
+# Origins and pairings
+
+_origins = {'paths': None, 'by_id': {}}
+_origins_lock = threading.Lock()
+
+
+def _case_paths():
+    return [p for p in R.origin_cases() + R.calibrated_cases() if p.is_file()]
+
+
+def origin_case(origin_id):
+    """The case file whose id is `origin_id`, among the ratchet floors and the
+    calibrated cases this host holds. The map is rebuilt when an id is new, so
+    a case registered while the server runs is found."""
+    with _origins_lock:
+        if origin_id in _origins['by_id']:
+            return _origins['by_id'][origin_id]
+        paths = _case_paths()
+        if paths != _origins['paths']:
+            _origins['paths'] = paths
+            for path in paths:
+                try:
+                    _origins['by_id'][json.loads(path.read_text())['id']] = path
+                except (OSError, ValueError, KeyError):
+                    continue
+        require(origin_id in _origins['by_id'], f'no qualified or calibrated case has id {origin_id!r}')
+        return _origins['by_id'][origin_id]
+
+
+def setup_of_origin(origin_id):
+    return json.loads(origin_case(origin_id).read_text())['origin']['setup']
+
+
+def pairing_of_setup(setup):
+    """(fighter name, course name) of a setup, as definitions.py knows them."""
+    fighter, course = resolve_setup(setup)
+    return fighter.name, course.name
+
+
+def pairing_of_origin(origin_id):
+    return pairing_of_setup(setup_of_origin(origin_id))
+
+
+_origin_objects = {}
+
+
+def load_origin(origin_id):
+    with _origins_lock:
+        origin = _origin_objects.get(origin_id)
+    if origin is None:
+        origin = R.Origin(origin_case(origin_id))
+        with _origins_lock:
+            _origin_objects[origin_id] = origin
+    return origin
+
+
+# ---------------------------------------------------------------------------
+# Claims and evidence
+
+def centiseconds(seconds, subframes):
+    """The score's units from the match timer (route.RouteResult.centiseconds)."""
+    return seconds * 100 + 99 * subframes // 59
+
+
+def claim_from_state(state):
+    """A claim from any of the state shapes the project writes: route.summary
+    (`timer`, `centiseconds`), a route-server state (`timer_seconds`), or a
+    capture prediction."""
+    if not isinstance(state, dict) or 'match_frames' not in state:
+        return None
+    if 'timer_seconds' in state:
+        seconds, subframes = state['timer_seconds'], state['timer_subframes']
+    elif isinstance(state.get('timer'), list):
+        seconds, subframes = state['timer']
+    else:
+        seconds = subframes = None
+    outcome = state.get('outcome')
+    claim = {'match_frames': state['match_frames'], 'outcome': outcome,
+             'scene_ticks': state.get('ticks', state.get('tick')),
+             'remaining_targets': state.get('remaining_targets'),
+             'stop_reason': state.get('stop_reason', 'completed' if outcome == 6 else None)}
+    cs = state.get('centiseconds')
+    if cs is None and seconds is not None:
+        cs = centiseconds(seconds, subframes)
+    # A time is a score only for a completed run: a horizon or a failure has
+    # frames but no time (route.summary's rule).
+    completed = outcome == 6 or (outcome is None and claim['stop_reason'] == 'completed')
+    claim['centiseconds'] = cs if completed else None
+    return claim
+
+
+def claim_from_report(report):
+    """The claim a run directory's report makes, whichever experiment wrote it."""
+    if not isinstance(report, dict):
+        return None
+    for path in (('final',), ('best', 'state'), ('prediction',), ('best',), ('result',), ('state',)):
+        value = report
+        for key in path:
+            value = value.get(key) if isinstance(value, dict) else None
+        claim = claim_from_state(value)
+        if claim:
+            return claim
+    return None
+
+
+_evidence = {'stamp': None, 'by_sha': {}}
+
+
+def evidence_index():
+    """Registered captures by route SHA-256 (local/routes/*/capture.json), with
+    their validation status; rebuilt when the set of records changes."""
+    folder = R.ROUTES
+    records = sorted(folder.glob('*/capture.json')) if folder.is_dir() else []
+    stamp = tuple((str(p), p.stat().st_mtime_ns) for p in records)
+    with _origins_lock:
+        if stamp == _evidence['stamp']:
+            return _evidence['by_sha']
+    by_sha = {}
+    for record in records:
+        try:
+            capture = json.loads(record.read_text())
+            validation_path = record.with_name('validation.json')
+            validation = json.loads(validation_path.read_text()) if validation_path.is_file() else None
+        except (OSError, ValueError):
+            continue
+        sha = capture.get('route_sha256')
+        if not sha:
+            continue
+        status = (validation or {}).get('status') or ('captured' if (validation or {}).get('capture_status') == 'observed'
+                                                     else 'captured')
+        by_sha[sha] = {'status': status, 'name': capture.get('name', record.parent.name),
+                       'validation': display_path(validation_path) if validation else None,
+                       'capture': display_path(record), 'matched_prefix': (validation or {}).get('matched_prefix'),
+                       'calibration': bool(capture.get('calibration'))}
+    with _origins_lock:
+        _evidence['stamp'], _evidence['by_sha'] = stamp, by_sha
+    return by_sha
+
+
+def evidence_for(route_sha):
+    return evidence_index().get(route_sha) or {'status': 'prediction', 'validation': None}
+
+
+# ---------------------------------------------------------------------------
+# Runs: the envelope
+
+def route_sha256(route_json):
+    return hashlib.sha256(json.dumps(route_json, sort_keys=True).encode()).hexdigest()
+
+
+def read_route(path):
+    value = json.loads(Path(path).read_text())
+    require(value.get('schema') == ROUTE_SCHEMA, f'{display_path(path)} is not a {ROUTE_SCHEMA} route')
+    R.Route.from_json(value)          # pads validate
+    return {'schema': ROUTE_SCHEMA, 'origin': value['origin'], 'pads': list(value['pads'])}
+
+
+def make_run(name, route_json, claimed=None, evidence=None, source=None, tags=(), notes='', created=None,
+             pairing=None):
+    """A `btt.run.v1` document. `pairing` (fighter, course) is derived from the
+    origin's case when not given."""
+    require(NAME.match(name or ''), f'run name {name!r}: lowercase letters, digits, . _ - (80 at most)')
+    route = {'schema': ROUTE_SCHEMA, 'origin': route_json['origin'], 'pads': list(route_json['pads'])}
+    R.Route.from_json(route)
+    fighter, course = pairing or pairing_of_origin(route['origin'])
+    require(fighter in FIGHTERS and course in COURSES, f'unknown pairing {fighter}/{course}')
+    sha = route_sha256(route)
+    return {'schema': RUN_SCHEMA, 'name': name, 'fighter': fighter, 'course': course,
+            'route': route, 'route_sha256': sha, 'claimed': claimed,
+            'evidence': evidence if evidence is not None else evidence_for(sha),
+            'source': source or {}, 'tags': sorted(set(tags)), 'notes': notes,
+            'created': created or dt.date.today().isoformat()}
+
+
+def validate_run(run):
+    require(isinstance(run, dict) and run.get('schema') == RUN_SCHEMA, 'not a btt.run.v1 document')
+    for key in ('name', 'fighter', 'course', 'route', 'route_sha256', 'evidence', 'created'):
+        require(key in run, f'run lacks {key!r}')
+    require(NAME.match(run['name']), f'bad run name {run["name"]!r}')
+    require(run['fighter'] in FIGHTERS and run['course'] in COURSES, 'unknown pairing')
+    route = run['route']
+    require(route.get('schema') == ROUTE_SCHEMA, 'run route schema')
+    R.Route.from_json(route)
+    require(route_sha256({'schema': ROUTE_SCHEMA, 'origin': route['origin'], 'pads': list(route['pads'])}) ==
+            run['route_sha256'], 'route_sha256 does not match the route')
+    require(isinstance(run['evidence'], dict) and 'status' in run['evidence'], 'evidence lacks a status')
+    return run
+
+
+def run_path(run, runs_root=RUNS):
+    return Path(runs_root) / run['fighter'] / run['course'] / f'{run["name"]}.json'
+
+
+def write_run(run, runs_root=RUNS, force=False):
+    validate_run(run)
+    path = run_path(run, runs_root)
+    require(force or not path.exists(), f'{display_path(path)} exists (--force replaces it)')
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps(run, indent=1) + '\n')
+    return path
+
+
+def register(route_source, name=None, report=None, tags=(), notes='', source=None, runs_root=RUNS, force=False,
+             build_dir=None, asset_root=ASSET_ROOT, allow_mismatch=False, pairing=None):
+    """Register a route as a run. `route_source` is a route file, a run
+    directory (its best.json or route.json) or a registered local/routes
+    directory (route.json with its capture.json claim and validation). With a
+    build, the route is replayed and the claim must agree."""
+    route_source = Path(route_source)
+    folder = route_source if route_source.is_dir() else route_source.parent
+    route_file = route_source if route_source.is_file() else next(
+        (folder / f for f in ROUTE_FILES if (folder / f).is_file()), None)
+    require(route_file is not None, f'{display_path(folder)} holds no {" or ".join(ROUTE_FILES)}')
+    route_json = read_route(route_file)
+    name = name or folder.name
+    claimed = None
+    if report is not None:
+        claimed = claim_from_report(json.loads(Path(report).read_text()))
+        require(claimed, f'{display_path(report)} makes no claim this tool reads')
+    else:
+        for candidate in ('capture.json', 'report.json'):
+            if (folder / candidate).is_file():
+                claimed = claim_from_report(json.loads((folder / candidate).read_text()))
+                if claimed:
+                    break
+    source = dict(source or {})
+    source.setdefault('route_path', display_path(route_file))
+    sha = route_sha256(route_json)
+    evidence = evidence_for(sha)
+    if build_dir is not None:
+        replayed = replay_summary(route_json, Path(build_dir), asset_root)
+        if claimed is None:
+            claimed = replayed
+        else:
+            same = all(claimed.get(k) == replayed.get(k) for k in ('match_frames', 'outcome') if claimed.get(k) is not None)
+            require(same or allow_mismatch, f'claim {claimed} disagrees with the replay {replayed} '
+                                            '(--allow-mismatch keeps the claim)')
+    require(claimed is not None, 'no claim: pass --report, register a captured route, or give --build-dir to replay')
+    run = make_run(name, route_json, claimed, evidence, source, tags, notes, pairing=pairing)
+    return write_run(run, runs_root, force)
+
+
+# ---------------------------------------------------------------------------
+# Index
+
+def read_json(path):
+    path = Path(path)
+    opener = gzip.open if path.suffix == '.gz' else open
+    with opener(path, 'rt') as stream:
+        return json.load(stream)
+
+
+def records(path=RECORDS):
+    """Human records per pairing (`fighter/course` -> {centiseconds, source}),
+    for the page's comparison column; user-supplied, never evidence."""
+    if not Path(path).is_file():
+        return {}
+    value = json.loads(Path(path).read_text())
+    return value.get('records', {})
+
+
+def registered_runs(runs_root=RUNS):
+    rows = []
+    for path in sorted(Path(runs_root).glob('*/*/*.json')):
+        try:
+            run = validate_run(json.loads(path.read_text()))
+        except (OSError, ValueError) as error:
+            rows.append({'id': display_path(path), 'name': path.stem, 'error': str(error)[:300], 'registered': True})
+            continue
+        rows.append({'id': display_path(path), 'name': run['name'], 'fighter': run['fighter'], 'course': run['course'],
+                     'origin': run['route']['origin'], 'ticks': len(run['route']['pads']),
+                     'route_sha256': run['route_sha256'], 'claimed': run['claimed'],
+                     'evidence': evidence_for(run['route_sha256']) if run['evidence'].get('status') == 'prediction'
+                     else run['evidence'],
+                     'source': run.get('source', {}), 'tags': run.get('tags', []), 'notes': run.get('notes', ''),
+                     'created': run['created'], 'registered': True, 'route_path': display_path(path)})
+    return rows
+
+
+def scan_root_rows(root, label=None):
+    """Unregistered runs: each child directory of `root` holding a route file,
+    with the claim its report makes, if any."""
+    root = Path(root)
+    label = label or root.name
+    rows = []
+    if not root.is_dir():
+        return rows
+    for folder in sorted(p for p in root.iterdir() if p.is_dir()):
+        route_file = next((folder / f for f in ROUTE_FILES if (folder / f).is_file()), None)
+        if route_file is None:
+            continue
+        row = {'id': f'scan:{label}/{folder.name}', 'name': folder.name, 'registered': False, 'scan': label,
+               'route_path': display_path(route_file), 'tags': [], 'notes': '', 'source': {'kind': 'scan', 'root': label}}
+        try:
+            route_json = read_route(route_file)
+            row['origin'] = route_json['origin']
+            row['ticks'] = len(route_json['pads'])
+            row['route_sha256'] = route_sha256(route_json)
+            row['fighter'], row['course'] = pairing_of_origin(route_json['origin'])
+            row['evidence'] = evidence_for(row['route_sha256'])
+            report = folder / 'report.json'
+            row['claimed'] = claim_from_report(json.loads(report.read_text())) if report.is_file() else None
+            row['created'] = dt.datetime.fromtimestamp(route_file.stat().st_mtime).date().isoformat()
+        except (OSError, ValueError, KeyError) as error:
+            row['error'] = str(error)[:300]
+        rows.append(row)
+    return rows
+
+
+class Index:
+    """The catalogue the page browses: registered runs, scanned run
+    directories and the replay cache's numbers for each."""
+
+    def __init__(self, runs_root=RUNS, scan_roots=(), cache=None):
+        self.runs_root = Path(runs_root)
+        self.scan_roots = [(Path(p), label) for p, label in scan_roots]
+        self.cache = cache
+
+    def rows(self):
+        rows = registered_runs(self.runs_root)
+        seen = {r.get('route_sha256') for r in rows if r.get('route_sha256')}
+        for root, label in self.scan_roots:
+            for row in scan_root_rows(root, label):
+                sha = row.get('route_sha256')
+                row['duplicate'] = bool(sha and sha in seen)
+                rows.append(row)
+        if self.cache is not None:
+            for row in rows:
+                summary = self.cache.summary(row.get('route_sha256'))
+                row['replay'] = summary
+        return rows
+
+    def document(self):
+        record_table = records()
+        return {'schema': 'btt.run-index.v1', 'runs': self.rows(), 'records': record_table,
+                'fighters': sorted(FIGHTERS), 'courses': sorted(COURSES),
+                'scan_roots': [{'label': label, 'path': str(root)} for root, label in self.scan_roots],
+                'replay': self.cache is not None and self.cache.available()}
+
+
+# ---------------------------------------------------------------------------
+# Replay: the playback document
+
+def decode_pad(record, pad_origin):
+    """A pad record as the controller reported it: button names, stick and
+    c-stick relative to the port's calibrated origin, triggers above theirs."""
+    flags, left, right, sx, sy, cx, cy = R.RECORD.unpack(record)
+    origin = pad_origin[:12]
+    axes = []
+    for i, byte in enumerate((sx, sy, cx, cy)):
+        offset = int.from_bytes(origin[2 + i:3 + i], 'big', signed=True)
+        axes.append(byte - 128 - offset)
+    triggers = [byte - origin[6 + i] if byte else 0 for i, byte in enumerate((left, right))]
+    buttons = [name for name, bit in R.BUTTONS.items() if flags & bit]
+    return {'buttons': buttons, 'stick': axes[:2], 'cstick': axes[2:], 'triggers': triggers}
+
+
+STATE_COLUMNS = ('tick', 'motion_id', 'anim_frame', 'facing', 'ground_or_air', 'percent', 'jumps_used',
+                 'broken_targets', 'remaining_targets', 'match_frames', 'timer_seconds', 'timer_subframes', 'stock',
+                 'allow_interrupt', 'input_disabled', 'on_platform', 'wall', 'wall_jumps_used', 'jumpsquat', 'outcome',
+                 'terminal', 'items', 'own_items')
+
+
+def compress_lines(frames):
+    """Per-tick line sets as the first tick's lines plus the changes after it:
+    [tick, index, x0, y0, x1, y1, enabled] whenever a line differs from the
+    tick before. Static courses compress to their first frame alone."""
+    initial = [list(line) for line in frames[0]]
+    changes = []
+    previous = frames[0]
+    for tick, lines in enumerate(frames[1:], 1):
+        for index, (line, before) in enumerate(zip(lines, previous)):
+            if line != before:
+                changes.append([tick, index, line[0], line[1], line[2], line[3], line[6]])
+        previous = lines
+    return {'initial': initial, 'changes': changes}
+
+
+def expand_lines(compressed, tick):
+    """The line set on a tick, from compress_lines' output (the page's own
+    reconstruction, held here for the tests)."""
+    lines = [list(line) for line in compressed['initial']]
+    for change_tick, index, x0, y0, x1, y1, enabled in compressed['changes']:
+        if change_tick > tick:
+            break
+        lines[index][0:4] = [x0, y0, x1, y1]
+        lines[index][6] = enabled
+    return [tuple(line) for line in lines]
+
+
+def replay(route_json, executable, asset_root=ASSET_ROOT, ticks=None):
+    """Run the route on the native build, one tick at a time, reading the
+    fighter's state, the live items and the collision lines after each."""
+    route = R.Route.from_json(route_json)
+    origin = load_origin(route.origin_id)
+    pads = route.pads if ticks is None else route.pads[:ticks]
+    with R.RouteSession(Path(executable), asset_root, origin) as session, R.RouteServer(session) as server:
+        states = [server.state]
+        items = [server.items()]
+        frames = [server.geometry()]
+        for pad in pads:
+            state = server.step((pad,))
+            states.append(state)
+            items.append(server.items())
+            frames.append(server.geometry())
+            if state['terminal']:
+                break
+    columns = {key: [s.get(key) for s in states] for key in STATE_COLUMNS}
+    columns['x'] = [s['position'][0] for s in states]
+    columns['y'] = [s['position'][1] for s in states]
+    columns['vx'] = [s['velocity'][0] for s in states]
+    columns['vy'] = [s['velocity'][1] for s in states]
+    columns['terminal'] = [bool(v) for v in columns['terminal']]
+    breaks = []
+    for tick in range(1, len(states)):
+        gained = states[tick]['broken_targets'] & ~states[tick - 1]['broken_targets']
+        for slot in range(10):
+            if gained >> slot & 1:
+                breaks.append([tick, slot])
+    last = states[-1]
+    stop = 'completed' if last['terminal'] and last['outcome'] == 6 else 'failed' if last['terminal'] else 'horizon'
+    inputs = [decode_pad(pad.record, origin.pad_origin) for pad in pads[:len(states) - 1]]
+    return {
+        'origin': origin.id, 'setup': origin.setup, 'ticks': len(states) - 1, 'executed_pads': len(states) - 1,
+        'route_ticks': len(route.pads),
+        'fighter': columns,
+        'items': [[[it[0], it[1], it[2], it[3], it[6], it[7], it[8], it[9], it[10]] for it in row] for row in items],
+        'lines': compress_lines(frames),
+        'inputs': inputs, 'breaks': breaks,
+        'result': {'stop_reason': stop, 'outcome': last['outcome'], 'remaining_targets': last['remaining_targets'],
+                   'match_frames': last['match_frames'], 'scene_ticks': last['tick'],
+                   'timer': [last['timer_seconds'], last['timer_subframes']],
+                   'centiseconds': centiseconds(last['timer_seconds'], last['timer_subframes'])
+                   if stop == 'completed' else None},
+    }
+
+
+def replay_summary(route_json, build_dir, asset_root=ASSET_ROOT):
+    result = replay(route_json, Path(build_dir) / 'scene-start-probe', asset_root)['result']
+    return claim_from_state(dict(result, ticks=result['scene_ticks']))
+
+
+# -- motion names ---------------------------------------------------------
+
+ENUM_ENTRY = re.compile(r'^\s*(ft\w+_MS_\w+)\s*(?:=\s*([^,]+?))?\s*,?\s*$')
+
+
+def _parse_enum(text, enum_name, start_value, counts):
+    """Sequential enumerators of `enum_name` from `start_value` (or the
+    explicit integer/known value an entry assigns), until its Count entry."""
+    match = re.search(rf'typedef enum {enum_name}\s*\{{(.*?)\}}', text, re.S)
+    if not match:
+        return {}
+    names, value = {}, start_value
+    for line in match.group(1).splitlines():
+        entry = ENUM_ENTRY.match(line.split('//')[0])
+        if not entry:
+            continue
+        name, assigned = entry.groups()
+        if assigned is not None:
+            assigned = assigned.strip()
+            if assigned in counts:
+                value = counts[assigned]
+            elif re.fullmatch(r'-?\d+', assigned):
+                value = int(assigned)
+            else:
+                continue          # a derived constant (SelfCount), not a state
+        if name.endswith('Count'):
+            counts[name] = value
+            continue
+        names[value] = re.sub(r'^ft\w+?_MS_', '', name)
+        value += 1
+    return names
+
+
+_motion_cache = {}
+
+
+def motion_names(fighter):
+    """Motion ids to names: the common enum and the fighter's own, from the
+    decomp headers when this checkout has them; a fighter without an enum
+    keeps the common names only."""
+    if fighter in _motion_cache:
+        return _motion_cache[fighter]
+    names, counts = {}, {}
+    common = ROOT / 'src/melee/ft/kinds/ftCommon/forward.h'
+    if common.is_file():
+        names.update(_parse_enum(common.read_text(), 'ftCommon_MotionState', -1, counts))
+    definition = FIGHTERS.get(fighter)
+    if definition is not None and 'ftCo_MS_Count' in counts:
+        header = ROOT / Path(definition.source).parent / 'forward.h'
+        if header.is_file():
+            text = header.read_text()
+            enum = re.search(r'typedef enum (\w+_MotionState)\s*\{', text)
+            if enum:
+                names.update(_parse_enum(text, enum.group(1), counts['ftCo_MS_Count'], counts))
+    _motion_cache[fighter] = {str(k): v for k, v in names.items() if k >= 0}
+    return _motion_cache[fighter]
+
+
+# -- stage document -------------------------------------------------------
+
+def stage_document(course, asset_root=ASSET_ROOT):
+    """The course's stage-view document without the reachability fill: the
+    player draws hazards, the camera and blast frame and the spawn from it;
+    lines and targets come from the engine."""
+    import stage_view as SV
+    import virtual_stage as V
+    name = course
+    warnings = []
+    try:
+        geometry = SV._cached(('course', name, str(asset_root)), lambda: SV._from_course(asset_root, name))
+    except ValueError as error:
+        geometry = SV._cached(('course-static', name, str(asset_root)), lambda: SV._from_course(asset_root, name, True))
+        warnings.append(f'animation not representable in the stage model ({error}); the engine supplies the lines')
+    frame_points = V.course_frame(asset_root, name)
+    document = SV.view(geometry, {'kind': 'course', 'course': name}, SV.split_label('course', course=name),
+                       frame_points, warnings, extra={'target_hurt': SV.target_hurt(asset_root, name)})
+    document.pop('reachability', None)
+    return document
+
+
+# -- the cache ------------------------------------------------------------
+
+class ReplayCache:
+    """Playback documents by route SHA-256 and build, gzip JSON under
+    build/run-viewer/cache/. A document is replayed once per build; the
+    summary of a cached document serves the index without opening it."""
+
+    def __init__(self, build_dir, asset_root=ASSET_ROOT, folder=None):
+        self.build_dir = Path(build_dir) if build_dir else None
+        self.executable = self.build_dir / 'scene-start-probe' if self.build_dir else None
+        self.asset_root = Path(asset_root)
+        self.folder = Path(folder) if folder else (self.build_dir.parent / 'cache' if self.build_dir else None)
+        self.exe_sha = (hashlib.sha256(self.executable.read_bytes()).hexdigest()
+                        if self.executable and self.executable.is_file() else None)
+        self._locks, self._guard = {}, threading.Lock()
+        self._summaries = {}
+        self.pending = set()
+
+    def available(self):
+        return self.exe_sha is not None
+
+    def _path(self, route_sha):
+        return self.folder / f'{route_sha}-{self.exe_sha[:12]}.json.gz'
+
+    def _lock(self, key):
+        with self._guard:
+            return self._locks.setdefault(key, threading.Lock())
+
+    def summary(self, route_sha):
+        """The cached document's result, or None while none exists."""
+        if not route_sha or not self.available():
+            return None
+        with self._guard:
+            if route_sha in self._summaries:
+                return self._summaries[route_sha]
+        path = self._path(route_sha)
+        if not path.is_file():
+            return None
+        try:
+            summary = read_json(path)['replay']['result']
+        except (OSError, ValueError, KeyError):
+            return None
+        with self._guard:
+            self._summaries[route_sha] = summary
+        return summary
+
+    def document(self, route_json, ticks=None):
+        require(self.available(), 'no native build: start the server with --build-dir')
+        route_sha = route_sha256(route_json)
+        path = self._path(route_sha)
+        with self._lock(route_sha):
+            if path.is_file() and ticks is None:
+                try:
+                    return read_json(path)
+                except (OSError, ValueError):
+                    path.unlink()
+            replayed = replay(route_json, self.executable, self.asset_root, ticks)
+            fighter, course = pairing_of_setup(replayed['setup'])
+            document = {'schema': VIEW_SCHEMA, 'route_sha256': route_sha, 'fighter': fighter, 'course': course,
+                        'build': {'executable_sha256': self.exe_sha, 'build_dir': str(self.build_dir)},
+                        'replay': replayed, 'motion_names': motion_names(fighter),
+                        'stage': stage_document(course, self.asset_root),
+                        'native_only': True}
+            if ticks is None:
+                self.folder.mkdir(parents=True, exist_ok=True)
+                tmp = path.with_suffix('.tmp')
+                with gzip.open(tmp, 'wt') as stream:
+                    json.dump(document, stream, separators=(',', ':'))
+                os.replace(tmp, path)
+                with self._guard:
+                    self._summaries[route_sha] = replayed['result']
+            return document
+
+    def fill(self, rows, workers=4):
+        """Replay every row without a cached document, in the background, so
+        the index gains replay numbers without the page opening each run."""
+        todo = [row for row in rows if row.get('route_path') and row.get('route_sha256') and not row.get('error')
+                and self.summary(row['route_sha256']) is None]
+        with self._guard:
+            todo = [row for row in todo if row['route_sha256'] not in self.pending]
+            self.pending.update(row['route_sha256'] for row in todo)
+        if not todo:
+            return 0
+
+        def work(batch):
+            for row in batch:
+                try:
+                    source = resolve_path(row['route_path'], roots=[self.folder] + allowed_roots())
+                    route_json = route_of(source)
+                    self.document(route_json)
+                except Exception as error:      # one bad route must not stop the fill
+                    with self._guard:
+                        self._summaries[row['route_sha256']] = {'error': str(error)[:300]}
+                finally:
+                    with self._guard:
+                        self.pending.discard(row['route_sha256'])
+
+        for k in range(min(workers, len(todo))):
+            threading.Thread(target=work, args=(todo[k::workers],), daemon=True).start()
+        return len(todo)
+
+
+def route_of(path):
+    """The route inside a run file, or a route file itself."""
+    value = json.loads(Path(path).read_text())
+    if value.get('schema') == RUN_SCHEMA:
+        return validate_run(value)['route']
+    require(value.get('schema') == ROUTE_SCHEMA, f'{display_path(path)} is neither a run nor a route')
+    return read_route(path)
+
+
+# ---------------------------------------------------------------------------
+# Paths
+
+_extra_roots = []
+
+
+def allowed_roots():
+    return [TT.resolve(), (TT / 'local').resolve()] + [Path(p).resolve() for p in _extra_roots]
+
+
+def resolve_path(text, cwd=False, roots=None):
+    """A path relative to research/target-test (the page's convention; with
+    `cwd`, the working directory first) or absolute, refused outside the
+    allowed roots (research/target-test, local/ and the scan roots)."""
+    path = Path(text)
+    if not path.is_absolute():
+        path = Path.cwd() / path if cwd and (Path.cwd() / path).exists() else TT / path
+    resolved = path.resolve()
+    roots = roots if roots is not None else allowed_roots()
+    if not any(resolved == root or resolved.is_relative_to(root) for root in roots):
+        raise PermissionError(f'{text} is outside the viewer\'s roots')
+    return resolved
+
+
+def display_path(path):
+    resolved = Path(path).resolve()
+    local = (TT / 'local').resolve()
+    if resolved.is_relative_to(local):
+        return str(Path('local') / resolved.relative_to(local))
+    if resolved.is_relative_to(TT.resolve()):
+        return str(resolved.relative_to(TT.resolve()))
+    return str(resolved)
+
+
+# ---------------------------------------------------------------------------
+# Server
+
+class Handler(BaseHTTPRequestHandler):
+    server_version = 'run-view/1'
+    index: Index = None
+    cache: ReplayCache = None
+    STATIC = {'/': ('index.html', 'text/html'), '/index.html': ('index.html', 'text/html'),
+              '/runview.js': ('runview.js', 'text/javascript'), '/runview.css': ('runview.css', 'text/css')}
+
+    def log_message(self, format, *args):
+        if getattr(self.server, 'verbose', False):
+            super().log_message(format, *args)
+
+    def _send(self, status, body, content_type):
+        data = body if isinstance(body, bytes) else body.encode()
+        gzipped = 'gzip' in self.headers.get('Accept-Encoding', '') and len(data) > 20000
+        if gzipped:
+            data = gzip.compress(data, 5)
+        self.send_response(status)
+        self.send_header('Content-Type', f'{content_type}; charset=utf-8')
+        self.send_header('Cache-Control', 'no-store')
+        if gzipped:
+            self.send_header('Content-Encoding', 'gzip')
+        self.send_header('Content-Length', str(len(data)))
+        self.end_headers()
+        self.wfile.write(data)
+
+    def _json(self, value, status=200):
+        self._send(status, json.dumps(value, separators=(',', ':')), 'application/json')
+
+    def do_GET(self):
+        url = urlparse(self.path)
+        query = {k: v[-1] for k, v in parse_qs(url.query).items()}
+        if url.path in self.STATIC:
+            name, content_type = self.STATIC[url.path]
+            return self._send(200, (ASSETS / name).read_bytes(), content_type)
+        routes = {'/api/runs': self.api_runs, '/api/run': self.api_run, '/api/health': self.api_health}
+        handler = routes.get(url.path)
+        if handler is None:
+            return self._json({'error': f'no such path {url.path}'}, 404)
+        try:
+            self._json(handler(query))
+        except PermissionError as error:
+            self._json({'error': str(error)}, 403)
+        except Exception as error:     # reported to the page, which shows it
+            self._json({'error': f'{type(error).__name__}: {error}'}, 400)
+
+    def api_health(self, query):
+        return {'ok': True, 'replay': self.cache is not None and self.cache.available()}
+
+    def api_runs(self, query):
+        document = self.index.document()
+        if self.cache is not None and self.cache.available() and query.get('fill', '1') != '0':
+            document['filling'] = self.cache.fill(document['runs'])
+            document['pending'] = len(self.cache.pending)
+        return document
+
+    def api_run(self, query):
+        require(self.cache is not None and self.cache.available(), 'no native build: start the server with --build-dir')
+        path = resolve_path(query['path'])
+        ticks = int(query['ticks']) if query.get('ticks') else None
+        return self.cache.document(route_of(path), ticks)
+
+
+class Server(ThreadingHTTPServer):
+    def handle_error(self, request, client_address):
+        # A browser that navigates away mid-reply is not a server fault.
+        error = sys.exc_info()[1]
+        if isinstance(error, (BrokenPipeError, ConnectionResetError)):
+            return
+        super().handle_error(request, client_address)
+
+
+def make_server(host, port, index, cache, verbose=False):
+    handler = type('BoundHandler', (Handler,), {'index': index, 'cache': cache})
+    server = Server((host, port), handler)
+    server.verbose = verbose
+    server.daemon_threads = True
+    return server
+
+
+# ---------------------------------------------------------------------------
+
+def _scan_args(values):
+    out = []
+    for value in values or ():
+        label, _, path = value.rpartition('=') if '=' in value else ('', '', value)
+        path = Path(path).expanduser()
+        out.append((path, label or path.name))
+        _extra_roots.append(path)
+    return out
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument('--asset-root', type=Path, default=ASSET_ROOT)
+    parser.add_argument('--runs-root', type=Path, default=RUNS)
+    commands = parser.add_subparsers(dest='command', required=True)
+    serve = commands.add_parser('serve', help='run the viewer')
+    serve.add_argument('--host', default='0.0.0.0')
+    serve.add_argument('--port', type=int, default=8766)
+    serve.add_argument('--build-dir', type=Path, default=DEFAULT_BUILD if DEFAULT_BUILD.is_dir() else None,
+                       help='native build whose scene-start-probe replays routes')
+    serve.add_argument('--scan', action='append', default=[], metavar='[LABEL=]DIR',
+                       help='a directory of run directories to show as unregistered predictions')
+    serve.add_argument('--verbose', action='store_true')
+    reg = commands.add_parser('register', help='write a run file for a route')
+    reg.add_argument('source', help='route file, run directory or local/routes directory')
+    reg.add_argument('--name')
+    reg.add_argument('--report', type=Path, help='report whose claim the run records')
+    reg.add_argument('--tags', default='')
+    reg.add_argument('--notes', default='')
+    reg.add_argument('--source-kind', default='experiment')
+    reg.add_argument('--source-path', help='the experiment or search that produced the route')
+    reg.add_argument('--source-commit')
+    reg.add_argument('--build-dir', type=Path, default=DEFAULT_BUILD if DEFAULT_BUILD.is_dir() else None)
+    reg.add_argument('--no-replay', action='store_true', help='record the claim without checking it natively')
+    reg.add_argument('--allow-mismatch', action='store_true')
+    reg.add_argument('--force', action='store_true')
+    index = commands.add_parser('index', help='print the catalogue')
+    index.add_argument('--scan', action='append', default=[], metavar='[LABEL=]DIR')
+    rep = commands.add_parser('replay', help='write the playback document of a run or route')
+    rep.add_argument('source')
+    rep.add_argument('--out', type=Path, required=True)
+    rep.add_argument('--build-dir', type=Path, default=DEFAULT_BUILD)
+    rep.add_argument('--ticks', type=int)
+    args = parser.parse_args()
+    if args.command == 'serve':
+        scans = _scan_args(args.scan)
+        cache = ReplayCache(args.build_dir, args.asset_root) if args.build_dir else None
+        server = make_server(args.host, args.port, Index(args.runs_root, scans, cache), cache, args.verbose)
+        print(f'run viewer on http://{args.host}:{server.server_address[1]}/ '
+              f'(replay {"on" if cache and cache.available() else "off"}; Ctrl-C stops)', flush=True)
+        try:
+            server.serve_forever()
+        except KeyboardInterrupt:
+            pass
+        return 0
+    if args.command == 'register':
+        source = {'kind': args.source_kind}
+        if args.source_path:
+            source['path'] = args.source_path
+        if args.source_commit:
+            source['commit'] = args.source_commit
+        path = register(resolve_path(args.source, cwd=True, roots=[Path('/')]), args.name, args.report,
+                        [t for t in args.tags.split(',') if t], args.notes, source, args.runs_root, args.force,
+                        None if args.no_replay else args.build_dir, args.asset_root, args.allow_mismatch)
+        run = json.loads(path.read_text())
+        print(json.dumps({'run': display_path(path), 'fighter': run['fighter'], 'course': run['course'],
+                          'claimed': run['claimed'], 'evidence': run['evidence']['status']}))
+        return 0
+    if args.command == 'index':
+        scans = _scan_args(args.scan)
+        for row in Index(args.runs_root, scans).rows():
+            claim = row.get('claimed') or {}
+            print(f"{row.get('fighter', '?'):14} {row.get('course', '?'):20} {str(claim.get('centiseconds')):>6} "
+                  f"{str(claim.get('match_frames')):>5}  {(row.get('evidence') or {}).get('status', '?'):18} "
+                  f"{'reg ' if row['registered'] else 'scan'} {row['name']}{'  ERROR ' + row['error'] if row.get('error') else ''}")
+        return 0
+    cache = ReplayCache(args.build_dir, args.asset_root, folder=Path(args.out).parent / '.run-view-cache')
+    document = cache.document(route_of(resolve_path(args.source, cwd=True, roots=[Path('/')])), args.ticks)
+    args.out.parent.mkdir(parents=True, exist_ok=True)
+    text = json.dumps(document, separators=(',', ':'))
+    if args.out.suffix == '.gz':
+        args.out.write_bytes(gzip.compress(text.encode()))
+    else:
+        args.out.write_text(text)
+    print(json.dumps({'out': str(args.out), 'result': document['replay']['result']}))
+    return 0
+
+
+if __name__ == '__main__':
+    raise SystemExit(main())

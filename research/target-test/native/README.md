@@ -991,6 +991,18 @@ records for the whole route.
   are replayed natively for their trajectory. Held-out courses and seeds load
   like any other, under a held-out badge and banner. Courses whose animation
   `from_course` cannot express show their descriptor pose with a warning.
+- **[`run_view.py`](run_view.py)** is the run viewer ([design](../run-viewer.md)):
+  discovered routes catalogued as `btt.run.v1` runs (`register`, files under
+  `research/target-test/runs/`), unregistered run directories scanned read-only
+  (`--scan LABEL=DIR`), each replayed once per build through the route server
+  (state, items and collision lines per tick, cached under `build/run-viewer/cache/`)
+  and played back in a browser: pause, scrub, single-tick step, break jumps, the
+  scene tick, match frame and in-game timer together, the pad of each tick, and a
+  filterable table of runs by fighter, course, evidence status and time. `serve`
+  listens on every interface (port 8766; `scripts/linux-host/btt-run-viewer.service`
+  runs it as a user unit). Replay output is native-only and labelled so; evidence
+  statuses come from `local/routes`. `test_run_view.py` holds the envelope, the
+  claims, the compression the page reconstructs (Python and node) and the API.
 - **[`geometry.py`](geometry.py)** turns the server's collision lines (route_server.c
   'G': every line where it is now, moving joints included) into path distances to
   each target around the solid lines, climbing costing more than level travel,
@@ -1116,7 +1128,7 @@ extrapolated; a wrong one rejects at import as an input-alignment mismatch.
 | Assets | `prepare_*.py`, `attribute_layout.py`, `definitions.py`, `runtime_backend.py`, `virtual_stage.py`, `fobj.py` |
 | DTM validation | `validate_case.py`, `dtm_intake.py`, `dtm_reference.py`, `trace_core.py`, `dtm_native.py`, `stream_validation.py`, `capture_identity.py`, `check_raw_controller.py`, `validation_contracts.py`, `validation_compare.py` |
 | Worklists and ratchet | `ratchet.py`, `frontier.py`, `fighter_inventory.py`, `coverage/` |
-| Routes and search | `route.py`, `route_server.c`, `quiet_output.c`, `route_capture.py`, `bench_route.py`, `search.py`, `mined.py`, `virtual_dataset.py`, `trim.py`, `shortcuts.py`, `techniques.py`, `geometry.py`, `portfolio.py`, `puzzles.py`, `heatmap.py`, `stage_view.py`; `course_replay.py` and `replay.py` (component probes' course runs) |
+| Routes and search | `route.py`, `route_server.c`, `quiet_output.c`, `route_capture.py`, `bench_route.py`, `search.py`, `mined.py`, `virtual_dataset.py`, `trim.py`, `shortcuts.py`, `techniques.py`, `geometry.py`, `portfolio.py`, `puzzles.py`, `heatmap.py`, `stage_view.py`, `run_view.py`; `course_replay.py` and `replay.py` (component probes' course runs) |
 
 ## Evidence
 
