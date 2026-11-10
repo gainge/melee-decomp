@@ -83,35 +83,38 @@ class Book:
     time it expects the rest to take (and the arrival's potential), so tick plus
     that estimate is the completion time the entry promises. Sampling is a
     softmax over that promise with a uniform share, since the critic is least
-    reliable exactly where no episode has started yet."""
-    UNIFORM = 0.25
+    reliable exactly where no episode has started yet.
+
+    Workers hold only the entries promised to finish within their own deadline.
+    An arrival made by a policy that cannot yet play is a start it fails from,
+    and episodes that all fail teach nothing: a run given every arrival from its
+    first iteration learned at a third of the rate of one without a frontier."""
+    UNIFORM = 0.1
     PER_KEY = 4
 
     def __init__(self, config, cap, temperature):
         self.config, self.cap, self.temperature = config, cap, temperature
-        self.entries, self.fresh = {}, set()
+        self.entries, self.sent = {}, set()
         self.time_left = C.OBSERVATION_NAMES.index('time_left')
 
     def merge(self, found):
         for arrival in found:
-            if arrival['id'] not in self.entries:
-                self.entries[arrival['id']] = arrival
-                self.fresh.add(arrival['id'])
+            self.entries.setdefault(arrival['id'], arrival)
 
     def rank(self, model, length):
         """(new entries, ids, weights) for Shards.rank, and the best promised completion tick."""
         import torch
         self.entries = {name: entry for name, entry in self.entries.items() if entry['tick'] < length - 1}
         if not self.entries:
-            self.fresh.clear()
+            self.sent = set()
             return [], [], [], None
         ids = list(self.entries)
         entries = [self.entries[name] for name in ids]
         ticks = torch.tensor([entry['tick'] for entry in entries], dtype=torch.float32)
         rows = torch.tensor([entry['observation'] for entry in entries], dtype=torch.float32)
         # An entry's episode would start now, against the lineage as it now stands.
-        rows[:, self.time_left] = torch.tensor(
-            [(C.deadline_for(self.config, length, entry['tick']) - entry['tick']) / 1000 for entry in entries])
+        deadline = torch.tensor([float(C.deadline_for(self.config, length, entry['tick'])) for entry in entries])
+        rows[:, self.time_left] = (deadline - ticks) / 1000
         with torch.no_grad():
             value = model.critic(rows, torch.tensor([entry['motion'] for entry in entries])).squeeze(-1)
         promise = ticks + (-(value + torch.tensor([entry['phi'] for entry in entries])) * C.UNIT).clamp(min=0)
@@ -121,12 +124,17 @@ class Book:
             if per_key.get(key, 0) < self.PER_KEY and len(kept) < self.cap:
                 per_key[key] = per_key.get(key, 0) + 1
                 kept.append(i)
-        promise = promise[kept]
         self.entries = {ids[i]: entries[i] for i in kept}
+        best = float(promise[kept[0]])
+        kept = [i for i in kept if promise[i] <= deadline[i]]
+        if not kept:
+            self.sent = set()
+            return [], [], [], best
+        promise = promise[kept]
         weights = (1 - self.UNIFORM) * (-(promise - promise[0]) / self.temperature).softmax(0) + self.UNIFORM / len(kept)
-        new = [(ids[i], entries[i]['key'], entries[i]['tick'], entries[i]['route']) for i in kept if ids[i] in self.fresh]
-        self.fresh.clear()
-        return new, list(self.entries), weights.tolist(), float(promise[0])
+        new = [(ids[i], entries[i]['key'], entries[i]['tick'], entries[i]['route']) for i in kept if ids[i] not in self.sent]
+        self.sent = {ids[i] for i in kept}
+        return new, [ids[i] for i in kept], weights.tolist(), best
 
 
 def decision(heads, action, need_goal):
@@ -337,7 +345,8 @@ def main(argv=None):
                    'spawn_best': min((f['end'] for f in spawn if f['completed']), default=None),
                    'spawn_order': min(((f['end'], f['order']) for f in spawn if f['completed']), default=(None, None))[1],
                    'frames': list(frames), 'adopted': adopted,
-                   'frontier': len(book.entries), 'frontier_promise': promise and round(promise),
+                   'frontier': len(book.entries), 'frontier_live': len(book.sent),
+                   'frontier_promise': promise and round(promise),
                    'frontier_episodes': sum(f['frontier'] for f in finished),
                    'frontier_beat': sum(f['route'] is not None and f['frontier'] for f in finished),
                    'policy_loss': mean([l[0] for l in losses]), 'value_loss': mean([l[1] for l in losses]),
