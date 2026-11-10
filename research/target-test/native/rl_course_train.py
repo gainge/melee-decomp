@@ -6,6 +6,10 @@ PPO over rl_course's whole-course episodes. Episodes start along the lineages
 its lineage is cold-run and, if the cold run agrees, becomes the lineage, so
 later episodes start along the faster route and must beat it. The loop is the
 whole refinement: no schedule, splice point or target order is chosen by hand.
+The policy's fourth head names the target an episode pursues (rl_course's goal
+layer); it is trained on the same return as the controls it steers. With
+--frontier-share, episodes also start at the frontier's arrivals, which the
+critic ranks by the time it expects the rest of the course to take.
 
 The output folder holds log.jsonl (one row per iteration), improvements.jsonl,
 each lineage's current route (lineage-N.json, btt.route.v1) and policy.pt.
@@ -32,7 +36,7 @@ from dtm_intake import ROOT, require
 CHECKPOINT_SCHEMA = 'btt.course-policy.v1'
 
 
-def networks(hidden, embed=16):
+def networks(hidden, goal_explore, embed=16):
     import torch
     from torch import nn
 
@@ -57,11 +61,82 @@ def networks(hidden, embed=16):
             self.actor, self.critic = Body(sum(C.SIZES)), Body(1)
 
         def forward(self, observation, motion):
-            logits = self.actor(observation, motion).split(C.SIZES, -1)
-            return [torch.distributions.Categorical(logits=head) for head in logits], \
-                self.critic(observation, motion).squeeze(-1)
+            *control, goal = self.actor(observation, motion).split(C.SIZES, -1)
+            # Only a standing target can be named. A share of choices is uniform over them: naming the
+            # nearest target is the best choice for as long as the controls cannot reach a named one,
+            # and a head left to settle there has stopped sampling orders by the time they can.
+            standing = observation[..., C.LEFT_COLUMNS] >= 0.5
+            uniform = standing / standing.sum(-1, keepdim=True).clamp(min=1)
+            named = (1 - goal_explore) * goal.masked_fill(~standing, -1e9).softmax(-1) + goal_explore * uniform
+            return [*(torch.distributions.Categorical(logits=head) for head in control),
+                    torch.distributions.Categorical(probs=named)], self.critic(observation, motion).squeeze(-1)
 
     return Model()
+
+
+class Book:
+    """The trainer's frontier: the arrivals workers offered, ranked by arrival
+    tick plus the critic's time to finish from there, the best few per key kept.
+
+    Earliest arrival alone is the wrong rank: a later arrival with more speed or
+    a jump left can finish sooner. The critic's value at an arrival is minus the
+    time it expects the rest to take (and the arrival's potential), so tick plus
+    that estimate is the completion time the entry promises. Sampling is a
+    softmax over that promise with a uniform share, since the critic is least
+    reliable exactly where no episode has started yet."""
+    UNIFORM = 0.25
+    PER_KEY = 4
+
+    def __init__(self, config, cap, temperature):
+        self.config, self.cap, self.temperature = config, cap, temperature
+        self.entries, self.fresh = {}, set()
+        self.time_left = C.OBSERVATION_NAMES.index('time_left')
+
+    def merge(self, found):
+        for arrival in found:
+            if arrival['id'] not in self.entries:
+                self.entries[arrival['id']] = arrival
+                self.fresh.add(arrival['id'])
+
+    def rank(self, model, length):
+        """(new entries, ids, weights) for Shards.rank, and the best promised completion tick."""
+        import torch
+        self.entries = {name: entry for name, entry in self.entries.items() if entry['tick'] < length - 1}
+        if not self.entries:
+            self.fresh.clear()
+            return [], [], [], None
+        ids = list(self.entries)
+        entries = [self.entries[name] for name in ids]
+        ticks = torch.tensor([entry['tick'] for entry in entries], dtype=torch.float32)
+        rows = torch.tensor([entry['observation'] for entry in entries], dtype=torch.float32)
+        # An entry's episode would start now, against the lineage as it now stands.
+        rows[:, self.time_left] = torch.tensor(
+            [(C.deadline_for(self.config, length, entry['tick']) - entry['tick']) / 1000 for entry in entries])
+        with torch.no_grad():
+            value = model.critic(rows, torch.tensor([entry['motion'] for entry in entries])).squeeze(-1)
+        promise = ticks + (-(value + torch.tensor([entry['phi'] for entry in entries])) * C.UNIT).clamp(min=0)
+        kept, per_key = [], {}
+        for i in promise.argsort().tolist():
+            key = entries[i]['key']
+            if per_key.get(key, 0) < self.PER_KEY and len(kept) < self.cap:
+                per_key[key] = per_key.get(key, 0) + 1
+                kept.append(i)
+        promise = promise[kept]
+        self.entries = {ids[i]: entries[i] for i in kept}
+        weights = (1 - self.UNIFORM) * (-(promise - promise[0]) / self.temperature).softmax(0) + self.UNIFORM / len(kept)
+        new = [(ids[i], entries[i]['key'], entries[i]['tick'], entries[i]['route']) for i in kept if ids[i] in self.fresh]
+        self.fresh.clear()
+        return new, list(self.entries), weights.tolist(), float(promise[0])
+
+
+def decision(heads, action, need_goal):
+    """Log-probability and entropy of each row's decision: the goal head's where
+    the episode needed a goal, the control heads' everywhere else."""
+    *control, goal = heads
+    logp = sum(head.log_prob(action[..., k]) for k, head in enumerate(control))
+    entropy = sum(head.entropy() for head in control)
+    return (need_goal * goal.log_prob(action[..., -1]) + (1 - need_goal) * logp,
+            need_goal * goal.entropy() + (1 - need_goal) * entropy)
 
 
 def load_pads(path, origin):
@@ -99,6 +174,16 @@ def main(argv=None):
     parser.add_argument('--slack', type=int, default=C.Config.slack)
     parser.add_argument('--spawn-share', type=float, default=C.Config.spawn_share)
     parser.add_argument('--shaping', type=float, default=C.Config.shaping)
+    parser.add_argument('--no-goals', action='store_true',
+                        help='no goal layer: phi measures the nearest target throughout')
+    parser.add_argument('--goal-explore', type=float, default=0.1,
+                        help='share of goal choices drawn uniformly from the standing targets')
+    parser.add_argument('--frontier-share', type=float, default=C.Config.frontier_share,
+                        help='share of episodes started at frontier arrivals')
+    parser.add_argument('--frontier-cap', type=int, default=512, help='frontier entries kept, by promised completion')
+    parser.add_argument('--frontier-temperature', type=float, default=45.0,
+                        help='ticks of promised completion per e-fold of sampling weight')
+    parser.add_argument('--threads', type=int, default=16, help='torch threads for the update')
     parser.add_argument('--checkpoint-every', type=int, default=10)
     parser.add_argument('--seed', type=int, default=0)
     args = parser.parse_args(argv)
@@ -108,7 +193,9 @@ def main(argv=None):
     origin = R.Origin(args.case)
     config = C.Config(case=str(args.case.resolve()), executable=str((args.build_dir / 'scene-start-probe').resolve()),
                       asset_root=str(args.asset_root.resolve()), stretch=args.stretch, slack=args.slack,
-                      spawn_share=args.spawn_share, shaping=args.shaping)
+                      spawn_share=args.spawn_share, shaping=args.shaping, goals=not args.no_goals,
+                      frontier_share=args.frontier_share)
+    book = Book(config, args.frontier_cap, args.frontier_temperature)
     session = R.RouteSession(config.executable, config.asset_root, origin)
     lineages, frames = [], []
     sources = [args.resume / f'lineage-{i}.json' for i in range(len(args.route))] if args.resume else args.route
@@ -123,9 +210,12 @@ def main(argv=None):
 
     import torch
     torch.manual_seed(args.seed)
-    model = networks(tuple(args.hidden))
+    model = networks(tuple(args.hidden), args.goal_explore)
     if args.resume:
-        model.load_state_dict(torch.load(args.resume / 'policy.pt', weights_only=False)['model'])
+        checkpoint = torch.load(args.resume / 'policy.pt', weights_only=False)
+        require((checkpoint['actions'], checkpoint['observation']) == (C.ACTION_SCHEMA, C.OBSERVATION_SCHEMA),
+                'the checkpoint was trained on another action or observation schema')
+        model.load_state_dict(checkpoint['model'])
     optim = torch.optim.Adam(model.parameters(), lr=args.lr, eps=1e-5)
     count, steps, width = shards.count, args.steps, len(C.OBSERVATION_NAMES)
     log, improvements = (args.output / 'log.jsonl').open('w'), (args.output / 'improvements.jsonl').open('w')
@@ -138,6 +228,7 @@ def main(argv=None):
     def save():
         torch.save({'schema': CHECKPOINT_SCHEMA, 'model': model.state_dict(), 'hidden': list(args.hidden),
                     'actions': C.ACTION_SCHEMA, 'observation': C.OBSERVATION_SCHEMA, 'origin': origin.id,
+                    'goal_explore': args.goal_explore,
                     'executable_sha256': session.executable_sha256, 'frames': frames}, args.output / 'policy.pt')
 
     started, decisions = time.perf_counter(), 0
@@ -149,22 +240,24 @@ def main(argv=None):
                 break
             torch.set_num_threads(2)             # the workers own the cores while episodes step
             store = {'observation': torch.zeros(steps, count, width), 'motion': torch.zeros(steps, count, dtype=torch.long),
-                     'action': torch.zeros(steps, count, 3, dtype=torch.long), 'logp': torch.zeros(steps, count),
+                     'action': torch.zeros(steps, count, len(C.SIZES), dtype=torch.long),
+                     'logp': torch.zeros(steps, count),
                      'value': torch.zeros(steps, count), 'reward': torch.zeros(steps, count),
                      'done': torch.zeros(steps, count)}
-            finished, ticks = [], 0
+            finished, found = [], []
             rollout_started = time.perf_counter()
             for t in range(steps):
                 with torch.no_grad():
                     heads, value = model(observation, motion)
                     action = torch.stack([head.sample() for head in heads], -1)
-                    logp = sum(head.log_prob(action[:, k]) for k, head in enumerate(heads))
+                    logp, _ = decision(heads, action, observation[:, C.NEED_GOAL])
                 store['observation'][t], store['motion'][t], store['action'][t] = observation, motion, action
                 store['logp'][t], store['value'][t] = logp, value
-                rows, motions, rewards, dones, ended = shards.step(action.numpy())
+                rows, motions, rewards, dones, ended, arrivals = shards.step(action.numpy())
                 observation, motion = torch.from_numpy(rows), torch.from_numpy(motions)
                 store['reward'][t], store['done'][t] = torch.from_numpy(rewards), torch.from_numpy(dones.astype(np.float32))
                 finished += ended
+                found += arrivals
             rollout_seconds = time.perf_counter() - rollout_started
             decisions += steps * count
 
@@ -180,15 +273,17 @@ def main(argv=None):
                 advantage[t] = running
             target = advantage + store['value']
 
-            torch.set_num_threads(16)
+            torch.set_num_threads(args.threads)
             flat = {name: tensor.reshape(steps * count, *tensor.shape[2:]) for name, tensor in store.items()}
             flat_advantage, flat_target = advantage.reshape(-1), target.reshape(-1)
             losses = []
             for _ in range(args.epochs):
                 for batch in torch.randperm(steps * count).split(args.minibatch):
                     heads, value = model(flat['observation'][batch], flat['motion'][batch])
-                    logp = sum(head.log_prob(flat['action'][batch][:, k]) for k, head in enumerate(heads))
-                    entropy = sum(head.entropy() for head in heads).mean()
+                    need_goal = flat['observation'][batch][:, C.NEED_GOAL]
+                    logp, entropy = decision(heads, flat['action'][batch], need_goal)
+                    goal_entropy = (entropy * need_goal).sum() / need_goal.sum().clamp(min=1)
+                    entropy = entropy.mean()
                     adv = flat_advantage[batch]
                     adv = (adv - adv.mean()) / (adv.std() + 1e-8)
                     ratio = (logp - flat['logp'][batch]).exp()
@@ -199,13 +294,13 @@ def main(argv=None):
                     loss.backward()
                     torch.nn.utils.clip_grad_norm_(model.parameters(), 0.5)
                     optim.step()
-                    losses.append((policy_loss.item(), value_loss.item(), entropy.item()))
+                    losses.append((policy_loss.item(), value_loss.item(), entropy.item(), goal_entropy.item()))
 
             # The shortest verified completion per lineage becomes that lineage.
             adopted = []
             for index in range(len(lineages)):
-                found = sorted((f for f in finished if f['route'] and f['lineage'] == index), key=lambda f: f['end'])
-                for candidate in found[:3]:
+                faster = sorted((f for f in finished if f['route'] and f['lineage'] == index), key=lambda f: f['end'])
+                for candidate in faster[:3]:
                     if len(candidate['route']) >= len(lineages[index]):
                         break
                     result = verified(session, candidate['route'])
@@ -216,12 +311,20 @@ def main(argv=None):
                         json.dumps(R.Route(origin.id, C.pads_of(candidate['route'])).to_json()))
                     shards.adopt(index, candidate['route'])
                     row = {'iteration': iteration, 'lineage': index, 'start': candidate['start'],
-                           'ticks': result.ticks, 'frames': result.match_frames, 'decisions': decisions,
+                           'ticks': result.ticks, 'frames': result.match_frames, 'order': candidate['order'],
+                           'frontier': candidate['frontier'],
+                           'decisions': decisions,
                            'seconds': round(time.perf_counter() - started, 1)}
                     improvements.write(json.dumps(row) + '\n')
                     improvements.flush()
                     adopted.append(row)
                     break
+
+            promise = None
+            if args.frontier_share:
+                book.merge(found)
+                *ranked, promise = book.rank(model, min(len(text) for text in lineages) // 16)
+                shards.rank(*ranked)
 
             spawn = [f for f in finished if f['start'] == 0]
             mean = lambda values: round(float(np.mean(values)), 4) if len(values) else None
@@ -232,9 +335,13 @@ def main(argv=None):
                    'beat': sum(f['route'] is not None for f in finished),
                    'spawn_episodes': len(spawn), 'spawn_completed': mean([f['completed'] for f in spawn]),
                    'spawn_best': min((f['end'] for f in spawn if f['completed']), default=None),
+                   'spawn_order': min(((f['end'], f['order']) for f in spawn if f['completed']), default=(None, None))[1],
                    'frames': list(frames), 'adopted': adopted,
+                   'frontier': len(book.entries), 'frontier_promise': promise and round(promise),
+                   'frontier_episodes': sum(f['frontier'] for f in finished),
+                   'frontier_beat': sum(f['route'] is not None and f['frontier'] for f in finished),
                    'policy_loss': mean([l[0] for l in losses]), 'value_loss': mean([l[1] for l in losses]),
-                   'entropy': mean([l[2] for l in losses])}
+                   'entropy': mean([l[2] for l in losses]), 'goal_entropy': mean([l[3] for l in losses])}
             log.write(json.dumps(row) + '\n')
             log.flush()
             if iteration % args.checkpoint_every == 0:
