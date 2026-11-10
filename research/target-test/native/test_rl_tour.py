@@ -8,7 +8,8 @@ best route; random segments end with returns that are their rewards' sum, a
 success's return is its time and potentials alone, a failure pays its whole
 horizon and a margin, and each arrival offered is sooner than the table's, replays to
 its own state and completes the course if it says so; worker shards step
-segments and take assignments; a demonstration segment starts on its route between
+segments as two courses of one controller (geometry observed after rl_course's
+columns, the course named beside the motion) and take assignments; a demonstration segment starts on its route between
 two breaks toward the target the route broke next. Skips without numpy or the
 qualified Fox case."""
 import argparse
@@ -132,14 +133,21 @@ def check_demos(C, U, config, session, pads, seeds, entries, earliest):
 
 
 def check_shards(C, U, config, payload):
+    """Two workers as two courses of one controller: each observes geometry
+    after rl_course's columns and names its course beside the motion."""
+    import dataclasses
     import numpy as np
-    shards = C.Shards(config, payload, 2, 3, seed=4, make=U.tour)
+    configs = [dataclasses.replace(config, geometry=True, course=course) for course in (3, 5)]
+    shards = C.Shards(configs, [payload, payload], 2, 3, seed=4, make=U.tour, each=True)
     try:
-        assert shards.count == 6
+        assert shards.count == 6 and len(U.OBSERVATION_NAMES) == len(set(U.OBSERVATION_NAMES))
+        assert U.OBSERVATION_NAMES[:len(C.OBSERVATION_NAMES)] == C.OBSERVATION_NAMES
         actions = np.zeros((6, len(C.SIZES)), np.int64)
         for _ in range(4):
             observations, motions, rewards, dones, finished, found = shards.step(actions)
-            assert observations.shape == (6, len(C.OBSERVATION_NAMES)) and rewards.shape == dones.shape == (6,)
+            assert observations.shape == (6, len(U.OBSERVATION_NAMES)) and rewards.shape == dones.shape == (6,)
+            assert np.isfinite(observations).all() and motions[:, 1].tolist() == [3, 3, 3, 5, 5, 5]
+            assert all(summary['worker'] in (0, 1) for summary in finished)
         assert shards.call('assign', [(payload[0][:1], {}), (payload[0][-1:], {})]) == [0, 0]
         shards.step(actions)
     finally:

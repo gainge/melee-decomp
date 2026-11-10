@@ -32,6 +32,13 @@ never their inputs, which the action vocabulary often cannot express. An arrival
 made this way is an ordinary arrival: its pads are the route's up to the start
 and the controller's after.
 
+One controller can serve many courses (`Config.geometry`, `Config.course`). Its
+observation then adds what does not depend on the course: the goal's offset,
+the way round the collision geometry to it and rays to the surfaces nearby
+(sim.observation). Trained on every course a fighter has at once, the shared
+weights are the fighter's movement and a course's embedding and absolute
+columns are what it knows of that course alone.
+
 An entry is the earliest arrival, not the best: it may be falling to its death.
 An entry no segment succeeds from, after as many trials as would have brought
 a score of successes at the rate segments succeed overall, is dropped and the
@@ -54,6 +61,8 @@ import rl_env as E
 import sim as S
 
 ROOT_KEY = (0, C.NO_GOAL)
+OBSERVATION_NAMES = C.OBSERVATION_NAMES + tuple(f'near_{name}' for name in S.OBSERVATION_NAMES)
+OBSERVATION_SCHEMA = 'btt.tour-observation.v1'      # with Config.geometry; rl_course's without
 DEMO = 'demo'               # the entry name of a segment started along a seed route
 DEMO_ANCHOR = 128           # ticks between a seed route's parked snapshots: twenty routes a worker must stay cheap
 
@@ -65,6 +74,8 @@ class Config:
     asset_root: str
     horizon: int = 400              # ticks a segment may take
     demo_share: float = 0.0         # segments started partway along a seed route's own segment
+    geometry: bool = False          # observe the goal and surfaces relative to the fighter as well
+    course: int = 0                 # this course's index among those the controller is trained on
     shaping: float = 1.0
     track_ticks: int = 6000
 
@@ -122,7 +133,7 @@ class TourEnv:
         self.config, self.rng = config, random.Random(seed)
         self.origin = R.Origin(config.case)
         self.session = R.RouteSession(config.executable, config.asset_root, self.origin)
-        self.world = S.World(self.session, ticks=config.track_ticks, calibrate=False, geometry=False)
+        self.world = S.World(self.session, ticks=config.track_ticks, calibrate=False, geometry=config.geometry)
         self.base = self.world.root.tick
         self.actions = E.ActionsV3(self.origin)
         self.parked, self.found, self.native_stops = OrderedDict(), [], 0
@@ -182,8 +193,12 @@ class TourEnv:
         rows, motions = [], []
         for episode in self.episodes:
             previous = episode.pads[-1] if episode.pads else episode.prefix[-1] if episode.prefix else None
-            rows.append(C.observation(episode.snap.state, self.world.track, previous, episode.deadline, episode.goal))
-            motions.append(min(max(episode.snap.state['motion_id'], 0), C.MOTIONS - 1))
+            state = episode.snap.state
+            row = C.observation(state, self.world.track, previous, episode.deadline, episode.goal)
+            if self.config.geometry:
+                row += S.observation(self.world, state, S.Goal.target(episode.goal), None, episode.started)
+            rows.append(row)
+            motions.append((min(max(state['motion_id'], 0), C.MOTIONS - 1), self.config.course))
         return np.asarray(rows, np.float32), np.asarray(motions, np.int64)
 
     def step(self, actions):

@@ -36,22 +36,33 @@ from dtm_intake import ROOT, require
 CHECKPOINT_SCHEMA = 'btt.course-policy.v1'
 
 
-def networks(hidden, goal_explore, embed=16):
+def networks(hidden, goal_explore, embed=16, width=len(C.OBSERVATION_NAMES), courses=0):
+    """The actor and critic. `width` is the observation's (rl_course's columns
+    first, whatever follows them); with `courses`, the context beside each
+    observation is (motion id, course index) and each course has an embedding,
+    the part of one network that is a course's own."""
     import torch
     from torch import nn
+    course_embed = 8
 
     class Body(nn.Module):
         def __init__(self, out):
             super().__init__()
             self.embed = nn.Embedding(C.MOTIONS, embed)
-            layers, width = [], len(C.OBSERVATION_NAMES) + embed
+            self.course = nn.Embedding(courses, course_embed) if courses else None
+            layers, size_in = [], width + embed + (course_embed if courses else 0)
             for size in hidden:
-                layers += [nn.Linear(width, size), nn.ReLU()]
-                width = size
-            self.trunk, self.out = nn.Sequential(*layers), nn.Linear(width, out)
+                layers += [nn.Linear(size_in, size), nn.ReLU()]
+                size_in = size
+            self.trunk, self.out = nn.Sequential(*layers), nn.Linear(size_in, out)
 
-        def forward(self, observation, motion):
-            return self.out(self.trunk(torch.cat([observation, self.embed(motion)], -1)))
+        def forward(self, observation, context):
+            if context.dim() < observation.dim():
+                context = context.unsqueeze(-1)
+            parts = [observation, self.embed(context[..., 0])]
+            if self.course is not None:
+                parts.append(self.course(context[..., 1]))
+            return self.out(self.trunk(torch.cat(parts, -1)))
 
     class Model(nn.Module):
         """Separate actor and critic, so the value's scale never shapes the policy's features."""
@@ -153,8 +164,9 @@ def rollout(model, shards, steps, observation, motion):
     and motions, and the seconds taken."""
     import torch
     torch.set_num_threads(2)             # the workers own the cores while episodes step
-    count, width = shards.count, len(C.OBSERVATION_NAMES)
-    store = {'observation': torch.zeros(steps, count, width), 'motion': torch.zeros(steps, count, dtype=torch.long),
+    count, width = shards.count, shards.observations.shape[1]
+    store = {'observation': torch.zeros(steps, count, width),
+             'motion': torch.zeros(steps, count, *shards.motions.shape[1:], dtype=torch.long),
              'action': torch.zeros(steps, count, len(C.SIZES), dtype=torch.long), 'logp': torch.zeros(steps, count),
              'value': torch.zeros(steps, count), 'reward': torch.zeros(steps, count), 'done': torch.zeros(steps, count)}
     finished, found = [], []

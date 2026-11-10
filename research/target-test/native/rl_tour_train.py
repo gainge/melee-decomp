@@ -10,10 +10,18 @@ none the table starts at the origin alone. With --demo-share the same routes
 are demonstrations: that share of segments starts partway along one of their
 own segments, toward the target it broke.
 
-The output folder holds log.jsonl, improvements.jsonl, the best route as
-lineage-0.json (btt.route.v1) and policy.pt, in rl_course_train's layout, so
-that trainer can continue from it (--resume) to polish the route whole, and
-table.json, the table's entries without their routes.
+--manifest trains one controller on several courses at once, each with its own
+table and workers: a JSON list of {"name", "case", "routes"}. The controller
+then observes geometry (rl_tour's Config.geometry) and carries an embedding per
+course, and a later run, on those courses or a new one, starts from it with
+--policy. A course's route need not complete to seed its table and its
+demonstrations; only a completing one sets a time to beat.
+
+The output folder holds log.jsonl, improvements.jsonl, policy.pt, each course's
+best route (routes/NAME.json, btt.route.v1) and its table without the routes
+(tables/NAME.json). A run on one course without geometry also writes its best
+route as lineage-0.json, rl_course_train's layout, so that trainer can continue
+from it (--resume) to polish the route whole.
 Routes written here are native predictions, not evidence.
 
   .venv/bin/python -B research/target-test/native/rl_tour_train.py \\
@@ -24,6 +32,7 @@ Routes written here are native predictions, not evidence.
 from __future__ import annotations
 
 import argparse
+from dataclasses import dataclass
 import json
 from pathlib import Path
 import random
@@ -39,11 +48,55 @@ import sim as S
 from dtm_intake import ROOT, require
 
 
+@dataclass
+class Course:
+    name: str
+    index: int
+    origin: R.Origin
+    session: R.RouteSession
+    config: U.Config
+    table: U.Table
+    routes: list                    # (route hex, segments) per seed route
+    best: tuple = None              # (ticks, frames, route hex)
+    workers: tuple = ()
+
+
+def open_course(row, index, args):
+    """A course of the manifest: its session, its table seeded by its routes and the best completing one."""
+    case = Path(row['case'])
+    origin = R.Origin(case)
+    config = U.Config(case=str(case.resolve()), executable=str((args.build_dir / 'scene-start-probe').resolve()),
+                      asset_root=str(args.asset_root.resolve()), horizon=args.horizon, shaping=args.shaping,
+                      demo_share=args.demo_share, geometry=args.geometry, course=index)
+    session = R.RouteSession(config.executable, config.asset_root, origin)
+    course = Course(row['name'], index, origin, session, config, None, [])
+    with S.World(session, ticks=config.track_ticks, calibrate=False, geometry=False) as world:
+        course.table = U.Table(sorted(world.track[0]))
+        course.table.offer(U.arrival(dict(world.root.state, break_order='0'), world.root.tick, ()) | {'key': U.ROOT_KEY})
+        for path in row['routes']:
+            text = T.load_pads(Path(path), origin)
+            seeds = list(U.arrivals_along(world, C.pads_of(text)))
+            if not seeds:
+                continue
+            course.routes.append((text, U.segments_of(seeds)))
+            for seed in seeds:
+                course.table.offer(seed)
+            result = T.verified(session, text)
+            if result is not None and (course.best is None or result.ticks < course.best[0]):
+                course.best = (result.ticks, result.match_frames, text)
+    if course.best is not None:
+        course.table.best = course.best[0]
+    return course
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument('--case', type=Path, required=True, help="the origin's case.json")
+    parser.add_argument('--case', type=Path, help="one course: its origin's case.json")
     parser.add_argument('--route', type=Path, action='append', default=[],
-                        help='a completing route whose break states seed the table')
+                        help="one course: a route whose break states seed the table")
+    parser.add_argument('--manifest', type=Path, help='several courses: a JSON list of {"name", "case", "routes"}')
+    parser.add_argument('--geometry', action='store_true',
+                        help='observe the goal and surfaces relative to the fighter; implied by --manifest')
     parser.add_argument('--build-dir', type=Path, required=True)
     parser.add_argument('--asset-root', type=Path, default=ROOT / 'research/target-test/local/extracted/files')
     parser.add_argument('--output', type=Path, required=True)
@@ -51,66 +104,81 @@ def main(argv=None):
     T.ppo_arguments(parser)
     parser.add_argument('--horizon', type=int, default=U.Config.horizon)
     parser.add_argument('--demo-share', type=float, default=U.Config.demo_share,
-                        help="share of segments started partway along a --route's own segment")
+                        help="share of segments started partway along a seed route's own segment")
     parser.add_argument('--shaping', type=float, default=U.Config.shaping)
     parser.add_argument('--per-worker', type=int, default=6, help='table entries a worker starts from per iteration')
     args = parser.parse_args(argv)
+    require((args.case is None) != (args.manifest is None), 'give --case or --manifest')
     require(not args.output.exists() or not any(args.output.iterdir()), 'preserve existing training output')
-    args.output.mkdir(parents=True, exist_ok=True)
-
-    origin = R.Origin(args.case)
-    config = U.Config(case=str(args.case.resolve()), executable=str((args.build_dir / 'scene-start-probe').resolve()),
-                      asset_root=str(args.asset_root.resolve()), horizon=args.horizon, shaping=args.shaping,
-                      demo_share=args.demo_share)
-    session = R.RouteSession(config.executable, config.asset_root, origin)
-    world = S.World(session, ticks=config.track_ticks, calibrate=False, geometry=False)
-    table = U.Table(sorted(world.track[0]))
-    table.offer(U.arrival(dict(world.root.state, break_order='0'), world.root.tick, ()) | {'key': U.ROOT_KEY})
-    best, routes = None, []                     # (ticks, frames, route hex); (route hex, segments) per seed route
-    for path in args.route:
-        text = T.load_pads(path, origin)
-        result = T.verified(session, text)
-        require(result is not None, f'{path} does not complete on its last tick')
-        seeds = list(U.arrivals_along(world, C.pads_of(text)))
-        routes.append((text, U.segments_of(seeds)))
-        for seed in seeds:
-            table.offer(seed)
-        if best is None or result.ticks < best[0]:
-            best = (result.ticks, result.match_frames, text)
-    world.close()
-    if best is not None:
-        table.best = best[0]
-    rng = random.Random(args.seed)
-    initial = [(entry['id'], entry['tick'], entry['route'], {}) for entry in table.entries.values() if not entry['complete']]
-    # Workers fork before torch starts its threads.
-    shards = C.Shards(config, (initial, table.earliest(), routes if args.demo_share else []),
-                      args.workers, args.envs, args.seed, make=U.tour)
+    args.geometry = args.geometry or args.manifest is not None
+    rows = json.loads(args.manifest.read_text()) if args.manifest else \
+        [{'name': 'course', 'case': str(args.case), 'routes': [str(path) for path in args.route]}]
+    require(len({row['name'] for row in rows}) == len(rows) <= args.workers, 'course names are distinct, one worker each at least')
+    schema = U.OBSERVATION_SCHEMA if args.geometry else C.OBSERVATION_SCHEMA
+    width = len(U.OBSERVATION_NAMES) if args.geometry else len(C.OBSERVATION_NAMES)
 
     import torch
-    torch.manual_seed(args.seed)
-    model = T.networks(tuple(args.hidden), 0.0)
+    # A controller trained on several courses keeps each one's embedding by name; a new course takes a new row.
+    checkpoint, names = None, []
     if args.policy:
         checkpoint = torch.load(args.policy, weights_only=False)
-        require((checkpoint['actions'], checkpoint['observation']) == (C.ACTION_SCHEMA, C.OBSERVATION_SCHEMA),
+        require((checkpoint['actions'], checkpoint['observation']) == (C.ACTION_SCHEMA, schema),
                 'the checkpoint was trained on another action or observation schema')
-        model.load_state_dict(checkpoint['model'])
+        names = list(checkpoint.get('courses', []))
+    known = len(names)
+    names += [row['name'] for row in rows if row['name'] not in names] if args.geometry else []
+    args.output.mkdir(parents=True, exist_ok=True)
+    (args.output / 'routes').mkdir()
+    (args.output / 'tables').mkdir()
+
+    courses = [open_course(row, names.index(row['name']) if args.geometry else 0, args) for row in rows]
+    owner = [courses[w % len(courses)] for w in range(args.workers)]
+    for course in courses:
+        course.workers = tuple(w for w in range(args.workers) if owner[w] is course)
+    payloads = []
+    for course in owner:
+        initial = [(entry['id'], entry['tick'], entry['route'], {}) for entry in course.table.entries.values()
+                   if not entry['complete']]
+        payloads.append((initial, course.table.earliest(), course.routes if args.demo_share else []))
+    rng = random.Random(args.seed)
+    # Workers fork before torch starts its threads.
+    shards = C.Shards([course.config for course in owner], payloads, args.workers, args.envs, args.seed,
+                      make=U.tour, each=True)
+
+    torch.manual_seed(args.seed)
+    model = T.networks(tuple(args.hidden), 0.0, width=width, courses=len(names))
+    if checkpoint is not None:
+        state = checkpoint['model']
+        for key in [key for key in state if key.endswith('course.weight')]:
+            # A course the checkpoint never saw starts from the mean of those it did.
+            state[key] = torch.cat([state[key], state[key].mean(0, keepdim=True).expand(len(names) - known, -1)])
+        model.load_state_dict(state)
     optim = torch.optim.Adam(model.parameters(), lr=args.lr, eps=1e-5)
     count, steps = shards.count, args.steps
     log, improvements = (args.output / 'log.jsonl').open('w'), (args.output / 'improvements.jsonl').open('w')
     log.write(json.dumps({'iteration': -1, 'args': {k: str(v) for k, v in vars(args).items()},
-                          'executable_sha256': session.executable_sha256, 'seeded': len(table.entries),
-                          'best': best and {'ticks': best[0], 'frames': best[1]},
-                          'actions': C.ACTION_SCHEMA, 'observation': C.OBSERVATION_SCHEMA}) + '\n')
+                          'executable_sha256': courses[0].session.executable_sha256,
+                          'courses': {course.name: {'seeded': len(course.table.entries), 'routes': len(course.routes),
+                                                    'workers': len(course.workers),
+                                                    'best': course.best and {'ticks': course.best[0], 'frames': course.best[1]}}
+                                      for course in courses},
+                          'actions': C.ACTION_SCHEMA, 'observation': schema}) + '\n')
 
     def save():
         torch.save({'schema': T.CHECKPOINT_SCHEMA, 'model': model.state_dict(), 'hidden': list(args.hidden),
-                    'actions': C.ACTION_SCHEMA, 'observation': C.OBSERVATION_SCHEMA, 'origin': origin.id,
-                    'goal_explore': 0.0, 'executable_sha256': session.executable_sha256,
-                    'frames': [best[1]] if best else []}, args.output / 'policy.pt')
-        if best is not None:
-            (args.output / 'lineage-0.json').write_text(json.dumps(R.Route(origin.id, C.pads_of(best[2])).to_json()))
-        (args.output / 'table.json').write_text(json.dumps(table.summary()))
+                    'actions': C.ACTION_SCHEMA, 'observation': schema, 'courses': names,
+                    'origin': courses[0].origin.id, 'goal_explore': 0.0,
+                    'executable_sha256': courses[0].session.executable_sha256,
+                    'frames': [course.best[1] for course in courses if course.best]}, args.output / 'policy.pt')
+        for course in courses:
+            if course.best is not None:
+                text = json.dumps(R.Route(course.origin.id, C.pads_of(course.best[2])).to_json())
+                (args.output / 'routes' / f'{course.name}.json').write_text(text)
+                if len(courses) == 1 and not args.geometry:
+                    (args.output / 'lineage-0.json').write_text(text)
+            (args.output / 'tables' / f'{course.name}.json').write_text(json.dumps(course.table.summary()))
 
+    mean = lambda values: round(float(np.mean(values)), 4) if len(values) else None
     started, decisions = time.perf_counter(), 0
     observation = torch.from_numpy(shards.observations)
     motion = torch.from_numpy(shards.motions)
@@ -122,41 +190,50 @@ def main(argv=None):
             decisions += steps * count
             losses = T.update(model, optim, store, observation, motion, args)
 
-            dropped = table.record(finished)
-            taken = table.take(found)
-            # The soonest completion, if it cold-runs, is the route to beat from here on.
-            adopted = None
-            for candidate in sorted((f for f in found if f['complete']), key=lambda f: f['tick'])[:3]:
-                if best is not None and candidate['tick'] >= best[0]:
+            report, adopted, assignments = {}, [], [None] * args.workers
+            for course in courses:
+                table = course.table
+                ended = [f for f in finished if owner[f['worker']] is course]
+                arrived = [f for f in found if owner[f['worker']] is course]
+                dropped = table.record(ended)
+                taken = table.take(arrived)
+                # The soonest completion, if it cold-runs, is the route to beat from here on.
+                for candidate in sorted((f for f in arrived if f['complete']), key=lambda f: f['tick'])[:3]:
+                    if course.best is not None and candidate['tick'] >= course.best[0]:
+                        break
+                    result = T.verified(course.session, candidate['route'])
+                    if result is None:
+                        continue
+                    course.best = (result.ticks, result.match_frames, candidate['route'])
+                    table.best = result.ticks
+                    adopted.append({'iteration': iteration, 'course': course.name, 'ticks': result.ticks,
+                                    'frames': result.match_frames, 'decisions': decisions,
+                                    'seconds': round(time.perf_counter() - started, 1)})
+                    improvements.write(json.dumps(adopted[-1]) + '\n')
+                    improvements.flush()
                     break
-                result = T.verified(session, candidate['route'])
-                if result is None:
-                    continue
-                best = (result.ticks, result.match_frames, candidate['route'])
-                table.best = result.ticks
-                adopted = {'iteration': iteration, 'ticks': result.ticks, 'frames': result.match_frames,
-                           'decisions': decisions, 'seconds': round(time.perf_counter() - started, 1)}
-                improvements.write(json.dumps(adopted) + '\n')
-                improvements.flush()
+                earliest = table.earliest()
+                for w, entries in zip(course.workers, table.assignments(rng, len(course.workers), args.per_worker)):
+                    assignments[w] = (entries, earliest)
+                report[course.name] = {
+                    'best_ticks': course.best and course.best[0], 'best_frames': course.best and course.best[1],
+                    'episodes': len(ended), 'success': mean([f['success'] for f in ended if f['entry'] != U.DEMO]),
+                    'demo_success': mean([f['success'] for f in ended if f['entry'] == U.DEMO]),
+                    'death': mean([f['death'] for f in ended]),
+                    'segment_ticks': mean([f['ticks'] for f in ended if f['success']]),
+                    'entries': len(table.entries), 'live': sum(len(rows) for rows in table.live().values()),
+                    'taken': taken, 'dropped': dropped, 'levels': table.levels(),
+                    'quickest': dict(sorted(table.quickest.items()))}
+            shards.call('assign', assignments)
+            if adopted:
                 save()
-                break
-            live = table.live()
-            shards.call('assign', [(entries, table.earliest())
-                                   for entries in table.assignments(rng, args.workers, args.per_worker)])
 
-            mean = lambda values: round(float(np.mean(values)), 4) if len(values) else None
             row = {'iteration': iteration, 'decisions': decisions, 'seconds': round(time.perf_counter() - started, 1),
-                   'rollout_rate': round(steps * count / rollout_seconds), 'episodes': len(finished),
-                   'success': mean([f['success'] for f in finished if f['entry'] != U.DEMO]),
-                   'demo_success': mean([f['success'] for f in finished if f['entry'] == U.DEMO]),
-                   'death': mean([f['death'] for f in finished]),
-                   'return': mean([f['return'] for f in finished]),
-                   'segment_ticks': mean([f['ticks'] for f in finished if f['success']]),
-                   'best_ticks': best and best[0], 'best_frames': best and best[1], 'adopted': adopted,
-                   'entries': len(table.entries), 'live': sum(len(rows) for rows in live.values()),
-                   'taken': taken, 'dropped': dropped, 'levels': table.levels(), 'quickest': dict(sorted(table.quickest.items())),
-                   'policy_loss': mean([l[0] for l in losses]), 'value_loss': mean([l[1] for l in losses]),
-                   'entropy': mean([l[2] for l in losses])}
+                   'rollout_rate': round(steps * count / rollout_seconds), 'return': mean([f['return'] for f in finished]),
+                   'adopted': adopted, 'policy_loss': mean([l[0] for l in losses]),
+                   'value_loss': mean([l[1] for l in losses]), 'entropy': mean([l[2] for l in losses])}
+            # One course's figures stand at the top level; several are listed by name.
+            row.update(report[courses[0].name] if len(courses) == 1 else {'courses': report})
             log.write(json.dumps(row) + '\n')
             log.flush()
             if iteration % args.checkpoint_every == 0:
@@ -164,7 +241,8 @@ def main(argv=None):
     finally:
         save()
         shards.close()
-        session.close()
+        for course in courses:
+            course.session.close()
         log.close()
         improvements.close()
 

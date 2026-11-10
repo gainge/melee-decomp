@@ -458,15 +458,19 @@ def course(config, lineages, count, seed):
 class Shards:
     """Environments in worker processes, stepped as one batch. `make(config,
     payload, count, seed)` builds one worker's environment (CourseEnv over
-    lineages given as pad hex unless told otherwise)."""
+    lineages given as pad hex unless told otherwise). With `each`, `config` and
+    `payload` are lists with one entry per worker, so workers can run
+    different courses. Every summary and arrival a step returns carries its
+    worker's index."""
 
-    def __init__(self, config, payload, workers, envs_per_worker, seed=0, make=course):
+    def __init__(self, config, payload, workers, envs_per_worker, seed=0, make=course, each=False):
         context = mp.get_context('fork')
         self.pipes, self.processes, self.per = [], [], envs_per_worker
         for w in range(workers):
             ours, theirs = context.Pipe()
+            given = (config[w], payload[w]) if each else (config, payload)
             process = context.Process(target=_serve, daemon=True,
-                                      args=(theirs, make, config, payload, envs_per_worker, seed * 1000 + w))
+                                      args=(theirs, make, *given, envs_per_worker, seed * 1000 + w))
             process.start()
             theirs.close()
             self.pipes.append(ours)
@@ -490,8 +494,8 @@ class Shards:
         parts = [self._receive(pipe, 'stepped') for pipe in self.pipes]
         self.observations = np.concatenate([p[0] for p in parts])
         self.motions = np.concatenate([p[1] for p in parts])
-        finished = [summary for p in parts for summary in p[4]]
-        found = [arrival for p in parts for arrival in p[5]]
+        finished = [dict(summary, worker=w) for w, p in enumerate(parts) for summary in p[4]]
+        found = [dict(arrival, worker=w) for w, p in enumerate(parts) for arrival in p[5]]
         return (self.observations, self.motions, np.concatenate([p[2] for p in parts]),
                 np.concatenate([p[3] for p in parts]), finished, found)
 
