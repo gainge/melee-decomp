@@ -221,19 +221,34 @@ class Table:
     entry is left alone only when the quickest segment of all, once per
     standing target, already puts it past the best completion.
 
-    A segment's goal is drawn among the standing targets with less weight on a
-    goal that has only failed from its entry: most pairs of entry and goal are
-    out of reach within a horizon, and trials are the budget."""
+    Trials are the budget, and a pair of entry and goal earns them by what it
+    returns: arrivals the table took, per trial, with a prior that gives an
+    untried pair the benefit of the doubt. Success is the wrong measure. A pair
+    that always succeeds no sooner than the table already holds returns
+    nothing, and weighted by success such pairs took nine trials in ten. An
+    entry is weighted the same way, by the mean of its goals."""
     OPTIMISTIC = 10             # ticks assumed for a segment into a target none has reached yet
     TEMPERATURE = 60.0          # ticks per e-fold of sampling weight
     UNIFORM = 0.2
-    FAILURES = 20               # failures of a goal that has never succeeded which halve its weight
+    PRIOR = 20                  # trials an untried pair of entry and goal is counted as having spent on one arrival
     BARREN = 20                 # successes an entry was due, at the overall rate, when it is dropped for having none
 
     def __init__(self, slots):
         self.slots = tuple(slots)
         self.entries, self.quickest, self.banned, self.best = {}, {}, set(), None
         self.trials = self.successes = 0
+
+    def take(self, found):
+        """Offer every arrival, soonest first, and credit each one taken to the
+        pair of entry and goal that made it; returns how many were taken."""
+        by_id = {entry['id']: entry for entry in self.entries.values()}
+        taken = 0
+        for arrival in sorted(found, key=lambda arrival: arrival['tick']):
+            if self.offer(arrival):
+                taken += 1
+                if arrival['parent'] in by_id:
+                    by_id[arrival['parent']]['goals'].setdefault(arrival['goal'], [0, 0, 0])[2] += 1
+        return taken
 
     def offer(self, found):
         """Take an arrival if it is the earliest for its key; returns whether it was."""
@@ -256,7 +271,7 @@ class Table:
             if entry is not None:
                 entry['trials'] += 1
                 entry['successes'] += summary['success']
-                tried = entry['goals'].setdefault(summary['goal'], [0, 0])
+                tried = entry['goals'].setdefault(summary['goal'], [0, 0, 0])
                 tried[0] += 1
                 tried[1] += summary['success']
         dropped, rate = 0, self.successes / max(1, self.trials)
@@ -285,8 +300,20 @@ class Table:
         return levels
 
     def goal_weights(self, entry):
-        return {goal: 0.5 ** (trials / self.FAILURES) for goal, (trials, successes) in entry['goals'].items()
-                if not successes}
+        """The sampling weight of each standing target as a goal from an entry."""
+        mask = entry['key'][0]
+        goals = [slot for slot in self.slots if not mask >> slot & 1]
+        raw = [(entry['goals'].get(goal, (0, 0, 0))[2] + 1) / (entry['goals'].get(goal, (0, 0, 0))[0] + self.PRIOR)
+               for goal in goals]
+        total = sum(raw)
+        return {goal: (1 - self.UNIFORM) * weight / total + self.UNIFORM / len(goals) for goal, weight in zip(goals, raw)}
+
+    def returns(self, entry):
+        """Arrivals taken per trial over an entry's goals, with the prior: what a segment from it is worth trying."""
+        mask = entry['key'][0]
+        goals = [slot for slot in self.slots if not mask >> slot & 1]
+        return sum((entry['goals'].get(goal, (0, 0, 0))[2] + 1) / (entry['goals'].get(goal, (0, 0, 0))[0] + self.PRIOR)
+                   for goal in goals) / len(goals)
 
     def assignments(self, rng, workers, per_worker):
         """Per worker, the (id, tick, route) entries its segments start from next."""
@@ -294,7 +321,8 @@ class Table:
         weighted = {}
         for level, rows in levels.items():
             least = min(promise for promise, _ in rows)
-            weights = [(1 - self.UNIFORM) * math.exp(-(promise - least) / self.TEMPERATURE) for promise, _ in rows]
+            weights = [(1 - self.UNIFORM) * math.exp(-(promise - least) / self.TEMPERATURE) * self.returns(entry)
+                       for promise, entry in rows]
             total = sum(weights)
             weighted[level] = ([entry for _, entry in rows],
                                [weight / total + self.UNIFORM / len(rows) for weight in weights])

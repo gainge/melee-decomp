@@ -115,7 +115,7 @@ def main(argv=None):
             losses = T.update(model, optim, store, observation, motion, args)
 
             dropped = table.record(finished)
-            taken = sum(table.offer(arrival) for arrival in sorted(found, key=lambda arrival: arrival['tick']))
+            taken = table.take(found)
             # The soonest completion, if it cold-runs, is the route to beat from here on.
             adopted = None
             for candidate in sorted((f for f in found if f['complete']), key=lambda f: f['tick'])[:3]:

@@ -49,12 +49,17 @@ def check_table(U):
     assert {level: len(rows) for level, rows in table.live().items()} == {0: 1, 1: 1}, 'a completion starts no segment'
     table.best = 100
     assert list(table.live()) == [0], 'an entry the quickest segments cannot bring under the best route is left alone'
-    assert 0 < table.goal_weights(table.entries[(1, 0)])[1] < 0.01, 'a goal that only fails loses weight'
-    assert table.goal_weights(table.entries[U.ROOT_KEY]) == {}, 'a goal that has succeeded keeps its weight'
+    weights = table.goal_weights(table.entries[(1, 0)])
+    assert set(weights) == {1, 2} and abs(sum(weights.values()) - 1) < 1e-9
+    assert weights[1] < weights[2], 'a goal tried often for no arrival loses weight to an untried one'
+    assert table.take([entry('c', (3, 1), 70) | {'parent': 'a', 'goal': 1}]) == 1
+    assert table.entries[(1, 0)]['goals'][1][2] == 1 and table.goal_weights(table.entries[(1, 0)])[1] > weights[1], \
+        'an arrival the table took is credited to the pair that made it'
+    assert table.returns(table.entries[(3, 1)]) > table.returns(table.entries[(1, 0)]), 'an untried entry is worth more trials'
     given = table.assignments(random.Random(0), 3, 2)
-    assert len(given) == 3 and all(rows == [('root', 0, '', {})] for rows in given)
-    assert [row['broken'] for row in table.summary()] == [[], [0], [0, 1, 2]]
-    assert table.levels() == {0: 0, 1: 50, 3: 300} and table.earliest()[(1, 0)] == 50
+    assert len(given) == 3 and all(len(rows) == 1 and rows[0][:3] == ('root', 0, '') for rows in given)
+    assert [row['broken'] for row in table.summary()] == [[], [0], [0, 1], [0, 1, 2]]
+    assert table.levels() == {0: 0, 1: 50, 2: 70, 3: 300} and table.earliest()[(1, 0)] == 50
 
 
 def check_segments(C, U, env, session, steps, rng, earliest):
