@@ -147,6 +147,92 @@ def decision(heads, action, need_goal):
             need_goal * goal.entropy() + (1 - need_goal) * entropy)
 
 
+def rollout(model, shards, steps, observation, motion):
+    """`steps` decisions of every episode slot. Returns the stored transitions,
+    the ended episodes' summaries, the arrivals offered, the next observation
+    and motions, and the seconds taken."""
+    import torch
+    torch.set_num_threads(2)             # the workers own the cores while episodes step
+    count, width = shards.count, len(C.OBSERVATION_NAMES)
+    store = {'observation': torch.zeros(steps, count, width), 'motion': torch.zeros(steps, count, dtype=torch.long),
+             'action': torch.zeros(steps, count, len(C.SIZES), dtype=torch.long), 'logp': torch.zeros(steps, count),
+             'value': torch.zeros(steps, count), 'reward': torch.zeros(steps, count), 'done': torch.zeros(steps, count)}
+    finished, found = [], []
+    started = time.perf_counter()
+    for t in range(steps):
+        with torch.no_grad():
+            heads, value = model(observation, motion)
+            action = torch.stack([head.sample() for head in heads], -1)
+            logp, _ = decision(heads, action, observation[:, C.NEED_GOAL])
+        store['observation'][t], store['motion'][t], store['action'][t] = observation, motion, action
+        store['logp'][t], store['value'][t] = logp, value
+        rows, motions, rewards, dones, ended, arrivals = shards.step(action.numpy())
+        observation, motion = torch.from_numpy(rows), torch.from_numpy(motions)
+        store['reward'][t], store['done'][t] = torch.from_numpy(rewards), torch.from_numpy(dones.astype(np.float32))
+        finished += ended
+        found += arrivals
+    return store, finished, found, observation, motion, time.perf_counter() - started
+
+
+def update(model, optim, store, observation, motion, args):
+    """PPO epochs over one rollout; returns (policy loss, value loss, entropy, goal entropy) per minibatch."""
+    import torch
+    steps, count = store['reward'].shape
+    # Undiscounted GAE: every episode end is a true terminal (completion, death or deadline).
+    with torch.no_grad():
+        _, last = model(observation, motion)
+    advantage, running = torch.zeros(steps, count), torch.zeros(count)
+    for t in reversed(range(steps)):
+        alive = 1.0 - store['done'][t]
+        following = last if t == steps - 1 else store['value'][t + 1]
+        delta = store['reward'][t] + following * alive - store['value'][t]
+        running = delta + args.lam * alive * running
+        advantage[t] = running
+    target = advantage + store['value']
+
+    torch.set_num_threads(args.threads)
+    flat = {name: tensor.reshape(steps * count, *tensor.shape[2:]) for name, tensor in store.items()}
+    flat_advantage, flat_target = advantage.reshape(-1), target.reshape(-1)
+    losses = []
+    for _ in range(args.epochs):
+        for batch in torch.randperm(steps * count).split(args.minibatch):
+            heads, value = model(flat['observation'][batch], flat['motion'][batch])
+            need_goal = flat['observation'][batch][:, C.NEED_GOAL]
+            logp, entropy = decision(heads, flat['action'][batch], need_goal)
+            goal_entropy = (entropy * need_goal).sum() / need_goal.sum().clamp(min=1)
+            entropy = entropy.mean()
+            adv = flat_advantage[batch]
+            adv = (adv - adv.mean()) / (adv.std() + 1e-8)
+            ratio = (logp - flat['logp'][batch]).exp()
+            policy_loss = -torch.min(ratio * adv, ratio.clamp(1 - args.clip, 1 + args.clip) * adv).mean()
+            value_loss = (value - flat_target[batch]).pow(2).mean()
+            loss = policy_loss + 0.5 * value_loss - args.entropy_coef * entropy
+            optim.zero_grad()
+            loss.backward()
+            torch.nn.utils.clip_grad_norm_(model.parameters(), 0.5)
+            optim.step()
+            losses.append((policy_loss.item(), value_loss.item(), entropy.item(), goal_entropy.item()))
+    return losses
+
+
+def ppo_arguments(parser):
+    parser.add_argument('--workers', type=int, default=28)
+    parser.add_argument('--envs', type=int, default=36, help='episodes per worker')
+    parser.add_argument('--steps', type=int, default=128, help='decisions per episode slot per iteration')
+    parser.add_argument('--hours', type=float, default=1.0)
+    parser.add_argument('--iterations', type=int, default=10 ** 9)
+    parser.add_argument('--hidden', type=int, nargs='+', default=[512, 512])
+    parser.add_argument('--lr', type=float, default=3e-4)
+    parser.add_argument('--lam', type=float, default=0.95)
+    parser.add_argument('--clip', type=float, default=0.2)
+    parser.add_argument('--epochs', type=int, default=3)
+    parser.add_argument('--minibatch', type=int, default=8192)
+    parser.add_argument('--entropy-coef', type=float, default=0.01)
+    parser.add_argument('--threads', type=int, default=16, help='torch threads for the update')
+    parser.add_argument('--checkpoint-every', type=int, default=10)
+    parser.add_argument('--seed', type=int, default=0)
+
+
 def load_pads(path, origin):
     return ''.join(pad.hex() for pad in R.load_route(path, origin).pads)
 
@@ -166,18 +252,7 @@ def main(argv=None):
     parser.add_argument('--asset-root', type=Path, default=ROOT / 'research/target-test/local/extracted/files')
     parser.add_argument('--output', type=Path, required=True)
     parser.add_argument('--resume', type=Path, help='an earlier output folder: its policy and lineages')
-    parser.add_argument('--workers', type=int, default=28)
-    parser.add_argument('--envs', type=int, default=36, help='episodes per worker')
-    parser.add_argument('--steps', type=int, default=128, help='decisions per episode slot per iteration')
-    parser.add_argument('--hours', type=float, default=1.0)
-    parser.add_argument('--iterations', type=int, default=10 ** 9)
-    parser.add_argument('--hidden', type=int, nargs='+', default=[512, 512])
-    parser.add_argument('--lr', type=float, default=3e-4)
-    parser.add_argument('--lam', type=float, default=0.95)
-    parser.add_argument('--clip', type=float, default=0.2)
-    parser.add_argument('--epochs', type=int, default=3)
-    parser.add_argument('--minibatch', type=int, default=8192)
-    parser.add_argument('--entropy-coef', type=float, default=0.01)
+    ppo_arguments(parser)
     parser.add_argument('--stretch', type=float, default=C.Config.stretch)
     parser.add_argument('--slack', type=int, default=C.Config.slack)
     parser.add_argument('--spawn-share', type=float, default=C.Config.spawn_share)
@@ -191,9 +266,6 @@ def main(argv=None):
     parser.add_argument('--frontier-cap', type=int, default=512, help='frontier entries kept, by promised completion')
     parser.add_argument('--frontier-temperature', type=float, default=45.0,
                         help='ticks of promised completion per e-fold of sampling weight')
-    parser.add_argument('--threads', type=int, default=16, help='torch threads for the update')
-    parser.add_argument('--checkpoint-every', type=int, default=10)
-    parser.add_argument('--seed', type=int, default=0)
     args = parser.parse_args(argv)
     require(not args.output.exists() or not any(args.output.iterdir()), 'preserve existing training output')
     args.output.mkdir(parents=True, exist_ok=True)
@@ -246,63 +318,9 @@ def main(argv=None):
         for iteration in range(args.iterations):
             if time.perf_counter() - started > args.hours * 3600:
                 break
-            torch.set_num_threads(2)             # the workers own the cores while episodes step
-            store = {'observation': torch.zeros(steps, count, width), 'motion': torch.zeros(steps, count, dtype=torch.long),
-                     'action': torch.zeros(steps, count, len(C.SIZES), dtype=torch.long),
-                     'logp': torch.zeros(steps, count),
-                     'value': torch.zeros(steps, count), 'reward': torch.zeros(steps, count),
-                     'done': torch.zeros(steps, count)}
-            finished, found = [], []
-            rollout_started = time.perf_counter()
-            for t in range(steps):
-                with torch.no_grad():
-                    heads, value = model(observation, motion)
-                    action = torch.stack([head.sample() for head in heads], -1)
-                    logp, _ = decision(heads, action, observation[:, C.NEED_GOAL])
-                store['observation'][t], store['motion'][t], store['action'][t] = observation, motion, action
-                store['logp'][t], store['value'][t] = logp, value
-                rows, motions, rewards, dones, ended, arrivals = shards.step(action.numpy())
-                observation, motion = torch.from_numpy(rows), torch.from_numpy(motions)
-                store['reward'][t], store['done'][t] = torch.from_numpy(rewards), torch.from_numpy(dones.astype(np.float32))
-                finished += ended
-                found += arrivals
-            rollout_seconds = time.perf_counter() - rollout_started
+            store, finished, found, observation, motion, rollout_seconds = rollout(model, shards, steps, observation, motion)
             decisions += steps * count
-
-            # Undiscounted GAE: every episode end is a true terminal (completion, death or deadline).
-            with torch.no_grad():
-                _, last = model(observation, motion)
-            advantage, running = torch.zeros(steps, count), torch.zeros(count)
-            for t in reversed(range(steps)):
-                alive = 1.0 - store['done'][t]
-                following = last if t == steps - 1 else store['value'][t + 1]
-                delta = store['reward'][t] + following * alive - store['value'][t]
-                running = delta + args.lam * alive * running
-                advantage[t] = running
-            target = advantage + store['value']
-
-            torch.set_num_threads(args.threads)
-            flat = {name: tensor.reshape(steps * count, *tensor.shape[2:]) for name, tensor in store.items()}
-            flat_advantage, flat_target = advantage.reshape(-1), target.reshape(-1)
-            losses = []
-            for _ in range(args.epochs):
-                for batch in torch.randperm(steps * count).split(args.minibatch):
-                    heads, value = model(flat['observation'][batch], flat['motion'][batch])
-                    need_goal = flat['observation'][batch][:, C.NEED_GOAL]
-                    logp, entropy = decision(heads, flat['action'][batch], need_goal)
-                    goal_entropy = (entropy * need_goal).sum() / need_goal.sum().clamp(min=1)
-                    entropy = entropy.mean()
-                    adv = flat_advantage[batch]
-                    adv = (adv - adv.mean()) / (adv.std() + 1e-8)
-                    ratio = (logp - flat['logp'][batch]).exp()
-                    policy_loss = -torch.min(ratio * adv, ratio.clamp(1 - args.clip, 1 + args.clip) * adv).mean()
-                    value_loss = (value - flat_target[batch]).pow(2).mean()
-                    loss = policy_loss + 0.5 * value_loss - args.entropy_coef * entropy
-                    optim.zero_grad()
-                    loss.backward()
-                    torch.nn.utils.clip_grad_norm_(model.parameters(), 0.5)
-                    optim.step()
-                    losses.append((policy_loss.item(), value_loss.item(), entropy.item(), goal_entropy.item()))
+            losses = update(model, optim, store, observation, motion, args)
 
             # The shortest verified completion per lineage becomes that lineage.
             adopted = []

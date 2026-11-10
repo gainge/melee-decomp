@@ -1,0 +1,158 @@
+#!/usr/bin/env python3
+"""Tour segments and their table on the engine, along Fox's recorded clear: the
+break states of the route replay from the origin to their keys and end in a
+completion; the table keeps the earliest arrival per key, restores a displaced
+arrival when its successor proves barren, bans the barren one, bounds what is
+left by the quickest segments seen and leaves alone entries that cannot beat the
+best route; random segments end with returns that are their rewards' sum, a
+success's return is its time and potentials alone, a failure pays its whole
+horizon and a margin, and each arrival offered is sooner than the table's, replays to
+its own state and completes the course if it says so; worker shards step
+segments and take assignments. Skips without numpy or the qualified Fox case."""
+import argparse
+import json
+from pathlib import Path
+import random
+
+import route as R
+from test_learn import origin_fox
+
+
+def check_seeds(C, U, world, pads):
+    seeds = list(U.arrivals_along(world, pads))
+    assert seeds and seeds[-1]['complete'] and not any(seed['complete'] for seed in seeds[:-1])
+    assert [seed['tick'] for seed in seeds] == sorted(seed['tick'] for seed in seeds)
+    for seed in seeds[::3]:
+        with world.root.keep(C.pads_of(seed['route'])) as cold:
+            assert cold.state['hash'] == seed['id'] and cold.state['tick'] - world.root.tick == seed['tick']
+            assert (cold.state['broken_targets'], C.last_broken(cold.state)) == seed['key']
+    return seeds
+
+
+def check_table(U):
+    table = U.Table(range(3))
+    entry = lambda name, key, tick, complete=False: {'id': name, 'key': key, 'tick': tick, 'route': '', 'complete': complete}
+    assert table.offer(entry('root', U.ROOT_KEY, 0)) and table.offer(entry('a', (1, 0), 50))
+    assert not table.offer(entry('late', (1, 0), 50)) and table.offer(entry('b', (1, 0), 40))
+    assert table.entries[(1, 0)]['id'] == 'b' and table.entries[(1, 0)]['displaced']['id'] == 'a'
+    assert table.bound(1) == 2 * table.OPTIMISTIC
+    done = {'entry': 'b', 'goal': 1, 'success': False, 'ticks': 400}
+    assert table.record([done] * (table.BARREN - 1)) == 0 and table.record([done]) == 1
+    assert table.entries[(1, 0)]['id'] == 'a' and not table.offer(entry('b', (1, 0), 40)), 'a barren arrival is banned'
+    table.record([{'entry': 'a', 'goal': 1, 'success': True, 'ticks': 30}])
+    assert table.quickest == {1: 30} and table.bound(1) == 30 + table.OPTIMISTIC
+    assert table.offer(entry('end', (7, 2), 300, complete=True))
+    assert {level: len(rows) for level, rows in table.live().items()} == {0: 1, 1: 1}, 'a completion starts no segment'
+    table.best = 60
+    assert list(table.live()) == [0], 'an entry whose bound exceeds the best route is left alone'
+    given = table.assignments(random.Random(0), 3, 2)
+    assert len(given) == 3 and all(rows == [('root', 0, '')] for rows in given)
+    assert table.levels() == {0: 0, 1: 50, 3: 300} and table.earliest()[(1, 0)] == 50
+
+
+def check_segments(C, U, env, session, steps, rng, earliest):
+    import numpy as np
+    count = len(env.episodes)
+    totals, starts = np.zeros(count), [episode.phi for episode in env.episodes]
+    successes, failures, arrivals, completed = 0, 0, 0, 0
+    for _ in range(steps):
+        actions = [[rng.randrange(size) for size in C.SIZES] for _ in range(count)]
+        lefts = [episode.snap.state['remaining_targets'] for episode in env.episodes]
+        observations, motions, rewards, dones, finished, found = env.step(actions)
+        assert observations.shape == (count, len(C.OBSERVATION_NAMES)) and np.isfinite(observations).all()
+        assert not observations[:, C.NEED_GOAL].any() and int(dones.sum()) == len(finished)
+        totals += rewards
+        ended = iter(finished)
+        for slot in np.flatnonzero(dones):
+            summary = next(ended)
+            assert abs(summary['return'] - totals[slot]) < 1e-4, "a segment's return is its rewards' sum"
+            assert 0 < summary['ticks'] <= env.config.horizon + max(C.WAITS)
+            if summary['success']:
+                assert summary['return'] > -summary['ticks'] / C.UNIT - starts[slot] - lefts[slot] - 1e-4, \
+                    "a success's return is its time and potentials"
+                successes += 1
+            else:
+                # A failure pays its whole horizon and the margin; approach and other breaks can offset part.
+                assert summary['return'] <= -env.config.horizon / C.UNIT - C.FAIL_MARGIN + 1 + lefts[slot] + 1e-4
+                failures += 1
+            totals[slot], starts[slot] = 0.0, env.episodes[slot].phi
+        for arrival in found:
+            assert arrival['tick'] < earliest.get(arrival['key'], R.MAX_TICKS), 'an arrival no sooner than known was offered'
+            earliest[arrival['key']] = arrival['tick']
+            pads = C.pads_of(arrival['route'])
+            assert len(pads) == arrival['tick']
+            if arrival['complete']:
+                result = session.run(R.Route(session.origin.id, pads), full=False)
+                assert result.stop_reason == 'completed' and result.ticks == len(pads)
+                completed += 1
+            else:
+                with env.world.root.keep(pads) as cold:
+                    assert cold.state['hash'] == arrival['id']
+                    assert (cold.state['broken_targets'], C.last_broken(cold.state)) == arrival['key']
+            arrivals += 1
+    assert failures and successes, 'random segments ended one way only'
+    return {'successes': successes, 'failures': failures, 'arrivals': arrivals, 'completed': completed}
+
+
+def check_shards(C, U, config, payload):
+    import numpy as np
+    shards = C.Shards(config, payload, 2, 3, seed=4, make=U.tour)
+    try:
+        assert shards.count == 6
+        actions = np.zeros((6, len(C.SIZES)), np.int64)
+        for _ in range(4):
+            observations, motions, rewards, dones, finished, found = shards.step(actions)
+            assert observations.shape == (6, len(C.OBSERVATION_NAMES)) and rewards.shape == dones.shape == (6,)
+        assert shards.call('assign', [(payload[0][:1], {}), (payload[0][-1:], {})]) == [0, 0]
+        shards.step(actions)
+    finally:
+        shards.close()
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--executable', type=Path, required=True)
+    parser.add_argument('--asset-root', type=Path, required=True)
+    parser.add_argument('--report', type=Path)
+    args = parser.parse_args()
+    try:
+        import numpy  # noqa: F401
+    except ImportError:
+        print('skip: numpy missing')
+        return 0
+    import rl_course as C
+    import rl_tour as U
+    check_table(U)
+    origin = origin_fox()
+    if origin is None:
+        print('skip: qualified Fox case missing')
+        return 0
+    executable, asset_root = str(args.executable.resolve()), str(args.asset_root.resolve())
+    config = U.Config(case=str(origin.case_path), executable=executable, asset_root=asset_root, horizon=240)
+    with R.RouteSession(executable, asset_root, origin) as session:
+        result = session.run(origin.recorded, full=False)
+        assert result.stop_reason == 'completed'
+        pads = origin.recorded.pads[:result.ticks]
+        # A worker's own world gives the seeds; late entries leave targets a random segment can reach.
+        env = U.TourEnv(config, ([('root', 0, '')], {}), 2, seed=1)
+        try:
+            seeds = check_seeds(C, U, env.world, pads)
+        finally:
+            env.close()
+        entries = [(seed['id'], seed['tick'], seed['route']) for seed in seeds if not seed['complete']]
+        earliest = {seed['key']: seed['tick'] for seed in seeds}
+        env = U.TourEnv(config, (entries[-4:], earliest), 24, seed=2)
+        try:
+            report = check_segments(C, U, env, session, 500, random.Random(3), dict(earliest))
+        finally:
+            env.close()
+    check_shards(C, U, config, (entries, earliest))
+    report['passed'] = True
+    if args.report:
+        args.report.write_text(json.dumps(report, indent=2) + '\n')
+    print(json.dumps(report))
+    return 0
+
+
+if __name__ == '__main__':
+    raise SystemExit(main())

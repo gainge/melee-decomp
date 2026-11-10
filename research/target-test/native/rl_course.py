@@ -421,10 +421,10 @@ def pads_of(text):
     return tuple(R.Pad.from_hex(text[i:i + 16]) for i in range(0, len(text), 16))
 
 
-def _serve(pipe, config, lineages, count, seed):
+def _serve(pipe, make, config, payload, count, seed):
     env = None
     try:
-        env = CourseEnv(config, [pads_of(text) for text in lineages], count, seed)
+        env = make(config, payload, count, seed)
         pipe.send(('ready', env.observe()))
         while True:
             command, value = pipe.recv()
@@ -437,6 +437,9 @@ def _serve(pipe, config, lineages, count, seed):
             elif command == 'frontier':
                 env.frontier.update(*value)
                 pipe.send(('ranked', len(env.frontier.entries)))
+            elif command == 'call':
+                method, arguments = value
+                pipe.send(('called', getattr(env, method)(*arguments)))
             elif command == 'close':
                 break
     except (EOFError, KeyboardInterrupt):
@@ -448,16 +451,22 @@ def _serve(pipe, config, lineages, count, seed):
             env.close()
 
 
-class Shards:
-    """Course environments in worker processes, stepped as one batch."""
+def course(config, lineages, count, seed):
+    return CourseEnv(config, [pads_of(text) for text in lineages], count, seed)
 
-    def __init__(self, config, lineages, workers, envs_per_worker, seed=0):
+
+class Shards:
+    """Environments in worker processes, stepped as one batch. `make(config,
+    payload, count, seed)` builds one worker's environment (CourseEnv over
+    lineages given as pad hex unless told otherwise)."""
+
+    def __init__(self, config, payload, workers, envs_per_worker, seed=0, make=course):
         context = mp.get_context('fork')
         self.pipes, self.processes, self.per = [], [], envs_per_worker
         for w in range(workers):
             ours, theirs = context.Pipe()
-            process = context.Process(target=_serve, args=(theirs, config, lineages, envs_per_worker, seed * 1000 + w),
-                                      daemon=True)
+            process = context.Process(target=_serve, daemon=True,
+                                      args=(theirs, make, config, payload, envs_per_worker, seed * 1000 + w))
             process.start()
             theirs.close()
             self.pipes.append(ours)
@@ -499,6 +508,12 @@ class Shards:
             pipe.send(('frontier', (new, ids, weights)))
         for pipe in self.pipes:
             self._receive(pipe, 'ranked')
+
+    def call(self, method, arguments):
+        """Call a method of every worker's environment, each with its own arguments."""
+        for pipe, given in zip(self.pipes, arguments):
+            pipe.send(('call', (method, given)))
+        return [self._receive(pipe, 'called') for pipe in self.pipes]
 
     def close(self):
         for pipe in self.pipes:

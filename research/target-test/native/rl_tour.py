@@ -1,0 +1,298 @@
+#!/usr/bin/env python3
+"""A course as a tour: segments between breaks, solved apart and chained exactly.
+
+rl_course asks one policy to finish the whole course sooner than a known route
+in a single episode. That stalls where the search's own routes stall: the policy
+keeps the target order it started with, and a segment it improves counts only
+if the same episode also matches every later segment. Here the two questions
+are separate layers that share one currency, ticks.
+
+The *controller* is a goal-conditioned policy with one job: from this exact
+state, break target g as soon as possible. Its episodes are single segments
+(a start state, a goal, a short horizon), so credit is local and every
+(state, goal) pair is practised, not only the pairs one route passes through.
+
+The *table* is the order layer and has no learned part: the earliest known
+arrival at every (broken set, last broken target), each an exact state with the
+pads that reach it from the origin. Segments start at table entries, and a
+segment that reaches a key sooner than its entry replaces it, so each segment
+keeps the best of all its trials and a route is a chain of entries. This is the
+dynamic program over subsets that solves a travelling-salesman tour, with the
+simulator as the cost of an edge: it scores orders by what the fighter can
+actually do between two breaks, including a target broken on the way to
+another, and it never compares positions.
+
+An entry is the earliest arrival, not the best: it may be falling to its death.
+An entry no segment succeeds from is dropped and the arrival it displaced
+restored. Nothing here is evidence: a chained route is a prediction until a
+capture matches it.
+"""
+from __future__ import annotations
+
+from collections import OrderedDict
+from dataclasses import dataclass
+import math
+import random
+
+import numpy as np
+
+import route as R
+import rl_course as C
+import rl_env as E
+import sim as S
+
+ROOT_KEY = (0, C.NO_GOAL)
+
+
+@dataclass(frozen=True)
+class Config:
+    case: str
+    executable: str
+    asset_root: str
+    horizon: int = 400              # ticks a segment may take
+    shaping: float = 1.0
+    track_ticks: int = 6000
+
+
+@dataclass
+class Segment:
+    snap: R.Snapshot
+    entry: str
+    prefix: tuple
+    pads: list
+    goal: int
+    tick: int
+    deadline: int
+    phi: float
+    started: int
+    ret: float = 0.0
+
+
+def arrivals_along(world, pads):
+    """The state after every break of a route, as table arrivals."""
+    base, mask = world.root.tick, world.root.state['broken_targets']
+    with world.root.keep() as walker:
+        for i, pad in enumerate(pads):
+            state = walker.step((pad,))
+            if state['broken_targets'] != mask:
+                mask = state['broken_targets']
+                if not state['terminal'] or not state['remaining_targets']:
+                    yield arrival(state, base, pads[:i + 1])
+            if state['terminal']:
+                return
+
+
+def arrival(state, base, pads, parent=None, goal=C.NO_GOAL):
+    return {'id': state['hash'], 'key': (state['broken_targets'], C.last_broken(state)), 'tick': state['tick'] - base,
+            'route': ''.join(pad.hex() for pad in pads), 'complete': not state['remaining_targets'],
+            'parent': parent, 'goal': goal}
+
+
+class TourEnv:
+    """Segments of one worker: one route server, snapshots parked at the entries
+    it was assigned, and `count` segment slots."""
+    PARKED = 64
+
+    def __init__(self, config, payload, count, seed):
+        self.config, self.rng = config, random.Random(seed)
+        self.origin = R.Origin(config.case)
+        self.session = R.RouteSession(config.executable, config.asset_root, self.origin)
+        self.world = S.World(self.session, ticks=config.track_ticks, calibrate=False, geometry=False)
+        self.base = self.world.root.tick
+        self.actions = E.ActionsV3(self.origin)
+        self.parked, self.found, self.native_stops = OrderedDict(), [], 0
+        self.assign(*payload)
+        self.episodes = [self.start() for _ in range(count)]
+
+    def close(self):
+        for episode in self.episodes:
+            episode.snap.close()
+        for _, snapshot in self.parked.values():
+            snapshot.close()
+        self.world.close()
+        self.session.close()
+
+    def assign(self, entries, earliest):
+        """Start segments at `entries` ((id, tick, route) each) from now on, and
+        offer only arrivals sooner than `earliest` holds for their key."""
+        self.entries = {name: (tick, route) for name, tick, route in entries}
+        self.order, self.earliest = list(self.entries), dict(earliest)
+        return self.native_stops
+
+    def start(self):
+        name = self.rng.choice(self.order)
+        if name not in self.parked:
+            pads = C.pads_of(self.entries[name][1])
+            self.parked[name] = (pads, self.world.root.keep(pads))
+            while len(self.parked) > self.PARKED:
+                self.parked.popitem(last=False)[1][1].close()
+        self.parked.move_to_end(name)
+        pads, parked = self.parked[name]
+        snap = parked.keep()
+        state = snap.state
+        goal = self.rng.choice(sorted(C.standing(state, self.world.track)))
+        return Segment(snap, name, pads, [], goal, state['tick'], state['tick'] + self.config.horizon,
+                       C.potential(state, self.world.track, self.config.shaping, goal), state['tick'])
+
+    def observe(self):
+        rows, motions = [], []
+        for episode in self.episodes:
+            previous = episode.pads[-1] if episode.pads else episode.prefix[-1] if episode.prefix else None
+            rows.append(C.observation(episode.snap.state, self.world.track, previous, episode.deadline, episode.goal))
+            motions.append(min(max(episode.snap.state['motion_id'], 0), C.MOTIONS - 1))
+        return np.asarray(rows, np.float32), np.asarray(motions, np.int64)
+
+    def step(self, actions):
+        """One decision per segment, in rl_course's action vocabulary (the goal
+        head is unused). Returns what CourseEnv.step returns: `finished` holds a
+        summary per ended segment and `found` the arrivals sooner than known."""
+        held = []
+        for episode, (press, stick, wait, _) in zip(self.episodes, actions):
+            previous = episode.pads[-1] if episode.pads else episode.prefix[-1] if episode.prefix else None
+            pads = self.actions.pads(C._PRESS_V3[press], C._STICK_V3[stick], wait, previous)
+            episode.snap.send_step(pads, self.world.binary)
+            held.append(pads)
+        rewards, dones, finished = np.zeros(len(held), np.float32), np.zeros(len(held), np.bool_), []
+        for i, (episode, pads) in enumerate(zip(self.episodes, held)):
+            before = episode.snap.state
+            try:
+                state = episode.snap.receive_step()
+            except R.RouteExecutionError:
+                # A native stop (an unported or excluded path): the segment fails where it stood.
+                self.native_stops += 1
+                state = dict(before, terminal=True)
+            dt = state['tick'] - episode.tick
+            episode.pads += pads[:dt]
+            episode.tick = state['tick']
+            # A break the fighter does not survive is no arrival.
+            broke = bool(state['broken_targets'] >> episode.goal & 1) and (
+                not state['terminal'] or not state['remaining_targets'])
+            failed = not broke and (state['terminal'] or state['tick'] >= episode.deadline)
+            reward = -dt / C.UNIT
+            if broke:
+                phi = -float(state['remaining_targets'])    # where the next target stands is not this segment's concern
+            elif failed:
+                phi = episode.phi
+                reward -= max(0, episode.deadline - state['tick']) / C.UNIT + C.FAIL_MARGIN
+            else:
+                phi = C.potential(state, self.world.track, self.config.shaping, episode.goal)
+            reward += phi - episode.phi
+            episode.phi, episode.ret = phi, episode.ret + reward
+            rewards[i] = reward
+            if broke or failed:
+                dones[i] = True
+                finished.append({'entry': episode.entry, 'goal': episode.goal, 'success': broke,
+                                 'death': bool(state['terminal']) and not broke,
+                                 'ticks': state['tick'] - episode.started, 'return': episode.ret})
+                if broke:
+                    key = (state['broken_targets'], C.last_broken(state))
+                    if state['tick'] - self.base < self.earliest.get(key, R.MAX_TICKS):
+                        self.earliest[key] = state['tick'] - self.base
+                        self.found.append(arrival(state, self.base, episode.prefix + tuple(episode.pads),
+                                                  episode.entry, episode.goal))
+                episode.snap.close()
+                self.episodes[i] = self.start()
+        observations, motions = self.observe()
+        found, self.found = self.found, []
+        return observations, motions, rewards, dones, finished, found
+
+
+def tour(config, payload, count, seed):
+    return TourEnv(config, payload, count, seed)
+
+
+class Table:
+    """The earliest known arrival per (broken set, last broken target), and which
+    of them to start segments from.
+
+    Entries are sampled level by level (a level is a count of broken targets),
+    since every level of a chain has to improve for the route to: within a
+    level, by arrival tick plus an optimistic bound on the rest (the quickest
+    segment seen into each standing target), so sets that left a slow target
+    for later do not look ahead of sets that did not. An entry whose bound
+    already exceeds the best completion cannot be on a better route and is
+    left alone."""
+    OPTIMISTIC = 10             # ticks assumed for a segment into a target none has reached yet
+    TEMPERATURE = 60.0          # ticks per e-fold of sampling weight
+    UNIFORM = 0.2
+    BARREN = 300                # trials without a success before an entry is dropped
+
+    def __init__(self, slots):
+        self.slots = tuple(slots)
+        self.entries, self.quickest, self.banned, self.best = {}, {}, set(), None
+
+    def offer(self, found):
+        """Take an arrival if it is the earliest for its key; returns whether it was."""
+        held = self.entries.get(found['key'])
+        if found['id'] in self.banned or held is not None and found['tick'] >= held['tick']:
+            return False
+        self.entries[found['key']] = dict(found, trials=0, successes=0, displaced=held and dict(held, displaced=None))
+        return True
+
+    def record(self, finished):
+        """Count the segments run from each entry; drop entries nothing succeeds from."""
+        by_id = {entry['id']: entry for entry in self.entries.values()}
+        for summary in finished:
+            if summary['success']:
+                self.quickest[summary['goal']] = min(summary['ticks'], self.quickest.get(summary['goal'], R.MAX_TICKS))
+            entry = by_id.get(summary['entry'])
+            if entry is not None:
+                entry['trials'] += 1
+                entry['successes'] += summary['success']
+        dropped = 0
+        for key, entry in list(self.entries.items()):
+            if entry['trials'] >= self.BARREN and not entry['successes'] and key != ROOT_KEY:
+                self.banned.add(entry['id'])
+                if entry['displaced'] is not None:
+                    self.entries[key] = entry['displaced']
+                else:
+                    del self.entries[key]
+                dropped += 1
+        return dropped
+
+    def bound(self, mask):
+        return sum(self.quickest.get(slot, self.OPTIMISTIC) for slot in self.slots if not mask >> slot & 1)
+
+    def live(self):
+        """Incomplete entries that could still be on a route better than the best, by level."""
+        levels = {}
+        for key, entry in self.entries.items():
+            promise = entry['tick'] + self.bound(key[0])
+            if not entry['complete'] and (self.best is None or promise < self.best):
+                levels.setdefault(bin(key[0]).count('1'), []).append((promise, entry))
+        return levels
+
+    def assignments(self, rng, workers, per_worker):
+        """Per worker, the (id, tick, route) entries its segments start from next."""
+        levels = self.live()
+        weighted = {}
+        for level, rows in levels.items():
+            least = min(promise for promise, _ in rows)
+            weights = [(1 - self.UNIFORM) * math.exp(-(promise - least) / self.TEMPERATURE) for promise, _ in rows]
+            total = sum(weights)
+            weighted[level] = ([entry for _, entry in rows],
+                               [weight / total + self.UNIFORM / len(rows) for weight in weights])
+        names = sorted(weighted)
+        if not names:                   # every entry's bound exceeds the best route: start over from the origin
+            root = self.entries[ROOT_KEY]
+            return [[(root['id'], root['tick'], root['route'])] for _ in range(workers)]
+        out = []
+        for _ in range(workers):
+            chosen = {}
+            for _ in range(per_worker):
+                entries, weights = weighted[rng.choice(names)]
+                entry = rng.choices(entries, weights)[0]
+                chosen[entry['id']] = (entry['id'], entry['tick'], entry['route'])
+            out.append(list(chosen.values()))
+        return out
+
+    def earliest(self):
+        return {key: entry['tick'] for key, entry in self.entries.items()}
+
+    def levels(self):
+        """The earliest arrival tick at each count of broken targets."""
+        out = {}
+        for key, entry in self.entries.items():
+            level = bin(key[0]).count('1')
+            out[level] = min(entry['tick'], out.get(level, R.MAX_TICKS))
+        return dict(sorted(out.items()))
