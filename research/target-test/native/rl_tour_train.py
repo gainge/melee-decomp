@@ -219,6 +219,8 @@ def main(argv=None):
                     'best_ticks': course.best and course.best[0], 'best_frames': course.best and course.best[1],
                     'episodes': len(ended), 'success': mean([f['success'] for f in ended if f['entry'] != U.DEMO]),
                     'demo_success': mean([f['success'] for f in ended if f['entry'] == U.DEMO]),
+                    'demo_goals': {goal: mean([f['success'] for f in ended if f['entry'] == U.DEMO and f['goal'] == goal])
+                                   for goal in sorted({f['goal'] for f in ended if f['entry'] == U.DEMO})},
                     'death': mean([f['death'] for f in ended]),
                     'segment_ticks': mean([f['ticks'] for f in ended if f['success']]),
                     'entries': len(table.entries), 'live': sum(len(rows) for rows in table.live().values()),
