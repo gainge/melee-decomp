@@ -61,6 +61,9 @@ def check_table(U):
     assert table.entries[(1, 0)]['goals'][1][2] == 1 and table.goal_weights(table.entries[(1, 0)])[1] > weights[1], \
         'an arrival the table took is credited to the pair that made it'
     assert table.returns(table.entries[(3, 1)]) > table.returns(table.entries[(1, 0)]), 'an untried entry is worth more trials'
+    near = table.goal_weights(dict(table.entries[(3, 1)], paths={2: 20.0}))[2]
+    assert near == 1.0 and table.worth(dict(table.entries[(3, 1)], paths={2: 400.0}))[2] * 3 == \
+        table.worth(table.entries[(3, 1)])[2], 'a goal far by the guide is worth less'
     given = table.assignments(random.Random(0), 3, 2)
     assert len(given) == 3 and all(len(rows) == 1 and rows[0][:3] == ('root', 0, '') for rows in given)
     assert [row['broken'] for row in table.summary()] == [[], [0], [0, 1], [0, 1, 2]]

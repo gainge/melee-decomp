@@ -37,7 +37,11 @@ observation then adds what does not depend on the course: the goal's offset,
 the way round the collision geometry to it and rays to the surfaces nearby
 (sim.observation). Trained on every course a fighter has at once, the shared
 weights are the fighter's movement and a course's embedding and absolute
-columns are what it knows of that course alone.
+columns are what it knows of that course alone. With geometry the potential
+also measures the guide's path to the goal in place of the straight line: on
+Fox's course the top-right target is 157 units from the top-left one and 237
+from the bottom, and by the guide 207 and 381, and a controller shaped by the
+straight line never once crossed.
 
 An entry is the earliest arrival, not the best: it may be falling to its death.
 An entry no segment succeeds from, after as many trials as would have brought
@@ -112,16 +116,25 @@ def arrivals_along(world, pads):
             if state['broken_targets'] != mask:
                 mask = state['broken_targets']
                 if not state['terminal'] or not state['remaining_targets']:
-                    yield arrival(state, base, pads[:i + 1])
+                    yield arrival(world, state, pads[:i + 1])
             if state['terminal']:
                 return
 
 
-def arrival(state, base, pads, parent=None, goal=C.NO_GOAL):
-    """A table arrival. One with no parent lies on a route given whole, which proves it can be left."""
-    return {'id': state['hash'], 'key': (state['broken_targets'], C.last_broken(state)), 'tick': state['tick'] - base,
-            'route': ''.join(pad.hex() for pad in pads), 'complete': not state['remaining_targets'],
-            'parent': parent, 'goal': goal}
+def arrival(world, state, pads, parent=None, goal=C.NO_GOAL):
+    """A table arrival. One with no parent lies on a route given whole, which
+    proves it can be left. Where the world has a guide, `paths` holds its
+    distance from the arrival to each standing target."""
+    paths = {}
+    if world.guide is not None:
+        x, y = state['position']
+        for slot in C.standing(state, world.track):
+            path, _ = world.path(S.Goal.target(slot), x, y, state['tick'])
+            if path is not None:
+                paths[slot] = path
+    return {'id': state['hash'], 'key': (state['broken_targets'], C.last_broken(state)),
+            'tick': state['tick'] - world.root.tick, 'route': ''.join(pad.hex() for pad in pads),
+            'complete': not state['remaining_targets'], 'parent': parent, 'goal': goal, 'paths': paths}
 
 
 class TourEnv:
@@ -171,7 +184,7 @@ class TourEnv:
                 # The route's own pace, stretched, where its segment outlasts the horizon.
                 horizon = max(self.config.horizon, math.ceil((last - tick) * 1.25) + 60)
                 return Segment(snap, DEMO, lineage.pads[:tick], [], goal, state['tick'], state['tick'] + horizon,
-                               C.potential(state, self.world.track, self.config.shaping, goal), state['tick'])
+                               self.potential(state, goal), state['tick'])
             snap.close()
         name = self.rng.choice(self.order)
         if name not in self.parked:
@@ -187,7 +200,16 @@ class TourEnv:
         weights = self.entries[name][2]
         goal = self.rng.choices(goals, [weights.get(slot, 1.0) for slot in goals])[0]
         return Segment(snap, name, pads, [], goal, state['tick'], state['tick'] + self.config.horizon,
-                       C.potential(state, self.world.track, self.config.shaping, goal), state['tick'])
+                       self.potential(state, goal), state['tick'])
+
+    def potential(self, state, goal):
+        """rl_course's potential toward the goal, by the guide's path where there is one."""
+        if self.config.geometry and state['remaining_targets'] and not state['broken_targets'] >> goal & 1:
+            x, y = state['position']
+            path, _ = self.world.path(S.Goal.target(goal), x, y, state['tick'])
+            if path is not None:
+                return -state['remaining_targets'] - self.config.shaping * min(1.0, path / C.SPEED / C.UNIT)
+        return C.potential(state, self.world.track, self.config.shaping, goal)
 
     def observe(self):
         rows, motions = [], []
@@ -235,7 +257,7 @@ class TourEnv:
                 phi = episode.phi
                 reward -= max(0, episode.deadline - state['tick']) / C.UNIT + C.FAIL_MARGIN
             else:
-                phi = C.potential(state, self.world.track, self.config.shaping, episode.goal)
+                phi = self.potential(state, episode.goal)
             reward += phi - episode.phi
             episode.phi, episode.ret = phi, episode.ret + reward
             rewards[i] = reward
@@ -248,7 +270,7 @@ class TourEnv:
                     key = (state['broken_targets'], C.last_broken(state))
                     if state['tick'] - self.base < self.earliest.get(key, R.MAX_TICKS):
                         self.earliest[key] = state['tick'] - self.base
-                        self.found.append(arrival(state, self.base, episode.prefix + tuple(episode.pads),
+                        self.found.append(arrival(self.world, state, episode.prefix + tuple(episode.pads),
                                                   episode.entry, episode.goal))
                 episode.snap.close()
                 self.episodes[i] = self.start()
@@ -284,6 +306,7 @@ class Table:
     TEMPERATURE = 60.0          # ticks per e-fold of sampling weight
     UNIFORM = 0.2
     PRIOR = 20                  # trials an untried pair of entry and goal is counted as having spent on one arrival
+    PATH = 200.0                # guide distance to a goal that halves its weight: far goals rarely fit a horizon
     BARREN = 20                 # successes an entry was due, at the overall rate, when it is dropped for having none
 
     def __init__(self, slots):
@@ -354,21 +377,27 @@ class Table:
                 levels.setdefault(bin(key[0]).count('1'), []).append((entry['tick'] + self.rest(key[0]), entry))
         return levels
 
+    def worth(self, entry):
+        """Per standing target, what a segment toward it from an entry is worth
+        trying: arrivals taken per trial with the prior, less for a goal the guide puts far away."""
+        mask, paths = entry['key'][0], entry.get('paths', {})
+        out = {}
+        for goal in self.slots:
+            if not mask >> goal & 1:
+                trials, _, taken = entry['goals'].get(goal, (0, 0, 0))
+                out[goal] = (taken + 1) / (trials + self.PRIOR) / (1 + paths.get(goal, 0.0) / self.PATH)
+        return out
+
     def goal_weights(self, entry):
         """The sampling weight of each standing target as a goal from an entry."""
-        mask = entry['key'][0]
-        goals = [slot for slot in self.slots if not mask >> slot & 1]
-        raw = [(entry['goals'].get(goal, (0, 0, 0))[2] + 1) / (entry['goals'].get(goal, (0, 0, 0))[0] + self.PRIOR)
-               for goal in goals]
-        total = sum(raw)
-        return {goal: (1 - self.UNIFORM) * weight / total + self.UNIFORM / len(goals) for goal, weight in zip(goals, raw)}
+        worth = self.worth(entry)
+        total = sum(worth.values())
+        return {goal: (1 - self.UNIFORM) * value / total + self.UNIFORM / len(worth) for goal, value in worth.items()}
 
     def returns(self, entry):
-        """Arrivals taken per trial over an entry's goals, with the prior: what a segment from it is worth trying."""
-        mask = entry['key'][0]
-        goals = [slot for slot in self.slots if not mask >> slot & 1]
-        return sum((entry['goals'].get(goal, (0, 0, 0))[2] + 1) / (entry['goals'].get(goal, (0, 0, 0))[0] + self.PRIOR)
-                   for goal in goals) / len(goals)
+        """The mean worth of an entry's goals: what a segment from it is worth trying."""
+        worth = self.worth(entry)
+        return sum(worth.values()) / len(worth)
 
     def assignments(self, rng, workers, per_worker):
         """Per worker, the (id, tick, route) entries its segments start from next."""
