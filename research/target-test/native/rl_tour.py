@@ -167,9 +167,10 @@ class TourEnv:
             dt = state['tick'] - episode.tick
             episode.pads += pads[:dt]
             episode.tick = state['tick']
-            # A break the fighter does not survive is no arrival.
+            # A break the fighter does not survive is no arrival, and the last break is one only
+            # at the terminal tick, which can follow it: a route cut short of that tick does not complete.
             broke = bool(state['broken_targets'] >> episode.goal & 1) and (
-                not state['terminal'] or not state['remaining_targets'])
+                bool(state['terminal']) == (not state['remaining_targets']))
             failed = not broke and (state['terminal'] or state['tick'] >= episode.deadline)
             reward = -dt / C.UNIT
             if broke:
