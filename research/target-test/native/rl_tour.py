@@ -116,9 +116,10 @@ class TourEnv:
         self.session.close()
 
     def assign(self, entries, earliest):
-        """Start segments at `entries` ((id, tick, route) each) from now on, and
-        offer only arrivals sooner than `earliest` holds for their key."""
-        self.entries = {name: (tick, route) for name, tick, route in entries}
+        """Start segments at `entries` ((id, tick, route, goal weights) each)
+        from now on, and offer only arrivals sooner than `earliest` holds for
+        their key. A goal without a weight has weight one."""
+        self.entries = {name: (tick, route, weights) for name, tick, route, weights in entries}
         self.order, self.earliest = list(self.entries), dict(earliest)
         return self.native_stops
 
@@ -133,7 +134,9 @@ class TourEnv:
         pads, parked = self.parked[name]
         snap = parked.keep()
         state = snap.state
-        goal = self.rng.choice(sorted(C.standing(state, self.world.track)))
+        goals = sorted(C.standing(state, self.world.track))
+        weights = self.entries[name][2]
+        goal = self.rng.choices(goals, [weights.get(slot, 1.0) for slot in goals])[0]
         return Segment(snap, name, pads, [], goal, state['tick'], state['tick'] + self.config.horizon,
                        C.potential(state, self.world.track, self.config.shaping, goal), state['tick'])
 
@@ -211,14 +214,20 @@ class Table:
 
     Entries are sampled level by level (a level is a count of broken targets),
     since every level of a chain has to improve for the route to: within a
-    level, by arrival tick plus an optimistic bound on the rest (the quickest
-    segment seen into each standing target), so sets that left a slow target
-    for later do not look ahead of sets that did not. An entry whose bound
-    already exceeds the best completion cannot be on a better route and is
-    left alone."""
+    level, by arrival tick plus an estimate of the rest (the quickest segment
+    seen into each standing target), so sets that left a slow target for later
+    do not look ahead of sets that did not. That estimate is no bound, since a
+    target reached so far only the long way round has a quicker way in, so an
+    entry is left alone only when the quickest segment of all, once per
+    standing target, already puts it past the best completion.
+
+    A segment's goal is drawn among the standing targets with less weight on a
+    goal that has only failed from its entry: most pairs of entry and goal are
+    out of reach within a horizon, and trials are the budget."""
     OPTIMISTIC = 10             # ticks assumed for a segment into a target none has reached yet
     TEMPERATURE = 60.0          # ticks per e-fold of sampling weight
     UNIFORM = 0.2
+    FAILURES = 20               # failures of a goal that has never succeeded which halve its weight
     BARREN = 20                 # successes an entry was due, at the overall rate, when it is dropped for having none
 
     def __init__(self, slots):
@@ -231,7 +240,8 @@ class Table:
         held = self.entries.get(found['key'])
         if found['id'] in self.banned or held is not None and found['tick'] >= held['tick']:
             return False
-        self.entries[found['key']] = dict(found, trials=0, successes=0, displaced=held and dict(held, displaced=None))
+        self.entries[found['key']] = dict(found, trials=0, successes=0, goals={},
+                                          displaced=held and dict(held, displaced=None))
         return True
 
     def record(self, finished):
@@ -246,6 +256,9 @@ class Table:
             if entry is not None:
                 entry['trials'] += 1
                 entry['successes'] += summary['success']
+                tried = entry['goals'].setdefault(summary['goal'], [0, 0])
+                tried[0] += 1
+                tried[1] += summary['success']
         dropped, rate = 0, self.successes / max(1, self.trials)
         for key, entry in list(self.entries.items()):
             if entry['parent'] is not None and not entry['successes'] and entry['trials'] * rate >= self.BARREN:
@@ -257,17 +270,23 @@ class Table:
                 dropped += 1
         return dropped
 
-    def bound(self, mask):
+    def rest(self, mask):
+        """An estimate of the ticks the standing targets take: the quickest segment seen into each."""
         return sum(self.quickest.get(slot, self.OPTIMISTIC) for slot in self.slots if not mask >> slot & 1)
 
     def live(self):
-        """Incomplete entries that could still be on a route better than the best, by level."""
+        """Incomplete entries that could still be on a route better than the best, by level, each with its promise."""
+        floor = min(self.quickest.values(), default=self.OPTIMISTIC)
         levels = {}
         for key, entry in self.entries.items():
-            promise = entry['tick'] + self.bound(key[0])
-            if not entry['complete'] and (self.best is None or promise < self.best):
-                levels.setdefault(bin(key[0]).count('1'), []).append((promise, entry))
+            standing = sum(not key[0] >> slot & 1 for slot in self.slots)
+            if not entry['complete'] and (self.best is None or entry['tick'] + standing * floor < self.best):
+                levels.setdefault(bin(key[0]).count('1'), []).append((entry['tick'] + self.rest(key[0]), entry))
         return levels
+
+    def goal_weights(self, entry):
+        return {goal: 0.5 ** (trials / self.FAILURES) for goal, (trials, successes) in entry['goals'].items()
+                if not successes}
 
     def assignments(self, rng, workers, per_worker):
         """Per worker, the (id, tick, route) entries its segments start from next."""
@@ -280,21 +299,28 @@ class Table:
             weighted[level] = ([entry for _, entry in rows],
                                [weight / total + self.UNIFORM / len(rows) for weight in weights])
         names = sorted(weighted)
-        if not names:                   # every entry's bound exceeds the best route: start over from the origin
+        if not names:                   # nothing can beat the best route any more: keep the origin's segments going
             root = self.entries[ROOT_KEY]
-            return [[(root['id'], root['tick'], root['route'])] for _ in range(workers)]
+            return [[(root['id'], root['tick'], root['route'], self.goal_weights(root))] for _ in range(workers)]
         out = []
         for _ in range(workers):
             chosen = {}
             for _ in range(per_worker):
                 entries, weights = weighted[rng.choice(names)]
                 entry = rng.choices(entries, weights)[0]
-                chosen[entry['id']] = (entry['id'], entry['tick'], entry['route'])
+                chosen[entry['id']] = (entry['id'], entry['tick'], entry['route'], self.goal_weights(entry))
             out.append(list(chosen.values()))
         return out
 
     def earliest(self):
         return {key: entry['tick'] for key, entry in self.entries.items()}
+
+    def summary(self):
+        """Every entry without its route, for inspection."""
+        return [{'broken': [slot for slot in self.slots if key[0] >> slot & 1], 'last': key[1], 'tick': entry['tick'],
+                 'complete': entry['complete'], 'trials': entry['trials'], 'successes': entry['successes'],
+                 'goals': {str(goal): tried for goal, tried in sorted(entry['goals'].items())}}
+                for key, entry in sorted(self.entries.items(), key=lambda item: (bin(item[0][0]).count('1'), item[1]['tick']))]
 
     def levels(self):
         """The earliest arrival tick at each count of broken targets."""

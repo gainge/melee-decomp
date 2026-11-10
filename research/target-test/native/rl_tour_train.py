@@ -10,7 +10,8 @@ none the table starts at the origin alone.
 
 The output folder holds log.jsonl, improvements.jsonl, the best route as
 lineage-0.json (btt.route.v1) and policy.pt, in rl_course_train's layout, so
-that trainer can continue from it (--resume) to polish the route whole.
+that trainer can continue from it (--resume) to polish the route whole, and
+table.json, the table's entries without their routes.
 Routes written here are native predictions, not evidence.
 
   .venv/bin/python -B research/target-test/native/rl_tour_train.py \\
@@ -73,7 +74,7 @@ def main(argv=None):
     if best is not None:
         table.best = best[0]
     rng = random.Random(args.seed)
-    initial = [(entry['id'], entry['tick'], entry['route']) for entry in table.entries.values() if not entry['complete']]
+    initial = [(entry['id'], entry['tick'], entry['route'], {}) for entry in table.entries.values() if not entry['complete']]
     # Workers fork before torch starts its threads.
     shards = C.Shards(config, (initial, table.earliest()), args.workers, args.envs, args.seed, make=U.tour)
 
@@ -100,6 +101,7 @@ def main(argv=None):
                     'frames': [best[1]] if best else []}, args.output / 'policy.pt')
         if best is not None:
             (args.output / 'lineage-0.json').write_text(json.dumps(R.Route(origin.id, C.pads_of(best[2])).to_json()))
+        (args.output / 'table.json').write_text(json.dumps(table.summary()))
 
     started, decisions = time.perf_counter(), 0
     observation = torch.from_numpy(shards.observations)

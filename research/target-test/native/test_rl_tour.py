@@ -36,7 +36,7 @@ def check_table(U):
     assert table.offer(entry('root', U.ROOT_KEY, 0, parent=None)) and table.offer(entry('a', (1, 0), 50, parent=None))
     assert not table.offer(entry('late', (1, 0), 50)) and table.offer(entry('b', (1, 0), 40))
     assert table.entries[(1, 0)]['id'] == 'b' and table.entries[(1, 0)]['displaced']['id'] == 'a'
-    assert table.bound(1) == 2 * table.OPTIMISTIC
+    assert table.rest(1) == 2 * table.OPTIMISTIC
     # Half of all segments succeed, so an entry with none is barren once it was due BARREN of them.
     done = {'entry': 'b', 'goal': 1, 'success': False, 'ticks': 400}
     table.record([{'entry': 'root', 'goal': 1, 'success': True, 'ticks': 30}] * (4 * table.BARREN))
@@ -44,13 +44,16 @@ def check_table(U):
     assert table.entries[(1, 0)]['id'] == 'a' and not table.offer(entry('b', (1, 0), 40)), 'a barren arrival is banned'
     done = dict(done, entry='a')
     assert table.record([done] * (40 * table.BARREN)) == 0, "a given route's break state is never barren"
-    assert table.quickest == {1: 30} and table.bound(1) == 30 + table.OPTIMISTIC
+    assert table.quickest == {1: 30} and table.rest(1) == 30 + table.OPTIMISTIC
     assert table.offer(entry('end', (7, 2), 300, complete=True))
     assert {level: len(rows) for level, rows in table.live().items()} == {0: 1, 1: 1}, 'a completion starts no segment'
-    table.best = 60
-    assert list(table.live()) == [0], 'an entry whose bound exceeds the best route is left alone'
+    table.best = 100
+    assert list(table.live()) == [0], 'an entry the quickest segments cannot bring under the best route is left alone'
+    assert 0 < table.goal_weights(table.entries[(1, 0)])[1] < 0.01, 'a goal that only fails loses weight'
+    assert table.goal_weights(table.entries[U.ROOT_KEY]) == {}, 'a goal that has succeeded keeps its weight'
     given = table.assignments(random.Random(0), 3, 2)
-    assert len(given) == 3 and all(rows == [('root', 0, '')] for rows in given)
+    assert len(given) == 3 and all(rows == [('root', 0, '', {})] for rows in given)
+    assert [row['broken'] for row in table.summary()] == [[], [0], [0, 1, 2]]
     assert table.levels() == {0: 0, 1: 50, 3: 300} and table.earliest()[(1, 0)] == 50
 
 
@@ -138,12 +141,12 @@ def main():
         assert result.stop_reason == 'completed'
         pads = origin.recorded.pads[:result.ticks]
         # A worker's own world gives the seeds; late entries leave targets a random segment can reach.
-        env = U.TourEnv(config, ([('root', 0, '')], {}), 2, seed=1)
+        env = U.TourEnv(config, ([('root', 0, '', {})], {}), 2, seed=1)
         try:
             seeds = check_seeds(C, U, env.world, pads)
         finally:
             env.close()
-        entries = [(seed['id'], seed['tick'], seed['route']) for seed in seeds if not seed['complete']]
+        entries = [(seed['id'], seed['tick'], seed['route'], {}) for seed in seeds if not seed['complete']]
         earliest = {seed['key']: seed['tick'] for seed in seeds}
         env = U.TourEnv(config, (entries[-4:], earliest), 24, seed=2)
         try:
