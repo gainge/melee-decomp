@@ -67,6 +67,7 @@ import sim as S
 ROOT_KEY = (0, C.NO_GOAL)
 OBSERVATION_NAMES = C.OBSERVATION_NAMES + tuple(f'near_{name}' for name in S.OBSERVATION_NAMES)
 OBSERVATION_SCHEMA = 'btt.tour-observation.v1'      # with Config.geometry; rl_course's without
+TABLE_SCHEMA = 'btt.tour-table.v1'
 DEMO = 'demo'               # the entry name of a segment started along a seed route
 DEMO_ANCHOR = 128           # ticks between a seed route's parked snapshots: twenty routes a worker must stay cheap
 
@@ -426,6 +427,32 @@ class Table:
 
     def earliest(self):
         return {key: entry['tick'] for key, entry in self.entries.items()}
+
+    def dump(self):
+        """Everything a later run needs to carry on from this table, as JSON."""
+        return {'schema': TABLE_SCHEMA, 'slots': list(self.slots), 'best': self.best,
+                'trials': self.trials, 'successes': self.successes, 'banned': sorted(self.banned),
+                'quickest': {str(goal): ticks for goal, ticks in self.quickest.items()},
+                'entries': [dict(entry, key=list(entry['key']),
+                                 goals={str(goal): tried for goal, tried in entry['goals'].items()},
+                                 paths={str(goal): path for goal, path in entry.get('paths', {}).items()},
+                                 displaced=None) for entry in self.entries.values()]}
+
+    def restore(self, value):
+        """Take a dumped table's entries where they are sooner than this one's, and its counts."""
+        assert value['schema'] == TABLE_SCHEMA and tuple(value['slots']) == self.slots
+        self.banned |= set(value['banned'])
+        self.trials, self.successes = self.trials + value['trials'], self.successes + value['successes']
+        for goal, ticks in value['quickest'].items():
+            self.quickest[int(goal)] = min(ticks, self.quickest.get(int(goal), R.MAX_TICKS))
+        for entry in value['entries']:
+            entry = dict(entry, key=tuple(entry['key']), goals={int(goal): tried for goal, tried in entry['goals'].items()},
+                         paths={int(goal): path for goal, path in entry['paths'].items()})
+            held = self.entries.get(entry['key'])
+            if held is None or entry['tick'] < held['tick']:
+                self.entries[entry['key']] = dict(entry, displaced=held and dict(held, displaced=None))
+        if value['best'] is not None:
+            self.best = value['best'] if self.best is None else min(self.best, value['best'])
 
     def summary(self):
         """Every entry without its route, for inspection."""

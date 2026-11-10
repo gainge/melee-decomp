@@ -18,8 +18,10 @@ course, and a later run, on those courses or a new one, starts from it with
 demonstrations; only a completing one sets a time to beat.
 
 The output folder holds log.jsonl, improvements.jsonl, policy.pt, each course's
-best route (routes/NAME.json, btt.route.v1) and its table without the routes
-(tables/NAME.json). A run on one course without geometry also writes its best
+best route (routes/NAME.json, btt.route.v1), its table without the routes
+(tables/NAME.json) and, every --table-every iterations, the whole table
+(tables/NAME.full.json.gz). --resume takes such a folder: its controller, and
+for each course it also holds, that course's table and best route. A run on one course without geometry also writes its best
 route as lineage-0.json, rl_course_train's layout, so that trainer can continue
 from it (--resume) to polish the route whole.
 Routes written here are native predictions, not evidence.
@@ -33,6 +35,7 @@ from __future__ import annotations
 
 import argparse
 from dataclasses import dataclass
+import gzip
 import json
 from pathlib import Path
 import random
@@ -62,7 +65,8 @@ class Course:
 
 
 def open_course(row, index, args):
-    """A course of the manifest: its session, its table seeded by its routes and the best completing one."""
+    """A course of the manifest: its session, its table seeded by its routes (and
+    an earlier run's table for it) and the best completing route."""
     case = Path(row['case'])
     origin = R.Origin(case)
     config = U.Config(case=str(case.resolve()), executable=str((args.build_dir / 'scene-start-probe').resolve()),
@@ -73,7 +77,8 @@ def open_course(row, index, args):
     with S.World(session, ticks=config.track_ticks, calibrate=False, geometry=args.geometry) as world:
         course.table = U.Table(sorted(world.track[0]))
         course.table.offer(U.arrival(world, dict(world.root.state, break_order='0'), ()) | {'key': U.ROOT_KEY})
-        for path in row['routes']:
+        earlier = args.resume / 'routes' / f"{row['name']}.json" if args.resume else None
+        for path in [*row['routes'], *([earlier] if earlier is not None and earlier.is_file() else [])]:
             text = T.load_pads(Path(path), origin)
             seeds = list(U.arrivals_along(world, C.pads_of(text)))
             if not seeds:
@@ -86,6 +91,9 @@ def open_course(row, index, args):
                 course.best = (result.ticks, result.match_frames, text)
     if course.best is not None:
         course.table.best = course.best[0]
+    earlier = args.resume / 'tables' / f"{row['name']}.full.json.gz" if args.resume else None
+    if earlier is not None and earlier.is_file():
+        course.table.restore(json.loads(gzip.decompress(earlier.read_bytes())))
     return course
 
 
@@ -101,6 +109,8 @@ def main(argv=None):
     parser.add_argument('--asset-root', type=Path, default=ROOT / 'research/target-test/local/extracted/files')
     parser.add_argument('--output', type=Path, required=True)
     parser.add_argument('--policy', type=Path, help='a policy.pt to start the controller from')
+    parser.add_argument('--resume', type=Path, help="an earlier output folder: its controller, tables and best routes")
+    parser.add_argument('--table-every', type=int, default=100, help='iterations between whole-table saves')
     T.ppo_arguments(parser)
     parser.add_argument('--horizon', type=int, default=U.Config.horizon)
     parser.add_argument('--demo-share', type=float, default=U.Config.demo_share,
@@ -110,6 +120,9 @@ def main(argv=None):
     args = parser.parse_args(argv)
     require((args.case is None) != (args.manifest is None), 'give --case or --manifest')
     require(not args.output.exists() or not any(args.output.iterdir()), 'preserve existing training output')
+    require(not (args.policy and args.resume), 'give --policy or --resume')
+    if args.resume:
+        args.policy = args.resume / 'policy.pt'
     args.geometry = args.geometry or args.manifest is not None
     rows = json.loads(args.manifest.read_text()) if args.manifest else \
         [{'name': 'course', 'case': str(args.case), 'routes': [str(path) for path in args.route]}]
@@ -164,7 +177,7 @@ def main(argv=None):
                                       for course in courses},
                           'actions': C.ACTION_SCHEMA, 'observation': schema}) + '\n')
 
-    def save():
+    def save(whole=False):
         torch.save({'schema': T.CHECKPOINT_SCHEMA, 'model': model.state_dict(), 'hidden': list(args.hidden),
                     'actions': C.ACTION_SCHEMA, 'observation': schema, 'courses': names,
                     'origin': courses[0].origin.id, 'goal_explore': 0.0,
@@ -177,6 +190,9 @@ def main(argv=None):
                 if len(courses) == 1 and not args.geometry:
                     (args.output / 'lineage-0.json').write_text(text)
             (args.output / 'tables' / f'{course.name}.json').write_text(json.dumps(course.table.summary()))
+            if whole:
+                (args.output / 'tables' / f'{course.name}.full.json.gz').write_bytes(
+                    gzip.compress(json.dumps(course.table.dump()).encode(), 3))
 
     mean = lambda values: round(float(np.mean(values)), 4) if len(values) else None
     started, decisions = time.perf_counter(), 0
@@ -239,9 +255,9 @@ def main(argv=None):
             log.write(json.dumps(row) + '\n')
             log.flush()
             if iteration % args.checkpoint_every == 0:
-                save()
+                save(whole=iteration % args.table_every == 0 and iteration > 0)
     finally:
-        save()
+        save(whole=True)
         shards.close()
         for course in courses:
             course.session.close()

@@ -68,6 +68,14 @@ def check_table(U):
     assert len(given) == 3 and all(len(rows) == 1 and rows[0][:3] == ('root', 0, '') for rows in given)
     assert [row['broken'] for row in table.summary()] == [[], [0], [0, 1], [0, 1, 2]]
     assert table.levels() == {0: 0, 1: 50, 2: 70, 3: 300} and table.earliest()[(1, 0)] == 50
+    import json
+    later = U.Table(range(3))
+    later.offer(entry('slow', (1, 0), 60, parent=None))
+    later.offer(entry('quick', (3, 1), 65))
+    later.restore(json.loads(json.dumps(table.dump())))
+    assert later.entries[(1, 0)]['id'] == 'a' and later.entries[(1, 0)]['displaced']['id'] == 'slow'
+    assert later.entries[(3, 1)]['id'] == 'quick' and later.best == 100 and later.quickest == table.quickest
+    assert 'b' in later.banned and later.entries[(1, 0)]['goals'] == table.entries[(1, 0)]['goals']
 
 
 def check_segments(C, U, env, session, steps, rng, earliest):
