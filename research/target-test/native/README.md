@@ -950,10 +950,21 @@ records for the whole route.
       is a chain of entries and target order is decided by the subset dynamic
       program, with the simulator as each edge's cost. `--route` seeds the
       table with a route's break states; `--policy` starts the controller from
-      either trainer's checkpoint.
-    - Both write `lineage-N.json` (`btt.route.v1`), `policy.pt`, `log.jsonl`
-      and `improvements.jsonl` under their `--output`, and either trainer
-      continues from the other's folder. Episodes run in worker processes
+      either trainer's checkpoint. `--demo-share` starts that share of
+      segments partway along a seed route's own segment, toward the target it
+      broke: the controller learns a climb from its end backwards, from the
+      route's states and never its inputs (five of twenty Ganondorf/Fox
+      search routes decode whole into the action vocabulary). `--manifest`
+      (a JSON list of `{"name", "case", "routes"}`) trains one controller on
+      several courses, workers shared out among them and a table each; it
+      then also observes the goal's offset, the guide's way round the
+      geometry and rays to nearby surfaces (`sim.observation`) and carries an
+      embedding per course, so a run on a new course can start from it.
+    - Both write `policy.pt`, `log.jsonl` and `improvements.jsonl` under their
+      `--output`; the course trainer writes `lineage-N.json` (`btt.route.v1`)
+      and the tour `routes/NAME.json` and `tables/NAME.json` per course (and
+      `lineage-0.json` for one course without geometry, which the course
+      trainer can continue from). Episodes run in worker processes
       (`rl_course.Shards`), each with its own route server: about 26,000
       decisions a second with 28 workers on the devbox, half of the wall time
       being the update on CPU.
