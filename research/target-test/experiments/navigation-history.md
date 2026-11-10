@@ -1073,6 +1073,73 @@ pricing from the platform's track) and hazard lines priced as walls; both
 are measurable on this dataset's unsolved seeds before anything changes by
 default.
 
+## Route refinement in policy space (2026-11-10)
+
+Whole-course and per-segment reinforcement learning on one pairing
+([design and verdicts](../navigation-search.md#route-refinement-in-policy-space)).
+Host: the devbox (16 cores, 32 threads, no GPU), torch on CPU. One seed (0) per run;
+runs shared the host with each other, so wall time is context and decisions are the
+budget. Outputs are under ignored `local/course/` and `local/tour/`; each `log.jsonl`
+opens with its arguments and the executable's hash. Training used
+`build/host-09/native-gate`, which predates the route server's silhouette reply; routes
+were cold-run and captured on a current build (`build/host-10`).
+
+Ganondorf on Fox's course (`gx-cal-01` origin; lineages or seeds `gx-first-complete-01`,
+2700 frames, and `ev4-gx-transition-s5603`, 1497, both plain search output):
+
+| Run | Code | Workers x episodes | Decisions | Hours | Result, frames |
+|---|---|---|---:|---:|---|
+| `course/gx-01` | d8ab2aeb5, no goal layer | 28 x 36 | 177.7M | 1.90 | 1927 and 1314; last adoption at 162M |
+| `course/gx-02` | goal head, no forced exploration | 28 x 36 | 7.7M | 0.09 | stopped: goal entropy 1.39 to 0.10 nats by iteration 49 |
+| `course/gx-03` | 292eeece4, a tenth of goals uniform | 28 x 36 | 13.7M | 0.17 | stopped to run two arms side by side |
+| `course/gx-04-goals` | 292eeece4 | 14 x 72 | 112.0M | 2.00 | 1620 and 1327; flat from 67M; ended by the two-hour background limit |
+| `course/gx-05-frontier` | 292eeece4, `--frontier-share 0.5` | 14 x 72 | 48.4M | 1.30 | 2694 and 1490; stopped |
+| `course/gx-06-frontier` | df37a130e, gated frontier, resumed from gx-04-goals at 77M | 9 x 112 | 30.2M | 0.71 | 1620 and 1327, no frontier episode beat the route; stopped |
+| `tour/gx-01` | 69390dbc8, controller from gx-04-goals at 77M | 20 x 50 | 22.1M | 0.39 | 1294 (1376 at 17 s, 1294 at 593 s) |
+| `tour/gx-02` | eb3daa6b7, continues gx-01 | 20 x 50 | 26.0M | 0.52 | 1291 |
+| `tour/gx-03` | f9961cf1a, safe bound and goal weights by success | 20 x 50 | 12.7M | 0.27 | 1291; 145 entries |
+| `tour/gx-04` | 07ab89b00, trials by arrivals taken | 20 x 50 | 33.3M | 0.72 | 1288; 207 entries |
+| `tour/gx-05-portfolio` | 07ab89b00, the twenty automated search routes as seeds | 20 x 50 | 59.1M | 0.90 | 1288; 112 seeded entries, 417 at the end |
+
+Each tour run continued the one before from its policy and best route, so the tour's
+controller has seen the 77M decisions of `gx-04-goals` and the tour runs above it.
+Greedy and tempered play of the `gx-01` policy from spawn (600 episodes per
+temperature, 1.0 to 0): 2089 to 2126 ticks median against lineages of 2052 and 1439,
+no completion within the faster lineage's deadline at any temperature. `trim.py` on
+the 1314-frame route (one pass, three workers): 1309.
+
+Break ticks (slot@tick): steered 745-frame route `1@131 2@141 5@218 0@335 3@497 4@565
+6@771 7@801 8@845 9@869`; `course/gx-01` 1314 `1@132 5@148 2@283 3@531 4@660 7@940
+8@980 9@1023 0@1160 6@1438`, the search's own inputs through tick 1023; `tour/gx-04`
+1288 `1@132 5@148 2@283 4@457 3@499 0@728 8@1018 9@1061 6@1350 7@1412`. In
+`tour/gx-04`'s table target 6 as a goal never succeeded from the entries holding
+targets 0 to 5 (2,388 trials at tick 728) or 1 to 5 (2,100 at tick 498), and succeeded
+from 31 of 74 entries tried, all with 7, 8 or 9 broken. A goal search from the 1288
+route's tick 728 (`search.py --goal 6 --any-order`, four workers, eight minutes, seed
+11; `local/search/gx-edge-728-to-6`) broke 7, 8 and 9 and not 6.
+
+Captures (all `matched_terminal`): `course-gx-01-l1-1314`, `course-gx-01-l0-1927`,
+`tour-gx-01-1294`, `tour-gx-04-1288`. Registered runs: `course-policy-1314-01`,
+`tour-1294-01`, `tour-1288-01`.
+
+Ganondorf on Pikachu's course (`ganondorf-on-pikachu-cal-01`, calibrated this day with
+Kirby's, Captain Falcon's and Ice Climbers' courses, all matching 240 ticks; seed route
+`local/search/ganondorf-on-pikachu-s11`, 2055 frames at twenty minutes on four workers;
+the same search on Kirby's course reached nine targets):
+
+| Run | Code | Workers x episodes | Decisions | Hours | Result |
+|---|---|---|---:|---:|---|
+| `course/gp-01-goals` | df37a130e | 9 x 112 | 53.7M | 1.13 | 2036 frames; 86% of episodes end in a death; stopped |
+| `tour/gp-01-scratch` | eb3daa6b7, untrained controller | 6 x 168 | 77.0M | 1.90 | 2055; eight targets by tick 864 (seed 1508), nine and ten unchanged; 178 entries |
+| `tour/gp-02-transfer` | eb3daa6b7, controller from gx-04-goals at 77M | 6 x 168 | 78.6M | 1.90 | 2055; nine targets by tick 1411 (seed 2100), ten unchanged; 73 entries |
+
+Defects found by the runs and fixed in the commits named: a goal head that collapses
+without forced exploration; a frontier that floods training with starts the policy
+fails from; tour completions recorded at the last break instead of the terminal tick,
+which could not be adopted and held their key; a barren-entry rule that dropped the
+seed route's own states under an untrained controller; a pruning bound that was an
+estimate; trial allocation by success.
+
 ## Next work and acceptance
 
 The pruning benchmark is the acceptance harness: four spawn puzzles, eight or

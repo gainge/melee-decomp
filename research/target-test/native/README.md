@@ -923,6 +923,40 @@ records for the whole route.
       `search.py --meso-policy` plays as a proposal source.
 
     Episodes on virtual stages are training data, never evidence.
+  - [`rl_course.py`](rl_course.py) and [`rl_tour.py`](rl_tour.py) train on one
+    real pairing and treat every training episode as a search trial
+    ([design and results](../navigation-search.md#route-refinement-in-policy-space)).
+    Both score an episode in one currency, ticks until the course is complete,
+    shaped by a potential that is zero at completion, and both observe the
+    pairing directly (absolute position, tick, every target's offset, the
+    motion id for an embedding), since a policy that overfits its course is
+    the aim. Their actions are ActionsV3 without the C-stick, which
+    single-player input clears.
+    - **Course episodes** (`rl_course.py`, trained by
+      [`rl_course_train.py`](rl_course_train.py)) fork from a completing route
+      (a *lineage*) at a sampled tick and run to the last break, a death or a
+      deadline set by the lineage's own remaining time. An episode that
+      finishes sooner is, with the lineage's prefix, a faster whole route; the
+      trainer cold-runs it and adopts it. The goal layer (on unless
+      `--no-goals`) has the policy name the target it pursues, paid for in the
+      same potential; `--frontier-share` adds early arrivals at each broken set
+      as starts, ranked by the critic's time to finish.
+    - **Tour segments** (`rl_tour.py`, trained by
+      [`rl_tour_train.py`](rl_tour_train.py)) split the course at its breaks. A
+      goal-conditioned controller is trained on single segments (an exact start
+      state, a target, a 400-tick horizon), and a table keeps the earliest
+      arrival per (broken set, last broken target) with the pads that reach it.
+      Segments start at table entries and replace them when sooner, so a route
+      is a chain of entries and target order is decided by the subset dynamic
+      program, with the simulator as each edge's cost. `--route` seeds the
+      table with a route's break states; `--policy` starts the controller from
+      either trainer's checkpoint.
+    - Both write `lineage-N.json` (`btt.route.v1`), `policy.pt`, `log.jsonl`
+      and `improvements.jsonl` under their `--output`, and either trainer
+      continues from the other's folder. Episodes run in worker processes
+      (`rl_course.Shards`), each with its own route server: about 26,000
+      decisions a second with 28 workers on the devbox, half of the wall time
+      being the update on CPU.
 - **[`sim.py`](sim.py)** is the simulation wrapper the floor graph and a future
   learned controller share: reset to a kept state, act, observe. A `World` holds one
   origin's context (server, root snapshot, target track, geometry guide, calibrated
@@ -1132,7 +1166,7 @@ extrapolated; a wrong one rejects at import as an input-alignment mismatch.
 | Assets | `prepare_*.py`, `attribute_layout.py`, `definitions.py`, `runtime_backend.py`, `virtual_stage.py`, `fobj.py` |
 | DTM validation | `validate_case.py`, `dtm_intake.py`, `dtm_reference.py`, `trace_core.py`, `dtm_native.py`, `stream_validation.py`, `capture_identity.py`, `check_raw_controller.py`, `validation_contracts.py`, `validation_compare.py` |
 | Worklists and ratchet | `ratchet.py`, `frontier.py`, `fighter_inventory.py`, `coverage/` |
-| Routes and search | `route.py`, `route_server.c`, `quiet_output.c`, `route_capture.py`, `bench_route.py`, `search.py`, `mined.py`, `virtual_dataset.py`, `trim.py`, `shortcuts.py`, `techniques.py`, `geometry.py`, `portfolio.py`, `puzzles.py`, `heatmap.py`, `stage_view.py`, `run_view.py`; `course_replay.py` and `replay.py` (component probes' course runs) |
+| Routes and search | `route.py`, `route_server.c`, `quiet_output.c`, `route_capture.py`, `bench_route.py`, `search.py`, `mined.py`, `virtual_dataset.py`, `trim.py`, `shortcuts.py`, `techniques.py`, `geometry.py`, `portfolio.py`, `puzzles.py`, `heatmap.py`, `stage_view.py`, `run_view.py`, `rl_course.py`, `rl_course_train.py`, `rl_tour.py`, `rl_tour_train.py`; `course_replay.py` and `replay.py` (component probes' course runs) |
 
 ## Evidence
 

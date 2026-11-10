@@ -24,6 +24,12 @@ cold-replay agreement checks native consistency only.
 
 ## Status
 
+- **Routes can be refined in policy space without steering, and the gap is now segment
+  discovery.** Whole-course and per-segment reinforcement learning on one pairing took
+  the search's best Ganondorf/Fox route from 1497 to 1288 frames unattended (745
+  steered), with every captured route matching. A table over break orders fixes target
+  order as far as the controller's segments reach; the long committed movements are
+  what is missing. See [Route refinement in policy space](#route-refinement-in-policy-space).
 - **The 2026-11-08 quality screen does not justify a new default.** Three isolated
   prototypes produce useful individual routes, with mixed paired results. The
   [results and next experiments](#route-quality-experiments-2026-11-08) distinguish
@@ -403,6 +409,133 @@ with it; ledger rows):
   runs add no new captures.
 - **Real-course jitters rarely complete at 3M ticks** (Fox's own course: 0 of 6;
   it needs about 10M unjittered), so they are training data only and stay out of V.
+
+## Route refinement in policy space
+
+Started 2026-11-10 at the user's request: reinforcement learning for one fighter
+(Ganondorf first), layered so that routing and movement are separate models, with a
+reward that works at each granularity. Tools are in
+[native/README.md](native/README.md#replay-and-search-api); runs, settings and the
+aborted attempts are in the
+[evidence log](experiments/navigation-history.md#route-refinement-in-policy-space-2026-11-10).
+Every figure below is one seed.
+
+**Why policy space.** Input-space refinement (trim, shortcuts, reorder) edits a route
+and replays its suffix open loop, so an edit that moves the fighter a fraction of a
+unit desyncs everything after it; trimming a policy-made 1314-frame route found five
+frames. A closed-loop policy has no suffix to desync: an episode that starts at any
+state of a known completing route and finishes sooner is, with that route's prefix, a
+faster whole route. The engine is deterministic, so such an episode is final the
+moment it cold-runs; training episodes are search trials.
+
+**One currency.** Every layer is scored in ticks until the course is complete: a tick
+costs 1/300, and a potential (minus the targets left, minus a clipped distance to one
+of them) shapes exploration and is zero at completion, so among completions the
+return is the time alone. A death or a missed deadline pays the time it had left plus
+a margin, so no failure outranks a completion. Layers differ in what an episode is
+(a whole course, a segment between two breaks) and where it starts, never in what
+they are paid for. A layer paid for something else is how the earlier navigator made
+search cheaper and routes slower.
+
+| Layer | What it decides | Episode | Module |
+|---|---|---|---|
+| Course policy | every input, start to finish | from a sampled tick of a completing route (a lineage) to the last break | `rl_course.py` |
+| Goal layer | which target to pursue next | a decision of the course policy that takes no time | `rl_course.py` (`Config.goals`) |
+| Frontier | which states to start at | early arrivals at each broken set, ranked by the critic's time to finish | `rl_course.py` (`Config.frontier_share`) |
+| Controller | how to break one named target from one exact state | one segment, 400-tick horizon | `rl_tour.py` |
+| Table | target order | none: the earliest arrival per (broken set, last broken target), chained | `rl_tour.py` |
+
+Results on Ganondorf on Fox's course, from the two routes the plain search gives
+(2700 and 1497 frames). The agent-steered route is 745 frames and the RTA record 747;
+neither was used.
+
+| Run | Decisions | Best route, frames | Notes |
+|---|---:|---:|---|
+| Search (starting routes) | – | 1497 | |
+| Course policy | 178M (1.9 h) | 1314 | the 2700-frame lineage reached 1927; flat for the last hour |
+| + goal layer | 112M (2.0 h) | 1327 | ahead at equal decisions (1327 by 67M against 142M), then flat; the slower lineage reached 1620 |
+| + frontier from the first iteration | 48M | 1490 | learns at about a third of the rate; stopped |
+| + frontier gated on the critic, from the goal run's policy | 30M | 1327 | no frontier episode beat the route |
+| Tour, controller from the goal run's policy | 94M over four runs | 1288 | 1376 within a minute, 1294 by ten; then stalled |
+| Tour, the twenty automated search routes as seeds | 59M | 1288 | 417 table entries against 207, no better route |
+
+Captured and matched through completion: both course-policy routes (1314, 1927) and
+the tour's 1294 and 1288. Nothing here was steered: no target order, splice point or technique
+was chosen by hand.
+
+What the runs show:
+
+- **Policy-space refinement works and its routes are real.** It improves the search's
+  best route by 14% unattended, and found the hazard hit, wall tech, aerial jump and
+  up-air chain on its own that the steered campaign had designed by hand.
+- **A whole-course episode cannot move a route's head.** The policy rewrote only the
+  tail of the 1497-frame route; its first 1023 ticks are still the search's inputs.
+  Sampling noise is not the reason (greedy and sampled play from spawn both take
+  about 2090 ticks). To replace the head an episode must also match the tail, which
+  is already the best of thousands of trials.
+- **Target order is most of the gap.** That route ends "target 9, then 0, then 6", a
+  detour worth about 415 of the 569 ticks between it and the 745-frame route.
+- **A goal head trained by policy gradient does not fix order.** It settles on the
+  nearest target while the controls cannot yet reach a named one (goal entropy 1.39
+  to 0.10 nats in two minutes without forced exploration), and with a tenth of
+  choices uniform it still keeps the order its curriculum gave it.
+- **The table does fix order, as far as the controller can go.** It reorders within a
+  minute. It then stalls on segments the controller cannot do: the top-right target
+  (6) was never reached from the left side in more than 4,000 segments, so every
+  chain takes it last, from below, in about 290 ticks; the 745-frame route reaches it
+  from target 4 in 206 and descends through 7, 8 and 9 in 98.
+- **Allocation matters as much as learning.** Weighted by success, nine trials in ten
+  went to segments that always succeed no sooner than the table holds. Weighted by
+  arrivals taken per trial the table grows (109 to 176 entries in the same time),
+  without a better route yet.
+- **Neither the search nor more of its routes supplies the missing segment yet.** An
+  eight-minute goal search from the tour route's own state (tick 728, six targets
+  broken) broke 7, 8 and 9 and not 6. The twenty automated search routes do hold
+  segments into 6 from the left (259 ticks from target 3, 267 from target 4), but a
+  table entry is an exact state: seeding the table with all twenty gave no better
+  route in 59M decisions, because another route's segment starts from another state
+  and the controller is not taught by it.
+- **An untouched pairing is harder.** Ganondorf on Pikachu's course (no TAS record;
+  calibrated, searched and trained here with no earlier work) stayed at the search's
+  2055 frames. The course policy learned to break three targets and fall (86% deaths
+  at 54M decisions). The tour reached eight targets by tick 864 from an untrained
+  controller (the search's route takes 1508), and from the Fox-course controller
+  reached nine by tick 1411 (2100), but neither broke the last target from those
+  arrivals in 1.9 hours on six workers (77M decisions each).
+- **A controller trained on one course does not carry over as it is.** Started from
+  the Fox-course policy, the Pikachu-course tour held fewer than half the entries of
+  the run started from nothing. The observation is absolute position on purpose; a
+  controller meant to transfer needs the geometry around it instead.
+
+Where this leaves the gap. Unattended, the best Ganondorf/Fox route is 1288 frames
+against 745 steered: 1.73 times, down from 2.01. What remains is not a reward problem
+and no longer mainly an order problem: the table will take a better order the moment
+its segments exist. It is segment discovery, the few long committed movements (the
+climb to the top-right target, the opening) that neither random macros nor a policy
+shaped by straight-line distance finds in a few thousand tries.
+
+Next, in the order the evidence suggests:
+
+1. **Teach the controller the segments the search has already found.** Every search
+   route is a set of demonstrations labelled by the target each segment broke. Decode
+   them into the controller's actions (`meso_demos.py` has the decoder; the course
+   vocabulary must widen to the air-dodge angles it dropped) and add an imitation term
+   that decays. A segment seen from one state then becomes a skill at others, which is
+   what the table cannot do.
+2. **Give hard segments a search of their own.** A pair of entry and goal with many
+   trials, no success and a place on a promising chain is a well-posed puzzle for
+   `search.py --goal` from that entry, with a budget far above eight minutes on four
+   workers, and its solution is both a table arrival and a demonstration.
+3. **Keep more than the earliest arrival.** The steered campaign gained about 30 frames
+   by keeping a later landing. Several arrivals per key, ranked by the critic's time to
+   finish, and a segment's return that ends in the table's cost to go, make arrival
+   quality part of the currency.
+4. **A character layer from generated stages.** Train the controller across virtual
+   stages on geometry it can see (rays, the target's offset) so climbs and recoveries
+   are skills before a pairing is met, then fine-tune per course. This is where the
+   virtual-stage generator returns, and the Pikachu-course runs are its baseline.
+5. **More than one seed, and metered work.** Every figure here is a single run on a
+   shared host; repeat before promoting anything.
 
 ## Open problems
 
