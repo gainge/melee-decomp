@@ -31,15 +31,19 @@ def check_seeds(C, U, world, pads):
 
 def check_table(U):
     table = U.Table(range(3))
-    entry = lambda name, key, tick, complete=False: {'id': name, 'key': key, 'tick': tick, 'route': '', 'complete': complete}
-    assert table.offer(entry('root', U.ROOT_KEY, 0)) and table.offer(entry('a', (1, 0), 50))
+    entry = lambda name, key, tick, complete=False, parent='root': {
+        'id': name, 'key': key, 'tick': tick, 'route': '', 'complete': complete, 'parent': parent}
+    assert table.offer(entry('root', U.ROOT_KEY, 0, parent=None)) and table.offer(entry('a', (1, 0), 50, parent=None))
     assert not table.offer(entry('late', (1, 0), 50)) and table.offer(entry('b', (1, 0), 40))
     assert table.entries[(1, 0)]['id'] == 'b' and table.entries[(1, 0)]['displaced']['id'] == 'a'
     assert table.bound(1) == 2 * table.OPTIMISTIC
+    # Half of all segments succeed, so an entry with none is barren once it was due BARREN of them.
     done = {'entry': 'b', 'goal': 1, 'success': False, 'ticks': 400}
-    assert table.record([done] * (table.BARREN - 1)) == 0 and table.record([done]) == 1
+    table.record([{'entry': 'root', 'goal': 1, 'success': True, 'ticks': 30}] * (4 * table.BARREN))
+    assert table.record([done] * table.BARREN) == 0 and table.record([done] * (3 * table.BARREN)) == 1
     assert table.entries[(1, 0)]['id'] == 'a' and not table.offer(entry('b', (1, 0), 40)), 'a barren arrival is banned'
-    table.record([{'entry': 'a', 'goal': 1, 'success': True, 'ticks': 30}])
+    done = dict(done, entry='a')
+    assert table.record([done] * (40 * table.BARREN)) == 0, "a given route's break state is never barren"
     assert table.quickest == {1: 30} and table.bound(1) == 30 + table.OPTIMISTIC
     assert table.offer(entry('end', (7, 2), 300, complete=True))
     assert {level: len(rows) for level, rows in table.live().items()} == {0: 1, 1: 1}, 'a completion starts no segment'

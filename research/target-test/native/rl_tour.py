@@ -23,8 +23,10 @@ actually do between two breaks, including a target broken on the way to
 another, and it never compares positions.
 
 An entry is the earliest arrival, not the best: it may be falling to its death.
-An entry no segment succeeds from is dropped and the arrival it displaced
-restored. Nothing here is evidence: a chained route is a prediction until a
+An entry no segment succeeds from, after as many trials as would have brought
+a score of successes at the rate segments succeed overall, is dropped and the
+arrival it displaced restored; the break states of a given route are exempt,
+since a completing route leaves each of them. Nothing here is evidence: a chained route is a prediction until a
 capture matches it.
 """
 from __future__ import annotations
@@ -83,6 +85,7 @@ def arrivals_along(world, pads):
 
 
 def arrival(state, base, pads, parent=None, goal=C.NO_GOAL):
+    """A table arrival. One with no parent lies on a route given whole, which proves it can be left."""
     return {'id': state['hash'], 'key': (state['broken_targets'], C.last_broken(state)), 'tick': state['tick'] - base,
             'route': ''.join(pad.hex() for pad in pads), 'complete': not state['remaining_targets'],
             'parent': parent, 'goal': goal}
@@ -215,11 +218,12 @@ class Table:
     OPTIMISTIC = 10             # ticks assumed for a segment into a target none has reached yet
     TEMPERATURE = 60.0          # ticks per e-fold of sampling weight
     UNIFORM = 0.2
-    BARREN = 300                # trials without a success before an entry is dropped
+    BARREN = 20                 # successes an entry was due, at the overall rate, when it is dropped for having none
 
     def __init__(self, slots):
         self.slots = tuple(slots)
         self.entries, self.quickest, self.banned, self.best = {}, {}, set(), None
+        self.trials = self.successes = 0
 
     def offer(self, found):
         """Take an arrival if it is the earliest for its key; returns whether it was."""
@@ -235,13 +239,15 @@ class Table:
         for summary in finished:
             if summary['success']:
                 self.quickest[summary['goal']] = min(summary['ticks'], self.quickest.get(summary['goal'], R.MAX_TICKS))
+            self.trials += 1
+            self.successes += summary['success']
             entry = by_id.get(summary['entry'])
             if entry is not None:
                 entry['trials'] += 1
                 entry['successes'] += summary['success']
-        dropped = 0
+        dropped, rate = 0, self.successes / max(1, self.trials)
         for key, entry in list(self.entries.items()):
-            if entry['trials'] >= self.BARREN and not entry['successes'] and key != ROOT_KEY:
+            if entry['parent'] is not None and not entry['successes'] and entry['trials'] * rate >= self.BARREN:
                 self.banned.add(entry['id'])
                 if entry['displaced'] is not None:
                     self.entries[key] = entry['displaced']
