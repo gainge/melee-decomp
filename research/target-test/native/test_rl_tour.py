@@ -8,7 +8,9 @@ best route; random segments end with returns that are their rewards' sum, a
 success's return is its time and potentials alone, a failure pays its whole
 horizon and a margin, and each arrival offered is sooner than the table's, replays to
 its own state and completes the course if it says so; worker shards step
-segments and take assignments. Skips without numpy or the qualified Fox case."""
+segments and take assignments; a demonstration segment starts on its route between
+two breaks toward the target the route broke next. Skips without numpy or the
+qualified Fox case."""
 import argparse
 import json
 from pathlib import Path
@@ -44,6 +46,8 @@ def check_table(U):
     assert table.entries[(1, 0)]['id'] == 'a' and not table.offer(entry('b', (1, 0), 40)), 'a barren arrival is banned'
     done = dict(done, entry='a')
     assert table.record([done] * (40 * table.BARREN)) == 0, "a given route's break state is never barren"
+    assert table.record([{'entry': U.DEMO, 'goal': 2, 'success': True, 'ticks': 3}]) == 0 and 2 not in table.quickest, \
+        'part of a segment is not a segment time'
     assert table.quickest == {1: 30} and table.rest(1) == 30 + table.OPTIMISTIC
     assert table.offer(entry('end', (7, 2), 300, complete=True))
     assert {level: len(rows) for level, rows in table.live().items()} == {0: 1, 1: 1}, 'a completion starts no segment'
@@ -70,6 +74,7 @@ def check_segments(C, U, env, session, steps, rng, earliest):
     for _ in range(steps):
         actions = [[rng.randrange(size) for size in C.SIZES] for _ in range(count)]
         lefts = [episode.snap.state['remaining_targets'] for episode in env.episodes]
+        horizons = [episode.deadline - episode.started for episode in env.episodes]
         observations, motions, rewards, dones, finished, found = env.step(actions)
         assert observations.shape == (count, len(C.OBSERVATION_NAMES)) and np.isfinite(observations).all()
         assert not observations[:, C.NEED_GOAL].any() and int(dones.sum()) == len(finished)
@@ -78,14 +83,14 @@ def check_segments(C, U, env, session, steps, rng, earliest):
         for slot in np.flatnonzero(dones):
             summary = next(ended)
             assert abs(summary['return'] - totals[slot]) < 1e-4, "a segment's return is its rewards' sum"
-            assert 0 < summary['ticks'] <= env.config.horizon + max(C.WAITS)
+            assert 0 < summary['ticks'] <= horizons[slot] + max(C.WAITS)
             if summary['success']:
                 assert summary['return'] > -summary['ticks'] / C.UNIT - starts[slot] - lefts[slot] - 1e-4, \
                     "a success's return is its time and potentials"
                 successes += 1
             else:
                 # A failure pays its whole horizon and the margin; approach and other breaks can offset part.
-                assert summary['return'] <= -env.config.horizon / C.UNIT - C.FAIL_MARGIN + 1 + lefts[slot] + 1e-4
+                assert summary['return'] <= -horizons[slot] / C.UNIT - C.FAIL_MARGIN + 1 + lefts[slot] + 1e-4
                 failures += 1
             totals[slot], starts[slot] = 0.0, env.episodes[slot].phi
         for arrival in found:
@@ -104,6 +109,26 @@ def check_segments(C, U, env, session, steps, rng, earliest):
             arrivals += 1
     assert failures and successes, 'random segments ended one way only'
     return {'successes': successes, 'failures': failures, 'arrivals': arrivals, 'completed': completed}
+
+
+def check_demos(C, U, config, session, pads, seeds, entries, earliest):
+    """With every segment a demonstration, each starts on the route between two
+    of its breaks, toward the target the route broke next, and its arrivals are
+    the route's pads to the start and its own after."""
+    import dataclasses
+    text = ''.join(pad.hex() for pad in pads)
+    segments = U.segments_of(seeds)
+    assert [last for _, last, _ in segments] == [seed['tick'] for seed in seeds] and segments[0][0] == 0
+    env = U.TourEnv(dataclasses.replace(config, demo_share=1.0), (entries, earliest, [(text, segments)]), 24, seed=6)
+    try:
+        for episode in env.episodes:
+            tick = episode.tick - env.base
+            first, last, goal = next(row for row in segments if row[0] <= tick < row[1])
+            assert episode.entry == U.DEMO and episode.goal == goal and episode.prefix == pads[:tick]
+            assert episode.deadline - episode.tick >= max(config.horizon, last - tick)
+        return check_segments(C, U, env, session, 300, random.Random(7), dict(earliest))
+    finally:
+        env.close()
 
 
 def check_shards(C, U, config, payload):
@@ -146,19 +171,20 @@ def main():
         assert result.stop_reason == 'completed'
         pads = origin.recorded.pads[:result.ticks]
         # A worker's own world gives the seeds; late entries leave targets a random segment can reach.
-        env = U.TourEnv(config, ([('root', 0, '', {})], {}), 2, seed=1)
+        env = U.TourEnv(config, ([('root', 0, '', {})], {}, []), 2, seed=1)
         try:
             seeds = check_seeds(C, U, env.world, pads)
         finally:
             env.close()
         entries = [(seed['id'], seed['tick'], seed['route'], {}) for seed in seeds if not seed['complete']]
         earliest = {seed['key']: seed['tick'] for seed in seeds}
-        env = U.TourEnv(config, (entries[-4:], earliest), 24, seed=2)
+        env = U.TourEnv(config, (entries[-4:], earliest, []), 24, seed=2)
         try:
             report = check_segments(C, U, env, session, 500, random.Random(3), dict(earliest))
         finally:
             env.close()
-    check_shards(C, U, config, (entries, earliest))
+        report['demos'] = check_demos(C, U, config, session, pads, seeds, entries, earliest)
+    check_shards(C, U, config, (entries, earliest, []))
     report['passed'] = True
     if args.report:
         args.report.write_text(json.dumps(report, indent=2) + '\n')

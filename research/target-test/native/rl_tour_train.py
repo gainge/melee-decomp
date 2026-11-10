@@ -6,7 +6,9 @@ of its entries to start segments from, takes back the arrivals that reached a
 key sooner, and cold-runs any that completed the course sooner than the best
 route; the controller is trained on those same segments. Routes given with
 --route seed the table with their break states and set the time to beat; with
-none the table starts at the origin alone.
+none the table starts at the origin alone. With --demo-share the same routes
+are demonstrations: that share of segments starts partway along one of their
+own segments, toward the target it broke.
 
 The output folder holds log.jsonl, improvements.jsonl, the best route as
 lineage-0.json (btt.route.v1) and policy.pt, in rl_course_train's layout, so
@@ -48,6 +50,8 @@ def main(argv=None):
     parser.add_argument('--policy', type=Path, help='a policy.pt to start the controller from')
     T.ppo_arguments(parser)
     parser.add_argument('--horizon', type=int, default=U.Config.horizon)
+    parser.add_argument('--demo-share', type=float, default=U.Config.demo_share,
+                        help="share of segments started partway along a --route's own segment")
     parser.add_argument('--shaping', type=float, default=U.Config.shaping)
     parser.add_argument('--per-worker', type=int, default=6, help='table entries a worker starts from per iteration')
     args = parser.parse_args(argv)
@@ -56,17 +60,20 @@ def main(argv=None):
 
     origin = R.Origin(args.case)
     config = U.Config(case=str(args.case.resolve()), executable=str((args.build_dir / 'scene-start-probe').resolve()),
-                      asset_root=str(args.asset_root.resolve()), horizon=args.horizon, shaping=args.shaping)
+                      asset_root=str(args.asset_root.resolve()), horizon=args.horizon, shaping=args.shaping,
+                      demo_share=args.demo_share)
     session = R.RouteSession(config.executable, config.asset_root, origin)
     world = S.World(session, ticks=config.track_ticks, calibrate=False, geometry=False)
     table = U.Table(sorted(world.track[0]))
     table.offer(U.arrival(dict(world.root.state, break_order='0'), world.root.tick, ()) | {'key': U.ROOT_KEY})
-    best = None                                 # (ticks, frames, route hex)
+    best, routes = None, []                     # (ticks, frames, route hex); (route hex, segments) per seed route
     for path in args.route:
         text = T.load_pads(path, origin)
         result = T.verified(session, text)
         require(result is not None, f'{path} does not complete on its last tick')
-        for seed in U.arrivals_along(world, C.pads_of(text)):
+        seeds = list(U.arrivals_along(world, C.pads_of(text)))
+        routes.append((text, U.segments_of(seeds)))
+        for seed in seeds:
             table.offer(seed)
         if best is None or result.ticks < best[0]:
             best = (result.ticks, result.match_frames, text)
@@ -76,7 +83,8 @@ def main(argv=None):
     rng = random.Random(args.seed)
     initial = [(entry['id'], entry['tick'], entry['route'], {}) for entry in table.entries.values() if not entry['complete']]
     # Workers fork before torch starts its threads.
-    shards = C.Shards(config, (initial, table.earliest()), args.workers, args.envs, args.seed, make=U.tour)
+    shards = C.Shards(config, (initial, table.earliest(), routes if args.demo_share else []),
+                      args.workers, args.envs, args.seed, make=U.tour)
 
     import torch
     torch.manual_seed(args.seed)
@@ -139,7 +147,9 @@ def main(argv=None):
             mean = lambda values: round(float(np.mean(values)), 4) if len(values) else None
             row = {'iteration': iteration, 'decisions': decisions, 'seconds': round(time.perf_counter() - started, 1),
                    'rollout_rate': round(steps * count / rollout_seconds), 'episodes': len(finished),
-                   'success': mean([f['success'] for f in finished]), 'death': mean([f['death'] for f in finished]),
+                   'success': mean([f['success'] for f in finished if f['entry'] != U.DEMO]),
+                   'demo_success': mean([f['success'] for f in finished if f['entry'] == U.DEMO]),
+                   'death': mean([f['death'] for f in finished]),
                    'return': mean([f['return'] for f in finished]),
                    'segment_ticks': mean([f['ticks'] for f in finished if f['success']]),
                    'best_ticks': best and best[0], 'best_frames': best and best[1], 'adopted': adopted,

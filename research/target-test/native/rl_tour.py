@@ -22,6 +22,16 @@ simulator as the cost of an edge: it scores orders by what the fighter can
 actually do between two breaks, including a target broken on the way to
 another, and it never compares positions.
 
+A segment the controller cannot yet do from its entry is learned backwards.
+The routes that seed the table are demonstrations: each of their segments shows
+one way to a target. A share of episodes (`Config.demo_share`) starts partway
+along such a segment with its target as the goal, so the controller first
+finishes the last ticks of a climb, then more of it, and what it learns from one
+route's states it can try from the table's. This uses the routes' states and
+never their inputs, which the action vocabulary often cannot express. An arrival
+made this way is an ordinary arrival: its pads are the route's up to the start
+and the controller's after.
+
 An entry is the earliest arrival, not the best: it may be falling to its death.
 An entry no segment succeeds from, after as many trials as would have brought
 a score of successes at the rate segments succeed overall, is dropped and the
@@ -44,6 +54,8 @@ import rl_env as E
 import sim as S
 
 ROOT_KEY = (0, C.NO_GOAL)
+DEMO = 'demo'               # the entry name of a segment started along a seed route
+DEMO_ANCHOR = 128           # ticks between a seed route's parked snapshots: twenty routes a worker must stay cheap
 
 
 @dataclass(frozen=True)
@@ -52,6 +64,7 @@ class Config:
     executable: str
     asset_root: str
     horizon: int = 400              # ticks a segment may take
+    demo_share: float = 0.0         # segments started partway along a seed route's own segment
     shaping: float = 1.0
     track_ticks: int = 6000
 
@@ -68,6 +81,15 @@ class Segment:
     phi: float
     started: int
     ret: float = 0.0
+
+
+def segments_of(arrivals):
+    """(first tick, break tick, target) of each segment of a route, from its arrivals."""
+    out, first = [], 0
+    for found in arrivals:
+        out.append((first, found['tick'], found['key'][1]))
+        first = found['tick']
+    return out
 
 
 def arrivals_along(world, pads):
@@ -104,7 +126,9 @@ class TourEnv:
         self.base = self.world.root.tick
         self.actions = E.ActionsV3(self.origin)
         self.parked, self.found, self.native_stops = OrderedDict(), [], 0
-        self.assign(*payload)
+        entries, earliest, routes = payload
+        self.routes = [(C.Lineage(self.world, C.pads_of(text), DEMO_ANCHOR), segments) for text, segments in routes]
+        self.assign(entries, earliest)
         self.episodes = [self.start() for _ in range(count)]
 
     def close(self):
@@ -112,6 +136,8 @@ class TourEnv:
             episode.snap.close()
         for _, snapshot in self.parked.values():
             snapshot.close()
+        for lineage, _ in self.routes:
+            lineage.close()
         self.world.close()
         self.session.close()
 
@@ -124,6 +150,18 @@ class TourEnv:
         return self.native_stops
 
     def start(self):
+        if self.routes and self.rng.random() < self.config.demo_share:
+            lineage, segments = self.rng.choice(self.routes)
+            first, last, goal = self.rng.choice(segments)
+            tick = self.rng.randrange(first, last)
+            snap = lineage.fork(tick)
+            state = snap.state
+            if goal in C.standing(state, self.world.track):
+                # The route's own pace, stretched, where its segment outlasts the horizon.
+                horizon = max(self.config.horizon, math.ceil((last - tick) * 1.25) + 60)
+                return Segment(snap, DEMO, lineage.pads[:tick], [], goal, state['tick'], state['tick'] + horizon,
+                               C.potential(state, self.world.track, self.config.shaping, goal), state['tick'])
+            snap.close()
         name = self.rng.choice(self.order)
         if name not in self.parked:
             pads = C.pads_of(self.entries[name][1])
@@ -263,6 +301,8 @@ class Table:
         """Count the segments run from each entry; drop entries nothing succeeds from."""
         by_id = {entry['id']: entry for entry in self.entries.values()}
         for summary in finished:
+            if summary['entry'] == DEMO:        # part of a segment: neither a whole one's time nor an entry's trial
+                continue
             if summary['success']:
                 self.quickest[summary['goal']] = min(summary['ticks'], self.quickest.get(summary['goal'], R.MAX_TICKS))
             self.trials += 1

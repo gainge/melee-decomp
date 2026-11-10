@@ -235,8 +235,8 @@ class Frontier:
 class Lineage:
     """A completing route with snapshots parked along it for episode starts."""
 
-    def __init__(self, world, pads):
-        self.world, self.pads, self.anchors = world, (), []
+    def __init__(self, world, pads, every=ANCHOR):
+        self.world, self.pads, self.anchors, self.every = world, (), [], every
         self.replace(pads)
 
     def replace(self, pads):
@@ -245,19 +245,19 @@ class Lineage:
         shared = 0
         while shared < min(len(pads), len(self.pads)) and pads[shared] == self.pads[shared]:
             shared += 1
-        keep = 1 + shared // ANCHOR if self.anchors else 0
+        keep = 1 + shared // self.every if self.anchors else 0
         for anchor in self.anchors[keep:]:
             anchor.close()
         self.anchors, self.pads = self.anchors[:keep], pads
         if not self.anchors:
             self.anchors.append(self.world.root.keep())
-        while len(self.anchors) * ANCHOR < len(pads):
-            at = (len(self.anchors) - 1) * ANCHOR
-            self.anchors.append(self.anchors[-1].keep(pads[at:at + ANCHOR]))
+        while len(self.anchors) * self.every < len(pads):
+            at = (len(self.anchors) - 1) * self.every
+            self.anchors.append(self.anchors[-1].keep(pads[at:at + self.every]))
 
     def fork(self, tick):
-        anchor = min(tick // ANCHOR, len(self.anchors) - 1)
-        return self.anchors[anchor].keep(self.pads[anchor * ANCHOR:tick])
+        anchor = min(tick // self.every, len(self.anchors) - 1)
+        return self.anchors[anchor].keep(self.pads[anchor * self.every:tick])
 
     def close(self):
         for anchor in self.anchors:
