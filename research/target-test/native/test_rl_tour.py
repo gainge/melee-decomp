@@ -101,6 +101,17 @@ def check_follow(C, U, config, entries, earliest):
                         episode.after not in (goal, after)
             lit = observations[:, len(observations[0]) - len(U.AFTER_NAMES):][:, :C.TARGETS].sum(1)
             assert lit.tolist() == [float(episode.after != C.NO_GOAL) for episode in env.episodes]
+    finally:
+        env.close()
+    # Every episode a whole order from the origin: it starts there on the order's first goal, the rest queued.
+    env = U.TourEnv(dataclasses.replace(config, order_share=1.0), (entries, earliest, []), 4, seed=12)
+    try:
+        order = sorted(env.world.track[0])
+        env.assign(entries, earliest, orders=[order])
+        env.episodes = [env.start() for _ in env.episodes]
+        assert all((episode.goal, episode.after, episode.queue, episode.prefix) == (order[0], order[1], tuple(order[2:]), ())
+                   and episode.tick == env.base for episode in env.episodes)
+        env.step([[0, 0, 0, 0]] * 4)
         return {'onward': onward}
     finally:
         env.close()
@@ -153,6 +164,7 @@ def check_table(U):
     assert sum(table.dug.values()) == 300 and len(table.dug) > 3 and max(table.dug.values()) < 300, \
         'a segment dug before is believed less, so digs move on'
     table.best = best
+    assert sorted(table.order(random.Random(6))) == [0, 1, 2]
     given = table.assignments(random.Random(0), 3, 2)
     assert len(given) == 3 and all(len(rows) == 1 and rows[0][:3] == ('root', 0, '') for rows in given)
     assert [row['broken'] for row in table.summary()] == [[], [0], [0, 1], [0, 1, 2]]

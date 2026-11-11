@@ -75,7 +75,7 @@ def open_course(row, index, args):
     config = U.Config(case=str(case.resolve()), executable=str((args.build_dir / 'scene-start-probe').resolve()),
                       asset_root=str(args.asset_root.resolve()), horizon=args.horizon, shaping=args.shaping,
                       demo_share=args.demo_share, geometry=args.geometry, course=index,
-                      dig_share=args.dig_share, follow_share=args.follow_share, track_ticks=args.track_ticks)
+                      dig_share=args.dig_share, follow_share=args.follow_share, order_share=args.order_share, track_ticks=args.track_ticks)
     session = R.RouteSession(config.executable, config.asset_root, origin)
     course = Course(row['name'], index, origin, session, config, None, [])
     with S.World(session, ticks=config.track_ticks, calibrate=False, geometry=args.geometry) as world:
@@ -129,6 +129,8 @@ def main(argv=None):
     parser.add_argument('--follow-share', type=float, default=U.Config.follow_share,
                         help='share of segments from an entry that go on to a second goal in the same episode, so '
                              'the first break is also worth how it leaves the fighter for the next')
+    parser.add_argument('--order-share', type=float, default=U.Config.order_share,
+                        help="share of episodes that run a whole order of the table's from the origin")
     parser.add_argument('--digs', type=int, default=2, help='pairs of entry and goal a worker digs at once')
     parser.add_argument('--dig-iterations', type=int, default=60, help='iterations a worker keeps a dig')
     parser.add_argument('--track-ticks', type=int, default=U.Config.track_ticks,
@@ -270,7 +272,8 @@ def main(argv=None):
                             if pair is not None:
                                 pairs[pair[0]['id'], pair[1]] = (pair[0]['id'], pair[0]['route'], pair[1])
                         digging[w] = (iteration + args.dig_iterations, list(pairs.values()))
-                    assignments[w] = (entries, earliest, digging[w][1], plan)
+                    orders = [table.order(rng) for _ in range(4)] if args.order_share else ()
+                    assignments[w] = (entries, earliest, digging[w][1], plan, orders)
                 report[course.name] = {
                     'best_ticks': course.best and course.best[0], 'best_frames': course.best and course.best[1],
                     'episodes': len(ended), 'success': mean([f['success'] for f in ended if f['entry'] != U.DEMO]),

@@ -88,6 +88,7 @@ class Config:
     course: int = 0                 # this course's index among those the controller is trained on
     dig_share: float = 0.0          # segments started at a cell of a dig the worker was assigned
     follow_share: float = 0.0       # odds that an episode goes on to another goal after the one it is on
+    order_share: float = 0.0        # episodes that run a whole order of the table's from the origin
     shaping: float = 1.0
     track_ticks: int = 6000
 
@@ -109,6 +110,7 @@ class Segment:
     lead: tuple = ()                # pads from the dig's entry to where this segment started
     after: int = C.NO_GOAL          # the goal the episode goes on to once this one is broken
     first: int = C.NO_GOAL          # on the second goal of an episode, its first
+    queue: tuple = ()               # the goals an episode running an order takes after `after`
 
 
 class Dig:
@@ -283,7 +285,7 @@ class TourEnv:
         self.base = self.world.root.tick
         self.actions = E.ActionsV3(self.origin)
         self.parked, self.found, self.native_stops, self.digs, self.opening = OrderedDict(), [], 0, {}, {}
-        self.plan = None
+        self.plan, self.orders = None, []
         entries, earliest, routes = payload
         self.routes = [(C.Lineage(self.world, C.pads_of(text), DEMO_ANCHOR), segments) for text, segments in routes]
         self.assign(entries, earliest)
@@ -301,17 +303,18 @@ class TourEnv:
         self.world.close()
         self.session.close()
 
-    def assign(self, entries, earliest, digs=(), plan=None):
+    def assign(self, entries, earliest, digs=(), plan=None, orders=()):
         """Start segments at `entries` ((id, tick, route, goal weights) each)
         from now on, and offer only arrivals sooner than `earliest` holds for
         their key. A goal without a weight has weight one. `digs` ((id, route,
         goals) each) are what this worker keeps an archive for: one named
         again keeps its cells, one no longer named is dropped. `plan` is the
-        table's (edge, to_go), by which a second goal is drawn. Returns the
+        table's (edge, to_go), by which a second goal is drawn, and `orders`
+        are whole orders of the targets to run from the origin. Returns the
         native stops so far and each dig's (id, goals, cells, quickest way)."""
         self.entries = {name: (tick, route, weights) for name, tick, route, weights in entries}
         self.order, self.earliest = list(self.entries), dict(earliest)
-        self.plan = plan or self.plan
+        self.plan, self.orders = plan or self.plan, list(orders) or self.orders
         wanted = {(name, tuple(goals)): route for name, route, goals in digs}
         for key in [key for key in self.digs if key not in wanted]:
             self.digs.pop(key).close()
@@ -323,6 +326,15 @@ class TourEnv:
         return self.native_stops, [(name, goals, len(dig.cells), dig.best) for (name, goals), dig in self.digs.items()]
 
     def start(self):
+        if self.orders and self.rng.random() < self.config.order_share:
+            # A whole course in one episode, in an order the table's prices favour: its arrivals show what
+            # the order is worth with each break made for the next, which no chain of single segments does.
+            first, after, *queue = self.rng.choice(self.orders)
+            snap = self.world.root.keep()
+            state = snap.state
+            return Segment(snap, state['hash'], (), [], first, state['tick'], state['tick'] + self.config.horizon,
+                           self.potential(state, first), state['tick'], origin=key_of(dict(state, break_order='0'))[1:3],
+                           after=after, queue=tuple(queue))
         if self.digs and self.rng.random() < self.config.dig_share:
             name, goals = self.rng.choice(list(self.digs))
             dig = self.digs[name, goals]
@@ -465,8 +477,13 @@ class TourEnv:
                         episode.first = episode.goal
                     # It may go on again from there, with the same odds: a few goals in turn now and then.
                     rest = [slot for slot in C.standing(state, self.world.track) if slot != episode.after]
-                    episode.goal, episode.after = episode.after, self.following(state['broken_targets'], episode.after, rest) \
-                        if rest and self.rng.random() < self.config.follow_share else C.NO_GOAL
+                    queue = tuple(slot for slot in episode.queue if slot in rest)
+                    if queue:
+                        episode.goal, episode.after, episode.queue = episode.after, queue[0], queue[1:]
+                    else:
+                        episode.goal, episode.after = episode.after, self.following(
+                            state['broken_targets'], episode.after, rest) \
+                            if rest and self.rng.random() < self.config.follow_share else C.NO_GOAL
                     episode.started, episode.deadline = state['tick'], state['tick'] + self.config.horizon
                     episode.origin = key_of(state)[1:3]
                     episode.snap.state = state
@@ -750,6 +767,18 @@ class Table:
         pair = (entry['key'][1], goals[0]) if len(goals) == 1 else goals[-2:]
         self.dug[pair] = self.dug.get(pair, 0) + 1
         return entry, goals
+
+    def order(self, rng):
+        """A whole order of the targets from the origin, each goal drawn by the
+        finish of the cheapest order through it at the table's prices (`edge`)."""
+        to_go, mask, last, out = self.to_go(), 0, C.NO_GOAL, []
+        while mask != self.full:
+            goals = [goal for goal in self.slots if not mask >> goal & 1]
+            via = [self.edge(last, goal) + to_go[mask | 1 << goal, goal] for goal in goals]
+            last = rng.choices(goals, [math.exp(-(ticks - min(via)) / self.PLAN_TEMPERATURE) for ticks in via])[0]
+            mask |= 1 << last
+            out.append(last)
+        return out
 
     def earliest(self):
         return {key: entry['tick'] for key, entry in self.entries.items()}
