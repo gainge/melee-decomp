@@ -41,6 +41,7 @@ import gzip
 import json
 from pathlib import Path
 import random
+import signal
 import time
 
 import numpy as np
@@ -207,6 +208,12 @@ def main(argv=None):
             if whole:
                 (args.output / 'tables' / f'{course.name}.full.json.gz').write_bytes(
                     gzip.compress(json.dumps(course.table.dump()).encode(), 3))
+
+    # A run stopped from outside saves its tables on the way out; a shell's background job ignores SIGINT.
+    def stop(*_):
+        raise KeyboardInterrupt
+    signal.signal(signal.SIGTERM, stop)
+    signal.signal(signal.SIGINT, stop)
 
     mean = lambda values: round(float(np.mean(values)), 4) if len(values) else None
     started, decisions = time.perf_counter(), 0
