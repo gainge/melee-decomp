@@ -700,7 +700,7 @@ class Table:
                 'trials': self.trials, 'successes': self.successes, 'banned': sorted(self.banned),
                 'quickest': {str(goal): ticks for goal, ticks in self.quickest.items()},
                 **{name: [[*pair, value] for pair, value in getattr(self, name).items()]
-                   for name in ('pairs', 'fails', 'reach')},
+                   for name in ('pairs', 'fails', 'reach', 'dug')},
                 'entries': [dict(entry, key=list(entry['key']),
                                  goals={str(goal): tried for goal, tried in entry['goals'].items()},
                                  paths={str(goal): path for goal, path in entry.get('paths', {}).items()},
@@ -720,6 +720,8 @@ class Table:
             self.pairs[tuple(pair)] = min(ticks, self.pairs.get(tuple(pair), R.MAX_TICKS))
         for *pair, count in (row for row in value.get('fails', []) if len(row) == 4):
             self.fails[tuple(pair)] = self.fails.get(tuple(pair), 0) + count
+        for last, goal, count in value.get('dug', []):
+            self.dug[last, goal] = self.dug.get((last, goal), 0) + count
         for last, goal, path in value.get('reach', []):
             self.reach[last, goal] = min(path, self.reach.get((last, goal), math.inf))
         self._to_go = None
