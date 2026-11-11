@@ -28,7 +28,7 @@ cold-replay agreement checks native consistency only.
   record has fallen that way.** A segment controller that sees the course's geometry,
   with a table over break orders, took the search's best Ganondorf/Fox route from 1497
   frames to 736, captured and matched (RTA 747, steered 745). The four pairings with
-  no TAS record stand at 1.06 to 1.33 times their RTA records from one search route
+  no TAS record stand at 1.17 to 1.33 times their RTA records from one search route
   each (Captain Falcon's 796, Pikachu's 859, Ice Climbers' 965, Kirby's 1017) and are
   still being run. See
   [Route refinement in policy space](#route-refinement-in-policy-space).
