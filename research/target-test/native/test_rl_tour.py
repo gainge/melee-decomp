@@ -38,11 +38,12 @@ def check_seeds(C, U, world, pads):
 
 def check_keys(U):
     state = lambda **changed: {'broken_targets': 5, 'break_order': '13', 'remaining_targets': 8, 'ground_or_air': 1,
-                               'motion_id': 68, 'jumps_used': 1} | changed
-    assert U.key_of(state()) == (5, 2, U.JUMP_LEFT) and U.key_of(state(jumps_used=2)) == (5, 2, U.NO_JUMP)
+                               'motion_id': 68, 'jumps_used': 1, 'position': [-40.0, 70.0]} | changed
+    assert U.key_of(state()) == (5, 2, U.JUMP_LEFT, -2, 2) and U.key_of(state(jumps_used=2))[2] == U.NO_JUMP
     assert U.key_of(state(ground_or_air=0, jumps_used=2))[2] == U.GROUNDED
     assert U.key_of(state(motion_id=U.FALL_SPECIAL[0]))[2] == U.HELPLESS
-    assert U.key_of(state(remaining_targets=0, jumps_used=2))[2] == U.GROUNDED, 'a completion has one key per last target'
+    assert U.key_of(state(position=[-40.0, 30.0])) != U.key_of(state()), 'an arrival elsewhere is another key'
+    assert U.key_of(state(remaining_targets=0, jumps_used=2)) == (5, 2, U.GROUNDED, 0, 0), 'a completion has one key per last target'
 
 
 def check_dig(C, U, config, session, entries, earliest):
@@ -160,7 +161,7 @@ def check_table(U):
     later = U.Table(range(3))
     later.offer(entry('slow', (1, 0, 0), 60, parent=None))
     later.offer(entry('quick', (3, 1, 0), 65))
-    later.restore(json.loads(json.dumps(table.dump())))
+    later.restore(json.loads(json.dumps(table.dump())), lambda held: tuple(held['key']))
     assert later.entries[(1, 0, 0)]['id'] == 'a' and later.entries[(1, 0, 0)]['displaced']['id'] == 'slow'
     assert later.entries[(3, 1, 0)]['id'] == 'quick' and later.best == 100 and later.quickest == table.quickest and later.pairs == table.pairs
     assert 'b' in later.banned and later.entries[(1, 0, 0)]['goals'] == table.entries[(1, 0, 0)]['goals']

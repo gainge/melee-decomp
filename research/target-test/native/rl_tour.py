@@ -65,7 +65,8 @@ import rl_env as E
 import sim as S
 
 GROUNDED, JUMP_LEFT, NO_JUMP, HELPLESS = range(4)
-ROOT_KEY = (0, C.NO_GOAL, GROUNDED)
+ROOT_KEY = (0, C.NO_GOAL, GROUNDED, 0, 0)
+PLACE = 32.0                    # units per cell of where an arrival stands, in a key
 FALL_SPECIAL = (35, 36, 37)     # the common motions of a fighter that can only fall
 AFTER_NAMES = tuple(f'after_{slot}' for slot in range(C.TARGETS)) + tuple(f'after_{name}' for name in S.GOAL_NAMES)
 OBSERVATION_NAMES = C.OBSERVATION_NAMES + tuple(f'near_{name}' for name in S.OBSERVATION_NAMES) + AFTER_NAMES
@@ -139,7 +140,7 @@ class Dig:
         # Per stage, the straight way through the goals after its own.
         spots = [world.track[0][goal] for goal in self.goals]
         self.ahead = [sum(math.dist(a, b) for a, b in zip(spots[stage:], spots[stage + 1:])) for stage in range(len(spots))]
-        self.origin = key_of(self.parked.state)[1:]
+        self.origin = key_of(self.parked.state)[1:3]
         self.offer(self.parked.state, lambda: (), 0, self.origin)
 
     def close(self):
@@ -233,20 +234,24 @@ def after_columns(world, state, slot):
 
 
 def key_of(state):
-    """The table key of a break state: the broken set, the last target broken
-    and what the fighter has left to move with. The last decides which segments
-    can follow: the earliest arrival at a low target is often one that spent its
-    double jump on the way down, and the only way on from there is a jump. A
-    completion has nothing to follow it."""
+    """The table key of a break state: the broken set, the last target broken,
+    what the fighter has left to move with and the cell it stands in. The last
+    two decide which segments can follow. The earliest arrival at a low target
+    is often one that spent its double jump on the way down, and the only way
+    on from there is a jump; a target broken from its far side, a few ticks
+    later, can be the one arrival the next target is in reach of. Keeping the
+    earliest of each lets a chain trade ticks at one break for more at the
+    next. A completion has nothing to follow it."""
     if not state['remaining_targets']:
-        grade = GROUNDED
-    elif not state['ground_or_air']:
+        return state['broken_targets'], C.last_broken(state), GROUNDED, 0, 0
+    if not state['ground_or_air']:
         grade = GROUNDED
     elif state['motion_id'] in FALL_SPECIAL:
         grade = HELPLESS
     else:
         grade = JUMP_LEFT if state['jumps_used'] < 2 else NO_JUMP
-    return state['broken_targets'], C.last_broken(state), grade
+    x, y = state['position']
+    return state['broken_targets'], C.last_broken(state), grade, math.floor(x / PLACE), math.floor(y / PLACE)
 
 
 def arrival(world, state, pads, parent=None, goal=C.NO_GOAL):
@@ -357,7 +362,7 @@ class TourEnv:
         if dig is None and len(goals) > 1 and self.rng.random() < self.config.follow_share:
             after = self.following(state['broken_targets'], goal, [slot for slot in goals if slot != goal])
         return Segment(snap, name, pads, [], goal, state['tick'], state['tick'] + self.config.horizon,
-                       self.potential(state, goal), state['tick'], dig=dig, origin=key_of(state)[1:], after=after)
+                       self.potential(state, goal), state['tick'], dig=dig, origin=key_of(state)[1:3], after=after)
 
     FOLLOW_TEMPERATURE = 30.0       # ticks of promised finish per e-fold of a second goal's weight
 
@@ -463,12 +468,12 @@ class TourEnv:
                     episode.goal, episode.after = episode.after, self.following(state['broken_targets'], episode.after, rest) \
                         if rest and self.rng.random() < self.config.follow_share else C.NO_GOAL
                     episode.started, episode.deadline = state['tick'], state['tick'] + self.config.horizon
-                    episode.origin = key_of(state)[1:]
+                    episode.origin = key_of(state)[1:3]
                     episode.snap.state = state
                 elif broke and not state['terminal'] and not state['broken_targets'] >> following & 1:
                     # The dig's next segment begins in this very state, whatever arrival the table holds.
                     lead, since = episode.lead + tuple(episode.pads), state['tick'] - dig.tick
-                    origin = key_of(state)[1:]
+                    origin = key_of(state)[1:3]
                     dig.offer(state, lambda: lead, since, origin)
                     episode.snap.state = state
                     self.episodes[i] = Segment(episode.snap, episode.entry, dig.pads + lead, [], following, state['tick'],
@@ -487,9 +492,9 @@ def tour(config, payload, count, seed):
 
 
 class Table:
-    """The earliest known arrival per key (key_of: broken set, last broken target
-    and what the fighter has left to move with), and which of them to start
-    segments from.
+    """The earliest known arrival per key (key_of: broken set, last broken target,
+    what the fighter has left to move with and where it stands), and which of
+    them to start segments from.
 
     Entries are sampled level by level (a level is a count of broken targets),
     since every level of a chain has to improve for the route to: within a
@@ -599,7 +604,7 @@ class Table:
 
     def via(self, entry, goal, ticks=None):
         """What an entry promises through a goal: the segment (`ticks`, or as `edge` has it) and the rest."""
-        mask, last, left = entry['key']
+        mask, last, left = entry['key'][:3]
         return (self.edge(last, goal, left) if ticks is None else ticks) + self.to_go()[(mask | 1 << goal) & self.full, goal]
 
     def record(self, finished):
@@ -726,7 +731,7 @@ class Table:
             return rng.choices(entries, [math.exp(-(score - min(scores)) / self.PLAN_TEMPERATURE) for score in scores])[0]
         entry, trail = draw(roots), []
         while entry is not None and not entry['complete']:
-            mask, last, left = entry['key']
+            mask, last, left = entry['key'][:3]
             goals = [goal for goal in self.slots if not mask >> goal & 1]
             pace = {goal: self.hoped(last, goal) for goal in goals}
             via = {goal: pace[goal] + hoped[(mask | 1 << goal) & self.full, goal] for goal in goals}
@@ -781,7 +786,7 @@ class Table:
             self.reach[last, goal] = min(path, self.reach.get((last, goal), math.inf))
         self._to_go = None
         for entry in value['entries']:
-            entry = dict(entry, key=tuple(entry['key']) if len(entry['key']) == 3 else key_of(entry), goals={int(goal): tried for goal, tried in entry['goals'].items()},
+            entry = dict(entry, key=tuple(entry['key']) if len(entry['key']) == len(ROOT_KEY) else key_of(entry), goals={int(goal): tried for goal, tried in entry['goals'].items()},
                          paths={int(goal): path for goal, path in entry['paths'].items()})
             held = self.entries.get(entry['key'])
             # The origin is this table's own: a dump may hold it under a key made another way.
