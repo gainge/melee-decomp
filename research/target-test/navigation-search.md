@@ -576,10 +576,24 @@ tries. Three causes, each general:
   raised as such segments keep failing. Goals and digs are weighted by the finish the
   entry promises through them.
 
-With keys and the first two of these in place for about half an hour: Fox's 845, Ice
-Climbers' 1120 (from 1193), Pikachu's 910, Kirby's 1037, Captain Falcon's 902. Captured
-and matched before them: Fox's 868, Captain Falcon's 907, Pikachu's 938, Kirby's 1056,
-Ice Climbers' 1193.
+- **A segment had no reason to arrive well.** Its return ended at its own break, so
+  the quickest break won whatever state it left. A share of episodes
+  (`--follow-share`) now names a second goal, observes it, and runs on past the first
+  break toward it, so the first break is also worth how it leaves the fighter. Fox's
+  and Captain Falcon's courses, flat for three hours under everything above, moved
+  within the hour (841 to 804, 895 to 878): on Fox's the ninth target is now broken
+  fifteen ticks later and lower, and the return to the last one takes 143 ticks
+  where it took 196.
+
+Digs are chosen by a plan made in hope (`Table.dig`): every segment between two
+targets is priced at an optimistic pace along the guide until a dig has tried it, each
+try raising the price, and a walk through the table's arrivals along the cheapest order
+at those prices proposes each step, alone or as the last of up to three goals in turn.
+Aimed by hand at the ledge segment a dig finds it in minutes on one core; aimed by the
+plan, digs reached that set of four targets at tick 399 where the table held 493.
+
+Captured and matched after these changes: Fox's 841, Captain Falcon's 895, Pikachu's
+878, Ice Climbers' 1001, Kirby's 1021 (RTA 747, 682, 725, 810, 763).
 
 Memory, not cores, bounds a run on this host: an episode slot is a forked process of
 about 14 MB, and a course with moving geometry holds a guide field per sampled tick (2.4
