@@ -4,14 +4,17 @@ break states of the route replay from the origin to their keys and end in a
 completion; the table keeps the earliest arrival per key, restores a displaced
 arrival when its successor proves barren, bans the barren one, bounds what is
 left by the quickest segments seen and leaves alone entries that cannot beat the
-best route; random segments end with returns that are their rewards' sum, a
+best route and names pairs to dig by the time to gain; random segments end with returns that are their rewards' sum, a
 success's return is its time and potentials alone, a failure pays its whole
 horizon and a margin, and each arrival offered is sooner than the table's, replays to
 its own state and completes the course if it says so; worker shards step
 segments as two courses of one controller (geometry observed after rl_course's
 columns, the course named beside the motion) and take assignments; a demonstration segment starts on its route between
-two breaks toward the target the route broke next. Skips without numpy or the
-qualified Fox case."""
+two breaks toward the target the route broke next; a key tells a grounded
+arrival from one in the air with a jump left, one without and one that can only
+fall; a dig keeps the earliest state per cell with pads that replay to it from
+its entry, starts segments at its cells and times them from the entry. Skips
+without numpy or the qualified Fox case."""
 import argparse
 import json
 from pathlib import Path
@@ -28,54 +31,108 @@ def check_seeds(C, U, world, pads):
     for seed in seeds[::3]:
         with world.root.keep(C.pads_of(seed['route'])) as cold:
             assert cold.state['hash'] == seed['id'] and cold.state['tick'] - world.root.tick == seed['tick']
-            assert (cold.state['broken_targets'], C.last_broken(cold.state)) == seed['key']
+            assert U.key_of(cold.state) == seed['key']
     return seeds
+
+
+def check_keys(U):
+    state = lambda **changed: {'broken_targets': 5, 'break_order': '13', 'remaining_targets': 8, 'ground_or_air': 1,
+                               'motion_id': 68, 'jumps_used': 1} | changed
+    assert U.key_of(state()) == (5, 2, U.JUMP_LEFT) and U.key_of(state(jumps_used=2)) == (5, 2, U.NO_JUMP)
+    assert U.key_of(state(ground_or_air=0, jumps_used=2))[2] == U.GROUNDED
+    assert U.key_of(state(motion_id=U.FALL_SPECIAL[0]))[2] == U.HELPLESS
+    assert U.key_of(state(remaining_targets=0, jumps_used=2))[2] == U.GROUNDED, 'a completion has one key per last target'
+
+
+def check_dig(C, U, config, session, entries, earliest):
+    """Every segment starts at a cell of one dig: cells replay from the entry,
+    and a segment's time and arrival count from the entry."""
+    import dataclasses
+    name, tick, route, _ = entries[-1]
+    env = U.TourEnv(dataclasses.replace(config, dig_share=1.0), (entries[-1:], earliest, []), 16, seed=8)
+    try:
+        with env.world.root.keep(C.pads_of(route)) as there:
+            goal = min(C.standing(there.state, env.world.track))
+        assert env.assign(entries[-1:], earliest, [(name, route, goal)]) == (0, [(name, goal, 1, None)])
+        dig = env.digs[name, goal]
+        rng, led = random.Random(9), 0
+        for _ in range(200):
+            observations, motions, rewards, dones, finished, found = env.step(
+                [[rng.randrange(size) for size in C.SIZES] for _ in env.episodes])
+            led += sum(summary['cell'] for summary in finished)
+            for episode in env.episodes:
+                # Segments begun before the dig was assigned run out as they were.
+                assert episode.dig is None or episode.started == dig.tick and episode.prefix == dig.pads + episode.lead
+            for arrival in found:
+                with env.world.root.keep(C.pads_of(arrival['route'])) as cold:
+                    assert cold.state['hash'] == arrival['id'] and arrival['parent'] == name
+        assert len(dig.cells) > 8 and led, 'no segment started beyond the entry'
+        for key, (ticks, lead, path, starts) in list(dig.cells.items())[::5]:
+            assert len(lead) == ticks
+            with dig.parked.keep(lead) if lead else dig.parked.keep() as there:
+                assert dig.cell(there.state) == key
+        assert env.assign(entries[-1:], earliest, [(name, route, goal)])[1][0][2] == len(dig.cells), 'a dig named again keeps its cells'
+        assert env.assign(entries[-1:], earliest) == (env.native_stops, []) and not env.digs
+        return {'cells': len(dig.cells), 'from_cells': led}
+    finally:
+        env.close()
 
 
 def check_table(U):
     table = U.Table(range(3))
     entry = lambda name, key, tick, complete=False, parent='root': {
         'id': name, 'key': key, 'tick': tick, 'route': '', 'complete': complete, 'parent': parent}
-    assert table.offer(entry('root', U.ROOT_KEY, 0, parent=None)) and table.offer(entry('a', (1, 0), 50, parent=None))
-    assert not table.offer(entry('late', (1, 0), 50)) and table.offer(entry('b', (1, 0), 40))
-    assert table.entries[(1, 0)]['id'] == 'b' and table.entries[(1, 0)]['displaced']['id'] == 'a'
+    assert table.offer(entry('root', U.ROOT_KEY, 0, parent=None)) and table.offer(entry('a', (1, 0, 0), 50, parent=None))
+    assert not table.offer(entry('late', (1, 0, 0), 50)) and table.offer(entry('b', (1, 0, 0), 40))
+    assert table.entries[(1, 0, 0)]['id'] == 'b' and table.entries[(1, 0, 0)]['displaced']['id'] == 'a'
     assert table.rest(1) == 2 * table.OPTIMISTIC
     # Half of all segments succeed, so an entry with none is barren once it was due BARREN of them.
     done = {'entry': 'b', 'goal': 1, 'success': False, 'ticks': 400}
     table.record([{'entry': 'root', 'goal': 1, 'success': True, 'ticks': 30}] * (4 * table.BARREN))
     assert table.record([done] * table.BARREN) == 0 and table.record([done] * (3 * table.BARREN)) == 1
-    assert table.entries[(1, 0)]['id'] == 'a' and not table.offer(entry('b', (1, 0), 40)), 'a barren arrival is banned'
+    assert table.entries[(1, 0, 0)]['id'] == 'a' and not table.offer(entry('b', (1, 0, 0), 40)), 'a barren arrival is banned'
     done = dict(done, entry='a')
     assert table.record([done] * (40 * table.BARREN)) == 0, "a given route's break state is never barren"
     assert table.record([{'entry': U.DEMO, 'goal': 2, 'success': True, 'ticks': 3}]) == 0 and 2 not in table.quickest, \
         'part of a segment is not a segment time'
     assert table.quickest == {1: 30} and table.rest(1) == 30 + table.OPTIMISTIC
-    assert table.offer(entry('end', (7, 2), 300, complete=True))
+    assert table.offer(entry('end', (7, 2, 0), 300, complete=True))
     assert {level: len(rows) for level, rows in table.live().items()} == {0: 1, 1: 1}, 'a completion starts no segment'
     table.best = 100
     assert list(table.live()) == [0], 'an entry the quickest segments cannot bring under the best route is left alone'
-    weights = table.goal_weights(table.entries[(1, 0)])
+    weights = table.goal_weights(table.entries[(1, 0, 0)])
     assert set(weights) == {1, 2} and abs(sum(weights.values()) - 1) < 1e-9
     assert weights[1] < weights[2], 'a goal tried often for no arrival loses weight to an untried one'
-    assert table.take([entry('c', (3, 1), 70) | {'parent': 'a', 'goal': 1}]) == 1
-    assert table.entries[(1, 0)]['goals'][1][2] == 1 and table.goal_weights(table.entries[(1, 0)])[1] > weights[1], \
+    assert table.take([entry('c', (3, 1, 0), 70) | {'parent': 'a', 'goal': 1}]) == 1
+    assert table.entries[(1, 0, 0)]['goals'][1][2] == 1 and table.goal_weights(table.entries[(1, 0, 0)])[1] > weights[1], \
         'an arrival the table took is credited to the pair that made it'
-    assert table.returns(table.entries[(3, 1)]) > table.returns(table.entries[(1, 0)]), 'an untried entry is worth more trials'
-    near = table.goal_weights(dict(table.entries[(3, 1)], paths={2: 20.0}))[2]
-    assert near == 1.0 and table.worth(dict(table.entries[(3, 1)], paths={2: 400.0}))[2] * 3 == \
-        table.worth(table.entries[(3, 1)])[2], 'a goal far by the guide is worth less'
+    assert table.returns(table.entries[(3, 1, 0)]) > table.returns(table.entries[(1, 0, 0)]), 'an untried entry is worth more trials'
+    near = table.goal_weights(dict(table.entries[(3, 1, 0)], paths={2: 20.0}))[2]
+    assert near == 1.0 and table.worth(dict(table.entries[(3, 1, 0)], paths={2: 400.0}))[2] * 3 == \
+        table.worth(table.entries[(3, 1, 0)])[2], 'a goal far by the guide is worth less'
+    before = table.entries[(1, 0, 0)]['trials']
+    table.record([{'entry': 'a', 'goal': 2, 'success': True, 'ticks': 25, 'cell': True}])
+    assert table.quickest[2] == 25 and table.entries[(1, 0, 0)]['trials'] == before, "a segment from a dig's cell is no trial"
+    del table.quickest[2]
+    rng, best, table.best = random.Random(5), table.best, None
+    pairs = [table.dig(rng, 400) for _ in range(300)]
+    assert {pair[0]['id'] for pair in pairs} == {'root', 'a', 'c'} and all(
+        not pair[0]['key'][0] >> pair[1] & 1 for pair in pairs), 'a dig is an entry that can be left and a standing goal'
+    from_a = [goal for held, goal in pairs if held['id'] == 'a']
+    assert from_a.count(2) > 3 * from_a.count(1), 'a goal the table reaches soon from an entry has little to gain'
+    table.best = best
     given = table.assignments(random.Random(0), 3, 2)
     assert len(given) == 3 and all(len(rows) == 1 and rows[0][:3] == ('root', 0, '') for rows in given)
     assert [row['broken'] for row in table.summary()] == [[], [0], [0, 1], [0, 1, 2]]
-    assert table.levels() == {0: 0, 1: 50, 2: 70, 3: 300} and table.earliest()[(1, 0)] == 50
+    assert table.levels() == {0: 0, 1: 50, 2: 70, 3: 300} and table.earliest()[(1, 0, 0)] == 50
     import json
     later = U.Table(range(3))
-    later.offer(entry('slow', (1, 0), 60, parent=None))
-    later.offer(entry('quick', (3, 1), 65))
+    later.offer(entry('slow', (1, 0, 0), 60, parent=None))
+    later.offer(entry('quick', (3, 1, 0), 65))
     later.restore(json.loads(json.dumps(table.dump())))
-    assert later.entries[(1, 0)]['id'] == 'a' and later.entries[(1, 0)]['displaced']['id'] == 'slow'
-    assert later.entries[(3, 1)]['id'] == 'quick' and later.best == 100 and later.quickest == table.quickest
-    assert 'b' in later.banned and later.entries[(1, 0)]['goals'] == table.entries[(1, 0)]['goals']
+    assert later.entries[(1, 0, 0)]['id'] == 'a' and later.entries[(1, 0, 0)]['displaced']['id'] == 'slow'
+    assert later.entries[(3, 1, 0)]['id'] == 'quick' and later.best == 100 and later.quickest == table.quickest
+    assert 'b' in later.banned and later.entries[(1, 0, 0)]['goals'] == table.entries[(1, 0, 0)]['goals']
 
 
 def check_segments(C, U, env, session, steps, rng, earliest):
@@ -117,7 +174,7 @@ def check_segments(C, U, env, session, steps, rng, earliest):
             else:
                 with env.world.root.keep(pads) as cold:
                     assert cold.state['hash'] == arrival['id']
-                    assert (cold.state['broken_targets'], C.last_broken(cold.state)) == arrival['key']
+                    assert U.key_of(cold.state) == arrival['key']
             arrivals += 1
     assert failures and successes, 'random segments ended one way only'
     return {'successes': successes, 'failures': failures, 'arrivals': arrivals, 'completed': completed}
@@ -159,7 +216,7 @@ def check_shards(C, U, config, payload):
             assert observations.shape == (6, len(U.OBSERVATION_NAMES)) and rewards.shape == dones.shape == (6,)
             assert np.isfinite(observations).all() and motions[:, 1].tolist() == [3, 3, 3, 5, 5, 5]
             assert all(summary['worker'] in (0, 1) for summary in finished)
-        assert shards.call('assign', [(payload[0][:1], {}), (payload[0][-1:], {})]) == [0, 0]
+        assert shards.call('assign', [(payload[0][:1], {}), (payload[0][-1:], {})]) == [(0, []), (0, [])]
         shards.step(actions)
     finally:
         shards.close()
@@ -179,6 +236,7 @@ def main():
     import rl_course as C
     import rl_tour as U
     check_table(U)
+    check_keys(U)
     origin = origin_fox()
     if origin is None:
         print('skip: qualified Fox case missing')
@@ -203,6 +261,7 @@ def main():
         finally:
             env.close()
         report['demos'] = check_demos(C, U, config, session, pads, seeds, entries, earliest)
+        report['dig'] = check_dig(C, U, config, session, entries, earliest)
     check_shards(C, U, config, (entries, earliest, []))
     report['passed'] = True
     if args.report:

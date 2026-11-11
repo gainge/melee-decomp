@@ -8,7 +8,9 @@ route; the controller is trained on those same segments. Routes given with
 --route seed the table with their break states and set the time to beat; with
 none the table starts at the origin alone. With --demo-share the same routes
 are demonstrations: that share of segments starts partway along one of their
-own segments, toward the target it broke.
+own segments, toward the target it broke. With --dig-share each worker keeps
+archives (rl_tour's Dig) for a few pairs of entry and goal the table names, for
+--dig-iterations each, and that share of its segments starts at their cells.
 
 --manifest trains one controller on several courses at once, each with its own
 table and workers: a JSON list of {"name", "case", "routes"}. The controller
@@ -71,7 +73,8 @@ def open_course(row, index, args):
     origin = R.Origin(case)
     config = U.Config(case=str(case.resolve()), executable=str((args.build_dir / 'scene-start-probe').resolve()),
                       asset_root=str(args.asset_root.resolve()), horizon=args.horizon, shaping=args.shaping,
-                      demo_share=args.demo_share, geometry=args.geometry, course=index)
+                      demo_share=args.demo_share, geometry=args.geometry, course=index,
+                      dig_share=args.dig_share)
     session = R.RouteSession(config.executable, config.asset_root, origin)
     course = Course(row['name'], index, origin, session, config, None, [])
     with S.World(session, ticks=config.track_ticks, calibrate=False, geometry=args.geometry) as world:
@@ -93,7 +96,11 @@ def open_course(row, index, args):
         course.table.best = course.best[0]
     earlier = args.resume / 'tables' / f"{row['name']}.full.json.gz" if args.resume else None
     if earlier is not None and earlier.is_file():
-        course.table.restore(json.loads(gzip.decompress(earlier.read_bytes())))
+        with S.World(session, ticks=config.track_ticks, calibrate=False, geometry=False) as world:
+            def key_of(entry):
+                with world.root.keep(C.pads_of(entry['route'])) as there:
+                    return U.key_of(there.state)
+            course.table.restore(json.loads(gzip.decompress(earlier.read_bytes())), key_of)
     return course
 
 
@@ -116,6 +123,10 @@ def main(argv=None):
     parser.add_argument('--demo-share', type=float, default=U.Config.demo_share,
                         help="share of segments started partway along a seed route's own segment")
     parser.add_argument('--shaping', type=float, default=U.Config.shaping)
+    parser.add_argument('--dig-share', type=float, default=U.Config.dig_share,
+                        help="share of segments started at a cell of one of the worker's digs")
+    parser.add_argument('--digs', type=int, default=2, help='pairs of entry and goal a worker digs at once')
+    parser.add_argument('--dig-iterations', type=int, default=60, help='iterations a worker keeps a dig')
     parser.add_argument('--per-worker', type=int, default=6, help='table entries a worker starts from per iteration')
     args = parser.parse_args(argv)
     require((args.case is None) != (args.manifest is None), 'give --case or --manifest')
@@ -196,6 +207,7 @@ def main(argv=None):
 
     mean = lambda values: round(float(np.mean(values)), 4) if len(values) else None
     started, decisions = time.perf_counter(), 0
+    digging, dug = [(0, [])] * args.workers, []
     observation = torch.from_numpy(shards.observations)
     motion = torch.from_numpy(shards.motions)
     try:
@@ -230,7 +242,14 @@ def main(argv=None):
                     break
                 earliest = table.earliest()
                 for w, entries in zip(course.workers, table.assignments(rng, len(course.workers), args.per_worker)):
-                    assignments[w] = (entries, earliest)
+                    if args.dig_share and iteration >= digging[w][0]:
+                        pairs = {}
+                        for _ in range(args.digs):
+                            pair = table.dig(rng, args.horizon)
+                            if pair is not None:
+                                pairs[pair[0]['id'], pair[1]] = (pair[0]['id'], pair[0]['route'], pair[1])
+                        digging[w] = (iteration + args.dig_iterations, list(pairs.values()))
+                    assignments[w] = (entries, earliest, digging[w][1])
                 report[course.name] = {
                     'best_ticks': course.best and course.best[0], 'best_frames': course.best and course.best[1],
                     'episodes': len(ended), 'success': mean([f['success'] for f in ended if f['entry'] != U.DEMO]),
@@ -241,8 +260,11 @@ def main(argv=None):
                     'segment_ticks': mean([f['ticks'] for f in ended if f['success']]),
                     'entries': len(table.entries), 'live': sum(len(rows) for rows in table.live().values()),
                     'taken': taken, 'dropped': dropped, 'levels': table.levels(),
+                    'cell_success': mean([f['success'] for f in ended if f.get('cell')]),
+                    # Per dig of the course's workers, as the iteration began: (cells, quickest segment).
+                    'digs': [row[2:] for w in course.workers for row in (dug[w][1] if dug else [])],
                     'quickest': dict(sorted(table.quickest.items()))}
-            shards.call('assign', assignments)
+            dug = shards.call('assign', assignments)
             if adopted:
                 save()
 
