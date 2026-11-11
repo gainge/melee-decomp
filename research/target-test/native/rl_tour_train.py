@@ -271,8 +271,8 @@ def main(argv=None):
                     'entries': len(table.entries), 'live': sum(len(rows) for rows in table.live().values()),
                     'taken': taken, 'dropped': dropped, 'levels': table.levels(),
                     'cell_success': mean([f['success'] for f in ended if f.get('cell')]),
-                    # Per dig of the course's workers, as the iteration began: (cells, quickest segment).
-                    'digs': [row[2:] for w in course.workers for row in (dug[w][1] if dug else [])],
+                    # Per dig of the course's workers, as the iteration began: (goals, cells, quickest way).
+                    'digs': [row[1:] for w in course.workers for row in (dug[w][1] if dug else [])],
                     'quickest': dict(sorted(table.quickest.items()))}
             dug = shards.call('assign', assignments)
             if adopted:

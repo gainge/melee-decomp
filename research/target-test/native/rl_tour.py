@@ -519,18 +519,28 @@ class Table:
     def to_go(self):
         """Per (broken set, last target), the ticks the cheapest order of the rest takes by `edge`."""
         if self._to_go is None:
-            full = sum(1 << slot for slot in self.slots)
-            lasts = (C.NO_GOAL, *self.slots)
-            edge = {(last, goal): self.edge(last, goal) for last in lasts for goal in self.slots}
-            out = {(full, last): 0.0 for last in lasts}
-            for mask in range(full - 1, -1, -1):
-                if mask & ~full:
-                    continue
-                standing = [goal for goal in self.slots if not mask >> goal & 1]
-                for last in lasts:
-                    out[mask, last] = min(edge[last, goal] + out[mask | 1 << goal, goal] for goal in standing)
-            self._to_go = out
+            self._to_go = self.cheapest(self.edge)
         return self._to_go
+
+    def cheapest(self, edge):
+        """Per (broken set, last target), the ticks of the cheapest order of the rest, by `edge(last, goal)`."""
+        lasts = (C.NO_GOAL, *self.slots)
+        cost = {(last, goal): edge(last, goal) for last in lasts for goal in self.slots}
+        out = {(self.full, last): 0.0 for last in lasts}
+        for mask in range(self.full - 1, -1, -1):
+            if mask & ~self.full:
+                continue
+            standing = [goal for goal in self.slots if not mask >> goal & 1]
+            for last in lasts:
+                out[mask, last] = min(cost[last, goal] + out[mask | 1 << goal, goal] for goal in standing)
+        return out
+
+    def hoped(self, last, goal):
+        """The ticks a segment between two targets might take at best: DIG_PACE
+        along the guide where that is under the quickest seen, believed less
+        for each dig that has tried it."""
+        pace = max(self.OPTIMISTIC, self.reach.get((last, goal), 0.0) / self.DIG_PACE) * (1 + self.dug.get((last, goal), 0) / 2)
+        return min([pace, *(self.pairs[last, grade, goal] for grade in range(HELPLESS + 1) if (last, grade, goal) in self.pairs)])
 
     def via(self, entry, goal, ticks=None):
         """What an entry promises through a goal: the segment (`ticks`, or as `edge` has it) and the rest."""
@@ -636,36 +646,35 @@ class Table:
     def dig(self, rng, horizon):
         """An entry and one or two goals to explore as an archive (Dig), or None.
 
-        Digs follow a plan. From the origin, a goal is drawn at each entry by
-        the finish the entry promises through it (a segment never yet made
-        from there is priced at DIG_PACE along the guide, however often plain
-        segments failed at it), and the walk goes on from the table's best
-        arrival at that goal, to the end or to where the table has none. Each
+        Digs follow a plan made in hope. Every segment between two targets is
+        priced at DIG_PACE along the guide where that is under the quickest
+        seen (`hoped`), however slow or failed the segments so far: the one
+        way found to a goal is often the long way, and an order is only as
+        good as its worst-known segment until someone digs it. From the
+        origin, a goal is drawn at each entry by the finish of the cheapest
+        order through it at those prices, and the walk goes on from one of the
+        table's arrivals at that goal, to the end or to where the table has
+        none. Each
         step is a candidate, alone from its entry and as the last of two or
         three goals from the entries before, since a segment is often decided by the break before
         it. One is drawn by how far its segment's time in the table (the
-        horizon, where it has none) exceeds the pace, less for a segment dug
-        before. So digs go where a near-best order loses most time, and an
-        order that needs a segment nobody has made is tried rather than
-        priced out."""
+        horizon, where it has none) exceeds the hope, less for a segment dug
+        before. Each dig of a segment raises its price, so the hoped-for
+        orders are tried in turn and the plan settles on what was found."""
         roots = [entry for key, entry in self.entries.items() if not key[0]]
         if not roots:
             return None
-        to_go, fronts = self.to_go(), []
-        promise = lambda entry: entry['tick'] + (0.0 if entry['complete'] else min(
-            self.via(entry, goal) for goal in self.slots if not entry['key'][0] >> goal & 1))
+        hoped, fronts = self.cheapest(self.hoped), []
+        promise = lambda entry: entry['tick'] + hoped[entry['key'][0] & self.full, entry['key'][1]]
         def draw(entries):
             scores = [promise(entry) for entry in entries]
             return rng.choices(entries, [math.exp(-(score - min(scores)) / self.PLAN_TEMPERATURE) for score in scores])[0]
         entry, trail = draw(roots), []
         while entry is not None and not entry['complete']:
             mask, last, left = entry['key']
-            paths = entry.get('paths', {})
             goals = [goal for goal in self.slots if not mask >> goal & 1]
-            pace = {goal: max(self.OPTIMISTIC, paths.get(goal, self.reach.get((last, goal), 0.0)) / self.DIG_PACE)
-                    * (1 + self.dug.get((last, goal), 0) / 2) for goal in goals}
-            via = {goal: self.pairs.get((last, left, goal), pace[goal]) + to_go[(mask | 1 << goal) & self.full, goal]
-                   for goal in goals}
+            pace = {goal: self.hoped(last, goal) for goal in goals}
+            via = {goal: pace[goal] + hoped[(mask | 1 << goal) & self.full, goal] for goal in goals}
             soonest = min(via.values())
             goal = rng.choices(goals, [math.exp(-(via[goal] - soonest) / self.PLAN_TEMPERATURE) for goal in goals])[0]
             after = [held for key, held in self.entries.items()
@@ -718,7 +727,8 @@ class Table:
             entry = dict(entry, key=tuple(entry['key']) if len(entry['key']) == 3 else key_of(entry), goals={int(goal): tried for goal, tried in entry['goals'].items()},
                          paths={int(goal): path for goal, path in entry['paths'].items()})
             held = self.entries.get(entry['key'])
-            if held is None or entry['tick'] < held['tick']:
+            # The origin is this table's own: a dump may hold it under a key made another way.
+            if entry['key'][0] and (held is None or entry['tick'] < held['tick']):
                 self.entries[entry['key']] = dict(entry, displaced=held and dict(held, displaced=None))
                 self.near(entry)
         if value['best'] is not None:
