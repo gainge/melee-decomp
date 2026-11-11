@@ -86,7 +86,7 @@ class Config:
     geometry: bool = False          # observe the goal and surfaces relative to the fighter as well
     course: int = 0                 # this course's index among those the controller is trained on
     dig_share: float = 0.0          # segments started at a cell of a dig the worker was assigned
-    follow_share: float = 0.0       # segments from an entry that go on to a second goal in the same episode
+    follow_share: float = 0.0       # odds that an episode goes on to another goal after the one it is on
     shaping: float = 1.0
     track_ticks: int = 6000
 
@@ -456,7 +456,12 @@ class TourEnv:
                 following = dig.goals[dig.stage(state)] if dig is not None else episode.goal
                 if onward:
                     dones[i] = False
-                    episode.first, episode.goal, episode.after = episode.goal, episode.after, C.NO_GOAL
+                    if episode.first == C.NO_GOAL:
+                        episode.first = episode.goal
+                    # It may go on again from there, with the same odds: a few goals in turn now and then.
+                    rest = [slot for slot in C.standing(state, self.world.track) if slot != episode.after]
+                    episode.goal, episode.after = episode.after, self.following(state['broken_targets'], episode.after, rest) \
+                        if rest and self.rng.random() < self.config.follow_share else C.NO_GOAL
                     episode.started, episode.deadline = state['tick'], state['tick'] + self.config.horizon
                     episode.origin = key_of(state)[1:]
                     episode.snap.state = state

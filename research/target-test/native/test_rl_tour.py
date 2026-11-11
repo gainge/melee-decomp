@@ -96,7 +96,8 @@ def check_follow(C, U, config, entries, earliest):
             onward += sum(summary['onward'] for summary in finished)
             for slot, (episode, goal, after) in enumerate(before):
                 if env.episodes[slot] is episode and episode.goal != goal:
-                    assert not dones[slot] and (episode.first, episode.goal, episode.after) == (goal, after, C.NO_GOAL)
+                    assert not dones[slot] and episode.goal == after and episode.first != C.NO_GOAL and \
+                        episode.after not in (goal, after)
             lit = observations[:, len(observations[0]) - len(U.AFTER_NAMES):][:, :C.TARGETS].sum(1)
             assert lit.tolist() == [float(episode.after != C.NO_GOAL) for episode in env.episodes]
         return {'onward': onward}
