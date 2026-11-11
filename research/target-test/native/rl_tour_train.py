@@ -64,6 +64,7 @@ class Course:
     table: U.Table
     routes: list                    # (route hex, segments) per seed route
     best: tuple = None              # (ticks, frames, route hex)
+    order: tuple = ()               # the targets in the order the best route breaks them
     workers: tuple = ()
 
 
@@ -92,7 +93,7 @@ def open_course(row, index, args):
                 course.table.offer(seed)
             result = T.verified(session, text)
             if result is not None and (course.best is None or result.ticks < course.best[0]):
-                course.best = (result.ticks, result.match_frames, text)
+                course.best, course.order = (result.ticks, result.match_frames, text), tuple(seeds[-1]['order'])
     if course.best is not None:
         course.table.best = course.best[0]
     earlier = args.resume / 'tables' / f"{row['name']}.full.json.gz" if args.resume else None
@@ -254,6 +255,7 @@ def main(argv=None):
                     if result is None:
                         continue
                     course.best = (result.ticks, result.match_frames, candidate['route'])
+                    course.order = tuple(candidate.get('order', course.order))
                     table.best = result.ticks
                     adopted.append({'iteration': iteration, 'course': course.name, 'ticks': result.ticks,
                                     'frames': result.match_frames, 'decisions': decisions,
@@ -272,7 +274,9 @@ def main(argv=None):
                             if pair is not None:
                                 pairs[pair[0]['id'], pair[1]] = (pair[0]['id'], pair[0]['route'], pair[1])
                         digging[w] = (iteration + args.dig_iterations, list(pairs.values()))
-                    orders = [table.order(rng) for _ in range(4)] if args.order_share else ()
+                    # Half the whole orders are the best route's own, to better it whole; half are the table's guesses.
+                    orders = ([list(course.order)] * 2 if len(course.order) > 1 else []) + \
+                        [table.order(rng) for _ in range(2)] if args.order_share else ()
                     assignments[w] = (entries, earliest, digging[w][1], plan, orders)
                 report[course.name] = {
                     'best_ticks': course.best and course.best[0], 'best_frames': course.best and course.best[1],

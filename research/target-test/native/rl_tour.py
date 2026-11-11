@@ -205,15 +205,19 @@ def segments_of(arrivals):
 
 
 def arrivals_along(world, pads):
-    """The state after every break of a route, as table arrivals."""
+    """The state after every break of a route, as table arrivals. The last
+    break's is the state at the terminal tick, which can follow the break: a
+    route cut at the break itself does not complete."""
     base, mask = world.root.tick, world.root.state['broken_targets']
     with world.root.keep() as walker:
         for i, pad in enumerate(pads):
             state = walker.step((pad,))
-            if state['broken_targets'] != mask:
-                mask = state['broken_targets']
-                if not state['terminal'] or not state['remaining_targets']:
+            if state['remaining_targets']:
+                if state['broken_targets'] != mask and not state['terminal']:
                     yield arrival(world, state, pads[:i + 1])
+            elif state['terminal']:
+                yield arrival(world, state, pads[:i + 1])
+            mask = state['broken_targets']
             if state['terminal']:
                 return
 
@@ -269,7 +273,8 @@ def arrival(world, state, pads, parent=None, goal=C.NO_GOAL):
                 paths[slot] = path
     return {'id': state['hash'], 'key': key_of(state),
             'tick': state['tick'] - world.root.tick, 'route': ''.join(pad.hex() for pad in pads),
-            'complete': not state['remaining_targets'], 'parent': parent, 'goal': goal, 'paths': paths}
+            'complete': not state['remaining_targets'], 'parent': parent, 'goal': goal, 'paths': paths,
+            'order': [int(digit, 16) - 1 for digit in state['break_order'] if digit != '0']}
 
 
 class TourEnv:
@@ -819,7 +824,9 @@ class Table:
                          paths={int(goal): path for goal, path in entry['paths'].items()})
             held = self.entries.get(entry['key'])
             # The origin is this table's own: a dump may hold it under a key made another way.
-            if entry['key'][0] and (held is None or entry['tick'] < held['tick']):
+            # A given route's last break is offered anew from the route, at its terminal tick.
+            if entry['key'][0] and not (entry['complete'] and entry['parent'] is None) \
+                    and (held is None or entry['tick'] < held['tick']):
                 self.entries[entry['key']] = dict(entry, displaced=held and dict(held, displaced=None))
                 self.near(entry)
         if value['best'] is not None:
