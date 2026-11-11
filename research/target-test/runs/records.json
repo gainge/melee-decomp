@@ -17,6 +17,10 @@
     "ganondorf/pikachu-targets": {
       "centiseconds": 1208,
       "source": "RTA record, resources/MM_Times_RTA.csv (user snapshot sheet)"
+    },
+    "ganondorf/kirby-targets": {
+      "centiseconds": 1272,
+      "source": "RTA record, resources/MM_Times_RTA.csv (user snapshot sheet)"
     }
   }
 }
