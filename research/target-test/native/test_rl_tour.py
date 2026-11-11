@@ -120,11 +120,11 @@ def check_table(U):
     del table.quickest[2]
     rng, best, table.best = random.Random(5), table.best, None
     pairs = [table.dig(rng, 400) for _ in range(300)]
-    assert {pair[0]['id'] for pair in pairs} == {'root', 'a', 'c'} and all(
+    assert {pair[0]['id'] for pair in pairs} <= {'root', 'a', 'c'} and all(
         not pair[0]['key'][0] >> goal & 1 for pair in pairs for goal in pair[1]), 'a dig is an entry that can be left and standing goals'
-    assert {len(pair[1]) for pair in pairs} == {1, 2} and all(len(set(pair[1])) == len(pair[1]) for pair in pairs)
-    from_a = [goals[0] for held, goals in pairs if held['id'] == 'a']
-    assert from_a.count(2) > 3 * from_a.count(1), 'a goal the table reaches soon from an entry has little to gain'
+    assert {len(pair[1]) for pair in pairs} == {1, 2, 3} and all(len(set(pair[1])) == len(pair[1]) for pair in pairs)
+    assert sum(table.dug.values()) == 300 and len(table.dug) > 3 and max(table.dug.values()) < 200, \
+        'a segment dug before is believed less, so digs move on'
     table.best = best
     given = table.assignments(random.Random(0), 3, 2)
     assert len(given) == 3 and all(len(rows) == 1 and rows[0][:3] == ('root', 0, '') for rows in given)

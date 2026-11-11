@@ -79,7 +79,7 @@ def open_course(row, index, args):
     course = Course(row['name'], index, origin, session, config, None, [])
     with S.World(session, ticks=config.track_ticks, calibrate=False, geometry=args.geometry) as world:
         course.table = U.Table(sorted(world.track[0]))
-        course.table.offer(U.arrival(world, dict(world.root.state, break_order='0'), ()) | {'key': U.ROOT_KEY})
+        course.table.offer(U.arrival(world, dict(world.root.state, break_order='0'), ()))
         earlier = args.resume / 'routes' / f"{row['name']}.json" if args.resume else None
         for path in [*row['routes'], *([earlier] if earlier is not None and earlier.is_file() else [])]:
             text = T.load_pads(Path(path), origin)
