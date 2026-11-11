@@ -946,7 +946,7 @@ records for the whole route.
       goal-conditioned controller is trained on single segments (an exact start
       state, a target, a 400-tick horizon), and a table keeps the earliest
       arrival per (broken set, last broken target, what the fighter has left
-      to move with) with the pads that reach it.
+      to move with, the cell it stands in) with the pads that reach it.
       Segments start at table entries and replace them when sooner, so a route
       is a chain of entries and target order is decided by the subset dynamic
       program, with the simulator as each edge's cost. `--route` seeds the
@@ -958,7 +958,10 @@ records for the whole route.
       search routes decode whole into the action vocabulary). `--dig-share` starts that share
       at cells of archives each worker keeps for an entry and one or two
       goals the table names (the earliest state per cell of fighter state),
-      which assembles a long segment across episodes. `--manifest`
+      which assembles a long segment across episodes. `--follow-share` lets an
+      episode go on to further goals past a break, so a break is also worth
+      how it leaves the fighter; `--order-share` runs whole orders from the
+      origin as single episodes. `--manifest`
       (a JSON list of `{"name", "case", "routes"}`) trains one controller on
       several courses, workers shared out among them and a table each; it
       then also observes the goal's offset, the guide's way round the

@@ -592,8 +592,20 @@ at those prices proposes each step, alone or as the last of up to three goals in
 Aimed by hand at the ledge segment a dig finds it in minutes on one core; aimed by the
 plan, digs reached that set of four targets at tick 399 where the table held 493.
 
-Captured and matched after these changes: Fox's 841, Captain Falcon's 895, Pikachu's
-878, Ice Climbers' 1001, Kirby's 1021 (RTA 747, 682, 725, 810, 763).
+Two more steps followed from the same reading. Episodes go on through further goals
+with the same odds, a few in turn now and then (Fox's 763, then 758). And a key also
+holds the cell the arrival stands in (`rl_tour.PLACE`), since every table showed each
+segment done twenty to sixty ticks quicker from some other arrival than from the one
+its chain used: Fox's 748 within half an hour, Captain Falcon's 814 in ninety minutes.
+Ice Climbers', Pikachu's and Kirby's courses did not move under either: their tables'
+levels stand still, with five to ten thousand live entries sharing some seven hundred
+episodes an iteration. `--order-share` answers that by running whole orders from the
+origin as single episodes, each order drawn from the cheapest by the table's own
+segment times, so an order's worth is measured with every break made for the next
+before its segments are refined one at a time.
+
+Captured and matched so far: Fox's 748, Captain Falcon's 814, Pikachu's 874, Ice
+Climbers' 968, Kirby's 1021 (RTA 747, 682, 725, 810, 763).
 
 Memory, not cores, bounds a run on this host: an episode slot is a forked process of
 about 14 MB, and a course with moving geometry holds a guide field per sampled tick (2.4
