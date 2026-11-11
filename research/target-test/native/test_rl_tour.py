@@ -2,8 +2,8 @@
 """Tour segments and their table on the engine, along Fox's recorded clear: the
 break states of the route replay from the origin to their keys and end in a
 completion; the table keeps the earliest arrival per key, restores a displaced
-arrival when its successor proves barren, bans the barren one, bounds what is
-left by the quickest segments seen and leaves alone entries that cannot beat the
+arrival when its successor proves barren, bans the barren one, prices what is
+left by the cheapest order over the segments seen between targets and leaves alone entries that cannot beat the
 best route and names pairs to dig by the time to gain; random segments end with returns that are their rewards' sum, a
 success's return is its time and potentials alone, a failure pays its whole
 horizon and a margin, and each arrival offered is sooner than the table's, replays to
@@ -85,7 +85,7 @@ def check_table(U):
     assert table.offer(entry('root', U.ROOT_KEY, 0, parent=None)) and table.offer(entry('a', (1, 0, 0), 50, parent=None))
     assert not table.offer(entry('late', (1, 0, 0), 50)) and table.offer(entry('b', (1, 0, 0), 40))
     assert table.entries[(1, 0, 0)]['id'] == 'b' and table.entries[(1, 0, 0)]['displaced']['id'] == 'a'
-    assert table.rest(1) == 2 * table.OPTIMISTIC
+    assert table.to_go()[1, 0] == 2 * table.OPTIMISTIC
     # Half of all segments succeed, so an entry with none is barren once it was due BARREN of them.
     done = {'entry': 'b', 'goal': 1, 'success': False, 'ticks': 400}
     table.record([{'entry': 'root', 'goal': 1, 'success': True, 'ticks': 30}] * (4 * table.BARREN))
@@ -95,7 +95,9 @@ def check_table(U):
     assert table.record([done] * (40 * table.BARREN)) == 0, "a given route's break state is never barren"
     assert table.record([{'entry': U.DEMO, 'goal': 2, 'success': True, 'ticks': 3}]) == 0 and 2 not in table.quickest, \
         'part of a segment is not a segment time'
-    assert table.quickest == {1: 30} and table.rest(1) == 30 + table.OPTIMISTIC
+    assert table.quickest == {1: 30} and table.pairs == {(U.C.NO_GOAL, 1): 30}
+    assert table.to_go()[5, U.C.NO_GOAL] == 30 and table.to_go()[0, U.C.NO_GOAL] == 3 * table.OPTIMISTIC, \
+        'the rest is the cheapest order by the segments seen between targets'
     assert table.offer(entry('end', (7, 2, 0), 300, complete=True))
     assert {level: len(rows) for level, rows in table.live().items()} == {0: 1, 1: 1}, 'a completion starts no segment'
     table.best = 100
@@ -131,7 +133,7 @@ def check_table(U):
     later.offer(entry('quick', (3, 1, 0), 65))
     later.restore(json.loads(json.dumps(table.dump())))
     assert later.entries[(1, 0, 0)]['id'] == 'a' and later.entries[(1, 0, 0)]['displaced']['id'] == 'slow'
-    assert later.entries[(3, 1, 0)]['id'] == 'quick' and later.best == 100 and later.quickest == table.quickest
+    assert later.entries[(3, 1, 0)]['id'] == 'quick' and later.best == 100 and later.quickest == table.quickest and later.pairs == table.pairs
     assert 'b' in later.banned and later.entries[(1, 0, 0)]['goals'] == table.entries[(1, 0, 0)]['goals']
 
 
