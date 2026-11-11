@@ -24,12 +24,13 @@ cold-replay agreement checks native consistency only.
 
 ## Status
 
-- **Routes can be refined in policy space without steering, and the gap is now segment
-  discovery.** Whole-course and per-segment reinforcement learning on one pairing took
-  the search's best Ganondorf/Fox route from 1497 to 1288 frames unattended (745
-  steered), with every captured route matching. A table over break orders fixes target
-  order as far as the controller's segments reach; the long committed movements are
-  what is missing. See [Route refinement in policy space](#route-refinement-in-policy-space).
+- **Routes are discovered and refined in policy space without steering; what remains
+  is movement quality in every segment.** A segment controller that sees the course's
+  geometry, with a table over break orders, took the search's best Ganondorf/Fox route
+  from 1497 to 974 frames unattended (745 steered, RTA 747), finding the crossing no
+  search had, and brought three pairings with no TAS record to 1.5 to 1.6 times their
+  RTA records from one search route each. Every captured route matches. See
+  [Route refinement in policy space](#route-refinement-in-policy-space).
 - **The 2026-11-08 quality screen does not justify a new default.** Three isolated
   prototypes produce useful individual routes, with mixed paired results. The
   [results and next experiments](#route-quality-experiments-2026-11-08) distinguish
@@ -507,7 +508,43 @@ What the runs show:
   the run started from nothing. The observation is absolute position on purpose; a
   controller meant to transfer needs the geometry around it instead.
 
-Where this leaves the gap. Unattended, the best Ganondorf/Fox route is 1288 frames
+**Later the same day: demonstrations and geometry.** Three changes to the tour, each
+measured on Ganondorf/Fox from the 1288-frame route:
+
+| Change | Decisions | Best route, frames | What it did |
+|---|---:|---:|---|
+| Demonstration starts (half of segments begin partway along a search route's own segment) | 163M | 1089 | left side by tick 610 (728 before); the right side still taken from below |
+| + geometry (the guide's path in the observation and in the potential, guide distance as a prior on goals), controller from scratch | 35M, then 105M | 1097, then 974 | crossed over the top within 45 minutes and took the right side from above |
+
+Two goal searches for the crossing (eight minutes from the bottom-left state, twelve
+from the state after the top-left target, four workers) found none, and no search
+route holds one, so it is the controller's own: with the straight line as its
+potential it never crossed in thousands of segments, and with the guide's path it did
+in the first hour. The 974-frame order (1, 5, 2, 4, 3, 6, 7, 8, 9, 0) differs from the
+steered route's; the user notes it resembles competitive RTA lines, and that a
+different order is not a loss by itself. Judged on time alone the remaining gap is
+spread over every segment (30 to 60 ticks each against the steered route) and the
+205-tick return for the last target.
+
+The same trainer on the four TAS-empty pairings at once (one controller, a table per
+course, about two workers each, three hours, one search route per course as seed):
+
+| Course | Search | Controller from scratch | From the Fox-course controller | RTA record |
+|---|---:|---:|---:|---:|
+| Captain Falcon's | 1554 | 1043 | 1095 | 682 |
+| Ice Climbers' | 1876 | 1255 | 1218 | 810 |
+| Pikachu's | 2055 | 1283 | 1152 | 725 |
+| Kirby's | 9 targets | 9 targets | 9 targets | 763 |
+
+A controller started from one course's is not reliably ahead of one started from
+nothing (ahead on two courses, behind on one, at 82M decisions each), so the character
+layer is unproven as a transfer and proven only as shared training. Kirby's course has
+no completing route from the search or either run. Captured and matched: Fox's 977,
+Captain Falcon's 1043, Ice Climbers' 1266, Pikachu's 1299 (registered runs
+`tour-<frames>-01`). Ganondorf is calibrated on all 25 courses; Young Link's,
+Jigglypuff's and Dr. Mario's are left out as he cannot complete them.
+
+Where the first runs left the gap. Unattended, the best Ganondorf/Fox route was 1288 frames
 against 745 steered: 1.73 times, down from 2.01. What remains is not a reward problem
 and no longer mainly an order problem: the table will take a better order the moment
 its segments exist. It is segment discovery, the few long committed movements (the
