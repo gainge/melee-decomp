@@ -101,65 +101,88 @@ class Segment:
     started: int
     ret: float = 0.0
     dig: Dig = None
-    last: int = C.NO_GOAL           # the target last broken where the entry stands
+    origin: tuple = (C.NO_GOAL, GROUNDED)   # where the segment began: the target last broken and what was left (key_of)
     lead: tuple = ()                # pads from the dig's entry to where this segment started
 
 
 class Dig:
-    """One pair of entry and goal, explored as an archive: the earliest state
-    seen in each cell of fighter state on the way, with the pads from the entry
-    to it. Segments start at cells as well as at the entry, so a way to the goal
-    is assembled across segments and no one of them has to make it whole, and
-    a cell reached sooner shortens every way through it."""
+    """One entry and a goal, or two goals in turn, explored as an archive: the
+    earliest state seen in each cell of fighter state on the way, with the pads
+    from the entry to it. Segments start at cells as well as at the entry, so a
+    way to the goal is assembled across segments and no one of them has to make
+    it whole, and a cell reached sooner shortens every way through it.
+
+    Two goals are one dig because a segment is often decided by the break
+    before it. The table keeps one arrival per key, the earliest, and on Fox's
+    course the earliest at the low left target stands thirty units short of the
+    only ledge that leads on to the next; a route that takes that ledge breaks
+    the low target from its other side. Cells past the first break are kept
+    apart from those before it, so every way of leaving the first goal that
+    was seen is somewhere to start the second segment from."""
     CELL = 8.0                  # units per position cell
     PACE = 1.0                  # units per tick assumed for the rest of the way when cells are compared
     TEMPERATURE = 40.0          # ticks of promise per e-fold of a cell's weight
     UNIFORM = 0.1
     SPECIALS = 341              # motion ids from here are the fighter's own
 
-    def __init__(self, world, pads, goal):
-        self.world, self.pads, self.goal = world, tuple(pads), goal
+    def __init__(self, world, pads, goals):
+        self.world, self.pads, self.goals = world, tuple(pads), tuple(goals)
         self.parked = world.root.keep(self.pads) if self.pads else world.root.keep()
-        self.tick, self.cells, self.far, self.best = self.parked.state['tick'], {}, 0.0, None
-        self.offer(self.parked.state, lambda: ())
+        self.tick, self.cells, self.best = self.parked.state['tick'], {}, None
+        self.far = [0.0] * len(self.goals)
+        spots = [world.track[0][goal] for goal in self.goals]
+        self.between = math.dist(*spots) if len(spots) == 2 else 0.0
+        self.origin = key_of(self.parked.state)[1:]
+        self.offer(self.parked.state, lambda: (), 0, self.origin)
 
     def close(self):
         self.parked.close()
+
+    def stage(self, state):
+        """Which of the goals a state is on its way to: the first still standing (the last, if none is)."""
+        for stage, goal in enumerate(self.goals):
+            if not state['broken_targets'] >> goal & 1:
+                return stage
+        return len(self.goals) - 1
 
     def cell(self, state):
         x, y = state['position']
         motion = state['motion_id']
         mode = motion if motion >= self.SPECIALS else -1 if motion in FALL_SPECIAL else 0
-        return (math.floor(x / self.CELL), math.floor(y / self.CELL), state['ground_or_air'],
+        return (self.stage(state), math.floor(x / self.CELL), math.floor(y / self.CELL), state['ground_or_air'],
                 min(state['jumps_used'], 2), state['facing'] > 0, mode)
 
-    def offer(self, state, lead):
-        """Keep a state if it is the earliest in its cell; `lead` gives the pads from the entry to it."""
+    def offer(self, state, lead, since, origin):
+        """Keep a state if it is the earliest in its cell. `lead` gives the pads
+        from the entry to it, `since` the ticks from the entry at which the
+        segment it is part of began and `origin` that segment's (Segment.origin)."""
         key, tick = self.cell(state), state['tick'] - self.tick
         held = self.cells.get(key)
         if held is not None and tick >= held[0]:
             return
         x, y = state['position']
-        path = self.world.path(S.Goal.target(self.goal), x, y, state['tick'])[0] if self.world.guide is not None \
-            else math.hypot(*(a - b for a, b in zip(self.world.track[0][self.goal], (x, y))))
+        goal = self.goals[key[0]]
+        path = self.world.path(S.Goal.target(goal), x, y, state['tick'])[0] if self.world.guide is not None \
+            else math.dist(self.world.track[0][goal], (x, y))
         if path is not None:
-            self.far = max(self.far, path)
-        # [ticks from the entry, pads from the entry, guide distance left, segments started here]
-        self.cells[key] = [tick, lead(), path, held[3] if held is not None else 0]
+            self.far[key[0]] = max(self.far[key[0]], path)
+        # [ticks from the entry, pads from the entry, guide distance left, segments started here, since, origin]
+        self.cells[key] = [tick, lead(), path, held[3] if held is not None else 0, since, origin]
 
     def fork(self, rng):
-        """A snapshot at a cell and the pads from the entry to it. A cell is
-        weighted by the time it promises the whole segment and by how seldom it
-        was started from, with a uniform share: the promise is a guess, and the
-        way to a goal can lead away from it first."""
-        cells = list(self.cells.values())
-        promise = [tick + (self.far if path is None else path) / self.PACE for tick, _, path, _ in cells]
+        """(snapshot, pads from the entry, since, origin) at a cell. A cell is weighted
+        by the time it promises the whole dig and by how seldom it was started
+        from, with a uniform share: the promise is a guess, and the way to a
+        goal can lead away from it first."""
+        rows = list(self.cells.items())
+        promise = [cell[0] + ((self.far[key[0]] if cell[2] is None else cell[2])
+                              + (self.between if key[0] + 1 < len(self.goals) else 0.0)) / self.PACE for key, cell in rows]
         least = min(promise)
-        chosen = rng.choices(cells, [(math.exp(-(p - least) / self.TEMPERATURE) + self.UNIFORM) / math.sqrt(1 + cell[3])
-                                     for p, cell in zip(promise, cells)])[0]
+        chosen = rng.choices(rows, [(math.exp(-(p - least) / self.TEMPERATURE) + self.UNIFORM) / math.sqrt(1 + cell[3])
+                                    for p, (_, cell) in zip(promise, rows)])[0][1]
         chosen[3] += 1
         snap = self.parked.keep(chosen[1]) if chosen[1] else self.parked.keep()
-        return snap, chosen[1]
+        return snap, chosen[1], chosen[4], chosen[5]
 
 
 def segments_of(arrivals):
@@ -230,7 +253,7 @@ class TourEnv:
         self.world = S.World(self.session, ticks=config.track_ticks, calibrate=False, geometry=config.geometry)
         self.base = self.world.root.tick
         self.actions = E.ActionsV3(self.origin)
-        self.parked, self.found, self.native_stops, self.digs = OrderedDict(), [], 0, {}
+        self.parked, self.found, self.native_stops, self.digs, self.opening = OrderedDict(), [], 0, {}, {}
         entries, earliest, routes = payload
         self.routes = [(C.Lineage(self.world, C.pads_of(text), DEMO_ANCHOR), segments) for text, segments in routes]
         self.assign(entries, earliest)
@@ -252,29 +275,32 @@ class TourEnv:
         """Start segments at `entries` ((id, tick, route, goal weights) each)
         from now on, and offer only arrivals sooner than `earliest` holds for
         their key. A goal without a weight has weight one. `digs` ((id, route,
-        goal) each) are the pairs this worker keeps an archive for: one named
+        goals) each) are what this worker keeps an archive for: one named
         again keeps its cells, one no longer named is dropped. Returns the
-        native stops so far and each dig's (id, goal, cells, quickest segment)."""
+        native stops so far and each dig's (id, goals, cells, quickest way)."""
         self.entries = {name: (tick, route, weights) for name, tick, route, weights in entries}
         self.order, self.earliest = list(self.entries), dict(earliest)
-        wanted = {(name, goal): route for name, route, goal in digs}
+        wanted = {(name, tuple(goals)): route for name, route, goals in digs}
         for key in [key for key in self.digs if key not in wanted]:
             self.digs.pop(key).close()
         for key, route in wanted.items():
             if key not in self.digs:
                 self.digs[key] = Dig(self.world, C.pads_of(route), key[1])
-        return self.native_stops, [(name, goal, len(dig.cells), dig.best) for (name, goal), dig in self.digs.items()]
+        # A segment from a dig's entry toward its first goal adds to its cells wherever it started.
+        self.opening = {(name, goals[0]): dig for (name, goals), dig in self.digs.items()}
+        return self.native_stops, [(name, goals, len(dig.cells), dig.best) for (name, goals), dig in self.digs.items()]
 
     def start(self):
         if self.digs and self.rng.random() < self.config.dig_share:
-            name, goal = self.rng.choice(list(self.digs))
-            dig = self.digs[name, goal]
-            snap, lead = dig.fork(self.rng)
+            name, goals = self.rng.choice(list(self.digs))
+            dig = self.digs[name, goals]
+            snap, lead, since, origin = dig.fork(self.rng)
             state = snap.state
-            # The segment is the entry's own: its time and its deadline count from the entry.
-            return Segment(snap, name, dig.pads + lead, [], goal, state['tick'], dig.tick + self.config.horizon,
-                           self.potential(state, goal), dig.tick, dig=dig, lead=lead,
-                           last=C.last_broken(dig.parked.state))
+            goal = goals[dig.stage(state)]
+            # The segment is the one its cell lies on: its time and deadline count from where that began.
+            return Segment(snap, name, dig.pads + lead, [], goal, state['tick'], dig.tick + since + self.config.horizon,
+                           self.potential(state, goal), dig.tick + since, dig=dig, lead=lead,
+                           origin=origin)
         if self.routes and self.rng.random() < self.config.demo_share:
             lineage, segments = self.rng.choice(self.routes)
             first, last, goal = self.rng.choice(segments)
@@ -301,8 +327,8 @@ class TourEnv:
         weights = self.entries[name][2]
         goal = self.rng.choices(goals, [weights.get(slot, 1.0) for slot in goals])[0]
         return Segment(snap, name, pads, [], goal, state['tick'], state['tick'] + self.config.horizon,
-                       self.potential(state, goal), state['tick'], dig=self.digs.get((name, goal)),
-                       last=C.last_broken(state))
+                       self.potential(state, goal), state['tick'], dig=self.opening.get((name, goal)),
+                       origin=key_of(state)[1:])
 
     def potential(self, state, goal):
         """rl_course's potential toward the goal, by the guide's path where there is one."""
@@ -361,16 +387,19 @@ class TourEnv:
             else:
                 phi = self.potential(state, episode.goal)
                 if episode.dig is not None:
-                    episode.dig.offer(state, lambda: episode.lead + tuple(episode.pads))
+                    episode.dig.offer(state, lambda: episode.lead + tuple(episode.pads), episode.started - episode.dig.tick,
+                                      episode.origin)
             reward += phi - episode.phi
             episode.phi, episode.ret = phi, episode.ret + reward
             rewards[i] = reward
             if broke or failed:
                 dones[i] = True
-                if broke and episode.dig is not None:
-                    episode.dig.best = min(state['tick'] - episode.started, episode.dig.best or R.MAX_TICKS)
-                finished.append({'entry': episode.entry, 'goal': episode.goal, 'last': episode.last, 'success': broke,
-                                 'cell': bool(episode.lead), 'death': bool(state['terminal']) and not broke,
+                dig = episode.dig
+                if broke and dig is not None and state['broken_targets'] >> dig.goals[-1] & 1:
+                    dig.best = min(state['tick'] - dig.tick, dig.best or R.MAX_TICKS)
+                finished.append({'entry': episode.entry, 'goal': episode.goal, 'last': episode.origin[0], 'left': episode.origin[1],
+                                 'success': broke,
+                                 'cell': bool(episode.lead) or episode.started != (dig.tick if dig else episode.started), 'death': bool(state['terminal']) and not broke,
                                  'ticks': state['tick'] - episode.started, 'return': episode.ret})
                 if broke:
                     key = key_of(state)
@@ -378,8 +407,19 @@ class TourEnv:
                         self.earliest[key] = state['tick'] - self.base
                         self.found.append(arrival(self.world, state, episode.prefix + tuple(episode.pads),
                                                   episode.entry, episode.goal))
-                episode.snap.close()
-                self.episodes[i] = self.start()
+                if broke and dig is not None and not state['terminal'] and dig.stage(state) and episode.goal == dig.goals[0] \
+                        and not state['broken_targets'] >> dig.goals[1] & 1:
+                    # The dig's second segment begins in this very state, whatever arrival the table holds.
+                    lead, since = episode.lead + tuple(episode.pads), state['tick'] - dig.tick
+                    origin = key_of(state)[1:]
+                    dig.offer(state, lambda: lead, since, origin)
+                    episode.snap.state = state
+                    self.episodes[i] = Segment(episode.snap, episode.entry, dig.pads + lead, [], dig.goals[1], state['tick'],
+                                               state['tick'] + self.config.horizon, self.potential(state, dig.goals[1]),
+                                               state['tick'], dig=dig, lead=lead, origin=origin)
+                else:
+                    episode.snap.close()
+                    self.episodes[i] = self.start()
         observations, motions = self.observe()
         found, self.found = self.found, []
         return observations, motions, rewards, dones, finished, found
@@ -426,7 +466,8 @@ class Table:
         self.full = sum(1 << slot for slot in self.slots)
         self.entries, self.quickest, self.banned, self.best = {}, {}, set(), None
         self.trials = self.successes = 0
-        # Per (last target, goal): the quickest whole segment, the failed ones and the least guide distance.
+        # Per (last target, what was left, goal): the quickest whole segment and the failed ones;
+        # per (last target, goal): the least guide distance.
         self.pairs, self.fails, self.reach, self._to_go = {}, {}, {}, None
 
     def take(self, found):
@@ -457,14 +498,18 @@ class Table:
             self.reach[pair] = min(path, self.reach.get(pair, math.inf))
         self._to_go = None
 
-    def edge(self, last, goal):
-        """The ticks a segment from one target to another is taken to need."""
-        known = self.pairs.get((last, goal))
-        if known is not None:
-            return known
+    def edge(self, last, goal, left=None):
+        """The ticks a segment from one target to another is taken to need:
+        from an arrival with `left` to move with, or from the best of arrivals.
+        A segment that needs a jump has no time from an arrival without one,
+        however quick it is with."""
+        grades = range(HELPLESS + 1) if left is None else (left,)
+        known = [self.pairs[last, grade, goal] for grade in grades if (last, grade, goal) in self.pairs]
+        if known:
+            return min(known)
         reach = self.reach.get((last, goal))
         base = self.OPTIMISTIC if reach is None else max(self.OPTIMISTIC, reach / self.DIG_PACE)
-        return base * (1 + self.fails.get((last, goal), 0) / self.DOUBT)
+        return base * (1 + min(self.fails.get((last, grade, goal), 0) for grade in grades) / self.DOUBT)
 
     def to_go(self):
         """Per (broken set, last target), the ticks the cheapest order of the rest takes by `edge`."""
@@ -484,8 +529,8 @@ class Table:
 
     def via(self, entry, goal, ticks=None):
         """What an entry promises through a goal: the segment (`ticks`, or as `edge` has it) and the rest."""
-        mask, last = entry['key'][:2]
-        return (self.edge(last, goal) if ticks is None else ticks) + self.to_go()[(mask | 1 << goal) & self.full, goal]
+        mask, last, left = entry['key']
+        return (self.edge(last, goal, left) if ticks is None else ticks) + self.to_go()[(mask | 1 << goal) & self.full, goal]
 
     def record(self, finished):
         """Count the segments run from each entry; drop entries nothing succeeds from."""
@@ -493,7 +538,7 @@ class Table:
         for summary in finished:
             if summary['entry'] == DEMO:        # part of a segment: neither a whole one's time nor an entry's trial
                 continue
-            pair = summary.get('last', C.NO_GOAL), summary['goal']
+            pair = summary.get('last', C.NO_GOAL), summary.get('left', GROUNDED), summary['goal']
             if summary['success']:
                 self.quickest[summary['goal']] = min(summary['ticks'], self.quickest.get(summary['goal'], R.MAX_TICKS))
                 if summary['ticks'] < self.pairs.get(pair, R.MAX_TICKS):
@@ -525,11 +570,12 @@ class Table:
     def live(self):
         """Incomplete entries that could still be on a route better than the best, by level, each with its promise."""
         floor = min(self.quickest.values(), default=self.OPTIMISTIC)
-        levels, to_go = {}, self.to_go()
+        levels = {}
         for key, entry in self.entries.items():
             standing = sum(not key[0] >> slot & 1 for slot in self.slots)
             if not entry['complete'] and (self.best is None or entry['tick'] + standing * floor < self.best):
-                levels.setdefault(bin(key[0]).count('1'), []).append((entry['tick'] + to_go[key[0] & self.full, key[1]], entry))
+                levels.setdefault(bin(key[0]).count('1'), []).append((entry['tick'] + min(
+                    self.via(entry, goal) for goal in self.slots if not key[0] >> goal & 1), entry))
         return levels
 
     def worth(self, entry):
@@ -583,7 +629,7 @@ class Table:
         return out
 
     def dig(self, rng, horizon):
-        """A pair of entry and goal to explore as an archive (Dig), or None: an
+        """An entry and one or two goals to explore as an archive (Dig), or None: an
         entry drawn as segments' starts are, and a goal by what its segment
         could gain. That is the time the segment is known to take from that
         target (the horizon where none has been seen) over what the guide's
@@ -597,7 +643,7 @@ class Table:
         least = min(promise for promise, _ in rows)
         entry = rng.choices([entry for _, entry in rows],
                             [math.exp(-(promise - least) / self.TEMPERATURE) for promise, _ in rows])[0]
-        mask, last = entry['key'][:2]
+        mask, last, left = entry['key']
         paths = entry.get('paths', {})
         goals = [goal for goal in self.slots if not mask >> goal & 1]
         quick, via = {}, {}
@@ -606,9 +652,21 @@ class Table:
             quick[goal] = max(self.OPTIMISTIC, paths.get(goal, 0.0) / self.DIG_PACE) * (1 + (trials - successes) / self.PRIOR / 5)
             via[goal] = self.via(entry, goal, quick[goal])
         soonest = min(via.values())
-        weights = [max(1.0, self.pairs.get((last, goal), horizon) - quick[goal])
+        weights = [max(1.0, self.pairs.get((last, left, goal), horizon) - quick[goal])
                    * math.exp(-(via[goal] - soonest) / self.TEMPERATURE) for goal in goals]
-        return entry, rng.choices(goals, weights)[0]
+        first = rng.choices(goals, weights)[0]
+        rest = [goal for goal in goals if goal != first]
+        if not rest or rng.random() < 0.5:
+            return entry, (first,)
+        # Then perhaps the goal after it, weighed the same way from the first.
+        quick = {goal: max(self.OPTIMISTIC, self.reach.get((first, goal), 0.0) / self.DIG_PACE) for goal in rest}
+        via = {goal: quick[goal] + self.to_go()[(mask | 1 << first | 1 << goal) & self.full, goal] for goal in rest}
+        soonest = min(via.values())
+        known = lambda goal: min((self.pairs[first, grade, goal] for grade in range(HELPLESS + 1)
+                                  if (first, grade, goal) in self.pairs), default=horizon)
+        weights = [max(1.0, known(goal) - quick[goal])
+                   * math.exp(-(via[goal] - soonest) / self.TEMPERATURE) for goal in rest]
+        return entry, (first, rng.choices(rest, weights)[0])
 
     def earliest(self):
         return {key: entry['tick'] for key, entry in self.entries.items()}
@@ -618,7 +676,7 @@ class Table:
         return {'schema': TABLE_SCHEMA, 'slots': list(self.slots), 'best': self.best,
                 'trials': self.trials, 'successes': self.successes, 'banned': sorted(self.banned),
                 'quickest': {str(goal): ticks for goal, ticks in self.quickest.items()},
-                **{name: [[last, goal, value] for (last, goal), value in getattr(self, name).items()]
+                **{name: [[*pair, value] for pair, value in getattr(self, name).items()]
                    for name in ('pairs', 'fails', 'reach')},
                 'entries': [dict(entry, key=list(entry['key']),
                                  goals={str(goal): tried for goal, tried in entry['goals'].items()},
@@ -634,10 +692,11 @@ class Table:
         self.trials, self.successes = self.trials + value['trials'], self.successes + value['successes']
         for goal, ticks in value['quickest'].items():
             self.quickest[int(goal)] = min(ticks, self.quickest.get(int(goal), R.MAX_TICKS))
-        for last, goal, ticks in value.get('pairs', []):
-            self.pairs[last, goal] = min(ticks, self.pairs.get((last, goal), R.MAX_TICKS))
-        for last, goal, count in value.get('fails', []):
-            self.fails[last, goal] = self.fails.get((last, goal), 0) + count
+        # A dump that told no arrivals apart by what they had left has no times a segment can be priced by.
+        for *pair, ticks in (row for row in value.get('pairs', []) if len(row) == 4):
+            self.pairs[tuple(pair)] = min(ticks, self.pairs.get(tuple(pair), R.MAX_TICKS))
+        for *pair, count in (row for row in value.get('fails', []) if len(row) == 4):
+            self.fails[tuple(pair)] = self.fails.get(tuple(pair), 0) + count
         for last, goal, path in value.get('reach', []):
             self.reach[last, goal] = min(path, self.reach.get((last, goal), math.inf))
         self._to_go = None

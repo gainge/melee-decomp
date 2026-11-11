@@ -9,7 +9,7 @@ route; the controller is trained on those same segments. Routes given with
 none the table starts at the origin alone. With --demo-share the same routes
 are demonstrations: that share of segments starts partway along one of their
 own segments, toward the target it broke. With --dig-share each worker keeps
-archives (rl_tour's Dig) for a few pairs of entry and goal the table names, for
+archives (rl_tour's Dig) for a few entries and goals the table names, for
 --dig-iterations each, and that share of its segments starts at their cells.
 
 --manifest trains one controller on several courses at once, each with its own

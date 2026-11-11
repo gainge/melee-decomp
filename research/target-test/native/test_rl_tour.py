@@ -52,9 +52,9 @@ def check_dig(C, U, config, session, entries, earliest):
     env = U.TourEnv(dataclasses.replace(config, dig_share=1.0), (entries[-1:], earliest, []), 16, seed=8)
     try:
         with env.world.root.keep(C.pads_of(route)) as there:
-            goal = min(C.standing(there.state, env.world.track))
-        assert env.assign(entries[-1:], earliest, [(name, route, goal)]) == (0, [(name, goal, 1, None)])
-        dig = env.digs[name, goal]
+            goals = tuple(sorted(C.standing(there.state, env.world.track))[:2])
+        assert env.assign(entries[-1:], earliest, [(name, route, goals)]) == (0, [(name, goals, 1, None)])
+        dig = env.digs[name, goals]
         rng, led = random.Random(9), 0
         for _ in range(200):
             observations, motions, rewards, dones, finished, found = env.step(
@@ -62,16 +62,17 @@ def check_dig(C, U, config, session, entries, earliest):
             led += sum(summary['cell'] for summary in finished)
             for episode in env.episodes:
                 # Segments begun before the dig was assigned run out as they were.
-                assert episode.dig is None or episode.started == dig.tick and episode.prefix == dig.pads + episode.lead
+                assert episode.dig is None or episode.prefix == dig.pads + episode.lead and \
+                    episode.goal == goals[dig.stage(episode.snap.state)] and episode.started >= dig.tick
             for arrival in found:
                 with env.world.root.keep(C.pads_of(arrival['route'])) as cold:
                     assert cold.state['hash'] == arrival['id'] and arrival['parent'] == name
         assert len(dig.cells) > 8 and led, 'no segment started beyond the entry'
-        for key, (ticks, lead, path, starts) in list(dig.cells.items())[::5]:
-            assert len(lead) == ticks
+        for key, (ticks, lead, path, starts, since, origin) in list(dig.cells.items())[::5]:
+            assert len(lead) == ticks and since <= ticks and bool(since) == bool(key[0])
             with dig.parked.keep(lead) if lead else dig.parked.keep() as there:
                 assert dig.cell(there.state) == key
-        assert env.assign(entries[-1:], earliest, [(name, route, goal)])[1][0][2] == len(dig.cells), 'a dig named again keeps its cells'
+        assert env.assign(entries[-1:], earliest, [(name, route, goals)])[1][0][2] == len(dig.cells), 'a dig named again keeps its cells'
         assert env.assign(entries[-1:], earliest) == (env.native_stops, []) and not env.digs
         return {'cells': len(dig.cells), 'from_cells': led}
     finally:
@@ -95,7 +96,8 @@ def check_table(U):
     assert table.record([done] * (40 * table.BARREN)) == 0, "a given route's break state is never barren"
     assert table.record([{'entry': U.DEMO, 'goal': 2, 'success': True, 'ticks': 3}]) == 0 and 2 not in table.quickest, \
         'part of a segment is not a segment time'
-    assert table.quickest == {1: 30} and table.pairs == {(U.C.NO_GOAL, 1): 30}
+    assert table.quickest == {1: 30} and table.pairs == {(U.C.NO_GOAL, U.GROUNDED, 1): 30}
+    assert table.edge(U.C.NO_GOAL, 1, U.NO_JUMP) == table.OPTIMISTIC, 'a segment timed with a jump left is not one without'
     assert table.to_go()[5, U.C.NO_GOAL] == 30 and table.to_go()[0, U.C.NO_GOAL] == 3 * table.OPTIMISTIC, \
         'the rest is the cheapest order by the segments seen between targets'
     assert table.offer(entry('end', (7, 2, 0), 300, complete=True))
@@ -119,8 +121,9 @@ def check_table(U):
     rng, best, table.best = random.Random(5), table.best, None
     pairs = [table.dig(rng, 400) for _ in range(300)]
     assert {pair[0]['id'] for pair in pairs} == {'root', 'a', 'c'} and all(
-        not pair[0]['key'][0] >> pair[1] & 1 for pair in pairs), 'a dig is an entry that can be left and a standing goal'
-    from_a = [goal for held, goal in pairs if held['id'] == 'a']
+        not pair[0]['key'][0] >> goal & 1 for pair in pairs for goal in pair[1]), 'a dig is an entry that can be left and standing goals'
+    assert {len(pair[1]) for pair in pairs} == {1, 2} and all(len(set(pair[1])) == len(pair[1]) for pair in pairs)
+    from_a = [goals[0] for held, goals in pairs if held['id'] == 'a']
     assert from_a.count(2) > 3 * from_a.count(1), 'a goal the table reaches soon from an entry has little to gain'
     table.best = best
     given = table.assignments(random.Random(0), 3, 2)
