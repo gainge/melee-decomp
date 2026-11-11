@@ -67,8 +67,10 @@ import sim as S
 GROUNDED, JUMP_LEFT, NO_JUMP, HELPLESS = range(4)
 ROOT_KEY = (0, C.NO_GOAL, GROUNDED)
 FALL_SPECIAL = (35, 36, 37)     # the common motions of a fighter that can only fall
-OBSERVATION_NAMES = C.OBSERVATION_NAMES + tuple(f'near_{name}' for name in S.OBSERVATION_NAMES)
-OBSERVATION_SCHEMA = 'btt.tour-observation.v1'      # with Config.geometry; rl_course's without
+AFTER_NAMES = tuple(f'after_{slot}' for slot in range(C.TARGETS)) + tuple(f'after_{name}' for name in S.GOAL_NAMES)
+OBSERVATION_NAMES = C.OBSERVATION_NAMES + tuple(f'near_{name}' for name in S.OBSERVATION_NAMES) + AFTER_NAMES
+OBSERVATION_SCHEMA = 'btt.tour-observation.v2'      # with Config.geometry; rl_course's without
+EARLIER_WIDTHS = {'btt.tour-observation.v1': len(OBSERVATION_NAMES) - len(AFTER_NAMES)}   # v2 appends AFTER_NAMES
 TABLE_SCHEMA = 'btt.tour-table.v1'
 DEMO = 'demo'               # the entry name of a segment started along a seed route
 DEMO_ANCHOR = 128           # ticks between a seed route's parked snapshots: twenty routes a worker must stay cheap
@@ -84,6 +86,7 @@ class Config:
     geometry: bool = False          # observe the goal and surfaces relative to the fighter as well
     course: int = 0                 # this course's index among those the controller is trained on
     dig_share: float = 0.0          # segments started at a cell of a dig the worker was assigned
+    follow_share: float = 0.0       # segments from an entry that go on to a second goal in the same episode
     shaping: float = 1.0
     track_ticks: int = 6000
 
@@ -103,6 +106,8 @@ class Segment:
     dig: Dig = None
     origin: tuple = (C.NO_GOAL, GROUNDED)   # where the segment began: the target last broken and what was left (key_of)
     lead: tuple = ()                # pads from the dig's entry to where this segment started
+    after: int = C.NO_GOAL          # the goal the episode goes on to once this one is broken
+    first: int = C.NO_GOAL          # on the second goal of an episode, its first
 
 
 class Dig:
@@ -210,6 +215,23 @@ def arrivals_along(world, pads):
                 return
 
 
+def after_columns(world, state, slot):
+    """AFTER_NAMES: which target an episode goes on to, and where it lies by sim's goal columns."""
+    out = [0.0] * len(AFTER_NAMES)
+    if slot != C.NO_GOAL:
+        out[slot] = 1.0
+        goal = S.Goal.target(slot)
+        x, y = state['position']
+        gx, gy = goal.position(world, state['tick'])
+        dx, dy = gx - x, gy - y
+        distance = math.hypot(dx, dy)
+        path, descent = world.path(goal, x, y, state['tick'])
+        out[C.TARGETS:] = [dx / S.DISTANCE_SCALE, dy / S.DISTANCE_SCALE, distance / (2 * S.DISTANCE_SCALE),
+                           dx / distance if distance else 0.0, dy / distance if distance else 0.0,
+                           -1.0 if path is None else path / S.PATH_SCALE, 0.0 if path is None else 1.0, *descent]
+    return out
+
+
 def key_of(state):
     """The table key of a break state: the broken set, the last target broken
     and what the fighter has left to move with. The last decides which segments
@@ -256,6 +278,7 @@ class TourEnv:
         self.base = self.world.root.tick
         self.actions = E.ActionsV3(self.origin)
         self.parked, self.found, self.native_stops, self.digs, self.opening = OrderedDict(), [], 0, {}, {}
+        self.plan = None
         entries, earliest, routes = payload
         self.routes = [(C.Lineage(self.world, C.pads_of(text), DEMO_ANCHOR), segments) for text, segments in routes]
         self.assign(entries, earliest)
@@ -273,15 +296,17 @@ class TourEnv:
         self.world.close()
         self.session.close()
 
-    def assign(self, entries, earliest, digs=()):
+    def assign(self, entries, earliest, digs=(), plan=None):
         """Start segments at `entries` ((id, tick, route, goal weights) each)
         from now on, and offer only arrivals sooner than `earliest` holds for
         their key. A goal without a weight has weight one. `digs` ((id, route,
         goals) each) are what this worker keeps an archive for: one named
-        again keeps its cells, one no longer named is dropped. Returns the
+        again keeps its cells, one no longer named is dropped. `plan` is the
+        table's (edge, to_go), by which a second goal is drawn. Returns the
         native stops so far and each dig's (id, goals, cells, quickest way)."""
         self.entries = {name: (tick, route, weights) for name, tick, route, weights in entries}
         self.order, self.earliest = list(self.entries), dict(earliest)
+        self.plan = plan or self.plan
         wanted = {(name, tuple(goals)): route for name, route, goals in digs}
         for key in [key for key in self.digs if key not in wanted]:
             self.digs.pop(key).close()
@@ -328,9 +353,21 @@ class TourEnv:
         goals = sorted(C.standing(state, self.world.track))
         weights = self.entries[name][2]
         goal = self.rng.choices(goals, [weights.get(slot, 1.0) for slot in goals])[0]
+        dig, after = self.opening.get((name, goal)), C.NO_GOAL
+        if dig is None and len(goals) > 1 and self.rng.random() < self.config.follow_share:
+            after = self.following(state['broken_targets'], goal, [slot for slot in goals if slot != goal])
         return Segment(snap, name, pads, [], goal, state['tick'], state['tick'] + self.config.horizon,
-                       self.potential(state, goal), state['tick'], dig=self.opening.get((name, goal)),
-                       origin=key_of(state)[1:])
+                       self.potential(state, goal), state['tick'], dig=dig, origin=key_of(state)[1:], after=after)
+
+    FOLLOW_TEMPERATURE = 30.0       # ticks of promised finish per e-fold of a second goal's weight
+
+    def following(self, mask, goal, rest):
+        """A second goal for an episode: by the finish the table's plan promises through it, or any."""
+        if self.plan is None:
+            return self.rng.choice(rest)
+        edge, to_go = self.plan
+        via = [edge[goal, slot] + to_go[mask | 1 << goal | 1 << slot, slot] for slot in rest]
+        return self.rng.choices(rest, [math.exp(-(ticks - min(via)) / self.FOLLOW_TEMPERATURE) for ticks in via])[0]
 
     def potential(self, state, goal):
         """rl_course's potential toward the goal, by the guide's path where there is one."""
@@ -349,6 +386,7 @@ class TourEnv:
             row = C.observation(state, self.world.track, previous, episode.deadline, episode.goal)
             if self.config.geometry:
                 row += S.observation(self.world, state, S.Goal.target(episode.goal), None, episode.started)
+                row += after_columns(self.world, state, episode.after)
             rows.append(row)
             motions.append((min(max(state['motion_id'], 0), C.MOTIONS - 1), self.config.course))
         return np.asarray(rows, np.float32), np.asarray(motions, np.int64)
@@ -381,8 +419,13 @@ class TourEnv:
                 bool(state['terminal']) == (not state['remaining_targets']))
             failed = not broke and (state['terminal'] or state['tick'] >= episode.deadline)
             reward = -dt / C.UNIT
-            if broke:
-                phi = -float(state['remaining_targets'])    # where the next target stands is not this segment's concern
+            onward = broke and not state['terminal'] and episode.after != C.NO_GOAL \
+                and not state['broken_targets'] >> episode.after & 1
+            if onward:
+                # The episode goes on: how the fighter stands for the next goal is part of this break's worth.
+                phi = self.potential(state, episode.after)
+            elif broke:
+                phi = -float(state['remaining_targets'])
             elif failed:
                 phi = episode.phi
                 reward -= max(0, episode.deadline - state['tick']) / C.UNIT + C.FAIL_MARGIN
@@ -400,17 +443,24 @@ class TourEnv:
                 if broke and dig is not None and state['broken_targets'] >> dig.goals[-1] & 1:
                     dig.best = min(state['tick'] - dig.tick, dig.best or R.MAX_TICKS)
                 finished.append({'entry': episode.entry, 'goal': episode.goal, 'last': episode.origin[0], 'left': episode.origin[1],
-                                 'success': broke,
-                                 'cell': bool(episode.lead) or episode.started != (dig.tick if dig else episode.started), 'death': bool(state['terminal']) and not broke,
+                                 'success': broke, 'onward': bool(onward),
+                                 'cell': bool(episode.lead) or episode.first != C.NO_GOAL
+                                 or episode.started != (dig.tick if dig else episode.started), 'death': bool(state['terminal']) and not broke,
                                  'ticks': state['tick'] - episode.started, 'return': episode.ret})
                 if broke:
                     key = key_of(state)
                     if state['tick'] - self.base < self.earliest.get(key, R.MAX_TICKS):
                         self.earliest[key] = state['tick'] - self.base
-                        self.found.append(arrival(self.world, state, episode.prefix + tuple(episode.pads),
-                                                  episode.entry, episode.goal))
+                        self.found.append(arrival(self.world, state, episode.prefix + tuple(episode.pads), episode.entry,
+                                                  episode.goal if episode.first == C.NO_GOAL else episode.first))
                 following = dig.goals[dig.stage(state)] if dig is not None else episode.goal
-                if broke and not state['terminal'] and not state['broken_targets'] >> following & 1:
+                if onward:
+                    dones[i] = False
+                    episode.first, episode.goal, episode.after = episode.goal, episode.after, C.NO_GOAL
+                    episode.started, episode.deadline = state['tick'], state['tick'] + self.config.horizon
+                    episode.origin = key_of(state)[1:]
+                    episode.snap.state = state
+                elif broke and not state['terminal'] and not state['broken_targets'] >> following & 1:
                     # The dig's next segment begins in this very state, whatever arrival the table holds.
                     lead, since = episode.lead + tuple(episode.pads), state['tick'] - dig.tick
                     origin = key_of(state)[1:]

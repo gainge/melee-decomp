@@ -13,7 +13,8 @@ columns, the course named beside the motion) and take assignments; a demonstrati
 two breaks toward the target the route broke next; a key tells a grounded
 arrival from one in the air with a jump left, one without and one that can only
 fall; a dig keeps the earliest state per cell with pads that replay to it from
-its entry, starts segments at its cells and times them from the entry. Skips
+its entry, starts segments at its cells and times them from the entry; an
+episode named a second goal runs on past its first break. Skips
 without numpy or the qualified Fox case."""
 import argparse
 import json
@@ -75,6 +76,30 @@ def check_dig(C, U, config, session, entries, earliest):
         assert env.assign(entries[-1:], earliest, [(name, route, goals)])[1][0][2] == len(dig.cells), 'a dig named again keeps its cells'
         assert env.assign(entries[-1:], earliest) == (env.native_stops, []) and not env.digs
         return {'cells': len(dig.cells), 'from_cells': led}
+    finally:
+        env.close()
+
+
+def check_follow(C, U, config, entries, earliest):
+    """Segments that go on: an episode named a second goal keeps running past
+    its first break toward it, and the table hears of the break all the same."""
+    import dataclasses
+    env = U.TourEnv(dataclasses.replace(config, follow_share=1.0, geometry=True), (entries, earliest, []), 24, seed=10)
+    try:
+        assert all(episode.after != episode.goal and (episode.after != C.NO_GOAL or episode.snap.state['remaining_targets'] < 2)
+                   for episode in env.episodes)
+        rng, onward = random.Random(11), 0
+        for _ in range(300):
+            before = [(episode, episode.goal, episode.after) for episode in env.episodes]
+            observations, motions, rewards, dones, finished, found = env.step(
+                [[rng.randrange(size) for size in C.SIZES] for _ in env.episodes])
+            onward += sum(summary['onward'] for summary in finished)
+            for slot, (episode, goal, after) in enumerate(before):
+                if env.episodes[slot] is episode and episode.goal != goal:
+                    assert not dones[slot] and (episode.first, episode.goal, episode.after) == (goal, after, C.NO_GOAL)
+            lit = observations[:, len(observations[0]) - len(U.AFTER_NAMES):][:, :C.TARGETS].sum(1)
+            assert lit.tolist() == [float(episode.after != C.NO_GOAL) for episode in env.episodes]
+        return {'onward': onward}
     finally:
         env.close()
 
@@ -151,15 +176,16 @@ def check_segments(C, U, env, session, steps, rng, earliest):
         horizons = [episode.deadline - episode.started for episode in env.episodes]
         observations, motions, rewards, dones, finished, found = env.step(actions)
         assert observations.shape == (count, len(C.OBSERVATION_NAMES)) and np.isfinite(observations).all()
-        assert not observations[:, C.NEED_GOAL].any() and int(dones.sum()) == len(finished)
+        # An episode that goes on to a second goal reports its first break and does not end.
+        assert not observations[:, C.NEED_GOAL].any() and int(dones.sum()) <= len(finished)
         totals += rewards
-        ended = iter(finished)
+        ended = iter(summary for summary in finished if not summary.get('onward'))
         for slot in np.flatnonzero(dones):
             summary = next(ended)
             assert abs(summary['return'] - totals[slot]) < 1e-4, "a segment's return is its rewards' sum"
             assert 0 < summary['ticks'] <= horizons[slot] + max(C.WAITS)
             if summary['success']:
-                assert summary['return'] > -summary['ticks'] / C.UNIT - starts[slot] - lefts[slot] - 1e-4, \
+                assert summary['cell'] or summary['return'] > -summary['ticks'] / C.UNIT - starts[slot] - lefts[slot] - 1e-4, \
                     "a success's return is its time and potentials"
                 successes += 1
             else:
@@ -267,6 +293,7 @@ def main():
             env.close()
         report['demos'] = check_demos(C, U, config, session, pads, seeds, entries, earliest)
         report['dig'] = check_dig(C, U, config, session, entries, earliest)
+        report['follow'] = check_follow(C, U, config, entries[-6:], earliest)
     check_shards(C, U, config, (entries, earliest, []))
     report['passed'] = True
     if args.report:

@@ -75,7 +75,7 @@ def open_course(row, index, args):
     config = U.Config(case=str(case.resolve()), executable=str((args.build_dir / 'scene-start-probe').resolve()),
                       asset_root=str(args.asset_root.resolve()), horizon=args.horizon, shaping=args.shaping,
                       demo_share=args.demo_share, geometry=args.geometry, course=index,
-                      dig_share=args.dig_share, track_ticks=args.track_ticks)
+                      dig_share=args.dig_share, follow_share=args.follow_share, track_ticks=args.track_ticks)
     session = R.RouteSession(config.executable, config.asset_root, origin)
     course = Course(row['name'], index, origin, session, config, None, [])
     with S.World(session, ticks=config.track_ticks, calibrate=False, geometry=args.geometry) as world:
@@ -126,6 +126,9 @@ def main(argv=None):
     parser.add_argument('--shaping', type=float, default=U.Config.shaping)
     parser.add_argument('--dig-share', type=float, default=U.Config.dig_share,
                         help="share of segments started at a cell of one of the worker's digs")
+    parser.add_argument('--follow-share', type=float, default=U.Config.follow_share,
+                        help='share of segments from an entry that go on to a second goal in the same episode, so '
+                             'the first break is also worth how it leaves the fighter for the next')
     parser.add_argument('--digs', type=int, default=2, help='pairs of entry and goal a worker digs at once')
     parser.add_argument('--dig-iterations', type=int, default=60, help='iterations a worker keeps a dig')
     parser.add_argument('--track-ticks', type=int, default=U.Config.track_ticks,
@@ -150,7 +153,8 @@ def main(argv=None):
     checkpoint, names = None, []
     if args.policy:
         checkpoint = torch.load(args.policy, weights_only=False)
-        require((checkpoint['actions'], checkpoint['observation']) == (C.ACTION_SCHEMA, schema),
+        earlier = U.EARLIER_WIDTHS.get(checkpoint['observation']) if args.geometry else None
+        require(checkpoint['actions'] == C.ACTION_SCHEMA and (checkpoint['observation'] == schema or earlier),
                 'the checkpoint was trained on another action or observation schema')
         names = list(checkpoint.get('courses', []))
     known = len(names)
@@ -180,6 +184,11 @@ def main(argv=None):
         for key in [key for key in state if key.endswith('course.weight')]:
             # A course the checkpoint never saw starts from the mean of those it did.
             state[key] = torch.cat([state[key], state[key].mean(0, keepdim=True).expand(len(names) - known, -1)])
+        if earlier:
+            # Columns the checkpoint never saw start with no weight: the controller acts as it did until they earn one.
+            for key in [key for key in state if key.endswith('trunk.0.weight')]:
+                state[key] = torch.cat([state[key][:, :earlier], torch.zeros(len(state[key]), width - earlier),
+                                        state[key][:, earlier:]], 1)
         model.load_state_dict(state)
     optim = torch.optim.Adam(model.parameters(), lr=args.lr, eps=1e-5)
     count, steps = shards.count, args.steps
@@ -251,6 +260,8 @@ def main(argv=None):
                     improvements.flush()
                     break
                 earliest = table.earliest()
+                plan = ({(last, goal): table.edge(last, goal) for last in (C.NO_GOAL, *table.slots)
+                         for goal in table.slots}, table.to_go()) if args.follow_share else None
                 for w, entries in zip(course.workers, table.assignments(rng, len(course.workers), args.per_worker)):
                     if args.dig_share and iteration >= digging[w][0]:
                         pairs = {}
@@ -259,7 +270,7 @@ def main(argv=None):
                             if pair is not None:
                                 pairs[pair[0]['id'], pair[1]] = (pair[0]['id'], pair[0]['route'], pair[1])
                         digging[w] = (iteration + args.dig_iterations, list(pairs.values()))
-                    assignments[w] = (entries, earliest, digging[w][1])
+                    assignments[w] = (entries, earliest, digging[w][1], plan)
                 report[course.name] = {
                     'best_ticks': course.best and course.best[0], 'best_frames': course.best and course.best[1],
                     'episodes': len(ended), 'success': mean([f['success'] for f in ended if f['entry'] != U.DEMO]),
