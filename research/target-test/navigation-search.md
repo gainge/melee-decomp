@@ -24,12 +24,13 @@ cold-replay agreement checks native consistency only.
 
 ## Status
 
-- **Routes are discovered and refined in policy space without steering; what remains
-  is movement quality in every segment.** A segment controller that sees the course's
-  geometry, with a table over break orders, took the search's best Ganondorf/Fox route
-  from 1497 to 974 frames unattended (745 steered, RTA 747), finding the crossing no
-  search had, and brought three pairings with no TAS record to 1.5 to 1.6 times their
-  RTA records from one search route each. Every captured route matches. See
+- **Routes are discovered and refined in policy space without steering, and the first
+  record has fallen that way.** A segment controller that sees the course's geometry,
+  with a table over break orders, took the search's best Ganondorf/Fox route from 1497
+  frames to 736, captured and matched (RTA 747, steered 745). The four pairings with
+  no TAS record stand at 1.06 to 1.33 times their RTA records from one search route
+  each (Captain Falcon's 796, Pikachu's 859, Ice Climbers' 965, Kirby's 1017) and are
+  still being run. See
   [Route refinement in policy space](#route-refinement-in-policy-space).
 - **The 2026-11-08 quality screen does not justify a new default.** Three isolated
   prototypes produce useful individual routes, with mixed paired results. The
@@ -604,8 +605,16 @@ origin as single episodes, each order drawn from the cheapest by the table's own
 segment times, so an order's worth is measured with every break made for the next
 before its segments are refined one at a time.
 
-Captured and matched so far: Fox's 748, Captain Falcon's 814, Pikachu's 874, Ice
-Climbers' 968, Kirby's 1021 (RTA 747, 682, 725, 810, 763).
+Whole orders moved the three slow courses by a few frames. Giving half of them to the
+best route's own order (the controller bettering that route end to end, with the
+table's guesses for the rest) did more: Fox's course fell to **736 frames, captured and
+matched (`tour-736-01`), under the RTA record of 747 and the steered 745**, with no
+agent choosing an order or a segment. It breaks the top-right target fifteen ticks
+later than the 748 route and gains them back twice over on the three below it and the
+return.
+
+Captured and matched so far: Fox's 736, Captain Falcon's 796, Pikachu's 859, Ice
+Climbers' 965, Kirby's 1017 (RTA 747, 682, 725, 810, 763).
 
 Memory, not cores, bounds a run on this host: an episode slot is a forked process of
 about 14 MB, and a course with moving geometry holds a guide field per sampled tick (2.4
