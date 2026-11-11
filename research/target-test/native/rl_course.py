@@ -58,6 +58,7 @@ from __future__ import annotations
 
 from collections import OrderedDict
 from dataclasses import dataclass
+import gc
 import math
 import multiprocessing as mp
 import random
@@ -465,6 +466,10 @@ class Shards:
 
     def __init__(self, config, payload, workers, envs_per_worker, seed=0, make=course, each=False):
         context = mp.get_context('fork')
+        # A worker's collector would otherwise walk the trainer's whole heap (a tour's tables with every
+        # route) and so copy it: a gigabyte per worker on four courses.
+        gc.collect()
+        gc.freeze()
         self.pipes, self.processes, self.per = [], [], envs_per_worker
         for w in range(workers):
             ours, theirs = context.Pipe()

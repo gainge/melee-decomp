@@ -74,7 +74,7 @@ def open_course(row, index, args):
     config = U.Config(case=str(case.resolve()), executable=str((args.build_dir / 'scene-start-probe').resolve()),
                       asset_root=str(args.asset_root.resolve()), horizon=args.horizon, shaping=args.shaping,
                       demo_share=args.demo_share, geometry=args.geometry, course=index,
-                      dig_share=args.dig_share)
+                      dig_share=args.dig_share, track_ticks=args.track_ticks)
     session = R.RouteSession(config.executable, config.asset_root, origin)
     course = Course(row['name'], index, origin, session, config, None, [])
     with S.World(session, ticks=config.track_ticks, calibrate=False, geometry=args.geometry) as world:
@@ -127,6 +127,9 @@ def main(argv=None):
                         help="share of segments started at a cell of one of the worker's digs")
     parser.add_argument('--digs', type=int, default=2, help='pairs of entry and goal a worker digs at once')
     parser.add_argument('--dig-iterations', type=int, default=60, help='iterations a worker keeps a dig')
+    parser.add_argument('--track-ticks', type=int, default=U.Config.track_ticks,
+                        help="ticks of the course each worker's world samples: the longest route and a horizon at "
+                             "least; a course with moving geometry holds a guide field per sample")
     parser.add_argument('--per-worker', type=int, default=6, help='table entries a worker starts from per iteration')
     args = parser.parse_args(argv)
     require((args.case is None) != (args.manifest is None), 'give --case or --manifest')
