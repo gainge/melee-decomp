@@ -544,6 +544,47 @@ Captain Falcon's 1043, Ice Climbers' 1266, Pikachu's 1299 (registered runs
 `tour-<frames>-01`). Ganondorf is calibrated on all 25 courses; Young Link's,
 Jigglypuff's and Dr. Mario's are left out as he cannot complete them.
 
+The next day: what an arrival has left, digs and order. Left to run, the geometry
+tour reached 868 frames on Fox's course and completed Kirby's (1056), and then gained a
+few frames an hour. One comparison of break times against the steered 745 route (as a
+diagnosis, never a seed) located the rest. The steered order breaks the low left
+target, then the one above the pit from a ledge underneath (117 ticks), and the tour's
+table held that segment at over 330 ticks: its controller had made it twice in 750
+tries. Three causes, each general:
+
+- **The earliest arrival is often a spent one.** Three table entries in four were
+  airborne with no jump left, because spending the double jump reaches a target
+  sooner. A key is now the broken set, the last target and what the fighter has left
+  to move with (grounded, a jump left, none, or only able to fall), so the table keeps
+  the earliest of each and a segment that needs a jump has somewhere to start.
+- **A hard segment is decided by the break before it.** From the table's arrival at
+  the low left target the ledge is thirty units out of reach whatever the inputs; the
+  steered route breaks that target from its other side. A *dig* (`rl_tour.Dig`,
+  `--dig-share`) is an archive for one entry and one or two goals in turn: the earliest
+  state per cell of fighter state, with segments started at its cells, in the manner of
+  Go-Explore with the controller as the explorer. A dig over that pair of goals, from
+  an arrival that had kept its jump, found the second segment in 138 ticks within
+  18,000 episodes on one core; a dig of the second goal alone, from either arrival at
+  the first, found nothing in 60,000.
+- **A table of five thousand entries has few that matter.** Entries were ranked by
+  arrival tick plus the quickest segment seen into each standing target from anywhere,
+  which tells orders apart poorly, and the promising ones drew a handful of trials in
+  twenty minutes. The rest of an entry is now the cheapest order of its standing
+  targets (`Table.to_go`, the same subset recursion as the table itself) priced by the
+  quickest segment seen from each target to each other one, per what the arrival had
+  left, and by the guide's distance at an optimistic pace where none has been seen,
+  raised as such segments keep failing. Goals and digs are weighted by the finish the
+  entry promises through them.
+
+With keys and the first two of these in place for about half an hour: Fox's 845, Ice
+Climbers' 1120 (from 1193), Pikachu's 910, Kirby's 1037, Captain Falcon's 902. Captured
+and matched before them: Fox's 868, Captain Falcon's 907, Pikachu's 938, Kirby's 1056,
+Ice Climbers' 1193.
+
+Memory, not cores, bounds a run on this host: an episode slot is a forked process of
+about 14 MB, and a course with moving geometry holds a guide field per sampled tick (2.4
+GB per worker on Ice Climbers' at 6000 ticks; `--track-ticks` bounds it).
+
 Where the first runs left the gap. Unattended, the best Ganondorf/Fox route was 1288 frames
 against 745 steered: 1.73 times, down from 2.01. What remains is not a reward problem
 and no longer mainly an order problem: the table will take a better order the moment

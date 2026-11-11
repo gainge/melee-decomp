@@ -945,7 +945,8 @@ records for the whole route.
       [`rl_tour_train.py`](rl_tour_train.py)) split the course at its breaks. A
       goal-conditioned controller is trained on single segments (an exact start
       state, a target, a 400-tick horizon), and a table keeps the earliest
-      arrival per (broken set, last broken target) with the pads that reach it.
+      arrival per (broken set, last broken target, what the fighter has left
+      to move with) with the pads that reach it.
       Segments start at table entries and replace them when sooner, so a route
       is a chain of entries and target order is decided by the subset dynamic
       program, with the simulator as each edge's cost. `--route` seeds the
@@ -954,7 +955,10 @@ records for the whole route.
       segments partway along a seed route's own segment, toward the target it
       broke: the controller learns a climb from its end backwards, from the
       route's states and never its inputs (five of twenty Ganondorf/Fox
-      search routes decode whole into the action vocabulary). `--manifest`
+      search routes decode whole into the action vocabulary). `--dig-share` starts that share
+      at cells of archives each worker keeps for an entry and one or two
+      goals the table names (the earliest state per cell of fighter state),
+      which assembles a long segment across episodes. `--manifest`
       (a JSON list of `{"name", "case", "routes"}`) trains one controller on
       several courses, workers shared out among them and a table each; it
       then also observes the goal's offset, the guide's way round the
