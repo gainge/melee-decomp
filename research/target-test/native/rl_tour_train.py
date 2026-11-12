@@ -76,7 +76,7 @@ def open_course(row, index, args):
     config = U.Config(case=str(case.resolve()), executable=str((args.build_dir / 'scene-start-probe').resolve()),
                       asset_root=str(args.asset_root.resolve()), horizon=args.horizon, shaping=args.shaping,
                       demo_share=args.demo_share, geometry=args.geometry, course=index,
-                      dig_share=args.dig_share, follow_share=args.follow_share, order_share=args.order_share, teach_share=args.teach_share, track_ticks=args.track_ticks)
+                      dig_share=args.dig_share, follow_share=args.follow_share, order_share=args.order_share, teach_share=args.teach_share, wild_share=args.wild_share, wild_rate=args.wild_rate, track_ticks=args.track_ticks)
     session = R.RouteSession(config.executable, config.asset_root, origin)
     course = Course(row['name'], index, origin, session, config, None, [])
     with S.World(session, ticks=config.track_ticks, calibrate=False, geometry=args.geometry) as world:
@@ -135,6 +135,9 @@ def main(argv=None):
     parser.add_argument('--teach-share', type=float, default=U.Config.teach_share,
                         help='share of episodes that replay the best route for the controller to imitate')
     parser.add_argument('--teach-coef', type=float, default=1.0, help="weight of the imitation of shown decisions")
+    parser.add_argument('--wild-share', type=float, default=U.Config.wild_share,
+                        help="share of episodes in which a movement technique now and then takes a decision's place")
+    parser.add_argument('--wild-rate', type=float, default=U.Config.wild_rate)
     parser.add_argument('--digs', type=int, default=2, help='pairs of entry and goal a worker digs at once')
     parser.add_argument('--dig-iterations', type=int, default=60, help='iterations a worker keeps a dig')
     parser.add_argument('--track-ticks', type=int, default=U.Config.track_ticks,
@@ -278,8 +281,16 @@ def main(argv=None):
                                 pairs[pair[0]['id'], pair[1]] = (pair[0]['id'], pair[0]['route'], pair[1])
                         digging[w] = (iteration + args.dig_iterations, list(pairs.values()))
                     # Half the whole orders are the best route's own, to better it whole; half are the table's guesses.
-                    orders = ([(course.best[2], list(course.order))] * 2 if len(course.order) > 1 else []) + \
-                        [('', table.order(rng)) for _ in range(2)] if args.order_share or args.teach_share else ()
+                    orders = ()
+                    if args.order_share or args.teach_share:
+                        # The best route's own order from its breaks, to better it whole; the same order with one
+                        # target taken out and put in elsewhere, since a hard target is often only in the wrong
+                        # place; and one of the table's guesses.
+                        orders = [('', table.order(rng))]
+                        if len(course.order) > 1:
+                            moved = list(course.order)
+                            moved.insert(rng.randrange(len(moved)), moved.pop(rng.randrange(len(moved))))
+                            orders += [(course.best[2], list(course.order))] * 2 + [('', moved)]
                     assignments[w] = (entries, earliest, digging[w][1], plan, orders)
                 report[course.name] = {
                     'best_ticks': course.best and course.best[0], 'best_frames': course.best and course.best[1],

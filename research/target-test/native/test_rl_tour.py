@@ -137,6 +137,20 @@ def check_follow(C, U, config, entries, earliest, route):
                     assert len(episode.prefix) + len(episode.pads) == len(whole), 'a replay ends where its route does'
                     ended += 1
         assert ended
+    finally:
+        env.close()
+    # Every decision a technique's where one can start: none is a sample of the controller, and a wavedash
+    # from the ground ends in the landing an air dodge makes.
+    env = U.TourEnv(dataclasses.replace(config, wild_share=1.0, wild_rate=1.0, geometry=True), (entries, earliest, []), 8, seed=14)
+    try:
+        slid = False
+        for _ in range(150):
+            grounded = [not episode.snap.state['ground_or_air'] and not episode.pending for episode in env.episodes]
+            before = list(env.episodes)
+            *_, forced = env.step([[rng.randrange(size) for size in C.SIZES] for _ in env.episodes])
+            assert all(forced[slot, 0] == -2 for slot, was in enumerate(grounded) if was), 'the ground always offers a wavedash'
+            slid = slid or any(episode.snap.state['motion_id'] == 43 for episode in before)
+        assert slid, 'no wavedash landed'
         return {'onward': onward, 'replays': ended}
     finally:
         env.close()
