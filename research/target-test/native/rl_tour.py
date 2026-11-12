@@ -67,6 +67,7 @@ import techniques as T
 
 GROUNDED, JUMP_LEFT, NO_JUMP, HELPLESS = range(4)
 ROOT_KEY = (0, C.NO_GOAL, GROUNDED, 0, 0)
+POOL = 6                        # routes kept per course, one per order of the targets
 PLACE = 32.0                    # units per cell of where an arrival stands, in a key
 FALL_SPECIAL = (35, 36, 37)     # the common motions of a fighter that can only fall
 AFTER_NAMES = tuple(f'after_{slot}' for slot in range(C.TARGETS)) + tuple(f'after_{name}' for name in S.GOAL_NAMES)
@@ -120,7 +121,19 @@ class Segment:
     wild: bool = False              # techniques may take decisions' places
     pending: tuple = ()             # the rest of a technique begun: decisions to make next
     joined: int = -1                # the best route's tick last tried as a place to join it
+    home: Known = None              # the kept route whose order the episode runs
     via: str = ''                   # what, beside the controller, had a hand in the episode: for the record
+
+
+@dataclass
+class Known:
+    """A route a worker has walked (TourEnv.know)."""
+    route: str
+    whole: tuple
+    order: tuple
+    breaks: list
+    joins: dict
+    near: dict
 
 
 class Dig:
@@ -300,7 +313,8 @@ class TourEnv:
         self.base = self.world.root.tick
         self.actions = E.ActionsV3(self.origin)
         self.parked, self.found, self.native_stops, self.digs, self.opening = OrderedDict(), [], 0, {}, {}
-        self.plan, self.orders, self.along, self.decoded, self.joins, self.near = None, [], (None, (), []), {}, {}, {}
+        self.plan, self.orders, self.decoded = None, [], {}
+        self.known, self.best, self.pool, self.cutoff = OrderedDict(), None, {}, 0
         entries, earliest, routes = payload
         self.routes = [(C.Lineage(self.world, C.pads_of(text), DEMO_ANCHOR), segments) for text, segments in routes]
         self.assign(entries, earliest)
@@ -331,6 +345,12 @@ class TourEnv:
         self.entries = {name: (tick, route, weights) for name, tick, route, weights in entries}
         self.order, self.earliest = list(self.entries), dict(earliest)
         self.plan, self.orders = plan or self.plan, list(orders) or self.orders
+        if orders:
+            # The routes kept, one per order: a completion in an order of theirs is news when sooner than
+            # that route, and in another order when sooner than the slowest of them.
+            self.best_route()
+            self.pool = {tuple(order): len(route) // 16 for route, order in orders if route}
+            self.cutoff = max(self.pool.values(), default=0) if len(self.pool) >= POOL else R.MAX_TICKS
         wanted = {(name, tuple(goals)): route for name, route, goals in digs}
         for key in [key for key in self.digs if key not in wanted]:
             self.digs.pop(key).close()
@@ -341,24 +361,32 @@ class TourEnv:
         self.opening = {(name, goals[0]): dig for (name, goals), dig in self.digs.items()}
         return self.native_stops, [(name, goals, len(dig.cells), dig.best) for (name, goals), dig in self.digs.items()]
 
-    def best_route(self):
-        """The best route given with the orders, with its break ticks and decoded decisions; or None."""
-        route, order = next(((route, order) for route, order in self.orders if route), (None, None))
-        if route is None:
-            return None
-        if route != self.along[0]:
+    KNOWN = 8                       # routes a worker keeps walked at once
+
+    def know(self, route, order):
+        """A route (pad hex) walked once: its pads, its break ticks, and where and when it last stands
+        on the ground, exactly (`join`) and roughly (`carry_on`)."""
+        known = self.known.get(route)
+        if known is None:
             whole = C.pads_of(route)
-            self.along = (route, whole, [0] + [found['tick'] for found in arrivals_along(self.world, whole)][:-1])
-            self.decoded, self.joins, self.near = {}, {}, {}
-            # Where the route stands on the ground, and when last: a segment that comes to stand there sooner
-            # may take the rest of the route as it is.
+            known = Known(route, whole, tuple(order), [0] + [found['tick'] for found in arrivals_along(self.world, whole)][:-1], {}, {})
             with self.world.root.keep() as walker:
                 for tick, pad in enumerate(whole[:-1], 1):
                     state = walker.step((pad,))
                     if not state['ground_or_air'] and not state['terminal']:
-                        self.joins[self.join_key(state)] = tick
-                        self.near[self.near_key(state)] = tick
-        return order
+                        known.joins[self.join_key(state)] = tick
+                        known.near[self.near_key(state)] = tick
+            self.known[route] = known
+            while len(self.known) > self.KNOWN:
+                self.known.popitem(last=False)
+        self.known.move_to_end(route)
+        return known
+
+    def best_route(self):
+        """The best route (the first given with the orders), walked; or None."""
+        route, order = next(((route, order) for route, order in self.orders if route), (None, None))
+        self.best = None if route is None else self.know(route, order)
+        return self.best
 
     LAGS = range(42, 44)            # the common landings: how far through one a fighter is matters
     JOIN = 3.0                      # units per cell of where a grounded state stands, to match the best route's
@@ -376,27 +404,39 @@ class TourEnv:
         x, y = state['position']
         return state['broken_targets'], math.floor(x / self.NEAR), math.floor(y / self.NEAR)
 
-    def carry_on(self, episode, state):
-        """Have an episode that stands roughly where the best route does, sooner,
+    def carry_on(self, episode, state, known):
+        """Have an episode that stands roughly where a route does, sooner,
         go on through the rest of the route's order. A stretch done quicker
         seldom lines up with what followed it; the controller is the bridge."""
-        tick = self.near.get(self.near_key(state))
+        tick = known.near.get(self.near_key(state))
         if tick is None or tick - (state['tick'] - self.base) < self.AHEAD or episode.queue or episode.dig is not None:
             return
-        order = next(order for route, order in self.orders if route)
-        rest = [goal for goal in order if not state['broken_targets'] >> goal & 1 and goal != episode.goal]
+        rest = [goal for goal in known.order if not state['broken_targets'] >> goal & 1 and goal != episode.goal]
         if rest:
             episode.after, episode.queue, episode.via = rest[0], tuple(rest[1:]), episode.via + 'carry '
 
-    def join(self, episode, state):
-        """Try the rest of the best route from a grounded state that stands where
+    def sooner(self, state, total):
+        """Whether a break state `total` ticks in is news: sooner than its key
+        is held, or a completion sooner than its order's among the routes kept."""
+        key = key_of(state)
+        news = total < self.earliest.get(key, R.MAX_TICKS)
+        if news:
+            self.earliest[key] = total
+        if not state['remaining_targets']:
+            order = tuple(int(digit, 16) - 1 for digit in state['break_order'] if digit != '0')
+            if total < self.pool.get(order, self.cutoff):
+                self.pool[order], news = total, True
+        return news
+
+    def join(self, episode, state, known):
+        """Try the rest of a route from a grounded state that stands where
         the route does, with the same targets broken, sooner than the route
         does: a stretch done another way, between two states that are alike, is
         worth the ticks it saves if what follows still works. The rest is
         replayed on a fork, and a completion sooner than the route is offered
         like any arrival. Likeness proposes; only the replay decides."""
-        tick = self.joins.get(self.join_key(state))
-        now, whole = state['tick'] - self.base, self.along[1]
+        tick = known.joins.get(self.join_key(state))
+        now, whole = state['tick'] - self.base, known.whole
         if tick is None or tick - now < 2 or tick == episode.joined:
             return
         episode.joined = tick
@@ -407,9 +447,7 @@ class TourEnv:
                 return
         total = end['tick'] - self.base
         if end['terminal'] and not end['remaining_targets'] and total < len(whole):
-            key = key_of(end)
-            if total < self.earliest.get(key, R.MAX_TICKS):
-                self.earliest[key] = total
+            if self.sooner(end, total):
                 pads = episode.prefix + tuple(episode.pads) + whole[tick:tick + total - now]
                 self.found.append(arrival(self.world, end, pads, episode.entry,
                                           episode.goal if episode.first == C.NO_GOAL else episode.first, episode.via + 'join'))
@@ -496,11 +534,11 @@ class TourEnv:
         return self.rng.choice(options) if options else None
 
     def begin(self):
-        if self.rng.random() < self.config.teach_share and self.best_route() is not None:
+        if self.rng.random() < self.config.teach_share and self.best is not None:
             # The best route replayed from somewhere along it, on its own order: the trainer is shown each
             # decision it is made of. A controller left to itself finishes a course a quarter slower than
             # the route its own luckiest segments were chained into, and cannot build on what it cannot repeat.
-            order, whole = self.best_route(), self.along[1]
+            order, whole = self.best.order, self.best.whole
             tick = self.rng.randrange(max(1, len(whole) - 30))
             snap = self.world.root.keep(whole[:tick]) if tick else self.world.root.keep()
             state = snap.state
@@ -514,12 +552,12 @@ class TourEnv:
             # A whole course in one episode, in an order the table's prices favour: its arrivals show what
             # the order is worth with each break made for the next, which no chain of single segments does.
             route, order = self.rng.choice(self.orders)
-            pads = ()
+            pads, home = (), None
             if route:
-                # The best route's own order, from one of its breaks: its later segments are run as often as
+                # A kept route's own order, from one of its breaks: its later segments are run as often as
                 # its first, each with the rest of the course after it.
-                self.best_route()
-                pads = self.along[1][:self.rng.choice(self.along[2])]
+                home = self.know(route, order)
+                pads = home.whole[:self.rng.choice(home.breaks)]
             snap = self.world.root.keep(pads) if pads else self.world.root.keep()
             state = snap.state
             rest = [goal for goal in order if not state['broken_targets'] >> goal & 1]
@@ -527,7 +565,7 @@ class TourEnv:
                 origin = key_of(state if pads else dict(state, break_order='0'))[1:3]
                 return Segment(snap, state['hash'], pads, [], rest[0], state['tick'], state['tick'] + self.config.horizon,
                                self.potential(state, rest[0]), state['tick'], origin=origin,
-                               after=rest[1] if len(rest) > 1 else C.NO_GOAL, queue=tuple(rest[2:]))
+                               after=rest[1] if len(rest) > 1 else C.NO_GOAL, queue=tuple(rest[2:]), home=home)
             snap.close()
         if self.digs and self.rng.random() < self.config.dig_share:
             name, goals = self.rng.choice(list(self.digs))
@@ -664,9 +702,10 @@ class TourEnv:
                 reward -= max(0, episode.deadline - state['tick']) / C.UNIT + C.FAIL_MARGIN
             else:
                 phi = self.potential(state, episode.goal)
-                if self.joins and episode.shown < 0 and not state['ground_or_air']:
-                    self.join(episode, state)
-                    self.carry_on(episode, state)
+                known = episode.home or self.best
+                if known is not None and episode.shown < 0 and not state['ground_or_air']:
+                    self.join(episode, state, known)
+                    self.carry_on(episode, state, known)
                 if episode.dig is not None:
                     episode.dig.offer(state, lambda: episode.lead + tuple(episode.pads), episode.started - episode.dig.tick,
                                       episode.origin)
@@ -684,9 +723,7 @@ class TourEnv:
                                  or episode.started != (dig.tick if dig else episode.started), 'death': bool(state['terminal']) and not broke,
                                  'ticks': state['tick'] - episode.started, 'return': episode.ret})
                 if broke:
-                    key = key_of(state)
-                    if state['tick'] - self.base < self.earliest.get(key, R.MAX_TICKS):
-                        self.earliest[key] = state['tick'] - self.base
+                    if self.sooner(state, state['tick'] - self.base):
                         self.found.append(arrival(self.world, state, episode.prefix + tuple(episode.pads), episode.entry,
                                                   episode.goal if episode.first == C.NO_GOAL else episode.first, episode.via))
                 following = dig.goals[dig.stage(state)] if dig is not None else episode.goal

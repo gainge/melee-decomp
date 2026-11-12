@@ -65,6 +65,7 @@ class Course:
     routes: list                    # (route hex, segments) per seed route
     best: tuple = None              # (ticks, frames, route hex)
     order: tuple = ()               # the targets in the order the best route breaks them
+    pool: dict = None               # per order of the targets, the soonest route kept: (ticks, route hex)
     workers: tuple = ()
 
 
@@ -94,8 +95,15 @@ def open_course(row, index, args):
             result = T.verified(session, text)
             if result is not None and (course.best is None or result.ticks < course.best[0]):
                 course.best, course.order = (result.ticks, result.match_frames, text), tuple(seeds[-1]['order'])
+    course.pool = {}
     if course.best is not None:
         course.table.best = course.best[0]
+        course.pool[course.order] = (course.best[0], course.best[2])
+    earlier = args.resume / 'routes' / f"{row['name']}.pool.json" if args.resume else None
+    if earlier is not None and earlier.is_file():
+        for order, ticks, text in json.loads(earlier.read_text()):
+            if ticks < course.pool.get(tuple(order), (R.MAX_TICKS,))[0] and T.verified(session, text) is not None:
+                course.pool[tuple(order)] = (ticks, text)
     earlier = args.resume / 'tables' / f"{row['name']}.full.json.gz" if args.resume else None
     if earlier is not None and earlier.is_file():
         with S.World(session, ticks=config.track_ticks, calibrate=False, geometry=False) as world:
@@ -134,7 +142,7 @@ def main(argv=None):
                         help="share of episodes that run a whole order of the table's from the origin")
     parser.add_argument('--teach-share', type=float, default=U.Config.teach_share,
                         help='share of episodes that replay the best route for the controller to imitate')
-    parser.add_argument('--teach-coef', type=float, default=1.0, help="weight of the imitation of shown decisions")
+    parser.add_argument('--teach-coef', type=float, default=0.3, help="weight of the imitation of shown decisions")
     parser.add_argument('--wild-share', type=float, default=U.Config.wild_share,
                         help="share of episodes in which a movement technique now and then takes a decision's place")
     parser.add_argument('--wild-rate', type=float, default=U.Config.wild_rate)
@@ -220,6 +228,8 @@ def main(argv=None):
             if course.best is not None:
                 text = json.dumps(R.Route(course.origin.id, C.pads_of(course.best[2])).to_json())
                 (args.output / 'routes' / f'{course.name}.json').write_text(text)
+                (args.output / 'routes' / f'{course.name}.pool.json').write_text(json.dumps(
+                    [[list(order), ticks, route] for order, (ticks, route) in course.pool.items()]))
                 if len(courses) == 1 and not args.geometry:
                     (args.output / 'lineage-0.json').write_text(text)
             (args.output / 'tables' / f'{course.name}.json').write_text(json.dumps(course.table.summary()))
@@ -262,6 +272,7 @@ def main(argv=None):
                         continue
                     course.best = (result.ticks, result.match_frames, candidate['route'])
                     course.order = tuple(candidate.get('order', course.order))
+                    course.pool[course.order] = (result.ticks, candidate['route'])
                     table.best = result.ticks
                     adopted.append({'iteration': iteration, 'course': course.name, 'ticks': result.ticks,
                                     'frames': result.match_frames, 'via': candidate.get('via', ''), 'decisions': decisions,
@@ -269,6 +280,21 @@ def main(argv=None):
                     improvements.write(json.dumps(adopted[-1]) + '\n')
                     improvements.flush()
                     break
+                # The routes kept beside the best, one per order: an order that is not yet the quickest is
+                # bettered against its own route, where against the best it would have to win in one go.
+                checked = 0
+                for candidate in sorted((f for f in arrived if f['complete'] and f.get('order')), key=lambda f: f['tick']):
+                    order = tuple(candidate['order'])
+                    worst = max((ticks for ticks, _ in course.pool.values()), default=R.MAX_TICKS)
+                    limit = course.pool[order][0] if order in course.pool else worst if len(course.pool) >= U.POOL else R.MAX_TICKS
+                    if candidate['tick'] >= limit or checked >= 6:
+                        continue
+                    checked += 1
+                    result = T.verified(course.session, candidate['route'])
+                    if result is not None:
+                        course.pool[order] = (result.ticks, candidate['route'])
+                        while len(course.pool) > U.POOL:
+                            del course.pool[max(course.pool, key=lambda kept: course.pool[kept][0])]
                 earliest = table.earliest()
                 plan = ({(last, goal): table.edge(last, goal) for last in (C.NO_GOAL, *table.slots)
                          for goal in table.slots}, table.to_go()) if args.follow_share else None
@@ -286,11 +312,15 @@ def main(argv=None):
                         # The best route's own order from its breaks, to better it whole; the same order with one
                         # target taken out and put in elsewhere, since a hard target is often only in the wrong
                         # place; and one of the table's guesses.
-                        orders = [('', table.order(rng))]
+                        orders = []
                         if len(course.order) > 1:
-                            moved = list(course.order)
+                            kept = sorted(course.pool.items(), key=lambda item: item[1][0])
+                            moved = list(rng.choice(kept)[0])
                             moved.insert(rng.randrange(len(moved)), moved.pop(rng.randrange(len(moved))))
-                            orders += [(course.best[2], list(course.order))] * 2 + [('', moved)]
+                            # The best first (a worker's replays and joins are its), and twice as often.
+                            orders = [(course.best[2], list(course.order))] * 2 + [
+                                (route, list(order)) for order, (_, route) in kept if order != course.order] + [('', moved)]
+                        orders.append(('', table.order(rng)))
                     assignments[w] = (entries, earliest, digging[w][1], plan, orders)
                 report[course.name] = {
                     'best_ticks': course.best and course.best[0], 'best_frames': course.best and course.best[1],
@@ -302,6 +332,7 @@ def main(argv=None):
                     'segment_ticks': mean([f['ticks'] for f in ended if f['success']]),
                     'entries': len(table.entries), 'live': sum(len(rows) for rows in table.live().values()),
                     'taken': taken, 'dropped': dropped, 'levels': table.levels(),
+                    'pool': sorted(ticks for ticks, _ in course.pool.values()),
                     'cell_success': mean([f['success'] for f in ended if f.get('cell')]),
                     # Per dig of the course's workers, as the iteration began: (goals, cells, quickest way).
                     'digs': [row[1:] for w in course.workers for row in (dug[w][1] if dug else [])],

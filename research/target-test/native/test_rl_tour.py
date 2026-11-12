@@ -115,7 +115,7 @@ def check_follow(C, U, config, session, entries, earliest, route):
         # With a route, from one of its breaks, on what is left of the order there.
         env.assign(entries, earliest, orders=[(route, order)])
         for episode in [env.start() for _ in range(12)]:
-            assert episode.tick - env.base in env.along[2] and episode.prefix == env.along[1][:episode.tick - env.base]
+            assert episode.tick - env.base in env.best.breaks and episode.prefix == env.best.whole[:episode.tick - env.base]
             assert not episode.snap.state['broken_targets'] >> episode.goal & 1
             episode.snap.close()
     finally:
@@ -126,7 +126,7 @@ def check_follow(C, U, config, session, entries, earliest, route):
         own = [found['order'] for found in U.arrivals_along(env.world, C.pads_of(route))][-1]
         env.assign(entries, earliest, orders=[(route, own)])
         env.episodes = [env.start() for _ in env.episodes]
-        whole, ended = env.along[1], 0
+        whole, ended = env.best.whole, 0
         for _ in range(120):
             before = list(env.episodes)
             if _ == 30:
@@ -136,7 +136,7 @@ def check_follow(C, U, config, session, entries, earliest, route):
             if _ == 31:
                 env.assign(entries, earliest, orders=[(route, own)])
                 env.best_route()
-                whole = env.along[1]
+                whole = env.best.whole
             *_, dones, finished, found, forced = env.step([[rng.randrange(size) for size in C.SIZES] for _ in env.episodes])
             assert (forced != -1).all() and not found, 'a replay arrives nowhere sooner than its route'
             for slot, episode in enumerate(before):
@@ -164,16 +164,16 @@ def check_follow(C, U, config, session, entries, earliest, route):
         # than the route that replays cold.
         env.assign(entries, earliest, orders=[(route, own)])
         env.best_route()
-        whole, tried, joined = env.along[1], 0, []
+        whole, tried, joined = env.best.whole, 0, []
         with env.world.root.keep() as walker:
             for tick, pad in enumerate(whole[:-1], 1):
                 state = walker.step((pad,))
-                later = env.joins.get(env.join_key(state)) if not state['ground_or_air'] else None
+                later = env.best.joins.get(env.join_key(state)) if not state['ground_or_air'] else None
                 if later is not None and later - tick >= 2 and tried < 40 and tick % 7 == 0:
                     tried += 1
                     with walker.keep() as there:
                         episode = U.Segment(there, 'x', whole[:tick], [], own[-1], state['tick'], 0, 0.0, state['tick'])
-                        env.join(episode, state)
+                        env.join(episode, state, env.best)
                         assert episode.joined == later
         for arrival in env.found:
             pads = C.pads_of(arrival['route'])
