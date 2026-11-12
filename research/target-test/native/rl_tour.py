@@ -63,7 +63,6 @@ import route as R
 import rl_course as C
 import rl_env as E
 import sim as S
-import techniques as T
 
 GROUNDED, JUMP_LEFT, NO_JUMP, HELPLESS = range(4)
 ROOT_KEY = (0, C.NO_GOAL, GROUNDED, 0, 0)
@@ -92,8 +91,7 @@ class Config:
     follow_share: float = 0.0       # odds that an episode goes on to another goal after the one it is on
     order_share: float = 0.0        # episodes that run a whole order of the table's from the origin
     teach_share: float = 0.0        # episodes that replay the best route, its decisions shown to the trainer
-    wild_share: float = 0.0         # episodes in which a movement technique now and then takes a decision's place
-    wild_rate: float = 0.05         # the odds of that, per decision of such an episode
+    dig_noise: float = 0.0          # odds that a decision of a dig's segment is drawn at random instead
     shaping: float = 1.0
     track_ticks: int = 6000
 
@@ -118,8 +116,6 @@ class Segment:
     queue: tuple = ()               # the goals an episode running an order takes after `after`
     shown: int = -1                 # replaying a route: the index of its next pad
     script: tuple = ()              # the route replayed, which stays the episode's own when a better one is adopted
-    wild: bool = False              # techniques may take decisions' places
-    pending: tuple = ()             # the rest of a technique begun: decisions to make next
     joined: int = -1                # the best route's tick last tried as a place to join it
     home: Known = None              # the kept route whose order the episode runs
     via: str = ''                   # what, beside the controller, had a hand in the episode: for the record
@@ -476,64 +472,6 @@ class TourEnv:
         return self.decoded[id(whole), tick]
 
     def start(self):
-        """A segment for a free slot. A dig's are wild, and a share of the others: the
-        controller never came to air dodge, waveland or fast fall by itself, since
-        a mistimed one costs far more than a timed one gains, so they are tried
-        for it (`technique`) and reach it as routes it is shown."""
-        segment = self.begin()
-        segment.wild = segment.shown < 0 and (bool(segment.lead) or self.rng.random() < self.config.wild_share)
-        return segment
-
-    AERIALS = range(65, 70)         # the common aerial attacks' motions, whose landing a shield press shortens
-    LAND_REACH = 25.0               # units above a floor from which an air dodge downward still lands
-
-    def floor_below(self, state):
-        """Units from the fighter down to the nearest floor under it, or None."""
-        x, y = state['position']
-        best = None
-        for x0, y0, x1, y1, kind, _, enabled in self.world.sample_lines(state['tick']):
-            if enabled and kind == 1 and abs(x1 - x0) > 1e-6 and min(x0, x1) <= x <= max(x0, x1):
-                drop = y - (y0 + (y1 - y0) * (x - x0) / (x1 - x0))
-                if drop >= 0 and (best is None or drop < best):
-                    best = drop
-        return best
-
-    def technique(self, state):
-        """A movement technique that can start from a state, as decisions in turn
-        (press, stick, wait indices), or None: techniques.py's, timed from the
-        fighter's own jump squat. On the ground a wavedash or a platform drop; in
-        the air a fast fall, and near a floor an air dodge down onto it (a
-        waveland) or, during an aerial, the shield press that shortens its landing."""
-        press, stick, wait = C.PRESSES.index, C.STICKS.index, C.WAITS.index
-        slides = [name for name in C.STICKS if '-down' in name and not name.startswith('shield')]
-        options = []
-        if not state['ground_or_air']:
-            squat, opening = round(state['jumpsquat']), []
-            # The jump, then nothing until the first airborne tick, in the waits there are.
-            first = True
-            while squat > 0:
-                held = max(ticks for ticks in C.WAITS if ticks <= squat)
-                opening.append((press('jump-tap') if first else press('none'), stick('neutral'), wait(held)))
-                squat, first = squat - held, False
-            for name in slides:
-                options.append((*opening, (press('shield'), stick(name), wait(self.rng.choice((1, 2, 3, 4, 6))))))
-            if state['on_platform']:
-                for name in T.SHIELD_DROP:
-                    options.append(((press('shield'), stick('neutral'), wait(1)), (press('shield'), stick(name), wait(1))))
-        else:
-            if state['velocity'][1] < 0:
-                for name in ('down', 'down-left', 'down-right'):
-                    options.append(((press('none'), stick('neutral'), wait(1)), (press('none'), stick(name), wait(self.rng.choice((2, 4, 6))))))
-            drop = self.floor_below(state) if self.config.geometry else None
-            if drop is not None and drop <= self.LAND_REACH:
-                if state['motion_id'] in self.AERIALS:
-                    options.append(((press('shield'), stick('neutral'), wait(1)),))
-                else:
-                    for name in slides + ['down']:
-                        options.append(((press('shield'), stick(name), wait(self.rng.choice((1, 2, 3))),),))
-        return self.rng.choice(options) if options else None
-
-    def begin(self):
         if self.rng.random() < self.config.teach_share and self.best is not None:
             # The best route replayed from somewhere along it, on its own order: the trainer is shown each
             # decision it is made of. A controller left to itself finishes a course a quarter slower than
@@ -652,14 +590,10 @@ class TourEnv:
             if episode.shown >= len(episode.script):
                 episode.shown = -1          # a route that ends short of the course: the controller takes over
             shown = self.decision(episode.script, episode.shown) if episode.shown >= 0 else None
-            if episode.shown < 0 and not episode.pending and episode.wild and self.rng.random() < self.config.wild_rate:
-                episode.pending = self.technique(episode.snap.state) or ()
-            if episode.pending:
-                # A technique's decision in place of the controller's: taken, and no sample of the controller.
-                (press, stick, wait), episode.pending = episode.pending[0], episode.pending[1:]
+            if episode.shown < 0 and episode.dig is not None and self.rng.random() < self.config.dig_noise:
+                # A dig explores past what the controller would do: a decision at random, and no sample of it.
+                press, stick, wait = (self.rng.randrange(size) for size in C.SIZES[:3])
                 forced[i] = -2
-                if 'technique' not in episode.via:
-                    episode.via += 'technique ' 
                 pads = self.actions.pads(C._PRESS_V3[press], C._STICK_V3[stick], wait, previous)
             elif episode.shown >= 0 and shown is None:
                 # A stretch no decision makes (pads of a seed route): replayed as it is, and nothing to imitate.

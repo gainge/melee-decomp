@@ -648,8 +648,10 @@ landing technique. Three things followed.
   had to be earned again and the tables' levels stood still.
 - **Techniques tried for the controller** (`--wild-share`): a wavedash, a waveland, a
   fast fall, the shield press that shortens an aerial's landing or a platform drop now
-  and then takes a decision's place, outside the losses. This is on trial: adopted
-  routes record what had a hand in them (`via`), and it goes if it earns nothing.
+  and then took a decision's place, outside the losses. It was a trial: adopted routes
+  record what had a hand in them (`via`), none of some forty adoptions had a technique
+  in it, and it was removed. Every one came through `carry_on`; the exact join made none
+  in the hours measured.
 - **A target moved**: one whole order each worker runs is the best with one target
   taken out and put in elsewhere.
 

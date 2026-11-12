@@ -36,6 +36,7 @@ Routes written here are native predictions, not evidence.
 from __future__ import annotations
 
 import argparse
+import dataclasses
 from dataclasses import dataclass
 import gzip
 import json
@@ -79,7 +80,7 @@ def open_course(row, index, args):
     config = U.Config(case=str(case.resolve()), executable=str((args.build_dir / 'scene-start-probe').resolve()),
                       asset_root=str(args.asset_root.resolve()), horizon=args.horizon, shaping=args.shaping,
                       demo_share=args.demo_share, geometry=args.geometry, course=index,
-                      dig_share=args.dig_share, follow_share=args.follow_share, order_share=args.order_share, teach_share=args.teach_share, wild_share=args.wild_share, wild_rate=args.wild_rate, track_ticks=args.track_ticks)
+                      dig_share=args.dig_share, follow_share=args.follow_share, order_share=args.order_share, teach_share=args.teach_share, track_ticks=args.track_ticks)
     session = R.RouteSession(config.executable, config.asset_root, origin)
     course = Course(row['name'], index, origin, session, config, None, [])
     with S.World(session, ticks=config.track_ticks, calibrate=False, geometry=args.geometry) as world:
@@ -164,9 +165,10 @@ def main(argv=None):
     parser.add_argument('--teach-share', type=float, default=U.Config.teach_share,
                         help='share of episodes that replay the best route for the controller to imitate')
     parser.add_argument('--teach-coef', type=float, default=0.3, help="weight of the imitation of shown decisions")
-    parser.add_argument('--wild-share', type=float, default=U.Config.wild_share,
-                        help="share of episodes in which a movement technique now and then takes a decision's place")
-    parser.add_argument('--wild-rate', type=float, default=U.Config.wild_rate)
+    parser.add_argument('--diggers', type=int, default=0,
+                        help="workers per course given over to digs: nine segments in ten at their cells, one "
+                             "decision in twenty at random. A dig shared with ordinary segments is too thin to "
+                             "find what the same dig finds alone")
     parser.add_argument('--digs', type=int, default=2, help='pairs of entry and goal a worker digs at once')
     parser.add_argument('--dig-best', type=float, default=0.5,
                         help="share of digs begun along the best route, at one of its segments")
@@ -214,8 +216,9 @@ def main(argv=None):
         payloads.append((initial, course.table.earliest(), course.routes if args.demo_share else []))
     rng = random.Random(args.seed)
     # Workers fork before torch starts its threads.
-    shards = C.Shards([course.config for course in owner], payloads, args.workers, args.envs, args.seed,
-                      make=U.tour, each=True)
+    configs = [dataclasses.replace(course.config, dig_share=0.9, dig_noise=0.05)
+               if course.workers.index(w) < args.diggers else course.config for w, course in enumerate(owner)]
+    shards = C.Shards(configs, payloads, args.workers, args.envs, args.seed, make=U.tour, each=True)
 
     torch.manual_seed(args.seed)
     model = T.networks(tuple(args.hidden), 0.0, width=width, courses=len(names))
@@ -322,7 +325,7 @@ def main(argv=None):
                 plan = ({(last, goal): table.edge(last, goal) for last in (C.NO_GOAL, *table.slots)
                          for goal in table.slots}, table.to_go()) if args.follow_share else None
                 for w, entries in zip(course.workers, table.assignments(rng, len(course.workers), args.per_worker)):
-                    if args.dig_share and iteration >= digging[w][0]:
+                    if (args.dig_share or args.diggers) and iteration >= digging[w][0]:
                         pairs = {}
                         for _ in range(args.digs):
                             along = best_dig(course, rng) if rng.random() < args.dig_best else None

@@ -147,18 +147,9 @@ def check_follow(C, U, config, session, entries, earliest, route):
         assert ended
     finally:
         env.close()
-    # Every decision a technique's where one can start: none is a sample of the controller, and a wavedash
-    # from the ground ends in the landing an air dodge makes.
-    env = U.TourEnv(dataclasses.replace(config, wild_share=1.0, wild_rate=1.0, geometry=True), (entries, earliest, []), 8, seed=14)
+    # Joining the route.
+    env = U.TourEnv(dataclasses.replace(config, geometry=True), (entries, earliest, []), 2, seed=14)
     try:
-        slid = False
-        for _ in range(150):
-            grounded = [not episode.snap.state['ground_or_air'] and not episode.pending for episode in env.episodes]
-            before = list(env.episodes)
-            *_, forced = env.step([[rng.randrange(size) for size in C.SIZES] for _ in env.episodes])
-            assert all(forced[slot, 0] == -2 for slot, was in enumerate(grounded) if was), 'the ground always offers a wavedash'
-            slid = slid or any(episode.snap.state['motion_id'] == 43 for episode in before)
-        assert slid, 'no wavedash landed'
         # Joining the route: from each place the route stands on the ground twice, the earlier state is
         # offered the rest of the route after the later one. Whatever comes of it is a completion sooner
         # than the route that replays cold.
