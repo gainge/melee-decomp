@@ -59,7 +59,7 @@ def check_dig(C, U, config, session, entries, earliest):
         dig = env.digs[name, goals]
         rng, led = random.Random(9), 0
         for _ in range(200):
-            observations, motions, rewards, dones, finished, found = env.step(
+            observations, motions, rewards, dones, finished, found, forced = env.step(
                 [[rng.randrange(size) for size in C.SIZES] for _ in env.episodes])
             led += sum(summary['cell'] for summary in finished)
             for episode in env.episodes:
@@ -92,7 +92,7 @@ def check_follow(C, U, config, entries, earliest, route):
         rng, onward = random.Random(11), 0
         for _ in range(300):
             before = [(episode, episode.goal, episode.after) for episode in env.episodes]
-            observations, motions, rewards, dones, finished, found = env.step(
+            observations, motions, rewards, dones, finished, found, forced = env.step(
                 [[rng.randrange(size) for size in C.SIZES] for _ in env.episodes])
             onward += sum(summary['onward'] for summary in finished)
             for slot, (episode, goal, after) in enumerate(before):
@@ -118,7 +118,26 @@ def check_follow(C, U, config, entries, earliest, route):
             assert episode.tick - env.base in env.along[2] and episode.prefix == env.along[1][:episode.tick - env.base]
             assert not episode.snap.state['broken_targets'] >> episode.goal & 1
             episode.snap.close()
-        return {'onward': onward}
+    finally:
+        env.close()
+    # Every episode the route replayed: whatever is sent, the decisions made are the route's and are reported.
+    env = U.TourEnv(dataclasses.replace(config, teach_share=1.0), (entries, earliest, []), 6, seed=13)
+    try:
+        own = [found['order'] for found in U.arrivals_along(env.world, C.pads_of(route))][-1]
+        env.assign(entries, earliest, orders=[(route, own)])
+        env.episodes = [env.start() for _ in env.episodes]
+        whole, ended = env.along[1], 0
+        for _ in range(120):
+            before = list(env.episodes)
+            *_, dones, finished, found, forced = env.step([[rng.randrange(size) for size in C.SIZES] for _ in env.episodes])
+            assert (forced != -1).all() and not found, 'a replay arrives nowhere sooner than its route'
+            for slot, episode in enumerate(before):
+                assert episode.prefix + tuple(episode.pads) == whole[:len(episode.prefix) + len(episode.pads)]
+                if dones[slot]:
+                    assert len(episode.prefix) + len(episode.pads) == len(whole), 'a replay ends where its route does'
+                    ended += 1
+        assert ended
+        return {'onward': onward, 'replays': ended}
     finally:
         env.close()
 
@@ -194,7 +213,7 @@ def check_segments(C, U, env, session, steps, rng, earliest):
         actions = [[rng.randrange(size) for size in C.SIZES] for _ in range(count)]
         lefts = [episode.snap.state['remaining_targets'] for episode in env.episodes]
         horizons = [episode.deadline - episode.started for episode in env.episodes]
-        observations, motions, rewards, dones, finished, found = env.step(actions)
+        observations, motions, rewards, dones, finished, found, forced = env.step(actions)
         assert observations.shape == (count, len(C.OBSERVATION_NAMES)) and np.isfinite(observations).all()
         # An episode that goes on to a second goal reports its first break and does not end.
         assert not observations[:, C.NEED_GOAL].any() and int(dones.sum()) <= len(finished)

@@ -483,7 +483,7 @@ class Shards:
         first = [self._receive(pipe, 'ready') for pipe in self.pipes]
         self.observations = np.concatenate([f[0] for f in first])
         self.motions = np.concatenate([f[1] for f in first])
-        self.count = len(self.motions)
+        self.count, self.forced = len(self.motions), None
 
     @staticmethod
     def _receive(pipe, expected):
@@ -501,6 +501,9 @@ class Shards:
         self.motions = np.concatenate([p[1] for p in parts])
         finished = [dict(summary, worker=w) for w, p in enumerate(parts) for summary in p[4]]
         found = [dict(arrival, worker=w) for w, p in enumerate(parts) for arrival in p[5]]
+        # An environment that overrode decisions says which it took instead (a seventh part: per slot the
+        # press, stick and wait, -1 where it took the one sent, or -2 where it took none of its own): what a trainer must learn from is the decision made, not the one sent.
+        self.forced = np.concatenate([p[6] for p in parts]) if len(parts[0]) > 6 else None
         return (self.observations, self.motions, np.concatenate([p[2] for p in parts]),
                 np.concatenate([p[3] for p in parts]), finished, found)
 

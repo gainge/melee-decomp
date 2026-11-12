@@ -89,6 +89,7 @@ class Config:
     dig_share: float = 0.0          # segments started at a cell of a dig the worker was assigned
     follow_share: float = 0.0       # odds that an episode goes on to another goal after the one it is on
     order_share: float = 0.0        # episodes that run a whole order of the table's from the origin
+    teach_share: float = 0.0        # episodes that replay the best route, its decisions shown to the trainer
     shaping: float = 1.0
     track_ticks: int = 6000
 
@@ -111,6 +112,7 @@ class Segment:
     after: int = C.NO_GOAL          # the goal the episode goes on to once this one is broken
     first: int = C.NO_GOAL          # on the second goal of an episode, its first
     queue: tuple = ()               # the goals an episode running an order takes after `after`
+    shown: int = -1                 # replaying the best route: the index of its next pad
 
 
 class Dig:
@@ -290,7 +292,7 @@ class TourEnv:
         self.base = self.world.root.tick
         self.actions = E.ActionsV3(self.origin)
         self.parked, self.found, self.native_stops, self.digs, self.opening = OrderedDict(), [], 0, {}, {}
-        self.plan, self.orders, self.along = None, [], (None, (), [])
+        self.plan, self.orders, self.along, self.decoded = None, [], (None, (), []), {}
         entries, earliest, routes = payload
         self.routes = [(C.Lineage(self.world, C.pads_of(text), DEMO_ANCHOR), segments) for text, segments in routes]
         self.assign(entries, earliest)
@@ -331,7 +333,56 @@ class TourEnv:
         self.opening = {(name, goals[0]): dig for (name, goals), dig in self.digs.items()}
         return self.native_stops, [(name, goals, len(dig.cells), dig.best) for (name, goals), dig in self.digs.items()]
 
+    def best_route(self):
+        """The best route given with the orders, with its break ticks and decoded decisions; or None."""
+        route, order = next(((route, order) for route, order in self.orders if route), (None, None))
+        if route is None:
+            return None
+        if route != self.along[0]:
+            whole = C.pads_of(route)
+            self.along = (route, whole, [0] + [found['tick'] for found in arrivals_along(self.world, whole)][:-1])
+            self.decoded = {}
+        return order
+
+    def decision(self, tick):
+        """The decision (press, stick, wait) whose pads are the best route's from `tick` on, the longest
+        that fits, or None: a route begun on a seed route's segment has pads no decision makes."""
+        if tick not in self.decoded:
+            whole = self.along[1]
+            previous, left = whole[tick - 1] if tick else None, len(whole) - tick
+            fits = None
+            for wait in reversed(range(len(C.WAITS))):
+                for press in range(len(C.PRESSES)):
+                    for stick in range(len(C.STICKS)):
+                        pads = self.actions.pads(C._PRESS_V3[press], C._STICK_V3[stick], wait, previous)
+                        if pads[:left] == whole[tick:tick + len(pads)] and (len(pads) <= left or fits is None):
+                            fits = (press, stick, wait)
+                            if len(pads) <= left:
+                                break
+                    else:
+                        continue
+                    break
+                else:
+                    continue
+                break
+            self.decoded[tick] = fits
+        return self.decoded[tick]
+
     def start(self):
+        if self.rng.random() < self.config.teach_share and self.best_route() is not None:
+            # The best route replayed from somewhere along it, on its own order: the trainer is shown each
+            # decision it is made of. A controller left to itself finishes a course a quarter slower than
+            # the route its own luckiest segments were chained into, and cannot build on what it cannot repeat.
+            order, whole = self.best_route(), self.along[1]
+            tick = self.rng.randrange(max(1, len(whole) - 30))
+            snap = self.world.root.keep(whole[:tick]) if tick else self.world.root.keep()
+            state = snap.state
+            rest = [goal for goal in order if not state['broken_targets'] >> goal & 1]
+            if rest and not state['terminal']:
+                return Segment(snap, DEMO, whole[:tick], [], rest[0], state['tick'], R.MAX_TICKS * self.config.horizon,
+                               self.potential(state, rest[0]), state['tick'], origin=key_of(dict(state, break_order=state['break_order'] or '0'))[1:3],
+                               after=rest[1] if len(rest) > 1 else C.NO_GOAL, queue=tuple(rest[2:]), shown=tick)
+            snap.close()
         if self.orders and self.rng.random() < self.config.order_share:
             # A whole course in one episode, in an order the table's prices favour: its arrivals show what
             # the order is worth with each break made for the next, which no chain of single segments does.
@@ -340,9 +391,7 @@ class TourEnv:
             if route:
                 # The best route's own order, from one of its breaks: its later segments are run as often as
                 # its first, each with the rest of the course after it.
-                if route != self.along[0]:
-                    whole = C.pads_of(route)
-                    self.along = (route, whole, [0] + [found['tick'] for found in arrivals_along(self.world, whole)][:-1])
+                self.best_route()
                 pads = self.along[1][:self.rng.choice(self.along[2])]
             snap = self.world.root.keep(pads) if pads else self.world.root.keep()
             state = snap.state
@@ -418,7 +467,9 @@ class TourEnv:
         for episode in self.episodes:
             previous = episode.pads[-1] if episode.pads else episode.prefix[-1] if episode.prefix else None
             state = episode.snap.state
-            row = C.observation(state, self.world.track, previous, episode.deadline, episode.goal)
+            # A replay has no deadline of its own; it is observed with the one a segment begun there would have.
+            row = C.observation(state, self.world.track, previous,
+                                min(episode.deadline, episode.started + self.config.horizon), episode.goal)
             if self.config.geometry:
                 row += S.observation(self.world, state, S.Goal.target(episode.goal), None, episode.started)
                 row += after_columns(self.world, state, episode.after)
@@ -430,10 +481,17 @@ class TourEnv:
         """One decision per segment, in rl_course's action vocabulary (the goal
         head is unused). Returns what CourseEnv.step returns: `finished` holds a
         summary per ended segment and `found` the arrivals sooner than known."""
-        held = []
-        for episode, (press, stick, wait, _) in zip(self.episodes, actions):
+        held, forced = [], np.full((len(self.episodes), 3), -1, np.int64)
+        for i, (episode, (press, stick, wait, _)) in enumerate(zip(self.episodes, actions)):
             previous = episode.pads[-1] if episode.pads else episode.prefix[-1] if episode.prefix else None
-            pads = self.actions.pads(C._PRESS_V3[press], C._STICK_V3[stick], wait, previous)
+            shown = self.decision(episode.shown) if episode.shown >= 0 else None
+            if episode.shown >= 0 and shown is None:
+                # A stretch no decision makes (pads of a seed route): replayed as it is, and nothing to imitate.
+                forced[i], pads = -2, (self.along[1][episode.shown],)
+            else:
+                if shown is not None:
+                    press, stick, wait = forced[i] = shown
+                pads = self.actions.pads(C._PRESS_V3[press], C._STICK_V3[stick], wait, previous)
             episode.snap.send_step(pads, self.world.binary)
             held.append(pads)
         rewards, dones, finished = np.zeros(len(held), np.float32), np.zeros(len(held), np.bool_), []
@@ -448,6 +506,8 @@ class TourEnv:
             dt = state['tick'] - episode.tick
             episode.pads += pads[:dt]
             episode.tick = state['tick']
+            if episode.shown >= 0:
+                episode.shown += dt
             # A break the fighter does not survive is no arrival, and the last break is one only
             # at the terminal tick, which can follow it: a route cut short of that tick does not complete.
             broke = bool(state['broken_targets'] >> episode.goal & 1) and (
@@ -502,7 +562,9 @@ class TourEnv:
                         episode.goal, episode.after = episode.after, self.following(
                             state['broken_targets'], episode.after, rest) \
                             if rest and self.rng.random() < self.config.follow_share else C.NO_GOAL
-                    episode.started, episode.deadline = state['tick'], state['tick'] + self.config.horizon
+                    # A route being replayed keeps its own pace, whatever the horizon.
+                    episode.started = state['tick']
+                    episode.deadline = state['tick'] + self.config.horizon * (1 if episode.shown < 0 else R.MAX_TICKS)
                     episode.origin = key_of(state)[1:3]
                     episode.snap.state = state
                 elif broke and not state['terminal'] and not state['broken_targets'] >> following & 1:
@@ -519,7 +581,7 @@ class TourEnv:
                     self.episodes[i] = self.start()
         observations, motions = self.observe()
         found, self.found = self.found, []
-        return observations, motions, rewards, dones, finished, found
+        return observations, motions, rewards, dones, finished, found, forced
 
 
 def tour(config, payload, count, seed):

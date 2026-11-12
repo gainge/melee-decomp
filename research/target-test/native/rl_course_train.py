@@ -168,7 +168,8 @@ def rollout(model, shards, steps, observation, motion):
     store = {'observation': torch.zeros(steps, count, width),
              'motion': torch.zeros(steps, count, *shards.motions.shape[1:], dtype=torch.long),
              'action': torch.zeros(steps, count, len(C.SIZES), dtype=torch.long), 'logp': torch.zeros(steps, count),
-             'value': torch.zeros(steps, count), 'reward': torch.zeros(steps, count), 'done': torch.zeros(steps, count)}
+             'value': torch.zeros(steps, count), 'reward': torch.zeros(steps, count), 'done': torch.zeros(steps, count),
+             'taught': torch.zeros(steps, count)}
     finished, found = [], []
     started = time.perf_counter()
     for t in range(steps):
@@ -181,13 +182,21 @@ def rollout(model, shards, steps, observation, motion):
         rows, motions, rewards, dones, ended, arrivals = shards.step(action.numpy())
         observation, motion = torch.from_numpy(rows), torch.from_numpy(motions)
         store['reward'][t], store['done'][t] = torch.from_numpy(rewards), torch.from_numpy(dones.astype(np.float32))
+        if shards.forced is not None:
+            # A decision the environment made itself (a route being shown) is stored as made, to be imitated.
+            forced = torch.from_numpy(shards.forced)
+            shown = forced[:, 0] >= 0
+            store['action'][t][shown, :forced.shape[1]] = forced[shown]
+            store['taught'][t] = shown.float() + 2 * (forced[:, 0] == -2).float()
         finished += ended
         found += arrivals
     return store, finished, found, observation, motion, time.perf_counter() - started
 
 
 def update(model, optim, store, observation, motion, args):
-    """PPO epochs over one rollout; returns (policy loss, value loss, entropy, goal entropy) per minibatch."""
+    """PPO epochs over one rollout; returns (policy loss, value loss, entropy, goal entropy) per minibatch.
+    Decisions the environment made itself (store['taught']) are no samples of the policy: they are left
+    out of its loss and the critic's and imitated instead, by their log-probability times args.teach_coef."""
     import torch
     steps, count = store['reward'].shape
     # Undiscounted GAE: every episode end is a true terminal (completion, death or deadline).
@@ -213,12 +222,18 @@ def update(model, optim, store, observation, motion, args):
             logp, entropy = decision(heads, flat['action'][batch], need_goal)
             goal_entropy = (entropy * need_goal).sum() / need_goal.sum().clamp(min=1)
             entropy = entropy.mean()
+            taught = (flat['taught'][batch] == 1).float()
+            own = (flat['taught'][batch] == 0).float()
+            count_own = own.sum().clamp(min=1)
             adv = flat_advantage[batch]
-            adv = (adv - adv.mean()) / (adv.std() + 1e-8)
+            mean = (adv * own).sum() / count_own
+            adv = (adv - mean) / (((adv - mean).pow(2) * own).sum() / count_own).sqrt().add(1e-8)
             ratio = (logp - flat['logp'][batch]).exp()
-            policy_loss = -torch.min(ratio * adv, ratio.clamp(1 - args.clip, 1 + args.clip) * adv).mean()
-            value_loss = (value - flat_target[batch]).pow(2).mean()
+            policy_loss = -(torch.min(ratio * adv, ratio.clamp(1 - args.clip, 1 + args.clip) * adv) * own).sum() / count_own
+            value_loss = ((value - flat_target[batch]).pow(2) * own).sum() / count_own
             loss = policy_loss + 0.5 * value_loss - args.entropy_coef * entropy
+            if taught.any():
+                loss = loss - getattr(args, 'teach_coef', 1.0) * (logp * taught).sum() / taught.sum()
             optim.zero_grad()
             loss.backward()
             torch.nn.utils.clip_grad_norm_(model.parameters(), 0.5)
