@@ -298,7 +298,7 @@ class TourEnv:
         self.base = self.world.root.tick
         self.actions = E.ActionsV3(self.origin)
         self.parked, self.found, self.native_stops, self.digs, self.opening = OrderedDict(), [], 0, {}, {}
-        self.plan, self.orders, self.along, self.decoded, self.joins = None, [], (None, (), []), {}, {}
+        self.plan, self.orders, self.along, self.decoded, self.joins, self.near = None, [], (None, (), []), {}, {}, {}
         entries, earliest, routes = payload
         self.routes = [(C.Lineage(self.world, C.pads_of(text), DEMO_ANCHOR), segments) for text, segments in routes]
         self.assign(entries, earliest)
@@ -347,7 +347,7 @@ class TourEnv:
         if route != self.along[0]:
             whole = C.pads_of(route)
             self.along = (route, whole, [0] + [found['tick'] for found in arrivals_along(self.world, whole)][:-1])
-            self.decoded, self.joins = {}, {}
+            self.decoded, self.joins, self.near = {}, {}, {}
             # Where the route stands on the ground, and when last: a segment that comes to stand there sooner
             # may take the rest of the route as it is.
             with self.world.root.keep() as walker:
@@ -355,6 +355,7 @@ class TourEnv:
                     state = walker.step((pad,))
                     if not state['ground_or_air'] and not state['terminal']:
                         self.joins[self.join_key(state)] = tick
+                        self.near[self.near_key(state)] = tick
         return order
 
     LAGS = range(42, 44)            # the common landings: how far through one a fighter is matters
@@ -365,6 +366,25 @@ class TourEnv:
         # The motion too: a fighter still landing where the route already stands is not where the route is.
         return (state['broken_targets'], math.floor(x / self.JOIN), math.floor(y / self.JOIN), state['facing'] > 0,
                 state['motion_id'], state['anim_frame'] if state['motion_id'] in self.LAGS else 0)
+
+    NEAR = 10.0                     # units per cell of roughly where the best route stands
+    AHEAD = 5                       # ticks sooner than the route that make a state worth carrying on from
+
+    def near_key(self, state):
+        x, y = state['position']
+        return state['broken_targets'], math.floor(x / self.NEAR), math.floor(y / self.NEAR)
+
+    def carry_on(self, episode, state):
+        """Have an episode that stands roughly where the best route does, sooner,
+        go on through the rest of the route's order. A stretch done quicker
+        seldom lines up with what followed it; the controller is the bridge."""
+        tick = self.near.get(self.near_key(state))
+        if tick is None or tick - (state['tick'] - self.base) < self.AHEAD or episode.queue or episode.dig is not None:
+            return
+        order = next(order for route, order in self.orders if route)
+        rest = [goal for goal in order if not state['broken_targets'] >> goal & 1 and goal != episode.goal]
+        if rest:
+            episode.after, episode.queue = rest[0], tuple(rest[1:])
 
     def join(self, episode, state):
         """Try the rest of the best route from a grounded state that stands where
@@ -641,6 +661,7 @@ class TourEnv:
                 phi = self.potential(state, episode.goal)
                 if self.joins and episode.shown < 0 and not state['ground_or_air']:
                     self.join(episode, state)
+                    self.carry_on(episode, state)
                 if episode.dig is not None:
                     episode.dig.offer(state, lambda: episode.lead + tuple(episode.pads), episode.started - episode.dig.tick,
                                       episode.origin)
