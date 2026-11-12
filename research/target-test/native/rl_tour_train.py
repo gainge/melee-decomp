@@ -40,6 +40,7 @@ import dataclasses
 from dataclasses import dataclass
 import gzip
 import json
+import math
 from pathlib import Path
 import random
 import signal
@@ -170,6 +171,8 @@ def main(argv=None):
                              "decision in twenty at random. A dig shared with ordinary segments is too thin to "
                              "find what the same dig finds alone")
     parser.add_argument('--digs', type=int, default=2, help='pairs of entry and goal a worker digs at once')
+    parser.add_argument('--pool-temperature', type=float, default=40.0,
+                        help="ticks behind the best route per e-fold of a kept route's turns")
     parser.add_argument('--dig-best', type=float, default=0.5,
                         help="share of digs begun along the best route, at one of its segments")
     parser.add_argument('--dig-iterations', type=int, default=60, help='iterations a worker keeps a dig')
@@ -347,9 +350,14 @@ def main(argv=None):
                             kept = sorted(course.pool.items(), key=lambda item: item[1][0])
                             moved = list(rng.choice(kept)[0])
                             moved.insert(rng.randrange(len(moved)), moved.pop(rng.randrange(len(moved))))
-                            # The best first (a worker's replays and joins are its), and twice as often.
+                            # The best first (a worker's replays and joins are its), and twice as often; then a
+                            # few of the others, drawn by how near the best they have come. An order new to
+                            # the pool is far off at first and needs its turns to show what it is worth.
+                            others = [item for item in kept if item[0] != course.order]
+                            drawn = rng.choices(others, [math.exp(-(ticks - course.best[0]) / args.pool_temperature)
+                                                         + 0.05 for _, (ticks, _) in others], k=3) if others else []
                             orders = [(course.best[2], list(course.order))] * 2 + [
-                                (route, list(order)) for order, (_, route) in kept if order != course.order] + [('', moved)]
+                                (route, list(order)) for order, (_, route) in drawn] + [('', moved)] * 2
                         orders.append(('', table.order(rng)))
                     assignments[w] = (entries, earliest, digging[w][1], plan, orders)
                 report[course.name] = {

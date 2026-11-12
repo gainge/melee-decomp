@@ -66,7 +66,7 @@ import sim as S
 
 GROUNDED, JUMP_LEFT, NO_JUMP, HELPLESS = range(4)
 ROOT_KEY = (0, C.NO_GOAL, GROUNDED, 0, 0)
-POOL = 6                        # routes kept per course, one per order of the targets
+POOL = 24                       # routes kept per course, one per order of the targets
 PLACE = 32.0                    # units per cell of where an arrival stands, in a key
 FALL_SPECIAL = (35, 36, 37)     # the common motions of a fighter that can only fall
 AFTER_NAMES = tuple(f'after_{slot}' for slot in range(C.TARGETS)) + tuple(f'after_{name}' for name in S.GOAL_NAMES)
@@ -357,7 +357,7 @@ class TourEnv:
         self.opening = {(name, goals[0]): dig for (name, goals), dig in self.digs.items()}
         return self.native_stops, [(name, goals, len(dig.cells), dig.best) for (name, goals), dig in self.digs.items()]
 
-    KNOWN = 8                       # routes a worker keeps walked at once
+    KNOWN = 32                      # routes a worker keeps walked at once
 
     def know(self, route, order):
         """A route (pad hex) walked once: its pads, its break ticks, and where and when it last stands
