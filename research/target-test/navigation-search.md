@@ -613,8 +613,25 @@ agent choosing an order or a segment. It breaks the top-right target fifteen tic
 later than the 748 route and gains them back twice over on the three below it and the
 return.
 
-Captured and matched so far: Fox's 736, Captain Falcon's 796, Pikachu's 859, Ice
-Climbers' 965, Kirby's 1017 (RTA 747, 682, 725, 810, 763).
+Later the same day, on the four courses left. Best-order episodes start from any break
+of the best route, so its later segments are run as often as its first. One trainer
+steps all its workers in lockstep, and the same 31 workers under four single-course
+trainers, each continuing the shared controller and its own table, made about 30,000
+decisions a second where one trainer made 13,000; each controller then also
+specialises, as Fox's had. The input-level trimmer (`trim.py`) finds nothing on a
+route made this way, so what is left is not slack in the inputs.
+
+What a controller cannot repeat it cannot build on. Run whole from the origin on the
+best route's own order, Captain Falcon's controller finished in a median of about 1100
+ticks, the best of 300 tries in 980, and the table's best route takes 869: the route
+is a chain of the controller's luckiest segments. `--teach-share` replays the best
+route from somewhere along it and reports the decisions made (decoded from its pads,
+which are the controller's own vocabulary except where a route began on a seed
+route's segment); the trainer leaves them out of the policy's and critic's losses and
+imitates them (`--teach-coef`).
+
+Captured and matched so far: Fox's 736, Captain Falcon's 744, Pikachu's 801, Ice
+Climbers' 932, Kirby's 955 (RTA 747, 682, 725, 810, 763).
 
 Memory, not cores, bounds a run on this host: an episode slot is a forked process of
 about 14 MB, and a course with moving geometry holds a guide field per sampled tick (2.4
