@@ -1,0 +1,166 @@
+diff --git a/Source/Core/Common/MathUtil.h b/Source/Core/Common/MathUtil.h
+index 236c554..4f29b3d 100644
+--- a/Source/Core/Common/MathUtil.h
++++ b/Source/Core/Common/MathUtil.h
+@@ -3,6 +3,7 @@
+ // Refer to the license.txt file included.
+ 
+ #pragma once
++#include <limits>
+ 
+ #include <algorithm>
+ #include <cstdlib>
+diff --git a/Source/Core/Core/LUA/Lua.cpp b/Source/Core/Core/LUA/Lua.cpp
+index 2aee042..92a6fc1 100644
+--- a/Source/Core/Core/LUA/Lua.cpp
++++ b/Source/Core/Core/LUA/Lua.cpp
+@@ -44,7 +44,9 @@
+ #include "VideoCommon/RenderBase.h"
+ #include "Core/Host.h"
+ 
++#ifndef BTT_HEADLESS
+ #include "DolphinWX/Frame.h"
++#endif
+ 
+ static const int ANY_CONTROLLER = -1;
+ static const int NUNCHUK = 1;
+@@ -596,8 +598,10 @@ int SetFrameAndAudioDump(lua_State* L)
+ 	SConfig::GetInstance().m_DumpAudio = enableDump;
+ 
+ 	// Update UI menu checkboxes
++#ifndef BTT_HEADLESS
+ 	wxGetApp().GetCFrame()->GetMenuBar()->FindItem(IDM_TOGGLE_DUMP_FRAMES)->Check(enableDump);
+ 	wxGetApp().GetCFrame()->GetMenuBar()->FindItem(IDM_TOGGLE_DUMP_AUDIO)->Check(enableDump);
++#endif
+ 
+ 	SConfig::GetInstance().SaveSettings();
+ 
+diff --git a/Source/Core/Core/LUA/Lua.h b/Source/Core/Core/LUA/Lua.h
+index 9d0ad84..cad4afd 100644
+--- a/Source/Core/Core/LUA/Lua.h
++++ b/Source/Core/Core/LUA/Lua.h
+@@ -8,7 +8,9 @@
+ 
+ #include <string>
+ #include "Common/CommonTypes.h"
++#ifndef BTT_HEADLESS
+ #include "DolphinWX/Main.h"
++#endif
+ #include "Core/HW/WiimoteEmu/WiimoteEmu.h"
+ 
+ #include <lua.hpp>
+diff --git a/Source/Core/Core/PowerPC/GDBStub.cpp b/Source/Core/Core/PowerPC/GDBStub.cpp
+index 3ad2715..469f465 100644
+--- a/Source/Core/Core/PowerPC/GDBStub.cpp
++++ b/Source/Core/Core/PowerPC/GDBStub.cpp
+@@ -1,3 +1,4 @@
++#include "Common/Logging/Log.h"
+ // Copyright 2013 Dolphin Emulator Project
+ // Licensed under GPLv2+
+ // Refer to the license.txt file included.
+@@ -646,6 +647,7 @@ bool gdb_add_bp(u32 type, u32 addr, u32 len)
+ 	if (bp == nullptr)
+ 		return false;
+ 
++	if (type == GDB_BP_TYPE_X) PowerPC::breakpoints.Add(addr);
+ 	bp->active = 1;
+ 	bp->addr = addr;
+ 	bp->len = len;
+diff --git a/Source/Core/Core/PowerPC/PowerPC.cpp b/Source/Core/Core/PowerPC/PowerPC.cpp
+index 433b94a..559fccc 100644
+--- a/Source/Core/Core/PowerPC/PowerPC.cpp
++++ b/Source/Core/Core/PowerPC/PowerPC.cpp
+@@ -17,6 +17,9 @@
+ #include "Core/PowerPC/CPUCoreBase.h"
+ #include "Core/PowerPC/JitInterface.h"
+ #include "Core/PowerPC/PowerPC.h"
++#ifdef USE_GDBSTUB
++#include "Core/PowerPC/GDBStub.h"
++#endif
+ #include "Core/PowerPC/PPCTables.h"
+ #include "Core/PowerPC/Interpreter/Interpreter.h"
+ 
+@@ -511,6 +514,17 @@ void CheckExternalExceptions()
+ 
+ void CheckBreakPoints()
+ {
++#ifdef USE_GDBSTUB
++	if (gdb_active())
++	{
++		if (gdb_bp_x(PC))
++		{
++			gdb_signal(SIGTRAP);
++			gdb_handle_exception();
++		}
++		return;
++	}
++#endif
+ 	if (PowerPC::breakpoints.IsAddressBreakPoint(PC))
+ 	{
+ 		CPU::Break();
+diff --git a/Source/Core/DolphinWX/CMakeLists.txt b/Source/Core/DolphinWX/CMakeLists.txt
+index cdc8f5a..1878994 100644
+--- a/Source/Core/DolphinWX/CMakeLists.txt
++++ b/Source/Core/DolphinWX/CMakeLists.txt
+@@ -198,3 +198,8 @@ if(wxWidgets_FOUND)
+ 
+ 	set(CPACK_PACKAGE_EXECUTABLES ${CPACK_PACKAGE_EXECUTABLES} ${DOLPHIN_EXE})
+ endif()
++
++if(DISABLE_WX)
++  add_executable(dolphin-emu-nogui MainNoGUI.cpp)
++  target_link_libraries(dolphin-emu-nogui ${LIBS} dl)
++endif()
+diff --git a/Source/Core/DolphinWX/MainNoGUI.cpp b/Source/Core/DolphinWX/MainNoGUI.cpp
+index 01994fe..faa17d9 100644
+--- a/Source/Core/DolphinWX/MainNoGUI.cpp
++++ b/Source/Core/DolphinWX/MainNoGUI.cpp
+@@ -21,6 +21,9 @@
+ #include "Core/Core.h"
+ #include "Core/Host.h"
+ #include "Core/State.h"
++#include "Core/Movie.h"
++#include "Core/HW/GCPad.h"
++#include "Core/HW/GCKeyboard.h"
+ #include "Core/HW/Wiimote.h"
+ #include "Core/IPC_HLE/WII_IPC_HLE_Device_usb.h"
+ #include "Core/IPC_HLE/WII_IPC_HLE_WiiMote.h"
+@@ -90,7 +93,7 @@ void Host_RequestFullscreen(bool enable_fullscreen) {}
+ void Host_SetStartupDebuggingParameters()
+ {
+ 	SConfig& StartUp = SConfig::GetInstance();
+-	StartUp.bEnableDebugging = false;
++	StartUp.bEnableDebugging = StartUp.iGDBPort > 0;
+ 	StartUp.bBootToPause = false;
+ }
+ 
+@@ -306,7 +309,7 @@ class PlatformX11 : public Platform
+ 
+ static Platform* GetPlatform()
+ {
+-#if defined(USE_EGL) && defined(USE_HEADLESS)
++#if defined(USE_HEADLESS)
+ 	return new Platform();
+ #elif HAVE_X11
+ 	return new PlatformX11();
+@@ -358,13 +361,19 @@ int main(int argc, char* argv[])
+ 		return 1;
+ 	}
+ 
+-	UICommon::SetUserDirectory(""); // Auto-detect user folder
++	UICommon::SetUserDirectory(getenv("BTT_USER") ? getenv("BTT_USER") : ""); // Auto-detect user folder
+ 	UICommon::Init();
+ 
+ 	platform->Init();
++	UICommon::CreateDirectories();
++	Pad::Initialize(nullptr);
++	Keyboard::Initialize(nullptr);
++	Wiimote::Initialize(nullptr);
+ 
+ 	DolphinAnalytics::Instance()->ReportDolphinStart("nogui");
+ 
++	if (getenv("BTT_CONTINUE")) Movie::SetReadOnly(false);
++	if (getenv("BTT_MOVIE") && !Movie::PlayInput(getenv("BTT_MOVIE"))) return 2;
+ 	if (!BootManager::BootCore(argv[optind]))
+ 	{
+ 		fprintf(stderr, "Could not boot %s\n", argv[optind]);

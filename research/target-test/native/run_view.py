@@ -761,14 +761,17 @@ class Handler(BaseHTTPRequestHandler):
         if getattr(self.server, 'verbose', False):
             super().log_message(format, *args)
 
-    def _send(self, status, body, content_type):
+    def _send(self, status, body, content_type, filename=None):
         data = body if isinstance(body, bytes) else body.encode()
-        gzipped = 'gzip' in self.headers.get('Accept-Encoding', '') and len(data) > 20000
+        gzipped = not filename and 'gzip' in self.headers.get('Accept-Encoding', '') and len(data) > 20000
         if gzipped:
             data = gzip.compress(data, 5)
         self.send_response(status)
         self.send_header('Content-Type', f'{content_type}; charset=utf-8')
         self.send_header('Cache-Control', 'no-store')
+        self.send_header('X-Content-Type-Options', 'nosniff')
+        if filename:
+            self.send_header('Content-Disposition', f'attachment; filename="{filename}"')
         if gzipped:
             self.send_header('Content-Encoding', 'gzip')
         self.send_header('Content-Length', str(len(data)))
@@ -784,6 +787,23 @@ class Handler(BaseHTTPRequestHandler):
         if url.path in self.STATIC:
             name, content_type = self.STATIC[url.path]
             return self._send(200, (ASSETS / name).read_bytes(), content_type)
+        if url.path.startswith('/api/lua-export'):
+            try:
+                import lua_export as exports
+                root = getattr(self.server, 'export_root', exports.ROOT)
+                if url.path == '/api/lua-export/download':
+                    data = exports.download(query['id'], root)
+                    return self._send(200, data, 'application/octet-stream', f'route-{query["id"][:12]}.lua')
+                if url.path != '/api/lua-export':
+                    return self._json({'error': 'unknown Lua export endpoint'}, 404)
+                value = exports.status(query['id'], root) if 'id' in query else exports.latest(resolve_path(query['path']), root)
+                return self._json(value)
+            except PermissionError as error:
+                return self._json({'error': str(error)}, 403)
+            except FileNotFoundError as error:
+                return self._json({'error': str(error)}, 404)
+            except (ValueError, KeyError, OSError) as error:
+                return self._json({'error': str(error)}, 400)
         routes = {'/api/runs': self.api_runs, '/api/run': self.api_run, '/api/health': self.api_health}
         handler = routes.get(url.path)
         if handler is None:
@@ -794,6 +814,30 @@ class Handler(BaseHTTPRequestHandler):
             self._json({'error': str(error)}, 403)
         except Exception as error:     # reported to the page, which shows it
             self._json({'error': f'{type(error).__name__}: {error}'}, 400)
+
+    def do_POST(self):
+        if urlparse(self.path).path != '/api/lua-export':
+            return self._json({'error': 'unknown POST endpoint'}, 404)
+        try:
+            origin = self.headers.get('Origin')
+            if (origin and urlparse(origin).netloc != self.headers.get('Host')) or self.headers.get('Sec-Fetch-Site') == 'cross-site':
+                raise PermissionError('Lua preparation requires a same-origin request')
+            require(self.headers.get('Content-Type', '').split(';')[0] == 'application/json', 'expected application/json')
+            length = int(self.headers.get('Content-Length', '0'))
+            require(0 < length <= 4096, 'preparation request must be 1..4096 bytes')
+            document = json.loads(self.rfile.read(length))
+            require(isinstance(document, dict) and set(document) <= {'path', 'retry'}, 'invalid preparation request')
+            require(type(document.get('retry', False)) is bool, 'retry must be boolean')
+            require(isinstance(document.get('path'), str), 'path must be a string')
+            path = resolve_path(document['path'])
+            import lua_export as exports
+            root = getattr(self.server, 'export_root', exports.ROOT)
+            build = self.cache.build_dir if self.cache and self.cache.build_dir else DEFAULT_BUILD
+            self._json(exports.prepare(path, build, root, retry=document.get('retry', False)), 202)
+        except PermissionError as error:
+            self._json({'error': str(error)}, 403)
+        except (ValueError, KeyError, OSError) as error:
+            self._json({'error': str(error)}, 400)
 
     def api_health(self, query):
         return {'ok': True, 'replay': self.cache is not None and self.cache.available()}
@@ -876,6 +920,8 @@ def main():
     rep.add_argument('--ticks', type=int)
     args = parser.parse_args()
     if args.command == 'serve':
+        import lua_export
+        lua_export.wake()
         scans = _scan_args(args.scan)
         cache = ReplayCache(args.build_dir, args.asset_root) if args.build_dir else None
         server = make_server(args.host, args.port, Index(args.runs_root, scans, cache), cache, args.verbose)

@@ -1,0 +1,718 @@
+#!/usr/bin/env python3
+"""On-demand, independently verified InputSaver exports.
+
+Exports are local evidence with their own identities. A failed preparation never
+creates an attachment and never changes a run's canonical capture status.
+"""
+from __future__ import annotations
+
+import argparse
+import ast
+from contextlib import contextmanager
+import fcntl
+import gzip
+import hashlib
+import json
+import os
+from pathlib import Path
+import re
+import resource
+import shutil
+import signal
+import subprocess
+import sys
+import tempfile
+import time
+import uuid
+
+import run_view as V
+import route as R
+import dtm_intake as I
+import dtm_reference as F
+import trace_core as T
+from lua_inputs import parse
+
+sys.path.insert(0, str(V.TT / 'scripts'))
+import lua_dolphin as L
+
+ROOT = V.TT / 'local/lua-exports'
+INTEGRATION = 'btt.lua-export.v1'
+ACTIVE = {'queued', 'preparing', 'extracting', 'verifying'}
+JOB_SECONDS = 1200
+MAX_STORAGE = 8 * 1024**3
+MAX_PENDING = 128
+ID = re.compile(r'^[0-9a-f]{64}$')
+
+
+def sha(data):
+    return hashlib.sha256(data).hexdigest()
+
+
+def canonical(value):
+    return json.dumps(value, sort_keys=True, separators=(',', ':')).encode()
+
+
+def write_json(path, value):
+    path = Path(path)
+    temporary = path.with_name(path.name + f'.{uuid.uuid4().hex}.tmp')
+    temporary.write_bytes(canonical(value) + b'\n')
+    temporary.replace(path)
+
+
+@contextmanager
+def lock(root, name, blocking=True):
+    root.mkdir(parents=True, exist_ok=True)
+    with (root / name).open('a') as handle:
+        fcntl.flock(handle, fcntl.LOCK_EX | (0 if blocking else fcntl.LOCK_NB))
+        yield handle
+
+
+def sources():
+    # Include deferred imports too, without invalidating exports when an
+    # unrelated search program changes in this shared checkout.
+    directories = (V.HERE, V.TT / 'scripts')
+    pending, found = [Path(__file__).resolve()], {}
+    while pending:
+        path = pending.pop()
+        name = str(path.relative_to(V.TT))
+        if name in found:
+            continue
+        data = found[name] = path.read_bytes()
+        for node in ast.walk(ast.parse(data)):
+            imports = ([item.name for item in node.names] if isinstance(node, ast.Import) else
+                       [node.module] if isinstance(node, ast.ImportFrom) and node.module else [])
+            for module in imports:
+                for directory in directories:
+                    candidate = directory / (module.replace('.', '/') + '.py')
+                    if candidate.is_file():
+                        pending.append(candidate)
+    for name in ('scripts/lua_export_runner.lua', 'scripts/linux-host/lua-headless.patch'):
+        found[name] = (V.TT / name).read_bytes()
+    return dict(sorted(found.items()))
+
+
+def fingerprint():
+    return {name: sha(data) for name, data in sources().items()}
+
+
+def job_dir(identifier, root=ROOT):
+    if not ID.fullmatch(identifier):
+        raise ValueError('invalid export identity')
+    return Path(root) / identifier
+
+
+def status(identifier, root=ROOT):
+    path = job_dir(identifier, root) / 'status.json'
+    if not path.is_file():
+        raise FileNotFoundError('unknown Lua export')
+    return json.loads(path.read_text())
+
+
+def update(folder, state, message, **fields):
+    old = json.loads((folder / 'status.json').read_text()) if (folder / 'status.json').exists() else {}
+    value = old | fields | {'id': folder.name, 'state': state, 'message': message, 'updated': time.time()}
+    write_json(folder / 'status.json', value)
+    return value
+
+
+def endpoint(result):
+    row = result['samples'][-1]
+    core = T.reference_core(row)
+    targets = sorted(item['target_slot'] for item in row['entities'] if 'target_slot' in item)
+    if any(slot not in range(199, 209) for slot in targets) or len(targets) != core['targets'][1]:
+        raise ValueError('endpoint target inventory is inconsistent')
+    return {key: core[key] for key in ('outcome', 'match_frames', 'timer_seconds', 'timer_subframes')} | {
+        'scene_ticks': row['tick'], 'remaining_slots': targets,
+        'fighter': core['kind'], 'stage': core['stage']}
+
+
+def compare(expected, observed):
+    differences = {key: {'expected': value, 'observed': observed.get(key)}
+                   for key, value in expected.items() if observed.get(key) != value}
+    return {'matched': not differences, 'differences': differences}
+
+
+def read_document(path):
+    with path.open('rb') as handle:
+        data = handle.read(4_000_001)
+    if len(data) > 4_000_000:
+        raise ValueError('run or route exceeds 4 MB')
+    document = json.loads(data)
+    route = document.get('route') if document.get('schema') == V.RUN_SCHEMA else document
+    if not isinstance(route, dict) or set(route) != {'schema', 'origin', 'pads'}:
+        raise ValueError('route must record only schema, origin and pads; undocumented overrides are not exportable')
+    R.Route.from_json(route)
+    if document.get('schema') == V.RUN_SCHEMA:
+        V.validate_run(document)
+    for key in ('overrides', 'native_overrides', 'rng_override', 'virtual_stage', 'setup_override'):
+        if document.get(key):
+            raise ValueError(f'unregistered capture-equivalent override: {key}')
+    return data, route
+
+
+def snapshot_origin(case_data):
+    case, files = json.loads(case_data), {}
+    with tempfile.TemporaryDirectory(prefix='btt-lua-origin-') as temporary:
+        temporary = Path(temporary)
+        for role, filename in (('movie', 'movie.dtm'), ('boundary_observations', 'observations.json.gz')):
+            entry = R._artifact(case, role)
+            content = I.locate(entry['path']).read_bytes()
+            if sha(content) != entry['sha256']:
+                raise ValueError(f'origin artifact changed: {role}')
+            if role == 'boundary_observations' and not content.startswith(b'\x1f\x8b'):
+                content = gzip.compress(content, mtime=0)
+            name = 'origin/' + filename
+            files[name] = content
+            target = temporary / name
+            target.parent.mkdir(exist_ok=True)
+            target.write_bytes(content)
+            entry.update(path=str(target), sha256=sha(content))
+        case_path = temporary / 'case.json'
+        write_json(case_path, case)
+        origin = R.Origin(case_path)
+        for role, filename in (('movie', 'movie.dtm'), ('boundary_observations', 'observations.json.gz')):
+            R._artifact(case, role)['path'] = 'origin/' + filename
+    return origin, case, files
+
+
+def reference(route, origin):
+    evidence = V.evidence_for(R.Route.from_json(route).sha256())
+    if not evidence.get('capture') or not evidence.get('validation'):
+        return None
+    record_path = V.resolve_path(evidence['capture'])
+    validation_path = V.resolve_path(evidence['validation'])
+    record, validation = json.loads(record_path.read_text()), json.loads(validation_path.read_text())
+    if validation.get('status') not in ('matched_terminal', 'matched_interval') or record.get('route_sha256') != R.Route.from_json(route).sha256():
+        return None
+    if record.get('setup') != origin.setup or record.get('origin') != origin.id:
+        return None
+    if validation.get('capture_status') != 'observed' or validation.get('input_alignment', {}).get('status') != 'aligned':
+        return None
+    case_path = I.locate(validation['case_file'])
+    case = json.loads(case_path.read_text())
+    if case['origin']['setup'] != origin.setup or any(case['origin']['initialization'][key] != value
+            for key, value in (('seed', origin.seed), ('clock', origin.clock))):
+        return None
+    entries = {a['role']: a for a in case['artifacts']}
+    result_path = R._verified(entries['boundary_observations'])
+    movie_path = R._verified(entries['movie'])
+    result = I.read_json(result_path)
+    if result.get('status') != 'observed':
+        return None
+    F.input_mapping(result, movie_path.read_bytes())
+    rows = result['samples']
+    pads = R.Route.from_json(route).pads
+    if len(rows) > len(pads) or (not result.get('terminal_outcome') and len(rows) != len(pads)):
+        return None
+    if any(bytes.fromhex(row['raw'])[:11] != origin._sample(origin._group(pad))[:11]
+           for row, pad in zip(rows, pads)):
+        return None
+    files = {'capture.json': record_path.read_bytes(), 'validation.json': validation_path.read_bytes(),
+             'case.json': case_path.read_bytes(), 'result.json.gz': gzip.compress(canonical(result), mtime=0)}
+    return {'kind': 'observed_reference', 'endpoint': endpoint(result),
+            'files': {name: sha(data) for name, data in files.items()}}, files
+
+
+def prepare(path, build_dir=V.DEFAULT_BUILD, root=ROOT, start=True, retry=False):
+    root = Path(root).resolve()
+    data, route_json = read_document(Path(path))
+    route = R.Route.from_json(route_json)
+    executed = sources()
+    if {name: sha(content) for name, content in executed.items()} != LOADED_SOURCES:
+        raise ValueError('Export integration changed; restart the viewer and idle export worker before preparing')
+    identity = {'integration': INTEGRATION, 'route': route.sha256(),
+                'sources': {name: sha(content) for name, content in executed.items()}}
+    files = {'source.json': data, 'route.json': canonical(route_json)}
+    error = None
+    try:
+        case_data = V.origin_case(route.origin_id).read_bytes()
+        origin, case, origin_files = snapshot_origin(case_data)
+        initialization = case['origin']['initialization']
+        if set(initialization) - {'seed', 'seed_phase', 'recipe', 'clock'}:
+            raise ValueError('origin has unregistered initialization overrides')
+        fighter, course = V.pairing_of_setup(origin.setup)
+        codes = I.gecko_for(fighter, course)
+        installed, manifest = L.runtime()
+        identity.update(origin=sha(case_data), runtime=manifest['identity'], setup=origin.setup,
+                        clock=origin.clock, codes=codes)
+        files['origin-original.json'] = case_data
+        # The queued job owns the movie and calibration observations it will
+        # read, even if an origin is replaced during ongoing search.
+        files.update(origin_files)
+        files['runtime.json'] = canonical(manifest)
+        identity['game'] = next(a['sha256'] for a in case['artifacts'] if a['role'] == 'game')
+        try:
+            found = reference(route_json, origin)
+        except (OSError, ValueError, KeyError, StopIteration) as exc:
+            found = None
+            identity['reference_unavailable'] = str(exc)
+        if found:
+            expected, reference_files = found
+            files.update({'reference/' + k: v for k, v in reference_files.items()})
+            identity['reference'] = expected
+        else:
+            build = Path(build_dir)
+            native = (build / 'scene-start-probe').read_bytes()
+            report = (build / 'build-report.json').read_bytes()
+            recorded_executables = json.loads(report).get('iteration_executables', {})
+            recorded = [v for k, v in recorded_executables.items() if Path(k).name == 'scene-start-probe']
+            if recorded and sha(native) not in recorded:
+                raise ValueError('native build and its build report disagree')
+            files.update({'native/scene-start-probe': native, 'native/build-report.json': report})
+            identity['reference'] = {'kind': 'native_prediction', 'executable': sha(native), 'build': sha(report)}
+            from runtime_backend import package_recipes
+            _, recipes = package_recipes(V.ASSET_ROOT, origin.setup)
+            assets = sorted({name for _, _, names in recipes for name in names})
+            identity['reference']['assets'] = {name: L.dl.sha256(V.ASSET_ROOT / name) for name in assets}
+        files['origin.json'] = canonical(case)
+        identity['pairing'] = [fighter, course]
+    except (OSError, ValueError, KeyError, StopIteration) as exc:
+        error = f'{type(exc).__name__}: {exc}'
+        identity['unavailable'] = error
+    identifier = sha(canonical(identity))
+    folder = job_dir(identifier, root)
+    with lock(root, 'queue.lock'):
+        if folder.exists():
+            previous = status(identifier, root)
+            if previous['state'] == 'ready':
+                try:
+                    download(identifier, root)
+                except (OSError, ValueError):
+                    previous = update(folder, 'blocked', 'Verified Lua artifact changed or is missing; retry preparation',
+                                      outcome_verified=False)
+            if not retry or previous['state'] not in ('blocked', 'interrupted'):
+                if start and previous['state'] in ACTIVE:
+                    wake(root)
+                return previous
+        if sum(status(p.name, root)['state'] in ACTIVE for p in root.iterdir()
+               if p.is_dir() and ID.fullmatch(p.name)) >= MAX_PENDING:
+            raise ValueError('Lua export queue is full')
+        if storage(root) > MAX_STORAGE:
+            raise ValueError('Lua export storage limit reached; remove old export jobs before preparing more')
+        if folder.exists():
+            # Keep the previous evidence; retrying is an explicit POST/CLI action.
+            history = root / 'history'
+            history.mkdir(exist_ok=True)
+            folder.rename(history / f'{identifier}-{time.time_ns()}')
+        destination = folder
+        folder = root / f'.snapshot-{uuid.uuid4().hex}'
+        folder.mkdir()
+        for name, content in files.items():
+            target = folder / name
+            target.parent.mkdir(parents=True, exist_ok=True)
+            target.write_bytes(content)
+        if not error:
+            case = json.loads((folder / 'origin.json').read_text())
+            for entry in case['artifacts']:
+                if entry['path'].startswith('origin/'):
+                    entry['path'] = str(destination / entry['path'])
+            write_json(folder / 'origin.json', case)
+        for name, content in executed.items():
+            target = folder / 'executed' / name
+            target.parent.mkdir(parents=True, exist_ok=True)
+            target.write_bytes(content)
+        write_json(folder / 'snapshot.json', {str(p.relative_to(folder)): L.dl.sha256(p)
+                   for p in folder.rglob('*') if p.is_file()})
+        write_json(folder / 'identity.json', identity)
+        value = update(folder, 'blocked' if error else 'queued', error or 'Waiting for the Lua export worker',
+                       route_sha256=route.sha256(), source_sha256=sha(data), created=time.time(),
+                       source_path=str(Path(path).resolve()), outcome_verified=False)
+        value['id'] = identifier
+        write_json(folder / 'status.json', value)
+        folder.rename(destination)
+    if start and not error:
+        wake(root)
+    return value
+
+
+def storage(root):
+    return sum(p.stat().st_size for p in Path(root).rglob('*') if p.is_file() and not p.is_symlink())
+
+
+def wake(root=ROOT):
+    root = Path(root).resolve()
+    root.mkdir(parents=True, exist_ok=True)
+    service = os.environ.get('BTT_LUA_EXPORT_SERVICE')
+    if service and root.resolve() == ROOT.resolve():
+        if service != 'btt-lua-export.service':
+            raise ValueError('unexpected Lua export service name')
+        try:
+            subprocess.run(['systemctl', '--user', 'start', '--no-block', service], check=True,
+                           stdout=subprocess.DEVNULL, timeout=10)
+        except subprocess.SubprocessError as error:
+            raise ValueError(f'Lua export worker service could not start: {error}') from error
+        return
+    # A separate session survives viewer restarts. flock, not a PID file,
+    # serializes workers, including simultaneous POSTs from multiple clients.
+    with (root / 'worker.log').open('ab') as log:
+        subprocess.Popen([sys.executable, str(Path(__file__).resolve()), '--root', str(root), 'worker'],
+                         cwd=V.ROOT, stdin=subprocess.DEVNULL, stdout=log, stderr=log,
+                         start_new_session=True, close_fds=True)
+
+
+def prediction(folder, origin, route):
+    identity = json.loads((folder / 'identity.json').read_text())
+    for name, digest in identity['reference']['assets'].items():
+        if L.dl.sha256(V.ASSET_ROOT / name) != digest:
+            raise ValueError(f'native prediction asset changed while queued: {name}')
+    executable = folder / 'native/scene-start-probe'
+    executable.chmod(0o700)
+    with R.RouteSession(executable, V.ASSET_ROOT, origin) as session, R.RouteServer(session) as server:
+        packages = {name: L.dl.sha256(path) for name, path in session.packages.items()}
+        state = server.step(route.pads)
+        for name, digest in identity['reference']['assets'].items():
+            if L.dl.sha256(V.ASSET_ROOT / name) != digest:
+                raise ValueError(f'native prediction asset changed during packaging: {name}')
+    write_json(folder / 'native-packages.json', packages)
+    write_json(folder / 'native-prediction.json', state)
+    return {key: state[key] for key in ('outcome', 'match_frames', 'timer_seconds', 'timer_subframes')} | {
+        'scene_ticks': state['tick'], 'remaining_slots': [199 + i for i in range(10) if not state['broken_targets'] >> i & 1],
+        'fighter': origin.setup['fighter'], 'stage': origin.setup['stage']}
+
+
+def offsets(result, movie):
+    mapping = F.input_mapping(result, movie)
+    if any(len(row['sources']) != 1 for row in mapping):
+        raise ValueError('Lua runtime merged controller polls; source scheduling is ambiguous')
+    return [row['sources'][0]['movie_indices'][0] for row in mapping]
+
+
+def aligned(result, pads, origin):
+    for row, pad in zip(result['samples'], pads):
+        if bytes.fromhex(row['raw'])[:11] != origin._sample(origin._group(pad))[:11]:
+            return row['tick']
+    return None
+
+
+def movie_for(origin, pads, prefix, schedule, calibrated_origin):
+    if origin.pad_origin[2:8] != calibrated_origin[2:8]:
+        raise ValueError('Lua runtime controller calibration differs from the route origin')
+    payload = bytearray(prefix)
+    for i, pad in enumerate(pads):
+        count = schedule[i + 1] - schedule[i]
+        if count <= 0 or count % 4:
+            raise ValueError('invalid measured source poll schedule')
+        payload += (pad.record + origin.neutral().record * 3) * (count // 4)
+    return L.movie_header(origin.movie, len(payload) // 8) + payload
+
+
+def retain_trial(directory, result):
+    if result:
+        (directory / 'observations.json.gz').write_bytes(gzip.compress(canonical(result), mtime=0))
+    # Traces, settings, extracted tables, movies and logs are evidence. Copies
+    # of runtime assets, shader caches and executable hard links are scratch.
+    for name in ('User', 'dolphin-emu-nogui'):
+        path = directory / name
+        if path.is_dir():
+            shutil.rmtree(path)
+        else:
+            path.unlink(missing_ok=True)
+    for path in (directory / 'Sys').iterdir() if (directory / 'Sys').exists() else ():
+        if path.name != 'Scripts':
+            shutil.rmtree(path) if path.is_dir() else path.unlink()
+
+
+def trial(folder, name, movie, codes, config, identity, setup, ticks, extract=False):
+    directory, result = folder / name, {}
+    files = {'export-config.lua': "return {mode='%s',sheik=%s}" % (config, str(identity['pairing'][0] == 'sheik').lower())}
+    if config in ('replay', 'playback'):
+        files['Sys/Scripts/inputfiles/export.lua'] = (folder / 'inputs.lua').read_bytes()
+    script = (folder / 'executed/scripts/lua_export_runner.lua').read_text()
+    try:
+        with L.Trial(directory, movie, codes, script, config in ('boot', 'replay', 'playback'), files, identity['runtime']) as runtime:
+            L.Runner(runtime, {}).run(result, ticks, setup, 30)
+            if config == 'boot':
+                body = runtime.observer.payload()
+                (directory / 'recorded.dtm').write_bytes(L.movie_header(movie, len(body) // 8) + body)
+            if config in ('replay', 'playback') and any(row['movie_consumption']['play_mode'] == 2 for row in result['samples']):
+                raise ValueError('movie playback remained active during Lua gameplay')
+            if extract:
+                (directory / 'extract.request').write_text('save')
+                for address in (L.cg.PRODUCE[0], L.cg.TICK_END[0]):
+                    runtime.rsp.breakpoint(address, on=False)
+                runtime.rsp.send('c')
+                deadline = time.monotonic() + 10
+                while not (directory / 'extracted.json').exists():
+                    if time.monotonic() > deadline or (directory / 'lua-error.txt').exists():
+                        raise ValueError('InputSaver failed to extract before the deadline; see trial logs')
+                    time.sleep(.05)
+                extracted = json.loads((directory / 'extracted.json').read_text())
+                if extracted['scene_frame'] != len(result['samples']):
+                    raise ValueError('InputSaver crossed the requested endpoint')
+            if (directory / 'lua-error.txt').exists():
+                raise ValueError((directory / 'lua-error.txt').read_text()[:2000])
+    finally:
+        if directory.exists():
+            retain_trial(directory, result)
+    return result
+
+
+def metadata(identity, expected):
+    fighter, course = identity['pairing']
+    setup = {key: identity[key] for key in ('pairing', 'clock', 'runtime', 'setup', 'codes', 'game')}
+    setup['endpoint'] = expected
+    lines = [
+        'Target Test — Lua outcome verified (not full-trace verification)',
+        'BTT playback: ' + canonical(setup).decode(),
+        f'Route SHA-256: {identity["route"]}', f'Pairing: {fighter} on {course}',
+        f'Expected endpoint: {json.dumps(expected, sort_keys=True)}',
+        f'Reference: {identity["reference"]["kind"]}',
+        f'Tested runtime identity: {identity["runtime"]}',
+        'TASLabz/dolphin-lua-core d5b0f9ee0ef03881a04480d60a7337267785c9d4',
+        'tauKhan1/ssbm-lua-core-and-replay-system 6b227704a20922fdab54b0c4f5560e46a5b234e0',
+        f'Initialization: Melee NTSC 1.02; clock {identity["clock"]}; costume {identity["setup"]["costume"]}; port 1.',
+        'Use the pinned runtime/modules and the documented cold boot. No private savestate is required.',
+        'Place this file at Sys/Scripts/inputfiles/export.lua. Load input_runner and Melee_core.',
+        'On start: input_runner.interpretInputFile("export"); Melee_core.timerRestart().',
+        'On each callback: Melee_core.timerUpdate(); during BTT gameplay call',
+        'input_runner.executeInputs(Melee_core.timerNextInput() + 1).',
+        'The +1 is the measured TASLabz callback-to-consumption offset; do not trim the table.',
+        'Movie playback must be inactive during gameplay. Four standard GC ports; neutral host controls.',
+        'InputSaver is required for extraction only. Disable it for replay.',
+        'Sheik: hold A through stage load.' if fighter == 'sheik' else 'Select the recorded fighter and course using the codes below.',
+        'Setup and reproducible boot: research/target-test/lua-exports.md in the melee-decomp project.',
+        'Required Gecko codes (enable only these during playback):',
+    ]
+    for code in identity['codes']:
+        lines += ['$' + code['name'], *code['lines']]
+    return '\n'.join('-- ' + line for line in lines) + '\n\n'
+
+
+def execute(folder):
+    identity = json.loads((folder / 'identity.json').read_text())
+    if sha(canonical(identity)) != folder.name:
+        raise ValueError('export identity changed')
+    for name, digest in json.loads((folder / 'snapshot.json').read_text()).items():
+        if L.dl.sha256(folder / name) != digest:
+            raise ValueError(f'export snapshot changed: {name}')
+    if identity['sources'] != LOADED_SOURCES or LOADED_SOURCES != fingerprint():
+        raise ValueError('integration sources changed; restart the idle worker and prepare again for the new version')
+    installed, _ = L.runtime(identity['runtime'])
+    if L.dl.sha256(L.dl.iso()) != identity['game']:
+        raise ValueError('game image differs from the origin')
+    origin = R.Origin(folder / 'origin.json')
+    route = R.Route.from_json(json.loads((folder / 'route.json').read_text()))
+    if route.sha256() != identity['route']:
+        raise ValueError('route snapshot changed')
+    update(folder, 'preparing', 'Resolving the expected endpoint and calibrating Lua Dolphin')
+    expected = identity['reference'].get('endpoint') or prediction(folder, origin, route)
+    write_json(folder / 'expected.json', {'kind': identity['reference']['kind'], 'endpoint': expected})
+    codes = [(c['name'], c['lines']) for c in identity['codes']]
+    boot = L.movie_header(origin.movie, 4) + origin.neutral().record * 4
+    calibration = trial(folder, 'calibration', boot, codes, 'boot', identity, origin.setup, 4)
+    recorded = (folder / 'calibration/recorded.dtm').read_bytes()
+    initial = offsets(calibration, recorded)
+    first, stride = initial[0], initial[-1] - initial[-2]
+    if stride != 16:
+        raise ValueError(f'unqualified Lua poll stride {stride}')
+    prefix = recorded[256:256 + first * 8]
+    horizon = expected['scene_ticks']
+    pads = route.pads[:horizon] + (origin.neutral(),) * 100
+    schedule = [first + i * stride for i in range(len(pads) + 1)]
+    ini = (installed / 'upstream/Sys/GameSettings/GALE01.ini').read_text()
+    saver = ini.split('$InputSaver\n')[1].split('$')[0].strip().splitlines()
+    update(folder, 'extracting', 'Playing the original route and measuring consumed inputs')
+    source = None
+    for attempt in range(4):
+        update(folder, 'extracting', f'Playing the source and extracting inputs (attempt {attempt + 1}/4)')
+        movie = movie_for(origin, pads, prefix, schedule, bytes.fromhex(calibration['startup']['origin']))
+        name = f'source-{attempt + 1}'
+        source = trial(folder, name, movie, codes + [('InputSaver', saver)], 'extract', identity,
+                       origin.setup, horizon, extract=True)
+        observed = offsets(source, movie)
+        shifted = aligned(source, route.pads, origin)
+        write_json(folder / f'{name}/alignment.json', {'first_shifted_tick': shifted, 'offsets': observed})
+        if shifted is None:
+            comparison = compare(expected, endpoint(source))
+            write_json(folder / 'source-comparison.json', comparison)
+            if not comparison['matched']:
+                raise ValueError('source playback disagrees with the expected endpoint: ' + json.dumps(comparison['differences']))
+            break
+        schedule = observed
+        while len(schedule) <= len(pads):
+            schedule.append(schedule[-1] + stride)
+    else:
+        raise ValueError(f'source playback is shifted at tick {shifted} after four scheduling attempts')
+    body = (folder / name / 'Sys/Scripts/inputfiles/inputs.lua').read_text()
+    extraction = json.loads((folder / name / 'extracted.json').read_text())
+    if extraction['count'] <= 169:
+        raise ValueError('Upstream InputSaver starts at buffer slot 169; this horizon ends before any exportable inputs')
+    commands = parse(body)
+    write_json(folder / 'format.json', {'commands': len(commands), 'duration': sum(c[1] for c in commands),
+                                      'saver_start_index': 169, 'replay_callback_offset': 1})
+    (folder / 'inputs.lua').write_text(body)
+    update(folder, 'verifying', 'Replaying the extracted table in a fresh process without InputSaver')
+    replay = trial(folder, 'replay', boot, codes, 'playback', identity, origin.setup, horizon)
+    if source['startup']['rng'] != replay['startup']['rng']:
+        raise ValueError('independent replay boot RNG differs from source playback')
+    comparison = compare(expected, endpoint(replay))
+    changed = [a['tick'] for a, b in zip(source['samples'], replay['samples']) if a['raw'][:22] != b['raw'][:22]]
+    write_json(folder / 'normalization.json', {'changed_consumed_input_ticks': changed,
+               'startup_non_neutral_ticks': [i + 1 for i, pad in enumerate(route.pads[:84]) if pad != origin.neutral()],
+               'source_analog_trigger_ticks': [i + 1 for i, pad in enumerate(route.pads[:horizon])
+                                               if any(R.RECORD.unpack(pad.record)[1:3])]})
+    write_json(folder / 'verification.json', {'expected': expected, 'source': endpoint(source),
+               'replay': endpoint(replay), 'comparison': comparison, 'input_saver_during_replay': False})
+    if not comparison['matched']:
+        raise ValueError('standard Lua replay changed the outcome, timer or targets: ' + json.dumps(comparison['differences']))
+    L.runtime(identity['runtime'])
+    output = (metadata(identity, expected) + body).encode()
+    parse(output.decode())
+    (folder / 'export.lua').write_bytes(output)
+    update(folder, 'ready', 'Lua outcome verified', outcome_verified=True, lua_sha256=sha(output), endpoint=expected)
+
+
+def worker(root=ROOT, watch=False):
+    root = Path(root)
+    try:
+        with lock(root, 'worker.lock', blocking=False) as worker_lock:
+            if os.getpriority(os.PRIO_PROCESS, 0) < 15:
+                os.setpriority(os.PRIO_PROCESS, 0, 15)
+            resource.setrlimit(resource.RLIMIT_FSIZE, (128 * 1024**2, 128 * 1024**2))
+            # A dead worker releases flock; work in progress then becomes an
+            # explicit retry, preserving all diagnostic evidence.
+            with lock(root, 'queue.lock'):
+                for folder in root.iterdir():
+                    if folder.is_dir() and ID.fullmatch(folder.name):
+                        current = status(folder.name, root)
+                        if current['state'] in ACTIVE - {'queued'}:
+                            update(folder, 'interrupted', 'Worker interrupted; prepare again to retry')
+            while True:
+                with lock(root, 'queue.lock'):
+                    queued = sorted((p for p in root.iterdir() if p.is_dir() and ID.fullmatch(p.name)
+                                     and status(p.name, root)['state'] == 'queued'),
+                                    key=lambda p: status(p.name, root)['created'])
+                    if not queued:
+                        if not watch:
+                            fcntl.flock(worker_lock, fcntl.LOCK_UN)
+                            return
+                    else:
+                        folder = queued[0]
+                        update(folder, 'preparing', 'Starting isolated Lua export')
+                if not queued:
+                    time.sleep(1)
+                    continue
+                def timed_out(*_):
+                    raise TimeoutError(f'Lua export exceeded {JOB_SECONDS} seconds')
+                previous = signal.signal(signal.SIGALRM, timed_out)
+                signal.alarm(JOB_SECONDS)
+                try:
+                    if storage(root) > MAX_STORAGE:
+                        raise ValueError('Lua export storage limit reached')
+                    execute(folder)
+                except Exception as exc:
+                    update(folder, 'blocked', f'{type(exc).__name__}: {exc}', outcome_verified=False)
+                finally:
+                    signal.alarm(0)
+                    signal.signal(signal.SIGALRM, previous)
+    except BlockingIOError:
+        return
+
+
+def download(identifier, root=ROOT):
+    value = status(identifier, root)
+    if value['state'] != 'ready' or not value.get('outcome_verified'):
+        raise ValueError('Lua download unavailable: ' + value['message'])
+    data = (job_dir(identifier, root) / 'export.lua').read_bytes()
+    if sha(data) != value['lua_sha256']:
+        raise ValueError('verified Lua artifact changed; prepare again')
+    return data
+
+
+def latest(path, root=ROOT):
+    _, route = read_document(Path(path))
+    digest = R.Route.from_json(route).sha256()
+    candidates = [status(p.name, root) for p in Path(root).glob('*') if p.is_dir() and ID.fullmatch(p.name)]
+    candidates = [s for s in candidates if s['route_sha256'] == digest]
+    return max(candidates, key=lambda s: s['created']) if candidates else {'state': 'unprepared', 'message': 'Prepare a verified Lua download'}
+
+
+def playback(path, output):
+    """Reproduce a downloaded table with only its public setup comments."""
+    import boot_movie
+    body = Path(path).read_text()
+    parse(body)
+    lines = [line.removeprefix('-- BTT playback: ') for line in body.splitlines() if line.startswith('-- BTT playback: ')]
+    if len(lines) != 1:
+        raise ValueError('missing or ambiguous BTT playback setup comment')
+    config = json.loads(lines[0])
+    fighter, course = config['pairing']
+    if config['codes'] != I.gecko_for(fighter, course) or config['setup'] != I.setup_for(fighter, course):
+        raise ValueError('playback setup does not match the registered pairing codes')
+    if not 1 <= config['endpoint']['scene_ticks'] <= R.MAX_TICKS:
+        raise ValueError('invalid playback horizon')
+    if L.dl.sha256(L.dl.iso()) != config['game']:
+        raise ValueError('game image differs from the export setup')
+    L.runtime(config['runtime'])
+    output = Path(output).resolve()
+    output.mkdir(parents=True, exist_ok=False)
+    (output / 'executed/scripts').mkdir(parents=True)
+    shutil.copy2(V.TT / 'scripts/lua_export_runner.lua', output / 'executed/scripts')
+    (output / 'inputs.lua').write_text(body)
+    neutral = bytes.fromhex('0040000080808080')
+    original = boot_movie.movie([], boot_movie.md5_of(L.dl.iso()), config['clock'])
+    movie = L.movie_header(original, 4) + neutral * 4
+    result = trial(output, 'playback', movie, [(c['name'], c['lines']) for c in config['codes']],
+                   'playback', config, config['setup'], config['endpoint']['scene_ticks'])
+    comparison = compare(config['endpoint'], endpoint(result))
+    write_json(output / 'verification.json', comparison)
+    return comparison
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--root', type=Path, default=ROOT)
+    sub = parser.add_subparsers(dest='command', required=True)
+    for name in ('prepare', 'batch'):
+        command = sub.add_parser(name)
+        command.add_argument('paths', nargs='+' if name == 'batch' else 1, type=Path)
+        command.add_argument('--build-dir', type=Path, default=V.DEFAULT_BUILD)
+        command.add_argument('--retry', action='store_true')
+        command.add_argument('--wait', action='store_true')
+    command = sub.add_parser('status')
+    command.add_argument('id')
+    command = sub.add_parser('download')
+    command.add_argument('id')
+    command.add_argument('--out', type=Path, required=True)
+    command = sub.add_parser('replay')
+    command.add_argument('file', type=Path)
+    command.add_argument('--out', type=Path, required=True, help='new directory for independent playback evidence')
+    command = sub.add_parser('worker')
+    command.add_argument('--watch', action='store_true')
+    args = parser.parse_args()
+    if args.command in ('prepare', 'batch'):
+        paths = [p for item in args.paths for p in (sorted(item.rglob('*.json')) if item.is_dir() else [item])]
+        results = [prepare(p, args.build_dir, args.root, retry=args.retry) for p in paths if p.name != 'records.json']
+        for value in results:
+            print(json.dumps(value), flush=True)
+        if args.wait:
+            while any(status(v['id'], args.root)['state'] in ACTIVE for v in results):
+                time.sleep(1)
+            for value in results:
+                print(json.dumps(status(value['id'], args.root)), flush=True)
+            return int(any(status(v['id'], args.root)['state'] != 'ready' for v in results))
+    elif args.command == 'status':
+        print(json.dumps(status(args.id, args.root), indent=2))
+    elif args.command == 'download':
+        data = download(args.id, args.root)
+        with args.out.open('xb') as output:
+            output.write(data)
+        print(args.out)
+    elif args.command == 'replay':
+        result = playback(args.file, args.out)
+        print(json.dumps(result, indent=2))
+        return int(not result['matched'])
+    else:
+        worker(args.root, args.watch)
+    return 0
+
+
+LOADED_SOURCES = fingerprint()
+
+
+if __name__ == '__main__':
+    try:
+        sys.exit(main())
+    except (ValueError, OSError) as error:
+        print(str(error), file=sys.stderr)
+        sys.exit(2)

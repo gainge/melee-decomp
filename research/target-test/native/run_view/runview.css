@@ -119,3 +119,5 @@ dl.kv dd.mono { font-size: 12px; }
   #clock { min-width: 0; }
   #info { max-height: 40vh; }
 }
+#lua-export { margin-bottom: 1rem; }
+#lua-export a { display: inline-block; margin-left: .6rem; }

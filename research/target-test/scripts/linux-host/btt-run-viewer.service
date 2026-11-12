@@ -10,6 +10,7 @@ Wants=network-online.target
 Type=simple
 WorkingDirectory=%h/projects/melee-decomp
 Environment=PYTHONUNBUFFERED=1
+Environment=BTT_LUA_EXPORT_SERVICE=btt-lua-export.service
 ExecStart=%h/projects/melee-decomp/.venv/bin/python -B research/target-test/native/run_view.py serve \
     --host 0.0.0.0 --port 8766 \
     --build-dir build/run-viewer/native-gate \

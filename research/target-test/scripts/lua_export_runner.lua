@@ -1,0 +1,91 @@
+-- The boot is driven by scene time because disc loading changes poll offsets.
+-- InputSaver and input_runner are upstream modules, executed without edits.
+local config = dofile('export-config.lua')
+package.path = 'Sys/Scripts/?.lua;' .. package.path
+local ready = false
+local runner, core
+local saved = false
+local last_frame = -1
+
+function onScriptStart()
+    if config.mode == 'replay' or config.mode == 'playback' then
+        core = require('Melee_core')
+        runner = require('input_runner')
+        runner.interpretInputFile('export')
+        core.timerRestart()
+    end
+end
+
+function onScriptCancel() end
+function onStateSaved() end
+function onStateLoaded()
+    if core then core.timerRestart() end
+end
+
+local function save()
+    local env = setmetatable({}, {__index = _G})
+    assert(loadfile('Sys/Scripts/input_saver.lua', 't', env))()
+    env.onScriptStart()
+    local f = assert(io.open('extracted.json', 'w'))
+    f:write(string.format('{"count":%d,"scene_frame":%d,"outcome":%d,"match_frames":%d}',
+        ReadValue32(0x804E6BF0), ReadValue32(0x80479D60),
+        ReadValue8(0x8046B6A8), ReadValue32(0x8046B6C4)))
+    f:close()
+    saved = true
+    PauseEmulation()
+end
+
+function onScriptUpdate()
+    if saved then return end
+    if config.mode == 'boot' or config.mode == 'playback' then
+        local frame = ReadValue32(0x80479D60)
+        if ReadValue8(0x80479D30) == 15 and ReadValue8(0x80479D33) == 0 then
+            if frame < 5 then ready = true end
+            if not ready then return end
+            local t = frame - 40
+            if t >= 0 and t < 27 then SetMainStickY(255, 0)
+            elseif t >= 27 and t < 33 then SetMainStickX(255, 0)
+            elseif t >= 43 and (t < 51 or config.sheik) then PressButton('A', 0) end
+            if t >= 81 and t < 89 then PressButton('Start', 0) end
+        elseif not ready and math.floor(GetInputFrameCount() / 64) % 2 == 0 then
+            PressButton('A', 0)
+        end
+    end
+    if config.mode == 'replay' or config.mode == 'playback' then
+        core.timerUpdate()
+        if ReadValue8(0x80479D30) == 15 and ReadValue8(0x80479D33) == 1 then
+            -- This build consumes the upstream helper's next index one tick
+            -- later than its label. The table still begins at saver slot 169.
+            runner.executeInputs(core.timerNextInput() + 1)
+        end
+        local frame = ReadValue32(0x80479D60)
+        if frame ~= last_frame then
+            local f = assert(io.open('lua-timing.tsv', 'a'))
+            f:write(string.format('%d\t%d\t%d\t%d\n', ReadValue8(0x80479D30),
+                ReadValue8(0x80479D33), frame, core.timerNextInput()))
+            f:close()
+            last_frame = frame
+        end
+    elseif config.mode == 'extract' then
+        local request = io.open('extract.request', 'r')
+        if request then
+            request:close()
+            save()
+        end
+    end
+end
+
+-- The headless frontend has no panic dialog; retain upstream errors for the job.
+local function checked(fn)
+    return function(...)
+        local ok, message = xpcall(fn, debug.traceback, ...)
+        if not ok then
+            local f = assert(io.open('lua-error.txt', 'w'))
+            f:write(message)
+            f:close()
+            error(message)
+        end
+    end
+end
+onScriptStart = checked(onScriptStart)
+onScriptUpdate = checked(onScriptUpdate)

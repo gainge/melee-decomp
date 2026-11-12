@@ -1,0 +1,81 @@
+"""Read the upstream input-table grammar without executing downloaded Lua."""
+import re
+
+TOKEN = re.compile(r'\s+|--[^\n]*|"[^"\\\n]*"|\x27[^\x27\\\n]*\x27|[0-9]+|[A-Za-z_][A-Za-z_0-9]*|[{},;=]')
+SHAPES = {'idle': 2, 'up': 3, 'down': 3, 'left': 3, 'right': 3, 'sticks': 6, 'all': 7}
+
+
+def parse(text, limit=10000):
+    if len(text) > 2_000_000:
+        raise ValueError('input table exceeds 2 MB')
+    tokens, offset = [], 0
+    for match in TOKEN.finditer(text):
+        if match.start() != offset:
+            raise ValueError('input file contains unsupported Lua syntax')
+        offset = match.end()
+        token = match.group()
+        if not token.isspace() and not token.startswith('--'):
+            tokens.append(token)
+    if offset != len(text):
+        raise ValueError('input file contains unsupported Lua syntax')
+    cursor = 0
+
+    def take(expected=None):
+        nonlocal cursor
+        if cursor >= len(tokens):
+            raise ValueError('truncated input table')
+        token = tokens[cursor]
+        cursor += 1
+        if expected is not None and token != expected:
+            raise ValueError(f'expected {expected!r} in input table')
+        return token
+
+    for token in ('local', 'inputs', '=', '{'):
+        take(token)
+    commands, duration = [], 0
+    while cursor < len(tokens) and tokens[cursor] != '}':
+        take('{')
+        row = []
+        while True:
+            token = take()
+            if token[0] in ('"', "'"):
+                row.append(token[1:-1])
+            elif token.isdecimal():
+                row.append(int(token))
+            else:
+                raise ValueError('input command must contain strings and integers')
+            separator = take()
+            if separator == '}':
+                break
+            if separator != ',':
+                raise ValueError('invalid command separator')
+        kind = row[0]
+        if kind not in SHAPES or len(row) != SHAPES[kind]:
+            raise ValueError(f'unsupported input command {kind!r}')
+        if type(row[1]) is not int or not 1 <= row[1] <= limit:
+            raise ValueError('invalid input duration')
+        values = row[2:]
+        if kind == 'all':
+            if not isinstance(values[0], str) or any(b not in 'ABXYZLRS' for b in values[0]):
+                raise ValueError('unsupported input buttons')
+            values = values[1:]
+        if any(type(v) is not int or not 0 <= v <= 255 for v in values):
+            raise ValueError('stick values must be bytes')
+        duration += row[1]
+        if duration > limit:
+            raise ValueError('input table exceeds route horizon limit')
+        commands.append(row)
+        if cursor < len(tokens) and tokens[cursor] == ',':
+            take(',')
+        elif cursor < len(tokens) and tokens[cursor] != '}':
+            raise ValueError('missing command separator')
+    take('}')
+    if cursor < len(tokens) and tokens[cursor] == ';':
+        take(';')
+    take('return')
+    take('inputs')
+    if cursor < len(tokens) and tokens[cursor] == ';':
+        take(';')
+    if cursor != len(tokens) or not commands:
+        raise ValueError('expected one nonempty input table')
+    return commands

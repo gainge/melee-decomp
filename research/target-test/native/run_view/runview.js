@@ -142,6 +142,7 @@ if (typeof document !== 'undefined') (() => {
   async function openRow(row, tick = 0) {
     if (!row || row.error) return;
     S.current = row;
+    loadExport(row);
     renderRows();
     renderMeta();
     setStatus(`replaying ${row.name}...`);
@@ -168,6 +169,46 @@ if (typeof document !== 'undefined') (() => {
   }
 
   const badge = (text, kind) => el('span', { class: `badge ${kind}` }, text);
+
+  let exportTimer;
+  async function loadExport(row, identifier) {
+    clearTimeout(exportTimer);
+    fill($('lua-export'), el('span', { class: 'muted' }, 'Checking Lua export…'));
+    try {
+      const value = await api('/api/lua-export', identifier ? { id: identifier } : { path: row.route_path });
+      if (S.current !== row) return;
+      renderExport(row, value);
+      if (['queued', 'preparing', 'extracting', 'verifying'].includes(value.state)) {
+        exportTimer = setTimeout(() => loadExport(row, value.id), 2000);
+      }
+    } catch (error) {
+      if (S.current === row) renderExport(row, { state: 'blocked', message: error.message });
+    }
+  }
+
+  function renderExport(row, value) {
+    const active = ['queued', 'preparing', 'extracting', 'verifying'].includes(value.state);
+    const button = el('button', { disabled: active, onclick: async () => {
+      button.disabled = true;
+      try {
+        const response = await fetch('/api/lua-export', { method: 'POST', headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ path: row.route_path, retry: ['blocked', 'interrupted'].includes(value.state) }) });
+        const result = await response.json();
+        if (!response.ok) throw new Error(result.error || response.statusText);
+        if (S.current === row) loadExport(row, result.id);
+      } catch (error) {
+        if (S.current === row) renderExport(row, { state: 'blocked', message: error.message });
+      }
+    } }, active ? 'Preparing Lua export…' : 'Prepare Lua export');
+    const children = [button];
+    if (value.state !== 'ready') children.push(el('p', { class: 'note muted' }, value.message));
+    if (value.state === 'ready' && value.outcome_verified) {
+      children.push(badge('Lua outcome verified', 'ok'), el('a', {
+        href: `/api/lua-export/download?id=${encodeURIComponent(value.id)}`, download: ''
+      }, 'Download Lua'));
+    }
+    fill($('lua-export'), ...children);
+  }
 
   // ---- browse --------------------------------------------------------------
 

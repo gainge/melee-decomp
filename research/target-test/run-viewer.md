@@ -137,3 +137,12 @@ mark evidence the capture pipeline did not produce).
    the run's state and hash unchanged (checked on the 13.77 route).
 3. **Adoption**: translate other experiments' results into runs as they are
    worth keeping; records for more pairings in `runs/records.json`.
+
+## Lua downloads
+
+Registered and discovered runs offer **Prepare Lua export** in their details.
+Preparation runs on a separate low-priority worker. **Download Lua** appears only
+after independent Dolphin playback verifies the outcome, exact internal timer and
+endpoint targets. This **Lua outcome verified** label does not change the run's
+native capture evidence. See [Lua exports](lua-exports.md) for setup, CLI commands,
+reproduction instructions and compatibility limits.
