@@ -275,8 +275,8 @@ def main(argv=None):
                                 pairs[pair[0]['id'], pair[1]] = (pair[0]['id'], pair[0]['route'], pair[1])
                         digging[w] = (iteration + args.dig_iterations, list(pairs.values()))
                     # Half the whole orders are the best route's own, to better it whole; half are the table's guesses.
-                    orders = ([list(course.order)] * 2 if len(course.order) > 1 else []) + \
-                        [table.order(rng) for _ in range(2)] if args.order_share else ()
+                    orders = ([(course.best[2], list(course.order))] * 2 if len(course.order) > 1 else []) + \
+                        [('', table.order(rng)) for _ in range(2)] if args.order_share else ()
                     assignments[w] = (entries, earliest, digging[w][1], plan, orders)
                 report[course.name] = {
                     'best_ticks': course.best and course.best[0], 'best_frames': course.best and course.best[1],

@@ -81,7 +81,7 @@ def check_dig(C, U, config, session, entries, earliest):
         env.close()
 
 
-def check_follow(C, U, config, entries, earliest):
+def check_follow(C, U, config, entries, earliest, route):
     """Segments that go on: an episode named a second goal keeps running past
     its first break toward it, and the table hears of the break all the same."""
     import dataclasses
@@ -107,11 +107,17 @@ def check_follow(C, U, config, entries, earliest):
     env = U.TourEnv(dataclasses.replace(config, order_share=1.0), (entries, earliest, []), 4, seed=12)
     try:
         order = sorted(env.world.track[0])
-        env.assign(entries, earliest, orders=[order])
+        env.assign(entries, earliest, orders=[('', order)])
         env.episodes = [env.start() for _ in env.episodes]
         assert all((episode.goal, episode.after, episode.queue, episode.prefix) == (order[0], order[1], tuple(order[2:]), ())
                    and episode.tick == env.base for episode in env.episodes)
         env.step([[0, 0, 0, 0]] * 4)
+        # With a route, from one of its breaks, on what is left of the order there.
+        env.assign(entries, earliest, orders=[(route, order)])
+        for episode in [env.start() for _ in range(12)]:
+            assert episode.tick - env.base in env.along[2] and episode.prefix == env.along[1][:episode.tick - env.base]
+            assert not episode.snap.state['broken_targets'] >> episode.goal & 1
+            episode.snap.close()
         return {'onward': onward}
     finally:
         env.close()
@@ -307,7 +313,7 @@ def main():
             env.close()
         report['demos'] = check_demos(C, U, config, session, pads, seeds, entries, earliest)
         report['dig'] = check_dig(C, U, config, session, entries, earliest)
-        report['follow'] = check_follow(C, U, config, entries[-6:], earliest)
+        report['follow'] = check_follow(C, U, config, entries[-6:], earliest, ''.join(pad.hex() for pad in pads))
     check_shards(C, U, config, (entries, earliest, []))
     report['passed'] = True
     if args.report:

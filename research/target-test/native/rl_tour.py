@@ -290,7 +290,7 @@ class TourEnv:
         self.base = self.world.root.tick
         self.actions = E.ActionsV3(self.origin)
         self.parked, self.found, self.native_stops, self.digs, self.opening = OrderedDict(), [], 0, {}, {}
-        self.plan, self.orders = None, []
+        self.plan, self.orders, self.along = None, [], (None, (), [])
         entries, earliest, routes = payload
         self.routes = [(C.Lineage(self.world, C.pads_of(text), DEMO_ANCHOR), segments) for text, segments in routes]
         self.assign(entries, earliest)
@@ -315,7 +315,8 @@ class TourEnv:
         goals) each) are what this worker keeps an archive for: one named
         again keeps its cells, one no longer named is dropped. `plan` is the
         table's (edge, to_go), by which a second goal is drawn, and `orders`
-        are whole orders of the targets to run from the origin. Returns the
+        are (route, order) pairs: an order of the targets to run whole from the
+        origin, or with a route (pad hex) from one of that route's breaks. Returns the
         native stops so far and each dig's (id, goals, cells, quickest way)."""
         self.entries = {name: (tick, route, weights) for name, tick, route, weights in entries}
         self.order, self.earliest = list(self.entries), dict(earliest)
@@ -334,12 +335,24 @@ class TourEnv:
         if self.orders and self.rng.random() < self.config.order_share:
             # A whole course in one episode, in an order the table's prices favour: its arrivals show what
             # the order is worth with each break made for the next, which no chain of single segments does.
-            first, after, *queue = self.rng.choice(self.orders)
-            snap = self.world.root.keep()
+            route, order = self.rng.choice(self.orders)
+            pads = ()
+            if route:
+                # The best route's own order, from one of its breaks: its later segments are run as often as
+                # its first, each with the rest of the course after it.
+                if route != self.along[0]:
+                    whole = C.pads_of(route)
+                    self.along = (route, whole, [0] + [found['tick'] for found in arrivals_along(self.world, whole)][:-1])
+                pads = self.along[1][:self.rng.choice(self.along[2])]
+            snap = self.world.root.keep(pads) if pads else self.world.root.keep()
             state = snap.state
-            return Segment(snap, state['hash'], (), [], first, state['tick'], state['tick'] + self.config.horizon,
-                           self.potential(state, first), state['tick'], origin=key_of(dict(state, break_order='0'))[1:3],
-                           after=after, queue=tuple(queue))
+            rest = [goal for goal in order if not state['broken_targets'] >> goal & 1]
+            if rest:
+                origin = key_of(state if pads else dict(state, break_order='0'))[1:3]
+                return Segment(snap, state['hash'], pads, [], rest[0], state['tick'], state['tick'] + self.config.horizon,
+                               self.potential(state, rest[0]), state['tick'], origin=origin,
+                               after=rest[1] if len(rest) > 1 else C.NO_GOAL, queue=tuple(rest[2:]))
+            snap.close()
         if self.digs and self.rng.random() < self.config.dig_share:
             name, goals = self.rng.choice(list(self.digs))
             dig = self.digs[name, goals]
