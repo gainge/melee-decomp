@@ -138,7 +138,8 @@ def check_follow(C, U, config, session, entries, earliest, route):
                 env.best_route()
                 whole = env.best.whole
             *_, dones, finished, found, forced = env.step([[rng.randrange(size) for size in C.SIZES] for _ in env.episodes])
-            assert (forced != -1).all() and not found, 'a replay arrives nowhere sooner than its route'
+            # A break seen at a decision's end can stand in a cell its route's break tick did not: no completion does.
+            assert (forced != -1).all() and not any(arrival['complete'] for arrival in found), 'a replay completes no sooner than its route'
             for slot, episode in enumerate(before):
                 assert episode.prefix + tuple(episode.pads) == whole[:len(episode.prefix) + len(episode.pads)]
                 if dones[slot]:
@@ -150,6 +151,27 @@ def check_follow(C, U, config, session, entries, earliest, route):
     # Joining the route.
     env = U.TourEnv(dataclasses.replace(config, geometry=True), (entries, earliest, []), 2, seed=14)
     try:
+        # Hops: each starts on the route with the same targets broken as where it is to stand, and its
+        # deadline is the route's time and half again.
+        hopper = U.TourEnv(dataclasses.replace(config, hop_share=1.0, geometry=True), (entries, earliest, []), 8, seed=15)
+        try:
+            hopper.assign(entries, earliest, orders=[(route, own)])
+            started = [hopper.hop() for _ in range(40)]
+            hops = [segment for segment in started if segment is not None]
+            assert len(hops) > 5
+            for segment in hops:
+                known, first = segment.home, segment.tick - hopper.base
+                assert segment.point in [(x, y) for tick, x, y in known.stands if tick == first + segment.pace]
+                assert known.masks[first] == known.masks[first + segment.pace] == segment.snap.state['broken_targets']
+                assert segment.deadline - segment.tick == segment.pace * 3 // 2 + 20 and segment.prefix == known.whole[:first]
+                segment.snap.close()
+            hopper.episodes = [hopper.start() for _ in hopper.episodes]
+            made = 0
+            for _ in range(200):
+                *_, finished, found, forced = hopper.step([[rng.randrange(size) for size in C.SIZES] for _ in hopper.episodes])
+                made += sum('hop' in summary for summary in finished)
+        finally:
+            hopper.close()
         # Joining the route: from each place the route stands on the ground twice, the earlier state is
         # offered the rest of the route after the later one. Whatever comes of it is a completion sooner
         # than the route that replays cold.

@@ -90,6 +90,7 @@ class Config:
     dig_share: float = 0.0          # segments started at a cell of a dig the worker was assigned
     follow_share: float = 0.0       # odds that an episode goes on to another goal after the one it is on
     order_share: float = 0.0        # episodes that run a whole order of the table's from the origin
+    hop_share: float = 0.0          # episodes that first race a kept route between two places it stands
     teach_share: float = 0.0        # episodes that replay the best route, its decisions shown to the trainer
     dig_noise: float = 0.0          # odds that a decision of a dig's segment is drawn at random instead
     shaping: float = 1.0
@@ -118,6 +119,8 @@ class Segment:
     script: tuple = ()              # the route replayed, which stays the episode's own when a better one is adopted
     joined: int = -1                # the best route's tick last tried as a place to join it
     home: Known = None              # the kept route whose order the episode runs
+    point: tuple = None             # a hop: the place on the ground to reach before anything else
+    pace: int = 0                   # a hop: the ticks its route takes to that place
     via: str = ''                   # what, beside the controller, had a hand in the episode: for the record
 
 
@@ -130,6 +133,8 @@ class Known:
     breaks: list
     joins: dict
     near: dict
+    masks: list = None              # per tick, the targets broken after it
+    stands: list = None             # (tick, x, y) wherever the route stands on the ground, once it can act
 
 
 class Dig:
@@ -365,13 +370,17 @@ class TourEnv:
         known = self.known.get(route)
         if known is None:
             whole = C.pads_of(route)
-            known = Known(route, whole, tuple(order), [0] + [found['tick'] for found in arrivals_along(self.world, whole)][:-1], {}, {})
+            known = Known(route, whole, tuple(order), [0] + [found['tick'] for found in arrivals_along(self.world, whole)][:-1], {}, {},
+                          [self.world.root.state['broken_targets']], [])
             with self.world.root.keep() as walker:
                 for tick, pad in enumerate(whole[:-1], 1):
                     state = walker.step((pad,))
+                    known.masks.append(state['broken_targets'])
                     if not state['ground_or_air'] and not state['terminal']:
                         known.joins[self.join_key(state)] = tick
                         known.near[self.near_key(state)] = tick
+                        if not state['input_disabled']:
+                            known.stands.append((tick, *state['position']))
             self.known[route] = known
             while len(self.known) > self.KNOWN:
                 self.known.popitem(last=False)
@@ -471,7 +480,43 @@ class TourEnv:
             self.decoded[id(whole), tick] = fits
         return self.decoded[id(whole), tick]
 
+    HOP = (15, 80)                  # ticks of its route a hop covers, at least and at most
+    HOP_REACH = 5.0                 # units from the place within which a grounded fighter has made its hop
+
+    def hop(self):
+        """A hop, or None: from a state on a kept route to where that route
+        stands on the ground some ticks later with the same targets broken,
+        to be reached sooner than the route does. Movement between two
+        places is then a whole task, where a few ticks are a large share of
+        the return, and how to move well can be found there rather than
+        handed over. A hop made sooner goes on through the route's order."""
+        routes = [(route, order) for route, order in self.orders if route]
+        if not routes:
+            return None
+        known = self.know(*self.rng.choice(routes))
+        if not known.stands:
+            return None
+        tick, x, y = self.rng.choice(known.stands)
+        pace = self.rng.randrange(*self.HOP)
+        first = tick - pace
+        if first < 1 or known.masks[first] != known.masks[tick]:
+            return None
+        snap = self.world.root.keep(known.whole[:first])
+        state = snap.state
+        rest = [goal for goal in known.order if not state['broken_targets'] >> goal & 1]
+        if not rest or state['terminal']:
+            snap.close()
+            return None
+        return Segment(snap, DEMO, known.whole[:first], [], rest[0], state['tick'], state['tick'] + pace * 3 // 2 + 20,
+                       self.potential(state, rest[0], (x, y)), state['tick'], origin=key_of(state)[1:3],
+                       after=rest[1] if len(rest) > 1 else C.NO_GOAL, queue=tuple(rest[2:]), home=known,
+                       point=(x, y), pace=pace)
+
     def start(self):
+        if self.rng.random() < self.config.hop_share:
+            segment = self.hop()
+            if segment is not None:
+                return segment
         if self.rng.random() < self.config.teach_share and self.best is not None:
             # The best route replayed from somewhere along it, on its own order: the trainer is shown each
             # decision it is made of. A controller left to itself finishes a course a quarter slower than
@@ -556,11 +601,11 @@ class TourEnv:
         via = [edge[goal, slot] + to_go[mask | 1 << goal | 1 << slot, slot] for slot in rest]
         return self.rng.choices(rest, [math.exp(-(ticks - min(via)) / self.FOLLOW_TEMPERATURE) for ticks in via])[0]
 
-    def potential(self, state, goal):
-        """rl_course's potential toward the goal, by the guide's path where there is one."""
+    def potential(self, state, goal, point=None):
+        """rl_course's potential toward the goal (a hop's: toward its place), by the guide's path where there is one."""
         if self.config.geometry and state['remaining_targets'] and not state['broken_targets'] >> goal & 1:
             x, y = state['position']
-            path, _ = self.world.path(S.Goal.target(goal), x, y, state['tick'])
+            path, _ = self.world.path(S.Goal.target(goal) if point is None else S.Goal.point(*point), x, y, state['tick'])
             if path is not None:
                 return -state['remaining_targets'] - self.config.shaping * min(1.0, path / C.SPEED / C.UNIT)
         return C.potential(state, self.world.track, self.config.shaping, goal)
@@ -574,7 +619,8 @@ class TourEnv:
             row = C.observation(state, self.world.track, previous,
                                 min(episode.deadline, episode.started + self.config.horizon), episode.goal)
             if self.config.geometry:
-                row += S.observation(self.world, state, S.Goal.target(episode.goal), None, episode.started)
+                aim = S.Goal.target(episode.goal) if episode.point is None else S.Goal.point(*episode.point)
+                row += S.observation(self.world, state, aim, None, episode.started)
                 row += after_columns(self.world, state, episode.after)
             rows.append(row)
             motions.append((min(max(state['motion_id'], 0), C.MOTIONS - 1), self.config.course))
@@ -624,18 +670,30 @@ class TourEnv:
                 bool(state['terminal']) == (not state['remaining_targets']))
             failed = not broke and (state['terminal'] or state['tick'] >= episode.deadline)
             reward = -dt / C.UNIT
+            hopped = episode.point is not None and not broke and not failed and not state['ground_or_air'] \
+                and math.dist(state['position'], episode.point) <= self.HOP_REACH
+            if hopped:
+                took = state['tick'] - episode.started
+                finished.append({'entry': DEMO, 'goal': episode.goal, 'success': True, 'onward': True, 'cell': True,
+                                 'hop': took / episode.pace, 'death': False, 'ticks': took, 'return': episode.ret})
+                if took + 2 <= episode.pace:
+                    # Sooner than its route: the episode goes on, toward the target it was shown, as any other.
+                    episode.point, episode.via = None, episode.via + 'hop '
+                    episode.started, episode.deadline = state['tick'], state['tick'] + self.config.horizon
+                    episode.origin = key_of(state)[1:3]
+            over = hopped and episode.point is not None      # no sooner: its time was the lesson
             onward = broke and not state['terminal'] and episode.after != C.NO_GOAL \
                 and not state['broken_targets'] >> episode.after & 1
             if onward:
                 # The episode goes on: how the fighter stands for the next goal is part of this break's worth.
                 phi = self.potential(state, episode.after)
-            elif broke:
+            elif broke or over:
                 phi = -float(state['remaining_targets'])
             elif failed:
                 phi = episode.phi
                 reward -= max(0, episode.deadline - state['tick']) / C.UNIT + C.FAIL_MARGIN
             else:
-                phi = self.potential(state, episode.goal)
+                phi = self.potential(state, episode.goal, episode.point)
                 known = episode.home or self.best
                 if known is not None and episode.shown < 0 and not state['ground_or_air']:
                     self.join(episode, state, known)
@@ -646,7 +704,11 @@ class TourEnv:
             reward += phi - episode.phi
             episode.phi, episode.ret = phi, episode.ret + reward
             rewards[i] = reward
-            if broke or failed:
+            if over:
+                dones[i] = True
+                episode.snap.close()
+                self.episodes[i] = self.start()
+            elif broke or failed:
                 dones[i] = True
                 dig = episode.dig
                 if broke and dig is not None and state['broken_targets'] >> dig.goals[-1] & 1:

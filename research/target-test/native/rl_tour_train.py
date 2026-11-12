@@ -81,7 +81,7 @@ def open_course(row, index, args):
     config = U.Config(case=str(case.resolve()), executable=str((args.build_dir / 'scene-start-probe').resolve()),
                       asset_root=str(args.asset_root.resolve()), horizon=args.horizon, shaping=args.shaping,
                       demo_share=args.demo_share, geometry=args.geometry, course=index,
-                      dig_share=args.dig_share, follow_share=args.follow_share, order_share=args.order_share, teach_share=args.teach_share, track_ticks=args.track_ticks)
+                      dig_share=args.dig_share, follow_share=args.follow_share, order_share=args.order_share, hop_share=args.hop_share, teach_share=args.teach_share, track_ticks=args.track_ticks)
     session = R.RouteSession(config.executable, config.asset_root, origin)
     course = Course(row['name'], index, origin, session, config, None, [])
     with S.World(session, ticks=config.track_ticks, calibrate=False, geometry=args.geometry) as world:
@@ -166,6 +166,8 @@ def main(argv=None):
     parser.add_argument('--teach-share', type=float, default=U.Config.teach_share,
                         help='share of episodes that replay the best route for the controller to imitate')
     parser.add_argument('--teach-coef', type=float, default=0.3, help="weight of the imitation of shown decisions")
+    parser.add_argument('--hop-share', type=float, default=U.Config.hop_share,
+                        help='share of episodes that first race a kept route between two places it stands')
     parser.add_argument('--diggers', type=int, default=0,
                         help="workers per course given over to digs: nine segments in ten at their cells, one "
                              "decision in twenty at random. A dig shared with ordinary segments is too thin to "
@@ -341,7 +343,7 @@ def main(argv=None):
                         digging[w] = (iteration + args.dig_iterations, list(pairs.values()))
                     # Half the whole orders are the best route's own, to better it whole; half are the table's guesses.
                     orders = ()
-                    if args.order_share or args.teach_share:
+                    if args.order_share or args.teach_share or args.hop_share:
                         # The best route's own order from its breaks, to better it whole; the same order with one
                         # target taken out and put in elsewhere, since a hard target is often only in the wrong
                         # place; and one of the table's guesses.
@@ -372,6 +374,8 @@ def main(argv=None):
                     'taken': taken, 'dropped': dropped, 'levels': table.levels(),
                     'pool': sorted(ticks for ticks, _ in course.pool.values()),
                     'cell_success': mean([f['success'] for f in ended if f.get('cell')]),
+                    # Hops made, and the mean of their time over their route's for the same stretch.
+                    'hops': sum('hop' in f for f in ended), 'hop_pace': mean([f['hop'] for f in ended if 'hop' in f]),
                     # Per dig of the course's workers, as the iteration began: (goals, cells, quickest way).
                     'digs': [row[1:] for w in course.workers for row in (dug[w][1] if dug else [])],
                     'quickest': dict(sorted(table.quickest.items()))}
