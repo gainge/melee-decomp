@@ -66,6 +66,8 @@ class Course:
     best: tuple = None              # (ticks, frames, route hex)
     order: tuple = ()               # the targets in the order the best route breaks them
     pool: dict = None               # per order of the targets, the soonest route kept: (ticks, route hex)
+    world: S.World = None           # a world without geometry, to walk routes in
+    walked: tuple = ('', [])        # the best route last walked and the tick each of its segments begins at
     workers: tuple = ()
 
 
@@ -111,7 +113,26 @@ def open_course(row, index, args):
                 with world.root.keep(C.pads_of(entry['route'])) as there:
                     return U.key_of(there.state)
             course.table.restore(json.loads(gzip.decompress(earlier.read_bytes())), key_of)
+    course.world = S.World(session, ticks=config.track_ticks, calibrate=False, geometry=False)
     return course
+
+
+def best_dig(course, rng):
+    """A dig along the best route: from where one of its segments begins, toward
+    the one to three targets it breaks next, a segment drawn by its length. The
+    longest stretches of the best route are where it has most to give, and what
+    a dig finds there reaches the end of the route through the segments that
+    carry on from it."""
+    if course.best is None or len(course.order) < 2:
+        return None
+    ticks, _, text = course.best
+    if course.walked[0] != text:
+        breaks = [found['tick'] for found in U.arrivals_along(course.world, C.pads_of(text))]
+        course.walked = (text, [0] + breaks[:-1] + [ticks])
+    starts = course.walked[1]
+    k = rng.choices(range(len(starts) - 1), [end - start for start, end in zip(starts, starts[1:])])[0]
+    goals = tuple(course.order[k:k + rng.choice((1, 2, 3))])
+    return f'best@{starts[k]}/{ticks}', text[:16 * starts[k]], goals
 
 
 def main(argv=None):
@@ -147,6 +168,8 @@ def main(argv=None):
                         help="share of episodes in which a movement technique now and then takes a decision's place")
     parser.add_argument('--wild-rate', type=float, default=U.Config.wild_rate)
     parser.add_argument('--digs', type=int, default=2, help='pairs of entry and goal a worker digs at once')
+    parser.add_argument('--dig-best', type=float, default=0.5,
+                        help="share of digs begun along the best route, at one of its segments")
     parser.add_argument('--dig-iterations', type=int, default=60, help='iterations a worker keeps a dig')
     parser.add_argument('--track-ticks', type=int, default=U.Config.track_ticks,
                         help="ticks of the course each worker's world samples: the longest route and a horizon at "
@@ -302,6 +325,10 @@ def main(argv=None):
                     if args.dig_share and iteration >= digging[w][0]:
                         pairs = {}
                         for _ in range(args.digs):
+                            along = best_dig(course, rng) if rng.random() < args.dig_best else None
+                            if along is not None:
+                                pairs[along[0], along[2]] = along
+                                continue
                             pair = table.dig(rng, args.horizon)
                             if pair is not None:
                                 pairs[pair[0]['id'], pair[1]] = (pair[0]['id'], pair[0]['route'], pair[1])
@@ -355,6 +382,7 @@ def main(argv=None):
         save(whole=True)
         shards.close()
         for course in courses:
+            course.world.close()
             course.session.close()
         log.close()
         improvements.close()
