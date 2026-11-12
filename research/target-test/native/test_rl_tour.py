@@ -129,6 +129,14 @@ def check_follow(C, U, config, session, entries, earliest, route):
         whole, ended = env.along[1], 0
         for _ in range(120):
             before = list(env.episodes)
+            if _ == 30:
+                # A better route is adopted mid-replay: replays under way keep the route they began.
+                env.assign(entries, earliest, orders=[(route[:-16], own)])
+                env.best_route()
+            if _ == 31:
+                env.assign(entries, earliest, orders=[(route, own)])
+                env.best_route()
+                whole = env.along[1]
             *_, dones, finished, found, forced = env.step([[rng.randrange(size) for size in C.SIZES] for _ in env.episodes])
             assert (forced != -1).all() and not found, 'a replay arrives nowhere sooner than its route'
             for slot, episode in enumerate(before):

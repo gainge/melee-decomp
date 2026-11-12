@@ -115,7 +115,8 @@ class Segment:
     after: int = C.NO_GOAL          # the goal the episode goes on to once this one is broken
     first: int = C.NO_GOAL          # on the second goal of an episode, its first
     queue: tuple = ()               # the goals an episode running an order takes after `after`
-    shown: int = -1                 # replaying the best route: the index of its next pad
+    shown: int = -1                 # replaying a route: the index of its next pad
+    script: tuple = ()              # the route replayed, which stays the episode's own when a better one is adopted
     wild: bool = False              # techniques may take decisions' places
     pending: tuple = ()             # the rest of a technique begun: decisions to make next
     joined: int = -1                # the best route's tick last tried as a place to join it
@@ -412,11 +413,10 @@ class TourEnv:
                 self.found.append(arrival(self.world, end, pads, episode.entry,
                                           episode.goal if episode.first == C.NO_GOAL else episode.first))
 
-    def decision(self, tick):
+    def decision(self, whole, tick):
         """The decision (press, stick, wait) whose pads are the best route's from `tick` on, the longest
         that fits, or None: a route begun on a seed route's segment has pads no decision makes."""
-        if tick not in self.decoded:
-            whole = self.along[1]
+        if (id(whole), tick) not in self.decoded:
             previous, left = whole[tick - 1] if tick else None, len(whole) - tick
             fits = None
             for wait in reversed(range(len(C.WAITS))):
@@ -433,8 +433,8 @@ class TourEnv:
                 else:
                     continue
                 break
-            self.decoded[tick] = fits
-        return self.decoded[tick]
+            self.decoded[id(whole), tick] = fits
+        return self.decoded[id(whole), tick]
 
     def start(self):
         """A segment for a free slot. A dig's are wild, and a share of the others: the
@@ -507,7 +507,7 @@ class TourEnv:
             if rest and not state['terminal']:
                 return Segment(snap, DEMO, whole[:tick], [], rest[0], state['tick'], R.MAX_TICKS * self.config.horizon,
                                self.potential(state, rest[0]), state['tick'], origin=key_of(dict(state, break_order=state['break_order'] or '0'))[1:3],
-                               after=rest[1] if len(rest) > 1 else C.NO_GOAL, queue=tuple(rest[2:]), shown=tick)
+                               after=rest[1] if len(rest) > 1 else C.NO_GOAL, queue=tuple(rest[2:]), shown=tick, script=whole)
             snap.close()
         if self.orders and self.rng.random() < self.config.order_share:
             # A whole course in one episode, in an order the table's prices favour: its arrivals show what
@@ -610,7 +610,9 @@ class TourEnv:
         held, forced = [], np.full((len(self.episodes), 3), -1, np.int64)
         for i, (episode, (press, stick, wait, _)) in enumerate(zip(self.episodes, actions)):
             previous = episode.pads[-1] if episode.pads else episode.prefix[-1] if episode.prefix else None
-            shown = self.decision(episode.shown) if episode.shown >= 0 else None
+            if episode.shown >= len(episode.script):
+                episode.shown = -1          # a route that ends short of the course: the controller takes over
+            shown = self.decision(episode.script, episode.shown) if episode.shown >= 0 else None
             if episode.shown < 0 and not episode.pending and episode.wild and self.rng.random() < self.config.wild_rate:
                 episode.pending = self.technique(episode.snap.state) or ()
             if episode.pending:
@@ -620,7 +622,7 @@ class TourEnv:
                 pads = self.actions.pads(C._PRESS_V3[press], C._STICK_V3[stick], wait, previous)
             elif episode.shown >= 0 and shown is None:
                 # A stretch no decision makes (pads of a seed route): replayed as it is, and nothing to imitate.
-                forced[i], pads = -2, (self.along[1][episode.shown],)
+                forced[i], pads = -2, (episode.script[episode.shown],)
             else:
                 if shown is not None:
                     press, stick, wait = forced[i] = shown
