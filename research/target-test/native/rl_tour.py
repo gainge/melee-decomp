@@ -118,6 +118,7 @@ class Segment:
     shown: int = -1                 # replaying the best route: the index of its next pad
     wild: bool = False              # techniques may take decisions' places
     pending: tuple = ()             # the rest of a technique begun: decisions to make next
+    joined: int = -1                # the best route's tick last tried as a place to join it
 
 
 class Dig:
@@ -297,7 +298,7 @@ class TourEnv:
         self.base = self.world.root.tick
         self.actions = E.ActionsV3(self.origin)
         self.parked, self.found, self.native_stops, self.digs, self.opening = OrderedDict(), [], 0, {}, {}
-        self.plan, self.orders, self.along, self.decoded = None, [], (None, (), []), {}
+        self.plan, self.orders, self.along, self.decoded, self.joins = None, [], (None, (), []), {}, {}
         entries, earliest, routes = payload
         self.routes = [(C.Lineage(self.world, C.pads_of(text), DEMO_ANCHOR), segments) for text, segments in routes]
         self.assign(entries, earliest)
@@ -346,8 +347,50 @@ class TourEnv:
         if route != self.along[0]:
             whole = C.pads_of(route)
             self.along = (route, whole, [0] + [found['tick'] for found in arrivals_along(self.world, whole)][:-1])
-            self.decoded = {}
+            self.decoded, self.joins = {}, {}
+            # Where the route stands on the ground, and when last: a segment that comes to stand there sooner
+            # may take the rest of the route as it is.
+            with self.world.root.keep() as walker:
+                for tick, pad in enumerate(whole[:-1], 1):
+                    state = walker.step((pad,))
+                    if not state['ground_or_air'] and not state['terminal']:
+                        self.joins[self.join_key(state)] = tick
         return order
+
+    LAGS = range(42, 44)            # the common landings: how far through one a fighter is matters
+    JOIN = 3.0                      # units per cell of where a grounded state stands, to match the best route's
+
+    def join_key(self, state):
+        x, y = state['position']
+        # The motion too: a fighter still landing where the route already stands is not where the route is.
+        return (state['broken_targets'], math.floor(x / self.JOIN), math.floor(y / self.JOIN), state['facing'] > 0,
+                state['motion_id'], state['anim_frame'] if state['motion_id'] in self.LAGS else 0)
+
+    def join(self, episode, state):
+        """Try the rest of the best route from a grounded state that stands where
+        the route does, with the same targets broken, sooner than the route
+        does: a stretch done another way, between two states that are alike, is
+        worth the ticks it saves if what follows still works. The rest is
+        replayed on a fork, and a completion sooner than the route is offered
+        like any arrival. Likeness proposes; only the replay decides."""
+        tick = self.joins.get(self.join_key(state))
+        now, whole = state['tick'] - self.base, self.along[1]
+        if tick is None or tick - now < 2 or tick == episode.joined:
+            return
+        episode.joined = tick
+        with episode.snap.keep() as fork:
+            try:
+                end = fork.step(whole[tick:], self.world.binary)
+            except (R.RouteExecutionError, ValueError):
+                return
+        total = end['tick'] - self.base
+        if end['terminal'] and not end['remaining_targets'] and total < len(whole):
+            key = key_of(end)
+            if total < self.earliest.get(key, R.MAX_TICKS):
+                self.earliest[key] = total
+                pads = episode.prefix + tuple(episode.pads) + whole[tick:tick + total - now]
+                self.found.append(arrival(self.world, end, pads, episode.entry,
+                                          episode.goal if episode.first == C.NO_GOAL else episode.first))
 
     def decision(self, tick):
         """The decision (press, stick, wait) whose pads are the best route's from `tick` on, the longest
@@ -596,6 +639,8 @@ class TourEnv:
                 reward -= max(0, episode.deadline - state['tick']) / C.UNIT + C.FAIL_MARGIN
             else:
                 phi = self.potential(state, episode.goal)
+                if self.joins and episode.shown < 0 and not state['ground_or_air']:
+                    self.join(episode, state)
                 if episode.dig is not None:
                     episode.dig.offer(state, lambda: episode.lead + tuple(episode.pads), episode.started - episode.dig.tick,
                                       episode.origin)

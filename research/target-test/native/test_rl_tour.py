@@ -81,7 +81,7 @@ def check_dig(C, U, config, session, entries, earliest):
         env.close()
 
 
-def check_follow(C, U, config, entries, earliest, route):
+def check_follow(C, U, config, session, entries, earliest, route):
     """Segments that go on: an episode named a second goal keeps running past
     its first break toward it, and the table hears of the break all the same."""
     import dataclasses
@@ -151,7 +151,29 @@ def check_follow(C, U, config, entries, earliest, route):
             assert all(forced[slot, 0] == -2 for slot, was in enumerate(grounded) if was), 'the ground always offers a wavedash'
             slid = slid or any(episode.snap.state['motion_id'] == 43 for episode in before)
         assert slid, 'no wavedash landed'
-        return {'onward': onward, 'replays': ended}
+        # Joining the route: from each place the route stands on the ground twice, the earlier state is
+        # offered the rest of the route after the later one. Whatever comes of it is a completion sooner
+        # than the route that replays cold.
+        env.assign(entries, earliest, orders=[(route, own)])
+        env.best_route()
+        whole, tried, joined = env.along[1], 0, []
+        with env.world.root.keep() as walker:
+            for tick, pad in enumerate(whole[:-1], 1):
+                state = walker.step((pad,))
+                later = env.joins.get(env.join_key(state)) if not state['ground_or_air'] else None
+                if later is not None and later - tick >= 2 and tried < 40 and tick % 7 == 0:
+                    tried += 1
+                    with walker.keep() as there:
+                        episode = U.Segment(there, 'x', whole[:tick], [], own[-1], state['tick'], 0, 0.0, state['tick'])
+                        env.join(episode, state)
+                        assert episode.joined == later
+        for arrival in env.found:
+            pads = C.pads_of(arrival['route'])
+            result = session.run(R.Route(session.origin.id, pads), full=False)
+            assert arrival['complete'] and result.stop_reason == 'completed' and result.ticks == len(pads) < len(whole)
+        joined, env.found = len(env.found), []
+        assert tried
+        return {'onward': onward, 'replays': ended, 'joins_tried': tried, 'joined': joined}
     finally:
         env.close()
 
@@ -346,7 +368,7 @@ def main():
             env.close()
         report['demos'] = check_demos(C, U, config, session, pads, seeds, entries, earliest)
         report['dig'] = check_dig(C, U, config, session, entries, earliest)
-        report['follow'] = check_follow(C, U, config, entries[-6:], earliest, ''.join(pad.hex() for pad in pads))
+        report['follow'] = check_follow(C, U, config, session, entries[-6:], earliest, ''.join(pad.hex() for pad in pads))
     check_shards(C, U, config, (entries, earliest, []))
     report['passed'] = True
     if args.report:
