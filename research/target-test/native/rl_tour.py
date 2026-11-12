@@ -120,6 +120,7 @@ class Segment:
     wild: bool = False              # techniques may take decisions' places
     pending: tuple = ()             # the rest of a technique begun: decisions to make next
     joined: int = -1                # the best route's tick last tried as a place to join it
+    via: str = ''                   # what, beside the controller, had a hand in the episode: for the record
 
 
 class Dig:
@@ -269,7 +270,7 @@ def key_of(state):
     return state['broken_targets'], C.last_broken(state), grade, math.floor(x / PLACE), math.floor(y / PLACE)
 
 
-def arrival(world, state, pads, parent=None, goal=C.NO_GOAL):
+def arrival(world, state, pads, parent=None, goal=C.NO_GOAL, via=''):
     """A table arrival. One with no parent lies on a route given whole, which
     proves it can be left. Where the world has a guide, `paths` holds its
     distance from the arrival to each standing target."""
@@ -283,7 +284,7 @@ def arrival(world, state, pads, parent=None, goal=C.NO_GOAL):
     return {'id': state['hash'], 'key': key_of(state),
             'tick': state['tick'] - world.root.tick, 'route': ''.join(pad.hex() for pad in pads),
             'complete': not state['remaining_targets'], 'parent': parent, 'goal': goal, 'paths': paths,
-            'order': [int(digit, 16) - 1 for digit in state['break_order'] if digit != '0']}
+            'order': [int(digit, 16) - 1 for digit in state['break_order'] if digit != '0'], 'via': via}
 
 
 class TourEnv:
@@ -385,7 +386,7 @@ class TourEnv:
         order = next(order for route, order in self.orders if route)
         rest = [goal for goal in order if not state['broken_targets'] >> goal & 1 and goal != episode.goal]
         if rest:
-            episode.after, episode.queue = rest[0], tuple(rest[1:])
+            episode.after, episode.queue, episode.via = rest[0], tuple(rest[1:]), episode.via + 'carry '
 
     def join(self, episode, state):
         """Try the rest of the best route from a grounded state that stands where
@@ -411,7 +412,7 @@ class TourEnv:
                 self.earliest[key] = total
                 pads = episode.prefix + tuple(episode.pads) + whole[tick:tick + total - now]
                 self.found.append(arrival(self.world, end, pads, episode.entry,
-                                          episode.goal if episode.first == C.NO_GOAL else episode.first))
+                                          episode.goal if episode.first == C.NO_GOAL else episode.first, episode.via + 'join'))
 
     def decision(self, whole, tick):
         """The decision (press, stick, wait) whose pads are the best route's from `tick` on, the longest
@@ -619,6 +620,8 @@ class TourEnv:
                 # A technique's decision in place of the controller's: taken, and no sample of the controller.
                 (press, stick, wait), episode.pending = episode.pending[0], episode.pending[1:]
                 forced[i] = -2
+                if 'technique' not in episode.via:
+                    episode.via += 'technique ' 
                 pads = self.actions.pads(C._PRESS_V3[press], C._STICK_V3[stick], wait, previous)
             elif episode.shown >= 0 and shown is None:
                 # A stretch no decision makes (pads of a seed route): replayed as it is, and nothing to imitate.
@@ -685,7 +688,7 @@ class TourEnv:
                     if state['tick'] - self.base < self.earliest.get(key, R.MAX_TICKS):
                         self.earliest[key] = state['tick'] - self.base
                         self.found.append(arrival(self.world, state, episode.prefix + tuple(episode.pads), episode.entry,
-                                                  episode.goal if episode.first == C.NO_GOAL else episode.first))
+                                                  episode.goal if episode.first == C.NO_GOAL else episode.first, episode.via))
                 following = dig.goals[dig.stage(state)] if dig is not None else episode.goal
                 if onward:
                     dones[i] = False

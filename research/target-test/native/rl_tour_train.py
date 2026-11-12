@@ -264,7 +264,7 @@ def main(argv=None):
                     course.order = tuple(candidate.get('order', course.order))
                     table.best = result.ticks
                     adopted.append({'iteration': iteration, 'course': course.name, 'ticks': result.ticks,
-                                    'frames': result.match_frames, 'decisions': decisions,
+                                    'frames': result.match_frames, 'via': candidate.get('via', ''), 'decisions': decisions,
                                     'seconds': round(time.perf_counter() - started, 1)})
                     improvements.write(json.dumps(adopted[-1]) + '\n')
                     improvements.flush()
