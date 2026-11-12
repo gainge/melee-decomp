@@ -24,13 +24,12 @@ cold-replay agreement checks native consistency only.
 
 ## Status
 
-- **Routes are discovered and refined in policy space without steering, and the first
-  record has fallen that way.** A segment controller that sees the course's geometry,
-  with a table over break orders, took the search's best Ganondorf/Fox route from 1497
-  frames to 736, captured and matched (RTA 747, steered 745). The four pairings with
-  no TAS record stand at 1.17 to 1.33 times their RTA records from one search route
-  each (Captain Falcon's 796, Pikachu's 859, Ice Climbers' 965, Kirby's 1017) and are
-  still being run. See
+- **Routes are discovered and refined in policy space without steering, and two
+  records have fallen that way.** A segment controller that sees the course's geometry,
+  with a table over break orders, took Ganondorf on Fox's course from the search's 1497
+  frames to 736 (RTA 747, steered 745) and on Pikachu's from 2055 to 724 (RTA 725),
+  both captured and matched. The other three pairings with no TAS record stand at
+  Kirby's 782 (763), Ice Climbers' 878 (810) and Captain Falcon's 744 (682). See
   [Route refinement in policy space](#route-refinement-in-policy-space).
 - **The 2026-11-08 quality screen does not justify a new default.** Three isolated
   prototypes produce useful individual routes, with mixed paired results. The
@@ -660,8 +659,27 @@ table had long priced cheaper and never made, and Kirby's from 943 to 791 with a
 jump and an aerial side-special it had not used. Captain Falcon's and Ice Climbers'
 did not move.
 
-Captured and matched so far: Fox's 736, Captain Falcon's 744, Pikachu's 732, Ice
-Climbers' 919, Kirby's 791 (RTA 747, 682, 725, 810, 763).
+Pikachu's course then fell to **724 frames, captured and matched, under its RTA record
+of 725**, every adoption on the way through `carry_on`. Three further findings:
+
+- **Imitation at full weight makes a copy.** Captain Falcon's controller came to finish
+  every rollout in exactly its best route's 869 ticks and found nothing for hours;
+  the weight is now a third, and off on the courses that stand still.
+- **A course can be locked to its moving parts.** On Captain Falcon's, two targets and
+  several platforms move on a 300-tick cycle and the route breaks one pair at a
+  target's low point, so arrivals 5 to 21 ticks ahead of the route through the first
+  seven targets are level with it by the eighth. Small gains are absorbed; only
+  another order, or another way past the wait, pays.
+- **An order needs turns before it is worth anything.** A pool of routes, one per
+  order (`rl_tour.POOL`), each bettered against itself, keeps orders alive that are
+  not yet the quickest; at six it filled with the same route's trivial variants (two
+  targets hit in one swing, either way round), so it holds twenty-four, drawn by how
+  near the best each has come. A dig alone on a worker finds what the same dig
+  sharing one does not (`--diggers`), and half of digs start at the best route's own
+  segments, by their length (`--dig-best`).
+
+Captured and matched so far: Fox's 736, Pikachu's 724, Captain Falcon's 744, Ice
+Climbers' 878, Kirby's 782 (RTA 747, 725, 682, 810, 763).
 
 Memory, not cores, bounds a run on this host: an episode slot is a forked process of
 about 14 MB, and a course with moving geometry holds a guide field per sampled tick (2.4
