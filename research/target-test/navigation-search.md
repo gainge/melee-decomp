@@ -630,8 +630,36 @@ which are the controller's own vocabulary except where a route began on a seed
 route's segment); the trainer leaves them out of the policy's and critic's losses and
 imitates them (`--teach-coef`).
 
-Captured and matched so far: Fox's 736, Captain Falcon's 744, Pikachu's 801, Ice
-Climbers' 932, Kirby's 955 (RTA 747, 682, 725, 810, 763).
+A review of the registered runs by the user (2026-11-12) put the remaining weakness in
+fine movement and in how single sections are done, not in order, and the routes agree:
+none held an air dodge, a waveland or a wavedash, up-air was nearly the only attack
+(six to nine uses, a quarter to a third of every route), and on the vertical courses the
+up-special and its landing took 150 to 240 ticks. Plain landings and jump squats are a
+small share, so the gain is in move choice and in how height is made, more than in
+landing technique. Three things followed.
+
+- **Joining the best route.** A segment that comes to stand on the ground where the
+  best route does, in the same motion with the same targets broken, sooner, is offered
+  the rest of the route as it is, replayed on a fork (`TourEnv.join`); likeness
+  proposes and the replay decides. Drop-in stretches seldom line up, so one that
+  stands only roughly there, five ticks sooner, instead carries on through the rest of
+  the route's order under the controller, which is the bridge (`carry_on`). An early
+  gain then reaches the end of the route at once, where before every later segment
+  had to be earned again and the tables' levels stood still.
+- **Techniques tried for the controller** (`--wild-share`): a wavedash, a waveland, a
+  fast fall, the shield press that shortens an aerial's landing or a platform drop now
+  and then takes a decision's place, outside the losses. This is on trial: adopted
+  routes record what had a hand in them (`via`), and it goes if it earns nothing.
+- **A target moved**: one whole order each worker runs is the best with one target
+  taken out and put in elsewhere.
+
+With these, in under two hours, Pikachu's course went from 799 to 732 on an order the
+table had long priced cheaper and never made, and Kirby's from 943 to 791 with a ledge
+jump and an aerial side-special it had not used. Captain Falcon's and Ice Climbers'
+did not move.
+
+Captured and matched so far: Fox's 736, Captain Falcon's 744, Pikachu's 732, Ice
+Climbers' 919, Kirby's 791 (RTA 747, 682, 725, 810, 763).
 
 Memory, not cores, bounds a run on this host: an episode slot is a forked process of
 about 14 MB, and a course with moving geometry holds a guide field per sampled tick (2.4
