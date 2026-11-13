@@ -21,6 +21,8 @@ import json
 from pathlib import Path
 import random
 
+from dataclasses import replace as dataclasses_replace
+
 import route as R
 from test_learn import origin_fox
 
@@ -197,6 +199,20 @@ def check_follow(C, U, config, session, entries, earliest, route):
         return {'onward': onward, 'replays': ended, 'joins_tried': tried, 'joined': joined}
     finally:
         env.close()
+
+
+def check_stage(C, U, env, pads):
+    """Along the route, the lines the stage model gives for a state's rays cast the same rays as the state's own."""
+    import features as F
+    stage, seen, asked = env.stage, {}, 0
+    with env.world.root.keep() as walker:
+        for first in range(0, len(pads) - 8, 5):
+            state = walker.step(pads[first:first + 5])
+            x, y = state['position']
+            mine = F.rays(stage.near(walker, state, seen), x, y + F.BODY_LIFT)
+            assert mine == F.rays([tuple(line) for line in walker.geometry()], x, y + F.BODY_LIFT)
+    assert not stage.always and 0 < stage.asked < len(pads) // 5, 'the model asked every time, or never'
+    return {'looks': len(pads) // 5, 'asked': stage.asked, 'moving': len(stage.moving), 'lines': stage.count}
 
 
 def check_table(U):
@@ -389,6 +405,11 @@ def main():
             env.close()
         report['demos'] = check_demos(C, U, config, session, pads, seeds, entries, earliest)
         report['dig'] = check_dig(C, U, config, session, entries, earliest)
+        staged = U.TourEnv(dataclasses_replace(config, geometry=True), (entries[-1:], earliest, []), 1, seed=16)
+        try:
+            report['stage'] = check_stage(C, U, staged, pads)
+        finally:
+            staged.close()
         report['follow'] = check_follow(C, U, config, session, entries[-6:], earliest, ''.join(pad.hex() for pad in pads))
     check_shards(C, U, config, (entries, earliest, []))
     report['passed'] = True

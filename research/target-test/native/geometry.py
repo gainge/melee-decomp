@@ -184,7 +184,7 @@ class Guide:
         under neutral input; the geometry seen until then still serves, since
         the stage animates on its own clock)."""
         targets = {slot: [tick_targets[slot] for tick_targets in track] for slot in track[0]}
-        samples, previous, state = [], None, snapshot.state
+        samples, previous, state, built = [], None, snapshot.state, {}
         # A root past the tracked ticks still gets one sample: its own geometry.
         for tick in range(snapshot.tick, max(ticks, snapshot.tick + 1), SAMPLE):
             if tick > snapshot.tick:
@@ -193,7 +193,11 @@ class Guide:
                 state = snapshot.step((neutral,) * SAMPLE)
             lines = snapshot.geometry()
             if lines != previous:
-                samples.append((tick, Field(lines, targets, reach)))
+                # A stage that moves on a cycle shows the same lines again: those samples share one field.
+                key = tuple(lines)
+                if key not in built:
+                    built[key] = Field(lines, targets, reach)
+                samples.append((tick, built[key]))
                 previous = lines
         return cls(samples)
 

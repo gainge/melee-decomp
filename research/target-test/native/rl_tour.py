@@ -53,7 +53,7 @@ capture matches it.
 from __future__ import annotations
 
 from collections import OrderedDict
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 import math
 import random
 
@@ -61,6 +61,7 @@ import numpy as np
 
 import route as R
 import rl_course as C
+import features as F
 import rl_env as E
 import sim as S
 
@@ -118,6 +119,7 @@ class Segment:
     shown: int = -1                 # replaying a route: the index of its next pad
     script: tuple = ()              # the route replayed, which stays the episode's own when a better one is adopted
     joined: int = -1                # the best route's tick last tried as a place to join it
+    seen: dict = field(default_factory=dict)    # what the episode last saw of the stage's lines (Stage.near)
     home: Known = None              # the kept route whose order the episode runs
     point: tuple = None             # a hop: the place on the ground to reach before anything else
     pace: int = 0                   # a hop: the ticks its route takes to that place
@@ -301,6 +303,64 @@ def arrival(world, state, pads, parent=None, goal=C.NO_GOAL, via=''):
             'order': [int(digit, 16) - 1 for digit in state['break_order'] if digit != '0'], 'via': via}
 
 
+class Stage:
+    """A course's collision lines as a state has them, without asking each time.
+
+    Most never move. Those that do follow the stage's own clock, so one idle
+    walk tabulates them per tick. The rest change only when something breaks
+    (a target's block on Ice Climbers' course goes a few ticks before its
+    target counts), so each episode remembers which of them it last saw
+    changed and asks its state again when its targets change, every CHECK-th
+    look, and every OFTEN-th on a course where anything has ever broken. A
+    ray is then cast at the few lines near it: the still ones from a grid,
+    the moving ones of its tick. A course whose moving lines turn out not to
+    follow the clock is asked every time from then on, so a wrong guess costs
+    time and never what the controller sees for long."""
+    CHECK, OFTEN = 100, 4
+
+    def __init__(self, world, neutral, ticks):
+        self.base_tick = world.root.tick
+        base = [tuple(line) for line in world.root.geometry()]
+        walked = [base]
+        with world.root.keep() as walker:
+            for _ in range(ticks):
+                if walker.step((neutral,))['terminal']:
+                    break
+                walked.append([tuple(line) for line in walker.geometry()])
+        count = len(base)
+        self.moving = [i for i in range(count) if any(len(lines) != count or lines[i] != base[i] for lines in walked)]
+        self.count, self.still = count, {i: base[i] for i in set(range(count)) - set(self.moving)}
+        self.at = [[lines[i] for i in self.moving] if len(lines) == count else None for lines in walked]
+        self.grid = {}
+        for i, line in self.still.items():
+            for a in range(math.floor(min(line[0], line[2]) / F.RAY_MAX) - 1, math.floor(max(line[0], line[2]) / F.RAY_MAX) + 2):
+                for b in range(math.floor(min(line[1], line[3]) / F.RAY_MAX) - 1, math.floor(max(line[1], line[3]) / F.RAY_MAX) + 2):
+                    self.grid.setdefault((a, b), []).append(i)
+        self.breaks, self.always, self.asked = False, False, 0
+
+    def near(self, snap, state, seen):
+        """The lines to cast a state's rays at. `seen` is the episode's memory:
+        (broken targets when last asked, still lines seen changed, looks since)."""
+        mask, tick = state['broken_targets'], state['tick'] - self.base_tick
+        moving = self.at[tick] if 0 <= tick < len(self.at) else None
+        looks = seen.get('looks', 0) + 1
+        seen['looks'] = looks
+        if not self.always and moving is not None and seen.get('mask') == mask \
+                and looks % (self.OFTEN if self.breaks else self.CHECK):
+            x, y = state['position']
+            changed = seen['changed']
+            cell = (math.floor(x / F.RAY_MAX), math.floor((y + F.BODY_LIFT) / F.RAY_MAX))
+            return [changed.get(i, self.still[i]) for i in self.grid.get(cell, ())] + moving
+        actual = [tuple(line) for line in snap.geometry()]
+        self.asked += 1
+        if len(actual) != self.count or moving is not None and any(actual[i] != line for i, line in zip(self.moving, moving)):
+            self.always = True
+            return actual
+        seen['mask'], seen['changed'] = mask, {i: actual[i] for i, line in self.still.items() if actual[i] != line}
+        self.breaks = self.breaks or bool(seen['changed'])
+        return actual
+
+
 class TourEnv:
     """Segments of one worker: one route server, snapshots parked at the entries
     it was assigned, and `count` segment slots."""
@@ -313,6 +373,7 @@ class TourEnv:
         self.world = S.World(self.session, ticks=config.track_ticks, calibrate=False, geometry=config.geometry)
         self.base = self.world.root.tick
         self.actions = E.ActionsV3(self.origin)
+        self.stage = Stage(self.world, self.origin.neutral(), config.track_ticks) if config.geometry else None
         self.parked, self.found, self.native_stops, self.digs, self.opening = OrderedDict(), [], 0, {}, {}
         self.plan, self.orders, self.decoded = None, [], {}
         self.known, self.best, self.pool, self.cutoff = OrderedDict(), None, {}, 0
@@ -612,12 +673,6 @@ class TourEnv:
 
     def observe(self):
         rows, motions = [], []
-        if self.config.geometry:
-            # Each state's own geometry, as it stands: the world's is sampled every sixty ticks of an idle run,
-            # so a moving platform is seen where it was up to a second ago and one a break removes is seen still.
-            for episode in self.episodes:
-                episode.snap.send_geometry()
-            around = [episode.snap.receive_geometry() for episode in self.episodes]
         for slot, episode in enumerate(self.episodes):
             previous = episode.pads[-1] if episode.pads else episode.prefix[-1] if episode.prefix else None
             state = episode.snap.state
@@ -626,7 +681,9 @@ class TourEnv:
                                 min(episode.deadline, episode.started + self.config.horizon), episode.goal)
             if self.config.geometry:
                 aim = S.Goal.target(episode.goal) if episode.point is None else S.Goal.point(*episode.point)
-                row += S.observation(self.world, state, aim, None, episode.started, around[slot])
+                # Each state's own lines, as it has them: the world's are sampled every sixty ticks of an idle run, so
+                # a moving platform is seen where it was up to a second ago and one a break removes is seen still.
+                row += S.observation(self.world, state, aim, None, episode.started, self.stage.near(episode.snap, state, episode.seen))
                 row += after_columns(self.world, state, episode.after)
             rows.append(row)
             motions.append((min(max(state['motion_id'], 0), C.MOTIONS - 1), self.config.course))
