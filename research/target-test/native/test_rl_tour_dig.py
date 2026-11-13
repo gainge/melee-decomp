@@ -21,6 +21,22 @@ def check_windows(D):
     assert D.windows(breaks, [1, 0, 3, 2], 9)[2:] == [(0, (1, 0, 3, 2)), (100, (3, 0, 2)), (0, (0, 1, 3, 2))]
 
 
+def check_leads(U, D):
+    pads = tuple(R.Pad.from_hex(f'00400000{value:02x}808080') for value in range(0x30, 0x30 + 60))
+    lead, flat = U.NO_LEAD, ()
+    for i in range(0, 60, 2):
+        lead, flat = U.Lead(lead, pads[i:i + 2]), flat + pads[i:i + 2]
+        assert lead.whole() == flat and len(lead) == len(flat) and lead.depth <= U.Lead.DEEP, 'a long chain is folded'
+    assert not U.NO_LEAD and U.NO_LEAD.whole() == ()
+    # Two cells sent apart arrive as two chains; a process holds their common way once.
+    import pickle
+    one, other = U.Lead(U.Lead(None, pads[:5]), pads[5:9]), U.Lead(U.Lead(None, pads[:5]), pads[9:12])
+    leads = D.Leads()
+    first, second = (leads.adopt(pickle.loads(pickle.dumps(lead)), {}) for lead in (one, other))
+    assert first.whole() == one.whole() and second.whole() == other.whole() and first.before is second.before
+    assert leads.adopt(pickle.loads(pickle.dumps(one)), {}) is first
+
+
 def check_seed(C, U, D, config, whole):
     env = U.TourEnv(config, ([], {}, []), 0, seed=5)
     try:
@@ -34,8 +50,8 @@ def check_seed(C, U, D, config, whole):
         assert {key[0] for key in dig.cells} == {0, 1}, 'the route passes through both stages of its window'
         done = next(tick for tick, mask in breaks if all(mask >> goal & 1 for goal in goals))
         for key, cell in list(dig.cells.items())[::7]:
-            assert cell[0] < done - first and cell[1] == whole[first:first + cell[0]]
-            with dig.parked.keep(cell[1]) if cell[1] else dig.parked.keep() as cold:
+            assert cell[0] < done - first and cell[1].whole() == whole[first:first + cell[0]]
+            with dig.parked.keep(cell[1].whole()) if cell[1] else dig.parked.keep() as cold:
                 assert dig.cell(cold.state) == key and cold.state['tick'] - dig.tick == cell[0]
         return len(dig.cells)
     finally:
@@ -80,6 +96,7 @@ def main():
     import rl_tour as U
     import rl_tour_dig as D
     check_windows(D)
+    check_leads(U, D)
     origin = origin_fox()
     if origin is None:
         print('skip: qualified Fox case missing')

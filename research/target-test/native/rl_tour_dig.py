@@ -83,8 +83,10 @@ def seed(env, dig, pads):
     """Offer a dig the states of the route it is a window of."""
     with dig.parked.keep() as walker:
         mask, since, origin, standing = dig.parked.state['broken_targets'], 0, dig.origin, set(dig.goals)
+        lead = U.NO_LEAD
         for i, pad in enumerate(pads):
             state = walker.step((pad,))
+            lead = U.Lead(lead, (pad,))
             if state['terminal']:
                 return
             if state['broken_targets'] != mask:
@@ -92,8 +94,31 @@ def seed(env, dig, pads):
                 standing = {goal for goal in standing if not mask >> goal & 1}
                 if not standing:
                     return
-            lead = pads[:i + 1]
             dig.offer(state, lambda: lead, since, origin)
+
+
+class Leads:
+    """One Lead per way in a process. A cell that comes from another worker
+    brings its whole chain with it, and most of a chain is one this process
+    already holds."""
+
+    def __init__(self):
+        self.held, self.pads = {}, {}
+
+    def adopt(self, lead, seen):
+        """The Lead held for the same way, taking this one where there is none. `seen` is per message:
+        its cells share links, which arrive as one object each."""
+        if lead is None:
+            return None
+        found = seen.get(id(lead))
+        if found is None:
+            before = self.adopt(lead.before, seen)
+            key = (id(before), lead.pads)
+            found = self.held.get(key)
+            if found is None:
+                found = self.held[key] = U.Lead(before, tuple(self.pads.setdefault(pad, pad) for pad in lead.pads))
+            seen[id(lead)] = found
+        return found
 
 
 def work(index, pipe, args, course):
@@ -106,11 +131,7 @@ def work(index, pipe, args, course):
     model.load_state_dict(checkpoint['model'])
     env = U.TourEnv(config, ([], {}, []), 0, seed=args.seed + index)
     rng, noise = random.Random(args.seed + index), NOISE[index % len(NOISE)]
-    shared = {}                         # one object per pad: a cell's way is hundreds of them, most of them the route's
-
-    def share(pads):
-        return tuple(shared.setdefault(pad, pad) for pad in pads)
-
+    leads = Leads()
     pipe.send(('ready', None, None, None, 0, None))
     serial, dig, sent, decisions = None, None, {}, 0
     observation = motion = None
@@ -127,15 +148,17 @@ def work(index, pipe, args, course):
                 dig = env.digs[name, goals]
                 if route.startswith(prefix):
                     seed(env, dig, C.pads_of(route)[first:])
+                leads = Leads()
                 for episode in env.episodes:
                     episode.snap.close()
                 env.episodes = [env.start() for _ in range(args.envs)]
                 observation, motion = env.observe()
                 sent = {}
             else:
+                seen = {}
                 for key, cell in message[1].items():
                     if key not in dig.cells or cell[0] < dig.cells[key][0]:
-                        dig.cells[key] = [cell[0], share(cell[1]), cell[2], 0, cell[4], cell[5]]
+                        dig.cells[key] = [cell[0], leads.adopt(cell[1], seen), cell[2], 0, cell[4], cell[5]]
                         sent[key] = cell[0]
                         if cell[2] is not None:
                             dig.far[key[0]] = max(dig.far[key[0]], cell[2])
@@ -225,7 +248,7 @@ def main(argv=None):
     note(event='start', ticks=best[0], frames=best[3], order=order, workers=args.workers)
     todo = windows(breaks, order, args.goals)
     cells, has, total, until = {}, [{} for _ in pipes], [0] * len(pipes), 0.0
-    window, made, before = None, None, best[0]
+    window, made, before, leads = None, None, best[0], Leads()
     try:
         while time.time() - started < args.hours * 3600:
             for pipe in wait(pipes):
@@ -235,9 +258,11 @@ def main(argv=None):
                 if kind == 'cells' and theirs == serial:
                     if quickest is not None and (made is None or quickest[0] < made[0]):
                         made = quickest
+                    seen = {}
                     for key, cell in delta.items():
                         has[index][key] = cell[0]
                         if key not in cells or cell[0] < cells[key][0]:
+                            cell[1] = leads.adopt(cell[1], seen)
                             cells[key] = cell
                 cold = T.verified(session, found[1]) if found is not None and found[0] < best[0] else None
                 if cold is not None:
@@ -270,7 +295,7 @@ def main(argv=None):
                         turn += 1
                     prefix = window.pop('prefix')
                     serial, until = serial + 1, time.time() + args.minutes * 60 * (2 if window['onward'] else 1)
-                    cells, has, made, before = {}, [{} for _ in pipes], None, best[0]
+                    cells, has, made, before, leads = {}, [{} for _ in pipes], None, best[0], Leads()
                     told = set()
                 if index not in told:
                     told.add(index)

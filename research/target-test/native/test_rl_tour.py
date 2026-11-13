@@ -66,7 +66,7 @@ def check_dig(C, U, config, session, entries, earliest):
             led += sum(summary['cell'] for summary in finished)
             for episode in env.episodes:
                 # Segments begun before the dig was assigned run out as they were.
-                assert episode.dig is None or episode.prefix == dig.pads + episode.lead and \
+                assert episode.dig is None or episode.prefix == dig.pads + episode.lead.whole() and \
                     episode.goal == goals[dig.stage(episode.snap.state)] and episode.started >= dig.tick
             for arrival in found:
                 with env.world.root.keep(C.pads_of(arrival['route'])) as cold:
@@ -74,7 +74,7 @@ def check_dig(C, U, config, session, entries, earliest):
         assert len(dig.cells) > 8 and led, 'no segment started beyond the entry'
         for key, (ticks, lead, path, starts, since, origin) in list(dig.cells.items())[::5]:
             assert len(lead) == ticks and since <= ticks and bool(since) == bool(key[0])
-            with dig.parked.keep(lead) if lead else dig.parked.keep() as there:
+            with dig.parked.keep(lead.whole()) if lead else dig.parked.keep() as there:
                 assert dig.cell(there.state) == key
         assert env.assign(entries[-1:], earliest, [(name, route, goals)])[1][0][2] == len(dig.cells), 'a dig named again keeps its cells'
         assert env.assign(entries[-1:], earliest) == (env.native_stops, []) and not env.digs

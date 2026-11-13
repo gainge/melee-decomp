@@ -103,6 +103,40 @@ class Config:
     track_ticks: int = 6000
 
 
+class Lead:
+    """The pads from a dig's entry to a state, as the pads since the state it
+    was reached from. Cells of one archive continue one another, and held
+    whole each way repeats most of another: four kilobytes a cell where a
+    window is a few hundred ticks, a gigabyte a worker before the archive is
+    deep. A chain is folded when it grows long, so it can be walked and sent
+    without regard to its depth."""
+    __slots__ = ('before', 'pads', 'ticks', 'depth')
+    DEEP = 24
+
+    def __init__(self, before=None, pads=()):
+        if before is not None and before.depth >= self.DEEP:
+            before, pads = None, before.whole() + tuple(pads)
+        self.before, self.pads = before, tuple(pads)
+        self.ticks = len(self.pads) + (before.ticks if before is not None else 0)
+        self.depth = before.depth + 1 if before is not None else 0
+
+    def __len__(self):
+        return self.ticks
+
+    def __reduce__(self):
+        return Lead, (self.before, self.pads)
+
+    def whole(self):
+        parts, node = [], self
+        while node is not None:
+            parts.append(node.pads)
+            node = node.before
+        return tuple(itertools.chain.from_iterable(reversed(parts)))
+
+
+NO_LEAD = Lead()
+
+
 @dataclass
 class Segment:
     snap: R.Snapshot
@@ -117,7 +151,7 @@ class Segment:
     ret: float = 0.0
     dig: Dig = None
     origin: tuple = (C.NO_GOAL, GROUNDED)   # where the segment began: the target last broken and what was left (key_of)
-    lead: tuple = ()                # pads from the dig's entry to where this segment started
+    lead: Lead = NO_LEAD            # pads from the dig's entry to where this segment started
     after: int = C.NO_GOAL          # the goal the episode goes on to once this one is broken
     first: int = C.NO_GOAL          # on the second goal of an episode, its first
     queue: tuple = ()               # the goals an episode running an order takes after `after`
@@ -173,7 +207,7 @@ class Dig:
         self.tick, self.cells, self.best = self.parked.state['tick'], {}, None
         self.far, self.stale, self.weighed = [0.0] * len(self.goals), 0, None
         self.origin = key_of(self.parked.state)[1:3]
-        self.offer(self.parked.state, lambda: (), 0, self.origin)
+        self.offer(self.parked.state, lambda: NO_LEAD, 0, self.origin)
 
     def close(self):
         self.parked.close()
@@ -198,7 +232,7 @@ class Dig:
                 state['broken_targets'])
 
     def offer(self, state, lead, since, origin):
-        """Keep a state if it is the earliest in its cell. `lead` gives the pads
+        """Keep a state if it is the earliest in its cell. `lead` gives the Lead
         from the entry to it, `since` the ticks from the entry at which the
         segment it is part of began and `origin` that segment's (Segment.origin)."""
         key, tick = self.cell(state), state['tick'] - self.tick
@@ -211,7 +245,7 @@ class Dig:
             else math.dist(self.world.track[0][goal], (x, y))
         if path is not None:
             self.far[key[0]] = max(self.far[key[0]], path)
-        # [ticks from the entry, pads from the entry, guide distance left, segments started here, since, origin]
+        # [ticks from the entry, the Lead from the entry, guide distance left, segments started here, since, origin]
         self.cells[key] = [tick, lead(), path, held[3] if held is not None else 0, since, origin]
 
     def fork(self, rng):
@@ -240,7 +274,7 @@ class Dig:
         rows, heights = self.weighed
         chosen = rows[min(bisect.bisect(heights, rng.random() * heights[-1]), len(rows) - 1)]
         chosen[3] += 1
-        snap = self.parked.keep(chosen[1]) if chosen[1] else self.parked.keep()
+        snap = self.parked.keep(chosen[1].whole()) if chosen[1] else self.parked.keep()
         return snap, chosen[1], chosen[4], chosen[5]
 
 
@@ -668,7 +702,7 @@ class TourEnv:
             state = snap.state
             goal = goals[dig.stage(state)]
             # The segment is the one its cell lies on: its time and deadline count from where that began.
-            return Segment(snap, name, dig.pads + lead, [], goal, state['tick'], dig.tick + since + self.config.horizon,
+            return Segment(snap, name, dig.pads + lead.whole(), [], goal, state['tick'], dig.tick + since + self.config.horizon,
                            self.potential(state, goal), dig.tick + since, dig=dig, lead=lead,
                            origin=origin)
         if self.routes and self.rng.random() < self.config.demo_share:
@@ -813,7 +847,7 @@ class TourEnv:
                     self.join(episode, state, known)
                     self.carry_on(episode, state, known)
                 if episode.dig is not None:
-                    episode.dig.offer(state, lambda: episode.lead + tuple(episode.pads), episode.started - episode.dig.tick,
+                    episode.dig.offer(state, lambda: Lead(episode.lead, episode.pads), episode.started - episode.dig.tick,
                                       episode.origin)
             reward += phi - episode.phi
             episode.phi, episode.ret = phi, episode.ret + reward
@@ -857,11 +891,11 @@ class TourEnv:
                     episode.snap.state = state
                 elif broke and not state['terminal'] and not state['broken_targets'] >> following & 1:
                     # The dig's next segment begins in this very state, whatever arrival the table holds.
-                    lead, since = episode.lead + tuple(episode.pads), state['tick'] - dig.tick
+                    lead, since = Lead(episode.lead, episode.pads), state['tick'] - dig.tick
                     origin = key_of(state)[1:3]
                     dig.offer(state, lambda: lead, since, origin)
                     episode.snap.state = state
-                    self.episodes[i] = Segment(episode.snap, episode.entry, dig.pads + lead, [], following, state['tick'],
+                    self.episodes[i] = Segment(episode.snap, episode.entry, episode.prefix + tuple(episode.pads), [], following, state['tick'],
                                                state['tick'] + self.config.horizon, self.potential(state, following),
                                                state['tick'], dig=dig, lead=lead, origin=origin)
                 else:
