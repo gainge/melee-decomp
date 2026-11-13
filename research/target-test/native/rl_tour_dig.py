@@ -202,6 +202,7 @@ def main(argv=None):
     parser.add_argument('--hours', type=float, default=1.0)
     parser.add_argument('--skip', type=int, default=0, help='windows to pass over at the start: the sweep begins at the next')
     parser.add_argument('--one', action='store_true', help='dig that window only, over and over')
+    parser.add_argument('--last', type=int, help="sweep only this many windows, the route's last, in the route's own order")
     parser.add_argument('--horizon', type=int, default=400)
     parser.add_argument('--track-ticks', type=int, default=2800)
     parser.add_argument('--sync', type=float, default=15.0, help="seconds between a worker's trades of cells with the rest")
@@ -288,7 +289,7 @@ def main(argv=None):
                     if onward is not None:
                         window = onward
                     else:
-                        first, goals = todo[(args.skip if args.one else turn) % len(todo)]
+                        first, goals = todo[(args.skip if args.one else turn) % (args.last or len(todo))]
                         done = [tick for tick, mask in breaks if all(mask >> goal & 1 for goal in goals)]
                         window = {'first': first, 'goals': goals, 'done': done[0] if done else len(whole), 'onward': False,
                                   'prefix': best[1][:first * 16]}

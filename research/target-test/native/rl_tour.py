@@ -158,6 +158,7 @@ class Segment:
     shown: int = -1                 # replaying a route: the index of its next pad
     script: tuple = ()              # the route replayed, which stays the episode's own when a better one is adopted
     joined: int = -1                # the best route's tick last tried as a place to join it
+    edged: bool = False             # whether a join one tick ahead of the route was tried
     seen: dict = field(default_factory=dict)    # what the episode last saw of the stage's lines (Stage.near)
     home: Known = None              # the kept route whose order the episode runs
     point: tuple = None             # a hop: the place on the ground to reach before anything else
@@ -580,9 +581,11 @@ class TourEnv:
         like any arrival. Likeness proposes; only the replay decides."""
         tick = known.joins.get(self.join_key(state))
         now, whole = state['tick'] - self.base, known.whole
-        if tick is None or tick - now < 2 or tick == episode.joined:
+        # A single tick sooner is tried once an episode: a fighter one tick ahead of its route stands in the
+        # route's cells tick after tick, and a replay of the rest at each would cost more than the episode.
+        if tick is None or tick <= now or tick == episode.joined or (tick - now == 1 and episode.edged):
             return
-        episode.joined = tick
+        episode.joined, episode.edged = tick, episode.edged or tick - now == 1
         with episode.snap.keep() as fork:
             try:
                 end = fork.step(whole[tick:], self.world.binary)
