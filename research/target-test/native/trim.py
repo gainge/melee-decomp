@@ -16,6 +16,12 @@ frames (earliest candidate on ties) replaces the route if it beats it, truncated
 at its completion, and the same tick is tried again; otherwise the walk moves on.
 Passes repeat until one accepts nothing.
 
+A candidate that completes in the route's own time also replaces it when its
+targets fall sooner on the whole (the sum of their ticks). Time is often held
+by a chain: an aerial cannot start until the one before it ends, so starting
+the first a tick earlier gains nothing by itself and is what lets the second
+gain. Judged on the finish alone, no single edit of such a chain is ever kept.
+
 Every worker holds its own route server in lockstep at the walk's tick, and every
 candidate at a tick is evaluated before choosing, so the result does not depend on
 the worker count. A native stop scores nothing and is counted, since it marks a
@@ -46,6 +52,20 @@ def centiseconds(state):
 
 
 SHIFTS = (-2, -1, 0, 1, 2)
+
+
+def falls(server, rest):
+    """The ticks from the server's own, in turn, at which a branch's targets fall."""
+    out = []
+    with server.keep() as fork:
+        mask = fork.state['broken_targets']
+        for tick, pad in enumerate(rest, 1):
+            state = fork.step((pad,))
+            out += [tick] * bin(state['broken_targets'] & ~mask).count('1')
+            mask = state['broken_targets']
+            if state['terminal']:
+                break
+    return out
 
 
 def candidates(pads, tick, neutral, max_drop, state=None, techniques=None):
@@ -99,6 +119,16 @@ class Trimmer:
         self.branches += len(families)
         return results
 
+    def fallen(self, rests):
+        """falls() of each branch from the walk's tick, in order."""
+        shares = [list(range(w, len(rests), len(self.servers))) for w in range(len(self.servers))]
+        work = [(server, share) for server, share in zip(self.servers, shares) if share]
+        results = [None] * len(rests)
+        for (_, share), values in zip(work, self.pool.map(lambda job: [falls(job[0], rests[i]) for i in job[1]], work)):
+            for index, value in zip(share, values):
+                results[index] = value
+        return results
+
     def rewind(self, pads):
         """Restart every server at the origin and step it to tick `len(pads)`."""
         for index, server in enumerate(self.servers):
@@ -110,6 +140,8 @@ class Trimmer:
     def walk(self, pads, frames, max_drop, start, edits, progress):
         """One pass from `start`; returns the (possibly) shorter pads and their frames."""
         neutral = self.session.origin.neutral()
+        self.rewind(())
+        breaks = falls(self.servers[0], pads)
         self.rewind(pads[:start])
         tick = start
         while tick < len(pads) - 1:
@@ -118,12 +150,21 @@ class Trimmer:
             scored = [(completion(state), index) for index, state in enumerate(states)
                       if state is not None and completion(state) is not None]
             best = min(scored, default=None)
-            if best and best[0] < frames:
+            sooner = None
+            if best and best[0] == frames:
+                # Done in the route's time: kept if its targets fall sooner on the whole.
+                level = [index for done, index in scored if done == frames]
+                fell = self.fallen([family[index][1] for index in level])
+                total, index = min((sum(ticks), index) for ticks, index in zip(fell, level))
+                if total < sum(at - tick for at in breaks if at > tick):
+                    best, sooner = (frames, index), [tick + at for at in fell[level.index(index)]]
+            if best and (best[0] < frames or sooner):
                 name, rest = family[best[1]]
                 state = states[best[1]]
                 pads = pads[:tick] + rest[:state['tick'] - tick]
+                breaks = [at for at in breaks if at <= tick] + (sooner or [tick + at for at in falls(self.servers[0], pads[tick:])])
                 edits.append({'tick': tick, 'edit': name, 'frames': state['match_frames'],
-                              'centiseconds': centiseconds(state), 'ticks': len(pads)})
+                              'centiseconds': centiseconds(state), 'ticks': len(pads), 'falls': sum(breaks)})
                 if progress:
                     progress(edits[-1])
                 frames = best[0]

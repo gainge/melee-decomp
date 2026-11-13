@@ -197,6 +197,8 @@ def main(argv=None):
     parser.add_argument('--envs', type=int, default=32)
     parser.add_argument('--goals', type=int, default=3, help='targets a window runs through')
     parser.add_argument('--minutes', type=float, default=5.0, help='per window; twice that for a dig that carries one on')
+    parser.add_argument('--cells', type=int, default=150000,
+                        help='a window ends early once its archive holds this many: memory, not time, bounds a sweep')
     parser.add_argument('--gain', type=int, default=3,
                         help='ticks sooner than the route a window must be done for a dig to carry it on to the end')
     parser.add_argument('--hours', type=float, default=1.0)
@@ -270,7 +272,7 @@ def main(argv=None):
                     best = (*found[:3], cold.match_frames)
                     write()
                     note(event='better', ticks=best[0], frames=best[3], order=best[2], via=found[3], window=window)
-                if time.time() >= until:
+                if time.time() >= until or len(cells) > args.cells:
                     onward = None
                     if window is not None:
                         note(event='window', window=window, cells=len(cells), decisions=sum(total), ticks=best[0],
