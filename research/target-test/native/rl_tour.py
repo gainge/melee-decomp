@@ -201,6 +201,8 @@ class Dig:
     UNIFORM = 0.1
     WEIGH = 64                  # cells per start between two weighings of an archive
     SPECIALS = 341              # motion ids from here are the fighter's own
+    COMMITTED = frozenset(range(42, 75)) | {236}    # landings, attacks and the air dodge: motions that run their course
+    PHASE = 2                   # frames of such a motion per cell
 
     def __init__(self, world, pads, goals):
         self.world, self.pads, self.goals = world, tuple(pads), tuple(goals)
@@ -224,6 +226,10 @@ class Dig:
         x, y = state['position']
         motion = state['motion_id']
         mode = motion if motion >= self.SPECIALS else -1 if motion in FALL_SPECIAL else 0
+        if mode > 0 or motion in self.COMMITTED:
+            # How far through an attack, a landing or a dodge: of two states in one place at one tick, the one
+            # further through can act sooner, and seen as one state the one found first keeps the cell.
+            mode = (motion, int(state['anim_frame']) // self.PHASE)
         # Which way it is carried, too: a fighter sliding through a place can reach what one standing there cannot.
         speed = state['velocity'][0]
         # And what is broken: a state that took a later goal on its way stands among the others of its
