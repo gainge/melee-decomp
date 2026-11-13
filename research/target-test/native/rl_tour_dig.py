@@ -1,0 +1,253 @@
+#!/usr/bin/env python3
+"""Refine a kept route by digging its stretches with every core at once.
+
+A tour run finds orders and a controller that can run them, and then stalls a
+few seconds short of what the course allows: the stretches that are slow are
+slow by several decisions at once (a different way off a ledge, a special
+that also carries the fighter on, a jump kept for later), and a policy that
+changes one decision at a time is paid nothing until all of them are in
+place. A dig (rl_tour.Dig) has no such gradient to climb. It keeps the
+earliest state seen per cell of fighter state and starts segments from
+cells, so each step of such a stretch is kept once seen and built on. Inside
+a tour run the digs are one worker's each, a few hundred cells apiece, and
+turn over before they are deep. Here one dig is all the workers': each
+explores its own copy with the run's controller, some decisions at random,
+and every few seconds trades cells with the rest, so what one finds every
+other builds on.
+
+A dig is a window of the route: from one of its breaks through the next few
+targets of its order. Its archive starts with the route's own states over
+the window, so the search improves on the route rather than repeats it, and
+the route itself is every worker's best (TourEnv.join): a grounded state that
+stands where the route does, sooner, is tried with the rest of the route
+replayed, which is how a window in the middle of a route becomes a whole
+route again. The last windows run to the end of the course and need no such
+luck. A sweep takes the windows in turn, last to first and over again, and
+each starts from the best route so far.
+
+The controller is the run's (policy.pt) and is not trained here; the route
+written is a native prediction like any other.
+"""
+import argparse
+import json
+import multiprocessing
+import random
+import time
+from multiprocessing.connection import wait
+from pathlib import Path
+
+import torch
+
+import rl_course as C
+import rl_course_train as T
+import rl_tour as U
+import route as R
+
+NOISE = (0.05, 0.15, 0.3, 0.5)      # share of decisions made at random, by worker in turn
+
+
+def breaks_of(world, pads):
+    """(tick, broken set) after each break of a route, the origin's first, and its order."""
+    found = list(U.arrivals_along(world, pads))
+    require(found and found[-1]['complete'], 'the route does not complete its course')
+    return [(0, world.root.state['broken_targets'])] + [(arrival['tick'], arrival['key'][0]) for arrival in found[:-1]], \
+        found[-1]['order']
+
+
+def require(condition, message):
+    if not condition:
+        raise ValueError(message)
+
+
+def windows(breaks, order, goals):
+    """(first tick, targets) per window of a route, last to first: from the
+    origin or a break through the next `goals` targets of its order."""
+    return [(tick, tuple([slot for slot in order if not mask >> slot & 1][:goals])) for tick, mask in reversed(breaks)]
+
+
+def seed(env, dig, pads):
+    """Offer a dig the states of the route it is a window of."""
+    with dig.parked.keep() as walker:
+        mask, since, origin, standing = dig.parked.state['broken_targets'], 0, dig.origin, set(dig.goals)
+        for i, pad in enumerate(pads):
+            state = walker.step((pad,))
+            if state['terminal']:
+                return
+            if state['broken_targets'] != mask:
+                mask, since, origin = state['broken_targets'], i + 1, U.key_of(state)[1:3]
+                standing = {goal for goal in standing if not mask >> goal & 1}
+                if not standing:
+                    return
+            lead = pads[:i + 1]
+            dig.offer(state, lambda: lead, since, origin)
+
+
+def work(index, pipe, args, course):
+    """One worker: digs the window it is given and trades cells until told the next."""
+    torch.set_num_threads(1)
+    checkpoint = torch.load(args.policy, weights_only=False)
+    config = U.Config(case=str(args.case), executable=str(args.executable), asset_root=str(args.asset_root),
+                      geometry=True, course=course, horizon=args.horizon, track_ticks=args.track_ticks, dig_share=1.0)
+    model = T.networks(tuple(checkpoint['hidden']), 0.0, width=len(U.OBSERVATION_NAMES), courses=len(checkpoint['courses']))
+    model.load_state_dict(checkpoint['model'])
+    env = U.TourEnv(config, ([], {}, []), 0, seed=args.seed + index)
+    rng, noise = random.Random(args.seed + index), NOISE[index % len(NOISE)]
+    shared = {}                         # one object per pad: a cell's way is hundreds of them, most of them the route's
+
+    def share(pads):
+        return tuple(shared.setdefault(pad, pad) for pad in pads)
+
+    pipe.send(('ready', None, None, None, 0))
+    serial, dig, sent, decisions = None, None, {}, 0
+    observation = motion = None
+    try:
+        while True:
+            message = pipe.recv()
+            if message is None:
+                return
+            if message[0] == 'dig':
+                _, serial, route, order, first, goals = message
+                whole = C.pads_of(route)
+                name, prefix = f'window-{serial}', ''.join(pad.hex() for pad in whole[:first])
+                row = (name, first, prefix, {goals[0]: 1.0})
+                env.assign([row], {}, [(name, prefix, goals)], orders=[(route, order)])
+                dig = env.digs[name, goals]
+                seed(env, dig, whole[first:])
+                for episode in env.episodes:
+                    episode.snap.close()
+                env.episodes = [env.start() for _ in range(args.envs)]
+                observation, motion = env.observe()
+                sent = {}
+            else:
+                for key, cell in message[1].items():
+                    if key not in dig.cells or cell[0] < dig.cells[key][0]:
+                        dig.cells[key] = [cell[0], share(cell[1]), cell[2], 0, cell[4], cell[5]]
+                        sent[key] = cell[0]
+                        if cell[2] is not None:
+                            dig.far[key[0]] = max(dig.far[key[0]], cell[2])
+            best, until = None, time.time() + args.sync
+            while time.time() < until:
+                with torch.no_grad():
+                    heads, _ = model(torch.from_numpy(observation), torch.from_numpy(motion))
+                    action = torch.stack([head.sample() for head in heads], -1).numpy()
+                for slot in range(len(action)):
+                    if rng.random() < noise:
+                        action[slot] = [rng.randrange(size) for size in C.SIZES]
+                observation, motion, _, _, _, found, _ = env.step(action)
+                decisions += len(action)
+                for arrival in found:
+                    if arrival['complete'] and (best is None or arrival['tick'] < best[0]):
+                        best = (arrival['tick'], arrival['route'], arrival['order'], arrival['via'])
+            delta = {key: cell for key, cell in dig.cells.items() if cell[0] < sent.get(key, R.MAX_TICKS)}
+            sent.update((key, cell[0]) for key, cell in delta.items())
+            pipe.send(('cells', serial, delta, best, decisions))
+    finally:
+        env.close()
+
+
+def main(argv=None):
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument('--case', type=Path, required=True)
+    parser.add_argument('--policy', type=Path, required=True, help="a tour run's policy.pt")
+    parser.add_argument('--course', required=True, help="the course's name in the policy's run")
+    parser.add_argument('--route', type=Path, required=True, help='the route to refine (btt.route.v1)')
+    parser.add_argument('--output', type=Path, required=True, help='where the best route so far is written')
+    parser.add_argument('--build-dir', type=Path, required=True)
+    parser.add_argument('--asset-root', type=Path, default=Path(__file__).resolve().parents[1] / 'local/extracted/files')
+    parser.add_argument('--workers', type=int, default=8)
+    parser.add_argument('--envs', type=int, default=32)
+    parser.add_argument('--goals', type=int, default=3, help='targets a window runs through')
+    parser.add_argument('--minutes', type=float, default=5.0, help='per window')
+    parser.add_argument('--hours', type=float, default=1.0)
+    parser.add_argument('--first', type=int, help='dig one window only: the one that starts at this break (0 is the origin)')
+    parser.add_argument('--skip', type=int, default=0, help='windows from the end to leave for the next sweep')
+    parser.add_argument('--horizon', type=int, default=400)
+    parser.add_argument('--track-ticks', type=int, default=2800)
+    parser.add_argument('--sync', type=float, default=15.0, help="seconds between a worker's trades of cells with the rest")
+    parser.add_argument('--seed', type=int, default=1)
+    args = parser.parse_args(argv)
+    args.case, args.policy = args.case.resolve(), args.policy.resolve()
+    args.executable = (args.build_dir / 'scene-start-probe').resolve()
+    args.asset_root = args.asset_root.resolve()
+    origin = R.Origin(args.case)
+    names = torch.load(args.policy, weights_only=False)['courses']
+    require(args.course in names, f'the policy has no course {args.course!r}: {names}')
+    session = R.RouteSession(args.executable, args.asset_root, origin)
+    world = U.S.World(session, calibrate=False, geometry=False)
+    whole = R.load_route(args.route, origin).pads
+    breaks, order = breaks_of(world, whole)
+    text = ''.join(pad.hex() for pad in whole)
+    cold = T.verified(session, text)
+    require(cold is not None, 'the route does not complete on its last tick')
+    best = (len(whole), text, order, cold.match_frames)
+    log = args.output.with_suffix('.log.jsonl')
+
+    def note(**row):
+        row['seconds'] = round(time.time() - started, 1)
+        with log.open('a') as stream:
+            stream.write(json.dumps(row) + '\n')
+        print(json.dumps(row), flush=True)
+
+    def write():
+        args.output.write_text(json.dumps(R.Route(origin.id, C.pads_of(best[1])).to_json()) + '\n')
+
+    context = multiprocessing.get_context('fork')
+    pipes, workers = [], []
+    for index in range(args.workers):
+        ours, theirs = context.Pipe()
+        workers.append(context.Process(target=work, args=(index, theirs, args, names.index(args.course)), daemon=True))
+        workers[-1].start()
+        theirs.close()
+        pipes.append(ours)
+    started, serial, turn = time.time(), 0, args.skip
+    note(event='start', ticks=best[0], frames=best[3], order=order, workers=args.workers)
+    todo = windows(breaks, order, args.goals)
+    cells, has, total, until = {}, [{} for _ in pipes], [0] * len(pipes), 0.0
+    window = None
+    try:
+        while time.time() - started < args.hours * 3600:
+            for pipe in wait(pipes):
+                index = pipes.index(pipe)
+                kind, theirs, delta, found, decisions = pipe.recv()
+                total[index] = decisions
+                if kind == 'cells' and theirs == serial:
+                    for key, cell in delta.items():
+                        has[index][key] = cell[0]
+                        if key not in cells or cell[0] < cells[key][0]:
+                            cells[key] = cell
+                cold = T.verified(session, found[1]) if found is not None and found[0] < best[0] else None
+                if cold is not None:
+                    best = (*found[:3], cold.match_frames)
+                    write()
+                    note(event='better', ticks=best[0], frames=best[3], order=best[2], via=found[3], window=window)
+                if time.time() >= until:
+                    # The next window, of the best route so far: every worker is told as it next reports.
+                    if window is not None:
+                        note(event='window', window=window, cells=len(cells), decisions=sum(total), ticks=best[0])
+                    if best[0] < len(whole) or window is None:
+                        whole = C.pads_of(best[1])
+                        breaks, order = breaks_of(world, whole)
+                        todo = windows(breaks, order, args.goals)
+                    window = todo[turn % len(todo)] if args.first is None else todo[len(todo) - 1 - args.first]
+                    turn, serial, until = turn + 1, serial + 1, time.time() + args.minutes * 60
+                    cells, has = {}, [{} for _ in pipes]
+                    told = set()
+                if index not in told:
+                    told.add(index)
+                    pipe.send(('dig', serial, best[1], best[2], window[0], window[1]))
+                else:
+                    out = {key: cell for key, cell in cells.items() if cell[0] < has[index].get(key, R.MAX_TICKS)}
+                    has[index].update((key, cell[0]) for key, cell in out.items())
+                    pipe.send(('cells', out))
+    finally:
+        note(event='end', ticks=best[0], frames=best[3], decisions=sum(total))
+        write()
+        for worker in workers:
+            worker.terminate()
+        world.close()
+        session.close()
+    return best[0]
+
+
+if __name__ == '__main__':
+    main()

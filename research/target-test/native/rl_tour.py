@@ -52,7 +52,9 @@ capture matches it.
 """
 from __future__ import annotations
 
+import bisect
 from collections import OrderedDict
+import itertools
 from dataclasses import dataclass, field
 import math
 import random
@@ -155,19 +157,18 @@ class Dig:
     way of leaving a goal that was seen is somewhere to start the next segment
     from."""
     CELL = 8.0                  # units per position cell
+    FAST = 1.0                  # units per tick sideways from which a state is carried, not placed
     PACE = 1.0                  # units per tick assumed for the rest of the way when cells are compared
     TEMPERATURE = 40.0          # ticks of promise per e-fold of a cell's weight
     UNIFORM = 0.1
+    WEIGH = 64                  # cells per start between two weighings of an archive
     SPECIALS = 341              # motion ids from here are the fighter's own
 
     def __init__(self, world, pads, goals):
         self.world, self.pads, self.goals = world, tuple(pads), tuple(goals)
         self.parked = world.root.keep(self.pads) if self.pads else world.root.keep()
         self.tick, self.cells, self.best = self.parked.state['tick'], {}, None
-        self.far = [0.0] * len(self.goals)
-        # Per stage, the straight way through the goals after its own.
-        spots = [world.track[0][goal] for goal in self.goals]
-        self.ahead = [sum(math.dist(a, b) for a, b in zip(spots[stage:], spots[stage + 1:])) for stage in range(len(spots))]
+        self.far, self.stale, self.weighed = [0.0] * len(self.goals), 0, None
         self.origin = key_of(self.parked.state)[1:3]
         self.offer(self.parked.state, lambda: (), 0, self.origin)
 
@@ -185,8 +186,10 @@ class Dig:
         x, y = state['position']
         motion = state['motion_id']
         mode = motion if motion >= self.SPECIALS else -1 if motion in FALL_SPECIAL else 0
+        # Which way it is carried, too: a fighter sliding through a place can reach what one standing there cannot.
+        speed = state['velocity'][0]
         return (self.stage(state), math.floor(x / self.CELL), math.floor(y / self.CELL), state['ground_or_air'],
-                min(state['jumps_used'], 2), state['facing'] > 0, mode)
+                min(state['jumps_used'], 2), state['facing'] > 0, mode, (speed > self.FAST) - (speed < -self.FAST))
 
     def offer(self, state, lead, since, origin):
         """Keep a state if it is the earliest in its cell. `lead` gives the pads
@@ -206,16 +209,30 @@ class Dig:
         self.cells[key] = [tick, lead(), path, held[3] if held is not None else 0, since, origin]
 
     def fork(self, rng):
-        """(snapshot, pads from the entry, since, origin) at a cell. A cell is weighted
-        by the time it promises the whole dig and by how seldom it was started
-        from, with a uniform share: the promise is a guess, and the way to a
-        goal can lead away from it first."""
-        rows = list(self.cells.items())
-        promise = [cell[0] + ((self.far[key[0]] if cell[2] is None else cell[2])
-                              + self.ahead[key[0]]) / self.PACE for key, cell in rows]
-        least = min(promise)
-        chosen = rng.choices(rows, [(math.exp(-(p - least) / self.TEMPERATURE) + self.UNIFORM) / math.sqrt(1 + cell[3])
-                                    for p, (_, cell) in zip(promise, rows)])[0][1]
+        """(snapshot, pads from the entry, since, origin) at a cell. Each goal's
+        cells share the starts equally: an assumed pace prices the goals ahead
+        too cheaply or too dearly, and either way one end of a long dig would
+        take them all, while a stretch is only as good as each segment of it.
+        Among one goal's, a cell is weighted by the time it promises to that
+        goal and by how seldom it was started from, with a uniform share: the
+        promise is a guess, and the way to a goal can lead away from it first."""
+        if self.stale <= 0:
+            # Weighed once per so many starts: an archive of tens of thousands of cells costs more to weigh than a segment to run.
+            rows = list(self.cells.values())
+            stages = [key[0] for key in self.cells]
+            promise = [cell[0] + (self.far[stage] if cell[2] is None else cell[2]) / self.PACE for stage, cell in zip(stages, rows)]
+            least, total = {}, {}
+            for stage, p in zip(stages, promise):
+                least[stage] = min(least.get(stage, p), p)
+            weights = [(math.exp(-(p - least[stage]) / self.TEMPERATURE) + self.UNIFORM) / math.sqrt(1 + cell[3])
+                       for stage, p, cell in zip(stages, promise, rows)]
+            for stage, weight in zip(stages, weights):
+                total[stage] = total.get(stage, 0.0) + weight
+            self.weighed = rows, list(itertools.accumulate(weight / total[stage] for stage, weight in zip(stages, weights)))
+            self.stale = max(1, len(rows) // self.WEIGH)
+        self.stale -= 1
+        rows, heights = self.weighed
+        chosen = rows[min(bisect.bisect(heights, rng.random() * heights[-1]), len(rows) - 1)]
         chosen[3] += 1
         snap = self.parked.keep(chosen[1]) if chosen[1] else self.parked.keep()
         return snap, chosen[1], chosen[4], chosen[5]
