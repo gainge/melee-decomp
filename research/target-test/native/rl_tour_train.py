@@ -126,6 +126,11 @@ def open_course(row, index, args):
             ticks, course.order, text = kept[0]
             course.best = (ticks, T.verified(session, text).match_frames, text)
         course.table.best = course.best and course.best[0]
+    if args.geometry and course.best is not None:
+        # The workers' guide follows the best route's own breaks, and so sees what they open.
+        with course.world.root.keep() as walker:
+            U.GUIDES[config.case, config.track_ticks] = S.Guide.along(
+                walker, C.pads_of(course.best[2]), course.world.track, U.GUIDES[config.case, config.track_ticks])
     return course
 
 

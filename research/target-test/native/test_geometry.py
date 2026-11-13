@@ -62,13 +62,41 @@ class GeometryTests(unittest.TestCase):
         self.assertEqual(guide.distance(0, -5, 0, 60), clear.distance(0, -5, 0))
 
 
+class Stepped:
+    """A snapshot's part in Guide.along: lines of which the second is switched off after a given tick."""
+
+    def __init__(self, lines, off, last):
+        self.tick, self.lines, self.off, self.last = 0, lines, off, last
+
+    def step(self, pads):
+        self.tick += len(pads)
+        return {'terminal': self.tick >= self.last}
+
+    def geometry(self):
+        return [line[:6] + (0,) if index == 1 and self.tick >= self.off else line for index, line in enumerate(self.lines)]
+
+
+class AlongTests(unittest.TestCase):
+    def test_a_line_switched_off_is_a_sample_of_its_own(self):
+        wall, block = (0, -40, 0, 40, 8, 0, 1), (-40, 20, 40, 20, 2, 0, 1)
+        track = [{0: (10, 60)}] * 200
+        neutral = Guide([(0, Field([wall, block], {0: [(10, 60)]})), (120, Field([wall, block], {0: [(10, 60)]}))])
+        guide = Guide.along(Stepped([wall, block], 7, 100), [None] * 100, track, neutral)
+        self.assertEqual([tick for tick, _ in guide.samples], [0, 7, 120], 'the same lines again are no new sample')
+        # Under the block the target is a way round it, until the block is gone.
+        self.assertGreater(guide.distance(0, 10, 0, 6), guide.distance(0, 10, 0, 7) + 20)
+        self.assertIs(guide.field_at(130), neutral.samples[1][1], "past the route's end the neutral run's samples stand")
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--executable', type=Path)  # gate interface; no native process needed
     parser.add_argument('--asset-root', type=Path)
     parser.add_argument('--report', type=Path)
     args = parser.parse_args()
-    result = unittest.TextTestRunner(verbosity=2).run(unittest.defaultTestLoader.loadTestsFromTestCase(GeometryTests))
+    loader = unittest.defaultTestLoader
+    result = unittest.TextTestRunner(verbosity=2).run(unittest.TestSuite(
+        [loader.loadTestsFromTestCase(GeometryTests), loader.loadTestsFromTestCase(AlongTests)]))
     if args.report:
         args.report.write_text(json.dumps({'passed': result.wasSuccessful(), 'tests': result.testsRun}) + '\n')
     raise SystemExit(0 if result.wasSuccessful() else 1)

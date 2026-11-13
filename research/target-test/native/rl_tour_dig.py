@@ -218,8 +218,10 @@ def main(argv=None):
     require(args.course in names, f'the policy has no course {args.course!r}: {names}')
     session = R.RouteSession(args.executable, args.asset_root, origin)
     world = U.S.World(session, ticks=args.track_ticks, calibrate=False)
-    U.GUIDES[str(args.case), args.track_ticks] = world.guide
     whole = R.load_route(args.route, origin).pads
+    with world.root.keep() as walker:
+        # The route's own breaks, and so what they open: no neutral run shows it.
+        U.GUIDES[str(args.case), args.track_ticks] = U.S.Guide.along(walker, whole, world.track, world.guide)
     breaks, order = breaks_of(world, whole)
     text = ''.join(pad.hex() for pad in whole)
     cold = T.verified(session, text)

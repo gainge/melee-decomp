@@ -207,5 +207,32 @@ class Guide:
                 previous = lines
         return cls(samples)
 
+    @classmethod
+    def along(cls, snapshot, pads, track, after=None):
+        """From a snapshot stepped through a route's own inputs. What breaking
+        a target opens or closes is in no neutral run: on Ice Climbers' course
+        the blocks over the first target go a few ticks after it, and a guide
+        that never sees them gone prices the way up round the far end of
+        their platform, for every state, whatever is broken. Sampled as
+        build() samples and at each tick a line is switched on or off. Past
+        the route's end the samples of `after` (a guide of the neutral run)
+        stand: the stage still moves on its own clock there."""
+        targets = {slot: [tick_targets[slot] for tick_targets in track] for slot in track[0]}
+        samples, built, flags, first = [], {}, None, snapshot.tick
+        for tick in range(first, first + len(pads) + 1):
+            if tick > first:
+                if snapshot.step((pads[tick - first - 1],))['terminal']:
+                    break
+            lines = snapshot.geometry()
+            now = tuple(line[6] for line in lines)
+            if (tick - first) % SAMPLE == 0 or now != flags:
+                key = tuple(lines)
+                if key not in built:
+                    built[key] = Field(lines, targets)
+                if not samples or samples[-1][1] is not built[key]:
+                    samples.append((tick, built[key]))
+                flags = now
+        return cls(samples + [sample for sample in (after.samples if after is not None else []) if sample[0] > tick])
+
     def distance(self, slot, x, y, tick):
         return self.field_at(tick).distance(slot, x, y)
