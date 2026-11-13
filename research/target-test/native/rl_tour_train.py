@@ -119,6 +119,9 @@ def open_course(row, index, args):
     return course
 
 
+ENTRY = 90          # ticks of a route before a fighter can act, about; for weighing its first segment
+
+
 def best_dig(course, rng, temperature):
     """A dig along a kept route: from where one of its segments begins, toward
     the one to three targets it breaks next. The route is drawn as the routes'
@@ -137,7 +140,10 @@ def best_dig(course, rng, temperature):
         breaks = [found['tick'] for found in U.arrivals_along(course.world, C.pads_of(text))]
         course.walked[text] = [0] + breaks[:-1] + [ticks]
     starts = course.walked[text]
-    k = rng.choices(range(len(starts) - 1), [end - start for start, end in zip(starts, starts[1:])])[0]
+    # The first segment opens with the entry, when no input counts: that much of it nothing can shorten.
+    lengths = [end - start for start, end in zip(starts, starts[1:])]
+    lengths[0] = max(1, lengths[0] - ENTRY)
+    k = rng.choices(range(len(lengths)), lengths)[0]
     goals = tuple(order[k:k + rng.choice((1, 2, 3))])
     return f'kept@{starts[k]}/{ticks}/{hash(text) & 0xffff:04x}', text[:16 * starts[k]], goals
 
