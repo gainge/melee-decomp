@@ -190,6 +190,19 @@ def check_follow(C, U, config, session, entries, earliest, route):
                 made += sum('hop' in summary for summary in finished)
         finally:
             hopper.close()
+        # A dig past its goals: a state with the route's targets broken sooner than the route had them
+        # goes on through the rest of the route's order; the route's own state does not.
+        env.assign(entries, earliest, orders=[(route, own)])
+        known = env.best_route()
+        tick = known.breaks[3]
+        episode = U.Segment(env.world.root.keep(known.whole[:tick]), 'dug', known.whole[:tick - 9], list(known.whole[tick - 9:tick]),
+                            own[2], 0, 0, 0.0, 0)
+        state = episode.snap.state
+        assert env.beyond(episode, state) is None, 'no sooner than its route'
+        past = env.beyond(episode, dict(state, tick=state['tick'] - 4))
+        assert (past.goal, past.after, past.queue) == (own[3], own[4], tuple(own[5:])) and past.home is known
+        assert past.prefix == known.whole[:tick] and not past.pads and past.dig is None and past.via == 'dig '
+        episode.snap.close()
         # Joining the route: from each place the route stands on the ground twice, the earlier state is
         # offered the rest of the route after the later one. Whatever comes of it is a completion sooner
         # than the route that replays cold.

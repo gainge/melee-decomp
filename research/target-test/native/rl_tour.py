@@ -498,6 +498,25 @@ class TourEnv:
         if rest:
             episode.after, episode.queue, episode.via = rest[0], tuple(rest[1:]), episode.via + 'carry '
 
+    def beyond(self, episode, state):
+        """The episode a dig goes on as once its last goal is broken sooner
+        than the best route had the same targets broken, or None: through
+        the rest of that route's order, from where it stands. What a dig
+        gains inside its goals is otherwise lost at their edge. The route
+        can be joined further on, and a finish by the controller is a whole
+        route as well."""
+        known, now = self.best, state['tick'] - self.base
+        if known is None or state['broken_targets'] not in known.masks or now >= known.masks.index(state['broken_targets']):
+            return None
+        rest = [goal for goal in known.order if not state['broken_targets'] >> goal & 1]
+        if not rest:
+            return None
+        episode.snap.state = state
+        return Segment(episode.snap, episode.entry, episode.prefix + tuple(episode.pads), [], rest[0], state['tick'],
+                       state['tick'] + self.config.horizon, self.potential(state, rest[0]), state['tick'],
+                       origin=key_of(state)[1:3], after=rest[1] if len(rest) > 1 else C.NO_GOAL, queue=tuple(rest[2:]),
+                       home=known, via=episode.via + 'dig ')
+
     def sooner(self, state, total):
         """Whether a break state `total` ticks in is news: sooner than its key
         is held, or a completion sooner than its order's among the routes kept."""
@@ -839,8 +858,11 @@ class TourEnv:
                                                state['tick'] + self.config.horizon, self.potential(state, following),
                                                state['tick'], dig=dig, lead=lead, origin=origin)
                 else:
-                    episode.snap.close()
-                    self.episodes[i] = self.start()
+                    onward = self.beyond(episode, state) if broke and dig is not None and not state['terminal'] else None
+                    if onward is None:
+                        episode.snap.close()
+                        onward = self.start()
+                    self.episodes[i] = onward
         observations, motions = self.observe()
         found, self.found = self.found, []
         return observations, motions, rewards, dones, finished, found, forced
