@@ -17,8 +17,8 @@ from test_learn import origin_fox
 
 def check_windows(D):
     breaks = [(0, 0b0000), (100, 0b0010), (150, 0b1011)]
-    assert D.windows(breaks, [1, 0, 3, 2], 2) == [(150, (2,)), (100, (0, 3)), (0, (1, 0))]
-    assert D.windows(breaks, [1, 0, 3, 2], 9)[-1] == (0, (1, 0, 3, 2))
+    assert D.windows(breaks, [1, 0, 3, 2], 2) == [(150, (2,)), (100, (0, 3)), (0, (1, 0)), (100, (3, 0)), (0, (0, 1))]
+    assert D.windows(breaks, [1, 0, 3, 2], 9)[2:] == [(0, (1, 0, 3, 2)), (100, (3, 0, 2)), (0, (0, 1, 3, 2))]
 
 
 def check_seed(C, U, D, config, whole):
@@ -26,6 +26,7 @@ def check_seed(C, U, D, config, whole):
     try:
         breaks, order = D.breaks_of(env.world, whole)
         first, goals = D.windows(breaks, order, 2)[3]
+        assert goals == tuple(order[-4:-2])
         prefix = ''.join(pad.hex() for pad in whole[:first])
         env.assign([('window', first, prefix, {goals[0]: 1.0})], {}, [('window', prefix, goals)])
         dig = env.digs['window', goals]

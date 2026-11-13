@@ -24,12 +24,13 @@ cold-replay agreement checks native consistency only.
 
 ## Status
 
-- **Routes are discovered and refined in policy space without steering, and two
+- **Routes are discovered and refined in policy space without steering, and three
   records have fallen that way.** A segment controller that sees the course's geometry,
   with a table over break orders, took Ganondorf on Fox's course from the search's 1497
-  frames to 736 (RTA 747, steered 745) and on Pikachu's from 2055 to 724 (RTA 725),
-  both captured and matched. The other three pairings with no TAS record stand at
-  Kirby's 782 (763), Ice Climbers' 878 (810) and Captain Falcon's 744 (682). See
+  frames to 736 (RTA 747, steered 745) and on Pikachu's from 2055 to 724 (RTA 725); a
+  shared dig of the route's last stretch then took Kirby's to 761 (RTA 763). All three
+  are captured and matched. The other two pairings with no TAS record stand at Captain
+  Falcon's 699 captured (682) and Ice Climbers' 836 (810). See
   [Route refinement in policy space](#route-refinement-in-policy-space).
 - **The 2026-11-08 quality screen does not justify a new default.** Three isolated
   prototypes produce useful individual routes, with mixed paired results. The
@@ -706,8 +707,50 @@ ground, to be covered sooner than the route does; those made take about four fif
 the route's time, and they need light imitation beside them, since a controller that
 cannot repeat the rest of its route cannot cash a local gain.
 
-Captured and matched so far: Fox's 736, Pikachu's 724, Captain Falcon's 736, Ice
-Climbers' 836, Kirby's 782 (RTA 747, 725, 682, 810, 763).
+**Dig sweeps (2026-11-13).** Where a tour run stalls, the slow stretches are slow by
+several decisions at once: a different way off a ledge, a special that also carries the
+fighter on, a jump kept for the target after. A policy that changes one of them is paid
+nothing until the rest are in place, and two hours of training moved Kirby's route by one
+frame. A dig has no such gradient to climb, since every state it reaches is kept by its
+cell and built on, but inside a tour run each dig was one worker's, a few hundred cells,
+and gone in 200 iterations. `rl_tour_dig.py` makes one dig the work of every worker:
+each explores its own copy with the run's controller (5 to 50 per cent of decisions at
+random, by worker), and every 15 seconds trades cells with the rest. A dig is a window
+of a kept route, from one of its breaks through its next three targets, and a sweep
+takes the windows in turn from the best route so far.
+
+- *Kirby's last two targets* cost the route 284 of its 924 ticks. Fourteen workers on
+  that window had the route's time in 30 seconds and 246 ticks in five minutes: 761
+  frames, captured and matched, under the RTA's 763.
+- *A window in the middle needs a way back.* The archive starts with the route's own
+  states, and the route is each worker's best, so a grounded state that stands where the
+  route does, sooner, is tried with the rest replayed (`join`); most of Captain Falcon's
+  gains came that way, 735 to 693 in about an hour of sweeping. An episode that has the
+  window's targets broken sooner than the route runs on through the rest of the order,
+  and a window done at least three ticks sooner with the route no better is followed by
+  a dig from where it ended through every target left.
+- *What a window took the route and the dig is logged*, and it is the test of a
+  suspected gain. Captain Falcon's first three targets were once reported 78 ticks
+  sooner, by a dig that took the centre-right target on the way up. Dug on purpose, with
+  the window's first two targets swapped (every other pass does this), the stretch
+  through the next target came out two ticks sooner: the route takes that target on its
+  way down for nearly nothing. The first half of that route is tight, and so is all of
+  Ice Climbers' at five minutes a window.
+- *A dig's goals share its starts equally.* Weighted by one promise across goals, a long
+  window gave nearly every start to its last goal. Cells also hold which way the fighter
+  is carried and what is broken.
+- *Memory.* The guide's distance tables were Python lists, a float object per cell, and
+  each worker built its own. Packed, and built once before the workers fork, a worker on
+  Ice Climbers' course takes under 600 MB where it took 1.25 GB, which is what lets that
+  course have more than a handful.
+
+The same day a fault in self-imitation was found by a crash: the cache of decoded
+decisions was keyed by a route's address, and once a kept route was freed the next one
+allocated there was taught the freed route's decisions. Replays then fell out of step
+with their own pads. Runs that improved often, the ones worth most, were the ones it hit.
+
+Captured and matched so far: Fox's 736, Pikachu's 724, Kirby's 761, Captain Falcon's
+699, Ice Climbers' 836 (RTA 747, 725, 763, 682, 810).
 
 Memory, not cores, bounds a run on this host: an episode slot is a forked process of
 about 14 MB, and a course with moving geometry holds a guide field per sampled tick (2.4

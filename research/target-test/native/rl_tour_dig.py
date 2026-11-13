@@ -23,7 +23,8 @@ stands where the route does, sooner, is tried with the rest of the route
 replayed, which is how a window in the middle of a route becomes a whole
 route again. The last windows run to the end of the course and need no such
 luck. A sweep takes the windows in turn, last to first and over again, and
-each starts from the best route so far.
+each starts from the best route so far. Every other pass takes each window
+with its first two targets swapped.
 
 A window can be done sooner and the route be no better for it: the stretch
 ends somewhere the rest of the route does not start from, and the controller
@@ -68,8 +69,14 @@ def require(condition, message):
 
 def windows(breaks, order, goals):
     """(first tick, targets) per window of a route, last to first: from the
-    origin or a break through the next `goals` targets of its order."""
-    return [(tick, tuple([slot for slot in order if not mask >> slot & 1][:goals])) for tick, mask in reversed(breaks)]
+    origin or a break through the next `goals` targets of its order. Then
+    the same windows with their first two targets the other way round: the
+    route's states are in such a dig too, but its segments set out for the
+    later target first, which is how a target that lies on the way to the
+    one before it is found to."""
+    rest = [(tick, [slot for slot in order if not mask >> slot & 1]) for tick, mask in reversed(breaks)]
+    return [(tick, tuple(left[:goals])) for tick, left in rest] \
+        + [(tick, tuple([left[1], left[0]] + left[2:goals])) for tick, left in rest if len(left) > 1]
 
 
 def seed(env, dig, pads):
@@ -170,8 +177,8 @@ def main(argv=None):
     parser.add_argument('--gain', type=int, default=3,
                         help='ticks sooner than the route a window must be done for a dig to carry it on to the end')
     parser.add_argument('--hours', type=float, default=1.0)
-    parser.add_argument('--first', type=int, help='dig one window only: the one that starts at this break (0 is the origin)')
-    parser.add_argument('--skip', type=int, default=0, help='windows from the end to leave for the next sweep')
+    parser.add_argument('--skip', type=int, default=0, help='windows to pass over at the start: the sweep begins at the next')
+    parser.add_argument('--one', action='store_true', help='dig that window only, over and over')
     parser.add_argument('--horizon', type=int, default=400)
     parser.add_argument('--track-ticks', type=int, default=2800)
     parser.add_argument('--sync', type=float, default=15.0, help="seconds between a worker's trades of cells with the rest")
@@ -256,7 +263,7 @@ def main(argv=None):
                     if onward is not None:
                         window = onward
                     else:
-                        first, goals = todo[turn % len(todo)] if args.first is None else todo[len(todo) - 1 - args.first]
+                        first, goals = todo[(args.skip if args.one else turn) % len(todo)]
                         done = [tick for tick, mask in breaks if all(mask >> goal & 1 for goal in goals)]
                         window = {'first': first, 'goals': goals, 'done': done[0] if done else len(whole), 'onward': False,
                                   'prefix': best[1][:first * 16]}
