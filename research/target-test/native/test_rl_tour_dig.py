@@ -58,6 +58,13 @@ def check_seed(C, U, D, config, whole):
         env.close()
 
 
+def check_splice(D, session, whole, breaks):
+    """A stretch that is the route's own, through one of its breaks, joins the rest with no bridge and is the route again."""
+    text, done = ''.join(pad.hex() for pad in whole), breaks[4][0]
+    ticks, joined = D.splice(session, 2, text[:done * 16], text, done)
+    assert ticks == len(whole) and joined == text
+
+
 def check_sweep(C, T, U, D, origin, args, whole, folder):
     import torch
     model = T.networks((32, 32), 0.0, width=len(U.OBSERVATION_NAMES), courses=1)
@@ -107,6 +114,8 @@ def main():
         assert result.stop_reason == 'completed'
         whole = origin.recorded.pads[:result.ticks]
         assert T.verified(session, ''.join(pad.hex() for pad in whole)) is not None
+        with U.S.World(session, calibrate=False, geometry=False) as world:
+            check_splice(D, session, whole, D.breaks_of(world, whole)[0])
     config = U.Config(case=str(origin.case_path), executable=executable, asset_root=asset_root, geometry=True, dig_share=1.0)
     report = {'seeded': check_seed(C, U, D, config, whole)}
     with tempfile.TemporaryDirectory() as folder:

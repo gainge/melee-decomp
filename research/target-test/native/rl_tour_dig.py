@@ -28,9 +28,11 @@ with its first two targets swapped.
 
 A window can be done sooner and the route be no better for it: the stretch
 ends somewhere the rest of the route does not start from, and the controller
-alone does not make up the difference. Such a window is followed by a dig
-from the state that ended it through every target left, with nothing of the
-route to start from but its order.
+alone does not make up the difference. The rest of the route is then tried
+from the end of the stretch behind every short bridge (splice): a few ticks
+standing or walking, the rest taken up a little later. Failing that, such a
+window is followed by a dig from the state that ended it through every target
+left, with nothing of the route to start from but its order.
 
 The controller is the run's (policy.pt) and is not trained here; the route
 written is a native prediction like any other.
@@ -50,8 +52,11 @@ import rl_course as C
 import rl_course_train as T
 import rl_tour as U
 import route as R
+import trim as M
 
 NOISE = (0.05, 0.15, 0.3, 0.5)      # share of decisions made at random, by worker in turn
+BRIDGE = 12             # ticks of standing, or of walking either way, tried between a stretch and the rest of its route
+AFTER = 40              # ticks past the route's own break from which its rest is tried
 
 
 def breaks_of(world, pads):
@@ -77,6 +82,29 @@ def windows(breaks, order, goals):
     rest = [(tick, [slot for slot in order if not mask >> slot & 1]) for tick, mask in reversed(breaks)]
     return [(tick, tuple(left[:goals])) for tick, left in rest] \
         + [(tick, tuple([left[1], left[0]] + left[2:goals])) for tick, left in rest if len(left) > 1]
+
+
+def splice(session, workers, made, route, done):
+    """(ticks, pad hex) of the soonest whole route made of a stretch dug
+    sooner (`made`, through the break the route makes at tick `done`) and
+    the rest of the route it was dug from, or None. The stretch seldom ends
+    where the route stood, to the unit and the frame, and the rest replayed
+    from any other state usually goes wrong; but often enough it ends on the
+    same floor a step away or a few frames further through the same motion,
+    and then a few ticks of standing or walking, and the rest taken up a
+    little later, is all the bridge it needs. Every such bridge is run."""
+    prefix, whole = C.pads_of(made), C.pads_of(route)
+    actions, neutral = U.S.Actions(session.origin, 'full'), session.origin.neutral()
+    bridges = [()] + [(actions.pad((), stick),) * ticks for stick in ((0, 0), (-80, 0), (80, 0)) for ticks in range(1, BRIDGE + 1)]
+    family = [bridge + whole[first:] + (neutral,) * 8 for bridge in bridges for first in range(done, min(done + AFTER, len(whole)))]
+    with M.Trimmer(session, workers) as trimmer:
+        trimmer.rewind(prefix)
+        states = trimmer.evaluate(family)
+    finished = [(state['tick'], index) for index, state in enumerate(states) if state is not None and M.completion(state) is not None]
+    if not finished:
+        return None
+    ticks, index = min(finished)
+    return ticks, ''.join(pad.hex() for pad in prefix + family[index][:ticks - len(prefix)])
 
 
 def seed(env, dig, pads):
@@ -199,6 +227,7 @@ def main(argv=None):
     parser.add_argument('--minutes', type=float, default=5.0, help='per window; twice that for a dig that carries one on')
     parser.add_argument('--cells', type=int, default=150000,
                         help='a window ends early once its archive holds this many: memory, not time, bounds a sweep')
+    parser.add_argument('--splicers', type=int, default=8, help='route servers that try bridges from a quicker stretch to the rest of the route')
     parser.add_argument('--gain', type=int, default=3,
                         help='ticks sooner than the route a window must be done for a dig to carry it on to the end')
     parser.add_argument('--hours', type=float, default=1.0)
@@ -279,6 +308,17 @@ def main(argv=None):
                     if window is not None:
                         note(event='window', window=window, cells=len(cells), decisions=sum(total), ticks=best[0],
                              route=window['done'] - window['first'], dig=made and made[0] - window['first'])
+                        if made is not None and made[0] < window['done']:
+                            # The quicker stretch, for a look at what it does: the route's start through the window's last break.
+                            args.output.with_suffix('.made.json').write_text(
+                                json.dumps(R.Route(origin.id, C.pads_of(made[1])).to_json()) + '\n')
+                            joined = splice(session, args.splicers, made[1], best[1], window['done']) \
+                                if best[0] == before and not window['onward'] else None
+                            cold = T.verified(session, joined[1]) if joined is not None and joined[0] < best[0] else None
+                            if cold is not None:
+                                best = (joined[0], joined[1], breaks_of(world, C.pads_of(joined[1]))[1], cold.match_frames)
+                                write()
+                                note(event='better', ticks=best[0], frames=best[3], order=best[2], via='splice', window=window)
                         # A window done sooner that left the route no better: the stretch was found and could
                         # not be carried to the end by the route's own way on. The next dig starts where it
                         # ended and runs through every target left.
