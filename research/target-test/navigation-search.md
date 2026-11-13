@@ -24,14 +24,14 @@ cold-replay agreement checks native consistency only.
 
 ## Status
 
-- **Routes are discovered and refined in policy space without steering, and three
+- **Routes are discovered and refined in policy space without steering, and four
   records have fallen that way.** A segment controller that sees the course's geometry,
   with a table over break orders, took Ganondorf on Fox's course from the search's 1497
-  frames to 736 (RTA 747, steered 745) and on Pikachu's from 2055 to 724 (RTA 725); a
-  shared dig of the route's last stretch then took Kirby's to 761 (RTA 763). All three
-  are captured and matched. The other two pairings with no TAS record stand at Captain
-  Falcon's 699 captured (682) and Ice Climbers' 836 (810). See
-  [Route refinement in policy space](#route-refinement-in-policy-space).
+  frames to 736 (RTA 747, steered 745) and on Pikachu's from 2055 to 724 (RTA 725).
+  Shared digs of the routes' stretches, and a trim of the result, then took Kirby's to
+  761 (RTA 763) and Captain Falcon's to 681 (RTA 682). All four are captured and
+  matched. The last pairing with no TAS record, Ice Climbers', stands at 836 captured
+  (810). See [Route refinement in policy space](#route-refinement-in-policy-space).
 - **The 2026-11-08 quality screen does not justify a new default.** Three isolated
   prototypes produce useful individual routes, with mixed paired results. The
   [results and next experiments](#route-quality-experiments-2026-11-08) distinguish
@@ -725,10 +725,18 @@ takes the windows in turn from the best route so far.
 - *A window in the middle needs a way back.* The archive starts with the route's own
   states, and the route is each worker's best, so a grounded state that stands where the
   route does, sooner, is tried with the rest replayed (`join`); most of Captain Falcon's
-  gains came that way, 735 to 693 in about an hour of sweeping. An episode that has the
-  window's targets broken sooner than the route runs on through the rest of the order,
-  and a window done at least three ticks sooner with the route no better is followed by
-  a dig from where it ended through every target left.
+  gains came that way, 735 to 683 in about two hours of sweeping, the first 26 frames
+  in four minutes when a tail window broke the last four targets in another order. An
+  episode that has the window's targets broken sooner than the route runs on through
+  the rest of the order, and a window done at least three ticks sooner with the route no
+  better is followed by a dig from where it ended through every target left. Neither
+  has yet turned such a window into a better route: each one so far was a trade (a
+  target taken alone that the route takes two at a time, a state the rest cannot start
+  from), which the log of route against dig now shows for what it is.
+- *The join was misaligned.* It matched a grounded state on place and motion and held
+  the route at its last tick there, so a state one tick ahead in the same attack was
+  offered the rest of the route from the attack's end; and a single tick sooner was not
+  tried at all. It now matches how far through the motion the state is.
 - *What a window took the route and the dig is logged*, and it is the test of a
   suspected gain. Captain Falcon's first three targets were once reported 78 ticks
   sooner, by a dig that took the centre-right target on the way up. Dug on purpose, with
@@ -738,11 +746,24 @@ takes the windows in turn from the best route so far.
   Ice Climbers' at five minutes a window.
 - *A dig's goals share its starts equally.* Weighted by one promise across goals, a long
   window gave nearly every start to its last goal. Cells also hold which way the fighter
-  is carried and what is broken.
+  is carried, what is broken and how far through an attack it is; the last is many cells
+  where a stretch is mostly attacks, and a window ends early at `--cells`.
+- *Trim after digging.* Captain Falcon's sweep stopped at 683, a frame over the RTA,
+  with every window reporting the dig no quicker than the route. `trim.py` took two
+  ticks out of it in seven seconds (681, captured and matched): a dig keeps the earliest
+  state per cell, and a whole stretch moved one tick earlier is the same cells one tick
+  apart, which only an edit of the inputs sees. It had found nothing on the policy's own
+  routes two days earlier and was not run again until an agent, aiming an exhaustive
+  shift of three presses at the last two aerials, found the same two ticks by hand; that
+  run is registered too and says so. The trimmer now also keeps an edit that finishes no
+  sooner when the targets fall sooner on the whole, since an aerial that cannot start
+  until the one before it ends makes the first edit of such a chain worth nothing alone.
 - *Memory.* The guide's distance tables were Python lists, a float object per cell, and
   each worker built its own. Packed, and built once before the workers fork, a worker on
   Ice Climbers' course takes under 600 MB where it took 1.25 GB, which is what lets that
-  course have more than a handful.
+  course have more than a handful. A cell's way from the entry is a chain of links
+  shared with the cells it continues (`rl_tour.Lead`); held whole it was four kilobytes
+  a cell and exhausted the host twice.
 
 The same day a fault in self-imitation was found by a crash: the cache of decoded
 decisions was keyed by a route's address, and once a kept route was freed the next one
@@ -750,7 +771,10 @@ allocated there was taught the freed route's decisions. Replays then fell out of
 with their own pads. Runs that improved often, the ones worth most, were the ones it hit.
 
 Captured and matched so far: Fox's 736, Pikachu's 724, Kirby's 761, Captain Falcon's
-699, Ice Climbers' 836 (RTA 747, 725, 763, 682, 810).
+681, Ice Climbers' 836 (RTA 747, 725, 763, 682, 810). Ice Climbers' stands at 833 native
+in one order and 843 in the RTA's (bottom right first, bottom left last): both are
+tight under the trimmer and under five-minute windows, and what is left there is the
+climb itself.
 
 Memory, not cores, bounds a run on this host: an episode slot is a forked process of
 about 14 MB, and a course with moving geometry holds a guide field per sampled tick (2.4

@@ -989,9 +989,11 @@ records for the whole route.
       the window's targets broken sooner than the route runs on through the
       rest of its order. A sweep takes the windows last to first, `--minutes`
       each, from the best route so far, and writes each better route to
-      `--output` as it is found, with a `.log.jsonl` beside it. Use it where a
-      tour run has stalled; its route goes back into the run's manifest as a
-      seed.
+      `--output` as it is found, with a `.log.jsonl` beside it: each window's
+      line gives what its targets took the route and the dig. Use it where a
+      tour run has stalled, then run [`trim.py`](trim.py) on what it writes (a
+      stretch moved a tick earlier is the same cells to a dig and an edit to
+      the trimmer); the route goes back into the run's manifest as a seed.
 - **[`sim.py`](sim.py)** is the simulation wrapper the floor graph and a future
   learned controller share: reset to a kept state, act, observe. A `World` holds one
   origin's context (server, root snapshot, target track, geometry guide, calibrated
