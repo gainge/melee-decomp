@@ -148,6 +148,22 @@ def check_follow(C, U, config, session, entries, earliest, route):
                     assert len(episode.prefix) + len(episode.pads) == len(whole), 'a replay ends where its route does'
                     ended += 1
         assert ended
+        # A route's decisions are its own whatever stood at its address before it.
+        shifted = whole[1:] + whole[:1]
+        tick = next(tick for tick in range(100, len(whole) - 30) if env.decision(whole, tick) != env.decision(shifted, tick))
+        expected = env.decision(shifted, tick)
+        for _ in range(64):
+            gone = tuple(list(whole))
+            env.decision(gone, tick)
+            del gone
+            assert env.decision(tuple(list(shifted)), tick) == expected, 'a freed route lent its decisions to the next'
+        # A replay whose route stops short of the course is the controller's from there, with a segment's time.
+        env.episodes[0].snap.close()
+        env.episodes[0] = episode = env.start()
+        episode.script = episode.script[:episode.shown + 2]
+        while env.episodes[0] is episode and episode.shown >= 0:
+            env.step([[0, 0, 0, 0] for _ in env.episodes])
+        assert env.episodes[0] is not episode or episode.deadline <= episode.tick + config.horizon, 'a replay past its route has no end'
     finally:
         env.close()
     # Joining the route.

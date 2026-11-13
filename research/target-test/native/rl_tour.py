@@ -521,7 +521,14 @@ class TourEnv:
     def decision(self, whole, tick):
         """The decision (press, stick, wait) whose pads are the best route's from `tick` on, the longest
         that fits, or None: a route begun on a seed route's segment has pads no decision makes."""
-        if (id(whole), tick) not in self.decoded:
+        # The route is held with its decisions: once it is freed, its id alone is the next route's.
+        kept = self.decoded.get(id(whole))
+        if kept is None:
+            kept = self.decoded[id(whole)] = (whole, {})
+            while len(self.decoded) > self.KNOWN:
+                del self.decoded[next(iter(self.decoded))]
+        decoded = kept[1]
+        if tick not in decoded:
             previous, left = whole[tick - 1] if tick else None, len(whole) - tick
             fits = None
             for wait in reversed(range(len(C.WAITS))):
@@ -538,8 +545,8 @@ class TourEnv:
                 else:
                     continue
                 break
-            self.decoded[id(whole), tick] = fits
-        return self.decoded[id(whole), tick]
+            decoded[tick] = fits
+        return decoded[tick]
 
     HOP = (15, 80)                  # ticks of its route a hop covers, at least and at most
     HOP_REACH = 5.0                 # units from the place within which a grounded fighter has made its hop
@@ -697,7 +704,8 @@ class TourEnv:
         for i, (episode, (press, stick, wait, _)) in enumerate(zip(self.episodes, actions)):
             previous = episode.pads[-1] if episode.pads else episode.prefix[-1] if episode.prefix else None
             if episode.shown >= len(episode.script):
-                episode.shown = -1          # a route that ends short of the course: the controller takes over
+                # A route that ends short of the course: the controller takes over, on a segment's time.
+                episode.shown, episode.deadline = -1, episode.tick + self.config.horizon
             shown = self.decision(episode.script, episode.shown) if episode.shown >= 0 else None
             if episode.shown < 0 and episode.dig is not None and self.rng.random() < self.config.dig_noise:
                 # A dig explores past what the controller would do: a decision at random, and no sample of it.
