@@ -30,9 +30,12 @@ A window can be done sooner and the route be no better for it: the stretch
 ends somewhere the rest of the route does not start from, and the controller
 alone does not make up the difference. The rest of the route is then tried
 from the end of the stretch behind every short bridge (splice): a few ticks
-standing or walking, the rest taken up a little later. Failing that, such a
-window is followed by a dig from the state that ended it through every target
-left, with nothing of the route to start from but its order.
+standing or walking, the rest taken up a little later. The same is tried all
+through a window from every state that stands where the route stands, sooner
+than it does, which is where a stretch done another way is likeliest to take
+the route up again. Failing that, such a window is followed by a dig from
+the state that ended it through every target left, with nothing of the route
+to start from but its order.
 
 The controller is the run's (policy.pt) and is not trained here; the route
 written is a native prediction like any other.
@@ -40,6 +43,8 @@ written is a native prediction like any other.
 import argparse
 import gc
 import json
+import math
+import queue
 import multiprocessing
 import random
 import time
@@ -55,6 +60,7 @@ import route as R
 import trim as M
 
 NOISE = (0.05, 0.15, 0.3, 0.5)      # share of decisions made at random, by worker in turn
+AHEAD = 3               # states standing ahead of the route a worker reports per trade
 BRIDGE = 12             # ticks of standing, or of walking either way, tried between a stretch and the rest of its route
 AFTER = 40              # ticks past the route's own break from which its rest is tried
 
@@ -84,19 +90,23 @@ def windows(breaks, order, goals):
         + [(tick, tuple([left[1], left[0]] + left[2:goals])) for tick, left in rest if len(left) > 1]
 
 
-def splice(session, workers, made, route, done):
+def splice(session, workers, made, route, done, before=0, after=AFTER, bridge=BRIDGE):
     """(ticks, pad hex) of the soonest whole route made of a stretch dug
-    sooner (`made`, through the break the route makes at tick `done`) and
+    sooner (`made`, to a state the route is in about its tick `done`) and
     the rest of the route it was dug from, or None. The stretch seldom ends
     where the route stood, to the unit and the frame, and the rest replayed
     from any other state usually goes wrong; but often enough it ends on the
     same floor a step away or a few frames further through the same motion,
     and then a few ticks of standing or walking, and the rest taken up a
-    little later, is all the bridge it needs. Every such bridge is run."""
+    little sooner or later, is all the bridge it needs. Every such bridge
+    is run."""
     prefix, whole = C.pads_of(made), C.pads_of(route)
     actions, neutral = U.S.Actions(session.origin, 'full'), session.origin.neutral()
-    bridges = [()] + [(actions.pad((), stick),) * ticks for stick in ((0, 0), (-80, 0), (80, 0)) for ticks in range(1, BRIDGE + 1)]
-    family = [bridge + whole[first:] + (neutral,) * 8 for bridge in bridges for first in range(done, min(done + AFTER, len(whole)))]
+    bridges = [()] + [(actions.pad((), stick),) * ticks for stick in ((0, 0), (-80, 0), (80, 0)) for ticks in range(1, bridge + 1)]
+    family = [bridge + whole[first:] + (neutral,) * 8 for bridge in bridges
+              for first in range(max(len(prefix) + 1, done - before), min(done + after, len(whole)))]
+    if not family:
+        return None
     with M.Trimmer(session, workers) as trimmer:
         trimmer.rewind(prefix)
         states = trimmer.evaluate(family)
@@ -105,6 +115,27 @@ def splice(session, workers, made, route, done):
         return None
     ticks, index = min(finished)
     return ticks, ''.join(pad.hex() for pad in prefix + family[index][:ticks - len(prefix)])
+
+
+STAND = 4.0             # units per cell of where a route stands, for a state that stands there sooner
+NARROW = (2, 14, 8)     # splice's before, after and bridge for such a state: it is where the route was already
+
+
+def bridges(inbox, outbox, args):
+    """The process that splices: states that stood where the route stands,
+    sooner, come in from the workers all through a window, and each is a
+    few hundred replays that would hold the sweep up."""
+    origin = R.Origin(args.case)
+    with R.RouteSession(args.executable, args.asset_root, origin) as session:
+        while True:
+            job = inbox.get()
+            if job is None:
+                return
+            made, route, done = job
+            try:
+                outbox.put(splice(session, args.splicers, made, route, done, *NARROW))
+            except (R.RouteExecutionError, ValueError):
+                outbox.put(None)
 
 
 def seed(env, dig, pads):
@@ -160,7 +191,7 @@ def work(index, pipe, args, course):
     env = U.TourEnv(config, ([], {}, []), 0, seed=args.seed + index)
     rng, noise = random.Random(args.seed + index), NOISE[index % len(NOISE)]
     leads = Leads()
-    pipe.send(('ready', None, None, None, 0, None))
+    pipe.send(('ready', None, None, None, 0, None, ()))
     serial, dig, sent, decisions = None, None, {}, 0
     observation = motion = None
     try:
@@ -177,6 +208,11 @@ def work(index, pipe, args, course):
                 if route.startswith(prefix):
                     seed(env, dig, C.pads_of(route)[first:])
                 leads = Leads()
+                # Where the route first stands, by what is broken and the place: a state that stands there
+                # sooner may take up the rest of the route behind a short bridge (bridges).
+                known, stands, stood = env.best, {}, {}
+                for tick, x, y in known.stands:
+                    stands.setdefault((known.masks[tick], math.floor(x / STAND), math.floor(y / STAND)), tick)
                 for episode in env.episodes:
                     episode.snap.close()
                 env.episodes = [env.start() for _ in range(args.envs)]
@@ -200,6 +236,14 @@ def work(index, pipe, args, course):
                         action[slot] = [rng.randrange(size) for size in C.SIZES]
                 observation, motion, _, _, _, found, _ = env.step(action)
                 decisions += len(action)
+                for episode in env.episodes:
+                    state = episode.snap.state
+                    if not state['ground_or_air'] and not state['terminal']:
+                        x, y = state['position']
+                        at = stands.get((state['broken_targets'], math.floor(x / STAND), math.floor(y / STAND)))
+                        lead = at - (state['tick'] - env.base) if at is not None else 0
+                        if lead >= 2 and lead > stood.get(at, (0,))[0]:
+                            stood[at] = (lead, episode.prefix + tuple(episode.pads), False)
                 for arrival in found:
                     if arrival['complete'] and (best is None or arrival['tick'] < best[0]):
                         best = (arrival['tick'], arrival['route'], arrival['order'], arrival['via'])
@@ -207,7 +251,12 @@ def work(index, pipe, args, course):
                         made = (arrival['tick'], arrival['route'], arrival['key'][0])
             delta = {key: cell for key, cell in dig.cells.items() if cell[0] < sent.get(key, R.MAX_TICKS)}
             sent.update((key, cell[0]) for key, cell in delta.items())
-            pipe.send(('cells', serial, delta, best, decisions, made))
+            # The few that stood furthest ahead of the route since the last trade, each place once per lead.
+            ahead = sorted(((lead, at) for at, (lead, _, told) in stood.items() if not told), reverse=True)[:AHEAD]
+            for lead, at in ahead:
+                stood[at] = (lead, stood[at][1], True)
+            ahead = [(lead, at, ''.join(pad.hex() for pad in stood[at][1])) for lead, at in ahead]
+            pipe.send(('cells', serial, delta, best, decisions, made, ahead))
     finally:
         env.close()
 
@@ -278,7 +327,11 @@ def main(argv=None):
         workers[-1].start()
         theirs.close()
         pipes.append(ours)
-    started, serial, turn = time.time(), 0, args.skip
+    inbox, outbox = context.Queue(), context.Queue()
+    splicer = context.Process(target=bridges, args=(inbox, outbox, args), daemon=True)
+    splicer.start()
+    workers.append(splicer)
+    started, serial, turn, waiting, tried = time.time(), 0, args.skip, 0, 0
     note(event='start', ticks=best[0], frames=best[3], order=order, workers=args.workers)
     todo = windows(breaks, order, args.goals)
     cells, has, total, until = {}, [{} for _ in pipes], [0] * len(pipes), 0.0
@@ -287,8 +340,25 @@ def main(argv=None):
         while time.time() - started < args.hours * 3600:
             for pipe in wait(pipes):
                 index = pipes.index(pipe)
-                kind, theirs, delta, found, decisions, quickest = pipe.recv()
+                kind, theirs, delta, found, decisions, quickest, ahead = pipe.recv()
                 total[index] = decisions
+                if theirs == serial and best[0] == before:
+                    for lead, at, text in ahead:
+                        # A few at a time: each is seconds of replays, and a window brings hundreds.
+                        if waiting < 2 * AHEAD:
+                            inbox.put((text, best[1], at))
+                            waiting, tried = waiting + 1, tried + 1
+                while True:
+                    try:
+                        joined = outbox.get_nowait()
+                    except queue.Empty:
+                        break
+                    waiting -= 1
+                    cold = T.verified(session, joined[1]) if joined is not None and joined[0] < best[0] else None
+                    if cold is not None:
+                        best = (joined[0], joined[1], breaks_of(world, C.pads_of(joined[1]))[1], cold.match_frames)
+                        write()
+                        note(event='better', ticks=best[0], frames=best[3], order=best[2], via='bridge', window=window)
                 if kind == 'cells' and theirs == serial:
                     if quickest is not None and (made is None or quickest[0] < made[0]):
                         made = quickest
@@ -307,7 +377,7 @@ def main(argv=None):
                     onward = None
                     if window is not None:
                         note(event='window', window=window, cells=len(cells), decisions=sum(total), ticks=best[0],
-                             route=window['done'] - window['first'], dig=made and made[0] - window['first'])
+                             route=window['done'] - window['first'], dig=made and made[0] - window['first'], bridges=tried)
                         if made is not None and made[0] < window['done']:
                             # The quicker stretch, for a look at what it does: the route's start through the window's last break.
                             args.output.with_suffix('.made.json').write_text(
@@ -340,7 +410,7 @@ def main(argv=None):
                         turn += 1
                     prefix = window.pop('prefix')
                     serial, until = serial + 1, time.time() + args.minutes * 60 * (2 if window['onward'] else 1)
-                    cells, has, made, before, leads = {}, [{} for _ in pipes], None, best[0], Leads()
+                    cells, has, made, before, leads, tried = {}, [{} for _ in pipes], None, best[0], Leads(), 0
                     told = set()
                 if index not in told:
                     told.add(index)
