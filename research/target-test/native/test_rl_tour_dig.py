@@ -55,6 +55,11 @@ def check_sweep(C, T, U, D, origin, args, whole, folder):
     rows = [json.loads(line) for line in (folder / 'out.log.jsonl').read_text().splitlines()]
     windows = [row for row in rows if row['event'] == 'window']
     assert windows and all(row['cells'] for row in windows), 'workers traded cells in every window'
+    for before, after in zip(windows, windows[1:]):
+        if after['window']['onward']:
+            # A window done sooner with the route no better is carried on from where it ended, to the end.
+            assert before['dig'] <= before['route'] - 3 and after['window']['first'] == before['window']['first'] + before['dig']
+            assert set(after['window']['goals']).isdisjoint(before['window']['goals'])
     return {'ticks': ticks, 'windows': len(windows), 'cells': [row['cells'] for row in windows]}
 
 

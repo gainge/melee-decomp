@@ -85,6 +85,8 @@ def open_course(row, index, args):
     session = R.RouteSession(config.executable, config.asset_root, origin)
     course = Course(row['name'], index, origin, session, config, None, [])
     with S.World(session, ticks=config.track_ticks, calibrate=False, geometry=args.geometry) as world:
+        if world.guide is not None:
+            U.GUIDES[config.case, config.track_ticks] = world.guide
         course.table = U.Table(sorted(world.track[0]))
         course.table.offer(U.arrival(world, dict(world.root.state, break_order='0'), ()))
         earlier = args.resume / 'routes' / f"{row['name']}.json" if args.resume else None

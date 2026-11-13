@@ -978,6 +978,20 @@ records for the whole route.
       (`rl_course.Shards`), each with its own route server: about 26,000
       decisions a second with 28 workers on the devbox, half of the wall time
       being the update on CPU.
+    - **Dig sweeps** ([`rl_tour_dig.py`](rl_tour_dig.py)) refine a kept route
+      with a tour run's controller and no training. A dig is a window of the
+      route (from one of its breaks through the next `--goals` targets of its
+      order), and all `--workers` explore one archive of it: each keeps its own
+      copy, makes a share of its decisions at random and trades cells with the
+      rest every `--sync` seconds. The archive starts with the route's own
+      states, the route is every worker's best (so a state that stands where
+      it does, sooner, is tried with the rest replayed) and an episode that has
+      the window's targets broken sooner than the route runs on through the
+      rest of its order. A sweep takes the windows last to first, `--minutes`
+      each, from the best route so far, and writes each better route to
+      `--output` as it is found, with a `.log.jsonl` beside it. Use it where a
+      tour run has stalled; its route goes back into the run's manifest as a
+      seed.
 - **[`sim.py`](sim.py)** is the simulation wrapper the floor graph and a future
   learned controller share: reset to a kept state, act, observe. A `World` holds one
   origin's context (server, root snapshot, target track, geometry guide, calibrated
@@ -1187,7 +1201,7 @@ extrapolated; a wrong one rejects at import as an input-alignment mismatch.
 | Assets | `prepare_*.py`, `attribute_layout.py`, `definitions.py`, `runtime_backend.py`, `virtual_stage.py`, `fobj.py` |
 | DTM validation | `validate_case.py`, `dtm_intake.py`, `dtm_reference.py`, `trace_core.py`, `dtm_native.py`, `stream_validation.py`, `capture_identity.py`, `check_raw_controller.py`, `validation_contracts.py`, `validation_compare.py` |
 | Worklists and ratchet | `ratchet.py`, `frontier.py`, `fighter_inventory.py`, `coverage/` |
-| Routes and search | `route.py`, `route_server.c`, `quiet_output.c`, `route_capture.py`, `bench_route.py`, `search.py`, `mined.py`, `virtual_dataset.py`, `trim.py`, `shortcuts.py`, `techniques.py`, `geometry.py`, `portfolio.py`, `puzzles.py`, `heatmap.py`, `stage_view.py`, `run_view.py`, `rl_course.py`, `rl_course_train.py`, `rl_tour.py`, `rl_tour_train.py`; `course_replay.py` and `replay.py` (component probes' course runs) |
+| Routes and search | `route.py`, `route_server.c`, `quiet_output.c`, `route_capture.py`, `bench_route.py`, `search.py`, `mined.py`, `virtual_dataset.py`, `trim.py`, `shortcuts.py`, `techniques.py`, `geometry.py`, `portfolio.py`, `puzzles.py`, `heatmap.py`, `stage_view.py`, `run_view.py`, `rl_course.py`, `rl_course_train.py`, `rl_tour.py`, `rl_tour_train.py`, `rl_tour_dig.py`; `course_replay.py` and `replay.py` (component probes' course runs) |
 
 ## Evidence
 

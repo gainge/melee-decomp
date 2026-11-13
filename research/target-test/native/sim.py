@@ -546,15 +546,18 @@ class Start:
 class World:
     """One origin's simulation context."""
 
-    def __init__(self, session, prefix=(), ticks=TRACK_TICKS, calibrate=True, geometry=True, sticks='compact'):
+    def __init__(self, session, prefix=(), ticks=TRACK_TICKS, calibrate=True, geometry=True, sticks='compact', guide=None):
+        """`guide`: one built already for this origin, prefix and ticks. A guide
+        is the bulk of a world, and workers forked from a process that holds
+        one share its memory instead of building a copy each."""
         self.session, self.origin = session, session.origin
         self.server = R.RouteServer(session)
         self.prefix = tuple(prefix)
         self.root = self.server.keep(self.prefix)
         self.track = target_track(session, ticks)
         self.lines = self.root.geometry()
-        self.guide = None
-        if geometry:
+        self.guide = guide
+        if geometry and guide is None:
             with self.root.keep() as walker:
                 self.guide = Guide.build(walker, self.origin.neutral(), self.track, ticks)
         self.actions = Actions(self.origin, sticks)

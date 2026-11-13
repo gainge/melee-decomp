@@ -20,6 +20,7 @@ Distances are guidance only: they order exploration and never enter the score.
 They do not model fighter dimensions, attack reach or movement resources, and
 never establish physical reachability. Fields are built in memory per search.
 """
+from array import array
 import heapq
 import math
 
@@ -114,7 +115,9 @@ class Field:
                 if d + step < distance[neighbour]:
                     distance[neighbour] = d + step
                     heapq.heappush(queue, (d + step, neighbour))
-        return distance
+        # Packed: a list holds a float object per cell, four times the size, and a course whose lines
+        # change has a field per arrangement and target.
+        return array('d', distance)
 
     def open_cell(self, x, y):
         """The cell at a point, or the first open cell within three above it:

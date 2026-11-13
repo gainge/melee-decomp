@@ -72,6 +72,9 @@ ROOT_KEY = (0, C.NO_GOAL, GROUNDED, 0, 0)
 POOL = 24                       # routes kept per course, one per order of the targets
 PLACE = 32.0                    # units per cell of where an arrival stands, in a key
 FALL_SPECIAL = (35, 36, 37)     # the common motions of a fighter that can only fall
+# (case, track ticks) -> a guide built before the workers fork. Each worker's world otherwise builds its
+# own: most of a worker's memory on a course whose lines change, and what bounds the workers on a host.
+GUIDES = {}
 AFTER_NAMES = tuple(f'after_{slot}' for slot in range(C.TARGETS)) + tuple(f'after_{name}' for name in S.GOAL_NAMES)
 OBSERVATION_NAMES = C.OBSERVATION_NAMES + tuple(f'near_{name}' for name in S.OBSERVATION_NAMES) + AFTER_NAMES
 OBSERVATION_SCHEMA = 'btt.tour-observation.v2'      # with Config.geometry; rl_course's without
@@ -188,8 +191,11 @@ class Dig:
         mode = motion if motion >= self.SPECIALS else -1 if motion in FALL_SPECIAL else 0
         # Which way it is carried, too: a fighter sliding through a place can reach what one standing there cannot.
         speed = state['velocity'][0]
+        # And what is broken: a state that took a later goal on its way stands among the others of its
+        # stage, later than they are, and would lose its cell to the first of them to pass.
         return (self.stage(state), math.floor(x / self.CELL), math.floor(y / self.CELL), state['ground_or_air'],
-                min(state['jumps_used'], 2), state['facing'] > 0, mode, (speed > self.FAST) - (speed < -self.FAST))
+                min(state['jumps_used'], 2), state['facing'] > 0, mode, (speed > self.FAST) - (speed < -self.FAST),
+                state['broken_targets'])
 
     def offer(self, state, lead, since, origin):
         """Keep a state if it is the earliest in its cell. `lead` gives the pads
@@ -387,7 +393,8 @@ class TourEnv:
         self.config, self.rng = config, random.Random(seed)
         self.origin = R.Origin(config.case)
         self.session = R.RouteSession(config.executable, config.asset_root, self.origin)
-        self.world = S.World(self.session, ticks=config.track_ticks, calibrate=False, geometry=config.geometry)
+        self.world = S.World(self.session, ticks=config.track_ticks, calibrate=False, geometry=config.geometry,
+                             guide=GUIDES.get((config.case, config.track_ticks)) if config.geometry else None)
         self.base = self.world.root.tick
         self.actions = E.ActionsV3(self.origin)
         self.stage = Stage(self.world, self.origin.neutral(), config.track_ticks) if config.geometry else None
