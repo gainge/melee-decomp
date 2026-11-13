@@ -203,9 +203,9 @@ def check_follow(C, U, config, session, entries, earliest, route):
         assert (past.goal, past.after, past.queue) == (own[3], own[4], tuple(own[5:])) and past.home is known
         assert past.prefix == known.whole[:tick] and not past.pads and past.dig is None and past.via == 'dig '
         episode.snap.close()
-        # Joining the route: from each place the route stands on the ground twice, the earlier state is
-        # offered the rest of the route after the later one. Whatever comes of it is a completion sooner
-        # than the route that replays cold.
+        # Joining the route: a grounded state as far through its motion as the route is at a later tick is
+        # offered the rest of the route from that tick. Whatever comes of it is a completion sooner than
+        # the route that replays cold.
         env.assign(entries, earliest, orders=[(route, own)])
         env.best_route()
         whole, tried, joined = env.best.whole, 0, []
@@ -213,11 +213,13 @@ def check_follow(C, U, config, session, entries, earliest, route):
             for tick, pad in enumerate(whole[:-1], 1):
                 state = walker.step((pad,))
                 later = env.best.joins.get(env.join_key(state)) if not state['ground_or_air'] else None
-                if later is not None and later - tick >= 2 and tried < 40 and tick % 7 == 0:
+                if later is not None and tried < 40 and tick % 7 == 0:
                     tried += 1
                     with walker.keep() as there:
                         episode = U.Segment(there, 'x', whole[:tick], [], own[-1], state['tick'], 0, 0.0, state['tick'])
-                        env.join(episode, state, env.best)
+                        # Where the route is this far through its motion only now, the state is taken for
+                        # one that got here two ticks sooner: it is offered the rest from this tick.
+                        env.join(episode, dict(state, tick=state['tick'] - 2 * (later == tick)), env.best)
                         assert episode.joined == later
         for arrival in env.found:
             pads = C.pads_of(arrival['route'])

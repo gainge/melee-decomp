@@ -513,14 +513,15 @@ class TourEnv:
         self.best = None if route is None else self.know(route, order)
         return self.best
 
-    LAGS = range(42, 44)            # the common landings: how far through one a fighter is matters
     JOIN = 3.0                      # units per cell of where a grounded state stands, to match the best route's
 
     def join_key(self, state):
         x, y = state['position']
-        # The motion too: a fighter still landing where the route already stands is not where the route is.
+        # The motion and how far through it. A route stands in one place through a landing or an attack for
+        # many ticks, and the rest of it replays only from the tick that is as far through as the state is:
+        # matched on the place alone, a state a tick ahead was offered the route's last tick there.
         return (state['broken_targets'], math.floor(x / self.JOIN), math.floor(y / self.JOIN), state['facing'] > 0,
-                state['motion_id'], state['anim_frame'] if state['motion_id'] in self.LAGS else 0)
+                state['motion_id'], round(state['anim_frame'], 2))
 
     NEAR = 10.0                     # units per cell of roughly where the best route stands
     AHEAD = 5                       # ticks sooner than the route that make a state worth carrying on from
