@@ -990,7 +990,13 @@ records for the whole route.
       rest of its order. A sweep takes the windows last to first, `--minutes`
       each, from the best route so far, and writes each better route to
       `--output` as it is found, with a `.log.jsonl` beside it: each window's
-      line gives what its targets took the route and the dig. Use it where a
+      line gives what its targets took the route and the dig, and a quicker
+      stretch is written to `.made.json`. A window done sooner that leaves
+      the route no better is offered the rest of the route behind short
+      bridges, as is every state that stands where the route stands sooner
+      than it does, before a dig is spent on carrying it to the end.
+      `--window TICK:A,B` digs one stretch of your choosing, to ask what it
+      could take. Use it where a
       tour run has stalled, then run [`trim.py`](trim.py) on what it writes (a
       stretch moved a tick earlier is the same cells to a dig and an edit to
       the trimmer); the route goes back into the run's manifest as a seed.

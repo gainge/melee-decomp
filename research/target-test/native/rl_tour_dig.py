@@ -282,6 +282,8 @@ def main(argv=None):
     parser.add_argument('--hours', type=float, default=1.0)
     parser.add_argument('--skip', type=int, default=0, help='windows to pass over at the start: the sweep begins at the next')
     parser.add_argument('--one', action='store_true', help='dig that window only, over and over')
+    parser.add_argument('--window', help="dig one window of your own, over and over: 'TICK:A,B' is from the route's tick "
+                        "through targets A then B, whatever the route's order (for asking what a stretch could take)")
     parser.add_argument('--last', type=int, help="sweep only this many windows, the route's last, in the route's own order")
     parser.add_argument('--horizon', type=int, default=400)
     parser.add_argument('--track-ticks', type=int, default=2800)
@@ -404,6 +406,8 @@ def main(argv=None):
                         window = onward
                     else:
                         first, goals = todo[(args.skip if args.one else turn) % (args.last or len(todo))]
+                        if args.window:
+                            first, goals = int(args.window.split(':')[0]), tuple(int(slot) for slot in args.window.split(':')[1].split(','))
                         done = [tick for tick, mask in breaks if all(mask >> goal & 1 for goal in goals)]
                         window = {'first': first, 'goals': goals, 'done': done[0] if done else len(whole), 'onward': False,
                                   'prefix': best[1][:first * 16]}

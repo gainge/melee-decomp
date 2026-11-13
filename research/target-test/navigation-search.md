@@ -29,7 +29,7 @@ cold-replay agreement checks native consistency only.
   with a table over break orders, took Ganondorf on Fox's course from the search's 1497
   frames to 736 (RTA 747, steered 745) and on Pikachu's from 2055 to 724 (RTA 725).
   Shared digs of the routes' stretches, and a trim of the result, then took Kirby's to
-  761 (RTA 763) and Captain Falcon's to 681 (RTA 682). All four are captured and
+  752 (RTA 763) and Captain Falcon's to 681 (RTA 682). All four are captured and
   matched. The last pairing with no TAS record, Ice Climbers', stands at 836 captured
   (810). See [Route refinement in policy space](#route-refinement-in-policy-space).
 - **The 2026-11-08 quality screen does not justify a new default.** Three isolated
@@ -765,16 +765,46 @@ takes the windows in turn from the best route so far.
   shared with the cells it continues (`rl_tour.Lead`); held whole it was four kilobytes
   a cell and exhausted the host twice.
 
+- *The guide did not see what a break opens.* It was the geometry of a neutral run, in
+  which no target breaks. On Ice Climbers' course the up-air that breaks the first
+  target also breaks three blocks of the platform over it, and the guide went on pricing
+  the way to the next target round that platform's far end, for every state: 237 units
+  where the true way is 207. The workers' guide is now built along the best route's own
+  inputs, sampled wherever a line is switched on or off.
+- *What a quicker window is worth is whether a route comes of it.* With the guide
+  corrected, the stretch to that course's second target dug 7 ticks quicker, and by
+  hand it is plain why no route came of it: an up-air on the approach breaks the target
+  sooner and leaves the fighter under the platform's edge with no jump. Kirby's first
+  three targets dig 12 ticks quicker by taking the third from outside the chute its
+  route falls through, where the fourth is. Three ways of cashing such a stretch are
+  tried in turn, and none has yet made a route of one: the rest of the route behind
+  every short bridge from the stretch's end (`splice`); the same from every state that
+  stands where the route stands, sooner (`bridges`, a side process); and a dig from the
+  stretch's end through every target left. The gains that did become routes came from
+  windows that reach the end of the course themselves, or rejoin exactly.
+- *What a stretch could take can be asked directly* (`--window TICK:A,B`). On Ice
+  Climbers' course the climb from the first target to the top one, breaking nothing on
+  the way, digs to 618 ticks against the route's 645 with four targets broken on the
+  way: the detours are 27 ticks and the climb is the rest. The RTA is 31 ticks under
+  the route, about a twentieth of that climb, and nothing found so far says where.
+
 The same day a fault in self-imitation was found by a crash: the cache of decoded
 decisions was keyed by a route's address, and once a kept route was freed the next one
 allocated there was taught the freed route's decisions. Replays then fell out of step
 with their own pads. Runs that improved often, the ones worth most, were the ones it hit.
 
-Captured and matched so far: Fox's 736, Pikachu's 724, Kirby's 761, Captain Falcon's
+Captured and matched so far: Fox's 736, Pikachu's 724, Kirby's 752, Captain Falcon's
 681, Ice Climbers' 836 (RTA 747, 725, 763, 682, 810). Ice Climbers' stands at 833 native
-in one order and 843 in the RTA's (bottom right first, bottom left last): both are
+in one order and 841 in the RTA's (bottom right first, bottom left last): both are
 tight under the trimmer and under five-minute windows, and what is left there is the
 climb itself.
+
+A worker on that course spent a tenth of its time in the simulator: two fifths went to
+stepping a kept route from the origin for each episode that starts along it, a fifth to
+a guide field over the whole course per hop. Starting from snapshots parked at the
+route's breaks and bounding a hop's field more than doubled one worker (802 to 1725
+decisions a second). The trainer as a whole gained little, since it steps its workers
+in lockstep and most of them wait.
 
 Memory, not cores, bounds a run on this host: an episode slot is a forked process of
 about 14 MB, and a course with moving geometry holds a guide field per sampled tick (2.4
