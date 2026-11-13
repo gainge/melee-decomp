@@ -678,8 +678,36 @@ of 725**, every adoption on the way through `carry_on`. Three further findings:
   sharing one does not (`--diggers`), and half of digs start at the best route's own
   segments, by their length (`--dig-best`).
 
-Captured and matched so far: Fox's 736, Pikachu's 724, Captain Falcon's 744, Ice
-Climbers' 878, Kirby's 782 (RTA 747, 725, 682, 810, 763).
+The user then described how the three RTA records left differ (2026-11-12): Ice
+Climbers' starts bottom right, ends bottom left on a long falling string and passes
+through geometry its first break removes; Kirby's takes the bottom-left target fifth
+so the right side and the boxed-in target follow without crossing back; Captain
+Falcon's takes the centre target before the left side, after a slip-off at the top
+right. Asked why the system had not found them, two causes held up to measurement.
+
+- **It saw moving geometry late.** Rays were cast at the world's lines, sampled every
+  sixty ticks of an idle run: 24 lines in the wrong place at any moment on Ice
+  Climbers' course (platforms twenty to fifty units off), ten on Captain Falcon's, and
+  a block a break removes still solid. Rays are now cast at each state's own lines,
+  through a model that asks the state only when it must (`rl_tour.Stage`: nine lines
+  in ten never move and the rest follow the stage's clock; a block on Ice Climbers'
+  course goes a few ticks before its target counts, so a course where anything has
+  broken is asked every fourth look). The guide's paths are still from the samples.
+- **An order that is not the best got none of the machinery.** Imitation, carrying on,
+  hops and most digs serve the best route; Kirby's bottom-left-fifth order sat 31
+  ticks behind in the pool and did not gain one in five hours. `--require "A<B,..."`
+  holds a whole run to a kind of order (its best route, its pool and the orders it
+  runs), stating the relation and nothing of the route. Held to "centre before the
+  left side", Captain Falcon's course went from 785 to 736 in a hundred minutes,
+  under the 744 that had stood for a day.
+
+Hops (`--hop-share`) are short episodes between two places a kept route stands on the
+ground, to be covered sooner than the route does; those made take about four fifths of
+the route's time, and they need light imitation beside them, since a controller that
+cannot repeat the rest of its route cannot cash a local gain.
+
+Captured and matched so far: Fox's 736, Pikachu's 724, Captain Falcon's 736, Ice
+Climbers' 836, Kirby's 782 (RTA 747, 725, 682, 810, 763).
 
 Memory, not cores, bounds a run on this host: an episode slot is a forked process of
 about 14 MB, and a course with moving geometry holds a guide field per sampled tick (2.4

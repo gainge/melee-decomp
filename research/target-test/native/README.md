@@ -961,7 +961,10 @@ records for the whole route.
       which assembles a long segment across episodes. `--follow-share` lets an
       episode go on to further goals past a break, so a break is also worth
       how it leaves the fighter; `--order-share` runs whole orders from the
-      origin as single episodes. `--manifest`
+      origin as single episodes. `--require "A<B,..."` holds a run to orders
+      that break A before B, so an order that is not yet the quickest gets
+      a run of its own; `--hop-share` races a kept route between two places
+      it stands. `--manifest`
       (a JSON list of `{"name", "case", "routes"}`) trains one controller on
       several courses, workers shared out among them and a table each; it
       then also observes the goal's offset, the guide's way round the
