@@ -69,7 +69,7 @@ class Course:
     order: tuple = ()               # the targets in the order the best route breaks them
     pool: dict = None               # per order of the targets, the soonest route kept: (ticks, route hex)
     world: S.World = None           # a world without geometry, to walk routes in
-    walked: tuple = ('', [])        # the best route last walked and the tick each of its segments begins at
+    walked: dict = None             # per kept route walked, the tick each of its segments begins at
     workers: tuple = ()
 
 
@@ -115,26 +115,31 @@ def open_course(row, index, args):
                 with world.root.keep(C.pads_of(entry['route'])) as there:
                     return U.key_of(there.state)
             course.table.restore(json.loads(gzip.decompress(earlier.read_bytes())), key_of)
-    course.world = S.World(session, ticks=config.track_ticks, calibrate=False, geometry=False)
+    course.world, course.walked = S.World(session, ticks=config.track_ticks, calibrate=False, geometry=False), {}
     return course
 
 
-def best_dig(course, rng):
-    """A dig along the best route: from where one of its segments begins, toward
-    the one to three targets it breaks next, a segment drawn by its length. The
-    longest stretches of the best route are where it has most to give, and what
-    a dig finds there reaches the end of the route through the segments that
-    carry on from it."""
+def best_dig(course, rng, temperature):
+    """A dig along a kept route: from where one of its segments begins, toward
+    the one to three targets it breaks next. The route is drawn as the routes'
+    turns are (by how near the best it has come) and the segment by its
+    length: the longest stretches of a route are where it has most to give,
+    and an order new to the pool is slow mostly in the one or two segments
+    nothing has practised. What a dig finds reaches the end of the route
+    through the segments that carry on from it."""
     if course.best is None or len(course.order) < 2:
         return None
-    ticks, _, text = course.best
-    if course.walked[0] != text:
+    kept = list(course.pool.items())
+    order, (ticks, text) = rng.choices(kept, [math.exp(-(held - course.best[0]) / temperature) for _, (held, _) in kept])[0]
+    if text not in course.walked:
+        if len(course.walked) > 64:
+            course.walked.clear()
         breaks = [found['tick'] for found in U.arrivals_along(course.world, C.pads_of(text))]
-        course.walked = (text, [0] + breaks[:-1] + [ticks])
-    starts = course.walked[1]
+        course.walked[text] = [0] + breaks[:-1] + [ticks]
+    starts = course.walked[text]
     k = rng.choices(range(len(starts) - 1), [end - start for start, end in zip(starts, starts[1:])])[0]
-    goals = tuple(course.order[k:k + rng.choice((1, 2, 3))])
-    return f'best@{starts[k]}/{ticks}', text[:16 * starts[k]], goals
+    goals = tuple(order[k:k + rng.choice((1, 2, 3))])
+    return f'kept@{starts[k]}/{ticks}/{hash(text) & 0xffff:04x}', text[:16 * starts[k]], goals
 
 
 def main(argv=None):
@@ -176,7 +181,7 @@ def main(argv=None):
     parser.add_argument('--pool-temperature', type=float, default=40.0,
                         help="ticks behind the best route per e-fold of a kept route's turns")
     parser.add_argument('--dig-best', type=float, default=0.5,
-                        help="share of digs begun along the best route, at one of its segments")
+                        help="share of digs begun along a kept route, at one of its segments")
     parser.add_argument('--dig-iterations', type=int, default=60, help='iterations a worker keeps a dig')
     parser.add_argument('--track-ticks', type=int, default=U.Config.track_ticks,
                         help="ticks of the course each worker's world samples: the longest route and a horizon at "
@@ -333,7 +338,7 @@ def main(argv=None):
                     if (args.dig_share or args.diggers) and iteration >= digging[w][0]:
                         pairs = {}
                         for _ in range(args.digs):
-                            along = best_dig(course, rng) if rng.random() < args.dig_best else None
+                            along = best_dig(course, rng, args.pool_temperature) if rng.random() < args.dig_best else None
                             if along is not None:
                                 pairs[along[0], along[2]] = along
                                 continue
@@ -357,7 +362,7 @@ def main(argv=None):
                             # the pool is far off at first and needs its turns to show what it is worth.
                             others = [item for item in kept if item[0] != course.order]
                             drawn = rng.choices(others, [math.exp(-(ticks - course.best[0]) / args.pool_temperature)
-                                                         + 0.05 for _, (ticks, _) in others], k=3) if others else []
+                                                         + 0.05 for _, (ticks, _) in others], k=4) if others else []
                             orders = [(course.best[2], list(course.order))] * 2 + [
                                 (route, list(order)) for order, (_, route) in drawn] + [('', moved)] * 2
                         orders.append(('', table.order(rng)))
