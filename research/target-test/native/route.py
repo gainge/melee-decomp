@@ -935,6 +935,23 @@ class Snapshot:
         with self._lock:
             return _branches(self.session.origin, self.tick, branches, self._send, self._stream.readline, [])
 
+    def send_geometry(self):
+        """Ask for the geometry; receive_geometry reads it. Split as a step is, so many snapshots answer at once."""
+        self._lock.acquire()
+        try:
+            self._send(b'G')
+        except BaseException:
+            self._lock.release()
+            raise
+
+    def receive_geometry(self):
+        try:
+            value = json.loads(self._stream.readline())
+        finally:
+            self._lock.release()
+        require(value['route_server'] == 'geometry', 'geometry reply expected')
+        return value['lines']
+
     def geometry(self):
         """As RouteServer.geometry, at this snapshot's tick."""
         with self._lock:

@@ -116,13 +116,26 @@ def open_course(row, index, args):
                     return U.key_of(there.state)
             course.table.restore(json.loads(gzip.decompress(earlier.read_bytes())), key_of)
     course.world, course.walked = S.World(session, ticks=config.track_ticks, calibrate=False, geometry=False), {}
+    if args.require:
+        # A run held to a kind of order starts from the soonest route of that kind it is given, or from none.
+        kept = sorted((ticks, order, text) for order, (ticks, text) in course.pool.items() if allowed(order, args.require))
+        course.best, course.order = None, ()
+        if kept:
+            ticks, course.order, text = kept[0]
+            course.best = (ticks, T.verified(session, text).match_frames, text)
+        course.table.best = course.best and course.best[0]
     return course
+
+
+def allowed(order, require):
+    """Whether an order of the targets breaks each (a, b) of `require` in that turn."""
+    return all(a in order and (b not in order or order.index(a) < order.index(b)) for a, b in require)
 
 
 ENTRY = 90          # ticks of a route before a fighter can act, about; for weighing its first segment
 
 
-def best_dig(course, rng, temperature):
+def best_dig(course, rng, temperature, require=()):
     """A dig along a kept route: from where one of its segments begins, toward
     the one to three targets it breaks next. The route is drawn as the routes'
     turns are (by how near the best it has come) and the segment by its
@@ -132,7 +145,7 @@ def best_dig(course, rng, temperature):
     through the segments that carry on from it."""
     if course.best is None or len(course.order) < 2:
         return None
-    kept = list(course.pool.items())
+    kept = [item for item in course.pool.items() if allowed(item[0], require)]
     order, (ticks, text) = rng.choices(kept, [math.exp(-(held - course.best[0]) / temperature) for _, (held, _) in kept])[0]
     if text not in course.walked:
         if len(course.walked) > 64:
@@ -177,6 +190,10 @@ def main(argv=None):
     parser.add_argument('--teach-share', type=float, default=U.Config.teach_share,
                         help='share of episodes that replay the best route for the controller to imitate')
     parser.add_argument('--teach-coef', type=float, default=0.3, help="weight of the imitation of shown decisions")
+    parser.add_argument('--require', type=lambda text: [tuple(int(slot) for slot in pair.split('<')) for pair in text.split(',')],
+                        default=[], help='hold the run to orders that break A before B, as "5<0,5<2": its best route, the '
+                                         'routes it keeps and the orders it runs are of that kind only, so an order '
+                                         'that is not yet the quickest gets a whole run')
     parser.add_argument('--hop-share', type=float, default=U.Config.hop_share,
                         help='share of episodes that first race a kept route between two places it stands')
     parser.add_argument('--diggers', type=int, default=0,
@@ -306,7 +323,8 @@ def main(argv=None):
                 dropped = table.record(ended)
                 taken = table.take(arrived)
                 # The soonest completion, if it cold-runs, is the route to beat from here on.
-                for candidate in sorted((f for f in arrived if f['complete']), key=lambda f: f['tick'])[:3]:
+                for candidate in sorted((f for f in arrived if f['complete'] and allowed(f.get('order', ()), args.require)),
+                                        key=lambda f: f['tick'])[:3]:
                     if course.best is not None and candidate['tick'] >= course.best[0]:
                         break
                     result = T.verified(course.session, candidate['route'])
@@ -344,7 +362,7 @@ def main(argv=None):
                     if (args.dig_share or args.diggers) and iteration >= digging[w][0]:
                         pairs = {}
                         for _ in range(args.digs):
-                            along = best_dig(course, rng, args.pool_temperature) if rng.random() < args.dig_best else None
+                            along = best_dig(course, rng, args.pool_temperature, args.require) if rng.random() < args.dig_best else None
                             if along is not None:
                                 pairs[along[0], along[2]] = along
                                 continue
@@ -360,9 +378,13 @@ def main(argv=None):
                         # place; and one of the table's guesses.
                         orders = []
                         if len(course.order) > 1:
-                            kept = sorted(course.pool.items(), key=lambda item: item[1][0])
-                            moved = list(rng.choice(kept)[0])
-                            moved.insert(rng.randrange(len(moved)), moved.pop(rng.randrange(len(moved))))
+                            kept = sorted((item for item in course.pool.items() if allowed(item[0], args.require)),
+                                          key=lambda item: item[1][0])
+                            for _ in range(30):
+                                moved = list(rng.choice(kept)[0])
+                                moved.insert(rng.randrange(len(moved)), moved.pop(rng.randrange(len(moved))))
+                                if allowed(moved, args.require):
+                                    break
                             # The best first (a worker's replays and joins are its), and twice as often; then a
                             # few of the others, drawn by how near the best they have come. An order new to
                             # the pool is far off at first and needs its turns to show what it is worth.
@@ -371,7 +393,9 @@ def main(argv=None):
                                                          + 0.05 for _, (ticks, _) in others], k=4) if others else []
                             orders = [(course.best[2], list(course.order))] * 2 + [
                                 (route, list(order)) for order, (_, route) in drawn] + [('', moved)] * 2
-                        orders.append(('', table.order(rng)))
+                        guess = next((order for order in (table.order(rng) for _ in range(30)) if allowed(order, args.require)), None)
+                        if guess is not None:
+                            orders.append(('', guess))
                     assignments[w] = (entries, earliest, digging[w][1], plan, orders)
                 report[course.name] = {
                     'best_ticks': course.best and course.best[0], 'best_frames': course.best and course.best[1],

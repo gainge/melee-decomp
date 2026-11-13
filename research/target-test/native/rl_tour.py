@@ -612,7 +612,13 @@ class TourEnv:
 
     def observe(self):
         rows, motions = [], []
-        for episode in self.episodes:
+        if self.config.geometry:
+            # Each state's own geometry, as it stands: the world's is sampled every sixty ticks of an idle run,
+            # so a moving platform is seen where it was up to a second ago and one a break removes is seen still.
+            for episode in self.episodes:
+                episode.snap.send_geometry()
+            around = [episode.snap.receive_geometry() for episode in self.episodes]
+        for slot, episode in enumerate(self.episodes):
             previous = episode.pads[-1] if episode.pads else episode.prefix[-1] if episode.prefix else None
             state = episode.snap.state
             # A replay has no deadline of its own; it is observed with the one a segment begun there would have.
@@ -620,7 +626,7 @@ class TourEnv:
                                 min(episode.deadline, episode.started + self.config.horizon), episode.goal)
             if self.config.geometry:
                 aim = S.Goal.target(episode.goal) if episode.point is None else S.Goal.point(*episode.point)
-                row += S.observation(self.world, state, aim, None, episode.started)
+                row += S.observation(self.world, state, aim, None, episode.started, around[slot])
                 row += after_columns(self.world, state, episode.after)
             rows.append(row)
             motions.append((min(max(state['motion_id'], 0), C.MOTIONS - 1), self.config.course))

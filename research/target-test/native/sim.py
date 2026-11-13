@@ -477,8 +477,11 @@ def category_of(state):
     return X.kind_of(category(state['motion_id']), state['allow_interrupt'])
 
 
-def observation(world, state, goal, attributes, tick0=0):
-    """The fixed-order observation (OBSERVATION_NAMES) of a state toward a goal."""
+def observation(world, state, goal, attributes, tick0=0, lines=None):
+    """The fixed-order observation (OBSERVATION_NAMES) of a state toward a goal.
+    The rays are cast at `lines` where given (a snapshot's own geometry, as it
+    is now) and otherwise at the world's sample for the tick, which on a stage
+    with moving parts is up to a sample old."""
     x, y = state['position']
     jumps_max = attributes.jumps_max if attributes and attributes.jumps_max else 0
     out = X.fighter(state, category_of(state), actionable(state), jumps_max)
@@ -492,7 +495,8 @@ def observation(world, state, goal, attributes, tick0=0):
         out += [dx / DISTANCE_SCALE, dy / DISTANCE_SCALE, distance / (2 * DISTANCE_SCALE),
                 dx / distance if distance else 0.0, dy / distance if distance else 0.0,
                 -1.0 if path is None else path / PATH_SCALE, 0.0 if path is None else 1.0, *descent]
-    for solid, platform in rays(world.lines_near(x, y + BODY_LIFT, state['tick']), x, y + BODY_LIFT):
+    for solid, platform in rays(world.lines_near(x, y + BODY_LIFT, state['tick']) if lines is None else lines,
+                                x, y + BODY_LIFT):
         out += [solid, platform]
     out += attributes.vector() if attributes else [0.0] * len(ATTRIBUTE_NAMES)
     out.append((state['tick'] - tick0) / R.MAX_TICKS)
