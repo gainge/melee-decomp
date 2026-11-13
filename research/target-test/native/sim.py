@@ -545,6 +545,7 @@ class Start:
 
 class World:
     """One origin's simulation context."""
+    point_reach = None      # how far from a point goal its field reaches: all the way, unless a user of the world sets it
 
     def __init__(self, session, prefix=(), ticks=TRACK_TICKS, calibrate=True, geometry=True, sticks='compact', guide=None):
         """`guide`: one built already for this origin, prefix and ticks. A guide
@@ -621,7 +622,8 @@ class World:
             key = (self.sample_tick(tick), math.floor(goal.x / GOAL_CELL), math.floor(goal.y / GOAL_CELL))
         field = self._fields.get(key)
         if field is None:
-            field = Field(self.sample_lines(tick), {0: goal.points() if goal.kind == 'zone' else [(goal.x, goal.y)]})
+            field = Field(self.sample_lines(tick), {0: goal.points() if goal.kind == 'zone' else [(goal.x, goal.y)]},
+                          limit=None if goal.kind == 'zone' else self.point_reach)
             self._fields[key] = field
             if len(self._fields) > 256:
                 self._fields.popitem(last=False)

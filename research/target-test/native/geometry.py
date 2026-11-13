@@ -35,13 +35,15 @@ EPSILON = 1e-8
 class Field:
     """Distances to each target for one arrangement of the collision lines."""
 
-    def __init__(self, lines, targets, reach=()):
+    def __init__(self, lines, targets, reach=(), limit=None):
         """`reach`: (dx, dy, cost) offsets a projectile covers (envelopes.py),
         in forward coordinates and mirrored here: a target's field is also
         seeded, at that cost, from every point the target lies at such an
-        offset from, so a firing position is priced like an approach."""
+        offset from, so a firing position is priced like an approach.
+        `limit`: the distance past which cells are left without one, for a
+        goal only ever asked about from nearby."""
         self.lines = lines  # advisory surface association, including pass-through floors
-        self.reach = tuple(reach)
+        self.reach, self.limit = tuple(reach), limit
         solid = [line for line in lines if line[6] and not line[5]]
         self.solid, self.targets = solid, targets
         xs = [v for line in lines for v in (line[0], line[2])] + [x for track in targets.values() for x, _ in track]
@@ -95,9 +97,10 @@ class Field:
                             queue.append((cost, cell))
         heapq.heapify(queue)
         moves = [(di, dj) for di in (-1, 0, 1) for dj in (-1, 0, 1) if di or dj]
+        limit = math.inf if self.limit is None else self.limit
         while queue:
             d, cell = heapq.heappop(queue)
-            if d > distance[cell]:
+            if d > distance[cell] or d > limit:
                 continue
             i, j = cell % width, cell // width
             for di, dj in moves:

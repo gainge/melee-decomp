@@ -438,11 +438,15 @@ class TourEnv:
         self.world = S.World(self.session, ticks=config.track_ticks, calibrate=False, geometry=config.geometry,
                              guide=GUIDES.get((config.case, config.track_ticks)) if config.geometry else None)
         self.base = self.world.root.tick
+        # A hop's place is asked about from a hop away: a field over the whole of a large course for each
+        # was a fifth of a worker's time there.
+        self.world.point_reach = self.POINT_REACH
         self.actions = E.ActionsV3(self.origin)
         self.stage = Stage(self.world, self.origin.neutral(), config.track_ticks) if config.geometry else None
         self.parked, self.found, self.native_stops, self.digs, self.opening = OrderedDict(), [], 0, {}, {}
         self.plan, self.orders, self.decoded = None, [], {}
         self.known, self.best, self.pool, self.cutoff = OrderedDict(), None, {}, 0
+        self.parks = OrderedDict()
         entries, earliest, routes = payload
         self.routes = [(C.Lineage(self.world, C.pads_of(text), DEMO_ANCHOR), segments) for text, segments in routes]
         self.assign(entries, earliest)
@@ -451,6 +455,8 @@ class TourEnv:
     def close(self):
         for episode in self.episodes:
             episode.snap.close()
+        for _, snapshot in self.parks.values():
+            snapshot.close()
         for _, snapshot in self.parked.values():
             snapshot.close()
         for lineage, _ in self.routes:
@@ -490,6 +496,25 @@ class TourEnv:
         return self.native_stops, [(name, goals, len(dig.cells), dig.best) for (name, goals), dig in self.digs.items()]
 
     KNOWN = 32                      # routes a worker keeps walked at once
+    PARKS = 24                      # states at kept routes' breaks a worker keeps parked
+    POINT_REACH = 300.0             # units from a hop's place its guide field reaches
+
+    def along(self, known, tick):
+        """A snapshot `tick` ticks along a kept route. It is stepped from the
+        route's last break before that, kept parked: episodes start along
+        kept routes all the time, and stepped from the origin each start
+        cost more than the episode that followed."""
+        first = max(at for at in known.breaks if at <= tick)
+        if not first:
+            return self.world.root.keep(known.whole[:tick]) if tick else self.world.root.keep()
+        held = self.parks.get((id(known), first))
+        if held is None:
+            # The route is held beside its snapshot: its id is the key, and must not pass to another.
+            held = self.parks[id(known), first] = (known, self.world.root.keep(known.whole[:first]))
+            while len(self.parks) > self.PARKS:
+                self.parks.popitem(last=False)[1][1].close()
+        self.parks.move_to_end((id(known), first))
+        return held[1].keep(known.whole[first:tick]) if tick > first else held[1].keep()
 
     def know(self, route, order):
         """A route (pad hex) walked once: its pads, its break ticks, and where and when it last stands
@@ -657,7 +682,7 @@ class TourEnv:
         first = tick - pace
         if first < 1 or known.masks[first] != known.masks[tick]:
             return None
-        snap = self.world.root.keep(known.whole[:first])
+        snap = self.along(known, first)
         state = snap.state
         rest = [goal for goal in known.order if not state['broken_targets'] >> goal & 1]
         if not rest or state['terminal']:
@@ -679,7 +704,7 @@ class TourEnv:
             # the route its own luckiest segments were chained into, and cannot build on what it cannot repeat.
             order, whole = self.best.order, self.best.whole
             tick = self.rng.randrange(max(1, len(whole) - 30))
-            snap = self.world.root.keep(whole[:tick]) if tick else self.world.root.keep()
+            snap = self.along(self.best, tick)
             state = snap.state
             rest = [goal for goal in order if not state['broken_targets'] >> goal & 1]
             if rest and not state['terminal']:
@@ -697,7 +722,7 @@ class TourEnv:
                 # its first, each with the rest of the course after it.
                 home = self.know(route, order)
                 pads = home.whole[:self.rng.choice(home.breaks)]
-            snap = self.world.root.keep(pads) if pads else self.world.root.keep()
+            snap = self.along(home, len(pads)) if pads else self.world.root.keep()
             state = snap.state
             rest = [goal for goal in order if not state['broken_targets'] >> goal & 1]
             if rest:
