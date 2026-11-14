@@ -99,6 +99,7 @@ class Costs:
 
     def __init__(self, distance, pace, spots):
         self.distance, self.pace, self.spots, self.taken, self.fitted = distance, pace, spots, {}, None
+        self.least = {}     # for a pair a search gave up on: the ticks it had spent on it by then
 
     def features(self, before, after):
         (ax, ay), (bx, by) = self.spots[before], self.spots[after]
@@ -126,10 +127,11 @@ class Costs:
         taken = self.taken.get((before, after))
         if taken is not None:
             return taken
+        least = self.least.get((before, after), self.LEAST)
         if self.fitted is None:
-            return self.distance[before, after] / self.pace
+            return max(least, self.distance[before, after] / self.pace)
         weights, error = self.fitted
-        return max(self.LEAST, sum(weight * value for weight, value in zip(weights, self.features(before, after))) - self.MARGIN * error)
+        return max(least, sum(weight * value for weight, value in zip(weights, self.features(before, after))) - self.MARGIN * error)
 
     def estimate(self, order):
         return sum(self.leg(before, after) for before, after in zip((None,) + tuple(order), order))
@@ -212,14 +214,22 @@ def main(argv=None):
     def reached(name, order):
         """What a search that was given up still measured: the ticks between the stages it reached in turn."""
         ticks = {}
+        late = None
         for line in (args.output / f'{name}.log.jsonl').read_text().splitlines():
             row = json.loads(line)
             if row['event'] == 'stage':
                 ticks[row['stage']] = row['tick']
+            elif row['event'] == 'late':
+                late = row
         for stage in sorted(ticks):
             if stage and stage - 1 in ticks:
                 costs.took(order[stage - 2] if stage > 1 else None, order[stage - 1],
                            FIRST * (ticks[stage] - max(ticks[stage - 1], moved)))
+        if late is not None and late['stage'] - 1 in ticks:
+            # The pair it was given up on took at least the ticks spent on it: without that the model goes
+            # on hoping of the pair, and picks the next order that ends the same way.
+            pair = (order[late['stage'] - 2] if late['stage'] > 1 else None, order[late['stage'] - 1])
+            costs.least[pair] = max(costs.least.get(pair, 0.0), FIRST * (late['tick'] - max(ticks[late['stage'] - 1], moved)))
         costs.fit()
 
     def again(path, tick, number):
@@ -240,6 +250,7 @@ def main(argv=None):
         earlier = json.loads(args.resume.read_text())
         for before, after, ticks in earlier.get('taken', []):
             costs.took(before, after, ticks)
+        costs.least.update({(before, after): ticks for before, after, ticks in earlier.get('least', [])})
         costs.fit()
         for entry in earlier['searched']:
             if entry.get('route') and Path(entry['route']).exists():
@@ -290,6 +301,7 @@ def main(argv=None):
                 (args.output / 'best.json').write_text(Path(kept).read_text())
         entry['seconds'] = round(time.perf_counter() - started)
         report['taken'] = [[before, after, ticks] for (before, after), ticks in costs.taken.items()]
+        report['least'] = [[before, after, ticks] for (before, after), ticks in costs.least.items()]
         report['fitted'] = costs.fitted
         (args.output / 'report.json').write_text(json.dumps(report, indent=1))
     return report

@@ -36,6 +36,10 @@ def check_ranked():
     assert O.ranked(slots, costs, 3, {brute[0], brute[2]}) == [brute[1], brute[3], brute[4]], 'orders searched are passed over'
     late = costs.deadlines([3, 1, 4, 2], 1000)
     assert late[-1] == 1000 and late[-2] == int(1000 - costs.leg(4, 2)) and late[0] == int(1000 - 400 - 10 - costs.leg(4, 2))
+    hoped = costs.leg(4, 2)
+    costs.least[4, 2] = hoped + 50
+    assert costs.leg(4, 2) == hoped + 50 and costs.leg(3, 1) == 400, 'a pair a search gave up on costs at least what it had spent'
+    del costs.least[4, 2]
     # Pairs enough, each costing two ticks a unit up, a fifth of one down and one across: the fit prices the rest so.
     fitted = O.Costs(distance, 1.5, spots)
     price = lambda a, b: round(abs(spots[b][0] - spots[a][0]) + 2 * max(0, spots[b][1] - spots[a][1]) + 0.2 * max(0, spots[a][1] - spots[b][1]) + 7)
@@ -97,6 +101,7 @@ def check_search(origin, args, whole, folder):
     assert all(call['--route'] in known for call in orders[1:]), 'the next orders part from a route searched whole'
     assert third['first'] is None and [third['order'][0], third['order'][1], O.FIRST * 10] in report['taken'], \
         'a search given up still teaches what it measured'
+    assert [third['order'][1], third['order'][2], O.FIRST * 190] in report['least'], 'and how long the pair it was given up on had taken'
     assert len({tuple(entry['order']) for entry in report['searched']} | {tuple(report['order'])}) == 4
     return {'orders': [entry['order'] for entry in report['searched']], 'from': [entry['from'] for entry in report['searched']]}
 
