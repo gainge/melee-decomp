@@ -24,14 +24,15 @@ cold-replay agreement checks native consistency only.
 
 ## Status
 
-- **Routes are discovered and refined in policy space without steering, and four
-  records have fallen that way.** A segment controller that sees the course's geometry,
-  with a table over break orders, took Ganondorf on Fox's course from the search's 1497
-  frames to 736 (RTA 747, steered 745) and on Pikachu's from 2055 to 724 (RTA 725).
-  Shared digs of the routes' stretches, and a trim of the result, then took Kirby's to
-  752 (RTA 763) and Captain Falcon's to 681 (RTA 682). All four are captured and
-  matched. The last pairing with no TAS record, Ice Climbers', stands at 836 captured
-  (810). See [Route refinement in policy space](#route-refinement-in-policy-space).
+- **Routes are discovered and refined in policy space without steering, and all five
+  of Ganondorf's pairings with no TAS record are under their RTA times that way.** A
+  segment controller that sees the course's geometry, with a table over break orders,
+  took Fox's course from the search's 1497 frames to 736 (RTA 747, steered 745) and
+  Pikachu's from 2055 to 724 (RTA 725). Shared digs of the routes' stretches, and a trim
+  of the result, then took Kirby's to 752 (RTA 763), Captain Falcon's to 681 (RTA 682)
+  and Ice Climbers' to 809 (RTA 810). All five are captured and matched; three of the
+  margins are one frame. See
+  [Route refinement in policy space](#route-refinement-in-policy-space).
 - **The 2026-11-08 quality screen does not justify a new default.** Three isolated
   prototypes produce useful individual routes, with mixed paired results. The
   [results and next experiments](#route-quality-experiments-2026-11-08) distinguish
@@ -793,11 +794,22 @@ decisions was keyed by a route's address, and once a kept route was freed the ne
 allocated there was taught the freed route's decisions. Replays then fell out of step
 with their own pads. Runs that improved often, the ones worth most, were the ones it hit.
 
-Captured and matched so far: Fox's 736, Pikachu's 724, Kirby's 752, Captain Falcon's
-681, Ice Climbers' 836 (RTA 747, 725, 763, 682, 810). Ice Climbers' stands at 833 native
-in one order and 841 in the RTA's (bottom right first, bottom left last): both are
-tight under the trimmer and under five-minute windows, and what is left there is the
-climb itself.
+Captured and matched: Fox's 736, Pikachu's 724, Kirby's 752, Captain Falcon's 681, Ice
+Climbers' 809 (RTA 747, 725, 763, 682, 810).
+
+Ice Climbers' was the last and the instructive one. For most of a day both its orders
+sat at 833 and 841, tight under the trimmer and under every window, with each quicker
+stretch a trade. It then went from 841 to 809 in four hours, unattended, once three
+things were in place together, none of them aimed at any stretch of it: the guide built
+along the route's own breaks, the join matched on how far through its motion a state is
+(with one tick sooner allowed), and the worker overheads cut. The trainer held to the
+RTA's kind of order moved first (841 to 829 in fifty minutes, by hops and joins and a
+reordering of the upper targets); its routes were fresh, so the trimmer took nine frames
+out of the first and the trainer took the trimmed route five further; a sweep of that
+route took three more, by joins; another sweep reached 810, level with the RTA, and
+one trim made it 809. What had looked like a route with nothing left in it was a route
+the tools could not get a purchase on while the reward's notion of the way up, and the
+test of whether a state had rejoined the route, were both slightly wrong.
 
 A worker on that course spent a tenth of its time in the simulator: two fifths went to
 stepping a kept route from the origin for each episode that starts along it, a fifth to
