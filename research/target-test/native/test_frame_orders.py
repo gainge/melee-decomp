@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """frame_orders: the ranking of orders is the brute-force one, a pair of targets
-costs what a searched route took it and the guide's hopeful figure until then,
+costs what a searched route took it and otherwise what a fit to the searched
+pairs says of the way across, up and down between them,
 and along Fox's recorded clear the search asks the beam for the order its model
 likes best from where that order leaves the kept route's, compares it with the
 kept order searched from the same tick, gives each candidate the ticks by which
@@ -22,11 +23,12 @@ import route as R
 def check_ranked():
     rng = random.Random(3)
     slots = list(range(7))
+    spots = {slot: (rng.uniform(-100, 100), rng.uniform(-100, 100)) for slot in [None] + slots}
     distance = {(a, b): rng.uniform(10, 200) for a in [None] + slots for b in slots if a != b}
-    costs = O.Costs(distance, 1.5)
+    costs = O.Costs(distance, 1.5, spots)
     costs.learn([3, 1, 4], [20, 420, 430], 5)
     assert costs.leg(None, 3) == 15 and costs.leg(3, 1) == 400 and costs.leg(1, 4) == 10, 'a pair searched costs its ticks'
-    assert costs.leg(4, 2) == distance[4, 2] / 1.5, 'a pair never searched costs its distance at the pace'
+    assert costs.leg(4, 2) == distance[4, 2] / 1.5, 'with few pairs searched, another costs its distance at the pace'
     costs.learn([3, 1], [9, 500], 5)
     assert costs.leg(None, 3) == 4 and costs.leg(3, 1) == 400, 'the fewest ticks a pair has taken stand'
     brute = sorted(itertools.permutations(slots), key=costs.estimate)
@@ -34,6 +36,17 @@ def check_ranked():
     assert O.ranked(slots, costs, 3, {brute[0], brute[2]}) == [brute[1], brute[3], brute[4]], 'orders searched are passed over'
     late = costs.deadlines([3, 1, 4, 2], 1000)
     assert late[-1] == 1000 and late[-2] == int(1000 - costs.leg(4, 2)) and late[0] == int(1000 - 400 - 10 - costs.leg(4, 2))
+    # Pairs enough, each costing two ticks a unit up, a fifth of one down and one across: the fit prices the rest so.
+    fitted = O.Costs(distance, 1.5, spots)
+    price = lambda a, b: round(abs(spots[b][0] - spots[a][0]) + 2 * max(0, spots[b][1] - spots[a][1]) + 0.2 * max(0, spots[a][1] - spots[b][1]) + 7)
+    for a, b in list(distance)[:20]:
+        fitted.took(a, b, price(a, b))
+    fitted.fit()
+    weights, error = fitted.fitted
+    assert [round(weight, 1) for weight in weights[:3]] == [1.0, 2.0, 0.2] and error < 1.0
+    untried = next(pair for pair in distance if pair not in fitted.taken)
+    assert abs(fitted.leg(*untried) - price(*untried)) < 2.0, 'a pair not searched costs what the fit to the searched ones says'
+    assert O.ranked(slots, fitted, 4) == sorted(itertools.permutations(slots), key=fitted.estimate)[:4]
 
 
 def check_search(origin, args, whole, folder):

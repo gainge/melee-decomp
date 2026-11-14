@@ -55,7 +55,9 @@ Both merits are judged not from where a state is but from where it will
 first be able to act (settle): a committed state's place flatters it. An air
 dodge is a burst of speed and then a helpless fall, a roll covers ground and
 then stands through its ending, and a state that never acts again before it
-dies is no state to go on from.
+dies is no state to go on from. It is followed twice, with the stick let go
+and with it held toward its target, and judged by the better: what a climbing
+special is worth is where it can be steered to.
 
 The route's own states stay in the frontier whatever the cut says, so the
 search completes no later than the route. Targets broken out of the route's
@@ -99,10 +101,12 @@ AERIALS = range(65, 70)
 COMPLETED = 6
 POSITION, VELOCITY = 1.0, 0.25    # the fine cell's grain, in stage units and units per tick
 AHEAD = 4.0                       # ticks of its velocity a state is judged ahead of itself
-HORIZON = 60                      # ticks a state that cannot act is followed for
+HORIZON = 90                      # ticks a state that cannot act is followed for
+NEAR = 4.0                        # units to the side of its target within which a followed state is not steered
 CERTAIN = 1000.0                  # ticks' worth of lead for a state that breaks its target on its way to acting
 PACE = 0.5                        # least units a tick the guide's distance is priced at
 PLACE = 8.0                       # units to a side of the places whose visits a routeless search counts
+SPENT = 20.0                      # ticks a jump the route still had where a state has used it counts in its trail
 STRAY = 1.0                       # ticks a unit of distance from the route's way counts in a state's trail
 OFF_GRID = 20.0                   # added to a straight line where the guide has no path
 ROOTS = 32                        # replays of frontier states run at once when the frontier is re-rooted
@@ -198,12 +202,14 @@ class Node:
 
 
 def breaks_of(snapshot, pads):
-    """A route's order of targets, the tick each breaks at and where the fighter is after each tick (the
-    first place is the snapshot's own), walked on `snapshot`, which is spent."""
-    order, ticks, mask, places = [], [], snapshot.state['broken_targets'], [tuple(snapshot.state['position'])]
+    """A route's order of targets, the tick each breaks at, and where the fighter is and how many jumps it
+    has used after each tick (the first of each is the snapshot's own), walked on `snapshot`, which is spent."""
+    order, ticks, mask = [], [], snapshot.state['broken_targets']
+    places, jumps = [tuple(snapshot.state['position'])], [snapshot.state['jumps_used']]
     for tick, pad in enumerate(pads, 1):
         state = snapshot.step((pad,))
         places.append(tuple(state['position']))
+        jumps.append(state['jumps_used'])
         new = state['broken_targets'] & ~mask
         for slot in range(new.bit_length()):
             if new >> slot & 1:
@@ -212,7 +218,7 @@ def breaks_of(snapshot, pads):
         mask = state['broken_targets']
         if state['terminal']:
             break
-    return order, ticks, places
+    return order, ticks, places, jumps
 
 
 class Beam:
@@ -236,7 +242,7 @@ class Beam:
                 # Along the route: what its breaks open or close is in no neutral run.
                 self.guide = S.Guide.along(walker, pads, world.track, world.guide)
             with world.root.keep() as walker:
-                self.order, self.breaks, self.places = breaks_of(walker, pads)
+                self.order, self.breaks, self.places, jumps = breaks_of(walker, pads)
             # The pace the route itself makes over each stage, from when it first moves: what a unit of guide
             # distance is worth in ticks there, so that distance and ticks waited can be weighed together.
             self.pace = []
@@ -244,20 +250,23 @@ class Beam:
                 first, last = self.breaks[stage - 1] if stage else 0, self.breaks[stage]
                 moved = next((tick for tick in range(first, last) if math.dist(self.places[tick], self.places[first]) > 1.0), first)
                 self.pace.append(max(PACE, self.reach(slot, *self.places[first], 0.0, 0.0, first) / max(1, last - moved)))
-            self.learn(self.order, self.breaks, self.places)
+            self.learn(self.order, self.breaks, self.places, jumps)
         for other in ways:
             with world.root.keep() as walker:
                 self.learn(*breaks_of(walker, other))
-        neutral, shield = self.pads[0], self.pads[SHIELD]
-        self.rest = (R.Step(neutral, 0, HORIZON, 'actionable'),)
-        # Out of an aerial the shield is pressed on alternate ticks, as expand() presses it: the landing it halves.
-        self.landing = tuple(R.Step(pad, 0, 1, 'actionable') for _ in range(HORIZON // 2) for pad in (shield, neutral))
+        # What a state that cannot act is followed with (settle): the stick held to a side, or let go, and
+        # out of an aerial the shield pressed on alternate ticks as expand() presses it, for the landing it halves.
+        sides = {0: 0, -1: STICKS.index((-T.FULL, 0)), 1: STICKS.index((T.FULL, 0))}
+        self.rest = {side: (R.Step(self.pads[stick], 0, HORIZON, 'actionable'),) for side, stick in sides.items()}
+        self.landing = {side: tuple(R.Step(pad, 0, 1, 'actionable') for _ in range(HORIZON // 2)
+                                    for pad in (self.pads[SHIELD + stick], self.pads[stick])) for side, stick in sides.items()}
 
-    def learn(self, order, breaks, places):
+    def learn(self, order, breaks, places, jumps):
         """A route's way to each of its targets: the places it passes after the target before, each with the
-        ticks it then had left to the break."""
+        ticks it then had left to the break and the jumps it had used."""
         for slot, first, last in zip(order, [0] + breaks, breaks):
-            self.ways.setdefault(slot, []).extend((x, y, last - tick) for tick, (x, y) in enumerate(places[first:last + 1], first))
+            self.ways.setdefault(slot, []).extend(
+                (x, y, last - tick, used) for tick, ((x, y), used) in enumerate(zip(places[first:last + 1], jumps[first:last + 1]), first))
 
     def stage(self, mask):
         for index, slot in enumerate(self.order):
@@ -309,14 +318,15 @@ class Beam:
     def trail(self, state, slot):
         """The ticks left to a target's break by a way known to reach it: for the nearest place a known
         route passes on its way to the target, the ticks it had left there, a unit of distance to the place
-        counting STRAY ticks. The guide knows the course's walls and nothing of the fighter: where the short
-        way round is one it cannot take, distance alone draws the whole beam down it, and a route's way is
-        one known to work."""
-        (x, y), (vx, vy) = state['position'], state['velocity']
-        key = (slot, round(x + AHEAD * vx), round(y + AHEAD * vy))
+        counting STRAY ticks and a jump the route still had there, and the state has used, SPENT. The guide
+        knows the course's walls and nothing of the fighter: where the short way round is one it cannot
+        take, distance alone draws the whole beam down it, and a route's way is one known to work."""
+        (x, y), (vx, vy), used = state['position'], state['velocity'], state['jumps_used']
+        key = (slot, round(x + AHEAD * vx), round(y + AHEAD * vy), used)
         left = self.trails.get(key)
         if left is None:
-            left = self.trails[key] = min(ticks + STRAY * math.hypot(px - key[1], py - key[2]) for px, py, ticks in self.ways[slot])
+            left = self.trails[key] = min(ticks + STRAY * math.hypot(px - key[1], py - key[2]) + SPENT * (used > had)
+                                          for px, py, ticks, had in self.ways[slot])
         return left
 
     def expand(self, frontier, tick):
@@ -358,36 +368,45 @@ class Beam:
         return fresh, done
 
     def settle(self, fresh):
-        """{fine cell: the state each child is judged from}: itself if it can act, else where it first can
-        (or HORIZON ticks on), with no input but the shield out of an aerial. Children that die first are
-        dropped from `fresh`.
+        """{fine cell: the states each child is judged from}: itself if it can act, else where it first can
+        (or HORIZON ticks on) with the stick let go and with it held toward its stage's target, the shield
+        pressed out of an aerial. Children that die first either way are dropped from `fresh`.
 
         A state's place says little while it is committed: an air dodge is a burst of speed and then a
         helpless fall, a roll covers ground and then stands through its ending, and judged where they are
         both lead the beam for the ticks that matter and are behind for good after. Where a state comes
         out of what it has begun is what it is worth, and one that never comes out is worth nothing: left
-        in, a fall into a pit past the target is the first state through every stage."""
+        in, a fall into a pit past the target is the first state through every stage. The stick matters
+        to where: a special that climbs and then falls helpless comes down where it went up unless it is
+        steered, and followed with the stick let go no climb by one is ever worth its ticks."""
         origin, ends, families = self.session.origin, {}, {}
         for fine, (node, pad, state, _, _) in fresh.items():
             motion = state['motion_id']
             # route_server's own test of whether the fighter takes input (ROUTE_ACTIONABLE).
             if not state['input_disabled'] and (14 <= motion <= 34 or 39 <= motion <= 42 or state['allow_interrupt']):
-                ends[fine] = state
-            else:
-                rest = self.landing if state['ground_or_air'] and motion in AERIALS else self.rest
-                program = R.Program((R.Step(self.pads[pad], 1, 1),) + rest, HORIZON + 1, False)
-                families.setdefault(id(node), (node, [], []))[1].append(fine)
-                families[id(node)][2].append(program)
+                ends[fine] = [state]
+                continue
+            sides, stage = [0], self.stage(state['broken_targets'])
+            if stage < len(self.order):
+                tick = state['tick']
+                across = self.world.track[min(tick, len(self.world.track) - 1)][self.order[stage]][0] - state['position'][0]
+                if abs(across) > NEAR:
+                    sides.append(1 if across > 0 else -1)
+            rests = self.landing if state['ground_or_air'] and motion in AERIALS else self.rest
+            asked = families.setdefault(id(node), (node, [], []))
+            for side in sides:
+                asked[1].append(fine)
+                asked[2].append(R.Program((R.Step(self.pads[pad], 1, 1),) + rests[side], HORIZON + 1, False))
         requests = [(node.snapshot, R.program_request(origin, node.state['tick'], programs), len(programs))
                     for node, _, programs in families.values()]
         for (_, fines, _), replies in zip(families.values(), R.exchange(requests, 'program')):
             self.rollouts += len(fines)
             for fine, (reply, before) in zip(fines, replies):
                 end = None if reply['child_status'] else before['state']
-                if end is None or end['terminal'] and end['outcome'] != COMPLETED:
-                    del fresh[fine]
-                else:
-                    ends[fine] = end
+                if end is not None and not (end['terminal'] and end['outcome'] != COMPLETED):
+                    ends.setdefault(fine, []).append(end)
+        for fine in [fine for fine in fresh if fine not in ends]:
+            del fresh[fine]
         return ends
 
     def cut(self, fresh, ends, depth):
@@ -406,7 +425,9 @@ class Beam:
             later = self.sound.get(stage + 1)
             if later is not None and depth > later + self.args.delta:
                 continue
-            staged.setdefault(stage, {}).setdefault(niche(state), []).append((*self.merits(state, ends[fine], stage), fine))
+            merits = [self.merits(state, end, stage) for end in ends[fine]]
+            staged.setdefault(stage, {}).setdefault(niche(state), []).append(
+                (min(merit[0] for merit in merits), min(merit[1] for merit in merits), fine))
         along = lambda member: (member[1], member[0])
         chosen = []
         for stage, niches in staged.items():

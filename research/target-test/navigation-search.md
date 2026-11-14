@@ -895,7 +895,9 @@ the two at the kept route's pace. That second figure is the hopeful one, so the 
 leans toward what is untried; all 3.6 million orders are ranked outright, and the best
 not yet searched is searched next, from where it parts from the kept route. Each is
 compared with the kept order searched the same way from the same tick, since a refined
-route is ahead of any first search and against it no order would look better.
+route is ahead of any first search and against it no order would look better. Most
+orders lose, and show it early: a search is given up at the first target it breaks too
+late to beat its control even with every later pair going as well as the model hopes.
 
 A search of an order has no route of its own to go by, and on the guide alone it is at
 the mercy of every place the guide is wrong: from the break before it, the target under

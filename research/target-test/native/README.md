@@ -1029,12 +1029,15 @@ records for the whole route.
       distance between them at the kept route's pace), ranks all of them,
       and the best not yet searched is searched next: the kept route's
       inputs up to where the two orders part, then the rest of the order on
-      the guide alone (`frame_beam.py --order`), then once more along the
-      route found. Its control is the kept order searched the same way from
-      the same tick, and an order ahead of its control becomes the kept
-      route. `--tries` orders are searched, each some minutes of the whole
-      devbox; `report.json` lists each with its estimate, its control and
-      its ticks, and `best.json` is a first search of the best, to refine
+      by the ways every route searched so far takes to each target
+      (`frame_beam.py --order --ways`). Its control is the kept order
+      searched the same way from the same tick; a search is given up at the
+      first target it breaks too late to beat that, and an order ahead of
+      its control is searched once more along its own route and becomes the
+      kept route. `--tries` orders are searched, each some minutes of the
+      whole devbox; `report.json` lists each with its estimate, its control
+      and its ticks, and the ticks every pair has taken (`--resume` starts
+      a later search from them); `best.json` is the kept route, to refine
       with the frame beam and compare with the refined route it began from.
 - **[`sim.py`](sim.py)** is the simulation wrapper the floor graph and a future
   learned controller share: reset to a kept state, act, observe. A `World` holds one

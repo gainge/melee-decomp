@@ -14,12 +14,13 @@ first hour. So an order can simply be tried, and the question is which.
 
 A model says what each order should take: the sum over its consecutive
 targets of what the pair takes. A pair some searched route has taken costs
-the fewest ticks it took; any other costs the guide distance between the
-two at the pace the starting route makes over its own. The second is the
-hopeful figure (a route covers its distance at that pace only where nothing
-is in its way), so the model favours what has not been tried, and the
-order it likes best among those not yet searched is searched next. What
-the search finds is learned, pair by pair, and the model is asked again.
+the fewest ticks it took. Any other costs what a fit to those pairs says:
+so many ticks a unit across, a unit up and a unit down between the two
+targets (Ganondorf's first sixteen pairs gave 0.86, 0.81 and 0.13: a fall
+is nearly free and nothing else is), less half the fit's error, so that
+what is untried is seen a little hopefully. The order the model likes best
+among those not yet searched is searched next. What the search finds is
+learned, pair by pair, and the model is asked again.
 The orders are few enough (ten targets, 3.6 million) to rank outright; an
 order one swap away from a good one and three moves away from a better one
 are the same to it, which no walk from neighbour to neighbour is.
@@ -78,44 +79,70 @@ def ranked(slots, costs, count, skip=()):
 
 
 class Costs:
-    """What each pair of consecutive targets is expected to take, in ticks: the fewest the pair has taken in
-    a route searched, or the guide distance between them at the starting route's pace (`None` stands for the
-    place the fighter first moves from)."""
+    """What each pair of consecutive targets is expected to take, in ticks (`None` stands for the place the
+    fighter first moves from). A pair some searched route has taken costs the fewest ticks it took. Any
+    other costs what a fit to the pairs taken so far gives it: so much a unit across, so much a unit up
+    and so much a unit down between the two, less MARGIN of the fit's error, so that what is untried is
+    seen a little hopefully. A fighter's climb and its fall are far from the same price, and until there
+    are pairs enough to fit, guide distance at the starting route's pace stands in, which knows walls and
+    prices both alike."""
+    ENOUGH, MARGIN, LEAST = 8, 0.5, 5.0
 
-    def __init__(self, distance, pace):
-        self.distance, self.pace, self.taken = distance, pace, {}
+    def __init__(self, distance, pace, spots):
+        self.distance, self.pace, self.spots, self.taken, self.fitted = distance, pace, spots, {}, None
+
+    def features(self, before, after):
+        (ax, ay), (bx, by) = self.spots[before], self.spots[after]
+        return [abs(bx - ax), max(0.0, by - ay), max(0.0, ay - by), 1.0]
 
     def learn(self, order, breaks, first):
         for before, after, since, tick in zip((None,) + tuple(order), order, (first,) + tuple(breaks), breaks):
             self.took(before, after, tick - since)
+        self.fit()
 
     def took(self, before, after, ticks):
         self.taken[before, after] = min(self.taken.get((before, after), ticks), ticks)
 
+    def fit(self):
+        if len(self.taken) < self.ENOUGH:
+            return
+        import numpy
+        rows = numpy.array([self.features(*pair) for pair in self.taken])
+        ticks = numpy.array(list(self.taken.values()), float)
+        weights = numpy.linalg.lstsq(rows, ticks, rcond=None)[0]
+        error = float(numpy.sqrt(numpy.mean((rows @ weights - ticks) ** 2)))
+        self.fitted = ([float(weight) for weight in weights], error)
+
+    def leg(self, before, after):
+        taken = self.taken.get((before, after))
+        if taken is not None:
+            return taken
+        if self.fitted is None:
+            return self.distance[before, after] / self.pace
+        weights, error = self.fitted
+        return max(self.LEAST, sum(weight * value for weight, value in zip(weights, self.features(before, after))) - self.MARGIN * error)
+
+    def estimate(self, order):
+        return sum(self.leg(before, after) for before, after in zip((None,) + tuple(order), order))
+
     def deadlines(self, order, bound):
         """The tick by which each of an order's targets must be broken for it to finish by `bound` at all,
-        every pair after it going as well as it ever has (or as the guide hopes)."""
+        every pair after it going as well as it ever has (or as is hoped)."""
         out, left = [], 0.0
         for before, after in reversed(list(zip((None,) + tuple(order), order))):
             out.append(math.floor(bound - left))
             left += self.leg(before, after)
         return out[::-1]
 
-    def leg(self, before, after):
-        taken = self.taken.get((before, after))
-        return self.distance[before, after] / self.pace if taken is None else taken
-
-    def estimate(self, order):
-        return sum(self.leg(before, after) for before, after in zip((None,) + tuple(order), order))
-
 
 def measure(session, world, pads):
-    """A route's order, break ticks and places, the tick it first moves, and the guide distances between
-    every two targets (and from where it first moves to each) with the pace it makes over them."""
+    """A route's order and break ticks, the tick it first moves, the guide distances between every two
+    targets (and from where it first moves to each) with the pace it makes over them, and where each
+    target is when it breaks (`None`: where the fighter first moves from)."""
     with world.root.keep() as walker:
         guide = S.Guide.along(walker, pads, world.track, world.guide)
     with world.root.keep() as walker:
-        order, breaks, places = F.breaks_of(walker, pads)
+        order, breaks, places, _ = F.breaks_of(walker, pads)
     with world.root.keep() as walker:
         # The course holds the fighter still at first; its first leg is timed from when it takes input.
         moved = next((tick for tick, pad in enumerate(pads) if not walker.step((pad,))['input_disabled']), 0)
@@ -132,7 +159,8 @@ def measure(session, world, pads):
         at = world.track[min(tick, len(world.track) - 1)][before]
         distance.update({(before, slot): reach(slot, *at, tick) for slot in order if slot != before})
     covered = sum(distance[pair] for pair in zip((None,) + tuple(order), order))
-    return order, breaks, moved, distance, covered / (breaks[-1] - moved)
+    spots = {None: places[moved], **{slot: world.track[min(tick, len(world.track) - 1)][slot] for slot, tick in zip(order, breaks)}}
+    return order, breaks, moved, distance, covered / (breaks[-1] - moved), spots
 
 
 def main(argv=None):
@@ -181,6 +209,7 @@ def main(argv=None):
         for stage in sorted(ticks):
             if stage and stage - 1 in ticks:
                 costs.took(order[stage - 2] if stage > 1 else None, order[stage - 1], ticks[stage] - max(ticks[stage - 1], moved))
+        costs.fit()
 
     def again(path, tick):
         """A route searched once more, along itself: (its ticks, the path of the better of the two)."""
@@ -190,8 +219,8 @@ def main(argv=None):
         return ticks, better if better.exists() else path
 
     kept = args.route
-    order, breaks, moved, distance, pace = measured(kept)
-    costs = Costs(distance, pace)
+    order, breaks, moved, distance, pace, spots = measured(kept)
+    costs = Costs(distance, pace, spots)
     costs.learn(order, breaks, moved)
     report.update(route=str(kept), order=list(order), pace=round(pace, 3), estimate=round(costs.estimate(order)))
     searched, controls, ways, started = {tuple(order)}, {}, [kept], time.perf_counter()
@@ -199,6 +228,7 @@ def main(argv=None):
         earlier = json.loads(args.resume.read_text())
         for before, after, ticks in earlier.get('taken', []):
             costs.took(before, after, ticks)
+        costs.fit()
         for entry in earlier['searched']:
             searched.add(tuple(entry['order']))
             if entry.get('route') and Path(entry['route']).exists():
@@ -234,6 +264,7 @@ def main(argv=None):
                 (args.output / 'best.json').write_text(Path(kept).read_text())
         entry['seconds'] = round(time.perf_counter() - started)
         report['taken'] = [[before, after, ticks] for (before, after), ticks in costs.taken.items()]
+        report['fitted'] = costs.fitted
         (args.output / 'report.json').write_text(json.dumps(report, indent=1))
     return report
 
