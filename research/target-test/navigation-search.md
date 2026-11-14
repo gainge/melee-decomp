@@ -35,9 +35,10 @@ cold-replay agreement checks native consistency only.
   [Route refinement in policy space](#route-refinement-in-policy-space).
 - **A frame-level search now refines routes and searches orders with no controller.**
   [`frame_beam.py`](native/frame_beam.py) tries every input on every tick from a beam of
-  kept states; on Ganondorf / Bowser's course, the first pairing aimed at a TAS record
-  rather than an RTA one (8.40 s, 504 frames; RTA 550), it took a tour run's 663-frame
-  route to 604 in two passes, and from the origin alone it completes the course in 698.
+  kept states, and [`frame_orders.py`](native/frame_orders.py) searches other orders of
+  the targets with it. On Ganondorf / Bowser's course, the first pairing aimed at a TAS
+  record rather than an RTA one (8.40 s, 504 frames; RTA 550), the beam took a tour run's
+  663-frame route to 603 and the order search took that to 556, captured and matched.
   The TAS is not yet matched. See
   [the frame beam](#route-refinement-in-policy-space).
 - **The 2026-11-08 quality screen does not justify a new default.** Three isolated
@@ -922,6 +923,23 @@ compared with the kept order searched the same way from the same tick, since a r
 route is ahead of any first search and against it no order would look better. Most
 orders lose, and show it early: a search is given up at the first target it breaks too
 late to beat its control even with every later pair going as well as the model hopes.
+
+The first form of that comparison found nothing in fourteen orders and was wrong. A new
+order was judged on one search against one search of the kept order from the same tick,
+and the kept order's stretches are the only ones with refined ways to go by: a first
+search of a stretch nothing has taken before is far from what the stretch is worth (the
+kept order's own first search, on the guide alone, was 874 ticks, and 734 searched once
+more along itself). An order within reach of the best route is now searched again along
+its own route while that gains, and only then compared, with the best route's ticks.
+
+The second order searched that way was kept: the top targets without the one on the
+middle floor, down to the lower left, back up only as far as that floor for the target
+left there, along it and across to the right side. It replaces the staircase climb (194
+ticks) with a jump to the middle floor and a run, was 571 frames on its first search and
+560 after two more along itself, and 556 trimmed (`beam-556-01`, captured and matched;
+the RTA record is 550). No tour run order had that shape, and it is one move of the
+model's ranking away from an order that is worse than the one it started from: the
+model's first pick differed from it only in its last two targets, and lost.
 
 A search of an order has no route of its own to go by, and on the guide alone it is at
 the mercy of every place the guide is wrong: from the break before it, the target under
