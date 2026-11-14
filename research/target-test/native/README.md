@@ -1003,8 +1003,9 @@ records for the whole route.
     - **The frame beam** ([`frame_beam.py`](frame_beam.py)) refines a kept
       route by trying every input on every tick, with no controller. It walks
       the route's ticks holding a frontier of states, each a parked snapshot;
-      every state tries each pad worth trying for one tick, the children keep
-      the first state per fine cell of fighter state, and the frontier is cut
+      every state tries each pad worth trying for one tick, each fine cell of
+      fighter state keeps the two children that lean furthest either way, and
+      the frontier is cut
       to `--beam` states per stage of the route's order (how many of its
       leading targets are broken). Half the cut ranks by progress along the
       route's own way (`--follow`), a fifth by a state's ticks through its
@@ -1017,7 +1018,9 @@ records for the whole route.
       route's. `--order A,B,...` searches an order of the targets on the
       guide alone instead, from the origin or from `--from-tick` of a route,
       and writes whatever completes. `--vocabulary FILE` keeps what a search learns about which
-      pads can differ from which kind of state: it is the fighter's, not the
+      pads can differ from which kind of state, on their own tick or a few
+      ticks later (the stick on a squat's last tick is the jump's speed
+      sideways, read a tick late): it is the fighter's, not the
       course's, and most of a first search's work. `--from-tick` and
       `--until` measure one stretch. A pass over a 790-tick route takes about
       fifteen minutes of the whole devbox and wants it to itself (a tour run

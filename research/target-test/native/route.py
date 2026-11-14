@@ -649,22 +649,37 @@ def exchange(requests, final):
     reply as it comes. Snapshots are processes of their own and answer at
     once, but a socket holds only some tens of reply lines: read one snapshot
     at a time and every other waits on its full buffer, which is the whole
-    batch run in turn. Returns, per request, its `final` replies in order,
-    each as (reply, the replies before it by kind): a branch's 'state'
-    precedes its 'branch' line, a program's 'state' and 'durations' its
-    'program' line, and a keep answers 'kept' alone."""
+    batch run in turn. A snapshot answers as it reads, too: a request longer
+    than its socket holds is written as the socket takes it, between reads,
+    or the two ends wait on each other for good. Returns, per request, its
+    `final` replies in order, each as (reply, the replies before it by kind):
+    a branch's 'state' precedes its 'branch' line, a program's 'state' and
+    'durations' its 'program' line, and a keep answers 'kept' alone."""
     selector = selectors.DefaultSelector()
     out, partial, before, left = [[] for _ in requests], [b''] * len(requests), [{} for _ in requests], 0
+    unsent = [memoryview(payload) for _, payload, _ in requests]
     try:
         for index, (snapshot, payload, count) in enumerate(requests):
             if count:
-                snapshot.connection.sendall(payload)
-                selector.register(snapshot.connection, selectors.EVENT_READ, index)
+                snapshot.connection.setblocking(False)
+                selector.register(snapshot.connection, selectors.EVENT_READ | selectors.EVENT_WRITE, index)
                 left += 1
         while left:
-            for key, _ in selector.select():
+            for key, events in selector.select():
                 index = key.data
-                data = key.fileobj.recv(1 << 17)
+                if events & selectors.EVENT_WRITE:
+                    try:
+                        unsent[index] = unsent[index][key.fileobj.send(unsent[index]):]
+                    except BlockingIOError:
+                        pass
+                    if not unsent[index]:
+                        selector.modify(key.fileobj, selectors.EVENT_READ, index)
+                if not events & selectors.EVENT_READ:
+                    continue
+                try:
+                    data = key.fileobj.recv(1 << 17)
+                except BlockingIOError:
+                    continue
                 if not data:
                     raise RouteExecutionError(-1, b'', b'snapshot stopped mid-request')
                 lines = (partial[index] + data).split(b'\n')
@@ -685,6 +700,9 @@ def exchange(requests, final):
                     left -= 1
     finally:
         selector.close()
+        for snapshot, _, count in requests:
+            if count:
+                snapshot.connection.setblocking(True)
     return out
 
 

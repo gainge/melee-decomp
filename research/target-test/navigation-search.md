@@ -911,11 +911,45 @@ ninth targets and finished level with it.
 With full hops and riding the 556-frame route went to 543 from its sixth target on, and
 541 trimmed (`beam-541-01`, captured and matched): under the RTA record.
 
+Then two more of the first kind, which between them were worth more than everything
+before. Each was found by the same method: a stretch played by hand as a player would,
+found sooner than the search's best, and its states looked for in the search's frontier.
+
+- *The search could not jump sideways.* The stick on the last tick of the squat is the
+  jump's speed sideways, and the engine reads it a tick late: that tick's child is the
+  same squatting state whatever the stick, the first of them was kept (the stick let go),
+  and every jump from a standstill went straight up. A fighter whose air speed is 0.78 a
+  tick left the ground at 0 where a player leaves it at 0.9, and at 0.44 from a dash where
+  a player has 1.3. The search had crossed every gap on second jumps and air dodges, which
+  take the stick at once. This is the full hop's failure again, and it is now learned
+  rather than listed: a kind's first expansions follow each pad with three ticks of
+  nothing, pads whose children share a cell and part afterwards are choices of their own,
+  and such a pad's child is a state of its own.
+- *A drift held was a drift given up.* A cell is a unit wide and a quarter of a unit a
+  tick fast; a tick of the stick held in the air changes a fighter's speed by a
+  twentieth. The child that held the stick and the child that let it go were one cell,
+  the first was kept, and the first was the one that let go, tick after tick: a fall
+  drifted at four fifths of the fighter's air speed, and an attack that had to be carried
+  to its target was found by its rollout and dropped the tick after, when its own
+  stick-held child lost its cell to the sibling that would miss. A cell now keeps two of
+  its children, the one moving least to the right and the one moving most.
+
+The second showed a third thing the search does unprompted once it can: a hit takes no
+notice of floors. The last target sits under the top of an L-shaped block, and every route
+had gone round to its open side; the search now jumps over the block and breaks the target
+through its top with a down air.
+
+From the 541-frame route one pass with both made 514 (2026-11-14).
+
 Two failures were the machine's. A snapshot is a fork of its parent's, and forking slows
 with every generation of ancestry behind it: by a route's 500th tick the search ran at a
 seventh of its pace with nine tenths of the host's time in the kernel. The frontier is
 now replayed from the origin every 32 ticks. And states seen were keyed by a tuple's
 hash, which is the same for -1 and -2: cells one grain apart in velocity were one state.
+A third came with the longer requests of learning what is read late: a snapshot answers
+as it reads, a request longer than its socket holds was sent whole before any reply was
+read, and the two ends waited on each other for good. Requests are now written as the
+sockets take them, between reads.
 
 The route's own states stay in the frontier, so a pass ends no later than its route, and
 a pass over a route of 790 ticks takes about fifteen minutes of the whole host. From a

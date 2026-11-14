@@ -13,8 +13,8 @@ This search does. It walks a route's ticks from its first, holding a frontier
 of states that are each a parked snapshot (a process of the route server,
 half a megabyte apiece). On each tick every state tries each pad of a small
 vocabulary for one tick; the children are told apart by a fine cell of the
-fighter's state, the first to reach a cell keeps it, and the frontier is cut
-to a beam. All of a tick's requests go out before any reply is read
+fighter's state, a cell keeps the two of its children that lean furthest
+either way, and the frontier is cut to a beam. All of a tick's requests go out before any reply is read
 (route.exchange), so the snapshots run on every core at once and one process
 directs them.
 
@@ -77,14 +77,25 @@ the stick matters, and often nothing at all. Which pads can differ is
 learned as the search goes (Vocabulary): states are sorted into kinds by
 what decides it (motion, frame, airborne, falling, jumps, buttons held), a
 kind's first expansions try everything, and pads whose children have always
-shared a cell become one choice. Two effects are in no cell. A shield press
-in the ticks before an aerial lands halves the landing, and the search
-presses it on alternate ticks of every aerial, as a player would. And the
-jump button let go at any time in the squat before a jump makes the hop a
-short one: a squat's states look the same either way, so both are tried on
-each of its ticks. Without that the search let go at once, every time, and
-its first day's routes climbed a course on short hops, second jumps and air
-dodges, a full hop being nowhere in what it could try.
+shared a cell become one choice.
+
+Some inputs change nothing a cell holds on the tick they are given and
+something on a later one, and a search that tells states apart by their
+cells cannot make them: the two children are one state to it, and the first
+is kept. Three were found, each by a route that a player would not have
+played. The stick on the last tick of the squat before a jump is the jump's
+speed sideways, read a tick late: the search jumped straight up from every
+floor of a course for a day, and crossed gaps on second jumps and air dodges.
+So a kind's first expansions also follow each pad with a few ticks of
+nothing, pads whose children share a cell and then part are choices of their
+own, and such a pad's child is a state of its own (its latent rank is part
+of what keys it). That is learned, and covers whatever else is read late.
+Two more need an input sustained or timed, which no few ticks of nothing
+show. The jump button let go at any time in the squat makes the hop a short
+one: a squat's states look the same either way, so both are tried on each of
+its ticks; without that a full hop was nowhere in what the search could try.
+And a shield press in the ticks before an aerial lands halves the landing:
+the search presses it on alternate ticks of every aerial, as a player would.
 
 The route written is a native prediction like any other.
 """
@@ -128,9 +139,9 @@ STRAY = 1.0                       # ticks a unit of distance from the route's wa
 OFF_GRID = 20.0                   # added to a straight line where the guide has no path
 ROOTS = 32                        # replays of frontier states run at once when the frontier is re-rooted
 SAVE = 100                        # ticks between writes of the vocabulary
-# A fine cell with the pad's button and the ticks stalled, packed for the hash that keys a seen state: a tuple's
-# own hash takes -1 and -2 for one value, and velocities a grain apart are two states.
-FINE = struct.Struct('<14i')
+# A fine cell with the pad's button, the ticks stalled and the pad's latent rank, packed for the hash that keys a
+# seen state: a tuple's own hash takes -1 and -2 for one value, and velocities a grain apart are two states.
+FINE = struct.Struct('<15i')
 RIDERS = 16                       # states riding one route at once, each a different count of ticks ahead of it
 KEEPS = 128                       # parents asked for their children at once; the pool's socket queues only so many
 
@@ -164,12 +175,19 @@ def niche(state):
 
 class Vocabulary:
     """The pads worth trying from each kind of state. A kind's first LEARN
-    expansions try every pad; pads whose children shared a cell every time
-    are one choice from then on, the first of them. A kind is tried whole
-    again now and then, which can only split choices further."""
-    LEARN, AGAIN = 3, 0.02
+    expansions try every pad, alone and followed by LATER ticks of nothing;
+    pads whose children shared a cell every time, then and after, are one
+    choice from then on, the first of them. A kind is tried whole again now
+    and then, which can only split choices further.
+
+    Pads whose children share a cell and part afterwards are latent: what
+    they did is in no cell yet. Each has a rank among the choices that share
+    its cell (0 for the first), which keys its child apart from theirs."""
+    LEARN, AGAIN, LATER = 3, 0.02, 3
 
     def __init__(self, pads, seed=0):
+        # known: {kind: [expansions learned from, each pad's class by its child's cell, the choices,
+        #                each pad's class by its child's cell and the cell LATER ticks on, each pad's latent rank]}
         self.pads, self.known, self.random = pads, {}, random.Random(seed)
 
     def choose(self, key):
@@ -179,26 +197,61 @@ class Vocabulary:
             return None
         return entry[2]
 
-    def learn(self, key, cells):
-        """`cells`: the child cell of every pad from one state of the kind, None for a pad that ends the run."""
-        entry = self.known.setdefault(key, [0, [0] * self.pads, None])
-        ranks = {}
-        entry[1] = [ranks.setdefault(pair, len(ranks)) for pair in zip(entry[1], cells)]
+    def learn(self, key, cells, later):
+        """`cells`: the child cell of every pad from one state of the kind, None for a pad that ends the run.
+        `later`: the same LATER ticks of nothing on."""
+        entry = self.known.setdefault(key, [0, [0] * self.pads, None, [0] * self.pads, [0] * self.pads])
+        near, whole = {}, {}
+        entry[1] = [near.setdefault(pair, len(near)) for pair in zip(entry[1], cells)]
+        entry[3] = [whole.setdefault(triple, len(whole)) for triple in zip(entry[3], cells, later)]
         entry[0] += 1
         first = {}
-        for pad, label in enumerate(entry[1]):
+        for pad, label in enumerate(entry[3]):
             first.setdefault(label, pad)
         entry[2] = sorted(first.values())
+        beside, ranks = {}, {}
+        for pad in entry[2]:
+            ranks[entry[3][pad]] = beside[entry[1][pad]] = beside.get(entry[1][pad], -1) + 1
+        entry[4] = [ranks[label] for label in entry[3]]
+
+    def rank(self, key, pad):
+        """A pad's latent rank from a kind of state: 0 unless it shares its child's cell with an earlier choice."""
+        entry = self.known.get(key)
+        return entry[4][pad] if entry is not None else 0
 
     def save(self, path):
-        path.write_bytes(pickle.dumps({'pads': self.pads, 'grain': (POSITION, VELOCITY), 'known': self.known}))
+        path.write_bytes(pickle.dumps({'pads': self.pads, 'grain': (POSITION, VELOCITY), 'later': self.LATER, 'known': self.known}))
 
     def load(self, path):
         """What an earlier search of the same fighter learned: kinds are the fighter's, not the course's.
-        Pads are one choice at a grain of cell, so what was learned at another is not taken."""
+        Pads are one choice at a grain of cell, so what was learned at another is not taken. What was
+        learned without looking past a pad's own tick is kept and learned from again."""
         kept = pickle.loads(path.read_bytes())
         if kept['pads'] == self.pads and tuple(kept.get('grain', (1.0, 0.25))) == (POSITION, VELOCITY):
             self.known = kept['known']
+            if kept.get('later') != self.LATER:
+                self.known = {key: [0, entry[1], entry[2], list(entry[1]), [0] * self.pads] for key, entry in self.known.items()}
+
+
+def lodge(fresh, fine, child):
+    """Put a child in its fine cell, which holds the two that lean furthest either way: {fine: the one moving
+    least to the right, ~fine: the one moving most, where they differ}.
+
+    A cell's states are one state to the search, and one tick of the stick held in the air changes a
+    fighter's speed by less than a cell is wide. Kept by the first to arrive, a cell went to the child with
+    the stick let go, tick after tick: a drift held was a drift given up wherever it did not cross a cell's
+    edge, a fall ran at four fifths of the fighter's air speed, and an attack that had to be carried to its
+    target was dropped a tick after its rollout had found the break. What is sustained is what leans."""
+    low = fresh.get(fine)
+    if low is None:
+        fresh[fine] = child
+        return
+    speed, high = child[2]['velocity'][0], fresh.get(~fine, low)
+    if speed < low[2]['velocity'][0]:
+        fresh[fine] = child
+        fresh.setdefault(~fine, low)
+    elif speed > high[2]['velocity'][0]:
+        fresh[~fine] = child
 
 
 class Node:
@@ -416,7 +469,8 @@ class Beam:
 
     def expand(self, frontier, tick):
         """Every frontier state's children by the pads worth trying: {fine cell: (parent, pad, state, held, stall)},
-        the first to reach a cell keeping it, and the first child that completes the course, if any."""
+        a cell keeping the two that lean furthest either way (lodge), and the first child that completes the
+        course, if any."""
         origin, count = self.session.origin, len(STICKS)
         asked, requests = [], []
         for node in frontier:
@@ -433,15 +487,21 @@ class Beam:
                 # the squat ends: every frame of it looks the same held or not. Both are tried, and the
                 # button held is part of the fine cell, so both are kept.
                 chosen = list(chosen) + [pad + JUMP for pad in chosen if pad < count and pad + JUMP not in chosen]
-            requests.append((node.snapshot, R.branch_request(origin, [(self.pads[pad],) for pad in chosen]), len(chosen)))
+            branches = [(self.pads[pad],) for pad in chosen]
+            if whole:
+                # What each pad leaves behind it that its own tick does not show: the pad, and then nothing.
+                branches += [(self.pads[pad],) + (self.pads[0],) * self.vocabulary.LATER for pad in chosen]
+            requests.append((node.snapshot, R.branch_request(origin, branches), len(branches)))
             asked.append((node, key, chosen, whole))
         fresh, done = {}, None
         for (node, key, chosen, whole), replies in zip(asked, R.exchange(requests, 'branch')):
-            self.expansions += len(chosen)
-            states = [None if reply['child_status'] else before['state'] for reply, before in replies]
+            self.expansions += len(replies)
+            states = [None if reply['child_status'] else before['state'] for reply, before in replies[:len(chosen)]]
             cells = [None if state is None else physical(state) for state in states]
             if whole:
-                self.vocabulary.learn(key, cells)
+                later = [None if reply['child_status'] else (physical(before['state']), before['state']['terminal'])
+                         for reply, before in replies[len(chosen):]]
+                self.vocabulary.learn(key, cells, later)
             before = physical(node.state)
             for pad, state, cell in zip(chosen, states, cells):
                 if state is None:
@@ -452,9 +512,9 @@ class Beam:
                     continue
                 held = pad // count
                 stall = node.stall + 1 if cell == before else 0
-                fine = hash(FINE.pack(*cell, held, stall))
-                if fine not in self.seen and fine not in fresh:
-                    fresh[fine] = (node, pad, state, held, stall)
+                fine = hash(FINE.pack(*cell, held, stall, self.vocabulary.rank(key, pad)))
+                if fine not in self.seen and ~fine not in self.seen:
+                    lodge(fresh, fine, (node, pad, state, held, stall))
         return fresh, done
 
     def settle(self, fresh):
@@ -617,7 +677,7 @@ class Beam:
                     if state is None:
                         # The next state of a rider: no cell of the search's, so its own is marked seen.
                         state = snapshot.state
-                        self.seen.add(hash(FINE.pack(*physical(state), 0, 0)))
+                        self.seen.add(hash(FINE.pack(*physical(state), 0, 0, 0)))
                         rail, tick = rides
                         # It rides for as long as it has broken what the route had by then. Asked to go on
                         # standing just as the route did, a rider a third of a unit off was let go within
