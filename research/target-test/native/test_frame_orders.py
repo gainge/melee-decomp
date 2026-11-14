@@ -40,6 +40,11 @@ def check_ranked():
     costs.least[4, 2] = hoped + 50
     assert costs.leg(4, 2) == hoped + 50 and costs.leg(3, 1) == 400, 'a pair a search gave up on costs at least what it had spent'
     del costs.least[4, 2]
+    costs.took(4, 2, hoped + 30, rough=True)
+    assert costs.leg(4, 2) == hoped, 'a pair measured only in a search given up is still hoped better of'
+    costs.took(4, 2, hoped - 30, rough=True)
+    assert costs.leg(4, 2) == hoped - 30
+    del costs.rough[4, 2]
     # Pairs enough, each costing two ticks a unit up, a fifth of one down and one across: the fit prices the rest so.
     fitted = O.Costs(distance, 1.5, spots)
     price = lambda a, b: round(abs(spots[b][0] - spots[a][0]) + 2 * max(0, spots[b][1] - spots[a][1]) + 0.2 * max(0, spots[a][1] - spots[b][1]) + 7)
@@ -99,8 +104,8 @@ def check_search(origin, args, whole, folder):
     assert second['first'] == best * 2 and second['again'] == [] and second['best'] == best - 61, 'one far behind is not searched again'
     known = {str(folder / 'route.json'), first['route']}
     assert all(call['--route'] in known for call in orders[1:]), 'the next orders part from a route searched whole'
-    assert third['first'] is None and [third['order'][0], third['order'][1], O.FIRST * 10] in report['taken'], \
-        'a search given up still teaches what it measured'
+    assert third['first'] is None and [third['order'][0], third['order'][1], O.FIRST * 10] in report['rough'], \
+        'a search given up still teaches what it measured, as no more than that'
     assert [third['order'][1], third['order'][2], O.FIRST * 190] in report['least'], 'and how long the pair it was given up on had taken'
     assert len({tuple(entry['order']) for entry in report['searched']} | {tuple(report['order'])}) == 4
     return {'orders': [entry['order'] for entry in report['searched']], 'from': [entry['from'] for entry in report['searched']]}

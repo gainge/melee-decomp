@@ -89,16 +89,21 @@ def ranked(slots, costs, count, skip=()):
 
 class Costs:
     """What each pair of consecutive targets is expected to take, in ticks (`None` stands for the place the
-    fighter first moves from). A pair some searched route has taken costs the fewest ticks it took. Any
-    other costs what a fit to the pairs taken so far gives it: so much a unit across, so much a unit up
-    and so much a unit down between the two, less MARGIN of the fit's error, so that what is untried is
-    seen a little hopefully. A fighter's climb and its fall are far from the same price, and until there
-    are pairs enough to fit, guide distance at the starting route's pace stands in, which knows walls and
-    prices both alike."""
+    fighter first moves from). A pair a route searched whole has taken costs the fewest ticks it took. Any
+    other costs what a fit to those pairs gives it: so much a unit across, so much a unit up and so much a
+    unit down between the two, less MARGIN of the fit's error, so that what is untried is seen a little
+    hopefully. A fighter's climb and its fall are far from the same price, and until there are pairs
+    enough to fit, guide distance at the starting route's pace stands in, which knows walls and prices
+    both alike.
+
+    A pair measured only in a search that was given up (`rough`) is no better known than that: what it
+    took there is what it took from wherever that order had left the fighter, on a first search, and the
+    fit's figure stands if it is the smaller."""
     ENOUGH, MARGIN, LEAST = 8, 0.5, 5.0
 
     def __init__(self, distance, pace, spots):
         self.distance, self.pace, self.spots, self.taken, self.fitted = distance, pace, spots, {}, None
+        self.rough = {}
         self.least = {}     # for a pair a search gave up on: the ticks it had spent on it by then
 
     def features(self, before, after):
@@ -110,8 +115,9 @@ class Costs:
             self.took(before, after, tick - since)
         self.fit()
 
-    def took(self, before, after, ticks):
-        self.taken[before, after] = min(self.taken.get((before, after), ticks), ticks)
+    def took(self, before, after, ticks, rough=False):
+        known = self.rough if rough else self.taken
+        known[before, after] = min(known.get((before, after), ticks), ticks)
 
     def fit(self):
         if len(self.taken) < self.ENOUGH:
@@ -129,9 +135,11 @@ class Costs:
             return taken
         least = self.least.get((before, after), self.LEAST)
         if self.fitted is None:
-            return max(least, self.distance[before, after] / self.pace)
-        weights, error = self.fitted
-        return max(least, sum(weight * value for weight, value in zip(weights, self.features(before, after))) - self.MARGIN * error)
+            hoped = self.distance[before, after] / self.pace
+        else:
+            weights, error = self.fitted
+            hoped = sum(weight * value for weight, value in zip(weights, self.features(before, after))) - self.MARGIN * error
+        return max(least, min(hoped, self.rough.get((before, after), hoped)))
 
     def estimate(self, order):
         return sum(self.leg(before, after) for before, after in zip((None,) + tuple(order), order))
@@ -224,7 +232,7 @@ def main(argv=None):
         for stage in sorted(ticks):
             if stage and stage - 1 in ticks:
                 costs.took(order[stage - 2] if stage > 1 else None, order[stage - 1],
-                           FIRST * (ticks[stage] - max(ticks[stage - 1], moved)))
+                           FIRST * (ticks[stage] - max(ticks[stage - 1], moved)), rough=True)
         if late is not None and late['stage'] - 1 in ticks:
             # The pair it was given up on took at least the ticks spent on it: without that the model goes
             # on hoping of the pair, and picks the next order that ends the same way.
@@ -251,6 +259,7 @@ def main(argv=None):
         for before, after, ticks in earlier.get('taken', []):
             costs.took(before, after, ticks)
         costs.least.update({(before, after): ticks for before, after, ticks in earlier.get('least', [])})
+        costs.rough.update({(before, after): ticks for before, after, ticks in earlier.get('rough', [])})
         costs.fit()
         for entry in earlier['searched']:
             searched.add(tuple(entry['order']))
@@ -303,6 +312,7 @@ def main(argv=None):
         entry['seconds'] = round(time.perf_counter() - started)
         report['taken'] = [[before, after, ticks] for (before, after), ticks in costs.taken.items()]
         report['least'] = [[before, after, ticks] for (before, after), ticks in costs.least.items()]
+        report['rough'] = [[before, after, ticks] for (before, after), ticks in costs.rough.items()]
         report['fitted'] = costs.fitted
         (args.output / 'report.json').write_text(json.dumps(report, indent=1))
     return report
