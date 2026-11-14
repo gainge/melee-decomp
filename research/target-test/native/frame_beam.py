@@ -77,9 +77,14 @@ the stick matters, and often nothing at all. Which pads can differ is
 learned as the search goes (Vocabulary): states are sorted into kinds by
 what decides it (motion, frame, airborne, falling, jumps, buttons held), a
 kind's first expansions try everything, and pads whose children have always
-shared a cell become one choice. One effect is in no cell: a shield press in
-the ticks before an aerial lands halves the landing. The search presses it
-on alternate ticks of every aerial, as a player would.
+shared a cell become one choice. Two effects are in no cell. A shield press
+in the ticks before an aerial lands halves the landing, and the search
+presses it on alternate ticks of every aerial, as a player would. And the
+jump button let go at any time in the squat before a jump makes the hop a
+short one: a squat's states look the same either way, so both are tried on
+each of its ticks. Without that the search let go at once, every time, and
+its first day's routes climbed a course on short hops, second jumps and air
+dodges, a full hop being nowhere in what it could try.
 
 The route written is a native prediction like any other.
 """
@@ -103,6 +108,8 @@ BUTTONS = ((), ('X',), ('A',), ('B',), ('L',))
 HALF = ((-40, 0), (40, 0), (0, 40), (0, -40))
 STICKS = ((0, 0),) + tuple(xy for name, xy in sorted(T.STICKS.items()) if name != 'neutral') + HALF
 SHIELD = BUTTONS.index(('L',)) * len(STICKS)
+JUMP = BUTTONS.index(('X',)) * len(STICKS)
+SQUAT = 24      # ftCo_MS_KneeBend
 # ftCo_MS_* whose animation frame changes nothing the fighter can do: standing, walking, running, jumping,
 # falling and crouching. Told apart by frame, a fighter waiting in place would be a new state every tick.
 FREE = frozenset((14, 15, 16, 17, 21, *range(25, 38), 40))
@@ -116,7 +123,7 @@ CERTAIN = 1000.0                  # ticks' worth of lead for a state that breaks
 PACE = 0.5                        # least units a tick the guide's distance is priced at
 PLACE = 8.0                       # units to a side of the places whose visits a routeless search counts
 LINGER = 6                        # times --delta a stage is carried at most after one past it is sound
-SPENT = 20.0                      # ticks a jump the route still had where a state has used it counts in its trail
+SPENT = 20.0                      # ticks a jump used counts for, until landing gives it back
 HIT = 6.0                         # guide distance at a place a known break was made from, the target over a wall or not
 STRAY = 1.0                       # ticks a unit of distance from the route's way counts in a state's trail
 OFF_GRID = 20.0                   # added to a straight line where the guide has no path
@@ -328,7 +335,8 @@ class Beam:
             after = next((slot for slot in self.order[stage + 1:] if not mask >> slot & 1), None)
             if after is not None:
                 distance += self.args.onward * self.reach(after, *end['position'], *end['velocity'], end['tick'])
-        by_guide = wait + distance / self.pace[stage]
+        # A jump spent is not there to make height with until the fighter lands: SPENT ticks' worth, by the guide too.
+        by_guide = wait + distance / self.pace[stage] + SPENT * min(end['jumps_used'], 2)
         return by_guide, wait + self.trail(end, self.order[stage]) if self.order[stage] in self.ways else by_guide
 
     def beyond(self, end, stage):
@@ -352,8 +360,11 @@ class Beam:
     def trail(self, state, slot):
         """The ticks left to a target's break by a way known to reach it: for the place a known route
         passes on its way to the target that is best to make for, the ticks it had left there, a unit of
-        the way round the walls to the place counting STRAY ticks and a jump the route still had there,
-        and the state has used, SPENT. The guide knows the course's walls and nothing of the fighter:
+        the way round the walls to the place counting STRAY ticks, and SPENT for each jump the state has
+        used that the route still had there, or off for each it has kept that the route had used. (A
+        state that jumps full and saves its second jump for the top is lower than the route that used
+        both at once for most of the climb, and lands on the floor above eleven ticks sooner and thirteen
+        units on: counted only by where it is, it was cut every time.) The guide knows the course's walls and nothing of the fighter:
         where the short way round is one it cannot take, distance alone draws the whole beam down it, and
         a route's way is one known to work.
 
@@ -365,13 +376,13 @@ class Beam:
         key = (id(field), slot, used)
         costs = self.trails.get(key)
         if costs is None:
-            costs = self.trails[key] = field.spread([(px, py, ticks + SPENT * (used > had)) for px, py, ticks, had in self.ways[slot]], STRAY)
+            costs = self.trails[key] = field.spread([(px, py, ticks + SPENT * (used - min(had, 2))) for px, py, ticks, had in self.ways[slot]], STRAY)
         cell = field.open_cell(x + AHEAD * vx, y + AHEAD * vy)
         if cell is None or math.isinf(costs[cell]):
             cell = field.open_cell(x, y)
         if cell is None or math.isinf(costs[cell]):
             # Inside a wall by the grid's reckoning: the straight line, and a charge.
-            return OFF_GRID + min(ticks + STRAY * math.hypot(px - x, py - y) + SPENT * (used > had) for px, py, ticks, had in self.ways[slot])
+            return OFF_GRID + min(ticks + STRAY * math.hypot(px - x, py - y) + SPENT * (used - min(had, 2)) for px, py, ticks, had in self.ways[slot])
         return costs[cell]
 
     def expand(self, frontier, tick):
@@ -388,6 +399,11 @@ class Beam:
             elif node.state['ground_or_air'] and node.state['motion_id'] in AERIALS and tick % 2:
                 # The shield press that halves an aerial's landing shows in no cell, so it is in no choice.
                 chosen = [pad + SHIELD if pad < count and pad + SHIELD not in chosen else pad for pad in chosen]
+            elif node.state['motion_id'] == SQUAT and node.held == JUMP // count:
+                # Nor does the jump button let go during the squat, which makes the hop a short one when
+                # the squat ends: every frame of it looks the same held or not. Both are tried, and the
+                # button held is part of the fine cell, so both are kept.
+                chosen = list(chosen) + [pad + JUMP for pad in chosen if pad < count and pad + JUMP not in chosen]
             requests.append((node.snapshot, R.branch_request(origin, [(self.pads[pad],) for pad in chosen]), len(chosen)))
             asked.append((node, key, chosen, whole))
         fresh, done = {}, None
