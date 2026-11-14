@@ -183,7 +183,7 @@ def main(argv=None):
     parser.add_argument('--asset-root', type=Path, default=ROOT / 'research/target-test/local/extracted/files')
     parser.add_argument('--tries', type=int, default=12, help='orders searched')
     parser.add_argument('--again', type=int, default=3, help='times at most an order is searched again along its own route')
-    parser.add_argument('--resume', type=Path, help="an earlier search's report.json: its pairs' ticks, its orders (not searched again) and its routes' ways")
+    parser.add_argument('--resume', type=Path, help="an earlier search's report.json: its pairs' ticks, its orders (not searched again) and its routes")
     parser.add_argument('--beam', type=int, default=500, help='states kept per stage and tick in each search')
     parser.add_argument('--vocabulary', type=Path, help='as frame_beam --vocabulary')
     parser.add_argument('--track-ticks', type=int, default=1500)
@@ -253,6 +253,7 @@ def main(argv=None):
         costs.least.update({(before, after): ticks for before, after, ticks in earlier.get('least', [])})
         costs.fit()
         for entry in earlier['searched']:
+            searched.add(tuple(entry['order']))
             if entry.get('route') and Path(entry['route']).exists():
                 found = measured(Path(entry['route']))
                 routes.append((tuple(found[0]), found[1], Path(entry['route'])))
