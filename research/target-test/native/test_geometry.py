@@ -23,6 +23,18 @@ class GeometryTests(unittest.TestCase):
             if distance == 0:
                 self.assertFalse(f.blocked[cell])
 
+    def test_costs_spread_from_seeds_round_walls(self):
+        # Two places with costs of their own, one behind a wall: a cell takes the cheaper of each
+        # seed's cost and its way round, not the nearer seed's.
+        f = field([(0, -40, 0, 40, 8, 0, 1)], (30, 0))
+        costs = f.spread([(-20, 0, 5.0), (20, 0, 50.0)], scale=2.0)
+        at = lambda x, y: costs[f.cell(x, y)]
+        self.assertEqual(at(-20, 0), 5.0)
+        self.assertAlmostEqual(at(-28, 0), 5.0 + 2.0 * 8, delta=2.0 * CELL)
+        self.assertEqual(at(20, 0), 50.0)        # its own seed, cheaper than 5 and the long way round the wall
+        self.assertGreater(at(4, 0), 50.0)
+        self.assertLess(at(-4, 0), 50.0)
+
     def test_blocked_query_has_no_answer(self):
         # A query inside a wall is unknown, never a path through it; the
         # search prices it as the straight line and its corrections take over.

@@ -95,9 +95,27 @@ class Field:
                         if cell is not None and cost < distance[cell]:
                             distance[cell] = cost
                             queue.append((cost, cell))
+        # Packed: a list holds a float object per cell, four times the size, and a course whose lines
+        # change has a field per arrangement and target.
+        return array('d', self._flood(distance, queue, math.inf if self.limit is None else self.limit))
+
+    def spread(self, seeds, scale=1.0):
+        """Least cost from every cell to any of `seeds`, each (x, y, the cost at it), a unit of the way
+        to a seed costing `scale` and a unit of climb UPWARD times that: distances as a target's, from
+        places that each start at a cost of their own. A route's way to a target is such a set, each
+        place it passed with the ticks it then had left (frame_beam)."""
+        distance, queue = [math.inf] * (self.width * self.height), []
+        for x, y, cost in seeds:
+            cell = self.open_cell(x, y)
+            if cell is not None and cost < distance[cell]:
+                distance[cell] = cost
+                queue.append((cost, cell))
+        return array('d', self._flood(distance, queue, math.inf, scale))
+
+    def _flood(self, distance, queue, limit, scale=1.0):
+        width, height, blocked = self.width, self.height, self.blocked
         heapq.heapify(queue)
         moves = [(di, dj) for di in (-1, 0, 1) for dj in (-1, 0, 1) if di or dj]
-        limit = math.inf if self.limit is None else self.limit
         while queue:
             d, cell = heapq.heappop(queue)
             if d > distance[cell] or d > limit:
@@ -114,13 +132,11 @@ class Field:
                 # The search runs from the target outward, so a step from
                 # `neighbour` toward `cell` climbs when cell lies above it.
                 climb = UPWARD if dj < 0 else 1.0
-                step = CELL * math.hypot(di, dj * climb)
+                step = scale * CELL * math.hypot(di, dj * climb)
                 if d + step < distance[neighbour]:
                     distance[neighbour] = d + step
                     heapq.heappush(queue, (d + step, neighbour))
-        # Packed: a list holds a float object per cell, four times the size, and a course whose lines
-        # change has a field per arrangement and target.
-        return array('d', distance)
+        return distance
 
     def open_cell(self, x, y):
         """The cell at a point, or the first open cell within three above it:
