@@ -3,8 +3,9 @@
 costs what a searched route took it and the guide's hopeful figure until then,
 and along Fox's recorded clear the search asks the beam for the order its model
 likes best from where that order leaves the kept route's, compares it with the
-kept order searched from the same tick, and searches again and keeps an order
-only when it is ahead of that control. The beam itself is replaced here by a stand-in that answers
+kept order searched from the same tick, gives each candidate the ticks by which
+its targets must fall to stay ahead of that control, learns from a search given
+up, and searches again and keeps an order only when it is ahead of its control. The beam itself is replaced here by a stand-in that answers
 with the kept route (test_frame_beam covers the real one). Skips the engine part
 without the qualified Fox case."""
 import argparse
@@ -31,29 +32,38 @@ def check_ranked():
     brute = sorted(itertools.permutations(slots), key=costs.estimate)
     assert O.ranked(slots, costs, 6) == brute[:6]
     assert O.ranked(slots, costs, 3, {brute[0], brute[2]}) == [brute[1], brute[3], brute[4]], 'orders searched are passed over'
+    late = costs.deadlines([3, 1, 4, 2], 1000)
+    assert late[-1] == 1000 and late[-2] == int(1000 - costs.leg(4, 2)) and late[0] == int(1000 - 400 - 10 - costs.leg(4, 2))
 
 
 def check_search(origin, args, whole, folder):
     (folder / 'route.json').write_text(json.dumps(R.Route(origin.id, whole).to_json()))
-    calls, answers = [], iter([900, 880, 870, 700, 950])
+    calls, candidates = [], iter([880, 950, None])
     kept_text = (folder / 'route.json').read_text()
 
     def stand_in(argv):
-        """frame_beam.main: writes the kept route as the route found and answers the next ticks."""
+        """frame_beam.main: a control takes 900 ticks, the candidates 880, 950 and one given up after two of
+        its targets, a search along a route 870; the route written is the kept one."""
         argv, ways = (argv[:argv.index('--ways')], argv[argv.index('--ways') + 1:]) if '--ways' in argv else (argv, None)
         options = dict(zip(argv[::2], argv[1::2]), ways=ways)
         calls.append(options)
-        Path(options['--output']).write_text(kept_text)
-        return next(answers)
+        ticks = 870 if '--order' not in options else next(candidates) if '--deadlines' in options else 900
+        if ticks is None:
+            rows = [{'event': 'stage', 'stage': 1, 'tick': 200}, {'event': 'stage', 'stage': 2, 'tick': 201},
+                    {'event': 'late', 'stage': 3, 'tick': 400}]
+            Path(options['--output']).with_suffix('.log.jsonl').write_text(''.join(json.dumps(row) + '\n' for row in rows))
+        else:
+            Path(options['--output']).write_text(kept_text)
+        return ticks
 
     real, O.F.main = O.F.main, stand_in
     try:
         report = O.main(['--case', str(origin.case_path), '--route', str(folder / 'route.json'),
                          '--output', str(folder / 'out'), '--build-dir', str(args.executable.resolve().parent),
-                         '--asset-root', str(args.asset_root), '--tries', '2'])
+                         '--asset-root', str(args.asset_root), '--tries', '3'])
     finally:
         O.F.main = real
-    first, second = report['searched']
+    first, second, third = report['searched']
     assert sorted(first['order']) == sorted(report['order']) and first['order'] != report['order']
     together = next(k for k, (a, b) in enumerate(zip(report['order'], first['order'])) if a != b)
     orders = [call for call in calls if '--order' in call]
@@ -63,12 +73,17 @@ def check_search(origin, args, whole, folder):
     assert orders[0]['ways'] == [str(folder / 'route.json')] and len(orders[-1]['ways']) > 1, 'each search goes by the routes before it'
     assert (first['from'] == 0) == (together == 0)
     assert (first['control'], first['first'], first['again']) == (900, 880, 870), 'ahead of its control, and searched again'
-    assert '--order' not in calls[2] and calls[2]['--route'] == orders[1]['--output'], 'along the route just found'
+    follow = next(call for call in calls if '--order' not in call)
+    assert follow['--route'] == orders[1]['--output'], 'along the route just found'
     assert (folder / 'out' / 'best.json').read_text() == kept_text, 'an order ahead of its control is kept'
-    assert (second['control'], second['first']) == (700, 950) and 'again' not in second, 'one behind its control is not'
-    assert orders[2]['--route'] == first['route'], 'the next orders part from the route now kept'
-    assert second['order'] not in (report['order'], first['order'])
-    return {'orders': [first['order'], second['order']], 'from': [first['from'], second['from']]}
+    assert (second['control'], second['first']) == (900, 950) and 'again' not in second, 'one behind its control is not'
+    assert all(call['--route'] == first['route'] for call in orders[2:]), 'the next orders part from the route now kept'
+    assert '--deadlines' not in orders[0] and len(orders[1]['--deadlines'].split(',')) == 10
+    assert orders[1]['--deadlines'].split(',')[-1] == '900', "a candidate's last target is due by its control's time"
+    assert third['first'] is None and [third['order'][0], third['order'][1], 1] in report['taken'], \
+        'a search given up still teaches what it measured'
+    assert len({tuple(entry['order']) for entry in report['searched']} | {tuple(report['order'])}) == 4
+    return {'orders': [entry['order'] for entry in report['searched']], 'from': [entry['from'] for entry in report['searched']]}
 
 
 def main():

@@ -32,7 +32,10 @@ compared not with the kept route's time but with the kept route's own
 order searched the same way from the same tick: a refined route is ahead
 of any first search, and against it no order would ever look better. An
 order ahead of its control is searched once more along the route just
-found and becomes the kept route.
+found and becomes the kept route. Most orders are not, and most of those
+show it early: a search is given up at the first target it breaks too late
+to finish by its control's time even if every pair after went as well as
+the model hopes, and what it had measured by then is learned all the same.
 
 What it writes is the route of each order searched, a report, and
 `best.json`: a first search of the best order, to be refined like any
@@ -84,7 +87,19 @@ class Costs:
 
     def learn(self, order, breaks, first):
         for before, after, since, tick in zip((None,) + tuple(order), order, (first,) + tuple(breaks), breaks):
-            self.taken[before, after] = min(self.taken.get((before, after), tick - since), tick - since)
+            self.took(before, after, tick - since)
+
+    def took(self, before, after, ticks):
+        self.taken[before, after] = min(self.taken.get((before, after), ticks), ticks)
+
+    def deadlines(self, order, bound):
+        """The tick by which each of an order's targets must be broken for it to finish by `bound` at all,
+        every pair after it going as well as it ever has (or as the guide hopes)."""
+        out, left = [], 0.0
+        for before, after in reversed(list(zip((None,) + tuple(order), order))):
+            out.append(math.floor(bound - left))
+            left += self.leg(before, after)
+        return out[::-1]
 
     def leg(self, before, after):
         taken = self.taken.get((before, after))
@@ -128,6 +143,7 @@ def main(argv=None):
     parser.add_argument('--build-dir', type=Path, required=True)
     parser.add_argument('--asset-root', type=Path, default=ROOT / 'research/target-test/local/extracted/files')
     parser.add_argument('--tries', type=int, default=12, help='orders searched')
+    parser.add_argument('--resume', type=Path, help="an earlier search's report.json: its pairs' ticks, its orders (not searched again) and its routes' ways")
     parser.add_argument('--beam', type=int, default=500, help='states kept per stage and tick in each search')
     parser.add_argument('--vocabulary', type=Path, help='as frame_beam --vocabulary')
     parser.add_argument('--track-ticks', type=int, default=1500)
@@ -146,13 +162,25 @@ def main(argv=None):
                 S.World(session, ticks=args.track_ticks, calibrate=False) as world:
             return measure(session, world, R.load_route(path, origin).pads)
 
-    def search(order, kept, tick, name):
+    def search(order, kept, tick, name, bound=None):
         """A first search of an order from a tick of the kept route: (its ticks, its route's path), or
-        (None, None) where it gave up."""
+        (None, None) where it gave up. With `bound`, it is given up as soon as it cannot finish by then."""
         path = args.output / f'{name}.json'
+        late = [] if bound is None else ['--deadlines', ','.join(map(str, costs.deadlines(order, bound)))]
         ticks = F.main(shared + ['--route', str(kept), '--from-tick', str(tick), '--output', str(path),
-                                 '--order', ','.join(map(str, order)), '--ways', *map(str, ways)])
+                                 '--order', ','.join(map(str, order)), *late, '--ways', *map(str, ways)])
         return (ticks, path) if ticks is not None else (None, None)
+
+    def reached(name, order):
+        """What a search that was given up still measured: the ticks between the stages it reached in turn."""
+        ticks = {}
+        for line in (args.output / f'{name}.log.jsonl').read_text().splitlines():
+            row = json.loads(line)
+            if row['event'] == 'stage':
+                ticks[row['stage']] = row['tick']
+        for stage in sorted(ticks):
+            if stage and stage - 1 in ticks:
+                costs.took(order[stage - 2] if stage > 1 else None, order[stage - 1], ticks[stage] - max(ticks[stage - 1], moved))
 
     def again(path, tick):
         """A route searched once more, along itself: (its ticks, the path of the better of the two)."""
@@ -167,6 +195,14 @@ def main(argv=None):
     costs.learn(order, breaks, moved)
     report.update(route=str(kept), order=list(order), pace=round(pace, 3), estimate=round(costs.estimate(order)))
     searched, controls, ways, started = {tuple(order)}, {}, [kept], time.perf_counter()
+    if args.resume is not None:
+        earlier = json.loads(args.resume.read_text())
+        for before, after, ticks in earlier.get('taken', []):
+            costs.took(before, after, ticks)
+        for entry in earlier['searched']:
+            searched.add(tuple(entry['order']))
+            if entry.get('route') and Path(entry['route']).exists():
+                ways.append(Path(entry['route']))
     for number in range(args.tries):
         candidate, = ranked(order, costs, 1, searched)
         estimate = costs.estimate(candidate)
@@ -176,7 +212,9 @@ def main(argv=None):
             # The kept order under the same search from the same tick: what a first search of it is worth.
             controls[kept, tick] = search(order, kept, tick, f'control-{number:02d}')[0]
         control = controls[kept, tick]
-        first, path = search(candidate, kept, tick, f'order-{number:02d}')
+        first, path = search(candidate, kept, tick, f'order-{number:02d}', control)
+        if path is None:
+            reached(f'order-{number:02d}', candidate)
         entry = {'order': list(candidate), 'estimate': round(estimate), 'kept': list(order), 'from': tick,
                  'control': control, 'first': first, 'route': path and str(path)}
         report['searched'].append(entry)
@@ -195,6 +233,7 @@ def main(argv=None):
                 entry['route'] = str(path)
                 (args.output / 'best.json').write_text(Path(kept).read_text())
         entry['seconds'] = round(time.perf_counter() - started)
+        report['taken'] = [[before, after, ticks] for (before, after), ticks in costs.taken.items()]
         (args.output / 'report.json').write_text(json.dumps(report, indent=1))
     return report
 

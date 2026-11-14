@@ -505,6 +505,9 @@ class Beam:
                     break
                 expanded = time.perf_counter()
                 chosen, counts = self.cut(fresh, self.settle(fresh), depth)
+                if len(self.first) and max(self.first) < len(args.deadlines) and start + depth > args.deadlines[max(self.first)]:
+                    self.log({'event': 'late', 'stage': max(self.first) + 1, 'tick': start + depth})
+                    break
                 cut = time.perf_counter()
                 kept = self.keep(frontier, fresh, chosen)
                 for node in frontier:
@@ -561,6 +564,8 @@ def main(argv=None):
     parser.add_argument('--pace', type=float, default=1.0, help='with --order: units a tick the guide distance is priced at')
     parser.add_argument('--patience', type=int, default=400, help='with --order: ticks a stage may take before the order is given up')
     parser.add_argument('--limit', type=int, default=2400, help='with --order: ticks searched at most')
+    parser.add_argument('--deadlines', type=lambda text: [int(tick) for tick in text.split(',')], default=[],
+                        help='the tick by which each stage, first to last, must have been reached, or the search stops')
     parser.add_argument('--reroot', type=int, default=32, help='ticks between replays of the frontier from the origin')
     parser.add_argument('--until', type=int, help='stop once this stage is first reached: a stretch is measured, no route written')
     parser.add_argument('--from-tick', type=int, default=0, help="the route's tick to search from; its inputs before are kept")
