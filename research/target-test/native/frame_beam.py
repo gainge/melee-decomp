@@ -178,12 +178,13 @@ class Vocabulary:
         entry[2] = sorted(first.values())
 
     def save(self, path):
-        path.write_bytes(pickle.dumps({'pads': self.pads, 'known': self.known}))
+        path.write_bytes(pickle.dumps({'pads': self.pads, 'grain': (POSITION, VELOCITY), 'known': self.known}))
 
     def load(self, path):
-        """What an earlier search of the same fighter learned: kinds are the fighter's, not the course's."""
+        """What an earlier search of the same fighter learned: kinds are the fighter's, not the course's.
+        Pads are one choice at a grain of cell, so what was learned at another is not taken."""
         kept = pickle.loads(path.read_bytes())
-        if kept['pads'] == self.pads:
+        if kept['pads'] == self.pads and tuple(kept.get('grain', (1.0, 0.25))) == (POSITION, VELOCITY):
             self.known = kept['known']
 
 
@@ -604,6 +605,7 @@ class Beam:
 
 
 def main(argv=None):
+    global POSITION, VELOCITY
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument('--case', type=Path, required=True, help="the origin's case.json")
     parser.add_argument('--route', type=Path, help='a completing route: its order is followed')
@@ -634,6 +636,8 @@ def main(argv=None):
     parser.add_argument('--limit', type=int, default=2400, help='with --order: ticks searched at most')
     parser.add_argument('--deadlines', type=lambda text: [int(tick) for tick in text.split(',')], default=[],
                         help='the tick by which each stage, first to last, must have been reached, or the search stops')
+    parser.add_argument('--grain', type=lambda text: [float(value) for value in text.split(',')], default=[POSITION, VELOCITY],
+                        help="the fine cell's size: units of position, units a tick of velocity")
     parser.add_argument('--reroot', type=int, default=32, help='ticks between replays of the frontier from the origin')
     parser.add_argument('--until', type=int, help='stop once this stage is first reached: a stretch is measured, no route written')
     parser.add_argument('--from-tick', type=int, default=0, help="the route's tick to search from; its inputs before are kept")
@@ -643,6 +647,7 @@ def main(argv=None):
     parser.add_argument('--report', type=int, default=20, help='ticks between progress rows')
     parser.add_argument('--seed', type=int, default=0)
     args = parser.parse_args(argv)
+    POSITION, VELOCITY = args.grain
     origin = R.Origin(args.case.resolve())
     rows = args.output.with_suffix('.log.jsonl').open('w')
 
