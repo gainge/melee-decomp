@@ -897,6 +897,14 @@ not yet searched is searched next, from where it parts from the kept route. Each
 compared with the kept order searched the same way from the same tick, since a refined
 route is ahead of any first search and against it no order would look better.
 
+A search of an order has no route of its own to go by, and on the guide alone it is at
+the mercy of every place the guide is wrong: from the break before it, the target under
+the overhang took 291 ticks, 179 with a fifth of the beam given to the places the search
+had kept fewest states in, and 91 by the kept route's own way to that target. So a
+search goes by ways rather than by a route: each target's way from every route searched
+so far, in whatever order that route took it, since how a target is come at in the end
+is much the same wherever the fighter came from.
+
 Where the first runs left the gap. Unattended, the best Ganondorf/Fox route was 1288 frames
 against 745 steered: 1.73 times, down from 2.01. What remains is not a reward problem
 and no longer mainly an order problem: the table will take a better order the moment

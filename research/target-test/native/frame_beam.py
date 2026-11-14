@@ -218,8 +218,8 @@ def breaks_of(snapshot, pads):
 class Beam:
     def __init__(self, session, world, pads, args, vocabulary, log, order=None, ways=()):
         """`pads`: the route followed. With `order`, that order is searched instead, from the origin or from
-        the tick of `pads` that run() is given, and nothing of the route past it is used; `ways` are the
-        pads of routes whose ways to each target are then gone by, whatever their orders."""
+        the tick of `pads` that run() is given, and nothing of the route past it is used. `ways` are the
+        pads of other routes whose ways to each target are gone by as well, whatever their orders."""
         self.session, self.world, self.route, self.args, self.vocabulary, self.log = session, world, pads, args, vocabulary, log
         origin = session.origin
         base = S.Actions(origin, 'full')
@@ -231,9 +231,6 @@ class Beam:
                 # What the kept inputs' breaks open or close; past them the neutral run's geometry stands.
                 self.guide = S.Guide.along(walker, pads[:args.from_tick], world.track, world.guide)
             self.pace = [args.pace] * len(self.order)
-            for other in ways:
-                with world.root.keep() as walker:
-                    self.learn(*breaks_of(walker, other))
         else:
             with world.root.keep() as walker:
                 # Along the route: what its breaks open or close is in no neutral run.
@@ -248,6 +245,9 @@ class Beam:
                 moved = next((tick for tick in range(first, last) if math.dist(self.places[tick], self.places[first]) > 1.0), first)
                 self.pace.append(max(PACE, self.reach(slot, *self.places[first], 0.0, 0.0, first) / max(1, last - moved)))
             self.learn(self.order, self.breaks, self.places)
+        for other in ways:
+            with world.root.keep() as walker:
+                self.learn(*breaks_of(walker, other))
         neutral, shield = self.pads[0], self.pads[SHIELD]
         self.rest = (R.Step(neutral, 0, HORIZON, 'actionable'),)
         # Out of an aerial the shield is pressed on alternate ticks, as expand() presses it: the landing it halves.
@@ -553,7 +553,8 @@ def main(argv=None):
     parser.add_argument('--onward', type=float, default=0.0,
                         help="weight of the distance to the target after the stage's in a state's merit")
     parser.add_argument('--ways', type=Path, nargs='*', default=[],
-                        help='with --order: routes whose ways to each target are gone by, whatever their orders')
+                        help="routes whose ways to each target are gone by, whatever their orders: all an --order "
+                             "search has, and other ways than its own for a search along a route")
     parser.add_argument('--roam', type=float, default=0.2,
                         help='with --order: share of the beam given to the states where the search has kept '
                              'fewest, for a target no way is known to')
