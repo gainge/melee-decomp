@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """frame_beam: a vocabulary's choices are the pads whose children have ever
 differed and only split with more expansions; an exchange with several
-snapshots pairs every reply with its request whatever order and pieces the
-bytes arrive in; the fine cell ignores the frame of motions where it changes
+snapshots pairs every reply with its request, and with the replies before
+it, whatever order and pieces the bytes arrive in; the fine cell ignores the frame of motions where it changes
 nothing; and along Fox's recorded clear the search from the route's last
 break writes a route that completes no later than the one given, logging
 each stage it reaches. Skips the engine part without the qualified Fox case."""
@@ -74,12 +74,22 @@ def check_exchange():
             fake.close()
     for index, replies in enumerate(out):
         assert len(replies) == 40 + index
-        for position, (reply, state) in enumerate(replies):
+        for position, (reply, before) in enumerate(replies):
+            state = before.get('state')
             assert (state is None) == (not position % 3) == bool(reply['child_status']), 'a stopped branch has no state'
             assert state is None or (state['of'], state['tick']) == (index, position), 'a state belongs to the branch after it'
     fake = Fake(b'KK', [{'route_server': 'kept', 'pid': 7}, {'route_server': 'kept', 'pid': 0, 'stderr': 'stopped'}])
     try:
         assert [reply['pid'] for reply, _ in R.exchange([(fake, b'KK', 2), (None, b'', 0)], 'kept')[0]] == [7, 0]
+    finally:
+        fake.close()
+    # A program answers its state, then how long each step ran, then the line that ends it.
+    lines = [{'route_server': 'state', 'tick': 9}, {'route_server': 'durations', 'ticks': [1, 8], 'stop': 'condition'},
+             {'route_server': 'program', 'index': 0, 'child_status': 0, 'stderr': ''}]
+    fake = Fake(b'N', lines)
+    try:
+        (reply, before), = R.exchange([(fake, b'N', 1)], 'program')[0]
+        assert reply['index'] == 0 and before['state']['tick'] == 9 and before['durations']['ticks'] == [1, 8]
     finally:
         fake.close()
 
@@ -101,8 +111,9 @@ def check_search(origin, args, whole, folder):
     (folder / 'route.json').write_text(json.dumps(R.Route(origin.id, whole).to_json()))
     with R.RouteSession(args.executable.resolve(), args.asset_root.resolve(), origin) as session:
         with R.RouteServer(session) as server, server.keep() as walker:
-            order, breaks = F.breaks_of(walker, whole)
+            order, breaks, places = F.breaks_of(walker, whole)
     assert len(order) == len(breaks) == 10 and breaks == sorted(breaks) and breaks[-1] <= len(whole)
+    assert len(places) == len(whole) + 1, 'a place per tick, and the one before the first'
     ticks = F.main(['--case', str(origin.case_path), '--route', str(folder / 'route.json'),
                     '--output', str(folder / 'out.json'), '--build-dir', str(args.executable.resolve().parent),
                     '--asset-root', str(args.asset_root), '--beam', '40', '--per', '2',

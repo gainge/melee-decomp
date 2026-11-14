@@ -649,11 +649,12 @@ def exchange(requests, final):
     reply as it comes. Snapshots are processes of their own and answer at
     once, but a socket holds only some tens of reply lines: read one snapshot
     at a time and every other waits on its full buffer, which is the whole
-    batch run in turn. Returns, per request, its `final` replies in order as
-    (reply, the state reply before it or None): a branch's state precedes its
-    'branch' line, a keep answers 'kept' alone."""
+    batch run in turn. Returns, per request, its `final` replies in order,
+    each as (reply, the replies before it by kind): a branch's 'state'
+    precedes its 'branch' line, a program's 'state' and 'durations' its
+    'program' line, and a keep answers 'kept' alone."""
     selector = selectors.DefaultSelector()
-    out, partial, state, left = [[] for _ in requests], [b''] * len(requests), [None] * len(requests), 0
+    out, partial, before, left = [[] for _ in requests], [b''] * len(requests), [{} for _ in requests], 0
     try:
         for index, (snapshot, payload, count) in enumerate(requests):
             if count:
@@ -672,18 +673,31 @@ def exchange(requests, final):
                     if not line.startswith(b'{"route_server"'):
                         continue
                     value = json.loads(line)
-                    if value['route_server'] == 'state':
-                        state[index] = value
+                    kind = value['route_server']
+                    require(kind != 'error', f"route server error: {value.get('message')}")
+                    if kind == final:
+                        out[index].append((value, before[index]))
+                        before[index] = {}
                     else:
-                        require(value['route_server'] == final, f"route server replied {value['route_server']}, expected {final}")
-                        out[index].append((value, state[index]))
-                        state[index] = None
+                        before[index][kind] = value
                 if len(out[index]) == requests[index][2]:
                     selector.unregister(key.fileobj)
                     left -= 1
     finally:
         selector.close()
     return out
+
+
+def program_request(origin, tick, programs):
+    """The request that runs each Program from a server's state at `tick` and comes back (route_server.c 'N')."""
+    payload = bytearray(b'N' + struct.pack('<I', len(programs)))
+    for program in programs:
+        payload += struct.pack('<III', len(program.steps), min(program.limit, MAX_TICKS - tick),
+                               int(program.abort_on_timeout) | (int(program.checkpoints) << 1))
+        for step in program:
+            payload += origin.rows((step.pad,)) + struct.pack('<HHBxf', step.min, step.max,
+                                                            CONDITIONS[step.until], step.param)
+    return bytes(payload)
 
 
 def _branches(origin, tick, branches, send, readline, observed):
@@ -786,14 +800,7 @@ def _programs(origin, tick, programs, send, readline, observed):
                 for p in programs]
     require(programs, 'empty program batch')
     require(0 <= tick < MAX_TICKS, 'program must start before the native ceiling')
-    payload = bytearray(b'N' + struct.pack('<I', len(programs)))
-    for program in programs:
-        payload += struct.pack('<III', len(program.steps), min(program.limit, MAX_TICKS - tick),
-                               int(program.abort_on_timeout) | (int(program.checkpoints) << 1))
-        for step in program:
-            payload += origin.rows((step.pad,)) + struct.pack('<HHBxf', step.min, step.max,
-                                                            CONDITIONS[step.until], step.param)
-    writer = threading.Thread(target=send, args=(bytes(payload),))
+    writer = threading.Thread(target=send, args=(program_request(origin, tick, programs),))
     writer.start()
     results, state, durations, stop, motions = [], None, None, None, {}
     checkpoints = []

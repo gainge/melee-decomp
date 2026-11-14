@@ -20,16 +20,31 @@ directs them.
 
 The cut needs an order of merit among states of one tick. The route's own
 order of targets gives the stages (how many of its leading targets are
-broken), and within a stage a state's merit is its guide distance to the
-stage's target a few ticks on at its velocity (geometry.Guide, built along
-the route so it sees what the route's breaks open). A beam cut on distance
+broken), and within a stage there are two. One is a state's guide distance
+to the stage's target a few ticks on at its velocity (geometry.Guide, built
+along the route so it sees what the route's breaks open): it knows the
+course and nothing of the fighter, finds ways the route never took, and
+where the short way round is one the fighter cannot take it draws every
+state down it. The other is how far along the route's own way through the
+stage a state is: the one way known to work, on which a state ahead of the
+route is simply ahead. Each ranks a share of the beam. A beam cut on merit
 alone fills with one idea's variants (the same jump drifted a little more or
 less), so states are first grouped by what the fighter is doing (motion,
 phase, facing, jumps left, the sign of its velocity, the targets broken) and
-each group keeps only its few best. A stage is carried for some ticks after
-the next is first reached: the first state through a target is seldom the
-one best placed for the target after it, and the later ones compete in the
-next stage on its own terms.
+each group keeps only its few best. A stage is carried until some ticks
+after a state past it first stands on ground. The first state through a
+target is seldom the one best placed for the target after it, and the later
+ones compete in the next stage on its own terms; and the first through is
+often no state at all to go on from, having taken the target on its way down
+a pit. Retired on the first break alone, a whole route's search led its
+route at nine targets, lost every one of those leads to such states, and
+finished on the route's own states a tick sooner.
+
+Both merits are judged not from where a state is but from where it will
+first be able to act (settle): a committed state's place flatters it. An air
+dodge is a burst of speed and then a helpless fall, a roll covers ground and
+then stands through its ending, and a state that never acts again before it
+dies is no state to go on from.
 
 The route's own states stay in the frontier whatever the cut says, so the
 search completes no later than the route. Targets broken out of the route's
@@ -72,7 +87,13 @@ AERIALS = range(65, 70)
 COMPLETED = 6
 POSITION, VELOCITY = 1.0, 0.25    # the fine cell's grain, in stage units and units per tick
 AHEAD = 4.0                       # ticks of its velocity a state is judged ahead of itself
+HORIZON = 60                      # ticks a state that cannot act is followed for
+CERTAIN = 1000.0                  # ticks' worth of lead for a state that breaks its target on its way to acting
+PACE = 0.5                        # least units a tick the guide's distance is priced at
+STRAY = 1.0                       # ticks a unit of distance from the route's way counts in a state's trail
 OFF_GRID = 20.0                   # added to a straight line where the guide has no path
+ROOTS = 32                        # replays of frontier states run at once when the frontier is re-rooted
+SAVE = 100                        # ticks between writes of the vocabulary
 KEEPS = 128                       # parents asked for their children at once; the pool's socket queues only so many
 
 
@@ -161,10 +182,12 @@ class Node:
 
 
 def breaks_of(snapshot, pads):
-    """A route's order of targets and the tick each breaks at, walked on `snapshot` (which is spent)."""
-    order, ticks, mask = [], [], snapshot.state['broken_targets']
+    """A route's order of targets, the tick each breaks at and where the fighter is after each tick (the
+    first place is the snapshot's own), walked on `snapshot`, which is spent."""
+    order, ticks, mask, places = [], [], snapshot.state['broken_targets'], [tuple(snapshot.state['position'])]
     for tick, pad in enumerate(pads, 1):
         state = snapshot.step((pad,))
+        places.append(tuple(state['position']))
         new = state['broken_targets'] & ~mask
         for slot in range(new.bit_length()):
             if new >> slot & 1:
@@ -173,7 +196,7 @@ def breaks_of(snapshot, pads):
         mask = state['broken_targets']
         if state['terminal']:
             break
-    return order, ticks
+    return order, ticks, places
 
 
 class Beam:
@@ -186,8 +209,19 @@ class Beam:
             # Along the route: what its breaks open or close is in no neutral run.
             self.guide = S.Guide.along(walker, pads, world.track, world.guide)
         with world.root.keep() as walker:
-            self.order, self.breaks = breaks_of(walker, pads)
-        self.expansions = 0
+            self.order, self.breaks, self.places = breaks_of(walker, pads)
+        self.expansions, self.rollouts, self.trails = 0, 0, {}
+        # The pace the route itself makes over each stage, from when it first moves: what a unit of guide
+        # distance is worth in ticks there, so that distance and ticks waited can be weighed together.
+        self.pace = []
+        for stage, slot in enumerate(self.order):
+            first, last = self.breaks[stage - 1] if stage else 0, self.breaks[stage]
+            moved = next((tick for tick in range(first, last) if math.dist(self.places[tick], self.places[first]) > 1.0), first)
+            self.pace.append(max(PACE, self.reach(slot, *self.places[first], 0.0, 0.0, first) / max(1, last - moved)))
+        neutral, shield = self.pads[0], self.pads[SHIELD]
+        self.rest = (R.Step(neutral, 0, HORIZON, 'actionable'),)
+        # Out of an aerial the shield is pressed on alternate ticks, as expand() presses it: the landing it halves.
+        self.landing = tuple(R.Step(pad, 0, 1, 'actionable') for _ in range(HORIZON // 2) for pad in (shield, neutral))
 
     def stage(self, mask):
         for index, slot in enumerate(self.order):
@@ -195,13 +229,9 @@ class Beam:
                 return index
         return len(self.order)
 
-    def merit(self, state, stage):
-        """Guide distance to the stage's target from where the state will be shortly; less is better."""
-        if stage == len(self.order):
-            return 0.0      # every target is broken; the course ends on a later tick
-        x, y = state['position']
-        vx, vy = state['velocity']
-        slot, tick = self.order[stage], state['tick']
+    def reach(self, slot, x, y, vx, vy, tick):
+        """Guide distance to a target from where a fighter will be shortly, at its velocity; from where it
+        is if that is inside a wall; a straight line and a charge where the guide has no path."""
         distance = self.guide.distance(slot, x + AHEAD * vx, y + AHEAD * vy, tick)
         if distance is None:
             distance = self.guide.distance(slot, x, y, tick)
@@ -209,6 +239,41 @@ class Beam:
             tx, ty = self.world.track[min(tick, len(self.world.track) - 1)][slot]
             distance = math.hypot(tx - x, (ty - y) * (G.UPWARD if ty > y else 1.0)) + OFF_GRID
         return distance
+
+    def merits(self, state, end, stage):
+        """A state's two merits, each an estimate of the ticks to its stage's break (less is better), judged
+        from `end`: the state itself if it can act, else where it will first be able to.
+
+        By the guide: the distance to the stage's target at the pace the route made there. By the route:
+        trail(). A state whose way to acting again breaks the target is ahead of every state not there yet."""
+        if stage == len(self.order):
+            return 0.0, 0.0      # every target is broken; the course ends on a later tick
+        wait = end['tick'] - state['tick']
+        if end['terminal'] or self.stage(end['broken_targets']) > stage:
+            return wait - CERTAIN, wait - CERTAIN
+        distance = self.reach(self.order[stage], *end['position'], *end['velocity'], end['tick'])
+        if self.args.onward:
+            # Of two states as near their target, the one on the side of the next is ahead, and only the
+            # cut can keep it: its lead shows a stage later.
+            mask = end['broken_targets']
+            after = next((slot for slot in self.order[stage + 1:] if not mask >> slot & 1), None)
+            if after is not None:
+                distance += self.args.onward * self.reach(after, *end['position'], *end['velocity'], end['tick'])
+        return wait + distance / self.pace[stage], wait + self.trail(end, stage)
+
+    def trail(self, state, stage):
+        """The ticks left to the stage's break by the route's own way, from the nearest of the places the
+        route passes in the stage (a unit of distance to it counting STRAY ticks). The guide knows the
+        course's walls and nothing of the fighter: where the short way round is one it cannot take,
+        distance alone draws the whole beam down it, and the route is the one way known to work."""
+        (x, y), (vx, vy) = state['position'], state['velocity']
+        key = (stage, round(x + AHEAD * vx), round(y + AHEAD * vy))
+        left = self.trails.get(key)
+        if left is None:
+            first, last = self.breaks[stage - 1] if stage else 0, self.breaks[stage]
+            left = self.trails[key] = min(last - tick + STRAY * math.hypot(px - key[1], py - key[2])
+                                          for tick, (px, py) in enumerate(self.places[first:last + 1], first))
+        return left
 
     def expand(self, frontier, tick):
         """Every frontier state's children by the pads worth trying: {fine cell: (parent, pad, state, held, stall)},
@@ -229,7 +294,7 @@ class Beam:
         fresh, done = {}, None
         for (node, key, chosen, whole), replies in zip(asked, R.exchange(requests, 'branch')):
             self.expansions += len(chosen)
-            states = [None if reply['child_status'] else state for reply, state in replies]
+            states = [None if reply['child_status'] else before['state'] for reply, before in replies]
             cells = [None if state is None else physical(state) for state in states]
             if whole:
                 self.vocabulary.learn(key, cells)
@@ -248,8 +313,41 @@ class Beam:
                     fresh[fine] = (node, pad, state, held, stall)
         return fresh, done
 
-    def cut(self, fresh, depth):
-        """The children kept: per stage, each niche's best few, then the best of those."""
+    def settle(self, fresh):
+        """{fine cell: the state each child is judged from}: itself if it can act, else where it first can
+        (or HORIZON ticks on), with no input but the shield out of an aerial. Children that die first are
+        dropped from `fresh`.
+
+        A state's place says little while it is committed: an air dodge is a burst of speed and then a
+        helpless fall, a roll covers ground and then stands through its ending, and judged where they are
+        both lead the beam for the ticks that matter and are behind for good after. Where a state comes
+        out of what it has begun is what it is worth, and one that never comes out is worth nothing: left
+        in, a fall into a pit past the target is the first state through every stage."""
+        origin, ends, families = self.session.origin, {}, {}
+        for fine, (node, pad, state, _, _) in fresh.items():
+            motion = state['motion_id']
+            # route_server's own test of whether the fighter takes input (ROUTE_ACTIONABLE).
+            if not state['input_disabled'] and (14 <= motion <= 34 or 39 <= motion <= 42 or state['allow_interrupt']):
+                ends[fine] = state
+            else:
+                rest = self.landing if state['ground_or_air'] and motion in AERIALS else self.rest
+                program = R.Program((R.Step(self.pads[pad], 1, 1),) + rest, HORIZON + 1, False)
+                families.setdefault(id(node), (node, [], []))[1].append(fine)
+                families[id(node)][2].append(program)
+        requests = [(node.snapshot, R.program_request(origin, node.state['tick'], programs), len(programs))
+                    for node, _, programs in families.values()]
+        for (_, fines, _), replies in zip(families.values(), R.exchange(requests, 'program')):
+            self.rollouts += len(fines)
+            for fine, (reply, before) in zip(fines, replies):
+                end = None if reply['child_status'] else before['state']
+                if end is None or end['terminal'] and end['outcome'] != COMPLETED:
+                    del fresh[fine]
+                else:
+                    ends[fine] = end
+        return ends
+
+    def cut(self, fresh, ends, depth):
+        """The children kept: per stage, each niche's best few by each merit, then the best of those."""
         staged = {}
         for fine, (_, _, state, _, _) in fresh.items():
             stage = self.stage(state['broken_targets'])
@@ -257,20 +355,36 @@ class Beam:
                 self.first[stage] = depth
                 self.log({'event': 'stage', 'stage': stage, 'depth': depth, 'tick': state['tick'],
                           'route': self.breaks[stage - 1] if stage else 0})
-            later = self.first.get(stage + 1)
+            if not state['ground_or_air'] and stage not in self.sound:
+                for earlier in range(stage + 1):
+                    self.sound.setdefault(earlier, depth)
+                self.log({'event': 'sound', 'stage': stage, 'depth': depth, 'tick': state['tick']})
+            later = self.sound.get(stage + 1)
             if later is not None and depth > later + self.args.delta:
                 continue
-            staged.setdefault(stage, {}).setdefault(niche(state), []).append((self.merit(state, stage), fine))
-        chosen = []
+            staged.setdefault(stage, {}).setdefault(niche(state), []).append((*self.merits(state, ends[fine], stage), fine))
+        along = lambda member: (member[1], member[0])
+        chosen, share = [], int(self.args.beam * self.args.follow)
         for niches in staged.values():
-            picked = []
+            picked = set()
             for members in niches.values():
-                members.sort()
-                picked += members[:self.args.per]
-            picked.sort()
-            chosen += picked[:self.args.beam]
-        return [fine for _, fine in chosen], {stage: sum(len(members) for members in niches.values())
-                                              for stage, niches in staged.items()}
+                picked.update(sorted(members)[:self.args.per])
+                picked.update(sorted(members, key=along)[:self.args.per])
+            followers = sorted(picked, key=along)[:share]
+            picked.difference_update(followers)
+            chosen += followers + sorted(picked)[:self.args.beam - len(followers)]
+        return [fine for _, _, fine in chosen], {stage: self.describe(niches, fresh) for stage, niches in staged.items()}
+
+    @staticmethod
+    def describe(niches, fresh):
+        """A stage's children for the log: how many, and the best by each merit (the merits, then where and how it is)."""
+        members = [member for group in niches.values() for member in group]
+        out = {'count': len(members)}
+        for name, best in (('guide', min(members)), ('trail', min(members, key=lambda member: (member[1], member[0])))):
+            state = fresh[best[2]][2]
+            out[name] = [round(best[0], 1), round(best[1], 1), *(round(value, 1) for value in state['position'] + state['velocity']),
+                         state['motion_id'], state['ground_or_air'], state['jumps_used']]
+        return out
 
     def keep(self, frontier, fresh, chosen):
         """The next frontier: a snapshot per chosen child, forked from its parent, and the route's own next state."""
@@ -298,28 +412,65 @@ class Beam:
                     out.append(Node(node, pad, snapshot, snapshot.state if state is None else state, held, stall, route))
         return out
 
+    def reroot(self, frontier, start):
+        """Every frontier state again, replayed from the origin.
+
+        A snapshot is a fork of its parent's, and forking costs more with every generation of ancestry
+        behind it: a whole route's search, left to itself, ran at a seventh of its pace by its 500th tick
+        with nine tenths of the machine's time in the kernel. A replayed state has none of that ancestry,
+        and replaying a frontier takes a second or two on every core."""
+        origin, pool, before = self.session.origin, self.session.snapshot_pool(), tuple(self.route[:start])
+        roots = [self.world.root.keep() for _ in range(min(ROOTS, len(frontier)))]
+        try:
+            # One replay per root at a time: a root answers its requests in turn, and a second request
+            # behind a long one can fill its socket and stall the sends to every other root.
+            for first in range(0, len(frontier), len(roots)):
+                part = frontier[first:first + len(roots)]
+                requests = [(root, R.keep_request(origin, before + tuple(node.pads())), 1) for root, node in zip(roots, part)]
+                for node, ((reply, _),) in zip(part, R.exchange(requests, 'kept')):
+                    require(reply['pid'], 'a frontier state does not replay')
+                    replayed = pool.accept(reply['pid'], self.session)
+                    require(replayed.state['hash'] == node.state['hash'], 'a replayed state is not the state it replaced')
+                    node.snapshot.close()
+                    node.snapshot = replayed
+        finally:
+            for root in roots:
+                root.close()
+
     def run(self, start=0):
         """The pads of a route found to complete sooner than the route's own, or None."""
         args, pads = self.args, self.route
         root = self.world.root.keep(pads[:start])
         frontier = [Node(None, None, root, root.state, route=start)]
-        self.seen, self.first, done = set(), {self.stage(root.state['broken_targets']): 0}, None
+        self.seen, self.first, self.sound, done = set(), {self.stage(root.state['broken_targets']): 0}, {}, None
         started = time.perf_counter()
         try:
+            spent = [0.0, 0.0, 0.0, 0.0]      # expanding, cutting, keeping, re-rooting
             for depth in range(1, len(pads) - start):
+                before = time.perf_counter()
                 fresh, done = self.expand(frontier, start + depth)
-                if done is not None or time.perf_counter() - started > args.minutes * 60:
+                if done is not None or before - started > args.minutes * 60 or args.until in self.first:
                     break
-                chosen, counts = self.cut(fresh, depth)
+                expanded = time.perf_counter()
+                chosen, counts = self.cut(fresh, self.settle(fresh), depth)
+                cut = time.perf_counter()
                 kept = self.keep(frontier, fresh, chosen)
                 for node in frontier:
                     node.snapshot.close()
                     node.snapshot = None
                 frontier = kept
+                kept_at = time.perf_counter()
+                if depth % args.reroot == 0:
+                    self.reroot(frontier, start)
+                spent = [spent[0] + expanded - before, spent[1] + cut - expanded, spent[2] + kept_at - cut,
+                         spent[3] + time.perf_counter() - kept_at]
+                if args.vocabulary is not None and depth % SAVE == 0:
+                    self.vocabulary.save(args.vocabulary)      # most of a first search's work is learning it
                 if depth % args.report == 0:
                     self.log({'event': 'tick', 'depth': depth, 'frontier': len(frontier), 'children': counts,
-                              'expansions': self.expansions, 'kinds': len(self.vocabulary.known),
-                              'seconds': round(time.perf_counter() - started, 1)})
+                              'expansions': self.expansions, 'rollouts': self.rollouts, 'kinds': len(self.vocabulary.known),
+                              'seconds': round(time.perf_counter() - started, 1),
+                              'spent': [round(seconds, 1) for seconds in spent]})
         finally:
             for node in frontier:
                 if node.snapshot is not None:
@@ -339,7 +490,14 @@ def main(argv=None):
     parser.add_argument('--asset-root', type=Path, default=ROOT / 'research/target-test/local/extracted/files')
     parser.add_argument('--beam', type=int, default=1500, help='states kept per stage and tick')
     parser.add_argument('--per', type=int, default=6, help='states kept per niche')
-    parser.add_argument('--delta', type=int, default=14, help='ticks a stage is carried after the next is first reached')
+    parser.add_argument('--delta', type=int, default=14,
+                        help='ticks a stage is carried after a state past it first stands on ground')
+    parser.add_argument('--follow', type=float, default=0.5,
+                        help="share of the beam ranked by progress along the route's own way rather than guide distance")
+    parser.add_argument('--onward', type=float, default=0.0,
+                        help="weight of the distance to the target after the stage's in a state's merit")
+    parser.add_argument('--reroot', type=int, default=32, help='ticks between replays of the frontier from the origin')
+    parser.add_argument('--until', type=int, help='stop once this stage is first reached: a stretch is measured, no route written')
     parser.add_argument('--from-tick', type=int, default=0, help="the route's tick to search from; its inputs before are kept")
     parser.add_argument('--vocabulary', type=Path, help="a file of pad choices learned for this fighter, read and written")
     parser.add_argument('--track-ticks', type=int, default=1500, help='ticks of the neutral run the guide samples')
