@@ -880,20 +880,39 @@ hash, which is the same for -1 and -2: cells one grain apart in velocity were on
 The route's own states stay in the frontier, so a pass ends no later than its route, and
 a pass over a route of 790 ticks takes about fifteen minutes of the whole host. From a
 tour run's route on Bowser's course after 25 minutes of training (663 frames; the search
-route it grew from was 918), one pass made 620 and a second 604. It also needs no route
-at all: given only the tour run's order, the guide and the origin, a beam a third the
-size completed the course in 698 frames in ten minutes, level with the refined route
-through nine targets and 95 ticks behind on the last, the one under the overhang.
+route it grew from was 918), one pass made 620 and a second 604; the trimmer took one
+more, and that 603 is captured and matched (`beam-603-01`), with inputs no earlier route
+had used: half tilts, and the shield on alternate ticks of every aerial. A third pass
+found nothing. What the route does by then is what a player would call tech: wavedashes
+along platforms, a waveland onto each step of the course's staircase, an up-air landed
+with the shield for half its lag, and a flipper beside the second target taken on
+purpose, thirty ticks of hitstun that carry the fighter up and across to the third. It
+also needs no route at all: given only the tour run's order, the guide and the origin, a
+beam a third the size completed the course in 698 frames in ten minutes, level with the
+refined route through nine targets and 95 ticks behind on the last, the one under the
+overhang.
+
+603 is still 99 frames from the TAS and 53 from the RTA record, and the beam is not
+where they are. Its longest stretch, 194 ticks from the lower left up the staircase to
+the eighth target, comes out within ten ticks of that however it is searched: along the
+route's way, three times as wide, with committed states followed steered as well as let
+go, or with no way given at all. The ways a player could take that differ in kind (by
+the up special, by the floor above) were measured and are slower. What is left to vary
+is the order.
 
 **Orders (2026-11-14).** That last result changes what can be asked. Every one of the
 tour run's twenty-four orders had the same large shape as its seed route, with a third of
 the route spent in one climb, and a controller is paid nothing for the first tries of
 another shape. [`frame_orders.py`](native/frame_orders.py) simply tries orders. A model
 prices each one as the sum over its consecutive targets of what the pair takes: the
-fewest ticks a searched route has taken it, or until one has, the guide distance between
-the two at the kept route's pace. That second figure is the hopeful one, so the model
-leans toward what is untried; all 3.6 million orders are ranked outright, and the best
-not yet searched is searched next, from where it parts from the kept route. Each is
+fewest ticks a searched route has taken it, or until one has, what a fit to the pairs
+taken says of the way between the two. The fit is of ticks to the distance across, up
+and down, and for Ganondorf's first sixteen pairs it was 0.86, 0.81 and 0.13 ticks a
+unit: a fall is nearly free and nothing else is, which guide distance at one pace (the
+first model) could not say, and so ranked every order that falls to a target level with
+one that climbs to it. Half the fit's error is taken off, so the model leans toward what
+is untried; all 3.6 million orders are ranked outright, and the best not yet searched is
+searched next, from where it parts from the kept route. Each is
 compared with the kept order searched the same way from the same tick, since a refined
 route is ahead of any first search and against it no order would look better. Most
 orders lose, and show it early: a search is given up at the first target it breaks too
