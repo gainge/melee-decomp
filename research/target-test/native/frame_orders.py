@@ -161,7 +161,7 @@ def measure(session, world, pads):
     with world.root.keep() as walker:
         guide = S.Guide.along(walker, pads, world.track, world.guide)
     with world.root.keep() as walker:
-        order, breaks, places, _ = F.breaks_of(walker, pads)
+        order, breaks, places, *_ = F.breaks_of(walker, pads)
     with world.root.keep() as walker:
         # The course holds the fighter still at first; its first leg is timed from when it takes input.
         moved = next((tick for tick, pad in enumerate(pads) if not walker.step((pad,))['input_disabled']), 0)

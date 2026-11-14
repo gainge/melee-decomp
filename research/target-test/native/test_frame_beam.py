@@ -114,9 +114,9 @@ def check_search(origin, args, whole, folder):
     (folder / 'route.json').write_text(json.dumps(R.Route(origin.id, whole).to_json()))
     with R.RouteSession(args.executable.resolve(), args.asset_root.resolve(), origin) as session:
         with R.RouteServer(session) as server, server.keep() as walker:
-            order, breaks, places, jumps = F.breaks_of(walker, whole)
+            order, breaks, places, jumps, joints = F.breaks_of(walker, whole)
     assert len(order) == len(breaks) == 10 and breaks == sorted(breaks) and breaks[-1] <= len(whole)
-    assert len(places) == len(jumps) == len(whole) + 1, 'a place per tick, and the one before the first'
+    assert len(places) == len(jumps) == len(joints) == len(whole) + 1, 'a place per tick, and the one before the first'
     ticks = F.main(['--case', str(origin.case_path), '--route', str(folder / 'route.json'),
                     '--output', str(folder / 'out.json'), '--build-dir', str(args.executable.resolve().parent),
                     '--asset-root', str(args.asset_root), '--beam', '40', '--per', '2',
