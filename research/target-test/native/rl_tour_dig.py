@@ -64,6 +64,7 @@ import trim as M
 
 NOISE = (0.05, 0.15, 0.3, 0.5)      # share of decisions made at random, by worker in turn
 AHEAD = 3               # states standing ahead of the route a worker reports per trade
+END = 4                 # targets left at which a dig that carries a window on runs through them all
 BRIDGE = 12             # ticks of standing, or of walking either way, tried between a stretch and the rest of its route
 AFTER = 40              # ticks past the route's own break from which its rest is tried
 
@@ -399,7 +400,10 @@ def main(argv=None):
                         # not be carried to the end by the route's own way on. The next dig starts where it
                         # ended and goes for the route's next target, and so on while each is ahead of the route.
                         if best[0] == before and made is not None and made[0] <= window['done'] - args.gain:
-                            rest = tuple(slot for slot in best[2] if not made[2] >> slot & 1)[:args.chain]
+                            rest = tuple(slot for slot in best[2] if not made[2] >> slot & 1)
+                            # The last few targets are one dig: it reaches the end of the course itself, and a
+                            # target taken greedily there (a fall through several of them) costs the next its line.
+                            rest = rest if len(rest) <= END else rest[:args.chain]
                             if rest:
                                 broken = made[2] | sum(1 << slot for slot in rest)
                                 done = [tick for tick, mask in breaks if mask & broken == broken]
