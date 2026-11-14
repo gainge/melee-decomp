@@ -28,15 +28,17 @@ are the same to it, which no walk from neighbour to neighbour is.
 An order shares its first targets with the kept route and is searched only
 from where they part: the route's inputs to that break are kept and the
 rest of the order is searched from its state there (frame_beam --order),
-going by the ways to each target of every route searched so far. It is
-compared not with the kept route's time but with the kept route's own
-order searched the same way from the same tick: a refined route is ahead
-of any first search, and against it no order would ever look better. An
-order ahead of its control is searched once more along the route just
-found and becomes the kept route. Most orders are not, and most of those
-show it early: a search is given up at the first target it breaks too late
-to finish by its control's time even if every pair after went as well as
-the model hopes, and what it had measured by then is learned all the same.
+going by the ways to each target of every route searched so far. That
+first search is far from what the order is worth wherever a stretch of it
+is new (a first search of the starting order itself went from 874 ticks to
+734 on being searched once more along its own route), so an order within
+reach of the best route is searched again along itself while that gains,
+and only then compared: with the best route's own ticks, which is what it
+has to beat. Judged on first searches against a first search of the kept
+order, every new order lost, the kept order's stretches being the only ones
+with refined ways to go by. A first search is given up at the first target
+it breaks too late to come within reach even with every later pair going as
+well as the model hopes, and what it had measured by then is learned.
 
 What it writes is the route of each order searched, a report, and
 `best.json`: a first search of the best order, to be refined like any
@@ -54,6 +56,12 @@ import geometry as G
 import route as R
 import sim as S
 from dtm_intake import ROOT, require
+
+ROUGH = 1.2             # a first search this far behind the best route is not searched again
+CLOSE = 1.06            # nor a second this far
+GAIN = 0.01             # nor any that gained less than this share of its ticks
+FIRST = 0.9             # what a pair's ticks in a search given up are counted at: a first search's are generous
+
 
 def ranked(slots, costs, count, skip=()):
     """The `count` orders of the targets with the least estimates, least first, leaving out those in `skip`:
@@ -171,6 +179,7 @@ def main(argv=None):
     parser.add_argument('--build-dir', type=Path, required=True)
     parser.add_argument('--asset-root', type=Path, default=ROOT / 'research/target-test/local/extracted/files')
     parser.add_argument('--tries', type=int, default=12, help='orders searched')
+    parser.add_argument('--again', type=int, default=3, help='times at most an order is searched again along its own route')
     parser.add_argument('--resume', type=Path, help="an earlier search's report.json: its pairs' ticks, its orders (not searched again) and its routes' ways")
     parser.add_argument('--beam', type=int, default=500, help='states kept per stage and tick in each search')
     parser.add_argument('--vocabulary', type=Path, help='as frame_beam --vocabulary')
@@ -190,13 +199,13 @@ def main(argv=None):
                 S.World(session, ticks=args.track_ticks, calibrate=False) as world:
             return measure(session, world, R.load_route(path, origin).pads)
 
-    def search(order, kept, tick, name, bound=None):
+    def search(order, kept, tick, name, bound):
         """A first search of an order from a tick of the kept route: (its ticks, its route's path), or
-        (None, None) where it gave up. With `bound`, it is given up as soon as it cannot finish by then."""
+        (None, None) where it gave up, as it does once it cannot finish by `bound`."""
         path = args.output / f'{name}.json'
-        late = [] if bound is None else ['--deadlines', ','.join(map(str, costs.deadlines(order, bound)))]
         ticks = F.main(shared + ['--route', str(kept), '--from-tick', str(tick), '--output', str(path),
-                                 '--order', ','.join(map(str, order)), *late, '--ways', *map(str, ways)])
+                                 '--order', ','.join(map(str, order)),
+                                 '--deadlines', ','.join(map(str, costs.deadlines(order, bound))), '--ways', *map(str, ways)])
         return (ticks, path) if ticks is not None else (None, None)
 
     def reached(name, order):
@@ -208,12 +217,13 @@ def main(argv=None):
                 ticks[row['stage']] = row['tick']
         for stage in sorted(ticks):
             if stage and stage - 1 in ticks:
-                costs.took(order[stage - 2] if stage > 1 else None, order[stage - 1], ticks[stage] - max(ticks[stage - 1], moved))
+                costs.took(order[stage - 2] if stage > 1 else None, order[stage - 1],
+                           FIRST * (ticks[stage] - max(ticks[stage - 1], moved)))
         costs.fit()
 
-    def again(path, tick):
+    def again(path, tick, number):
         """A route searched once more, along itself: (its ticks, the path of the better of the two)."""
-        better = path.with_suffix('.again.json')
+        better = path.with_suffix(f'.again-{number}.json')
         ticks = F.main(shared + ['--route', str(path), '--from-tick', str(tick), '--output', str(better),
                                  '--ways', *map(str, ways)])
         return ticks, better if better.exists() else path
@@ -223,14 +233,13 @@ def main(argv=None):
     costs = Costs(distance, pace, spots)
     costs.learn(order, breaks, moved)
     report.update(route=str(kept), order=list(order), pace=round(pace, 3), estimate=round(costs.estimate(order)))
-    searched, controls, ways, started = {tuple(order)}, {}, [kept], time.perf_counter()
+    searched, ways, started, best = {tuple(order)}, [kept], time.perf_counter(), breaks[-1] + 1
     if args.resume is not None:
         earlier = json.loads(args.resume.read_text())
         for before, after, ticks in earlier.get('taken', []):
             costs.took(before, after, ticks)
         costs.fit()
         for entry in earlier['searched']:
-            searched.add(tuple(entry['order']))
             if entry.get('route') and Path(entry['route']).exists():
                 ways.append(Path(entry['route']))
     for number in range(args.tries):
@@ -238,29 +247,32 @@ def main(argv=None):
         estimate = costs.estimate(candidate)
         together = next((k for k, (a, b) in enumerate(zip(order, candidate)) if a != b), len(order))
         tick = breaks[together - 1] if together else 0
-        if (kept, tick) not in controls:
-            # The kept order under the same search from the same tick: what a first search of it is worth.
-            controls[kept, tick] = search(order, kept, tick, f'control-{number:02d}')[0]
-        control = controls[kept, tick]
-        first, path = search(candidate, kept, tick, f'order-{number:02d}', control)
-        if path is None:
-            reached(f'order-{number:02d}', candidate)
-        entry = {'order': list(candidate), 'estimate': round(estimate), 'kept': list(order), 'from': tick,
-                 'control': control, 'first': first, 'route': path and str(path)}
+        first, path = search(candidate, kept, tick, f'order-{number:02d}', best * ROUGH)
+        entry = {'order': list(candidate), 'estimate': round(estimate), 'kept': list(order), 'best': best, 'from': tick,
+                 'first': first, 'again': [], 'route': path and str(path)}
         report['searched'].append(entry)
         searched.add(candidate)
-        if path is not None:
+        if path is None:
+            reached(f'order-{number:02d}', candidate)
+        else:
+            # A first search is far from what its order is worth wherever a stretch of it is new: it is
+            # searched again along itself while that gains and it is still within reach of the best.
+            ticks = first
+            for round_ in range(args.again):
+                if ticks > best * (ROUGH if not round_ else CLOSE):
+                    break
+                better, path = again(path, tick, round_)
+                entry['again'].append(better)
+                gained, ticks = ticks - better, better
+                if gained < GAIN * ticks:
+                    break
             found = measured(path)
             costs.learn(found[0], found[1], found[2])
             ways.append(path)
-            entry['found'] = list(found[0])
-            if control is not None and first < control:
-                entry['again'], path = again(path, tick)
-                found = measured(path)
-                costs.learn(found[0], found[1], found[2])
-                kept, order, breaks = path, found[0], found[1]
+            entry.update(found=list(found[0]), route=str(path), ticks=ticks)
+            if ticks < best:
+                kept, order, breaks, best = path, found[0], found[1], ticks
                 searched.add(tuple(order))
-                entry['route'] = str(path)
                 (args.output / 'best.json').write_text(Path(kept).read_text())
         entry['seconds'] = round(time.perf_counter() - started)
         report['taken'] = [[before, after, ticks] for (before, after), ticks in costs.taken.items()]
