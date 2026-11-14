@@ -20,6 +20,7 @@ import hashlib
 import json
 import os
 from pathlib import Path
+import selectors
 import socket
 import struct
 import subprocess
@@ -629,17 +630,69 @@ class RouteServer:
         self.close()
 
 
-def _branches(origin, tick, branches, send, readline, observed):
-    branches = [tuple(pads) for pads in branches]
-    require(branches and all(pads and tick + len(pads) <= MAX_TICKS for pads in branches),
-            'branches must be nonempty and stay within the native ceiling')
+def branch_request(origin, branches):
+    """The request that runs each pad sequence from a server's state and comes back (route_server.c 'B')."""
     payload = bytearray(b'B' + struct.pack('<I', len(branches)))
     for pads in branches:
         payload += struct.pack('<I', len(pads))
         payload += origin.rows(pads)
+    return bytes(payload)
+
+
+def keep_request(origin, pads):
+    """The request for a snapshot `pads` ticks on from a server's state (route_server.c 'K')."""
+    return b'K' + struct.pack('<I', len(pads)) + origin.rows(pads)
+
+
+def exchange(requests, final):
+    """Send each (snapshot, request bytes, replies expected) and read every
+    reply as it comes. Snapshots are processes of their own and answer at
+    once, but a socket holds only some tens of reply lines: read one snapshot
+    at a time and every other waits on its full buffer, which is the whole
+    batch run in turn. Returns, per request, its `final` replies in order as
+    (reply, the state reply before it or None): a branch's state precedes its
+    'branch' line, a keep answers 'kept' alone."""
+    selector = selectors.DefaultSelector()
+    out, partial, state, left = [[] for _ in requests], [b''] * len(requests), [None] * len(requests), 0
+    try:
+        for index, (snapshot, payload, count) in enumerate(requests):
+            if count:
+                snapshot.connection.sendall(payload)
+                selector.register(snapshot.connection, selectors.EVENT_READ, index)
+                left += 1
+        while left:
+            for key, _ in selector.select():
+                index = key.data
+                data = key.fileobj.recv(1 << 17)
+                if not data:
+                    raise RouteExecutionError(-1, b'', b'snapshot stopped mid-request')
+                lines = (partial[index] + data).split(b'\n')
+                partial[index] = lines.pop()
+                for line in lines:
+                    if not line.startswith(b'{"route_server"'):
+                        continue
+                    value = json.loads(line)
+                    if value['route_server'] == 'state':
+                        state[index] = value
+                    else:
+                        require(value['route_server'] == final, f"route server replied {value['route_server']}, expected {final}")
+                        out[index].append((value, state[index]))
+                        state[index] = None
+                if len(out[index]) == requests[index][2]:
+                    selector.unregister(key.fileobj)
+                    left -= 1
+    finally:
+        selector.close()
+    return out
+
+
+def _branches(origin, tick, branches, send, readline, observed):
+    branches = [tuple(pads) for pads in branches]
+    require(branches and all(pads and tick + len(pads) <= MAX_TICKS for pads in branches),
+            'branches must be nonempty and stay within the native ceiling')
     # Replies can fill the pipe before a large batch is written, so write
     # from another thread while this one reads.
-    writer = threading.Thread(target=send, args=(bytes(payload),))
+    writer = threading.Thread(target=send, args=(branch_request(origin, branches),))
     writer.start()
     results, state = [], None
     try:
@@ -789,7 +842,7 @@ def _programs(origin, tick, programs, send, readline, observed):
 def _keep(session, tick, pads, send, readline, observed):
     pads = tuple(pads)
     require(tick + len(pads) <= MAX_TICKS, 'keep must stay within the native ceiling')
-    send(b'K' + struct.pack('<I', len(pads)) + session.origin.rows(pads))
+    send(keep_request(session.origin, pads))
     while True:
         line = readline()
         if not line:
@@ -878,6 +931,11 @@ class Snapshot:
 
     def _send(self, data):
         self._connection.sendall(data)
+
+    @property
+    def connection(self):
+        """The socket, for exchange(): requests to many snapshots, replies read as they come."""
+        return self._connection
 
     def step(self, pads, binary=False):
         """Advance this snapshot itself; what it held is gone. `binary` asks for

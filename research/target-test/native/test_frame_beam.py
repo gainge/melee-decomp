@@ -1,0 +1,150 @@
+#!/usr/bin/env python3
+"""frame_beam: a vocabulary's choices are the pads whose children have ever
+differed and only split with more expansions; an exchange with several
+snapshots pairs every reply with its request whatever order and pieces the
+bytes arrive in; the fine cell ignores the frame of motions where it changes
+nothing; and along Fox's recorded clear the search from the route's last
+break writes a route that completes no later than the one given, logging
+each stage it reaches. Skips the engine part without the qualified Fox case."""
+import argparse
+import json
+from pathlib import Path
+import socket
+import tempfile
+import threading
+
+import frame_beam as F
+import route as R
+
+
+def check_vocabulary():
+    vocabulary = F.Vocabulary(6)
+    vocabulary.AGAIN = 0.0
+    assert vocabulary.choose('kind') is None, 'a kind never expanded is tried whole'
+    vocabulary.learn('kind', ['a', 'a', 'b', 'b', 'c', None])
+    assert vocabulary.known['kind'][2] == [0, 2, 4, 5], 'pads with one child are one choice, the first of them'
+    vocabulary.learn('kind', ['a', 'b', 'b', 'b', 'c', None])
+    assert vocabulary.known['kind'][2] == [0, 1, 2, 4, 5], 'pads that differed once stay apart'
+    assert vocabulary.choose('kind') is None
+    vocabulary.learn('kind', ['a', 'a', 'a', 'a', 'a', 'a'])
+    assert vocabulary.choose('kind') == [0, 1, 2, 4, 5], 'an expansion where nothing differed merges nothing back'
+    with tempfile.TemporaryDirectory() as folder:
+        path = Path(folder) / 'vocabulary.pkl'
+        vocabulary.save(path)
+        again, other = F.Vocabulary(6), F.Vocabulary(7)
+        again.load(path)
+        other.load(path)
+        assert again.known == vocabulary.known and not other.known, 'choices are indices into one pad list'
+
+
+class Fake:
+    """A snapshot's socket end, answered by a thread in ragged pieces."""
+
+    def __init__(self, name, replies):
+        self.connection, self.far = socket.socketpair()
+        self.thread = threading.Thread(target=self.serve, args=(name, replies))
+        self.thread.start()
+
+    def serve(self, name, replies):
+        request = self.far.recv(1 << 16)
+        assert request == name
+        data = b''.join(json.dumps(reply, separators=(',', ':')).encode() + b'\n' for reply in replies)
+        for start in range(0, len(data), 37):
+            self.far.sendall(data[start:start + 37])
+
+    def close(self):
+        self.thread.join()
+        self.connection.close()
+        self.far.close()
+
+
+def check_exchange():
+    def branches(name, count):
+        out = []
+        for index in range(count):
+            if index % 3:
+                out.append({'route_server': 'state', 'tick': index, 'of': name, 'pad': 'x' * 300})
+            out.append({'route_server': 'branch', 'child_status': 0 if index % 3 else 1, 'stderr': ''})
+        return out
+    fakes = [Fake(b'B%d' % index, branches(index, 40 + index)) for index in range(5)]
+    try:
+        out = R.exchange([(fake, b'B%d' % index, 40 + index) for index, fake in enumerate(fakes)], 'branch')
+    finally:
+        for fake in fakes:
+            fake.close()
+    for index, replies in enumerate(out):
+        assert len(replies) == 40 + index
+        for position, (reply, state) in enumerate(replies):
+            assert (state is None) == (not position % 3) == bool(reply['child_status']), 'a stopped branch has no state'
+            assert state is None or (state['of'], state['tick']) == (index, position), 'a state belongs to the branch after it'
+    fake = Fake(b'KK', [{'route_server': 'kept', 'pid': 7}, {'route_server': 'kept', 'pid': 0, 'stderr': 'stopped'}])
+    try:
+        assert [reply['pid'] for reply, _ in R.exchange([(fake, b'KK', 2), (None, b'', 0)], 'kept')[0]] == [7, 0]
+    finally:
+        fake.close()
+
+
+def check_cells():
+    state = {'position': [10.2, -3.6], 'velocity': [0.6, -1.1], 'motion_id': 29, 'anim_frame': 12.0, 'facing': 1.0,
+             'jumps_used': 1, 'ground_or_air': 1, 'broken_targets': 5, 'allow_interrupt': 0, 'wall': 0, 'on_platform': 0}
+    later = dict(state, anim_frame=30.0)
+    assert F.physical(state) == F.physical(later) and F.niche(state) == F.niche(later), 'a fall is one state at any frame'
+    attack = dict(state, motion_id=66)
+    assert F.physical(attack) != F.physical(dict(attack, anim_frame=13.0)), 'an attack is not'
+    assert F.physical(state) != F.physical(dict(state, velocity=[0.6, -1.4]))
+    assert F.kind(state, 0) != F.kind(state, 1), 'a held button is not pressed again'
+    root = F.Node(None, None, None, state)
+    assert F.Node(F.Node(root, 'a', None, state), 'b', None, state).pads() == ['a', 'b'] and root.pads() == []
+
+
+def check_search(origin, args, whole, folder):
+    (folder / 'route.json').write_text(json.dumps(R.Route(origin.id, whole).to_json()))
+    with R.RouteSession(args.executable.resolve(), args.asset_root.resolve(), origin) as session:
+        with R.RouteServer(session) as server, server.keep() as walker:
+            order, breaks = F.breaks_of(walker, whole)
+    assert len(order) == len(breaks) == 10 and breaks == sorted(breaks) and breaks[-1] <= len(whole)
+    ticks = F.main(['--case', str(origin.case_path), '--route', str(folder / 'route.json'),
+                    '--output', str(folder / 'out.json'), '--build-dir', str(args.executable.resolve().parent),
+                    '--asset-root', str(args.asset_root), '--beam', '40', '--per', '2',
+                    '--from-tick', str(breaks[-2]), '--vocabulary', str(folder / 'vocabulary.pkl'), '--report', '10'])
+    assert ticks <= len(whole)
+    if ticks < len(whole):
+        found = R.load_route(folder / 'out.json', origin)
+        assert len(found.pads) == ticks and found.pads[:breaks[-2]] == whole[:breaks[-2]], 'the inputs before the search are kept'
+    else:
+        assert not (folder / 'out.json').exists(), 'a route no sooner is not written'
+    rows = [json.loads(line) for line in (folder / 'out.log.jsonl').read_text().splitlines()]
+    assert rows[0]['event'] == 'start' and rows[0]['order'] == order and rows[-1]['event'] == 'end'
+    assert rows[-1]['ticks'] == ticks and rows[-1]['was'] == len(whole)
+    stages = [row for row in rows if row['event'] == 'stage']
+    assert all(row['stage'] == 10 and row['tick'] <= row['route'] for row in stages), 'only the last target is left'
+    kept = F.Vocabulary(len(F.BUTTONS) * len(F.STICKS))
+    kept.load(folder / 'vocabulary.pkl')
+    assert kept.known, 'what the search learned of the fighter is kept for the next'
+    return {'ticks': ticks, 'was': len(whole), 'expansions': rows[-1]['expansions'], 'kinds': len(kept.known)}
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--executable', type=Path, required=True)
+    parser.add_argument('--asset-root', type=Path, required=True)
+    args = parser.parse_args()
+    check_vocabulary()
+    check_exchange()
+    check_cells()
+    origin = R.completing_origin('fox')
+    if origin is None:
+        print('skip: qualified Fox case missing')
+        return 0
+    with R.RouteSession(args.executable.resolve(), args.asset_root.resolve(), origin) as session:
+        result = session.run(origin.recorded, full=False)
+        assert result.stop_reason == 'completed'
+        whole = origin.recorded.pads[:result.ticks]
+    with tempfile.TemporaryDirectory() as folder:
+        report = check_search(origin, args, whole, Path(folder))
+    print(json.dumps({**report, 'passed': True}))
+    return 0
+
+
+if __name__ == '__main__':
+    raise SystemExit(main())
