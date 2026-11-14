@@ -1007,9 +1007,10 @@ records for the whole route.
       the first state per fine cell of fighter state, and the frontier is cut
       to `--beam` states per stage of the route's order (how many of its
       leading targets are broken). Half the cut ranks by progress along the
-      route's own way and half by guide distance (`--follow`), each judged
-      from where a state can next act, with `--per` states kept per kind of
-      movement so one idea's variants cannot fill the beam. The route's own
+      route's own way (`--follow`), a fifth by a state's ticks through its
+      target and on to the next (`--through`) and the rest by guide distance,
+      each judged from where a state can next act, with `--per` states kept
+      per kind of movement so one idea's variants cannot fill the beam. The route's own
       states stay in the frontier, so the result is never later than the
       route; it is written to `--output` when sooner, with a `.log.jsonl`
       beside it giving the tick each stage was first reached against the

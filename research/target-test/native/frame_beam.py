@@ -44,6 +44,11 @@ the next stage's from there, come to more than its best has left. A fixed
 count of ticks after the first landing retired an order's search just short
 of the break that would have kept it.
 
+A third, smaller share goes by a state's ticks to its target and on from
+there to the target after (beyond), and a stage's states are retired by the
+same reckoning: where a state comes out of a target is part of what it is
+worth, and the cut is the only place that can be credited.
+
 An order other than the route's can be searched (--order), from the origin
 or from a tick of a route. The ways then gone by are those of whatever
 routes are given (--ways), each target's from every route that reaches it,
