@@ -38,9 +38,10 @@ cold-replay agreement checks native consistency only.
   kept states, and [`frame_orders.py`](native/frame_orders.py) searches other orders of
   the targets with it. On Ganondorf / Bowser's course, the first pairing aimed at a TAS
   record rather than an RTA one (8.40 s, 504 frames; RTA 550), the beam took a tour run's
-  663-frame route to 603, the order search took that to 556, and the beam with full hops
-  and riding took it to 541 (captured and matched, under the RTA). The TAS is not yet
-  matched. See
+  663-frame route to 603, the order search took that to 556, the beam with full hops
+  and riding took it to 541, and two passes of a beam that can jump sideways and hold a
+  drift took it to **495 (8.25 s, `beam-495-01`, captured and matched): under the
+  recorded TAS**, with no order, constraint or input chosen by hand. See
   [the frame beam](#route-refinement-in-policy-space).
 - **The 2026-11-08 quality screen does not justify a new default.** Three isolated
   prototypes produce useful individual routes, with mixed paired results. The
@@ -939,7 +940,19 @@ notice of floors. The last target sits under the top of an L-shaped block, and e
 had gone round to its open side; the search now jumps over the block and breaks the target
 through its top with a down air.
 
-From the 541-frame route one pass with both made 514 (2026-11-14).
+From the 541-frame route one pass with both made 514 and a second 495, each captured and
+matched (`beam-514-01`, `beam-495-01`, 2026-11-14): 8.25 s against the recorded TAS's
+8.40. The order is the one the order search found at 556; what changed is how each
+stretch of it is moved through. The second pass's gains came where the first had opened
+a way: the pass after a new kind of input is the one that uses it everywhere, since its
+route's own ways then run through the places the input reaches.
+
+What the two failures have in common with the full hop is worth more than any of them.
+Each was a thing the fighter can do that the search's own bookkeeping made unreachable,
+none showed in any measure the search reports, and each looked like the course: a climb
+that takes a hundred ticks, a lead that will not carry. A search that plateaus well short
+of a known time is missing a kind of input before it is missing width, and the way to
+find which is to play one stretch by hand and look for its states in the frontier.
 
 Two failures were the machine's. A snapshot is a fork of its parent's, and forking slows
 with every generation of ancestry behind it: by a route's 500th tick the search ran at a
