@@ -314,6 +314,19 @@ class Beam:
         by_guide = wait + distance / self.pace[stage]
         return by_guide, wait + self.trail(end, self.order[stage]) if self.order[stage] in self.ways else by_guide
 
+    def beyond(self, end, stage):
+        """About the ticks the stage after `stage` takes from where a state is, by a known way to its target
+        or the guide, whichever says fewer. With a state's ticks to its own target, what it has left to the
+        target after: of two states as soon through, the one that comes out nearer the next is ahead, and
+        the fall that takes a target on its way to the next is ahead of the one that stops for it."""
+        mask = end['broken_targets']
+        index = next((index for index in range(stage + 1, len(self.order)) if not mask >> self.order[index] & 1), None)
+        if index is None:
+            return 0.0
+        after = self.order[index]
+        by_guide = self.reach(after, *end['position'], *end['velocity'], end['tick']) / self.pace[index]
+        return min(by_guide, self.trail(end, after)) if after in self.ways else by_guide
+
     @staticmethod
     def place(state, stage):
         x, y = state['position']
@@ -343,17 +356,6 @@ class Beam:
             # Inside a wall by the grid's reckoning: the straight line, and a charge.
             return OFF_GRID + min(ticks + STRAY * math.hypot(px - x, py - y) + SPENT * (used > had) for px, py, ticks, had in self.ways[slot])
         return costs[cell]
-
-    def onward(self, stage):
-        """About the ticks the stage after `stage` takes from where this one ends, by a known way or else
-        the guide: what a state still short of its target has to add to be compared with one past it."""
-        if stage not in self.legs:
-            slot, after = self.order[stage], self.order[stage + 1]
-            tick = self.sound.get(stage + 1, 0) + self.started
-            x, y = self.world.track[min(tick, len(self.world.track) - 1)][slot]
-            there = {'position': [x, y], 'velocity': [0.0, 0.0], 'jumps_used': 0, 'tick': tick}
-            self.legs[stage] = self.trail(there, after) if after in self.ways else self.reach(after, x, y, 0.0, 0.0, tick) / self.pace[stage + 1]
-        return self.legs[stage]
 
     def expand(self, frontier, tick):
         """Every frontier state's children by the pads worth trying: {fine cell: (parent, pad, state, held, stall)},
@@ -452,41 +454,46 @@ class Beam:
             if later is not None and depth > later + self.args.delta * LINGER:
                 continue
             merits = [self.merits(state, end, stage) for end in ends[fine]]
+            # Through the target and on: each end's ticks to the target and from there to the one after.
+            left = lambda merit: min(value if value > -CERTAIN / 2 else value + CERTAIN for value in merit)
+            through = min(left(merit) + self.beyond(end, stage) for merit, end in zip(merits, ends[fine])) \
+                if stage < len(self.order) else 0.0
             staged.setdefault(stage, {}).setdefault(niche(state), []).append(
-                (min(merit[0] for merit in merits), min(merit[1] for merit in merits), fine))
+                (min(merit[0] for merit in merits), min(merit[1] for merit in merits), fine, through))
         # A stage with a sound one after it keeps the states that can still be ahead of that one's best
-        # when they are through: their own ticks to go and the next stage's, against its best's.
+        # once they are through their own target: their ticks to it and on to the next, against its best's.
         ticks = lambda member: min(merit if merit > -CERTAIN / 2 else merit + CERTAIN for merit in member[:2])
         for stage in sorted(staged):
             if stage + 1 in staged and stage + 1 in self.sound and stage + 1 < len(self.order):
                 bound = min(ticks(member) for members in staged[stage + 1].values() for member in members) + self.args.delta
-                extra = self.onward(stage)
                 for key, members in list(staged[stage].items()):
-                    members[:] = [member for member in members if ticks(member) + extra <= bound]
+                    members[:] = [member for member in members if member[3] <= bound]
                     if not members:
                         del staged[stage][key]
                 if not staged[stage]:
                     del staged[stage]
         along = lambda member: (member[1], member[0])
+        onward = lambda member: (member[3], member[0])
         seldom = lambda member: (self.visits.get(self.place(fresh[member[2]][2], stage), 0), member[0])
         chosen = []
         for stage, niches in staged.items():
             known = stage == len(self.order) or self.order[stage] in self.ways
-            follow = int(self.args.beam * self.args.follow) if known else 0
-            roam = int(self.args.beam * (self.args.wander if known else self.args.roam))
+            shares = [(along, int(self.args.beam * self.args.follow) if known else 0),
+                      (onward, int(self.args.beam * self.args.through)),
+                      (seldom, int(self.args.beam * (self.args.wander if known else self.args.roam)))]
             picked = set()
             for members in niches.values():
                 picked.update(sorted(members)[:self.args.per])
-                if follow:
-                    picked.update(sorted(members, key=along)[:self.args.per])
-                if roam:
-                    picked.update(sorted(members, key=seldom)[:self.args.per])
-            followers = sorted(picked, key=along)[:follow]
-            picked.difference_update(followers)
-            roamers = sorted(picked, key=seldom)[:roam]
-            picked.difference_update(roamers)
-            chosen += followers + roamers + sorted(picked)[:self.args.beam - len(followers) - len(roamers)]
-        return [fine for _, _, fine in chosen], {stage: self.describe(niches, fresh) for stage, niches in staged.items()}
+                for by, share in shares:
+                    if share:
+                        picked.update(sorted(members, key=by)[:self.args.per])
+            taken = []
+            for by, share in shares:
+                best = sorted(picked, key=by)[:share]
+                picked.difference_update(best)
+                taken += best
+            chosen += taken + sorted(picked)[:self.args.beam - len(taken)]
+        return [member[2] for member in chosen], {stage: self.describe(niches, fresh) for stage, niches in staged.items()}
 
     @staticmethod
     def describe(niches, fresh):
@@ -560,7 +567,6 @@ class Beam:
         followed = self.breaks is not None
         frontier = [Node(None, None, root, root.state, route=start if followed else None)]
         self.seen, self.first, self.sound, done = set(), {self.stage(root.state['broken_targets']): 0}, {}, None
-        self.legs, self.started = {}, start
         started = time.perf_counter()
         try:
             spent = [0.0, 0.0, 0.0, 0.0]      # expanding, cutting, keeping, re-rooting
@@ -631,6 +637,8 @@ def main(argv=None):
                         help='share of the beam given to the states where the search has kept fewest, for a '
                              'target no way is known to')
     parser.add_argument('--wander', type=float, default=0.0, help='the same share for a target a way is known to')
+    parser.add_argument('--through', type=float, default=0.2,
+                        help="share of the beam ranked by a state's ticks to its target and on to the one after")
     parser.add_argument('--pace', type=float, default=1.0, help='with --order: units a tick the guide distance is priced at')
     parser.add_argument('--patience', type=int, default=400, help='with --order: ticks a stage may take before the order is given up')
     parser.add_argument('--limit', type=int, default=2400, help='with --order: ticks searched at most')
