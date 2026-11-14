@@ -806,8 +806,8 @@ along the route's own breaks, the join matched on how far through its motion a s
 RTA's kind of order moved first (841 to 829 in fifty minutes, by hops and joins and a
 reordering of the upper targets); its routes were fresh, so the trimmer took nine frames
 out of the first and the trainer took the trimmed route five further; a sweep of that
-route took three more, by joins; another sweep reached 810, level with the RTA, and
-one trim made it 809. What had looked like a route with nothing left in it was a route
+route took three more; another sweep reached 810, level with the RTA, and one trim made
+it 809. What had looked like a route with nothing left in it was a route
 the tools could not get a purchase on while the reward's notion of the way up, and the
 test of whether a state had rejoined the route, were both slightly wrong.
 
