@@ -877,6 +877,19 @@ than of this course:
   jump drifted a little more or less, so each kind of movement (motion, phase, facing,
   jumps, the sign of the velocity, the targets broken) keeps only its few best.
 
+One failure hid under all the rest for a day. Which pads are worth trying from a state is
+learned from which pads' children differ, and two inputs matter without their children
+differing at once. One was known from the start (a shield press before an aerial lands
+halves the landing) and is pressed outright. The other was not: the jump button let go at
+any time during the squat before a jump makes the hop a short one, every frame of the
+squat looks the same with it held or not, so the two were one choice and the search let
+go at once. No route it wrote had a full hop in it. It climbed Bowser's staircase on
+short hops, second jumps and air dodges onto each step, and nothing in a route's time
+said a kind of jump was missing. What showed it was a hand probe of one stretch, played
+as a player would, that landed eleven ticks sooner than the search's best and was nowhere
+in its frontier: every jump there topped out at a short hop's height. Held and let go
+are now both tried on each tick of a squat.
+
 Two failures were the machine's. A snapshot is a fork of its parent's, and forking slows
 with every generation of ancestry behind it: by a route's 500th tick the search ran at a
 seventh of its pace with nine tenths of the host's time in the kernel. The frontier is
