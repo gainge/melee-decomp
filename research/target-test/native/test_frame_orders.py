@@ -93,7 +93,8 @@ def check_search(origin, args, whole, folder):
     assert len(follows) == 3 and follows[0]['--route'] == orders[0]['--output'], 'searched again along the route just found'
     assert (folder / 'out' / 'best.json').read_text() == kept_text, 'an order that ends ahead of the best route is kept'
     assert second['first'] == best * 2 and second['again'] == [] and second['best'] == best - 61, 'one far behind is not searched again'
-    assert all(call['--route'] == first['route'] for call in orders[1:]), 'the next orders part from the route now kept'
+    known = {str(folder / 'route.json'), first['route']}
+    assert all(call['--route'] in known for call in orders[1:]), 'the next orders part from a route searched whole'
     assert third['first'] is None and [third['order'][0], third['order'][1], O.FIRST * 10] in report['taken'], \
         'a search given up still teaches what it measured'
     assert len({tuple(entry['order']) for entry in report['searched']} | {tuple(report['order'])}) == 4

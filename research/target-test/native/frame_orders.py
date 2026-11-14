@@ -25,10 +25,11 @@ The orders are few enough (ten targets, 3.6 million) to rank outright; an
 order one swap away from a good one and three moves away from a better one
 are the same to it, which no walk from neighbour to neighbour is.
 
-An order shares its first targets with the kept route and is searched only
-from where they part: the route's inputs to that break are kept and the
-rest of the order is searched from its state there (frame_beam --order),
-going by the ways to each target of every route searched so far. That
+An order shares its first targets with some route already searched and is
+searched only from where they part, from the route it shares most with:
+that route's inputs to the break are kept and the rest of the order is
+searched from its state there (frame_beam --order), going by the ways to
+each target of every route searched so far. That
 first search is far from what the order is worth wherever a stretch of it
 is new (a first search of the starting order itself went from 874 ticks to
 734 on being searched once more along its own route), so an order within
@@ -234,6 +235,7 @@ def main(argv=None):
     costs.learn(order, breaks, moved)
     report.update(route=str(kept), order=list(order), pace=round(pace, 3), estimate=round(costs.estimate(order)))
     searched, ways, started, best = {tuple(order)}, [kept], time.perf_counter(), breaks[-1] + 1
+    routes = [(tuple(order), breaks, kept)]      # every route searched whole: its order as it broke them, its breaks, its path
     if args.resume is not None:
         earlier = json.loads(args.resume.read_text())
         for before, after, ticks in earlier.get('taken', []):
@@ -241,14 +243,25 @@ def main(argv=None):
         costs.fit()
         for entry in earlier['searched']:
             if entry.get('route') and Path(entry['route']).exists():
+                found = measured(Path(entry['route']))
+                routes.append((tuple(found[0]), found[1], Path(entry['route'])))
                 ways.append(Path(entry['route']))
+
+    def parting(candidate):
+        """Where an order is searched from: the tick it parts from the searched route it shares most of its
+        beginning with (of two as long, the one sooner there), and that route."""
+        def shared(known):
+            together = next((k for k, (a, b) in enumerate(zip(known[0], candidate)) if a != b), len(candidate))
+            return together, -(known[1][together - 1] if together else 0)
+        together, tick = max(map(shared, routes))
+        return -tick, next(known[2] for known in routes if shared(known) == (together, tick))
+
     for number in range(args.tries):
         candidate, = ranked(order, costs, 1, searched)
         estimate = costs.estimate(candidate)
-        together = next((k for k, (a, b) in enumerate(zip(order, candidate)) if a != b), len(order))
-        tick = breaks[together - 1] if together else 0
-        first, path = search(candidate, kept, tick, f'order-{number:02d}', best * ROUGH)
-        entry = {'order': list(candidate), 'estimate': round(estimate), 'kept': list(order), 'best': best, 'from': tick,
+        tick, donor = parting(candidate)
+        first, path = search(candidate, donor, tick, f'order-{number:02d}', best * ROUGH)
+        entry = {'order': list(candidate), 'estimate': round(estimate), 'best': best, 'from': tick, 'of': str(donor),
                  'first': first, 'again': [], 'route': path and str(path)}
         report['searched'].append(entry)
         searched.add(candidate)
@@ -269,10 +282,11 @@ def main(argv=None):
             found = measured(path)
             costs.learn(found[0], found[1], found[2])
             ways.append(path)
+            routes.append((tuple(found[0]), found[1], path))
+            searched.add(tuple(found[0]))
             entry.update(found=list(found[0]), route=str(path), ticks=ticks)
             if ticks < best:
-                kept, order, breaks, best = path, found[0], found[1], ticks
-                searched.add(tuple(order))
+                kept, order, best = path, found[0], ticks
                 (args.output / 'best.json').write_text(Path(kept).read_text())
         entry['seconds'] = round(time.perf_counter() - started)
         report['taken'] = [[before, after, ticks] for (before, after), ticks in costs.taken.items()]
