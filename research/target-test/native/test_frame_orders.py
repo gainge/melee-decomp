@@ -40,7 +40,8 @@ def check_search(origin, args, whole, folder):
 
     def stand_in(argv):
         """frame_beam.main: writes the kept route as the route found and answers the next ticks."""
-        options = dict(zip(argv[::2], argv[1::2]))
+        argv, ways = (argv[:argv.index('--ways')], argv[argv.index('--ways') + 1:]) if '--ways' in argv else (argv, None)
+        options = dict(zip(argv[::2], argv[1::2]), ways=ways)
         calls.append(options)
         if '--order' in options:
             ticks = stand_in.pending = next(answers)
@@ -66,6 +67,7 @@ def check_search(origin, args, whole, folder):
     assert orders[0]['--order'] == ','.join(map(str, report['order'])), 'the control is the kept order'
     assert orders[1]['--order'] == ','.join(map(str, first['order']))
     assert {orders[0]['--from-tick'], orders[1]['--from-tick']} == {str(first['from'])}, 'both from where the orders part'
+    assert orders[0]['ways'] == [str(folder / 'route.json')] and len(orders[-1]['ways']) > 1, 'each search goes by the routes before it'
     assert (first['from'] == 0) == (together == 0)
     assert tuple(first['control']) == (900, 900) and (first['first'], first['again']) == (880, 870)
     assert (folder / 'out' / 'best.json').read_text() == kept_text, 'an order ahead of its control is kept'

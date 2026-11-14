@@ -27,8 +27,8 @@ are the same to it, which no walk from neighbour to neighbour is.
 An order shares its first targets with the kept route and is searched only
 from where they part: the route's inputs to that break are kept and the
 rest of the order is searched from its state there (frame_beam --order),
-then once more along the route just found, since the guide alone leaves
-ticks on the table wherever the short way round is not the fighter's. It
+going by the ways to each target of every route searched so far, then once
+more along the route just found. It
 is compared not with the kept route's time but with the kept route's own
 order searched the same way from the same tick: a refined route is ahead
 of any first search, and against it no order would ever look better. An
@@ -153,7 +153,7 @@ def main(argv=None):
         """(ticks of the first search, ticks searched again along it, the route's path), None where a search gave up."""
         first, again = args.output / f'{name}.first.json', args.output / f'{name}.json'
         ticks = F.main(shared + ['--route', str(kept), '--from-tick', str(tick), '--output', str(first),
-                                 '--order', ','.join(map(str, order))])
+                                 '--order', ','.join(map(str, order)), '--ways', *map(str, ways)])
         if ticks is None:
             return None, None, None
         if bound is not None and ticks > bound * SLACK:
@@ -166,7 +166,7 @@ def main(argv=None):
     costs = Costs(distance, pace)
     costs.learn(order, breaks, moved)
     report.update(route=str(kept), order=list(order), pace=round(pace, 3), estimate=round(costs.estimate(order)))
-    searched, controls, started = {tuple(order)}, {}, time.perf_counter()
+    searched, controls, ways, started = {tuple(order)}, {}, [kept], time.perf_counter()
     for number in range(args.tries):
         candidate, = ranked(order, costs, 1, searched)
         estimate = costs.estimate(candidate)
@@ -184,6 +184,7 @@ def main(argv=None):
         if path is not None:
             found = measured(path)
             costs.learn(found[0], found[1], found[2])
+            ways.append(path)
             entry['found'] = list(found[0])
             if control is not None and again < control:
                 kept, order, breaks = path, found[0], found[1]

@@ -40,6 +40,17 @@ a pit. Retired on the first break alone, a whole route's search led its
 route at nine targets, lost every one of those leads to such states, and
 finished on the route's own states a tick sooner.
 
+An order other than the route's can be searched (--order), from the origin
+or from a tick of a route. The ways then gone by are those of whatever
+routes are given (--ways), each target's from every route that reaches it,
+in whatever order that route took it: how a target is come at in the end
+is much the same wherever the fighter came from. For a target no way is
+known to, the second merit is how seldom the search has kept a state where
+a state is, with a smaller share of the beam: where the guide's short way is
+not the fighter's the states it draws pile up, and the ones somewhere new
+are the way out. That finds a way; it took twice the ticks of a known one
+where they were compared.
+
 Both merits are judged not from where a state is but from where it will
 first be able to act (settle): a committed state's place flatters it. An air
 dodge is a burst of speed and then a helpless fall, a roll covers ground and
@@ -91,6 +102,7 @@ AHEAD = 4.0                       # ticks of its velocity a state is judged ahea
 HORIZON = 60                      # ticks a state that cannot act is followed for
 CERTAIN = 1000.0                  # ticks' worth of lead for a state that breaks its target on its way to acting
 PACE = 0.5                        # least units a tick the guide's distance is priced at
+PLACE = 8.0                       # units to a side of the places whose visits a routeless search counts
 STRAY = 1.0                       # ticks a unit of distance from the route's way counts in a state's trail
 OFF_GRID = 20.0                   # added to a straight line where the guide has no path
 ROOTS = 32                        # replays of frontier states run at once when the frontier is re-rooted
@@ -204,20 +216,24 @@ def breaks_of(snapshot, pads):
 
 
 class Beam:
-    def __init__(self, session, world, pads, args, vocabulary, log, order=None):
-        """`pads`: the route followed. With `order`, that order is searched on the guide alone instead, from
-        the origin or from the tick of `pads` that run() is given, and nothing of the route past it is used."""
+    def __init__(self, session, world, pads, args, vocabulary, log, order=None, ways=()):
+        """`pads`: the route followed. With `order`, that order is searched instead, from the origin or from
+        the tick of `pads` that run() is given, and nothing of the route past it is used; `ways` are the
+        pads of routes whose ways to each target are then gone by, whatever their orders."""
         self.session, self.world, self.route, self.args, self.vocabulary, self.log = session, world, pads, args, vocabulary, log
         origin = session.origin
         base = S.Actions(origin, 'full')
         self.pads = [base.pad(buttons, stick) for buttons in BUTTONS for stick in STICKS]
-        self.expansions, self.rollouts, self.trails = 0, 0, {}
+        self.expansions, self.rollouts, self.trails, self.visits, self.ways = 0, 0, {}, {}, {}
         if order is not None:
             self.order, self.breaks, self.places = list(order), None, None
             with world.root.keep() as walker:
                 # What the kept inputs' breaks open or close; past them the neutral run's geometry stands.
                 self.guide = S.Guide.along(walker, pads[:args.from_tick], world.track, world.guide)
             self.pace = [args.pace] * len(self.order)
+            for other in ways:
+                with world.root.keep() as walker:
+                    self.learn(*breaks_of(walker, other))
         else:
             with world.root.keep() as walker:
                 # Along the route: what its breaks open or close is in no neutral run.
@@ -231,10 +247,17 @@ class Beam:
                 first, last = self.breaks[stage - 1] if stage else 0, self.breaks[stage]
                 moved = next((tick for tick in range(first, last) if math.dist(self.places[tick], self.places[first]) > 1.0), first)
                 self.pace.append(max(PACE, self.reach(slot, *self.places[first], 0.0, 0.0, first) / max(1, last - moved)))
+            self.learn(self.order, self.breaks, self.places)
         neutral, shield = self.pads[0], self.pads[SHIELD]
         self.rest = (R.Step(neutral, 0, HORIZON, 'actionable'),)
         # Out of an aerial the shield is pressed on alternate ticks, as expand() presses it: the landing it halves.
         self.landing = tuple(R.Step(pad, 0, 1, 'actionable') for _ in range(HORIZON // 2) for pad in (shield, neutral))
+
+    def learn(self, order, breaks, places):
+        """A route's way to each of its targets: the places it passes after the target before, each with the
+        ticks it then had left to the break."""
+        for slot, first, last in zip(order, [0] + breaks, breaks):
+            self.ways.setdefault(slot, []).extend((x, y, last - tick) for tick, (x, y) in enumerate(places[first:last + 1], first))
 
     def stage(self, mask):
         for index, slot in enumerate(self.order):
@@ -273,20 +296,27 @@ class Beam:
             if after is not None:
                 distance += self.args.onward * self.reach(after, *end['position'], *end['velocity'], end['tick'])
         by_guide = wait + distance / self.pace[stage]
-        return by_guide, by_guide if self.breaks is None else wait + self.trail(end, stage)
+        if self.order[stage] not in self.ways:
+            # No way to this target is known: the second merit is how seldom the search has kept a state here.
+            return by_guide, self.visits.get(self.place(state, stage), 0)
+        return by_guide, wait + self.trail(end, self.order[stage])
 
-    def trail(self, state, stage):
-        """The ticks left to the stage's break by the route's own way, from the nearest of the places the
-        route passes in the stage (a unit of distance to it counting STRAY ticks). The guide knows the
-        course's walls and nothing of the fighter: where the short way round is one it cannot take,
-        distance alone draws the whole beam down it, and the route is the one way known to work."""
+    @staticmethod
+    def place(state, stage):
+        x, y = state['position']
+        return stage, math.floor(x / PLACE), math.floor(y / PLACE)
+
+    def trail(self, state, slot):
+        """The ticks left to a target's break by a way known to reach it: for the nearest place a known
+        route passes on its way to the target, the ticks it had left there, a unit of distance to the place
+        counting STRAY ticks. The guide knows the course's walls and nothing of the fighter: where the short
+        way round is one it cannot take, distance alone draws the whole beam down it, and a route's way is
+        one known to work."""
         (x, y), (vx, vy) = state['position'], state['velocity']
-        key = (stage, round(x + AHEAD * vx), round(y + AHEAD * vy))
+        key = (slot, round(x + AHEAD * vx), round(y + AHEAD * vy))
         left = self.trails.get(key)
         if left is None:
-            first, last = self.breaks[stage - 1] if stage else 0, self.breaks[stage]
-            left = self.trails[key] = min(last - tick + STRAY * math.hypot(px - key[1], py - key[2])
-                                          for tick, (px, py) in enumerate(self.places[first:last + 1], first))
+            left = self.trails[key] = min(ticks + STRAY * math.hypot(px - key[1], py - key[2]) for px, py, ticks in self.ways[slot])
         return left
 
     def expand(self, frontier, tick):
@@ -378,8 +408,10 @@ class Beam:
                 continue
             staged.setdefault(stage, {}).setdefault(niche(state), []).append((*self.merits(state, ends[fine], stage), fine))
         along = lambda member: (member[1], member[0])
-        chosen, share = [], int(self.args.beam * self.args.follow)
-        for niches in staged.values():
+        chosen = []
+        for stage, niches in staged.items():
+            known = stage == len(self.order) or self.order[stage] in self.ways
+            share = int(self.args.beam * (self.args.follow if known else self.args.roam))
             picked = set()
             for members in niches.values():
                 picked.update(sorted(members)[:self.args.per])
@@ -407,6 +439,8 @@ class Beam:
         for fine in chosen:
             node, pad, state, held, stall = fresh[fine]
             self.seen.add(fine)
+            place = self.place(state, self.stage(state['broken_targets']))
+            self.visits[place] = self.visits.get(place, 0) + 1
             families.setdefault(id(node), (node, []))[1].append((self.pads[pad], state, held, stall, None))
         for node in frontier:
             if node.route is not None and node.route < len(self.route):
@@ -518,6 +552,11 @@ def main(argv=None):
                         help="share of the beam ranked by progress along the route's own way rather than guide distance")
     parser.add_argument('--onward', type=float, default=0.0,
                         help="weight of the distance to the target after the stage's in a state's merit")
+    parser.add_argument('--ways', type=Path, nargs='*', default=[],
+                        help='with --order: routes whose ways to each target are gone by, whatever their orders')
+    parser.add_argument('--roam', type=float, default=0.2,
+                        help='with --order: share of the beam given to the states where the search has kept '
+                             'fewest, for a target no way is known to')
     parser.add_argument('--pace', type=float, default=1.0, help='with --order: units a tick the guide distance is priced at')
     parser.add_argument('--patience', type=int, default=400, help='with --order: ticks a stage may take before the order is given up')
     parser.add_argument('--limit', type=int, default=2400, help='with --order: ticks searched at most')
@@ -551,7 +590,8 @@ def main(argv=None):
         if args.vocabulary is not None and args.vocabulary.exists():
             vocabulary.load(args.vocabulary)
         with S.World(session, ticks=args.track_ticks, calibrate=False) as world:
-            beam = Beam(session, world, pads, args, vocabulary, log, args.order)
+            beam = Beam(session, world, pads, args, vocabulary, log, args.order,
+                        [R.load_route(path, origin).pads for path in args.ways])
             log({'event': 'start', 'route': args.route and str(args.route), 'ticks': was, 'frames': frames,
                  'order': beam.order, 'breaks': beam.breaks, 'executable_sha256': session.executable_sha256,
                  'args': {key: str(value) for key, value in vars(args).items()}})
