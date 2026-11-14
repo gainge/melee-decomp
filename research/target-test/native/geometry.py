@@ -99,6 +99,11 @@ class Field:
         # change has a field per arrangement and target.
         return array('d', self._flood(distance, queue, math.inf if self.limit is None else self.limit))
 
+    def reseed(self, reach):
+        """Every target's distances again, with `reach` (as the constructor's) seeded as well."""
+        self.reach = tuple(reach)
+        self.distances = {slot: self._dijkstra(track) for slot, track in self.targets.items()}
+
     def spread(self, seeds, scale=1.0):
         """Least cost from every cell to any of `seeds`, each (x, y, the cost at it), a unit of the way
         to a seed costing `scale` and a unit of climb UPWARD times that: distances as a target's, from

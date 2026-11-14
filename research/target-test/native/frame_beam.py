@@ -117,6 +117,7 @@ PACE = 0.5                        # least units a tick the guide's distance is p
 PLACE = 8.0                       # units to a side of the places whose visits a routeless search counts
 LINGER = 6                        # times --delta a stage is carried at most after one past it is sound
 SPENT = 20.0                      # ticks a jump the route still had where a state has used it counts in its trail
+HIT = 6.0                         # guide distance at a place a known break was made from, the target over a wall or not
 STRAY = 1.0                       # ticks a unit of distance from the route's way counts in a state's trail
 OFF_GRID = 20.0                   # added to a straight line where the guide has no path
 ROOTS = 32                        # replays of frontier states run at once when the frontier is re-rooted
@@ -241,7 +242,7 @@ class Beam:
         origin = session.origin
         base = S.Actions(origin, 'full')
         self.pads = [base.pad(buttons, stick) for buttons in BUTTONS for stick in STICKS]
-        self.expansions, self.rollouts, self.trails, self.visits, self.ways = 0, 0, {}, {}, {}
+        self.expansions, self.rollouts, self.trails, self.visits, self.ways, self.hits = 0, 0, {}, {}, {}, set()
         if order is not None:
             self.order, self.breaks, self.places = list(order), None, None
             with world.root.keep() as walker:
@@ -265,6 +266,14 @@ class Beam:
         for other in ways:
             with world.root.keep() as walker:
                 self.learn(*breaks_of(walker, other))
+        if args.hits and self.hits:
+            # The guide counts a target reached from within a short way of it round the walls. A hit takes
+            # no notice of walls: a target over a floor breaks to an attack from under the floor, and the
+            # guide prices that place by the way round to the top. Wherever a known route's fighter stood
+            # to a target it broke, a target is counted in reach from as well, either way round.
+            seeds = tuple((across, up, HIT) for across, up in sorted(self.hits))
+            for field in {id(field): field for _, field in self.guide.samples}.values():
+                field.reseed(seeds)
         # What a state that cannot act is followed with (settle): the stick held to a side, or let go, and
         # out of an aerial the shield pressed on alternate ticks as expand() presses it, for the landing it halves.
         sides = {0: 0, -1: STICKS.index((-T.FULL, 0)), 1: STICKS.index((T.FULL, 0))}
@@ -274,10 +283,13 @@ class Beam:
 
     def learn(self, order, breaks, places, jumps):
         """A route's way to each of its targets: the places it passes after the target before, each with the
-        ticks it then had left to the break and the jumps it had used."""
+        ticks it then had left to the break and the jumps it had used. And where its fighter was to each
+        target as it broke: how far across and how far below."""
         for slot, first, last in zip(order, [0] + breaks, breaks):
             self.ways.setdefault(slot, []).extend(
                 (x, y, last - tick, used) for tick, ((x, y), used) in enumerate(zip(places[first:last + 1], jumps[first:last + 1]), first))
+            (tx, ty), (x, y) = self.world.track[min(last, len(self.world.track) - 1)][slot], places[last]
+            self.hits.add((round(abs(tx - x)), round(ty - y)))
 
     def stage(self, mask):
         for index, slot in enumerate(self.order):
@@ -641,6 +653,8 @@ def main(argv=None):
     parser.add_argument('--roam', type=float, default=0.2,
                         help='share of the beam given to the states where the search has kept fewest, for a '
                              'target no way is known to')
+    parser.add_argument('--hits', type=int, default=0,
+                        help="whether the guide counts a target in reach from wherever a known route's fighter stood to one it broke")
     parser.add_argument('--wander', type=float, default=0.0, help='the same share for a target a way is known to')
     parser.add_argument('--through', type=float, default=0.2,
                         help="share of the beam ranked by a state's ticks to its target and on to the one after")
