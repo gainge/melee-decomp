@@ -34,8 +34,11 @@ standing or walking, the rest taken up a little later. The same is tried all
 through a window from every state that stands where the route stands, sooner
 than it does, which is where a stretch done another way is likeliest to take
 the route up again. Failing that, such a window is followed by a dig from
-the state that ended it through every target left, with nothing of the route
-to start from but its order.
+the state that ended it to the route's next target, and that one by another
+for as long as each is still ahead of the route: a chain of short digs to
+the end of the course. One dig through every target left was tried first and
+came in far behind the route each time, with nothing of the route to start
+from and a dozen goals to share its starts.
 
 The controller is the run's (policy.pt) and is not trained here; the route
 written is a native prediction like any other.
@@ -273,7 +276,9 @@ def main(argv=None):
     parser.add_argument('--workers', type=int, default=8)
     parser.add_argument('--envs', type=int, default=32)
     parser.add_argument('--goals', type=int, default=3, help='targets a window runs through')
-    parser.add_argument('--minutes', type=float, default=5.0, help='per window; twice that for a dig that carries one on')
+    parser.add_argument('--minutes', type=float, default=5.0, help='per window')
+    parser.add_argument('--chain', type=int, default=1,
+                        help='targets a dig that carries a quicker window on runs through, before the next such dig takes over')
     parser.add_argument('--cells', type=int, default=150000,
                         help='a window ends early once its archive holds this many: memory, not time, bounds a sweep')
     parser.add_argument('--splicers', type=int, default=8, help='route servers that try bridges from a quicker stretch to the rest of the route')
@@ -384,8 +389,7 @@ def main(argv=None):
                             # The quicker stretch, for a look at what it does: the route's start through the window's last break.
                             args.output.with_suffix('.made.json').write_text(
                                 json.dumps(R.Route(origin.id, C.pads_of(made[1])).to_json()) + '\n')
-                            joined = splice(session, args.splicers, made[1], best[1], window['done']) \
-                                if best[0] == before and not window['onward'] else None
+                            joined = splice(session, args.splicers, made[1], best[1], window['done']) if best[0] == before else None
                             cold = T.verified(session, joined[1]) if joined is not None and joined[0] < best[0] else None
                             if cold is not None:
                                 best = (joined[0], joined[1], breaks_of(world, C.pads_of(joined[1]))[1], cold.match_frames)
@@ -393,11 +397,14 @@ def main(argv=None):
                                 note(event='better', ticks=best[0], frames=best[3], order=best[2], via='splice', window=window)
                         # A window done sooner that left the route no better: the stretch was found and could
                         # not be carried to the end by the route's own way on. The next dig starts where it
-                        # ended and runs through every target left.
+                        # ended and goes for the route's next target, and so on while each is ahead of the route.
                         if best[0] == before and made is not None and made[0] <= window['done'] - args.gain:
-                            rest = tuple(slot for slot in best[2] if not made[2] >> slot & 1)
+                            rest = tuple(slot for slot in best[2] if not made[2] >> slot & 1)[:args.chain]
                             if rest:
-                                onward = {'first': made[0], 'goals': rest, 'done': best[0], 'onward': True, 'prefix': made[1]}
+                                broken = made[2] | sum(1 << slot for slot in rest)
+                                done = [tick for tick, mask in breaks if mask & broken == broken]
+                                onward = {'first': made[0], 'goals': rest, 'done': done[0] if done else best[0], 'onward': True,
+                                          'prefix': made[1]}
                     if best[0] < len(whole) or window is None:
                         whole = C.pads_of(best[1])
                         breaks, order = breaks_of(world, whole)
@@ -413,7 +420,7 @@ def main(argv=None):
                                   'prefix': best[1][:first * 16]}
                         turn += 1
                     prefix = window.pop('prefix')
-                    serial, until = serial + 1, time.time() + args.minutes * 60 * (2 if window['onward'] else 1)
+                    serial, until = serial + 1, time.time() + args.minutes * 60
                     cells, has, made, before, leads, tried = {}, [{} for _ in pipes], None, best[0], Leads(), 0
                     told = set()
                 if index not in told:
