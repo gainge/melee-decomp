@@ -854,14 +854,19 @@ than of this course:
   within its stage. Retiring a stage once the next was first reached lost everything: a
   whole-route pass led its route at nine of ten targets, by up to 46 ticks, and finished
   one tick ahead on the route's own states. The first state through a target is often on
-  its way down a pit, and its arrival retired every healthy state behind it. A stage is
-  now carried until some ticks after a state past it has stood on ground.
+  its way down a pit, and its arrival retired every healthy state behind it. Nothing of
+  a stage is now retired until a state past it has stood on ground, and then only the
+  states that could not be ahead of the next stage's best even once through their own
+  target. (A fixed count of ticks after that first landing was the rule for a while, and
+  retired an order's search a few ticks short of the break that would have kept it.)
 - *Two merits.* Guide distance knows the course's walls and nothing of the fighter. The
   last target sits under an overhang, the short way to it runs beneath a block the
   fighter cannot come up from, and every state went down it. Half the beam is now ranked
-  by progress along the route's own way through the stage (for the nearest of the places
-  the route passes, the ticks it had left there), the one way known to work; the other
-  half still goes by the guide, which is what finds a way the route never took.
+  by progress along the route's own way through the stage (for the place the route
+  passes that is best to make for, the ticks it had left there and the way to it round
+  the walls), the one way known to work; the other half still goes by the guide, which is
+  what finds a way the route never took. Round the walls matters: measured straight, a
+  state under the platform a way runs along is as near the way as one standing on it.
 - *Where a state can act.* Judged by where it is, an air dodge leads the beam for the
   ticks of its burst and is a helpless fall for good after; a roll likewise. Each child
   that cannot act is now followed, with no input, to where it first can, and judged from
