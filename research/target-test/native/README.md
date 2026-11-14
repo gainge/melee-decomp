@@ -1000,6 +1000,42 @@ records for the whole route.
       tour run has stalled, then run [`trim.py`](trim.py) on what it writes (a
       stretch moved a tick earlier is the same cells to a dig and an edit to
       the trimmer); the route goes back into the run's manifest as a seed.
+    - **The frame beam** ([`frame_beam.py`](frame_beam.py)) refines a kept
+      route by trying every input on every tick, with no controller. It walks
+      the route's ticks holding a frontier of states, each a parked snapshot;
+      every state tries each pad worth trying for one tick, the children keep
+      the first state per fine cell of fighter state, and the frontier is cut
+      to `--beam` states per stage of the route's order (how many of its
+      leading targets are broken). Half the cut ranks by progress along the
+      route's own way and half by guide distance (`--follow`), each judged
+      from where a state can next act, with `--per` states kept per kind of
+      movement so one idea's variants cannot fill the beam. The route's own
+      states stay in the frontier, so the result is never later than the
+      route; it is written to `--output` when sooner, with a `.log.jsonl`
+      beside it giving the tick each stage was first reached against the
+      route's. `--order A,B,...` searches an order of the targets on the
+      guide alone instead, from the origin or from `--from-tick` of a route,
+      and writes whatever completes. `--vocabulary FILE` keeps what a search learns about which
+      pads can differ from which kind of state: it is the fighter's, not the
+      course's, and most of a first search's work. `--from-tick` and
+      `--until` measure one stretch. A pass over a 790-tick route takes about
+      fifteen minutes of the whole devbox and wants it to itself (a tour run
+      beside it halves both). Use it on a tour run's route, then
+      [`trim.py`](trim.py), and seed the run's manifest with the result.
+    - **The order search** ([`frame_orders.py`](frame_orders.py)) tries other
+      orders of a kept route's targets with the frame beam. A cost model
+      prices every order (a pair of consecutive targets costs the fewest
+      ticks a searched route has taken it, or until one has, the guide
+      distance between them at the kept route's pace), ranks all of them,
+      and the best not yet searched is searched next: the kept route's
+      inputs up to where the two orders part, then the rest of the order on
+      the guide alone (`frame_beam.py --order`), then once more along the
+      route found. Its control is the kept order searched the same way from
+      the same tick, and an order ahead of its control becomes the kept
+      route. `--tries` orders are searched, each some minutes of the whole
+      devbox; `report.json` lists each with its estimate, its control and
+      its ticks, and `best.json` is a first search of the best, to refine
+      with the frame beam and compare with the refined route it began from.
 - **[`sim.py`](sim.py)** is the simulation wrapper the floor graph and a future
   learned controller share: reset to a kept state, act, observe. A `World` holds one
   origin's context (server, root snapshot, target track, geometry guide, calibrated
@@ -1209,7 +1245,7 @@ extrapolated; a wrong one rejects at import as an input-alignment mismatch.
 | Assets | `prepare_*.py`, `attribute_layout.py`, `definitions.py`, `runtime_backend.py`, `virtual_stage.py`, `fobj.py` |
 | DTM validation | `validate_case.py`, `dtm_intake.py`, `dtm_reference.py`, `trace_core.py`, `dtm_native.py`, `stream_validation.py`, `capture_identity.py`, `check_raw_controller.py`, `validation_contracts.py`, `validation_compare.py` |
 | Worklists and ratchet | `ratchet.py`, `frontier.py`, `fighter_inventory.py`, `coverage/` |
-| Routes and search | `route.py`, `route_server.c`, `quiet_output.c`, `route_capture.py`, `bench_route.py`, `search.py`, `mined.py`, `virtual_dataset.py`, `trim.py`, `shortcuts.py`, `techniques.py`, `geometry.py`, `portfolio.py`, `puzzles.py`, `heatmap.py`, `stage_view.py`, `run_view.py`, `rl_course.py`, `rl_course_train.py`, `rl_tour.py`, `rl_tour_train.py`, `rl_tour_dig.py`; `course_replay.py` and `replay.py` (component probes' course runs) |
+| Routes and search | `route.py`, `route_server.c`, `quiet_output.c`, `route_capture.py`, `bench_route.py`, `search.py`, `mined.py`, `virtual_dataset.py`, `trim.py`, `shortcuts.py`, `techniques.py`, `geometry.py`, `portfolio.py`, `puzzles.py`, `heatmap.py`, `stage_view.py`, `run_view.py`, `rl_course.py`, `rl_course_train.py`, `rl_tour.py`, `rl_tour_train.py`, `rl_tour_dig.py`, `frame_beam.py`, `frame_orders.py`; `course_replay.py` and `replay.py` (component probes' course runs) |
 
 ## Evidence
 

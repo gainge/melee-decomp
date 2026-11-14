@@ -33,6 +33,13 @@ cold-replay agreement checks native consistency only.
   and Ice Climbers' to 809 (RTA 810). All five are captured and matched; three of the
   margins are one frame. See
   [Route refinement in policy space](#route-refinement-in-policy-space).
+- **A frame-level search now refines routes and searches orders with no controller.**
+  [`frame_beam.py`](native/frame_beam.py) tries every input on every tick from a beam of
+  kept states; on Ganondorf / Bowser's course, the first pairing aimed at a TAS record
+  rather than an RTA one (8.40 s, 504 frames; RTA 550), it took a tour run's 663-frame
+  route to 604 in two passes, and from the origin alone it completes the course in 698.
+  The TAS is not yet matched. See
+  [the frame beam](#route-refinement-in-policy-space).
 - **The 2026-11-08 quality screen does not justify a new default.** Three isolated
   prototypes produce useful individual routes, with mixed paired results. The
   [results and next experiments](#route-quality-experiments-2026-11-08) distinguish
@@ -821,6 +828,74 @@ in lockstep and most of them wait.
 Memory, not cores, bounds a run on this host: an episode slot is a forked process of
 about 14 MB, and a course with moving geometry holds a guide field per sampled tick (2.4
 GB per worker on Ice Climbers' at 6000 ticks; `--track-ticks` bounds it).
+
+**The frame beam (2026-11-14).** The five pairings above ended a frame or eleven under
+their RTA times, and a human TAS is far further under its RTA than that: on Bowser's
+course Ganondorf's RTA record is 9.16 s (550 frames) and the TAS 8.40 s (504). Every tool
+so far chooses inputs by sampling. A controller's decisions, a dig's random ones and the
+trimmer's edits of them are all draws, each held some ticks, and what is kept is what a
+draw happened to try. Nothing looked at a tick and asked what every input would do.
+
+[`frame_beam.py`](native/frame_beam.py) does. It walks a route's ticks holding a frontier
+of states, each a parked snapshot of the route server (half a megabyte, where a worker's
+episode slot is fourteen). On each tick every state tries each pad of a 145-pad vocabulary
+for one tick; children are told apart by a fine cell of fighter state (a unit of position,
+a quarter unit a tick of velocity, motion and frame, facing, jumps, the targets broken),
+the first to reach a cell keeps it, and the frontier is cut to a beam. All of a tick's
+requests go out before any reply is read, so the snapshots run on every core and one
+Python process directs them, at about 25,000 one-tick branches a second. Which pads can
+differ from which kind of state is learned as it goes and kept per fighter: without it
+every state would cost 145 forks, with it about 15.
+
+The cut is where it took four tries, and each failure is a property of the problem rather
+than of this course:
+
+- *Stages.* The route's own order of targets gives the stages, and a state competes
+  within its stage. Retiring a stage once the next was first reached lost everything: a
+  whole-route pass led its route at nine of ten targets, by up to 46 ticks, and finished
+  one tick ahead on the route's own states. The first state through a target is often on
+  its way down a pit, and its arrival retired every healthy state behind it. A stage is
+  now carried until some ticks after a state past it has stood on ground.
+- *Two merits.* Guide distance knows the course's walls and nothing of the fighter. The
+  last target sits under an overhang, the short way to it runs beneath a block the
+  fighter cannot come up from, and every state went down it. Half the beam is now ranked
+  by progress along the route's own way through the stage (for the nearest of the places
+  the route passes, the ticks it had left there), the one way known to work; the other
+  half still goes by the guide, which is what finds a way the route never took.
+- *Where a state can act.* Judged by where it is, an air dodge leads the beam for the
+  ticks of its burst and is a helpless fall for good after; a roll likewise. Each child
+  that cannot act is now followed, with no input, to where it first can, and judged from
+  there with the ticks that took; one that dies first is dropped, and one that breaks
+  its target on the way is ahead of everything not there yet.
+- *Kinds of movement.* A beam cut on merit alone fills with one idea's variants, the same
+  jump drifted a little more or less, so each kind of movement (motion, phase, facing,
+  jumps, the sign of the velocity, the targets broken) keeps only its few best.
+
+Two failures were the machine's. A snapshot is a fork of its parent's, and forking slows
+with every generation of ancestry behind it: by a route's 500th tick the search ran at a
+seventh of its pace with nine tenths of the host's time in the kernel. The frontier is
+now replayed from the origin every 32 ticks. And states seen were keyed by a tuple's
+hash, which is the same for -1 and -2: cells one grain apart in velocity were one state.
+
+The route's own states stay in the frontier, so a pass ends no later than its route, and
+a pass over a route of 790 ticks takes about fifteen minutes of the whole host. From a
+tour run's route on Bowser's course after 25 minutes of training (663 frames; the search
+route it grew from was 918), one pass made 620 and a second 604. It also needs no route
+at all: given only the tour run's order, the guide and the origin, a beam a third the
+size completed the course in 698 frames in ten minutes, level with the refined route
+through nine targets and 95 ticks behind on the last, the one under the overhang.
+
+**Orders (2026-11-14).** That last result changes what can be asked. Every one of the
+tour run's twenty-four orders had the same large shape as its seed route, with a third of
+the route spent in one climb, and a controller is paid nothing for the first tries of
+another shape. [`frame_orders.py`](native/frame_orders.py) simply tries orders. A model
+prices each one as the sum over its consecutive targets of what the pair takes: the
+fewest ticks a searched route has taken it, or until one has, the guide distance between
+the two at the kept route's pace. That second figure is the hopeful one, so the model
+leans toward what is untried; all 3.6 million orders are ranked outright, and the best
+not yet searched is searched next, from where it parts from the kept route. Each is
+compared with the kept order searched the same way from the same tick, since a refined
+route is ahead of any first search and against it no order would look better.
 
 Where the first runs left the gap. Unattended, the best Ganondorf/Fox route was 1288 frames
 against 745 steered: 1.73 times, down from 2.01. What remains is not a reward problem

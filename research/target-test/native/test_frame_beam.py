@@ -102,6 +102,9 @@ def check_cells():
     attack = dict(state, motion_id=66)
     assert F.physical(attack) != F.physical(dict(attack, anim_frame=13.0)), 'an attack is not'
     assert F.physical(state) != F.physical(dict(state, velocity=[0.6, -1.4]))
+    slow, slower = F.physical(dict(state, velocity=[0.6, -0.25])), F.physical(dict(state, velocity=[0.6, -0.5]))
+    assert hash(F.FINE.pack(*slow, 0, 0)) != hash(F.FINE.pack(*slower, 0, 0)) and hash(slow) == hash(slower), \
+        'cells a grain apart at -1 and -2 are two keys, which their tuples\' hashes are not'
     assert F.kind(state, 0) != F.kind(state, 1), 'a held button is not pressed again'
     root = F.Node(None, None, None, state)
     assert F.Node(F.Node(root, 'a', None, state), 'b', None, state).pads() == ['a', 'b'] and root.pads() == []

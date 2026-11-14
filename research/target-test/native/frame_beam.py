@@ -66,6 +66,7 @@ import json
 import math
 import pickle
 import random
+import struct
 import time
 from pathlib import Path
 
@@ -94,6 +95,9 @@ STRAY = 1.0                       # ticks a unit of distance from the route's wa
 OFF_GRID = 20.0                   # added to a straight line where the guide has no path
 ROOTS = 32                        # replays of frontier states run at once when the frontier is re-rooted
 SAVE = 100                        # ticks between writes of the vocabulary
+# A fine cell with the pad's button and the ticks stalled, packed for the hash that keys a seen state: a tuple's
+# own hash takes -1 and -2 for one value, and velocities a grain apart are two states.
+FINE = struct.Struct('<14i')
 KEEPS = 128                       # parents asked for their children at once; the pool's socket queues only so many
 
 
@@ -200,24 +204,33 @@ def breaks_of(snapshot, pads):
 
 
 class Beam:
-    def __init__(self, session, world, pads, args, vocabulary, log):
+    def __init__(self, session, world, pads, args, vocabulary, log, order=None):
+        """`pads`: the route followed. With `order`, that order is searched on the guide alone instead, from
+        the origin or from the tick of `pads` that run() is given, and nothing of the route past it is used."""
         self.session, self.world, self.route, self.args, self.vocabulary, self.log = session, world, pads, args, vocabulary, log
         origin = session.origin
         base = S.Actions(origin, 'full')
         self.pads = [base.pad(buttons, stick) for buttons in BUTTONS for stick in STICKS]
-        with world.root.keep() as walker:
-            # Along the route: what its breaks open or close is in no neutral run.
-            self.guide = S.Guide.along(walker, pads, world.track, world.guide)
-        with world.root.keep() as walker:
-            self.order, self.breaks, self.places = breaks_of(walker, pads)
         self.expansions, self.rollouts, self.trails = 0, 0, {}
-        # The pace the route itself makes over each stage, from when it first moves: what a unit of guide
-        # distance is worth in ticks there, so that distance and ticks waited can be weighed together.
-        self.pace = []
-        for stage, slot in enumerate(self.order):
-            first, last = self.breaks[stage - 1] if stage else 0, self.breaks[stage]
-            moved = next((tick for tick in range(first, last) if math.dist(self.places[tick], self.places[first]) > 1.0), first)
-            self.pace.append(max(PACE, self.reach(slot, *self.places[first], 0.0, 0.0, first) / max(1, last - moved)))
+        if order is not None:
+            self.order, self.breaks, self.places = list(order), None, None
+            with world.root.keep() as walker:
+                # What the kept inputs' breaks open or close; past them the neutral run's geometry stands.
+                self.guide = S.Guide.along(walker, pads[:args.from_tick], world.track, world.guide)
+            self.pace = [args.pace] * len(self.order)
+        else:
+            with world.root.keep() as walker:
+                # Along the route: what its breaks open or close is in no neutral run.
+                self.guide = S.Guide.along(walker, pads, world.track, world.guide)
+            with world.root.keep() as walker:
+                self.order, self.breaks, self.places = breaks_of(walker, pads)
+            # The pace the route itself makes over each stage, from when it first moves: what a unit of guide
+            # distance is worth in ticks there, so that distance and ticks waited can be weighed together.
+            self.pace = []
+            for stage, slot in enumerate(self.order):
+                first, last = self.breaks[stage - 1] if stage else 0, self.breaks[stage]
+                moved = next((tick for tick in range(first, last) if math.dist(self.places[tick], self.places[first]) > 1.0), first)
+                self.pace.append(max(PACE, self.reach(slot, *self.places[first], 0.0, 0.0, first) / max(1, last - moved)))
         neutral, shield = self.pads[0], self.pads[SHIELD]
         self.rest = (R.Step(neutral, 0, HORIZON, 'actionable'),)
         # Out of an aerial the shield is pressed on alternate ticks, as expand() presses it: the landing it halves.
@@ -259,7 +272,8 @@ class Beam:
             after = next((slot for slot in self.order[stage + 1:] if not mask >> slot & 1), None)
             if after is not None:
                 distance += self.args.onward * self.reach(after, *end['position'], *end['velocity'], end['tick'])
-        return wait + distance / self.pace[stage], wait + self.trail(end, stage)
+        by_guide = wait + distance / self.pace[stage]
+        return by_guide, by_guide if self.breaks is None else wait + self.trail(end, stage)
 
     def trail(self, state, stage):
         """The ticks left to the stage's break by the route's own way, from the nearest of the places the
@@ -308,7 +322,7 @@ class Beam:
                     continue
                 held = pad // count
                 stall = node.stall + 1 if cell == before else 0
-                fine = hash((cell, held, stall))
+                fine = hash(FINE.pack(*cell, held, stall))
                 if fine not in self.seen and fine not in fresh:
                     fresh[fine] = (node, pad, state, held, stall)
         return fresh, done
@@ -354,7 +368,7 @@ class Beam:
             if stage not in self.first:
                 self.first[stage] = depth
                 self.log({'event': 'stage', 'stage': stage, 'depth': depth, 'tick': state['tick'],
-                          'route': self.breaks[stage - 1] if stage else 0})
+                          'route': self.breaks and (self.breaks[stage - 1] if stage else 0)})
             if not state['ground_or_air'] and stage not in self.sound:
                 for earlier in range(stage + 1):
                     self.sound.setdefault(earlier, depth)
@@ -408,7 +422,7 @@ class Beam:
                         continue
                     snapshot = pool.accept(reply['pid'], self.session)
                     if route is not None:
-                        self.seen.add(hash((physical(snapshot.state), 0, 0)))
+                        self.seen.add(hash(FINE.pack(*physical(snapshot.state), 0, 0)))
                     out.append(Node(node, pad, snapshot, snapshot.state if state is None else state, held, stall, route))
         return out
 
@@ -438,18 +452,22 @@ class Beam:
                 root.close()
 
     def run(self, start=0):
-        """The pads of a route found to complete sooner than the route's own, or None."""
+        """The pads of a route found to complete sooner than the route's own, or None. Searching an order:
+        the pads of a route that completes in it, or None if a stage outlasts the search's patience."""
         args, pads = self.args, self.route
         root = self.world.root.keep(pads[:start])
-        frontier = [Node(None, None, root, root.state, route=start)]
+        followed = self.breaks is not None
+        frontier = [Node(None, None, root, root.state, route=start if followed else None)]
         self.seen, self.first, self.sound, done = set(), {self.stage(root.state['broken_targets']): 0}, {}, None
         started = time.perf_counter()
         try:
             spent = [0.0, 0.0, 0.0, 0.0]      # expanding, cutting, keeping, re-rooting
-            for depth in range(1, len(pads) - start):
+            for depth in range(1, len(pads) - start if followed else args.limit):
                 before = time.perf_counter()
                 fresh, done = self.expand(frontier, start + depth)
                 if done is not None or before - started > args.minutes * 60 or args.until in self.first:
+                    break
+                if not followed and (not fresh or depth - max(self.first.values()) > args.patience):
                     break
                 expanded = time.perf_counter()
                 chosen, counts = self.cut(fresh, self.settle(fresh), depth)
@@ -484,8 +502,12 @@ class Beam:
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument('--case', type=Path, required=True, help="the origin's case.json")
-    parser.add_argument('--route', type=Path, required=True, help='a completing route: its order is followed')
-    parser.add_argument('--output', type=Path, required=True, help='the route found, written when it is sooner')
+    parser.add_argument('--route', type=Path, help='a completing route: its order is followed')
+    parser.add_argument('--order', type=lambda text: [int(slot) for slot in text.split(',')],
+                        help="every target in an order to search on the guide alone, from the origin or, with a "
+                             "route, from its --from-tick: the route's order up to there and any other after")
+    parser.add_argument('--output', type=Path, required=True,
+                        help="the route found: written when sooner than the route's, or when an order completes")
     parser.add_argument('--build-dir', type=Path, required=True)
     parser.add_argument('--asset-root', type=Path, default=ROOT / 'research/target-test/local/extracted/files')
     parser.add_argument('--beam', type=int, default=1500, help='states kept per stage and tick')
@@ -496,6 +518,9 @@ def main(argv=None):
                         help="share of the beam ranked by progress along the route's own way rather than guide distance")
     parser.add_argument('--onward', type=float, default=0.0,
                         help="weight of the distance to the target after the stage's in a state's merit")
+    parser.add_argument('--pace', type=float, default=1.0, help='with --order: units a tick the guide distance is priced at')
+    parser.add_argument('--patience', type=int, default=400, help='with --order: ticks a stage may take before the order is given up')
+    parser.add_argument('--limit', type=int, default=2400, help='with --order: ticks searched at most')
     parser.add_argument('--reroot', type=int, default=32, help='ticks between replays of the frontier from the origin')
     parser.add_argument('--until', type=int, help='stop once this stage is first reached: a stretch is measured, no route written')
     parser.add_argument('--from-tick', type=int, default=0, help="the route's tick to search from; its inputs before are kept")
@@ -512,29 +537,35 @@ def main(argv=None):
         rows.write(json.dumps(row) + '\n')
         rows.flush()
 
+    require(args.route is not None or args.order is not None, 'give --route, --order or both')
+    require(args.route is not None or not args.from_tick, '--from-tick is a tick of --route')
     with R.RouteSession((args.build_dir / 'scene-start-probe').resolve(), args.asset_root.resolve(), origin) as session:
-        pads = R.load_route(args.route, origin).pads
-        cold = session.run(R.Route(origin.id, pads), full=False)
-        require(cold.stop_reason == 'completed' and cold.ticks == len(pads), 'the route does not complete on its last tick')
+        pads, was, frames = (), None, None
+        if args.route is not None:
+            pads = R.load_route(args.route, origin).pads
+            cold = session.run(R.Route(origin.id, pads), full=False)
+            require(cold.stop_reason == 'completed' and cold.ticks == len(pads), 'the route does not complete on its last tick')
+            if args.order is None:
+                was, frames = len(pads), cold.match_frames
         vocabulary = Vocabulary(len(BUTTONS) * len(STICKS), args.seed)
         if args.vocabulary is not None and args.vocabulary.exists():
             vocabulary.load(args.vocabulary)
         with S.World(session, ticks=args.track_ticks, calibrate=False) as world:
-            beam = Beam(session, world, pads, args, vocabulary, log)
-            log({'event': 'start', 'route': str(args.route), 'ticks': len(pads), 'frames': cold.match_frames,
+            beam = Beam(session, world, pads, args, vocabulary, log, args.order)
+            log({'event': 'start', 'route': args.route and str(args.route), 'ticks': was, 'frames': frames,
                  'order': beam.order, 'breaks': beam.breaks, 'executable_sha256': session.executable_sha256,
                  'args': {key: str(value) for key, value in vars(args).items()}})
             started = time.perf_counter()
             found = beam.run(args.from_tick)
         if args.vocabulary is not None:
             vocabulary.save(args.vocabulary)
-        ticks, frames = len(pads), cold.match_frames
-        if found is not None and len(found) < len(pads):
+        ticks = was
+        if found is not None and (was is None or len(found) < was):
             result = session.run(R.Route(origin.id, found), full=False)
             require(result.stop_reason == 'completed' and result.ticks == len(found), 'the route found does not replay')
             args.output.write_text(json.dumps(R.Route(origin.id, found).to_json()))
             ticks, frames = len(found), result.match_frames
-        log({'event': 'end', 'ticks': ticks, 'frames': frames, 'was': len(pads), 'stages': beam.first,
+        log({'event': 'end', 'ticks': ticks, 'frames': frames, 'was': was, 'stages': beam.first,
              'expansions': beam.expansions, 'seconds': round(time.perf_counter() - started, 1)})
     rows.close()
     return ticks
