@@ -38,8 +38,9 @@ cold-replay agreement checks native consistency only.
   kept states, and [`frame_orders.py`](native/frame_orders.py) searches other orders of
   the targets with it. On Ganondorf / Bowser's course, the first pairing aimed at a TAS
   record rather than an RTA one (8.40 s, 504 frames; RTA 550), the beam took a tour run's
-  663-frame route to 603 and the order search took that to 556, captured and matched.
-  The TAS is not yet matched. See
+  663-frame route to 603, the order search took that to 556, and the beam with full hops
+  and riding took it to 541 (captured and matched, under the RTA). The TAS is not yet
+  matched. See
   [the frame beam](#route-refinement-in-policy-space).
 - **The 2026-11-08 quality screen does not justify a new default.** Three isolated
   prototypes produce useful individual routes, with mixed paired results. The
@@ -889,6 +890,26 @@ said a kind of jump was missing. What showed it was a hand probe of one stretch,
 as a player would, that landed eleven ticks sooner than the search's best and was nowhere
 in its frontier: every jump there topped out at a short hop's height. Held and let go
 are now both tried on each tick of a squat.
+
+Two more were in how a lead is carried, and they looked for a long time like a property
+of the course: pass after pass led its route by ten or twenty ticks at the eighth and
+ninth targets and finished level with it.
+
+- *A sure break was put first.* A state whose committed move would break its target was
+  ranked ahead of every state not yet sure of its own. Such states are every drift and
+  timing of whichever attack lands first, they filled the beam, and the state that waits
+  two ticks for the attack that sets up the target after was never kept. A sure break now
+  ranks by the ticks it takes, like anything else.
+- *A lead had to be earned again.* A state that stands at the top of the staircase
+  seventeen ticks before its route does has the rest of the route's inputs to finish
+  seventeen ticks sooner with, and a graft by hand did exactly that. The beam had to find
+  those inputs again one at a time, against every state that looked nearer, and it never
+  did. A state that stands as a known route stands at a later tick now rides that route
+  (takes its inputs from there) for as long as it has broken what the route had, outside
+  the cut: what a dig's join does, at the frame.
+
+With full hops and riding the 556-frame route went to 543 from its sixth target on, and
+541 trimmed (`beam-541-01`, captured and matched): under the RTA record.
 
 Two failures were the machine's. A snapshot is a fork of its parent's, and forking slows
 with every generation of ancestry behind it: by a route's 500th tick the search ran at a
