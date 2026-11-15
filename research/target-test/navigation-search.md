@@ -1231,8 +1231,8 @@ be at the tick the order reaches it, and what the pair took in a route counts on
 an order that finds the target about where that route found it. That is as much of the
 clock as a sum over pairs can hold; what a moving platform is worth to a climb is still
 outside it, and so is everything the model's error hides: its estimates of the orders
-searched here were a hundred to two hundred and fifty ticks under what they refined to,
-and one pick in six was kept.
+searched here were sixty to a hundred and sixty ticks under what they refined to, and
+one pick in six was kept.
 
 That record is itself something to fit. The model saw an untried pair hopefully (the
 fit's figure less half its error), which is how it finds an order nobody has tried, and
@@ -1240,8 +1240,25 @@ unchecked it is all it finds: every pick was an order made mostly of pairs no ro
 taken, while orders put together from pairs that refined routes had taken, priced at
 what those took and under the best route's ticks, stood two hundred places down the
 ranking. Each untried pair is now charged the mean of what untried pairs have fallen
-short by in the orders searched so far (43 ticks a pair, on this course), and the
-model's next picks are orders with two or three untried pairs where they had six.
+short by in the orders searched so far (28 ticks a pair, on this course), and the
+model's next picks are orders with one or two untried pairs where they had six.
+
+Two more things the model had wrong were found by reading what it proposed. It priced a
+pair between the two targets, and a fighter does not stand where a target is: one target
+here hangs under a platform the climb runs along and is broken from the platform in
+passing, and between the targets it was a climb of a hundred and seventy units to the
+next. A pair is now priced between places a fighter has stood to break each of its
+targets, the least over those known. And an estimate was the sum of an order's pairs,
+from the tick the fighter first moves, where a route's ticks are counted from the
+origin: the two were set against each other eighty-five ticks apart, in what was written
+above of the model's record until it was corrected, in the first calibration, and in the
+test of whether a move is worth searching.
+
+A route is refined by the ways of the routes given to it, and they need not be of its
+order. The route that takes the right side first had stood at 757 ticks through three
+passes; one more, at twice the beam and with the other family's best route among its
+ways, made 714, and the model's next pick on it 693. The two families now stand fifteen
+ticks apart, and the second does not end on the course's clock.
 
 A first search does not rank orders on this course (848, 812 and 865 ticks for orders
 that refine to 778, 685 and 757), a refined one does, and an order costs two hours of
