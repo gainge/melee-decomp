@@ -22,13 +22,33 @@ function onStateLoaded()
     if core then core.timerRestart() end
 end
 
-local function save()
+local function save(request)
     local env = setmetatable({}, {__index = _G})
     assert(loadfile('Sys/Scripts/input_saver.lua', 't', env))()
+    local count = ReadValue32(0x804E6BF0)
+    local frame = ReadValue32(0x80479D60)
+    assert(frame == request.scene_frame and count == request.count,
+        'InputSaver moved past the observed extraction boundary')
+    local next_index, recorded_frames = 169, 0
+    while next_index < count do
+        recorded_frames = recorded_frames + 1
+        next_index = next_index + (env.isNotSkipFrame(next_index) and 2 or 1)
+    end
+    if request.append_final then
+        -- Completion can suppress the fighter hook on the last scene tick.
+        -- Give the unchanged saver a read-only extension containing that tick's
+        -- observed controller sample; game memory and the scene stay untouched.
+        env.ReadValue32 = function(address)
+            if address == 0x804E6BF0 then return next_index + 1 end
+            if address == 0x804E6BF4 + next_index * 8 then return request.high end
+            if address == 0x804E6BF8 + next_index * 8 then return request.low end
+            return ReadValue32(address)
+        end
+    end
     env.onScriptStart()
     local f = assert(io.open('extracted.json', 'w'))
-    f:write(string.format('{"count":%d,"scene_frame":%d,"outcome":%d,"match_frames":%d}',
-        ReadValue32(0x804E6BF0), ReadValue32(0x80479D60),
+    f:write(string.format('{"count":%d,"scene_frame":%d,"recorded_frames":%d,"appended_final":%s,"outcome":%d,"match_frames":%d}',
+        count, frame, recorded_frames, tostring(request.append_final),
         ReadValue8(0x8046B6A8), ReadValue32(0x8046B6C4)))
     f:close()
     saved = true
@@ -70,7 +90,7 @@ function onScriptUpdate()
         local request = io.open('extract.request', 'r')
         if request then
             request:close()
-            save()
+            save(assert(loadfile('extract.request'))())
         end
     end
 end

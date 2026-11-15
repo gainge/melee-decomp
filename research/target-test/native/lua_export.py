@@ -105,7 +105,18 @@ def status(identifier, root=ROOT):
     path = job_dir(identifier, root) / 'status.json'
     if not path.is_file():
         raise FileNotFoundError('unknown Lua export')
-    return json.loads(path.read_text())
+    value = json.loads(path.read_text())
+    if value['state'] == 'ready':
+        try:
+            coverage = json.loads(path.with_name('format.json').read_text())
+            horizon = value['endpoint']['scene_ticks']
+            covered = coverage.get('endpoint_scene_tick') == horizon and coverage['duration'] >= horizon - 84
+        except (OSError, ValueError, KeyError, TypeError):
+            covered = False
+        if not covered:
+            return value | {'state': 'blocked', 'outcome_verified': False,
+                            'message': 'Prepare Lua export again to verify that the final frame is included'}
+    return value
 
 
 def update(folder, state, message, **fields):
@@ -412,6 +423,38 @@ def retain_trial(directory, result):
             shutil.rmtree(path) if path.is_dir() else path.unlink()
 
 
+def saver_sample(row):
+    """InputSaver's record layout from the consumed SDK pad and HSD master sticks."""
+    raw, master = bytes.fromhex(row['raw']), bytes.fromhex(row['master'])
+    buttons = int.from_bytes(raw[:2], 'big')
+    flags = R.CONNECTED | sum(flag for flag, sdk in F.BUTTONS.items() if buttons & sdk)
+    return flags.to_bytes(2, 'little') + raw[6:8] + bytes((axis + 128) % 256 for axis in master[24:28])
+
+
+def extraction_request(result):
+    rows = result['samples']
+    last = rows[-1]
+    count = last['gameplay']['input_saver_count']
+    missing = len(rows) > 1 and count == rows[-2]['gameplay']['input_saver_count']
+    if missing:
+        previous = rows[-2]
+        if previous['gameplay']['input_saver_last'] != saver_sample(previous).hex():
+            raise ValueError('final input cannot be reconstructed consistently with the InputSaver hook')
+    sample = saver_sample(last)
+    return ("return {scene_frame=%d,count=%d,append_final=%s,high=%d,low=%d}" %
+            (last['tick'], count, str(missing).lower(),
+             int.from_bytes(sample[:4], 'big'), int.from_bytes(sample[4:], 'big')))
+
+
+def input_coverage(commands, extraction, horizon):
+    duration = sum(command[1] for command in commands)
+    expected = extraction['recorded_frames'] + int(extraction['appended_final'])
+    if duration != expected or duration < horizon - 84:
+        raise ValueError(f'Lua input table ends before the requested endpoint: {duration} inputs for scene tick {horizon}')
+    return {'duration': duration, 'recorded_frames': extraction['recorded_frames'],
+            'appended_final': extraction['appended_final'], 'endpoint_scene_tick': horizon}
+
+
 def trial(folder, name, movie, codes, config, identity, setup, ticks, extract=False):
     directory, result = folder / name, {}
     files = {'export-config.lua': "return {mode='%s',sheik=%s}" % (config, str(identity['pairing'][0] == 'sheik').lower())}
@@ -420,20 +463,22 @@ def trial(folder, name, movie, codes, config, identity, setup, ticks, extract=Fa
     script = (folder / 'executed/scripts/lua_export_runner.lua').read_text()
     try:
         with L.Trial(directory, movie, codes, script, config in ('boot', 'replay', 'playback'), files, identity['runtime']) as runtime:
-            L.Runner(runtime, {}).run(result, ticks, setup, 30)
+            L.Runner(runtime, {'input_saver': extract}).run(result, ticks, setup, 30)
             if config == 'boot':
                 body = runtime.observer.payload()
                 (directory / 'recorded.dtm').write_bytes(L.movie_header(movie, len(body) // 8) + body)
             if config in ('replay', 'playback') and any(row['movie_consumption']['play_mode'] == 2 for row in result['samples']):
                 raise ValueError('movie playback remained active during Lua gameplay')
             if extract:
-                (directory / 'extract.request').write_text('save')
+                (directory / 'extract.request').write_text(extraction_request(result))
                 for address in (L.cg.PRODUCE[0], L.cg.TICK_END[0]):
                     runtime.rsp.breakpoint(address, on=False)
                 runtime.rsp.send('c')
                 deadline = time.monotonic() + 10
                 while not (directory / 'extracted.json').exists():
-                    if time.monotonic() > deadline or (directory / 'lua-error.txt').exists():
+                    if (directory / 'lua-error.txt').exists():
+                        raise ValueError((directory / 'lua-error.txt').read_text()[:2000])
+                    if time.monotonic() > deadline:
                         raise ValueError('InputSaver failed to extract before the deadline; see trial logs')
                     time.sleep(.05)
                 extracted = json.loads((directory / 'extracted.json').read_text())
@@ -538,7 +583,8 @@ def execute(folder):
     if extraction['count'] <= 169:
         raise ValueError('Upstream InputSaver starts at buffer slot 169; this horizon ends before any exportable inputs')
     commands = parse(body)
-    write_json(folder / 'format.json', {'commands': len(commands), 'duration': sum(c[1] for c in commands),
+    coverage = input_coverage(commands, extraction, horizon)
+    write_json(folder / 'format.json', coverage | {'commands': len(commands),
                                       'saver_start_index': 169, 'replay_callback_offset': 1})
     (folder / 'inputs.lua').write_text(body)
     update(folder, 'verifying', 'Replaying the extracted table in a fresh process without InputSaver')
@@ -616,6 +662,8 @@ def download(identifier, root=ROOT):
     data = (job_dir(identifier, root) / 'export.lua').read_bytes()
     if sha(data) != value['lua_sha256']:
         raise ValueError('verified Lua artifact changed; prepare again')
+    if sum(command[1] for command in parse(data.decode())) < value['endpoint']['scene_ticks'] - 84:
+        raise ValueError('Lua input table omits the final frame; prepare again')
     return data
 
 
@@ -631,7 +679,7 @@ def playback(path, output):
     """Reproduce a downloaded table with only its public setup comments."""
     import boot_movie
     body = Path(path).read_text()
-    parse(body)
+    commands = parse(body)
     lines = [line.removeprefix('-- BTT playback: ') for line in body.splitlines() if line.startswith('-- BTT playback: ')]
     if len(lines) != 1:
         raise ValueError('missing or ambiguous BTT playback setup comment')
@@ -641,6 +689,8 @@ def playback(path, output):
         raise ValueError('playback setup does not match the registered pairing codes')
     if not 1 <= config['endpoint']['scene_ticks'] <= R.MAX_TICKS:
         raise ValueError('invalid playback horizon')
+    if sum(command[1] for command in commands) < config['endpoint']['scene_ticks'] - 84:
+        raise ValueError('Lua input table omits the final frame; prepare again')
     if L.dl.sha256(L.dl.iso()) != config['game']:
         raise ValueError('game image differs from the export setup')
     L.runtime(config['runtime'])

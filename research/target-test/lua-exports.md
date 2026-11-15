@@ -125,6 +125,21 @@ from analog-only triggers or an original analog-L value of 140. Verification,
 rather than a claim that those differences are irrelevant, determines whether a
 particular file is downloadable. No minimization search is performed.
 
+The table includes the final observed scene tick. Completion and death can stop
+the game's fighter-input hook before that tick is recorded by InputSaver. The
+exporter detects the stopped buffer counter and supplies the endpoint's consumed
+buttons/triggers and HSD master sticks to the upstream saver through a read-only
+buffer extension. It does not advance into another scene, mutate game memory, or
+repeat the previous tick's input. The saver still performs its own normalization
+and run-length encoding. Export records identify this extension as `appended_final`.
+An independent coverage check rejects a table that ends before the requested
+horizon, even if replay would eventually reach the expected outcome on neutral
+input after the table ends. Unfinished routes whose final tick was already
+recorded are not extended.
+Exports prepared before inclusive endpoint coverage was introduced must be
+prepared again before downloading. Their historical evidence is retained; GET
+requests never regenerate them automatically.
+
 Clock and setup come from the origin. Native-only seed, geometry or setup overrides
 are not exportable. The current generated-capture definitions register pairing
 codes, not additional RNG-forcing codes; an unregistered override is rejected.
@@ -163,6 +178,7 @@ use can start its own detached worker when the service setting is absent.
 
 ```sh
 .venv/bin/python research/target-test/native/test_lua_export.py
+.venv/bin/python research/target-test/native/test_lua_saver_boundary.py
 .venv/bin/python research/target-test/native/test_run_view.py \
   --executable build/run-viewer/native-gate/scene-start-probe
 .venv/bin/python research/target-test/native/test_lua_export_runtime.py \
@@ -174,6 +190,16 @@ route, Sheik, an RNG-using Peach pull, completion, death, unfinished routes, sta
 and long-horizon timing, and analog-only inputs. A compatibility failure must leave
 the download unavailable. Detailed qualification results are retained locally;
 the committed integration tests do not require an emulator or game image.
+The saver-boundary test additionally uses the optional bundled Lua 5.3.1 CLI at
+`build/lua-dolphin/lua`; it skips when that executable is unavailable. It checks a
+distinct last-frame input against the pinned saver across duplicate-record padding
+boundaries.
+
+The 2026-11-15 endpoint regression checks require the 963-tick Ganondorf/Fox
+completion to emit 879 input frames after the saver's startup offset. A variant
+changes only the final tick to A + left and confirms that the fresh Lua replay
+consumes that distinct input on tick 963. Death receives its missing final tick;
+an unfinished 962-tick route keeps its existing 878-frame table.
 
 The 2026-11-12 qualification produced 14 verified exports and three correctly
 blocked cases. All five cataloged mismatch pairings passed, as did a cold-boot

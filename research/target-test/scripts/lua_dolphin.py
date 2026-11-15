@@ -209,6 +209,16 @@ class Runner(cg.Runner):
     def movie(self):
         return self.trial.observer.observe()
 
+    def core(self):
+        game = super().core()
+        if self.request.get('input_saver'):
+            count = self.word(0x804E6BF0)
+            if not 1 <= count <= 4 * 10000:
+                raise ValueError('invalid InputSaver buffer count')
+            game['input_saver_count'] = count
+            game['input_saver_last'] = self.mem(0x804E6BF4 + (count - 1) * 8, 8)
+        return game
+
     def move(self, old, new, timeout):
         g = self.g
         g.breakpoint(new)

@@ -69,6 +69,34 @@ local inputs = {{"idle", 1}, {'all', 2, 'ABXYZLRS', 0, 255, 128, 129},
         for changed in ({'timer_subframes': 59}, {'outcome': 0}, {'remaining_slots': [199]}):
             self.assertFalse(E.compare(expected, expected | changed)['matched'])
 
+    def test_final_frame_coverage_is_separate_from_outcome(self):
+        extraction = {'recorded_frames': 878, 'appended_final': False}
+        with self.assertRaisesRegex(ValueError, 'ends before'):
+            E.input_coverage([['idle', 878]], extraction, 963)
+        self.assertEqual(E.input_coverage([['idle', 878]], extraction, 962)['duration'], 878)
+        extraction['appended_final'] = True
+        commands = [['idle', 878], ['all', 1, 'A', 48, 128, 128, 128]]
+        self.assertEqual(E.input_coverage(commands, extraction, 963)['duration'], 879)
+
+    def test_final_sample_uses_observed_input_not_previous_input(self):
+        previous = {'tick': 962, 'raw': bytes(48).hex(), 'master': bytes(272).hex(),
+                    'gameplay': {'input_saver_count': 1923, 'input_saver_last': '0040000080808080'}}
+        master = bytearray(272)
+        master[24:28] = bytes.fromhex('b0d00010')
+        final = {'tick': 963, 'raw': '0440b02000108c0000000000', 'master': master.hex(),
+                 'gameplay': {'input_saver_count': 1923}}
+        self.assertEqual(E.saver_sample(final).hex(), '08448c0030508090')
+        request = E.extraction_request({'samples': [previous, final]})
+        self.assertIn('append_final=true', request)
+        self.assertIn(f'high={int("08448c00", 16)}', request)
+        self.assertIn(f'low={int("30508090", 16)}', request)
+        final['gameplay']['input_saver_count'] += 2
+        self.assertIn('append_final=false', E.extraction_request({'samples': [previous, final]}))
+        final['gameplay']['input_saver_count'] -= 2
+        previous['gameplay']['input_saver_last'] = '0840000080808080'
+        with self.assertRaisesRegex(ValueError, 'reconstructed consistently'):
+            E.extraction_request({'samples': [previous, final]})
+
     def test_snapshot_deduplication_and_missing_origin(self):
         exports = self.root / 'exports'
         first = E.prepare(self.route, root=exports, start=False)
@@ -136,7 +164,9 @@ local inputs = {{"idle", 1}, {'all', 2, 'ABXYZLRS', 0, 255, 128, 129},
         folder = exports / first['id']
         table = b'local inputs = {{"idle", 1}}; return inputs'
         (folder / 'export.lua').write_bytes(table)
-        E.update(folder, 'ready', 'Lua outcome verified', outcome_verified=True, lua_sha256=E.sha(table))
+        E.write_json(folder / 'format.json', {'duration': 1, 'endpoint_scene_tick': 85})
+        E.update(folder, 'ready', 'Lua outcome verified', outcome_verified=True, lua_sha256=E.sha(table),
+                 endpoint={'scene_ticks': 85})
         server = V.make_server('127.0.0.1', 0, V.Index(self.root / 'runs'), None)
         server.export_root = exports
         thread = threading.Thread(target=server.serve_forever, daemon=True)
@@ -169,6 +199,37 @@ local inputs = {{"idle", 1}, {'all', 2, 'ABXYZLRS', 0, 255, 128, 129},
             server.shutdown()
             server.server_close()
             thread.join()
+
+    def test_legacy_exports_require_inclusive_coverage_verification(self):
+        exports = self.root / 'exports'
+        first = E.prepare(self.route, root=exports, start=False)
+        folder = exports / first['id']
+        table = b'local inputs = {{"idle", 878}}; return inputs'
+        (folder / 'export.lua').write_bytes(table)
+        E.write_json(folder / 'format.json', {'duration': 878})
+        E.update(folder, 'ready', 'Lua outcome verified', outcome_verified=True, lua_sha256=E.sha(table),
+                 endpoint={'scene_ticks': 963})
+        with patch.object(E, 'wake') as wake:
+            self.assertEqual(E.status(first['id'], exports)['state'], 'blocked')
+            with self.assertRaisesRegex(ValueError, 'final frame'):
+                E.download(first['id'], exports)
+            wake.assert_not_called()
+        # Historical evidence stays intact; only its availability changes.
+        self.assertEqual(json.loads((folder / 'status.json').read_text())['state'], 'ready')
+        E.write_json(folder / 'format.json', {'duration': 879, 'endpoint_scene_tick': 963})
+        with self.assertRaisesRegex(ValueError, 'omits the final frame'):
+            E.download(first['id'], exports)
+
+    def test_independent_playback_rejects_a_short_table_before_boot(self):
+        config = {'pairing': ['ganondorf', 'fox-targets'], 'endpoint': {'scene_ticks': 963},
+                  'setup': E.I.setup_for('ganondorf', 'fox-targets'),
+                  'codes': E.I.gecko_for('ganondorf', 'fox-targets')}
+        path = self.root / 'short.lua'
+        path.write_text('-- BTT playback: ' + json.dumps(config) + '\nlocal inputs = {{"idle",878}}; return inputs')
+        with patch.object(E.L, 'Trial') as trial:
+            with self.assertRaisesRegex(ValueError, 'omits the final frame'):
+                E.playback(path, self.root / 'playback')
+            trial.assert_not_called()
 
 
 if __name__ == '__main__':
