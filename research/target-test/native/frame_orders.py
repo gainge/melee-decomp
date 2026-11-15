@@ -132,6 +132,7 @@ class Costs:
         self.rough = {}
         self.least = {}     # for a pair a search gave up on: the ticks it had spent on it by then
         self.track, self.start = track, 0
+        self.short = 0.0    # what a pair no searched route has taken has cost over its hoped figure, so far (calibrate)
         self.moving = set() if track is None else {
             slot for slot in track[0] if any(math.dist(track[tick][slot], track[0][slot]) > 1.0 for tick in range(0, len(track), 10))}
         self.times = {}     # for a pair with a target that moves: the ticks its leg began and ended at, where known
@@ -184,12 +185,20 @@ class Costs:
         error = float(numpy.sqrt(numpy.mean((rows @ weights - ticks) ** 2)))
         self.fitted = ([float(weight) for weight in weights], error)
 
-    def leg(self, before, after, since=None):
-        """What a pair is expected to take; `since` is the tick its leg begins at, which matters to a
-        pair with a target that moves."""
+    def tried(self, before, after, since=None):
+        """What a pair took in a route searched whole, if one took it and (for a target that moves) found
+        it about where a leg that begins at `since` would."""
         timed = since is not None and (before in self.moving or after in self.moving)
         taken = self.taken.get((before, after))
-        if taken is not None and (not timed or self.alike(before, after, since, taken)):
+        return taken if taken is not None and (not timed or self.alike(before, after, since, taken)) else None
+
+    def leg(self, before, after, since=None, hopeful=False):
+        """What a pair is expected to take; `since` is the tick its leg begins at, which matters to a
+        pair with a target that moves. A pair no searched route has taken costs its hoped figure and,
+        unless `hopeful`, what such pairs have cost over theirs so far (calibrate)."""
+        timed = since is not None and (before in self.moving or after in self.moving)
+        taken = self.tried(before, after, since)
+        if taken is not None:
             return taken
         least = self.least.get((before, after), self.LEAST)
         if self.fitted is None:
@@ -205,20 +214,42 @@ class Costs:
         rough = self.rough.get((before, after), hoped)
         if timed and not self.alike(before, after, since, rough, True):
             rough = hoped
-        return max(least, min(hoped, rough))
+        return max(least, min(hoped, rough)) + (0.0 if hopeful else self.short)
 
-    def estimate(self, order):
+    def estimate(self, order, hopeful=False):
         total = 0.0
         for before, after in zip((None,) + tuple(order), order):
-            total += self.leg(before, after, self.start + total)
+            total += self.leg(before, after, self.start + total, hopeful)
         return total
+
+    def untried(self, order):
+        """How many of an order's pairs no searched route has taken."""
+        count, tick = 0, float(self.start)
+        for before, after in zip((None,) + tuple(order), order):
+            count += self.tried(before, after, tick) is None
+            tick += self.leg(before, after, tick)
+        return count
+
+    def calibrate(self, records):
+        """Learn from the orders searched what a pair no route had taken costs over its hoped figure:
+        `records` are (an order's hoped estimate when it was picked, the ticks it came to, how many of
+        its pairs were untried).
+
+        Hope is how the model finds an order nobody has tried, and unchecked it is all the model
+        finds. On Donkey Kong's course its six picks were hoped at 530 to 560 ticks and came to 685
+        to 784 or were given up, the one kept among them; meanwhile orders put together from pairs
+        that refined routes had taken, priced at what those took, stood two hundred places down the
+        ranking at estimates under the best route's. An untried pair is charged the mean of what
+        untried pairs have fallen short by."""
+        short = [(ticks - hoped) / untried for hoped, ticks, untried in records if untried]
+        self.short = max(0.0, sum(short) / len(short)) if short else 0.0
 
     def deadlines(self, order, bound):
         """The tick by which each of an order's targets must be broken for it to finish by `bound` at all,
         every pair after it going as well as it ever has (or as is hoped)."""
         legs, tick = [], float(self.start)
         for before, after in zip((None,) + tuple(order), order):
-            legs.append(self.leg(before, after, tick))
+            legs.append(self.leg(before, after, tick, True))
             tick += legs[-1]
         out, left = [], 0.0
         for cost in reversed(legs):
@@ -271,7 +302,9 @@ def main(argv=None):
                              "worth (812 ticks for an order that refined to 685 on Donkey Kong's)")
     parser.add_argument('--swaps', action='store_true',
                         help='first try each swap of two targets next to each other in the order, judged on its own stretch')
-    parser.add_argument('--resume', type=Path, help="an earlier search's report.json: its pairs' ticks, its orders (not searched again) and its routes")
+    parser.add_argument('--resume', type=Path, nargs='+', default=[],
+                        help="earlier searches' report.json files, oldest first: their pairs' ticks, their orders (not "
+                             "searched again), their routes, and what their estimates came to")
     parser.add_argument('--beam', type=int, default=500, help='states kept per stage and tick in each search')
     parser.add_argument('--band', type=int, default=1,
                         help="as frame_beam --band, for an order's searches along its own route: each then also tries "
@@ -357,8 +390,9 @@ def main(argv=None):
     report.update(route=str(kept), order=list(order), pace=round(pace, 3), estimate=round(costs.estimate(order)))
     searched, ways, started, best = {tuple(order)}, [kept], time.perf_counter(), breaks[-1] + 1
     routes = [(tuple(order), breaks, kept)]      # every route searched whole: its order as it broke them, its breaks, its path
-    if args.resume is not None:
-        earlier = json.loads(args.resume.read_text())
+    records = []        # what the model's estimates have come to: (hoped, ticks, pairs untried) per order searched
+    for resumed in args.resume:
+        earlier = json.loads(resumed.read_text())
         for before, after, ticks in earlier.get('taken', []):
             costs.took(before, after, ticks)
         costs.least.update({(before, after): ticks for before, after, ticks in earlier.get('least', [])})
@@ -366,12 +400,29 @@ def main(argv=None):
         costs.times.update({(before, after, rough): (since, tick) for before, after, rough, since, tick in earlier.get('times', [])
                             if costs.rough.get((before, after)) is not None or costs.taken.get((before, after)) is not None})
         costs.fit()
+        known = {}      # the pairs each route had taken, for what was untried when an order was picked
         for entry in earlier['searched']:
             searched.add(tuple(entry['order']))
+            if 'estimate' in entry:
+                came = entry.get('ticks') or entry['best'] * args.rough
+                if 'untried' in entry:
+                    records.append((entry['hoped'], came, entry['untried']))
+                elif entry.get('of') and Path(entry['of']).exists():
+                    # A report from before estimates were calibrated: the pairs its donor and the routes
+                    # searched before it had taken were the ones tried.
+                    if entry['of'] not in known:
+                        donor = measured(Path(entry['of']))
+                        known[entry['of']] = set(zip((None,) + tuple(donor[0]), donor[0]))
+                    tried = set().union(*known.values())
+                    pairs = list(zip([None] + entry['order'], entry['order']))
+                    records.append((entry['estimate'], came, sum(pair not in tried for pair in pairs)))
             if entry.get('route') and Path(entry['route']).exists():
                 found = measured(Path(entry['route']))
                 routes.append((tuple(found[0]), found[1], Path(entry['route'])))
                 ways.append(Path(entry['route']))
+                searched.add(tuple(found[0]))
+                known[entry['route']] = set(zip((None,) + tuple(found[0]), found[0]))
+    costs.calibrate(records)
 
     def parting(candidate):
         """Where an order is searched from: the tick it parts from the searched route it shares most of its
@@ -411,12 +462,19 @@ def main(argv=None):
             kept, order, best, breaks = path, found[0], ticks, found[1]
             (args.output / 'best.json').write_text(Path(kept).read_text())
 
-    def write(entry):
-        entry['seconds'] = round(time.perf_counter() - started)
+    def write(entry=None):
+        if entry is not None:
+            entry['seconds'] = round(time.perf_counter() - started)
+        # What the model would search next, for the reader: its estimate, what that would be on hope
+        # alone, how many of its pairs are untried and the tick it would be searched from.
+        report['next'] = [{'order': list(candidate), 'estimate': round(costs.estimate(candidate)),
+                           'hoped': round(costs.estimate(candidate, True)), 'untried': costs.untried(candidate),
+                           'from': parting(candidate)[0]} for candidate in ranked(order, costs, 5, searched)]
         report['taken'] = [[before, after, ticks] for (before, after), ticks in costs.taken.items()]
         report['least'] = [[before, after, ticks] for (before, after), ticks in costs.least.items()]
         report['rough'] = [[before, after, ticks] for (before, after), ticks in costs.rough.items()]
         report['times'] = [[before, after, rough, since, tick] for (before, after, rough), (since, tick) in costs.times.items()]
+        report['short'] = round(costs.short, 1)
         report['fitted'] = costs.fitted
         (args.output / 'report.json').write_text(json.dumps(report, indent=1))
 
@@ -443,16 +501,19 @@ def main(argv=None):
             judge(entry, candidate, first, path, tick)
             write(entry)
 
+    write()
     for number in range(args.tries):
         candidate, = ranked(order, costs, 1, searched)
-        estimate = costs.estimate(candidate)
+        estimate, hoped, untried = costs.estimate(candidate), costs.estimate(candidate, True), costs.untried(candidate)
         tick, donor = parting(candidate)
         first, path = search(candidate, donor, tick, f'order-{number:02d}', best * args.rough)
-        entry = {'order': list(candidate), 'estimate': round(estimate), 'best': best, 'from': tick, 'of': str(donor),
-                 'first': first, 'again': [], 'route': path and str(path)}
+        entry = {'order': list(candidate), 'estimate': round(estimate), 'hoped': round(hoped), 'untried': untried, 'best': best,
+                 'from': tick, 'of': str(donor), 'first': first, 'again': [], 'route': path and str(path)}
         if path is None:
             reached(f'order-{number:02d}', candidate)
         judge(entry, candidate, first, path, tick)
+        records.append((hoped, entry.get('ticks') or entry['best'] * args.rough, untried))
+        costs.calibrate(records)
         write(entry)
     return report
 
