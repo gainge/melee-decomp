@@ -332,6 +332,13 @@ class Rail:
         self.pads, self.joints, self.places, self.leads = pads, joints, places, set()
         self.last = {key: tick for tick, key in enumerate(joints)}
         self.breaks = [tick for tick in range(1, len(joints)) if joints[tick][0] != joints[tick - 1][0]]
+        # The targets each break takes, in the order of their slots where one tick takes two.
+        self.takes = [[slot for slot in range((joints[tick][0] & ~joints[tick - 1][0]).bit_length())
+                       if (joints[tick][0] & ~joints[tick - 1][0]) >> slot & 1] for tick in self.breaks]
+
+    def left(self, tick):
+        """The targets the route breaks after `tick`, in its order."""
+        return [slot for at, slots in zip(self.breaks, self.takes) if at > tick for slot in slots]
 
     def upto(self, tick):
         """The tick of the route's next break after `tick`, or its last tick."""
@@ -876,6 +883,15 @@ class Beam:
             family[2].append(pads)
             return sum(len(entries) for _, entries, _ in asked.values()) < TRIED
 
+        def fits(rail, at):
+            """Whether a route's inputs from a tick go on in the order searched. A search of an order
+            that boards a route of another finishes the course in that route's order, and sooner than
+            a first search of its own would: it was asked what its order takes."""
+            if self.breaks is not None:
+                return True
+            mask = rail.joints[at][0]
+            return rail.left(at) == [slot for slot in self.order if not mask >> slot & 1]
+
         for node in frontier:
             # A rider past the break it was known good to: the stretch after.
             if node.rides is not None and node.rides[2] <= node.rides[1] < len(node.rides[0].pads):
@@ -883,7 +899,8 @@ class Beam:
                 ask(node, tuple(rail.pads[at:rail.upto(at)]), (None, node, rail, at))
         for fine, (rail, at) in likely.items():
             node, pad = fresh[fine][:2]
-            ask(node, (self.pads[pad],) + tuple(rail.pads[at:rail.upto(at)]), (fine, None, rail, at))
+            if fits(rail, at):
+                ask(node, (self.pads[pad],) + tuple(rail.pads[at:rail.upto(at)]), (fine, None, rail, at))
         # The best lead each route is already ridden at, by a rider known good to its next break. Along a
         # route, which rides itself, nothing is gained by boarding another behind it.
         least = -self.lags - 1
@@ -894,7 +911,7 @@ class Beam:
             full = False
             for rail, best in zip(self.rails, known):
                 at = tick + lead
-                if lead <= best or not 0 <= at < min(len(rail.pads), len(rail.places)):
+                if lead <= best or not 0 <= at < min(len(rail.pads), len(rail.places)) or not fits(rail, at):
                     continue
                 (x, y), (mask, *_, air) = rail.places[at], rail.joints[at]
                 around = [fine for dx in (-1, 0, 1) for dy in (-1, 0, 1)

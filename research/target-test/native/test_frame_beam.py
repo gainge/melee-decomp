@@ -167,6 +167,11 @@ def check_cells():
     assert fresh == {7: child(0.5, 'a')}, 'children that lean alike are one state, the first'
     root = F.Node(None, None, None, state)
     assert F.Node(F.Node(root, 'a', None, state), 'b', None, state).pads() == ['a', 'b'] and root.pads() == []
+    # A route to ride: the ticks its targets break at, and the targets it has left after a tick, in its order.
+    stood = lambda mask: (mask, 0, 0, 0, 0, 0, 0, True, 0, 0)
+    rail = F.Rail(tuple(range(6)), [stood(mask) for mask in (0, 0, 4, 4, 14, 14, 15)], [(0.0, 0.0)] * 7)
+    assert rail.breaks == [2, 4, 6] and rail.upto(0) == 2 and rail.upto(2) == 4 and rail.upto(4) == 6 and rail.upto(6) == 6
+    assert rail.left(0) == [2, 1, 3, 0] and rail.left(2) == [1, 3, 0] and rail.left(5) == [0] and rail.left(6) == []
 
 
 def check_free():
