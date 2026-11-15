@@ -215,6 +215,10 @@ def main(argv=None):
     parser.add_argument('--asset-root', type=Path, default=ROOT / 'research/target-test/local/extracted/files')
     parser.add_argument('--tries', type=int, default=12, help='orders searched')
     parser.add_argument('--again', type=int, default=3, help='times at most an order is searched again along its own route')
+    parser.add_argument('--rough', type=float, default=ROUGH,
+                        help="how far behind the best route, as a share of its ticks, a first search may end and still be "
+                             "searched again: on a course of long climbs a first search is further from what its order is "
+                             "worth (812 ticks for an order that refined to 685 on Donkey Kong's)")
     parser.add_argument('--swaps', action='store_true',
                         help='first try each swap of two targets next to each other in the order, judged on its own stretch')
     parser.add_argument('--resume', type=Path, help="an earlier search's report.json: its pairs' ticks, its orders (not searched again) and its routes")
@@ -337,7 +341,7 @@ def main(argv=None):
         # searched again along itself while that gains and it is still within reach of the best.
         ticks = first
         for round_ in range(args.again):
-            if ticks > best * (ROUGH if not round_ else CLOSE):
+            if ticks > best * (args.rough if not round_ else CLOSE):
                 break
             better, path = again(path, tick, round_)
             entry['again'].append(better)
@@ -380,7 +384,7 @@ def main(argv=None):
                 if until == len(order):
                     first, path = at + 1, prefix
                 else:
-                    first, path = search(candidate, kept, tick, f'{name}-on', best * ROUGH)
+                    first, path = search(candidate, kept, tick, f'{name}-on', best * args.rough)
             entry['first'] = first
             judge(entry, candidate, first, path, tick)
             write(entry)
@@ -389,7 +393,7 @@ def main(argv=None):
         candidate, = ranked(order, costs, 1, searched)
         estimate = costs.estimate(candidate)
         tick, donor = parting(candidate)
-        first, path = search(candidate, donor, tick, f'order-{number:02d}', best * ROUGH)
+        first, path = search(candidate, donor, tick, f'order-{number:02d}', best * args.rough)
         entry = {'order': list(candidate), 'estimate': round(estimate), 'best': best, 'from': tick, 'of': str(donor),
                  'first': first, 'again': [], 'route': path and str(path)}
         if path is None:
