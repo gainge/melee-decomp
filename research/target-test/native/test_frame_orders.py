@@ -80,9 +80,9 @@ def check_ranked():
     assert timed.leg(0, 1, 1600) == timed.taken[0, 1], 'targets that stand still cost what they took, whenever'
     assert O.ranked(slots, timed, 3) == sorted(itertools.permutations(slots), key=timed.estimate)[:3]
     # The orders one move from an order: each target put at each other place, a swap of neighbours counted once.
-    near = O.moved([3, 1, 4, 2])
+    near = O.nearby([3, 1, 4, 2])
     assert len(near) == 9 and {(1, 3, 4, 2), (1, 4, 2, 3), (2, 3, 1, 4)} <= near and (3, 1, 4, 2) not in near
-    assert len(O.moved(range(10))) == 81
+    assert len(O.nearby(range(10))) == 81
 
 
 def check_search(origin, args, whole, folder):
