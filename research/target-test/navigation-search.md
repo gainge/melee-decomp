@@ -1030,6 +1030,49 @@ search goes by ways rather than by a route: each target's way from every route s
 so far, in whatever order that route took it, since how a target is come at in the end
 is much the same wherever the fighter came from.
 
+**One move, two targets (2026-11-14).** The recorded runs of Bowser's course take its
+second and third targets with one up air; the 495-frame route jabs the second and jumps
+for the third. A hand probe (a diagnostic, in no route) confirmed the move in the engine
+and what it is worth: the two targets are down a tick sooner, which is nothing, and the
+fighter is twelve units lower with its move fourteen ticks nearer its end, which is
+twelve to nineteen ticks at the target after, a long fall below. Locally level, ahead
+over the stretch: the kind of gain a search that ranks states stage by stage is built to
+miss, and it missed it three ways.
+
+- *The stage.* A state that passes the second target by is a stage behind from the tick
+  another breaks it, reckoned to a target it has left, and retired within twenty ticks.
+- *The commitment.* A sure break was counted to where the fighter can act again and a
+  known way to the break, so a state that had begun its move looked twenty ticks behind
+  one standing beside it that had not, and a way's places ran on through the route's own
+  move: states that fell to where a back air had landed, the back air not begun, led
+  their stage, and the lead ended standing on the floor.
+- *The model.* The order search prices an order as a sum over pairs, and one move for
+  two targets is in no such sum: the order that finds it looked thirty ticks worse.
+
+Each has a fix in [`frame_beam.py`](native/frame_beam.py) (a stage's states are reckoned
+to their target and the next in either order; a rollout reports its state at each break,
+a sure break is counted to it, and a way ends where its route last chose), and with all
+of them a pass in the route's own order still did not find the move: the states that
+pass the second target by go on by the known way to the third, which comes from below,
+and the move wants the fighter falling from above. What finds it is the other order.
+With the two targets swapped the further one is what every state makes for, the nearer
+falls to the same move, and the search has it unprompted. `frame_orders.py --swaps` asks
+that of every two targets next to each other in the order: each swap is searched on its
+own stretch, from the break before the pair until the target after the pair breaks, and
+judged there against the route, where the two courses are in one state again. On the
+495-frame route the first swap was given up in four minutes and the second was through
+its stretch seventeen ticks sooner.
+
+The whole route is not yet better for it. Searched whole and once more along itself the
+swapped order is 517 frames: seventeen ticks ahead on the ground at the fifth and sixth
+targets, fourteen at the seventh, and behind by the eighth, where the 495-frame route
+takes a flipper's hit across the middle floor that the new route's states do not
+reproduce. Riding does not carry them over it: a state boards a route by standing about
+as the route stood, and a setup that exact does not survive about. That is the open
+problem this leaves, and it is the general one: two routes, each the better over a
+different stretch, are joined only if the second's inputs can be made to take from
+where the first arrives.
+
 Where the first runs left the gap. Unattended, the best Ganondorf/Fox route was 1288 frames
 against 745 steered: 1.73 times, down from 2.01. What remains is not a reward problem
 and no longer mainly an order problem: the table will take a better order the moment

@@ -1043,6 +1043,11 @@ records for the whole route.
       and its ticks, and the ticks every pair has taken (`--resume` starts
       a later search from them); `best.json` is the kept route, to refine
       with the frame beam and compare with the refined route it began from.
+      `--swaps` first tries each swap of two targets next to each other in
+      the order on its own stretch (from the break before the pair until the
+      target after it breaks, a few minutes each) and searches whole only a
+      swap ahead of the route there: what finds one move that breaks two
+      targets, which the model's sum over pairs cannot price.
 - **[`sim.py`](sim.py)** is the simulation wrapper the floor graph and a future
   learned controller share: reset to a kept state, act, observe. A `World` holds one
   origin's context (server, root snapshot, target track, geometry guide, calibrated
