@@ -1063,15 +1063,19 @@ judged there against the route, where the two courses are in one state again. On
 495-frame route the first swap was given up in four minutes and the second was through
 its stretch seventeen ticks sooner.
 
-The whole route is not yet better for it. Searched whole and once more along itself the
-swapped order is 517 frames: seventeen ticks ahead on the ground at the fifth and sixth
-targets, fourteen at the seventh, and behind by the eighth, where the 495-frame route
-takes a flipper's hit across the middle floor that the new route's states do not
-reproduce. Riding does not carry them over it: a state boards a route by standing about
-as the route stood, and a setup that exact does not survive about. That is the open
-problem this leaves, and it is the general one: two routes, each the better over a
-different stretch, are joined only if the second's inputs can be made to take from
-where the first arrives.
+The whole route keeps a quarter of it. Searched whole the swapped order was 529 frames,
+517 searched once more along itself and 491 after a second time (`beam-491-01`, captured
+and matched; a third found nothing): four frames under the route it began from, where
+the stretch had promised seventeen. It is eighteen ticks ahead at the fourth target and
+still at the sixth, fourteen at the seventh, nine at the eighth and ninth, and four at
+the end. The route it began from takes a flipper's hit across the middle floor after the
+seventh target and breaks the last through the top of its block, both set up to the
+unit, and the new route's states arrive at each a little otherwise and sooner. Riding
+does not carry them over: a state boards a route by standing about as the route stood,
+and a setup that exact does not survive about. Each pass along the new route wins some
+of it back. That is the open problem this leaves, and it is the general one: two routes,
+each the better over a different stretch, are joined only as far as the second's inputs
+can be made to take from where the first arrives.
 
 Where the first runs left the gap. Unattended, the best Ganondorf/Fox route was 1288 frames
 against 745 steered: 1.73 times, down from 2.01. What remains is not a reward problem
