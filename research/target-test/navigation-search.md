@@ -1234,6 +1234,15 @@ outside it, and so is everything the model's error hides: its estimates of the o
 searched here were a hundred to two hundred and fifty ticks under what they refined to,
 and one pick in six was kept.
 
+That record is itself something to fit. The model saw an untried pair hopefully (the
+fit's figure less half its error), which is how it finds an order nobody has tried, and
+unchecked it is all it finds: every pick was an order made mostly of pairs no route had
+taken, while orders put together from pairs that refined routes had taken, priced at
+what those took and under the best route's ticks, stood two hundred places down the
+ranking. Each untried pair is now charged the mean of what untried pairs have fallen
+short by in the orders searched so far (43 ticks a pair, on this course), and the
+model's next picks are orders with two or three untried pairs where they had six.
+
 A first search does not rank orders on this course (848, 812 and 865 ticks for orders
 that refine to 778, 685 and 757), a refined one does, and an order costs two hours of
 the host to refine. Each route pays its climbs a step of forty units at a time, on a
