@@ -654,7 +654,8 @@ def exchange(requests, final):
     or the two ends wait on each other for good. Returns, per request, its
     `final` replies in order, each as (reply, the replies before it by kind):
     a branch's 'state' precedes its 'branch' line, a program's 'state' and
-    'durations' its 'program' line, and a keep answers 'kept' alone."""
+    'durations' its 'program' line (with every state it reported, its
+    checkpoints included, under 'states'), and a keep answers 'kept' alone."""
     selector = selectors.DefaultSelector()
     out, partial, before, left = [[] for _ in requests], [b''] * len(requests), [{} for _ in requests], 0
     unsent = [memoryview(payload) for _, payload, _ in requests]
@@ -695,6 +696,9 @@ def exchange(requests, final):
                         before[index] = {}
                     else:
                         before[index][kind] = value
+                        if kind == 'state':
+                            # Every state before the final line, in order: a program's checkpoints, then its last.
+                            before[index].setdefault('states', []).append(value)
                 if len(out[index]) == requests[index][2]:
                     selector.unregister(key.fileobj)
                     left -= 1

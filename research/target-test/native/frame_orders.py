@@ -41,6 +41,24 @@ with refined ways to go by. A first search is given up at the first target
 it breaks too late to come within reach even with every later pair going as
 well as the model hopes, and what it had measured by then is learned.
 
+The model prices an order as a sum over its pairs, and one thing a fighter
+does is in no such sum: a move that breaks two targets. Ganondorf's up air
+sweeps from in front of him over his head to behind, and on Bowser's course
+it takes the third target on its way up and the second on its way down,
+where every route had stopped to jab the second first. Searched in its own
+order, a state that passes the second target by is behind from the tick
+another breaks it; searched with the two swapped, the further target is
+what every state makes for, the nearer falls to the same move, and the
+search finds it unprompted. The two orders are level when both targets are
+down and seventeen ticks apart at the target after, the fighter being lower
+and sooner out of its move. So before the model's orders, each swap of two
+targets next to each other is tried on its own stretch (--swaps): searched
+from the break before the pair until the target after the pair breaks, and
+judged there against the route, where the two courses are in one state
+again. A swap ahead there is searched whole from where the orders part and
+refined like any order. It is the cheapest question an order can be asked, a few minutes
+each, and what it finds the model then knows the price of.
+
 What it writes is the route of each order searched, a report, and
 `best.json`: a first search of the best order, to be refined like any
 route (frame_beam, trim) and compared with the refined route it started
@@ -191,6 +209,8 @@ def main(argv=None):
     parser.add_argument('--asset-root', type=Path, default=ROOT / 'research/target-test/local/extracted/files')
     parser.add_argument('--tries', type=int, default=12, help='orders searched')
     parser.add_argument('--again', type=int, default=3, help='times at most an order is searched again along its own route')
+    parser.add_argument('--swaps', action='store_true',
+                        help='first try each swap of two targets next to each other in the order, judged on its own stretch')
     parser.add_argument('--resume', type=Path, help="an earlier search's report.json: its pairs' ticks, its orders (not searched again) and its routes")
     parser.add_argument('--beam', type=int, default=500, help='states kept per stage and tick in each search')
     parser.add_argument('--vocabulary', type=Path, help='as frame_beam --vocabulary')
@@ -218,6 +238,25 @@ def main(argv=None):
                                  '--order', ','.join(map(str, order)),
                                  '--deadlines', ','.join(map(str, costs.deadlines(order, bound))), '--ways', *map(str, ways)])
         return (ticks, path) if ticks is not None else (None, None)
+
+    def stretch(order, kept, tick, name, until, by):
+        """A search of an order from a tick of a route, stopped once `until` of its targets are broken or
+        once `by` has passed without that: (the tick they were broken by, or None; the inputs to there).
+
+        The inputs are those of the first state there, which is seldom one to go on from (it may have
+        taken its last target falling past the floor the route lands on): a stretch says whether an
+        order is worth searching, and the search starts again from where the orders part."""
+        path = args.output / f'{name}.json'
+        ticks = F.main(shared + ['--route', str(kept), '--from-tick', str(tick), '--output', str(path),
+                                 '--order', ','.join(map(str, order)), '--until', str(until),
+                                 '--deadlines', ','.join([str(by)] * until), '--ways', *map(str, ways)])
+        if until == len(order):
+            # Its last target: the stretch is the rest of the course, and what it writes is a whole route.
+            return (ticks - 1, path) if ticks is not None and path.exists() else (None, None)
+        rows = [json.loads(line) for line in path.with_suffix('.log.jsonl').read_text().splitlines()]
+        at = next((row['tick'] for row in rows if row['event'] == 'stage' and row['stage'] == until), None)
+        prefix = path.with_suffix('.until.json')
+        return (at, prefix) if at is not None and prefix.exists() else (None, None)
 
     def reached(name, order):
         """What a search that was given up still measured: the ticks between the stages it reached in turn."""
@@ -277,6 +316,66 @@ def main(argv=None):
         together, tick = max(map(shared, routes))
         return -tick, next(known[2] for known in routes if shared(known) == (together, tick))
 
+    def judge(entry, candidate, first, path, tick):
+        """What became of an order's first search: searched again along itself while that gains, learned
+        from, and kept if it ends ahead of the best route."""
+        nonlocal kept, order, best, breaks
+        report['searched'].append(entry)
+        searched.add(tuple(candidate))
+        if path is None:
+            return
+        # A first search is far from what its order is worth wherever a stretch of it is new: it is
+        # searched again along itself while that gains and it is still within reach of the best.
+        ticks = first
+        for round_ in range(args.again):
+            if ticks > best * (ROUGH if not round_ else CLOSE):
+                break
+            better, path = again(path, tick, round_)
+            entry['again'].append(better)
+            gained, ticks = ticks - better, better
+            if gained < GAIN * ticks:
+                break
+        found = measured(path)
+        costs.learn(found[0], found[1], found[2])
+        ways.append(path)
+        routes.append((tuple(found[0]), found[1], path))
+        searched.add(tuple(found[0]))
+        entry.update(found=list(found[0]), route=str(path), ticks=ticks)
+        if ticks < best:
+            kept, order, best, breaks = path, found[0], ticks, found[1]
+            (args.output / 'best.json').write_text(Path(kept).read_text())
+
+    def write(entry):
+        entry['seconds'] = round(time.perf_counter() - started)
+        report['taken'] = [[before, after, ticks] for (before, after), ticks in costs.taken.items()]
+        report['least'] = [[before, after, ticks] for (before, after), ticks in costs.least.items()]
+        report['rough'] = [[before, after, ticks] for (before, after), ticks in costs.rough.items()]
+        report['fitted'] = costs.fitted
+        (args.output / 'report.json').write_text(json.dumps(report, indent=1))
+
+    if args.swaps:
+        for index in range(len(order) - 1):
+            candidate = list(order)
+            candidate[index], candidate[index + 1] = candidate[index + 1], candidate[index]
+            if tuple(candidate) in searched:
+                continue
+            # From the break before the pair until the target after the pair breaks: the two orders'
+            # courses are in one state again there, and what the swap did to the fighter's is in the tick.
+            tick, until = breaks[index - 1] if index else 0, min(index + 3, len(order))
+            mark, name = breaks[until - 1], f'swap-{index:02d}'
+            at, prefix = stretch(candidate, kept, tick, name, until, mark)
+            entry = {'order': candidate, 'swap': index, 'best': best, 'from': tick, 'of': str(kept), 'until': until,
+                     'by': mark, 'at': at, 'first': None, 'again': [], 'route': None}
+            first = path = None
+            if at is not None and at < mark:
+                if until == len(order):
+                    first, path = at + 1, prefix
+                else:
+                    first, path = search(candidate, kept, tick, f'{name}-on', best * ROUGH)
+            entry['first'] = first
+            judge(entry, candidate, first, path, tick)
+            write(entry)
+
     for number in range(args.tries):
         candidate, = ranked(order, costs, 1, searched)
         estimate = costs.estimate(candidate)
@@ -284,37 +383,10 @@ def main(argv=None):
         first, path = search(candidate, donor, tick, f'order-{number:02d}', best * ROUGH)
         entry = {'order': list(candidate), 'estimate': round(estimate), 'best': best, 'from': tick, 'of': str(donor),
                  'first': first, 'again': [], 'route': path and str(path)}
-        report['searched'].append(entry)
-        searched.add(candidate)
         if path is None:
             reached(f'order-{number:02d}', candidate)
-        else:
-            # A first search is far from what its order is worth wherever a stretch of it is new: it is
-            # searched again along itself while that gains and it is still within reach of the best.
-            ticks = first
-            for round_ in range(args.again):
-                if ticks > best * (ROUGH if not round_ else CLOSE):
-                    break
-                better, path = again(path, tick, round_)
-                entry['again'].append(better)
-                gained, ticks = ticks - better, better
-                if gained < GAIN * ticks:
-                    break
-            found = measured(path)
-            costs.learn(found[0], found[1], found[2])
-            ways.append(path)
-            routes.append((tuple(found[0]), found[1], path))
-            searched.add(tuple(found[0]))
-            entry.update(found=list(found[0]), route=str(path), ticks=ticks)
-            if ticks < best:
-                kept, order, best = path, found[0], ticks
-                (args.output / 'best.json').write_text(Path(kept).read_text())
-        entry['seconds'] = round(time.perf_counter() - started)
-        report['taken'] = [[before, after, ticks] for (before, after), ticks in costs.taken.items()]
-        report['least'] = [[before, after, ticks] for (before, after), ticks in costs.least.items()]
-        report['rough'] = [[before, after, ticks] for (before, after), ticks in costs.rough.items()]
-        report['fitted'] = costs.fitted
-        (args.output / 'report.json').write_text(json.dumps(report, indent=1))
+        judge(entry, candidate, first, path, tick)
+        write(entry)
     return report
 
 

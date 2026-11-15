@@ -104,20 +104,20 @@ class Field:
         self.reach = tuple(reach)
         self.distances = {slot: self._dijkstra(track) for slot, track in self.targets.items()}
 
-    def spread(self, seeds, scale=1.0):
+    def spread(self, seeds, scale=1.0, fall=1.0):
         """Least cost from every cell to any of `seeds`, each (x, y, the cost at it), a unit of the way
-        to a seed costing `scale` and a unit of climb UPWARD times that: distances as a target's, from
-        places that each start at a cost of their own. A route's way to a target is such a set, each
-        place it passed with the ticks it then had left (frame_beam)."""
+        to a seed costing `scale`, a unit of climb UPWARD times that and a unit of descent `fall` times
+        it: distances as a target's, from places that each start at a cost of their own. A route's way
+        to a target is such a set, each place it passed with the ticks it then had left (frame_beam)."""
         distance, queue = [math.inf] * (self.width * self.height), []
         for x, y, cost in seeds:
             cell = self.open_cell(x, y)
             if cell is not None and cost < distance[cell]:
                 distance[cell] = cost
                 queue.append((cost, cell))
-        return array('d', self._flood(distance, queue, math.inf, scale))
+        return array('d', self._flood(distance, queue, math.inf, scale, fall))
 
-    def _flood(self, distance, queue, limit, scale=1.0):
+    def _flood(self, distance, queue, limit, scale=1.0, fall=1.0):
         width, height, blocked = self.width, self.height, self.blocked
         heapq.heapify(queue)
         moves = [(di, dj) for di in (-1, 0, 1) for dj in (-1, 0, 1) if di or dj]
@@ -136,7 +136,7 @@ class Field:
                     continue
                 # The search runs from the target outward, so a step from
                 # `neighbour` toward `cell` climbs when cell lies above it.
-                climb = UPWARD if dj < 0 else 1.0
+                climb = UPWARD if dj < 0 else fall if dj > 0 else 1.0
                 step = scale * CELL * math.hypot(di, dj * climb)
                 if d + step < distance[neighbour]:
                     distance[neighbour] = d + step

@@ -6,7 +6,10 @@ and along Fox's recorded clear the search asks the beam for the order its model
 likes best from where that order leaves the kept route's, gives it the ticks by
 which its targets must fall to come within reach of the best route, searches it
 again along itself while that gains, keeps it when it ends ahead of the best
-route, and learns from a search given up. The beam itself is replaced here by a stand-in that answers
+route, and learns from a search given up; asked for swaps, it searches each
+two targets next to each other the other way round on their own stretch, from
+the break before them until the target after them breaks, and only the one
+ahead of the route there is then searched whole. The beam itself is replaced here by a stand-in that answers
 with the kept route (test_frame_beam covers the real one). Skips the engine part
 without the qualified Fox case."""
 import argparse
@@ -111,6 +114,53 @@ def check_search(origin, args, whole, folder):
     return {'orders': [entry['order'] for entry in report['searched']], 'from': [entry['from'] for entry in report['searched']]}
 
 
+def check_swaps(origin, args, whole, folder):
+    (folder / 'route.json').write_text(json.dumps(R.Route(origin.id, whole).to_json()))
+    kept_text, calls, best = (folder / 'route.json').read_text(), [], len(whole)
+
+    def stand_in(argv):
+        """frame_beam.main: the swap of the second and third targets is ahead on its stretch, no other is."""
+        argv, ways = (argv[:argv.index('--ways')], argv[argv.index('--ways') + 1:]) if '--ways' in argv else (argv, None)
+        options = dict(zip(argv[::2], argv[1::2]), ways=ways)
+        calls.append(options)
+        output = Path(options['--output'])
+        if '--until' in options:
+            until, by = int(options['--until']), int(options['--deadlines'].split(',')[0])
+            ahead = until == 4
+            rows = [{'event': 'stage', 'stage': until, 'tick': by - 5}] if ahead else [{'event': 'late', 'stage': until, 'tick': by + 1}]
+            output.with_suffix('.log.jsonl').write_text(''.join(json.dumps(row) + '\n' for row in rows))
+            if ahead:
+                output.with_suffix('.until.json').write_text(kept_text)
+            return None
+        output.write_text(kept_text)
+        return best - 20 if '--order' in options else best - 21
+
+    real, O.F.main = O.F.main, stand_in
+    try:
+        report = O.main(['--case', str(origin.case_path), '--route', str(folder / 'route.json'),
+                         '--output', str(folder / 'swaps'), '--build-dir', str(args.executable.resolve().parent),
+                         '--asset-root', str(args.asset_root), '--swaps', '--tries', '0'])
+    finally:
+        O.F.main = real
+    order = report['order']
+    stretches = [call for call in calls if '--until' in call]
+    assert len(report['searched']) == len(stretches) == 9, 'every two targets next to each other, once'
+    for index, (entry, call) in enumerate(zip(report['searched'], stretches)):
+        swapped = order[:index] + [order[index + 1], order[index]] + order[index + 2:]
+        assert entry['order'] == swapped == [int(slot) for slot in call['--order'].split(',')] and entry['swap'] == index
+        assert call['--until'] == str(min(index + 3, 10)) and call['--from-tick'] == str(entry['from'])
+        assert set(call['--deadlines'].split(',')) == {str(entry['by'])}, 'a stretch is given up once the route is through it'
+        assert (entry['from'] == 0) == (index == 0)
+    first, second = report['searched'][:2]
+    assert first['at'] is None and first['first'] is None and first['route'] is None, 'a swap behind on its stretch goes no further'
+    assert second['at'] == second['by'] - 5 and second['first'] == best - 20 and second['again'] == [best - 21] and second['ticks'] == best - 21
+    onward = [call for call in calls if '--order' in call and '--until' not in call]
+    assert len(onward) == 1 and onward[0]['--from-tick'] == str(second['from']) and onward[0]['--route'] == str(folder / 'route.json'), \
+        'searched whole from where the orders part: the first state through a stretch is seldom one to go on from'
+    assert (folder / 'swaps' / 'best.json').read_text() == kept_text
+    return [entry['at'] for entry in report['searched']]
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--executable', type=Path, required=True)
@@ -127,7 +177,8 @@ def main():
         whole = origin.recorded.pads[:result.ticks]
     with tempfile.TemporaryDirectory() as folder:
         report = check_search(origin, args, whole, Path(folder))
-    print(json.dumps({**report, 'passed': True}))
+        swaps = check_swaps(origin, args, whole, Path(folder))
+    print(json.dumps({**report, 'swaps': swaps, 'passed': True}))
     return 0
 
 

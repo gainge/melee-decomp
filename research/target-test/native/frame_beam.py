@@ -44,10 +44,12 @@ the next stage's from there, come to more than its best has left. A fixed
 count of ticks after the first landing retired an order's search just short
 of the break that would have kept it.
 
-A third, smaller share goes by a state's ticks to its target and on from
-there to the target after (beyond), and a stage's states are retired by the
+A third, smaller share goes by a state's ticks until it has broken its
+target and the one after (through), and a stage's states are retired by the
 same reckoning: where a state comes out of a target is part of what it is
-worth, and the cut is the only place that can be credited.
+worth, and the cut is the only place that can be credited. The two targets
+need not fall in their order, or apart: a state may pass its target by for
+the one after, and one move that breaks both is found no other way.
 
 An order other than the route's can be searched (--order), from the origin
 or from a tick of a route. The ways then gone by are those of whatever
@@ -136,6 +138,8 @@ LINGER = 6                        # times --delta a stage is carried at most aft
 SPENT = 20.0                      # ticks a jump the route still had where a state has used it counts in its trail
 HIT = 6.0                         # guide distance at a place a known break was made from, the target over a wall or not
 STRAY = 1.0                       # ticks a unit of distance from the route's way counts in a state's trail
+SURE = 0.1                        # share of the beam kept first for states sure of their stage's target and the one after
+FALL = 0.4                        # of that, for a unit a state stands above the way: a fall is the cheapest way a fighter moves
 OFF_GRID = 20.0                   # added to a straight line where the guide has no path
 ROOTS = 32                        # replays of frontier states run at once when the frontier is re-rooted
 SAVE = 100                        # ticks between writes of the vocabulary
@@ -273,6 +277,12 @@ class Node:
         return out[::-1]
 
 
+def free(state):
+    """Whether the fighter takes input: route_server's own test (ROUTE_ACTIONABLE)."""
+    motion = state['motion_id']
+    return not state['input_disabled'] and (14 <= motion <= 34 or 39 <= motion <= 42 or bool(state['allow_interrupt']))
+
+
 def joint(state):
     """What two states share when one's inputs can be expected to do for the other."""
     x, y = state['position']
@@ -293,14 +303,16 @@ class Rail:
 
 def breaks_of(snapshot, pads):
     """A route's order of targets, the tick each breaks at, and where the fighter is, how many jumps it has
-    used and its joint after each tick (the first of each is the snapshot's own), walked on `snapshot`,
-    which is spent."""
+    used, whether it can act and its joint after each tick (the first of each is the snapshot's own),
+    walked on `snapshot`, which is spent."""
     order, ticks, mask = [], [], snapshot.state['broken_targets']
     places, jumps, joints = [tuple(snapshot.state['position'])], [snapshot.state['jumps_used']], [joint(snapshot.state)]
+    acts = [free(snapshot.state)]
     for tick, pad in enumerate(pads, 1):
         state = snapshot.step((pad,))
         places.append(tuple(state['position']))
         jumps.append(state['jumps_used'])
+        acts.append(free(state))
         joints.append(joint(state))
         new = state['broken_targets'] & ~mask
         for slot in range(new.bit_length()):
@@ -310,7 +322,7 @@ def breaks_of(snapshot, pads):
         mask = state['broken_targets']
         if state['terminal']:
             break
-    return order, ticks, places, jumps, joints
+    return order, ticks, places, jumps, acts, joints
 
 
 class Beam:
@@ -335,7 +347,7 @@ class Beam:
                 # Along the route: what its breaks open or close is in no neutral run.
                 self.guide = S.Guide.along(walker, pads, world.track, world.guide)
             with world.root.keep() as walker:
-                self.order, self.breaks, self.places, jumps, joints = breaks_of(walker, pads)
+                self.order, self.breaks, self.places, jumps, acts, joints = breaks_of(walker, pads)
             self.rails.append(Rail(pads, joints))
             # The pace the route itself makes over each stage, from when it first moves: what a unit of guide
             # distance is worth in ticks there, so that distance and ticks waited can be weighed together.
@@ -344,12 +356,14 @@ class Beam:
                 first, last = self.breaks[stage - 1] if stage else 0, self.breaks[stage]
                 moved = next((tick for tick in range(first, last) if math.dist(self.places[tick], self.places[first]) > 1.0), first)
                 self.pace.append(max(PACE, self.reach(slot, *self.places[first], 0.0, 0.0, first) / max(1, last - moved)))
-            self.learn(self.order, self.breaks, self.places, jumps)
+            self.learn(self.order, self.breaks, self.places, jumps, acts)
         for other in ways:
             with world.root.keep() as walker:
                 *way, joints = breaks_of(walker, other)
             self.learn(*way)
             self.rails.append(Rail(other, joints))
+        # As far apart as two targets can be and one move still be hoped to break both (back).
+        self.span = 2.0 * max((math.hypot(across, up) for across, up in self.hits), default=0.0)
         if args.hits and self.hits:
             # The guide counts a target reached from within a short way of it round the walls. A hit takes
             # no notice of walls: a target over a floor breaks to an attack from under the floor, and the
@@ -365,13 +379,21 @@ class Beam:
         self.landing = {side: tuple(R.Step(pad, 0, 1, 'actionable') for _ in range(HORIZON // 2)
                                     for pad in (self.pads[SHIELD + stick], self.pads[stick])) for side, stick in sides.items()}
 
-    def learn(self, order, breaks, places, jumps):
+    def learn(self, order, breaks, places, jumps, acts):
         """A route's way to each of its targets: the places it passes after the target before, each with the
         ticks it then had left to the break and the jumps it had used. And where its fighter was to each
-        target as it broke: how far across and how far below."""
+        target as it broke: how far across and how far below.
+
+        A way ends where the route last chose: the last place it could act from before the break. Past
+        that the route is inside the move that breaks the target, and a state at one of those places
+        without the move begun is not that many ticks from the break. Counted as if it were, states that
+        fell to where a back air had landed, the back air not begun, led their stage with nothing left
+        to go by the way, and the states that had begun it, ten ticks from the break and twenty-five from
+        acting again, were cut behind them: a twelve-tick lead on a fall ended standing on the floor."""
         for slot, first, last in zip(order, [0] + breaks, breaks):
+            press = next((tick for tick in range(last, first - 1, -1) if acts[tick]), last)
             self.ways.setdefault(slot, []).extend(
-                (x, y, last - tick, used) for tick, ((x, y), used) in enumerate(zip(places[first:last + 1], jumps[first:last + 1]), first))
+                (x, y, last - tick, used) for tick, ((x, y), used) in enumerate(zip(places[first:press + 1], jumps[first:press + 1]), first))
             (tx, ty), (x, y) = self.world.track[min(last, len(self.world.track) - 1)][slot], places[last]
             self.hits.add((round(abs(tx - x)), round(ty - y)))
 
@@ -392,6 +414,14 @@ class Beam:
             distance = math.hypot(tx - x, (ty - y) * (G.UPWARD if ty > y else 1.0)) + OFF_GRID
         return distance
 
+    def broke(self, state, end, stage):
+        """Ticks from a state to when, on its way to `end`, it has broken more than `stage` of the order's
+        leading targets: a rollout reports its state at every break (settle)."""
+        for tick, mask in end.get('marks', ()):
+            if self.stage(mask) > stage:
+                return tick - state['tick']
+        return end['tick'] - state['tick']
+
     def merits(self, state, end, stage):
         """A state's two merits, each an estimate of the ticks to its stage's break (less is better), judged
         from `end`: the state itself if it can act, else where it will first be able to.
@@ -402,10 +432,13 @@ class Beam:
             return 0.0, 0.0      # every target is broken; the course ends on a later tick
         wait = end['tick'] - state['tick']
         if end['terminal'] or self.stage(end['broken_targets']) > stage:
-            # Its way to acting again breaks the target: the ticks that takes are all it has left, and no
-            # more is made of it than that. Put ahead of every state not yet sure of its target, such
+            # Its way to acting again breaks the target: the ticks to the break are all it has left, and
+            # no more is made of it than that. Put ahead of every state not yet sure of its target, such
             # states are every drift and timing of whichever attack lands first, and they filled the beam:
             # the state that waits two ticks for the attack that sets up the target after was never kept.
+            # To the break and not to where it can act again, which is what a way's ticks are counted to:
+            # the move's ending is paid by what comes after (through).
+            wait = self.broke(state, end, stage)
             return wait, wait
         distance = self.reach(self.order[stage], *end['position'], *end['velocity'], end['tick'])
         if self.args.onward:
@@ -418,22 +451,54 @@ class Beam:
         by_guide = wait + distance / self.pace[stage]
         return by_guide, wait + self.trail(end, self.order[stage]) if self.order[stage] in self.ways else by_guide
 
-    def beyond(self, end, stage):
-        """About the ticks the stage after `stage` takes from where a state is, by a known way to its target,
-        or by the guide where none is known. With a state's ticks to its own target, what it has left to
-        the target after: of two states as soon through, the one that comes out nearer the next is ahead,
-        and the fall that takes a target on its way to the next is ahead of the one that stops for it.
+    def after(self, end, index):
+        """About the ticks from where a state is to the break of the order's target `index`, by a known way
+        to it, or by the guide where none is known.
 
         By the way where there is one, and not by the lesser of the two: the guide's figure is the hopeful
         one wherever its short way round is not the fighter's, and the lesser of the two is then always it."""
-        mask = end['broken_targets']
-        index = next((index for index in range(stage + 1, len(self.order)) if not mask >> self.order[index] & 1), None)
-        if index is None:
+        slot = self.order[index]
+        if slot in self.ways:
+            return self.trail(end, slot)
+        return self.reach(slot, *end['position'], *end['velocity'], end['tick']) / self.pace[index]
+
+    def back(self, stage, tick):
+        """What a state that passes its stage's target by for the one after is taken to owe for the one
+        passed. Nothing, where one move might take both: the two no further apart than twice the furthest
+        a known break was made from, which is as far as the fighter is known to reach either way. Else
+        the way back from the one to the other by the guide."""
+        track = self.world.track[min(tick, len(self.world.track) - 1)]
+        (ax, ay), (bx, by) = track[self.order[stage]], track[self.order[stage + 1]]
+        if math.hypot(bx - ax, by - ay) <= self.span:
             return 0.0
-        after = self.order[index]
-        if after in self.ways:
-            return self.trail(end, after)
-        return self.reach(after, *end['position'], *end['velocity'], end['tick']) / self.pace[index]
+        return self.reach(self.order[stage], bx, by, 0.0, 0.0, tick) / self.pace[stage]
+
+    def through(self, state, merit, end, stage):
+        """About the ticks until a state has broken its stage's target and the one after it, `merit` being
+        merits() of it from `end`. Of two states as soon through their target, the one that comes out
+        nearer the next is ahead, and the fall that takes a target on its way to the next is ahead of the
+        one that stops for it: the cut is the only place that can be credited, and the states of a stage
+        are retired by the same reckoning, against what the stage after has left to the same two.
+
+        The two need not fall in their order, or apart. A state may pass its target by for the one after
+        and take the first with it or after it, and is then reckoned by its ticks to the second and what
+        it owes for the first (back). One move that breaks two targets is found by nothing else: the
+        states that break the first alone are a stage ahead from that tick, and reckoned to its own
+        target first, a state that has gone past it is behind them for good. So was every such state
+        on Bowser's course, where a jab took the second target twenty ticks before an up air that
+        would have had it with the third."""
+        if stage + 1 >= len(self.order):
+            return merit[1]
+        mask, wait = end['broken_targets'], end['tick'] - state['tick']
+        if mask >> self.order[stage + 1] & 1:
+            # The target after is broken already: its own is all it has left, or its way to `end` breaks both.
+            return self.broke(state, end, stage + 1) if mask >> self.order[stage] & 1 else merit[1]
+        onward = self.after(end, stage + 1)
+        if mask >> self.order[stage] & 1:
+            return wait + onward            # from where it can act again, its own target broken on the way
+        if not self.args.passing:
+            return merit[1] + onward
+        return min(merit[1], wait + self.back(stage, end['tick'])) + onward
 
     @staticmethod
     def place(state, stage):
@@ -458,7 +523,7 @@ class Beam:
         key = (id(field), slot, used)
         costs = self.trails.get(key)
         if costs is None:
-            costs = self.trails[key] = field.spread([(px, py, ticks + SPENT * (used > had)) for px, py, ticks, had in self.ways[slot]], STRAY)
+            costs = self.trails[key] = field.spread([(px, py, ticks + SPENT * (used > had)) for px, py, ticks, had in self.ways[slot]], STRAY, FALL)
         cell = field.open_cell(x + AHEAD * vx, y + AHEAD * vy)
         if cell is None or math.isinf(costs[cell]):
             cell = field.open_cell(x, y)
@@ -532,8 +597,7 @@ class Beam:
         origin, ends, families = self.session.origin, {}, {}
         for fine, (node, pad, state, _, _) in fresh.items():
             motion = state['motion_id']
-            # route_server's own test of whether the fighter takes input (ROUTE_ACTIONABLE).
-            if not state['input_disabled'] and (14 <= motion <= 34 or 39 <= motion <= 42 or state['allow_interrupt']):
+            if free(state):
                 ends[fine] = [state]
                 continue
             sides, stage = [0], self.stage(state['broken_targets'])
@@ -546,7 +610,8 @@ class Beam:
             asked = families.setdefault(id(node), (node, [], []))
             for side in sides:
                 asked[1].append(fine)
-                asked[2].append(R.Program((R.Step(self.pads[pad], 1, 1),) + rests[side], HORIZON + 1, False))
+                # With checkpoints: the state at every break on the way, for the tick of each (broke).
+                asked[2].append(R.Program((R.Step(self.pads[pad], 1, 1),) + rests[side], HORIZON + 1, False, True))
         requests = [(node.snapshot, R.program_request(origin, node.state['tick'], programs), len(programs))
                     for node, _, programs in families.values()]
         for (_, fines, _), replies in zip(families.values(), R.exchange(requests, 'program')):
@@ -554,6 +619,7 @@ class Beam:
             for fine, (reply, before) in zip(fines, replies):
                 end = None if reply['child_status'] else before['state']
                 if end is not None and not (end['terminal'] and end['outcome'] != COMPLETED):
+                    end['marks'] = [(seen['tick'], seen['broken_targets']) for seen in before['states']]
                     ends.setdefault(fine, []).append(end)
         for fine in [fine for fine in fresh if fine not in ends]:
             del fresh[fine]
@@ -576,18 +642,21 @@ class Beam:
             if later is not None and depth > later + self.args.delta * LINGER:
                 continue
             merits = [self.merits(state, end, stage) for end in ends[fine]]
-            # Through the target and on: each end's ticks to the target and from there to the one after.
-            through = min(merit[1] + self.beyond(end, stage) for merit, end in zip(merits, ends[fine])) \
+            # Through the target and the one after: each end's ticks until both are broken.
+            through = min(self.through(state, merit, end, stage) for merit, end in zip(merits, ends[fine])) \
                 if stage < len(self.order) else 0.0
+            # Sure of both: its way to acting again breaks its target and the one after. Its ticks are to
+            # where it can act and a stage's are to a break, so it is not held to the stage's bound.
+            both = stage + 1 < len(self.order) and any(self.stage(end['broken_targets']) > stage + 1 for end in ends[fine])
             staged.setdefault(stage, {}).setdefault(niche(state), []).append(
-                (min(merit[0] for merit in merits), min(merit[1] for merit in merits), fine, through))
+                (min(merit[0] for merit in merits), min(merit[1] for merit in merits), fine, through, both))
         # A stage with a sound one after it keeps the states that can still be ahead of that one's best
-        # once they are through their own target: their ticks to it and on to the next, against its best's.
+        # once both stages' targets are broken: their ticks to that, against its best's.
         for stage in sorted(staged):
             if stage + 1 in staged and stage + 1 in self.sound and stage + 1 < len(self.order):
                 bound = min(member[1] for members in staged[stage + 1].values() for member in members) + self.args.delta
                 for key, members in list(staged[stage].items()):
-                    members[:] = [member for member in members if member[3] <= bound]
+                    members[:] = [member for member in members if member[3] <= bound or member[4]]
                     if not members:
                         del staged[stage][key]
                 if not staged[stage]:
@@ -604,10 +673,14 @@ class Beam:
             picked = set()
             for members in niches.values():
                 picked.update(sorted(members)[:self.args.per])
+                picked.update(sorted((member for member in members if member[4]), key=onward)[:self.args.per])
                 for by, share in shares:
                     if share:
                         picked.update(sorted(members, key=by)[:self.args.per])
-            taken = []
+            # Sure of two targets by one move, first: reckoned to where it can act again, such a state is
+            # behind every state that only hopes to be through both sooner, and there are never many.
+            taken = [member for member in sorted(picked, key=onward) if member[4]][:int(self.args.beam * SURE)]
+            picked.difference_update(taken)
             for by, share in shares:
                 best = sorted(picked, key=by)[:share]
                 picked.difference_update(best)
@@ -814,6 +887,8 @@ def main(argv=None):
     parser.add_argument('--wander', type=float, default=0.0, help='the same share for a target a way is known to')
     parser.add_argument('--through', type=float, default=0.2,
                         help="share of the beam ranked by a state's ticks to its target and on to the one after")
+    parser.add_argument('--passing', type=int, default=1,
+                        help="whether a state may pass its stage's target by for the one after, to take both with one move or the first after")
     parser.add_argument('--pace', type=float, default=1.0, help='with --order: units a tick the guide distance is priced at')
     parser.add_argument('--patience', type=int, default=400, help='with --order: ticks a stage may take before the order is given up')
     parser.add_argument('--limit', type=int, default=2400, help='with --order: ticks searched at most')
