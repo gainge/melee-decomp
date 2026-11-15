@@ -25,6 +25,10 @@
     "ganondorf/bowser-targets": {
       "centiseconds": 840,
       "source": "TAS record, resources/MM_Times_TAS.csv (user snapshot sheet); the RTA record there is 9.16"
+    },
+    "ganondorf/donkey-kong-targets": {
+      "centiseconds": 888,
+      "source": "TAS record, resources/MM_Times_TAS.csv (user snapshot sheet); the RTA record there is 9.99"
     }
   }
 }

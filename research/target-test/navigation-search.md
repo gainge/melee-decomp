@@ -1154,6 +1154,25 @@ course showed plainly.
   route is also tried from a few ticks behind a state: boarded late it is still a known
   way to the end, and to a search of another order the only one.)
 
+On Donkey Kong's course itself the order came first, and the model had to be kept from
+its own seed. Fitted to the ten pairs of the search's 1481-frame route (one of them 403
+ticks for a walk and a hop), it priced a unit across at 2.4 ticks with a constant of -47,
+and its first pick climbed from the spawn straight to the highest target of the middle
+and was given up. Fitted to pairs from searched routes alone it is 0.62, 0.94 and 0.32
+ticks a unit across, up and down, and its picks are shapes a player would know: the two
+targets beside the spawn, one side of the course, then the other. A first search does
+not tell them apart here. Three orders of three shapes came out at 880, 863 and 865
+ticks, each with two climbs of a hundred and fifty to two hundred ticks in it; what an
+order is worth shows a pass later. The model's pick, searched once more along itself
+with a band of two, came out at 787 ticks (662 frames) with three of its pairs the other
+way round than the model had them: the high target of the right side before the moving
+one beneath it, the upper of the two left targets before the lower, the far top target
+before the near. A further pass with riding by trial made 770 (645 frames, 10.75 s;
+`beam-645-01`, captured and matched).
+
+The course keeps time: two platforms and a target move on a cycle of 300 ticks, and a
+stretch that meets one of them is a stretch no lead carries through unchanged.
+
 Where the first runs left the gap. Unattended, the best Ganondorf/Fox route was 1288 frames
 against 745 steered: 1.73 times, down from 2.01. What remains is not a reward problem
 and no longer mainly an order problem: the table will take a better order the moment
