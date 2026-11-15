@@ -1218,8 +1218,9 @@ on the rest of the order, and a window sees only the window.
 A pass at twice the beam then made 678 ticks (553 frames, 9.21 s; `beam-553-01`, captured
 and matched), twenty frames from the recorded TAS. Its states were twenty-five ticks ahead
 of the route through the eighth target and the route it wrote is seven ahead throughout:
-the last two targets fall to one up air, which wants the moving one at least sixty units
-up, and it is not there before tick 672. A band of three over the last five targets,
+the last two targets fall to one up air from under the right side's upper floor, and
+the moving one is still rising toward it (the route takes it sixty-six units up, at tick
+677, twelve ticks after the other). A band of three over the last five targets,
 asked for any other order of the right side from the earlier arrivals, found none
 sooner; the crossing before them is sixty ticks whichever comes first. The end of this
 order is set by the course's clock, and the three orders the model picked next (two a
