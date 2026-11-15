@@ -1206,10 +1206,12 @@ left side and across the top, then the right side) was 848 ticks on its first se
 last two targets to fall to one up air with the moving one at the top of its travel.
 Two shapes that share almost no stretch are within thirty ticks of each other after the
 same refinement, and both are a hundred ticks from the recorded TAS. Each pays the same
-two climbs, a step of forty units at a time on a full hop and a second jump, and no
-route on this course has yet held a ledge: a plateau across orders is the mark a missing
-kind of movement left on Bowser's course, and that is where to look next, before more
-orders.
+two climbs, a step of forty units at a time on a full hop and a second jump. A plateau
+across orders is the mark a missing kind of movement left on Bowser's course, and the
+first kind looked for is not it: no route here holds a ledge because the edge probed
+cannot be held (a Dark Dive rising past the main floor's edge, facing it, lands on the
+floor). What the recorded runs do with the climbs is the open question, and the next
+thing to find out before more orders.
 
 Where the first runs left the gap. Unattended, the best Ganondorf/Fox route was 1288 frames
 against 745 steered: 1.73 times, down from 2.01. What remains is not a reward problem
