@@ -1192,8 +1192,10 @@ window answered the question it was asked, and here the answer was no.
 
 A stage's first break flatters, which is why a stretch judged by it kept so little of
 its lead on Bowser's course: the target can be taken from further off by a longer move.
-The passes above were up to twenty-eight ticks ahead of their routes at a first break
-and three ahead where the two could next act. The log now gives both.
+One pass above was twenty-eight ticks ahead of its route at the first break of its
+seventh target, and the route it wrote breaks that target three ticks sooner than the
+one it began from. The log now also gives the first state past each stage that can act,
+against the route's.
 
 The course keeps time: two platforms and a target move on a cycle of 300 ticks, and a
 stretch that meets one of them is a stretch no lead carries through unchanged.
