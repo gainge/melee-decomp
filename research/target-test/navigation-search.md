@@ -44,7 +44,11 @@ cold-replay agreement checks native consistency only.
   recorded TAS**, with no order, constraint or input chosen by hand. The order
   search's swaps of neighbouring targets, each judged on its own stretch, then found the
   recorded runs' one up air for the second and third targets and took it to 488
-  (`beam-488-01`). See
+  (`beam-488-01`). On Ganondorf / Donkey Kong's course (RTA 599 frames, TAS 533) the
+  same tools, with three changes that course showed the need of (what can act judged by
+  motion and not by the attacks' flag, a band of the order searched in one pass, riding
+  a known route by trial), took the search's 1481-frame route to 632 (`beam-632-01`,
+  captured and matched): not yet under the RTA record. See
   [the frame beam](#route-refinement-in-policy-space).
 - **The 2026-11-08 quality screen does not justify a new default.** Three isolated
   prototypes produce useful individual routes, with mixed paired results. The
@@ -1169,6 +1173,27 @@ way round than the model had them: the high target of the right side before the 
 one beneath it, the upper of the two left targets before the lower, the far top target
 before the near. A further pass with riding by trial made 770 (645 frames, 10.75 s;
 `beam-645-01`, captured and matched).
+
+The last three targets of that route (the high one of the middle, then the two at the
+top, reached by a staircase) take 300 of its ticks, and were the window to widen: a band
+of three from the break before them, every order of the three in one search, with the
+end of the course as the judge. The first such search could not judge them. A stage was
+retired by its states' ticks to two targets on, whatever the band, so a state that left
+the first of three for last was held to breaking it second and was gone within sixty
+ticks. A stage is now retired where every order the band allows is through the same
+targets, the ones a state has left reckoned in whichever order of them is quickest. Run
+again so, the order that climbs first and takes the middle target last on its way down
+was kept until it had been played out, and lost on the merits: it has the far top target
+at tick 626 where the route's own order has it at 689, but takes it in the air with both
+jumps spent, falls past the top of the staircase, and by the search's own reckoning ends
+level with the order it left. The two searches were worth thirteen ticks in the route's
+own order (757 ticks, 632 frames, 10.53 s; `beam-632-01`, captured and matched). A wider
+window answered the question it was asked, and here the answer was no.
+
+A stage's first break flatters, which is why a stretch judged by it kept so little of
+its lead on Bowser's course: the target can be taken from further off by a longer move.
+The passes above were up to twenty-eight ticks ahead of their routes at a first break
+and three ahead where the two could next act. The log now gives both.
 
 The course keeps time: two platforms and a target move on a cycle of 300 ticks, and a
 stretch that meets one of them is a stretch no lead carries through unchanged.
