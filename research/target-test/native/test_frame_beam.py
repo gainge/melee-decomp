@@ -213,6 +213,10 @@ def check_band():
     assert pair.chain(state, merit, state, 4, 3) == 101.0 and pair.chain(state, merit, state, 4, 3, True) == 5.0
     assert pair.chain(state, merit, state, 4, 4) == 111.0 and pair.chain(state, merit, state, 4, 4, True) == 15.0, \
         'a target left that no one move takes owes the way to it'
+    # With a band of three, the targets left are owed in whichever order of them is quickest.
+    wide = Banded(order, 3)
+    assert wide.chain(state, merit, state, 2, 4) == 5.0 + 101.0 + 10.0 and wide.chain(state, merit, state, 2, 4, True) == 25.0
+    assert wide.chain(state, merit, state, 1, 4) == 102.0 + 10.0, 'the order\'s own target first, then the nearer of the two after'
     through = {'tick': 14, 'broken_targets': 0b1010, 'marks': [(12, 0b1010)]}
     assert pair.chain(state, merit, through, 1, 2) == 2 and pair.chain(state, merit, through, 1, 3) == 4 + 104.0, \
         'a target broken on the way counts to its break, and what is left from where the state can act again'

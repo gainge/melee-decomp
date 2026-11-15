@@ -644,6 +644,11 @@ def keep_request(origin, pads):
     return b'K' + struct.pack('<I', len(pads)) + origin.rows(pads)
 
 
+# json.loads on a line of bytes spends as long finding its encoding, decoding it and matching whitespace
+# as scanning it, and a search reads tens of thousands of state lines a tick.
+_scan = json.JSONDecoder().scan_once
+
+
 def exchange(requests, final):
     """Send each (snapshot, request bytes, replies expected) and read every
     reply as it comes. Snapshots are processes of their own and answer at
@@ -688,7 +693,7 @@ def exchange(requests, final):
                 for line in lines:
                     if not line.startswith(b'{"route_server"'):
                         continue
-                    value = json.loads(line)
+                    value = _scan(line.decode(), 0)[0]
                     kind = value['route_server']
                     require(kind != 'error', f"route server error: {value.get('message')}")
                     if kind == final:

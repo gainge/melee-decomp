@@ -14,7 +14,8 @@ first hour. So an order can simply be tried, and the question is which.
 
 A model says what each order should take: the sum over its consecutive
 targets of what the pair takes. A pair some searched route has taken costs
-the fewest ticks it took. Any other costs what a fit to those pairs says:
+the fewest ticks it took. Any other costs what a fit to the pairs measured
+(those of searches given up among them) says:
 so many ticks a unit across, a unit up and a unit down between the two
 targets (Ganondorf's first sixteen pairs gave 0.86, 0.81 and 0.13: a fall
 is nearly free and nothing else is), less half the fit's error, so that
@@ -108,7 +109,7 @@ def ranked(slots, costs, count, skip=()):
 class Costs:
     """What each pair of consecutive targets is expected to take, in ticks (`None` stands for the place the
     fighter first moves from). A pair a route searched whole has taken costs the fewest ticks it took. Any
-    other costs what a fit to those pairs gives it: so much a unit across, so much a unit up and so much a
+    other costs what a fit to every pair measured gives it: so much a unit across, so much a unit up and so much a
     unit down between the two, less MARGIN of the fit's error, so that what is untried is seen a little
     hopefully. A fighter's climb and its fall are far from the same price, and until there are pairs
     enough to fit, guide distance at the starting route's pace stands in, which knows walls and prices
@@ -138,11 +139,16 @@ class Costs:
         known[before, after] = min(known.get((before, after), ticks), ticks)
 
     def fit(self):
+        # Pairs measured only in a first search are fitted to as well: each is more than its pair is
+        # worth, and together they are most of what is known of a unit across, up and down. Fitted to
+        # the pairs of whole searches alone, ten of them on Donkey Kong's course, a unit up came out at
+        # under half a unit across, and every order the model liked ended in a climb.
+        known = {**self.rough, **self.taken}
         if len(self.taken) < self.ENOUGH:
             return
         import numpy
-        rows = numpy.array([self.features(*pair) for pair in self.taken])
-        ticks = numpy.array(list(self.taken.values()), float)
+        rows = numpy.array([self.features(*pair) for pair in known])
+        ticks = numpy.array(list(known.values()), float)
         weights = numpy.linalg.lstsq(rows, ticks, rcond=None)[0]
         error = float(numpy.sqrt(numpy.mean((rows @ weights - ticks) ** 2)))
         self.fitted = ([float(weight) for weight in weights], error)
