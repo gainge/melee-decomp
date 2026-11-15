@@ -529,7 +529,11 @@ records for the whole route.
   ([`route_server.c`](route_server.c) 'N'; legacy 'M' remains accepted): each program is a list of `Step`s,
   each holding a pad at least `min` ticks, then until a condition on the
   fighter's state holds or `max` ticks (grounded, airborne, touching a wall,
-  falling, actionable, motion changed, a target broke, near the floor below). The
+  falling, actionable, motion changed, a target broke, near the floor below, free).
+  `actionable` passes in free movement and wherever the attacks' interrupt flag
+  is set, which every other motion leaves as the last attack did; `free` passes
+  in free movement and in an attack's own interrupt window, and is the one to
+  wait on for where a fighter can next act. The
   server checks the condition before every tick, so timing adapts to the fighter
   and course, and reports how long each step ran: the result is the end state and
   the exact pads held, an ordinary route. Conditions only read state; the floor
@@ -1015,7 +1019,16 @@ records for the whole route.
       states stay in the frontier, so the result is never later than the
       route; it is written to `--output` when sooner, with a `.log.jsonl`
       beside it giving the tick each stage was first reached against the
-      route's. `--order A,B,...` searches an order of the targets on the
+      route's. `--band 2` (or 3) lets a state make for any of the order's
+      next two (three) targets: each target taken out of turn has a group of
+      states with `--side` of the beam, ranked by their way to it, and the
+      groups meet where the same targets are down, so one pass also asks of
+      every two targets next to each other whether they should fall the
+      other way round. A state that stands near where a known route stood
+      some ticks later is run on that route's inputs as far as its next
+      break and rides the route if they carry it there (`--trials 0`: it
+      boards wherever it stands in the route's cell, untried).
+      `--order A,B,...` searches an order of the targets on the
       guide alone instead, from the origin or from `--from-tick` of a route,
       and writes whatever completes. `--vocabulary FILE` keeps what a search learns about which
       pads can differ from which kind of state, on their own tick or a few

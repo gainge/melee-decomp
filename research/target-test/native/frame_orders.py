@@ -213,6 +213,9 @@ def main(argv=None):
                         help='first try each swap of two targets next to each other in the order, judged on its own stretch')
     parser.add_argument('--resume', type=Path, help="an earlier search's report.json: its pairs' ticks, its orders (not searched again) and its routes")
     parser.add_argument('--beam', type=int, default=500, help='states kept per stage and tick in each search')
+    parser.add_argument('--band', type=int, default=1,
+                        help="as frame_beam --band, for an order's searches along its own route: each then also tries "
+                             "the order's targets next to each other the other way round")
     parser.add_argument('--vocabulary', type=Path, help='as frame_beam --vocabulary')
     parser.add_argument('--track-ticks', type=int, default=1500)
     args = parser.parse_args(argv)
@@ -283,7 +286,7 @@ def main(argv=None):
         """A route searched once more, along itself: (its ticks, the path of the better of the two)."""
         better = path.with_suffix(f'.again-{number}.json')
         ticks = F.main(shared + ['--route', str(path), '--from-tick', str(tick), '--output', str(better),
-                                 '--ways', *map(str, ways)])
+                                 '--band', str(args.band), '--ways', *map(str, ways)])
         return ticks, better if better.exists() else path
 
     kept = args.route

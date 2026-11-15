@@ -759,7 +759,7 @@ def _branches(origin, tick, branches, send, readline, observed):
 # Conditions a program step waits for (build_outcome.py ROUTE_*); each reads
 # state the game keeps and writes nothing.
 CONDITIONS = {'none': 0, 'grounded': 1, 'airborne': 2, 'wall': 3, 'falling': 4, 'actionable': 5,
-              'motion-changed': 6, 'target-broke': 7, 'near-floor': 8}
+              'motion-changed': 6, 'target-broke': 7, 'near-floor': 8, 'free': 9}
 PROGRAM_STEPS = 256
 
 

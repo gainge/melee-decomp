@@ -9,9 +9,15 @@ snapshots pairs every reply with its request, and with the replies before
 it, whatever order and pieces the bytes arrive in, and a request longer than
 a socket holds reaches a snapshot that answers as it reads; a fine cell keeps
 the two children that lean furthest either way; the fine cell ignores the frame of motions where it changes
-nothing; and along Fox's recorded clear the search from the route's last
-break writes a route that completes no later than the one given, logging
-each stage it reaches. Skips the engine part without the qualified Fox case."""
+nothing; a state can act in free movement and in an attack's interrupt
+window, and not wherever the attacks' flag was left set; with a band a state
+may make for the order's next targets not yet broken, and is reckoned by the
+target it makes for and then the ones it left, each owing nothing where the
+same move might take both; and along Fox's recorded clear the search from
+the route's last break writes a route that completes no later than the one
+given, logging each stage it reaches, as does a search with a band from two
+breaks before the end, whose states are also ranked making for the last
+target first. Skips the engine part without the qualified Fox case."""
 import argparse
 import json
 from pathlib import Path
@@ -163,6 +169,55 @@ def check_cells():
     assert F.Node(F.Node(root, 'a', None, state), 'b', None, state).pads() == ['a', 'b'] and root.pads() == []
 
 
+def check_free():
+    state = {'motion_id': 29, 'input_disabled': 0, 'allow_interrupt': 0}
+    assert F.free(state) and not F.free(dict(state, input_disabled=1)), 'a fall takes input unless the course withholds it'
+    assert not F.free(dict(state, motion_id=68)) and F.free(dict(state, motion_id=68, allow_interrupt=1)), \
+        "an attack can be left in its interrupt window"
+    for motion in (35, 43, 236, 354):
+        assert not F.free(dict(state, motion_id=motion, allow_interrupt=1)), \
+            'a helpless fall, a landing, an air dodge and a special cannot, whatever the last attack left the flag at'
+
+
+class Banded(F.Beam):
+    """A beam with only what aims() and chain() read: an order, a band, and ways and legs of fixed lengths."""
+
+    def __init__(self, order, band):
+        self.order, self.args = order, argparse.Namespace(band=band, passing=1)
+
+    def after(self, end, slot):
+        return 100.0 + slot
+
+    def leg(self, before, slot, tick):
+        return 10.0
+
+    def near(self, one, other, tick):
+        return {one, other} == {1, 4}
+
+    def back(self, passed, onward, tick):
+        return 0.0 if self.near(passed, onward, tick) else 50.0
+
+
+def check_band():
+    order = [3, 1, 4, 2]
+    held, pair = Banded(order, 1), Banded(order, 2)
+    assert held.aims(0) == [3] and held.aims(0b1000) == [1] and held.aims(0b11110) == [], 'held to its order, a state makes for the next target'
+    assert pair.aims(0) == [3, 1] and pair.aims(0b0010) == [3], 'with a band, for either of the next two, or the one not yet broken'
+    assert pair.aims(0b1000) == [1, 4] and pair.aims(0b11000) == [1] and Banded(order, 3).aims(0b1000) == [1, 4, 2]
+    state = {'tick': 10, 'broken_targets': 0b1000}
+    merit = (7.0, 5.0)
+    # Making for its order's own target: by its way to the next where one move might take both, then on by where it is.
+    assert pair.chain(state, merit, state, 1, 3) == 104.0 and pair.chain(state, merit, state, 1, 2) == 5.0
+    # Making for the one after first: the same reckoning of the pair the other way round, and at the least
+    # (what it is retired by) its ticks to its own target with nothing owed for the one the same move might take.
+    assert pair.chain(state, merit, state, 4, 3) == 101.0 and pair.chain(state, merit, state, 4, 3, True) == 5.0
+    assert pair.chain(state, merit, state, 4, 4) == 111.0 and pair.chain(state, merit, state, 4, 4, True) == 15.0, \
+        'a target left that no one move takes owes the way to it'
+    through = {'tick': 14, 'broken_targets': 0b1010, 'marks': [(12, 0b1010)]}
+    assert pair.chain(state, merit, through, 1, 2) == 2 and pair.chain(state, merit, through, 1, 3) == 4 + 104.0, \
+        'a target broken on the way counts to its break, and what is left from where the state can act again'
+
+
 def check_sideways(origin, args, whole):
     """From the fighter standing, the search's expansions through a squat: some jump leaves the ground sideways."""
     with R.RouteSession(args.executable.resolve(), args.asset_root.resolve(), origin) as session:
@@ -170,7 +225,7 @@ def check_sideways(origin, args, whole):
             with world.root.keep() as walker:
                 # The tick before the route's first squat: the fighter stands, and its next input is taken.
                 start = next(tick for tick, pad in enumerate(whole, 1) if walker.step((pad,))['motion_id'] == F.SQUAT) - 1
-            beam = F.Beam(session, world, whole, argparse.Namespace(hits=0), F.Vocabulary(len(F.BUTTONS) * len(F.STICKS)), lambda row: None)
+            beam = F.Beam(session, world, whole, argparse.Namespace(hits=0, trials=0), F.Vocabulary(len(F.BUTTONS) * len(F.STICKS)), lambda row: None)
             beam.seen, beam.leaders, beam.finished = set(), {}, None
             root = world.root.keep(whole[:start])
             frontier, jumps = [F.Node(None, None, root, root.state)], []
@@ -211,20 +266,35 @@ def check_search(origin, args, whole, folder):
     assert rows[-1]['ticks'] == ticks and rows[-1]['was'] == len(whole)
     stages = [row for row in rows if row['event'] == 'stage']
     assert all(row['stage'] == 10 and row['tick'] <= row['route'] for row in stages), 'only the last target is left'
+    ticks_rows = [row for row in rows if row['event'] == 'tick']
+    assert all(0 in row['riders'] for row in ticks_rows) and ticks_rows[-1]['trials'] > 0, \
+        'the route rides itself, and states near where it stood later are tried on its inputs'
     kept = F.Vocabulary(len(F.BUTTONS) * len(F.STICKS))
     kept.load(folder / 'vocabulary.pkl')
     assert kept.known, 'what the search learned of the fighter is kept for the next'
-    return {'ticks': ticks, 'was': len(whole), 'expansions': rows[-1]['expansions'], 'kinds': len(kept.known)}
+    # With a band, from two breaks before the end: the states with both targets left are ranked making for either.
+    banded = F.main(['--case', str(origin.case_path), '--route', str(folder / 'route.json'),
+                     '--output', str(folder / 'band.json'), '--build-dir', str(args.executable.resolve().parent),
+                     '--asset-root', str(args.asset_root), '--beam', '40', '--per', '2', '--band', '2',
+                     '--from-tick', str(breaks[-3]), '--vocabulary', str(folder / 'vocabulary.pkl'), '--report', '10'])
+    assert banded <= len(whole)
+    groups = {name for line in (folder / 'band.log.jsonl').read_text().splitlines()
+              for name in json.loads(line).get('children', ())}
+    assert f'8+0>{order[9]}' in groups and {'8', '9'} <= groups, 'a group for the order\'s own target and one for the target after'
+    return {'ticks': ticks, 'was': len(whole), 'banded': banded, 'expansions': rows[-1]['expansions'], 'kinds': len(kept.known)}
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--executable', type=Path, required=True)
     parser.add_argument('--asset-root', type=Path, required=True)
+    parser.add_argument('--report', type=Path, help="where the gate keeps this run's result")
     args = parser.parse_args()
     check_vocabulary()
     check_exchange()
     check_cells()
+    check_free()
+    check_band()
     origin = R.completing_origin('fox')
     if origin is None:
         print('skip: qualified Fox case missing')
@@ -236,7 +306,10 @@ def main():
     sideways = check_sideways(origin, args, whole)
     with tempfile.TemporaryDirectory() as folder:
         report = check_search(origin, args, whole, Path(folder))
-    print(json.dumps({**report, 'jumps': sideways, 'passed': True}))
+    report = {**report, 'jumps': sideways, 'passed': True}
+    print(json.dumps(report))
+    if args.report:
+        args.report.write_text(json.dumps(report) + '\n')
     return 0
 
 

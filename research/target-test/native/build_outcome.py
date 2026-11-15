@@ -256,7 +256,7 @@ int native_route_fighter(char* out,size_t size,unsigned tick) {
  * whose bounding check writes joint flags the game's collision reads. */
 enum { ROUTE_NONE, ROUTE_GROUNDED, ROUTE_AIRBORNE, ROUTE_WALL, ROUTE_FALLING,
        ROUTE_ACTIONABLE, ROUTE_MOTION_CHANGED, ROUTE_TARGET_BROKE, ROUTE_NEAR_FLOOR,
-       ROUTE_CONDITIONS };
+       ROUTE_FREE, ROUTE_CONDITIONS };
 typedef struct { int motion; unsigned broken; int airborne; unsigned walls; } NativeRouteMark;
 void native_route_mark(NativeRouteMark* mark) {
     Fighter* fp = GET_FIGHTER(Player_GetEntity(0));
@@ -306,6 +306,15 @@ bool native_route_condition(int condition, float param, const NativeRouteMark* m
         float height = route_floor_below(fp->cur_pos.x, fp->cur_pos.y);
         return height >= 0 && height <= param;
     }
+    /* Whether the fighter takes a new action from input on this tick: free
+     * movement, or an attack's interrupt window. fp->allow_interrupt is the
+     * attacks' own flag (ftCo_MS_Attack11..AttackAirLw clear it as they start
+     * and their scripts set it); every other motion leaves it as the last
+     * attack did, so after a jab's window an air dodge, a special, a helpless
+     * fall and a landing's lag all pass ROUTE_ACTIONABLE. */
+    case ROUTE_FREE:
+        return !fp->input_disabled && ((m >= 14 && m <= 34) || (m >= 39 && m <= 42) ||
+                                       (m >= 44 && m <= 69 && fp->allow_interrupt));
     }
     native_fail("unknown route program condition");
     return false;

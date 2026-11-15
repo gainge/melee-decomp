@@ -1091,6 +1091,69 @@ which is what passing a target by was meant to do within one order and did not: 
 stage a state is in decides what it is ranked by, and asking for the pair the other way
 round is the cheapest way to rank it by the pair.
 
+**What can act, a band of the order, and riding by trial (2026-11-15).** Donkey Kong's
+course was taken up next (Ganondorf's RTA record there is 9.99 s, 599 frames; the TAS
+8.88 s, 533), with the search's own 1481-frame route to start from and three things the
+Bowser work had left open: windows of the order wider than a swap, where a stretch is
+judged, and the join. Each turned out to rest on something the first passes over the new
+course showed plainly.
+
+- *What can act.* A state is judged from where it can next act, and "can act" was the
+  route server's test: free movement, or the engine's interrupt flag set. That flag is the
+  attacks' alone. An attack clears it as it starts and its script sets it at its window;
+  no other motion touches it, so after any attack that reached its window an air dodge, a
+  climbing special, the helpless fall after either and a landing's lag all read as able to
+  act, and were judged where they were: at the top of a burst. A climb is made of exactly
+  those. The order search's first passes over this course led their routes by twenty-four
+  ticks at the foot of a climb and by one at its top. The test now asks for free movement
+  or an attack's own window (`free`, a condition of its own in the server; `actionable`
+  is left as it was for the tools that wait on it), and the same climb, searched from the
+  route's own state with the same beam, came out at 197 ticks where it had been 216. It
+  costs: ten times the rollouts, about three times the wall time of a tick.
+- *A band of the order.* `frame_orders.py --swaps` asks one question to a search: these
+  two targets, the other way round. [`frame_beam.py --band`](native/frame_beam.py) asks
+  them all in one. A state may make for any of the order's next two targets (or three),
+  and is a member of a group for each: the order's own group has the beam, a group that
+  takes a target out of turn a share of it, each ranked by its way to its own target, and
+  the groups meet where the same targets are down. What comes after is searched once, by
+  the states of every order, each judged from where it can act: there is no stretch to
+  judge and no place to judge it. A group that takes a target out of turn is retired by
+  the least its ticks could come to (the target it left owing nothing where one move might
+  take both), since held to what the way back would take it was retired the moment the
+  order's own group had its target down. On the Bowser stretch with the known answer it is
+  as good as its share of the beam: the lineage that makes the double up air is, for the
+  twenty ticks between its jump and its attack, one of some 250 states that look as good
+  or better by every merit the cut has, and nothing tells it apart until the move is made.
+  The swap's own search, with the whole beam on that order, kept it twice out of twice
+  (fourteen and seventeen ticks ahead); the band at a third of the beam did not (seven).
+  What a band buys is the question asked of every pair at once and the rest of the course
+  searched once; what it does not buy is width.
+- *Riding by trial.* A state boarded a known route by standing in the route's cell of
+  place, speed, motion and frame at a later tick. Measured on Bowser's course, from the
+  states of the 491-frame route against the 495-frame route it was grown from: the older
+  route's inputs, run from a state only as far as that route's next break, reached the
+  break in 672 of 6,700 trials at up to twenty ticks ahead, and likeness predicted none of
+  it. Half the states that were carried stood more than six units from where the route
+  had, half were in another motion, and on the stretch where the lead was then lost (the
+  seventh target, by the flipper) the inputs carried 117 states and not one of the 47 the
+  cell admitted. Run to the end of the course instead, they completed from no state
+  before the last forty ticks: a route's inputs carry a different state one target on,
+  not ten. So a state now boards by trial. Each tick, each count of ticks ahead from the
+  furthest down to the best already riding is tried from the few children nearest where
+  the route stood then, the route's inputs as far as its next break; a child they carry
+  there rides, known good to that break, is tried again there for the stretch after, and
+  is let go where the inputs fail it, with the search around it that many ticks ahead.
+  The swapped order of Bowser's second and third targets, searched whole for the first
+  time, had come out at 529 frames and taken two more passes to reach 491; with riding by
+  trial (and the test of what can act) its first search is 508, fourteen ticks ahead of
+  the older route through the seventh target, where it had been. What it then loses is
+  not the search's to keep. The older route breaks that target into a flipper it had set
+  spinning, which throws the fighter across the middle floor, and the flipper is not
+  there fourteen ticks sooner: from the states of the new route no count of ticks ahead
+  carries past it, in a thousand trials. A lead ends where the course keeps time. (So a
+  route is also tried from a few ticks behind a state: boarded late it is still a known
+  way to the end, and to a search of another order the only one.)
+
 Where the first runs left the gap. Unattended, the best Ganondorf/Fox route was 1288 frames
 against 745 steered: 1.73 times, down from 2.01. What remains is not a reward problem
 and no longer mainly an order problem: the table will take a better order the moment

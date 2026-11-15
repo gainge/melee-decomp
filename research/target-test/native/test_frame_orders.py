@@ -165,6 +165,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--executable', type=Path, required=True)
     parser.add_argument('--asset-root', type=Path, required=True)
+    parser.add_argument('--report', type=Path, help="where the gate keeps this run's result")
     args = parser.parse_args()
     check_ranked()
     origin = R.completing_origin('fox')
@@ -178,7 +179,10 @@ def main():
     with tempfile.TemporaryDirectory() as folder:
         report = check_search(origin, args, whole, Path(folder))
         swaps = check_swaps(origin, args, whole, Path(folder))
-    print(json.dumps({**report, 'swaps': swaps, 'passed': True}))
+    report = {**report, 'swaps': swaps, 'passed': True}
+    print(json.dumps(report))
+    if args.report:
+        args.report.write_text(json.dumps(report) + '\n')
     return 0
 
 
