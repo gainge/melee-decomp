@@ -48,8 +48,8 @@ cold-replay agreement checks native consistency only.
   same tools, with three changes that course showed the need of (what can act judged by
   motion and not by the attacks' flag, a band of the order searched in one pass, riding
   a known route by trial), took the search's 1481-frame route to 632 and the order
-  search took that to **549 (9.15 s, `beam-549-01`, captured and matched): under the
-  RTA record**, with the TAS 16 frames ahead. See
+  search took that to **546 (9.10 s, `beam-546-01`, captured and matched): under the
+  RTA record**, with the TAS 13 frames ahead. See
   [the frame beam](#route-refinement-in-policy-space).
 - **The 2026-11-08 quality screen does not justify a new default.** Three isolated
   prototypes produce useful individual routes, with mixed paired results. The
@@ -1273,7 +1273,20 @@ hope: such an order is cheap to ask about outright, parting late from a refined 
 The second move it chose was that one: the right side first, into the left side along
 the platform, the climb, the top, and the high middle target last on the way down. It
 was 710 ticks on its first search, 678 after one pass and 674 after a second (549
-frames, 9.15 s; `beam-549-01`, captured and matched), and it ends on no clock.
+frames, 9.15 s; `beam-549-01`, captured and matched), and it ends on no clock. A pass
+at twice the beam made 671 (546 frames, 9.10 s; `beam-546-01`, captured and matched):
+thirteen frames from the recorded TAS.
+
+How much is left in that order was then measured where it is longest. Its climb, from
+the target under the platform to the far top target, is 135 of its ticks; searched
+alone from the route's own state with three times the beam it broke the top target one
+tick sooner. Step by step it is what the fighter's jumps allow: a stair of forty units
+is a squat, twelve ticks of a full hop and seventeen of a second jump. The hopeful
+estimates the moves are ranked by came to forty to eighty ticks more than hoped in the
+three searched since, so each further move is a search of most of an hour with odds no
+better than those. What separates this route from the recorded TAS is not in a leg this
+search can shorten at its cell and its beam; it is a different order again, or a
+precision of input the search does not have.
 
 A first search does not rank orders on this course (848, 812 and 865 ticks for orders
 that refine to 778, 685 and 757), a refined one does, and an order costs two hours of
