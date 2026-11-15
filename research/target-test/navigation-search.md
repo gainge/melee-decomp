@@ -48,8 +48,8 @@ cold-replay agreement checks native consistency only.
   same tools, with three changes that course showed the need of (what can act judged by
   motion and not by the attacks' flag, a band of the order searched in one pass, riding
   a known route by trial), took the search's 1481-frame route to 632 and the order
-  search took that to **560 (9.33 s, `beam-560-01`, captured and matched): under the RTA
-  record**, with the TAS 27 frames ahead. See
+  search and one more pass took that to **553 (9.21 s, `beam-553-01`, captured and
+  matched): under the RTA record**, with the TAS 20 frames ahead. See
   [the frame beam](#route-refinement-in-policy-space).
 - **The 2026-11-08 quality screen does not justify a new default.** Three isolated
   prototypes produce useful individual routes, with mixed paired results. The
@@ -1214,6 +1214,17 @@ question had been asked of the last three targets of the other shape, as a windo
 three, and answered no; in this shape, with the right side still to come and the climb
 made once, it is worth ninety ticks. What a target's place in an order is worth depends
 on the rest of the order, and a window sees only the window.
+
+A pass at twice the beam then made 678 ticks (553 frames, 9.21 s; `beam-553-01`, captured
+and matched), twenty frames from the recorded TAS. Its states were twenty-five ticks ahead
+of the route through the eighth target and the route it wrote is seven ahead throughout:
+the last two targets fall to one up air, which wants the moving one at least sixty units
+up, and it is not there before tick 672. A band of three over the last five targets,
+asked for any other order of the right side from the earlier arrivals, found none
+sooner; the crossing before them is sixty ticks whichever comes first. The end of this
+order is set by the course's clock, and the three orders the model picked next (two a
+hundred ticks behind after a pass, one given up) did not meet the clock elsewhere. The
+model prices a pair of targets and knows nothing of when.
 
 A first search does not rank orders on this course (848, 812 and 865 ticks for orders
 that refine to 778, 685 and 757), a refined one does, and an order costs two hours of
