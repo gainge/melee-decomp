@@ -154,6 +154,7 @@ class Costs:
         self.times = {}     # for a pair with a target that moves: each (ticks, the tick its leg began, the tick it ended) measured
         self.offsets = {}   # where a fighter has stood to each target as it broke, from the target: {slot: [(across, up)]}
         self.where = {}     # a pair's measurements with where the fighter stood at each end: {(before, after, rough): [(ticks, place, place)]}
+        self.legs = {}      # the same between stands: {(before, after, rough): [(ticks, offset, offset, began, ended)]} (chain)
 
     def place(self, slot, tick):
         """Where a target is at a tick, if it moves and the tick is known; else where it was when it broke."""
@@ -200,6 +201,11 @@ class Costs:
             self.times.setdefault((before, after, rough), []).append((ticks, *at))
         if where:
             self.where.setdefault((before, after, rough), []).append((ticks, *where))
+            if at is not None:
+                began, ended = at
+                (ax, ay), (bx, by) = self.place(before, began), self.place(after, ended)
+                self.legs.setdefault((before, after, rough), []).append(
+                    (ticks, (where[0][0] - ax, where[0][1] - ay), (where[1][0] - bx, where[1][1] - by), began, ended))
 
     def alike(self, before, after, since, rough=False):
         """The fewest ticks a pair with a target that moves took in a measurement that found it about
@@ -283,6 +289,53 @@ class Costs:
         through the tick its last target breaks. (An estimate is the pairs alone, from the tick the
         fighter first moves.)"""
         return self.start + self.estimate(order, hopeful) + 1
+
+    def chain(self, order, hopeful=False):
+        """The ticks a route in an order is expected to take, reckoned through where the fighter stands
+        to each target: the least over every choice of a stand at each (one of those a fighter has
+        broken it from), a pair costing what a route took between those two stands, or what the fit
+        says of the way between them.
+
+        What a pair takes depends on where the fighter is at each end of it, and a pair measured once
+        is measured between one such two. On Donkey Kong's course the target under the left platform
+        was broken from below by the routes that came to it from the floor, which then spend forty-seven
+        ticks on a special to reach the platform for the next target: ninety ticks for the pair. A
+        route that comes to it along the platform breaks it from above and is already where the next
+        target is taken from, and priced at ninety the order that does so was never worth a search."""
+        stands = {slot: self.offsets.get(slot) or [(0.0, 0.0)] for slot in order}
+        stands[None] = [(0.0, 0.0)]
+        reached = {0: 0.0}          # {the stand at the target before: the least ticks to have broken it from there}
+        for before, after in zip((None,) + tuple(order), order):
+            moving = before in self.moving or after in self.moving
+            onward = {}
+            for i, total in reached.items():
+                since = self.start + total
+                (ax, ay), (ox, oy) = self.place(before, since), stands[before][i]
+                for j, (px, py) in enumerate(stands[after]):
+                    def match(rough):
+                        found = [ticks for ticks, left, arrived, began, ended in self.legs.get((before, after, rough), ())
+                                 if math.dist(left, (ox, oy)) <= self.APART and math.dist(arrived, (px, py)) <= self.APART
+                                 and (not moving or (math.dist(self.place(before, since), self.place(before, began)) <= self.ALIKE
+                                                     and math.dist(self.place(after, since + ticks), self.place(after, ended)) <= self.ALIKE))]
+                        return min(found, default=None)
+                    cost = match(False)
+                    if cost is None:
+                        if self.fitted is None:
+                            cost = self.distance[before, after] / self.pace
+                        else:
+                            weights, error = self.fitted
+                            def fitted(tick):
+                                bx, by = self.place(after, tick)
+                                span = self.span((ax + ox, ay + oy), (bx + px, by + py))
+                                return sum(weight * value for weight, value in zip(weights, span)) - self.MARGIN * error
+                            cost = fitted(since + max(self.LEAST, fitted(since))) if moving else fitted(None)
+                        rough = match(True)
+                        cost = max(self.least.get((before, after), self.LEAST), min(cost, cost if rough is None else rough))
+                        cost += 0.0 if hopeful else self.short
+                    if total + cost < onward.get(j, math.inf):
+                        onward[j] = total + cost
+            reached = onward
+        return self.start + min(reached.values()) + 1
 
     def untried(self, order):
         """The pairs of an order that no searched route has taken."""
@@ -368,8 +421,8 @@ def main(argv=None):
     parser.add_argument('--tries', type=int, default=12, help="orders searched of the model's choosing, after the moves")
     parser.add_argument('--moves', type=int, default=0,
                         help='orders searched first that are one move (a target put at another place) from a route '
-                             'already searched: the best few routes of different orders in turn, each time the move the '
-                             'model likes best')
+                             'already searched: of the moves from the best few routes of different orders, each time '
+                             'the one the model hopes most of')
     parser.add_argument('--bases', type=int, default=3, help='how many of the best routes of different orders the moves start from')
     parser.add_argument('--dry', action='store_true', help='search nothing: list the orders that would be searched, in turn')
     parser.add_argument('--again', type=int, default=3, help='times at most an order is searched again along its own route')
@@ -515,6 +568,9 @@ def main(argv=None):
                     measured_ = (ended - began, stood[before], stood[after])
                     if measured_ not in costs.where.get((before, after, rough), ()):
                         costs.where.setdefault((before, after, rough), []).append(measured_)
+                        (ax, ay), (bx, by) = costs.place(before, began), costs.place(after, ended)
+                        costs.legs.setdefault((before, after, rough), []).append(
+                            (ended - began, (stood[before][0] - ax, stood[before][1] - ay), (stood[after][0] - bx, stood[after][1] - by), began, ended))
                     if before in costs.moving or after in costs.moving:
                         timed = costs.times.setdefault((before, after, rough), [])
                         if (ended - began, began, ended) not in timed:
@@ -523,13 +579,24 @@ def main(argv=None):
     costs.calibrate(records)
 
     def parting(candidate):
-        """Where an order is searched from: the tick it parts from the searched route it shares most of its
-        beginning with (of two as long, the one sooner there), and that route."""
-        def shared(known):
+        """Where an order is searched from: a tick at which a searched route has broken some of the order's
+        first targets, in its order, and that route. Of every such tick of every route, the one from which
+        the order is expected to finish soonest: the tick, and what the model makes of the pairs left.
+        (The route that shares most of the order's beginning is not it when that beginning is slow: a
+        first search of long ago shares seven targets with an order whose refined routes share five,
+        and has them a hundred and fifty ticks later.)"""
+        legs, tick = [], float(costs.start)
+        for before, after in zip((None,) + tuple(candidate), candidate):
+            legs.append(costs.leg(before, after, tick, True))
+            tick += legs[-1]
+        choices = []
+        for known in routes:
             together = next((k for k, (a, b) in enumerate(zip(known[0], candidate)) if a != b), len(candidate))
-            return together, -(known[1][together - 1] if together else 0)
-        together, tick = max(map(shared, routes))
-        return -tick, next(known[2] for known in routes if shared(known) == (together, tick))
+            for count in range(together + 1):
+                at = known[1][count - 1] if count else 0
+                choices.append((max(at, costs.start) + sum(legs[count:]), -count, at, str(known[2])))
+        _, _, tick, path = min(choices)
+        return tick, Path(path)
 
     def judge(entry, candidate, first, path, tick, bar=None):
         """What became of an order's first search: searched again along itself while that gains and it is
@@ -609,12 +676,13 @@ def main(argv=None):
         if args.dry:
             # What would be searched, in turn, were each search to teach nothing.
             report['searched'].append({'order': list(candidate), 'estimate': round(estimate), 'hoped': round(hoped),
+                                       'chain': round(costs.chain(candidate, True)),
                                        'untried': [list(pair) for pair in untried], 'from': tick, 'bar': bar, **noted})
             searched.add(tuple(candidate))
             print(json.dumps(report['searched'][-1]))
             return
         first, path = search(candidate, donor, tick, name, best * args.rough)
-        entry = {'order': list(candidate), 'estimate': round(estimate), 'hoped': round(hoped),
+        entry = {'order': list(candidate), 'estimate': round(estimate), 'hoped': round(hoped), 'chain': round(costs.chain(candidate, True)),
                  'untried': [list(pair) for pair in untried], 'best': best,
                  'from': tick, 'of': str(donor), 'first': first, 'again': [], 'route': path and str(path), **noted}
         if path is None:
@@ -626,15 +694,20 @@ def main(argv=None):
 
     write()
     for number in range(args.moves):
-        # The best few routes of different orders, each in its turn, and of the orders one move from it
-        # the one the model likes best, if it likes it better than the route.
+        # Of the orders one move from the best few routes of different orders, the one the model hopes
+        # most of, if it hopes better of it than of the route it is a move from. By what each could come
+        # to at best, reckoned through where the fighter stands: an order one move from a refined route
+        # is cheap to ask about, and hope is what finds one.
         bases = {}
         for known in sorted(routes, key=lambda known: known[1][-1]):
             bases.setdefault(known[0], known)
-        base = list(bases.values())[:args.bases][number % min(args.bases, len(bases))]
-        near = sorted((costs.ticks(candidate), candidate) for candidate in nearby(base[0]) if candidate not in searched)
-        if near and near[0][0] < base[1][-1] + 1:
-            pick(near[0][1], f'move-{number:02d}', base[1][-1] + 1, move=list(base[0]))
+        near = sorted((costs.chain(candidate, True), candidate, base[1][-1] + 1, base[0])
+                      for base in list(bases.values())[:args.bases] for candidate in nearby(base[0]) if candidate not in searched)
+        near = [move for move in near if move[0] < move[2]]
+        if not near:
+            break
+        _, candidate, bar, base = near[0]
+        pick(candidate, f'move-{number:02d}', bar, move=list(base))
     for number in range(args.tries):
         candidate, = ranked(order, costs, 1, searched)
         pick(candidate, f'order-{number:02d}')
