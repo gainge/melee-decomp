@@ -99,7 +99,7 @@ def ranked(slots, costs, count, skip=()):
                     heapq.heappop(kept)
             return
         before = order[-1] if order else None
-        for cost, slot in sorted((costs.leg(before, slot), slot) for slot in left):
+        for cost, slot in sorted((costs.leg(before, slot, costs.start + total), slot) for slot in left):
             walk(order + (slot,), left - {slot}, total + cost)
 
     walk((), frozenset(slots), 0.0)
@@ -117,71 +117,121 @@ class Costs:
 
     A pair measured only in a search that was given up (`rough`) is no better known than that: what it
     took there is what it took from wherever that order had left the fighter, on a first search, and the
-    fit's figure stands if it is the smaller."""
-    ENOUGH, MARGIN, LEAST = 8, 0.5, 5.0
+    fit's figure stands if it is the smaller.
 
-    def __init__(self, distance, pace, spots):
+    A target that moves is where it is when the fighter comes to it. Given the course's track of its
+    targets, a pair with such a target is priced by where the target will be at the tick the order
+    reaches it, and what the pair took in a route counts only for an order that finds the target about
+    where that route found it: the best route on Donkey Kong's course ends on a target that rises and
+    falls ninety units every 300 ticks, takes it with the target beside it in twelve ticks, and an order
+    that came to the pair a hundred ticks sooner would find it sixty units lower."""
+    ENOUGH, MARGIN, LEAST, ALIKE = 8, 0.5, 5.0, 10.0
+
+    def __init__(self, distance, pace, spots, track=None):
         self.distance, self.pace, self.spots, self.taken, self.fitted = distance, pace, spots, {}, None
         self.rough = {}
         self.least = {}     # for a pair a search gave up on: the ticks it had spent on it by then
+        self.track, self.start = track, 0
+        self.moving = set() if track is None else {
+            slot for slot in track[0] if any(math.dist(track[tick][slot], track[0][slot]) > 1.0 for tick in range(0, len(track), 10))}
+        self.times = {}     # for a pair with a target that moves: the ticks its leg began and ended at, where known
 
-    def features(self, before, after):
-        (ax, ay), (bx, by) = self.spots[before], self.spots[after]
+    def place(self, slot, tick):
+        """Where a target is at a tick, if it moves and the tick is known; else where it was when it broke."""
+        if slot in self.moving and tick is not None:
+            return self.track[min(int(tick), len(self.track) - 1)][slot]
+        return self.spots[slot]
+
+    def features(self, before, after, since=None, tick=None):
+        (ax, ay), (bx, by) = self.place(before, since), self.place(after, tick)
         return [abs(bx - ax), max(0.0, by - ay), max(0.0, ay - by), 1.0]
 
     def learn(self, order, breaks, first):
+        self.start = first
         for before, after, since, tick in zip((None,) + tuple(order), order, (first,) + tuple(breaks), breaks):
-            self.took(before, after, tick - since)
+            self.took(before, after, tick - since, at=(since, tick))
         self.fit()
 
-    def took(self, before, after, ticks, rough=False):
+    def took(self, before, after, ticks, rough=False, at=None):
         known = self.rough if rough else self.taken
-        known[before, after] = min(known.get((before, after), ticks), ticks)
+        if ticks <= known.get((before, after), ticks):
+            known[before, after] = ticks
+            if at is not None and (before in self.moving or after in self.moving):
+                self.times[before, after, rough] = tuple(at)
+
+    def alike(self, before, after, since, ticks, rough=False):
+        """Whether a pair with a target that moves would be found, by a leg that begins at `since` and
+        takes `ticks`, about as it was found when it was measured."""
+        at = self.times.get((before, after, rough))
+        if at is None:
+            return False
+        return (math.dist(self.place(before, since), self.place(before, at[0])) <= self.ALIKE
+                and math.dist(self.place(after, since + ticks), self.place(after, at[1])) <= self.ALIKE)
 
     def fit(self):
         # Pairs measured only in a first search are fitted to as well: each is more than its pair is
         # worth, and together they are most of what is known of a unit across, up and down. Fitted to
         # the pairs of whole searches alone, ten of them on Donkey Kong's course, a unit up came out at
         # under half a unit across, and every order the model liked ended in a climb.
-        known = {**self.rough, **self.taken}
+        known = {**{pair: (ticks, True) for pair, ticks in self.rough.items()},
+                 **{pair: (ticks, False) for pair, ticks in self.taken.items()}}
         if len(self.taken) < self.ENOUGH:
             return
         import numpy
-        rows = numpy.array([self.features(*pair) for pair in known])
-        ticks = numpy.array(list(known.values()), float)
+        rows = numpy.array([self.features(*pair, *self.times.get((*pair, rough), (None, None))) for pair, (_, rough) in known.items()])
+        ticks = numpy.array([ticks for ticks, _ in known.values()], float)
         weights = numpy.linalg.lstsq(rows, ticks, rcond=None)[0]
         error = float(numpy.sqrt(numpy.mean((rows @ weights - ticks) ** 2)))
         self.fitted = ([float(weight) for weight in weights], error)
 
-    def leg(self, before, after):
+    def leg(self, before, after, since=None):
+        """What a pair is expected to take; `since` is the tick its leg begins at, which matters to a
+        pair with a target that moves."""
+        timed = since is not None and (before in self.moving or after in self.moving)
         taken = self.taken.get((before, after))
-        if taken is not None:
+        if taken is not None and (not timed or self.alike(before, after, since, taken)):
             return taken
         least = self.least.get((before, after), self.LEAST)
         if self.fitted is None:
             hoped = self.distance[before, after] / self.pace
         else:
             weights, error = self.fitted
-            hoped = sum(weight * value for weight, value in zip(weights, self.features(before, after))) - self.MARGIN * error
-        return max(least, min(hoped, self.rough.get((before, after), hoped)))
+
+            def fitted(tick):
+                return sum(weight * value for weight, value in zip(weights, self.features(before, after, since, tick))) - self.MARGIN * error
+
+            # A target that moves: where it will be when the leg ends, which is the leg's own length on.
+            hoped = fitted(since + max(least, fitted(since))) if timed else fitted(None)
+        rough = self.rough.get((before, after), hoped)
+        if timed and not self.alike(before, after, since, rough, True):
+            rough = hoped
+        return max(least, min(hoped, rough))
 
     def estimate(self, order):
-        return sum(self.leg(before, after) for before, after in zip((None,) + tuple(order), order))
+        total = 0.0
+        for before, after in zip((None,) + tuple(order), order):
+            total += self.leg(before, after, self.start + total)
+        return total
 
     def deadlines(self, order, bound):
         """The tick by which each of an order's targets must be broken for it to finish by `bound` at all,
         every pair after it going as well as it ever has (or as is hoped)."""
+        legs, tick = [], float(self.start)
+        for before, after in zip((None,) + tuple(order), order):
+            legs.append(self.leg(before, after, tick))
+            tick += legs[-1]
         out, left = [], 0.0
-        for before, after in reversed(list(zip((None,) + tuple(order), order))):
+        for cost in reversed(legs):
             out.append(math.floor(bound - left))
-            left += self.leg(before, after)
+            left += cost
         return out[::-1]
 
 
 def measure(session, world, pads):
     """A route's order and break ticks, the tick it first moves, the guide distances between every two
-    targets (and from where it first moves to each) with the pace it makes over them, and where each
-    target is when it breaks (`None`: where the fighter first moves from)."""
+    targets (and from where it first moves to each) with the pace it makes over them, where each
+    target is when it breaks (`None`: where the fighter first moves from), and where every target is
+    on each tick of the neutral run."""
     with world.root.keep() as walker:
         guide = S.Guide.along(walker, pads, world.track, world.guide)
     with world.root.keep() as walker:
@@ -203,7 +253,7 @@ def measure(session, world, pads):
         distance.update({(before, slot): reach(slot, *at, tick) for slot in order if slot != before})
     covered = sum(distance[pair] for pair in zip((None,) + tuple(order), order))
     spots = {None: places[moved], **{slot: world.track[min(tick, len(world.track) - 1)][slot] for slot, tick in zip(order, breaks)}}
-    return order, breaks, moved, distance, covered / (breaks[-1] - moved), spots
+    return order, breaks, moved, distance, covered / (breaks[-1] - moved), spots, list(world.track)
 
 
 def main(argv=None):
@@ -284,7 +334,8 @@ def main(argv=None):
         for stage in sorted(ticks):
             if stage and stage - 1 in ticks:
                 costs.took(order[stage - 2] if stage > 1 else None, order[stage - 1],
-                           FIRST * (ticks[stage] - max(ticks[stage - 1], moved)), rough=True)
+                           FIRST * (ticks[stage] - max(ticks[stage - 1], moved)), rough=True,
+                           at=(max(ticks[stage - 1], moved), ticks[stage]))
         if late is not None and late['stage'] - 1 in ticks:
             # The pair it was given up on took at least the ticks spent on it: without that the model goes
             # on hoping of the pair, and picks the next order that ends the same way.
@@ -300,8 +351,8 @@ def main(argv=None):
         return ticks, better if better.exists() else path
 
     kept = args.route
-    order, breaks, moved, distance, pace, spots = measured(kept)
-    costs = Costs(distance, pace, spots)
+    order, breaks, moved, distance, pace, spots, track = measured(kept)
+    costs = Costs(distance, pace, spots, track)
     costs.learn(order, breaks, moved)
     report.update(route=str(kept), order=list(order), pace=round(pace, 3), estimate=round(costs.estimate(order)))
     searched, ways, started, best = {tuple(order)}, [kept], time.perf_counter(), breaks[-1] + 1
@@ -312,6 +363,8 @@ def main(argv=None):
             costs.took(before, after, ticks)
         costs.least.update({(before, after): ticks for before, after, ticks in earlier.get('least', [])})
         costs.rough.update({(before, after): ticks for before, after, ticks in earlier.get('rough', [])})
+        costs.times.update({(before, after, rough): (since, tick) for before, after, rough, since, tick in earlier.get('times', [])
+                            if costs.rough.get((before, after)) is not None or costs.taken.get((before, after)) is not None})
         costs.fit()
         for entry in earlier['searched']:
             searched.add(tuple(entry['order']))
@@ -363,6 +416,7 @@ def main(argv=None):
         report['taken'] = [[before, after, ticks] for (before, after), ticks in costs.taken.items()]
         report['least'] = [[before, after, ticks] for (before, after), ticks in costs.least.items()]
         report['rough'] = [[before, after, ticks] for (before, after), ticks in costs.rough.items()]
+        report['times'] = [[before, after, rough, since, tick] for (before, after, rough), (since, tick) in costs.times.items()]
         report['fitted'] = costs.fitted
         (args.output / 'report.json').write_text(json.dumps(report, indent=1))
 

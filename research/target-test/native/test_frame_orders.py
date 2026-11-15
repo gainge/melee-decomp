@@ -59,6 +59,26 @@ def check_ranked():
     untried = next(pair for pair in distance if pair not in fitted.taken)
     assert abs(fitted.leg(*untried) - price(*untried)) < 2.0, 'a pair not searched costs what the fit to the searched ones says'
     assert O.ranked(slots, fitted, 4) == sorted(itertools.permutations(slots), key=fitted.estimate)[:4]
+    # A target that moves is priced by where it will be when the order comes to it: one that stands eighty units
+    # higher from tick 1500 on costs what it was measured at only to a leg that finds it where it was measured.
+    track = [{slot: spots[slot] if slot != 2 else (spots[2][0], spots[2][1] + (80.0 if tick >= 1500 else 0.0)) for slot in slots}
+             for tick in range(2400)]
+    timed = O.Costs(distance, 1.5, spots, track)
+    assert timed.moving == {2}
+
+    def cost(a, b, since, tick):
+        (ax, ay), (bx, by) = timed.place(a, since), timed.place(b, tick)
+        return abs(bx - ax) + 2 * max(0, by - ay) + 0.2 * max(0, ay - by) + 7
+
+    for a, b in list(distance)[:24]:
+        timed.took(a, b, cost(a, b, 10, 50), at=(10, 50))
+    timed.fit()
+    assert [round(weight, 1) for weight in timed.fitted[0][:3]] == [1.0, 2.0, 0.2] and (1, 2) in timed.taken
+    assert timed.leg(1, 2, 10) == timed.taken[1, 2] == timed.leg(1, 2), 'found as it was measured, or asked with no tick'
+    assert abs(timed.leg(1, 2, 1600) - cost(1, 2, 1600, 1650)) < 1.0 and timed.leg(1, 2, 1600) != timed.taken[1, 2], \
+        'found elsewhere, it costs what the fit says of where it is'
+    assert timed.leg(0, 1, 1600) == timed.taken[0, 1], 'targets that stand still cost what they took, whenever'
+    assert O.ranked(slots, timed, 3) == sorted(itertools.permutations(slots), key=timed.estimate)[:3]
 
 
 def check_search(origin, args, whole, folder):
