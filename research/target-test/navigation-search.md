@@ -1200,6 +1200,17 @@ against the route's.
 The course keeps time: two platforms and a target move on a cycle of 300 ticks, and a
 stretch that meets one of them is a stretch no lead carries through unchanged.
 
+Where this leaves the pairing. The model's next shape (the spawn's two targets, up the
+left side and across the top, then the right side) was 848 ticks on its first search and
+783 after one pass with a band of two, which again turned a pair round and timed the
+last two targets to fall to one up air with the moving one at the top of its travel.
+Two shapes that share almost no stretch are within thirty ticks of each other after the
+same refinement, and both are a hundred ticks from the recorded TAS. Each pays the same
+two climbs, a step of forty units at a time on a full hop and a second jump, and no
+route on this course has yet held a ledge: a plateau across orders is the mark a missing
+kind of movement left on Bowser's course, and that is where to look next, before more
+orders.
+
 Where the first runs left the gap. Unattended, the best Ganondorf/Fox route was 1288 frames
 against 745 steered: 1.73 times, down from 2.01. What remains is not a reward problem
 and no longer mainly an order problem: the table will take a better order the moment
