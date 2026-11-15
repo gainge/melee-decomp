@@ -106,6 +106,22 @@ def ranked(slots, costs, count, skip=()):
     return [order for _, order in sorted(kept, reverse=True)]
 
 
+def moved(order):
+    """Every order that takes one target of `order` out and puts it back at another place.
+
+    The window a band searches is judged by a share of the beam and by what its targets alone say,
+    and on Donkey Kong's course it judged level a change (the high middle target left for the way
+    down from the top) that was worth ninety ticks in an order built round it. An order one move
+    away is cheap to ask about outright when it parts late from a route already searched, has the
+    whole beam, and is refined before it is judged."""
+    order, out = tuple(order), set()
+    for index, slot in enumerate(order):
+        rest = order[:index] + order[index + 1:]
+        out.update(rest[:place] + (slot,) + rest[place:] for place in range(len(order)))
+    out.discard(order)
+    return out
+
+
 class Costs:
     """What each pair of consecutive targets is expected to take, in ticks (`None` stands for the place the
     fighter first moves from). A pair a route searched whole has taken costs the fewest ticks it took. Any
@@ -294,7 +310,12 @@ def main(argv=None):
     parser.add_argument('--output', type=Path, required=True, help='a folder for the routes searched and the report')
     parser.add_argument('--build-dir', type=Path, required=True)
     parser.add_argument('--asset-root', type=Path, default=ROOT / 'research/target-test/local/extracted/files')
-    parser.add_argument('--tries', type=int, default=12, help='orders searched')
+    parser.add_argument('--tries', type=int, default=12, help="orders searched of the model's choosing, after the moves")
+    parser.add_argument('--moves', type=int, default=0,
+                        help='orders searched first that are one move (a target put at another place) from a route '
+                             'already searched: the best few routes of different orders in turn, each time the move the '
+                             'model likes best')
+    parser.add_argument('--bases', type=int, default=3, help='how many of the best routes of different orders the moves start from')
     parser.add_argument('--again', type=int, default=3, help='times at most an order is searched again along its own route')
     parser.add_argument('--rough', type=float, default=ROUGH,
                         help="how far behind the best route, as a share of its ticks, a first search may end and still be "
@@ -433,10 +454,12 @@ def main(argv=None):
         together, tick = max(map(shared, routes))
         return -tick, next(known[2] for known in routes if shared(known) == (together, tick))
 
-    def judge(entry, candidate, first, path, tick):
-        """What became of an order's first search: searched again along itself while that gains, learned
+    def judge(entry, candidate, first, path, tick, bar=None):
+        """What became of an order's first search: searched again along itself while that gains and it is
+        within reach of `bar` (the best route's ticks, or those of the route a move started from), learned
         from, and kept if it ends ahead of the best route."""
         nonlocal kept, order, best, breaks
+        bar = max(best, bar or 0)
         report['searched'].append(entry)
         searched.add(tuple(candidate))
         if path is None:
@@ -445,7 +468,7 @@ def main(argv=None):
         # searched again along itself while that gains and it is still within reach of the best.
         ticks = first
         for round_ in range(args.again):
-            if ticks > best * (args.rough if not round_ else CLOSE):
+            if ticks > bar * (args.rough if not round_ else CLOSE):
                 break
             better, path = again(path, tick, round_)
             entry['again'].append(better)
@@ -501,20 +524,35 @@ def main(argv=None):
             judge(entry, candidate, first, path, tick)
             write(entry)
 
-    write()
-    for number in range(args.tries):
-        candidate, = ranked(order, costs, 1, searched)
+    def pick(candidate, name, bar=None, **noted):
+        """Search an order the model or a move proposes, from where it parts from the route it shares
+        most with; refine it, learn from it, and set what it came to against what was estimated."""
         estimate, hoped, untried = costs.estimate(candidate), costs.estimate(candidate, True), costs.untried(candidate)
         tick, donor = parting(candidate)
-        first, path = search(candidate, donor, tick, f'order-{number:02d}', best * args.rough)
+        first, path = search(candidate, donor, tick, name, best * args.rough)
         entry = {'order': list(candidate), 'estimate': round(estimate), 'hoped': round(hoped), 'untried': untried, 'best': best,
-                 'from': tick, 'of': str(donor), 'first': first, 'again': [], 'route': path and str(path)}
+                 'from': tick, 'of': str(donor), 'first': first, 'again': [], 'route': path and str(path), **noted}
         if path is None:
-            reached(f'order-{number:02d}', candidate)
-        judge(entry, candidate, first, path, tick)
+            reached(name, candidate)
+        judge(entry, candidate, first, path, tick, bar)
         records.append((hoped, entry.get('ticks') or entry['best'] * args.rough, untried))
         costs.calibrate(records)
         write(entry)
+
+    write()
+    for number in range(args.moves):
+        # The best few routes of different orders, each in its turn, and of the orders one move from it
+        # the one the model likes best, if it likes it better than the route.
+        bases = {}
+        for known in sorted(routes, key=lambda known: known[1][-1]):
+            bases.setdefault(known[0], known)
+        base = list(bases.values())[:args.bases][number % min(args.bases, len(bases))]
+        near = sorted((costs.estimate(candidate), candidate) for candidate in moved(base[0]) if candidate not in searched)
+        if near and near[0][0] < base[1][-1] + 1:
+            pick(near[0][1], f'move-{number:02d}', base[1][-1] + 1, move=list(base[0]))
+    for number in range(args.tries):
+        candidate, = ranked(order, costs, 1, searched)
+        pick(candidate, f'order-{number:02d}')
     return report
 
 
