@@ -47,8 +47,9 @@ cold-replay agreement checks native consistency only.
   (`beam-488-01`). On Ganondorf / Donkey Kong's course (RTA 599 frames, TAS 533) the
   same tools, with three changes that course showed the need of (what can act judged by
   motion and not by the attacks' flag, a band of the order searched in one pass, riding
-  a known route by trial), took the search's 1481-frame route to 632 (`beam-632-01`,
-  captured and matched): not yet under the RTA record. See
+  a known route by trial), took the search's 1481-frame route to 632 and the order
+  search took that to **560 (9.33 s, `beam-560-01`, captured and matched): under the RTA
+  record**, with the TAS 27 frames ahead. See
   [the frame beam](#route-refinement-in-policy-space).
 - **The 2026-11-08 quality screen does not justify a new default.** Three isolated
   prototypes produce useful individual routes, with mixed paired results. The
@@ -1200,18 +1201,24 @@ against the route's.
 The course keeps time: two platforms and a target move on a cycle of 300 ticks, and a
 stretch that meets one of them is a stretch no lead carries through unchanged.
 
-Where this leaves the pairing. The model's next shape (the spawn's two targets, up the
-left side and across the top, then the right side) was 848 ticks on its first search and
-783 after one pass with a band of two, which again turned a pair round and timed the
-last two targets to fall to one up air with the moving one at the top of its travel.
-Two shapes that share almost no stretch are within thirty ticks of each other after the
-same refinement, and both are a hundred ticks from the recorded TAS. Each pays the same
-two climbs, a step of forty units at a time on a full hop and a second jump. A plateau
-across orders is the mark a missing kind of movement left on Bowser's course, and the
-first kind looked for is not it: no route here holds a ledge because the edge probed
-cannot be held (a Dark Dive rising past the main floor's edge, facing it, lands on the
-floor). What the recorded runs do with the climbs is the open question, and the next
-thing to find out before more orders.
+The order then did what the passes could not. From the 632-frame route the model's
+first pick (the spawn's two targets, up the left side to the middle target, the top, down
+again, then the right side) was 848 ticks on its first search and 778 after two passes;
+its second was given up on its last target. Its third differs from the first by where
+one target stands: the middle target left until the fighter is coming down from the top,
+where it is a fall away, and not climbed to on the way up. That was 812 ticks on its
+first search, 688 after one pass with a band of two and 685 after a second: 560 frames,
+9.33 s (`beam-560-01`, captured and matched), under the RTA record's 9.99. The same
+question had been asked of the last three targets of the other shape, as a window of
+three, and answered no; in this shape, with the right side still to come and the climb
+made once, it is worth ninety ticks. What a target's place in an order is worth depends
+on the rest of the order, and a window sees only the window.
+
+A first search does not rank orders on this course (848, 812 and 865 ticks for orders
+that refine to 778, 685 and 757), a refined one does, and an order costs two hours of
+the host to refine. Each route pays its climbs a step of forty units at a time, on a
+full hop and a second jump; no route here holds a ledge, because the edge probed cannot
+be held (a Dark Dive rising past the main floor's edge, facing it, lands on the floor).
 
 Where the first runs left the gap. Unattended, the best Ganondorf/Fox route was 1288 frames
 against 745 steered: 1.73 times, down from 2.01. What remains is not a reward problem
