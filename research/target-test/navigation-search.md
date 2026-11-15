@@ -1204,9 +1204,10 @@ stretch that meets one of them is a stretch no lead carries through unchanged.
 The order then did what the passes could not. From the 632-frame route the model's
 first pick (the spawn's two targets, up the left side to the middle target, the top, down
 again, then the right side) was 848 ticks on its first search and 778 after two passes;
-its second was given up on its last target. Its third differs from the first by where
-one target stands: the middle target left until the fighter is coming down from the top,
-where it is a fall away, and not climbed to on the way up. That was 812 ticks on its
+its second was given up on its last target. Its third exchanges two targets of the
+first: the one above the left platform is taken on the way up, and the high middle one,
+which the first climbed to, is left until the fighter is coming down from the top, where
+it is a fall away. That was 812 ticks on its
 first search, 688 after one pass with a band of two and 685 after a second: 560 frames,
 9.33 s (`beam-560-01`, captured and matched), under the RTA record's 9.99. The same
 question had been asked of the last three targets of the other shape, as a window of
