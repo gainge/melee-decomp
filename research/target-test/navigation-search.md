@@ -1225,7 +1225,14 @@ asked for any other order of the right side from the earlier arrivals, found non
 sooner; the crossing before them is sixty ticks whichever comes first. The end of this
 order is set by the course's clock, and the three orders the model picked next (two a
 hundred ticks behind after a pass, one given up) did not meet the clock elsewhere. The
-model prices a pair of targets and knows nothing of when.
+model priced a pair of targets and knew nothing of when. It is now given the course's
+track of its targets: a pair with a target that moves is priced by where the target will
+be at the tick the order reaches it, and what the pair took in a route counts only for
+an order that finds the target about where that route found it. That is as much of the
+clock as a sum over pairs can hold; what a moving platform is worth to a climb is still
+outside it, and so is everything the model's error hides: its estimates of the orders
+searched here were a hundred to two hundred and fifty ticks under what they refined to,
+and one pick in six was kept.
 
 A first search does not rank orders on this course (848, 812 and 865 ticks for orders
 that refine to 778, 685 and 757), a refined one does, and an order costs two hours of
