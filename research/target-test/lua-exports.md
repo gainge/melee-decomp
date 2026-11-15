@@ -132,6 +132,9 @@ buttons/triggers and HSD master sticks to the upstream saver through a read-only
 buffer extension. It does not advance into another scene, mutate game memory, or
 repeat the previous tick's input. The saver still performs its own normalization
 and run-length encoding. Export records identify this extension as `appended_final`.
+Reconstructed samples follow the pinned Gecko hook's buffer encoding, including
+its swapped digital L/R bit positions relative to DTM, so the upstream saver
+interprets them consistently with the recorded prefix.
 An independent coverage check rejects a table that ends before the requested
 horizon, even if replay would eventually reach the expected outcome on neutral
 input after the table ends. Unfinished routes whose final tick was already
@@ -139,6 +142,7 @@ recorded are not extended.
 Exports prepared before inclusive endpoint coverage was introduced must be
 prepared again before downloading. Their historical evidence is retained; GET
 requests never regenerate them automatically.
+Existing run and route records remain eligible for preparation.
 
 Clock and setup come from the origin. Native-only seed, geometry or setup overrides
 are not exportable. The current generated-capture definitions register pairing
@@ -200,6 +204,10 @@ completion to emit 879 input frames after the saver's startup offset. A variant
 changes only the final tick to A + left and confirms that the fresh Lua replay
 consumes that distinct input on tick 963. Death receives its missing final tick;
 an unfinished 962-tick route keeps its existing 878-frame table.
+The Ganondorf/Donkey Kong `beam-553-01` regression covers a digital L press with
+analog L=140 immediately before completion. Reconstruction matches all 677
+hook-recorded samples, and its 594-frame Lua export includes tick 678 and replays
+to the observed 9-second, 13-subframe completion with no targets remaining.
 
 The 2026-11-12 qualification produced 14 verified exports and three correctly
 blocked cases. All five cataloged mismatch pairings passed, as did a cold-boot

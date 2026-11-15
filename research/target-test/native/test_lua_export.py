@@ -85,10 +85,10 @@ local inputs = {{"idle", 1}, {'all', 2, 'ABXYZLRS', 0, 255, 128, 129},
         master[24:28] = bytes.fromhex('b0d00010')
         final = {'tick': 963, 'raw': '0440b02000108c0000000000', 'master': master.hex(),
                  'gameplay': {'input_saver_count': 1923}}
-        self.assertEqual(E.saver_sample(final).hex(), '08448c0030508090')
+        self.assertEqual(E.saver_sample(final).hex(), '08488c0030508090')
         request = E.extraction_request({'samples': [previous, final]})
         self.assertIn('append_final=true', request)
-        self.assertIn(f'high={int("08448c00", 16)}', request)
+        self.assertIn(f'high={int("08488c00", 16)}', request)
         self.assertIn(f'low={int("30508090", 16)}', request)
         final['gameplay']['input_saver_count'] += 2
         self.assertIn('append_final=false', E.extraction_request({'samples': [previous, final]}))
@@ -96,6 +96,21 @@ local inputs = {{"idle", 1}, {'all', 2, 'ABXYZLRS', 0, 255, 128, 129},
         previous['gameplay']['input_saver_last'] = '0840000080808080'
         with self.assertRaisesRegex(ValueError, 'reconstructed consistently'):
             E.extraction_request({'samples': [previous, final]})
+
+    def test_input_saver_trigger_encoding_matches_captured_hook(self):
+        master = bytearray(272)
+        master[24] = 80
+        # Captured on beam-553-01, tick 677: SDK L with analog L=140.
+        previous = {'tick': 677, 'raw': '0040500000008c000000004c', 'master': master.hex(),
+                    'gameplay': {'input_saver_count': 1353, 'input_saver_last': '00488c00d0808080'}}
+        self.assertEqual(E.saver_sample(previous).hex(), previous['gameplay']['input_saver_last'])
+        final = {'tick': 678, 'raw': bytes(48).hex(), 'master': bytes(272).hex(),
+                 'gameplay': {'input_saver_count': 1353}}
+        self.assertIn('append_final=true', E.extraction_request({'samples': [previous, final]}))
+        for raw, packed in [('002050000000008c00000000', '0044008cd0808080'),
+                            ('0060500000008c8c00000000', '004c8c8cd0808080')]:
+            with self.subTest(raw=raw):
+                self.assertEqual(E.saver_sample(previous | {'raw': raw}).hex(), packed)
 
     def test_snapshot_deduplication_and_missing_origin(self):
         exports = self.root / 'exports'

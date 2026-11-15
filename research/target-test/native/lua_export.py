@@ -428,6 +428,11 @@ def saver_sample(row):
     raw, master = bytes.fromhex(row['raw']), bytes.fromhex(row['master'])
     buttons = int.from_bytes(raw[:2], 'big')
     flags = R.CONNECTED | sum(flag for flag, sdk in F.BUTTONS.items() if buttons & sdk)
+    # The pinned Gecko hook rotates SDK L/R into the opposite DTM bit slots.
+    # Match its buffer convention so the upstream saver handles the tail exactly
+    # like the samples recorded by the hook.
+    left, right = R.BUTTONS['L'], R.BUTTONS['R']
+    flags = (flags & ~(left | right)) | ((flags & left) << 1) | ((flags & right) >> 1)
     return flags.to_bytes(2, 'little') + raw[6:8] + bytes((axis + 128) % 256 for axis in master[24:28])
 
 
