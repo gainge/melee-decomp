@@ -48,8 +48,8 @@ cold-replay agreement checks native consistency only.
   same tools, with three changes that course showed the need of (what can act judged by
   motion and not by the attacks' flag, a band of the order searched in one pass, riding
   a known route by trial), took the search's 1481-frame route to 632 and the order
-  search and one more pass took that to **553 (9.21 s, `beam-553-01`, captured and
-  matched): under the RTA record**, with the TAS 20 frames ahead. See
+  search took that to **549 (9.15 s, `beam-549-01`, captured and matched): under the
+  RTA record**, with the TAS 16 frames ahead. See
   [the frame beam](#route-refinement-in-policy-space).
 - **The 2026-11-08 quality screen does not justify a new default.** Three isolated
   prototypes produce useful individual routes, with mixed paired results. The
@@ -1259,6 +1259,21 @@ order. The route that takes the right side first had stood at 757 ticks through 
 passes; one more, at twice the beam and with the other family's best route among its
 ways, made 714, and the model's next pick on it 693. The two families now stand fifteen
 ticks apart, and the second does not end on the course's clock.
+
+What a pair takes depends on where the fighter is at each end of it. The routes that
+come to the left side from the floor break the target under its platform from below and
+then spend forty-seven ticks on a climbing special to reach the platform for the next
+target: ninety ticks for the pair, which is what the model knew of it. A route that
+comes along the slanted floor of the right side arrives level with the platform, breaks
+that target from above and is already where the next is taken from. The model now
+reckons an order through the places a fighter has stood to each target (`chain`), a
+pair costing what a route took between those two stands or what the fit says of the way
+between them, and the orders one move from the best few routes are ranked by that, on
+hope: such an order is cheap to ask about outright, parting late from a refined route.
+The second move it chose was that one: the right side first, into the left side along
+the platform, the climb, the top, and the high middle target last on the way down. It
+was 710 ticks on its first search, 678 after one pass and 674 after a second (549
+frames, 9.15 s; `beam-549-01`, captured and matched), and it ends on no clock.
 
 A first search does not rank orders on this course (848, 812 and 865 ticks for orders
 that refine to 778, 685 and 757), a refined one does, and an order costs two hours of
