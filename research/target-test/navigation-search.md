@@ -41,7 +41,10 @@ cold-replay agreement checks native consistency only.
   663-frame route to 603, the order search took that to 556, the beam with full hops
   and riding took it to 541, and two passes of a beam that can jump sideways and hold a
   drift took it to **495 (8.25 s, `beam-495-01`, captured and matched): under the
-  recorded TAS**, with no order, constraint or input chosen by hand. See
+  recorded TAS**, with no order, constraint or input chosen by hand. The order
+  search's swaps of neighbouring targets, each judged on its own stretch, then found the
+  recorded runs' one up air for the second and third targets and took it to 488
+  (`beam-488-01`). See
   [the frame beam](#route-refinement-in-policy-space).
 - **The 2026-11-08 quality screen does not justify a new default.** Three isolated
   prototypes produce useful individual routes, with mixed paired results. The
@@ -1076,6 +1079,17 @@ and a setup that exact does not survive about. Each pass along the new route win
 of it back. That is the open problem this leaves, and it is the general one: two routes,
 each the better over a different stretch, are joined only as far as the second's inputs
 can be made to take from where the first arrives.
+
+The other seven swaps were then asked of the 491-frame route (four hours of the host in
+all). Five were not ahead on their stretches. One, the fifth and sixth targets, was
+twenty ticks ahead on its stretch and two behind whole, and was not kept. And the swap
+of the eighth and ninth was three ticks ahead to the end and kept: 488 frames
+(`beam-488-01`, captured and matched), in which the eighth target still breaks before
+the ninth. A swapped order need not come out swapped. Searched with the further target
+as what every state makes for, the nearer is taken on the way and not stopped for,
+which is what passing a target by was meant to do within one order and did not: the
+stage a state is in decides what it is ranked by, and asking for the pair the other way
+round is the cheapest way to rank it by the pair.
 
 Where the first runs left the gap. Unattended, the best Ganondorf/Fox route was 1288 frames
 against 745 steered: 1.73 times, down from 2.01. What remains is not a reward problem
