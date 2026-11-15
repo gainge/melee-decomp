@@ -426,6 +426,9 @@ def main(argv=None):
     parser.add_argument('--bases', type=int, default=3, help='how many of the best routes of different orders the moves start from')
     parser.add_argument('--dry', action='store_true', help='search nothing: list the orders that would be searched, in turn')
     parser.add_argument('--again', type=int, default=3, help='times at most an order is searched again along its own route')
+    parser.add_argument('--close', type=float, default=CLOSE,
+                        help='how far behind, as a share, a search along itself may end and still be searched again: a '
+                             'second pass has gained a few ticks where the first gained a hundred')
     parser.add_argument('--rough', type=float, default=ROUGH,
                         help="how far behind the best route, as a share of its ticks, a first search may end and still be "
                              "searched again: on a course of long climbs a first search is further from what its order is "
@@ -612,7 +615,7 @@ def main(argv=None):
         # searched again along itself while that gains and it is still within reach of the best.
         ticks = first
         for round_ in range(args.again):
-            if ticks > bar * (args.rough if not round_ else CLOSE):
+            if ticks > bar * (args.rough if not round_ else args.close):
                 break
             better, path = again(path, tick, round_)
             entry['again'].append(better)
