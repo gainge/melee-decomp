@@ -1064,7 +1064,13 @@ records for the whole route.
       other way round. A state that stands near where a known route stood
       some ticks later is run on that route's inputs as far as its next
       break and rides the route if they carry it there (`--trials 0`: it
-      boards wherever it stands in the route's cell, untried). `--arena N`
+      boards wherever it stands in the route's cell, untried). `--safe` of
+      the beam (0.04) goes first to states on the ground, whatever else is
+      nearer its target: every merit is a distance or a count of ticks, and
+      over a pit the states that best them are the ones falling into it, so
+      a stage keeps somewhere to try again from (a search of Samus's course
+      lost all of a stage's states on its last crossing without it, twice
+      of twice, and completed with it). `--arena N`
       keeps the frontier in a route arena of N workers instead of a process
       per state: the same search (the replies are the same records), about
       one and a half times as fast on sixteen cores, with one-tick branches
@@ -1072,7 +1078,10 @@ records for the whole route.
       now four fifths of the time.
       `--order A,B,...` searches an order of the targets on the
       guide alone instead, from the origin or from `--from-tick` of a route,
-      and writes whatever completes. `--vocabulary FILE` keeps what a search learns about which
+      and writes whatever completes; a stage that outlasts `--patience` or
+      loses every state ends the search with that said in its log, and the
+      inputs of the first state through the last stage reached written beside
+      `--output` as `.reached.json`. `--vocabulary FILE` keeps what a search learns about which
       pads can differ from which kind of state, on their own tick or a few
       ticks later (the stick on a squat's last tick is the jump's speed
       sideways, read a tick late): it is the fighter's, not the
@@ -1093,7 +1102,12 @@ records for the whole route.
       searched the same way from the same tick; a search is given up at the
       first target it breaks too late to beat that, and an order ahead of
       its control is searched once more along its own route and becomes the
-      kept route. `--tries` orders are searched, each some minutes of the
+      kept route. A search given up for any reason teaches what it measured:
+      the pairs it took (as a first search's), how long it had spent on the
+      pair it stopped at (which bounds that pair until some search takes
+      it), and its inputs to the last stage it reached, which are a way for
+      later searches and where an order that begins the same way is searched
+      from. `--tries` orders are searched, each some minutes of the
       whole devbox; `report.json` lists each with its estimate, its control
       and its ticks, and the ticks every pair has taken (`--resume` starts
       a later search from them); `best.json` is the kept route, to refine
