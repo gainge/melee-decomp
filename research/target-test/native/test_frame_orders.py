@@ -353,6 +353,10 @@ def check_seed(origin, args, whole, folder):
         (folder / f'{name}.report.json').write_text(json.dumps({'searched': [entry]}))
     assert ask('before', '--tries', '1', '--again', '0', '--resume', str(folder / 'before.report.json'))['searched'][0]['order'] == back['order']
     assert ask('since', '--tries', '1', '--again', '0', '--resume', str(folder / 'since.report.json'))['searched'][0]['order'] != back['order']
+    # Told to stop, a search makes no further order: none at all where the word was there before it began.
+    (folder / 'stop').write_text('')
+    assert ask('stopped', '--tries', '2', '--moves', '2', '--again', '0', '--stop', str(folder / 'stop'))['searched'] == []
+    (folder / 'stop').unlink()
     beyond = ask('beyond', '--tries', '2', '--beyond', '--again', '0')
     near = O.nearby(plain['order'])
     assert all(tuple(entry['order']) not in near for entry in beyond['searched']) and len(beyond['searched']) == 2

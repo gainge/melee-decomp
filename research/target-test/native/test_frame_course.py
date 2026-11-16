@@ -22,8 +22,15 @@ def route(ticks):
 
 
 class Done:
+    """A process that has ended by the second look at it."""
+    looks = 0
+
     def wait(self):
         return 0
+
+    def poll(self):
+        self.looks += 1
+        return None if self.looks == 1 else 0
 
 
 def check(folder):
@@ -76,7 +83,7 @@ def check(folder):
     seed.write_text(route(2900))
     (folder / 'vocabulary.pkl').write_bytes(b'v')
     argv = ['--case', str(folder / 'case.json'), '--seed', str(seed), '--output', str(folder / 'out'), '--build-dir', str(folder),
-            '--arena', '32', '--vocabulary', str(folder / 'vocabulary.pkl'), '--idle', '2']
+            '--arena', '32', '--vocabulary', str(folder / 'vocabulary.pkl'), '--idle', '2', '--poll', '0']
     parser_args = C.parse(argv)
     state = C.Course(parser_args, stand_in).main()
     out = folder / 'out'
@@ -96,11 +103,14 @@ def check(folder):
         assert asked[asked.index('--resume') + 1] == str(out / 'round-01' / 'a' / 'report.json'), 'a round resumes from every report'
         assert '--known' not in asked, 'the one refined route is its own'
         assert asked[asked.index('--claims') + 1] == str(out / 'round-02' / 'claims'), 'the three share their claims'
+        assert asked[asked.index('--stop') + 1] == str(out / 'round-02' / 'stop'), 'and the word to stop'
         assert asked[asked.index('--moves') + 1] == '2' and asked[asked.index('--tries') + 1] == '1', 'each makes moves, then a pick'
     assert [asked[asked.index('--arena') + 1] for asked in three] == ['12', '10', '10'], 'and the arena'
     assert ['--beyond' in asked and '--hopeful' in asked for asked in three] == [False, False, True], \
         'one of them picks from beyond the moves, by hope alone'
     assert len({asked[asked.index('--vocabulary') + 1] for asked in three}) == 3
+    assert (out / 'round-02' / 'stop').exists() and not (out / 'round-03' / 'stop').exists(), \
+        'the others are told to stop once one has kept a route sooner than the best, and not otherwise'
     # Round 2: the move (770) is sooner than the best (789) and the pick (785) within reach of the move: both are refined.
     # A pass finds nothing under 780 ticks, so the move is trimmed once (767) and is the best; the pick is trimmed to
     # 782, passed to 777 and trimmed to 774: known, and not the best.

@@ -16,7 +16,8 @@ A round is the order search from the best route, then that loop on what it kept:
   a folder of claims (--claims), and each makes the best move from the best routes that no other
   has claimed (--moves) while any is hoped better than its base, then the model's own picks
   (--tries), one of the three from the orders further off and by hope alone (--beyond
-  --hopeful). The first round has no
+  --hopeful). Once one has kept a route sooner than the best, the others make no further
+  order (--stop). The first round has no
   searched route to move from and is the model's picks alone, from the seed (--seed): a seed is a
   time to beat and a way to go by, and nothing is learned from what its pairs took.
 - The routes they wrote, of whichever orders, that are within `--near` of the soonest there is
@@ -116,12 +117,18 @@ class Course:
             # the host idle. And picks all charged for their untried pairs stay by the orders known: an
             # order hoped at 656 with four pairs untried stood behind three hoped at 664 to 695 with two.)
             share, shared = args.arena // 3, ['--route', self.state['best'], '--moves', args.moves, '--tries', args.tries,
-                                              '--bases', args.bases, '--claims', folder / 'claims', *resume]
+                                              '--bases', args.bases, '--claims', folder / 'claims', '--stop', folder / 'stop', *resume]
             asked = {'a': ['--arena', args.arena - 2 * share, *shared], 'b': ['--arena', share, *shared],
                      'c': ['--beyond', '--hopeful', '--arena', share, *shared]}
         running = [self.run('frame_orders.py', [*common, *arguments, '--output', folder / name, '--vocabulary', vocabulary],
                             folder / f'{name}.log')
                    for (name, arguments), vocabulary in zip(asked.items(), self.vocabularies)]
+        # Once one of them has kept a route sooner than the best, the others are told to make no further
+        # order: what is worth an hour of all three is the round after, begun from that route refined.
+        while any(process.poll() is None for process in running):
+            if not (folder / 'stop').exists() and any((folder / name / 'best.json').exists() for name in asked):
+                (folder / 'stop').write_text('')
+            time.sleep(args.poll)
         codes = [process.wait() for process in running]
         return {name: {'arguments': list(map(str, arguments)), 'exit': code} for (name, arguments), code in zip(asked.items(), codes)}
 
@@ -241,6 +248,7 @@ def parse(argv=None):
     parser.add_argument('--close', type=float, default=1.01, help='as frame_orders --close')
     parser.add_argument('--band', type=int, default=2, help='as frame_beam --band, for every search along a route')
     parser.add_argument('--beam', type=int, default=1000, help="the beam of a refined route's pass along itself")
+    parser.add_argument('--poll', type=float, default=20.0, help="seconds between looks at a round's searches")
     parser.add_argument('--near', type=float, default=0.02,
                         help="how far behind the best route, as a share of its ticks, a round's route may be and still be refined")
     parser.add_argument('--refines', type=int, default=2, choices=(1, 2), help='routes refined a round, side by side, at most')

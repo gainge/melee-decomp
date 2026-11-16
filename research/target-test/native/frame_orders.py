@@ -518,6 +518,9 @@ def main(argv=None):
                         help="the model's picks go by what is hoped of each order, with nothing added for what untried "
                              "pairs have cost over hope: the order furthest from what is known that the model thinks "
                              "best, for one of several searches side by side")
+    parser.add_argument('--stop', type=Path,
+                        help='a file whose being there ends this search before its next order: whoever runs several side '
+                             'by side makes it when one of them has a route worth going on from')
     parser.add_argument('--claims', type=Path,
                         help='a folder shared by searches running beside each other: an order named there by one is '
                              'passed over by the others, so several can make moves and picks at once')
@@ -885,8 +888,11 @@ def main(argv=None):
             bases.setdefault(known[0], known)
         return list(bases.values())[:args.bases]
 
+    stopped = lambda: args.stop is not None and args.stop.exists()
     write()
     for number in range(args.moves):
+        if stopped():
+            break
         # Of the orders one move from the best few routes of different orders, the one the model hopes
         # most of, if it hopes better of it than of the route it is a move from. Reckoned through where
         # the fighter stands: an order one move from a refined route is cheap to ask about, and hope
@@ -907,6 +913,8 @@ def main(argv=None):
         _, candidate, bar, base = move
         pick(candidate, f'move-{number:02d}', bar, move=list(base))
     for number in range(args.tries):
+        if stopped():
+            break
         while True:
             left = searched.union(*(nearby(base[0]) for base in based())) if args.beyond else searched
             candidate, = ranked(order, costs, 1, left, args.hopeful)
