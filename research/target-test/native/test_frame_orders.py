@@ -118,6 +118,8 @@ def check_search(origin, args, whole, folder):
     # Searched again, the first gains twice and then too little to go on.
     firsts, agains = iter([best + 40, best * 2, None]), iter([best - 30, best - 60, best - 61])
 
+    before_short = None
+
     def stand_in(argv):
         """frame_beam.main: answers the next ticks and writes the kept route as the route found."""
         argv, ways = (argv[:argv.index('--ways')], argv[argv.index('--ways') + 1:]) if '--ways' in argv else (argv, None)
@@ -125,6 +127,8 @@ def check_search(origin, args, whole, folder):
         calls.append(options)
         ticks = next(firsts) if '--order' in options else next(agains)
         if ticks is None:
+            nonlocal before_short
+            before_short = json.loads((folder / 'out' / 'report.json').read_text())['short']
             rows = [{'event': 'stage', 'stage': 1, 'tick': 200}, {'event': 'stage', 'stage': 2, 'tick': 210},
                     {'event': 'late', 'stage': 3, 'tick': 400, 'why': 'patience', 'headway': [120.0, 118.0]}]
             Path(options['--output']).with_suffix('.log.jsonl').write_text(''.join(json.dumps(row) + '\n' for row in rows))
@@ -161,6 +165,8 @@ def check_search(origin, args, whole, folder):
     assert [third['order'][1], third['order'][2], O.FIRST * 190] in report['least'], 'and how long the pair it was given up on had taken'
     assert third['reached'] == str(folder / 'out' / 'order-02.reached.json'), 'and where to find what it had reached'
     assert report['left'] == [[third['order'][1], O.FIRST * 190]], 'given up no nearer its target than it began: it could not leave the one before'
+    assert third['gave'] == 'patience' and report['short'] == before_short, \
+        'an order that outlasted its patience is charged by the pair it stopped at, and not as an order that came to its bound'
     assert len({tuple(entry['order']) for entry in report['searched']} | {tuple(report['order'])}) == 4
     return {'orders': [entry['order'] for entry in report['searched']], 'from': [entry['from'] for entry in report['searched']]}
 

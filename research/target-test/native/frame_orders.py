@@ -582,6 +582,24 @@ def main(argv=None):
                 # search takes one.
                 costs.left[pair[0]] = max(costs.left.get(pair[0], 0.0), spent)
         costs.fit()
+        return late and late.get('why', 'late')
+
+    def came(entry):
+        """What an order searched came to, for what its untried pairs are taken to have cost over hope
+        (calibrate): its ticks; for a search given up at a deadline, the ticks it could not finish by;
+        nothing for one that outlasted its patience or lost every state. That one stopped at a single
+        pair, which is charged for it by name (reached). Counted as an order that came to its bound,
+        the first search from a seed (a bound of the seed's ticks and more) put two hundred ticks on
+        every pair no route had taken, and the model's picks kept to the pairs it knew."""
+        if entry.get('ticks'):
+            return entry['ticks']
+        gave = entry.get('gave')
+        if gave is None and entry.get('reached'):
+            # A report from before a search said how it ended: its log, beside what it had reached.
+            log = Path(entry['reached'].replace('.reached.json', '.log.jsonl'))
+            rows = [json.loads(line) for line in log.read_text().splitlines() if '"late"' in line] if log.exists() else []
+            gave = rows[-1].get('why', 'late') if rows else None
+        return None if gave in ('patience', 'dead') else entry['best'] * args.rough
 
     def again(path, tick, number):
         """A route searched once more, along itself: (its ticks, the path of the better of the two)."""
@@ -620,10 +638,9 @@ def main(argv=None):
         known = {}      # the pairs each route had taken, for what was untried when an order was picked
         for entry in earlier['searched']:
             searched.add(tuple(entry['order']))
-            if 'estimate' in entry:
-                came = entry.get('ticks') or entry['best'] * args.rough
+            if 'estimate' in entry and came(entry) is not None:
                 if isinstance(entry.get('untried'), list):
-                    records.append((tuple(entry['order']), came, [tuple(pair) for pair in entry['untried']]))
+                    records.append((tuple(entry['order']), came(entry), [tuple(pair) for pair in entry['untried']]))
                 elif entry.get('of') and Path(entry['of']).exists():
                     # A report from before estimates were calibrated: the pairs its donor and the routes
                     # searched before it had taken were the ones tried.
@@ -632,7 +649,7 @@ def main(argv=None):
                         known[entry['of']] = set(zip((None,) + tuple(donor[0]), donor[0]))
                     tried = set().union(*known.values())
                     pairs = list(zip([None] + entry['order'], entry['order']))
-                    records.append((tuple(entry['order']), came, [pair for pair in pairs if pair not in tried]))
+                    records.append((tuple(entry['order']), came(entry), [pair for pair in pairs if pair not in tried]))
             if entry.get('reached') and Path(entry['reached']).exists():
                 starts.append(begun(Path(entry['reached'])))
                 ways.append(Path(entry['reached']))
@@ -777,7 +794,7 @@ def main(argv=None):
                  'untried': [list(pair) for pair in untried], 'best': best,
                  'from': tick, 'of': str(donor), 'first': first, 'again': [], 'route': path and str(path), **noted}
         if path is None:
-            reached(name, candidate)
+            entry['gave'] = reached(name, candidate)
             partial = (args.output / f'{name}.reached.json')
             if partial.exists():
                 # Somewhere to begin from, and a way: it is the only one there is to the targets it broke
@@ -788,7 +805,8 @@ def main(argv=None):
                 starts.append(begun(partial))
                 ways.append(partial)
         judge(entry, candidate, first, path, tick, bar)
-        records.append((tuple(candidate), entry.get('ticks') or entry['best'] * args.rough, untried))
+        if came(entry) is not None:
+            records.append((tuple(candidate), came(entry), untried))
         costs.calibrate(records)
         write(entry)
 
