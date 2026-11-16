@@ -1140,16 +1140,20 @@ records for the whole route.
       move from the best routes out of the model's picks, for a search with
       `--moves` running beside it, and `--claims DIR` is a folder shared by
       searches running side by side, in which the first to name an order has
-      it and the others pass it over.
+      it and the others pass it over; `--stop FILE` ends a search before its
+      next order once the file is there, and `--hopeful` makes its picks by
+      what is hoped of each order, with nothing added for pairs untried.
     - **The course loop** ([`frame_course.py`](frame_course.py)) is those
       tools in turn, unattended, from a seed route to a refined one:
       `frame_course.py --case CASE --seed ROUTE --output DIR --build-dir
       BUILD --arena 32 --vocabulary FILE [--target TICKS]`. A round is the
       order search (the first from the seed; later ones three searches side
       by side on a third of the arena each and sharing their claims, each
-      making moves while any is hoped better and then a pick, since one
-      search leaves a third of its workers idle while its director cuts and
-      two leave as much of the host), then each of the round's routes that is sooner than
+      making moves while any is hoped better and then a pick, one of them
+      picking by hope alone, and all making no further order once one has a
+      route sooner than the best; one search leaves a third of its workers
+      idle while its director cuts and two leave as much of the host), then
+      each of the round's routes that is sooner than
       the best or within `--near` of it trimmed, searched once more along
       itself at `--beam` with other orders' best routes as ways, and
       trimmed again; the next round resumes from every report with the
