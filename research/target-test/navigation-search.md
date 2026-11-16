@@ -1394,6 +1394,17 @@ which the earlier courses had let pass.
   crossers died; a search along that route then leaves early. It is the savestate a
   player keeps at a safe place, kept by the search for itself.
 
+The order model had three smaller things wrong, each about what a search given up
+teaches. It had been counted as an order that came to the ticks it could not finish by,
+which from a seed is the seed's ticks and more: the first search, stopped at one pair,
+put two hundred ticks on every pair no route had taken, and the model's picks kept to
+the pairs it knew (a search that outlasts its patience or loses every state is now
+charged by the pair it stopped at alone). What it spent on that pair outweighed another
+search that had since taken the pair. And a search that ended no nearer its target
+than it began had not been stopped on the way but at the target before: every pair
+from there is bounded by what was spent, until one is taken. The foot of the shaft is
+such a place. It can be left, at about three hundred ticks.
+
 A pass along a whole route was also slower here than its ticks accounted for, and a
 profile of the director said why: with a band, a tick has some twenty-five thousand
 children in a handful of groups, and scoring them for the cut, in the one process that
@@ -1401,7 +1412,10 @@ directs the search, took more of the tick than the arena spent following them. W
 the cut ranks a child by reads nothing a search changes once begun, so it is now a
 method of its own that forked scorers run while the arena's workers are idle
 (`--scorers`): the same scores, 72 microseconds an expansion to 50 on a banded stretch
-of this course.
+of this course. The next largest cost was then packing the programs a search follows
+its states with (a few hundred of them, ninety steps and five kilobytes each for a
+state in an aerial, sent some ten thousand times a tick); each is now made once and
+sent as first packed.
 
 One thing tried there came to nothing. Two fifths of the ticks a search follows come
 after air dodges and a sixth after a punch, almost none of whose states end in a
