@@ -177,12 +177,14 @@ class Costs:
     falls ninety units every 300 ticks, takes it with the target beside it in twelve ticks, and an order
     that came to the pair a hundred ticks sooner would find it sixty units lower."""
     ENOUGH, MARGIN, LEAST, ALIKE, APART = 8, 0.5, 5.0, 10.0, 4.0
+    KNOWN, UNDER = 3, 0.5   # pairs from a target that make a floor for the rest, and how far under it a hope must be to be raised
 
     def __init__(self, distance, pace, spots, track=None):
         self.distance, self.pace, self.spots, self.taken, self.fitted = distance, pace, spots, {}, None
         self.rough = {}
         self.least = {}     # for a pair a search gave up on: the ticks it had spent on it by then
         self.left = {}      # for a target a search gave up at without having come any nearer the next: the same, for every pair from it
+        self.floors = {}    # for a target with KNOWN pairs from it measured: the least any of them has taken (fit)
         self.track, self.start = track, 0
         self.short = 0.0    # what a pair no searched route has taken has cost over its hoped figure, so far (calibrate)
         self.moving = set() if track is None else {
@@ -259,6 +261,13 @@ class Costs:
         # under half a unit across, and every order the model liked ended in a climb.
         known = {**{pair: (ticks, True) for pair, ticks in self.rough.items()},
                  **{pair: (ticks, False) for pair, ticks in self.taken.items()}}
+        # The least any pair from each target has been seen to take (or to have spent before it was given
+        # up), once enough are known to say it of the target and not of where they went (bound).
+        seen = {}
+        for (before, after), ticks in [*self.least.items(), *((pair, least) for pair, (least, _) in known.items())]:
+            row = seen.setdefault(before, {})
+            row[after] = ticks if (before, after) in known else max(row.get(after, 0.0), ticks)
+        self.floors = {before: min(row.values()) for before, row in seen.items() if len(row) >= self.KNOWN}
         if len(self.taken) < self.ENOUGH:
             return
         import numpy
@@ -302,6 +311,18 @@ class Costs:
         # A target that moves: where it will be when the leg ends, which is the leg's own length on.
         return fitted(since + max(self.LEAST, fitted(since))) if timed else fitted(None)
 
+    def bound(self, before, after, hoped):
+        """The least a pair no route has taken is taken to cost, given what is hoped of it: what a search
+        spent on it before giving it up, or at its first target without getting nearer; and the least
+        any pair from that target has taken, where the hope is under half of that.
+
+        The fit prices a pair by how far apart its targets are, and from the foot of the shaft on
+        Samus's course nothing is near: four pairs from it had taken 240 ticks and more, and the next
+        was hoped at 120 because its target hangs a hundred units overhead. A search that does get
+        out teaches the model one pair, at a search a pair."""
+        least, floor = max(self.least.get((before, after), self.LEAST), self.left.get(before, 0.0)), self.floors.get(before, 0.0)
+        return max(least, floor) if hoped < self.UNDER * floor else least
+
     def leg(self, before, after, since=None, hopeful=False):
         """What a pair is expected to take; `since` is the tick its leg begins at, which matters to a
         pair with a target that moves. A pair no searched route has taken costs its hoped figure and,
@@ -310,7 +331,8 @@ class Costs:
         taken = self.tried(before, after, since)
         if taken is not None:
             return taken
-        least, hoped = max(self.least.get((before, after), self.LEAST), self.left.get(before, 0.0)), self.hoped(before, after, since)
+        hoped = self.hoped(before, after, since)
+        least = self.bound(before, after, hoped)
         rough = self.alike(before, after, since, True) if timed else self.rough.get((before, after))
         if rough is not None:
             # What a search spent on a pair before giving it up bounds only a pair nothing has taken:
@@ -370,7 +392,7 @@ class Costs:
                                 return sum(weight * value for weight, value in zip(weights, span)) - self.MARGIN * error
                             cost = fitted(since + max(self.LEAST, fitted(since))) if moving else fitted(None)
                         rough = match(True)
-                        least = max(self.least.get((before, after), self.LEAST), self.left.get(before, 0.0))
+                        least = self.bound(before, after, cost)
                         cost = max(least if rough is None else min(least, rough), min(cost, cost if rough is None else rough))
                         cost += 0.0 if hopeful else self.short
                     if total + cost < onward.get(j, math.inf):

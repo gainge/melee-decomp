@@ -54,6 +54,16 @@ def check_ranked():
     costs.least[4, 2] = hoped + 50
     assert costs.leg(4, 2) == hoped - 30, 'what one search spent on a pair before giving it up does not outweigh another that took it'
     del costs.rough[4, 2], costs.least[4, 2]
+    # A target three pairs from which have each taken long: a fourth hoped at under half the least of them costs
+    # that least, and one hoped at more is left as hoped.
+    floored = O.Costs({**distance, (4, 0): 30.0, (4, 5): 150.0}, 1.5, spots)
+    for after, ticks in ((1, 100), (2, 120)):
+        floored.took(4, after, ticks)
+    floored.least[4, 3] = 90.0
+    floored.fit()
+    assert floored.floors == {4: 90.0}
+    assert floored.leg(4, 0) == 90.0 and floored.leg(4, 5) == 100.0, 'the least any pair from its target has taken, for a hope under half of it'
+    assert floored.leg(3, 0) == distance[3, 0] / 1.5, 'and nothing of a target with fewer pairs known'
     # A target a search could not leave: every pair from it costs what was spent there, but one a route has taken.
     other = costs.leg(4, 6)
     costs.left[4] = max(hoped, other) + 70
