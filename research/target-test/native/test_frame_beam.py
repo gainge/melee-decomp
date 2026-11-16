@@ -274,7 +274,7 @@ def check_sideways(origin, args, whole):
             with world.root.keep() as walker:
                 # The tick before the route's first squat: the fighter stands, and its next input is taken.
                 start = next(tick for tick, pad in enumerate(whole, 1) if walker.step((pad,))['motion_id'] == F.SQUAT) - 1
-            beam = F.Beam(session, world, whole, argparse.Namespace(hits=0, trials=0, horizons=False), F.Vocabulary(len(F.BUTTONS) * len(F.STICKS)), lambda row: None)
+            beam = F.Beam(session, world, whole, argparse.Namespace(hits=0, trials=0), F.Vocabulary(len(F.BUTTONS) * len(F.STICKS)), lambda row: None)
             beam.seen, beam.leaders, beam.finished = set(), {}, None
             root = world.root.keep(whole[:start])
             frontier, jumps = [F.Node(None, None, root, root.state)], []
