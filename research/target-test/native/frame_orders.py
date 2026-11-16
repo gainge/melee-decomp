@@ -701,15 +701,23 @@ def main(argv=None):
     write()
     for number in range(args.moves):
         # Of the orders one move from the best few routes of different orders, the one the model hopes
-        # most of, if it hopes better of it than of the route it is a move from. By what each could come
-        # to at best, reckoned through where the fighter stands: an order one move from a refined route
-        # is cheap to ask about, and hope is what finds one.
+        # most of, if it hopes better of it than of the route it is a move from. Reckoned through where
+        # the fighter stands: an order one move from a refined route is cheap to ask about, and hope
+        # is what finds one.
         bases = {}
         for known in sorted(routes, key=lambda known: known[1][-1]):
             bases.setdefault(known[0], known)
-        near = sorted((costs.chain(candidate, True), candidate, base[1][-1] + 1, base[0])
-                      for base in list(bases.values())[:args.bases] for candidate in nearby(base[0]) if candidate not in searched)
-        near = [move for move in near if move[0] < move[2]]
+        # What a move is hoped to come to is its base's ticks and the difference the model makes between
+        # the two orders. The model's figure for a route already searched is itself short of what the
+        # route took (the best each pair has ever gone, which no one route has all of: 619 for a route
+        # of 671 on Donkey Kong's course), so hope set against a base's ticks found three hundred
+        # orders better than the best route, and set against the model's own figure for it, eight.
+        near = []
+        for base in list(bases.values())[:args.bases]:
+            own, took = costs.chain(base[0], True), base[1][-1] + 1
+            near += [(took + costs.chain(candidate, True) - own, candidate, took, base[0])
+                     for candidate in nearby(base[0]) if candidate not in searched]
+        near = sorted(move for move in near if move[0] < move[2])
         if not near:
             break
         _, candidate, bar, base = near[0]
