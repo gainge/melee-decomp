@@ -265,6 +265,42 @@ class Vocabulary:
                 self.known = {key: [0, entry[1], entry[2], list(entry[1]), [0] * self.pads] for key, entry in self.known.items()}
 
 
+class Horizons:
+    """How long a state that cannot act is followed for, by what it had begun (its motion, on the ground
+    or in the air): as long as the states of that kind the cut has kept took to come out, and a little over.
+
+    Following is most of a search's time, and most of that goes to what the cut never keeps. On Donkey
+    Kong's course two fifths of the ticks followed came after an air dodge, of which one child in two
+    hundred was kept, and a sixth after a punch that takes two seconds, of which none was: each followed
+    for HORIZON ticks, while what was kept of either kind had come out within a dozen. A kind followed
+    often enough is followed as far as nearly all of its kept states needed, and a state still unable to
+    act there is dropped as one that fell out of the course is. One state in EVERY is followed the whole
+    way whatever its kind, so a kind that turns out to be worth its ticks on some course is found to be."""
+    TRIED, FLOOR, MOST, SPARE, EVERY = 400, 10, 0.98, 1.25, 8
+
+    def __init__(self):
+        self.known = {}     # {kind: [states followed, how many kept states came out after each count of ticks]}
+
+    def limit(self, kind, fine):
+        row = self.known.get(kind)
+        if row is None or row[0] < self.TRIED or fine % self.EVERY == 0:
+            return HORIZON
+        need, count = self.MOST * sum(row[1]), 0
+        if not need:
+            return self.FLOOR
+        for length, kept in enumerate(row[1]):
+            count += kept
+            if count >= need:
+                break
+        return max(self.FLOOR, min(HORIZON, int(length * self.SPARE) + 2))
+
+    def followed(self, kind):
+        self.known.setdefault(kind, [0, [0] * (HORIZON + 2)])[0] += 1
+
+    def kept(self, kind, length):
+        self.known[kind][1][min(length, HORIZON + 1)] += 1
+
+
 def lodge(fresh, fine, child):
     """Put a child in its fine cell, which holds the two that lean furthest either way: {fine: the one moving
     least to the right, ~fine: the one moving most, where they differ}.
@@ -386,6 +422,7 @@ class Beam:
         self.pads = [base.pad(buttons, stick) for buttons in BUTTONS for stick in STICKS]
         self.expansions, self.rollouts, self.trails, self.visits, self.ways, self.hits = 0, 0, {}, {}, {}, set()
         self.rails, self.legs, self.trials = [], {}, 0
+        self.horizons, self.rolled = Horizons() if args.horizons else None, {}
         self.lags = LAGS if order is not None else -1       # ticks behind a state that a route may be boarded from
         if order is not None:
             self.order, self.breaks, self.places = list(order), None, None
@@ -728,7 +765,7 @@ class Beam:
         to where: a special that climbs and then falls helpless comes down where it went up unless it is
         steered, and followed with the stick let go no climb by one is ever worth its ticks."""
         ends, families = {}, {}
-        self.settled = {}
+        self.settled, self.rolled = {}, {}
         for fine, (node, pad, state, _, _) in fresh.items():
             motion = state['motion_id']
             if free(state):
@@ -754,16 +791,25 @@ class Beam:
                     if was[2] is not None:
                         ends.setdefault(fine, []).append(was[2])
                     continue
+                limit = HORIZON
+                if self.horizons is not None:
+                    began = (motion, state['ground_or_air'])
+                    if fine not in self.rolled:
+                        self.rolled[fine] = began
+                        self.horizons.followed(began)
+                    limit = self.horizons.limit(began, fine)
                 asked = families.setdefault(id(node), (node, [], []))
-                asked[1].append((fine, side, first, aerial))
+                asked[1].append((fine, side, first, aerial, limit))
                 # With checkpoints: the state at every break on the way, for the tick of each (fell).
-                asked[2].append(R.Program((R.Step(self.pads[pad], 1, 1),) + rests[side], HORIZON + 1, False, True))
+                asked[2].append(R.Program((R.Step(self.pads[pad], 1, 1),) + rests[side], limit + 1, False, True))
         requests = [(node, programs) for node, _, programs in families.values()]
         for (_, entries, _), replies in zip(families.values(), self.programs(requests)):
             self.rollouts += len(entries)
-            for (fine, side, first, aerial), (end, marks) in zip(entries, replies):
+            for (fine, side, first, aerial, limit), (end, marks) in zip(entries, replies):
                 if end is not None and end['terminal'] and end['outcome'] != COMPLETED:
                     end = None
+                if end is not None and limit < HORIZON and not end['terminal'] and not free(end):
+                    end = None      # followed only as far as its kind has been worth, and not out by then (Horizons)
                 if end is not None:
                     end['marks'] = marks
                     ends.setdefault(fine, []).append(end)
@@ -862,6 +908,15 @@ class Beam:
             # behind every state that only hopes to be through both sooner, and there are never many.
             taken = [member for member in sorted(picked, key=onward) if member[4]][:int(beam * SURE)]
             picked.difference_update(taken)
+            # States on the ground, next: somewhere to try again from. Every merit is a distance or a
+            # count of ticks, and over a pit the states that best them are the ones falling into it. On
+            # Samus's course a search had nine targets down and a state standing on a platform below the
+            # ninth, kept none but the states already crossing to the last under the course, and lost
+            # the whole stage with them a hundred ticks later. A cell once kept is not kept again, so
+            # what a standing state tries once those are gone is something else.
+            safe = sorted(member for member in picked if not fresh[member[2]][2]['ground_or_air'])[:int(beam * self.args.safe)]
+            picked.difference_update(safe)
+            taken += safe
             for by, share in shares:
                 best = sorted(picked, key=by)[:share]
                 picked.difference_update(best)
@@ -1013,6 +1068,10 @@ class Beam:
         for fine in dict.fromkeys(list(chosen) + list(boarded)):
             node, pad, state, held, stall = fresh[fine]
             self.seen.add(fine)
+            if fine in self.rolled:
+                came = [end['tick'] - state['tick'] for _, _, end in self.settled[fine].values() if end is not None]
+                if came:
+                    self.horizons.kept(self.rolled[fine], max(came))
             place = self.place(state, self.stage(state['broken_targets']))
             self.visits[place] = self.visits.get(place, 0) + 1
             families.setdefault(id(node), (node, []))[1].append((self.pads[pad], state, held, stall, boarded.get(fine), self.settled.get(fine)))
@@ -1187,6 +1246,8 @@ def main(argv=None):
     parser.add_argument('--wander', type=float, default=0.0, help='the same share for a target a way is known to')
     parser.add_argument('--through', type=float, default=0.2,
                         help="share of the beam ranked by a state's ticks to its target and on to the one after")
+    parser.add_argument('--safe', type=float, default=0.04,
+                        help='share of the beam kept for states on the ground, whatever else is nearer its target')
     parser.add_argument('--band', type=int, default=1,
                         help="how many of the order's next targets a state may make for: 1 holds it to the order, 2 lets "
                              "any two targets next to each other fall the other way round, 3 any three in any order")
@@ -1204,6 +1265,8 @@ def main(argv=None):
                         help='the tick by which each stage, first to last, must have been reached, or the search stops')
     parser.add_argument('--grain', type=lambda text: [float(value) for value in text.split(',')], default=[POSITION, VELOCITY],
                         help="the fine cell's size: units of position, units a tick of velocity")
+    parser.add_argument('--horizons', action='store_true',
+                        help='follow a state that cannot act only as far as kept states of its kind have needed (Horizons)')
     parser.add_argument('--reroot', type=int, default=32, help='ticks between replays of the frontier from the origin')
     parser.add_argument('--arena', type=int, default=0,
                         help="keep the frontier's states as images in an arena of this many workers (arena.py) and "
@@ -1258,7 +1321,10 @@ def main(argv=None):
             args.output.write_text(json.dumps(R.Route(origin.id, found).to_json()))
             ticks, frames = len(found), result.match_frames
         log({'event': 'end', 'ticks': ticks, 'frames': frames, 'was': was, 'stages': beam.first,
-             'expansions': beam.expansions, 'seconds': round(time.perf_counter() - started, 1)})
+             'expansions': beam.expansions, 'seconds': round(time.perf_counter() - started, 1),
+             **({'horizons': {f'{motion}:{air}': [row[0], sum(row[1]), beam.horizons.limit((motion, air), 1)]
+                              for (motion, air), row in sorted(beam.horizons.known.items(), key=lambda item: -item[1][0])[:40]}}
+                if beam.horizons is not None else {})})
     rows.close()
     return ticks
 

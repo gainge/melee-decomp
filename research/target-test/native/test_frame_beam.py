@@ -227,6 +227,46 @@ def check_band():
         'a target broken on the way counts to its break, and what is left from where the state can act again'
 
 
+class Cutting(F.Beam):
+    """A beam with only what cut() reads: one stage, and every merit of a state the number it carries."""
+
+    def __init__(self, safe):
+        self.order, self.first, self.acted, self.sound, self.breaks, self.visits, self.ways = [0, 1], {0: 0}, {0: 0}, {0: 0}, None, {}, {}
+        self.args = argparse.Namespace(band=1, beam=50, per=1, delta=14, follow=0.5, through=0.2, wander=0.0, roam=0.2,
+                                       side=0.34, safe=safe, passing=1)
+        self.log = lambda row: None
+
+    def stage(self, mask):
+        return 0
+
+    def aims(self, mask):
+        return [0]
+
+    def merits(self, state, end, aim):
+        return (state['merit'], state['merit'])
+
+    def chain(self, state, merit, end, aim, upto, hopeful=False):
+        return state['merit']
+
+
+def check_safe():
+    """Two hundred states in the air, each a niche of its own and each nearer its target than any of three on
+    the ground: a beam of fifty keeps the two best of those three first, and with no share for them, none."""
+    def state(number, motion, air):
+        return {'tick': 5, 'broken_targets': 0, 'motion_id': motion, 'anim_frame': 3.0, 'ground_or_air': air, 'jumps_used': 2 * air,
+                'facing': 1.0, 'velocity': [0.0, -2.0 * air], 'position': [float(number), 0.0], 'merit': float(number)}
+    states = {number: state(number, 100 + number, 1) for number in range(200)}
+    states.update({number: state(number, 14, 0) for number in (1000, 1001, 1002)})
+    states[1001]['facing'], states[1002]['velocity'] = -1.0, [1.0, 0.0]     # three niches on the ground
+    fresh = {number: (None, 0, found, 0, 0) for number, found in states.items()}
+    ends = {number: [found] for number, found in states.items()}
+    chosen, _ = Cutting(0.04).cut(dict(fresh), ends, 5)
+    assert len(chosen) == 50 and chosen.count(1000) == chosen.count(1001) == 1 and 1002 not in chosen, 'the best two on the ground'
+    assert set(range(18)) <= set(chosen), 'and the rest of the beam as it was'
+    chosen, _ = Cutting(0.0).cut(dict(fresh), ends, 5)
+    assert len(chosen) == 50 and not {1000, 1001, 1002} & set(chosen)
+
+
 def check_sideways(origin, args, whole):
     """From the fighter standing, the search's expansions through a squat: some jump leaves the ground sideways."""
     with R.RouteSession(args.executable.resolve(), args.asset_root.resolve(), origin) as session:
@@ -330,6 +370,7 @@ def main():
     check_cells()
     check_free()
     check_band()
+    check_safe()
     origin = R.completing_origin('fox')
     if origin is None:
         print('skip: qualified Fox case missing')

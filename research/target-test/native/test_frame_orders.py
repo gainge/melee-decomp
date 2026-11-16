@@ -50,7 +50,9 @@ def check_ranked():
     assert costs.leg(4, 2) == hoped, 'a pair measured only in a search given up is still hoped better of'
     costs.took(4, 2, hoped - 30, rough=True)
     assert costs.leg(4, 2) == hoped - 30
-    del costs.rough[4, 2]
+    costs.least[4, 2] = hoped + 50
+    assert costs.leg(4, 2) == hoped - 30, 'what one search spent on a pair before giving it up does not outweigh another that took it'
+    del costs.rough[4, 2], costs.least[4, 2]
     # Pairs enough, each costing two ticks a unit up, a fifth of one down and one across: the fit prices the rest so.
     fitted = O.Costs(distance, 1.5, spots)
     price = lambda a, b: round(abs(spots[b][0] - spots[a][0]) + 2 * max(0, spots[b][1] - spots[a][1]) + 0.2 * max(0, spots[a][1] - spots[b][1]) + 7)

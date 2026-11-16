@@ -309,6 +309,10 @@ class Costs:
             return taken
         least, hoped = self.least.get((before, after), self.LEAST), self.hoped(before, after, since)
         rough = self.alike(before, after, since, True) if timed else self.rough.get((before, after))
+        if rough is not None:
+            # What a search spent on a pair before giving it up bounds only a pair nothing has taken:
+            # where another search did take it, from wherever it stood, the pair is known to go in that.
+            least = min(least, rough)
         return max(least, min(hoped, hoped if rough is None else rough)) + (0.0 if hopeful else self.short)
 
     def estimate(self, order, hopeful=False):
@@ -363,7 +367,8 @@ class Costs:
                                 return sum(weight * value for weight, value in zip(weights, span)) - self.MARGIN * error
                             cost = fitted(since + max(self.LEAST, fitted(since))) if moving else fitted(None)
                         rough = match(True)
-                        cost = max(self.least.get((before, after), self.LEAST), min(cost, cost if rough is None else rough))
+                        least = self.least.get((before, after), self.LEAST)
+                        cost = max(least if rough is None else min(least, rough), min(cost, cost if rough is None else rough))
                         cost += 0.0 if hopeful else self.short
                     if total + cost < onward.get(j, math.inf):
                         onward[j] = total + cost
@@ -618,6 +623,7 @@ def main(argv=None):
                     records.append((tuple(entry['order']), came, [pair for pair in pairs if pair not in tried]))
             if entry.get('reached') and Path(entry['reached']).exists():
                 starts.append(begun(Path(entry['reached'])))
+                ways.append(Path(entry['reached']))
             if entry.get('route') and Path(entry['route']).exists():
                 found = measured(Path(entry['route']))
                 routes.append((tuple(found[0]), found[1], Path(entry['route'])))
@@ -761,8 +767,13 @@ def main(argv=None):
             reached(name, candidate)
             partial = (args.output / f'{name}.reached.json')
             if partial.exists():
+                # Somewhere to begin from, and a way: it is the only one there is to the targets it broke
+                # that no whole route has. On Samus's course one search crossed under the course to the
+                # target in the shaft and was given up past it; the next came to the same crossing with
+                # that target last, knew no way over, and lost every state it had.
                 entry['reached'] = str(partial)
                 starts.append(begun(partial))
+                ways.append(partial)
         judge(entry, candidate, first, path, tick, bar)
         records.append((tuple(candidate), entry.get('ticks') or entry['best'] * args.rough, untried))
         costs.calibrate(records)
