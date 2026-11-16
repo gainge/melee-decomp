@@ -1109,9 +1109,10 @@ records for the whole route.
       kept route. A search given up for any reason teaches what it measured:
       the pairs it took (as a first search's), how long it had spent on the
       pair it stopped at (which bounds that pair until some search takes
-      it), and its inputs to the last stage it reached, which are a way for
-      later searches and where an order that begins the same way is searched
-      from. `--tries` orders are searched, each some minutes of the
+      it, and every pair from the same target where the search ended no
+      nearer the next than it began: it could not leave), and its inputs to
+      the last stage it reached, which are a way for later searches and
+      where an order that begins the same way is searched from. `--tries` orders are searched, each some minutes of the
       whole devbox; `report.json` lists each with its estimate, its control
       and its ticks, and the ticks every pair has taken (`--resume` starts
       a later search from them); `best.json` is the kept route, to refine
