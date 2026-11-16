@@ -232,7 +232,7 @@ class Cutting(F.Beam):
 
     def __init__(self, safe):
         self.order, self.first, self.acted, self.sound, self.breaks, self.visits, self.ways = [0, 1], {0: 0}, {0: 0}, {0: 0}, None, {}, {}
-        self.scorers = None
+        self.scorers, self.headway = None, {}
         self.args = argparse.Namespace(band=1, beam=50, per=1, delta=14, follow=0.5, through=0.2, wander=0.0, roam=0.2,
                                        side=0.34, safe=safe, passing=1)
         self.log = lambda row: None
@@ -364,6 +364,7 @@ def check_search(origin, args, whole, folder):
     assert gave is None and not (folder / 'gave.json').exists()
     late, = [json.loads(line) for line in (folder / 'gave.log.jsonl').read_text().splitlines() if '"late"' in line]
     assert late['stage'] == 10 and late['why'] == 'patience' and breaks[-2] + 5 < late['tick'] <= breaks[-2] + 7, late
+    assert len(late['headway']) == 2 and 0 < late['headway'][1] <= late['headway'][0], 'and what headway its last stage had made'
     with R.RouteSession(args.executable.resolve(), args.asset_root.resolve(), origin) as session:
         with R.RouteServer(session) as server, server.keep() as walker:
             partial = R.load_route(folder / 'gave.reached.json', origin).pads

@@ -158,6 +158,7 @@ NEAR = 4.0                        # units to the side of its target within which
 PACE = 0.5                        # least units a tick the guide's distance is priced at
 PLACE = 8.0                       # units to a side of the places whose visits a routeless search counts
 LINGER = 6                        # times --delta a stage is carried at most after one past it is sound
+SETTLED = 20                      # ticks from a stage's first state within which its states' way to its target is its way at first
 SPENT = 20.0                      # ticks a jump the route still had where a state has used it counts in its trail
 HIT = 6.0                         # guide distance at a place a known break was made from, the target over a wall or not
 STRAY = 1.0                       # ticks a unit of distance from the route's way counts in a state's trail
@@ -872,6 +873,15 @@ class Beam:
                 staged.setdefault((stage, window, aim), {}).setdefault(niche(state), []).append(
                     (by_guide, by_way, fine, through, both, own, least))
                 levels[stage] = min(levels.get(stage, own), own)
+        # What headway each stage has made on its own target: the least any state's way to it by the guide
+        # was at first, and has been since. A search given up says both (run).
+        for (stage, window, aim), niches in staged.items():
+            if stage < total and not window and aim == self.order[stage]:
+                best = min(member[0] for members in niches.values() for member in members)
+                row = self.headway.setdefault(stage, [depth, best, best])
+                if depth - row[0] <= SETTLED:
+                    row[1] = min(row[1], best)
+                row[2] = min(row[2], best)
         # A stage with a sound one after it keeps the states that can still be ahead of that one's best
         # once both stages' targets are broken: their ticks to that, against its best's.
         for group in sorted(staged):
@@ -1145,6 +1155,7 @@ class Beam:
         self.finished = None
         self.seen, self.first, self.sound, done = set(), {self.stage(root.state['broken_targets']): 0}, {}, None
         self.acted = {self.stage(root.state['broken_targets']): 0}
+        self.headway = {}       # {stage: [the depth of its first cut, its least way to its target at first, and since]}
         self.leaders = {}       # the first state kept at each stage
         started = time.perf_counter()
         if args.scorers:
@@ -1163,7 +1174,8 @@ class Beam:
                     # Said as a deadline missed is, for whoever asked: the stage it was given up in and when.
                     # A stage every state died in is one no patience would have outlasted.
                     spent = depth if fresh else max(self.first.values()) + args.patience + 1
-                    self.log({'event': 'late', 'stage': max(self.first) + 1, 'tick': start + spent, 'why': 'patience' if fresh else 'dead'})
+                    self.log({'event': 'late', 'stage': max(self.first) + 1, 'tick': start + spent, 'why': 'patience' if fresh else 'dead',
+                              'headway': [round(value, 1) for value in self.headway.get(max(self.first), [0, 0.0, 0.0])[1:]]})
                     break
                 expanded = time.perf_counter()
                 chosen, counts = self.cut(fresh, self.settle(fresh), depth)

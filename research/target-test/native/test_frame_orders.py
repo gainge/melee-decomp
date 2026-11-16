@@ -53,6 +53,11 @@ def check_ranked():
     costs.least[4, 2] = hoped + 50
     assert costs.leg(4, 2) == hoped - 30, 'what one search spent on a pair before giving it up does not outweigh another that took it'
     del costs.rough[4, 2], costs.least[4, 2]
+    # A target a search could not leave: every pair from it costs what was spent there, but one a route has taken.
+    other = costs.leg(4, 6)
+    costs.left[4] = max(hoped, other) + 70
+    assert costs.leg(4, 2) == costs.leg(4, 6) == max(hoped, other) + 70 and costs.leg(3, 1) == 400 and costs.leg(1, 4) == 10
+    del costs.left[4]
     # Pairs enough, each costing two ticks a unit up, a fifth of one down and one across: the fit prices the rest so.
     fitted = O.Costs(distance, 1.5, spots)
     price = lambda a, b: round(abs(spots[b][0] - spots[a][0]) + 2 * max(0, spots[b][1] - spots[a][1]) + 0.2 * max(0, spots[a][1] - spots[b][1]) + 7)
@@ -121,7 +126,7 @@ def check_search(origin, args, whole, folder):
         ticks = next(firsts) if '--order' in options else next(agains)
         if ticks is None:
             rows = [{'event': 'stage', 'stage': 1, 'tick': 200}, {'event': 'stage', 'stage': 2, 'tick': 210},
-                    {'event': 'late', 'stage': 3, 'tick': 400}]
+                    {'event': 'late', 'stage': 3, 'tick': 400, 'why': 'patience', 'headway': [120.0, 118.0]}]
             Path(options['--output']).with_suffix('.log.jsonl').write_text(''.join(json.dumps(row) + '\n' for row in rows))
             Path(options['--output']).with_suffix('.reached.json').write_text(kept_text)
         else:
@@ -155,6 +160,7 @@ def check_search(origin, args, whole, folder):
         'a search given up still teaches what it measured, as no more than that'
     assert [third['order'][1], third['order'][2], O.FIRST * 190] in report['least'], 'and how long the pair it was given up on had taken'
     assert third['reached'] == str(folder / 'out' / 'order-02.reached.json'), 'and where to find what it had reached'
+    assert report['left'] == [[third['order'][1], O.FIRST * 190]], 'given up no nearer its target than it began: it could not leave the one before'
     assert len({tuple(entry['order']) for entry in report['searched']} | {tuple(report['order'])}) == 4
     return {'orders': [entry['order'] for entry in report['searched']], 'from': [entry['from'] for entry in report['searched']]}
 

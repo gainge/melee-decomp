@@ -85,6 +85,7 @@ ROUGH = 1.2             # a first search this far behind the best route is not s
 CLOSE = 1.06            # nor a second this far
 GAIN = 0.01             # nor any that gained less than this share of its ticks
 FIRST = 0.9             # what a pair's ticks in a search given up are counted at: a first search's are generous
+STUCK = 0.75            # a search given up no nearer its target than this share of where it began had not left the one before
 
 
 def ranked(slots, costs, count, skip=()):
@@ -180,6 +181,7 @@ class Costs:
         self.distance, self.pace, self.spots, self.taken, self.fitted = distance, pace, spots, {}, None
         self.rough = {}
         self.least = {}     # for a pair a search gave up on: the ticks it had spent on it by then
+        self.left = {}      # for a target a search gave up at without having come any nearer the next: the same, for every pair from it
         self.track, self.start = track, 0
         self.short = 0.0    # what a pair no searched route has taken has cost over its hoped figure, so far (calibrate)
         self.moving = set() if track is None else {
@@ -307,7 +309,7 @@ class Costs:
         taken = self.tried(before, after, since)
         if taken is not None:
             return taken
-        least, hoped = self.least.get((before, after), self.LEAST), self.hoped(before, after, since)
+        least, hoped = max(self.least.get((before, after), self.LEAST), self.left.get(before, 0.0)), self.hoped(before, after, since)
         rough = self.alike(before, after, since, True) if timed else self.rough.get((before, after))
         if rough is not None:
             # What a search spent on a pair before giving it up bounds only a pair nothing has taken:
@@ -367,7 +369,7 @@ class Costs:
                                 return sum(weight * value for weight, value in zip(weights, span)) - self.MARGIN * error
                             cost = fitted(since + max(self.LEAST, fitted(since))) if moving else fitted(None)
                         rough = match(True)
-                        least = self.least.get((before, after), self.LEAST)
+                        least = max(self.least.get((before, after), self.LEAST), self.left.get(before, 0.0))
                         cost = max(least if rough is None else min(least, rough), min(cost, cost if rough is None else rough))
                         cost += 0.0 if hopeful else self.short
                     if total + cost < onward.get(j, math.inf):
@@ -569,7 +571,16 @@ def main(argv=None):
             # The pair it was given up on took at least the ticks spent on it: without that the model goes
             # on hoping of the pair, and picks the next order that ends the same way.
             pair = (order[late['stage'] - 2] if late['stage'] > 1 else None, order[late['stage'] - 1])
-            costs.least[pair] = max(costs.least.get(pair, 0.0), FIRST * (late['tick'] - max(ticks[late['stage'] - 1], moved)))
+            spent = FIRST * (late['tick'] - max(ticks[late['stage'] - 1], moved))
+            costs.least[pair] = max(costs.least.get(pair, 0.0), spent)
+            first, since = late.get('headway') or (0.0, 0.0)
+            if pair[0] is not None and since > STUCK * first > 0.0:
+                # It never came nearer the target than it began: the search was given up at the target
+                # before, not on the way. The target at the foot of the shaft on Samus's course is such
+                # a place, and the model, charged for the one pair, picked it again with each of the
+                # others after it in turn. Every pair from there is taken to cost as much, until some
+                # search takes one.
+                costs.left[pair[0]] = max(costs.left.get(pair[0], 0.0), spent)
         costs.fit()
 
     def again(path, tick, number):
@@ -600,6 +611,7 @@ def main(argv=None):
         for before, after, ticks in earlier.get('taken', []):
             costs.took(before, after, ticks)
         costs.least.update({(before, after): ticks for before, after, ticks in earlier.get('least', [])})
+        costs.left.update({slot: max(ticks, costs.left.get(slot, 0.0)) for slot, ticks in earlier.get('left', [])})
         costs.rough.update({(before, after): ticks for before, after, ticks in earlier.get('rough', [])})
         for before, after, rough, ticks, began, ended in earlier.get('times', []):
             if (ticks, began, ended) not in costs.times.get((before, after, bool(rough)), ()):
@@ -710,6 +722,7 @@ def main(argv=None):
                            'from': parting(candidate)[0]} for candidate in ranked(order, costs, 5, searched)]
         report['taken'] = [[before, after, ticks] for (before, after), ticks in costs.taken.items()]
         report['least'] = [[before, after, ticks] for (before, after), ticks in costs.least.items()]
+        report['left'] = [[slot, ticks] for slot, ticks in costs.left.items()]
         report['rough'] = [[before, after, ticks] for (before, after), ticks in costs.rough.items()]
         report['times'] = [[before, after, rough, *measured] for (before, after, rough), found in costs.times.items() for measured in found]
         report['starts'] = [[list(found), list(broke), str(path)] for found, broke, path in starts]
