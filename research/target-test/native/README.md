@@ -1075,7 +1075,11 @@ records for the whole route.
       per state: the same search (the replies are the same records), about
       one and a half times as fast on sixteen cores, with one-tick branches
       five times as fast and the rollouts, which are the game's own ticks,
-      now four fifths of the time.
+      now four fifths of the time. Along a whole route with a band that
+      leaves the director's own scoring of a tick's children as the larger
+      part of a tick, so with an arena `--scorers` processes (8) score them
+      for the cut while the arena's workers are idle: the same scores, a
+      third less time an expansion.
       `--order A,B,...` searches an order of the targets on the
       guide alone instead, from the origin or from `--from-tick` of a route,
       and writes whatever completes; a stage that outlasts `--patience` or
