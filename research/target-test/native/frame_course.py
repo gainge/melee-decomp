@@ -123,10 +123,11 @@ class Course:
 
     def trims(self, routes, outputs):
         """Each route trimmed to its output, side by side: the sooner of the two, for each."""
+        asked = [(route, output) for route, output in zip(routes, outputs)
+                 if not output.exists()]        # (it does where the loop was stopped after this step and run again)
         running = [self.run('trim.py', [*self.shared, '--route', route, '--output', output, '--techniques',
-                                        '--workers', self.args.workers], output.with_suffix('.log'))
-                   for route, output in zip(routes, outputs)
-                   if not output.exists()]      # (it does where the loop was stopped after this step and run again)
+                                        '--workers', max(1, self.args.workers // len(asked))], output.with_suffix('.log'))
+                   for route, output in asked]
         for process in running:
             process.wait()
         return [output if output.exists() and ticks_of(output) < ticks_of(route) else Path(route)
@@ -197,7 +198,7 @@ def parse(argv=None):
     parser.add_argument('--build-dir', type=Path, required=True)
     parser.add_argument('--asset-root', type=Path, default=ROOT / 'research/target-test/local/extracted/files')
     parser.add_argument('--arena', type=int, default=32, help='workers of the route arena, shared by the searches of a round')
-    parser.add_argument('--workers', type=int, default=8, help='as trim --workers')
+    parser.add_argument('--workers', type=int, default=16, help='as trim --workers, shared by the routes trimmed at once')
     parser.add_argument('--vocabulary', type=Path, help="the fighter's vocabulary to start from (as frame_beam --vocabulary); copied")
     parser.add_argument('--rounds', type=int, default=12)
     parser.add_argument('--hours', type=float, default=24.0, help='no round is begun after this long')
