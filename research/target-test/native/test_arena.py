@@ -4,8 +4,8 @@ are the server's own at the same ticks, whether kept from the origin or one from
 another (their hashes equal, so the memory behind them is), and by whichever
 worker; branches from a kept state end as the server's forks do, also after
 branches that were stopped as the game stops itself; a program's end, stop and
-checkpoints are the server's; and a slot holds what it held after everything
-run from it."""
+checkpoints are the server's, asked for once or again; and a slot holds what it
+held after everything run from it."""
 import argparse
 import json
 from pathlib import Path
@@ -58,7 +58,9 @@ def check(session, origin):
             stops += sum(isinstance(other, R.RouteExecutionError) for other in theirs)
             programs = [R.Program((R.Step(recorded[tick], 1, 1), R.Step(origin.neutral(), 0, 90, until)), 91, False, True)
                         for until in ('free', 'grounded', 'airborne', 'target-broke')]
-            for (status, state, stop, marks), other in zip(arena.run([(b'N', kept.slot, programs)])[0], server.programs(programs)):
+            asked = arena.run([(b'N', kept.slot, programs)] * 2)
+            assert asked[0] == asked[1], (origin.id, tick, 'a program sent as first packed is not the program')
+            for (status, state, stop, marks), other in zip(asked[0], server.programs(programs)):
                 if isinstance(other, R.RouteExecutionError):
                     assert status == 1, (origin.id, tick, 'a stop the arena ran a program through')
                     continue

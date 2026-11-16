@@ -441,7 +441,7 @@ class Beam:
         # out of an aerial the shield pressed on alternate ticks as expand() presses it, for the landing it halves.
         # The shield goes down on the odd ticks, whichever tick a state is followed from: a child that takes
         # the pad its parent was followed with is then followed just as its parent went on (settle).
-        self.sticks, self.settled = {0: 0, -1: STICKS.index((-T.FULL, 0)), 1: STICKS.index((T.FULL, 0))}, {}
+        self.sticks, self.settled, self.followers = {0: 0, -1: STICKS.index((-T.FULL, 0)), 1: STICKS.index((T.FULL, 0))}, {}, {}
         self.rest = {side: (R.Step(self.pads[stick], 0, HORIZON, 'free'),) for side, stick in self.sticks.items()}
         self.landing = [{side: tuple(R.Step(self.pads[stick + SHIELD * ((step + first) % 2)], 0, 1, 'free') for step in range(HORIZON))
                          for side, stick in self.sticks.items()} for first in (0, 1)]
@@ -768,8 +768,13 @@ class Beam:
                     continue
                 asked = families.setdefault(id(node), (node, [], []))
                 asked[1].append((fine, side, first, aerial))
-                # With checkpoints: the state at every break on the way, for the tick of each (fell).
-                asked[2].append(R.Program((R.Step(self.pads[pad], 1, 1),) + rests[side], HORIZON + 1, False, True))
+                # With checkpoints: the state at every break on the way, for the tick of each (fell). One
+                # program to each pad and way of following, made once: an arena sends it as first packed.
+                which = (pad, press if aerial else None, side)
+                program = self.followers.get(which)
+                if program is None:
+                    program = self.followers[which] = R.Program((R.Step(self.pads[pad], 1, 1),) + rests[side], HORIZON + 1, False, True)
+                asked[2].append(program)
         requests = [(node, programs) for node, _, programs in families.values()]
         for (_, entries, _), replies in zip(families.values(), self.programs(requests)):
             self.rollouts += len(entries)

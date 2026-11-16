@@ -24,6 +24,7 @@ RECORD = R.STATE_RECORD            # a status byte, then the state
 MARK = struct.Struct('<II')
 STOPS = ('complete', 'terminal', 'budget', 'timeout')
 MESSAGE = 24 << 20                 # route_arena.c reads messages up to 32 MiB
+PROGRAMS = 8192                    # programs kept packed at most
 KEYS = ('tick', 'terminal', 'outcome', 'remaining_targets', 'broken_targets', 'break_order', 'match_frames',
         'timer_seconds', 'timer_subframes', 'stock', 'rng_seed', 'motion_id', 'anim_frame', 'allow_interrupt',
         'ground_or_air', 'facing', 'jumps_used', 'percent', 'jumpsquat', 'on_platform', 'input_disabled', 'wall',
@@ -67,12 +68,13 @@ class Arena:
     def __init__(self, session, workers=None, slots=4096, slot_pages=1024, base_pages=1 << 15):
         self.session, self.origin = session, session.origin
         workers = workers or os.cpu_count()
-        head = -(-(8 + 4 * slot_pages) // PAGE) * PAGE
+        head = self.head = -(-(8 + 4 * slot_pages) // PAGE) * PAGE
         self.slot_bytes, self.slots_at = head + slot_pages * PAGE, (1 + base_pages) * PAGE
         self._memory = os.memfd_create('btt-arena')
         os.ftruncate(self._memory, self.slots_at + slots * self.slot_bytes)
         self._map = mmap.mmap(self._memory, self.slots_at + slots * self.slot_bytes)
         self._free = list(range(slots - 1, -1, -1))
+        self._programs = {}     # {id: (a program, its bytes in a request)}
         pairs = [socket.socketpair() for _ in range(workers)]
         self._sockets = [ours for ours, _ in pairs]
         theirs = [other.fileno() for _, other in pairs]
@@ -116,9 +118,11 @@ class Arena:
         return data
 
     def release(self, slot):
-        # The image's pages back to the system: a slot kept for reuse holds what it last held.
+        # The image's pages back to the system: a slot kept for reuse holds what it last held. Only the
+        # pages it holds (its head says how many): the call's cost is in the range it is given.
         at = self.slots_at + slot * self.slot_bytes
-        self._map.madvise(mmap.MADV_REMOVE, at, self.slot_bytes)
+        held = self.head + struct.unpack_from('<I', self._map, at)[0] * PAGE
+        self._map.madvise(mmap.MADV_REMOVE, at, min(self.slot_bytes, -(-held // PAGE) * PAGE))
         self._free.append(slot)
 
     def _request(self, op, slot, items):
@@ -126,10 +130,19 @@ class Arena:
         rows, payload, kept = self.origin.rows, bytearray(op + struct.pack('<II', slot, len(items))), []
         for item in items:
             if op == b'N':
-                payload += struct.pack('<III', len(item.steps), min(item.limit, R.MAX_TICKS),
-                                       int(item.abort_on_timeout) | (int(item.checkpoints) << 1))
-                for step in item:
-                    payload += rows((step.pad,)) + struct.pack('<HHBxf', step.min, step.max, R.CONDITIONS[step.until], step.param)
+                # A program asked for again is sent as it was packed: a search follows its states with a few
+                # hundred programs of ninety steps each, some ten thousand times a tick, and packing them
+                # anew was a fifth of its director's time. Held with its bytes, so its id stays its own.
+                packed = self._programs.get(id(item))
+                if packed is None:
+                    body = bytearray(struct.pack('<III', len(item.steps), min(item.limit, R.MAX_TICKS),
+                                                 int(item.abort_on_timeout) | (int(item.checkpoints) << 1)))
+                    for step in item:
+                        body += rows((step.pad,)) + struct.pack('<HHBxf', step.min, step.max, R.CONDITIONS[step.until], step.param)
+                    packed = (item, bytes(body))
+                    if len(self._programs) < PROGRAMS:
+                        self._programs[id(item)] = packed
+                payload += packed[1]
                 continue
             if op == b'K':
                 R.require(self._free, 'the route arena has no free slot')
