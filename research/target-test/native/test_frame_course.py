@@ -105,6 +105,11 @@ def check(folder):
     assert ways[0] == best and ways[1] == str(out / 'round-02' / 'picks' / 'order-00.json') and len(set(ways)) == len(ways) == 3, \
         'a pass goes by the best route and the best of other orders'
     assert passes[1][passes[1].index('--beam') + 1] == '1000' and passes[1][passes[1].index('--band') + 1] == '2'
+    assert passes[0][passes[0].index('--arena') + 1] == '32' and [asked[asked.index('--arena') + 1] for asked in passes[1:3]] == ['16', '16'], \
+        'two routes are refined side by side, on half the arena each'
+    assert passes[1][passes[1].index('--vocabulary') + 1] != passes[2][passes[2].index('--vocabulary') + 1]
+    tools = [tool for tool, _ in calls]
+    assert tools[3:9] == ['frame_orders.py', 'frame_orders.py', 'trim.py', 'trim.py', 'frame_beam.py', 'frame_beam.py'], tools[:10]
     # Rounds 3 and 4 keep nothing within reach: it ends, the 700 of a fifth round never asked for.
     assert len(state['rounds']) == 4 and state['ticks'] == 767 and state['rounds'][2]['refined'] == [] and state['rounds'][3]['refined'] == []
     assert C.ticks_of(out / 'best.json') == 767 and state['best'] == str(out / 'refined-02-0.trim.json')

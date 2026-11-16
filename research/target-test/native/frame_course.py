@@ -18,7 +18,8 @@ A round is the order search from the best route, then that loop on what it kept:
   beat and a way to go by, and nothing is learned from what its pairs took.
 - The routes they wrote, of whichever orders, that are within `--near` of the soonest there is
   (the best route, or one of the round's own) are each trimmed, searched once more along
-  themselves at `--beam` with the best routes of other orders as ways, and trimmed again. On Donkey Kong's course the trimmer took three
+  themselves at `--beam` with the best routes of other orders as ways, and trimmed again, two
+  side by side. On Donkey Kong's course the trimmer took three
   to six ticks from every route a pass had just been over, in six minutes, where a pass at half the
   cell size and twice the beam found none in fifty-five.
 - Every round resumes from the reports of all the rounds before, with the refined routes as known.
@@ -120,28 +121,44 @@ class Course:
         bar = min([self.state['ticks'] or 1 << 30, *(ticks for ticks, _, _ in found)])
         return [route for route in found if route[0] <= bar * (1 + self.args.near)][:self.args.refines]
 
-    def trim(self, route, output):
-        if not output.exists():     # (it does where the loop was stopped after this step and run again)
-            self.run('trim.py', [*self.shared, '--route', route, '--output', output, '--techniques', '--workers', self.args.workers],
-                     output.with_suffix('.log')).wait()
-        return output if output.exists() and ticks_of(output) < ticks_of(route) else Path(route)
+    def trims(self, routes, outputs):
+        """Each route trimmed to its output, side by side: the sooner of the two, for each."""
+        running = [self.run('trim.py', [*self.shared, '--route', route, '--output', output, '--techniques',
+                                        '--workers', self.args.workers], output.with_suffix('.log'))
+                   for route, output in zip(routes, outputs)
+                   if not output.exists()]      # (it does where the loop was stopped after this step and run again)
+        for process in running:
+            process.wait()
+        return [output if output.exists() and ticks_of(output) < ticks_of(route) else Path(route)
+                for route, output in zip(routes, outputs)]
 
-    def refine(self, route, order, name):
-        """A route trimmed, searched once more along itself with other routes as ways, and trimmed
-        again: (the route this came to, the ticks after each step)."""
-        args, steps = self.args, [ticks_of(route)]
-        route = self.trim(route, self.out / f'refined-{name}.trim.json')
-        steps.append(ticks_of(route))
-        output, ways = self.out / f'refined-{name}.pass.json', self.ways(order)
-        if not output.exists():
-            self.run('frame_beam.py', [*self.shared, '--route', route, '--output', output, '--band', args.band, '--beam', args.beam,
-                                       '--arena', args.arena, '--vocabulary', self.vocabularies[0], *(['--ways', *ways] if ways else [])],
-                     output.with_suffix('.out')).wait()
-        steps.append(ticks_of(output) if output.exists() else steps[-1])
-        if output.exists() and ticks_of(output) < ticks_of(route):
-            route = self.trim(output, self.out / f'refined-{name}.json')
-        steps.append(ticks_of(route))
-        return route, steps
+    def refine(self, routes, number):
+        """A round's routes (each its ticks, path and order) trimmed, searched once more along themselves
+        with other routes as ways, and trimmed again, side by side on shares of the arena: for each,
+        the route this came to and its ticks after each step."""
+        args, names = self.args, [self.out / f'refined-{number:02d}-{index}' for index in range(len(routes))]
+        steps = [[ticks] for ticks, _, _ in routes]
+        trimmed = self.trims([path for _, path, _ in routes], [Path(f'{name}.trim.json') for name in names])
+        passed = [Path(f'{name}.pass.json') for name in names]
+        running = []
+        for route, output, vocabulary, (_, _, order) in zip(trimmed, passed, self.vocabularies, routes):
+            ways = self.ways(order)
+            if not output.exists():
+                running.append(self.run('frame_beam.py', [
+                    *self.shared, '--route', route, '--output', output, '--band', args.band, '--beam', args.beam,
+                    '--arena', args.arena // len(routes), '--vocabulary', vocabulary, *(['--ways', *ways] if ways else [])],
+                    output.with_suffix('.out')))
+        for process in running:
+            process.wait()
+        # A pass writes a route only if it is sooner; one that is, is trimmed again.
+        sooner = [index for index, output in enumerate(passed) if output.exists() and ticks_of(output) < ticks_of(trimmed[index])]
+        again = self.trims([passed[index] for index in sooner], [Path(f'{names[index]}.json') for index in sooner])
+        final = list(trimmed)
+        for index, route in zip(sooner, again):
+            final[index] = route
+        for index, row in enumerate(steps):
+            row += [ticks_of(trimmed[index]), ticks_of(passed[index]) if index in sooner else ticks_of(trimmed[index]), ticks_of(final[index])]
+        return list(zip(final, steps))
 
     def main(self):
         args, started, idle = self.args, time.time(), 0
@@ -155,8 +172,8 @@ class Course:
             # wrote is refined, and the next round resumes from their reports.
             number = cut[0] if cut else max(folders, default=0) + 1
             entry = {'round': number, 'best': self.state['ticks'], 'asked': None if cut else self.orders(number), 'refined': []}
-            for index, (ticks, path, order) in enumerate(self.candidates(number)):
-                route, steps = self.refine(path, order, f'{number:02d}-{index}')
+            near = self.candidates(number)
+            for (_, _, order), (route, steps) in zip(near, self.refine(near, number)):
                 entry['refined'].append({'order': order, 'steps': steps, 'route': str(route)})
                 self.state['known'].append({'route': str(route), 'order': order, 'ticks': steps[-1]})
                 if self.state['ticks'] is None or steps[-1] < self.state['ticks']:
@@ -197,7 +214,7 @@ def parse(argv=None):
     parser.add_argument('--beam', type=int, default=1000, help="the beam of a refined route's pass along itself")
     parser.add_argument('--near', type=float, default=0.02,
                         help="how far behind the best route, as a share of its ticks, a round's route may be and still be refined")
-    parser.add_argument('--refines', type=int, default=2, help='routes refined a round, at most')
+    parser.add_argument('--refines', type=int, default=2, choices=(1, 2), help='routes refined a round, side by side, at most')
     args = parser.parse_args(argv)
     # The searches write the paths they are given into their reports, which later rounds read.
     for name in ('case', 'seed', 'output', 'build_dir', 'asset_root'):
