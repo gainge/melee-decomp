@@ -2,8 +2,9 @@
 """frame_course: the loop round the order search, the trimmer and the frame beam, with
 each tool replaced by a stand-in that writes what it is told to (their own tests cover
 them). The first round is the model's picks from the seed on the whole arena; later
-rounds are two searches on half each, moves and the picks beyond them, resumed from
-every report so far with the refined routes as known; the routes of a round within
+rounds are three searches on a third each (moves, the picks beyond them, and what
+those two leave), sharing their claims and resumed from every report so far with
+the refined routes as known; the routes of a round within
 reach of the soonest there is are trimmed, passed over with other orders'
 routes as ways and trimmed again, the soonest becoming the best route; it ends after
 rounds that keep nothing, and run again on its folder goes on from the next round,
@@ -30,10 +31,10 @@ def check(folder):
     # What each round's searches write: {search: [(order, ticks)]}. Round 1: two routes. Round 2: a move sooner
     # than the best and a pick just behind it. Rounds 3 and 4: nothing within reach.
     script = iter([{'picks': [([1, 0, 2], 900), ([0, 1, 2], 800)]},
-                   {'moves': [([0, 2, 1], 770)], 'picks': [([2, 1, 0], 785)]},
-                   {'moves': [([2, 0, 1], 990)], 'picks': []},
-                   {'moves': [], 'picks': []},
-                   {'moves': [([1, 2, 0], 700)], 'picks': []}])
+                   {'moves': [([0, 2, 1], 770)], 'picks': [([2, 1, 0], 785)], 'more': []},
+                   {'moves': [([2, 0, 1], 990)], 'picks': [], 'more': []},
+                   {'moves': [], 'picks': [], 'more': []},
+                   {'moves': [], 'picks': [], 'more': [([1, 2, 0], 700)]}])
     rounds = {}
 
     def stand_in(tool, arguments, log):
@@ -88,14 +89,17 @@ def check(folder):
     # Round 1: the sooner route is refined and is the best (800 -> 797 trimmed -> 792 passed -> 789); the other is far behind it.
     one = state['rounds'][0]
     assert [row['steps'] for row in one['refined']] == [[800, 797, 792, 789]], one['refined']
-    moves, picks = orders[1], orders[2]
+    moves, picks, more = orders[1:4]
     best = str(out / 'refined-01-0.json')
-    for asked in (moves, picks):
-        assert asked[asked.index('--route') + 1] == best and '--seed' not in asked and asked[asked.index('--arena') + 1] == '16'
+    for asked in (moves, picks, more):
+        assert asked[asked.index('--route') + 1] == best and '--seed' not in asked
         assert asked[asked.index('--resume') + 1] == str(out / 'round-01' / 'picks' / 'report.json'), 'a round resumes from every report'
         assert '--known' not in asked, 'the one refined route is its own'
+        assert asked[asked.index('--claims') + 1] == str(out / 'round-02' / 'claims'), 'the three share their claims'
+    assert [asked[asked.index('--arena') + 1] for asked in (moves, picks, more)] == ['12', '10', '10'], 'and the arena'
     assert moves[moves.index('--moves') + 1] == '3' and moves[moves.index('--tries') + 1] == '0'
-    assert '--beyond' in picks and '--moves' not in picks and moves[moves.index('--vocabulary') + 1] != picks[picks.index('--vocabulary') + 1]
+    assert '--beyond' in picks and '--moves' not in picks and '--beyond' not in more and more[more.index('--moves') + 1] == '3'
+    assert len({asked[asked.index('--vocabulary') + 1] for asked in (moves, picks, more)}) == 3
     # Round 2: the move (770) is sooner than the best (789) and the pick (785) within reach of the move: both are refined.
     # A pass finds nothing under 780 ticks, so the move is trimmed once (767) and is the best; the pick is trimmed to
     # 782, passed to 777 and trimmed to 774: known, and not the best.
@@ -105,14 +109,14 @@ def check(folder):
     ways = passes[1][passes[1].index('--ways') + 1:]
     assert ways[0] == best and ways[1] == str(out / 'round-02' / 'picks' / 'order-00.json') and len(set(ways)) == len(ways) == 6, \
         'a pass goes by the best route and the best of other orders'
-    assert ways[3:] == [str(out / folder / 'gave.reached.json') for folder in ('round-01/picks', 'round-02/moves', 'round-02/picks')], \
+    assert ways[3:] == [str(out / folder / 'gave.reached.json') for folder in ('round-02/more', 'round-02/moves', 'round-02/picks')], \
         'and by what searches given up had reached'
     assert passes[1][passes[1].index('--beam') + 1] == '1000' and passes[1][passes[1].index('--band') + 1] == '2'
     assert passes[0][passes[0].index('--arena') + 1] == '32' and [asked[asked.index('--arena') + 1] for asked in passes[1:3]] == ['16', '16'], \
         'two routes are refined side by side, on half the arena each'
     assert passes[1][passes[1].index('--vocabulary') + 1] != passes[2][passes[2].index('--vocabulary') + 1]
     tools = [tool for tool, _ in calls]
-    assert tools[4:11] == ['frame_orders.py', 'frame_orders.py', 'trim.py', 'trim.py', 'frame_beam.py', 'frame_beam.py', 'trim.py'], tools[:12]
+    assert tools[4:12] == ['frame_orders.py'] * 3 + ['trim.py', 'trim.py', 'frame_beam.py', 'frame_beam.py', 'trim.py'], tools[:13]
     # Rounds 3 and 4 keep nothing within reach: it ends, the 700 of a fifth round never asked for.
     assert len(state['rounds']) == 4 and state['ticks'] == 767 and state['rounds'][2]['refined'] == [] and state['rounds'][3]['refined'] == []
     assert C.ticks_of(out / 'best.json') == 767 and state['best'] == str(out / 'refined-02-0.trim.json')
@@ -121,8 +125,8 @@ def check(folder):
     # Run again on the folder: it goes on with a fifth round from what it had, and at its target ends.
     state = C.Course(C.parse(argv + ['--target', '700']), stand_in).main()
     assert [entry['round'] for entry in state['rounds']] == [1, 2, 3, 4, 5] and state['ticks'] == 697
-    last = [arguments for tool, arguments in calls if tool == 'frame_orders.py'][-2]
-    assert last[last.index('--route') + 1] == str(out / 'refined-02-0.trim.json') and len(last[last.index('--resume') + 1:last.index('--known')]) == 7
+    last = [arguments for tool, arguments in calls if tool == 'frame_orders.py'][-3]
+    assert last[last.index('--route') + 1] == str(out / 'refined-02-0.trim.json') and len(last[last.index('--resume') + 1:last.index('--known')]) == 10
     assert last[last.index('--known') + 1:last.index('--output')] == [best, str(out / 'refined-02-1.json')], \
         'a round knows the refined routes that are not its own'
     state = C.Course(C.parse(argv + ['--target', '700']), stand_in).main()
@@ -136,9 +140,9 @@ def check(folder):
         {'order': [0, 1, 2], 'found': [0, 1, 2], 'ticks': 850, 'route': str(cut / 'round-01' / 'picks' / 'order-00.json')}]}))
     (cut / 'refined-01-0.trim.json').write_text(route(840))
     del calls[:]
-    rounds['round-02'] = {'moves': [], 'picks': []}
+    rounds['round-02'] = {'moves': [], 'picks': [], 'more': []}
     again = C.Course(C.parse([*argv[:4], '--output', str(cut), *argv[6:], '--rounds', '2']), stand_in).main()
-    assert [tool for tool, _ in calls] == ['frame_beam.py', 'trim.py', 'frame_orders.py', 'frame_orders.py']
+    assert [tool for tool, _ in calls] == ['frame_beam.py', 'trim.py'] + ['frame_orders.py'] * 3
     assert again['rounds'][0]['asked'] is None and again['rounds'][0]['refined'][0]['steps'] == [850, 840, 835, 832]
     assert str(cut / 'round-01' / 'picks' / 'report.json') in calls[2][1] and '--seed' not in calls[2][1]
     return {'rounds': [[row['steps'] for row in entry['refined']] for entry in state['rounds']], 'ticks': state['ticks']}

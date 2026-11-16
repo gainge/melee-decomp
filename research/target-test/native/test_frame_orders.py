@@ -13,8 +13,9 @@ ahead of the route there is then searched whole. The beam itself is replaced her
 with the kept route (test_frame_beam covers the real one). A route given as a seed
 teaches nothing and no order begins from its breaks; a known route teaches as the
 route does; an order that begins as a search given up did is begun from what that
-search had reached; picks beyond the moves leave the orders one move away alone. Skips the
-engine part without the qualified Fox case."""
+search had reached; picks beyond the moves leave the orders one move away alone, and a search beside
+others passes over the orders they have claimed. Skips the engine part without the
+qualified Fox case."""
 import argparse
 import itertools
 import json
@@ -298,6 +299,14 @@ def check_seed(origin, args, whole, folder):
         shared = next(k for k, (a, b) in enumerate(zip(entry['order'], plain['order'][:3] + [None])) if a != b)
         assert entry['from'] == ([0] + breaks)[shared], 'each order from the last break it shares with what was reached'
     assert resumed['starts'] == [[plain['order'][:3], breaks[:3], str(folder / 'gave.reached.json')]]
+    # Beside another search: an order the other has claimed is passed over, and what this one searches it claims.
+    alone = ask('alone', '--tries', '2', '--again', '0')
+    claims = folder / 'claims'
+    claims.mkdir()
+    (claims / ('-'.join(map(str, alone['searched'][0]['order'])) + '.txt')).write_text('')
+    beside = ask('beside', '--tries', '2', '--again', '0', '--claims', str(claims))
+    assert alone['searched'][0]['order'] not in [entry['order'] for entry in beside['searched']] and len(beside['searched']) == 2
+    assert {path.name for path in claims.iterdir()} >= {'-'.join(map(str, entry['order'])) + '.txt' for entry in beside['searched']}
     beyond = ask('beyond', '--tries', '2', '--beyond', '--again', '0')
     near = O.nearby(plain['order'])
     assert all(tuple(entry['order']) not in near for entry in beyond['searched']) and len(beyond['searched']) == 2

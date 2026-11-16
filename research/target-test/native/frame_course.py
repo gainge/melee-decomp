@@ -11,11 +11,12 @@ not heard prices every order built on them as if it had not happened.
 
 A round is the order search from the best route, then that loop on what it kept:
 
-- Two searches run beside each other on half the arena each, since one search leaves a third of
-  its workers idle while its director cuts: orders one move from the best routes (--moves), and the
-  model's own picks from the orders further off (--tries --beyond). The first round has no searched
-  route to move from and is the model's picks alone, from the seed (--seed): a seed is a time to
-  beat and a way to go by, and nothing is learned from what its pairs took.
+- Three searches run beside each other on a third of the arena each, since one search leaves a
+  third of its workers idle while its director cuts and two leave as much of the host: orders one
+  move from the best routes (--moves), the model's own picks from the orders further off (--tries
+  --beyond), and whichever moves and picks those two have not claimed (--claims). The first round
+  has no searched route to move from and is the model's picks alone, from the seed (--seed): a
+  seed is a time to beat and a way to go by, and nothing is learned from what its pairs took.
 - The routes they wrote, of whichever orders, that are within `--near` of the soonest there is
   (the best route, or one of the round's own) are each trimmed, searched once more along
   themselves at `--beam` with the best routes of other orders as ways, and trimmed again, two
@@ -61,8 +62,8 @@ class Course:
             'case': str(args.case), 'seed': str(args.seed), 'best': None, 'ticks': None, 'known': [], 'rounds': []}
         # `known`: the routes refined so far, each with its order and ticks; `best` is the soonest of them.
         self.shared = ['--case', args.case, '--build-dir', args.build_dir, '--asset-root', args.asset_root]
-        # A search reads and writes its vocabulary whole: each of two at once has a copy of its own.
-        self.vocabularies = [self.out / f'vocabulary-{letter}.pkl' for letter in 'ab']
+        # A search reads and writes its vocabulary whole: each of those run at once has a copy of its own.
+        self.vocabularies = [self.out / f'vocabulary-{letter}.pkl' for letter in 'abc']
         for path in self.vocabularies:
             if args.vocabulary is not None and args.vocabulary.exists() and not path.exists():
                 shutil.copy(args.vocabulary, path)
@@ -106,10 +107,12 @@ class Course:
         if self.state['best'] is None:
             asked = {'picks': ['--route', args.seed, '--seed', '--tries', args.first, '--arena', args.arena, *resume]}
         else:
-            asked = {'moves': ['--route', self.state['best'], '--moves', args.moves, '--bases', args.bases, '--tries', 0,
-                               '--arena', args.arena // 2, *resume],
-                     'picks': ['--route', self.state['best'], '--tries', args.tries, '--beyond', '--bases', args.bases,
-                               '--arena', args.arena - args.arena // 2, *resume]}
+            # Three side by side, each with a third of the arena, sharing a folder of claims: the moves, the
+            # model's picks beyond them, and one that makes whichever moves and picks the others have not.
+            share, shared = args.arena // 3, ['--route', self.state['best'], '--bases', args.bases, '--claims', folder / 'claims', *resume]
+            asked = {'moves': ['--moves', args.moves, '--tries', 0, '--arena', args.arena - 2 * share, *shared],
+                     'picks': ['--tries', args.tries, '--beyond', '--arena', share, *shared],
+                     'more': ['--moves', args.moves, '--tries', args.tries, '--arena', share, *shared]}
         running = [self.run('frame_orders.py', [*common, *arguments, '--output', folder / name, '--vocabulary', vocabulary],
                             folder / f'{name}.log')
                    for (name, arguments), vocabulary in zip(asked.items(), self.vocabularies)]

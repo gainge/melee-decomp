@@ -1135,15 +1135,18 @@ records for the whole route.
       `--known ROUTE...` are routes refined since they were searched, to
       learn from as from the route itself; `--beyond` leaves the orders one
       move from the best routes out of the model's picks, for a search with
-      `--moves` running beside it.
+      `--moves` running beside it, and `--claims DIR` is a folder shared by
+      searches running side by side, in which the first to name an order has
+      it and the others pass it over.
     - **The course loop** ([`frame_course.py`](frame_course.py)) is those
       tools in turn, unattended, from a seed route to a refined one:
       `frame_course.py --case CASE --seed ROUTE --output DIR --build-dir
       BUILD --arena 32 --vocabulary FILE [--target TICKS]`. A round is the
-      order search (the first from the seed; later ones two searches side
-      by side on half the arena each, the moves and the picks beyond them,
-      since one search leaves a third of its workers idle while its
-      director cuts), then each of the round's routes that is sooner than
+      order search (the first from the seed; later ones three searches side
+      by side on a third of the arena each and sharing their claims: the
+      moves, the picks beyond them, and what those two leave, since one
+      search leaves a third of its workers idle while its director cuts and
+      two leave as much of the host), then each of the round's routes that is sooner than
       the best or within `--near` of it trimmed, searched once more along
       itself at `--beam` with other orders' best routes as ways, and
       trimmed again; the next round resumes from every report with the

@@ -72,6 +72,7 @@ import argparse
 import itertools
 import json
 import math
+import os
 import time
 from pathlib import Path
 
@@ -490,6 +491,9 @@ def main(argv=None):
     parser.add_argument('--beyond', action='store_true',
                         help="the model's picks leave out the orders one move from the best routes: those are for a "
                              "search with --moves, which may be running beside this one")
+    parser.add_argument('--claims', type=Path,
+                        help='a folder shared by searches running beside each other: an order named there by one is '
+                             'passed over by the others, so several can make moves and picks at once')
     parser.add_argument('--beam', type=int, default=500, help='states kept per stage and tick in each search')
     parser.add_argument('--band', type=int, default=1,
                         help="as frame_beam --band, for an order's searches along its own route: each then also tries "
@@ -824,6 +828,19 @@ def main(argv=None):
         costs.calibrate(records)
         write(entry)
 
+    def mine(candidate):
+        """Whether an order is this search's to make: always, unless searches running beside it share a
+        folder of claims, in which the first to name an order has it and the others pass it over."""
+        if args.claims is None or args.dry:
+            return True
+        args.claims.mkdir(parents=True, exist_ok=True)
+        try:
+            os.close(os.open(args.claims / ('-'.join(map(str, candidate)) + '.txt'), os.O_CREAT | os.O_EXCL | os.O_WRONLY))
+        except FileExistsError:
+            searched.add(tuple(candidate))
+            return False
+        return True
+
     def based():
         """The best route of each order searched, best first: the few that moves are made from."""
         bases = {}
@@ -847,14 +864,17 @@ def main(argv=None):
             own, took = costs.chain(base[0], True), base[1][-1] + 1
             near += [(took + costs.chain(candidate, True) - own, candidate, took, base[0])
                      for candidate in nearby(base[0]) if candidate not in searched]
-        near = sorted(move for move in near if move[0] < move[2])
-        if not near:
+        move = next((move for move in sorted(move for move in near if move[0] < move[2]) if mine(move[1])), None)
+        if move is None:
             break
-        _, candidate, bar, base = near[0]
+        _, candidate, bar, base = move
         pick(candidate, f'move-{number:02d}', bar, move=list(base))
     for number in range(args.tries):
-        left = searched.union(*(nearby(base[0]) for base in based())) if args.beyond else searched
-        candidate, = ranked(order, costs, 1, left)
+        while True:
+            left = searched.union(*(nearby(base[0]) for base in based())) if args.beyond else searched
+            candidate, = ranked(order, costs, 1, left)
+            if mine(candidate):
+                break
         pick(candidate, f'order-{number:02d}')
     return report
 
