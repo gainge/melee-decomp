@@ -1112,7 +1112,10 @@ records for the whole route.
       it, and every pair from the same target where the search ended no
       nearer the next than it began: it could not leave), and its inputs to
       the last stage it reached, which are a way for later searches and
-      where an order that begins the same way is searched from. `--tries` orders are searched, each some minutes of the
+      where an order that begins the same way is searched from. An untried
+      pair from a target three of whose pairs are known is not hoped at
+      under half the least of them: the fit prices a pair by how far apart
+      its targets are, and a target in a pit is near nothing. `--tries` orders are searched, each some minutes of the
       whole devbox; `report.json` lists each with its estimate, its control
       and its ticks, and the ticks every pair has taken (`--resume` starts
       a later search from them); `best.json` is the kept route, to refine

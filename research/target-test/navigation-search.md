@@ -1403,7 +1403,11 @@ charged by the pair it stopped at alone). What it spent on that pair outweighed 
 search that had since taken the pair. And a search that ended no nearer its target
 than it began had not been stopped on the way but at the target before: every pair
 from there is bounded by what was spent, until one is taken. The foot of the shaft is
-such a place. It can be left, at about three hundred ticks.
+such a place. It can be left, at about two hundred and fifty ticks, and a search that
+does leave it teaches the model one pair where the lesson is the target: the fit prices
+a pair by how far apart its targets are, and the next target hoped of from the shaft
+hangs a hundred units over it. Where three pairs from a target are known, an untried
+one hoped at under half the least of them is taken at that least.
 
 Two things about searches run side by side. Two of them left a third of the host
 idle, each director being what its own arena waits on; searches that share a folder of
