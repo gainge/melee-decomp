@@ -48,9 +48,10 @@ cold-replay agreement checks native consistency only.
   same tools, with three changes that course showed the need of (what can act judged by
   motion and not by the attacks' flag, a band of the order searched in one pass, riding
   a known route by trial), took the search's 1481-frame route to 632 and the order
-  search took that to **546 (9.10 s, `beam-546-01`, captured and matched): under the
-  RTA record**, with the TAS 13 frames ahead. See
-  [the frame beam](#route-refinement-in-policy-space).
+  search took that to **545 (9.08 s, `beam-545-01`, captured and matched): under the
+  RTA record**, with the TAS 12 frames ahead. A search's states are now page images
+  in a route arena and not a process each, which with one compiler flag doubled its
+  pace. See [the frame beam](#route-refinement-in-policy-space).
 - **The 2026-11-08 quality screen does not justify a new default.** Three isolated
   prototypes produce useful individual routes, with mixed paired results. The
   [results and next experiments](#route-quality-experiments-2026-11-08) distinguish
@@ -1305,6 +1306,21 @@ former pace, on the same replies: `test_arena.py` holds the arena to the fork se
 state for state. Where the rollouts go is the next thing to look at: a third of
 their ticks follow air dodges, of which the cut keeps one in two hundred, and a
 quarter follow specials it has never kept.
+
+At that pace three things were asked the same evening. A whole pass along the 546-frame
+route with three-target windows (`--band 3`, beam 500, a frontier of some 2,400 states,
+an hour of the host): it led the route by ten ticks where the fighter could first act
+after the seventh target, by two after the climb, and finished one tick sooner, 670 (545
+frames, 9.08 s; `beam-545-01`, captured and matched: the first route found in an arena
+to be put to Dolphin). The order search, its moves now ranked by the difference the
+model makes between an order and the route it is a move from (the model's figure for a
+route already searched is 619 where the route took 671, so hope set against a route's
+ticks called three hundred orders better than the best and set against the model's own
+figure for it, eight): its first move came back to the best route's own order at 670,
+and its second, the left side first with the target under the platform's neighbour left
+for the way down, made 673 where that family had stood at 678, still ending on the
+double that the moving target allows no sooner than tick 663. Two shapes, three
+searches, 670 to 673: the recorded TAS is at 658.
 
 A first search does not rank orders on this course (848, 812 and 865 ticks for orders
 that refine to 778, 685 and 757), a refined one does, and an order costs two hours of
