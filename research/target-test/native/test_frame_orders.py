@@ -12,7 +12,8 @@ the break before them until the target after them breaks, and only the one
 ahead of the route there is then searched whole. The beam itself is replaced here by a stand-in that answers
 with the kept route (test_frame_beam covers the real one). A route given as a seed
 teaches nothing and no order begins from its breaks; a known route teaches as the
-route does; picks beyond the moves leave the orders one move away alone. Skips the
+route does; an order that begins as a search given up did is begun from what that
+search had reached; picks beyond the moves leave the orders one move away alone. Skips the
 engine part without the qualified Fox case."""
 import argparse
 import itertools
@@ -81,6 +82,20 @@ def check_ranked():
         'found elsewhere, it costs what the fit says of where it is'
     assert timed.leg(0, 1, 1600) == timed.taken[0, 1], 'targets that stand still cost what they took, whenever'
     assert O.ranked(slots, timed, 3) == sorted(itertools.permutations(slots), key=timed.estimate)[:3]
+    # Where an order is searched from. Of routes searched whole, the break from which it is expected to finish
+    # soonest: a route that shares three targets but has them late loses to one that shares two and has them soon.
+    slow, quick = ((3, 1, 4, 2), [100, 200, 300, 400], 'slow.json'), ((3, 1, 2, 4), [20, 40, 60, 80], 'quick.json')
+    legs = [15.0, 20.0, 20.0, 20.0]
+    assert O.begin((3, 1, 4, 0), [slow], [], legs, 5, 'seed.json') == (0, Path('seed.json')), 'the origin, where every break is late'
+    assert O.begin((3, 1, 4, 0), [slow, quick], [], legs, 5, 'seed.json') == (40, Path('quick.json'))
+    assert O.begin((3, 1, 2, 4), [slow, quick], [], legs, 5, 'seed.json') == (80, Path('quick.json')), 'its own order: from its last break'
+    # What a search given up had reached is begun from where no whole route shares as many targets, whatever
+    # the model hopes of the pairs; with as many shared by a whole route, the choice is among whole routes.
+    gave = ((3, 1, 4), [90, 190, 290], 'gave.reached.json')
+    assert O.begin((3, 1, 4, 0), [quick], [gave], legs, 5, 'seed.json') == (290, Path('gave.reached.json'))
+    assert O.begin((3, 1, 0, 4), [quick], [gave], legs, 5, 'seed.json') == (40, Path('quick.json'))
+    assert O.begin((3, 0, 1, 4), [], [gave], legs, 5, 'seed.json') == (90, Path('gave.reached.json'))
+    assert O.begin((0, 3, 1, 4), [], [gave], legs, 5, 'seed.json') == (0, Path('seed.json'))
     # The orders one move from an order: each target put at each other place, a swap of neighbours counted once.
     near = O.nearby([3, 1, 4, 2])
     assert len(near) == 9 and {(1, 3, 4, 2), (1, 4, 2, 3), (2, 3, 1, 4)} <= near and (3, 1, 4, 2) not in near
@@ -106,6 +121,7 @@ def check_search(origin, args, whole, folder):
             rows = [{'event': 'stage', 'stage': 1, 'tick': 200}, {'event': 'stage', 'stage': 2, 'tick': 210},
                     {'event': 'late', 'stage': 3, 'tick': 400}]
             Path(options['--output']).with_suffix('.log.jsonl').write_text(''.join(json.dumps(row) + '\n' for row in rows))
+            Path(options['--output']).with_suffix('.reached.json').write_text(kept_text)
         else:
             Path(options['--output']).write_text(kept_text)
         return ticks
@@ -136,6 +152,7 @@ def check_search(origin, args, whole, folder):
     assert third['first'] is None and [third['order'][0], third['order'][1], O.FIRST * 10] in report['rough'], \
         'a search given up still teaches what it measured, as no more than that'
     assert [third['order'][1], third['order'][2], O.FIRST * 190] in report['least'], 'and how long the pair it was given up on had taken'
+    assert third['reached'] == str(folder / 'out' / 'order-02.reached.json'), 'and where to find what it had reached'
     assert len({tuple(entry['order']) for entry in report['searched']} | {tuple(report['order'])}) == 4
     return {'orders': [entry['order'] for entry in report['searched']], 'from': [entry['from'] for entry in report['searched']]}
 
@@ -230,6 +247,9 @@ def check_seed(origin, args, whole, folder):
     and picks beyond the moves leave the orders one move from the best routes alone."""
     (folder / 'route.json').write_text(json.dumps(R.Route(origin.id, whole).to_json()))
     kept_text, calls = (folder / 'route.json').read_text(), []
+    with R.RouteSession(args.executable.resolve(), args.asset_root.resolve(), origin) as session:
+        with R.RouteServer(session) as server, server.keep() as walker:
+            breaks = O.F.breaks_of(walker, whole)[1]
 
     def stand_in(argv):
         argv, ways = (argv[:argv.index('--ways')], argv[argv.index('--ways') + 1:]) if '--ways' in argv else (argv, None)
@@ -255,6 +275,15 @@ def check_seed(origin, args, whole, folder):
     known = ask('known', '--seed', '--known', str(folder / 'route.json'), '--tries', '0')
     assert known['taken'] == plain['taken'], 'a known route is learned from as the route is'
     assert all(entry['order'] != plain['order'] for entry in known['next']), 'and its order not searched again'
+    # What a search given up had reached comes back from its report as somewhere to begin from: its targets but the last.
+    (folder / 'gave.reached.json').write_text(json.dumps(R.Route(origin.id, whole[:breaks[3]]).to_json()))
+    (folder / 'gave.report.json').write_text(json.dumps({'searched': [
+        {'order': plain['order'][:4] + plain['order'][:3:-1], 'reached': str(folder / 'gave.reached.json')}]}))
+    resumed = ask('resumed', '--seed', '--tries', '0', '--resume', str(folder / 'gave.report.json'))
+    for entry in resumed['next']:
+        shared = next(k for k, (a, b) in enumerate(zip(entry['order'], plain['order'][:3] + [None])) if a != b)
+        assert entry['from'] == ([0] + breaks)[shared], 'each order from the last break it shares with what was reached'
+    assert resumed['starts'] == [[plain['order'][:3], breaks[:3], str(folder / 'gave.reached.json')]]
     beyond = ask('beyond', '--tries', '2', '--beyond', '--again', '0')
     near = O.nearby(plain['order'])
     assert all(tuple(entry['order']) not in near for entry in beyond['searched']) and len(beyond['searched']) == 2

@@ -299,8 +299,24 @@ def check_search(origin, args, whole, folder):
     assert held <= len(whole)
     if held < len(whole):
         assert len(R.load_route(folder / 'arena.json', origin).pads) == held
+    # An order given up: searched from a tick before the route's ninth break with patience for a few ticks
+    # more, it says where it stopped as a deadline missed is said, and leaves the inputs it had reached.
+    assert breaks[-1] - breaks[-2] > 12, 'the last target is more than a few ticks after the ninth'
+    gave = F.main(['--case', str(origin.case_path), '--route', str(folder / 'route.json'), '--order', ','.join(map(str, order)),
+                   '--output', str(folder / 'gave.json'), '--build-dir', str(args.executable.resolve().parent),
+                   '--asset-root', str(args.asset_root), '--beam', '40', '--per', '2', '--patience', '5',
+                   '--from-tick', str(breaks[-2] - 1), '--vocabulary', str(folder / 'vocabulary.pkl'), '--report', '10'])
+    assert gave is None and not (folder / 'gave.json').exists()
+    late, = [json.loads(line) for line in (folder / 'gave.log.jsonl').read_text().splitlines() if '"late"' in line]
+    assert late['stage'] == 10 and late['why'] == 'patience' and breaks[-2] + 5 < late['tick'] <= breaks[-2] + 7, late
+    with R.RouteSession(args.executable.resolve(), args.asset_root.resolve(), origin) as session:
+        with R.RouteServer(session) as server, server.keep() as walker:
+            partial = R.load_route(folder / 'gave.reached.json', origin).pads
+            begun = F.breaks_of(walker, partial)
+    assert partial[:breaks[-2] - 1] == whole[:breaks[-2] - 1] and begun[0] == order[:9] and begun[1][:8] == breaks[:8], \
+        'the first state through the last stage reached: the route to where it was searched from, and its own inputs on'
     return {'ticks': ticks, 'was': len(whole), 'banded': banded, 'arena': held, 'expansions': rows[-1]['expansions'],
-            'kinds': len(kept.known)}
+            'kinds': len(kept.known), 'gave': late['tick']}
 
 
 def main():

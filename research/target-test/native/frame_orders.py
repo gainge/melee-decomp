@@ -126,6 +126,35 @@ def nearby(order):
     return out
 
 
+def begin(candidate, routes, starts, legs, start, route):
+    """Where an order is searched from: a tick at which a searched route has broken some of the order's
+    first targets, in its order, and that route. Of every such tick of every route in `routes` (each an
+    order, its breaks and its path), the one from which the order is expected to finish soonest, `legs`
+    being what the model makes of each of its pairs and `start` the tick the fighter first moves; the
+    origin, by `route`, if that is soonest. (The route that shares most of the order's beginning is not
+    it when that beginning is slow: a first search of long ago shares seven targets with an order whose
+    refined routes share five, and has them a hundred and fifty ticks later.)
+
+    Where no route searched whole begins as the order does for as long as a search given up did
+    (`starts`: what each had reached, less its last target), the order is begun from what that search
+    had reached. Its ticks there are a first search's, which the order's own from the origin would be
+    too, and the model's hope of those pairs is no reason to spend that search again: every pick after
+    an order given up at its fifth target would else break the same four first, a third of its search."""
+    def together(known):
+        return next((k for k, (a, b) in enumerate(zip(known[0], candidate)) if a != b), min(len(known[0]), len(candidate)))
+
+    count, known = max(((together(known), known) for known in starts), key=lambda shared: shared[0], default=(0, None))
+    if count > max(map(together, routes), default=0):
+        return known[1][count - 1], Path(known[2])
+    choices = [(start + sum(legs), 0, 0, str(route))]
+    for known in routes:
+        for count in range(together(known) + 1):
+            at = known[1][count - 1] if count else 0
+            choices.append((max(at, start) + sum(legs[count:]), -count, at, str(known[2])))
+    _, _, tick, path = min(choices)
+    return tick, Path(path)
+
+
 class Costs:
     """What each pair of consecutive targets is expected to take, in ticks (`None` stands for the place the
     fighter first moves from). A pair a route searched whole has taken costs the fewest ticks it took. Any
@@ -506,6 +535,16 @@ def main(argv=None):
         prefix = path.with_suffix('.until.json')
         return (at, prefix) if at is not None and prefix.exists() else (None, None)
 
+    def begun(path):
+        """The inputs a search given up had made when it reached its last stage: the targets broken before
+        the last of them, in order, each break's tick, and the path. An order that starts the same way may
+        be begun from any of those breaks (the last is the first state through its stage, which is seldom
+        one to go on from; each before it did go on)."""
+        with R.RouteSession((args.build_dir / 'scene-start-probe').resolve(), args.asset_root.resolve(), origin) as session, \
+                S.World(session, ticks=args.track_ticks, calibrate=False) as world, world.root.keep() as walker:
+            found, breaks, *_ = F.breaks_of(walker, R.load_route(path, origin).pads)
+        return tuple(found[:-1]), breaks[:-1], path
+
     def reached(name, order):
         """What a search that was given up still measured: the ticks between the stages it reached in turn."""
         ticks = {}
@@ -540,6 +579,7 @@ def main(argv=None):
     costs = Costs(distance, pace, spots, track)
     searched, ways, started, best = {tuple(order)}, [kept], time.perf_counter(), breaks[-1] + 1
     routes = [(tuple(order), breaks, kept)]      # every route searched whole: its order as it broke them, its breaks, its path
+    starts = []     # the same of what each search given up had reached: first targets to begin other orders from
     if args.seed:
         # A seed's pairs are several times what the frame beam makes of them (a first target beside the
         # spawn at sixty-three ticks on Samus's course), and each stays the least its pair has taken until
@@ -576,6 +616,8 @@ def main(argv=None):
                     tried = set().union(*known.values())
                     pairs = list(zip([None] + entry['order'], entry['order']))
                     records.append((tuple(entry['order']), came, [pair for pair in pairs if pair not in tried]))
+            if entry.get('reached') and Path(entry['reached']).exists():
+                starts.append(begun(Path(entry['reached'])))
             if entry.get('route') and Path(entry['route']).exists():
                 found = measured(Path(entry['route']))
                 routes.append((tuple(found[0]), found[1], Path(entry['route'])))
@@ -614,24 +656,12 @@ def main(argv=None):
     costs.calibrate(records)
 
     def parting(candidate):
-        """Where an order is searched from: a tick at which a searched route has broken some of the order's
-        first targets, in its order, and that route. Of every such tick of every route, the one from which
-        the order is expected to finish soonest: the tick, and what the model makes of the pairs left.
-        (The route that shares most of the order's beginning is not it when that beginning is slow: a
-        first search of long ago shares seven targets with an order whose refined routes share five,
-        and has them a hundred and fifty ticks later.)"""
+        """Where an order is searched from (begin), the model's legs for it reckoned from where the fighter first moves."""
         legs, tick = [], float(costs.start)
         for before, after in zip((None,) + tuple(candidate), candidate):
             legs.append(costs.leg(before, after, tick, True))
             tick += legs[-1]
-        choices = [(costs.start + sum(legs), 0, 0, str(args.route))]
-        for known in routes:
-            together = next((k for k, (a, b) in enumerate(zip(known[0], candidate)) if a != b), len(candidate))
-            for count in range(together + 1):
-                at = known[1][count - 1] if count else 0
-                choices.append((max(at, costs.start) + sum(legs[count:]), -count, at, str(known[2])))
-        _, _, tick, path = min(choices)
-        return tick, Path(path)
+        return begin(candidate, routes, starts, legs, costs.start, args.route)
 
     def judge(entry, candidate, first, path, tick, bar=None):
         """What became of an order's first search: searched again along itself while that gains and it is
@@ -676,6 +706,7 @@ def main(argv=None):
         report['least'] = [[before, after, ticks] for (before, after), ticks in costs.least.items()]
         report['rough'] = [[before, after, ticks] for (before, after), ticks in costs.rough.items()]
         report['times'] = [[before, after, rough, *measured] for (before, after, rough), found in costs.times.items() for measured in found]
+        report['starts'] = [[list(found), list(broke), str(path)] for found, broke, path in starts]
         report['short'] = round(costs.short, 1)
         report['fitted'] = costs.fitted
         (args.output / 'report.json').write_text(json.dumps(report, indent=1))
@@ -728,6 +759,10 @@ def main(argv=None):
                  'from': tick, 'of': str(donor), 'first': first, 'again': [], 'route': path and str(path), **noted}
         if path is None:
             reached(name, candidate)
+            partial = (args.output / f'{name}.reached.json')
+            if partial.exists():
+                entry['reached'] = str(partial)
+                starts.append(begun(partial))
         judge(entry, candidate, first, path, tick, bar)
         records.append((tuple(candidate), entry.get('ticks') or entry['best'] * args.rough, untried))
         costs.calibrate(records)

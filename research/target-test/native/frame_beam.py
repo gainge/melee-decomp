@@ -1102,6 +1102,10 @@ class Beam:
                 if done is not None or before - started > args.minutes * 60 or args.until in self.first:
                     break
                 if not followed and (not fresh or depth - max(self.first.values()) > args.patience):
+                    # Said as a deadline missed is, for whoever asked: the stage it was given up in and when.
+                    # A stage every state died in is one no patience would have outlasted.
+                    spent = depth if fresh else max(self.first.values()) + args.patience + 1
+                    self.log({'event': 'late', 'stage': max(self.first) + 1, 'tick': start + spent, 'why': 'patience' if fresh else 'dead'})
                     break
                 expanded = time.perf_counter()
                 chosen, counts = self.cut(fresh, self.settle(fresh), depth)
@@ -1134,6 +1138,12 @@ class Beam:
             for node in frontier:
                 if node.snapshot is not None:
                     node.snapshot.close()
+        if not followed and done is None and self.finished is None and len(self.leaders) > 1:
+            # An order given up: the inputs of the first state through the last stage it reached. Each
+            # break before its last is a state that went on to the next, and somewhere to begin another
+            # order from that starts the same way.
+            lead = tuple(pads[:start]) + tuple(self.leaders[max(self.leaders)].pads())
+            args.output.with_suffix('.reached.json').write_text(json.dumps(R.Route(self.session.origin.id, lead).to_json()))
         if args.until in self.leaders:
             # A stretch measured: the inputs of the first state through it, to look at, as a route that ends there.
             lead = tuple(pads[:start]) + tuple(self.leaders[args.until].pads())
