@@ -346,6 +346,13 @@ def check_seed(origin, args, whole, folder):
     beside = ask('beside', '--tries', '2', '--again', '0', '--claims', str(claims))
     assert alone['searched'][0]['order'] not in [entry['order'] for entry in beside['searched']] and len(beside['searched']) == 2
     assert {path.name for path in claims.iterdir()} >= {'-'.join(map(str, entry['order'])) + '.txt' for entry in beside['searched']}
+    # An order searched since a search along a route kept to that route's order counts as searched whatever it came
+    # back as; one from before that came back as an order already known was never searched as itself.
+    back = {'order': alone['searched'][0]['order'], 'found': plain['order'], 'ticks': len(whole) - 10, 'route': str(folder / 'route.json')}
+    for name, entry in (('before', back), ('since', {**back, 'own': True})):
+        (folder / f'{name}.report.json').write_text(json.dumps({'searched': [entry]}))
+    assert ask('before', '--tries', '1', '--again', '0', '--resume', str(folder / 'before.report.json'))['searched'][0]['order'] == back['order']
+    assert ask('since', '--tries', '1', '--again', '0', '--resume', str(folder / 'since.report.json'))['searched'][0]['order'] != back['order']
     beyond = ask('beyond', '--tries', '2', '--beyond', '--again', '0')
     near = O.nearby(plain['order'])
     assert all(tuple(entry['order']) not in near for entry in beyond['searched']) and len(beyond['searched']) == 2

@@ -682,7 +682,11 @@ def main(argv=None):
         costs.fit()
         known = {}      # the pairs each route had taken, for what was untried when an order was picked
         for entry in earlier['searched']:
-            searched.add(tuple(entry['order']))
+            # (An order from before a search along a route kept to that route's order, which came back as
+            # an order already searched, was never searched as itself: it may be picked again.)
+            if entry.get('own') or tuple(entry.get('found') or entry['order']) == tuple(entry['order']) \
+                    or tuple(entry['found']) not in searched:
+                searched.add(tuple(entry['order']))
             if 'estimate' in entry and came(entry) is not None:
                 if isinstance(entry.get('untried'), list):
                     records.append((tuple(entry['order']), came(entry), [tuple(pair) for pair in entry['untried']]))
@@ -842,7 +846,7 @@ def main(argv=None):
             return
         first, path = search(candidate, donor, tick, name, best * args.rough)
         entry = {'order': list(candidate), 'estimate': round(estimate), 'hoped': round(hoped), 'chain': round(costs.chain(candidate, True)),
-                 'untried': [list(pair) for pair in untried], 'best': best,
+                 'untried': [list(pair) for pair in untried], 'best': best, 'own': True,
                  'from': tick, 'of': str(donor), 'first': first, 'again': [], 'route': path and str(path), **noted}
         if path is None:
             entry['gave'] = reached(name, candidate)

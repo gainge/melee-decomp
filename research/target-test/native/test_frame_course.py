@@ -32,7 +32,7 @@ def check(folder):
     # than the best and a pick just behind it. Rounds 3 and 4: nothing within reach.
     script = iter([{'a': [([1, 0, 2], 900), ([0, 1, 2], 800)]},
                    {'a': [([0, 2, 1], 770)], 'b': [([2, 1, 0], 785)], 'c': []},
-                   {'a': [([2, 0, 1], 990)], 'b': [], 'c': []},
+                   {'a': [([2, 0, 1], 990)], 'b': [([0, 2, 1], 768)], 'c': []},
                    {'a': [], 'b': [], 'c': []},
                    {'a': [], 'b': [], 'c': [([1, 2, 0], 700)]}])
     rounds = {}
@@ -118,7 +118,8 @@ def check(folder):
     assert passes[1][passes[1].index('--vocabulary') + 1] != passes[2][passes[2].index('--vocabulary') + 1]
     tools = [tool for tool, _ in calls]
     assert tools[4:12] == ['frame_orders.py'] * 3 + ['trim.py', 'trim.py', 'frame_beam.py', 'frame_beam.py', 'trim.py'], tools[:13]
-    # Rounds 3 and 4 keep nothing within reach: it ends, the 700 of a fifth round never asked for.
+    # Rounds 3 and 4 keep nothing within reach (a route of the best order, a tick behind what that order was refined
+    # to, is not refined again): it ends, the 700 of a fifth round never asked for.
     assert len(state['rounds']) == 4 and state['ticks'] == 767 and state['rounds'][2]['refined'] == [] and state['rounds'][3]['refined'] == []
     assert C.ticks_of(out / 'best.json') == 767 and state['best'] == str(out / 'refined-02-0.trim.json')
     assert [known['ticks'] for known in state['known']] == [789, 767, 774]

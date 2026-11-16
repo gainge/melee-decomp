@@ -991,9 +991,12 @@ class Beam:
         def fits(rail, at):
             """Whether a route's inputs from a tick go on in the order searched. A search of an order
             that boards a route of another finishes the course in that route's order, and sooner than
-            a first search of its own would: it was asked what its order takes."""
-            if self.breaks is not None:
-                return True
+            a first search of its own would: it was asked what its order takes. So is a search along
+            a route. Free to board any route it stood a tick ahead of, a new order's search along
+            itself came back as the best route's order from the first state the two shared (the
+            second break, on Samus's course, for two orders of three), and no order that began as
+            the best route did was ever searched twice as itself. Where what is left of the two
+            orders is the same, the rest of the other route is still a way to the end."""
             mask = rail.joints[at][0]
             return rail.left(at) == [slot for slot in self.order if not mask >> slot & 1]
 

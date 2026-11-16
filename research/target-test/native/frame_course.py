@@ -130,8 +130,13 @@ class Course:
         `--near` of the soonest route there is, the round's own among them. The best route has been
         trimmed and searched wider and a round's routes have not, which has been worth fifteen ticks
         in seven hundred."""
+        refined = {}
+        for known in self.state['known']:
+            refined[tuple(known['order'])] = min(known['ticks'], refined.get(tuple(known['order']), 1 << 30))
+        # (Not a route of an order already refined to as soon: that order has had its turn.)
         found = sorted((ticks, path, list(order)) for order, (ticks, path) in
-                       self.searched(sorted((self.out / f'round-{number:02d}').glob('*/report.json'))).items())
+                       self.searched(sorted((self.out / f'round-{number:02d}').glob('*/report.json'))).items()
+                       if ticks < refined.get(order, 1 << 30))
         bar = min([self.state['ticks'] or 1 << 30, *(ticks for ticks, _, _ in found)])
         return [route for route in found if route[0] <= bar * (1 + self.args.near)][:self.args.refines]
 
