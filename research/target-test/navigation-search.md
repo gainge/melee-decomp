@@ -1413,11 +1413,18 @@ Two things about searches run side by side. Two of them left a third of the host
 idle, each director being what its own arena waits on; searches that share a folder of
 claims pass over the orders the others have named, and the loop now runs three (the
 moves, the picks beyond them, and whichever of either the other two have not taken).
-And a search along a route boards any known route it finds itself a tick ahead of,
+And a search along a route boarded any known route it found itself a tick ahead of,
 whatever that route's order: an order 160 ticks behind the best came back from its
 first search along itself as the best route's own order, one tick sooner, and the
-second search along it was the best route's third. An order that has rejoined a known
-route is not searched again.
+second search along it was the best route's third. It was worse than waste. Every new
+order that began as the best route did shared a state with it at their last common
+break, was carried from there to the end on the best route's inputs, and went into the
+account at the best route's ticks as an order it never was: two of three in one
+round. A search along a route now boards another route only where what is left of the
+two orders is the same (the rule a first search of an order always had), which still
+lets a new first half finish on a known second half; and of three searches side by
+side, one now picks by hope alone, the other two charging an order for each pair no
+route has taken.
 
 A pass along a whole route was also slower here than its ticks accounted for, and a
 profile of the director said why: with a band, a tick has some twenty-five thousand
