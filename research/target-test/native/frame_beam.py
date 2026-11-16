@@ -175,6 +175,7 @@ NEARBY = 6.0                      # units to a side of where a route stood withi
 TRIES = 3                         # states tried on a route's inputs at each count of ticks ahead
 TRIED = 256                       # states tried so on one tick at most
 KEEPS = 128                       # parents asked for their children at once; the pool's socket queues only so many
+SLOTS = 1 << 15                   # states an arena holds at once: address space until used, and a band's frontier is many beams
 
 
 def physical(state):
@@ -1230,7 +1231,7 @@ def main(argv=None):
         if args.vocabulary is not None and args.vocabulary.exists():
             vocabulary.load(args.vocabulary)
         with S.World(session, ticks=args.track_ticks, calibrate=False) as world, \
-                (A.Arena(session, args.arena, slots=8 * args.beam + 1024) if args.arena else contextlib.nullcontext()) as arena:
+                (A.Arena(session, args.arena, slots=SLOTS) if args.arena else contextlib.nullcontext()) as arena:
             beam = Beam(session, world, pads, args, vocabulary, log, args.order,
                         [R.load_route(path, origin).pads for path in args.ways], arena)
             log({'event': 'start', 'route': args.route and str(args.route), 'ticks': was, 'frames': frames,
