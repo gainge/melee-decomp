@@ -10,8 +10,10 @@ route, and learns from a search given up; asked for swaps, it searches each
 two targets next to each other the other way round on their own stretch, from
 the break before them until the target after them breaks, and only the one
 ahead of the route there is then searched whole. The beam itself is replaced here by a stand-in that answers
-with the kept route (test_frame_beam covers the real one). Skips the engine part
-without the qualified Fox case."""
+with the kept route (test_frame_beam covers the real one). A route given as a seed
+teaches nothing and no order begins from its breaks; a known route teaches as the
+route does; picks beyond the moves leave the orders one move away alone. Skips the
+engine part without the qualified Fox case."""
 import argparse
 import itertools
 import json
@@ -222,6 +224,45 @@ def check_windows(origin, args, whole, folder):
     return len(calls)
 
 
+def check_seed(origin, args, whole, folder):
+    """A seed is a time to beat and a way: none of its pairs is learned and no order is begun from its
+    breaks, where a route given as searched teaches all ten; a known route teaches as the route does;
+    and picks beyond the moves leave the orders one move from the best routes alone."""
+    (folder / 'route.json').write_text(json.dumps(R.Route(origin.id, whole).to_json()))
+    kept_text, calls = (folder / 'route.json').read_text(), []
+
+    def stand_in(argv):
+        argv, ways = (argv[:argv.index('--ways')], argv[argv.index('--ways') + 1:]) if '--ways' in argv else (argv, None)
+        calls.append(dict(zip(argv[::2], argv[1::2]), ways=ways))
+        Path(calls[-1]['--output']).write_text(kept_text)
+        return len(whole) - 10
+
+    def ask(name, *more):
+        real, O.F.main = O.F.main, stand_in
+        try:
+            return O.main(['--case', str(origin.case_path), '--route', str(folder / 'route.json'), '--output', str(folder / name),
+                           '--build-dir', str(args.executable.resolve().parent), '--asset-root', str(args.asset_root), *more])
+        finally:
+            O.F.main = real
+
+    plain, seeded = ask('plain', '--tries', '0'), ask('seeded', '--seed', '--tries', '0')
+    assert len(plain['taken']) == 10 and seeded['taken'] == [] and seeded['fitted'] is None, "a seed's pairs are not learned"
+    assert all(entry['from'] == 0 and entry['untried'] == 10 for entry in seeded['next']), 'nor an order begun from its breaks'
+    assert any(entry['from'] > 0 for entry in plain['next'])
+    first = ask('first', '--seed', '--tries', '1', '--again', '0')
+    assert calls[-1]['--from-tick'] == '0' and calls[-1]['ways'] == [str(folder / 'route.json')], 'its first search is from the origin, by the seed'
+    assert first['searched'][0]['ticks'] == len(whole) - 10 and (folder / 'first' / 'best.json').exists()
+    known = ask('known', '--seed', '--known', str(folder / 'route.json'), '--tries', '0')
+    assert known['taken'] == plain['taken'], 'a known route is learned from as the route is'
+    assert all(entry['order'] != plain['order'] for entry in known['next']), 'and its order not searched again'
+    beyond = ask('beyond', '--tries', '2', '--beyond', '--again', '0')
+    near = O.nearby(plain['order'])
+    assert all(tuple(entry['order']) not in near for entry in beyond['searched']) and len(beyond['searched']) == 2
+    assert any(tuple(entry['order']) in near for entry in ask('within', '--tries', '2', '--again', '0')['searched']), \
+        "left to itself the model's first picks are a move from the route"
+    return len(calls)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--executable', type=Path, required=True)
@@ -241,7 +282,8 @@ def main():
         report = check_search(origin, args, whole, Path(folder))
         swaps = check_swaps(origin, args, whole, Path(folder))
         windows = check_windows(origin, args, whole, Path(folder))
-    report = {**report, 'swaps': swaps, 'windows': windows, 'passed': True}
+        seed = check_seed(origin, args, whole, Path(folder))
+    report = {**report, 'swaps': swaps, 'windows': windows, 'seed': seed, 'passed': True}
     print(json.dumps(report))
     if args.report:
         args.report.write_text(json.dumps(report) + '\n')

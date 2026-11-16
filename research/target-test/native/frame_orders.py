@@ -419,6 +419,9 @@ def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument('--case', type=Path, required=True, help="the origin's case.json")
     parser.add_argument('--route', type=Path, required=True, help='a completing route: its order is where the search starts')
+    parser.add_argument('--seed', action='store_true',
+                        help="the route is some coarser search's and not the frame beam's: a time to beat and a way to go "
+                             "by, with nothing learned from what its pairs took and no order begun from its breaks")
     parser.add_argument('--output', type=Path, required=True, help='a folder for the routes searched and the report')
     parser.add_argument('--build-dir', type=Path, required=True)
     parser.add_argument('--asset-root', type=Path, default=ROOT / 'research/target-test/local/extracted/files')
@@ -445,6 +448,12 @@ def main(argv=None):
     parser.add_argument('--resume', type=Path, nargs='+', default=[],
                         help="earlier searches' report.json files, oldest first: their pairs' ticks, their orders (not "
                              "searched again), their routes, and what their estimates came to")
+    parser.add_argument('--known', type=Path, nargs='+', default=[],
+                        help="routes refined since they were searched (by the trimmer, or a pass of the frame beam): "
+                             "their pairs' ticks, their orders (not searched again) and their ways, as the route's own")
+    parser.add_argument('--beyond', action='store_true',
+                        help="the model's picks leave out the orders one move from the best routes: those are for a "
+                             "search with --moves, which may be running beside this one")
     parser.add_argument('--beam', type=int, default=500, help='states kept per stage and tick in each search')
     parser.add_argument('--band', type=int, default=1,
                         help="as frame_beam --band, for an order's searches along its own route: each then also tries "
@@ -529,10 +538,17 @@ def main(argv=None):
     kept = args.route
     order, breaks, moved, distance, pace, spots, track, stood = measured(kept)
     costs = Costs(distance, pace, spots, track)
-    costs.learn(order, breaks, moved, stood)
-    report.update(route=str(kept), order=list(order), pace=round(pace, 3), estimate=round(costs.ticks(order)))
     searched, ways, started, best = {tuple(order)}, [kept], time.perf_counter(), breaks[-1] + 1
     routes = [(tuple(order), breaks, kept)]      # every route searched whole: its order as it broke them, its breaks, its path
+    if args.seed:
+        # A seed's pairs are several times what the frame beam makes of them (a first target beside the
+        # spawn at sixty-three ticks on Samus's course), and each stays the least its pair has taken until
+        # some order happens to take it: the model would be fitted to them, and every order that shares the
+        # seed's first targets searched from the seed's own slow breaks. Its order is unsearched, and may be picked.
+        costs.start, searched, routes = moved, set(), []
+    else:
+        costs.learn(order, breaks, moved, stood)
+    report.update(route=str(kept), order=list(order), pace=round(pace, 3), estimate=round(costs.ticks(order)))
     records = []        # what the model's estimates have come to: (order, ticks, its pairs then untried) per order searched
     for resumed in args.resume:
         earlier = json.loads(resumed.read_text())
@@ -588,6 +604,12 @@ def main(argv=None):
                         timed = costs.times.setdefault((before, after, rough), [])
                         if (ended - began, began, ended) not in timed:
                             timed.append((ended - began, began, ended))
+    for path in args.known:
+        found = measured(path)
+        costs.learn(found[0], found[1], found[2], found[7])
+        ways.append(path)
+        routes.append((tuple(found[0]), found[1], path))
+        searched.add(tuple(found[0]))
     costs.fit()
     costs.calibrate(records)
 
@@ -602,7 +624,7 @@ def main(argv=None):
         for before, after in zip((None,) + tuple(candidate), candidate):
             legs.append(costs.leg(before, after, tick, True))
             tick += legs[-1]
-        choices = []
+        choices = [(costs.start + sum(legs), 0, 0, str(args.route))]
         for known in routes:
             together = next((k for k, (a, b) in enumerate(zip(known[0], candidate)) if a != b), len(candidate))
             for count in range(together + 1):
@@ -711,22 +733,26 @@ def main(argv=None):
         costs.calibrate(records)
         write(entry)
 
+    def based():
+        """The best route of each order searched, best first: the few that moves are made from."""
+        bases = {}
+        for known in sorted(routes, key=lambda known: known[1][-1]):
+            bases.setdefault(known[0], known)
+        return list(bases.values())[:args.bases]
+
     write()
     for number in range(args.moves):
         # Of the orders one move from the best few routes of different orders, the one the model hopes
         # most of, if it hopes better of it than of the route it is a move from. Reckoned through where
         # the fighter stands: an order one move from a refined route is cheap to ask about, and hope
         # is what finds one.
-        bases = {}
-        for known in sorted(routes, key=lambda known: known[1][-1]):
-            bases.setdefault(known[0], known)
         # What a move is hoped to come to is its base's ticks and the difference the model makes between
         # the two orders. The model's figure for a route already searched is itself short of what the
         # route took (the best each pair has ever gone, which no one route has all of: 619 for a route
         # of 671 on Donkey Kong's course), so hope set against a base's ticks found three hundred
         # orders better than the best route, and set against the model's own figure for it, eight.
         near = []
-        for base in list(bases.values())[:args.bases]:
+        for base in based():
             own, took = costs.chain(base[0], True), base[1][-1] + 1
             near += [(took + costs.chain(candidate, True) - own, candidate, took, base[0])
                      for candidate in nearby(base[0]) if candidate not in searched]
@@ -736,7 +762,8 @@ def main(argv=None):
         _, candidate, bar, base = near[0]
         pick(candidate, f'move-{number:02d}', bar, move=list(base))
     for number in range(args.tries):
-        candidate, = ranked(order, costs, 1, searched)
+        left = searched.union(*(nearby(base[0]) for base in based())) if args.beyond else searched
+        candidate, = ranked(order, costs, 1, left)
         pick(candidate, f'order-{number:02d}')
     return report
 

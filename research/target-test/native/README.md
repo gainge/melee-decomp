@@ -1108,7 +1108,35 @@ records for the whole route.
       move (a target put at another place) from the best `--bases` routes of
       different orders, ranked by the difference the model makes between
       the order and its base, and `--tries N` the model's own picks by
-      estimate; `--arena N` runs every search in a route arena.
+      estimate; `--arena N` runs every search in a route arena. `--seed`
+      says the route is some coarser search's: a time to beat and a way to
+      go by, with nothing learned from what its pairs took (they are
+      several times what the beam makes of them, and would stand as the
+      least each pair has taken) and no order begun from its breaks.
+      `--known ROUTE...` are routes refined since they were searched, to
+      learn from as from the route itself; `--beyond` leaves the orders one
+      move from the best routes out of the model's picks, for a search with
+      `--moves` running beside it.
+    - **The course loop** ([`frame_course.py`](frame_course.py)) is those
+      tools in turn, unattended, from a seed route to a refined one:
+      `frame_course.py --case CASE --seed ROUTE --output DIR --build-dir
+      BUILD --arena 32 --vocabulary FILE [--target TICKS]`. A round is the
+      order search (the first from the seed; later ones two searches side
+      by side on half the arena each, the moves and the picks beyond them,
+      since one search leaves a third of its workers idle while its
+      director cuts), then each of the round's routes that is sooner than
+      the best or within `--near` of it trimmed, searched once more along
+      itself at `--beam` with other orders' best routes as ways, and
+      trimmed again; the next round resumes from every report with the
+      refined routes as known. The order model has to hear what refining
+      made of a route, and a round's routes have to be refined before they
+      are set against a best route that has been: both were done by hand
+      on Donkey Kong's course, and each was worth the result. It ends at
+      `--target`, after `--idle` rounds that kept nothing, or at `--rounds`
+      or `--hours`; `course.json` is its account and `best.json` the
+      route. Run again on the same folder it goes on from the next round.
+      A route is a prediction until its capture matches
+      ([`route_capture.py`](route_capture.py)).
 - **[`sim.py`](sim.py)** is the simulation wrapper the floor graph and a future
   learned controller share: reset to a kept state, act, observe. A `World` holds one
   origin's context (server, root snapshot, target track, geometry guide, calibrated
@@ -1328,7 +1356,7 @@ extrapolated; a wrong one rejects at import as an input-alignment mismatch.
 | Assets | `prepare_*.py`, `attribute_layout.py`, `definitions.py`, `runtime_backend.py`, `virtual_stage.py`, `fobj.py` |
 | DTM validation | `validate_case.py`, `dtm_intake.py`, `dtm_reference.py`, `trace_core.py`, `dtm_native.py`, `stream_validation.py`, `capture_identity.py`, `check_raw_controller.py`, `validation_contracts.py`, `validation_compare.py` |
 | Worklists and ratchet | `ratchet.py`, `frontier.py`, `fighter_inventory.py`, `coverage/` |
-| Routes and search | `route.py`, `route_server.c`, `route_arena.c`, `arena.py`, `quiet_output.c`, `route_capture.py`, `bench_route.py`, `search.py`, `mined.py`, `virtual_dataset.py`, `trim.py`, `shortcuts.py`, `techniques.py`, `geometry.py`, `portfolio.py`, `puzzles.py`, `heatmap.py`, `stage_view.py`, `run_view.py`, `rl_course.py`, `rl_course_train.py`, `rl_tour.py`, `rl_tour_train.py`, `rl_tour_dig.py`, `frame_beam.py`, `frame_orders.py`; `course_replay.py` and `replay.py` (component probes' course runs) |
+| Routes and search | `route.py`, `route_server.c`, `route_arena.c`, `arena.py`, `quiet_output.c`, `route_capture.py`, `bench_route.py`, `search.py`, `mined.py`, `virtual_dataset.py`, `trim.py`, `shortcuts.py`, `techniques.py`, `geometry.py`, `portfolio.py`, `puzzles.py`, `heatmap.py`, `stage_view.py`, `run_view.py`, `rl_course.py`, `rl_course_train.py`, `rl_tour.py`, `rl_tour_train.py`, `rl_tour_dig.py`, `frame_beam.py`, `frame_orders.py`, `frame_course.py`; `course_replay.py` and `replay.py` (component probes' course runs) |
 
 ## Evidence
 
