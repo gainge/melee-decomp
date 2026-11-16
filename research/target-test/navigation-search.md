@@ -51,7 +51,11 @@ cold-replay agreement checks native consistency only.
   search took that to **528 (8.80 s, `beam-528-01`, captured and matched): under the
   recorded TAS's 8.88 s**, as on Bowser's course. A search's states are now page images
   in a route arena and not a process each, which with one compiler flag doubled its
-  pace, and a trim after each beam pass finds ticks the beam does not. See
+  pace, and a trim after each beam pass finds ticks the beam does not. On Ganondorf /
+  Samus's course (RTA 10.57 s, TAS 9.72 s, 583 frames) the same tools were run as one
+  unattended loop ([`frame_course.py`](native/frame_course.py)) from a coarse
+  2,796-frame seed, and its fourth round came to **569 frames (9.48 s, `beam-569-01`,
+  captured and matched): under the recorded TAS by fourteen frames**. See
   [the frame beam](#route-refinement-in-policy-space).
 - **The 2026-11-08 quality screen does not justify a new default.** Three isolated
   prototypes produce useful individual routes, with mixed paired results. The
@@ -1437,6 +1441,32 @@ of this course. The next largest cost was then packing the programs a search fol
 its states with (a few hundred of them, ninety steps and five kilobytes each for a
 state in an aerial, sent some ten thousand times a tick); each is now made once and
 sent as first packed.
+
+What the loop then did, in four rounds over eight hours of the host. The first, the
+model's picks from the seed: one order given up in the shaft, one of 954 ticks that two
+searches along itself took to 817 and the refinement to 808 (the room's two upper
+targets, the left side, the target beside the spawn on the way back, the right side,
+and under the course to the shaft). The second, moves from that route: its two left
+targets the other way round, 743 on a first search and 726 refined. The third, picks:
+the left side first, 769 on a first search, 725 along itself, 719 refined. The fourth,
+a move from that: the far left targets before the near one, which is then broken
+through the floor from above on the way back and leaves the fighter under the upper
+shelf: 716 on its first search, 709 along itself (584 frames, 9.73 s, a frame behind
+the TAS; `beam-584-01`), and the refinement's pass at twice the beam took thirteen
+ticks more and the trim two: **694 ticks, 569 frames, 9.48 s (`beam-569-01`, captured
+and matched), fourteen frames under the recorded TAS's 9.72 s**. The route: a dash
+off the spawn's block to the left, a down air through the left arm's floor for the
+target beneath it, a jab for the one at its end, a down air through the next floor for
+the third, a hop, second jump and Dark Dive to the upper shelf, a jab, a forward air
+in the chimney, a neutral air past the target beside the spawn on the way down, a
+waveland in the right door and two up airs outside it, a neutral air onto the platform
+below, and the kick off its edge under the course with a jump and an up air into the
+shaft. No order, constraint or input in it was chosen by hand. The loop was not left
+wholly alone, though: it was stopped and started between rounds as each of the faults
+above was mended, a pass known to be the best route's third was ended by hand in the
+second round, and the fourth was ended once each of its searches had judged an order,
+which the loop now does for itself. A run of the loop as it stands, from the same
+seed and not touched, was begun when this was written (`local/tour/course-02-samus`).
 
 One thing tried there came to nothing. Two fifths of the ticks a search follows come
 after air dodges and a sixth after a punch, almost none of whose states end in a
