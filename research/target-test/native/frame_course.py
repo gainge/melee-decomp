@@ -12,11 +12,12 @@ not heard prices every order built on them as if it had not happened.
 A round is the order search from the best route, then that loop on what it kept:
 
 - Three searches run beside each other on a third of the arena each, since one search leaves a
-  third of its workers idle while its director cuts and two leave as much of the host: orders one
-  move from the best routes (--moves), the model's own picks from the orders further off (--tries
-  --beyond), and whichever moves and picks those two have not claimed (--claims). The first round
-  has no searched route to move from and is the model's picks alone, from the seed (--seed): a
-  seed is a time to beat and a way to go by, and nothing is learned from what its pairs took.
+  third of its workers idle while its director cuts and two leave as much of the host. They share
+  a folder of claims (--claims), and each makes the best move from the best routes that no other
+  has claimed (--moves) while any is hoped better than its base, then the model's own picks
+  (--tries), one of the three from the orders further off (--beyond). The first round has no
+  searched route to move from and is the model's picks alone, from the seed (--seed): a seed is a
+  time to beat and a way to go by, and nothing is learned from what its pairs took.
 - The routes they wrote, of whichever orders, that are within `--near` of the soonest there is
   (the best route, or one of the round's own) are each trimmed, searched once more along
   themselves at `--beam` with the best routes of other orders as ways, and trimmed again, two
@@ -105,14 +106,16 @@ class Course:
         known = [known['route'] for known in self.state['known'] if known['route'] != self.state['best']]
         resume = [*(['--resume', *self.reports()] if self.reports() else []), *(['--known', *known] if known else [])]
         if self.state['best'] is None:
-            asked = {'picks': ['--route', args.seed, '--seed', '--tries', args.first, '--arena', args.arena, *resume]}
+            asked = {'a': ['--route', args.seed, '--seed', '--tries', args.first, '--arena', args.arena, *resume]}
         else:
-            # Three side by side, each with a third of the arena, sharing a folder of claims: the moves, the
-            # model's picks beyond them, and one that makes whichever moves and picks the others have not.
-            share, shared = args.arena // 3, ['--route', self.state['best'], '--bases', args.bases, '--claims', folder / 'claims', *resume]
-            asked = {'moves': ['--moves', args.moves, '--tries', 0, '--arena', args.arena - 2 * share, *shared],
-                     'picks': ['--tries', args.tries, '--beyond', '--arena', share, *shared],
-                     'more': ['--moves', args.moves, '--tries', args.tries, '--arena', share, *shared]}
+            # Three side by side, each with a third of the arena, sharing a folder of claims: each makes
+            # the best move no other has claimed while any is hoped better than its base, then the model's
+            # picks, one of the three from beyond the moves. (With the moves to one search and the picks
+            # to another, a round in which no move was hoped better left a third of the host idle.)
+            share, shared = args.arena // 3, ['--route', self.state['best'], '--moves', args.moves, '--tries', args.tries,
+                                              '--bases', args.bases, '--claims', folder / 'claims', *resume]
+            asked = {'a': ['--arena', args.arena - 2 * share, *shared], 'b': ['--arena', share, *shared],
+                     'c': ['--beyond', '--arena', share, *shared]}
         running = [self.run('frame_orders.py', [*common, *arguments, '--output', folder / name, '--vocabulary', vocabulary],
                             folder / f'{name}.log')
                    for (name, arguments), vocabulary in zip(asked.items(), self.vocabularies)]
@@ -151,8 +154,9 @@ class Course:
         passed = [Path(f'{name}.pass.json') for name in names]
         running = []
         for route, output, vocabulary, (_, _, order) in zip(trimmed, passed, self.vocabularies, routes):
-            ways = self.ways(order)
-            if not output.exists():
+            ways, log = self.ways(order), output.with_suffix('.log.jsonl')
+            # (A pass that found nothing sooner writes no route: its log says whether it was made.)
+            if not output.exists() and not (log.exists() and '"event": "end"' in log.read_text()):
                 running.append(self.run('frame_beam.py', [
                     *self.shared, '--route', route, '--output', output, '--band', args.band, '--beam', args.beam,
                     '--arena', args.arena // len(routes), '--vocabulary', vocabulary, *(['--ways', *ways] if ways else [])],
@@ -213,8 +217,8 @@ def parse(argv=None):
     parser.add_argument('--idle', type=int, default=3, help='rounds in a row that keep nothing, after which it ends')
     parser.add_argument('--target', type=int, default=0, help='ticks at which it ends')
     parser.add_argument('--first', type=int, default=3, help="the first round's picks, from the seed")
-    parser.add_argument('--moves', type=int, default=3, help='as frame_orders --moves, each later round')
-    parser.add_argument('--tries', type=int, default=3, help='as frame_orders --tries, each later round')
+    parser.add_argument('--moves', type=int, default=2, help='as frame_orders --moves, for each search of a later round')
+    parser.add_argument('--tries', type=int, default=1, help='as frame_orders --tries, for each search of a later round')
     parser.add_argument('--bases', type=int, default=3, help='as frame_orders --bases')
     parser.add_argument('--again', type=int, default=2, help='as frame_orders --again')
     parser.add_argument('--rough', type=float, default=1.3, help='as frame_orders --rough')

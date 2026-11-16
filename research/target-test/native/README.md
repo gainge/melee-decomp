@@ -1146,8 +1146,8 @@ records for the whole route.
       `frame_course.py --case CASE --seed ROUTE --output DIR --build-dir
       BUILD --arena 32 --vocabulary FILE [--target TICKS]`. A round is the
       order search (the first from the seed; later ones three searches side
-      by side on a third of the arena each and sharing their claims: the
-      moves, the picks beyond them, and what those two leave, since one
+      by side on a third of the arena each and sharing their claims, each
+      making moves while any is hoped better and then a pick, since one
       search leaves a third of its workers idle while its director cuts and
       two leave as much of the host), then each of the round's routes that is sooner than
       the best or within `--near` of it trimmed, searched once more along
