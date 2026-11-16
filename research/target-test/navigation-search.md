@@ -1288,6 +1288,24 @@ better than those. What separates this route from the recorded TAS is not in a l
 search can shorten at its cell and its beam; it is a different order again, or a
 precision of input the search does not have.
 
+What a search costs was then looked at for the first time since the frame beam was
+built, and most of it was not the game. Each state of the frontier was a forked
+process and each branch a fork of that: with five hundred parked states the host spent
+45 to 80 percent of its time in the kernel (every fork, exit and copy-on-write fault of
+processes descended from one server takes the same locks), and a one-tick branch cost
+ten ticks of the game. The frontier's states are now page images in a route arena
+(`native/route_arena.c`, `arena.py`; `frame_beam.py --arena N`): workers that load an
+image, run a branch where they stand and copy back the pages it wrote, which the kernel
+reports. One-tick branches are five times as fast and a 133-tick stretch at 500 states
+went from 284 s to 177 s; what is left is the game's own ticks in rollouts (a million
+of them in that stretch, some seventy ticks each), four fifths of the time. A sixth of
+a tick was calls into libm for the fused multiply-adds the contraction writes out,
+which now compile to the instruction. Together a search runs at about twice its
+former pace, on the same replies: `test_arena.py` holds the arena to the fork server
+state for state. Where the rollouts go is the next thing to look at: a third of
+their ticks follow air dodges, of which the cut keeps one in two hundred, and a
+quarter follow specials it has never kept.
+
 A first search does not rank orders on this course (848, 812 and 865 ticks for orders
 that refine to 778, 685 and 757), a refined one does, and an order costs two hours of
 the host to refine. Each route pays its climbs a step of forty units at a time, on a
