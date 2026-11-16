@@ -16,9 +16,9 @@ A round is the order search from the best route, then that loop on what it kept:
   model's own picks from the orders further off (--tries --beyond). The first round has no searched
   route to move from and is the model's picks alone, from the seed (--seed): a seed is a time to
   beat and a way to go by, and nothing is learned from what its pairs took.
-- The soonest routes they wrote, of whichever orders, that are sooner than the best route or within
-  `--near` of it are each trimmed, searched once more along themselves at `--beam` with the best
-  routes of other orders as ways, and trimmed again. On Donkey Kong's course the trimmer took three
+- The routes they wrote, of whichever orders, that are within `--near` of the soonest there is
+  (the best route, or one of the round's own) are each trimmed, searched once more along
+  themselves at `--beam` with the best routes of other orders as ways, and trimmed again. On Donkey Kong's course the trimmer took three
   to six ticks from every route a pass had just been over, in six minutes, where a pass at half the
   cell size and twice the beam found none in fifty-five.
 - Every round resumes from the reports of all the rounds before, with the refined routes as known.
@@ -26,7 +26,8 @@ A round is the order search from the best route, then that loop on what it kept:
 It ends at `--target` ticks, after `--idle` rounds in a row that kept nothing, at `--rounds` or
 `--hours`. `course.json` in the output folder is the account: each round's searches, what they
 kept and what refining made of it; `best.json` is the route. Run again on the same folder it goes
-on from the rounds it finds there (a round cut short keeps what its report had written).
+on from the rounds it finds there: a round cut short is not searched again, the routes its reports
+had written are refined, and the next round resumes from them.
 """
 import argparse
 import json
@@ -94,11 +95,11 @@ class Course:
         args, folder = self.args, self.out / f'round-{number:02d}'
         folder.mkdir(exist_ok=True)
         common = [*self.shared, '--again', args.again, '--band', args.band, '--rough', args.rough, '--close', args.close]
+        known = [known['route'] for known in self.state['known'] if known['route'] != self.state['best']]
+        resume = [*(['--resume', *self.reports()] if self.reports() else []), *(['--known', *known] if known else [])]
         if self.state['best'] is None:
-            asked = {'picks': ['--route', args.seed, '--seed', '--tries', args.first, '--arena', args.arena]}
+            asked = {'picks': ['--route', args.seed, '--seed', '--tries', args.first, '--arena', args.arena, *resume]}
         else:
-            known = [known['route'] for known in self.state['known'] if known['route'] != self.state['best']]
-            resume = [*(['--resume', *self.reports()] if self.reports() else []), *(['--known', *known] if known else [])]
             asked = {'moves': ['--route', self.state['best'], '--moves', args.moves, '--bases', args.bases, '--tries', 0,
                                '--arena', args.arena // 2, *resume],
                      'picks': ['--route', self.state['best'], '--tries', args.tries, '--beyond', '--bases', args.bases,
@@ -110,18 +111,19 @@ class Course:
         return {name: {'arguments': list(map(str, arguments)), 'exit': code} for (name, arguments), code in zip(asked.items(), codes)}
 
     def candidates(self, number):
-        """The routes of a round worth refining, soonest first: the soonest of each order that is sooner
-        than the best route or within `--near` of it. The best route has been trimmed and searched
-        wider and a round's routes have not, which has been worth fifteen ticks in seven hundred."""
-        bar = self.state['ticks']
-        found = self.searched(sorted((self.out / f'round-{number:02d}').glob('*/report.json')))
-        near = sorted((ticks, path, list(order)) for order, (ticks, path) in found.items()
-                      if bar is None or ticks <= bar * (1 + self.args.near))
-        return near[:self.args.refines]
+        """The routes of a round worth refining, soonest first: the soonest of each order that is within
+        `--near` of the soonest route there is, the round's own among them. The best route has been
+        trimmed and searched wider and a round's routes have not, which has been worth fifteen ticks
+        in seven hundred."""
+        found = sorted((ticks, path, list(order)) for order, (ticks, path) in
+                       self.searched(sorted((self.out / f'round-{number:02d}').glob('*/report.json'))).items())
+        bar = min([self.state['ticks'] or 1 << 30, *(ticks for ticks, _, _ in found)])
+        return [route for route in found if route[0] <= bar * (1 + self.args.near)][:self.args.refines]
 
     def trim(self, route, output):
-        self.run('trim.py', [*self.shared, '--route', route, '--output', output, '--techniques', '--workers', self.args.workers],
-                 output.with_suffix('.log')).wait()
+        if not output.exists():     # (it does where the loop was stopped after this step and run again)
+            self.run('trim.py', [*self.shared, '--route', route, '--output', output, '--techniques', '--workers', self.args.workers],
+                     output.with_suffix('.log')).wait()
         return output if output.exists() and ticks_of(output) < ticks_of(route) else Path(route)
 
     def refine(self, route, order, name):
@@ -131,9 +133,10 @@ class Course:
         route = self.trim(route, self.out / f'refined-{name}.trim.json')
         steps.append(ticks_of(route))
         output, ways = self.out / f'refined-{name}.pass.json', self.ways(order)
-        self.run('frame_beam.py', [*self.shared, '--route', route, '--output', output, '--band', args.band, '--beam', args.beam,
-                                   '--arena', args.arena, '--vocabulary', self.vocabularies[0], *(['--ways', *ways] if ways else [])],
-                 output.with_suffix('.out')).wait()
+        if not output.exists():
+            self.run('frame_beam.py', [*self.shared, '--route', route, '--output', output, '--band', args.band, '--beam', args.beam,
+                                       '--arena', args.arena, '--vocabulary', self.vocabularies[0], *(['--ways', *ways] if ways else [])],
+                     output.with_suffix('.out')).wait()
         steps.append(ticks_of(output) if output.exists() else steps[-1])
         if output.exists() and ticks_of(output) < ticks_of(route):
             route = self.trim(output, self.out / f'refined-{name}.json')
@@ -145,9 +148,13 @@ class Course:
         while len(self.state['rounds']) < args.rounds and idle < args.idle and time.time() - started < args.hours * 3600:
             if args.target and self.state['ticks'] and self.state['ticks'] <= args.target:
                 break
-            number = 1 + max([int(path.name.split('-')[1]) for path in self.out.glob('round-*')], default=0)
+            folders = sorted(int(path.name.split('-')[1]) for path in self.out.glob('round-*'))
+            cut = [number for number in folders if number not in {entry['round'] for entry in self.state['rounds']}]
             began, idle = time.time(), idle + 1
-            entry = {'round': number, 'best': self.state['ticks'], 'asked': self.orders(number), 'refined': []}
+            # A round whose searches were cut short (the loop was stopped) is not asked again: what they
+            # wrote is refined, and the next round resumes from their reports.
+            number = cut[0] if cut else max(folders, default=0) + 1
+            entry = {'round': number, 'best': self.state['ticks'], 'asked': None if cut else self.orders(number), 'refined': []}
             for index, (ticks, path, order) in enumerate(self.candidates(number)):
                 route, steps = self.refine(path, order, f'{number:02d}-{index}')
                 entry['refined'].append({'order': order, 'steps': steps, 'route': str(route)})
