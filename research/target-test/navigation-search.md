@@ -1348,6 +1348,58 @@ the host to refine. Each route pays its climbs a step of forty units at a time, 
 full hop and a second jump; no route here holds a ledge, because the edge probed cannot
 be held (a Dark Dive rising past the main floor's edge, facing it, lands on the floor).
 
+**A seed, a shaft and a pit (2026-11-16).** Samus's course was the next pairing set
+against a TAS (9.72 s, 583 frames; RTA 10.57 s), and the first on which the loop that
+found the Donkey Kong route was run as one tool and left to itself
+([`frame_course.py`](native/frame_course.py): rounds of the order search, each round's
+routes near the best trimmed, searched once more along themselves and trimmed again,
+and the order model told what refining made of them). The course is a walled room with
+a door in each side and a shaft in its floor, three targets inside, six hung around
+the outside and one at the foot of the shaft; nothing under it but two platforms that
+drift. Left to itself the loop stopped at three things in its first hour, each of
+which the earlier courses had let pass.
+
+- *The seed.* The order search took the route it was given as a searched one: its
+  pairs' ticks as the least each pair had taken, its breaks as places to begin other
+  orders from. A coarse search's 2,796-frame route has its first target, beside the
+  spawn, at 63 ticks where the beam has it at nine, and every order that began with
+  that target was searched from the seed's break of it. On Donkey Kong's course the
+  seed's pairs were kept out of the model by hand. A seed is now said to be one
+  (`--seed`): a time to beat and a way to go by, and nothing else.
+- *The shaft.* The model's first pick by guide distance crosses under the course from
+  the right side to the left by way of the target at the shaft's foot. The beam broke
+  that target and could not get out again, outlasted its patience, and ended without a
+  word: the pair cost the model nothing and its next pick began with the same five
+  targets, a quarter of an hour each time. A search that outlasts its patience, or
+  loses every state, now says so as a missed deadline is said; the model learns the
+  pair's least from it, later orders that start the same way are begun from the last
+  break they share with what it had reached, and those inputs are a way for later
+  searches (they held the only crossing under the course any search had made).
+- *The pit.* The next pick had nine targets down at tick 807 and the last, the one in
+  the shaft, to reach from the low right. A state stood on the platform below the
+  ninth target thirteen ticks later. The cut kept the states already crossing: nearer
+  by every merit, each with its second jump in hand where the platform's states had
+  yet to jump at all. They fell short a hundred ticks later, every one, and the stage
+  with them. Run again from the same tick, the search died the same way; from the
+  single state that led it there (no jump left, so every descendant lands first) it
+  crossed five times in five, by a line no merit could have picked out on the way: a
+  full hop under the block that overhangs the platform, a second jump held late, the
+  falling kick that gives Ganondorf his second jump back, that jump under the pillar
+  and an up air into the shaft. Every merit the cut has is a distance or a count of
+  ticks, and over a pit the states that best them are the ones falling into it. A
+  share of the beam (`--safe`, 0.04) now goes first to states on the ground: somewhere
+  to try again from, and since a cell once kept is not kept again, what a standing
+  state tries once the others are gone is something else. With it the same search
+  completed (933 ticks), waiting on the platform for two hundred of them while the
+  crossers died; a search along that route then leaves early. It is the savestate a
+  player keeps at a safe place, kept by the search for itself.
+
+One thing tried there came to nothing. Two fifths of the ticks a search follows come
+after air dodges and a sixth after a punch, almost none of whose states end in a
+route, and following each kind only as far as its kept states had needed looked like a
+fifth of a search's time. Measured, it saved none: the cut keeps each kind's best few
+whatever their merit, so the kept states of a long commitment are long ones.
+
 Where the first runs left the gap. Unattended, the best Ganondorf/Fox route was 1288 frames
 against 745 steered: 1.73 times, down from 2.01. What remains is not a reward problem
 and no longer mainly an order problem: the table will take a better order the moment
