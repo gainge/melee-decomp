@@ -48,10 +48,11 @@ cold-replay agreement checks native consistency only.
   same tools, with three changes that course showed the need of (what can act judged by
   motion and not by the attacks' flag, a band of the order searched in one pass, riding
   a known route by trial), took the search's 1481-frame route to 632 and the order
-  search took that to **545 (9.08 s, `beam-545-01`, captured and matched): under the
-  RTA record**, with the TAS 12 frames ahead. A search's states are now page images
+  search took that to **528 (8.80 s, `beam-528-01`, captured and matched): under the
+  recorded TAS's 8.88 s**, as on Bowser's course. A search's states are now page images
   in a route arena and not a process each, which with one compiler flag doubled its
-  pace. See [the frame beam](#route-refinement-in-policy-space).
+  pace, and a trim after each beam pass finds ticks the beam does not. See
+  [the frame beam](#route-refinement-in-policy-space).
 - **The 2026-11-08 quality screen does not justify a new default.** Three isolated
   prototypes produce useful individual routes, with mixed paired results. The
   [results and next experiments](#route-quality-experiments-2026-11-08) distinguish
@@ -1321,6 +1322,25 @@ and its second, the left side first with the target under the platform's neighbo
 for the way down, made 673 where that family had stood at 678, still ending on the
 double that the moving target allows no sooner than tick 663. Two shapes, three
 searches, 670 to 673: the recorded TAS is at 658.
+
+What moved it from there was neither a wider beam nor a finer one. A pass at half the
+cell and twice the beam (most of an hour) found nothing sooner than 670; the trimmer
+(`trim.py --techniques`, six minutes on eight workers) took the same route to 667 and
+the left-first 671 to 665 (542 and 540 frames, `beam-542-01` and `beam-540-01`, both
+captured and matched). The beam and the trimmer find different things: the trimmer
+edits a route's inputs and keeps what still completes sooner, a jump left a tick
+earlier in each stair of the climb, where the beam's cut had those states and let
+them go. Then the order search's own pick, by the cost model's estimate once its moves
+were spent: the left side first, but opening on the target at the fighter's back with
+a jab, turning and jabbing the other (the second target at 111 where every route had
+it at 116 or 125, and free twenty ticks sooner), the target under the platform from
+below, the climb, the top, the two middle targets falling, and the right side last
+with an up air to each of its high targets and no wait for the double. Its first
+search was 664 ticks, one pass along itself 659 and the trim 653: **528 frames, 8.80 s
+(`beam-528-01`, captured and matched), five frames under the recorded TAS's 8.88**.
+Nothing in it was chosen by hand: the order is the model's, from pairs other routes
+had taken, and the opening is what the first search found when the order asked the
+fighter to go left.
 
 A first search does not rank orders on this course (848, 812 and 865 ticks for orders
 that refine to 778, 685 and 757), a refined one does, and an order costs two hours of
