@@ -84,12 +84,17 @@ class Course:
         return found
 
     def ways(self, order, count=3):
-        """Ways for a pass along a route of `order`: the best route, and the best of a few other orders."""
+        """Ways for a pass along a route of `order`: the best route, the best of a few other orders, and
+        what a few searches given up had reached."""
         found = self.searched(self.reports())
         for known in self.state['known']:
             found[tuple(known['order'])] = min(found.get(tuple(known['order']), (1 << 30, '')), (known['ticks'], known['route']))
         others = sorted(value for key, value in found.items() if key != tuple(order))[:count]
-        return list(dict.fromkeys([*([self.state['best']] if self.state['best'] else []), *(path for _, path in others)]))
+        # And what the last few searches given up had reached: the only ways there are to targets from
+        # where no whole route has come to them.
+        reached = [entry['reached'] for report in self.reports() for entry in json.loads(report.read_text())['searched']
+                   if entry.get('reached') and Path(entry['reached']).exists()][-count:]
+        return list(dict.fromkeys([*([self.state['best']] if self.state['best'] else []), *(path for _, path in others), *reached]))
 
     def orders(self, number):
         """A round's searches of orders, run to their end: what each was asked and how it ended."""

@@ -56,8 +56,9 @@ def check(folder):
                 if ticks < bar:
                     bar = ticks
                     (output / 'best.json').write_text(route(ticks))
-            # One search given up, as every report has: no route, no ticks.
-            entries.append({'order': [9, 9, 9], 'route': None, 'first': None})
+            # One search given up, as every report has: no route, no ticks, and what it had reached.
+            (output / 'gave.reached.json').write_text(route(300))
+            entries.append({'order': [9, 9, 9], 'route': None, 'first': None, 'reached': str(output / 'gave.reached.json')})
             (output / 'report.json').write_text(json.dumps({'searched': entries}))
         elif tool == 'trim.py':
             # The trimmer takes three ticks from a route of the order search or the beam, none from one already trimmed.
@@ -102,8 +103,10 @@ def check(folder):
     assert [row['steps'] for row in two['refined']] == [[770, 767, 767, 767], [785, 782, 777, 774]], two['refined']
     passes = [arguments for tool, arguments in calls if tool == 'frame_beam.py']
     ways = passes[1][passes[1].index('--ways') + 1:]
-    assert ways[0] == best and ways[1] == str(out / 'round-02' / 'picks' / 'order-00.json') and len(set(ways)) == len(ways) == 3, \
+    assert ways[0] == best and ways[1] == str(out / 'round-02' / 'picks' / 'order-00.json') and len(set(ways)) == len(ways) == 6, \
         'a pass goes by the best route and the best of other orders'
+    assert ways[3:] == [str(out / folder / 'gave.reached.json') for folder in ('round-01/picks', 'round-02/moves', 'round-02/picks')], \
+        'and by what searches given up had reached'
     assert passes[1][passes[1].index('--beam') + 1] == '1000' and passes[1][passes[1].index('--band') + 1] == '2'
     assert passes[0][passes[0].index('--arena') + 1] == '32' and [asked[asked.index('--arena') + 1] for asked in passes[1:3]] == ['16', '16'], \
         'two routes are refined side by side, on half the arena each'
