@@ -737,6 +737,12 @@ def main(argv=None):
             gained, ticks = ticks - better, better
             if gained < GAIN * ticks:
                 break
+            # A search along a route boards any known route it finds itself a tick ahead of, whatever
+            # that route's order. An order far behind comes back from it as the order of the best
+            # route, a tick sooner, and searching that again is searching the best route again.
+            now = tuple(measured(path)[0])
+            if any(known[0] == now and known[1][-1] + 1 <= ticks * (1 + GAIN) for known in routes):
+                break
         found = measured(path)
         costs.learn(found[0], found[1], found[2], found[7])
         ways.append(path)

@@ -256,6 +256,29 @@ def check_windows(origin, args, whole, folder):
     return len(calls)
 
 
+def check_rejoined(origin, args, whole, folder):
+    """An order far behind whose search along itself comes back as the kept route's own order, a few ticks
+    sooner than the kept route, has boarded that route: it is not searched again, however much it gained."""
+    (folder / 'route.json').write_text(json.dumps(R.Route(origin.id, whole).to_json()))
+    kept_text, best, calls = (folder / 'route.json').read_text(), len(whole), []
+
+    def stand_in(argv):
+        calls.append(argv)
+        Path(argv[argv.index('--output') + 1]).write_text(kept_text)
+        return best + 300 if '--order' in argv else best - 5
+
+    real, O.F.main = O.F.main, stand_in
+    try:
+        report = O.main(['--case', str(origin.case_path), '--route', str(folder / 'route.json'), '--output', str(folder / 'rejoined'),
+                         '--build-dir', str(args.executable.resolve().parent), '--asset-root', str(args.asset_root), '--tries', '1'])
+    finally:
+        O.F.main = real
+    entry, = report['searched']
+    assert entry['first'] == best + 300 and entry['again'] == [best - 5] and len(calls) == 2, entry
+    assert entry['found'] == report['order'] and entry['order'] != report['order']
+    return entry['again']
+
+
 def check_seed(origin, args, whole, folder):
     """A seed is a time to beat and a way: none of its pairs is learned and no order is begun from its
     breaks, where a route given as searched teaches all ten; a known route teaches as the route does;
@@ -335,6 +358,7 @@ def main():
         swaps = check_swaps(origin, args, whole, Path(folder))
         windows = check_windows(origin, args, whole, Path(folder))
         seed = check_seed(origin, args, whole, Path(folder))
+        check_rejoined(origin, args, whole, Path(folder))
     report = {**report, 'swaps': swaps, 'windows': windows, 'seed': seed, 'passed': True}
     print(json.dumps(report))
     if args.report:
