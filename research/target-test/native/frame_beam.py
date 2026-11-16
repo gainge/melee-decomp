@@ -125,6 +125,7 @@ import contextlib
 import itertools
 import json
 import math
+import multiprocessing
 import pickle
 import random
 import struct
@@ -265,6 +266,16 @@ class Vocabulary:
                 self.known = {key: [0, entry[1], entry[2], list(entry[1]), [0] * self.pads] for key, entry in self.known.items()}
 
 
+SCORING = None      # the beam a search's scorers score for: theirs from the fork that made them
+POOLED = 1500       # children of a tick below which scoring them here is quicker than sending them
+SCORED = ('tick', 'terminal', 'broken_targets', 'position', 'velocity', 'jumps_used', 'marks')    # what score() reads of an end
+
+
+def scored(children):
+    """In a scorer: score() of each child sent."""
+    return [SCORING.score(*child) for child in children]
+
+
 def lodge(fresh, fine, child):
     """Put a child in its fine cell, which holds the two that lean furthest either way: {fine: the one moving
     least to the right, ~fine: the one moving most, where they differ}.
@@ -385,7 +396,7 @@ class Beam:
         base = S.Actions(origin, 'full')
         self.pads = [base.pad(buttons, stick) for buttons in BUTTONS for stick in STICKS]
         self.expansions, self.rollouts, self.trails, self.visits, self.ways, self.hits = 0, 0, {}, {}, {}, set()
-        self.rails, self.legs, self.trials = [], {}, 0
+        self.rails, self.legs, self.trials, self.scorers = [], {}, 0, None
         self.lags = LAGS if order is not None else -1       # ticks behind a state that a route may be boarded from
         if order is not None:
             self.order, self.breaks, self.places = list(order), None, None
@@ -772,11 +783,61 @@ class Beam:
             del fresh[fine]
         return ends
 
+    def score(self, tick, mask, ends, late):
+        """What the cut ranks a child by, for each target it may make for: (the targets of its band broken
+        out of turn, the target, its merit by the guide and by a known way, its ticks through that target
+        and the one after, whether its way to acting again breaks both, and its ticks to where a stage is
+        retired, as its own stage reckons them and at the least). `ends` are the states it is judged from
+        (settle); `late` says its stage is long past, and only a state that has left the stage's own
+        target for last of three is still scored.
+
+        It reads nothing a search changes once begun but the ways' fields it lays out as they are first
+        asked for, so the children of a tick can be scored by several processes at once (scores)."""
+        state, stage, total, reach = {'tick': tick}, self.stage(mask), len(self.order), max(2, self.args.band)
+        # Sure of both: its way to acting again breaks its target and the one after. Its ticks are to
+        # where it can act and a stage's are to a break, so it is not held to the stage's bound.
+        both = stage + 1 < total and any(self.stage(end['broken_targets']) > stage + 1 for end in ends)
+        window = sum(1 << slot for slot in self.order[stage + 1:stage + self.args.band]) & mask
+        out = []
+        for aim in self.aims(mask):
+            plain = aim == self.order[stage] and not window
+            if late and (plain or self.args.band < 3):
+                continue
+            merits = [self.merits(state, end, aim) for end in ends]
+            # Through the order's next target and the one after: each end's ticks until both are broken.
+            through = min(self.chain(state, merit, end, aim, min(stage + 2, total)) for merit, end in zip(merits, ends))
+            # What a stage is retired by is reckoned where every order a band allows is through the
+            # same targets: as many past the stage's leading ones as the band is wide (two at the
+            # least). `own` is a state's ticks to there for the stage before, and `least` its own
+            # for this one: for a state that takes a target out of turn, the least they could come to.
+            # Reckoned two targets on whatever the band, a state that left a target for last of
+            # three was held to breaking it second.
+            own = min(self.chain(state, merit, end, aim, min(stage + reach - 1, total)) for merit, end in zip(merits, ends))
+            least = through if plain and reach == 2 else min(
+                self.chain(state, merit, end, aim, min(stage + reach, total), not plain) for merit, end in zip(merits, ends))
+            out.append((window, aim, min(merit[0] for merit in merits), min(merit[1] for merit in merits), through, both, own, least))
+        return out
+
+    def scores(self, asked):
+        """score() of each child asked for (its cell, tick, targets broken, ends and whether its stage is
+        long past), in turn: by the search's scorers where there are children enough to be worth sending.
+
+        Along a whole route with a band, a tick has some twenty-five thousand children in a handful of
+        groups, and scoring them here took more of the tick than following them did: a second and a
+        half of two on thirty-two cores, the arena idle the while."""
+        if self.scorers is None or len(asked) < POOLED:
+            return [self.score(tick, mask, ends, late) for _, tick, mask, ends, late in asked]
+        slim = [(tick, mask, [{key: end[key] for key in SCORED if key in end} for end in ends], late)
+                for _, tick, mask, ends, late in asked]
+        size = -(-len(slim) // self.args.scorers)
+        parts = self.scorers.map(scored, [slim[start:start + size] for start in range(0, len(slim), size)])
+        return [row for part in parts for row in part]
+
     def cut(self, fresh, ends, depth):
         """The children kept: per group (the order's leading targets broken, those broken out of turn
         among the ones a state may make for, and the one made for), each niche's best few by each merit,
         then the best of those."""
-        staged, levels, total, reach = {}, {}, len(self.order), max(2, self.args.band)
+        staged, levels, total, asked, sound = {}, {}, len(self.order), [], dict(self.sound)
         for fine, (_, _, state, _, _) in fresh.items():
             mask = state['broken_targets']
             stage = self.stage(mask)
@@ -797,36 +858,19 @@ class Beam:
                 for earlier in range(stage + 1):
                     self.sound.setdefault(earlier, depth)
                 self.log({'event': 'sound', 'stage': stage, 'depth': depth, 'tick': state['tick']})
-            later = self.sound.get(stage + 1)
-            late = later is not None and depth > later + self.args.delta * LINGER
             if stage == total:
                 # Every target is broken; the course ends on a later tick.
                 staged.setdefault((stage, 0, None), {}).setdefault(niche(state), []).append((0.0, 0.0, fine, 0.0, False, 0.0, 0.0))
                 continue
-            # Sure of both: its way to acting again breaks its target and the one after. Its ticks are to
-            # where it can act and a stage's are to a break, so it is not held to the stage's bound.
-            both = stage + 1 < total and any(self.stage(end['broken_targets']) > stage + 1 for end in ends[fine])
-            window = sum(1 << slot for slot in self.order[stage + 1:stage + self.args.band]) & mask
-            for aim in self.aims(mask):
-                plain = aim == self.order[stage] and not window
-                if late and (plain or self.args.band < 3):
-                    # Long after the stage past it stood on ground. (Not a state that has left this
-                    # stage's target for last of three: it is at this stage until the others are down.)
-                    continue
-                merits = [self.merits(state, end, aim) for end in ends[fine]]
-                # Through the order's next target and the one after: each end's ticks until both are broken.
-                through = min(self.chain(state, merit, end, aim, min(stage + 2, total)) for merit, end in zip(merits, ends[fine]))
-                # What a stage is retired by is reckoned where every order a band allows is through the
-                # same targets: as many past the stage's leading ones as the band is wide (two at the
-                # least). `own` is a state's ticks to there for the stage before, and `least` its own
-                # for this one: for a state that takes a target out of turn, the least they could come to.
-                # Reckoned two targets on whatever the band, a state that left a target for last of
-                # three was held to breaking it second.
-                own = min(self.chain(state, merit, end, aim, min(stage + reach - 1, total)) for merit, end in zip(merits, ends[fine]))
-                least = through if plain and reach == 2 else min(
-                    self.chain(state, merit, end, aim, min(stage + reach, total), not plain) for merit, end in zip(merits, ends[fine]))
+            # Long after the stage past it stood on ground, a stage's states are let go (score). Where that
+            # stage first stood on ground this tick, it is not long after.
+            later = sound.get(stage + 1)
+            asked.append((fine, state['tick'], mask, ends[fine], later is not None and depth > later + self.args.delta * LINGER))
+        for (fine, _, mask, _, _), rows in zip(asked, self.scores(asked)):
+            stage, state = self.stage(mask), fresh[fine][2]
+            for window, aim, by_guide, by_way, through, both, own, least in rows:
                 staged.setdefault((stage, window, aim), {}).setdefault(niche(state), []).append(
-                    (min(merit[0] for merit in merits), min(merit[1] for merit in merits), fine, through, both, own, least))
+                    (by_guide, by_way, fine, through, both, own, least))
                 levels[stage] = min(levels.get(stage, own), own)
         # A stage with a sound one after it keeps the states that can still be ahead of that one's best
         # once both stages' targets are broken: their ticks to that, against its best's.
@@ -1103,6 +1147,11 @@ class Beam:
         self.acted = {self.stage(root.state['broken_targets']): 0}
         self.leaders = {}       # the first state kept at each stage
         started = time.perf_counter()
+        if args.scorers:
+            # Forked here, with everything score() reads in place; none of them touches the arena.
+            global SCORING
+            SCORING = self
+            self.scorers = multiprocessing.get_context('fork').Pool(args.scorers)
         try:
             spent = [0.0, 0.0, 0.0, 0.0]      # expanding, cutting, keeping, re-rooting
             for depth in range(1, len(pads) - start if followed else args.limit):
@@ -1144,6 +1193,11 @@ class Beam:
                               'seconds': round(time.perf_counter() - started, 1),
                               'spent': [round(seconds, 1) for seconds in spent]})
         finally:
+            if self.scorers is not None:
+                # Before the arena is closed: its workers end when the last holder of their sockets lets go.
+                self.scorers.terminate()
+                self.scorers.join()
+                self.scorers = None
             for node in frontier:
                 if node.snapshot is not None:
                     node.snapshot.close()
@@ -1215,6 +1269,9 @@ def main(argv=None):
                         help='the tick by which each stage, first to last, must have been reached, or the search stops')
     parser.add_argument('--grain', type=lambda text: [float(value) for value in text.split(',')], default=[POSITION, VELOCITY],
                         help="the fine cell's size: units of position, units a tick of velocity")
+    parser.add_argument('--scorers', type=int,
+                        help="processes that score a tick's children for the cut (0: none); by default 8 with an arena, "
+                             "whose workers are idle while the cut is made, and none without")
     parser.add_argument('--reroot', type=int, default=32, help='ticks between replays of the frontier from the origin')
     parser.add_argument('--arena', type=int, default=0,
                         help="keep the frontier's states as images in an arena of this many workers (arena.py) and "
@@ -1228,6 +1285,8 @@ def main(argv=None):
     parser.add_argument('--seed', type=int, default=0)
     args = parser.parse_args(argv)
     POSITION, VELOCITY = args.grain
+    if args.scorers is None:
+        args.scorers = 8 if args.arena else 0
     origin = R.Origin(args.case.resolve())
     rows = args.output.with_suffix('.log.jsonl').open('w')
 

@@ -232,6 +232,7 @@ class Cutting(F.Beam):
 
     def __init__(self, safe):
         self.order, self.first, self.acted, self.sound, self.breaks, self.visits, self.ways = [0, 1], {0: 0}, {0: 0}, {0: 0}, None, {}, {}
+        self.scorers = None
         self.args = argparse.Namespace(band=1, beam=50, per=1, delta=14, follow=0.5, through=0.2, wander=0.0, roam=0.2,
                                        side=0.34, safe=safe, passing=1)
         self.log = lambda row: None
@@ -243,10 +244,10 @@ class Cutting(F.Beam):
         return [0]
 
     def merits(self, state, end, aim):
-        return (state['merit'], state['merit'])
+        return (end['merit'], end['merit'])
 
     def chain(self, state, merit, end, aim, upto, hopeful=False):
-        return state['merit']
+        return end['merit']
 
 
 def check_safe():
@@ -332,11 +333,25 @@ def check_search(origin, args, whole, folder):
     assert f'8+0>{order[9]}' in groups and {'8', '9'} <= groups, 'a group for the order\'s own target and one for the target after'
     # The same search with its states in an arena: no later than the route either, and its replies the
     # fork server's, so what it expands is what the first search did but for the order ties fall in.
-    held = F.main(['--case', str(origin.case_path), '--route', str(folder / 'route.json'),
-                   '--output', str(folder / 'arena.json'), '--build-dir', str(args.executable.resolve().parent),
-                   '--asset-root', str(args.asset_root), '--beam', '40', '--per', '2', '--arena', '4',
-                   '--from-tick', str(breaks[-2]), '--vocabulary', str(folder / 'vocabulary.pkl'), '--report', '10'])
-    assert held <= len(whole)
+    # Its children are scored by two scorers, whatever their number here, and every answer is this process's own.
+    pooled, real, least = [], F.Beam.scores, F.POOLED
+
+    def both(self, asked):
+        answers = real(self, asked)
+        if self.scorers is not None:
+            assert answers == [self.score(tick, mask, ends, late) for _, tick, mask, ends, late in asked], 'a scorer answered otherwise'
+            pooled.append(len(asked))
+        return answers
+
+    F.Beam.scores, F.POOLED = both, 1
+    try:
+        held = F.main(['--case', str(origin.case_path), '--route', str(folder / 'route.json'),
+                       '--output', str(folder / 'arena.json'), '--build-dir', str(args.executable.resolve().parent),
+                       '--asset-root', str(args.asset_root), '--beam', '40', '--per', '2', '--arena', '4', '--scorers', '2',
+                       '--from-tick', str(breaks[-2]), '--vocabulary', str(folder / 'vocabulary.pkl'), '--report', '10'])
+    finally:
+        F.Beam.scores, F.POOLED = real, least
+    assert held <= len(whole) and len(pooled) > 10 and max(pooled) > 100, pooled[:5]
     if held < len(whole):
         assert len(R.load_route(folder / 'arena.json', origin).pads) == held
     # An order given up: searched from a tick before the route's ninth break with patience for a few ticks
