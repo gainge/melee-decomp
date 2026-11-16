@@ -58,7 +58,10 @@ from the break before the pair until the target after the pair breaks, and
 judged there against the route, where the two courses are in one state
 again. A swap ahead there is searched whole from where the orders part and
 refined like any order. It is the cheapest question an order can be asked, a few minutes
-each, and what it finds the model then knows the price of.
+each, and what it finds the model then knows the price of. --windows 3 asks
+the same of every three targets next to each other, each of their other
+orders on its own stretch: the frame beam's band asks it in one pass, at a
+share of the beam to each way.
 
 What it writes is the route of each order searched, a report, and
 `best.json`: a first search of the best order, to be refined like any
@@ -66,6 +69,7 @@ route (frame_beam, trim) and compared with the refined route it started
 from.
 """
 import argparse
+import itertools
 import json
 import math
 import time
@@ -435,6 +439,9 @@ def main(argv=None):
                              "worth (812 ticks for an order that refined to 685 on Donkey Kong's)")
     parser.add_argument('--swaps', action='store_true',
                         help='first try each swap of two targets next to each other in the order, judged on its own stretch')
+    parser.add_argument('--windows', type=int, default=0,
+                        help="first try every other order of each run of this many targets next to each other in the "
+                             "route's order, each judged on its own stretch (2: the swaps)")
     parser.add_argument('--resume', type=Path, nargs='+', default=[],
                         help="earlier searches' report.json files, oldest first: their pairs' ticks, their orders (not "
                              "searched again), their routes, and what their estimates came to")
@@ -651,19 +658,25 @@ def main(argv=None):
         report['fitted'] = costs.fitted
         (args.output / 'report.json').write_text(json.dumps(report, indent=1))
 
-    if args.swaps:
-        for index in range(len(order) - 1):
+    # A window of the order taken every other way round, each on its own stretch with the whole beam
+    # (a band asks the same of one pass, at a share of the beam to each way, and has missed what a
+    # search of its own found). Two targets wide, the windows are the swaps.
+    width = max(args.windows, 2 if args.swaps else 0)
+    for index in range(len(order) - width + 1) if width else ():
+        for turned in itertools.permutations(range(width)):
             candidate = list(order)
-            candidate[index], candidate[index + 1] = candidate[index + 1], candidate[index]
+            candidate[index:index + width] = [order[index + place] for place in turned]
             if tuple(candidate) in searched:
                 continue
-            # From the break before the pair until the target after the pair breaks: the two orders'
-            # courses are in one state again there, and what the swap did to the fighter's is in the tick.
-            tick, until = breaks[index - 1] if index else 0, min(index + 3, len(order))
-            mark, name = breaks[until - 1], f'swap-{index:02d}'
+            # From the break before the window until the target after it breaks: the two orders'
+            # courses are in one state again there, and what the change did to the fighter's is in the tick.
+            tick, until = breaks[index - 1] if index else 0, min(index + width + 1, len(order))
+            mark = breaks[until - 1]
+            name = f'swap-{index:02d}' if width == 2 else f'window-{index:02d}-' + ''.join(map(str, turned))
             at, prefix = stretch(candidate, kept, tick, name, until, mark)
-            entry = {'order': candidate, 'swap': index, 'best': best, 'from': tick, 'of': str(kept), 'until': until,
-                     'by': mark, 'at': at, 'first': None, 'again': [], 'route': None}
+            entry = {'order': candidate, 'best': best, 'from': tick, 'of': str(kept),
+                     'until': until, 'by': mark, 'at': at, 'first': None, 'again': [], 'route': None,
+                     **({'swap': index} if width == 2 else {'window': [index, list(turned)]})}
             first = path = None
             if at is not None and at < mark:
                 if until == len(order):
