@@ -107,21 +107,17 @@ def check(folder):
     two = state['rounds'][1]
     assert [row['steps'] for row in two['refined']] == [[770, 767, 767, 767], [785, 782, 777, 774]], two['refined']
     passes = [arguments for tool, arguments in calls if tool == 'frame_beam.py']
-    ways = passes[2][passes[2].index('--ways') + 1:]
+    ways = passes[1][passes[1].index('--ways') + 1:]
     assert ways[0] == best and ways[1] == str(out / 'round-02' / 'b' / 'order-00.json') and len(set(ways)) == len(ways) == 6, \
         'a pass goes by the best route and the best of other orders'
     assert ways[3:] == [str(out / folder / 'gave.reached.json') for folder in ('round-02/a', 'round-02/b', 'round-02/c')], \
         'and by what searches given up had reached'
-    assert passes[2][passes[2].index('--beam') + 1] == '1000' and passes[2][passes[2].index('--band') + 1] == '2'
-    assert [asked[asked.index('--arena') + 1] for asked in passes[:4]] == ['16'] * 4, 'on half the arena each'
-    assert [asked[asked.index('--route') + 1] for asked in passes[:2]] == [str(out / 'refined-01-0.trim.json')] * 2 and \
-        [asked[asked.index('--seed') + 1] for asked in passes[:2]] == ['0', '1'], 'a route refined alone is searched from two seeds'
-    assert passes[2][passes[2].index('--route') + 1] != passes[3][passes[3].index('--route') + 1] and \
-        [asked[asked.index('--seed') + 1] for asked in passes[2:4]] == ['0', '0'], 'two routes are refined side by side, once each'
-    assert passes[2][passes[2].index('--vocabulary') + 1] != passes[3][passes[3].index('--vocabulary') + 1]
+    assert passes[1][passes[1].index('--beam') + 1] == '1000' and passes[1][passes[1].index('--band') + 1] == '2'
+    assert passes[0][passes[0].index('--arena') + 1] == '32' and [asked[asked.index('--arena') + 1] for asked in passes[1:3]] == ['16', '16'], \
+        'two routes are refined side by side, on half the arena each'
+    assert passes[1][passes[1].index('--vocabulary') + 1] != passes[2][passes[2].index('--vocabulary') + 1]
     tools = [tool for tool, _ in calls]
-    assert tools[:6] == ['frame_orders.py', 'trim.py', 'frame_beam.py', 'frame_beam.py', 'trim.py', 'trim.py'], tools[:8]
-    assert tools[6:14] == ['frame_orders.py'] * 3 + ['trim.py', 'trim.py', 'frame_beam.py', 'frame_beam.py', 'trim.py'], tools[:15]
+    assert tools[4:12] == ['frame_orders.py'] * 3 + ['trim.py', 'trim.py', 'frame_beam.py', 'frame_beam.py', 'trim.py'], tools[:13]
     # Rounds 3 and 4 keep nothing within reach (a route of the best order, a tick behind what that order was refined
     # to, is not refined again): it ends, the 700 of a fifth round never asked for.
     assert len(state['rounds']) == 4 and state['ticks'] == 767 and state['rounds'][2]['refined'] == [] and state['rounds'][3]['refined'] == []
@@ -148,14 +144,13 @@ def check(folder):
     del calls[:]
     rounds['round-02'] = {'a': [], 'b': [], 'c': []}
     again = C.Course(C.parse([*argv[:4], '--output', str(cut), *argv[6:], '--rounds', '2']), stand_in).main()
-    assert [tool for tool, _ in calls] == ['frame_beam.py', 'frame_beam.py', 'trim.py', 'trim.py'] + ['frame_orders.py'] * 3
+    assert [tool for tool, _ in calls] == ['frame_beam.py', 'trim.py'] + ['frame_orders.py'] * 3
     assert again['rounds'][0]['asked'] is None and again['rounds'][0]['refined'][0]['steps'] == [850, 840, 835, 832]
-    assert str(cut / 'round-01' / 'a' / 'report.json') in calls[4][1] and '--seed' not in calls[4][1]
+    assert str(cut / 'round-01' / 'a' / 'report.json') in calls[2][1] and '--seed' not in calls[2][1]
     # A pass that found nothing sooner left no route, and is not made again for that: its log says it was made.
-    for name in ('refined-01-0.pass.json', 'refined-01-0.json', 'refined-01-0.pass-b.json', 'refined-01-0-b.json'):
-        (cut / name).unlink()
-    for name in ('refined-01-0.pass.log.jsonl', 'refined-01-0.pass-b.log.jsonl'):
-        (cut / name).write_text(json.dumps({'event': 'end', 'ticks': 840}) + '\n')
+    (cut / 'refined-01-0.pass.json').unlink()
+    (cut / 'refined-01-0.json').unlink()
+    (cut / 'refined-01-0.pass.log.jsonl').write_text(json.dumps({'event': 'end', 'ticks': 840}) + '\n')
     (cut / 'course.json').unlink()
     del calls[:]
     again = C.Course(C.parse([*argv[:4], '--output', str(cut), *argv[6:], '--rounds', '1']), stand_in).main()

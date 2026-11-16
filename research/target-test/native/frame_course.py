@@ -155,38 +155,30 @@ class Course:
     def refine(self, routes, number):
         """A round's routes (each its ticks, path and order) trimmed, searched once more along themselves
         with other routes as ways, and trimmed again, side by side on shares of the arena: for each,
-        the route this came to and its ticks after each step.
-
-        A route refined alone is searched twice, side by side, from two seeds: two searches of one
-        stretch differ by more than a pass finds (a pair at 45 ticks in one and 61 in the next), and
-        half the arena each costs a pass little, its director being what it waits on."""
+        the route this came to and its ticks after each step."""
         args, names = self.args, [self.out / f'refined-{number:02d}-{index}' for index in range(len(routes))]
         steps = [[ticks] for ticks, _, _ in routes]
         trimmed = self.trims([path for _, path, _ in routes], [Path(f'{name}.trim.json') for name in names])
-        jobs = [(index, Path(f'{name}.pass.json'), 0) for index, name in enumerate(names)]
-        if len(routes) == 1:
-            jobs.append((0, Path(f'{names[0]}.pass-b.json'), 1))
+        passed = [Path(f'{name}.pass.json') for name in names]
         running = []
-        for (index, output, seed), vocabulary in zip(jobs, self.vocabularies):
-            ways, log = self.ways(routes[index][2]), output.with_suffix('.log.jsonl')
+        for route, output, vocabulary, (_, _, order) in zip(trimmed, passed, self.vocabularies, routes):
+            ways, log = self.ways(order), output.with_suffix('.log.jsonl')
             # (A pass that found nothing sooner writes no route: its log says whether it was made.)
             if not output.exists() and not (log.exists() and '"event": "end"' in log.read_text()):
                 running.append(self.run('frame_beam.py', [
-                    *self.shared, '--route', trimmed[index], '--output', output, '--band', args.band, '--beam', args.beam,
-                    '--arena', args.arena // len(jobs), '--seed', seed, '--vocabulary', vocabulary,
-                    *(['--ways', *ways] if ways else [])], output.with_suffix('.out')))
+                    *self.shared, '--route', route, '--output', output, '--band', args.band, '--beam', args.beam,
+                    '--arena', args.arena // len(routes), '--vocabulary', vocabulary, *(['--ways', *ways] if ways else [])],
+                    output.with_suffix('.out')))
         for process in running:
             process.wait()
-        # A pass writes a route only if it is sooner; each that is, is trimmed again, and the soonest kept.
-        sooner = [(index, output) for index, output, _ in jobs if output.exists() and ticks_of(output) < ticks_of(trimmed[index])]
-        again = self.trims([output for _, output in sooner], [Path(str(output).replace('.pass', '')) for _, output in sooner])
-        final, passed = list(trimmed), [ticks_of(route) for route in trimmed]
-        for (index, output), route in zip(sooner, again):
-            passed[index] = min(passed[index], ticks_of(output))
-            if ticks_of(route) < ticks_of(final[index]):
-                final[index] = route
+        # A pass writes a route only if it is sooner; one that is, is trimmed again.
+        sooner = [index for index, output in enumerate(passed) if output.exists() and ticks_of(output) < ticks_of(trimmed[index])]
+        again = self.trims([passed[index] for index in sooner], [Path(f'{names[index]}.json') for index in sooner])
+        final = list(trimmed)
+        for index, route in zip(sooner, again):
+            final[index] = route
         for index, row in enumerate(steps):
-            row += [ticks_of(trimmed[index]), passed[index], ticks_of(final[index])]
+            row += [ticks_of(trimmed[index]), ticks_of(passed[index]) if index in sooner else ticks_of(trimmed[index]), ticks_of(final[index])]
         return list(zip(final, steps))
 
     def main(self):
