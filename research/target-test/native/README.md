@@ -1102,7 +1102,13 @@ records for the whole route.
       the order on its own stretch (from the break before the pair until the
       target after it breaks, a few minutes each) and searches whole only a
       swap ahead of the route there: what finds one move that breaks two
-      targets, which the model's sum over pairs cannot price.
+      targets, which the model's sum over pairs cannot price. `--windows 3`
+      asks the same of every three targets next to each other, each of their
+      other orders on its own stretch. `--moves N` then searches orders one
+      move (a target put at another place) from the best `--bases` routes of
+      different orders, ranked by the difference the model makes between
+      the order and its base, and `--tries N` the model's own picks by
+      estimate; `--arena N` runs every search in a route arena.
 - **[`sim.py`](sim.py)** is the simulation wrapper the floor graph and a future
   learned controller share: reset to a kept state, act, observe. A `World` holds one
   origin's context (server, root snapshot, target track, geometry guide, calibrated

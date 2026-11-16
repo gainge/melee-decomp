@@ -185,6 +185,43 @@ def check_swaps(origin, args, whole, folder):
     return [entry['at'] for entry in report['searched']]
 
 
+def check_windows(origin, args, whole, folder):
+    """Three targets wide: every other order of every three next to each other, once each, on its own stretch."""
+    (folder / 'route.json').write_text(json.dumps(R.Route(origin.id, whole).to_json()))
+    calls = []
+
+    def stand_in(argv):
+        """frame_beam.main: no window is ahead on its stretch."""
+        argv = argv[:argv.index('--ways')] if '--ways' in argv else argv
+        options = dict(zip(argv[::2], argv[1::2]))
+        calls.append(options)
+        row = {'event': 'late', 'stage': int(options['--until']), 'tick': int(options['--deadlines'].split(',')[0]) + 1}
+        Path(options['--output']).with_suffix('.log.jsonl').write_text(json.dumps(row) + '\n')
+        return None
+
+    real, O.F.main = O.F.main, stand_in
+    try:
+        report = O.main(['--case', str(origin.case_path), '--route', str(folder / 'route.json'),
+                         '--output', str(folder / 'windows'), '--build-dir', str(args.executable.resolve().parent),
+                         '--asset-root', str(args.asset_root), '--windows', '3', '--tries', '0'])
+    finally:
+        O.F.main = real
+    order = report['order']
+    wanted = {}
+    for index in range(8):
+        for turned in itertools.permutations(range(3)):
+            other = tuple(order[:index] + [order[index + place] for place in turned] + order[index + 3:])
+            if other != tuple(order):
+                wanted.setdefault(other, index)
+    assert len(wanted) == 33 and [tuple(entry['order']) for entry in report['searched']] == list(wanted), \
+        'each order a window gives, at the first window that gives it'
+    for entry, call in zip(report['searched'], calls):
+        index = entry['window'][0]
+        assert index == wanted[tuple(entry['order'])] and call['--until'] == str(min(index + 4, 10)), 'judged at the target after the window'
+        assert entry['at'] is None and entry['route'] is None
+    return len(calls)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--executable', type=Path, required=True)
@@ -203,7 +240,8 @@ def main():
     with tempfile.TemporaryDirectory() as folder:
         report = check_search(origin, args, whole, Path(folder))
         swaps = check_swaps(origin, args, whole, Path(folder))
-    report = {**report, 'swaps': swaps, 'passed': True}
+        windows = check_windows(origin, args, whole, Path(folder))
+    report = {**report, 'swaps': swaps, 'windows': windows, 'passed': True}
     print(json.dumps(report))
     if args.report:
         args.report.write_text(json.dumps(report) + '\n')
