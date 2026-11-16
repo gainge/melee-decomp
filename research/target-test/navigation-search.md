@@ -1405,6 +1405,16 @@ than it began had not been stopped on the way but at the target before: every pa
 from there is bounded by what was spent, until one is taken. The foot of the shaft is
 such a place. It can be left, at about three hundred ticks.
 
+Two things about searches run side by side. Two of them left a third of the host
+idle, each director being what its own arena waits on; searches that share a folder of
+claims pass over the orders the others have named, and the loop now runs three (the
+moves, the picks beyond them, and whichever of either the other two have not taken).
+And a search along a route boards any known route it finds itself a tick ahead of,
+whatever that route's order: an order 160 ticks behind the best came back from its
+first search along itself as the best route's own order, one tick sooner, and the
+second search along it was the best route's third. An order that has rejoined a known
+route is not searched again.
+
 A pass along a whole route was also slower here than its ticks accounted for, and a
 profile of the director said why: with a band, a tick has some twenty-five thousand
 children in a handful of groups, and scoring them for the cut, in the one process that
