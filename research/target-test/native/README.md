@@ -444,6 +444,9 @@ diagonal (`course_diagonal`).
 
 MWCC contracts `a*b + c` into `fmadds`/`fmsubs`; the host compiles with
 `-ffp-contract=off`, so each original fused instruction becomes an `fmaf`/`fma`.
+On a host whose processor has the instruction the unsanitized build adds `-mfma`
+(`math_runtime.fused`), which compiles each of those calls as the one instruction:
+the same single rounding, without a call into libm that was a sixth of a tick.
 [`fma_contraction.py`](fma_contraction.py) rewrites a preprocessed copy of each unit
 (macro bodies and inline helpers included; `src/` is unchanged) using libclang's
 typed AST: `P+Q`, `Q+P`, `P-Q`, `Q-P`, `X+=P`, `X-=P` with a floating product `P`,
@@ -521,10 +524,44 @@ records for the whole route.
   covers the fighter, every live item, the RNG seed and the broken targets, heap
   addresses included, so it compares only within one server's process tree;
   the server reads input into static storage so its own allocations never move
-  the game's. Unless opened with `observe=True` the server is quiet
+  the game's. It is read a word at a time (a byte at a time it cost a reply more
+  than the tick before it). Unless opened with `observe=True` the server is quiet
   ([`quiet_output.c`](quiet_output.c)): every observation emitter still runs, with
   its arguments and consistency checks, so a quiet run stops where an observed one
   does, but nothing is formatted, which is about two thirds of a tick.
+- **The route arena** ([`route_arena.c`](route_arena.c), [`arena.py`](arena.py);
+  `--route-arena`) is the same run with a branch undone in place of forked. A search
+  asks for tens of thousands of one-tick branches per tick of its own, from hundreds
+  of parked states; every fork, exit and copy-on-write fault of every process
+  descended from one server takes the same kernel locks, and more than half of a
+  search's time went to the kernel. In the arena a state is an image, the content
+  of each page of memory that differs from the origin's, held in a slot of memory
+  that every worker shares. A worker (forked once, at the start) loads a slot, runs
+  what is asked from it where it stands, asks the kernel which pages were written
+  (userfaultfd write protection resolved in the kernel, read through
+  `PAGEMAP_SCAN`) and copies those back; keeping a state is writing its pages to a
+  slot. A tick writes about seventy pages of some twelve thousand, so an image is
+  a megabyte or two and an undo some tens of microseconds. `Arena.run` takes
+  requests of branches (`b'B'`), programs (`b'N'`) and keeps (`b'K'`, each a
+  `Park`: a slot, its state, `close`) and deals them to whichever workers are
+  free; replies are the binary state record. What makes it exact is that nothing
+  the game can reach is left out: every private writable stretch of the process
+  is tracked (file-backed data is first remade as anonymous memory, which is what
+  the kernel can protect), the arena's own state is in mappings of its own and on
+  a stack of its own, and after the origin is taken it calls nothing that
+  allocates. Three things had to be learned the hard way, and the code says why
+  each is there: the heap is grown once beforehand (the game allocates as it
+  plays, and a break moved in a branch cannot be put back); a mapping of the
+  arena's made next to one of the game's is listed by the kernel as one mapping,
+  so what is tracked is the part that is not the arena's; and the arena runs
+  without restartable sequences (`GLIBC_TUNABLES=glibc.pthread.rseq=0`, set by
+  `arena.py`), whose area the kernel keeps in the thread's own memory and ends a
+  process for changing. A native stop or a fault in a branch comes back to the
+  worker and is reported as the branch's status. It needs Linux 6.7 or later on
+  x86-64, and no sanitizer.
+  [`test_arena.py`](test_arena.py) holds it to the fork server: kept states,
+  branches, programs and their checkpoints agree field for field on four
+  fighters, across workers and after stops.
 - **`programs`** (on the server or on a snapshot) runs state-triggered moves
   ([`route_server.c`](route_server.c) 'N'; legacy 'M' remains accepted): each program is a list of `Step`s,
   each holding a pad at least `min` ticks, then until a condition on the
@@ -1027,7 +1064,12 @@ records for the whole route.
       other way round. A state that stands near where a known route stood
       some ticks later is run on that route's inputs as far as its next
       break and rides the route if they carry it there (`--trials 0`: it
-      boards wherever it stands in the route's cell, untried).
+      boards wherever it stands in the route's cell, untried). `--arena N`
+      keeps the frontier in a route arena of N workers instead of a process
+      per state: the same search (the replies are the same records), about
+      one and a half times as fast on sixteen cores, with one-tick branches
+      five times as fast and the rollouts, which are the game's own ticks,
+      now four fifths of the time.
       `--order A,B,...` searches an order of the targets on the
       guide alone instead, from the origin or from `--from-tick` of a route,
       and writes whatever completes. `--vocabulary FILE` keeps what a search learns about which
@@ -1246,6 +1288,16 @@ sixty-tick or 45 six-hundred-tick branches per second; 16 workers about 12,300,
 near linear to 4 workers and about 0.75 per thread beyond the 8 physical cores.
 A server's resident set is about 13 MB.
 
+In a search the forks do not scale like that, because its servers are all one
+process tree (2026-11-15, Ryzen 9 9950X3D, 16 cores / 32 threads, native Linux):
+with 500 parked states the machine spent 45 to 80 percent of its time in the
+kernel, and a branch cost 0.4 ms of processor time alone and well over 1 ms in
+a search. A frame-beam stretch of 133 ticks at 500 states took 284 s on fork
+snapshots and 177 s in an arena of 32 workers: expanding went from 82 s to 16 s,
+rollouts (a million of them, about seventy ticks each) from 146 s to 128 s, and
+the director's own cut is 25 s. `-mfma` took a third off a tick (thirty-tick
+rollouts from 1.7 ms to 1.1 ms on a loaded machine).
+
 **Tick-to-poll schedule.** A tick consumes every second four-port poll group, except
 that the emulated poll clock gains a group about every 500 ticks, and that tick
 consumes the very next group. Every qualified capture places the gains at the same
@@ -1270,7 +1322,7 @@ extrapolated; a wrong one rejects at import as an input-alignment mismatch.
 | Assets | `prepare_*.py`, `attribute_layout.py`, `definitions.py`, `runtime_backend.py`, `virtual_stage.py`, `fobj.py` |
 | DTM validation | `validate_case.py`, `dtm_intake.py`, `dtm_reference.py`, `trace_core.py`, `dtm_native.py`, `stream_validation.py`, `capture_identity.py`, `check_raw_controller.py`, `validation_contracts.py`, `validation_compare.py` |
 | Worklists and ratchet | `ratchet.py`, `frontier.py`, `fighter_inventory.py`, `coverage/` |
-| Routes and search | `route.py`, `route_server.c`, `quiet_output.c`, `route_capture.py`, `bench_route.py`, `search.py`, `mined.py`, `virtual_dataset.py`, `trim.py`, `shortcuts.py`, `techniques.py`, `geometry.py`, `portfolio.py`, `puzzles.py`, `heatmap.py`, `stage_view.py`, `run_view.py`, `rl_course.py`, `rl_course_train.py`, `rl_tour.py`, `rl_tour_train.py`, `rl_tour_dig.py`, `frame_beam.py`, `frame_orders.py`; `course_replay.py` and `replay.py` (component probes' course runs) |
+| Routes and search | `route.py`, `route_server.c`, `route_arena.c`, `arena.py`, `quiet_output.c`, `route_capture.py`, `bench_route.py`, `search.py`, `mined.py`, `virtual_dataset.py`, `trim.py`, `shortcuts.py`, `techniques.py`, `geometry.py`, `portfolio.py`, `puzzles.py`, `heatmap.py`, `stage_view.py`, `run_view.py`, `rl_course.py`, `rl_course_train.py`, `rl_tour.py`, `rl_tour_train.py`, `rl_tour_dig.py`, `frame_beam.py`, `frame_orders.py`; `course_replay.py` and `replay.py` (component probes' course runs) |
 
 ## Evidence
 
@@ -1300,7 +1352,8 @@ extrapolated; a wrong one rejects at import as an input-alignment mismatch.
   have no Dolphin evidence.
 - Contact and inventory geometry beyond the compared fields, joint matrices and
   sanitizer leak detection are not independently qualified.
-- Snapshots are forked processes; there is no in-process reset or snapshot. A
-  route's prediction is native-only until its capture matches.
+- Snapshots are forked processes, or images in a route arena, which is held to
+  the fork server by test and not by a state audit. A route's prediction is
+  native-only until its capture matches.
 - Menu, profile, OS timer and hardware polling equivalence are outside the model;
   input enters at a declared controller boundary.

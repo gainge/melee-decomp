@@ -35,7 +35,7 @@ def compile_flags(out, sanitize=False):
     if sanitize:
         flags += ['-fsanitize=address,undefined', '-fno-sanitize-recover=all',
                   '-fno-omit-frame-pointer', '-fno-pie', '-no-pie']
-    return flags
+    return flags + math_runtime.fused(sanitize)
 
 
 def compile_commands(out, sanitize=False):

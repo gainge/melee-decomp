@@ -29,6 +29,7 @@ extern unsigned native_fighter_texture_count;
 extern bool native_platform_numeric;
 void native_scheduler_init_integrated(void);
 void native_fail(const char* message);
+extern void (*native_stop_hook)(const char* message);
 
 #endif
 

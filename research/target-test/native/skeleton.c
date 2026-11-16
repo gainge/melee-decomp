@@ -72,7 +72,7 @@ static bool animation_only;
 static bool transition_probe;
 static bool neutral_probe;
 static bool scene_start_probe;
-static bool route_server, route_server_observe;
+static bool route_server, route_server_observe, route_arena;
 static bool course_init_probe;
 unsigned native_scene_camera_pool_count = 70;
 unsigned native_scene_spawn_pose_index = UINT32_MAX;
@@ -736,6 +736,11 @@ int main(int argc, char** argv)
             native_integrated_course = true;
             route_server = true;
             route_server_observe = !strcmp(argv[arg], "--route-server-observe");
+        }
+        else if (!strcmp(argv[arg], "--route-arena") && !scene_start_probe) {
+            scene_start_probe = true;
+            native_integrated_course = true;
+            route_server = route_arena = true;
         }
         else if ((!strcmp(argv[arg], "--integrated-course-probe") ||
                   !strcmp(argv[arg], "--dtm-course-probe")) && !scene_start_probe) {
@@ -1545,6 +1550,7 @@ int main(int argc, char** argv)
                 extern void native_controller_prepare_server(const char*,unsigned);
                 extern void native_route_serve(bool);
                 native_controller_prepare_server(controller_timeline,samples);
+                if(route_arena){extern void native_route_arena(void);native_route_arena();}
                 native_route_serve(route_server_observe);
             }
             extern void native_controller_prepare(const char*,unsigned);

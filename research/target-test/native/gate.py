@@ -81,6 +81,8 @@ TESTS = [
          note='every qualified case as a route origin: recorded route ends as its case does, generated movies and pads round-trip; skips without cases'),
     Test('route_server', 'test_route_server.py',
          note='fork-snapshot branches print exactly what cold runs print after the snapshot tick; a native stop in a branch keeps the snapshot; kept snapshots branch as the server does; skips without cases'),
+    Test('arena', 'test_arena.py', sanitized=False,
+         note="the route arena: states kept as images are the fork server's at the same ticks whichever way and worker reached them, branches and programs from a slot end as the server's forks do (native stops included) and leave the slot as it was; skips without cases"),
     Test('trim', 'test_trim.py', sanitized=False,
          note="route trimming on the end of Fox's recorded route: completes sooner, cold run agrees, worker count does not change the edits; skips without cases"),
     Test('shortcuts', 'test_shortcuts.py', sanitized=False,

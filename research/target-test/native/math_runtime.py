@@ -33,6 +33,18 @@ def flags(out):
     return ['-include', str(HEADER), '-I' + str(include_dir(out))]
 
 
+def fused(sanitize=False):
+    """The flag that compiles the fused multiply-adds the contraction writes out
+    (fma_contraction.py) as the one instruction each is, on a host that has it: called in
+    libm they were a sixth of a tick. Either rounds once, and -ffp-contract=off still keeps
+    the compiler from fusing anything on its own."""
+    try:
+        cpu = Path('/proc/cpuinfo').read_text().splitlines()
+    except OSError:
+        return []
+    return ['-mfma'] if not sanitize and any(line.startswith('flags') and ' fma ' in line + ' ' for line in cpu) else []
+
+
 def sources(out):
     """Translation units defining every routed routine, for standalone links."""
     from numeric_math import trig_source

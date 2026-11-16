@@ -91,6 +91,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--executable', type=Path, required=True)
     parser.add_argument('--asset-root', type=Path, required=True)
+    parser.add_argument('--report', type=Path, help="where the gate keeps this run's result")
     args = parser.parse_args()
     try:
         import numpy  # noqa: F401
@@ -121,6 +122,8 @@ def main():
     with tempfile.TemporaryDirectory() as folder:
         report['sweep'] = check_sweep(C, T, U, D, origin, args, whole, Path(folder))
     print(json.dumps({**report, 'passed': True}))
+    if args.report:
+        args.report.write_text(json.dumps({**report, 'passed': True}) + '\n')
     return 0
 
 

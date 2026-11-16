@@ -290,7 +290,17 @@ def check_search(origin, args, whole, folder):
     groups = {name for line in (folder / 'band.log.jsonl').read_text().splitlines()
               for name in json.loads(line).get('children', ())}
     assert f'8+0>{order[9]}' in groups and {'8', '9'} <= groups, 'a group for the order\'s own target and one for the target after'
-    return {'ticks': ticks, 'was': len(whole), 'banded': banded, 'expansions': rows[-1]['expansions'], 'kinds': len(kept.known)}
+    # The same search with its states in an arena: no later than the route either, and its replies the
+    # fork server's, so what it expands is what the first search did but for the order ties fall in.
+    held = F.main(['--case', str(origin.case_path), '--route', str(folder / 'route.json'),
+                   '--output', str(folder / 'arena.json'), '--build-dir', str(args.executable.resolve().parent),
+                   '--asset-root', str(args.asset_root), '--beam', '40', '--per', '2', '--arena', '4',
+                   '--from-tick', str(breaks[-2]), '--vocabulary', str(folder / 'vocabulary.pkl'), '--report', '10'])
+    assert held <= len(whole)
+    if held < len(whole):
+        assert len(R.load_route(folder / 'arena.json', origin).pads) == held
+    return {'ticks': ticks, 'was': len(whole), 'banded': banded, 'arena': held, 'expansions': rows[-1]['expansions'],
+            'kinds': len(kept.known)}
 
 
 def main():

@@ -1,0 +1,96 @@
+#!/usr/bin/env python3
+"""The route arena against the fork server: states kept along a recorded route
+are the server's own at the same ticks, whether kept from the origin or one from
+another (their hashes equal, so the memory behind them is), and by whichever
+worker; branches from a kept state end as the server's forks do, also after
+branches that were stopped as the game stops itself; a program's end, stop and
+checkpoints are the server's; and a slot holds what it held after everything
+run from it."""
+import argparse
+import json
+from pathlib import Path
+
+import arena as A
+import route as R
+
+# As test_route_server: articles (Peach), stage-object items (Ice Climbers), a
+# plain moveset (Fox) and Link's bombs, each of which allocates as it plays.
+FIGHTERS = ('fox', 'peach', 'ice-climbers', 'link')
+WINDOW = 1400
+WINDOWS = {'ice-climbers': 600}
+
+
+def plain(state):
+    return {key: value for key, value in state.items() if key != 'hash'}
+
+
+def check(session, origin):
+    name = next(n for n in FIGHTERS if origin.id.startswith(n + '-'))
+    recorded = origin.recorded.pads[:WINDOWS.get(name, WINDOW)]
+    points = sorted({30, 120, len(recorded) // 4, len(recorded) // 2, len(recorded) - 80})
+    delayed = lambda tick: recorded[:tick] + (origin.neutral(),) * 30 + recorded[tick:]
+    stops = pages = 0
+    with A.Arena(session, workers=3, slots=64) as arena, R.RouteServer(session) as server:
+        pages = arena.pages
+        root = arena.keep()
+        assert plain(root.state) == plain(dict(server.state, route_server='state')), (origin.id, 'origin')
+        previous = root
+        for tick in points:
+            server.step(recorded[server.tick:tick])
+            kept = arena.keep(recorded[previous.tick:tick], previous.slot)
+            direct = arena.keep(recorded[:tick])
+            assert plain(kept.state) == plain(dict(server.state, route_server='state')), (origin.id, tick, 'kept state')
+            assert direct.state == kept.state, (origin.id, tick, 'path-dependent state')
+            families = [recorded[tick:tick + 60], delayed(tick)[tick:tick + 200], recorded[tick:tick + 1], ()]
+            theirs = server.branches(families[:3])
+            # A stop in a branch, the game's own being few: the worker comes back from it to the slot's state.
+            halted = arena.run([(b'S', kept.slot, [recorded[tick:tick + 40], ()])] * 3)
+            assert all(reply == [(1, None), (1, None)] for reply in halted), (origin.id, tick, 'a stop asked for did not stop')
+            stops += 6
+            # Three requests at once: each goes to a worker of its own, from the one slot.
+            for mine in arena.run([(b'B', kept.slot, families)] * 3):
+                for (status, state), other in zip(mine, theirs):
+                    if isinstance(other, R.RouteExecutionError):
+                        assert status == 1 and state is None, (origin.id, tick, 'a stop the arena ran through')
+                    else:
+                        assert status == 0 and plain(state) == plain(other), (origin.id, tick, 'branch')
+                assert mine[3] == (0, kept.state), (origin.id, tick, 'slot changed by its branches')
+            stops += sum(isinstance(other, R.RouteExecutionError) for other in theirs)
+            programs = [R.Program((R.Step(recorded[tick], 1, 1), R.Step(origin.neutral(), 0, 90, until)), 91, False, True)
+                        for until in ('free', 'grounded', 'airborne', 'target-broke')]
+            for (status, state, stop, marks), other in zip(arena.run([(b'N', kept.slot, programs)])[0], server.programs(programs)):
+                if isinstance(other, R.RouteExecutionError):
+                    assert status == 1, (origin.id, tick, 'a stop the arena ran a program through')
+                    continue
+                assert status == 0 and plain(state) == plain(other.state) and stop == other.stop, (origin.id, tick, 'program')
+                seen = [mark for mark in marks if mark[0] < state['tick']] + [(state['tick'], state['broken_targets'])]
+                assert seen == [(s['tick'], s['broken_targets']) for s in other.arrivals()], (origin.id, tick, 'checkpoints')
+            with arena.keep((), kept.slot) as again:
+                assert again.state == kept.state, (origin.id, tick, 'slot changed')
+            direct.close()
+            if previous is not root:
+                previous.close()
+            previous = kept
+    return {'points': points, 'native_stops': stops, 'tracked_pages': pages}
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--executable', type=Path, required=True)
+    parser.add_argument('--asset-root', type=Path, required=True)
+    parser.add_argument('--report', type=Path)
+    args = parser.parse_args()
+    origins = {path: R.Origin(path) for path in R.origin_cases() if path.is_file()}
+    chosen = [next((o for o in origins.values() if o.id.startswith(name + '-')), None) for name in FIGHTERS]
+    if not all(chosen):
+        print('skip: qualified cases missing')
+        return
+    results = R.map_origins(check, args.executable, args.asset_root, [o.case_path for o in chosen])
+    report = dict(zip((o.id for o in chosen), results))
+    if args.report:
+        args.report.write_text(json.dumps({'passed': True, 'origins': report}, indent=2) + '\n')
+    print(json.dumps({'passed': True, 'origins': report}))
+
+
+if __name__ == '__main__':
+    main()

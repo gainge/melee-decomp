@@ -174,9 +174,18 @@ bool native_course_terminal_emit(unsigned tick) {
 #include <sysdolphin/baselib/gobj.h>
 extern unsigned native_broken_targets;
 extern unsigned long long native_break_order;
+/* A word at a time: the fighter and a dozen items are fifty kilobytes, and hashed a byte
+ * at a time they cost a state reply more than the tick before it. */
 static unsigned long long route_hash(unsigned long long h,const void* data,size_t size) {
     const unsigned char* p = data;
-    for (size_t i = 0; i < size; ++i) h = (h ^ p[i]) * 0x100000001B3ull;
+    size_t i = 0;
+    for (; i + 8 <= size; i += 8) {
+        unsigned long long word;
+        memcpy(&word, p + i, 8);
+        h = (h ^ word) * 0x9E3779B97F4A7C15ull;
+        h ^= h >> 32;
+    }
+    for (; i < size; ++i) h = (h ^ p[i]) * 0x100000001B3ull;
     return h;
 }
 /* Every collision line where it is now (moving joints included): endpoints,

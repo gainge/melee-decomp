@@ -443,6 +443,7 @@ def main(argv=None):
                         help="as frame_beam --band, for an order's searches along its own route: each then also tries "
                              "the order's targets next to each other the other way round")
     parser.add_argument('--vocabulary', type=Path, help='as frame_beam --vocabulary')
+    parser.add_argument('--arena', type=int, default=0, help='as frame_beam --arena, for every search')
     parser.add_argument('--track-ticks', type=int, default=1500)
     args = parser.parse_args(argv)
     require(not args.output.exists() or not any(args.output.iterdir()), 'preserve existing output')
@@ -452,6 +453,8 @@ def main(argv=None):
               '--beam', str(args.beam), '--track-ticks', str(args.track_ticks)]
     if args.vocabulary is not None:
         shared += ['--vocabulary', str(args.vocabulary)]
+    if args.arena:
+        shared += ['--arena', str(args.arena)]
     report = {'searched': []}
 
     def measured(path):

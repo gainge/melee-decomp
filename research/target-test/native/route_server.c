@@ -343,6 +343,10 @@ static void keep(void)
 
 enum { PROGRAM_STEP = ROW + 10, PROGRAM_STEPS = 256, PROGRAM_MOTIONS = 512 };
 
+/* What a program does with a state it comes on along its way (its checkpoints): the
+ * arena (route_arena.c) keeps the tick and the targets broken where this replies. */
+static void (*checkpoint)(void) = reply_state;
+
 /* One program, in this (forked) process: the ticks each step ran. */
 static const char* run_program(const unsigned char* data, unsigned steps, unsigned* durations,
                                unsigned budget, bool abort_timeout, bool checkpoints, unsigned* motions)
@@ -379,7 +383,7 @@ static const char* run_program(const unsigned char* data, unsigned steps, unsign
                          (t >= min && native_route_condition(condition, param, &mark));
             if (checkpoints && (now.broken != previous.broken ||
                 (event && checkpoint_count < 32 && tick - last_checkpoint >= 4))) {
-                reply_state();
+                checkpoint();
                 last_checkpoint = tick;
                 checkpoint_count++;
             }
@@ -489,6 +493,27 @@ static void fighter(void)
     if (n < 0 || (size_t) n >= sizeof line) native_fail("route server fighter overflow");
     fflush(stdout);
     write_all(line, (size_t) n);
+}
+
+/* The run as the arena steps it (route_arena.c): the same ticks, programs and state. */
+unsigned native_route_now(bool* over)
+{
+    *over = ended;
+    return tick;
+}
+
+void native_route_rows(const unsigned char* rows, unsigned count)
+{
+    run_rows(rows, count);
+}
+
+const char* native_route_program(const unsigned char* data, unsigned steps, unsigned budget, unsigned flags,
+                                 void (*seen)(void))
+{
+    static unsigned durations[PROGRAM_STEPS];
+    static unsigned motions[PROGRAM_MOTIONS];
+    checkpoint = seen;
+    return run_program(data, steps, durations, budget, flags & 1, flags & 2, motions);
 }
 
 void native_route_serve(bool observe)

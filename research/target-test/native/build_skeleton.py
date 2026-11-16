@@ -1611,6 +1611,7 @@ def main():
     if args.sanitize:
         flags += ['-fsanitize=address,undefined', '-fno-sanitize-recover=all',
                   '-fno-omit-frame-pointer', '-fno-pie', '-no-pie']
+    flags += math_runtime.fused(args.sanitize)
     rng_source='src/sysdolphin/baselib/random.c'
     rng_text=(ROOT/rng_source).read_text()
     if rng_text.count('*HSD_RandSeedPtr = *HSD_RandSeedPtr * 214013 + 2531011;')!=2:

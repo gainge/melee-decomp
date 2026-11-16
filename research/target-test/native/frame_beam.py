@@ -16,7 +16,9 @@ vocabulary for one tick; the children are told apart by a fine cell of the
 fighter's state, a cell keeps the two of its children that lean furthest
 either way, and the frontier is cut to a beam. All of a tick's requests go out before any reply is read
 (route.exchange), so the snapshots run on every core at once and one process
-directs them.
+directs them. With --arena the states are slots of a route arena instead
+(arena.py): the same requests and replies, dealt to workers that undo each
+branch in place, without the forks, which were most of a search's time.
 
 The cut needs an order of merit among states of one tick. The route's own
 order of targets gives the stages (how many of its leading targets are
@@ -119,6 +121,7 @@ the search presses it on alternate ticks of every aerial, as a player would.
 The route written is a native prediction like any other.
 """
 import argparse
+import contextlib
 import itertools
 import json
 import math
@@ -128,6 +131,7 @@ import struct
 import time
 from pathlib import Path
 
+import arena as A
 import geometry as G
 import route as R
 import sim as S
@@ -370,11 +374,12 @@ def breaks_of(snapshot, pads):
 
 
 class Beam:
-    def __init__(self, session, world, pads, args, vocabulary, log, order=None, ways=()):
+    def __init__(self, session, world, pads, args, vocabulary, log, order=None, ways=(), arena=None):
         """`pads`: the route followed. With `order`, that order is searched instead, from the origin or from
         the tick of `pads` that run() is given, and nothing of the route past it is used. `ways` are the
         pads of other routes whose ways to each target are gone by as well, whatever their orders."""
         self.session, self.world, self.route, self.args, self.vocabulary, self.log = session, world, pads, args, vocabulary, log
+        self.arena = arena      # where the frontier's states are kept and branched, if not in processes of their own
         origin = session.origin
         base = S.Actions(origin, 'full')
         self.pads = [base.pad(buttons, stick) for buttons in BUTTONS for stick in STICKS]
@@ -626,11 +631,45 @@ class Beam:
             return OFF_GRID + min(ticks + STRAY * math.hypot(px - x, py - y) + SPENT * (used > had) for px, py, ticks, had in self.ways[slot])
         return costs[cell]
 
+    def branches(self, asked):
+        """Per (node, pad sequences): the state after each from the node's, None where the game stopped."""
+        if self.arena is not None:
+            return [[state for _, state in replies]
+                    for replies in self.arena.run([(b'B', node.snapshot.slot, pads) for node, pads in asked])]
+        origin = self.session.origin
+        requests = [(node.snapshot, R.branch_request(origin, pads), len(pads)) for node, pads in asked]
+        return [[None if reply['child_status'] else before['state'] for reply, before in replies]
+                for replies in R.exchange(requests, 'branch')]
+
+    def programs(self, asked):
+        """Per (node, programs): for each, the state it ends in (None where the game stopped) and the
+        (tick, targets broken) of each state it reported on the way, its last included."""
+        if self.arena is not None:
+            return [[(state, state and marks + [(state['tick'], state['broken_targets'])]) for _, state, _, marks in replies]
+                    for replies in self.arena.run([(b'N', node.snapshot.slot, programs) for node, programs in asked])]
+        origin = self.session.origin
+        requests = [(node.snapshot, R.program_request(origin, node.state['tick'], programs), len(programs))
+                    for node, programs in asked]
+        return [[(None, None) if reply['child_status'] else
+                 (before['state'], [(seen['tick'], seen['broken_targets']) for seen in before['states']])
+                 for reply, before in replies] for replies in R.exchange(requests, 'program')]
+
+    def kept(self, asked):
+        """Per (node, pad sequences): a snapshot of the state after each, None where the game stopped."""
+        if self.arena is not None:
+            return [[park for _, park in replies]
+                    for replies in self.arena.run([(b'K', node.snapshot.slot, pads) for node, pads in asked])]
+        origin, pool = self.session.origin, self.session.snapshot_pool()
+        requests = [(node.snapshot, b''.join(R.keep_request(origin, pads) for pads in family), len(family))
+                    for node, family in asked]
+        return [[pool.accept(reply['pid'], self.session) if reply['pid'] else None for reply, _ in replies]
+                for replies in R.exchange(requests, 'kept')]
+
     def expand(self, frontier, tick):
         """Every frontier state's children by the pads worth trying: {fine cell: (parent, pad, state, held, stall)},
         a cell keeping the two that lean furthest either way (lodge), and the first child that completes the
         course, if any."""
-        origin, count = self.session.origin, len(STICKS)
+        count = len(STICKS)
         asked, requests = [], []
         for node in frontier:
             key = kind(node.state, node.held)
@@ -650,16 +689,15 @@ class Beam:
             if whole:
                 # What each pad leaves behind it that its own tick does not show: the pad, and then nothing.
                 branches += [(self.pads[pad],) + (self.pads[0],) * self.vocabulary.LATER for pad in chosen]
-            requests.append((node.snapshot, R.branch_request(origin, branches), len(branches)))
+            requests.append((node, branches))
             asked.append((node, key, chosen, whole))
         fresh, done = {}, None
-        for (node, key, chosen, whole), replies in zip(asked, R.exchange(requests, 'branch')):
+        for (node, key, chosen, whole), replies in zip(asked, self.branches(requests)):
             self.expansions += len(replies)
-            states = [None if reply['child_status'] else before['state'] for reply, before in replies[:len(chosen)]]
+            states = replies[:len(chosen)]
             cells = [None if state is None else physical(state) for state in states]
             if whole:
-                later = [None if reply['child_status'] else (physical(before['state']), before['state']['terminal'])
-                         for reply, before in replies[len(chosen):]]
+                later = [None if state is None else (physical(state), state['terminal']) for state in replies[len(chosen):]]
                 self.vocabulary.learn(key, cells, later)
             before = physical(node.state)
             for pad, state, cell in zip(chosen, states, cells):
@@ -688,7 +726,7 @@ class Beam:
         in, a fall into a pit past the target is the first state through every stage. The stick matters
         to where: a special that climbs and then falls helpless comes down where it went up unless it is
         steered, and followed with the stick let go no climb by one is ever worth its ticks."""
-        origin, ends, families = self.session.origin, {}, {}
+        ends, families = {}, {}
         self.settled = {}
         for fine, (node, pad, state, _, _) in fresh.items():
             motion = state['motion_id']
@@ -719,16 +757,14 @@ class Beam:
                 asked[1].append((fine, side, first, aerial))
                 # With checkpoints: the state at every break on the way, for the tick of each (fell).
                 asked[2].append(R.Program((R.Step(self.pads[pad], 1, 1),) + rests[side], HORIZON + 1, False, True))
-        requests = [(node.snapshot, R.program_request(origin, node.state['tick'], programs), len(programs))
-                    for node, _, programs in families.values()]
-        for (_, entries, _), replies in zip(families.values(), R.exchange(requests, 'program')):
+        requests = [(node, programs) for node, _, programs in families.values()]
+        for (_, entries, _), replies in zip(families.values(), self.programs(requests)):
             self.rollouts += len(entries)
-            for (fine, side, first, aerial), (reply, before) in zip(entries, replies):
-                end = None if reply['child_status'] else before['state']
+            for (fine, side, first, aerial), (end, marks) in zip(entries, replies):
                 if end is not None and end['terminal'] and end['outcome'] != COMPLETED:
                     end = None
                 if end is not None:
-                    end['marks'] = [(seen['tick'], seen['broken_targets']) for seen in before['states']]
+                    end['marks'] = marks
                     ends.setdefault(fine, []).append(end)
                 self.settled[fine][side] = (first, aerial, end)
         for fine in [fine for fine in fresh if fine not in ends]:
@@ -923,11 +959,11 @@ class Beam:
             if full:
                 break
         carried, good, failed = {}, {}, set()
-        requests = [(node.snapshot, R.branch_request(origin, pads), len(pads)) for node, _, pads in asked.values()]
-        for (_, entries, _), replies in zip(asked.values(), R.exchange(requests, 'branch')):
+        requests = [(node, pads) for node, _, pads in asked.values()]
+        for (_, entries, _), replies in zip(asked.values(), self.branches(requests)):
             self.trials += len(entries)
-            for (fine, rider, rail, at), (reply, before) in zip(entries, replies):
-                upto, end = rail.upto(at), None if reply['child_status'] else before['state']
+            for (fine, rider, rail, at), end in zip(entries, replies):
+                upto = rail.upto(at)
                 done = end is not None and (end['terminal'] and end['outcome'] == COMPLETED if upto == len(rail.pads)
                                             else not end['terminal'] and end['broken_targets'] == rail.joints[upto][0])
                 if rider is not None:
@@ -951,7 +987,6 @@ class Beam:
         did not: a state seventeen ticks ahead of its route at the top of Bowser's staircase finished
         level with it, pass after pass, where the route's own inputs from there finish seventeen ahead.)
         A rider stays one for as long as it has broken the targets the route had by the same tick of its own."""
-        origin, pool = self.session.origin, self.session.snapshot_pool()
         families, likely = {}, {}
         for fine, (node, pad, state, held, stall) in fresh.items():
             key = joint(state)
@@ -987,13 +1022,11 @@ class Beam:
         out, families = [], list(families.values())
         for start in range(0, len(families), KEEPS):
             part = families[start:start + KEEPS]
-            requests = [(node.snapshot, b''.join(R.keep_request(origin, (pad,)) for pad, *_ in children), len(children))
-                        for node, children in part]
-            for (node, children), replies in zip(part, R.exchange(requests, 'kept')):
-                for (pad, state, held, stall, rides, ends), (reply, _) in zip(children, replies):
-                    if not reply['pid']:
+            requests = [(node, [(pad,) for pad, *_ in children]) for node, children in part]
+            for (node, children), replies in zip(part, self.kept(requests)):
+                for (pad, state, held, stall, rides, ends), snapshot in zip(children, replies):
+                    if snapshot is None:
                         continue
-                    snapshot = pool.accept(reply['pid'], self.session)
                     if state is None:
                         # The next state of a rider: no cell of the search's, so its own is marked seen.
                         state = snapshot.state
@@ -1028,6 +1061,8 @@ class Beam:
         behind it: a whole route's search, left to itself, ran at a seventh of its pace by its 500th tick
         with nine tenths of the machine's time in the kernel. A replayed state has none of that ancestry,
         and replaying a frontier takes a second or two on every core."""
+        if self.arena is not None:
+            return      # an arena's states are images, with no ancestry
         origin, pool, before = self.session.origin, self.session.snapshot_pool(), tuple(self.route[:start])
         roots = [self.world.root.keep() for _ in range(min(ROOTS, len(frontier)))]
         try:
@@ -1050,7 +1085,7 @@ class Beam:
         """The pads of a route found to complete sooner than the route's own, or None. Searching an order:
         the pads of a route that completes in it, or None if a stage outlasts the search's patience."""
         args, pads = self.args, self.route
-        root = self.world.root.keep(pads[:start])
+        root = self.world.root.keep(pads[:start]) if self.arena is None else self.arena.keep(pads[:start])
         followed = self.breaks is not None
         frontier = [Node(None, None, root, root.state, rides=(self.rails[0], start, len(pads)) if followed else None)]
         self.finished = None
@@ -1159,6 +1194,9 @@ def main(argv=None):
     parser.add_argument('--grain', type=lambda text: [float(value) for value in text.split(',')], default=[POSITION, VELOCITY],
                         help="the fine cell's size: units of position, units a tick of velocity")
     parser.add_argument('--reroot', type=int, default=32, help='ticks between replays of the frontier from the origin')
+    parser.add_argument('--arena', type=int, default=0,
+                        help="keep the frontier's states as images in an arena of this many workers (arena.py) and "
+                             "not as a process each; needs a build with the route arena")
     parser.add_argument('--until', type=int, help="stop once this stage is first reached: a stretch is measured, and the first state's inputs written beside --output as .until.json")
     parser.add_argument('--from-tick', type=int, default=0, help="the route's tick to search from; its inputs before are kept")
     parser.add_argument('--vocabulary', type=Path, help="a file of pad choices learned for this fighter, read and written")
@@ -1191,9 +1229,10 @@ def main(argv=None):
         vocabulary = Vocabulary(len(BUTTONS) * len(STICKS), args.seed)
         if args.vocabulary is not None and args.vocabulary.exists():
             vocabulary.load(args.vocabulary)
-        with S.World(session, ticks=args.track_ticks, calibrate=False) as world:
+        with S.World(session, ticks=args.track_ticks, calibrate=False) as world, \
+                (A.Arena(session, args.arena, slots=8 * args.beam + 1024) if args.arena else contextlib.nullcontext()) as arena:
             beam = Beam(session, world, pads, args, vocabulary, log, args.order,
-                        [R.load_route(path, origin).pads for path in args.ways])
+                        [R.load_route(path, origin).pads for path in args.ways], arena)
             log({'event': 'start', 'route': args.route and str(args.route), 'ticks': was, 'frames': frames,
                  'order': beam.order, 'breaks': beam.breaks, 'executable_sha256': session.executable_sha256,
                  'args': {key: str(value) for key, value in vars(args).items()}})

@@ -53,8 +53,12 @@ void native_stream_end(unsigned tick, bool terminal, bool endpoint)
     if(strcmp(reply,expected))native_fail("invalid validation acknowledgment");
     if(endpoint){printf("{\"stream\":\"btt.native-stream.v1\",\"event\":\"end\",\"tick\":%u,\"native_seconds\":%.9g,\"ack_wait_seconds\":%.9g}\n",tick,stream_native_seconds,stream_wait_seconds);fflush(stdout);}
 }
+/* Where a stop goes instead of ending the process, when something is set to take it:
+ * the route arena runs branches in its own process and comes back from a stopped one. */
+void (*native_stop_hook)(const char* message);
 void native_fail(const char* message)
 {
+    if(native_stop_hook)native_stop_hook(message);
     if(native_validation_stream) {
         /* A failure can interrupt a partially printed record; start the
          * envelope on its own line so the harness can still read it. */
@@ -119,6 +123,7 @@ void OSReport(char* format, ...)
 
 void __assert(const char* file, u32 line, const char* message)
 {
+    if(native_stop_hook)native_stop_hook(message);
     fprintf(stderr, "%s:%u: %s\n", file, line, message);
     exit(2);
 }

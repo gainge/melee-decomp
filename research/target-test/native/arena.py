@@ -1,0 +1,245 @@
+#!/usr/bin/env python3
+"""The route arena's director: states kept as images in shared memory, branches
+run by a pool of workers that undo each in place (route_arena.c).
+
+A search's states are slots of the arena, not processes: any worker loads any
+slot, runs what is asked from it and comes back, so the work of a tick is dealt
+to whichever workers are free and nothing is forked while the search runs. The
+replies are the route server's binary state records.
+"""
+import mmap
+import os
+import selectors
+import socket
+import struct
+import subprocess
+import tempfile
+from pathlib import Path
+
+import route as R
+
+PAGE = 4096
+ORIGIN = 0xFFFFFFFF
+RECORD = R.STATE_RECORD            # a status byte, then the state
+MARK = struct.Struct('<II')
+STOPS = ('complete', 'terminal', 'budget', 'timeout')
+MESSAGE = 24 << 20                 # route_arena.c reads messages up to 32 MiB
+KEYS = ('tick', 'terminal', 'outcome', 'remaining_targets', 'broken_targets', 'break_order', 'match_frames',
+        'timer_seconds', 'timer_subframes', 'stock', 'rng_seed', 'motion_id', 'anim_frame', 'allow_interrupt',
+        'ground_or_air', 'facing', 'jumps_used', 'percent', 'jumpsquat', 'on_platform', 'input_disabled', 'wall',
+        'wall_jumps_used', 'can_wall_jump', 'items', 'own_items')
+
+
+def state_of(fields):
+    """The route server's state dict of one unpacked record (as route.decode_state)."""
+    state = dict(zip(KEYS, fields[1:27]))
+    state['route_server'] = 'state'
+    state['terminal'] = bool(state['terminal'])
+    state['break_order'] = format(state['break_order'], 'x')
+    state['position'], state['velocity'] = [fields[27], fields[28]], [fields[29], fields[30]]
+    state['hash'] = format(fields[31], '016x')
+    return state
+
+
+class Park:
+    """A kept state: a slot of the arena, until closed."""
+    __slots__ = ('arena', 'slot', 'state', 'tick')
+
+    def __init__(self, arena, slot, state):
+        self.arena, self.slot, self.state, self.tick = arena, slot, state, state['tick']
+
+    def close(self):
+        if self.slot is not None:
+            self.arena.release(self.slot)
+            self.slot = None
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *_):
+        self.close()
+
+
+class Arena:
+    """`workers` processes of the native executable sharing `slots` images of at most
+    `slot_pages` pages each. Requests are (op, slot, items); see the methods."""
+
+    def __init__(self, session, workers=None, slots=4096, slot_pages=1024, base_pages=1 << 15):
+        self.session, self.origin = session, session.origin
+        workers = workers or os.cpu_count()
+        head = -(-(8 + 4 * slot_pages) // PAGE) * PAGE
+        self.slot_bytes, self.slots_at = head + slot_pages * PAGE, (1 + base_pages) * PAGE
+        self._memory = os.memfd_create('btt-arena')
+        os.ftruncate(self._memory, self.slots_at + slots * self.slot_bytes)
+        self._map = mmap.mmap(self._memory, self.slots_at + slots * self.slot_bytes)
+        self._free = list(range(slots - 1, -1, -1))
+        pairs = [socket.socketpair() for _ in range(workers)]
+        self._sockets = [ours for ours, _ in pairs]
+        theirs = [other.fileno() for _, other in pairs]
+        origin = session.origin
+        self._startup = Path(session._directory.name) / f'arena-{id(self)}.raw'
+        self._startup.write_bytes(b'BTTRAW1\0' + struct.pack('>I', 0) + bytes.fromhex(origin.startup['pad_lib']) +
+                                  b''.join(bytes.fromhex(origin.startup[k]) for k in ('master', 'copy', 'game')))
+        command = session.command(self._startup, R.MAX_TICKS)
+        command[3] = '--route-arena'
+        # No restartable sequences: the kernel keeps their area in memory an image holds (route_arena.c).
+        tunables = ':'.join(filter(None, [session.environment.get('GLIBC_TUNABLES'), 'glibc.pthread.rseq=0']))
+        environment = dict(session.environment, GLIBC_TUNABLES=tunables,
+                           BTT_ARENA_SHM=str(self._memory), BTT_ARENA_BASE_PAGES=str(base_pages),
+                           BTT_ARENA_SLOTS=str(slots), BTT_ARENA_SLOT_PAGES=str(slot_pages),
+                           BTT_ARENA_SOCKETS=','.join(map(str, theirs)))
+        self._stderr = tempfile.TemporaryFile()
+        self._child = subprocess.Popen(command, cwd=R.ROOT, env=environment, stdin=subprocess.DEVNULL,
+                                       stdout=subprocess.DEVNULL, stderr=self._stderr, pass_fds=[self._memory, *theirs])
+        for _, other in pairs:
+            other.close()
+        try:
+            for ours in self._sockets:
+                magic, self.pages = struct.unpack('<II', self._read(ours, 8))
+                R.require(magic == 0x41545442, 'route arena hello expected')
+        except BaseException:
+            self.close()
+            raise
+        self.sent = self.items = 0
+
+    def _read(self, connection, size):
+        data = bytearray()
+        while len(data) < size:
+            try:
+                part = connection.recv(size - len(data))
+            except ConnectionResetError:    # the worker ended with a request unread
+                part = b''
+            if not part:
+                self._stderr.seek(0)
+                raise R.RouteExecutionError(self._child.poll() or -1, b'', self._stderr.read()[-4096:])
+            data += part
+        return data
+
+    def release(self, slot):
+        # The image's pages back to the system: a slot kept for reuse holds what it last held.
+        at = self.slots_at + slot * self.slot_bytes
+        self._map.madvise(mmap.MADV_REMOVE, at, self.slot_bytes)
+        self._free.append(slot)
+
+    def _request(self, op, slot, items):
+        """One request's bytes and, per item, the slot it keeps into (or None)."""
+        rows, payload, kept = self.origin.rows, bytearray(op + struct.pack('<II', slot, len(items))), []
+        for item in items:
+            if op == b'N':
+                payload += struct.pack('<III', len(item.steps), min(item.limit, R.MAX_TICKS),
+                                       int(item.abort_on_timeout) | (int(item.checkpoints) << 1))
+                for step in item:
+                    payload += rows((step.pad,)) + struct.pack('<HHBxf', step.min, step.max, R.CONDITIONS[step.until], step.param)
+                continue
+            if op == b'K':
+                R.require(self._free, 'the route arena has no free slot')
+                kept.append(self._free.pop())
+                payload += struct.pack('<I', kept[-1])
+            payload += struct.pack('<I', len(item)) + rows(item)
+        return payload, kept
+
+    def _parse(self, op, count, kept, data, at):
+        """One request's replies from `data` at `at`: per item (status, state or None[, stop, marks]), and where they end."""
+        out, unpack, size = [], RECORD.unpack_from, RECORD.size
+        for index in range(count):
+            fields = unpack(data, at)
+            at += size
+            state = None if fields[0] else state_of(fields)
+            if op == b'N':
+                stop, marks = data[at], data[at + 1] | data[at + 2] << 8
+                at += 3
+                out.append((fields[0], state, STOPS[stop], [MARK.unpack_from(data, at + 8 * k) for k in range(marks)]))
+                at += 8 * marks
+            elif op == b'K':
+                if state is None:
+                    self._free.append(kept[index])
+                    out.append((fields[0], None))
+                else:
+                    out.append((fields[0], Park(self, kept[index], state)))
+            else:
+                out.append((fields[0], state))
+        return out, at
+
+    def run(self, requests):
+        """Each (op, slot, items) request's replies, in order. `op` is b'B' (items are pad sequences:
+        (status, state) each), b'N' (items are route.Programs: (status, state, stop, marks) each, the
+        marks being the (tick, targets broken) of the program's checkpoints) or b'K' (items are pad
+        sequences, which may be empty: (status, Park) each) or b'S' (as b'B', each then stopped as the
+        game stops itself, for tests). A status other than 0 comes with None:
+        1 where the game stopped, 2 where the slot's run had already ended. `slot` is a Park's, or
+        ORIGIN. Requests are dealt out a share at a time to whichever worker is free."""
+        requests = list(requests)
+        out = [None] * len(requests)
+        if not requests:
+            return out
+        built = [self._request(op, slot, items) for op, slot, items in requests]
+        weight = [len(payload) for payload, _ in built]
+        share = max(1, sum(weight) // (4 * len(self._sockets)))
+        batches, batch, held = [], [], 0
+        for index, size in enumerate(weight):
+            if batch and held + size > min(max(share, size), MESSAGE):
+                batches.append(batch)
+                batch, held = [], 0
+            batch.append(index)
+            held += size
+        batches.append(batch)
+        selector, idle, busy, following, replied = selectors.DefaultSelector(), list(self._sockets), {}, 0, []
+        try:
+            while following < len(batches) or busy:
+                while idle and following < len(batches):
+                    connection, batch = idle.pop(), batches[following]
+                    following += 1
+                    body = b''.join(built[index][0] for index in batch)
+                    connection.sendall(struct.pack('<I', len(body)) + body)
+                    busy[connection] = batch
+                    selector.register(connection, selectors.EVENT_READ)
+                    self.sent += 1
+                # A reply is read and its worker given the next share before anything is made of it:
+                # the workers are many and the one process that reads them is what they would wait on.
+                for key, _ in selector.select(0 if replied else None):
+                    connection = key.fileobj
+                    replied.append((busy.pop(connection), self._read(connection, struct.unpack('<I', self._read(connection, 4))[0])))
+                    selector.unregister(connection)
+                    idle.append(connection)
+                if replied and not (idle and following < len(batches)):
+                    self._replies(requests, built, out, *replied.pop())
+            for batch, data in replied:
+                self._replies(requests, built, out, batch, data)
+        finally:
+            selector.close()
+        return out
+
+    def _replies(self, requests, built, out, batch, data):
+        at = 0
+        for index in batch:
+            op, _, items = requests[index]
+            out[index], at = self._parse(op, len(items), built[index][1], data, at)
+            self.items += len(items)
+        R.require(at == len(data), 'route arena reply length')
+
+    def keep(self, pads=(), slot=ORIGIN):
+        """The state `pads` on from a slot's (the origin's by default), kept: a Park."""
+        (((status, park),),) = self.run([(b'K', slot, [tuple(pads)])])
+        if status:
+            self._stderr.seek(0)
+            raise R.RouteExecutionError(status, b'', b'the game stopped on the way to a kept state\n' + self._stderr.read()[-2048:])
+        return park
+
+    def close(self):
+        for connection in self._sockets:
+            connection.close()
+        if self._child.poll() is None:
+            try:
+                self._child.wait(timeout=30)
+            except subprocess.TimeoutExpired:
+                self._child.kill()
+        self._stderr.close()
+        self._map.close()
+        os.close(self._memory)
+        self._startup.unlink(missing_ok=True)
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *_):
+        self.close()
