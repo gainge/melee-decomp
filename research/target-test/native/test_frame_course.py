@@ -98,7 +98,8 @@ def check(folder):
         assert asked[asked.index('--claims') + 1] == str(out / 'round-02' / 'claims'), 'the three share their claims'
         assert asked[asked.index('--moves') + 1] == '2' and asked[asked.index('--tries') + 1] == '1', 'each makes moves, then a pick'
     assert [asked[asked.index('--arena') + 1] for asked in three] == ['12', '10', '10'], 'and the arena'
-    assert ['--beyond' in asked for asked in three] == [False, False, True], 'one of them picks from beyond the moves'
+    assert ['--beyond' in asked and '--hopeful' in asked for asked in three] == [False, False, True], \
+        'one of them picks from beyond the moves, by hope alone'
     assert len({asked[asked.index('--vocabulary') + 1] for asked in three}) == 3
     # Round 2: the move (770) is sooner than the best (789) and the pick (785) within reach of the move: both are refined.
     # A pass finds nothing under 780 ticks, so the move is trimmed once (767) and is the best; the pick is trimmed to

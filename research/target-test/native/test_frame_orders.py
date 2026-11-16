@@ -41,6 +41,12 @@ def check_ranked():
     brute = sorted(itertools.permutations(slots), key=costs.estimate)
     assert O.ranked(slots, costs, 6) == brute[:6]
     assert O.ranked(slots, costs, 3, {brute[0], brute[2]}) == [brute[1], brute[3], brute[4]], 'orders searched are passed over'
+    costs.short = 40.0
+    wary = sorted(itertools.permutations(slots), key=costs.estimate)
+    hope = sorted(itertools.permutations(slots), key=lambda order: costs.estimate(order, True))
+    assert O.ranked(slots, costs, 4) == wary[:4] and O.ranked(slots, costs, 4, hopeful=True) == hope[:4] == brute[:4] and wary[:4] != hope[:4], \
+        'by what untried pairs have cost over hope, or by hope alone'
+    costs.short = 0.0
     late = costs.deadlines([3, 1, 4, 2], 1000)
     assert late[-1] == 1000 and late[-2] == int(1000 - costs.leg(4, 2)) and late[0] == int(1000 - 400 - 10 - costs.leg(4, 2))
     hoped = costs.leg(4, 2)

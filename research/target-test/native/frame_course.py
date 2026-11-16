@@ -15,7 +15,8 @@ A round is the order search from the best route, then that loop on what it kept:
   third of its workers idle while its director cuts and two leave as much of the host. They share
   a folder of claims (--claims), and each makes the best move from the best routes that no other
   has claimed (--moves) while any is hoped better than its base, then the model's own picks
-  (--tries), one of the three from the orders further off (--beyond). The first round has no
+  (--tries), one of the three from the orders further off and by hope alone (--beyond
+  --hopeful). The first round has no
   searched route to move from and is the model's picks alone, from the seed (--seed): a seed is a
   time to beat and a way to go by, and nothing is learned from what its pairs took.
 - The routes they wrote, of whichever orders, that are within `--near` of the soonest there is
@@ -110,12 +111,14 @@ class Course:
         else:
             # Three side by side, each with a third of the arena, sharing a folder of claims: each makes
             # the best move no other has claimed while any is hoped better than its base, then the model's
-            # picks, one of the three from beyond the moves. (With the moves to one search and the picks
-            # to another, a round in which no move was hoped better left a third of the host idle.)
+            # picks, one of the three from beyond the moves and by hope alone. (With the moves to one
+            # search and the picks to another, a round in which no move was hoped better left a third of
+            # the host idle. And picks all charged for their untried pairs stay by the orders known: an
+            # order hoped at 656 with four pairs untried stood behind three hoped at 664 to 695 with two.)
             share, shared = args.arena // 3, ['--route', self.state['best'], '--moves', args.moves, '--tries', args.tries,
                                               '--bases', args.bases, '--claims', folder / 'claims', *resume]
             asked = {'a': ['--arena', args.arena - 2 * share, *shared], 'b': ['--arena', share, *shared],
-                     'c': ['--beyond', '--arena', share, *shared]}
+                     'c': ['--beyond', '--hopeful', '--arena', share, *shared]}
         running = [self.run('frame_orders.py', [*common, *arguments, '--output', folder / name, '--vocabulary', vocabulary],
                             folder / f'{name}.log')
                    for (name, arguments), vocabulary in zip(asked.items(), self.vocabularies)]

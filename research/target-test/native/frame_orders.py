@@ -89,9 +89,10 @@ FIRST = 0.9             # what a pair's ticks in a search given up are counted a
 STUCK = 0.75            # a search given up no nearer its target than this share of where it began had not left the one before
 
 
-def ranked(slots, costs, count, skip=()):
+def ranked(slots, costs, count, skip=(), hopeful=False):
     """The `count` orders of the targets with the least estimates, least first, leaving out those in `skip`:
-    a walk of every order that drops a beginning already costlier than the last whole order kept."""
+    a walk of every order that drops a beginning already costlier than the last whole order kept.
+    `hopeful`: by what is hoped of each untried pair, with nothing added for what such pairs have cost over it."""
     import heapq
     kept, slots = [], tuple(slots)
 
@@ -105,7 +106,7 @@ def ranked(slots, costs, count, skip=()):
                     heapq.heappop(kept)
             return
         before = order[-1] if order else None
-        for cost, slot in sorted((costs.leg(before, slot, costs.start + total), slot) for slot in left):
+        for cost, slot in sorted((costs.leg(before, slot, costs.start + total, hopeful), slot) for slot in left):
             walk(order + (slot,), left - {slot}, total + cost)
 
     walk((), frozenset(slots), 0.0)
@@ -513,6 +514,10 @@ def main(argv=None):
     parser.add_argument('--beyond', action='store_true',
                         help="the model's picks leave out the orders one move from the best routes: those are for a "
                              "search with --moves, which may be running beside this one")
+    parser.add_argument('--hopeful', action='store_true',
+                        help="the model's picks go by what is hoped of each order, with nothing added for what untried "
+                             "pairs have cost over hope: the order furthest from what is known that the model thinks "
+                             "best, for one of several searches side by side")
     parser.add_argument('--claims', type=Path,
                         help='a folder shared by searches running beside each other: an order named there by one is '
                              'passed over by the others, so several can make moves and picks at once')
@@ -900,7 +905,7 @@ def main(argv=None):
     for number in range(args.tries):
         while True:
             left = searched.union(*(nearby(base[0]) for base in based())) if args.beyond else searched
-            candidate, = ranked(order, costs, 1, left)
+            candidate, = ranked(order, costs, 1, left, args.hopeful)
             if mine(candidate):
                 break
         pick(candidate, f'order-{number:02d}')
