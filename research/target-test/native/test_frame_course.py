@@ -109,7 +109,7 @@ def check(folder):
         'two routes are refined side by side, on half the arena each'
     assert passes[1][passes[1].index('--vocabulary') + 1] != passes[2][passes[2].index('--vocabulary') + 1]
     tools = [tool for tool, _ in calls]
-    assert tools[3:9] == ['frame_orders.py', 'frame_orders.py', 'trim.py', 'trim.py', 'frame_beam.py', 'frame_beam.py'], tools[:10]
+    assert tools[4:11] == ['frame_orders.py', 'frame_orders.py', 'trim.py', 'trim.py', 'frame_beam.py', 'frame_beam.py', 'trim.py'], tools[:12]
     # Rounds 3 and 4 keep nothing within reach: it ends, the 700 of a fifth round never asked for.
     assert len(state['rounds']) == 4 and state['ticks'] == 767 and state['rounds'][2]['refined'] == [] and state['rounds'][3]['refined'] == []
     assert C.ticks_of(out / 'best.json') == 767 and state['best'] == str(out / 'refined-02-0.trim.json')
