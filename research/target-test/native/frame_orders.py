@@ -546,10 +546,24 @@ def main(argv=None):
         """The inputs a search given up had made when it reached its last stage: the targets broken before
         the last of them, in order, each break's tick, and the path. An order that starts the same way may
         be begun from any of those breaks (the last is the first state through its stage, which is seldom
-        one to go on from; each before it did go on)."""
+        one to go on from; each before it did go on). What its pairs took is learned on the way."""
         with R.RouteSession((args.build_dir / 'scene-start-probe').resolve(), args.asset_root.resolve(), origin) as session, \
                 S.World(session, ticks=args.track_ticks, calibrate=False) as world, world.root.keep() as walker:
-            found, breaks, *_ = F.breaks_of(walker, R.load_route(path, origin).pads)
+            found, breaks, places, *_ = F.breaks_of(walker, R.load_route(path, origin).pads)
+        # Where its fighter stood to each target it broke, and what each pair took between those places:
+        # what a route searched whole teaches, as a first search's. A target broken from where the
+        # fighter already stood (the one beside the spawn on Samus's course, by a jab) is otherwise
+        # priced as a walk to the target itself by every order no whole route has begun with.
+        stood = {None: tuple(places[costs.start]), **{slot: tuple(places[tick]) for slot, tick in zip(found, breaks)}}
+        for slot, tick in zip(found, breaks):
+            x, y = costs.place(slot, tick)
+            offset = (stood[slot][0] - x, stood[slot][1] - y)
+            if all(math.dist(offset, other) > costs.APART for other in costs.offsets.get(slot, ())):
+                costs.offsets.setdefault(slot, []).append(offset)
+        for before, after, since, tick in zip((None,) + tuple(found), found, (costs.start,) + tuple(breaks), breaks):
+            if (before, after) not in costs.taken and (FIRST * (tick - since), stood[before], stood[after]) not in costs.where.get((before, after, True), ()):
+                costs.took(before, after, FIRST * (tick - since), rough=True, at=(since, tick), where=(stood[before], stood[after]))
+        costs.fit()
         return tuple(found[:-1]), breaks[:-1], path
 
     def reached(name, order):
