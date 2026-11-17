@@ -1565,9 +1565,15 @@ the design section describes. Then:
   | 2 | 136 | `[9,6,4,2,1,3,0,8,7,5]` 701, 696, 693, 693 |
   | 3 | 135 | the same order, 691 (a search of `[9,4,6,...]` came back in it), no further gain |
   | 4 | 52 | nothing within 2% (734, 740, 762; one search given up) |
+  | 5 | 116 | nothing within 2% (719 to 808 along themselves) |
+  | 6 | 136 | nothing within 2% (716 to 787) |
 
   691 ticks is `beam-566-01`, captured and `matched_terminal`: three frames under the
-  attended run, with the same order. Round 5 was under way when this was written.
+  attended run, with the same order. Rounds 4 to 6 kept nothing and the loop ended on
+  its idle rule at 01:30 on 2026-11-17, 11.9 hours in. In rounds 5 and 6, 5 of 12
+  searches came back in an order other than the one asked (a band-2 pass swaps
+  neighbours), one of them in the best route's own order at 719 ticks, and one in an
+  order round 4 had already searched.
 
 ## Next work and acceptance
 

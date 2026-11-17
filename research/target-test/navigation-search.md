@@ -1521,7 +1521,8 @@ which the loop now does for itself.
 The loop as committed was then run again from the same seed and not touched
 (`local/tour/course-02-samus`). It came to 691 ticks in its third round, about seven
 hours in: **566 frames (9.43 s, `beam-566-01`, captured and matched)**, three frames
-under the attended run, in the same order. Its fourth round kept nothing. One untouched
+under the attended run, in the same order. Its next three rounds kept nothing, and it
+ended on its idle rule after 11.9 hours. One untouched
 run on one course shows the loop can work alone; it does not yet show how often it
 does, or on which courses.
 
