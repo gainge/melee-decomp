@@ -290,7 +290,8 @@ def status(out):
                 tick = next((row for row in reversed(rows) if row['event'] == 'tick'), {})
                 where = (f"stage {stage['stage']} at tick {stage['tick']}, route there at {stage['route']}"
                          if stage and stage.get('route') else 'no stage reached yet')
-                lines.append(f" {search.name} now {logs[-1].name} {start.get('order')} along a {start.get('ticks')}-tick route: "
+                along = f"along a {start['ticks']}-tick route" if start.get('ticks') else 'first search'
+                lines.append(f" {search.name} now {logs[-1].name} {start.get('order')} {along}: "
                              f"{where}; {tick.get('seconds', 0) / 60:.0f} min, log {time.time() - logs[-1].stat().st_mtime:.0f} s old")
     refining = [path.name for path in sorted(out.glob('refined-*.log.jsonl'))
                 if '"event": "end"' not in path.read_text() and time.time() - path.stat().st_mtime < 600]
