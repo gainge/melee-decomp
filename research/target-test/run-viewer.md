@@ -48,9 +48,13 @@ what its author measured, and what evidence backs it. That is the envelope:
   Registering a run is writing that file; `run_view.py register` does it from any
   `best.json` (origin → pairing, report → claimed, `local/routes` → evidence).
 
-The viewer also scans unregistered run directories (`local/search/*`, an
-experiment's `local/*/best.json`) read-only as `prediction`s, so in-flight work is
-browsable without touching it.
+The viewer recursively scans local search and refinement outputs by default,
+including `best.json`, `route.json`, and named JSON routes nested under `local/`.
+It accepts route/run schemas, skips files larger than 2 MiB and ignores runtime,
+capture and export storage. Extra `--scan [LABEL=]DIR` roots are recursive too.
+Unregistered routes need no Dolphin verification to appear: they are predictions
+unless existing capture evidence matches their route hash. Discovery is read-only.
+Partially written JSON is retried on the next refresh.
 
 ## Playback document
 
@@ -82,6 +86,13 @@ One page, two regions:
   tags, text search), sorted by time by default, grouped per pairing with the
   best run first. Rows open the player; a pairing's rows can be compared by
   time against a user-entered reference (the RTA record a campaign is chasing).
+  **Refresh runs** scans again without reloading the page or interrupting the
+  player. The list shows its refresh time and discovered-run count; **Clear
+  filters** restores visibility if saved filters hide predictions or unfinished
+  routes. Identical routes are hidden by default through the duplicates filter.
+  Discovery does not launch a replay for every search candidate: report claims
+  and existing cached results populate the table, and selecting a route replays
+  it natively. Registered runs retain background replay filling.
 - **Player**: canvas with the stage, targets (present/broken), items, the
   fighter silhouette, facing and motion label; a trail of recent positions; the
   input of the current tick (stick, buttons) read straight from the pad record.
@@ -144,5 +155,15 @@ Registered and discovered runs offer **Prepare Lua export** in their details.
 Preparation runs on a separate low-priority worker. **Download Lua** appears only
 after independent Dolphin playback verifies the outcome, exact internal timer and
 endpoint targets. This **Lua outcome verified** label does not change the run's
-native capture evidence. See [Lua exports](lua-exports.md) for setup, CLI commands,
+native capture evidence. Export requests and jobs load current code in separate
+processes, so editing search tools or export integration does not require a viewer
+restart. A relevant source change while a job is queued can require preparing that
+job again. Viewer backend changes themselves take effect on a service restart;
+static page changes take effect on a browser reload. See [Lua exports](lua-exports.md) for setup, CLI commands,
 reproduction instructions and compatibility limits.
+
+The optional `native/test_run_view_browser.py --out LOCAL_DIRECTORY` checks live
+refresh discovery, prediction playback, changing/removing a route, and preserving
+the player's selected tick. It uses the same Playwright setup as the Lua export
+browser check. Its temporary route stays in ignored local storage and is removed
+on exit.

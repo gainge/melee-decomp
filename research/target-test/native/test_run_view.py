@@ -115,6 +115,25 @@ def scan(folder):
             mock.patch.object(RV, 'evidence_for', lambda sha: {'status': 'prediction'}):
         unresolved = RV.scan_root_rows(root, 'unit')
     require(all(r.get('error') for r in unresolved), 'an unknown origin is an error row, not a crash')
+    nested = root / 'refine' / 'routes'
+    nested.mkdir(parents=True)
+    new = nested / 'candidate.json'
+    new.write_text(json.dumps(_route(ticks=7)))
+    (nested / 'candidate.report.json').write_text('{')
+    (nested / 'unrelated.json').write_text('{"schema":"other"}')
+    (root / 'outside').symlink_to(folder, target_is_directory=True)
+    with mock.patch.object(RV, 'pairing_of_origin', lambda origin: ('fox', 'fox-targets')), \
+            mock.patch.object(RV, 'evidence_for', lambda sha: {'status': 'prediction'}):
+        index = RV.Index(runs, [(root, 'unit'), (nested, 'overlap')])
+        discovered = [r for r in index.rows() if r.get('ticks') == 7]
+        require(len(discovered) == 1 and discovered[0]['evidence']['status'] == 'prediction',
+                'nested named routes appear without verification, even while their report is being written')
+        require(discovered[0]['claimed'] is None and not discovered[0].get('error'), 'partial report does not block route')
+        new.write_text(json.dumps(_route(ticks=8)))
+        require(any(r.get('ticks') == 8 for r in index.rows()), 'refresh reads a changed route')
+        new.unlink()
+        require(not any(r.get('ticks') == 8 for r in index.rows()), 'refresh drops a removed route')
+        require(RV._scan_args([])[0][0] == RV.TT / 'local', 'search outputs are scanned by default')
     return {'rows': len(rows)}
 
 

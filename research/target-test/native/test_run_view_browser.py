@@ -1,0 +1,79 @@
+#!/usr/bin/env python3
+"""Optional live browser check: discover new predictions without restarting."""
+import argparse
+import json
+from pathlib import Path
+import tempfile
+
+import run_view as V
+
+
+def main():
+    from playwright.sync_api import sync_playwright, expect
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--url', default='http://127.0.0.1:8766')
+    parser.add_argument('--out', type=Path, required=True)
+    args = parser.parse_args()
+    args.out.mkdir(parents=True, exist_ok=True)
+    source = V.TT / 'runs/ganondorf/donkey-kong-targets/beam-553-01.json'
+    route = V.route_of(source)
+    route['pads'] = route['pads'][:201]
+    errors = []
+    with tempfile.TemporaryDirectory(prefix='viewer-refresh-test-', dir=V.TT / 'local') as temporary, \
+            sync_playwright() as playwright:
+        browser = playwright.chromium.launch(headless=True)
+        page = browser.new_page(viewport={'width': 1440, 'height': 1100})
+        page.on('pageerror', lambda error: errors.append(str(error)))
+        page.goto(args.url)
+        refresh = page.get_by_role('button', name='Refresh runs', exact=True)
+        expect(refresh).to_be_enabled(timeout=60000)
+        expect(page.locator('#f-status')).to_have_value('')
+        expect(page.locator('#f-registered')).not_to_be_checked()
+        expect(page.locator('#f-complete')).not_to_be_checked()
+
+        candidate = Path(temporary) / 'nested/routes/candidate.json'
+        candidate.parent.mkdir(parents=True)
+        candidate.write_text(json.dumps(route))
+        path = V.display_path(candidate)
+
+        def rescan():
+            with page.expect_response(lambda response: '/api/runs' in response.url) as response:
+                refresh.click()
+            assert response.value.ok
+            expect(refresh).to_be_enabled(timeout=60000)
+            return response.value.json()['runs']
+
+        rows = rescan()
+        found = next(row for row in rows if row.get('route_path') == path)
+        assert found['evidence']['status'] == 'prediction' and not found['registered']
+        page.locator('#f-text').fill(Path(temporary).name)
+        row = page.locator('#run-rows tr').filter(has_text=found['name'])
+        expect(row).to_be_visible()
+        row.click()
+        expect(page.locator('#run-title')).to_have_text(found['name'], timeout=60000)
+        expect(page.locator('#run-badges')).to_contain_text('prediction')
+        page.locator('#tick').evaluate('(element) => { element.value = "150"; }')
+        page.locator('#tick').dispatch_event('input')
+        clock = page.locator('#clock').inner_text()
+        rescan()
+        expect(page.locator('#clock')).to_have_text(clock)
+        expect(page.locator('#f-text')).to_have_value(Path(temporary).name)
+
+        route['pads'].append(route['pads'][-1])
+        candidate.write_text(json.dumps(route))
+        changed = next(row for row in rescan() if row.get('route_path') == path)
+        assert changed['ticks'] == 202 and changed['route_sha256'] != found['route_sha256']
+        candidate.unlink()
+        assert not any(row.get('route_path') == path for row in rescan())
+        page.get_by_role('button', name='Clear filters', exact=True).click()
+        expect(page.locator('#f-text')).to_have_value('')
+        page.screenshot(path=str(args.out / 'viewer.png'), full_page=True)
+        assert not errors, errors
+        (args.out / 'browser.json').write_text(json.dumps({'discovered': found, 'page_errors': errors,
+                                                         'updated_and_removed': True, 'player_preserved': True}, indent=2))
+        browser.close()
+    print('Browser verified discovery, prediction playback, updates, removal, and uninterrupted refresh.')
+
+
+if __name__ == '__main__':
+    main()

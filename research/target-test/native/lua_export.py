@@ -68,8 +68,9 @@ def lock(root, name, blocking=True):
 
 
 def sources():
-    # Include deferred imports too, without invalidating exports when an
-    # unrelated search program changes in this shared checkout.
+    # Export uses the viewer's route/evidence helpers, never stage_document's
+    # rendering imports. Those pull in search/model tools unrelated to Lua.
+    excluded = {'native/run_view.py': {'stage_view', 'virtual_stage'}}
     directories = (V.HERE, V.TT / 'scripts')
     pending, found = [Path(__file__).resolve()], {}
     while pending:
@@ -82,6 +83,8 @@ def sources():
             imports = ([item.name for item in node.names] if isinstance(node, ast.Import) else
                        [node.module] if isinstance(node, ast.ImportFrom) and node.module else [])
             for module in imports:
+                if module in excluded.get(name, set()):
+                    continue
                 for directory in directories:
                     candidate = directory / (module.replace('.', '/') + '.py')
                     if candidate.is_file():
@@ -230,7 +233,7 @@ def prepare(path, build_dir=V.DEFAULT_BUILD, root=ROOT, start=True, retry=False)
     route = R.Route.from_json(route_json)
     executed = sources()
     if {name: sha(content) for name, content in executed.items()} != LOADED_SOURCES:
-        raise ValueError('Export integration changed; restart the viewer and idle export worker before preparing')
+        raise ValueError('Export code changed during preparation; prepare again to use the current version')
     identity = {'integration': INTEGRATION, 'route': route.sha256(),
                 'sources': {name: sha(content) for name, content in executed.items()}}
     files = {'source.json': data, 'route.json': canonical(route_json)}
@@ -536,7 +539,7 @@ def execute(folder):
         if L.dl.sha256(folder / name) != digest:
             raise ValueError(f'export snapshot changed: {name}')
     if identity['sources'] != LOADED_SOURCES or LOADED_SOURCES != fingerprint():
-        raise ValueError('integration sources changed; restart the idle worker and prepare again for the new version')
+        raise ValueError('Export code changed after this job was prepared; prepare again to use the current version')
     installed, _ = L.runtime(identity['runtime'])
     if L.dl.sha256(L.dl.iso()) != identity['game']:
         raise ValueError('game image differs from the origin')
@@ -613,6 +616,28 @@ def execute(folder):
     update(folder, 'ready', 'Lua outcome verified', outcome_verified=True, lua_sha256=sha(output), endpoint=expected)
 
 
+def execute_job(folder):
+    def timed_out(*_):
+        raise TimeoutError(f'Lua export exceeded {JOB_SECONDS} seconds')
+    previous = signal.signal(signal.SIGALRM, timed_out)
+    signal.alarm(JOB_SECONDS)
+    try:
+        execute(folder)
+    except Exception as exc:
+        update(folder, 'blocked', f'{type(exc).__name__}: {exc}', outcome_verified=False)
+    finally:
+        signal.alarm(0)
+        signal.signal(signal.SIGALRM, previous)
+
+
+def launch_job(folder):
+    # A watch worker serializes jobs, but each job imports current sources.
+    # Python modules already loaded by an idle service cannot certify new code.
+    with (folder / 'worker.log').open('ab') as log:
+        subprocess.run([sys.executable, '-B', str(Path(__file__).resolve()), '--root', str(folder.parent),
+                        'execute', folder.name], stdout=log, stderr=log, check=True, timeout=JOB_SECONDS + 30)
+
+
 def worker(root=ROOT, watch=False):
     root = Path(root)
     try:
@@ -643,19 +668,12 @@ def worker(root=ROOT, watch=False):
                 if not queued:
                     time.sleep(1)
                     continue
-                def timed_out(*_):
-                    raise TimeoutError(f'Lua export exceeded {JOB_SECONDS} seconds')
-                previous = signal.signal(signal.SIGALRM, timed_out)
-                signal.alarm(JOB_SECONDS)
                 try:
                     if storage(root) > MAX_STORAGE:
                         raise ValueError('Lua export storage limit reached')
-                    execute(folder)
+                    launch_job(folder)
                 except Exception as exc:
                     update(folder, 'blocked', f'{type(exc).__name__}: {exc}', outcome_verified=False)
-                finally:
-                    signal.alarm(0)
-                    signal.signal(signal.SIGALRM, previous)
     except BlockingIOError:
         return
 
@@ -734,8 +752,28 @@ def main():
     command.add_argument('--out', type=Path, required=True, help='new directory for independent playback evidence')
     command = sub.add_parser('worker')
     command.add_argument('--watch', action='store_true')
+    command = sub.add_parser('execute', help=argparse.SUPPRESS)
+    command.add_argument('id')
+    sub.add_parser('request', help=argparse.SUPPRESS)
     args = parser.parse_args()
-    if args.command in ('prepare', 'batch'):
+    if args.command == 'request':
+        request = json.load(sys.stdin)
+        operation = request['operation']
+        if operation == 'download':
+            sys.stdout.buffer.write(download(request['id'], args.root))
+            return 0
+        if operation == 'prepare':
+            value = prepare(Path(request['path']), Path(request['build']), args.root, retry=request.get('retry', False))
+        elif operation == 'status':
+            value = status(request['id'], args.root)
+        elif operation == 'latest':
+            value = latest(Path(request['path']), args.root)
+        else:
+            raise ValueError('unknown export operation')
+        print(json.dumps(value), flush=True)
+    elif args.command == 'execute':
+        execute_job(job_dir(args.id, args.root))
+    elif args.command in ('prepare', 'batch'):
         paths = [p for item in args.paths for p in (sorted(item.rglob('*.json')) if item.is_dir() else [item])]
         results = [prepare(p, args.build_dir, args.root, retry=args.retry) for p in paths if p.name != 'records.json']
         for value in results:

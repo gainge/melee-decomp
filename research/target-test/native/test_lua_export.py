@@ -167,11 +167,39 @@ local inputs = {{"idle", 1}, {'all', 2, 'ABXYZLRS', 0, 255, 128, 129},
             E.worker(exports)
             self.assertEqual(E.status(first['id'], exports)['state'], 'interrupted')
             E.update(folder, 'queued', 'retry')
-            with patch.object(E, 'execute', side_effect=TimeoutError('bounded timeout')):
+            with patch.object(E, 'launch_job', side_effect=TimeoutError('bounded timeout')):
                 E.worker(exports)
         current = E.status(first['id'], exports)
         self.assertEqual(current['state'], 'blocked')
         self.assertIn('bounded timeout', current['message'])
+
+    def test_requests_import_fresh_sources(self):
+        with patch.object(E, 'LOADED_SOURCES', {}):
+            with self.assertRaisesRegex(ValueError, 'code changed'):
+                E.prepare(self.route, root=self.root / 'direct', start=False)
+            value = V.export_request('prepare', self.root / 'fresh', path=str(self.route), build=str(V.DEFAULT_BUILD))
+        self.assertEqual(value['state'], 'blocked')
+        self.assertIn('absent-test-origin', value['message'])
+        self.assertNotIn('code changed', value['message'])
+
+    def test_export_sources_exclude_viewer_rendering_and_search(self):
+        sources = set(E.sources())
+        for name in ('native/search.py', 'native/rl_model.py', 'native/navigation.py', 'native/stage_view.py'):
+            self.assertNotIn(name, sources)
+        for name in ('native/route.py', 'native/runtime_backend.py', 'native/definitions.py',
+                     'scripts/lua_dolphin.py', 'scripts/lua_export_runner.lua'):
+            self.assertIn(name, sources)
+
+    def test_worker_launches_current_job_code(self):
+        script = self.root / 'lua_export.py'
+        job = self.root / ('a' * 64)
+        job.mkdir()
+        marker = job / 'version'
+        for version in ('one', 'two'):
+            script.write_text(f'from pathlib import Path\nPath({str(marker)!r}).write_text({version!r})\n')
+            with patch.object(E, '__file__', str(script)):
+                E.launch_job(job)
+            self.assertEqual(marker.read_text(), version)
 
     def test_download_and_http_read_only(self):
         exports = self.root / 'exports'
@@ -201,7 +229,7 @@ local inputs = {{"idle", 1}, {'all', 2, 'ABXYZLRS', 0, 255, 128, 129},
                                       headers={'Content-Type': 'application/json'}, method='POST')
                     with urlopen(request) as response:
                         self.assertEqual(response.status, 202)
-                    prepare.assert_called_once()
+                    prepare.assert_not_called()
                     request.add_header('Origin', 'https://unrelated.example')
                     with self.assertRaises(HTTPError) as error:
                         urlopen(request)

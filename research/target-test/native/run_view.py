@@ -32,6 +32,7 @@ import os
 from pathlib import Path
 import re
 import struct
+import subprocess
 import sys
 import threading
 from urllib.parse import parse_qs, urlparse
@@ -55,6 +56,10 @@ VIEW_SCHEMA = 'btt.run-view.v1'
 ROUTE_SCHEMA = 'btt.route.v1'
 MATO_KIND = 209
 ROUTE_FILES = ('best.json', 'route.json')
+SCAN_LIMIT = 2 * 1024**2
+# Runtime evidence contains copies of routes, not new search results.
+SCAN_EXCLUDE = {'captures', 'dolphin', 'extracted', 'qualified-recipes', 'routes',
+                'phase3', 'phase5', '__pycache__', '.git'}
 NAME = re.compile(r'^[a-z0-9][a-z0-9._-]{0,79}$')
 
 
@@ -325,7 +330,7 @@ def records(path=RECORDS):
     return value.get('records', {})
 
 
-def registered_runs(runs_root=RUNS):
+def registered_runs(runs_root=RUNS, evidence=None):
     rows = []
     for path in sorted(Path(runs_root).glob('*/*/*.json')):
         try:
@@ -336,38 +341,63 @@ def registered_runs(runs_root=RUNS):
         rows.append({'id': display_path(path), 'name': run['name'], 'fighter': run['fighter'], 'course': run['course'],
                      'origin': run['route']['origin'], 'ticks': len(run['route']['pads']),
                      'route_sha256': run['route_sha256'], 'claimed': run['claimed'],
-                     'evidence': evidence_for(run['route_sha256']) if run['evidence'].get('status') == 'prediction'
-                     else run['evidence'],
+                     'evidence': ((evidence_for(run['route_sha256']) if evidence is None else
+                                   evidence.get(run['route_sha256'], {'status': 'prediction', 'validation': None}))
+                                  if run['evidence'].get('status') == 'prediction'
+                                  else run['evidence']),
                      'source': run.get('source', {}), 'tags': run.get('tags', []), 'notes': run.get('notes', ''),
                      'created': run['created'], 'registered': True, 'route_path': display_path(path)})
     return rows
 
 
-def scan_root_rows(root, label=None):
-    """Unregistered runs: each child directory of `root` holding a route file,
-    with the claim its report makes, if any."""
+def scan_root_rows(root, label=None, evidence=None):
+    """Read route documents recursively, including named refinement outputs."""
     root = Path(root)
     label = label or root.name
     rows = []
     if not root.is_dir():
         return rows
-    for folder in sorted(p for p in root.iterdir() if p.is_dir()):
-        route_file = next((folder / f for f in ROUTE_FILES if (folder / f).is_file()), None)
-        if route_file is None:
+    candidates = []
+    for directory, children, filenames in os.walk(root):
+        children[:] = sorted(name for name in children if (Path(directory) != TT / 'local' or name not in SCAN_EXCLUDE)
+                             and not name.startswith(('.', 'lua-'))
+                             and not (Path(directory) / name).is_symlink())
+        candidates.extend(Path(directory) / name for name in filenames if name.endswith('.json'))
+    for route_file in sorted(candidates):
+        folder = route_file.parent
+        try:
+            if route_file.is_symlink() or route_file.stat().st_size > SCAN_LIMIT:
+                continue
+            value = json.loads(route_file.read_text())
+            if not isinstance(value, dict) or value.get('schema') not in (ROUTE_SCHEMA, RUN_SCHEMA):
+                continue
+        except (OSError, ValueError):
+            # Search may be writing this file; the next refresh tries again.
             continue
-        row = {'id': f'scan:{label}/{folder.name}', 'name': folder.name, 'registered': False, 'scan': label,
+        relative = route_file.relative_to(root)
+        name = (str(relative.parent) if relative.parent != Path('.') else root.name) if route_file.name in ROUTE_FILES else str(relative.with_suffix(''))
+        row = {'id': f'scan:{label}/{route_file.relative_to(root)}', 'name': name, 'registered': False, 'scan': label,
                'route_path': display_path(route_file), 'tags': [], 'notes': '', 'source': {'kind': 'scan', 'root': label}}
         try:
-            route_json = read_route(route_file)
+            route_json = validate_run(value)['route'] if value['schema'] == RUN_SCHEMA else value
+            R.Route.from_json(route_json)
             row['origin'] = route_json['origin']
             row['ticks'] = len(route_json['pads'])
             row['route_sha256'] = route_sha256(route_json)
             row['fighter'], row['course'] = pairing_of_origin(route_json['origin'])
-            row['evidence'] = evidence_for(row['route_sha256'])
-            report = folder / 'report.json'
-            row['claimed'] = claim_from_report(json.loads(report.read_text())) if report.is_file() else None
-            row['created'] = dt.datetime.fromtimestamp(route_file.stat().st_mtime).date().isoformat()
-        except (OSError, ValueError, KeyError) as error:
+            row['evidence'] = (evidence_for(row['route_sha256']) if evidence is None else
+                               evidence.get(row['route_sha256'], {'status': 'prediction', 'validation': None}))
+            report = route_file.with_suffix('.report.json')
+            if not report.is_file() and route_file.name in ROUTE_FILES:
+                report = folder / 'report.json'
+            row['claimed'] = value.get('claimed')
+            try:
+                if report.is_file():
+                    row['claimed'] = claim_from_report(json.loads(report.read_text()))
+            except (OSError, ValueError, KeyError, TypeError):
+                pass
+            row['created'] = dt.datetime.fromtimestamp(route_file.stat().st_mtime).isoformat(timespec='seconds')
+        except (OSError, ValueError, KeyError, TypeError) as error:
             row['error'] = str(error)[:300]
         rows.append(row)
     return rows
@@ -383,12 +413,19 @@ class Index:
         self.cache = cache
 
     def rows(self):
-        rows = registered_runs(self.runs_root)
+        evidence = evidence_index()
+        rows = registered_runs(self.runs_root, evidence)
         seen = {r.get('route_sha256') for r in rows if r.get('route_sha256')}
+        paths = {r.get('route_path') for r in rows}
         for root, label in self.scan_roots:
-            for row in scan_root_rows(root, label):
+            for row in scan_root_rows(root, label, evidence):
+                if row['route_path'] in paths:
+                    continue
+                paths.add(row['route_path'])
                 sha = row.get('route_sha256')
                 row['duplicate'] = bool(sha and sha in seen)
+                if sha:
+                    seen.add(sha)
                 rows.append(row)
         if self.cache is not None:
             for row in rows:
@@ -750,6 +787,17 @@ def display_path(path):
 # ---------------------------------------------------------------------------
 # Server
 
+def export_request(operation, root=None, **arguments):
+    """Each request imports current export code without reloading viewer threads."""
+    command = [sys.executable, '-B', str(HERE / 'lua_export.py')]
+    if root is not None:
+        command += ['--root', str(root)]
+    result = subprocess.run(command + ['request'], input=json.dumps({'operation': operation, **arguments}).encode(),
+                            capture_output=True, timeout=120, cwd=ROOT)
+    if result.returncode:
+        raise ValueError(result.stderr.decode(errors='replace').strip()[-2000:] or 'Lua export request failed')
+    return result.stdout if operation == 'download' else json.loads(result.stdout)
+
 class Handler(BaseHTTPRequestHandler):
     server_version = 'run-view/1'
     index: Index = None
@@ -789,20 +837,20 @@ class Handler(BaseHTTPRequestHandler):
             return self._send(200, (ASSETS / name).read_bytes(), content_type)
         if url.path.startswith('/api/lua-export'):
             try:
-                import lua_export as exports
-                root = getattr(self.server, 'export_root', exports.ROOT)
+                root = getattr(self.server, 'export_root', None)
                 if url.path == '/api/lua-export/download':
-                    data = exports.download(query['id'], root)
+                    data = export_request('download', root, id=query['id'])
                     return self._send(200, data, 'application/octet-stream', f'route-{query["id"][:12]}.lua')
                 if url.path != '/api/lua-export':
                     return self._json({'error': 'unknown Lua export endpoint'}, 404)
-                value = exports.status(query['id'], root) if 'id' in query else exports.latest(resolve_path(query['path']), root)
+                value = (export_request('status', root, id=query['id']) if 'id' in query else
+                         export_request('latest', root, path=str(resolve_path(query['path']))))
                 return self._json(value)
             except PermissionError as error:
                 return self._json({'error': str(error)}, 403)
             except FileNotFoundError as error:
                 return self._json({'error': str(error)}, 404)
-            except (ValueError, KeyError, OSError) as error:
+            except (ValueError, KeyError, OSError, subprocess.TimeoutExpired) as error:
                 return self._json({'error': str(error)}, 400)
         routes = {'/api/runs': self.api_runs, '/api/run': self.api_run, '/api/health': self.api_health}
         handler = routes.get(url.path)
@@ -830,13 +878,13 @@ class Handler(BaseHTTPRequestHandler):
             require(type(document.get('retry', False)) is bool, 'retry must be boolean')
             require(isinstance(document.get('path'), str), 'path must be a string')
             path = resolve_path(document['path'])
-            import lua_export as exports
-            root = getattr(self.server, 'export_root', exports.ROOT)
+            root = getattr(self.server, 'export_root', None)
             build = self.cache.build_dir if self.cache and self.cache.build_dir else DEFAULT_BUILD
-            self._json(exports.prepare(path, build, root, retry=document.get('retry', False)), 202)
+            self._json(export_request('prepare', root, path=str(path), build=str(build),
+                                      retry=document.get('retry', False)), 202)
         except PermissionError as error:
             self._json({'error': str(error)}, 403)
-        except (ValueError, KeyError, OSError) as error:
+        except (ValueError, KeyError, OSError, subprocess.TimeoutExpired) as error:
             self._json({'error': str(error)}, 400)
 
     def api_health(self, query):
@@ -845,7 +893,7 @@ class Handler(BaseHTTPRequestHandler):
     def api_runs(self, query):
         document = self.index.document()
         if self.cache is not None and self.cache.available() and query.get('fill', '1') != '0':
-            document['filling'] = self.cache.fill(document['runs'])
+            document['filling'] = self.cache.fill([row for row in document['runs'] if row['registered']])
             document['pending'] = len(self.cache.pending)
         return document
 
@@ -876,7 +924,7 @@ def make_server(host, port, index, cache, verbose=False):
 # ---------------------------------------------------------------------------
 
 def _scan_args(values):
-    out = []
+    out = [(TT / 'local', 'local')]
     for value in values or ():
         label, _, path = value.rpartition('=') if '=' in value else ('', '', value)
         path = Path(path).expanduser()
@@ -896,7 +944,7 @@ def main():
     serve.add_argument('--build-dir', type=Path, default=DEFAULT_BUILD if DEFAULT_BUILD.is_dir() else None,
                        help='native build whose scene-start-probe replays routes')
     serve.add_argument('--scan', action='append', default=[], metavar='[LABEL=]DIR',
-                       help='a directory of run directories to show as unregistered predictions')
+                       help='an additional directory to scan recursively for unregistered routes')
     serve.add_argument('--verbose', action='store_true')
     reg = commands.add_parser('register', help='write a run file for a route')
     reg.add_argument('source', help='route file, run directory or local/routes directory')
@@ -920,8 +968,6 @@ def main():
     rep.add_argument('--ticks', type=int)
     args = parser.parse_args()
     if args.command == 'serve':
-        import lua_export
-        lua_export.wake()
         scans = _scan_args(args.scan)
         cache = ReplayCache(args.build_dir, args.asset_root) if args.build_dir else None
         server = make_server(args.host, args.port, Index(args.runs_root, scans, cache), cache, args.verbose)

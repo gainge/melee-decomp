@@ -122,20 +122,36 @@ if (typeof document !== 'undefined') (() => {
     $('status').className = error ? 'error' : 'muted';
   }
 
+  let indexLoading = false;
   async function loadIndex() {
+    if (indexLoading) return;
+    indexLoading = true;
+    clearTimeout(S.pollTimer);
+    $('refresh-runs').disabled = true;
+    $('refresh-runs').textContent = 'Refreshing…';
     try {
       const index = await api('/api/runs');
       S.index = index;
       S.rows = index.runs;
       renderFilters();
       renderRows();
+      const discovered = index.runs.filter((row) => !row.registered && !row.duplicate).length;
+      $('scan-status').textContent = `${discovered} discovered runs · refreshed ${new Date().toLocaleTimeString()}`;
+      $('scan-status').title = 'Scanned: ' + index.scan_roots.map((root) => root.path).join(', ');
       if (index.pending > 0 || index.filling > 0) {
         clearTimeout(S.pollTimer);
         S.pollTimer = setTimeout(loadIndex, 2500);
         setStatus(`replaying ${index.pending} run(s) for the table...`);
       } else if (!S.doc) setStatus(index.replay ? '' : 'no native build: runs list but cannot be played', !index.replay);
       else setStatus('');
-    } catch (e) { setStatus(`server unreachable: ${e.message}`, true); }
+    } catch (e) {
+      setStatus(`Could not refresh runs: ${e.message}`, true);
+      $('scan-status').textContent = 'Refresh failed; showing the previous list. Try Refresh runs again.';
+    } finally {
+      indexLoading = false;
+      $('refresh-runs').disabled = false;
+      $('refresh-runs').textContent = 'Refresh runs';
+    }
   }
 
   let loadSerial = 0;
@@ -681,6 +697,12 @@ if (typeof document !== 'undefined') (() => {
     };
     for (const id of ['f-fighter', 'f-course', 'f-status', 'f-sort', 'f-registered', 'f-complete', 'f-dupes']) $(id).addEventListener('change', update);
     $('f-text').addEventListener('input', update);
+    $('reset-filters').addEventListener('click', () => {
+      S.filters = { fighter: '', course: '', status: '', sort: 'time', text: '', registered: false, complete: false, dupes: false };
+      store.set('filters', JSON.stringify(S.filters));
+      renderFilters(); renderRows();
+    });
+    $('refresh-runs').addEventListener('click', () => loadIndex());
   }
 
   function init() {

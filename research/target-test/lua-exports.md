@@ -172,10 +172,13 @@ of the viewer's systemd control group. Install it alongside the viewer with
 [install_run_viewer.sh](scripts/linux-host/install_run_viewer.sh), adapting paths
 for another checkout. The viewer unit's `BTT_LUA_EXPORT_SERVICE` setting directs
 preparation to that service. Restarting `btt-run-viewer` leaves search, canonical
-capture processes and the Lua worker running. After changing the exporter or its
-shared Python dependencies, restart the export worker when idle as well; a process
-will not claim that newly edited source text is the code it already loaded.
-Frontend-only changes do not require a worker restart. Direct CLI
+capture processes and the Lua worker running. Each viewer export request and each
+queued job runs in a fresh Python process, loading the current exporter without
+restarting either service. The source identity excludes the viewer's deferred
+rendering imports and their search/model dependencies. Relevant changes between
+preparation and execution block only that job with an instruction to prepare
+again; a worker restart is unnecessary. Loaded-source checks still prevent
+certifying different code than the preserved source snapshot. Direct CLI
 use can start its own detached worker when the service setting is absent.
 
 ## Validation
