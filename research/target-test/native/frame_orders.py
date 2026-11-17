@@ -801,8 +801,13 @@ def main(argv=None):
         # A first search is far from what its order is worth wherever a stretch of it is new: it is
         # searched again along itself while that gains and it is still within reach of the best.
         ticks = first
+        gained = 0
         for round_ in range(args.again):
-            if ticks > bar * (args.rough if not round_ else args.close):
+            # Again while one more pass gaining as much as the last would come within reach of the bar.
+            # A second pass on Samus's course gained a few ticks where the first gained a hundred, and
+            # the bar alone was the test; on Zelda's a first pass gained eighty and left the order 10%
+            # behind, where by the bar alone it was never searched again.
+            if (ticks if not round_ else ticks - gained) > bar * (args.rough if not round_ else args.close):
                 break
             better, path = again(path, tick, round_)
             entry['again'].append(better)
