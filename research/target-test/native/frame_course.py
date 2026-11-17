@@ -297,8 +297,8 @@ def status(out):
                 start = next((row for row in rows if row['event'] == 'start'), {})
                 stage = next((row for row in reversed(rows) if row['event'] in ('stage', 'acts')), None)
                 tick = next((row for row in reversed(rows) if row['event'] == 'tick'), {})
-                where = (f"stage {stage['stage']} at tick {stage['tick']}, route there at {stage['route']}"
-                         if stage and stage.get('route') else 'no stage reached yet')
+                where = ('no stage reached yet' if not stage else f"stage {stage['stage']} at tick {stage['tick']}"
+                         + (f", route there at {stage['route']}" if stage.get('route') else ''))
                 along = f"along a {start['ticks']}-tick route" if start.get('ticks') else 'first search'
                 lines.append(f" {search.name} now {logs[-1].name} {start.get('order')} {along}: "
                              f"{where}; {tick.get('seconds', 0) / 60:.0f} min, log {time.time() - logs[-1].stat().st_mtime:.0f} s old")
