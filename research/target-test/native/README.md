@@ -1074,7 +1074,10 @@ records for the whole route.
       fighter's climb (its jumps, then its special, from `sim.Attributes`, and
       its gravity, measured at the start): a target is priced by a way that
       climbs no higher above the last floor than that, striking only with the
-      special unspent, and each state by what it can still climb. The plain
+      special unspent, and each state by what it can still climb: its jumps and
+      special anywhere, the rise it is in only straight up, as far as is clear.
+      The special's climb is how high it lifts the collision box's bottom, by
+      which a fighter lands, measured at the start. The plain
       guide prices any climb at a fixed rate, and on Zelda's course it drew
       Ganondorf's states straight up from the box under the high targets,
       where they cannot be struck. Off by default: it is unmeasured on the

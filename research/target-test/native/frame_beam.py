@@ -344,7 +344,42 @@ def climbing(world):
                 rises.append(state['velocity'][1])
     drops = sorted(round(before - after, 4) for before, after in zip(rises, rises[1:]) if after > 0.0)
     gravity = drops[len(drops) // 2] if drops else None
-    return (jumps, attributes.special_rise or 0.0), gravity, attributes
+    return (jumps, max(attributes.special_rise or 0.0, landing(world, attributes))), gravity, attributes
+
+
+SPECIAL_STICKS = {'neutral': (0, 0), 'up': (0, 127), 'down': (0, -127), 'forward': (127, 0), 'back': (-127, 0)}
+
+
+def landing(world, attributes):
+    """How far above where it is pressed the fighter's best climbing special can land it: the highest its
+    collision box's bottom rises, at the top of a full hop. A fighter lands where its box comes down on a
+    floor, and in a climbing special the box's bottom rides well above the feet: Ganondorf's up-B lands
+    him on Zelda's middle platform from a top thirteen units under it, and measured at the feet (the
+    calibration's rise) every way up there was out of reach. 0 where the build cannot say."""
+    if not attributes.specials or not world.session.supports_fighter():
+        return 0.0
+    direction = max(attributes.specials, key=lambda name: attributes.specials[name]['rise'])
+    actions = S.Actions(world.origin, 'full')
+    jump, neutral = actions.pad(('X',), (0, 0)), world.origin.neutral()
+    special = actions.pad(('B',), SPECIAL_STICKS.get(direction, (0, 127)))
+    with R.RouteServer(world.session) as server:
+        state = server.step((neutral,))
+        for _ in range(400):
+            if free(state) and not state['ground_or_air']:
+                break
+            state = server.step((neutral,))
+        for tick in range(80):
+            state = server.step((jump if tick < 12 else neutral,))
+            if state['ground_or_air'] and state['velocity'][1] <= 0.0:
+                break
+        pressed, top = state['position'][1], state['position'][1]
+        server.step((special,))
+        for _ in range(200):
+            state = server.step((neutral,))
+            top = max(top, state['position'][1] + server.fighter()['ecb'][3])
+            if state['terminal'] or not state['ground_or_air']:
+                break
+    return top - pressed
 
 
 def free(state):
@@ -537,16 +572,32 @@ class Beam:
         return distance
 
     def left(self, state):
-        """How much higher a fighter can still climb (--lift): all of it standing; in the air its jumps
-        left, its special unless it is helpless or in a special, and what its rise still carries it."""
+        """How much higher a fighter can still climb wherever it goes (--lift): all of it standing; in the
+        air its jumps left, and its special unless it is helpless or in a special. What its rise still
+        carries it is not among it: that is spent straight up from here (toward)."""
         if self.lift is None:
             return None
         if not state['ground_or_air']:
             return sum(self.lift)
-        a, motion, rising = self.attributes, state['motion_id'], max(0.0, state['velocity'][1])
+        a, motion = self.attributes, state['motion_id']
         return ((a.double_jump or 0.0) * max(0, (a.jumps_max or 1) - state['jumps_used'])
-                + (self.lift[1] if motion in FREE and motion not in HELPLESS else 0.0)
-                + (rising * rising / (2.0 * self.gravity) if self.gravity else 0.0))
+                + (self.lift[1] if motion in FREE and motion not in HELPLESS else 0.0))
+
+    def toward(self, slot, end):
+        """reach() from a state: with the climb (--lift), from the top of what its rise still carries it,
+        as far as the way straight up is clear, with what it can climb from there.
+
+        A rise can be spent nowhere but up from where the fighter is. Counted as climb to spend on any
+        way, a double jump begun under one of the triangles on Zelda's course was as good as one kept
+        for the gap beside them, and the search spent its double jumps under the ceiling."""
+        (x, y), (vx, vy) = end['position'], end['velocity']
+        if self.lift is None or not end['ground_or_air'] or vy <= 0.0 or not self.gravity:
+            return self.reach(slot, x, y, vx, vy, end['tick'], self.left(end))
+        full = vy * vy / (2.0 * self.gravity)
+        rise = self.guide.field_at(end['tick']).headroom(x, y, full)
+        # The ticks it takes to rise so far, at which its speed across has carried it on.
+        ticks = (vy - math.sqrt(max(0.0, vy * vy - 2.0 * self.gravity * rise))) / self.gravity
+        return rise + self.reach(slot, x + vx * ticks, y + rise, 0.0, 0.0, end['tick'], self.left(end))
 
     def fell(self, state, end, slots):
         """Ticks from a state to when, on its way to `end`, every one of `slots` is broken: a rollout
@@ -573,14 +624,14 @@ class Beam:
             # the move's ending is paid by what comes after (chain).
             wait = self.fell(state, end, (aim,))
             return wait, wait
-        distance = self.reach(aim, *end['position'], *end['velocity'], end['tick'], self.left(end))
+        distance = self.toward(aim, end)
         if self.args.onward:
             # Of two states as near their target, the one on the side of the next is ahead, and only the
             # cut can keep it: its lead shows a stage later.
             mask = end['broken_targets']
             after = next((slot for slot in self.order if slot != aim and not mask >> slot & 1), None)
             if after is not None:
-                distance += self.args.onward * self.reach(after, *end['position'], *end['velocity'], end['tick'], self.left(end))
+                distance += self.args.onward * self.toward(after, end)
         by_guide = wait + distance / self.pace[aim]
         return by_guide, wait + self.trail(end, aim) if aim in self.ways else by_guide
 
@@ -592,7 +643,7 @@ class Beam:
         one wherever its short way round is not the fighter's, and the lesser of the two is then always it."""
         if slot in self.ways:
             return self.trail(end, slot)
-        return self.reach(slot, *end['position'], *end['velocity'], end['tick'], self.left(end)) / self.pace[slot]
+        return self.toward(slot, end) / self.pace[slot]
 
     def near(self, one, other, tick):
         """Whether one move might take two targets: the two no further apart than twice the furthest a

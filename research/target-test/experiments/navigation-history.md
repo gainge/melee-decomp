@@ -1618,8 +1618,25 @@ What the engine allows, by exhaustive hand probes (diagnostics, not routes):
   after both jumps (helpless). These runs also found a bug: shares of the cut that come to
   more than the beam kept nearly the whole frontier (fixed).
 
-Human and TAS runs do break all ten, so some way exists that none of the above is. Until
-it is known the loop cannot be asked for a full route here.
+**Correction, the same day: the high targets are reachable,** and the probes above were
+wrong about it. The user described the record runs' way up: a running jump from an I-beam
+top under a triangle, a back air in the jump so the ceiling is not bonked, a double jump
+drifting clear of the triangle's corner, and an up-B onto the platform. Played by hand as
+a diagnostic it lands on the platform at tick 316 and breaks target 0 at 365. Two things
+had hidden it, and both were in the climbing guide, not the course:
+
+- **A rise is spent where the fighter is.** The guide counted what a rising fighter's
+  speed still carries it as climb it could spend anywhere, so a double jump begun under a
+  triangle was as good as one kept for the gap. It is now spent straight up, as far as the
+  way is clear (`Beam.toward`, `Field.headroom`).
+- **A fighter lands by its collision box.** In Ganondorf's up-B the box's bottom rides about
+  thirteen units over his feet: the line's up-B peaks with the feet at 66.9 and lands him
+  on the platform at 80. The special's climb is now the box's (`frame_beam.landing`, 56.5
+  units) and no longer the calibration's feet (41.9), by which every way up was out of reach.
+
+With both, a search from the hand line's standing start at tick 204, nothing more of the
+line given, broke target 0 at tick 430. The hand line is a diagnostic and nothing of it is
+given to the loop, which was then started seedless from the origin.
 
 ## Next work and acceptance
 

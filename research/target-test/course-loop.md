@@ -41,10 +41,10 @@ about 50 minutes when nothing was close enough to refine.
   are ranked by guide distance alone and searched with nothing to beat, and the round is asked
   again until a search completes. As of 2026-11-17 that start has been run only dry (the picks
   it would make, on Zelda's course).
-- **Targets the fighter can reach.** Neither the seeder nor the loop can tell an unreachable
-  target from a hard one. On Zelda's course Ganondorf reaches none of the two high targets by
-  any way found so far (see the [evidence log](experiments/navigation-history.md)); check a
-  course's high and far targets against the fighter's climb before a long run.
+- **Targets at the edge of the fighter's climb.** Neither the seeder nor the loop can tell an
+  unreachable target from a hard one. On Zelda's course Ganondorf's way to the high targets
+  is a tight climb that the plain guide never priced as possible, and that took `--lift`
+  (see the [evidence log](experiments/navigation-history.md)).
 - **A build with the route arena**: `build/host-13/native-gate`, or a fresh `gate.py`
   build on this host. The arena needs Linux 6.7 or later.
 - **The fighter's vocabulary** (`--vocabulary`). For Ganondorf, start from

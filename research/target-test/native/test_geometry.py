@@ -50,6 +50,13 @@ class GeometryTests(unittest.TestCase):
         # In the air beside the target with the special spent, the way is down to a floor and back up.
         self.assertGreater(f.distance(0, 0, 80, 20.0, lift), f.distance(0, 0, 80, 60.0, lift) + 50)
 
+    def test_headroom_stops_at_a_ceiling(self):
+        # Under a ceiling 40 up a rise is cut short there; beside it, it is all the rise asked for.
+        f = Field([(-60, 0, 60, 0, 1, 0, 1), (20, 40, -20, 40, 2, 0, 1)], {0: [(50, 100)]})
+        self.assertLessEqual(f.headroom(0, 1, 100.0), 40.0)
+        self.assertGreater(f.headroom(0, 1, 100.0), 40.0 - 3 * CELL)
+        self.assertEqual(f.headroom(40, 1, 100.0), 100.0)
+
     def test_blocked_query_has_no_answer(self):
         # A query inside a wall is unknown, never a path through it; the
         # search prices it as the straight line and its corrections take over.

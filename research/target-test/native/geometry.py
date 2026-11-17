@@ -169,6 +169,17 @@ class Field:
             d = self.climbed(slot, lift)[cell * levels + max(0, min(levels - 1, int(left / CELL)))]
         return None if math.isinf(d) else d
 
+    def headroom(self, x, y, height):
+        """How far a fighter can rise straight up from a point, up to `height`, before a solid line."""
+        cell = self.open_cell(x, y)
+        if cell is None:
+            return 0.0
+        for step in range(1, int(height / CELL) + 1):
+            above = cell + step * self.width
+            if above >= len(self.blocked) or self.blocked[above]:
+                return (step - 1) * CELL
+        return height
+
     def stands(self):
         """The open cells a fighter standing on a floor occupies, pass-through floors included."""
         if self._stands is None:
