@@ -35,6 +35,21 @@ class GeometryTests(unittest.TestCase):
         self.assertGreater(at(4, 0), 50.0)
         self.assertLess(at(-4, 0), 50.0)
 
+    def test_climb_runs_out_above_the_floor(self):
+        # A target 100 over a floor, a fighter whose jumps climb 40 and special 40 more: straight up it
+        # cannot strike it. A ledge 70 up to one side is in its climb, and the target is in its jumps'
+        # from there; the climbing distance from the floor goes by the ledge, the plain one straight up.
+        lines = [(-60, 0, 60, 0, 1, 0, 1), (30, 70, 60, 70, 1, 1, 1)]
+        f = Field(lines, {0: [(0, 100)]})
+        lift = (40.0, 40.0)
+        plain, climbed = f.distance(0, 0, 0), f.distance(0, 0, 0, 80.0, lift)
+        self.assertLess(plain, 160)
+        self.assertGreater(climbed, plain + 20)
+        # On the ledge, the whole climb is back: as near as its plain way.
+        self.assertAlmostEqual(f.distance(0, 40, 70, 0.0, lift), f.distance(0, 40, 70, 80.0, lift))
+        # In the air beside the target with the special spent, the way is down to a floor and back up.
+        self.assertGreater(f.distance(0, 0, 80, 20.0, lift), f.distance(0, 0, 80, 60.0, lift) + 50)
+
     def test_blocked_query_has_no_answer(self):
         # A query inside a wall is unknown, never a path through it; the
         # search prices it as the straight line and its corrections take over.

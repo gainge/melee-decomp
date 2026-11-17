@@ -37,8 +37,14 @@ about 50 minutes when nothing was close enough to refine.
   for a 566 result). Ganondorf's seeds are under `local/search/ganondorf-on-*-rp-s11`,
   made by `search.py --case CASE --output DIR --build-dir BUILD --minutes 25 --workers 4
   --seed 11 --reach-pricing`. Four courses had no completing seed from that (Kirby's, Mario's,
-  Peach's, Zelda's). The tour or `frame_beam.py --order` from the origin may supply one.
-  Whether the loop can start without a seed is untested.
+  Peach's, Zelda's). Without `--seed` the loop starts from the origin: the first round's picks
+  are ranked by guide distance alone and searched with nothing to beat, and the round is asked
+  again until a search completes. As of 2026-11-17 that start has been run only dry (the picks
+  it would make, on Zelda's course).
+- **Targets the fighter can reach.** Neither the seeder nor the loop can tell an unreachable
+  target from a hard one. On Zelda's course Ganondorf reaches none of the two high targets by
+  any way found so far (see the [evidence log](experiments/navigation-history.md)); check a
+  course's high and far targets against the fighter's climb before a long run.
 - **A build with the route arena**: `build/host-13/native-gate`, or a fresh `gate.py`
   build on this host. The arena needs Linux 6.7 or later.
 - **The fighter's vocabulary** (`--vocabulary`). For Ganondorf, start from

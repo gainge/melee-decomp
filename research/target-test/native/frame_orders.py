@@ -87,6 +87,7 @@ CLOSE = 1.06            # nor a second this far
 GAIN = 0.01             # nor any that gained less than this share of its ticks
 FIRST = 0.9             # what a pair's ticks in a search given up are counted at: a first search's are generous
 STUCK = 0.75            # a search given up no nearer its target than this share of where it began had not left the one before
+PACE = 1.0              # units a tick the guide is priced at with no route and nothing measured (frame_beam --pace)
 
 
 def ranked(slots, costs, count, skip=(), hopeful=False):
@@ -149,13 +150,13 @@ def begin(candidate, routes, starts, legs, start, route):
     count, known = max(((together(known), known) for known in starts), key=lambda shared: shared[0], default=(0, None))
     if count > max(map(together, routes), default=0):
         return known[1][count - 1], Path(known[2])
-    choices = [(start + sum(legs), 0, 0, str(route))]
+    choices = [(start + sum(legs), 0, 0, str(route) if route else '')]
     for known in routes:
         for count in range(together(known) + 1):
             at = known[1][count - 1] if count else 0
             choices.append((max(at, start) + sum(legs[count:]), -count, at, str(known[2])))
     _, _, tick, path = min(choices)
-    return tick, Path(path)
+    return tick, Path(path) if path else None
 
 
 class Costs:
@@ -181,7 +182,11 @@ class Costs:
     KNOWN, UNDER = 3, 0.5   # pairs from a target that make a floor for the rest, and how far under it a hope must be to be raised
 
     def __init__(self, distance, pace, spots, track=None):
-        self.distance, self.pace, self.spots, self.taken, self.fitted = distance, pace, spots, {}, None
+        # With no route to have made a pace (`None`), the pace is what the pairs measured make over their
+        # guide distance, and a unit a tick until one is: it scales every hope alike, and the first order
+        # picks by the guide's distances alone.
+        self.distance, self.pace, self.spots, self.taken, self.fitted = distance, pace or PACE, spots, {}, None
+        self.paced = pace is None
         self.rough = {}
         self.least = {}     # for a pair a search gave up on: the ticks it had spent on it by then
         self.left = {}      # for a target a search gave up at without having come any nearer the next: the same, for every pair from it
@@ -269,6 +274,9 @@ class Costs:
             row = seen.setdefault(before, {})
             row[after] = ticks if (before, after) in known else max(row.get(after, 0.0), ticks)
         self.floors = {before: min(row.values()) for before, row in seen.items() if len(row) >= self.KNOWN}
+        if self.paced and known:
+            covered = sum(self.distance[pair] for pair in known if pair in self.distance)
+            self.pace = max(F.PACE, covered / max(1.0, sum(ticks for pair, (ticks, _) in known.items() if pair in self.distance)))
         if len(self.taken) < self.ENOUGH:
             return
         import numpy
@@ -445,21 +453,35 @@ class Costs:
         return out[::-1]
 
 
-def measure(session, world, pads):
+def measure(session, world, pads, lift=None):
     """A route's order and break ticks, the tick it first moves, the guide distances between every two
     targets (and from where it first moves to each) with the pace it makes over them, where each
     target is when it breaks (`None`: where the fighter first moves from), where every target is
-    on each tick of the neutral run, and where the fighter is as each target breaks."""
+    on each tick of the neutral run, and where the fighter is as each target breaks. With `lift`
+    (frame_beam.climbing), the distances are a standing fighter's that can climb only so high.
+
+    With no route (`pads` None), the course's own: every target in turn of its slot, no breaks,
+    the fighter's place where it first takes input and no pace (`None`): there is nothing to have
+    made one over."""
     with world.root.keep() as walker:
-        guide = S.Guide.along(walker, pads, world.track, world.guide)
-    with world.root.keep() as walker:
-        order, breaks, places, *_ = F.breaks_of(walker, pads)
-    with world.root.keep() as walker:
-        # The course holds the fighter still at first; its first leg is timed from when it takes input.
-        moved = next((tick for tick, pad in enumerate(pads) if not walker.step((pad,))['input_disabled']), 0)
+        guide = S.Guide.along(walker, pads or (), world.track, world.guide)
+    guide.lift = lift
+    if pads is None:
+        with world.root.keep() as walker:
+            state, moved = walker.state, 0
+            while state['input_disabled'] and moved < len(world.track):
+                state, moved = walker.step((world.origin.neutral(),)), moved + 1
+            place = tuple(state['position'])
+        order, breaks, places = sorted(world.track[0]), [], {moved: place}
+    else:
+        with world.root.keep() as walker:
+            order, breaks, places, *_ = F.breaks_of(walker, pads)
+        with world.root.keep() as walker:
+            # The course holds the fighter still at first; its first leg is timed from when it takes input.
+            moved = next((tick for tick, pad in enumerate(pads) if not walker.step((pad,))['input_disabled']), 0)
 
     def reach(slot, x, y, tick):
-        distance = guide.distance(slot, x, y, tick)
+        distance = guide.distance(slot, x, y, tick, lift and sum(lift))
         if distance is None:
             tx, ty = world.track[min(tick, len(world.track) - 1)][slot]
             distance = math.hypot(tx - x, (ty - y) * (G.UPWARD if ty > y else 1.0)) + F.OFF_GRID
@@ -469,6 +491,10 @@ def measure(session, world, pads):
     for before, tick in zip(order, breaks):
         at = world.track[min(tick, len(world.track) - 1)][before]
         distance.update({(before, slot): reach(slot, *at, tick) for slot in order if slot != before})
+    if pads is None:
+        distance.update({(before, slot): reach(slot, *world.track[0][before], 0) for before in order for slot in order if slot != before})
+        spots = {None: places[moved], **{slot: world.track[0][slot] for slot in order}}
+        return order, breaks, moved, distance, None, spots, list(world.track), {None: places[moved]}
     covered = sum(distance[pair] for pair in zip((None,) + tuple(order), order))
     spots = {None: places[moved], **{slot: world.track[min(tick, len(world.track) - 1)][slot] for slot, tick in zip(order, breaks)}}
     stood = {None: tuple(places[moved]), **{slot: tuple(places[tick]) for slot, tick in zip(order, breaks)}}
@@ -478,7 +504,9 @@ def measure(session, world, pads):
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument('--case', type=Path, required=True, help="the origin's case.json")
-    parser.add_argument('--route', type=Path, required=True, help='a completing route: its order is where the search starts')
+    parser.add_argument('--route', type=Path,
+                        help='a completing route: its order is where the search starts. Without one the search starts '
+                             'from the origin with nothing to beat, as from a seed (--seed) with no time')
     parser.add_argument('--seed', action='store_true',
                         help="the route is some coarser search's and not the frame beam's: a time to beat and a way to go "
                              "by, with nothing learned from what its pairs took and no order begun from its breaks")
@@ -531,7 +559,10 @@ def main(argv=None):
     parser.add_argument('--vocabulary', type=Path, help='as frame_beam --vocabulary')
     parser.add_argument('--arena', type=int, default=0, help='as frame_beam --arena, for every search')
     parser.add_argument('--track-ticks', type=int, default=1500)
+    parser.add_argument('--lift', action=argparse.BooleanOptionalAction, default=False,
+                        help='as frame_beam --lift, for every search and for the guide distances the model starts from')
     args = parser.parse_args(argv)
+    require(args.route is not None or not (args.swaps or args.windows), 'swaps and windows are of a route')
     require(not args.output.exists() or not any(args.output.iterdir()), 'preserve existing output')
     args.output.mkdir(parents=True, exist_ok=True)
     origin = R.Origin(args.case.resolve())
@@ -541,20 +572,25 @@ def main(argv=None):
         shared += ['--vocabulary', str(args.vocabulary)]
     if args.arena:
         shared += ['--arena', str(args.arena)]
+    if args.lift:
+        shared += ['--lift']
     report = {'searched': []}
 
     def measured(path):
         with R.RouteSession((args.build_dir / 'scene-start-probe').resolve(), args.asset_root.resolve(), origin) as session, \
                 S.World(session, ticks=args.track_ticks, calibrate=False) as world:
-            return measure(session, world, R.load_route(path, origin).pads)
+            return measure(session, world, None if path is None else R.load_route(path, origin).pads,
+                           F.climbing(world)[0] if args.lift else None)
 
     def search(order, kept, tick, name, bound):
         """A first search of an order from a tick of the kept route: (its ticks, its route's path), or
         (None, None) where it gave up, as it does once it cannot finish by `bound`."""
         path = args.output / f'{name}.json'
-        ticks = F.main(shared + ['--route', str(kept), '--from-tick', str(tick), '--output', str(path),
-                                 '--order', ','.join(map(str, order)),
-                                 '--deadlines', ','.join(map(str, costs.deadlines(order, bound))), '--ways', *map(str, ways)])
+        # From the origin where no route is begun from; with nothing to beat, given up on patience alone.
+        start = ['--route', str(kept), '--from-tick', str(tick)] if kept is not None else []
+        bounds = ['--deadlines', ','.join(map(str, costs.deadlines(order, bound)))] if math.isfinite(bound) else []
+        ticks = F.main(shared + [*start, '--output', str(path), '--order', ','.join(map(str, order)), *bounds,
+                                 '--ways', *map(str, ways)])
         return (ticks, path) if ticks is not None else (None, None)
 
     def stretch(order, kept, tick, name, until, by):
@@ -647,7 +683,7 @@ def main(argv=None):
             log = Path(entry['reached'].replace('.reached.json', '.log.jsonl'))
             rows = [json.loads(line) for line in log.read_text().splitlines() if '"late"' in line] if log.exists() else []
             gave = rows[-1].get('why', 'late') if rows else None
-        return None if gave in ('patience', 'dead') else entry['best'] * args.rough
+        return None if gave in ('patience', 'dead') or entry.get('best') is None else entry['best'] * args.rough
 
     def again(path, tick, number):
         """A route searched once more, along itself: (its ticks, the path of the better of the two)."""
@@ -659,10 +695,12 @@ def main(argv=None):
     kept = args.route
     order, breaks, moved, distance, pace, spots, track, stood = measured(kept)
     costs = Costs(distance, pace, spots, track)
-    searched, ways, started, best = {tuple(order)}, [kept], time.perf_counter(), breaks[-1] + 1
-    routes = [(tuple(order), breaks, kept)]      # every route searched whole: its order as it broke them, its breaks, its path
+    searched, ways, started = {tuple(order)}, [kept] if kept else [], time.perf_counter()
+    best = breaks[-1] + 1 if kept else math.inf
+    finite = lambda ticks: ticks if math.isfinite(ticks) else None
+    routes = [(tuple(order), breaks, kept)] if kept else []      # every route searched whole: its order as it broke them, its breaks, its path
     starts = []     # the same of what each search given up had reached: first targets to begin other orders from
-    if args.seed:
+    if args.seed or kept is None:
         # A seed's pairs are several times what the frame beam makes of them (a first target beside the
         # spawn at sixty-three ticks on Samus's course), and each stays the least its pair has taken until
         # some order happens to take it: the model would be fitted to them, and every order that shares the
@@ -670,7 +708,7 @@ def main(argv=None):
         costs.start, searched, routes = moved, set(), []
     else:
         costs.learn(order, breaks, moved, stood)
-    report.update(route=str(kept), order=list(order), pace=round(pace, 3), estimate=round(costs.ticks(order)))
+    report.update(route=kept and str(kept), order=list(order), pace=round(costs.pace, 3), estimate=round(costs.ticks(order)))
     records = []        # what the model's estimates have come to: (order, ticks, its pairs then untried) per order searched
     for resumed in args.resume:
         earlier = json.loads(resumed.read_text())
@@ -849,8 +887,8 @@ def main(argv=None):
             return
         first, path = search(candidate, donor, tick, name, best * args.rough)
         entry = {'order': list(candidate), 'estimate': round(estimate), 'hoped': round(hoped), 'chain': round(costs.chain(candidate, True)),
-                 'untried': [list(pair) for pair in untried], 'best': best, 'own': True,
-                 'from': tick, 'of': str(donor), 'first': first, 'again': [], 'route': path and str(path), **noted}
+                 'untried': [list(pair) for pair in untried], 'best': finite(best), 'own': True,
+                 'from': tick, 'of': donor and str(donor), 'first': first, 'again': [], 'route': path and str(path), **noted}
         if path is None:
             entry['gave'] = reached(name, candidate)
             partial = (args.output / f'{name}.reached.json')

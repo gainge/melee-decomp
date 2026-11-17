@@ -19,7 +19,9 @@ A round is the order search from the best route, then that loop on what it kept:
   --hopeful). Once one has kept a route sooner than the best, the others make no further
   order (--stop). The first round has no
   searched route to move from and is the model's picks alone, from the seed (--seed): a seed is a
-  time to beat and a way to go by, and nothing is learned from what its pairs took.
+  time to beat and a way to go by, and nothing is learned from what its pairs took. Without a seed
+  the picks are searched from the origin with nothing to beat, and a first round that completes
+  nothing is asked again, from what its searches had reached.
 - The routes they wrote, of whichever orders, that are within `--near` of the soonest there is
   (the best route, or one of the round's own) are each trimmed, searched once more along
   themselves at `--beam` with the best routes of other orders as ways, and trimmed again, two
@@ -63,7 +65,7 @@ class Course:
         self.out.mkdir(parents=True, exist_ok=True)
         self.account = self.out / 'course.json'
         self.state = json.loads(self.account.read_text()) if self.account.exists() else {
-            'case': str(args.case), 'seed': str(args.seed), 'best': None, 'ticks': None, 'known': [], 'rounds': []}
+            'case': str(args.case), 'seed': args.seed and str(args.seed), 'best': None, 'ticks': None, 'known': [], 'rounds': []}
         # `known`: the routes refined so far, each with its order and ticks; `best` is the soonest of them.
         self.shared = ['--case', args.case, '--build-dir', args.build_dir, '--asset-root', args.asset_root]
         # A search reads and writes its vocabulary whole: each of those run at once has a copy of its own.
@@ -105,11 +107,14 @@ class Course:
         """A round's searches of orders, run to their end: what each was asked and how it ended."""
         args, folder = self.args, self.out / f'round-{number:02d}'
         folder.mkdir(exist_ok=True)
-        common = [*self.shared, '--again', args.again, '--band', args.band, '--rough', args.rough, '--close', args.close]
+        common = [*self.shared, '--again', args.again, '--band', args.band, '--rough', args.rough, '--close', args.close,
+                  *(['--lift'] if args.lift else [])]
         known = [known['route'] for known in self.state['known'] if known['route'] != self.state['best']]
         resume = [*(['--resume', *self.reports()] if self.reports() else []), *(['--known', *known] if known else [])]
         if self.state['best'] is None:
-            asked = {'a': ['--route', args.seed, '--seed', '--tries', args.first, '--arena', args.arena, *resume]}
+            # (Without a seed, from the origin with nothing to beat; a round that completes nothing is asked so
+            # again, resuming from what its searches given up had reached.)
+            asked = {'a': [*(['--route', args.seed] if args.seed else []), '--seed', '--tries', args.first, '--arena', args.arena, *resume]}
         else:
             # Three side by side, each with a third of the arena, sharing a folder of claims: each makes
             # the best move no other has claimed while any is hoped better than its base, then the model's
@@ -181,7 +186,7 @@ class Course:
             if not output.exists() and not (log.exists() and '"event": "end"' in log.read_text()):
                 running.append(self.run('frame_beam.py', [
                     *self.shared, '--route', trimmed[index], '--output', output, '--band', args.band, '--beam', args.beam,
-                    '--arena', args.arena // len(jobs), '--seed', seed, '--vocabulary', vocabulary,
+                    '--arena', args.arena // len(jobs), '--seed', seed, '--vocabulary', vocabulary, *(['--lift'] if args.lift else []),
                     *(['--ways', *ways] if ways else [])], output.with_suffix('.out')))
         for process in running:
             process.wait()
@@ -229,7 +234,9 @@ class Course:
 def parse(argv=None):
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument('--case', type=Path, required=True, help="the origin's case.json")
-    parser.add_argument('--seed', type=Path, required=True, help='a completing route of any search: a time to beat and a way to go by')
+    parser.add_argument('--seed', type=Path,
+                        help='a completing route of any search: a time to beat and a way to go by. Without one the first '
+                             'round searches from the origin')
     parser.add_argument('--output', type=Path, required=True, help='a folder for the rounds, the refined routes and the account')
     parser.add_argument('--build-dir', type=Path, required=True)
     parser.add_argument('--asset-root', type=Path, default=ROOT / 'research/target-test/local/extracted/files')
@@ -253,10 +260,12 @@ def parse(argv=None):
     parser.add_argument('--near', type=float, default=0.02,
                         help="how far behind the best route, as a share of its ticks, a round's route may be and still be refined")
     parser.add_argument('--refines', type=int, default=2, choices=(1, 2), help='routes refined a round, side by side, at most')
+    parser.add_argument('--lift', action='store_true', help='as frame_beam --lift, for every search')
     args = parser.parse_args(argv)
     # The searches write the paths they are given into their reports, which later rounds read.
     for name in ('case', 'seed', 'output', 'build_dir', 'asset_root'):
-        setattr(args, name, getattr(args, name).resolve())
+        if getattr(args, name) is not None:
+            setattr(args, name, getattr(args, name).resolve())
     return args
 
 

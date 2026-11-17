@@ -1575,6 +1575,43 @@ the design section describes. Then:
   neighbours), one of them in the best route's own order at 719 ticks, and one in an
   order round 4 had already searched.
 
+### Zelda's course: two targets out of reach (2026-11-17)
+
+The next TAS pairing was Ganondorf on Zelda's course (TAS 9.72, RTA 10.95). The coarse
+seeder had broken every target but the two high ones, 0 at (-0.7, 92.6) and 5 at (0, 60),
+on either side of a pass-through platform at y = 80 that is open to the floors below only
+through a forty-unit gap between two triangles whose undersides are ceilings at y = 40.
+Two changes to the loop came of it, and no route.
+
+- **Seedless start.** `frame_orders.py` without `--route`, and `frame_course.py` without
+  `--seed`, start from the origin: every target, guide distances from where the fighter
+  first takes input, a pace of a unit a tick until pairs are measured, and no time to
+  beat. Run dry only.
+- **A guide that knows the climb** (`frame_beam.py --lift`, `geometry.Field.climbed`):
+  distances over cells and the height a fighter can still climb, which standing on a
+  floor gives back, with a target struck only with the special unspent. A search for
+  target 5 with the plain guide kept every state over the box (guide distance 48 at best
+  from tick 120 to its end at 400); with the climbing guide the states went round by the
+  side floors and got to 42. Neither broke it. Off by default until measured elsewhere.
+
+What the engine allows, by exhaustive hand probes (diagnostics, not routes):
+
+- Jumps and up-B from the box climb 90 units: feet at y = 56. Dark Dive has no hitbox
+  when it catches nothing; with Ganondorf's feet at (0, 55.6), the target inside his
+  body, nothing breaks. A capture of the up-B from the box (`diag-zelda-upb-01`) is
+  `matched_interval` through all 230 ticks on Dolphin, so the port is not the gap.
+- With both jumps spent his up-air reaches about 26 above his feet. In the gap, coming
+  in under a triangle from an I-beam top, his feet are at most y = 28 by the time he is
+  over the box, and below y = -10 if he keeps the double jump for the gap.
+- From the far-left floor (open sky above) he clears the left triangle's apex at y = 86
+  and is helpless there; he comes down to the platform's height at x = -37 at best, 25
+  units short of its end.
+- The course has no grabbable ledges (no line carries the ledge flag), Ganondorf cannot
+  wall jump, and his airborne collision box stands 13 to 21 above his feet.
+
+Human and TAS runs do break all ten, so some way exists that none of the above is. Until
+it is known the loop cannot be asked for a full route here.
+
 ## Next work and acceptance
 
 The pruning benchmark is the acceptance harness: four spawn puzzles, eight or

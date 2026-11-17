@@ -275,7 +275,13 @@ def check_sideways(origin, args, whole):
             with world.root.keep() as walker:
                 # The tick before the route's first squat: the fighter stands, and its next input is taken.
                 start = next(tick for tick, pad in enumerate(whole, 1) if walker.step((pad,))['motion_id'] == F.SQUAT) - 1
-            beam = F.Beam(session, world, whole, argparse.Namespace(hits=0, trials=0), F.Vocabulary(len(F.BUTTONS) * len(F.STICKS)), lambda row: None)
+            beam = F.Beam(session, world, whole, argparse.Namespace(hits=0, trials=0, lift=True), F.Vocabulary(len(F.BUTTONS) * len(F.STICKS)), lambda row: None)
+            # The climb the guide is given: two heights and a gravity, each measured from the engine.
+            (jumps, special), gravity = beam.lift, beam.gravity
+            assert jumps > 0 and special >= 0 and 0 < gravity < 1, (beam.lift, gravity)
+            assert beam.left({'ground_or_air': 0}) == jumps + special
+            helpless = {'ground_or_air': 1, 'motion_id': F.HELPLESS[0], 'jumps_used': 9, 'velocity': (0.0, -1.0)}
+            assert beam.left(helpless) == 0.0, 'a helpless fall climbs no further'
             beam.seen, beam.leaders, beam.finished = set(), {}, None
             root = world.root.keep(whole[:start])
             frontier, jumps = [F.Node(None, None, root, root.state)], []

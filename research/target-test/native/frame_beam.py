@@ -150,6 +150,7 @@ SQUAT = 24      # ftCo_MS_KneeBend
 # falling and crouching. Told apart by frame, a fighter waiting in place would be a new state every tick.
 FREE = frozenset((14, 15, 16, 17, 21, *range(25, 38), 40))
 AERIALS = range(65, 70)
+HELPLESS = range(35, 38)          # ftCo_MS_FallSpecial*: after a climbing special, no special and no jump
 COMPLETED = 6
 POSITION, VELOCITY = 1.0, 0.25    # the fine cell's grain, in stage units and units per tick
 AHEAD = 4.0                       # ticks of its velocity a state is judged ahead of itself
@@ -165,6 +166,7 @@ STRAY = 1.0                       # ticks a unit of distance from the route's wa
 SURE = 0.1                        # share of the beam kept first for states sure of their stage's target and the one after
 FALL = 0.4                        # of that, for a unit a state stands above the way: a fall is the cheapest way a fighter moves
 OFF_GRID = 20.0                   # added to a straight line where the guide has no path
+STRANDED = 400.0                  # and more where the climbing guide has none: more than any way round it knows
 ROOTS = 32                        # replays of frontier states run at once when the frontier is re-rooted
 SAVE = 100                        # ticks between writes of the vocabulary
 # A fine cell with the pad's button, the ticks stalled and the pad's latent rank, packed for the hash that keys a
@@ -269,7 +271,7 @@ class Vocabulary:
 
 SCORING = None      # the beam a search's scorers score for: theirs from the fork that made them
 POOLED = 1500       # children of a tick below which scoring them here is quicker than sending them
-SCORED = ('tick', 'terminal', 'broken_targets', 'position', 'velocity', 'jumps_used', 'marks')    # what score() reads of an end
+SCORED = ('tick', 'terminal', 'broken_targets', 'position', 'velocity', 'jumps_used', 'marks', 'ground_or_air', 'motion_id')    # what score() reads of an end
 
 
 def scored(children):
@@ -318,6 +320,31 @@ class Node:
             out.append(node.pad)
             node = node.parent
         return out[::-1]
+
+
+def climbing(world):
+    """What a fighter can climb, for the guide (--lift): (what its jumps climb from standing, what its best
+    special climbs after them), its gravity a tick, and the engine's measurements they come from.
+
+    The heights are sim.Attributes' (measured once per origin and cached); the gravity is measured here,
+    from a full hop's rise, for what a rising fighter's speed still carries it."""
+    attributes = S.Attributes.load_or_calibrate(world)
+    jumps = (attributes.full_hop or 0.0) + (attributes.double_jump or 0.0) * max(0, (attributes.jumps_max or 1) - 1)
+    jump, neutral = S.Actions(world.origin, 'full').pad(('X',), (0, 0)), world.origin.neutral()
+    rises = []
+    with world.root.keep() as walker:
+        state = walker.state
+        for _ in range(400):
+            if free(state) and not state['ground_or_air']:
+                break
+            state = walker.step((neutral,))
+        for tick in range(40):
+            state = walker.step((jump if tick < 12 else neutral,))
+            if state['ground_or_air']:
+                rises.append(state['velocity'][1])
+    drops = sorted(round(before - after, 4) for before, after in zip(rises, rises[1:]) if after > 0.0)
+    gravity = drops[len(drops) // 2] if drops else None
+    return (jumps, attributes.special_rise or 0.0), gravity, attributes
 
 
 def free(state):
@@ -399,16 +426,19 @@ class Beam:
         self.expansions, self.rollouts, self.trails, self.visits, self.ways, self.hits = 0, 0, {}, {}, {}, set()
         self.rails, self.legs, self.trials, self.scorers = [], {}, 0, None
         self.lags = LAGS if order is not None else -1       # ticks behind a state that a route may be boarded from
+        self.lift, self.gravity, self.attributes = climbing(world) if args.lift else (None, None, None)
         if order is not None:
             self.order, self.breaks, self.places = list(order), None, None
             with world.root.keep() as walker:
                 # What the kept inputs' breaks open or close; past them the neutral run's geometry stands.
                 self.guide = S.Guide.along(walker, pads[:args.from_tick], world.track, world.guide)
+            self.guide.lift = self.lift
             self.pace = {slot: args.pace for slot in self.order}
         else:
             with world.root.keep() as walker:
                 # Along the route: what its breaks open or close is in no neutral run.
                 self.guide = S.Guide.along(walker, pads, world.track, world.guide)
+            self.guide.lift = self.lift
             with world.root.keep() as walker:
                 self.order, self.breaks, self.places, jumps, acts, joints = breaks_of(walker, pads)
             self.rails.append(Rail(pads, joints, self.places))
@@ -437,6 +467,8 @@ class Beam:
             seeds = tuple((across, up, HIT) for across, up in sorted(self.hits))
             for field in {id(field): field for _, field in self.guide.samples}.values():
                 field.reseed(seeds)
+        # Made now, before scorers are forked, which would each make them again.
+        self.guide.prepare(self.order)
         # What a state that cannot act is followed with (settle): the stick held to a side, or let go, and
         # out of an aerial the shield pressed on alternate ticks as expand() presses it, for the landing it halves.
         # The shield goes down on the odd ticks, whichever tick a state is followed from: a child that takes
@@ -487,16 +519,34 @@ class Beam:
         lead = self.stage(mask)
         return [slot for slot in self.order[lead:lead + self.args.band] if not mask >> slot & 1]
 
-    def reach(self, slot, x, y, vx, vy, tick):
+    def reach(self, slot, x, y, vx, vy, tick, left=None):
         """Guide distance to a target from where a fighter will be shortly, at its velocity; from where it
-        is if that is inside a wall; a straight line and a charge where the guide has no path."""
-        distance = self.guide.distance(slot, x + AHEAD * vx, y + AHEAD * vy, tick)
+        is if that is inside a wall; a straight line and a charge where the guide has no path. With the
+        climb (--lift), by the way a fighter that can still climb `left` can go (a fighter standing, if
+        not given); one the climbing guide has no way for is behind every one it has a way for."""
+        if self.lift is not None and left is None:
+            left = sum(self.lift)
+        distance = self.guide.distance(slot, x + AHEAD * vx, y + AHEAD * vy, tick, left)
         if distance is None:
-            distance = self.guide.distance(slot, x, y, tick)
+            distance = self.guide.distance(slot, x, y, tick, left)
         if distance is None:
             tx, ty = self.world.track[min(tick, len(self.world.track) - 1)][slot]
             distance = math.hypot(tx - x, (ty - y) * (G.UPWARD if ty > y else 1.0)) + OFF_GRID
+            if self.lift is not None:
+                distance += STRANDED
         return distance
+
+    def left(self, state):
+        """How much higher a fighter can still climb (--lift): all of it standing; in the air its jumps
+        left, its special unless it is helpless or in a special, and what its rise still carries it."""
+        if self.lift is None:
+            return None
+        if not state['ground_or_air']:
+            return sum(self.lift)
+        a, motion, rising = self.attributes, state['motion_id'], max(0.0, state['velocity'][1])
+        return ((a.double_jump or 0.0) * max(0, (a.jumps_max or 1) - state['jumps_used'])
+                + (self.lift[1] if motion in FREE and motion not in HELPLESS else 0.0)
+                + (rising * rising / (2.0 * self.gravity) if self.gravity else 0.0))
 
     def fell(self, state, end, slots):
         """Ticks from a state to when, on its way to `end`, every one of `slots` is broken: a rollout
@@ -523,14 +573,14 @@ class Beam:
             # the move's ending is paid by what comes after (chain).
             wait = self.fell(state, end, (aim,))
             return wait, wait
-        distance = self.reach(aim, *end['position'], *end['velocity'], end['tick'])
+        distance = self.reach(aim, *end['position'], *end['velocity'], end['tick'], self.left(end))
         if self.args.onward:
             # Of two states as near their target, the one on the side of the next is ahead, and only the
             # cut can keep it: its lead shows a stage later.
             mask = end['broken_targets']
             after = next((slot for slot in self.order if slot != aim and not mask >> slot & 1), None)
             if after is not None:
-                distance += self.args.onward * self.reach(after, *end['position'], *end['velocity'], end['tick'])
+                distance += self.args.onward * self.reach(after, *end['position'], *end['velocity'], end['tick'], self.left(end))
         by_guide = wait + distance / self.pace[aim]
         return by_guide, wait + self.trail(end, aim) if aim in self.ways else by_guide
 
@@ -542,7 +592,7 @@ class Beam:
         one wherever its short way round is not the fighter's, and the lesser of the two is then always it."""
         if slot in self.ways:
             return self.trail(end, slot)
-        return self.reach(slot, *end['position'], *end['velocity'], end['tick']) / self.pace[slot]
+        return self.reach(slot, *end['position'], *end['velocity'], end['tick'], self.left(end)) / self.pace[slot]
 
     def near(self, one, other, tick):
         """Whether one move might take two targets: the two no further apart than twice the furthest a
@@ -1270,6 +1320,10 @@ def main(argv=None):
     parser.add_argument('--wander', type=float, default=0.0, help='the same share for a target a way is known to')
     parser.add_argument('--through', type=float, default=0.2,
                         help="share of the beam ranked by a state's ticks to its target and on to the one after")
+    parser.add_argument('--lift', action=argparse.BooleanOptionalAction, default=False,
+                        help="the guide knows how high the fighter can climb from the floor it last stood on (its "
+                             "jumps, then its special, which leaves nothing to strike a target with). Unmeasured on "
+                             "the courses the loop has refined, where the plain guide served")
     parser.add_argument('--safe', type=float, default=0.04,
                         help='share of the beam kept for states on the ground, whatever else is nearer its target')
     parser.add_argument('--band', type=int, default=1,

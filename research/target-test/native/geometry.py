@@ -60,6 +60,7 @@ class Field:
                 if cell is not None:
                     self.blocked[cell] = 1
         self.distances = {slot: self._dijkstra(track) for slot, track in targets.items()}
+        self._lifted, self._stands = {}, None
 
     def cell(self, x, y):
         i, j = int((x - self.x0) / CELL), int((y - self.y0) / CELL)
@@ -155,13 +156,96 @@ class Field:
                 return cell
         return None
 
-    def distance(self, slot, x, y):
-        """Guidance distance, or None where the grid has no path to offer."""
+    def distance(self, slot, x, y, left=None, lift=None):
+        """Guidance distance, or None where the grid has no path to offer. With `lift` (climbed()) and the
+        height a fighter can still climb (`left`), the distance by the way it can climb."""
         cell = self.open_cell(x, y)
         if cell is None:
             return None
-        d = self.distances[slot][cell]
+        if lift is None or left is None:
+            d = self.distances[slot][cell]
+        else:
+            levels = int((lift[0] + lift[1]) / CELL) + 1
+            d = self.climbed(slot, lift)[cell * levels + max(0, min(levels - 1, int(left / CELL)))]
         return None if math.isinf(d) else d
+
+    def stands(self):
+        """The open cells a fighter standing on a floor occupies, pass-through floors included."""
+        if self._stands is None:
+            self._stands = bytearray(self.width * self.height)
+            for line in self.lines:
+                if line[6] and line[4] == 1:
+                    for x, y in floor_points(line, CELL / 2):
+                        cell = self.open_cell(x, y)
+                        if cell is not None:
+                            self._stands[cell] = 1
+        return self._stands
+
+    def climbed(self, slot, lift):
+        """A target's distances for a fighter that can climb only so far above the floor it last stood
+        on: indexed by cell and by the height it can still climb, in cells (cell * levels + left).
+        `lift` is (what its jumps climb, what its special climbs after them), from the engine's
+        measurements (sim.Attributes): standing on a floor gives back both, and a target is struck
+        only with the special unspent, since it leaves the fighter helpless.
+
+        The plain field prices a climb at a fixed rate however high it goes, and over the box under
+        the high targets on Zelda's course it drew every state straight up, where Ganondorf's two
+        jumps and the special after them reach the targets' height with nothing left to strike with.
+        The way up is round by the floors beside, and only a field that knows the climb runs out
+        sees it."""
+        key = (slot, lift)
+        table = self._lifted.get(key)
+        if table is None:
+            table = self._lifted[key] = self._climb(self.targets[slot], *lift)
+        return table
+
+    def _climb(self, track, jumps, special):
+        width, height, blocked, stands = self.width, self.height, self.blocked, self.stands()
+        levels = int((jumps + special) / CELL) + 1
+        strike = min(levels - 1, math.ceil(special / CELL))     # the least climb left with the special unspent
+        distance = array('d', [math.inf]) * (width * height * levels)
+        queue, radius = [], int(REACH / CELL) + 1
+        for tx, ty in set(track):
+            ci, cj = int((tx - self.x0) / CELL), int((ty - self.y0) / CELL)
+            for j in range(cj - radius, cj + radius + 1):
+                for i in range(ci - radius, ci + radius + 1):
+                    if 0 <= i < width and 0 <= j < height and not blocked[j * width + i] \
+                            and math.hypot((i - ci) * CELL, (j - cj) * CELL) <= REACH:
+                        for left in range(strike, levels):
+                            distance[(j * width + i) * levels + left] = 0.0
+                            queue.append((0.0, (j * width + i) * levels + left))
+        heapq.heapify(queue)
+        moves = [(di, dj, CELL * math.hypot(di, dj * (UPWARD if dj < 0 else 1.0)))
+                 for di in (-1, 0, 1) for dj in (-1, 0, 1) if di or dj]
+        top = levels - 1
+        while queue:
+            d, state = heapq.heappop(queue)
+            if d > distance[state]:
+                continue
+            cell, left = divmod(state, levels)
+            if left == top and stands[cell]:
+                # Standing gives the whole climb back: from this cell with any climb left, it is as far.
+                for less in range(top):
+                    if d < distance[cell * levels + less]:
+                        distance[cell * levels + less] = d
+                        heapq.heappush(queue, (d, cell * levels + less))
+            i, j = cell % width, cell // width
+            for di, dj, step in moves:
+                ni, nj = i + di, j + dj
+                if not (0 <= ni < width and 0 <= nj < height):
+                    continue
+                neighbour = nj * width + ni
+                if blocked[neighbour] or (di and dj and (blocked[j * width + ni] or blocked[nj * width + i])):
+                    continue
+                # From `neighbour` to `cell`: a step up spends a cell of climb, which it must have had.
+                before = left + 1 if dj < 0 else left
+                if before > top:
+                    continue
+                index = neighbour * levels + before
+                if d + step < distance[index]:
+                    distance[index] = d + step
+                    heapq.heappush(queue, (d + step, index))
+        return distance
 
 
 FLOOR_TOLERANCE = 2.0
@@ -255,5 +339,15 @@ class Guide:
                 flags = now
         return cls(samples + [sample for sample in (after.samples if after is not None else []) if sample[0] > tick])
 
-    def distance(self, slot, x, y, tick):
-        return self.field_at(tick).distance(slot, x, y)
+    lift = None     # (jumps, special) climbs, for distances that know how far a fighter can climb (Field.climbed)
+
+    def distance(self, slot, x, y, tick, left=None):
+        return self.field_at(tick).distance(slot, x, y, left, self.lift)
+
+    def prepare(self, slots):
+        """Every field's climbing distances to `slots` made now: in a process that forks scorers, a
+        table made later is made again in each."""
+        if self.lift is not None:
+            for _, field in self.samples:
+                for slot in slots:
+                    field.climbed(slot, self.lift)

@@ -1070,7 +1070,15 @@ records for the whole route.
       over a pit the states that best them are the ones falling into it, so
       a stage keeps somewhere to try again from (a search of Samus's course
       lost all of a stage's states on its last crossing without it, twice
-      of twice, and completed with it). `--arena N`
+      of twice, and completed with it). `--lift` gives the guide the
+      fighter's climb (its jumps, then its special, from `sim.Attributes`, and
+      its gravity, measured at the start): a target is priced by a way that
+      climbs no higher above the last floor than that, striking only with the
+      special unspent, and each state by what it can still climb. The plain
+      guide prices any climb at a fixed rate, and on Zelda's course it drew
+      Ganondorf's states straight up from the box under the high targets,
+      where they cannot be struck. Off by default: it is unmeasured on the
+      courses the loop has refined. `--arena N`
       keeps the frontier in a route arena of N workers instead of a process
       per state: the same search (the replies are the same records), about
       one and a half times as fast on sixteen cores, with one-tick branches
