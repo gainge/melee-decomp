@@ -1609,6 +1609,15 @@ What the engine allows, by exhaustive hand probes (diagnostics, not routes):
 - The course has no grabbable ledges (no line carries the ledge flag), Ganondorf cannot
   wall jump, and his airborne collision box stands 13 to 21 above his feet.
 
+- Over the left triangle's peak the up-B carries him down above its inner slope and through
+  the gap, past y = 60 at x = -27, still in the special and then helpless. A capture of that
+  path (`diag-zelda-apex-01`) is `matched_interval` through all 420 ticks, slope included.
+- Two searches led mostly by novelty (`--roam 0.8`, one for each high target, one with the
+  climbing guide), 1,200 ticks of patience and about nineteen million expansions each,
+  broke neither. Over the gap the highest any kept state stood was y = 41, in an air dodge
+  after both jumps (helpless). These runs also found a bug: shares of the cut that come to
+  more than the beam kept nearly the whole frontier (fixed).
+
 Human and TAS runs do break all ten, so some way exists that none of the above is. Until
 it is known the loop cannot be asked for a full route here.
 
