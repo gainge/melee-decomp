@@ -984,7 +984,8 @@ class Beam:
                 best = sorted(picked, key=by)[:share]
                 picked.difference_update(best)
                 taken += best
-            chosen += taken + sorted(picked)[:beam - len(taken)]
+            # (Shares that come to more than the beam leave none to the rest: a negative slice would keep all but a few.)
+            chosen += taken + sorted(picked)[:max(0, beam - len(taken))]
         names = {group: str(group[0]) if group[2] is None or (not group[1] and group[2] == self.order[group[0]])
                  else f'{group[0]}+{group[1]:x}>{group[2]}' for group in staged}
         return [member[2] for member in chosen], {names[group]: self.describe(niches, fresh) for group, niches in staged.items()}
