@@ -1,6 +1,6 @@
 # Learned controller viability study
 
-Written 2026-10-18 for the [agreed plan](navigation-search.md#plan-agreed-2026-10-18),
+Written 2026-10-18 for the [agreed plan](experiments/navigation-history.md#plan-agreed-2026-10-18),
 item 5. The question: can a learned component improve clean-start navigation
 for the route search, given that human replays are unavailable (the
 reference-only rule) and nothing may be authored per fighter or course? This
@@ -79,7 +79,7 @@ The branch logger and families (plan item 2) exist. Measured since this study
 mined rows break targets 2 to 5 times as often), proposal quality is not the
 bottleneck, so A is demoted: the next learned component is a cost-to-go or
 pick-value model for ranking cells and pricing states, trained on the branch logs
-and virtual datasets (see [next work](navigation-search.md#next-work), item 3). B waits on two signals: A shows that conditioning on the
+and virtual datasets (see [earlier roadmap](experiments/navigation-history.md#earlier-roadmap)). B waits on two signals: A shows that conditioning on the
 state concentrates proposals better than the per-run bandit, and the stress
 misses that remain are chains the family alphabet cannot express. C is a no.
 

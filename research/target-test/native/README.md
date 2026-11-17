@@ -966,7 +966,7 @@ records for the whole route.
     Episodes on virtual stages are training data, never evidence.
   - [`rl_course.py`](rl_course.py) and [`rl_tour.py`](rl_tour.py) train on one
     real pairing and treat every training episode as a search trial
-    ([design and results](../navigation-search.md#route-refinement-in-policy-space)).
+    ([design and results](../navigation-search.md#route-refinement)).
     Both score an episode in one currency, ticks until the course is complete,
     shaped by a potential that is zero at completion, and both observe the
     pairing directly (absolute position, tick, every target's offset, the
@@ -1163,7 +1163,9 @@ records for the whole route.
       on Donkey Kong's course, and each was worth the result. It ends at
       `--target`, after `--idle` rounds that kept nothing, or at `--rounds`
       or `--hours`; `course.json` is its account and `best.json` the
-      route. Run again on the same folder it goes on from the next round.
+      route. Run again on the same folder it goes on from the next round;
+      `frame_course.py status DIR` prints where a folder stands, the round
+      under way included. How to run it: [course-loop.md](../course-loop.md).
       A route is a prediction until its capture matches
       ([`route_capture.py`](route_capture.py)).
 - **[`sim.py`](sim.py)** is the simulation wrapper the floor graph and a future

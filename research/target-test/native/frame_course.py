@@ -32,7 +32,8 @@ It ends at `--target` ticks, after `--idle` rounds in a row that kept nothing, a
 `--hours`. `course.json` in the output folder is the account: each round's searches, what they
 kept and what refining made of it; `best.json` is the route. Run again on the same folder it goes
 on from the rounds it finds there: a round cut short is not searched again, the routes its reports
-had written are refined, and the next round resumes from them.
+had written are refined, and the next round resumes from them. `frame_course.py status DIR` prints
+where a folder stands, the round under way included.
 """
 import argparse
 import json
@@ -259,7 +260,49 @@ def parse(argv=None):
     return args
 
 
+def status(out):
+    """Where a loop's folder stands, as lines: the account's rounds, then each search of the latest round
+    (orders it has finished, and where its newest search is against the route it searches along).
+    `course.json` is written only as a round ends, so a round under way shows only here."""
+    out, lines = Path(out), []
+    if (out / 'course.json').exists():
+        state = json.loads((out / 'course.json').read_text())
+        lines.append(f"best {state['ticks']} ticks: {state['best']}")
+        lines += [f" round {entry['round']}: {entry['seconds'] // 60} min, refined "
+                  + (', '.join(f"{row['order']} {row['steps']}" for row in entry['refined']) or 'nothing')
+                  for entry in state['rounds']]
+        accounted = {entry['round'] for entry in state['rounds']}
+    else:
+        accounted = set()
+    folders = sorted(out.glob('round-*'))
+    for folder in [folder for folder in folders[-1:] if int(folder.name.split('-')[1]) not in accounted]:
+        lines.append(f"{folder.name} under way" + (' (stop written: no further orders)' if (folder / 'stop').exists() else ''))
+        for search in sorted(path for path in folder.iterdir() if path.is_dir() and path.name != 'claims'):
+            report = search / 'report.json'
+            for entry in json.loads(report.read_text())['searched'] if report.exists() else []:
+                ended = entry.get('ticks') or entry.get('gave')
+                lines.append(f" {search.name} done {entry['order']}: first {entry.get('first')}, again {entry.get('again')}, {ended}")
+            logs = sorted(search.glob('*.log.jsonl'), key=lambda path: path.stat().st_mtime)
+            rows = [json.loads(line) for line in logs[-1].read_text().splitlines() if line.strip()] if logs else []
+            if rows and not any(row['event'] == 'end' for row in rows):
+                start = next((row for row in rows if row['event'] == 'start'), {})
+                stage = next((row for row in reversed(rows) if row['event'] in ('stage', 'acts')), None)
+                tick = next((row for row in reversed(rows) if row['event'] == 'tick'), {})
+                where = (f"stage {stage['stage']} at tick {stage['tick']}, route there at {stage['route']}"
+                         if stage and stage.get('route') else 'no stage reached yet')
+                lines.append(f" {search.name} now {logs[-1].name} {start.get('order')} along a {start.get('ticks')}-tick route: "
+                             f"{where}; {tick.get('seconds', 0) / 60:.0f} min, log {time.time() - logs[-1].stat().st_mtime:.0f} s old")
+    refining = [path.name for path in sorted(out.glob('refined-*.log.jsonl'))
+                if '"event": "end"' not in path.read_text() and time.time() - path.stat().st_mtime < 600]
+    lines += [f"refining {name}" for name in refining]
+    return lines
+
+
 def main(argv=None):
+    argv = sys.argv[1:] if argv is None else argv
+    if argv[:1] == ['status']:
+        print('\n'.join(status(argv[1] if len(argv) > 1 else '.')))
+        return None
     return Course(parse(argv)).main()
 
 

@@ -1,0 +1,172 @@
+# Course loop
+
+How to run the unattended route loop ([`frame_course.py`](native/frame_course.py)) on a
+pairing, watch it, stop it, and put its routes to Dolphin. The design and the evidence
+behind each part are in [route search](navigation-search.md#frame-level-search); every
+flag is in [native/README.md](native/README.md#replay-and-search-api). As of 2026-11-16
+the loop has run on Ganondorf only: Samus's course, once attended and once untouched,
+with Bowser's and Donkey Kong's courses run step by step with the same tools before the
+loop existed. The settings below are the ones that worked there, not tuned optima, and
+the cautions are what those runs met, not a complete list.
+
+## What a run does
+
+A round runs the order search ([`frame_orders.py`](native/frame_orders.py)), then
+refines what it kept. Refining is [`trim.py`](native/trim.py) `--techniques`, a
+[`frame_beam.py`](native/frame_beam.py) pass along the route at beam 1000 with a band
+of two, then `trim.py` again. Each round resumes the order model from every earlier
+report, so it learns what refining made of each order. The first round picks orders
+from the seed. Later rounds run three searches side by side on a third of the arena
+each. They share a claims folder, and the first to keep a route sooner than the best
+tells the others to stop. A round that keeps nothing within `--near` (2%) of the best
+refines nothing. The loop ends at `--target`, after `--idle` rounds in a row that kept
+nothing (default 3), or at `--rounds` or `--hours`.
+
+On Samus's course a round took about 2.3 hours (1.5 searching, 45 minutes refining), and
+about 50 minutes when nothing was close enough to refine.
+
+## Before a run
+
+- **A calibrated case for the pairing**, at
+  `local/phase5/<fighter>-on-<course>-cal-01-case/case.json`. Ganondorf has one for every
+  course. For a new pairing, run `route_capture.py calibrate --character F --course C
+  --name F-on-C-cal-01`, then `finish --name ... --build-dir ...`
+  ([captures](native/dtm-validation.md)).
+- **A completing seed route**: a time to beat and a way to go by. The loop learns
+  nothing from the seed's pair times, so a coarse seed is fine (Samus's was 2796 frames
+  for a 566 result). Ganondorf's seeds are under `local/search/ganondorf-on-*-rp-s11`,
+  made by `search.py --case CASE --output DIR --build-dir BUILD --minutes 25 --workers 4
+  --seed 11 --reach-pricing`. Four courses had no completing seed from that (Kirby's, Mario's,
+  Peach's, Zelda's). The tour or `frame_beam.py --order` from the origin may supply one.
+  Whether the loop can start without a seed is untested.
+- **A build with the route arena**: `build/host-13/native-gate`, or a fresh `gate.py`
+  build on this host. The arena needs Linux 6.7 or later.
+- **The fighter's vocabulary** (`--vocabulary`). For Ganondorf, start from
+  `local/tour/course-01-samus/vocabulary-a.pkl`; the loop copies it. A new fighter has
+  none, and its first searches build it, which is most of their cost.
+- **The host to itself.** Two loops, or a loop beside a tour run, slow each other more
+  than they share. Memory (30 GB) is the binding limit: arena images are 1 to 2 MB
+  each, and running out has restarted the container and killed every run. Check
+  `free -m` once a round is under way.
+
+## Running
+
+```sh
+setsid nohup .venv/bin/python -B research/target-test/native/frame_course.py \
+  --case research/target-test/local/phase5/ganondorf-on-COURSE-cal-01-case/case.json \
+  --seed research/target-test/local/search/ganondorf-on-COURSE-rp-s11/best.json \
+  --output research/target-test/local/tour/course-NN-COURSE \
+  --build-dir build/host-13/native-gate --arena 32 \
+  --vocabulary research/target-test/local/tour/course-01-samus/vocabulary-a.pkl \
+  --hours 12 --rounds 10 --moves 1 --tries 1 > LOG 2>&1 &
+```
+
+`setsid nohup` keeps the loop alive past the agent shell's two-hour limit on background
+commands. `--target TICKS` ends the loop once a route is that soon. Frames are ticks
+minus the tick the timer starts at (125 on the cases run so far; check a new case's
+claimed frames against its ticks).
+
+## Watching
+
+```sh
+.venv/bin/python -B research/target-test/native/frame_course.py status DIR
+```
+
+This prints each finished round from `course.json` (written only when a round ends),
+then each search of the round under way. For each search it shows the orders it has
+finished (first search, searches along itself, result) and where its current search is
+against the route it searches along. Under the hood, each search's `report.json` lists
+the orders it has finished, and its `*.log.jsonl` logs record `stage` and `acts`
+events: the tick the search reached a stage, against the route's.
+
+Reading a round:
+
+- An order's **first search** says little about its worth; on Donkey Kong's course
+  first searches did not rank orders. A search along itself (`again`) is the number to
+  compare.
+- **`gave: late`** means a search ran out of patience or lost every state. Its
+  `.reached.json` is still used, both as a way for later searches and as the start
+  for orders that begin the same way.
+- A round that refines nothing counts toward `--idle`.
+
+## Stopping and resuming
+
+- **End a round's searches early:** create `DIR/round-NN/stop`. Each search finishes the
+  order it is on, then exits; the round is refined as usual and the loop goes on.
+- **End the loop:** look up the `frame_course.py` process id in one command, then
+  `kill` that number in another. Its searches keep running, and are not killed with it.
+  Then create the round's `stop` file so they exit after their current order. Do not
+  use `pkill -f` or `pgrep -f` with a pattern that also appears in the same command line:
+  both have matched the calling shell.
+- **Resume:** rerun the same command on the same folder, once the previous run's
+  processes have exited. A round with no entry in `course.json` is not searched again:
+  what its reports wrote is refined, and the next round resumes from them.
+
+## Putting a route to Dolphin
+
+```sh
+.venv/bin/python -B research/target-test/native/route_capture.py submit --case CASE \
+  --route ROUTE --name beam-COURSE-FRAMES-01 --build-dir build/host-13/native-gate
+.venv/bin/python -B research/target-test/native/route_capture.py finish \
+  --name beam-COURSE-FRAMES-01 --build-dir build/host-13/native-gate
+```
+
+`finish` prints the status; `matched_terminal` is a match through completion. Then
+register the capture with the `run-register` skill so the viewer lists it.
+
+Capture a route at a stable path: a round's own route file
+(`round-NN/X/order-MM.again-0.json` or `refined-*.json`), not `best.json`, which the
+loop overwrites. A route is a prediction until its capture matches.
+
+## When it plateaus
+
+On Ganondorf the largest gains came after a plateau that looked like the course was the
+limit, and each turned out to be an input the search could not make or keep. These
+were:
+
+- the full hop (jump released during the squat);
+- the sideways jump (the stick on the squat's last tick, read a tick late);
+- a held air drift (two children of one cell, the first kept);
+- the test of when a fighter can act again.
+
+What found them each time:
+
+1. Look at the route in the [run viewer](run-viewer.md) and pick a slow stretch.
+2. Play that stretch by hand, as a player would. `sim.World` keeps a route's state
+   (`world.root.keep(route.pads[:tick])`) and steps hand-written pads from it.
+3. If the hand line is sooner, look for its states in the beam's frontier.
+   `frame_beam.py --from-tick T --until STAGE` searches one stretch up to a stage
+   and writes the first state there, as inputs, to `.until.json`. Wrapping `frame_beam.Beam.cut` shows
+   where a given state is dropped.
+4. A state the frontier never held points at bookkeeping (cells, vocabulary, merits);
+   one it held and dropped points at the cut.
+
+After a fix of that kind, the pass after is the one that uses it everywhere. Other
+plateaus were real: the end of Donkey Kong's best order is bound by a moving target's
+cycle. A new kind of plateau is likely on a new fighter.
+
+## Another fighter
+
+Untested. What is per fighter, or was only exercised on Ganondorf:
+
+- **Port and floors:** the fighter must be registered and match its ratchet floors
+  (the `fighter-eager-port` skill), then be calibrated on each course it is to run.
+- **Vocabulary:** learned per fighter, from scratch. The rules for inputs whose effect
+  shows only later are partly general (latent pads are learned) and partly listed (the
+  jump held or released in the squat, the shield before an aerial lands). A fighter
+  with other delayed or held inputs may need its own rule. Examples to check: Peach's
+  float, charged specials, multi-jump fighters' jump timing.
+- **The cell holds only the fighter's own state:** position, velocity, motion and frame,
+  facing, jumps, ground or air, targets broken, interrupt and wall
+  (`frame_beam.physical`). Two states that differ only in a projectile in flight, an
+  article, a held item or a charge are one cell, and the first is kept. Ganondorf
+  had none of these; Samus, Link, Peach and others do.
+- **Pads:** the search has no C-stick (judged unnecessary for Ganondorf, since A with a
+  direction covers his attacks). That may not hold for every fighter.
+- **`trim.py --techniques`:** its list (hops, wavedashes, air dodges and wavelands, fast
+  fall, double jump) is generic movement, but its value was measured on Ganondorf.
+- **Order model:** fitted per run from measured pairs; nothing in it is Ganondorf's,
+  but its fit coefficients are a fighter's movement.
+
+A new fighter is a test of the loop as much as a result. Record what it needed in the
+[evidence log](experiments/navigation-history.md) whether or not it reaches a record.

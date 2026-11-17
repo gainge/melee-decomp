@@ -25,6 +25,7 @@ state and roadmap. Current per-recording parity is in
 | [Native plan](native-plan.md) | Goals, scope and HUD/dependency boundaries, implementation rules, roadmap |
 | [Native simulator](native/README.md) | Architecture, build, behavioral gate, replay/search API, evidence |
 | [Route search](navigation-search.md) | Current search mechanisms and verdicts, benchmark protocol, virtual stages, open problems, next work |
+| [Course loop](course-loop.md) | Running the unattended route loop on a pairing: prerequisites, watching, stopping, capture, plateaus, another fighter |
 | [Search evidence log](experiments/navigation-history.md) | Dated experiments, settings, seeds and run locations behind the verdicts |
 | [Run viewer](run-viewer.md) | Browsing and playing back discovered runs; the `btt.run.v1` run format and how runs are registered |
 | [Fighter porting playbook](native/fighter-extension.md) | Onboarding and eagerly porting a fighter |

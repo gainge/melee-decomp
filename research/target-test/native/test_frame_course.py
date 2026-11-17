@@ -170,6 +170,20 @@ def check(folder):
     del calls[:]
     again = C.Course(C.parse([*argv[:4], '--output', str(cut), *argv[6:], '--rounds', '1']), stand_in).main()
     assert calls == [] and again['rounds'][0]['refined'][0]['steps'] == [850, 840, 840, 840], calls
+    # Its status: the account's rounds, and a round under way search by search, against the route searched along.
+    under = out / 'round-06' / 'a'
+    under.mkdir(parents=True)
+    (under / 'report.json').write_text(json.dumps({'searched': [{'order': [2, 1, 0], 'first': 760, 'again': [740], 'ticks': 740}]}))
+    (under / 'move-00.log.jsonl').write_text('\n'.join(json.dumps(row) for row in [
+        {'event': 'start', 'ticks': 760, 'order': [1, 2, 0]}, {'event': 'stage', 'stage': 1, 'tick': 300, 'route': 310},
+        {'event': 'tick', 'depth': 40, 'seconds': 120.0}]) + '\n')
+    (out / 'round-06' / 'stop').write_text('')
+    lines = C.status(out)
+    assert lines[0].startswith('best 697 ticks') and len([line for line in lines if line.startswith(' round ')]) == 5, lines
+    assert 'round-06 under way (stop written: no further orders)' in lines, lines
+    assert ' a done [2, 1, 0]: first 760, again [740], 740' in lines, lines
+    assert any(line.startswith(' a now move-00.log.jsonl [1, 2, 0] along a 760-tick route: stage 1 at tick 300, route there at 310; 2 min')
+               for line in lines), lines
     return {'rounds': [[row['steps'] for row in entry['refined']] for entry in state['rounds']], 'ticks': state['ticks']}
 
 
