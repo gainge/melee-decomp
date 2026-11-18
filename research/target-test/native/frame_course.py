@@ -175,13 +175,17 @@ class Course:
                        if ticks < refined.get(order, 1 << 30))
         bar = min([self.state['ticks'] or 1 << 30, *(ticks for ticks, _, _ in found)])
         near = [route for route in found if route[0] <= bar * (1 + self.args.near)]
-        # And the best route again, while its own pass gained and it has not been passed again since: a
-        # pass of a 741-tick route on Zelda's course came to 729, and nothing searched that route after it.
+        return [*self.due(), *near][:self.args.refines]
+
+    def due(self):
+        """The best route, as a route to refine, while its own pass gained and it has not been passed again
+        since; else nothing. A round refines its own routes, and a pass of a 741-tick route on Zelda's
+        course came to 729 with nothing searching that route after it; passed again, it came to 720."""
         best, rows = self.state['best'], [row for entry in self.state['rounds'] for row in entry['refined']]
         last = next((row for row in rows if row['route'] == best), None)
         if last and best not in {row.get('from') for row in rows} and last['steps'][1] - last['steps'][2] >= GAIN * last['steps'][1]:
-            near = [(self.state['ticks'], best, last['order']), *near]
-        return near[:self.args.refines]
+            return [(self.state['ticks'], best, last['order'])]
+        return []
 
     def trims(self, routes, outputs):
         """Each route trimmed to its output, side by side: the sooner of the two, for each."""
@@ -247,7 +251,12 @@ class Course:
             # A round whose searches were cut short (the loop was stopped) is not asked again: what they
             # wrote is refined, and the next round resumes from their reports.
             number = cut[0] if cut else max(folders, default=0) + 1
-            entry = {'round': number, 'best': self.state['ticks'], 'asked': None if cut else self.orders(number), 'refined': []}
+            # A best route due another pass has it first, in a round of its own: what the round's searches
+            # would go from is then the route that pass makes.
+            again = not cut and bool(self.due())
+            if again:
+                (self.out / f'round-{number:02d}').mkdir()
+            entry = {'round': number, 'best': self.state['ticks'], 'asked': None if cut or again else self.orders(number), 'refined': []}
             near = self.candidates(number)
             for (_, source, order), (route, steps) in zip(near, self.refine(near, number)):
                 entry['refined'].append({'order': order, 'steps': steps, 'route': str(route), 'from': str(source)})

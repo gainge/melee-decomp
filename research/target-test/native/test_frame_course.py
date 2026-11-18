@@ -263,6 +263,33 @@ def check_again(folder):
     return True
 
 
+def check_due_round(folder):
+    """A best route due another pass has a round of its own, with no searches, before any order is asked."""
+    calls = []
+
+    def stand_in(tool, arguments, log):
+        arguments = list(map(str, arguments))
+        calls.append(tool)
+        output = Path(arguments[arguments.index('--output') + 1])
+        before = C.ticks_of(arguments[arguments.index('--route') + 1])
+        output.write_text(route(before - (2 if tool == 'frame_beam.py' else 0)))
+        return Done()
+
+    best = folder / 'best.json'
+    best.write_text(route(720))
+    argv = ['--case', str(folder / 'case.json'), '--output', str(folder / 'out'), '--build-dir', str(folder), '--poll', '0', '--rounds', '2']
+    course = C.Course(C.parse(argv), stand_in)
+    (folder / 'out' / 'round-01').mkdir(parents=True)
+    course.state.update(best=str(best), ticks=720, rounds=[
+        {'round': 1, 'refined': [{'order': [1, 0], 'steps': [729, 729, 721, 720], 'route': str(best), 'from': 'a.json'}]}])
+    state = course.main()
+    two = state['rounds'][1]
+    assert two['round'] == 2 and two['asked'] is None and 'frame_orders.py' not in calls, 'the pass first, and no search'
+    assert two['refined'][0]['from'] == str(best) and two['refined'][0]['steps'][0] == 720
+    assert (folder / 'out' / 'round-02').is_dir(), 'its number kept'
+    return [row['steps'] for row in two['refined']]
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--executable', type=Path)
@@ -275,6 +302,8 @@ def main():
         report['refills'] = check_refill(Path(folder).resolve())
     with tempfile.TemporaryDirectory() as folder:
         report['again'] = check_again(Path(folder).resolve())
+    with tempfile.TemporaryDirectory() as folder:
+        report['due'] = check_due_round(Path(folder).resolve())
     if args.report:
         args.report.write_text(json.dumps(report, indent=2) + '\n')
     print(json.dumps(report))
