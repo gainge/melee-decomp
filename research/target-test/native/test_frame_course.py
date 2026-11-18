@@ -245,6 +245,24 @@ def check_refill(folder):
     return names
 
 
+def check_again(folder):
+    """The best route is refined again while its own pass gained a hundredth of it and nothing has passed it since."""
+    argv = ['--case', str(folder / 'case.json'), '--output', str(folder / 'out'), '--build-dir', str(folder), '--poll', '0']
+    course = C.Course(C.parse(argv), lambda *_: Done())
+    (folder / 'out' / 'round-03').mkdir(parents=True)
+    best = str(folder / 'best.json')
+    course.state.update(best=best, ticks=729, rounds=[
+        {'round': 2, 'refined': [{'order': [1, 0], 'steps': [741, 741, 729, 729], 'route': best, 'from': 'a.json'}]}])
+    assert course.candidates(3) == [(729, best, [1, 0])], 'its pass gained twelve ticks: once more'
+    course.state['rounds'].append({'round': 3, 'refined': [{'order': [1, 0], 'steps': [729, 729, 729, 729], 'route': 'b.json', 'from': best}]})
+    assert course.candidates(3) == [], 'and not after that'
+    course.state['rounds'] = [{'round': 2, 'refined': [{'order': [1, 0], 'steps': [735, 734, 729, 729], 'route': best}]}]
+    assert course.candidates(3) == [(729, best, [1, 0])]
+    course.state['rounds'] = [{'round': 2, 'refined': [{'order': [1, 0], 'steps': [735, 734, 731, 729], 'route': best}]}]
+    assert course.candidates(3) == [], 'a pass that gained under a hundredth is not asked again'
+    return True
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--executable', type=Path)
@@ -255,6 +273,8 @@ def main():
         report = {'passed': True, **check(Path(folder).resolve())}
     with tempfile.TemporaryDirectory() as folder:
         report['refills'] = check_refill(Path(folder).resolve())
+    with tempfile.TemporaryDirectory() as folder:
+        report['again'] = check_again(Path(folder).resolve())
     if args.report:
         args.report.write_text(json.dumps(report, indent=2) + '\n')
     print(json.dumps(report))
