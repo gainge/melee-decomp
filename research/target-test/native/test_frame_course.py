@@ -269,6 +269,24 @@ def check_again(folder):
     return True
 
 
+def check_stale(folder):
+    """A refined route of another order within reach of the best, not passed since the best was made, is
+    refined again with the ways it never had; once passed, it is not; one out of reach never is."""
+    argv = ['--case', str(folder / 'case.json'), '--output', str(folder / 'out'), '--build-dir', str(folder), '--poll', '0',
+            '--near', '0.06']
+    course = C.Course(C.parse(argv), lambda *_: Done())
+    best = str(folder / 'best.json')
+    course.state.update(best=best, ticks=720, rounds=[
+        {'round': 9, 'refined': [{'order': [2, 1, 0], 'steps': [800, 800, 800, 800], 'route': 'far.json'}]},
+        {'round': 10, 'refined': [{'order': [1, 0, 2], 'steps': [734, 734, 733, 733], 'route': 'left.json'}]},
+        {'round': 11, 'refined': [{'order': [0, 1, 2], 'steps': [729, 729, 721, 720], 'route': best, 'from': 'b.json'}]}])
+    assert course.stale() == [(733, 'left.json', [1, 0, 2])], 'passed before the best was made, and within reach'
+    course.state['rounds'].append({'round': 12, 'refined': [
+        {'order': [1, 0, 2], 'steps': [733, 733, 733, 733], 'route': 'left2.json', 'from': 'left.json'}]})
+    assert course.stale() == [], 'passed since'
+    return True
+
+
 def check_due_round(folder):
     """A best route due another pass has a round of its own, with no searches, before any order is asked."""
     calls = []
@@ -319,6 +337,8 @@ def main():
         report['again'] = check_again(Path(folder).resolve())
     with tempfile.TemporaryDirectory() as folder:
         report['due'] = check_due_round(Path(folder).resolve())
+    with tempfile.TemporaryDirectory() as folder:
+        report['stale'] = check_stale(Path(folder).resolve())
     if args.report:
         args.report.write_text(json.dumps(report, indent=2) + '\n')
     print(json.dumps(report))

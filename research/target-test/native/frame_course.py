@@ -175,7 +175,7 @@ class Course:
                        if ticks < refined.get(order, 1 << 30))
         bar = min([self.state['ticks'] or 1 << 30, *(ticks for ticks, _, _ in found)])
         near = [route for route in found if route[0] <= bar * (1 + self.args.near)]
-        return [*self.due(), *near][:self.args.refines]
+        return [*self.due(), *self.stale(), *near][:self.args.refines]
 
     def due(self):
         """The best route as a route to refine, with the beam to pass it at, while there is a pass of it
@@ -198,6 +198,29 @@ class Course:
             if beam <= widest:
                 return []
         return [(self.state['ticks'], best, last['order'], beam)]
+
+    def stale(self):
+        """The soonest refined route of another order than the best's, within --near of the best, that has
+        not been passed since the best was made; else nothing. A pass goes by the other routes' ways to
+        each target, and one made before the best existed had none of its ways: on Zelda's course an
+        order much as the records run it was refined once, at 734, and the right-side climb onto the
+        middle platform that a later route made in 196 ticks it went on taking from the left in 210."""
+        rows = [(entry['round'], row) for entry in self.state['rounds'] for row in entry['refined']]
+        best = self.state['best']
+        made = next((number for number, row in rows if row['route'] == best), None)
+        if made is None:
+            return []
+        order = next(row['order'] for _, row in rows if row['route'] == best)
+        soonest = {}
+        for number, row in rows:
+            key = tuple(row['order'])
+            if row['steps'][-1] <= self.state['ticks'] * (1 + self.args.near) and key != tuple(order):
+                soonest[key] = min(soonest.get(key, (1 << 30, '')), (row['steps'][-1], row['route']))
+        for ticks, route in sorted(soonest.values()):
+            passed = max(number for number, row in rows if row['route'] == route or row.get('from') == route)
+            if passed < made:
+                return [(ticks, route, next(row['order'] for _, row in rows if row['route'] == route))]
+        return []
 
     def trims(self, routes, outputs):
         """Each route trimmed to its output, side by side: the sooner of the two, for each."""
@@ -268,7 +291,7 @@ class Course:
             number = cut[0] if cut else max(folders, default=0) + 1
             # A best route due another pass has it first, in a round of its own: what the round's searches
             # would go from is then the route that pass makes.
-            again = not cut and bool(self.due())
+            again = not cut and bool(self.due() or self.stale())
             if again:
                 (self.out / f'round-{number:02d}').mkdir()
             entry = {'round': number, 'best': self.state['ticks'], 'asked': None if cut or again else self.orders(number), 'refined': []}
