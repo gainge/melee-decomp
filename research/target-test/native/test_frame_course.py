@@ -256,8 +256,8 @@ def check_again(folder):
     assert course.candidates(3) == [(729, best, [1, 0])], 'its pass gained twelve ticks: once more'
     course.state['rounds'].append({'round': 3, 'refined': [{'order': [1, 0], 'steps': [729, 729, 729, 729], 'route': 'b.json', 'from': best}]})
     assert course.candidates(3) == [], 'and not after that'
-    course.state['rounds'] = [{'round': 2, 'refined': [{'order': [1, 0], 'steps': [735, 734, 729, 729], 'route': best}]}]
-    assert course.candidates(3) == [(729, best, [1, 0])]
+    course.state['rounds'] = [{'round': 2, 'refined': [{'order': [1, 0], 'steps': [745, 744, 729, 729], 'route': best}]}]
+    assert course.candidates(3) == [(729, best, [1, 0])], 'a refinement from before sources were kept'
     course.state['rounds'] = [{'round': 2, 'refined': [{'order': [1, 0], 'steps': [735, 734, 731, 729], 'route': best}]}]
     assert course.candidates(3) == [], 'a pass that gained under a hundredth is not asked again'
     return True
