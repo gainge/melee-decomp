@@ -194,26 +194,30 @@ class Course:
 
         A route refined alone is searched twice, side by side, from two seeds: two searches of one
         stretch differ by more than a pass finds (a pair at 45 ticks in one and 61 in the next), and
-        half the arena each costs a pass little, its director being what it waits on."""
+        half the arena each costs a pass little, its director being what it waits on. The second keeps
+        a stage's states longer behind the next stage's best (--wide-delta): that best is reckoned by
+        hope, and on Zelda's course the states first through a target were those that had spent the
+        double jump the far target after it needed, and the ones they retired were the way there (a
+        pass of a 747-tick route came to 736 so, and to 740 with the usual margin)."""
         args, names = self.args, [self.out / f'refined-{number:02d}-{index}' for index in range(len(routes))]
         steps = [[ticks] for ticks, _, _ in routes]
         trimmed = self.trims([path for _, path, _ in routes], [Path(f'{name}.trim.json') for name in names])
-        jobs = [(index, Path(f'{name}.pass.json'), 0) for index, name in enumerate(names)]
+        jobs = [(index, Path(f'{name}.pass.json'), 0, []) for index, name in enumerate(names)]
         if len(routes) == 1:
-            jobs.append((0, Path(f'{names[0]}.pass-b.json'), 1))
+            jobs.append((0, Path(f'{names[0]}.pass-b.json'), 1, ['--delta', args.wide_delta] if args.wide_delta else []))
         running = []
-        for (index, output, seed), vocabulary in zip(jobs, self.vocabularies):
+        for (index, output, seed, wide), vocabulary in zip(jobs, self.vocabularies):
             ways, log = self.ways(routes[index][2]), output.with_suffix('.log.jsonl')
             # (A pass that found nothing sooner writes no route: its log says whether it was made.)
             if not output.exists() and not (log.exists() and '"event": "end"' in log.read_text()):
                 running.append(self.run('frame_beam.py', [
                     *self.shared, '--route', trimmed[index], '--output', output, '--band', args.band, '--beam', args.beam,
-                    '--arena', args.arena // len(jobs), '--seed', seed, '--vocabulary', vocabulary, *(['--lift'] if args.lift else []),
+                    '--arena', args.arena // len(jobs), '--seed', seed, '--vocabulary', vocabulary, *(['--lift'] if args.lift else []), *wide,
                     *(['--ways', *ways] if ways else [])], output.with_suffix('.out')))
         for process in running:
             process.wait()
         # A pass writes a route only if it is sooner; each that is, is trimmed again, and the soonest kept.
-        sooner = [(index, output) for index, output, _ in jobs if output.exists() and ticks_of(output) < ticks_of(trimmed[index])]
+        sooner = [(index, output) for index, output, _, _ in jobs if output.exists() and ticks_of(output) < ticks_of(trimmed[index])]
         again = self.trims([output for _, output in sooner], [Path(str(output).replace('.pass', '')) for _, output in sooner])
         final, passed = list(trimmed), [ticks_of(route) for route in trimmed]
         for (index, output), route in zip(sooner, again):
@@ -283,6 +287,8 @@ def parse(argv=None):
                         help="how far behind the best route, as a share of its ticks, a round's route may be and still be refined")
     parser.add_argument('--refines', type=int, default=2, choices=(1, 2), help='routes refined a round, side by side, at most')
     parser.add_argument('--lift', action='store_true', help='as frame_beam --lift, for every search')
+    parser.add_argument('--wide-delta', type=int, default=60,
+                        help="frame_beam --delta of the second of a lone route's two passes (0: the same as the first)")
     parser.add_argument('--refills', type=int, default=3,
                         help="searches a round may start on the share of one that has ended while others go on")
     args = parser.parse_args(argv)
