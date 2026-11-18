@@ -70,6 +70,14 @@ def check_ranked():
     assert floored.floors == {4: 90.0}
     assert floored.leg(4, 0) == 90.0 and floored.leg(4, 5) == 100.0, 'the least any pair from its target has taken, for a hope under half of it'
     assert floored.leg(3, 0) == distance[3, 0] / 1.5, 'and nothing of a target with fewer pairs known'
+    # A target three pairs into which have each taken long: a fourth into it hoped at under half the least costs that.
+    climb = O.Costs({**distance, (6, 5): 30.0, (4, 5): 300.0}, 1.5, spots)
+    for before, ticks in ((1, 190), (2, 210)):
+        climb.took(before, 5, ticks)
+    climb.least[3, 5] = 200.0
+    climb.fit()
+    assert climb.arrivals == {5: 190.0} and climb.leg(6, 5) == 190.0, 'the least any pair into its target has taken'
+    assert climb.leg(4, 5) == 200.0, 'and a pair into it hoped at more is left as hoped'
     # A target a search could not leave: every pair from it costs what was spent there, but one a route has taken.
     other = costs.leg(4, 6)
     costs.left[4] = max(hoped, other) + 70

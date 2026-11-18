@@ -191,6 +191,7 @@ class Costs:
         self.least = {}     # for a pair a search gave up on: the ticks it had spent on it by then
         self.left = {}      # for a target a search gave up at without having come any nearer the next: the same, for every pair from it
         self.floors = {}    # for a target with KNOWN pairs from it measured: the least any of them has taken (fit)
+        self.arrivals = {}  # the same of the pairs into a target (fit)
         self.track, self.start = track, 0
         self.short = 0.0    # what a pair no searched route has taken has cost over its hoped figure, so far (calibrate)
         self.moving = set() if track is None else {
@@ -269,11 +270,13 @@ class Costs:
                  **{pair: (ticks, False) for pair, ticks in self.taken.items()}}
         # The least any pair from each target has been seen to take (or to have spent before it was given
         # up), once enough are known to say it of the target and not of where they went (bound).
-        seen = {}
+        seen, into = {}, {}
         for (before, after), ticks in [*self.least.items(), *((pair, least) for pair, (least, _) in known.items())]:
-            row = seen.setdefault(before, {})
+            row, column = seen.setdefault(before, {}), into.setdefault(after, {})
             row[after] = ticks if (before, after) in known else max(row.get(after, 0.0), ticks)
+            column[before] = ticks if (before, after) in known else max(column.get(before, 0.0), ticks)
         self.floors = {before: min(row.values()) for before, row in seen.items() if len(row) >= self.KNOWN}
+        self.arrivals = {after: min(column.values()) for after, column in into.items() if len(column) >= self.KNOWN}
         if self.paced and known:
             covered = sum(self.distance[pair] for pair in known if pair in self.distance)
             self.pace = max(F.PACE, covered / max(1.0, sum(ticks for pair, (ticks, _) in known.items() if pair in self.distance)))
@@ -328,8 +331,14 @@ class Costs:
         The fit prices a pair by how far apart its targets are, and from the foot of the shaft on
         Samus's course nothing is near: four pairs from it had taken 240 ticks and more, and the next
         was hoped at 120 because its target hangs a hundred units overhead. A search that does get
-        out teaches the model one pair, at a search a pair."""
-        least, floor = max(self.least.get((before, after), self.LEAST), self.left.get(before, 0.0)), self.floors.get(before, 0.0)
+        out teaches the model one pair, at a search a pair.
+
+        So too of the target the pair goes to, and the least any pair into it has taken. On Zelda's
+        course every way to the high target is one tight climb from the side, and the pairs into it
+        had taken 190 ticks and more from wherever they began; untried ones were hoped at a hundred,
+        and the model's picks were every order with a new way into it, 60 to 200 ticks over."""
+        least = max(self.least.get((before, after), self.LEAST), self.left.get(before, 0.0))
+        floor = max(self.floors.get(before, 0.0), self.arrivals.get(after, 0.0))
         return max(least, floor) if hoped < self.UNDER * floor else least
 
     def leg(self, before, after, since=None, hopeful=False):
