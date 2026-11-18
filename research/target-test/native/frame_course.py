@@ -110,32 +110,54 @@ class Course:
         common = [*self.shared, '--again', args.again, '--band', args.band, '--rough', args.rough, '--close', args.close,
                   *(['--lift'] if args.lift else [])]
         known = [known['route'] for known in self.state['known'] if known['route'] != self.state['best']]
-        resume = [*(['--resume', *self.reports()] if self.reports() else []), *(['--known', *known] if known else [])]
+
+        def resume():
+            return [*(['--resume', *self.reports()] if self.reports() else []), *(['--known', *known] if known else [])]
+
+        share = args.arena // 3
+        shares = {'a': args.arena - 2 * share, 'b': share, 'c': share}
+
+        def stream(kind):
+            """A later round's search on one share: the best move no other has claimed while any is hoped
+            better than its base, then the model's picks, `c` from beyond the moves and by hope alone."""
+            return [*(['--beyond', '--hopeful'] if kind == 'c' else []), '--arena', shares[kind], '--route', self.state['best'],
+                    '--moves', args.moves, '--tries', args.tries, '--bases', args.bases, '--claims', folder / 'claims',
+                    '--stop', folder / 'stop', *resume()]
+
         if self.state['best'] is None:
             # (Without a seed, from the origin with nothing to beat; a round that completes nothing is asked so
             # again, resuming from what its searches given up had reached.)
-            asked = {'a': [*(['--route', args.seed] if args.seed else []), '--seed', '--tries', args.first, '--arena', args.arena, *resume]}
+            asked = {'a': [*(['--route', args.seed] if args.seed else []), '--seed', '--tries', args.first, '--arena', args.arena, *resume()]}
         else:
-            # Three side by side, each with a third of the arena, sharing a folder of claims: each makes
-            # the best move no other has claimed while any is hoped better than its base, then the model's
-            # picks, one of the three from beyond the moves and by hope alone. (With the moves to one
-            # search and the picks to another, a round in which no move was hoped better left a third of
-            # the host idle. And picks all charged for their untried pairs stay by the orders known: an
+            # Three side by side, each with a third of the arena, sharing a folder of claims. (With the moves
+            # to one search and the picks to another, a round in which no move was hoped better left a third
+            # of the host idle. And picks all charged for their untried pairs stay by the orders known: an
             # order hoped at 656 with four pairs untried stood behind three hoped at 664 to 695 with two.)
-            share, shared = args.arena // 3, ['--route', self.state['best'], '--moves', args.moves, '--tries', args.tries,
-                                              '--bases', args.bases, '--claims', folder / 'claims', '--stop', folder / 'stop', *resume]
-            asked = {'a': ['--arena', args.arena - 2 * share, *shared], 'b': ['--arena', share, *shared],
-                     'c': ['--beyond', '--hopeful', '--arena', share, *shared]}
-        running = [self.run('frame_orders.py', [*common, *arguments, '--output', folder / name, '--vocabulary', vocabulary],
-                            folder / f'{name}.log')
-                   for (name, arguments), vocabulary in zip(asked.items(), self.vocabularies)]
+            asked = {kind: stream(kind) for kind in 'abc'}
+        vocabulary = dict(zip(asked, self.vocabularies))
+        running = {name: self.run('frame_orders.py', [*common, *arguments, '--output', folder / name, '--vocabulary', vocabulary[name]],
+                                  folder / f'{name}.log') for name, arguments in asked.items()}
+        ended, refills = set(), 0
         # Once one of them has kept a route sooner than the best, the others are told to make no further
         # order: what is worth an hour of all three is the round after, begun from that route refined.
-        while any(process.poll() is None for process in running):
-            if not (folder / 'stop').exists() and any((folder / name / 'best.json').exists() for name in asked):
+        while any(process.poll() is None for process in running.values()):
+            if not (folder / 'stop').exists() and any((folder / name / 'best.json').exists() for name in running):
                 (folder / 'stop').write_text('')
+            for name in [name for name, process in running.items() if process.poll() is not None and name not in ended]:
+                ended.add(name)
+                # A search that has made its orders while the others are still at theirs leaves its share of
+                # the host idle until they end: on Zelda's course one gave up on its pick in minutes and its
+                # third sat for most of an hour. Another takes its share, with what the round has learned.
+                if (self.state['best'] is not None and refills < args.refills and not (folder / 'stop').exists()
+                        and any(process.poll() is None for process in running.values())):
+                    refills += 1
+                    kind, again = name[0], f'{name[0]}-{refills}'
+                    asked[again] = stream(kind)
+                    vocabulary[again] = vocabulary[name]
+                    running[again] = self.run('frame_orders.py', [*common, *asked[again], '--output', folder / again,
+                                                                  '--vocabulary', vocabulary[again]], folder / f'{again}.log')
             time.sleep(args.poll)
-        codes = [process.wait() for process in running]
+        codes = [running[name].wait() for name in asked]
         return {name: {'arguments': list(map(str, arguments)), 'exit': code} for (name, arguments), code in zip(asked.items(), codes)}
 
     def candidates(self, number):
@@ -261,6 +283,8 @@ def parse(argv=None):
                         help="how far behind the best route, as a share of its ticks, a round's route may be and still be refined")
     parser.add_argument('--refines', type=int, default=2, choices=(1, 2), help='routes refined a round, side by side, at most')
     parser.add_argument('--lift', action='store_true', help='as frame_beam --lift, for every search')
+    parser.add_argument('--refills', type=int, default=3,
+                        help="searches a round may start on the share of one that has ended while others go on")
     args = parser.parse_args(argv)
     # The searches write the paths they are given into their reports, which later rounds read.
     for name in ('case', 'seed', 'output', 'build_dir', 'asset_root'):

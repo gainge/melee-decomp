@@ -187,6 +187,61 @@ def check(folder):
     return {'rounds': [[row['steps'] for row in entry['refined']] for entry in state['rounds']], 'ticks': state['ticks']}
 
 
+class Lasting:
+    """A process that has ended by its `looks`-th look."""
+
+    def __init__(self, looks):
+        self.looks, self.left = looks, looks
+
+    def wait(self):
+        return 0
+
+    def poll(self):
+        self.left -= 1
+        return None if self.left > 0 else 0
+
+
+def check_refill(folder):
+    """A search that ends while the others go on has its share taken by another of its kind, which resumes
+    from what the round has written, with the ended one's vocabulary; none once the round is told to stop."""
+    started = []
+
+    def stand_in(tool, arguments, log):
+        arguments = list(map(str, arguments))
+        output = Path(arguments[arguments.index('--output') + 1])
+        output.mkdir()
+        (output / 'report.json').write_text(json.dumps({'searched': []}))
+        started.append((output.name, arguments))
+        # `a` goes on for a while; `b` ends at once, and so does each search started in its place.
+        return Lasting(12 if output.name == 'a' else 2)
+
+    best = folder / 'best.json'
+    best.write_text(route(700))
+    argv = ['--case', str(folder / 'case.json'), '--output', str(folder / 'out'), '--build-dir', str(folder),
+            '--arena', '30', '--poll', '0', '--refills', '2']
+    course = C.Course(C.parse(argv), stand_in)
+    course.state.update(best=str(best), ticks=700)
+    course.orders(2)
+    names = [name for name, _ in started]
+    assert names[:3] == ['a', 'b', 'c'] and len(names) == 5, ('two refills at most', names)
+    assert all(name[0] in 'bc' and name[1:] in ('-1', '-2') for name in names[3:]), ('only the ones that ended, never a', names)
+    refill = dict(started)[names[3]]
+    kind = names[3][0]
+    assert refill[refill.index('--arena') + 1] == '10' and ('--beyond' in refill) == (kind == 'c'), 'the ended one\'s share and kind'
+    assert str(folder / 'out' / 'round-02' / 'a' / 'report.json') in refill, 'it resumes from what the round has written'
+    vocabulary = dict(started)[kind][dict(started)[kind].index('--vocabulary') + 1]
+    assert refill[refill.index('--vocabulary') + 1] == vocabulary, 'with the ended one\'s vocabulary'
+    stopped = folder / 'stopped'
+    started.clear()
+    course = C.Course(C.parse([*argv[:3], str(stopped), *argv[4:]]), stand_in)
+    course.state.update(best=str(best), ticks=700)
+    (stopped / 'round-02').mkdir(parents=True)
+    (stopped / 'round-02' / 'stop').write_text('')
+    course.orders(2)
+    assert [name for name, _ in started] == ['a', 'b', 'c'], 'no refill once the round is told to stop'
+    return names
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--executable', type=Path)
@@ -195,6 +250,8 @@ def main():
     args = parser.parse_args()
     with tempfile.TemporaryDirectory() as folder:
         report = {'passed': True, **check(Path(folder).resolve())}
+    with tempfile.TemporaryDirectory() as folder:
+        report['refills'] = check_refill(Path(folder).resolve())
     if args.report:
         args.report.write_text(json.dumps(report, indent=2) + '\n')
     print(json.dumps(report))
