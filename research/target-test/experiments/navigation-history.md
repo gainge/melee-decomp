@@ -1638,6 +1638,37 @@ With both, a search from the hand line's standing start at tick 204, nothing mor
 line given, broke target 0 at tick 430. The hand line is a diagnostic and nothing of it is
 given to the loop, which was then started seedless from the origin.
 
+### The loop on Zelda's course, seedless (2026-11-17 to 2026-11-18)
+
+`frame_course.py --lift --target 707`, no seed, from the origin. The first search of the
+model's first pick broke all ten at 842 ticks (`beam-zelda-717-01`, 717 frames,
+`matched_terminal`), the two high targets by the climb onto the middle platform, landing
+on its very edge and slipping off at once into an up-air: no landing lag, the search's
+own counterpart of the record runs' teeter cancel. Best by round: 738 (1), 738, 738, 738,
+738, 738, 734 (7), 734, 729 (9, `beam-zelda-604-01`, 604 frames, `matched_terminal`).
+
+What the course showed of the loop, and what was changed:
+
+- **A second pass by projection, not by the bar.** Orders whose first pass gained 60 to
+  190 ticks were left there, 4 to 10% behind, because a second pass was allowed only
+  within 1% of the best (`frame_orders`, the last pass's gain now projected).
+- **Refining within 6%** (`--near 0.06`) for this run: a new order's first search and pass
+  land well behind what refining makes of it, and at 2% none of them was refined.
+- **Refills** (`frame_course --refills`): a round's search that ends while the others go
+  on has its share taken by another; on this course searches often give up in minutes.
+- **A wider margin in the second pass** (`--wide-delta 60`): the states first through a
+  target retire the rest by a hoped-for figure for the target after, and here they were
+  the ones that had spent the double jump the far target needed. One comparison: a pass
+  of a 747-tick route came to 736 so, and to 740 with the usual margin.
+- **The lead that is not one.** Passes along a route were 50 to 120 ticks ahead of it at
+  the eighth target four times and finished level with it: the states first through
+  were badly placed for the far targets beyond the I-beam stems. More of the beam ranked
+  by ticks through the next target (`--through 0.5`) or by the next target's distance
+  (`--onward 0.5`) did not change that (739 and 742 against 740 and 743). Open.
+- **The order model is far from this course.** Its fit (a unit of climb priced like a
+  unit across) knows nothing of the one tight climb every route makes, and its chain
+  estimates ran 620 to 740 against first searches of 790 to 960.
+
 ## Next work and acceptance
 
 The pruning benchmark is the acceptance harness: four spawn puzzles, eight or
