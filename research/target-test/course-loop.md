@@ -18,12 +18,22 @@ of two, then `trim.py` again. Each round resumes the order model from every earl
 report, so it learns what refining made of each order. The first round picks orders
 from the seed. Later rounds run three searches side by side on a third of the arena
 each. They share a claims folder, and the first to keep a route sooner than the best
-tells the others to stop. A round that keeps nothing within `--near` (2%) of the best
-refines nothing. The loop ends at `--target`, after `--idle` rounds in a row that kept
-nothing (default 3), or at `--rounds` or `--hours`.
+tells the others to stop. One that ends while the others go on has its share taken by
+another of its kind (`--refills`, three a round). A round that keeps nothing within
+`--near` (2%) of the best refines nothing. While the best route's own last pass gained
+1% or more and nothing has passed it since, it is passed again, in a round of its own
+before any search. A route refined alone gets two passes, the second with a wider margin
+before a stage's states are retired (`--wide-delta 60`), which keeps about 2.7 times the
+states and takes about as much longer. The loop ends at `--target`, after `--idle`
+rounds in a row that kept nothing (default 3), or at `--rounds` or `--hours`.
 
 On Samus's course a round took about 2.3 hours (1.5 searching, 45 minutes refining), and
-about 50 minutes when nothing was close enough to refine.
+about 50 minutes when nothing was close enough to refine. On Zelda's, with refills, one to
+five hours; a lone pass of the best, 50 minutes, or two hours with the wide margin.
+
+Settings that differed on Zelda's course (2026-11-17): `--lift` (the climbing guide,
+needed there for the high targets), `--near 0.06` (first searches and passes of a new
+order land 4 to 10% behind what refining makes of it) and `--idle 4`.
 
 ## Before a run
 

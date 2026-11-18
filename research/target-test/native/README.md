@@ -1155,20 +1155,24 @@ records for the whole route.
       next order once the file is there, and `--hopeful` makes its picks by
       what is hoped of each order, with nothing added for pairs untried.
     - **The course loop** ([`frame_course.py`](frame_course.py)) is those
-      tools in turn, unattended, from a seed route to a refined one:
-      `frame_course.py --case CASE --seed ROUTE --output DIR --build-dir
-      BUILD --arena 32 --vocabulary FILE [--target TICKS]`. A round is the
+      tools in turn, unattended, from a seed route (or from the origin
+      without one) to a refined one:
+      `frame_course.py --case CASE [--seed ROUTE] --output DIR --build-dir
+      BUILD --arena 32 --vocabulary FILE [--target TICKS] [--lift]`. A round is the
       order search (the first from the seed; later ones three searches side
       by side on a third of the arena each and sharing their claims, each
       making moves while any is hoped better and then a pick, one of them
       picking by hope alone, and all making no further order once one has a
       route sooner than the best; one search leaves a third of its workers
-      idle while its director cuts and two leave as much of the host), then
+      idle while its director cuts and two leave as much of the host; one
+      that ends while the others go on has its share taken by another), then
       each of the round's routes that is sooner than
       the best or within `--near` of it trimmed, searched once more along
       itself at `--beam` with other orders' best routes as ways, and
-      trimmed again; the next round resumes from every report with the
-      refined routes as known. The order model has to hear what refining
+      trimmed again (a route refined alone twice, the second pass keeping a
+      stage's states longer, `--wide-delta`); the best route itself is
+      passed again, first, while its own last pass gained; the next round
+      resumes from every report with the refined routes as known. The order model has to hear what refining
       made of a route, and a round's routes have to be refined before they
       are set against a best route that has been: both were done by hand
       on Donkey Kong's course, and each was worth the result. It ends at
