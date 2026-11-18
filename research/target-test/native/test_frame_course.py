@@ -83,7 +83,7 @@ def check(folder):
     seed.write_text(route(2900))
     (folder / 'vocabulary.pkl').write_bytes(b'v')
     argv = ['--case', str(folder / 'case.json'), '--seed', str(seed), '--output', str(folder / 'out'), '--build-dir', str(folder),
-            '--arena', '32', '--vocabulary', str(folder / 'vocabulary.pkl'), '--idle', '2', '--poll', '0']
+            '--arena', '32', '--vocabulary', str(folder / 'vocabulary.pkl'), '--idle', '2', '--poll', '0', '--wide-beam', '1000']
     parser_args = C.parse(argv)
     state = C.Course(parser_args, stand_in).main()
     out = folder / 'out'
@@ -246,20 +246,26 @@ def check_refill(folder):
 
 
 def check_again(folder):
-    """The best route is refined again while its own pass gained a hundredth of it and nothing has passed it since."""
+    """The best route is refined again: at the usual beam while its own pass gained a hundredth of it, then at
+    twice the beam of the widest pass made from it, up to --wide-beam, and no more."""
     argv = ['--case', str(folder / 'case.json'), '--output', str(folder / 'out'), '--build-dir', str(folder), '--poll', '0']
     course = C.Course(C.parse(argv), lambda *_: Done())
     (folder / 'out' / 'round-03').mkdir(parents=True)
     best = str(folder / 'best.json')
+    made = lambda beam: {'round': 3, 'refined': [{'order': [1, 0], 'steps': [729, 729, 729, 729], 'route': 'b.json', 'from': best, 'beam': beam}]}
     course.state.update(best=best, ticks=729, rounds=[
         {'round': 2, 'refined': [{'order': [1, 0], 'steps': [741, 741, 729, 729], 'route': best, 'from': 'a.json'}]}])
-    assert course.candidates(3) == [(729, best, [1, 0])], 'its pass gained twelve ticks: once more'
-    course.state['rounds'].append({'round': 3, 'refined': [{'order': [1, 0], 'steps': [729, 729, 729, 729], 'route': 'b.json', 'from': best}]})
-    assert course.candidates(3) == [], 'and not after that'
+    assert course.candidates(3) == [(729, best, [1, 0], 1000)], 'its pass gained twelve ticks: once more'
+    course.state['rounds'].append(made(1000))
+    assert course.due() == [(729, best, [1, 0], 2000)], 'that found nothing: wider'
+    course.state['rounds'].append(made(2000))
+    assert course.due() == [(729, best, [1, 0], 3000)]
+    course.state['rounds'].append(made(3000))
+    assert course.due() == [], 'and no wider than --wide-beam'
     course.state['rounds'] = [{'round': 2, 'refined': [{'order': [1, 0], 'steps': [745, 744, 729, 729], 'route': best}]}]
-    assert course.candidates(3) == [(729, best, [1, 0])], 'a refinement from before sources were kept'
+    assert course.due() == [(729, best, [1, 0], 1000)], 'a refinement from before sources were kept'
     course.state['rounds'] = [{'round': 2, 'refined': [{'order': [1, 0], 'steps': [735, 734, 731, 729], 'route': best}]}]
-    assert course.candidates(3) == [], 'a pass that gained under a hundredth is not asked again'
+    assert course.due() == [(729, best, [1, 0], 2000)], 'a pass that gained under a hundredth: the next is wider'
     return True
 
 
@@ -287,6 +293,15 @@ def check_due_round(folder):
     assert two['round'] == 2 and two['asked'] is None and 'frame_orders.py' not in calls, 'the pass first, and no search'
     assert two['refined'][0]['from'] == str(best) and two['refined'][0]['steps'][0] == 720
     assert (folder / 'out' / 'round-02').is_dir(), 'its number kept'
+    # That pass made 718 of it, gaining under a hundredth: the next round passes 718 alone at twice the beam.
+    calls.clear()
+    beams = []
+    wider = lambda tool, arguments, log: (beams.append([str(a) for a in arguments]) if tool == 'frame_beam.py' else None, stand_in(tool, arguments, log))[1]
+    course = C.Course(C.parse([*argv[:-1], '3']), wider)
+    state = course.main()
+    three = state['rounds'][2]
+    assert three['asked'] is None and three['refined'][0]['beam'] == 2000, three
+    assert len(beams) == 1 and beams[0][beams[0].index('--beam') + 1] == '2000' and '--delta' not in beams[0], 'alone, without the wider margin'
     return [row['steps'] for row in two['refined']]
 
 

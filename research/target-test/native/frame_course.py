@@ -178,14 +178,26 @@ class Course:
         return [*self.due(), *near][:self.args.refines]
 
     def due(self):
-        """The best route, as a route to refine, while its own pass gained and it has not been passed again
-        since; else nothing. A round refines its own routes, and a pass of a 741-tick route on Zelda's
-        course came to 729 with nothing searching that route after it; passed again, it came to 720."""
+        """The best route as a route to refine, with the beam to pass it at, while there is a pass of it
+        still to make; else nothing. A round refines its own routes, and a pass of a 741-tick route on
+        Zelda's course came to 729 with nothing searching that route after it; passed again, it came to
+        720. A pass at the usual beam while the best's own pass gained a hundredth of it; else one at
+        twice the beam of the widest pass made from it, up to --wide-beam: a wider beam is the next
+        effort once the cheaper has found nothing (one of 3000 on the climb on that course found seven
+        ticks the passes at 1000 had not)."""
         best, rows = self.state['best'], [row for entry in self.state['rounds'] for row in entry['refined']]
         last = next((row for row in rows if row['route'] == best), None)
-        if last and best not in {row.get('from') for row in rows} and last['steps'][1] - last['steps'][2] >= GAIN * last['steps'][1]:
-            return [(self.state['ticks'], best, last['order'])]
-        return []
+        if not last:
+            return []
+        made = [row.get('beam', self.args.beam) for row in rows if row.get('from') == best]
+        if not made and last['steps'][1] - last['steps'][2] >= GAIN * last['steps'][1]:
+            beam = self.args.beam
+        else:
+            widest = max(made, default=self.args.beam)
+            beam = min(2 * widest, self.args.wide_beam)
+            if beam <= widest:
+                return []
+        return [(self.state['ticks'], best, last['order'], beam)]
 
     def trims(self, routes, outputs):
         """Each route trimmed to its output, side by side: the sooner of the two, for each."""
@@ -212,10 +224,13 @@ class Course:
         double jump the far target after it needed, and the ones they retired were the way there (a
         pass of a 747-tick route came to 736 so, and to 740 with the usual margin)."""
         args, names = self.args, [self.out / f'refined-{number:02d}-{index}' for index in range(len(routes))]
-        steps = [[ticks] for ticks, _, _ in routes]
-        trimmed = self.trims([path for _, path, _ in routes], [Path(f'{name}.trim.json') for name in names])
+        steps = [[ticks] for ticks, _, _, *_ in routes]
+        beams = [beam[0] if beam else args.beam for _, _, _, *beam in routes]
+        trimmed = self.trims([path for _, path, _, *_ in routes], [Path(f'{name}.trim.json') for name in names])
         jobs = [(index, Path(f'{name}.pass.json'), 0, []) for index, name in enumerate(names)]
-        if len(routes) == 1:
+        # (A wider beam's pass is made alone: two of them side by side, one with the wider margin, would
+        # hold some fifteen thousand states.)
+        if len(routes) == 1 and beams[0] == args.beam:
             jobs.append((0, Path(f'{names[0]}.pass-b.json'), 1, ['--delta', args.wide_delta] if args.wide_delta else []))
         running = []
         for (index, output, seed, wide), vocabulary in zip(jobs, self.vocabularies):
@@ -223,7 +238,7 @@ class Course:
             # (A pass that found nothing sooner writes no route: its log says whether it was made.)
             if not output.exists() and not (log.exists() and '"event": "end"' in log.read_text()):
                 running.append(self.run('frame_beam.py', [
-                    *self.shared, '--route', trimmed[index], '--output', output, '--band', args.band, '--beam', args.beam,
+                    *self.shared, '--route', trimmed[index], '--output', output, '--band', args.band, '--beam', beams[index],
                     '--arena', args.arena // len(jobs), '--seed', seed, '--vocabulary', vocabulary, *(['--lift'] if args.lift else []), *wide,
                     *(['--ways', *ways] if ways else [])], output.with_suffix('.out')))
         for process in running:
@@ -258,8 +273,9 @@ class Course:
                 (self.out / f'round-{number:02d}').mkdir()
             entry = {'round': number, 'best': self.state['ticks'], 'asked': None if cut or again else self.orders(number), 'refined': []}
             near = self.candidates(number)
-            for (_, source, order), (route, steps) in zip(near, self.refine(near, number)):
-                entry['refined'].append({'order': order, 'steps': steps, 'route': str(route), 'from': str(source)})
+            for (_, source, order, *beam), (route, steps) in zip(near, self.refine(near, number)):
+                entry['refined'].append({'order': order, 'steps': steps, 'route': str(route), 'from': str(source),
+                                         'beam': beam[0] if beam else args.beam})
                 self.state['known'].append({'route': str(route), 'order': order, 'ticks': steps[-1]})
                 if self.state['ticks'] is None or steps[-1] < self.state['ticks']:
                     shutil.copy(route, self.out / 'best.json')
@@ -304,6 +320,8 @@ def parse(argv=None):
                         help="how far behind the best route, as a share of its ticks, a round's route may be and still be refined")
     parser.add_argument('--refines', type=int, default=2, choices=(1, 2), help='routes refined a round, side by side, at most')
     parser.add_argument('--lift', action='store_true', help='as frame_beam --lift, for every search')
+    parser.add_argument('--wide-beam', type=int, default=3000,
+                        help="the widest beam the best route is passed at again, once passes at narrower ones found nothing")
     parser.add_argument('--wide-delta', type=int, default=60,
                         help="frame_beam --delta of the second of a lone route's two passes (0: the same as the first)")
     parser.add_argument('--refills', type=int, default=3,
