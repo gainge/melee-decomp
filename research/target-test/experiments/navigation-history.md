@@ -1697,6 +1697,53 @@ Rounds 10 to 17 (2026-11-18), best 729 -> 720 (`beam-zelda-595-01`, 595 frames, 
 - **Refills and a lone pass of the best** made rounds one to five hours; a pass of the
   best alone, 50 minutes at beam 1000 and about two hours at 2000.
 
+### Zelda's course: why eighteen rounds stood at 720 (2026-11-18)
+
+Rounds 12 to 18 kept nothing sooner than 720 ticks (707 beats the TAS). The break ticks of
+the kept routes set side by side, and stretches searched on their own, showed two things
+the loop could not do. Neither was a move the search could not make.
+
+**A committed move was judged by two ways of steering it.** A state that cannot act is
+followed to where it can, and judged there. It was followed with the stick let go and with
+it held hard toward its target. Ganondorf's climbing special rises for 48 ticks and its
+landing decides the climb: within a unit of the middle platform's edge, facing off it, he
+slides off and acts the next tick; a few units short he stands for 30. On the right-hand
+climb (the 720 route) holding hard toward the target ends on the far edge, and the search
+had it from the special's first tick. On the left-hand climb the same hold overshoots the
+platform; the far edge takes half a stick for 36 ticks and then a full one, which no state
+showed until the tick before the landing. Every route that climbed from the left turned
+the special round on its startup, landed on the near edge and ran back across the
+platform: 12 ticks, the dash dance and near-edge landing seen in the viewer.
+`frame_beam --steer` follows such a state in the air five ways (let go, hard and half each
+way). A search of that stretch alone (from tick 425 of the 733-tick route, beam 1000):
+
+| | high targets (0, 5) | target 3 | seconds |
+|---|---|---|---|
+| route | 544, 552 | 655 | |
+| stretch, unsteered | 530, 537 (left of the platform) | 589 | 763 |
+| stretch, `--steer` | 532, 540 (right of it) | 576 | 1277 |
+
+**An order was searched once.** The stretch reached target 3 at 589 against the route's
+655 with no change at all, by falling inside the right-hand beam. That is worth it only if
+6 comes next and 9 last, and the route's order ends 3, 9, 6. The order that ends 3, 6, 9
+had been searched in round 6, from the route of its time, and came to 768; by round 10
+another order's route stood where it had stood with seven targets down 50 ticks sooner.
+Nothing asked about it again: an order searched is passed over, a move is made only where
+the model hopes better of it than of its base, and the model prices a pair at the best it
+has gone from anywhere (target 3 from inside, then 9 as from outside), so it hoped more of
+the order already kept. Sixty-one orders were searched in eighteen rounds; a third of the
+host went to picks by hope alone, of which the last nine were given up.
+
+`frame_orders --joins` proposes, from the routes on disk, each order that joins one
+route's way to a set of targets with another's way on from the same place (the same one
+last, the two having stood within 12 units), hoped at the ticks the two took, and searches
+it from the break before the junction. Keyed by the targets down alone the joins are
+fantasy (a tail begun on the platform joined to a head that ends under the course, hoped
+at 657); with the last target and the place they are three within 3% of the best: 721,
+732 and 736 hoped.
+
+From round 19 the loop runs with `--steer` and `--joins 2`.
+
 ## Next work and acceptance
 
 The pruning benchmark is the acceptance harness: four spawn puzzles, eight or

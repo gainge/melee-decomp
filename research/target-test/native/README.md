@@ -1081,7 +1081,18 @@ records for the whole route.
       guide prices any climb at a fixed rate, and on Zelda's course it drew
       Ganondorf's states straight up from the box under the high targets,
       where they cannot be struck. Off by default: it is unmeasured on the
-      courses the loop has refined. `--arena N`
+      courses the loop has refined. `--steer` follows a state that cannot
+      act in the air with the stick let go and held hard and half either
+      way, where it is otherwise followed let go and hard toward its target.
+      What a committed move is worth is where it comes out, and steered all
+      the way it comes out anywhere between those two: Ganondorf's climbing
+      special lands on the far edge of Zelda's middle platform, slides off
+      and acts the next tick, by half a stick held for most of its rise, and
+      stands thirty ticks landing a few units short. Unsteered, no state
+      shows that landing until the tick before it (found on one side, where
+      holding hard happened to end there; with `--steer` on the other,
+      thirteen ticks sooner through the high targets, the search 1.7 times
+      as long). `--arena N`
       keeps the frontier in a route arena of N workers instead of a process
       per state: the same search (the replies are the same records), about
       one and a half times as fast on sixteen cores, with one-tick branches
@@ -1137,7 +1148,17 @@ records for the whole route.
       swap ahead of the route there: what finds one move that breaks two
       targets, which the model's sum over pairs cannot price. `--windows 3`
       asks the same of every three targets next to each other, each of their
-      other orders on its own stretch. `--moves N` then searches orders one
+      other orders on its own stretch. `--joins N` then searches orders
+      that join one searched route's way to a set of targets with another's
+      way on from there: two routes with the same targets down, the same one
+      last and from within twelve units of the same place are in one state
+      of the course, and the order is hoped at the sooner's ticks to there
+      and the other's from there on. It is searched from the break before
+      the junction (how the last target is come to is part of the way on),
+      whether or not the order was searched before, and again only for more
+      than was hoped the last time. An order's ticks are those of the route
+      it was begun from, and nothing else asks about it again when another
+      route comes to stand where it stood sooner. `--moves N` then searches orders one
       move (a target put at another place) from the best `--bases` routes of
       different orders, ranked by the difference the model makes between
       the order and its base, and `--tries N` the model's own picks by
@@ -1158,10 +1179,10 @@ records for the whole route.
       tools in turn, unattended, from a seed route (or from the origin
       without one) to a refined one:
       `frame_course.py --case CASE [--seed ROUTE] --output DIR --build-dir
-      BUILD --arena 32 --vocabulary FILE [--target TICKS] [--lift]`. A round is the
+      BUILD --arena 32 --vocabulary FILE [--target TICKS] [--lift] [--steer]`. A round is the
       order search (the first from the seed; later ones three searches side
       by side on a third of the arena each and sharing their claims, each
-      making moves while any is hoped better and then a pick, one of them
+      making joins (`--joins`, two) and moves while any is hoped better and then a pick, one of them
       picking by hope alone, and all making no further order once one has a
       route sooner than the best; one search leaves a third of its workers
       idle while its director cuts and two leave as much of the host; one

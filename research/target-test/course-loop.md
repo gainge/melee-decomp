@@ -17,8 +17,9 @@ refines what it kept. Refining is [`trim.py`](native/trim.py) `--techniques`, a
 of two, then `trim.py` again. Each round resumes the order model from every earlier
 report, so it learns what refining made of each order. The first round picks orders
 from the seed. Later rounds run three searches side by side on a third of the arena
-each. They share a claims folder, and the first to keep a route sooner than the best
-tells the others to stop. One that ends while the others go on has its share taken by
+each. Each first searches up to `--joins` (two) orders that join one known route's way to a
+set of targets with another's way on from the same place, then moves and picks. They share a
+claims folder, and the first to keep a route sooner than the best tells the others to stop. One that ends while the others go on has its share taken by
 another of its kind (`--refills`, three a round). A round that keeps nothing within
 `--near` (2%) of the best refines nothing. While the best route's own last pass gained
 1% or more and nothing has passed it since, it is passed again, in a round of its own
@@ -33,7 +34,9 @@ five hours; a lone pass of the best, 50 minutes, or two hours with the wide marg
 
 Settings that differed on Zelda's course (2026-11-17): `--lift` (the climbing guide,
 needed there for the high targets), `--near 0.06` (first searches and passes of a new
-order land 4 to 10% behind what refining makes of it) and `--idle 4`.
+order land 4 to 10% behind what refining makes of it) and `--idle 4`; from round 19
+(2026-11-18) `--steer`, which makes every search about 1.7 times as long where the route
+climbs by a special.
 
 ## Before a run
 
@@ -160,6 +163,19 @@ What found them each time:
 After a fix of that kind, the pass after is the one that uses it everywhere. Other
 plateaus were real: the end of Donkey Kong's best order is bound by a moving target's
 cycle. A new kind of plateau is likely on a new fighter.
+
+Two more checks, from Zelda's course, where eighteen rounds stood at 720 ticks with the
+parts of a sooner route in different routes:
+
+- **Set the routes' break ticks side by side.** Where two routes have the same targets
+  down, the same one last, and one is there much sooner, the other's way on is a join
+  the order search makes itself (`--joins`); if it does not, see why (the two stood
+  apart, or the join is hoped more than 3% behind the best).
+- **Search a stretch on its own** (`frame_beam.py --from-tick T --until STAGE`) and trace
+  the state it writes. A stretch far sooner than the route's is either a real gain or a
+  state badly placed for what comes after, and where it stands says which: there, the
+  third target from inside the beam, sixty ticks sooner and worth it only with the
+  right tail.
 
 ## Another fighter
 
