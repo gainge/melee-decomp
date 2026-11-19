@@ -357,7 +357,7 @@ def parse(argv=None):
                         help="frame_beam --through-depth of the second of a lone route's two passes (2: the same as the first)")
     parser.add_argument('--stale', type=float, default=0.03,
                         help="how far behind the best, as a share, a route of another order may be and still be passed "
-                             "again once the best has changed (on Zelda's course four such passes, of routes 1.5 to 3% "
+                             "again once the best has changed (on Zelda's course four such passes, of routes 1.5 to 3 percent "
                              "behind, gained 0, 0, 3 and 0 ticks)")
     parser.add_argument('--refills', type=int, default=3,
                         help="searches a round may start on the share of one that has ended while others go on")

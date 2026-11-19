@@ -83,7 +83,7 @@ def check(folder):
     seed.write_text(route(2900))
     (folder / 'vocabulary.pkl').write_bytes(b'v')
     argv = ['--case', str(folder / 'case.json'), '--seed', str(seed), '--output', str(folder / 'out'), '--build-dir', str(folder),
-            '--arena', '32', '--vocabulary', str(folder / 'vocabulary.pkl'), '--idle', '2', '--poll', '0', '--wide-beam', '1000']
+            '--arena', '32', '--vocabulary', str(folder / 'vocabulary.pkl'), '--idle', '2', '--poll', '0', '--wide-beam', '1000', '--stale', '0']
     parser_args = C.parse(argv)
     state = C.Course(parser_args, stand_in).main()
     out = folder / 'out'
