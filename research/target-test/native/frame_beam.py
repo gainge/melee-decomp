@@ -178,6 +178,7 @@ LAGS = 20                         # and ticks behind it: a route boarded late is
 NEARBY = 6.0                      # units to a side of where a route stood within which a state is tried on its inputs
 TRIES = 3                         # states tried on a route's inputs at each count of ticks ahead
 TRIED = 256                       # states tried so on one tick at most
+STEERS = (0, -1, 1, -2, 2)        # the sticks a committed state in the air is followed with (--steer): let go, hard and half either way
 KEEPS = 128                       # parents asked for their children at once; the pool's socket queues only so many
 SLOTS = 1 << 15                   # states an arena holds at once: address space until used, and a band's frontier is many beams
 
@@ -508,7 +509,8 @@ class Beam:
         # out of an aerial the shield pressed on alternate ticks as expand() presses it, for the landing it halves.
         # The shield goes down on the odd ticks, whichever tick a state is followed from: a child that takes
         # the pad its parent was followed with is then followed just as its parent went on (settle).
-        self.sticks, self.settled, self.followers = {0: 0, -1: STICKS.index((-T.FULL, 0)), 1: STICKS.index((T.FULL, 0))}, {}, {}
+        self.sticks, self.settled, self.followers = {0: 0, -1: STICKS.index((-T.FULL, 0)), 1: STICKS.index((T.FULL, 0)),
+                                                       -2: STICKS.index(HALF[0]), 2: STICKS.index(HALF[1])}, {}, {}
         self.rest = {side: (R.Step(self.pads[stick], 0, HORIZON, 'free'),) for side, stick in self.sticks.items()}
         self.landing = [{side: tuple(R.Step(self.pads[stick + SHIELD * ((step + first) % 2)], 0, 1, 'free') for step in range(HORIZON))
                          for side, stick in self.sticks.items()} for first in (0, 1)]
@@ -848,8 +850,8 @@ class Beam:
 
     def settle(self, fresh):
         """{fine cell: the states each child is judged from}: itself if it can act, else where it first can
-        (or HORIZON ticks on) with the stick let go and with it held toward its stage's target, the shield
-        pressed out of an aerial. Children that die first either way are dropped from `fresh`.
+        (or HORIZON ticks on) with the stick let go and with it held toward its stage's target (in the air
+        with --steer, held hard and half either way), the shield pressed out of an aerial. Children that die first either way are dropped from `fresh`.
 
         A state's place says little while it is committed: an air dodge is a burst of speed and then a
         helpless fall, a roll covers ground and then stands through its ending, and judged where they are
@@ -866,10 +868,20 @@ class Beam:
                 ends[fine] = [state]
                 continue
             sides, track = [0], self.world.track[min(state['tick'], len(self.world.track) - 1)]
-            for aim in self.aims(state['broken_targets']):
-                across = track[aim][0] - state['position'][0]
-                if abs(across) > NEAR and (across > 0) * 2 - 1 not in sides:
-                    sides.append((across > 0) * 2 - 1)
+            if self.args.steer and state['ground_or_air']:
+                # In the air a committed move is steered all the way, and where it comes down is worth
+                # more than where it is: a climbing special that lands a unit from a platform's far edge
+                # slides off it and acts the next tick, and one that lands in its middle stands through
+                # thirty ticks. Followed only let go and held hard toward its target, a state's worth is
+                # what one of those two comes to, and the landing between them shows in no state until
+                # the tick before it: on Zelda's course the climb to the middle platform was kept only
+                # where holding hard toward the target happened to end on an edge.
+                sides = STEERS
+            else:
+                for aim in self.aims(state['broken_targets']):
+                    across = track[aim][0] - state['position'][0]
+                    if abs(across) > NEAR and (across > 0) * 2 - 1 not in sides:
+                        sides.append((across > 0) * 2 - 1)
             aerial = bool(state['ground_or_air'] and motion in AERIALS)
             press = (state['tick'] + 1) % 2 if aerial else 0
             rests = self.landing[press] if aerial else self.rest
@@ -1388,6 +1400,9 @@ def main(argv=None):
     parser.add_argument('--hits', type=int, default=0,
                         help="whether the guide counts a target in reach from wherever a known route's fighter stood to one it broke")
     parser.add_argument('--wander', type=float, default=0.0, help='the same share for a target a way is known to')
+    parser.add_argument('--steer', action=argparse.BooleanOptionalAction, default=False,
+                        help="follow a state that cannot act in the air with the stick let go and held hard and half "
+                             "either way, not only let go and hard toward its target: a search of a climb took 1.7 times as long")
     parser.add_argument('--through-depth', type=int, default=2,
                         help="targets the --through share reckons a state's ticks through: 3 prices the leg after its "
                              "next target from the side of that target the state is on")

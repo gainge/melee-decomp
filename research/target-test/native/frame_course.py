@@ -109,7 +109,7 @@ class Course:
         args, folder = self.args, self.out / f'round-{number:02d}'
         folder.mkdir(exist_ok=True)
         common = [*self.shared, '--again', args.again, '--band', args.band, '--rough', args.rough, '--close', args.close,
-                  *(['--lift'] if args.lift else [])]
+                  *(['--lift'] if args.lift else []), *(['--steer'] if args.steer else [])]
         known = [known['route'] for known in self.state['known'] if known['route'] != self.state['best']]
 
         def resume():
@@ -122,7 +122,7 @@ class Course:
             """A later round's search on one share: the best move no other has claimed while any is hoped
             better than its base, then the model's picks, `c` from beyond the moves and by hope alone."""
             return [*(['--beyond', '--hopeful'] if kind == 'c' else []), '--arena', shares[kind], '--route', self.state['best'],
-                    '--moves', args.moves, '--tries', args.tries, '--bases', args.bases, '--claims', folder / 'claims',
+                    '--joins', args.joins, '--moves', args.moves, '--tries', args.tries, '--bases', args.bases, '--claims', folder / 'claims',
                     '--stop', folder / 'stop', *resume()]
 
         if self.state['best'] is None:
@@ -268,7 +268,8 @@ class Course:
             if not made(output):
                 running.append(self.run('frame_beam.py', [
                     *self.shared, '--route', trimmed[index], '--output', output, '--band', args.band, '--beam', beams[index],
-                    '--arena', args.arena // left, '--seed', seed, '--vocabulary', vocabulary, *(['--lift'] if args.lift else []), *wide,
+                    '--arena', args.arena // left, '--seed', seed, '--vocabulary', vocabulary, *(['--lift'] if args.lift else []),
+                    *(['--steer'] if args.steer else []), *wide,
                     *(['--ways', *ways] if ways else [])], output.with_suffix('.out')))
         for process in running:
             process.wait()
@@ -349,6 +350,8 @@ def parse(argv=None):
                         help="how far behind the best route, as a share of its ticks, a round's route may be and still be refined")
     parser.add_argument('--refines', type=int, default=2, choices=(1, 2), help='routes refined a round, side by side, at most')
     parser.add_argument('--lift', action='store_true', help='as frame_beam --lift, for every search')
+    parser.add_argument('--steer', action='store_true', help='as frame_beam --steer, for every search and pass')
+    parser.add_argument('--joins', type=int, default=2, help='as frame_orders --joins, for each search of a later round')
     parser.add_argument('--wide-beam', type=int, default=3000,
                         help="the widest beam the best route is passed at again, once passes at narrower ones found nothing")
     parser.add_argument('--wide-delta', type=int, default=0,

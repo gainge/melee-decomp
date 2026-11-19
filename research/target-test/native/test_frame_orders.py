@@ -13,7 +13,7 @@ ahead of the route there is then searched whole. The beam itself is replaced her
 with the kept route (test_frame_beam covers the real one). A route given as a seed
 teaches nothing and no order begins from its breaks; a known route teaches as the
 route does; an order that begins as a search given up did is begun from what that
-search had reached; picks beyond the moves leave the orders one move away alone, and a search beside
+search had reached; a join is one route's ticks to a set of targets and another's from the same place on; picks beyond the moves leave the orders one move away alone, and a search beside
 others passes over the orders they have claimed. Skips the engine part without the
 qualified Fox case."""
 import argparse
@@ -132,6 +132,20 @@ def check_ranked():
     near = O.nearby([3, 1, 4, 2])
     assert len(near) == 9 and {(1, 3, 4, 2), (1, 4, 2, 3), (2, 3, 1, 4)} <= near and (3, 1, 4, 2) not in near
     assert len(O.nearby(range(10))) == 81
+
+
+def check_joins():
+    """joins(): one route's way to a set of targets, joined with another's way on from the same place."""
+    # Both have targets 0, 1 and 2 down with 2 last: `b` fifty ticks the sooner there, `a` a hundred the sooner from there on.
+    a = ((0, 1, 2, 3, 4), [100, 200, 300, 350, 400], 'a')
+    b = ((1, 0, 2, 4, 3), [80, 160, 250, 400, 450], 'b')
+    stands = {'a': {2: (0.0, 0.0)}, 'b': {2: (5.0, 0.0)}}
+    assert O.joins([a, b], stands, {}) == [(351, (1, 0, 2, 3, 4), 3, b, a)], "the sooner's ticks to there and the other's from there on"
+    assert O.joins([a, b], {'a': {2: (0.0, 0.0)}, 'b': {2: (O.BESIDE + 1.0, 0.0)}}, {}) == [], 'not where the two stood apart'
+    assert O.joins([a, b], stands, {(1, 0, 2, 3, 4): 352}) == [], 'nor again for what was hoped of it before'
+    assert len(O.joins([a, b], stands, {(1, 0, 2, 3, 4): 400})) == 1, 'again for more'
+    c = ((1, 0, 2, 3, 4), [80, 160, 250, 300, 350], 'c')
+    assert O.joins([a, b, c], {**stands, 'c': {2: (5.0, 0.0)}}, {}) == [], 'nor for what a route of the order has come to'
 
 
 def check_search(origin, args, whole, folder):
@@ -380,6 +394,7 @@ def main():
     parser.add_argument('--report', type=Path, help="where the gate keeps this run's result")
     args = parser.parse_args()
     check_ranked()
+    check_joins()
     origin = R.completing_origin('fox')
     if origin is None:
         print('skip: qualified Fox case missing')

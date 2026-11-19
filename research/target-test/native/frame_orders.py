@@ -87,6 +87,8 @@ CLOSE = 1.06            # nor a second this far
 GAIN = 0.01             # nor any that gained less than this share of its ticks
 FIRST = 0.9             # what a pair's ticks in a search given up are counted at: a first search's are generous
 STUCK = 0.75            # a search given up no nearer its target than this share of where it began had not left the one before
+JOIN = 1.03             # a join hoped this far behind the best route is not searched
+BESIDE = 12.0           # units apart at most two routes stood to break a target for the one's way on to be the other's
 PACE = 1.0              # units a tick the guide is priced at with no route and nothing measured (frame_beam --pace)
 
 
@@ -128,6 +130,42 @@ def nearby(order):
         out.update(rest[:place] + (slot,) + rest[place:] for place in range(len(order)))
     out.discard(order)
     return out
+
+
+def joins(routes, stands, joined):
+    """The orders that join one searched route's way to some of its targets with another's way on from
+    them, soonest hoped first: (the ticks hoped, the order, how many targets of the first route's are
+    kept, that route, the other). `routes` are (order, breaks, path) of each route searched whole,
+    `stands` where each one's fighter stood to each target by path, and `joined` what was hoped of each
+    order the last time it was joined: it is joined again only for more.
+
+    Two routes that have broken the same targets, the same one last and from the same place, are in
+    one state of the course there, and what the later of them made of the rest is open to the sooner:
+    hoped at the sooner's ticks to there and the later's from there on, both measured. An order is
+    searched once and its ticks are those of the route it was begun from. On Zelda's course the order
+    that ends on the right side's three targets from inside the beam was searched in the sixth round
+    and came to 768; ten rounds on, another order's route stood where it had stood with seven
+    targets down fifty ticks sooner, the model priced the order by the best each of its pairs had
+    gone from anywhere, and it was not asked about again."""
+    known, found = {}, {}
+    for order, breaks, _ in routes:
+        known[order] = min(known.get(order, math.inf), breaks[-1] + 1)
+    for head in routes:
+        for tail in routes:
+            if str(head[2]) == str(tail[2]) or len(head[0]) != len(tail[0]):
+                continue
+            for count in range(1, len(head[0])):
+                last = head[0][count - 1]
+                if tail[0][count - 1] != last or set(tail[0][:count]) != set(head[0][:count]):
+                    continue
+                gain, took = tail[1][count - 1] - head[1][count - 1], tail[1][-1] + 1
+                candidate = head[0][:count] + tail[0][count:]
+                if (gain < GAIN * took or took - gain >= min(known.get(candidate, math.inf), joined.get(candidate, math.inf)) * (1 - GAIN)
+                        or math.dist(stands[str(head[2])][last], stands[str(tail[2])][last]) > BESIDE):
+                    continue
+                # (Of two joins hoped the same, the one that keeps more of the first route: less to search.)
+                found[candidate] = min(found.get(candidate, (math.inf,)), (took - gain, -count, candidate, head, tail), key=lambda join: join[:2])
+    return [(hoped, candidate, -count, head, tail) for hoped, count, candidate, head, tail in sorted(found.values(), key=lambda join: join[:3])]
 
 
 def begin(candidate, routes, starts, legs, start, route):
@@ -527,6 +565,10 @@ def main(argv=None):
                         help='orders searched first that are one move (a target put at another place) from a route '
                              'already searched: of the moves from the best few routes of different orders, each time '
                              'the one the model hopes most of')
+    parser.add_argument('--joins', type=int, default=0,
+                        help="orders searched before the moves that join one searched route's way to some of its targets "
+                             "with another's way on from the same place, whatever has been searched of them: each time "
+                             "the one hoped soonest by what the two took")
     parser.add_argument('--bases', type=int, default=3, help='how many of the best routes of different orders the moves start from')
     parser.add_argument('--dry', action='store_true', help='search nothing: list the orders that would be searched, in turn')
     parser.add_argument('--again', type=int, default=3, help='times at most an order is searched again along its own route')
@@ -570,6 +612,7 @@ def main(argv=None):
     parser.add_argument('--track-ticks', type=int, default=1500)
     parser.add_argument('--lift', action=argparse.BooleanOptionalAction, default=False,
                         help='as frame_beam --lift, for every search and for the guide distances the model starts from')
+    parser.add_argument('--steer', action=argparse.BooleanOptionalAction, default=False, help='as frame_beam --steer, for every search')
     args = parser.parse_args(argv)
     require(args.route is not None or not (args.swaps or args.windows), 'swaps and windows are of a route')
     require(not args.output.exists() or not any(args.output.iterdir()), 'preserve existing output')
@@ -583,6 +626,8 @@ def main(argv=None):
         shared += ['--arena', str(args.arena)]
     if args.lift:
         shared += ['--lift']
+    if args.steer:
+        shared += ['--steer']
     report = {'searched': []}
 
     def measured(path):
@@ -708,6 +753,8 @@ def main(argv=None):
     best = breaks[-1] + 1 if kept else math.inf
     finite = lambda ticks: ticks if math.isfinite(ticks) else None
     routes = [(tuple(order), breaks, kept)] if kept else []      # every route searched whole: its order as it broke them, its breaks, its path
+    stands = {str(kept): stood} if kept else {}                  # where each such route's fighter stood to each target, by path
+    joined = {}     # what was hoped of each order the last time it was joined (joins)
     starts = []     # the same of what each search given up had reached: first targets to begin other orders from
     if args.seed or kept is None:
         # A seed's pairs are several times what the frame beam makes of them (a first target beside the
@@ -734,6 +781,8 @@ def main(argv=None):
         for entry in earlier['searched']:
             # (An order from before a search along a route kept to that route's order, which came back as
             # an order already searched, was never searched as itself: it may be picked again.)
+            if entry.get('join'):
+                joined[tuple(entry['order'])] = min(entry['hoped'], joined.get(tuple(entry['order']), math.inf))
             if entry.get('own') or tuple(entry.get('found') or entry['order']) == tuple(entry['order']) \
                     or tuple(entry['found']) not in searched:
                 searched.add(tuple(entry['order']))
@@ -755,6 +804,7 @@ def main(argv=None):
             if entry.get('route') and Path(entry['route']).exists():
                 found = measured(Path(entry['route']))
                 routes.append((tuple(found[0]), found[1], Path(entry['route'])))
+                stands[entry['route']] = found[7]
                 ways.append(Path(entry['route']))
                 searched.add(tuple(found[0]))
                 known[entry['route']] = set(zip((None,) + tuple(found[0]), found[0]))
@@ -785,6 +835,7 @@ def main(argv=None):
         costs.learn(found[0], found[1], found[2], found[7])
         ways.append(path)
         routes.append((tuple(found[0]), found[1], path))
+        stands[str(path)] = found[7]
         searched.add(tuple(found[0]))
     costs.fit()
     costs.calibrate(records)
@@ -833,6 +884,7 @@ def main(argv=None):
         costs.learn(found[0], found[1], found[2], found[7])
         ways.append(path)
         routes.append((tuple(found[0]), found[1], path))
+        stands[str(path)] = found[7]
         searched.add(tuple(found[0]))
         entry.update(found=list(found[0]), route=str(path), ticks=ticks)
         if ticks < best:
@@ -942,6 +994,34 @@ def main(argv=None):
 
     stopped = lambda: args.stop is not None and args.stop.exists()
     write()
+    for number in range(args.joins):
+        if stopped():
+            break
+        join = next((join for join in joins(routes, stands, joined) if join[0] <= best * JOIN and mine(join[1])), None)
+        if join is None:
+            break
+        hoped, candidate, count, head, tail = join
+        # From the break before the last target kept: the way on begins with how that one is come to
+        # (from which side, at what speed), and that is searched with it.
+        tick, name = head[1][count - 2] if count > 1 else 0, f'join-{number:02d}'
+        joined[candidate] = hoped
+        entry = {'order': list(candidate), 'hoped': hoped, 'best': finite(best), 'own': True, 'from': tick, 'of': str(head[2]),
+                 'join': {'count': count, 'tail': str(tail[2])}, 'first': None, 'again': [], 'route': None}
+        if args.dry:
+            report['searched'].append(entry)
+            print(json.dumps(entry))
+            continue
+        first, path = search(candidate, head[2], tick, name, best * args.rough)
+        entry.update(first=first, route=path and str(path))
+        if path is None:
+            entry['gave'] = reached(name, candidate)
+            partial = args.output / f'{name}.reached.json'
+            if partial.exists():
+                entry['reached'] = str(partial)
+                starts.append(begun(partial))
+                ways.append(partial)
+        judge(entry, candidate, first, path, tick)
+        write(entry)
     for number in range(args.moves):
         if stopped():
             break
