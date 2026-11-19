@@ -1732,7 +1732,7 @@ Nothing asked about it again: an order searched is passed over, a move is made o
 the model hopes better of it than of its base, and the model prices a pair at the best it
 has gone from anywhere (target 3 from inside, then 9 as from outside), so it hoped more of
 the order already kept. Sixty-one orders were searched in eighteen rounds; a third of the
-host went to picks by hope alone, of which the last nine were given up.
+host went to picks by hope alone, and the last seven of those were given up.
 
 `frame_orders --joins` proposes, from the routes on disk, each order that joins one
 route's way to a set of targets with another's way on from the same place (the same one
@@ -1743,6 +1743,20 @@ at 657); with the last target and the place they are three within 3% of the best
 732 and 736 hoped.
 
 From round 19 the loop runs with `--steer` and `--joins 2`.
+
+Round 19 (240 minutes) made the three joins, one to a search:
+
+| order | hoped | first search | along itself | refined |
+|---|---|---|---|---|
+| 4 3 6 9 0 5 8 2 7 1 | 721 | 720 | 717 | 717 |
+| 4 8 2 7 1 0 5 3 6 9 | 732 | 729 | 720 | 720 |
+| 4 8 2 7 1 0 5 9 3 6 | 736 | 737 | 737 | not refined |
+
+717 is the best route (`beam-zelda-592-01`, 592 frames, `matched_terminal`), ten ticks
+short of the record. The second took the left-hand climb onto the platform's far edge
+unprompted (the high targets at 531 and 539, from 544 and 552) and 3 and 6 falling inside
+the beam (581, 600); its last leg, from 6 over the beam's top to 9, is 119 ticks. A pass
+of each with `--steer` gained nothing, as did the pass of round 18's 728-tick route.
 
 ## Next work and acceptance
 
