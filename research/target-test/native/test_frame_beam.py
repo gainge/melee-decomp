@@ -188,7 +188,7 @@ class Banded(F.Beam):
     """A beam with only what aims() and chain() read: an order, a band, and ways and legs of fixed lengths."""
 
     def __init__(self, order, band):
-        self.order, self.args = order, argparse.Namespace(band=band, passing=1)
+        self.order, self.args = order, argparse.Namespace(band=band, passing=1, through_depth=2)
 
     def after(self, end, slot):
         return 100.0 + slot
@@ -233,7 +233,7 @@ class Cutting(F.Beam):
     def __init__(self, safe):
         self.order, self.first, self.acted, self.sound, self.breaks, self.visits, self.ways = [0, 1], {0: 0}, {0: 0}, {0: 0}, None, {}, {}
         self.scorers, self.headway = None, {}
-        self.args = argparse.Namespace(band=1, beam=50, per=1, delta=14, follow=0.5, through=0.2, wander=0.0, roam=0.2,
+        self.args = argparse.Namespace(band=1, beam=50, per=1, delta=14, follow=0.5, through=0.2, through_depth=2, wander=0.0, roam=0.2,
                                        side=0.34, safe=safe, passing=1)
         self.log = lambda row: None
 

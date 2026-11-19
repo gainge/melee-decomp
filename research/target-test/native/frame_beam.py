@@ -667,6 +667,22 @@ class Beam:
             return known
         return self.reach(slot, *self.world.track[min(tick, len(self.world.track) - 1)][before], 0.0, 0.0, tick) / self.pace[slot]
 
+    def side(self, end, before, slot, tick):
+        """What the leg from one target to the next costs a state over the known leg's figure, for the side
+        of the first it will break it from: the target's place moved toward where the state is, as far as
+        the fighter is known to strike from (span). A state's own place prices only the leg to its next
+        target, and on Zelda's course the climbs onto the middle platform that landed on its far edge
+        led to both high targets and paid fifteen ticks for it on the way to the target after them."""
+        reach = self.span / 2.0
+        if not reach:
+            return 0.0
+        tx, ty = self.world.track[min(tick, len(self.world.track) - 1)][before]
+        across, up = end['position'][0] - tx, end['position'][1] - ty
+        far = math.hypot(across, up)
+        scale = min(1.0, reach / far) if far else 0.0
+        stand = (tx + across * scale, ty + up * scale)
+        return (self.reach(slot, *stand, 0.0, 0.0, tick) - self.reach(slot, tx, ty, 0.0, 0.0, tick)) / self.pace[slot]
+
     def chain(self, state, merit, end, aim, upto, hopeful=False):
         """About the ticks until a state has broken the order's first `upto` targets, the one it makes
         for first and then whichever of them are left, in their order; `merit` is merits() of it from
@@ -701,11 +717,13 @@ class Beam:
             ticks = merit[1]
         def rest(left):
             total = 0.0
-            for before, slot in zip([aim] + left, left):
+            for index, (before, slot) in enumerate(zip([aim] + left, left)):
                 if before == aim and not hopeful:
                     total += self.after(end, slot)      # from where it is, or comes out
                 elif before != aim or not self.near(before, slot, tick):
                     total += self.leg(before, slot, tick)
+                    if index == 1 and self.args.through_depth > 2 and not hopeful:
+                        total += self.side(end, before, slot, tick)
             return total
 
         # The ones left in their order; with a band of three or more, in whichever order of them is
@@ -912,7 +930,7 @@ class Beam:
                 continue
             merits = [self.merits(state, end, aim) for end in ends]
             # Through the order's next target and the one after: each end's ticks until both are broken.
-            through = min(self.chain(state, merit, end, aim, min(stage + 2, total)) for merit, end in zip(merits, ends))
+            through = min(self.chain(state, merit, end, aim, min(stage + self.args.through_depth, total)) for merit, end in zip(merits, ends))
             # What a stage is retired by is reckoned where every order a band allows is through the
             # same targets: as many past the stage's leading ones as the band is wide (two at the
             # least). `own` is a state's ticks to there for the stage before, and `least` its own
@@ -1370,6 +1388,9 @@ def main(argv=None):
     parser.add_argument('--hits', type=int, default=0,
                         help="whether the guide counts a target in reach from wherever a known route's fighter stood to one it broke")
     parser.add_argument('--wander', type=float, default=0.0, help='the same share for a target a way is known to')
+    parser.add_argument('--through-depth', type=int, default=2,
+                        help="targets the --through share reckons a state's ticks through: 3 prices the leg after its "
+                             "next target from the side of that target the state is on")
     parser.add_argument('--through', type=float, default=0.2,
                         help="share of the beam ranked by a state's ticks to its target and on to the one after")
     parser.add_argument('--lift', action=argparse.BooleanOptionalAction, default=False,
