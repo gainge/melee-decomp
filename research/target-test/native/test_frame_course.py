@@ -118,8 +118,9 @@ def check(folder):
     assert [row['steps'] for row in two['refined']] == [[770, 767, 767, 767], [785, 782, 777, 774]], two['refined']
     passes = [arguments for tool, arguments in calls if tool == 'frame_beam.py']
     alone = [arguments for arguments in passes if arguments[arguments.index('--output') + 1].endswith('.pass-b.json')]
-    assert alone and all(arguments[arguments.index('--delta') + 1] == '60' for arguments in alone), 'a lone route\'s second pass keeps more'
-    assert all('--delta' not in arguments for arguments in passes if arguments[arguments.index('--output') + 1].endswith('.pass.json'))
+    assert alone and all(arguments[arguments.index('--through-depth') + 1] == '3' and '--delta' not in arguments for arguments in alone), \
+        'a lone route\'s second pass reckons a target further'
+    assert all('--through-depth' not in arguments for arguments in passes if arguments[arguments.index('--output') + 1].endswith('.pass.json'))
     ways = passes[2][passes[2].index('--ways') + 1:]
     assert ways[0] == best and ways[1] == str(out / 'round-02' / 'b' / 'order-00.json') and len(set(ways)) == len(ways) == 6, \
         'a pass goes by the best route and the best of other orders'
@@ -319,7 +320,7 @@ def check_due_round(folder):
     state = course.main()
     three = state['rounds'][2]
     assert three['asked'] is None and three['refined'][0]['beam'] == 2000, three
-    assert len(beams) == 1 and beams[0][beams[0].index('--beam') + 1] == '2000' and '--delta' not in beams[0], 'alone, without the wider margin'
+    assert len(beams) == 1 and beams[0][beams[0].index('--beam') + 1] == '2000' and '--through-depth' not in beams[0], 'alone'
     return [row['steps'] for row in two['refined']]
 
 

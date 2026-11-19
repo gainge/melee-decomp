@@ -241,11 +241,12 @@ class Course:
 
         A route refined alone is searched twice, side by side, from two seeds: two searches of one
         stretch differ by more than a pass finds (a pair at 45 ticks in one and 61 in the next), and
-        half the arena each costs a pass little, its director being what it waits on. The second keeps
-        a stage's states longer behind the next stage's best (--wide-delta): that best is reckoned by
-        hope, and on Zelda's course the states first through a target were those that had spent the
-        double jump the far target after it needed, and the ones they retired were the way there (a
-        pass of a 747-tick route came to 736 so, and to 740 with the usual margin)."""
+        half the arena each costs a pass little, its director being what it waits on. The second
+        reckons a state one target further, from the side of its next target it is on (--depth): on
+        Zelda's course passes that climbed onto the middle platform sooner landed on the edge away from
+        the targets after it and paid the lead back, and of three passes of a 733-tick route, the usual,
+        one keeping a stage's states longer (--wide-delta 60, about 2.7 times the states and the time)
+        and one so, only the last gained (726)."""
         args, names = self.args, [self.out / f'refined-{number:02d}-{index}' for index in range(len(routes))]
         steps = [[ticks] for ticks, _, _, *_ in routes]
         beams = [beam[0] if beam else args.beam for _, _, _, *beam in routes]
@@ -254,7 +255,8 @@ class Course:
         # (A wider beam's pass is made alone: two of them side by side, one with the wider margin, would
         # hold some fifteen thousand states.)
         if len(routes) == 1 and beams[0] == args.beam:
-            jobs.append((0, Path(f'{names[0]}.pass-b.json'), 1, ['--delta', args.wide_delta] if args.wide_delta else []))
+            jobs.append((0, Path(f'{names[0]}.pass-b.json'), 1, [*(['--delta', args.wide_delta] if args.wide_delta else []),
+                                                                 *(['--through-depth', args.depth] if args.depth > 2 else [])]))
         running = []
         for (index, output, seed, wide), vocabulary in zip(jobs, self.vocabularies):
             ways, log = self.ways(routes[index][2]), output.with_suffix('.log.jsonl')
@@ -345,8 +347,10 @@ def parse(argv=None):
     parser.add_argument('--lift', action='store_true', help='as frame_beam --lift, for every search')
     parser.add_argument('--wide-beam', type=int, default=3000,
                         help="the widest beam the best route is passed at again, once passes at narrower ones found nothing")
-    parser.add_argument('--wide-delta', type=int, default=60,
+    parser.add_argument('--wide-delta', type=int, default=0,
                         help="frame_beam --delta of the second of a lone route's two passes (0: the same as the first)")
+    parser.add_argument('--depth', type=int, default=3,
+                        help="frame_beam --through-depth of the second of a lone route's two passes (2: the same as the first)")
     parser.add_argument('--refills', type=int, default=3,
                         help="searches a round may start on the share of one that has ended while others go on")
     args = parser.parse_args(argv)
