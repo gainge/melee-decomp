@@ -1669,6 +1669,34 @@ What the course showed of the loop, and what was changed:
   unit across) knows nothing of the one tight climb every route makes, and its chain
   estimates ran 620 to 740 against first searches of 790 to 960.
 
+Rounds 10 to 17 (2026-11-18), best 729 -> 720 (`beam-zelda-595-01`, 595 frames, 9.92 s,
+`matched_terminal`); the TAS is 583 frames, so 707 ticks are needed.
+
+- **The best route passed again was what moved it.** The 729 route, passed once more,
+  came to 721 and trimmed to 720. The loop now passes the best again while its last pass
+  gained a hundredth of it, in a round of its own before any search, and then at twice
+  the beam up to 3000 (`--wide-beam`). At 1000, 2000 and 3000 the 720 route stayed 720:
+  the passes agree it is a local optimum of its order.
+- **Arrival floors** (`frame_orders`): the pairs into the high target had all taken 190
+  ticks and more; untried ones were hoped at about a hundred. A floor under untried pairs
+  into a target that three measured pairs have been slow to reach, the mirror of the
+  departure floor.
+- **Stale orders re-passed** (`--stale 0.03`). Prompted by the user's observation that
+  an order as the records run it ([4, 2, 7, 8, 1, 0, 5, ...]) had kept pace to target 1
+  and lost time on the climb, routes of other orders refined before the best existed
+  were passed again with the best's ways: four such passes gained 0, 0, 3 and 0 ticks.
+- **The climb lead that is spent on the way to target 3.** Re-passes of both left-climb
+  families (733 and 740) climbed onto the platform 21 ticks sooner and lost all of it by
+  target 9: the faster states break 3 from below and left in about 53 ticks after 5,
+  leaving them on the wrong side of the right I-beam's stem, and reach 9 a hundred ticks
+  later; the routes take 103 to 3 and 35 on to 9. The stretch 5 to 9 costs 153 either way.
+  `--through-depth 3` (the leg after the next target priced from the side the state is
+  on) kept 7 of it on one route (733 -> 726) and 2 on the other (740 -> 738). It is now
+  the second of a lone route's two passes; the wider margin (`--delta 60`, about 2.7
+  times the time) gained nothing in the same comparison and is off.
+- **Refills and a lone pass of the best** made rounds one to five hours; a pass of the
+  best alone, 50 minutes at beam 1000 and about two hours at 2000.
+
 ## Next work and acceptance
 
 The pruning benchmark is the acceptance harness: four spawn puzzles, eight or
