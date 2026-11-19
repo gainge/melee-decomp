@@ -258,13 +258,17 @@ class Course:
             jobs.append((0, Path(f'{names[0]}.pass-b.json'), 1, [*(['--delta', args.wide_delta] if args.wide_delta else []),
                                                                  *(['--through-depth', args.depth] if args.depth > 2 else [])]))
         running = []
+        # (A pass that found nothing sooner writes no route: its log says whether it was made. Those still
+        # to make share the arena: a loop run again after one of two had ended gave the other half.)
+        made = lambda output: output.exists() or (output.with_suffix('.log.jsonl').exists()
+                                                  and '"event": "end"' in output.with_suffix('.log.jsonl').read_text())
+        left = max(1, sum(not made(output) for _, output, _, _ in jobs))
         for (index, output, seed, wide), vocabulary in zip(jobs, self.vocabularies):
-            ways, log = self.ways(routes[index][2]), output.with_suffix('.log.jsonl')
-            # (A pass that found nothing sooner writes no route: its log says whether it was made.)
-            if not output.exists() and not (log.exists() and '"event": "end"' in log.read_text()):
+            ways = self.ways(routes[index][2])
+            if not made(output):
                 running.append(self.run('frame_beam.py', [
                     *self.shared, '--route', trimmed[index], '--output', output, '--band', args.band, '--beam', beams[index],
-                    '--arena', args.arena // len(jobs), '--seed', seed, '--vocabulary', vocabulary, *(['--lift'] if args.lift else []), *wide,
+                    '--arena', args.arena // left, '--seed', seed, '--vocabulary', vocabulary, *(['--lift'] if args.lift else []), *wide,
                     *(['--ways', *ways] if ways else [])], output.with_suffix('.out')))
         for process in running:
             process.wait()
