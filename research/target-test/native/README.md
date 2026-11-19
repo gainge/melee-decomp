@@ -1092,7 +1092,15 @@ records for the whole route.
       shows that landing until the tick before it (found on one side, where
       holding hard happened to end there; with `--steer` on the other,
       thirteen ticks sooner through the high targets, the search 1.7 times
-      as long). `--arena N`
+      as long). `--floor x0,y0,x1,y1` puts a floor in an `--order` as a
+      place to stand on (slot 16, the next 17): down for a state that stands
+      on it with everything before it in the order down, and priced by the
+      guide as a target is. Every merit is a way to a target, and a way
+      that goes by a floor to have its jumps again is behind at each break
+      on it. On Zelda's course the search does go by the floor under the
+      fourth target when asked, by a special, which is no sooner; the
+      records' way onto it by a double jump it has not found (see the
+      evidence log). No search asks for a floor of itself yet. `--arena N`
       keeps the frontier in a route arena of N workers instead of a process
       per state: the same search (the replies are the same records), about
       one and a half times as fast on sixteen cores, with one-tick branches

@@ -105,6 +105,12 @@ class Field:
         self.reach = tuple(reach)
         self.distances = {slot: self._dijkstra(track) for slot, track in self.targets.items()}
 
+    def add(self, slot, points):
+        """One more thing to come to, at any of `points`: a floor to stand on is priced as a target is."""
+        self.targets[slot] = list(points)
+        self.distances[slot] = self._dijkstra(self.targets[slot])
+        self._lifted = {key: value for key, value in self._lifted.items() if key[0] != slot} if isinstance(self._lifted, dict) else self._lifted
+
     def spread(self, seeds, scale=1.0, fall=1.0):
         """Least cost from every cell to any of `seeds`, each (x, y, the cost at it), a unit of the way
         to a seed costing `scale`, a unit of climb UPWARD times that and a unit of descent `fall` times

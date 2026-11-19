@@ -178,6 +178,7 @@ LAGS = 20                         # and ticks behind it: a route boarded late is
 NEARBY = 6.0                      # units to a side of where a route stood within which a state is tried on its inputs
 TRIES = 3                         # states tried on a route's inputs at each count of ticks ahead
 TRIED = 256                       # states tried so on one tick at most
+WAY = 16                          # the slot of the first floor to stand on in an order (--floor); the game's own are below it
 STEERS = (0, -1, 1, -2, 2)        # the sticks a committed state in the air is followed with (--steer): let go, hard and half either way
 KEEPS = 128                       # parents asked for their children at once; the pool's socket queues only so many
 SLOTS = 1 << 15                   # states an arena holds at once: address space until used, and a band's frontier is many beams
@@ -463,11 +464,22 @@ class Beam:
         self.rails, self.legs, self.trials, self.scorers = [], {}, 0, None
         self.lags = LAGS if order is not None else -1       # ticks behind a state that a route may be boarded from
         self.lift, self.gravity, self.attributes = climbing(world) if args.lift else (None, None, None)
+        # Floors to stand on, in the order as slots from WAY: {slot: the line's ends}. A state has one down
+        # once it stands on it with everything before it in the order down (mark).
+        self.floors = {WAY + index: tuple(line) for index, line in enumerate(getattr(args, 'floor', None) or ())}
+        self.virtual = sum(1 << slot for slot in self.floors)
+        require(order is not None or not self.floors, 'a floor to stand on is part of an --order')
         if order is not None:
             self.order, self.breaks, self.places = list(order), None, None
+            if self.floors:
+                middles = {slot: ((x0 + x1) / 2.0, (y0 + y1) / 2.0) for slot, (x0, y0, x1, y1) in self.floors.items()}
+                world.track = [{**row, **middles} for row in world.track]
             with world.root.keep() as walker:
                 # What the kept inputs' breaks open or close; past them the neutral run's geometry stands.
                 self.guide = S.Guide.along(walker, pads[:args.from_tick], world.track, world.guide)
+            for field in {id(field): field for _, field in self.guide.samples}.values():
+                for slot, line in self.floors.items():
+                    field.add(slot, G.floor_points(line, 4.0))
             self.guide.lift = self.lift
             self.pace = {slot: args.pace for slot in self.order}
         else:
@@ -534,6 +546,27 @@ class Beam:
                 (x, y, last - tick, used) for tick, ((x, y), used) in enumerate(zip(places[first:press + 1], jumps[first:press + 1]), first))
             (tx, ty), (x, y) = self.world.track[min(last, len(self.world.track) - 1)][slot], places[last]
             self.hits.add((round(abs(tx - x)), round(ty - y)))
+
+    def mark(self, state, before):
+        """A state as the search counts it: with the floors its parent had stood on (`before`, the parent's
+        targets), and any it now stands on with all before it in the order down, among its targets broken.
+
+        A floor in the order is a place to come to on the way: every merit is a way to a target, and a
+        way that goes by a floor (to have its jumps again under the next target) is behind at each break
+        on it. On Zelda's course the records land on the floor under the fourth target and jump for it;
+        the search fell past, broke the two below sooner and took a special back up, fifty ticks."""
+        if state is None or not self.floors:
+            return state
+        mask = state['broken_targets'] | (before & self.virtual)
+        if not state['ground_or_air']:
+            x, y = state['position']
+            for slot, (x0, y0, x1, y1) in self.floors.items():
+                if (not mask >> slot & 1 and min(x0, x1) - 1.0 <= x <= max(x0, x1) + 1.0
+                        and abs(y - (y0 + (y1 - y0) * (x - x0) / ((x1 - x0) or 1.0))) <= 1.0
+                        and all(mask >> earlier & 1 for earlier in self.order[:self.order.index(slot)])):
+                    mask |= 1 << slot
+        state['broken_targets'] = mask
+        return state
 
     def stage(self, mask):
         for index, slot in enumerate(self.order):
@@ -828,6 +861,8 @@ class Beam:
         fresh, done = {}, None
         for (node, key, chosen, whole), replies in zip(asked, self.branches(requests)):
             self.expansions += len(replies)
+            for state in replies:
+                self.mark(state, node.state['broken_targets'])
             states = replies[:len(chosen)]
             cells = [None if state is None else physical(state) for state in states]
             if whole:
@@ -913,6 +948,10 @@ class Beam:
                 if end is not None and end['terminal'] and end['outcome'] != COMPLETED:
                     end = None
                 if end is not None:
+                    if self.floors:
+                        stood = fresh[fine][2]['broken_targets'] & self.virtual
+                        self.mark(end, stood)
+                        marks = [(tick, mask | stood) for tick, mask in marks[:-1]] + [(end['tick'], end['broken_targets'])]
                     end['marks'] = marks
                     ends.setdefault(fine, []).append(end)
                 self.settled[fine][side] = (first, aerial, end)
@@ -1239,7 +1278,7 @@ class Beam:
                         # It rides for as long as it has broken what the route had by then. Asked to go on
                         # standing just as the route did, a rider a third of a unit off was let go within
                         # ticks, and it is such riders that finish: the route's inputs forgive that much.
-                        if tick >= len(rail.joints) or state['broken_targets'] != rail.joints[tick][0]:
+                        if tick >= len(rail.joints) or state['broken_targets'] & ~self.virtual != rail.joints[tick][0]:
                             rides = None
                     child = Node(node, pad, snapshot, state, held, stall, rides, ends)
                     if state['terminal']:
@@ -1379,6 +1418,10 @@ def main(argv=None):
     parser.add_argument('--order', type=lambda text: [int(slot) for slot in text.split(',')],
                         help="every target in an order to search on the guide alone, from the origin or, with a "
                              "route, from its --from-tick: the route's order up to there and any other after")
+    parser.add_argument('--floor', type=lambda text: [float(value) for value in text.split(',')], nargs='*', default=[],
+                        help="floors to stand on as part of an --order, each a line's ends x0,y0,x1,y1: the first is "
+                             f"slot {WAY} of the order, the next {WAY + 1}, and is down for a state that stands on it with "
+                             "everything before it in the order down")
     parser.add_argument('--output', type=Path, required=True,
                         help="the route found: written when sooner than the route's, or when an order completes")
     parser.add_argument('--build-dir', type=Path, required=True)

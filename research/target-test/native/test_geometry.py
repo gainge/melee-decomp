@@ -57,6 +57,14 @@ class GeometryTests(unittest.TestCase):
         self.assertGreater(f.headroom(0, 1, 100.0), 40.0 - 3 * CELL)
         self.assertEqual(f.headroom(40, 1, 100.0), 100.0)
 
+    def test_a_floor_added_is_priced_as_a_target(self):
+        # A floor to stand on, added after the field is made: near it the way is short, from anywhere along it.
+        f = Field([(-60, 0, 60, 0, 1, 0, 1), (30, 70, 60, 70, 1, 1, 1)], {0: [(0, 100)]})
+        f.add(16, [(30, 70), (45, 70), (60, 70)])
+        self.assertLess(f.distance(16, 58, 72), 6)
+        self.assertGreater(f.distance(16, -50, 1), 80)
+        self.assertLess(f.distance(0, 0, 95), 12)
+
     def test_blocked_query_has_no_answer(self):
         # A query inside a wall is unknown, never a path through it; the
         # search prices it as the straight line and its corrections take over.
