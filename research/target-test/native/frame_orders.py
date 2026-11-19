@@ -88,6 +88,7 @@ GAIN = 0.01             # nor any that gained less than this share of its ticks
 FIRST = 0.9             # what a pair's ticks in a search given up are counted at: a first search's are generous
 STUCK = 0.75            # a search given up no nearer its target than this share of where it began had not left the one before
 JOIN = 1.03             # a join hoped this far behind the best route is not searched
+SURVEY = 200            # ticks at least a pair asked about on its own stretch is given
 BESIDE = 12.0           # units apart at most two routes stood to break a target for the one's way on to be the other's
 PACE = 1.0              # units a tick the guide is priced at with no route and nothing measured (frame_beam --pace)
 
@@ -394,7 +395,9 @@ class Costs:
             # What a search spent on a pair before giving it up bounds only a pair nothing has taken:
             # where another search did take it, from wherever it stood, the pair is known to go in that.
             least = min(least, rough)
-        return max(least, min(hoped, hoped if rough is None else rough)) + (0.0 if hopeful else self.short)
+        # (What untried pairs have cost over hope is not owed by one that has been measured, in a search
+        # given up or on a stretch of its own.)
+        return max(least, min(hoped, hoped if rough is None else rough)) + (0.0 if hopeful or rough is not None else self.short)
 
     def estimate(self, order, hopeful=False):
         total = 0.0
@@ -450,7 +453,7 @@ class Costs:
                         rough = match(True)
                         least = self.bound(before, after, cost)
                         cost = max(least if rough is None else min(least, rough), min(cost, cost if rough is None else rough))
-                        cost += 0.0 if hopeful else self.short
+                        cost += 0.0 if hopeful or rough is not None else self.short
                     if total + cost < onward.get(j, math.inf):
                         onward[j] = total + cost
             reached = onward
@@ -565,6 +568,10 @@ def main(argv=None):
                         help='orders searched first that are one move (a target put at another place) from a route '
                              'already searched: of the moves from the best few routes of different orders, each time '
                              'the one the model hopes most of')
+    parser.add_argument('--survey', type=int, default=0,
+                        help="pairs of targets asked about first, each on its own stretch: of the pairs no route has "
+                             "taken and no search has measured, each time the one hoped nearest, searched from a "
+                             "route's break of its first target until its second breaks")
     parser.add_argument('--joins', type=int, default=0,
                         help="orders searched before the moves that join one searched route's way to some of its targets "
                              "with another's way on from the same place, whatever has been searched of them: each time "
@@ -628,7 +635,7 @@ def main(argv=None):
         shared += ['--lift']
     if args.steer:
         shared += ['--steer']
-    report = {'searched': []}
+    report = {'searched': [], 'surveyed': []}
 
     def measured(path):
         with R.RouteSession((args.build_dir / 'scene-start-probe').resolve(), args.asset_root.resolve(), origin) as session, \
@@ -662,7 +669,8 @@ def main(argv=None):
             # Its last target: the stretch is the rest of the course, and what it writes is a whole route.
             return (ticks - 1, path) if ticks is not None and path.exists() else (None, None)
         rows = [json.loads(line) for line in path.with_suffix('.log.jsonl').read_text().splitlines()]
-        at = next((row['tick'] for row in rows if row['event'] == 'stage' and row['stage'] == until), None)
+        # (At that stage or past it: a break that takes later targets of the order with it is logged as the stage it comes to.)
+        at = next((row['tick'] for row in rows if row['event'] == 'stage' and row['stage'] >= until), None)
         prefix = path.with_suffix('.until.json')
         return (at, prefix) if at is not None and prefix.exists() else (None, None)
 
@@ -755,6 +763,7 @@ def main(argv=None):
     routes = [(tuple(order), breaks, kept)] if kept else []      # every route searched whole: its order as it broke them, its breaks, its path
     stands = {str(kept): stood} if kept else {}                  # where each such route's fighter stood to each target, by path
     joined = {}     # what was hoped of each order the last time it was joined (joins)
+    surveyed = set()    # the pairs asked about on their own stretch (--survey)
     starts = []     # the same of what each search given up had reached: first targets to begin other orders from
     if args.seed or kept is None:
         # A seed's pairs are several times what the frame beam makes of them (a first target beside the
@@ -777,6 +786,11 @@ def main(argv=None):
             if (ticks, began, ended) not in costs.times.get((before, after, bool(rough)), ()):
                 costs.times.setdefault((before, after, bool(rough)), []).append((ticks, began, ended))
         costs.fit()
+        for row in earlier.get('surveyed', []):
+            surveyed.add(tuple(row['pair']))
+            if row.get('reached') and Path(row['reached']).exists():
+                starts.append(begun(Path(row['reached'])))
+                ways.append(Path(row['reached']))
         known = {}      # the pairs each route had taken, for what was untried when an order was picked
         for entry in earlier['searched']:
             # (An order from before a search along a route kept to that route's order, which came back as
@@ -994,6 +1008,52 @@ def main(argv=None):
 
     stopped = lambda: args.stop is not None and args.stop.exists()
     write()
+    def unasked():
+        """The pairs no route has taken and no search has measured, nearest first: (the ticks hoped, the
+        target before, the target after, the soonest searched route that breaks the first with the second
+        standing)."""
+        pairs = []
+        for before in (None, *order):
+            for after in order:
+                if after == before or (before, after) in costs.taken or (before, after) in costs.rough or (before, after) in surveyed:
+                    continue
+                donors = [known for known in routes if before is None or known[0].index(before) < known[0].index(after)]
+                if donors:
+                    pairs.append((costs.hoped(before, after), before, after, min(donors, key=lambda known: known[1][-1])))
+        return sorted(pairs, key=lambda pair: pair[0])
+
+    # A pair no route has taken is priced by a fit to those taken, and by what any search given up on it
+    # had spent, which stands for good: nothing takes the pair again to say otherwise. On Zelda's course
+    # a search of the first round, from the origin with nothing learned, spent 361 ticks on the pair from
+    # the low right target to the one below the box and was given up; every order that goes that way was
+    # priced 300 ticks over what it takes (31, asked directly) for nineteen rounds. A pair asked on its
+    # own stretch, from a route's break of its first target until its second breaks, is a minute or two.
+    for number in range(args.survey):
+        if stopped() or not routes:
+            break
+        pair = next((pair for pair in unasked() if mine(('pair', pair[1], pair[2]))), None)
+        if pair is None:
+            break
+        hoped, before, after, donor = pair
+        count = donor[0].index(before) + 1 if before is not None else 0
+        tick = donor[1][count - 1] if count else 0
+        candidate = list(donor[0][:count]) + [after] + [slot for slot in donor[0][count:] if slot != after]
+        by = tick + int(max(SURVEY, 4 * hoped))
+        surveyed.add((before, after))
+        row = {'pair': [before, after], 'from': tick, 'of': str(donor[2]), 'hoped': round(hoped), 'at': None, 'reached': None}
+        if not args.dry:
+            at, prefix = stretch(candidate, donor[2], tick, f'pair-{number:02d}', count + 1, by)
+            row.update(at=at, reached=prefix and str(prefix))
+            if prefix is not None:
+                starts.append(begun(prefix))
+                ways.append(prefix)
+            else:
+                costs.least[before, after] = max(costs.least.get((before, after), 0.0), FIRST * (by - tick))
+        report['surveyed'].append(row)
+        if args.dry:
+            print(json.dumps(row))
+        else:
+            write()
     for number in range(args.joins):
         if stopped():
             break

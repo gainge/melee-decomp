@@ -122,7 +122,7 @@ class Course:
             """A later round's search on one share: the best move no other has claimed while any is hoped
             better than its base, then the model's picks, `c` from beyond the moves and by hope alone."""
             return [*(['--beyond', '--hopeful'] if kind == 'c' else []), '--arena', shares[kind], '--route', self.state['best'],
-                    '--joins', args.joins, '--moves', args.moves, '--tries', args.tries, '--bases', args.bases, '--claims', folder / 'claims',
+                    '--survey', args.survey, '--joins', args.joins, '--moves', args.moves, '--tries', args.tries, '--bases', args.bases, '--claims', folder / 'claims',
                     '--stop', folder / 'stop', *resume()]
 
         if self.state['best'] is None:
@@ -351,6 +351,7 @@ def parse(argv=None):
     parser.add_argument('--refines', type=int, default=2, choices=(1, 2), help='routes refined a round, side by side, at most')
     parser.add_argument('--lift', action='store_true', help='as frame_beam --lift, for every search')
     parser.add_argument('--steer', action='store_true', help='as frame_beam --steer, for every search and pass')
+    parser.add_argument('--survey', type=int, default=0, help='as frame_orders --survey, for each search of a later round')
     parser.add_argument('--joins', type=int, default=2, help='as frame_orders --joins, for each search of a later round')
     parser.add_argument('--wide-beam', type=int, default=3000,
                         help="the widest beam the best route is passed at again, once passes at narrower ones found nothing")
