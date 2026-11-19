@@ -274,7 +274,7 @@ def check_stale(folder):
     """A refined route of another order within reach of the best, not passed since the best was made, is
     refined again with the ways it never had; once passed, it is not; one out of reach never is."""
     argv = ['--case', str(folder / 'case.json'), '--output', str(folder / 'out'), '--build-dir', str(folder), '--poll', '0',
-            '--near', '0.06']
+            '--stale', '0.03']
     course = C.Course(C.parse(argv), lambda *_: Done())
     best = str(folder / 'best.json')
     course.state.update(best=best, ticks=720, rounds=[

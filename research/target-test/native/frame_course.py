@@ -200,7 +200,7 @@ class Course:
         return [(self.state['ticks'], best, last['order'], beam)]
 
     def stale(self):
-        """The soonest refined route of another order than the best's, within --near of the best, that has
+        """The soonest refined route of another order than the best's, within --stale of the best, that has
         not been passed since the best was made; else nothing. A pass goes by the other routes' ways to
         each target, and one made before the best existed had none of its ways: on Zelda's course an
         order much as the records run it was refined once, at 734, and the right-side climb onto the
@@ -214,7 +214,7 @@ class Course:
         soonest = {}
         for number, row in rows:
             key = tuple(row['order'])
-            if row['steps'][-1] <= self.state['ticks'] * (1 + self.args.near) and key != tuple(order):
+            if row['steps'][-1] <= self.state['ticks'] * (1 + self.args.stale) and key != tuple(order):
                 soonest[key] = min(soonest.get(key, (1 << 30, '')), (row['steps'][-1], row['route']))
         for ticks, route in sorted(soonest.values()):
             passed = max(number for number, row in rows if row['route'] == route or row.get('from') == route)
@@ -355,6 +355,10 @@ def parse(argv=None):
                         help="frame_beam --delta of the second of a lone route's two passes (0: the same as the first)")
     parser.add_argument('--depth', type=int, default=3,
                         help="frame_beam --through-depth of the second of a lone route's two passes (2: the same as the first)")
+    parser.add_argument('--stale', type=float, default=0.03,
+                        help="how far behind the best, as a share, a route of another order may be and still be passed "
+                             "again once the best has changed (on Zelda's course four such passes, of routes 1.5 to 3% "
+                             "behind, gained 0, 0, 3 and 0 ticks)")
     parser.add_argument('--refills', type=int, default=3,
                         help="searches a round may start on the share of one that has ended while others go on")
     args = parser.parse_args(argv)
