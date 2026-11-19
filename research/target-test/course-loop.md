@@ -17,7 +17,8 @@ refines what it kept. Refining is [`trim.py`](native/trim.py) `--techniques`, a
 of two, then `trim.py` again. Each round resumes the order model from every earlier
 report, so it learns what refining made of each order. The first round picks orders
 from the seed. Later rounds run three searches side by side on a third of the arena
-each. Each first searches up to `--joins` (two) orders that join one known route's way to a
+each. With `--survey N` each first measures up to N pairs of targets that no route has taken,
+on a stretch of a minute or two apiece. Each then searches up to `--joins` (two) orders that join one known route's way to a
 set of targets with another's way on from the same place, then moves and picks. They share a
 claims folder, and the first to keep a route sooner than the best tells the others to stop. One that ends while the others go on has its share taken by
 another of its kind (`--refills`, three a round). A round that keeps nothing within
@@ -36,7 +37,7 @@ Settings that differed on Zelda's course (2026-11-17): `--lift` (the climbing gu
 needed there for the high targets), `--near 0.06` (first searches and passes of a new
 order land 4 to 10% behind what refining makes of it) and `--idle 4`; from round 19
 (2026-11-18) `--steer`, which makes every search about 1.7 times as long where the route
-climbs by a special.
+climbs by a special, and from round 21 `--survey 20`.
 
 ## Before a run
 
@@ -176,6 +177,9 @@ parts of a sooner route in different routes:
   state badly placed for what comes after, and where it stands says which: there, the
   third target from inside the beam, sixty ticks sooner and worth it only with the
   right tail.
+- **Read the model's bounds** (`least` and `left` in a round's `report.json`). A pair
+  priced in the hundreds beside targets a short fall apart is a search given up long
+  ago, not the pair's cost; `--survey` measures it.
 
 ## Another fighter
 

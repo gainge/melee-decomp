@@ -1148,7 +1148,14 @@ records for the whole route.
       swap ahead of the route there: what finds one move that breaks two
       targets, which the model's sum over pairs cannot price. `--windows 3`
       asks the same of every three targets next to each other, each of their
-      other orders on its own stretch. `--joins N` then searches orders
+      other orders on its own stretch. `--survey N` asks about pairs of
+      targets no route has taken and no search has measured, nearest hoped
+      first, each on its own stretch: from the soonest route's break of the
+      first target until the second breaks, a minute or two. An untried
+      pair is otherwise a fit to the pairs taken and, where a search was
+      given up on it, what that search had spent, which nothing revises; a
+      pair measured so costs what it took and owes nothing for being
+      untried. `--joins N` then searches orders
       that join one searched route's way to a set of targets with another's
       way on from there: two routes with the same targets down, the same one
       last and from within twelve units of the same place are in one state

@@ -1758,6 +1758,21 @@ unprompted (the high targets at 531 and 539, from 544 and 552) and 3 and 6 falli
 the beam (581, 600); its last leg, from 6 over the beam's top to 9, is 119 ticks. A pass
 of each with `--steer` gained nothing, as did the pass of round 18's 728-tick route.
 
+Both routes' stretches searched alone at beam 2000 with `--steer` (the low targets to
+target 1; the high targets to the end) came to the route's own ticks. What the search
+makes of these two orders is what it has.
+
+**A pair given up once stood for good.** The model prices a pair no route has taken by a
+fit, and by what a search given up on it had spent. A first-round search, from the origin
+with nothing learned, was given up after 361 ticks on the pair from the low right target
+(6) to the one under the box (2); that became the least the pair could cost, and the
+least of every untaken pair from 6. Asked directly, from the 720 route's break of 6, the
+pair takes 31 ticks. For nineteen rounds no order that takes the right side's low
+targets first and goes down from them was within 300 ticks of a pick: the model made such
+an order 955 where its known pairs and that one stretch come to under 700. 36 of 100
+pairs had been taken. `frame_orders --survey` asks about the others on their own
+stretches; in the loop from round 21 (`--survey 20`, 51 pairs to ask).
+
 ## Next work and acceptance
 
 The pruning benchmark is the acceptance harness: four spawn puzzles, eight or
