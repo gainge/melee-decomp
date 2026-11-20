@@ -318,7 +318,43 @@ class Course:
             self.save()
             print(json.dumps({'round': number, 'refined': [[row['order'], row['steps']] for row in entry['refined']],
                               'ticks': self.state['ticks'], 'seconds': entry['seconds']}), flush=True)
+        if args.polish and not (args.target and self.state['ticks'] and self.state['ticks'] <= args.target):
+            self.polish()
         return self.state
+
+    def polish(self):
+        """The best routes of the soonest few orders, each searched again a stretch at a time at the dear
+        settings (polish.py): what the rounds' passes, kept to an hour or two, leave. One route at a time:
+        its searches hold as many states as the host has room for."""
+        args, soonest = self.args, {}
+        for known in self.state['known']:
+            if Path(known['route']).exists():
+                key = tuple(known['order'])
+                soonest[key] = min(soonest.get(key, (1 << 30, '')), (known['ticks'], known['route']))
+        done = {entry['route'] for entry in self.state.get('polished', [])}
+        for ticks, route in sorted(soonest.values())[:args.polish]:
+            if route in done:
+                continue
+            began, folder = time.time(), self.out / f"polish-{len(self.state.get('polished', [])) + 1:02d}"
+            ways = [path for _, path in sorted(soonest.values())[:3] if path != route]
+            self.run('polish.py', [*self.shared, '--route', route, '--output', folder, '--vocabulary', self.vocabularies[0],
+                                   '--arena', args.arena, '--jobs', args.polish_jobs, '--passes', args.polish_passes,
+                                   *(['--ways', *ways] if ways else []), '--', '--each', args.polish_each,
+                                   *(['--lift'] if args.lift else []), *(['--steer'] if args.steer else [])],
+                     self.out / f'{folder.name}.log').wait()
+            best = folder / 'best.json'
+            came = ticks_of(best) if best.exists() else ticks
+            self.state.setdefault('polished', []).append({'route': route, 'ticks': ticks, 'came': came, 'folder': str(folder),
+                                                          'seconds': round(time.time() - began)})
+            if came < self.state['ticks']:
+                kept = self.out / f'polished-{folder.name[-2:]}.json'
+                shutil.copy(best, kept)
+                shutil.copy(best, self.out / 'best.json')
+                self.state.update(best=str(kept), ticks=came)
+            self.save()
+            print(json.dumps({'polished': route, 'ticks': ticks, 'came': came, 'best': self.state['ticks']}), flush=True)
+            if args.target and self.state['ticks'] <= args.target:
+                break
 
 
 def parse(argv=None):
@@ -353,6 +389,12 @@ def parse(argv=None):
     parser.add_argument('--lift', action='store_true', help='as frame_beam --lift, for every search')
     parser.add_argument('--steer', action='store_true', help='as frame_beam --steer, for every search and pass')
     parser.add_argument('--each', type=int, default=0, help='as frame_beam --each, for every search and pass')
+    parser.add_argument('--polish', type=int, default=0,
+                        help="once the rounds have ended short of --target: the best routes of this many orders, soonest "
+                             "first, each searched again a stretch at a time (polish.py)")
+    parser.add_argument('--polish-each', type=int, default=2, help='as frame_beam --each, for the polish')
+    parser.add_argument('--polish-jobs', type=int, default=3, help='as polish.py --jobs')
+    parser.add_argument('--polish-passes', type=int, default=1, help='as polish.py --passes')
     parser.add_argument('--survey', type=int, default=0, help='as frame_orders --survey, for each search of a later round')
     parser.add_argument('--joins', type=int, default=2, help='as frame_orders --joins, for each search of a later round')
     parser.add_argument('--wide-beam', type=int, default=3000,
