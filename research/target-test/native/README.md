@@ -1106,7 +1106,14 @@ records for the whole route.
       (its motion and frame, facing, jumps, which way it moves), the button
       it holds and its pad's latent rank, and with `--spread N` its place
       in cells N units wide. Where a stage's states are doing few things
-      (a fall) `--per` and not the beam is how many are kept. `--arena N`
+      (a fall) `--per` and not the beam is how many are kept. How fast it
+      falls is part of a niche (a fast fall is nearer any target below and
+      took a niche of falls whole), and `--each N` keeps every niche's best
+      N before any niche has more, where the beam is otherwise filled by
+      merit from all of them: together they found the slow fall and double
+      jump onto a floor that no beam had (about 300 seconds for 120 ticks at
+      beam 1000, holding up to 5,700 states). `--soft` draws a share more at
+      random by merit. `--arena N`
       keeps the frontier in a route arena of N workers instead of a process
       per state: the same search (the replies are the same records), about
       one and a half times as fast on sixteen cores, with one-tick branches

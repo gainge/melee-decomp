@@ -1818,6 +1818,36 @@ jumps it has back, is in no merit. No setting of the cut tried keeps a line that
 behind. `frame_beam --floor` (a floor in the order as a place to stand on) draws the
 search to the L's floor, by a special. Not found as of this entry; best 717.
 
+**Found, with two more changes (2026-11-20).** A search of the opening set beside a line
+that lands (the kept states nearest it, tick by tick) held that line's states to a tenth
+of a unit for nine ticks and then kept only the same move at the same place falling fast
+(2.6 a tick against 2.0). A fall and a fast fall were one niche, the fast one is nearer
+any target below on every tick, and it took the niche whole, at any `--per`.
+
+- **How fast a fighter falls is part of its niche** (half a unit a tick to a niche). The
+  slow fall's states were then kept through target 2 and down to the double jump.
+- **`--each N`: every niche's best N are kept before any niche has more.** With the falls
+  apart there are more niches than the beam holds at six apiece, and the beam was filled
+  by merit again: the slow fall, 11 ticks from target 2 against the fast one's 5, was cut.
+
+With both (`--each 2`, beam 1000) the search of the opening from tick 84 stands on the
+L's floor at tick 204 by the double jump (213 by the special before; the hand line 197),
+and from tick 124 of the hand line at 197 (228 before). A share drawn at random by merit
+(`--soft`), a wider `--per`, niches apart by place (`--spread`) and a wider `--delta`
+each left it unfound.
+
+It is found with the floor in the order (`--floor`). Without it the order's own search
+comes to target 1 at 333 as before: the line by the floor breaks 8 six ticks later than
+the special's and is behind at that break.
+
+**And it is not where the record gains.** Carried on to target 1, the line by the floor
+breaks it at 334, the special's line at 333 to 340: both stand on 8's platform at 245 to
+246. The record's opening and this one come to the beam before the climb level, as the
+user had said of an earlier route; the ten ticks to the record are in the climb and the
+right side. The 717-tick route's last stretch (the high targets to the end) searched alone
+with the new settings came to its own 716; a sweep of aerials on the fall after 9 breaks
+6 three ticks sooner at most. Where the record is sooner there is not known.
+
 The host restarted twice under these runs. `/tmp` is in memory, and each process killed
 by a restart left its route folder there: 1,300 of them held 9.5 GB.
 

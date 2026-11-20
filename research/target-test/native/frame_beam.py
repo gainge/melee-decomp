@@ -155,6 +155,7 @@ COMPLETED = 6
 POSITION, VELOCITY = 1.0, 0.25    # the fine cell's grain, in stage units and units per tick
 AHEAD = 4.0                       # ticks of its velocity a state is judged ahead of itself
 HORIZON = 90                      # ticks a state that cannot act is followed for
+FALLING, FALLS = 0.5, 8          # units a tick of falling speed to a niche, and the niches of it at most
 NEAR = 4.0                        # units to the side of its target within which a followed state is not steered
 PACE = 0.5                        # least units a tick the guide's distance is priced at
 PLACE = 8.0                       # units to a side of the places whose visits a routeless search counts
@@ -203,12 +204,17 @@ def kind(state, held):
 
 
 def niche(state):
-    """What the fighter is doing: the group a state competes in for the beam."""
+    """What the fighter is doing: the group a state competes in for the beam. How fast it falls is part
+    of that. A fast fall is nearer any target below on every tick, and one niche for every fall went
+    to the fast ones whole: but height is what a fighter climbs with, and the fall that keeps it is
+    another thing done. On Zelda's course the records fall slowly onto the two low targets and double
+    jump from high enough to land under the next; a search held that fall's states beside the fast
+    ones for nine ticks and then kept none of them, at any beam."""
     motion = state['motion_id']
     vx, vy = state['velocity']
     return (state['broken_targets'], motion, -1 if motion in FREE else int(state['anim_frame']) // 3,
             state['ground_or_air'], min(state['jumps_used'], 2), state['facing'] > 0,
-            (vx > 0.3) - (vx < -0.3), (vy > 0.5) - (vy < -0.5))
+            (vx > 0.3) - (vx < -0.3), 1 if vy > 0.5 else max(-FALLS, math.floor(vy / FALLING)) if vy < -0.5 else 0)
 
 
 class Vocabulary:
@@ -466,6 +472,7 @@ class Beam:
         self.lift, self.gravity, self.attributes = climbing(world) if args.lift else (None, None, None)
         # Floors to stand on, in the order as slots from WAY: {slot: the line's ends}. A state has one down
         # once it stands on it with everything before it in the order down (mark).
+        self.chance = random.Random(getattr(args, 'seed', 0))
         self.floors = {WAY + index: tuple(line) for index, line in enumerate(getattr(args, 'floor', None) or ())}
         self.virtual = sum(1 << slot for slot in self.floors)
         require(order is not None or not self.floors, 'a floor to stand on is part of an --order')
@@ -1118,6 +1125,14 @@ class Beam:
             # behind every state that only hopes to be through both sooner, and there are never many.
             taken = [member for member in sorted(picked, key=onward) if member[4]][:int(beam * SURE)]
             picked.difference_update(taken)
+            if self.args.each:
+                # Every niche's own best few, before any niche has more: the beam then holds each thing
+                # its states are doing, somewhere, and the rest of it the best of all of them. Filled by
+                # merit alone it is the leading way gone a thousand ways.
+                own = sorted(member for members in niches.values() for member in sorted(members, key=onward)[:self.args.each]
+                             if member not in taken)[:max(0, beam - len(taken))]
+                picked.difference_update(own)
+                taken += own
             # States on the ground, next: somewhere to try again from. Every merit is a distance or a
             # count of ticks, and over a pit the states that best them are the ones falling into it. On
             # Samus's course a search had nine targets down and a state standing on a platform below the
@@ -1132,7 +1147,23 @@ class Beam:
                 picked.difference_update(best)
                 taken += best
             # (Shares that come to more than the beam leave none to the rest: a negative slice would keep all but a few.)
-            chosen += taken + sorted(picked)[:max(0, beam - len(taken))]
+            rest = sorted(picked)[:max(0, beam - len(taken))]
+            chosen += taken + rest
+            if self.args.soft:
+                # A share more, drawn from every state of the group not kept, each as likely as it is
+                # near the best of them: e to the minus its ticks behind over --heat. The best few by
+                # each merit are the same way gone a little differently, and a way that is behind
+                # until it pays (a slower fall that keeps its height; a jump turned round for the move
+                # after) has none of them from the tick it falls behind. Drawn so, the states of such
+                # a way are kept in proportion to their number and how far behind they are.
+                held = {member[2] for member in taken} | {member[2] for member in rest}
+                pool = [member for members in niches.values() for member in members
+                        if member[2] not in held and math.isfinite(member[3])]
+                if pool:
+                    least = min(member[3] for member in pool)
+                    # (The k largest of u ** (1 / weight): a draw of k without putting back, each by its weight.)
+                    keyed = sorted(pool, key=lambda member: -math.log(self.chance.random() or 1e-12) / math.exp(-(member[3] - least) / self.args.heat))
+                    chosen += keyed[:int(beam * self.args.soft)]
         names = {group: str(group[0]) if group[2] is None or (not group[1] and group[2] == self.order[group[0]])
                  else f'{group[0]}+{group[1]:x}>{group[2]}' for group in staged}
         return [member[2] for member in chosen], {names[group]: self.describe(niches, fresh) for group, niches in staged.items()}
@@ -1455,6 +1486,14 @@ def main(argv=None):
     parser.add_argument('--asset-root', type=Path, default=ROOT / 'research/target-test/local/extracted/files')
     parser.add_argument('--beam', type=int, default=1500, help='states kept per stage and tick')
     parser.add_argument('--per', type=int, default=6, help='states kept per niche')
+    parser.add_argument('--each', type=int, default=0,
+                        help="states of every niche kept before any niche has more: its best this many through its "
+                             "next targets (0: the beam is filled by merit from each niche's best --per)")
+    parser.add_argument('--soft', type=float, default=0.0,
+                        help="share of the beam kept besides it, drawn from a group's other states by how near "
+                             "the best of them each is through its next targets (--heat)")
+    parser.add_argument('--heat', type=float, default=25.0,
+                        help="ticks behind the best at which a state is e times less likely to be drawn for --soft")
     parser.add_argument('--spread', type=float, default=0.0,
                         help="units to a side of the places a niche is kept apart by: states doing the same thing "
                              "this far apart do not compete (0: a niche is what its states are doing, wherever)")
