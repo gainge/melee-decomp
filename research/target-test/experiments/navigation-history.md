@@ -1884,6 +1884,40 @@ Stretches searched alone since, each five to fifteen minutes with the host to it
   kept states turn on which kinds it tries whole again, which is drawn at random.
 - A sweep of aerials after 9: target 6 three ticks sooner at most.
 
+### Zelda's course: 703 ticks, under the record (2026-11-20)
+
+`polish.py` searches a refined route again a stretch at a time at the dear settings
+(`--each 2 --steer --lift`), judges each stretch two targets past its own, and searches
+the stretches furthest ahead on to the route's end.
+
+| route polished | screens | kept | |
+|---|---|---|---|
+| 715 (4 3 6 9 0 5 8 2 7 1) | 140 minutes, two at a time | 713 | `beam-zelda-588-01`, `matched_terminal` |
+| 717 (4 8 2 7 1 0 5 3 9 6, the record's order) | 120 minutes, three at a time | **703** | `beam-zelda-578-01`, 578 frames, 9.63 s, `matched_terminal` |
+
+The record is 583 frames (9.72 s). The 703 is the first stretch of the 717-tick route
+searched on from the origin to the end: a whole pass at the dear settings, 100 minutes
+beside two others. No order, input or floor was given it. The order is the loop's own
+(round 23, a join). Its opening is the records' in kind: off the left of the box, 8 and 2
+by one up air on a slow fall (142, 157), a double jump at y -114 and 7 by a rising aerial
+(183), down on the L's lower floor (201), a jump and a waveland onto the edge of 8's
+platform (230), and one special to the beam (293) where the route took two (309). Target
+1 at 324 for 334; the rest is the route's own way, ten ticks sooner, and three more on
+the last targets.
+
+What it took, in the order found: the climbing guide (`--lift`); a committed move
+followed five ways (`--steer`); known routes' halves joined (`--joins`), which made the
+717; no shield in place of a plain pad once an aerial can be acted out of; the button
+held and a pad's latent rank in the niche; how fast a fighter falls in the niche; and
+every niche's best kept first (`--each`). The last two are what let a pass hold a fall
+that keeps its height. The pair survey, the floor in an order, the drawn share and the
+niches by place found nothing of it.
+
+The screens ranked the stretch that led to it first only by chance of its 16 ticks at
+its judging; two stretches with more (26 and 41 on the other route, 65 on this) were a
+target taken sooner from a worse place. A whole pass at these settings is what found the
+route, and took as long as the stretches together.
+
 The host restarted twice under these runs. `/tmp` is in memory, and each process killed
 by a restart left its route folder there: 1,300 of them held 9.5 GB.
 

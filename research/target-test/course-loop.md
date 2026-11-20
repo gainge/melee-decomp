@@ -185,6 +185,23 @@ parts of a sooner route in different routes:
   priced in the hundreds beside targets a short fall apart is a search given up long
   ago, not the pair's cost; `--survey` measures it.
 
+## After the loop: stretch polish
+
+The loop's passes run at settings that keep a round to an hour or two. When it has
+plateaued near a time worth more, [`polish.py`](native/polish.py) searches the best route
+again a stretch at a time at the dear ones:
+
+```sh
+.venv/bin/python -B research/target-test/native/polish.py --case CASE --route ROUTE \
+  --output DIR --build-dir build/host-13/native-gate --vocabulary VOCABULARY \
+  --arena 30 --jobs 3 --confirm 3 -- --each 2 --steer --lift
+```
+
+A pass is two to four hours with the host to itself (stop the loop first: three searches
+at these settings hold some twelve thousand states). On Zelda's course it made 703 of
+the loop's 717, under the record; the loop had stood within two ticks of 717 for six
+rounds.
+
 ## Another fighter
 
 Untested. What is per fighter, or was only exercised on Ganondorf:

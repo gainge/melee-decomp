@@ -1203,6 +1203,20 @@ records for the whole route.
       it and the others pass it over; `--stop FILE` ends a search before its
       next order once the file is there, and `--hopeful` makes its picks by
       what is hoped of each order, with nothing added for pairs untried.
+    - **Stretch polish** ([`polish.py`](polish.py)) searches a refined route
+      again a stretch at a time at settings too dear for every pass:
+      `polish.py --case CASE --route ROUTE --output DIR --build-dir BUILD
+      --vocabulary FILE [--jobs 3] -- --each 2 --steer --lift`. Each stretch
+      runs from the break before one of the route's targets until the
+      targets `--ahead` (2) past its own are down, and is judged there
+      against the route; `--jobs` run at once, each with a copy of the
+      vocabulary and a seed of its own, so a stretch searched again finds
+      what it found. The `--confirm` stretches furthest ahead are searched
+      on to the route's end, the soonest route kept, and the pass made
+      again from it (a stretch judged before the tick the kept route was
+      searched from is not screened again). On Zelda's course it took the
+      loop's 717-tick route to 703, under the record, in a pass of under
+      four hours.
     - **The course loop** ([`frame_course.py`](frame_course.py)) is those
       tools in turn, unattended, from a seed route (or from the origin
       without one) to a refined one:
