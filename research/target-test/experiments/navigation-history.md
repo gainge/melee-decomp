@@ -1848,6 +1848,16 @@ right side. The 717-tick route's last stretch (the high targets to the end) sear
 with the new settings came to its own 716; a sweep of aerials on the fall after 9 breaks
 6 three ticks sooner at most. Where the record is sooner there is not known.
 
+A pass along Samus's course's 694-tick route with `--each 2` (20 minutes, the host to
+itself) came to 693: no worse on a course already refined. On Zelda's, the stretches of
+the 717-tick route searched alone with it: the last (from tick 500), 715, landing on the
+L's floor by the double jump with no floor in the order (the target after is far above,
+and the climbing guide then prices a state standing with its jumps back ahead of one
+falling with a special) and wavelanding onto the platform above; the climb, one tick.
+715 is the best route (`beam-zelda-590-01`, 590 frames, `matched_terminal`), eight
+ticks short. A whole pass with `--each 2` held 4,000 states and made 40 ticks in ten
+minutes on 28 workers: too slow to be a pass's default as it is.
+
 The host restarted twice under these runs. `/tmp` is in memory, and each process killed
 by a restart left its route folder there: 1,300 of them held 9.5 GB.
 
