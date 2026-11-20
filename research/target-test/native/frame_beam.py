@@ -568,8 +568,15 @@ class Beam:
         state['broken_targets'] = mask
         return state
 
-    def niched(self, state):
-        """The group a state competes in: what it is doing (niche) and, with --spread, about where.
+    def niched(self, child):
+        """The group a child competes in: what it is doing (niche), the button it holds and what its pad
+        has left behind it that no cell shows yet (its latent rank), and, with --spread, about where.
+
+        A pad whose effect comes a tick later makes a child that looks like its siblings and is not:
+        the stick on a squat's last read tick decides which way the jump goes. Such children share a
+        niche with every other squat on that frame, all level on every merit, and a niche keeps a few:
+        which, was chance. The records' first jump on Zelda's course is a hop back from a pivot, and the
+        child that carried it was cut on the tick it was made, at a merit of nothing to its target.
 
         A niche's few best by each merit are all of it that is kept, and every merit is a way to a
         target: of the states falling toward one, the lowest. Height is what a fighter climbs with, and
@@ -577,10 +584,12 @@ class Beam:
         records fall slowly onto the two low targets, double jump from high enough to land on the floor
         under the next and take one special fewer; a search begun seven ticks before that fall can part
         from a fast one kept only fast falls, whatever the beam."""
+        node, pad, state, held, _ = child
+        key = niche(state) + (held, self.vocabulary.rank(kind(node.state, node.held), pad) if node is not None else 0)
         if not self.args.spread:
-            return niche(state)
+            return key
         x, y = state['position']
-        return niche(state) + (math.floor(x / self.args.spread), math.floor(y / self.args.spread))
+        return key + (math.floor(x / self.args.spread), math.floor(y / self.args.spread))
 
     def stage(self, mask):
         for index, slot in enumerate(self.order):
@@ -1063,7 +1072,7 @@ class Beam:
         for (fine, _, mask, _, _), rows in zip(asked, self.scores(asked)):
             stage, state = self.stage(mask), fresh[fine][2]
             for window, aim, by_guide, by_way, through, both, own, least in rows:
-                staged.setdefault((stage, window, aim), {}).setdefault(self.niched(state), []).append(
+                staged.setdefault((stage, window, aim), {}).setdefault(self.niched(fresh[fine]), []).append(
                     (by_guide, by_way, fine, through, both, own, least))
                 levels[stage] = min(levels.get(stage, own), own)
         # What headway each stage has made on its own target: the least any state's way to it by the guide

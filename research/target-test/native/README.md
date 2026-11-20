@@ -1100,7 +1100,13 @@ records for the whole route.
       on it. On Zelda's course the search does go by the floor under the
       fourth target when asked, by a special, which is no sooner; the
       records' way onto it by a double jump it has not found (see the
-      evidence log). No search asks for a floor of itself yet. `--arena N`
+      evidence log). No search asks for a floor of itself yet. The kept
+      states of a stage are each niche's best `--per` by each merit, then
+      the best of those up to the beam; a niche is what a fighter is doing
+      (its motion and frame, facing, jumps, which way it moves), the button
+      it holds and its pad's latent rank, and with `--spread N` its place
+      in cells N units wide. Where a stage's states are doing few things
+      (a fall) `--per` and not the beam is how many are kept. `--arena N`
       keeps the frontier in a route arena of N workers instead of a process
       per state: the same search (the replies are the same records), about
       one and a half times as fast on sixteen cores, with one-tick branches

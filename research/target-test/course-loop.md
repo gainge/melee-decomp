@@ -64,6 +64,10 @@ climbs by a special, and from round 21 `--survey 20`.
 - **The fighter's vocabulary** (`--vocabulary`). For Ganondorf, start from
   `local/tour/course-01-samus/vocabulary-a.pkl`; the loop copies it. A new fighter has
   none, and its first searches build it, which is most of their cost.
+- **An empty `/tmp`.** It is in memory on this host. A process killed without cleaning up
+  (a restart, a `kill -9`) leaves its `/tmp/btt-route-*` folder, about 7 MB each; 1,300 of
+  them held 9.5 GB and the host restarted under the next runs. With nothing running,
+  remove them.
 - **The host to itself.** Two loops, or a loop beside a tour run, slow each other more
   than they share. Memory (30 GB) is the binding limit: arena images are 1 to 2 MB
   each, and running out has restarted the container and killed every run. Check

@@ -1773,6 +1773,54 @@ an order 955 where its known pairs and that one stretch come to under 700. 36 of
 pairs had been taken. `frame_orders --survey` asks about the others on their own
 stretches; in the loop from round 21 (`--survey 20`, 51 pairs to ask).
 
+Round 23 asked the 51 pairs (about two hours on three streams) and made three joins: 717,
+720 and 722. With every pair measured the model's picks by summed pairs are worse, not
+better: its first is the high targets from the spawn at 548, which its own reckoning by
+where the fighter stands puts near 1000. The order hoped for above (the right side's low
+targets, then down) is not sooner either: the two low targets do not fall to one move from
+that side (2 at 31 ticks, 7 at 73), and by where the fighter stands it comes to 693 hoped
+against 653 and 662 for the two orders kept at 717.
+
+### Zelda's course: the records' opening, and three ways the search loses it (2026-11-19)
+
+The records open 4, 2, 7, 8 with no special: a pivot, a hop back with an up air that
+breaks 4, a slow fall to the left with an up air on 2, a double jump with a rising up air
+on 7 that lands on the lower floor of the L, facing left, with both jumps back; then 8 by a
+rising up air through its platform and one special over the beam. Every route here breaks
+2 and 7 with one aerial at y -103, cannot jump until -134, and takes a special to 8's
+platform and another over the beam. A hand line of the records' opening, in the search's
+own pads, stands on the L's floor at tick 197 (4 at 108, 2 at 155, 7 at 192); the search
+comes to that floor at 213 by a special. Searches begun from ticks of the hand line find
+the landing from tick 131 on (floor at 194 to 199) and not from tick 124 or before.
+
+Following the hand line's own descendants through a search (which pad was offered, which
+child held its cell, what the cut made of it) found, in turn:
+
+- **An aerial's last frames could not be coasted through.** On odd ticks every pad without
+  a button was given with the shield, for the landing it halves. Once the aerial can be
+  acted out of, the shield is an air dodge: a state there dodged, jumped or attacked, and
+  never went on as it was. Fixed (the shield only while the aerial cannot be acted out of).
+- **A niche keeps six.** Kept states are each niche's best `--per` (6) by each merit, and
+  a niche is what a fighter is doing: every fall of a stage is one niche, so a search with
+  77 children and a beam of 1000 cut the line's state. This is why passes at beams 2000
+  and 3000 found nothing the pass at 1000 had not. `--per 48` and `--spread 12` (niches
+  apart by place) each left the opening unfound.
+- **Children that look alike and are not shared a niche.** The stick on a squat's last
+  read tick sets which way the jump goes and shows a tick later; that child was level
+  with every other squat on its frame and cut by chance. The niche now has the button
+  held and the pad's latent rank.
+
+With all three, the line's state is cut on its first tick in the air (tick 92): with the
+niches wide enough to hold it, the stage's beam is full of states nearer target 4 by a
+jab. The line is behind on every merit from there until the floor under 8, a hundred
+ticks on (4 at 108 against 87; 2 and 7 one at a time), and what makes it worth it, the
+jumps it has back, is in no merit. No setting of the cut tried keeps a line that long
+behind. `frame_beam --floor` (a floor in the order as a place to stand on) draws the
+search to the L's floor, by a special. Not found as of this entry; best 717.
+
+The host restarted twice under these runs. `/tmp` is in memory, and each process killed
+by a restart left its route folder there: 1,300 of them held 9.5 GB.
+
 ## Next work and acceptance
 
 The pruning benchmark is the acceptance harness: four spawn puzzles, eight or
