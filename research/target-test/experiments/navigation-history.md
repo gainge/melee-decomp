@@ -1858,6 +1858,32 @@ falling with a special) and wavelanding onto the platform above; the climb, one 
 ticks short. A whole pass with `--each 2` held 4,000 states and made 40 ticks in ten
 minutes on 28 workers: too slow to be a pass's default as it is.
 
+**The record's splits (from the user, 2026-11-20)** set against the 717-tick route in the
+record's order, at 60 frames a second from tick 125:
+
+| | record | route | |
+|---|---|---|---|
+| teeter on the left beam after target 1 | 4.82 s, tick 414 | 412 | 2 ahead |
+| edge cancel on the high platform | 6.55 s, tick 518 | 519 | 1 behind |
+| slide off the right beam's top | 8.13 s, tick 613 | 617 | 4 behind |
+| end | 9.72 s, tick 708 | 716 | 8 behind |
+
+There is no move missing. The route loses three ticks on the climb (107 against 104), three
+on the way down (98 against 95) and four on the last three targets (99 against 95). At the
+record's pace from the route's own teeter it would end at 706.
+
+Stretches searched alone since, each five to fifteen minutes with the host to itself:
+
+- The climb at half the grain (`--grain 0.5,0.125`): the far edge at 518, the record's
+  tick, and target 5 at 537 for 539. But three units further left, and the rest searched
+  from there ended at 721: where the fighter is as it leaves is worth more than two ticks.
+- The way down with `--each 2`: the kept states follow a hand line that wavelands onto
+  the beam's top at speed and is off it at 614 (double jump two ticks sooner, four units
+  higher, a shallower dodge) to within a unit, and are off at 616. One run in four had
+  target 9 seven ticks sooner and ended no sooner; three did not have it again. A search's
+  kept states turn on which kinds it tries whole again, which is drawn at random.
+- A sweep of aerials after 9: target 6 three ticks sooner at most.
+
 The host restarted twice under these runs. `/tmp` is in memory, and each process killed
 by a restart left its route folder there: 1,300 of them held 9.5 GB.
 
