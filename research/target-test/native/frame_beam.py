@@ -568,6 +568,20 @@ class Beam:
         state['broken_targets'] = mask
         return state
 
+    def niched(self, state):
+        """The group a state competes in: what it is doing (niche) and, with --spread, about where.
+
+        A niche's few best by each merit are all of it that is kept, and every merit is a way to a
+        target: of the states falling toward one, the lowest. Height is what a fighter climbs with, and
+        a state that keeps it is behind on every merit until the climb it saves. On Zelda's course the
+        records fall slowly onto the two low targets, double jump from high enough to land on the floor
+        under the next and take one special fewer; a search begun seven ticks before that fall can part
+        from a fast one kept only fast falls, whatever the beam."""
+        if not self.args.spread:
+            return niche(state)
+        x, y = state['position']
+        return niche(state) + (math.floor(x / self.args.spread), math.floor(y / self.args.spread))
+
     def stage(self, mask):
         for index, slot in enumerate(self.order):
             if not mask >> slot & 1:
@@ -844,8 +858,12 @@ class Beam:
             whole = chosen is None
             if whole:
                 chosen = range(len(self.pads))
-            elif node.state['ground_or_air'] and node.state['motion_id'] in AERIALS and tick % 2:
+            elif node.state['ground_or_air'] and node.state['motion_id'] in AERIALS and tick % 2 and not free(node.state):
                 # The shield press that halves an aerial's landing shows in no cell, so it is in no choice.
+                # (Not once the aerial can be acted out of: the shield is then an air dodge, and with it in
+                # place of every pad without a button a state could not go on as it was on an odd tick.
+                # It dodged, jumped or attacked, and a fall that has to be let run past an aerial's last
+                # frames, as the records' onto the low targets of Zelda's course, was in no search.)
                 chosen = [pad + SHIELD if pad < count and pad + SHIELD not in chosen else pad for pad in chosen]
             elif node.state['motion_id'] == SQUAT and node.held == JUMP // count:
                 # Nor does the jump button let go during the squat, which makes the hop a short one when
@@ -1045,7 +1063,7 @@ class Beam:
         for (fine, _, mask, _, _), rows in zip(asked, self.scores(asked)):
             stage, state = self.stage(mask), fresh[fine][2]
             for window, aim, by_guide, by_way, through, both, own, least in rows:
-                staged.setdefault((stage, window, aim), {}).setdefault(niche(state), []).append(
+                staged.setdefault((stage, window, aim), {}).setdefault(self.niched(state), []).append(
                     (by_guide, by_way, fine, through, both, own, least))
                 levels[stage] = min(levels.get(stage, own), own)
         # What headway each stage has made on its own target: the least any state's way to it by the guide
@@ -1428,6 +1446,9 @@ def main(argv=None):
     parser.add_argument('--asset-root', type=Path, default=ROOT / 'research/target-test/local/extracted/files')
     parser.add_argument('--beam', type=int, default=1500, help='states kept per stage and tick')
     parser.add_argument('--per', type=int, default=6, help='states kept per niche')
+    parser.add_argument('--spread', type=float, default=0.0,
+                        help="units to a side of the places a niche is kept apart by: states doing the same thing "
+                             "this far apart do not compete (0: a niche is what its states are doing, wherever)")
     parser.add_argument('--delta', type=int, default=14,
                         help="ticks behind the next stage's best a state of a stage may be reckoned and still be kept")
     parser.add_argument('--follow', type=float, default=0.5,
