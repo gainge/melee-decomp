@@ -620,6 +620,7 @@ def main(argv=None):
     parser.add_argument('--lift', action=argparse.BooleanOptionalAction, default=False,
                         help='as frame_beam --lift, for every search and for the guide distances the model starts from')
     parser.add_argument('--steer', action=argparse.BooleanOptionalAction, default=False, help='as frame_beam --steer, for every search')
+    parser.add_argument('--each', type=int, default=0, help='as frame_beam --each, for every search')
     args = parser.parse_args(argv)
     require(args.route is not None or not (args.swaps or args.windows), 'swaps and windows are of a route')
     require(not args.output.exists() or not any(args.output.iterdir()), 'preserve existing output')
@@ -635,6 +636,8 @@ def main(argv=None):
         shared += ['--lift']
     if args.steer:
         shared += ['--steer']
+    if args.each:
+        shared += ['--each', str(args.each)]
     report = {'searched': [], 'surveyed': []}
 
     def measured(path):

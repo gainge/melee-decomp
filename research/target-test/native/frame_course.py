@@ -109,7 +109,8 @@ class Course:
         args, folder = self.args, self.out / f'round-{number:02d}'
         folder.mkdir(exist_ok=True)
         common = [*self.shared, '--again', args.again, '--band', args.band, '--rough', args.rough, '--close', args.close,
-                  *(['--lift'] if args.lift else []), *(['--steer'] if args.steer else [])]
+                  *(['--lift'] if args.lift else []), *(['--steer'] if args.steer else []),
+                  *(['--each', args.each] if args.each else [])]
         known = [known['route'] for known in self.state['known'] if known['route'] != self.state['best']]
 
         def resume():
@@ -269,7 +270,7 @@ class Course:
                 running.append(self.run('frame_beam.py', [
                     *self.shared, '--route', trimmed[index], '--output', output, '--band', args.band, '--beam', beams[index],
                     '--arena', args.arena // left, '--seed', seed, '--vocabulary', vocabulary, *(['--lift'] if args.lift else []),
-                    *(['--steer'] if args.steer else []), *wide,
+                    *(['--steer'] if args.steer else []), *(['--each', args.each] if args.each else []), *wide,
                     *(['--ways', *ways] if ways else [])], output.with_suffix('.out')))
         for process in running:
             process.wait()
@@ -351,6 +352,7 @@ def parse(argv=None):
     parser.add_argument('--refines', type=int, default=2, choices=(1, 2), help='routes refined a round, side by side, at most')
     parser.add_argument('--lift', action='store_true', help='as frame_beam --lift, for every search')
     parser.add_argument('--steer', action='store_true', help='as frame_beam --steer, for every search and pass')
+    parser.add_argument('--each', type=int, default=0, help='as frame_beam --each, for every search and pass')
     parser.add_argument('--survey', type=int, default=0, help='as frame_orders --survey, for each search of a later round')
     parser.add_argument('--joins', type=int, default=2, help='as frame_orders --joins, for each search of a later round')
     parser.add_argument('--wide-beam', type=int, default=3000,
