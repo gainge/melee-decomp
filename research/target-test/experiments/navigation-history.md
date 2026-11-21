@@ -1973,6 +1973,67 @@ a minute, after two days in which every stretch had searched as tight.
 The host restarted twice under these runs. `/tmp` is in memory, and each process killed
 by a restart left its route folder there: 1,300 of them held 9.5 GB.
 
+### Yoshi's course under the record: 659 ticks, 534 frames (2026-11-21)
+
+The first course run with the loop's tiers and tidy-up
+([course-loop.md](../course-loop.md)), on a pairing chosen for its climb: the high
+target is only just in reach of Ganondorf's full hop, aerial jump and up special. The
+record is 8.92 s (535 frames, 660 ticks). Settings: `--lift --steer --near 0.06
+--moves 1 --tries 1 --target 659 --deep 2`, from the `rp-s11` seed (1,290 ticks).
+
+| Round | Minutes | What | Best after |
+|-------|---------|------|-----------|
+| 1 | 163 | three orders from the seed; `[3,4,9,1,6,2,7,5,0,8]` refined | 701 |
+| 2 | 66 | that route passed again | 695 |
+| 3 | 160 | three moves and three picks, every one begun from tick 104; nothing within reach | 695 |
+| 4 | 248 | moves, picks and refills; the pick `[4,3,9,1,6,2,7,5,0,8]` at 684, again to 671, refined | 660 |
+| 5 | 81 | six neighbouring orders, 661 to 670 and far behind | 660 |
+| deep | 90 | the 660 route passed twice at `--each 2` (one pass 660, the other 659) | **659** |
+
+`beam-yoshi-535-01` (660, level with the record) and `beam-yoshi-534-01` (659 ticks,
+534 frames, 8.90 s) both match Dolphin through completion. The route goes to the high
+target first: air dodge onto the left platform, full hop, aerial jump and up special
+to the platform beside the target, an up air from a jump there (tick 218), an air
+dodge onto the top platform, and the spawn-side target taken with a falling up air on
+the way down (tick 302), which the first order had spent thirty-three ticks on before
+the climb.
+
+About thirteen and a half hours end to end, against a budget of a few. Where it went,
+and what was changed during the run:
+
+- **Every later search began at the first target.** A search of an order begins where
+  the order parts from a known route, chosen as the tick from which the model expects
+  the order to finish soonest; the model's pairs are each the best that pair has ever
+  gone. Round 1's unrefined route had the first target thirteen ticks sooner than the
+  refined best (which spends them on where it stands for the climb), so the sum said to
+  begin there, and round 3's six searches each searched the climb again at a first
+  search's beam: a move that differs in its last four targets took thirty-six minutes
+  and came in at 728 against 695. `begin` now starts from the longest beginning shared
+  unless a shorter one is expected to save 5% (`EARLY`). The same move order then took
+  ten minutes and came in at 701. This is also why first searches on Zelda's course
+  landed 4 to 10% behind their orders' worth.
+- **Routes of orders already known were searched again.** A search takes targets out
+  of turn, and three moves came back as the best route's own order from behind it, or
+  as one order found twice by searches side by side. Each was searched again for half
+  an hour. A first search that comes back as an order a known route has sooner, or one
+  another search has claimed, is no longer searched again (`known_sooner`).
+- **First searches far behind were searched again** (`--rough 1.3`): six routes 12 to
+  18% behind stayed 12% behind. The loop's default is now 1.1.
+- **The pick that won was the new ranking's.** `[4,3,9,…]` was the least through
+  where the fighter stands among the orders least by their pairs' sum; its first
+  search, from the origin, was eleven ticks sooner than the refined best.
+- **The deep pass was worth one tick in ninety minutes**, and was the tick needed. Of
+  its two passes one found nothing.
+
+What held: no memory pressure (peak 13 GB of 30), no scratch folders left after two
+stops of the loop and its end, a 45 MB folder (42 of it the one vocabulary), and the
+fighter's vocabulary written back.
+
+Seen and not acted on: after each of the first two targets the passes had states
+that could act thirty to forty ticks sooner than the route's and were four ahead at
+the target after, so the first state free to act is still judged by when and not by
+where it is.
+
 ## Next work and acceptance
 
 The pruning benchmark is the acceptance harness: four spawn puzzles, eight or

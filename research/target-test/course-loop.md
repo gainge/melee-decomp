@@ -54,6 +54,12 @@ A pass (of a round, a deep pass or the polish) reads the vocabulary and does not
 it (`frame_beam --frozen`), and ties between states are broken the same way in every
 process, so a pass run again is the same pass. Only the rounds' order searches learn.
 
+On Yoshi's course (2026-11-21, the first run with these tiers) the rounds took the seed
+to 660 ticks, level with the record, and one deep pass made 659: thirteen and a half
+hours in all, about four of them lost to two faults since fixed (searches that began at
+the first target whatever they shared with the best route, and routes of known orders
+searched again). The [evidence log](experiments/navigation-history.md) has the table.
+
 On Samus's course a round took about 2.3 hours (1.5 searching, 45 minutes refining), and
 about 50 minutes when nothing was close enough to refine. On Zelda's, with refills, one to
 five hours; a lone pass of the best, 50 minutes, or two hours with the wide margin.

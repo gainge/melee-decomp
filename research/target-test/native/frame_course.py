@@ -455,7 +455,11 @@ def parse(argv=None):
     parser.add_argument('--tries', type=int, default=1, help='as frame_orders --tries, for each search of a later round')
     parser.add_argument('--bases', type=int, default=3, help='as frame_orders --bases')
     parser.add_argument('--again', type=int, default=2, help='as frame_orders --again')
-    parser.add_argument('--rough', type=float, default=1.3, help='as frame_orders --rough')
+    parser.add_argument('--rough', type=float, default=1.1,
+                        help="as frame_orders --rough: how far behind the best a first search may end and be searched again. "
+                             "(A search begun where its order parts from a refined route ends near what its order is worth: on "
+                             "Yoshi's course first searches 12 to 18 percent behind were searched again for half an hour each "
+                             "and stayed 12 percent behind, and the one that became the best route began 2 percent ahead)")
     parser.add_argument('--close', type=float, default=1.01, help='as frame_orders --close')
     parser.add_argument('--band', type=int, default=2, help='as frame_beam --band, for every search along a route')
     parser.add_argument('--beam', type=int, default=1000, help="the beam of a refined route's pass along itself")
