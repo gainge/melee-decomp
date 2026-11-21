@@ -148,6 +148,16 @@ def check_joins():
     assert O.joins([a, b, c], {**stands, 'c': {2: (5.0, 0.0)}}, {}) == [], 'nor for what a route of the order has come to'
 
 
+def check_known_sooner():
+    """A first search that comes back as another order is not searched again where a known route has that order as soon."""
+    routes = [((0, 1, 2), [100, 200, 299], 'best.json'), ((1, 0, 2), [100, 200, 349], 'other.json')]
+    assert O.known_sooner((0, 1, 2), (0, 2, 1), 330, routes), 'the best route\'s own order, from behind it'
+    assert not O.known_sooner((0, 2, 1), (0, 2, 1), 330, routes), 'the order asked for'
+    assert not O.known_sooner((2, 1, 0), (0, 2, 1), 330, routes), 'an order no route has'
+    assert not O.known_sooner((1, 0, 2), (0, 2, 1), 330, routes), 'an order a route has, and later than this'
+    return True
+
+
 def check_search(origin, args, whole, folder):
     (folder / 'route.json').write_text(json.dumps(R.Route(origin.id, whole).to_json()))
     calls = []
@@ -177,12 +187,14 @@ def check_search(origin, args, whole, folder):
         return ticks
 
     real, O.F.main = O.F.main, stand_in
+    sooner, O.known_sooner = O.known_sooner, lambda *_: False    # (the stand-in writes the kept route whatever it is asked)
     try:
         report = O.main(['--case', str(origin.case_path), '--route', str(folder / 'route.json'),
                          '--output', str(folder / 'out'), '--build-dir', str(args.executable.resolve().parent),
                          '--asset-root', str(args.asset_root), '--tries', '3'])
     finally:
         O.F.main = real
+        O.known_sooner = sooner
     first, second, third = report['searched']
     assert sorted(first['order']) == sorted(report['order']) and first['order'] != report['order']
     together = next(k for k, (a, b) in enumerate(zip(report['order'], first['order'])) if a != b)
@@ -232,12 +244,14 @@ def check_swaps(origin, args, whole, folder):
         return best - 20 if '--order' in options else best - 21
 
     real, O.F.main = O.F.main, stand_in
+    sooner, O.known_sooner = O.known_sooner, lambda *_: False    # (the stand-in writes the kept route whatever it is asked)
     try:
         report = O.main(['--case', str(origin.case_path), '--route', str(folder / 'route.json'),
                          '--output', str(folder / 'swaps'), '--build-dir', str(args.executable.resolve().parent),
                          '--asset-root', str(args.asset_root), '--swaps', '--tries', '0'])
     finally:
         O.F.main = real
+        O.known_sooner = sooner
     order = report['order']
     stretches = [call for call in calls if '--until' in call]
     assert len(report['searched']) == len(stretches) == 9, 'every two targets next to each other, once'
@@ -272,12 +286,14 @@ def check_windows(origin, args, whole, folder):
         return None
 
     real, O.F.main = O.F.main, stand_in
+    sooner, O.known_sooner = O.known_sooner, lambda *_: False    # (the stand-in writes the kept route whatever it is asked)
     try:
         report = O.main(['--case', str(origin.case_path), '--route', str(folder / 'route.json'),
                          '--output', str(folder / 'windows'), '--build-dir', str(args.executable.resolve().parent),
                          '--asset-root', str(args.asset_root), '--windows', '3', '--tries', '0'])
     finally:
         O.F.main = real
+        O.known_sooner = sooner
     order = report['order']
     wanted = {}
     for index in range(8):
@@ -306,11 +322,13 @@ def check_rejoined(origin, args, whole, folder):
         return best + 300 if '--order' in argv else best - 5
 
     real, O.F.main = O.F.main, stand_in
+    sooner, O.known_sooner = O.known_sooner, lambda *_: False    # (the stand-in writes the kept route whatever it is asked)
     try:
         report = O.main(['--case', str(origin.case_path), '--route', str(folder / 'route.json'), '--output', str(folder / 'rejoined'),
                          '--build-dir', str(args.executable.resolve().parent), '--asset-root', str(args.asset_root), '--tries', '1'])
     finally:
         O.F.main = real
+        O.known_sooner = sooner
     entry, = report['searched']
     assert entry['first'] == best + 300 and entry['again'] == [best - 5] and len(calls) == 2, entry
     assert entry['found'] == report['order'] and entry['order'] != report['order']
@@ -335,11 +353,13 @@ def check_seed(origin, args, whole, folder):
 
     def ask(name, *more):
         real, O.F.main = O.F.main, stand_in
+        sooner, O.known_sooner = O.known_sooner, lambda *_: False    # (the stand-in writes the kept route whatever it is asked)
         try:
             return O.main(['--case', str(origin.case_path), '--route', str(folder / 'route.json'), '--output', str(folder / name),
                            '--build-dir', str(args.executable.resolve().parent), '--asset-root', str(args.asset_root), *more])
         finally:
             O.F.main = real
+            O.known_sooner = sooner
 
     plain, seeded = ask('plain', '--tries', '0'), ask('seeded', '--seed', '--tries', '0')
     assert len(plain['taken']) == 10 and seeded['taken'] == [] and seeded['fitted'] is None, "a seed's pairs are not learned"
@@ -395,6 +415,7 @@ def main():
     args = parser.parse_args()
     check_ranked()
     check_joins()
+    check_known_sooner()
     origin = R.completing_origin('fox')
     if origin is None:
         print('skip: qualified Fox case missing')

@@ -171,6 +171,12 @@ def joins(routes, stands, joined):
     return [(hoped, candidate, -count, head, tail) for hoped, count, candidate, head, tail in sorted(found.values(), key=lambda join: join[:3])]
 
 
+def known_sooner(found, asked, ticks, routes):
+    """Whether a first search asked for one order came back as a route of another that a known route
+    (its order, its break ticks, its path) already has as soon."""
+    return tuple(found) != tuple(asked) and any(tuple(known[0]) == tuple(found) and known[1][-1] + 1 <= ticks for known in routes)
+
+
 def begin(candidate, routes, starts, legs, start, route):
     """Where an order is searched from: a tick at which a searched route has broken some of the order's
     first targets, in its order, and that route. Of every such tick of every route in `routes` (each an
@@ -868,6 +874,19 @@ def main(argv=None):
             tick += legs[-1]
         return begin(candidate, routes, starts, legs, costs.start, args.route)
 
+    def mine(candidate):
+        """Whether an order is this search's to make: always, unless searches running beside it share a
+        folder of claims, in which the first to name an order has it and the others pass it over."""
+        if args.claims is None or args.dry:
+            return True
+        args.claims.mkdir(parents=True, exist_ok=True)
+        try:
+            os.close(os.open(args.claims / ('-'.join(map(str, candidate)) + '.txt'), os.O_CREAT | os.O_EXCL | os.O_WRONLY))
+        except FileExistsError:
+            searched.add(tuple(candidate))
+            return False
+        return True
+
     def judge(entry, candidate, first, path, tick, bar=None):
         """What became of an order's first search: searched again along itself while that gains and it is
         within reach of `bar` (the best route's ticks, or those of the route a move started from), learned
@@ -882,7 +901,14 @@ def main(argv=None):
         # searched again along itself while that gains and it is still within reach of the best.
         ticks = first
         gained = 0
-        for round_ in range(args.again):
+        # A search takes targets out of their turn where that is sooner, and what it writes is then a route
+        # of another order. Where that order is one a known route already has sooner, or one a search beside
+        # this has, searching it again is that route's own pass made from further behind: on Yoshi's course
+        # three moves from a 695-tick route came back as its own order at 728 and one other order at 810
+        # and 816, and each was searched again for half an hour.
+        now = tuple(measured(path)[0]) if args.again else tuple(candidate)
+        other = known_sooner(now, candidate, first, routes) or (now != tuple(candidate) and not mine(now))
+        for round_ in range(0 if other else args.again):
             # Again while one more pass gaining as much as the last would come within reach of the bar.
             # A second pass on Samus's course gained a few ticks where the first gained a hundred, and
             # the bar alone was the test; on Zelda's a first pass gained eighty and left the order 10%
@@ -991,19 +1017,6 @@ def main(argv=None):
             records.append((tuple(candidate), came(entry), untried))
         costs.calibrate(records)
         write(entry)
-
-    def mine(candidate):
-        """Whether an order is this search's to make: always, unless searches running beside it share a
-        folder of claims, in which the first to name an order has it and the others pass it over."""
-        if args.claims is None or args.dry:
-            return True
-        args.claims.mkdir(parents=True, exist_ok=True)
-        try:
-            os.close(os.open(args.claims / ('-'.join(map(str, candidate)) + '.txt'), os.O_CREAT | os.O_EXCL | os.O_WRONLY))
-        except FileExistsError:
-            searched.add(tuple(candidate))
-            return False
-        return True
 
     def based():
         """The best route of each order searched, best first: the few that moves are made from."""
