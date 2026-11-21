@@ -90,6 +90,7 @@ FIRST = 0.9             # what a pair's ticks in a search given up are counted a
 STUCK = 0.75            # a search given up no nearer its target than this share of where it began had not left the one before
 JOIN = 1.03             # a join hoped this far behind the best route is not searched
 SURVEY = 200            # ticks at least a pair asked about on its own stretch is given
+EARLY = 0.05            # share of its ticks a shorter shared beginning must be expected to save for a search to begin from it
 SHORTLIST = 24          # orders least by their pairs' sum among which a pick is the least through where the fighter stands
 BESIDE = 12.0           # units apart at most two routes stood to break a target for the one's way on to be the other's
 PACE = 1.0              # units a tick the guide is priced at with no route and nothing measured (frame_beam --pace)
@@ -197,12 +198,22 @@ def begin(candidate, routes, starts, legs, start, route):
     count, known = max(((together(known), known) for known in starts), key=lambda shared: shared[0], default=(0, None))
     if count > max(map(together, routes), default=0):
         return known[1][count - 1], Path(known[2])
-    choices = [(start + sum(legs), 0, 0, str(route) if route else '')]
+    # The soonest any route has the order's first `count` targets down, in turn, for each count.
+    soonest = {0: (0, str(route) if route else '')}
     for known in routes:
-        for count in range(together(known) + 1):
-            at = known[1][count - 1] if count else 0
-            choices.append((max(at, start) + sum(legs[count:]), -count, at, str(known[2])))
-    _, _, tick, path = min(choices)
+        for count in range(1, together(known) + 1):
+            soonest[count] = min(soonest.get(count, (math.inf, '')), (known[1][count - 1], str(known[2])))
+    # From the longest beginning shared, unless a shorter one is expected to have the same targets down
+    # sooner by a margin. The expectation is the model's pairs, each the best it has ever gone from
+    # wherever, and without the margin it sends every search back to the first target: on Yoshi's
+    # course a route had the first target thirteen ticks sooner than the refined best, which had spent
+    # them on where it stood for the climb, and every move and pick of a round began there, searched
+    # the climb again at a first search's beam, and came in five to fifteen percent behind.
+    chosen = max(soonest)
+    for count in sorted(soonest, reverse=True)[1:]:
+        if max(soonest[count][0], start) + sum(legs[count:chosen]) < max(soonest[chosen][0], start) * (1 - EARLY):
+            chosen = count
+    tick, path = soonest[chosen]
     return tick, Path(path) if path else None
 
 

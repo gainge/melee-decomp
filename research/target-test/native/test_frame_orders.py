@@ -121,6 +121,11 @@ def check_ranked():
     assert O.begin((3, 1, 4, 0), [slow], [], legs, 5, 'seed.json') == (0, Path('seed.json')), 'the origin, where every break is late'
     assert O.begin((3, 1, 4, 0), [slow, quick], [], legs, 5, 'seed.json') == (40, Path('quick.json'))
     assert O.begin((3, 1, 2, 4), [slow, quick], [], legs, 5, 'seed.json') == (80, Path('quick.json')), 'its own order: from its last break'
+    # A route with the first target a little sooner, and nothing else as soon: the pairs' best times from there
+    # (17 + 20 + 20) say the three are down by 57 where the refined route has them at 60, which is no margin.
+    early = ((3, 0, 1, 2), [17, 300, 400, 500], 'early.json')
+    assert O.begin((3, 1, 2, 0), [quick, early], [], legs, 5, 'seed.json') == (60, Path('quick.json')), \
+        'the longest beginning shared, where a shorter one is expected to save little'
     # What a search given up had reached is begun from where no whole route shares as many targets, whatever
     # the model hopes of the pairs; with as many shared by a whole route, the choice is among whole routes.
     gave = ((3, 1, 4), [90, 190, 290], 'gave.reached.json')
