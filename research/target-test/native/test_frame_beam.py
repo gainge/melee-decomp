@@ -233,7 +233,7 @@ class Cutting(F.Beam):
     def __init__(self, safe):
         self.order, self.first, self.acted, self.sound, self.breaks, self.visits, self.ways = [0, 1], {0: 0}, {0: 0}, {0: 0}, None, {}, {}
         self.scorers, self.headway = None, {}
-        self.args = argparse.Namespace(band=1, beam=50, per=1, delta=14, follow=0.5, through=0.2, through_depth=2, spread=0.0, each=0, steer_late=False, frozen=False, room=0.0, soft=0.0, heat=25.0, wander=0.0, roam=0.2,
+        self.args = argparse.Namespace(band=1, beam=50, per=1, delta=14, follow=0.5, through=0.2, through_depth=2, spread=0.0, each=0, steer_late=True, frozen=False, room=0.0, soft=0.0, heat=25.0, wander=0.0, roam=0.2,
                                        side=0.34, safe=safe, passing=1)
         self.log = lambda row: None
 

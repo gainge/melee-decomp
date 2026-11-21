@@ -2029,6 +2029,22 @@ What held: no memory pressure (peak 13 GB of 30), no scratch folders left after 
 stops of the loop and its end, a 45 MB folder (42 of it the one vocabulary), and the
 fighter's vocabulary written back.
 
+Where a search's time goes, measured after the run on a pass through the climb: 78% in
+following states that cannot act (a child mid air dodge, aerial or special is run on
+until it can, once for each of five sticks, for up to ninety ticks), 5% expanding and 4%
+cutting. Four fifths of a tick's children cannot act, a third of those air dodges, and
+nearly all of the following is of moves begun that tick. Steered from its second tick
+only (`--steer-late`, now the default with `--steer`), round 1's two passes came to 707
+and 702 in 41 minutes where they had come to 704 and 702 in 62, and a pass of Zelda's
+717-tick route to 714 in 50 minutes where the same pass steered from the first tick
+found nothing in 65.
+
+The route's inputs: 419 changes of input in 659 ticks, 207 once pared of those that
+change no later state ([`pare.py`](../native/pare.py), seven seconds);
+`pared-yoshi-534-01` matches Dolphin through completion. A trim of the pared route
+found what a trim of the route did, so paring is for reading a route, and the loop now
+does it to its best route as it ends.
+
 Seen and not acted on: after each of the first two targets the passes had states
 that could act thirty to forty ticks sooner than the route's and were four ahead at
 the target after, so the first state free to act is still judged by when and not by

@@ -50,6 +50,11 @@ orders' routes again once the best changes (`--stale`: 0, 0, 3 and 0 ticks), a s
 stream that picks by hope alone (`--hope`: its last seven picks all given up) and the
 pair survey (`--survey`: two hours, and the picks after it no better).
 
+Most of any search's time (78% of a pass through a climb) is spent running states that
+cannot act forward until they can. With `--steer` a move is followed with five sticks
+from its second tick and two on the tick it begins (`--steer-late`, the default): the
+same routes in about two thirds of the time on Yoshi's and Zelda's courses.
+
 A pass (of a round, a deep pass or the polish) reads the vocabulary and does not write
 it (`frame_beam --frozen`), and ties between states are broken the same way in every
 process, so a pass run again is the same pass. Only the rounds' order searches learn.
