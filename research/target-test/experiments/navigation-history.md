@@ -1935,6 +1935,41 @@ The movie makes its aerials on the C-stick, which the game zeroes for a human in
 single-player modes (`gm_IsCurrently1PMode_inline`); the user runs it with the gecko code
 `0416B480 60000000`, allowed for mismatch runs, and has left it out of the port for now.
 
+**A spliced route, by hand (2026-11-20).** At the user's request: the 703-tick route to
+its teeter (tick 403), the movie's inputs for the climb and the way down to the slide off
+the right beam's top, and the last three targets searched from there. The movie's inputs
+did not land as they were from the route's teeter; with the double jump one tick later,
+the special two, and its steering refitted (hard over for 15 frames, then 0.72) it lands
+at 503 and is in the air at 504 (the route: 509), and with the movie's way down is off
+the right beam at 601 (the route: 606; the record: 613). The ending searched from there
+takes 101 ticks where the route's own takes 96 from its own place a unit to the left, and
+the route's inputs do not complete from here. 702 ticks, 577 frames, 9.62 s
+(`spliced-zelda-577-01`, `matched_terminal`): one tick under the search's own 703, and
+not a result of the search.
+
+### What the Zelda work says of the system (2026-11-20)
+
+What paid, by what it cost:
+
+- Faults found by following a line known to be better through a search (which pad was
+  offered, which child held its cell, what the cut made of it): the shield in place of a
+  plain pad, the latent pad's niche, the fall's niche. No cost to a run, and each stands
+  for every course. The follower is a scratch script; it should be a tool.
+- Joins of known routes' halves: minutes, and made the 717 everything after began from.
+- One whole pass at `--each 2`: 100 minutes, 717 to 703.
+- Stretches searched alone, five to fifteen minutes: found nearly everything that was
+  learned, and no route.
+
+What did not: beams of 2000 and 3000 (the niche's cap was the limit), passes of routes
+passed before, the stream that picks by hope, the pair survey (two hours, three joins no
+sooner), a floor in the order, a drawn share, niches by place, and stretch screens as a
+way to choose what to search whole (the stretch that made 703 was first by chance).
+
+What located the work each time was something set beside the route from outside the
+search: the routes' own break ticks beside each other, the record's three splits, a
+description of one landing. Three numbers put the last eight ticks in three stretches in
+a minute, after two days in which every stretch had searched as tight.
+
 The host restarted twice under these runs. `/tmp` is in memory, and each process killed
 by a restart left its route folder there: 1,300 of them held 9.5 GB.
 
