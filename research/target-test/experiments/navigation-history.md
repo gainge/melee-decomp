@@ -1918,6 +1918,23 @@ its judging; two stretches with more (26 and 41 on the other route, 65 on this) 
 target taken sooner from a worse place. A whole pass at these settings is what found the
 route, and took as long as the stretches together.
 
+**The climb is still eight frames behind a hand-made one (2026-11-20).** The user's own
+movie of the pairing (9.62 s) goes from the teeter to the air past the high platform in
+98 frames; the 703 route takes 106. Its inputs, read from the movie: a standing full hop,
+a back air nine frames after the squat begins, the double jump at 42 and the special ten
+frames after that, from about x -23, left of the triangle's lower corner; the stick hard
+over through the special's thirteen frames of hover, which carry it past the corner, then
+at about 0.87 until it lands 44 frames on, at the top of its rise. The route's special
+starts three to five frames later from x -18 and higher, rises past the platform and
+comes down on it 48 frames on. Replayed from the route's teeter with the back air on A,
+the movie's inputs top out 1.1 units low and 0.6 right of the platform. The search has
+the stick at half and full and follows a committed move with the stick held one way; from
+a special begun that early every such way overshoots or falls short.
+
+The movie makes its aerials on the C-stick, which the game zeroes for a human in the
+single-player modes (`gm_IsCurrently1PMode_inline`); the user runs it with the gecko code
+`0416B480 60000000`, allowed for mismatch runs, and has left it out of the port for now.
+
 The host restarted twice under these runs. `/tmp` is in memory, and each process killed
 by a restart left its route folder there: 1,300 of them held 9.5 GB.
 
