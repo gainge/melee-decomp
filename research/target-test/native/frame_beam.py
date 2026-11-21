@@ -946,7 +946,7 @@ class Beam:
                 ends[fine] = [state]
                 continue
             sides, track = [0], self.world.track[min(state['tick'], len(self.world.track) - 1)]
-            if self.args.steer and state['ground_or_air']:
+            if self.args.steer and state['ground_or_air'] and not (self.args.steer_late and free(node.state)):
                 # In the air a committed move is steered all the way, and where it comes down is worth
                 # more than where it is: a climbing special that lands a unit from a platform's far edge
                 # slides off it and acts the next tick, and one that lands in its middle stands through
@@ -1529,6 +1529,10 @@ def main(argv=None):
     parser.add_argument('--steer', action=argparse.BooleanOptionalAction, default=False,
                         help="follow a state that cannot act in the air with the stick let go and held hard and half "
                              "either way, not only let go and hard toward its target: a search of a climb took 1.7 times as long")
+    parser.add_argument('--steer-late', action='store_true',
+                        help="with --steer: a move is steered from its second tick. On the tick it begins it is followed "
+                             "let go and held toward its target only; the states that begin a move are most of a tick's "
+                             "children and few of them are kept")
     parser.add_argument('--through-depth', type=int, default=2,
                         help="targets the --through share reckons a state's ticks through: 3 prices the leg after its "
                              "next target from the side of that target the state is on")
