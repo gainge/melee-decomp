@@ -110,8 +110,9 @@ What keeps the host as it was found ([`tidy.py`](native/tidy.py)):
 - A search that finds the host with under `--room` gigabytes to give (3) keeps every
   other state of each cut until there is room again, and says so in its log (`room`
   events). A narrower search for a while costs less than every search on the host.
-- A run that ends leaves `course.json`, `best.json`, the rounds' routes, reports and
-  logs (about 10 MB; a later run resumes from them) and one `vocabulary.pkl`. The
+- A run that ends leaves `course.json`, `best.json`, `pared.json` (the best route with
+  the inputs that do nothing taken out, [`pare.py`](native/pare.py)), the rounds' routes,
+  reports and logs (about 10 MB; a later run resumes from them) and one `vocabulary.pkl`. The
   three copies its searches used, most of a folder's size, are merged into it.
 
 ## Running
@@ -178,7 +179,12 @@ Reading a round:
 `finish` prints the status; `matched_terminal` is a match through completion. Then
 register the capture with the `run-register` skill so the viewer lists it.
 
-Capture a route at a stable path: a round's own route file
+Capture `pared.json` once the loop has ended: it is the best route with the inputs that
+change nothing taken out (over half of a searched route's input changes), the same ticks
+and the same states, and the one worth reading in the viewer. `pare.py --case CASE --route
+ROUTE --output FILE --build-dir BUILD` pares any route, in seconds.
+
+While the loop runs, capture a route at a stable path: a round's own route file
 (`round-NN/X/order-MM.again-0.json` or `refined-*.json`), not `best.json`, which the
 loop overwrites. A route is a prediction until its capture matches.
 

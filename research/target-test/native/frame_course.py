@@ -34,7 +34,8 @@ the hour. They end at `--target` ticks, after `--idle` rounds in a row that kept
 `--rounds` or `--hours`. Short of the target, two dearer tiers follow if asked for, each on the
 routes the rounds made and nothing else: `--deep`, one whole pass of the best few orders' routes
 with every niche's best kept first (hours); then `--polish`, those routes a stretch at a time
-(polish.py). What a run leaves is the account, its rounds' routes and one vocabulary (tidy).
+(polish.py). What a run leaves is the account, its rounds' routes, the best route pared of
+the inputs that do nothing (`pared.json`, pare.py) and one vocabulary (tidy).
 
  `course.json` in the output folder is the account: each round's searches, what they
 kept and what refining made of it; `best.json` is the route. Run again on the same folder it goes
@@ -327,6 +328,7 @@ class Course:
             self.deep()
         if args.polish and self.state['ticks'] and short():
             self.polish()
+        self.pare()
         self.tidy()
         return self.state
 
@@ -378,6 +380,17 @@ class Course:
             near = asked[index:index + 2]
             self.keep({'round': number, 'best': self.state['ticks'], 'asked': None, 'deep': args.deep_each, 'refined': []},
                       near, self.refine(near, number, args.deep_each), began)
+
+    def pare(self):
+        """The best route with the inputs that do nothing taken out (pare.py), as `pared.json`: the route
+        to read, capture and register. A search writes the pad it tried on every tick, and over half of
+        a route's input changes change nothing."""
+        best = self.state['best']
+        if best and self.state.get('pared', {}).get('of') != best:
+            self.run('pare.py', [*self.shared, '--route', best, '--output', self.out / 'pared.json'], self.out / 'pared.log').wait()
+            if (self.out / 'pared.json').exists():
+                self.state['pared'] = {'of': best, 'route': str(self.out / 'pared.json')}
+                self.save()
 
     def tidy(self):
         """What a run of the loop leaves: the account, the routes and reports its rounds wrote (a later run
@@ -454,7 +467,10 @@ def parse(argv=None):
     parser.add_argument('--moves', type=int, default=2, help='as frame_orders --moves, for each search of a later round')
     parser.add_argument('--tries', type=int, default=1, help='as frame_orders --tries, for each search of a later round')
     parser.add_argument('--bases', type=int, default=3, help='as frame_orders --bases')
-    parser.add_argument('--again', type=int, default=2, help='as frame_orders --again')
+    parser.add_argument('--again', type=int, default=1,
+                        help="as frame_orders --again. (One: a route kept is next trimmed and passed at twice the beam, "
+                             "which is the second such search made better; on Yoshi's course a second took twenty-two "
+                             "minutes for a tick, and where it found six the pass after it found seven more)")
     parser.add_argument('--rough', type=float, default=1.1,
                         help="as frame_orders --rough: how far behind the best a first search may end and be searched again. "
                              "(A search begun where its order parts from a refined route ends near what its order is worth: on "

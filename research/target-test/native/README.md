@@ -1217,6 +1217,20 @@ records for the whole route.
       searched from is not screened again). On Zelda's course it took the
       loop's 717-tick route to 703, under the record, in a pass of under
       four hours.
+    - **Route paring** ([`pare.py`](pare.py)) takes out of a route the inputs
+      that do nothing: `pare.py --case CASE --route ROUTE --output FILE
+      --build-dir BUILD`. Each tick's pad is replaced by something plainer
+      (nothing, the pad before held on, its stick alone, its buttons alone)
+      where every later state of the route stays as it was, the engine's
+      own hash aside (the fighter's few ticks of stick history differ after
+      any edit and show in nothing else). A searched route has the pad a
+      search tried on every tick, most of them spent in something no pad
+      changes: on Yoshi's course 419 input changes came to 207 in seven
+      seconds, the pared route matching Dolphin through completion
+      (`pared-yoshi-534-01`). It makes nothing sooner and no search cheaper
+      (a trim of the pared route found what a trim of the route did); it is
+      for reading a route and setting it beside a player's. The loop pares
+      its best route as it ends (`pared.json`).
     - **The course loop** ([`frame_course.py`](frame_course.py)) is those
       tools in turn, unattended, from a seed route (or from the origin
       without one) to a refined one:
@@ -1474,7 +1488,7 @@ extrapolated; a wrong one rejects at import as an input-alignment mismatch.
 | Assets | `prepare_*.py`, `attribute_layout.py`, `definitions.py`, `runtime_backend.py`, `virtual_stage.py`, `fobj.py` |
 | DTM validation | `validate_case.py`, `dtm_intake.py`, `dtm_reference.py`, `trace_core.py`, `dtm_native.py`, `stream_validation.py`, `capture_identity.py`, `check_raw_controller.py`, `validation_contracts.py`, `validation_compare.py` |
 | Worklists and ratchet | `ratchet.py`, `frontier.py`, `fighter_inventory.py`, `coverage/` |
-| Routes and search | `route.py`, `route_server.c`, `route_arena.c`, `arena.py`, `quiet_output.c`, `route_capture.py`, `bench_route.py`, `search.py`, `mined.py`, `virtual_dataset.py`, `trim.py`, `shortcuts.py`, `techniques.py`, `geometry.py`, `portfolio.py`, `puzzles.py`, `heatmap.py`, `stage_view.py`, `run_view.py`, `rl_course.py`, `rl_course_train.py`, `rl_tour.py`, `rl_tour_train.py`, `rl_tour_dig.py`, `frame_beam.py`, `frame_orders.py`, `frame_course.py`, `polish.py`, `tidy.py`; `course_replay.py` and `replay.py` (component probes' course runs) |
+| Routes and search | `route.py`, `route_server.c`, `route_arena.c`, `arena.py`, `quiet_output.c`, `route_capture.py`, `bench_route.py`, `search.py`, `mined.py`, `virtual_dataset.py`, `trim.py`, `shortcuts.py`, `techniques.py`, `geometry.py`, `portfolio.py`, `puzzles.py`, `heatmap.py`, `stage_view.py`, `run_view.py`, `rl_course.py`, `rl_course_train.py`, `rl_tour.py`, `rl_tour_train.py`, `rl_tour_dig.py`, `frame_beam.py`, `frame_orders.py`, `frame_course.py`, `polish.py`, `pare.py`, `tidy.py`; `course_replay.py` and `replay.py` (component probes' course runs) |
 
 ## Evidence
 

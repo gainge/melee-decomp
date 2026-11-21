@@ -69,6 +69,8 @@ def check(folder):
             (output / 'gave.reached.json').write_text(route(300))
             entries.append({'order': [9, 9, 9], 'route': None, 'first': None, 'reached': str(output / 'gave.reached.json')})
             (output / 'report.json').write_text(json.dumps({'searched': entries}))
+        elif tool == 'pare.py':
+            output.write_text(route(C.ticks_of(value('--route'))))
         elif tool == 'trim.py':
             # The trimmer takes three ticks from a route of the order search or the beam, none from one already trimmed.
             before = C.ticks_of(value('--route'))
@@ -101,6 +103,8 @@ def check(folder):
         'the first round is the picks from the seed, on the whole arena'
     assert '--resume' not in first and '--moves' not in first
     assert not list(out.glob('vocabulary-?.pkl')), 'a run that has ended leaves no copy of the vocabulary'
+    assert state['pared'] == {'of': state['best'], 'route': str(out / 'pared.json')} and C.ticks_of(out / 'pared.json') == state['ticks'], \
+        'and its best route pared'
     assert pickle.loads((out / 'vocabulary.pkl').read_bytes())['known'] == {'run': [3, 'fighter'], 'fall': [9, 'b'], 'jump': [5, 'a']}, \
         'and one vocabulary: of a kind two searches know, what the one that learned from it most made of it'
     assert (folder / 'vocabulary.pkl').read_bytes() == (out / 'vocabulary.pkl').read_bytes(), "which is the fighter's from then on"
@@ -184,7 +188,7 @@ def check(folder):
     del calls[:]
     rounds['round-02'] = {'a': [], 'b': [], 'c': []}
     again = C.Course(C.parse([*argv[:4], '--output', str(cut), *argv[6:], '--rounds', '2']), stand_in).main()
-    assert [tool for tool, _ in calls] == ['frame_beam.py', 'frame_beam.py', 'trim.py', 'trim.py'] + ['frame_orders.py'] * 3
+    assert [tool for tool, _ in calls] == ['frame_beam.py', 'frame_beam.py', 'trim.py', 'trim.py'] + ['frame_orders.py'] * 3 + ['pare.py']
     assert again['rounds'][0]['asked'] is None and again['rounds'][0]['refined'][0]['steps'] == [850, 840, 835, 832]
     assert str(cut / 'round-01' / 'a' / 'report.json') in calls[4][1] and '--seed' not in calls[4][1]
     # A pass that found nothing sooner left no route, and is not made again for that: its log says it was made.
@@ -195,7 +199,7 @@ def check(folder):
     (cut / 'course.json').unlink()
     del calls[:]
     again = C.Course(C.parse([*argv[:4], '--output', str(cut), *argv[6:], '--rounds', '1']), stand_in).main()
-    assert calls == [] and again['rounds'][0]['refined'][0]['steps'] == [850, 840, 840, 840], calls
+    assert [tool for tool, _ in calls] == ['pare.py'] and again['rounds'][0]['refined'][0]['steps'] == [850, 840, 840, 840], calls
     # Its status: the account's rounds, and a round under way search by search, against the route searched along.
     under = out / 'round-07' / 'a'
     under.mkdir(parents=True)
