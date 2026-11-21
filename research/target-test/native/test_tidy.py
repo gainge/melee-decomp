@@ -1,0 +1,39 @@
+#!/usr/bin/env python3
+"""tidy.py: scratch folders are removed once their owners are gone, and only then."""
+import json
+import os
+import subprocess
+import sys
+import tempfile
+import time
+from pathlib import Path
+
+import tidy
+
+
+def main():
+    with tempfile.TemporaryDirectory() as root:
+        root = Path(root)
+        gone = subprocess.Popen([sys.executable, '-c', 'pass'])
+        gone.wait()
+        for name in (f'{tidy.PREFIX}{gone.pid}-abc', f'{tidy.PREFIX}{os.getpid()}-abc', f'{tidy.PREFIX}unowned', f'{tidy.PREFIX}stale', 'other'):
+            (root / name).mkdir()
+            (root / name / 'startup.btt').write_text('x')
+        old = time.time() - 2 * tidy.UNOWNED
+        os.utime(root / f'{tidy.PREFIX}stale', (old, old))
+        removed = tidy.sweep(root)
+        left = sorted(path.name for path in root.iterdir())
+        assert removed == 2 and left == sorted([f'{tidy.PREFIX}{os.getpid()}-abc', f'{tidy.PREFIX}unowned', 'other']), left
+        # A tool tethered to the process that started it is asked to end when that process is gone.
+        started = subprocess.run([sys.executable, '-c', 'import subprocess, tidy; '
+                                  'print(subprocess.Popen(["sleep", "60"], preexec_fn=tidy.tethered).pid)'],
+                                 capture_output=True, text=True, cwd=Path(__file__).parent, check=True)
+        child = int(started.stdout)
+        time.sleep(0.5)
+        assert not tidy.alive(child) or Path(f'/proc/{child}/stat').read_text().split()[2] == 'Z', 'ended with its parent'
+        assert tidy.room() > 0
+    print(json.dumps({'passed': True, 'removed': removed}))
+
+
+if __name__ == '__main__':
+    main()

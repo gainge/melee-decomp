@@ -11,6 +11,7 @@ rounds that keep nothing, and run again on its folder goes on from the next roun
 refining first what a round cut short had written."""
 import argparse
 import json
+import pickle
 import tempfile
 from pathlib import Path
 
@@ -81,18 +82,28 @@ def check(folder):
 
     seed = folder / 'seed.json'
     seed.write_text(route(2900))
-    (folder / 'vocabulary.pkl').write_bytes(b'v')
+    learned = lambda **known: pickle.dumps({'pads': 2, 'grain': (1.0, 0.25), 'later': 3, 'known': known})
+    (folder / 'vocabulary.pkl').write_bytes(learned(run=[3, 'fighter']))
     argv = ['--case', str(folder / 'case.json'), '--seed', str(seed), '--output', str(folder / 'out'), '--build-dir', str(folder),
-            '--arena', '32', '--vocabulary', str(folder / 'vocabulary.pkl'), '--idle', '2', '--poll', '0', '--wide-beam', '1000', '--stale', '0']
+            '--arena', '32', '--vocabulary', str(folder / 'vocabulary.pkl'), '--idle', '2', '--poll', '0', '--wide-beam', '1000', '--stale', '0', '--hope']
     parser_args = C.parse(argv)
-    state = C.Course(parser_args, stand_in).main()
+    course = C.Course(parser_args, stand_in)
+    assert (folder / 'out' / 'vocabulary-a.pkl').read_bytes() == (folder / 'out' / 'vocabulary-c.pkl').read_bytes() == learned(run=[3, 'fighter']), \
+        'each search has a vocabulary of its own'
+    # What two of the searches learn: a kind only one knows, and one both do, the first from fewer expansions.
+    (folder / 'out' / 'vocabulary-a.pkl').write_bytes(learned(run=[3, 'fighter'], fall=[4, 'a'], jump=[5, 'a']))
+    (folder / 'out' / 'vocabulary-b.pkl').write_bytes(learned(run=[3, 'fighter'], fall=[9, 'b']))
+    state = course.main()
     out = folder / 'out'
     orders = [arguments for tool, arguments in calls if tool == 'frame_orders.py']
     first = orders[0]
     assert '--seed' in first and first[first.index('--route') + 1] == str(seed) and first[first.index('--arena') + 1] == '32', \
         'the first round is the picks from the seed, on the whole arena'
     assert '--resume' not in first and '--moves' not in first
-    assert (out / 'vocabulary-a.pkl').read_bytes() == (out / 'vocabulary-b.pkl').read_bytes() == b'v', 'each search has a vocabulary of its own'
+    assert not list(out.glob('vocabulary-?.pkl')), 'a run that has ended leaves no copy of the vocabulary'
+    assert pickle.loads((out / 'vocabulary.pkl').read_bytes())['known'] == {'run': [3, 'fighter'], 'fall': [9, 'b'], 'jump': [5, 'a']}, \
+        'and one vocabulary: of a kind two searches know, what the one that learned from it most made of it'
+    assert (folder / 'vocabulary.pkl').read_bytes() == (out / 'vocabulary.pkl').read_bytes(), "which is the fighter's from then on"
     # Round 1: the sooner route is refined and is the best (800 -> 797 trimmed -> 792 passed -> 789); the other is far behind it.
     one = state['rounds'][0]
     assert [row['steps'] for row in one['refined']] == [[800, 797, 792, 789]], one['refined']
@@ -151,6 +162,17 @@ def check(folder):
         'a round knows the refined routes that are not its own'
     state = C.Course(C.parse(argv + ['--target', '700']), stand_in).main()
     assert len(state['rounds']) == 5, 'at its target it asks for nothing more'
+    # Short of a target with its rounds made, and asked for deep passes: the best routes of the two soonest orders,
+    # side by side, each passed whole once more with every niche's best kept first, reading a vocabulary they do not write.
+    before = len([tool for tool, _ in calls if tool == 'frame_beam.py'])
+    state = C.Course(C.parse(argv + ['--rounds', '5', '--deep', '2']), stand_in).main()
+    deep = [arguments for tool, arguments in calls if tool == 'frame_beam.py'][before:]
+    assert len(deep) == 2 and all(asked[asked.index('--each') + 1] == '2' and '--frozen' in asked for asked in deep), deep
+    assert state['rounds'][-1]['deep'] == 2 and state['rounds'][-1]['round'] == 6 and state['rounds'][-1]['asked'] is None
+    assert [row['steps'][0] for row in state['rounds'][-1]['refined']] == [697, 767], 'the two soonest orders'
+    assert all('--each' not in asked and '--frozen' in asked for asked in passes), 'a round\'s passes keep to the cheap settings'
+    state = C.Course(C.parse(argv + ['--rounds', '5', '--deep', '2']), stand_in).main()
+    assert len(state['rounds']) == 6, 'a route passed so once is not passed so again'
     # Stopped in its first round and run again: the round's searches are not asked again, what they wrote is refined
     # (a step already taken is not taken again), and the second round resumes from their report.
     cut = folder / 'cut'
@@ -175,16 +197,16 @@ def check(folder):
     again = C.Course(C.parse([*argv[:4], '--output', str(cut), *argv[6:], '--rounds', '1']), stand_in).main()
     assert calls == [] and again['rounds'][0]['refined'][0]['steps'] == [850, 840, 840, 840], calls
     # Its status: the account's rounds, and a round under way search by search, against the route searched along.
-    under = out / 'round-06' / 'a'
+    under = out / 'round-07' / 'a'
     under.mkdir(parents=True)
     (under / 'report.json').write_text(json.dumps({'searched': [{'order': [2, 1, 0], 'first': 760, 'again': [740], 'ticks': 740}]}))
     (under / 'move-00.log.jsonl').write_text('\n'.join(json.dumps(row) for row in [
         {'event': 'start', 'ticks': 760, 'order': [1, 2, 0]}, {'event': 'stage', 'stage': 1, 'tick': 300, 'route': 310},
         {'event': 'tick', 'depth': 40, 'seconds': 120.0}]) + '\n')
-    (out / 'round-06' / 'stop').write_text('')
+    (out / 'round-07' / 'stop').write_text('')
     lines = C.status(out)
-    assert lines[0].startswith('best 697 ticks') and len([line for line in lines if line.startswith(' round ')]) == 5, lines
-    assert 'round-06 under way (stop written: no further orders)' in lines, lines
+    assert lines[0].startswith('best 697 ticks') and len([line for line in lines if line.startswith(' round ')]) == 6, lines
+    assert 'round-07 under way (stop written: no further orders)' in lines, lines
     assert ' a done [2, 1, 0]: first 760, again [740], 740' in lines, lines
     assert any(line.startswith(' a now move-00.log.jsonl [1, 2, 0] along a 760-tick route: stage 1 at tick 300, route there at 310; 2 min')
                for line in lines), lines
@@ -249,7 +271,7 @@ def check_refill(folder):
 def check_again(folder):
     """The best route is refined again: at the usual beam while its own pass gained a hundredth of it, then at
     twice the beam of the widest pass made from it, up to --wide-beam, and no more."""
-    argv = ['--case', str(folder / 'case.json'), '--output', str(folder / 'out'), '--build-dir', str(folder), '--poll', '0']
+    argv = ['--case', str(folder / 'case.json'), '--output', str(folder / 'out'), '--build-dir', str(folder), '--poll', '0', '--wide-beam', '3000']
     course = C.Course(C.parse(argv), lambda *_: Done())
     (folder / 'out' / 'round-03').mkdir(parents=True)
     best = str(folder / 'best.json')
@@ -302,7 +324,7 @@ def check_due_round(folder):
 
     best = folder / 'best.json'
     best.write_text(route(720))
-    argv = ['--case', str(folder / 'case.json'), '--output', str(folder / 'out'), '--build-dir', str(folder), '--poll', '0', '--rounds', '2']
+    argv = ['--case', str(folder / 'case.json'), '--output', str(folder / 'out'), '--build-dir', str(folder), '--poll', '0', '--wide-beam', '3000', '--rounds', '2']
     course = C.Course(C.parse(argv), stand_in)
     (folder / 'out' / 'round-01').mkdir(parents=True)
     course.state.update(best=str(best), ticks=720, rounds=[

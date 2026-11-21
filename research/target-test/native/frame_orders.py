@@ -80,6 +80,7 @@ import frame_beam as F
 import geometry as G
 import route as R
 import sim as S
+import tidy
 from dtm_intake import ROOT, require
 
 ROUGH = 1.2             # a first search this far behind the best route is not searched again
@@ -89,6 +90,7 @@ FIRST = 0.9             # what a pair's ticks in a search given up are counted a
 STUCK = 0.75            # a search given up no nearer its target than this share of where it began had not left the one before
 JOIN = 1.03             # a join hoped this far behind the best route is not searched
 SURVEY = 200            # ticks at least a pair asked about on its own stretch is given
+SHORTLIST = 24          # orders least by their pairs' sum among which a pick is the least through where the fighter stands
 BESIDE = 12.0           # units apart at most two routes stood to break a target for the one's way on to be the other's
 PACE = 1.0              # units a tick the guide is priced at with no route and nothing measured (frame_beam --pace)
 
@@ -622,6 +624,7 @@ def main(argv=None):
     parser.add_argument('--steer', action=argparse.BooleanOptionalAction, default=False, help='as frame_beam --steer, for every search')
     parser.add_argument('--each', type=int, default=0, help='as frame_beam --each, for every search')
     args = parser.parse_args(argv)
+    tidy.mortal()
     require(args.route is not None or not (args.swaps or args.windows), 'swaps and windows are of a route')
     require(not args.output.exists() or not any(args.output.iterdir()), 'preserve existing output')
     args.output.mkdir(parents=True, exist_ok=True)
@@ -1112,7 +1115,11 @@ def main(argv=None):
             break
         while True:
             left = searched.union(*(nearby(base[0]) for base in based())) if args.beyond else searched
-            candidate, = ranked(order, costs, 1, left, args.hopeful)
+            # The few orders least by their pairs' sum, and of those the least reckoned through where the
+            # fighter stands (chain): the sum takes each pair at the best it has ever gone, from wherever,
+            # and the order it likes best is one no route could have all of. On Zelda's course, with twenty
+            # more pairs measured, the picks by the sum alone got worse.
+            candidate = min(ranked(order, costs, SHORTLIST, left, args.hopeful), key=lambda listed: costs.chain(listed, args.hopeful))
             if mine(candidate):
                 break
         pick(candidate, f'order-{number:02d}')

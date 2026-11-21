@@ -16,9 +16,10 @@ furthest ahead where they are judged are then each searched from the same tick t
 the soonest route that comes of it is kept; the pass is made again from that route until one keeps
 nothing.
 
-Every search has its own copy of the vocabulary and a seed of its own, so a stretch searched again
-finds what it found: a search tries a kind of state's pads whole again at random, and one that reached
-a target seven ticks sooner once was not seen again in three more runs.
+Every search reads the one vocabulary and writes none (frame_beam --frozen), with a seed of its own, so
+a stretch searched again finds what it found: a search that learns tries a kind of state's pads whole
+again at random, and one that reached a target seven ticks sooner once was not seen again in three
+more runs.
 """
 import argparse
 import json
@@ -31,6 +32,7 @@ from pathlib import Path
 import frame_beam as F
 import route as R
 import sim as S
+import tidy
 from dtm_intake import ROOT
 
 HERE = Path(__file__).resolve().parent
@@ -63,7 +65,7 @@ def main(argv=None):
     parser.add_argument('--output', type=Path, required=True, help='a folder: each search, report.json and best.json')
     parser.add_argument('--build-dir', type=Path, required=True)
     parser.add_argument('--asset-root', type=Path, default=ROOT / 'research/target-test/local/extracted/files')
-    parser.add_argument('--vocabulary', type=Path, required=True, help='read, never written: each search has a copy')
+    parser.add_argument('--vocabulary', type=Path, required=True, help='read, never written')
     parser.add_argument('--arena', type=int, default=28, help='workers in all, shared by the searches running at once')
     parser.add_argument('--jobs', type=int, default=2, help='stretches searched at once')
     parser.add_argument('--ahead', type=int, default=2, help="targets past a stretch's own at which it is judged")
@@ -74,6 +76,7 @@ def main(argv=None):
     parser.add_argument('settings', nargs=argparse.REMAINDER,
                         help="after --, what every search is given besides: -- --each 2 --grain 0.5,0.125 --steer --lift")
     args = parser.parse_args(argv)
+    tidy.mortal()
     settings = [word for word in args.settings if word != '--']
     args.output.mkdir(parents=True, exist_ok=True)
     report = {'route': str(args.route), 'settings': settings, 'passes': []}
@@ -85,16 +88,14 @@ def main(argv=None):
     def search(name, start, seed, until=None):
         """A search along the best route from a tick, begun: (its process, its output, its log)."""
         output = args.output / f'{name}.json'
-        vocabulary = args.output / f'{name}.vocabulary.pkl'
-        shutil.copy(args.vocabulary, vocabulary)
         command = [sys.executable, '-B', str(HERE / 'frame_beam.py'), '--case', str(args.case), '--route', str(best),
                    '--output', str(output), '--build-dir', str(args.build_dir), '--asset-root', str(args.asset_root),
                    '--band', '2', '--beam', str(args.beam), '--arena', str(max(2, args.arena // args.jobs)),
-                   '--vocabulary', str(vocabulary), '--seed', str(seed), '--from-tick', str(start),
+                   '--vocabulary', str(args.vocabulary), '--frozen', '--seed', str(seed), '--from-tick', str(start),
                    *(['--until', str(until)] if until is not None else []),
                    *(['--ways', *map(str, args.ways)] if args.ways else []), *settings]
         with open(args.output / f'{name}.out', 'w') as out:
-            return subprocess.Popen(command, stdout=out, stderr=subprocess.STDOUT), output, output.with_suffix('.log.jsonl')
+            return subprocess.Popen(command, stdout=out, stderr=subprocess.STDOUT, preexec_fn=tidy.tethered), output, output.with_suffix('.log.jsonl')
 
     def batch(asked):
         """Searches run `--jobs` at a time: {name: (output, log)} once all have ended."""
@@ -106,8 +107,6 @@ def main(argv=None):
             for name, (process, output, log) in list(running.items()):
                 if process.poll() is not None:
                     done[name] = (output, log)
-                    vocabulary = args.output / f'{name}.vocabulary.pkl'
-                    vocabulary.unlink(missing_ok=True)
                     del running[name]
             time.sleep(2)
         return done

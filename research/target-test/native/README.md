@@ -1209,9 +1209,9 @@ records for the whole route.
       --vocabulary FILE [--jobs 3] -- --each 2 --steer --lift`. Each stretch
       runs from the break before one of the route's targets until the
       targets `--ahead` (2) past its own are down, and is judged there
-      against the route; `--jobs` run at once, each with a copy of the
-      vocabulary and a seed of its own, so a stretch searched again finds
-      what it found. The `--confirm` stretches furthest ahead are searched
+      against the route; `--jobs` run at once, each reading the one
+      vocabulary without writing it (`frame_beam --frozen`) and with a seed
+      of its own, so a stretch searched again finds what it found. The `--confirm` stretches furthest ahead are searched
       on to the route's end, the soonest route kept, and the pass made
       again from it (a stretch judged before the tick the kept route was
       searched from is not screened again). On Zelda's course it took the
@@ -1224,8 +1224,9 @@ records for the whole route.
       BUILD --arena 32 --vocabulary FILE [--target TICKS] [--lift] [--steer]`. A round is the
       order search (the first from the seed; later ones three searches side
       by side on a third of the arena each and sharing their claims, each
-      making joins (`--joins`, two) and moves while any is hoped better and then a pick, one of them
-      picking by hope alone, and all making no further order once one has a
+      making joins (`--joins`, two) and moves while any is hoped better and then a pick (the least,
+      through where the fighter stands, of the few orders least by their pairs' sum),
+      and all making no further order once one has a
       route sooner than the best; one search leaves a third of its workers
       idle while its director cuts and two leave as much of the host; one
       that ends while the others go on has its share taken by another), then
@@ -1240,8 +1241,16 @@ records for the whole route.
       are set against a best route that has been: both were done by hand
       on Donkey Kong's course, and each was worth the result. It ends at
       `--target`, after `--idle` rounds that kept nothing, or at `--rounds`
-      or `--hours`; `course.json` is its account and `best.json` the
-      route. Run again on the same folder it goes on from the next round;
+      or `--hours`. Short of the target, `--deep N` then passes the best
+      routes of the soonest N orders whole once more with every niche's
+      best kept first (`--deep-each`, 2), two side by side, and `--polish N`
+      after that polishes them a stretch at a time: dearer tiers, each on
+      what the rounds made, asked for when a time is worth the hours.
+      `course.json` is its account and `best.json` the route; a run that
+      ends leaves those, its rounds' routes and one vocabulary
+      ([`tidy.py`](tidy.py), which also names each search's scratch folder
+      for its process, removes those of processes gone, and ends a loop's
+      tools with the loop). Run again on the same folder it goes on from the next round;
       `frame_course.py status DIR` prints where a folder stands, the round
       under way included. How to run it: [course-loop.md](../course-loop.md).
       A route is a prediction until its capture matches
@@ -1465,7 +1474,7 @@ extrapolated; a wrong one rejects at import as an input-alignment mismatch.
 | Assets | `prepare_*.py`, `attribute_layout.py`, `definitions.py`, `runtime_backend.py`, `virtual_stage.py`, `fobj.py` |
 | DTM validation | `validate_case.py`, `dtm_intake.py`, `dtm_reference.py`, `trace_core.py`, `dtm_native.py`, `stream_validation.py`, `capture_identity.py`, `check_raw_controller.py`, `validation_contracts.py`, `validation_compare.py` |
 | Worklists and ratchet | `ratchet.py`, `frontier.py`, `fighter_inventory.py`, `coverage/` |
-| Routes and search | `route.py`, `route_server.c`, `route_arena.c`, `arena.py`, `quiet_output.c`, `route_capture.py`, `bench_route.py`, `search.py`, `mined.py`, `virtual_dataset.py`, `trim.py`, `shortcuts.py`, `techniques.py`, `geometry.py`, `portfolio.py`, `puzzles.py`, `heatmap.py`, `stage_view.py`, `run_view.py`, `rl_course.py`, `rl_course_train.py`, `rl_tour.py`, `rl_tour_train.py`, `rl_tour_dig.py`, `frame_beam.py`, `frame_orders.py`, `frame_course.py`; `course_replay.py` and `replay.py` (component probes' course runs) |
+| Routes and search | `route.py`, `route_server.c`, `route_arena.c`, `arena.py`, `quiet_output.c`, `route_capture.py`, `bench_route.py`, `search.py`, `mined.py`, `virtual_dataset.py`, `trim.py`, `shortcuts.py`, `techniques.py`, `geometry.py`, `portfolio.py`, `puzzles.py`, `heatmap.py`, `stage_view.py`, `run_view.py`, `rl_course.py`, `rl_course_train.py`, `rl_tour.py`, `rl_tour_train.py`, `rl_tour_dig.py`, `frame_beam.py`, `frame_orders.py`, `frame_course.py`, `polish.py`, `tidy.py`; `course_replay.py` and `replay.py` (component probes' course runs) |
 
 ## Evidence
 

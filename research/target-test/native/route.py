@@ -32,6 +32,7 @@ from course_replay import CourseProtocolError, OSREPORT, _parse_output, _summari
 from dtm_intake import ROOT, canonical, locate, read_json, require
 from dtm_reference import sdk_sample
 from runtime_backend import package_recipes
+import tidy
 
 HEADER = 256
 RECORD = struct.Struct('<H6B')
@@ -305,7 +306,7 @@ class RouteSession:
             previous = self.environment.get('ASAN_OPTIONS', '')
             self.environment['ASAN_OPTIONS'] = (previous + ':' if previous else '') + 'detect_leaks=0'
         self._pool = None
-        self._directory = tempfile.TemporaryDirectory(prefix='btt-route-')
+        self._directory = tidy.scratch()
         folder = Path(self._directory.name)
         self.packages = {}
         _, recipes = package_recipes(Path(asset_root).resolve(), self.setup, virtual_stage, integrated)

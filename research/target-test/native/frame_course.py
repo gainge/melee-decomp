@@ -15,8 +15,7 @@ A round is the order search from the best route, then that loop on what it kept:
   third of its workers idle while its director cuts and two leave as much of the host. They share
   a folder of claims (--claims), and each makes the best move from the best routes that no other
   has claimed (--moves) while any is hoped better than its base, then the model's own picks
-  (--tries), one of the three from the orders further off and by hope alone (--beyond
-  --hopeful). Once one has kept a route sooner than the best, the others make no further
+  (--tries). Once one has kept a route sooner than the best, the others make no further
   order (--stop). The first round has no
   searched route to move from and is the model's picks alone, from the seed (--seed): a seed is a
   time to beat and a way to go by, and nothing is learned from what its pairs took. Without a seed
@@ -30,8 +29,14 @@ A round is the order search from the best route, then that loop on what it kept:
   cell size and twice the beam found none in fifty-five.
 - Every round resumes from the reports of all the rounds before, with the refined routes as known.
 
-It ends at `--target` ticks, after `--idle` rounds in a row that kept nothing, at `--rounds` or
-`--hours`. `course.json` in the output folder is the account: each round's searches, what they
+The rounds are the cheap tier: every search in them is kept to what finds a course's routes within
+the hour. They end at `--target` ticks, after `--idle` rounds in a row that kept nothing, at
+`--rounds` or `--hours`. Short of the target, two dearer tiers follow if asked for, each on the
+routes the rounds made and nothing else: `--deep`, one whole pass of the best few orders' routes
+with every niche's best kept first (hours); then `--polish`, those routes a stretch at a time
+(polish.py). What a run leaves is the account, its rounds' routes and one vocabulary (tidy).
+
+ `course.json` in the output folder is the account: each round's searches, what they
 kept and what refining made of it; `best.json` is the route. Run again on the same folder it goes
 on from the rounds it finds there: a round cut short is not searched again, the routes its reports
 had written are refined, and the next round resumes from them. `frame_course.py status DIR` prints
@@ -42,8 +47,11 @@ import json
 import shutil
 import subprocess
 import sys
+import pickle
 import time
 from pathlib import Path
+
+import tidy
 
 HERE = Path(__file__).resolve().parent
 GAIN = 0.01         # a pass that gained this share of a route's ticks is worth another (frame_orders.GAIN)
@@ -57,7 +65,8 @@ def ticks_of(path):
 def run(tool, arguments, log):
     """One tool as a process of its own, its output to `log`: a handle to wait on."""
     with open(log, 'w') as out:
-        return subprocess.Popen([sys.executable, '-B', str(HERE / tool), *map(str, arguments)], stdout=out, stderr=subprocess.STDOUT)
+        return subprocess.Popen([sys.executable, '-B', str(HERE / tool), *map(str, arguments)], stdout=out, stderr=subprocess.STDOUT,
+                                preexec_fn=tidy.tethered)
 
 
 class Course:
@@ -71,9 +80,12 @@ class Course:
         self.shared = ['--case', args.case, '--build-dir', args.build_dir, '--asset-root', args.asset_root]
         # A search reads and writes its vocabulary whole: each of those run at once has a copy of its own.
         self.vocabularies = [self.out / f'vocabulary-{letter}.pkl' for letter in 'abc']
+        # (From the one this folder kept when a run of the loop last ended, else from the fighter's.)
+        self.vocabulary = self.out / 'vocabulary.pkl'
+        source = self.vocabulary if self.vocabulary.exists() else args.vocabulary
         for path in self.vocabularies:
-            if args.vocabulary is not None and args.vocabulary.exists() and not path.exists():
-                shutil.copy(args.vocabulary, path)
+            if source is not None and source.exists() and not path.exists():
+                shutil.copy(source, path)
 
     def save(self):
         self.account.write_text(json.dumps(self.state, indent=1))
@@ -121,8 +133,8 @@ class Course:
 
         def stream(kind):
             """A later round's search on one share: the best move no other has claimed while any is hoped
-            better than its base, then the model's picks, `c` from beyond the moves and by hope alone."""
-            return [*(['--beyond', '--hopeful'] if kind == 'c' else []), '--arena', shares[kind], '--route', self.state['best'],
+            better than its base, then the model's picks; with --hope, `c` from beyond the moves and by hope alone."""
+            return [*(['--beyond', '--hopeful'] if kind == 'c' and args.hope else []), '--arena', shares[kind], '--route', self.state['best'],
                     '--survey', args.survey, '--joins', args.joins, '--moves', args.moves, '--tries', args.tries, '--bases', args.bases, '--claims', folder / 'claims',
                     '--stop', folder / 'stop', *resume()]
 
@@ -235,10 +247,11 @@ class Course:
         return [output if output.exists() and ticks_of(output) < ticks_of(route) else Path(route)
                 for route, output in zip(routes, outputs)]
 
-    def refine(self, routes, number):
+    def refine(self, routes, number, each=None):
         """A round's routes (each its ticks, path and order) trimmed, searched once more along themselves
         with other routes as ways, and trimmed again, side by side on shares of the arena: for each,
-        the route this came to and its ticks after each step.
+        the route this came to and its ticks after each step. A pass reads a vocabulary and writes none
+        (frame_beam --frozen): made again, it is the same pass.
 
         A route refined alone is searched twice, side by side, from two seeds: two searches of one
         stretch differ by more than a pass finds (a pair at 45 ticks in one and 61 in the next), and
@@ -249,6 +262,7 @@ class Course:
         one keeping a stage's states longer (--wide-delta 60, about 2.7 times the states and the time)
         and one so, only the last gained (726)."""
         args, names = self.args, [self.out / f'refined-{number:02d}-{index}' for index in range(len(routes))]
+        each = args.each if each is None else each
         steps = [[ticks] for ticks, _, _, *_ in routes]
         beams = [beam[0] if beam else args.beam for _, _, _, *beam in routes]
         trimmed = self.trims([path for _, path, _, *_ in routes], [Path(f'{name}.trim.json') for name in names])
@@ -269,8 +283,8 @@ class Course:
             if not made(output):
                 running.append(self.run('frame_beam.py', [
                     *self.shared, '--route', trimmed[index], '--output', output, '--band', args.band, '--beam', beams[index],
-                    '--arena', args.arena // left, '--seed', seed, '--vocabulary', vocabulary, *(['--lift'] if args.lift else []),
-                    *(['--steer'] if args.steer else []), *(['--each', args.each] if args.each else []), *wide,
+                    '--arena', args.arena // left, '--seed', seed, '--vocabulary', vocabulary, '--frozen',
+                    *(['--lift'] if args.lift else []), *(['--steer'] if args.steer else []), *(['--each', each] if each else []), *wide,
                     *(['--ways', *ways] if ways else [])], output.with_suffix('.out')))
         for process in running:
             process.wait()
@@ -288,6 +302,8 @@ class Course:
 
     def main(self):
         args, started, idle = self.args, time.time(), 0
+        tidy.mortal()
+        tidy.sweep()
         while len(self.state['rounds']) < args.rounds and idle < args.idle and time.time() - started < args.hours * 3600:
             if args.target and self.state['ticks'] and self.state['ticks'] <= args.target:
                 break
@@ -304,39 +320,100 @@ class Course:
                 (self.out / f'round-{number:02d}').mkdir()
             entry = {'round': number, 'best': self.state['ticks'], 'asked': None if cut or again else self.orders(number), 'refined': []}
             near = self.candidates(number)
-            for (_, source, order, *beam), (route, steps) in zip(near, self.refine(near, number)):
-                entry['refined'].append({'order': order, 'steps': steps, 'route': str(route), 'from': str(source),
-                                         'beam': beam[0] if beam else args.beam})
-                self.state['known'].append({'route': str(route), 'order': order, 'ticks': steps[-1]})
-                if self.state['ticks'] is None or steps[-1] < self.state['ticks']:
-                    shutil.copy(route, self.out / 'best.json')
-                    self.state.update(best=str(route), ticks=steps[-1])
-                    idle = 0
-                self.save()
-            entry['seconds'] = round(time.time() - began)
-            self.state['rounds'].append(entry)
-            self.save()
-            print(json.dumps({'round': number, 'refined': [[row['order'], row['steps']] for row in entry['refined']],
-                              'ticks': self.state['ticks'], 'seconds': entry['seconds']}), flush=True)
-        if args.polish and not (args.target and self.state['ticks'] and self.state['ticks'] <= args.target):
+            if self.keep(entry, near, self.refine(near, number), began):
+                idle = 0
+        short = lambda: not (args.target and self.state['ticks'] and self.state['ticks'] <= args.target)
+        if args.deep and self.state['ticks'] and short():
+            self.deep()
+        if args.polish and self.state['ticks'] and short():
             self.polish()
+        self.tidy()
         return self.state
+
+    def keep(self, entry, near, refined, began):
+        """A round's refined routes into the account: whether the best route is now one of them."""
+        sooner = False
+        for (_, source, order, *beam), (route, steps) in zip(near, refined):
+            entry['refined'].append({'order': order, 'steps': steps, 'route': str(route), 'from': str(source),
+                                     'beam': beam[0] if beam else self.args.beam})
+            self.state['known'].append({'route': str(route), 'order': order, 'ticks': steps[-1]})
+            if self.state['ticks'] is None or steps[-1] < self.state['ticks']:
+                shutil.copy(route, self.out / 'best.json')
+                self.state.update(best=str(route), ticks=steps[-1])
+                sooner = True
+            self.save()
+        entry['seconds'] = round(time.time() - began)
+        self.state['rounds'].append(entry)
+        self.save()
+        print(json.dumps({'round': entry['round'], 'refined': [[row['order'], row['steps']] for row in entry['refined']],
+                          'ticks': self.state['ticks'], 'seconds': entry['seconds']}), flush=True)
+        return sooner
+
+    def soonest(self):
+        """The soonest refined route of each order, soonest first: (ticks, path, order)."""
+        found = {}
+        for known in self.state['known']:
+            if Path(known['route']).exists():
+                key = tuple(known['order'])
+                found[key] = min(found.get(key, (1 << 30, '')), (known['ticks'], known['route']))
+        return sorted((ticks, route, list(order)) for order, (ticks, route) in found.items())
+
+    def deep(self):
+        """The best routes of the soonest few orders, each passed whole once more with every niche's best
+        kept before the beam is filled by merit (frame_beam --each): two side by side, or one from two
+        seeds. The beam is otherwise the leading way gone a thousand ways, and a way that is behind
+        until it pays (a slower fall that keeps its height, a later arrival with the speed to slide)
+        has no state in it from the tick it falls behind. Such a pass holds four times the states and
+        takes two hours and more, which every search of every round cannot be given; made once, of a
+        route the rounds have nothing more to say of, it took Zelda's course from 717 ticks to 703."""
+        args = self.args
+        made = {row['from'] for entry in self.state['rounds'] if entry.get('deep') for row in entry['refined']}
+        asked = [route for route in self.soonest()[:args.deep] if route[1] not in made]
+        for index in range(0, len(asked), 2):
+            if args.target and self.state['ticks'] <= args.target:
+                break
+            began = time.time()
+            number = max(int(path.name.split('-')[1]) for path in self.out.glob('round-*')) + 1
+            (self.out / f'round-{number:02d}').mkdir()
+            near = asked[index:index + 2]
+            self.keep({'round': number, 'best': self.state['ticks'], 'asked': None, 'deep': args.deep_each, 'refined': []},
+                      near, self.refine(near, number, args.deep_each), began)
+
+    def tidy(self):
+        """What a run of the loop leaves: the account, the routes and reports its rounds wrote (a later run
+        resumes from them, and they are small) and one vocabulary, the three searched with put together:
+        of a kind more than one of them knows, what the one that learned from it most made of it. Left
+        as they were, the copies are most of a course's folder. The fighter's own (--vocabulary) is
+        written too: kinds are the fighter's, and the next course's first round starts from them."""
+        kept = None
+        for path in [self.vocabulary, *self.vocabularies]:
+            if path.exists():
+                read = pickle.loads(path.read_bytes())
+                if kept is None:
+                    kept = read
+                elif all(read.get(key) == kept.get(key) for key in ('pads', 'grain', 'later')):
+                    for kind, entry in read['known'].items():
+                        if kind not in kept['known'] or entry[0] > kept['known'][kind][0]:
+                            kept['known'][kind] = entry
+        if kept is not None:
+            self.vocabulary.write_bytes(pickle.dumps(kept))
+            if self.args.vocabulary is not None:
+                shutil.copy(self.vocabulary, self.args.vocabulary)
+            for path in self.vocabularies:
+                path.unlink(missing_ok=True)
+        tidy.sweep()
 
     def polish(self):
         """The best routes of the soonest few orders, each searched again a stretch at a time at the dear
         settings (polish.py): what the rounds' passes, kept to an hour or two, leave. One route at a time:
         its searches hold as many states as the host has room for."""
-        args, soonest = self.args, {}
-        for known in self.state['known']:
-            if Path(known['route']).exists():
-                key = tuple(known['order'])
-                soonest[key] = min(soonest.get(key, (1 << 30, '')), (known['ticks'], known['route']))
+        args, soonest = self.args, self.soonest()
         done = {entry['route'] for entry in self.state.get('polished', [])}
-        for ticks, route in sorted(soonest.values())[:args.polish]:
+        for ticks, route, _ in soonest[:args.polish]:
             if route in done:
                 continue
             began, folder = time.time(), self.out / f"polish-{len(self.state.get('polished', [])) + 1:02d}"
-            ways = [path for _, path in sorted(soonest.values())[:3] if path != route]
+            ways = [path for _, path, _ in soonest[:3] if path != route]
             self.run('polish.py', [*self.shared, '--route', route, '--output', folder, '--vocabulary', self.vocabularies[0],
                                    '--arena', args.arena, '--jobs', args.polish_jobs, '--passes', args.polish_passes,
                                    *(['--ways', *ways] if ways else []), '--', '--each', args.polish_each,
@@ -371,7 +448,7 @@ def parse(argv=None):
     parser.add_argument('--vocabulary', type=Path, help="the fighter's vocabulary to start from (as frame_beam --vocabulary); copied")
     parser.add_argument('--rounds', type=int, default=12)
     parser.add_argument('--hours', type=float, default=24.0, help='no round is begun after this long')
-    parser.add_argument('--idle', type=int, default=3, help='rounds in a row that keep nothing, after which it ends')
+    parser.add_argument('--idle', type=int, default=2, help='rounds in a row that keep nothing, after which it ends')
     parser.add_argument('--target', type=int, default=0, help='ticks at which it ends')
     parser.add_argument('--first', type=int, default=3, help="the first round's picks, from the seed")
     parser.add_argument('--moves', type=int, default=2, help='as frame_orders --moves, for each search of a later round')
@@ -389,24 +466,33 @@ def parse(argv=None):
     parser.add_argument('--lift', action='store_true', help='as frame_beam --lift, for every search')
     parser.add_argument('--steer', action='store_true', help='as frame_beam --steer, for every search and pass')
     parser.add_argument('--each', type=int, default=0, help='as frame_beam --each, for every search and pass')
-    parser.add_argument('--polish', type=int, default=0,
+    parser.add_argument('--deep', type=int, default=0,
                         help="once the rounds have ended short of --target: the best routes of this many orders, soonest "
-                             "first, each searched again a stretch at a time (polish.py)")
+                             "first, each passed whole once more at --deep-each")
+    parser.add_argument('--deep-each', type=int, default=2, help='as frame_beam --each, for the deep passes')
+    parser.add_argument('--hope', action='store_true',
+                        help="one of a later round's three searches picks from the orders further off, by hope alone "
+                             "(on Zelda's course the last seven such picks were all given up)")
+    parser.add_argument('--polish', type=int, default=0,
+                        help="after the deep passes, if still short of --target: the best routes of this many orders, "
+                             "soonest first, each searched again a stretch at a time (polish.py)")
     parser.add_argument('--polish-each', type=int, default=2, help='as frame_beam --each, for the polish')
     parser.add_argument('--polish-jobs', type=int, default=3, help='as polish.py --jobs')
     parser.add_argument('--polish-passes', type=int, default=1, help='as polish.py --passes')
     parser.add_argument('--survey', type=int, default=0, help='as frame_orders --survey, for each search of a later round')
     parser.add_argument('--joins', type=int, default=2, help='as frame_orders --joins, for each search of a later round')
-    parser.add_argument('--wide-beam', type=int, default=3000,
-                        help="the widest beam the best route is passed at again, once passes at narrower ones found nothing")
+    parser.add_argument('--wide-beam', type=int, default=0,
+                        help="the widest beam the best route is passed at again, once passes at narrower ones found nothing "
+                             "(0: no such pass; on Zelda's course passes at 2000 and 3000 found nothing those at 1000 had not, "
+                             "in ninety minutes each: what a beam keeps is bounded by its niches before its size)")
     parser.add_argument('--wide-delta', type=int, default=0,
                         help="frame_beam --delta of the second of a lone route's two passes (0: the same as the first)")
     parser.add_argument('--depth', type=int, default=3,
                         help="frame_beam --through-depth of the second of a lone route's two passes (2: the same as the first)")
-    parser.add_argument('--stale', type=float, default=0.03,
+    parser.add_argument('--stale', type=float, default=0.0,
                         help="how far behind the best, as a share, a route of another order may be and still be passed "
-                             "again once the best has changed (on Zelda's course four such passes, of routes 1.5 to 3 percent "
-                             "behind, gained 0, 0, 3 and 0 ticks)")
+                             "again once the best has changed (0: none; on Zelda's course four such passes, of routes 1.5 to 3 "
+                             "percent behind, gained 0, 0, 3 and 0 ticks)")
     parser.add_argument('--refills', type=int, default=3,
                         help="searches a round may start on the share of one that has ended while others go on")
     args = parser.parse_args(argv)

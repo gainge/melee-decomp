@@ -122,6 +122,7 @@ The route written is a native prediction like any other.
 """
 import argparse
 import contextlib
+import hashlib
 import itertools
 import json
 import math
@@ -137,6 +138,7 @@ import geometry as G
 import route as R
 import sim as S
 import techniques as T
+import tidy
 from dtm_intake import ROOT, require
 
 BUTTONS = ((), ('X',), ('A',), ('B',), ('L',))
@@ -217,6 +219,12 @@ def niche(state):
             (vx > 0.3) - (vx < -0.3), 1 if vy > 0.5 else max(-FALLS, math.floor(vy / FALLING)) if vy < -0.5 else 0)
 
 
+def cell_key(*values):
+    """A fine cell as one number, the same in every process: ties between states are broken by it, and
+    Python's own hash of bytes differs from run to run, which made two runs of one search two searches."""
+    return int.from_bytes(hashlib.blake2b(FINE.pack(*values), digest_size=8).digest(), 'little', signed=True)
+
+
 class Vocabulary:
     """The pads worth trying from each kind of state. A kind's first LEARN
     expansions try every pad, alone and followed by LATER ticks of nothing;
@@ -233,11 +241,12 @@ class Vocabulary:
         # known: {kind: [expansions learned from, each pad's class by its child's cell, the choices,
         #                each pad's class by its child's cell and the cell LATER ticks on, each pad's latent rank]}
         self.pads, self.known, self.random = pads, {}, random.Random(seed)
+        self.frozen = False     # no kind already learned is tried whole again: the search is then its inputs' alone
 
     def choose(self, key):
         """The pads to try, or None for all of them (the expansion is then learned from)."""
         entry = self.known.get(key)
-        if entry is None or entry[0] < self.LEARN or self.random.random() < self.AGAIN:
+        if entry is None or entry[0] < self.LEARN or (not self.frozen and self.random.random() < self.AGAIN):
             return None
         return entry[2]
 
@@ -912,7 +921,7 @@ class Beam:
                     continue
                 held = pad // count
                 stall = node.stall + 1 if cell == before else 0
-                fine = hash(FINE.pack(*cell, held, stall, self.vocabulary.rank(key, pad)))
+                fine = cell_key(*cell, held, stall, self.vocabulary.rank(key, pad))
                 if fine not in self.seen and ~fine not in self.seen:
                     lodge(fresh, fine, (node, pad, state, held, stall))
         return fresh, done
@@ -1331,7 +1340,7 @@ class Beam:
                     if state is None:
                         # The next state of a rider: no cell of the search's, so its own is marked seen.
                         state = snapshot.state
-                        self.seen.add(hash(FINE.pack(*physical(state), 0, 0, 0)))
+                        self.seen.add(cell_key(*physical(state), 0, 0, 0))
                         rail, tick, _ = rides
                         # It rides for as long as it has broken what the route had by then. Asked to go on
                         # standing just as the route did, a rider a third of a unit off was let go within
@@ -1416,6 +1425,11 @@ class Beam:
                     break
                 expanded = time.perf_counter()
                 chosen, counts = self.cut(fresh, self.settle(fresh), depth)
+                if tidy.room() < args.room:
+                    # A host out of memory ends every search on it. Half of each group in merit's order is a
+                    # narrower search for as long as it lasts, and is said in the log.
+                    chosen = chosen[::2]
+                    self.log({'event': 'room', 'depth': depth, 'kept': len(chosen), 'gigabytes': round(tidy.room(), 1)})
                 if len(self.first) and max(self.first) < len(args.deadlines) and start + depth > args.deadlines[max(self.first)]:
                     self.log({'event': 'late', 'stage': max(self.first) + 1, 'tick': start + depth})
                     break
@@ -1432,7 +1446,7 @@ class Beam:
                     self.reroot(frontier, start)
                 spent = [spent[0] + expanded - before, spent[1] + cut - expanded, spent[2] + kept_at - cut,
                          spent[3] + time.perf_counter() - kept_at]
-                if args.vocabulary is not None and depth % SAVE == 0:
+                if args.vocabulary is not None and not args.frozen and depth % SAVE == 0:
                     self.vocabulary.save(args.vocabulary)      # most of a first search's work is learning it
                 if depth % args.report == 0:
                     self.log({'event': 'tick', 'depth': depth, 'frontier': len(frontier), 'children': counts,
@@ -1553,11 +1567,17 @@ def main(argv=None):
     parser.add_argument('--until', type=int, help="stop once this stage is first reached: a stretch is measured, and the first state's inputs written beside --output as .until.json")
     parser.add_argument('--from-tick', type=int, default=0, help="the route's tick to search from; its inputs before are kept")
     parser.add_argument('--vocabulary', type=Path, help="a file of pad choices learned for this fighter, read and written")
+    parser.add_argument('--frozen', action='store_true',
+                        help="the vocabulary is read and not written, and no kind it knows is tried whole again: the "
+                             "search is the same search each time it is run, and may share the file with others")
+    parser.add_argument('--room', type=float, default=3.0,
+                        help="gigabytes the host must still have to give: under it, every other state of a cut is let go")
     parser.add_argument('--track-ticks', type=int, default=1500, help='ticks of the neutral run the guide samples')
     parser.add_argument('--minutes', type=float, default=600.0)
     parser.add_argument('--report', type=int, default=20, help='ticks between progress rows')
     parser.add_argument('--seed', type=int, default=0)
     args = parser.parse_args(argv)
+    tidy.mortal()
     POSITION, VELOCITY = args.grain
     if args.scorers is None:
         args.scorers = 8 if args.arena else 0
@@ -1581,19 +1601,21 @@ def main(argv=None):
             else:
                 # Only its inputs up to --from-tick are used: it need not be a whole route.
                 require(args.from_tick <= len(pads), '--from-tick is past the end of the route')
-        vocabulary = Vocabulary(len(BUTTONS) * len(STICKS), args.seed)
+        vocabulary, learned = Vocabulary(len(BUTTONS) * len(STICKS), args.seed), None
         if args.vocabulary is not None and args.vocabulary.exists():
             vocabulary.load(args.vocabulary)
+            learned = hashlib.sha256(args.vocabulary.read_bytes()).hexdigest()
+        vocabulary.frozen = args.frozen
         with S.World(session, ticks=args.track_ticks, calibrate=False) as world, \
                 (A.Arena(session, args.arena, slots=SLOTS) if args.arena else contextlib.nullcontext()) as arena:
             beam = Beam(session, world, pads, args, vocabulary, log, args.order,
                         [R.load_route(path, origin).pads for path in args.ways], arena)
             log({'event': 'start', 'route': args.route and str(args.route), 'ticks': was, 'frames': frames,
-                 'order': beam.order, 'breaks': beam.breaks, 'executable_sha256': session.executable_sha256,
+                 'order': beam.order, 'breaks': beam.breaks, 'executable_sha256': session.executable_sha256, 'vocabulary_sha256': learned,
                  'args': {key: str(value) for key, value in vars(args).items()}})
             started = time.perf_counter()
             found = beam.run(args.from_tick)
-        if args.vocabulary is not None:
+        if args.vocabulary is not None and not args.frozen:
             vocabulary.save(args.vocabulary)
         ticks = was
         if found is not None and (was is None or len(found) < was):

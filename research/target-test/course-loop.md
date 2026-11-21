@@ -26,8 +26,33 @@ another of its kind (`--refills`, three a round). A round that keeps nothing wit
 1% or more and nothing has passed it since, it is passed again, in a round of its own
 before any search. A route refined alone gets two passes, the second with a wider margin
 before a stage's states are retired (`--wide-delta 60`), which keeps about 2.7 times the
-states and takes about as much longer. The loop ends at `--target`, after `--idle`
-rounds in a row that kept nothing (default 3), or at `--rounds` or `--hours`.
+states and takes about as much longer. The rounds end at `--target`, after `--idle`
+rounds in a row that kept nothing (default 2), or at `--rounds` or `--hours`.
+
+The loop has three tiers, each dearer than the last and each working only on what the
+one before made:
+
+| Tier | What | Cost | Asked for by |
+|------|------|------|--------------|
+| Rounds | orders searched, each route trimmed, passed and trimmed | about an hour a round | always |
+| Deep passes | the best few orders' routes passed whole once more, every niche's best kept first (`frame_beam --each`) | two to four hours for two routes | `--deep N` |
+| Stretch polish | those routes a stretch at a time ([`polish.py`](native/polish.py)) | two to four hours a route | `--polish N` |
+
+The rounds find the orders and most of the time; what they cannot keep is a way that
+is behind until it pays, because their beams are filled by merit. A deep pass keeps
+such ways and costs four times the states, so it is made once, after the rounds have
+nothing more to say, and not of every search. On Zelda's course the rounds stood at
+717 ticks and one such pass made 703, under the record.
+
+Settings measured and left off by default, each with what it cost there: wider beams
+for the best route (`--wide-beam`: nothing in ninety minutes a pass), passes of other
+orders' routes again once the best changes (`--stale`: 0, 0, 3 and 0 ticks), a search
+stream that picks by hope alone (`--hope`: its last seven picks all given up) and the
+pair survey (`--survey`: two hours, and the picks after it no better).
+
+A pass (of a round, a deep pass or the polish) reads the vocabulary and does not write
+it (`frame_beam --frozen`), and ties between states are broken the same way in every
+process, so a pass run again is the same pass. Only the rounds' order searches learn.
 
 On Samus's course a round took about 2.3 hours (1.5 searching, 45 minutes refining), and
 about 50 minutes when nothing was close enough to refine. On Zelda's, with refills, one to
@@ -61,17 +86,27 @@ climbs by a special, and from round 21 `--survey 20`.
   (see the [evidence log](experiments/navigation-history.md)).
 - **A build with the route arena**: `build/host-13/native-gate`, or a fresh `gate.py`
   build on this host. The arena needs Linux 6.7 or later.
-- **The fighter's vocabulary** (`--vocabulary`). For Ganondorf, start from
-  `local/tour/course-01-samus/vocabulary-a.pkl`; the loop copies it. A new fighter has
-  none, and its first searches build it, which is most of their cost.
-- **An empty `/tmp`.** It is in memory on this host. A process killed without cleaning up
-  (a restart, a `kill -9`) leaves its `/tmp/btt-route-*` folder, about 7 MB each; 1,300 of
-  them held 9.5 GB and the host restarted under the next runs. With nothing running,
-  remove them.
+- **The fighter's vocabulary** (`--vocabulary`). The loop copies it for its searches
+  and, when a run ends, writes back what they learned: the next course starts from it.
+  A new fighter has none, and its first searches build it, which is most of their cost.
 - **The host to itself.** Two loops, or a loop beside a tour run, slow each other more
   than they share. Memory (30 GB) is the binding limit: arena images are 1 to 2 MB
-  each, and running out has restarted the container and killed every run. Check
-  `free -m` once a round is under way.
+  each.
+
+What keeps the host as it was found ([`tidy.py`](native/tidy.py)):
+
+- A search's scratch folder (`/tmp/btt-route-PID-*`, in memory on this host) is named
+  for its process, and every search that starts removes those whose process is gone.
+  Killed searches once left 1,300 of them holding 9.5 GB, and the host restarted.
+- A search asked to end (`kill`, not `kill -9`) exits as on any exit: scratch folder,
+  arena and native processes let go. A tool the loop started ends when the loop does,
+  however the loop ended.
+- A search that finds the host with under `--room` gigabytes to give (3) keeps every
+  other state of each cut until there is room again, and says so in its log (`room`
+  events). A narrower search for a while costs less than every search on the host.
+- A run that ends leaves `course.json`, `best.json`, the rounds' routes, reports and
+  logs (about 10 MB; a later run resumes from them) and one `vocabulary.pkl`. The
+  three copies its searches used, most of a folder's size, are merged into it.
 
 ## Running
 
@@ -82,7 +117,7 @@ setsid nohup .venv/bin/python -B research/target-test/native/frame_course.py \
   --output research/target-test/local/tour/course-NN-COURSE \
   --build-dir build/host-13/native-gate --arena 32 \
   --vocabulary research/target-test/local/tour/course-01-samus/vocabulary-a.pkl \
-  --hours 12 --rounds 10 --moves 1 --tries 1 > LOG 2>&1 &
+  --hours 12 --rounds 10 --moves 1 --tries 1 --target TICKS --deep 2 > LOG 2>&1 &
 ```
 
 `setsid nohup` keeps the loop alive past the agent shell's two-hour limit on background
@@ -118,10 +153,9 @@ Reading a round:
 - **End a round's searches early:** create `DIR/round-NN/stop`. Each search finishes the
   order it is on, then exits; the round is refined as usual and the loop goes on.
 - **End the loop:** look up the `frame_course.py` process id in one command, then
-  `kill` that number in another. Its searches keep running, and are not killed with it.
-  Then create the round's `stop` file so they exit after their current order. Do not
-  use `pkill -f` or `pgrep -f` with a pattern that also appears in the same command line:
-  both have matched the calling shell.
+  `kill` that number in another. Its searches are asked to end with it and clean up
+  after themselves. Do not use `pkill -f` or `pgrep -f` with a pattern that also
+  appears in the same command line: both have matched the calling shell.
 - **Resume:** rerun the same command on the same folder, once the previous run's
   processes have exited. A round with no entry in `course.json` is not searched again:
   what its reports wrote is refined, and the next round resumes from them.
@@ -185,11 +219,17 @@ parts of a sooner route in different routes:
   priced in the hundreds beside targets a short fall apart is a search given up long
   ago, not the pair's cost; `--survey` measures it.
 
-## After the loop: stretch polish
+## After the rounds: deep passes and stretch polish
 
-The loop's passes run at settings that keep a round to an hour or two. When it has
-plateaued near a time worth more, [`polish.py`](native/polish.py) searches the best route
-again a stretch at a time at the dear ones:
+`--deep 2` is the next effort once the rounds have plateaued near a time worth more:
+the loop makes the passes itself when its rounds end short of `--target`. Add it to
+the same command and run again on the same folder; no round is asked again.
+
+[`polish.py`](native/polish.py) is the effort after that (`--polish N` in the loop, or
+by itself). It searches a route again a stretch at a time at the dear settings. Its
+screens (each stretch judged a few targets on) are a poor guide to which stretch to
+search to the end: a stretch that is ahead where it is judged is as often badly placed
+for what follows as it is a gain. Use it where something else points at a stretch.
 
 ```sh
 .venv/bin/python -B research/target-test/native/polish.py --case CASE --route ROUTE \
@@ -198,9 +238,9 @@ again a stretch at a time at the dear ones:
 ```
 
 A pass is two to four hours with the host to itself (stop the loop first: three searches
-at these settings hold some twelve thousand states). On Zelda's course it made 703 of
-the loop's 717, under the record; the loop had stood within two ticks of 717 for six
-rounds.
+at these settings hold some twelve thousand states). On Zelda's course its first stretch,
+searched on from the origin to the end, made 703 of the loop's 717: in effect one deep
+pass, which is why the loop now makes that pass first.
 
 ## Another fighter
 
