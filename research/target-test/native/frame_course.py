@@ -302,10 +302,13 @@ class Course:
         return list(zip(final, steps))
 
     def main(self):
-        args, started, idle = self.args, time.time(), 0
+        args, started, idle, longest = self.args, time.time(), 0, 0.0
+        # A round is begun only with room for one as long as the longest so far, and the dearer tiers
+        # only inside the hours: the hours are what an unattended run is trusted to cost.
+        room = lambda needed=0.0: time.time() - started + needed < args.hours * 3600
         tidy.mortal()
         tidy.sweep()
-        while len(self.state['rounds']) < args.rounds and idle < args.idle and time.time() - started < args.hours * 3600:
+        while len(self.state['rounds']) < args.rounds and idle < args.idle and room(longest):
             if args.target and self.state['ticks'] and self.state['ticks'] <= args.target:
                 break
             folders = sorted(int(path.name.split('-')[1]) for path in self.out.glob('round-*'))
@@ -323,10 +326,11 @@ class Course:
             near = self.candidates(number)
             if self.keep(entry, near, self.refine(near, number), began):
                 idle = 0
+            longest = max(longest, time.time() - began)
         short = lambda: not (args.target and self.state['ticks'] and self.state['ticks'] <= args.target)
-        if args.deep and self.state['ticks'] and short():
+        if args.deep and self.state['ticks'] and short() and room():
             self.deep()
-        if args.polish and self.state['ticks'] and short():
+        if args.polish and self.state['ticks'] and short() and room():
             self.polish()
         self.pare()
         self.tidy()
@@ -460,7 +464,7 @@ def parse(argv=None):
     parser.add_argument('--workers', type=int, default=16, help='as trim --workers, shared by the routes trimmed at once')
     parser.add_argument('--vocabulary', type=Path, help="the fighter's vocabulary to start from (as frame_beam --vocabulary); copied")
     parser.add_argument('--rounds', type=int, default=12)
-    parser.add_argument('--hours', type=float, default=24.0, help='no round is begun after this long')
+    parser.add_argument('--hours', type=float, default=24.0, help='no round is begun without room for one as long as the longest so far, and no dearer tier after this long')
     parser.add_argument('--idle', type=int, default=2, help='rounds in a row that keep nothing, after which it ends')
     parser.add_argument('--target', type=int, default=0, help='ticks at which it ends')
     parser.add_argument('--first', type=int, default=3, help="the first round's picks, from the seed")

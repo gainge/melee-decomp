@@ -65,6 +65,12 @@ hours in all, about four of them lost to two faults since fixed (searches that b
 the first target whatever they shared with the best route, and routes of known orders
 searched again). The [evidence log](experiments/navigation-history.md) has the table.
 
+On Link's course (2026-11-21, the first run from a seed with those fixes) round 1 took 93
+minutes and was already 19 ticks under the record; six rounds and a deep pass took it
+from 621 to 598 in six more hours, 599 of it inside three. `--hours` bounds a run: a
+round is begun only with room for one as long as the longest so far, and the deep pass
+and the polish only inside the hours.
+
 On Samus's course a round took about 2.3 hours (1.5 searching, 45 minutes refining), and
 about 50 minutes when nothing was close enough to refine. On Zelda's, with refills, one to
 five hours; a lone pass of the best, 50 minutes, or two hours with the wide margin.

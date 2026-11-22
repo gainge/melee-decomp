@@ -2050,6 +2050,45 @@ that could act thirty to forty ticks sooner than the route's and were four ahead
 the target after, so the first state free to act is still judged by when and not by
 where it is.
 
+### Link's course: 598 ticks, 473 frames, 7.88 on the timer (2026-11-21)
+
+The first run from a seed with every change the Yoshi run led to (the start-tick margin,
+known orders skipped, one again-search, late steering, the paring at the end). The record
+given was 8.58 s. Settings as on Yoshi's course, `--target 639`, from the `rp-s11` seed
+(1,921 ticks). The loop reached the target in its first round and ended; it was begun
+again from its folder with `--target 560 --hours 4` to see what further rounds find.
+
+| Round | Minutes | What | Best after |
+|-------|---------|------|-----------|
+| 1 | 93 | `[3,9,7,2,1,6,4,8,0,5]`: first search 803 (12 min), again 638 (14), two neighbours that came back to the same order 628 (19), trim and two passes (38) | 621 |
+| 2 | 102 | six order searches; the pick `[2,7,9,3,1,6,4,8,0,5]` at 628, refined | 613 |
+| 3 | 44 | that route passed again | 602 |
+| 4 | 44 | and again | 599 |
+| 5 | 45 | six searches, nothing within reach | 599 |
+| 6 | 56 | the same | 599 |
+| deep | 62 | both orders' routes at `--deep-each 2` | 598 |
+
+Captures matched through completion at each kept step: `beam-link-496-01` (621),
+`beam-link-474-01` (599), `beam-link-473-01` and `pared-link-473-01` (598; 413 input
+changes pared to 204). Seven and a half hours in all; 599 stood after 4.7.
+
+What the run showed:
+
+- The timer rounds a frame count down (496 frames reads 8.26), so the record's 8.58 is
+  515 frames, 640 ticks: round 1 was 19 ticks under it and the end 42.
+- Round 1 cost 93 minutes against Yoshi's 163 and ended far nearer its final route. One
+  course cannot say how much of that is the changes and how much the course.
+- The first order was not the best: the four opening targets taken `2,7,9,3` and not
+  `3,9,7,2` were worth eight ticks at once and twenty-two refined. Round 1's two
+  neighbouring orders both came back to the first, so only round 2 tried another.
+- Passes of the same route kept paying: 613, 602, 599 in 44 minutes each. A pass is
+  the cheapest progress the loop has once an order is settled.
+- Rounds 5 and 6 and the deep pass spent 163 minutes on one tick.
+- `--hours 4` was overrun by two hours: a round begun minutes before the cap ran whole,
+  and the deep pass followed it. A round is now begun only with room for one as long as
+  the longest so far, and the dearer tiers only inside the hours.
+- Memory stayed under 10 GB, no scratch folders were left, the folder is 45 MB.
+
 ## Next work and acceptance
 
 The pruning benchmark is the acceptance harness: four spawn puzzles, eight or
