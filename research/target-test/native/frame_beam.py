@@ -127,6 +127,7 @@ import itertools
 import json
 import math
 import multiprocessing
+import os
 import pickle
 import random
 import struct
@@ -361,7 +362,26 @@ def climbing(world):
                 rises.append(state['velocity'][1])
     drops = sorted(round(before - after, 4) for before, after in zip(rises, rises[1:]) if after > 0.0)
     gravity = drops[len(drops) // 2] if drops else None
-    return (jumps, max(attributes.special_rise or 0.0, landing(world, attributes))), gravity, attributes
+    jumps, special = unroofed(world, jumps, max(attributes.special_rise or 0.0, landing(world, attributes)))
+    return (jumps, special), gravity, attributes
+
+
+def unroofed(world, jumps, special):
+    """A fighter's climbs as the most measured for it on any course, this one's among them.
+
+    The heights are measured from where a course starts the fighter, and a roof there cuts them short:
+    on Kirby's course Ganondorf's aerial jump measured 4.3 units and his special 15.6, for 19.9 and 41.9
+    in the open, and the guide had no way up for states with twice the climb the way took. A roof only
+    ever lowers a measurement, so the most seen on any course is the nearest to the fighter's own."""
+    path = S.CALIBRATION / f"climb-fighter-{world.origin.setup['fighter']}-{world.session.executable_sha256[:12]}.json"
+    seen = json.loads(path.read_text()) if path.is_file() else {}
+    if seen.get(world.origin.id) != [jumps, special]:
+        seen[world.origin.id] = [jumps, special]
+        path.parent.mkdir(parents=True, exist_ok=True)
+        scratch = path.with_suffix(f'.{os.getpid()}.tmp')
+        scratch.write_text(json.dumps(seen, indent=1) + '\n')
+        os.replace(scratch, path)
+    return max(row[0] for row in seen.values()), max(row[1] for row in seen.values())
 
 
 SPECIAL_STICKS = {'neutral': (0, 0), 'up': (0, 127), 'down': (0, -127), 'forward': (127, 0), 'back': (-127, 0)}
@@ -654,7 +674,9 @@ class Beam:
         if not state['ground_or_air']:
             return sum(self.lift)
         a, motion = self.attributes, state['motion_id']
-        return ((a.double_jump or 0.0) * max(0, (a.jumps_max or 1) - state['jumps_used'])
+        # (An aerial jump's climb from the jumps' in all, which is the most measured on any course.)
+        aerial = (self.lift[0] - (a.full_hop or 0.0)) / max(1, (a.jumps_max or 1) - 1)
+        return (aerial * max(0, (a.jumps_max or 1) - state['jumps_used'])
                 + (self.lift[1] if motion in FREE and motion not in HELPLESS else 0.0))
 
     def toward(self, slot, end):

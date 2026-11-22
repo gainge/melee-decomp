@@ -76,16 +76,9 @@ class Field:
         width, height, blocked = self.width, self.height, self.blocked
         distance = [math.inf] * (width * height)
         queue = []
-        radius = int(REACH / CELL) + 1
-        for tx, ty in set(track):
-            ci, cj = int((tx - self.x0) / CELL), int((ty - self.y0) / CELL)
-            for j in range(cj - radius, cj + radius + 1):
-                for i in range(ci - radius, ci + radius + 1):
-                    if 0 <= i < width and 0 <= j < height and not blocked[j * width + i]:
-                        d = math.hypot((i - ci) * CELL, (j - cj) * CELL)
-                        if d <= REACH and distance[j * width + i] > 0:
-                            distance[j * width + i] = 0.0
-                            queue.append((0.0, j * width + i))
+        for cell in self.struck(track):
+            distance[cell] = 0.0
+            queue.append((0.0, cell))
         if self.reach:
             points = {(math.floor(tx / CELL), math.floor(ty / CELL)): (tx, ty) for tx, ty in track}
             for tx, ty in points.values():
@@ -149,6 +142,34 @@ class Field:
                     distance[neighbour] = d + step
                     heapq.heappush(queue, (d + step, neighbour))
         return distance
+
+    def struck(self, track):
+        """The cells a target counts as reached from: the open cells within REACH of where it lies that
+        are joined to its own cell through open cells within REACH.
+
+        Within REACH alone, the cells across a wall from a boxed-in target are at it. The last target of
+        Kirby's course lies fourteen units inside a wall with a closed room on the other side, and every
+        state of every search was drawn into that room and against the wall, 400 ticks at a time. A
+        target whose own cell is in a line has no side to be on, and counts from every open cell."""
+        width, height, blocked, cells = self.width, self.height, self.blocked, set()
+        radius = int(REACH / CELL) + 1
+        for tx, ty in set(track):
+            ci, cj = int((tx - self.x0) / CELL), int((ty - self.y0) / CELL)
+            near = {(i, j) for j in range(cj - radius, cj + radius + 1) for i in range(ci - radius, ci + radius + 1)
+                    if 0 <= i < width and 0 <= j < height and not blocked[j * width + i]
+                    and math.hypot((i - ci) * CELL, (j - cj) * CELL) <= REACH}
+            if (ci, cj) in near:
+                joined, edge = {(ci, cj)}, [(ci, cj)]
+                while edge:
+                    i, j = edge.pop()
+                    for di, dj in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+                        step = (i + di, j + dj)
+                        if step in near and step not in joined:
+                            joined.add(step)
+                            edge.append(step)
+                near = joined
+            cells.update(j * width + i for i, j in near)
+        return sorted(cells)
 
     def open_cell(self, x, y):
         """The cell at a point, or the first open cell within three above it:
@@ -221,16 +242,11 @@ class Field:
         levels = int((jumps + special) / CELL) + 1
         strike = min(levels - 1, math.ceil(special / CELL))     # the least climb left with the special unspent
         distance = array('d', [math.inf]) * (width * height * levels)
-        queue, radius = [], int(REACH / CELL) + 1
-        for tx, ty in set(track):
-            ci, cj = int((tx - self.x0) / CELL), int((ty - self.y0) / CELL)
-            for j in range(cj - radius, cj + radius + 1):
-                for i in range(ci - radius, ci + radius + 1):
-                    if 0 <= i < width and 0 <= j < height and not blocked[j * width + i] \
-                            and math.hypot((i - ci) * CELL, (j - cj) * CELL) <= REACH:
-                        for left in range(strike, levels):
-                            distance[(j * width + i) * levels + left] = 0.0
-                            queue.append((0.0, (j * width + i) * levels + left))
+        queue = []
+        for cell in self.struck(track):
+            for left in range(strike, levels):
+                distance[cell * levels + left] = 0.0
+                queue.append((0.0, cell * levels + left))
         heapq.heapify(queue)
         moves = [(di, dj, CELL * math.hypot(di, dj * (UPWARD if dj < 0 else 1.0)))
                  for di in (-1, 0, 1) for dj in (-1, 0, 1) if di or dj]

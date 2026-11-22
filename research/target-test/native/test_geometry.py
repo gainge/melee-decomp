@@ -14,14 +14,21 @@ def field(lines, target=(10, 0)):
 
 class GeometryTests(unittest.TestCase):
     def test_thin_wall_requires_detour(self):
-        # Seeds within REACH of the target ignore walls (a thin raster, by
-        # design), so the target sits a reach away from the wall here.
         f = field([(0, -40, 0, 40, 8, 0, 1)], (30, 0))
         self.assertGreater(f.distance(0, -5, 0), 80)
         self.assertLess(f.distance(0, 20, 0), 12)
         for cell, distance in enumerate(f.distances[0]):
             if distance == 0:
                 self.assertFalse(f.blocked[cell])
+
+    def test_a_target_is_not_reached_through_a_wall(self):
+        # A target eight units inside a wall: the cells across the wall are within REACH of it and are
+        # not at it. Their way is round the wall's end.
+        f = field([(0, -40, 0, 40, 8, 0, 1)], (8, 0))
+        self.assertEqual(f.distance(0, 6, 0), 0.0)
+        self.assertGreater(f.distance(0, -6, 0), 60)
+        lift = (40.0, 40.0)
+        self.assertGreater(f.distance(0, -6, 0, 80.0, lift), 60)
 
     def test_costs_spread_from_seeds_round_walls(self):
         # Two places with costs of their own, one behind a wall: a cell takes the cheaper of each
