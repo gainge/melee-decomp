@@ -94,9 +94,11 @@ climbs by a special, and from round 21 `--survey 20`.
   made by `search.py --case CASE --output DIR --build-dir BUILD --minutes 25 --workers 4
   --seed 11 --reach-pricing`. Four courses had no completing seed from that (Kirby's, Mario's,
   Peach's, Zelda's). Without `--seed` the loop starts from the origin: the first round's picks
-  are ranked by guide distance alone and searched with nothing to beat, and the round is asked
-  again until a search completes. As of 2026-11-17 that start has been run only dry (the picks
-  it would make, on Zelda's course).
+  are ranked by guide distance alone and searched with nothing to beat, and the loop ends after
+  `--idle` rounds that complete nothing. On Kirby's course (2026-11-22) that start broke nine
+  targets and never reached the tenth, which is boxed in and reached by a long detour: a seed
+  is also the way to such a target. A seed already refined is itself trimmed and passed when
+  no search beats it (there, 877 ticks to 798 in one pass).
 - **Targets at the edge of the fighter's climb.** Neither the seeder nor the loop can tell an
   unreachable target from a hard one. On Zelda's course Ganondorf's way to the high targets
   is a tight climb that the plain guide never priced as possible, and that took `--lift`

@@ -2089,6 +2089,46 @@ What the run showed:
   the longest so far, and the dearer tiers only inside the hours.
 - Memory stayed under 10 GB, no scratch folders were left, the folder is 45 MB.
 
+### Kirby's course: 794 ticks, 669 frames; no seed, then a refined seed (2026-11-22)
+
+No record stands for this pairing; the mark was the system's own `tour-752-01` (877 ticks,
+752 frames, from the earlier trainer and digs) and the RTA record is 763 frames. The
+seeder never completed this course, so the loop was first run with no seed: the first
+real run of that start. Settings as on Link's course, `--hours 6`, no target.
+
+| Run | Minutes | What | Result |
+|-----|---------|------|--------|
+| No seed | 76 | two rounds, six orders: nine targets down by tick 691 at best, then every search 24 to 29 units from slot 9 until its patience ran out | no route; the loop ended on `--idle` |
+| Seed `tour-752-01` | 22 | one round: three other orders, all cut as later than the seed; nothing kept and the seed never refined | no route (stopped) |
+| The same, the seed a route of its own order | 297 | round 1 (87): the seed trimmed 875 and passed 798. Round 2 (57): passed again, nothing. Round 3 (68): eleven neighbouring orders, ten cut as late and one level at 798. Deep pass (85): 794 | 794 |
+
+Captures matched through completion: `beam-kirby-673-01` (798), `beam-kirby-669-01` and
+`pared-kirby-669-01` (794; 382 input changes pared to 181).
+
+What the runs showed:
+
+- **A target reached by a detour is not found from nothing.** Slot 9 sits boxed in at the
+  bottom right. The seed's way in falls past it to 75 units below, spends the aerial jump,
+  takes it back with a down special, jumps and up-specials into the box: 176 ticks, most
+  of them going away from the target. A beam ranked by distance to go has no reason to
+  keep those states, and nothing credits a jump taken back. On every course before this
+  the seed supplied such a way; the loop's need of a seed is that, and not only a time to
+  beat.
+- **That leg was not improved either.** The breaks went from 118, 182, 241, 253, 382, 596,
+  605, 638, 700, 876 to 114, 176, 231, 243, 347, 523, 532, 564, 617, 793: 35 ticks from
+  the fall to slot 5 and 38 from the crossing to slot 0, and the last leg 176 ticks in
+  both. The pass follows the seed's way there and has found no other.
+- **A refined seed was never refined.** The loop refined only what its searches
+  completed; a coarse seed is always beaten by the first search and a refined one by
+  none. The seed is now a candidate of its own order (`frame_course.candidates`).
+- **A start with no seed ends without a route** after `--idle` rounds; it is not asked
+  again without end.
+- **The order searches kept nothing in five hours.** Whether that is the order being
+  right or every other order failing at slot 9 without a way in, the run cannot say: an
+  order that takes slot 9 otherwise than last has only the seed's last leg to go by.
+- One pass of a route from the earlier pipeline found 76 ticks: what that pipeline left
+  was local movement, which is what a pass is for.
+
 ## Next work and acceptance
 
 The pruning benchmark is the acceptance harness: four spawn puzzles, eight or

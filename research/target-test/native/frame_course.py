@@ -187,6 +187,15 @@ class Course:
         found = sorted((ticks, path, list(order)) for order, (ticks, path) in
                        self.searched(sorted((self.out / f'round-{number:02d}').glob('*/report.json'))).items()
                        if ticks < refined.get(order, 1 << 30))
+        # The seed is a route of its own order like any other: one already refined elsewhere is sooner
+        # than what a round's searches of other orders complete, and they keep nothing (Kirby's course,
+        # from an 877-tick seed), which leaves the route most worth a pass without one.
+        for report in sorted((self.out / f'round-{number:02d}').glob('*/report.json')):
+            told = json.loads(report.read_text())
+            if self.args.seed and told.get('route') and Path(told['route']).resolve() == Path(self.args.seed).resolve() and told.get('order') and told.get('estimate') \
+                    and told['estimate'] < refined.get(tuple(told['order']), 1 << 30):
+                found = sorted([*found, (told['estimate'], told['route'], list(told['order']))])
+                break
         bar = min([self.state['ticks'] or 1 << 30, *(ticks for ticks, _, _ in found)])
         near = [route for route in found if route[0] <= bar * (1 + self.args.near)]
         return [*self.due(), *self.stale(), *near][:self.args.refines]
