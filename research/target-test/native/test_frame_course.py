@@ -147,7 +147,7 @@ def check(folder):
         [asked[asked.index('--seed') + 1] for asked in passes[:2]] == ['0', '1'], 'a route refined alone is searched from two seeds'
     assert passes[2][passes[2].index('--route') + 1] != passes[3][passes[3].index('--route') + 1] and \
         [asked[asked.index('--seed') + 1] for asked in passes[2:4]] == ['0', '0'], 'two routes are refined side by side, once each'
-    assert passes[2][passes[2].index('--vocabulary') + 1] != passes[3][passes[3].index('--vocabulary') + 1]
+    assert {asked[asked.index('--vocabulary') + 1] for asked in passes[:4]} == {str(out / 'vocabulary.pkl')}, 'every pass reads the pooled vocabulary'
     tools = [tool for tool, _ in calls]
     assert tools[:6] == ['frame_orders.py', 'trim.py', 'frame_beam.py', 'frame_beam.py', 'trim.py', 'trim.py'], tools[:8]
     assert tools[6:14] == ['frame_orders.py'] * 3 + ['trim.py', 'trim.py', 'frame_beam.py', 'frame_beam.py', 'trim.py'], tools[:15]

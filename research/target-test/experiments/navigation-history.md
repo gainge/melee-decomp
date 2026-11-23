@@ -2181,11 +2181,28 @@ Captures matched at each step, hazards and all: `beam-fox-666-01` (791),
 changes to 241). Its breaks: 109, 148, 191, 323, 357, 524, 586, 596, 629, 714.
 
 - A start with no seed completed at its first search, the high target among them.
-- **A pass is not a settled thing.** The second route's first pass left its leg from slot
-  5 to slot 1 at 114 ticks; its second made it 43. Seventy ticks in one leg, missed once
-  and found the next time, by the same search at the same settings from a route nine
-  ticks different. The loop passes a route again only while the last pass gained, and
-  that rule would have left this one at 799 had its first pass gained nothing.
+- **What a pass finds depends on what the vocabulary has learned on the course.** The
+  second route's first pass left its leg from slot 5 to slot 1 at 114 ticks: the route
+  breaks slot 5 falling past a ledge and spends 95 ticks on a double jump and special
+  back up; broken at the same tick from where he lands on the ledge, the leg is 43. The
+  deep pass found that (799 to 729), and so, run again, does the plain pass. What the
+  first pass lacked was the round's learning: the searches of round 1 all learned into
+  one copy of the vocabulary and that pass read another, as the fighter came to the
+  course. The same pass from the same route, stopped at its fourth target:
+
+  | Vocabulary | Setting | Third target | Fourth target (route 407) |
+  |------------|---------|--------------|---------------------------|
+  | as the fighter came to the course | plain | 172 | 394 |
+  | after the course's searches | plain, seed 0 | 191 | 333 |
+  | after the course's searches | plain, seed 1 | 191 | 333 |
+  | after the course's searches | `--each 2` | 171 | 326 |
+
+  The first row is the original pass tick for tick. A pass is the same pass run again
+  (two seeds agree to the tick); it is not the same pass with another vocabulary. In
+  every loop run before this the second route's pass, the second pass of a lone route
+  and two of a later round's three order streams read copies that had learned nothing
+  from the others. The loop now pools the copies before each round's searches and
+  before its passes, which all read the pooled one (`frame_course.pool`).
 - The runner-up order won. Two routes refined side by side is what kept it.
 - Trim took 14 ticks from the first route (one to three on other courses), in ten
   minutes for its usual three.

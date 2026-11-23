@@ -139,6 +139,7 @@ class Course:
                     '--survey', args.survey, '--joins', args.joins, '--moves', args.moves, '--tries', args.tries, '--bases', args.bases, '--claims', folder / 'claims',
                     '--stop', folder / 'stop', *resume()]
 
+        self.pool(share=True)
         if self.state['best'] is None:
             # (Without a seed, from the origin with nothing to beat; a round that completes nothing is asked so
             # again, resuming from what its searches given up had reached.)
@@ -288,8 +289,9 @@ class Course:
         made = lambda output: output.exists() or (output.with_suffix('.log.jsonl').exists()
                                                   and '"event": "end"' in output.with_suffix('.log.jsonl').read_text())
         left = max(1, sum(not made(output) for _, output, _, _ in jobs))
-        for (index, output, seed, wide), vocabulary in zip(jobs, self.vocabularies):
-            ways = self.ways(routes[index][2])
+        self.pool(share=True)
+        for index, output, seed, wide in jobs:
+            ways, vocabulary = self.ways(routes[index][2]), self.vocabulary
             if not made(output):
                 running.append(self.run('frame_beam.py', [
                     *self.shared, '--route', trimmed[index], '--output', output, '--band', args.band, '--beam', beams[index],
@@ -411,6 +413,22 @@ class Course:
         of a kind more than one of them knows, what the one that learned from it most made of it. Left
         as they were, the copies are most of a course's folder. The fighter's own (--vocabulary) is
         written too: kinds are the fighter's, and the next course's first round starts from them."""
+        if self.pool():
+            if self.args.vocabulary is not None:
+                shutil.copy(self.vocabulary, self.args.vocabulary)
+            for path in self.vocabularies:
+                path.unlink(missing_ok=True)
+        tidy.sweep()
+
+    def pool(self, share=False):
+        """The searches' vocabularies put together as the folder's one (vocabulary.pkl): of a kind more than
+        one of them knows, what the one that learned from it most made of it. With `share`, every search's
+        copy is then that one. True if there was any.
+
+        What one search learns is the others' only through this. On Fox's course the first round's
+        searches all learned into one copy, and the second route's pass read another, as the fighter
+        came to the course: its fourth target stood 13 ticks ahead of the route, and 74 with what the
+        round had learned, the same pass otherwise."""
         kept = None
         for path in [self.vocabulary, *self.vocabularies]:
             if path.exists():
@@ -421,13 +439,13 @@ class Course:
                     for kind, entry in read['known'].items():
                         if kind not in kept['known'] or entry[0] > kept['known'][kind][0]:
                             kept['known'][kind] = entry
-        if kept is not None:
-            self.vocabulary.write_bytes(pickle.dumps(kept))
-            if self.args.vocabulary is not None:
-                shutil.copy(self.vocabulary, self.args.vocabulary)
+        if kept is None:
+            return False
+        self.vocabulary.write_bytes(pickle.dumps(kept))
+        if share:
             for path in self.vocabularies:
-                path.unlink(missing_ok=True)
-        tidy.sweep()
+                shutil.copy(self.vocabulary, path)
+        return True
 
     def polish(self):
         """The best routes of the soonest few orders, each searched again a stretch at a time at the dear
@@ -440,7 +458,7 @@ class Course:
                 continue
             began, folder = time.time(), self.out / f"polish-{len(self.state.get('polished', [])) + 1:02d}"
             ways = [path for _, path, _ in soonest[:3] if path != route]
-            self.run('polish.py', [*self.shared, '--route', route, '--output', folder, '--vocabulary', self.vocabularies[0],
+            self.run('polish.py', [*self.shared, '--route', route, '--output', folder, '--vocabulary', self.vocabulary,
                                    '--arena', args.arena, '--jobs', args.polish_jobs, '--passes', args.polish_passes,
                                    *(['--ways', *ways] if ways else []), '--', '--each', args.polish_each,
                                    *(['--lift'] if args.lift else []), *(['--steer'] if args.steer else [])],
