@@ -2209,6 +2209,37 @@ changes to 241). Its breaks: 109, 148, 191, 323, 357, 524, 586, 596, 629, 714.
 - From round 2 on the Kirby retest shared the host: the minutes are not comparable.
 - The legs from slot 1 to 4 (132 ticks) and 3 to 6 (167) stood through every pass.
 
+### Pikachu's course: 761 ticks, 636 frames (2026-11-23)
+
+The first run with every fix of 2026-11-22 from its start (the guide's two, the seed as a
+route, the hours, the pooled vocabulary), alone on the host. The earlier mark was
+`tour-724-01` (849 ticks, 724 frames); the RTA record is 725 frames. Settings as on
+Link's course, from the `rp-s11` seed (2,658 ticks), `--hours 6`, then `--hours 4` from
+the folder.
+
+| Round | Minutes | What | Best after |
+|-------|---------|------|-----------|
+| 1 | 184 | three orders, each searched again: 866, 844, 882 (110 min); the last two trimmed (833, 844) and passed (824, 806) | 794 |
+| deep | 76 | both routes at `--deep-each 2`: 777 and 820 | 777 |
+| 3 | 50 | passed again | 765 |
+| 4 | 46 | and again | 762 |
+| 5 | 95 | neighbouring orders; `[4,8,3,2,5,0,9,7,6,1]` 774, and a join of it with the best 761 | 761 |
+| deep | 63 | both, nothing | 761 |
+
+Captures matched at each: `beam-pikachu-669-01` (794), `beam-pikachu-652-01` (777),
+`beam-pikachu-636-01` and `pared-pikachu-636-01` (761; 487 input changes to 244). Eight
+and a half hours; its breaks 106, 118, 234, 347, 388, 476, 539, 608, 702, 760.
+
+- The order that searched slowest refined soonest: `[4,8,3,5,2,...]` was 882 to the
+  other's 844 and came out 794 to its 821. Trim alone took 38 ticks from it. It was
+  refined for being inside `--near 0.06` of the best, by seven ticks.
+- The first run ended at 4.3 hours of its six with one round made: a round was begun
+  only with room for one as long as the longest, and the first took 184 minutes. The
+  first round is no longer that measure once there is another; alone, half of it is.
+- All three of round 1's orders completed and were searched again, 110 minutes of
+  searching for Link's 55.
+- What the pooled vocabulary was worth is not known: no run of this course is without it.
+
 ## Next work and acceptance
 
 The pruning benchmark is the acceptance harness: four spawn puzzles, eight or
