@@ -2129,6 +2129,69 @@ What the runs showed:
 - One pass of a route from the earlier pipeline found 76 ticks: what that pipeline left
   was local movement, which is what a pass is for.
 
+### Two faults in the guide, found on Kirby's course (2026-11-22)
+
+What kept a start with no seed from slot 9 was the guide, not the search:
+
+- **A target counted as reached through a wall.** Every open cell within `REACH` (12 units)
+  of a target was at it. Slot 9 lies fourteen units inside a wall with a closed room on
+  the other side, and the room's cells against the wall were at distance nought to four:
+  every state went there. The way in is an opening in the underside of the box. A cell
+  now counts if it joins the target's own cell through open cells within `REACH`
+  (`geometry.Field.struck`).
+- **The climb was measured under a roof.** `sim.Attributes` and `frame_beam.landing`
+  measure from the spawn, and Kirby's has a ceiling: Ganondorf's aerial jump measured 4.3
+  units for 19.9 and his special 15.6 for 56.5, so `--lift` had no way up for states with
+  twice the climb the way took. The climbs are now the most measured for the fighter on
+  any course (`frame_beam.unroofed`, a record beside the calibrations); a fighter whose
+  only course has a roofed spawn is still measured short.
+
+With both, the same start completed its first search (1,074 ticks, slot 9 last after a
+290-tick leg) and its round came to 849 ticks (`beam-kirby-seedless-724-01`, matched):
+the same first five targets as the seeded 794 at the same ticks, the last leg 217 ticks
+for its 176. It ran on a third of the host beside Fox's loop (311 minutes), one round.
+
+Strikes through walls, checked on the best route of eight courses (80 breaks, the
+fighter's place on the tick before each): none was struck from within 12 units across a
+wall, so the first fix prices no break of theirs differently. Nine were struck from 19
+to 36 units where the guide has 58 to 104 units to go or no way (Yoshi's 2, Zelda's 2,
+Samus's 2, Kirby's, Bowser's, Donkey Kong's): hits through walls and across gaps that
+the searches found with the guide against them. The guide knows nothing of a strike's
+reach through a line, before the fix or after; what it would take is where fighters stood
+at the breaks they have made, priced as places to make for.
+
+### Fox's course with no seed: 715 ticks, 590 frames (2026-11-22)
+
+The earlier mark was `tour-736-01` (861 ticks, 736 frames); the RTA record is 747
+frames. No seed (the seeder has none for this origin, `gx-cal-01`); settings as on
+Link's course, `--hours 6`, then the same again from the folder. The course has hazards.
+
+| Round | Minutes | What | Best after |
+|-------|---------|------|-----------|
+| 1 | 133 | `[1,2,4,3,6,7,8,9,0,5]` from nothing 864, again 808 (found as `2,1,...`); `[2,5,1,4,3,6,7,8,9,0]` 821, again 816; both trimmed (794, 811) and passed (791, 799) | 791 |
+| 2 | 105 | other orders, nothing kept | 791 |
+| 3 | 81 | both passed again: 790, and the second 799 to 729 | 729 |
+| 4 | 61 | passed again | 725 |
+| 5 | 66 | five orders cut; the best's own order searched 723, refined | 715 |
+| 6, 7 | 24 | orders, all cut | 715 |
+| deep | 62 | both routes; the second order's 790 to 784 | 715 |
+
+Captures matched at each step, hazards and all: `beam-fox-666-01` (791),
+`beam-fox-604-01` (729), `beam-fox-590-01` and `pared-fox-590-01` (715; 444 input
+changes to 241). Its breaks: 109, 148, 191, 323, 357, 524, 586, 596, 629, 714.
+
+- A start with no seed completed at its first search, the high target among them.
+- **A pass is not a settled thing.** The second route's first pass left its leg from slot
+  5 to slot 1 at 114 ticks; its second made it 43. Seventy ticks in one leg, missed once
+  and found the next time, by the same search at the same settings from a route nine
+  ticks different. The loop passes a route again only while the last pass gained, and
+  that rule would have left this one at 799 had its first pass gained nothing.
+- The runner-up order won. Two routes refined side by side is what kept it.
+- Trim took 14 ticks from the first route (one to three on other courses), in ten
+  minutes for its usual three.
+- From round 2 on the Kirby retest shared the host: the minutes are not comparable.
+- The legs from slot 1 to 4 (132 ticks) and 3 to 6 (167) stood through every pass.
+
 ## Next work and acceptance
 
 The pruning benchmark is the acceptance harness: four spawn puzzles, eight or

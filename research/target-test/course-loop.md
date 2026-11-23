@@ -97,7 +97,9 @@ climbs by a special, and from round 21 `--survey 20`.
   are ranked by guide distance alone and searched with nothing to beat, and the loop ends after
   `--idle` rounds that complete nothing. On Kirby's course (2026-11-22) that start broke nine
   targets and never reached the tenth, which is boxed in and reached by a long detour: a seed
-  is also the way to such a target. A seed already refined is itself trimmed and passed when
+  is also the way to such a target. That stall was two faults in the guide (a target reached
+  through a wall; climbs measured under the spawn's roof), since fixed: the same start then
+  made 849 ticks in a round, and on Fox's course 791 in its first round and 715 in ten hours. A seed already refined is itself trimmed and passed when
   no search beats it (there, 877 ticks to 798 in one pass).
 - **Targets at the edge of the fighter's climb.** Neither the seeder nor the loop can tell an
   unreachable target from a hard one. On Zelda's course Ganondorf's way to the high targets
