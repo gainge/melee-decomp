@@ -2270,6 +2270,35 @@ was refined by seven ticks of margin and won by 27; on Fox's course too the orde
 after searching was ahead after refining. Fox's 14 ticks were another thing: air dodges,
 hops and fast falls a tick or two early or late, all along the route.
 
+### Pichu's course under the record: 606 ticks, 481 frames, 8.01 (2026-11-23)
+
+A course of moving platforms and targets on cycles; the record given is 8.08 (485
+frames, 610 ticks). The first whole run with orders begun from where the fighter last
+stood (`frame_orders.standing`). Settings as on Link's course, from the `rp-s11` seed
+(2,241 ticks), `--target 609 --hours 8`, alone on the host.
+
+| Round | Minutes | What | Best after |
+|-------|---------|------|-----------|
+| 1 | 132 | `[3,9,8,4,1,7,0,6,2,5]` 792, again 726; `[3,9,4,8,1,7,2,5,6,0]` 706, again 632, trimmed 631, passed 630 | 627 |
+| 2 | 113 | `[3,9,4,8,1,7,6,5,2,0]` 634, passed 623; a second order 631 | 621 |
+| 3 | 46 | passed again | 619 |
+| 4, 5 | 78 | orders, all cut | 619 |
+| deep | 68 | both routes at `--deep-each 2`: 606 and 622 | 606 |
+
+`beam-pichu-481-01` and `pared-pichu-481-01` matched through completion (422 input
+changes pared to 169). Seven hours and a third; its breaks 140, 159, 222, 231, 321, 328,
+442, 539, 569, 605.
+
+- The record fell to the deep pass, in the last hour: 13 ticks, nine of them on the leg
+  from slot 6 to slot 5 (106 to 97). The plain passes of the same route had made 630
+  from 631, 623 from 634 and 619 from 621.
+- The route does not wait: past the opening the fighter never stands. Its time is four
+  legs of 63, 89, 115 and 97 ticks.
+- Every one of 25 orders searched opens with slots 3 and 9, and 11 end on slot 0, which
+  lies twenty units from the spawn. Seven completed. The order model moves targets about
+  in the middle of the best route; a route of another shape would have to beat a refined
+  one at its first search to be kept, and none was asked for.
+
 ## Next work and acceptance
 
 The pruning benchmark is the acceptance harness: four spawn puzzles, eight or
