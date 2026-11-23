@@ -313,9 +313,12 @@ class Course:
         return list(zip(final, steps))
 
     def main(self):
-        args, started, idle, longest = self.args, time.time(), 0, 0.0
+        args, started, idle, longest, first = self.args, time.time(), 0, 0.0, None
         # A round is begun only with room for one as long as the longest so far, and the dearer tiers
-        # only inside the hours: the hours are what an unattended run is trusted to cost.
+        # only inside the hours: the hours are what an unattended run is trusted to cost. The first
+        # round is not the measure once there is another: it searches from the seed and is the longest
+        # by half again (on Pikachu's course 184 minutes, which left no round begun in the 176 after
+        # it); alone, half of it is.
         room = lambda needed=0.0: time.time() - started + needed < args.hours * 3600
         tidy.mortal()
         tidy.sweep()
@@ -337,7 +340,8 @@ class Course:
             near = self.candidates(number)
             if self.keep(entry, near, self.refine(near, number), began):
                 idle = 0
-            longest = max(longest, time.time() - began)
+            took = time.time() - began
+            first, longest = (took, took / 2.0) if first is None else (first, max(took, longest if longest != first / 2.0 else 0.0))
         short = lambda: not (args.target and self.state['ticks'] and self.state['ticks'] <= args.target)
         if args.deep and self.state['ticks'] and short() and room():
             self.deep()
