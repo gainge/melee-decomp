@@ -2240,6 +2240,36 @@ and a half hours; its breaks 106, 118, 234, 347, 388, 476, 539, 608, 702, 760.
   searching for Link's 55.
 - What the pooled vocabulary was worth is not known: no run of this course is without it.
 
+### Where a raw route's slack comes from: beginnings inherited at a break (2026-11-23)
+
+Trim takes one to three ticks from most routes; from Pikachu's best order it took 38
+(882 to 844) and from Fox's first route 14. Of Pikachu's 38, about 25 lie in the first
+125 ticks. That order, `[4,8,3,5,...]`, shares its first two targets with the round's
+other routes and was searched from the tick the second broke (120): in the air, the
+aerial jump spent on those two targets, which is how a route going on to slot 7 takes
+them. The search again of the order began at the same tick; the first step free to touch
+the beginning was trim, which took the jump out.
+
+The same search to its sixth target, the vocabulary frozen, begun at the break and at the
+tick the fighter left the ground for those targets:
+
+| Begun at | Third target | Sixth target | Seconds |
+|----------|--------------|--------------|---------|
+| tick 120, the break | 268 | 572 | 553 |
+| tick 84, standing | 240 | 543 | 592 |
+
+Twenty-nine ticks for a fourteenth more search. An order is now begun from where the
+fighter last stood able to act, up to 60 ticks before the tick the orders part at
+(`frame_orders.standing`, `BACK`). Sixty and not further: on Yoshi's course searches sent
+back to the first target searched the climb again at a first search's beam and came in
+behind.
+
+What it bears on besides trim: orders are chosen for refining by their raw ticks, and one
+searched from another's beginning is behind by what that beginning cost it. This order
+was refined by seven ticks of margin and won by 27; on Fox's course too the order behind
+after searching was ahead after refining. Fox's 14 ticks were another thing: air dodges,
+hops and fast falls a tick or two early or late, all along the route.
+
 ## Next work and acceptance
 
 The pruning benchmark is the acceptance harness: four spawn puzzles, eight or

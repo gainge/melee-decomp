@@ -383,7 +383,8 @@ def check_seed(origin, args, whole, folder):
     resumed = ask('resumed', '--seed', '--tries', '0', '--resume', str(folder / 'gave.report.json'))
     for entry in resumed['next']:
         shared = next(k for k, (a, b) in enumerate(zip(entry['order'], plain['order'][:3] + [None])) if a != b)
-        assert entry['from'] == ([0] + breaks)[shared], 'each order from the last break it shares with what was reached'
+        assert 0 <= ([0] + breaks)[shared] - entry['from'] <= (O.BACK if shared else 0), \
+            'each order from where the fighter last stood before the last break it shares with what was reached'
     assert resumed['starts'] == [[plain['order'][:3], breaks[:3], str(folder / 'gave.reached.json')]]
     # Beside another search: an order the other has claimed is passed over, and what this one searches it claims.
     alone = ask('alone', '--tries', '2', '--again', '0')

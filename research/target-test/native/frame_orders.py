@@ -91,6 +91,7 @@ STUCK = 0.75            # a search given up no nearer its target than this share
 JOIN = 1.03             # a join hoped this far behind the best route is not searched
 SURVEY = 200            # ticks at least a pair asked about on its own stretch is given
 EARLY = 0.05            # share of its ticks a shorter shared beginning must be expected to save for a search to begin from it
+BACK = 60                         # ticks before the tick orders part at that a search may begin, where the fighter last stood
 SHORTLIST = 24          # orders least by their pairs' sum among which a pick is the least through where the fighter stands
 BESIDE = 12.0           # units apart at most two routes stood to break a target for the one's way on to be the other's
 PACE = 1.0              # units a tick the guide is priced at with no route and nothing measured (frame_beam --pace)
@@ -877,13 +878,36 @@ def main(argv=None):
     costs.fit()
     costs.calibrate(records)
 
+    stood = {}
+
     def parting(candidate):
         """Where an order is searched from (begin), the model's legs for it reckoned from where the fighter first moves."""
         legs, tick = [], float(costs.start)
         for before, after in zip((None,) + tuple(candidate), candidate):
             legs.append(costs.leg(before, after, tick, True))
             tick += legs[-1]
-        return begin(candidate, routes, starts, legs, costs.start, args.route)
+        tick, path = begin(candidate, routes, starts, legs, costs.start, args.route)
+        return (standing(path, tick), path) if path is not None and tick else (tick, path)
+
+    def standing(path, tick):
+        """The last tick of a route, at most BACK before `tick`, at which the fighter stands able to act;
+        `tick` if there is none.
+
+        Orders part at a break, and the route's state there is what its own next target asked for. On
+        Pikachu's course a route took its first two targets with its aerial jump, and an order parting
+        from it after them began in the air with the jump spent: searched from the tick it left the
+        ground instead, 36 ticks sooner, it had its sixth target 29 ticks sooner (543 for 572)."""
+        key = (str(path), tick)
+        if key not in stood:
+            last = tick
+            with R.RouteSession((args.build_dir / 'scene-start-probe').resolve(), args.asset_root.resolve(), origin) as session, \
+                    S.World(session, ticks=args.track_ticks, calibrate=False) as world, world.root.keep() as walker:
+                for index, pad in enumerate(R.load_route(path, origin).pads[:tick], 1):
+                    state = walker.step((pad,))
+                    if index >= tick - BACK and not state['ground_or_air'] and F.free(state):
+                        last = index
+            stood[key] = last
+        return stood[key]
 
     def mine(candidate):
         """Whether an order is this search's to make: always, unless searches running beside it share a
