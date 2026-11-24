@@ -71,6 +71,17 @@ from 621 to 598 in six more hours, 599 of it inside three. `--hours` bounds a ru
 round is begun only with room for one as long as the longest so far, and the deep pass
 and the polish only inside the hours.
 
+A round's order searches begin no further order after `--round-minutes` (90): where the
+neighbouring orders all come in just behind the best, none is given up and none ends the
+round (Captain Falcon's course, three and a half hours). The best route is passed again
+once a round has searched orders since its last pass (`--relearn`): a pass reads what the
+searches learned, and on Pichu's course that pass was thirteen ticks.
+
+Searches run by hand at several times the loop's beam are run one at a time, each as a
+unit with a memory ceiling (`systemd-run --user -p MemoryMax=20G -p MemorySwapMax=0`):
+`--room` is judged by each search alone, and two large ones side by side took the host's
+memory and the session with it.
+
 On Samus's course a round took about 2.3 hours (1.5 searching, 45 minutes refining), and
 about 50 minutes when nothing was close enough to refine. On Zelda's, with refills, one to
 five hours; a lone pass of the best, 50 minutes, or two hours with the wide margin.

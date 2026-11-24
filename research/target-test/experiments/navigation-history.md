@@ -2351,6 +2351,38 @@ with the Pichu passes at low priority; its minutes are not clean.
 - The best route was passed once by the rounds. With `--relearn` it would have been
   passed again after round 2.
 
+### Captain Falcon's course stands at 732 (2026-11-24)
+
+Under ten seconds is 724 ticks (599 frames). The loop was run on from its folder with
+`--relearn` and `--round-minutes 90`, `--target 724`:
+
+| Round | Minutes | What | Result |
+|-------|---------|------|--------|
+| 4 | 168 | eight more orders (733 to 772), the round told to stop at 90 minutes; two refined | 733, 734 |
+| 5 | 54 | the best passed again, orders searched since | 732 |
+| deep | 81 | the 733 route of the other order | 733 |
+
+Then, on the user's word that the climb to slot 8 is a known limit and what is left lies
+past the fifth target: the best route searched from tick 421 on, its first 420 ticks kept,
+`--each 2`:
+
+| Search | Result | Minutes | Memory peak |
+|--------|--------|---------|-------------|
+| beam 3000, `--band 2` | 732 | 59 | (beside the next) |
+| beam 3000, `--band 3 --through-depth 3` | killed for memory, three times | - | 19.8 GB |
+| beam 1500, `--band 3 --through-depth 3`, alone | 732 | 42 | 17.6 GB |
+
+Nineteen neighbouring orders, four passes after the first and three times the beam on
+the second half all leave 732. Its first leg is a climb of 220 units by three hops and a
+ride of thirty ticks on a rising platform.
+
+Two beams of 3000 side by side, one of them with a band of three, held more than the
+host has: the kernel killed for memory and took the session with it, twice, before the
+cause was read from the journal. `--room` is judged by each search alone, and two that
+both see room both go on. A search of that size is run alone, as a unit with a ceiling
+of its own (`systemd-run --user -p MemoryMax=20G -p MemorySwapMax=0`); the loop's own
+settings have peaked at 13 GB.
+
 ## Next work and acceptance
 
 The pruning benchmark is the acceptance harness: four spawn puzzles, eight or
