@@ -2299,6 +2299,31 @@ changes pared to 169). Seven hours and a third; its breaks 140, 159, 222, 231, 3
   in the middle of the best route; a route of another shape would have to beat a refined
   one at its first search to be kept, and none was asked for.
 
+### What the deep pass found on Pichu's course, a plain pass finds too (2026-11-23)
+
+The 619-tick route passed again, the vocabulary as the loop left it, everything else as
+the deep pass that made 606 of it:
+
+| Pass | Result | States held (median) | Expansions |
+|------|--------|----------------------|------------|
+| `--each 2` (the deep pass) | 606 | 2,830 | 43 M |
+| plain, beam 1000 | 606 | 1,810 | about 32 M |
+| plain, beam 1700 | 606 | 2,570 | 47 M |
+
+All three reach the eighth target at ticks 531 to 533 for the route's 550. What made 606
+was a pass more, not its kind. The loop had none to give: a best route is passed again
+while its own pass gained a hundredth of it, that pass had gained two ticks (621 to 619),
+and two rounds of orders followed that kept nothing. Those rounds' searches learned all
+the same, and a pass reads what they learned; the route also differed by two ticks from
+the one passed before, and which of the two mattered is not separated here.
+
+The loop now passes its best route again once a round has searched orders since its last
+pass (`frame_course.due`, `--relearn`). The deep pass's record is then largely that of a
+pass made late: 13 ticks here, 17 on Pikachu's course straight after round 1, 64 on
+Fox's where the pass before had read a stale vocabulary, one each on Link's and Yoshi's.
+On Fox's stretch, the vocabulary the same, `--each 2` was seven ticks ahead of the plain
+pass at the fourth target; that is all that is measured of the setting itself.
+
 ## Next work and acceptance
 
 The pruning benchmark is the acceptance harness: four spawn puzzles, eight or

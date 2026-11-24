@@ -87,7 +87,7 @@ def check(folder):
     learned = lambda **known: pickle.dumps({'pads': 2, 'grain': (1.0, 0.25), 'later': 3, 'known': known})
     (folder / 'vocabulary.pkl').write_bytes(learned(run=[3, 'fighter']))
     argv = ['--case', str(folder / 'case.json'), '--seed', str(seed), '--output', str(folder / 'out'), '--build-dir', str(folder),
-            '--arena', '32', '--vocabulary', str(folder / 'vocabulary.pkl'), '--idle', '2', '--poll', '0', '--wide-beam', '1000', '--stale', '0', '--hope']
+            '--arena', '32', '--vocabulary', str(folder / 'vocabulary.pkl'), '--idle', '2', '--poll', '0', '--wide-beam', '1000', '--stale', '0', '--hope', '--no-relearn']
     parser_args = C.parse(argv)
     course = C.Course(parser_args, stand_in)
     assert (folder / 'out' / 'vocabulary-a.pkl').read_bytes() == (folder / 'out' / 'vocabulary-c.pkl').read_bytes() == learned(run=[3, 'fighter']), \
@@ -273,7 +273,7 @@ def check_refill(folder):
 
 
 def check_again(folder):
-    """The best route is refined again: at the usual beam while its own pass gained a hundredth of it, then at
+    """The best route is refined again: at the usual beam while its own pass gained or orders have been searched since, then at
     twice the beam of the widest pass made from it, up to --wide-beam, and no more."""
     argv = ['--case', str(folder / 'case.json'), '--output', str(folder / 'out'), '--build-dir', str(folder), '--poll', '0', '--wide-beam', '3000']
     course = C.Course(C.parse(argv), lambda *_: Done())
@@ -293,6 +293,14 @@ def check_again(folder):
     assert course.due() == [(729, best, [1, 0], 1000)], 'a refinement from before sources were kept'
     course.state['rounds'] = [{'round': 2, 'refined': [{'order': [1, 0], 'steps': [735, 734, 731, 729], 'route': best}]}]
     assert course.due() == [(729, best, [1, 0], 2000)], 'a pass that gained under a hundredth: the next is wider'
+    course.state['rounds'] = [{'round': 2, 'refined': [{'order': [1, 0], 'steps': [729, 729, 729, 729], 'route': best}]}]
+    course.args.wide_beam = 0
+    assert course.due() == [], 'a pass that gained nothing, and nothing learned since'
+    course.args.wide_beam = 3000
+    course.state['rounds'].append({'round': 3, 'asked': {'a': {}}, 'refined': []})
+    assert course.due() == [(729, best, [1, 0], 1000)], 'a round has searched orders since: what they learned is a pass more'
+    course.state['rounds'].append({'round': 4, 'refined': [{'order': [1, 0], 'steps': [729, 729, 729, 729], 'route': 'b.json', 'from': best, 'beam': 1000}]})
+    assert course.due() == [(729, best, [1, 0], 2000)], 'passed since, for nothing: wider'
     return True
 
 

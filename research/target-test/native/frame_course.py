@@ -55,8 +55,8 @@ from pathlib import Path
 import tidy
 
 HERE = Path(__file__).resolve().parent
-GAIN = 0.01         # a pass that gained this share of a route's ticks is worth another (frame_orders.GAIN)
 ROOT = HERE.parents[2]
+GAIN = 0.01         # a pass that gained this share of a route's ticks is worth another (frame_orders.GAIN)
 
 
 def ticks_of(path):
@@ -205,23 +205,32 @@ class Course:
         """The best route as a route to refine, with the beam to pass it at, while there is a pass of it
         still to make; else nothing. A round refines its own routes, and a pass of a 741-tick route on
         Zelda's course came to 729 with nothing searching that route after it; passed again, it came to
-        720. A pass at the usual beam while the best's own pass gained a hundredth of it; else one at
-        twice the beam of the widest pass made from it, up to --wide-beam: a wider beam is the next
-        effort once the cheaper has found nothing (one of 3000 on the climb on that course found seven
-        ticks the passes at 1000 had not)."""
-        best, rows = self.state['best'], [row for entry in self.state['rounds'] for row in entry['refined']]
-        last = next((row for row in rows if row['route'] == best), None)
+        720.
+
+        A pass at the usual beam while the best's own pass gained a hundredth of it, and again whenever a round
+        has searched orders since the best was last passed: a pass reads what the searches have learned
+        (the vocabulary), and those of a round that kept no route learn all the same. On Pichu's course
+        a pass made 619 of a 621-tick route, two rounds of orders kept nothing, and the next pass of that
+        route, of whatever kind, made 606: thirteen ticks the loop reached only because its dearer tier
+        happened to pass the route once more. Else one at twice the beam of the widest pass made from
+        it, up to --wide-beam: a wider beam is the next effort once the cheaper has found nothing (one
+        of 3000 on the climb on Zelda's course found seven ticks the passes at 1000 had not)."""
+        best, entries = self.state['best'], self.state['rounds']
+        rows = [(entry, row) for entry in entries for row in entry['refined']]
+        last = next(((entry, row) for entry, row in rows if row['route'] == best), None)
         if not last:
             return []
-        made = [row.get('beam', self.args.beam) for row in rows if row.get('from') == best]
-        if not made and last['steps'][1] - last['steps'][2] >= GAIN * last['steps'][1]:
+        passed = [entry['round'] for entry, row in rows if row.get('from') == best]
+        made = [row.get('beam', self.args.beam) for _, row in rows if row.get('from') == best]
+        learned = self.args.relearn and any(entry.get('asked') for entry in entries if entry['round'] > max(passed, default=last[0]['round']))
+        if learned or (not made and last[1]['steps'][1] - last[1]['steps'][2] >= GAIN * last[1]['steps'][1]):
             beam = self.args.beam
         else:
             widest = max(made, default=self.args.beam)
             beam = min(2 * widest, self.args.wide_beam)
             if beam <= widest:
                 return []
-        return [(self.state['ticks'], best, last['order'], beam)]
+        return [(self.state['ticks'], best, last[1]['order'], beam)]
 
     def stale(self):
         """The soonest refined route of another order than the best's, within --stale of the best, that has
@@ -496,6 +505,8 @@ def parse(argv=None):
     parser.add_argument('--vocabulary', type=Path, help="the fighter's vocabulary to start from (as frame_beam --vocabulary); copied")
     parser.add_argument('--rounds', type=int, default=12)
     parser.add_argument('--hours', type=float, default=24.0, help='no round is begun without room for one as long as the longest so far, and no dearer tier after this long')
+    parser.add_argument('--relearn', action=argparse.BooleanOptionalAction, default=True,
+                        help='the best route is passed again once a round has searched orders since its last pass')
     parser.add_argument('--idle', type=int, default=2, help='rounds in a row that keep nothing, after which it ends')
     parser.add_argument('--target', type=int, default=0, help='ticks at which it ends')
     parser.add_argument('--first', type=int, default=3, help="the first round's picks, from the seed")
