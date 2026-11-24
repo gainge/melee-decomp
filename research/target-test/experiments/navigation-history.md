@@ -2324,6 +2324,33 @@ Fox's where the pass before had read a stale vocabulary, one each on Link's and 
 On Fox's stretch, the vocabulary the same, `--each 2` was seven ticks ahead of the plain
 pass at the fourth target; that is all that is measured of the setting itself.
 
+### Captain Falcon's course: 732 ticks, 607 frames (2026-11-23)
+
+The earlier mark was `tour-681-02` (806 ticks, 681 frames); the RTA record is 682 frames.
+Settings as on Link's course, from the `rp-s11` seed (1,679 ticks), `--hours 8`, no
+target. Begun before `--relearn`, so by the rules of Pichu's run.
+
+| Round | Minutes | What | Best after |
+|-------|---------|------|-----------|
+| 1 | 178 | three orders: 873, 746 and 736; the last trimmed 736, passed 732 | 732 |
+| 2 | 208 | nine neighbouring orders, eight completed (736 to 775), most searched again; two refined to 735 and 736 | 732 |
+| deep | 86 | the two soonest, nothing | 732 |
+
+`beam-falcon-607-01` and `pared-falcon-607-01` matched through completion (456 input
+changes pared to 260). Seven hours and nine tenths, the result standing from the third.
+Its breaks 110, 287, 353, 421, 440, 522, 600, 615, 688, 731. Round 1 shared the host
+with the Pichu passes at low priority; its minutes are not clean.
+
+- Seventy-four frames under the earlier system's route, from one round.
+- Three orders refined to within four ticks of each other (732, 735, 736), and eight of
+  nine neighbours completed within six percent. A round is not bounded where its orders
+  neither fall behind nor get ahead: each is searched whole and again, and the streams
+  are refilled. Round 2 was three and a half hours for nothing kept.
+- Every order opens with slot 5 and reaches slot 8 at tick 287: one leg of 177 ticks, a
+  quarter of the route, the same in each.
+- The best route was passed once by the rounds. With `--relearn` it would have been
+  passed again after round 2.
+
 ## Next work and acceptance
 
 The pruning benchmark is the acceptance harness: four spawn puzzles, eight or
