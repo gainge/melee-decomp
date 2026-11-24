@@ -153,11 +153,16 @@ class Course:
         vocabulary = dict(zip(asked, self.vocabularies))
         running = {name: self.run('frame_orders.py', [*common, *arguments, '--output', folder / name, '--vocabulary', vocabulary[name]],
                                   folder / f'{name}.log') for name, arguments in asked.items()}
-        ended, refills = set(), 0
+        ended, refills, began = set(), 0, time.time()
         # Once one of them has kept a route sooner than the best, the others are told to make no further
         # order: what is worth an hour of all three is the round after, begun from that route refined.
         while any(process.poll() is None for process in running.values()):
-            if not (folder / 'stop').exists() and any((folder / name / 'best.json').exists() for name in running):
+            # And once the round has searched for --round-minutes: where every neighbouring order comes in
+            # just behind the best, none is given up early and none ends the round. On Captain Falcon's
+            # course nine did, eight of them whole and most of them twice, three and a half hours for
+            # nothing kept.
+            if not (folder / 'stop').exists() and (any((folder / name / 'best.json').exists() for name in running)
+                                                   or (self.state['best'] is not None and time.time() - began > args.round_minutes * 60)):
                 (folder / 'stop').write_text('')
             for name in [name for name, process in running.items() if process.poll() is not None and name not in ended]:
                 ended.add(name)
@@ -505,6 +510,8 @@ def parse(argv=None):
     parser.add_argument('--vocabulary', type=Path, help="the fighter's vocabulary to start from (as frame_beam --vocabulary); copied")
     parser.add_argument('--rounds', type=int, default=12)
     parser.add_argument('--hours', type=float, default=24.0, help='no round is begun without room for one as long as the longest so far, and no dearer tier after this long')
+    parser.add_argument('--round-minutes', type=float, default=90.0,
+                        help="a round's searches begin no further order after this long (the first round's, from the seed, are not held to it)")
     parser.add_argument('--relearn', action=argparse.BooleanOptionalAction, default=True,
                         help='the best route is passed again once a round has searched orders since its last pass')
     parser.add_argument('--idle', type=int, default=2, help='rounds in a row that keep nothing, after which it ends')
