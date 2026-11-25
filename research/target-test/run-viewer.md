@@ -162,6 +162,23 @@ job again. Viewer backend changes themselves take effect on a service restart;
 static page changes take effect on a browser reload. See [Lua exports](lua-exports.md) for setup, CLI commands,
 reproduction instructions and compatibility limits.
 
+## DTM conversions
+
+`/convert`, linked from the viewer header, turns a recording made on the user's own
+Dolphin into a verified Lua table (see [Conversions](lua-exports.md#conversions)).
+
+1. Upload a cold-boot movie and review what was detected: player port, poll rate,
+   controller origin, start anchor and C-stick use.
+2. Choose the pairing and the claimed time.
+3. Tick the codes the run was recorded with. C-Stick in 1P is ticked when the movie
+   uses the C-stick and UCF 0.73 by default; a choice made on the page wins, then
+   detection, then the browser's last choice.
+4. Follow the job. Each start tried is shown, then the input changes and the
+   verification.
+
+The page is plain HTML/JS like the viewer, with no installable app. Results stay in
+the page's list of conversions, never in the browse table.
+
 The optional `native/test_run_view_browser.py --out LOCAL_DIRECTORY` checks live
 refresh discovery, prediction playback, changing/removing a route, and preserving
 the player's selected tick. It uses the same Playwright setup as the Lua export

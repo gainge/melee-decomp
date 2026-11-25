@@ -149,12 +149,109 @@ are not exportable. The current generated-capture definitions register pairing
 codes, not additional RNG-forcing codes; an unregistered override is rejected.
 Adding such an override requires a shared capture/native definition and a replay
 qualification, rather than accepting an arbitrary code list from a run envelope.
+The one exception is [DTM conversions](#conversions): their registered extra codes
+are never native or capture evidence and are labelled as such.
+
+## Conversions
+
+A conversion turns a user's own recording of a completed run into a verified Lua
+table (`native/lua_convert.py`, page `/convert` on the run viewer). The recording
+comes from the user's Dolphin build, boot path and controllers, so it is never
+replayed as is. Its player's controller records become a `btt.route.v1` from the
+pairing's canonical origin, which this exporter's source pass and independent
+replay then verify.
+
+**Reading the movie** (`native/dtm_convert.py`). The movie must be a cold-boot
+GameCube recording of Melee NTSC 1.02 with no reset or disc change; any Dolphin
+revision is accepted. These values are detected, and each one can be overridden:
+
+- **Player port:** the port with deliberate input. Idle controllers only show noise.
+- **Calibration:** the port's first record. A movie that opens with every port read
+  twice holds these origin reads first.
+- **Poll rate:** one poll per frame on the user's build. Two per frame applies to this
+  project's own revision.
+- **Gameplay start:** found from the last Start that leaves the character select and
+  from the first deliberate input. That input lands on the first tick the fighter
+  reads input, which is tick 85, in frame-perfect recordings.
+
+Inputs are re-centred in SDK space on that calibration, so a physical controller
+resting at 130/130 reads the same to the game as it did when recorded.
+
+**Input changes.** Every change is logged with the job:
+
+- Start and the d-pad are stripped before input is enabled.
+- A Start held from the character select is stripped while it stays held.
+- A new Start or d-pad press during gameplay is rejected: pausing and taunts are out of scope.
+- A trigger held past the shield level (above 0.3 of 140 after calibration) with no
+  digital press gains its digital press. Lua playback drops analog levels, and a
+  digital press reads as a full trigger to the fighter.
+
+**Claimed time.** The claimed time fixes the expected endpoint:
+
+- The result screen shows `99*subframes//59` hundredths, so a displayable time has
+  exactly one frame count, and 40 of the 100 hundredths (.64, …) are refused.
+- The completion lands on the origin capture's first timed tick plus that frame count.
+
+**Registered extras.** The pairing's own codes can be followed by extras registered
+in `native/extra_codes.py`:
+
+- `C-Stick in 1P` (`0416B480 60000000`): vanilla zeroes the C-stick in single-player modes.
+- `UCF 0.73`.
+
+The native engine models neither of them. A conversion's reference kind is therefore
+`claimed_dolphin`: the claimed endpoint must be reached by the Lua source pass and by
+the independent replay. Native agreement is not required; for a conversion with no
+extras it is recorded as an advisory. The Lua header names the reference kind and
+lists every enabled code, and `replay` accepts the pairing codes plus registered
+extras only.
+
+**Candidate starts.** A job calibrates once, then tries up to eight candidate starts
+in Dolphin:
+
+- the most likely start first, then earlier ones before later ones;
+- each pass runs 30 ticks past the claim;
+- a pass that completes at another time moves the next try by the frame difference,
+  so finishing one frame late means starting one tick later.
+
+The first exact match becomes the extraction pass. A job that reaches no match
+reports every start it tried, for example "1190: completed at 9.63; 1189: completed
+at 9.65", so a mistyped time or a missing code shows in the result.
+
+```sh
+.venv/bin/python research/target-test/native/lua_convert.py analyze MOVIE.dtm
+.venv/bin/python research/target-test/native/lua_convert.py prepare MOVIE.dtm \
+  --fighter ganondorf --course fox-targets --time 9.63 --extra cstick --extra ucf --wait
+.venv/bin/python research/target-test/native/lua_convert.py download ID --out run.lua
+```
+
+**Storage and scheduling.**
+
+- Jobs and uploads live under `local/conversions/`. Uploads are stored by sha256.
+- The viewer's scan skips this directory, so conversions never enter the browse table
+  or `runs/`.
+- The default worker serves exports and conversions together (`lua_export.job_roots`),
+  one emulator job at a time.
+- A conversion job may run for 2400 s.
+- HTTP endpoints:
+  - `POST /api/dtm`: octet-stream, at most 2 MiB;
+  - `POST /api/conversions`: JSON with movie ids, never paths;
+  - `GET /api/conversions[?id=]`, `/api/conversions/options` and `/api/conversions/download?id=`.
+- POSTs are same-origin only.
+
+**Limits.** Replay uses the origin's boot clock, not the recording's. A fighter
+whose moves draw on randomness may therefore not reproduce.
 
 ## Worker, retention and deployment
 
 There is one low-priority worker, with a filesystem lock shared by CLI and viewer
 requests. A job has a 20-minute wall-clock limit, at most four source-scheduling
 attempts, the native route limit of 10,000 ticks, and a 128 MiB per-file ceiling.
+Each attempt reschedules from the poll groups the previous one consumed. Where the
+emulated poll clock jitters, Dolphin's playback cursor can already have passed the
+group the game sampled. A sample that matches only the group one behind the cursor
+is measured at that group (`lagging_productions`). This changes scheduling only:
+whether the game consumed the route's own pads is still checked separately, and
+capture qualification keeps the strict check.
 The queue admits at most 128 jobs and stops admitting work at 8 GiB of retained
 export data. It never deletes canonical evidence to make space. Remove unwanted
 completed export directories explicitly when reclaiming storage.
@@ -185,6 +282,7 @@ use can start its own detached worker when the service setting is absent.
 
 ```sh
 .venv/bin/python research/target-test/native/test_lua_export.py
+.venv/bin/python research/target-test/native/test_dtm_convert.py
 .venv/bin/python research/target-test/native/test_lua_saver_boundary.py
 .venv/bin/python research/target-test/native/test_run_view.py \
   --executable build/run-viewer/native-gate/scene-start-probe

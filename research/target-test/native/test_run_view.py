@@ -276,6 +276,91 @@ def server(folder):
     return True
 
 
+def post(url, body, content_type, headers=None):
+    request = urllib.request.Request(url, data=body, method='POST',
+                                     headers={'Content-Type': content_type, **(headers or {})})
+    try:
+        with urllib.request.urlopen(request, timeout=60) as response:
+            return response.status, response.read()
+    except urllib.error.HTTPError as error:
+        return error.code, error.read()
+
+
+def conversions(folder):
+    """The conversion page and its endpoints: same-origin, size and type
+    guards, uploads stored by content, ids rather than paths, and the page's
+    pure helpers under node."""
+    import test_dtm_convert as T
+    require('conversions' in RV.SCAN_EXCLUDE, 'conversion jobs stay out of the browse scan')
+    root = folder / 'conversions'
+    httpd = RV.make_server('127.0.0.1', 0, RV.Index(folder / 'none', [], StubCache()), StubCache())
+    httpd.convert_root = root
+    threading.Thread(target=httpd.serve_forever, daemon=True).start()
+    base = f'http://127.0.0.1:{httpd.server_address[1]}'
+    movie = T.standard()
+    try:
+        status, body = get(base + '/convert')
+        require(status == 200 and b'convert.js' in body, 'conversion page served')
+        status, body = get(base + '/')
+        require(b'href="/convert"' in body, 'viewer links to the conversion page')
+        # The server refuses on the declared length without reading the body.
+        import http.client
+        connection = http.client.HTTPConnection('127.0.0.1', httpd.server_address[1], timeout=30)
+        connection.putrequest('POST', '/api/dtm')
+        connection.putheader('Content-Type', 'application/octet-stream')
+        connection.putheader('Content-Length', str(RV.UPLOAD_LIMIT + 1))
+        connection.endheaders()
+        status = connection.getresponse().status
+        connection.close()
+        require(status == 413, f'oversized upload status {status}')
+        status, _ = post(base + '/api/dtm', movie, 'application/octet-stream', {'Origin': 'http://elsewhere.example'})
+        require(status == 403, f'cross-site upload status {status}')
+        status, _ = post(base + '/api/dtm', movie, 'application/json')
+        require(status == 400, f'wrong upload type status {status}')
+        status, body = post(base + '/api/dtm', b'not a movie', 'application/octet-stream')
+        require(status == 400 and b'Dolphin movie' in body, f'invalid movie status {status}')
+        status, body = post(base + '/api/dtm', movie, 'application/octet-stream', {'Origin': base})
+        stored = json.loads(body)
+        require(status == 201 and stored['analysis']['port'] == 2, f'upload analysed {status} {body[:200]}')
+        require((root / 'uploads' / f"{stored['sha256']}.dtm").read_bytes() == movie, 'upload stored by content')
+        status, body = get(base + '/api/conversions')
+        require(status == 200 and json.loads(body) == {'conversions': []}, 'empty conversion list')
+        status, body = get(base + '/api/conversions/options')
+        options = json.loads(body)
+        require(status == 200 and [x['id'] for x in options['extras']] == ['cstick', 'ucf'], 'registered extras offered')
+        for request in ({'dtm': '../../etc/passwd', 'fighter': 'fox', 'course': 'fox-targets', 'time': '9.63'},
+                        {'dtm': stored['sha256'], 'fighter': 'fox', 'course': 'fox-targets', 'time': '9.63',
+                         'extras': ['unregistered']},
+                        {'dtm': stored['sha256'], 'fighter': 'fox', 'course': '/etc', 'time': '9.63'}):
+            status, body = post(base + '/api/conversions', json.dumps({'request': request}).encode(), 'application/json')
+            require(status == 400, f'rejected conversion request {request}: {status} {body[:200]}')
+        status, _ = get(base + '/api/conversions?id=' + 'z' * 64)
+        require(status == 400, f'invalid conversion id status {status}')
+        status, _ = get(base + '/api/conversions/elsewhere')
+        require(status == 404, 'unknown conversion endpoint')
+    finally:
+        httpd.shutdown()
+        httpd.server_close()
+    script = (
+        "const C = require(process.argv[1]);"
+        "const ok = C.parseTime('9.63'), bad = C.parseTime('9.64');"
+        "const extras = [{id: 'cstick', default: false}, {id: 'ucf', default: true}];"
+        "const auto = C.defaultExtras(extras, {cstick_groups: [5]}, {ucf: false});"
+        "const chosen = C.defaultExtras(extras, {cstick_groups: [5]}, {}, {cstick: false});"
+        "const done = C.describe({outcome: 6, remaining_slots: [], timer_seconds: 9, timer_subframes: 38, scene_ticks: 703});"
+        "console.log(JSON.stringify([ok.ok, ok.cs, bad.ok, auto, chosen, done]));")
+    try:
+        result = subprocess.run(['node', '-e', script, str(HERE / 'run_view/convert.js')],
+                                capture_output=True, text=True, timeout=30)
+    except FileNotFoundError:
+        return {'javascript': 'skipped: no node'}
+    require(result.returncode == 0, result.stderr)
+    values = json.loads(result.stdout)
+    require(values == [True, 963, False, {'cstick': True, 'ucf': False}, {'cstick': False, 'ucf': True},
+                       'completed at 9.63'], f'page helpers {values}')
+    return {'javascript': True}
+
+
 def replay(executable, asset_root, folder):
     if executable is None or not executable.is_file() or not (executable.parent / 'build-report.json').is_file():
         return 'skipped: no build'
@@ -336,6 +421,7 @@ def main():
         report['envelope'] = envelope(folder)
         report['scan'] = scan(folder)
         report['server'] = server(folder)
+        report['conversions'] = conversions(folder)
         report['replay'] = replay(args.executable, args.asset_root, folder)
     report['passed'] = True
     if args.report:

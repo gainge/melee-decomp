@@ -1,0 +1,12 @@
+{
+  "29c7737ca677af7fe30558e902e53aded44760c8659dfe26cfd925ab371fe174": {
+    "name": "ganondorf-fox-9.63", "claim": "9.63", "fighter": "ganondorf", "course": "fox-targets",
+    "port": 2, "rate": 1, "origin": [0, 3, 1, 130, 130, 127, 127], "start": 1190, "cstick": true,
+    "scene_ticks": 703
+  },
+  "205d9129fdfdeb8efa0aa33c85197a4b31946ded522dba8a9663f43a74df2549": {
+    "name": "ganondorf-pichu-7.92", "claim": "7.92", "fighter": "ganondorf", "course": "pichu-targets",
+    "port": 2, "rate": 1, "origin": [0, 0, 0, 128, 128, 128, 128], "start": 727, "cstick": true,
+    "scene_ticks": 600
+  }
+}

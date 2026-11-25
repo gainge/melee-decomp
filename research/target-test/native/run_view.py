@@ -24,6 +24,7 @@ so; the evidence status comes from the capture pipeline's own records.
 from __future__ import annotations
 
 import argparse
+import base64
 import datetime as dt
 import gzip
 import hashlib
@@ -58,8 +59,9 @@ MATO_KIND = 209
 ROUTE_FILES = ('best.json', 'route.json')
 SCAN_LIMIT = 2 * 1024**2
 # Runtime evidence contains copies of routes, not new search results.
-SCAN_EXCLUDE = {'captures', 'dolphin', 'extracted', 'qualified-recipes', 'routes',
+SCAN_EXCLUDE = {'captures', 'conversions', 'dolphin', 'extracted', 'qualified-recipes', 'routes',
                 'phase3', 'phase5', '__pycache__', '.git'}
+UPLOAD_LIMIT = 2 * 1024**2
 NAME = re.compile(r'^[a-z0-9][a-z0-9._-]{0,79}$')
 
 
@@ -787,23 +789,37 @@ def display_path(path):
 # ---------------------------------------------------------------------------
 # Server
 
-def export_request(operation, root=None, **arguments):
-    """Each request imports current export code without reloading viewer threads."""
-    command = [sys.executable, '-B', str(HERE / 'lua_export.py')]
+def job_request(script, operation, root=None, **arguments):
+    """Each request imports current job code without reloading viewer threads."""
+    command = [sys.executable, '-B', str(HERE / script)]
     if root is not None:
         command += ['--root', str(root)]
     result = subprocess.run(command + ['request'], input=json.dumps({'operation': operation, **arguments}).encode(),
                             capture_output=True, timeout=120, cwd=ROOT)
     if result.returncode:
-        raise ValueError(result.stderr.decode(errors='replace').strip()[-2000:] or 'Lua export request failed')
+        raise ValueError(result.stderr.decode(errors='replace').strip()[-2000:] or f'{script} request failed')
     return result.stdout if operation == 'download' else json.loads(result.stdout)
+
+
+def export_request(operation, root=None, **arguments):
+    return job_request('lua_export.py', operation, root, **arguments)
+
+
+def convert_request(operation, root=None, **arguments):
+    return job_request('lua_convert.py', operation, root, **arguments)
+
+
+class TooLarge(ValueError):
+    pass
 
 class Handler(BaseHTTPRequestHandler):
     server_version = 'run-view/1'
     index: Index = None
     cache: ReplayCache = None
     STATIC = {'/': ('index.html', 'text/html'), '/index.html': ('index.html', 'text/html'),
-              '/runview.js': ('runview.js', 'text/javascript'), '/runview.css': ('runview.css', 'text/css')}
+              '/runview.js': ('runview.js', 'text/javascript'), '/runview.css': ('runview.css', 'text/css'),
+              '/convert': ('convert.html', 'text/html'), '/convert.js': ('convert.js', 'text/javascript'),
+              '/convert.css': ('convert.css', 'text/css')}
 
     def log_message(self, format, *args):
         if getattr(self.server, 'verbose', False):
@@ -852,6 +868,8 @@ class Handler(BaseHTTPRequestHandler):
                 return self._json({'error': str(error)}, 404)
             except (ValueError, KeyError, OSError, subprocess.TimeoutExpired) as error:
                 return self._json({'error': str(error)}, 400)
+        if url.path.startswith('/api/conversions'):
+            return self.get_conversions(url.path, query)
         routes = {'/api/runs': self.api_runs, '/api/run': self.api_run, '/api/health': self.api_health}
         handler = routes.get(url.path)
         if handler is None:
@@ -863,17 +881,26 @@ class Handler(BaseHTTPRequestHandler):
         except Exception as error:     # reported to the page, which shows it
             self._json({'error': f'{type(error).__name__}: {error}'}, 400)
 
+    def _body(self, content_type, limit):
+        """A same-origin request's body of `content_type`, at most `limit` bytes."""
+        origin = self.headers.get('Origin')
+        if (origin and urlparse(origin).netloc != self.headers.get('Host')) or self.headers.get('Sec-Fetch-Site') == 'cross-site':
+            raise PermissionError('this request must come from the viewer page (same origin)')
+        require(self.headers.get('Content-Type', '').split(';')[0] == content_type, f'expected {content_type}')
+        length = int(self.headers.get('Content-Length', '0'))
+        if length > limit:
+            raise TooLarge(f'request body exceeds {limit} bytes')
+        require(length > 0, 'empty request body')
+        return self.rfile.read(length)
+
     def do_POST(self):
-        if urlparse(self.path).path != '/api/lua-export':
+        path = urlparse(self.path).path
+        if path in ('/api/dtm', '/api/conversions'):
+            return self.post_conversions(path)
+        if path != '/api/lua-export':
             return self._json({'error': 'unknown POST endpoint'}, 404)
         try:
-            origin = self.headers.get('Origin')
-            if (origin and urlparse(origin).netloc != self.headers.get('Host')) or self.headers.get('Sec-Fetch-Site') == 'cross-site':
-                raise PermissionError('Lua preparation requires a same-origin request')
-            require(self.headers.get('Content-Type', '').split(';')[0] == 'application/json', 'expected application/json')
-            length = int(self.headers.get('Content-Length', '0'))
-            require(0 < length <= 4096, 'preparation request must be 1..4096 bytes')
-            document = json.loads(self.rfile.read(length))
+            document = json.loads(self._body('application/json', 4096))
             require(isinstance(document, dict) and set(document) <= {'path', 'retry'}, 'invalid preparation request')
             require(type(document.get('retry', False)) is bool, 'retry must be boolean')
             require(isinstance(document.get('path'), str), 'path must be a string')
@@ -884,8 +911,60 @@ class Handler(BaseHTTPRequestHandler):
                                       retry=document.get('retry', False)), 202)
         except PermissionError as error:
             self._json({'error': str(error)}, 403)
+        except TooLarge as error:
+            self._json({'error': str(error)}, 413)
         except (ValueError, KeyError, OSError, subprocess.TimeoutExpired) as error:
             self._json({'error': str(error)}, 400)
+
+    def _conversion_errors(self, action):
+        try:
+            return action()
+        except PermissionError as error:
+            return self._json({'error': str(error)}, 403)
+        except TooLarge as error:
+            # The unread body would otherwise be parsed as the next request.
+            self.close_connection = True
+            return self._json({'error': str(error)}, 413)
+        except FileNotFoundError as error:
+            return self._json({'error': str(error)}, 404)
+        except (ValueError, KeyError, OSError, subprocess.TimeoutExpired) as error:
+            return self._json({'error': str(error)}, 400)
+
+    def get_conversions(self, path, query):
+        root = getattr(self.server, 'convert_root', None)
+
+        def action():
+            if path == '/api/conversions/options':
+                return self._json(convert_request('options', root))
+            if path == '/api/conversions/download':
+                value = convert_request('status', root, id=query['id'])
+                request = value.get('request') or {}
+                name = re.sub(r'[^a-z0-9.-]+', '-', '-'.join(
+                    str(request.get(k, '')) for k in ('fighter', 'course', 'time')).lower()).strip('-') or 'conversion'
+                data = convert_request('download', root, id=query['id'])
+                return self._send(200, data, 'application/octet-stream', f'{name}.lua')
+            if path != '/api/conversions':
+                return self._json({'error': 'unknown conversion endpoint'}, 404)
+            return self._json(convert_request('status', root, id=query['id']) if 'id' in query
+                              else convert_request('list', root))
+        return self._conversion_errors(action)
+
+    def post_conversions(self, path):
+        root = getattr(self.server, 'convert_root', None)
+
+        def action():
+            if path == '/api/dtm':
+                data = self._body('application/octet-stream', UPLOAD_LIMIT)
+                return self._json(convert_request('upload', root, data=base64.b64encode(data).decode()), 201)
+            document = json.loads(self._body('application/json', 8192))
+            require(isinstance(document, dict) and set(document) <= {'request', 'retry', 'label'},
+                    'invalid conversion request')
+            require(type(document.get('retry', False)) is bool, 'retry must be boolean')
+            label = document.get('label')
+            require(label is None or isinstance(label, str), 'label must be a string')
+            return self._json(convert_request('prepare', root, request=document.get('request'),
+                                              retry=document.get('retry', False), label=label), 202)
+        return self._conversion_errors(action)
 
     def api_health(self, query):
         return {'ok': True, 'replay': self.cache is not None and self.cache.available()}

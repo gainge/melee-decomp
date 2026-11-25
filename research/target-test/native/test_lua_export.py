@@ -275,5 +275,60 @@ local inputs = {{"idle", 1}, {'all', 2, 'ABXYZLRS', 0, 255, 128, 129},
             trial.assert_not_called()
 
 
+    def test_production_one_group_behind_the_cursor(self):
+        """Where the poll clock jitters, the cursor can pass the group the game
+        sampled; that production is measured at the group it read."""
+        R = E.R
+        neutral = R.RECORD.pack(R.CONNECTED, 0, 0, 128, 128, 128, 128)
+        shield = R.RECORD.pack(R.CONNECTED | R.BUTTONS['L'], 140, 0, 48, 128, 128, 128)
+        movie = bytes(256) + shield * 4 + neutral * 4
+        origin = bytes(48)
+        sample = lambda record: b''.join(E.F.sdk_sample(record, origin[:12]) + b'\0' for _ in range(4))
+        production = lambda seq, cursor, record: {'sequence': seq, 'origin': origin.hex(), 'raw': sample(record).hex(),
+                                                  'movie': {'payload_byte': cursor}}
+        result = {'raw_productions': [production(1, 32, shield), production(2, 64, shield), production(3, 64, neutral)]}
+        lagging, fixed = E.lagging_productions(result, movie)
+        self.assertEqual(lagging, [2])
+        self.assertEqual([p['movie']['payload_byte'] for p in fixed['raw_productions']], [32, 32, 64])
+        self.assertEqual(result['raw_productions'][1]['movie']['payload_byte'], 64)
+
+    def test_playback_accepts_registered_extras_only(self):
+        config = {'pairing': ['ganondorf', 'fox-targets'], 'endpoint': {'scene_ticks': 963},
+                  'setup': E.I.setup_for('ganondorf', 'fox-targets'),
+                  'codes': E.X.codes_for('ganondorf', 'fox-targets', ['cstick', 'ucf'])}
+        path = self.root / 'extras.lua'
+        path.write_text('-- BTT playback: ' + json.dumps(config) + '\nlocal inputs = {{"idle",878}}; return inputs')
+        with patch.object(E.L, 'Trial') as trial:
+            # Past the code check: the short table is the next refusal.
+            with self.assertRaisesRegex(ValueError, 'omits the final frame'):
+                E.playback(path, self.root / 'extras-playback')
+            config['codes'] = config['codes'] + [{'name': 'Mine', 'lines': ['04000000 00000000']}]
+            path.write_text('-- BTT playback: ' + json.dumps(config) + '\nlocal inputs = {{"idle",963}}; return inputs')
+            with self.assertRaisesRegex(ValueError, 'registered pairing codes'):
+                E.playback(path, self.root / 'other-playback')
+            trial.assert_not_called()
+
+    def test_default_worker_serves_conversions_with_their_entry(self):
+        self.assertEqual(E.job_roots(E.ROOT), [E.ROOT, E.CONVERSIONS])
+        self.assertEqual(E.job_roots(self.root), [self.root])
+        job = self.root / ('c' * 64)
+        job.mkdir()
+        self.assertEqual(E.job_entry(job), (Path(E.__file__).resolve(), E.JOB_SECONDS))
+        E.write_json(job / 'identity.json', {'integration': E.CONVERT_INTEGRATION})
+        self.assertEqual(E.job_entry(job), (Path(E.__file__).resolve().with_name('lua_convert.py'), E.CONVERT_SECONDS))
+
+    def test_claimed_reference_is_labelled(self):
+        identity = {'pairing': ['ganondorf', 'fox-targets'], 'clock': 1, 'runtime': 'r', 'game': 'g',
+                    'setup': E.I.setup_for('ganondorf', 'fox-targets'), 'route': 'x',
+                    'codes': E.X.codes_for('ganondorf', 'fox-targets', ['cstick']),
+                    'reference': {'kind': 'claimed_dolphin'}}
+        text = E.metadata(identity, {'scene_ticks': 703})
+        self.assertIn('Reference: claimed_dolphin', text)
+        self.assertIn('not native or capture evidence', text)
+        self.assertIn('-- 0416B480 60000000', text)
+        identity['reference'] = {'kind': 'native_prediction'}
+        self.assertNotIn('not native or capture evidence', E.metadata(identity, {'scene_ticks': 703}))
+
+
 if __name__ == '__main__':
     unittest.main()

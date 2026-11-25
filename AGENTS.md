@@ -101,6 +101,14 @@ own records and are never written by hand; replay numbers are native-only.
 
 Requested by the user on 2026-11-09.
 
+The viewer's `/convert` page turns the user's own DTM recordings into verified Lua
+tables ([conversions](research/target-test/lua-exports.md#conversions)). A conversion
+is checked in Dolphin against the claimed time, and its registered extra codes
+(C-Stick in 1P, UCF 0.73) are never native or capture evidence. Conversions stay
+under `local/conversions/` and are not runs.
+
+Requested by the user on 2026-11-24.
+
 ## Dolphin capture execution
 
 Captures run on the host's own headless Dolphin

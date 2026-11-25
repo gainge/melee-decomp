@@ -1,0 +1,53 @@
+/* The conversion page scrolls as a document; the viewer's body is a fixed app frame. */
+body.convert { display: block; overflow: auto; }
+#title a.app { color: inherit; text-decoration: none; }
+#title a.app:hover { color: var(--accent); }
+
+#convert {
+  display: grid; gap: 12px; padding: 12px; max-width: 1200px; margin: 0 auto;
+  grid-template-columns: minmax(300px, 420px) 1fr;
+  grid-template-areas: "form job" "history history";
+  align-items: start;
+}
+#form { grid-area: form; }
+#job { grid-area: job; }
+#history { grid-area: history; }
+.card { background: var(--panel); border: 1px solid var(--border); border-radius: 8px; padding: 12px 14px; min-width: 0; }
+
+.field { display: flex; flex-direction: column; gap: 3px; margin: 10px 0; }
+fieldset.field { border: 1px solid var(--border); border-radius: 6px; padding: 6px 10px 8px; }
+fieldset.field legend { color: var(--muted); padding: 0 4px; }
+.field select, .field input[type=text] { width: 100%; }
+.field input[type=file] { max-width: 100%; }
+.grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 0 10px; }
+.pair { display: flex; gap: 6px; align-items: center; }
+.pair input { min-width: 0; }
+details#advanced { margin: 8px 0; }
+details#advanced summary { cursor: pointer; color: var(--muted); }
+.actions { display: flex; gap: 10px; align-items: center; margin-top: 12px; }
+button.primary { background: var(--accent); color: var(--panel); border-color: var(--accent); padding: 5px 14px; }
+input.invalid { border-color: var(--hazard); }
+
+#analysis:empty { display: none; }
+#analysis, .panel { border: 1px solid var(--border); border-radius: 6px; padding: 8px 10px; margin: 6px 0; }
+.panel h3, #analysis h3 { font-size: 12px; margin: 0 0 4px; }
+.warnings { margin: 6px 0 0; padding-left: 1.2em; color: var(--warn-fg); font-size: 12px; }
+.state { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-bottom: 8px; }
+.state .message { overflow-wrap: anywhere; }
+.download { font-weight: 600; }
+
+table.compact, #conversions { width: 100%; border-collapse: collapse; font-size: 12px; }
+table.compact th, table.compact td, #conversions th, #conversions td { text-align: left; padding: 3px 8px; border-bottom: 1px solid var(--border); vertical-align: top; }
+table.compact th, #conversions th { color: var(--muted); font-weight: 600; }
+#conversions th.num, #conversions td.num { text-align: right; font-family: ui-monospace, monospace; }
+#conversions tbody tr { cursor: pointer; }
+#conversions tbody tr:hover { background: var(--bg); }
+#conversions tbody tr.current { box-shadow: inset 3px 0 0 var(--accent); background: var(--bg); }
+#conversions { table-layout: fixed; }
+#conversions th:first-child { width: 38%; }
+#conversions td.label { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+@media (max-width: 860px) {
+  #convert { grid-template-columns: 1fr; grid-template-areas: "form" "job" "history"; padding: 8px; }
+  #conversions th:last-child, #conversions td:last-child { display: none; }
+}

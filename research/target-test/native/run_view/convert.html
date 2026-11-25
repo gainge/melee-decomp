@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DTM Conversion</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="runview.css">
+<link rel="stylesheet" href="convert.css">
+</head>
+<body class="convert">
+<header id="top">
+  <div id="title"><a class="app" href="/">Run viewer</a><span class="title">DTM → Lua conversion</span></div>
+  <div class="spacer"></div>
+  <span id="status" class="muted"></span>
+  <button id="theme" class="ghost" title="Colour theme">auto</button>
+</header>
+<main id="convert">
+  <section id="form" class="card" aria-labelledby="form-title">
+    <h2 id="form-title">New conversion</h2>
+    <p class="note">Upload a cold-boot DTM of a completed Target Test run. The run is replayed from the
+      pairing's canonical boot and verified in Dolphin against the time you claim.</p>
+
+    <label class="field">Movie (.dtm)
+      <input id="file" type="file" accept=".dtm,application/octet-stream">
+    </label>
+    <div id="analysis" aria-live="polite"></div>
+
+    <div class="grid2">
+      <label class="field">Fighter <select id="fighter"></select></label>
+      <label class="field">Course <select id="course"></select></label>
+    </div>
+    <label class="field">Claimed time
+      <input id="time" type="text" inputmode="decimal" placeholder="9.63" autocomplete="off">
+      <span id="time-note" class="note"></span>
+    </label>
+
+    <fieldset class="field">
+      <legend>Codes the run was recorded with</legend>
+      <p class="note">Pairing codes (Boot to Break the Targets, Unlock All, Force Character and,
+        off its own course, Force Stage) are always enabled.</p>
+      <div id="extras" class="checks"></div>
+    </fieldset>
+
+    <details id="advanced">
+      <summary>Overrides</summary>
+      <p class="note">Leave blank to use the detected values.</p>
+      <div class="grid2">
+        <label class="field">Player port
+          <select id="port"><option value="">detected</option><option>1</option><option>2</option><option>3</option><option>4</option></select>
+        </label>
+        <label class="field">Polls per frame
+          <select id="rate"><option value="">detected</option><option value="1">1</option><option value="2">2</option></select>
+        </label>
+        <label class="field">Gameplay start (poll group)
+          <input id="start" type="text" inputmode="numeric" autocomplete="off">
+        </label>
+        <label class="field">Start window
+          <span class="pair"><input id="window-lo" type="text" inputmode="numeric" aria-label="first start"><span>–</span><input id="window-hi" type="text" inputmode="numeric" aria-label="last start"></span>
+        </label>
+      </div>
+      <label class="field">Start state (origin case id)
+        <input id="origin" type="text" autocomplete="off" spellcheck="false">
+      </label>
+    </details>
+
+    <p class="note">Fighters whose moves draw on randomness (Peach's pulls, Game &amp; Watch's hammer, Luigi's misfire)
+      may not reproduce: replay uses the canonical boot's clock, not your recording's.</p>
+    <div class="actions">
+      <button id="submit" class="primary" disabled>Convert</button>
+      <span id="submit-note" class="note"></span>
+    </div>
+  </section>
+
+  <section id="job" class="card" aria-labelledby="job-title" aria-live="polite">
+    <h2 id="job-title">Conversion</h2>
+    <div id="job-body"><p class="muted">Upload a movie to start, or choose a conversion below.</p></div>
+  </section>
+
+  <section id="history" class="card" aria-labelledby="history-title">
+    <div class="row"><h2 id="history-title">Conversions</h2><div class="spacer"></div><button id="refresh">Refresh</button></div>
+    <table id="conversions">
+      <thead><tr><th>Movie</th><th>Pairing</th><th class="num">Time</th><th>State</th><th>When</th></tr></thead>
+      <tbody></tbody>
+    </table>
+  </section>
+</main>
+<script src="convert.js"></script>
+</body>
+</html>
