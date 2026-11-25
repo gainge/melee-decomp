@@ -205,8 +205,25 @@ class Course:
                 found = sorted([*found, (told['estimate'], told['route'], list(told['order']))])
                 break
         bar = min([self.state['ticks'] or 1 << 30, *(ticks for ticks, _, _ in found)])
-        near = [route for route in found if route[0] <= bar * (1 + self.args.near)]
+        near = [route for route in found if route[0] * self.worth() <= bar * (1 + self.args.near)]
         return [*self.due(), *self.stale(), *near][:self.args.refines]
+
+    def worth(self):
+        """What refining has made of the best route's order on this course, as a share of the route its
+        search first kept (1.0 before any has been refined).
+
+        A round's route is as its search left it and the best has been trimmed and passed, more than
+        once: held to `--near` of the best as they stand, an order is turned away for being unrefined.
+        On Ice Climbers' course the best order's own first route was 920 ticks and refined to 870, so
+        no other order's first route within 6 percent of 870 could have been its like; on Fox's and
+        Pikachu's the order that won was the round's runner-up before refining. A round's routes are
+        judged by what they would come to if refining were worth to them what it was to the best."""
+        best = next((known for known in self.state['known'] if known['route'] == self.state['best']), None)
+        if best is None or not self.state['ticks']:
+            return 1.0
+        first = max((row['steps'][0] for entry in self.state['rounds'] for row in entry['refined']
+                     if row['order'] == best['order'] and row['steps']), default=self.state['ticks'])
+        return min(1.0, self.state['ticks'] / first)
 
     def due(self):
         """The best route as a route to refine, with the beam to pass it at, while there is a pass of it
