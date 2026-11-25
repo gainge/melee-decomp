@@ -82,6 +82,11 @@ unit with a memory ceiling (`systemd-run --user -p MemoryMax=20G -p MemorySwapMa
 `--room` is judged by each search alone, and two large ones side by side took the host's
 memory and the session with it.
 
+A loop on a course of long routes and heavy states is run as such a unit too (27 GB on a
+host of 30): `--room` counts a ceiling above the process as well as the host's free
+memory, so a pass under one narrows before it is killed. Three order searches side by
+side are not held by it: on Ice Climbers' course a round of them ended for memory.
+
 On Samus's course a round took about 2.3 hours (1.5 searching, 45 minutes refining), and
 about 50 minutes when nothing was close enough to refine. On Zelda's, with refills, one to
 five hours; a lone pass of the best, 50 minutes, or two hours with the wide margin.

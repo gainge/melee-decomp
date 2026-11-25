@@ -2383,6 +2383,47 @@ both see room both go on. A search of that size is run alone, as a unit with a c
 of its own (`systemd-run --user -p MemoryMax=20G -p MemorySwapMax=0`); the loop's own
 settings have peaked at 13 GB.
 
+## Ice Climbers' course: 870 ticks, and memory as the limit (2026-11-24 to 2026-11-25)
+
+Standard settings from the usual seed, as a unit under a memory ceiling of 27 GB.
+`beam-ics-745-01`: 870 ticks, 745 frames, timer 12.41, `matched_terminal`; the tour's
+best was 809 frames (`tour-809-01`).
+
+| Step | Ticks | Hours in |
+|---|---:|---:|
+| First route, order 1 0 2 7 4 6 5 3 9 8 | 931 | 0.7 |
+| Passed once in its search | 920 | 1.7 |
+| Trimmed | 915 | 2.6 |
+| Two wide passes (880 and 899 from the one route), trimmed | 879 | 5.3 |
+| Passed again in a round of its own (873 and 876), trimmed | 870 | 9.9 |
+
+The order takes the bottom left target second and climbs once to end at the top; the
+tour's route left it for last and fell the height of the stage for it. No other order
+was ever completed: two that open at the top were given up in round 1, and the round
+of neighbouring orders ended for memory (below).
+
+What the course costs. A wide pass takes 112 to 132 minutes where the other courses
+take a third of that: the route is 870 ticks long and each state carries the stage's
+blocks. Two passes side by side reach the ceiling. Two passes of the one route differ
+by up to 19 ticks, so the second pass is not idle here.
+
+Memory ended the loop twice.
+
+- At 7.3 hours, in round 2's passes. `tidy.room` read the host's free memory, the
+  ceiling stood where the host has 3 GB left, and the control group was killed at the
+  moment the guard would have begun. `tidy.room` now reads the least of the host's
+  free memory and what any ceiling above the process leaves; round 2 run again under
+  the same ceiling halved its frontiers five times and ended whole.
+- In round 3, three order searches side by side. One halved its frontier at 43
+  depths in a row with 0.1 GB left and the group was killed all the same: a narrower
+  frontier slows what a search adds and frees nothing it already holds, and the other
+  two searches beside it were not short by their own count until all were. The guard
+  bounds one search; it does not bound three.
+
+Open from this course: a bound on what a search holds that frees states, not only
+admits fewer; a round's searches that share one account of memory; and whether an
+order search here can be made cheap enough to try more than two orders in a round.
+
 ## Next work and acceptance
 
 The pruning benchmark is the acceptance harness: four spawn puzzles, eight or
