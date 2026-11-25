@@ -329,6 +329,43 @@ local inputs = {{"idle", 1}, {'all', 2, 'ABXYZLRS', 0, 255, 128, 129},
         identity['reference'] = {'kind': 'native_prediction'}
         self.assertNotIn('not native or capture evidence', E.metadata(identity, {'scene_ticks': 703}))
 
+    def test_action_annotations(self):
+        import struct
+        A = E.A
+        text = ('-- header {not a command}\nlocal inputs = {\n{"all", 3, "X", 49, 126, 128, 128},\n'
+                '{"left", 4, 49},\n{"sticks", 1, 49, 126, 128, 208},\n{"idle", 4}\n}\nreturn inputs')
+        frames = lambda f: struct.pack('>f', f).hex()
+        # Ticks 84..96 feed frames 0..12; frame 1 is tick 85.
+        states = {84: (14, 9.0), 85: (24, 1.0), 86: (24, 2.0), 87: (24, 3.0), 88: (25, 1.0), 89: (25, 2.0),
+                  90: (25, 3.0), 91: (25, 0.0), 92: (68, 1.0), 93: (68, 2.0), 94: (68, 1.0), 95: (68, 0.0), 96: (68, 1.0)}
+        samples = [{'tick': t, 'action': a, 'animation': frames(f), 'timer_seconds': 9, 'timer_subframes': 38}
+                   for t, (a, f) in states.items()]
+        with patch.object(A, 'reference_core', lambda row: row), \
+                patch.object(A, 'motion_names', lambda fighter: {'24': 'KneeBend', '25': 'JumpF'}):
+            starts = A.action_starts(E.parse(text), samples, 85, 'ganondorf')
+            annotated = A.annotate(text, starts)
+        # Ticks 85-87 play the jump, 88-91 the held left, 92 the C-stick and
+        # 93-96 idle. Starts on a command's first frame (85, 92) and while an
+        # input is held (88) are noted; same-state restarts in the middle of
+        # a command (94, 96) and loops (91, 95) are not. Timer: 9 s + 38/60.
+        self.assertEqual([(s['tick'], s['label']) for s in starts],
+                         [(85, 'KneeBend (24)'), (88, 'JumpF (25)'), (92, 'motion 68')])
+        self.assertIn('-- KneeBend (24) tick: 85 [9.63]\n{"all", 3', annotated)
+        self.assertIn('-- JumpF (25) tick: 88 [9.63]\n{"left", 4', annotated)
+        self.assertIn('-- motion 68 tick: 92 [9.63]\n{"sticks", 1', annotated)
+        self.assertEqual(E.parse(annotated), E.parse(text))
+        # A second up air: the same state restarted by the C-stick command's input.
+        restart = [dict(s, action=68, animation=frames(5.0)) if s['tick'] == 91 else s for s in samples]
+        with patch.object(A, 'reference_core', lambda row: row), patch.object(A, 'motion_names', lambda f: {}):
+            again = A.action_starts(E.parse(text), restart, 85, 'ganondorf')
+        self.assertEqual([s['tick'] for s in again], [85, 88, 91, 92])
+
+    def test_annotation_legend_only_when_annotated(self):
+        identity = {'pairing': ['ganondorf', 'fox-targets'], 'clock': 1, 'runtime': 'r', 'game': 'g',
+                    'setup': E.I.setup_for('ganondorf', 'fox-targets'), 'route': 'x',
+                    'codes': E.I.gecko_for('ganondorf', 'fox-targets'), 'reference': {'kind': 'native_prediction'}}
+        self.assertNotIn('action starts', E.metadata(identity, {'scene_ticks': 703}))
+        self.assertIn(E.A.LEGEND, E.metadata(identity, {'scene_ticks': 703}, annotated=True))
 
 if __name__ == '__main__':
     unittest.main()

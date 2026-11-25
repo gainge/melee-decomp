@@ -152,6 +152,44 @@ qualification, rather than accepting an arbitrary code list from a run envelope.
 The one exception is [DTM conversions](#conversions): their registered extra codes
 are never native or capture evidence and are labelled as such.
 
+## Action annotations
+
+Exports and conversions prepared from 2026-11-24 onward carry a comment above
+the command during which each fighter action starts:
+
+```lua
+-- KneeBend (24) tick: 85 [0.00]
+-- JumpB (26) tick: 91 [0.00]
+{"all", 7, "X", 49, 126, 128, 128},
+```
+
+The format is `<action> tick: <scene tick> [<in-game timer>]`:
+
+- **Action:** the run viewer's own label, `Name (id)`, from the decomp's motion-state enums.
+- **Timer:** the match timer on that tick, using the score's canonical conversion
+  (`run_view.centiseconds`, the result screen's `99*subframes//59`).
+- **Source:** the states come from the export's own independent replay. They
+  describe the table as it plays, registered extra codes included, and cost no
+  extra emulator time.
+- **Ticks:** table frame 1 is the scene tick `endpoint - duration + 1` from
+  `format.json`. That is the first tick the fighter reads input (85 on every export
+  so far).
+
+Where comments sit:
+
+- **New input:** an action begun by the command's input starts on its first frame.
+- **Held input:** an action that begins later, such as a jump squat ending or a
+  landing, carries its own later tick above the same command.
+- **Same-state re-entry:** a second up air keeps its id. It counts as a start when
+  its animation restarts and a new command begins on that tick; a looping animation
+  does not.
+
+Comments never change the table. `lua_annotate.annotate` refuses any result that
+does not parse to the same commands, and the verified `lua_sha256` covers the
+annotated file. `annotations.json` in the job keeps the same starts as data.
+Earlier downloads stay as they were verified; preparing a run again produces an
+annotated file.
+
 ## Conversions
 
 A conversion turns a user's own recording of a completed run into a verified Lua

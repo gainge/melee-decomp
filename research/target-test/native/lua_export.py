@@ -29,6 +29,7 @@ import run_view as V
 import route as R
 import dtm_intake as I
 import extra_codes as X
+import lua_annotate as A
 import dtm_reference as F
 import trace_core as T
 from lua_inputs import parse
@@ -547,7 +548,7 @@ def trial(folder, name, movie, codes, config, identity, setup, ticks, extract=Fa
     return result
 
 
-def metadata(identity, expected):
+def metadata(identity, expected, annotated=False):
     fighter, course = identity['pairing']
     setup = {key: identity[key] for key in ('pairing', 'clock', 'runtime', 'setup', 'codes', 'game')}
     setup['endpoint'] = expected
@@ -560,6 +561,7 @@ def metadata(identity, expected):
         *(['Expected endpoint is the claimed time, reached in Dolphin by the source playback and an',
            'independent replay. Codes after the pairing codes are not native or capture evidence.']
           if identity['reference']['kind'] == 'claimed_dolphin' else []),
+        *([A.LEGEND] if annotated else []),
         f'Tested runtime identity: {identity["runtime"]}',
         'TASLabz/dolphin-lua-core d5b0f9ee0ef03881a04480d60a7337267785c9d4',
         'tauKhan1/ssbm-lua-core-and-replay-system 6b227704a20922fdab54b0c4f5560e46a5b234e0',
@@ -669,7 +671,13 @@ def finish(folder, identity, origin, pads, expected, source, name, cal, codes):
     if not comparison['matched']:
         raise ValueError('standard Lua replay changed the outcome, timer or targets: ' + json.dumps(comparison['differences']))
     L.runtime(identity['runtime'])
-    output = (metadata(identity, expected) + body).encode()
+    # Annotate from the replay just verified: the table's frame 1 is the tick
+    # the saver's first record feeds, `duration` frames before the endpoint.
+    first_tick = horizon - coverage['duration'] + 1
+    starts = A.action_starts(commands, replay['samples'], first_tick, identity['pairing'][0])
+    body = A.annotate(body, starts)
+    write_json(folder / 'annotations.json', {'first_tick': first_tick, 'starts': starts})
+    output = (metadata(identity, expected, annotated=True) + body).encode()
     parse(output.decode())
     (folder / 'export.lua').write_bytes(output)
     update(folder, 'ready', 'Lua outcome verified', outcome_verified=True, lua_sha256=sha(output), endpoint=expected)
