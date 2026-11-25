@@ -1601,6 +1601,9 @@ def main(argv=None):
     parser.add_argument('--room', type=float, default=3.0,
                         help="gigabytes the host must still have to give: under it, every other state of a cut is let go")
     parser.add_argument('--track-ticks', type=int, default=1500, help='ticks of the neutral run the guide samples')
+    parser.add_argument('--tables', type=Path,
+                        help="a folder the guide's tables are kept in as files, shared with every search given the same "
+                             "one (geometry.keep): in this search's own memory without")
     parser.add_argument('--minutes', type=float, default=600.0)
     parser.add_argument('--report', type=int, default=20, help='ticks between progress rows')
     parser.add_argument('--seed', type=int, default=0)
@@ -1629,6 +1632,8 @@ def main(argv=None):
             else:
                 # Only its inputs up to --from-tick are used: it need not be a whole route.
                 require(args.from_tick <= len(pads), '--from-tick is past the end of the route')
+        if args.tables is not None:
+            G.keep(args.tables)
         vocabulary, learned = Vocabulary(len(BUTTONS) * len(STICKS), args.seed), None
         if args.vocabulary is not None and args.vocabulary.exists():
             vocabulary.load(args.vocabulary)

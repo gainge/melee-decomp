@@ -79,6 +79,8 @@ class Course:
             'case': str(args.case), 'seed': args.seed and str(args.seed), 'best': None, 'ticks': None, 'known': [], 'rounds': []}
         # `known`: the routes refined so far, each with its order and ticks; `best` is the soonest of them.
         self.shared = ['--case', args.case, '--build-dir', args.build_dir, '--asset-root', args.asset_root]
+        # The guide's tables, one copy between every search of the loop (geometry.keep).
+        self.tables = ['--tables', self.out / 'tables']
         # A search reads and writes its vocabulary whole: each of those run at once has a copy of its own.
         self.vocabularies = [self.out / f'vocabulary-{letter}.pkl' for letter in 'abc']
         # (From the one this folder kept when a run of the loop last ended, else from the fighter's.)
@@ -121,7 +123,7 @@ class Course:
         """A round's searches of orders, run to their end: what each was asked and how it ended."""
         args, folder = self.args, self.out / f'round-{number:02d}'
         folder.mkdir(exist_ok=True)
-        common = [*self.shared, '--again', args.again, '--band', args.band, '--rough', args.rough, '--close', args.close,
+        common = [*self.shared, *self.tables, '--again', args.again, '--band', args.band, '--rough', args.rough, '--close', args.close,
                   *(['--lift'] if args.lift else []), *(['--steer'] if args.steer else []),
                   *(['--each', args.each] if args.each else [])]
         known = [known['route'] for known in self.state['known'] if known['route'] != self.state['best']]
@@ -308,7 +310,7 @@ class Course:
             ways, vocabulary = self.ways(routes[index][2]), self.vocabulary
             if not made(output):
                 running.append(self.run('frame_beam.py', [
-                    *self.shared, '--route', trimmed[index], '--output', output, '--band', args.band, '--beam', beams[index],
+                    *self.shared, *self.tables, '--route', trimmed[index], '--output', output, '--band', args.band, '--beam', beams[index],
                     '--arena', args.arena // left, '--seed', seed, '--vocabulary', vocabulary, '--frozen',
                     *(['--lift'] if args.lift else []), *(['--steer'] if args.steer else []), *(['--each', each] if each else []), *wide,
                     *(['--ways', *ways] if ways else [])], output.with_suffix('.out')))
@@ -436,6 +438,8 @@ class Course:
                 shutil.copy(self.vocabulary, self.args.vocabulary)
             for path in self.vocabularies:
                 path.unlink(missing_ok=True)
+        # A route's tables are its own arrangements' and are made again in half a minute.
+        shutil.rmtree(self.out / 'tables', ignore_errors=True)
         tidy.sweep()
 
     def pool(self, share=False):

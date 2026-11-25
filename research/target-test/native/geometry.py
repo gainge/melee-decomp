@@ -18,11 +18,18 @@ stops absorbing picks.
 
 Distances are guidance only: they order exploration and never enter the score.
 They do not model fighter dimensions, attack reach or movement resources, and
-never establish physical reachability. Fields are built in memory per search.
+never establish physical reachability. Fields are built in memory per search,
+or with keep() their larger tables are files every search of the course maps.
 """
 from array import array
+import hashlib
 import heapq
 import math
+import mmap
+import multiprocessing
+import os
+from pathlib import Path
+import struct
 
 CELL = 4.0          # grid spacing, in stage units
 MARGIN = 40.0       # free space kept around the geometry's bounds
@@ -30,6 +37,50 @@ REACH = 12.0        # a target counts as reached within this distance of its cen
 UPWARD = 1.5        # cost of a unit of climb relative to a unit of level travel
 SAMPLE = 60         # ticks between geometry samples along the neutral run
 EPSILON = 1e-8
+TABLES = None       # the folder of tables searches share (keep())
+MAKERS = 16         # processes that make a guide's missing tables side by side
+
+
+def keep(folder):
+    """Tables made from here on are files of `folder`, mapped by whoever asks for the same one.
+
+    A table is named for everything it is made from, so two searches of a course make each once
+    between them and hold one copy, in the host's file cache, which the host can take back. Held
+    by each search in its own memory, the climbing tables of Ice Climbers' course were 5.4 GB a
+    search and six minutes in the making, and a route's ways another half megabyte for each
+    arrangement, target and count of jumps in each of a search's nine processes: two passes side
+    by side filled a host of 30 GB, and a narrower beam gave none of it back."""
+    global TABLES
+    TABLES = Path(folder)
+    TABLES.mkdir(parents=True, exist_ok=True)
+
+
+def table(parts, make):
+    """The doubles `make()` gives, as an array, or under keep() as a file named for `parts` (bytes that
+    say all it is made from) and mapped: made here if no one has yet."""
+    if TABLES is None:
+        return array('d', make())
+    name = hashlib.blake2b(digest_size=16)
+    for part in parts:
+        name.update(struct.pack('<Q', len(part)))
+        name.update(part)
+    path = TABLES / f'{name.hexdigest()}.f64'
+    if not path.exists():
+        # Whole before it has its name: another search may map it the moment it does.
+        scratch = path.with_suffix(f'.{os.getpid()}')
+        with open(scratch, 'wb') as out:
+            array('d', make()).tofile(out)
+        os.replace(scratch, path)
+    with open(path, 'rb') as held:
+        return memoryview(mmap.mmap(held.fileno(), 0, access=mmap.ACCESS_READ)).cast('d')
+
+
+PREPARING = None    # (fields, lift) of the guide being prepared: a maker's from the fork that made it
+
+
+def _prepare(asked):
+    field, slot = asked
+    PREPARING[0][field].climbed(slot, PREPARING[1])
 
 
 class Field:
@@ -109,13 +160,19 @@ class Field:
         to a seed costing `scale`, a unit of climb UPWARD times that and a unit of descent `fall` times
         it: distances as a target's, from places that each start at a cost of their own. A route's way
         to a target is such a set, each place it passed with the ticks it then had left (frame_beam)."""
-        distance, queue = [math.inf] * (self.width * self.height), []
+        costs = {}
         for x, y, cost in seeds:
             cell = self.open_cell(x, y)
-            if cell is not None and cost < distance[cell]:
+            if cell is not None and cost < costs.get(cell, math.inf):
+                costs[cell] = cost
+
+        def make():
+            distance = [math.inf] * (self.width * self.height)
+            for cell, cost in costs.items():
                 distance[cell] = cost
-                queue.append((cost, cell))
-        return array('d', self._flood(distance, queue, math.inf, scale, fall))
+            return self._flood(distance, list(zip(costs.values(), costs.keys())), math.inf, scale, fall)
+        return table((b'spread', struct.pack('<IIdddd', self.width, self.height, scale, fall, CELL, UPWARD), bytes(self.blocked),
+                      b''.join(struct.pack('<Id', cell, cost) for cell, cost in sorted(costs.items()))), make)
 
     def _flood(self, distance, queue, limit, scale=1.0, fall=1.0):
         width, height, blocked = self.width, self.height, self.blocked
@@ -232,18 +289,21 @@ class Field:
         The way up is round by the floors beside, and only a field that knows the climb runs out
         sees it."""
         key = (slot, lift)
-        table = self._lifted.get(key)
-        if table is None:
-            table = self._lifted[key] = self._climb(self.targets[slot], *lift)
-        return table
+        made = self._lifted.get(key)
+        if made is None:
+            levels = int((lift[0] + lift[1]) / CELL) + 1
+            strike = min(levels - 1, math.ceil(lift[1] / CELL))     # the least climb left with the special unspent
+            cells = self.struck(self.targets[slot])
+            made = self._lifted[key] = table(
+                (b'climb', struct.pack('<IIIIdd', self.width, self.height, levels, strike, CELL, UPWARD), bytes(self.blocked),
+                 bytes(self.stands()), array('I', cells).tobytes()), lambda: self._climb(cells, levels, strike))
+        return made
 
-    def _climb(self, track, jumps, special):
+    def _climb(self, cells, levels, strike):
         width, height, blocked, stands = self.width, self.height, self.blocked, self.stands()
-        levels = int((jumps + special) / CELL) + 1
-        strike = min(levels - 1, math.ceil(special / CELL))     # the least climb left with the special unspent
         distance = array('d', [math.inf]) * (width * height * levels)
         queue = []
-        for cell in self.struck(track):
+        for cell in cells:
             for left in range(strike, levels):
                 distance[cell * levels + left] = 0.0
                 queue.append((0.0, cell * levels + left))
@@ -380,7 +440,17 @@ class Guide:
     def prepare(self, slots):
         """Every field's climbing distances to `slots` made now: in a process that forks scorers, a
         table made later is made again in each."""
-        if self.lift is not None:
-            for _, field in self.samples:
-                for slot in slots:
-                    field.climbed(slot, self.lift)
+        if self.lift is None:
+            return
+        fields = list({id(field): field for _, field in self.samples}.values())
+        if TABLES is not None:
+            # By makers side by side, each leaving a file: a table is a second's work, and a course of
+            # forty arrangements has four hundred.
+            global PREPARING
+            PREPARING = (fields, self.lift)
+            with multiprocessing.get_context('fork').Pool(min(MAKERS, os.cpu_count() or 1)) as makers:
+                makers.map(_prepare, [(index, slot) for index in range(len(fields)) for slot in slots], chunksize=1)
+            PREPARING = None
+        for field in fields:
+            for slot in slots:
+                field.climbed(slot, self.lift)

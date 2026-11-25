@@ -636,6 +636,7 @@ def main(argv=None):
                              "the order's targets next to each other the other way round")
     parser.add_argument('--vocabulary', type=Path, help='as frame_beam --vocabulary')
     parser.add_argument('--arena', type=int, default=0, help='as frame_beam --arena, for every search')
+    parser.add_argument('--tables', type=Path, help='as frame_beam --tables, for every search')
     parser.add_argument('--track-ticks', type=int, default=1500)
     parser.add_argument('--lift', action=argparse.BooleanOptionalAction, default=False,
                         help='as frame_beam --lift, for every search and for the guide distances the model starts from')
@@ -653,6 +654,9 @@ def main(argv=None):
         shared += ['--vocabulary', str(args.vocabulary)]
     if args.arena:
         shared += ['--arena', str(args.arena)]
+    if args.tables is not None:
+        shared += ['--tables', str(args.tables)]
+        G.keep(args.tables)
     if args.lift:
         shared += ['--lift']
     if args.steer:

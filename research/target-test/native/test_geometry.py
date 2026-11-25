@@ -3,8 +3,10 @@
 import argparse
 import json
 from pathlib import Path
+import tempfile
 import unittest
 
+import geometry
 from geometry import CELL, Field, Guide
 
 
@@ -137,6 +139,29 @@ class AlongTests(unittest.TestCase):
         self.assertIs(guide.field_at(130), neutral.samples[1][1], "past the route's end the neutral run's samples stand")
 
 
+class TableTests(unittest.TestCase):
+    def test_kept_tables_are_the_tables_made_in_memory(self):
+        lines, lift, seeds = [(0, -40, 0, 40, 8, 0, 1), (-40, 20, 40, 20, 2, 0, 1)], (16.0, 12.0), [(10, 0, 3.0), (-20, 30, 9.0)]
+        plain = Field(lines, {0: [(10, 60)]})
+        climbed, spread = list(plain.climbed(0, lift)), list(plain.spread(seeds, 0.5, 2.0))
+        with tempfile.TemporaryDirectory() as folder:
+            try:
+                geometry.keep(folder)
+                guide = Guide([(0, Field(lines, {0: [(10, 60)]})), (60, Field(lines[:1], {0: [(10, 60)]}))])
+                guide.lift = lift
+                guide.prepare([0])
+                kept = guide.samples[0][1]
+                self.assertEqual(list(kept.climbed(0, lift)), climbed)
+                self.assertEqual(list(kept.spread(seeds, 0.5, 2.0)), spread)
+                self.assertNotEqual(list(guide.samples[1][1].climbed(0, lift)), climbed, 'other lines are another table')
+                files = sorted(Path(folder).iterdir())
+                self.assertEqual(len(files), 3, 'one file a table, and the same table asked again is the same file')
+                Field(lines, {0: [(10, 60)]}).climbed(0, lift)
+                self.assertEqual(sorted(Path(folder).iterdir()), files)
+            finally:
+                geometry.TABLES = None
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--executable', type=Path)  # gate interface; no native process needed
@@ -145,7 +170,8 @@ def main():
     args = parser.parse_args()
     loader = unittest.defaultTestLoader
     result = unittest.TextTestRunner(verbosity=2).run(unittest.TestSuite(
-        [loader.loadTestsFromTestCase(GeometryTests), loader.loadTestsFromTestCase(AlongTests)]))
+        [loader.loadTestsFromTestCase(GeometryTests), loader.loadTestsFromTestCase(AlongTests),
+         loader.loadTestsFromTestCase(TableTests)]))
     if args.report:
         args.report.write_text(json.dumps({'passed': result.wasSuccessful(), 'tests': result.testsRun}) + '\n')
     raise SystemExit(0 if result.wasSuccessful() else 1)
