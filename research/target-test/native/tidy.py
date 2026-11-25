@@ -67,8 +67,22 @@ def sweep(root=None):
 
 
 def room():
-    """Gigabytes of memory the host could still give out."""
+    """Gigabytes of memory this process could still be given: what the host has free, or less under a
+    ceiling on its control group (a search holding states until the host runs short never sees a
+    ceiling set below the host's memory, and is killed at it)."""
+    free = float('inf')
     for line in Path('/proc/meminfo').read_text().splitlines():
         if line.startswith('MemAvailable:'):
-            return int(line.split()[1]) / (1 << 20)
-    return float('inf')
+            free = int(line.split()[1]) / (1 << 20)
+    try:
+        group = Path('/sys/fs/cgroup') / Path('/proc/self/cgroup').read_text().split('::', 1)[1].strip().lstrip('/')
+    except (OSError, IndexError):
+        return free
+    for folder in (group, *group.parents):
+        try:
+            ceiling, held = (folder / 'memory.max').read_text().strip(), int((folder / 'memory.current').read_text())
+        except (OSError, ValueError):
+            continue
+        if ceiling != 'max':
+            free = min(free, (int(ceiling) - held) / (1 << 30))
+    return free
