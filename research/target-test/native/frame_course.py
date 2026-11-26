@@ -273,10 +273,16 @@ class Course:
             key = tuple(row['order'])
             if row['steps'][-1] <= self.state['ticks'] * (1 + self.args.stale) and key != tuple(order):
                 soonest[key] = min(soonest.get(key, (1 << 30, '')), (row['steps'][-1], row['route']))
+        # Or refined in fewer rounds than the best's order has been: a round's passes have been worth five
+        # ticks and more to each order they were given on Ice Climbers' course, where an order of another
+        # shape altogether stood two ticks behind the best after one round to the best's two, and the
+        # loop went on passing the best.
+        rounds = lambda key: len({number for number, row in rows if tuple(row['order']) == key})
         for ticks, route in sorted(soonest.values()):
             passed = max(number for number, row in rows if row['route'] == route or row.get('from') == route)
-            if passed < made:
-                return [(ticks, route, next(row['order'] for _, row in rows if row['route'] == route))]
+            key = next(tuple(row['order']) for _, row in rows if row['route'] == route)
+            if passed < made or rounds(key) < rounds(tuple(order)):
+                return [(ticks, route, list(key))]
         return []
 
     def trims(self, routes, outputs):
