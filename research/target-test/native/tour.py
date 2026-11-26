@@ -21,7 +21,7 @@ from pathlib import Path
 import sys
 
 import route as R
-from definitions import FIGHTERS, setup_for
+from definitions import COURSES, FIGHTERS, setup_for
 from dtm_intake import ROOT, require
 from sim import actionable
 
@@ -92,8 +92,8 @@ def walk(snapshot, pads):
     return True
 
 
-def build(fighter, build_dir):
-    origin = R.origin_for(setup_for(fighter))
+def build(fighter, build_dir, course=None):
+    origin = R.origin_for(setup_for(fighter, course))
     session = R.RouteSession(Path(build_dir) / 'scene-start-probe', ASSETS, origin)
     server = R.RouteServer(session)
     tour, kept, dropped = [], [], []
@@ -158,12 +158,13 @@ def build(fighter, build_dir):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument('--course', choices=COURSES)
     parser.add_argument('--fighter', required=True, choices=sorted(FIGHTERS))
     parser.add_argument('--build-dir', type=Path, required=True)
     parser.add_argument('--output', type=Path, required=True, help='route JSON; the tour summary goes beside it')
     args = parser.parse_args()
     require(not args.output.exists(), 'preserve existing output; choose a fresh path')
-    route, summary = build(args.fighter, args.build_dir)
+    route, summary = build(args.fighter, args.build_dir, args.course)
     args.output.parent.mkdir(parents=True, exist_ok=True)
     args.output.write_text(json.dumps(route.to_json()) + '\n')
     args.output.with_suffix('.tour.json').write_text(json.dumps(summary, indent=1) + '\n')

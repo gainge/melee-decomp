@@ -1,0 +1,108 @@
+{
+ "schema": "btt.coverage.v1",
+ "setup": {
+  "fighter": "male-wireframe",
+  "course": "mario-targets",
+  "costume": 0,
+  "origins": [
+   "male-wireframe-male-wireframe-mario-tour-01-cold-origin-v2",
+   "male-wireframe-male-wireframe-mario-three-01-cold-origin-v2",
+   "male-wireframe-male-wireframe-mario-ko-01-cold-origin-v2"
+  ],
+  "scope": "Human-controlled forced-course gameplay. Each case carries its course and compared endpoint."
+ },
+ "items": [
+  {
+   "id": "fighter",
+   "title": "Fighter startup, movement and attacks",
+   "implementation": "implemented",
+   "evidence": "matched_cases",
+   "sources": [
+    {
+     "path": "src/melee/ft/kinds/ftZakoBoy/ftboy.c",
+     "symbol": "ftBo_Init_OnLoad"
+    },
+    {
+     "path": "src/melee/ft/ftdata.c",
+     "symbol": "ftData_CharacterStateTables"
+    }
+   ],
+   "conditions": [
+    "P1, costume 0, forced onto Mario’s course at the canonical clock.",
+    "The tour and three-target route compare inputs, action and animation, position, velocity, collisions, target state and shared RNG."
+   ],
+   "cases": [
+    "male-wireframe-male-wireframe-mario-tour-01",
+    "male-wireframe-male-wireframe-mario-three-01"
+   ],
+   "limits": [
+    "33 distinct action IDs across the registered cases. State occupancy measures only the recorded branches."
+   ],
+   "next": "Qualify additional states when a searched route reaches them."
+  },
+  {
+   "id": "failure",
+   "title": "Water crossing and blast-zone failure on Mario’s course",
+   "implementation": "implemented",
+   "evidence": "matched_cases",
+   "sources": [
+    {
+     "path": "src/melee/gr/grtmario.c",
+     "symbol": "grTMario_8021FBE8"
+    },
+    {
+     "path": "src/melee/ft/kinds/ftZakoBoy/ftboy.c",
+     "symbol": "ftBo_Init_OnDeath"
+    }
+   ],
+   "conditions": [
+    "Crosses the water plane, then reaches the original failure outcome."
+   ],
+   "cases": [
+    "male-wireframe-male-wireframe-mario-ko-01"
+   ],
+   "limits": [
+    "Covers the recorded direction of exit."
+   ],
+   "next": "Compare other exits when reached by a searched route."
+  }
+ ],
+ "asset_dependencies": [
+  {
+   "archive": "PlBo.dat",
+   "purpose": "fighter attributes and motion scripts",
+   "work_items": [
+    "fighter"
+   ]
+  },
+  {
+   "archive": "PlBoNr.dat",
+   "purpose": "collision and hitbox skeleton",
+   "work_items": [
+    "fighter"
+   ]
+  },
+  {
+   "archive": "PlBoAJ.dat",
+   "purpose": "movement and attack animation",
+   "work_items": [
+    "fighter"
+   ]
+  },
+  {
+   "archive": "GrTMr.dat",
+   "purpose": "course geometry, targets and water particle RNG",
+   "work_items": [
+    "fighter",
+    "failure"
+   ]
+  },
+  {
+   "archive": "EfCoData.dat",
+   "purpose": "shared movement and hit RNG",
+   "work_items": [
+    "fighter"
+   ]
+  }
+ ]
+}

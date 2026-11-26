@@ -9,7 +9,7 @@ import struct
 from functools import lru_cache
 
 from prepare_assets import Archive, convert
-from definitions import FIGHTERS, FIGHTER_RUNTIME, LOADED_FIGHTERS, course_for
+from definitions import FIGHTERS, FIGHTER_RUNTIME, LOADED_FIGHTERS, selected_course
 import re
 from prepare_fighter import convert_fighter
 from prepare_skeleton import convert_skeleton
@@ -266,7 +266,7 @@ def convert_wait(root, fighter='pichu', *, integrated_stage=False, course=None, 
         # per-motion trees for Peach's idles, b3 none for Fox's Wait2),
         # applied from the scene's motion rows like every other motion.
         if (details['nodes'] != metadata['joint_count'] or
-                details['tree_type'] != 1 or details['tree_flags'] != 0 or
+                details['tree_type'] != metadata['tree_type'] or details['tree_flags'] != 0 or
                 flags & ~0x18000000 != definition.kind):
             raise ValueError('unsupported fighter Wait motion metadata')
         extra += struct.pack('<4I', anim_id, flags, int.from_bytes(blend, 'little'), len(motion))
@@ -283,7 +283,7 @@ def convert_wait(root, fighter='pichu', *, integrated_stage=False, course=None, 
         offset = script_offsets[anim_id]
         commands = wait_script_commands(character, offset)
         length = 4 * sum(len(words) for _, words in commands)
-        if length <= 4:
+        if length < 4:
             raise ValueError('unsupported Wait command script layout')
         script = character.span(offset, length)
         for opcode, words in commands:
@@ -336,7 +336,7 @@ def convert_wait(root, fighter='pichu', *, integrated_stage=False, course=None, 
     extra += struct.pack('<4f', *vertical_smash_fields)
     extra += struct.pack('<4fi', walk_threshold, turn_threshold,
                          squat_threshold, escape_threshold, escape_window)
-    stage_payload, stage_metadata = convert_stage(root, course or course_for(fighter).name,
+    stage_payload, stage_metadata = convert_stage(root, selected_course(fighter, course).name,
                                                   integrated=integrated_stage, virtual=virtual_stage)
     extra += stage_payload
     ecb_slot = root_offset + 0x44

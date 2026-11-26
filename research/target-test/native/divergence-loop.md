@@ -57,10 +57,9 @@ Each matched prefix comes from evidence: the ratchet floor file
 reports (bounded and full cases of one recording share its origin and movie),
 or an explicit `--frontier CASE_ID=TICK`. A recording without evidence uses
 frontier0. Statuses describe action occupancy on observed ticks, not callback or
-branch coverage. It reads terminal cases only, and every fighter's floors include
-bounded tours and breaks, so name its terminal cases with `--case-file`. Its
-`test_frontier.py` is outside the gate and fails where
-`coverage/state-reachability.json` disagrees with the current motion tables.
+branch coverage. It reads the fighter's bounded and terminal cases across registered courses.
+Use `--case-file` to inspect one recording. The standalone
+`test_frontier.py` checks the reachability decisions against the current motion tables.
 
 `--build-dir` adds, per row, the motion-table callbacks that build traps or lacks
 and the original functions reachable from them that it lacks (`missing_closure`,

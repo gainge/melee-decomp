@@ -3299,6 +3299,474 @@
           }
         }
       ]
+    },
+    {
+      "id": "male-wireframe-male-wireframe-mario-tour-01",
+      "case_file": "research/target-test/local/phase5/male-wireframe-mario-tour-01-case/case.json",
+      "setup": {
+        "selection": 27,
+        "fighter": 29,
+        "stage": 40,
+        "costume": 0,
+        "port": 0
+      },
+      "case_sha256": "e982bc6c5726cf8682585a224b4fc2da0a53c8ea2cb907ccb5b6723154761e25",
+      "reference_sha256": "547587b2b5b5474131d598afa1e6898af17a2e8954dd3ea273bbe6af890b0354",
+      "endpoint": {
+        "kind": "bounded",
+        "tick": 3044,
+        "outcome": null
+      },
+      "floor": 3044,
+      "stop": {
+        "category": "matched_interval",
+        "tick": null,
+        "symbol": null,
+        "message": null,
+        "action": null
+      },
+      "measured_build": [
+        {
+          "sanitized": false,
+          "tree": {
+            "revision": "0fb4aa344b501637d4c5e04e5c2496f99f26c81c",
+            "dirty": true,
+            "diff_sha256": "ce0f2d0f55d8a7099b0b47bf0d8fb51524c3cb73390522ca47a6baf443b0b49d",
+            "untracked_sources": []
+          }
+        },
+        {
+          "sanitized": true,
+          "tree": {
+            "revision": "0fb4aa344b501637d4c5e04e5c2496f99f26c81c",
+            "dirty": true,
+            "diff_sha256": "ce0f2d0f55d8a7099b0b47bf0d8fb51524c3cb73390522ca47a6baf443b0b49d",
+            "untracked_sources": []
+          }
+        }
+      ]
+    },
+    {
+      "id": "male-wireframe-male-wireframe-mario-three-01",
+      "case_file": "research/target-test/local/phase5/male-wireframe-mario-three-01-case/case.json",
+      "setup": {
+        "selection": 27,
+        "fighter": 29,
+        "stage": 40,
+        "costume": 0,
+        "port": 0
+      },
+      "case_sha256": "f9381e819f5688d33ce8636a8ee7a0f7e29f934bf93571586354bd05eed0de72",
+      "reference_sha256": "218331ade416dc412187567c03d4cc6c7dd81503582eba46675cdd6c57df9369",
+      "endpoint": {
+        "kind": "bounded",
+        "tick": 195,
+        "outcome": null
+      },
+      "floor": 195,
+      "stop": {
+        "category": "matched_interval",
+        "tick": null,
+        "symbol": null,
+        "message": null,
+        "action": null
+      },
+      "measured_build": [
+        {
+          "sanitized": false,
+          "tree": {
+            "revision": "0fb4aa344b501637d4c5e04e5c2496f99f26c81c",
+            "dirty": true,
+            "diff_sha256": "ce0f2d0f55d8a7099b0b47bf0d8fb51524c3cb73390522ca47a6baf443b0b49d",
+            "untracked_sources": []
+          }
+        },
+        {
+          "sanitized": true,
+          "tree": {
+            "revision": "0fb4aa344b501637d4c5e04e5c2496f99f26c81c",
+            "dirty": true,
+            "diff_sha256": "ce0f2d0f55d8a7099b0b47bf0d8fb51524c3cb73390522ca47a6baf443b0b49d",
+            "untracked_sources": []
+          }
+        }
+      ]
+    },
+    {
+      "id": "female-wireframe-female-wireframe-mario-tour-01",
+      "case_file": "research/target-test/local/phase5/female-wireframe-mario-tour-01-case/case.json",
+      "setup": {
+        "selection": 28,
+        "fighter": 30,
+        "stage": 40,
+        "costume": 0,
+        "port": 0
+      },
+      "case_sha256": "4e52547b21e31710d24e8607cfa74b2ee771b5e4d55152d544d3d6520b303327",
+      "reference_sha256": "98a3027b9f79893f6e3517cbe94e3034ad4607a30b86fe171b53e0b304d636a2",
+      "endpoint": {
+        "kind": "bounded",
+        "tick": 3057,
+        "outcome": null
+      },
+      "floor": 3057,
+      "stop": {
+        "category": "matched_interval",
+        "tick": null,
+        "symbol": null,
+        "message": null,
+        "action": null
+      },
+      "measured_build": [
+        {
+          "sanitized": false,
+          "tree": {
+            "revision": "0fb4aa344b501637d4c5e04e5c2496f99f26c81c",
+            "dirty": true,
+            "diff_sha256": "ce0f2d0f55d8a7099b0b47bf0d8fb51524c3cb73390522ca47a6baf443b0b49d",
+            "untracked_sources": []
+          }
+        },
+        {
+          "sanitized": true,
+          "tree": {
+            "revision": "0fb4aa344b501637d4c5e04e5c2496f99f26c81c",
+            "dirty": true,
+            "diff_sha256": "ce0f2d0f55d8a7099b0b47bf0d8fb51524c3cb73390522ca47a6baf443b0b49d",
+            "untracked_sources": []
+          }
+        }
+      ]
+    },
+    {
+      "id": "female-wireframe-female-wireframe-mario-three-01",
+      "case_file": "research/target-test/local/phase5/female-wireframe-mario-three-01-case/case.json",
+      "setup": {
+        "selection": 28,
+        "fighter": 30,
+        "stage": 40,
+        "costume": 0,
+        "port": 0
+      },
+      "case_sha256": "bd94df6b4ecbf2e4cf891786bba20ece435e16bb3759d0646412d99d8eb8eed0",
+      "reference_sha256": "9e78b89214e7cab2e1bf35f8c6b4969505d455b1df161c79c7e1e3c737182b87",
+      "endpoint": {
+        "kind": "bounded",
+        "tick": 186,
+        "outcome": null
+      },
+      "floor": 186,
+      "stop": {
+        "category": "matched_interval",
+        "tick": null,
+        "symbol": null,
+        "message": null,
+        "action": null
+      },
+      "measured_build": [
+        {
+          "sanitized": false,
+          "tree": {
+            "revision": "0fb4aa344b501637d4c5e04e5c2496f99f26c81c",
+            "dirty": true,
+            "diff_sha256": "ce0f2d0f55d8a7099b0b47bf0d8fb51524c3cb73390522ca47a6baf443b0b49d",
+            "untracked_sources": []
+          }
+        },
+        {
+          "sanitized": true,
+          "tree": {
+            "revision": "0fb4aa344b501637d4c5e04e5c2496f99f26c81c",
+            "dirty": true,
+            "diff_sha256": "ce0f2d0f55d8a7099b0b47bf0d8fb51524c3cb73390522ca47a6baf443b0b49d",
+            "untracked_sources": []
+          }
+        }
+      ]
+    },
+    {
+      "id": "giga-bowser-giga-bowser-mario-tour-01",
+      "case_file": "research/target-test/local/phase5/giga-bowser-mario-tour-01-case/case.json",
+      "setup": {
+        "selection": 29,
+        "fighter": 31,
+        "stage": 40,
+        "costume": 0,
+        "port": 0
+      },
+      "case_sha256": "e947b7a77c402ab50da5e739162f179bf8b9578394109af0f7bc9a624f218ccb",
+      "reference_sha256": "dd175be0456c98c9367def640e74a935cbe14702805262569631d206c7edab4a",
+      "endpoint": {
+        "kind": "bounded",
+        "tick": 3955,
+        "outcome": null
+      },
+      "floor": 3955,
+      "stop": {
+        "category": "matched_interval",
+        "tick": null,
+        "symbol": null,
+        "message": null,
+        "action": null
+      },
+      "measured_build": [
+        {
+          "sanitized": false,
+          "tree": {
+            "revision": "0fb4aa344b501637d4c5e04e5c2496f99f26c81c",
+            "dirty": true,
+            "diff_sha256": "ce0f2d0f55d8a7099b0b47bf0d8fb51524c3cb73390522ca47a6baf443b0b49d",
+            "untracked_sources": []
+          }
+        },
+        {
+          "sanitized": true,
+          "tree": {
+            "revision": "0fb4aa344b501637d4c5e04e5c2496f99f26c81c",
+            "dirty": true,
+            "diff_sha256": "ce0f2d0f55d8a7099b0b47bf0d8fb51524c3cb73390522ca47a6baf443b0b49d",
+            "untracked_sources": []
+          }
+        }
+      ]
+    },
+    {
+      "id": "giga-bowser-giga-bowser-mario-three-01",
+      "case_file": "research/target-test/local/phase5/giga-bowser-mario-three-01-case/case.json",
+      "setup": {
+        "selection": 29,
+        "fighter": 31,
+        "stage": 40,
+        "costume": 0,
+        "port": 0
+      },
+      "case_sha256": "c61fd42d39f65bf4108fd79cd5c719a3c020a47c456de809a48574c73bd2cb67",
+      "reference_sha256": "64c158f079bdf5adc7515fb885d40fd327c72b6cbdfb1e33b0360b805026c11f",
+      "endpoint": {
+        "kind": "bounded",
+        "tick": 211,
+        "outcome": null
+      },
+      "floor": 211,
+      "stop": {
+        "category": "matched_interval",
+        "tick": null,
+        "symbol": null,
+        "message": null,
+        "action": null
+      },
+      "measured_build": [
+        {
+          "sanitized": false,
+          "tree": {
+            "revision": "0fb4aa344b501637d4c5e04e5c2496f99f26c81c",
+            "dirty": true,
+            "diff_sha256": "ce0f2d0f55d8a7099b0b47bf0d8fb51524c3cb73390522ca47a6baf443b0b49d",
+            "untracked_sources": []
+          }
+        },
+        {
+          "sanitized": true,
+          "tree": {
+            "revision": "0fb4aa344b501637d4c5e04e5c2496f99f26c81c",
+            "dirty": true,
+            "diff_sha256": "ce0f2d0f55d8a7099b0b47bf0d8fb51524c3cb73390522ca47a6baf443b0b49d",
+            "untracked_sources": []
+          }
+        }
+      ]
+    },
+    {
+      "id": "male-wireframe-male-wireframe-mario-ko-01",
+      "case_file": "research/target-test/local/phase5/male-wireframe-mario-ko-01-case/case.json",
+      "setup": {
+        "selection": 27,
+        "fighter": 29,
+        "stage": 40,
+        "costume": 0,
+        "port": 0
+      },
+      "case_sha256": "41a4eb639a3953c2d8cd7c25f9ee9130be0f1f7eda50515098c3607f36a002c2",
+      "reference_sha256": "ba6c93710984d16b3373e9e484ce0b131c59e99bc1e1ce2dc946e73effdb6bb4",
+      "endpoint": {
+        "kind": "terminal",
+        "tick": 262,
+        "outcome": 4
+      },
+      "floor": 262,
+      "stop": {
+        "category": "matched_terminal",
+        "tick": null,
+        "symbol": null,
+        "message": null,
+        "action": null
+      },
+      "measured_build": [
+        {
+          "sanitized": false,
+          "tree": {
+            "revision": "0fb4aa344b501637d4c5e04e5c2496f99f26c81c",
+            "dirty": true,
+            "diff_sha256": "ce0f2d0f55d8a7099b0b47bf0d8fb51524c3cb73390522ca47a6baf443b0b49d",
+            "untracked_sources": []
+          }
+        },
+        {
+          "sanitized": true,
+          "tree": {
+            "revision": "0fb4aa344b501637d4c5e04e5c2496f99f26c81c",
+            "dirty": true,
+            "diff_sha256": "ce0f2d0f55d8a7099b0b47bf0d8fb51524c3cb73390522ca47a6baf443b0b49d",
+            "untracked_sources": []
+          }
+        }
+      ]
+    },
+    {
+      "id": "female-wireframe-female-wireframe-mario-ko-01",
+      "case_file": "research/target-test/local/phase5/female-wireframe-mario-ko-01-case/case.json",
+      "setup": {
+        "selection": 28,
+        "fighter": 30,
+        "stage": 40,
+        "costume": 0,
+        "port": 0
+      },
+      "case_sha256": "a18e0587a96e13721a3313aa29e2927032a128f32511f8ce9eb51c7137593a40",
+      "reference_sha256": "c3d4dc9869890796b20a4e244e3f5c523dfc38112253a2ccd8f8493bf0d7dd2c",
+      "endpoint": {
+        "kind": "terminal",
+        "tick": 275,
+        "outcome": 4
+      },
+      "floor": 275,
+      "stop": {
+        "category": "matched_terminal",
+        "tick": null,
+        "symbol": null,
+        "message": null,
+        "action": null
+      },
+      "measured_build": [
+        {
+          "sanitized": false,
+          "tree": {
+            "revision": "0fb4aa344b501637d4c5e04e5c2496f99f26c81c",
+            "dirty": true,
+            "diff_sha256": "ce0f2d0f55d8a7099b0b47bf0d8fb51524c3cb73390522ca47a6baf443b0b49d",
+            "untracked_sources": []
+          }
+        },
+        {
+          "sanitized": true,
+          "tree": {
+            "revision": "0fb4aa344b501637d4c5e04e5c2496f99f26c81c",
+            "dirty": true,
+            "diff_sha256": "ce0f2d0f55d8a7099b0b47bf0d8fb51524c3cb73390522ca47a6baf443b0b49d",
+            "untracked_sources": []
+          }
+        }
+      ]
+    },
+    {
+      "id": "giga-bowser-giga-bowser-bowser-element-01",
+      "case_file": "research/target-test/local/phase5/giga-bowser-bowser-element-01-case/case.json",
+      "setup": {
+        "selection": 29,
+        "fighter": 31,
+        "stage": 49,
+        "costume": 0,
+        "port": 0
+      },
+      "case_sha256": "4ca2c7d01dc817ac854f5296a9145fdeab84314aca62fa9dff063053dd2df528",
+      "reference_sha256": "44fb59876b7423f221cb9dc744c87b62c1b194ceb924a0b76a29468a83d630fb",
+      "endpoint": {
+        "kind": "bounded",
+        "tick": 198,
+        "outcome": null
+      },
+      "floor": 198,
+      "stop": {
+        "category": "matched_interval",
+        "tick": null,
+        "symbol": null,
+        "message": null,
+        "action": null
+      },
+      "measured_build": [
+        {
+          "sanitized": false,
+          "tree": {
+            "revision": "0fb4aa344b501637d4c5e04e5c2496f99f26c81c",
+            "dirty": true,
+            "diff_sha256": "ce0f2d0f55d8a7099b0b47bf0d8fb51524c3cb73390522ca47a6baf443b0b49d",
+            "untracked_sources": []
+          }
+        },
+        {
+          "sanitized": true,
+          "tree": {
+            "revision": "0fb4aa344b501637d4c5e04e5c2496f99f26c81c",
+            "dirty": true,
+            "diff_sha256": "ce0f2d0f55d8a7099b0b47bf0d8fb51524c3cb73390522ca47a6baf443b0b49d",
+            "untracked_sources": []
+          }
+        }
+      ]
+    },
+    {
+      "id": "giga-bowser-giga-bowser-mario-air-flame-01",
+      "case_file": "research/target-test/local/phase5/giga-bowser-mario-air-flame-01-case/case.json",
+      "setup": {
+        "selection": 29,
+        "fighter": 31,
+        "stage": 40,
+        "costume": 0,
+        "port": 0
+      },
+      "case_sha256": "4e5e934a65a5aa61420868479199f5360cceecf51371daaa14efe285c1d5a22a",
+      "reference_sha256": "57caae4659290c01beb6b24858b502368831235d19330ca85ca04363c40c6f20",
+      "endpoint": {
+        "kind": "terminal",
+        "tick": 352,
+        "outcome": 4
+      },
+      "floor": 352,
+      "stop": {
+        "category": "matched_terminal",
+        "tick": null,
+        "symbol": null,
+        "message": null,
+        "action": null
+      },
+      "measured_build": [
+        {
+          "sanitized": false,
+          "tree": {
+            "revision": "0fb4aa344b501637d4c5e04e5c2496f99f26c81c",
+            "dirty": true,
+            "diff_sha256": "49af4b792b2666cc2273dc1436538f351265d3761185099c67ddc8a60427b657",
+            "untracked_sources": [
+              "research/target-test/native/coverage/female-wireframe.json",
+              "research/target-test/native/coverage/giga-bowser.json",
+              "research/target-test/native/coverage/male-wireframe.json"
+            ]
+          }
+        },
+        {
+          "sanitized": true,
+          "tree": {
+            "revision": "0fb4aa344b501637d4c5e04e5c2496f99f26c81c",
+            "dirty": true,
+            "diff_sha256": "49af4b792b2666cc2273dc1436538f351265d3761185099c67ddc8a60427b657",
+            "untracked_sources": [
+              "research/target-test/native/coverage/female-wireframe.json",
+              "research/target-test/native/coverage/giga-bowser.json",
+              "research/target-test/native/coverage/male-wireframe.json"
+            ]
+          }
+        }
+      ]
     }
   ]
 }

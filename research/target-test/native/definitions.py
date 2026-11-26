@@ -2,9 +2,9 @@
 
 Selection (CSS kind), active fighter kind, costume and stage are separate values.
 Any registered fighter may run on any registered course: its own course is the
-normal pairing, another is a mismatch, which capture reaches by forcing the stage.
+normal pairing. A bonus fighter needs an explicit course, which capture forces.
 """
-from dataclasses import asdict, dataclass
+from dataclasses import asdict, dataclass, replace
 
 
 @dataclass(frozen=True)
@@ -16,7 +16,7 @@ class FighterDefinition:
     symbol: str
     costumes: tuple[str, ...]
     source: str
-    motion_table: str
+    motion_table: str | None
     articles: tuple[str, ...]
 
 
@@ -108,6 +108,12 @@ FIGHTERS = {
     'sheik': FighterDefinition('sheik', 19, 7, 'Sk', 'Seak', ('Nr',),
         'src/melee/ft/kinds/ftSeak/ftseak.c', 'ftSk_Init_MotionStateTable',
         ('needle-thrown', 'needle-held', 'vanish', 'chain')),
+    'male-wireframe': FighterDefinition('male-wireframe', 0x1B, 0x1D, 'Bo', 'Boy', ('Nr',),
+        'src/melee/ft/kinds/ftZakoBoy/ftboy.c', None, ()),
+    'female-wireframe': FighterDefinition('female-wireframe', 0x1C, 0x1E, 'Gl', 'Girl', ('Nr',),
+        'src/melee/ft/kinds/ftZakoGirl/ftgirl.c', None, ()),
+    'giga-bowser': FighterDefinition('giga-bowser', 0x1D, 0x1F, 'Gk', 'Gkoopa', ('Nr',),
+        'src/melee/ft/kinds/ftGigaKoopa/ftgkoopa.c', 'ftGk_Init_MotionStateTable', ('flame',)),
 }
 # Fighters created only as another fighter's sub-fighter: Player_80031AD0
 # creates the second kind of a selection's ftMapping_list row (player.c) asleep
@@ -180,6 +186,13 @@ class FighterRuntime:
     joint_slots: tuple[int, ...] = ()
 
 
+def wireframe_runtime(fighter, headers):
+    hooks = tuple(f'ft{fighter.code}_Init_{name}' for name in
+                  ('OnItemPickup', 'OnItemInvisible', 'OnItemVisible', 'OnItemDrop'))
+    return FighterRuntime(headers, (), ((fighter.source, hooks),), (),
+                          None, None, -1, None, True, (), (), 0, ())
+
+
 # ftfox.c functions Fox's Blaster (ftfoxspecialn.c) calls for both Fox and Falco.
 FOX_BLASTER_HOOKS = ('ftFx_Init_800E5534', 'ftFx_Init_800E5588')
 # ItemLink chain helpers in Link's hookshot unit that Ness's Yo-Yo string, the
@@ -200,6 +213,10 @@ GRAPPLE_LINK_HELPERS = (ITEM_LINK_HELPERS[0],
 MARS_SPECIALN_HOOKS = ('ftMs_SpecialN_801365A8', 'ftMs_SpecialN_8013666C', 'ftMs_SpecialN_80136730')
 
 FIGHTER_RUNTIME = {
+    'male-wireframe': wireframe_runtime(FIGHTERS['male-wireframe'],
+        ('melee/ft/kinds/ftZakoBoy/ftboy.h', 'melee/ft/kinds/ftZakoBoy/types.h')),
+    'female-wireframe': wireframe_runtime(FIGHTERS['female-wireframe'],
+        ('melee/ft/kinds/ftZakoGirl/ftgirl.h',)),
     'pichu': FighterRuntime(
         ('melee/ft/kinds/ftPikachu/ftpikachu.h', 'melee/ft/kinds/ftPikachu/types.h',
          'melee/ft/kinds/ftPichu/ftpichu.h', 'melee/ft/kinds/ftPichu/types.h'),
@@ -831,6 +848,17 @@ FIGHTER_RUNTIME = {
                   ('chain', 3, 'It_Kind_Seak_Chain', 'itseakchain', 'Sheik chain'))),
         sub_fighter='zelda', joint_slots=(4, 5)),
 }
+
+# Both Koopa kinds dispatch the same special and flame units. Giga's main
+# unit supplies his kind hooks and delegates attribute loading to Koopa.
+KOOPA_RUNTIME = FIGHTER_RUNTIME['bowser']
+FIGHTER_RUNTIME['giga-bowser'] = replace(KOOPA_RUNTIME,
+    headers=KOOPA_RUNTIME.headers + ('melee/ft/kinds/ftGigaKoopa/ftgkoopa.h',),
+    extractions=KOOPA_RUNTIME.extractions + ((FIGHTERS['giga-bowser'].source,
+        tuple('ftGk_Init_' + hook for hook in ('UnkMotionStates3', 'OnItemPickup',
+              'OnItemInvisible', 'OnItemVisible', 'OnItemDrop', 'OnKnockbackEnter', 'OnKnockbackExit'))),),
+    init_helpers=((FIGHTERS['bowser'].source, ('ftKp_Init_OnLoadForGKoopa', 'ftKp_Init_LoadSpecialAttrs')),))
+
 # The common (ItCo.dat) items in scope. Their Articles come from ItCo.dat's
 # common item table and their logic rows from it_3F14.c's it_803F14C4. `slot`
 # is unused: common items have no fighter article slot.
@@ -942,7 +970,22 @@ HELD_A_FORMS = {'zelda': 'sheik'}
 
 
 def course_for(fighter):
-    return COURSES[SHARED_COURSES.get(fighter, fighter + '-targets')]
+    return COURSES.get(SHARED_COURSES.get(fighter, fighter + '-targets'))
+
+
+def selected_course(character, course=None):
+    if course is not None:
+        return COURSES[course]
+    home = course_for(character)
+    if home is None:
+        raise ValueError(f'{character} requires an explicit target course')
+    return home
+
+
+def forced_course(character, course):
+    """The stage override the capture boot needs for this pairing."""
+    chosen = selected_course(character, course)
+    return chosen if chosen != course_for(character) else None
 
 
 def setup_for(character, course=None):
@@ -954,7 +997,7 @@ def setup_for(character, course=None):
         return dict(selection=row.selection, fighter=row.kind,
                     stage=row.stage, costume=0, port=0)
     fighter = FIGHTERS[character]
-    course = course_for(character) if course is None else COURSES[course]
+    course = selected_course(character, course)
     return dict(selection=fighter.selection, fighter=fighter.kind,
                 stage=course.stage, costume=0, port=0)
 

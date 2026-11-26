@@ -43,6 +43,28 @@ class IntakeTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError,'limit'):intake.decode(movie(),15)
         with self.assertRaises(ValueError):intake.decode(movie(),True)
 
+    def test_bonus_movie_requires_matching_stage_and_gecko(self):
+        import dolphin_linux
+        with tempfile.TemporaryDirectory() as tmp, patch.object(dolphin_linux, 'runtime', return_value={
+                'identity': 'test', 'manifest_sha256': '0' * 64}):
+            folder = Path(tmp)
+            dtm = folder / 'boot.dtm'
+            dtm.write_bytes(movie())
+            request = intake.prepare_generated(dtm, 'male-wireframe', 'stage-test', folder / 'request',
+                                               course='mario-targets', bounded_ticks=3)
+            self.assertEqual(intake.load_generated_request(request), request)
+            for change in ('missing', 'wrong', 'gecko'):
+                with self.subTest(change=change):
+                    altered = copy.deepcopy(request)
+                    if change == 'missing':
+                        del altered['force_stage']
+                    elif change == 'wrong':
+                        altered['force_stage'] += 1
+                    else:
+                        altered['gecko'].pop()
+                    with self.assertRaisesRegex(ValueError, 'forced stage|gecko codes'):
+                        intake.load_generated_request(altered)
+
     def test_times(self):
         self.assertEqual(intake.centiseconds('11.95'),1195)
         self.assertEqual(intake.centiseconds('21.90'),2190)

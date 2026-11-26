@@ -451,7 +451,7 @@ static void validate_tree(unsigned index, const unsigned* children,
 }
 
 static FigaTree decode_motion(const unsigned char* begin,
-                              const unsigned char* end, unsigned* track_total)
+                              const unsigned char* end, unsigned tree_type, unsigned* track_total)
 {
     const unsigned char* p = begin;
     if ((size_t) (end - p) < 20 || memcmp(p, "BTTANM1\0", 8))
@@ -486,7 +486,7 @@ static FigaTree decode_motion(const unsigned char* begin,
     }
     if (p != end) native_fail("trailing skeleton animation data");
     if (track_total) *track_total = track_count;
-    return (FigaTree) {1, 0, duration, counts, tracks};
+    return (FigaTree) {tree_type, 0, duration, counts, tracks};
 }
 
 static u32 wait_command_word(const unsigned char* raw)
@@ -870,7 +870,7 @@ int main(int argc, char** argv)
     part_count = joint_count;
     unsigned tree_type = read_u32(&p, end), tree_flags = read_u32(&p, end);
     unsigned motion_size = read_u32(&p, end);
-    if (!joint_count || joint_count > MAX_JOINTS || tree_type != 1 || tree_flags)
+    if (!joint_count || joint_count > MAX_JOINTS || tree_type > 1 || tree_flags)
         native_fail("unsupported skeleton count or animation tree mode");
     HSD_Joint* descs = HSD_MemAlloc(joint_count * sizeof(*descs));
     Mtx* inverse_bind = HSD_MemAlloc(joint_count * sizeof(Mtx));
@@ -904,7 +904,7 @@ int main(int argc, char** argv)
         (size_t) (motion_end - p) != motion_size || memcmp(p, "BTTANM1\0", 8))
         native_fail("invalid embedded animation");
     unsigned track_count;
-    FigaTree tree = decode_motion(p, motion_end, &track_count);
+    FigaTree tree = decode_motion(p, motion_end, tree_type, &track_count);
     if (!wait_motion_package && samples > tree.frames + 1)
         native_fail("animation and skeleton bounds disagree");
     p = motion_end;
@@ -984,7 +984,7 @@ int main(int argc, char** argv)
                 if ((flags & ~0x18000000u) != native_setup.fighter || blend >> 16 || length < 20 ||
                     (size_t) (extension_end - p) < length)
                     native_fail("unsupported Wait motion attributes");
-                wait_trees[id] = decode_motion(p, p + length, NULL);
+                wait_trees[id] = decode_motion(p, p + length, tree_type, NULL);
                 wait_anim_data[id].x10_animCurrFlags = flags;
                 wait_blend[id][0] = blend & 255;
                 wait_blend[id][1] = (blend >> 8) & 255;
@@ -1001,7 +1001,7 @@ int main(int argc, char** argv)
                     if (read_u32(&p, extension_end) != id)
                         native_fail("unsupported Wait action script id");
                     unsigned length = read_u32(&p, extension_end);
-                    if (length <= 4 || length > 256 || length & 3 ||
+                    if (length < 4 || length > 256 || length & 3 ||
                         (size_t) (extension_end - p) < length ||
                         memcmp(p + length - 4, "\0\0\0\0", 4))
                         native_fail("invalid Wait action script bytes");
@@ -1379,7 +1379,8 @@ int main(int argc, char** argv)
                     stage_spawn_tree_packaged = true;
                 }
                 if ((size_t) (extension_end - p) >= 8 &&
-                    (!memcmp(p, "BTTCOR1\0", 8)||!memcmp(p, "BTTCOR2\0", 8))) {
+                    (!memcmp(p, "BTTCOR1\0", 8) || !memcmp(p, "BTTCOR2\0", 8) ||
+                     !memcmp(p, "BTTCOR3\0", 8))) {
 #ifdef NATIVE_SCENE_PROBE
                     native_course_package(&p, extension_end);
 #else

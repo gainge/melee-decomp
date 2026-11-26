@@ -223,6 +223,8 @@ def special_struct(kind):
 
 def declaring_header(struct):
     """The src/melee/ft header that completes `struct` (its closing typedef name)."""
+    if struct in ('s32', 'u32'):
+        return 'Runtime/platform.h'
     pattern = re.compile(rf'}}\s*{re.escape(struct)}\s*;|^struct\s+{re.escape(struct)}\s*{{', re.M)
     for path, text in _ft_headers():
         if pattern.search(text):

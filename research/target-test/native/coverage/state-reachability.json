@@ -1,7 +1,7 @@
 {
  "schema": "btt.state-reachability.v1",
  "description": "Motion-state reachability dispositions for the Target Test envelope: one human fighter, no opponent fighter, no general items except those a supported article spawn produces (Peach's down-special pulls). A state absent from this file is open. A disposition names motion states by table, id and name and cites the source entry points that establish it; frontier.py verifies each name against its table and each cited symbol against its file, and fails if a reference reaches a disposed state. excluded_by_decision records a user scope decision, not a source proof; it carries decided_by, date and the open evidence question.",
- "envelope": "One human fighter on its Target Test course; no other fighter, CPU or boss; no general items except the Bob-omb, Mr. Saturn and Beam Sword Peach's down special can pull.",
+ "envelope": "One human-controlled fighter on a registered Target Test course; no opponent or CPU; no general items except the Bob-omb, Mr. Saturn and Beam Sword Peach's down special can pull.",
  "dispositions_allowed": [
   "unreachable_requires_opponent",
   "unreachable_requires_item",
@@ -1025,8 +1025,9 @@
    "open_question": "None for gameplay: a recording that taunts stops at the taunt entry trap instead of reaching these states."
   },
   {
-   "family": "Bowser Koopa Klaw holding a caught fighter",
+   "family": "Koopa Klaw holding a caught fighter",
    "table": "ftKp_Init_MotionStateTable",
+   "shared_tables": ["ftGk_Init_MotionStateTable"],
    "states": [
     [
      348,
@@ -1072,6 +1073,11 @@
    "disposition": "unreachable_requires_opponent",
    "reason": "Koopa Klaw's start states install grab callbacks through ftCommon_8007E2D0; the grabber callback runs only when the grab box connects with another fighter and is the only entry to SpecialSHit0/SHit1 (ground and air). The wait and throw states continue from those hit states, and the throw entries apply ThrownKoopa* to fp->victim_gobj. A whiff ends SpecialSStart in ft_8008A2BC and SpecialAirSStart in ftCo_Fall_Enter, which remain open.",
    "evidence": [
+    {
+     "path": "src/melee/ft/kinds/ftGigaKoopa/ftgkoopa.c",
+     "symbol": "ftGk_Init_MotionStateTable",
+     "note": "Giga uses the same Koopa Klaw states and callbacks."
+    },
     {
      "path": "src/melee/ft/kinds/ftKoopa/ftkoopaspecials.c",
      "symbol": "ftKp_SpecialS_Enter",

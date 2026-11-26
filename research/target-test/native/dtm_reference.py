@@ -6,7 +6,7 @@ from dtm_intake import ROOT, artifact, canonical, load_request, read_json, requi
 from validation_contracts import validate
 from trace_core import core_fields, native_core, reference_core
 
-LINUX_RUNNER = 'dtm-gameplay-linux-v1'
+LINUX_RUNNERS = {'dtm-gameplay-linux-v1', 'dtm-gameplay-linux-v2'}
 REFERENCE = 'reference-core.json.gz'   # a case's decoded reference trace
 LINUX_SOURCES = ('capture_gameplay.py', 'dolphin_linux.py', 'boot_movie.py')
 GAME_SHA256 = '0de05981a34156b9cedcef73c73d4244ac05cf6149ab3c9cfed917698819e464'
@@ -208,7 +208,7 @@ def inspect_capture(request_path, capture_path):
     require(capture['capture_request_sha256']==sha(Path(request_path).read_bytes()), 'capture request mismatch')
     # The result names its executed sources and the runtime manifest; the
     # generated boot runs without a memory card.
-    require(capture.get('platform')=='linux' and capture['runner_version']==LINUX_RUNNER, 'unknown capture runner')
+    require(capture.get('platform')=='linux' and capture['runner_version'] in LINUX_RUNNERS, 'unknown capture runner')
     require((capture['runtime'],capture['runtime_manifest_sha256'])==
             (request['runtime']['identity'],request['runtime']['manifest_sha256']), 'Dolphin runtime mismatch')
     require(set(capture['executed'])=={'executed-'+n for n in LINUX_SOURCES}, 'incomplete executed sources')

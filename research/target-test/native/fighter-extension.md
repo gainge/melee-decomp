@@ -16,6 +16,10 @@ Young Link, Marth and Roy) each list their shared units, extractions, builders a
 article item units; the build compiles or extracts each once. This playbook applies
 to new recordings for a registered fighter as much as to a new one.
 
+Male Wireframe, Female Wireframe and Giga Bowser use an explicit normal course for
+every setup. Their first tours and target-break cases use Mario’s course.
+[Bonus fighter model and comparisons](bonus-fighters.md)
+
 ## 1. Get recordings
 
 A fighter's evidence is its captured DTMs, each starting from the generated

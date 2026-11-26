@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Order a fighter's motion states by where qualified references first need them.
 
-Each qualified full-recording reference lists the action it occupies on every
+Each qualified reference lists the action it occupies on every
 scene tick. Against each recording's current native matched prefix, a state is
 matched (every occupied tick lies inside the prefix), partial (entered inside
 the prefix, occupied again after it), beyond_frontier (first occupied after the
@@ -185,13 +185,14 @@ def load_reachability(states, definition, path=REACHABILITY):
         raise ValueError(f'unsupported state reachability schema: {path}')
     names = {(COMMON_TABLE if s['source'] == COMMON_SOURCE else definition.motion_table, s['id']): s['name']
              for s in states}
-    known_tables = {COMMON_TABLE} | {f.motion_table for f in FIGHTERS.values()}
+    known_tables = {COMMON_TABLE} | {f.motion_table for f in FIGHTERS.values() if f.motion_table}
     result = {}
     for group in document['groups']:
         if group['disposition'] not in document['dispositions_allowed']:
             raise ValueError(f'unknown disposition: {group["disposition"]}')
-        if group['table'] not in known_tables:
-            raise ValueError(f'unknown motion table: {group["table"]}')
+        tables = {group['table'], *group.get('shared_tables', ())}
+        if tables - known_tables:
+            raise ValueError(f'unknown motion table: {sorted(tables - known_tables)}')
         if not group.get('reason'):
             raise ValueError(f'disposition needs a reason: {group["family"]}')
         # A scope decision is not a source proof: it names who decided, when, and
@@ -205,9 +206,9 @@ def load_reachability(states, definition, path=REACHABILITY):
             text = (ROOT / anchor['path']).read_text()
             if not re.search(r'\b' + re.escape(anchor['symbol']) + r'\b', text):
                 raise ValueError(f'stale reachability evidence: {anchor}')
-        for state_id, name in group['states']:
-            key = (group['table'], state_id)
-            if group['table'] == COMMON_TABLE or group['table'] == definition.motion_table:
+        for table in tables & {COMMON_TABLE, definition.motion_table}:
+            for state_id, name in group['states']:
+                key = (table, state_id)
                 if names.get(key) != name:
                     raise ValueError(f'reachability names {name} but table row {key} is {names.get(key)}')
                 if state_id in result:
@@ -594,11 +595,11 @@ def build(fighter, case_files, comparison_files=(), floor_file=None, overrides=(
     loaded, cases = {}, {}
     for path in case_files:
         case, reference = load_case_file(path)
-        if case['endpoint']['kind'] != 'terminal':
-            raise ValueError(f'frontier references need a full terminal case: {path}')
         if case['origin']['setup']['fighter'] != definition.kind:
             raise ValueError(f'case fighter differs from {fighter}: {path}')
         key = recording_key(case)
+        if key in loaded:
+            raise ValueError(f'multiple cases of one recording: select one and pass shorter comparisons with --comparison ({path})')
         loaded[key] = (Path(path), case, reference)
         cases[key] = dict(case, sha256=digest(Path(path)))
     comparisons = [(*comparison_evidence(Path(p)), str(p)) for p in comparison_files]
@@ -612,7 +613,9 @@ def build(fighter, case_files, comparison_files=(), floor_file=None, overrides=(
         if unknown:
             raise ValueError(f'reference actions outside {fighter} motion tables: {unknown}')
         recordings.append(dict(id=case['id'], case_file=str(path), case_sha256=digest(path),
-                               terminal_tick=case['endpoint']['tick'], frontier=frontier,
+                               endpoint=case['endpoint'], setup=case['origin']['setup'],
+                               terminal_tick=(case['endpoint']['tick'] if case['endpoint']['kind'] == 'terminal' else None),
+                               frontier=min(frontier, case['endpoint']['tick']),
                                frontier_evidence=evidence, actions=actions))
     rows = worklist(states, recordings)
     dispositions = load_reachability(states, definition, reachability_file)
@@ -657,7 +660,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--fighter', choices=FIGHTERS, default='pichu')
     parser.add_argument('--case-file', type=Path, action='append',
-                        help='qualified full case; defaults to the registered recordings')
+                        help='qualified case; defaults to the registered recordings')
     parser.add_argument('--comparison', type=Path, action='append', default=[],
                         help='validate_case.py comparison.json supplying a matched prefix')
     parser.add_argument('--floors', type=Path,

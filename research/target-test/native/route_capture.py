@@ -22,7 +22,7 @@ from pathlib import Path
 import sys
 
 import route as R
-from definitions import COURSES, FIGHTERS, course_on, setup_for
+from definitions import COURSES, FIGHTERS, forced_course, resolve_setup
 from dtm_intake import ROOT, canonical, prepare_generated, read_json, require, slug
 from dtm_reference import IncompleteReference, import_reference
 import dtm_native
@@ -43,11 +43,7 @@ CANONICAL_CLOCK = 0x386D4380
 
 def character_of(setup):
     """The registered fighter a setup belongs to, on its own course or forced onto another."""
-    for name in FIGHTERS:
-        own = setup_for(name)
-        if all(own[key] == setup[key] for key in ('selection', 'fighter', 'costume', 'port')):
-            return name
-    raise ValueError(f'unregistered setup {setup}')
+    return resolve_setup(setup)[0].name
 
 
 def trial(name):
@@ -56,11 +52,8 @@ def trial(name):
 
 def course_of(setup):
     """A setup's course name when it is a mismatch pairing, else None."""
-    for name in FIGHTERS:
-        own = setup_for(name)
-        if all(own[key] == setup[key] for key in ('selection', 'fighter', 'costume', 'port')):
-            return None if own['stage'] == setup['stage'] else course_on(setup['stage']).name
-    raise ValueError(f'unregistered setup {setup}')
+    fighter, course = resolve_setup(setup)
+    return course.name if forced_course(fighter.name, course.name) else None
 
 
 def capture(name, movie_bytes, endpoint, course, record, character):
@@ -110,8 +103,9 @@ def calibrate(character, course, name, ticks=240):
     search from it derives its route from scratch (route.calibrated_cases), and
     its native comparison is the pairing's first parity check."""
     slug(name)
+    require(character in FIGHTERS, f'unregistered fighter {character}')
     require(course in COURSES, f'unregistered course {course}')
-    mismatch = setup_for(character, course) != setup_for(character)
+    mismatch = forced_course(character, course) is not None
     folder = ROUTES / name
     require(not folder.exists(), f'route {name} already exists; choose a fresh name')
     game_md5 = boot_movie.md5_of(dolphin_linux.iso())

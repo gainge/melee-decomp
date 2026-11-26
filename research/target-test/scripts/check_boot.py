@@ -18,20 +18,18 @@ sys.path.insert(0, str(HERE))
 sys.path.insert(0, str(HERE.parent / 'native'))
 import boot_movie  # noqa: E402
 import definitions  # noqa: E402
+from dtm_intake import gecko_for  # noqa: E402
 import dolphin_linux as dl  # noqa: E402
 
-# Ice Climbers are chosen as the CSS's Ice Climbers (0x0E); gm_801B6428 then
-# substitutes solo Popo (0x20), which is the selection definitions.py records.
-CSS_KIND = {'ice-climbers': 0x0E, 'sheik': 0x12}
 RTC = 0x386D4380   # default boot clock (2000-01-01)
 
 
-def observe(directory, name, game_md5, rtc):
+def observe(directory, name, game_md5, rtc, course=None):
     fighter = definitions.FIGHTERS[name]
     movie = boot_movie.movie(boot_movie.boot(held_a=name == 'sheik'), game_md5, rtc)
     path = Path(directory) / f'{name}.dtm'
     path.write_bytes(movie)
-    codes = [dl.BOOT_TO_BTT, dl.UNLOCK_ALL, dl.force_character(CSS_KIND.get(name, fighter.selection))]
+    codes = [(row['name'], row['lines']) for row in gecko_for(name, course)]
     with dl.Trial(Path(directory) / name, path, codes) as trial:
         g = trial.rsp
         # 801A4DE8 runs every frame in every scene; course setup and fighter
@@ -44,13 +42,14 @@ def observe(directory, name, game_md5, rtc):
                    stage=g.word(0x8049E750), costume=g.memory(fighter_data + 1561, 1)[0],
                    targets=g.memory(0x8049ED9A, 4).hex())
     want = dict(selection=fighter.selection, fighter=fighter.kind,
-                stage=definitions.course_for(name).stage, costume=0, targets='000a000a')
+                stage=definitions.setup_for(name, course)['stage'], costume=0, targets='000a000a')
     return name, got, want
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('fighters', nargs='*', help='default: every registered fighter')
+    parser.add_argument('--course', choices=definitions.COURSES)
     parser.add_argument('--workers', type=int, default=13)
     parser.add_argument('--rtc', type=lambda v: int(v, 0), default=RTC, help='movie start time (seconds since 1970)')
     parser.add_argument('--keep', type=Path, help='keep trials under this new directory')
@@ -62,7 +61,8 @@ def main():
     failures = 0
     try:
         with ThreadPoolExecutor(args.workers) as pool:
-            jobs = [pool.submit(observe, root, name, game_md5, args.rtc) for name in names]
+            jobs = [pool.submit(observe, root, name, game_md5, args.rtc,
+                                args.course or ('mario-targets' if definitions.course_for(name) is None else None)) for name in names]
             for job in jobs:
                 try:
                     name, got, want = job.result()

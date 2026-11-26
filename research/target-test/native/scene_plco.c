@@ -1071,7 +1071,8 @@ void __wrap_Fighter_ChangeMotionState(Fighter_GObj* gobj, FtMotionId msid,
         /* The original state machine chooses transitions; check only what
          * the host representation needs and verify the installed result. */
         if(!fp||fp->kind!=F->kind||other||(int)msid<0||
-           (unsigned)msid>=ftCo_MS_Count+128u||!isfinite(start)||!isfinite(speed)||!isfinite(blend))
+           (unsigned)msid>=ftCo_MS_Count+128u||
+           (msid>=ftCo_MS_Count && !ftData_CharacterStateTables[F->kind])||!isfinite(start)||!isfinite(speed)||!isfinite(blend))
             native_fail("unsupported integrated landing action branch");
         __real_Fighter_ChangeMotionState(gobj,msid,flags,start,speed,blend,other);
         MotionState* state=msid<ftCo_MS_Count?&ftData_MotionStateList[msid]:&ftData_CharacterStateTables[F->kind][msid-ftCo_MS_Count];
@@ -3007,7 +3008,7 @@ void ftColl_8007B320(Fighter_GObj* gobj)
         fp->x5A8 != F->fighter_motion_rows[0x25].x14)
         native_fail("fighter startup motion lookup state changed");
     for (unsigned i = 0; i < 5; ++i)
-        if (F->startup_motion_trees[i].type != 1 ||
+        if ((unsigned) F->startup_motion_trees[i].type > 1 ||
             F->startup_motion_trees[i].flags != 0 ||
             !isfinite(F->startup_motion_trees[i].frames) || F->startup_motion_trees[i].frames <= 0.f ||
             F->startup_motion_trees[i].nodes || F->startup_motion_trees[i].tracks)

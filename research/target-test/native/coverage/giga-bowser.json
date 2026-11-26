@@ -1,0 +1,160 @@
+{
+ "schema": "btt.coverage.v1",
+ "setup": {
+  "fighter": "giga-bowser",
+  "course": "mario-targets",
+  "costume": 0,
+  "origins": [
+   "giga-bowser-giga-bowser-mario-tour-01-cold-origin-v2",
+   "giga-bowser-giga-bowser-mario-three-01-cold-origin-v2",
+   "giga-bowser-giga-bowser-bowser-element-01-cold-origin-v2",
+   "giga-bowser-giga-bowser-mario-air-flame-01-cold-origin-v2"
+  ],
+  "scope": "Human-controlled forced-course gameplay. Each case carries its course and compared endpoint."
+ },
+ "items": [
+  {
+   "id": "fighter",
+   "title": "Fighter startup, movement and attacks",
+   "implementation": "implemented",
+   "evidence": "matched_cases",
+   "sources": [
+    {
+     "path": "src/melee/ft/kinds/ftGigaKoopa/ftgkoopa.c",
+     "symbol": "ftGk_Init_OnLoad"
+    },
+    {
+     "path": "src/melee/ft/ftdata.c",
+     "symbol": "ftData_CharacterStateTables"
+    }
+   ],
+   "conditions": [
+    "P1, costume 0, forced onto Mario’s course at the canonical clock.",
+    "The tour and three-target route compare inputs, action and animation, position, velocity, collisions, target state and shared RNG."
+   ],
+   "cases": [
+    "giga-bowser-giga-bowser-mario-tour-01",
+    "giga-bowser-giga-bowser-mario-three-01"
+   ],
+   "limits": [
+    "46 distinct action IDs across the registered cases. State occupancy measures only the recorded branches."
+   ],
+   "next": "Qualify additional states when a searched route reaches them."
+  },
+  {
+   "id": "specials",
+   "title": "Koopa specials and flame article",
+   "implementation": "implemented",
+   "evidence": "matched_cases",
+   "sources": [
+    {
+     "path": "src/melee/ft/kinds/ftGigaKoopa/ftgkoopa.c",
+     "symbol": "ftGk_Init_MotionStateTable"
+    },
+    {
+     "path": "src/melee/ft/kinds/ftKoopa/ftkoopa.c",
+     "symbol": "ftKp_Init_OnLoadForGKoopa"
+    }
+   ],
+   "conditions": [
+    "Giga’s own motion scripts, attributes and flame slot select the shared Koopa callbacks.",
+    "Observed private states across these routes: 341, 342, 343, 344, 345, 346, 347, 353, 359, 360, 361, 362, 363.",
+    "The aerial flame route enters the airborne loop and release and continues to the blast-zone failure at tick 352."
+   ],
+   "cases": [
+    "giga-bowser-giga-bowser-mario-tour-01",
+    "giga-bowser-giga-bowser-mario-three-01",
+    "giga-bowser-giga-bowser-mario-air-flame-01"
+   ],
+   "limits": [
+    "The target course has no opponent for a successful side-special grab."
+   ],
+   "next": "Compare new target contacts and terrain transitions reached by searched routes."
+  },
+  {
+   "id": "flipper",
+   "title": "Damage and hitlag on Bowser’s course",
+   "implementation": "implemented",
+   "evidence": "matched_cases",
+   "sources": [
+    {
+     "path": "src/melee/ft/kinds/ftGigaKoopa/ftgkoopa.c",
+     "symbol": "ftGk_Init_OnDeath"
+    },
+    {
+     "path": "src/melee/it/kinds/itflipper.c",
+     "symbol": "itFlipper_Resting_Anim"
+    }
+   ],
+   "conditions": [
+    "One flipper contact, one percent damage and three hitlag frames."
+   ],
+   "cases": [
+    "giga-bowser-giga-bowser-bowser-element-01"
+   ],
+   "limits": [
+    "Higher damage and other hit elements need their own evidence."
+   ],
+   "next": "Compare the next route that reaches a different damaging surface."
+  }
+ ],
+ "asset_dependencies": [
+  {
+   "archive": "PlGk.dat",
+   "purpose": "fighter attributes and motion scripts",
+   "work_items": [
+    "fighter",
+    "specials"
+   ]
+  },
+  {
+   "archive": "PlGkNr.dat",
+   "purpose": "collision and hitbox skeleton",
+   "work_items": [
+    "fighter"
+   ]
+  },
+  {
+   "archive": "PlGkAJ.dat",
+   "purpose": "movement and attack animation",
+   "work_items": [
+    "fighter"
+   ]
+  },
+  {
+   "archive": "GrTMr.dat",
+   "purpose": "course geometry, targets and water particle RNG",
+   "work_items": [
+    "fighter"
+   ]
+  },
+  {
+   "archive": "EfCoData.dat",
+   "purpose": "shared movement and hit RNG",
+   "work_items": [
+    "fighter"
+   ]
+  },
+  {
+   "archive": "EfKpData.dat",
+   "purpose": "Koopa effect RNG",
+   "work_items": [
+    "specials"
+   ]
+  },
+  {
+   "archive": "GrTKp.dat",
+   "purpose": "flipper course geometry",
+   "work_items": [
+    "flipper"
+   ]
+  },
+  {
+   "archive": "ItCo.usd",
+   "purpose": "flipper article",
+   "work_items": [
+    "flipper"
+   ]
+  }
+ ]
+}

@@ -412,17 +412,17 @@ def origin_cases(setup=None, terminal=False):
             and (ROOT / row['case_file']).is_file()]
 
 
-def completing_cases(fighter):
+def completing_cases(fighter, course=None):
     """The fighter's floor cases that run to a completion (real full clears)."""
     from definitions import setup_for
-    return [path for path in origin_cases(setup_for(fighter), terminal=True)
+    return [path for path in origin_cases(setup_for(fighter, course), terminal=True)
             if json.loads(path.read_text())['endpoint']['outcome'] == 6]
 
 
-def completing_origin(fighter):
+def completing_origin(fighter, course=None):
     """The fighter's first full clear, which the search and refinement tests take
     as their origin; None until one is qualified."""
-    found = completing_cases(fighter)
+    found = completing_cases(fighter, course)
     return Origin(found[0]) if found else None
 
 

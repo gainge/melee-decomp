@@ -53,7 +53,7 @@ void native_scene_stage_scalar_prepare(void);
 void mpLib_800587FC(HSD_GObj*);
 u64 native_startup_tick_period_value(void);
 static const unsigned char *body, *relocs;
-static unsigned body_size, reloc_count, map_head;
+static unsigned body_size, reloc_count, map_head, particle_cmd, particle_tex;
 enum { COURSE_MODELS=3, COURSE_TREE_LIMIT=256, COURSE_REF_MODEL=3 };
 /* At most one track per joint animation type on each joint of a map object
  * (Ganondorf's course animates the most); the bound also stops a cyclic list. */
@@ -293,10 +293,18 @@ static HSD_MatAnimJoint* material(unsigned offset)
     mat->child=material(ptr(offset,false));mat->next=material(ptr(offset+4,false));
     return mat;
 }
+void native_course_prepare_particles(void)
+{
+    /* Mario's water splash runs particle scripts against the gameplay RNG. */
+    extern void native_stage_particle_bank(const u8*, u32, u32, u32);
+    if (particle_cmd || particle_tex)
+        native_stage_particle_bank(body, body_size, particle_cmd, particle_tex);
+}
 void native_course_package(const unsigned char** cursor, const unsigned char* end)
 {
     const unsigned char* p=*cursor;
-    bool extended=(size_t)(end-p)>=8&&!memcmp(p,"BTTCOR2\0",8);
+    bool particles=(size_t)(end-p)>=8&&!memcmp(p,"BTTCOR3\0",8);
+    bool extended=particles || ((size_t)(end-p)>=8&&!memcmp(p,"BTTCOR2\0",8));
     if ((size_t)(end-p)<28 || (!extended&&memcmp(p,"BTTCOR1\0",8)))
         native_fail("invalid course archive footer");
     p+=8;map_head=read_u32(&p,end);body_size=read_u32(&p,end);
@@ -304,6 +312,8 @@ void native_course_package(const unsigned char** cursor, const unsigned char* en
     unsigned param_offset=read_u32(&p,end),items_offset=read_u32(&p,end);
     unsigned ald_offset=extended?read_u32(&p,end):67944;
     yaku_offset=extended?read_u32(&p,end):67912;
+    particle_cmd=particles?read_u32(&p,end):0;
+    particle_tex=particles?read_u32(&p,end):0;
     if ((!extended&&(map_head!=416||body_size!=198080)) ||
         body_size<16 || body_size>4*1024*1024 || map_head>body_size-16 || reloc_count>8192 ||
         (size_t)(end-p)<body_size+4*reloc_count)

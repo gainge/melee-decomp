@@ -66,6 +66,9 @@ recording reaches it; see the [recording checklist](#recording-checklist).
 | Roy | Marth-family code and separate attributes/motion table; sword hitboxes remain animation-joint driven. | [ftFe_Init_OnLoad](../../src/melee/ft/kinds/ftEmblem/ftemblem.c#L436) |
 | Pichu | Pikachu-family code with kind-dependent branches and own attributes; self-damage and article variants require independent traces. | [ftPc_Init_OnLoad](../../src/melee/ft/kinds/ftPichu/ftpichu.c#L340) |
 | Ganondorf | Captain-family code with separate attributes/motion table; independent special movement validation is required. | [ftGn_Init_OnLoad](../../src/melee/ft/kinds/ftGanon/ftganon.c#L334) |
+| Male Wireframe | Common actions with Boy attributes, animations and hitboxes. Requires an explicit course. | [ftBo_Init_OnLoad](../../src/melee/ft/kinds/ftZakoBoy/ftboy.c) |
+| Female Wireframe | Common actions with Girl attributes, animations and hitboxes. Requires an explicit course. | [ftGl_Init_OnLoad](../../src/melee/ft/kinds/ftZakoGirl/ftgirl.c) |
+| Giga Bowser | Giga-specific motion table, armor and attributes, with Koopa special callbacks and a flame article. Requires an explicit course. | [ftGk_Init_OnLoad](../../src/melee/ft/kinds/ftGigaKoopa/ftgkoopa.c) |
 
 ## Shared RNG and determinism hazards
 

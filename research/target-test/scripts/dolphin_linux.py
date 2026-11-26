@@ -52,7 +52,7 @@ def force_character(css_kind):
     Overriding the kind later (gm_801B6428's load of the saved selection) loads
     a fighter the preload did not budget for, and lbMemory asserts.
     """
-    if not 0 <= css_kind <= 0x19:
+    if not (0 <= css_kind <= 0x19 or css_kind in (0x1B, 0x1C, 0x1D)):
         raise ValueError('not a CSS character kind')
     address = ICONS + 0x1C * FORCED_ICON + 1
     return ('Force Character', [f'00{address & 0xFFFFFF:06X} 000000{css_kind:02X}'])

@@ -3,7 +3,7 @@ import json
 from pathlib import Path
 import re
 
-from definitions import FIGHTERS, COURSES, LOADED_FIGHTERS, setup_for
+from definitions import COURSES, FIGHTERS, LOADED_FIGHTERS, course_for, forced_course, setup_for
 
 ROOT = Path(__file__).resolve().parents[3]
 
@@ -49,9 +49,9 @@ def generate_setup(out):
     rows = []
     # Each fighter's own pairing first (the default setup is the first row),
     # then every mismatch pairing.
-    pairs = [(name, None) for name in FIGHTERS]
+    pairs = [(name, None) for name in FIGHTERS if course_for(name) is not None]
     pairs += [(name, course) for name in FIGHTERS for course in COURSES
-              if setup_for(name, course) != setup_for(name)]
+              if forced_course(name, course) is not None]
     for name, course in pairs:
         setup = setup_for(name, course)
         values = ','.join(str(setup[key]) for key in

@@ -836,6 +836,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__.split('\n\n')[0])
     parser.add_argument('--fighter', required=True,
                         help='random-CSS profile key (e.g. pikachu, dr-mario) or held-A form (sheik)')
+    parser.add_argument('--course', choices=COURSES, help='explicit target course for a mismatch')
     parser.add_argument('--output', type=Path, help='also write the full report as JSON')
     args = parser.parse_args()
 
@@ -845,9 +846,16 @@ def main():
         profile = form_profile(profiles, args.fighter)
     elif args.fighter in profiles:
         profile = profiles[args.fighter]
+    elif args.fighter in FIGHTERS and args.course:
+        selection = FIGHTERS[args.fighter].selection
+        profile = dict(ckind=selection, ftkind=fighter_kind_names().index(mapping_rows()[selection][0]),
+                       status='forced pairing')
     else:
         sys.exit(f'unknown profile {args.fighter}; choose from '
                  f'{sorted(profiles) + sorted(HELD_A_FORMS.values())}')
+    if args.course:
+        chosen = COURSES[args.course]
+        profile = dict(profile, stage=chosen.stage, external_stage=chosen.external_kind)
     forward = (SRC / 'melee/ft/forward.h').read_text()
     kind = profile['ftkind']
     kind_name = enum_names(forward, 'FighterKind')[kind]
@@ -873,6 +881,10 @@ def main():
     source = defs.get(motion_table) or next(
         (str(p.relative_to(ROOT)) for p in KINDS.rglob('*.c')
          if motion_table and re.search(rf'MotionState {motion_table}\[', p.read_text(errors='replace'))), None)
+
+    if motion_table == 'NULL':
+        motion_table = None
+        source = defs[tables['ftData_OnLoad']]
 
     # Units: the fighter's own directory, plus every unit its motion table and
     # hooks dispatch into (family code such as ftPikachu for Pichu).

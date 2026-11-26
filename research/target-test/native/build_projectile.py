@@ -7,8 +7,8 @@ from definitions import COMMON_ITEMS, FIGHTER_RUNTIME, STAGE_ITEMS
 
 
 def _articles():
-    return [article for runtime in FIGHTER_RUNTIME.values()
-            for article in runtime.articles if article.item_source]
+    return tuple(dict.fromkeys(article for runtime in FIGHTER_RUNTIME.values()
+                               for article in runtime.articles if article.item_source))
 
 
 def _character_items():

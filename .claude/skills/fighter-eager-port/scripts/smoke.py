@@ -36,8 +36,8 @@ from time import perf_counter
 ROOT = Path(__file__).resolve().parents[4]
 sys.path.insert(0, str(ROOT / 'research/target-test/native'))
 from course_replay import ControllerRecord as R  # noqa: E402
-from route import RouteExecutionError, RouteSession, origin_for, route_from_records  # noqa: E402
-from definitions import COURSES, FIGHTERS, setup_for  # noqa: E402
+from route import RouteExecutionError, RouteSession, calibrated_cases, origin_cases, origin_for, route_from_records  # noqa: E402
+from definitions import COURSES, FIGHTERS, course_for, setup_for  # noqa: E402
 
 A, B, X, Y, Z, SHIELD = 0x100, 0x200, 0x400, 0x800, 0x10, 0x20
 # Inputs before about tick 100 fall in the course's start-up phase.
@@ -475,9 +475,14 @@ def run_group(fighter, build_dir, asset_root, seed, named, course=None):
     given as (records, seed) runs from that initial seed instead; `course` puts
     the fighter on another course (a native-only mismatch what-if)."""
     results = {}
-    origin = origin_for(setup_for(fighter))
-    with RouteSession(build_dir / 'scene-start-probe', asset_root, origin, seed,
-                      setup_for(fighter, course)) as session:
+    home = course_for(fighter)
+    fixture = home.name if home else 'mario-targets'
+    setup = setup_for(fighter, course or fixture)
+    origin_setup = setup
+    if course and course != fixture and not (origin_cases(setup) or calibrated_cases(setup)):
+        origin_setup = setup_for(fighter, fixture)
+    origin = origin_for(origin_setup)
+    with RouteSession(build_dir / 'scene-start-probe', asset_root, origin, seed, setup) as session:
         for name, records in named:
             records = tuple(sorted({r.tick: r for r in records if r.tick > 1}.values(), key=lambda r: r.tick))
             try:

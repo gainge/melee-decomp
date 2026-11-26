@@ -270,11 +270,16 @@ def convert_stage(root: Path, course='pichu-targets', *, integrated=False, virtu
     body_size, = struct.unpack_from('>I', data, 4)
     body = data[32:32 + body_size]
     relocations = sorted(archive.relocations)
-    payload += (b'BTTCOR2\0' if integrated else COURSE_FOOTER) + struct.pack('<5I', map_head, body_size,
+    symbols = {entry['name'] for entry in archive.info['public_symbols']}
+    has_particles = integrated and {'map_ptcl', 'map_texg'} <= symbols
+    course_footer = (b'BTTCOR3\0' if has_particles else b'BTTCOR2\0') if integrated else COURSE_FOOTER
+    payload += course_footer + struct.pack('<5I', map_head, body_size,
         len(relocations), archive.public('grGroundParam'),
         archive.public('itemdata'))
     if integrated:
         payload += struct.pack('<2I', archive.public('ALDYakuAll'), archive.public('yakumono_param'))
+    if has_particles:
+        payload += struct.pack('<2I', archive.public('map_ptcl'), archive.public('map_texg'))
     payload += struct.pack('<' + 'I' * len(relocations), *relocations) + body
     item_path = root / 'ItCo.usd'
     item_bytes = item_path.read_bytes()

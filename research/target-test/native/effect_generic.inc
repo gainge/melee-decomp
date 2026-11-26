@@ -11,7 +11,7 @@
  * typed when first created; joint kinds the host does not represent fail. */
 
 typedef struct NativeEffectBank {
-    u8* body;
+    const u8* body;
     u32 size;
     u32 model_count;
     EF_EffectDesc* models;
@@ -32,27 +32,13 @@ static float bank_float(const NativeEffectBank* b, u32 offset)
     return value;
 }
 
-static void native_effect_bank(unsigned bank, u8* body, u32 size)
+/* Course particle tables are archive symbols. Fighter and common banks name
+ * the same tables through the first two words of their effect data. */
+static void native_particle_bank(unsigned bank, const u8* body, u32 size, u32 cmd, u32 tex)
 {
-    if (bank >= 51 || native_effect_banks[bank].body || size < 16)
-        native_fail("invalid effect bank registration");
-    NativeEffectBank* b = &native_effect_banks[bank];
-    b->body = body;
-    b->size = size;
-    u32 cmd = bank_word(b, 0), tex = bank_word(b, 4);
-    if (!cmd && !tex) {
-        /* Model effects only (Peach's bank): efAsync_LoadSync loads no
-         * particle bank. The model table stores no length and the original
-         * indexes it unchecked; native_effect_model_ensure validates each
-         * record it is asked for. */
-        b->model_count = (size - 8) / sizeof(u32[5]);
-        b->models = calloc(b->model_count ? b->model_count : 1, sizeof(EF_EffectDesc));
-        b->model_ready = calloc(b->model_count ? b->model_count : 1, 1);
-        if (!b->models || !b->model_ready) native_fail("effect model table allocation failed");
-        efAsync_DatEntries[bank].data = b->models;
-        return;
-    }
-    if (cmd < 8 || cmd > size - 12 || tex > size - 4)
+    NativeEffectBank archive = { .body = body, .size = size };
+    const NativeEffectBank* b = &archive;
+    if (size < 60 || cmd > size - 12 || tex > size - 4)
         native_fail("invalid effect bank roots");
     /* psInitDataBankLocate/Load, version 0x40..0x43 layout. */
     u32 header = bank_word(b, cmd);
@@ -67,14 +53,15 @@ static void native_effect_bank(unsigned bank, u8* body, u32 size)
     for (u32 i = 0; i < count; ++i) {
         u32 relative = bank_word(b, cmd + 12 + 4 * i);
         if (!relative) continue;
+        if (cmd > size - 60 || relative > size - 60 - cmd) native_fail("effect generator offset outside archive");
         u32 offset = cmd + relative, end = size;
-        if (offset > size - 60) native_fail("effect generator descriptor outside archive");
         /* A descriptor's inline script runs to the next descriptor or table. */
         for (u32 j = 0; j < count; ++j) {
             u32 other = bank_word(b, cmd + 12 + 4 * j);
-            if (other && cmd + other > offset && cmd + other < end) end = cmd + other;
+            if (other && other > relative && other < end - cmd) end = cmd + other;
         }
         if (tex > offset && tex < end) end = tex;
+        if (end - offset < 60) native_fail("truncated effect generator descriptor");
         u8* memory = calloc(1, end - offset);
         if (!memory) native_fail("effect generator descriptor allocation failed");
         memcpy(memory, body + offset, end - offset);
@@ -98,8 +85,8 @@ static void native_effect_bank(unsigned bank, u8* body, u32 size)
     for (u32 i = 0; i < groups; ++i) {
         u32 relative = bank_word(b, tex + 4 + 4 * i);
         if (!relative) continue;
+        if (tex > size - 24 || relative > size - 24 - tex) native_fail("effect texture group outside archive");
         u32 offset = tex + relative;
-        if (offset > size - 24) native_fail("effect texture group outside archive");
         u32 num = be32(body + offset);
         if (num > 4096) native_fail("invalid effect texture group");
         /* Headers only: texture and palette images are drawing data. */
@@ -122,6 +109,30 @@ static void native_effect_bank(unsigned bank, u8* body, u32 size)
     psCmdListArray[bank] = base + count;
     ptclref_804D0E5C[bank] = table;
     psTexGroupArray[bank] = textures;
+}
+
+static void native_effect_bank(unsigned bank, u8* body, u32 size)
+{
+    if (bank >= 51 || native_effect_banks[bank].body || size < 16)
+        native_fail("invalid effect bank registration");
+    NativeEffectBank* b = &native_effect_banks[bank];
+    b->body = body;
+    b->size = size;
+    u32 cmd = bank_word(b, 0), tex = bank_word(b, 4);
+    if (!cmd && !tex) {
+        /* Model effects only (Peach's bank): efAsync_LoadSync loads no
+         * particle bank. The model table stores no length and the original
+         * indexes it unchecked; native_effect_model_ensure validates each
+         * record it is asked for. */
+        b->model_count = (size - 8) / sizeof(u32[5]);
+        b->models = calloc(b->model_count ? b->model_count : 1, sizeof(EF_EffectDesc));
+        b->model_ready = calloc(b->model_count ? b->model_count : 1, 1);
+        if (!b->models || !b->model_ready) native_fail("effect model table allocation failed");
+        efAsync_DatEntries[bank].data = b->models;
+        return;
+    }
+    if (cmd < 8 || tex < 8) native_fail("invalid effect bank roots");
+    native_particle_bank(bank, body, size, cmd, tex);
     /* EffectDataTable: descriptors from +8 up to the first bank table. */
     u32 first = cmd < tex ? cmd : tex;
     b->model_count = (first - 8) / sizeof(u32[5]);
@@ -185,7 +196,7 @@ static HSD_AnimJoint* effect_anim(const NativeEffectBank* b, u32 offset, unsigne
         if (!track->length || stream > b->size || track->length > b->size - stream)
             native_fail("effect model track stream outside archive");
         validate_stream(b->body + stream, track->length, track->frac_value, track->frac_slope);
-        track->ad = b->body + stream;
+        track->ad = (u8*) b->body + stream;
         *tail = track;
         tail = &track->next;
     }

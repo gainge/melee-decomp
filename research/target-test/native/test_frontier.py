@@ -249,17 +249,25 @@ class ReachabilityTests(unittest.TestCase):
                 self.assertEqual({r['disposition'] for r in result.values()},
                                  {'unreachable_requires_opponent', 'unreachable_requires_item', 'excluded_by_decision'})
                 decided = [r for r in result.values() if r['disposition'] == 'excluded_by_decision']
-                self.assertTrue(all(r['decided_by'] == 'user' and r['date'] in ('2026-10-03', '2026-10-10')
+                self.assertTrue(all(r['decided_by'] == 'user' and r['date'] in ('2026-10-03', '2026-10-10', '2026-10-11')
                                     and r['open_question'] for r in decided))
-                # Respawn (12, 13), lipstick swing, mushrooms, common taunt (264, 265) and kind taunts.
-                kind_taunts = {'mario': [341, 342], 'dr-mario': [341, 342], 'falco': list(range(370, 376))}
+                # Taunts, partner-dependent Popo states and the two transformation paths.
+                kind_exclusions = {'mario': [341, 342], 'dr-mario': [341, 342], 'falco': list(range(370, 376)),
+                                   'fox': list(range(370, 376)), 'zelda': list(range(355, 359)),
+                                   'sheik': list(range(361, 365)),
+                                   'ice-climbers': [344, 346, 348, 349, 353, 354, *range(359, 367)]}
                 self.assertEqual(sorted(s for s, r in result.items() if r['disposition'] == 'excluded_by_decision'),
-                                 [12, 13] + list(range(120, 144)) + [264, 265] + list(range(314, 322))
-                                 + kind_taunts.get(name, []))
+                                 [12, 13] + list(range(124, 144)) + [264, 265] + list(range(314, 322))
+                                 + kind_exclusions.get(name, []))
                 # Pickup, carry, throw and Peach's parasol paths stay open for fighter articles.
-                for open_state in (92, 93, 94, 104, 144, 174, 333, 156):
+                for open_state in (92, 93, 94, 104, *range(120, 124), 144, 174, 333, 156):
                     self.assertNotIn(open_state, result)
                 self.assertIn(307, result)
+                if name in ('bowser', 'giga-bowser'):
+                    self.assertNotIn(347, result)
+                    self.assertNotIn(353, result)
+                    for state_id in (*range(348, 353), *range(354, 359)):
+                        self.assertEqual(result[state_id]['disposition'], 'unreachable_requires_opponent')
 
     def test_invalid_dispositions_rejected(self):
         bad = [self.group(states=[[213, 'ftCo_MS_Catch']]),

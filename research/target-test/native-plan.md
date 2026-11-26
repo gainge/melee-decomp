@@ -76,7 +76,8 @@ The MVP is **unpaused human fighter gameplay and game physics**.
   mismatches (one fighter on another's course). Capture forces the course with the
   Force Stage gecko code on the generated force-character boot; the native takes the
   pairing as its setup. `GrTSk.dat` (reachable only by forcing) is out of scope;
-  the wireframe fighters follow, through the force-character code, once ported.
+  Male Wireframe, Female Wireframe and Giga Bowser require an explicit normal
+  course. [Bonus fighter model and evidence](native/bonus-fighters.md).
 - **RNG outcomes.** Each pairing uses one canonical clock. An outcome a route needs
   may be forced by a registered gecko code in capture with a matching native
   override, or reached by searching inputs, delays or clock. A native override with
@@ -193,7 +194,8 @@ Commands: [recordings and capture](native/dtm-validation.md), [divergence loop](
 
 Every fighter a normal selection reaches is registered: the 25 CSS selections (Ice
 Climbers as Popo alone) plus Sheik, selected as Zelda with A held through stage load
-and run on Zelda's course. The floors in
+and run on Zelda's course. The three bonus fighters use Mario's course for their tours
+and target-break regressions. The floors in
 [`ratchet-floors.json`](native/coverage/ratchet-floors.json) are authoritative. Each
 case is a generated-boot capture matched bit for bit through its whole interval, and
 the set is shaped so each kind of risk has its own short case rather than every
@@ -201,8 +203,8 @@ fighter needing a full clear:
 
 | Cases | What they cover |
 |---|---|
-| A moveset tour per fighter (`tour.py`), own course | Each move family near the spawn; several end in a KO, the failure outcome |
-| A three-target break per fighter (search frontier), own course | The fighter's own attacks and projectiles breaking targets, and the course near the spawn |
+| A moveset tour per fighter (`tour.py`), own course or Mario for bonus fighters | Each move family near the spawn; several end in a KO, the failure outcome |
+| A three-target break per fighter (search frontier), same course as the tour | The fighter's own attacks and projectiles breaking targets, and the course near the spawn |
 | Fox on each element course (mismatch pairings) | A hazard hit (Fox, Ganondorf, Jigglypuff), a flipper launch (Luigi, Bowser, Marth, Roy, Young Link), the custom collision dynamics (Falco, Mewtwo) |
 | Fox's searched full clears | Completion and its displayed time, shared by every fighter |
 
@@ -213,7 +215,7 @@ Completion and timing are shared code, so further full clears are search output
 Foundation in place:
 
 - **Evidence pipeline:** generated cold-boot DTMs, headless Dolphin capture on the
-  host (`dtm-gameplay-linux-v1`), streaming first-divergence comparison, and native
+  host (`dtm-gameplay-linux-v2`), streaming first-divergence comparison, and native
   diagnostic families (callbacks, collision, joints, RNG, skeleton, generators).
 - **Shared fighter/course backend:** kind dispatch through the original `ftdata.c`
   tables; Zelda and Sheik each load the other as a sleeping sub-fighter. Fighter
@@ -326,8 +328,7 @@ branches, a throughput measurement and native mismatch pairings are in place
    finds inputs, delays or a clock that reach it. A native override without a
    matching capture-side code is search guidance only, never evidence.
 
-Deferred: forced-character capture for the wireframes (until they are ported), GPU,
-reinforcement learning, distributed search and a numerical speedup target.
+GPU, reinforcement learning, distributed search and a numerical speedup target remain deferred.
 
 ### Background: coverage as needed
 

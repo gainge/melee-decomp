@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Capture a per-tick gameplay reference on the Linux runtime (dtm-gameplay-linux-v1).
+"""Capture a per-tick gameplay reference on the Linux runtime (dtm-gameplay-linux-v2).
 
 Breakpoints at the scene tick, controller production and consumption, each
 checked against its expected instruction, record the per-tick observations a
@@ -26,7 +26,7 @@ HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 import dolphin_linux as dl  # noqa: E402
 
-RUNNER_VERSION = 'dtm-gameplay-linux-v1'
+RUNNER_VERSION = 'dtm-gameplay-linux-v2'
 EXECUTED = ('capture_gameplay.py', 'dolphin_linux.py', 'boot_movie.py')
 ARENA_END = 0x817FFFFC   # last word of GameCube MEM1 the runner accepts as a pointer
 

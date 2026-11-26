@@ -975,7 +975,9 @@ def main():
                                 ('char* ftData_803C23E4[Ft_Kind_Max] = {', 'Init_AnimDatFilename'),
                                 ('MotionState* ftData_CharacterStateTables[Ft_Kind_Max] = {', 'Init_MotionStateTable')):
         for fighter in LOADED_FIGHTERS.values():
-            if _original_row(ftdata_text, declaration, fighter.kind) != f'ft{fighter.code}_{symbol}':
+            expected = ((fighter.motion_table or 'NULL') if symbol == 'Init_MotionStateTable'
+                        else f'ft{fighter.code}_{symbol}')
+            if _original_row(ftdata_text, declaration, fighter.kind, allow_null=True) != expected:
                 raise ValueError(f'{fighter.name} {declaration.split("[")[0]} mapping changed in source')
     fighter_costume_counts = [(f.name, f.kind, fighter_strings[f.name][1]) for f in LOADED_FIGHTERS.values()]
     scene_ftdata.write_text(
@@ -1140,7 +1142,7 @@ def main():
             *((f.source, re.search(rf'MotionState {f.motion_table}\[\w+\] = {{',
                                    (ROOT / f.source).read_text()).group(),
                str(Path(f.source).parent.relative_to('src')))
-              for f in LOADED_FIGHTERS.values())]:
+              for f in LOADED_FIGHTERS.values() if f.motion_table)]:
             source_text = (ROOT / source).read_text()
             start = source_text.index(declaration)
             end = source_text.index('\n};', start) + 3
@@ -1152,7 +1154,7 @@ def main():
             file.write(prefix + f'#line {source_text[:start].count(chr(10)) + 1} '
                        f'"{source}"\n' + source_text[start:end] + '\n')
         file.write('MotionState* ftData_CharacterStateTables[Ft_Kind_Max] = {\n'
-                   + ''.join(f'  [{f.kind}] = {f.motion_table},\n' for f in LOADED_FIGHTERS.values())
+                   + ''.join(f'  [{f.kind}] = {f.motion_table},\n' for f in LOADED_FIGHTERS.values() if f.motion_table)
                    + '};\n')
     color_source = 'src/melee/ft/ftcolanim.c'
     hammer_source = 'src/melee/ft/kinds/ftCommon/ftCo_HammerWait.c'

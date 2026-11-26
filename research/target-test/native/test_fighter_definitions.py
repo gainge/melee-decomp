@@ -7,8 +7,6 @@ import tempfile
 from unittest.mock import patch
 from pathlib import Path
 
-import json
-
 from definitions import CAPTURE_ONLY, COURSES, FIGHTERS, resolve_setup, setup_for
 from runtime_backend import package_recipes, startup_package
 from prepare_fighter import convert_fighter
@@ -39,12 +37,25 @@ class DefinitionTests(unittest.TestCase):
             with self.subTest(fighter=name):
                 archive, joint, matanim = costume_strings(fighter)
                 self.assertEqual(archive, f'Pl{fighter.code}Nr.dat')
-                self.assertEqual(joint, f'Ply{fighter.symbol}5K_Share_joint')
-                # The Captain family's, Samus's and Game & Watch's costume rows
-                # name no material animation tree.
-                self.assertEqual(matanim, None if name in ('captain-falcon', 'ganondorf', 'samus',
-                                                           'game-and-watch')
-                                 else f'Ply{fighter.symbol}5K_Share_matanim_joint')
+                from prepare_assets import Archive
+                if ASSETS.is_dir():
+                    costume = Archive((ASSETS / archive).read_bytes())
+                    costume.public(joint)
+                    self.assertEqual(matanim, next((s['name'] for s in costume.info['public_symbols']
+                                                    if s['name'].endswith('_matanim_joint')), None))
+
+    def test_bonus_pairings_require_force_stage(self):
+        from definitions import course_for
+        for name in FIGHTERS:
+            if course_for(name) is not None:
+                continue
+            with self.assertRaisesRegex(ValueError, 'explicit target course'):
+                setup_for(name)
+            for course in COURSES.values():
+                with self.subTest(name=name, course=course.name):
+                    self.assertEqual(resolve_setup(setup_for(name, course.name)), (FIGHTERS[name], course))
+                    self.assertEqual(dtm_intake.gecko_for(name, course.name)[-1]['lines'],
+                                     [f'041B659C 386000{course.external_kind:02X}'])
 
     def test_sub_fighters_follow_the_original_player_mapping(self):
         # Player_80031AD0 creates the second kind of the selection's

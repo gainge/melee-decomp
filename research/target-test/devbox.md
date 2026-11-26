@@ -129,8 +129,9 @@ measured on this runtime: the CSS appears at poll 837 and accepts cursor input
 from poll 913. `scripts/check_boot.py` boots every registered fighter (13 at a
 time, about 20 s) and checks the loaded selection, fighter, course, costume and
 targets against `definitions.py`. Run it after rebuilding the runtime or changing
-the boot. It passes for all 26 fighters at several clocks, so the boot does not
-depend on the RTC.
+the boot. The 26 standard fighters were checked at several clocks. The three bonus
+fighters use Force Stage, with Mario’s course as the checker’s default fixture
+and `--course` to choose another. [Bonus fighter comparisons](native/bonus-fighters.md).
 
 A capture records the runtime identity and manifest hash it ran on, and the
 importer checks them against its request. Captures from another runtime form a

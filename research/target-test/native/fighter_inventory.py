@@ -10,7 +10,7 @@ import json
 from pathlib import Path
 import re
 import subprocess
-from definitions import FIGHTERS, setup_for
+from definitions import FIGHTERS
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[2]
@@ -52,7 +52,8 @@ def motion_rows(text, path, symbol=None):
 
 
 def fighter_tables(definition):
-    return ((COMMON_SOURCE, COMMON_TABLE), (definition.source, definition.motion_table))
+    common = ((COMMON_SOURCE, COMMON_TABLE),)
+    return common + ((definition.source, definition.motion_table),) if definition.motion_table else common
 
 
 def fighter_motion_states(definition):
@@ -96,10 +97,9 @@ def _external_case(path):
 
 
 def cases_for(fighter):
-    """The fighter's ratchet-floor cases on its own course."""
-    from definitions import setup_for
+    """The fighter's ratchet-floor cases across registered courses."""
     floors = json.loads((Path(__file__).resolve().parent / 'coverage/ratchet-floors.json').read_text())['cases']
-    return tuple(ROOT / row['case_file'] for row in floors if row['setup'] == setup_for(fighter))
+    return tuple(ROOT / row['case_file'] for row in floors if row['setup']['fighter'] == FIGHTERS[fighter].kind)
 
 
 def inventory_cases(fighter):

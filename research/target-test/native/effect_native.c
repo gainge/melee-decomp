@@ -29,6 +29,11 @@ static uint32_t be32(const void* ptr){const uint8_t* p=ptr;return (uint32_t)p[0]
 static unsigned be16(const void* ptr){const uint8_t* p=ptr;return (unsigned)p[0]<<8|p[1];}
 #include "effect_generic.inc"
 
+void native_stage_particle_bank(const u8* archive, u32 size, u32 cmd, u32 tex)
+{
+    native_particle_bank(30, archive, size, cmd, tex);
+}
+
 void native_landing_effect_prepare(const char* path)
 {
     FILE* f=fopen(path,"rb");unsigned char header[12];
@@ -41,6 +46,8 @@ void native_landing_effect_prepare(const char* path)
     psInitAppSRT(0,sizeof(HSD_psAppSRT));
     /* Course and DTM runs type whole effect banks (effect_generic.inc). */
     native_effect_bank(0,effect_body,1316768);
+    extern void native_course_prepare_particles(void);
+    native_course_prepare_particles();
     /* A kind without a fighter bank (efAsync_LoadSync's index -1) packs none. */
     if(native_fighter()->effect_section)
         native_effect_section(f,native_fighter()->effect_section,native_fighter()->effect_bank);

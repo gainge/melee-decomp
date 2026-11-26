@@ -70,9 +70,9 @@ def check_case(index, executable, entry, asset_root, output):
             # before the original stage dispatcher indexes its tables.
             command = list(report['command'])
             data = bytearray(Path(command[1]).read_bytes())
-            footer = data.index(b'BTTCOR2\0')
+            footer = data.index(b'BTTCOR3\0')
             relocations, params = struct.unpack_from('<II', data, footer+16)
-            body = footer+36+4*relocations
+            body = footer+44+4*relocations
             stage = struct.unpack_from('>I', data, body+params+0xB0)[0]
             struct.pack_into('>I', data, body+stage, 49)
             malformed = Path(tmp)/'bad-mario-course.btt'

@@ -29,7 +29,7 @@ outcome; the tick ceiling is 10000, the native one.
 .venv/bin/python -B research/target-test/scripts/capture_gameplay.py --request research/target-test/local/phase3/<name>/capture-request.json --trial <name>-reference-01
 ```
 
-The runner (`dtm-gameplay-linux-v1`) boots the movie in an isolated trial and
+The runner (`dtm-gameplay-linux-v2`, with earlier v1 captures still importable) boots the movie in an isolated trial and
 stops at the first original outcome or the request's tick budget. It records, per
 tick, the core fields (input, action, animation, position, velocity, RNG, timers,
 targets, floor and entity state) plus facing, ground/air state, ground and

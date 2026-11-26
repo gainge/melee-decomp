@@ -11,7 +11,7 @@ import route as R
 from definitions import setup_for
 from dtm_intake import decode
 from dtm_reference import sdk_sample
-from route_capture import character_of
+from route_capture import character_of, course_of
 
 
 def origins():
@@ -55,9 +55,7 @@ def check_movie(origin):
     movie = origin.movie_for(route, tail)
     info = {'input_polls': decode(movie)['record_count']}
     character = character_of(origin.setup)
-    # A mismatch pairing keeps the character's setup but another course.
-    assert {k: v for k, v in setup_for(character).items() if k != 'stage'} == \
-        {k: v for k, v in origin.setup.items() if k != 'stage'}, (character, origin.id)
+    assert setup_for(character, course_of(origin.setup)) == origin.setup, (character, origin.id)
     assert info['input_polls'] == (len(movie) - R.HEADER) // 8
     assert movie[R.HEADER:R.HEADER + 8 * origin.first] == origin.movie[R.HEADER:R.HEADER + 8 * origin.first]
     offsets = R.consumed_offsets(origin.first, len(route.pads) + tail)

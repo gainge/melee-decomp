@@ -15,7 +15,7 @@ from decimal import Decimal, InvalidOperation
 
 SCRIPTS = Path(__file__).resolve().parents[1] / 'scripts'
 sys.path.insert(0, str(SCRIPTS))
-from definitions import COURSES, FIGHTERS, course_on, setup_for
+from definitions import FIGHTERS, course_on, forced_course, setup_for
 
 ROOT = Path(__file__).resolve().parents[3]
 MAX_RECORDS = 100_000
@@ -202,8 +202,9 @@ def gecko_for(character, course=None):
     import dolphin_linux as dl
     css = {'ice-climbers': 0x0E, 'sheik': 0x12}.get(character, FIGHTERS[character].selection)
     codes = [dl.BOOT_TO_BTT, dl.UNLOCK_ALL, dl.force_character(css)]
-    if course is not None and setup_for(character, course) != setup_for(character):
-        codes.append(dl.force_stage(COURSES[course].external_kind))
+    forced = forced_course(character, course)
+    if forced:
+        codes.append(dl.force_stage(forced.external_kind))
     return [{'name': name, 'lines': lines} for name, lines in codes]
 
 
@@ -237,10 +238,11 @@ def prepare_generated(movie, character, name, output, course=None, runtime_ident
                'artifacts': [artifact('movie', movie), artifact('boot_recipe', SCRIPTS / 'boot_movie.py'),
                              artifact('definitions', Path(__file__).parent / 'definitions.py')],
                'movie': {k: v for k, v in decoded.items() if k != 'records'},
-               'expected_setup': setup_for(character, course) if course else setup_for(character),
+               'expected_setup': setup_for(character, course),
                'gecko': gecko_for(character, course)}
-    if course is not None and request['expected_setup'] != setup_for(character):
-        request['force_stage'] = COURSES[course].external_kind
+    forced = forced_course(character, course)
+    if forced:
+        request['force_stage'] = forced.external_kind
     for entry in request['artifacts']:
         if entry['role'] == 'definitions':
             entry['path'] = canonical(verify(entry))
@@ -259,7 +261,7 @@ def load_generated_request(request):
     course = course_on(request['expected_setup'].get('stage')) if type(request['expected_setup']) is dict else None
     require(course is not None and request['expected_setup'] == setup_for(request['character'], course.name),
             'incompatible expected setup')
-    mismatch = request['expected_setup'] != setup_for(request['character'])
+    mismatch = forced_course(request['character'], course.name) is not None
     require(request.get('force_stage') == (course.external_kind if mismatch else None), 'incompatible forced stage')
     require(request['gecko'] == gecko_for(request['character'], course.name if mismatch else None),
             'gecko codes differ from the codes this pairing boots with')

@@ -8,6 +8,7 @@ from pathlib import Path
 import struct
 
 from prepare_assets import Archive, convert
+from build_setup import costume_strings
 from definitions import LOADED_FIGHTERS as FIGHTERS
 
 MAGIC = b'BTTJNT1\0'
@@ -86,7 +87,7 @@ def convert_skeleton(root, fighter='pichu', costume_id=0):
                        'has_bind': bool(bind_offset), 'display_omitted': bool(display)}
         return index
 
-    visit(costume.public(f'Ply{definition.symbol}5K_Share_joint'))
+    visit(costume.public(costume_strings(definition)[1]))
     # The costume tree has a joint for every part but the reserved ones, and a
     # motion animates exactly those while no accessory is attached.
     if (len(rows) + len(reserved) != part_count or len(rows) != metadata['nodes'] or
