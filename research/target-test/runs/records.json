@@ -1,6 +1,6 @@
 {
   "schema": "btt.run-records.v1",
-  "description": "Human records per pairing (fighter/course), in the score's centiseconds, for the run viewer's comparison column. User-supplied reference points, never evidence.",
+  "description": "Human records per pairing (fighter/course), in the score's centiseconds, for the run viewer's comparison column: `records` for standard runs, `ibg_records` for runs with the Invincibility Bypass Glitch. User-supplied reference points, never evidence.",
   "records": {
     "ganondorf/fox-targets": {
       "centiseconds": 1245,
@@ -34,5 +34,6 @@
       "centiseconds": 972,
       "source": "TAS record, resources/MM_Times_TAS.csv (user snapshot sheet); the RTA record there is 10.57"
     }
-  }
+  },
+  "ibg_records": {}
 }

@@ -85,8 +85,9 @@ One page, two regions:
 - **Browse**: a filterable table of runs (fighter, course, status, time, name,
   tags, text search), sorted by time by default, grouped per pairing with the
   best run marked for each mode. An IBG badge identifies runs on an IBG origin.
-  A row shows a time difference when the user-entered reference applies to its mode.
-  An IBG reference carries `"glitch": true` in `runs/records.json`.
+  A row shows its time difference from the user-entered record for its pairing and
+  mode: `records` in `runs/records.json` for standard runs, `ibg_records` (same
+  shape) for IBG runs, so one pairing can hold one of each.
   **Refresh runs** scans again without reloading the page or interrupting the
   player. The list shows its refresh time and discovered-run count; **Clear
   filters** restores visibility if saved filters hide predictions or unfinished

@@ -328,13 +328,14 @@ def read_json(path):
         return json.load(stream)
 
 
-def records(path=RECORDS):
+def records(path=RECORDS, ibg=False):
     """Human records per pairing (`fighter/course` -> {centiseconds, source}),
-    for the page's comparison column; user-supplied, never evidence."""
+    for the page's comparison column; user-supplied, never evidence. IBG runs
+    are compared only with `ibg_records`, which holds records set with the glitch."""
     if not Path(path).is_file():
         return {}
     value = json.loads(Path(path).read_text())
-    return value.get('records', {})
+    return value.get('ibg_records' if ibg else 'records', {})
 
 
 def registered_runs(runs_root=RUNS, evidence=None):
@@ -441,8 +442,8 @@ class Index:
         return rows
 
     def document(self):
-        record_table = records()
-        return {'schema': 'btt.run-index.v1', 'runs': self.rows(), 'records': record_table,
+        return {'schema': 'btt.run-index.v1', 'runs': self.rows(), 'records': records(),
+                'ibg_records': records(ibg=True),
                 'fighters': sorted(FIGHTERS), 'courses': sorted(COURSES),
                 'scan_roots': [{'label': label, 'path': str(root)} for root, label in self.scan_roots],
                 'replay': self.cache is not None and self.cache.available()}

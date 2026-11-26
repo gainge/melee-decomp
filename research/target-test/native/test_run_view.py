@@ -246,7 +246,7 @@ def server(folder):
     path = RV.write_run(run, runs)
     # The temporary runs root stands in for a scan root: a path the server may read.
     with mock.patch.object(RV, 'evidence_for', lambda sha: {'status': 'prediction', 'validation': None}), \
-            mock.patch.object(RV, 'records', lambda path=None: {'fox/fox-targets': {'centiseconds': 1}}), \
+            mock.patch.object(RV, 'records', lambda path=None, ibg=False: {'fox/fox-targets': {'centiseconds': 2 if ibg else 1}}), \
             mock.patch.object(RV, '_extra_roots', [runs]):
         httpd = RV.make_server('127.0.0.1', 0, RV.Index(runs, [], StubCache()), StubCache())
         threading.Thread(target=httpd.serve_forever, daemon=True).start()
@@ -257,6 +257,8 @@ def server(folder):
             status, body = get(base + '/api/runs')
             index = json.loads(body)
             require(status == 200 and [r['name'] for r in index['runs']] == ['served-01'] and index['records'], 'index served')
+            require(index['records']['fox/fox-targets']['centiseconds'] == 1 and
+                    index['ibg_records']['fox/fox-targets']['centiseconds'] == 2, 'records served per mode')
             require(index['replay'] is True and 'fox' in index['fighters'], 'index catalog')
             status, body = get(base + '/api/run?path=' + str(path))
             require(status == 200 and json.loads(body)['stub'] is True, f'run served {status} {body[:200]}')

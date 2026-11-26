@@ -274,11 +274,12 @@ if (typeof document !== 'undefined') (() => {
     const rows = filtered();
     const best = Core.bestPerPairing(S.rows);
     const records = (S.index && S.index.records) || {};
+    const ibgRecords = (S.index && S.index.ibg_records) || {};
     const body = $('run-rows');
     fill(body, rows.map((r) => {
       const time = Core.timeOf(r);
-      const record = records[Core.pairing(r)];
-      const delta = time && record && Boolean(record.glitch) === Boolean(r.ibg) ? time.centiseconds - record.centiseconds : null;
+      const record = (r.ibg ? ibgRecords : records)[Core.pairing(r)];
+      const delta = time && record ? time.centiseconds - record.centiseconds : null;
       const status = r.error ? 'error' : (r.evidence && r.evidence.status) || 'prediction';
       const replayNote = r.replay && r.replay.error ? el('span', { class: 'sub error' }, 'replay failed') :
         time && time.source === 'claim' ? el('span', { class: 'sub' }, S.index && S.index.replay ? ' claim, replay pending' : ' claim') : null;
