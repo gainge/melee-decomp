@@ -2420,9 +2420,69 @@ Memory ended the loop twice.
   two searches beside it were not short by their own count until all were. The guard
   bounds one search; it does not bound three.
 
-Open from this course: a bound on what a search holds that frees states, not only
-admits fewer; a round's searches that share one account of memory; and whether an
-order search here can be made cheap enough to try more than two orders in a round.
+What the memory was, and the rounds this course then had, are in the next section.
+
+## Ice Climbers' course: the guide's tables shared, and other orders (2026-11-25 to 2026-11-26)
+
+What filled the host on this course was the guide, not the states. A search's climbing
+tables were 5.4 GB (0.7 GB on Pichu's course: a grid of 314 by 188 cells against 116
+by 122, and 44 arrangements of the lines against 25), six minutes in the making, held
+by every search in its own memory; a route's ways were another table for each
+arrangement, target and count of jumps, made again in each of a search's nine
+processes. A narrower beam frees none of it. With `geometry.keep` (`--tables`) a table
+is a file named for what it is made from, made once by sixteen makers and mapped by
+every search of the course:
+
+| | Each search its own | Shared |
+|---|---:|---:|
+| A search's own memory when it begins | 7 GB | 0.7 GB |
+| Before its first tick | 7 min | under 100 s |
+| Three order searches side by side | killed at 27 GB | 4 GB, and 5.4 GB of files |
+
+The pass of round 2 run again with tables gave the same log, event for event, to tick
+180. Every round since ran whole under the 27 GB ceiling (peaks of 22 to 26 GB, the
+files among them).
+
+What the course costs after that is the game. The native executable runs this course
+at 16,000 ticks a second and Pichu's and Link's at 50,000: 61 microseconds a tick
+against 17. Of the difference, 13 are observations a search discards (the emitters
+still run, and with this course's many items make some two thousand calls to a silent
+printf a tick), 10 are the stage's own collision for joints that move, and the rest
+the fighter's collision against 235 lines. A pass's time is the following of states,
+not their scoring. Not done: the emitters' formatting loops skipped when silent, for
+perhaps 13 percent.
+
+With rounds able to run, other orders:
+
+| Round | What | Ticks |
+|---|---|---:|
+| 4 | order 1 0 2 6 7 4 3 5 9 8, 874 as searched, refined | 839 |
+| 4 | order 1 0 2 7 4 6 3 5 9 8, 882 as searched, refined | 841 |
+| 5 | both passed again | 834, 835 |
+| 6 | `--hope`: order 0 4 8 9 3 5 6 7 2 1, 871 as searched, refined | 836 |
+| 7 | the 834 and 835 passed a third time | 834, 835 |
+| 8 | the 836 passed again (refined in fewer rounds than the best) | 833 |
+| 9 | the 833 and 834 passed again | 833, 834 |
+
+`beam-ics-708-01`: 833 ticks, 708 frames, timer 11.80, `matched_terminal`. Three
+orders of two shapes stand within two ticks of one another, and a third round of
+passes moves none of them.
+
+Two rules came of it. A round's route is held to `--near` by what it would come to if
+refining were worth to it what it was to the best's order (`worth`): the best order's
+own first route here was 920 ticks, and no first route is within 6 percent of a route
+twice refined. And a route of another order within `--stale` of the best is passed
+again while it has been refined in fewer rounds than the best's order: the 836, one
+round to the best's two, was passed over for a third pass of the best, which found
+nothing, and then made 833.
+
+Asked for by its shape (bottom right first, bottom left last): the model's first pick
+of that shape, which by then was its first pick of all, 1 2 7 6 3 9 8 5 4 0. Searched
+from the 834 route's break of slot 1 it completed at 971 ticks, and passed once along
+itself at 925 (`beam-ics-800-right-first-01`, 800 frames, matched). Its breaks fall at
+120, 248, 396, 450, 544, 649, 748, 808, 843 and 925: the last three targets take 177
+ticks from the top one, and the climb is where it trails, slot 7 at 396 where the
+routes that take slot 0 on the way have three targets by 292. Not refined further.
 
 ## Next work and acceptance
 

@@ -82,10 +82,15 @@ unit with a memory ceiling (`systemd-run --user -p MemoryMax=20G -p MemorySwapMa
 `--room` is judged by each search alone, and two large ones side by side took the host's
 memory and the session with it.
 
-A loop on a course of long routes and heavy states is run as such a unit too (27 GB on a
-host of 30): `--room` counts a ceiling above the process as well as the host's free
-memory, so a pass under one narrows before it is killed. Three order searches side by
-side are not held by it: on Ice Climbers' course a round of them ended for memory.
+A loop's searches share the guide's tables as files of its folder (`--tables`, `geometry.keep`):
+on Ice Climbers' course they were 5.4 GB in each search's own memory and are one copy the
+host can take back. A loop on such a course is still run as a unit with a ceiling (27 GB on
+a host of 30); `--room` counts a ceiling above the process as well as the host's free memory.
+
+`--hope` gives one of a later round's three searches the model's picks from beyond the best
+route's neighbours, and `--stale 0.01` a pass to a route of another order that close to the
+best while it has been refined in fewer rounds. On Ice Climbers' course the route that came
+to lead was such a pick, passed again by that rule.
 
 On Samus's course a round took about 2.3 hours (1.5 searching, 45 minutes refining), and
 about 50 minutes when nothing was close enough to refine. On Zelda's, with refills, one to
