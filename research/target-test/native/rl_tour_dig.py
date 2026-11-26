@@ -439,6 +439,15 @@ def main(argv=None):
         write()
         for worker in workers:
             worker.terminate()
+        # The splicer can no longer receive queued bridge candidates. Joining
+        # the parent feeder on exit would wait for a reader that has gone away.
+        inbox.cancel_join_thread()
+        inbox.close()
+        outbox.close()
+        for worker in workers:
+            worker.join()
+        for pipe in pipes:
+            pipe.close()
         world.close()
         session.close()
     return best[0]
