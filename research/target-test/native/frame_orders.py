@@ -571,6 +571,22 @@ def measure(session, world, pads, lift=None):
     return order, breaks, moved, distance, covered / (breaks[-1] - moved), spots, list(world.track), stood
 
 
+def read_report(path, origin_id):
+    report = json.loads(path.read_text())
+    if 'origin' in report:
+        origins = {report['origin']}
+    else:
+        # Legacy reports identify the measured state through the routes they retain.
+        paths = [report.get('route')]
+        for row in report.get('searched', []) + report.get('surveyed', []):
+            paths.extend((row.get('route'), row.get('reached')))
+        paths.extend(path for _, _, path in report.get('starts', []))
+        origins = {json.loads(Path(p).read_text()).get('origin') for p in set(paths) if p and Path(p).is_file()}
+    if origins != {origin_id}:
+        raise ValueError(f'order report {path} belongs to another or unknown origin')
+    return report
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument('--case', type=Path, required=True, help="the origin's case.json")
@@ -648,6 +664,7 @@ def main(argv=None):
     require(not args.output.exists() or not any(args.output.iterdir()), 'preserve existing output')
     args.output.mkdir(parents=True, exist_ok=True)
     origin = R.Origin(args.case.resolve())
+    previous_reports = [read_report(path, origin.id) for path in args.resume]
     shared = ['--case', str(args.case), '--build-dir', str(args.build_dir), '--asset-root', str(args.asset_root),
               '--beam', str(args.beam), '--track-ticks', str(args.track_ticks)]
     if args.vocabulary is not None:
@@ -663,7 +680,7 @@ def main(argv=None):
         shared += ['--steer']
     if args.each:
         shared += ['--each', str(args.each)]
-    report = {'searched': [], 'surveyed': []}
+    report = {'origin': origin.id, 'ibg': origin.ibg, 'searched': [], 'surveyed': []}
 
     def measured(path):
         with R.RouteSession((args.build_dir / 'scene-start-probe').resolve(), args.asset_root.resolve(), origin) as session, \
@@ -803,8 +820,7 @@ def main(argv=None):
         costs.learn(order, breaks, moved, stood)
     report.update(route=kept and str(kept), order=list(order), pace=round(costs.pace, 3), estimate=round(costs.ticks(order)))
     records = []        # what the model's estimates have come to: (order, ticks, its pairs then untried) per order searched
-    for resumed in args.resume:
-        earlier = json.loads(resumed.read_text())
+    for earlier in previous_reports:
         for before, after, ticks in earlier.get('taken', []):
             costs.took(before, after, ticks)
         costs.least.update({(before, after): ticks for before, after, ticks in earlier.get('least', [])})

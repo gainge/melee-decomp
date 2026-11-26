@@ -26,10 +26,12 @@ class ExportTests(unittest.TestCase):
                       'pads': ['0040000080808080'] * 200}
         self.route.write_text(json.dumps(self.value))
 
-    def prepared_context(self):
+    def prepared_context(self, ibg=False):
         setup = {'selection': 25, 'fighter': 25, 'stage': 46, 'costume': 0, 'port': 0}
         case = {'id': self.value['origin'], 'origin': {'initialization': {'seed': 1, 'clock': 2}},
                 'artifacts': []}
+        if ibg:
+            case['origin']['initialization']['ibg'] = True
         for role, content in [('movie', b'movie'), ('boundary_observations', b'{}')]:
             path = self.root / role
             path.write_bytes(content)
@@ -40,7 +42,7 @@ class ExportTests(unittest.TestCase):
         stack = ExitStack()
         stack.enter_context(patch.object(V, 'origin_case', return_value=case_path))
         stack.enter_context(patch.object(E.R, 'Origin', return_value=SimpleNamespace(
-            id=self.value['origin'], setup=setup, seed=1, clock=2)))
+            id=self.value['origin'], setup=setup, seed=1, clock=2, ibg=ibg)))
         stack.enter_context(patch.object(V, 'pairing_of_setup', return_value=('ganondorf', 'fox-targets')))
         stack.enter_context(patch.object(E.L, 'runtime', return_value=(self.root, {'identity': 'runtime-a'})))
         stack.enter_context(patch.object(E, 'reference', return_value=({'kind': 'observed_reference',
@@ -156,6 +158,13 @@ local inputs = {{"idle", 1}, {'all', 2, 'ABXYZLRS', 0, 255, 128, 129},
                 blocked = E.prepare(self.route, root=exports, start=False)
             self.assertEqual(blocked['state'], 'blocked')
             self.assertIn('runtime missing', blocked['message'])
+
+    def test_ibg_export_identity(self):
+        exports = self.root / 'exports'
+        with self.prepared_context(ibg=True):
+            job = E.prepare(self.route, root=exports, start=False)
+        identity = json.loads((exports / job['id'] / 'identity.json').read_text())
+        self.assertEqual(identity['codes'], E.I.gecko_for('ganondorf', 'fox-targets', ibg=True))
 
     def test_worker_crash_timeout_and_recovery(self):
         exports = self.root / 'exports'

@@ -33,7 +33,7 @@ def _route(ticks=3, pads=None):
 
 def envelope(folder):
     runs = folder / 'runs'
-    with mock.patch.object(RV, 'pairing_of_origin', lambda origin: ('fox', 'fox-targets')):
+    with mock.patch.object(RV, 'origin_rules', lambda origin: ('fox', 'fox-targets', False)):
         run = RV.make_run('smoke-01', _route(), {'match_frames': 10, 'centiseconds': 17, 'outcome': 6},
                           {'status': 'prediction', 'validation': None}, {'kind': 'test'}, ('b', 'a'), 'note')
         require(run['fighter'] == 'fox' and run['tags'] == ['a', 'b'], 'envelope fields')
@@ -100,7 +100,7 @@ def scan(folder):
             (root / name / 'report.json').write_text(json.dumps(report))
     (root / 'b-run' / 'best.json').write_text(json.dumps(_route(pads=[NEUTRAL] * 5)))
     (root / 'stray.json').write_text('{}')
-    with mock.patch.object(RV, 'pairing_of_origin', lambda origin: ('fox', 'fox-targets')), \
+    with mock.patch.object(RV, 'origin_rules', lambda origin: ('fox', 'fox-targets', False)), \
             mock.patch.object(RV, 'evidence_for', lambda sha: {'status': 'prediction', 'validation': None}):
         rows = RV.scan_root_rows(root, 'unit')
         require([r['name'] for r in rows] == ['a-run', 'b-run'], f'scan rows {[r["name"] for r in rows]}')
@@ -111,7 +111,7 @@ def scan(folder):
         index = RV.Index(runs, [(root, 'unit')]).rows()
     dupes = {r['name']: r.get('duplicate') for r in index}
     require(dupes == {'reg-01': None, 'a-run': False, 'b-run': True}, f'duplicates {dupes}')
-    with mock.patch.object(RV, 'pairing_of_origin', side_effect=ValueError('no case')), \
+    with mock.patch.object(RV, 'origin_rules', side_effect=ValueError('no case')), \
             mock.patch.object(RV, 'evidence_for', lambda sha: {'status': 'prediction'}):
         unresolved = RV.scan_root_rows(root, 'unit')
     require(all(r.get('error') for r in unresolved), 'an unknown origin is an error row, not a crash')
@@ -122,7 +122,7 @@ def scan(folder):
     (nested / 'candidate.report.json').write_text('{')
     (nested / 'unrelated.json').write_text('{"schema":"other"}')
     (root / 'outside').symlink_to(folder, target_is_directory=True)
-    with mock.patch.object(RV, 'pairing_of_origin', lambda origin: ('fox', 'fox-targets')), \
+    with mock.patch.object(RV, 'origin_rules', lambda origin: ('fox', 'fox-targets', False)), \
             mock.patch.object(RV, 'evidence_for', lambda sha: {'status': 'prediction'}):
         index = RV.Index(runs, [(root, 'unit'), (nested, 'overlap')])
         discovered = [r for r in index.rows() if r.get('ticks') == 7]
@@ -162,6 +162,7 @@ def javascript(compressed, frames):
               " none: Core.nextBreak([[5, 1]], 5, 1),"
               " best: [...Core.bestPerPairing([{id: 'a', fighter: 'fox', course: 'fox-targets', claimed: {centiseconds: 900, match_frames: 1}},"
               "  {id: 'b', fighter: 'fox', course: 'fox-targets', replay: {centiseconds: 800, match_frames: 1}, claimed: {centiseconds: 700}},"
+              "  {id: 'ibg', ibg: true, fighter: 'fox', course: 'fox-targets', replay: {centiseconds: 600, match_frames: 1}},"
               "  {id: 'c', fighter: 'fox', course: 'fox-targets', claimed: {centiseconds: null}}])],"
               " kinds: ['matched_terminal', 'captured', 'prediction', 'diverged', null].map(Core.evidenceKind),"
               " label: Core.motionLabel({'24': 'KneeBend'}, 24)};"
@@ -174,7 +175,7 @@ def javascript(compressed, frames):
         require([tuple(l) for l in got] == list(frames[min(tick, 5)]), f'JS lines differ on tick {tick}')
     require(out['clock'] == '13.77' and out['cs'] == 1446, f'JS clock {out["clock"]} {out["cs"]}')
     require(out['next'] == 9 and out['prev'] == 5 and out['none'] is None, f'JS breaks {out}')
-    require(out['best'] == ['b'], f'JS best per pairing ranks the replay over the claim: {out["best"]}')
+    require(out['best'] == ['b', 'ibg'], f'JS best per pairing and mode: {out["best"]}')
     require(out['kinds'] == ['ok', 'info', 'dim', 'bad', 'dim'] and out['label'] == 'KneeBend (24)', f'JS kinds {out}')
     return True
 
@@ -240,7 +241,8 @@ class StubCache:
 
 def server(folder):
     runs = folder / 'runs3'
-    run = RV.make_run('served-01', _route(), {'match_frames': 1, 'centiseconds': 2, 'outcome': 6}, pairing=('fox', 'fox-targets'))
+    with mock.patch.object(RV, 'origin_rules', return_value=('fox', 'fox-targets', False)):
+        run = RV.make_run('served-01', _route(), {'match_frames': 1, 'centiseconds': 2, 'outcome': 6}, pairing=('fox', 'fox-targets'))
     path = RV.write_run(run, runs)
     # The temporary runs root stands in for a scan root: a path the server may read.
     with mock.patch.object(RV, 'evidence_for', lambda sha: {'status': 'prediction', 'validation': None}), \

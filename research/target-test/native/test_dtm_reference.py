@@ -98,4 +98,28 @@ class MappingTests(unittest.TestCase):
                          [0, 50, 67, 90, 95, 99])
         self.assertEqual(displayed_centiseconds(40), int(99.0*40/59.0))
 
+    def test_flipper_witness_in_each_mode(self):
+        for ibg, mode in ((False, 'standard'), (True, 'ibg')):
+            with self.subTest(mode=mode):
+                name = f'giga-bowser-bowser-{mode}-flipper-01-case'
+                folder = ROOT / 'research/target-test/local/phase5' / name
+                if not folder.exists():
+                    self.skipTest(f'no local {mode} flipper capture')
+                case = read_json(folder / 'case.json')
+                self.assertIs(case['origin']['initialization'].get('ibg', False), ibg)
+                rows = read_json(folder / 'reference-core.json.gz')['observations']
+                self.assertEqual(len(rows), 198)
+                last = '00000000'
+                hits = []
+                for row in rows:
+                    fields = row['fields']
+                    percent = fields['percent']['value']
+                    if percent != last:
+                        hits.append((row['tick'], struct.unpack('>f', bytes.fromhex(percent))[0]))
+                        self.assertEqual(fields['hitlag_frames']['value'], '40400000')
+                        last = percent
+                self.assertEqual(hits, [(124, 1), (131, 2), (145, 3), (159, 4)] if ibg else [(124, 1)])
+                protection = [rows[t - 1]['fields']['damage_protection']['value'] for t in (124, 149)]
+                self.assertEqual(protection, [[0, 0, 0], [0, 0, 0]] if ibg else [[3, 2, 0], [0, 2, 90]])
+
 if __name__=='__main__':unittest.main()

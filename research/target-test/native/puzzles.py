@@ -44,7 +44,7 @@ SLOTS = 10
 
 
 def find_origin(origin_id):
-    for path in R.origin_cases() + R.calibrated_cases():
+    for path in R.origin_cases(ibg=None) + R.calibrated_cases(ibg=None):
         if path.is_file() and json.loads(path.read_text())['id'] == origin_id:
             return R.Origin(path)
     raise SystemExit(f'no qualified or calibrated case has id {origin_id!r}')

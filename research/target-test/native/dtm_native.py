@@ -138,6 +138,8 @@ def execute_file(case_path, executable, asset_root, output, cache_root=None, dia
              '--dtm-course-probe','--controller-timeline='+str(timeline),
              '--status-package='+str(packages['status']),'--effect-package='+str(packages['effect']),
              '--seed='+str(case['origin']['initialization']['seed']),'--validation-stream']
+    if case['origin']['initialization'].get('ibg'):
+        command.append('--ibg')
     (output/'command.json').write_text(json.dumps(command,indent=2)+'\n')
     provenance=[artifact('native_executable',executable),artifact('build_report',build_report),
                 artifact('raw_transport',timeline),artifact('case',case_path),

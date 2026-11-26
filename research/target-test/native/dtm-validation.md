@@ -29,12 +29,14 @@ outcome; the tick ceiling is 10000, the native one.
 .venv/bin/python -B research/target-test/scripts/capture_gameplay.py --request research/target-test/local/phase3/<name>/capture-request.json --trial <name>-reference-01
 ```
 
-The runner (`dtm-gameplay-linux-v2`, with earlier v1 captures still importable) boots the movie in an isolated trial and
+The runner (`dtm-gameplay-linux-v3`, with v1 and v2 captures still importable) boots the movie in an isolated trial and
 stops at the first original outcome or the request's tick budget. It records, per
 tick, the core fields (input, action, animation, position, velocity, RNG, timers,
 targets, floor and entity state) plus facing, ground/air state, ground and
 animation speed, percent, hitlag frames, jump counts and the hitlag/fast-fall
-bits; command variables are captured but not compared. The trial
+bits. Version 3 checks the match-rule instruction at gameplay start and compares the
+damage-protection flags, whole-fighter hit status and protection timer every tick.
+Command variables are captured but not compared. The trial
 (`local/captures/<trial>/`) holds `result.json.gz`, the movie and the runner
 sources it executed, whose hashes the result records. Trials are independent, so
 captures run concurrently.
@@ -101,6 +103,22 @@ character. Its request's `expected_setup` names the forced course and its
 The extra code runs in emulated time, so a pairing's seed and first gameplay
 record differ from its character's own course; that is why each pairing has its
 own calibration.
+
+To search a pairing with Invincibility Bypass Glitch, give the calibration a fresh
+name and add `--ibg`. For example, from the repository root:
+
+```sh
+.venv/bin/python -B research/target-test/native/route_capture.py calibrate \
+    --character giga-bowser --course bowser-targets --name giga-bowser-ibg-cal-02 --ibg
+.venv/bin/python -B research/target-test/native/route_capture.py finish \
+    --name giga-bowser-ibg-cal-02 --build-dir build/ibg/native-gate
+```
+
+Calibration boots Dolphin twice because changing the code list can change the RNG seed.
+Use the resulting `local/phase5/<name>-case/case.json` as `--case` for discovery and
+refinement. Each job uses that origin throughout. Capture submission and verified Lua
+route export derive the code from it. The viewer labels IBG runs and ranks them within
+their mode. The separate `/convert` workflow accepts standard origins for user DTM uploads.
 
 ## Transport boundaries
 

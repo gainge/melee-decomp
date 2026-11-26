@@ -143,12 +143,17 @@ class Origin:
         self.case_sha256 = hashlib.sha256(case_path.read_bytes()).hexdigest()
         self.id = case['id']
         self.setup = case['origin']['setup']
+        self.ibg = case['origin']['initialization'].get('ibg', False)
+        require('ibg' not in case['origin']['initialization'] or self.ibg is True, 'invalid origin IBG mode')
         self.seed = case['origin']['initialization']['seed']
         self.clock = case['origin']['initialization']['clock']
         self.startup = {k: case['input']['startup'][k] for k in ('pad_lib', 'master', 'copy', 'game')}
         self.movie_path = _verified(_artifact(case, 'movie'))
         self.movie = self.movie_path.read_bytes()
         capture = read_json(_verified(_artifact(case, 'boundary_observations')))
+        if self.ibg or 'ibg_instruction' in capture.get('gameplay', {}):
+            require(capture['gameplay'].get('ibg_instruction') == (0x38600000 if self.ibg else 0x38600001),
+                    'origin mode differs from its captured instruction')
         self.pad_origin = bytes.fromhex(capture['startup']['origin'])
         require(len(self.pad_origin) == 12 * PORTS, 'capture lacks per-port controller origins')
         consumption = case['input']['consumption']
@@ -340,7 +345,7 @@ class RouteSession:
     def command(self, timeline, ticks):
         return [str(self.executable), str(self.packages['startup']), str(ticks), '--dtm-course-probe',
                 f'--controller-timeline={timeline}', f'--status-package={self.packages["status"]}',
-                f'--effect-package={self.packages["effect"]}', f'--seed={self.seed}']
+                f'--effect-package={self.packages["effect"]}', f'--seed={self.seed}'] + (['--ibg'] if self.origin.ibg else [])
 
     def run(self, route: Route, full=True) -> RouteResult:
         """Run to the route's last tick or the original outcome. `full` keeps
@@ -394,35 +399,34 @@ def search(session, routes):
             rows[name] = {'score': None, 'native_error': error.stderr.decode(errors='replace')[-2000:]}
     scored = [name for name, row in rows.items() if row['score'] is not None]
     best = min(scored, key=lambda name: (rows[name]['score'], name)) if scored else None
-    return {'schema': 'btt.route-search.v1', 'origin': session.origin.id, 'seed': session.seed,
+    return {'schema': 'btt.route-search.v1', 'origin': session.origin.id, 'ibg': session.origin.ibg, 'seed': session.seed,
             'best': best, 'candidates': rows}
 
 
 FLOORS = Path(__file__).resolve().parent / 'coverage/ratchet-floors.json'
 
 
-def origin_cases(setup=None, terminal=False):
-    """The ratchet floors' cases, optionally for one setup or only those that run
-    to an original outcome. Every floor starts from its pairing's qualified boot,
-    so any of them is a route origin."""
+def origin_cases(setup=None, terminal=False, *, ibg=False):
+    """Floor cases for the selected setup and mode. Use ibg=None to look up an
+    explicit origin ID across modes."""
     cases = json.loads(FLOORS.read_text())['cases']
     # Floors whose cases this host does not hold (another host's evidence) cannot start a route.
     return [ROOT / row['case_file'] for row in cases
             if (not terminal or row['endpoint']['kind'] == 'terminal') and (setup is None or row['setup'] == setup)
-            and (ROOT / row['case_file']).is_file()]
+            and (ibg is None or row.get('ibg', False) == ibg) and (ROOT / row['case_file']).is_file()]
 
 
-def completing_cases(fighter, course=None):
+def completing_cases(fighter, course=None, *, ibg=False):
     """The fighter's floor cases that run to a completion (real full clears)."""
     from definitions import setup_for
-    return [path for path in origin_cases(setup_for(fighter, course), terminal=True)
+    return [path for path in origin_cases(setup_for(fighter, course), terminal=True, ibg=ibg)
             if json.loads(path.read_text())['endpoint']['outcome'] == 6]
 
 
-def completing_origin(fighter, course=None):
+def completing_origin(fighter, course=None, *, ibg=False):
     """The fighter's first full clear, which the search and refinement tests take
     as their origin; None until one is qualified."""
-    found = completing_cases(fighter, course)
+    found = completing_cases(fighter, course, ibg=ibg)
     return Origin(found[0]) if found else None
 
 
@@ -448,7 +452,7 @@ def map_origins(check, executable, asset_root, case_paths, extra=None, workers=8
 ROUTES = ROOT / 'research/target-test/local/routes'
 
 
-def calibrated_cases(setup=None):
+def calibrated_cases(setup=None, *, ibg=False):
     """Mismatch pairings' imported calibration cases (route_capture.py
     calibrate). The start state comes from the capture, so it holds whether or
     not the native run matched yet."""
@@ -457,15 +461,16 @@ def calibrated_cases(setup=None):
         value = json.loads(record.read_text())
         capture = json.loads((record.parent / 'capture.json').read_text())
         if (capture.get('calibration') and value.get('case_file')
+                and (ibg is None or capture.get('ibg', False) == ibg)
                 and (setup is None or capture['setup'] == setup)):
             found.append(ROOT / value['case_file'])
     return found
 
 
-def origin_for(setup):
+def origin_for(setup, *, ibg=False):
     """A pairing's start state: its first qualified full-run case, else its
     calibration case."""
-    found = origin_cases(setup) or calibrated_cases(setup)
+    found = origin_cases(setup, ibg=ibg) or calibrated_cases(setup, ibg=ibg)
     require(found, f'no qualified case starts {setup}; calibrate the pairing first')
     return Origin(found[0])
 

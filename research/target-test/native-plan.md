@@ -82,6 +82,13 @@ The MVP is **unpaused human fighter gameplay and game physics**.
   may be forced by a registered gecko code in capture with a matching native
   override, or reached by searching inputs, delays or clock. A native override with
   no capture-side equivalent is search guidance, never evidence.
+- **Invincibility Bypass Glitch (IBG).** A pairing may be captured and searched with
+  the IBG gecko code `0416B074 38600000` on for the whole run, selected at cold boot
+  and carried by the route's origin. Standard play stays the default. The code is
+  admitted as evidence on its own terms: how the glitch is reached on a console is
+  outside the project's needs. It is the one rule-changing code in scope. The
+  C-stick code stays deferred from the port, and other rule-changing codes need their
+  own decision. See [Optional IBG](#optional-invincibility-bypass-glitch-ibg).
 - **Dependency boundary:** retain auxiliary computations only when they affect
   supported gameplay state, timing or shared RNG, implementing only the behavior
   required by supported fighter and physics paths. Engine dependencies must not
@@ -90,8 +97,8 @@ The MVP is **unpaused human fighter gameplay and game physics**.
 
 Scope was authorized 2026-09-27 and refined 2026-10-01 (HUD), 2026-10-10 (taunts,
 d-pad input, single-run boundary, course flippers), 2026-10-11 (Zelda/Sheik
-transformation) and 2026-10-12 (mismatch pairings, RNG outcomes, validation as
-needed).
+transformation), 2026-10-12 (mismatch pairings, RNG outcomes, validation as
+needed) and 2026-11-26 (gecko-forced IBG).
 
 ### HUD boundary
 
@@ -329,6 +336,49 @@ branches, a throughput measurement and native mismatch pairings are in place
    matching capture-side code is search guidance only, never evidence.
 
 GPU, reinforcement learning, distributed search and a numerical speedup target remain deferred.
+
+### Optional Invincibility Bypass Glitch (IBG)
+
+**Implemented and capture-validated 2026-11-26.** Select IBG once, at cold boot, for the fighter/course pairing being searched. Standard play stays the default. Routes that need the gecko code are acceptable evidence for isolated Target Test runs. The console setup for the glitch is convoluted and outside this project's needs, so the code is the mode's definition ([Scope](#scope)). The captured origin carries this choice through discovery, refinement, replay and capture. Each mode has its own starting state because the code list affects the boot RNG. [Route and origin](native/route.py)
+
+#### What the Gecko code changes
+
+On GALE01 1.02 the write `0416B074 38600000` replaces `li r3,1` with `li r3,0` at `0x8016B074` (original DOL file offset `0x167C54`). This is the sole true return in `gm_8016B014`. The rule normally checks `x4_2`, a second game-mode flag and player states in slots 1–5. The patch makes that return false too. Its only gameplay caller in the decomp is the common damage reaction `ftCo_8008DCE0`. [Symbol map](../../config/GALE01/symbols.txt#L8596) · [Match rule](../../src/melee/gm/gmvs.c#L152) · [Damage reaction](../../src/melee/ft/kinds/ftCommon/ftCo_Damage.c#L407)
+
+On a qualifying hit the original reaction sets `x2221_b0`, clears `x1990`, sets whole-fighter hit status `x198C` to 2 (intangible), and sets `x2221_b1`. The next motion change that clears this protection calls `ftColl_8007B760` with `p_ftCommonData->x134`, **90** in the local `PlCo.dat`. The fighter's animation process counts that timer down. IBG skips the initial grant and therefore the follow-on timer from that grant. Hitlag, knockback, other sources of intangibility and each hazard's rules for hitting again still run through the original code. [Grant and timer](../../src/melee/ft/ftcoll.c#L2785) · [Motion change](../../src/melee/ft/fighter.c#L1009) · [Countdown](../../src/melee/ft/fighter.c#L1466) · [Item hit check](../../src/melee/ft/ftcoll.c#L1996)
+
+Damaging stage surfaces such as Fox's burners have a second constraint. The stage collision pass checks combined hit status, then the surface handler requires `bury_timer_1 == 0` and reloads it from `PlCo.dat` offset `0x5DC` (30). A burner route and a flipper route can therefore have different intervals between boosts with IBG enabled. The flipper timings below belong to that movie. [Stage collision pass](../../src/melee/ft/ftcoll.c#L2946) · [Surface damage and cooldown](../../src/melee/ft/kinds/ftCommon/ftCo_Bury.c#L167)
+
+#### Dolphin spike, 2026-11-26
+
+Two diagnostic cold boots replayed the existing 198-tick `giga-bowser-bowser-element-01` DTM. Both used the same movie, pairing codes and clock, and consumed identical port-1 samples on every scene tick. Reading the instruction at gameplay start returned `38600001` for standard and `38600000` for IBG. [Original route and movie](local/routes/giga-bowser-bowser-element-01/) · [Local probe and per-tick results](local/ibg-spike/2026-11-26/)
+
+| Observation | Standard | IBG |
+|---|---|---|
+| RNG before course setup | `0x5AF86E3F` | `0x5B023A36` |
+| First flipper hit, tick 124 | 1%, 3 frames of hitlag, `x198C = 2`, both flags set | 1%, 3 frames of hitlag, `x198C = 0`, both flags clear |
+| Later hits through tick 198 | Stayed at 1% | 2% at 131, 3% at 145, 4% at 159 |
+| Tick 149 | `x1990 = 90` on leaving the damage motion | `x1990 = 0` |
+
+Position first differed at tick 132. Each native comparison uses its own mode's captured seed and controller history.
+
+The seeds differ under the same movie and clock, and the RNG differs from tick 1. The likely cause is the code handler's cost shifting boot timing, which is unverified. Two cold boots must reproduce the seed before accepting an IBG calibration. Raw pad bytes 23 and 35 are the tail padding of the second and third 12-byte `PADStatus` entries. The game copies whole entries into the queue and consumes only the named fields through byte 10. The native controller decoder reads those same fields. [SDK layout](../../libs/dolphin/include/dolphin/pad.h#L62) · [Controller consumer](../../src/sysdolphin/baselib/controller.c#L346) · [Native controller](native/controller_raw.c#L84)
+
+#### Native validation
+
+The Giga Bowser flipper cases reproduce the table above through all 198 ticks in the optimized and sanitized builds. The standard capture also reproduces the older runner's observations. A refined IBG route changed 103 input samples, retained all four hits in fork and arena replay, and matched its own Dolphin capture. [Standard comparison](local/routes/giga-bowser-bowser-standard-flipper-01/validation.json) · [IBG comparison](local/routes/giga-bowser-bowser-ibg-flipper-01/validation.json) · [Refined route](local/routes/giga-bowser-bowser-ibg-pared-01/validation.json)
+
+Fox's burner route covers stage-surface damage. At tick 486 Fox took 10% and entered nine frames of hitlag with both damage-protection flags clear. The capture matched through the stock loss at tick 541. The flipper pair and burner case have regression floors. These cases establish hazard behavior. The speed benefit for whole-course routes remains unmeasured. [Burner comparison](local/routes/fox-fox-ibg-burner-01/validation.json) · [Floors](native/coverage/ratchet-floors.json) · [Calibration and use](native/dtm-validation.md#calibrations-and-mismatch-pairings)
+
+A from-scratch search on Fox's IBG calibration broke target slot 1 at tick 166. A separate Dolphin boot consumed the route's inputs and matched every observed tick. [Discovery route comparison](local/routes/fox-fox-ibg-discovery-slot1-01/validation.json)
+
+#### Mode ownership
+
+The origin defines the rules for one run. Standard requests retain their existing representation. IBG requests and qualified origins carry `ibg: true`. Capture derives the exact Gecko list for the pairing, verifies the executed list and checks the live instruction. A mismatch adds Force Stage and can also select IBG. Each calibration has its own case ID and uses the pairing's canonical clock. [Code selection](native/dtm_intake.py) · [Case qualification](native/dtm_reference.py) · [Origin contract](native/validation_contracts.py)
+
+The native executable consumes the mode before scene initialization. The successful return of the extracted `gm_8016B014` reads that startup choice. Forks and arena workers inherit it, which keeps mode selection out of the tick protocol. The same startup option applies during independent case validation. [Native extraction](native/build_skeleton.py#L1458) · [Session command](native/route.py) · [Case validation](native/dtm_native.py)
+
+Discovery, refinement and capture submission take the route's origin through the usual `--case` interface. Resuming a search requires a matching origin for its measured results. The viewer and reference reports keep best times by mode. An IBG run can use an external benchmark only when the entry explicitly marks it as glitched. Lua route exports carry the pairing's codes into playback. [Search and resume](native/frame_course.py) · [Timing references](native/references.py) · [Capture submission](native/route_capture.py) · [Lua export](native/lua_export.py)
 
 ### Background: coverage as needed
 

@@ -12,7 +12,7 @@ scope to it.
 A run is one stock from spawn to a score or a failure, defined entirely by its
 inputs. The project already has that object: `btt.route.v1`, one port-1 controller
 record per scene tick from a named origin (a qualified case's start state, which
-fixes the pairing, seed and controller history). Every search, refinement,
+fixes the pairing, seed, controller history and IBG mode). Every search, refinement,
 splice and capture writes it (`best.json`, `route.json`), its SHA-256 is the
 identity qualifications and captures bind to, and `route.py` replays it on a
 native build. The viewer keeps it as the payload and does not invent a second
@@ -84,8 +84,9 @@ One page, two regions:
 
 - **Browse**: a filterable table of runs (fighter, course, status, time, name,
   tags, text search), sorted by time by default, grouped per pairing with the
-  best run first. Rows open the player; a pairing's rows can be compared by
-  time against a user-entered reference (the RTA record a campaign is chasing).
+  best run marked for each mode. An IBG badge identifies runs on an IBG origin.
+  A row shows a time difference when the user-entered reference applies to its mode.
+  An IBG reference carries `"glitch": true` in `runs/records.json`.
   **Refresh runs** scans again without reloading the page or interrupting the
   player. The list shows its refresh time and discovered-run count; **Clear
   filters** restores visibility if saved filters hide predictions or unfinished
@@ -165,7 +166,8 @@ reproduction instructions and compatibility limits.
 ## DTM conversions
 
 `/convert`, linked from the viewer header, turns a recording made on the user's own
-Dolphin into a verified Lua table (see [Conversions](lua-exports.md#conversions)).
+Dolphin into a verified Lua table. This workflow uses standard origins. Lua
+exports of native routes inherit IBG from the route's origin. [Conversions](lua-exports.md#conversions).
 
 1. Upload a cold-boot movie and review what was detected: player port, poll rate,
    controller origin, start anchor and C-stick use.

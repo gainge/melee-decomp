@@ -213,6 +213,8 @@ def reference(route, origin):
         return None
     case_path = I.locate(validation['case_file'])
     case = json.loads(case_path.read_text())
+    if case['origin']['initialization'].get('ibg', False) != origin.ibg:
+        return None
     if case['origin']['setup'] != origin.setup or any(case['origin']['initialization'][key] != value
             for key, value in (('seed', origin.seed), ('clock', origin.clock))):
         return None
@@ -251,10 +253,10 @@ def prepare(path, build_dir=V.DEFAULT_BUILD, root=ROOT, start=True, retry=False)
         case_data = V.origin_case(route.origin_id).read_bytes()
         origin, case, origin_files = snapshot_origin(case_data)
         initialization = case['origin']['initialization']
-        if set(initialization) - {'seed', 'seed_phase', 'recipe', 'clock'}:
+        if set(initialization) - {'seed', 'seed_phase', 'recipe', 'clock', 'ibg'}:
             raise ValueError('origin has unregistered initialization overrides')
         fighter, course = V.pairing_of_setup(origin.setup)
-        codes = I.gecko_for(fighter, course)
+        codes = I.gecko_for(fighter, course, ibg=origin.ibg)
         installed, manifest = L.runtime()
         identity.update(origin=sha(case_data), runtime=manifest['identity'], setup=origin.setup,
                         clock=origin.clock, codes=codes)
@@ -519,7 +521,7 @@ def trial(folder, name, movie, codes, config, identity, setup, ticks, extract=Fa
     script = (folder / 'executed/scripts/lua_export_runner.lua').read_text()
     try:
         with L.Trial(directory, movie, codes, script, config in ('boot', 'replay', 'playback'), files, identity['runtime']) as runtime:
-            L.Runner(runtime, {'input_saver': extract}).run(result, ticks, setup, 30)
+            L.Runner(runtime, {'input_saver': extract, 'ibg': L.dl.IBG in codes}).run(result, ticks, setup, 30)
             if config == 'boot':
                 body = runtime.observer.payload()
                 (directory / 'recorded.dtm').write_bytes(L.movie_header(movie, len(body) // 8) + body)
@@ -824,7 +826,8 @@ def playback(path, output):
     config = json.loads(lines[0])
     fighter, course = config['pairing']
     try:
-        X.extras_of(fighter, course, config['codes'])
+        if config['codes'] != I.gecko_for(fighter, course, ibg=True):
+            X.extras_of(fighter, course, config['codes'])
     except (ValueError, TypeError, AttributeError) as error:
         raise ValueError('playback setup does not match the registered pairing codes') from error
     if config['setup'] != I.setup_for(fighter, course):

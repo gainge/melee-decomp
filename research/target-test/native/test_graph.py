@@ -88,6 +88,12 @@ def main():
                                    movement_limit=120, launch_pool=True, launch_cap=64, approach_pool=True,
                                    approach_cap=64)
         report = G.build(session, settings, log=lambda *_: None)
+        try:
+            Search(session, workers=1, seed=7, graph=G.FloorGraph(dict(report, origin='other-mode')))
+        except ValueError as error:
+            assert 'another origin' in str(error)
+        else:
+            raise AssertionError('search accepted a floor graph from another origin')
         assert report['spawn_floor'] == spawn and report['verified_edges'] == len(report['edges'])
         assert report['edges'], 'the graph build found no edge from the spawn floor'
         assert report['shortest_from_spawn'][str(spawn)]['ticks'] == 0

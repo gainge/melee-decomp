@@ -3767,6 +3767,146 @@
           }
         }
       ]
+    },
+    {
+      "id": "giga-bowser-giga-bowser-bowser-standard-flipper-01",
+      "case_file": "research/target-test/local/phase5/giga-bowser-bowser-standard-flipper-01-case/case.json",
+      "setup": {
+        "selection": 29,
+        "fighter": 31,
+        "stage": 49,
+        "costume": 0,
+        "port": 0
+      },
+      "case_sha256": "fe9b66e95d4b24426b45686d7216f8a04516774254f276c74193d4596c20e837",
+      "reference_sha256": "2aa8eda5d08bdb2ff3e044308d7c56a99dffdc6cc807eef78210f225bb56750c",
+      "endpoint": {
+        "kind": "bounded",
+        "tick": 198,
+        "outcome": null
+      },
+      "floor": 198,
+      "stop": {
+        "category": "matched_interval",
+        "tick": null,
+        "symbol": null,
+        "message": null,
+        "action": null
+      },
+      "measured_build": [
+        {
+          "sanitized": false,
+          "tree": {
+            "revision": "6732a4022d8f23d3334ec39bcf785768c385e4f2",
+            "dirty": true,
+            "diff_sha256": "036fefe89b8acd93d1e1fa069707838077920ee257f1be881a4e1434a73a58fb",
+            "untracked_sources": []
+          }
+        },
+        {
+          "sanitized": true,
+          "tree": {
+            "revision": "6732a4022d8f23d3334ec39bcf785768c385e4f2",
+            "dirty": true,
+            "diff_sha256": "036fefe89b8acd93d1e1fa069707838077920ee257f1be881a4e1434a73a58fb",
+            "untracked_sources": []
+          }
+        }
+      ]
+    },
+    {
+      "id": "giga-bowser-giga-bowser-bowser-ibg-flipper-01",
+      "case_file": "research/target-test/local/phase5/giga-bowser-bowser-ibg-flipper-01-case/case.json",
+      "setup": {
+        "selection": 29,
+        "fighter": 31,
+        "stage": 49,
+        "costume": 0,
+        "port": 0
+      },
+      "case_sha256": "ba666ac623d1a1287a2e400afcfbb8e9bd0e1d73d70632eaecb7ae7001fc9a06",
+      "reference_sha256": "7bf354e3b845cbc8a995bc220f31ec97e784291996a4ae14b365e94633771cbe",
+      "endpoint": {
+        "kind": "bounded",
+        "tick": 198,
+        "outcome": null
+      },
+      "floor": 198,
+      "stop": {
+        "category": "matched_interval",
+        "tick": null,
+        "symbol": null,
+        "message": null,
+        "action": null
+      },
+      "measured_build": [
+        {
+          "sanitized": false,
+          "tree": {
+            "revision": "6732a4022d8f23d3334ec39bcf785768c385e4f2",
+            "dirty": true,
+            "diff_sha256": "036fefe89b8acd93d1e1fa069707838077920ee257f1be881a4e1434a73a58fb",
+            "untracked_sources": []
+          }
+        },
+        {
+          "sanitized": true,
+          "tree": {
+            "revision": "6732a4022d8f23d3334ec39bcf785768c385e4f2",
+            "dirty": true,
+            "diff_sha256": "036fefe89b8acd93d1e1fa069707838077920ee257f1be881a4e1434a73a58fb",
+            "untracked_sources": []
+          }
+        }
+      ],
+      "ibg": true
+    },
+    {
+      "id": "fox-fox-fox-ibg-burner-01",
+      "case_file": "research/target-test/local/phase5/fox-fox-ibg-burner-01-case/case.json",
+      "setup": {
+        "selection": 2,
+        "fighter": 1,
+        "stage": 46,
+        "costume": 0,
+        "port": 0
+      },
+      "case_sha256": "e28ef3a6c4d887a36c6833e0f0315bf6963160024830889ea1f0d440262454d0",
+      "reference_sha256": "2a41bf83750b71e2a58cf44f9271a7892ed170e12acf173a24a52fae5aa554db",
+      "endpoint": {
+        "kind": "terminal",
+        "tick": 541,
+        "outcome": 4
+      },
+      "floor": 541,
+      "stop": {
+        "category": "matched_terminal",
+        "tick": null,
+        "symbol": null,
+        "message": null,
+        "action": null
+      },
+      "measured_build": [
+        {
+          "sanitized": false,
+          "tree": {
+            "revision": "6732a4022d8f23d3334ec39bcf785768c385e4f2",
+            "dirty": true,
+            "diff_sha256": "036fefe89b8acd93d1e1fa069707838077920ee257f1be881a4e1434a73a58fb",
+            "untracked_sources": []
+          }
+        },
+        {
+          "sanitized": true,
+          "tree": {
+            "revision": "6732a4022d8f23d3334ec39bcf785768c385e4f2",
+            "dirty": true,
+            "diff_sha256": "036fefe89b8acd93d1e1fa069707838077920ee257f1be881a4e1434a73a58fb",
+            "untracked_sources": []
+          }
+        }
+      ],
+      "ibg": true
     }
   ]
 }

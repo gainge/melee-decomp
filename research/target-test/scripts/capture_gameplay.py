@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Capture a per-tick gameplay reference on the Linux runtime (dtm-gameplay-linux-v2).
+"""Capture a per-tick gameplay reference on the Linux runtime (dtm-gameplay-linux-v3).
 
 Breakpoints at the scene tick, controller production and consumption, each
 checked against its expected instruction, record the per-tick observations a
@@ -26,7 +26,7 @@ HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 import dolphin_linux as dl  # noqa: E402
 
-RUNNER_VERSION = 'dtm-gameplay-linux-v2'
+RUNNER_VERSION = 'dtm-gameplay-linux-v3'
 EXECUTED = ('capture_gameplay.py', 'dolphin_linux.py', 'boot_movie.py')
 ARENA_END = 0x817FFFFC   # last word of GameCube MEM1 the runner accepts as a pointer
 
@@ -108,6 +108,9 @@ class Runner:
         player = self.g.memory(0x80453080, 16)
         row = {'player': player.hex(), 'stage': self.word(0x8049E750), 'targets': self.mem(0x8049ED9A, 4),
                'match': self.mem(0x8046B6A0, 48), 'rng': int(self.rng(), 16), 'counters': self.mem(0x80479D58, 12)}
+        row['ibg_instruction'] = self.word(0x8016B074)
+        check(row['ibg_instruction'] == (0x38600000 if self.request.get('ibg') else 0x38600001),
+              'unexpected IBG instruction at gameplay start')
         row['ckind'] = int.from_bytes(player[4:8], 'big')
         check(player[0:4] == b'\0\0\0\2' and row['targets'] == '000a000a', 'wrong human player/initial target counts')
         row['targets_initial'] = row['targets_remaining'] = 10
@@ -139,7 +142,7 @@ class Runner:
                 'collision': m(0x6F0, 0x1A0), 'stock': self.mem(0x8045310E, 1),
                 'state': {'facing': m(0x2C, 4), 'air': m(0xE0, 16), 'frame_speed': m(0x89C, 4),
                           'percent': m(0x1830, 4), 'hitlag_frames': m(0x195C, 4), 'jumps': m(0x1968, 2),
-                          'command_vars': m(0x2200, 16)}}
+                          'command_vars': m(0x2200, 16), 'damage_protection': m(0x198C, 8)}}
 
     def entities(self):
         table = checked_address(self.word(0x804D782C), 40)

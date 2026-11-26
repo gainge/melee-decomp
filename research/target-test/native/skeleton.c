@@ -705,8 +705,8 @@ static void parse_character_sections(const unsigned char** pp, const unsigned ch
 
 int main(int argc, char** argv)
 {
-    if (argc < 3 || argc > 11)
-        native_fail("usage: skeleton PACKAGE SAMPLES [--trace] [--face-left] [--seed=N] [--animation-only] [--transition-probe] [--command-frames=N] [--neutral-probe] [--scene-start-probe]");
+    if (argc < 3 || argc > 12)
+        native_fail("usage: skeleton PACKAGE SAMPLES [--trace] [--face-left] [--seed=N] [--animation-only] [--transition-probe] [--command-frames=N] [--neutral-probe] [--scene-start-probe] [--ibg]");
     char* number_end;
     unsigned long samples = strtoul(argv[2], &number_end, 10);
     if (!*argv[2] || *number_end || !samples || samples > 10000)
@@ -751,6 +751,8 @@ int main(int argc, char** argv)
         }
         else if (!strncmp(argv[arg], "--controller-timeline=", 22) && !controller_timeline)
             controller_timeline=argv[arg]+22;
+        else if (!strcmp(argv[arg], "--ibg") && !native_ibg)
+            native_ibg = true;
         else if (!strcmp(argv[arg], "--validation-stream") && !native_validation_stream)
             native_validation_stream=true;
         else if (!strcmp(argv[arg], "--numeric-diagnostics"))

@@ -28,6 +28,7 @@ import time
 import lua_export as E
 from lua_export import L, R, V, I, X, sha, canonical, write_json, update
 import dtm_convert as C
+from definitions import COURSES, FIGHTERS
 from dtm_intake import read_json, locate, require
 from trace_core import reference_core
 
@@ -99,7 +100,7 @@ def normalize(request):
             {'dtm', 'fighter', 'course', 'time'} <= set(request), 'invalid conversion request')
     require(isinstance(request['time'], str) and len(request['time']) <= 12, 'invalid time')
     fighter, course = request['fighter'], request['course']
-    require(fighter in I.FIGHTERS and course in I.COURSES, 'unknown fighter or course')
+    require(fighter in FIGHTERS and course in COURSES, 'unknown fighter or course')
     extras = X.normalize(request.get('extras') or [])
     overrides = request.get('overrides') or {}
     require(isinstance(overrides, dict) and set(overrides) <= OVERRIDE_KEYS, 'invalid overrides')
@@ -172,6 +173,7 @@ def prepare(request, root=ROOT, start=True, retry=False, label=None):
         case_data = Path(found[0]).read_bytes()
         origin, case, origin_files = E.snapshot_origin(case_data)
         require(origin.setup == setup, 'origin override belongs to another pairing')
+        require(not origin.ibg, 'DTM conversions require a standard origin')
         initialization = case['origin']['initialization']
         require(not set(initialization) - {'seed', 'seed_phase', 'recipe', 'clock'},
                 'origin has unregistered initialization overrides')

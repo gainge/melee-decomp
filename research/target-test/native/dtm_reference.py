@@ -6,7 +6,7 @@ from dtm_intake import ROOT, artifact, canonical, load_request, read_json, requi
 from validation_contracts import validate
 from trace_core import core_fields, native_core, reference_core
 
-LINUX_RUNNERS = {'dtm-gameplay-linux-v1', 'dtm-gameplay-linux-v2'}
+LINUX_RUNNERS = {'dtm-gameplay-linux-v1', 'dtm-gameplay-linux-v2', 'dtm-gameplay-linux-v3'}
 REFERENCE = 'reference-core.json.gz'   # a case's decoded reference trace
 LINUX_SOURCES = ('capture_gameplay.py', 'dolphin_linux.py', 'boot_movie.py')
 GAME_SHA256 = '0de05981a34156b9cedcef73c73d4244ac05cf6149ab3c9cfed917698819e464'
@@ -81,6 +81,12 @@ def fighter_state(row, native=False):
     types=dict(facing='f32_bits',ground_or_air='u32',ground_velocity='f32_bits',frame_speed='f32_bits',
                percent='f32_bits',hitlag_frames='f32_bits',jumps_used='u32_array',
                hitlag_fall_flags='u32')
+    if native and 'damage_protection' in motion:
+        values['damage_protection'] = motion['damage_protection']
+    elif not native and 'damage_protection' in state:
+        flags = bytes.fromhex(row['gameplay']['control']['flags'])[9] >> 6
+        values['damage_protection'] = [flags, *struct.unpack('>II', bytes.fromhex(state['damage_protection']))]
+    types['damage_protection'] = 'u32_array'
     return {name:{'type':types[name],'value':value} for name,value in values.items()}
 
 
@@ -223,6 +229,11 @@ def inspect_capture(request_path, capture_path):
     require(capture['embedded_configuration']==request['movie']['configuration_hex'], 'movie configuration mismatch')
     setup=capture['gameplay']
     require(capture.get('force_stage')==request.get('force_stage'), 'capture did not force the requested stage')
+    if request.get('ibg') or capture['runner_version'] == 'dtm-gameplay-linux-v3':
+        require(setup.get('ibg_instruction') == (0x38600000 if request.get('ibg') else 0x38600001),
+                'captured IBG instruction differs from request')
+        require(all('damage_protection' in r['gameplay']['state'] for r in capture['samples']),
+                'missing damage protection observations')
     expected=request['expected_setup']
     require((setup['ckind'],setup['ftkind'],setup['stage'],setup['controller'],setup.get('costume'))==tuple(expected[k] for k in ('selection','fighter','stage'))+('00',0),
             'incompatible observed fighter/course/controller')
@@ -252,6 +263,8 @@ def build_case(request_path,capture_path,bounded_ticks=None):
                               'seed_phase':'before_scene_init','recipe':request['id'],'clock':request['movie']['clock']},
             'boundary':{'coordinate':'scene_tick','tick':0,'phase':'before_scene_init'},
             'artifacts':artifacts,'limits':limits}
+    if request.get('ibg'):
+        origin['initialization']['ibg'] = True
     inputs={'schema':'btt.input.v2','representation':'observed_sdk_pad','coordinate':'scene_tick','sampling':'samples',
             'startup':{k:capture['startup'][k] for k in ('pad_lib','master','copy','game')},
             'records':[{'index':r['tick'],'raw':r['raw']} for r in rows],'consumption':mapping}

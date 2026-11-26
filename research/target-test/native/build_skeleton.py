@@ -1455,6 +1455,12 @@ def main():
                      'gm_8016B1D8', 'gm_8016B3D8', 'gm_8016B558',
                      'gm_8016B0FC'):
             body, line = definition(rules_text, name)
+            if name == 'gm_8016B014':
+                # GALE01 0x8016B074 is the sole successful return of this rule.
+                if body.count('return true;') != 1:
+                    raise ValueError('IBG match-rule return changed')
+                file.write('extern bool native_ibg;\n')
+                body = body.replace('return true;', 'return !native_ibg;')
             if name == 'gm_GetStartMeleeRules':
                 body=body.replace('gm_GetStartMeleeRules(', 'native_component_GetRules(',1)
             file.write(f'#line {line} "{rules_source}"\n{body}\n')

@@ -28,6 +28,7 @@ ISO_SHA256 = '0de05981a34156b9cedcef73c73d4244ac05cf6149ab3c9cfed917698819e464'
 
 # Gecko codes, by the name GALE01.ini enables them under.
 BOOT_TO_BTT = ('Boot to Break the Targets', ['041BFA20 3860000F'])
+IBG = ('Invincibility Bypass Glitch', ['0416B074 38600000'])
 UNLOCK_ALL = ('Unlock All', ['0445BF28 FFFFFFFF', '0445BF2C FFFFFFFF'])
 
 

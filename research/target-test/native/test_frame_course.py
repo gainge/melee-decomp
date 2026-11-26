@@ -19,7 +19,7 @@ import frame_course as C
 
 
 def route(ticks):
-    return json.dumps({'pads': [0] * ticks})
+    return json.dumps({'origin': 'fixture', 'pads': [0] * ticks})
 
 
 class Done:
@@ -90,6 +90,15 @@ def check(folder):
             '--arena', '32', '--vocabulary', str(folder / 'vocabulary.pkl'), '--idle', '2', '--poll', '0', '--wide-beam', '1000', '--stale', '0', '--hope', '--no-relearn']
     parser_args = C.parse(argv)
     course = C.Course(parser_args, stand_in)
+    assert json.loads(course.account.read_text())['origin'] == 'fixture'
+    other = folder / 'ibg-case.json'
+    other.write_text(json.dumps({'id': 'fixture-ibg', 'origin': {'initialization': {'ibg': True}}}))
+    try:
+        C.Course(C.parse([*argv, '--case', str(other)]), stand_in)
+    except ValueError as error:
+        assert 'course output belongs to another origin' in str(error)
+    else:
+        raise AssertionError('the first round must already be bound to its boot mode')
     assert (folder / 'out' / 'vocabulary-a.pkl').read_bytes() == (folder / 'out' / 'vocabulary-c.pkl').read_bytes() == learned(run=[3, 'fighter']), \
         'each search has a vocabulary of its own'
     # What two of the searches learn: a kind only one knows, and one both do, the first from fewer expansions.
@@ -364,16 +373,19 @@ def main():
     parser.add_argument('--asset-root', type=Path)
     parser.add_argument('--report', type=Path)
     args = parser.parse_args()
+    def case(folder):
+        (Path(folder) / 'case.json').write_text(json.dumps({'id': 'fixture', 'origin': {'initialization': {}}}))
+        return Path(folder).resolve()
     with tempfile.TemporaryDirectory() as folder:
-        report = {'passed': True, **check(Path(folder).resolve())}
+        report = {'passed': True, **check(case(folder))}
     with tempfile.TemporaryDirectory() as folder:
-        report['refills'] = check_refill(Path(folder).resolve())
+        report['refills'] = check_refill(case(folder))
     with tempfile.TemporaryDirectory() as folder:
-        report['again'] = check_again(Path(folder).resolve())
+        report['again'] = check_again(case(folder))
     with tempfile.TemporaryDirectory() as folder:
-        report['due'] = check_due_round(Path(folder).resolve())
+        report['due'] = check_due_round(case(folder))
     with tempfile.TemporaryDirectory() as folder:
-        report['stale'] = check_stale(Path(folder).resolve())
+        report['stale'] = check_stale(case(folder))
     if args.report:
         args.report.write_text(json.dumps(report, indent=2) + '\n')
     print(json.dumps(report))

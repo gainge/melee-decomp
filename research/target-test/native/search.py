@@ -1056,6 +1056,10 @@ class Search:
         require(workers >= 1, 'search needs at least one worker')
         require(0 < movement_limit <= R.MAX_TICKS, 'invalid movement program budget')
         require(goal is None or not floors, 'a search has a target goal or floor goals, not both')
+        if graph is not None:
+            from graph import FloorGraph
+            graph = graph if isinstance(graph, FloorGraph) else FloorGraph.load(graph)
+            require(graph.origin == session.origin.id, 'the floor graph belongs to another origin')
         self.session, self.workers = session, workers
         self.rng = random.Random(seed)
         self.moves = Moves(session.origin, self.rng)
@@ -1073,8 +1077,6 @@ class Search:
         if graph is not None:
             # Guide slots for every floor, so airborne states can be priced to
             # the floors they can land on (Archive.set_graph excludes them as goals).
-            from graph import FloorGraph
-            graph = graph if isinstance(graph, FloorGraph) else FloorGraph.load(graph)
             lines = self.root.geometry()
             require(graph.matches(lines), 'the floor graph was built on different floors')
             points = {f: floor_points(lines[f]) for f in graph.nodes}
@@ -2029,7 +2031,7 @@ def main():
         if args.log_branches:
             search.dump_tree(args.output / 'tree.json.gz')
         report = dict(search.report(), seconds=round(perf_counter() - started, 1), seed=args.seed,
-                      workers=args.workers, origin=origin.id, order=list(order), prefix_ticks=len(prefix),
+                      workers=args.workers, origin=origin.id, ibg=origin.ibg, order=list(order), prefix_ticks=len(prefix),
                       ceiling_frames=args.ceiling_frames,
                       beat_ceiling=bool(search.best and args.ceiling_frames and search.best[0] < args.ceiling_frames),
                       native_stops=[{'reason': reason, 'ticks': len(pads)}

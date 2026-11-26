@@ -379,6 +379,7 @@ def referenced(folder):
     cases = {'fox-human': ('css-dtm/fox/fox1.dtm', None, 1118, 796), 'fox-clean': ('routes/fox-clean/x.dtm', 'fox-fox-on-fox-cal-01', 1528, 1042),
              'fox-trim': ('routes/fox-trim/x.dtm', 'fox-human', 967, 705), 'fox-search': ('routes/fox-search/x.dtm', 'fox-trim', 745, 572),
              'marth-human': ('css-dtm/marth/m.dtm', None, 1565, 1064), 'untimed': ('css-dtm/fox/fox2.dtm', None, None, 800)}
+    cases['fox-ibg'] = ('routes/fox-ibg/x.dtm', 'ibg-calibration', 500, 425)
     rows = []
     for name, (source, origin, cs, tick) in cases.items():
         case_dir = root / 'research/target-test/local/phase5' / name
@@ -387,7 +388,7 @@ def referenced(folder):
         fighter, stage = (18, 52) if name.startswith('marth') else (1, 46)
         (case_dir / 'case.json').write_text(json.dumps({
             'expected_centiseconds': cs,
-            'origin': {'setup': {'fighter': fighter, 'stage': stage},
+            'origin': {'setup': {'fighter': fighter, 'stage': stage}, 'initialization': {'ibg': True} if name == 'fox-ibg' else {},
                        'artifacts': [{'role': 'provenance', 'path': f'research/target-test/local/phase5/{name}/provenance.json'}]}}))
         if origin:
             route_dir = root / 'research/target-test/local/routes' / source.split('/')[1]
@@ -407,13 +408,16 @@ def referenced(folder):
     value = RF.build(floors, output, root)
     fox = value['pairings']['fox-on-fox']
     assert [(r['case'], r['kind']) for r in fox['registered']] == \
-        [('fox-search', 'human-derived'), ('fox-trim', 'human-derived'), ('fox-human', 'human'), ('fox-clean', 'native')], fox['registered']
+        [('fox-ibg', 'native'), ('fox-search', 'human-derived'), ('fox-trim', 'human-derived'), ('fox-human', 'human'), ('fox-clean', 'native')], fox['registered']
+    assert fox['native_ibg'] == 500 and fox['registered'][0]['ibg'] is True
     assert fox['human'] == 1118 and fox['native'] == 1528 and len(fox['external']) == 3
     assert value['pairings']['marth-on-marth'] == {'registered': [{'case': 'marth-human', 'kind': 'human', 'centiseconds': 1565, 'tick': 1064}],
                                                    'external': [], 'human': 1565, 'native': None}
     assert value['pairings']['luigi-on-luigi']['human'] is None and len(value['pairings']['luigi-on-luigi']['external']) == 1
     assert RF.standard_of(fox, 'human') == 1118 and RF.standard_of(fox, 'tas') == 600 and RF.standard_of(fox, 'rta') == 730
     assert RF.standard_of(value['pairings']['luigi-on-luigi'], 'tas') is None
+    assert RF.standard_of(fox, 'tas', ibg=True) == 300
+    assert RF.standard_of(fox, 'rta', ibg=True) is None
     assert json.loads(output.read_text()) == value, 'the file is the built value'
     runs = root / 'runs'
     for seed, cs in ((11, 2236), (12, 1677)):

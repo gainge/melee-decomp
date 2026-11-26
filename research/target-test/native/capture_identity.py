@@ -3,7 +3,7 @@
 
 A runner version that only adds observed fields must leave every field the
 older version observed unchanged: per-tick rows, the startup/setup records, raw
-input productions and the endpoint. Fields the newer runner adds (`ADDED`) and
+input productions and the endpoint. Fields the newer runner adds and
 run-specific bookkeeping (times, process/observer addresses, file identities of
 the runner itself) are excluded. Exits nonzero on any difference.
 """
@@ -13,28 +13,18 @@ from pathlib import Path
 
 from dtm_intake import read_json
 
-# Fields a newer runner version adds to each row's gameplay record, by version.
-ADDED = {}
 # Run- or runner-specific top-level fields that legitimately differ.
 RUN_FIELDS = {'trial', 'started_utc', 'finished_utc', 'runner_version', 'script_sha256',
               'capture_request_sha256', 'movie_observer_address', 'listener_before_connect',
               'launch_arguments', 'stable_executable', 'process_id', 'timeout_interrupt',
-              'user_directory', 'working_directory', 'temp_directory', 'debugger_connection'}
+              'user_directory', 'working_directory', 'temp_directory', 'debugger_connection', 'executed'}
 
 
 def load(path):
     return read_json(path)
 
 
-def strip(value, added):
-    if isinstance(value, dict):
-        return {k: strip(v, added) for k, v in value.items() if k not in added}
-    if isinstance(value, list):
-        return [strip(v, added) for v in value]
-    return value
-
-
-def differences(old, new, added, path=''):
+def differences(old, new, path=''):
     if type(old) is not type(new):
         return [path]
     if isinstance(old, dict):
@@ -43,25 +33,37 @@ def differences(old, new, added, path=''):
             if key not in old or key not in new:
                 out.append(f'{path}/{key}')
             else:
-                out += differences(old[key], new[key], added, f'{path}/{key}')
+                out += differences(old[key], new[key], f'{path}/{key}')
         return out
     if isinstance(old, list):
         if len(old) != len(new):
             return [f'{path}[len {len(old)}!={len(new)}]']
-        return [d for i, (a, b) in enumerate(zip(old, new)) for d in differences(a, b, added, f'{path}[{i}]')]
+        return [d for i, (a, b) in enumerate(zip(old, new)) for d in differences(a, b, f'{path}[{i}]')]
     return [] if old == new else [path]
 
 
 def compare(old_path, new_path):
     old, new = load(old_path), load(new_path)
-    added = ADDED.get(new['runner_version'], set())
-    rows_old = old['samples']
-    rows_new = [dict(row, gameplay={k: v for k, v in row['gameplay'].items() if k not in added})
-                for row in new['samples']]
-    missing = [i for i, row in enumerate(new['samples'], 1) if not added <= set(row['gameplay'])]
-    top_old = {k: v for k, v in old.items() if k not in RUN_FIELDS | {'samples'}}
-    top_new = {k: v for k, v in new.items() if k not in RUN_FIELDS | {'samples'}}
-    diffs = differences(rows_old, rows_new, added, '/samples') + differences(top_old, top_new, added)
+    rows_old, rows_new = old['samples'], new['samples']
+    added, missing, diffs = [], [], []
+    if old['runner_version'] in ('dtm-gameplay-linux-v1', 'dtm-gameplay-linux-v2') and new['runner_version'] == 'dtm-gameplay-linux-v3':
+        added = ['damage_protection', 'ibg_instruction']
+        # The older runners could only capture the standard match rule.
+        if new['gameplay'].pop('ibg_instruction', None) != 0x38600001:
+            diffs.append('/gameplay/ibg_instruction')
+        for i, row in enumerate(rows_new, 1):
+            if row['gameplay']['state'].pop('damage_protection', None) is None:
+                missing.append(i)
+    for capture in (old, new):
+        # Dolphin takes the verified movie and isolated User directory by trial-local path.
+        command = capture.get('command', [])
+        for flag in ('-m', '-u'):
+            if flag in command:
+                index = command.index(flag) + 1
+                command[index] = Path(command[index]).name
+    diffs += differences(rows_old, rows_new, '/samples')
+    diffs += differences({k: v for k, v in old.items() if k not in RUN_FIELDS | {'samples'}},
+                         {k: v for k, v in new.items() if k not in RUN_FIELDS | {'samples'}})
     return {'old': str(old_path), 'new': str(new_path), 'old_runner': old['runner_version'],
             'new_runner': new['runner_version'], 'rows': [len(rows_old), len(rows_new)],
             'terminal': [old.get('terminal_tick'), new.get('terminal_tick')],

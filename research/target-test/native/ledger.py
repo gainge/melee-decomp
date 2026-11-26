@@ -45,8 +45,8 @@ SPLIT = ROOT / 'research/target-test/native/puzzles/learn-split-v1.json'
 # What a row measures: a search's branch ticks to completion by default, or an
 # episode's ticks on a meso task (rl_meso_train.py); costs of different kinds
 # never pair.
-HELD_FIXED = ('max_program_ticks', 'executable_sha256', 'split_sha256', 'task_kind', 'cost_unit', 'objective')
-KIND_DEFAULTS = {'task_kind': 'search', 'cost_unit': 'branch_ticks', 'objective': 'first'}
+HELD_FIXED = ('max_program_ticks', 'executable_sha256', 'split_sha256', 'task_kind', 'cost_unit', 'objective', 'ibg')
+KIND_DEFAULTS = {'task_kind': 'search', 'cost_unit': 'branch_ticks', 'objective': 'first', 'ibg': False}
 MEASURES = ('cost', 'centiseconds')
 REQUIRED = ('suite', 'arm', 'item', 'seed', 'completed', 'cost', 'program_ticks', 'branches', 'seconds')
 
@@ -76,7 +76,7 @@ def row_from_report(report, *, suite, arm, item, flags, run, split=None, checkpo
     levels = {int(k): v for k, v in (report.get('levels') or {}).items()}
     return {
         'suite': suite, 'arm': arm, 'item': item, 'seed': report['seed'], 'flags': list(flags),
-        'origin': report.get('origin'), 'goal': report.get('goal'),
+        'origin': report.get('origin'), **({'ibg': True} if report.get('ibg') else {}), 'goal': report.get('goal'),
         'virtual_stage': (report.get('settings') or {}).get('virtual_stage'),
         'completed': completed,
         'cost': first.get('program_ticks') if completed else None,

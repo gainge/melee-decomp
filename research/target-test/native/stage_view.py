@@ -642,7 +642,7 @@ def overlay_trace(path):
 
 def _origin_cases():
     import route as R
-    return R.origin_cases() + R.calibrated_cases()
+    return R.origin_cases(ibg=None) + R.calibrated_cases(ibg=None)
 
 
 def origin_course(origin_id):

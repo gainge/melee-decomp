@@ -20,11 +20,9 @@ times a route can be compared with and the provenance of each:
   (`import-csv`: fighters by row, courses by column; a cell may hold a time,
   a partial result such as "9 targets", or "-" for a mismatch pairing not
   yet shown completable) or are entered by hand, each with its source.
-  Records use exploits the search does not model (the invincibility bypass
-  glitch that shortens the window after damage, ECB clips into geometry,
-  glitched burner hits); which record depends on which is not recorded in
-  the sheets, so entries are unflagged until known, and a `glitch: true`
-  entry is shown but never used as the standard.
+  IBG runs have their own captured starts and times. Standard runs use
+  unflagged references and IBG runs can use external times marked glitch.
+  The sheets do not identify which mechanic produced an unflagged time.
 
 `build` rebuilds the registered part from the floors and keeps the external
 entries; `report` joins ledger rows (their runs' `best_centiseconds`) to the
@@ -87,6 +85,8 @@ def registered_cases(rows, root=ROOT):
         found[row['id']] = {'pairing': pairing_name(setup['fighter'], setup['stage']), 'case': row['id'],
                             'kind': 'human' if HUMAN_RECORDINGS in source else 'native',
                             'centiseconds': case['expected_centiseconds'], 'tick': row['endpoint']['tick']}
+        if case['origin']['initialization'].get('ibg'):
+            found[row['id']]['ibg'] = True
     for entry in found.values():
         origin, seen = origins.get(entry['case']), set()
         while origin in found and origin not in seen:
@@ -107,12 +107,16 @@ def build(floors=FLOORS, output=REFERENCES, root=ROOT):
     pairings = {}
     for entry in registered_cases(json.loads(Path(floors).read_text())['cases'], root):
         pairing = pairings.setdefault(entry['pairing'], {'registered': [], 'external': []})
-        pairing['registered'].append({k: entry[k] for k in ('case', 'kind', 'centiseconds', 'tick')})
+        pairing['registered'].append({k: v for k, v in entry.items() if k != 'pairing'})
     for name, entry in pairings.items():
         entry['registered'].sort(key=lambda r: r['centiseconds'])
         entry['external'] = external.pop(name, [])
-        entry['human'] = min((r['centiseconds'] for r in entry['registered'] if r['kind'] == 'human'), default=None)
-        entry['native'] = min((r['centiseconds'] for r in entry['registered'] if r['kind'] == 'native'), default=None)
+        for kind in ('human', 'native'):
+            runs = [r for r in entry['registered'] if r['kind'] == kind]
+            entry[kind] = min((r['centiseconds'] for r in runs if not r.get('ibg')), default=None)
+            ibg_times = [r['centiseconds'] for r in runs if r.get('ibg')]
+            if ibg_times:
+                entry[kind + '_ibg'] = min(ibg_times)
     for name, entries in external.items():       # pairings with external times but no registered case yet
         pairings[name] = {'registered': [], 'external': entries, 'human': None, 'native': None}
     value = {'schema': SCHEMA, 'floors': str(Path(floors).resolve().relative_to(root)) if Path(floors).resolve().is_relative_to(root) else str(floors),
@@ -185,27 +189,22 @@ def import_csv(path, kind, references=REFERENCES, root=ROOT):
     return {'kind': kind, 'source': source, 'entries': imported, 'skipped_columns': skipped}
 
 
-def standard_of(entry, standard):
-    """The reference time a pairing is judged against, or None: the fastest
-    human recording, or the fastest external entry of that kind that needs no
-    glitch."""
+def standard_of(entry, standard, ibg=False):
+    """The fastest recorded time eligible for the requested mode and standard."""
     if standard == 'human':
-        return entry.get('human')
+        return entry.get('human_ibg' if ibg else 'human')
     times = [e['centiseconds'] for e in entry.get('external', [])
-             if e.get('kind') == standard and not e.get('glitch') and e.get('centiseconds')]
+             if e.get('kind') == standard and e.get('glitch', False) is ibg and e.get('centiseconds')]
     return min(times, default=None)
 
 
-def run_centiseconds(row, root=ROOT):
-    """A ledger row's route time from its run's report (search.py writes
-    `best_centiseconds` for the best completion), or None."""
+def search_report(row, root=ROOT):
+    """The search's time and boot mode, including reports from before ledger mode tracking."""
     run = Path(row['run'])
     report = run / 'report.json' if run.is_dir() else None
     if report is None or not report.is_file():
         report = root / run / 'report.json'
-    if not report.is_file():
-        return None
-    return json.loads(report.read_text()).get('best_centiseconds')
+    return json.loads(report.read_text()) if report.is_file() else {}
 
 
 def report(rows, references, suite, arms=None, standard='human', root=ROOT):
@@ -216,28 +215,30 @@ def report(rows, references, suite, arms=None, standard='human', root=ROOT):
     for row in rows:
         if row.get('suite') != suite or (arms and row['arm'] not in arms):
             continue
-        out.append(row)
+        run = search_report(row, root)
+        out.append(dict(row, ibg=run.get('ibg', row.get('ibg', False)), time=run.get('best_centiseconds')))
     arms = arms or sorted({r['arm'] for r in out})
     lines = []
     for arm in arms:
-        for item in sorted({r['item'] for r in out if r['arm'] == arm}):
-            group = [r for r in out if r['arm'] == arm and r['item'] == item]
-            times = [t for t in (run_centiseconds(r, root) for r in group if r['completed']) if t is not None]
-            reference = standard_of(pairings.get(item, {}), standard)
+        for item, ibg in sorted({(r['item'], r['ibg']) for r in out if r['arm'] == arm}):
+            group = [r for r in out if r['arm'] == arm and r['item'] == item and r['ibg'] == ibg]
+            times = [r['time'] for r in group if r['completed'] and r['time'] is not None]
+            reference = standard_of(pairings.get(item, {}), standard, ibg)
             best = min(times) if times else None
             lines.append({'arm': arm, 'item': item, 'runs': len(group), 'completed': sum(r['completed'] for r in group),
                           'timed': len(times), 'median_cs': round(median(times)) if times else None, 'best_cs': best,
                           'standard': standard, 'reference_cs': reference,
                           'median_ratio': round(median(times) / reference, 2) if times and reference else None,
                           'best_ratio': round(best / reference, 2) if best and reference else None,
-                          'native_cs': pairings.get(item, {}).get('native')})
+                          **({'ibg': True} if ibg else {}),
+                          'native_cs': pairings.get(item, {}).get('native_ibg' if ibg else 'native')})
     return lines
 
 
 def print_lines(lines):
     head = ('arm', 'item', 'completed', 'median s', 'best s', 'standard s', 'median x', 'best x', 'captured s')
     fmt = lambda cs: f'{cs / 100:.2f}' if cs is not None else '-'
-    rows = [(l['arm'], l['item'], f"{l['completed']}/{l['runs']}", fmt(l['median_cs']), fmt(l['best_cs']),
+    rows = [(l['arm'], l['item'] + (' (IBG)' if l.get('ibg') else ''), f"{l['completed']}/{l['runs']}", fmt(l['median_cs']), fmt(l['best_cs']),
              fmt(l['reference_cs']), str(l['median_ratio'] or '-'), str(l['best_ratio'] or '-'), fmt(l['native_cs']))
             for l in lines]
     widths = [max(len(str(r[i])) for r in [head] + rows) for i in range(len(head))]

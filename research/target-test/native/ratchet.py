@@ -51,7 +51,8 @@ def identity(entry):
     path = ROOT/entry['case_file']
     case = json.loads(path.read_text())
     references = [a['sha256'] for a in case['artifacts'] if a['role'] == 'boundary_observations']
-    require(case['id'] == entry['id'] and case['origin']['setup'] == entry['setup'],
+    require(case['id'] == entry['id'] and case['origin']['setup'] == entry['setup'] and
+            case['origin']['initialization'].get('ibg', False) is entry.get('ibg', False),
             f"{entry['id']}: case id/setup differs from its floor entry")
     require(sha256(path) == entry['case_sha256'] and references == [entry['reference_sha256']],
             f"{entry['id']}: case or reference identity differs from its floor; re-qualify explicitly")
@@ -162,6 +163,8 @@ def add(case_file, comparison_path, floors_path=FLOORS):
     entry = dict(id=case['id'], case_file=str(path.relative_to(ROOT)), setup=case['origin']['setup'],
                  case_sha256=sha256(path), reference_sha256=reference['sha256'],
                  endpoint=case['endpoint'], floor=0, stop=stop_of(result), measured_build=[])
+    if case['origin']['initialization'].get('ibg'):
+        entry['ibg'] = True
     data['cases'].append(entry)
     identity(entry)
     Path(floors_path).write_text(json.dumps(data, indent=2)+'\n')
@@ -179,6 +182,7 @@ def migrate(case_id, case_file, floors_path=FLOORS):
     path = Path(case_file).absolute()
     case = json.loads(path.read_text())
     require(case['id'] == entry['id'] and case['origin']['setup'] == entry['setup'] and
+            case['origin']['initialization'].get('ibg', False) is entry.get('ibg', False) and
             case['endpoint'] == entry['endpoint'], f'{case_id}: migrated case id/setup/endpoint differs')
     reference = lambda c: next(a for a in c['artifacts'] if a['role'] == 'boundary_observations')
     old_fields = {r['field'] for r in old_case['requirements']}

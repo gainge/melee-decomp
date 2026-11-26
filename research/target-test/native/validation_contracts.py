@@ -74,7 +74,11 @@ def origin(value):
     for n in value['setup'].values():
         integer(n)
     require(value['setup']['port'] <= 3, 'invalid controller port')
-    obj(value['initialization'], 'seed seed_phase recipe clock', 'initialization')
+    keys = 'seed seed_phase recipe clock'
+    if 'ibg' in value['initialization']:
+        require(value['initialization']['ibg'] is True, 'invalid IBG mode')
+        keys += ' ibg'
+    obj(value['initialization'], keys, 'initialization')
     integer(value['initialization']['seed'])
     string(value['initialization']['recipe'])
     integer(value['initialization']['clock'], 0, 2**64-1)

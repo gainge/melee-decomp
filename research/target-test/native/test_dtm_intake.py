@@ -29,6 +29,24 @@ class IntakeTests(unittest.TestCase):
         self.assertEqual(sample['main'],[0,255])
         self.assertNotIn('port',sample)  # Runtime establishes actual polling order.
 
+    def test_ibg_request_requires_exact_code_and_boolean(self):
+        import dolphin_linux
+        with tempfile.TemporaryDirectory() as tmp, patch.object(dolphin_linux, 'runtime', return_value={
+                'identity': 'test', 'manifest_sha256': '0' * 64}):
+            folder = Path(tmp)
+            dtm = folder / 'boot.dtm'
+            dtm.write_bytes(movie())
+            request = intake.prepare_generated(dtm, 'giga-bowser', 'flipper', folder / 'request',
+                                               course='bowser-targets', bounded_ticks=198, ibg=True)
+            self.assertEqual(intake.load_generated_request(request), request)
+            base = intake.gecko_for('giga-bowser', 'bowser-targets')
+            self.assertEqual(request['gecko'], base + [{'name': 'Invincibility Bypass Glitch',
+                                                         'lines': ['0416B074 38600000']}])
+            for altered in (dict(request, gecko=base), dict(request, ibg=1), dict(request, ibg=False),
+                            {k: v for k, v in request.items() if k != 'ibg'}):
+                with self.assertRaises(ValueError):
+                    intake.load_generated_request(altered)
+
     def test_rejects_incompatible_movies(self):
         for offset,value in [(0,0),(11,1),(12,1),(137,0),(153,1),(161,1),(163,1),(209,0)]:
             with self.subTest(offset=offset):

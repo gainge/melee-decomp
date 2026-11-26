@@ -77,6 +77,19 @@ class Course:
         self.account = self.out / 'course.json'
         self.state = json.loads(self.account.read_text()) if self.account.exists() else {
             'case': str(args.case), 'seed': args.seed and str(args.seed), 'best': None, 'ticks': None, 'known': [], 'rounds': []}
+        case = json.loads(args.case.read_text())
+        origin = case['id']
+        if (self.state.get('origin', origin) != origin or
+                ('origin' not in self.state and Path(self.state['case']).resolve() != args.case.resolve())):
+            raise ValueError('course output belongs to another origin')
+        if args.seed and json.loads(args.seed.read_text()).get('origin') != origin:
+            raise ValueError('seed route belongs to another origin')
+        if 'origin' not in self.state:
+            from frame_orders import read_report
+            for path in self.reports():
+                read_report(path, origin)
+        self.state.update(origin=origin, ibg=case['origin']['initialization'].get('ibg', False))
+        self.save()
         # `known`: the routes refined so far, each with its order and ticks; `best` is the soonest of them.
         self.shared = ['--case', args.case, '--build-dir', args.build_dir, '--asset-root', args.asset_root]
         # The guide's tables, one copy between every search of the loop (geometry.keep).
@@ -91,7 +104,9 @@ class Course:
                 shutil.copy(source, path)
 
     def save(self):
-        self.account.write_text(json.dumps(self.state, indent=1))
+        pending = self.account.with_suffix('.tmp')
+        pending.write_text(json.dumps(self.state, indent=1))
+        pending.replace(self.account)
 
     def reports(self):
         return sorted(self.out.glob('round-*/*/report.json'))
@@ -606,7 +621,7 @@ def parse(argv=None):
 def status(out):
     """Where a loop's folder stands, as lines: the account's rounds, then each search of the latest round
     (orders it has finished, and where its newest search is against the route it searches along).
-    `course.json` is written only as a round ends, so a round under way shows only here."""
+    A round under way is described by the workers' reports and logs."""
     out, lines = Path(out), []
     if (out / 'course.json').exists():
         state = json.loads((out / 'course.json').read_text())

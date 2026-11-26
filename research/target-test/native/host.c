@@ -1,6 +1,7 @@
 #include "host.h"
 NativeCapabilities native_caps = {.rng_observation_limit=4096, .item_observation_limit=16};
 bool native_integrated_course;
+bool native_ibg;
 unsigned native_fighter_texture_count;
 bool native_platform_numeric;
 

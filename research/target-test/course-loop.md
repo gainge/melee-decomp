@@ -108,7 +108,8 @@ climbs by a special, and from round 21 `--survey 20`.
   `local/phase5/<fighter>-on-<course>-cal-01-case/case.json`. Ganondorf has one for every
   course. For a new pairing, run `route_capture.py calibrate --character F --course C
   --name F-on-C-cal-01`, then `finish --name ... --build-dir ...`
-  ([captures](native/dtm-validation.md)).
+  ([captures](native/dtm-validation.md)). The case sets the run's rules: an
+  [IBG](#searching-with-ibg) loop starts from an IBG calibration instead.
 - **A completing seed route**: a time to beat and a way to go by. The loop learns
   nothing from the seed's pair times, so a coarse seed is fine (Samus's was 2796 frames
   for a 566 result). Ganondorf's seeds are under `local/search/ganondorf-on-*-rp-s11`,
@@ -289,6 +290,41 @@ A pass is two to four hours with the host to itself (stop the loop first: three 
 at these settings hold some twelve thousand states). On Zelda's course its first stretch,
 searched on from the origin to the end, made 703 of the loop's 717: in effect one deep
 pass, which is why the loop now makes that pass first.
+
+## Searching with IBG
+
+The Invincibility Bypass Glitch ([native plan](native-plan.md#optional-invincibility-bypass-glitch-ibg))
+is a property of the start state, not a loop option. A pairing searched both ways has
+two calibrations, two cases and two loop folders:
+
+```sh
+.venv/bin/python -B research/target-test/native/route_capture.py calibrate \
+  --character F --course C --name F-on-C-ibg-cal-01 --ibg
+.venv/bin/python -B research/target-test/native/route_capture.py finish \
+  --name F-on-C-ibg-cal-01 --build-dir build/host-13/native-gate
+```
+
+Calibration boots Dolphin twice, and `finish` rejects the case unless both boots give
+the same seed: the gecko code list moves the boot RNG, so the IBG case's seed is not
+the standard case's. Pass `local/phase5/F-on-C-ibg-cal-01-case/case.json` as `--case`
+to the loop, `search.py`, `pare.py` and `route_capture.py submit`. Everything they run
+inherits the mode, and a capture of the route boots with the code.
+
+- **One folder per case.** The loop records its case in `course.json` and refuses a
+  folder, seed route or round report from another case, so an IBG loop and a standard
+  loop never share an `--output`.
+- **Seeds come from the same case.** A standard route cannot seed an IBG loop (its
+  start state differs). Make an IBG seed with `search.py --case` on the IBG case, or
+  start without `--seed`.
+- **Comparing the modes.** The loop writes the fighter's vocabulary back when it ends,
+  so whichever mode runs second would start from what the first learned. For a fair
+  comparison, give each loop its own copy of the same starting vocabulary and keep one
+  loop on the host at a time. A difference between the two loops also includes their
+  different seeds; on a course where the fighter takes no damage, the seed is the only
+  difference.
+- **Results stay by mode.** `references.py report` lists each mode on its own line, and
+  the viewer badges IBG runs and keeps a best for each mode. IBG times are compared only
+  with external references marked `glitch`.
 
 ## Another fighter
 

@@ -195,16 +195,19 @@ def write_bundle(output, documents, copies=()):
 GENERATED_ROLES = {'movie', 'boot_recipe', 'definitions'}
 
 
-def gecko_for(character, course=None):
+def gecko_for(character, course=None, *, ibg=False):
     """The codes a generated-boot capture of `character` (on `course`) runs:
     Boot to Break the Targets, unlock-all, Force Character and, for a mismatch
-    pairing, Force Stage."""
+    pairing, Force Stage. IBG adds the registered match-rule write."""
     import dolphin_linux as dl
     css = {'ice-climbers': 0x0E, 'sheik': 0x12}.get(character, FIGHTERS[character].selection)
     codes = [dl.BOOT_TO_BTT, dl.UNLOCK_ALL, dl.force_character(css)]
     forced = forced_course(character, course)
     if forced:
         codes.append(dl.force_stage(forced.external_kind))
+    require(type(ibg) is bool, 'invalid IBG mode')
+    if ibg:
+        codes.append(dl.IBG)
     return [{'name': name, 'lines': lines} for name, lines in codes]
 
 
@@ -219,7 +222,7 @@ def endpoint_for(expected_time=None, bounded_ticks=None, expect_failure=False, m
 
 
 def prepare_generated(movie, character, name, output, course=None, runtime_identity=None, expected_time=None,
-                      bounded_ticks=None, expect_failure=False, max_records=MAX_RECORDS, max_ticks=MAX_TICKS):
+                      bounded_ticks=None, expect_failure=False, max_records=MAX_RECORDS, max_ticks=MAX_TICKS, ibg=False):
     """A capture request (schema v4) for a movie that begins with the generated
     boot (scripts/boot_movie.py), captured on a Linux runtime with gecko codes
     choosing the character and, for a mismatch pairing, the course."""
@@ -239,7 +242,9 @@ def prepare_generated(movie, character, name, output, course=None, runtime_ident
                              artifact('definitions', Path(__file__).parent / 'definitions.py')],
                'movie': {k: v for k, v in decoded.items() if k != 'records'},
                'expected_setup': setup_for(character, course),
-               'gecko': gecko_for(character, course)}
+               'gecko': gecko_for(character, course, ibg=ibg)}
+    if ibg:
+        request['ibg'] = True
     forced = forced_course(character, course)
     if forced:
         request['force_stage'] = forced.external_kind
@@ -252,6 +257,9 @@ def prepare_generated(movie, character, name, output, course=None, runtime_ident
 
 def load_generated_request(request):
     fields = set('schema id status character endpoint limits runtime artifacts movie expected_setup gecko'.split())
+    if 'ibg' in request:
+        require(request['ibg'] is True, 'invalid IBG mode')
+        fields.add('ibg')
     require(set(request) in (fields, fields | {'force_stage'}), 'invalid capture request fields')
     require(request['status'] == 'pending_replay' and request['character'] in FIGHTERS, 'unsupported capture envelope')
     roles = {entry['role']: entry for entry in request['artifacts']}
@@ -263,7 +271,7 @@ def load_generated_request(request):
             'incompatible expected setup')
     mismatch = forced_course(request['character'], course.name) is not None
     require(request.get('force_stage') == (course.external_kind if mismatch else None), 'incompatible forced stage')
-    require(request['gecko'] == gecko_for(request['character'], course.name if mismatch else None),
+    require(request['gecko'] == gecko_for(request['character'], course.name if mismatch else None, ibg=request.get('ibg', False)),
             'gecko codes differ from the codes this pairing boots with')
     data = locate(roles['movie']['path']).read_bytes()
     decoded = decode(data, request['limits']['max_records'])

@@ -49,7 +49,7 @@ const Core = (() => {
     for (const row of rows) {
       const time = timeOf(row);
       if (!time || row.error || !row.fighter) continue;
-      const key = pairing(row);
+      const key = pairing(row) + (row.ibg ? '/ibg' : '');
       if (!best.has(key) || time.centiseconds < timeOf(best.get(key)).centiseconds) best.set(key, row);
     }
     return new Set([...best.values()].map((r) => r.id));
@@ -173,7 +173,7 @@ if (typeof document !== 'undefined') (() => {
       $('run-title').textContent = row.name;
       fill($('run-badges'), badge(row.fighter, 'info'), badge(row.course, 'info'),
         badge(row.evidence ? row.evidence.status : 'prediction', Core.evidenceKind(row.evidence && row.evidence.status)),
-        badge('native replay', 'dim'));
+        badge(row.ibg ? 'IBG' : 'Standard', 'info'), badge('native replay', 'dim'));
       fit();
       updateTimeline();
       renderMeta();
@@ -278,11 +278,11 @@ if (typeof document !== 'undefined') (() => {
     fill(body, rows.map((r) => {
       const time = Core.timeOf(r);
       const record = records[Core.pairing(r)];
-      const delta = time && record ? time.centiseconds - record.centiseconds : null;
+      const delta = time && record && Boolean(record.glitch) === Boolean(r.ibg) ? time.centiseconds - record.centiseconds : null;
       const status = r.error ? 'error' : (r.evidence && r.evidence.status) || 'prediction';
       const replayNote = r.replay && r.replay.error ? el('span', { class: 'sub error' }, 'replay failed') :
         time && time.source === 'claim' ? el('span', { class: 'sub' }, S.index && S.index.replay ? ' claim, replay pending' : ' claim') : null;
-      const pairingText = r.fighter ? `${r.fighter} on ${r.course}` : null;
+      const pairingText = r.fighter ? `${r.fighter} on ${r.course}${r.ibg ? " · IBG" : ""}` : null;
       const origin = r.registered ? (r.tags || []).join(', ') || 'registered' : `scan: ${r.scan}`;
       const tr = el('tr', { class: `${S.current && S.current.id === r.id ? 'current ' : ''}${r.duplicate ? 'dup' : ''}`,
         title: r.error || r.notes || r.id, onclick: () => openRow(r) },

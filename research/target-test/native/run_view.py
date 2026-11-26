@@ -26,6 +26,7 @@ from __future__ import annotations
 import argparse
 import base64
 import datetime as dt
+from functools import lru_cache
 import gzip
 import hashlib
 import json
@@ -78,7 +79,7 @@ _origins_lock = threading.Lock()
 
 
 def _case_paths():
-    return [p for p in R.origin_cases() + R.calibrated_cases() if p.is_file()]
+    return [p for p in R.origin_cases(ibg=None) + R.calibrated_cases(ibg=None) if p.is_file()]
 
 
 def origin_case(origin_id):
@@ -110,8 +111,10 @@ def pairing_of_setup(setup):
     return fighter.name, course.name
 
 
-def pairing_of_origin(origin_id):
-    return pairing_of_setup(setup_of_origin(origin_id))
+@lru_cache(maxsize=None)
+def origin_rules(origin_id):
+    origin = json.loads(origin_case(origin_id).read_text())['origin']
+    return (*pairing_of_setup(origin['setup']), origin['initialization'].get('ibg', False))
 
 
 _origin_objects = {}
@@ -235,11 +238,12 @@ def make_run(name, route_json, claimed=None, evidence=None, source=None, tags=()
     require(NAME.match(name or ''), f'run name {name!r}: lowercase letters, digits, . _ - (80 at most)')
     route = {'schema': ROUTE_SCHEMA, 'origin': route_json['origin'], 'pads': list(route_json['pads'])}
     R.Route.from_json(route)
-    fighter, course = pairing or pairing_of_origin(route['origin'])
+    fighter, course, ibg = origin_rules(route['origin'])
+    require(pairing is None or tuple(pairing) == (fighter, course), 'pairing differs from route origin')
     require(fighter in FIGHTERS and course in COURSES, f'unknown pairing {fighter}/{course}')
     sha = route_sha256(route)
     return {'schema': RUN_SCHEMA, 'name': name, 'fighter': fighter, 'course': course,
-            'route': route, 'route_sha256': sha, 'claimed': claimed,
+            **({'ibg': True} if ibg else {}), 'route': route, 'route_sha256': sha, 'claimed': claimed,
             'evidence': evidence if evidence is not None else evidence_for(sha),
             'source': source or {}, 'tags': sorted(set(tags)), 'notes': notes,
             'created': created or dt.date.today().isoformat()}
@@ -251,6 +255,7 @@ def validate_run(run):
         require(key in run, f'run lacks {key!r}')
     require(NAME.match(run['name']), f'bad run name {run["name"]!r}')
     require(run['fighter'] in FIGHTERS and run['course'] in COURSES, 'unknown pairing')
+    require(type(run.get('ibg', False)) is bool, 'invalid run IBG mode')
     route = run['route']
     require(route.get('schema') == ROUTE_SCHEMA, 'run route schema')
     R.Route.from_json(route)
@@ -341,7 +346,7 @@ def registered_runs(runs_root=RUNS, evidence=None):
             rows.append({'id': display_path(path), 'name': path.stem, 'error': str(error)[:300], 'registered': True})
             continue
         rows.append({'id': display_path(path), 'name': run['name'], 'fighter': run['fighter'], 'course': run['course'],
-                     'origin': run['route']['origin'], 'ticks': len(run['route']['pads']),
+                     'ibg': run.get('ibg', False), 'origin': run['route']['origin'], 'ticks': len(run['route']['pads']),
                      'route_sha256': run['route_sha256'], 'claimed': run['claimed'],
                      'evidence': ((evidence_for(run['route_sha256']) if evidence is None else
                                    evidence.get(run['route_sha256'], {'status': 'prediction', 'validation': None}))
@@ -386,7 +391,7 @@ def scan_root_rows(root, label=None, evidence=None):
             row['origin'] = route_json['origin']
             row['ticks'] = len(route_json['pads'])
             row['route_sha256'] = route_sha256(route_json)
-            row['fighter'], row['course'] = pairing_of_origin(route_json['origin'])
+            row['fighter'], row['course'], row['ibg'] = origin_rules(route_json['origin'])
             row['evidence'] = (evidence_for(row['route_sha256']) if evidence is None else
                                evidence.get(row['route_sha256'], {'status': 'prediction', 'validation': None}))
             report = route_file.with_suffix('.report.json')
@@ -530,7 +535,7 @@ def replay(route_json, executable, asset_root=ASSET_ROOT, ticks=None):
     stop = 'completed' if last['terminal'] and last['outcome'] == 6 else 'failed' if last['terminal'] else 'horizon'
     inputs = [decode_pad(pad.record, origin.pad_origin) for pad in pads[:len(states) - 1]]
     return {
-        'origin': origin.id, 'setup': origin.setup, 'ticks': len(states) - 1, 'executed_pads': len(states) - 1,
+        'origin': origin.id, 'setup': origin.setup, 'ibg': origin.ibg, 'ticks': len(states) - 1, 'executed_pads': len(states) - 1,
         'route_ticks': len(route.pads),
         'fighter': columns,
         'items': [[[it[0], it[1], it[2], it[3], it[6], it[7], it[8], it[9], it[10]] for it in row] for row in items],

@@ -411,9 +411,11 @@ with it; ledger rows):
 
   The records come from the user's snapshot sheets of 2026-10-28
   ([`resources/`](resources/), imported by `references.py import-csv`); some
-  depend on exploits the search does not model (the invincibility bypass
-  glitch, geometry clips, glitched burner hits), and which ones is not yet
-  marked. The default's first routes are 3 to 5 times the record, the
+  may depend on geometry clips, glitched burner hits or IBG. The sheets do not
+  identify these dependencies. The native runner now supports cold-boot IBG,
+  and IBG searches use only explicitly flagged external reference times.
+  [IBG support](native-plan.md#optional-invincibility-bypass-glitch-ibg).
+  The default's first routes are 3 to 5 times the record, the
   navigator's 3.4 to 6.2 times.
 
   The rollouts reach targets by the shortest path a 240-tick episode rewards,
