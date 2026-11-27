@@ -2522,9 +2522,15 @@ captures match to the last tick).
   `mpColl_80043754` dividing a move into steps of six units with a step count in the
   hundreds of millions. The pass replays to the same stall. A job is now given twenty
   seconds of processor time (`route_arena.c`), past which it is a stop like a crash;
-  with that the same pass runs through, one job stopped. What made the move so long is
-  not found: whether the game does the same or the port is wrong in that hit is open,
-  and a route through such a state would show it at capture.
+  with that the same pass runs through, one job stopped.
+- **The game does the same.** With `BTT_ARENA_OVERRUNS` set a worker writes the inputs
+  from the origin to the tick it gave up on. Here that is 398 ticks: the fighter in
+  shield on a moving platform, hit a third time at tick 397. Dolphin matches the native
+  run through tick 397 (`fwf-mewtwo-overrun-397-01`), and given 43 more ticks of input
+  it finishes none of them: the pad is polled for 162 more frames and tick 398 never
+  ends (`fwf-mewtwo-overrun-440-diag-01`, captured with no native prediction, since the
+  native run does not end either). The simulator is right about a state in which the
+  game itself stops; the limit is how a search survives meeting one.
 
 ## Next work and acceptance
 

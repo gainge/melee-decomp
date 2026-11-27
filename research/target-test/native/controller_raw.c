@@ -76,6 +76,8 @@ void native_raw_server_row(unsigned tick,const unsigned char* row) {
     memcpy(records+(size_t)(tick-1)*48,row,48);
 }
 unsigned native_raw_count(void) { return count; }
+/* The rows consumed so far, the tick under way included: a route to where the run stands. */
+const unsigned char* native_raw_history(unsigned* ticks) { *ticks=current; return records; }
 void native_raw_step(unsigned tick) {
     if(tick!=current+1||tick>count)fail("invalid raw transport step");current=tick;
     PadLibData* p=&HSD_PadLibData;

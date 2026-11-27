@@ -120,6 +120,7 @@ typedef struct {
     sigjmp_buf stop;
     volatile sig_atomic_t armed;
     unsigned job_milliseconds;
+    const char* overruns;               /* BTT_ARENA_OVERRUNS: a folder for the inputs of jobs past their time */
     fenv_t fenv;
     uintptr_t brk;
     unsigned marks[2 * MARKS], mark_count;
@@ -374,6 +375,8 @@ static void crashed(int signal, siginfo_t* info, void* context)
  * (BTT_ARENA_JOB_MS sets another, for tests). */
 enum { JOB_MILLISECONDS = 20000 };
 
+const unsigned char* native_raw_history(unsigned* ticks);
+
 static void overran(int signal)
 {
     (void) signal;
@@ -388,6 +391,18 @@ static void overran(int signal)
             for (unsigned i = 0; i < RECORD; i++)
                 text[2 * i] = "0123456789abcdef"[record[i] >> 4], text[2 * i + 1] = "0123456789abcdef"[record[i] & 15];
             said(text);
+        }
+    }
+    if (arena->overruns) {
+        /* The inputs from the origin to the tick that did not end, for a capture to say what the game does there. */
+        char name[512];
+        unsigned ticks;
+        const unsigned char* rows = native_raw_history(&ticks);
+        int length = snprintf(name, sizeof name, "%s/overrun-%d-%u.rows", arena->overruns, (int) getpid(), ticks);
+        int file = length > 0 && (size_t) length < sizeof name ? open(name, O_WRONLY | O_CREAT | O_TRUNC | O_CLOEXEC, 0644) : -1;
+        if (file >= 0) {
+            if (write(file, rows, (size_t) ticks * ROW) < 0) {}
+            close(file);
         }
     }
     said("a job past its time");
@@ -700,6 +715,7 @@ void native_route_arena(void)
     }
     if (!a->workers) native_fail("route arena has no workers");
     a->say = getenv("BTT_ARENA_STOPS") != 0;
+    a->overruns = getenv("BTT_ARENA_OVERRUNS");
     a->job_milliseconds = getenv("BTT_ARENA_JOB_MS") ? (unsigned) atoi(getenv("BTT_ARENA_JOB_MS")) : JOB_MILLISECONDS;
     arena = a;
     native_stop_hook = stopped;

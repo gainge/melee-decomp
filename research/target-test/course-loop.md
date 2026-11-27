@@ -143,6 +143,7 @@ What keeps the host as it was found ([`tidy.py`](native/tidy.py)):
   Killed searches once left 1,300 of them holding 9.5 GB, and the host restarted.
 - A job of the arena that takes twenty seconds of processor time is stopped as a crash
   is (`route_arena.c`): one tick the game never finished once held a pass for two hours.
+  `BTT_ARENA_OVERRUNS=FOLDER` keeps the inputs that led to it, for a capture.
 - A search asked to end (`kill`, not `kill -9`) exits as on any exit: scratch folder,
   arena and native processes let go. A tool the loop started ends when the loop does,
   however the loop ended.
