@@ -2518,9 +2518,8 @@ captures match to the last tick).
   165 and 270 of the best) and match Dolphin through the hits. No fighter's floors
   cover these hazards; these routes are the evidence for them so far.
 - **A tick that never ended.** In round 7 one arena worker spent 107 minutes in one
-  tick and the pass waited on it: the fighter at 30% in a hit reaction, and
-  `mpColl_80043754` dividing a move into steps of six units with a step count in the
-  hundreds of millions. The pass replays to the same stall. A job is now given twenty
+  tick and the pass waited on it: the fighter at 30% in a hit reaction, inside
+  `mpColl_80046904` (below). The pass replays to the same stall. A job is now given twenty
   seconds of processor time (`route_arena.c`), past which it is a stop like a crash;
   with that the same pass runs through, one job stopped.
 - **The game does the same.** With `BTT_ARENA_OVERRUNS` set a worker writes the inputs
@@ -2531,6 +2530,12 @@ captures match to the last tick).
   ends (`fwf-mewtwo-overrun-440-diag-01`, captured with no native prediction, since the
   native run does not end either). The simulator is right about a state in which the
   game itself stops; the limit is how a search survives meeting one.
+- **Why the tick never ends.** `mpColl_80046904` repeats its contact passes until the
+  contact flags stop changing, with no bound. Here the fighter, in hitlag in the red
+  cage and 0.108 past its moving floor's end, is squeezed to fit floor and roof exactly;
+  float rounding then alternates the floor test between hit and miss forever. Only
+  overhangs within about 0.005 of that cycle; a search of vanilla Mewtwo on his course
+  found no reachable state that does.
 
 ## Female Wireframe on Mewtwo's course with IBG (2026-11-27)
 
