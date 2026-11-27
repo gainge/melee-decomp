@@ -621,7 +621,10 @@ def calibrate(folder, origin, codes, identity, installed):
     calibration = trial(folder, 'calibration', boot, codes, 'boot', identity, origin.setup, 4)
     recorded = (folder / 'calibration/recorded.dtm').read_bytes()
     initial = offsets(calibration, recorded)
-    first, stride = initial[0], initial[-1] - initial[-2]
+    # The usual gap between ticks: one tick of the few may take a poll more or fewer than its
+    # neighbours, and the source pass reschedules round that; it cannot work from another stride.
+    gaps = [b - a for a, b in zip(initial, initial[1:])]
+    first, stride = initial[0], max(set(gaps), key=gaps.count)
     if stride != 16:
         raise ValueError(f'unqualified Lua poll stride {stride}')
     ini = (installed / 'upstream/Sys/GameSettings/GALE01.ini').read_text()

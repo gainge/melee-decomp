@@ -2568,6 +2568,37 @@ vocabulary of its own, its own folder. Six hours, eight rounds.
   `build/run-viewer` was rebuilt.
 - **Lua export** of the IBG run verifies, and its playback header lists the IBG code.
 
+## Mario on Marth's course with IBG: a fighter with a projectile and a wall jump (2026-11-27)
+
+The loop from the pairing's IBG calibration alone (`mario-on-marth-ibg-cal-01`), the
+Female Wireframe settings, no seed, an empty vocabulary. Six hours, four rounds. The
+references are an RTA record of 7.78 and a TAS of 7.60 (about 581 ticks).
+
+| Round | Minutes | Best ticks | Order |
+|---|---|---|---|
+| 1 | 129 | 690 | 1,2,0,5,3,6,4,7,8,9 |
+| 2 | 50 | 688 | same |
+| 3 | 98 | 682 | 1,2,0,5,3,6,7,4,8,9 |
+| 4 | 75 | 681 | same |
+
+- **A hundred ticks behind.** 681 ticks, 556 frames, timer 9.26, matched in Dolphin
+  through its last tick (`beam-mario-marth-ibg-556-01`): the first capture of a searched
+  route with a projectile and the cape's article in it. The loop found a complete route
+  and then pared ticks off one line; no round changed what the route is.
+- **The moves are known and not used.** The vocabulary holds the wall jump, both
+  fireballs, both up specials and the tornado. The route has no wall jump and one
+  fireball: fired in the air about tick 486 at a target some forty units off, with the
+  fighter in the firing motion for 43 ticks until the break at 522. Two targets go to
+  the aerial cape. Three one-percent flipper hits are taken (ticks 146, 221, 436).
+- **Why a fireball is only ever waited on.** A search state is the fighter's own state
+  (`frame_beam.physical`), and its worth is the way left to the next target of the
+  order. A state that has fired at a target and gone elsewhere is far from that target
+  and counts for nothing until the break, so it is dropped for states still near it.
+  The loop has no way to credit a break that is on its way.
+- **Lua export.** The calibration's four ticks had one a poll short (gaps 16, 16, 12)
+  and the last gap was taken for the stride. The stride is the usual gap; the source
+  pass reschedules round the odd tick. The export then verifies.
+
 ## Next work and acceptance
 
 The pruning benchmark is the acceptance harness: four spawn puzzles, eight or
