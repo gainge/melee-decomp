@@ -74,9 +74,12 @@ function onScriptUpdate()
     if config.mode == 'replay' or config.mode == 'playback' then
         core.timerUpdate()
         if ReadValue8(0x80479D30) == 15 and ReadValue8(0x80479D33) == 1 then
-            -- This build consumes the upstream helper's next index one tick
-            -- later than its label. The table still begins at saver slot 169.
-            runner.executeInputs(core.timerNextInput() + 1)
+            -- An input set during scene frame F is consumed on tick F + 1, on every
+            -- pairing measured. The helper's timerNextInput() names that tick on
+            -- some pairings and the one after on others, by where the controller
+            -- polls fall when the course has loaded, so the frame counter is the
+            -- index. The table still begins at saver slot 169.
+            runner.executeInputs(core.timerCurrentFrame() + 1)
         end
         local frame = ReadValue32(0x80479D60)
         if frame ~= last_frame then

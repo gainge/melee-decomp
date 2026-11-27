@@ -338,14 +338,7 @@ local inputs = {{"idle", 1}, {'all', 2, 'ABXYZLRS', 0, 255, 128, 129},
         identity['reference'] = {'kind': 'native_prediction'}
         self.assertNotIn('not native or capture evidence', E.metadata(identity, {'scene_ticks': 703}))
 
-    def test_lead_frames_and_what_a_replay_follows(self):
-        body = 'local inputs = {\n{"left", 2, 48},\n{"idle", 1}\n}\nreturn inputs\n'
-        self.assertEqual(E.lead(body, 0), body)
-        led = E.lead(body, 2)
-        self.assertEqual(E.parse(led)[:2], [['idle', 2], ['left', 2, 48]])
-        self.assertEqual(sum(c[1] for c in E.parse(led)), sum(c[1] for c in E.parse(body)) + 2)
-        with self.assertRaises(ValueError):
-            E.lead('return {}', 1)
+    def test_what_a_replay_follows_and_the_callback(self):
         row = lambda targets, position: {'gameplay': {'targets': targets, 'fighter': {'position': position}}}
         source = {'samples': [row('a', 'p1'), row('a', 'p2'), row('b', 'p3')]}
         self.assertEqual(E.following(source, source), {'ticks': 3, 'targets': True, 'positions': 3})
@@ -355,8 +348,11 @@ local inputs = {{"idle", 1}, {'all', 2, 'ABXYZLRS', 0, 255, 128, 129},
         self.assertFalse(E.following(source, {'samples': source['samples'][:2]})['targets'])
         identity = {'pairing': ['ganondorf', 'zelda-targets'], 'clock': 1, 'runtime': 'r', 'setup': {'costume': 0},
                     'codes': [], 'game': 'g', 'route': 'h', 'reference': {'kind': 'observed_reference'}}
-        self.assertNotIn('Lead: the table opens', E.metadata(identity, {'scene_ticks': 703}))
-        self.assertIn('opens with 2 idle frames that', E.metadata(identity, {'scene_ticks': 703}, lead_frames=2))
+        text = E.metadata(identity, {'scene_ticks': 703})
+        self.assertIn('executeInputs(Melee_core.timerCurrentFrame() + 1)', text)
+        self.assertNotIn('executeInputs(Melee_core.timerNextInput', text)
+        runner = (E.V.TT / 'scripts/lua_export_runner.lua').read_text()
+        self.assertIn('runner.executeInputs(core.timerCurrentFrame() + 1)', runner, 'the header documents the callback the runner makes')
 
     def test_action_annotations(self):
         import struct
