@@ -2484,6 +2484,48 @@ itself at 925 (`beam-ics-800-right-first-01`, 800 frames, matched). Its breaks f
 ticks from the top one, and the climb is where it trails, slot 7 at 396 where the
 routes that take slot 0 on the way have three targets by 292. Not refined further.
 
+## Female Wireframe on Mewtwo's course: another fighter from nothing (2026-11-26)
+
+The first loop for a fighter other than Ganondorf, and the first with no vocabulary to
+start from: the calibrated case and nothing else, IBG off, with Ice Climbers' settings
+(`--lift --steer --near 0.06 --deep 2 --hope --stale 0.01`, six hours asked). The RTA
+record is 6.99; there was no TAS.
+
+| Round | Minutes | Best after it (ticks) | Its order |
+|---|---:|---:|---|
+| 1 | 79 | 530 | 3, 2, 9, 8, 5, 7, 1, 4, 0, 6 |
+| 2 | 21 | 528 | the same |
+| 3 | 43 | 506 | 3, 2, 9, 8, 5, 0, 7, 1, 4, 6 |
+| 4 | 62 | 431 | 0, 6, 4, 1, 7, 5, 3, 2, 8, 9 |
+| 5 | 66 | 431 | (0, 4, 6, 1, 7, 3, 5, 8, 2, 9 at 435; 0, 4, 6, 1, 7, 5, 3, 2, 8, 9 at 434) |
+| 6 | 24 | 430 | 0, 6, 4, 1, 7, 5, 3, 2, 8, 9 |
+| 7 | 116 (a hang, below) | 430 | two orders at 430 |
+
+430 ticks is 305 frames, timer 5.08 (`beam-fwf-mewtwo-305-01`, and pared as
+`pared-fwf-mewtwo-305-01`; round 1's 530 as `beam-fwf-mewtwo-r1-01`: all three
+captures match to the last tick).
+
+- **The vocabulary was no obstacle.** The first search of the first order completed
+  the course at 1,013 ticks thirteen minutes after the loop began, vocabulary and all;
+  the round's later searches came to 556. Nothing in the loop was told about the
+  fighter.
+- **The order that won was one no neighbour of the best led to.** Rounds 1 to 3
+  refined orders beginning 3, 2, 9, 8 and 8, 9, 2, 3. Round 4's far-off pick (`--hope`)
+  began at target 0 and came to 469 on its first search, 436 on its second: 70 ticks
+  under everything before it. It is the second course running where that stream found
+  the leading shape.
+- **Both captured routes are hit twice by the course's hazards** (10% each, at ticks
+  165 and 270 of the best) and match Dolphin through the hits. No fighter's floors
+  cover these hazards; these routes are the evidence for them so far.
+- **A tick that never ended.** In round 7 one arena worker spent 107 minutes in one
+  tick and the pass waited on it: the fighter at 30% in a hit reaction, and
+  `mpColl_80043754` dividing a move into steps of six units with a step count in the
+  hundreds of millions. The pass replays to the same stall. A job is now given twenty
+  seconds of processor time (`route_arena.c`), past which it is a stop like a crash;
+  with that the same pass runs through, one job stopped. What made the move so long is
+  not found: whether the game does the same or the port is wrong in that hit is open,
+  and a route through such a state would show it at capture.
+
 ## Next work and acceptance
 
 The pruning benchmark is the acceptance harness: four spawn puzzles, eight or

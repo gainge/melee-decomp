@@ -141,6 +141,8 @@ What keeps the host as it was found ([`tidy.py`](native/tidy.py)):
 - A search's scratch folder (`/tmp/btt-route-PID-*`, in memory on this host) is named
   for its process, and every search that starts removes those whose process is gone.
   Killed searches once left 1,300 of them holding 9.5 GB, and the host restarted.
+- A job of the arena that takes twenty seconds of processor time is stopped as a crash
+  is (`route_arena.c`): one tick the game never finished once held a pass for two hours.
 - A search asked to end (`kill`, not `kill -9`) exits as on any exit: scratch folder,
   arena and native processes let go. A tool the loop started ends when the loop does,
   however the loop ended.
@@ -328,7 +330,12 @@ inherits the mode, and a capture of the route boots with the code.
 
 ## Another fighter
 
-Untested. What is per fighter, or was only exercised on Ganondorf:
+Run once: Female Wireframe on Mewtwo's course (2026-11-26), from the calibrated case
+alone, came to 430 ticks in seven rounds
+([evidence log](experiments/navigation-history.md)). Its first search built the
+vocabulary and completed the course in thirteen minutes. A build made after the
+fighter was ported is needed (`gate.py --out-root build/NAME --quick`); `finish`
+refuses an older one. What is per fighter, or was only exercised on those two:
 
 - **Port and floors:** the fighter must be registered and match its ratchet floors
   (the `fighter-eager-port` skill), then be calibrated on each course it is to run.

@@ -69,6 +69,7 @@
 #include <sys/rseq.h>
 #include <sys/stat.h>
 #include <sys/syscall.h>
+#include <sys/time.h>
 #include <sys/wait.h>
 #include <ucontext.h>
 #include <unistd.h>
@@ -118,6 +119,7 @@ typedef struct {
     size_t out_used;
     sigjmp_buf stop;
     volatile sig_atomic_t armed;
+    unsigned job_milliseconds;
     fenv_t fenv;
     uintptr_t brk;
     unsigned marks[2 * MARKS], mark_count;
@@ -366,6 +368,38 @@ static void crashed(int signal, siginfo_t* info, void* context)
     siglongjmp(arena->stop, 2);
 }
 
+/* A tick the game never finishes is a stop like a crash: collision divides a move into steps of
+ * a fixed length, and a state whose move is absurdly long spends hours in one tick. A job's ticks
+ * are thousands at most and take well under a second, so this much processor time is no job's
+ * (BTT_ARENA_JOB_MS sets another, for tests). */
+enum { JOB_MILLISECONDS = 20000 };
+
+static void overran(int signal)
+{
+    (void) signal;
+    if (!arena->armed) return;
+    if (arena->say) {
+        /* Where the game stood, for whoever reads the stop: the state record in hex. */
+        static unsigned char record[RECORD];
+        static char text[2 * RECORD + 1];
+        bool ended;
+        unsigned tick = native_route_now(&ended);
+        if (native_route_state_binary(record, RECORD, tick, ended) == RECORD) {
+            for (unsigned i = 0; i < RECORD; i++)
+                text[2 * i] = "0123456789abcdef"[record[i] >> 4], text[2 * i + 1] = "0123456789abcdef"[record[i] & 15];
+            said(text);
+        }
+    }
+    said("a job past its time");
+    siglongjmp(arena->stop, 2);
+}
+
+static void limit(unsigned milliseconds)
+{
+    struct itimerval timer = {.it_value = {.tv_sec = milliseconds / 1000, .tv_usec = milliseconds % 1000 * 1000}};
+    setitimer(ITIMER_VIRTUAL, &timer, 0);
+}
+
 /* A job run where the worker stands: nonzero if the game stopped in it. Its
  * writes, a stop's included, are undone by the caller. */
 static int run(Job* job)
@@ -375,12 +409,14 @@ static int run(Job* job)
     int stop = sigsetjmp(a->stop, 1);
     if (!stop) {
         a->armed = 1;
+        limit(a->job_milliseconds);
         if (held->op == 'N')
             held->stop = native_route_program(held->data, held->count, held->budget, held->flags, seen);
         else
             native_route_rows(held->data, held->count);
         if (held->op == 'S') native_fail("a stop asked of the route arena");
     }
+    limit(0);
     a->armed = 0;
     if (stop) fesetenv(&a->fenv);
     return stop;
@@ -485,6 +521,9 @@ static void worker(unsigned index)
     for (int signal = 1; signal < 32; signal++)
         if (signal == SIGSEGV || signal == SIGBUS || signal == SIGFPE || signal == SIGILL || signal == SIGABRT)
             sigaction(signal, &action, 0);
+    struct sigaction late = {.sa_handler = overran, .sa_flags = SA_ONSTACK | SA_NODEFER};
+    sigemptyset(&late.sa_mask);
+    sigaction(SIGVTALRM, &late, 0);
     fegetenv(&a->fenv);
     /* The fork itself wrote to this process's memory (the C library's, at least): the origin again. */
     for (unsigned page = 0; page < a->pages; page++) {
@@ -661,6 +700,7 @@ void native_route_arena(void)
     }
     if (!a->workers) native_fail("route arena has no workers");
     a->say = getenv("BTT_ARENA_STOPS") != 0;
+    a->job_milliseconds = getenv("BTT_ARENA_JOB_MS") ? (unsigned) atoi(getenv("BTT_ARENA_JOB_MS")) : JOB_MILLISECONDS;
     arena = a;
     native_stop_hook = stopped;
     if (getcontext(&a->context)) native_fail("route arena context");

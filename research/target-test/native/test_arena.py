@@ -73,6 +73,15 @@ def check(session, origin):
             if previous is not root:
                 previous.close()
             previous = kept
+    # A job given a millisecond of processor time: stopped as a crash is, and the worker serves the next.
+    session.environment['BTT_ARENA_JOB_MS'] = '1'
+    try:
+        with A.Arena(session, workers=1, slots=8) as arena:
+            (first, _), second = arena.run([(b'B', A.ORIGIN, [(origin.neutral(),) * 400, ()])])[0]
+            assert first == 1 and second[0] == 0 and plain(second[1]) == plain(root.state), (origin.id, 'a job past its time')
+            stops += 1
+    finally:
+        del session.environment['BTT_ARENA_JOB_MS']
     return {'points': points, 'native_stops': stops, 'tracked_pages': pages}
 
 
