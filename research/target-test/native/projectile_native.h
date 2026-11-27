@@ -34,6 +34,7 @@ extern bool native_generic_unrelocated_model;
 HSD_GObj* native_generic_spawn(SpawnItem*);
 void native_generic_animation(HSD_GObj*, s32, Item_StateChangeFlags);
 void native_projectile_emit(void);
+void native_projectile_created(const Item* ip);
 void native_projectile_collision_record(int kind, void* source,
                                         HitCapsule* hit, Item* target,
                                         HurtCapsule* hurt);

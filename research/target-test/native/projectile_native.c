@@ -35,3 +35,10 @@ void pl_8003EB30(float damage, int player, int sub, int victim,
 
 /* Read-only target/item/fighter observations share this source-owned include. */
 #include "course_target.inc"
+
+/* An article can be made and destroyed inside one tick (a fireball fired into a flipper), leaving its
+ * address in the victims of what it struck without ever standing in a tick's item list. */
+void native_projectile_created(const Item* ip)
+{
+    if (native_integrated_course) remember_item(ip);
+}

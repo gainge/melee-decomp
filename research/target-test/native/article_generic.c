@@ -390,6 +390,7 @@ HSD_GObj* native_generic_spawn(SpawnItem* spawn)
     if (!ip || ip->entity != result || ip->kind != spawn->kind || ip->owner != owner ||
         ip->xC4_article_data != it_804D6D38[spawn->kind - It_Kind_Kuriboh])
         native_fail("original generic article constructor state changed");
+    native_projectile_created(ip);
     return result;
 }
 
@@ -454,6 +455,7 @@ HSD_GObj* native_pulled_item_spawn(SpawnItem* spawn)
     if (!ip || ip->entity != result || ip->kind != spawn->kind ||
         ip->xC4_article_data != it_804D6D24[spawn->kind])
         native_fail("original pulled item constructor state changed");
+    native_projectile_created(ip);
     return result;
 }
 
