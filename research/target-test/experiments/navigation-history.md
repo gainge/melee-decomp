@@ -2532,6 +2532,37 @@ captures match to the last tick).
   native run does not end either). The simulator is right about a state in which the
   game itself stops; the limit is how a search survives meeting one.
 
+## Female Wireframe on Mewtwo's course with IBG (2026-11-27)
+
+The same loop from the pairing's IBG calibration (`female-wireframe-on-mewtwo-ibg-cal-01`,
+both boots one seed, 240 ticks matched): the standard run's settings, no seed, an empty
+vocabulary of its own, its own folder. Six hours, eight rounds.
+
+| Round | Minutes | Best ticks | Order |
+|---|---|---|---|
+| 1 | 77 | 563 | 0,5,4,6,1,7,8,9,2,3 |
+| 2 | 24 | 559 | same |
+| 3 | 50 | 435 | 0,4,6,1,7,8,5,9,2,3 |
+| 4 | 23 | 432 | same |
+| 5 | 77 | 431 | 0,7,6,4,1,8,5,9,2,3 |
+| 6 | 22 | 430 | 0,4,6,1,7,8,5,9,2,3 |
+| 7–8 | 50 | 430 | same |
+
+- **The same time by another route.** 430 ticks, 305 frames, timer 5.08, matched in
+  Dolphin through its last tick (`beam-fwf-mewtwo-ibg-305-01`). The standard best is 430
+  by the order 0,6,4,1,7,5,3,2,8,9.
+- **The glitch is used and buys nothing here.** The IBG route is hit four times (40%,
+  ticks 145, 188, 263, 337) and is never protected after a hit; the standard route is
+  hit twice and is protected for 11 and 16 ticks. Each route run on the other case
+  leaves six targets, so neither is the other in disguise. Two searches of one length
+  are no proof that no IBG route is shorter: the cases also differ in seed, and each
+  mode has been searched once.
+- **The modes stay apart.** The loop refuses the standard folder for the IBG case
+  ("course output belongs to another origin"). The run viewer's build has to know the
+  mode: registering the IBG run failed on a build made before IBG until
+  `build/run-viewer` was rebuilt.
+- **Lua export** of the IBG run verifies, and its playback header lists the IBG code.
+
 ## Next work and acceptance
 
 The pruning benchmark is the acceptance harness: four spawn puzzles, eight or
