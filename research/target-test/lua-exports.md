@@ -3,7 +3,7 @@
 The run viewer prepares a Lua download only after the original route and a fresh
 Lua replay agree on the outcome, exact internal timer, scene horizon and remaining
 target slots. **Lua outcome verified** is separate from native capture evidence.
-It does not assert equal trajectories, RNG histories, or controller samples.
+It asserts the endpoint and the targets on every tick ([what a replay must do](#what-a-replay-must-do)), not equal RNG histories or controller samples.
 Completion, death and unfinished routes use the same gate.
 
 Select a registered or discovered run, choose **Prepare Lua export**, and wait for
@@ -118,6 +118,29 @@ Two measured timing boundaries matter:
   `input_runner.executeInputs(Melee_core.timerNextInput() + 1)`. Without that
   measured offset, the Ganondorf/Fox proof replays one scene tick late and fails
   the exact timer/outcome gate. The table itself is neither shifted nor trimmed.
+- The upstream timer settles on the scene's start in one of two ways, and which one
+  depends on where the controller polls fall when the course has loaded (polling
+  drift). In one, the standard callback plays a table on time; in the other, one tick
+  early. Every Ganondorf pairing exported before 2026-11-26 was the first kind; Female
+  Wireframe on Mewtwo's course, Male Wireframe on Mario's and Sheik are the second.
+  The exporter replays the extracted table and, when the replay does not follow the
+  source playback, tries it again behind one to three idle frames. A table published
+  with such a lead says so in its header and in `format.json` (`lead_frames`); the
+  rest of the table is the saver's. With the Polling Drift Fix code enabled the
+  second kind does not occur (measured on Female Wireframe on Mewtwo's course: on
+  time with no lead); that code is not part of the playback setup.
+
+## What a replay must do
+
+A replay is accepted when its endpoint is the expected one and the targets stand as
+the source playback's on every tick. Of the leads that give that, one whose fighter
+also stands where the source's did on every tick is preferred; every export verified
+so far has met that too. `verification.json` lists each lead tried with both counts.
+The endpoint alone is not enough: a three-target route replayed one tick early ends
+with the same targets and timer at its horizon.
+
+A route with inputs before tick 85 that matter (a stick held through the countdown)
+cannot be exported: the table starts where the saver does.
 
 InputSaver normalizes dead-zone stick values; the upstream runner does not restore
 analog trigger levels explicitly. Digital L/R can therefore replay differently

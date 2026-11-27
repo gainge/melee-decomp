@@ -504,6 +504,32 @@ def extraction_request(result):
              int.from_bytes(sample[:4], 'big'), int.from_bytes(sample[4:], 'big')))
 
 
+# Idle frames tried before a table's first command, in order. The upstream timer settles on the scene's
+# start in one of two ways, by pairing, and the standard callback then plays a table on time or one
+# tick early; the longer leads are for a start not yet met.
+LEADS = (0, 1, 2, 3)
+
+
+def lead(body, frames):
+    """`body` with `frames` idle frames before its first command."""
+    if not frames:
+        return body
+    opening = 'local inputs = {\n'
+    if not body.startswith(opening):
+        raise ValueError('input table does not open as InputSaver writes it')
+    return opening + f'{{"idle", {frames}}},\n' + body[len(opening):]
+
+
+def following(source, replay):
+    """How a replay follows the source playback tick by tick: whether the targets stand as the source's
+    on every tick, and on how many ticks the fighter stands where the source's did."""
+    rows = list(zip(source['samples'], replay['samples']))
+    whole = len(source['samples']) == len(replay['samples'])
+    return {'ticks': len(source['samples']),
+            'targets': whole and all(a['gameplay']['targets'] == b['gameplay']['targets'] for a, b in rows),
+            'positions': sum(a['gameplay']['fighter']['position'] == b['gameplay']['fighter']['position'] for a, b in rows)}
+
+
 def input_coverage(commands, extraction, horizon):
     duration = sum(command[1] for command in commands)
     expected = extraction['recorded_frames'] + int(extraction['appended_final'])
@@ -550,7 +576,7 @@ def trial(folder, name, movie, codes, config, identity, setup, ticks, extract=Fa
     return result
 
 
-def metadata(identity, expected, annotated=False):
+def metadata(identity, expected, annotated=False, lead_frames=0):
     fighter, course = identity['pairing']
     setup = {key: identity[key] for key in ('pairing', 'clock', 'runtime', 'setup', 'codes', 'game')}
     setup['endpoint'] = expected
@@ -574,6 +600,9 @@ def metadata(identity, expected, annotated=False):
         'On each callback: Melee_core.timerUpdate(); during BTT gameplay call',
         'input_runner.executeInputs(Melee_core.timerNextInput() + 1).',
         'The +1 is the measured TASLabz callback-to-consumption offset; do not trim the table.',
+        *([f'Lead: the table opens with {lead_frames} idle frame{"" if lead_frames == 1 else "s"} that the route does not have. On this',
+           'pairing the callback above plays a table that many ticks early (measured against the source playback).']
+          if lead_frames else []),
         'Movie playback must be inactive during gameplay. Four standard GC ports; neutral host controls.',
         'InputSaver is required for extraction only. Disable it for replay.',
         'Sheik: hold A through stage load.' if fighter == 'sheik' else 'Select the recorded fighter and course using the codes below.',
@@ -657,21 +686,44 @@ def finish(folder, identity, origin, pads, expected, source, name, cal, codes):
     coverage = input_coverage(commands, extraction, horizon)
     write_json(folder / 'format.json', coverage | {'commands': len(commands),
                                       'saver_start_index': 169, 'replay_callback_offset': 1})
-    (folder / 'inputs.lua').write_text(body)
     update(folder, 'verifying', 'Replaying the extracted table in a fresh process without InputSaver')
-    replay = trial(folder, 'replay', cal['boot'], codes, 'playback', identity, origin.setup, horizon)
-    if source['startup']['rng'] != replay['startup']['rng']:
-        raise ValueError('independent replay boot RNG differs from source playback')
-    comparison = compare(expected, endpoint(replay))
+    attempts, chosen = [], None
+    for frames in LEADS:
+        table = lead(body, frames)
+        (folder / 'inputs.lua').write_text(table)
+        replay = trial(folder, 'replay' if not frames else f'replay-lead-{frames}', cal['boot'], codes, 'playback',
+                       identity, origin.setup, horizon)
+        if source['startup']['rng'] != replay['startup']['rng']:
+            raise ValueError('independent replay boot RNG differs from source playback')
+        comparison = compare(expected, endpoint(replay))
+        follows = following(source, replay)
+        attempts.append({'lead_frames': frames, 'comparison': comparison} | follows)
+        if comparison['matched'] and follows['targets']:
+            # A replay that stands where the source stood on every tick is the route; one that only breaks
+            # the targets when the source did is kept in case no lead gives the first.
+            if follows['positions'] == follows['ticks']:
+                chosen = (frames, table, replay, comparison)
+                break
+            chosen = chosen or (frames, table, replay, comparison)
+    frames, table, replay, comparison = chosen or (0, body, None, attempts[0]['comparison'])
+    (folder / 'inputs.lua').write_text(table)
+    write_json(folder / 'verification.json', {'expected': expected, 'source': endpoint(source),
+               'replay': endpoint(replay) if replay else None, 'comparison': comparison, 'lead_frames': frames,
+               'attempts': attempts, 'input_saver_during_replay': False})
+    if replay is None:
+        held = any(pad != origin.neutral() for pad in pads[:84])
+        raise ValueError('standard Lua replay changed the outcome, timer or targets: ' + json.dumps(comparison['differences'])
+                         + f'; no lead of {list(LEADS[1:])} idle frames follows the source either'
+                         + ('; the route has inputs before tick 85, which an InputSaver table cannot carry' if held else ''))
+    body, commands = table, parse(table)
+    coverage = coverage | {'duration': coverage['duration'] + frames, 'lead_frames': frames}
+    write_json(folder / 'format.json', coverage | {'commands': len(commands),
+                                      'saver_start_index': 169, 'replay_callback_offset': 1})
     changed = [a['tick'] for a, b in zip(source['samples'], replay['samples']) if a['raw'][:22] != b['raw'][:22]]
     write_json(folder / 'normalization.json', {'changed_consumed_input_ticks': changed,
                'startup_non_neutral_ticks': [i + 1 for i, pad in enumerate(pads[:84]) if pad != origin.neutral()],
                'source_analog_trigger_ticks': [i + 1 for i, pad in enumerate(pads[:horizon])
                                                if any(R.RECORD.unpack(pad.record)[1:3])]})
-    write_json(folder / 'verification.json', {'expected': expected, 'source': endpoint(source),
-               'replay': endpoint(replay), 'comparison': comparison, 'input_saver_during_replay': False})
-    if not comparison['matched']:
-        raise ValueError('standard Lua replay changed the outcome, timer or targets: ' + json.dumps(comparison['differences']))
     L.runtime(identity['runtime'])
     # Annotate from the replay just verified: the table's frame 1 is the tick
     # the saver's first record feeds, `duration` frames before the endpoint.
@@ -679,7 +731,7 @@ def finish(folder, identity, origin, pads, expected, source, name, cal, codes):
     starts = A.action_starts(commands, replay['samples'], first_tick, identity['pairing'][0])
     body = A.annotate(body, starts)
     write_json(folder / 'annotations.json', {'first_tick': first_tick, 'starts': starts})
-    output = (metadata(identity, expected, annotated=True) + body).encode()
+    output = (metadata(identity, expected, annotated=True, lead_frames=frames) + body).encode()
     parse(output.decode())
     (folder / 'export.lua').write_bytes(output)
     update(folder, 'ready', 'Lua outcome verified', outcome_verified=True, lua_sha256=sha(output), endpoint=expected)
