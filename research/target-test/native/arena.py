@@ -28,17 +28,17 @@ PROGRAMS = 8192                    # programs kept packed at most
 KEYS = ('tick', 'terminal', 'outcome', 'remaining_targets', 'broken_targets', 'break_order', 'match_frames',
         'timer_seconds', 'timer_subframes', 'stock', 'rng_seed', 'motion_id', 'anim_frame', 'allow_interrupt',
         'ground_or_air', 'facing', 'jumps_used', 'percent', 'jumpsquat', 'on_platform', 'input_disabled', 'wall',
-        'wall_jumps_used', 'can_wall_jump', 'items', 'own_items')
+        'wall_jumps_used', 'can_wall_jump', 'items', 'own_items', 'flying')
 
 
 def state_of(fields):
     """The route server's state dict of one unpacked record (as route.decode_state)."""
-    state = dict(zip(KEYS, fields[1:27]))
+    state = dict(zip(KEYS, fields[1:28]))
     state['route_server'] = 'state'
     state['terminal'] = bool(state['terminal'])
     state['break_order'] = format(state['break_order'], 'x')
-    state['position'], state['velocity'] = [fields[27], fields[28]], [fields[29], fields[30]]
-    state['hash'] = format(fields[31], '016x')
+    state['position'], state['velocity'] = [fields[28], fields[29]], [fields[30], fields[31]]
+    state['hash'] = format(fields[32], '016x')
     return state
 
 

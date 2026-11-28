@@ -934,13 +934,13 @@ class SnapshotPool:
 # the JSON state in its order, little-endian. Floats are the JSON values (the
 # server prints each with %.9g and reads it back), so a decoded record equals
 # the JSON state dict field for field.
-STATE_RECORD = struct.Struct('<BIBIiIQIIIiIidiidIddiiiIiIIddddQ')
+STATE_RECORD = struct.Struct('<BIBIiIQIIIiIidiidIddiiiIiIIIddddQ')
 
 
 def decode_state(data):
     """(status, state dict) of one binary state reply."""
     (status, tick, terminal, outcome, remaining, broken, order, frames, seconds, subframes, stock, seed, motion,
-     anim, allow, air, facing, jumps, percent, squat, platform, disabled, wall, wall_jumps, can_wall, items, own,
+     anim, allow, air, facing, jumps, percent, squat, platform, disabled, wall, wall_jumps, can_wall, items, own, flying,
      x, y, vx, vy, h) = STATE_RECORD.unpack(data)
     return status, {'route_server': 'state', 'tick': tick, 'terminal': bool(terminal), 'outcome': outcome,
                     'remaining_targets': remaining, 'broken_targets': broken, 'break_order': format(order, 'x'),
@@ -948,7 +948,7 @@ def decode_state(data):
                     'rng_seed': seed, 'motion_id': motion, 'anim_frame': anim, 'allow_interrupt': allow,
                     'ground_or_air': air, 'facing': facing, 'jumps_used': jumps, 'percent': percent,
                     'jumpsquat': squat, 'on_platform': platform, 'input_disabled': disabled, 'wall': wall,
-                    'wall_jumps_used': wall_jumps, 'can_wall_jump': can_wall, 'items': items, 'own_items': own,
+                    'wall_jumps_used': wall_jumps, 'can_wall_jump': can_wall, 'items': items, 'own_items': own, 'flying': flying,
                     'position': [x, y], 'velocity': [vx, vy], 'hash': format(h, '016x')}
 
 

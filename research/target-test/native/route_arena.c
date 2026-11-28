@@ -83,7 +83,7 @@ const char* native_route_program(const unsigned char* data, unsigned steps, unsi
                                  void (*seen)(void));
 extern bool native_quiet_output;
 
-enum { PAGE = 4096, ROW = 48, PROGRAM_STEP = ROW + 10, PROGRAM_STEPS = 256, RECORD = 161, REGIONS = 64,
+enum { PAGE = 4096, ROW = 48, PROGRAM_STEP = ROW + 10, PROGRAM_STEPS = 256, RECORD = 165, REGIONS = 64,
        OWN = 32, MARKS = 64, WORKERS = 256 };
 #define ORIGIN 0xFFFFFFFFu
 #define RESERVE ((size_t) 16 << 20)     /* heap the game may come to allocate in a run */

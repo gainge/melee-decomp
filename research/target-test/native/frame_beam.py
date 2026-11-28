@@ -1049,16 +1049,17 @@ class Beam:
         on its way then: judged there, the state that fired and left for the next target is a state far
         from its own target with nothing to show, and only shots that land inside the firing motion
         were ever kept. What a projectile will do is settled when it is made, whatever the fighter does
-        after, so it is asked once, when a state's count of its own articles rises, and handed down
+        after, so it is asked once, when a state's count of its articles in flight rises (those that strike
+        with a hitbox of their own: a cape the fighter swings is the fighter's move), and handed down
         (state['promise']: {target: tick}) while articles are out. It is asked with the stick let go
         and held each way, since the fall after a shot may be one that has to be steered to survive: a
         way that dies has reported its breaks until then, and the earliest of any way is taken."""
         asked = {}
         for fine, (node, pad, state, _, _) in fresh.items():
             before = node.state
-            if not state['own_items']:
+            if not state['flying']:
                 state['promise'] = {}
-            elif state['own_items'] > before['own_items'] or 'promise' not in before:
+            elif state['flying'] > before['flying'] or 'promise' not in before:
                 asked.setdefault(id(node), (node, [], []))
                 asked[id(node)][1].append(state)
                 which = (pad, 'promise')
