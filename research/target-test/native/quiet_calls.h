@@ -1,0 +1,24 @@
+/* Quiet emitter calls, for the translation units whose observation emitters
+ * run every tick (course.c, course_target.inc).
+ *
+ * quiet_output.c keeps the contract that a quiet run evaluates every argument
+ * of every emitter call, so it stops where an observed run stops. These macros
+ * keep that contract at the call site: a quiet call evaluates its arguments,
+ * left to right, and makes no call. The emitters make thousands of calls a
+ * tick, and the varargs entry of an empty quiet printf was most of their cost.
+ * An observed call is the call as written.
+ *
+ * Include after <stdio.h>: the names are function-like macros, and stdio.h
+ * declares them. */
+#ifndef NATIVE_QUIET_CALLS_H
+#define NATIVE_QUIET_CALLS_H
+#include <stdbool.h>
+#include <stdio.h>
+
+extern bool native_quiet_output;
+
+#pragma GCC diagnostic ignored "-Wunused-value"
+#define printf(...) (native_quiet_output ? ((void) (__VA_ARGS__), 0) : printf(__VA_ARGS__))
+#define puts(text) (native_quiet_output ? ((void) (text), 0) : puts(text))
+#define putchar(c) (native_quiet_output ? (unsigned char) (c) : putchar(c))
+#endif

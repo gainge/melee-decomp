@@ -37,6 +37,7 @@
 #include <sysdolphin/baselib/gobjplink.h>
 #include <sysdolphin/baselib/random.h>
 #include <melee/lb/lb_00B0.h>
+#include "quiet_calls.h"
 
 extern StageData grTPc_StageData;
 extern CollJoint* groundCollJoint;

@@ -2,9 +2,10 @@
  *
  * The executable defines the stdio entry points its observation emitters link
  * (fortified and plain printf, puts, putchar, putc), so they take precedence over
- * libc's. A quiet run still makes every emitter call and evaluates every argument,
+ * libc's. A quiet run still evaluates every argument of every emitter call,
  * including the consistency checks some emitters carry, and so stops exactly where
  * an observed run stops; it skips only the formatting, about two thirds of a tick.
+ * The per-tick emitters skip the call itself as well (quiet_calls.h).
  *
  * No <stdio.h> here: with _FORTIFY_SOURCE it defines printf as an inline wrapper. */
 #include <stdarg.h>

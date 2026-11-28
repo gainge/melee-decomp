@@ -192,19 +192,29 @@ void native_scheduler_init_integrated(void)
 }
 
 /* Diagnostic-only observer inserted after original RNG state writes. */
-/* Retained routes keep their bounded trace sizes; course and DTM runs record
- * every draw of a full recording. This storage records original draws and
+/* Retained routes keep their bounded trace sizes; course and DTM runs count
+ * every draw of a full recording up to their limit. Only the first draws are
+ * kept: readers ask for the startup draws and the count. Storage for the whole
+ * limit was most of the process's static memory, and the route arena scans
+ * every tracked page on every branch. This storage records original draws and
  * never supplies or changes the gameplay RNG state. */
-static unsigned startup_rng_seed[1u<<20],startup_rng_kind[1u<<20],startup_rng_count;
+enum { RNG_TRACE_STORED = 4096 };
+static unsigned startup_rng_seed[RNG_TRACE_STORED],startup_rng_kind[RNG_TRACE_STORED],startup_rng_count;
 void native_rng_draw_record(unsigned seed,unsigned kind)
 {
     if(!native_integrated_course)return;
     if(startup_rng_count>=native_caps.rng_observation_limit)native_fail("RNG diagnostic storage exhausted");
-    startup_rng_seed[startup_rng_count]=seed;startup_rng_kind[startup_rng_count++]=kind;
+    if(startup_rng_count<RNG_TRACE_STORED){startup_rng_seed[startup_rng_count]=seed;startup_rng_kind[startup_rng_count]=kind;}
+    ++startup_rng_count;
 }
 unsigned native_rng_draw_count(void){return startup_rng_count;}
-unsigned native_rng_draw_seed(unsigned index){if(index>=startup_rng_count)native_fail("invalid RNG trace index");return startup_rng_seed[index];}
-unsigned native_rng_draw_kind(unsigned index){if(index>=startup_rng_count)native_fail("invalid RNG trace index");return startup_rng_kind[index];}
+static void rng_trace_readable(unsigned index)
+{
+    if(index>=startup_rng_count)native_fail("invalid RNG trace index");
+    if(index>=RNG_TRACE_STORED)native_fail("RNG trace index past the draws kept");
+}
+unsigned native_rng_draw_seed(unsigned index){rng_trace_readable(index);return startup_rng_seed[index];}
+unsigned native_rng_draw_kind(unsigned index){rng_trace_readable(index);return startup_rng_kind[index];}
 void native_proc_trace_before(HSD_GObj* gobj,unsigned priority){if(!native_integrated_course)return;if(proc_event_count==1024)native_fail("procedure diagnostic storage exhausted");unsigned* e=proc_events[proc_event_count++];e[0]=priority;e[1]=gobj->p_link;e[2]=gobj->classifier;}
 void native_proc_trace_after(void){if(native_integrated_course)++proc_completed;}
 void native_proc_trace_emit(void){if(proc_completed!=proc_event_count)native_fail("incomplete scheduler invocation");printf("{\"proc_order\":[");for(unsigned i=0;i<proc_event_count;++i)printf("%s[%u,%u,%u]",i?",":"",proc_events[i][0],proc_events[i][1],proc_events[i][2]);printf("]}\n");proc_event_count=proc_completed=0;}

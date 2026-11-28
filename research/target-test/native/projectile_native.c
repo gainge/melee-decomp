@@ -19,6 +19,7 @@
 #include <sysdolphin/baselib/gobj.h>
 #include <sysdolphin/baselib/gobjplink.h>
 #include <sysdolphin/baselib/jobj.h>
+#include "quiet_calls.h"
 
 /* plbonuslib.c: pl_8003EB30 updates cumulative bonus damage, victim tables,
  * and a bonus no-hit counter. This bounded target victim (slot6) has no

@@ -174,19 +174,28 @@ bool native_course_terminal_emit(unsigned tick) {
 #include <sysdolphin/baselib/gobj.h>
 extern unsigned native_broken_targets;
 extern unsigned long long native_break_order;
-/* A word at a time: the fighter and a dozen items are fifty kilobytes, and hashed a byte
- * at a time they cost a state reply more than the tick before it. */
+/* A word at a time, in four independent chains: the fighter and a dozen items are fifty
+ * kilobytes, and one chain waits on each multiply before the next, which made the hash a
+ * tenth of a search's time. Hashes compare only within one process tree (they include
+ * heap addresses), so its values are free to differ from any other build's. */
+#define ROUTE_HASH_STEP(lane, word) (lane = (lane ^ (word)) * 0x9E3779B97F4A7C15ull, lane ^= lane >> 32)
 static unsigned long long route_hash(unsigned long long h,const void* data,size_t size) {
     const unsigned char* p = data;
+    unsigned long long a = h, b = h ^ 0x243F6A8885A308D3ull, c = h ^ 0x13198A2E03707344ull, d = h ^ 0xA4093822299F31D0ull;
     size_t i = 0;
+    for (; i + 32 <= size; i += 32) {
+        unsigned long long w[4];
+        memcpy(w, p + i, 32);
+        ROUTE_HASH_STEP(a, w[0]); ROUTE_HASH_STEP(b, w[1]); ROUTE_HASH_STEP(c, w[2]); ROUTE_HASH_STEP(d, w[3]);
+    }
     for (; i + 8 <= size; i += 8) {
         unsigned long long word;
         memcpy(&word, p + i, 8);
-        h = (h ^ word) * 0x9E3779B97F4A7C15ull;
-        h ^= h >> 32;
+        ROUTE_HASH_STEP(a, word);
     }
-    for (; i < size; ++i) h = (h ^ p[i]) * 0x100000001B3ull;
-    return h;
+    for (; i < size; ++i) a = (a ^ p[i]) * 0x100000001B3ull;
+    ROUTE_HASH_STEP(a, b); ROUTE_HASH_STEP(a, c); ROUTE_HASH_STEP(a, d);
+    return a;
 }
 /* Every collision line where it is now (moving joints included): endpoints,
  * kind, pass-through and enabled (a hidden joint's lines, disabled by
