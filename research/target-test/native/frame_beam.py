@@ -158,6 +158,8 @@ COMPLETED = 6
 POSITION, VELOCITY = 1.0, 0.25    # the fine cell's grain, in stage units and units per tick
 AHEAD = 4.0                       # ticks of its velocity a state is judged ahead of itself
 HORIZON = 90                      # ticks a state that cannot act is followed for
+SHOT = 4.0                        # the grain of the places a shot is remembered from
+PROMISE = 120                     # ticks a state with a new article of its own is followed for, to see what the article breaks
 FALLING, FALLS = 0.5, 8          # units a tick of falling speed to a niche, and the niches of it at most
 NEAR = 4.0                        # units to the side of its target within which a followed state is not steered
 PACE = 0.5                        # least units a tick the guide's distance is priced at
@@ -242,6 +244,8 @@ class Vocabulary:
         # known: {kind: [expansions learned from, each pad's class by its child's cell, the choices,
         #                each pad's class by its child's cell and the cell LATER ticks on, each pad's latent rank]}
         self.pads, self.known, self.random = pads, {}, random.Random(seed)
+        # shots: {course: {(x, y, target): ticks}}, the places a projectile fired there broke the target, ticks on (Beam.promise)
+        self.shots = {}
         self.frozen = False     # no kind already learned is tried whole again: the search is then its inputs' alone
 
     def choose(self, key):
@@ -274,7 +278,8 @@ class Vocabulary:
         return entry[4][pad] if entry is not None else 0
 
     def save(self, path):
-        path.write_bytes(pickle.dumps({'pads': self.pads, 'grain': (POSITION, VELOCITY), 'later': self.LATER, 'known': self.known}))
+        path.write_bytes(pickle.dumps({'pads': self.pads, 'grain': (POSITION, VELOCITY), 'later': self.LATER, 'known': self.known,
+                                       'shots': self.shots}))
 
     def load(self, path):
         """What an earlier search of the same fighter learned: kinds are the fighter's, not the course's.
@@ -282,7 +287,7 @@ class Vocabulary:
         learned without looking past a pad's own tick is kept and learned from again."""
         kept = pickle.loads(path.read_bytes())
         if kept['pads'] == self.pads and tuple(kept.get('grain', (1.0, 0.25))) == (POSITION, VELOCITY):
-            self.known = kept['known']
+            self.known, self.shots = kept['known'], kept.get('shots', {})
             if kept.get('later') != self.LATER:
                 self.known = {key: [0, entry[1], entry[2], list(entry[1]), [0] * self.pads] for key, entry in self.known.items()}
 
@@ -551,6 +556,16 @@ class Beam:
             seeds = tuple((across, up, HIT) for across, up in sorted(self.hits))
             for field in {id(field): field for _, field in self.guide.samples}.values():
                 field.reseed(seeds)
+        self.shots = self.vocabulary.shots.setdefault(self.session.origin.id, {})
+        if args.promise and self.shots:
+            # A place a projectile is known to break a target from is as near it as the shot's ticks are
+            # worth, wherever the target is: the guide leads a fighter to the target itself, and a shot
+            # from across the course is fired only by a state that is there for another reason.
+            shots = {}
+            for (x, y, slot), ticks in self.shots.items():
+                shots.setdefault(slot, []).append((x, y, float(ticks)))
+            for field in {id(field): field for _, field in self.guide.samples}.values():
+                field.shoot(shots)
         # Made now, before scorers are forked, which would each make them again.
         self.guide.prepare(self.order)
         # What a state that cannot act is followed with (settle): the stick held to a side, or let go, and
@@ -1022,7 +1037,70 @@ class Beam:
                 self.settled[fine][side] = (first, aerial, end)
         for fine in [fine for fine in fresh if fine not in ends]:
             del fresh[fine]
+        if self.args.promise:
+            self.promise(fresh, ends)
         return ends
+
+    def promise(self, fresh, ends):
+        """Credit each child for the targets its articles in flight will break: every end it is judged
+        from is given those targets as broken, at the ticks they will be.
+
+        A rollout stops where the fighter can act again, and a projectile fired at a far target is still
+        on its way then: judged there, the state that fired and left for the next target is a state far
+        from its own target with nothing to show, and only shots that land inside the firing motion
+        were ever kept. What a projectile will do is settled when it is made, whatever the fighter does
+        after, so it is asked once, when a state's count of its own articles rises, and handed down
+        (state['promise']: {target: tick}) while articles are out. It is asked with the stick let go
+        and held each way, since the fall after a shot may be one that has to be steered to survive: a
+        way that dies has reported its breaks until then, and the earliest of any way is taken."""
+        asked = {}
+        for fine, (node, pad, state, _, _) in fresh.items():
+            before = node.state
+            if not state['own_items']:
+                state['promise'] = {}
+            elif state['own_items'] > before['own_items'] or 'promise' not in before:
+                asked.setdefault(id(node), (node, [], []))
+                asked[id(node)][1].append(state)
+                which = (pad, 'promise')
+                programs = self.followers.get(which)
+                if programs is None:
+                    programs = self.followers[which] = [
+                        R.Program((R.Step(self.pads[pad], 1, 1), R.Step(self.pads[stick], PROMISE, PROMISE)), PROMISE + 1, False, True)
+                        for stick in self.sticks.values()]
+                asked[id(node)][2].extend(programs)
+            else:
+                state['promise'] = before['promise']
+        ways = len(self.sticks)
+        for (_, states, _), replies in zip(asked.values(), self.programs([(node, programs) for node, _, programs in asked.values()])):
+            self.rollouts += len(replies)
+            for index, state in enumerate(states):
+                found = {}
+                for _, marks in replies[index * ways:(index + 1) * ways]:
+                    for tick, mask in marks or ():
+                        for slot in self.order:
+                            if slot not in self.floors and mask >> slot & 1 and not state['broken_targets'] >> slot & 1:
+                                found[slot] = min(tick, found.get(slot, tick))
+                state['promise'] = found
+                x, y = state['position']
+                for slot, tick in found.items():
+                    key = (round(x / SHOT) * SHOT, round(y / SHOT) * SHOT, slot)
+                    self.shots[key] = min(tick - state['tick'], self.shots.get(key, tick - state['tick']))
+        for fine, (_, _, state, _, _) in fresh.items():
+            owed = {slot: tick for slot, tick in state['promise'].items() if not state['broken_targets'] >> slot & 1}
+            if not owed:
+                continue
+            credited = []
+            for end in ends[fine]:
+                left = sorted((tick, slot) for slot, tick in owed.items() if not end['broken_targets'] >> slot & 1)
+                if left and not end['terminal']:
+                    end, mask = dict(end), end['broken_targets']
+                    marks = list(end.get('marks') or [(end['tick'], mask)])
+                    for tick, slot in left:
+                        mask |= 1 << slot
+                        marks.append((max(tick, end['tick']), mask))
+                    end['broken_targets'], end['marks'] = mask, marks
+                credited.append(end)
+            ends[fine] = credited
 
     def score(self, tick, mask, ends, late):
         """What the cut ranks a child by, for each target it may make for: (the targets of its band broken
@@ -1551,6 +1629,8 @@ def main(argv=None):
     parser.add_argument('--steer', action=argparse.BooleanOptionalAction, default=False,
                         help="follow a state that cannot act in the air with the stick let go and held hard and half "
                              "either way, not only let go and hard toward its target: a search of a climb took 1.7 times as long")
+    parser.add_argument('--promise', action=argparse.BooleanOptionalAction, default=True,
+                        help='credit a state for the targets its articles in flight will break (Beam.promise)')
     parser.add_argument('--steer-late', action=argparse.BooleanOptionalAction, default=True,
                         help="with --steer: a move is steered from its second tick. On the tick it begins it is followed "
                              "let go and held toward its target only. Following what cannot act is four fifths of a "

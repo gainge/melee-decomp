@@ -74,6 +74,18 @@ class GeometryTests(unittest.TestCase):
         self.assertGreater(f.distance(16, -50, 1), 80)
         self.assertLess(f.distance(0, 0, 95), 12)
 
+    def test_a_place_a_shot_broke_a_target_from_is_near_it(self):
+        # Across a wall from the target, a place a shot is known to break it from: the way there and the
+        # shot's cost, where the way round the wall is longer; with a climb that runs out as well.
+        f = field([(0, -40, 0, 40, 8, 0, 1)], (30, 0))
+        far = f.distance(0, -30, 0)
+        f.shoot({0: [(-20, 0, 10.0)]})
+        self.assertAlmostEqual(f.distance(0, -20, 0), 10.0)
+        self.assertAlmostEqual(f.distance(0, -30, 0), 20.0, delta=CELL)
+        self.assertLess(f.distance(0, -30, 0), far)
+        self.assertLess(f.distance(0, 20, 0), 12, 'beside the target the way to it is the shorter')
+        self.assertAlmostEqual(f.distance(0, -20, 0, 0.0, (16.0, 12.0)), 10.0)
+
     def test_blocked_query_has_no_answer(self):
         # A query inside a wall is unknown, never a path through it; the
         # search prices it as the straight line and its corrections take over.

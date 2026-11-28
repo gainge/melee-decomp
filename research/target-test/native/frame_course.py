@@ -499,6 +499,10 @@ class Course:
                     for kind, entry in read['known'].items():
                         if kind not in kept['known'] or entry[0] > kept['known'][kind][0]:
                             kept['known'][kind] = entry
+                    for course, shots in read.get('shots', {}).items():
+                        known = kept.setdefault('shots', {}).setdefault(course, {})
+                        for shot, ticks in shots.items():
+                            known[shot] = min(ticks, known.get(shot, ticks))
         if kept is None:
             return False
         self.vocabulary.write_bytes(pickle.dumps(kept))

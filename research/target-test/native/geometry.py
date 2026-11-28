@@ -110,6 +110,7 @@ class Field:
                 cell = self.cell(x0 + (x1 - x0) * i / steps, y0 + (y1 - y0) * i / steps)
                 if cell is not None:
                     self.blocked[cell] = 1
+        self.shots = {}
         self.distances = {slot: self._dijkstra(track) for slot, track in targets.items()}
         self._lifted, self._stands = {}, None
 
@@ -123,7 +124,7 @@ class Field:
         return (self.x0 + (cell % self.width + .5) * CELL,
                 self.y0 + (cell // self.width + .5) * CELL)
 
-    def _dijkstra(self, track):
+    def _dijkstra(self, track, shots=()):
         width, height, blocked = self.width, self.height, self.blocked
         distance = [math.inf] * (width * height)
         queue = []
@@ -140,6 +141,10 @@ class Field:
                         if cell is not None and cost < distance[cell]:
                             distance[cell] = cost
                             queue.append((cost, cell))
+        for cell, cost in shots:
+            if cost < distance[cell]:
+                distance[cell] = cost
+                queue.append((cost, cell))
         # Packed: a list holds a float object per cell, four times the size, and a course whose lines
         # change has a field per arrangement and target.
         return array('d', self._flood(distance, queue, math.inf if self.limit is None else self.limit))
@@ -148,6 +153,23 @@ class Field:
         """Every target's distances again, with `reach` (as the constructor's) seeded as well."""
         self.reach = tuple(reach)
         self.distances = {slot: self._dijkstra(track) for slot, track in self.targets.items()}
+
+    def shoot(self, shots):
+        """Places a target is known to break from at a distance, each at a cost of its own: `shots` is
+        {target: [(x, y, cost)]}, the places a projectile fired there has broken it (frame_beam's promise)
+        with the way that is still worth. A target's distances are then the least of the way to it and
+        the way to such a place and its cost."""
+        self.shots = {}
+        for slot, seeds in shots.items():
+            costs = {}
+            for x, y, cost in seeds:
+                cell = self.open_cell(x, y)
+                if cell is not None and cost < costs.get(cell, math.inf):
+                    costs[cell] = cost
+            if slot in self.targets and costs:
+                self.shots[slot] = sorted(costs.items())
+                self.distances[slot] = self._dijkstra(self.targets[slot], self.shots[slot])
+        self._lifted = {}
 
     def add(self, slot, points):
         """One more thing to come to, at any of `points`: a floor to stand on is priced as a target is."""
@@ -293,13 +315,14 @@ class Field:
         if made is None:
             levels = int((lift[0] + lift[1]) / CELL) + 1
             strike = min(levels - 1, math.ceil(lift[1] / CELL))     # the least climb left with the special unspent
-            cells = self.struck(self.targets[slot])
+            cells, shots = self.struck(self.targets[slot]), self.shots.get(slot, [])
             made = self._lifted[key] = table(
                 (b'climb', struct.pack('<IIIIdd', self.width, self.height, levels, strike, CELL, UPWARD), bytes(self.blocked),
-                 bytes(self.stands()), array('I', cells).tobytes()), lambda: self._climb(cells, levels, strike))
+                 bytes(self.stands()), array('I', cells).tobytes(), *([b''.join(struct.pack('<Id', *shot) for shot in shots)] if shots else [])),
+                lambda: self._climb(cells, levels, strike, shots))
         return made
 
-    def _climb(self, cells, levels, strike):
+    def _climb(self, cells, levels, strike, shots=()):
         width, height, blocked, stands = self.width, self.height, self.blocked, self.stands()
         distance = array('d', [math.inf]) * (width * height * levels)
         queue = []
@@ -307,6 +330,12 @@ class Field:
             for left in range(strike, levels):
                 distance[cell * levels + left] = 0.0
                 queue.append((0.0, cell * levels + left))
+        for cell, cost in shots:
+            # Whatever climb is left: the place is one a shot was fired from, not one to strike from.
+            for left in range(levels):
+                if cost < distance[cell * levels + left]:
+                    distance[cell * levels + left] = cost
+                    queue.append((cost, cell * levels + left))
         heapq.heapify(queue)
         moves = [(di, dj, CELL * math.hypot(di, dj * (UPWARD if dj < 0 else 1.0)))
                  for di in (-1, 0, 1) for dj in (-1, 0, 1) if di or dj]
