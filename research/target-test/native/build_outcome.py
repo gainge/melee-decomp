@@ -351,10 +351,10 @@ typedef struct {
 } NativeRouteSummary;
 void ftCommon_8007D5D4(Fighter*);
 void ftCo_Fall_Enter(HSD_GObj*);
-/* The fighter put in the air at a place, at rest or rising: a survey of what its projectiles break from where
+/* The fighter put in the air at a place, at rest, drifting or rising: a survey of what its projectiles break from where
  * (controller_raw.c's placing row). Nothing in the original does this, so what follows is
  * guidance for a search and never evidence. */
-void native_place_fighter(float x, float y, int facing, float rising) {
+void native_place_fighter(float x, float y, int facing, float drift, float rising) {
     HSD_GObj* fighter = Player_GetEntity(0);
     Fighter* fp = GET_FIGHTER(fighter);
     fp->cur_pos.x = x; fp->cur_pos.y = y;
@@ -362,7 +362,9 @@ void native_place_fighter(float x, float y, int facing, float rising) {
     fp->self_vel.x = fp->self_vel.y = fp->x8c_kb_vel.x = fp->x8c_kb_vel.y = fp->gr_vel = 0.0f;
     ftCommon_8007D5D4(fp);
     ftCo_Fall_Enter(fighter);
-    fp->self_vel.y = rising;
+    /* As parts of the fighter's own: its drift in the air at its fastest, a jump from the ground as it leaves. */
+    fp->self_vel.x = drift * fp->co_attrs.air_drift_max;
+    fp->self_vel.y = rising * fp->co_attrs.jump_v_initial_velocity;
     fp->coll_data.cur_pos = fp->coll_data.last_pos = fp->cur_pos;
 }
 static void route_summary(NativeRouteSummary* s) {

@@ -6,8 +6,9 @@ to something else, and its guide leads a fighter to a target itself: a shot
 from across the course at a target far down the order is fired by no state.
 What a projectile breaks is the engine's to say and needs no route to the
 place it is fired from. The fighter is put falling at each open place of the
-course's grid, facing each way, falling and again rising (a shot under a
-ceiling is one fired on the way up), the special is pressed, and the run is
+course's grid, facing each way, falling and rising, still and drifting each
+way (a shot under a ceiling is fired on the way up, one under an overhang
+drifted into), the special is pressed, and the run is
 followed until the projectile is gone: the targets that break are remembered
 by where the fighter was when the projectile appeared, as a search remembers
 its own shots (frame_beam.Beam.promise), in the same file.
@@ -42,15 +43,18 @@ PRESS = 40          # ticks from the press within which a projectile appears, or
 FLIGHT = 150        # ticks a placed shot is followed for
 BATCH = 256         # programs to a request
 LATE = 8            # ticks past the usual a projectile may appear, where the fighter lands first
-RISING = 1.2        # the speed upward a rising fighter is placed with: about a jump's, part way up
+ROOM = 60.0         # units under the highest open place the press is measured from: room to rise into
+# How a placed fighter moves as it presses: (across, of its fastest drift in the air; up, of the speed its jump leaves the ground with)
+MOVES = tuple((drift, rising) for rising in (0.0, 0.5) for drift in (0.0, 1.0, -1.0))
 
 
 class Place:
-    """A pad whose row puts the fighter in the air at (x, y) facing `facing`, at rest or moving up at
-    `rising`, before its tick, and then is `pad`."""
+    """A pad whose row puts the fighter in the air at (x, y) facing `facing` before its tick, and then is
+    `pad`: at rest, or moving across at `drift` of its fastest drift in the air and up at `rising` of the
+    speed its jump leaves the ground with."""
 
-    def __init__(self, origin, x, y, facing, pad, rising=0.0):
-        placing = b'PLCE' + struct.pack('<ffbf', x, y, facing, rising)
+    def __init__(self, origin, x, y, facing, pad, drift=0.0, rising=0.0):
+        placing = b'PLCE' + struct.pack('<ffbff', x, y, facing, drift, rising)
         self.record = placing + pad.record
         origin._rows[self.record] = origin._sample(origin._group(pad))[:12] + placing + bytes(36 - len(placing))
 
@@ -60,10 +64,11 @@ def survey(session, world, arena, tick, grain, log=print):
     appeared at, on the grid of `grain`, and each target it then broke, the ticks from its appearing to
     the break; the course as it stands at `tick`.
 
-    The fighter is placed falling from rest and again rising, each so that the projectile appears at the
-    grid's place. A place under a ceiling is one a fighter fires from on its way up, and a falling
-    fighter would have to begin inside the ceiling to fire there; a place over a floor is the other way
-    about. A shot is remembered by where the projectile did appear, whatever was asked for: a fighter
+    The fighter is placed falling from rest and rising, still and drifting each way (MOVES), each so
+    that the projectile appears at the grid's place. A place under a ceiling is one a fighter fires
+    from on its way up, and a falling fighter would have to begin inside the ceiling to fire there; a
+    place over a floor is the other way about; a place under an overhang is drifted into from beside
+    it. A shot is remembered by where the projectile did appear, whatever was asked for: a fighter
     that struck something on the way was somewhere else."""
     origin = session.origin
     neutral, special = origin.neutral(), origin.pad(('B',))
@@ -74,26 +79,27 @@ def survey(session, world, arena, tick, grain, log=print):
         # from a place in the open: the highest open cell, nearest the middle.
         open_cells = [field.centre(cell) for cell in range(field.width * field.height) if not field.blocked[cell]]
         x0, y0 = max(open_cells, key=lambda place: (place[1], -abs(place[0])))
-        y0 -= 2 * RISING * PRESS      # room over it to rise into
+        y0 -= ROOM      # room over it to rise into
         moves, lead = [], None
-        for rising in (0.0, RISING):
-            states = arena.run([(b'B', base.slot, [(Place(origin, x0, y0, 1, special, rising),) + (neutral,) * wait for wait in range(PRESS)])])[0]
+        for drift, rising in MOVES:
+            states = arena.run([(b'B', base.slot, [(Place(origin, x0, y0, 1, special, drift, rising),) + (neutral,) * wait for wait in range(PRESS)])])[0]
             lead = next((wait for wait, (_, state) in enumerate(states) if state and state['flying']), None)
             if lead is None:
                 return {}, 0
-            moves.append((rising, states[lead][1]['position'][1] - y0))
+            moves.append((drift, rising, states[lead][1]['position'][0] - x0, states[lead][1]['position'][1] - y0))
         # The ticks the press holds the fighter for: until it can first act again.
         (_, freed, _, _), = arena.run([(b'N', base.slot, [R.Program((R.Step(Place(origin, x0, y0, 1, special), 1, 1),
                                                                       R.Step(neutral, 0, F.HORIZON, 'free')), F.HORIZON + 1, False, False)])])[0]
         commit = freed['tick'] - tick - 1
         log(f'the projectile appears {lead} ticks after the press, the fighter held {commit} ticks; '
-            + ', '.join(f'{"rising" if rising else "falling"} it has moved {moved:+.1f}' for rising, moved in moves))
+            + ', '.join(f'drift {drift:+.0f} rise {rising:.1f}: moved {across:+.1f}, {up:+.1f}' for drift, rising, across, up in moves))
         places = []
         for cell in range(field.width * field.height):
             x, y = field.centre(cell)
             if not field.blocked[cell] and x % grain < S.CELL and y % grain < S.CELL:
-                places += [(x - x % grain, y - y % grain - moved, facing, rising) for facing in (1, -1) for rising, moved in moves]
-        firsts = [Place(origin, x, y, facing, special, rising) for x, y, facing, rising in places]
+                places += [(x - x % grain - across, y - y % grain - up, facing, drift, rising)
+                           for facing in (1, -1) for drift, rising, across, up in moves]
+        firsts = [Place(origin, x, y, facing, special, drift, rising) for x, y, facing, drift, rising in places]
         programs = [R.Program((R.Step(first, 1, 1), R.Step(neutral, FLIGHT, FLIGHT)), FLIGHT + 1, False, True) for first in firsts]
         appear = [(first,) + (neutral,) * lead for first in firsts]
         spans = range(0, len(places), BATCH)
