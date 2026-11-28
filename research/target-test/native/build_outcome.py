@@ -349,6 +349,21 @@ typedef struct {
     float anim_frame, facing, percent, jumpsquat, x, y, vx, vy;
     unsigned long long hash;
 } NativeRouteSummary;
+void ftCommon_8007D5D4(Fighter*);
+void ftCo_Fall_Enter(HSD_GObj*);
+/* The fighter put falling at a place, at rest: a survey of what its projectiles break from where
+ * (controller_raw.c's placing row). Nothing in the original does this, so what follows is
+ * guidance for a search and never evidence. */
+void native_place_fighter(float x, float y, int facing) {
+    HSD_GObj* fighter = Player_GetEntity(0);
+    Fighter* fp = GET_FIGHTER(fighter);
+    fp->cur_pos.x = x; fp->cur_pos.y = y;
+    fp->facing_dir = facing < 0 ? -1.0f : 1.0f;
+    fp->self_vel.x = fp->self_vel.y = fp->x8c_kb_vel.x = fp->x8c_kb_vel.y = fp->gr_vel = 0.0f;
+    ftCommon_8007D5D4(fp);
+    ftCo_Fall_Enter(fighter);
+    fp->coll_data.cur_pos = fp->coll_data.last_pos = fp->cur_pos;
+}
 static void route_summary(NativeRouteSummary* s) {
     VsSceneController* controller = gmVs_GetSceneController();
     int total;

@@ -503,6 +503,7 @@ class Course:
                         known = kept.setdefault('shots', {}).setdefault(course, {})
                         for shot, ticks in shots.items():
                             known[shot] = min(ticks, known.get(shot, ticks))
+                    kept.setdefault('commit', {}).update(read.get('commit', {}))
         if kept is None:
             return False
         self.vocabulary.write_bytes(pickle.dumps(kept))

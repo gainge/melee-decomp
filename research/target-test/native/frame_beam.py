@@ -246,6 +246,7 @@ class Vocabulary:
         self.pads, self.known, self.random = pads, {}, random.Random(seed)
         # shots: {course: {(x, y, target): ticks}}, the places a projectile fired there broke the target, ticks on (Beam.promise)
         self.shots = {}
+        self.commit = {}     # {course: the ticks firing a projectile holds the fighter} (shot_survey)
         self.frozen = False     # no kind already learned is tried whole again: the search is then its inputs' alone
 
     def choose(self, key):
@@ -279,7 +280,7 @@ class Vocabulary:
 
     def save(self, path):
         path.write_bytes(pickle.dumps({'pads': self.pads, 'grain': (POSITION, VELOCITY), 'later': self.LATER, 'known': self.known,
-                                       'shots': self.shots}))
+                                       'shots': self.shots, 'commit': self.commit}))
 
     def load(self, path):
         """What an earlier search of the same fighter learned: kinds are the fighter's, not the course's.
@@ -287,7 +288,7 @@ class Vocabulary:
         learned without looking past a pad's own tick is kept and learned from again."""
         kept = pickle.loads(path.read_bytes())
         if kept['pads'] == self.pads and tuple(kept.get('grain', (1.0, 0.25))) == (POSITION, VELOCITY):
-            self.known, self.shots = kept['known'], kept.get('shots', {})
+            self.known, self.shots, self.commit = kept['known'], kept.get('shots', {}), kept.get('commit', {})
             if kept.get('later') != self.LATER:
                 self.known = {key: [0, entry[1], entry[2], list(entry[1]), [0] * self.pads] for key, entry in self.known.items()}
 
@@ -1060,6 +1061,7 @@ class Beam:
             if not state['flying']:
                 state['promise'] = {}
             elif state['flying'] > before['flying'] or 'promise' not in before:
+                state['fired'] = state['flying'] > before['flying']
                 asked.setdefault(id(node), (node, [], []))
                 asked[id(node)][1].append(state)
                 which = (pad, 'promise')
@@ -1083,7 +1085,9 @@ class Beam:
                                 found[slot] = min(tick, found.get(slot, tick))
                 state['promise'] = found
                 x, y = state['position']
-                for slot, tick in found.items():
+                # Remembered only from where the projectile appeared: a state whose parent's promise is
+                # unknown asks with one already on its way, and stands somewhere else.
+                for slot, tick in found.items() if state.pop('fired') else ():
                     key = (round(x / SHOT) * SHOT, round(y / SHOT) * SHOT, slot)
                     self.shots[key] = min(tick - state['tick'], self.shots.get(key, tick - state['tick']))
         for fine, (_, _, state, _, _) in fresh.items():

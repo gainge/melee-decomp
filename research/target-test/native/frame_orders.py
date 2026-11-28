@@ -73,6 +73,7 @@ import itertools
 import json
 import math
 import os
+import pickle
 import time
 from pathlib import Path
 
@@ -238,6 +239,7 @@ class Costs:
     falls ninety units every 300 ticks, takes it with the target beside it in twelve ticks, and an order
     that came to the pair a hundred ticks sooner would find it sixty units lower."""
     ENOUGH, MARGIN, LEAST, ALIKE, APART = 8, 0.5, 5.0, 10.0, 4.0
+    GRID = 16.0             # the grain firing places are kept at
     KNOWN, UNDER = 3, 0.5   # pairs from a target that make a floor for the rest, and how far under it a hope must be to be raised
 
     def __init__(self, distance, pace, spots, track=None):
@@ -259,6 +261,7 @@ class Costs:
         self.offsets = {}   # where a fighter has stood to each target as it broke, from the target: {slot: [(across, up)]}
         self.where = {}     # a pair's measurements with where the fighter stood at each end: {(before, after, rough): [(ticks, place, place)]}
         self.legs = {}      # the same between stands: {(before, after, rough): [(ticks, offset, offset, began, ended)]} (chain)
+        self.fired, self.commit = {}, 0.0   # places a projectile breaks each target from, and the ticks firing one takes (fire)
 
     def place(self, slot, tick):
         """Where a target is at a tick, if it moves and the tick is known; else where it was when it broke."""
@@ -276,6 +279,25 @@ class Costs:
         and an order that took it in passing was priced as a climb of that."""
         x, y = self.place(slot, tick)
         return [(x + across, y + up) for across, up in self.offsets.get(slot, ())] or [(x, y)]
+
+    def fire(self, shots, commit):
+        """The places a projectile is known to break each target from ({(x, y, target): ticks}, a survey's
+        or a search's own) and the ticks the fighter is held by firing one.
+
+        A pair is priced by how far apart its targets are, and a target taken by a shot is taken from
+        wherever the shot is fired: beside the target before it, or on the way to the one after. Its
+        pair in is then the way to the firing place and the firing, and its pair out begins there. An
+        order that takes a far target early by a shot is otherwise never the model's pick, whatever
+        the shots known."""
+        self.commit, places = commit, {}
+        for (x, y, slot), ticks in shots.items():
+            # One place to a square of GRID: a pair's hope is the least over every pair of places.
+            key = (slot, round(x / self.GRID), round(y / self.GRID))
+            if key not in places or ticks < places[key][2]:
+                places[key] = (x, y, ticks)
+        self.fired = {}
+        for (slot, _, _), (x, y, ticks) in places.items():
+            self.fired.setdefault(slot, []).append((x, y))
 
     @staticmethod
     def span(start, end):
@@ -371,13 +393,22 @@ class Costs:
         """What the fit says of a pair, whatever it has taken: the least over where a fighter has stood to
         each of its targets, less MARGIN of the fit's error; guide distance at the pace until there is a fit."""
         if self.fitted is None:
-            return self.distance[before, after] / self.pace
+            plain = self.distance[before, after] / self.pace
+            if not self.fired.get(after) and not self.fired.get(before):
+                return plain
+            # By a shot, as the crow flies at the pace: the guide's distances are between the targets.
+            starts = self.stands(before, since) + self.fired.get(before, [])
+            return min([plain] + [math.dist(start, end) / self.pace + self.commit for start in starts for end in self.fired.get(after, [])]
+                       + ([min(math.dist(start, end) for start in self.fired[before] for end in self.stands(after)) / self.pace]
+                          if self.fired.get(before) else []))
         weights, error = self.fitted
         timed = since is not None and (before in self.moving or after in self.moving)
 
         def fitted(tick):
-            return min(sum(weight * value for weight, value in zip(weights, self.span(start, end)))
-                       for start in self.stands(before, since) for end in self.stands(after, tick)) - self.MARGIN * error
+            starts = self.stands(before, since) + self.fired.get(before, [])
+            ends = [(end, 0.0) for end in self.stands(after, tick)] + [(end, self.commit) for end in self.fired.get(after, [])]
+            return min(sum(weight * value for weight, value in zip(weights, self.span(start, end))) + held
+                       for start in starts for end, held in ends) - self.MARGIN * error
 
         # A target that moves: where it will be when the leg ends, which is the leg's own length on.
         return fitted(since + max(self.LEAST, fitted(since))) if timed else fitted(None)
@@ -802,6 +833,9 @@ def main(argv=None):
     kept = args.route
     order, breaks, moved, distance, pace, spots, track, stood = measured(kept)
     costs = Costs(distance, pace, spots, track)
+    if args.vocabulary is not None and args.vocabulary.exists():
+        learned = pickle.loads(args.vocabulary.read_bytes())
+        costs.fire(learned.get('shots', {}).get(origin.id, {}), learned.get('commit', {}).get(origin.id, 0.0))
     searched, ways, started = {tuple(order)}, [kept] if kept else [], time.perf_counter()
     best = breaks[-1] + 1 if kept else math.inf
     finite = lambda ticks: ticks if math.isfinite(ticks) else None

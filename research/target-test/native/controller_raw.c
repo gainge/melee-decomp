@@ -75,6 +75,7 @@ void native_raw_server_row(unsigned tick,const unsigned char* row) {
     if(!records||tick!=current+1||tick>count)fail("invalid route server row");
     memcpy(records+(size_t)(tick-1)*48,row,48);
 }
+void native_place_fighter(float,float,int) __attribute__((weak));
 unsigned native_raw_count(void) { return count; }
 /* The rows consumed so far, the tick under way included: a route to where the run stands. */
 const unsigned char* native_raw_history(unsigned* ticks) { *ticks=current; return records; }
@@ -82,6 +83,15 @@ void native_raw_step(unsigned tick) {
     if(tick!=current+1||tick>count)fail("invalid raw transport step");current=tick;
     PadLibData* p=&HSD_PadLibData;
     const unsigned char* raw=records+(size_t)(tick-1)*48;
+    /* A placing row: the first port's pad as ever, and in place of the second's a place to put the
+     * fighter before the tick (x, y as floats and a facing). The other ports are as the tick before. */
+    unsigned char placed[48];
+    if(!memcmp(raw+12,"PLCE",4)){
+        float x,y;memcpy(&x,raw+16,4);memcpy(&y,raw+20,4);
+        if(tick<2||!native_place_fighter)fail("placing row without a fighter to place");
+        native_place_fighter(x,y,(signed char)raw[24]);
+        memcpy(placed,raw,12);memcpy(placed+12,raw-36,36);raw=placed;
+    }
     for(unsigned i=0;i<4;i++) {
         const unsigned char* b=raw+12*i;PADStatus* pad=&slot.stat[i];
         pad->button=(unsigned)b[0]<<8|b[1];pad->stickX=b[2];pad->stickY=b[3];
