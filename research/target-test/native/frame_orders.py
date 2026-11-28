@@ -835,7 +835,7 @@ def main(argv=None):
     costs = Costs(distance, pace, spots, track)
     if args.vocabulary is not None and args.vocabulary.exists():
         learned = pickle.loads(args.vocabulary.read_bytes())
-        costs.fire(learned.get('shots', {}).get(origin.id, {}), learned.get('commit', {}).get(origin.id, 0.0))
+        costs.fire(learned.get('shots', {}).get(origin.id, {}), learned.get('commit', {}).get(origin.id, {}).get('held', 0.0))
     searched, ways, started = {tuple(order)}, [kept] if kept else [], time.perf_counter()
     best = breaks[-1] + 1 if kept else math.inf
     finite = lambda ticks: ticks if math.isfinite(ticks) else None

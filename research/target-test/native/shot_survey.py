@@ -60,7 +60,7 @@ class Place:
 
 
 def survey(session, world, arena, tick, grain, log=print):
-    """({(x, y, target): ticks}, the ticks the press holds the fighter): for each place a projectile
+    """({(x, y, target): ticks}, the ticks the press holds the fighter, the ticks from it to the projectile): for each place a projectile
     appeared at, on the grid of `grain`, and each target it then broke, the ticks from its appearing to
     the break; the course as it stands at `tick`.
 
@@ -85,7 +85,7 @@ def survey(session, world, arena, tick, grain, log=print):
             states = arena.run([(b'B', base.slot, [(Place(origin, x0, y0, 1, special, drift, rising),) + (neutral,) * wait for wait in range(PRESS)])])[0]
             lead = next((wait for wait, (_, state) in enumerate(states) if state and state['flying']), None)
             if lead is None:
-                return {}, 0
+                return {}, 0, 0
             moves.append((drift, rising, states[lead][1]['position'][0] - x0, states[lead][1]['position'][1] - y0))
         # The ticks the press holds the fighter for: until it can first act again.
         (_, freed, _, _), = arena.run([(b'N', base.slot, [R.Program((R.Step(Place(origin, x0, y0, 1, special), 1, 1),
@@ -127,7 +127,7 @@ def survey(session, world, arena, tick, grain, log=print):
                         # From no distance too: a projectile breaks a target without the hit's freeze on the fighter.
                         if 0 <= ticks < shots.get(key, FLIGHT):
                             shots[key] = ticks
-        return shots, commit
+        return shots, commit, lead
     finally:
         base.close()
 
@@ -146,14 +146,14 @@ def main(argv=None):
     origin, started = R.Origin(args.case), time.time()
     with R.RouteSession((args.build_dir / 'scene-start-probe').resolve(), args.asset_root.resolve(), origin) as session:
         with S.World(session, ticks=args.track_ticks, calibrate=False) as world, A.Arena(session, args.arena, slots=16) as arena:
-            shots, commit = survey(session, world, arena, args.tick, args.grain)
+            shots, commit, lead = survey(session, world, arena, args.tick, args.grain)
     vocabulary = F.Vocabulary(len(F.BUTTONS) * len(F.STICKS))
     if args.vocabulary.exists():
         vocabulary.load(args.vocabulary)
     known = vocabulary.shots.setdefault(origin.id, {})
     for key, ticks in shots.items():
         known[key] = min(ticks, known.get(key, ticks))
-    vocabulary.commit[origin.id] = commit
+    vocabulary.commit[origin.id] = {'held': commit, 'lead': lead}
     vocabulary.save(args.vocabulary)
     by = collections.Counter(slot for _, _, slot in shots)
     print(json.dumps({'origin': origin.id, 'tick': args.tick, 'places': len(shots), 'targets': dict(sorted(by.items())),

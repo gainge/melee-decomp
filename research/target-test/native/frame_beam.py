@@ -246,7 +246,7 @@ class Vocabulary:
         self.pads, self.known, self.random = pads, {}, random.Random(seed)
         # shots: {course: {(x, y, target): ticks}}, the places a projectile fired there broke the target, ticks on (Beam.promise)
         self.shots = {}
-        self.commit = {}     # {course: the ticks firing a projectile holds the fighter} (shot_survey)
+        self.commit = {}     # {course: {'held': the ticks firing a projectile holds the fighter, 'lead': those before it appears}} (shot_survey)
         self.frozen = False     # no kind already learned is tried whole again: the search is then its inputs' alone
 
     def choose(self, key):
@@ -560,11 +560,11 @@ class Beam:
         self.shots = self.vocabulary.shots.setdefault(self.session.origin.id, {})
         if args.promise and self.shots:
             # A place a projectile is known to break a target from is as near it as the shot's ticks are
-            # worth, wherever the target is: the guide leads a fighter to the target itself, and a shot
+            # worth (from the press to the break), wherever the target is: the guide leads a fighter to the target itself, and a shot
             # from across the course is fired only by a state that is there for another reason.
-            shots = {}
+            shots, lead = {}, self.vocabulary.commit.get(self.session.origin.id, {}).get('lead', 0)
             for (x, y, slot), ticks in self.shots.items():
-                shots.setdefault(slot, []).append((x, y, float(ticks)))
+                shots.setdefault(slot, []).append((x, y, float(ticks + lead)))
             for field in {id(field): field for _, field in self.guide.samples}.values():
                 field.shoot(shots)
         # Made now, before scorers are forked, which would each make them again.
@@ -1042,6 +1042,15 @@ class Beam:
             self.promise(fresh, ends)
         return ends
 
+    def shot(self, state, found):
+        """Remember where a projectile appeared and what it will break: only from there. A state whose
+        parent's promise is unknown asks with one already on its way, and stands somewhere else."""
+        x, y = state['position']
+        for slot, tick in found.items():
+            if tick >= state['tick']:
+                key = (round(x / SHOT) * SHOT, round(y / SHOT) * SHOT, slot)
+                self.shots[key] = min(tick - state['tick'], self.shots.get(key, tick - state['tick']))
+
     def promise(self, fresh, ends):
         """Credit each child for the targets its articles in flight will break: every end it is judged
         from is given those targets as broken, at the ticks they will be.
@@ -1050,18 +1059,30 @@ class Beam:
         on its way then: judged there, the state that fired and left for the next target is a state far
         from its own target with nothing to show, and only shots that land inside the firing motion
         were ever kept. What a projectile will do is settled when it is made, whatever the fighter does
-        after, so it is asked once, when a state's count of its articles in flight rises (those that strike
-        with a hitbox of their own: a cape the fighter swings is the fighter's move), and handed down
+        after, so it is asked once and handed down: when a state begins a move that will have put an
+        article in flight by the time it can act again (those that strike with a hitbox of their own: a
+        cape the fighter swings is the fighter's move), or when one appears unasked. From the press and
+        not from the appearing: for the ticks between, a state that has fired is a state falling away
+        from its target with nothing to show, and is cut before its projectile exists. So it is handed down
         (state['promise']: {target: tick}) while articles are out. It is asked with the stick let go
         and held each way, since the fall after a shot may be one that has to be steered to survive: a
         way that dies has reported its breaks until then, and the earliest of any way is taken."""
         asked = {}
         for fine, (node, pad, state, _, _) in fresh.items():
             before = node.state
-            if not state['flying']:
+            risen = state['flying'] > before['flying']
+            # On its way out: the state cannot act, and where it first can an article is in flight that is
+            # not yet.
+            coming = not free(state) and any(end['flying'] > state['flying'] for end in ends[fine])
+            if before.get('ahead'):
+                # The projectile its parent was asked about, appearing now or still to.
+                state['promise'], state['ahead'] = before['promise'], not risen and not free(state)
+                if risen:
+                    self.shot(state, state['promise'])
+            elif not (risen or coming or state['flying']):
                 state['promise'] = {}
-            elif state['flying'] > before['flying'] or 'promise' not in before:
-                state['fired'] = state['flying'] > before['flying']
+            elif risen or coming or 'promise' not in before:
+                state['fired'], state['ahead'] = risen, coming and not risen
                 asked.setdefault(id(node), (node, [], []))
                 asked[id(node)][1].append(state)
                 which = (pad, 'promise')
@@ -1084,12 +1105,8 @@ class Beam:
                             if slot not in self.floors and mask >> slot & 1 and not state['broken_targets'] >> slot & 1:
                                 found[slot] = min(tick, found.get(slot, tick))
                 state['promise'] = found
-                x, y = state['position']
-                # Remembered only from where the projectile appeared: a state whose parent's promise is
-                # unknown asks with one already on its way, and stands somewhere else.
-                for slot, tick in found.items() if state.pop('fired') else ():
-                    key = (round(x / SHOT) * SHOT, round(y / SHOT) * SHOT, slot)
-                    self.shots[key] = min(tick - state['tick'], self.shots.get(key, tick - state['tick']))
+                if state.pop('fired'):
+                    self.shot(state, found)
         for fine, (_, _, state, _, _) in fresh.items():
             owed = {slot: tick for slot, tick in state['promise'].items() if not state['broken_targets'] >> slot & 1}
             if not owed:
