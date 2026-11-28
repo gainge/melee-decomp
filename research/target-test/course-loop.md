@@ -350,6 +350,12 @@ refuses an older one. What is per fighter, or was only exercised on those two:
   (`frame_beam.physical`). Two states that differ only in a projectile in flight, an
   article, a held item or a charge are one cell, and the first is kept. Ganondorf
   had none of these; Samus, Link, Peach and others do.
+- **Projectiles:** a state is credited for the targets its articles in flight will
+  break (`--promise`, on by default), and the places such shots were fired from are
+  remembered per course in the vocabulary and priced by the guide as near their
+  targets. Neither looks for a firing place, and the order model knows nothing of
+  shots: Mario on Marth's course stayed a hundred ticks behind its TAS
+  ([evidence log](experiments/navigation-history.md)).
 - **Pads:** the search has no C-stick (judged unnecessary for Ganondorf, since A with a
   direction covers his attacks). That may not hold for every fighter.
 - **`trim.py --techniques`:** its list (hops, wavedashes, air dodges and wavelands, fast

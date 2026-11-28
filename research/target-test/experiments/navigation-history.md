@@ -2599,6 +2599,50 @@ references are an RTA record of 7.78 and a TAS of 7.60 (about 581 ticks).
   and the last gap was taken for the stride. The stride is the usual gap; the source
   pass reschedules round the odd tick. The export then verifies.
 
+## Mario's fireballs: credit in flight and remembered firing places (2026-11-28)
+
+Three changes after the first Mario loop, and the same loop again (`course-04-mario-marth-ibg`,
+six hours, four rounds, empty vocabulary).
+
+- **An article made and destroyed in one tick stopped the native run.** A fireball fired into a
+  flipper never stands in a tick's item list, and its address in the flipper's victims had no
+  identity ("unbound retired Item victim identity"): every search state that did it was lost.
+  Articles are now known from their spawn (`mario-marth-ibg-fireball-flipper-01`, matched).
+- **What was already credited.** A state that cannot act is judged where it first can, and a break
+  on the way counts. Mario's aerial firing motion is 43 ticks, the fireball appears on its 14th
+  and lives about 75: a shot that lands inside the motion was always credited, and the first
+  loop's one fireball was such a shot. The motion cannot be cancelled; its ticks are the price of
+  the move, not time waited.
+- **Promise** (`frame_beam.Beam.promise`, on by default). When a state's count of articles in
+  flight rises, it is followed 120 ticks with the stick let go and held each way, and the targets
+  that break are credited to every state the projectile is still out for, at their ticks. Five
+  sticks because a neutral fall after a shot is often fatal: 21 of 131 neutral follow-ups from
+  the first route's states died. A way that dies has reported its breaks until then.
+- **In flight** is a count the state now carries: the fighter's articles that strike with a
+  hitbox of their own. A cape is the fighter's own hitbox and counts for nothing here.
+- **Shots.** Each promise is remembered by where it was fired from, per course, in the
+  vocabulary, and a later search's guide prices that place as near the target, at the shot's
+  ticks (`geometry.Field.shoot`).
+
+| Round | Minutes | Best ticks |
+|---|---|---|
+| 1 | 137 | 693 |
+| 2 | 46 | 679 |
+| 3 | 51 | 674 |
+| 4 | 145 | 667 |
+
+- **Fourteen ticks, not a hundred.** 667 ticks, 542 frames, timer 9.03, matched in Dolphin (run
+  `beam-mario-marth-ibg-542-01`, captured as `beam-mario-marth-ibg-549-01`), against 681. One
+  loop each; the difference is within what two loops of one setup have differed by.
+- **The route is the same kind of route.** One fireball, at a target forty units off. No round
+  searched an order that takes a target early by a shot: every refined order begins 2,1,0,5.
+- **Shots are found where the beam goes and nowhere else.** 256 firing places for seven targets,
+  the longest a 63-tick shot of about 105 units at the far left target. None for the last target
+  of the order: no state of any search fired from where it can be hit.
+- **What is still missing.** The order model prices a pair of targets by how far apart they are,
+  so an order that takes a far target by a shot from beside another is never proposed; and
+  nothing looks for firing places except states on their way somewhere else.
+
 ## Next work and acceptance
 
 The pruning benchmark is the acceptance harness: four spawn puzzles, eight or
