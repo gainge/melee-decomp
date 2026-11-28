@@ -107,21 +107,25 @@ def survey(session, world, arena, tick, grain, log=print):
         stood = [reply for replies in arena.run([(b'B', base.slot, appear[start:start + BATCH]) for start in spans]) for reply in replies]
         stood = [(lead, state) for _, state in stood]
         # A fighter that lands inside the press fires as one standing does, some ticks later.
-        late = [index for index, (_, state) in enumerate(stood) if state is not None and not state['flying']]
+        # (Not one whose projectile has appeared and gone by then: it broke a target as it appeared.)
+        before = base.state['broken_targets']
+        late = [index for index, (_, state) in enumerate(stood)
+                if state is not None and not state['flying'] and not state['broken_targets'] & ~before]
         waits = range(lead + 1, lead + LATE + 1)
         again = arena.run([(b'B', base.slot, [(firsts[index],) + (neutral,) * wait for wait in waits]) for index in late])
         for index, replies in zip(late, again):
             stood[index] = next(((wait, state) for wait, (_, state) in zip(waits, replies) if state is not None and state['flying']), (lead, None))
-        shots, before = {}, base.state['broken_targets']
+        shots = {}
         for (wait, at_once), (_, state, _, marks) in zip(stood, flown):
-            if at_once is None or not at_once['flying'] or not marks:
+            if at_once is None or not marks or not (at_once['flying'] or at_once['broken_targets'] & ~before):
                 continue
             x, y = (round(value / grain) * grain for value in at_once['position'])
             for at, mask in marks:
                 for slot in range(32):
                     if mask >> slot & 1 and not before >> slot & 1:
                         key, ticks = (x, y, slot), at - (tick + 1 + wait)
-                        if 0 < ticks < shots.get(key, FLIGHT):
+                        # From no distance too: a projectile breaks a target without the hit's freeze on the fighter.
+                        if 0 <= ticks < shots.get(key, FLIGHT):
                             shots[key] = ticks
         return shots, commit
     finally:
