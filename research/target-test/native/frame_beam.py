@@ -248,6 +248,7 @@ class Vocabulary:
         self.pads, self.known, self.random = pads, {}, random.Random(seed)
         # shots: {course: {(x, y, target): ticks}}, the places a projectile fired there broke the target, ticks on (Beam.promise)
         self.shots = {}
+        self.strikes = {}    # {course: {(x, y, target): ticks}}, the places a move pressed there broke the target, ticks on (a survey's)
         self.commit = {}     # {course: {'held': the ticks firing a projectile holds the fighter, 'lead': those before it appears}} (shot_survey)
         self.frozen = False     # no kind already learned is tried whole again: the search is then its inputs' alone
 
@@ -282,7 +283,7 @@ class Vocabulary:
 
     def save(self, path):
         path.write_bytes(pickle.dumps({'pads': self.pads, 'grain': (POSITION, VELOCITY), 'later': self.LATER, 'known': self.known,
-                                       'shots': self.shots, 'commit': self.commit}))
+                                       'shots': self.shots, 'commit': self.commit, 'strikes': self.strikes}))
 
     def load(self, path):
         """What an earlier search of the same fighter learned: kinds are the fighter's, not the course's.
@@ -291,6 +292,7 @@ class Vocabulary:
         kept = pickle.loads(path.read_bytes())
         if kept['pads'] == self.pads and tuple(kept.get('grain', (1.0, 0.25))) == (POSITION, VELOCITY):
             self.known, self.shots, self.commit = kept['known'], kept.get('shots', {}), kept.get('commit', {})
+            self.strikes = kept.get('strikes', {})
             if kept.get('later') != self.LATER:
                 self.known = {key: [0, entry[1], entry[2], list(entry[1]), [0] * self.pads] for key, entry in self.known.items()}
 
@@ -560,13 +562,18 @@ class Beam:
             for field in {id(field): field for _, field in self.guide.samples}.values():
                 field.reseed(seeds)
         self.shots = self.vocabulary.shots.setdefault(self.session.origin.id, {})
-        if args.promise and self.shots:
+        strikes = self.vocabulary.strikes.get(self.session.origin.id, {})
+        if args.promise and (self.shots or strikes):
             # A place a projectile is known to break a target from is as near it as the shot's ticks are
             # worth (from the press to the break), wherever the target is: the guide leads a fighter to the target itself, and a shot
             # from across the course is fired only by a state that is there for another reason.
             shots, lead = {}, self.vocabulary.commit.get(self.session.origin.id, {}).get('lead', 0)
             for (x, y, slot), ticks in self.shots.items():
                 shots.setdefault(slot, []).append((x, y, float(ticks + lead)))
+            # And a place a move is known to break it from, through a floor or a wall or not: the guide
+            # counts a target reached from near it round the walls, and a hit takes no notice of walls.
+            for (x, y, slot), ticks in strikes.items():
+                shots.setdefault(slot, []).append((x, y, float(ticks)))
             for field in {id(field): field for _, field in self.guide.samples}.values():
                 field.shoot(shots)
         # Made now, before scorers are forked, which would each make them again.

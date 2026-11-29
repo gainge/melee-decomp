@@ -2691,6 +2691,30 @@ of distinct sets and tries every target left.
   after the fighter is free: fired at tick 110 that is both by about 204. No search of
   the pair kept such a state. Not traced.
 
+## Mario on Marth's course: promises that missed, best-first edges, a strike survey (2026-11-29)
+
+- **The line the search dropped was a beam of false promises.** Asked at the press and
+  handed down, a promise was owed to every child whichever way it drifted, and where a
+  projectile appears is where the fighter has drifted to: for forty ticks all 600
+  states of a search were owed the low right target by shots that missed, and the
+  search's headway was the few states that walked. Asked afresh each tick until the
+  projectile is in flight, the pair of targets that had taken until tick 256 takes
+  until 215, by the shot from beside the start, in 89 seconds.
+- **Edges best first** (`experiments/edge-spike/explore.py`): a node is taken up by its
+  ticks and the least the targets left could add, by the pairs measured and a hopeful
+  guess for the rest. Sixteen nodes in 157 minutes. The right-first nodes are taken up
+  early; the least any open node could come to stands at about 630. Nine minutes a
+  node is too many.
+- **Edges are first searches.** The climb from the right-hand block to the target over
+  it takes 190 ticks in every edge. The route of one stands still for 35 of them and
+  spends 80 in two fireballs. What a first search takes is not what its section is
+  worth, and a sum of such edges is no route's ticks.
+- **A strike survey** (`experiments/edge-spike/strikes.py`): the shot survey's placing,
+  with each attack pressed. Thirteen seconds: 770 places, among them an up air that
+  breaks the upper right target from forty units under its floor, as the record does.
+  Given to the guide as firing places are, the same section took 347 ticks against
+  321 without: no gain. The search already made that hit; its ticks go on the way there.
+
 ## Next work and acceptance
 
 The pruning benchmark is the acceptance harness: four spawn puzzles, eight or
