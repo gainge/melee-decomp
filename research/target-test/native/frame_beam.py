@@ -121,6 +121,7 @@ the search presses it on alternate ticks of every aerial, as a player would.
 The route written is a native prediction like any other.
 """
 import argparse
+import collections
 import contextlib
 import hashlib
 import itertools
@@ -131,6 +132,7 @@ import os
 import pickle
 import random
 import struct
+import sys
 import time
 from pathlib import Path
 
@@ -1061,10 +1063,10 @@ class Beam:
         were ever kept. What a projectile will do is settled when it is made, whatever the fighter does
         after, so it is asked once and handed down: when a state begins a move that will have put an
         article in flight by the time it can act again (those that strike with a hitbox of their own: a
-        cape the fighter swings is the fighter's move), or when one appears unasked. From the press and
+        cape the fighter swings is the fighter's move), and again when it appears. From the press and
         not from the appearing: for the ticks between, a state that has fired is a state falling away
-        from its target with nothing to show, and is cut before its projectile exists. So it is handed down
-        (state['promise']: {target: tick}) while articles are out. It is asked with the stick let go
+        from its target with nothing to show, and is cut before its projectile exists. Once it is in
+        flight the promise is handed down (state['promise']: {target: tick}) while articles are out. It is asked with the stick let go
         and held each way, since the fall after a shot may be one that has to be steered to survive: a
         way that dies has reported its breaks until then, and the earliest of any way is taken."""
         asked = {}
@@ -1074,15 +1076,14 @@ class Beam:
             # On its way out: the state cannot act, and where it first can an article is in flight that is
             # not yet.
             coming = not free(state) and any(end['flying'] > state['flying'] for end in ends[fine])
-            if before.get('ahead'):
-                # The projectile its parent was asked about, appearing now or still to.
-                state['promise'], state['ahead'] = before['promise'], not risen and not free(state)
-                if risen:
-                    self.shot(state, state['promise'])
-            elif not (risen or coming or state['flying']):
+            if not (risen or coming or state['flying']):
                 state['promise'] = {}
             elif risen or coming or 'promise' not in before:
-                state['fired'], state['ahead'] = risen, coming and not risen
+                # Asked afresh on every tick until the projectile is there: where it appears is where the
+                # fighter has drifted to by then, and a shot that only just reaches is one drift's of the
+                # five followed. Handed down from the press, every child was owed the target whichever
+                # way it drifted, and a beam of states waited forty ticks for breaks that never came.
+                state['fired'] = risen
                 asked.setdefault(id(node), (node, [], []))
                 asked[id(node)][1].append(state)
                 which = (pad, 'promise')
@@ -1547,6 +1548,23 @@ class Beam:
                     break
                 expanded = time.perf_counter()
                 chosen, counts = self.cut(fresh, self.settle(fresh), depth)
+                if os.environ.get('BTT_TRACE_SHOTS'):
+                    # For a diagnosis: of this tick's children and of those kept, how many are owed a target
+                    # by a projectile, and how many have had one from it and stand away from the target.
+                    held = set(chosen)
+                    owed = [fine for fine, entry in fresh.items() if entry[2].get('promise')]
+                    press = [fine for fine, entry in fresh.items() if entry[2].get('promise') and not entry[2]['flying']]
+                    print(json.dumps({'trace': start + depth, 'children': len(fresh), 'kept': len(held), 'owed': len(owed),
+                                      'owed_kept': sum(fine in held for fine in owed), 'pressed': len(press),
+                                      'pressed_kept': sum(fine in held for fine in press),
+                                      'stages': sorted(collections.Counter(self.stage(fresh[fine][2]['broken_targets']) for fine in held).items()),
+                                      'high': [sum(entry[2]['position'][1] > float(os.environ['BTT_TRACE_SHOTS']) and self.stage(entry[2]['broken_targets']) == 1
+                                                   for fine, entry in fresh.items() if not kept or fine in held) for kept in (0, 1)],
+                                      'best': [min((entry[2]['position'][1] > float(os.environ['BTT_TRACE_SHOTS']), round(self.toward(self.order[1], entry[2]), 1), fine in held)
+                                                   for fine, entry in fresh.items() if self.stage(entry[2]['broken_targets']) == 1 and (entry[2]['position'][1] > float(os.environ['BTT_TRACE_SHOTS'])) == side)
+                                               if any(self.stage(entry[2]['broken_targets']) == 1 and (entry[2]['position'][1] > float(os.environ['BTT_TRACE_SHOTS'])) == side for entry in fresh.values()) else None
+                                               for side in (True, False)]}),
+                          file=sys.stderr, flush=True)
                 if tidy.room() < args.room:
                     # A host out of memory ends every search on it. Half of each group in merit's order is a
                     # narrower search for as long as it lasts, and is said in the log.
