@@ -2715,6 +2715,32 @@ of distinct sets and tries every target left.
   Given to the guide as firing places are, the same section took 347 ticks against
   321 without: no gain. The search already made that hit; its ticks go on the way there.
 
+## Mario on Marth's course: the section that waits on a cycle (2026-11-29)
+
+The record's splits for its first three targets (the user's, as a comparison): ticks
+182, 227 and 299. The search's: 173, 215, and 347 or 397.
+
+- **Two of the course's targets move.** The upper right one rises and falls between
+  y 110 and 130 every 50 ticks, lowest at ticks 250, 300, 350; the one in the right-hand
+  block between 5 and 25 every 200. The up air through the floor reaches the first only
+  near the bottom of its cycle.
+- **The search waits a cycle.** From its own state with two targets down at tick 216 it
+  breaks the third at 397 with a beam of 600 and at 347 with 2,000: the third window and
+  the second, where the record takes the first. It climbs by the up special (thirty
+  ticks up, a helpless fall, thirty of landing), is on the ledge under the target some
+  45 ticks before the window it takes, and stands there.
+- **A wall as a jump more** (a state against a wall, for a fighter that can jump off
+  walls, priced as having an aerial jump's climb left): the same windows, 397 and 347.
+  The wider search used a wall jump and the special both. Not kept.
+- **What the guide tells it.** The strike places were surveyed at one tick, the target
+  near the top of its cycle, and stand in the guide as good at any tick: a state under
+  the floor is eight ticks from its target whenever it gets there. Nothing prices a
+  window made against a window missed, so twelve ticks sooner on the climb is worth
+  twelve ticks, and it is worth fifty.
+- **A ledger of a route's ticks** (`experiments/edge-spike/waste.py`): by section, the
+  ticks the fighter could act and those it was held, and by what. The 667 route: 215
+  free, 185 inside aerials, 91 inside specials, 68 in landings after a dodge or special.
+
 ## Next work and acceptance
 
 The pruning benchmark is the acceptance harness: four spawn puzzles, eight or
