@@ -2643,6 +2643,54 @@ six hours, four rounds, empty vocabulary).
   so an order that takes a far target by a shot from beside another is never proposed; and
   nothing looks for firing places except states on their way somewhere else.
 
+## Mario on Marth's course: a shot survey, and orders grown an edge at a time (2026-11-28/29)
+
+Probes of minutes in place of loops of six hours. The references are 7.78 and 7.60
+(about 581 ticks); the loops stand at 667.
+
+**The shot survey** (`shot_survey.py`). The fighter is put in the air at each open
+place of the grid (a placing row; guidance, never evidence), falling and rising, still
+and drifting each way, the special pressed, the projectile followed. Placed shots broke
+the same targets as shots fired from a searched route's own states at the same tick and
+place (10 of 10 that hit, 57 of 57 that did not). Marth's course in 19 seconds: 1,959
+firing places for all ten targets, shots from no distance included (a projectile's hit
+does not freeze the fighter). A place just right of the start breaks the last target
+after some fifty ticks of flight: the record's first move, unprompted.
+
+**What the loops did with it.** Four loops with the survey, the order model pricing a
+target by a shot (`Costs.fire`) and the promise asked at the press came to 667–692.
+A promise asked when the projectile appears is thirteen ticks late: until then a state
+that has fired is a state falling away from its target, and was cut. Across all eight
+Mario loops 27 orders were searched, 26 of them beginning with the low left targets
+and ending on the low right one. The record goes the other way.
+
+**The record's order, searched once** (the user's description of the RTA route, as a
+diagnostic and no input of the system's): 782 ticks. The third target of that order
+took 169 ticks.
+
+**Orders grown an edge at a time** (`experiments/edge-spike/edges.py`). A node is a set
+of targets broken with a route to it; an edge is a search of minutes to one more
+target, five run at once on six processes each. A level keeps the four soonest nodes
+of distinct sets and tries every target left.
+
+- **An edge has to end where the fighter can go on.** Begun from the first state to
+  break a target, every edge on from the low left pair failed in four seconds: that
+  state was falling to its death. Each edge is now begun a break back and searched
+  through two, so the search chooses the state that takes the target between.
+- **Sooner prefixes than any loop.** Three targets by tick 237 and four by 296, against
+  284 and 330 in the best loop route; seven by 452. Two targets by 162 where the loops
+  had 163: where they overlap they agree. 185 nodes in 284 minutes.
+- **Soonest now is not soonest home.** The best whole chain is 818: the quick prefixes
+  leave the three right-hand targets for last, 177 ticks for the last of them. Priced
+  as a sum of the least each measured pair took, the best orders come to about 655
+  and end on the low left pair, as the record does. The pairs of a right-first order
+  were not measured: its nodes were never among a level's four.
+- **A line the search drops.** For the low right target then the one over it, the
+  search walks down, strikes the first at tick 161 and has the second at 256. From a
+  state that had fired at the first from beside the start, the second breaks 49 ticks
+  after the fighter is free: fired at tick 110 that is both by about 204. No search of
+  the pair kept such a state. Not traced.
+
 ## Next work and acceptance
 
 The pruning benchmark is the acceptance harness: four spawn puzzles, eight or
