@@ -161,6 +161,7 @@ POSITION, VELOCITY = 1.0, 0.25    # the fine cell's grain, in stage units and un
 AHEAD = 4.0                       # ticks of its velocity a state is judged ahead of itself
 HORIZON = 90                      # ticks a state that cannot act is followed for
 SHOT = 4.0                        # the grain of the places a shot is remembered from
+WINDOW = 1 << 16                  # goals from here on are a moving target's phases: WINDOW + target * 64 + phase
 PROMISE = 120                     # ticks a state with a new article of its own is followed for, to see what the article breaks
 FALLING, FALLS = 0.5, 8          # units a tick of falling speed to a niche, and the niches of it at most
 NEAR = 4.0                        # units to the side of its target within which a followed state is not steered
@@ -249,6 +250,7 @@ class Vocabulary:
         # shots: {course: {(x, y, target): ticks}}, the places a projectile fired there broke the target, ticks on (Beam.promise)
         self.shots = {}
         self.strikes = {}    # {course: {(x, y, target): ticks}}, the places a move pressed there broke the target, ticks on (a survey's)
+        self.windows = {}    # {course: {target: {'period', 'step', 'phases': {phase: [(x, y, ticks)]}}}}: when a moving target breaks from where (window_survey)
         self.commit = {}     # {course: {'held': the ticks firing a projectile holds the fighter, 'lead': those before it appears}} (shot_survey)
         self.frozen = False     # no kind already learned is tried whole again: the search is then its inputs' alone
 
@@ -283,7 +285,8 @@ class Vocabulary:
 
     def save(self, path):
         path.write_bytes(pickle.dumps({'pads': self.pads, 'grain': (POSITION, VELOCITY), 'later': self.LATER, 'known': self.known,
-                                       'shots': self.shots, 'commit': self.commit, 'strikes': self.strikes}))
+                                       'shots': self.shots, 'commit': self.commit, 'strikes': self.strikes,
+                                       'windows': self.windows}))
 
     def load(self, path):
         """What an earlier search of the same fighter learned: kinds are the fighter's, not the course's.
@@ -292,7 +295,7 @@ class Vocabulary:
         kept = pickle.loads(path.read_bytes())
         if kept['pads'] == self.pads and tuple(kept.get('grain', (1.0, 0.25))) == (POSITION, VELOCITY):
             self.known, self.shots, self.commit = kept['known'], kept.get('shots', {}), kept.get('commit', {})
-            self.strikes = kept.get('strikes', {})
+            self.strikes, self.windows = kept.get('strikes', {}), kept.get('windows', {})
             if kept.get('later') != self.LATER:
                 self.known = {key: [0, entry[1], entry[2], list(entry[1]), [0] * self.pads] for key, entry in self.known.items()}
 
@@ -576,8 +579,19 @@ class Beam:
                 shots.setdefault(slot, []).append((x, y, float(ticks)))
             for field in {id(field): field for _, field in self.guide.samples}.values():
                 field.shoot(shots)
+        # A target that moves, where its cycle has been surveyed: a goal for each phase of the cycle, the
+        # places it breaks from in that phase (windowed).
+        self.phases = {}
+        for slot, entry in (self.vocabulary.windows.get(self.session.origin.id, {}) if args.windows else {}).items():
+            if slot in self.order and slot not in self.floors:
+                self.phases[slot] = (entry['period'], entry['step'], {phase: WINDOW + slot * 64 + phase for phase in entry['phases']})
+                for phase, places in entry['phases'].items():
+                    for field in {id(field): field for _, field in self.guide.samples}.values():
+                        field.window(WINDOW + slot * 64 + phase, [(x, y, float(ticks)) for x, y, ticks in places])
+        if self.phases:
+            self.log({'event': 'windows', 'targets': {slot: [period, step, len(goals)] for slot, (period, step, goals) in self.phases.items()}})
         # Made now, before scorers are forked, which would each make them again.
-        self.guide.prepare(self.order)
+        self.guide.prepare(self.order + [goal for _, _, goals in self.phases.values() for goal in goals.values()])
         # What a state that cannot act is followed with (settle): the stick held to a side, or let go, and
         # out of an aerial the shield pressed on alternate ticks as expand() presses it, for the landing it halves.
         # The shield goes down on the odd ticks, whichever tick a state is followed from: a child that takes
@@ -684,11 +698,31 @@ class Beam:
         if distance is None:
             distance = self.guide.distance(slot, x, y, tick, left)
         if distance is None:
-            tx, ty = self.world.track[min(tick, len(self.world.track) - 1)][slot]
+            tx, ty = self.world.track[min(tick, len(self.world.track) - 1)][slot if slot < WINDOW else (slot - WINDOW) // 64]
             distance = math.hypot(tx - x, (ty - y) * (G.UPWARD if ty > y else 1.0)) + OFF_GRID
             if self.lift is not None:
                 distance += STRANDED
         return distance
+
+    def windowed(self, aim, end):
+        """The ticks from `end` to the break of a target that moves, by the places it breaks from in each
+        phase of its cycle: the way to a phase's places at the pace, and then until that phase next comes
+        round. None for a target with no cycle surveyed.
+
+        Held good at any tick, a place under a target's floor is a few ticks from its break whenever a
+        fighter gets there: it goes by the safest way, stands until the target comes down, and a climb a
+        dozen ticks sooner is priced at a dozen ticks. By its phase, the state that will be there in time
+        for this cycle is a cycle ahead of the one that will not, while there is still a way to be."""
+        if aim not in self.phases:
+            return None
+        period, step, goals = self.phases[aim]
+        best = math.inf
+        for phase, goal in goals.items():
+            ticks = self.toward(goal, end) / self.pace[aim]
+            # Until the phase is come: a phase is `step` ticks wide, and one just begun is still it.
+            late = (phase * step - (end['tick'] + ticks)) % period
+            best = min(best, ticks + (0.0 if late > period - step else late))
+        return best
 
     def left(self, state):
         """How much higher a fighter can still climb wherever it goes (--lift): all of it standing; in the
@@ -745,6 +779,10 @@ class Beam:
             # the move's ending is paid by what comes after (chain).
             wait = self.fell(state, end, (aim,))
             return wait, wait
+        windowed = self.windowed(aim, end)
+        if windowed is not None:
+            by_guide = wait + windowed
+            return by_guide, wait + self.trail(end, aim) if aim in self.ways else by_guide
         distance = self.toward(aim, end)
         if self.args.onward:
             # Of two states as near their target, the one on the side of the next is ahead, and only the
@@ -1678,6 +1716,8 @@ def main(argv=None):
                              "either way, not only let go and hard toward its target: a search of a climb took 1.7 times as long")
     parser.add_argument('--promise', action=argparse.BooleanOptionalAction, default=True,
                         help='credit a state for the targets its articles in flight will break (Beam.promise)')
+    parser.add_argument('--windows', action=argparse.BooleanOptionalAction, default=True,
+                        help="price a moving target by the phases of its cycle it breaks in, where surveyed (Beam.windowed)")
     parser.add_argument('--steer-late', action=argparse.BooleanOptionalAction, default=True,
                         help="with --steer: a move is steered from its second tick. On the tick it begins it is followed "
                              "let go and held toward its target only. Following what cannot act is four fifths of a "

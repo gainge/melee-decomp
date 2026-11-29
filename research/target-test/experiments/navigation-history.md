@@ -2741,6 +2741,31 @@ The record's splits for its first three targets (the user's, as a comparison): t
   ticks the fighter could act and those it was held, and by what. The 667 route: 215
   free, 185 inside aerials, 91 inside specials, 68 in landings after a dodge or special.
 
+## Mario on Marth's course: a guide that knows a target's cycle (2026-11-29)
+
+- **A survey of the cycle** (`window_survey.py`): a moving target's period is read from
+  the course's track, and at ten ticks across it the fighter is placed about the
+  target's travel and each attack pressed; a break is remembered by the place of the
+  press and the phase it broke in. Both moving targets in 32 seconds. The upper right
+  one breaks from under its floor in the half of its cycle about the lowest point and
+  not at all for some fifteen ticks about the highest.
+- **A state priced by the phase it can make** (`frame_beam.Beam.windowed`): the way to a
+  phase's places at the pace, then until the phase next comes round, the least over the
+  phases.
+- **The same windows all the same.** The third target of the record's opening still
+  breaks at ticks 397 and 347 (beams of 600 and 2,000), the record at 299. The search's
+  own reckoning of the break was a hundred ticks off and more: a unit of the guide's
+  way is priced at a tick, and Mario covers two or three in a jump. What mattered only
+  as an order of states now has to be right in ticks. At two units a tick: 347; at
+  three: 401.
+- **Where the ticks go.** The route climbs to the ledge under the target by the up
+  special and is in its landing for thirty ticks; without them it would strike inside
+  the first window. The record's way up is a jump into the opening's wall, a jump off
+  it and the double jump. A first search finds the special.
+- **A section cannot yet be searched again along itself.** That is what brought first
+  searches of whole routes down by a hundred ticks, and it asks for a route that
+  completes the course.
+
 ## Next work and acceptance
 
 The pruning benchmark is the acceptance harness: four spawn puzzles, eight or

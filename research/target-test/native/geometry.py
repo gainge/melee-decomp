@@ -171,6 +171,17 @@ class Field:
                 self.distances[slot] = self._dijkstra(self.targets[slot], self.shots[slot])
         self._lifted = {}
 
+    def window(self, slot, seeds):
+        """A goal of places alone, each (x, y, cost): somewhere to be at a time, with no target of its own
+        to be near (a moving target's strike places in one phase of its cycle, frame_beam.Beam.windowed)."""
+        costs = {}
+        for x, y, cost in seeds:
+            cell = self.open_cell(x, y)
+            if cell is not None and cost < costs.get(cell, math.inf):
+                costs[cell] = cost
+        self.targets[slot], self.shots[slot] = [], sorted(costs.items())
+        self.distances[slot] = self._dijkstra([], self.shots[slot])
+
     def add(self, slot, points):
         """One more thing to come to, at any of `points`: a floor to stand on is priced as a target is."""
         self.targets[slot] = list(points)

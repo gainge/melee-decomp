@@ -233,7 +233,7 @@ class Cutting(F.Beam):
     def __init__(self, safe):
         self.order, self.first, self.acted, self.sound, self.breaks, self.visits, self.ways = [0, 1], {0: 0}, {0: 0}, {0: 0}, None, {}, {}
         self.scorers, self.headway = None, {}
-        self.args = argparse.Namespace(band=1, beam=50, per=1, delta=14, follow=0.5, through=0.2, through_depth=2, spread=0.0, each=0, steer_late=True, promise=False, frozen=False, room=0.0, soft=0.0, heat=25.0, wander=0.0, roam=0.2,
+        self.args = argparse.Namespace(band=1, beam=50, per=1, delta=14, follow=0.5, through=0.2, through_depth=2, spread=0.0, each=0, steer_late=True, promise=False, windows=False, frozen=False, room=0.0, soft=0.0, heat=25.0, wander=0.0, roam=0.2,
                                        side=0.34, safe=safe, passing=1)
         self.log = lambda row: None
 
@@ -275,7 +275,7 @@ def check_sideways(origin, args, whole):
             with world.root.keep() as walker:
                 # The tick before the route's first squat: the fighter stands, and its next input is taken.
                 start = next(tick for tick, pad in enumerate(whole, 1) if walker.step((pad,))['motion_id'] == F.SQUAT) - 1
-            beam = F.Beam(session, world, whole, argparse.Namespace(hits=0, trials=0, lift=True, promise=False), F.Vocabulary(len(F.BUTTONS) * len(F.STICKS)), lambda row: None)
+            beam = F.Beam(session, world, whole, argparse.Namespace(hits=0, trials=0, lift=True, promise=False, windows=False), F.Vocabulary(len(F.BUTTONS) * len(F.STICKS)), lambda row: None)
             # The climb the guide is given: two heights and a gravity, each measured from the engine.
             (jumps, special), gravity = beam.lift, beam.gravity
             assert jumps > 0 and special >= 0 and 0 < gravity < 1, (beam.lift, gravity)
