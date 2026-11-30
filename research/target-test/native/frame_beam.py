@@ -163,6 +163,8 @@ HORIZON = 90                      # ticks a state that cannot act is followed fo
 SHOT = 4.0                        # the grain of the places a shot is remembered from
 WINDOW = 1 << 16                  # goals from here on are a moving target's phases: WINDOW + target * 64 + phase
 ARRIVAL = 24.0                    # the grain of the places arrivals through a stage are told apart by (--until-more)
+ASIDE = 3                         # cells clear of any line about the place a fighter is set aside at
+ASIDE_LATE = 8                    # ticks past the usual a projectile may appear (a fighter that lands first)
 PROMISE = 120                     # ticks a state with a new article of its own is followed for, to see what the article breaks
 FALLING, FALLS = 0.5, 8          # units a tick of falling speed to a niche, and the niches of it at most
 NEAR = 4.0                        # units to the side of its target within which a followed state is not steered
@@ -252,6 +254,7 @@ class Vocabulary:
         self.shots = {}
         self.strikes = {}    # {course: {(x, y, target): ticks}}, the places a move pressed there broke the target, ticks on (a survey's)
         self.windows = {}    # {course: {target: {'period', 'step', 'phases': {phase: [(x, y, ticks)]}}}}: when a moving target breaks from where (window_survey)
+        self.behind = {}     # {course: {(x, y, target): (ticks, mask)}}: a shot good once the targets of the mask are broken (shot_survey)
         self.commit = {}     # {course: {'held': the ticks firing a projectile holds the fighter, 'lead': those before it appears}} (shot_survey)
         self.frozen = False     # no kind already learned is tried whole again: the search is then its inputs' alone
 
@@ -287,7 +290,7 @@ class Vocabulary:
     def save(self, path):
         path.write_bytes(pickle.dumps({'pads': self.pads, 'grain': (POSITION, VELOCITY), 'later': self.LATER, 'known': self.known,
                                        'shots': self.shots, 'commit': self.commit, 'strikes': self.strikes,
-                                       'windows': self.windows}))
+                                       'windows': self.windows, 'behind': self.behind}))
 
     def load(self, path):
         """What an earlier search of the same fighter learned: kinds are the fighter's, not the course's.
@@ -296,7 +299,7 @@ class Vocabulary:
         kept = pickle.loads(path.read_bytes())
         if kept['pads'] == self.pads and tuple(kept.get('grain', (1.0, 0.25))) == (POSITION, VELOCITY):
             self.known, self.shots, self.commit = kept['known'], kept.get('shots', {}), kept.get('commit', {})
-            self.strikes, self.windows = kept.get('strikes', {}), kept.get('windows', {})
+            self.strikes, self.windows, self.behind = kept.get('strikes', {}), kept.get('windows', {}), kept.get('behind', {})
             if kept.get('later') != self.LATER:
                 self.known = {key: [0, entry[1], entry[2], list(entry[1]), [0] * self.pads] for key, entry in self.known.items()}
 
@@ -567,13 +570,18 @@ class Beam:
                 field.reseed(seeds)
         self.shots = self.vocabulary.shots.setdefault(self.session.origin.id, {})
         strikes = self.vocabulary.strikes.get(self.session.origin.id, {})
-        if args.promise and (self.shots or strikes):
+        if args.promise and (self.shots or strikes or self.vocabulary.behind.get(self.session.origin.id)):
             # A place a projectile is known to break a target from is as near it as the shot's ticks are
             # worth (from the press to the break), wherever the target is: the guide leads a fighter to the target itself, and a shot
             # from across the course is fired only by a state that is there for another reason.
             shots, lead = {}, self.vocabulary.commit.get(self.session.origin.id, {}).get('lead', 0)
             for (x, y, slot), ticks in self.shots.items():
                 shots.setdefault(slot, []).append((x, y, float(ticks + lead)))
+            # A projectile ends on the first target in its way: a place good once other targets are broken
+            # is a place of this order where they come first in it.
+            for (x, y, slot), (ticks, mask) in self.vocabulary.behind.get(self.session.origin.id, {}).items():
+                if slot in self.order and not any(mask >> other & 1 for other in self.order[self.order.index(slot):]):
+                    shots.setdefault(slot, []).append((x, y, float(ticks + lead)))
             # And a place a move is known to break it from, through a floor or a wall or not: the guide
             # counts a target reached from near it round the walls, and a hit takes no notice of walls.
             for (x, y, slot), ticks in strikes.items():
@@ -591,6 +599,27 @@ class Beam:
                         field.window(WINDOW + slot * 64 + phase, [(x, y, float(ticks)) for x, y, ticks in places])
         if self.phases:
             self.log({'event': 'windows', 'targets': {slot: [period, step, len(goals)] for slot, (period, step, goals) in self.phases.items()}})
+        # Where a fighter is set aside while its projectile flies (promise), and the ticks it is followed
+        # for first: an open place the furthest from every target's travel, held there each tick.
+        self.aside = None
+        lead = self.vocabulary.commit.get(self.session.origin.id, {}).get('lead')
+        if args.promise and lead is not None:
+            when = args.from_tick or 0
+            field, track = self.guide.field_at(when), self.world.track
+            travel = {track[tick][slot] for tick in range(min(when, len(track) - 1), len(track), 5) for slot in self.order}
+            (left, right), (low, high) = ((min(values), max(values)) for values in zip(*travel))
+
+            def clear(cell):
+                i, j = cell % field.width, cell // field.width
+                return (ASIDE <= i < field.width - ASIDE and ASIDE <= j < field.height - ASIDE
+                        and not any(field.blocked[(j + up) * field.width + i + across] for up in range(-ASIDE, ASIDE + 1) for across in range(-ASIDE, ASIDE + 1)))
+
+            # Among the targets and not out beyond them, where the course's edges are.
+            places = [place for cell, place in ((cell, field.centre(cell)) for cell in range(field.width * field.height))
+                      if left <= place[0] <= right and low <= place[1] <= high and clear(cell)]
+            x, y = max(places, key=lambda place: min(math.dist(place, target) for target in travel), default=(None, None))
+            if x is not None:
+                self.aside = (R.Place(self.session.origin, x, y, 1, self.session.origin.neutral()), lead + ASIDE_LATE)
         # Made now, before scorers are forked, which would each make them again.
         self.guide.prepare(self.order + [goal for _, _, goals in self.phases.values() for goal in goals.values()])
         # What a state that cannot act is followed with (settle): the stick held to a side, or let go, and
@@ -1087,7 +1116,9 @@ class Beam:
         for fine in [fine for fine in fresh if fine not in ends]:
             del fresh[fine]
         if self.args.promise:
+            before = time.perf_counter()
             self.promise(fresh, ends)
+            self.promising += time.perf_counter() - before
         return ends
 
     def shot(self, state, found):
@@ -1095,7 +1126,8 @@ class Beam:
         parent's promise is unknown asks with one already on its way, and stands somewhere else."""
         x, y = state['position']
         for slot, tick in found.items():
-            if tick >= state['tick']:
+            # (A target that moves is shot at in a phase of its cycle, and is a survey's to place.)
+            if tick >= state['tick'] and slot not in self.phases:
                 key = (round(x / SHOT) * SHOT, round(y / SHOT) * SHOT, slot)
                 self.shots[key] = min(tick - state['tick'], self.shots.get(key, tick - state['tick']))
 
@@ -1129,28 +1161,38 @@ class Beam:
                 # fighter has drifted to by then, and a shot that only just reaches is one drift's of the
                 # five followed. Handed down from the press, every child was owed the target whichever
                 # way it drifted, and a beam of states waited forty ticks for breaks that never came.
+                # Until the projectile is there the fighter is followed as it goes, the stick let go and held
+                # each way, since where it appears is where the fighter has drifted to. From then on what it
+                # breaks is no doing of the fighter's, which is set aside (self.aside): a fall after a shot
+                # may be one no stick survives, and the break is owed all the same.
                 state['fired'] = risen
-                asked.setdefault(id(node), (node, [], []))
-                asked[id(node)][1].append(state)
-                which = (pad, 'promise')
+                which = (pad, 'promise', coming and not risen)
                 programs = self.followers.get(which)
-                if programs is None:
-                    programs = self.followers[which] = [
-                        R.Program((R.Step(self.pads[pad], 1, 1), R.Step(self.pads[stick], PROMISE, PROMISE)), PROMISE + 1, False, True)
-                        for stick in self.sticks.values()]
+                if programs is None and self.aside is None:
+                    programs = [R.Program((R.Step(self.pads[pad], 1, 1), R.Step(self.pads[stick], PROMISE, PROMISE)), PROMISE + 1, False, True)
+                                for stick in self.sticks.values()]
+                elif programs is None:
+                    aside, drifts = self.aside
+                    programs = [R.Program((R.Step(self.pads[pad], 1, 1), R.Step(self.pads[stick], drifts, drifts), R.Step(aside, PROMISE, PROMISE)),
+                                          drifts + PROMISE + 1, False, True)
+                                for stick in (self.sticks.values() if which[2] else [0])]
+                self.followers[which] = programs
+                asked.setdefault(id(node), (node, [], []))
+                asked[id(node)][1].append((state, len(programs)))
                 asked[id(node)][2].extend(programs)
             else:
                 state['promise'] = before['promise']
-        ways = len(self.sticks)
         for (_, states, _), replies in zip(asked.values(), self.programs([(node, programs) for node, _, programs in asked.values()])):
             self.rollouts += len(replies)
-            for index, state in enumerate(states):
+            start = 0
+            for state, ways in states:
                 found = {}
-                for _, marks in replies[index * ways:(index + 1) * ways]:
+                for _, marks in replies[start:start + ways]:
                     for tick, mask in marks or ():
                         for slot in self.order:
                             if slot not in self.floors and mask >> slot & 1 and not state['broken_targets'] >> slot & 1:
                                 found[slot] = min(tick, found.get(slot, tick))
+                start += ways
                 state['promise'] = found
                 if state.pop('fired'):
                     self.shot(state, found)
@@ -1585,6 +1627,8 @@ class Beam:
         self.acted = {self.stage(root.state['broken_targets']): 0}
         self.headway = {}       # {stage: [the depth of its first cut, its least way to its target at first, and since]}
         self.leaders = {}       # the first state kept at each stage
+        self.settling = 0.0     # seconds spent following states to where they can act, the promises among them (settle)
+        self.promising = 0.0    # seconds spent asking what projectiles will break (promise)
         self.arrivals = {}      # with --until: {where and with what it can next act: (a state through that stage, where it can act)} (keep)
         started = time.perf_counter()
         if args.scorers:
@@ -1607,7 +1651,10 @@ class Beam:
                               'headway': [round(value, 1) for value in self.headway.get(max(self.first), [0, 0.0, 0.0])[1:]]})
                     break
                 expanded = time.perf_counter()
-                chosen, counts = self.cut(fresh, self.settle(fresh), depth)
+                settling = time.perf_counter()
+                settled = self.settle(fresh)
+                self.settling += time.perf_counter() - settling
+                chosen, counts = self.cut(fresh, settled, depth)
                 if os.environ.get('BTT_TRACE_SHOTS'):
                     # For a diagnosis: of this tick's children and of those kept, how many are owed a target
                     # by a projectile, and how many have had one from it and stand away from the target.
@@ -1851,7 +1898,7 @@ def main(argv=None):
             require(result.stop_reason == 'completed' and result.ticks == len(found), 'the route found does not replay')
             args.output.write_text(json.dumps(R.Route(origin.id, found).to_json()))
             ticks, frames = len(found), result.match_frames
-        log({'event': 'end', 'ticks': ticks, 'frames': frames, 'was': was, 'stages': beam.first,
+        log({'event': 'end', 'ticks': ticks, 'frames': frames, 'was': was, 'stages': beam.first, 'promising': round(getattr(beam, 'promising', 0.0), 1), 'settling': round(getattr(beam, 'settling', 0.0), 1),
              'expansions': beam.expansions, 'seconds': round(time.perf_counter() - started, 1)})
     rows.close()
     return ticks

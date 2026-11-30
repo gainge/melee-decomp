@@ -354,7 +354,7 @@ void ftCo_Fall_Enter(HSD_GObj*);
 /* The fighter put in the air at a place, at rest, drifting or rising: a survey of what its projectiles break from where
  * (controller_raw.c's placing row). Nothing in the original does this, so what follows is
  * guidance for a search and never evidence. */
-void native_place_fighter(float x, float y, int facing, float drift, float rising) {
+void native_place_fighter(float x, float y, int facing, float drift, float rising, unsigned hide) {
     HSD_GObj* fighter = Player_GetEntity(0);
     Fighter* fp = GET_FIGHTER(fighter);
     fp->cur_pos.x = x; fp->cur_pos.y = y;
@@ -366,6 +366,14 @@ void native_place_fighter(float x, float y, int facing, float drift, float risin
     fp->self_vel.x = drift * fp->co_attrs.air_drift_max;
     fp->self_vel.y = rising * fp->co_attrs.jump_v_initial_velocity;
     fp->coll_data.cur_pos = fp->coll_data.last_pos = fp->cur_pos;
+    /* A target of the mask is left with nothing to strike: what a projectile breaks behind it, or
+     * of one target standing alone, is then the engine's to say. */
+    for (HSD_GObj* g = hide ? HSD_GObjPLinkHead[HSD_GOBJ_PLINK_ITEM] : NULL; g; g = g->next) {
+        Item* ip = GET_ITEM(g);
+        if (ip->kind != It_Kind_Mato) continue;
+        for (unsigned i = 0; i < 10; ++i)
+            if (hide >> i & 1 && ip->xDD4_itemVar.mato.x0 == stage_info.x280[199 + i]) ip->xAC8_hurtboxNum = 0;
+    }
 }
 static void route_summary(NativeRouteSummary* s) {
     VsSceneController* controller = gmVs_GetSceneController();

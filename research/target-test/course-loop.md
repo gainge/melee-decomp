@@ -351,11 +351,17 @@ refuses an older one. What is per fighter, or was only exercised on those two:
   article, a held item or a charge are one cell, and the first is kept. Ganondorf
   had none of these; Samus, Link, Peach and others do.
 - **Projectiles:** a state is credited for the targets its articles in flight will
-  break (`--promise`, on by default), and the places such shots were fired from are
-  remembered per course in the vocabulary and priced by the guide as near their
-  targets. Neither looks for a firing place, and the order model knows nothing of
-  shots: Mario on Marth's course stayed a hundred ticks behind its TAS
-  ([evidence log](experiments/navigation-history.md)).
+  break (`--promise`, on by default): asked each tick from the press until the
+  projectile is there, with the fighter followed as it drifts, and from then on with
+  the fighter set aside, since what a projectile breaks is no longer its doing. Where
+  to fire from is surveyed before a loop with
+  `shot_survey.py --case CASE --build-dir BUILD --vocabulary VOCABULARY` (minutes): the
+  fighter is placed over the course's grid and the special pressed, with every target
+  standing, with each target standing alone (a projectile ends on the first target in
+  its way, so a place may be good only once another target is broken) and, for a target
+  that moves, across the phases of its cycle. The guide prices the places as near their
+  targets and the order model prices a pair by a shot. Placing is guidance and never
+  evidence. See the [evidence log](experiments/navigation-history.md).
 - **Pads:** the search has no C-stick (judged unnecessary for Ganondorf, since A with a
   direction covers his attacks). That may not hold for every fighter.
 - **`trim.py --techniques`:** its list (hops, wavedashes, air dodges and wavelands, fast

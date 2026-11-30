@@ -75,7 +75,7 @@ void native_raw_server_row(unsigned tick,const unsigned char* row) {
     if(!records||tick!=current+1||tick>count)fail("invalid route server row");
     memcpy(records+(size_t)(tick-1)*48,row,48);
 }
-void native_place_fighter(float,float,int,float,float) __attribute__((weak));
+void native_place_fighter(float,float,int,float,float,unsigned) __attribute__((weak));
 unsigned native_raw_count(void) { return count; }
 /* The rows consumed so far, the tick under way included: a route to where the run stands. */
 const unsigned char* native_raw_history(unsigned* ticks) { *ticks=current; return records; }
@@ -84,12 +84,14 @@ void native_raw_step(unsigned tick) {
     PadLibData* p=&HSD_PadLibData;
     const unsigned char* raw=records+(size_t)(tick-1)*48;
     /* A placing row: the first port's pad as ever, and in place of the second's a place to put the
-     * fighter before the tick (x, y as floats, a facing, and how fast across and upward as parts of the fighter's own drift and jump). The other ports are as the tick before. */
+     * fighter before the tick (x, y as floats, a facing, how fast across and upward as parts of the
+     * fighter's own drift and jump, and a mask of targets nothing is to strike from then on). The other
+     * ports are as the tick before. */
     unsigned char placed[48];
     if(!memcmp(raw+12,"PLCE",4)){
-        float x,y,drift,rising;memcpy(&x,raw+16,4);memcpy(&y,raw+20,4);memcpy(&drift,raw+25,4);memcpy(&rising,raw+29,4);
+        float x,y,drift,rising;unsigned hide;memcpy(&x,raw+16,4);memcpy(&y,raw+20,4);memcpy(&drift,raw+25,4);memcpy(&rising,raw+29,4);memcpy(&hide,raw+33,4);
         if(tick<2||!native_place_fighter)fail("placing row without a fighter to place");
-        native_place_fighter(x,y,(signed char)raw[24],drift,rising);
+        native_place_fighter(x,y,(signed char)raw[24],drift,rising,hide);
         memcpy(placed,raw,12);memcpy(placed+12,raw-36,36);raw=placed;
     }
     for(unsigned i=0;i<4;i++) {

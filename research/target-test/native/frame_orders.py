@@ -89,6 +89,7 @@ CLOSE = 1.06            # nor a second this far
 GAIN = 0.01             # nor any that gained less than this share of its ticks
 FIRST = 0.9             # what a pair's ticks in a search given up are counted at: a first search's are generous
 STUCK = 0.75            # a search given up no nearer its target than this share of where it began had not left the one before
+AFAR = 40               # ticks from a press to a break past which the break was a projectile's (window_survey.REACH)
 JOIN = 1.03             # a join hoped this far behind the best route is not searched
 SURVEY = 200            # ticks at least a pair asked about on its own stretch is given
 EARLY = 0.05            # share of its ticks a shorter shared beginning must be expected to save for a search to begin from it
@@ -261,7 +262,7 @@ class Costs:
         self.offsets = {}   # where a fighter has stood to each target as it broke, from the target: {slot: [(across, up)]}
         self.where = {}     # a pair's measurements with where the fighter stood at each end: {(before, after, rough): [(ticks, place, place)]}
         self.legs = {}      # the same between stands: {(before, after, rough): [(ticks, offset, offset, began, ended)]} (chain)
-        self.fired, self.commit = {}, 0.0   # places a projectile breaks each target from, and the ticks firing one takes (fire)
+        self.fired, self.cleared, self.commit = {}, {}, 0.0   # places a projectile breaks each target from, and the ticks firing one takes (fire)
 
     def place(self, slot, tick):
         """Where a target is at a tick, if it moves and the tick is known; else where it was when it broke."""
@@ -280,9 +281,10 @@ class Costs:
         x, y = self.place(slot, tick)
         return [(x + across, y + up) for across, up in self.offsets.get(slot, ())] or [(x, y)]
 
-    def fire(self, shots, commit):
+    def fire(self, shots, commit, behind=None):
         """The places a projectile is known to break each target from ({(x, y, target): ticks}, a survey's
-        or a search's own) and the ticks the fighter is held by firing one.
+        or a search's own) and the ticks the fighter is held by firing one; `behind` those good once
+        another target is broken ({(x, y, target): (ticks, mask)}).
 
         A pair is priced by how far apart its targets are, and a target taken by a shot is taken from
         wherever the shot is fired: beside the target before it, or on the way to the one after. Its
@@ -298,6 +300,16 @@ class Costs:
         self.fired = {}
         for (slot, _, _), (x, y, ticks) in places.items():
             self.fired.setdefault(slot, []).append((x, y))
+        # A projectile ends on the first target in its way. A pair knows only the target before: a shot
+        # from behind that one target is the pair's, and one from behind any other is no pair's.
+        self.cleared = {}
+        for (x, y, slot), (ticks, mask) in (behind or {}).items():
+            if mask & mask - 1 == 0:
+                self.cleared.setdefault((mask.bit_length() - 1, slot, round(x / self.GRID), round(y / self.GRID)), (x, y))
+
+    def shots(self, before, after):
+        """The places a projectile breaks `after` from once `before` is broken."""
+        return self.fired.get(after, []) + [place for (blocker, slot, _, _), place in self.cleared.items() if blocker == before and slot == after]
 
     @staticmethod
     def span(start, end):
@@ -394,11 +406,11 @@ class Costs:
         each of its targets, less MARGIN of the fit's error; guide distance at the pace until there is a fit."""
         if self.fitted is None:
             plain = self.distance[before, after] / self.pace
-            if not self.fired.get(after) and not self.fired.get(before):
+            if not self.shots(before, after) and not self.fired.get(before):
                 return plain
             # By a shot, as the crow flies at the pace: the guide's distances are between the targets.
             starts = self.stands(before, since) + self.fired.get(before, [])
-            return min([plain] + [math.dist(start, end) / self.pace + self.commit for start in starts for end in self.fired.get(after, [])]
+            return min([plain] + [math.dist(start, end) / self.pace + self.commit for start in starts for end in self.shots(before, after)]
                        + ([min(math.dist(start, end) for start in self.fired[before] for end in self.stands(after)) / self.pace]
                           if self.fired.get(before) else []))
         weights, error = self.fitted
@@ -406,7 +418,7 @@ class Costs:
 
         def fitted(tick):
             starts = self.stands(before, since) + self.fired.get(before, [])
-            ends = [(end, 0.0) for end in self.stands(after, tick)] + [(end, self.commit) for end in self.fired.get(after, [])]
+            ends = [(end, 0.0) for end in self.stands(after, tick)] + [(end, self.commit) for end in self.shots(before, after)]
             return min(sum(weight * value for weight, value in zip(weights, self.span(start, end))) + held
                        for start in starts for end, held in ends) - self.MARGIN * error
 
@@ -835,7 +847,16 @@ def main(argv=None):
     costs = Costs(distance, pace, spots, track)
     if args.vocabulary is not None and args.vocabulary.exists():
         learned = pickle.loads(args.vocabulary.read_bytes())
-        costs.fire(learned.get('shots', {}).get(origin.id, {}), learned.get('commit', {}).get(origin.id, {}).get('held', 0.0))
+        shots = dict(learned.get('shots', {}).get(origin.id, {}))
+        # A target that moves is shot at in some phase of its cycle (shot_survey): to a pair, which has no
+        # tick, a place good in any. A move's own places are within its reach of the target and are the
+        # guide's already.
+        for slot, entry in learned.get('windows', {}).get(origin.id, {}).items():
+            for places in entry['phases'].values():
+                for x, y, ticks in places:
+                    if ticks > AFAR:
+                        shots[x, y, slot] = min(ticks, shots.get((x, y, slot), ticks))
+        costs.fire(shots, learned.get('commit', {}).get(origin.id, {}).get('held', 0.0), learned.get('behind', {}).get(origin.id, {}))
     searched, ways, started = {tuple(order)}, [kept] if kept else [], time.perf_counter()
     best = breaks[-1] + 1 if kept else math.inf
     finite = lambda ticks: ticks if math.isfinite(ticks) else None

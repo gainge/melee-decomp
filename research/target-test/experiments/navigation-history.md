@@ -2811,6 +2811,43 @@ one in the block at 227 with the fighter able to act at 251, the one over it at 
   act was an up air still in the air. What the first three sections came to in the run
   before was one search's arrivals, and another search's are others.
 
+## Mario on Marth's course: shots of a target alone and by phase, the fighter set aside (2026-11-29/30)
+
+The sections above left the course loop for searches of a section at a time on the
+record's order. Those were first searches, a section handing on one sample, and came to
+711 to 747 ticks; no loop had been run since a promise was asked on every tick until
+its projectile flies. A repeat of one section from one state with another seed gave the
+same arrivals twice (`experiments/edge-spike/reliability.py`), so the seed is not what
+varied between chains, and that work stops here.
+
+Three additions, each of the course loop's own parts and none of them an order or an
+input:
+
+- **A target standing alone** (`shot_survey.py`, the placing row's mask of targets
+  nothing strikes). A projectile ends on the first target in its way. With every
+  target standing the survey sees only that one; with each standing alone it found 232
+  more places for three targets: the upper target right of the flipper behind the one
+  over it (74 places, the record's shot back under the flipper), and two others behind
+  a neighbour. A search counts such a place for an order in which the targets in the
+  way come first, and the order model for a pair whose first target is the one in the
+  way.
+- **A moving target by phase.** Its shots are surveyed alone at ten ticks across its
+  cycle and kept with the places its moves break it from (`Vocabulary.windows`), by the
+  phase of the break. A place good at one tick is no longer held good at every tick.
+- **The fighter set aside** (`Beam.promise`). Once a projectile flies, what it breaks is
+  asked with the fighter held at an open place among the targets: one rollout for five,
+  and a break is owed whatever becomes of the fighter after the shot.
+
+The survey takes six and a half minutes for this course (ten targets, two of them
+moving). With no pairs learned, the order model's picks now include orders that begin
+with the low right target, the one over it and the moving one above.
+
+**The record's order, searched once from the origin** (a diagnostic; the order is the
+user's account of the RTA route and no input of the system's): 618 ticks in eighteen
+minutes, where the same search took 782 before these and the section chains 711 at
+best. Targets by tick: 159, 206, 300 (the record: 182, 227, 299), eight by 516. The
+three additions went in together and their shares are not measured.
+
 ## Next work and acceptance
 
 The pruning benchmark is the acceptance harness: four spawn puzzles, eight or

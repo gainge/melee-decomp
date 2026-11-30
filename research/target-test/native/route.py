@@ -788,6 +788,18 @@ class Step:
         require(self.until in CONDITIONS and 0 <= self.min <= self.max <= 0xFFFF, f'invalid program step {self}')
 
 
+class Place:
+    """Guidance and never evidence (controller_raw.c's placing row): nothing in the original does this.
+    A pad whose row puts the fighter in the air at (x, y) facing `facing` before its tick, and then is
+    `pad`: at rest, or moving across at `drift` of its fastest drift in the air and up at `rising` of the
+    speed its jump leaves the ground with. The targets of the mask `hide` are struck by nothing from then on."""
+
+    def __init__(self, origin, x, y, facing, pad, drift=0.0, rising=0.0, hide=0):
+        placing = b'PLCE' + struct.pack('<ffbffI', x, y, facing, drift, rising, hide)
+        self.record = placing + pad.record
+        origin._rows[self.record] = origin._sample(origin._group(pad))[:12] + placing + bytes(36 - len(placing))
+
+
 @dataclass(frozen=True)
 class Program:
     """Steps sharing an actual elapsed-tick budget. A timed-out prerequisite

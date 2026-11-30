@@ -28,9 +28,9 @@ tick, and such a course needs a survey for each of the guide's samples.
 import argparse
 import collections
 import json
+import math
 from pathlib import Path
 import pickle
-import struct
 import time
 
 import arena as A
@@ -42,94 +42,163 @@ LOCAL = Path(__file__).resolve().parents[1] / 'local'
 PRESS = 40          # ticks from the press within which a projectile appears, or the fighter has none
 FLIGHT = 150        # ticks a placed shot is followed for
 BATCH = 256         # programs to a request
+STEPS = 10          # phases a moving target's cycle is surveyed at
 LATE = 8            # ticks past the usual a projectile may appear, where the fighter lands first
 ROOM = 60.0         # units under the highest open place the press is measured from: room to rise into
 # How a placed fighter moves as it presses: (across, of its fastest drift in the air; up, of the speed its jump leaves the ground with)
 MOVES = tuple((drift, rising) for rising in (0.0, 0.5) for drift in (0.0, 1.0, -1.0))
 
 
-class Place:
-    """A pad whose row puts the fighter in the air at (x, y) facing `facing` before its tick, and then is
-    `pad`: at rest, or moving across at `drift` of its fastest drift in the air and up at `rising` of the
-    speed its jump leaves the ground with."""
+Place = R.Place
 
-    def __init__(self, origin, x, y, facing, pad, drift=0.0, rising=0.0):
-        placing = b'PLCE' + struct.pack('<ffbff', x, y, facing, drift, rising)
-        self.record = placing + pad.record
-        origin._rows[self.record] = origin._sample(origin._group(pad))[:12] + placing + bytes(36 - len(placing))
+
+def periods(track, first):
+    """{target: its period in ticks} for the targets that move, from the course's track of them."""
+    out = {}
+    for slot in track[first]:
+        if all(math.dist(track[tick][slot], track[first][slot]) < 0.5 for tick in range(first, len(track), 7)):
+            continue
+        span = len(track) - first
+        out[slot] = next((period for period in range(2, span // 2)
+                          if all(math.dist(track[tick][slot], track[tick + period][slot]) < 0.05 for tick in range(first, len(track) - period))), None)
+    return {slot: period for slot, period in out.items() if period}
+
+
+def measure(arena, base, origin, field, tick):
+    """([(drift, rising, across, up)], lead, held): how far each of MOVES carries the fighter from the press
+    to the projectile's appearing, the ticks between, and the ticks the press holds the fighter; from a
+    place in the open, the highest open cell nearest the middle with ROOM over it to rise into. None for
+    a fighter whose special puts nothing in flight."""
+    neutral, special = origin.neutral(), origin.pad(('B',))
+    open_cells = [field.centre(cell) for cell in range(field.width * field.height) if not field.blocked[cell]]
+    x0, y0 = max(open_cells, key=lambda place: (place[1], -abs(place[0])))
+    y0 -= ROOM
+    moves, lead = [], None
+    for drift, rising in MOVES:
+        states = arena.run([(b'B', base.slot, [(Place(origin, x0, y0, 1, special, drift, rising),) + (neutral,) * wait for wait in range(PRESS)])])[0]
+        lead = next((wait for wait, (_, state) in enumerate(states) if state and state['flying']), None)
+        if lead is None:
+            return None
+        moves.append((drift, rising, states[lead][1]['position'][0] - x0, states[lead][1]['position'][1] - y0))
+    (_, freed, _, _), = arena.run([(b'N', base.slot, [R.Program((R.Step(Place(origin, x0, y0, 1, special), 1, 1),
+                                                                  R.Step(neutral, 0, F.HORIZON, 'free')), F.HORIZON + 1, False, False)])])[0]
+    return moves, lead, freed['tick'] - base.state['tick'] - 1
+
+
+def fired(arena, base, origin, field, moves, lead, grain, hide=0):
+    """For each placing of the grid (each open place of `grain`, facing each way, each of `moves`, set back
+    so that the projectile appears at the place): None, or (x, y, the ticks from the press to the
+    projectile, {target: ticks from its appearing to the break}), with the targets of `hide` struck by
+    nothing. A shot is known by where the projectile did appear, whatever was asked for: a fighter that
+    struck something on the way was somewhere else."""
+    neutral, special, tick = origin.neutral(), origin.pad(('B',)), base.state['tick']
+    places = []
+    for cell in range(field.width * field.height):
+        x, y = field.centre(cell)
+        if not field.blocked[cell] and x % grain < S.CELL and y % grain < S.CELL:
+            places += [(x - x % grain - across, y - y % grain - up, facing, drift, rising)
+                       for facing in (1, -1) for drift, rising, across, up in moves]
+    firsts = [Place(origin, x, y, facing, special, drift, rising, hide) for x, y, facing, drift, rising in places]
+    programs = [R.Program((R.Step(first, 1, 1), R.Step(neutral, FLIGHT, FLIGHT)), FLIGHT + 1, False, True) for first in firsts]
+    appear = [(first,) + (neutral,) * lead for first in firsts]
+    spans = range(0, len(places), BATCH)
+    flown = [reply for replies in arena.run([(b'N', base.slot, programs[start:start + BATCH]) for start in spans]) for reply in replies]
+    stood = [reply for replies in arena.run([(b'B', base.slot, appear[start:start + BATCH]) for start in spans]) for reply in replies]
+    stood = [(lead, state) for _, state in stood]
+    # A fighter that lands inside the press fires as one standing does, some ticks later.
+    # (Not one whose projectile has appeared and gone by then: it broke a target as it appeared.)
+    before = base.state['broken_targets']
+    late = [index for index, (_, state) in enumerate(stood)
+            if state is not None and not state['flying'] and not state['broken_targets'] & ~before]
+    waits = range(lead + 1, lead + LATE + 1)
+    again = arena.run([(b'B', base.slot, [(firsts[index],) + (neutral,) * wait for wait in waits]) for index in late])
+    for index, replies in zip(late, again):
+        stood[index] = next(((wait, state) for wait, (_, state) in zip(waits, replies) if state is not None and state['flying']), (lead, None))
+    out = []
+    for (wait, at_once), (_, state, _, marks) in zip(stood, flown):
+        if at_once is None or not marks or not (at_once['flying'] or at_once['broken_targets'] & ~before):
+            out.append(None)
+            continue
+        x, y = (round(value / grain) * grain for value in at_once['position'])
+        breaks = {}
+        for at, mask in marks:
+            for slot in range(32):
+                # From no distance too: a projectile breaks a target without the hit's freeze on the fighter.
+                if mask >> slot & 1 and not before >> slot & 1 and at - (tick + 1 + wait) >= 0:
+                    breaks.setdefault(slot, at - (tick + 1 + wait))
+        out.append((x, y, wait, breaks) if breaks else None)
+    return out
 
 
 def survey(session, world, arena, tick, grain, log=print):
-    """({(x, y, target): ticks}, the ticks the press holds the fighter, the ticks from it to the projectile): for each place a projectile
-    appeared at, on the grid of `grain`, and each target it then broke, the ticks from its appearing to
-    the break; the course as it stands at `tick`.
+    """(shots, behind, phased, held, lead), or None for a fighter with no projectile.
 
-    The fighter is placed falling from rest and rising, still and drifting each way (MOVES), each so
-    that the projectile appears at the grid's place. A place under a ceiling is one a fighter fires
-    from on its way up, and a falling fighter would have to begin inside the ceiling to fire there; a
-    place over a floor is the other way about; a place under an overhang is drifted into from beside
-    it. A shot is remembered by where the projectile did appear, whatever was asked for: a fighter
-    that struck something on the way was somewhere else."""
-    origin = session.origin
-    neutral, special = origin.neutral(), origin.pad(('B',))
-    ((_, base),), = arena.run([(b'K', A.ORIGIN, [(neutral,) * tick])])
-    field = world.guide.field_at(tick)
+    shots   {(x, y, target): ticks}: where a projectile appearing breaks a target that stands still, every
+            target standing, and the ticks from its appearing to the break.
+    behind  {(x, y, target): (ticks, mask)}: the same of a target standing alone, where with every target
+            standing the projectile broke those of the mask and not it. A projectile ends on the first
+            target in its way, so the place is good once those are broken.
+    phased  {target: {'period', 'step', 'phases': {phase: [(x, y, ticks)]}}}: a target that moves, standing
+            alone, by the phase of its cycle it broke in (the tick of the break over `step`, within the
+            period); the ticks are from the press, as window_survey's are of a move's.
+    held, lead: the ticks the press holds the fighter, and those from it to the projectile."""
+    origin, track = session.origin, world.track
+    neutral = origin.neutral()
+    every = sum(1 << slot for slot in track[tick])
+    moving = periods(track, tick)
+
+    def at(when):
+        ((_, base),), = arena.run([(b'K', A.ORIGIN, [(neutral,) * when])])
+        return base
+
+    base = at(tick)
     try:
-        # How long after the press the projectile appears and how far the fighter has moved by then,
-        # from a place in the open: the highest open cell, nearest the middle.
-        open_cells = [field.centre(cell) for cell in range(field.width * field.height) if not field.blocked[cell]]
-        x0, y0 = max(open_cells, key=lambda place: (place[1], -abs(place[0])))
-        y0 -= ROOM      # room over it to rise into
-        moves, lead = [], None
-        for drift, rising in MOVES:
-            states = arena.run([(b'B', base.slot, [(Place(origin, x0, y0, 1, special, drift, rising),) + (neutral,) * wait for wait in range(PRESS)])])[0]
-            lead = next((wait for wait, (_, state) in enumerate(states) if state and state['flying']), None)
-            if lead is None:
-                return {}, 0, 0
-            moves.append((drift, rising, states[lead][1]['position'][0] - x0, states[lead][1]['position'][1] - y0))
-        # The ticks the press holds the fighter for: until it can first act again.
-        (_, freed, _, _), = arena.run([(b'N', base.slot, [R.Program((R.Step(Place(origin, x0, y0, 1, special), 1, 1),
-                                                                      R.Step(neutral, 0, F.HORIZON, 'free')), F.HORIZON + 1, False, False)])])[0]
-        commit = freed['tick'] - tick - 1
-        log(f'the projectile appears {lead} ticks after the press, the fighter held {commit} ticks; '
+        field = world.guide.field_at(tick)
+        measured = measure(arena, base, origin, field, tick)
+        if measured is None:
+            return None
+        moves, lead, held = measured
+        log(f'the projectile appears {lead} ticks after the press, the fighter held {held} ticks; '
             + ', '.join(f'drift {drift:+.0f} rise {rising:.1f}: moved {across:+.1f}, {up:+.1f}' for drift, rising, across, up in moves))
-        places = []
-        for cell in range(field.width * field.height):
-            x, y = field.centre(cell)
-            if not field.blocked[cell] and x % grain < S.CELL and y % grain < S.CELL:
-                places += [(x - x % grain - across, y - y % grain - up, facing, drift, rising)
-                           for facing in (1, -1) for drift, rising, across, up in moves]
-        firsts = [Place(origin, x, y, facing, special, drift, rising) for x, y, facing, drift, rising in places]
-        programs = [R.Program((R.Step(first, 1, 1), R.Step(neutral, FLIGHT, FLIGHT)), FLIGHT + 1, False, True) for first in firsts]
-        appear = [(first,) + (neutral,) * lead for first in firsts]
-        spans = range(0, len(places), BATCH)
-        flown = [reply for replies in arena.run([(b'N', base.slot, programs[start:start + BATCH]) for start in spans]) for reply in replies]
-        stood = [reply for replies in arena.run([(b'B', base.slot, appear[start:start + BATCH]) for start in spans]) for reply in replies]
-        stood = [(lead, state) for _, state in stood]
-        # A fighter that lands inside the press fires as one standing does, some ticks later.
-        # (Not one whose projectile has appeared and gone by then: it broke a target as it appeared.)
-        before = base.state['broken_targets']
-        late = [index for index, (_, state) in enumerate(stood)
-                if state is not None and not state['flying'] and not state['broken_targets'] & ~before]
-        waits = range(lead + 1, lead + LATE + 1)
-        again = arena.run([(b'B', base.slot, [(firsts[index],) + (neutral,) * wait for wait in waits]) for index in late])
-        for index, replies in zip(late, again):
-            stood[index] = next(((wait, state) for wait, (_, state) in zip(waits, replies) if state is not None and state['flying']), (lead, None))
-        shots = {}
-        for (wait, at_once), (_, state, _, marks) in zip(stood, flown):
-            if at_once is None or not marks or not (at_once['flying'] or at_once['broken_targets'] & ~before):
+        standing = fired(arena, base, origin, field, moves, lead, grain)
+        shots, behind = {}, {}
+        for shot in filter(None, standing):
+            x, y, _, breaks = shot
+            for slot, ticks in breaks.items():
+                if slot not in moving:
+                    shots[x, y, slot] = min(ticks, shots.get((x, y, slot), ticks))
+        for slot in sorted(track[tick]):
+            if slot in moving:
                 continue
-            x, y = (round(value / grain) * grain for value in at_once['position'])
-            for at, mask in marks:
-                for slot in range(32):
-                    if mask >> slot & 1 and not before >> slot & 1:
-                        key, ticks = (x, y, slot), at - (tick + 1 + wait)
-                        # From no distance too: a projectile breaks a target without the hit's freeze on the fighter.
-                        if 0 <= ticks < shots.get(key, FLIGHT):
-                            shots[key] = ticks
-        return shots, commit, lead
+            for shot, stood in zip(fired(arena, base, origin, field, moves, lead, grain, every & ~(1 << slot)), standing):
+                if shot is None or slot not in shot[3] or (stood is not None and slot in stood[3]):
+                    continue
+                x, y, _, breaks = shot
+                mask = sum(1 << other for other in (stood[3] if stood else ()))
+                if mask and (x, y, slot) not in shots and breaks[slot] < behind.get((x, y, slot), (FLIGHT, 0))[0]:
+                    behind[x, y, slot] = (breaks[slot], mask)
+            log(f'target {slot}: {sum(1 for key in shots if key[2] == slot)} places, {sum(1 for key in behind if key[2] == slot)} more behind others')
     finally:
         base.close()
+    phased = {}
+    for slot, period in moving.items():
+        step = max(1, period // STEPS)
+        phases = collections.defaultdict(dict)
+        for when in range(tick, tick + period, step):
+            base = at(when)
+            try:
+                for shot in filter(None, fired(arena, base, origin, world.guide.field_at(when), moves, lead, grain, every & ~(1 << slot))):
+                    x, y, wait, breaks = shot
+                    if slot in breaks:
+                        phase, ticks = (when + 1 + wait + breaks[slot]) % period // step, wait + breaks[slot]
+                        if ticks < phases[phase].get((x, y), FLIGHT + PRESS):
+                            phases[phase][x, y] = ticks
+            finally:
+                base.close()
+        phased[slot] = {'period': period, 'step': step, 'phases': {phase: [(x, y, ticks) for (x, y), ticks in sorted(places.items())]
+                                                                   for phase, places in sorted(phases.items())}}
+        log(f'target {slot}: a cycle of {period} ticks; places by phase ' + ', '.join(f'{phase}: {len(places)}' for phase, places in sorted(phases.items())))
+    return shots, behind, phased, held, lead
 
 
 def main(argv=None):
@@ -146,17 +215,37 @@ def main(argv=None):
     origin, started = R.Origin(args.case), time.time()
     with R.RouteSession((args.build_dir / 'scene-start-probe').resolve(), args.asset_root.resolve(), origin) as session:
         with S.World(session, ticks=args.track_ticks, calibrate=False) as world, A.Arena(session, args.arena, slots=16) as arena:
-            shots, commit, lead = survey(session, world, arena, args.tick, args.grain)
+            found = survey(session, world, arena, args.tick, args.grain)
+    if found is None:
+        print(json.dumps({'origin': origin.id, 'places': 0}))
+        return
+    shots, behind, phased, held, lead = found
     vocabulary = F.Vocabulary(len(F.BUTTONS) * len(F.STICKS))
     if args.vocabulary.exists():
         vocabulary.load(args.vocabulary)
+    # A survey is the whole of what is known of a course's shots from placing: what a search's own
+    # states fired is kept beside it, and a moving target's from one tick is not.
     known = vocabulary.shots.setdefault(origin.id, {})
+    for key in [key for key in known if key[2] in phased]:
+        del known[key]
     for key, ticks in shots.items():
         known[key] = min(ticks, known.get(key, ticks))
-    vocabulary.commit[origin.id] = {'held': commit, 'lead': lead}
+    vocabulary.behind[origin.id] = behind
+    windows = vocabulary.windows.setdefault(origin.id, {})
+    for slot, entry in phased.items():
+        if slot not in windows or (windows[slot]['period'], windows[slot]['step']) != (entry['period'], entry['step']):
+            windows[slot] = {'period': entry['period'], 'step': entry['step'], 'phases': {}}
+        for phase, places in entry['phases'].items():
+            merged = {(x, y): ticks for x, y, ticks in windows[slot]['phases'].get(phase, ())}
+            for x, y, ticks in places:
+                merged[x, y] = min(ticks, merged.get((x, y), ticks))
+            windows[slot]['phases'][phase] = [(x, y, ticks) for (x, y), ticks in sorted(merged.items())]
+    vocabulary.commit[origin.id] = {'held': held, 'lead': lead}
     vocabulary.save(args.vocabulary)
     by = collections.Counter(slot for _, _, slot in shots)
     print(json.dumps({'origin': origin.id, 'tick': args.tick, 'places': len(shots), 'targets': dict(sorted(by.items())),
+                      'behind': dict(sorted(collections.Counter(slot for _, _, slot in behind).items())),
+                      'phased': {slot: sum(map(len, entry['phases'].values())) for slot, entry in phased.items()},
                       'seconds': round(time.time() - started, 1)}))
 
 

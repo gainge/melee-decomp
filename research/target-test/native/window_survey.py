@@ -36,18 +36,6 @@ REACH = 40          # ticks from a press a break is the press's
 BATCH = 512
 
 
-def periods(track, first):
-    """{target: its period in ticks} for the targets that move, from the course's track of them."""
-    out = {}
-    for slot in track[first]:
-        if all(math.dist(track[tick][slot], track[first][slot]) < 0.5 for tick in range(first, len(track), 7)):
-            continue
-        span = len(track) - first
-        out[slot] = next((period for period in range(2, span // 2)
-                          if all(math.dist(track[tick][slot], track[tick + period][slot]) < 0.05 for tick in range(first, len(track) - period))), None)
-    return {slot: period for slot, period in out.items() if period}
-
-
 def presses(origin):
     out = {f'A-{name}': origin.pad(('A',), stick=T.STICKS[name]) for name in ('neutral', 'up', 'down', 'left', 'right')}
     out.update({f'B-{name}': origin.pad(('B',), stick=T.STICKS[name]) for name in ('up', 'down', 'left', 'right')})
@@ -61,7 +49,7 @@ def survey(session, world, arena, first, grain, log=print):
     origin, track = session.origin, world.track
     neutral, pressed = origin.neutral(), presses(origin)
     out = {}
-    for slot, period in periods(track, first).items():
+    for slot, period in SS.periods(track, first).items():
         step = max(1, period // STEPS)
         travel = [track[tick][slot] for tick in range(first, first + period)]
         phases = collections.defaultdict(dict)
