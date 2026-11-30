@@ -162,6 +162,7 @@ AHEAD = 4.0                       # ticks of its velocity a state is judged ahea
 HORIZON = 90                      # ticks a state that cannot act is followed for
 SHOT = 4.0                        # the grain of the places a shot is remembered from
 WINDOW = 1 << 16                  # goals from here on are a moving target's phases: WINDOW + target * 64 + phase
+ARRIVAL = 24.0                    # the grain of the places arrivals through a stage are told apart by (--until-more)
 PROMISE = 120                     # ticks a state with a new article of its own is followed for, to see what the article breaks
 FALLING, FALLS = 0.5, 8          # units a tick of falling speed to a niche, and the niches of it at most
 NEAR = 4.0                        # units to the side of its target within which a followed state is not steered
@@ -1522,6 +1523,19 @@ class Beam:
                         snapshot.close()
                         continue
                     out.append(child)
+                    if self.args.until is not None and self.stage(node.state['broken_targets']) < self.args.until <= self.stage(state['broken_targets']):
+                        # Through the stage asked for (--until-more): told apart by where the fighter can
+                        # next act and with what, and the soonest of each kept. The first through a target
+                        # may be the worst off for what comes next: a climbing special that takes it a few
+                        # ticks sooner leaves the fighter helpless until it lands, where an aerial from the
+                        # same place leaves it a jump. One that never acts again is no arrival.
+                        after = [state] if free(state) else [end for _, _, end in (ends or {}).values() if end is not None and not end['terminal']]
+                        if after:
+                            end = min(after, key=lambda end: end['tick'])
+                            x, y = end['position']
+                            key = (round(x / ARRIVAL), round(y / ARRIVAL), end['ground_or_air'], min(end['jumps_used'], 2), end['motion_id'] in HELPLESS)
+                            if key not in self.arrivals or end['tick'] < self.arrivals[key][1]['tick']:
+                                self.arrivals[key] = (child, end)
                     if rides is None:
                         # Through a stage, and through every one before it: two targets may fall in one tick.
                         for stage in range(self.stage(state['broken_targets']), -1, -1):
@@ -1571,6 +1585,7 @@ class Beam:
         self.acted = {self.stage(root.state['broken_targets']): 0}
         self.headway = {}       # {stage: [the depth of its first cut, its least way to its target at first, and since]}
         self.leaders = {}       # the first state kept at each stage
+        self.arrivals = {}      # with --until: {where and with what it can next act: (a state through that stage, where it can act)} (keep)
         started = time.perf_counter()
         if args.scorers:
             # Forked here, with everything score() reads in place; none of them touches the arena.
@@ -1582,7 +1597,7 @@ class Beam:
             for depth in range(1, len(pads) - start if followed else args.limit):
                 before = time.perf_counter()
                 fresh, done = self.expand(frontier, start + depth)
-                if done is not None or before - started > args.minutes * 60 or args.until in self.first:
+                if done is not None or before - started > args.minutes * 60 or (args.until in self.first and depth >= self.first[args.until] + args.until_more):
                     break
                 if not followed and (not fresh or depth - max(self.first.values()) > args.patience):
                     # Said as a deadline missed is, for whoever asked: the stage it was given up in and when.
@@ -1659,6 +1674,16 @@ class Beam:
             # A stretch measured: the inputs of the first state through it, to look at, as a route that ends there.
             lead = tuple(pads[:start]) + tuple(self.leaders[args.until].pads())
             args.output.with_suffix('.until.json').write_text(json.dumps(R.Route(self.session.origin.id, lead).to_json()))
+            if args.until_more:
+                # And of the first through it at each place, for whoever would go on from more than one.
+                index = []
+                for number, (node, end) in enumerate(sorted(self.arrivals.values(), key=lambda item: item[1]['tick'])):
+                    path = args.output.with_suffix(f'.arrival-{number:02d}.json')
+                    path.write_text(json.dumps(R.Route(self.session.origin.id, tuple(pads[:start]) + tuple(node.pads())).to_json()))
+                    index.append({'route': path.name, 'tick': node.state['tick'], 'motion': node.state['motion_id'],
+                                  'acts': end['tick'], 'place': [round(value, 1) for value in end['position']],
+                                  'air': end['ground_or_air'], 'jumps': end['jumps_used']})
+                args.output.with_suffix('.arrivals.json').write_text(json.dumps(index))
         if done is not None:
             node, pad = done
             return tuple(pads[:start]) + tuple(node.pads()) + (self.pads[pad],)
@@ -1759,6 +1784,8 @@ def main(argv=None):
     parser.add_argument('--arena', type=int, default=0,
                         help="keep the frontier's states as images in an arena of this many workers (arena.py) and "
                              "not as a process each; needs a build with the route arena")
+    parser.add_argument('--until-more', type=int, default=0,
+                        help='with --until: search on this many ticks past the first state through the stage, and write the states through it that can soonest act again, each where and with what (.arrivals.json)')
     parser.add_argument('--until', type=int, help="stop once this stage is first reached: a stretch is measured, and the first state's inputs written beside --output as .until.json")
     parser.add_argument('--from-tick', type=int, default=0, help="the route's tick to search from; its inputs before are kept")
     parser.add_argument('--vocabulary', type=Path, help="a file of pad choices learned for this fighter, read and written")

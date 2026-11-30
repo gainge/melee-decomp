@@ -2766,6 +2766,36 @@ The record's splits for its first three targets (the user's, as a comparison): t
   searches of whole routes down by a hundred ticks, and it asks for a route that
   completes the course.
 
+## Mario on Marth's course: what a section hands on (2026-11-29)
+
+The record's splits (the user's, a comparison): the low right target at tick 182, the
+one in the block at 227 with the fighter able to act at 251, the one over it at 299.
+
+- **A section searched again along itself** (the search begun at a tick of a route that
+  need not be whole, `--ways` that route): from the break of the second target the third
+  breaks at 297 where every first search had 347. A jump, the double jump and a waveland
+  onto the ledge, then the same again and the up air; no special. Window scoring off:
+  297 as well. The same search without the way: 347.
+- **And not from every beginning.** Searched so along a whole order
+  (`experiments/edge-spike/chain.py`), the third target was at 347 again, from either of
+  two beginnings: there the second target had gone at tick 204 to a climbing special
+  from outside the block.
+- **The first through a target is often the worst off.** From three states through the
+  second target, each searched on to the third: by the special at 204, 397; by an up air
+  at 206, 348; by a back air at 214, 297. A search hands on its first.
+- **Arrivals** (`frame_beam --until-more`): a section's search goes on thirty ticks past
+  its first break and writes the states through the target that can soonest act again,
+  told apart by where that is and with what (on the ground or not, jumps left, helpless
+  or not); one that never acts again is none. Kept by the tick of the break, the soonest
+  six were six ways of walking down to the first target; taken turn about by place, the
+  back air was still not among them. By the tick the fighter can next act it is first.
+- **The record's opening, from first searches** (`chain2.py`, six arrivals a section,
+  the record's order as a diagnostic): 171, 214 and 299, against 182, 227 and 299.
+- **And then not the record's route.** The whole chain is 747 ticks in 78 minutes: 90
+  ticks to the fourth target, 119 to the sixth, 111 to the ninth. The record takes two
+  pairs of those targets with one move each and two of them by fireballs thrown on the
+  way; a chain of single targets in a strict order asks for none of that.
+
 ## Next work and acceptance
 
 The pruning benchmark is the acceptance harness: four spawn puzzles, eight or
