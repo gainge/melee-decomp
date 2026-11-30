@@ -29,6 +29,7 @@ import mmap
 import multiprocessing
 import os
 from pathlib import Path
+import resource
 import struct
 
 CELL = 4.0          # grid spacing, in stage units
@@ -53,6 +54,12 @@ def keep(folder):
     global TABLES
     TABLES = Path(folder)
     TABLES.mkdir(parents=True, exist_ok=True)
+    # A mapped table holds a descriptor for as long as it is mapped, and a course with targets that move
+    # has a table for each phase of each, at each height a fighter can still climb: past the thousand a
+    # process is allowed until it asks for more, a search ended in the making of its guide.
+    soft, hard = resource.getrlimit(resource.RLIMIT_NOFILE)
+    if soft != hard:
+        resource.setrlimit(resource.RLIMIT_NOFILE, (hard, hard))
 
 
 def table(parts, make):
