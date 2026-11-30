@@ -1681,6 +1681,7 @@ class Beam:
                     path = args.output.with_suffix(f'.arrival-{number:02d}.json')
                     path.write_text(json.dumps(R.Route(self.session.origin.id, tuple(pads[:start]) + tuple(node.pads())).to_json()))
                     index.append({'route': path.name, 'tick': node.state['tick'], 'motion': node.state['motion_id'],
+                                  'stage': self.stage(node.state['broken_targets']),
                                   'acts': end['tick'], 'place': [round(value, 1) for value in end['position']],
                                   'air': end['ground_or_air'], 'jumps': end['jumps_used']})
                 args.output.with_suffix('.arrivals.json').write_text(json.dumps(index))

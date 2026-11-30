@@ -2796,6 +2796,21 @@ one in the block at 227 with the fighter able to act at 251, the one over it at 
   pairs of those targets with one move each and two of them by fireballs thrown on the
   way; a chain of single targets in a strict order asks for none of that.
 
+## Mario on Marth's course: two targets to a section (2026-11-29)
+
+- **A shot thrown and left.** From the state that breaks the third target of the
+  record's order at tick 299, the next two with a band of two (`--band 2 --until 5`):
+  an aerial fireball at the first of them at 342, an up air under the second at 389,
+  the fireball's break at 402, the fighter able to act at 411. One target at a time:
+  both down at 415 and able to act at 441. The promise is what lets the state leave.
+- **The whole order with a band of two** (`chain2.py`, a state already through a
+  section passed on as it stands): 711 ticks against 747, the sections after the third
+  target 84 ticks shorter between them.
+- **And the third target a cycle late again**, at 347. This run's arrivals through the
+  second target did not have the back air that lands inside the block; the soonest to
+  act was an up air still in the air. What the first three sections came to in the run
+  before was one search's arrivals, and another search's are others.
+
 ## Next work and acceptance
 
 The pruning benchmark is the acceptance harness: four spawn puzzles, eight or
