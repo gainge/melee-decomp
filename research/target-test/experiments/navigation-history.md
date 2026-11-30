@@ -2848,6 +2848,30 @@ minutes, where the same search took 782 before these and the section chains 711 
 best. Targets by tick: 159, 206, 300 (the record: 182, 227, 299), eight by 516. The
 three additions went in together and their shares are not measured.
 
+## Mario on Marth's course: 609 ticks, 484 frames, 8.06 (2026-11-30)
+
+Two untouched loops of six hours from no seed, with the survey and the fighter set aside
+(the section above).
+
+**Loop 9: 652 ticks** (`beam-mario-marth-ibg-527-01`, captured and matched), from 667.
+Five orders searched, all beginning at the low left and ending on the three at the
+right. With nothing learned the model's picks include orders that begin at the right;
+once the first route's pairs are learned the loop makes moves from the best route, and
+an order that goes round the other way is no neighbour of it.
+
+**Loop 10: 609 ticks** (`beam-mario-marth-ibg-484-01`, captured and matched). Its first
+round searches three orders side by side, each the model's pick among orders unlike
+those the others have claimed (`frame_orders --apart`, `frame_course --apart 0.33`: at
+least a third of the pairs of targets taken the other way round). They came to 709
+(left first), 848 and 682 (right first) on a search along themselves. The right-first
+route was then refined in rounds 3 to 5: 681, 652 (the moving target a cycle sooner,
+347 to 297), 639, 609. Every gain was a deep pass's; the plain passes and trims kept
+nothing, and of eight neighbouring orders searched in rounds 2 and 3 none completed.
+
+By tick, the route's targets: 171, 223, 298 (the RTA record 182, 227, 299), then five
+by 516, and the low left pair at 608 and 609: 92 ticks for the last stretch, 41 of them
+with the fighter free. The record is about 592 ticks and the TAS about 581.
+
 ## Next work and acceptance
 
 The pruning benchmark is the acceptance harness: four spawn puzzles, eight or
