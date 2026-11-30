@@ -99,6 +99,31 @@ BESIDE = 12.0           # units apart at most two routes stood to break a target
 PACE = 1.0              # units a tick the guide is priced at with no route and nothing measured (frame_beam --pace)
 
 
+class Apart:
+    """The orders in `skip`, and those within `apart` of any of `others`: by the share of the pairs of
+    targets the two orders take the other way round.
+
+    Searches begun side by side with nothing learned each take the model's pick, and its picks one after
+    another are one route with two targets changed about. A route that goes round the course the other
+    way is no neighbour of it, and is never reached by moves from it once its pairs are learned: Mario
+    on Marth's course was searched in thirty-odd orders over nine loops, all but one beginning at the
+    low left."""
+
+    def __init__(self, skip, others, apart):
+        self.skip, self.apart = skip, apart
+        self.places = [{slot: place for place, slot in enumerate(other)} for other in others]
+
+    def __contains__(self, order):
+        if order in self.skip:
+            return True
+        pairs = len(order) * (len(order) - 1) / 2
+        for places in self.places:
+            turned = sum(1 for index, before in enumerate(order) for after in order[index + 1:] if places[before] > places[after])
+            if turned < self.apart * pairs:
+                return True
+        return False
+
+
 def ranked(slots, costs, count, skip=(), hopeful=False):
     """The `count` orders of the targets with the least estimates, least first, leaving out those in `skip`:
     a walk of every order that drops a beginning already costlier than the last whole order kept.
@@ -686,6 +711,9 @@ def main(argv=None):
     parser.add_argument('--stop', type=Path,
                         help='a file whose being there ends this search before its next order: whoever runs several side '
                              'by side makes it when one of them has a route worth going on from')
+    parser.add_argument('--apart', type=float, default=0.0,
+                        help="the model's picks leave out an order within this of one another search has claimed: the share of "
+                             "the pairs of targets the two take the other way round")
     parser.add_argument('--claims', type=Path,
                         help='a folder shared by searches running beside each other: an order named there by one is '
                              'passed over by the others, so several can make moves and picks at once')
@@ -1242,6 +1270,9 @@ def main(argv=None):
             # fighter stands (chain): the sum takes each pair at the best it has ever gone, from wherever,
             # and the order it likes best is one no route could have all of. On Zelda's course, with twenty
             # more pairs measured, the picks by the sum alone got worse.
+            if args.apart and args.claims is not None and args.claims.is_dir():
+                named = [name.stem.split('-') for name in args.claims.glob('*.txt')]
+                left = Apart(left, [tuple(map(int, name)) for name in named if len(name) == len(order) and all(part.isdigit() for part in name)], args.apart)
             candidate = min(ranked(order, costs, SHORTLIST, left, args.hopeful), key=lambda listed: costs.chain(listed, args.hopeful))
             if mine(candidate):
                 break

@@ -160,7 +160,14 @@ class Course:
         if self.state['best'] is None:
             # (Without a seed, from the origin with nothing to beat; a round that completes nothing is asked so
             # again, resuming from what its searches given up had reached.)
-            asked = {'a': [*(['--route', args.seed] if args.seed else []), '--seed', '--tries', args.first, '--arena', args.arena, *resume()]}
+            if args.seed or not args.apart:
+                asked = {'a': [*(['--route', args.seed] if args.seed else []), '--seed', '--tries', args.first, '--arena', args.arena, *resume()]}
+            else:
+                # With nothing to go by, three orders far apart side by side, each the model's pick among
+                # those unlike the others': which way round a course goes is settled by the first route
+                # kept, and one first search says little of an order's worth.
+                asked = {kind: ['--seed', '--tries', 1, '--arena', shares[kind], '--apart', args.apart, '--claims', folder / 'claims', *resume()]
+                         for kind in 'abc'}
         else:
             # Three side by side, each with a third of the arena, sharing a folder of claims. (With the moves
             # to one search and the picks to another, a round in which no move was hoped better left a third
@@ -171,6 +178,7 @@ class Course:
         running = {name: self.run('frame_orders.py', [*common, *arguments, '--output', folder / name, '--vocabulary', vocabulary[name]],
                                   folder / f'{name}.log') for name, arguments in asked.items()}
         ended, refills, began = set(), 0, time.time()
+        # (The first round's orders far apart are each searched to their end, to be set against one another.)
         # Once one of them has kept a route sooner than the best, the others are told to make no further
         # order: what is worth an hour of all three is the round after, begun from that route refined.
         while any(process.poll() is None for process in running.values()):
@@ -178,7 +186,7 @@ class Course:
             # just behind the best, none is given up early and none ends the round. On Captain Falcon's
             # course nine did, eight of them whole and most of them twice, three and a half hours for
             # nothing kept.
-            if not (folder / 'stop').exists() and (any((folder / name / 'best.json').exists() for name in running)
+            if not (folder / 'stop').exists() and ((self.state['best'] is not None or len(asked) == 1) and any((folder / name / 'best.json').exists() for name in running)
                                                    or (self.state['best'] is not None and time.time() - began > args.round_minutes * 60)):
                 (folder / 'stop').write_text('')
             for name in [name for name, process in running.items() if process.poll() is not None and name not in ended]:
@@ -564,6 +572,8 @@ def parse(argv=None):
     parser.add_argument('--idle', type=int, default=2, help='rounds in a row that keep nothing, after which it ends')
     parser.add_argument('--target', type=int, default=0, help='ticks at which it ends')
     parser.add_argument('--first', type=int, default=3, help="the first round's picks, from the seed")
+    parser.add_argument('--apart', type=float, default=0.0,
+                        help='with no seed: the first round searches three orders at least this far apart (as frame_orders --apart) side by side')
     parser.add_argument('--moves', type=int, default=2, help='as frame_orders --moves, for each search of a later round')
     parser.add_argument('--tries', type=int, default=1, help='as frame_orders --tries, for each search of a later round')
     parser.add_argument('--bases', type=int, default=3, help='as frame_orders --bases')
