@@ -502,6 +502,12 @@ def breaks_of(snapshot, pads):
     return order, ticks, places, jumps, acts, joints
 
 
+def like(state):
+    """What a traced route's state is known by among a cut's children: its cell, and the targets broken.
+    (A state's hash takes in addresses, and a cell keeps two of the children that fall in it.)"""
+    return (physical(state), state['broken_targets'])
+
+
 class Beam:
     def __init__(self, session, world, pads, args, vocabulary, log, order=None, ways=(), arena=None):
         """`pads`: the route followed. With `order`, that order is searched instead, from the origin or from
@@ -1384,6 +1390,22 @@ class Beam:
                     # (The k largest of u ** (1 / weight): a draw of k without putting back, each by its weight.)
                     keyed = sorted(pool, key=lambda member: -math.log(self.chance.random() or 1e-12) / math.exp(-(member[3] - least) / self.args.heat))
                     chosen += keyed[:int(beam * self.args.soft)]
+        if getattr(self, 'traced', None):
+            # Where a route named for tracing stands in the cut: whether its state of this tick is among the
+            # children, whether it is kept, and in each group it is scored in, its place by each merit.
+            kept = {member[2] for member in chosen}
+            for fine, (_, _, state, _, _) in fresh.items():
+                if self.traced.get(state['tick']) == like(state):
+                    rows = []
+                    for group, niches in staged.items():
+                        members = [member for found in niches.values() for member in found]
+                        mine = next((member for member in members if member[2] == fine), None)
+                        if mine is not None:
+                            rows.append({'group': [group[0], group[1], group[2]], 'count': len(members), 'mine': [round(value, 1) if isinstance(value, float) else value for value in mine[:2] + mine[3:]],
+                                         'plain': sorted(members).index(mine), 'onward': sorted(members, key=onward).index(mine),
+                                         'best': [round(value, 1) if isinstance(value, float) else value for value in min(members, key=onward)[:2] + min(members, key=onward)[3:]]})
+                    self.log({'event': 'trace', 'tick': state['tick'], 'kept': fine in kept, 'free': free(state), 'motion': state['motion_id'],
+                              'place': [round(value, 1) for value in state['position']], 'groups': rows})
         names = {group: str(group[0]) if group[2] is None or (not group[1] and group[2] == self.order[group[0]])
                  else f'{group[0]}+{group[1]:x}>{group[2]}' for group in staged}
         return [member[2] for member in chosen], {names[group]: self.describe(niches, fresh) for group, niches in staged.items()}
@@ -1622,6 +1644,13 @@ class Beam:
         root = self.world.root.keep(pads[:start]) if self.arena is None else self.arena.keep(pads[:start])
         followed = self.breaks is not None
         frontier = [Node(None, None, root, root.state, rides=(self.rails[0], start, len(pads)) if followed else None)]
+        self.finished = None
+        # (For a diagnosis: the states of the route named by BTT_TRACE_ROUTE, by tick, looked for in each cut.)
+        self.traced = {}
+        if os.environ.get('BTT_TRACE_ROUTE'):
+            with self.world.root.keep() as walker:
+                for tick, pad in enumerate(R.load_route(Path(os.environ['BTT_TRACE_ROUTE']), self.session.origin).pads, 1):
+                    self.traced[tick] = like(walker.step((pad,)))
         self.finished = None
         self.seen, self.first, self.sound, done = set(), {self.stage(root.state['broken_targets']): 0}, {}, None
         self.acted = {self.stage(root.state['broken_targets']): 0}
