@@ -711,6 +711,9 @@ def main(argv=None):
     parser.add_argument('--stop', type=Path,
                         help='a file whose being there ends this search before its next order: whoever runs several side '
                              'by side makes it when one of them has a route worth going on from')
+    parser.add_argument('--raw', type=float, default=1.0,
+                        help="what the best order's own first search came to, over the best route's ticks: a first search "
+                             "is given up against that, for the part of the route it makes anew (--rough at the least)")
     parser.add_argument('--apart', type=float, default=0.0,
                         help="the model's picks leave out an order within this of one another search has claimed: the share of "
                              "the pairs of targets the two take the other way round")
@@ -758,6 +761,19 @@ def main(argv=None):
                 S.World(session, ticks=args.track_ticks, calibrate=False) as world:
             return measure(session, world, None if path is None else R.load_route(path, origin).pads,
                            F.climbing(world)[0] if args.lift else None)
+
+    def slack(tick):
+        """What a first search from `tick` may come to, over the best route: --rough, or what the best
+        order's own first search came to over the route since made of it (--raw), for the part of the
+        route the search makes anew.
+
+        The best route has been searched along itself, trimmed and passed whole, and a first search has
+        not. On Mario's course on Marth's the best order's first search was 851 ticks and the route made
+        of it 599: held to a tenth over 599, no order's first search from the origin could finish, that
+        order's own least of all."""
+        if not math.isfinite(best):
+            return args.rough
+        return max(args.rough, 1.0 + (args.raw - 1.0) * (1.0 - min(tick, best) / best))
 
     def search(order, kept, tick, name, bound):
         """A first search of an order from a tick of the kept route: (its ticks, its route's path), or
@@ -1051,7 +1067,7 @@ def main(argv=None):
             # A second pass on Samus's course gained a few ticks where the first gained a hundred, and
             # the bar alone was the test; on Zelda's a first pass gained eighty and left the order 10%
             # behind, where by the bar alone it was never searched again.
-            if (ticks if not round_ else ticks - gained) > bar * (args.rough if not round_ else args.close):
+            if (ticks if not round_ else ticks - gained) > bar * (slack(tick) if not round_ else args.close):
                 break
             better, path = again(path, tick, round_)
             entry['again'].append(better)
@@ -1117,7 +1133,7 @@ def main(argv=None):
                 if until == len(order):
                     first, path = at + 1, prefix
                 else:
-                    first, path = search(candidate, kept, tick, f'{name}-on', best * args.rough)
+                    first, path = search(candidate, kept, tick, f'{name}-on', best * slack(tick))
             entry['first'] = first
             judge(entry, candidate, first, path, tick)
             write(entry)
@@ -1135,7 +1151,7 @@ def main(argv=None):
             searched.add(tuple(candidate))
             print(json.dumps(report['searched'][-1]))
             return
-        first, path = search(candidate, donor, tick, name, best * args.rough)
+        first, path = search(candidate, donor, tick, name, best * slack(tick))
         entry = {'order': list(candidate), 'estimate': round(estimate), 'hoped': round(hoped), 'chain': round(costs.chain(candidate, True)),
                  'untried': [list(pair) for pair in untried], 'best': finite(best), 'own': True,
                  'from': tick, 'of': donor and str(donor), 'first': first, 'again': [], 'route': path and str(path), **noted}
@@ -1228,7 +1244,7 @@ def main(argv=None):
             report['searched'].append(entry)
             print(json.dumps(entry))
             continue
-        first, path = search(candidate, head[2], tick, name, best * args.rough)
+        first, path = search(candidate, head[2], tick, name, best * slack(tick))
         entry.update(first=first, route=path and str(path))
         if path is None:
             entry['gave'] = reached(name, candidate)

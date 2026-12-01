@@ -142,6 +142,13 @@ class Course:
                   *(['--lift'] if args.lift else []), *(['--steer'] if args.steer else []),
                   *(['--each', args.each] if args.each else [])]
         known = [known['route'] for known in self.state['known'] if known['route'] != self.state['best']]
+        # What the best order's first search from the origin came to over what has been made of it since:
+        # the measure a first search of another order is given up against (frame_orders --raw).
+        best = next((tuple(route['order']) for route in self.state['known'] if route['route'] == self.state['best']), None)
+        firsts = [entry['first'] for report in self.reports() for entry in json.loads(Path(report).read_text())['searched']
+                  if entry.get('first') and not entry.get('from') and tuple(entry.get('found') or entry['order']) == best]
+        if firsts and self.state['ticks']:
+            common += ['--raw', round(min(firsts) / self.state['ticks'], 3)]
 
         def resume():
             return [*(['--resume', *self.reports()] if self.reports() else []), *(['--known', *known] if known else [])]
