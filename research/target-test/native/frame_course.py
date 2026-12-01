@@ -49,13 +49,16 @@ import shutil
 import subprocess
 import sys
 import pickle
+import threading
 import time
 from pathlib import Path
 
+import polish
 import tidy
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[2]
+BACK = 3            # breaks before the place a route's last pass first changed it that its next pass begins
 GAIN = 0.01         # a pass that gained this share of a route's ticks is worth another (frame_orders.GAIN)
 
 
@@ -101,7 +104,7 @@ class Course:
         source = self.vocabulary if self.vocabulary.exists() else args.vocabulary
         for path in self.vocabularies:
             if source is not None and source.exists() and not path.exists():
-                shutil.copy(source, path)
+                tidy.publish(path, source.read_bytes())
 
     def save(self):
         pending = self.account.with_suffix('.tmp')
@@ -134,7 +137,7 @@ class Course:
                    if entry.get('reached') and Path(entry['reached']).exists()][-count:]
         return list(dict.fromkeys([*([self.state['best']] if self.state['best'] else []), *(path for _, path in others), *reached]))
 
-    def orders(self, number):
+    def orders(self, number, arena=None, kinds='abc', pool=True):
         """A round's searches of orders, run to their end: what each was asked and how it ended."""
         args, folder = self.args, self.out / f'round-{number:02d}'
         folder.mkdir(exist_ok=True)
@@ -153,8 +156,10 @@ class Course:
         def resume():
             return [*(['--resume', *self.reports()] if self.reports() else []), *(['--known', *known] if known else [])]
 
-        share = args.arena // 3
-        shares = {'a': args.arena - 2 * share, 'b': share, 'c': share}
+        arena = args.arena if arena is None else arena
+        share = arena // len(kinds)
+        shares = {kind: share for kind in kinds}
+        shares[kinds[0]] = arena - share * (len(kinds) - 1)
 
         def stream(kind):
             """A later round's search on one share: the best move no other has claimed while any is hoped
@@ -163,12 +168,13 @@ class Course:
                     '--survey', args.survey, '--joins', args.joins, '--moves', args.moves, '--tries', args.tries, '--bases', args.bases, '--claims', folder / 'claims',
                     '--stop', folder / 'stop', *resume()]
 
-        self.pool(share=True)
+        if pool:
+            self.pool(share=True)
         if self.state['best'] is None:
             # (Without a seed, from the origin with nothing to beat; a round that completes nothing is asked so
             # again, resuming from what its searches given up had reached.)
             if args.seed or not args.apart:
-                asked = {'a': [*(['--route', args.seed] if args.seed else []), '--seed', '--tries', args.first, '--arena', args.arena, *resume()]}
+                asked = {'a': [*(['--route', args.seed] if args.seed else []), '--seed', '--tries', args.first, '--arena', arena, *resume()]}
             else:
                 # With nothing to go by, three orders far apart side by side, each the model's pick among
                 # those unlike the others': which way round a course goes is settled by the first route
@@ -180,8 +186,8 @@ class Course:
             # to one search and the picks to another, a round in which no move was hoped better left a third
             # of the host idle. And picks all charged for their untried pairs stay by the orders known: an
             # order hoped at 656 with four pairs untried stood behind three hoped at 664 to 695 with two.)
-            asked = {kind: stream(kind) for kind in 'abc'}
-        vocabulary = dict(zip(asked, self.vocabularies))
+            asked = {kind: stream(kind) for kind in kinds}
+        vocabulary = {kind: self.vocabularies['abc'.index(kind[0])] for kind in asked}
         running = {name: self.run('frame_orders.py', [*common, *arguments, '--output', folder / name, '--vocabulary', vocabulary[name]],
                                   folder / f'{name}.log') for name, arguments in asked.items()}
         ended, refills, began = set(), 0, time.time()
@@ -222,8 +228,10 @@ class Course:
         for known in self.state['known']:
             refined[tuple(known['order'])] = min(known['ticks'], refined.get(tuple(known['order']), 1 << 30))
         # (Not a route of an order already refined to as soon: that order has had its turn.)
+        # (And the round before's, where its searches ran beside its pass and ended after this was asked of it.)
+        rounds = [number] + [entry['round'] for entry in self.state['rounds'][-1:] if entry.get('beside')]
         found = sorted((ticks, path, list(order)) for order, (ticks, path) in
-                       self.searched(sorted((self.out / f'round-{number:02d}').glob('*/report.json'))).items()
+                       self.searched(sorted(report for known in rounds for report in (self.out / f'round-{known:02d}').glob('*/report.json'))).items()
                        if ticks < refined.get(order, 1 << 30))
         # The seed is a route of its own order like any other: one already refined elsewhere is sooner
         # than what a round's searches of other orders complete, and they keep nothing (Kirby's course,
@@ -327,7 +335,7 @@ class Course:
         return [output if output.exists() and ticks_of(output) < ticks_of(route) else Path(route)
                 for route, output in zip(routes, outputs)]
 
-    def refine(self, routes, number, each=None):
+    def refine(self, routes, number, each=None, arena=None, whole=False, pool=True):
         """A round's routes (each its ticks, path and order) trimmed, searched once more along themselves
         with other routes as ways, and trimmed again, side by side on shares of the arena: for each,
         the route this came to and its ticks after each step. A pass reads a vocabulary and writes none
@@ -342,6 +350,7 @@ class Course:
         one keeping a stage's states longer (--wide-delta 60, about 2.7 times the states and the time)
         and one so, only the last gained (726)."""
         args, names = self.args, [self.out / f'refined-{number:02d}-{index}' for index in range(len(routes))]
+        arena = args.arena if arena is None else arena
         each = args.each if each is None else each
         steps = [[ticks] for ticks, _, _, *_ in routes]
         beams = [beam[0] if beam else args.beam for _, _, _, *beam in routes]
@@ -358,13 +367,15 @@ class Course:
         made = lambda output: output.exists() or (output.with_suffix('.log.jsonl').exists()
                                                   and '"event": "end"' in output.with_suffix('.log.jsonl').read_text())
         left = max(1, sum(not made(output) for _, output, _, _ in jobs))
-        self.pool(share=True)
+        if pool:
+            self.pool(share=True)
         for index, output, seed, wide in jobs:
             ways, vocabulary = self.ways(routes[index][2]), self.vocabulary
             if not made(output):
                 running.append(self.run('frame_beam.py', [
                     *self.shared, *self.tables, '--route', trimmed[index], '--output', output, '--band', args.band, '--beam', beams[index],
-                    '--arena', args.arena // left, '--seed', seed, '--vocabulary', vocabulary, '--frozen',
+                    '--arena', arena // left, '--seed', seed, '--vocabulary', vocabulary, '--frozen',
+                    *([] if whole else self.resumed(routes[index][1], trimmed[index])),
                     *(['--lift'] if args.lift else []), *(['--steer'] if args.steer else []), *(['--each', each] if each else []), *wide,
                     *(['--ways', *ways] if ways else [])], output.with_suffix('.out')))
         for process in running:
@@ -380,6 +391,28 @@ class Course:
         for index, row in enumerate(steps):
             row += [ticks_of(trimmed[index]), passed[index], ticks_of(final[index])]
         return list(zip(final, steps))
+
+    def resumed(self, route, trimmed):
+        """Where a pass of a route begins, as frame_beam's arguments: BACK breaks before the place the pass
+        that made the route first changed what it was given; from the origin for a route no pass has made.
+
+        A pass searches a route whole, and what the last one left alone the next mostly leaves alone too:
+        of six passes of one route on Marth's course (Mario's, 682 ticks to 598) none changed a tick
+        before the 168th, and the later ones first changed the 266th to the 520th, each having searched
+        the opening again for an hour's third. It is not all of it: one of the six changed a tick a
+        hundred before where its predecessor had. The loop's dearer tier passes a route whole."""
+        if not self.args.partial:
+            return []
+        made = next((row for entry in self.state['rounds'] for row in entry['refined'] if row['route'] == str(route)), None)
+        if made is None or not Path(made['from']).exists():
+            return []
+        before, after = (json.loads(Path(path).read_text())['pads'] for path in (made['from'], route))
+        changed = next((tick for tick, (one, other) in enumerate(zip(before, after)) if one != other), None)
+        if changed is None:
+            return []
+        _, breaks = polish.breaks(self.args.case, self.args.build_dir, self.args.asset_root, Path(trimmed))
+        past = sum(1 for tick in breaks if tick <= changed)
+        return ['--from-tick', breaks[past - BACK - 1]] if past > BACK else []
 
     def main(self):
         args, started, idle, longest, first = self.args, time.time(), 0, 0.0, None
@@ -405,9 +438,28 @@ class Course:
             again = not cut and bool(self.due() or self.stale())
             if again:
                 (self.out / f'round-{number:02d}').mkdir()
-            entry = {'round': number, 'best': self.state['ticks'], 'asked': None if cut or again else self.orders(number), 'refined': []}
-            near = self.candidates(number)
-            if self.keep(entry, near, self.refine(near, number), began):
+            if again and args.beside:
+                # The best route's pass and a round's searches of orders, side by side on half the arena
+                # each: a search's director is what it waits on, and two at half the workers do most of
+                # what each would with them all. A round to the pass alone left half the host idle, and
+                # the orders unsearched for as long as passes went on gaining: on Marth's course one of
+                # Mario's first nine rounds searched any.
+                self.pool(share=True)
+                box, folder = {}, self.out / f'round-{number:02d}'
+                lane = threading.Thread(target=lambda: box.update(asked=self.orders(number, arena=args.arena // 2, kinds='ac', pool=False)))
+                lane.start()
+                entry = {'round': number, 'best': self.state['ticks'], 'asked': None, 'beside': True, 'refined': []}
+                near = self.candidates(number)
+                refined = self.refine(near, number, arena=args.arena - args.arena // 2, pool=False)
+                (folder / 'stop').write_text('')
+                lane.join()
+                entry['asked'] = box.get('asked')
+                kept = self.keep(entry, near, refined, began)
+            else:
+                entry = {'round': number, 'best': self.state['ticks'], 'asked': None if cut or again else self.orders(number), 'refined': []}
+                near = self.candidates(number)
+                kept = self.keep(entry, near, self.refine(near, number), began)
+            if kept:
                 idle = 0
             took = time.time() - began
             first, longest = (took, took / 2.0) if first is None else (first, max(took, longest if longest != first / 2.0 else 0.0))
@@ -467,7 +519,7 @@ class Course:
             (self.out / f'round-{number:02d}').mkdir()
             near = asked[index:index + 2]
             self.keep({'round': number, 'best': self.state['ticks'], 'asked': None, 'deep': args.deep_each, 'refined': []},
-                      near, self.refine(near, number, args.deep_each), began)
+                      near, self.refine(near, number, args.deep_each, whole=True), began)
 
     def pare(self):
         """The best route with the inputs that do nothing taken out (pare.py), as `pared.json`: the route
@@ -488,7 +540,7 @@ class Course:
         written too: kinds are the fighter's, and the next course's first round starts from them."""
         if self.pool():
             if self.args.vocabulary is not None:
-                shutil.copy(self.vocabulary, self.args.vocabulary)
+                tidy.publish(self.args.vocabulary, self.vocabulary.read_bytes())
             for path in self.vocabularies:
                 path.unlink(missing_ok=True)
         # A route's tables are its own arrangements' and are made again in half a minute.
@@ -521,10 +573,10 @@ class Course:
                     kept.setdefault('commit', {}).update(read.get('commit', {}))
         if kept is None:
             return False
-        self.vocabulary.write_bytes(pickle.dumps(kept))
+        tidy.publish(self.vocabulary, pickle.dumps(kept))
         if share:
             for path in self.vocabularies:
-                shutil.copy(self.vocabulary, path)
+                tidy.publish(path, self.vocabulary.read_bytes())
         return True
 
     def polish(self):
@@ -558,7 +610,7 @@ class Course:
                 break
 
 
-def parse(argv=None):
+def argument_parser():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument('--case', type=Path, required=True, help="the origin's case.json")
     parser.add_argument('--seed', type=Path,
@@ -581,6 +633,10 @@ def parse(argv=None):
     parser.add_argument('--first', type=int, default=3, help="the first round's picks, from the seed")
     parser.add_argument('--apart', type=float, default=0.0,
                         help='with no seed: the first round searches three orders at least this far apart (as frame_orders --apart) side by side')
+    parser.add_argument('--beside', action=argparse.BooleanOptionalAction, default=False,
+                        help="a round given to the best route's pass also searches orders, on half the arena each")
+    parser.add_argument('--partial', action=argparse.BooleanOptionalAction, default=False,
+                        help='a pass of a route begins a few breaks before where the pass that made it first changed it')
     parser.add_argument('--moves', type=int, default=2, help='as frame_orders --moves, for each search of a later round')
     parser.add_argument('--tries', type=int, default=1, help='as frame_orders --tries, for each search of a later round')
     parser.add_argument('--bases', type=int, default=3, help='as frame_orders --bases')
@@ -632,7 +688,11 @@ def parse(argv=None):
                              "percent behind, gained 0, 0, 3 and 0 ticks)")
     parser.add_argument('--refills', type=int, default=3,
                         help="searches a round may start on the share of one that has ended while others go on")
-    args = parser.parse_args(argv)
+    return parser
+
+
+def parse(argv=None):
+    args = argument_parser().parse_args(argv)
     # The searches write the paths they are given into their reports, which later rounds read.
     for name in ('case', 'seed', 'output', 'build_dir', 'asset_root'):
         if getattr(args, name) is not None:
@@ -644,38 +704,30 @@ def status(out):
     """Where a loop's folder stands, as lines: the account's rounds, then each search of the latest round
     (orders it has finished, and where its newest search is against the route it searches along).
     A round under way is described by the workers' reports and logs."""
-    out, lines = Path(out), []
+    from search_status import course
+    out = Path(out)
+    state = course(out)
+    lines = []
     if (out / 'course.json').exists():
-        state = json.loads((out / 'course.json').read_text())
         lines.append(f"best {state['ticks']} ticks: {state['best']}")
-        lines += [f" round {entry['round']}: {entry['seconds'] // 60} min, refined "
-                  + (', '.join(f"{row['order']} {row['steps']}" for row in entry['refined']) or 'nothing')
-                  for entry in state['rounds']]
-        accounted = {entry['round'] for entry in state['rounds']}
-    else:
-        accounted = set()
-    folders = sorted(out.glob('round-*'))
-    for folder in [folder for folder in folders[-1:] if int(folder.name.split('-')[1]) not in accounted]:
-        lines.append(f"{folder.name} under way" + (' (stop written: no further orders)' if (folder / 'stop').exists() else ''))
-        for search in sorted(path for path in folder.iterdir() if path.is_dir() and path.name != 'claims'):
-            report = search / 'report.json'
-            for entry in json.loads(report.read_text())['searched'] if report.exists() else []:
-                ended = entry.get('ticks') or entry.get('gave')
-                lines.append(f" {search.name} done {entry['order']}: first {entry.get('first')}, again {entry.get('again')}, {ended}")
-            logs = sorted(search.glob('*.log.jsonl'), key=lambda path: path.stat().st_mtime)
-            rows = [json.loads(line) for line in logs[-1].read_text().splitlines() if line.strip()] if logs else []
-            if rows and not any(row['event'] == 'end' for row in rows):
-                start = next((row for row in rows if row['event'] == 'start'), {})
-                stage = next((row for row in reversed(rows) if row['event'] in ('stage', 'acts')), None)
-                tick = next((row for row in reversed(rows) if row['event'] == 'tick'), {})
-                where = ('no stage reached yet' if not stage else f"stage {stage['stage']} at tick {stage['tick']}"
-                         + (f", route there at {stage['route']}" if stage.get('route') else ''))
-                along = f"along a {start['ticks']}-tick route" if start.get('ticks') else 'first search'
-                lines.append(f" {search.name} now {logs[-1].name} {start.get('order')} {along}: "
-                             f"{where}; {tick.get('seconds', 0) / 60:.0f} min, log {time.time() - logs[-1].stat().st_mtime:.0f} s old")
-    refining = [path.name for path in sorted(out.glob('refined-*.log.jsonl'))
-                if '"event": "end"' not in path.read_text() and time.time() - path.stat().st_mtime < 600]
-    lines += [f"refining {name}" for name in refining]
+    for entry in state['rounds']:
+        kept = ', '.join(f"{row['order']} {row['steps']}" for row in entry['refined'])
+        lines.append(f" round {entry['round']}: {entry['seconds'] // 60} min, refined {kept or 'nothing'}")
+    if state['round']:
+        lines.append(f"{state['round']} under way" + (' (stop written: no further orders)' if state['stopped'] else ''))
+    for worker in state['workers']:
+        name, rows = worker['name'], worker['progress']
+        for entry in worker['searched']:
+            ended = entry.get('ticks') or entry.get('gave')
+            lines.append(f" {name} done {entry['order']}: first {entry.get('first')}, again {entry.get('again')}, {ended}")
+        if rows and 'end' not in rows:
+            start, stage = rows.get('start', {}), rows.get('last_stage')
+            where = ('no stage reached yet' if not stage else f"stage {stage['stage']} at tick {stage['tick']}"
+                     + (f", route there at {stage['route']}" if stage.get('route') else ''))
+            along = f"along a {start['ticks']}-tick route" if start.get('ticks') else 'first search'
+            lines.append(f" {name} now {worker['log']} {start.get('order')} {along}: "
+                         f"{where}; {rows.get('tick', {}).get('seconds', 0) / 60:.0f} min, log {time.time()-rows['updated']:.0f} s old")
+    lines += [f"refining {row['log']}" for row in state['refining']]
     return lines
 
 
