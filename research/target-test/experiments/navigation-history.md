@@ -2912,6 +2912,45 @@ as in every search so far that pursued two targets there; after the shot at the 
 target the last pair took 76 ticks where the record takes 17. Given the order, the
 search does not find the way down during a projectile's flight.
 
+## Mario on Marth's course: what is left to the record (2026-12-01)
+
+Diagnostics on the user's account of the RTA route (no input of the system's; nothing
+here is a system result).
+
+**The moving target's first window is made by chance.** A route named by
+`BTT_TRACE_ROUTE` is looked for in each cut (`Beam.cut`: whether its state is among the
+children, kept, and where it stands by each merit). The opening three targets were
+searched ten ways (one target or two to a band, the beam doubled, every niche's best
+kept, no share for states out of turn, the guide's pace at 1.5 and 2.0): the moving
+target broke at 300 in one and at 347 or later in nine. A search is the same search
+each time it is run, so three runs of the one were one sample. From the state at which
+the on-time route can first act past the second target, both bands make 300 in under a
+minute: what decides it is how the second target is come to (a back air on the way up,
+both jumps spent, into the special that climbs: a way behind its rivals for fifty ticks
+before it pays). No rule was found that keeps it. The loop's deep passes along a route
+do repair it (347 to 297 in loop 10), at about an hour an order. A change that told
+cells apart by what their projectiles are owed was tried on an inference from the
+trace and taken out again: results were no better with it.
+
+**The record's order, refined by the loop** (seeded with the 618-tick route of that
+order, six hours): 618, 610, 600, 599, and no further: level with the system's own
+order at 598. The route breaks the targets as 9, 8, 7, 5, 0, 4, 6, 3, 2, 1.
+
+| | this route | RTA record |
+|---|---|---|
+| the moving target | 303 | 299 |
+| the two at the middle | 404, 415 | 396, 409 |
+| the two at the top left | 494, 499 | 472, 482 |
+| the one right of the flipper | 470, on the way up | 575, by a shot on the way down |
+| the low left pair | 592, 598 | 581, 592 |
+
+The descent from the top left to the pair is 93 ticks here and 99 in the record: it is
+a fall of 170 units, and a shot thrown during it costs nothing. Searched from the
+middle pair with the target right of the flipper left for after the top left, the top
+left is reached six ticks sooner and the whole is 602: the detour is not what is lost.
+The climb from the middle to the top left takes 73 ticks here and 63 in the record.
+What is left is a few ticks at each of several legs, and no one move the search lacks.
+
 ## Next work and acceptance
 
 The pruning benchmark is the acceptance harness: four spawn puzzles, eight or
