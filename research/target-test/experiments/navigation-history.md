@@ -2872,6 +2872,46 @@ By tick, the route's targets: 171, 223, 298 (the RTA record 182, 227, 299), then
 by 516, and the low left pair at 608 and 609: 92 ticks for the last stretch, 41 of them
 with the fighter free. The record is about 592 ticks and the TAS about 581.
 
+## Mario on Marth's course: 598 ticks, and why other orders were not completing (2026-11-30/12-01)
+
+Loop 10, resumed twice, stands at **598 ticks** (473 frames, 7.88; `beam-mario-marth-ibg-473-01`,
+captured and matched) on the order it chose in its first round. The RTA record is about
+592 ticks and the TAS about 581.
+
+**Searches of other orders ended for two reasons that were not the orders'.**
+
+- **A thousand descriptors.** A mapped table of the guide holds one, and with a table
+  for each phase of each moving target a search passed the thousand a process under a
+  systemd unit has until it asks for more. Five of six searches of loop 10's second
+  round ended in the making of their guides and were counted as given up, every
+  neighbour of the best route among them. `geometry.keep` now asks for the hard limit.
+- **A first search held to a tenth over a refined route.** The best order's own first
+  search was 851 ticks and the route made of it 598. No first search from the origin
+  could finish inside 658. A first search is now given what the best order's own first
+  search came to over the best route (`frame_orders --raw`, which the loop measures from
+  its reports), for the part of the route it makes anew. Orders then completed (651,
+  672, 727 on a search along themselves); none came near the best.
+
+A round is given to the best route alone while each pass of it gains a hundredth
+(`--stale`), so of loop 10's first nine rounds one searched orders.
+
+**The record's order priced.** It has four pairs no route had taken, each charged what
+untried pairs have cost over hope (43 ticks). With `--survey 2` twelve pairs were asked
+on stretches of their own; most took well over what was hoped (the moving target to
+the one left of centre: 96 ticks for 35).
+
+**Where the 598 ends.** Its order ends on the two middle targets and the low left
+pair. It fires at the second of the middle ones as it falls to the floor (the shot
+breaks it twenty ticks on), lands at the middle of the course and crosses seventy
+units of floor to the pair: 130 ticks from the last aerial. The record's middle ends
+at the top left, over the pair, and takes 110 from there.
+
+**The record's order, searched along its first route with two targets to a band**
+(diagnostic): 668, behind the 618 it followed. The moving target broke at 347 for 300,
+as in every search so far that pursued two targets there; after the shot at the eighth
+target the last pair took 76 ticks where the record takes 17. Given the order, the
+search does not find the way down during a projectile's flight.
+
 ## Next work and acceptance
 
 The pruning benchmark is the acceptance harness: four spawn puzzles, eight or
