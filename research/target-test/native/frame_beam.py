@@ -384,18 +384,21 @@ def climbing(world):
     jumps, special = unroofed(world, jumps, max(attributes.special_rise or 0.0, landing(world, attributes)))
     import climb_survey
     # Every other move that carries the fighter up, asked of the engine (climb_survey): those that leave it
-    # able to act are climb like its jumps, each for as many uses as rise in one air; of those that leave
-    # it helpless only one can be the last, and the best of them is its special's place in the count.
+    # able to act higher than it began are climb like its jumps; only one move can be the last of a
+    # climb, and the best of them at that is its special's place in the count.
     learned = climbs(world, attributes)
     spare, sides = [], set()
     for move in learned['moves']:
         button, stick = move['press'][:2]
         side = (button, 'side' if stick in ('left', 'right') else stick)
-        if move['helpless']:
-            special = max(special, move['rise'])
-        elif side not in sides:
+        carry = max(0.0, move.get('carry') or 0.0)
+        # As the last of a climb a move is worth its rise, where it can land the fighter; before another,
+        # what it carries the fighter to where it can act again. Counted at its rise before another, a
+        # special that falls for half a second before it lets go was climb a state did not have.
+        special = max(special, move['rise'] - carry)
+        if not move['helpless'] and side not in sides and carry >= climb_survey.LEAST:
             sides.add(side)
-            spare.append((move['rise'] + sum(rise for rise in move['again'] if rise >= climb_survey.LEAST), frozenset(move['motions'])))
+            spare.append((carry, frozenset(move['motions'])))
     # `free`: (the climb, the motions it is known by) of each move that leaves the fighter able to act.
     attributes.climbs = {'jumps': jumps, 'free': spare, 'walls': learned['walls'],
                          'worked': [move for move in learned['moves'] if move.get('way') in ('hold', 'mash')]}

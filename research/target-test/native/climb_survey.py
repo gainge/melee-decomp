@@ -123,7 +123,12 @@ def moves(world):
     """[{'press': [button, stick], 'rise': the most it rose over where it was placed, 'helpless': whether it
     could not act when the move was over, 'again': what each further use in the same air rose, 'motions':
     the motions it put the fighter in, 'way': how it was pressed for that ('tap', 'hold', 'mash', or
-    'search' where no plain way did as well)}] for the presses that rise at all."""
+    'search' where no plain way did as well), 'carry': how far over where it began the fighter can next
+    act, None where it cannot before it lands}] for the presses that rise at all.
+
+    A move's rise is where it can land the fighter, and its carry what it adds to a climb that goes on:
+    Mario's down special, its button pressed again and again, rises 53 units and lets him act 18 over
+    where he began, having fallen for half a second inside it."""
     origin, field = world.origin, world.guide.field_at(130)
     x0, y0 = open_place(field)
     begins, after = presses(origin)
@@ -135,9 +140,11 @@ def moves(world):
         gravity = max(0.01, fall[0][1]['velocity'][1] - fall[1][1]['velocity'][1])
         for (button, stick), press in begins.items():
             ((_, root),), = arena.run([(b'K', base.slot, [(R.Place(origin, x0, y0, 1, press),)])])
-            rises, motions, helpless = [], frozenset(), False
+            rises, motions, helpless, carry = [], frozenset(), False, None
             for use in range(USES):
                 top, helpless, seen, acts = risen(arena, root, after, gravity)
+                if not use and acts is not None and not helpless:
+                    carry = acts.state['position'][1] - y0
                 root.close()
                 if top < LEAST:
                     if acts is not None:
@@ -158,21 +165,22 @@ def moves(world):
             # shows in none of the first few.
             plain = [patterned(world, x0, y0, press, follow) for follow in (
                 (neutral, neutral), (press, press), (origin.pad((), STICKS[stick]), press))]
-            top, was_helpless, seen = max(plain, key=lambda found: found[0])
+            top, was_helpless, seen, carried = max(plain, key=lambda found: found[0])
             way = 'search'
             if top >= LEAST and (not rises or top >= rises[0]):
-                rises, helpless, motions = [round(top, 2)] + rises[1:], was_helpless, motions | seen
+                rises, helpless, motions, carry = [round(top, 2)] + rises[1:], was_helpless, motions | seen, carried
                 way = ('tap', 'hold', 'mash')[max(range(3), key=lambda index: (plain[index][0], -index))]
             if rises:
                 found.append({'press': [button, stick], 'rise': rises[0], 'helpless': helpless, 'again': rises[1:],
-                              'motions': sorted(motions), 'way': way})
+                              'motions': sorted(motions), 'way': way, 'carry': None if carry is None else round(carry, 2)})
         base.close()
     return sorted(found, key=lambda entry: -entry['rise'])
 
 
 def patterned(world, x0, y0, press, follow):
-    """(the most the fighter rises, whether it is left helpless, the motions on the way) with `press` and
-    then `follow`'s two pads on alternate ticks, until it can act, lands or falls helpless."""
+    """(the most the fighter rises, whether it is left helpless, the motions on the way, how far over where
+    it began it can next act, or None) with `press` and then `follow`'s two pads on alternate ticks, until
+    it can act, lands or falls helpless."""
     origin, top, helpless, motions = world.origin, 0.0, False, set()
     with world.root.keep() as walker:
         for _ in range(130):
@@ -186,7 +194,8 @@ def patterned(world, x0, y0, press, follow):
             if state['terminal'] or not state['ground_or_air'] or (tick > 2 and F.free(state)) or (helpless and state['velocity'][1] < 0.0):
                 break
             state = walker.step((follow[tick % 2],))
-    return top, helpless, frozenset(motions)
+        carry = state['position'][1] - y0 if F.free(state) and state['ground_or_air'] and not state['terminal'] and not helpless else None
+    return top, helpless, frozenset(motions), carry
 
 
 def walls(world, attributes):
