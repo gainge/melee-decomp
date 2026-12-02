@@ -192,6 +192,7 @@ NEARBY = 6.0                      # units to a side of where a route stood withi
 TRIES = 3                         # states tried on a route's inputs at each count of ticks ahead
 TRIED = 256                       # states tried so on one tick at most
 WAY = 16                          # the slot of the first floor to stand on in an order (--floor); the game's own are below it
+WALLED = 3                        # a way of following a state: into the wall to that side and off it (settle)
 STEERS = (0, -1, 1, -2, 2)        # the sticks a committed state in the air is followed with (--steer): let go, hard and half either way
 KEEPS = 128                       # parents asked for their children at once; the pool's socket queues only so many
 SLOTS = 1 << 15                   # states an arena holds at once: address space until used, and a band's frontier is many beams
@@ -401,6 +402,7 @@ def climbing(world):
             spare.append((carry, frozenset(move['motions'])))
     # `free`: (the climb, the motions it is known by) of each move that leaves the fighter able to act.
     attributes.climbs = {'jumps': jumps, 'free': spare, 'walls': learned['walls'],
+                         'rising': sorted({motion for move in learned['moves'] for motion in move['motions']}),
                          'worked': [move for move in learned['moves'] if move.get('way') in ('hold', 'mash')]}
     return (jumps + sum(rise for rise, _ in spare), special), gravity, attributes
 
@@ -694,6 +696,15 @@ class Beam:
         for move in (self.attributes.climbs['worked'] if self.lift is not None else ()):
             for motion in move['motions']:
                 self.worked[motion] = move['way']
+        # Into a wall and off it (settle): the stick held to the wall until the fighter is against it and
+        # falling, thrown the other way for two ticks, and let go. For the motions of the moves that climb,
+        # where the fighter has a jump off a wall at all.
+        self.walls = {WALLED: self.sticks[1], -WALLED: self.sticks[-1]}
+        self.offthewall = {side: (R.Step(self.pads[toward], 0, HORIZON, 'wall'), R.Step(self.pads[toward], 0, HORIZON, 'falling'),
+                                  R.Step(self.pads[self.walls[-side]], 2, 2), R.Step(self.pads[0], 0, HORIZON, 'free'))
+                           for side, toward in self.walls.items()}
+        climbs = self.attributes.climbs if self.lift is not None else {'walls': [], 'rising': []}
+        self.offwall = frozenset(climbs['rising']) if climbs['walls'] else frozenset()
 
     def learn(self, order, breaks, places, jumps, acts):
         """A route's way to each of its targets: the places it passes after the target before, each with the
@@ -1161,9 +1172,18 @@ class Beam:
                      else self.holding if aerial == 'hold' else self.rest)
             button = SHIELD * press if aerial == 'shield' else SPECIAL * press if aerial == 'mash' else SPECIAL if aerial == 'hold' else 0
             followed, known = self.settled.setdefault(fine, {}), node.ends or {}
+            if motion in self.offwall and state['ground_or_air']:
+                # Inside a move that climbs, with a wall to jump off somewhere: followed into a wall to each
+                # side and off it. Such a jump is made in a few ticks of the move's ending, by a stick held
+                # into the wall and thrown the other way as the fighter comes to it, and a state followed
+                # with the stick held one way is never the state that makes it: Mario's off a wall he
+                # reaches as his special begins to fall is his way up Yoshi's course in the records, from
+                # one quarter-unit of floor, and no search made it.
+                sides = [*sides, WALLED, -WALLED]
             for side in sides:
-                first, was = self.sticks[side] + button, known.get(side)
-                if was is not None and was[0] == pad and was[1] == aerial:
+                walled = abs(side) == WALLED
+                first, was = (self.walls[side] if walled else self.sticks[side] + button), known.get(side)
+                if not walled and was is not None and was[0] == pad and was[1] == aerial:
                     # Its pad is the one its parent was followed with to this side: it is where that
                     # went a tick on, and comes out where that did. Most of a climb's states are such
                     # (an air dodge, a special and the fall after take no input but the stick's), and
@@ -1173,13 +1193,14 @@ class Beam:
                         ends.setdefault(fine, []).append(was[2])
                     continue
                 asked = families.setdefault(id(node), (node, [], []))
-                asked[1].append((fine, side, first, aerial))
+                asked[1].append((fine, side, first, 'wall' if walled else aerial))
                 # With checkpoints: the state at every break on the way, for the tick of each (fell). One
                 # program to each pad and way of following, made once: an arena sends it as first packed.
                 which = (pad, press if aerial in ('shield', 'mash') else None, side, aerial)
                 program = self.followers.get(which)
                 if program is None:
-                    program = self.followers[which] = R.Program((R.Step(self.pads[pad], 1, 1),) + rests[side], HORIZON + 1, False, True)
+                    program = self.followers[which] = R.Program((R.Step(self.pads[pad], 1, 1),) + (self.offthewall[side] if walled else rests[side]),
+                                                                HORIZON + 1, False, True)
                 asked[2].append(program)
         requests = [(node, programs) for node, _, programs in families.values()]
         for (_, entries, _), replies in zip(families.values(), self.programs(requests)):
