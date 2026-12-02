@@ -70,6 +70,38 @@ recording reaches it; see the [recording checklist](#recording-checklist).
 | Female Wireframe | Common actions with Girl attributes, animations and hitboxes. Requires an explicit course. | [ftGl_Init_OnLoad](../../src/melee/ft/kinds/ftZakoGirl/ftgirl.c) |
 | Giga Bowser | Giga-specific motion table, armor and attributes, with Koopa special callbacks and a flame article. Requires an explicit course. | [ftGk_Init_OnLoad](../../src/melee/ft/kinds/ftGigaKoopa/ftgkoopa.c) |
 
+## Luigi Cyclone starting charge
+
+For GALE01 v1.02, enable this code before loading Luigi to guarantee a charged
+first Cyclone on any course.
+
+```ini
+$Luigi - Start with Cyclone Charged
+C2142368 00000002
+90C702D4 38000000
+9007222C 00000000
+```
+
+The hook runs in `ftLg_Init_OnLoad` at `0x80142368`. It replays the original
+`stw r6,0x2D4(r7)` that installs Luigi's attributes, then runs `li r0,0` and
+`stw r0,0x222C(r7)`. Here `r7` points to Luigi's fighter data. Zero means
+aerial B taps can give lift during the move's mash window. The aerial animation
+sets the word to one when it spends the charge. The Cyclone's air-to-ground
+transition clears it again. Fighter creation normally inherits the word from
+the allocated block, which allows charge to carry across a retry.
+[Fighter creation](../../src/melee/ft/fighter.c#L856) ·
+[Cyclone callbacks](../../src/melee/ft/kinds/ftLuigi/ftluigispeciallw.c#L130)
+
+The standard generated boot on Luigi's own course at clock `946684800` already
+started charged in a headless Dolphin check. With the same jump and B taps,
+both the standard and patched boots reached `ftCommon_Ascend` on the first
+aerial Cyclone and then spent the charge. In a separate debugger check, setting
+the incoming word to one immediately before the hook left it at one on the
+standard boot. The patched boot cleared it, took the mash-rise path and spent
+the charge. For a route that uses this code, qualify a separate origin with
+the code enabled and initialize the native charge word to zero at fighter load.
+[Route and origin contract](native-plan.md#scope)
+
 ## Shared RNG and determinism hazards
 
 RNG is not limited to obvious random moves, and every consumer shares one seed
