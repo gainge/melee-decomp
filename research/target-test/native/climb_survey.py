@@ -125,7 +125,9 @@ def moves(world):
     could not act when the move was over, 'again': what each further use in the same air rose, 'motions':
     the motions it put the fighter in, 'way': how it was pressed for that ('tap', 'hold', 'mash', or
     'search' where no plain way did as well), 'carry': how far over where it began the fighter can next
-    act, None where it cannot before it lands}] for the presses that rise at all.
+    act, None where it cannot before it lands, 'ticks': how long the move holds it (until it can act, or
+    until its top for one it cannot act out of), 'lag': for a move that leaves it helpless, the ticks it
+    is held after it lands}] for the presses that rise at all.
 
     A move's rise is where it can land the fighter, and its carry what it adds to a climb that goes on:
     Mario's down special, its button pressed again and again, rises 53 units and lets him act 18 over
@@ -141,7 +143,7 @@ def moves(world):
         gravity = max(0.01, fall[0][1]['velocity'][1] - fall[1][1]['velocity'][1])
         for (button, stick), press in begins.items():
             ((_, root),), = arena.run([(b'K', base.slot, [(R.Place(origin, x0, y0, 1, press),)])])
-            rises, motions, helpless, carry = [], frozenset(), False, None
+            rises, motions, helpless, carry, ticks = [], frozenset(), False, None, FOLLOW
             for use in range(USES):
                 top, helpless, seen, acts = risen(arena, root, after, gravity)
                 if not use and acts is not None and not helpless:
@@ -166,37 +168,63 @@ def moves(world):
             # shows in none of the first few.
             plain = [patterned(world, x0, y0, press, follow) for follow in (
                 (neutral, neutral), (press, press), (origin.pad((), STICKS[stick]), press))]
-            top, was_helpless, seen, carried = max(plain, key=lambda found: found[0])
-            way = 'search'
+            top, was_helpless, seen, carried, took = max(plain, key=lambda found: found[0])
+            way, ticks = 'search', took
             if top >= LEAST and (not rises or top >= rises[0]):
-                rises, helpless, motions, carry = [round(top, 2)] + rises[1:], was_helpless, motions | seen, carried
+                rises, helpless, motions, carry, ticks = [round(top, 2)] + rises[1:], was_helpless, motions | seen, carried, took
                 way = ('tap', 'hold', 'mash')[max(range(3), key=lambda index: (plain[index][0], -index))]
             if rises:
-                found.append({'press': [button, stick], 'rise': rises[0], 'helpless': helpless, 'again': rises[1:],
-                              'motions': sorted(motions), 'way': way, 'carry': None if carry is None else round(carry, 2)})
+                lag = landing(world, press) if helpless else None
+                found.append({'press': [button, stick], 'rise': rises[0], 'helpless': helpless, 'again': rises[1:], 'lag': lag,
+                              'motions': sorted(motions), 'way': way, 'carry': None if carry is None else round(carry, 2), 'ticks': ticks})
         base.close()
     return sorted(found, key=lambda entry: -entry['rise'])
+
+
+def landing(world, press):
+    """The ticks a move that leaves the fighter helpless holds it after it lands, until it can act: None
+    where it does not come down on the floor it began over. Begun a little over the floor the course
+    starts the fighter on."""
+    origin = world.origin
+    with world.root.keep() as walker:
+        for _ in range(130):
+            state = walker.step((origin.neutral(),))
+        x, y = state['position']
+        state = walker.step((R.Place(origin, x, y + 2.0, 1, press),))
+        landed = None
+        for tick in range(2 * FOLLOW):
+            if state['terminal']:
+                return None
+            if landed is None and not state['ground_or_air'] and tick > 2:
+                landed = tick
+            if landed is not None and F.free(state):
+                return tick - landed
+            state = walker.step((origin.neutral(),))
+    return None
 
 
 def patterned(world, x0, y0, press, follow):
     """(the most the fighter rises, whether it is left helpless, the motions on the way, how far over where
     it began it can next act, or None) with `press` and then `follow`'s two pads on alternate ticks, until
     it can act, lands or falls helpless."""
-    origin, top, helpless, motions = world.origin, 0.0, False, set()
+    origin, top, helpless, motions, peaked = world.origin, 0.0, False, set(), 0
     with world.root.keep() as walker:
         for _ in range(130):
             walker.step((origin.neutral(),))
         state = walker.step((R.Place(origin, x0, y0, 1, press),))
         began = state['motion_id']
         for tick in range(FOLLOW):
-            top, helpless = max(top, state['position'][1] - y0), helpless or state['motion_id'] in F.HELPLESS
+            if state['position'][1] - y0 > top:
+                top, peaked = state['position'][1] - y0, tick
+            helpless = helpless or state['motion_id'] in F.HELPLESS
             if state['motion_id'] not in F.FREE:
                 motions.add(state['motion_id'])
             if state['terminal'] or not state['ground_or_air'] or (tick > 2 and F.free(state)) or (helpless and state['velocity'][1] < 0.0):
                 break
             state = walker.step((follow[tick % 2],))
         carry = state['position'][1] - y0 if F.free(state) and state['ground_or_air'] and not state['terminal'] and not helpless else None
-    return top, helpless, frozenset(motions), carry
+    # (How long it holds the fighter: until it can act, or for a move it cannot act out of, until its top.)
+    return top, helpless, frozenset(motions), carry, tick if carry is not None else peaked
 
 
 def walls(world, attributes):

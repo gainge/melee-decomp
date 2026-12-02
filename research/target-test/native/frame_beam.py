@@ -388,11 +388,15 @@ def climbing(world):
     # able to act higher than it began are climb like its jumps; only one move can be the last of a
     # climb, and the best of them at that is its special's place in the count.
     learned = climbs(world, attributes)
-    spare, sides = [], set()
+    spare, sides, rates, last, lag = [], set(), [], 0.0, 0.0
     for move in learned['moves']:
         button, stick = move['press'][:2]
         side = (button, 'side' if stick in ('left', 'right') else stick)
         carry = max(0.0, move.get('carry') or 0.0)
+        if carry >= climb_survey.LEAST and not move['helpless']:
+            rates.append(move.get('ticks', 0) / carry)
+        elif move['rise'] - carry == max(special, move['rise'] - carry):
+            last, lag = move.get('ticks', 0) / max(1.0, move['rise']), float(move.get('lag') or 0.0)
         # As the last of a climb a move is worth its rise, where it can land the fighter; before another,
         # what it carries the fighter to where it can act again. Counted at its rise before another, a
         # special that falls for half a second before it lets go was climb a state did not have.
@@ -401,7 +405,11 @@ def climbing(world):
             sides.add(side)
             spare.append((carry, frozenset(move['motions'])))
     # `free`: (the climb, the motions it is known by) of each move that leaves the fighter able to act.
-    attributes.climbs = {'jumps': jumps, 'free': spare, 'walls': learned['walls'], 'launches': learned['launches'],
+    # What a unit of each kind of climb costs in ticks, over what a unit of a jump does (a full hop to its
+    # top, by the fall's own arithmetic): for the guide, to which a cell climbed is otherwise a cell.
+    hop = math.sqrt(2.0 * (attributes.full_hop or 1.0) / gravity) / (attributes.full_hop or 1.0) if gravity else 0.0
+    slow = (max(1.0, max(rates, default=0.0) / hop), max(1.0, last / hop), lag) if hop else (1.0, 1.0, 0.0)
+    attributes.climbs = {'jumps': jumps, 'free': spare, 'walls': learned['walls'], 'launches': learned['launches'], 'slow': slow,
                          'rising': sorted({motion for move in learned['moves'] for motion in move['motions']}),
                          'worked': [move for move in learned['moves'] if move.get('way') in ('hold', 'mash')]}
     return (jumps + sum(rise for rise, _ in spare), special), gravity, attributes
@@ -628,6 +636,9 @@ class Beam:
             for field in {id(field): field for _, field in self.guide.samples}.values():
                 field.wall = tuple(self.attributes.climbs['walls'])
                 field.launch = tuple((sum(launch['distance']) / 2.0, launch['rise'], launch['contact']) for launch in self.attributes.climbs['launches'])
+        if self.lift is not None:
+            for field in {id(field): field for _, field in self.guide.samples}.values():
+                field.slow = (sum(rise for rise, _ in self.attributes.climbs['free']), *self.attributes.climbs['slow'])
         self.shots = self.vocabulary.shots.setdefault(self.session.origin.id, {})
         strikes = self.vocabulary.strikes.get(self.session.origin.id, {})
         if args.promise and (self.shots or strikes or self.vocabulary.behind.get(self.session.origin.id)):

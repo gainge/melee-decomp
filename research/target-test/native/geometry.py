@@ -121,6 +121,7 @@ class Field:
         self.distances = {slot: self._dijkstra(track) for slot, track in targets.items()}
         self._lifted, self._stands = {}, None
         self.wall = ()      # the climb each jump off a wall in a row gives the fighter, most first (climbed)
+        self.slow = (0.0, 1.0, 1.0, 0.0)    # (the climb of the fighter's moves that leave it able to act; what a unit of it and of its last move cost in ticks, over a jump's; the ticks its last move holds it after it lands) (climbed)
         self.launch = ()    # (how far from a wall, how far it rises, how far up it meets the wall) of each move begun away from a wall that ends in a jump off it (climbed)
 
     def cell(self, x, y):
@@ -337,7 +338,8 @@ class Field:
         walled = tuple(cells for cells in (int(rise / CELL) for rise in self.wall) if cells)
         launched = tuple(sorted({(round(out / CELL), int(rise / CELL), round(contact / CELL)) for out, rise, contact in self.launch
                                  if round(out / CELL) and walled}))
-        key = (slot, lift, walled, launched)
+        slow = (int(self.slow[0] / CELL), round(self.slow[1], 2), round(self.slow[2], 2), round(self.slow[3], 1))
+        key = (slot, lift, walled, launched, slow)
         made = self._lifted.get(key)
         if made is None:
             levels = int((lift[0] + lift[1]) / CELL) + 1
@@ -347,11 +349,12 @@ class Field:
                 (b'climb', struct.pack('<IIIIdd', self.width, self.height, levels, strike, CELL, UPWARD), bytes(self.blocked),
                  bytes(self.stands()), array('I', cells).tobytes(), *([b''.join(struct.pack('<Id', *shot) for shot in shots)] if shots else []),
                  *([array('I', walled).tobytes()] if walled else []),
-                 *([array('I', [value for launch in launched for value in launch]).tobytes()] if launched else [])),
-                lambda: self._climb(cells, levels, strike, shots, walled, launched))
+                 *([array('I', [value for launch in launched for value in launch]).tobytes()] if launched else []),
+                 *([struct.pack('<Iddd', *slow)] if slow[1:] != (1.0, 1.0, 0.0) else [])),
+                lambda: self._climb(cells, levels, strike, shots, walled, launched, slow))
         return made
 
-    def _climb(self, cells, levels, strike, shots=(), walled=(), launched=()):
+    def _climb(self, cells, levels, strike, shots=(), walled=(), launched=(), slow=(0, 1.0, 1.0, 0.0)):
         """climbed()'s table. `walled` is the cells of climb each jump off a wall gives back, the first
         and those after it in the same air: at an open cell beside a wall, whatever climb is left.
 
@@ -389,6 +392,12 @@ class Field:
         moves = [(di, dj, CELL * math.hypot(di, dj * (UPWARD if dj < 0 else 1.0)))
                  for di in (-1, 0, 1) for dj in (-1, 0, 1) if di or dj]
         top = levels - 1
+        # What a cell of climb costs by which of the fighter's climbs it is taken to be: its jumps first,
+        # then the moves that leave it able to act, and its last move with what is left. A cell climbed
+        # is as far as any other, and not as long: Mario's down special carries him eighteen units in
+        # the time his jumps carry him ninety, and priced alike a way up by it was as good as one by a
+        # wall, which a search then took at three times the ticks.
+        dear = [slow[2] if level <= strike else slow[1] if level <= strike + slow[0] else 1.0 for level in range(levels + 1)]
         beside = bytearray(width * height)      # open cells with a wall beside them: a blocked cell to a side, and another over or under that
         for cell in range(width * height) if walled else ():
             i, j = cell % width, cell // width
@@ -445,6 +454,13 @@ class Field:
                 before = left + 1 if dj < 0 else left
                 if before > top:
                     continue
+                if dj < 0 and dear[before] != 1.0:
+                    step = CELL * math.hypot(di, UPWARD * dear[before])
+                if dj < 0 and before == strike and slow[3]:
+                    # Its last move begun: one that leaves it helpless holds it again where it lands, for
+                    # as long as that move's landing does. (A jump off a wall out of the move is a way of
+                    # its own, and is not charged for a landing it does not make.)
+                    step += slow[3]
                 reach(used * size + neighbour * levels + before, d + step)
         return distance
 
