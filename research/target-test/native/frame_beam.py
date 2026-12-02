@@ -288,7 +288,7 @@ class Vocabulary:
         return entry[4][pad] if entry is not None else 0
 
     def save(self, path):
-        path.write_bytes(pickle.dumps({'pads': self.pads, 'grain': (POSITION, VELOCITY), 'later': self.LATER, 'known': self.known,
+        tidy.publish(path, pickle.dumps({'pads': self.pads, 'grain': (POSITION, VELOCITY), 'later': self.LATER, 'known': self.known,
                                        'shots': self.shots, 'commit': self.commit, 'strikes': self.strikes,
                                        'windows': self.windows, 'behind': self.behind}))
 
@@ -574,6 +574,10 @@ class Beam:
             seeds = tuple((across, up, HIT) for across, up in sorted(self.hits))
             for field in {id(field): field for _, field in self.guide.samples}.values():
                 field.reseed(seeds)
+        if self.lift is not None and self.attributes.wall_jump_dy:
+            # A jump off a wall is climb the fighter has beside a wall and nowhere else (geometry._climb).
+            for field in {id(field): field for _, field in self.guide.samples}.values():
+                field.wall = self.attributes.wall_jump_dy
         self.shots = self.vocabulary.shots.setdefault(self.session.origin.id, {})
         strikes = self.vocabulary.strikes.get(self.session.origin.id, {})
         if args.promise and (self.shots or strikes or self.vocabulary.behind.get(self.session.origin.id)):
@@ -1769,8 +1773,7 @@ class Beam:
         return None
 
 
-def main(argv=None):
-    global POSITION, VELOCITY
+def argument_parser():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument('--case', type=Path, required=True, help="the origin's case.json")
     parser.add_argument('--route', type=Path, help='a completing route: its order is followed')
@@ -1878,7 +1881,12 @@ def main(argv=None):
     parser.add_argument('--minutes', type=float, default=600.0)
     parser.add_argument('--report', type=int, default=20, help='ticks between progress rows')
     parser.add_argument('--seed', type=int, default=0)
-    args = parser.parse_args(argv)
+    return parser
+
+
+def main(argv=None):
+    global POSITION, VELOCITY
+    args = argument_parser().parse_args(argv)
     tidy.mortal()
     POSITION, VELOCITY = args.grain
     if args.scorers is None:
@@ -1925,7 +1933,7 @@ def main(argv=None):
         if found is not None and (was is None or len(found) < was):
             result = session.run(R.Route(origin.id, found), full=False)
             require(result.stop_reason == 'completed' and result.ticks == len(found), 'the route found does not replay')
-            args.output.write_text(json.dumps(R.Route(origin.id, found).to_json()))
+            tidy.publish(args.output, json.dumps(R.Route(origin.id, found).to_json()))
             ticks, frames = len(found), result.match_frames
         log({'event': 'end', 'ticks': ticks, 'frames': frames, 'was': was, 'stages': beam.first, 'promising': round(getattr(beam, 'promising', 0.0), 1), 'settling': round(getattr(beam, 'settling', 0.0), 1),
              'expansions': beam.expansions, 'seconds': round(time.perf_counter() - started, 1)})
