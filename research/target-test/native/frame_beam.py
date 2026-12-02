@@ -150,6 +150,7 @@ HALF = ((-40, 0), (40, 0), (0, 40), (0, -40))
 STICKS = ((0, 0),) + tuple(xy for name, xy in sorted(T.STICKS.items()) if name != 'neutral') + HALF
 SHIELD = BUTTONS.index(('L',)) * len(STICKS)
 JUMP = BUTTONS.index(('X',)) * len(STICKS)
+SPECIAL = BUTTONS.index(('B',)) * len(STICKS)
 SQUAT = 24      # ftCo_MS_KneeBend
 # ftCo_MS_* whose animation frame changes nothing the fighter can do: standing, walking, running, jumping,
 # falling and crouching. Told apart by frame, a fighter waiting in place would be a new state every tick.
@@ -306,7 +307,8 @@ class Vocabulary:
 
 SCORING = None      # the beam a search's scorers score for: theirs from the fork that made them
 POOLED = 1500       # children of a tick below which scoring them here is quicker than sending them
-SCORED = ('tick', 'terminal', 'broken_targets', 'position', 'velocity', 'jumps_used', 'marks', 'ground_or_air', 'motion_id')    # what score() reads of an end
+SCORED = ('tick', 'terminal', 'broken_targets', 'position', 'velocity', 'jumps_used', 'marks', 'ground_or_air', 'motion_id',
+          'spent', 'wall_jumps_used')    # what score() reads of an end
 
 
 def scored(children):
@@ -380,7 +382,45 @@ def climbing(world):
     drops = sorted(round(before - after, 4) for before, after in zip(rises, rises[1:]) if after > 0.0)
     gravity = drops[len(drops) // 2] if drops else None
     jumps, special = unroofed(world, jumps, max(attributes.special_rise or 0.0, landing(world, attributes)))
-    return (jumps, special), gravity, attributes
+    import climb_survey
+    # Every other move that carries the fighter up, asked of the engine (climb_survey): those that leave it
+    # able to act are climb like its jumps, each for as many uses as rise in one air; of those that leave
+    # it helpless only one can be the last, and the best of them is its special's place in the count.
+    learned = climbs(world, attributes)
+    spare, sides = [], set()
+    for move in learned['moves']:
+        button, stick = move['press'][:2]
+        side = (button, 'side' if stick in ('left', 'right') else stick)
+        if move['helpless']:
+            special = max(special, move['rise'])
+        elif side not in sides:
+            sides.add(side)
+            spare.append((move['rise'] + sum(rise for rise in move['again'] if rise >= climb_survey.LEAST), frozenset(move['motions'])))
+    # `free`: (the climb, the motions it is known by) of each move that leaves the fighter able to act.
+    attributes.climbs = {'jumps': jumps, 'free': spare, 'walls': learned['walls'],
+                         'worked': [move for move in learned['moves'] if move.get('way') in ('hold', 'mash')]}
+    return (jumps + sum(rise for rise, _ in spare), special), gravity, attributes
+
+
+def climbs(world, attributes):
+    """climb_survey's moves and walls for a fighter, as the most seen of each on any course: a course
+    with no wall to place the fighter beside says nothing of its jumps off walls."""
+    import climb_survey
+    path = S.CALIBRATION / f"moves-fighter-{world.origin.setup['fighter']}-{world.session.executable_sha256[:12]}.json"
+    seen = json.loads(path.read_text()) if path.is_file() else {}
+    if world.origin.id not in seen:
+        seen[world.origin.id] = {'moves': climb_survey.moves(world), 'walls': climb_survey.walls(world, attributes)}
+        path.parent.mkdir(parents=True, exist_ok=True)
+        scratch = path.with_suffix(f'.{os.getpid()}.tmp')
+        scratch.write_text(json.dumps(seen, indent=1) + '\n')
+        os.replace(scratch, path)
+    moves = {}
+    for found in seen.values():
+        for move in found['moves']:
+            key = tuple(move['press'][:2])
+            if key not in moves or move['rise'] > moves[key]['rise']:
+                moves[key] = move
+    return {'moves': list(moves.values()), 'walls': max((found['walls'] for found in seen.values()), key=len)}
 
 
 def unroofed(world, jumps, special):
@@ -574,10 +614,11 @@ class Beam:
             seeds = tuple((across, up, HIT) for across, up in sorted(self.hits))
             for field in {id(field): field for _, field in self.guide.samples}.values():
                 field.reseed(seeds)
-        if self.lift is not None and self.attributes.wall_jump_dy:
+        self.spare = [motions for _, motions in self.attributes.climbs['free']] if self.lift is not None else []
+        if self.lift is not None and self.attributes.climbs['walls']:
             # A jump off a wall is climb the fighter has beside a wall and nowhere else (geometry._climb).
             for field in {id(field): field for _, field in self.guide.samples}.values():
-                field.wall = self.attributes.wall_jump_dy
+                field.wall = tuple(self.attributes.climbs['walls'])
         self.shots = self.vocabulary.shots.setdefault(self.session.origin.id, {})
         strikes = self.vocabulary.strikes.get(self.session.origin.id, {})
         if args.promise and (self.shots or strikes or self.vocabulary.behind.get(self.session.origin.id)):
@@ -641,6 +682,15 @@ class Beam:
         self.rest = {side: (R.Step(self.pads[stick], 0, HORIZON, 'free'),) for side, stick in self.sticks.items()}
         self.landing = [{side: tuple(R.Step(self.pads[stick + SHIELD * ((step + first) % 2)], 0, 1, 'free') for step in range(HORIZON))
                          for side, stick in self.sticks.items()} for first in (0, 1)]
+        # And inside a move the fighter's climb survey found to rise by its button held or pressed again and
+        # again: the same, with the special's button.
+        self.mashing = [{side: tuple(R.Step(self.pads[stick + SPECIAL * ((step + first) % 2)], 0, 1, 'free') for step in range(HORIZON))
+                         for side, stick in self.sticks.items()} for first in (0, 1)]
+        self.holding = {side: (R.Step(self.pads[stick + SPECIAL], 0, HORIZON, 'free'),) for side, stick in self.sticks.items()}
+        self.worked = {}
+        for move in (self.attributes.climbs['worked'] if self.lift is not None else ()):
+            for motion in move['motions']:
+                self.worked[motion] = move['way']
 
     def learn(self, order, breaks, places, jumps, acts):
         """A route's way to each of its targets: the places it passes after the target before, each with the
@@ -733,7 +783,7 @@ class Beam:
         climb (--lift), by the way a fighter that can still climb `left` can go (a fighter standing, if
         not given); one the climbing guide has no way for is behind every one it has a way for."""
         if self.lift is not None and left is None:
-            left = sum(self.lift)
+            left = (sum(self.lift), 0)
         distance = self.guide.distance(slot, x + AHEAD * vx, y + AHEAD * vy, tick, left)
         if distance is None:
             distance = self.guide.distance(slot, x, y, tick, left)
@@ -771,12 +821,18 @@ class Beam:
         if self.lift is None:
             return None
         if not state['ground_or_air']:
-            return sum(self.lift)
+            return (sum(self.lift), 0)
         a, motion = self.attributes, state['motion_id']
         # (An aerial jump's climb from the jumps' in all, which is the most measured on any course.)
-        aerial = (self.lift[0] - (a.full_hop or 0.0)) / max(1, (a.jumps_max or 1) - 1)
-        return (aerial * max(0, (a.jumps_max or 1) - state['jumps_used'])
-                + (self.lift[1] if motion in FREE and motion not in HELPLESS else 0.0))
+        aerial = (a.climbs['jumps'] - (a.full_hop or 0.0)) / max(1, (a.jumps_max or 1) - 1)
+        # Its other moves that climb, those this air has not used (expand marks them as it sees their
+        # motions): counted whether used or not, a fighter was as near its target after a move as before
+        # it, and a search waited under a ledge with climb it no longer had.
+        spent = state.get('spent', 0)
+        spare = 0.0 if motion in HELPLESS else sum(rise for bit, (rise, _) in enumerate(a.climbs['free']) if not spent >> bit & 1)
+        return (aerial * max(0, (a.jumps_max or 1) - state['jumps_used']) + spare
+                + (self.lift[1] if motion in FREE and motion not in HELPLESS else 0.0),
+                min(state.get('wall_jumps_used', 0), len(a.climbs['walls'])))
 
     def toward(self, slot, end):
         """reach() from a state: with the climb (--lift), from the top of what its rise still carries it,
@@ -1040,6 +1096,13 @@ class Beam:
             for pad, state, cell in zip(chosen, states, cells):
                 if state is None:
                     continue
+                if self.spare:
+                    # The climbing moves this air has used, by their motions: until the fighter stands again.
+                    spent = node.state.get('spent', 0) if state['ground_or_air'] else 0
+                    for bit, motions in enumerate(self.spare):
+                        if state['motion_id'] in motions:
+                            spent |= 1 << bit
+                    state['spent'] = spent
                 if state['terminal']:
                     if state['outcome'] == COMPLETED and done is None:
                         done = (node, pad)
@@ -1085,12 +1148,18 @@ class Beam:
                     across = track[aim][0] - state['position'][0]
                     if abs(across) > NEAR and (across > 0) * 2 - 1 not in sides:
                         sides.append((across > 0) * 2 - 1)
-            aerial = bool(state['ground_or_air'] and motion in AERIALS)
-            press = (state['tick'] + 1) % 2 if aerial else 0
-            rests = self.landing[press] if aerial else self.rest
+            aerial = 'shield' if state['ground_or_air'] and motion in AERIALS else None
+            # Inside a move that climbs by what is pressed during it (climb_survey), the pressing goes on:
+            # followed with the stick alone, a special that rises while its button is pressed again and
+            # again is a state about to fall, at every tick of its rise.
+            aerial = aerial or self.worked.get(motion)
+            press = (state['tick'] + 1) % 2 if aerial in ('shield', 'mash') else 0
+            rests = (self.landing[press] if aerial == 'shield' else self.mashing[press] if aerial == 'mash'
+                     else self.holding if aerial == 'hold' else self.rest)
+            button = SHIELD * press if aerial == 'shield' else SPECIAL * press if aerial == 'mash' else SPECIAL if aerial == 'hold' else 0
             followed, known = self.settled.setdefault(fine, {}), node.ends or {}
             for side in sides:
-                first, was = self.sticks[side] + SHIELD * press, known.get(side)
+                first, was = self.sticks[side] + button, known.get(side)
                 if was is not None and was[0] == pad and was[1] == aerial:
                     # Its pad is the one its parent was followed with to this side: it is where that
                     # went a tick on, and comes out where that did. Most of a climb's states are such
@@ -1104,7 +1173,7 @@ class Beam:
                 asked[1].append((fine, side, first, aerial))
                 # With checkpoints: the state at every break on the way, for the tick of each (fell). One
                 # program to each pad and way of following, made once: an arena sends it as first packed.
-                which = (pad, press if aerial else None, side)
+                which = (pad, press if aerial in ('shield', 'mash') else None, side, aerial)
                 program = self.followers.get(which)
                 if program is None:
                     program = self.followers[which] = R.Program((R.Step(self.pads[pad], 1, 1),) + rests[side], HORIZON + 1, False, True)
@@ -1129,6 +1198,11 @@ class Beam:
             before = time.perf_counter()
             self.promise(fresh, ends)
             self.promising += time.perf_counter() - before
+        for fine, found in ends.items() if self.spare else ():
+            # (What a state is judged from has used what the state has.)
+            spent = fresh[fine][2].get('spent', 0) if fine in fresh else 0
+            for end in found:
+                end['spent'] = spent if end['ground_or_air'] else 0
         return ends
 
     def shot(self, state, found):
