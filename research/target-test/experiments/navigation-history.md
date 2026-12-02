@@ -2951,6 +2951,60 @@ left is reached six ticks sooner and the whole is 602: the detour is not what is
 The climb from the middle to the top left takes 73 ticks here and 63 in the record.
 What is left is a few ticks at each of several legs, and no one move the search lacks.
 
+## Mario on Yoshi's course: a climb learned of the engine, and 560 ticks (2026-12-01/02)
+
+IBG off. The figures given for the pairing: RTA 7.93 (about 601 ticks), TAS 7.60 (about
+581). One untouched loop from no seed, eight and a half hours: **560 ticks, 435 frames,
+7.25** (`beam-mario-yoshi-435-01`, captured and matched), in the order 3, 4, 9, 1, 6, 2,
+5, 7, 8, 0. Whether the two figures are of the rules this route keeps is the user's to
+say.
+
+**What stopped the first loops.** The highest target stands in a cup whose rim is 94
+units over the floor under it. The guide's climb was a fighter's jumps and one special,
+87 units for Mario: no way up, every state as far from that target as any other, and
+every search lost its states under the cup.
+
+**The climb is asked of the engine** (`climb_survey.py`, placing and so guidance only;
+about a minute a fighter, kept by fighter).
+
+- *Moves that rise.* Each special and the air dodge, the stick each way, the ticks
+  after the press searched and tried held and pressed again and again. A move is known
+  by its rise (where it can land the fighter), its carry (how far over where it began
+  the fighter can next act), how long it holds the fighter, whether it leaves it
+  helpless and for how long after it lands. Mario: the down special pressed again and
+  again rises 53 and carries 18, in 79 ticks; the up special 31 in 23, and 30 more on
+  landing; the air dodge 27. Ganondorf: the up special 42, the air dodge 27.
+- *Jumps off a wall, in a row.* Mario's rise 26.5, 25.2, 23.9, 22.7, 21.5, 20.4.
+- *Launches.* The distance from a wall a move is begun at, scanned by quarter-units,
+  with the stick thrown from the wall around the tick the fighter begins to fall. It
+  finds Mario's special begun against the wall and the one begun 25.0 to 25.25 units
+  out, steered flat, which meets the wall as it begins to fall: 46 units in 41 ticks.
+  (The user's account of the three setups and a forum post's frame data agree with the
+  engine tick for tick on a wall tall enough to stay beside.)
+
+**What the guide makes of it** (`geometry._climb`). A fighter's climb is its jumps and
+the carry of each move that leaves it able to act, with the best of its moves as the
+last. A jump off a wall gives its rise back beside a wall, whatever is left, for each
+of the series; a launch is a way up from that far out, needing the wall only where the
+fighter meets it. A cell of climb is priced by how long the move that climbs it holds
+the fighter, and a helpless landing is charged. A state counts the climbing moves and
+wall jumps its air has used. The look-ahead goes on pressing inside a move that climbs
+by its button, and follows a state inside any move that climbs into a wall to each
+side and off it.
+
+**Each step, on the stretch to the highest target** (the middle target first): never,
+with jumps and a special; tick 366 with every move's rise counted whether used or not
+(the search hung under the ledge with climb it no longer had); 343 with carry for rise;
+316 with climb priced by time, by a wall at the far right and no longer by the down
+special. The launch beside the cup, which by hand tops out at 162 from a quarter-unit
+of places, no search has made.
+
+**The loop.** Three orders in the first round came to 676, 732 and 816 on a search
+along themselves (707, 850, 916 before the climb was priced by time). One pass made
+611 of the first; a round's searches beside the next pass (`--beside`) found a
+neighbour at 575 while it ran; a join of two routes came to 564 and was refined to
+560. The climb to the highest target is 149 of its ticks.
+
 ## Next work and acceptance
 
 The pruning benchmark is the acceptance harness: four spawn puzzles, eight or
