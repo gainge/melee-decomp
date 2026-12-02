@@ -31,6 +31,7 @@ LEAST = 2 * S.CELL  # a rise of less is no climb worth the guide's knowing: a ce
 USES = 3            # uses of a move in one air that are asked about
 JUMPS = 6           # jumps off a wall in a row that are asked about
 STICKS = {'neutral': (0, 0), 'up': (0, 127), 'down': (0, -127), 'left': (-127, 0), 'right': (127, 0)}
+REACH = 45          # units from a wall a move is begun at, at the most, in looking for a jump off it
 WIDTH = 24          # states kept a tick of a move's search
 WORKERS, SLOTS = 8, 2048
 
@@ -243,6 +244,108 @@ def walls(world, attributes):
     return rises
 
 
+def tall_wall(field, cells=10):
+    """((x, y), side) of an open cell with a wall `cells` tall to that side of it and open air about it:
+    the lowest such, or None. `side` is 1 for a wall to the right."""
+    width, height, blocked = field.width, field.height, field.blocked
+    for cell in range(width * height):
+        i, j = cell % width, cell // width
+        for side in (1, -1):
+            if 12 <= i < width - 12 and 3 <= j < height - cells - 1 and not blocked[cell] and all(
+                    blocked[(j + dj) * width + i + side] for dj in range(-1, cells)) and not any(
+                    blocked[(j + dj) * width + i - side * di] for dj in range(-2, cells) for di in range(0, 12)):
+                return field.centre(cell), side
+    return None
+
+
+def launches(world, moves, attributes):
+    """[{'press': [button, stick], 'during': the stick held after it ('toward', 'up' or 'neutral'),
+    'distance': [the least and the most the fighter can be from the wall as it presses], 'contact': how far
+    over the press it comes to the wall, 'rise': the most it then rises over the press, 'ticks': from the
+    press to that}]: the ways a move that climbs ends in a jump off a wall it began away from, or against.
+
+    Some jumps off a wall are made only out of a move begun at one distance from the wall: Mario's
+    special, steered flat, lets him jump off a wall he comes to as it begins to fall, which he does from
+    a quarter-unit of places and no other. Nothing leads a search to stand there, so the places are
+    looked for here, with each move that climbs, each way of steering it, and the stick thrown from the
+    wall on each tick after the fighter comes to it. A distance of nothing is the move begun against the
+    wall."""
+    origin, field = world.origin, world.guide.field_at(130)
+    # (The tallest face of wall the course has room beside: a move is followed against it past its top.)
+    found = next((spot for spot in (tall_wall(field, cells) for cells in (14, 12, 10, 8, 7)) if spot is not None), None)
+    if found is None or not attributes.wall_jump_dy:
+        return []
+    (wx, wy), side = found
+    neutral = origin.neutral()
+    toward, away = origin.pad((), (127 * side, 0)), origin.pad((), (-127 * side, 0))
+    during = {'toward': toward, 'up': origin.pad((), (0, 127)), 'neutral': neutral}
+    out = []
+
+    def run(press, held, distance, flick):
+        """(the tick it first touches the wall, whether it jumped off it, its rise, the tick of its top,
+        how far over the press it touched, the tick it began to fall)."""
+        with world.root.keep() as walker:
+            for _ in range(130):
+                walker.step((neutral,))
+            if distance:
+                state = walker.step((R.Place(origin, wx - side * distance, wy, side, press),))
+            else:
+                state = walker.step((R.Place(origin, wx - side * 1.0, wy, side, toward, drift=float(side)),))
+                for _ in range(12):
+                    if state['wall']:
+                        break
+                    state = walker.step((toward,))
+                state = walker.step((press,))
+            y0, touched, contact, jumped, top, at, falls = state['position'][1], None, 0.0, False, 0.0, 0, None
+            rose = False
+            for tick in range(1, FOLLOW):
+                pad = held if flick is None or tick < flick else away if tick < flick + 2 else neutral
+                state = walker.step((pad,))
+                if state['wall'] and touched is None:
+                    touched, contact = tick, state['position'][1] - y0
+                rose = rose or state['velocity'][1] > 0.0
+                if falls is None and rose and state['velocity'][1] < 0.0:
+                    falls = tick
+                jumped = jumped or state['motion_id'] == 203
+                if state['position'][1] - y0 > top:
+                    top, at = state['position'][1] - y0, tick
+                if state['terminal'] or not state['ground_or_air'] or (jumped and state['velocity'][1] < 0.0) or (
+                        flick is None and falls is not None and tick > falls + 2):
+                    break
+        return touched, jumped, top, at, contact, falls
+
+    for move in moves:
+        button, stick = move['press'][:2]
+        press = origin.pad((button,), STICKS[stick], triggers=(S.TRIGGER, 0) if button == 'L' else (0, 0))
+        for name, held in during.items():
+            good = []
+            for quarter in range(0, 4 * REACH + 1):
+                distance = quarter / 4.0
+                touched, *_, falls = run(press, held, distance, None)
+                if touched is None or falls is None:
+                    continue
+                # From as the fighter begins to fall, against the wall: such a jump is made out of a move's
+                # ending, however long before it the fighter came to the wall.
+                for flick in range(max(touched, falls - 3), max(touched, falls) + 12):
+                    _, jumped, top, at, contact, _ = run(press, held, distance, flick)
+                    if jumped:
+                        good.append((distance, top, at, contact))
+                        break
+            # The distances that work, in runs with no gap: each run is one way of making the jump.
+            runs = []
+            for entry in good:
+                if runs and entry[0] - runs[-1][-1][0] <= 0.25:
+                    runs[-1].append(entry)
+                else:
+                    runs.append([entry])
+            for entries in runs:
+                best = max(entries, key=lambda entry: entry[1])
+                if best[1] > move['rise'] + LEAST:
+                    out.append({'press': [button, stick], 'during': name, 'distance': [entries[0][0], entries[-1][0]],
+                                'contact': round(best[3], 2), 'rise': round(best[1], 2), 'ticks': best[2]})
+    return out
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument('--case', type=Path, required=True)
@@ -253,7 +356,8 @@ def main(argv=None):
     with R.RouteSession((args.build_dir / 'scene-start-probe').resolve(), args.asset_root.resolve(), origin) as session:
         with S.World(session, calibrate=False) as world:
             attributes = S.Attributes.load_or_calibrate(world)
-            print(json.dumps({'moves': moves(world), 'walls': walls(world, attributes)}, indent=1))
+            found = moves(world)
+            print(json.dumps({'moves': found, 'walls': walls(world, attributes), 'launches': launches(world, found, attributes)}, indent=1))
 
 
 if __name__ == '__main__':

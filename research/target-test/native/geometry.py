@@ -121,6 +121,7 @@ class Field:
         self.distances = {slot: self._dijkstra(track) for slot, track in targets.items()}
         self._lifted, self._stands = {}, None
         self.wall = ()      # the climb each jump off a wall in a row gives the fighter, most first (climbed)
+        self.launch = ()    # (how far from a wall, how far it rises, how far up it meets the wall) of each move begun away from a wall that ends in a jump off it (climbed)
 
     def cell(self, x, y):
         i, j = int((x - self.x0) / CELL), int((y - self.y0) / CELL)
@@ -334,7 +335,9 @@ class Field:
         The way up is round by the floors beside, and only a field that knows the climb runs out
         sees it."""
         walled = tuple(cells for cells in (int(rise / CELL) for rise in self.wall) if cells)
-        key = (slot, lift, walled)
+        launched = tuple(sorted({(round(out / CELL), int(rise / CELL), round(contact / CELL)) for out, rise, contact in self.launch
+                                 if round(out / CELL) and walled}))
+        key = (slot, lift, walled, launched)
         made = self._lifted.get(key)
         if made is None:
             levels = int((lift[0] + lift[1]) / CELL) + 1
@@ -343,11 +346,12 @@ class Field:
             made = self._lifted[key] = table(
                 (b'climb', struct.pack('<IIIIdd', self.width, self.height, levels, strike, CELL, UPWARD), bytes(self.blocked),
                  bytes(self.stands()), array('I', cells).tobytes(), *([b''.join(struct.pack('<Id', *shot) for shot in shots)] if shots else []),
-                 *([array('I', walled).tobytes()] if walled else [])),
-                lambda: self._climb(cells, levels, strike, shots, walled))
+                 *([array('I', walled).tobytes()] if walled else []),
+                 *([array('I', [value for launch in launched for value in launch]).tobytes()] if launched else [])),
+                lambda: self._climb(cells, levels, strike, shots, walled, launched))
         return made
 
-    def _climb(self, cells, levels, strike, shots=(), walled=()):
+    def _climb(self, cells, levels, strike, shots=(), walled=(), launched=()):
         """climbed()'s table. `walled` is the cells of climb each jump off a wall gives back, the first
         and those after it in the same air: at an open cell beside a wall, whatever climb is left.
 
@@ -358,7 +362,9 @@ class Field:
         searches of ten orders each lost their states under the cup. A jump off a wall is not held to
         what the fighter did before it (some are made out of the end of a special that leaves the
         fighter otherwise helpless). The table is a block of cell * levels + left for each count of such
-        jumps already made in this air."""
+        jumps already made in this air. `launched` is the moves begun away from a wall that end in a jump
+        off it, each (how many cells from the wall it is begun, how many it rises, how many up it meets
+        the wall): a way up from that far out for a fighter with its special to spend."""
         width, height, blocked, stands = self.width, self.height, self.blocked, self.stands()
         size, blocks = width * height * levels, len(walled) + 1
         distance = array('d', [math.inf]) * (size * blocks)
@@ -407,6 +413,19 @@ class Field:
                 for at in range(cell * levels, size * blocks, size):
                     for less in range(levels):
                         reach(at + less, d)
+            for out, rise, contact in launched if used and left + strike <= top else ():
+                # From where a move was begun away from the wall, its special unspent, to where it left
+                # the fighter: beside the wall and `rise` cells up, having met the wall `contact` cells up.
+                # The wall has only to be where the fighter meets it. It need not come down to where the move
+                # is begun (one that begins over a ledge or a bevel is met only from the side, part way
+                # up), nor go on up to where the jump off it carries the fighter: a short face of wall with
+                # room beside it is enough.
+                i, j = cell % width, cell // width
+                for side in (-1, 1):
+                    oi, oj, mj = i - side * out, j - rise, j - rise + contact
+                    if (0 <= oi < width and 0 <= oj and 0 <= mj < height and 0 <= i + side < width
+                            and blocked[mj * width + i + side] and not blocked[mj * width + i] and not blocked[oj * width + oi]):
+                        reach((used - 1) * size + (oj * width + oi) * levels + left + strike, d + CELL * (out + rise * UPWARD))
             if used and beside[cell]:
                 # From before this jump off the wall to after it: the climb it gave, up to the whole.
                 gave, before = walled[used - 1], (used - 1) * size + cell * levels

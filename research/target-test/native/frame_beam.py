@@ -401,7 +401,7 @@ def climbing(world):
             sides.add(side)
             spare.append((carry, frozenset(move['motions'])))
     # `free`: (the climb, the motions it is known by) of each move that leaves the fighter able to act.
-    attributes.climbs = {'jumps': jumps, 'free': spare, 'walls': learned['walls'],
+    attributes.climbs = {'jumps': jumps, 'free': spare, 'walls': learned['walls'], 'launches': learned['launches'],
                          'rising': sorted({motion for move in learned['moves'] for motion in move['motions']}),
                          'worked': [move for move in learned['moves'] if move.get('way') in ('hold', 'mash')]}
     return (jumps + sum(rise for rise, _ in spare), special), gravity, attributes
@@ -414,7 +414,9 @@ def climbs(world, attributes):
     path = S.CALIBRATION / f"moves-fighter-{world.origin.setup['fighter']}-{world.session.executable_sha256[:12]}.json"
     seen = json.loads(path.read_text()) if path.is_file() else {}
     if world.origin.id not in seen:
-        seen[world.origin.id] = {'moves': climb_survey.moves(world), 'walls': climb_survey.walls(world, attributes)}
+        found = climb_survey.moves(world)
+        seen[world.origin.id] = {'moves': found, 'walls': climb_survey.walls(world, attributes),
+                                 'launches': climb_survey.launches(world, found, attributes)}
         path.parent.mkdir(parents=True, exist_ok=True)
         scratch = path.with_suffix(f'.{os.getpid()}.tmp')
         scratch.write_text(json.dumps(seen, indent=1) + '\n')
@@ -425,7 +427,8 @@ def climbs(world, attributes):
             key = tuple(move['press'][:2])
             if key not in moves or move['rise'] > moves[key]['rise']:
                 moves[key] = move
-    return {'moves': list(moves.values()), 'walls': max((found['walls'] for found in seen.values()), key=len)}
+    return {'moves': list(moves.values()), 'walls': max((found['walls'] for found in seen.values()), key=len),
+            'launches': max((found.get('launches', []) for found in seen.values()), key=len)}
 
 
 def unroofed(world, jumps, special):
@@ -624,6 +627,7 @@ class Beam:
             # A jump off a wall is climb the fighter has beside a wall and nowhere else (geometry._climb).
             for field in {id(field): field for _, field in self.guide.samples}.values():
                 field.wall = tuple(self.attributes.climbs['walls'])
+                field.launch = tuple((sum(launch['distance']) / 2.0, launch['rise'], launch['contact']) for launch in self.attributes.climbs['launches'])
         self.shots = self.vocabulary.shots.setdefault(self.session.origin.id, {})
         strikes = self.vocabulary.strikes.get(self.session.origin.id, {})
         if args.promise and (self.shots or strikes or self.vocabulary.behind.get(self.session.origin.id)):
