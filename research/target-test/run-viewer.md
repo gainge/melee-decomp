@@ -151,12 +151,14 @@ mark evidence the capture pipeline did not produce).
 3. **Adoption**: translate other experiments' results into runs as they are
    worth keeping; records for more pairings in `runs/records.json`.
 
-## Lua downloads
+## Lua exports
 
 Registered and discovered runs offer **Prepare Lua export** in their details.
-Preparation runs on a separate low-priority worker. **Download Lua** appears only
-after independent Dolphin playback verifies the outcome, exact internal timer and
-endpoint targets. This **Lua outcome verified** label does not change the run's
+Preparation runs on a separate low-priority worker. **View Lua** opens the source
+in a modal with a **Copy Lua** button for the full text. **Download Lua** saves
+the file. These actions are available after independent Dolphin playback verifies
+the outcome, exact internal timer and endpoint targets.
+This **Lua outcome verified** label does not change the run's
 native capture evidence. Export requests and jobs load current code in separate
 processes, so editing search tools or export integration does not require a viewer
 restart. A relevant source change while a job is queued can require preparing that

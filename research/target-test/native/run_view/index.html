@@ -90,6 +90,17 @@
     </div>
   </div>
 </main>
+<dialog id="lua-preview" aria-labelledby="lua-preview-title">
+  <header>
+    <h2 id="lua-preview-title">Lua export</h2>
+    <form method="dialog">
+      <button id="copy-lua" type="button" disabled>Copy Lua</button>
+      <button autofocus>Close</button>
+    </form>
+  </header>
+  <p id="lua-preview-status" class="muted" role="status"></p>
+  <pre id="lua-preview-source" class="mono" tabindex="0" role="region" aria-label="Lua source" hidden><code></code></pre>
+</dialog>
 <script src="runview.js"></script>
 </body>
 </html>

@@ -122,4 +122,25 @@ dl.kv dd.mono { font-size: 12px; }
   #info { max-height: 40vh; }
 }
 #lua-export { margin-bottom: 1rem; }
-#lua-export a { display: inline-block; margin-left: .6rem; }
+.lua-export-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; }
+.lua-export-actions .badge { margin-left: 0; }
+.lua-export-actions a { color: var(--accent); }
+#lua-preview {
+  width: min(60rem, calc(100% - 2rem)); max-height: calc(100% - 2rem);
+  padding: 12px; border: 1px solid var(--border); border-radius: 8px;
+  background: var(--panel); color: var(--fg);
+}
+#lua-preview[open] { display: flex; flex-direction: column; gap: 8px; }
+#lua-preview::backdrop { background: rgba(0, 0, 0, 0.55); }
+#lua-preview header { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+#lua-preview form { display: flex; flex-wrap: wrap; gap: 6px; justify-content: flex-end; }
+#lua-preview h2 { margin: 0; color: inherit; font-size: 14px; text-transform: none; letter-spacing: normal; }
+#lua-preview p { margin: 0; }
+#lua-preview-status:empty { position: absolute; }
+#lua-preview .clipboard-selection {
+  position: absolute; top: 0; left: 0; width: 1px; height: 1px; opacity: 0; pointer-events: none;
+}
+#lua-preview pre {
+  min-height: 0; margin: 0; padding: 10px; overflow: auto;
+  background: var(--canvas); border: 1px solid var(--border); border-radius: 4px;
+}

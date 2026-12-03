@@ -6,10 +6,12 @@ target slots. **Lua outcome verified** is separate from native capture evidence.
 It asserts the endpoint and the targets on every tick ([what a replay must do](#what-a-replay-must-do)), not equal RNG histories or controller samples.
 Completion, death and unfinished routes use the same gate.
 
-Select a registered or discovered run, choose **Prepare Lua export**, and wait for
-**Download Lua**. A failure leaves its explanation and diagnostics available but
-does not expose an attachment. Preparation is on demand. Reading a status or
-download URL never launches an emulator.
+Select a registered or discovered run and choose **Prepare Lua export**. Once
+verification succeeds, choose **View Lua** to read the source in the browser or
+**Download Lua** to save it. Use **Copy Lua** in the modal to copy the entire
+source to your clipboard. A failed preparation shows its explanation and
+diagnostics. Preparation is on demand. Reading a status or download URL never
+launches an emulator.
 
 ## Runtime and installation
 
