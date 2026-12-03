@@ -322,3 +322,39 @@ Next, in the order the evidence suggests:
    lines (Ice Climbers') runs at a third of the pace of others.
 5. **Where learning fits.** The loop has no trained model; a learned prior over the cut
    or the order model is a candidate, measured against the loop.
+
+### Deferred: executing a learned technique
+
+Held until more fighters and courses have been through the loop (the user's decision,
+2026-12-02): how often a way the fighter has goes unmade is what says whether this is
+worth building.
+
+**The gap.** Some techniques begin from a needle. Mario's special, steered flat, ends in
+a jump off a wall only if begun in a quarter-unit band of distance from it, at a height
+his jumps barely reach, with the special unspent. The climb survey finds the band
+(`climb_survey.launches`), the guide counts it a way up, and the look-ahead sees the jump
+once the move is begun. Nothing brings a state onto the band: the guide's grid is
+sixteen times coarser, and inside a cell every state looks alike until the press.
+
+**The design.** For a state in the air that can act, has its special, and has a wall
+face at the height the technique meets it within its drift: try a few short drifts in
+the engine for one that ends inside the band, play the survey's recipe from there (the
+press, the stick, the flick), and offer the whole sequence to the search as one
+candidate, judged where the fighter can next act. The search keeps it or not on its
+usual terms. The recipe is the engine's and the survey's; none is written by hand.
+
+**What it would need.** The band measured from the wall's surface, so that it carries
+to any wall. A candidate that spans some forty ticks, where the search advances a tick
+at a time (the mechanism by which a state boards a known route is the place to start,
+and the largest piece of the work). A cap on how many states are tried a tick, a count
+of tries and successes in the log (a recipe that does not carry fails silently), and a
+measurement on a fixed stretch before any course run.
+
+**What it would not do.** Find a technique the survey has no scan for (a launch that
+depends on a ledge or a bump); decide when a launch is worth its ticks, which stays
+with the guide; know that an edge spares a landing.
+
+**The cheaper thing to try first.** Seed the exact launch places in the guide, as firing
+places are for shots, and see on the stretch to Yoshi's highest target (the middle
+target, then that one: tick 316 as of this writing, and about 150 by the records' way)
+whether a search drawn that near makes the launch by itself.
