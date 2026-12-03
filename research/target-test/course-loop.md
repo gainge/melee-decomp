@@ -12,35 +12,9 @@ courses, Female Wireframe on Mewtwo's course (standard and IBG), and Mario on Ma
 [run viewer](run-viewer.md) lists them. The settings below are the ones those runs used,
 not tuned optima, and the cautions are what they met, not a complete list.
 
-## Quick start
-
-The [search dashboard](search-dashboard.md) runs the loop as a managed job: a
-systemd unit with a memory ceiling, a log, progress by round, resume after an
-interruption, and Dolphin verification and registration of what it found.
-
-1. Open `/search` on the run viewer and choose **Course loop**, then the fighter, the
-   course and the origin (standard or IBG). A pairing with no case offers
-   **Calibrate and submit** ([before a run](#before-a-run)).
-2. Leave **Input route** empty to start from spawn. Put the
-   [recommended settings](#recommended-settings) in **Additional arguments**, choose
-   **Preview command**, check `--hours`, and submit. The dashboard's own defaults are
-   the parser's, which are not the recommended settings.
-3. Watch the job's rounds ([watching](#watching)).
-4. When it ends, select the job's `pared.json`, choose **Verify in Dolphin**, and once
-   the capture matches, **Write run file** and commit the run file.
-
-The same from a terminal, from the repository root (`searchctl.py <command> --help`
-lists each command's options):
-
-```sh
-ctl=research/target-test/native/searchctl.py
-.venv/bin/python -B "$ctl" preview frame_course --fighter mario --course yoshi-targets -- ARGS
-.venv/bin/python -B "$ctl" submit frame_course --fighter mario --course yoshi-targets -- ARGS
-.venv/bin/python -B "$ctl" follow JOB_ID
-```
-
-Add `--ibg` for the IBG origin and `--calibrate` for a pairing with no case. One
-managed search runs at a time; the rest queue.
+Agents have run every one of those loops by hand, as this page describes, and that is
+the tested path for an unattended search. The [search dashboard](search-dashboard.md)
+can also launch and follow a loop ([from the search dashboard](#from-the-search-dashboard)).
 
 ## Before a run
 
@@ -48,23 +22,20 @@ managed search runs at a time; the rest queue.
   skill), and the search build must be one made after its port: `finish` refuses an
   older one.
 - **A calibrated case for the pairing**, at
-  `local/phase5/<fighter>-on-<course>-cal-01-case/case.json`. The dashboard calibrates a
-  missing pairing itself. By hand: `route_capture.py calibrate --character F --course C
-  --name F-on-C-cal-01`, then `finish --name ... --build-dir ...`
-  ([captures](native/dtm-validation.md)). The case sets the run's rules: an
-  [IBG](#searching-with-ibg) loop starts from an IBG calibration instead.
-- **A build with the route arena.** The dashboard uses the host's search build
-  (`BTT_SEARCH_BUILD`, `build/host-22/native-gate` on this devbox). By hand, any
-  `gate.py` build on this host. The arena needs Linux 6.7 or later.
+  `local/phase5/<fighter>-on-<course>-cal-01-case/case.json`. Make one with
+  `route_capture.py calibrate --character F --course C --name F-on-C-cal-01`, then
+  `finish --name ... --build-dir ...` ([captures](native/dtm-validation.md)). The case
+  sets the run's rules: an [IBG](#searching-with-ibg) loop starts from an IBG
+  calibration instead.
+- **A build with the route arena:** any `gate.py` build on this host
+  (`build/host-22/native-gate` on this devbox). The arena needs Linux 6.7 or later.
 - **The fighter's vocabulary.** It is learned per fighter and shared between courses. A
   new fighter has none, and its first searches build it, which is most of their cost.
-  The dashboard keeps one per fighter under `local/search-dashboard/vocabularies/`,
-  first copied from `local/tour/<fighter>-vocabulary.pkl` where that exists. A loop
-  copies the vocabulary it is given and writes back what its searches learned when it
-  ends.
-- **For a fighter with a projectile, a shot survey** (the dashboard's **Projectile shot
-  survey**, or `shot_survey.py --case CASE --build-dir BUILD --vocabulary VOCABULARY`,
-  minutes). It writes where the fighter's special breaks each target from into the
+  Fighters' vocabularies are kept as `local/tour/<fighter>-vocabulary.pkl`. A loop
+  copies the vocabulary it is given (`--vocabulary`) and writes back what its searches
+  learned when it ends.
+- **For a fighter with a projectile, a shot survey**
+  (`shot_survey.py --case CASE --build-dir BUILD --vocabulary VOCABULARY`, minutes). It writes where the fighter's special breaks each target from into the
   vocabulary the loop will use ([another fighter](#another-fighter)).
 - **A target time, optionally.** `--target TICKS` ends the loop once a route is that
   soon. Ticks are frames plus the tick the timer starts at (125 on every case run so
@@ -132,9 +103,9 @@ Measured costs on Ganondorf and Mario:
 
 ## Running
 
-Without the dashboard, run the loop as its own systemd unit, so it outlives the shell
-that started it and has a memory ceiling (two large searches side by side once took the
-host's memory and the session with it):
+Run the loop as its own systemd unit, so it outlives the shell that started it (an
+agent's background commands end after two hours) and has a memory ceiling (two large
+searches side by side once took the host's memory and the session with it):
 
 ```sh
 systemd-run --user --unit=btt-loop-NAME -p MemoryMax=27G -p MemorySwapMax=0 \
@@ -152,6 +123,38 @@ and `--target TICKS` if wanted. Set the memory ceiling a few gigabytes under the
 memory: `--room` counts a ceiling above the process as well as the host's free memory.
 The guide's tables are shared between the searches as files of the loop's folder, not
 held in each search's memory.
+
+### From the search dashboard
+
+The [search dashboard](search-dashboard.md) runs the same loop as a managed job: a
+systemd unit with the host's memory ceiling, a log, progress by round, resume after an
+interruption, and Dolphin verification and registration of what it found. It uses the
+host's search build (`BTT_SEARCH_BUILD`) and keeps its own vocabulary per fighter under
+`local/search-dashboard/vocabularies/`, first copied from
+`local/tour/<fighter>-vocabulary.pkl`.
+
+1. Open `/search` on the run viewer and choose **Course loop**, then the fighter, the
+   course and the origin (standard or IBG). A pairing with no case offers
+   **Calibrate and submit**.
+2. Leave **Input route** empty to start from spawn. Put the
+   [recommended settings](#recommended-settings) in **Additional arguments**: the
+   dashboard starts from the parser's defaults, which are not those. Choose
+   **Preview command**, check `--hours`, and submit.
+3. Watch the job's rounds ([watching](#watching)).
+4. When it ends, select the job's `pared.json`, choose **Verify in Dolphin**, and once
+   the capture matches, **Write run file** and commit the run file.
+
+The same from a terminal (`searchctl.py <command> --help` lists each command's
+options; add `--ibg` for the IBG origin and `--calibrate` for a pairing with no case):
+
+```sh
+ctl=research/target-test/native/searchctl.py
+.venv/bin/python -B "$ctl" submit frame_course --fighter mario --course yoshi-targets -- SETTINGS
+.venv/bin/python -B "$ctl" follow JOB_ID
+```
+
+One managed search runs at a time; the rest queue. A projectile fighter's shot survey
+is the dashboard's **Projectile shot survey**.
 
 ## What a run does
 
@@ -238,16 +241,16 @@ Reading a round:
 
 ## Stopping and resuming
 
-- **End a round's searches early:** create `DIR/round-NN/stop` (the dashboard's
+- **End a round's searches early:** create `DIR/round-NN/stop` (in the dashboard,
   **Finish current orders**). Each search finishes the order it is on, then exits; the
   round is refined as usual and the loop goes on.
-- **End the loop:** stop the job in the dashboard, or `systemctl --user stop` its unit.
+- **End the loop:** `systemctl --user stop` its unit (in the dashboard, stop the job).
   For a loop started some other way, look up the `frame_course.py` process id in one
   command, then `kill` that number in another; its searches are asked to end with it
   and clean up after themselves. Do not use `pkill -f` or `pgrep -f` with a pattern
   that also appears in the same command line: both have matched the calling shell.
-- **Resume:** the dashboard's **Resume**, or rerun the same command on the same folder
-  once the previous run's processes have exited. A round with no entry in
+- **Resume:** rerun the same command on the same folder once the previous run's
+  processes have exited (in the dashboard, **Resume**). A round with no entry in
   `course.json` is not searched again: what its reports wrote is refined, and the next
   round resumes from them. Adding `--deep` to a finished run and resuming it makes the
   deep passes without asking any round again.
@@ -261,7 +264,6 @@ input changes taken out, and the one worth reading in the viewer. `pare.py --cas
 runs, capture a route at a stable path, a round's own route file
 (`round-NN/X/order-MM.again-0.json` or `refined-*.json`), not `best.json`.
 
-The dashboard's **Verify in Dolphin** captures a selected route. By hand:
 
 ```sh
 .venv/bin/python -B research/target-test/native/route_capture.py submit --case CASE \
@@ -270,9 +272,11 @@ The dashboard's **Verify in Dolphin** captures a selected route. By hand:
   --name beam-PAIRING-FRAMES-01 --build-dir BUILD
 ```
 
+In the dashboard, **Verify in Dolphin** and **Write run file** do the same for a
+selected route.
+
 `finish` prints the status; `matched_terminal` is a match through completion. Then
-register the run (the dashboard's **Write run file**, or the `run-register` skill) so
-the viewer lists it, and record the run in the [evidence log](experiments/navigation-history.md).
+register the run with the `run-register` skill so the viewer lists it, and record the run in the [evidence log](experiments/navigation-history.md).
 
 ## When it plateaus
 

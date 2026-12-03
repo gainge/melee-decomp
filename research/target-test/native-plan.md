@@ -268,8 +268,8 @@ Foundation in place:
 - **Worklists:** ratchet floors, the frontier worklist, module scope and state
   reachability dispositions.
 - **Route discovery and use:** the unattended [course loop](course-loop.md) finds and
-  refines routes, launched and followed from the [search dashboard](search-dashboard.md);
-  its routes are captured and matched in Dolphin and registered in the
+  refines routes; agents run it directly, and it can also be launched from the
+  [search dashboard](search-dashboard.md). Its routes are captured and matched in Dolphin and registered in the
   [run viewer](run-viewer.md), which also prepares verified
   [Lua exports](lua-exports.md) and converts the user's DTMs. Results by pairing are in
   [route search](navigation-search.md) and the

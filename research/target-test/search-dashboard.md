@@ -2,8 +2,9 @@
 
 Launching, following and controlling search jobs, from the browser or a terminal. The
 dashboard is a page of the [run viewer](run-viewer.md) backed by its own queue service
-(`btt-search`); the [course loop](course-loop.md) is its main workflow, and that page
-has the settings that worked.
+(`btt-search`). It is an alternative to running the tools by hand: the
+[course loop](course-loop.md), its main workflow, has so far been run by agents
+directly, and that page has the settings that worked.
 
 Open **Search dashboard** in the viewer header, or visit `/search`. The devbox
 viewer and `native/searchctl.py` operate the same jobs. The launch form explains
