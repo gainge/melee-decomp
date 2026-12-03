@@ -11,6 +11,8 @@ This preference applies to all agents working in this repository.
   `.venv/bin/python -m pip install ...` so activation is not required.
 - For native Windows Python, use a separate `.venv-windows` environment and
   its `Scripts/python.exe`; do not share a virtual environment across OSes.
+  The Target Test tooling targets Linux; working from Windows, see the archived
+  [Windows and WSL hosts](research/target-test/archive/windows-wsl.md) notes.
 - Do not install project dependencies globally or use `pip --target` as the
   default. If virtual environments are unavailable, explain the limitation
   before choosing a fallback.
@@ -71,7 +73,8 @@ flippers admitted on 2026-10-10; Peach's article lifecycle and pulled items admi
 [Scope](research/target-test/native-plan.md#scope)).
 
 Validation is as-needed. Every registered fighter matches its ratchet floors (a
-moveset tour and a three-target break on its own course); further evidence comes
+moveset tour and a three-target break on its own course, or on Mario's course for the
+bonus fighters); further evidence comes
 from routes the harness produces. Agents may run
 the full loop unattended: generate a DTM from a native route, capture it on the
 host's Dolphin, import it, fix the divergences it surfaces, register the case and raise its
@@ -81,13 +84,17 @@ moveset recording does not block runner or search work.
 Mismatch pairings are in scope: any registered fighter on any of the 25 normal
 courses, captured with the Force Stage gecko code on top of the generated
 force-character boot (on Linux hosts; recorded 2026-11-07, see
-[boot path](research/target-test/devbox.md#boot-path)). `GrTSk.dat` stays out of scope. The wireframe fighters (via the
-force-character code) follow once ported. Each pairing uses one canonical clock. An
+[boot path](research/target-test/devbox.md#boot-path)). `GrTSk.dat` stays out of scope. The bonus fighters (both wireframes and Giga Bowser,
+via the force-character code) are ported and registered. Each pairing uses one canonical clock. An
 RNG outcome a route needs may be forced by a registered gecko code in capture with a
 matching native override, or reached by searching inputs, delays or clock; a native
 override with no capture-side equivalent is search guidance, never evidence.
+The Invincibility Bypass Glitch is admitted as an optional origin mode, the one
+rule-changing code in scope
+([IBG](research/target-test/native-plan.md#optional-invincibility-bypass-glitch-ibg));
+other rule-changing codes need their own decision.
 
-Requested by the user on 2026-10-12.
+Requested by the user on 2026-10-12; IBG admitted on 2026-11-26.
 
 ## Run viewer and run registration
 
@@ -108,6 +115,14 @@ is checked in Dolphin against the claimed time, and its registered extra codes
 under `local/conversions/` and are not runs.
 
 Requested by the user on 2026-11-24.
+
+Unattended route searches run the course loop directly, as agents have run it so far
+([course-loop.md](research/target-test/course-loop.md)). Searches can be launched and
+followed from the viewer's search dashboard
+([search-dashboard.md](research/target-test/search-dashboard.md)), backed by the
+`btt-search` user unit.
+
+Requested by the user on 2026-12-02.
 
 ## Dolphin capture execution
 
