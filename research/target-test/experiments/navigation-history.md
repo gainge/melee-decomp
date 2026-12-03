@@ -3005,6 +3005,47 @@ along themselves (707, 850, 916 before the climb was priced by time). One pass m
 neighbour at 575 while it ran; a join of two routes came to 564 and was refined to
 560. The climb to the highest target is 149 of its ticks.
 
+## Pichu on Samus's course: 548 ticks, and three surveys that misread a new fighter (2026-12-02/03)
+
+The first fighter with two projectiles, a dash steered twice and a wall jump, on a course
+of shafts. The record is 6.55 (518 ticks). One untouched loop from the calibrated case,
+no seed and no vocabulary, with the settings of Mario's run on Yoshi's course: **548
+ticks, 423 frames, 7.05**, captured and matched (`beam-pichu-samus-423-01`). The route
+was round one's, 82 minutes in; five further rounds over five hours neither refined it
+nor found an order within 50 ticks of it (the eleven neighbours of round two: seven cut
+as late, four completed at 598 to 653), and the loop was stopped by hand at six hours.
+
+What the pairing needed before any search, each a fault a fighter or course had not yet
+shown:
+
+- **The shot survey read the fighter as having no projectile.** Its reference place was
+  the highest open cell less a fixed drop, which here sat on a target: the jolt broke it
+  on appearing and was never in flight. The lead is now taken from a break as well, and
+  the place is one with clear room over and under it and no target near
+  (`geometry.Field.open`).
+- **The climb survey measured Agility at 16.5 units, then 52, of a real 86.** The first
+  was the same place under a ceiling. The second was one dash: the stick is read into
+  the fighter ticks before the second dash acts on it, so nothing a state shows tells one
+  tick's stick from another's, and a search that keeps one state of a kind keeps the
+  first. The survey now also holds the stick one way and then another
+  (`climb_survey.steered`), and records the way as `steer`.
+- **The fighter was taken for one that cannot jump off walls.** Both wall surveys were
+  gated on an older calibration that looks for a wall near where the course begins. They
+  now ask the engine (`can_wall_jump`): six jumps in a row of 29 to 22 units.
+
+What the route does: Thunder (the down special, which no survey covers) takes six
+targets, the last three in one falling cast; Thunder Jolt is fired six times. It uses no
+Agility and no wall jump, so neither climb fix is exercised by it. About 150 of its 423
+frames are spent on the ground inside a special: a jolt begun in the air and landed
+(three times, 24 to 36 ticks each) and one grounded Thunder (66 ticks). Its long legs are
+target 4 to 9 (85 ticks), 2 to 6 (120) and 1 to 0 (101).
+
+Open, and not yet tested: whether a state that has a projectile's break promised to it is
+kept over one that is free to act sooner, which would explain a route built of specials
+the fighter then stands in; and the look-ahead has no way to work a move recorded as
+`steer`, so the second dash is priced by the guide and left to the per-tick search to
+find.
+
 ## Next work and acceptance
 
 *The plan as of 2026-10-18, kept as a record. The current open problems and next work
