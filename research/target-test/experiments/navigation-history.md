@@ -3046,6 +3046,28 @@ the fighter then stands in; and the look-ahead has no way to work a move recorde
 `steer`, so the second dash is priced by the guide and left to the per-tick search to
 find.
 
+### The record's order, as a diagnostic (2026-12-03)
+
+The user described the record (order 1, 2, 6, 4, 9, 3, 5, 0, 8, 7 by the move that begins
+each break, with splits). Diagnostic only: the order is hand-given and nothing here is a
+result of the system. One search of the order completed it at 591 ticks, unrefined, in
+sixteen minutes; a loop seeded with that route refined it to **543** in its first round
+and held there for two more.
+
+- **An order's first search does not say how it refines.** The record's order began 36
+  ticks behind the system's (591 against 555) and ended 5 ahead (543 against 548). The
+  order model, the pick of what to refine and the cut of a search as late all go by a
+  first search, and the order was never among the twenty the loop tried.
+- **Given the order, the search finds the record's structure:** Thunder on the top target
+  from the spawn, and jolts fired and left for two far targets. At the sixth break it
+  stands a tick behind the record (390 against 389).
+- **What is left is one stretch.** From that break to the last Thunder the record takes 89
+  ticks and the search 108. The record fires a jolt in the air and spends its 57 ticks
+  drifting, landing and sliding off the edge over the last targets; the search lands
+  with no speed across and stands 36 ticks. The system's own 548 loses about as much on
+  the same crossing. Nothing in the search's merit tells a state carried somewhere
+  during a move's lag from one that stood through it.
+
 ## Next work and acceptance
 
 *The plan as of 2026-10-18, kept as a record. The current open problems and next work
