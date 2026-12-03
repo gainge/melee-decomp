@@ -44,7 +44,7 @@ FLIGHT = 150        # ticks a placed shot is followed for
 BATCH = 256         # programs to a request
 STEPS = 10          # phases a moving target's cycle is surveyed at
 LATE = 8            # ticks past the usual a projectile may appear, where the fighter lands first
-ROOM = 60.0         # units under the highest open place the press is measured from: room to rise into
+ROOM = 60.0         # units clear over the place the press is measured from: room to rise into
 # How a placed fighter moves as it presses: (across, of its fastest drift in the air; up, of the speed its jump leaves the ground with)
 MOVES = tuple((drift, rising) for rising in (0.0, 0.5) for drift in (0.0, 1.0, -1.0))
 
@@ -67,16 +67,16 @@ def periods(track, first):
 def measure(arena, base, origin, field, tick):
     """([(drift, rising, across, up)], lead, held): how far each of MOVES carries the fighter from the press
     to the projectile's appearing, the ticks between, and the ticks the press holds the fighter; from a
-    place in the open, the highest open cell nearest the middle with ROOM over it to rise into. None for
+    place in the open with ROOM over it to rise into (geometry.Field.open). None for
     a fighter whose special puts nothing in flight."""
     neutral, special = origin.neutral(), origin.pad(('B',))
-    open_cells = [field.centre(cell) for cell in range(field.width * field.height) if not field.blocked[cell]]
-    x0, y0 = max(open_cells, key=lambda place: (place[1], -abs(place[0])))
-    y0 -= ROOM
+    x0, y0 = field.open(ROOM)
     moves, lead = [], None
     for drift, rising in MOVES:
         states = arena.run([(b'B', base.slot, [(Place(origin, x0, y0, 1, special, drift, rising),) + (neutral,) * wait for wait in range(PRESS)])])[0]
-        lead = next((wait for wait, (_, state) in enumerate(states) if state and state['flying']), None)
+        # A projectile that appears on a target breaks it and is never seen in flight.
+        lead = next((wait for wait, (_, state) in enumerate(states)
+                     if state and (state['flying'] or state['broken_targets'] & ~base.state['broken_targets'])), None)
         if lead is None:
             return None
         moves.append((drift, rising, states[lead][1]['position'][0] - x0, states[lead][1]['position'][1] - y0))

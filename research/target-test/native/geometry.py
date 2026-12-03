@@ -134,6 +134,24 @@ class Field:
         return (self.x0 + (cell % self.width + .5) * CELL,
                 self.y0 + (cell // self.width + .5) * CELL)
 
+    def open(self, room, under=40.0, aside=2):
+        """A place to measure a move from in the open: the highest, then the nearest the middle, with `room`
+        units over it and `under` beneath clear of lines and of targets, `aside` cells to each side as
+        well. A move measured under a ceiling or into a target reads as shorter than it is. The room asked
+        for is given up by quarters where the course has no such place."""
+        width, height, blocked = self.width, self.height, self.blocked
+        near = {self.cell(x + dx * CELL, y + dy * CELL) for track in self.targets.values() for x, y in track
+                for dx in range(-3, 4) for dy in range(-3, 4)}
+        for part in (1.0, 0.75, 0.5, 0.25):
+            over, beneath = int(room * part / CELL), int(under * part / CELL)
+            found = [(j, -abs(self.centre(j * width + i)[0]), j * width + i)
+                     for j in range(beneath, height - over) for i in range(aside, width - aside)
+                     if not any(blocked[row * width + column] or row * width + column in near
+                                for row in range(j - beneath, j + over + 1) for column in range(i - aside, i + aside + 1))]
+            if found:
+                return self.centre(max(found)[2])
+        raise ValueError('no open place on the course')
+
     def _dijkstra(self, track, shots=()):
         width, height, blocked = self.width, self.height, self.blocked
         distance = [math.inf] * (width * height)
