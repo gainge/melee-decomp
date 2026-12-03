@@ -3068,6 +3068,30 @@ and held there for two more.
   the same crossing. Nothing in the search's merit tells a state carried somewhere
   during a move's lag from one that stood through it.
 
+### The crossing, searched as a stretch (2026-12-03)
+
+Eight searches of the diagnostic route's last stretches (from the sixth break, and from
+the fourth; eleven to twenty-five minutes each) all returned the same 543: with the beam
+at 4000 for 1500, with a stage's states kept 30, 45 and 60 ticks behind the next stage's
+best for 14, and with a projectile's flight priced at three tenths and at nothing in the
+guide's cost of a firing place (tried and not kept). Width, the stage tolerance and the
+price of a flight are each ruled out as the cause on this stretch.
+
+What a replay and a hand probe did show:
+
+- The route and the record fire the last jolt a tick apart (420, 421), and the jolt is
+  one, not two: the inputs about the landing change nothing.
+- The falling aerial the route breaks the sixth target with holds the fighter to the
+  floor 60 units down, with no tick it can act in. What the stretch loses is decided
+  before that break, by how the target is come to: the record from below, with a jump
+  left to use; the route from the spawn block over it, its second jump spent.
+- A jolt landed on the ground stops the fighter within six ticks, so the record's slide
+  off the edge needs height and speed across at the press. The fighter's drift is 0.85 a
+  tick, and the record is in the air for the whole of the jolt.
+
+Not shown: that the search ever holds the record's line, or where it loses it. No hand
+probe built that line, and a trace needs a route to follow.
+
 ## Next work and acceptance
 
 *The plan as of 2026-10-18, kept as a record. The current open problems and next work
