@@ -37,8 +37,6 @@ A native failure envelope always starts on its own line. If the process fails wh
 a record is half written, the harness still drains stdout and stderr, classifies the
 run by the native failure, and keeps the native message plus a `harness:` note with
 the exit status or signal in `comparison.json` and `stderr.txt`.
-Retained calibrated cases run on the same shared course path, with their own Dolphin
-comparisons.
 
 ## Choose the next slice
 
@@ -90,7 +88,7 @@ states), with who decided, when, and the evidence question it leaves open. Every
 disposition is removed from the port lists and checked against the references.
 Disposed states leave both summaries; functions they share with open states stay
 listed, and those reached only through them are counted under `unreachable`. A
-reference or retained fixture that reaches a disposed state fails the run, because
+reference that reaches a disposed state fails the run, because
 it falsifies the disposition. Shared code still lists branches for other kinds and
 unreachable conditions, so treat the summary as a porting list, not a reachability
 proof. `--no-closure` reports callbacks only.
@@ -182,7 +180,7 @@ Build reports record the git revision plus `tree` (`build_identity.py`): whether
 build-relevant tree was dirty and a hash of the uncommitted diff and untracked
 sources. Comparison reports carry it as `build_tree`.
 
-The gate checks both build variants, existing retained evidence, deliberate
+The gate checks both build variants, the floors' evidence, deliberate
 input/state discrepancies, strict stop-before-next-tick behavior and cache faults.
 
 Caches default to ignored `build/native-iteration-cache`; override with
@@ -196,23 +194,12 @@ snapshot or throughput claim follows from these measurements.
 
 ## Iteration cost
 
-Measured 2026-10-06 on a 16-core machine, warm caches unless noted.
-The native simulation itself is a small part: a full 842-tick reference executes
-in 0.15 s and compares in 0.04 s.
-
-| Step | Checkout on `/mnt/c` (9p) | Checkout on ext4 |
-|---|---|---|
-| `build_skeleton.py`, cold caches | 2 min 58 s | 29 s |
-| `build_skeleton.py`, warm caches, fresh out-root | 2 min 4 s | 8 s |
-| `validate_case.py run`, one full reference | 12 s | 2 s |
-| `gate.py`, both tiers, 70 runs | 4 min 9 s | 55 s |
-
-On 2026-10-11, with 22 ratchet cases run in parallel, a full gate on ext4 took
-68 s (builds about 25 s, tests 40 s) and `gate.py --quick --only fighter_structure
-article_survey numeric_audit` 39 s.
+The native simulation itself is a small part of an iteration: a full 842-tick
+reference executes in 0.15 s and compares in 0.04 s. Builds dominate, so keep the
+checkout on a native filesystem.
 
 On 2026-11-07 on the Linux devbox (32 threads, GCC 15.2), a full gate over 63
-ratchet cases (115,277 ticks) took 65 s: builds 21 s, tests 53 s, 64 test runs.
+ratchet cases (115,277 ticks) took 65 s: builds 21 s, tests 53 s.
 Independent sessions inside a test run in their own processes
 (`route.map_origins`), and the sanitized tier runs only tests that start the engine
 on paths no other sanitized test drives (`gate.py`'s `sanitized` flag).

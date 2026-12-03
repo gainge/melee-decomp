@@ -98,9 +98,10 @@ both the standard and patched boots reached `ftCommon_Ascend` on the first
 aerial Cyclone and then spent the charge. In a separate debugger check, setting
 the incoming word to one immediately before the hook left it at one on the
 standard boot. The patched boot cleared it, took the mash-rise path and spent
-the charge. For a route that uses this code, qualify a separate origin with
-the code enabled and initialize the native charge word to zero at fighter load.
-[Route and origin contract](native-plan.md#scope)
+the charge. The code is not admitted: like every rule-changing code other than IBG, it
+needs the user's scope decision before a route may use it. Admitted, it would need a
+separate origin qualified with the code enabled and the native charge word
+initialized to zero at fighter load. [Route and origin contract](native-plan.md#scope)
 
 ## Shared RNG and determinism hazards
 

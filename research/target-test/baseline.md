@@ -11,8 +11,9 @@ This establishes executable reproduction, not host gameplay portability.
 ## Environment and inputs
 
 - Development host: Linux x86-64 with GCC; Python tooling in the repository
-  `.venv`. All recorded evidence so far was built on WSL2 Ubuntu 22.04 with GCC
-  11.4 ([host requirements](devbox.md#toolchain)). Captures run on the host's
+  `.venv`. The host's own GCC is the toolchain; evidence recorded before
+  2026-11-07 was built on WSL2 Ubuntu 22.04 with GCC 11.4
+  ([toolchain](devbox.md#toolchain)). Captures run on the host's
   headless Dolphin ([capture runtime](devbox.md#capture-runtime)).
 - The user's ISO is extracted into ignored
   `research/target-test/local/extracted`; the matching DOL is copied to ignored
@@ -66,7 +67,7 @@ Synthetic parser tests: `.venv/bin/python -m unittest discover -s research/targe
 Disc format offsets were cross-checked against Dolphin's primary source:
 [DiscUtils.cpp](https://github.com/dolphin-emu/dolphin/blob/master/Source/Core/DiscIO/DiscUtils.cpp)
 and [FileSystemGCWii.cpp](https://github.com/dolphin-emu/dolphin/blob/master/Source/Core/DiscIO/FileSystemGCWii.cpp).
-Extraction itself used the installed DolphinTool, not a newly written ISO parser.
+Extraction uses the decomp's `dtk`, not a newly written ISO parser.
 
 ## Boot paths
 

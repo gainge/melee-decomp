@@ -112,10 +112,12 @@ separate from the stage viewer's so neither page's tests depend on the other.
 `run_view.py serve --host 0.0.0.0 --port 8766 --build-dir build/run-viewer/native-gate`
 runs under a systemd user unit (`~/.config/systemd/user/btt-run-viewer.service`;
 lingering is already enabled for the user, so it starts at boot). It binds every
-interface, reachable over the LAN and Tailscale addresses; the server reads only
-under `research/target-test` and `local/`, and writes only its cache. The native
-build it replays on is its own (`build/run-viewer`), never a build another
-agent's experiments use.
+interface and is reachable over the LAN and Tailscale addresses. The viewer
+caches catalogue replays made with its own build (`build/run-viewer`). Search
+results use the job's search build for playback. Historical loops without a
+recorded build use the configured search build. Managed searches and DTM
+conversions keep their outputs under `local/`. Explicit dashboard registration
+writes a run envelope under `research/target-test/runs/`.
 
 ## Registering runs (skill)
 
@@ -189,3 +191,8 @@ refresh discovery, prediction playback, changing/removing a route, and preservin
 the player's selected tick. It uses the same Playwright setup as the Lua export
 browser check. Its temporary route stays in ignored local storage and is removed
 on exit.
+
+## Search dashboard
+
+The viewer also serves the [search dashboard](search-dashboard.md) at `/search`, for
+launching and following search jobs and verifying and registering what they find.

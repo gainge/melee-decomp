@@ -350,7 +350,7 @@ use can start its own detached worker when the service setting is absent.
   --out research/target-test/local/lua-qualification/NEW_RUN
 ```
 
-The runtime matrix covers the five cataloged mismatch pairings, an own-course
+The runtime matrix covers the five fixed Ganondorf mismatch pairings, an own-course
 route, Sheik, an RNG-using Peach pull, completion, death, unfinished routes, startup
 and long-horizon timing, and analog-only inputs. A compatibility failure must leave
 the download unavailable. Detailed qualification results are retained locally;
@@ -371,7 +371,7 @@ hook-recorded samples, and its 594-frame Lua export includes tick 678 and replay
 to the observed 9-second, 13-subframe completion with no targets remaining.
 
 The 2026-11-12 qualification produced 14 verified exports and three correctly
-blocked cases. All five cataloged mismatch pairings passed, as did a cold-boot
+blocked cases. All five fixed Ganondorf mismatch pairings passed, as did a cold-boot
 Ganondorf own-course death, Sheik selection, an RNG-using Peach pull, analog-only
 inputs, dead-zone normalization, a 2,200-tick horizon and the tick immediately
 before completion. Historical Ganondorf and Sheik floor recordings changed their

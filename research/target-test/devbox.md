@@ -137,6 +137,17 @@ A capture records the runtime identity and manifest hash it ran on, and the
 importer checks them against its request. Captures from another runtime form a
 separate canonical set.
 
+## Services
+
+`scripts/linux-host/install_run_viewer.sh` installs and starts three systemd user
+units: the [run viewer](run-viewer.md#service) (`btt-run-viewer`, port 8766), its
+Lua export worker (`btt-lua-export`) and the [search dashboard](search-dashboard.md)'s
+queue (`btt-search`). Enable lingering so they start at boot. The search build and
+per-job memory ceiling are host settings in `~/.config/btt-search.env`
+([installation](search-dashboard.md#installation-and-host-settings)). Lua export
+verification needs its own Dolphin runtime
+([installation](lua-exports.md#runtime-and-installation)).
+
 ## Storage bounds
 
 Work here repeats (builds, captures, comparisons, gate runs), so nothing it

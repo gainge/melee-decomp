@@ -27,8 +27,8 @@ optimized build and the engine tests on the sanitized one. A test that compares
 builds runs once, on the optimized build with the sanitized one as its comparison;
 a test that starts no engine process, or only drives engine paths other sanitized
 tests already run (the search heuristics), runs on the optimized build alone. Reports
-go to `<out-root>/native-gate-runs/<timestamp>/`, the newest 20 kept. A full run is
-64 test runs, about a minute on the devbox
+go to `<out-root>/native-gate-runs/<timestamp>/`, the newest 20 kept. A full run
+takes about a minute on the devbox; `gate.py --list` names every test
 ([iteration cost](divergence-loop.md#iteration-cost)).
 
 ### Caches
@@ -86,6 +86,9 @@ The gate covers:
   host header overrides decode as on the GameCube.
 - **Numerics** (`numeric_audit`): every compiled original function's fused
   multiply-adds, square roots and math calls against the original objects.
+- **Search and tooling** (`route`, `arena`, the search tools, `run_view`,
+  `stage_view`, `search_dashboard` and others): determinism and behavior of the
+  route API, the searches and the viewers, mostly on the optimized build alone.
 
 A passing gate is silent on behavior no reference reaches. Build reports record the
 git revision plus `tree` (`build_identity.py`): whether the tree was dirty and a hash
@@ -1071,8 +1074,10 @@ records for the whole route.
       a stage keeps somewhere to try again from (a search of Samus's course
       lost all of a stage's states on its last crossing without it, twice
       of twice, and completed with it). `--lift` gives the guide the
-      fighter's climb (its jumps, then its special, from `sim.Attributes`, and
-      its gravity, measured at the start): a target is priced by a way that
+      fighter's climb (its jumps from `sim.Attributes`, then the moves that rise,
+      jumps off walls and launches from a wall that `climb_survey.py` measures
+      from the engine, kept per fighter and executable, and its gravity): a
+      target is priced by a way that
       climbs no higher above the last floor than that, striking only with the
       special unspent, and each state by what it can still climb: its jumps and
       special anywhere, the rise it is in only straight up, as far as is clear.
@@ -1080,8 +1085,9 @@ records for the whole route.
       which a fighter lands, measured at the start. The plain
       guide prices any climb at a fixed rate, and on Zelda's course it drew
       Ganondorf's states straight up from the box under the high targets,
-      where they cannot be struck. Off by default: it is unmeasured on the
-      courses the loop has refined. `--steer` follows a state that cannot
+      where they cannot be struck, and on Yoshi's course Mario had no way into
+      the highest target's cup without the surveyed climbs. Off by default; the
+      [course loop](../course-loop.md#recommended-settings) asks for it. `--steer` follows a state that cannot
       act in the air with the stick let go and held hard and half either
       way, where it is otherwise followed let go and hard toward its target.
       What a committed move is worth is where it comes out, and steered all
@@ -1327,8 +1333,7 @@ records for the whole route.
   comparison. Its Suite tab (and `export OUT.html suite:FOLDER`) is a review
   gallery of a stage suite: each stage's oracle outcome, never-broken targets,
   pieces and fill verdict, opening into its oracle run. `stage_view.py serve
-  [--build-dir B]` runs it on `http://localhost:8765/` (WSL forwards localhost,
-  so the Windows browser reaches it); `export OUT.html SPEC... [--run DIR]` writes
+  [--build-dir B]` runs it on `http://localhost:8765/`; `export OUT.html SPEC... [--run DIR]` writes
   one self-contained page. Python evaluates the model and ships each frame's
   joint offsets, visibility and target positions, so the page only adds offsets:
   it never reimplements key-stream decoding or the loop rule, and
@@ -1350,8 +1355,10 @@ records for the whole route.
   'G' and 'I'; it applies each hurt capsule's bone transform itself because the
   game refreshes hurt positions only when a hitbox is near. `serve`
   listens on every interface (port 8766; `scripts/linux-host/btt-run-viewer.service`
-  runs it as a user unit). Replay output is native-only and labelled so; evidence
-  statuses come from `local/routes`. `test_run_view.py` holds the envelope, the
+  runs it as a user unit). It also serves the DTM conversion page (`/convert`,
+  [conversions](../lua-exports.md#conversions)) and the
+  [search dashboard](../search-dashboard.md) (`/search`). Replay output is native-only
+  and labelled so; evidence statuses come from `local/routes`. `test_run_view.py` holds the envelope, the
   claims, the compression the page reconstructs (Python and node) and the API.
 - **[`geometry.py`](geometry.py)** turns the server's collision lines (route_server.c
   'G': every line where it is now, moving joints included) into path distances to
@@ -1372,7 +1379,7 @@ records for the whole route.
   which every search writes), so one that has not completed keeps its progress.
   While its opening is incomplete, an arm's guidance aims at the next required
   target rather than the nearest.
-- **`search`** ranks named routes by completion, then a live horizon, then failure;
+- **`route.search`** ranks named routes by completion, then a live horizon, then failure;
   then targets remaining and original timer frames. Native stops are reported,
   never scored.
 - **[`trim.py`](trim.py)** shortens a completing route: walking its ticks in order,
@@ -1399,10 +1406,8 @@ records for the whole route.
 
   ```sh
   .venv/bin/python -B research/target-test/native/shortcuts.py \
-    --case research/target-test/local/phase5/mario-on-fox-nav-cal-01-case/case.json \
-    --route research/target-test/local/routes/mario-fox-wall-guide-entry-01/route.json \
-    --build-dir build/nav-ground-death-01 --goal 6 --workers 2 \
-    --output build/<fresh-directory>/mario-shortcut.json
+    --case CASE --route ROUTE --build-dir BUILD --goal 6 --workers 2 \
+    --output build/<fresh-directory>/shortcut.json
   ```
   Search, puzzles and portfolio also accept `--shortcut-passes N` (default 0,
   disabled) to run this refinement after successful discovery, after releasing
@@ -1488,7 +1493,7 @@ extrapolated; a wrong one rejects at import as an input-alignment mismatch.
 | Assets | `prepare_*.py`, `attribute_layout.py`, `definitions.py`, `runtime_backend.py`, `virtual_stage.py`, `fobj.py` |
 | DTM validation | `validate_case.py`, `dtm_intake.py`, `dtm_reference.py`, `trace_core.py`, `dtm_native.py`, `stream_validation.py`, `capture_identity.py`, `check_raw_controller.py`, `validation_contracts.py`, `validation_compare.py` |
 | Worklists and ratchet | `ratchet.py`, `frontier.py`, `fighter_inventory.py`, `coverage/` |
-| Routes and search | `route.py`, `route_server.c`, `route_arena.c`, `arena.py`, `quiet_output.c`, `route_capture.py`, `bench_route.py`, `search.py`, `mined.py`, `virtual_dataset.py`, `trim.py`, `shortcuts.py`, `techniques.py`, `geometry.py`, `portfolio.py`, `puzzles.py`, `heatmap.py`, `stage_view.py`, `run_view.py`, `rl_course.py`, `rl_course_train.py`, `rl_tour.py`, `rl_tour_train.py`, `rl_tour_dig.py`, `frame_beam.py`, `frame_orders.py`, `frame_course.py`, `polish.py`, `pare.py`, `tidy.py`; `course_replay.py` and `replay.py` (component probes' course runs) |
+| Routes and search | `route.py`, `route_server.c`, `route_arena.c`, `arena.py`, `quiet_output.c`, `route_capture.py`, `bench_route.py`, `search.py`, `mined.py`, `virtual_dataset.py`, `trim.py`, `shortcuts.py`, `techniques.py`, `geometry.py`, `portfolio.py`, `puzzles.py`, `heatmap.py`, `stage_view.py`, `run_view.py`, `rl_course.py`, `rl_course_train.py`, `rl_tour.py`, `rl_tour_train.py`, `rl_tour_dig.py`, `frame_beam.py`, `frame_orders.py`, `frame_course.py`, `polish.py`, `pare.py`, `climb_survey.py`, `shot_survey.py`, `tidy.py`, `searchctl.py`, `search_launch.py`, `search_status.py`; `course_replay.py` and `replay.py` (component probes' course runs) |
 
 ## Evidence
 
@@ -1512,10 +1517,9 @@ extrapolated; a wrong one rejects at import as an input-alignment mismatch.
 
 ## Known limits
 
-- Support is exactly what the floors cover ([current state](../native-plan.md#current-state)):
-  a moveset tour and a three-target break per fighter on its own course, Fox on the
-  element courses and Fox's full clears. Moves and courses those cases do not reach
-  have no Dolphin evidence.
+- Support is exactly what the floors and matched route captures cover
+  ([current state](../native-plan.md#current-state)). Moves and courses those cases
+  do not reach have no Dolphin evidence.
 - Contact and inventory geometry beyond the compared fields, joint matrices and
   sanitizer leak detection are not independently qualified.
 - Snapshots are forked processes, or images in a route arena, which is held to

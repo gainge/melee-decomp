@@ -3,7 +3,8 @@
 The 25 normal Break the Targets courses: identities, archives, the shared stage
 machinery and the course-specific dynamics a runner must reproduce. All 25 normal
 courses are registered in the simulator, each with its own fighter (Sheik on
-Zelda's), and each matches its fighter's recording through completion. Source
+Zelda's), and each has its fighter's moveset tour and three-target break matched
+against Dolphin ([current state](native-plan.md#current-state)). Source
 revision for the line anchors: `800752fd81d8d6765fc2dc48584e3ded7f353289`. Completion
 and failure timing are in the [frame contract](frame-contract.md#target-hit-completion-and-result-timing).
 
@@ -82,9 +83,9 @@ Reproduce with:
 
 **Result: 26/26 decoded successfully.** Checks include DAT table bounds; vertex/line/joint array bounds; finite vertex/joint-bound values; valid line vertex/adjacency indices; valid collision-joint line and vertex ranges; semantic mapping pair bounds; and map-object descriptor bounds. Malformed-input probes also rejected a truncated header, out-of-body collision pointer, NaN vertex, and invalid line endpoint. This establishes internal consistency under the source layouts, not correct runtime reconstruction.
 
-- **25 archives declare ten target semantic slots; `GrTSk.dat` declares three.** Sheik's file has only two collision vertices, one line, and one collision joint. The source reachability trace above resolves this apparent anomaly: `GrTSk.dat` is a forced/nonstandard mapping, while ordinary Sheik initialization preserves Zelda’s selected course. Thus all 25 normal course archives declare ten targets, and every course's recording matches live target counts through completion.
+- **25 archives declare ten target semantic slots; `GrTSk.dat` declares three.** Sheik's file has only two collision vertices, one line, and one collision joint. The source reachability trace above resolves this apparent anomaly: `GrTSk.dat` is a forced/nonstandard mapping, while ordinary Sheik initialization preserves Zelda’s selected course. Thus all 25 normal course archives declare ten targets.
 - All 26 contain `map_head` and `coll_data`; complete public-symbol lists are in the manifest. Presence of a `yakumono_param` symbol does not itself mean source uses custom collision dynamics.
-- Declared flipper slots occur in Bowser (1), Luigi (3), Marth (4), Young Link (3), and Roy (4). Other archives have none in the scanned slot range. These are archive mapping counts; flipper creation is compared on each course's recording.
+- Declared flipper slots occur in Bowser (1), Luigi (3), Marth (4), Young Link (3), and Roy (4). Other archives have none in the scanned slot range. These are archive mapping counts; flipper creation is compared on Fox's element capture of each of these courses.
 - Map objects 1 and 2 have non-null joint-animation tables in 24 archives. Zelda and Sheik have a table on object 1 only. Non-null tables do not establish which targets/platforms move, or whether a track changes a gameplay-relevant transform.
 - Ice Climbers has 257 collision vertices, 235 lines, and 63 collision joints, the largest counts in this set. Jigglypuff has 101/92/15 and custom position-gated collision. Mr. Game & Watch has 15/10/4, Dr. Mario 40/35/6, and Ganondorf 34/27/10. Count alone is not a cost estimate: Ganondorf has custom collision descriptors, while character/projectile dependencies differ.
 

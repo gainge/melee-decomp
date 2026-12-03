@@ -18,7 +18,14 @@ written.
 | `captures/` | Capture trials: `result.json.gz`, the movie and the runner sources each executed | Only by re-capture |
 | `phase5/` | Qualified cases imported from the captures | From their captures |
 | `routes/` | Native routes, their generated DTMs and capture records, read by `route.py`, `route_capture.py` and `references.py` | Partly, by re-running searches |
-| `search/` | Route-search and learned-navigation work: benchmark and puzzle runs, virtual-stage datasets, meso tasks and demonstrations, trained checkpoints and calibration caches | Only by re-running search and training |
+| `search/` | Route-search and learned-navigation work: benchmark and puzzle runs, virtual-stage datasets, meso tasks and demonstrations, trained checkpoints and calibration caches (fighter attributes and climb surveys) | Only by re-running search and training |
+| `tour/` | Course-loop and tour folders (`course-NN-*`, `beam-*`, `chain-*`), their launch scripts and logs, and the fighters' vocabularies (`<fighter>-vocabulary.pkl`) | Only by re-running the loops; vocabularies are relearned |
+| `course/` | Course-controller (`rl_course`) training runs | Only by retraining |
+| `search-dashboard/` | The dashboard's job queue (`jobs.sqlite`), per-job folders and attempts, route snapshots and shared vocabularies | Only by re-running the jobs |
+| `lua-dolphin/` | Installed Lua-capable Dolphin runtimes for Lua export verification | By `scripts/linux-host/build_lua_dolphin.py` |
+| `lua-exports/` | Prepared and verified Lua exports, by request hash | By preparing them again |
+| `conversions/` | DTM conversions from the viewer's `/convert` page | By converting again |
+| `ibg-spike/`, `conversions-diag/`, `lua-*-2026-11-*`, `lua-proof/`, `lua-qualification/` | Dated diagnostics and qualification runs | No; records of what ran |
 
 The ratchet floors pin their cases by hash, so `phase3/`, `qualified-recipes/`,
 `captures/` and `phase5/` are what the gate needs beyond `extracted/`.

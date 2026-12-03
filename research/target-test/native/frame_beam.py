@@ -1948,9 +1948,9 @@ def argument_parser():
     parser.add_argument('--through', type=float, default=0.2,
                         help="share of the beam ranked by a state's ticks to its target and on to the one after")
     parser.add_argument('--lift', action=argparse.BooleanOptionalAction, default=False,
-                        help="the guide knows how high the fighter can climb from the floor it last stood on (its "
-                             "jumps, then its special, which leaves nothing to strike a target with). Unmeasured on "
-                             "the courses the loop has refined, where the plain guide served")
+                        help="the guide knows how high the fighter can climb from the floor it last stood on: its "
+                             "jumps, then the moves that rise, jumps off walls and launches from a wall that "
+                             "climb_survey measures of the engine")
     parser.add_argument('--safe', type=float, default=0.04,
                         help='share of the beam kept for states on the ground, whatever else is nearer its target')
     parser.add_argument('--band', type=int, default=1,

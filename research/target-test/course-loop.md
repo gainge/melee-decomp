@@ -2,175 +2,214 @@
 
 How to run the unattended route loop ([`frame_course.py`](native/frame_course.py)) on a
 pairing, watch it, stop it, and put its routes to Dolphin. The design and the evidence
-behind each part are in [route search](navigation-search.md#frame-level-search); every
-flag is in [native/README.md](native/README.md#replay-and-search-api). As of 2026-11-16
-the loop has run on Ganondorf only: Samus's course, once attended and once untouched,
-with Bowser's and Donkey Kong's courses run step by step with the same tools before the
-loop existed. The settings below are the ones that worked there, not tuned optima, and
-the cautions are what those runs met, not a complete list.
+behind each part are in [route search](navigation-search.md#frame-level-search); each
+run, with its settings and results, is in the [evidence log](experiments/navigation-history.md).
+`frame_course.py --help` describes every flag; defaults are in its argument parser.
 
-## What a run does
+The loop and the tools it runs have made the registered routes of Ganondorf on twelve
+courses, Female Wireframe on Mewtwo's course (standard and IBG), and Mario on Marth's
+(IBG) and Yoshi's courses, the later ones untouched from no seed. The
+[run viewer](run-viewer.md) lists them. The settings below are the ones those runs used,
+not tuned optima, and the cautions are what they met, not a complete list.
 
-A round runs the order search ([`frame_orders.py`](native/frame_orders.py)), then
-refines what it kept. Refining is [`trim.py`](native/trim.py) `--techniques`, a
-[`frame_beam.py`](native/frame_beam.py) pass along the route at beam 1000 with a band
-of two, then `trim.py` again. Each round resumes the order model from every earlier
-report, so it learns what refining made of each order. The first round picks orders
-from the seed. Later rounds run three searches side by side on a third of the arena
-each. With `--survey N` each first measures up to N pairs of targets that no route has taken,
-on a stretch of a minute or two apiece. Each then searches up to `--joins` (two) orders that join one known route's way to a
-set of targets with another's way on from the same place, then moves and picks. They share a
-claims folder, and the first to keep a route sooner than the best tells the others to stop. One that ends while the others go on has its share taken by
-another of its kind (`--refills`, three a round). A round that keeps nothing within
-`--near` (2%) of the best refines nothing. While the best route's own last pass gained
-1% or more and nothing has passed it since, it is passed again, in a round of its own
-before any search. A route refined alone gets two passes, the second with a wider margin
-before a stage's states are retired (`--wide-delta 60`), which keeps about 2.7 times the
-states and takes about as much longer. The rounds end at `--target`, after `--idle`
-rounds in a row that kept nothing (default 2), or at `--rounds` or `--hours`.
+## Quick start
 
-The loop has three tiers, each dearer than the last and each working only on what the
-one before made:
+The [search dashboard](search-dashboard.md) runs the loop as a managed job: a
+systemd unit with a memory ceiling, a log, progress by round, resume after an
+interruption, and Dolphin verification and registration of what it found.
 
-| Tier | What | Cost | Asked for by |
-|------|------|------|--------------|
-| Rounds | orders searched, each route trimmed, passed and trimmed | about an hour a round | always |
-| Deep passes | the best few orders' routes passed whole once more, every niche's best kept first (`frame_beam --each`) | two to four hours for two routes | `--deep N` |
-| Stretch polish | those routes a stretch at a time ([`polish.py`](native/polish.py)) | two to four hours a route | `--polish N` |
+1. Open `/search` on the run viewer and choose **Course loop**, then the fighter, the
+   course and the origin (standard or IBG). A pairing with no case offers
+   **Calibrate and submit** ([before a run](#before-a-run)).
+2. Leave **Input route** empty to start from spawn. Put the
+   [recommended settings](#recommended-settings) in **Additional arguments**, choose
+   **Preview command**, check `--hours`, and submit. The dashboard's own defaults are
+   the parser's, which are not the recommended settings.
+3. Watch the job's rounds ([watching](#watching)).
+4. When it ends, select the job's `pared.json`, choose **Verify in Dolphin**, and once
+   the capture matches, **Write run file** and commit the run file.
 
-The rounds find the orders and most of the time; what they cannot keep is a way that
-is behind until it pays, because their beams are filled by merit. A deep pass keeps
-such ways and costs four times the states, so it is made once, after the rounds have
-nothing more to say, and not of every search. On Zelda's course the rounds stood at
-717 ticks and one such pass made 703, under the record.
+The same from a terminal, from the repository root (`searchctl.py <command> --help`
+lists each command's options):
 
-Settings measured and left off by default, each with what it cost there: wider beams
-for the best route (`--wide-beam`: nothing in ninety minutes a pass), passes of other
-orders' routes again once the best changes (`--stale`: 0, 0, 3 and 0 ticks), a search
-stream that picks by hope alone (`--hope`: its last seven picks all given up) and the
-pair survey (`--survey`: two hours, and the picks after it no better).
+```sh
+ctl=research/target-test/native/searchctl.py
+.venv/bin/python -B "$ctl" preview frame_course --fighter mario --course yoshi-targets -- ARGS
+.venv/bin/python -B "$ctl" submit frame_course --fighter mario --course yoshi-targets -- ARGS
+.venv/bin/python -B "$ctl" follow JOB_ID
+```
 
-Most of any search's time (78% of a pass through a climb) is spent running states that
-cannot act forward until they can. With `--steer` a move is followed with five sticks
-from its second tick and two on the tick it begins (`--steer-late`, the default): the
-same routes in about two thirds of the time on Yoshi's and Zelda's courses.
-
-A pass (of a round, a deep pass or the polish) reads the vocabulary and does not write
-it (`frame_beam --frozen`), and ties between states are broken the same way in every
-process, so a pass run again is the same pass. Only the rounds' order searches learn.
-
-On Yoshi's course (2026-11-21, the first run with these tiers) the rounds took the seed
-to 660 ticks, level with the record, and one deep pass made 659: thirteen and a half
-hours in all, about four of them lost to two faults since fixed (searches that began at
-the first target whatever they shared with the best route, and routes of known orders
-searched again). The [evidence log](experiments/navigation-history.md) has the table.
-
-On Link's course (2026-11-21, the first run from a seed with those fixes) round 1 took 93
-minutes and was already 19 ticks under the record; six rounds and a deep pass took it
-from 621 to 598 in six more hours, 599 of it inside three. `--hours` bounds a run: a
-round is begun only with room for one as long as the longest so far, and the deep pass
-and the polish only inside the hours.
-
-A round's order searches begin no further order after `--round-minutes` (90): where the
-neighbouring orders all come in just behind the best, none is given up and none ends the
-round (Captain Falcon's course, three and a half hours). The best route is passed again
-once a round has searched orders since its last pass (`--relearn`): a pass reads what the
-searches learned, and on Pichu's course that pass was thirteen ticks.
-
-Searches run by hand at several times the loop's beam are run one at a time, each as a
-unit with a memory ceiling (`systemd-run --user -p MemoryMax=20G -p MemorySwapMax=0`):
-`--room` is judged by each search alone, and two large ones side by side took the host's
-memory and the session with it.
-
-A loop's searches share the guide's tables as files of its folder (`--tables`, `geometry.keep`):
-on Ice Climbers' course they were 5.4 GB in each search's own memory and are one copy the
-host can take back. A loop on such a course is still run as a unit with a ceiling (27 GB on
-a host of 30); `--room` counts a ceiling above the process as well as the host's free memory.
-
-`--hope` gives one of a later round's three searches the model's picks from beyond the best
-route's neighbours, and `--stale 0.01` a pass to a route of another order that close to the
-best while it has been refined in fewer rounds. On Ice Climbers' course the route that came
-to lead was such a pick, passed again by that rule.
-
-On Samus's course a round took about 2.3 hours (1.5 searching, 45 minutes refining), and
-about 50 minutes when nothing was close enough to refine. On Zelda's, with refills, one to
-five hours; a lone pass of the best, 50 minutes, or two hours with the wide margin.
-
-Settings that differed on Zelda's course (2026-11-17): `--lift` (the climbing guide,
-needed there for the high targets), `--near 0.06` (first searches and passes of a new
-order land 4 to 10% behind what refining makes of it) and `--idle 4`; from round 19
-(2026-11-18) `--steer`, which makes every search about 1.7 times as long where the route
-climbs by a special, and from round 21 `--survey 20`.
+Add `--ibg` for the IBG origin and `--calibrate` for a pairing with no case. One
+managed search runs at a time; the rest queue.
 
 ## Before a run
 
+- **A registered fighter.** It must match its ratchet floors (the `fighter-eager-port`
+  skill), and the search build must be one made after its port: `finish` refuses an
+  older one.
 - **A calibrated case for the pairing**, at
-  `local/phase5/<fighter>-on-<course>-cal-01-case/case.json`. Ganondorf has one for every
-  course. For a new pairing, run `route_capture.py calibrate --character F --course C
+  `local/phase5/<fighter>-on-<course>-cal-01-case/case.json`. The dashboard calibrates a
+  missing pairing itself. By hand: `route_capture.py calibrate --character F --course C
   --name F-on-C-cal-01`, then `finish --name ... --build-dir ...`
   ([captures](native/dtm-validation.md)). The case sets the run's rules: an
   [IBG](#searching-with-ibg) loop starts from an IBG calibration instead.
-- **A completing seed route**: a time to beat and a way to go by. The loop learns
-  nothing from the seed's pair times, so a coarse seed is fine (Samus's was 2796 frames
-  for a 566 result). Ganondorf's seeds are under `local/search/ganondorf-on-*-rp-s11`,
-  made by `search.py --case CASE --output DIR --build-dir BUILD --minutes 25 --workers 4
-  --seed 11 --reach-pricing`. Four courses had no completing seed from that (Kirby's, Mario's,
-  Peach's, Zelda's). Without `--seed` the loop starts from the origin: the first round's picks
-  are ranked by guide distance alone and searched with nothing to beat, and the loop ends after
-  `--idle` rounds that complete nothing. On Kirby's course (2026-11-22) that start broke nine
-  targets and never reached the tenth, which is boxed in and reached by a long detour: a seed
-  is also the way to such a target. That stall was two faults in the guide (a target reached
-  through a wall; climbs measured under the spawn's roof), since fixed: the same start then
-  made 849 ticks in a round, and on Fox's course 791 in its first round and 715 in ten hours. A seed already refined is itself trimmed and passed when
-  no search beats it (there, 877 ticks to 798 in one pass).
-- **Targets at the edge of the fighter's climb.** Neither the seeder nor the loop can tell an
-  unreachable target from a hard one. On Zelda's course Ganondorf's way to the high targets
-  is a tight climb that the plain guide never priced as possible, and that took `--lift`
-  (see the [evidence log](experiments/navigation-history.md)).
-- **A build with the route arena**: `build/host-13/native-gate`, or a fresh `gate.py`
-  build on this host. The arena needs Linux 6.7 or later.
-- **The fighter's vocabulary** (`--vocabulary`). The loop copies it for its searches
-  and, when a run ends, writes back what they learned: the next course starts from it.
-  A new fighter has none, and its first searches build it, which is most of their cost.
+- **A build with the route arena.** The dashboard uses the host's search build
+  (`BTT_SEARCH_BUILD`, `build/host-22/native-gate` on this devbox). By hand, any
+  `gate.py` build on this host. The arena needs Linux 6.7 or later.
+- **The fighter's vocabulary.** It is learned per fighter and shared between courses. A
+  new fighter has none, and its first searches build it, which is most of their cost.
+  The dashboard keeps one per fighter under `local/search-dashboard/vocabularies/`,
+  first copied from `local/tour/<fighter>-vocabulary.pkl` where that exists. A loop
+  copies the vocabulary it is given and writes back what its searches learned when it
+  ends.
+- **For a fighter with a projectile, a shot survey** (the dashboard's **Projectile shot
+  survey**, or `shot_survey.py --case CASE --build-dir BUILD --vocabulary VOCABULARY`,
+  minutes). It writes where the fighter's special breaks each target from into the
+  vocabulary the loop will use ([another fighter](#another-fighter)).
+- **A target time, optionally.** `--target TICKS` ends the loop once a route is that
+  soon. Ticks are frames plus the tick the timer starts at (125 on every case run so
+  far; check a new case's claimed frames against its ticks), and frames are the
+  timer's centiseconds times 0.6. Human records per pairing are in
+  [`runs/records.json`](runs/records.json).
 - **The host to itself.** Two loops, or a loop beside a tour run, slow each other more
-  than they share. Memory (30 GB) is the binding limit: arena images are 1 to 2 MB
-  each.
+  than they share. Memory is the binding limit: arena images are 1 to 2 MB each, and
+  three searches at the loop's settings hold some thousands of them.
 
-What keeps the host as it was found ([`tidy.py`](native/tidy.py)):
+A seed route is optional. Without one the first round searches three orders far apart
+from the origin (`--apart`) and ranks its picks by guide distance alone. A seed is a
+time to beat and a way to go by, and the loop learns nothing from its pair times, so a
+coarse one is fine; a seed already refined is itself trimmed and passed when no search
+beats it. A seed is also the way to a target the guide cannot see a way to: on Kirby's
+course a seedless start once never reached a boxed-in target, through two guide faults
+since fixed. Ganondorf's seeds are under `local/search/ganondorf-on-*-rp-s11`
+(`search.py --reach-pricing`).
 
-- A search's scratch folder (`/tmp/btt-route-PID-*`, in memory on this host) is named
-  for its process, and every search that starts removes those whose process is gone.
-  Killed searches once left 1,300 of them holding 9.5 GB, and the host restarted.
-- A job of the arena that takes twenty seconds of processor time is stopped as a crash
-  is (`route_arena.c`): one tick the game never finished once held a pass for two hours.
-  `BTT_ARENA_OVERRUNS=FOLDER` keeps the inputs that led to it, for a capture.
-- A search asked to end (`kill`, not `kill -9`) exits as on any exit: scratch folder,
-  arena and native processes let go. A tool the loop started ends when the loop does,
-  however the loop ended.
-- A search that finds the host with under `--room` gigabytes to give (3) keeps every
-  other state of each cut until there is room again, and says so in its log (`room`
-  events). A narrower search for a while costs less than every search on the host.
-- A run that ends leaves `course.json`, `best.json`, `pared.json` (the best route with
-  the inputs that do nothing taken out, [`pare.py`](native/pare.py)), the rounds' routes,
-  reports and logs (about 10 MB; a later run resumes from them) and one `vocabulary.pkl`. The
-  three copies its searches used, most of a folder's size, are merged into it.
+The climb a fighter has beyond its jumps (specials that rise, air dodges, jumps off
+walls) is measured from the engine by `climb_survey.py` the first time a search with
+`--lift` meets the fighter, and kept by fighter and executable under
+`local/search/sim/calibration/`. It takes about a minute and needs nothing from you.
+
+## Recommended settings
+
+The latest untouched run (Mario on Yoshi's course) used these. Every untouched run since
+Zelda's course used the first line; `--apart` and `--survey 2` joined on Marth's course
+and `--beside` and `--partial` on Yoshi's. They differ from the parser's defaults:
+
+```text
+--arena 30 --moves 1 --tries 1 --lift --steer --near 0.06 --idle 4 --deep 2
+--hope --stale 0.01 --apart 0.33 --survey 2 --beside --partial --hours 8
+```
+
+| Setting | Why |
+|---|---|
+| `--arena 30` | Route-arena workers shared by a round's searches, leaving the host two cores |
+| `--moves 1 --tries 1` | Each later search makes one move from the best routes, then one of the model's picks |
+| `--lift` | The guide prices climbs by what the fighter can climb; without it targets above its plain jumps look unreachable (Ganondorf on Zelda's course, Mario on Yoshi's) |
+| `--steer` | Moves are followed with more sticks; the same routes in about two thirds of the time on Yoshi's and Zelda's courses |
+| `--near 0.06` | First searches and passes of a new order land 4 to 10% behind what refining makes of it, so more of a round's routes are refined |
+| `--idle 4` | Rounds that keep nothing before the loop moves on to the deep passes |
+| `--deep 2` | Once the rounds end short of `--target`, the two best orders' routes are passed whole again keeping every niche's best; most late gains came from these passes |
+| `--hope` | One of a later round's searches picks from beyond the best route's neighbours; on Ice Climbers' course the route that came to lead was such a pick |
+| `--stale 0.01` | A route of another order that close to the best is passed again while it has been refined less |
+| `--apart 0.33` | With no seed, the first round's three searches take orders at least a third of their pairs apart; on Marth's course the order that won went round the other way from the rest |
+| `--survey 2` | Each later search first measures up to two untaken pairs of targets on their own stretches, so an order built on them is priced by measurement rather than hope |
+| `--beside` | A round given to the best route's pass also searches orders on the other half of the arena |
+| `--partial` | A pass of a route begins a few breaks before where the pass that made it first changed it |
+
+Measured and left off: wider beams for the best route (`--wide-beam`: nothing in ninety
+minutes a pass on Zelda's course), a wide survey (`--survey 20`: two hours, and the
+picks after it no better) and the stretch polish in the loop (`--polish`; see
+[after the rounds](#after-the-rounds-deep-passes-and-stretch-polish)).
+
+Measured costs on Ganondorf and Mario:
+
+| Part | Cost |
+|---|---|
+| A round | 1 to 2.5 hours, up to 5 with refills; 50 minutes when nothing is close enough to refine |
+| A lone pass of the best route | about 50 minutes, two hours with the wider second pass |
+| A deep pass | two to four hours for two routes |
+| A whole untouched run | six to fourteen hours; Mario on Yoshi's course came to 560 ticks in eight and a half |
 
 ## Running
 
+Without the dashboard, run the loop as its own systemd unit, so it outlives the shell
+that started it and has a memory ceiling (two large searches side by side once took the
+host's memory and the session with it):
+
 ```sh
-setsid nohup .venv/bin/python -B research/target-test/native/frame_course.py \
-  --case research/target-test/local/phase5/ganondorf-on-COURSE-cal-01-case/case.json \
-  --seed research/target-test/local/search/ganondorf-on-COURSE-rp-s11/best.json \
-  --output research/target-test/local/tour/course-NN-COURSE \
-  --build-dir build/host-13/native-gate --arena 32 \
-  --vocabulary research/target-test/local/tour/course-01-samus/vocabulary-a.pkl \
-  --hours 12 --rounds 10 --moves 1 --tries 1 --target TICKS --deep 2 > LOG 2>&1 &
+systemd-run --user --unit=btt-loop-NAME -p MemoryMax=27G -p MemorySwapMax=0 \
+  -p WorkingDirectory="$PWD" -p StandardOutput=append:"$PWD/LOG" -p StandardError=inherit \
+  .venv/bin/python -B research/target-test/native/frame_course.py \
+  --case research/target-test/local/phase5/FIGHTER-on-COURSE-cal-01-case/case.json \
+  --output research/target-test/local/tour/course-NN-FIGHTER-COURSE \
+  --build-dir build/host-22/native-gate \
+  --vocabulary research/target-test/local/tour/FIGHTER-vocabulary.pkl \
+  SETTINGS
 ```
 
-`setsid nohup` keeps the loop alive past the agent shell's two-hour limit on background
-commands. `--target TICKS` ends the loop once a route is that soon. Frames are ticks
-minus the tick the timer starts at (125 on the cases run so far; check a new case's
-claimed frames against its ticks).
+`SETTINGS` are the [recommended settings](#recommended-settings), plus `--seed ROUTE`
+and `--target TICKS` if wanted. Set the memory ceiling a few gigabytes under the host's
+memory: `--room` counts a ceiling above the process as well as the host's free memory.
+The guide's tables are shared between the searches as files of the loop's folder, not
+held in each search's memory.
+
+## What a run does
+
+A round runs the order search ([`frame_orders.py`](native/frame_orders.py)), then refines
+what it kept: [`trim.py`](native/trim.py) `--techniques`, a
+[`frame_beam.py`](native/frame_beam.py) pass along the route, then `trim.py` again.
+Each round resumes the order model from every earlier report, so it learns what
+refining made of each order.
+
+The first round picks orders from the seed, or from the origin with no seed. Later
+rounds run three searches side by side on a third of the arena each. Each joins one
+known route's way to some targets with another's way on from the same place
+(`--joins`), then makes moves from the best routes and the model's picks. They share a
+claims folder, and the first to keep a route sooner than the best tells the others to
+stop. A round's searches begin no further order after `--round-minutes` (90). A route
+within `--near` of the best is refined; a round that refines nothing counts toward
+`--idle`. While the best route's last pass gained 1% or more, it is passed again in a
+round of its own, and it is passed again once a round has searched orders since its last
+pass (`--relearn`), since a pass reads what the searches learned.
+
+The rounds end at `--target`, after `--idle` rounds in a row that kept nothing, or at
+`--rounds` or `--hours`. A round begins only with room in `--hours` for one as long as
+the longest so far. Two dearer tiers follow if asked for, each working only on what
+the rounds made:
+
+| Tier | What | Asked for by |
+|------|------|--------------|
+| Rounds | orders searched, each route kept trimmed, passed and trimmed | always |
+| Deep passes | the best few orders' routes passed whole once more, every niche's best kept first (`frame_beam --each`) | `--deep N` |
+| Stretch polish | those routes a stretch at a time ([`polish.py`](native/polish.py)) | `--polish N` |
+
+The rounds find the orders and most of the time; what they cannot keep is a way that is
+behind until it pays, because their beams are filled by merit. A deep pass keeps such
+ways and costs four times the states, so it is made once, after the rounds have nothing
+more to say.
+
+A pass reads the vocabulary and does not write it (`frame_beam --frozen`), and ties
+between states are broken the same way in every process, so a pass run again is the
+same pass. Only the order searches learn.
+
+What a run leaves, and what keeps the host as it was found ([`tidy.py`](native/tidy.py)):
+
+- **The folder:** `course.json` (the account of every round), `best.json` (the best
+  route, overwritten as it improves), `pared.json` (the best route with the inputs that
+  do nothing taken out, [`pare.py`](native/pare.py)), the rounds' routes, reports and
+  logs (about 10 MB; a later run resumes from them) and one `vocabulary.pkl`, the
+  searches' three copies merged.
+- **Scratch:** a search's scratch folder (`/tmp/btt-route-PID-*`, in memory on this
+  host) is named for its process, and every search that starts removes those whose
+  process is gone.
+- **Hung jobs:** an arena job that takes twenty seconds of processor time is stopped as
+  a crash is (`route_arena.c`). `BTT_ARENA_OVERRUNS=FOLDER` keeps the inputs that led
+  to it, for a capture: on Mewtwo's course it was the game's own hang.
+- **Low memory:** a search that finds under `--room` gigabytes free (3) keeps every
+  other state of each cut until there is room again, and logs `room` events.
+- **Ending:** a search asked to end (`kill`, not `kill -9`) exits as on any exit,
+  scratch folder, arena and native processes let go. A tool the loop started ends when
+  the loop does.
 
 ## Watching
 
@@ -179,10 +218,10 @@ claimed frames against its ticks).
 ```
 
 This prints each finished round from `course.json` (written only when a round ends),
-then each search of the round under way. For each search it shows the orders it has
-finished (first search, searches along itself, result) and where its current search is
-against the route it searches along. Under the hood, each search's `report.json` lists
-the orders it has finished, and its `*.log.jsonl` logs record `stage` and `acts`
+then each search of the round under way: the orders it has finished (first search,
+search along itself, result) and where its current search stands against the route it
+searches along. The dashboard's job view shows the same. Each search's `report.json`
+lists the orders it has finished, and its `*.log.jsonl` logs record `stage` and `acts`
 events: the tick the search reached a stage, against the route's.
 
 Reading a round:
@@ -191,69 +230,74 @@ Reading a round:
   first searches did not rank orders. A search along itself (`again`) is the number to
   compare.
 - **`gave: late`** means a search ran out of patience or lost every state. Its
-  `.reached.json` is still used, both as a way for later searches and as the start
-  for orders that begin the same way.
-- A round that refines nothing counts toward `--idle`.
+  `.reached.json` is still used, both as a way for later searches and as the start for
+  orders that begin the same way.
+- **Read the model's bounds** (`least` and `left` in a round's `report.json`). A pair
+  priced in the hundreds beside targets a short fall apart is a search given up long
+  ago, not the pair's cost; `--survey` measures it.
 
 ## Stopping and resuming
 
-- **End a round's searches early:** create `DIR/round-NN/stop`. Each search finishes the
-  order it is on, then exits; the round is refined as usual and the loop goes on.
-- **End the loop:** look up the `frame_course.py` process id in one command, then
-  `kill` that number in another. Its searches are asked to end with it and clean up
-  after themselves. Do not use `pkill -f` or `pgrep -f` with a pattern that also
-  appears in the same command line: both have matched the calling shell.
-- **Resume:** rerun the same command on the same folder, once the previous run's
-  processes have exited. A round with no entry in `course.json` is not searched again:
-  what its reports wrote is refined, and the next round resumes from them.
+- **End a round's searches early:** create `DIR/round-NN/stop` (the dashboard's
+  **Finish current orders**). Each search finishes the order it is on, then exits; the
+  round is refined as usual and the loop goes on.
+- **End the loop:** stop the job in the dashboard, or `systemctl --user stop` its unit.
+  For a loop started some other way, look up the `frame_course.py` process id in one
+  command, then `kill` that number in another; its searches are asked to end with it
+  and clean up after themselves. Do not use `pkill -f` or `pgrep -f` with a pattern
+  that also appears in the same command line: both have matched the calling shell.
+- **Resume:** the dashboard's **Resume**, or rerun the same command on the same folder
+  once the previous run's processes have exited. A round with no entry in
+  `course.json` is not searched again: what its reports wrote is refined, and the next
+  round resumes from them. Adding `--deep` to a finished run and resuming it makes the
+  deep passes without asking any round again.
 
 ## Putting a route to Dolphin
 
+A route is a prediction until its capture matches. Capture `pared.json` once the loop
+has ended: the same ticks and states as `best.json` with over half of a searched route's
+input changes taken out, and the one worth reading in the viewer. `pare.py --case CASE
+--route ROUTE --output FILE --build-dir BUILD` pares any route in seconds. While the loop
+runs, capture a route at a stable path, a round's own route file
+(`round-NN/X/order-MM.again-0.json` or `refined-*.json`), not `best.json`.
+
+The dashboard's **Verify in Dolphin** captures a selected route. By hand:
+
 ```sh
 .venv/bin/python -B research/target-test/native/route_capture.py submit --case CASE \
-  --route ROUTE --name beam-COURSE-FRAMES-01 --build-dir build/host-13/native-gate
+  --route ROUTE --name beam-PAIRING-FRAMES-01 --build-dir BUILD
 .venv/bin/python -B research/target-test/native/route_capture.py finish \
-  --name beam-COURSE-FRAMES-01 --build-dir build/host-13/native-gate
+  --name beam-PAIRING-FRAMES-01 --build-dir BUILD
 ```
 
 `finish` prints the status; `matched_terminal` is a match through completion. Then
-register the capture with the `run-register` skill so the viewer lists it.
-
-Capture `pared.json` once the loop has ended: it is the best route with the inputs that
-change nothing taken out (over half of a searched route's input changes), the same ticks
-and the same states, and the one worth reading in the viewer. `pare.py --case CASE --route
-ROUTE --output FILE --build-dir BUILD` pares any route, in seconds.
-
-While the loop runs, capture a route at a stable path: a round's own route file
-(`round-NN/X/order-MM.again-0.json` or `refined-*.json`), not `best.json`, which the
-loop overwrites. A route is a prediction until its capture matches.
+register the run (the dashboard's **Write run file**, or the `run-register` skill) so
+the viewer lists it, and record the run in the [evidence log](experiments/navigation-history.md).
 
 ## When it plateaus
 
 On Ganondorf the largest gains came after a plateau that looked like the course was the
-limit, and each turned out to be an input the search could not make or keep. These
-were:
-
-- the full hop (jump released during the squat);
-- the sideways jump (the stick on the squat's last tick, read a tick late);
-- a held air drift (two children of one cell, the first kept);
-- the test of when a fighter can act again.
-
-What found them each time:
+limit, and each turned out to be an input the search could not make or keep: the full
+hop (jump released during the squat), the sideways jump (the stick on the squat's last
+tick, read a tick late), a held air drift (two children of one cell, the first kept)
+and the test of when a fighter can act again. On Mario's Yoshi course it was the guide's
+idea of the climb. What found them each time:
 
 1. Look at the route in the [run viewer](run-viewer.md) and pick a slow stretch.
 2. Play that stretch by hand, as a player would. `sim.World` keeps a route's state
    (`world.root.keep(route.pads[:tick])`) and steps hand-written pads from it.
 3. If the hand line is sooner, look for its states in the beam's frontier.
-   `frame_beam.py --from-tick T --until STAGE` searches one stretch up to a stage
-   and writes the first state there, as inputs, to `.until.json`. Wrapping `frame_beam.Beam.cut` shows
-   where a given state is dropped.
-4. A state the frontier never held points at bookkeeping (cells, vocabulary, merits);
-   one it held and dropped points at the cut.
+   `frame_beam.py --from-tick T --until STAGE` searches one stretch up to a stage and
+   writes the first state there, as inputs, to `.until.json`. `BTT_TRACE_ROUTE` names a
+   route whose states `Beam.cut` reports on: whether each is among the children, kept,
+   and where it stands by each merit.
+4. A state the frontier never held points at bookkeeping (cells, vocabulary, merits,
+   the guide); one it held and dropped points at the cut.
 
-After a fix of that kind, the pass after is the one that uses it everywhere. Other
-plateaus were real: the end of Donkey Kong's best order is bound by a moving target's
-cycle. A new kind of plateau is likely on a new fighter.
+A hand line found this way is diagnosis, never an input to the loop: the routes the
+system reports are the ones it found itself. After a fix of that kind, the pass after
+is the one that uses it everywhere. Other plateaus were real: the end of Donkey Kong's
+best order is bound by a moving target's cycle.
 
 Two more checks, from Zelda's course, where eighteen rounds stood at 720 ticks with the
 parts of a sooner route in different routes:
@@ -262,112 +306,81 @@ parts of a sooner route in different routes:
   down, the same one last, and one is there much sooner, the other's way on is a join
   the order search makes itself (`--joins`); if it does not, see why (the two stood
   apart, or the join is hoped more than 3% behind the best).
-- **Search a stretch on its own** (`frame_beam.py --from-tick T --until STAGE`) and trace
-  the state it writes. A stretch far sooner than the route's is either a real gain or a
-  state badly placed for what comes after, and where it stands says which: there, the
-  third target from inside the beam, sixty ticks sooner and worth it only with the
-  right tail.
-- **Read the model's bounds** (`least` and `left` in a round's `report.json`). A pair
-  priced in the hundreds beside targets a short fall apart is a search given up long
-  ago, not the pair's cost; `--survey` measures it.
+- **Search a stretch on its own** and trace the state it writes. A stretch far sooner
+  than the route's is either a real gain or a state badly placed for what comes after,
+  and where it stands says which.
 
 ## After the rounds: deep passes and stretch polish
 
-`--deep 2` is the next effort once the rounds have plateaued near a time worth more:
-the loop makes the passes itself when its rounds end short of `--target`. Add it to
-the same command and run again on the same folder; no round is asked again.
+`--deep 2` is the next effort once the rounds have plateaued near a time worth more;
+the recommended settings ask for it.
 
-[`polish.py`](native/polish.py) is the effort after that (`--polish N` in the loop, or
-by itself). It searches a route again a stretch at a time at the dear settings. Its
+[`polish.py`](native/polish.py) is the effort after that (`--polish N` in the loop, or by
+itself). It searches a route again a stretch at a time at the dear settings. Its
 screens (each stretch judged a few targets on) are a poor guide to which stretch to
 search to the end: a stretch that is ahead where it is judged is as often badly placed
-for what follows as it is a gain. Use it where something else points at a stretch.
+for what follows as it is a gain. Use it where something else points at a stretch, with
+the host to itself (three searches at these settings hold some twelve thousand states;
+two to four hours a route):
 
 ```sh
 .venv/bin/python -B research/target-test/native/polish.py --case CASE --route ROUTE \
-  --output DIR --build-dir build/host-13/native-gate --vocabulary VOCABULARY \
+  --output DIR --build-dir BUILD --vocabulary VOCABULARY \
   --arena 30 --jobs 3 --confirm 3 -- --each 2 --steer --lift
 ```
-
-A pass is two to four hours with the host to itself (stop the loop first: three searches
-at these settings hold some twelve thousand states). On Zelda's course its first stretch,
-searched on from the origin to the end, made 703 of the loop's 717: in effect one deep
-pass, which is why the loop now makes that pass first.
 
 ## Searching with IBG
 
 The Invincibility Bypass Glitch ([native plan](native-plan.md#optional-invincibility-bypass-glitch-ibg))
 is a property of the start state, not a loop option. A pairing searched both ways has
-two calibrations, two cases and two loop folders:
-
-```sh
-.venv/bin/python -B research/target-test/native/route_capture.py calibrate \
-  --character F --course C --name F-on-C-ibg-cal-01 --ibg
-.venv/bin/python -B research/target-test/native/route_capture.py finish \
-  --name F-on-C-ibg-cal-01 --build-dir build/host-13/native-gate
-```
-
-Calibration boots Dolphin twice, and `finish` rejects the case unless both boots give
-the same seed: the gecko code list moves the boot RNG, so the IBG case's seed is not
-the standard case's. Pass `local/phase5/F-on-C-ibg-cal-01-case/case.json` as `--case`
-to the loop, `search.py`, `pare.py` and `route_capture.py submit`. Everything they run
-inherits the mode, and a capture of the route boots with the code.
+two calibrations (`route_capture.py calibrate ... --name F-on-C-ibg-cal-01 --ibg`, or
+the dashboard's IBG origin), two cases and two loop folders. Calibration boots Dolphin
+twice, and `finish` rejects the case unless both boots give the same seed: the gecko
+code list moves the boot RNG, so the IBG case's seed is not the standard case's.
+Everything run on the IBG case inherits the mode, and a capture of its route boots with
+the code.
 
 - **One folder per case.** The loop records its case in `course.json` and refuses a
-  folder, seed route or round report from another case, so an IBG loop and a standard
-  loop never share an `--output`.
-- **Seeds come from the same case.** A standard route cannot seed an IBG loop (its
-  start state differs). Make an IBG seed with `search.py --case` on the IBG case, or
-  start without `--seed`.
+  folder, seed route or round report from another case.
+- **Seeds come from the same case.** A standard route cannot seed an IBG loop.
 - **Comparing the modes.** The loop writes the fighter's vocabulary back when it ends,
   so whichever mode runs second would start from what the first learned. For a fair
-  comparison, give each loop its own copy of the same starting vocabulary and keep one
-  loop on the host at a time. A difference between the two loops also includes their
-  different seeds; on a course where the fighter takes no damage, the seed is the only
-  difference.
+  comparison, give each loop its own copy of the same starting vocabulary (the
+  dashboard's **Isolated copy**) and keep one loop on the host at a time.
 - **Results stay by mode.** `references.py report` lists each mode on its own line, and
   the viewer badges IBG runs and keeps a best for each mode. IBG times are compared only
   with external references marked `glitch`.
 
 ## Another fighter
 
-Run once: Female Wireframe on Mewtwo's course (2026-11-26), from the calibrated case
-alone, came to 430 ticks in seven rounds
-([evidence log](experiments/navigation-history.md)). Its first search built the
-vocabulary and completed the course in thirteen minutes. A build made after the
-fighter was ported is needed (`gate.py --out-root build/NAME --quick`); `finish`
-refuses an older one. What is per fighter, or was only exercised on those two:
+Female Wireframe on Mewtwo's course came to 430 ticks in seven rounds from the case
+alone, its first search building the vocabulary and completing the course in thirteen
+minutes. Mario was the first fighter with a projectile and a wall jump. What is per
+fighter:
 
-- **Port and floors:** the fighter must be registered and match its ratchet floors
-  (the `fighter-eager-port` skill), then be calibrated on each course it is to run.
 - **Vocabulary:** learned per fighter, from scratch. The rules for inputs whose effect
   shows only later are partly general (latent pads are learned) and partly listed (the
   jump held or released in the squat, the shield before an aerial lands). A fighter
-  with other delayed or held inputs may need its own rule. Examples to check: Peach's
-  float, charged specials, multi-jump fighters' jump timing.
+  with other delayed or held inputs may need its own rule: Peach's float, charged
+  specials, multi-jump fighters' jump timing.
+- **Climb:** measured from the engine (`climb_survey.py`, above). A course with a target
+  out of the climb's reach is priced as unreachable, and neither the seeder nor the loop
+  can tell an unreachable target from a hard one: check the first round's searches
+  reach every target.
 - **The cell holds only the fighter's own state:** position, velocity, motion and frame,
   facing, jumps, ground or air, targets broken, interrupt and wall
   (`frame_beam.physical`). Two states that differ only in a projectile in flight, an
-  article, a held item or a charge are one cell, and the first is kept. Ganondorf
-  had none of these; Samus, Link, Peach and others do.
-- **Projectiles:** a state is credited for the targets its articles in flight will
-  break (`--promise`, on by default): asked each tick from the press until the
-  projectile is there, with the fighter followed as it drifts, and from then on with
-  the fighter set aside, since what a projectile breaks is no longer its doing. Where
-  to fire from is surveyed before a loop with
-  `shot_survey.py --case CASE --build-dir BUILD --vocabulary VOCABULARY` (minutes): the
-  fighter is placed over the course's grid and the special pressed, with every target
-  standing, with each target standing alone (a projectile ends on the first target in
-  its way, so a place may be good only once another target is broken) and, for a target
-  that moves, across the phases of its cycle. The guide prices the places as near their
-  targets and the order model prices a pair by a shot. Placing is guidance and never
-  evidence. See the [evidence log](experiments/navigation-history.md).
-- **Pads:** the search has no C-stick (judged unnecessary for Ganondorf, since A with a
-  direction covers his attacks). That may not hold for every fighter.
+  article, a held item or a charge are one cell, and the first is kept.
+- **Projectiles:** a state is credited for the targets its articles in flight will break
+  (`--promise`, on by default), with the fighter set aside once the projectile is
+  there. The shot survey places the fighter over the course's grid and presses the
+  special, with every target standing, with each target alone and, for a target that
+  moves, across its cycle. The guide prices the places as near their targets and the
+  order model prices a pair by a shot. Placing is guidance and never evidence.
+- **Pads:** the search has no C-stick (A with a direction covers Ganondorf's attacks).
+  That may not hold for every fighter.
 - **`trim.py --techniques`:** its list (hops, wavedashes, air dodges and wavelands, fast
   fall, double jump) is generic movement, but its value was measured on Ganondorf.
-- **Order model:** fitted per run from measured pairs; nothing in it is Ganondorf's,
-  but its fit coefficients are a fighter's movement.
 
 A new fighter is a test of the loop as much as a result. Record what it needed in the
 [evidence log](experiments/navigation-history.md) whether or not it reaches a record.

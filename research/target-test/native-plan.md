@@ -213,7 +213,8 @@ fighter needing a full clear:
 | A moveset tour per fighter (`tour.py`), own course or Mario for bonus fighters | Each move family near the spawn; several end in a KO, the failure outcome |
 | A three-target break per fighter (search frontier), same course as the tour | The fighter's own attacks and projectiles breaking targets, and the course near the spawn |
 | Fox on each element course (mismatch pairings) | A hazard hit (Fox, Ganondorf, Jigglypuff), a flipper launch (Luigi, Bowser, Marth, Roy, Young Link), the custom collision dynamics (Falco, Mewtwo) |
-| Fox's searched full clears | Completion and its displayed time, shared by every fighter |
+| Searched full clears (Fox; Mario, Ganondorf and Pichu on others' courses) | Completion and its displayed time, shared by every fighter |
+| Bonus-fighter KOs and Giga Bowser's element cases; IBG cases (Giga Bowser's flipper, Fox's burner) | The failure outcome for bonus fighters, and the IBG origin through a launch and stage-surface damage |
 
 Completion and timing are shared code, so further full clears are search output
 (times), not validation. The per-fighter list of moves no case reaches yet is in the
@@ -222,7 +223,7 @@ Completion and timing are shared code, so further full clears are search output
 Foundation in place:
 
 - **Evidence pipeline:** generated cold-boot DTMs, headless Dolphin capture on the
-  host (`dtm-gameplay-linux-v2`), streaming first-divergence comparison, and native
+  host (`dtm-gameplay-linux-v3`), streaming first-divergence comparison, and native
   diagnostic families (callbacks, collision, joints, RNG, skeleton, generators).
 - **Shared fighter/course backend:** kind dispatch through the original `ftdata.c`
   tables; Zelda and Sheik each load the other as a sleeping sub-fighter. Fighter
@@ -246,7 +247,7 @@ Foundation in place:
   controller records from a qualified case's start state, run on the raw SDK
   transport DTM validation uses, up to 10,000 ticks. Every recorded route
   reproduces its case's completion time natively. Fork snapshots
-  (`RouteServer`) branch from any tick boundary; for all 27 origins, branches
+  (`RouteServer`) branch from any tick boundary; for every qualified origin, branches
   resumed at five points on recorded and altered routes print byte-identical
   observations to uninterrupted runs. `route_capture.py` writes a route as a
   four-port DTM and runs the capture, import and comparison loop unattended; a
@@ -265,6 +266,13 @@ Foundation in place:
   faults in moves no recording reaches; it is not parity evidence.
 - **Worklists:** ratchet floors, the frontier worklist, module scope and state
   reachability dispositions.
+- **Route discovery and use:** the unattended [course loop](course-loop.md) finds and
+  refines routes, launched and followed from the [search dashboard](search-dashboard.md);
+  its routes are captured and matched in Dolphin and registered in the
+  [run viewer](run-viewer.md), which also prepares verified
+  [Lua exports](lua-exports.md) and converts the user's DTMs. Results by pairing are in
+  [route search](navigation-search.md) and the
+  [evidence log](experiments/navigation-history.md).
 
 Phase checkpoints ([phase 3](native/phase3-checkpoint.json),
 [phase 4](native/phase4-checkpoint.json), [phase 5](native/phase5-checkpoint.json))
@@ -351,7 +359,7 @@ Damaging stage surfaces such as Fox's burners have a second constraint. The stag
 
 #### Dolphin spike, 2026-11-26
 
-Two diagnostic cold boots replayed the existing 198-tick `giga-bowser-bowser-element-01` DTM. Both used the same movie, pairing codes and clock, and consumed identical port-1 samples on every scene tick. Reading the instruction at gameplay start returned `38600001` for standard and `38600000` for IBG. [Original route and movie](local/routes/giga-bowser-bowser-element-01/) · [Local probe and per-tick results](local/ibg-spike/2026-11-26/)
+Two diagnostic cold boots replayed the existing 198-tick `giga-bowser-bowser-element-01` DTM. Both used the same movie, pairing codes and clock, and consumed identical port-1 samples on every scene tick. Reading the instruction at gameplay start returned `38600001` for standard and `38600000` for IBG. Original route and movie: `local/routes/giga-bowser-bowser-element-01/` · Local probe and per-tick results: `local/ibg-spike/2026-11-26/`
 
 | Observation | Standard | IBG |
 |---|---|---|
@@ -366,11 +374,11 @@ The seeds differ under the same movie and clock, and the RNG differs from tick 1
 
 #### Native validation
 
-The Giga Bowser flipper cases reproduce the table above through all 198 ticks in the optimized and sanitized builds. The standard capture also reproduces the older runner's observations. A refined IBG route changed 103 input samples, retained all four hits in fork and arena replay, and matched its own Dolphin capture. [Standard comparison](local/routes/giga-bowser-bowser-standard-flipper-01/validation.json) · [IBG comparison](local/routes/giga-bowser-bowser-ibg-flipper-01/validation.json) · [Refined route](local/routes/giga-bowser-bowser-ibg-pared-01/validation.json)
+The Giga Bowser flipper cases reproduce the table above through all 198 ticks in the optimized and sanitized builds. The standard capture also reproduces the older runner's observations. A refined IBG route changed 103 input samples, retained all four hits in fork and arena replay, and matched its own Dolphin capture. Standard comparison: `local/routes/giga-bowser-bowser-standard-flipper-01/validation.json` · IBG comparison: `local/routes/giga-bowser-bowser-ibg-flipper-01/validation.json` · Refined route: `local/routes/giga-bowser-bowser-ibg-pared-01/validation.json`
 
-Fox's burner route covers stage-surface damage. At tick 486 Fox took 10% and entered nine frames of hitlag with both damage-protection flags clear. The capture matched through the stock loss at tick 541. The flipper pair and burner case have regression floors. These cases establish hazard behavior. The speed benefit for whole-course routes remains unmeasured. [Burner comparison](local/routes/fox-fox-ibg-burner-01/validation.json) · [Floors](native/coverage/ratchet-floors.json) · [Calibration and use](native/dtm-validation.md#calibrations-and-mismatch-pairings)
+Fox's burner route covers stage-surface damage. At tick 486 Fox took 10% and entered nine frames of hitlag with both damage-protection flags clear. The capture matched through the stock loss at tick 541. The flipper pair and burner case have regression floors. These cases establish hazard behavior. The speed benefit for whole-course routes remains unmeasured. Burner comparison: `local/routes/fox-fox-ibg-burner-01/validation.json` · [Floors](native/coverage/ratchet-floors.json) · [Calibration and use](native/dtm-validation.md#calibrations-and-mismatch-pairings)
 
-A from-scratch search on Fox's IBG calibration broke target slot 1 at tick 166. A separate Dolphin boot consumed the route's inputs and matched every observed tick. [Discovery route comparison](local/routes/fox-fox-ibg-discovery-slot1-01/validation.json)
+A from-scratch search on Fox's IBG calibration broke target slot 1 at tick 166. A separate Dolphin boot consumed the route's inputs and matched every observed tick. Discovery route comparison: `local/routes/fox-fox-ibg-discovery-slot1-01/validation.json`
 
 #### Mode ownership
 
