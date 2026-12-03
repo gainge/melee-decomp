@@ -24,7 +24,7 @@ state and roadmap. Current per-recording parity is in
 |---|---|
 | [Native plan](native-plan.md) | Goals, scope and HUD/dependency boundaries, implementation rules, roadmap |
 | [Native simulator](native/README.md) | Architecture, build, behavioral gate, replay/search API, evidence |
-| [Route search](navigation-search.md) | Current search mechanisms and verdicts, benchmark protocol, virtual stages, open problems, next work |
+| [Route search](navigation-search.md) | Route-search architecture and rationale, status by pairing, lessons, how results are judged, earlier mechanisms, open problems and next work |
 | [Course loop](course-loop.md) | Running the unattended route loop on a pairing: prerequisites, watching, stopping, capture, plateaus, another fighter |
 | [Search dashboard](search-dashboard.md) | Launch, monitor and control search jobs from the viewer or CLI |
 | [Search evidence log](experiments/navigation-history.md) | Dated experiments, settings, seeds and run locations behind the verdicts |
@@ -37,10 +37,11 @@ state and roadmap. Current per-recording parity is in
 | [Frame contract](frame-contract.md) | Scene tick order, callbacks, input layers, completion timing and measured facts |
 | [Fighters](fighters.md) | Cast-wide mechanisms, Target Test specifics, RNG hazards and the per-fighter recording checklist |
 | [Courses](courses.md) | The 25 normal courses, their archives and stage dynamics |
+| [Stage element catalog](stage-elements.md) | The virtual-stage generator's element specifications and the engine facts probed for them |
 | [Baseline](baseline.md) | Game, source and tool identities; build and asset extraction |
 | [Local data](local-data-manifest.md) | What lives in the untracked `local/` directory |
 | [Linux host setup](devbox.md) | Standing up a new Linux host: toolchain, data transfer, first gates, what does not transfer |
-| [Archive](archive.md) | Retired research documents and how to recover them |
+| [Archive](archive.md) | Retired research documents and how to recover them, including [Windows and WSL hosts](archive/windows-wsl.md) |
 
 Machine-readable inventories live in `manifests/` and `native/coverage/`. Game assets,
 recordings, captures and build outputs stay in ignored `local/` and `build/`.

@@ -1,5 +1,10 @@
 # Brute-Forcing Optimizations in SSBM Break the Targets (BTT)
 
+> **Archived 2026-12-02.** A conceptual essay on brute-force search for Break the
+> Targets, added 2026-10-12 alongside the first route trimming and never linked from
+> the working documents. The approaches the project took, and their verdicts, are in
+> [route search](../navigation-search.md).
+
 ## Executive Summary
 
 This document outlines a conceptual framework and architectural strategy for applying stochastic search and brute-forcing techniques—inspired by the _Super Mario 64_ "scattershot" methodology—to _Super Smash Bros. Melee_ (SSBM) Break the Targets (BtT) tool-assisted speedruns (TAS).

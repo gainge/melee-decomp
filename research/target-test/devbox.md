@@ -3,7 +3,8 @@
 How a Linux host runs the whole Target Test loop: the native harness, route search
 and headless Dolphin captures. Agents run captures directly on the host
 (`native/route_capture.py`, [captures](native/dtm-validation.md)), with no launcher,
-queue or approval step.
+queue or approval step. Working from Windows, see the archived
+[Windows and WSL hosts](archive/windows-wsl.md).
 
 ## Setup
 

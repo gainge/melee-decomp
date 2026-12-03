@@ -122,13 +122,11 @@ Two measured timing boundaries matter:
   is the input of one scene tick, from tick 85. The upstream helper's
   `timerNextInput()` is not used: it settles on the scene's start in one of two ways,
   by where the controller polls fall when the course has loaded (polling drift), and
-  in one of them names a tick too late, which plays a table a tick early. Until
-  2026-11-26 the callback was `timerNextInput() + 1`, right for every Ganondorf pairing
-  exported and wrong for Female Wireframe on Mewtwo's course, among others. The Polling
-  Drift Fix code does not settle it: it moves which pairings fall which way (with it
-  Female Wireframe on Mewtwo's course is on time and Giga Bowser on Mario's is early).
-  With the frame counter, all four of those cases follow the source on every tick. The
-  table itself is neither shifted nor trimmed.
+  in one of them names a tick too late, which plays a table a tick early (Female
+  Wireframe on Mewtwo's course, among others). The Polling Drift Fix code does not
+  settle it: it only moves which pairings fall which way. With the frame counter,
+  every pairing checked follows the source on every tick. The table itself is neither
+  shifted nor trimmed.
 
 ## What a replay must do
 
@@ -136,7 +134,7 @@ A replay is accepted when its endpoint is the expected one, the targets stand as
 source playback's on every tick and the fighter stands where the source's did on every
 tick. `verification.json` records both counts (`following`). The endpoint alone is not
 enough: a three-target route replayed one tick early ends with the same targets and
-timer at its horizon, and passed for that reason before this was checked.
+timer at its horizon.
 
 A route with inputs before tick 85 that matter (a stick held through the countdown)
 cannot be exported: the table starts where the saver does.
@@ -160,11 +158,9 @@ interprets them consistently with the recorded prefix.
 An independent coverage check rejects a table that ends before the requested
 horizon, even if replay would eventually reach the expected outcome on neutral
 input after the table ends. Unfinished routes whose final tick was already
-recorded are not extended.
-Exports prepared before inclusive endpoint coverage was introduced must be
-prepared again before downloading. Their historical evidence is retained; GET
-requests never regenerate them automatically.
-Existing run and route records remain eligible for preparation.
+recorded are not extended. An export whose record lacks inclusive endpoint
+coverage must be prepared again before downloading; GET requests never regenerate
+one automatically.
 
 Clock and setup come from the origin. Native-only seed, geometry or setup overrides
 are not exportable. The current generated-capture definitions register pairing
@@ -176,8 +172,8 @@ are never native or capture evidence and are labelled as such.
 
 ## Action annotations
 
-Exports and conversions prepared from 2026-11-24 onward carry a comment above
-the command during which each fighter action starts:
+Exports and conversions carry a comment above the command during which each
+fighter action starts:
 
 ```lua
 -- KneeBend (24) tick: 85 [0.00]
@@ -209,8 +205,8 @@ Where comments sit:
 Comments never change the table. `lua_annotate.annotate` refuses any result that
 does not parse to the same commands, and the verified `lua_sha256` covers the
 annotated file. `annotations.json` in the job keeps the same starts as data.
-Earlier downloads stay as they were verified; preparing a run again produces an
-annotated file.
+An export prepared without annotations stays as it was verified; preparing the run
+again produces an annotated file.
 
 ## Conversions
 

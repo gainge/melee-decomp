@@ -62,9 +62,11 @@ Replaying a route on the native build yields `btt.run-view.v1`: per tick the
 fighter's position, velocity, motion id, animation frame, facing, ground/air,
 damage, jumps, the broken-target mask, match frame, timer seconds and
 subframes; per tick the live items (targets, projectiles, pulled items) from the
-server's `I` reply; and, from a new read-only route-server reply, the fighter's
-silhouette: ECB diamond, hurt capsules (`hurt_capsules[].capsule.a_pos/b_pos/scale`),
-active hit capsules (`x914[].x4C/x58/scale`) and the current animation name.
+server's `I` reply; and, from its read-only fighter reply ('F'), the fighter's
+silhouette: ECB diamond, hurt capsules, active hit capsules and the current animation
+name. The game refreshes hurt positions only when a hitbox is near, so the reply
+applies each hurt capsule's bone transform itself, as the collision pass does. Asking
+for the silhouette every tick leaves the run's state and hash unchanged.
 The stage comes from `stage_view.load_course` (lines, moving joints, targets,
 camera and blast frame), so stage animation is the model's and the fighter is
 the engine's. Documents are cached by route SHA-256 and build digest under
@@ -72,8 +74,9 @@ the engine's. Documents are cached by route SHA-256 and build digest under
 
 Motion labels come from the decomp's `ftCommon_MotionState` enum
 (`src/melee/ft/kinds/ftCommon/forward.h`) and the fighter's own enum where one
-exists, with the engine's animation name beside it; a fighter without a named
-enum shows its animation name and numeric id.
+exists, then the `// ftXx_MS_Name = N` annotations of its motion table, with the
+engine's animation name beside it; a fighter without names shows its animation name
+and numeric id.
 
 Replay output is native-only: the page labels it so and shows the evidence
 status next to every number.
@@ -128,45 +131,14 @@ file. It also covers translating an existing experiment's routes (its results
 or qualification files) in bulk, and what never to do (edit a route's pads,
 mark evidence the capture pipeline did not produce).
 
-## Status and plan
-
-1. **Foundation** (done 2026-11-09): `run_view.py` (`register`, `index`,
-   `replay`, `serve`; `/api/runs`, `/api/run?path=`), the page with browse and
-   player (position, facing, motion label, targets and items from the engine,
-   the pad of each tick, scene tick, match frame and timer), `runs/` with the
-   Ganondorf/Fox campaign's ten qualified routes, `test_run_view.py` in the
-   gate (`run_view`), the `btt-run-viewer` unit and the `run-register` skill.
-   The service scans the campaign's in-progress run directories read-only.
-2. **Silhouette** (done 2026-11-09): the route server's fighter reply ('F',
-   `native_route_fighter` beside `native_route_items` in `build_outcome.py`)
-   carries the ECB relative to the position, every hurt capsule's segment and
-   radius with its bone transform applied (the game refreshes hurt positions
-   only when a hitbox is near, so the emitter applies the transform itself,
-   as the collision pass does) and every hit capsule's state, centre and
-   radius. The player draws hurt capsules, the ECB diamond and active hitboxes
-   in place of the placeholder; a build without the reply (detected by its
-   format string in the executable) falls back to the placeholder. Motion names
-   come from the common enum, the fighter's enum where one exists and the
-   `// ftXx_MS_Name = N` annotations of its motion table (Ganondorf's table
-   carries Captain Falcon's names). Asking for the silhouette every tick leaves
-   the run's state and hash unchanged (checked on the 13.77 route).
-3. **Adoption**: translate other experiments' results into runs as they are
-   worth keeping; records for more pairings in `runs/records.json`.
-
 ## Lua exports
 
-Registered and discovered runs offer **Prepare Lua export** in their details.
-Preparation runs on a separate low-priority worker. **View Lua** opens the source
-in a modal with a **Copy Lua** button for the full text. **Download Lua** saves
-the file. These actions are available after independent Dolphin playback verifies
-the outcome, exact internal timer and endpoint targets.
-This **Lua outcome verified** label does not change the run's
-native capture evidence. Export requests and jobs load current code in separate
-processes, so editing search tools or export integration does not require a viewer
-restart. A relevant source change while a job is queued can require preparing that
-job again. Viewer backend changes themselves take effect on a service restart;
-static page changes take effect on a browser reload. See [Lua exports](lua-exports.md) for setup, CLI commands,
-reproduction instructions and compatibility limits.
+Registered and discovered runs offer **Prepare Lua export** in their details; it
+runs on a separate low-priority worker. Once independent Dolphin playback verifies
+the outcome, exact internal timer and endpoint targets, **View Lua** (with **Copy
+Lua**) and **Download Lua** become available. This **Lua outcome verified** label does
+not change the run's native capture evidence. Setup, the CLI and compatibility limits
+are in [Lua exports](lua-exports.md).
 
 ## DTM conversions
 
@@ -186,13 +158,15 @@ exports of native routes inherit IBG from the route's origin. [Conversions](lua-
 The page is plain HTML/JS like the viewer, with no installable app. Results stay in
 the page's list of conversions, never in the browse table.
 
-The optional `native/test_run_view_browser.py --out LOCAL_DIRECTORY` checks live
-refresh discovery, prediction playback, changing/removing a route, and preserving
-the player's selected tick. It uses the same Playwright setup as the Lua export
-browser check. Its temporary route stays in ignored local storage and is removed
-on exit.
-
 ## Search dashboard
 
 The viewer also serves the [search dashboard](search-dashboard.md) at `/search`, for
 launching and following search jobs and verifying and registering what they find.
+
+## Tests
+
+`test_run_view.py` runs in the gate (`run_view`). The optional
+`native/test_run_view_browser.py --out LOCAL_DIRECTORY` checks live refresh discovery,
+prediction playback, changing/removing a route, and preserving the player's selected
+tick, with the same Playwright setup as the Lua export browser check. Its temporary
+route stays in ignored local storage and is removed on exit.

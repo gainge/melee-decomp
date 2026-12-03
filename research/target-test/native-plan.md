@@ -217,8 +217,8 @@ fighter needing a full clear:
 | Bonus-fighter KOs and Giga Bowser's element cases; IBG cases (Giga Bowser's flipper, Fox's burner) | The failure outcome for bonus fighters, and the IBG origin through a launch and stage-surface damage |
 
 Completion and timing are shared code, so further full clears are search output
-(times), not validation. The per-fighter list of moves no case reaches yet is in the
-[fighter reference](fighters.md#recording-checklist).
+(times), not validation. How to find the moves no case reaches yet is in the
+[fighter reference](fighters.md#moves-beyond-the-floors).
 
 Foundation in place:
 
@@ -254,9 +254,10 @@ Foundation in place:
   regenerated Fox recording and a new Fox route (30 idle ticks inserted, dying at
   tick 754 as predicted) both match Dolphin through their terminal tick.
   The route server is quiet (observation emitters run but nothing is formatted)
-  and takes batched branches: on an 8-core host, 1,500 one-tick to 45
+  and takes batched branches: on an 8-core WSL2 host in 2026-10, 1,500 one-tick to 45
   six-hundred-tick branches per second per worker, and up to 264,000 ticks/s
-  with 16 workers ([native README](native/README.md#replay-and-search-api)).
+  with 16 workers ([measurements](archive/windows-wsl.md#measurements-on-the-wsl-host);
+  [route API](native/README.md#replay-and-search-api)).
 - **Mismatch pairings (native):** any registered fighter on any registered course
   (`setup_for(character, course)`); the smoke runs with `--course` as a native-only
   what-if from the fighter's own start state.
@@ -394,7 +395,7 @@ These stay open and are worked when a divergence implicates them; none gates run
 or search work.
 
 - **Moveset recordings.** Targeted DTMs for each fighter's
-  [recording checklist](fighters.md#recording-checklist) remain useful: one full
+  [moves beyond the floors](fighters.md#moves-beyond-the-floors) remain useful: one full
   course clear plus recordings that deliberately use each move family give the
   frontier the whole moveset to drive.
 - **Bit-field union audit.** Find every union that pairs an integer with bit-field

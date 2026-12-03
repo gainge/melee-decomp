@@ -170,7 +170,8 @@ prove every trajectory.
 - **Asset layouts:** the fighter preflight reports layout differences from the
   registered fighters before the first build ([recurring causes](#recurring-causes)).
 - **Shared touch points:** `convert_wait`/`convert_stage` default to Pichu's legacy
-  package because retained Pichu tests pin its bytes.
+  package because the gate's Pichu component probes (`tick`, `course`, `neutral`,
+  `integrated`, `dtm_cases`) run on it.
 - **Forms and partners:** Zelda/Sheik transformation is excluded (a run keeps one
   fighter); the other form is a sleeping sub-fighter ([fighters](../fighters.md)).
   Sheik is selected with A held through stage load (`definitions.HELD_A_FORMS`).

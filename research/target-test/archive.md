@@ -9,6 +9,12 @@ git show <commit>:research/target-test/<path>
 git ls-tree -r --name-only <commit> research/target-test
 ```
 
+Retired documents still useful to read are kept under [`archive/`](archive/):
+[Windows and WSL hosts](archive/windows-wsl.md), the
+[Windows Dolphin launcher](archive/dolphin-launcher.md), the
+[learned controller viability study](archive/controller-study.md) (2026-10-18) and a
+[brute-force search concept essay](archive/brute-force-analysis.md) (2026-10-12).
+
 ## Documentation consolidation (2026-10-04)
 
 The documents were reorganized around the [plan's](native-plan.md#goals) medium-term
@@ -79,8 +85,8 @@ carried a paragraph per fighter: what its port compiled, which shared assumption
 its data or course broke, and how each was fixed. With every fighter registered,
 the generic lessons live in the playbook's
 [recurring causes](native/fighter-extension.md#recurring-causes) and the
-fighter-eager-port skill's hazard reference, and the unrecorded movesets in the
-[recording checklist](fighters.md#recording-checklist). Recover the narratives from
+fighter-eager-port skill's hazard reference, and how to find the moves no case reaches in
+[moves beyond the floors](fighters.md#moves-beyond-the-floors). Recover the narratives from
 commit **`6e7c4d77c998c5ae075fa40a58ce849b9d02a3ea`** (`native-plan.md` roadmap item 3 and
 `native/fighter-extension.md` section 3); per-fighter detail also stays in each
 fighter's commit and in `native/coverage/<fighter>.json`.
@@ -99,7 +105,10 @@ were archived as `coverage/ratchet-floors-windows.json`. A Linux host captures o
 its own headless runtime from a generated boot ([devbox](devbox.md#capture-runtime)),
 so the tooling was retired at the user's request. Recover it from commit
 **`b3567fe6f785dedfcea549ce25a16d5028620b0f`**
-(`research/target-test/scripts/`, `dolphin-launcher.md`).
+(`research/target-test/scripts/`). Its document stays readable as
+[archive/dolphin-launcher.md](archive/dolphin-launcher.md), and
+[Windows and WSL hosts](archive/windows-wsl.md) keeps what the WSL setup knew and what
+is known of running the current tooling from Windows.
 
 ## Retained Pichu fixtures (2026-11-07)
 
