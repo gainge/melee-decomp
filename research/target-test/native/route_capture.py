@@ -26,6 +26,7 @@ from definitions import COURSES, FIGHTERS, forced_course, resolve_setup
 from dtm_intake import ROOT, canonical, prepare_generated, read_json, require, slug
 from dtm_reference import IncompleteReference, import_reference, inspect_capture
 import dtm_native
+import tidy
 
 sys.path.insert(0, str(ROOT / 'research/target-test/scripts'))
 import boot_movie  # noqa: E402
@@ -74,7 +75,7 @@ def capture(name, movie_bytes, endpoint, course, record, character, ibg=False):
                   trial=trial(name), probe=capture_gameplay.RUNNER_VERSION, setup=request['expected_setup'],
                   movie=canonical(movie), request=canonical(request_dir / 'capture-request.json'),
                   result=canonical(result))
-    (folder / 'capture.json').write_text(json.dumps(record, indent=2) + '\n')
+    tidy.publish(folder / 'capture.json', json.dumps(record, indent=2) + '\n')
     return record
 
 
@@ -149,7 +150,7 @@ def finish(name, build_dir):
               'capture_status': observed['status'], 'capture_error': observed.get('error')}
     if observed['status'] != 'observed':
         result['status'] = 'capture_failed'
-        (folder / 'validation.json').write_text(json.dumps(result, indent=2) + '\n')
+        tidy.publish(folder / 'validation.json', json.dumps(result, indent=2) + '\n')
         return result
     case_dir = LOCAL / 'phase5' / f'{name}-case'
     try:
@@ -190,7 +191,7 @@ def finish(name, build_dir):
                       first_failure=compared['first_failure'],
                       case_file=canonical(case_dir / 'case.json'),
                       comparison=str(output / 'comparison.json'))
-    (folder / 'validation.json').write_text(json.dumps(result, indent=2) + '\n')
+    tidy.publish(folder / 'validation.json', json.dumps(result, indent=2) + '\n')
     return result
 
 

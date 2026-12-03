@@ -164,7 +164,7 @@ if (typeof document !== 'undefined') (() => {
     setStatus(`replaying ${row.name}...`);
     const mine = ++loadSerial;
     try {
-      const doc = await api('/api/run', { path: row.route_path });
+      const doc = await api('/api/run', { path: row.route_path, ...(row.searchSnapshot ? {search: '1', job: row.searchJob || ''} : {}) });
       if (mine !== loadSerial) return;
       S.doc = doc;
       S.lineCache = null;
@@ -173,14 +173,14 @@ if (typeof document !== 'undefined') (() => {
       $('run-title').textContent = row.name;
       fill($('run-badges'), badge(row.fighter, 'info'), badge(row.course, 'info'),
         badge(row.evidence ? row.evidence.status : 'prediction', Core.evidenceKind(row.evidence && row.evidence.status)),
-        badge(row.ibg ? 'IBG' : 'Standard', 'info'), badge('native replay', 'dim'));
+        badge(row.ibg ? 'IBG' : 'Standard', 'info'), badge(row.searchSnapshot ? 'native replay · ' + doc.build.build_dir.split('/').slice(-2).join('/') : 'native replay', 'dim'));
       fit();
       updateTimeline();
       renderMeta();
       renderBreaks();
       setStatus('');
-      if (row.replay == null) loadIndex();
-      history.replaceState(null, '', `#path=${encodeURIComponent(row.route_path)}&t=${S.tick}`);
+      if (!row.searchSnapshot && row.replay == null) loadIndex();
+      history.replaceState(null, '', `#path=${encodeURIComponent(row.route_path)}${row.searchSnapshot ? '&search=1&job='+encodeURIComponent(row.searchJob || '') : ''}&t=${S.tick}`);
     } catch (e) { if (mine === loadSerial) setStatus(e.message, true); }
   }
 
@@ -805,12 +805,21 @@ if (typeof document !== 'undefined') (() => {
     });
     attachPointer(); renderLayers(); bindFilters(); updateTimeline();
     requestAnimationFrame(frameLoop);
-    loadIndex().then(() => {
-      const hash = new URLSearchParams(location.hash.slice(1));
-      const path = hash.get('path');
-      const row = path && S.rows.find((r) => r.route_path === path);
-      if (row) openRow(row, Number(hash.get('t')) || 0);
-    });
+    const hash = new URLSearchParams(location.hash.slice(1));
+    const path = hash.get('path');
+    if (path && hash.get('search') === '1') {
+      fetch('/api/search/select', {method: 'POST', headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({path,job:hash.get('job')})}).then(r => r.json()).then(row => {
+        if (row.error) throw Error(row.error);
+        openRow({...row, searchSnapshot: true, searchJob:hash.get('job')}, Number(hash.get('t')) || 0);
+      }).catch(e => setStatus(e.message, true));
+      loadIndex();
+    } else {
+      loadIndex().then(() => {
+        const row = path && S.rows.find(r => r.route_path === path);
+        if (row) openRow(row, Number(hash.get('t')) || 0);
+      });
+    }
   }
 
   init();

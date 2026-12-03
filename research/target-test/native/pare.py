@@ -76,14 +76,18 @@ def changes(pads):
     return sum(one != other for one, other in zip(pads, pads[1:]))
 
 
-def main(argv=None):
+def argument_parser():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument('--case', type=Path, required=True, help="the origin's case.json")
     parser.add_argument('--route', type=Path, required=True, help='a completing route')
     parser.add_argument('--output', type=Path, required=True, help='the pared route; its report beside it')
     parser.add_argument('--build-dir', type=Path, required=True)
     parser.add_argument('--asset-root', type=Path, default=ROOT / 'research/target-test/local/extracted/files')
-    args = parser.parse_args(argv)
+    return parser
+
+
+def main(argv=None):
+    args = argument_parser().parse_args(argv)
     tidy.mortal()
     origin = R.Origin(args.case.resolve())
     pads = R.load_route(args.route, origin).pads

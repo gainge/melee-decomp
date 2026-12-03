@@ -1,0 +1,12 @@
+[Unit]
+Description=Target Test search queue and job reconciliation
+
+[Service]
+WorkingDirectory=%h/projects/melee-decomp
+EnvironmentFile=-%h/.config/btt-search.env
+ExecStart=%h/projects/melee-decomp/.venv/bin/python -uB research/target-test/native/searchctl.py worker
+Restart=on-failure
+RestartSec=3
+
+[Install]
+WantedBy=default.target

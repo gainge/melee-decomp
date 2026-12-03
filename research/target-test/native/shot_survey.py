@@ -201,7 +201,7 @@ def survey(session, world, arena, tick, grain, log=print):
     return shots, behind, phased, held, lead
 
 
-def main(argv=None):
+def argument_parser():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument('--case', type=Path, required=True)
     parser.add_argument('--build-dir', type=Path, required=True)
@@ -211,7 +211,11 @@ def main(argv=None):
     parser.add_argument('--tick', type=int, default=130, help='the tick the course is surveyed at')
     parser.add_argument('--grain', type=float, default=F.SHOT)
     parser.add_argument('--track-ticks', type=int, default=S.TRACK_TICKS)
-    args = parser.parse_args(argv)
+    return parser
+
+
+def main(argv=None):
+    args = argument_parser().parse_args(argv)
     origin, started = R.Origin(args.case), time.time()
     with R.RouteSession((args.build_dir / 'scene-start-probe').resolve(), args.asset_root.resolve(), origin) as session:
         with S.World(session, ticks=args.track_ticks, calibrate=False) as world, A.Arena(session, args.arena, slots=16) as arena:

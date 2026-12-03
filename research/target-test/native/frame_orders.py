@@ -655,7 +655,7 @@ def read_report(path, origin_id):
     return report
 
 
-def main(argv=None):
+def argument_parser():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument('--case', type=Path, required=True, help="the origin's case.json")
     parser.add_argument('--route', type=Path,
@@ -732,7 +732,11 @@ def main(argv=None):
                         help='as frame_beam --lift, for every search and for the guide distances the model starts from')
     parser.add_argument('--steer', action=argparse.BooleanOptionalAction, default=False, help='as frame_beam --steer, for every search')
     parser.add_argument('--each', type=int, default=0, help='as frame_beam --each, for every search')
-    args = parser.parse_args(argv)
+    return parser
+
+
+def main(argv=None):
+    args = argument_parser().parse_args(argv)
     tidy.mortal()
     require(args.route is not None or not (args.swaps or args.windows), 'swaps and windows are of a route')
     require(not args.output.exists() or not any(args.output.iterdir()), 'preserve existing output')
@@ -1107,7 +1111,7 @@ def main(argv=None):
         report['starts'] = [[list(found), list(broke), str(path)] for found, broke, path in starts]
         report['short'] = round(costs.short, 1)
         report['fitted'] = costs.fitted
-        (args.output / 'report.json').write_text(json.dumps(report, indent=1))
+        tidy.publish(args.output / 'report.json', json.dumps(report, indent=1))
 
     # A window of the order taken every other way round, each on its own stretch with the whole beam
     # (a band asks the same of one pass, at a share of the beam to each way, and has missed what a

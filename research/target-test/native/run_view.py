@@ -37,6 +37,7 @@ import struct
 import subprocess
 import sys
 import threading
+import tempfile
 from urllib.parse import parse_qs, urlparse
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
@@ -182,32 +183,33 @@ def claim_from_report(report):
 _evidence = {'stamp': None, 'by_sha': {}}
 
 
+def capture_evidence(record):
+    capture = json.loads(record.read_text())
+    validation_path = record.with_name('validation.json')
+    validation = json.loads(validation_path.read_text()) if validation_path.is_file() else {}
+    return capture.get('route_sha256'), {
+        'status': validation.get('status', 'captured'), 'name': capture.get('name', record.parent.name),
+        'validation': display_path(validation_path) if validation else None, 'capture': display_path(record),
+        'matched_prefix': validation.get('matched_prefix'), 'calibration': bool(capture.get('calibration'))}
+
+
 def evidence_index():
-    """Registered captures by route SHA-256 (local/routes/*/capture.json), with
-    their validation status; rebuilt when the set of records changes."""
-    folder = R.ROUTES
-    records = sorted(folder.glob('*/capture.json')) if folder.is_dir() else []
-    stamp = tuple((str(p), p.stat().st_mtime_ns) for p in records)
+    """Latest capture or comparison per route hash. Validation arrives after capture."""
+    records = sorted(R.ROUTES.glob('*/capture.json'))
+    stamp = tuple((p, p.stat().st_mtime_ns,
+                   p.with_name('validation.json').stat().st_mtime_ns if p.with_name('validation.json').exists() else 0)
+                  for p in records)
     with _origins_lock:
         if stamp == _evidence['stamp']:
             return _evidence['by_sha']
     by_sha = {}
-    for record in records:
+    for record, _, _ in sorted(stamp, key=lambda entry: max(entry[1:])):
         try:
-            capture = json.loads(record.read_text())
-            validation_path = record.with_name('validation.json')
-            validation = json.loads(validation_path.read_text()) if validation_path.is_file() else None
+            sha, evidence = capture_evidence(record)
         except (OSError, ValueError):
             continue
-        sha = capture.get('route_sha256')
-        if not sha:
-            continue
-        status = (validation or {}).get('status') or ('captured' if (validation or {}).get('capture_status') == 'observed'
-                                                     else 'captured')
-        by_sha[sha] = {'status': status, 'name': capture.get('name', record.parent.name),
-                       'validation': display_path(validation_path) if validation else None,
-                       'capture': display_path(record), 'matched_prefix': (validation or {}).get('matched_prefix'),
-                       'calibration': bool(capture.get('calibration'))}
+        if sha:
+            by_sha[sha] = evidence
     with _origins_lock:
         _evidence['stamp'], _evidence['by_sha'] = stamp, by_sha
     return by_sha
@@ -274,7 +276,16 @@ def write_run(run, runs_root=RUNS, force=False):
     path = run_path(run, runs_root)
     require(force or not path.exists(), f'{display_path(path)} exists (--force replaces it)')
     path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(json.dumps(run, indent=1) + '\n')
+    with tempfile.TemporaryDirectory(prefix='.register-', dir=path.parent) as temporary:
+        pending = Path(temporary) / 'run'
+        pending.write_text(json.dumps(run, indent=1) + '\n')
+        if force:
+            os.replace(pending, path)
+        else:
+            try:
+                os.link(pending, path)
+            except FileExistsError:
+                raise ValueError(f'{display_path(path)} already exists') from None
     return path
 
 
@@ -304,7 +315,11 @@ def register(route_source, name=None, report=None, tags=(), notes='', source=Non
     source = dict(source or {})
     source.setdefault('route_path', display_path(route_file))
     sha = route_sha256(route_json)
-    evidence = evidence_for(sha)
+    if folder.parent == R.ROUTES and (folder / 'capture.json').is_file():
+        captured_sha, evidence = capture_evidence(folder / 'capture.json')
+        require(captured_sha == sha, 'capture belongs to another route')
+    else:
+        evidence = evidence_for(sha)
     if build_dir is not None:
         replayed = replay_summary(route_json, Path(build_dir), asset_root)
         if claimed is None:
@@ -339,6 +354,7 @@ def records(path=RECORDS, ibg=False):
 
 
 def registered_runs(runs_root=RUNS, evidence=None):
+    current_evidence = evidence_index() if evidence is None else evidence
     rows = []
     for path in sorted(Path(runs_root).glob('*/*/*.json')):
         try:
@@ -349,10 +365,8 @@ def registered_runs(runs_root=RUNS, evidence=None):
         rows.append({'id': display_path(path), 'name': run['name'], 'fighter': run['fighter'], 'course': run['course'],
                      'ibg': run.get('ibg', False), 'origin': run['route']['origin'], 'ticks': len(run['route']['pads']),
                      'route_sha256': run['route_sha256'], 'claimed': run['claimed'],
-                     'evidence': ((evidence_for(run['route_sha256']) if evidence is None else
-                                   evidence.get(run['route_sha256'], {'status': 'prediction', 'validation': None}))
-                                  if run['evidence'].get('status') == 'prediction'
-                                  else run['evidence']),
+                     'evidence': (current_evidence.get(run['route_sha256'], run['evidence'])
+                                  if run['evidence']['status'] in ('prediction', 'captured') else run['evidence']),
                      'source': run.get('source', {}), 'tags': run.get('tags', []), 'notes': run.get('notes', ''),
                      'created': run['created'], 'registered': True, 'route_path': display_path(path)})
     return rows
@@ -367,6 +381,8 @@ def scan_root_rows(root, label=None, evidence=None):
         return rows
     candidates = []
     for directory, children, filenames in os.walk(root):
+        if Path(directory) == TT / 'local/search-dashboard':
+            children[:] = [name for name in children if name == 'jobs']
         children[:] = sorted(name for name in children if (Path(directory) != TT / 'local' or name not in SCAN_EXCLUDE)
                              and not name.startswith(('.', 'lua-'))
                              and not (Path(directory) / name).is_symlink())
@@ -825,7 +841,9 @@ class Handler(BaseHTTPRequestHandler):
     STATIC = {'/': ('index.html', 'text/html'), '/index.html': ('index.html', 'text/html'),
               '/runview.js': ('runview.js', 'text/javascript'), '/runview.css': ('runview.css', 'text/css'),
               '/convert': ('convert.html', 'text/html'), '/convert.js': ('convert.js', 'text/javascript'),
-              '/convert.css': ('convert.css', 'text/css')}
+              '/convert.css': ('convert.css', 'text/css'),
+              '/search': ('search.html', 'text/html'), '/search.js': ('search.js', 'text/javascript'),
+              '/search.css': ('search.css', 'text/css')}
 
     def log_message(self, format, *args):
         if getattr(self.server, 'verbose', False):
@@ -857,6 +875,8 @@ class Handler(BaseHTTPRequestHandler):
         if url.path in self.STATIC:
             name, content_type = self.STATIC[url.path]
             return self._send(200, (ASSETS / name).read_bytes(), content_type)
+        if url.path.startswith('/api/search/'):
+            return self.search_request(url.path, query)
         if url.path.startswith('/api/lua-export'):
             try:
                 root = getattr(self.server, 'export_root', None)
@@ -901,6 +921,8 @@ class Handler(BaseHTTPRequestHandler):
 
     def do_POST(self):
         path = urlparse(self.path).path
+        if path.startswith('/api/search/'):
+            return self.search_request(path)
         if path in ('/api/dtm', '/api/conversions'):
             return self.post_conversions(path)
         if path != '/api/lua-export':
@@ -972,6 +994,27 @@ class Handler(BaseHTTPRequestHandler):
                                               retry=document.get('retry', False), label=label), 202)
         return self._conversion_errors(action)
 
+    def search_request(self, path, query=None):
+        import searchctl
+        op = path.removeprefix('/api/search/')
+        reads = {'options', 'origins', 'routes', 'list', 'history', 'detail'}
+        writes = {'preview', 'submit', 'cancel', 'stop', 'move', 'resume', 'rerun', 'finish-orders',
+                  'select', 'verify', 'registration', 'register'}
+        if op not in (writes if query is None else reads):
+            return self._json({'error': 'unknown search endpoint'}, 404)
+        try:
+            payload = json.loads(self._body('application/json', 32768)) if query is None else query
+            require(isinstance(payload, dict), 'expected a search request object')
+            root = getattr(self.server, 'search_root', searchctl.ROOT)
+            self._json(searchctl.request(root, op, payload, runs_root=self.index.runs_root))
+        except PermissionError as error:
+            self._json({'error': str(error)}, 403)
+        except TooLarge as error:
+            self.close_connection = True
+            self._json({'error': str(error)}, 413)
+        except (ValueError, KeyError, TypeError, OSError, RuntimeError) as error:
+            self._json({'error': str(error)}, 400)
+
     def api_health(self, query):
         return {'ok': True, 'replay': self.cache is not None and self.cache.available()}
 
@@ -983,13 +1026,26 @@ class Handler(BaseHTTPRequestHandler):
         return document
 
     def api_run(self, query):
-        require(self.cache is not None and self.cache.available(), 'no native build: start the server with --build-dir')
         path = resolve_path(query['path'])
+        if query.get('search') == '1':
+            import searchctl
+            root = getattr(self.server, 'search_root', searchctl.ROOT)
+            require(path.parent == root/'snapshots', 'search playback requires a saved snapshot')
+            cache = self.server.search_cache(searchctl.result_build(root,query.get('job')))
+            return cache.document(route_of(path))
+        require(self.cache is not None and self.cache.available(), 'no native build: start the server with --build-dir')
         ticks = int(query['ticks']) if query.get('ticks') else None
         return self.cache.document(route_of(path), ticks)
 
 
 class Server(ThreadingHTTPServer):
+    @lru_cache(maxsize=2)
+    def _search_cache(self, build, stamp):
+        return ReplayCache(build, folder=ROOT / 'build/run-viewer/search-cache')
+
+    def search_cache(self, build):
+        return self._search_cache(build, (build / 'scene-start-probe').stat().st_mtime_ns)
+
     def handle_error(self, request, client_address):
         # A browser that navigates away mid-reply is not a server fault.
         error = sys.exc_info()[1]
@@ -1097,4 +1153,5 @@ def main():
 
 
 if __name__ == '__main__':
+    sys.modules.setdefault('run_view', sys.modules[__name__])
     raise SystemExit(main())

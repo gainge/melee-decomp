@@ -58,7 +58,7 @@ def reached(log, stage):
     return None
 
 
-def main(argv=None):
+def argument_parser():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--case', type=Path, required=True)
     parser.add_argument('--route', type=Path, required=True, help='a completing route, refined')
@@ -75,7 +75,11 @@ def main(argv=None):
     parser.add_argument('--ways', type=Path, nargs='*', default=[], help='as frame_beam --ways')
     parser.add_argument('settings', nargs=argparse.REMAINDER,
                         help="after --, what every search is given besides: -- --each 2 --grain 0.5,0.125 --steer --lift")
-    args = parser.parse_args(argv)
+    return parser
+
+
+def main(argv=None):
+    args = argument_parser().parse_args(argv)
     tidy.mortal()
     settings = [word for word in args.settings if word != '--']
     args.output.mkdir(parents=True, exist_ok=True)

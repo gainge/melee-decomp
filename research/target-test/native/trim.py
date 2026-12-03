@@ -29,6 +29,7 @@ path search wants that the port does not support yet. The trimmed route is a
 native prediction until its capture matches (route_capture.py submit).
 """
 import argparse
+import tidy
 from concurrent.futures import ThreadPoolExecutor
 import json
 import os
@@ -199,7 +200,7 @@ def trim(session, route, workers, max_drop=8, start=0, passes=10, progress=None,
                      'edits': edits, **stats, 'seconds': round(perf_counter() - started, 1)}
 
 
-def main():
+def argument_parser():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument('--case', type=Path, required=True, help='origin case')
     parser.add_argument('--route', type=Path, help="route to trim (default: the case's recorded route)")
@@ -211,7 +212,11 @@ def main():
     parser.add_argument('--start', type=int, default=0, help='first tick the walk may edit')
     parser.add_argument('--passes', type=int, default=10)
     parser.add_argument('--techniques', action='store_true', help='also try inserting movement techniques')
-    args = parser.parse_args()
+    return parser
+
+
+def main(argv=None):
+    args = argument_parser().parse_args(argv)
     require(not args.output.exists(), 'preserve existing route')
     origin = R.Origin(args.case)
     route = R.load_route(args.route, origin) if args.route else origin.recorded
@@ -219,7 +224,7 @@ def main():
         trimmed, report = trim(session, route, args.workers, args.max_drop, args.start, args.passes,
                                progress=lambda edit: print(json.dumps(edit), flush=True), techniques=args.techniques)
     args.output.parent.mkdir(parents=True, exist_ok=True)
-    args.output.write_text(json.dumps(trimmed.to_json()) + '\n')
+    tidy.publish(args.output, json.dumps(trimmed.to_json()) + '\n')
     args.output.with_suffix('.report.json').write_text(json.dumps(report, indent=2) + '\n')
     print(json.dumps({k: report[k] for k in ('initial', 'final', 'branches', 'native_stops', 'passes', 'seconds')}))
 

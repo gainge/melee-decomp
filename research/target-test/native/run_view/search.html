@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Search dashboard · Target Test</title><link rel="icon" href="data:,">
+<link rel="stylesheet" href="/runview.css"><link rel="stylesheet" href="/search.css"></head>
+<body><header id="top"><a class="nav" href="/">Run viewer</a><strong>Search dashboard</strong><div class="spacer"></div><a class="nav" href="/convert">Convert DTM</a></header>
+<main><div class="heading"><div><h1>Search dashboard</h1><div id="service" role="status">Connecting to the devbox…</div></div><a href="#launch" class="primary">New search</a></div>
+<div id="error" role="alert"></div>
+<section aria-label="Host allocation" id="host"></section>
+<section><h2>Active work and queue</h2><div id="queue"></div></section>
+<div class="columns"><section id="detail"><h2>Job details</h2><div id="job">Select a search to inspect its progress and routes.</div></section>
+<section id="history"><h2>History</h2><label>Find a job <input type="search" id="filter" placeholder="Fighter, course, tool or label"></label><div id="history-list"></div></section></div>
+<section id="launch"><h2>New search</h2>
+<form id="form"><div class="columns"><div><label>Workflow<select id="tool"></select></label><p id="purpose"></p>
+<div class="pair"><label>Fighter<select id="fighter"></select></label><label>Course<select id="course"></select></label></div>
+<label class="inline"><input id="ibg" type="checkbox"> Invincibility Bypass Glitch (IBG)</label>
+<label>Origin<select id="origin"></select></label><p id="origin-help"></p>
+<label id="route-field">Input route <input type="text" id="route" list="routes" placeholder="Select a route or enter its local path"><datalist id="routes"></datalist></label>
+<div id="vocab-fields"><div class="pair"><label>Vocabulary<select id="mode"><option value="shared">Shared fighter vocabulary</option><option value="copy">Isolated copy</option><option value="fresh">Fresh start</option></select></label><label>Vocabulary name<input type="text" id="vocab" value="default" list="vocab-names"></label></div>
+<datalist id="vocab-names"></datalist><label id="source-field">Starting vocabulary file (optional)<input id="vocab-source" list="vocab-files" type="text" placeholder="Choose a saved vocabulary"><datalist id="vocab-files"></datalist></label>
+<p>A starting file initializes an empty named vocabulary. Searches can update the shared copy. Use an isolated copy to compare settings from the same starting point.</p></div>
+<label>Job label (optional)<input id="label" type="text" maxlength="120"></label></div>
+<div><h3>Search settings</h3><div id="common"></div>
+<details><summary>Advanced flags and reference</summary><label>Additional arguments<textarea id="advanced" rows="3" spellcheck="false" placeholder="--lift --steer"></textarea></label>
+<label>Find a flag<input type="search" id="flag-filter"></label><div id="flags"></div></details>
+<details><summary>Examples and timing</summary>
+<p><b>Find a first route.</b> Choose Course loop, fighter and course. Leave Input route empty. Start with the default arena and set a wall-clock budget. Preview the command and submit. If the pairing needs a calibration, Dolphin prepares its origin first.</p>
+<p><b>Improve a route.</b> Select a completed route in Job details, choose Use in another search, then choose Trim or Frame beam. Preview the new command to check the origin and input snapshot.</p>
+<p>A scene tick counts from the origin. Match frames count from the game timer start. Hours and minutes measure real elapsed time. A loop checks its hours before starting another round or tier. Work in progress can run past the budget.</p></details>
+<p id="build"></p></div></div>
+<button id="preview" type="submit" disabled>Preview command</button><div id="preview-result" hidden><pre id="command"></pre><details><summary>Equivalent queue command for the CLI</summary><pre id="managed-command"></pre></details><button class="primary" id="submit-job" type="button">Submit search</button></div></form></section>
+<dialog id="result"><h2>Selected route</h2><div id="selected"></div><div class="actions"><a id="play" target="_blank" rel="noopener">Open in viewer</a><button id="reuse">Use in another search</button></div>
+<label>Capture or run name<input type="text" id="run-name"></label><label>Tags (comma separated)<input type="text" id="tags"></label><label>Registration notes<textarea id="notes"></textarea></label>
+<div class="actions"><button id="verify">Verify in Dolphin</button><button id="prepare-reg">Preview registration</button></div>
+<pre id="reg-preview"></pre><div id="route-error" role="alert"></div><button id="register" hidden>Write run file</button> <button id="close-result">Close</button></dialog>
+</main><script src="/search.js"></script></body></html>

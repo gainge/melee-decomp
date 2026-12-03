@@ -1918,7 +1918,7 @@ def branch_log_path(args, output):
     return str(Path(output) / 'branches.jsonl.gz') if args.log_branches else None
 
 
-def main():
+def argument_parser():
     import shortcuts as S
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     S.add_arguments(parser)
@@ -1958,7 +1958,12 @@ def main():
                         help="stage JSON (virtual_stage.py, stage_suite.py) to search instead of the case's course, "
                              "hosted by the case's pairing: native-only training and evaluation data, never evidence")
     add_ablation_arguments(parser)
-    args = parser.parse_args()
+    return parser
+
+
+def main(argv=None):
+    import shortcuts as S
+    args = argument_parser().parse_args(argv)
     require(args.max_program_ticks is None or args.max_program_ticks > 0, 'program tick budget must be positive')
     require(not args.output.exists(), 'preserve existing search output')
     args.output.mkdir(parents=True)

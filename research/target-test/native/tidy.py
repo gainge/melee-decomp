@@ -20,6 +20,20 @@ PREFIX = 'btt-route-'
 UNOWNED = 86400.0       # seconds after which a scratch folder that names no owner is taken to have none
 
 
+def publish(path, data):
+    """Readers and resumed searches must see a whole checkpoint even if its writer is stopped."""
+    path = Path(path)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with tempfile.NamedTemporaryFile(dir=path.parent, delete=False) as stream:
+        pending = Path(stream.name)
+        try:
+            stream.write(data.encode() if isinstance(data, str) else data)
+            stream.close()
+            pending.replace(path)
+        finally:
+            pending.unlink(missing_ok=True)
+
+
 def mortal():
     """A request to end (SIGTERM) raised as an exit where the main thread stands, so that the scratch
     folders, the arena's memory and the processes this one started are let go as on any exit."""
