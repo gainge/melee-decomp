@@ -1245,8 +1245,12 @@ class Beam:
         return ends
 
     def shot(self, state, found):
-        """Remember where a projectile appeared and what it will break: only from there. A state whose
-        parent's promise is unknown asks with one already on its way, and stands somewhere else."""
+        """Remember where a projectile appeared and what it will break: only from there, and only what it
+        breaks itself. A state whose parent's promise is unknown asks with one already on its way, and
+        stands somewhere else; and a second article, made with a first still out, is asked about with
+        the first's breaks among the answers, which are no doing of the place the second is made at (a
+        Thunder cast at the spawn with a jolt six ticks from its target made the spawn a place that
+        target breaks from in six ticks, and the guide led there)."""
         x, y = state['position']
         for slot, tick in found.items():
             # (A target that moves is shot at in a phase of its cycle, and is a survey's to place.)
@@ -1289,6 +1293,10 @@ class Beam:
                 # breaks is no doing of the fighter's, which is set aside (self.aside): a fall after a shot
                 # may be one no stick survives, and the break is owed all the same.
                 state['fired'] = risen
+                # What articles already out were to break before this one was pressed for: theirs, and no
+                # part of what this one is known to break from here (None: not known, at a search's start).
+                state['held'] = before.get('held') if before.get('coming') else frozenset(before['promise']) if 'promise' in before else None
+                state['coming'] = coming and not risen
                 which = (pad, 'promise', coming and not risen)
                 programs = self.followers.get(which)
                 if programs is None and self.aside is None:
@@ -1317,8 +1325,8 @@ class Beam:
                                 found[slot] = min(tick, found.get(slot, tick))
                 start += ways
                 state['promise'] = found
-                if state.pop('fired'):
-                    self.shot(state, found)
+                if state.pop('fired') and state['held'] is not None:
+                    self.shot(state, {slot: tick for slot, tick in found.items() if slot not in state['held']})
         for fine, (_, _, state, _, _) in fresh.items():
             owed = {slot: tick for slot, tick in state['promise'].items() if not state['broken_targets'] >> slot & 1}
             if not owed:
