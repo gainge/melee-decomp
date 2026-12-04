@@ -91,6 +91,7 @@ FIRST = 0.9             # what a pair's ticks in a search given up are counted a
 STUCK = 0.75            # a search given up no nearer its target than this share of where it began had not left the one before
 AFAR = 40               # ticks from a press to a break past which the break was a projectile's (window_survey.REACH)
 JOIN = 1.03             # a join hoped this far behind the best route is not searched
+RUN = 4                 # targets at most in a run moved whole (segments)
 PASS = 25               # ticks a target taken in passing is counted to cost: a move's, on a way the fighter is going
 SURVEY = 200            # ticks at least a pair asked about on its own stretch is given
 EARLY = 0.05            # share of its ticks a shorter shared beginning must be expected to save for a search to begin from it
@@ -161,6 +162,25 @@ def nearby(order):
     for index, slot in enumerate(order):
         rest = order[:index] + order[index + 1:]
         out.update(rest[:place] + (slot,) + rest[place:] for place in range(len(order)))
+    out.discard(order)
+    return out
+
+
+def segments(order):
+    """Every order that turns a run of `order`'s targets about, or takes a run of a few out whole and
+    puts it back at another place.
+
+    Which way a part of a course is gone round is no one target's place in the order. On Samus's
+    course the record goes up the left side and down it and Pichu's own best order down it and up,
+    and each target of the record's order moved alone cost forty ticks: the two orders are no chain of
+    single moves each better than the last."""
+    order, out = tuple(order), set()
+    for start in range(len(order)):
+        for end in range(start + 2, len(order) + 1):
+            out.add(order[:start] + order[start:end][::-1] + order[end:])
+            if end - start <= RUN:
+                rest = order[:start] + order[end:]
+                out.update(rest[:place] + order[start:end] + rest[place:] for place in range(len(rest) + 1))
     out.discard(order)
     return out
 
@@ -706,6 +726,8 @@ def argument_parser():
     parser.add_argument('--build-dir', type=Path, required=True)
     parser.add_argument('--asset-root', type=Path, default=ROOT / 'research/target-test/local/extracted/files')
     parser.add_argument('--tries', type=int, default=12, help="orders searched of the model's choosing, after the moves")
+    parser.add_argument('--segments', action='store_true',
+                        help='the moves are also those of a run of targets: turned about, or moved whole (segments)')
     parser.add_argument('--passes', type=int, default=0,
                         help="orders searched first that take one target on the way to another, where the path of a route "
                              "already searched has it in reach of a place it is known to break from (passing)")
@@ -1341,7 +1363,7 @@ def main(argv=None):
         for base in based():
             own, took = costs.chain(base[0], True), base[1][-1] + 1
             near += [(took + costs.chain(candidate, True) - own, candidate, took, base[0])
-                     for candidate in nearby(base[0]) if candidate not in searched]
+                     for candidate in (nearby(base[0]) | segments(base[0]) if args.segments else nearby(base[0])) if candidate not in searched]
         move = next((move for move in sorted(move for move in near if move[0] < move[2]) if mine(move[1])), None)
         if move is None:
             break

@@ -137,10 +137,11 @@ class Course:
                    if entry.get('reached') and Path(entry['reached']).exists()][-count:]
         return list(dict.fromkeys([*([self.state['best']] if self.state['best'] else []), *(path for _, path in others), *reached]))
 
-    def orders(self, number, arena=None, kinds='abc', pool=True):
+    def orders(self, number, arena=None, kinds=None, pool=True):
         """A round's searches of orders, run to their end: what each was asked and how it ended."""
         args, folder = self.args, self.out / f'round-{number:02d}'
         folder.mkdir(exist_ok=True)
+        kinds = kinds or ('abc' if args.lanes == 3 else 'ac')
         common = [*self.shared, *self.tables, '--again', args.again, '--band', args.band, '--rough', args.rough, '--close', args.close,
                   *(['--lift'] if args.lift else []), *(['--steer'] if args.steer else []),
                   *(['--each', args.each] if args.each else []), '--beam', args.order_beam]
@@ -165,7 +166,7 @@ class Course:
             """A later round's search on one share: the best move no other has claimed while any is hoped
             better than its base, then the model's picks; with --hope, `c` from beyond the moves and by hope alone."""
             return [*(['--beyond', '--hopeful'] if kind == 'c' and args.hope else []), '--arena', shares[kind], '--route', self.state['best'],
-                    '--survey', args.survey, '--joins', args.joins, '--passes', args.passes, '--moves', args.moves, '--tries', args.tries, '--bases', args.bases, '--claims', folder / 'claims',
+                    '--survey', args.survey, '--joins', args.joins, '--passes', args.passes, *(['--segments'] if args.segments else []), '--moves', args.moves, '--tries', args.tries, '--bases', args.bases, '--claims', folder / 'claims',
                     '--stop', folder / 'stop', *resume()]
 
         if pool:
@@ -180,7 +181,7 @@ class Course:
                 # those unlike the others': which way round a course goes is settled by the first route
                 # kept, and one first search says little of an order's worth.
                 asked = {kind: ['--seed', '--tries', 1, '--arena', shares[kind], '--apart', args.apart, '--claims', folder / 'claims', *resume()]
-                         for kind in 'abc'}
+                         for kind in kinds}
         else:
             # Three side by side, each with a third of the arena, sharing a folder of claims. (With the moves
             # to one search and the picks to another, a round in which no move was hoped better left a third
@@ -446,7 +447,7 @@ class Course:
                 # Mario's first nine rounds searched any.
                 self.pool(share=True)
                 box, folder = {}, self.out / f'round-{number:02d}'
-                lane = threading.Thread(target=lambda: box.update(asked=self.orders(number, arena=args.arena // 2, kinds='ac', pool=False)))
+                lane = threading.Thread(target=lambda: box.update(asked=self.orders(number, arena=args.arena // 2, kinds='ac' if args.lanes == 3 else 'a', pool=False)))
                 lane.start()
                 entry = {'round': number, 'best': self.state['ticks'], 'asked': None, 'beside': True, 'refined': []}
                 near = self.candidates(number)
@@ -639,6 +640,10 @@ def argument_parser():
                         help='a pass of a route begins a few breaks before where the pass that made it first changed it')
     parser.add_argument('--moves', type=int, default=2, help='as frame_orders --moves, for each search of a later round')
     parser.add_argument('--passes', type=int, default=0, help='as frame_orders --passes, for each search of a later round')
+    parser.add_argument('--segments', action='store_true', help='as frame_orders --segments, for each search of a later round')
+    parser.add_argument('--lanes', type=int, default=3, choices=(2, 3),
+                        help="searches of orders side by side in a round, on a share of the arena each (one fewer beside a pass): "
+                             "three share thirty workers with their directors and scorers on a host of thirty-two cores")
     parser.add_argument('--tries', type=int, default=1, help='as frame_orders --tries, for each search of a later round')
     parser.add_argument('--bases', type=int, default=3, help='as frame_orders --bases')
     parser.add_argument('--again', type=int, default=1,
