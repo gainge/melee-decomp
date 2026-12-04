@@ -3092,6 +3092,47 @@ What a replay and a hand probe did show:
 Not shown: that the search ever holds the record's line, or where it loses it. No hand
 probe built that line, and a trace needs a route to follow.
 
+### Shots credited to the wrong place, and three loops compared (2026-12-03/04)
+
+The user watched the diagnostic route and asked why the fighter was on the spawn block to
+break the sixth target from above at all. The vocabulary held the answer: the spawn block
+was recorded as a place the far-left target breaks from in six ticks, and the ledge on
+the right as one the bottom target breaks from in one to nine.
+
+- **The fault.** A search remembers where a projectile of its own appeared and what it
+  went on to break, and the guide counts the place as that near the target. Any new
+  article was asked what would break and credited with all of it, the breaks owed to
+  articles already in flight among them: a Thunder cast at the spawn with a jolt six
+  ticks from its target made the spawn that target's. The entries are written back to
+  the fighter's vocabulary and carry to every later search. A shot is now credited with
+  what its own projectile breaks (`frame_beam.Beam.shot`, `state['held']`). Mario's
+  vocabularies were built with two fireballs often in flight and are likely to hold the
+  same.
+- **On the hand-given order the fix is the whole gap.** One search of the record's order,
+  beam 1500, learned shots dropped and the survey run again: **506 ticks** unrefined
+  (591 before), against the record's 518. It takes the second target from below, as the
+  record does, and the sixth from below at tick 380. A native prediction of a hand-given
+  order: not captured, not registered, not a result of the system.
+- **On its own orders the loop is no better for it.** Run with and without the fix from
+  one vocabulary, the loop's opening order came to the same route (585, then 581, the
+  same expansions), so the fix costs it nothing; but three untouched loops of eight
+  hours ended at 548 (the first, false places and all), 589 (fixed, order searches at a
+  beam of 500) and 571 (fixed, at 1500). The first loop's 548 turned on one second
+  search that gained 160 ticks where the same search later gained 26.
+- **A wider beam for order searches is dearer than it looked.** At 1500 a search's route
+  is 40 to 100 ticks sooner, and three side by side take 83 to 101 minutes for 47, with
+  memory at 23.8 GB of 27. Rounds were 140 and 226 minutes. `--order-beam` is kept, at
+  500 by default.
+- **What the loops did not do.** Every order any of them searched begins with the target
+  beside the spawn. The record leaves it and takes it in passing on the way to another;
+  the order model prices a pair by the way between two targets and has nothing that says
+  a target can be had for the lag of one aerial on a way the fighter is going anyway.
+  None of the sixty-odd orders searched across the three loops was the record's.
+
+Withdrawn: that an order's first search does not say how it refines. With the false
+places gone and the beam at 1500 the first searches rank the two orders as they end
+(585 and 506).
+
 ## Next work and acceptance
 
 *The plan as of 2026-10-18, kept as a record. The current open problems and next work
