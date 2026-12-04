@@ -143,7 +143,7 @@ class Course:
         folder.mkdir(exist_ok=True)
         common = [*self.shared, *self.tables, '--again', args.again, '--band', args.band, '--rough', args.rough, '--close', args.close,
                   *(['--lift'] if args.lift else []), *(['--steer'] if args.steer else []),
-                  *(['--each', args.each] if args.each else [])]
+                  *(['--each', args.each] if args.each else []), '--beam', args.order_beam]
         known = [known['route'] for known in self.state['known'] if known['route'] != self.state['best']]
         # What the best order's first search from the origin came to over what has been made of it since:
         # the measure a first search of another order is given up against (frame_orders --raw).
@@ -652,6 +652,9 @@ def argument_parser():
     parser.add_argument('--close', type=float, default=1.01, help='as frame_orders --close')
     parser.add_argument('--band', type=int, default=2, help='as frame_beam --band, for every search along a route')
     parser.add_argument('--beam', type=int, default=1000, help="the beam of a refined route's pass along itself")
+    parser.add_argument('--order-beam', type=int, default=500,
+                        help="the beam of a round's searches of orders (frame_orders --beam): on Samus's course one order "
+                             "searched from one vocabulary came to 680 ticks at 500 and 585 at 1500, in about the same time")
     parser.add_argument('--poll', type=float, default=20.0, help="seconds between looks at a round's searches")
     parser.add_argument('--near', type=float, default=0.02,
                         help="how far behind the best route, as a share of its ticks, a round's route may be and still be refined")
