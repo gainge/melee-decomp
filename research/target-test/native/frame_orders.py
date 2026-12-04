@@ -1316,7 +1316,9 @@ def main(argv=None):
                       passing(found, ticks, places, within, costs.hoped) if candidate not in searched]
         # One target's moves are all hoped alike (what is saved is its own leg), and a target once asked
         # about waits its turn behind those that have not been: the most to gain of each target first.
-        asked.sort(key=lambda row: (row[2] in moved_past, -row[0]))
+        # (By what the order is hoped to come to, its base's ticks less what is saved: a slow route's legs
+        # are long, and the most is saved of the routes least worth it.)
+        asked.sort(key=lambda row: (row[2] in moved_past, row[5][1][-1] - row[0]))
         passed = next((row for row in asked if mine(row[1])), None)
         if passed is None:
             break
