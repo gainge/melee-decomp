@@ -91,6 +91,7 @@ FIRST = 0.9             # what a pair's ticks in a search given up are counted a
 STUCK = 0.75            # a search given up no nearer its target than this share of where it began had not left the one before
 AFAR = 40               # ticks from a press to a break past which the break was a projectile's (window_survey.REACH)
 JOIN = 1.03             # a join hoped this far behind the best route is not searched
+PASS = 25               # ticks a target taken in passing is counted to cost: a move's, on a way the fighter is going
 SURVEY = 200            # ticks at least a pair asked about on its own stretch is given
 EARLY = 0.05            # share of its ticks a shorter shared beginning must be expected to save for a search to begin from it
 BACK = 60                         # ticks before the tick orders part at that a search may begin, where the fighter last stood
@@ -591,6 +592,43 @@ class Costs:
         return out[::-1]
 
 
+def passing(order, breaks, places, reach, hoped):
+    """The moves of one target that a route's own path speaks for, most to gain first: [(ticks hoped
+    saved, the order with the target moved, the target, the target it is taken on the way to, the tick
+    the path first has it in reach)].
+
+    A sum of pairs prices a target by the way to it from the one before, and a target that can be had
+    for one move on a way the fighter is going anyhow costs it a way of its own: on Samus's course
+    Pichu's sixth target is beside the crossing from the left of the course to the right, and every
+    order searched in three loops began with it. A route already searched says where its fighter went,
+    and the vocabulary where each target breaks from (`reach`: {(x, y, target): (ticks, the targets
+    that must be gone first)}); where the two meet on another target's leg, the target is asked for
+    there. What is hoped saved is the target's own leg and the next, less the way between the two
+    about it (`hoped`) and the move, so the targets a route is longest in coming to are asked about
+    first."""
+    found = {}
+    for index, slot in enumerate(order):
+        start = breaks[index - 1] if index else 0
+        after = order[index + 1] if index + 1 < len(order) else None
+        spent = (breaks[index + 1] if after is not None else breaks[index]) - start
+        direct = hoped(order[index - 1] if index else None, after) if after is not None else 0.0
+        for leg, goal in enumerate(order):
+            if leg in (index, index + 1):
+                continue
+            gone = sum(1 << other for other in order[:leg] if other != slot)
+            for tick in range(breaks[leg - 1] if leg else 0, breaks[leg]):
+                x, y = places[min(tick, len(places) - 1)]
+                move = reach.get((round(x / F.SHOT) * F.SHOT, round(y / F.SHOT) * F.SHOT, slot))
+                if move is not None and not move[1] & ~gone:
+                    rest = [other for other in order if other != slot]
+                    candidate = tuple(rest[:rest.index(goal)] + [slot] + rest[rest.index(goal):])
+                    saved = spent - direct - PASS
+                    if saved > found.get(candidate, (0.0,))[0]:
+                        found[candidate] = (saved, candidate, slot, goal, tick)
+                    break
+    return sorted(found.values(), key=lambda row: -row[0])
+
+
 def measure(session, world, pads, lift=None):
     """A route's order and break ticks, the tick it first moves, the guide distances between every two
     targets (and from where it first moves to each) with the pace it makes over them, where each
@@ -668,6 +706,9 @@ def argument_parser():
     parser.add_argument('--build-dir', type=Path, required=True)
     parser.add_argument('--asset-root', type=Path, default=ROOT / 'research/target-test/local/extracted/files')
     parser.add_argument('--tries', type=int, default=12, help="orders searched of the model's choosing, after the moves")
+    parser.add_argument('--passes', type=int, default=0,
+                        help="orders searched first that take one target on the way to another, where the path of a route "
+                             "already searched has it in reach of a place it is known to break from (passing)")
     parser.add_argument('--moves', type=int, default=0,
                         help='orders searched first that are one move (a target put at another place) from a route '
                              'already searched: of the moves from the best few routes of different orders, each time '
@@ -890,6 +931,7 @@ def main(argv=None):
                                  '--band', str(args.band), '--ways', *map(str, ways)])
         return ticks, better if better.exists() else path
 
+    within = {}     # where each target is known to break from, by place: (ticks, the targets that must be gone first) (passing)
     kept = args.route
     order, breaks, moved, distance, pace, spots, track, stood = measured(kept)
     costs = Costs(distance, pace, spots, track)
@@ -905,6 +947,8 @@ def main(argv=None):
                     if ticks > AFAR:
                         shots[x, y, slot] = min(ticks, shots.get((x, y, slot), ticks))
         costs.fire(shots, learned.get('commit', {}).get(origin.id, {}).get('held', 0.0), learned.get('behind', {}).get(origin.id, {}))
+        within = {key: (ticks, 0) for key, ticks in {**learned.get('strikes', {}).get(origin.id, {}), **learned.get('shots', {}).get(origin.id, {})}.items()}
+        within.update({key: tuple(found) for key, found in learned.get('behind', {}).get(origin.id, {}).items() if key not in within})
     searched, ways, started = {tuple(order)}, [kept] if kept else [], time.perf_counter()
     best = breaks[-1] + 1 if kept else math.inf
     finite = lambda ticks: ticks if math.isfinite(ticks) else None
@@ -1259,6 +1303,26 @@ def main(argv=None):
                 ways.append(partial)
         judge(entry, candidate, first, path, tick)
         write(entry)
+    moved_past = set()
+    for number in range(args.passes):
+        if stopped() or not within:
+            break
+        asked = []
+        for base in based():
+            with R.RouteSession((args.build_dir / 'scene-start-probe').resolve(), args.asset_root.resolve(), origin) as session, \
+                    S.World(session, ticks=args.track_ticks, calibrate=False) as world, world.root.keep() as walker:
+                found, ticks, places, *_ = F.breaks_of(walker, R.load_route(base[2], origin).pads)
+            asked += [(saved, candidate, slot, goal, tick, base) for saved, candidate, slot, goal, tick in
+                      passing(found, ticks, places, within, costs.hoped) if candidate not in searched]
+        # One target's moves are all hoped alike (what is saved is its own leg), and a target once asked
+        # about waits its turn behind those that have not been: the most to gain of each target first.
+        asked.sort(key=lambda row: (row[2] in moved_past, -row[0]))
+        passed = next((row for row in asked if mine(row[1])), None)
+        if passed is None:
+            break
+        saved, candidate, slot, goal, tick, base = passed
+        moved_past.add(slot)
+        pick(candidate, f'pass-{number:02d}', base[1][-1] + 1, move=list(base[0]), passed={'target': slot, 'before': goal, 'tick': tick, 'saved': round(saved)})
     for number in range(args.moves):
         if stopped():
             break

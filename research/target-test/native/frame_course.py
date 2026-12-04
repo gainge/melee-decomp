@@ -165,7 +165,7 @@ class Course:
             """A later round's search on one share: the best move no other has claimed while any is hoped
             better than its base, then the model's picks; with --hope, `c` from beyond the moves and by hope alone."""
             return [*(['--beyond', '--hopeful'] if kind == 'c' and args.hope else []), '--arena', shares[kind], '--route', self.state['best'],
-                    '--survey', args.survey, '--joins', args.joins, '--moves', args.moves, '--tries', args.tries, '--bases', args.bases, '--claims', folder / 'claims',
+                    '--survey', args.survey, '--joins', args.joins, '--passes', args.passes, '--moves', args.moves, '--tries', args.tries, '--bases', args.bases, '--claims', folder / 'claims',
                     '--stop', folder / 'stop', *resume()]
 
         if pool:
@@ -638,6 +638,7 @@ def argument_parser():
     parser.add_argument('--partial', action=argparse.BooleanOptionalAction, default=False,
                         help='a pass of a route begins a few breaks before where the pass that made it first changed it')
     parser.add_argument('--moves', type=int, default=2, help='as frame_orders --moves, for each search of a later round')
+    parser.add_argument('--passes', type=int, default=0, help='as frame_orders --passes, for each search of a later round')
     parser.add_argument('--tries', type=int, default=1, help='as frame_orders --tries, for each search of a later round')
     parser.add_argument('--bases', type=int, default=3, help='as frame_orders --bases')
     parser.add_argument('--again', type=int, default=1,
