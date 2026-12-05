@@ -3173,6 +3173,49 @@ first and the top target third. The same proposals at a beam of 500 (`course-21`
 all given up as late; which of the beam and the proposals the gain is owed to is not
 separated.
 
+### An order priced as a line through the course: 523 ticks (2026-12-04/05)
+
+The loop above, resumed for a second budget, gained nothing in five further rounds. What
+it would ask next showed why: the model's own figures for its proposals ran from 329 to
+478 for orders that come to 540 and over, so nothing told a proposal worth a search from
+one that was not, and a search is forty minutes. A round worked out two orders and looked
+at none.
+
+**A narrow search as a screen did not do.** Six orders searched at beams of 150 and 400
+kept the soonest soonest and scrambled the rest (the second soonest came last). Built
+into the loop (`frame_course --screen`), twelve proposals a round searched at 150 from
+where each parts from its base: the loop's own best order, searched so from the origin,
+was given up past tick 740, and every proposal came 100 to 200 ticks sooner than it. A
+narrow beam fails an order that turns on refined play, and a proposal keeps the refined
+stretch of its base before it parts. The setting is kept, off.
+
+**The sketch** (`experiments/order-sketch/sketch.py`). Each target has the places it is
+known to break from: beside it for a hit, and wherever a survey or a search has seen a
+projectile break it, with the flight and the targets that must be gone first. An order is
+a walk from place to place at one pace over the guide's distances; a hit costs a move, a
+shot holds the fighter for its move's length while it travels on and breaks its target in
+its own time; the soonest walk over the choice of places is the order's price. No engine:
+788 places measured in six seconds, an order priced in a fifth of a millisecond, every
+order of the course (3.6 million) in twelve minutes. It is the user's account of routing
+by hand, a line through the course judged before anything is worked out.
+
+- Against the 22 orders searched from the origin, rank agreement with searches at 1500
+  was 0.79 to 0.83, and with searches at 500, 0.43.
+- Its first pricing let a shot cost the press alone, and its soonest orders fired jolts
+  seventeen ticks apart. With a shot holding the fighter, the soonest order of all is
+  **1, 6, 4, 2, 9, 3, 5, then the right three**: the top target from the spawn, the left
+  side, the target beside the spawn and the bottom target on the crossing, the right side
+  last. No loop had asked for the first or the third of those.
+- Searched once at 1500: **526**. Its fourth (1, 9, 4, 2, 6, 3, 5, …): 554. Refined by one
+  round of a loop seeded with the route: **523 ticks, 398 frames, 6.63**, captured and
+  matched (`beam-pichu-samus-398-01`). The record is 6.55.
+- It prices the record's own order 65 ticks behind its soonest and outside its first two
+  thousand, where a search has it 5 to 20 ticks sooner: what it makes of the second
+  target is wrong. Its scale is high (617 for an order searched at 506).
+
+Its three constants are untuned and it was shaped on this course: one pairing. It routes
+only through places something has surveyed or happened on.
+
 ## Next work and acceptance
 
 *The plan as of 2026-10-18, kept as a record. The current open problems and next work
