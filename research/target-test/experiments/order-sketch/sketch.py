@@ -48,9 +48,9 @@ class Node:
     until it is under way again and until it can act again, the ticks more to the break, the targets
     that must be gone, and for a target on a cycle the part of the cycle the move may begin in."""
 
-    def __init__(self, slot, cells, leave, cost, held, flight, mask=0, shot=False, cycle=(0, 0, 0)):
+    def __init__(self, slot, cells, leave, cost, held, flight, mask=0, shot=False, cycle=(0, 0, 0), source=None):
         self.slot, self.cells, self.leave, self.cost, self.held, self.flight = slot, cells, leave, cost, held, flight
-        self.mask, self.shot, self.cycle = mask, shot, cycle
+        self.mask, self.shot, self.cycle, self.source = mask, shot, cycle, source
 
 
 def gathered(field, slot, places, press, held, cycle=None):
@@ -216,8 +216,52 @@ def speeds_of(world, start):
     return far / 40.0, top / max(1, took), fell or 2.0
 
 
+SOON = 8            # ticks sooner than a shot is known to take that a break may still be its
+NEAR = 30.0         # units from a target within which the move that broke it was a hit
+
+
+def legs_of(walker, pads, track, periods, press, fires):
+    """What a searched route did, as the sketch would say it: [(target, where the fighter was when it made
+    the move that broke it, the tick it began the move, the tick the target broke, whether it was a
+    shot)], in the order the moves were made.
+
+    A move is a hit where the fighter is beside the target as it breaks. Otherwise it is the last
+    projectile of its own to appear, before the break, at a place the target is known to break from
+    (`fires(target, x, y)`), begun `press` ticks sooner; a break that no such projectile answers for is
+    left out, and the route's ways on either side of it with it. With two projectiles out, the last to
+    appear is not the one that broke the target: taken so, a Thunder cast as a jolt came in was the
+    jolt's target's too, from where no shot reaches it."""
+    places, appeared, breaks, mask, items = [tuple(walker.state['position'])], [], [], walker.state['broken_targets'], walker.state['own_items']
+    for tick, pad in enumerate(pads, 1):
+        state = walker.step((pad,))
+        places.append(tuple(state['position']))
+        if state['own_items'] > items:
+            appeared.append(tick)
+        items = state['own_items']
+        new = state['broken_targets'] & ~mask
+        breaks += [(slot, tick) for slot in range(new.bit_length()) if new >> slot & 1]
+        mask = state['broken_targets']
+        if state['terminal']:
+            break
+    out = []
+    for slot, tick in breaks:
+        target = track[min(tick, len(track) - 1)][slot]
+        if math.dist(places[tick], target) <= NEAR:
+            out.append((slot, places[tick], tick - HIT, tick, False))
+            continue
+        # (And no sooner after it than a shot from there is known to take: a later projectile from a place
+        # the target does break from, out for a tenth of that, is another's.)
+        fired = [at for at in appeared if at <= tick and tick - at >= fires(slot, *places[at]) - SOON]
+        if fired:
+            began = max(0, fired[-1] - int(press))
+            out.append((slot, places[began], began, tick, True))
+        else:
+            out.append((slot, None, tick, tick, True))
+    return sorted(out, key=lambda leg: (leg[2], leg[3]))
+
+
 class Sketch:
-    def __init__(self, case, build_dir, vocabulary, log=lambda *_: None):
+    def __init__(self, case, build_dir, vocabulary, log=lambda *_: None, routes=()):
         origin = R.Origin(Path(case))
         with R.RouteSession((Path(build_dir) / 'scene-start-probe').resolve(), (LOCAL / 'extracted/files').resolve(), origin) as session:
             with S.World(session, calibrate=False) as world:
@@ -242,6 +286,25 @@ class Sketch:
                 for began, field in samples:
                     now = kept.index(id(field)) if id(field) in kept else now
                     self.standing[began:] = now
+                press = float(pickle.loads(Path(vocabulary).read_bytes()).get('commit', {}).get(origin.id, {}).get('lead', 17))
+                told = pickle.loads(Path(vocabulary).read_bytes())
+                where = {}
+                for name in ('shots', 'behind'):
+                    for (px, py, target), value in told.get(name, {}).get(origin.id, {}).items():
+                        key, ticks = (target, round(px / COARSE), round(py / COARSE)), value if name == 'shots' else value[0]
+                        where[key] = min(ticks, where.get(key, ticks))
+                for target, entry in told.get('windows', {}).get(origin.id, {}).items():
+                    for found in entry['phases'].values():
+                        for px, py, ticks in found:
+                            key = (target, round(px / COARSE), round(py / COARSE))
+                            where[key] = min(ticks - press, where.get(key, ticks - press))
+                # The least ticks a shot from about a place is known to take to a target: endless where none is.
+                fires = lambda target, px, py: min((where.get((target, round(px / COARSE) + dx, round(py / COARSE) + dy), math.inf)
+                                                    for dx in (-1, 0, 1) for dy in (-1, 0, 1)))
+                walked = []
+                for path in routes:
+                    with world.root.keep() as walker:
+                        walked.append(legs_of(walker, R.load_route(Path(path), origin).pads, track, periods, press, fires))
         learned = pickle.loads(Path(vocabulary).read_bytes())
         pick = lambda name: learned.get(name, {}).get(origin.id, {})
         press, held = float(pick('commit').get('lead', 17)), float(pick('commit').get('held', 57))
@@ -250,9 +313,28 @@ class Sketch:
         log(f'first acts at tick {self.start}; speeds across, up, down {[round(speed, 2) for speed in speeds]}, climb off a floor {climb:.0f}; '
             f'a shot is out {press:.0f} ticks after its press and holds the fighter {held:.0f}; targets that move {sorted(periods)}; '
             f'{len(fields)} of {len(spans)} arrangements of the lines; {len(self.nodes)} places')
+        # What searched routes did: each move of theirs a place of its target's, with the break as it came,
+        # and from the place of the move before it the ticks the route took between the two (self.known).
+        # The ways the sketch measures are a fighter's speeds over open cells; a route's are what the
+        # fighter did, and stand for every order that goes the same way between the same two targets.
+        learned_legs = []
+        for source, legs in enumerate(walked):
+            last = None
+            for slot, place, began, broke, shot in legs:
+                cell = fields[0].open_cell(*place) if place is not None else None
+                if cell is None:
+                    last = None
+                    continue
+                period = periods.get(slot, 0)
+                step = max(1, period // PARTS) if period else 0
+                cycle = (period, (began - step // 2) % period, step) if period else (0, 0, 0)
+                cost = press if shot else HIT
+                self.nodes.append(Node(slot, [cell], cell, cost, held if shot else HIT, float(max(0.0, broke - began - cost)), 0, shot, cycle, source))
+                learned_legs.append((source, last, len(self.nodes) - 1, began))
+                last = (slot, cell, began)
         self.slots = sorted(track[first])
         # (The ways are a minute and a half of thirty cores to measure, and the same until the vocabulary learns.)
-        kept = LOCAL / 'sketch' / (hashlib.sha256(Path(vocabulary).read_bytes() + origin.id.encode() + repr((speeds, climb, len(fields))).encode()).hexdigest()[:16] + '.npy')
+        kept = LOCAL / 'sketch' / (hashlib.sha256(Path(vocabulary).read_bytes() + origin.id.encode() + repr((speeds, climb, len(fields), [str(path) for path in routes], [(node.slot, node.leave) for node in self.nodes])).encode()).hexdigest()[:16] + '.npy')
         if kept.exists():
             self.table = numpy.load(kept)
         else:
@@ -270,6 +352,33 @@ class Sketch:
         self.one = numpy.zeros((len(self.nodes) + 1, len(self.nodes)), dtype=bool)
         for m, n in one:
             self.one[m, n] = True
+        self.source = numpy.array([-1 if node.source is None else node.source for node in self.nodes])
+        self.known = {}     # by route: (m, n, the ticks from the move at m beginning to the move at n beginning)
+        width = fields[0].width
+        near = lambda a, b: math.hypot((a % width - b % width) * G.CELL, (a // width - b // width) * G.CELL) <= 1.5 * COARSE
+        for source, last, n, began in learned_legs:
+            if last is None:
+                self.known.setdefault(source, []).append((len(self.nodes), n, began - self.start))
+                continue
+            slot, cell, before = last
+            for m in self.of[slot]:
+                if near(self.nodes[m].leave, cell):
+                    self.known.setdefault(source, []).append((int(m), n, began - before))
+        self.legs = numpy.full((len(self.nodes) + 1, len(self.nodes)), numpy.inf)
+        self.learn()
+
+    def learn(self, without=None):
+        """Take the searched routes' own ticks between their moves, all but `without`'s (a route left out to
+        see what the others say of its order)."""
+        self.without = without
+        self.legs[:] = numpy.inf
+        for source, rows in self.known.items():
+            if source != without:
+                for m, n, ticks in rows:
+                    self.legs[m, n] = min(self.legs[m, n], ticks)
+
+    def cost_of(self, at):
+        return numpy.where(at < len(self.nodes), self.cost[numpy.minimum(at, len(self.nodes) - 1)], 0.0)
 
     def price(self, order):
         """(ticks, [node of each target], [the tick each move begins]) of an order: the walk through a
@@ -278,12 +387,14 @@ class Sketch:
         busy = clock.copy()
         for slot in order:
             here = self.of[slot]
-            here = here[(self.mask[here] & ~gone) == 0]
+            here = here[((self.mask[here] & ~gone) == 0) & (self.source[here] != (-2 if self.without is None else self.without))]
             # Under way from the last place as soon as its press is made, by the lines as they then stand,
             # and able to act again only when its move is over: a shot holds the fighter long past the
             # press, and travels meanwhile.
             lines = self.standing[numpy.minimum(numpy.nan_to_num(clock, posinf=0.0), len(self.standing) - 1).astype(int)]
             began = numpy.maximum(clock[:, None] + self.table[lines[:, None], at[:, None], here[None, :]], busy[:, None])
+            # (Or as a searched route went between the two: from its move there beginning to its move here.)
+            began = numpy.minimum(began, (clock - self.cost_of(at))[:, None] + self.legs[at][:, here])
             # A target on a cycle: the move waits for the part of the cycle it is good in.
             period = self.period[here]
             if period.any():
@@ -315,12 +426,16 @@ def main():
     parser.add_argument('build_dir', type=Path)
     parser.add_argument('vocabulary', type=Path)
     parser.add_argument('--orders', type=Path)
+    parser.add_argument('--learn', type=Path, nargs='*', default=[], help='searched routes whose own ways between their moves are taken')
+    parser.add_argument('--leave', action='store_true',
+                        help='with --orders and --learn: an order whose row names its route (a fourth entry, an index into --learn) '
+                             'is priced with that route left out')
     parser.add_argument('--every', action='store_true', help='price every order of the course and list the soonest')
     parser.add_argument('--walk', type=lambda text: [int(slot) for slot in text.split(',')], nargs='*', default=[],
                         help='orders whose walks are shown, place by place')
     args = parser.parse_args()
     began = time.time()
-    sketch = Sketch(args.case, args.build_dir, args.vocabulary, lambda text: print(text, file=sys.stderr))
+    sketch = Sketch(args.case, args.build_dir, args.vocabulary, lambda text: print(text, file=sys.stderr), args.learn)
     print(f'{time.time() - began:.1f} s to measure the ways', file=sys.stderr)
     for order in args.walk:
         price, picks = sketch.price(order)
@@ -332,7 +447,11 @@ def main():
                   + (' (the same shot)' if shared else '') + (f' (in its cycle of {node.cycle[0]} from {node.cycle[1]})' if node.cycle[0] else ''))
     if args.orders:
         rows = json.loads(args.orders.read_text())
-        priced = [(sketch.price(order)[0], ticks, label, order) for order, ticks, label in rows]
+        priced = []
+        for order, ticks, label, *route in rows:
+            sketch.learn(route[0] if route and args.leave else None)
+            priced.append((sketch.price(order)[0], ticks, label, order))
+        sketch.learn()
         for price, ticks, label, order in sorted(priced):
             print(f'{price:7.1f}  {ticks!s:>5}  {label:<18} {order}')
         for group in sorted({label.split(':')[0] for _, _, label, _ in priced}):
