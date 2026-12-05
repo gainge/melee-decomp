@@ -3216,6 +3216,65 @@ by hand, a line through the course judged before anything is worked out.
 Its three constants are untuned and it was shaped on this course: one pairing. It routes
 only through places something has surveyed or happened on.
 
+### The sketch refined, and tried on Mario's courses (2026-12-05)
+
+**Why it mispriced Pichu's second target.** Its walk for the record's order never took
+that target by the jump from the spawn the record takes it with: the guide's distance
+counts a unit of climb as a unit and a half of level ground, and at one pace the 33
+ticks of that jump were 137. Travel is now in ticks at the fighter's own speeds across,
+up and down, measured from the engine, a step both ways taking the longer of the two.
+The record's order went from 617 to 574 and from outside the first two thousand to
+1156th; rank agreement with the loop's searches at 1500, 0.79 to 0.98. Walked beside
+the record's splits it then stands within 13 ticks through seven targets (184/197,
+288/292, 389/388, the bottom target's break 518/510), and takes the right three one
+at a time in 95 ticks where one Thunder takes them in 40.
+
+**One move for several targets** was tried by counting two targets' shots from one place
+one shot, and chained: a jolt, a Thunder and a hit from one floor became one move that
+broke four targets, and every order came to 350. The vocabulary kept each target's
+places apart. Searches and the survey now keep which targets one press broke together
+(`Vocabulary.volleys`), and the sketch counts a shot shared only where that was seen;
+no vocabulary yet holds any.
+
+**A climb that runs out** (as the guide's): a cell climbed spends one of the cells of
+climb the fighter has off a floor, which standing gives back.
+
+**Mario, three courses**, his learned shots dropped (made before the fix) and his
+fireball surveyed again; one search at 1500 of each order, from one vocabulary:
+
+| Course | Order | Sketch | Searched |
+|---|---|---|---|
+| Marth's (IBG) | the record's | 961 | 712 |
+| | the system's (598 refined) | 794 | 741 |
+| | the sketch's third | 741 | 758 |
+| | the sketch's first | 741 | 827 |
+| Yoshi's | the sketch's second | 723 | 683 |
+| | the system's (560 refined) | 771 | 685 |
+| | the sketch's first | 718 | 812 |
+| Link's | the sketch's first | 593 | 624 |
+| | its hundredth | 607 | 621 |
+| | its 1999th | 629 | 755 |
+| | its second | 595 | 765 |
+| | at random | 851 | 853 |
+| | at random | 893 | 840 |
+
+- **Marth's: the wrong way round.** Two of its targets move, and the sketch has each
+  target where it stands at one tick: its walk for the record's order allows 156 ticks
+  for a climb to a target the record strikes, lower in its travel, in 72. Mario's own
+  speeds were not the fault (measured along his best route: 1.2 units a tick upward
+  over forty ticks, as the sketch has it).
+- **Yoshi's: no better than the order there was.** One target moves; the highest stands
+  in the cup.
+- **Link's: it tells the good from the bad and not the good from one another.** Its first
+  two thousand orders search at 620 to 770 and orders at random at 840 to 850, near what
+  it prices them; among its first two thousand its price says nothing. Link's lines
+  move too (sixteen arrangements over the run), and the sketch has those of one tick.
+- A crash it turned up: the launch survey stepped a run that had ended where it placed
+  the fighter (`climb_survey.launches`); it now stops there.
+
+What the sketch is, so far: a filter of every order down to a few thousand, sound on a
+course whose targets and lines stand still, and not yet a ranking within them.
+
 ## Next work and acceptance
 
 *The plan as of 2026-10-18, kept as a record. The current open problems and next work

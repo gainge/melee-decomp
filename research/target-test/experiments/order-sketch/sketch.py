@@ -15,6 +15,8 @@ import heapq
 import itertools
 import json
 import math
+import multiprocessing
+import os
 from pathlib import Path
 import pickle
 import sys
@@ -23,6 +25,7 @@ import time
 import numpy
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / 'native'))
+import frame_beam as F  # noqa: E402
 import geometry as G    # noqa: E402
 import route as R       # noqa: E402
 import sim as S         # noqa: E402
@@ -72,27 +75,37 @@ def nodes_of(field, targets, shots, behind, volleys):
     return out, one
 
 
-def flood(field, seeds, across, up, down):
-    """The ticks from every open cell to the nearest of `seeds`, at the fighter's own speeds: a cell
-    across, up and down each take what the fighter takes over them, and a step that is both takes the
-    longer of the two, since it moves both ways at once.
+def flood(field, seeds, across, up, down, levels, stands):
+    """The ticks to the nearest of `seeds` from every open cell with each climb left (cell * levels + cells
+    of climb left), at the fighter's own speeds: a cell across, up and down each take what the fighter
+    takes over them, and a step that is both takes the longer of the two, since it moves both ways at once.
+    A cell climbed spends one of the cells of climb the fighter has, which standing on a floor gives back.
 
     The guide's distance counts a unit of climb as a unit and a half of level ground, which at one pace
     made the forty ticks of a jump to a target sixty units up a hundred and forty: the sketch took every
-    high target by a shot from below and never by the jump the record takes it with."""
+    high target by a shot from below and never by the jump the record takes it with. And a climb with no
+    end to it made a target over open air as near as one over a floor: on Link's course the sketch led
+    Mario sixty units up from under a target, and the search of that order spent 264 ticks there."""
     width, height, blocked = field.width, field.height, field.blocked
-    ticks = [math.inf] * (width * height)
+    ticks, top = [math.inf] * (width * height * levels), levels - 1
     queue = []
     for cell in seeds:
-        ticks[cell] = 0.0
-        queue.append((0.0, cell))
+        for left in range(levels):
+            ticks[cell * levels + left] = 0.0
+            queue.append((0.0, cell * levels + left))
     heapq.heapify(queue)
     # (Outward from the seeds: a step from `neighbour` to `cell` climbs when the cell lies above it.)
     moves = [(di, dj, max(abs(di) * across, up if dj < 0 else down if dj > 0 else 0.0)) for di in (-1, 0, 1) for dj in (-1, 0, 1) if di or dj]
     while queue:
-        d, cell = heapq.heappop(queue)
-        if d > ticks[cell]:
+        d, state = heapq.heappop(queue)
+        if d > ticks[state]:
             continue
+        cell, left = divmod(state, levels)
+        if left == top and stands[cell]:
+            for less in range(cell * levels, cell * levels + top):
+                if d < ticks[less]:
+                    ticks[less] = d
+                    heapq.heappush(queue, (d, less))
         i, j = cell % width, cell // width
         for di, dj, step in moves:
             ni, nj = i + di, j + dj
@@ -101,22 +114,38 @@ def flood(field, seeds, across, up, down):
             neighbour = nj * width + ni
             if blocked[neighbour] or (di and dj and (blocked[j * width + ni] or blocked[nj * width + i])):
                 continue
-            if d + step < ticks[neighbour]:
-                ticks[neighbour] = d + step
-                heapq.heappush(queue, (d + step, neighbour))
+            before = left + 1 if dj < 0 else left
+            if before > top:
+                continue
+            at = neighbour * levels + before
+            if d + step < ticks[at]:
+                ticks[at] = d + step
+                heapq.heappush(queue, (d + step, at))
     return ticks
 
 
-def distances(field, nodes, start, speeds):
+FLOODING = None     # what a pool's makers flood with: theirs from the fork that made them
+
+
+def _flooded(index):
+    field, nodes, leave, across, up, down, levels, stands = FLOODING
+    ticks = flood(field, nodes[index][1], across, up, down, levels, stands)
+    return [ticks[cell * levels + left] for cell, left in leave]
+
+
+def distances(field, nodes, start, speeds, climb):
     """T[a][b]: the ticks from where node a is left to node b; row len(nodes) is from `start`. `speeds` are
-    the units a tick the fighter makes across, up and down."""
+    the units a tick the fighter makes across, up and down, and `climb` the units it can rise off a floor.
+    A place on a floor is left with the whole climb, and one in the air with half of it."""
+    global FLOODING
     across, up, down = (G.CELL / speed for speed in speeds)
-    leave = [node[2] for node in nodes] + [start]
-    table = numpy.full((len(nodes) + 1, len(nodes)), numpy.inf)
-    for index, node in enumerate(nodes):
-        ticks = flood(field, node[1], across, up, down)
-        table[:, index] = [ticks[cell] for cell in leave]
-    return table
+    levels, stands = int(climb / G.CELL) + 1, field.stands()
+    leave = [(cell, levels - 1 if stands[cell] else levels // 2) for cell in [node[2] for node in nodes] + [start]]
+    FLOODING = (field, nodes, leave, across, up, down, levels, stands)
+    with multiprocessing.get_context('fork').Pool(min(24, os.cpu_count() or 1)) as makers:
+        columns = makers.map(_flooded, range(len(nodes)), chunksize=4)
+    FLOODING = None
+    return numpy.array(columns).T
 
 
 def speeds_of(world, start):
@@ -146,10 +175,10 @@ def speeds_of(world, start):
 
 
 class Sketch:
-    def __init__(self, field, targets, shots, behind, start, speeds, volleys=None):
+    def __init__(self, field, targets, shots, behind, start, speeds, climb, volleys=None):
         self.nodes, one = nodes_of(field, targets, shots, behind, volleys or {})
         self.slots = sorted(targets)
-        self.table = distances(field, self.nodes, field.open_cell(*start), speeds)
+        self.table = distances(field, self.nodes, field.open_cell(*start), speeds, climb)
         self.of = {slot: numpy.array([index for index, node in enumerate(self.nodes) if node[0] == slot]) for slot in self.slots}
         self.cost = numpy.array([node[3] for node in self.nodes])
         self.flight = numpy.array([node[4] for node in self.nodes])
@@ -208,13 +237,14 @@ def main():
                     state, START = walker.step((origin.neutral(),)), START + 1
                 start = tuple(state['position'])
             speeds = speeds_of(world, START)
-            print('speeds across, up, down:', [round(speed, 2) for speed in speeds], file=sys.stderr)
+            climb = sum(F.climbing(world)[0])
+            print('speeds across, up, down:', [round(speed, 2) for speed in speeds], 'climb off a floor:', round(climb, 1), file=sys.stderr)
     learned = pickle.loads(args.vocabulary.read_bytes())
     commit = learned.get('commit', {}).get(origin.id, {})
     PRESS, HELD = float(commit.get('lead', PRESS)), float(commit.get('held', HELD))
     print(f'first acts at tick {START}; a shot is out {PRESS:.0f} ticks after its press and holds the fighter {HELD:.0f}', file=sys.stderr)
     began = time.time()
-    sketch = Sketch(field, targets, learned.get('shots', {}).get(origin.id, {}), learned.get('behind', {}).get(origin.id, {}), start, speeds,
+    sketch = Sketch(field, targets, learned.get('shots', {}).get(origin.id, {}), learned.get('behind', {}).get(origin.id, {}), start, speeds, climb,
                     learned.get('volleys', {}).get(origin.id, {}))
     print(f'{len(sketch.nodes)} places, {time.time() - began:.1f} s to measure between them', file=sys.stderr)
     if args.orders:

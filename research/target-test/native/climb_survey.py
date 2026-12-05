@@ -385,10 +385,14 @@ def launches(world, moves, attributes):
             else:
                 state = walker.step((R.Place(origin, wx - side * 1.0, wy, side, toward, drift=float(side)),))
                 for _ in range(12):
-                    if state['wall']:
+                    if state['wall'] or state['terminal']:
                         break
                     state = walker.step((toward,))
-                state = walker.step((press,))
+                if not state['terminal']:
+                    state = walker.step((press,))
+            if state['terminal']:
+                # (Placed where the run ends: over a target that was the last, or past the course's edge.)
+                return None, False, 0.0, 0, 0.0, None
             y0, touched, contact, jumped, top, at, falls = state['position'][1], None, 0.0, False, 0.0, 0, None
             rose = False
             for tick in range(1, FOLLOW):
