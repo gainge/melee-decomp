@@ -249,7 +249,15 @@ class Course:
                 continue
             if isinstance(row, dict) and row.get('order') and row['order'] not in [known['order'] for known in rows]:
                 rows.append(row)
-        rows, lanes = rows[:args.screen], max(1, min(SCREENS, len(rows)))
+        # Half by a route's path and half by the model's hope: neither kind's first few are the other's.
+        passed, moved = [row for row in rows if row.get('passed')], [row for row in rows if not row.get('passed')]
+        rows = (passed[:args.screen - min(len(moved), args.screen // 2)] + moved[:args.screen // 2])[:args.screen]
+        # And the best order itself, from the earliest tick any of them parts from its route at: what a
+        # narrow search makes of an order is set against what it makes of the one there is.
+        best = next((known for known in self.state['known'] if known['route'] == self.state['best']), None)
+        if best is not None and rows:
+            rows.append({'order': list(best['order']), 'of': self.state['best'], 'from': min(row.get('from') or 0 for row in rows), 'reference': True})
+        lanes = max(1, min(SCREENS, len(rows)))
         for start in range(0, len(rows), lanes):
             if (folder / 'stop').exists():
                 break
@@ -268,7 +276,7 @@ class Course:
             last = json.loads(log.read_text().splitlines()[-1]) if log.exists() and log.stat().st_size else {}
             row['screened'] = last.get('ticks') if last.get('event') == 'end' else None
         (folder / 'screen.json').write_text(json.dumps(rows, indent=1) + '\n')
-        found = sorted((row['screened'], row['order']) for row in rows if row['screened'])
+        found = sorted((row['screened'], row['order']) for row in rows if row['screened'] and not row.get('reference'))
         return [order for _, order in found[:args.lanes]]
 
     def candidates(self, number):
