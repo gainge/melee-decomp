@@ -59,6 +59,7 @@ import tidy
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[2]
 BACK = 3            # breaks before the place a route's last pass first changed it that its next pass begins
+SCREENS = 6         # narrow searches of a screen side by side
 GAIN = 0.01         # a pass that gained this share of a route's ticks is worth another (frame_orders.GAIN)
 
 
@@ -173,6 +174,7 @@ class Course:
 
         if pool:
             self.pool(share=True)
+        kept = self.screen(folder, common, resume(), arena) if args.screen and self.state['best'] is not None else []
         if self.state['best'] is None:
             # (Without a seed, from the origin with nothing to beat; a round that completes nothing is asked so
             # again, resuming from what its searches given up had reached.)
@@ -189,7 +191,8 @@ class Course:
             # to one search and the picks to another, a round in which no move was hoped better left a third
             # of the host idle. And picks all charged for their untried pairs stay by the orders known: an
             # order hoped at 656 with four pairs untried stood behind three hoped at 664 to 695 with two.)
-            asked = {kind: stream(kind) for kind in kinds}
+            asked = {kind: stream(kind) + (['--ask', ','.join(map(str, kept[index]))] if index < len(kept) else [])
+                     for index, kind in enumerate(kinds)}
         vocabulary = {kind: self.vocabularies['abc'.index(kind[0])] for kind in asked}
         running = {name: self.run('frame_orders.py', [*common, *arguments, '--output', folder / name, '--vocabulary', vocabulary[name]],
                                   folder / f'{name}.log') for name, arguments in asked.items()}
@@ -221,6 +224,52 @@ class Course:
             time.sleep(args.poll)
         codes = [running[name].wait() for name in asked]
         return {name: {'arguments': list(map(str, arguments)), 'exit': code} for (name, arguments), code in zip(asked.items(), codes)}
+
+    def screen(self, folder, common, resume, arena):
+        """The orders of many proposed that a narrow search of each finds soonest, as many as a round has
+        searches for: [order].
+
+        What an order comes to is known only by searching it, forty minutes at the beam that tells two
+        orders apart, and the model's own figure for one says nothing (329 to 478 hoped of orders that
+        came to 540 and over): a round asked two orders and looked at none. A search at a tenth of the
+        beam is a ninth of the work. Of six orders on Samus's course it had the soonest soonest, by
+        thirty ticks, and the rest in no order at all (the second soonest last): it finds an order that
+        stands out and loses some that are merely good, which many looked at make up for."""
+        args, out = self.args, folder / 'screen'
+        out.mkdir(exist_ok=True)
+        listed = self.run('frame_orders.py', [*common, '--route', self.state['best'], '--dry', '--passes', args.screen, '--moves', args.screen // 2,
+                                              '--tries', 0, *(['--segments'] if args.segments else []), '--bases', args.bases, *resume,
+                                              '--output', out / 'listed', '--vocabulary', self.vocabularies[0]], out / 'listed.log')
+        listed.wait()
+        rows = []
+        for line in (out / 'listed.log').read_text().splitlines():
+            try:
+                row = json.loads(line)
+            except ValueError:
+                continue
+            if isinstance(row, dict) and row.get('order') and row['order'] not in [known['order'] for known in rows]:
+                rows.append(row)
+        rows, lanes = rows[:args.screen], max(1, min(SCREENS, len(rows)))
+        for start in range(0, len(rows), lanes):
+            if (folder / 'stop').exists():
+                break
+            running = []
+            for index, row in enumerate(rows[start:start + lanes], start):
+                begun = ['--route', row['of'], '--from-tick', row['from']] if row.get('of') and row.get('from') else []
+                running.append(self.run('frame_beam.py', [
+                    *self.shared, *self.tables, *begun, '--order', ','.join(map(str, row['order'])), '--output', out / f'{index:02d}.json',
+                    '--beam', args.screen_beam, '--arena', max(2, arena // lanes), '--scorers', 2, '--vocabulary', self.vocabularies[0], '--frozen',
+                    '--limit', int(self.state['ticks'] * 1.4), *(['--lift'] if args.lift else []), *(['--steer'] if args.steer else [])],
+                    out / f'{index:02d}.out'))
+            for process in running:
+                process.wait()
+        for index, row in enumerate(rows):
+            log = out / f'{index:02d}.log.jsonl'
+            last = json.loads(log.read_text().splitlines()[-1]) if log.exists() and log.stat().st_size else {}
+            row['screened'] = last.get('ticks') if last.get('event') == 'end' else None
+        (folder / 'screen.json').write_text(json.dumps(rows, indent=1) + '\n')
+        found = sorted((row['screened'], row['order']) for row in rows if row['screened'])
+        return [order for _, order in found[:args.lanes]]
 
     def candidates(self, number):
         """The routes of a round worth refining, soonest first: the soonest of each order that is within
@@ -643,6 +692,10 @@ def argument_parser():
     parser.add_argument('--moves', type=int, default=2, help='as frame_orders --moves, for each search of a later round')
     parser.add_argument('--passes', type=int, default=0, help='as frame_orders --passes, for each search of a later round')
     parser.add_argument('--segments', action='store_true', help='as frame_orders --segments, for each search of a later round')
+    parser.add_argument('--screen', type=int, default=0,
+                        help="orders proposed each later round that are first searched narrowly (--screen-beam), the soonest of "
+                             "which the round's searches then make whole (0: none)")
+    parser.add_argument('--screen-beam', type=int, default=150, help='the beam of a screen\'s searches')
     parser.add_argument('--lanes', type=int, default=3, choices=(2, 3),
                         help="searches of orders side by side in a round, on a share of the arena each (one fewer beside a pass): "
                              "three share thirty workers with their directors and scorers on a host of thirty-two cores")

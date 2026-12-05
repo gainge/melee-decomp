@@ -726,6 +726,8 @@ def argument_parser():
     parser.add_argument('--build-dir', type=Path, required=True)
     parser.add_argument('--asset-root', type=Path, default=ROOT / 'research/target-test/local/extracted/files')
     parser.add_argument('--tries', type=int, default=12, help="orders searched of the model's choosing, after the moves")
+    parser.add_argument('--ask', type=lambda text: [int(slot) for slot in text.split(',')], nargs='*', default=[],
+                        help='orders searched before any other, as given')
     parser.add_argument('--segments', action='store_true',
                         help='the moves are also those of a run of targets: turned about, or moved whole (segments)')
     parser.add_argument('--passes', type=int, default=0,
@@ -1217,7 +1219,7 @@ def main(argv=None):
             # What would be searched, in turn, were each search to teach nothing.
             report['searched'].append({'order': list(candidate), 'estimate': round(estimate), 'hoped': round(hoped),
                                        'chain': round(costs.chain(candidate, True)),
-                                       'untried': [list(pair) for pair in untried], 'from': tick, 'bar': bar, **noted})
+                                       'untried': [list(pair) for pair in untried], 'from': tick, 'of': donor and str(donor), 'bar': bar, **noted})
             searched.add(tuple(candidate))
             print(json.dumps(report['searched'][-1]))
             return
@@ -1325,6 +1327,12 @@ def main(argv=None):
                 ways.append(partial)
         judge(entry, candidate, first, path, tick)
         write(entry)
+    # The orders a screen of many kept (frame_course --screen): each this search's to make, first.
+    for number, candidate in enumerate(args.ask):
+        if stopped():
+            break
+        if tuple(candidate) not in searched and mine(tuple(candidate)):
+            pick(tuple(candidate), f'ask-{number:02d}', None, asked=True)
     moved_past = set()
     for number in range(args.passes):
         if stopped() or not within:
