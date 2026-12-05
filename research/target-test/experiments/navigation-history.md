@@ -3133,6 +3133,46 @@ Withdrawn: that an order's first search does not say how it refines. With the fa
 places gone and the beam at 1500 the first searches rank the two orders as they end
 (585 and 506).
 
+### Orders asked for by a route's own path: 540 ticks (2026-12-04)
+
+How the record's order differs was first measured, by hand-given orders as diagnostics,
+one search each at a beam of 1500. The record's order under three seeds came to 506,
+516 and 521 and the system's to 585, 593 and 615, so one such search tells orders 40
+ticks apart. Each single change to the record's order cost about 40 (the target beside
+the spawn first, 545; the bottom target before it, 547; the far-left target before the
+one in its jolt's way, 552) and leaving the top target for later 87 (593). The two orders
+go round the left of the course opposite ways: no chain of single moves, each better
+than the last, joins them.
+
+The user's account of routing by hand gave the design: a route is first a line through
+the course, judged by how much it doubles back, by its stretches where nothing breaks,
+and by the targets that are awkward wherever they are put.
+
+- **Passing proposals (`frame_orders --passes`).** A searched route's path is walked
+  against the places each target is known to break from; where it passes one on another
+  target's leg, the order with the target taken there is asked for, ranked by what it
+  is hoped to come to (the route's ticks less the target's own leg and the next, plus
+  the way between the two about it and a move). Ranked by what was saved alone, the first
+  proposals were all of the slowest routes, whose legs are longest. Dry, on the system's
+  571 route, the proposals included the top target from the spawn and the target beside
+  the spawn taken on the crossing, neither of which three loops' pair costs had asked.
+- **Segment moves (`--segments`):** a run of targets turned about or moved whole, among
+  the moves the model picks from. No search of the loop below was one.
+- **Lanes (`frame_course --lanes 2`):** a round's order searches two side by side. A wide
+  search is 35 to 40 minutes with the search again that follows it, not the 18 of a
+  first search alone, and memory is no less.
+
+One untouched loop with all three and order searches at 1500 (`course-22-pichu-samus`,
+eight hours, four rounds): **540 ticks, 415 frames, 6.92**, captured and matched
+(`beam-pichu-samus-415-01`), order 3, 6, 1, 2, 4, 9, 5, 0, 8, 7. It began 40 ticks
+behind the other loops (a two-lane first round left the usual best of three picks
+unsearched; since made three whatever the lanes) and every gain was a passing
+proposal's: 579 in round two, refined to 548 in one pass and 540 in the next round. It
+goes round the left side the record's way. It still breaks the target beside the spawn
+first and the top target third. The same proposals at a beam of 500 (`course-21`) were
+all given up as late; which of the beam and the proposals the gain is owed to is not
+separated.
+
 ## Next work and acceptance
 
 *The plan as of 2026-10-18, kept as a record. The current open problems and next work

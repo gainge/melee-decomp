@@ -141,7 +141,9 @@ class Course:
         """A round's searches of orders, run to their end: what each was asked and how it ended."""
         args, folder = self.args, self.out / f'round-{number:02d}'
         folder.mkdir(exist_ok=True)
-        kinds = kinds or ('abc' if args.lanes == 3 else 'ac')
+        # (A first round from nothing is three whatever the lanes: its picks are orders far apart, and with
+        # two the third went unsearched, which on Samus's course was the soonest of them by forty ticks.)
+        kinds = kinds or ('abc' if args.lanes == 3 or self.state['best'] is None else 'ac')
         common = [*self.shared, *self.tables, '--again', args.again, '--band', args.band, '--rough', args.rough, '--close', args.close,
                   *(['--lift'] if args.lift else []), *(['--steer'] if args.steer else []),
                   *(['--each', args.each] if args.each else []), '--beam', args.order_beam]
