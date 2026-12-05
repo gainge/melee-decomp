@@ -3275,6 +3275,48 @@ fireball surveyed again; one search at 1500 of each order, from one vocabulary:
 What the sketch is, so far: a filter of every order down to a few thousand, sound on a
 course whose targets and lines stand still, and not yet a ranking within them.
 
+### The sketch on a course that moves, and taught by searched routes (2026-12-05)
+
+**A course walked as it moves.** A target on a cycle has a place for each tenth of its
+cycle, beside where it then is and wherever the survey saw it break in that part
+(`Vocabulary.windows`), good only then: a walk that comes early waits. The ways between
+places are measured in each of the course's commonest arrangements of its lines (six at
+the most; Samus's course has 17, Link's 16, Marth's 11), and a leg goes by the one
+standing as the fighter sets out. Alone this left Marth's course the wrong way round
+(−0.80 over four orders): the record's order was walked right through two targets and
+far too slowly after.
+
+**Searched routes' own ways** (`sketch.py --learn`). A route is read as the sketch would
+say it: where the fighter was as it made the move that broke each target, when, and when
+the target broke. Each move is a place of its target's with its real flight, and the
+ticks between two moves stand for that leg in any order that goes the same way between
+the same two targets. A far break is a shot's only from a place the target is known to
+break from and no sooner than a shot from there takes (the last projectile to appear is
+not the one that broke the target with two out: taken so, a Thunder broke a jolt's
+target in 16 ticks).
+
+Each order priced with its own route left out:
+
+| Course | Orders | Before | Taught, its own route left out |
+|---|---|---|---|
+| Marth's (IBG) | 4 | −0.80 | 0.80 |
+| Link's | 6 | 0.54 | 0.60 |
+| Samus's (Pichu) | 8 | 0.71 | 0.60 |
+
+**And then forward, which it failed.** Every order of Marth's course priced with the four
+routes' ways (85 minutes: learned places are more places, and every order is walked from
+its beginning). Its first and third, 9, 8, 0, 4, 3, 6, 7, 5, 1, 2 (571) and 9, 8, 4, 3,
+6, 7, 5, 0, 1, 2 (576), both open as the record does and were searched at 1500: **813
+and 799**, behind the record's order (712) and the system's (741). The walk of the first
+has the moving high target shot from the far side of the course in passing, at 415; the
+search never made that shot, went to the target at 603, and came back across the course
+for the last two at 810. Four orders left out one at a time said the taught sketch
+ranks; two orders of its own choosing say it does not yet choose.
+
+What its prices have become: the least of the best legs of several routes, joined as if
+the fighter came to each join as the route did. Pichu's orders price at 380 to 470 where
+they search at 506 to 593.
+
 ## Next work and acceptance
 
 *The plan as of 2026-10-18, kept as a record. The current open problems and next work
