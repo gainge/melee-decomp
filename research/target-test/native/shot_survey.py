@@ -131,7 +131,7 @@ def fired(arena, base, origin, field, moves, lead, grain, hide=0):
 
 
 def survey(session, world, arena, tick, grain, log=print):
-    """(shots, behind, phased, held, lead), or None for a fighter with no projectile.
+    """(shots, behind, phased, held, lead, volleys), or None for a fighter with no projectile.
 
     shots   {(x, y, target): ticks}: where a projectile appearing breaks a target that stands still, every
             target standing, and the ticks from its appearing to the break.
@@ -141,7 +141,8 @@ def survey(session, world, arena, tick, grain, log=print):
     phased  {target: {'period', 'step', 'phases': {phase: [(x, y, ticks)]}}}: a target that moves, standing
             alone, by the phase of its cycle it broke in (the tick of the break over `step`, within the
             period); the ticks are from the press, as window_survey's are of a move's.
-    held, lead: the ticks the press holds the fighter, and those from it to the projectile."""
+    held, lead: the ticks the press holds the fighter, and those from it to the projectile.
+    volleys {(x, y): {targets}}: the sets of standing targets one shot from a place broke together."""
     origin, track = session.origin, world.track
     neutral = origin.neutral()
     every = sum(1 << slot for slot in track[tick])
@@ -161,12 +162,15 @@ def survey(session, world, arena, tick, grain, log=print):
         log(f'the projectile appears {lead} ticks after the press, the fighter held {held} ticks; '
             + ', '.join(f'drift {drift:+.0f} rise {rising:.1f}: moved {across:+.1f}, {up:+.1f}' for drift, rising, across, up in moves))
         standing = fired(arena, base, origin, field, moves, lead, grain)
-        shots, behind = {}, {}
+        shots, behind, volleys = {}, {}, {}
         for shot in filter(None, standing):
             x, y, _, breaks = shot
             for slot, ticks in breaks.items():
                 if slot not in moving:
                     shots[x, y, slot] = min(ticks, shots.get((x, y, slot), ticks))
+            together = frozenset(slot for slot in breaks if slot not in moving)
+            if len(together) > 1:
+                volleys.setdefault((x, y), set()).add(together)
         for slot in sorted(track[tick]):
             if slot in moving:
                 continue
@@ -198,7 +202,7 @@ def survey(session, world, arena, tick, grain, log=print):
         phased[slot] = {'period': period, 'step': step, 'phases': {phase: [(x, y, ticks) for (x, y), ticks in sorted(places.items())]
                                                                    for phase, places in sorted(phases.items())}}
         log(f'target {slot}: a cycle of {period} ticks; places by phase ' + ', '.join(f'{phase}: {len(places)}' for phase, places in sorted(phases.items())))
-    return shots, behind, phased, held, lead
+    return shots, behind, phased, held, lead, volleys
 
 
 def argument_parser():
@@ -223,7 +227,7 @@ def main(argv=None):
     if found is None:
         print(json.dumps({'origin': origin.id, 'places': 0}))
         return
-    shots, behind, phased, held, lead = found
+    shots, behind, phased, held, lead, volleys = found
     vocabulary = F.Vocabulary(len(F.BUTTONS) * len(F.STICKS))
     if args.vocabulary.exists():
         vocabulary.load(args.vocabulary)
@@ -235,6 +239,8 @@ def main(argv=None):
     for key, ticks in shots.items():
         known[key] = min(ticks, known.get(key, ticks))
     vocabulary.behind[origin.id] = behind
+    for place, sets in volleys.items():
+        vocabulary.volleys.setdefault(origin.id, {}).setdefault(place, set()).update(sets)
     windows = vocabulary.windows.setdefault(origin.id, {})
     for slot, entry in phased.items():
         if slot not in windows or (windows[slot]['period'], windows[slot]['step']) != (entry['period'], entry['step']):

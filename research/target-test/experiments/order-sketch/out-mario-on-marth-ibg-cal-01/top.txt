@@ -1,0 +1,31 @@
+<frozen site>:107: RuntimeWarning: Unexpected value in sys.prefix, expected /home/gibson/projects/melee-decomp/.venv, got /home/gibson/projects/melee-decomp/research/target-test/experiments/order-sketch/out-mario-on-marth-ibg-cal-01/../../../../../.venv
+<frozen site>:107: RuntimeWarning: Unexpected value in sys.exec_prefix, expected /home/gibson/projects/melee-decomp/.venv, got /home/gibson/projects/melee-decomp/research/target-test/experiments/order-sketch/out-mario-on-marth-ibg-cal-01/../../../../../.venv
+speeds across, up, down: [1.46, 1.0, 2.3]
+first acts at tick 85; a shot is out 13 ticks after its press and holds the fighter 43
+381 places, 1.8 s to measure between them
+every order priced in 342 s
+  740.7  [2, 1, 5, 9, 8, 0, 4, 6, 3, 7]
+  740.7  [1, 2, 5, 9, 8, 0, 4, 6, 3, 7]
+  740.8  [5, 0, 9, 8, 7, 3, 6, 4, 2, 1]
+  740.8  [5, 0, 9, 8, 7, 4, 3, 6, 2, 1]
+  746.9  [2, 1, 5, 0, 9, 8, 4, 6, 3, 7]
+  746.9  [1, 2, 5, 0, 9, 8, 4, 6, 3, 7]
+  748.0  [5, 0, 9, 8, 7, 6, 3, 4, 2, 1]
+  749.9  [5, 2, 1, 9, 8, 0, 4, 6, 3, 7]
+  749.9  [5, 1, 2, 9, 8, 0, 4, 6, 3, 7]
+  753.9  [5, 0, 9, 8, 7, 6, 4, 3, 2, 1]
+  755.2  [5, 0, 9, 8, 7, 4, 6, 3, 2, 1]
+  756.1  [5, 0, 2, 1, 9, 8, 4, 6, 3, 7]
+  756.1  [5, 0, 1, 2, 9, 8, 4, 6, 3, 7]
+  756.8  [2, 1, 5, 9, 8, 0, 4, 3, 6, 7]
+  756.8  [1, 2, 5, 9, 8, 0, 4, 3, 6, 7]
+  756.9  [5, 9, 8, 7, 0, 3, 6, 4, 2, 1]
+  756.9  [5, 9, 8, 7, 4, 0, 3, 6, 2, 1]
+  756.9  [5, 0, 9, 8, 7, 3, 4, 6, 2, 1]
+  757.2  [1, 5, 0, 9, 8, 7, 3, 6, 4, 2]
+  757.2  [1, 5, 0, 9, 8, 7, 4, 3, 6, 2]
+  758.4  [5, 9, 8, 0, 7, 3, 6, 4, 2, 1]
+  758.4  [5, 9, 8, 0, 7, 4, 3, 6, 2, 1]
+  760.2  [2, 1, 5, 9, 8, 0, 3, 6, 4, 7]
+  760.2  [1, 2, 5, 9, 8, 0, 3, 6, 4, 7]
+  762.4  [5, 9, 8, 0, 4, 7, 3, 6, 2, 1]

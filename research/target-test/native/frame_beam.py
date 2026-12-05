@@ -257,6 +257,7 @@ class Vocabulary:
         self.strikes = {}    # {course: {(x, y, target): ticks}}, the places a move pressed there broke the target, ticks on (a survey's)
         self.windows = {}    # {course: {target: {'period', 'step', 'phases': {phase: [(x, y, ticks)]}}}}: when a moving target breaks from where (window_survey)
         self.behind = {}     # {course: {(x, y, target): (ticks, mask)}}: a shot good once the targets of the mask are broken (shot_survey)
+        self.volleys = {}    # {course: {(x, y): {targets}}}: the sets of targets one press there broke together (Beam.shot, shot_survey)
         self.commit = {}     # {course: {'held': the ticks firing a projectile holds the fighter, 'lead': those before it appears}} (shot_survey)
         self.frozen = False     # no kind already learned is tried whole again: the search is then its inputs' alone
 
@@ -292,7 +293,7 @@ class Vocabulary:
     def save(self, path):
         tidy.publish(path, pickle.dumps({'pads': self.pads, 'grain': (POSITION, VELOCITY), 'later': self.LATER, 'known': self.known,
                                        'shots': self.shots, 'commit': self.commit, 'strikes': self.strikes,
-                                       'windows': self.windows, 'behind': self.behind}))
+                                       'windows': self.windows, 'behind': self.behind, 'volleys': self.volleys}))
 
     def load(self, path):
         """What an earlier search of the same fighter learned: kinds are the fighter's, not the course's.
@@ -302,6 +303,7 @@ class Vocabulary:
         if kept['pads'] == self.pads and tuple(kept.get('grain', (1.0, 0.25))) == (POSITION, VELOCITY):
             self.known, self.shots, self.commit = kept['known'], kept.get('shots', {}), kept.get('commit', {})
             self.strikes, self.windows, self.behind = kept.get('strikes', {}), kept.get('windows', {}), kept.get('behind', {})
+            self.volleys = kept.get('volleys', {})
             if kept.get('later') != self.LATER:
                 self.known = {key: [0, entry[1], entry[2], list(entry[1]), [0] * self.pads] for key, entry in self.known.items()}
 
@@ -640,6 +642,7 @@ class Beam:
             for field in {id(field): field for _, field in self.guide.samples}.values():
                 field.slow = (sum(rise for rise, _ in self.attributes.climbs['free']), *self.attributes.climbs['slow'])
         self.shots = self.vocabulary.shots.setdefault(self.session.origin.id, {})
+        self.volleys = self.vocabulary.volleys.setdefault(self.session.origin.id, {})
         strikes = self.vocabulary.strikes.get(self.session.origin.id, {})
         if args.promise and (self.shots or strikes or self.vocabulary.behind.get(self.session.origin.id)):
             # A place a projectile is known to break a target from is as near it as the shot's ticks are
@@ -1257,6 +1260,11 @@ class Beam:
             if tick >= state['tick'] and slot not in self.phases:
                 key = (round(x / SHOT) * SHOT, round(y / SHOT) * SHOT, slot)
                 self.shots[key] = min(tick - state['tick'], self.shots.get(key, tick - state['tick']))
+        # And which of them it broke together: each target's places are kept apart, and two targets that
+        # break from one place are not thereby one press's (a jolt's and a Thunder's, from one floor).
+        together = frozenset(slot for slot, tick in found.items() if tick >= state['tick'] and slot not in self.phases)
+        if len(together) > 1:
+            self.volleys.setdefault((round(x / SHOT) * SHOT, round(y / SHOT) * SHOT), set()).add(together)
 
     def promise(self, fresh, ends):
         """Credit each child for the targets its articles in flight will break: every end it is judged
