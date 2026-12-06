@@ -166,6 +166,7 @@ WINDOW = 1 << 16                  # goals from here on are a moving target's pha
 ARRIVAL = 24.0                    # the grain of the places arrivals through a stage are told apart by (--until-more)
 ASIDE = 3                         # cells clear of any line about the place a fighter is set aside at
 ASIDE_LATE = 8                    # ticks past the usual a projectile may appear (a fighter that lands first)
+PLANNED = 20.0                    # units about a plan's place within which a moving target's surveyed places are the plan's
 PROMISE = 120                     # ticks a state with a new article of its own is followed for, to see what the article breaks
 FALLING, FALLS = 0.5, 8          # units a tick of falling speed to a niche, and the niches of it at most
 NEAR = 4.0                        # units to the side of its target within which a followed state is not steered
@@ -641,6 +642,8 @@ class Beam:
         if self.lift is not None:
             for field in {id(field): field for _, field in self.guide.samples}.values():
                 field.slow = (sum(rise for rise, _ in self.attributes.climbs['free']), *self.attributes.climbs['slow'])
+        # {target: (x, y, whether by a shot)}: where a sketch of the order has each target taken from (--plan).
+        self.plan = {int(slot): tuple(place) for slot, place in json.loads(args.plan.read_text()).items()} if args.plan else {}
         self.shots = self.vocabulary.shots.setdefault(self.session.origin.id, {})
         self.volleys = self.vocabulary.volleys.setdefault(self.session.origin.id, {})
         strikes = self.vocabulary.strikes.get(self.session.origin.id, {})
@@ -660,8 +663,17 @@ class Beam:
             # counts a target reached from near it round the walls, and a hit takes no notice of walls.
             for (x, y, slot), ticks in strikes.items():
                 shots.setdefault(slot, []).append((x, y, float(ticks)))
+            # A plan (--plan) has each target taken from one place, and the guide then knows no other of that
+            # target's: its own shot place alone, at the price of the press, or none for one it has hit.
+            for slot, (x, y, shot) in self.plan.items():
+                if args.plan_only:
+                    shots[slot] = [(x, y, float(lead))] if shot else []
+                elif shot:
+                    # (Or, kept beside the others: the plan's place at the price of the press, where every other
+                    # is as far as its projectile's flight.)
+                    shots.setdefault(slot, []).append((x, y, float(lead)))
             for field in {id(field): field for _, field in self.guide.samples}.values():
-                field.shoot(shots)
+                field.shoot({slot: places for slot, places in shots.items() if places})
         # A target that moves, where its cycle has been surveyed: a goal for each phase of the cycle, the
         # places it breaks from in that phase (windowed).
         self.phases = {}
@@ -669,6 +681,10 @@ class Beam:
             if slot in self.order and slot not in self.floors:
                 self.phases[slot] = (entry['period'], entry['step'], {phase: WINDOW + slot * 64 + phase for phase in entry['phases']})
                 for phase, places in entry['phases'].items():
+                    if slot in self.plan and args.plan_only:
+                        # (Of a target that moves, the plan's place in whichever parts of the cycle it is good in.)
+                        near = [place for place in places if math.dist(place[:2], self.plan[slot][:2]) <= PLANNED]
+                        places = near or places
                     for field in {id(field): field for _, field in self.guide.samples}.values():
                         field.window(WINDOW + slot * 64 + phase, [(x, y, float(ticks)) for x, y, ticks in places])
         if self.phases:
@@ -1996,6 +2012,15 @@ def argument_parser():
     parser.add_argument('--until-more', type=int, default=0,
                         help='with --until: search on this many ticks past the first state through the stage, and write the states through it that can soonest act again, each where and with what (.arrivals.json)')
     parser.add_argument('--until', type=int, help="stop once this stage is first reached: a stretch is measured, and the first state's inputs written beside --output as .until.json")
+    parser.add_argument('--plan', type=Path,
+                        help="a JSON {target: [x, y, whether by a shot]}: the one place each target is to be taken from, as a "
+                             "sketch of the order walked it. The guide knows a target's other shot places no longer: a search "
+                             "told only the order makes for whichever of a target's places is nearest, which is not the walk "
+                             "the order was chosen for")
+    parser.add_argument('--plan-only', action='store_true',
+                        help="with --plan: the guide knows no place of a target's but the plan's. (Tried: of five orders "
+                             "searched again so, four came later, Pichu's on Samus's course by 82 ticks: the other places "
+                             "are what a search falls back on.)")
     parser.add_argument('--from-tick', type=int, default=0, help="the route's tick to search from; its inputs before are kept")
     parser.add_argument('--vocabulary', type=Path, help="a file of pad choices learned for this fighter, read and written")
     parser.add_argument('--frozen', action='store_true',

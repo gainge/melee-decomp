@@ -430,6 +430,7 @@ def main():
     parser.add_argument('--leave', action='store_true',
                         help='with --orders and --learn: an order whose row names its route (a fourth entry, an index into --learn) '
                              'is priced with that route left out')
+    parser.add_argument('--plans', type=Path, help='a folder each walked order\'s plan is written to, for frame_beam --plan')
     parser.add_argument('--every', action='store_true', help='price every order of the course and list the soonest')
     parser.add_argument('--walk', type=lambda text: [int(slot) for slot in text.split(',')], nargs='*', default=[],
                         help='orders whose walks are shown, place by place')
@@ -440,6 +441,10 @@ def main():
     for order in args.walk:
         price, picks = sketch.price(order)
         print(order, round(price, 1))
+        if args.plans:
+            args.plans.mkdir(parents=True, exist_ok=True)
+            plan = {slot: [*sketch.field.centre(sketch.nodes[index].leave), sketch.nodes[index].shot] for slot, (index, *_) in zip(order, picks)}
+            (args.plans / ('-'.join(map(str, order)) + '.json')).write_text(json.dumps(plan))
         for slot, (index, begins, breaks, shared) in zip(order, picks):
             node = sketch.nodes[index]
             x, y = sketch.field.centre(node.leave)
