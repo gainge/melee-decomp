@@ -3340,6 +3340,11 @@ already searched were searched again, same vocabulary and beam:
   credited to the wrong place. Pichu's order lost 221 ticks.
 - One order gained by either, Link's first: 568.
 
+Link's first, as the plan's places alone left it (568), then seeded a loop: 523 after
+one round and **515 ticks, 390 frames, 6.50** after two, captured and matched
+(`beam-mario-link-390-01`), the first result on the pairing, four hours of the host from
+the survey. The user's figures for it are 6.67 by hand and 6.11 with tools.
+
 A search does not turn being at a known place into the shot being made. A shot wants the
 place, the facing, the drift and the moment together; the survey shows each can be done
 and the search comes on it only as its states happen to. The option is kept, off.
