@@ -3349,6 +3349,67 @@ A search does not turn being at a known place into the shot being made. A shot w
 place, the facing, the drift and the moment together; the survey shows each can be done
 and the search comes on it only as its states happen to. The option is kept, off.
 
+### What a cast holds the fighter: 506 ticks from one search (2026-12-05/06)
+
+The section above ends on a claim (a search does not turn being at a known place into the
+shot) that was a guess. Measured (`BTT_TRACE_PLACES`, `Beam.placed`: of the states that can
+act within six units of a place the stage's target is known to break from, their children
+that press the special, and those of them owed the target):
+
+| Pichu on Samus's, order 1,6,4,2,9,3,5,0,8,7 | presses at a place | owed the target |
+|---|---|---|
+| target 6 | 33,645 | 27,483 (82%) |
+| target 5 | 40,254 | 33,943 (84%) |
+| target 9 | 28,790 | 7,397 (26%) |
+
+A fifth to a quarter of the children at a place are presses, most of them fire the shot
+where the target is far, and thousands are kept. The claim is false for a jolt, and an
+executor for surveyed shots was not built. (Mario's fireball on Marth's course converts at
+1 to 4 per cent six units from a place and 25 within sixteen: its places are finer than
+their grain. Not followed up.)
+
+**Every special surveyed** (`shot_survey.py --specials`). The survey pressed the neutral
+special alone. Pichu's Thunder gives 1,606 more places on Samus's course and 210 volleys
+(one cast, several targets); each place keeps how its fighter was placed and by which
+special (`Vocabulary.aims`). The same order searched again: 521 from 526.
+
+**The sketch, three faults.** (1) A jolt at a place took a Thunder's volley from the same
+place: one press priced as breaking three targets. (2) A fighter travelled, climbing
+included, while a cast held it: target 2, sixty units up and across the course, eleven
+ticks after a Thunder. (3) On a course whose lines move out past its bounds each
+arrangement's grid begins somewhere else, and places were cells of the first's: on
+Samus's course every way after tick 180 was priced over the wrong cells. The 523 route's
+order was the first choice of a sketch with fault 3. Every order is now priced in two
+minutes where it took upwards of an hour (walks shared between orders that begin alike,
+bounded by the last order worth keeping).
+
+With the faults mended the sketch's first choices searched badly: 657 and 628 (faults 1
+and 2 mended), 685 and 600 (all three), where the orders already known search at 506 to
+526 and are priced sixty ticks over the sketch's best. Leg by leg against twelve searches
+its error is forty to fifty-five ticks on single legs, either way. On this course it does
+not choose an opening order. Legs measured in other searches predict a search's total no
+better (errors of twenty to a hundred).
+
+**The leg audit found the fault that mattered.** The record's order, searched with
+Thunder known, came to 541 where it had come to 516 without. Replayed: the fighter
+reached target 4 at tick 228, sixty ticks ahead of the record, and stood beside it until
+tick 303, fifty of those ticks inside a ground Thunder cast at target 2 above. The guide
+priced a shot place by the ticks to the break (nine, for that Thunder) and not by the
+ninety the cast holds the fighter; credit comes at the press, and the beam pays for the
+hold where no cut sees it.
+
+A shot place is now priced at the ticks to its break or the ticks its special holds the
+fighter, whichever is more (`frame_beam.py`, `--unheld` for the price by flight alone):
+
+| order | flight alone | hold priced |
+|---|---|---|
+| 1,2,6,4,9,3,5,0,8,7 (the record's, a diagnostic) | 541 | 512 |
+| 1,6,4,2,9,3,5,0,8,7 | 521 | 506 |
+
+Each is one search with no refinement, a quarter quicker (18 minutes from 24). **506
+ticks, 381 frames, 6.35**, captured and matched (`beam-pichu-samus-381-01`), under the
+6.55 by hand, and what the record's order took a search and a loop to reach by hand.
+
 ## Next work and acceptance
 
 *The plan as of 2026-10-18, kept as a record. The current open problems and next work

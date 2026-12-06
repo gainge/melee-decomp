@@ -55,23 +55,25 @@ class Node:
 
 def gathered(field, slot, places, press, held, cycle=None):
     """A target's shots as nodes, one of each coarse place and set of targets in its way, its soonest:
-    `places` is [(x, y, ticks from the projectile to the break, mask)], `cycle` (period, when the break
-    may come, for how long) for a target that moves."""
+    `places` is [(x, y, ticks from the projectile to the break, mask, (press, held) of its special or
+    None for the fighter's first)], `cycle` (period, when the break may come, for how long) for a target
+    that moves. A special holds the fighter its own while, so one place keeps a shot of each."""
     found = {}
-    for px, py, ticks, mask in places:
+    for px, py, ticks, mask, cost in places:
         cell = field.open_cell(px, py)
-        key = (round(px / COARSE), round(py / COARSE), mask)
+        key = (round(px / COARSE), round(py / COARSE), mask, cost or (press, held))
         if cell is not None and (key not in found or ticks < found[key][1]):
             found[key] = (cell, ticks, mask)
     out = []
     for key, (cell, ticks, mask) in found.items():
+        press, held = key[3]
         # (The press may begin in the part of the cycle that lands the break in its own.)
         begin = (cycle[0], (cycle[1] - press - ticks) % cycle[0], cycle[2]) if cycle else (0, 0, 0)
         out.append((key[:2], Node(slot, [cell], cell, press, held, float(ticks), mask, True, begin)))
     return out
 
 
-def nodes_of(field, track, first, periods, shots, behind, windows, volleys, press, held):
+def nodes_of(field, track, first, periods, shots, behind, windows, volleys, press, held, aims=None, specials=None):
     """([Node], {(node, node)}: the shots of two targets that are one shot, fired from one place and
     breaking both)."""
     out, group = [], {}
@@ -86,7 +88,7 @@ def nodes_of(field, track, first, periods, shots, behind, windows, volleys, pres
                 centre = field.open_cell(*at)
                 out.append(Node(slot, cells, centre if centre is not None else cells[0], HIT, HIT, 0.0, cycle=(period, part, step)))
                 # (A survey's ticks for a target that moves are from the press: shot_survey.survey.)
-                places = [(px, py, max(0.0, ticks - press), 0) for px, py, ticks in windows.get(slot, {}).get('phases', {}).get(part // step, ())]
+                places = [(px, py, max(0.0, ticks - press), 0, None) for px, py, ticks in windows.get(slot, {}).get('phases', {}).get(part // step, ())]
                 for key, node in gathered(field, slot, places, press, held, (period, part, step)):
                     group.setdefault(key, []).append(len(out))
                     out.append(node)
@@ -94,8 +96,13 @@ def nodes_of(field, track, first, periods, shots, behind, windows, volleys, pres
         cells = field.struck([(x, y)])
         centre = field.open_cell(x, y)
         out.append(Node(slot, cells, centre if centre is not None else cells[0], HIT, HIT, 0.0))
-        places = [(px, py, ticks, 0) for (px, py, target), ticks in shots.items() if target == slot]
-        places += [(px, py, ticks, mask) for (px, py, target), (ticks, mask) in behind.items() if target == slot]
+        # A survey's shots by the special that fired each, which costs the fighter its own while; a
+        # search's own, of no known special, as the fighter's first.
+        aimed = {key: by for key, by in (aims or {}).items() if key[2] == slot}
+        places = [(px, py, entry[0], entry[5], (float(specials[special]['lead']), float(specials[special]['held'])))
+                  for (px, py, _), by in aimed.items() for special, entry in by.items()]
+        places += [(px, py, ticks, 0, None) for (px, py, target), ticks in shots.items() if target == slot and (px, py, target) not in aimed]
+        places += [(px, py, ticks, mask, None) for (px, py, target), (ticks, mask) in behind.items() if target == slot and (px, py, target) not in aimed]
         for key, node in gathered(field, slot, places, press, held):
             group.setdefault(key, []).append(len(out))
             out.append(node)
@@ -107,8 +114,9 @@ def nodes_of(field, track, first, periods, shots, behind, windows, volleys, pres
     for (px, py), sets in volleys.items():
         paired.setdefault((round(px / COARSE), round(py / COARSE)), set()).update(
             (a, b) for together in sets for a in together for b in together if a != b)
+    # (And by one special: a jolt and a Thunder from one place are two presses.)
     one = {(m, n) for key, members in group.items() for m in members for n in members
-           if m != n and (out[m].slot, out[n].slot) in paired.get(key, ())}
+           if m != n and (out[m].slot, out[n].slot) in paired.get(key, ()) and (out[m].cost, out[m].held) == (out[n].cost, out[n].held)}
     return out, one
 
 
@@ -169,8 +177,12 @@ def _flooded(job):
     fields, nodes, leave, across, up, down, levels = FLOODING
     field = fields[which]
     stands = field.stands()
-    ticks = flood(field, nodes[index].cells, across, up, down, levels, stands)
-    return [ticks[cell * levels + (levels - 1 if stands[cell] else levels // 2)] if not field.blocked[cell] else math.inf for cell in leave]
+    # Places are cells of the first arrangement's grid, and a grid is laid over its own lines' bounds:
+    # where a line moves out past them the grid begins somewhere else, and a cell's number is another place.
+    here = (lambda cell: cell) if field is fields[0] else (lambda cell: field.cell(*fields[0].centre(cell)))
+    ticks = flood(field, [cell for cell in map(here, nodes[index].cells) if cell is not None], across, up, down, levels, stands)
+    return [ticks[cell * levels + (levels - 1 if stands[cell] else levels // 2)] if cell is not None and not field.blocked[cell] else math.inf
+            for cell in map(here, leave)]
 
 
 def distances(fields, nodes, start, speeds, climb):
@@ -280,12 +292,16 @@ class Sketch:
                 for index, (began, field) in enumerate(samples):
                     until = samples[index + 1][0] if index + 1 < len(samples) else len(track)
                     spans[id(field)] = spans.get(id(field), 0) + until - began
-                kept = sorted(spans, key=lambda key: -spans[key])[:FIELDS]
+                # (Evenly through the run where there are more than are kept: a line that moves all the
+                # while stands differently at every sample, and the first few of those are its start alone.)
+                distinct = list(dict.fromkeys(id(field) for _, field in samples))
+                kept = [distinct[round(index * (len(distinct) - 1) / max(1, FIELDS - 1))] for index in range(min(FIELDS, len(distinct)))]
+                kept = list(dict.fromkeys(kept))
                 fields = [next(field for _, field in samples if id(field) == key) for key in kept]
-                self.standing, now = numpy.zeros(len(track) + 1, dtype=int), 0
+                when = {key: next(began for began, field in samples if id(field) == key) for key in distinct}
+                self.standing = numpy.zeros(len(track) + 1, dtype=int)
                 for began, field in samples:
-                    now = kept.index(id(field)) if id(field) in kept else now
-                    self.standing[began:] = now
+                    self.standing[began:] = min(range(len(kept)), key=lambda index: abs(when[kept[index]] - when[id(field)]))
                 press = float(pickle.loads(Path(vocabulary).read_bytes()).get('commit', {}).get(origin.id, {}).get('lead', 17))
                 told = pickle.loads(Path(vocabulary).read_bytes())
                 where = {}
@@ -309,7 +325,8 @@ class Sketch:
         pick = lambda name: learned.get(name, {}).get(origin.id, {})
         press, held = float(pick('commit').get('lead', 17)), float(pick('commit').get('held', 57))
         self.field, self.targets = fields[0], dict(track[first])
-        self.nodes, one = nodes_of(fields[0], track, first, periods, pick('shots'), pick('behind'), pick('windows'), pick('volleys'), press, held)
+        self.nodes, one = nodes_of(fields[0], track, first, periods, pick('shots'), pick('behind'), pick('windows'), pick('volleys'), press, held,
+                                    pick('aims'), pick('commit').get('specials'))
         log(f'first acts at tick {self.start}; speeds across, up, down {[round(speed, 2) for speed in speeds]}, climb off a floor {climb:.0f}; '
             f'a shot is out {press:.0f} ticks after its press and holds the fighter {held:.0f}; targets that move {sorted(periods)}; '
             f'{len(fields)} of {len(spans)} arrangements of the lines; {len(self.nodes)} places')
@@ -353,6 +370,12 @@ class Sketch:
         for m, n in one:
             self.one[m, n] = True
         self.source = numpy.array([-1 if node.source is None else node.source for node in self.nodes])
+        # The climb from each place to each other, in ticks: a move that holds the fighter lets it drift
+        # and fall on its way meanwhile, and climb only when it is over. (A Thunder at the right of
+        # Samus's course priced as travelling up and across the course while it was cast put target 2,
+        # sixty units higher, eleven ticks after it.)
+        high = numpy.array([fields[0].centre(node.leave)[1] for node in self.nodes] + [start[1]])
+        self.rise = numpy.maximum(0.0, high[None, :-1] - high[:, None]) / speeds[1]
         self.known = {}     # by route: (m, n, the ticks from the move at m beginning to the move at n beginning)
         width = fields[0].width
         near = lambda a, b: math.hypot((a % width - b % width) * G.CELL, (a // width - b // width) * G.CELL) <= 1.5 * COARSE
@@ -380,44 +403,87 @@ class Sketch:
     def cost_of(self, at):
         return numpy.where(at < len(self.nodes), self.cost[numpy.minimum(at, len(self.nodes) - 1)], 0.0)
 
+    def begun(self):
+        """A walk with no target taken: (the nodes it may stand at, the tick each is reached, the tick the
+        fighter can next act there, the last break owed by a shot in flight, the targets gone)."""
+        clock = numpy.array([float(self.start)])
+        return numpy.array([len(self.nodes)]), clock, clock.copy(), numpy.array([0.0]), 0
+
+    def step(self, walk, slot):
+        """A walk gone on to a target: the walk after it, and for each place of the target (the places, the
+        place before each, when its move begins, when it breaks, whether it is the move before's)."""
+        at, clock, busy, owed, gone = walk
+        here = self.of[slot]
+        here = here[((self.mask[here] & ~gone) == 0) & (self.source[here] != (-2 if self.without is None else self.without))]
+        # Under way from the last place as soon as its press is made, by the lines as they then stand,
+        # and able to act again only when its move is over: a shot holds the fighter long past the
+        # press, and travels meanwhile.
+        lines = self.standing[numpy.minimum(numpy.nan_to_num(clock, posinf=0.0), len(self.standing) - 1).astype(int)]
+        began = numpy.maximum(clock[:, None] + self.table[lines[:, None], at[:, None], here[None, :]], busy[:, None] + self.rise[at][:, here])
+        # (Or as a searched route went between the two: from its move there beginning to its move here.)
+        began = numpy.minimum(began, (clock - self.cost_of(at))[:, None] + self.legs[at][:, here])
+        # A target on a cycle: the move waits for the part of the cycle it is good in.
+        period = self.period[here]
+        if period.any():
+            turns = numpy.where(period > 0, period, 1.0)
+            late = (began - self.opens[here]) % turns
+            began = began + numpy.where((period > 0) & (late >= self.open[here]), turns - late, 0.0)
+        reach = began + self.cost[here]
+        # (Or no move at all: the shot just made is this target's too, where one press there breaks both.)
+        one = self.one[at][:, here]
+        reach = numpy.where(one, clock[:, None], reach)
+        best = reach.argmin(0)
+        shared = one[best, numpy.arange(len(here))]
+        clock = reach.min(0)
+        busy = numpy.where(shared, busy[best], clock - self.cost[here] + self.held[here])
+        owed = numpy.maximum(owed[best], clock + self.flight[here])
+        return (here, clock, busy, owed, gone | 1 << slot), (here, best, clock - self.cost[here], clock + self.flight[here], shared)
+
     def price(self, order):
         """(ticks, [node of each target], [the tick each move begins]) of an order: the walk through a
         place of each target in turn that ends soonest, a shot's target breaking in its own time."""
-        at, clock, owed, gone, back = numpy.array([len(self.nodes)]), numpy.array([float(self.start)]), numpy.array([0.0]), 0, []
-        busy = clock.copy()
+        walk, back = self.begun(), []
         for slot in order:
-            here = self.of[slot]
-            here = here[((self.mask[here] & ~gone) == 0) & (self.source[here] != (-2 if self.without is None else self.without))]
-            # Under way from the last place as soon as its press is made, by the lines as they then stand,
-            # and able to act again only when its move is over: a shot holds the fighter long past the
-            # press, and travels meanwhile.
-            lines = self.standing[numpy.minimum(numpy.nan_to_num(clock, posinf=0.0), len(self.standing) - 1).astype(int)]
-            began = numpy.maximum(clock[:, None] + self.table[lines[:, None], at[:, None], here[None, :]], busy[:, None])
-            # (Or as a searched route went between the two: from its move there beginning to its move here.)
-            began = numpy.minimum(began, (clock - self.cost_of(at))[:, None] + self.legs[at][:, here])
-            # A target on a cycle: the move waits for the part of the cycle it is good in.
-            period = self.period[here]
-            if period.any():
-                turns = numpy.where(period > 0, period, 1.0)
-                late = (began - self.opens[here]) % turns
-                began = began + numpy.where((period > 0) & (late >= self.open[here]), turns - late, 0.0)
-            reach = began + self.cost[here]
-            # (Or no move at all: the shot just made is this target's too, where one press there breaks both.)
-            one = self.one[at][:, here]
-            reach = numpy.where(one, clock[:, None], reach)
-            best = reach.argmin(0)
-            shared = one[best, numpy.arange(len(here))]
-            clock = reach.min(0)
-            busy = numpy.where(shared, busy[best], clock - self.cost[here] + self.held[here])
-            owed = numpy.maximum(owed[best], clock + self.flight[here])
-            back.append((here, best, clock - self.cost[here], clock + self.flight[here], shared))
-            at, gone = here, gone | 1 << slot
-        ends = numpy.maximum(busy, owed)
+            walk, row = self.step(walk, slot)
+            back.append(row)
+        ends = numpy.maximum(walk[2], walk[3])
         last, picks = int(ends.argmin()), []
         for here, best, began, breaks, shared in reversed(back):
             picks.append((int(here[last]), float(began[last]), float(breaks[last]), bool(shared[last])))
             last = int(best[last])
         return float(ends.min()), picks[::-1]
+
+    def soonest(self, first, keep):
+        """The `keep` soonest orders that begin with `first`, [(ticks, order)].
+
+        Orders that begin alike are one walk as far as they agree, and a walk only grows later: one whose
+        soonest place is already past the last order worth keeping is given up with every order that
+        begins as it does. The nearest target next is tried first, so that the bar is set low early."""
+        found = []
+
+        def go(walk, order, left):
+            if not left:
+                ticks = float(numpy.maximum(walk[2], walk[3]).min())
+                if len(found) < keep:
+                    heapq.heappush(found, (-ticks, order))
+                elif -ticks > found[0][0]:
+                    heapq.heapreplace(found, (-ticks, order))
+                return
+            ahead = sorted(((self.step(walk, slot)[0], slot) for slot in left), key=lambda pair: float(pair[0][1].min()))
+            for after, slot in ahead:
+                if len(found) == keep and float(after[1].min()) >= -found[0][0]:
+                    break
+                go(after, order + (slot,), left - {slot})
+
+        go(self.step(self.begun(), first)[0], (first,), frozenset(self.slots) - {first})
+        return sorted((-ticks, order) for ticks, order in found)
+
+
+SKETCH = None       # the sketch a pool's workers price with: theirs from the fork that made them
+
+
+def soonest_from(job):
+    return SKETCH.soonest(*job)
 
 
 def main():
@@ -467,9 +533,10 @@ def main():
                 n = len(pairs)
                 print(f'{group}: {n} orders, rank correlation {1 - 6 * sum((x - y) ** 2 for x, y in zip(a, b)) / (n * (n * n - 1)):.2f}')
     if args.every:
-        began, found = time.time(), []
-        for order in itertools.permutations(sketch.slots):
-            found.append((sketch.price(order)[0], order))
+        global SKETCH
+        SKETCH, began = sketch, time.time()
+        with multiprocessing.get_context('fork').Pool(len(sketch.slots)) as pool:
+            found = [row for rows in pool.map(soonest_from, [(first, 2000) for first in sketch.slots]) for row in rows]
         found.sort()
         print(f'every order priced in {time.time() - began:.0f} s', file=sys.stderr)
         for price, order in found[:25]:

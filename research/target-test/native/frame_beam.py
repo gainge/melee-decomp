@@ -259,6 +259,7 @@ class Vocabulary:
         self.windows = {}    # {course: {target: {'period', 'step', 'phases': {phase: [(x, y, ticks)]}}}}: when a moving target breaks from where (window_survey)
         self.behind = {}     # {course: {(x, y, target): (ticks, mask)}}: a shot good once the targets of the mask are broken (shot_survey)
         self.volleys = {}    # {course: {(x, y): {targets}}}: the sets of targets one press there broke together (Beam.shot, shot_survey)
+        self.aims = {}       # {course: {(x, y, target): {special: (ticks, facing, drift, rising, wait, mask)}}}: each special's shot from a place, and how its fighter was placed (shot_survey)
         self.commit = {}     # {course: {'held': the ticks firing a projectile holds the fighter, 'lead': those before it appears}} (shot_survey)
         self.frozen = False     # no kind already learned is tried whole again: the search is then its inputs' alone
 
@@ -294,7 +295,7 @@ class Vocabulary:
     def save(self, path):
         tidy.publish(path, pickle.dumps({'pads': self.pads, 'grain': (POSITION, VELOCITY), 'later': self.LATER, 'known': self.known,
                                        'shots': self.shots, 'commit': self.commit, 'strikes': self.strikes,
-                                       'windows': self.windows, 'behind': self.behind, 'volleys': self.volleys}))
+                                       'windows': self.windows, 'behind': self.behind, 'volleys': self.volleys, 'aims': self.aims}))
 
     def load(self, path):
         """What an earlier search of the same fighter learned: kinds are the fighter's, not the course's.
@@ -304,7 +305,7 @@ class Vocabulary:
         if kept['pads'] == self.pads and tuple(kept.get('grain', (1.0, 0.25))) == (POSITION, VELOCITY):
             self.known, self.shots, self.commit = kept['known'], kept.get('shots', {}), kept.get('commit', {})
             self.strikes, self.windows, self.behind = kept.get('strikes', {}), kept.get('windows', {}), kept.get('behind', {})
-            self.volleys = kept.get('volleys', {})
+            self.volleys, self.aims = kept.get('volleys', {}), kept.get('aims', {})
             if kept.get('later') != self.LATER:
                 self.known = {key: [0, entry[1], entry[2], list(entry[1]), [0] * self.pads] for key, entry in self.known.items()}
 
@@ -651,14 +652,27 @@ class Beam:
             # A place a projectile is known to break a target from is as near it as the shot's ticks are
             # worth (from the press to the break), wherever the target is: the guide leads a fighter to the target itself, and a shot
             # from across the course is fired only by a state that is there for another reason.
-            shots, lead = {}, self.vocabulary.commit.get(self.session.origin.id, {}).get('lead', 0)
+            commit = self.vocabulary.commit.get(self.session.origin.id, {})
+            shots, lead = {}, commit.get('lead', 0)
+            aims, specials = self.vocabulary.aims.get(self.session.origin.id, {}), commit.get('specials', {})
+
+            def worth(key, ticks):
+                """What a shot from a place costs: the ticks to the break, or the ticks its special holds the
+                fighter if those are more, by the special a survey fired it with. A Thunder under a target
+                breaks it nine ticks after the bolt and holds a standing fighter ninety: priced by its
+                flight, the place beside target 4 of Samus's course was nearer target 2 than the jump to
+                it, and a route a second ahead of the record there stood through the cast."""
+                if args.unheld or key not in aims:
+                    return float(ticks + lead)
+                return float(min(max(entry[0] + specials[special]['lead'], specials[special]['held']) for special, entry in aims[key].items()))
+
             for (x, y, slot), ticks in self.shots.items():
-                shots.setdefault(slot, []).append((x, y, float(ticks + lead)))
+                shots.setdefault(slot, []).append((x, y, worth((x, y, slot), ticks)))
             # A projectile ends on the first target in its way: a place good once other targets are broken
             # is a place of this order where they come first in it.
             for (x, y, slot), (ticks, mask) in self.vocabulary.behind.get(self.session.origin.id, {}).items():
                 if slot in self.order and not any(mask >> other & 1 for other in self.order[self.order.index(slot):]):
-                    shots.setdefault(slot, []).append((x, y, float(ticks + lead)))
+                    shots.setdefault(slot, []).append((x, y, worth((x, y, slot), ticks)))
             # And a place a move is known to break it from, through a floor or a wall or not: the guide
             # counts a target reached from near it round the walls, and a hit takes no notice of walls.
             for (x, y, slot), ticks in strikes.items():
@@ -1759,6 +1773,52 @@ class Beam:
                                   'to': rides[2]})
         return out
 
+    def placed(self, fresh, kept, tick):
+        """For a diagnosis (BTT_TRACE_PLACES): by stage, what became of the chances to fire at the stage's
+        target from a place it is known to break from. A chance is a parent that can act within a
+        distance of such a place; counted are its children, those that press the special, those of
+        them owed the target by what they fired, and those of each kept by the cut."""
+        if not hasattr(self, 'chances'):
+            self.chances, self.spots = {}, {}
+            for (x, y, slot) in self.shots:
+                self.spots.setdefault(slot, []).append((x, y, 0))
+            for (x, y, slot), (_, mask) in self.vocabulary.behind.get(self.session.origin.id, {}).items():
+                self.spots.setdefault(slot, []).append((x, y, mask))
+        count, special = len(STICKS), BUTTONS.index(('B',))
+        for fine, (node, pad, state, _, _) in fresh.items():
+            stage = self.stage(node.state['broken_targets'])
+            if stage >= len(self.order):
+                continue
+            slot, (px, py), mask = self.order[stage], node.state['position'], node.state['broken_targets']
+            row = self.chances.setdefault(stage, {'target': slot, 'places': len(self.spots.get(slot, ())), 'nearest': None, 'first': {},
+                                                   'tight': [0] * 8, 'loose': [0] * 8, 'anywhere': [0] * 4,
+                                                   'presses': [0] * 5, 'owed': [0] * 5, 'above': 0.0})
+            owed, pressed, held = slot in state.get('promise', ()) and not mask >> slot & 1, pad // count == special, fine in kept
+            hit = state['broken_targets'] >> slot & 1 and not owed
+            row['anywhere'] = [a + b for a, b in zip(row['anywhere'], (owed, owed and held, hit, hit and held))]
+            if not free(node.state):
+                continue
+            least = min((math.dist((px, py), (x, y)) for x, y, need in self.spots.get(slot, ()) if need & mask == need), default=None)
+            if least is None:
+                continue
+            if pressed:
+                # Every press by its distance from the nearest place, and those owed the target: how far
+                # from a place the presses that work are made, and how far over it (`above`, summed).
+                bucket = sum(least > reach for reach in (6.0, 16.0, 32.0, 64.0))
+                row['presses'][bucket] += 1
+                if owed:
+                    row['owed'][bucket] += 1
+                    row['above'] += py - min((math.dist((px, py), (x, y)), y) for x, y, need in self.spots.get(slot, ()) if need & mask == need)[1]
+            if row['nearest'] is None or least < row['nearest']:
+                row['nearest'] = round(least, 1)
+            for name, reach in (('tight', 6.0), ('loose', 16.0)):
+                if least <= reach:
+                    row['first'].setdefault(name, tick)
+                    row[name] = [a + b for a, b in zip(row[name], (1, held, pressed, pressed and held, pressed and owed, pressed and owed and held,
+                                                                  pressed and state['flying'] > node.state['flying'], 0))]
+        if tick % 50 == 0:
+            self.log({'event': 'places', 'tick': tick, 'stages': self.chances})
+
     def reroot(self, frontier, start):
         """Every frontier state again, replayed from the origin.
 
@@ -1850,6 +1910,8 @@ class Beam:
                                                if any(self.stage(entry[2]['broken_targets']) == 1 and (entry[2]['position'][1] > float(os.environ['BTT_TRACE_SHOTS'])) == side for entry in fresh.values()) else None
                                                for side in (True, False)]}),
                           file=sys.stderr, flush=True)
+                if os.environ.get('BTT_TRACE_PLACES'):
+                    self.placed(fresh, set(chosen), start + depth)
                 if tidy.room() < args.room:
                     # A host out of memory ends every search on it. Half of each group in merit's order is a
                     # narrower search for as long as it lasts, and is said in the log.
@@ -2017,6 +2079,7 @@ def argument_parser():
                              "sketch of the order walked it. The guide knows a target's other shot places no longer: a search "
                              "told only the order makes for whichever of a target's places is nearest, which is not the walk "
                              "the order was chosen for")
+    parser.add_argument('--unheld', action='store_true', help='price a shot place by the ticks to its break alone, and not by what the cast holds the fighter')
     parser.add_argument('--plan-only', action='store_true',
                         help="with --plan: the guide knows no place of a target's but the plan's. (Tried: of five orders "
                              "searched again so, four came later, Pichu's on Samus's course by 82 ticks: the other places "
