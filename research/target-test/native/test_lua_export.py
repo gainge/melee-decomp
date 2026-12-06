@@ -12,7 +12,8 @@ from urllib.request import Request, urlopen
 from urllib.error import HTTPError
 
 import lua_export as E
-from lua_inputs import parse
+import lua_pare as P
+from lua_inputs import parse, render
 import run_view as V
 
 
@@ -64,6 +65,30 @@ local inputs = {{"idle", 1}, {'all', 2, 'ABXYZLRS', 0, 255, 128, 129},
                     'local inputs = {{"all", 1, "A", 0,0,0,0,140}}; return inputs'):
             with self.subTest(bad=bad), self.assertRaises(ValueError):
                 parse(bad)
+
+    def test_pare_lua_upload_is_reserialized_as_data(self):
+        source = '-- ignored\rerror("do not run")\nlocal inputs = {{"idle", 1}}; return inputs'
+        commands, header = P.read_table(source)
+        self.assertEqual(header, {})
+        self.assertEqual(parse(render(commands)), [['idle', 1]])
+        self.assertNotIn('error', render(commands))
+        with self.assertRaisesRegex(ValueError, 'Start'):
+            P.read_table(render([['all', 1, 'S', 128, 128, 128, 128]]))
+
+    def test_pare_lua_upload_checks_mismatch_pairing_and_modes(self):
+        fighter, course = 'ganondorf', 'fox-targets'
+        config = {'pairing': [fighter, course], 'setup': E.I.setup_for(fighter, course),
+                  'codes': E.I.gecko_for(fighter, course, ibg=True)}
+        table = render([['idle', 1]])
+        text = '-- BTT playback: ' + json.dumps(config) + '\n' + table
+        with self.assertRaisesRegex(ValueError, 'another fighter or course'):
+            P.prepare(text, fighter, 'mario-targets', start=False)
+        with self.assertRaisesRegex(ValueError, 'select the Standard or IBG mode'):
+            P.prepare(text, fighter, course, start=False)
+        config['codes'] = E.X.codes_for(fighter, course, ['ucf'])
+        text = '-- BTT playback: ' + json.dumps(config) + '\n' + table
+        with self.assertRaisesRegex(ValueError, 'extra or unregistered'):
+            P.prepare(text, fighter, course, start=False)
 
     def test_exact_endpoint(self):
         expected = {'outcome': 6, 'timer_seconds': 13, 'timer_subframes': 58, 'remaining_slots': []}
@@ -317,14 +342,16 @@ local inputs = {{"idle", 1}, {'all', 2, 'ABXYZLRS', 0, 255, 128, 129},
                 E.playback(path, self.root / 'other-playback')
             trial.assert_not_called()
 
-    def test_default_worker_serves_conversions_with_their_entry(self):
-        self.assertEqual(E.job_roots(E.ROOT), [E.ROOT, E.CONVERSIONS])
+    def test_default_worker_serves_each_lua_workflow_with_its_entry(self):
+        self.assertEqual(E.job_roots(E.ROOT), [E.ROOT, E.CONVERSIONS, E.PARE_ROOT])
         self.assertEqual(E.job_roots(self.root), [self.root])
         job = self.root / ('c' * 64)
         job.mkdir()
         self.assertEqual(E.job_entry(job), (Path(E.__file__).resolve(), E.JOB_SECONDS))
         E.write_json(job / 'identity.json', {'integration': E.CONVERT_INTEGRATION})
         self.assertEqual(E.job_entry(job), (Path(E.__file__).resolve().with_name('lua_convert.py'), E.CONVERT_SECONDS))
+        E.write_json(job / 'identity.json', {'integration': E.PARE_INTEGRATION})
+        self.assertEqual(E.job_entry(job), (Path(E.__file__).resolve().with_name('lua_pare.py'), E.JOB_SECONDS))
 
     def test_claimed_reference_is_labelled(self):
         identity = {'pairing': ['ganondorf', 'fox-targets'], 'clock': 1, 'runtime': 'r', 'game': 'g',

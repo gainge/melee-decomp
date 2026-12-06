@@ -44,6 +44,8 @@ INTEGRATION = 'btt.lua-export.v1'
 CONVERSIONS = V.TT / 'local/conversions'
 CONVERT_INTEGRATION = 'btt.lua-convert.v1'
 CONVERT_SECONDS = 2400
+PARE_ROOT = V.TT / 'local/lua-pare'
+PARE_INTEGRATION = 'btt.lua-pare.v1'
 ACTIVE = {'queued', 'preparing', 'extracting', 'verifying'}
 JOB_SECONDS = 1200
 MAX_STORAGE = 8 * 1024**3
@@ -276,19 +278,8 @@ def prepare(path, build_dir=V.DEFAULT_BUILD, root=ROOT, start=True, retry=False)
             files.update({'reference/' + k: v for k, v in reference_files.items()})
             identity['reference'] = expected
         else:
-            build = Path(build_dir)
-            native = (build / 'scene-start-probe').read_bytes()
-            report = (build / 'build-report.json').read_bytes()
-            recorded_executables = json.loads(report).get('iteration_executables', {})
-            recorded = [v for k, v in recorded_executables.items() if Path(k).name == 'scene-start-probe']
-            if recorded and sha(native) not in recorded:
-                raise ValueError('native build and its build report disagree')
-            files.update({'native/scene-start-probe': native, 'native/build-report.json': report})
-            identity['reference'] = {'kind': 'native_prediction', 'executable': sha(native), 'build': sha(report)}
-            from runtime_backend import package_recipes
-            _, recipes = package_recipes(V.ASSET_ROOT, origin.setup)
-            assets = sorted({name for _, _, names in recipes for name in names})
-            identity['reference']['assets'] = {name: L.dl.sha256(V.ASSET_ROOT / name) for name in assets}
+            identity['reference'], native_files = native_snapshot(build_dir, origin.setup)
+            files.update(native_files)
         files['origin.json'] = canonical(case)
         identity['pairing'] = [fighter, course]
     except (OSError, ValueError, KeyError, StopIteration) as exc:
@@ -296,6 +287,23 @@ def prepare(path, build_dir=V.DEFAULT_BUILD, root=ROOT, start=True, retry=False)
         identity['unavailable'] = error
     return enqueue(root, identity, files, executed, error, start, retry,
                    route_sha256=route.sha256(), source_sha256=sha(data), source_path=str(Path(path).resolve()))
+
+
+def native_snapshot(build_dir, setup):
+    from runtime_backend import package_recipes
+
+    build = Path(build_dir)
+    native = (build / 'scene-start-probe').read_bytes()
+    report = (build / 'build-report.json').read_bytes()
+    digest = sha(native)
+    recorded = [v for k, v in json.loads(report).get('iteration_executables', {}).items()
+                if Path(k).name == 'scene-start-probe']
+    if recorded and digest not in recorded:
+        raise ValueError('native build and its build report disagree')
+    _, recipes = package_recipes(V.ASSET_ROOT, setup)
+    assets = {name: L.dl.sha256(V.ASSET_ROOT / name) for name in sorted({name for _, _, names in recipes for name in names})}
+    return ({'kind': 'native_prediction', 'executable': digest, 'build': sha(report), 'assets': assets},
+            {'native/scene-start-probe': native, 'native/build-report.json': report})
 
 
 def enqueue(root, identity, files, executed, error, start=True, retry=False, **fields):
@@ -365,7 +373,7 @@ def wake(root=ROOT):
     root = Path(root).resolve()
     root.mkdir(parents=True, exist_ok=True)
     service = os.environ.get('BTT_LUA_EXPORT_SERVICE')
-    shared = root in (ROOT.resolve(), CONVERSIONS.resolve())
+    shared = root in (ROOT.resolve(), CONVERSIONS.resolve(), PARE_ROOT.resolve())
     if shared:
         # The default worker serves every default queue (job_roots).
         root = ROOT.resolve()
@@ -387,19 +395,22 @@ def wake(root=ROOT):
                          start_new_session=True, close_fds=True)
 
 
+def check_native_assets(assets):
+    for name, digest in assets.items():
+        if L.dl.sha256(V.ASSET_ROOT / name) != digest:
+            raise ValueError(f'native asset changed since preparation: {name}')
+
+
 def prediction(folder, origin, route):
     identity = json.loads((folder / 'identity.json').read_text())
-    for name, digest in identity['reference']['assets'].items():
-        if L.dl.sha256(V.ASSET_ROOT / name) != digest:
-            raise ValueError(f'native prediction asset changed while queued: {name}')
+    assets = identity['reference']['assets']
+    check_native_assets(assets)
     executable = folder / 'native/scene-start-probe'
     executable.chmod(0o700)
     with R.RouteSession(executable, V.ASSET_ROOT, origin) as session, R.RouteServer(session) as server:
         packages = {name: L.dl.sha256(path) for name, path in session.packages.items()}
         state = server.step(route.pads)
-        for name, digest in identity['reference']['assets'].items():
-            if L.dl.sha256(V.ASSET_ROOT / name) != digest:
-                raise ValueError(f'native prediction asset changed during packaging: {name}')
+        check_native_assets(assets)
     write_json(folder / 'native-packages.json', packages)
     write_json(folder / 'native-prediction.json', state)
     return {key: state[key] for key in ('outcome', 'match_frames', 'timer_seconds', 'timer_subframes')} | {
@@ -694,17 +705,22 @@ def finish(folder, identity, origin, pads, expected, source, name, cal, codes):
         # goes where the source playback went.
         raise ValueError(f"standard Lua replay reaches the endpoint by another way: the fighter stands where the source's "
                          f"did on {follows['positions']} of {follows['ticks']} ticks" + held)
-    L.runtime(identity['runtime'])
     # Annotate from the replay just verified: the table's frame 1 is the tick
     # the saver's first record feeds, `duration` frames before the endpoint.
     first_tick = horizon - coverage['duration'] + 1
+    publish_table(folder, identity, expected, body, commands, replay, first_tick)
+
+
+def publish_table(folder, identity, expected, body, commands, replay, first_tick,
+                  message='Lua outcome verified', **fields):
+    L.runtime(identity['runtime'])
     starts = A.action_starts(commands, replay['samples'], first_tick, identity['pairing'][0])
     body = A.annotate(body, starts)
     write_json(folder / 'annotations.json', {'first_tick': first_tick, 'starts': starts})
     output = (metadata(identity, expected, annotated=True) + body).encode()
     parse(output.decode())
     (folder / 'export.lua').write_bytes(output)
-    update(folder, 'ready', 'Lua outcome verified', outcome_verified=True, lua_sha256=sha(output), endpoint=expected)
+    update(folder, 'ready', message, outcome_verified=True, lua_sha256=sha(output), endpoint=expected, **fields)
 
 
 def execute(folder):
@@ -743,14 +759,15 @@ def execute_job(folder):
 
 
 def job_entry(folder):
-    """The script and time limit a job runs with, by the integration it was
-    prepared for: an export, or a DTM conversion (lua_convert.py)."""
+    """The script and time limit for the integration that prepared the job."""
     try:
         integration = json.loads((folder / 'identity.json').read_text()).get('integration')
     except (OSError, ValueError):
         integration = None
     if integration == CONVERT_INTEGRATION:
         return Path(__file__).resolve().with_name('lua_convert.py'), CONVERT_SECONDS
+    if integration == PARE_INTEGRATION:
+        return Path(__file__).resolve().with_name('lua_pare.py'), JOB_SECONDS
     return Path(__file__).resolve(), JOB_SECONDS
 
 
@@ -764,11 +781,9 @@ def launch_job(folder):
 
 
 def job_roots(root):
-    """The queues one worker serves: the default worker takes exports and DTM
-    conversions so that a single emulator job runs at a time; any other root
-    (tests, ad hoc stores) is served alone."""
+    """A single worker serializes all default Lua jobs that use the emulator."""
     root = Path(root)
-    return [root, CONVERSIONS] if root.resolve() == ROOT.resolve() else [root]
+    return [root, CONVERSIONS, PARE_ROOT] if root.resolve() == ROOT.resolve() else [root]
 
 
 def jobs(root):

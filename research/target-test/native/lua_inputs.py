@@ -1,12 +1,14 @@
-"""Read the upstream input-table grammar without executing downloaded Lua."""
+"""Read and write the upstream input-table grammar as data."""
+import json
 import re
 
 TOKEN = re.compile(r'\s+|--[^\n]*|"[^"\\\n]*"|\x27[^\x27\\\n]*\x27|[0-9]+|[A-Za-z_][A-Za-z_0-9]*|[{},;=]')
 SHAPES = {'idle': 2, 'up': 3, 'down': 3, 'left': 3, 'right': 3, 'sticks': 6, 'all': 7}
+MAX_BYTES = 2_000_000
 
 
 def parse(text, limit=10000):
-    if len(text) > 2_000_000:
+    if len(text) > MAX_BYTES:
         raise ValueError('input table exceeds 2 MB')
     tokens, offset = [], 0
     for match in TOKEN.finditer(text):
@@ -79,3 +81,8 @@ def parse(text, limit=10000):
     if cursor != len(tokens) or not commands:
         raise ValueError('expected one nonempty input table')
     return commands
+
+
+def render(commands):
+    rows = ['{' + ', '.join(json.dumps(value) for value in row) + '},' for row in commands]
+    return '\n'.join(['local inputs = {', *rows, '};', 'return inputs', ''])

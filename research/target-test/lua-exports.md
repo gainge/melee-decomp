@@ -172,7 +172,7 @@ are never native or capture evidence and are labelled as such.
 
 ## Action annotations
 
-Exports and conversions carry a comment above the command during which each
+Exports, conversions, and pared tables carry a comment above the command during which each
 fighter action starts:
 
 ```lua
@@ -207,6 +207,22 @@ does not parse to the same commands, and the verified `lua_sha256` covers the
 annotated file. `annotations.json` in the job keeps the same starts as data.
 An export prepared without annotations stays as it was verified; preparing the run
 again produces an annotated file.
+
+## Pare Lua
+
+Open **Pare Lua** in the viewer and upload or paste an InputSaver table from
+a completed run. Choose the fighter, course, and Standard or IBG mode for its
+qualified start. The table is parsed as data. If it has a BTT playback header,
+the pairing, mode, and clock must agree with the selected origin. Paring depends
+on the native simulator, whose model covers the pairing codes and IBG.
+
+Dolphin establishes the baseline by playing the submitted inputs. The native
+Pare tool proposes simpler inputs, then a fresh Dolphin replay checks the
+completion time and per-tick fighter state, RNG, and target slots against the
+baseline. The result has the same playback header and action annotations as
+other viewer Lua files. A run can finish before the end of its uploaded table,
+in which case the result ends on the last gameplay tick. Paring jobs use the
+Lua export worker and keep their artifacts under `local/lua-pare/`.
 
 ## Conversions
 

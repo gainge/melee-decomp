@@ -61,7 +61,7 @@ MATO_KIND = 209
 ROUTE_FILES = ('best.json', 'route.json')
 SCAN_LIMIT = 2 * 1024**2
 # Runtime evidence contains copies of routes, not new search results.
-SCAN_EXCLUDE = {'captures', 'conversions', 'dolphin', 'extracted', 'qualified-recipes', 'routes',
+SCAN_EXCLUDE = {'captures', 'conversions', 'dolphin', 'extracted', 'lua-pare', 'qualified-recipes', 'routes',
                 'phase3', 'phase5', '__pycache__', '.git'}
 UPLOAD_LIMIT = 2 * 1024**2
 NAME = re.compile(r'^[a-z0-9][a-z0-9._-]{0,79}$')
@@ -840,8 +840,10 @@ class Handler(BaseHTTPRequestHandler):
     cache: ReplayCache = None
     STATIC = {'/': ('index.html', 'text/html'), '/index.html': ('index.html', 'text/html'),
               '/runview.js': ('runview.js', 'text/javascript'), '/runview.css': ('runview.css', 'text/css'),
+              '/lua-preview.js': ('lua-preview.js', 'text/javascript'),
               '/convert': ('convert.html', 'text/html'), '/convert.js': ('convert.js', 'text/javascript'),
               '/convert.css': ('convert.css', 'text/css'),
+              '/pare': ('pare.html', 'text/html'), '/pare.js': ('pare.js', 'text/javascript'),
               '/search': ('search.html', 'text/html'), '/search.js': ('search.js', 'text/javascript'),
               '/search.css': ('search.css', 'text/css')}
 
@@ -896,6 +898,8 @@ class Handler(BaseHTTPRequestHandler):
                 return self._json({'error': str(error)}, 400)
         if url.path.startswith('/api/conversions'):
             return self.get_conversions(url.path, query)
+        if url.path in ('/api/lua-pare', '/api/lua-pare/options', '/api/lua-pare/download'):
+            return self.lua_pare_request(url.path, query)
         routes = {'/api/runs': self.api_runs, '/api/run': self.api_run, '/api/health': self.api_health}
         handler = routes.get(url.path)
         if handler is None:
@@ -920,11 +924,15 @@ class Handler(BaseHTTPRequestHandler):
         return self.rfile.read(length)
 
     def do_POST(self):
-        path = urlparse(self.path).path
+        url = urlparse(self.path)
+        path = url.path
         if path.startswith('/api/search/'):
             return self.search_request(path)
         if path in ('/api/dtm', '/api/conversions'):
             return self.post_conversions(path)
+        if path == '/api/lua-pare':
+            query = {key: values[-1] for key, values in parse_qs(url.query).items()}
+            return self.lua_pare_request(path, query, upload=True)
         if path != '/api/lua-export':
             return self._json({'error': 'unknown POST endpoint'}, 404)
         try:
@@ -992,6 +1000,27 @@ class Handler(BaseHTTPRequestHandler):
             require(label is None or isinstance(label, str), 'label must be a string')
             return self._json(convert_request('prepare', root, request=document.get('request'),
                                               retry=document.get('retry', False), label=label), 202)
+        return self._conversion_errors(action)
+
+    def lua_pare_request(self, path, query, upload=False):
+        root = getattr(self.server, 'lua_pare_root', None)
+
+        def action():
+            if upload:
+                text = self._body('application/octet-stream', UPLOAD_LIMIT).decode('utf-8-sig')
+                mode, retry = query.get('ibg', '0'), query.get('retry', '0')
+                require(mode in ('0', '1') and retry in ('0', '1'), 'invalid mode or retry')
+                build = self.cache.build_dir if self.cache and self.cache.build_dir else DEFAULT_BUILD
+                return self._json(job_request('lua_pare.py', 'prepare', root, text=text,
+                                              fighter=query['fighter'], course=query['course'], ibg=mode == '1',
+                                              build=str(build), retry=retry == '1'), 202)
+            if path == '/api/lua-pare/options':
+                return self._json(job_request('lua_pare.py', 'options', root))
+            identifier = query['id']
+            if path == '/api/lua-pare/download':
+                data = job_request('lua_pare.py', 'download', root, id=identifier)
+                return self._send(200, data, 'application/octet-stream', f'pared-{identifier[:12]}.lua')
+            return self._json(job_request('lua_pare.py', 'status', root, id=identifier))
         return self._conversion_errors(action)
 
     def search_request(self, path, query=None):

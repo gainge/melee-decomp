@@ -662,9 +662,18 @@ class Beam:
                 breaks it nine ticks after the bolt and holds a standing fighter ninety: priced by its
                 flight, the place beside target 4 of Samus's course was nearer target 2 than the jump to
                 it, and a route a second ahead of the record there stood through the cast."""
-                if args.unheld or key not in aims:
+                if args.unheld or key not in aims or (args.held_standing and not standing(key)):
                     return float(ticks + lead)
                 return float(min(max(entry[0] + specials[special]['lead'], specials[special]['held']) for special, entry in aims[key].items()))
+
+            first = self.guide.field_at(args.from_tick or 0)
+            floors = first.stands()
+
+            def standing(key):
+                """Whether a place is one a fighter stands at. A cast holds a standing fighter where it
+                is; one made in the air is steered through, and its ticks are travelled in."""
+                cell = first.open_cell(key[0], key[1])
+                return cell is not None and bool(floors[cell])
 
             for (x, y, slot), ticks in self.shots.items():
                 shots.setdefault(slot, []).append((x, y, worth((x, y, slot), ticks)))
@@ -2079,6 +2088,7 @@ def argument_parser():
                              "sketch of the order walked it. The guide knows a target's other shot places no longer: a search "
                              "told only the order makes for whichever of a target's places is nearest, which is not the walk "
                              "the order was chosen for")
+    parser.add_argument('--held-standing', action='store_true', help='price what a cast holds the fighter only at places it stands at')
     parser.add_argument('--unheld', action='store_true', help='price a shot place by the ticks to its break alone, and not by what the cast holds the fighter')
     parser.add_argument('--plan-only', action='store_true',
                         help="with --plan: the guide knows no place of a target's but the plan's. (Tried: of five orders "

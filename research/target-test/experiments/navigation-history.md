@@ -3439,6 +3439,39 @@ long (19 ticks at most); what they lose is not this.
 refinement, loop 25 searched ten orders near its best, and nine fell behind the best
 route's pace and were given up. Neither bought much from 506.
 
+### Mario on Link's course against the tool-assisted run's splits (2026-12-06)
+
+The user's splits for the 6.11, as a diagnostic: its order is 3, 9, 7, 2, 1, 6, 4, 8, 5, 0,
+near the reverse of the 515 route's. That order searched once (a hand-given order, no
+system result): **542**, where the system's own order came to 616 to 624 at first search.
+
+| target | the run breaks it at | the search |
+|---|---|---|
+| 9 | 184 | 176 |
+| 7 | 203 | 209 |
+| 2 | 298 (fireball pressed at 271) | 269 |
+| 1 | 342 | 361 |
+| 6 | 353 | 424 |
+| 8 | 418 | 462 |
+| 5 and 0 | 492 | 541 |
+
+- Target 2: the search takes it with the climbing special, 29 ticks before the run's
+  fireball lands, and then ends the move, falls helpless and lands through its lag: it can
+  act at tick 320 where the run, which drifted back over the lip as its fireball flew, is
+  dashing at 314.
+- Targets 1 and 6 are one down air in the run, 11 ticks apart. The search breaks 1, jumps
+  for the fireball at 4 and falls to 6 after it, 63 ticks on.
+- Presses at a known fireball place almost never fire the shot: target 2, 218 owed of
+  16,152 presses within six units; target 1, 159 of 20,161; target 4, 16 of 2,278. A
+  jolt's place converts at four in five. The fireball's places are finer than their grain.
+
+The sketch, mended, ranks the run's order 1,320th and prices it at 640. Its walk takes
+target 3, twenty ticks from the spawn by a fall, with a shot that breaks at tick 185. It
+is not an order chooser on this course either.
+
+Hold priced at standing places alone (`--held-standing`), on Pichu's order: 524, where
+every place priced so gave 506 and none 521. One search each; the option is kept, off.
+
 ## Next work and acceptance
 
 *The plan as of 2026-10-18, kept as a record. The current open problems and next work

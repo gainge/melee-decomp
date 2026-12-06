@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pare Lua</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="runview.css">
+<link rel="stylesheet" href="convert.css">
+</head>
+<body class="pare">
+<header id="top">
+  <div id="title"><a class="app" href="/">Run viewer</a><span class="title">Pare Lua</span></div>
+  <div class="spacer"></div>
+  <a class="nav" href="/convert">Convert DTM</a>
+  <button id="theme" class="ghost" title="Colour theme">auto</button>
+</header>
+<main id="pare">
+  <form id="form" class="card" aria-labelledby="form-title">
+    <h2 id="form-title">New Lua paring job</h2>
+    <p class="note">Upload or paste an InputSaver Lua table for a completed run. Choose the recorded fighter, course and mode.
+      Dolphin replays both versions from the pairing’s canonical start to verify the pared inputs.</p>
+    <fieldset class="field">
+      <legend>Lua input</legend>
+      <div class="checks">
+        <label><input type="radio" name="lua-source" value="file" checked> Upload file</label>
+        <label><input id="paste-source" type="radio" name="lua-source" value="paste"> Paste Lua</label>
+      </div>
+      <label id="upload-field" class="field">Lua input table (.lua)
+        <input id="file" type="file" accept=".lua,text/plain" required>
+      </label>
+      <label id="paste-field" class="field" hidden>Lua contents
+        <textarea id="lua-text" class="mono" rows="10" spellcheck="false" autocapitalize="off" required disabled></textarea>
+      </label>
+    </fieldset>
+    <div class="grid2">
+      <div class="field"><label for="fighter">Fighter</label><select id="fighter" required></select></div>
+      <div class="field"><label for="course">Course</label><select id="course" required></select></div>
+    </div>
+    <div class="field"><label for="mode">Mode</label><select id="mode" required></select></div>
+    <p class="note">Use a table recorded with Standard or IBG pairing codes. UCF and C-Stick in 1P are outside the native simulator’s model.</p>
+    <div class="actions">
+      <button id="submit" class="primary" disabled>Pare Lua</button>
+      <button id="retry" type="button" hidden>Retry</button>
+    </div>
+    <p id="form-status" class="note" role="status"></p>
+  </form>
+  <section id="job" class="card" aria-labelledby="job-title">
+    <h2 id="job-title">Result</h2>
+    <p id="job-status" role="status" class="note">Add a Lua table to get started.</p>
+    <dl id="stats" class="kv" hidden>
+      <dt>Verified time</dt><dd id="time"></dd>
+      <dt>Input frames changed</dt><dd id="changed"></dd>
+      <dt>Non-neutral frames</dt><dd id="active-frames"></dd>
+      <dt>Commands</dt><dd id="commands"></dd>
+      <dt>Trailing frames removed</dt><dd id="trailing"></dd>
+    </dl>
+    <div id="output" class="actions" hidden>
+      <button id="view-lua" type="button" aria-haspopup="dialog">View Lua</button>
+      <a id="download-lua" class="download" download>Download Lua</a>
+    </div>
+  </section>
+</main>
+<dialog id="lua-preview" aria-labelledby="lua-preview-title">
+  <header>
+    <h2 id="lua-preview-title">Lua export</h2>
+    <form method="dialog">
+      <button id="copy-lua" type="button" disabled>Copy Lua</button>
+      <button autofocus>Close</button>
+    </form>
+  </header>
+  <p id="lua-preview-status" class="muted" role="status"></p>
+  <pre id="lua-preview-source" class="mono" tabindex="0" role="region" aria-label="Lua source" hidden><code></code></pre>
+</dialog>
+<script src="lua-preview.js"></script>
+<script src="pare.js"></script>
+</body>
+</html>
