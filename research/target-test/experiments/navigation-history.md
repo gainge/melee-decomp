@@ -3501,6 +3501,13 @@ sooner than the one it reported.
 follow (`take`), before the dearer tiers. No other loop on this host ended behind a route
 it had searched. The 512 is captured and matched (`beam-mario-link-387-01`, 6.45).
 
+The loop from the 512 (`course-26-mario-link`): **509 ticks, 384 frames, 6.40** after one
+round, captured and matched (`beam-mario-link-384-01`); a second round of orders, two
+hours, kept nothing. Against the tool-assisted run's 492 by break ticks: five ahead at
+target 1 (337 to its 342), then 52 ticks from target 1 to target 6 where the run's one
+down air takes both 11 apart, and 15 to 18 behind from there to the end. One move for
+two targets is what is left between them.
+
 ## Next work and acceptance
 
 *The plan as of 2026-10-18, kept as a record. The current open problems and next work
