@@ -523,6 +523,7 @@ class Course:
                 idle = 0
             took = time.time() - began
             first, longest = (took, took / 2.0) if first is None else (first, max(took, longest if longest != first / 2.0 else 0.0))
+        self.take()
         short = lambda: not (args.target and self.state['ticks'] and self.state['ticks'] <= args.target)
         if args.deep and self.state['ticks'] and short() and room():
             self.deep()
@@ -531,6 +532,23 @@ class Course:
         self.pare()
         self.tidy()
         return self.state
+
+    def take(self):
+        """Once no round is to follow: a searched route sooner than the best is the best, as its search
+        left it, and the dearer tiers and the route to read go from it.
+
+        A round's searches run beside its pass and end after the pass's routes were chosen, so what
+        they find is the next round's to refine, and the hours may leave no next round. On Link's
+        course Mario's first round searched an order to 512 ticks while its pass made 523 of the seed;
+        with no room for a second round the deep pass went to the 523, and the loop ended on 515."""
+        found = self.searched(self.reports())
+        if found:
+            order, (ticks, route) = min(found.items(), key=lambda item: item[1])
+            if self.state['ticks'] is None or ticks < self.state['ticks']:
+                self.state['known'].append({'route': str(route), 'order': list(order), 'ticks': ticks})
+                shutil.copy(route, self.out / 'best.json')
+                self.state.update(best=str(route), ticks=ticks)
+                self.save()
 
     def keep(self, entry, near, refined, began):
         """A round's refined routes into the account: whether the best route is now one of them."""

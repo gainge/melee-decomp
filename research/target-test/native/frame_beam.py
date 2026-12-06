@@ -1801,7 +1801,7 @@ class Beam:
             slot, (px, py), mask = self.order[stage], node.state['position'], node.state['broken_targets']
             row = self.chances.setdefault(stage, {'target': slot, 'places': len(self.spots.get(slot, ())), 'nearest': None, 'first': {},
                                                    'tight': [0] * 8, 'loose': [0] * 8, 'anywhere': [0] * 4,
-                                                   'presses': [0] * 5, 'owed': [0] * 5, 'above': 0.0})
+                                                   'presses': [0] * 5, 'owed': [0] * 5, 'above': 0.0, 'aimed': [0] * 6})
             owed, pressed, held = slot in state.get('promise', ()) and not mask >> slot & 1, pad // count == special, fine in kept
             hit = state['broken_targets'] >> slot & 1 and not owed
             row['anywhere'] = [a + b for a, b in zip(row['anywhere'], (owed, owed and held, hit, hit and held))]
@@ -1820,6 +1820,15 @@ class Beam:
                     row['above'] += py - min((math.dist((px, py), (x, y)), y) for x, y, need in self.spots.get(slot, ()) if need & mask == need)[1]
             if row['nearest'] is None or least < row['nearest']:
                 row['nearest'] = round(least, 1)
+            if pressed and least <= 6.0:
+                # Of the presses at a place: those of the special with the stick let go, those of them
+                # facing as the survey's shot from the place did, and of each those owed the target.
+                aims = self.vocabulary.aims.get(self.session.origin.id, {})
+                spot = min((math.dist((px, py), (x, y)), x, y) for x, y, need in self.spots.get(slot, ()) if need & mask == need)[1:]
+                entry = next(iter(aims.get((*spot, slot), {}).values()), None)
+                plain = pad % count == 0
+                faced = plain and entry is not None and (state['facing'] > 0) == (entry[1] > 0)
+                row['aimed'] = [a + b for a, b in zip(row['aimed'], (plain, plain and owed, faced, faced and owed, not plain, not plain and owed))]
             for name, reach in (('tight', 6.0), ('loose', 16.0)):
                 if least <= reach:
                     row['first'].setdefault(name, tick)

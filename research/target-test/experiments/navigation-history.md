@@ -3472,6 +3472,35 @@ is not an order chooser on this course either.
 Hold priced at standing places alone (`--held-standing`), on Pichu's order: 524, where
 every place priced so gave 506 and none 521. One search each; the option is kept, off.
 
+### An opening's pace, the fireball's places, and a route the loop dropped (2026-12-06)
+
+**How soon an order reaches its early targets says nothing of its total.** Over the 21
+whole first searches at one beam (14 of Pichu on Samus's, 7 of Mario on Link's), the tick
+an order reaches its second to fifth target against its total: rank correlations of -0.33
+to +0.09. The quick openings take the near targets and leave the dear ones. A search that
+held several orders at once and kept those furthest ahead would keep the greedy; not built.
+
+**The fireball's places are sound.** Placed up to two units off a surveyed place, Mario's
+fireball breaks its target 88 times in 100, and from any drift or rise (it takes nothing
+of the fighter's speed). The few shots fired by presses within six units of a place
+(neutral special, facing as surveyed: 62 of 1,072 at target 2) measure the wrong thing: a
+place is where the fireball appears, thirteen ticks after the press, and a falling Mario is
+twenty units lower by then. Shots are made on the way to a place, and the beam holds
+thousands of states owed each target. Nothing here to mend; two guesses of mine
+withdrawn (that a search does not fire at a known place; that the places are too fine).
+
+**The loop dropped its soonest route.** Loop 24's first round, from the order model's own
+picks, searched 3, 9, 7, 2, 1, 6, 4, 8, 0, 5 (the tool-assisted run's order but for its
+last two) to 582 and again along itself to **512**, beside the pass that made 523 of the
+seed. A round's searches end after its pass's routes are chosen, so the 512 was the next
+round's to refine, and the hours left room for none: the deep pass went to the 523 and
+the loop ended on 515. The system had found the direction the best run takes and a route
+sooner than the one it reported.
+
+`frame_course.py` now takes the soonest searched route as its best once no round is to
+follow (`take`), before the dearer tiers. No other loop on this host ended behind a route
+it had searched. The 512 is captured and matched (`beam-mario-link-387-01`, 6.45).
+
 ## Next work and acceptance
 
 *The plan as of 2026-10-18, kept as a record. The current open problems and next work

@@ -150,10 +150,10 @@ def survey(session, world, arena, tick, grain, log=print, special='neutral'):
             period); the ticks are from the press, as window_survey's are of a move's.
     held, lead: the ticks the press holds the fighter, and those from it to the projectile.
     volleys {(x, y): {targets}}: the sets of standing targets one shot from a place broke together.
-    aims    {(x, y, target): (ticks, facing, drift, rising, wait, mask)}: how the fighter was placed for the
+    aims    {(x, y, target): (ticks, facing, drift, rising, wait, mask, ways)}: how the fighter was placed for the
             soonest break of a standing target from a place by this special, the ticks from the press to
-            the projectile, and the targets that have to be gone first: what a search that would fire from
-            there has to arrive as."""
+            the projectile, the targets that have to be gone first, and every (facing, drift, rising) that
+            broke it from there: what a search that would fire from there has to arrive as."""
     origin, track = session.origin, world.track
     neutral = origin.neutral()
     every = sum(1 << slot for slot in track[tick])
@@ -173,13 +173,14 @@ def survey(session, world, arena, tick, grain, log=print, special='neutral'):
         log(f'the projectile appears {lead} ticks after the press, the fighter held {held} ticks; '
             + ', '.join(f'drift {drift:+.0f} rise {rising:.1f}: moved {across:+.1f}, {up:+.1f}' for drift, rising, across, up in moves))
         standing = fired(arena, base, origin, field, moves, lead, grain, special=special)
-        shots, behind, volleys, aims = {}, {}, {}, {}
+        shots, behind, volleys, aims, ways = {}, {}, {}, {}, {}
         for shot in filter(None, standing):
             x, y, wait, breaks, facing, drift, rising = shot
             for slot, ticks in breaks.items():
                 if slot not in moving:
                     shots[x, y, slot] = min(ticks, shots.get((x, y, slot), ticks))
                     aims[x, y, slot] = min(aims.get((x, y, slot), (ticks + 1,)), (ticks, facing, drift, rising, wait, 0))
+                    ways.setdefault((x, y, slot), set()).add((facing, drift, rising))
             together = frozenset(slot for slot in breaks if slot not in moving)
             if len(together) > 1:
                 volleys.setdefault((x, y), set()).add(together)
@@ -195,6 +196,9 @@ def survey(session, world, arena, tick, grain, log=print, special='neutral'):
                     behind[x, y, slot] = (breaks[slot], mask)
                     aims[x, y, slot] = (breaks[slot], facing, drift, rising, wait, mask)
             log(f'target {slot}: {sum(1 for key in shots if key[2] == slot)} places, {sum(1 for key in behind if key[2] == slot)} more behind others')
+        # And every way of arriving that broke it from there: a place one placing of twelve fires from
+        # is a place a search's states seldom fire from.
+        aims = {key: entry + (frozenset(ways.get(key, {entry[1:4]})),) for key, entry in aims.items()}
     finally:
         base.close()
     phased = {}
