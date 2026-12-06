@@ -3317,6 +3317,33 @@ What its prices have become: the least of the best legs of several routes, joine
 the fighter came to each join as the route did. Pichu's orders price at 380 to 470 where
 they search at 506 to 593.
 
+### The sketch's walk handed to the search (2026-12-05)
+
+A search is told an order and makes for whichever of a target's known places is nearest;
+the sketch chose the order for one place of each. The walk was handed over
+(`frame_beam --plan`: for each target the place and whether by a shot) and five orders
+already searched were searched again, same vocabulary and beam:
+
+| Course | Order | No plan | The plan's places only | The plan's place cheaper |
+|---|---|---|---|---|
+| Marth's | the taught sketch's first | 813 | 817 | 953 |
+| Marth's | the record's | 712 | 802 | 787 |
+| Samus's (Pichu) | the sketch's first | 526 | 608 | 747 |
+| Link's | the sketch's second | 765 | 860 | 865 |
+| Link's | the sketch's first | 624 | 568 | 581 |
+
+- **Only the plan's places** (`--plan-only`): four of five later. A target's other places
+  are what a search falls back on when it is not where the plan would have it.
+- **The plan's place beside the others, at the price of the press alone:** later still.
+  A place priced as nearer than its projectile's flight draws states to stand at it,
+  and standing at a place is not the shot: the same false nearness as the shots once
+  credited to the wrong place. Pichu's order lost 221 ticks.
+- One order gained by either, Link's first: 568.
+
+A search does not turn being at a known place into the shot being made. A shot wants the
+place, the facing, the drift and the moment together; the survey shows each can be done
+and the search comes on it only as its states happen to. The option is kept, off.
+
 ## Next work and acceptance
 
 *The plan as of 2026-10-18, kept as a record. The current open problems and next work
