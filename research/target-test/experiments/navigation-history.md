@@ -3415,6 +3415,30 @@ The loop from that route (`course-25-pichu-samus`, stopped by hand in its third 
 (`beam-pichu-samus-378-01`). Three ticks for 3.6 hours of the host: on this route the
 loop's passes found next to nothing the first search had not.
 
+**On Mario's courses the price changes nothing**, as a cast of 43 ticks made in the air
+should not: one search each, resurveyed, against the same order before.
+
+| order | flight alone | hold priced |
+|---|---|---|
+| Marth's, 9,8,7,5,0,6,3,4,2,1 | 712 | 692 |
+| Link's, 3,8,0,5,4,6,1,2,7,9 | 624 | 616 |
+| Link's, 8,2,7,9,1,6,4,3,0,5 | 765 | 772 |
+
+All inside what a seed moves a search. The price is a fix for a long cast made standing,
+and stays on.
+
+**A route's legs read without a record** (`native/leg_audit.py`): for each leg its ticks,
+the ticks the fighter stood, those of them it could not act, and the distance travelled
+over the straight line between the leg's ends. The 541 route's fault reads off it (66
+ticks held in place on one leg, 43 on another). The 503 route still stands through a
+ground Thunder at target 2, which in its order is the cheaper way: the record takes that
+target in passing, second. Mario's routes on Link's and Marth's courses stand nowhere for
+long (19 ticks at most); what they lose is not this.
+
+**More orders or more refinement.** The loop's own account answers it: beside its
+refinement, loop 25 searched ten orders near its best, and nine fell behind the best
+route's pace and were given up. Neither bought much from 506.
+
 ## Next work and acceptance
 
 *The plan as of 2026-10-18, kept as a record. The current open problems and next work
