@@ -3410,6 +3410,11 @@ Each is one search with no refinement, a quarter quicker (18 minutes from 24). *
 ticks, 381 frames, 6.35**, captured and matched (`beam-pichu-samus-381-01`), under the
 6.55 by hand, and what the record's order took a search and a loop to reach by hand.
 
+The loop from that route (`course-25-pichu-samus`, stopped by hand in its third round):
+504 after one round and **503 ticks, 378 frames, 6.30** after two, captured and matched
+(`beam-pichu-samus-378-01`). Three ticks for 3.6 hours of the host: on this route the
+loop's passes found next to nothing the first search had not.
+
 ## Next work and acceptance
 
 *The plan as of 2026-10-18, kept as a record. The current open problems and next work
