@@ -3516,6 +3516,21 @@ One move for two targets was not what was left, as said above. Its screens are f
 where a stretch's target falls to a shot: a search has the target at the press and the
 route at the break, and the stretch from target 9 read 84 ticks ahead so.
 
+### Pichu on Samus's course from nothing, with the day's changes: 536 (2026-12-06/07)
+
+`course-27-pichu-samus`: no seed, every special surveyed, shot places priced by the hold,
+seven hours. **536 ticks** in the order 3, 5, 4, 9, 2, 6, 1, 0, 8, 7, found in the first
+round; the same loop four days before came to 548 in eight hours. The same search given
+1, 6, 4, 2, 9, 3, 5, 0, 8, 7 comes to 506 at once, and that order was never asked for.
+
+- Eleven orders were searched in the seven hours: three whole, the rest given up late.
+- Three passes of the 536 route along itself, about four hours between them, gained
+  nothing: 536, 536, 536.
+- The order model's next picks stood at 340 to 378 ticks hoped, for orders beginning
+  1, 3, 0, 8, 7, 5: sums of pairs each measured where a shot already in flight made the
+  second target cheap (5 to 0 in 12 ticks, 0 to 8 in 8, 9 to 2 in 2). A pair's ticks are
+  not the pair's alone, and a sum of them is a route no fighter runs.
+
 ## Next work and acceptance
 
 *The plan as of 2026-10-18, kept as a record. The current open problems and next work
