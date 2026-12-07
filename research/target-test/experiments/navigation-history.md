@@ -3539,6 +3539,25 @@ help while the orders asked for are poor, and the worse an order the longer its 
 the record's order, which searches at 512: orders next to each other lie ninety ticks
 apart.
 
+**Down from the 601 by its neighbours** (`descend-30`, `descend-31`: the order model's
+passes, segments and moves from the 601 route, each searched once, the soonest taken as
+the next base). In four hours of the host, eleven neighbours: 599, 628, 654, 707, 714 and
+six given up. The neighbour that searches at 547, the run 6, 4 put before 9, was not
+among them: a few hundred orders are one move from a route, the model's hope chooses
+which, and each costs twenty to forty-five minutes whether it ends or is given up.
+
+A loop from a seed (`course-29`) did not reach its seed's neighbours at all: a first
+round with a seed gives the whole host to three of the model's own picks, each searched
+and searched again, before the seed's pass, four hours of its five.
+
+`frame_orders.py --rejoin N` (kept, off): an order's search is given up where it has
+broken the same targets as a known route, by another way, later than that route did by N
+ticks (2N where its last target is another). It needs no model. It gave up 1, 2, 6, 9, 4
+at its fifth target, rightly, and saved little: the search to there is most of the cost.
+
+Where this leaves the order: found from nothing, 536; given, 506. What stands between is
+an evaluation at half an hour an order and nothing sound to choose the orders by.
+
 ## Next work and acceptance
 
 *The plan as of 2026-10-18, kept as a record. The current open problems and next work

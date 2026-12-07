@@ -755,6 +755,9 @@ def argument_parser():
                         help="how far behind the best route, as a share of its ticks, a first search may end and still be "
                              "searched again: on a course of long climbs a first search is further from what its order is "
                              "worth (812 ticks for an order that refined to 685 on Donkey Kong's)")
+    parser.add_argument('--rejoin', type=int, default=0,
+                        help="ticks behind a known route an order may come to the targets that route had broken, by "
+                             "another way, before its search is given up (0: no such bound)")
     parser.add_argument('--swaps', action='store_true',
                         help='first try each swap of two targets next to each other in the order, judged on its own stretch')
     parser.add_argument('--windows', type=int, default=0,
@@ -850,7 +853,21 @@ def main(argv=None):
         path = args.output / f'{name}.json'
         # From the origin where no route is begun from; with nothing to beat, given up on patience alone.
         start = ['--route', str(kept), '--from-tick', str(tick)] if kept is not None else []
-        bounds = ['--deadlines', ','.join(map(str, costs.deadlines(order, bound)))] if math.isfinite(bound) else []
+        deadlines = costs.deadlines(order, bound) if math.isfinite(bound) else None
+        if args.rejoin:
+            # Where the order has broken the same targets as a route searched whole, by another way, it
+            # stands in that route's state of the course, and is given up if it comes there later than
+            # the route did by more than --rejoin (twice that where its last target is another, and the
+            # fighter somewhere else): the route's way to there with this order's way on would be the
+            # sooner of the two. What the model hopes of the pairs to come has no part in it.
+            deadlines = deadlines or [1 << 30] * len(order)
+            for count in range(1, len(order)):
+                gone = frozenset(order[:count])
+                for known, breaks, _ in routes:
+                    if len(breaks) >= count and frozenset(known[:count]) == gone and tuple(known[:count]) != tuple(order[:count]):
+                        allowed = args.rejoin * (1 if known[count - 1] == order[count - 1] else 2)
+                        deadlines[count - 1] = min(deadlines[count - 1], breaks[count - 1] + allowed)
+        bounds = ['--deadlines', ','.join(map(str, deadlines))] if deadlines else []
         ticks = F.main(shared + [*start, '--output', str(path), '--order', ','.join(map(str, order)), *bounds,
                                  '--ways', *map(str, ways)])
         return (ticks, path) if ticks is not None else (None, None)
