@@ -347,7 +347,7 @@ def lodge(fresh, fine, child):
 
 class Node:
     """A frontier state: its snapshot, and the pad that made it from its parent."""
-    __slots__ = ('parent', 'pad', 'snapshot', 'state', 'held', 'stall', 'rides', 'ends')
+    __slots__ = ('parent', 'pad', 'snapshot', 'state', 'held', 'stall', 'rides', 'ends', 'before')
 
     def __init__(self, parent, pad, snapshot, state, held=0, stall=0, rides=None, ends=None):
         self.parent, self.pad, self.snapshot, self.state = parent, pad, snapshot, state
@@ -358,13 +358,15 @@ class Node:
         # `ends`: for a state that could not act, how it was followed (settle): {the side the stick was held
         # to: (the pad given first, whether out of an aerial, where it could first act or None if it died)}.
         self.held, self.stall, self.rides, self.ends = held, stall, rides, ends
+        # `before`: of a state a search begins from, the inputs to it (a frontier taken up again, --frontier).
+        self.before = ()
 
     def pads(self):
         out, node = [], self
         while node.parent is not None:
             out.append(node.pad)
             node = node.parent
-        return out[::-1]
+        return list(node.before) + out[::-1]
 
 
 def climbing(world):
@@ -1847,6 +1849,27 @@ class Beam:
         if tick % 50 == 0:
             self.log({'event': 'places', 'tick': tick, 'stages': self.chances})
 
+    def frontier_saved(self, frontier, start, depth, stood):
+        """The frontier as it stood before the tick a stage was first reached, to a file a search of another
+        order that begins the same way is begun from (--frontier): each state's inputs and what the search
+        held of it, and what the search had made of its stages until then.
+
+        Two orders alike in their first targets are one search until those are broken, and an order
+        one move from a searched one is alike in most of them: searched from the origin, it is that
+        search made again for as long as they agree."""
+        index = {id(pad): number for number, pad in enumerate(self.pads)}
+        first, sound, acted, headway = stood
+        rows = [{'pads': [index[id(pad)] for pad in node.pads()], 'held': node.held, 'stall': node.stall, 'state': node.state}
+                for node in frontier if node.rides is None]
+        taken = pickle.dumps({'tick': start + depth - 1, 'order': list(self.order), 'nodes': rows,
+                              'first': {stage: at + start for stage, at in first.items()}, 'sound': {stage: at + start for stage, at in sound.items()},
+                              'acted': {stage: at + start for stage, at in acted.items()},
+                              'headway': {stage: [row[0] + start, row[1], row[2]] for stage, row in headway.items()}})
+        self.args.save_frontiers.mkdir(parents=True, exist_ok=True)
+        for stage in self.first:
+            if stage not in first:
+                tidy.publish(self.args.save_frontiers / f'stage-{stage:02d}.pkl', taken)
+
     def reroot(self, frontier, start):
         """Every frontier state again, replayed from the origin.
 
@@ -1878,9 +1901,28 @@ class Beam:
         """The pads of a route found to complete sooner than the route's own, or None. Searching an order:
         the pads of a route that completes in it, or None if a stage outlasts the search's patience."""
         args, pads = self.args, self.route
-        root = self.world.root.keep(pads[:start]) if self.arena is None else self.arena.keep(pads[:start])
         followed = self.breaks is not None
-        frontier = [Node(None, None, root, root.state, rides=(self.rails[0], start, len(pads)) if followed else None)]
+        taken = pickle.loads(args.frontier.read_bytes()) if args.frontier is not None else None
+        if taken is None:
+            root = self.world.root.keep(pads[:start]) if self.arena is None else self.arena.keep(pads[:start])
+            frontier = [Node(None, None, root, root.state, rides=(self.rails[0], start, len(pads)) if followed else None)]
+        else:
+            # Another search's frontier, as it stood the tick before its first state broke some target:
+            # every state replayed from the origin by its inputs, and taken as that search held it. An
+            # order that begins as that search's did is, to there, that search.
+            require(self.arena is not None and not followed and not pads, '--frontier is for an order searched in an arena')
+            start, frontier = taken['tick'], []
+            befores = [tuple(self.pads[pad] for pad in row['pads']) for row in taken['nodes']]
+            for first in range(0, len(befores), KEEPS):
+                (replies,) = self.arena.run([(b'K', A.ORIGIN, befores[first:first + KEEPS])])
+                for row, before, (status, park) in zip(taken['nodes'][first:first + KEEPS], befores[first:first + KEEPS], replies):
+                    # (Told by what the game holds of it: an image's hash is of more than the game, and a state
+                    # replayed is another image.)
+                    require(not status and all(park.state[key] == row['state'][key] for key in ('tick', 'position', 'velocity', 'broken_targets', 'motion_id', 'rng_seed')),
+                            'a frontier state does not replay')
+                    node = Node(None, None, park, row['state'], row['held'], row['stall'])
+                    node.before = before
+                    frontier.append(node)
         self.finished = None
         # (For a diagnosis: the states of the route named by BTT_TRACE_ROUTE, by tick, looked for in each cut.)
         self.traced = {}
@@ -1889,9 +1931,15 @@ class Beam:
                 for tick, pad in enumerate(R.load_route(Path(os.environ['BTT_TRACE_ROUTE']), self.session.origin).pads, 1):
                     self.traced[tick] = like(walker.step((pad,)))
         self.finished = None
-        self.seen, self.first, self.sound, done = set(), {self.stage(root.state['broken_targets']): 0}, {}, None
-        self.acted = {self.stage(root.state['broken_targets']): 0}
-        self.headway = {}       # {stage: [the depth of its first cut, its least way to its target at first, and since]}
+        if taken is None:
+            self.seen, self.first, self.sound, done = set(), {self.stage(root.state['broken_targets']): 0}, {}, None
+            self.acted = {self.stage(root.state['broken_targets']): 0}
+            self.headway = {}       # {stage: [the depth of its first cut, its least way to its target at first, and since]}
+        else:
+            # (What that search had made of its stages, by this one's count of ticks.)
+            self.seen, done = set(), None
+            self.first, self.sound, self.acted = ({stage: depth - start for stage, depth in taken[name].items()} for name in ('first', 'sound', 'acted'))
+            self.headway = {stage: [row[0] - start, row[1], row[2]] for stage, row in taken['headway'].items()}
         self.leaders = {}       # the first state kept at each stage
         self.settling = 0.0     # seconds spent following states to where they can act, the promises among them (settle)
         self.promising = 0.0    # seconds spent asking what projectiles will break (promise)
@@ -1906,6 +1954,7 @@ class Beam:
             spent = [0.0, 0.0, 0.0, 0.0]      # expanding, cutting, keeping, re-rooting
             for depth in range(1, len(pads) - start if followed else args.limit):
                 before = time.perf_counter()
+                stood = (dict(self.first), dict(self.sound), dict(self.acted), {stage: list(row) for stage, row in self.headway.items()}) if args.save_frontiers else None
                 fresh, done = self.expand(frontier, start + depth)
                 if done is not None or before - started > args.minutes * 60 or (args.until in self.first and depth >= self.first[args.until] + args.until_more):
                     break
@@ -1921,6 +1970,8 @@ class Beam:
                 settled = self.settle(fresh)
                 self.settling += time.perf_counter() - settling
                 chosen, counts = self.cut(fresh, settled, depth)
+                if stood is not None and len(self.first) > len(stood[0]):
+                    self.frontier_saved(frontier, start, depth, stood)
                 if os.environ.get('BTT_TRACE_SHOTS'):
                     # For a diagnosis: of this tick's children and of those kept, how many are owed a target
                     # by a projectile, and how many have had one from it and stand away from the target.
@@ -2057,6 +2108,11 @@ def argument_parser():
     parser.add_argument('--steer', action=argparse.BooleanOptionalAction, default=False,
                         help="follow a state that cannot act in the air with the stick let go and held hard and half "
                              "either way, not only let go and hard toward its target: a search of a climb took 1.7 times as long")
+    parser.add_argument('--save-frontiers', type=Path,
+                        help='a folder the frontier is written to as each stage is first reached, for --frontier')
+    parser.add_argument('--frontier', type=Path,
+                        help="begin from a frontier another search of an order wrote (--save-frontiers): stage-NN.pkl of it for an "
+                             "order that agrees with that search's in its first NN targets")
     parser.add_argument('--steers', type=int, default=5, choices=(3, 5),
                         help='with --steer: the sticks followed, let go and hard either way (3) and half either way too (5)')
     parser.add_argument('--promise', action=argparse.BooleanOptionalAction, default=True,

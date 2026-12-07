@@ -1,0 +1,154 @@
+#!/usr/bin/env python3
+"""An order bettered a move at a time, each move judged by the search itself.
+
+An order one move from a searched one agrees with it in its first targets and,
+once the targets the move disturbs are all broken, has broken the same set: it
+stands then in the searched order's state of the course, by another way. So a
+neighbour is not searched whole. Its search begins from the searched order's
+frontier where the two part (frame_beam --frontier), and is given up unless it
+has the disturbed targets and one more broken sooner than the searched order's
+own search had them (--deadlines): search against search, at one beam, with no
+model of what a pair of targets costs between them.
+
+What an order costs is known only by searching it, and a sum of pairs is not
+it: a shot in flight makes the pair after it cheap, and orders next to each
+other lie ninety ticks apart. Searched whole from the origin, a route's few
+hundred neighbours are a week of the host; from where they part and to where
+they rejoin, most are given up in a few minutes.
+
+The base is searched whole once, writing its frontier at each stage. Then its
+neighbours (frame_orders.segments, and each target moved alone), those that
+disturb the fewest targets first: one that comes through sooner than the base
+at every stage after is the next base, with its own frontiers from where it
+parted and the old base's before. It ends when the hours are out or no
+neighbour is left.
+"""
+import argparse
+import json
+import shutil
+import subprocess
+import sys
+import time
+from pathlib import Path
+
+import frame_orders as FO
+
+HERE = Path(__file__).resolve().parent
+AHEAD = 1       # targets past those a move disturbs at which a neighbour is first judged
+GAIN = 2        # ticks sooner than the base it must be there
+SLACK = 8       # ticks behind the base it may fall at a stage after, the base's pass being a first search too
+
+
+def neighbours(order):
+    """[(first target disturbed, last, order)], the fewest disturbed first and the latest of those first."""
+    order, found = tuple(order), set(FO.segments(order))
+    for at, slot in enumerate(order):
+        rest = order[:at] + order[at + 1:]
+        found.update(rest[:place] + (slot,) + rest[place:] for place in range(len(order)))
+    found.discard(order)
+    out = []
+    for other in found:
+        differ = [index for index, (a, b) in enumerate(zip(order, other)) if a != b]
+        out.append((differ[0], differ[-1], other))
+    return sorted(out, key=lambda row: (row[1] - row[0], -row[0], row[2]))
+
+
+def stages(log):
+    """{targets broken: the tick a search first had them}, and its ticks if it ended with a route."""
+    reached, ticks = {}, None
+    for line in log.read_text().splitlines() if log.exists() else ():
+        row = json.loads(line)
+        if row['event'] == 'stage':
+            for stage in range(row['stage'], 0, -1):
+                if reached.setdefault(stage, row['tick']) != row['tick']:
+                    break
+        elif row['event'] == 'end':
+            ticks = row['ticks']
+    return reached, ticks
+
+
+def main(argv=None):
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument('--case', type=Path, required=True)
+    parser.add_argument('--build-dir', type=Path, required=True)
+    parser.add_argument('--output', type=Path, required=True)
+    parser.add_argument('--vocabulary', type=Path, required=True, help='read, never written (frame_beam --frozen)')
+    parser.add_argument('--order', type=lambda text: tuple(int(slot) for slot in text.split(',')), required=True, help='the order begun from')
+    parser.add_argument('--hours', type=float, default=4.0)
+    parser.add_argument('--arena', type=int, default=28, help='workers in all, shared by the searches running at once')
+    parser.add_argument('--jobs', type=int, default=2, help='neighbours searched at once')
+    parser.add_argument('settings', nargs=argparse.REMAINDER, help='after --: settings for every search, as frame_beam takes them')
+    args = parser.parse_args(argv)
+    out, began = args.output, time.time()
+    out.mkdir(parents=True, exist_ok=True)
+    settings = [setting for setting in args.settings if setting != '--']
+
+    def search(name, order, arena, frontier=None, deadlines=None, save=None):
+        command = [sys.executable, '-B', str(HERE / 'frame_beam.py'), '--case', str(args.case), '--build-dir', str(args.build_dir),
+                   '--arena', str(arena), '--vocabulary', str(args.vocabulary), '--frozen', '--tables', str(out / 'tables'),
+                   '--output', str(out / f'{name}.json'), '--order', ','.join(map(str, order)), *settings,
+                   *(['--frontier', str(frontier)] if frontier else []), *(['--save-frontiers', str(save)] if save else []),
+                   *(['--deadlines', ','.join(map(str, deadlines))] if deadlines else [])]
+        return subprocess.Popen(command, stdout=open(out / f'{name}.out', 'w'), stderr=subprocess.STDOUT)
+
+    def say(**row):
+        print(json.dumps({**row, 'hours': round((time.time() - began) / 3600, 2)}), flush=True)
+
+    base, number = args.order, 0
+    search('base-00', base, args.arena, save=out / 'frontiers-00').wait()
+    reached, ticks = stages(out / 'base-00.log.jsonl')
+    if ticks is None:
+        say(event='base', order=base, ticks=None)
+        return
+    say(event='base', order=base, ticks=ticks, stages=reached)
+    tried = {base}
+    while time.time() - began < args.hours * 3600:
+        waiting = [row for row in neighbours(base) if row[2] not in tried]
+        if not waiting:
+            break
+        running, better = [], None
+        while (waiting or running) and better is None and time.time() - began < args.hours * 3600:
+            while waiting and len(running) < args.jobs:
+                first, last, order = waiting.pop(0)
+                tried.add(order)
+                judged = min(last + 1 + AHEAD, len(order))
+                # Sooner than the base where it is first in the base's state of the course, and never far behind it after.
+                deadlines = [1 << 30] * (judged - 1) + [reached[judged] - GAIN] + [reached[stage] + SLACK for stage in range(judged + 1, len(order) + 1)]
+                name = f'try-{number:02d}-{len(tried):03d}'
+                frontier = out / f'frontiers-{number:02d}' / f'stage-{first:02d}.pkl' if first else None
+                running.append((search(name, order, args.arena // args.jobs, frontier, deadlines, out / f'{name}-frontiers'), name, first, order, time.time()))
+            time.sleep(5)
+            for entry in [entry for entry in running if entry[0].poll() is not None]:
+                running.remove(entry)
+                _, name, first, order, since = entry
+                came, total = stages(out / f'{name}.log.jsonl')
+                say(event='tried', order=order, parts=first, ticks=total, seconds=round(time.time() - since),
+                    stages={stage: [tick, reached.get(stage)] for stage, tick in came.items() if stage > first})
+                if total is not None and total < ticks and better is None:
+                    better = (total, name, first, order, came)
+                else:
+                    shutil.rmtree(out / f'{name}-frontiers', ignore_errors=True)
+        for process, name, *_ in running:
+            # (One sooner than the base ends the others: they were searched from a base that is no longer the best.)
+            process.terminate()
+            process.wait()
+            shutil.rmtree(out / f'{name}-frontiers', ignore_errors=True)
+        if better is None:
+            break
+        total, name, first, order, came = better
+        # The new base's frontiers: its own from where it parted, the old base's before.
+        fresh = out / f'frontiers-{number + 1:02d}'
+        (out / f'{name}-frontiers').rename(fresh)
+        for stage in range(1, first + 1):
+            path = out / f'frontiers-{number:02d}' / f'stage-{stage:02d}.pkl'
+            if path.exists() and not (fresh / path.name).exists():
+                shutil.copy(path, fresh / path.name)
+        reached = {**{stage: tick for stage, tick in reached.items() if stage <= first}, **{stage: tick for stage, tick in came.items() if stage > first}}
+        base, ticks, number = order, total, number + 1
+        shutil.copy(out / f'{name}.json', out / 'best.json')
+        say(event='base', order=base, ticks=ticks, stages=reached, route=f'{name}.json')
+    say(event='end', order=base, ticks=ticks)
+
+
+if __name__ == '__main__':
+    main()
