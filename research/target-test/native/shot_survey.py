@@ -232,7 +232,8 @@ def argument_parser():
     parser.add_argument('--tick', type=int, default=130, help='the tick the course is surveyed at')
     parser.add_argument('--grain', type=float, default=F.SHOT)
     parser.add_argument('--track-ticks', type=int, default=S.TRACK_TICKS)
-    parser.add_argument('--specials', default='neutral', help='the specials surveyed, of ' + ','.join(SPECIALS))
+    parser.add_argument('--specials', default=','.join(SPECIALS),
+                        help='the specials surveyed (one that puts nothing in flight is passed over in seconds)')
     return parser
 
 

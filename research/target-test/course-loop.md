@@ -35,8 +35,14 @@ can also launch and follow a loop ([from the search dashboard](#from-the-search-
   copies the vocabulary it is given (`--vocabulary`) and writes back what its searches
   learned when it ends.
 - **For a fighter with a projectile, a shot survey**
-  (`shot_survey.py --case CASE --build-dir BUILD --vocabulary VOCABULARY`, minutes). It writes where the fighter's special breaks each target from into the
-  vocabulary the loop will use ([another fighter](#another-fighter)).
+  (`shot_survey.py --case CASE --build-dir BUILD --vocabulary VOCABULARY`, minutes). It writes where each of the fighter's specials breaks each target from into the
+  vocabulary the loop will use ([another fighter](#another-fighter)), with how long each
+  special holds the fighter: a search prices a shot place by its flight or by that hold,
+  whichever is more.
+- **To read a finished route**, `leg_audit.py --case CASE --route ROUTE --build-dir BUILD`
+  lists each leg's ticks, the ticks the fighter stood held in a move, and how far it
+  travelled over the straight line: where a route is slow, with no record to hold it
+  against.
 - **A target time, optionally.** `--target TICKS` ends the loop once a route is that
   soon. Ticks are frames plus the tick the timer starts at (125 on every case run so
   far; check a new case's claimed frames against its ticks), and frames are the
