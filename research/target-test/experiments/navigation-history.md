@@ -3508,6 +3508,14 @@ target 1 (337 to its 342), then 52 ticks from target 1 to target 6 where the run
 down air takes both 11 apart, and 15 to 18 behind from there to the end. One move for
 two targets is what is left between them.
 
+**The stretch polish of the 509** (`polish-link-509`, 2.2 hours): nothing kept. Its
+stretches reached target 1 at 314 and target 6 at 360, where the route has them at 337
+and 389, and every one came to target 8 when the route does (435 to its 436): the route
+throws at target 4 before it hits target 6, which a stretch that hurries to 6 gives up.
+One move for two targets was not what was left, as said above. Its screens are flattered
+where a stretch's target falls to a shot: a search has the target at the press and the
+route at the break, and the stretch from target 9 read 84 ticks ahead so.
+
 ## Next work and acceptance
 
 *The plan as of 2026-10-18, kept as a record. The current open problems and next work
