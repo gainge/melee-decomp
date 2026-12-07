@@ -3531,6 +3531,14 @@ round; the same loop four days before came to 548 in eight hours. The same searc
   second target cheap (5 to 0 in 12 ticks, 0 to 8 in 8, 9 to 2 in 2). A pair's ticks are
   not the pair's alone, and a sum of them is a route no fighter runs.
 
+**First searches only, of orders far apart** (`explore-28`: two lanes of
+`frame_orders --seed --tries 16 --again 0 --apart 0.33`, stopped after 3.6 hours): ten
+orders, 579 to 721, one given up late; hoped at 246 to 573. More orders searched is no
+help while the orders asked for are poor, and the worse an order the longer its search
+(up to 50 minutes). One of them, 1, 2, 9, 6, 4, 5, 3, 0, 8, 7 at 601, is two moves from
+the record's order, which searches at 512: orders next to each other lie ninety ticks
+apart.
+
 ## Next work and acceptance
 
 *The plan as of 2026-10-18, kept as a record. The current open problems and next work
