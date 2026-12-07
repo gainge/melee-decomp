@@ -344,7 +344,10 @@ class Course:
             return []
         passed = [entry['round'] for entry, row in rows if row.get('from') == best]
         made = [row.get('beam', self.args.beam) for _, row in rows if row.get('from') == best]
-        learned = self.args.relearn and any(entry.get('asked') for entry in entries if entry['round'] > max(passed, default=last[0]['round']))
+        # (Once: a route a pass has made nothing of is passed again for what the searches since have
+        # learned no more than it was the first time. On Samus's course three passes of Pichu's 536,
+        # four hours between them, each came to 536.)
+        learned = self.args.relearn and not passed and any(entry.get('asked') for entry in entries if entry['round'] > last[0]['round'])
         if learned or (not made and last[1]['steps'][1] - last[1]['steps'][2] >= GAIN * last[1]['steps'][1]):
             beam = self.args.beam
         else:
@@ -496,9 +499,27 @@ class Course:
             # A best route due another pass has it first, in a round of its own: what the round's searches
             # would go from is then the route that pass makes.
             again = not cut and bool(self.due() or self.stale())
+            # A seed is the route there is: its pass is made beside the first round's searches, as a best
+            # route's is, and not after them. (Given the whole host first, three of the model's own
+            # orders, each searched and searched again, were four hours before a seed's pass began.)
+            seeded = bool(args.seed) and self.state['best'] is None and not cut and args.beside and not self.state['rounds']
             if again:
                 (self.out / f'round-{number:02d}').mkdir()
-            if again and args.beside:
+            if seeded:
+                import polish
+                self.pool(share=True)
+                box, folder = {}, self.out / f'round-{number:02d}'
+                folder.mkdir(exist_ok=True)
+                lane = threading.Thread(target=lambda: box.update(asked=self.orders(number, arena=args.arena // 2, kinds='a', pool=False)))
+                lane.start()
+                entry = {'round': number, 'best': None, 'asked': None, 'beside': True, 'refined': []}
+                near = [(ticks_of(args.seed), str(args.seed), list(polish.breaks(args.case, args.build_dir, args.asset_root, args.seed)[0]))]
+                refined = self.refine(near, number, arena=args.arena - args.arena // 2, pool=False)
+                (folder / 'stop').write_text('')
+                lane.join()
+                entry['asked'] = box.get('asked')
+                kept = self.keep(entry, near, refined, began)
+            elif again and args.beside:
                 # The best route's pass and a round's searches of orders, side by side on half the arena
                 # each: a search's director is what it waits on, and two at half the workers do most of
                 # what each would with them all. A round to the pass alone left half the host idle, and

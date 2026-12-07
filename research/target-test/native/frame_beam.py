@@ -310,6 +310,9 @@ class Vocabulary:
                 self.known = {key: [0, entry[1], entry[2], list(entry[1]), [0] * self.pads] for key, entry in self.known.items()}
 
 
+# For a diagnosis (BTT_TRACE_SETTLE): the rollouts a search follows its states with, by whether the state
+# began its move on this tick or went on in it and whether it is in the air: [how many, their ticks].
+TALLY, TALLIED = ({}, {}) if os.environ.get('BTT_TRACE_SETTLE') else (None, {})
 SCORING = None      # the beam a search's scorers score for: theirs from the fork that made them
 POOLED = 1500       # children of a tick below which scoring them here is quicker than sending them
 SCORED = ('tick', 'terminal', 'broken_targets', 'position', 'velocity', 'jumps_used', 'marks', 'ground_or_air', 'motion_id',
@@ -1213,7 +1216,7 @@ class Beam:
                 # what one of those two comes to, and the landing between them shows in no state until
                 # the tick before it: on Zelda's course the climb to the middle platform was kept only
                 # where holding hard toward the target happened to end on an edge.
-                sides = STEERS
+                sides = STEERS[:self.args.steers]
             else:
                 for aim in self.aims(state['broken_targets']):
                     across = track[aim][0] - state['position'][0]
@@ -1251,6 +1254,8 @@ class Beam:
                     continue
                 asked = families.setdefault(id(node), (node, [], []))
                 asked[1].append((fine, side, first, 'wall' if walled else aerial))
+                if TALLY is not None:
+                    TALLY[fine, side] = ('began' if free(node.state) else 'went on', 'air' if state['ground_or_air'] else 'ground', state['tick'])
                 # With checkpoints: the state at every break on the way, for the tick of each (fell). One
                 # program to each pad and way of following, made once: an arena sends it as first packed.
                 which = (pad, press if aerial in ('shield', 'mash') else None, side, aerial)
@@ -1263,6 +1268,11 @@ class Beam:
         for (_, entries, _), replies in zip(families.values(), self.programs(requests)):
             self.rollouts += len(entries)
             for (fine, side, first, aerial), (end, marks) in zip(entries, replies):
+                if TALLY is not None:
+                    kind = TALLY.pop((fine, side))
+                    row = TALLIED.setdefault(kind[:2], [0, 0])
+                    row[0] += 1
+                    row[1] += (end['tick'] - kind[2]) if end is not None else HORIZON
                 if end is not None and end['terminal'] and end['outcome'] != COMPLETED:
                     end = None
                 if end is not None:
@@ -1969,6 +1979,9 @@ class Beam:
             for node in frontier:
                 if node.snapshot is not None:
                     node.snapshot.close()
+        if TALLIED:
+            self.log({'event': 'settled', 'rollouts': {' '.join(kind): row for kind, row in sorted(TALLIED.items())},
+                      'expansions': self.expansions})
         if not followed and done is None and self.finished is None and len(self.leaders) > 1:
             # An order given up: the inputs of the first state through the last stage it reached. Each
             # break before its last is a state that went on to the next, and somewhere to begin another
@@ -2044,6 +2057,8 @@ def argument_parser():
     parser.add_argument('--steer', action=argparse.BooleanOptionalAction, default=False,
                         help="follow a state that cannot act in the air with the stick let go and held hard and half "
                              "either way, not only let go and hard toward its target: a search of a climb took 1.7 times as long")
+    parser.add_argument('--steers', type=int, default=5, choices=(3, 5),
+                        help='with --steer: the sticks followed, let go and hard either way (3) and half either way too (5)')
     parser.add_argument('--promise', action=argparse.BooleanOptionalAction, default=True,
                         help='credit a state for the targets its articles in flight will break (Beam.promise)')
     parser.add_argument('--windows', action=argparse.BooleanOptionalAction, default=True,
