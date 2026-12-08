@@ -101,6 +101,8 @@ def main(argv=None):
         say(event='base', order=base, ticks=None)
         return
     say(event='base', order=base, ticks=ticks, stages=reached)
+    # (The base's own route is the best there is until a neighbour's is sooner.)
+    shutil.copy(out / 'base-00.json', out / 'best.json')
     tried = {base}
     while time.time() - began < args.hours * 3600:
         waiting = [row for row in neighbours(base) if row[2] not in tried]
