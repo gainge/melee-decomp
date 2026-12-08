@@ -268,6 +268,19 @@ int native_route_fighter(char* out,size_t size,unsigned tick) {
     if (used < size) used += (size_t) snprintf(out+used,size-used,"]}\n");
     return (int) used;
 }
+/* The fighter's and the scene's fields a capture row records that the state
+ * reply leaves out (route_server.c 'D'). A paring keeps every later tick of
+ * these too, so that a pared route's capture compares equal to the original's
+ * row for row, not only at the finish: an L-cancel lost under hitlag shows only
+ * in the frame speed. Read-only. */
+int native_route_detail(char* out,size_t size,unsigned tick) {
+    VsSceneController* controller = gmVs_GetSceneController();
+    Fighter* fp = GET_FIGHTER(Player_GetEntity(0));
+    return snprintf(out,size,"{\"route_server\":\"detail\",\"tick\":%u,\"position_z\":%.9g,\"velocity_z\":%.9g,\"ground_accel\":[%.9g,%.9g],\"ground_velocity\":%.9g,\"frame_speed\":%.9g,\"hitlag_frames\":%.9g,\"command_vars\":[%u,%u,%u,%u],\"damage_protection\":[%d,%d],\"hud\":%d,\"phase\":%u}\n",
+        tick,fp->cur_pos.z,fp->self_vel.z,fp->xE4_ground_accel_1,fp->xE8_ground_accel_2,fp->gr_vel,
+        fp->frame_speed_mul,fp->dmg.x195c_hitlag_frames,fp->cmd_vars[0],fp->cmd_vars[1],fp->cmd_vars[2],fp->cmd_vars[3],
+        fp->x198C,fp->x1990,(int) controller->state.hud_enabled,(unsigned) controller->state.unk_0);
+}
 /* Conditions a route program's step waits for (route_server.c 'M'). Each reads
  * state the game keeps and writes nothing, so evaluating one cannot change the
  * run: the floor scan reads line endpoints rather than calling mpCheckFloor,

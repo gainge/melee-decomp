@@ -219,7 +219,9 @@ on the native simulator, whose model covers the pairing codes and IBG.
 Dolphin establishes the baseline by playing the submitted inputs. The native
 Pare tool proposes simpler inputs, then a fresh Dolphin replay checks the
 completion time and per-tick fighter state, RNG, and target slots against the
-baseline. The result has the same playback header and action annotations as
+baseline. Paring therefore keeps an input whenever removing it changes any of
+those per-tick fields, even if the change never reaches the finish (an L-cancel
+on a landing spent in hitlag changes only the frame speed). The result has the same playback header and action annotations as
 other viewer Lua files. A run can finish before the end of its uploaded table,
 in which case the result ends on the last gameplay tick. Paring jobs use the
 Lua export worker and keep their artifacts under `local/lua-pare/`.

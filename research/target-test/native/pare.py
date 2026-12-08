@@ -11,11 +11,14 @@ The walk visits the ticks in order and tries, for each, something plainer in its
 tick before's input held on, the stick alone, the buttons alone (a tick of no input is left alone,
 unless holding the tick before's through it joins two holds into one). The first of those that leaves every
 later state of the route as it was is kept. "As it was" is everything a state reports of the fighter,
-the targets, the clock and the random seed, on every tick to the route's end; the engine's own hash of
-its state is not compared, since the fighter keeps a few ticks of stick history that differ after any
-edit and show in nothing else. The pared route takes the same ticks and breaks the same targets on the
-same ticks. It is a route of its own (other inputs, another hash) and, like any, a prediction until
-its capture matches.
+the targets, the clock and the random seed, and the further fields a capture row records (the route
+server's detail: frame speed, hitlag, command variables and the like), on every tick to the route's end.
+A Dolphin check of a pared route compares the rows of both captures tick for tick, and a field the state
+leaves out can differ without anything after it differing: an L-cancel dropped on a landing spent in
+hitlag changes only the frame speed. The engine's own hash of its state is not compared, since the
+fighter keeps a few ticks of stick history that differ after any edit and show in nothing else. The
+pared route takes the same ticks and breaks the same targets on the same ticks. It is a route of its
+own (other inputs, another hash) and, like any, a prediction until its capture matches.
 
 Nothing is made sooner here (trim.py does that), and a search along a pared route costs what one along
 the route did: the gain is in reading it.
@@ -37,6 +40,13 @@ def seen(state):
     return {key: value for key, value in state.items() if key not in UNSEEN}
 
 
+def observe(snapshot, pad):
+    """What paring compares of the tick a pad steps: the state as seen, and the detail beside it."""
+    state = seen(snapshot.step((pad,)))
+    state['detail'] = snapshot.detail()
+    return state
+
+
 def plainer(pad, before, after, neutral):
     """What a tick's pad may be replaced by, plainest first: nothing, the pad before held on, its stick
     alone, its buttons alone. A tick of nothing is as plain as a tick gets, and takes the pad before only
@@ -53,16 +63,17 @@ def pare(world, pads, neutral):
     """(the pads pared, how many were replaced): see the module's account. The walk is made again while
     it replaces anything: an input that does nothing only once the one after it is gone is found the
     next time through."""
+    require(world.session.supports_detail(), 'paring needs a native build that answers the detail request')
     pads, replaced = list(pads), 0
     with world.root.keep() as walk:
-        states = [seen(walk.step((pad,))) for pad in pads]
+        states = [observe(walk, pad) for pad in pads]
     for _ in range(SWEEPS):
         before = replaced
         with world.root.keep() as here:
             for tick, pad in enumerate(pads):
                 for option in plainer(pad, pads[tick - 1] if tick else neutral, pads[tick + 1] if tick + 1 < len(pads) else neutral, neutral):
                     with here.keep() as branch:
-                        if all(seen(branch.step((later,))) == states[tick + ahead]
+                        if all(observe(branch, later) == states[tick + ahead]
                                for ahead, later in enumerate([option] + pads[tick + 1:])):
                             pads[tick], replaced = option, replaced + 1
                             break

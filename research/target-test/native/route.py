@@ -325,6 +325,10 @@ class RouteSession:
         executable, so no server has to be risked on the probe."""
         return b'"route_server":"fighter"' in self.executable.read_bytes()
 
+    def supports_detail(self):
+        """Whether the build answers 'D' (RouteServer.detail), read as supports_fighter is."""
+        return b'"route_server":"detail"' in self.executable.read_bytes()
+
     def snapshot_pool(self):
         """The socket kept snapshots connect to; quiet servers name it."""
         if self._pool is None:
@@ -590,6 +594,13 @@ class RouteServer:
         on it (RouteSession.supports_fighter)."""
         self._send(b'F')
         return self._reply('fighter')
+
+    def detail(self):
+        """The fighter and scene fields a capture row records that the state
+        leaves out (route_server.c 'D'): what paring compares beside the state.
+        A server built before the command stops on it (RouteSession.supports_detail)."""
+        self._send(b'D')
+        return self._reply('detail')
 
     def programs(self, programs):
         """Run step sequences or bounded Programs from here and come back.
@@ -1077,6 +1088,14 @@ class Snapshot:
             value = json.loads(self._stream.readline())
         require(value['route_server'] == 'items', 'items reply expected')
         return [tuple(item) for item in value['items']]
+
+    def detail(self):
+        """As RouteServer.detail, at this snapshot's tick."""
+        with self._lock:
+            self._send(b'D')
+            value = json.loads(self._stream.readline())
+        require(value['route_server'] == 'detail', 'detail reply expected')
+        return value
 
     def programs(self, programs):
         """As RouteServer.programs, from this snapshot."""

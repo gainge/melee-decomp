@@ -41,19 +41,19 @@ def main():
         whole, neutral = list(origin.recorded.pads[:result.ticks]), origin.pad()
         with S.World(session, ticks=1, calibrate=False) as world:
             with world.root.keep() as walk:
-                states = [P.seen(walk.step((pad,))) for pad in whole]
+                states = [P.observe(walk, pad) for pad in whole]
             # Noise: a button on ticks of nothing where the fighter cannot act and the recording stays as it was.
             noisy, press = list(whole), origin.pad(('B',))
             for tick in range(1, len(whole) - 1):
                 if whole[tick] == neutral and states[tick]['motion_id'] == states[tick - 1]['motion_id'] and tick % 3 == 0:
                     with world.root.keep(noisy[:tick]) as branch:
-                        if all(P.seen(branch.step((pad,))) == states[tick + ahead] for ahead, pad in enumerate([press] + noisy[tick + 1:])):
+                        if all(P.observe(branch, pad) == states[tick + ahead] for ahead, pad in enumerate([press] + noisy[tick + 1:])):
                             noisy[tick] = press
             added = sum(one != other for one, other in zip(noisy, whole))
             assert added > 5, 'the recording has ticks where a button does nothing'
             pared, replaced = P.pare(world, noisy, neutral)
             with world.root.keep() as walk:
-                assert [P.seen(walk.step((pad,))) for pad in pared] == states, 'every state of every tick as it was'
+                assert [P.observe(walk, pad) for pad in pared] == states, 'every state of every tick as it was'
         left = sum(pad == press for pad in pared)
         print(json.dumps({'added': added, 'replaced': replaced, 'left': left, 'changes': [P.changes(whole), P.changes(noisy), P.changes(pared)]}))
         assert left * 10 <= added, 'the inputs that did nothing are gone, all but a few'

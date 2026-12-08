@@ -22,6 +22,8 @@
  *   'K' u32le n, n raw rows (n may be 0) keep: a new snapshot server n ticks on
  *   'G'                                 geometry: every collision line as it is now
  *   'I'                                 items: every live item as it is now
+ *   'D'                                 detail: the fighter and scene fields a
+ *                                       capture row records beyond the state reply
  *   'M' u32le count, then count programs: run each from here and come back;
  *       a program is u32le steps, each a raw row (48 bytes), u16le min,
  *       u16le max, u8 condition, a pad byte and an f32le parameter: the row is
@@ -65,6 +67,7 @@ int native_route_state_binary(unsigned char* out, size_t size, unsigned tick, bo
 int native_route_geometry(char* out, size_t size, unsigned tick);
 int native_route_items(char* out, size_t size, unsigned tick);
 int native_route_fighter(char* out, size_t size, unsigned tick);
+int native_route_detail(char* out, size_t size, unsigned tick);
 typedef struct { int motion; unsigned broken; int airborne; unsigned walls; } NativeRouteMark;
 void native_route_mark(NativeRouteMark* mark);
 bool native_route_condition(int condition, float param, const NativeRouteMark* mark);
@@ -495,6 +498,15 @@ static void fighter(void)
     write_all(line, (size_t) n);
 }
 
+static void detail(void)
+{
+    char line[1024];
+    int n = native_route_detail(line, sizeof line, tick);
+    if (n < 0 || (size_t) n >= sizeof line) native_fail("route server detail overflow");
+    fflush(stdout);
+    write_all(line, (size_t) n);
+}
+
 /* The run as the arena steps it (route_arena.c): the same ticks, programs and state. */
 unsigned native_route_now(bool* over)
 {
@@ -541,6 +553,7 @@ void native_route_serve(bool observe)
         case 'G': geometry(); break;
         case 'I': items(); break;
         case 'F': fighter(); break;
+        case 'D': detail(); break;
         case 'M': programs(false); break;
         case 'N': programs(true); break;
         case 'Q':
