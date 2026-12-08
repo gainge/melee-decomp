@@ -3598,6 +3598,12 @@ model's own neighbours from the same order had been 11 in four hours and none so
 **498 ticks, 373 frames, 6.22**, captured and matched (`beam-pichu-samus-373-01`), with no
 pass along it: sooner than the 503 a loop had made of the order given it.
 
+From the order the loop from nothing had stood at (3, 5, 4, 9, 2, 6, 1, 0, 8, 7, 536
+refined, 541 searched here), five hours: 538, 524, and **509** at 3, 5, 4, 2, 9, 1, 8, 6,
+0, 7 after two hours, and nothing sooner among the 25 neighbours of that order tried in
+the three hours left. A way down from either start, to another floor from each: 498 from
+the one, 509 from the other.
+
 ## Next work and acceptance
 
 *The plan as of 2026-10-18, kept as a record. The current open problems and next work
