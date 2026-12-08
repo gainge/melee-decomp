@@ -543,6 +543,11 @@ class Course:
             if kept:
                 idle = 0
             took = time.time() - began
+            if args.descend and not self.state.get('descended') and self.state['best'] is not None and room(args.descend_hours * 3600 * args.descend):
+                # Before any round of the model's neighbours: the soonest orders each bettered by the search
+                # itself (order_descent.py), and what comes of them refined as a round's routes are.
+                if self.descend():
+                    idle = 0
             first, longest = (took, took / 2.0) if first is None else (first, max(took, longest if longest != first / 2.0 else 0.0))
         self.take()
         short = lambda: not (args.target and self.state['ticks'] and self.state['ticks'] <= args.target)
@@ -553,6 +558,40 @@ class Course:
         self.pare()
         self.tidy()
         return self.state
+
+    def descend(self):
+        """The soonest few orders there are, each bettered a move at a time by order_descent.py for
+        --descend-hours, and the routes that come of it refined. True if the best route is then one of them.
+
+        A round's searches are of the orders the model hopes most of, and its hope is a sum of pairs
+        that no route runs: from nothing on Samus's course the loop stood at 536 for seven hours with
+        an order at 506 never asked for, and the descent from one of the model's own picks came to 498
+        in four. More than one order, because each comes down to a floor of its own (498 and 509 there)."""
+        import polish
+        args, sooner = self.args, False
+        self.state['descended'] = []
+        self.save()
+        self.pool()
+        # (Of every order a route is held of, refined or as a round's search left it.)
+        held = {tuple(order): ticks for ticks, _, order in self.soonest()}
+        for order, (ticks, _) in self.searched(self.reports()).items():
+            held[order] = min(ticks, held.get(order, ticks))
+        for index, (ticks, order) in enumerate(sorted((ticks, list(order)) for order, ticks in held.items())[:args.descend]):
+            began, folder = time.time(), self.out / f'descent-{index + 1:02d}'
+            self.run('order_descent.py', [*self.shared[:4], '--output', folder, '--vocabulary', self.vocabulary, '--order', ','.join(map(str, order)),
+                                          '--hours', args.descend_hours, '--arena', args.arena, '--',
+                                          *(['--lift'] if args.lift else []), *(['--steer'] if args.steer else [])], self.out / f'{folder.name}.log').wait()
+            best = folder / 'best.json'
+            came = ticks_of(best) if best.exists() else None
+            self.state['descended'].append({'order': order, 'ticks': ticks, 'came': came, 'folder': str(folder), 'seconds': round(time.time() - began)})
+            self.save()
+            if came is not None:
+                number = max(int(path.name.split('-')[1]) for path in self.out.glob('round-*')) + 1
+                (self.out / f'round-{number:02d}').mkdir()
+                near = [(came, str(best), list(polish.breaks(args.case, args.build_dir, args.asset_root, best)[0]))]
+                sooner = self.keep({'round': number, 'best': self.state['ticks'], 'asked': None, 'descent': index + 1, 'refined': []},
+                                   near, self.refine(near, number), time.time()) or sooner
+        return sooner
 
     def take(self):
         """Once no round is to follow: a searched route sooner than the best is the best, as its search
@@ -725,6 +764,9 @@ def argument_parser():
     parser.add_argument('--hours', type=float, default=24.0, help='no round is begun without room for one as long as the longest so far, and no dearer tier after this long')
     parser.add_argument('--round-minutes', type=float, default=90.0,
                         help="a round's searches begin no further order after this long (the first round's, from the seed, are not held to it)")
+    parser.add_argument('--descend', type=int, default=0,
+                        help='after the first round, the soonest this many orders are each bettered by order_descent.py and the routes refined')
+    parser.add_argument('--descend-hours', type=float, default=3.0, help='the hours of each')
     parser.add_argument('--relearn', action=argparse.BooleanOptionalAction, default=True,
                         help='the best route is passed again once a round has searched orders since its last pass')
     parser.add_argument('--idle', type=int, default=2, help='rounds in a row that keep nothing, after which it ends')
