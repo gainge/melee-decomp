@@ -3558,6 +3558,46 @@ at its fifth target, rightly, and saved little: the search to there is most of t
 Where this leaves the order: found from nothing, 536; given, 506. What stands between is
 an evaluation at half an hour an order and nothing sound to choose the orders by.
 
+### An order bettered by the search itself: 498 ticks (2026-12-07)
+
+**Where a search's time goes.** Three fifths of its wall time is the arena at the
+look-ahead and two fifths its one director. Of the engine's ticks the look-ahead is 96 in
+100: in 260 ticks of a search, 154 million ticks following states that cannot act (those
+that begin a move in the air for 68 ticks apiece, five ways each) against 6 million
+expanding them. Followed three ways and not five (`--steers 3`): 516 from 506 on Pichu's
+order and 561 from 542 on Link's, for a fifth of the time; kept, off. No one part of the
+look-ahead is waste, and a search half again as quick was the most to be had there.
+
+**What is not searched twice** (`frame_beam.py --save-frontiers`, `--frontier`). Two orders
+alike in their first targets are one search until those are broken. A search writes its
+frontier as each stage is first reached (each state's inputs and what the search held of
+it); another order's search replays one of them and goes on. The same order taken up at
+its fifth target came to the same 608 with the same stages. The order with 6, 4 before 9,
+taken up at the second target: 539, where from the origin it had come to 547.
+
+**`order_descent.py`.** A base order searched once, then its neighbours (a run turned
+about or moved, a target moved), each from the base's frontier where the two part and
+given up unless it has the targets the move disturbs, and one more, broken sooner than
+the base's own search had them: search against search at one set of broken targets, and
+no model of a pair's cost anywhere. From 1, 2, 9, 6, 4, 5, 3, 0, 8, 7, one of the order
+model's own picks, four hours:
+
+| order | ticks |
+|---|---|
+| 1, 2, 9, 6, 4, 5, 3, 0, 8, 7 | 608 |
+| 1, 2, 6, 9, 4, 5, 3, 0, 8, 7 | 578 |
+| 1, 2, 6, 9, 4, 3, 5, 0, 8, 7 | 566 |
+| 1, 2, 6, 9, 4, 3, 0, 5, 8, 7 | 553 |
+| 1, 2, 4, 6, 9, 3, 0, 5, 8, 7 | 522 |
+| 1, 2, 4, 6, 9, 3, 5, 0, 8, 7 | 508 |
+| 1, 2, 6, 4, 9, 3, 5, 0, 8, 7 (the record's) | 506 |
+| 2, 1, 6, 4, 9, 3, 5, 0, 8, 7 | **498** |
+
+56 neighbours, seven minutes each on the mean, 13 searched to their end. The order
+model's own neighbours from the same order had been 11 in four hours and none sooner.
+**498 ticks, 373 frames, 6.22**, captured and matched (`beam-pichu-samus-373-01`), with no
+pass along it: sooner than the 503 a loop had made of the order given it.
+
 ## Next work and acceptance
 
 *The plan as of 2026-10-18, kept as a record. The current open problems and next work
