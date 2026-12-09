@@ -5,10 +5,17 @@ An order one move from a searched one agrees with it in its first targets and,
 once the targets the move disturbs are all broken, has broken the same set: it
 stands then in the searched order's state of the course, by another way. So a
 neighbour is not searched whole. Its search begins from the searched order's
-frontier where the two part (frame_beam --frontier), and is given up unless it
-has the disturbed targets and one more broken sooner than the searched order's
-own search had them (--deadlines): search against search, at one beam, with no
-model of what a pair of targets costs between them.
+frontier where the two part (frame_beam --frontier), and is given up when it
+falls behind the searched order's own search (--deadlines): search against
+search, at one beam, with no model of what a pair of targets costs between
+them.
+
+Behind by how much depends on where. With the disturbed targets and one more
+broken the neighbour has the base's targets but not its place: Pichu's soonest
+order on Samus's course has seven targets twenty-six ticks after the order it
+is one move from, and the eighth eight ticks before, having come to the
+seventh on the side the eighth is. So it may be LATE there, and from the stage
+after no more than SLACK behind.
 
 What an order costs is known only by searching it, and a sum of pairs is not
 it: a shot in flight makes the pair after it cheap, and orders next to each
@@ -17,26 +24,55 @@ hundred neighbours are a week of the host; from where they part and to where
 they rejoin, most are given up in a few minutes.
 
 The base is searched whole once, writing its frontier at each stage. Then its
-neighbours (frame_orders.segments, and each target moved alone), those that
-disturb the fewest targets first: one that comes through sooner than the base
-at every stage after is the next base, with its own frontiers from where it
-parted and the old base's before. It ends when the hours are out or no
-neighbour is left.
+neighbours (frame_orders.segments, and each target moved alone): one that
+ends sooner than the base is the next base, with
+its own frontiers from where it parted and the old base's before. It ends when
+the hours are out or no neighbour is left.
+
+The neighbours are a few hundred and the hours reach a few tens, so which come
+first decides what is found. Three queues are drawn from in turn:
+
+  the route's own order   A search breaks a target when it can, not when it
+                          is asked: a shot in flight lands after the targets
+                          fired past. Where the base's route broke them in
+                          another order than the one asked, that order is the
+                          first tried.
+  the fewest disturbed    A move of two or three targets is searched over a
+                          few stages and is most of what has come through:
+                          on Samus's course twelve of fourteen moves taken.
+  the passed by           A target the base's route goes close by while on
+                          its way elsewhere, broken there. Such a move may
+                          disturb most of the order and so lie last among the
+                          fewest disturbed: Pichu's soonest order on that
+                          course is one target moved five places from an
+                          order the loop held, the fifth nearest passed by
+                          of eighty and past the hundredth by targets
+                          disturbed.
+
+Each is only an order of asking. What is taken is what the search brings
+through sooner.
 """
 import argparse
 import json
+import math
 import shutil
 import subprocess
 import sys
 import time
 from pathlib import Path
 
+import frame_beam as F
 import frame_orders as FO
+import route as R
+import sim as S
 
 HERE = Path(__file__).resolve().parent
 AHEAD = 1       # targets past those a move disturbs at which a neighbour is first judged
-GAIN = 2        # ticks sooner than the base it must be there
-SLACK = 8       # ticks behind the base it may fall at a stage after, the base's pass being a first search too
+LATE = 30       # ticks behind the base it may be there
+SLACK = 8       # ticks behind the base it may be at a stage after, the base's pass being a first search too
+GAIN = 2        # ticks sooner than the base it must end
+PASSED = 10     # single moves asked for as passed by, the nearest
+TURN = 3        # of this many neighbours asked, one is a passed by
 
 
 def neighbours(order):
@@ -51,6 +87,57 @@ def neighbours(order):
         differ = [index for index, (a, b) in enumerate(zip(order, other)) if a != b]
         out.append((differ[0], differ[-1], other))
     return sorted(out, key=lambda row: (row[1] - row[0], -row[0], row[2]))
+
+
+def walked(case, build, assets, path):
+    """A route's own order of breaks, the tick of each, where its fighter is after each tick, and where
+    each target is at each."""
+    origin = R.Origin(case)
+    pads = R.load_route(path, origin).pads
+    with R.RouteSession((build / 'scene-start-probe').resolve(), assets.resolve(), origin) as session, \
+            S.World(session, ticks=len(pads), calibrate=False) as world, world.root.keep() as walker:
+        order, ticks, places, *_ = F.breaks_of(walker, pads)
+        return tuple(order), ticks, places, world.track
+
+
+def passed(order, walk):
+    """The orders that move one target of `order` alone, those whose target the route goes nearest
+    first: between the breaks the move would put it between, how near the fighter comes to it."""
+    own, ticks, places, track = walk
+    when, order, near = dict(zip(own, ticks)), tuple(order), {}
+    for at, slot in enumerate(order):
+        rest = order[:at] + order[at + 1:]
+        for place in range(len(order)):
+            if place == at:
+                continue
+            first = max((when[other] for other in rest[:place]), default=0)
+            last = when[rest[place]] if place < len(rest) else len(places) - 1
+            other = rest[:place] + (slot,) + rest[place:]
+            reach = min(math.dist(places[tick], track[min(tick, len(track)) - 1][slot]) for tick in range(first, max(first, last) + 1))
+            near[other] = min(reach, near.get(other, reach))
+    near.pop(order, None)
+    return sorted(near, key=lambda other: (near[other], other))[:PASSED]
+
+
+def queue(order, walk, tried):
+    """[(first target disturbed, last, order, which queue)] of the orders to ask for and not yet tried, as they are asked."""
+    order = tuple(order)
+    rows = {row[2]: row for row in neighbours(order) if row[2] not in tried}
+    out, by = [], [other for other in passed(order, walk) if other in rows]
+    if walk[0] != order and walk[0] not in tried:
+        # (Any order has a first and a last target it differs in, and stands in the base's state past the last.)
+        differ = [index for index, (a, b) in enumerate(zip(order, walk[0])) if a != b]
+        rows.pop(walk[0], None)
+        out.append((differ[0], differ[-1], walk[0], 'own'))
+    few = list(rows)
+    while rows:
+        for name in ['few'] * (TURN - 1) + ['passed']:
+            source = by if name == 'passed' else few
+            while source and source[0] not in rows:
+                source.pop(0)
+            if source:
+                out.append((*rows.pop(source.pop(0)), name))
+    return out
 
 
 def stages(log):
@@ -71,6 +158,7 @@ def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument('--case', type=Path, required=True)
     parser.add_argument('--build-dir', type=Path, required=True)
+    parser.add_argument('--asset-root', type=Path, default=HERE.parent / 'local/extracted/files')
     parser.add_argument('--output', type=Path, required=True)
     parser.add_argument('--vocabulary', type=Path, required=True, help='read, never written (frame_beam --frozen)')
     parser.add_argument('--order', type=lambda text: tuple(int(slot) for slot in text.split(',')), required=True, help='the order begun from')
@@ -84,7 +172,7 @@ def main(argv=None):
     settings = [setting for setting in args.settings if setting != '--']
 
     def search(name, order, arena, frontier=None, deadlines=None, save=None):
-        command = [sys.executable, '-B', str(HERE / 'frame_beam.py'), '--case', str(args.case), '--build-dir', str(args.build_dir),
+        command = [sys.executable, '-B', str(HERE / 'frame_beam.py'), '--case', str(args.case), '--build-dir', str(args.build_dir), '--asset-root', str(args.asset_root),
                    '--arena', str(arena), '--vocabulary', str(args.vocabulary), '--frozen', '--tables', str(out / 'tables'),
                    '--output', str(out / f'{name}.json'), '--order', ','.join(map(str, order)), *settings,
                    *(['--frontier', str(frontier)] if frontier else []), *(['--save-frontiers', str(save)] if save else []),
@@ -105,26 +193,28 @@ def main(argv=None):
     shutil.copy(out / 'base-00.json', out / 'best.json')
     tried = {base}
     while time.time() - began < args.hours * 3600:
-        waiting = [row for row in neighbours(base) if row[2] not in tried]
+        waiting = queue(base, walked(args.case, args.build_dir, args.asset_root, out / 'best.json'), tried)
         if not waiting:
             break
         running, better = [], None
         while (waiting or running) and better is None and time.time() - began < args.hours * 3600:
             while waiting and len(running) < args.jobs:
-                first, last, order = waiting.pop(0)
+                first, last, order, why = waiting.pop(0)
                 tried.add(order)
                 judged = min(last + 1 + AHEAD, len(order))
-                # Sooner than the base where it is first in the base's state of the course, and never far behind it after.
-                deadlines = [1 << 30] * (judged - 1) + [reached[judged] - GAIN] + [reached[stage] + SLACK for stage in range(judged + 1, len(order) + 1)]
+                # With the same targets broken it is not yet in the base's place: it may come there late and better
+                # placed, which the stage after shows. Past that it is never far behind, and at the last stage sooner.
+                last_stage = len(order)
+                deadlines = [1 << 30] * (judged - 1) + [reached[stage] + (LATE if stage == judged else SLACK) for stage in range(judged, last_stage)] + [reached[last_stage] - GAIN]
                 name = f'try-{number:02d}-{len(tried):03d}'
                 frontier = out / f'frontiers-{number:02d}' / f'stage-{first:02d}.pkl' if first else None
-                running.append((search(name, order, args.arena // args.jobs, frontier, deadlines, out / f'{name}-frontiers'), name, first, order, time.time()))
+                running.append((search(name, order, args.arena // args.jobs, frontier, deadlines, out / f'{name}-frontiers'), name, first, order, why, time.time()))
             time.sleep(5)
             for entry in [entry for entry in running if entry[0].poll() is not None]:
                 running.remove(entry)
-                _, name, first, order, since = entry
+                _, name, first, order, why, since = entry
                 came, total = stages(out / f'{name}.log.jsonl')
-                say(event='tried', order=order, parts=first, ticks=total, seconds=round(time.time() - since),
+                say(event='tried', order=order, parts=first, queue=why, ticks=total, seconds=round(time.time() - since),
                     stages={stage: [tick, reached.get(stage)] for stage, tick in came.items() if stage > first})
                 if total is not None and total < ticks and better is None:
                     better = (total, name, first, order, came)

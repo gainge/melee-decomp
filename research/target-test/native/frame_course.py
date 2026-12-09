@@ -578,7 +578,7 @@ class Course:
             held[order] = min(ticks, held.get(order, ticks))
         for index, (ticks, order) in enumerate(sorted((ticks, list(order)) for order, ticks in held.items())[:args.descend]):
             began, folder = time.time(), self.out / f'descent-{index + 1:02d}'
-            self.run('order_descent.py', [*self.shared[:4], '--output', folder, '--vocabulary', self.vocabulary, '--order', ','.join(map(str, order)),
+            self.run('order_descent.py', [*self.shared, '--output', folder, '--vocabulary', self.vocabulary, '--order', ','.join(map(str, order)),
                                           '--hours', args.descend_hours, '--arena', args.arena, '--',
                                           *(['--lift'] if args.lift else []), *(['--steer'] if args.steer else [])], self.out / f'{folder.name}.log').wait()
             best = folder / 'best.json'
