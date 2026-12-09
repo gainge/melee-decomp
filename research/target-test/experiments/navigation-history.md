@@ -5738,16 +5738,18 @@ for three hours each:
 | Pairing | Run | Ticks | Order | Descents |
 |---|---|---|---|---|
 | Mario, Link's | `loop-mario-link-387-01` | 512 (6.45) | 3,9,7,2,1,6,4,8,0,5 | 17 and 9 asked, none sooner |
-| Mario, Marth's (IBG) | `loop-mario-marth-ibg-564-01` | 689 (9.40) | 0,5,4,3,6,7,8,9,2,1 | 8 asked, the own order 3 sooner; 4 asked, 739 to 714 by a passed by |
+| Mario, Marth's (IBG) | `loop-mario-marth-ibg-564-01` | 689 (9.40) | 0,5,4,3,6,7,8,9,2,1 | 8 asked, the own order 3 sooner; 14 asked, 763 to 755 by a passed by and to 714 by the own order |
 
 Both captured and matched. On Link's course the loop's own first pick is the TAS order with its
 last two targets the other way about, and 512 stands three ticks from the 509 a seeded run made
 of another order. On Marth's 689 is far from the 598 of the earlier work there.
 
-What the asks cost says more than what they found. An ask took 15 to 50 minutes (5 to 15 on
+What the asks cost says as much as what they found. An ask took 15 to 50 minutes (5 to 15 on
 Samus's course at 14 workers a search): two loops at once halve the workers and the descent
-halves them again. Of 38 asks, 12 came late to the judged stage and were let on; none ended
-sooner, and they ran twice as long as those cut there. On these two courses the late gate cost
-about a third of the descent's hours and bought nothing; the case for it is still the one on
-Samus's course. The passed-by queue took one move (Marth's, second descent) and the own order
-one.
+halves them again. Of 48 asks, 13 came late to the judged stage and were let on. One ended
+sooner: the passed-by move on Marth's course, six ticks late there and eight sooner at the end,
+and the own order of its route then took 41 more. The other twelve ran twice as long as asks cut
+at the judged stage, about a third of the descents' hours on Link's course for nothing. The own
+order was taken twice in four descents and asked for once each. A descent's base search is a
+first search and may be slower than the refined route its order came from (763 against 739 on
+Marth's), so a descent can end behind the route it began from while having bettered its order.
