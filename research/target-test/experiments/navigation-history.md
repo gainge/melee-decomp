@@ -3604,6 +3604,29 @@ refined, 541 searched here), five hours: 538, 524, and **509** at 3, 5, 4, 2, 9,
 the three hours left. A way down from either start, to another floor from each: 498 from
 the one, 509 from the other.
 
+On Link's course, from Mario's 3, 9, 7, 2, 1, 6, 4, 8, 0, 5 (530 searched), four hours:
+34 neighbours, none sooner (one came to 531), the tool-assisted run's own order 29 ticks
+behind at its ninth target. That order is a floor, and what stands between the 509 and the
+run's 492 is not the order.
+
+**In the loop** (`frame_course.py --descend N --descend-hours H`): after the first round,
+the soonest N orders it holds are each bettered so and the routes refined.
+`course-36-pichu-samus`, from nothing, ten hours, untouched (`--apart 0.33 --descend 2
+--descend-hours 3`):
+
+| | ticks |
+|---|---|
+| first round, three orders far apart, refined | 528 (3, 2, 1, 6, 4, 9, 5, 0, 8, 7) and 553 |
+| descent from the 528's order, three hours | nothing sooner (25 of its 200 neighbours tried) |
+| descent from the 553's order, three hours | 509 |
+| refined | **506** |
+
+**506 ticks, 381 frames, 6.35**, captured and matched (`loop-pichu-samus-381-01`), where
+the same loop without the descent stood at 536 after seven hours, and under the 6.55 by
+hand with nothing given it. The 498 was not reached: the move to its order from the 528's
+(target 3 from first to after target 9) disturbs six targets, and the fewest disturbed
+are tried first.
+
 ## Next work and acceptance
 
 *The plan as of 2026-10-18, kept as a record. The current open problems and next work

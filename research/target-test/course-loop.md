@@ -89,6 +89,7 @@ and `--beside` and `--partial` on Yoshi's. They differ from the parser's default
 | `--hope` | One of a later round's searches picks from beyond the best route's neighbours; on Ice Climbers' course the route that came to lead was such a pick |
 | `--stale 0.01` | A route of another order that close to the best is passed again while it has been refined less |
 | `--apart 0.33` | With no seed, the first round's three searches take orders at least a third of their pairs apart; on Marth's course the order that won went round the other way from the rest |
+| `--descend 2 --descend-hours 3` | After the first round, the two soonest orders are each bettered a move at a time by `order_descent.py`: a neighbouring order is searched from the base search's own frontier where the two part and given up unless it has the same targets broken sooner. No model of what a pair of targets costs. With `--apart 0.33`, so that the two are of different shapes |
 | `--survey 2` | Each later search first measures up to two untaken pairs of targets on their own stretches, so an order built on them is priced by measurement rather than hope |
 | `--beside` | A round given to the best route's pass also searches orders on the other half of the arena |
 | `--partial` | A pass of a route begins a few breaks before where the pass that made it first changed it |
