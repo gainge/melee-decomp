@@ -5704,3 +5704,50 @@ it; better ideas that come from the runs take precedence.
    dodges, few of whose states were kept. A per-commitment horizon was measured and
    saved nothing, so the saving, if there is one, lies elsewhere: binary replies in
    place of JSON, or fewer rollouts by a better guess of which children matter.
+
+## The descent's queue and gate, and two courses from nothing (12-08 to 12-09)
+
+`order_descent.py` asked for a base's neighbours fewest disturbed first, and three hours reached
+about 25 of 200. The logs of the five descents run so far say what comes through: of 14 moves
+taken on Samus's course, 12 swapped two targets next to each other and 2 moved three; none of
+about 25 that disturbed four did. So the fewest disturbed are the right bulk of the queue.
+
+Two things it missed, each now a queue of its own:
+
+- **The route's own order.** A search breaks a target when it can, and most routes break theirs in
+  another order than the one asked (a shot in flight). One 30-tick gain on Samus's course was
+  the base route's own order, found eighth.
+- **Targets passed by.** Pichu's 498 order is the loop's 524 order with one target moved five
+  places. By targets disturbed it lies past the hundredth neighbour; by how near the base route
+  passes the target between the breaks it would be put between, fifth of eighty. Ranking by
+  nearness alone is worse than by targets disturbed (the taken moves stand at a median of
+  eleventh against sixth), so it has one ask in three.
+
+Asked for tenth, the 498 order still failed: searched from the 524 base it has seven targets at
+tick 409 against the base's 383, and is cut. It has the eighth at 480 against 488. Same targets
+broken is not the same place on the course. The gate now lets a neighbour be 30 ticks late where
+it first has the base's targets and holds it to 8 from the stage after.
+
+A third of the beam as a first screen was tried and left out: a quarter of the compute for a try,
+but 0 to 13 ticks behind the whole beam at a stage, and half the moves taken were under 10 ticks
+ahead where they were judged.
+
+Then two loops from nothing, side by side at 15 workers each, 13 hours, descent on two orders
+for three hours each:
+
+| Pairing | Run | Ticks | Order | Descents |
+|---|---|---|---|---|
+| Mario, Link's | `loop-mario-link-387-01` | 512 (6.45) | 3,9,7,2,1,6,4,8,0,5 | 17 and 9 asked, none sooner |
+| Mario, Marth's (IBG) | `loop-mario-marth-ibg-564-01` | 689 (9.40) | 0,5,4,3,6,7,8,9,2,1 | 8 asked, the own order 3 sooner; 4 asked, 739 to 714 by a passed by |
+
+Both captured and matched. On Link's course the loop's own first pick is the TAS order with its
+last two targets the other way about, and 512 stands three ticks from the 509 a seeded run made
+of another order. On Marth's 689 is far from the 598 of the earlier work there.
+
+What the asks cost says more than what they found. An ask took 15 to 50 minutes (5 to 15 on
+Samus's course at 14 workers a search): two loops at once halve the workers and the descent
+halves them again. Of 38 asks, 12 came late to the judged stage and were let on; none ended
+sooner, and they ran twice as long as those cut there. On these two courses the late gate cost
+about a third of the descent's hours and bought nothing; the case for it is still the one on
+Samus's course. The passed-by queue took one move (Marth's, second descent) and the own order
+one.
