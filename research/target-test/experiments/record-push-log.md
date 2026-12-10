@@ -118,3 +118,7 @@ check came after each round). Now asked at the head of each iteration (989be3ee5
   Captured: `beam-ganondorf-mewtwo-380-01`, **matched_terminal**, 505 ticks, 6.33 (the native simulation
   holds for Ganondorf on this course). Ask costs: late swaps 7–16 min, the passed-by 33 min, the
   turned one (searched from the origin) 50 min, three at once.
+- Then 0,7,1,6,4,5,3,9,8,2 (a swap of 8 and 9): **495** at 1.56 h.
+- Legs of the 495 against Female Wireframe's 430 (`leg_audit.py`): Ganondorf takes 7 second (79 ticks,
+  path 2.3× the straight line; FWF takes it fourth, on the way down from 1), breaks 6, 1 and 4 apart
+  (FWF breaks 4+6 with one hit at 191) and ends 3→8→9→2 in 116 ticks (FWF 3→2→8→9 in 85).

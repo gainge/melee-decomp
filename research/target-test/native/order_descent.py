@@ -262,10 +262,13 @@ def main(argv=None):
                     better = (total, name, first, order, came)
                 else:
                     shutil.rmtree(out / f'{name}-frontiers', ignore_errors=True)
-        for process, name, *_ in running:
-            # (One sooner than the base ends the others: they were searched from a base that is no longer the best.)
+        for process, name, _, order, *_ in running:
+            # (One sooner than the base ends the others: they were searched from a base that is no longer the
+            # best. They were not answered, and are asked again of the new base if they are its neighbours:
+            # with three asked at once, the base route's own order was lost so on Mewtwo's course.)
             process.terminate()
             process.wait()
+            tried.discard(order)
             shutil.rmtree(out / f'{name}-frontiers', ignore_errors=True)
         if better is None:
             break
