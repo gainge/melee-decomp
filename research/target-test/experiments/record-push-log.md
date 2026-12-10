@@ -132,3 +132,16 @@ check came after each round). Now asked at the head of each iteration (989be3ee5
   Slack left: 7 (73 ticks, 16 held still), the fall 1→3+5 (84), 8→9 (45).
 - E5 stopped inside phase 1 as descent-02 began (from the 551 order, now 28% behind), `gained` set by
   hand to what the new code saves, resumed with `--descend-near 0.06` at 09:15: phase 2 from the best.
+- Phase 2 base (with ways): **431**, the refined route's level. Built meanwhile: `order_descent --stale N`
+  (loop `--descend-stale`): a descent ends after N answered asks with nothing sooner, so its route is
+  refined and the next phase starts sooner. Why: descent-01's last hour (six asks) found nothing, and
+  refining its 495 gave 63 ticks, far more than any ask.
+- Phase 2: the own-order ask 0,7,4,6,1,3,5,8,9,2 came to **425** at 0.82 h.
+- Then 0,7,4,6,1,3,8,5,9,2: **416** at 1.13 h.
+- Then 0,7,4,6,1,3,8,9,5,2: **414** at 1.2 h.
+- Then by the passed-by queue 0,4,6,1,7,3,8,9,5,2 (7 taken after 1, on the way down): **412** at ~2 h.
+- Phase 2 ended at 412 (2.5 h, 4 bases taken: own order, two late swaps, a passed-by move); refining it
+  gave nothing (trim and both passes 412). Captured `beam-ganondorf-mewtwo-287-01`, **matched_terminal**,
+  412 ticks = 287 frames = **4.78** (RTA 5.99 beaten by 1.21 s; TAS 4.62 needs ≤402, 10 ticks). Breaks
+  0@101, 4+6@197, 1@245, 7@275, 3@338, 5+8@368, 9@397, 2@411: Female Wireframe's shape, 18 ticks under
+  its 430. Slowest leg: the climb 0→4+6, 96 ticks (15 held in a move).
