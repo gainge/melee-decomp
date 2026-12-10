@@ -499,6 +499,14 @@ class Course:
                 if self.descend():
                     idle = 0
                 continue
+            if args.descend and args.escape and self.state.get('phases') and not self.state.get('escaped') and self.state['best'] is not None \
+                    and room(args.descend_hours * 3600 * args.escape):
+                # Descents done: once, from the asks that led the floor most and were given up.
+                self.state['escaped'] = self.near_misses(args.escape) or [[]]
+                self.save()
+                if self.state['escaped'] != [[]] and self.descend(escapes=self.state['escaped']):
+                    idle = 0
+                continue
             if args.descend and args.after_descent >= 0 and self.state.get('phases') and self.state.get('after', 0) >= args.after_descent:
                 # Descents are done: what is left goes to the dearer tiers, not to the model's picks.
                 break
@@ -569,7 +577,38 @@ class Course:
         self.tidy()
         return self.state
 
-    def descend(self):
+    def near_misses(self, count):
+        """The orders earlier descents asked for that led their base most somewhere and were given up:
+        by the most ticks they stood ahead of the base at any stage with the same targets broken.
+
+        A descent comes to a floor of single moves. On Mewtwo's course Ganondorf's 412 was the floor of a
+        phase whose asks led it by twenty to forty ticks mid-route (the same eight targets broken 22 ticks
+        sooner) and lost it on the last few: each is a route begun better than the floor and ended worse,
+        whose own neighbours were never asked."""
+        bases, leads = set(), {}
+        for log in sorted(self.out.glob('descent-*.log')):
+            base = None
+            for line in log.read_text().splitlines():
+                try:
+                    row = json.loads(line)
+                except ValueError:
+                    continue
+                if row.get('event') == 'base':
+                    base = tuple(row['order'])
+                    bases.add(base)
+                    # (A lead over a base far behind the best is no lead over the best.)
+                    near = row.get('ticks') is not None and self.state['ticks'] is not None and \
+                        row['ticks'] <= self.state['ticks'] * (1.0 + max(self.args.descend_near, 0.02))
+                elif row.get('event') == 'tried' and row.get('ticks') is None and base is not None and near:
+                    order = tuple(row['order'])
+                    # (Only where the two have the same targets broken: inside the run a move disturbs they differ.)
+                    lead = max((ahead - tick for stage, (tick, ahead) in row['stages'].items()
+                                if tick is not None and ahead is not None and set(order[:int(stage)]) == set(base[:int(stage)])), default=0)
+                    leads[order] = max(lead, leads.get(order, 0))
+        ranked = sorted((-lead, order) for order, lead in leads.items() if lead > 0 and order not in bases)
+        return [list(order) for _, order in ranked[:count]]
+
+    def descend(self, escapes=None):
         """The soonest few orders there are, each bettered a move at a time by order_descent.py for
         --descend-hours, and the routes that come of it refined. True if the best route is then one of them.
 
@@ -583,7 +622,8 @@ class Course:
         # tried is not asked again, and their routes, refined since, are the ways.)
         earlier = [Path(row['folder']).with_suffix('.log') for row in self.state.get('descended', []) if row.get('folder')]
         self.state.setdefault('descended', [])
-        self.state['phases'] = self.state.get('phases', 0) + 1
+        if escapes is None:
+            self.state['phases'] = self.state.get('phases', 0) + 1
         self.save()
         self.pool()
         # (Of every order a route is held of, refined or as a round's search left it.)
@@ -593,8 +633,12 @@ class Course:
         done = len(self.state['descended'])
         # (A later phase goes on from the best order alone: the others' floors were met in the first.)
         bases = args.descend if self.state['phases'] == 1 else 1
-        for index, (ticks, order) in enumerate(sorted((ticks, list(order)) for order, ticks in held.items())[:bases], done):
-            if args.descend_near and self.state['ticks'] and ticks > self.state['ticks'] * (1.0 + args.descend_near):
+        chosen = sorted((ticks, list(order)) for order, ticks in held.items())[:bases]
+        if escapes is not None:
+            # (Held to the best route: what one comes to is kept only if it is sooner than that.)
+            chosen = [(self.state['ticks'], order) for order in escapes]
+        for index, (ticks, order) in enumerate(chosen, done):
+            if escapes is None and args.descend_near and self.state['ticks'] and ticks > self.state['ticks'] * (1.0 + args.descend_near):
                 # A base left far behind by a descent before it in this phase: its hours go to the next phase,
                 # from the best order. (On Samus's course a base 5% behind the best came down to the better
                 # floor, 509 against 524; on Mewtwo's, Ganondorf's 551 and 651 stood 9 and 29% behind a 505.)
@@ -821,6 +865,8 @@ def argument_parser():
                              "(and as many searches given up), as a pass's do; 0: by the guide alone")
     parser.add_argument('--descend-turned', type=int, default=0, help='as order_descent --turned')
     parser.add_argument('--descend-stale', type=int, default=0, help='as order_descent --stale')
+    parser.add_argument('--escape', type=int, default=0,
+                        help='once descents are done, this many of their given-up asks that led the base most are each searched whole and descended from')
     parser.add_argument('--after-descent', type=int, default=-1,
                         help='rounds of the model\'s orders at most once the descents are done, before the dearer tiers (-1: as many as --rounds and --idle allow)')
     parser.add_argument('--descend-near', type=float, default=0.0,

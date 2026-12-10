@@ -162,3 +162,14 @@ check came after each round). Now asked at the head of each iteration (989be3ee5
   again (495c2e2b4; E5's old code would have spent an hour re-passing the 412), and `--after-descent N`
   caps the model's rounds once descents are done (c122ce907). E5 stopped after phase 3 and resumed
   with `--after-descent 0`: straight to the deep passes (`--deep 2`: the 412 and the 432, `--each 2`).
+- Deep passes (56 min, two side by side): the 412 stayed 412, the 432 came to 413. **E5 ends at 412**
+  (4.78; RTA 5.99 beaten, TAS 4.62 needs 10 more ticks).
+
+### E3. Pichu on Samus's course from nothing, the new loop (started 2026-12-10 14:20)
+
+`course-41-pichu-samus`: openings apart, `--descend 3 --descend-hours 2.5 --descend-jobs 3 --descend-ways 3
+--descend-turned 6 --descend-again 4 --descend-near 0.06 --descend-stale 9 --after-descent 0 --rounds 8
+--hours 16 --target 499`, vocabulary `pichu-vocabulary-36.pkl` (as course-36's end left it). TAS bar ≤499.
+- (E5 diagnosis) The 412 is hit by the course's hazards twice (10% at 174, before the up air that takes 4+6;
+  10% at 368, the tick it breaks 5+8) and uses the second: in hitstun it is carried from x=15 to x=41
+  toward target 9 in six ticks. Neither hit is dead time to remove.
