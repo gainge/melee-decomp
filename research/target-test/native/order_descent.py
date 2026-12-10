@@ -191,6 +191,8 @@ def main(argv=None):
     parser.add_argument('--hours', type=float, default=4.0)
     parser.add_argument('--arena', type=int, default=28, help='workers in all, shared by the searches running at once')
     parser.add_argument('--jobs', type=int, default=2, help='neighbours searched at once')
+    parser.add_argument('--tried', type=Path, nargs='*', default=[],
+                        help="earlier descents' logs: the orders they asked for and began from are not asked again")
     parser.add_argument('--turned', type=int, default=0,
                         help='a fourth queue, one ask in four: at most this many runs turned about, those saving the most climbing first (0: none)')
     parser.add_argument('--ways', type=Path, nargs='*', default=[],
@@ -224,6 +226,14 @@ def main(argv=None):
     # (The base's own route is the best there is until a neighbour's is sooner.)
     shutil.copy(out / 'base-00.json', out / 'best.json')
     tried = {base}
+    for log in args.tried:
+        for line in log.read_text().splitlines():
+            try:
+                row = json.loads(line)
+            except ValueError:
+                continue
+            if row.get('event') in ('tried', 'base') and row.get('order'):
+                tried.add(tuple(row['order']))
     while time.time() - began < args.hours * 3600:
         waiting = queue(base, walked(args.case, args.build_dir, args.asset_root, out / 'best.json'), tried, args.turned)
         if not waiting:

@@ -543,7 +543,7 @@ class Course:
             if kept:
                 idle = 0
             took = time.time() - began
-            if args.descend and not self.state.get('descended') and self.state['best'] is not None and room(args.descend_hours * 3600 * args.descend):
+            if args.descend and self.descent_due() and self.state['best'] is not None and room(args.descend_hours * 3600 * args.descend):
                 # Before any round of the model's neighbours: the soonest orders each bettered by the search
                 # itself (order_descent.py), and what comes of them refined as a round's routes are.
                 if self.descend():
@@ -569,18 +569,24 @@ class Course:
         in four. More than one order, because each comes down to a floor of its own (498 and 509 there)."""
         import polish
         args, sooner = self.args, False
-        self.state['descended'] = []
+        # (Each phase's descents after the first go on from where the earlier ones left off: what they
+        # tried is not asked again, and their routes, refined since, are the ways.)
+        earlier = [Path(row['folder']).with_suffix('.log') for row in self.state.get('descended', [])]
+        self.state.setdefault('descended', [])
+        self.state['phases'] = self.state.get('phases', 0) + 1
         self.save()
         self.pool()
         # (Of every order a route is held of, refined or as a round's search left it.)
         held = {tuple(order): ticks for ticks, _, order in self.soonest()}
         for order, (ticks, _) in self.searched(self.reports()).items():
             held[order] = min(ticks, held.get(order, ticks))
-        for index, (ticks, order) in enumerate(sorted((ticks, list(order)) for order, ticks in held.items())[:args.descend]):
+        done = len(self.state['descended'])
+        for index, (ticks, order) in enumerate(sorted((ticks, list(order)) for order, ticks in held.items())[:args.descend], done):
             began, folder = time.time(), self.out / f'descent-{index + 1:02d}'
             self.run('order_descent.py', [*self.shared, '--output', folder, '--vocabulary', self.vocabulary, '--order', ','.join(map(str, order)),
                                           '--hours', args.descend_hours, '--arena', args.arena, '--jobs', args.descend_jobs, '--turned', args.descend_turned,
-                                          *(['--ways', *self.ways(order, args.descend_ways)] if args.descend_ways else []), '--',
+                                          *(['--ways', *self.ways(order, args.descend_ways)] if args.descend_ways else []),
+                                          *(['--tried', *map(str, [path for path in earlier if path.exists()])] if earlier else []), '--',
                                           *(['--lift'] if args.lift else []), *(['--steer'] if args.steer else [])], self.out / f'{folder.name}.log').wait()
             best = folder / 'best.json'
             came = ticks_of(best) if best.exists() else None
@@ -592,7 +598,20 @@ class Course:
                 near = [(came, str(best), list(polish.breaks(args.case, args.build_dir, args.asset_root, best)[0]))]
                 sooner = self.keep({'round': number, 'best': self.state['ticks'], 'asked': None, 'descent': index + 1, 'refined': []},
                                    near, self.refine(near, number), time.time()) or sooner
+        self.state['gained'] = sooner
+        self.save()
         return sooner
+
+    def descent_due(self):
+        """Whether a phase of descents is next: the first, after the first round, and with --descend-again
+        another while the last one made the best route sooner.
+
+        The descent is what betters an order, and a round of the model's moves after it mostly asks what
+        the model hopes of pairs no route runs. A descent ends on its hours with most of its neighbours
+        unasked, and the route it ends on is then refined: from that route, as base and as a way, the
+        neighbours left are searched against a sooner base."""
+        phases = self.state.get('phases', 1 if self.state.get('descended') else 0)
+        return phases == 0 or (phases <= self.args.descend_again and self.state.get('gained', False))
 
     def take(self):
         """Once no round is to follow: a searched route sooner than the best is the best, as its search
@@ -772,6 +791,8 @@ def argument_parser():
                         help="a descent's searches go by the ways of the best route and this many other orders' best routes "
                              "(and as many searches given up), as a pass's do; 0: by the guide alone")
     parser.add_argument('--descend-turned', type=int, default=0, help='as order_descent --turned')
+    parser.add_argument('--descend-again', type=int, default=0,
+                        help='phases of descents after the first, each while the last made the best route sooner')
     parser.add_argument('--descend-jobs', type=int, default=2,
                         help="neighbours a descent searches at once, sharing --arena: a search's director is serial, so more "
                              "searches of fewer workers each do more in all (a bench pass: four of 8 workers, 2.2 times one of 30)")

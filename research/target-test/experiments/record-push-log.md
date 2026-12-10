@@ -24,6 +24,10 @@ whose score is under the record's.
 - **`--save-frontiers` with `--ways` crashed** (E2's first start, 8 min lost): a state that rode a known
   route carries pads the search's own list lacks, and the frontier indexed pads by identity. Fixed
   (b5cf354ff). Launch a new combination of flags on a short stretch before a long run.
+- **Two runs side by side ran the host out of memory.** E2 (9 G cap) beside E1 (round-1 "again"
+  searches hold ~3,500 states each): available memory fell to 1.6 G and every search hit the `room`
+  guard (kept every other state). CPU had looked idle (52%), but memory is the binding limit. E2 was
+  stopped after an hour; one search at a time on this host unless the sum of peaks is known to fit.
 
 ## Experiments
 
@@ -40,9 +44,24 @@ ways? Until now a descent searched by the guide alone (no `--ways`), so its base
 (763 against a refined 739 in the handoff). Built: `order_descent --ways`, loop `--descend-ways N`
 (off by default). Run beside E1 on the idle half: `descent-e2-mario-marth`, order 9,8,7,4,3,6,5,0,1,2,
 ways = registered system routes 598/609/652/689, arena 12, jobs 2, 6 h, MemoryMax 9 G.
+Stopped after 1 h (memory, above): base at 9@170, 8@200, 7@297 (the 598 route: 171/223/297). To rerun
+alone.
 
 Also built, not yet run: `frame_course --descend-jobs` (neighbours searched at once; a bench showed four
 searches of 8 workers do 2.2× one of 30), and `--apart` now also requires different first targets
 (dry run on Marth's: openings 9, 1 and 5, where course-38's three all opened at 5; on Samus's, Pichu:
 3,5,4,9,6,2,1,0,8,7 / 6,9,4,5,7,8,0,2,1,3 / 1,2,4,9,6,3,5,7,8,0, where course-36 refined two orders
 opening at 3).
+
+Built (7e540b40f), not yet run: `order_descent --turned N` (loop `--descend-turned N`), a fourth queue,
+one ask in four: runs of 3+ targets turned about, ranked by climbing saved between the base route's
+break places (RISE ≥ 20 units). Why: E1's first route (8,9,2,3,5,4,6,1,0,7, 859) goes down first, then
+climbs 178 ticks from the bottom-left to the top targets; Female Wireframe's 430 there went top-first.
+On that route the queue's first pick is the whole order reversed, asked fourth.
+
+### Memory side note (2026-12-10 01:30)
+
+E1's round-1 searches: Python held 9.9 GB PSS against 6.9 GB of arena images; each search's 8 forked
+scorers had ~190 MB private apiece (~4.5 GB in all). `gc.freeze()` before the fork, A/B on a 76-tick
+Pichu stretch (beam 1500, 8 workers, `stretch_bench.py`): peak 2.31 G without, 2.48 G with, same
+result. Dropped. Scorer memory on long searches is still the largest lever on memory found so far.
