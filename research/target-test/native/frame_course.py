@@ -543,7 +543,8 @@ class Course:
             if kept:
                 idle = 0
             took = time.time() - began
-            if args.descend and self.descent_due() and self.state['best'] is not None and room(args.descend_hours * 3600 * args.descend):
+            if args.descend and self.descent_due() and self.state['best'] is not None and \
+                    room(args.descend_hours * 3600 * (args.descend if not self.state.get('phases') else 1)):
                 # Before any round of the model's neighbours: the soonest orders each bettered by the search
                 # itself (order_descent.py), and what comes of them refined as a round's routes are.
                 if self.descend():
@@ -581,7 +582,9 @@ class Course:
         for order, (ticks, _) in self.searched(self.reports()).items():
             held[order] = min(ticks, held.get(order, ticks))
         done = len(self.state['descended'])
-        for index, (ticks, order) in enumerate(sorted((ticks, list(order)) for order, ticks in held.items())[:args.descend], done):
+        # (A later phase goes on from the best order alone: the others' floors were met in the first.)
+        bases = args.descend if self.state['phases'] == 1 else 1
+        for index, (ticks, order) in enumerate(sorted((ticks, list(order)) for order, ticks in held.items())[:bases], done):
             began, folder = time.time(), self.out / f'descent-{index + 1:02d}'
             self.run('order_descent.py', [*self.shared, '--output', folder, '--vocabulary', self.vocabulary, '--order', ','.join(map(str, order)),
                                           '--hours', args.descend_hours, '--arena', args.arena, '--jobs', args.descend_jobs, '--turned', args.descend_turned,
