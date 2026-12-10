@@ -21,6 +21,9 @@ whose score is under the record's.
 - **A filter after an enumeration is not free.** The openings rule first lived in `Apart.__contains__`,
   which `ranked()` asks only of whole orders: a pick then took over 10 minutes (most of 10! walked).
   Pruned at the walk's first step, 23 s. Time a dry run of any change to the order picker.
+- **`--save-frontiers` with `--ways` crashed** (E2's first start, 8 min lost): a state that rode a known
+  route carries pads the search's own list lacks, and the frontier indexed pads by identity. Fixed
+  (b5cf354ff). Launch a new combination of flags on a short stretch before a long run.
 
 ## Experiments
 

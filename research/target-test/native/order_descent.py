@@ -73,6 +73,8 @@ SLACK = 8       # ticks behind the base it may be at a stage after, the base's p
 GAIN = 2        # ticks sooner than the base it must end
 PASSED = 10     # single moves asked for as passed by, the nearest
 TURN = 3        # of this many neighbours asked, one is a passed by
+RUN = 3         # targets in a run at least, for the runs turned about (--turned)
+RISE = 20.0     # units of climbing a run turned about must save to be asked for so
 
 
 def neighbours(order):
@@ -119,11 +121,35 @@ def passed(order, walk):
     return sorted(near, key=lambda other: (near[other], other))[:PASSED]
 
 
-def queue(order, walk, tried):
+def turned(order, walk, count):
+    """The orders that turn a run of `order`'s targets about, at most `count`, those that save the most
+    climbing first: between where the base's route stood at each break (and its start), the units its
+    fighter rises leg by leg, in the base order and in the other.
+
+    A fighter falls for nothing and climbs at a price, so which way a stretch of the course is gone round
+    is worth most where it is a climb one way and a fall the other. Such a run turned about disturbs
+    every target in it and comes last among the fewest disturbed: Ganondorf's first route on Mewtwo's
+    course went down first and climbed 178 ticks from the bottom to the top targets in its middle."""
+    own, ticks, places, _ = walk
+    when, order = dict(zip(own, ticks)), tuple(order)
+    height = lambda slot: places[0][1] if slot is None else places[when[slot]][1]
+    climb = lambda seq: sum(max(0.0, height(after) - height(before)) for before, after in zip((None,) + seq, seq))
+    base, out = climb(order), []
+    for start in range(len(order)):
+        for end in range(start + RUN, len(order) + 1):
+            other = order[:start] + order[start:end][::-1] + order[end:]
+            saved = base - climb(other)
+            if saved >= RISE:
+                out.append((-saved, other))
+    return [other for _, other in sorted(out)][:count]
+
+
+def queue(order, walk, tried, turn=0):
     """[(first target disturbed, last, order, which queue)] of the orders to ask for and not yet tried, as they are asked."""
     order = tuple(order)
     rows = {row[2]: row for row in neighbours(order) if row[2] not in tried}
     out, by = [], [other for other in passed(order, walk) if other in rows]
+    up = [other for other in turned(order, walk, turn) if other in rows] if turn else []
     if walk[0] != order and walk[0] not in tried:
         # (Any order has a first and a last target it differs in, and stands in the base's state past the last.)
         differ = [index for index, (a, b) in enumerate(zip(order, walk[0])) if a != b]
@@ -131,8 +157,8 @@ def queue(order, walk, tried):
         out.append((differ[0], differ[-1], walk[0], 'own'))
     few = list(rows)
     while rows:
-        for name in ['few'] * (TURN - 1) + ['passed']:
-            source = by if name == 'passed' else few
+        for name in ['few'] * (TURN - 1) + ['passed'] + (['turned'] if turn else []):
+            source = by if name == 'passed' else up if name == 'turned' else few
             while source and source[0] not in rows:
                 source.pop(0)
             if source:
@@ -165,6 +191,8 @@ def main(argv=None):
     parser.add_argument('--hours', type=float, default=4.0)
     parser.add_argument('--arena', type=int, default=28, help='workers in all, shared by the searches running at once')
     parser.add_argument('--jobs', type=int, default=2, help='neighbours searched at once')
+    parser.add_argument('--turned', type=int, default=0,
+                        help='a fourth queue, one ask in four: at most this many runs turned about, those saving the most climbing first (0: none)')
     parser.add_argument('--ways', type=Path, nargs='*', default=[],
                         help='known routes whose ways to each target every search goes by (frame_beam --ways): a base '
                              'searched by the guide alone starts behind the refined route its order came from')
@@ -197,7 +225,7 @@ def main(argv=None):
     shutil.copy(out / 'base-00.json', out / 'best.json')
     tried = {base}
     while time.time() - began < args.hours * 3600:
-        waiting = queue(base, walked(args.case, args.build_dir, args.asset_root, out / 'best.json'), tried)
+        waiting = queue(base, walked(args.case, args.build_dir, args.asset_root, out / 'best.json'), tried, args.turned)
         if not waiting:
             break
         running, better = [], None

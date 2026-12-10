@@ -579,7 +579,7 @@ class Course:
         for index, (ticks, order) in enumerate(sorted((ticks, list(order)) for order, ticks in held.items())[:args.descend]):
             began, folder = time.time(), self.out / f'descent-{index + 1:02d}'
             self.run('order_descent.py', [*self.shared, '--output', folder, '--vocabulary', self.vocabulary, '--order', ','.join(map(str, order)),
-                                          '--hours', args.descend_hours, '--arena', args.arena, '--jobs', args.descend_jobs,
+                                          '--hours', args.descend_hours, '--arena', args.arena, '--jobs', args.descend_jobs, '--turned', args.descend_turned,
                                           *(['--ways', *self.ways(order, args.descend_ways)] if args.descend_ways else []), '--',
                                           *(['--lift'] if args.lift else []), *(['--steer'] if args.steer else [])], self.out / f'{folder.name}.log').wait()
             best = folder / 'best.json'
@@ -771,6 +771,7 @@ def argument_parser():
     parser.add_argument('--descend-ways', type=int, default=0,
                         help="a descent's searches go by the ways of the best route and this many other orders' best routes "
                              "(and as many searches given up), as a pass's do; 0: by the guide alone")
+    parser.add_argument('--descend-turned', type=int, default=0, help='as order_descent --turned')
     parser.add_argument('--descend-jobs', type=int, default=2,
                         help="neighbours a descent searches at once, sharing --arena: a search's director is serial, so more "
                              "searches of fewer workers each do more in all (a bench pass: four of 8 workers, 2.2 times one of 30)")
