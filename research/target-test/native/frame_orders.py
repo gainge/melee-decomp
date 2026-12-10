@@ -114,6 +114,9 @@ class Apart:
     def __init__(self, skip, others, apart):
         self.skip, self.apart = skip, apart
         self.places = [{slot: place for place, slot in enumerate(other)} for other in others]
+        # (Taken out of ranked()'s walk at its first step: left to the whole orders, the walk went
+        # through most of the ten factorial before it had its shortlist.)
+        self.opens = frozenset(other[0] for other in others)
 
     def __contains__(self, order):
         if order in self.skip:
@@ -148,7 +151,8 @@ def ranked(slots, costs, count, skip=(), hopeful=False):
                     heapq.heappop(kept)
             return
         before = order[-1] if order else None
-        for cost, slot in sorted((costs.leg(before, slot, costs.start + total, hopeful), slot) for slot in left):
+        closed = getattr(skip, 'opens', frozenset()) if not order else frozenset()
+        for cost, slot in sorted((costs.leg(before, slot, costs.start + total, hopeful), slot) for slot in left if slot not in closed):
             walk(order + (slot,), left - {slot}, total + cost)
 
     walk((), frozenset(slots), 0.0)

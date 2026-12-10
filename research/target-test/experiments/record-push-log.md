@@ -18,6 +18,9 @@ whose score is under the record's.
 - **Score rounding.** The score is floor(frames × 100 / 60) (`runs/*`: 373 frames = 621 cs). I first
   set bars by rounding; the handoff's "498 = 6.22" is really 6.21. Check a bar against a registered
   run's `claimed` block before using it.
+- **A filter after an enumeration is not free.** The openings rule first lived in `Apart.__contains__`,
+  which `ranked()` asks only of whole orders: a pick then took over 10 minutes (most of 10! walked).
+  Pruned at the walk's first step, 23 s. Time a dry run of any change to the order picker.
 
 ## Experiments
 
@@ -37,4 +40,6 @@ ways = registered system routes 598/609/652/689, arena 12, jobs 2, 6 h, MemoryMa
 
 Also built, not yet run: `frame_course --descend-jobs` (neighbours searched at once; a bench showed four
 searches of 8 workers do 2.2× one of 30), and `--apart` now also requires different first targets
-(dry run on Marth's: openings 9, 1 and 5, where course-38's three all opened at 5).
+(dry run on Marth's: openings 9, 1 and 5, where course-38's three all opened at 5; on Samus's, Pichu:
+3,5,4,9,6,2,1,0,8,7 / 6,9,4,5,7,8,0,2,1,3 / 1,2,4,9,6,3,5,7,8,0, where course-36 refined two orders
+opening at 3).
