@@ -39,6 +39,16 @@ whose score is under the record's.
   but left in `tried`, so never asked of the new base: E5 lost the 505 route's own break order that way
   (with three at once, two asks lost per base change). Fixed (8532d53c2); E5's first descent ran without it.
 
+## What has worked (summary, updated as evidence comes)
+
+- **Ways in the descent** (`--descend-ways`): a descent's base equals the refined route instead of a guide-only
+  first search (538 vs 688 on Ganondorf/Mewtwo; 431 vs the 432 refined). Every later gain stood on this.
+- **Turned runs** (`--descend-turned`): gravity makes direction matter; the first turned ask took
+  Ganondorf/Mewtwo 538 → 505 (up first, then down).
+- **Refining a descent's route** found 495 → 432 once (a pass along it), nothing the next time (412).
+- **Later phases from the best** (`--descend-again`, `--descend-near`): 431 → 425 → 416 → 414 → 412.
+- Measured and dropped: `gc.freeze` before forking scorers (no memory saved).
+
 ## Experiments
 
 ### E1. Ganondorf on Mewtwo's from nothing, current system (started 2026-12-09 23:30)

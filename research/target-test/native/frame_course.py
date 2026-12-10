@@ -604,6 +604,12 @@ class Course:
                                           *(['--lift'] if args.lift else []), *(['--steer'] if args.steer else [])], self.out / f'{folder.name}.log').wait()
             best = folder / 'best.json'
             came = ticks_of(best) if best.exists() else None
+            log = self.out / f'{folder.name}.log'
+            if came is not None and came >= ticks and log.exists() and log.read_text().count('"event": "base"') < 2:
+                # Its best is its base, which is the route it began from searched again by the same ways: a
+                # pass of it is the pass that route already had. (An hour of passes of the 412 on Mewtwo's
+                # course, after a descent that kept nothing.)
+                came = None
             self.state['descended'].append({'order': order, 'ticks': ticks, 'came': came, 'folder': str(folder), 'seconds': round(time.time() - began)})
             self.save()
             if came is not None:
