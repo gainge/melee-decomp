@@ -579,7 +579,8 @@ class Course:
         for index, (ticks, order) in enumerate(sorted((ticks, list(order)) for order, ticks in held.items())[:args.descend]):
             began, folder = time.time(), self.out / f'descent-{index + 1:02d}'
             self.run('order_descent.py', [*self.shared, '--output', folder, '--vocabulary', self.vocabulary, '--order', ','.join(map(str, order)),
-                                          '--hours', args.descend_hours, '--arena', args.arena, '--',
+                                          '--hours', args.descend_hours, '--arena', args.arena, '--jobs', args.descend_jobs,
+                                          *(['--ways', *self.ways(order, args.descend_ways)] if args.descend_ways else []), '--',
                                           *(['--lift'] if args.lift else []), *(['--steer'] if args.steer else [])], self.out / f'{folder.name}.log').wait()
             best = folder / 'best.json'
             came = ticks_of(best) if best.exists() else None
@@ -767,6 +768,12 @@ def argument_parser():
     parser.add_argument('--descend', type=int, default=0,
                         help='after the first round, the soonest this many orders are each bettered by order_descent.py and the routes refined')
     parser.add_argument('--descend-hours', type=float, default=3.0, help='the hours of each')
+    parser.add_argument('--descend-ways', type=int, default=0,
+                        help="a descent's searches go by the ways of the best route and this many other orders' best routes "
+                             "(and as many searches given up), as a pass's do; 0: by the guide alone")
+    parser.add_argument('--descend-jobs', type=int, default=2,
+                        help="neighbours a descent searches at once, sharing --arena: a search's director is serial, so more "
+                             "searches of fewer workers each do more in all (a bench pass: four of 8 workers, 2.2 times one of 30)")
     parser.add_argument('--relearn', action=argparse.BooleanOptionalAction, default=True,
                         help='the best route is passed again once a round has searched orders since its last pass')
     parser.add_argument('--idle', type=int, default=2, help='rounds in a row that keep nothing, after which it ends')

@@ -103,7 +103,7 @@ PACE = 1.0              # units a tick the guide is priced at with no route and 
 
 class Apart:
     """The orders in `skip`, and those within `apart` of any of `others`: by the share of the pairs of
-    targets the two orders take the other way round.
+    targets the two orders take the other way round, or by beginning at the same target.
 
     Searches begun side by side with nothing learned each take the model's pick, and its picks one after
     another are one route with two targets changed about. A route that goes round the course the other
@@ -120,6 +120,11 @@ class Apart:
             return True
         pairs = len(order) * (len(order) - 1) / 2
         for places in self.places:
+            if places[order[0]] == 0:
+                # An opening is most of what a route's family is: on Marth's course three picks a third of
+                # their pairs apart all began at the target beside the spawn, and none went round the
+                # other way, where the soonest routes known go.
+                return True
             turned = sum(1 for index, before in enumerate(order) for after in order[index + 1:] if places[before] > places[after])
             if turned < self.apart * pairs:
                 return True

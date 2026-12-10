@@ -165,6 +165,9 @@ def main(argv=None):
     parser.add_argument('--hours', type=float, default=4.0)
     parser.add_argument('--arena', type=int, default=28, help='workers in all, shared by the searches running at once')
     parser.add_argument('--jobs', type=int, default=2, help='neighbours searched at once')
+    parser.add_argument('--ways', type=Path, nargs='*', default=[],
+                        help='known routes whose ways to each target every search goes by (frame_beam --ways): a base '
+                             'searched by the guide alone starts behind the refined route its order came from')
     parser.add_argument('settings', nargs=argparse.REMAINDER, help='after --: settings for every search, as frame_beam takes them')
     args = parser.parse_args(argv)
     out, began = args.output, time.time()
@@ -176,7 +179,8 @@ def main(argv=None):
                    '--arena', str(arena), '--vocabulary', str(args.vocabulary), '--frozen', '--tables', str(out / 'tables'),
                    '--output', str(out / f'{name}.json'), '--order', ','.join(map(str, order)), *settings,
                    *(['--frontier', str(frontier)] if frontier else []), *(['--save-frontiers', str(save)] if save else []),
-                   *(['--deadlines', ','.join(map(str, deadlines))] if deadlines else [])]
+                   *(['--deadlines', ','.join(map(str, deadlines))] if deadlines else []),
+                   *(['--ways', *map(str, args.ways)] if args.ways else [])]
         return subprocess.Popen(command, stdout=open(out / f'{name}.out', 'w'), stderr=subprocess.STDOUT)
 
     def say(**row):
