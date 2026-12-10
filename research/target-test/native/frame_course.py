@@ -499,6 +499,9 @@ class Course:
                 if self.descend():
                     idle = 0
                 continue
+            if args.descend and args.after_descent >= 0 and self.state.get('phases') and self.state.get('after', 0) >= args.after_descent:
+                # Descents are done: what is left goes to the dearer tiers, not to the model's picks.
+                break
             folders = sorted(int(path.name.split('-')[1]) for path in self.out.glob('round-*'))
             cut = [number for number in folders if number not in {entry['round'] for entry in self.state['rounds']}]
             began, idle = time.time(), idle + 1
@@ -552,6 +555,9 @@ class Course:
             if kept:
                 idle = 0
             took = time.time() - began
+            if self.state.get('phases'):
+                self.state['after'] = self.state.get('after', 0) + 1
+                self.save()
             first, longest = (took, took / 2.0) if first is None else (first, max(took, longest if longest != first / 2.0 else 0.0))
         self.take()
         short = lambda: not (args.target and self.state['ticks'] and self.state['ticks'] <= args.target)
@@ -815,6 +821,8 @@ def argument_parser():
                              "(and as many searches given up), as a pass's do; 0: by the guide alone")
     parser.add_argument('--descend-turned', type=int, default=0, help='as order_descent --turned')
     parser.add_argument('--descend-stale', type=int, default=0, help='as order_descent --stale')
+    parser.add_argument('--after-descent', type=int, default=-1,
+                        help='rounds of the model\'s orders at most once the descents are done, before the dearer tiers (-1: as many as --rounds and --idle allow)')
     parser.add_argument('--descend-near', type=float, default=0.0,
                         help="a phase's later bases more than this share behind the best route are not descended from (0: all are)")
     parser.add_argument('--descend-again', type=int, default=0,
