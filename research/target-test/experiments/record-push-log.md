@@ -35,6 +35,9 @@ whose score is under the record's.
 - **The cap killed E4 before it was raised**, and I waited 40 minutes on a dead unit (OOM kill at
   03:41, 11 G peak; the `room` guard does not stop a cgroup kill). When a log stalls, check
   `systemctl --user status UNIT` first.
+- **The descent lost asks it never answered.** Asks still running when another beat the base were killed
+  but left in `tried`, so never asked of the new base: E5 lost the 505 route's own break order that way
+  (with three at once, two asks lost per base change). Fixed (8532d53c2); E5's first descent ran without it.
 
 ## Experiments
 
@@ -122,3 +125,10 @@ check came after each round). Now asked at the head of each iteration (989be3ee5
 - Legs of the 495 against Female Wireframe's 430 (`leg_audit.py`): Ganondorf takes 7 second (79 ticks,
   path 2.3× the straight line; FWF takes it fourth, on the way down from 1), breaks 6, 1 and 4 apart
   (FWF breaks 4+6 with one hit at 191) and ends 3→8→9→2 in 116 ticks (FWF 3→2→8→9 in 85).
+- **Refining the 495 made 432** (trim 495, pass 433, second pass 436, trim 432): 307 frames, **5.11**,
+  captured `beam-ganondorf-mewtwo-307-01`, **matched_terminal**. **Under the RTA record (5.99).** TAS
+  4.62 needs ≤402. Breaks 0@103, 7@176, 6@197, 4@207, 1@258, 3+5@342 (the orbiting 5 arrives as 3 is
+  broken), 8@372, 9@417, 2@431. The pass changed the route from the third target on (188 against 245).
+  Slack left: 7 (73 ticks, 16 held still), the fall 1→3+5 (84), 8→9 (45).
+- E5 stopped inside phase 1 as descent-02 began (from the 551 order, now 28% behind), `gained` set by
+  hand to what the new code saves, resumed with `--descend-near 0.06` at 09:15: phase 2 from the best.
