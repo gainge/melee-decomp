@@ -28,6 +28,13 @@ whose score is under the record's.
   searches hold ~3,500 states each): available memory fell to 1.6 G and every search hit the `room`
   guard (kept every other state). CPU had looked idle (52%), but memory is the binding limit. E2 was
   stopped after an hour; one search at a time on this host unless the sum of peaks is known to fit.
+- **A cgroup cap below a run's need thins its searches silently.** E4 (two tries at beam 1500) was
+  capped at 11 G; every try logged 8–21 `room` events (half the states kept) while the host still had
+  18 G free. Raised to 16 G at 03:52. Size a cap from a measured peak (~5–6 G a beam-1500 search on
+  Mewtwo's course, scorers included) and grep logs for `room` before reading results.
+- **The cap killed E4 before it was raised**, and I waited 40 minutes on a dead unit (OOM kill at
+  03:41, 11 G peak; the `room` guard does not stop a cgroup kill). When a log stalls, check
+  `systemctl --user status UNIT` first.
 
 ## Experiments
 
@@ -36,6 +43,11 @@ whose score is under the record's.
 Transfer baseline: the most mature fighter on a course it has never seen. `course-40-ganondorf-mewtwo`,
 arena 30, the handoff's settings (`--apart 0.33 --descend 2 --descend-hours 3`, beam 1500), 10 h.
 Note: from round 1 the host was only ~52% busy (three searches of 10 workers; each director is serial).
+
+Round 1 (183 min): first searches 859 / 792 / 860, searched along themselves 651 / 539 / 564 (round-1
+searches ran at 7–13 s a tick, frontiers ~3,500). Refined: **538** (3,5,4,6,1,7,0,8,9,2) and 551
+(8,3,5,0,7,1,4,6,9,2). The 538 goes down-left first (3@104, 5@178 as it orbits past), then climbs to
+4+6@315 (137 ticks); Female Wireframe's 430 went up first (0@109, 4+6@191). RTA bar ≤484.
 
 ### E2. Mario on Marth's (IBG): descent from the 598 route's order, with known ways (started 2026-12-09 23:45)
 
@@ -65,3 +77,25 @@ E1's round-1 searches: Python held 9.9 GB PSS against 6.9 GB of arena images; ea
 scorers had ~190 MB private apiece (~4.5 GB in all). `gc.freeze()` before the fork, A/B on a 76-tick
 Pichu stretch (beam 1500, 8 workers, `stretch_bench.py`): peak 2.31 G without, 2.48 G with, same
 result. Dropped. Scorer memory on long searches is still the largest lever on memory found so far.
+
+Built (096f22bb2, e6712f4ed), not yet run: `frame_course --descend-again N`: after the first phase of
+descents, another phase while the last one made the best route sooner, from the best order alone,
+with earlier descents' asks skipped (`order_descent --tried`) and the refined routes as ways. Why: the
+loop ran one descent phase and then model rounds, which the handoff found weak; course-36's descents
+stopped on their hours with most neighbours unasked. Caution: a descent's refinement is a round, so
+such a run needs `--rounds` above three.
+
+### E4. Ganondorf on Mewtwo's: the descent with ways and the turned queue, beside E1's own (2026-12-10 02:31)
+
+A/B in one window from the same order (3,5,4,6,1,7,0,8,9,2, the 538) and vocabulary (E1's after round 1),
+both arena 30 and two tries at once, three hours: E1's `descent-01` as the loop runs it (guide only)
+against `descent-e4-ganondorf-mewtwo` with `--ways` (the 538, 551 and 651 routes) and `--turned 6`.
+E4 capped at 11 G. Both share the host, so their absolute pace is below a lone run's.
+- Bases (34 and 29 min): E1's guide-only base **688** for the order whose refined route is 538 (stage
+  ticks 101/194/422/…/687); E4's with ways **538** (99/172/313/…/537). On a new course a descent
+  without ways compares every neighbour with a base 150 ticks slow, so what it accepts can stay far
+  behind the best route. The handoff's 763 against 739 on Marth's course was the same fault, milder.
+- E4 OOM-killed at 03:41 with two asks unfinished: the passed-by 3,5,6,4,1,7,0,8,9,2 had seven targets
+  at 447 (base 455), the turned 0,7,1,6,4,5,3,8,9,2 five by 309 (base 405, other targets). E1's
+  descent by then: 688 → 679 (3,5,4,6,1,7,0,9,8,2), an order E4 had rejected against its 538 base.
+- E1 stopped at 04:25 (its second descent would also be guide-only). Its round 1 goes on as E5.

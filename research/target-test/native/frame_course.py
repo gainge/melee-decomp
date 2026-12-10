@@ -490,6 +490,15 @@ class Course:
         while len(self.state['rounds']) < args.rounds and idle < args.idle and room(longest):
             if args.target and self.state['ticks'] and self.state['ticks'] <= args.target:
                 break
+            if args.descend and self.state['rounds'] and self.descent_due() and self.state['best'] is not None and \
+                    room(args.descend_hours * 3600 * (args.descend if not self.state.get('phases') else 1)):
+                # Before any round of the model's neighbours: the soonest orders each bettered by the search
+                # itself (order_descent.py), and what comes of them refined as a round's routes are. (Asked
+                # before a round and not after one, so that a loop resumed after its first round descends
+                # next, as one run through would.)
+                if self.descend():
+                    idle = 0
+                continue
             folders = sorted(int(path.name.split('-')[1]) for path in self.out.glob('round-*'))
             cut = [number for number in folders if number not in {entry['round'] for entry in self.state['rounds']}]
             began, idle = time.time(), idle + 1
@@ -543,12 +552,6 @@ class Course:
             if kept:
                 idle = 0
             took = time.time() - began
-            if args.descend and self.descent_due() and self.state['best'] is not None and \
-                    room(args.descend_hours * 3600 * (args.descend if not self.state.get('phases') else 1)):
-                # Before any round of the model's neighbours: the soonest orders each bettered by the search
-                # itself (order_descent.py), and what comes of them refined as a round's routes are.
-                if self.descend():
-                    idle = 0
             first, longest = (took, took / 2.0) if first is None else (first, max(took, longest if longest != first / 2.0 else 0.0))
         self.take()
         short = lambda: not (args.target and self.state['ticks'] and self.state['ticks'] <= args.target)
