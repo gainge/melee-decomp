@@ -155,3 +155,10 @@ check came after each round). Now asked at the head of each iteration (989be3ee5
   412 ticks = 287 frames = **4.78** (RTA 5.99 beaten by 1.21 s; TAS 4.62 needs ≤402, 10 ticks). Breaks
   0@101, 4+6@197, 1@245, 7@275, 3@338, 5+8@368, 9@397, 2@411: Female Wireframe's shape, 18 ticks under
   its 430. Slowest leg: the climb 0→4+6, 96 ticks (15 held in a move).
+- Phase 3 from the 412 (2.5 h, ~15 asks): nothing sooner. Several asks led mid-route by 20–40 ticks
+  (e.g. the turned 0,4,6,1,7,8,5,3,9,2: eight targets at 342 against 364) and lost it on the way to the
+  last targets; the 412 is a floor of single moves at this beam.
+- Loop changes from this (both off by default): a descent that keeps nothing sooner is not refined
+  again (495c2e2b4; E5's old code would have spent an hour re-passing the 412), and `--after-descent N`
+  caps the model's rounds once descents are done (c122ce907). E5 stopped after phase 3 and resumed
+  with `--after-descent 0`: straight to the deep passes (`--deep 2`: the 412 and the 432, `--each 2`).
