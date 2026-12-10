@@ -77,6 +77,8 @@ E1's round-1 searches: Python held 9.9 GB PSS against 6.9 GB of arena images; ea
 scorers had ~190 MB private apiece (~4.5 GB in all). `gc.freeze()` before the fork, A/B on a 76-tick
 Pichu stretch (beam 1500, 8 workers, `stretch_bench.py`): peak 2.31 G without, 2.48 G with, same
 result. Dropped. Scorer memory on long searches is still the largest lever on memory found so far.
+`--scorers 4` against the default 8 on the same stretch (8 workers, beside E5's base): same result,
+447 s against 457 s, peak 2.39 G against 2.62 G. Fewer scorers cost nothing measurable there.
 
 Built (096f22bb2, e6712f4ed), not yet run: `frame_course --descend-again N`: after the first phase of
 descents, another phase while the last one made the best route sooner, from the best order alone,
@@ -99,3 +101,20 @@ E4 capped at 11 G. Both share the host, so their absolute pace is below a lone r
   at 447 (base 455), the turned 0,7,1,6,4,5,3,8,9,2 five by 309 (base 405, other targets). E1's
   descent by then: 688 → 679 (3,5,4,6,1,7,0,9,8,2), an order E4 had rejected against its 538 base.
 - E1 stopped at 04:25 (its second descent would also be guide-only). Its round 1 goes on as E5.
+
+### E5. Ganondorf on Mewtwo's: E1's round 1, then the new descent phases (started 2026-12-10 04:27)
+
+`course-43-ganondorf-mewtwo`: E1's folder after round 1 (538, 551 refined) copied with its descent
+dropped, resumed with `--descend 3 --descend-hours 2.5 --descend-jobs 3 --descend-ways 3
+--descend-turned 6 --descend-again 2 --rounds 8 --hours 14`. Alone on the host.
+
+Fault found on the way: resumed after round 1, the loop began a model round before descending (the
+check came after each round). Now asked at the head of each iteration (989be3ee5).
+- First phase, descent from 538 (base 538 again, deterministic): asks 1–3 cut at the end; the passed-by
+  3,5,6,4,1,7,0,8,9,2 led at every stage (289 vs 313 at the third, 521 vs 525 at the ninth) and missed
+  only the last gate (two ticks sooner than the base). **The turned ask 0,7,1,6,4,5,3,8,9,2 (up first,
+  then down) came to 505** (380 frames, 6.33) at 1.4 h: eight targets at 409 against the base's 490 for
+  the same eight. Its 8→9 leg is 74 ticks (the base's 35).
+  Captured: `beam-ganondorf-mewtwo-380-01`, **matched_terminal**, 505 ticks, 6.33 (the native simulation
+  holds for Ganondorf on this course). Ask costs: late swaps 7–16 min, the passed-by 33 min, the
+  turned one (searched from the origin) 50 min, three at once.
