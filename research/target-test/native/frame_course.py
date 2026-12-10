@@ -598,6 +598,7 @@ class Course:
             began, folder = time.time(), self.out / f'descent-{index + 1:02d}'
             self.run('order_descent.py', [*self.shared, '--output', folder, '--vocabulary', self.vocabulary, '--order', ','.join(map(str, order)),
                                           '--hours', args.descend_hours, '--arena', args.arena, '--jobs', args.descend_jobs, '--turned', args.descend_turned,
+                                          '--stale', args.descend_stale,
                                           *(['--ways', *self.ways(order, args.descend_ways)] if args.descend_ways else []),
                                           *(['--tried', *map(str, [path for path in earlier if path.exists()])] if earlier else []), '--',
                                           *(['--lift'] if args.lift else []), *(['--steer'] if args.steer else [])], self.out / f'{folder.name}.log').wait()
@@ -807,6 +808,7 @@ def argument_parser():
                         help="a descent's searches go by the ways of the best route and this many other orders' best routes "
                              "(and as many searches given up), as a pass's do; 0: by the guide alone")
     parser.add_argument('--descend-turned', type=int, default=0, help='as order_descent --turned')
+    parser.add_argument('--descend-stale', type=int, default=0, help='as order_descent --stale')
     parser.add_argument('--descend-near', type=float, default=0.0,
                         help="a phase's later bases more than this share behind the best route are not descended from (0: all are)")
     parser.add_argument('--descend-again', type=int, default=0,

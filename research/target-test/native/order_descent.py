@@ -193,6 +193,10 @@ def main(argv=None):
     parser.add_argument('--jobs', type=int, default=2, help='neighbours searched at once')
     parser.add_argument('--tried', type=Path, nargs='*', default=[],
                         help="earlier descents' logs: the orders they asked for and began from are not asked again")
+    parser.add_argument('--stale', type=int, default=0,
+                        help='end once this many asks in a row have come to nothing sooner (0: on the hours alone): its route is '
+                             'then refined and a later phase goes on from it. On Mewtwo\'s course the 495 a descent ended on was '
+                             'refined to 432, and its last hour of asks had found nothing')
     parser.add_argument('--turned', type=int, default=0,
                         help='a fourth queue, one ask in four: at most this many runs turned about, those saving the most climbing first (0: none)')
     parser.add_argument('--ways', type=Path, nargs='*', default=[],
@@ -234,12 +238,13 @@ def main(argv=None):
                 continue
             if row.get('event') in ('tried', 'base') and row.get('order'):
                 tried.add(tuple(row['order']))
+    stale = 0       # asks answered since the base last changed
     while time.time() - began < args.hours * 3600:
         waiting = queue(base, walked(args.case, args.build_dir, args.asset_root, out / 'best.json'), tried, args.turned)
         if not waiting:
             break
-        running, better = [], None
-        while (waiting or running) and better is None and time.time() - began < args.hours * 3600:
+        running, better, stale = [], None, 0
+        while (waiting or running) and better is None and time.time() - began < args.hours * 3600 and not (args.stale and stale >= args.stale):
             while waiting and len(running) < args.jobs:
                 first, last, order, why = waiting.pop(0)
                 tried.add(order)
@@ -258,6 +263,7 @@ def main(argv=None):
                 came, total = stages(out / f'{name}.log.jsonl')
                 say(event='tried', order=order, parts=first, queue=why, ticks=total, seconds=round(time.time() - since),
                     stages={stage: [tick, reached.get(stage)] for stage, tick in came.items() if stage > first})
+                stale += 1
                 if total is not None and total < ticks and better is None:
                     better = (total, name, first, order, came)
                 else:
