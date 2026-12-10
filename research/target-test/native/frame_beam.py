@@ -1857,9 +1857,11 @@ class Beam:
         Two orders alike in their first targets are one search until those are broken, and an order
         one move from a searched one is alike in most of them: searched from the origin, it is that
         search made again for as long as they agree."""
-        index = {id(pad): number for number, pad in enumerate(self.pads)}
+        index = {pad: number for number, pad in enumerate(self.pads)}
         first, sound, acted, headway = stood
-        rows = [{'pads': [index[id(pad)] for pad in node.pads()], 'held': node.held, 'stall': node.stall, 'state': node.state}
+        # A pad of the search's own by its number; one a state took riding a known route (--ways) may be
+        # none of those, and is kept whole.
+        rows = [{'pads': [index.get(pad, pad.hex()) for pad in node.pads()], 'held': node.held, 'stall': node.stall, 'state': node.state}
                 for node in frontier if node.rides is None]
         taken = pickle.dumps({'tick': start + depth - 1, 'order': list(self.order), 'nodes': rows,
                               'first': {stage: at + start for stage, at in first.items()}, 'sound': {stage: at + start for stage, at in sound.items()},
@@ -1912,7 +1914,7 @@ class Beam:
             # order that begins as that search's did is, to there, that search.
             require(self.arena is not None and not followed and not pads, '--frontier is for an order searched in an arena')
             start, frontier = taken['tick'], []
-            befores = [tuple(self.pads[pad] for pad in row['pads']) for row in taken['nodes']]
+            befores = [tuple(self.pads[pad] if isinstance(pad, int) else R.Pad.from_hex(pad) for pad in row['pads']) for row in taken['nodes']]
             for first in range(0, len(befores), KEEPS):
                 (replies,) = self.arena.run([(b'K', A.ORIGIN, befores[first:first + KEEPS])])
                 for row, before, (status, park) in zip(taken['nodes'][first:first + KEEPS], befores[first:first + KEEPS], replies):
