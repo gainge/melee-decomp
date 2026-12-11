@@ -583,6 +583,16 @@ class Course:
         self.tidy()
         return self.state
 
+    def own(self, order):
+        """The soonest route held of `order` itself, as a way: ways() leaves an order's own routes out, being
+        made for a pass along one, and a descent from any base but the best then searched it by the others'
+        ways alone (Pichu's 604 order on Samus's course: nine targets at 617)."""
+        found = self.searched(self.reports())
+        for known in self.state['known']:
+            found[tuple(known['order'])] = min(found.get(tuple(known['order']), (1 << 30, '')), (known['ticks'], known['route']))
+        held = found.get(tuple(order))
+        return [held[1]] if held and held[1] and Path(held[1]).exists() else []
+
     def near_misses(self, count):
         """The orders earlier descents asked for that led their base most somewhere and were given up:
         by the most ticks they stood ahead of the base at any stage with the same targets broken.
@@ -663,7 +673,7 @@ class Course:
             self.run('order_descent.py', [*self.shared, '--output', folder, '--vocabulary', self.vocabulary, '--order', ','.join(map(str, order)),
                                           '--hours', args.descend_hours, '--arena', args.arena, '--jobs', args.descend_jobs, '--turned', args.descend_turned,
                                           '--stale', args.descend_stale,
-                                          *(['--ways', *self.ways(order, args.descend_ways)] if args.descend_ways else []),
+                                          *(['--ways', *self.own(order), *self.ways(order, args.descend_ways)] if args.descend_ways else []),
                                           *(['--tried', *map(str, [path for path in earlier if path.exists()])] if earlier else []),
                                           *(['--resume-base', ended[tuple(order)]] if tuple(order) in ended else []), '--',
                                           *(['--lift'] if args.lift else []), *(['--steer'] if args.steer else [])], self.out / f'{folder.name}.log').wait()
