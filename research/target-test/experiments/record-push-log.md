@@ -231,3 +231,16 @@ comparison with course-36's own descents from the same two bases (none sooner fr
 
 `course-44-mario-marth-ibg`, seed `beam-mario-marth-ibg-473-01` (598, found unattended on 12-01), settings as
 course-42 plus `--descend-both --escape 3`, `--descend-stale 15` (E6 suggests 9 is too few where asks take 15–50 min). TAS bar ≤580, RTA ≤591.
+- **Shell globs sort by locale** (`base-00g.log` listed before `base-00.log`): I read the two bases' rows
+  swapped for a while. Name files explicitly when comparing two.
+- E7 descent-01 bases (parallel `--both`): by the ways 4 targets at 343 when the guide-alone one had 8 at
+  542 in the same wall time; tick for tick the ways one is a little ahead (343 vs 356 at the fourth).
+  `--both` is now sequential, the guide-alone base held to the ways' stage ticks + LATE (d58ef759d).
+- E7 round 1 (90 min, seed passed beside a model search that gave up): 598 unchanged. Descent from it (ways base
+  598, guide-alone 661): nine asks in 2.5 h, none sooner; one rejoined the 598. Escape from 9,8,7,4,6,3,5,0,1,2.
+  E7 is stopped after the escape: its deep passes would repeat what made the 598.
+
+### E8. Ganondorf 412: stretch polish (queued after E7's escape)
+
+`polish.py` on the 412 at `--each 2 --steer --lift`, three stretch searches side by side, ways = the 432 and
+412 routes. Why: 10 ticks to the TAS; on Zelda's course polish took the loop's 717 to 703.

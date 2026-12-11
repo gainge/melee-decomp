@@ -53,6 +53,7 @@ Each is only an order of asking. What is taken is what the search brings
 through sooner.
 """
 import argparse
+import itertools
 import json
 import math
 import shutil
@@ -74,6 +75,8 @@ GAIN = 2        # ticks sooner than the base it must end
 PASSED = 10     # single moves asked for as passed by, the nearest
 TURN = 3        # of this many neighbours asked, one is a passed by
 RUN = 3         # targets in a run at least, for the runs turned about (--turned)
+ENDING = 3      # targets left at most, after a near miss's lead, whose other orders are asked (--suffixes)
+LEAD = 8        # ticks ahead of the base, with the same targets broken, that make an ask a near miss
 RISE = 20.0     # units of climbing a run turned about must save to be asked for so
 
 
@@ -197,6 +200,8 @@ def main(argv=None):
                         help="an earlier descent's folder: if it ended on this order, its base and frontiers are taken, not searched again")
     parser.add_argument('--tried', type=Path, nargs='*', default=[],
                         help="earlier descents' logs: the orders they asked for and began from are not asked again")
+    parser.add_argument('--suffixes', action='store_true',
+                        help='an ask that led the base by LEAD ticks with the same targets broken and then lost has its last few targets asked in their other orders, from its own frontier')
     parser.add_argument('--stale', type=int, default=0,
                         help='end once this many asks in a row have come to nothing sooner (0: on the hours alone): its route is '
                              'then refined and a later phase goes on from it. On Mewtwo\'s course the 495 a descent ended on was '
@@ -289,7 +294,7 @@ def main(argv=None):
         running, better, stale = [], None, 0
         while (waiting or running) and better is None and time.time() - began < args.hours * 3600 and not (args.stale and stale >= args.stale):
             while waiting and len(running) < args.jobs:
-                first, last, order, why = waiting.pop(0)
+                first, last, order, why, *near = waiting.pop(0)
                 tried.add(order)
                 judged = min(last + 1 + AHEAD, len(order))
                 # With the same targets broken it is not yet in the base's place: it may come there late and better
@@ -298,20 +303,38 @@ def main(argv=None):
                 deadlines = [1 << 30] * (judged - 1) + [reached[stage] + (LATE if stage == judged else SLACK) for stage in range(judged, last_stage)] + [reached[last_stage] - GAIN]
                 name = f'try-{number:02d}-{len(tried):03d}'
                 frontier = out / f'frontiers-{number:02d}' / f'stage-{first:02d}.pkl' if first else None
-                running.append((search(name, order, args.arena // args.jobs, frontier, deadlines, out / f'{name}-frontiers'), name, first, order, why, time.time()))
+                if near:
+                    # Another ending of a near miss, from its own frontier: only its end is held to the base's.
+                    frontier = near[0]['folder'] / f'stage-{first:02d}.pkl'
+                    deadlines = [1 << 30] * (last_stage - 1) + [reached[last_stage] - GAIN]
+                running.append((search(name, order, args.arena // args.jobs, frontier, deadlines, out / f'{name}-frontiers'), name, first, order, why, time.time(), *near))
             time.sleep(5)
             for entry in [entry for entry in running if entry[0].poll() is not None]:
                 running.remove(entry)
-                _, name, first, order, why, since = entry
+                _, name, first, order, why, since, *near = entry
                 came, total = stages(out / f'{name}.log.jsonl')
                 say(event='tried', order=order, parts=first, queue=why, ticks=total, seconds=round(time.time() - since),
                     stages={stage: [tick, reached.get(stage)] for stage, tick in came.items() if stage > first})
                 stale += 1
                 if total is not None and total < ticks and better is None:
-                    better = (total, name, first, order, came)
-                else:
+                    better = (total, name, first, order, came, *near)
+                    continue
+                # A near miss: the base's targets broken well before it, and lost on the few after. Those few were
+                # only ever asked in its own order: on Mewtwo's course an ask had the 412's eight targets 22 ticks
+                # sooner, from the far side of the course, and the two left in the order that suited the base.
+                led = next((stage for stage, tick in sorted(came.items()) if args.suffixes and first < stage and 2 <= len(order) - stage <= ENDING
+                            and set(order[:stage]) == set(base[:stage]) and stage in reached and tick <= reached[stage] - LEAD
+                            and (out / f'{name}-frontiers' / f'stage-{stage:02d}.pkl').exists()), None)
+                if led is None:
                     shutil.rmtree(out / f'{name}-frontiers', ignore_errors=True)
-        for process, name, _, order, *_ in running:
+                    continue
+                miss = {'folder': out / f'{name}-frontiers', 'first': first, 'came': came}
+                for tail in itertools.permutations(order[led:]):
+                    other = tuple(order[:led]) + tail
+                    if other != tuple(order) and other not in tried:
+                        waiting.insert(0, (led, len(order) - 1, other, 'ending', miss))
+                        tried.add(other)
+        for process, name, _, order, *_ in running:  # (an ending's miss rides at the end of its entry)
             # (One sooner than the base ends the others: they were searched from a base that is no longer the
             # best. They were not answered, and are asked again of the new base if they are its neighbours:
             # with three asked at once, the base route's own order was lost so on Mewtwo's course.)
@@ -321,15 +344,18 @@ def main(argv=None):
             shutil.rmtree(out / f'{name}-frontiers', ignore_errors=True)
         if better is None:
             break
-        total, name, first, order, came = better
-        # The new base's frontiers: its own from where it parted, the old base's before.
+        total, name, first, order, came, *near = better
+        # The new base's frontiers: its own from where it parted, the old base's before (and for an ending, the
+        # near miss's between where that parted and where this did).
         fresh = out / f'frontiers-{number + 1:02d}'
         (out / f'{name}-frontiers').rename(fresh)
+        parted = near[0]['first'] if near else first
         for stage in range(1, first + 1):
-            path = out / f'frontiers-{number:02d}' / f'stage-{stage:02d}.pkl'
+            path = (near[0]['folder'] if near and stage > parted else out / f'frontiers-{number:02d}') / f'stage-{stage:02d}.pkl'
             if path.exists() and not (fresh / path.name).exists():
                 shutil.copy(path, fresh / path.name)
-        reached = {**{stage: tick for stage, tick in reached.items() if stage <= first}, **{stage: tick for stage, tick in came.items() if stage > first}}
+        before = {**{stage: tick for stage, tick in reached.items() if stage <= parted}, **({stage: tick for stage, tick in near[0]['came'].items() if parted < stage <= first} if near else {})}
+        reached = {**before, **{stage: tick for stage, tick in came.items() if stage > first}}
         base, ticks, number = order, total, number + 1
         shutil.copy(out / f'{name}.json', out / 'best.json')
         say(event='base', order=base, ticks=ticks, stages=reached, route=f'{name}.json')
