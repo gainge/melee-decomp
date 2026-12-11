@@ -186,3 +186,12 @@ check came after each round). Now asked at the head of each iteration (989be3ee5
   the 604 and 681 orders. Fixed (543d68062: skip only after a gain). Course-41 is stopped when descent-01
   ends and resumed with phase 1 rerun (the 541 order continues past its asks, then 604 and 681) and
   `--escape 3`.
+- Built: `order_descent --resume-base DIR` (the loop passes it when an earlier descent ended on the same
+  order): base, stage ticks and frontiers taken from it instead of a 20–30 min search of the same order.
+  Checked offline against course-41's descent-01; not yet exercised in a run.
+- Rerun phase, descent-02 (541 order, past its asks): 1,4,2,9,6,3,5,0,8,7 **535** at ~1.4 h.
+- Descent-02 ended at 535 (2.5 h; asks 15–50 min each). With that 1% gain, `--descend-near` skips the 604
+  and 681 bases again: the rule focuses after any gain, however small. Open question, not changed yet.
+- On Samus's course the openings rule gave weaker first-round orders than course-36's unconstrained picks
+  (541/604/681 against 528/553): one sample, but it is evidence against the rule on this course.
+- Refining the 535 gave **525** (trim; passes 525). Phase 2 from 1,4,2,9,6,3,5,0,8,7 (604 and 681 bases skipped).
