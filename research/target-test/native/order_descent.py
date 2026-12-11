@@ -191,6 +191,8 @@ def main(argv=None):
     parser.add_argument('--hours', type=float, default=4.0)
     parser.add_argument('--arena', type=int, default=28, help='workers in all, shared by the searches running at once')
     parser.add_argument('--jobs', type=int, default=2, help='neighbours searched at once')
+    parser.add_argument('--resume-base', type=Path,
+                        help="an earlier descent's folder: if it ended on this order, its base and frontiers are taken, not searched again")
     parser.add_argument('--tried', type=Path, nargs='*', default=[],
                         help="earlier descents' logs: the orders they asked for and began from are not asked again")
     parser.add_argument('--stale', type=int, default=0,
@@ -221,8 +223,20 @@ def main(argv=None):
         print(json.dumps({**row, 'hours': round((time.time() - began) / 3600, 2)}), flush=True)
 
     base, number = args.order, 0
-    search('base-00', base, args.arena, save=out / 'frontiers-00').wait()
-    reached, ticks = stages(out / 'base-00.log.jsonl')
+    resumed = None
+    if args.resume_base is not None and args.resume_base.with_suffix('.log').exists():
+        # An earlier descent that ended on this order: its base, the ticks of its stages and its frontiers are
+        # this one's, and searching them again is half an hour of the same search.
+        rows = [json.loads(line) for line in args.resume_base.with_suffix('.log').read_text().splitlines() if line.startswith('{')]
+        bases = [row for row in rows if row.get('event') == 'base' and row.get('ticks')]
+        held = args.resume_base / f'frontiers-{len(bases) - 1:02d}'
+        if bases and tuple(bases[-1]['order']) == base and held.is_dir() and (args.resume_base / 'best.json').exists():
+            shutil.copytree(held, out / 'frontiers-00')
+            shutil.copy(args.resume_base / 'best.json', out / 'base-00.json')
+            resumed = ({int(stage): tick for stage, tick in bases[-1]['stages'].items()}, bases[-1]['ticks'])
+    if resumed is None:
+        search('base-00', base, args.arena, save=out / 'frontiers-00').wait()
+    reached, ticks = resumed or stages(out / 'base-00.log.jsonl')
     if ticks is None:
         say(event='base', order=base, ticks=None)
         return

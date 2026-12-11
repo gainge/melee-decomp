@@ -631,6 +631,13 @@ class Course:
         for order, (ticks, _) in self.searched(self.reports()).items():
             held[order] = min(ticks, held.get(order, ticks))
         done = len(self.state['descended'])
+        # (The folder of an earlier descent that ended on each order, the last of them.)
+        ended = {}
+        for row in self.state['descended']:
+            log = Path(row['folder']).with_suffix('.log') if row.get('folder') else None
+            for line in (log.read_text().splitlines() if log and log.exists() else ()):
+                if '"event": "end"' in line:
+                    ended[tuple(json.loads(line)['order'])] = row['folder']
         # (A later phase goes on from the best order alone: the others' floors were met in the first.)
         bases = args.descend if self.state['phases'] == 1 else 1
         chosen = sorted((ticks, list(order)) for order, ticks in held.items())[:bases]
@@ -651,7 +658,8 @@ class Course:
                                           '--hours', args.descend_hours, '--arena', args.arena, '--jobs', args.descend_jobs, '--turned', args.descend_turned,
                                           '--stale', args.descend_stale,
                                           *(['--ways', *self.ways(order, args.descend_ways)] if args.descend_ways else []),
-                                          *(['--tried', *map(str, [path for path in earlier if path.exists()])] if earlier else []), '--',
+                                          *(['--tried', *map(str, [path for path in earlier if path.exists()])] if earlier else []),
+                                          *(['--resume-base', ended[tuple(order)]] if tuple(order) in ended else []), '--',
                                           *(['--lift'] if args.lift else []), *(['--steer'] if args.steer else [])], self.out / f'{folder.name}.log').wait()
             best = folder / 'best.json'
             came = ticks_of(best) if best.exists() else None

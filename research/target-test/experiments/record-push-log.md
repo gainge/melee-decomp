@@ -180,3 +180,9 @@ check came after each round). Now asked at the head of each iteration (989be3ee5
 - Round 1 (157 min): picks opened at 3, 6 and 1 (the dry run's). First searches 616 / 713 / 577, along
   themselves 604 / 681 / 559; refined **541** (1,2,4,9,6,3,5,0,8,7). Course-36's round 1 had 528 and 553:
   the openings rule did not give better openers here. Descent base with ways: 541.
+- Descent-01 from 541: eight asks in 1.6 h, none sooner (asks here take 20–45 min, three at once).
+  **Fault in my `--descend-near`:** it skipped far bases even when no descent in the phase had gained, so
+  this run would have gone from one stalled descent straight to deep passes, never descending from
+  the 604 and 681 orders. Fixed (543d68062: skip only after a gain). Course-41 is stopped when descent-01
+  ends and resumed with phase 1 rerun (the 541 order continues past its asks, then 604 and 681) and
+  `--escape 3`.
