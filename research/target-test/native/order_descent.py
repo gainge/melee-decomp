@@ -239,16 +239,19 @@ def main(argv=None):
             shutil.copy(args.resume_base / 'best.json', out / 'base-00.json')
             resumed = ({int(stage): tick for stage, tick in bases[-1]['stages'].items()}, bases[-1]['ticks'])
     if resumed is None and args.both and args.ways:
-        # The base by the ways and by the guide alone, side by side: the ways bring a base level with the
+        # The base by the ways and by the guide alone: the ways bring a base level with the
         # refined route it came from (538 against 688 on Mewtwo's course) and can also hold it to that
         # route where a search on its own does better (553 against 539 on Samus's).
-        with_ways = search('base-00', base, args.arena // 2, save=out / 'frontiers-00')
+        # The ways first, then the guide alone held to them: given up once LATE behind at a stage. (Side by
+        # side, Mario's on Marth's course had two targets when the ways' base had six, and the descent
+        # waited on it.)
+        search('base-00', base, args.arena, save=out / 'frontiers-00').wait()
+        one = stages(out / 'base-00.log.jsonl')
         guided = True
-        alone = search('base-00g', base, args.arena - args.arena // 2, save=out / 'frontiers-00g')
+        bar = [one[0][stage] + LATE for stage in range(1, len(base))] + [one[1] - GAIN] if one[1] is not None else None
+        search('base-00g', base, args.arena, deadlines=bar, save=out / 'frontiers-00g').wait()
         guided = False
-        with_ways.wait()
-        alone.wait()
-        one, other = stages(out / 'base-00.log.jsonl'), stages(out / 'base-00g.log.jsonl')
+        other = stages(out / 'base-00g.log.jsonl')
         if other[1] is not None and (one[1] is None or other[1] < one[1]):
             say(event='guided', ticks=other[1], ways=one[1])
             guided = True
