@@ -38,6 +38,10 @@ whose score is under the record's.
 - **The descent lost asks it never answered.** Asks still running when another beat the base were killed
   but left in `tried`, so never asked of the new base: E5 lost the 505 route's own break order that way
   (with three at once, two asks lost per base change). Fixed (8532d53c2); E5's first descent ran without it.
+- **A descent from any base but the best lacked its own route as a way.** `ways(order)` leaves out routes
+  of the order itself (it serves passes along that route). Pichu's escape base, the 604 order, stood at
+  nine targets by 617 before I noticed. Fixed (`own()`, see git log); the escape restarted. E5's
+  first-phase descent was unaffected (its base was the best route, passed separately).
 
 ## What has worked (summary, updated as evidence comes)
 
