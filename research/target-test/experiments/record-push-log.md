@@ -195,3 +195,8 @@ check came after each round). Now asked at the head of each iteration (989be3ee5
 - On Samus's course the openings rule gave weaker first-round orders than course-36's unconstrained picks
   (541/604/681 against 528/553): one sample, but it is evidence against the rule on this course.
 - Refining the 535 gave **525** (trim; passes 525). Phase 2 from 1,4,2,9,6,3,5,0,8,7 (604 and 681 bases skipped).
+- Phase 2 from the 525: seven asks in 1.5 h, nothing sooner. Change (4d6156af8): `--escape` takes the bases a
+  phase skipped first (deferred, not dropped), then near misses. Course-41 will be stopped when phase 2
+  ends and resumed so its escape begins from 3,5,4,9,6,2,1,0,8,7 (604), 6,9,4,5,0,8,7,2,3,1 (681) and the
+  first near miss 3,1,2,4,9,6,5,0,8,7.
+- Phase 2 ended at 525 (2.1 h, stale). Resumed 00:2x into the escape phase: first from 3,5,4,9,6,2,1,0,8,7.
