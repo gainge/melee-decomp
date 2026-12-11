@@ -173,3 +173,10 @@ check came after each round). Now asked at the head of each iteration (989be3ee5
 - (E5 diagnosis) The 412 is hit by the course's hazards twice (10% at 174, before the up air that takes 4+6;
   10% at 368, the tick it breaks 5+8) and uses the second: in hitstun it is carried from x=15 to x=41
   toward target 9 in six ticks. Neither hit is dead time to remove.
+- Built for the 412 floor (not yet run): `frame_course --escape N`. Once descents stop paying, the N asks
+  that were given up after leading a near-best base most (at stages with the same targets broken) are
+  each made a base: searched whole with ways, then descended; kept only if sooner than the best. From
+  E5's logs the first pick is the turned 0,4,6,1,7,8,5,3,9,2 (22 ticks ahead with eight targets down).
+- Round 1 (157 min): picks opened at 3, 6 and 1 (the dry run's). First searches 616 / 713 / 577, along
+  themselves 604 / 681 / 559; refined **541** (1,2,4,9,6,3,5,0,8,7). Course-36's round 1 had 528 and 553:
+  the openings rule did not give better openers here. Descent base with ways: 541.

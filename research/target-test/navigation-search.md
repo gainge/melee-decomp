@@ -147,6 +147,34 @@ across, up and down (a fall is nearly free and nothing else is). Why it is built
 A search given up still teaches: the pair it stopped at gets its least, and its reached
 states are a way for later searches.
 
+### Order descent
+
+[`order_descent.py`](native/order_descent.py) betters one order a move at a time with no
+model of pairs: a neighbour is searched from the base search's frontier where the two
+part and kept only if it has the base's targets broken no later (with an allowance where
+they first rejoin) and ends sooner. In the loop it runs in phases: the first from the
+round's soonest orders, later ones from the best order alone, each followed by refining
+what it found ([course-loop.md](course-loop.md#recommended-settings)). What made it work
+on a course new to it (Ganondorf on Mewtwo's, 538 to 412 from nothing,
+[record-push-log](experiments/record-push-log.md)):
+
+- **Searches go by the known routes' ways.** Without them a base is a first search by
+  the guide, far behind the refined route its order came from, and the neighbours it
+  accepts can stay behind the best.
+- **Direction is a move of its own.** A run of targets turned about turns a climb into a
+  fall; ranked by climbing saved between the base route's break places, such runs are a
+  queue of their own rather than the last of the fewest disturbed.
+- **What the base route did is asked first.** A search breaks targets when it can; the
+  base route's own break order, and single targets it passes close by, are the asks that
+  paid most often.
+- **An ask is answered or asked again.** Asks running when another beats the base go
+  back in the queue for the new base.
+- **Refining between phases.** A descent's route refined has once moved 63 ticks; a phase
+  ends when its asks stop paying (`--stale`) so the next starts from the refined route.
+- **Escapes from a floor.** A descent's floor is a floor of single moves. Asks that led a
+  near-best base mid-route and lost it late are begun from as bases of their own
+  (`--escape`).
+
 ### The course loop
 
 [`frame_course.py`](native/frame_course.py) asks those tools in turn, each of what the
