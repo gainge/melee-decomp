@@ -219,3 +219,15 @@ comparison with course-36's own descents from the same two bases (none sooner fr
 - E6 phase 2 from the 519: nothing sooner in 2.5 h (seven asks). Escape (08:40): 3,5,4,9,2,6,1,0,8,7 (the deferred 553), then near misses 3,2,6,1,4,9,5,0,8,7 and 3,2,6,1,4,9,5,8,0,7.
 - Escape base for 3,5,4,9,2,6,1,0,8,7 with ways: 553. Course-36's guide-only base of the same order was
   539: here the ways held the search to a slower known route. Ways are not free (cf. 688 → 538 on Mewtwo's).
+- Built: `order_descent --both` (loop `--descend-both`): a base searched with and without ways side by side, the sooner kept (a7e59a963).
+- Escape from the 553 order: 553 → 545 (3,5,9,2,4,6,1,0,8,7) in 2 h, still behind 519. **E6 stopped at 519**
+  after this descent (6.65; RTA bar ≤517 missed by 2, TAS ≤499 by 20). Against course-36's old descents from the
+  same round 1 (506 in ~8 h): worse. On Samus's course the new descent found less than the old one from
+  the same bases. Differences that may explain it: ways pinned the 553 order's base at 553 (old: 539);
+  `--stale 9` ended descents after ~9 asks (old ones ran 3 h, 25–38 asks); `--descend-near` deferred the
+  553 base until the escape. Not separated.
+
+### E7. Mario on Marth's course (IBG), seeded with the system's 598, the new loop (started 2026-12-11 09:08)
+
+`course-44-mario-marth-ibg`, seed `beam-mario-marth-ibg-473-01` (598, found unattended on 12-01), settings as
+course-42 plus `--descend-both --escape 3`, `--descend-stale 15` (E6 suggests 9 is too few where asks take 15–50 min). TAS bar ≤580, RTA ≤591.
