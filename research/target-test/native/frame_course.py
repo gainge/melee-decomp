@@ -672,7 +672,7 @@ class Course:
             began, folder = time.time(), self.out / f'descent-{index + 1:02d}'
             self.run('order_descent.py', [*self.shared, '--output', folder, '--vocabulary', self.vocabulary, '--order', ','.join(map(str, order)),
                                           '--hours', args.descend_hours, '--arena', args.arena, '--jobs', args.descend_jobs, '--turned', args.descend_turned,
-                                          '--stale', args.descend_stale,
+                                          '--stale', args.descend_stale, *(['--both'] if args.descend_both else []),
                                           *(['--ways', *self.own(order), *self.ways(order, args.descend_ways)] if args.descend_ways else []),
                                           *(['--tried', *map(str, [path for path in earlier if path.exists()])] if earlier else []),
                                           *(['--resume-base', ended[tuple(order)]] if tuple(order) in ended else []), '--',
@@ -890,6 +890,7 @@ def argument_parser():
                              "(and as many searches given up), as a pass's do; 0: by the guide alone")
     parser.add_argument('--descend-turned', type=int, default=0, help='as order_descent --turned')
     parser.add_argument('--descend-stale', type=int, default=0, help='as order_descent --stale')
+    parser.add_argument('--descend-both', action='store_true', help='as order_descent --both')
     parser.add_argument('--escape', type=int, default=0,
                         help='once descents are done, this many of their given-up asks that led the base most are each searched whole and descended from')
     parser.add_argument('--after-descent', type=int, default=-1,

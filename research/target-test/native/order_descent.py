@@ -191,6 +191,8 @@ def main(argv=None):
     parser.add_argument('--hours', type=float, default=4.0)
     parser.add_argument('--arena', type=int, default=28, help='workers in all, shared by the searches running at once')
     parser.add_argument('--jobs', type=int, default=2, help='neighbours searched at once')
+    parser.add_argument('--both', action='store_true',
+                        help='search the base by the ways and by the guide alone side by side, and go on as the sooner did')
     parser.add_argument('--resume-base', type=Path,
                         help="an earlier descent's folder: if it ended on this order, its base and frontiers are taken, not searched again")
     parser.add_argument('--tried', type=Path, nargs='*', default=[],
@@ -210,13 +212,15 @@ def main(argv=None):
     out.mkdir(parents=True, exist_ok=True)
     settings = [setting for setting in args.settings if setting != '--']
 
+    guided = False      # the searches go by the guide alone, not the ways (--both, where that base was sooner)
+
     def search(name, order, arena, frontier=None, deadlines=None, save=None):
         command = [sys.executable, '-B', str(HERE / 'frame_beam.py'), '--case', str(args.case), '--build-dir', str(args.build_dir), '--asset-root', str(args.asset_root),
                    '--arena', str(arena), '--vocabulary', str(args.vocabulary), '--frozen', '--tables', str(out / 'tables'),
                    '--output', str(out / f'{name}.json'), '--order', ','.join(map(str, order)), *settings,
                    *(['--frontier', str(frontier)] if frontier else []), *(['--save-frontiers', str(save)] if save else []),
                    *(['--deadlines', ','.join(map(str, deadlines))] if deadlines else []),
-                   *(['--ways', *map(str, args.ways)] if args.ways else [])]
+                   *(['--ways', *map(str, args.ways)] if args.ways and not guided else [])]
         return subprocess.Popen(command, stdout=open(out / f'{name}.out', 'w'), stderr=subprocess.STDOUT)
 
     def say(**row):
@@ -234,7 +238,29 @@ def main(argv=None):
             shutil.copytree(held, out / 'frontiers-00')
             shutil.copy(args.resume_base / 'best.json', out / 'base-00.json')
             resumed = ({int(stage): tick for stage, tick in bases[-1]['stages'].items()}, bases[-1]['ticks'])
-    if resumed is None:
+    if resumed is None and args.both and args.ways:
+        # The base by the ways and by the guide alone, side by side: the ways bring a base level with the
+        # refined route it came from (538 against 688 on Mewtwo's course) and can also hold it to that
+        # route where a search on its own does better (553 against 539 on Samus's).
+        with_ways = search('base-00', base, args.arena // 2, save=out / 'frontiers-00')
+        guided = True
+        alone = search('base-00g', base, args.arena - args.arena // 2, save=out / 'frontiers-00g')
+        guided = False
+        with_ways.wait()
+        alone.wait()
+        one, other = stages(out / 'base-00.log.jsonl'), stages(out / 'base-00g.log.jsonl')
+        if other[1] is not None and (one[1] is None or other[1] < one[1]):
+            say(event='guided', ticks=other[1], ways=one[1])
+            guided = True
+            for name in ('base-00.json', 'base-00.log.jsonl'):
+                (out / name).unlink(missing_ok=True)
+            shutil.rmtree(out / 'frontiers-00', ignore_errors=True)
+            (out / 'base-00g.json').rename(out / 'base-00.json')
+            (out / 'base-00g.log.jsonl').rename(out / 'base-00.log.jsonl')
+            (out / 'frontiers-00g').rename(out / 'frontiers-00')
+        else:
+            shutil.rmtree(out / 'frontiers-00g', ignore_errors=True)
+    elif resumed is None:
         search('base-00', base, args.arena, save=out / 'frontiers-00').wait()
     reached, ticks = resumed or stages(out / 'base-00.log.jsonl')
     if ticks is None:

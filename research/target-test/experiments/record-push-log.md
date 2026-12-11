@@ -204,3 +204,18 @@ check came after each round). Now asked at the head of each iteration (989be3ee5
   ends and resumed so its escape begins from 3,5,4,9,6,2,1,0,8,7 (604), 6,9,4,5,0,8,7,2,3,1 (681) and the
   first near miss 3,1,2,4,9,6,5,0,8,7.
 - Phase 2 ended at 525 (2.1 h, stale). Resumed 00:2x into the escape phase: first from 3,5,4,9,6,2,1,0,8,7.
+- **E3 stopped at 525** (01:45, 11 h): round 1 541, descents 541 → 535 → (refine) 525, phase 2 nothing, the
+  escape from the 604 base begun twice (fault above). Not RTA (≤517) nor TAS (≤499). Course-36 (old system)
+  reached 506 from nothing on luckier first-round orders.
+
+### E6. Pichu on Samus's course: course-36's round 1, then the new descents (started 2026-12-11 01:50)
+
+As E5 for Ganondorf: `course-45-pichu-samus` is course-36's folder after round 1 (528 = 3,2,1,6,4,9,5,0,8,7
+and 553 refined), its later rounds and descents dropped, resumed with the new descent settings. A direct
+comparison with course-36's own descents from the same two bases (none sooner from 528 in 3 h; 553 → 509).
+- E6 descent-01: base 528 (with ways); 3,2,1,6,4,9,5,8,0,7 **521** at 0.8 h.
+- E6 descent-01 ended at 521 (2.4 h, stale; 11 asks, 15–52 min each).
+- E6 refining the 521: trim 520, pass **519**. Phase 2 from it (553 base skipped by --descend-near, deferred to the escape).
+- E6 phase 2 from the 519: nothing sooner in 2.5 h (seven asks). Escape (08:40): 3,5,4,9,2,6,1,0,8,7 (the deferred 553), then near misses 3,2,6,1,4,9,5,0,8,7 and 3,2,6,1,4,9,5,8,0,7.
+- Escape base for 3,5,4,9,2,6,1,0,8,7 with ways: 553. Course-36's guide-only base of the same order was
+  539: here the ways held the search to a slower known route. Ways are not free (cf. 688 → 538 on Mewtwo's).
