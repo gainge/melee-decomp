@@ -638,9 +638,10 @@ class Course:
             # (Held to the best route: what one comes to is kept only if it is sooner than that.)
             chosen = [(self.state['ticks'], order) for order in escapes]
         for index, (ticks, order) in enumerate(chosen, done):
-            if escapes is None and args.descend_near and self.state['ticks'] and ticks > self.state['ticks'] * (1.0 + args.descend_near):
+            if escapes is None and sooner and args.descend_near and self.state['ticks'] and ticks > self.state['ticks'] * (1.0 + args.descend_near):
                 # A base left far behind by a descent before it in this phase: its hours go to the next phase,
-                # from the best order. (On Samus's course a base 5% behind the best came down to the better
+                # from the best order. (Only once a descent has gained: Pichu's 541 on Samus's course gave
+                # nothing, and the bases behind it are then the only other ways down.) (On Samus's course a base 5% behind the best came down to the better
                 # floor, 509 against 524; on Mewtwo's, Ganondorf's 551 and 651 stood 9 and 29% behind a 505.)
                 self.state['descended'].append({'order': order, 'ticks': ticks, 'came': None, 'skipped': True})
                 self.save()
