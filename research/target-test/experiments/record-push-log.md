@@ -50,6 +50,9 @@ whose score is under the record's.
 - **"Clock-bound at target 9" was an inference, not a measurement.** I wrote it from E8 without looking at
   where the leading stretches stood. The stretch 25 ticks ahead at eight targets ends on the left block's
   corner (x −7, y −82), ninety units from 9: its lead is in the wrong place, not held by a clock.
+- **Polish capped without a measured peak, beside two other jobs** (E13): its 12 G cap was reached and every
+  screen thinned (6–83 `room` events a stretch). Cap raised to 18 G in place for the whole searches
+  (`systemctl --user set-property UNIT MemoryMax=`). Measure a setting's peak on one search before running three.
 
 ## What has worked (summary, updated as evidence comes)
 
