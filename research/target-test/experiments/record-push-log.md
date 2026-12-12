@@ -436,3 +436,5 @@ ticks before the 412), `--both --suffixes --turned 6 --stale 15`, jobs 3, arena 
 - **E17 stopped at 413** (2 h, 11 asks; stopped by my misreading above): base 417 (guide alone; ways 431), then a
   passed-by ask 0,6,7,4,1,3,5,8,9,2 at 413. Its route has the 412's ending (3 on the left block, the hurting line's
   throw at ~374, 9 from the gap, 2). The plain family converges to the same floor.
+- E14 round 1 (fresh, 3 h 50 min): first searches 909, 938, 748; along themselves 755, 752, 646; refined **647**
+  (9,8,7,3,6,4,5,0,1,2: the 598's family with 4 after 3 and 6; the old from-nothing run ended at 689). Descent-01 next.
