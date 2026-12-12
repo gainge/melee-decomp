@@ -66,6 +66,10 @@ whose score is under the record's.
   memory.max − memory.current). Under an 8 G cap a search that peaks at 7.4 G always has under 3 G of room and
   halves its frontier every tick it is there. A cap must be the measured peak plus the guard's 3 G (E4's lesson,
   not applied to the launch A/B's first run; rerun at 14 G).
+- **A descent log's stage ticks are not a route's breaks.** E17's base row read "8": 336, and I took it for eight
+  targets at 336 on the kept route and stopped E17 to search its ending. The route broke 5 at 324, 3 at 331 and 8 at
+  375: a stage counts the order's leading targets down by any lineage, and a target taken out of turn shifts it.
+  Walk the route (`path.py`) before acting on a stage row.
 
 ## What has worked (summary, updated as evidence comes)
 
@@ -426,3 +430,6 @@ ways in the plain and climbing distances (test: `test_a_throw_is_a_way_of_its_ow
 `descent-e17-ganondorf-mewtwo`: order 0,6,4,7,1,3,5,8,9,2 (E12b's 431: 1 and 7 by one move at 249, five targets 26
 ticks before the 412), `--both --suffixes --turned 6 --stale 15`, jobs 3, arena 30, 3 h; ways the 412, 432, 431,
 424; windows vocabulary. Alone on the host. Question: does a different family's descent get under 412?
+- **E17 stopped at 413** (2 h, 11 asks; stopped by my misreading above): base 417 (guide alone; ways 431), then a
+  passed-by ask 0,6,7,4,1,3,5,8,9,2 at 413. Its route has the 412's ending (3 on the left block, the hurting line's
+  throw at ~374, 9 from the gap, 2). The plain family converges to the same floor.
