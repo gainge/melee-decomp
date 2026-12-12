@@ -70,6 +70,9 @@ whose score is under the record's.
   targets at 336 on the kept route and stopped E17 to search its ending. The route broke 5 at 324, 3 at 331 and 8 at
   375: a stage counts the order's leading targets down by any lineage, and a target taken out of turn shifts it.
   Walk the route (`path.py`) before acting on a stage row.
+- **A loop stopped inside its first round resumes past it.** Restarting E14 after a stop at round 1 logged round 1
+  as done with nothing refined and began round 2. Folder set aside (`scratch/rp/course-48-interrupted`), run started
+  fresh. Stop a loop between rounds, or restart it from an empty folder.
 
 ## What has worked (summary, updated as evidence comes)
 
