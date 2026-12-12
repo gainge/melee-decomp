@@ -405,3 +405,14 @@ route's own at its break tick. Mario's 598, stretch from 223 to target 5 (polish
   route by 35 ticks and cannot see that every lead meets the same bounce.
 - Reading: the forecast tells shot leads apart; it fails where the course launches the fighter. Launchers
   (flippers, damaging lines) are outside the guide on both stuck pairings.
+
+### E16. Launches: where touching the course throws the fighter (worktree, 2026-12-12)
+
+`launch_survey.py` (worktree `research/forecast-wip`): the fighter placed at every open place of an 8-unit grid,
+at rest and moving each way, held 12 ticks and then until it can act; a placing that took damage was thrown, and
+the place, where it can act again and the ticks are kept. Marth's course (Mario, IBG): 19,800 placings, 169
+throws, 3 s; around the route's flipper, e.g. (−48, 96) to (−5, 70) in 31 ticks. Mewtwo's (Ganondorf, ticks 130
+and 330): 294 throws, 7 s, among them the 412's (16, −64) to (38, −75) in 22. `geometry.Field.leap` takes them as
+ways in the plain and climbing distances (test: `test_a_throw_is_a_way_of_its_own`).
+- Mario's 598 from 366 to target 5 (beam 1000, `--each 2`, 14 G caps, side by side): with launches 3@398, 6@409,
+  5@**467**; without, the same ticks. Every lead still meets the route at target 5. No effect here.
