@@ -56,6 +56,10 @@ whose score is under the record's.
 - **A search starved by its cgroup hung instead of failing** (E13 stretch 0): no log for two hours, director at 4%
   CPU, and polish waiting on it. Ended by hand at 00:06; polish went on to its confirms. A memory cap reached can
   stall a run silently: check log mtimes, not only `systemctl is-active`.
+- **The handoff said the new flags were in the runbook; they were not.** `course-loop.md` had no rows for
+  `--descend-stale/-near/-both/-suffixes`, `--escape` or `--after-descent` until 2026-12-12. Check a doc after
+  writing a pointer to it.
+
 ## What has worked (summary, updated as evidence comes)
 
 - **Ways in the descent** (`--descend-ways`): a descent's base equals the refined route instead of a guide-only
