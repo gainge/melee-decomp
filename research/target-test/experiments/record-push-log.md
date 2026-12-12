@@ -347,3 +347,7 @@ ways 609 and 652, `--each 2 --steer --lift`).
 - **Mistake, repeated: three jobs on the host at once** (E10, the Mario polish, E12b). E12b's pass logged 10 `room`
   events against its 9 G cap and swapped, 40 min for 20 ticks. Thinned result discarded (`e12/thinned`); rerun alone
   beside the polish with 14 G. Before launching, add up the running units' peaks (`systemctl --user status`).
+- E12b pass along the plain 434 (ways 412, 432 and both first searches; windows vocabulary): **431**. Ahead of the
+  412 through eight targets (5 at 249 vs 275, 8 at 363 vs 368), then 9 at 407 (44 ticks from 8; the 412 takes 29).
+  The 412's 8→9 leg is the hazard's hit at 368 carrying it from x 15 to 41 in hitstun (E5): a timed event, not
+  target 9's cycle. Leads that reach eight targets sooner arrive before the hit and walk.
