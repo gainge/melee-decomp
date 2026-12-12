@@ -59,6 +59,9 @@ whose score is under the record's.
 - **The handoff said the new flags were in the runbook; they were not.** `course-loop.md` had no rows for
   `--descend-stale/-near/-both/-suffixes`, `--escape` or `--after-descent` until 2026-12-12. Check a doc after
   writing a pointer to it.
+- **Third time: a test beside a loop.** The launch A/B (6 G cap, arena 6) beside E14's round 1 took the host to
+  1.7 G available; the test logged 40 `room` events and E14's searches 1–2 each. Test stopped and discarded. The
+  `room` guard reads the whole host's memory, so any job beside a loop thins both. Rule: nothing beside a loop.
 
 ## What has worked (summary, updated as evidence comes)
 
