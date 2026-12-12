@@ -337,3 +337,8 @@ Seed bench first (`bench-seeds-m`, from 297 to target 3, polish's settings): see
 ways 609 and 652, `--each 2 --steer --lift`).
 - Seed bench, stopped after two: seeds 0 and 1 both reach target 3 at 390 (538 s, 2.9 G peak). With a frozen
   vocabulary the seed changed nothing on this stretch; a polish over several seeds is not worth building on this.
+- **E12 result** (one sample each): first search of 0,4,6,1,7,3,5,8,9,2 from the origin, guide only, beam 1500:
+  **with windows 428** (0@100, 4+6@188, 1@249, 7@285, 3+5@336, 8@363, 9@414, 2@427); **plain 434** (4@185, 6@198,
+  1+7 by one move at 261, 3@344, 5@353, 8@368, 9@407, 2@434). Both are near the refined 412 and far from E4's guide-only
+  base of 688 for the 538 order: on this order the guide alone is not the weakness. Windows: 6 ticks, not decisive.
+  E12b: a pass along each with the other, the 412 and the 432 as ways, windows vocabulary.
