@@ -354,3 +354,7 @@ ways 609 and 652, `--each 2 --steer --lift`).
   412 through eight targets (5 at 249 vs 275, 8 at 363 vs 368), then 9 at 407 (44 ticks from 8; the 412 takes 29).
   The 412's 8→9 leg is the hazard's hit at 368 carrying it from x 15 to 41 in hitstun (E5): a timed event, not
   target 9's cycle. Leads that reach eight targets sooner arrive before the hit and walk.
+- The "hazard" is the course's own lines: `grTMewtwo_802224B4` gives the lines of map joints 0 and 1 hit attributes by
+  kind (floor, ceiling, walls). Every Ganondorf route is hit twice, 10% each (412: 174 at (−16, 29), 368 at (15, −60);
+  the 432: 159, 372; the plain pass: 157, 269, 375). The native simulation has it; a search uses a knockback only
+  where a state happens to touch such a line at the right moment.
