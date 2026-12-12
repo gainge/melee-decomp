@@ -386,3 +386,15 @@ led 1.2. E5 descent-03 5.6 h: taken 0, led-then-lost 2.8, never led 2.8. E5 desc
 sooner) did not hold, as in E8, E12b and E13: a lead counted at a stage says nothing of where the fighter is.
 Candidate (not built): judge asks and polish screens by a forecast, the tick plus the search's own reckoning of
 ticks through the next two targets (`chain`, the `levels` of the cut), against the base's forecast at that stage.
+
+### E15. A forecast of where a stage's states are (worktree `research/forecast-wip`, log only)
+
+`frame_beam` logs per stage the soonest tick + the cut's own reckoning of ticks to the next target (`own`), and the
+route's own at its break tick. Mario's 598, stretch from 223 to target 5 (polish's stretch 2 settings, arena 6):
+- Target 4 first broken at 343 (route 366), its forecast for target 3: **480** against the route's 410. A shot
+  from afar, shown as such. Another lineage then forecast 390, and broke 3 at 390: a real lead.
+- At target 6 (search 414, route 420) the search forecast target 5 at 464, the route's own state 502; both broke
+  it at **467**. The route reaches 5 by the flipper at (−58, 91), which the guide does not know: it overprices the
+  route by 35 ticks and cannot see that every lead meets the same bounce.
+- Reading: the forecast tells shot leads apart; it fails where the course launches the fighter. Launchers
+  (flippers, damaging lines) are outside the guide on both stuck pairings.
