@@ -55,12 +55,17 @@ SPECIALS = {'neutral': ('neutral', 'neutral'), 'down': ('down', 'down'), 'side':
 Place = R.Place
 
 
+def moving(track, first):
+    """The targets that move, from the course's track of them."""
+    return [slot for slot in track[first]
+            if not all(math.dist(track[tick][slot], track[first][slot]) < 0.5 for tick in range(first, len(track), 7))]
+
+
 def periods(track, first):
-    """{target: its period in ticks} for the targets that move, from the course's track of them."""
+    """{target: its period in ticks} for the targets that move, from the course's track of them. A target
+    whose period is over half the track past `first` is left out: the caller needs a longer track."""
     out = {}
-    for slot in track[first]:
-        if all(math.dist(track[tick][slot], track[first][slot]) < 0.5 for tick in range(first, len(track), 7)):
-            continue
+    for slot in moving(track, first):
         span = len(track) - first
         out[slot] = next((period for period in range(2, span // 2)
                           if all(math.dist(track[tick][slot], track[tick + period][slot]) < 0.05 for tick in range(first, len(track) - period))), None)

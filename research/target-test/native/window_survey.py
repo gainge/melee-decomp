@@ -34,6 +34,7 @@ STEPS = 10          # phases a cycle is surveyed at
 ABOUT = 70.0        # how far from a target's travel the fighter is placed
 REACH = 40          # ticks from a press a break is the press's
 BATCH = 512
+LONGEST = 8000      # ticks of track at most, looking for a cycle
 
 
 def presses(origin):
@@ -94,7 +95,15 @@ def main(argv=None):
     args = parser.parse_args(argv)
     origin, started = R.Origin(args.case), time.time()
     with R.RouteSession((args.build_dir / 'scene-start-probe').resolve(), args.asset_root.resolve(), origin) as session:
-        with S.World(session, ticks=args.track_ticks, calibrate=False) as world, A.Arena(session, args.arena, slots=16) as arena:
+        ticks = args.track_ticks
+        while True:
+            # A cycle is found only where the track holds two of it: Mewtwo's course moves five targets on
+            # one of 799 ticks, and a track of a thousand saw none of them.
+            track = S.target_track(session, ticks)
+            if set(SS.periods(track, args.tick)) >= set(SS.moving(track, args.tick)) or ticks >= LONGEST:
+                break
+            ticks *= 2
+        with S.World(session, ticks=ticks, calibrate=False) as world, A.Arena(session, args.arena, slots=16) as arena:
             windows = survey(session, world, arena, args.tick, args.grain)
     vocabulary = F.Vocabulary(len(F.BUTTONS) * len(F.STICKS))
     if args.vocabulary.exists():
