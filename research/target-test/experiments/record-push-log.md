@@ -438,3 +438,4 @@ ticks before the 412), `--both --suffixes --turned 6 --stale 15`, jobs 3, arena 
   throw at ~374, 9 from the gap, 2). The plain family converges to the same floor.
 - E14 round 1 (fresh, 3 h 50 min): first searches 909, 938, 748; along themselves 755, 752, 646; refined **647**
   (9,8,7,3,6,4,5,0,1,2: the 598's family with 4 after 3 and 6; the old from-nothing run ended at 689). Descent-01 next.
+- E14 descent-01 (2.5 h): base 642 with ways; one ask, the last pair swapped (…,0,2,1), **636**. Refining next.
