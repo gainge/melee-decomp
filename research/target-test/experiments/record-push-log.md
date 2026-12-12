@@ -335,3 +335,5 @@ the surveyed windows (`local/scratch/rp/e12`). Built meanwhile, off by default: 
 Seed bench first (`bench-seeds-m`, from 297 to target 3, polish's settings): seed 0 reached target 3 at 390, the
 598 at 417, breaking it from 22 units further right. `polish.py` on the 598 (`polish-mario-598`, jobs 3, arena 24,
 ways 609 and 652, `--each 2 --steer --lift`).
+- Seed bench, stopped after two: seeds 0 and 1 both reach target 3 at 390 (538 s, 2.9 G peak). With a frozen
+  vocabulary the seed changed nothing on this stretch; a polish over several seeds is not worth building on this.
