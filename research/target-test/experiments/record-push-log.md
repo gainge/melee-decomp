@@ -289,3 +289,14 @@ against 528 and 553 with ways), so this run descends in that regime where it app
 `course-47-ganondorf-mewtwo`: as E5 but with `--descend-both --descend-suffixes --descend-stale 15
 --descend-again 4`, and the escape taking skipped bases (so the 551 and 651 orders get descents). Question:
 does the guide-alone regime, or the 651 family (it broke target 9 at 148, in its first window), get under 412?
+- E10 descent-01: 538 → 505 (turned) → 495 → **487** (the 505 route's own order, re-queued after being killed; E5 lost this ask and ended its first descent at 495).
+- E10 descent-01 ended at **486** (0,7,6,1,4,5,3,9,8,2; 2.5 h); trim 485, passes running. E5 at the same point had
+  495 → refine 432: E10 is behind it.
+
+### Target 9's windows (diagnosis, 2026-12-11)
+
+The right block is static (x 70–100, top y −80); target 9 sits at x=85 and moves y −92 (t≈50) → −74 (t≈250) →
+−91 (t≈400). The 412 breaks it at 397 from the gap (Ganondorf at x=61, y=−97, through the wall). From t≈175 to
+≈325 it stands above the block's top. No ask in E5 or E10 (~65 asks) placed 9 earlier than seventh: the descent's
+queues are single small moves, so the high window is never tried. Diagnostic (not a system result): the 412's
+first five targets, then 9 at once, three endings (`local/scratch/rp/w9`).
