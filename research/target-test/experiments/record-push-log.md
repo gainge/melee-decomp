@@ -53,7 +53,9 @@ whose score is under the record's.
 - **Polish capped without a measured peak, beside two other jobs** (E13): its 12 G cap was reached and every
   screen thinned (6–83 `room` events a stretch). Cap raised to 18 G in place for the whole searches
   (`systemctl --user set-property UNIT MemoryMax=`). Measure a setting's peak on one search before running three.
-
+- **A search starved by its cgroup hung instead of failing** (E13 stretch 0): no log for two hours, director at 4%
+  CPU, and polish waiting on it. Ended by hand at 00:06; polish went on to its confirms. A memory cap reached can
+  stall a run silently: check log mtimes, not only `systemctl is-active`.
 ## What has worked (summary, updated as evidence comes)
 
 - **Ways in the descent** (`--descend-ways`): a descent's base equals the refined route instead of a guide-only
@@ -358,3 +360,5 @@ ways 609 and 652, `--each 2 --steer --lift`).
   kind (floor, ceiling, walls). Every Ganondorf route is hit twice, 10% each (412: 174 at (−16, 29), 368 at (15, −60);
   the 432: 159, 372; the plain pass: 157, 269, 375). The native simulation has it; a search uses a knockback only
   where a state happens to touch such a line at the right moment.
+- E12b pass along the windows 428: **424** (5 at 254 vs 275, 8 at 362, 9 at 399, 2 at 424: 25 ticks 9→2 against the
+  412's 14). Neither new family beats the 412 after one pass; both lose at the end where the 412 rides the knockback.
