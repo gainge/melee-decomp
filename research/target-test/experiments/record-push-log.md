@@ -62,6 +62,10 @@ whose score is under the record's.
 - **Third time: a test beside a loop.** The launch A/B (6 G cap, arena 6) beside E14's round 1 took the host to
   1.7 G available; the test logged 40 `room` events and E14's searches 1–2 each. Test stopped and discarded. The
   `room` guard reads the whole host's memory, so any job beside a loop thins both. Rule: nothing beside a loop.
+- **The `room` guard reads the cgroup's headroom too** (`tidy.room`: the least of host MemAvailable and
+  memory.max − memory.current). Under an 8 G cap a search that peaks at 7.4 G always has under 3 G of room and
+  halves its frontier every tick it is there. A cap must be the measured peak plus the guard's 3 G (E4's lesson,
+  not applied to the launch A/B's first run; rerun at 14 G).
 
 ## What has worked (summary, updated as evidence comes)
 
