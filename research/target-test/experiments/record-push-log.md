@@ -244,3 +244,34 @@ course-42 plus `--descend-both --escape 3`, `--descend-stale 15` (E6 suggests 9 
 
 `polish.py` on the 412 at `--each 2 --steer --lift`, three stretch searches side by side, ways = the 432 and
 412 routes. Why: 10 ticks to the TAS; on Zelda's course polish took the loop's 717 to 703.
+- Built (f360c7659): `order_descent --suffixes` (loop `--descend-suffixes`). A near miss (the base's targets broken
+  ≥8 ticks sooner, ≤3 left, then lost) has its remaining targets asked in their other orders from its own
+  frontier, ahead of the queue. On E5's phase-3 log it picks the two asks that led the 412 by 22 and 13 ticks with
+  eight targets down, each with ending 3→2→9 instead of 3→9→2. Queued as E8a: those two orders searched whole
+  with ways (by hand, the frontiers being gone), then E8's polish.
+- E7 stopped at 598 (13:50): its escape base came to 645 and was not worth a 2.5 h descent.
+- **E8a negative.** 0,4,6,1,7,8,5,3,2,9: nine targets at 366 (the 412's ninth at 397), then target 9 at 447
+  (448 total); 0,4,6,1,7,5,8,3,2,9: 456. From the bottom target 9 costs ~80 ticks; the 412 reaches it carried by
+  the hazard. A lead with the same targets broken can be in the wrong place for every ending, not only its own.
+
+### E9. Pichu: course-36's round 1, the descent with `--both` (sequential) and `--suffixes` (queued after E8)
+
+`course-46-pichu-samus`. Reading of E6: with ways a base rides its own refined route while a neighbour has known
+ways only up to where it parts, so the incumbent is favoured; course-36's guide-only descent moved through seven
+orders from a weak base. `--both` keeps the guide-alone base where it is sooner (course-36's were 524 and 539
+against 528 and 553 with ways), so this run descends in that regime where it applies. `--descend-stale 15`.
+- **E8 so far, and why leads vanish.** Polish screens: two stretches ahead where judged; whole searches from
+  them had eight targets at 343 and 328 (route 368) and ended at 412. Target 9 moves on a ~400-tick cycle
+  (y −92.6 to −73.9 at x=85, inside the right block's span) and every route breaks it low: the 412 at 397.
+  Prefixes that arrive sooner wait for it, so orders ending ...9,2 or ...2,9 are clock-bound near 410. The
+  first-round order 8,9,2,... broke 9 at 148 in its first low window. Lesson for the system: a moving target
+  that binds the end needs moves that put it in another window, and no queue now asks for those first.
+- **E8 ended: polish kept nothing** (62 min; stretch leads at the third to sixth targets of 8–33 ticks, all given
+  back at target 9). Ganondorf stays at 412.
+- E9 descent-01 bases: ways 528, guide alone 524 (kept; course-36's old base was 524 too). Searches go on by the guide alone.
+- **E9: 498 ticks (373 frames, 6.21) at 1.7 h**, the passed-by ask 2,1,6,4,9,3,5,0,8,7 from the guide-alone base
+  524 (13th ask; asks took 5–25 min in this regime against 15–50 with ways). Captured `loop-pichu-samus-373-01`,
+  **matched_terminal**. **Under the TAS (6.25) and the RTA (6.55).** Start to finish from nothing: course-36's
+  round 1 (old loop, unattended, 2.5 h) + this descent (1.7 h); course-36's own descents from the same round
+  never asked this order in 6 h and ended at 506. Same order and time as the earlier hand-launched descent's
+  498, by another route.
