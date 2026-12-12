@@ -377,3 +377,12 @@ ways 609 and 652, `--each 2 --steer --lift`).
 `course-48-mario-marth-ibg`: fresh vocabulary, no seed; settings as E9/E10 (`--descend-both --descend-suffixes
 --descend-stale 15 --descend-again 4 --escape 3 --after-descent 0`) plus `--cycles` (surveyed targets 7 and 8, 32 s,
 into all four vocabularies). Alone on the host, 18 h. The earlier from-nothing run (old descent) reached 689.
+
+### Where descent time goes (from logs, 2026-12-12)
+
+Asks split by outcome (ask-hours): E10 descent-01 4.0 h: taken 1.7, led ≥8 ticks at some stage then lost 1.0, never
+led 1.2. E5 descent-03 5.6 h: taken 0, led-then-lost 2.8, never led 2.8. E5 descent-02 4.1 h: 1.2 / 1.5 / 1.4. E9
+(Pichu) 2.7 h: 0.4 / 1.3 / 1.1. A quarter to a half of the descent goes to asks whose lead (same targets broken,
+sooner) did not hold, as in E8, E12b and E13: a lead counted at a stage says nothing of where the fighter is.
+Candidate (not built): judge asks and polish screens by a forecast, the tick plus the search's own reckoning of
+ticks through the next two targets (`chain`, the `levels` of the cut), against the base's forecast at that stage.
