@@ -42,6 +42,14 @@ whose score is under the record's.
   of the order itself (it serves passes along that route). Pichu's escape base, the 604 order, stood at
   nine targets by 617 before I noticed. Fixed (`own()`, see git log); the escape restarted. E5's
   first-phase descent was unaffected (its base was the best route, passed separately).
+- **The cycle survey never saw Mewtwo's moving targets.** All five move on one 799-tick cycle;
+  `shot_survey.periods` looks for a period under half the track past tick 130 (1000 ticks), found none
+  and dropped them silently, so no vocabulary had windows and the search priced target 9 as if it were
+  everywhere on its travel at once. The loop also never runs `window_survey.py`. Fixed the period search
+  (6d29afbec); check `Vocabulary.windows` on any course with moving targets.
+- **"Clock-bound at target 9" was an inference, not a measurement.** I wrote it from E8 without looking at
+  where the leading stretches stood. The stretch 25 ticks ahead at eight targets ends on the left block's
+  corner (x −7, y −82), ninety units from 9: its lead is in the wrong place, not held by a clock.
 
 ## What has worked (summary, updated as evidence comes)
 
@@ -300,3 +308,18 @@ The right block is static (x 70–100, top y −80); target 9 sits at x=85 and m
 ≈325 it stands above the block's top. No ask in E5 or E10 (~65 asks) placed 9 earlier than seventh: the descent's
 queues are single small moves, so the high window is never tried. Diagnostic (not a system result): the 412's
 first five targets, then 9 at once, three endings (`local/scratch/rp/w9`).
+- Window survey with the period fix (`local/scratch/rp/g-windows.pkl`, 13 min): all five moving targets, 799-tick
+  cycle, ten phases of 79 ticks. Target 9 breaks from atop the right block in most phases (21–67 places); in phase
+  5 (ticks 395–474) only 5 such places, 10 in the gap. The 412 breaks 9 at 397, from the gap.
+
+### E11. Ganondorf: is target 9 the 412's bind? (diagnostics, 2026-12-11 evening)
+
+Hand probes (not system results), 412's first five targets then the rest searched from tick 276 (beam 1500, ways):
+- 9 next, while it stands over the block: 9 at 337–338 (the 412: 397). Then 0,4,6,1,7,9,2,3,5,8: no eighth target
+  by 436 (2 is the bottom of the gap, a dead end); 0,4,6,1,7,9,8,5,3,2: 8@347, 5@375, 3@421, 2@451.
+- From E8's stretch with eight targets at 343 (its lead of 25), 9 and 2 searched on with windows: **458**. That stretch
+  broke 8 and 5 before 3 and stood on the left block's corner, ninety units from 9.
+- Reading: 9 is not what holds the 412. Its ending (3, then 5+8, 9, 2 in 73 ticks) is cheap because each target
+  lies on the way to the next. A lead with the same targets broken is worth what its place is worth.
+- Where the 412 does lose time: between 7 and 3 it lands on the pass-through platform at 296 and stands, jumps and
+  slides until it drops through at 322 (26 ticks) to fall onto 3.
