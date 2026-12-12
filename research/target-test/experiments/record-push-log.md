@@ -323,3 +323,15 @@ Hand probes (not system results), 412's first five targets then the rest searche
   lies on the way to the next. A lead with the same targets broken is worth what its place is worth.
 - Where the 412 does lose time: between 7 and 3 it lands on the pass-through platform at 296 and stands, jumps and
   slides until it drops through at 322 (26 ticks) to fall onto 3.
+
+### E12. Windows A/B on a first search (started 2026-12-11 ~20:55)
+
+The 412's order from the origin by the guide alone (beam 1500, same seed), vocabulary with and without
+the surveyed windows (`local/scratch/rp/e12`). Built meanwhile, off by default: `frame_course --cycles`
+(the loop surveys moving targets by phase into its vocabularies once; pooling now keeps windows).
+
+### E13. Mario 598: stretch polish, never run on it (started 2026-12-11 ~21:00)
+
+Seed bench first (`bench-seeds-m`, from 297 to target 3, polish's settings): seed 0 reached target 3 at 390, the
+598 at 417, breaking it from 22 units further right. `polish.py` on the 598 (`polish-mario-598`, jobs 3, arena 24,
+ways 609 and 652, `--each 2 --steer --lift`).
