@@ -95,3 +95,24 @@ Diagnostics: `leg_audit.py` (where a route spends its ticks), `BTT_TRACE_PLACES`
 - Long runs go in `systemd-run --user` units with absolute paths and a memory limit; background
   waits end after two hours and need re-issuing.
 - Run outputs are under `local/tour/` (`course-36` Pichu, `course-37` Link, `course-38` Marth).
+
+## Update 2026-12-11 (record push)
+
+Work since this handoff is logged in [record-push-log.md](record-push-log.md) (branch
+`research/route-search-records`): experiments, results and the mistakes made on the way.
+
+| Pairing | Best now | Records |
+|---|---|---|
+| Ganondorf, Mewtwo's | **412** (4.78) `beam-ganondorf-mewtwo-287-01` | RTA 5.99 beaten; TAS 4.62 needs ≤402 |
+| Pichu, Samus's | **498** (6.21) `loop-pichu-samus-373-01`, from nothing | RTA 6.55 and TAS 6.25 beaten |
+| Mario, Marth's (IBG) | 598 (7.88), unchanged | RTA 7.78 needs ≤591, TAS 7.60 ≤580 |
+
+What changed in the descent and the loop (flags in [course-loop.md](../course-loop.md#recommended-settings)):
+searches by the known routes' ways, or by the guide alone where that base is sooner (`--descend-ways`,
+`--descend-both`); a queue of runs turned about by climbing saved (`--descend-turned`); asks ended by a sooner
+neighbour asked again; phases from the best with refinement between (`--descend-again`, `--descend-stale`,
+`--descend-near`); escapes from skipped bases and near misses (`--escape`, `--descend-suffixes`); no model
+rounds after descents (`--after-descent 0`).
+
+Open: Ganondorf's 412 is bound at the end by target 9's cycle (every faster prefix waits for it); Mario's 598
+is a floor of single moves in both descent regimes tried.
