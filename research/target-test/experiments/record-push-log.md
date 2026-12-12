@@ -342,3 +342,8 @@ ways 609 and 652, `--each 2 --steer --lift`).
   1+7 by one move at 261, 3@344, 5@353, 8@368, 9@407, 2@434). Both are near the refined 412 and far from E4's guide-only
   base of 688 for the 538 order: on this order the guide alone is not the weakness. Windows: 6 ticks, not decisive.
   E12b: a pass along each with the other, the 412 and the 432 as ways, windows vocabulary.
+- **E10 stopped** (23:00, ~5.6 h of loop): its phase 2 reached **412** again (0,7,4,6,1,3,5,8,9,2; the 432 base then an
+  own-order ask). The new loop reproduces E5's floor from E1's round 1; it did not go under it.
+- **Mistake, repeated: three jobs on the host at once** (E10, the Mario polish, E12b). E12b's pass logged 10 `room`
+  events against its 9 G cap and swapped, 40 min for 20 ticks. Thinned result discarded (`e12/thinned`); rerun alone
+  beside the polish with 14 G. Before launching, add up the running units' peaks (`systemctl --user status`).
