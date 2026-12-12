@@ -416,3 +416,13 @@ and 330): 294 throws, 7 s, among them the 412's (16, −64) to (38, −75) in 22
 ways in the plain and climbing distances (test: `test_a_throw_is_a_way_of_its_own`).
 - Mario's 598 from 366 to target 5 (beam 1000, `--each 2`, 14 G caps, side by side): with launches 3@398, 6@409,
   5@**467**; without, the same ticks. Every lead still meets the route at target 5. No effect here.
+- Ganondorf, first search of 0,4,6,1,7,3,5,8,9,2 (windows vocabulary, beam 1500, side by side, 10 G caps): with
+  launches **436** (8@368, 9@408), without **427** (8@363, 9@414; E12's was 428). Launches made it worse.
+- **E16 negative.** Neither test gained; launches stay on the worktree branch, off the loop. What holds both floors
+  is not that the guide lacks the throws.
+
+### E17. Ganondorf: a descent from the plain first search's family (started 2026-12-12 04:10)
+
+`descent-e17-ganondorf-mewtwo`: order 0,6,4,7,1,3,5,8,9,2 (E12b's 431: 1 and 7 by one move at 249, five targets 26
+ticks before the 412), `--both --suffixes --turned 6 --stale 15`, jobs 3, arena 30, 3 h; ways the 412, 432, 431,
+424; windows vocabulary. Alone on the host. Question: does a different family's descent get under 412?
