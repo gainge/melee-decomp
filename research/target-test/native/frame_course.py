@@ -477,6 +477,16 @@ class Course:
         past = sum(1 for tick in breaks if tick <= changed)
         return ['--from-tick', breaks[past - BACK - 1]] if past > BACK else []
 
+    def cycles(self):
+        """The course's moving targets surveyed by phase (window_survey.py) into every copy of the vocabulary,
+        once: without it a search prices a moving target as if it stood at every place of its travel at once."""
+        first = self.vocabularies[0]
+        if first.exists() and self.state['origin'] in (pickle.loads(first.read_bytes()).get('windows') or {}):
+            return
+        self.run('window_survey.py', [*self.shared, '--vocabulary', first, '--arena', self.args.arena], self.out / 'cycles.log').wait()
+        for path in self.vocabularies[1:]:
+            tidy.publish(path, first.read_bytes())
+
     def main(self):
         args, started, idle, longest, first = self.args, time.time(), 0, 0.0, None
         # A round is begun only with room for one as long as the longest so far, and the dearer tiers
@@ -487,6 +497,8 @@ class Course:
         room = lambda needed=0.0: time.time() - started + needed < args.hours * 3600
         tidy.mortal()
         tidy.sweep()
+        if args.cycles:
+            self.cycles()
         while len(self.state['rounds']) < args.rounds and idle < args.idle and room(longest):
             if args.target and self.state['ticks'] and self.state['ticks'] <= args.target:
                 break
@@ -828,6 +840,8 @@ class Course:
                         for shot, ticks in shots.items():
                             known[shot] = min(ticks, known.get(shot, ticks))
                     kept.setdefault('commit', {}).update(read.get('commit', {}))
+                    for course, windows in read.get('windows', {}).items():
+                        kept.setdefault('windows', {}).setdefault(course, windows)
         if kept is None:
             return False
         tidy.publish(self.vocabulary, pickle.dumps(kept))
@@ -963,6 +977,7 @@ def argument_parser():
     parser.add_argument('--polish-each', type=int, default=2, help='as frame_beam --each, for the polish')
     parser.add_argument('--polish-jobs', type=int, default=3, help='as polish.py --jobs')
     parser.add_argument('--polish-passes', type=int, default=1, help='as polish.py --passes')
+    parser.add_argument('--cycles', action='store_true', help="survey the course's moving targets by phase first (window_survey.py)")
     parser.add_argument('--survey', type=int, default=0, help='as frame_orders --survey, for each search of a later round')
     parser.add_argument('--joins', type=int, default=2, help='as frame_orders --joins, for each search of a later round')
     parser.add_argument('--wide-beam', type=int, default=0,
