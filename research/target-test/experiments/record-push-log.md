@@ -51,7 +51,14 @@ whose score is under the record's.
   Ganondorf/Mewtwo 538 → 505 (up first, then down).
 - **Refining a descent's route** found 495 → 432 once (a pass along it), nothing the next time (412).
 - **Later phases from the best** (`--descend-again`, `--descend-near`): 431 → 425 → 416 → 414 → 412.
+- **Base by ways or by the guide, whichever is sooner** (`--descend-both`): ways can pin a base to a slower known
+  route and favour the incumbent (Samus's course: 553 vs 539, 528 vs 524). With the guide-alone base kept, Pichu's
+  descent reached 498 (under the TAS) on its 13th ask, from course-36's round 1; asks were also 2–3× cheaper.
+- Results so far: Ganondorf/Mewtwo **412** (4.78; RTA beaten, TAS 10 ticks off); Pichu/Samus **498** (6.21; TAS
+  and RTA beaten); Mario/Marth **598** unchanged.
 - Measured and dropped: `gc.freeze` before forking scorers (no memory saved).
+- Did not pay: the openings rule on Samus's course (weaker first round); polish and deep passes on the 412
+  (leads lost at a moving target's window); suffix re-orders on the 412's near misses (448, 456).
 
 ## Experiments
 
@@ -275,3 +282,10 @@ against 528 and 553 with ways), so this run descends in that regime where it app
   round 1 (old loop, unattended, 2.5 h) + this descent (1.7 h); course-36's own descents from the same round
   never asked this order in 6 h and ended at 506. Same order and time as the earlier hand-launched descent's
   498, by another route.
+- E9 stopped at 498 (target met) to give the host to Ganondorf and Mario.
+
+### E10. Ganondorf: E1's round 1, the whole new descent (started 2026-12-11 ~18:10)
+
+`course-47-ganondorf-mewtwo`: as E5 but with `--descend-both --descend-suffixes --descend-stale 15
+--descend-again 4`, and the escape taking skipped bases (so the 551 and 651 orders get descents). Question:
+does the guide-alone regime, or the 651 family (it broke target 9 at 148, in its first window), get under 412?
