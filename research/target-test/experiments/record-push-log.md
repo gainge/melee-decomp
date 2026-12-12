@@ -362,3 +362,14 @@ ways 609 and 652, `--each 2 --steer --lift`).
   where a state happens to touch such a line at the right moment.
 - E12b pass along the windows 428: **424** (5 at 254 vs 275, 8 at 362, 9 at 399, 2 at 424: 25 ticks 9→2 against the
   412's 14). Neither new family beats the 412 after one pass; both lose at the end where the 412 rides the knockback.
+- **E13 ended: polish kept nothing on the 598** (stopped at 01:45 with its three whole searches level with the route
+  stage for stage). Screens led by 22 at target 4 and 27 at target 3 (thinned, see mistakes); every whole search came
+  to target 5 at 467 and 0 at 509–511, as the route does. The route rides a flipper at (−58, 91) at 434 (damage
+  motion, carried 21 units right) and another at (−94, −63) at 574; the flippers stand still, so this is not a clock.
+  The leads at 3 and 6 were most likely shots, where the target falls with Mario elsewhere.
+
+### E14. Mario on Marth's (IBG) from nothing, the whole new loop with `--cycles` (started 2026-12-12 01:50)
+
+`course-48-mario-marth-ibg`: fresh vocabulary, no seed; settings as E9/E10 (`--descend-both --descend-suffixes
+--descend-stale 15 --descend-again 4 --escape 3 --after-descent 0`) plus `--cycles` (surveyed targets 7 and 8, 32 s,
+into all four vocabularies). Alone on the host, 18 h. The earlier from-nothing run (old descent) reached 689.
