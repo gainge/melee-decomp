@@ -67,6 +67,7 @@ def ticks_of(path):
     return len(json.loads(Path(path).read_text())['pads'])
 
 
+DEFERRED = 0.15  # how far behind the best a base a phase skipped may be and still be an escape's
 LATE_LEAD = 0.7   # the share of an order's targets down at the least, for a lead to make an ask a near miss (near_misses)
 
 
@@ -521,7 +522,10 @@ class Course:
                 # gaining, they are the other ways down once none is (Pichu's 604 on Samus's course, of the
                 # family that came down to 509 there before).
                 done = [row['order'] for row in self.state.get('descended', []) if row.get('folder')]
-                deferred = [row['order'] for row in self.state.get('descended', []) if row.get('skipped') and row['order'] not in done]
+                # (Not one far behind: Pichu's skipped 604 stood 15% behind the best and came down to 509 there before;
+                # Ganondorf's 686 and 704 (65%) and Mario's 753 and 756 (19%) were five hours each of nothing.)
+                deferred = [row['order'] for row in self.state.get('descended', []) if row.get('skipped') and row['order'] not in done
+                            and row['ticks'] <= self.state['ticks'] * (1.0 + DEFERRED)]
                 # As many as there are whole descents' hours left for: held to all of them, an escape began in
                 # no run whose descents had used the hours (Mario on Marth's course: 5.5 left of the 7.5 asked).
                 fits = int((args.hours * 3600 - (time.time() - started)) // (args.descend_hours * 3600))
@@ -637,7 +641,8 @@ class Course:
                     order = tuple(row['order'])
                     # (Only where the two have the same targets broken: inside the run a move disturbs they differ.
                     # And only late in the order: a lead with three targets down is where the fighter went first,
-                    # not how the route ends. E18's escape took two such asks, bases of 660 ticks against 415.)
+                    # not how the route ends; leads made early were given back by the end on both Ganondorf's
+                    # and Mario's courses, in polish and descents alike.)
                     lead = max((ahead - tick for stage, (tick, ahead) in row['stages'].items()
                                 if tick is not None and ahead is not None and int(stage) >= LATE_LEAD * len(order)
                                 and set(order[:int(stage)]) == set(base[:int(stage)])), default=0)
