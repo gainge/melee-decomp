@@ -440,3 +440,8 @@ ticks before the 412), `--both --suffixes --turned 6 --stale 15`, jobs 3, arena 
   (9,8,7,3,6,4,5,0,1,2: the 598's family with 4 after 3 and 6; the old from-nothing run ended at 689). Descent-01 next.
 - E14 descent-01 (2.5 h): base 642 with ways; one ask, the last pair swapped (…,0,2,1), **636**. Refining next.
 - E14 refining the 636: **634**. Phase 2 descent from it (2.5 h, 5 asks): nothing sooner. Escape and deep passes next.
+- **E14 ended at 633** (12.5 h; 9,8,7,4,3,6,5,0,1,2 after refinement: the 598's order). From nothing the new loop
+  comes to 633 where the old one came to 689; the 598 (old loop, resumed twice, deep passes) is 35 ticks sooner.
+  Its escape never ran: it waited for room for all three bases (7.5 h) with 5.5 h left. **My `--escape` fault**;
+  now sized to the descents that fit (see git log). Resumed for the escape: skipped bases 0,4,3,6,7,8,9,5,1,2 (753)
+  and 5,2,1,0,4,3,6,7,8,9 (756), then a near miss.
