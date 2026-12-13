@@ -457,3 +457,8 @@ E1's round 1 (old loop); this is the new loop's own first round on the course.
 - E18 descent-01 (2.5 h): 540 → the turned 0,7,1,6,4,5,3,8,9,2 at **475** (E5's same ask: 505) → 0,7,1,6,4,3,5,8,9,2
   at **432**; refined **430**. From nothing to 430 in about 5.5 h. Phase 2 next.
 - E18 phase 2 (2.5 h, 13 asks) from the 430: 0,7,6,4,1,3,5,8,9,2 at **415**; refining kept 415. Phase 3 next (9.7 h in).
+- **E18 at 415 from nothing (11.5 h)**: phase 3 (2 h, 15 asks) nothing sooner. Its escape began on round 1's skipped
+  bases (0,7,8,9,2,… at 660 and 8,9,2,…), 65% behind; stopped. I first blamed the near-miss rule and committed a
+  change citing that; the picks were the deferred bases. Corrected (see git log): skipped bases only within 15%
+  of the best, near misses only from leads with 70% of targets down. Escape rerun on E18 (8 h): its near misses
+  0,7,4,6,1,3,5,8,9,2, 0,6,7,4,1,3,5,8,9,2 and 0,7,6,1,3,4,5,8,9,2.
