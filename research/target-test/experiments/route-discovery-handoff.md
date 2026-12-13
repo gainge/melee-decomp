@@ -116,3 +116,23 @@ rounds after descents (`--after-descent 0`).
 
 Open: Ganondorf's 412 is bound at the end by target 9's cycle (every faster prefix waits for it); Mario's 598
 is a floor of single moves in both descent regimes tried.
+
+## Update 2026-12-12
+
+Details and mistakes in [record-push-log.md](record-push-log.md) (E10–E17).
+
+| Pairing | Best | Bars (RTA / TAS) |
+|---|---|---|
+| Pichu, Samus's | 498, from nothing | both beaten |
+| Ganondorf, Mewtwo's | 412 (reproduced from round 1 by E10; first searches of other families refine to 413–431) | ≤484 beaten / ≤402 |
+| Mario, Marth's (IBG) | 598; from nothing with the new loop 633 (the old loop's 689) | ≤591 / ≤580 |
+
+- Both floors ride a throw by the course: Ganondorf's by lines that hurt (`grTMewtwo_802224B4`), Mario's by a flipper.
+  Leads made elsewhere (polish, descents, other families) meet the route again at the throw. A launch survey fed
+  to the guide (`research/forecast-wip`, `launch_survey.py`) did not help: neutral on Mario, worse on Ganondorf.
+- Moving targets: the cycle survey missed every target on Mewtwo's course (799-tick cycle); fixed, and the loop can
+  survey them first (`--cycles`).
+- A quarter to a half of descent hours go to asks whose lead (same targets broken sooner) did not hold. A forecast
+  (tick + the cut's own ticks to the next target) tells a shot's lead apart and fails at the course's throws.
+- Open question for the user: mismatch TASes may use the C-stick code (`cstick-single-player-code`), which the port
+  does not model.
