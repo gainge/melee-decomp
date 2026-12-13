@@ -445,3 +445,10 @@ ticks before the 412), `--both --suffixes --turned 6 --stale 15`, jobs 3, arena 
   Its escape never ran: it waited for room for all three bases (7.5 h) with 5.5 h left. **My `--escape` fault**;
   now sized to the descents that fit (see git log). Resumed for the escape: skipped bases 0,4,3,6,7,8,9,5,1,2 (753)
   and 5,2,1,0,4,3,6,7,8,9 (756), then a near miss.
+- E14's escape stopped at 20:40 after its first base came to 749 (3 asks): 18% behind, as the skipped bases were.
+  **E14 final: 633.**
+
+### E18. Ganondorf on Mewtwo's from nothing, the whole new loop with `--cycles` (started 2026-12-12 20:45)
+
+`course-49-ganondorf-mewtwo`: fresh vocabulary, no seed, settings as E14, `--target 402`, 16 h, alone. E10 began from
+E1's round 1 (old loop); this is the new loop's own first round on the course.
