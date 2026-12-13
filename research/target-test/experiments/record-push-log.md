@@ -467,3 +467,8 @@ E1's round 1 (old loop); this is the new loop's own first round on the course.
   **The new loop from nothing beat the earlier best (412).** TAS 4.62 needs ≤402. Capture submitted
   (`loop-ganondorf-mewtwo-285-01`); third escape base running.
 - Captured `loop-ganondorf-mewtwo-285-01`: **matched_terminal**, 410 ticks, 4.75. Registered.
+- **E18 final: 410** (16 h of loop, from nothing; the escape's third base 415, nothing sooner; deep passes kept 410).
+
+### E19. Mario: E14's escape again, under the corrected rules (started 2026-12-13 15:35)
+`course-48` (E14 at 633) with `escaped` cleared and its 749 escape set aside: no skipped base within 15%, one late
+near miss, 9,8,7,6,3,4,5,0,1,2. 6 h.
