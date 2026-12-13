@@ -452,3 +452,5 @@ ticks before the 412), `--both --suffixes --turned 6 --stale 15`, jobs 3, arena 
 
 `course-49-ganondorf-mewtwo`: fresh vocabulary, no seed, settings as E14, `--target 402`, 16 h, alone. E10 began from
 E1's round 1 (old loop); this is the new loop's own first round on the course.
+- E18 round 1 (2 h 40 min): along themselves 704 (8,9,2,…), 686 (7,0,8,…), 543 (3,5,6,4,1,7,0,8,2,9); refined **540**,
+  E1's 538 family. Descents next.
