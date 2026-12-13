@@ -462,3 +462,7 @@ E1's round 1 (old loop); this is the new loop's own first round on the course.
   change citing that; the picks were the deferred bases. Corrected (see git log): skipped bases only within 15%
   of the best, near misses only from leads with 70% of targets down. Escape rerun on E18 (8 h): its near misses
   0,7,4,6,1,3,5,8,9,2, 0,6,7,4,1,3,5,8,9,2 and 0,7,6,1,3,4,5,8,9,2.
+- E18 escape: 0,7,4,6,1,3,5,8,9,2 base 415 → 0,7,4,6,1,3,8,5,9,2 at 414; second base 414, nothing sooner; refining
+  the 414 gave **410** (285 frames, 4.75): breaks 0@104, 6@179, 4@189, 7@197, 1@252, 3+5@330, 8@374, 9@395, 2@409.
+  **The new loop from nothing beat the earlier best (412).** TAS 4.62 needs ≤402. Capture submitted
+  (`loop-ganondorf-mewtwo-285-01`); third escape base running.
