@@ -456,3 +456,4 @@ E1's round 1 (old loop); this is the new loop's own first round on the course.
   E1's 538 family. Descents next.
 - E18 descent-01 (2.5 h): 540 → the turned 0,7,1,6,4,5,3,8,9,2 at **475** (E5's same ask: 505) → 0,7,1,6,4,3,5,8,9,2
   at **432**; refined **430**. From nothing to 430 in about 5.5 h. Phase 2 next.
+- E18 phase 2 (2.5 h, 13 asks) from the 430: 0,7,6,4,1,3,5,8,9,2 at **415**; refining kept 415. Phase 3 next (9.7 h in).
