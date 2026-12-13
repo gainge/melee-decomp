@@ -512,14 +512,17 @@ class Course:
                     idle = 0
                 continue
             if args.descend and args.escape and self.state.get('phases') and not self.state.get('escaped') and self.state['best'] is not None \
-                    and room(args.descend_hours * 3600 * args.escape):
+                    and room(args.descend_hours * 3600):
                 # Descents done: once, from the asks that led the floor most and were given up.
                 # Bases a phase passed over for being far behind come first: skipped while a descent was
                 # gaining, they are the other ways down once none is (Pichu's 604 on Samus's course, of the
                 # family that came down to 509 there before).
                 done = [row['order'] for row in self.state.get('descended', []) if row.get('folder')]
                 deferred = [row['order'] for row in self.state.get('descended', []) if row.get('skipped') and row['order'] not in done]
-                picks = list(dict.fromkeys(map(tuple, deferred + self.near_misses(args.escape))))[:args.escape]
+                # As many as there are whole descents' hours left for: held to all of them, an escape began in
+                # no run whose descents had used the hours (Mario on Marth's course: 5.5 left of the 7.5 asked).
+                fits = int((args.hours * 3600 - (time.time() - started)) // (args.descend_hours * 3600))
+                picks = list(dict.fromkeys(map(tuple, deferred + self.near_misses(args.escape))))[:max(1, min(args.escape, fits))]
                 self.state['escaped'] = [list(order) for order in picks] or [[]]
                 self.save()
                 if self.state['escaped'] != [[]] and self.descend(escapes=self.state['escaped']):
