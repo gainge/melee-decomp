@@ -67,6 +67,9 @@ def ticks_of(path):
     return len(json.loads(Path(path).read_text())['pads'])
 
 
+LATE_LEAD = 0.7   # the share of an order's targets down at the least, for a lead to make an ask a near miss (near_misses)
+
+
 def run(tool, arguments, log):
     """One tool as a process of its own, its output to `log`: a handle to wait on."""
     with open(log, 'w') as out:
@@ -632,9 +635,12 @@ class Course:
                         row['ticks'] <= self.state['ticks'] * (1.0 + max(self.args.descend_near, 0.02))
                 elif row.get('event') == 'tried' and row.get('ticks') is None and base is not None and near:
                     order = tuple(row['order'])
-                    # (Only where the two have the same targets broken: inside the run a move disturbs they differ.)
+                    # (Only where the two have the same targets broken: inside the run a move disturbs they differ.
+                    # And only late in the order: a lead with three targets down is where the fighter went first,
+                    # not how the route ends. E18's escape took two such asks, bases of 660 ticks against 415.)
                     lead = max((ahead - tick for stage, (tick, ahead) in row['stages'].items()
-                                if tick is not None and ahead is not None and set(order[:int(stage)]) == set(base[:int(stage)])), default=0)
+                                if tick is not None and ahead is not None and int(stage) >= LATE_LEAD * len(order)
+                                and set(order[:int(stage)]) == set(base[:int(stage)])), default=0)
                     leads[order] = max(lead, leads.get(order, 0))
         ranked = sorted((-lead, order) for order, lead in leads.items() if lead > 0 and order not in bases)
         return [list(order) for _, order in ranked[:count]]
