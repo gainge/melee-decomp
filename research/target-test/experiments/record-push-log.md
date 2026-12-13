@@ -454,3 +454,5 @@ ticks before the 412), `--both --suffixes --turned 6 --stale 15`, jobs 3, arena 
 E1's round 1 (old loop); this is the new loop's own first round on the course.
 - E18 round 1 (2 h 40 min): along themselves 704 (8,9,2,…), 686 (7,0,8,…), 543 (3,5,6,4,1,7,0,8,2,9); refined **540**,
   E1's 538 family. Descents next.
+- E18 descent-01 (2.5 h): 540 → the turned 0,7,1,6,4,5,3,8,9,2 at **475** (E5's same ask: 505) → 0,7,1,6,4,3,5,8,9,2
+  at **432**; refined **430**. From nothing to 430 in about 5.5 h. Phase 2 next.
