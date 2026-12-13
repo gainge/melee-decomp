@@ -466,3 +466,4 @@ E1's round 1 (old loop); this is the new loop's own first round on the course.
   the 414 gave **410** (285 frames, 4.75): breaks 0@104, 6@179, 4@189, 7@197, 1@252, 3+5@330, 8@374, 9@395, 2@409.
   **The new loop from nothing beat the earlier best (412).** TAS 4.62 needs ≤402. Capture submitted
   (`loop-ganondorf-mewtwo-285-01`); third escape base running.
+- Captured `loop-ganondorf-mewtwo-285-01`: **matched_terminal**, 410 ticks, 4.75. Registered.
