@@ -472,3 +472,5 @@ E1's round 1 (old loop); this is the new loop's own first round on the course.
 ### E19. Mario: E14's escape again, under the corrected rules (started 2026-12-13 15:35)
 `course-48` (E14 at 633) with `escaped` cleared and its 749 escape set aside: no skipped base within 15%, one late
 near miss, 9,8,7,6,3,4,5,0,1,2. 6 h.
+- E19: the near miss's base 688 → 685 → 662 → 655 (9,8,7,4,6,3,5,0,1,2; 2.5 h). Refining the 655 made **614** (E14's
+  best was 633). Refinement still running.
