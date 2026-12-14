@@ -479,3 +479,4 @@ near miss, 9,8,7,6,3,4,5,0,1,2. 6 h.
 - **Mario from nothing, final: 613** (phase from the 613, 2.5 h: nothing sooner). E14 + E19: ~21 h of loop in all.
 
 ### E20. Ganondorf: E18 resumed for a phase from the 410 (started 2026-12-14 00:40)
+- **E20: nothing under 410** (phase from the 410: 15 asks, stale; the loop ended). Ganondorf's floor is 410.

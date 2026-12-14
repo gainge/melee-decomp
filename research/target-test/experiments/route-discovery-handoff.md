@@ -124,8 +124,8 @@ Details and mistakes in [record-push-log.md](record-push-log.md) (E10–E17).
 | Pairing | Best | Bars (RTA / TAS) |
 |---|---|---|
 | Pichu, Samus's | 498, from nothing | both beaten |
-| Ganondorf, Mewtwo's | 412 (reproduced from round 1 by E10; first searches of other families refine to 413–431) | ≤484 beaten / ≤402 |
-| Mario, Marth's (IBG) | 598; from nothing with the new loop 633 (the old loop's 689) | ≤591 / ≤580 |
+| Ganondorf, Mewtwo's | **410** (4.75) `loop-ganondorf-mewtwo-285-01`, from nothing in 16 h (E18) | ≤484 beaten / ≤402 |
+| Mario, Marth's (IBG) | 598; from nothing with the new loop 613 (E14+E19, the 598's order; the old loop's 689) | ≤591 / ≤580 |
 
 - Both floors ride a throw by the course: Ganondorf's by lines that hurt (`grTMewtwo_802224B4`), Mario's by a flipper.
   Leads made elsewhere (polish, descents, other families) meet the route again at the throw. A launch survey fed
@@ -136,3 +136,5 @@ Details and mistakes in [record-push-log.md](record-push-log.md) (E10–E17).
   (tick + the cut's own ticks to the next target) tells a shot's lead apart and fails at the course's throws.
 - Open question for the user: mismatch TASes may use the C-stick code (`cstick-single-player-code`), which the port
   does not model.
+- What made the from-nothing runs: `--cycles`, the descent with ways, the turned queue, `--both`, later phases, and an
+  escape held to near misses with 70% of targets down and skipped bases within 15% of the best.
