@@ -4,16 +4,22 @@ Goal: the unattended system discovers and refines routes that beat RTA and TAS o
 pairings, with machinery that transfers across fighters and courses. Context:
 [route-discovery-handoff.md](route-discovery-handoff.md). Branch `research/route-search-records`.
 
-Ticks = frames + 125. The score is floor(frames × 100 / 60) centiseconds, so a bar is the most frames
-whose score is under the record's.
+Ticks = frames + 125. The score is seconds × 100 + 99 × subframes // 59 (`route.py` `centiseconds`, subframes
+0–59), so a bar is the most frames whose score is under the record's.
 
 | Pairing | RTA | TAS | Beat RTA at | Beat TAS at | Best at start | From nothing at start |
 |---|---|---|---|---|---|---|
 | Mario, Marth's (IBG) | 7.78 | 7.60 | ≤591 | ≤580 | 598 (7.88) | 689 |
 | Pichu, Samus's | 6.55 | 6.25 | ≤517 | ≤499 | 498 (6.21), by a descent from a model pick | 506 |
-| Ganondorf, Mewtwo's | 5.99 | 4.62 | ≤484 | ≤402 | none | none |
+| Ganondorf, Mewtwo's | 5.99 | 4.62 | ≤483 | ≤401 | none | none |
 
 ## Mistakes and surprises (read first)
+
+- **The score formula was wrong for five days.** I used floor(frames × 100 / 60); the game shows seconds × 100 +
+  99 × subframes // 59. They differ at a second's last frames: 299 frames is 4.99, not 4.98. Ganondorf's bars were
+  one tick loose: RTA 5.99 needs ≤483 (359 frames shows 5.99), TAS 4.62 needs ≤401 (277 frames shows 4.62). The other
+  pairings' bars are unchanged; registered results are unaffected (the viewer's claims use the right formula).
+  Caught on the 424's capture. Read a bar off `RouteResult.centiseconds`, never off a hand formula.
 
 - **Score rounding.** The score is floor(frames × 100 / 60) (`runs/*`: 373 frames = 621 cs). I first
   set bars by rounding; the handoff's "498 = 6.22" is really 6.21. Check a bar against a registered
@@ -512,3 +518,7 @@ ways, `--both`, `--suffixes`, the corrected escape), `--target 402`, 16 h, alone
 recipe transfer to the IBG course unchanged, and where does it stall?
 - E22 cycles: all five moving targets found (799 ticks, 177 s). Round 1 (2.2 h): along themselves 682 (7,0,8,9,2,…),
   **520** (3,5,6,4,1,7,0,8,2,9, broken 3,6,4,5,0,1,7,8,9,2), 680 (8,9,2,…). E18's first round at the same point: 543.
+- E22 descent-01 (2.5 h): base 499 → 482 (3,6,4,0,5,1,7,8,9,2) → 451 (3,6,4,0,7,1,5,8,9,2) → **441**
+  (3,6,4,0,7,1,8,5,9,2); refined **424** (299 frames, 4.99), 5.5 h in. Captured `loop-ganondorf-mewtwo-ibg-299-01`:
+  **matched_terminal**, registered. **RTA beaten with IBG.** TAS needs ≤401. Phase 2 running. (`--target 402` is one
+  tick loose, see mistakes: resume with 401 if the loop stops there.)
