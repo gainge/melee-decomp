@@ -488,3 +488,6 @@ near miss, 9,8,7,6,3,4,5,0,1,2. 6 h.
 Ganondorf to 410? (E9's 498 began from course-36's round 1, made by the older loop.)
 - E21 round 1 (2.5 h): along themselves 633 (6,9,4,…), 650 (3,4,9,…), 640 (2,1,3,…); refined **590**. Weaker than
   E3's 541 and course-36's 528 from their first rounds.
+- **E21 stopped at 590** (2026-12-14 07:30, 4.7 h; user asked to wrap up): descent-01 base 588, nine asks with
+  nothing sooner. From this round 1 the loop had not found its way down; one sample, against E9's 498 from
+  course-36's stronger round 1 (528).
