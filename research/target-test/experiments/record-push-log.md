@@ -491,3 +491,22 @@ Ganondorf to 410? (E9's 498 began from course-36's round 1, made by the older lo
 - **E21 stopped at 590** (2026-12-14 07:30, 4.7 h; user asked to wrap up): descent-01 base 588, twelve asks with
   nothing sooner. From this round 1 the loop had not found its way down; one sample, against E9's 498 from
   course-36's stronger round 1 (528).
+
+## Ganondorf on Mewtwo's with IBG (goal set 2026-12-14)
+
+New goal: beat RTA 5.99 (≤484) and TAS 4.62 (≤402) on Ganondorf/Mewtwo **with IBG on**. Case
+`ganondorf-on-mewtwo-ibg-cal-01` (calibrated 2026-12-14, two boots agree, `matched_interval` 240).
+
+### IBG on this course (diagnostic, 2026-12-14)
+
+The standard 410's pads replayed from the IBG origin (`scratch/rp/hits.py`, diagnostic only): the standard run is hit by
+the course's lines three times (160, 268, ~360; 10% each), each a throw it rides. Under IBG the same pads take a fourth
+hit at 211, inside what was the standard run's intangibility, and fail at 387. Without the intangibility grant the
+lines hit again as soon as the surface cooldown allows: every touch is a throw, wanted or not. Standard routes cannot
+seed the IBG loop anyway (one case per folder).
+
+### E22. Ganondorf on Mewtwo's (IBG) from nothing, E18's recipe (started 2026-12-14 08:40)
+
+`course-51-ganondorf-mewtwo-ibg`: fresh vocabulary, no seed, E18's settings unchanged (`--cycles`, the descent with
+ways, `--both`, `--suffixes`, the corrected escape), `--target 402`, 16 h, alone, 26 G cap. Question: does the
+recipe transfer to the IBG course unchanged, and where does it stall?
