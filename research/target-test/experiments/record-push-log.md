@@ -476,3 +476,6 @@ near miss, 9,8,7,6,3,4,5,0,1,2. 6 h.
   best was 633). Refinement still running.
 - **E19 ended at 613** (6 h): 614 → 613 by a pass. Order 9,8,7,4,3,6,5,0,1,2, the 598's. From nothing the new loop
   reaches the 598's order and stands 15 ticks behind it (the 598 came from 682 by deep passes). Deep passes next.
+- **Mario from nothing, final: 613** (phase from the 613, 2.5 h: nothing sooner). E14 + E19: ~21 h of loop in all.
+
+### E20. Ganondorf: E18 resumed for a phase from the 410 (started 2026-12-14 00:40)
