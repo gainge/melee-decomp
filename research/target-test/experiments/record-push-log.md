@@ -510,3 +510,5 @@ seed the IBG loop anyway (one case per folder).
 `course-51-ganondorf-mewtwo-ibg`: fresh vocabulary, no seed, E18's settings unchanged (`--cycles`, the descent with
 ways, `--both`, `--suffixes`, the corrected escape), `--target 402`, 16 h, alone, 26 G cap. Question: does the
 recipe transfer to the IBG course unchanged, and where does it stall?
+- E22 cycles: all five moving targets found (799 ticks, 177 s). Round 1 (2.2 h): along themselves 682 (7,0,8,9,2,…),
+  **520** (3,5,6,4,1,7,0,8,2,9, broken 3,6,4,5,0,1,7,8,9,2), 680 (8,9,2,…). E18's first round at the same point: 543.
