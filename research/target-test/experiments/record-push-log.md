@@ -522,3 +522,11 @@ recipe transfer to the IBG course unchanged, and where does it stall?
   (3,6,4,0,7,1,8,5,9,2); refined **424** (299 frames, 4.99), 5.5 h in. Captured `loop-ganondorf-mewtwo-ibg-299-01`:
   **matched_terminal**, registered. **RTA beaten with IBG.** TAS needs ≤401. Phase 2 running. (`--target 402` is one
   tick loose, see mistakes: resume with 401 if the loop stops there.)
+- E22 phase 2 (descent-04, from the 424): guide-only base **420** → 415 (3,6,4,0,1,7,5,…) → 412 (3,6,4,1,0,7,5,8,9,2) →
+  411 → 403 (…,8,5,2,9) → **400** (3,6,4,1,0,7,8,5,9,2; 275 frames, **4.58**), 7.6 h from nothing. Captured
+  `loop-ganondorf-mewtwo-ibg-275-01`: **matched_terminal**, 400 ticks, 4.58. Registered. **RTA 5.99 and TAS 4.62 both
+  beaten with IBG**, unattended, no seed, E18's recipe unchanged. Breaks: 0@102, then 3,6,4,1 by 273, 0/7 area to
+  8+5 at 360–366, 9@386, 2@399; three hits by the course's lines, as in the standard routes.
+- What transferred: the whole loop (cycle survey, descent with ways and `--both`, later phases) ran on a new case with
+  no change. IBG made the course easier for this family, not harder: E18's standard loop needed 16 h for 410, the IBG
+  loop 7.6 h for 400, from a better round 1 (520 against 543). One sample each; seeds differ by mode.
