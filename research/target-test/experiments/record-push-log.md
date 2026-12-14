@@ -486,3 +486,5 @@ near miss, 9,8,7,6,3,4,5,0,1,2. 6 h.
 `course-50-pichu-samus`: fresh vocabulary, no seed, E9's settings plus `--cycles`, the corrected escape, 16 h,
 `--target 499`. Question: does the loop alone, from its own first round, get Pichu under the TAS as it got
 Ganondorf to 410? (E9's 498 began from course-36's round 1, made by the older loop.)
+- E21 round 1 (2.5 h): along themselves 633 (6,9,4,…), 650 (3,4,9,…), 640 (2,1,3,…); refined **590**. Weaker than
+  E3's 541 and course-36's 528 from their first rounds.
