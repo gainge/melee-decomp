@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Optional live browser check: discover new predictions without restarting."""
+"""Optional live browser check for run discovery and playback."""
 import argparse
 import json
 from pathlib import Path
@@ -61,8 +61,21 @@ def main():
 
         route['pads'].append(route['pads'][-1])
         candidate.write_text(json.dumps(route))
-        changed = next(row for row in rescan() if row.get('route_path') == path)
+        short = candidate.with_name('short.json')
+        short.write_text(json.dumps(dict(route, pads=route['pads'][:100])))
+        rows = rescan()
+        changed = next(row for row in rows if row.get('route_path') == path)
         assert changed['ticks'] == 202 and changed['route_sha256'] != found['route_sha256']
+        shorter = next(row for row in rows if row.get('route_path') == V.display_path(short))
+        breaks = page.locator('#breaks li')
+        expect(breaks).to_have_count(3)
+        page.locator('#run-rows tr').filter(has_text=shorter['name']).click()
+        expect(breaks).to_have_count(1)
+        expect(page.locator('#status.error')).to_have_count(0)
+        page.locator('#break-fwd').click()
+        expect(page.locator('#clock')).to_contain_text('tick 87/100')
+        expect(page.locator('#breaks li.done')).to_have_count(1)
+
         candidate.unlink()
         assert not any(row.get('route_path') == path for row in rescan())
         page.get_by_role('button', name='Clear filters', exact=True).click()
@@ -72,7 +85,7 @@ def main():
         (args.out / 'browser.json').write_text(json.dumps({'discovered': found, 'page_errors': errors,
                                                          'updated_and_removed': True, 'player_preserved': True}, indent=2))
         browser.close()
-    print('Browser verified discovery, prediction playback, updates, removal, and uninterrupted refresh.')
+    print('Browser verified discovery, playback across run switches, updates, removal, and uninterrupted refresh.')
 
 
 if __name__ == '__main__':

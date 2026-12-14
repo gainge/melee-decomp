@@ -175,9 +175,9 @@ if (typeof document !== 'undefined') (() => {
         badge(row.evidence ? row.evidence.status : 'prediction', Core.evidenceKind(row.evidence && row.evidence.status)),
         badge(row.ibg ? 'IBG' : 'Standard', 'info'), badge(row.searchSnapshot ? 'native replay · ' + doc.build.build_dir.split('/').slice(-2).join('/') : 'native replay', 'dim'));
       fit();
+      renderBreaks();
       updateTimeline();
       renderMeta();
-      renderBreaks();
       setStatus('');
       if (!row.searchSnapshot && row.replay == null) loadIndex();
       history.replaceState(null, '', `#path=${encodeURIComponent(row.route_path)}${row.searchSnapshot ? '&search=1&job='+encodeURIComponent(row.searchJob || '') : ''}&t=${S.tick}`);
