@@ -480,3 +480,9 @@ near miss, 9,8,7,6,3,4,5,0,1,2. 6 h.
 
 ### E20. Ganondorf: E18 resumed for a phase from the 410 (started 2026-12-14 00:40)
 - **E20: nothing under 410** (phase from the 410: 15 asks, stale; the loop ended). Ganondorf's floor is 410.
+
+### E21. Pichu on Samus's from nothing, the current loop (started 2026-12-14 02:50)
+
+`course-50-pichu-samus`: fresh vocabulary, no seed, E9's settings plus `--cycles`, the corrected escape, 16 h,
+`--target 499`. Question: does the loop alone, from its own first round, get Pichu under the TAS as it got
+Ganondorf to 410? (E9's 498 began from course-36's round 1, made by the older loop.)
