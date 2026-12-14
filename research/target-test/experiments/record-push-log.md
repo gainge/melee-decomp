@@ -474,3 +474,5 @@ E1's round 1 (old loop); this is the new loop's own first round on the course.
 near miss, 9,8,7,6,3,4,5,0,1,2. 6 h.
 - E19: the near miss's base 688 → 685 → 662 → 655 (9,8,7,4,6,3,5,0,1,2; 2.5 h). Refining the 655 made **614** (E14's
   best was 633). Refinement still running.
+- **E19 ended at 613** (6 h): 614 → 613 by a pass. Order 9,8,7,4,3,6,5,0,1,2, the 598's. From nothing the new loop
+  reaches the 598's order and stands 15 ticks behind it (the 598 came from 682 by deep passes). Deep passes next.
