@@ -33,6 +33,10 @@ const Core = (() => {
     return before.length ? before[before.length - 1] : null;
   }
 
+  // The tick of the nth break, counted per target: breaks holds one entry per
+  // target (run_view.replay), so targets broken together take consecutive n.
+  const breakTick = (breaks, n) => (n >= 1 && n <= breaks.length ? breaks[n - 1][0] : null);
+
   // A run's time as the page ranks it: the replay's, else the claim's.
   function timeOf(row) {
     const replay = row.replay && row.replay.centiseconds != null ? row.replay : null;
@@ -69,7 +73,7 @@ const Core = (() => {
     return name ? `${name} (${id})` : `motion ${id}`;
   }
 
-  return { FLOOR, CEILING, RIGHT_WALL, LEFT_WALL, MATO, linesAt, centiseconds, clock, clockOfCs, nextBreak, timeOf, pairing,
+  return { FLOOR, CEILING, RIGHT_WALL, LEFT_WALL, MATO, linesAt, centiseconds, clock, clockOfCs, nextBreak, breakTick, timeOf, pairing,
     bestPerPairing, evidenceKind, motionLabel };
 })();
 
@@ -655,6 +659,7 @@ if (typeof document !== 'undefined') (() => {
   function setTick(t) { if (!S.doc) return; S.tick = Math.max(0, Math.min(S.doc.replay.ticks, Math.round(t))); syncTick(); }
   function setPlaying(on) { S.playing = on && !!S.doc; $('play').textContent = S.playing ? 'Pause' : 'Play'; S.last = 0; if (on && S.doc && S.tick >= S.doc.replay.ticks) S.tick = 0; }
   function jumpBreak(dir) { if (!S.doc) return; const t = Core.nextBreak(S.doc.replay.breaks, S.tick, dir); if (t != null) setTick(t); }
+  function jumpTargets(n) { if (!S.doc) return; const t = n === 0 ? 0 : Core.breakTick(S.doc.replay.breaks, n); if (t != null) setTick(t); }
 
   // ---- pointer -------------------------------------------------------------------
 
@@ -745,7 +750,9 @@ if (typeof document !== 'undefined') (() => {
         ',': () => setTick(S.tick - 1), '.': () => setTick(S.tick + 1), Home: () => setTick(0), End: () => setTick(Infinity),
         '[': () => jumpBreak(-1), ']': () => jumpBreak(1), f: fit, c: () => { S.follow = !S.follow; $('follow').checked = S.follow; invalidate(); },
       };
-      const action = keys[e.key];
+      // Modified digits stay with the browser (tab switching, zoom).
+      const digit = /^[0-9]$/.test(e.key) && !e.ctrlKey && !e.altKey && !e.metaKey;
+      const action = digit ? () => jumpTargets(Number(e.key)) : keys[e.key];
       if (action) { e.preventDefault(); action(); }
     });
     attachPointer(); renderLayers(); bindFilters(); updateTimeline();

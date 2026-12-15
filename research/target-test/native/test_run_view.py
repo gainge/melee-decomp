@@ -159,7 +159,7 @@ def javascript(compressed, frames):
     script = ("const Core = require(process.argv[1]); const c = JSON.parse(require('fs').readFileSync(0, 'utf8'));"
               "const out = {lines: [0, 1, 2, 3, 4, 5, 99].map((t) => Core.linesAt(c, t)), clock: Core.clock(13, 46),"
               " cs: Core.centiseconds(14, 28), next: Core.nextBreak([[5, 1], [9, 2]], 5, 1), prev: Core.nextBreak([[5, 1], [9, 2]], 9, -1),"
-              " none: Core.nextBreak([[5, 1]], 5, 1),"
+              " none: Core.nextBreak([[5, 1]], 5, 1), nth: [0, 1, 2, 3, 4].map((n) => Core.breakTick([[5, 1], [9, 0], [9, 7]], n)),"
               " best: [...Core.bestPerPairing([{id: 'a', fighter: 'fox', course: 'fox-targets', claimed: {centiseconds: 900, match_frames: 1}},"
               "  {id: 'b', fighter: 'fox', course: 'fox-targets', replay: {centiseconds: 800, match_frames: 1}, claimed: {centiseconds: 700}},"
               "  {id: 'ibg', ibg: true, fighter: 'fox', course: 'fox-targets', replay: {centiseconds: 600, match_frames: 1}},"
@@ -175,6 +175,7 @@ def javascript(compressed, frames):
         require([tuple(l) for l in got] == list(frames[min(tick, 5)]), f'JS lines differ on tick {tick}')
     require(out['clock'] == '13.77' and out['cs'] == 1446, f'JS clock {out["clock"]} {out["cs"]}')
     require(out['next'] == 9 and out['prev'] == 5 and out['none'] is None, f'JS breaks {out}')
+    require(out['nth'] == [None, 5, 9, 9, None], f'JS nth break per target {out["nth"]}')
     require(out['best'] == ['b', 'ibg'], f'JS best per pairing and mode: {out["best"]}')
     require(out['kinds'] == ['ok', 'info', 'dim', 'bad', 'dim'] and out['label'] == 'KneeBend (24)', f'JS kinds {out}')
     return True

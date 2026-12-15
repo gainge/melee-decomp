@@ -76,6 +76,23 @@ def main():
         expect(page.locator('#clock')).to_contain_text('tick 87/100')
         expect(page.locator('#breaks li.done')).to_have_count(1)
 
+        # Female Wireframe breaks targets 4 and 6 on one tick here, so keys 2
+        # and 3 both land on it.
+        pair = candidate.with_name('pair.json')
+        wireframe = V.route_of(V.TT / 'runs/female-wireframe/mewtwo-targets/pared-fwf-mewtwo-305-01.json')
+        pair.write_text(json.dumps(dict(wireframe, pads=wireframe['pads'][:250])))
+        paired = next(row for row in rescan() if row.get('route_path') == V.display_path(pair))
+        page.locator('#run-rows tr').filter(has_text=paired['name']).click()
+        expect(page.locator('#run-title')).to_have_text(paired['name'], timeout=60000)
+        expect(breaks).to_have_count(4)
+        ticks = [int(text.split(' at tick ')[1].split()[0]) for text in breaks.all_inner_texts()]
+        assert ticks[1] == ticks[2] and len(set(ticks)) == 3, ticks
+        tick = page.locator('#tick')
+        for key, expected in (('1', ticks[0]), ('2', ticks[1]), ('0', 0), ('Numpad3', ticks[2]), ('4', ticks[3]),
+                              ('5', ticks[3]), ('Control+1', ticks[3]), ('0', 0)):
+            page.keyboard.press(key)
+            expect(tick).to_have_value(str(expected))
+
         candidate.unlink()
         assert not any(row.get('route_path') == path for row in rescan())
         page.get_by_role('button', name='Clear filters', exact=True).click()
@@ -83,9 +100,10 @@ def main():
         page.screenshot(path=str(args.out / 'viewer.png'), full_page=True)
         assert not errors, errors
         (args.out / 'browser.json').write_text(json.dumps({'discovered': found, 'page_errors': errors,
-                                                         'updated_and_removed': True, 'player_preserved': True}, indent=2))
+                                                         'updated_and_removed': True, 'player_preserved': True,
+                                                         'break_keys': True}, indent=2))
         browser.close()
-    print('Browser verified discovery, playback across run switches, updates, removal, and uninterrupted refresh.')
+    print('Browser verified discovery, playback across run switches, break keys, updates, removal, and uninterrupted refresh.')
 
 
 if __name__ == '__main__':

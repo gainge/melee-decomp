@@ -104,7 +104,8 @@ One page, two regions:
   Transport: play/pause, speed, scrub, single-tick step, jump to next target
   break, with the scene tick, match frame and in-game timer (`SS.CC`, the
   score's own units) shown together. Keyboard: space, arrows, shift-arrows,
-  `[`/`]` for breaks.
+  `[`/`]` for breaks, `1`–`9` for the Nth target break (targets broken together
+  take consecutive numbers) and `0` for the start.
 
 The page is plain HTML, CSS and JavaScript with no build step, like the stage
 viewer; the drawing core is small (lines by kind, targets, capsules) and kept
