@@ -567,3 +567,5 @@ onto `research/target-test` (one viewer commit) first.
   after 1.7 h. The loop moved on to descent-06 (escape).
 - E22b escape base 1 (descent-06): 3,6,7,4,0,1,5,8,9,2, guide-only base 395; asks to 395/397, nothing under 393
   (1.7 h). Second escape base next (descent-07).
+- E22b escape base 2 (descent-07): the standard family 0,7,1,6,4,3,5,8,9,2 at 428 → 421; refined to 414
+  (0,7,4,6,1,3,5,8,9,2). Under IBG it stays ~20 ticks behind the 3,6,4,… family. Third escape base running (6.7 h in).
