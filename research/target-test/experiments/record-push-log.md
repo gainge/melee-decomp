@@ -571,3 +571,16 @@ onto `research/target-test` (one viewer commit) first.
   (0,7,4,6,1,3,5,8,9,2). Under IBG it stays ~20 ticks behind the 3,6,4,… family. Third escape base running (6.7 h in).
 - E22b escape base 3 (descent-08): 3,4,6,1,0,7,… 407 → 404, nothing under 393. Deep passes (rounds 5–6) kept 393.
   **E22b final: 393** (8 h; ended by `--idle`). The recipe's floor on this course with IBG is 393.
+
+### Manual refinement of the 393 (agent-steered, 2026-12-15)
+
+At the user's request, a hand-steered refinement of the IBG 393: `frame_beam.py` driven from chosen prefixes,
+with hand-enumerated openings and a shield drop the vocabulary cannot make. 393 → 379 → 375 → **373** (248 frames,
+**4.13**), captured `manual-ganondorf-mewtwo-ibg-248-01`: **matched_terminal**, 373 ticks. Breaks 3@102, 6@201,
+4@211, 1@263, 0+7@289, 8@339, 5@341, 9@358, 2@372. Registered as `agent-steered` (with the 254 and 250 steps):
+diagnosis, not a loop result, and never a seed or way for unattended searches. No search code was changed.
+
+What it suggests for the system, as directions to explore:
+[manual-refinement-proposals.md](manual-refinement-proposals.md) (ways anchoring passes, stretches from off-route
+states with a pass back from earlier, a technique audit of the vocabulary, many starts over bigger beams, exhaustive
+short windows, wasted-tick reports, kept-route breaks in the log).
