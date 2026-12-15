@@ -565,3 +565,5 @@ onto `research/target-test` (one viewer commit) first.
   inputs that do nothing (user agreed 2026-12-14). Viewer redeployed from the main checkout, no extra scans.
 - E22b phase 3 (descent-05, base 393 = the 393's own order): asks answered, nothing sooner (two at 393 and 397), stale
   after 1.7 h. The loop moved on to descent-06 (escape).
+- E22b escape base 1 (descent-06): 3,6,7,4,0,1,5,8,9,2, guide-only base 395; asks to 395/397, nothing under 393
+  (1.7 h). Second escape base next (descent-07).
