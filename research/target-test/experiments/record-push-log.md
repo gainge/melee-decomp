@@ -563,3 +563,5 @@ onto `research/target-test` (one viewer commit) first.
   the 393 exports and verifies through the service (`pre` = tick 84's stick). From now on register **pared** routes
   (the loop's `pared.json`): the 400 and 424 were registered unpared and their tables carry 83–84 `pre` frames of
   inputs that do nothing (user agreed 2026-12-14). Viewer redeployed from the main checkout, no extra scans.
+- E22b phase 3 (descent-05, base 393 = the 393's own order): asks answered, nothing sooner (two at 393 and 397), stale
+  after 1.7 h. The loop moved on to descent-06 (escape).
