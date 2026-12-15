@@ -143,9 +143,9 @@ Details and mistakes in [record-push-log.md](record-push-log.md) (E10–E17).
 
 | Pairing | Best | Bars (RTA / TAS) |
 |---|---|---|
-| Ganondorf, Mewtwo's (IBG) | **400** (4.58) `loop-ganondorf-mewtwo-ibg-275-01`, from nothing in 7.6 h (E22) | ≤483 / ≤401, both beaten |
+| Ganondorf, Mewtwo's (IBG) | **393** (4.46) `loop-ganondorf-mewtwo-ibg-268-01`, from nothing in 9 h (E22) | ≤483 / ≤401, both beaten |
 
 - The loop that made the standard 410 (E18's settings) ran unchanged on a new IBG case: round 1 520, refined 494,
-  descents to 424 and then 400. Captured and matched.
+  descents to 424 and 400, refined to 393. Captured and matched.
 - The score is seconds × 100 + 99 × subframes // 59. Earlier notes used floor(frames × 100 / 60), which put
   Ganondorf's bars one tick loose (484 / 402); the other pairings' bars were right.

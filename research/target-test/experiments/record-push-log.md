@@ -530,3 +530,6 @@ recipe transfer to the IBG course unchanged, and where does it stall?
 - What transferred: the whole loop (cycle survey, descent with ways and `--both`, later phases) ran on a new case with
   no change. IBG made the course easier for this family, not harder: E18's standard loop needed 16 h for 410, the IBG
   loop 7.6 h for 400, from a better round 1 (520 against 543). One sample each; seeds differ by mode.
+- E22 refining the 400 gave **393** (268 frames, **4.46**; broken 3,4,6,1,7,0,5,8,9,2); the loop stopped at its target
+  after 9 h (25 G peak, no `room` events). Captured `loop-ganondorf-mewtwo-ibg-268-01`: **matched_terminal**, 393 ticks,
+  4.46. Registered. **E22 final: 393**, 16 cs under the TAS.
