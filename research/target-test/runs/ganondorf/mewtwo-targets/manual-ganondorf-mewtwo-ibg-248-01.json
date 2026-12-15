@@ -393,20 +393,24 @@
   "centiseconds": 413
  },
  "evidence": {
-  "status": "prediction",
-  "validation": null
+  "status": "matched_terminal",
+  "name": "manual-ganondorf-mewtwo-ibg-248-01",
+  "validation": "local/routes/manual-ganondorf-mewtwo-ibg-248-01/validation.json",
+  "capture": "local/routes/manual-ganondorf-mewtwo-ibg-248-01/capture.json",
+  "matched_prefix": 373,
+  "calibration": false
  },
  "source": {
   "kind": "experiment",
   "path": "research/target-test/experiments/record-push-log.md",
   "commit": "40705a44b",
-  "route_path": "local/scratch/manual/e1-pared.json"
+  "route_path": "local/routes/manual-ganondorf-mewtwo-ibg-248-01/route.json"
  },
  "tags": [
   "agent-steered",
   "ibg",
   "manual"
  ],
- "notes": "Ganondorf on Mewtwo's course with IBG, 373 ticks (248 frames, 4.13). Agent-steered at the user's request (2026-12-15), not an unattended system result. manual-ganondorf-mewtwo-ibg-250-01 through its landing on the spawn platform after the 0+7 nair (315), then the user's pivot shield drop: smash turn at 320, shield at 321, shield with the stick at (0,-55) at 322, passing through the platform facing right at x 33.8 (the 250 dashed off the edge at 327, x 40.2). frame_beam from 322 (order ...,8,5,9,2, the 250, 254 and 287 as ways) chose a right-facing bair: 8@339, 5@341 at the bair's back reach, cage-5 burner hit at 342 SDI'd right, uair 9@358 and 2@372. The course-51 vocabulary has no shield-drop notch, so the drop was given by hand. Pared. Prediction only, not captured.",
+ "notes": "Ganondorf on Mewtwo's course with IBG, 373 ticks (248 frames, 4.13). Agent-steered at the user's request (2026-12-15), not an unattended system result. manual-ganondorf-mewtwo-ibg-250-01 through its landing on the spawn platform after the 0+7 nair (315), then the user's pivot shield drop: smash turn at 320, shield at 321, shield with the stick at (0,-55) at 322, passing through the platform facing right at x 33.8 (the 250 dashed off the edge at 327, x 40.2). frame_beam from 322 (order ...,8,5,9,2, the 250, 254 and 287 as ways) chose a right-facing bair: 8@339, 5@341 at the bair's back reach, cage-5 burner hit at 342 SDI'd right, uair 9@358 and 2@372. The course-51 vocabulary has no shield-drop notch, so the drop was given by hand. Pared. Captured on the host Dolphin: matched_terminal over all 373 ticks.",
  "created": "2026-12-15"
 }
