@@ -9,7 +9,9 @@ Completion, death and unfinished routes use the same gate.
 Select a registered or discovered run and choose **Prepare Lua export**. Once
 verification succeeds, choose **View Lua** to read the source in the browser or
 **Download Lua** to save it. Use **Copy Lua** in the modal to copy the entire
-source to your clipboard. A failed preparation shows its explanation and
+source to your clipboard. A table with [pre-run inputs](#pre-run-inputs) also offers
+**Download input_runner.lua**, the patched runner it was verified with and the only
+one that plays them. A failed preparation shows its explanation and
 diagnostics. Preparation is on demand. Reading a status or download URL never
 launches an emulator.
 
@@ -52,10 +54,25 @@ report into its own directory and checks the required extracted-asset hashes.
 includes, removes GUI-only dependencies from the headless build, initializes the
 existing controller interfaces, accepts isolated user/movie paths, and connects
 the existing GDB breakpoints to JIT execution. The observer must see consumed
-inputs, not just the inputs a movie intended to provide. No emulated game
-instruction, InputSaver code, input-table command or upstream replay module is
-changed. The runtime manifest hashes the executable, system assets, scripts and
-patch. A changed runtime gets a new identity.
+inputs, not just the inputs a movie intended to provide.
+
+[input-runner-pre.patch](scripts/linux-host/input-runner-pre.patch) lets upstream
+`input_runner.lua` play a table's [pre-run inputs](#pre-run-inputs). The installer
+applies it to the staged copy of the modules, never to the pinned checkout. It is the
+only change to a replay module; no emulated game instruction, InputSaver code or
+input-table command is changed. The runtime manifest hashes the executable, system
+assets, scripts and both patches (`patch_sha256`, `runner_patch_sha256`), so a changed
+patch is a new runtime identity, and an export records the identity it was verified
+with. A table with pre-run inputs is published only from a runtime whose manifest
+records the runner patch.
+
+When only the replay modules or their patch change, `--stage-only` installs a new
+identity from the current runtime's executable and build flags without configuring
+or compiling:
+
+```sh
+.venv/bin/python research/target-test/scripts/linux-host/build_lua_dolphin.py --stage-only
+```
 
 ## CLI
 
@@ -81,7 +98,8 @@ are attachments and their hashes are checked before serving.
 
 ## Reproducing a downloaded file
 
-The attachment is a standard `local inputs = {...}; return inputs` file. All setup
+The attachment is a standard `local inputs = {...}; return inputs` file, with a
+`pre` field when the route has [pre-run inputs](#pre-run-inputs). All setup
 information is comments; there are no executable setup mutations or extra input
 commands. Keep those comments with the file. With the pinned runtime installed,
 reproduce it from the repository root:
@@ -99,7 +117,10 @@ savestate. Only the installed runtime/modules, game image and integration are
 required. The input file is parsed as data before Lua loads it.
 
 For another frontend, copy the table to `Sys/Scripts/inputfiles/export.lua` and use
-the pinned `input_runner` and `Melee_core`. The callback sequence is documented in
+the pinned `Melee_core` and the patched `input_runner` (the viewer's **Download
+input_runner.lua**, or the pinned module with
+[input-runner-pre.patch](scripts/linux-host/input-runner-pre.patch) applied). The
+unpatched module plays a table without `pre` identically. The callback sequence is documented in
 the attachment and implemented in [lua_export_runner.lua](scripts/lua_export_runner.lua).
 The qualified setup uses four standard GC ports, neutral host controls, no memory
 card and the recorded clock. Enable only the listed Boot to BTT, unlock, Force
@@ -113,9 +134,10 @@ manual menu sequence is not a substitute for the documented boot when RNG matter
 Two measured timing boundaries matter:
 
 - Upstream InputSaver begins at buffer slot 169 and folds its duplicate/padding
-  records. This omits the startup interval from the downloadable table. The source
-  pass still executes and records every route input, including that interval.
-  An endpoint before the saver has a representable table cannot be exported.
+  records, so its table starts on tick 85. The source pass still executes and records
+  every route input, and inputs before tick 85 travel in the table's
+  [`pre` field](#pre-run-inputs). An endpoint before the saver has a representable
+  table cannot be exported.
 - The table is indexed by the scene frame counter: an input set in the callback during
   scene frame F is consumed on tick F + 1, so the callback is
   `input_runner.executeInputs(Melee_core.timerCurrentFrame() + 1)` and each table frame
@@ -123,7 +145,8 @@ Two measured timing boundaries matter:
   `timerNextInput()` is not used: it settles on the scene's start in one of two ways,
   by where the controller polls fall when the course has loaded (polling drift), and
   in one of them names a tick too late, which plays a table a tick early (Female
-  Wireframe on Mewtwo's course, among others). The Polling Drift Fix code does not
+  Wireframe on Mewtwo's course, among others). Ganondorf's IBG table on Mewtwo's
+  course plays a tick late with it instead ([pre-run inputs](#pre-run-inputs)). The Polling Drift Fix code does not
   settle it: it only moves which pairings fall which way. With the frame counter,
   every pairing checked follows the source on every tick. The table itself is neither
   shifted nor trimmed.
@@ -136,8 +159,9 @@ tick. `verification.json` records both counts (`following`). The endpoint alone 
 enough: a three-target route replayed one tick early ends with the same targets and
 timer at its horizon.
 
-A route with inputs before tick 85 that matter (a stick held through the countdown)
-cannot be exported: the table starts where the saver does.
+When a route has inputs before tick 85 and its replay still fails, the error names
+those ticks first and says which of them the `pre` field plays, since they are the
+first thing to suspect, whatever the origin mode.
 
 InputSaver normalizes dead-zone stick values; the upstream runner does not restore
 analog trigger levels explicitly. Digital L/R can therefore replay differently
@@ -169,6 +193,72 @@ Adding such an override requires a shared capture/native definition and a replay
 qualification, rather than accepting an arbitrary code list from a run envelope.
 The one exception is [DTM conversions](#conversions): their registered extra codes
 are never native or capture evidence and are labelled as such.
+
+## Pre-run inputs
+
+A route can act on its first gameplay tick from what is held before it: Melee buffers
+the countdown's last inputs, so a stick held on tick 84 changes what tick 85 does
+(Ganondorf's 393-tick IBG run on Mewtwo's course, `loop-ganondorf-mewtwo-ibg-268-01`,
+needs it). The saver's table starts on tick 85, so those ticks travel in an optional
+field of the same table:
+
+```lua
+local inputs = {
+{"idle", 3},
+{"right", 1, 208},
+pre = {
+{"sticks", 1, 168, 128, 128, 128},
+},
+}
+return inputs
+```
+
+**Reading.** `pre` uses the main list's commands and is read backwards from run start:
+its last expanded frame is the tick before the table's first input (tick 84), the one
+before it tick 83, and so on. It covers only as many ticks as it has frames; earlier
+ticks get no input. In `executeInputs(index)`, an index of 0 or less reads
+`pre[num_pre + index]`, so index 0 is the last entry; an index outside `pre` presses
+nothing. Upstream runners read the main list with `ipairs` and ignore `pre`, and a table
+without `pre` plays identically under both runners, so every existing table and runner
+stays compatible.
+The grammar (`native/lua_inputs.py`) accepts one `pre` field of at most 84 frames
+anywhere among the table's fields.
+
+**Ticks.** With this project's callback, `executeInputs(Melee_core.timerCurrentFrame()
++ 1)` during the in-game scene, index 1 is tick 85 and index 0 is tick 84, measured in
+Dolphin: the 393-tick run consumes its `pre` entry on tick 84 and neutral on tick 83,
+exactly as its source playback does. With upstream's own callback,
+`executeInputs(timerNextInput())`, index 0 is still the tick before index 1, but
+`timerNextInput()` shifts the whole table with polling drift: Ganondorf's IBG table on
+Mewtwo's course plays a tick late (index 1 on tick 86, index 0 on tick 85) and the
+Female Wireframe table on the same course a tick early (index 1 on tick 84). Neither
+reproduces its route that way; `pre` moves with the table rather than breaking it.
+
+Ticks 1 and 2 are not reliably the callback's: when the in-game scene starts, its frame
+counter still holds the previous scene's count for a callback or two, so the runner
+presses an input from the main list there (observed with and without `pre`, on every
+runtime). A `pre` entry for tick 1 or 2 may therefore not be what the game reads.
+Verification, not the format, decides whether that matters for a route.
+
+**Building `pre`.** The source pass observes the controller sample the game consumed
+on every tick, and the InputSaver hook records the countdown as it does gameplay. From
+the first non-neutral pad before tick 85, each tick's sample is checked against the
+hook's own record and passed to the unchanged saver, through the same read-only buffer
+extension as a [missing final tick](#what-a-replay-must-do), so `pre` gets the table's
+own dead zones, stick and button encoding and run-length folding. Leading frames the
+saver reads as neutral are dropped, because a table plays nothing before its `pre`;
+later neutral frames keep their place. A route whose pre-run pads all fall in the dead
+zones gets no `pre`. Verification replays the table with its `pre` field, and
+`format.json` records its frames and first tick.
+
+**Patches.** [input-runner-pre.patch](scripts/linux-host/input-runner-pre.patch) is
+the change the runtime installer applies. [upstream-pr/](scripts/linux-host/upstream-pr/)
+holds the same change as a `git format-patch` commit against
+tauKhan1/ssbm-lua-core-and-replay-system at `6b227704a20922fdab54b0c4f5560e46a5b234e0`,
+with a README note, ready to open as a pull request there (`git am` it on that commit).
+`test_lua_saver_boundary.py` checks the installed patch with the bundled Lua: a table
+without `pre` presses the same inputs as the pinned module at every index, and a
+partial `pre` is read backwards from run start.
 
 ## Action annotations
 
@@ -216,7 +306,9 @@ qualified start. The table is parsed as data. If it has a BTT playback header,
 the pairing, mode, and clock must agree with the selected origin. Paring depends
 on the native simulator, whose model covers the pairing codes and IBG.
 
-Dolphin establishes the baseline by playing the submitted inputs. The native
+Dolphin establishes the baseline by playing the submitted inputs, `pre` included.
+Paring changes nothing before tick 85, so an uploaded `pre` field stands as given in
+the result. The native
 Pare tool proposes simpler inputs, then a fresh Dolphin replay checks the
 completion time and per-tick fighter state, RNG, and target slots against the
 baseline. Paring therefore keeps an input whenever removing it changes any of
@@ -250,6 +342,10 @@ revision is accepted. These values are detected, and each one can be overridden:
 
 Inputs are re-centred in SDK space on that calibration, so a physical controller
 resting at 130/130 reads the same to the game as it did when recorded.
+
+A recording's inputs before tick 85 (a direction held through the countdown) become
+the table's [`pre` field](#pre-run-inputs) the same way as an export's, and are
+verified with it. Controller noise in the dead zones adds nothing.
 
 **Input changes.** Every change is logged with the job:
 
@@ -366,13 +462,25 @@ use can start its own detached worker when the service setting is absent.
 
 The runtime matrix covers the five fixed Ganondorf mismatch pairings, an own-course
 route, Sheik, an RNG-using Peach pull, completion, death, unfinished routes, startup
-and long-horizon timing, and analog-only inputs. A compatibility failure must leave
+and long-horizon timing, analog-only inputs, and a stick held from tick 77 through
+the countdown into gameplay (`pre-run`), which walks with its `pre` field and dashes
+without it. A compatibility failure must leave
 the download unavailable. Detailed qualification results are retained locally;
 the committed integration tests do not require an emulator or game image.
 The saver-boundary test additionally uses the optional bundled Lua 5.3.1 CLI at
 `build/lua-dolphin/lua`; it skips when that executable is unavailable. It checks a
 distinct last-frame input against the pinned saver across duplicate-record padding
-boundaries.
+boundaries, the saver's normalization of pre-run samples, and the patched runner
+against the pinned one.
+
+The 2026-12-14 pre-run checks exported Ganondorf's IBG runs on Mewtwo's course:
+`loop-ganondorf-mewtwo-ibg-268-01` (393 ticks, one `pre` frame on tick 84),
+`-275-01` (400 ticks, 84 frames) and `-299-01` (424 ticks, 83 frames); each replay
+reached the completion and followed the source on every tick. The Female Wireframe
+run `pared-fwf-mewtwo-305-01` has no pre-run inputs; its commands and annotations
+are identical to its 2026-11-26 export. The Ganondorf/Fox 9.63 recording's commands are
+identical to its 2026-11-24 conversion, and a copy of that movie holding right on ticks
+60–75 converted with a 25-frame `pre`.
 
 The 2026-11-15 endpoint regression checks require the 963-tick Ganondorf/Fox
 completion to emit 879 input frames after the saver's startup offset. A variant

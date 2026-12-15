@@ -136,8 +136,9 @@ mark evidence the capture pipeline did not produce).
 Registered and discovered runs offer **Prepare Lua export** in their details; it
 runs on a separate low-priority worker. Once independent Dolphin playback verifies
 the outcome, exact internal timer and endpoint targets, **View Lua** (with **Copy
-Lua**) and **Download Lua** become available. This **Lua outcome verified** label does
-not change the run's native capture evidence. Setup, the CLI and compatibility limits
+Lua**) and **Download Lua** become available, with **Download input_runner.lua** beside
+a table that carries [pre-run inputs](lua-exports.md#pre-run-inputs). This **Lua outcome
+verified** label does not change the run's native capture evidence. Setup, the CLI and compatibility limits
 are in [Lua exports](lua-exports.md).
 
 ## DTM conversions
