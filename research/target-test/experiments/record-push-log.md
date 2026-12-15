@@ -559,3 +559,7 @@ Side note: `test_frame_beam.py` fails before and after this change (`args.plan` 
 
 `course-51` (best 393, two phases done, no escape yet), same settings, no `--target`, 12 h, 28 G cap. Branch rebased
 onto `research/target-test` (one viewer commit) first.
+- Lua pre-run support landed on `research/target-test` (`pre` field, vendored runner patch, export and `/convert`);
+  the 393 exports and verifies through the service (`pre` = tick 84's stick). From now on register **pared** routes
+  (the loop's `pared.json`): the 400 and 424 were registered unpared and their tables carry 83–84 `pre` frames of
+  inputs that do nothing (user agreed 2026-12-14). Viewer redeployed from the main checkout, no extra scans.
