@@ -10,7 +10,7 @@ import sys
 
 import lua_export as E
 from lua_export import I, L, R, V
-from lua_inputs import MAX_BYTES, parse, render
+from lua_inputs import MAX_BYTES, parse_table, render
 import pare as P
 import sim as S
 
@@ -34,20 +34,21 @@ def options():
 
 
 def read_table(text):
+    """The table's commands, its pre-run commands and its playback header."""
     V.require(type(text) is str and len(text.encode()) <= MAX_BYTES, 'Lua file exceeds 2 MB')
-    commands = parse(text, limit=MAX_FRAMES)
-    V.require(not any(kind == 'all' and 'S' in values[0] for kind, _, *values in commands),
+    commands, pre = parse_table(text, limit=MAX_FRAMES)
+    V.require(not any(kind == 'all' and 'S' in values[0] for kind, _, *values in commands + pre),
               'Start is outside the gameplay input domain')
     headers = [line.removeprefix('-- BTT playback: ') for line in text.splitlines()
                if line.startswith('-- BTT playback: ')]
     V.require(len(headers) <= 1, 'the Lua table has multiple BTT playback headers')
     header = json.loads(headers[0]) if headers else {}
     V.require(isinstance(header, dict), 'invalid BTT playback header')
-    return commands, header
+    return commands, pre, header
 
 
 def prepare(text, fighter, course, ibg=False, build_dir=V.DEFAULT_BUILD, root=ROOT, start=True, retry=False):
-    _, header = read_table(text)
+    _, _, header = read_table(text)
     V.require(type(ibg) is bool, 'invalid origin mode')
     setup = I.setup_for(fighter, course)
     pairing, codes = [fighter, course], I.gecko_for(fighter, course, ibg=ibg)
@@ -165,13 +166,15 @@ def gameplay(row):
 def execute(folder):
     identity, _ = E.load_checked(folder, LOADED_SOURCES, __file__)
     origin = R.Origin(folder / 'origin.json')
-    uploaded, header = read_table((folder / 'upload.lua').read_bytes().decode())
+    uploaded, pre, header = read_table((folder / 'upload.lua').read_bytes().decode())
+    V.require(not pre or L.runtime(identity['runtime'])[1].get('runner_patch_sha256'),
+              'the Lua runtime cannot play pre-run inputs; install it again with build_lua_dolphin.py')
     duration = sum(row[1] for row in uploaded)
     horizon = FIRST_INPUT - 1 + duration
     boot = L.movie_header(origin.movie, 4) + origin.neutral().record * 4
     codes = [(code['name'], code['lines']) for code in identity['codes']]
     # The emulator only loads data re-serialized from the validated grammar.
-    (folder / 'inputs.lua').write_text(render(uploaded))
+    (folder / 'inputs.lua').write_text(render(uploaded, pre))
     E.update(folder, 'extracting', 'Replaying the uploaded Lua in Dolphin')
     source = E.trial(folder, 'source', boot, codes, 'playback', identity, origin.setup, horizon)
     expected = E.endpoint(source)
@@ -185,12 +188,16 @@ def execute(folder):
     E.update(folder, 'preparing', 'Paring inputs against the native gameplay trace')
     pared = pare_route(folder, origin, original, expected, identity['native']['assets'])
     commands = commands_for(origin, pared.pads[FIRST_INPUT - 1:])
-    body = render(commands)
+    # Paring keeps every tick before run start, so the uploaded pre-run inputs stand as they were given.
+    body = render(commands, pre)
     (folder / 'inputs.lua').write_text(body)
     output_frames = len(pared.pads) - FIRST_INPUT + 1
+    pre_frames = sum(row[1] for row in pre)
     E.write_json(folder / 'format.json', {'duration': output_frames, 'commands': len(commands),
                                          'endpoint_scene_tick': expected['scene_ticks'],
-                                         'replay_callback': 'timerCurrentFrame() + 1'})
+                                         'replay_callback': 'timerCurrentFrame() + 1',
+                                         'pre': {'commands': len(pre), 'frames': pre_frames,
+                                                 'first_tick': FIRST_INPUT - pre_frames} if pre else None})
 
     E.update(folder, 'verifying', 'Verifying the pared Lua in a fresh Dolphin replay')
     horizon = expected['scene_ticks']
@@ -215,7 +222,7 @@ def execute(folder):
              'active_frames': [sum(pad != neutral for pad in inputs) for inputs in (original_inputs, pared_inputs)],
              'trailing_frames': duration - output_frames, 'commands_before': len(uploaded), 'commands_after': len(commands)}
     E.publish_table(folder, identity | {'route': pared.sha256()}, expected, body, commands, replay, FIRST_INPUT,
-                    message='Pared Lua verified against the original playback', stats=stats)
+                    message='Pared Lua verified against the original playback', pre_frames=pre_frames, stats=stats)
 
 
 def execute_job(folder):
@@ -245,8 +252,8 @@ def main():
         return
     request = json.load(sys.stdin)
     operation = request['operation']
-    if operation == 'download':
-        sys.stdout.buffer.write(E.download(request['id'], args.root))
+    if operation in ('download', 'runner'):
+        sys.stdout.buffer.write((E.download if operation == 'download' else E.runner)(request['id'], args.root))
         return
     if operation == 'prepare':
         value = prepare(request['text'], request['fighter'], request['course'], request['ibg'],

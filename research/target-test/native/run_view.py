@@ -820,7 +820,7 @@ def job_request(script, operation, root=None, **arguments):
                             capture_output=True, timeout=120, cwd=ROOT)
     if result.returncode:
         raise ValueError(result.stderr.decode(errors='replace').strip()[-2000:] or f'{script} request failed')
-    return result.stdout if operation == 'download' else json.loads(result.stdout)
+    return result.stdout if operation in ('download', 'runner') else json.loads(result.stdout)
 
 
 def export_request(operation, root=None, **arguments):
@@ -885,6 +885,9 @@ class Handler(BaseHTTPRequestHandler):
                 if url.path == '/api/lua-export/download':
                     data = export_request('download', root, id=query['id'])
                     return self._send(200, data, 'application/octet-stream', f'route-{query["id"][:12]}.lua')
+                if url.path == '/api/lua-export/input-runner':
+                    data = export_request('runner', root, id=query['id'])
+                    return self._send(200, data, 'application/octet-stream', 'input_runner.lua')
                 if url.path != '/api/lua-export':
                     return self._json({'error': 'unknown Lua export endpoint'}, 404)
                 value = (export_request('status', root, id=query['id']) if 'id' in query else
@@ -898,7 +901,7 @@ class Handler(BaseHTTPRequestHandler):
                 return self._json({'error': str(error)}, 400)
         if url.path.startswith('/api/conversions'):
             return self.get_conversions(url.path, query)
-        if url.path in ('/api/lua-pare', '/api/lua-pare/options', '/api/lua-pare/download'):
+        if url.path in ('/api/lua-pare', '/api/lua-pare/options', '/api/lua-pare/download', '/api/lua-pare/input-runner'):
             return self.lua_pare_request(url.path, query)
         routes = {'/api/runs': self.api_runs, '/api/run': self.api_run, '/api/health': self.api_health}
         handler = routes.get(url.path)
@@ -979,6 +982,9 @@ class Handler(BaseHTTPRequestHandler):
                     str(request.get(k, '')) for k in ('fighter', 'course', 'time')).lower()).strip('-') or 'conversion'
                 data = convert_request('download', root, id=query['id'])
                 return self._send(200, data, 'application/octet-stream', f'{name}.lua')
+            if path == '/api/conversions/input-runner':
+                data = convert_request('runner', root, id=query['id'])
+                return self._send(200, data, 'application/octet-stream', 'input_runner.lua')
             if path != '/api/conversions':
                 return self._json({'error': 'unknown conversion endpoint'}, 404)
             return self._json(convert_request('status', root, id=query['id']) if 'id' in query
@@ -1020,6 +1026,9 @@ class Handler(BaseHTTPRequestHandler):
             if path == '/api/lua-pare/download':
                 data = job_request('lua_pare.py', 'download', root, id=identifier)
                 return self._send(200, data, 'application/octet-stream', f'pared-{identifier[:12]}.lua')
+            if path == '/api/lua-pare/input-runner':
+                data = job_request('lua_pare.py', 'runner', root, id=identifier)
+                return self._send(200, data, 'application/octet-stream', 'input_runner.lua')
             return self._json(job_request('lua_pare.py', 'status', root, id=identifier))
         return self._conversion_errors(action)
 

@@ -33,6 +33,10 @@ def cases(folder):
     add('startup-boundary', origin, (neutral,) * 84)
     add('long-horizon', origin, (neutral,) * 2200)
     add('failure', origin, (neutral,) * 125 + (origin.pad(stick=(-80, 0)),) * 900)
+    # A direction held through the countdown into gameplay: the first gameplay tick
+    # sees no new deflection, so only a table that plays the held ticks reproduces it.
+    held = origin.pad(stick=(80, 0))
+    add('pre-run', origin, (neutral,) * 76 + (held,) * 8 + (held,) * 200 + (neutral,) * 100)
     route = R.Route.from_json(V.route_of(paths['ganondorf-fox']))
     pads = []
     for pad in route.pads:

@@ -13,7 +13,7 @@ from urllib.error import HTTPError
 
 import lua_export as E
 import lua_pare as P
-from lua_inputs import parse, render
+from lua_inputs import parse, parse_table, render, with_pre
 import run_view as V
 
 
@@ -66,14 +66,87 @@ local inputs = {{"idle", 1}, {'all', 2, 'ABXYZLRS', 0, 255, 128, 129},
             with self.subTest(bad=bad), self.assertRaises(ValueError):
                 parse(bad)
 
+    def test_pre_field_grammar(self):
+        main = [['idle', 1], ['right', 2, 208]]
+        pre = [['sticks', 1, 168, 128, 128, 128]]
+        self.assertEqual(parse_table(render(main)), (main, []))
+        self.assertEqual(parse_table(render(main, pre)), (main, pre))
+        self.assertEqual(parse(render(main, pre)), main)
+        for text in ('local inputs = {pre = {{"right", 1, 168}}, {"idle", 1}}; return inputs',
+                     'local inputs = {{"idle", 1}, pre = {{"right", 1, 168},},}\nreturn inputs'):
+            with self.subTest(text=text):
+                self.assertEqual(parse_table(text), ([['idle', 1]], [['right', 1, 168]]))
+        self.assertEqual(parse_table('local inputs = {{"idle", 1}, pre = {}}; return inputs'), ([['idle', 1]], []))
+        for bad in ('local inputs = {{"idle", 1}, pre = {{"idle", 85}}}; return inputs',
+                    'local inputs = {{"idle", 1}, pre = {{"idle", 1}}, pre = {{"idle", 1}}}; return inputs',
+                    'local inputs = {{"idle", 1}, pre = {{"all", 1, "DU", 0,0,0,0}}}; return inputs',
+                    'local inputs = {{"idle", 1}, post = {{"idle", 1}}}; return inputs',
+                    'local inputs = {{"idle", 1}, pre = {{"idle", 1}} {"idle", 1}}; return inputs',
+                    'local inputs = {pre = {{"idle", 1}}}; return inputs'):
+            with self.subTest(bad=bad), self.assertRaises(ValueError):
+                parse_table(bad)
+
+    def test_pre_is_added_to_a_saver_table_as_its_last_field(self):
+        body = 'local inputs = {\n{"idle", 3},\n{"right", 1, 208}\n}\nreturn inputs'
+        self.assertEqual(with_pre(body, []), body)
+        joined = with_pre(body, [['right', 1, 168]])
+        self.assertEqual(joined, 'local inputs = {\n{"idle", 3},\n{"right", 1, 208},\npre = {\n{"right", 1, 168},\n},\n}\n'
+                                 'return inputs')
+        self.assertEqual(parse_table(joined), ([['idle', 3], ['right', 1, 208]], [['right', 1, 168]]))
+        with self.assertRaisesRegex(ValueError, 'already'):
+            with_pre(joined, [['idle', 1]])
+
+    def test_pre_run_samples_are_checked_against_the_hook(self):
+        def row(tick, x):
+            master = bytearray(272)
+            master[24] = x
+            data = {'tick': tick, 'raw': bytes(12).hex(), 'master': master.hex(), 'gameplay': {'input_saver_count': 2 * tick}}
+            data['gameplay']['input_saver_last'] = E.saver_sample(data).hex()
+            return data
+        rows = [row(tick, 40 if tick >= 83 else 0) for tick in range(1, 90)]
+        rows[-1]['gameplay']['input_saver_count'] = rows[-2]['gameplay']['input_saver_count'] + 2
+        self.assertNotIn('pre=', E.extraction_request({'samples': rows}))
+        request = E.extraction_request({'samples': rows}, pre_from=82)
+        high, low = E.saver_sample(rows[83]), E.saver_sample(rows[81])
+        self.assertTrue(request.endswith(',pre={{%d,%d},{%d,%d},{%d,%d}}}' % (
+            int.from_bytes(low[:4], 'big'), int.from_bytes(low[4:], 'big'),
+            *(int.from_bytes(high[:4], 'big'), int.from_bytes(high[4:], 'big')) * 2)), request)
+        rows[82]['gameplay']['input_saver_last'] = '0040000080808080'
+        with self.assertRaisesRegex(ValueError, 'tick 83'):
+            E.extraction_request({'samples': rows}, pre_from=82)
+
+    def test_replay_failure_names_pre_run_ticks_first(self):
+        follows = {'ticks': 393, 'targets': True, 'positions': 393}
+        matched, changed = {'matched': True, 'differences': {}}, {'matched': False, 'differences': {
+            'outcome': {'expected': 6, 'observed': 4}}}
+        self.assertIsNone(E.replay_failure(matched, follows, [84], 1))
+        self.assertEqual(E.replay_failure(changed, follows, [], 0),
+                         'Lua replay changed the outcome, timer or targets: {"outcome": {"expected": 6, "observed": 4}}')
+        message = E.replay_failure(changed, follows, [76, 77, 78, 84], 9)
+        self.assertTrue(message.startswith("The route has inputs before tick 85 (ticks 76-78, 84); the table's pre "
+                                           'field plays ticks 76-84. Lua replay changed the outcome'), message)
+        self.assertIn('reads them all as neutral', E.replay_failure(changed, follows, [3], 0))
+        self.assertIn('stands where', E.replay_failure(matched, follows | {'positions': 300}, [84], 1))
+        self.assertNotIn('standard', message + E.replay_failure(changed, follows, [], 0))
+
+    def test_pre_run_ticks_are_the_non_neutral_pads_before_run_start(self):
+        neutral = object()
+        pads = [neutral] * 80 + ['held'] * 2 + [neutral] + ['held'] + ['gameplay'] * 10
+        self.assertEqual(E.pre_run_ticks(pads, neutral), [81, 82, 84])
+        self.assertEqual(E.pre_run_ticks([neutral] * 100, neutral), [])
+
     def test_pare_lua_upload_is_reserialized_as_data(self):
         source = '-- ignored\rerror("do not run")\nlocal inputs = {{"idle", 1}}; return inputs'
-        commands, header = P.read_table(source)
-        self.assertEqual(header, {})
+        commands, pre, header = P.read_table(source)
+        self.assertEqual((header, pre), ({}, []))
         self.assertEqual(parse(render(commands)), [['idle', 1]])
         self.assertNotIn('error', render(commands))
         with self.assertRaisesRegex(ValueError, 'Start'):
             P.read_table(render([['all', 1, 'S', 128, 128, 128, 128]]))
+        with self.assertRaisesRegex(ValueError, 'Start'):
+            P.read_table(render([['idle', 1]], [['all', 1, 'S', 128, 128, 128, 128]]))
+        commands, pre, _ = P.read_table(render([['idle', 1]], [['right', 1, 168]]))
+        self.assertEqual(parse_table(render(commands, pre)), ([['idle', 1]], [['right', 1, 168]]))
 
     def test_pare_lua_upload_checks_mismatch_pairing_and_modes(self):
         fighter, course = 'ganondorf', 'fox-targets'
@@ -269,9 +342,26 @@ local inputs = {{"idle", 1}, {'all', 2, 'ABXYZLRS', 0, 255, 128, 129},
                         urlopen(request)
                     self.assertEqual(error.exception.code, 403)
                     error.exception.close()
+                # The job has no runtime, so the viewer relays the runner's refusal.
+                with self.assertRaises(HTTPError) as error:
+                    urlopen(base + '/api/lua-export/input-runner?id=' + first['id'])
+                self.assertEqual(error.exception.code, 400)
+                error.exception.close()
+            runtime = self.root / 'runtime'
+            (runtime / 'upstream/lua').mkdir(parents=True)
+            (runtime / 'upstream/lua/input_runner.lua').write_bytes(b'-- patched runner')
+            identity = json.loads((folder / 'identity.json').read_text()) | {'runtime': 'r'}
+            (folder / 'identity.json').write_text(json.dumps(identity))
+            with patch.object(E.L, 'runtime', return_value=(runtime, {'runner_patch_sha256': 'p'})) as installed:
+                self.assertEqual(E.runner(first['id'], exports), b'-- patched runner')
+                installed.assert_called_with('r')
+            with patch.object(E.L, 'runtime', return_value=(runtime, {})), self.assertRaisesRegex(ValueError, 'unpatched'):
+                E.runner(first['id'], exports)
             (folder / 'export.lua').write_bytes(table + b'\n-- changed')
             with self.assertRaisesRegex(ValueError, 'changed'):
                 E.download(first['id'], exports)
+            with self.assertRaisesRegex(ValueError, 'changed'):
+                E.runner(first['id'], exports)
         finally:
             server.shutdown()
             server.server_close()
@@ -411,6 +501,30 @@ local inputs = {{"idle", 1}, {'all', 2, 'ABXYZLRS', 0, 255, 128, 129},
         with patch.object(A, 'reference_core', lambda row: row), patch.object(A, 'motion_names', lambda f: {}):
             again = A.action_starts(E.parse(text), restart, 85, 'ganondorf')
         self.assertEqual([s['tick'] for s in again], [85, 88, 91, 92])
+
+    def test_annotations_skip_the_pre_field(self):
+        A = E.A
+        text = ('local inputs = {\n{"all", 3, "X", 49, 126, 128, 128},\n{"idle", 4},\npre = {\n'
+                '{"right", 2, 168},\n},\n}\nreturn inputs')
+        starts = [{'frame': 1, 'tick': 85, 'label': 'KneeBend (24)', 'timer': '0.00'},
+                  {'frame': 5, 'tick': 89, 'label': 'Wait (14)', 'timer': '0.07'}]
+        annotated = A.annotate(text, starts)
+        self.assertIn('-- KneeBend (24) tick: 85 [0.00]\n{"all", 3', annotated)
+        self.assertIn('-- Wait (14) tick: 89 [0.07]\n{"idle", 4}', annotated)
+        self.assertIn('pre = {\n{"right", 2, 168}', annotated)
+        self.assertEqual(parse_table(annotated), parse_table(text))
+
+    def test_header_explains_pre_only_when_present(self):
+        identity = {'pairing': ['ganondorf', 'mewtwo-targets'], 'clock': 1, 'runtime': 'r', 'game': 'g',
+                    'setup': E.I.setup_for('ganondorf', 'mewtwo-targets'), 'route': 'x',
+                    'codes': E.I.gecko_for('ganondorf', 'mewtwo-targets'), 'reference': {'kind': 'observed_reference'}}
+        plain, held = E.metadata(identity, {'scene_ticks': 393}), E.metadata(identity, {'scene_ticks': 393}, pre_frames=1)
+        self.assertNotIn('pre field', plain)
+        self.assertIn('This table has a pre field: the inputs of tick 84, before', held)
+        for text in (plain, held):
+            self.assertIn('input-runner-pre.patch', text)
+            self.assertIn('index 0 is tick 84', text)
+            self.assertEqual(parse(text + render([['idle', 1]])), [['idle', 1]])
 
     def test_annotation_legend_only_when_annotated(self):
         identity = {'pairing': ['ganondorf', 'fox-targets'], 'clock': 1, 'runtime': 'r', 'game': 'g',

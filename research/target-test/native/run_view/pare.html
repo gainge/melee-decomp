@@ -58,7 +58,10 @@
     <div id="output" class="actions" hidden>
       <button id="view-lua" type="button" aria-haspopup="dialog">View Lua</button>
       <a id="download-lua" class="download" download>Download Lua</a>
+      <a id="download-runner" class="download" download hidden>Download input_runner.lua</a>
     </div>
+    <p id="pre-note" class="note" hidden>This table holds inputs before run start in its pre field.
+      Only the patched input_runner.lua plays them; the upstream module ignores pre.</p>
   </section>
 </main>
 <dialog id="lua-preview" aria-labelledby="lua-preview-title">

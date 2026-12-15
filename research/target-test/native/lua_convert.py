@@ -337,8 +337,8 @@ def main():
     if args.command == 'request':
         request = json.load(sys.stdin)
         operation = request['operation']
-        if operation == 'download':
-            sys.stdout.buffer.write(E.download(request['id'], args.root))
+        if operation in ('download', 'runner'):
+            sys.stdout.buffer.write((E.download if operation == 'download' else E.runner)(request['id'], args.root))
             return 0
         if operation == 'upload':
             value = upload(base64.b64decode(request['data'], validate=True), args.root)

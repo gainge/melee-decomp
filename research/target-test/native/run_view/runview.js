@@ -202,6 +202,11 @@ if (typeof document !== 'undefined') (() => {
     }
   }
 
+  function preNote(frames) {
+    return `This table holds the ${frames} tick${frames === 1 ? '' : 's'} before run start in its pre field. ` +
+      'Only the patched input_runner.lua plays them; the upstream module ignores pre and the run will not reproduce.';
+  }
+
   function renderExport(row, value) {
     const active = ['queued', 'preparing', 'extracting', 'verifying'].includes(value.state);
     const button = el('button', { disabled: active, onclick: async () => {
@@ -222,8 +227,13 @@ if (typeof document !== 'undefined') (() => {
       actions.append(badge('Lua outcome verified', 'ok'),
         el('button', { 'aria-haspopup': 'dialog', onclick: () => LuaPreview.show(href) }, 'View Lua'),
         el('a', { href, download: '' }, 'Download Lua'));
+      if (value.pre_frames) {
+        actions.append(el('a', { href: `/api/lua-export/input-runner?id=${encodeURIComponent(value.id)}`, download: '' },
+          'Download input_runner.lua'));
+      }
     }
-    fill($('lua-export'), actions, value.state !== 'ready' ? el('p', { class: 'note muted' }, value.message) : null);
+    fill($('lua-export'), actions, value.state !== 'ready' ? el('p', { class: 'note muted' }, value.message)
+      : value.pre_frames ? el('p', { class: 'note muted' }, preNote(value.pre_frames)) : null);
   }
 
   // ---- browse --------------------------------------------------------------

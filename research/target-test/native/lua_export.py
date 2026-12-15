@@ -32,7 +32,7 @@ import extra_codes as X
 import lua_annotate as A
 import dtm_reference as F
 import trace_core as T
-from lua_inputs import parse
+from lua_inputs import parse, parse_table, with_pre
 
 sys.path.insert(0, str(V.TT / 'scripts'))
 import lua_dolphin as L
@@ -51,6 +51,8 @@ JOB_SECONDS = 1200
 MAX_STORAGE = 8 * 1024**3
 MAX_PENDING = 128
 ID = re.compile(r'^[0-9a-f]{64}$')
+# InputSaver's first record (buffer slot 169) is this scene tick's input.
+FIRST_INPUT = 85
 
 
 def sha(data):
@@ -78,7 +80,7 @@ def lock(root, name, blocking=True):
 
 def sources(entry=None):
     """The code a job executes: `entry` (this exporter by default) and every
-    project module it imports, plus the runner script and runtime patch."""
+    project module it imports, plus the runner script and runtime patches."""
     # Export uses the viewer's route/evidence helpers, never stage_document's
     # rendering imports. Those pull in search/model tools unrelated to Lua.
     excluded = {'native/run_view.py': {'stage_view', 'virtual_stage'}}
@@ -100,7 +102,8 @@ def sources(entry=None):
                     candidate = directory / (module.replace('.', '/') + '.py')
                     if candidate.is_file():
                         pending.append(candidate)
-    for name in ('scripts/lua_export_runner.lua', 'scripts/linux-host/lua-headless.patch'):
+    for name in ('scripts/lua_export_runner.lua', 'scripts/linux-host/lua-headless.patch',
+                 'scripts/linux-host/input-runner-pre.patch'):
         found[name] = (V.TT / name).read_bytes()
     return dict(sorted(found.items()))
 
@@ -500,7 +503,9 @@ def saver_sample(row):
     return flags.to_bytes(2, 'little') + raw[6:8] + bytes((axis + 128) % 256 for axis in master[24:28])
 
 
-def extraction_request(result):
+def extraction_request(result, pre_from=None):
+    """The saver's extraction request: the endpoint, a final tick the hook may
+    have missed, and the observed samples of ticks `pre_from`..84 for `pre`."""
     rows = result['samples']
     last = rows[-1]
     count = last['gameplay']['input_saver_count']
@@ -510,9 +515,42 @@ def extraction_request(result):
         if previous['gameplay']['input_saver_last'] != saver_sample(previous).hex():
             raise ValueError('final input cannot be reconstructed consistently with the InputSaver hook')
     sample = saver_sample(last)
-    return ("return {scene_frame=%d,count=%d,append_final=%s,high=%d,low=%d}" %
+    pre = ''
+    if pre_from is not None:
+        if [row['tick'] for row in rows[pre_from - 1:FIRST_INPUT - 1]] != list(range(pre_from, FIRST_INPUT)):
+            raise ValueError('source playback did not observe every pre-run tick')
+        samples = []
+        for row in rows[pre_from - 1:FIRST_INPUT - 1]:
+            # The hook records the countdown too; the saver just never reads it.
+            if row['gameplay']['input_saver_last'] != saver_sample(row).hex():
+                raise ValueError(f"pre-run input at tick {row['tick']} cannot be reconstructed consistently "
+                                 'with the InputSaver hook')
+            data = saver_sample(row)
+            samples.append('{%d,%d}' % (int.from_bytes(data[:4], 'big'), int.from_bytes(data[4:], 'big')))
+        pre = ',pre={%s}' % ','.join(samples)
+    return ("return {scene_frame=%d,count=%d,append_final=%s,high=%d,low=%d%s}" %
             (last['tick'], count, str(missing).lower(),
-             int.from_bytes(sample[:4], 'big'), int.from_bytes(sample[4:], 'big')))
+             int.from_bytes(sample[:4], 'big'), int.from_bytes(sample[4:], 'big'), pre))
+
+
+def pre_run_ticks(pads, neutral):
+    """Ticks before the table's first input whose pads are not neutral."""
+    return [tick for tick, pad in enumerate(pads[:FIRST_INPUT - 1], 1) if pad != neutral]
+
+
+def pre_ticks(frames):
+    ticks = tick_ranges(range(FIRST_INPUT - frames, FIRST_INPUT))
+    return ('tick ' if frames == 1 else 'ticks ') + ticks
+
+
+def tick_ranges(ticks):
+    spans = []
+    for tick in ticks:
+        if spans and spans[-1][1] == tick - 1:
+            spans[-1][1] = tick
+        else:
+            spans.append([tick, tick])
+    return ', '.join(str(a) if a == b else f'{a}-{b}' for a, b in spans)
 
 
 def following(source, replay):
@@ -534,7 +572,7 @@ def input_coverage(commands, extraction, horizon):
             'appended_final': extraction['appended_final'], 'endpoint_scene_tick': horizon}
 
 
-def trial(folder, name, movie, codes, config, identity, setup, ticks, extract=False):
+def trial(folder, name, movie, codes, config, identity, setup, ticks, extract=False, pre_from=None):
     directory, result = folder / name, {}
     files = {'export-config.lua': "return {mode='%s',sheik=%s}" % (config, str(identity['pairing'][0] == 'sheik').lower())}
     if config in ('replay', 'playback'):
@@ -549,7 +587,7 @@ def trial(folder, name, movie, codes, config, identity, setup, ticks, extract=Fa
             if config in ('replay', 'playback') and any(row['movie_consumption']['play_mode'] == 2 for row in result['samples']):
                 raise ValueError('movie playback remained active during Lua gameplay')
             if extract:
-                (directory / 'extract.request').write_text(extraction_request(result))
+                (directory / 'extract.request').write_text(extraction_request(result, pre_from))
                 for address in (L.cg.PRODUCE[0], L.cg.TICK_END[0]):
                     runtime.rsp.breakpoint(address, on=False)
                 runtime.rsp.send('c')
@@ -571,7 +609,7 @@ def trial(folder, name, movie, codes, config, identity, setup, ticks, extract=Fa
     return result
 
 
-def metadata(identity, expected, annotated=False):
+def metadata(identity, expected, annotated=False, pre_frames=0):
     fighter, course = identity['pairing']
     setup = {key: identity[key] for key in ('pairing', 'clock', 'runtime', 'setup', 'codes', 'game')}
     setup['endpoint'] = expected
@@ -587,15 +625,21 @@ def metadata(identity, expected, annotated=False):
         *([A.LEGEND] if annotated else []),
         f'Tested runtime identity: {identity["runtime"]}',
         'TASLabz/dolphin-lua-core d5b0f9ee0ef03881a04480d60a7337267785c9d4',
-        'tauKhan1/ssbm-lua-core-and-replay-system 6b227704a20922fdab54b0c4f5560e46a5b234e0',
+        'tauKhan1/ssbm-lua-core-and-replay-system 6b227704a20922fdab54b0c4f5560e46a5b234e0,',
+        'input_runner.lua with the pre-run patch (scripts/linux-host/input-runner-pre.patch).',
+        *([f'This table has a pre field: the inputs of {pre_ticks(pre_frames)}, before its first input.',
+           'Only the patched input_runner.lua plays it (the run viewer offers it beside this file); the',
+           'unpatched upstream runner ignores pre, and this run does not reproduce without it.']
+          if pre_frames else []),
         f'Initialization: Melee NTSC 1.02; clock {identity["clock"]}; costume {identity["setup"]["costume"]}; port 1.',
         'Use the pinned runtime/modules and the documented cold boot. No private savestate is required.',
         'Place this file at Sys/Scripts/inputfiles/export.lua. Load input_runner and Melee_core.',
         'On start: input_runner.interpretInputFile("export"); Melee_core.timerRestart().',
-        'On each callback: Melee_core.timerUpdate(); during BTT gameplay call',
+        'On each callback: Melee_core.timerUpdate(); during the BTT scene, countdown included, call',
         'input_runner.executeInputs(Melee_core.timerCurrentFrame() + 1).',
         'An input set during one scene frame is consumed on the next tick, so each table frame is one tick\'s',
-        'input, from tick 85; do not trim the table. timerNextInput() is a tick late on some pairings.',
+        'input, from tick 85; do not trim the table. timerNextInput() is a tick off on some pairings.',
+        'Index 1 is tick 85; indices 0 and below read pre backwards from run start (index 0 is tick 84).',
         'Movie playback must be inactive during gameplay. Four standard GC ports; neutral host controls.',
         'InputSaver is required for extraction only. Disable it for replay.',
         'Sheik: hold A through stage load.' if fighter == 'sheik' else 'Select the recorded fighter and course using the codes below.',
@@ -649,6 +693,7 @@ def source_pass(folder, origin, pads, horizon, codes, identity, cal, label='sour
     """Play `pads` with InputSaver, rescheduling until the consumed inputs are
     the pads; the source result, its trial name and the schedule it used."""
     padded = tuple(pads[:horizon]) + (origin.neutral(),) * 100
+    held = pre_run_ticks(pads[:horizon], origin.neutral())
     first, stride = cal['first'], cal['stride']
     schedule = list(schedule or [first + i * stride for i in range(len(padded) + 1)])
     while len(schedule) <= len(padded):
@@ -658,7 +703,7 @@ def source_pass(folder, origin, pads, horizon, codes, identity, cal, label='sour
         movie = movie_for(origin, padded, cal['prefix'], schedule, bytes.fromhex(cal['calibration']['startup']['origin']))
         name = f'{label}-{attempt + 1}'
         source = trial(folder, name, movie, codes + [('InputSaver', cal['saver'])], 'extract', identity,
-                       origin.setup, horizon, extract=True)
+                       origin.setup, horizon, extract=True, pre_from=held[0] if held and horizon >= FIRST_INPUT else None)
         observed = offsets(source, movie)
         shifted = aligned(source, pads, origin)
         write_json(folder / f'{name}/alignment.json', {'first_shifted_tick': shifted, 'offsets': observed})
@@ -668,6 +713,37 @@ def source_pass(folder, origin, pads, horizon, codes, identity, cal, label='sour
         while len(schedule) <= len(padded):
             schedule.append(schedule[-1] + stride)
     raise ValueError(f'source playback is shifted at tick {shifted} after four scheduling attempts')
+
+
+def saver_pre(folder, name):
+    """The `pre` commands the saver made of the source pass's pre-run ticks.
+    Leading idle frames are dropped: the saver reads them as neutral, which is
+    what a table plays before its pre-run inputs."""
+    path = folder / name / 'Sys/Scripts/inputfiles/pre.lua'
+    if not path.is_file():
+        return []
+    pre = parse(path.read_text())
+    while pre and pre[0][0] == 'idle':
+        pre.pop(0)
+    return pre
+
+
+def replay_failure(comparison, follows, held, pre_frames):
+    """Why a replay is not the route, or None. Inputs before run start lead the
+    message: they are the first suspect whenever a route has them."""
+    if comparison['matched'] and follows['targets'] and follows['positions'] == follows['ticks']:
+        return None
+    # The endpoint alone passes a short route replayed a tick off: a table is the route when the replay
+    # goes where the source playback went.
+    problem = ('changed the outcome, timer or targets: ' + json.dumps(comparison['differences'])
+               if not comparison['matched'] else
+               f"reaches the endpoint by another way: the fighter stands where the source's did on "
+               f"{follows['positions']} of {follows['ticks']} ticks")
+    if not held:
+        return f'Lua replay {problem}'
+    carried = (f"the table's pre field plays {pre_ticks(pre_frames)}" if pre_frames else
+               'InputSaver reads them all as neutral, so the table has no pre field')
+    return f'The route has inputs before tick {FIRST_INPUT} (ticks {tick_ranges(held)}); {carried}. Lua replay {problem}'
 
 
 def finish(folder, identity, origin, pads, expected, source, name, cal, codes):
@@ -680,8 +756,15 @@ def finish(folder, identity, origin, pads, expected, source, name, cal, codes):
         raise ValueError('Upstream InputSaver starts at buffer slot 169; this horizon ends before any exportable inputs')
     commands = parse(body)
     coverage = input_coverage(commands, extraction, horizon)
+    pre = saver_pre(folder, name)
+    pre_frames = sum(command[1] for command in pre)
+    if pre and not L.runtime(identity['runtime'])[1].get('runner_patch_sha256'):
+        raise ValueError('the Lua runtime cannot play pre-run inputs; install it again with build_lua_dolphin.py')
+    body = with_pre(body, pre)
     write_json(folder / 'format.json', coverage | {'commands': len(commands),
-                                      'saver_start_index': 169, 'replay_callback': 'timerCurrentFrame() + 1'})
+                                      'saver_start_index': 169, 'replay_callback': 'timerCurrentFrame() + 1',
+                                      'pre': {'commands': len(pre), 'frames': pre_frames,
+                                              'first_tick': FIRST_INPUT - pre_frames} if pre else None})
     (folder / 'inputs.lua').write_text(body)
     update(folder, 'verifying', 'Replaying the extracted table in a fresh process without InputSaver')
     replay = trial(folder, 'replay', cal['boot'], codes, 'playback', identity, origin.setup, horizon)
@@ -689,38 +772,34 @@ def finish(folder, identity, origin, pads, expected, source, name, cal, codes):
         raise ValueError('independent replay boot RNG differs from source playback')
     comparison, follows = compare(expected, endpoint(replay)), following(source, replay)
     changed = [a['tick'] for a, b in zip(source['samples'], replay['samples']) if a['raw'][:22] != b['raw'][:22]]
+    held = pre_run_ticks(pads[:horizon], origin.neutral())
     write_json(folder / 'normalization.json', {'changed_consumed_input_ticks': changed,
-               'startup_non_neutral_ticks': [i + 1 for i, pad in enumerate(pads[:84]) if pad != origin.neutral()],
+               'startup_non_neutral_ticks': held,
                'source_analog_trigger_ticks': [i + 1 for i, pad in enumerate(pads[:horizon])
                                                if any(R.RECORD.unpack(pad.record)[1:3])]})
     write_json(folder / 'verification.json', {'expected': expected, 'source': endpoint(source),
                'replay': endpoint(replay), 'comparison': comparison, 'following': follows,
                'input_saver_during_replay': False})
-    held = '; the route has inputs before tick 85, which an InputSaver table cannot carry' \
-        if any(pad != origin.neutral() for pad in pads[:84]) else ''
-    if not comparison['matched']:
-        raise ValueError('standard Lua replay changed the outcome, timer or targets: ' + json.dumps(comparison['differences']) + held)
-    if not follows['targets'] or follows['positions'] != follows['ticks']:
-        # The endpoint alone passes a short route replayed a tick off: a table is the route when the replay
-        # goes where the source playback went.
-        raise ValueError(f"standard Lua replay reaches the endpoint by another way: the fighter stands where the source's "
-                         f"did on {follows['positions']} of {follows['ticks']} ticks" + held)
+    failure = replay_failure(comparison, follows, held, pre_frames)
+    if failure:
+        raise ValueError(failure)
     # Annotate from the replay just verified: the table's frame 1 is the tick
     # the saver's first record feeds, `duration` frames before the endpoint.
     first_tick = horizon - coverage['duration'] + 1
-    publish_table(folder, identity, expected, body, commands, replay, first_tick)
+    publish_table(folder, identity, expected, body, commands, replay, first_tick, pre_frames=pre_frames)
 
 
 def publish_table(folder, identity, expected, body, commands, replay, first_tick,
-                  message='Lua outcome verified', **fields):
+                  message='Lua outcome verified', pre_frames=0, **fields):
     L.runtime(identity['runtime'])
     starts = A.action_starts(commands, replay['samples'], first_tick, identity['pairing'][0])
     body = A.annotate(body, starts)
     write_json(folder / 'annotations.json', {'first_tick': first_tick, 'starts': starts})
-    output = (metadata(identity, expected, annotated=True) + body).encode()
-    parse(output.decode())
+    output = (metadata(identity, expected, annotated=True, pre_frames=pre_frames) + body).encode()
+    parse_table(output.decode())
     (folder / 'export.lua').write_bytes(output)
-    update(folder, 'ready', message, outcome_verified=True, lua_sha256=sha(output), endpoint=expected, **fields)
+    update(folder, 'ready', message, outcome_verified=True, lua_sha256=sha(output), endpoint=expected,
+           pre_frames=pre_frames, **fields)
 
 
 def execute(folder):
@@ -844,6 +923,17 @@ def download(identifier, root=ROOT):
     return data
 
 
+def runner(identifier, root=ROOT):
+    """The patched input_runner.lua a ready table was verified with; it plays
+    the table's pre field, which the upstream module ignores."""
+    download(identifier, root)
+    identity = json.loads((job_dir(identifier, root) / 'identity.json').read_text())
+    installed, manifest = L.runtime(identity['runtime'])
+    if not manifest.get('runner_patch_sha256'):
+        raise ValueError('this table was verified with the unpatched upstream input_runner.lua')
+    return (installed / 'upstream/lua/input_runner.lua').read_bytes()
+
+
 def latest(path, root=ROOT):
     _, route = read_document(Path(path))
     digest = R.Route.from_json(route).sha256()
@@ -918,8 +1008,8 @@ def main():
     if args.command == 'request':
         request = json.load(sys.stdin)
         operation = request['operation']
-        if operation == 'download':
-            sys.stdout.buffer.write(download(request['id'], args.root))
+        if operation in ('download', 'runner'):
+            sys.stdout.buffer.write((download if operation == 'download' else runner)(request['id'], args.root))
             return 0
         if operation == 'prepare':
             value = prepare(Path(request['path']), Path(request['build']), args.root, retry=request.get('retry', False))

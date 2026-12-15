@@ -56,6 +56,7 @@
     $('job-status').className = job.state === 'blocked' || job.state === 'interrupted' ? 'error' : 'note';
     $('retry').hidden = job.state !== 'blocked' && job.state !== 'interrupted';
     $('stats').hidden = $('output').hidden = !ready;
+    $('download-runner').hidden = $('pre-note').hidden = !(ready && job.pre_frames);
     if (!ready) return;
     const { timer_seconds, timer_subframes } = job.endpoint;
     $('time').textContent = timer_seconds + '.' + String(Math.floor(99 * timer_subframes / 59)).padStart(2, '0');
@@ -64,6 +65,7 @@
     $('commands').textContent = `${job.stats.commands_before} → ${job.stats.commands_after}`;
     $('trailing').textContent = job.stats.trailing_frames;
     $('download-lua').href = endpoint + '/download?id=' + encodeURIComponent(job.id);
+    $('download-runner').href = endpoint + '/input-runner?id=' + encodeURIComponent(job.id);
   }
 
   async function poll(id) {

@@ -1,5 +1,6 @@
 -- The boot is driven by scene time because disc loading changes poll offsets.
--- InputSaver and input_runner are upstream modules, executed without edits.
+-- InputSaver is executed without edits; input_runner carries the vendored pre-run
+-- patch (linux-host/input-runner-pre.patch).
 local config = dofile('export-config.lua')
 package.path = 'Sys/Scripts/?.lua;' .. package.path
 local ready = false
@@ -33,6 +34,22 @@ local function save(request)
     while next_index < count do
         recorded_frames = recorded_frames + 1
         next_index = next_index + (env.isNotSkipFrame(next_index) and 2 or 1)
+    end
+    if request.pre then
+        -- Pre-run ticks pass through the same saver, so they get the table's own
+        -- normalization and run-length encoding. It reads them as if recorded from
+        -- slot 169, two slots per tick like the hook's buffer.
+        local pre = setmetatable({}, {__index = _G})
+        assert(loadfile('Sys/Scripts/input_saver.lua', 't', pre))()
+        pre.ReadValue32 = function(address)
+            if address == 0x804E6BF0 then return 169 + 2 * #request.pre end
+            local offset = address - 0x804E6BF4 - 169 * 8
+            local sample = request.pre[offset // 16 + 1]
+            assert(sample and offset % 16 < 8, 'InputSaver read outside the pre-run samples')
+            return sample[offset % 8 // 4 + 1]
+        end
+        pre.onScriptStart()
+        assert(os.rename('Sys/Scripts/inputfiles/inputs.lua', 'Sys/Scripts/inputfiles/pre.lua'))
     end
     if request.append_final then
         -- Completion can suppress the fighter hook on the last scene tick.

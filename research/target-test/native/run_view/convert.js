@@ -259,6 +259,8 @@ if (typeof document !== 'undefined') (() => {
         el('span', { class: 'message' }, v.message)),
       ready ? el('p', {}, el('a', { class: 'download', href: '/api/conversions/download?id=' + v.id }, 'Download Lua'),
         el('span', { class: 'note' }, ' Verified in Dolphin against the claimed time (source playback and an independent replay). Not native or capture evidence.')) : null,
+      ready && v.pre_frames ? el('p', {}, el('a', { class: 'download', href: '/api/conversions/input-runner?id=' + v.id }, 'Download input_runner.lua'),
+        el('span', { class: 'note' }, ` The recording holds input in the ${v.pre_frames} tick${v.pre_frames === 1 ? '' : 's'} before run start; the table's pre field carries ${v.pre_frames === 1 ? 'it' : 'them'}. Only this patched input_runner.lua plays pre.`)) : null,
       ['blocked', 'interrupted'].includes(v.state) && request.dtm
         ? el('p', {}, el('button', { onclick: () => submit(true, request) }, 'Retry')) : null,
       el('dl', { class: 'kv' }, [
