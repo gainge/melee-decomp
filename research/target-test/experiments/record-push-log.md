@@ -549,3 +549,11 @@ seed, a copy of E22's learned vocabulary (the system's own; no routes or orders)
 refining past the TAS (the user expects frames left), 16 h, 28 G cap (E22 peaked at 25 G). Child searches checked to
 carry `BTT_EXPORTABLE`. Question: does the neutral countdown cost time, and how far below 393 does the loop go?
 Side note: `test_frame_beam.py` fails before and after this change (`args.plan` missing from its fixture); not fixed here.
+- **E23 stopped** (2026-12-14 ~19:00, inside round 1, nothing kept): the user chose to carry pre-run inputs in Lua
+  playback (a `pre` field in the table, read backwards from run start) over keeping searches off the countdown, since
+  a buffered first input matters on some courses (Ice Climbers'). `--exportable` reverted.
+
+### E22b. E22's folder resumed for more frames (started 2026-12-14 ~19:05)
+
+`course-51` (best 393, two phases done, no escape yet), same settings, no `--target`, 12 h, 28 G cap. Branch rebased
+onto `research/target-test` (one viewer commit) first.
