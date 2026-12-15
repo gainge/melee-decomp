@@ -15,6 +15,13 @@ Ticks = frames + 125. The score is seconds × 100 + 99 × subframes // 59 (`rout
 
 ## Mistakes and surprises (read first)
 
+- **A registered record could not be exported to Lua.** The IBG 393 (and 400) hold the stick on tick 84; a Lua table
+  begins at tick 85 (InputSaver's slot 169), and without that input the replay fails at 319. The limit was documented
+  in `lua-exports.md`; the search never knew it. The error read "standard Lua replay…", which I took for a mode (IBG)
+  problem until a subagent traced it. Now `--exportable` (route.TABLE_START) and an error that names the ticks first.
+  Export a candidate record before calling it done.
+- **I logged "no `room` events" for E22 before grepping.** It held (0 events), but I checked afterwards. Grep first.
+
 - **The score formula was wrong for five days.** I used floor(frames × 100 / 60); the game shows seconds × 100 +
   99 × subframes // 59. They differ at a second's last frames: 299 frames is 4.99, not 4.98. Ganondorf's bars were
   one tick loose: RTA 5.99 needs ≤483 (359 frames shows 5.99), TAS 4.62 needs ≤401 (277 frames shows 4.62). The other
@@ -533,3 +540,12 @@ recipe transfer to the IBG course unchanged, and where does it stall?
 - E22 refining the 400 gave **393** (268 frames, **4.46**; broken 3,4,6,1,7,0,5,8,9,2); the loop stopped at its target
   after 9 h (25 G peak, no `room` events). Captured `loop-ganondorf-mewtwo-ibg-268-01`: **matched_terminal**, 393 ticks,
   4.46. Registered. **E22 final: 393**, 16 cs under the TAS.
+
+### E23. Ganondorf on Mewtwo's (IBG), exportable, from nothing (started 2026-12-14 ~18:10)
+
+Item 1 of the user's choice after the export failure: `--exportable` (searches, passes and trims keep the pads before
+tick 85 neutral; the account refuses routes with inputs there). `course-52-ganondorf-mewtwo-ibg`: E22's settings, no
+seed, a copy of E22's learned vocabulary (the system's own; no routes or orders), **no `--target`** so it keeps
+refining past the TAS (the user expects frames left), 16 h, 28 G cap (E22 peaked at 25 G). Child searches checked to
+carry `BTT_EXPORTABLE`. Question: does the neutral countdown cost time, and how far below 393 does the loop go?
+Side note: `test_frame_beam.py` fails before and after this change (`args.plan` missing from its fixture); not fixed here.
