@@ -1,13 +1,21 @@
-"""Read and write the upstream input-table grammar as data."""
+"""Read and write the upstream input-table grammar as data.
+
+A table may carry an optional `pre` field: commands for the ticks before the
+table's first input, read backwards from run start by the patched input_runner
+(lua-exports.md#pre-run-inputs). Its last frame is the tick before frame 1.
+"""
 import json
 import re
 
 TOKEN = re.compile(r'\s+|--[^\n]*|"[^"\\\n]*"|\x27[^\x27\\\n]*\x27|[0-9]+|[A-Za-z_][A-Za-z_0-9]*|[{},;=]')
 SHAPES = {'idle': 2, 'up': 3, 'down': 3, 'left': 3, 'right': 3, 'sticks': 6, 'all': 7}
 MAX_BYTES = 2_000_000
+# Every Target Test table starts on scene tick 85, so only 84 earlier ticks exist.
+PRE_LIMIT = 84
 
 
-def parse(text, limit=10000):
+def parse_table(text, limit=10000):
+    """The table's commands and its `pre` commands ([] when absent)."""
     if len(text) > MAX_BYTES:
         raise ValueError('input table exceeds 2 MB')
     tokens, offset = [], 0
@@ -32,10 +40,7 @@ def parse(text, limit=10000):
             raise ValueError(f'expected {expected!r} in input table')
         return token
 
-    for token in ('local', 'inputs', '=', '{'):
-        take(token)
-    commands, duration = [], 0
-    while cursor < len(tokens) and tokens[cursor] != '}':
+    def command():
         take('{')
         row = []
         while True:
@@ -63,14 +68,37 @@ def parse(text, limit=10000):
             values = values[1:]
         if any(type(v) is not int or not 0 <= v <= 255 for v in values):
             raise ValueError('stick values must be bytes')
-        duration += row[1]
-        if duration > limit:
-            raise ValueError('input table exceeds route horizon limit')
-        commands.append(row)
+        return row
+
+    def separator():
         if cursor < len(tokens) and tokens[cursor] == ',':
             take(',')
         elif cursor < len(tokens) and tokens[cursor] != '}':
             raise ValueError('missing command separator')
+
+    for token in ('local', 'inputs', '=', '{'):
+        take(token)
+    commands, pre, duration = [], None, 0
+    while cursor < len(tokens) and tokens[cursor] != '}':
+        if tokens[cursor] == 'pre':
+            if pre is not None:
+                raise ValueError('input table has more than one pre field')
+            for token in ('pre', '=', '{'):
+                take(token)
+            pre = []
+            while cursor < len(tokens) and tokens[cursor] != '}':
+                pre.append(command())
+                separator()
+            take('}')
+            if sum(row[1] for row in pre) > PRE_LIMIT:
+                raise ValueError(f'pre-run inputs exceed the {PRE_LIMIT} ticks before run start')
+        else:
+            row = command()
+            duration += row[1]
+            if duration > limit:
+                raise ValueError('input table exceeds route horizon limit')
+            commands.append(row)
+        separator()
     take('}')
     if cursor < len(tokens) and tokens[cursor] == ';':
         take(';')
@@ -80,9 +108,37 @@ def parse(text, limit=10000):
         take(';')
     if cursor != len(tokens) or not commands:
         raise ValueError('expected one nonempty input table')
-    return commands
+    return commands, pre or []
 
 
-def render(commands):
-    rows = ['{' + ', '.join(json.dumps(value) for value in row) + '},' for row in commands]
-    return '\n'.join(['local inputs = {', *rows, '};', 'return inputs', ''])
+def parse(text, limit=10000):
+    """The table's commands from run start; parse_table also returns `pre`."""
+    return parse_table(text, limit)[0]
+
+
+def rows(commands):
+    return ['{' + ', '.join(json.dumps(value) for value in row) + '},' for row in commands]
+
+
+def pre_field(pre):
+    """`pre` as the last field of a table constructor; nothing when empty."""
+    return ['pre = {', *rows(pre), '},'] if pre else []
+
+
+def render(commands, pre=()):
+    return '\n'.join(['local inputs = {', *rows(commands), *pre_field(pre), '};', 'return inputs', ''])
+
+
+def with_pre(body, pre):
+    """An InputSaver table `body` with `pre` added as its last field."""
+    if not pre:
+        return body
+    if parse_table(body)[1]:
+        raise ValueError('input table already has pre-run inputs')
+    end = body.rstrip().rfind('}')
+    head = body[:end].rstrip()
+    lines = [head if head.endswith((',', '{')) else head + ',', *pre_field(pre)]
+    result = '\n'.join(lines) + '\n' + body[end:]
+    if parse_table(result) != (parse(body), [list(row) for row in pre]):
+        raise ValueError('could not add pre-run inputs to the input table')
+    return result

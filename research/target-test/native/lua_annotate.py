@@ -17,7 +17,7 @@ from __future__ import annotations
 
 import struct
 
-from lua_inputs import TOKEN, parse
+from lua_inputs import TOKEN, parse_table
 from run_view import centiseconds, motion_names
 from trace_core import reference_core
 
@@ -69,18 +69,23 @@ def action_starts(commands, samples, first_tick, fighter):
 
 def annotate(text, starts):
     """`text` with each start's comment above the command whose frames hold it."""
-    commands = parse(text)
+    table = parse_table(text)
+    commands = table[0]
     # Locate each command's opening brace with the parser's own tokenizer, so
-    # braces inside comments or strings are never mistaken for commands.
-    braces, depth = [], 0
+    # braces inside comments or strings are never mistaken for commands. The
+    # `pre = {` field opens after '='; its commands precede run start.
+    braces, depth, previous = [], 0, None
     for match in TOKEN.finditer(text):
         token = match.group()
+        if token.isspace() or token.startswith('--'):
+            continue
         if token == '{':
             depth += 1
-            if depth == 2:
+            if depth == 2 and previous != '=':
                 braces.append(match.start())
         elif token == '}':
             depth -= 1
+        previous = token
     if len(braces) != len(commands):
         raise ValueError('could not locate every input command')
     spans, frame = [], 1
@@ -104,6 +109,6 @@ def annotate(text, starts):
         cursor = line
     out.append(text[cursor:])
     annotated = ''.join(out)
-    if parse(annotated) != commands:
+    if parse_table(annotated) != table:
         raise ValueError('annotations changed the input table')
     return annotated
