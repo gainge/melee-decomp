@@ -18,8 +18,10 @@ Ticks = frames + 125. The score is seconds × 100 + 99 × subframes // 59 (`rout
 - **A registered record could not be exported to Lua.** The IBG 393 (and 400) hold the stick on tick 84; a Lua table
   begins at tick 85 (InputSaver's slot 169), and without that input the replay fails at 319. The limit was documented
   in `lua-exports.md`; the search never knew it. The error read "standard Lua replay…", which I took for a mode (IBG)
-  problem until a subagent traced it. Now `--exportable` (route.TABLE_START) and an error that names the ticks first.
-  Export a candidate record before calling it done.
+  problem until a subagent traced it. Resolved on `research/target-test` (user's design): tables take an optional `pre`
+  field read backwards from run start, played by a vendored patch of tauKhan's `input_runner.lua` (PR patch beside it),
+  and the error names countdown ticks first. A `--exportable` search constraint was tried and reverted. Export a
+  candidate record before calling it done.
 - **I logged "no `room` events" for E22 before grepping.** It held (0 events), but I checked afterwards. Grep first.
 
 - **The score formula was wrong for five days.** I used floor(frames × 100 / 60); the game shows seconds × 100 +
