@@ -569,3 +569,5 @@ onto `research/target-test` (one viewer commit) first.
   (1.7 h). Second escape base next (descent-07).
 - E22b escape base 2 (descent-07): the standard family 0,7,1,6,4,3,5,8,9,2 at 428 → 421; refined to 414
   (0,7,4,6,1,3,5,8,9,2). Under IBG it stays ~20 ticks behind the 3,6,4,… family. Third escape base running (6.7 h in).
+- E22b escape base 3 (descent-08): 3,4,6,1,0,7,… 407 → 404, nothing under 393. Deep passes (rounds 5–6) kept 393.
+  **E22b final: 393** (8 h; ended by `--idle`). The recipe's floor on this course with IBG is 393.
