@@ -1,0 +1,89 @@
+From 0a9c0e01b733e9b065a2a4b78c5f8a207982d1e1 Mon Sep 17 00:00:00 2001
+From: Gibson Ainge <gainge@gmail.com>
+Date: Mon, 14 Dec 2026 19:15:21 -0700
+Subject: [PATCH] input_runner: play optional pre-run inputs
+
+An input file may give a field `pre` beside its commands: inputs made
+before its first input, such as a direction held through a countdown and
+buffered into the first frame. A table cannot otherwise carry them, so a
+run that buffers its first action does not reproduce.
+
+`pre` uses the same commands and is read backwards from the first input:
+executeInputs(0) plays its last frame, executeInputs(-1) the frame before,
+and so on, so a short list covers only the frames that matter. Indices it
+does not cover make no inputs, as before. Files without `pre` are read
+exactly as they were, and older runners ignore the field.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+---
+ README.md            |  1 +
+ lua/input_runner.lua | 27 ++++++++++++++++++++++++++-
+ 2 files changed, 27 insertions(+), 1 deletion(-)
+
+diff --git a/README.md b/README.md
+index 1f0f43b..528b4d1 100644
+--- a/README.md
++++ b/README.md
+@@ -4,5 +4,6 @@ Core functions for creating SSBM TASes with LUA core dolphin (https://github.com
+ ## Usage
+ Copy the folders or their contents to the root directory of your lua core Dolphin. The gecko code required, InputSaver, to save replays can be found in Sys/Gamesettings/GALE01.ini . If SSBM is played with InputSaver on, then during any match script input_saver.lua can be run to extract the inputs used so far in that match to /Sys/Scripts/inputfiles/inputs.lua . Only inputs progressing the game are being saved, so one can make TAS using Melee's own develop mode frame advance, while the replay can be played in real time later. The save replay may also of course be used in frame advance mode, if you wish to go back and modify your TAS from the middle and lack a savestate to do so conveniently. Inputs saved within Melee reset at the start of each match.
+ The produced input scripts consists of list of commands. The general format for the commands are name, duration in frames, parameters. The input script can be replayed by using a core module input_runner.lua . The module provides 2 main functions: interpretInputfile with input file name parameter, which reads input file in /Sys/Scripts/inputfiles/ and turns it into executable controller input list when called once at beginning. 2nd function executeInputs will then use that list to execute inputs from the index according to parameter. If the index is out of bounds, no inputs will be made.
++An input script may also give a field `pre` beside its commands, for inputs made before its first input, such as a direction held through a countdown and buffered into the first frame: `local inputs = {{"idle", 3}, {"all", 1, "A", 128, 128, 128, 128}, pre = {{"right", 2, 208}}}`. It uses the same commands and is read backwards from the first input: executeInputs plays its last frame at index 0, the frame before at index -1, and so on, so it needs to cover only the frames that matter. Indices below 1 that `pre` does not cover make no inputs, and versions of input_runner.lua without `pre` support ignore the field.
+ 
+ The pichubtt.lua script is provided as an replay example, it'll play back the inputs used in PTAS's pichu btt world record. pichubttFrameAdvance.lua is an example to showcase how the replay can be used in frame advance mode.
+diff --git a/lua/input_runner.lua b/lua/input_runner.lua
+index 77ae6a9..f46b045 100644
+--- a/lua/input_runner.lua
++++ b/lua/input_runner.lua
+@@ -2,6 +2,8 @@
+ local r = {}
+ local inputs = {}
+ local num_inputs = 0 
++local pre_inputs = {}
++local num_pre = 0
+ local x_orig = 0
+ local y_orig = 0
+ local cx_orig = 0
+@@ -83,6 +85,25 @@ function interpretInputFile(f)
+ 
+ 		parseCommand(entry)
+ 	end
++
++	-- Optional field pre: inputs held before the first input, such as a stick
++	-- buffered through a countdown. The last expanded entry belongs to index 0,
++	-- the one before it to index -1, so a short list covers only the last frames.
++	pre_inputs = {}
++	num_pre = 0
++	if input_script.pre ~= nil then
++		local main_inputs = inputs
++		local main_count = num_inputs
++		inputs = {}
++		num_inputs = 0
++		for _ , entry in ipairs(input_script.pre) do
++			parseCommand(entry)
++		end
++		pre_inputs = inputs
++		num_pre = num_inputs
++		inputs = main_inputs
++		num_inputs = main_count
++	end
+ end
+ 
+ r.interpretInputFile = interpretInputFile
+@@ -108,8 +129,12 @@ end
+ function executeInputs(index)
+ 
+ 	updateOrigin()
+-	if inputs[index] ~= nil then
++	if index <= 0 then
++		input = pre_inputs[num_pre + index]
++	else
+ 		input = inputs[index]
++	end
++	if input ~= nil then
+ 		buttons = input[1]
+  		if string.find(buttons, "A") ~= nil then
+ 			PressButton("A")		
+-- 
+2.53.0
+

@@ -1,0 +1,53 @@
+diff --git a/lua/input_runner.lua b/lua/input_runner.lua
+index 77ae6a9..f46b045 100644
+--- a/lua/input_runner.lua
++++ b/lua/input_runner.lua
+@@ -2,6 +2,8 @@
+ local r = {}
+ local inputs = {}
+ local num_inputs = 0 
++local pre_inputs = {}
++local num_pre = 0
+ local x_orig = 0
+ local y_orig = 0
+ local cx_orig = 0
+@@ -83,6 +85,25 @@ function interpretInputFile(f)
+ 
+ 		parseCommand(entry)
+ 	end
++
++	-- Optional field pre: inputs held before the first input, such as a stick
++	-- buffered through a countdown. The last expanded entry belongs to index 0,
++	-- the one before it to index -1, so a short list covers only the last frames.
++	pre_inputs = {}
++	num_pre = 0
++	if input_script.pre ~= nil then
++		local main_inputs = inputs
++		local main_count = num_inputs
++		inputs = {}
++		num_inputs = 0
++		for _ , entry in ipairs(input_script.pre) do
++			parseCommand(entry)
++		end
++		pre_inputs = inputs
++		num_pre = num_inputs
++		inputs = main_inputs
++		num_inputs = main_count
++	end
+ end
+ 
+ r.interpretInputFile = interpretInputFile
+@@ -108,8 +129,12 @@ end
+ function executeInputs(index)
+ 
+ 	updateOrigin()
+-	if inputs[index] ~= nil then
++	if index <= 0 then
++		input = pre_inputs[num_pre + index]
++	else
+ 		input = inputs[index]
++	end
++	if input ~= nil then
+ 		buttons = input[1]
+  		if string.find(buttons, "A") ~= nil then
+ 			PressButton("A")		
