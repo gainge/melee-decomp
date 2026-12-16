@@ -584,3 +584,26 @@ What it suggests for the system, as directions to explore:
 [manual-refinement-proposals.md](manual-refinement-proposals.md) (ways anchoring passes, stretches from off-route
 states with a pass back from earlier, a technique audit of the vocabulary, many starts over bigger beams, exhaustive
 short windows, wasted-tick reports, kept-route breaks in the log).
+
+## Mario on Marth's with IBG, second push (goal set 2026-12-15)
+
+Goal: beat RTA 7.78 (≤591 ticks) and TAS 7.60 (≤580) with IBG on. Best: the loop's **598** (7.88,
+`beam-mario-marth-ibg-473-01`, 9,8,7,4,3,6,5,0,1,2). From nothing the current loop reaches 613 (E14 + E19). Bars checked
+with `route.centiseconds`: 466 frames = 7.78, 455 = 7.58.
+
+### Where the 598 is held (diagnostic, 2026-12-15)
+
+Breaks 9@171, 8@223, 7@297, 4@366, 3@417, 6@420, 5@467, 0@511, 1+2@597. Every E13 stretch screen met it at
+5@467 and 1+2@597, even from leads of 11–27 ticks at 6, 3 and 4 (`polish-mario-598`). Both follow a flipper hit
+(434 at (−58, 91) carries Mario 21 units right onto the block he jumps to 5 from; 574 at (−94, −63) before the up
+special that takes 1+2).
+- Ways ablation (proposal 1) from the route's own 6@420 to target 5: with ways **467**, without 477 (arrives able
+  to act at 492, the route at 481). The route's way on this leg is the best known; the ways do not anchor it.
+
+### E24. Start-pool refinement (`native/pool.py`, proposals 2 and 4; started 2026-12-15)
+
+For each count k of targets: a pool search from two breaks before (`--until k --until-more 25`) writes the states
+through the k-th target by where and with what they can next act; the soonest-acting six are each screened to
+two targets further and judged there against the route; the best two are carried to the end; a gain is passed
+along again from three breaks earlier with the old route as a way. Frozen course-44 vocabulary and tables, ways
+484/527 and the best. A pool search at arena 30, beam 1500 peaked at 8 G.
