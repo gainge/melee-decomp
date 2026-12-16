@@ -649,3 +649,8 @@ over the top of the left side down to 2 and 1, against the 598's way back down t
   past the floor firing, takes 5 by down special from underneath (378) and 0 by the fireball (382), low with no
   jumps. **A search begun after 7 cannot land and dash jump: the way 7 is broken is fixed by then.** Searching
   0-first from 8@223 (`d-x223`, arrivals through 5).
+- 0-first from 8@223 (ways as before): 7 the 598's way again (up air, both jumps spent), fireball from (25, 76) at
+  329 (a place the shot table lacks for 0: its places span x −48 to 8), 5 by down special from under the floor,
+  both down by 385, soonest able to act 394 on the low floor (15, −20). From 7@297 with **no ways**: the same
+  (382; soonest acts 430; the one on the floor above 5 got there by down special, acts 432). The ways do not
+  cause it. Probe running: a floor waypoint (y 50, x 40–90) after 7 (`--floor`), the rest left to the beam.
