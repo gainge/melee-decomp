@@ -68,6 +68,7 @@ def ticks_of(path):
 
 
 DEFERRED = 0.15  # how far behind the best a base a phase skipped may be and still be an escape's
+SURVEYED = ('shots', 'commit', 'behind', 'aims', 'volleys', 'windows')   # what shot_survey writes to a vocabulary, per course
 LATE_LEAD = 0.7   # the share of an order's targets down at the least, for a lead to make an ask a near miss (near_misses)
 
 
@@ -491,6 +492,25 @@ class Course:
         for path in self.vocabularies[1:]:
             tidy.publish(path, first.read_bytes())
 
+    def shots(self):
+        """Where the fighter's projectiles break each target from, and how long firing holds it (shot_survey.py),
+        into every copy of the vocabulary, once. A fresh vocabulary knows only the shots its own searches
+        happened to fire, and nothing of what firing costs: priced by flight alone, and with no fighter set
+        aside while a projectile flies. Mario's from-nothing runs on Marth's course had 67 places and no
+        commit where the survey gives 1,439 and 43 ticks held; Pichu's on Samus's, 648 and none."""
+        first = self.vocabularies[0]
+        if first.exists() and self.state['origin'] in (pickle.loads(first.read_bytes()).get('commit') or {}):
+            return
+        self.run('shot_survey.py', [*self.shared, '--vocabulary', first, '--arena', self.args.arena], self.out / 'shots.log').wait()
+        surveyed, origin = pickle.loads(first.read_bytes()), self.state['origin']
+        for path in self.vocabularies[1:]:
+            # Only what the survey wrote: each copy keeps the kinds its own searches learned.
+            other = pickle.loads(path.read_bytes()) if path.exists() else {}
+            for key in SURVEYED:
+                if origin in (surveyed.get(key) or {}):
+                    other.setdefault(key, {})[origin] = surveyed[key][origin]
+            tidy.publish(path, pickle.dumps(other))
+
     def main(self):
         args, started, idle, longest, first = self.args, time.time(), 0, 0.0, None
         # A round is begun only with room for one as long as the longest so far, and the dearer tiers
@@ -503,6 +523,8 @@ class Course:
         tidy.sweep()
         if args.cycles:
             self.cycles()
+        if args.shots:
+            self.shots()
         while len(self.state['rounds']) < args.rounds and idle < args.idle and room(longest):
             if args.target and self.state['ticks'] and self.state['ticks'] <= args.target:
                 break
@@ -992,6 +1014,9 @@ def argument_parser():
     parser.add_argument('--polish-jobs', type=int, default=3, help='as polish.py --jobs')
     parser.add_argument('--polish-passes', type=int, default=1, help='as polish.py --passes')
     parser.add_argument('--cycles', action='store_true', help="survey the course's moving targets by phase first (window_survey.py)")
+    parser.add_argument('--shots', action=argparse.BooleanOptionalAction, default=True,
+                        help="survey the fighter's projectiles first (shot_survey.py), where the vocabulary has no record of "
+                             "what firing costs: seconds for a fighter with none")
     parser.add_argument('--survey', type=int, default=0, help='as frame_orders --survey, for each search of a later round')
     parser.add_argument('--joins', type=int, default=2, help='as frame_orders --joins, for each search of a later round')
     parser.add_argument('--wide-beam', type=int, default=0,

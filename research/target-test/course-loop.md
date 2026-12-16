@@ -34,11 +34,12 @@ can also launch and follow a loop ([from the search dashboard](#from-the-search-
   Fighters' vocabularies are kept as `local/tour/<fighter>-vocabulary.pkl`. A loop
   copies the vocabulary it is given (`--vocabulary`) and writes back what its searches
   learned when it ends.
-- **For a fighter with a projectile, a shot survey**
-  (`shot_survey.py --case CASE --build-dir BUILD --vocabulary VOCABULARY`, minutes). It writes where each of the fighter's specials breaks each target from into the
-  vocabulary the loop will use ([another fighter](#another-fighter)), with how long each
-  special holds the fighter: a search prices a shot place by its flight or by that hold,
-  whichever is more.
+- **For a fighter with a projectile, a shot survey.** The loop runs it itself before its
+  first round (`--shots`, on by default) wherever its vocabulary has no record of what
+  firing costs: `shot_survey.py` writes where each of the fighter's specials breaks each
+  target from, with how long each special holds the fighter, and a search prices a shot
+  place by its flight or by that hold, whichever is more. A fresh vocabulary without it
+  knows only the shots its searches stumbled on and prices firing as free.
 - **To read a finished route**, `leg_audit.py --case CASE --route ROUTE --build-dir BUILD`
   lists each leg's ticks, the ticks the fighter stood held in a move, and how far it
   travelled over the straight line: where a route is slow, with no record to hold it
@@ -100,6 +101,7 @@ and `--beside` and `--partial` on Yoshi's. They differ from the parser's default
 | `--descend-suffixes` | An ask that led the base by 8 ticks or more with at most three targets left, and then lost, has those targets asked in their other orders from its own frontier, ahead of the queue |
 | `--escape 3` | Once descents stop paying: the bases a phase skipped, then the asks that led a near-best base most and were given up, each searched whole and descended; kept only if sooner than the best |
 | `--after-descent 0` | No model rounds after the descents: straight to the deep passes |
+| `--shots` | On by default: the fighter's projectiles surveyed (`shot_survey.py`) into the loop's vocabularies before the first round, where they have no record of what firing costs. Every from-nothing Mario and Pichu run of the 2026-12 record push went without it (67 and 648 shot places, no commit, against 1,439 and 4,643 surveyed) |
 | `--cycles` | Moving targets surveyed by phase (`window_survey.py`) into the loop's vocabularies before the first round. Without it a search prices a moving target as if it stood at every place of its travel at once. On Mewtwo's course one first search came to 428 with it and 434 without (one sample) |
 | `--survey 2` | Each later search first measures up to two untaken pairs of targets on their own stretches, so an order built on them is priced by measurement rather than hope |
 | `--beside` | A round given to the best route's pass also searches orders on the other half of the arena |

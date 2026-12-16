@@ -52,6 +52,13 @@ def check(folder):
             arguments[arguments.index(flag) + 1:next((k for k in range(arguments.index(flag) + 1, len(arguments))
                                                       if arguments[k].startswith('--')), len(arguments))]
         calls.append((tool, arguments))
+        if tool == 'shot_survey.py':
+            # As the survey does: what firing costs, recorded for the course, so it is not surveyed again.
+            path = Path(value('--vocabulary'))
+            held = pickle.loads(path.read_bytes()) if path.exists() else {}
+            held.setdefault('commit', {})['fixture'] = {'held': 43, 'lead': 13}
+            path.write_bytes(pickle.dumps(held))
+            return Done()
         output = Path(value('--output'))
         if tool == 'frame_orders.py':
             if output.parent.name not in rounds:
@@ -158,6 +165,8 @@ def check(folder):
         [asked[asked.index('--seed') + 1] for asked in passes[2:4]] == ['0', '0'], 'two routes are refined side by side, once each'
     assert {asked[asked.index('--vocabulary') + 1] for asked in passes[:4]} == {str(out / 'vocabulary.pkl')}, 'every pass reads the pooled vocabulary'
     tools = [tool for tool, _ in calls]
+    assert tools[0] == 'shot_survey.py' and tools.count('shot_survey.py') == 1, 'shots are surveyed once, before the first round'
+    tools = tools[1:]
     assert tools[:6] == ['frame_orders.py', 'trim.py', 'frame_beam.py', 'frame_beam.py', 'trim.py', 'trim.py'], tools[:8]
     assert tools[6:14] == ['frame_orders.py'] * 3 + ['trim.py', 'trim.py', 'frame_beam.py', 'frame_beam.py', 'trim.py'], tools[:15]
     # Rounds 3 and 4 keep nothing within reach (a route of the best order, a tick behind what that order was refined
@@ -257,7 +266,7 @@ def check_refill(folder):
     best = folder / 'best.json'
     best.write_text(route(700))
     argv = ['--case', str(folder / 'case.json'), '--output', str(folder / 'out'), '--build-dir', str(folder),
-            '--arena', '30', '--poll', '0', '--refills', '2']
+            '--arena', '30', '--poll', '0', '--refills', '2', '--no-shots']
     course = C.Course(C.parse(argv), stand_in)
     course.state.update(best=str(best), ticks=700)
     course.orders(2)
@@ -345,7 +354,7 @@ def check_due_round(folder):
 
     best = folder / 'best.json'
     best.write_text(route(720))
-    argv = ['--case', str(folder / 'case.json'), '--output', str(folder / 'out'), '--build-dir', str(folder), '--poll', '0', '--wide-beam', '3000', '--rounds', '2']
+    argv = ['--case', str(folder / 'case.json'), '--output', str(folder / 'out'), '--build-dir', str(folder), '--poll', '0', '--no-shots', '--wide-beam', '3000', '--rounds', '2']
     course = C.Course(C.parse(argv), stand_in)
     (folder / 'out' / 'round-01').mkdir(parents=True)
     course.state.update(best=str(best), ticks=720, rounds=[
