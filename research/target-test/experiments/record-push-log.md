@@ -807,3 +807,14 @@ UCF 0.73; "quickly put together", no flipper damage boosts). Kept in `scratch/m2
   tick across while falling 2.3: from 7's break (≈(40, 80), jumps spent) the top of the floor over 5 is out of
   reach, and only a landing (jumps back) reaches it. To the guide the TAS's landing under 7 is a detour with no
   payoff. Design question to the user: a reach cone (drift against fall, by jumps left) in the guide's pricing.
+- Built `frame_beam --drift` (837fddd2a, off by default): a fighter in the air with its jumps spent is priced by
+  where its fall can take it (`geometry.Field.fallen`: within air speed / fall speed across per unit down, to a
+  place the target breaks from or a floor, then from the floor with its climb back). Mario: ratio 0.59. Priced
+  toward 5: after 7 (jumps spent) 52 by the fall against 57 by the climbing field; the down special breaks 5 from
+  beside its floor ((18, 30), 7 ticks), and the fall reaches there. The fall pricing is sound but not the lever here.
+- The TAS's landing under 7 pays at 6, not at 5 or 0: band 2 judges by the next two targets. From 262 to 6+3 with
+  strikes and `--drift`: band 2 **6@487, 3@495**; band 3 **6@481, 3@488** (TAS 453/462). Better, still 26 behind;
+  neither holds the TAS's way into 5. Bisecting from the TAS's 318 (landed under 7) and 331 (fireball pressed).
+- `test_frame_beam`'s sideways check had failed since `--plan` (226de2f95): its namespace lacked the field. Fixed;
+  the suite passes.
+
