@@ -700,7 +700,7 @@ over the top of the left side down to 2 and 1, against the 598's way back down t
   searched. First search of the user's order with it: **620** again (0@382, 4@525 vs 533). The survey alone does
   not make the line.
 
-### E25. Mario from the 598 with the surveyed vocabulary (started 2026-12-16 ~00:50)
+### E25. Mario from the 598 with the surveyed vocabulary (started 2026-12-16 00:15)
 
 `course-53-mario-marth-ibg`: E7's recipe (seed 598) with `mario-marth-ibg-surveyed.pkl`, `--descend-suffixes`, `--tries 3`
 and the model's rounds allowed after the descents (no `--after-descent 0`). Question: with fireballs priced at their
