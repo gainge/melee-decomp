@@ -826,3 +826,18 @@ UCF 0.73; "quickly put together", no flipper damage boosts). Kept in `scratch/m2
   from above standing with jumps and from below helpless cost the same to 6. The side-of-target correction
   (`side()`) runs only with `--through-depth` > 2 (default 2). Testing band 3 with `--through-depth 3` from 318.
 
+- Band 3 with `--through-depth 3` from 318: **6@479, 3@485** (5@382, 0@395): worse than depth 2. `side()` moves the
+  first target's place toward where the state is now, not where it will break it from; it is not the lever.
+- `pool-z` (order only, from the countdown; strikes, `--drift`) refined to **594** (9@169 8@210 7@297 5@346 0@426
+  4@464 6@488 3@493 1+2@593): a new system best, 3 over RTA's 591; still running.
+- Reading `chain()` again: for a state whose target is still to break, the leg to the next is priced from where the
+  state is (`after(end, next)`), and the move that breaks the target is not seen at all. A down special that takes 5
+  from beside its floor holds Mario ~40 ticks more than a down air through the floor (L-cancelled, 15 ticks after the
+  break), and the two states price alike until both have broken 5; by then only the first is kept.
+- Built `--outcomes` (off by default). `strike_survey` also records where each press leaves the fighter when it can
+  act again (followed as settle follows: stick let go or to a side, shield on alternate ticks): Mario/Marth 2,200
+  places, 64,018 outcomes, 250 s at 12 workers. Down air from the floor over 5: break 13, acting 28, standing at y 40
+  (TAS 383 → ~397). `geometry.Field.via` floods from every break place at its whole cost (break, then the way out,
+  then the guide to the next target) and labels each cell with the cheapest seed's part after the break; `chain()`
+  prices the leg after a state's unbroken target by that label. Testing band 3, `--through-depth 3`, `--drift` from
+  the TAS's 318 and 262.

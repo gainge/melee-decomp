@@ -235,7 +235,23 @@ class Field:
         return table((b'spread', struct.pack('<IIdddd', self.width, self.height, scale, fall, CELL, UPWARD), bytes(self.blocked),
                       b''.join(struct.pack('<Id', cell, cost) for cell, cost in sorted(costs.items()))), make)
 
-    def _flood(self, distance, queue, limit, scale=1.0, fall=1.0):
+    def via(self, seeds):
+        """For each cell, the least of the way to any of `seeds` and its cost, each (x, y, cost, what
+        it leaves), and what the seed that gives that least leaves (math.inf where none is reached):
+        `spread` that also says by which seed. A seed is a place to break a target from and what comes
+        after the break, so the cost is the whole of both and what it leaves the part after."""
+        costs, left = {}, {}
+        for x, y, cost, after in seeds:
+            cell = self.open_cell(x, y)
+            if cell is not None and cost < costs.get(cell, math.inf):
+                costs[cell], left[cell] = cost, after
+        distance = [math.inf] * (self.width * self.height)
+        labels = array('d', [math.inf]) * (self.width * self.height)
+        for cell, cost in costs.items():
+            distance[cell], labels[cell] = cost, left[cell]
+        return array('d', self._flood(distance, list(zip(costs.values(), costs.keys())), math.inf, labels=labels)), labels
+
+    def _flood(self, distance, queue, limit, scale=1.0, fall=1.0, labels=None):
         width, height, blocked = self.width, self.height, self.blocked
         heapq.heapify(queue)
         moves = [(di, dj) for di in (-1, 0, 1) for dj in (-1, 0, 1) if di or dj]
@@ -258,6 +274,8 @@ class Field:
                 step = scale * CELL * math.hypot(di, dj * climb)
                 if d + step < distance[neighbour]:
                     distance[neighbour] = d + step
+                    if labels is not None:
+                        labels[neighbour] = labels[cell]
                     heapq.heappush(queue, (d + step, neighbour))
         return distance
 

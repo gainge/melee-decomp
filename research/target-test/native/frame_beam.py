@@ -256,6 +256,7 @@ class Vocabulary:
         # shots: {course: {(x, y, target): ticks}}, the places a projectile fired there broke the target, ticks on (Beam.promise)
         self.shots = {}
         self.strikes = {}    # {course: {(x, y, target): ticks}}, the places a move pressed there broke the target, ticks on (a survey's)
+        self.outcomes = {}   # {course: {(x, y, target): [(ticks to the break, to acting, x, y, vx, vy, in the air, jumps used, motion)]}}: where such a move left the fighter (strike_survey)
         self.windows = {}    # {course: {target: {'period', 'step', 'phases': {phase: [(x, y, ticks)]}}}}: when a moving target breaks from where (window_survey)
         self.behind = {}     # {course: {(x, y, target): (ticks, mask)}}: a shot good once the targets of the mask are broken (shot_survey)
         self.volleys = {}    # {course: {(x, y): {targets}}}: the sets of targets one press there broke together (Beam.shot, shot_survey)
@@ -295,7 +296,8 @@ class Vocabulary:
     def save(self, path):
         tidy.publish(path, pickle.dumps({'pads': self.pads, 'grain': (POSITION, VELOCITY), 'later': self.LATER, 'known': self.known,
                                        'shots': self.shots, 'commit': self.commit, 'strikes': self.strikes,
-                                       'windows': self.windows, 'behind': self.behind, 'volleys': self.volleys, 'aims': self.aims}))
+                                       'windows': self.windows, 'behind': self.behind, 'volleys': self.volleys, 'aims': self.aims,
+                                       'outcomes': self.outcomes}))
 
     def load(self, path):
         """What an earlier search of the same fighter learned: kinds are the fighter's, not the course's.
@@ -305,7 +307,7 @@ class Vocabulary:
         if kept['pads'] == self.pads and tuple(kept.get('grain', (1.0, 0.25))) == (POSITION, VELOCITY):
             self.known, self.shots, self.commit = kept['known'], kept.get('shots', {}), kept.get('commit', {})
             self.strikes, self.windows, self.behind = kept.get('strikes', {}), kept.get('windows', {}), kept.get('behind', {})
-            self.volleys, self.aims = kept.get('volleys', {}), kept.get('aims', {})
+            self.volleys, self.aims, self.outcomes = kept.get('volleys', {}), kept.get('aims', {}), kept.get('outcomes', {})
             if kept.get('later') != self.LATER:
                 self.known = {key: [0, entry[1], entry[2], list(entry[1]), [0] * self.pads] for key, entry in self.known.items()}
 
@@ -705,6 +707,10 @@ class Beam:
                     shots.setdefault(slot, []).append((x, y, float(lead)))
             for field in {id(field): field for _, field in self.guide.samples}.values():
                 field.shoot({slot: places for slot, places in shots.items() if places})
+        # Where each way of breaking a target leaves the fighter (--outcomes): the leg on from it is priced
+        # from there (onward).
+        self.outcomes = self.vocabulary.outcomes.get(self.session.origin.id, {}) if getattr(args, 'outcomes', False) else {}
+        self.vias = {}
         # A target that moves, where its cycle has been surveyed: a goal for each phase of the cycle, the
         # places it breaks from in that phase (windowed).
         self.phases = {}
@@ -1002,6 +1008,37 @@ class Beam:
             return self.trail(end, slot)
         return self.toward(slot, end) / self.pace[slot]
 
+    def onward(self, end, aim, slot):
+        """About the ticks from a state's break of `aim` to the break of `slot` after it, by the way of
+        breaking `aim` it is best placed for (--outcomes): of the places a move breaks it from, the one
+        whose way there, the break and the way on from where the move leaves the fighter come to the
+        least, and the ticks after the break by that one. after() where no such place is known.
+
+        Priced from where the state is, a fighter about to land on the floor over target 5 of Marth's
+        course and strike through it, its jumps back, is no nearer target 6 than one falling past the
+        floor's edge to take 5 from below with the down special, which holds it forty ticks more; the
+        two are alike until both have broken 5, and the beam had kept only the second by then."""
+        tick = end['tick']
+        field = self.guide.field_at(tick)
+        key = (aim, slot, id(field))
+        made = self.vias.get(key, False)
+        if made is False:
+            seeds = []
+            for (x, y, target), ways in self.outcomes.items():
+                if target != aim:
+                    continue
+                for broke, acts, ox, oy, vx, vy, air, used, motion in ways:
+                    out = {'tick': tick, 'position': (ox, oy), 'velocity': (vx, vy), 'ground_or_air': air,
+                           'jumps_used': used, 'motion_id': motion}
+                    after = acts - broke + self.after(out, slot)
+                    seeds.append((x, y, (broke + after) * self.pace[aim], after))
+            made = self.vias[key] = field.via(seeds)[1] if seeds else None
+        if made is not None:
+            cell = field.open_cell(*end['position'])
+            if cell is not None and not math.isinf(made[cell]):
+                return made[cell]
+        return self.after(end, slot)
+
     def near(self, one, other, tick):
         """Whether one move might take two targets: the two no further apart than twice the furthest a
         known break was made from, which is as far as the fighter is known to reach either way."""
@@ -1076,7 +1113,8 @@ class Beam:
             total = 0.0
             for index, (before, slot) in enumerate(zip([aim] + left, left)):
                 if before == aim and not hopeful:
-                    total += self.after(end, slot)      # from where it is, or comes out
+                    # From where it is, or comes out; or, its target still to break, from how it will.
+                    total += self.onward(end, aim, slot) if self.outcomes and not mask >> aim & 1 else self.after(end, slot)
                 elif before != aim or not self.near(before, slot, tick):
                     total += self.leg(before, slot, tick)
                     if index == 1 and self.args.through_depth > 2 and not hopeful:
@@ -2199,6 +2237,8 @@ def argument_parser():
     parser.add_argument('--held-standing', action='store_true', help='price what a cast holds the fighter only at places it stands at')
     parser.add_argument('--drift', action=argparse.BooleanOptionalAction, default=False,
                         help='with --lift, price a fighter in the air with its jumps spent by where its fall can take it (geometry.Field.fallen)')
+    parser.add_argument('--outcomes', action=argparse.BooleanOptionalAction, default=False,
+                        help="price the leg after a state's target from where the way it is best placed to break it leaves the fighter (strike_survey's outcomes)")
     parser.add_argument('--unheld', action='store_true', help='price a shot place by the ticks to its break alone, and not by what the cast holds the fighter')
     parser.add_argument('--plan-only', action='store_true',
                         help="with --plan: the guide knows no place of a target's but the plan's. (Tried: of five orders "

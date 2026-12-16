@@ -78,6 +78,19 @@ class GeometryTests(unittest.TestCase):
         # A ratio of nothing falls straight down.
         self.assertGreater(far.fallen(0, lift, 0.0)[here], far.distance(0, 0, 4, 80.0, lift) + 75)
 
+    def test_via_says_which_seed_is_cheapest_whole(self):
+        # Two places to break from, 80 apart on a floor: the left one leaves 50 to go after the break,
+        # the right one nothing, and each costs what it leaves. Near the left one it is the cheaper
+        # whole and the one named; half way and past, the right one.
+        f = Field([(-100, 0, 100, 0, 1, 0, 1)], {0: [(0, 50)]})
+        cost, left = f.via([(-40, 4, 50.0, 50.0), (40, 4, 0.0, 0.0)])
+        self.assertEqual(left[f.open_cell(-44, 4)], 50.0)      # 4 + 50 against 84
+        self.assertEqual(left[f.open_cell(-60, 4)], 50.0)
+        self.assertEqual(left[f.open_cell(-4, 4)], 0.0)        # 36 + 50 against 44
+        self.assertEqual(left[f.open_cell(60, 4)], 0.0)
+        self.assertAlmostEqual(cost[f.open_cell(60, 4)], 20, delta=CELL)
+        self.assertAlmostEqual(cost[f.open_cell(-60, 4)], 70, delta=CELL)
+
     def test_headroom_stops_at_a_ceiling(self):
         # Under a ceiling 40 up a rise is cut short there; beside it, it is all the rise asked for.
         f = Field([(-60, 0, 60, 0, 1, 0, 1), (20, 40, -20, 40, 2, 0, 1)], {0: [(50, 100)]})
