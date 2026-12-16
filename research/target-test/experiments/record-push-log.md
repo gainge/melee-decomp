@@ -675,3 +675,9 @@ over the top of the left side down to 2 and 1, against the 598's way back down t
   arena in about a minute): none has 0 and 5 down by 417. Walked: holding right, Mario passes the y 50 floor's edge
   at x 39 and falls to y −20. The 598's way into 7 excludes the user's landing; 7 has to be broken from that floor.
   Probe running from 8@223 with the waypoints (no ways).
+- From 262 (`scratch/m24/enum262.py`): stage A (32,832 candidates) has 7 broken at 298 and Mario able to act on
+  the y 50 floor at 331, anywhere from x 40 to 78. Stage B (dash, jump, double jump, fireball, down air; about
+  2,000 per landing, 11 landings): none breaks 0 and 5. Walked: the aerial fireball holds Mario ~40 ticks (motion
+  344, 350→391; the fireball appears at 362) and he cannot down air until it ends or he lands; a 6-tick dash
+  barely moves him. He comes down past y 40 at x 20, right of the floor above 5 (x ≤ 10). Fireball timing is
+  capture-backed (the 598's fireballs matched in Dolphin). Asked the user how the line spends the fireball's lag.
