@@ -15,6 +15,9 @@ Ticks = frames + 125. The score is seconds × 100 + 99 × subframes // 59 (`rout
 
 ## Mistakes and surprises (read first)
 
+- **Diagnostic probes began after the move they were meant to vary.** I searched the user's 7 → 0 → 5 from the
+  598's 7@297 four times (ways, no ways, `--hits`, waypoints) before walking the state: an up air drifting left
+  with both jumps spent, which cannot get back onto the floor below 7 at all. Walk the start state first.
 - **`grep -c room` counts the start row** (its args hold `--room`): I read one thinned search that was not. Grep
   `'"event": "room"'`, always.
 - **I searched a misreading of a user-described line.** "3+6, then 4 last (after 5+0)" became 9,8,7,3,6,5,0,4,2,1;
@@ -668,3 +671,7 @@ over the top of the left side down to 2 and 1, against the 598's way back down t
   down air 5 on landing. Each piece is in reach alone (the throw, the landing by 361 with waypoints, the 598's own
   down air through that floor); the combination needs a shot fired at a target the state is not yet making for
   (the floor landing first), and a landing that keeps the jumps for the climb to 6.
+- Scripted enumeration of the macro from 297 (`scratch/m24/enum705.py`, 45,360 phase-length candidates through the
+  arena in about a minute): none has 0 and 5 down by 417. Walked: holding right, Mario passes the y 50 floor's edge
+  at x 39 and falls to y −20. The 598's way into 7 excludes the user's landing; 7 has to be broken from that floor.
+  Probe running from 8@223 with the waypoints (no ways).
