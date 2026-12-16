@@ -707,3 +707,6 @@ and the model's rounds allowed after the descents (no `--after-descent 0`). Ques
 cost, do the model's rounds and descents find what E7 and E13 could not? 18 h, `--target 580`, 28 G cap.
 - E25 round 1 (1 h 39 min, 16.9 G peak, no `room` events): the model's three tries (2,1,5,0,4,6,3,…, 2,1,0,5,4,3,6,…,
   2,1,0,5,4,6,3,…) all given up; 598 kept. Descent from the 598 running.
+- E25 descent-01 (from the 598, 2.5 h): base 1.2 h, five asks in 1.3 h (11–57 min each), none sooner; nearest
+  3/6 swapped (6@410 vs 409, then 8 behind at 5). The same first asks as E7's; the survey changed nothing there.
+  Round 2 running (pair surveys, then the model's picks).
