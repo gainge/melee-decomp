@@ -641,3 +641,11 @@ over the top of the left side down to 2 and 1, against the 598's way back down t
   fireball to 0 thrown and waited on (0@411). Asked 0 before 5, a first search has both down by 382 (throw first)
   but can act only at 427 with both jumps spent; carried on, 6 came at 538 against 485. Stopped.
 - Running: `pool.py` on the 605 (diagnostic family, `scratch/m24/pool-v`) from the pool through 5.
+- `pool.py` on the 605, pool through 5: 21 arrivals; screens to 6 at 532 and 547 against the route's 467
+  (others unfinished at stop). Stopped: these restarts are all the wrong kind (5 first).
+- The user's detail of 7, 0, 5: after 7 Mario lands on the floor below, dash jumps left, double jumps and throws
+  the fireball left toward 0, then down airs 5 through the floor while it flies; 0 breaks after. Walked, the 0-first
+  search from 7@297 made a weaker version: the 598's 7 is an up air from below with both jumps spent, so Mario falls
+  past the floor firing, takes 5 by down special from underneath (378) and 0 by the fireball (382), low with no
+  jumps. **A search begun after 7 cannot land and dash jump: the way 7 is broken is fixed by then.** Searching
+  0-first from 8@223 (`d-x223`, arrivals through 5).
