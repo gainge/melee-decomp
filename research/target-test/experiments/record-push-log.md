@@ -21,6 +21,10 @@ Ticks = frames + 125. The score is seconds × 100 + 99 × subframes // 59 (`rout
   lead 13 (the vocabulary the 598 came from). Without the commit `frame_beam` prices a shot place by its flight
   alone and sets no fighter aside while a projectile flies; the order model prices firing as free. Before any
   run of a projectile fighter: check `vocabulary.commit[origin]` and the shot count.
+- **An aerial fireball pressed with the stick neutral turns round if the stick is then held back.** Two
+  enumerations of Mario's end on Marth's (fireball at 4, then drift left) found no hits at all until I replayed one
+  beside the 605's own inputs: the 605 presses B with the stick half forward. Copy a working route's press exactly
+  before enumerating around it.
 - **Diagnostic probes began after the move they were meant to vary.** I searched the user's 7 → 0 → 5 from the
   598's 7@297 four times (ways, no ways, `--hits`, waypoints) before walking the state: an up air drifting left
   with both jumps spent, which cannot get back onto the floor below 7 at all. Walk the start state first.
@@ -718,3 +722,18 @@ cost, do the model's rounds and descents find what E7 and E13 could not? 18 h, `
   right does not move this family; its two convergences are its floors. To beat it takes another family.
 - Running: `pool.py` on the user-line 605 (diagnostic) from count 5 with the surveyed vocabulary (`pool-sv`): can the
   system's own refinement close the line's gap once the order is given?
+- `pool-sv` (1.55 h): **605**, nothing kept. Screens at count 6 reached the eighth target (4) 45–66 ticks before the
+  route by hitting it directly from the platform at y 70 or the block at y 90; carried on, those ended 606–619 (1+2 at
+  600–632): the screen's measure, two targets on, rewards a 4 that leaves Mario far from 1 and 2. Carries start from
+  the arrival with the route as their only way, not the screen that earned them (06-03 had 4@523, its carry 4@571).
+- The pool cannot refine the 605's own end. At count 8 its search stops 25 ticks after the first state through 4
+  (515); the 605's fireball breaks 4 at 589, outside the window, so every arrival is a direct hit.
+- The 605's end, walked: one up air takes 6@483 and 3@490; with its hitlag it holds Mario until about 514. The 605
+  fast-falls into the flipper (500), which knocks him left at ~2 units a tick onto the pillar's top (−100..−90, y 90)
+  at 517; a short hop at 522, a fireball at 526 (half forward), and the fall at 2.3 a tick to 2@596, 1@604. The flipper
+  hit's smash DI on 501 and 502 (six units each) and DI on 502 move Mario's height at 522 from 80 to 105.
+- Enumeration from 500 (DI at 501/502 × hold × fireball or hop-and-fireball at 514–545, 10,368 runs): 294 break 4,
+  the best at 600 and none ahead of the 605 at 560. On this shape the 605's end is the floor; under 591 needs the
+  6+3 climb (417→490) or what comes before it.
+- Running: wide-beam diagnostic over the 605's end (from 470, beam 4000, its order, the 605 as way; `end-beam`).
+
