@@ -735,5 +735,14 @@ cost, do the model's rounds and descents find what E7 and E13 could not? 18 h, `
 - Enumeration from 500 (DI at 501/502 × hold × fireball or hop-and-fireball at 514–545, 10,368 runs): 294 break 4,
   the best at 600 and none ahead of the 605 at 560. On this shape the 605's end is the floor; under 591 needs the
   6+3 climb (417→490) or what comes before it.
-- Running: wide-beam diagnostic over the 605's end (from 470, beam 4000, its order, the 605 as way; `end-beam`).
+- Wide beam over the 605's end (from 470, beam 4000, the 605 as way; 20 min, 12.9 G peak): **604** (6@484, 3@491,
+  4@588, 2@595, 1@603), the same shape a tick sooner. With the shot survey, a 4,000-state beam and the order given,
+  the user line is ~604 in our simulator: 13 over the RTA bar, 6 behind the 598. Asking the system for this order
+  (gap 1 of "where the line is lost") would not by itself beat the 598.
+
+### E26. Pool along the 598 with the surveyed vocabulary (started 2026-12-16 09:45)
+
+`tour/pool-mario-598-sv.sh`: `pool.py` from count 3, two sweeps, 12 h, carries riding their screens (2a7293ce0),
+fireballs priced (`mario-marth-ibg-surveyed.orig.pkl`, copied), ways 484/527. Never run whole before (only a test).
+Question: do screened starting states at each count find what one pass (598) and E13's stretches could not?
 
