@@ -785,4 +785,15 @@ UCF 0.73; "quickly put together", no flipper damage boosts). Kept in `scratch/m2
   - The loss is at handoffs. From 262 the first state through 5+0 (384) took 5 by down special from under the floor,
     jumps spent (x 12–15, y −4 to 10); the TAS's down air ends standing on that floor at 387 with its jumps. The kept
     route went another way (0@429). The search keeps what is first through a stage over what is placed for the next.
-- Running: `pool.py` on the from-countdown 609 (`pool-z`, 11:29): does start-state screening close the handoffs?
+- `pool.py` on the from-countdown 609 (`pool-z`, from 11:29): its first count kept **603** (8@210, 7@297, 5@352, 0@425,
+  …, 1+2@602), the same family; still running.
+- From 262 with every state through 5+0 kept (`--until-more 30`, 8 workers): **two arrivals, both down special from
+  under the floor** (388–389, acting 428 and 461 on y −20). No state standing on the floor above 5: the TAS's way
+  (fire at 0, land on the floor, down air 5 through it) is not held anywhere in the beam.
+- Cause found: the vocabulary's `strikes` (frame_beam's places a move breaks a target from, "through a floor or a
+  wall or not") are **empty for every fighter**; nothing writes them. `window_survey.py` surveys attacks for moving
+  targets only. So the guide prices 5 round the floor's end and the floor over it looks far.
+- New `native/strike_survey.py` (window_survey's pattern for targets that stand still: fighter placed within 40 of
+  each target, moving each way, each aerial and special but the neutral one pressed, 40 ticks followed). Mario on
+  Marth's: 2,023 places in 37 s at 12 workers; 5 from on its floor at (−16..8, 48) in 13 ticks (the down air through
+  it). Diagnostic copy `scratch/m24/voc-strikes.pkl`; not in the loop. Testing from 262.
