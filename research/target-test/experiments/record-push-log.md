@@ -745,4 +745,28 @@ cost, do the model's rounds and descents find what E7 and E13 could not? 18 h, `
 `tour/pool-mario-598-sv.sh`: `pool.py` from count 3, two sweeps, 12 h, carries riding their screens (2a7293ce0),
 fireballs priced (`mario-marth-ibg-surveyed.orig.pkl`, copied), ways 484/527. Never run whole before (only a test).
 Question: do screened starting states at each count find what one pass (598) and E13's stretches could not?
+- E26 **stopped** after its first count (40 min, 19.6 G peak, no `room` events) for the user's TAS diagnostic below.
+
+### The user's 7.57 TAS as a diagnostic (2026-12-16)
+
+The user supplied a Lua table of the line (7.57, 454 frames, 579 ticks; codes: boot, unlock, force character/stage,
+UCF 0.73; "quickly put together", no flipper damage boosts). Kept in `scratch/m24` (`user-757.lua`, `lua2route.py`);
+**diagnostic only**: never a seed, a way, a constraint or a registered loop result.
+- Native replay on the IBG case: **completes in 579** (UCF not needed). Breaks against our best of its order:
+
+  | | 9 | 8 | 7 | 5 | 0 | 6 | 3 | 4 | 2 | 1 |
+  |---|---|---|---|---|---|---|---|---|---|---|
+  | TAS 579 | 177 | 213 | 297 | 383 | 396 | 453 | 462 | 551 | 565 | 578 |
+  | ours 605 | 171 | 223 | 297 | 346 | 417 | 483 | 490 | 589 | 596 | 604 |
+
+  The gain is all between 7 and 6 (156 ticks against 186); 6 to the end is level (125 against 121). The TAS hits 7
+  from a jump off the y 50 floor and **lands back on it at 318**, back-jumps, fires at 0 (331), down airs 5 (374 →
+  383) and lands on the floor above 5 at 386; 0 falls to the fireball at 396.
+- Expressiveness: rounded to `frame_beam`'s pads it fails (9, 7, 5, 0, 1 lost). Two causes. (a) Two instant double
+  jumps press Y the tick after X held through the squat (243, 273); as X the press is lost and 7, 5 and 0 go. X let go
+  on the squat's last tick and pressed on the next is in our pads and **replays to 579 exactly**. (b) The TAS holds
+  207 (0.9875 of full); every stick rounded to ours loses 9 and 1 (the long fireball and the last down air): precision,
+  not a missing technique. **Our pads can make this line; the search does not find it.**
+- Stretch diagnostics (`stretch.sh`: from the TAS's state, its inputs cut there, its order, no ways, surveyed
+  vocabulary, beam 1500): running.
 
