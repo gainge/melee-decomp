@@ -15,6 +15,8 @@ Ticks = frames + 125. The score is seconds × 100 + 99 × subframes // 59 (`rout
 
 ## Mistakes and surprises (read first)
 
+- **`grep -c room` counts the start row** (its args hold `--room`): I read one thinned search that was not. Grep
+  `'"event": "room"'`, always.
 - **I searched a misreading of a user-described line.** "3+6, then 4 last (after 5+0)" became 9,8,7,3,6,5,0,4,2,1;
   the user meant 5 and 0 before 6 and 3 (fireball toward 0, down air through 5, one up air for 6 then 3). Stopped
   after ten minutes. Restate a described order as a full order and confirm it before searching.
@@ -634,3 +636,8 @@ over the top of the left side down to 2 and 1, against the 598's way back down t
   100+ ticks on refinement (the 598's order: 851 first), so this order is a live candidate the loop never asked.
 - Order model (frame_orders `Costs`, fed the five registered routes): base 588 by `ticks`, 528 by `chain`; the line
   596 and 602. It prices 4→2 at 99 ticks: a shot fired on the way, with the fighter going on, is not a pair.
+- Passes along the user line's route (from 297, ways 598/484, no `room` events): 620 → **607** → **605** (4@512,
+  2+1 by 604). Still 7 behind the 598, closing slowly. The loss stays at 5/0: 5 by down air at 346, then the
+  fireball to 0 thrown and waited on (0@411). Asked 0 before 5, a first search has both down by 382 (throw first)
+  but can act only at 427 with both jumps spent; carried on, 6 came at 538 against 485. Stopped.
+- Running: `pool.py` on the 605 (diagnostic family, `scratch/m24/pool-v`) from the pool through 5.
