@@ -808,6 +808,8 @@ def argument_parser():
     parser.add_argument('--lift', action=argparse.BooleanOptionalAction, default=False,
                         help='as frame_beam --lift, for every search and for the guide distances the model starts from')
     parser.add_argument('--steer', action=argparse.BooleanOptionalAction, default=False, help='as frame_beam --steer, for every search')
+    parser.add_argument('--drift', action='store_true', help='as frame_beam --drift, for every search')
+    parser.add_argument('--outcomes', action='store_true', help='as frame_beam --outcomes, for every search')
     parser.add_argument('--each', type=int, default=0, help='as frame_beam --each, for every search')
     return parser
 
@@ -833,6 +835,7 @@ def main(argv=None):
         shared += ['--lift']
     if args.steer:
         shared += ['--steer']
+    shared += [flag for flag, on in (('--drift', args.drift), ('--outcomes', args.outcomes)) if on]
     if args.each:
         shared += ['--each', str(args.each)]
     report = {'origin': origin.id, 'ibg': origin.ibg, 'searched': [], 'surveyed': []}

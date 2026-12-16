@@ -188,7 +188,7 @@ class Banded(F.Beam):
     """A beam with only what aims() and chain() read: an order, a band, and ways and legs of fixed lengths."""
 
     def __init__(self, order, band):
-        self.order, self.args = order, argparse.Namespace(band=band, passing=1, through_depth=2)
+        self.order, self.args, self.outcomes = order, argparse.Namespace(band=band, passing=1, through_depth=2), {}
 
     def after(self, end, slot):
         return 100.0 + slot

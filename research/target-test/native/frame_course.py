@@ -101,6 +101,9 @@ class Course:
         self.save()
         # `known`: the routes refined so far, each with its order and ticks; `best` is the soonest of them.
         self.shared = ['--case', args.case, '--build-dir', args.build_dir, '--asset-root', args.asset_root]
+        # The guide's options every search and pass is given alike.
+        self.flags = [flag for flag, on in (('--lift', args.lift), ('--steer', args.steer), ('--drift', args.drift),
+                                            ('--outcomes', args.outcomes)) if on]
         # The guide's tables, one copy between every search of the loop (geometry.keep).
         self.tables = ['--tables', self.out / 'tables']
         # A search reads and writes its vocabulary whole: each of those run at once has a copy of its own.
@@ -151,7 +154,7 @@ class Course:
         # two the third went unsearched, which on Samus's course was the soonest of them by forty ticks.)
         kinds = kinds or ('abc' if args.lanes == 3 or self.state['best'] is None else 'ac')
         common = [*self.shared, *self.tables, '--again', args.again, '--band', args.band, '--rough', args.rough, '--close', args.close,
-                  *(['--lift'] if args.lift else []), *(['--steer'] if args.steer else []),
+                  *self.flags,
                   *(['--each', args.each] if args.each else []), '--beam', args.order_beam]
         known = [known['route'] for known in self.state['known'] if known['route'] != self.state['best']]
         # What the best order's first search from the origin came to over what has been made of it since:
@@ -272,7 +275,7 @@ class Course:
                 running.append(self.run('frame_beam.py', [
                     *self.shared, *self.tables, *begun, '--order', ','.join(map(str, row['order'])), '--output', out / f'{index:02d}.json',
                     '--beam', args.screen_beam, '--arena', max(2, arena // lanes), '--scorers', 2, '--vocabulary', self.vocabularies[0], '--frozen',
-                    '--limit', int(self.state['ticks'] * 1.4), *(['--lift'] if args.lift else []), *(['--steer'] if args.steer else [])],
+                    '--limit', int(self.state['ticks'] * 1.4), *self.flags],
                     out / f'{index:02d}.out'))
             for process in running:
                 process.wait()
@@ -444,7 +447,7 @@ class Course:
                     *self.shared, *self.tables, '--route', trimmed[index], '--output', output, '--band', args.band, '--beam', beams[index],
                     '--arena', arena // left, '--seed', seed, '--vocabulary', vocabulary, '--frozen',
                     *([] if whole else self.resumed(routes[index][1], trimmed[index])),
-                    *(['--lift'] if args.lift else []), *(['--steer'] if args.steer else []), *(['--each', each] if each else []), *wide,
+                    *self.flags, *(['--each', each] if each else []), *wide,
                     *(['--ways', *ways] if ways else [])], output.with_suffix('.out')))
         for process in running:
             process.wait()
@@ -511,6 +514,22 @@ class Course:
                     other.setdefault(key, {})[origin] = surveyed[key][origin]
             tidy.publish(path, pickle.dumps(other))
 
+    def strikes(self):
+        """Where each of the fighter's attacks breaks each target that stands still, and where it leaves the
+        fighter (strike_survey.py), into every copy of the vocabulary, once. Without them a target under a
+        thin floor is priced round the floor's end: on Marth's course every search of Mario's took target 5
+        from below with his jumps spent, where the records land on the floor and down air through it."""
+        first, origin = self.vocabularies[0], self.state['origin']
+        if first.exists() and origin in (pickle.loads(first.read_bytes()).get('outcomes') or {}):
+            return
+        self.run('strike_survey.py', [*self.shared, '--vocabulary', first, '--arena', self.args.arena], self.out / 'strikes.log').wait()
+        surveyed = pickle.loads(first.read_bytes())
+        for path in self.vocabularies[1:]:
+            other = pickle.loads(path.read_bytes()) if path.exists() else {}
+            for key in ('strikes', 'outcomes'):
+                other.setdefault(key, {})[origin] = surveyed[key][origin]
+            tidy.publish(path, pickle.dumps(other))
+
     def main(self):
         args, started, idle, longest, first = self.args, time.time(), 0, 0.0, None
         # A round is begun only with room for one as long as the longest so far, and the dearer tiers
@@ -525,6 +544,8 @@ class Course:
             self.cycles()
         if args.shots:
             self.shots()
+        if args.strikes or args.outcomes:
+            self.strikes()
         while len(self.state['rounds']) < args.rounds and idle < args.idle and room(longest):
             if args.target and self.state['ticks'] and self.state['ticks'] <= args.target:
                 break
@@ -725,7 +746,7 @@ class Course:
                                           *(['--ways', *self.own(order), *self.ways(order, args.descend_ways)] if args.descend_ways else []),
                                           *(['--tried', *map(str, [path for path in earlier if path.exists()])] if earlier else []),
                                           *(['--resume-base', ended[tuple(order)]] if tuple(order) in ended else []), '--',
-                                          *(['--lift'] if args.lift else []), *(['--steer'] if args.steer else [])], self.out / f'{folder.name}.log').wait()
+                                          *self.flags], self.out / f'{folder.name}.log').wait()
             best = folder / 'best.json'
             came = ticks_of(best) if best.exists() else None
             log = self.out / f'{folder.name}.log'
@@ -900,7 +921,7 @@ class Course:
             self.run('polish.py', [*self.shared, '--route', route, '--output', folder, '--vocabulary', self.vocabulary,
                                    '--arena', args.arena, '--jobs', args.polish_jobs, '--passes', args.polish_passes,
                                    *(['--ways', *ways] if ways else []), '--', '--each', args.polish_each,
-                                   *(['--lift'] if args.lift else []), *(['--steer'] if args.steer else [])],
+                                   *self.flags],
                      self.out / f'{folder.name}.log').wait()
             best = folder / 'best.json'
             came = ticks_of(best) if best.exists() else ticks
@@ -1017,6 +1038,11 @@ def argument_parser():
     parser.add_argument('--shots', action=argparse.BooleanOptionalAction, default=True,
                         help="survey the fighter's projectiles first (shot_survey.py), where the vocabulary has no record of "
                              "what firing costs: seconds for a fighter with none")
+    parser.add_argument('--strikes', action='store_true',
+                        help="survey where the fighter's attacks break each target that stands still first (strike_survey.py), "
+                             "where the vocabulary has none")
+    parser.add_argument('--drift', action='store_true', help='as frame_beam --drift, for every search and pass')
+    parser.add_argument('--outcomes', action='store_true', help='as frame_beam --outcomes, for every search and pass (surveys the strikes)')
     parser.add_argument('--survey', type=int, default=0, help='as frame_orders --survey, for each search of a later round')
     parser.add_argument('--joins', type=int, default=2, help='as frame_orders --joins, for each search of a later round')
     parser.add_argument('--wide-beam', type=int, default=0,
