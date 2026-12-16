@@ -15,6 +15,12 @@ Ticks = frames + 125. The score is seconds × 100 + 99 × subframes // 59 (`rout
 
 ## Mistakes and surprises (read first)
 
+- **Every Mario/Marth run of this push went without a shot survey** (E2, E7, E13, E14, E19, and the 2026-12-15
+  probes). The runbook requires `shot_survey.py` for a fighter with a projectile; the vocabularies since course-38
+  have 67–89 shot places a search stumbled on and **no fireball commit**, against course-10's 1,539 and held 43 /
+  lead 13 (the vocabulary the 598 came from). Without the commit `frame_beam` prices a shot place by its flight
+  alone and sets no fighter aside while a projectile flies; the order model prices firing as free. Before any
+  run of a projectile fighter: check `vocabulary.commit[origin]` and the shot count.
 - **Diagnostic probes began after the move they were meant to vary.** I searched the user's 7 → 0 → 5 from the
   598's 7@297 four times (ways, no ways, `--hits`, waypoints) before walking the state: an up air drifting left
   with both jumps spent, which cannot get back onto the floor below 7 at all. Walk the start state first.
