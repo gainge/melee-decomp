@@ -654,3 +654,11 @@ over the top of the left side down to 2 and 1, against the 598's way back down t
   both down by 385, soonest able to act 394 on the low floor (15, −20). From 7@297 with **no ways**: the same
   (382; soonest acts 430; the one on the floor above 5 got there by down special, acts 432). The ways do not
   cause it. Probe running: a floor waypoint (y 50, x 40–90) after 7 (`--floor`), the rest left to the beam.
+- Waypoint probes (diagnostic `--floor`, no ways): requiring the y 50 floor after 7, Mario lands at (40, 50) by 335,
+  jumps from a standstill, fires at once and drifts left too slowly to reach the floor above 5 (ends x 10); passes
+  x 18 at y 40 and takes both from below (400; acts 409). Requiring the floor above 5 too: on it by **361**, 5 at
+  386, then the fireball, 0 at 430. The landing is in reach; the beam does not fire on the way to it.
+- Reading: 5 sits under that floor, and the guide prices the way to it round the floor's end, so a state coming
+  down onto the floor looks off course: every unconstrained probe steered past x 10 and fell below. `frame_beam
+  --hits` (off by default; never used by the loop) counts a target in reach from where a known route stood to
+  break it (the 598: 5 from (−8, 37), above the floor). Probe running: 0-first from 297 with `--hits 1`.
