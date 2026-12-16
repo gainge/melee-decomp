@@ -710,3 +710,7 @@ cost, do the model's rounds and descents find what E7 and E13 could not? 18 h, `
 - E25 descent-01 (from the 598, 2.5 h): base 1.2 h, five asks in 1.3 h (11–57 min each), none sooner; nearest
   3/6 swapped (6@410 vs 409, then 8 behind at 5). The same first asks as E7's; the survey changed nothing there.
   Round 2 running (pair surveys, then the model's picks).
+- E25 round 2: the model's picks 635, 618, 628 and three 2,1,0,… orders given up; its pair surveys hoped 15–33 ticks
+  for pairs that took 55–103. **E25 stopped** at the start of round 3 (5 h 50 min, 598 unchanged): `--hope` picks are
+  waste on this course, and the survey's value on the 598 itself is untested.
+- Pass along the 598 with the surveyed vocabulary (whole, from 0; ways 598/484; beam 1500): running (`p-sv598`).
