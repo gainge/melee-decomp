@@ -740,7 +740,7 @@ cost, do the model's rounds and descents find what E7 and E13 could not? 18 h, `
   the user line is ~604 in our simulator: 13 over the RTA bar, 6 behind the 598. Asking the system for this order
   (gap 1 of "where the line is lost") would not by itself beat the 598.
 
-### E26. Pool along the 598 with the surveyed vocabulary (started 2026-12-16 09:45)
+### E26. Pool along the 598 with the surveyed vocabulary (started 2026-12-16 09:01)
 
 `tour/pool-mario-598-sv.sh`: `pool.py` from count 3, two sweeps, 12 h, carries riding their screens (2a7293ce0),
 fireballs priced (`mario-marth-ibg-surveyed.orig.pkl`, copied), ways 484/527. Never run whole before (only a test).
