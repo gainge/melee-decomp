@@ -55,9 +55,14 @@ def player_script(groups=600):
     rows[first + 10] = raw((-80, 0), (0, 100))     # C-stick up
     rows[first + 20] = raw(sdk_triggers=(162, 0))  # analog-only shield
     rows[first + 21] = raw((0, -51), sdk_triggers=(160, 0))
-    for i in range(40):                            # the rest of a run: hops and drift
-        rows[first + 40 + 4 * i] = raw((80 if i % 2 else -80, 0), flags=0x8 if i % 3 == 0 else 0x2)
+    hops(rows, first + 40)                         # the rest of a run
     return rows
+
+
+def hops(rows, first):
+    """Enough deliberate input after `first` for the port to be detected."""
+    for i in range(40):
+        rows[first + 4 * i] = raw((80 if i % 2 else -80, 0), flags=0x8 if i % 3 == 0 else 0x2)
 
 
 def movie(columns, mask=0xF, md5=C.GAME_MD5, savestate=0, doubled=True):
@@ -97,7 +102,40 @@ class Detection(unittest.TestCase):
         self.assertEqual((a['port'], a['rate'], tuple(a['origin'])), (2, 1, ORIGIN))
         self.assertEqual(a['start_anchor'], ANCHOR)
         self.assertEqual(a['first_input'], START + ENABLED - 1)
-        self.assertEqual(C.candidates(a, ENABLED)[:3], [START, START - 1, START + 1])
+        # The C-stick flick ten ticks in is the next onset, tried second in case
+        # the first input was buffered.
+        self.assertEqual(C.candidates(a, ENABLED)[:3], [START, START + 10, START - 1])
+
+    def test_first_input_start_leads_outside_the_window(self):
+        # A short load: gameplay starts sooner after the Start press than the window expects.
+        early = ANCHOR + C.START_DELAY[0] - 5
+        player = [raw() for _ in range(600)]
+        for g in range(ANCHOR, ANCHOR + 5):
+            player[g] = raw(flags=C.START)
+        player[early + ENABLED - 1] = raw(flags=0x8)
+        hops(player, early + ENABLED + 40)
+        a = C.analyze(C.parse(standard(player)))
+        starts = C.candidates(a, ENABLED)
+        self.assertEqual(starts[0], early)
+        self.assertIn(early - C.NEAR_FIRST_INPUT, starts)
+
+    def test_buffered_first_input(self):
+        # Left held from the countdown, then a jump on the first live tick.
+        player = [raw() for _ in range(600)]
+        for g in range(ANCHOR, ANCHOR + 5):
+            player[g] = raw(flags=C.START)
+        for g in range(START + 60, START + ENABLED + 20):
+            player[g] = raw((-80, 0))
+        player[START + ENABLED - 1] = raw((-80, 0), flags=0x8)
+        hops(player, START + ENABLED + 40)
+        a = C.analyze(C.parse(standard(player)))
+        self.assertEqual(a['input_onsets'][:2], [START + 60, START + ENABLED - 1])
+        self.assertEqual(C.candidates(a, ENABLED)[:2], [START + 60 - ENABLED + 1, START])
+
+    def test_entered_window_bounds_every_start(self):
+        a = C.analyze(C.parse(standard()))
+        starts = C.candidates(a, ENABLED, {'start_window': [START + 3, START + 6]})
+        self.assertEqual(starts, [START + 3, START + 4, START + 5, START + 6])
         self.assertTrue(C.uses_cstick(a, START, 300, ENABLED))
         self.assertEqual(a['warnings'], [])
 

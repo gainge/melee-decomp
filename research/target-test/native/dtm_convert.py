@@ -42,9 +42,16 @@ BUTTON_NAMES = {0x2: 'A', 0x4: 'B', 0x8: 'X', 0x10: 'Y', 0x20: 'Z', L: 'L', R: '
 SHIELD_LEVEL = int(0.3 * 140) + 1
 # PlCo's 0.28 stick deadzone in SDK units: deflections within it read as zero.
 STICK_DEADZONE = int(0.28 * 80)
-# Gameplay follows the last Start that leaves the character select by about
-# this many ticks (62 and 65 on the first two user movies).
-START_DELAY = (50, 80)
+# Gameplay follows the last Start that leaves the character select by a delay
+# that varies with what the boot loads (47 for Mario on Marth's course, 62 and
+# 65 for Ganondorf), so the window is generous on both sides.
+START_DELAY = (30, 110)
+# Starts within this many ticks of the first-input start are always searched,
+# even outside the Start-press window.
+NEAR_FIRST_INPUT = 10
+# Input onsets after the first that may mark the first live tick when the
+# first input was buffered before input was enabled.
+ONSETS = 3
 
 
 def parse(data):
@@ -157,13 +164,14 @@ def analyze(parsed, port=None, rate=None, strict=True):
     edges = start_edges(column)
     anchor = edges[-1] if edges else None
     window = [anchor + d * rate for d in START_DELAY] if anchor is not None else None
-    first = first_input(column, origin, anchor if anchor is not None else 0)
+    onsets = input_onsets(column, origin, anchor if anchor is not None else 0, ONSETS)
+    first = onsets[0] if onsets else None
     return {'sha256': parsed['sha256'], 'revision': parsed['revision'], 'author': parsed['author'],
             'ports': parsed['ports'], 'groups': parsed['groups'], 'doubled_origin_reads': doubled,
             'activity': {str(p): s for p, s in scores.items()}, 'port': port, 'port_detected': detected,
             'port_clear': clear, 'origin': list(origin), 'origin_neutral': list(origin[1:]) == [0, 0, 128, 128, 128, 128],
             'rate': rate, 'start_edges': edges[-4:], 'start_anchor': anchor, 'start_window': window,
-            'first_input': first,
+            'first_input': first, 'input_onsets': onsets,
             'cstick_groups': cstick_groups(column, origin), 'vi_frames': parsed['vi_frames'],
             'lag_frames': parsed['lag_frames'], 'warnings': parsed['warnings'], 'needs_port': unclear}
 
@@ -172,15 +180,29 @@ def analyze_safely(parsed, port=None, rate=None):
     return analyze(parsed, port, rate, strict=False)
 
 
-def first_input(column, origin, after):
-    """The first deliberate input after the character select: a button other
-    than Start, or a stick or trigger past its deadzone."""
+def _deliberate(record, origin):
+    """The buttons other than Start, and which sticks and triggers are past
+    their deadzones."""
+    sticks, triggers = _sdk(record, origin)
+    return (record[0] & 0xFFE, tuple(abs(v) > STICK_DEADZONE for v in sticks),
+            tuple(t >= SHIELD_LEVEL for t in triggers))
+
+
+def input_onsets(column, origin, after, count):
+    """The first `count` poll groups after the character select where a
+    deliberate input begins: a button other than Start pressed, or a stick or
+    trigger leaving its deadzone. The first is the first input; later ones
+    stand in for it when it was held from before input was enabled."""
+    found, previous = [], _deliberate(column[after], origin) if after < len(column) else None
     for g in range(after + 1, len(column)):
-        sticks, triggers = _sdk(column[g], origin)
-        if (column[g][0] & 0xFFE or any(abs(v) > STICK_DEADZONE for v in sticks)
-                or any(t >= SHIELD_LEVEL for t in triggers)):
-            return g
-    return None
+        current = _deliberate(column[g], origin)
+        buttons, sticks, triggers = current
+        if (buttons & ~previous[0] or any(n and not p for n, p in zip(sticks + triggers, previous[1] + previous[2]))):
+            found.append(g)
+            if len(found) == count:
+                break
+        previous = current
+    return found
 
 
 def cstick_groups(column, origin):
@@ -261,22 +283,36 @@ def claim(text, first_timed_tick, max_ticks):
 
 
 def candidates(analysis, enabled, overrides=None):
-    """Gameplay starts to try, most likely first. A frame-perfect recording
-    makes its first input on the first tick the fighter reads (both reference
-    movies do), so that start leads; a later first input means an earlier
-    start, so earlier starts are tried before later ones."""
+    """Gameplay starts to try, most likely first.
+
+    A frame-perfect recording makes its first input on the first tick the
+    fighter reads, so the start that input implies leads, wherever it falls.
+    An input buffered before that tick implies too early a start; the next
+    onset's start, when later and in the window, comes second. The rest are
+    the window's starts by distance from the first, earlier on ties, since an
+    input after the first live tick means an earlier start. A window entered
+    by hand bounds every candidate."""
     overrides = overrides or {}
     if overrides.get('start') is not None:
         return [int(overrides['start'])]
-    window = overrides.get('start_window') or analysis['start_window']
+    given = overrides.get('start_window')
+    rate = analysis['rate']
+    onsets = analysis.get('input_onsets') or ([analysis['first_input']] if analysis['first_input'] is not None else [])
+    implied = [g - (enabled - 1) * rate for g in onsets if g - (enabled - 1) * rate >= 0]
+    window = given or analysis['start_window']
+    if window is None and implied:
+        window = [implied[0] - NEAR_FIRST_INPUT * rate, implied[0] + NEAR_FIRST_INPUT * rate]
     require(window, 'no Start press leaves the character select; enter the gameplay start')
     lo, hi = int(window[0]), int(window[1])
     require(0 <= lo <= hi and hi - lo <= 400, 'invalid start window')
-    rate = analysis['rate']
-    first = analysis['first_input']
-    best = first - (enabled - 1) * rate if first is not None else (lo + hi) // 2
+    if not given and implied:
+        lo = max(0, min(lo, implied[0] - NEAR_FIRST_INPUT * rate))
+        hi = max(hi, implied[0] + NEAR_FIRST_INPUT * rate)
+    best = implied[0] if implied else (lo + hi) // 2
     best = min(max(best, lo), hi)
-    return sorted(range(lo, hi + 1), key=lambda s: (abs(s - best) * 2 + (s > best), s))
+    order = [best] + [s for s in implied[1:2] if best < s <= hi]
+    rest = sorted(range(lo, hi + 1), key=lambda s: (abs(s - best) * 2 + (s > best), s))
+    return order + [s for s in rest if s not in order]
 
 
 def main(argv=None):

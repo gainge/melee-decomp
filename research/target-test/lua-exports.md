@@ -336,9 +336,12 @@ revision is accepted. These values are detected, and each one can be overridden:
   twice holds these origin reads first.
 - **Poll rate:** one poll per frame on the user's build. Two per frame applies to this
   project's own revision.
-- **Gameplay start:** found from the last Start that leaves the character select and
-  from the first deliberate input. That input lands on the first tick the fighter
-  reads input, which is tick 85, in frame-perfect recordings.
+- **Gameplay start:** found from the first deliberate input after the character select,
+  which lands on the first tick the fighter reads input (tick 85) in frame-perfect
+  recordings. The last Start that leaves the character select bounds the search:
+  the delay from it to gameplay depends on what the boot loads (47 poll groups for
+  Mario on Marth's course, 62 and 65 for Ganondorf), so it is too loose to place the
+  start by itself.
 
 Inputs are re-centred in SDK space on that calibration, so a physical controller
 resting at 130/130 reads the same to the game as it did when recorded.
@@ -378,7 +381,14 @@ extras only.
 **Candidate starts.** A job calibrates once, then tries up to eight candidate starts
 in Dolphin:
 
-- the most likely start first, then earlier ones before later ones;
+- first the start the first input implies, wherever it falls;
+- then the start the next input onset implies, in case the first input was held from
+  before input was enabled (a buffered input), when that start is later and in the
+  window;
+- then the remaining starts by distance from the first, earlier before later on ties.
+  They come from a window of 30 to 110 poll groups after the character select's last
+  Start, which always reaches 10 starts either side of the first. A window entered on
+  the page bounds every candidate;
 - each pass runs 30 ticks past the claim;
 - a pass that completes at another time moves the next try by the frame difference,
   so finishing one frame late means starting one tick later.

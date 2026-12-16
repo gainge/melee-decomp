@@ -8,5 +8,10 @@
     "name": "ganondorf-pichu-7.92", "claim": "7.92", "fighter": "ganondorf", "course": "pichu-targets",
     "port": 2, "rate": 1, "origin": [0, 0, 0, 128, 128, 128, 128], "start": 727, "cstick": true,
     "scene_ticks": 600
+  },
+  "5e9c5fa995135c6d9123b23be5548022a121139f32b977b7385446d9007bfce3": {
+    "name": "mario-marth-7.57", "claim": "7.57", "fighter": "mario", "course": "marth-targets",
+    "port": 1, "rate": 1, "origin": [0, 62, 59, 130, 118, 124, 116], "start": 455, "cstick": true,
+    "scene_ticks": 579
   }
 }
