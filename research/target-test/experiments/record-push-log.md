@@ -681,3 +681,10 @@ over the top of the left side down to 2 and 1, against the 598's way back down t
   344, 350→391; the fireball appears at 362) and he cannot down air until it ends or he lands; a 6-tick dash
   barely moves him. He comes down past y 40 at x 20, right of the floor above 5 (x ≤ 10). Fireball timing is
   capture-backed (the 598's fireballs matched in Dolphin). Asked the user how the line spends the fireball's lag.
+- Bug in that enumeration: every down air was pressed 0–27 ticks after the fireball, inside its lag. Pressed 36–62
+  after (the user: "lag fits the fall"): from the landing at (56, 50), dash, jump, double jump, fireball, down air
+  through the floor: **5@406, 0@421**, Mario on the floor above 5 at (−9.5, 40) with jumps back, able to act about
+  418. The 605 stands on the same floor about 417 the other way (5 by down air at 346, fireball at 0, 0@411). In
+  our simulator the two are level there.
+- The 605's end, walked: 6@483 and 3@490 by one up air; flipper hit 500, landing (−98, 90) at 520; jump and
+  fireball at 528, 4 at 589 (the fireball under the flipper); lag to ~570 while falling; 2@596, 1@604.
