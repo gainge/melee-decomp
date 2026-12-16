@@ -705,3 +705,5 @@ over the top of the left side down to 2 and 1, against the 598's way back down t
 `course-53-mario-marth-ibg`: E7's recipe (seed 598) with `mario-marth-ibg-surveyed.pkl`, `--descend-suffixes`, `--tries 3`
 and the model's rounds allowed after the descents (no `--after-descent 0`). Question: with fireballs priced at their
 cost, do the model's rounds and descents find what E7 and E13 could not? 18 h, `--target 580`, 28 G cap.
+- E25 round 1 (1 h 39 min, 16.9 G peak, no `room` events): the model's three tries (2,1,5,0,4,6,3,…, 2,1,0,5,4,3,6,…,
+  2,1,0,5,4,6,3,…) all given up; 598 kept. Descent from the 598 running.
