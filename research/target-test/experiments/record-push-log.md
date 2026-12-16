@@ -15,6 +15,11 @@ Ticks = frames + 125. The score is seconds × 100 + 99 × subframes // 59 (`rout
 
 ## Mistakes and surprises (read first)
 
+- **A pricing term built from two different ways.** `--outcomes`' first version kept the merit's approach (the
+  nearest break) and added the via field's way out (the cheapest whole way): a state under a floor's edge was
+  priced at the up special's 3-tick approach plus the down air's 15-tick way out, and the beam kept it. Any
+  combined estimate must take every part from the same argmin.
+
 - **Every Mario/Marth run of this push went without a shot survey** (E2, E7, E13, E14, E19, and the 2026-12-15
   probes). The runbook requires `shot_survey.py` for a fighter with a projectile; the vocabularies since course-38
   have 67–89 shot places a search stumbled on and **no fireball commit**, against course-10's 1,539 and held 43 /
