@@ -587,6 +587,9 @@ class Beam:
         self.rails, self.legs, self.trials, self.scorers = [], {}, 0, None
         self.lags = LAGS if order is not None else -1       # ticks behind a state that a route may be boarded from
         self.lift, self.gravity, self.attributes = climbing(world) if args.lift else (None, None, None)
+        # Across for each unit down that a fighter with its jumps spent can drift (--drift): its fall against its drift.
+        self.drift = (self.attributes.air_speed / self.attributes.fall_speed
+                      if getattr(args, 'drift', False) and self.lift is not None and self.attributes.air_speed and self.attributes.fall_speed else None)
         # Floors to stand on, in the order as slots from WAY: {slot: the line's ends}. A state has one down
         # once it stands on it with everything before it in the order down (mark).
         self.chance = random.Random(getattr(args, 'seed', 0))
@@ -918,13 +921,36 @@ class Beam:
         way, a double jump begun under one of the triangles on Zelda's course was as good as one kept
         for the gap beside them, and the search spent its double jumps under the ceiling."""
         (x, y), (vx, vy) = end['position'], end['velocity']
+        spent = self.drift and end['ground_or_air'] and end['jumps_used'] >= (self.attributes.jumps_max or 1)
         if self.lift is None or not end['ground_or_air'] or vy <= 0.0 or not self.gravity:
+            if spent:
+                return self.dropped(slot, x, y, end)
             return self.reach(slot, x, y, vx, vy, end['tick'], self.left(end))
         full = vy * vy / (2.0 * self.gravity)
         rise = self.guide.field_at(end['tick']).headroom(x, y, full)
         # The ticks it takes to rise so far, at which its speed across has carried it on.
         ticks = (vy - math.sqrt(max(0.0, vy * vy - 2.0 * self.gravity * rise))) / self.gravity
+        if spent:
+            return rise + self.dropped(slot, x + vx * ticks, y + rise, end)
         return rise + self.reach(slot, x + vx * ticks, y + rise, 0.0, 0.0, end['tick'], self.left(end))
+
+    def dropped(self, slot, x, y, end):
+        """reach() for a fighter in the air with its jumps spent (--drift): by where its fall can take it
+        (geometry.Field.fallen), or, with its special unspent, by where the fall from the top of the
+        special's rise can; one the fall takes nowhere is stranded."""
+        tick = end['tick']
+        field = self.guide.field_at(tick)
+        table = field.fallen(slot, self.lift, self.drift)
+        cell = field.open_cell(x, y)
+        best = math.inf if cell is None else table[cell]
+        if self.lift[1] and self.left(end)[0] >= self.lift[1]:
+            head = field.headroom(x, y, self.lift[1])
+            top = field.open_cell(x, y + head)
+            if top is not None:
+                best = min(best, head * G.UPWARD + table[top])
+        if math.isinf(best):
+            return self.reach(slot, x, y, 0.0, 0.0, tick, self.left(end)) + STRANDED
+        return best
 
     def fell(self, state, end, slots):
         """Ticks from a state to when, on its way to `end`, every one of `slots` is broken: a rollout
@@ -2171,6 +2197,8 @@ def argument_parser():
                              "told only the order makes for whichever of a target's places is nearest, which is not the walk "
                              "the order was chosen for")
     parser.add_argument('--held-standing', action='store_true', help='price what a cast holds the fighter only at places it stands at')
+    parser.add_argument('--drift', action=argparse.BooleanOptionalAction, default=False,
+                        help='with --lift, price a fighter in the air with its jumps spent by where its fall can take it (geometry.Field.fallen)')
     parser.add_argument('--unheld', action='store_true', help='price a shot place by the ticks to its break alone, and not by what the cast holds the fighter')
     parser.add_argument('--plan-only', action='store_true',
                         help="with --plan: the guide knows no place of a target's but the plan's. (Tried: of five orders "

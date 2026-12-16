@@ -275,7 +275,7 @@ def check_sideways(origin, args, whole):
             with world.root.keep() as walker:
                 # The tick before the route's first squat: the fighter stands, and its next input is taken.
                 start = next(tick for tick, pad in enumerate(whole, 1) if walker.step((pad,))['motion_id'] == F.SQUAT) - 1
-            beam = F.Beam(session, world, whole, argparse.Namespace(hits=0, trials=0, lift=True, promise=False, windows=False, until=None, until_more=0), F.Vocabulary(len(F.BUTTONS) * len(F.STICKS)), lambda row: None)
+            beam = F.Beam(session, world, whole, argparse.Namespace(hits=0, trials=0, lift=True, promise=False, windows=False, until=None, until_more=0, plan=None, plan_only=False, drift=False), F.Vocabulary(len(F.BUTTONS) * len(F.STICKS)), lambda row: None)
             # The climb the guide is given: two heights and a gravity, each measured from the engine.
             (jumps, special), gravity = beam.lift, beam.gravity
             assert jumps > 0 and special >= 0 and 0 < gravity < 1, (beam.lift, gravity)

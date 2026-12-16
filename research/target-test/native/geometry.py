@@ -372,6 +372,55 @@ class Field:
                 lambda: self._climb(cells, levels, strike, shots, walled, launched, slow))
         return made
 
+    def fallen(self, slot, lift, ratio):
+        """A target's distances for a fighter in the air with its jumps spent, by cell: it falls, drifting
+        at most `ratio` across for each unit down, until it is where the target breaks from (beside it,
+        or a place a shot or a strike is known to break it from) or lands, and goes on from where it lands
+        with its whole climb back (climbed()). Infinite where every fall ends in a pit.
+
+        The climbing field lets a fighter with no climb left go any way that does not rise, at a unit of
+        distance a unit: from where Mario breaks target 7 on Marth's course, his jumps spent, the floor
+        over target 5 was fifty units off and the floor under him further, and every search drifted for
+        the first and fell past its edge. At his fall of 1.7 a tick against his drift of 1 he reaches only
+        half as far across as he falls; landing under 7 gives his jumps back, and the records do that."""
+        key = ('fallen', slot, lift, round(ratio, 3))
+        made = self._lifted.get(key)
+        if made is not None:
+            return made
+        width, height, blocked, stands = self.width, self.height, self.blocked, self.stands()
+        levels = int((lift[0] + lift[1]) / CELL) + 1
+        climbed, plain = self.climbed(slot, lift), self.distances[slot]
+        there = {cell: 0.0 for cell in self.struck(self.targets[slot])}
+        for cell, cost in self.shots.get(slot, ()):
+            there[cell] = min(cost, there.get(cell, cost))
+        # Down `down` cells for each one across: the steepest drift the ratio allows, a cell at a time.
+        down = max(1, math.ceil(1.0 / ratio - 1e-9)) if ratio > 0 else None
+        made = array('d', [math.inf]) * (width * height)
+        for j in range(height):
+            for i in range(width):
+                cell = j * width + i
+                if blocked[cell]:
+                    continue
+                best = there.get(cell, math.inf)
+                if plain[cell] <= 2 * CELL:
+                    best = min(best, plain[cell])
+                below = cell - width if j else None
+                if stands[cell] or below is None or blocked[below]:
+                    # On a floor (or a slope, or the bottom row): it lands here and stands with its climb back.
+                    best = min(best, climbed[cell * levels + levels - 1])
+                if below is not None and not blocked[below]:
+                    best = min(best, made[below] + CELL)
+                for side in (-1, 1) if down is not None else ():
+                    ni = i + side
+                    if not 0 <= ni < width or j < down:
+                        continue
+                    if all(not blocked[(j - step) * width + ni] for step in range(0, down + 1)) and \
+                            all(not blocked[(j - step) * width + i] for step in range(1, down)):
+                        best = min(best, made[(j - down) * width + ni] + CELL * down)
+                made[cell] = best
+        self._lifted[key] = made
+        return made
+
     def _climb(self, cells, levels, strike, shots=(), walled=(), launched=(), slow=(0, 1.0, 1.0, 0.0)):
         """climbed()'s table. `walled` is the cells of climb each jump off a wall gives back, the first
         and those after it in the same air: at an open cell beside a wall, whatever climb is left.

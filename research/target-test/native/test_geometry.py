@@ -59,6 +59,25 @@ class GeometryTests(unittest.TestCase):
         # In the air beside the target with the special spent, the way is down to a floor and back up.
         self.assertGreater(f.distance(0, 0, 80, 20.0, lift), f.distance(0, 0, 80, 60.0, lift) + 50)
 
+    def test_a_fall_reaches_only_what_its_drift_allows(self):
+        # A fighter 80 over a wide floor with its jumps spent, a target on the floor 60 to its left: it
+        # can fall 80 and drift 40 at a ratio of a half, so it lands short and walks the rest. A target
+        # under it is a straight fall; one 30 to the side is within its drift and costs no more than one
+        # under it would from that place.
+        # (A platform high over it, to make the grid that tall.)
+        lines = [(-100, 0, 100, 0, 1, 0, 1), (90, 140, 100, 140, 1, 1, 1)]
+        lift = (40.0, 40.0)
+        far = Field(lines, {0: [(-60, 4)]})
+        table = far.fallen(0, lift, 0.5)
+        here = far.open_cell(0, 80)
+        self.assertLess(far.distance(0, 0, 80, 0.0, lift), 110)      # the climbing field drifts straight there
+        landed = far.distance(0, -40, 4, 80.0, lift)
+        self.assertAlmostEqual(table[here], 80 + landed, delta=3 * CELL)
+        near = Field(lines, {0: [(-30, 4)]})
+        self.assertAlmostEqual(near.fallen(0, lift, 0.5)[near.open_cell(0, 80)], 76, delta=3 * CELL)
+        # A ratio of nothing falls straight down.
+        self.assertGreater(far.fallen(0, lift, 0.0)[here], far.distance(0, 0, 4, 80.0, lift) + 75)
+
     def test_headroom_stops_at_a_ceiling(self):
         # Under a ceiling 40 up a rise is cut short there; beside it, it is all the rise asked for.
         f = Field([(-60, 0, 60, 0, 1, 0, 1), (20, 40, -20, 40, 2, 0, 1)], {0: [(50, 100)]})
