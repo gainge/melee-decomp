@@ -777,5 +777,12 @@ UCF 0.73; "quickly put together", no flipper damage boosts). Kept in `scratch/m2
     at 263, jump and double jump, up air 7@297, and down again onto y 50 at 318. The 1500 beam kept the back air
     drifting, wavedashed onto y 50 at 281 and waited a cycle.
   - Our 605 breaks 7 from nearly the TAS's place ((48, 84) against (54, 83)) but drifts left off the floor's edge
-    toward 5; the TAS lands on the floor and back-jumps. Running: from 262 to the end (beam 1500), and from the
-    countdown (84) to the end with the order alone (beam 4000).
+    toward 5; the TAS lands on the floor and back-jumps. 
+  - From 396 (0 down, on the floor above 5) to 6+3: 6@453, **3@461** (TAS 462). From 462 to the end: **577** (TAS 578).
+  - Per stretch from the TAS's handoff states the beam matches or beats it everywhere (chained, about 575).
+  - Whole: from 262 to the end **612**; from the countdown with the order alone (beam 4000) **609** (9@169, 8@213,
+    7@300 in the TAS's window, 5@360, 0@430, 4@476, 6@500, 3@505, 2@602, 1@608).
+  - The loss is at handoffs. From 262 the first state through 5+0 (384) took 5 by down special from under the floor,
+    jumps spent (x 12–15, y −4 to 10); the TAS's down air ends standing on that floor at 387 with its jumps. The kept
+    route went another way (0@429). The search keeps what is first through a stage over what is placed for the next.
+- Running: `pool.py` on the from-countdown 609 (`pool-z`, 11:29): does start-state screening close the handoffs?
