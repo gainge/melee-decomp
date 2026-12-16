@@ -15,6 +15,9 @@ Ticks = frames + 125. The score is seconds × 100 + 99 × subframes // 59 (`rout
 
 ## Mistakes and surprises (read first)
 
+- **I searched a misreading of a user-described line.** "3+6, then 4 last (after 5+0)" became 9,8,7,3,6,5,0,4,2,1;
+  the user meant 5 and 0 before 6 and 3 (fireball toward 0, down air through 5, one up air for 6 then 3). Stopped
+  after ten minutes. Restate a described order as a full order and confirm it before searching.
 - **A registered record could not be exported to Lua.** The IBG 393 (and 400) hold the stick on tick 84; a Lua table
   begins at tick 85 (InputSaver's slot 169), and without that input the replay fails at 319. The limit was documented
   in `lua-exports.md`; the search never knew it. The error read "standard Lua replay…", which I took for a mode (IBG)
@@ -589,7 +592,7 @@ short windows, wasted-tick reports, kept-route breaks in the log).
 
 Goal: beat RTA 7.78 (≤591 ticks) and TAS 7.60 (≤580) with IBG on. Best: the loop's **598** (7.88,
 `beam-mario-marth-ibg-473-01`, 9,8,7,4,3,6,5,0,1,2). From nothing the current loop reaches 613 (E14 + E19). Bars checked
-with `route.centiseconds`: 466 frames = 7.78, 455 = 7.58.
+with `RouteResult.centiseconds`' formula against the registered claim (473 frames = 788): 466 frames = 7.77, 467 = 7.78, 455 = 7.58, 456 = 7.60.
 
 ### Where the 598 is held (diagnostic, 2026-12-15)
 
@@ -607,3 +610,16 @@ through the k-th target by where and with what they can next act; the soonest-ac
 two targets further and judged there against the route; the best two are carried to the end; a gain is passed
 along again from three breaks earlier with the old route as a way. Frozen course-44 vocabulary and tables, ways
 484/527 and the best. A pool search at arena 30, beam 1500 peaked at 8 G.
+
+### Why the system never asks the user's line (diagnostic, 2026-12-15)
+
+The user: from 7, a fireball toward 0 and a down air through 5 (5 then 0), one up air for 6 then 3, then 4, then
+over the top of the left side down to 2 and 1, against the 598's way back down the middle. As an order:
+9,8,7,5,0,6,3,4,2,1. A diagnostic only: never a seed, way or constraint of a loop.
+- **The descent's queues rank it nowhere.** From 9,8,7,4,3,6,5,0,1,2 it is the run 4,3,6,5,0 turned about (0/5
+  and 2/1 fall either way in band 2). `turned` asks only runs that save ≥20 units of climbing: by its measure the
+  line climbs 276 units against 181, and the queue offers nothing at all for the 598. It is no single move
+  (fewest-disturbed), and not passed by. The line pays for its climb at the end: 2 and 1 by a fall over the left
+  side instead of the 598's 86-tick walk and flipper bounce from 0. No queue prices what an order does to the last
+  leg.
+- Misread first (see mistakes): 9,8,7,3,6,5,0,4,2,1 is rank 73 of 200 among single moves; never reached either.
