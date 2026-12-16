@@ -623,3 +623,14 @@ over the top of the left side down to 2 and 1, against the 598's way back down t
   side instead of the 598's 86-tick walk and flipper bounce from 0. No queue prices what an order does to the last
   leg.
 - Misread first (see mistakes): 9,8,7,3,6,5,0,4,2,1 is rank 73 of 200 among single moves; never reached either.
+- The user's detail: 4 falls to a fireball thrown from far left that bounces under the flipper, so 6+3 (one up
+  air), 4 and the way to 2+1 are all on the move left. The vocabulary's shot survey already knows such places
+  for 4: (−112, 112), 59 ticks of flight, and (−64, 92), 26.
+- **The beam finds the shape when asked.** First search of 9,8,7,5,0,6,3,4,2,1 from the 598's 7@297 (beam 1500,
+  frozen course-44 vocabulary, ways 598/484/527, no `room` events): **620** (`scratch/m24/d-v297.json`). 6@492 and
+  3@499 by one up air, the flipper throws Mario left to (−97, 90), a fireball from there breaks 4 at 598 while he
+  falls to 2@605 and 1@619. Its main loss: 5 broken at 354 and then the fireball at 0 thrown and waited on (0@424,
+  33 ticks held), where the user's line throws first and dairs 5 while it flies. First searches come down by
+  100+ ticks on refinement (the 598's order: 851 first), so this order is a live candidate the loop never asked.
+- Order model (frame_orders `Costs`, fed the five registered routes): base 588 by `ticks`, 528 by `chain`; the line
+  596 and 602. It prices 4→2 at 99 ticks: a shot fired on the way, with the fighter going on, is not a pair.
