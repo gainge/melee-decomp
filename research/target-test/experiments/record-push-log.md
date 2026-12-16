@@ -768,5 +768,14 @@ UCF 0.73; "quickly put together", no flipper damage boosts). Kept in `scratch/m2
   207 (0.9875 of full); every stick rounded to ours loses 9 and 1 (the long fireball and the last down air): precision,
   not a missing technique. **Our pads can make this line; the search does not find it.**
 - Stretch diagnostics (`stretch.sh`: from the TAS's state, its inputs cut there, its order, no ways, surveyed
-  vocabulary, beam 1500): running.
-
+  vocabulary, beam 1500 unless said):
+  - From 262 (on the y 50 floor under 7) to 5+0: 7@298, **5 and 0 both at 384** (TAS 396). The 7 → 0 → 5 macro is
+    found, and bettered, from the right state.
+  - From 213 (8 just down) to 7: **7@347**, one cycle of 7 (period 50) after the TAS's 297. Beam 4000 from 213: 7@300;
+    beam 1500 from the TAS's landing on y 20 (235): 7@300. The TAS's way: back air lands on y 20 at 235, squat, the
+    first air tick already the double jump (X let go on the squat's last tick), up through the y 50 platform onto it
+    at 263, jump and double jump, up air 7@297, and down again onto y 50 at 318. The 1500 beam kept the back air
+    drifting, wavedashed onto y 50 at 281 and waited a cycle.
+  - Our 605 breaks 7 from nearly the TAS's place ((48, 84) against (54, 83)) but drifts left off the floor's edge
+    toward 5; the TAS lands on the floor and back-jumps. Running: from 262 to the end (beam 1500), and from the
+    countdown (84) to the end with the order alone (beam 4000).
