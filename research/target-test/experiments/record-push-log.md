@@ -841,3 +841,10 @@ UCF 0.73; "quickly put together", no flipper damage boosts). Kept in `scratch/m2
   then the guide to the next target) and labels each cell with the cheapest seed's part after the break; `chain()`
   prices the leg after a state's unbroken target by that label. Testing band 3, `--through-depth 3`, `--drift` from
   the TAS's 318 and 262.
+- `--outcomes` first try (merit to the target, then the cheapest way's part after its break), from 318: **6@487,
+  3@495**; from 262: 6@493, 3@500. Worse. Walked 318's: fireball pressed at 327 from a short hop on the right floor,
+  drifting left through it; acting again ~370 at (14, 27), under and right of the y 40 floor's edge; up special 5@381,
+  acting ~411. The label (the down air's way out) went to both families, and each kept its own approach: the up
+  special's state was priced at its 3-tick approach plus the down air's 15-tick way out, a way no move has.
+  **Mistake: priced the approach and the way out from different ways.** Fixed: the leg is the via field's whole cost
+  (approach, break, way out, guide to the next), per target gone on to. Rerunning both.

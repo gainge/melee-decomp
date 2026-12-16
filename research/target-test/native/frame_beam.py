@@ -1009,15 +1009,17 @@ class Beam:
         return self.toward(slot, end) / self.pace[slot]
 
     def onward(self, end, aim, slot):
-        """About the ticks from a state's break of `aim` to the break of `slot` after it, by the way of
-        breaking `aim` it is best placed for (--outcomes): of the places a move breaks it from, the one
-        whose way there, the break and the way on from where the move leaves the fighter come to the
-        least, and the ticks after the break by that one. after() where no such place is known.
+        """(About the ticks from where a state is through its break of `aim` to the break of `slot` after
+        it, the part of those after the break) by the way of breaking `aim` it is best placed for
+        (--outcomes): of the places a move breaks it from, the one whose way there, the break and the way
+        on from where the move leaves the fighter come to the least. None where no such place is known.
 
         Priced from where the state is, a fighter about to land on the floor over target 5 of Marth's
         course and strike through it, its jumps back, is no nearer target 6 than one falling past the
-        floor's edge to take 5 from below with the down special, which holds it forty ticks more; the
-        two are alike until both have broken 5, and the beam had kept only the second by then."""
+        floor's edge to take 5 from below with the up special, which holds it forty ticks more; the two
+        are alike until both have broken 5, and the beam had kept only the second by then. Both parts are
+        the same way's: the second state's way to 5 by the guide and the first's way out of it came to
+        less than either way does."""
         tick = end['tick']
         field = self.guide.field_at(tick)
         key = (aim, slot, id(field))
@@ -1032,12 +1034,12 @@ class Beam:
                            'jumps_used': used, 'motion_id': motion}
                     after = acts - broke + self.after(out, slot)
                     seeds.append((x, y, (broke + after) * self.pace[aim], after))
-            made = self.vias[key] = field.via(seeds)[1] if seeds else None
+            made = self.vias[key] = field.via(seeds) if seeds else None
         if made is not None:
             cell = field.open_cell(*end['position'])
-            if cell is not None and not math.isinf(made[cell]):
-                return made[cell]
-        return self.after(end, slot)
+            if cell is not None and not math.isinf(made[1][cell]):
+                return made[0][cell] / self.pace[aim], made[1][cell]
+        return None
 
     def near(self, one, other, tick):
         """Whether one move might take two targets: the two no further apart than twice the furthest a
@@ -1109,12 +1111,20 @@ class Beam:
             ticks = min(merit[1], wait + self.back(aim, need[0], tick))
         else:
             ticks = merit[1]
+        # Its target still to break and not passed (--outcomes): to the break and on from it by the way it is
+        # best placed for, given whichever target it goes on to.
+        via = {}
+        if self.outcomes and need and not hopeful and not mask >> aim & 1 and ticks == merit[1]:
+            for slot in need:
+                whole = self.onward(end, aim, slot)
+                if whole is not None:
+                    via[slot] = wait + whole[0] - ticks
         def rest(left):
             total = 0.0
             for index, (before, slot) in enumerate(zip([aim] + left, left)):
                 if before == aim and not hopeful:
-                    # From where it is, or comes out; or, its target still to break, from how it will.
-                    total += self.onward(end, aim, slot) if self.outcomes and not mask >> aim & 1 else self.after(end, slot)
+                    # From where it is, or comes out; or, by the way it will break its target.
+                    total += via[slot] if slot in via else self.after(end, slot)
                 elif before != aim or not self.near(before, slot, tick):
                     total += self.leg(before, slot, tick)
                     if index == 1 and self.args.through_depth > 2 and not hopeful:
