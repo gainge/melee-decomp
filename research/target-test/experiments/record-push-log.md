@@ -662,3 +662,9 @@ over the top of the left side down to 2 and 1, against the 598's way back down t
   down onto the floor looks off course: every unconstrained probe steered past x 10 and fell below. `frame_beam
   --hits` (off by default; never used by the loop) counts a target in reach from where a known route stood to
   break it (the 598: 5 from (−8, 37), above the floor). Probe running: 0-first from 297 with `--hits 1`.
+- `--hits 1` from 297: identical arrivals (382; acts 427–458). Not the guide's price of 5, from this state.
+- **Where the user's line is lost, so far:** (1) no queue asks the order; (2) an ask is judged as a first search
+  against the refined base; (3) inside the order, the beam does not fire at 0 on the way to the floor above 5 and
+  down air 5 on landing. Each piece is in reach alone (the throw, the landing by 361 with waypoints, the 598's own
+  down air through that floor); the combination needs a shot fired at a target the state is not yet making for
+  (the floor landing first), and a landing that keeps the jumps for the climb to 6.
