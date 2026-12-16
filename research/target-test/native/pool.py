@@ -125,6 +125,11 @@ def main(argv=None):
         log_path = output.with_suffix('.log.jsonl')
         return sum('"event": "room"' in line for line in log_path.read_text().splitlines()) if log_path.exists() else 0
 
+    def screened(output):
+        """The route a screen made to the count it was judged at, if it got there."""
+        path = output.with_suffix('.until.json')
+        return [path] if path.exists() else []
+
     first = args.first
     for sweep in range(args.sweeps):
         kept_any = False
@@ -160,8 +165,11 @@ def main(argv=None):
             found = [(ticks_of(done[name]), str(done[name])) for name, _ in asked if until == len(order) and done[name].exists()]
             chosen = sorted((row for row in screens if row['ahead'] is not None and row['ahead'] >= -args.slack),
                             key=lambda row: -row['ahead'])[:args.carry] if until < len(order) else []
+            # A carry rides the screen that chose it: from the arrival alone, with the route as its only way, the
+            # screen that had 4 down 66 ticks ahead on the 605 was carried to a 4 forty-eight ticks later.
             carried = batch([(f"carry-{row['screen'][7:]}", command(f"carry-{row['screen'][7:]}", args.output / row['arrival'],
-                                                                     ticks_of(args.output / row['arrival']), order=order, ways=ways))
+                                                                     ticks_of(args.output / row['arrival']), order=order,
+                                                                     ways=[*screened(done[row['screen']]), *ways]))
                              for row in chosen])
             found += [(ticks_of(output), str(output)) for output in carried.values() if output.exists()]
             found.sort()
