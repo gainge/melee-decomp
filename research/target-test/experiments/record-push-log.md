@@ -816,5 +816,13 @@ UCF 0.73; "quickly put together", no flipper damage boosts). Kept in `scratch/m2
   strikes and `--drift`: band 2 **6@487, 3@495**; band 3 **6@481, 3@488** (TAS 453/462). Better, still 26 behind;
   neither holds the TAS's way into 5. Bisecting from the TAS's 318 (landed under 7) and 331 (fireball pressed).
 - `test_frame_beam`'s sideways check had failed since `--plan` (226de2f95): its namespace lacked the field. Fixed;
-  the suite passes.
+  the suite passes.- Bisect (strikes, `--drift`, band 2, to 5+0): from the TAS's 331 (fireball at 0 pressed) the TAS-like arrival is
+  held (standing on the floor over 5 at (−11, 40), acting 397); from 318 (landed under 7) it is not (5+0 by 387,
+  from below or beside). The way is lost in the 13 ticks of the back-jump and the fireball. The shot table has the
+  TAS's firing places for 0 ((24, 76), (20, 80), ~53 ticks); the beam rates the down special's way 9 ticks better
+  through 5+0, which it is. The TAS's way pays at 6.
+- Band 3 from 318: **6@469, 3@477** (TAS 453/462), still the down-special family (5@379, 0@387). Reading `chain()`:
+  past the first target each leg is priced from the target's own place (5's centre, under its floor), so breaking 5
+  from above standing with jumps and from below helpless cost the same to 6. The side-of-target correction
+  (`side()`) runs only with `--through-depth` > 2 (default 2). Testing band 3 with `--through-depth 3` from 318.
 
