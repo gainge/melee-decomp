@@ -714,3 +714,7 @@ cost, do the model's rounds and descents find what E7 and E13 could not? 18 h, `
   for pairs that took 55–103. **E25 stopped** at the start of round 3 (5 h 50 min, 598 unchanged): `--hope` picks are
   waste on this course, and the survey's value on the 598 itself is untested.
 - Pass along the 598 with the surveyed vocabulary (whole, from 0; ways 598/484; beam 1500): running (`p-sv598`).
+- Surveyed pass along the 598: **598**, every stage as before (5@467, 1+2@597; no `room` events). Pricing fireballs
+  right does not move this family; its two convergences are its floors. To beat it takes another family.
+- Running: `pool.py` on the user-line 605 (diagnostic) from count 5 with the surveyed vocabulary (`pool-sv`): can the
+  system's own refinement close the line's gap once the order is given?
