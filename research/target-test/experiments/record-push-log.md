@@ -796,4 +796,14 @@ UCF 0.73; "quickly put together", no flipper damage boosts). Kept in `scratch/m2
 - New `native/strike_survey.py` (window_survey's pattern for targets that stand still: fighter placed within 40 of
   each target, moving each way, each aerial and special but the neutral one pressed, 40 ticks followed). Mario on
   Marth's: 2,023 places in 37 s at 12 workers; 5 from on its floor at (−16..8, 48) in 13 ticks (the down air through
-  it). Diagnostic copy `scratch/m24/voc-strikes.pkl`; not in the loop. Testing from 262.
+  it). Diagnostic copy `scratch/m24/voc-strikes.pkl`; not in the loop.
+- `pool-z` back pass: **600** (5@346, 0@422, 4@470, 6@493, 3@499, 1+2@599), same family; on to count 4.
+- From 262 with strikes (`--until-more 30`): **5@381, 0@386** (TAS 383/396); arrivals 386–413, one on the floor above
+  5 (6, 40) but by down special, acting 434 (the TAS's down air acts ~397). Walked: after 7 it fires at 0 while
+  falling, passes right of the floor's edge (x 14–20; the floor ends at 10) and rises through 5 with the down
+  special. It never lands on the y 50 floor after 7. Strikes moved the arrival onto the floor; they do not make
+  the TAS's way.
+- Second flaw, general: the guide prices a fall by straight distance, but a fighter with no jumps drifts ~0.86 a
+  tick across while falling 2.3: from 7's break (≈(40, 80), jumps spent) the top of the floor over 5 is out of
+  reach, and only a landing (jumps back) reaches it. To the guide the TAS's landing under 7 is a detour with no
+  payoff. Design question to the user: a reach cone (drift against fall, by jumps left) in the guide's pricing.
