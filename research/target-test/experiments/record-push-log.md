@@ -694,3 +694,14 @@ over the top of the left side down to 2 and 1, against the 598's way back down t
   our simulator the two are level there.
 - The 605's end, walked: 6@483 and 3@490 by one up air; flipper hit 500, landing (−98, 90) at 520; jump and
   fireball at 528, 4 at 589 (the fireball under the flipper); lag to ~570 while falling; 2@596, 1@604.
+- Shot survey into a copy of course-44's vocabulary (`tour/mario-marth-ibg-surveyed.pkl`, 6.5 min at arena 30):
+  1,439 places (4: 248, 0: 207, 5: 23), commit held 43 / lead 13. The order model with it prices the user's order
+  497 against the base 588 (rank 99 of 1,703 by `ticks`); its top picks are still ~390, far below anything
+  searched. First search of the user's order with it: **620** again (0@382, 4@525 vs 533). The survey alone does
+  not make the line.
+
+### E25. Mario from the 598 with the surveyed vocabulary (started 2026-12-16 ~00:50)
+
+`course-53-mario-marth-ibg`: E7's recipe (seed 598) with `mario-marth-ibg-surveyed.pkl`, `--descend-suffixes`, `--tries 3`
+and the model's rounds allowed after the descents (no `--after-descent 0`). Question: with fireballs priced at their
+cost, do the model's rounds and descents find what E7 and E13 could not? 18 h, `--target 580`, 28 G cap.
