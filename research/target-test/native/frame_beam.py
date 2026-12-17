@@ -1068,10 +1068,6 @@ class Beam:
             if phase is None:
                 seeds = [(x, y, total * self.pace[aim], total - broke)
                          for x, y, broke, total in self.break_ways(aim, field, tick, lambda x, y, state: self.after(state, slot))]
-                if seeds and self.lift is not None:
-                    # By the climb: the part after the break is no field's then, and only a moving target's
-                    # phases ask for it.
-                    made = self.vias[key] = ('climbed', field.seeded([seed[:3] for seed in seeds], self.lift))
             else:
                 seeds = []
                 for (x, y), known in self.cycled[aim][phase].items():
@@ -1080,11 +1076,7 @@ class Beam:
                                'jumps_used': used, 'motion_id': motion}
                         after = acts - broke + self.after(out, slot)
                         seeds.append((x, y, (broke + after) * self.pace[aim], after))
-            if self.vias.get(key, False) is False:
-                made = self.vias[key] = field.via(seeds) if seeds else None
-        if made is not None and made[0] == 'climbed':
-            d = self.measured(made[1], field, *end['position'], end)
-            return None if d is None else (d / self.pace[aim], 0.0)
+            made = self.vias[key] = field.via(seeds) if seeds else None
         if made is not None:
             cell = field.open_cell(*end['position'])
             if cell is not None and not math.isinf(made[1][cell]):
@@ -1161,24 +1153,12 @@ class Beam:
                 return None
             if later is None:
                 return self.after(state, rest[0])
-            d = self.measured(later, field, x, y, state)
-            return math.inf if d is None else d / self.pace[rest[0]]
-
-        seeds = [(x, y, total * self.pace[slot]) for x, y, _, total in self.break_ways(slot, field, tick, left)]
-        if not seeds:
-            self.vias[key] = None
-            return None
-        made = self.vias[key] = field.seeded(seeds, self.lift) if self.lift is not None else \
-            field.via([(x, y, cost, 0.0) for x, y, cost in seeds])[0]
-        return made
-
-    def measured(self, made, field, x, y, state):
-        """A field of break ways' figure (distance) at a place for a state: by its climb left, where the guide
-        knows the climb."""
-        if self.lift is None:
             cell = field.open_cell(x, y)
-            return None if cell is None or math.isinf(made[cell]) else made[cell]
-        return field.looked(made, x, y, self.left(state), self.lift)
+            return math.inf if cell is None else later[cell] / self.pace[rest[0]]
+
+        seeds = [(x, y, total * self.pace[slot], 0.0) for x, y, _, total in self.break_ways(slot, field, tick, left)]
+        made = self.vias[key] = field.via(seeds)[0] if seeds else None
+        return made
 
     def chained(self, end, sequence):
         """togo() from a state: about the ticks from it until each of `sequence` is broken in turn, or None."""
@@ -1186,11 +1166,10 @@ class Beam:
         table = self.togo(tuple(sequence), field, end['tick'])
         if table is None:
             return None
-        d = self.measured(table, field, *end['position'], end)
-        if d is None:
-            return None
         cell = field.open_cell(*end['position'])
-        return d / self.pace[sequence[0]] + (0.0 if self.lift is not None else self.short(end, sequence[0], field, cell))
+        if cell is None or math.isinf(table[cell]):
+            return None
+        return table[cell] / self.pace[sequence[0]] + self.short(end, sequence[0], field, cell)
 
     def near(self, one, other, tick):
         """Whether one move might take two targets: the two no further apart than twice the furthest a

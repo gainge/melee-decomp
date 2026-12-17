@@ -390,43 +390,6 @@ class Field:
                 lambda: self._climb(cells, levels, strike, shots, walled, launched, slow))
         return made
 
-    def seeded(self, seeds, lift):
-        """climbed()'s table for places of the caller's own, each (x, y, cost), in place of a target's: the
-        way to any of them and its cost, for a fighter that can climb only so far. What the fields of break
-        ways (frame_beam's --outcomes and --chained) are measured by: by plain distance a target in a cup 94
-        units up on Yoshi's course was a climb away from under it, where the climbing field knows it is not."""
-        costs = {}
-        for x, y, cost in seeds:
-            cell = self.open_cell(x, y)
-            if cell is not None and cost < costs.get(cell, math.inf):
-                costs[cell] = cost
-        walled = tuple(cells for cells in (int(rise / CELL) for rise in self.wall) if cells)
-        launched = tuple(sorted({(round(out / CELL), int(rise / CELL), round(contact / CELL)) for out, rise, contact in self.launch
-                                 if round(out / CELL) and walled}))
-        slow = (int(self.slow[0] / CELL), round(self.slow[1], 2), round(self.slow[2], 2), round(self.slow[3], 1))
-        levels = int((lift[0] + lift[1]) / CELL) + 1
-        strike = min(levels - 1, math.ceil(lift[1] / CELL))
-        shots = sorted(costs.items())
-        return table(
-            (b'seeded', struct.pack('<IIIIdd', self.width, self.height, levels, strike, CELL, UPWARD), bytes(self.blocked),
-             bytes(self.stands()), b''.join(struct.pack('<Id', *shot) for shot in shots),
-             *([array('I', walled).tobytes()] if walled else []),
-             *([array('I', [value for launch in launched for value in launch]).tobytes()] if launched else []),
-             struct.pack('<Iddd', *slow)),
-            lambda: self._climb([], levels, strike, shots, walled, launched, slow))
-
-    def looked(self, made, x, y, left, lift):
-        """A seeded() table's figure at a place for a fighter that can still climb `left` (as distance()'s),
-        or None where it has none."""
-        cell = self.open_cell(x, y)
-        if cell is None:
-            return None
-        left, used = left if isinstance(left, tuple) else (left, 0)
-        levels = int((lift[0] + lift[1]) / CELL) + 1
-        block = self.width * self.height * levels
-        d = made[min(used, len(made) // block - 1) * block + cell * levels + max(0, min(levels - 1, int(left / CELL)))]
-        return None if math.isinf(d) else d
-
     def fallen(self, slot, lift, ratio):
         """A target's distances for a fighter in the air with its jumps spent, by cell: it falls, drifting
         at most `ratio` across for each unit down, until it is where the target breaks from (beside it,
