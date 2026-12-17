@@ -1067,7 +1067,7 @@ class Beam:
         if made is False:
             if phase is None:
                 seeds = [(x, y, total * self.pace[aim], total - broke)
-                         for x, y, broke, total in self.ways(aim, field, tick, lambda x, y, state: self.after(state, slot))]
+                         for x, y, broke, total in self.break_ways(aim, field, tick, lambda x, y, state: self.after(state, slot))]
             else:
                 seeds = []
                 for (x, y), known in self.cycled[aim][phase].items():
@@ -1093,7 +1093,7 @@ class Beam:
             return 0.0
         return max(0.0, self.toward(aim, end) - plain) / self.pace[aim]
 
-    def ways(self, slot, field, tick, onward):
+    def break_ways(self, slot, field, tick, onward):
         """[(x, y, ticks to the break, ticks until every target after it is broken)]: each known way of breaking
         a target that stands still, from where the fighter has to be: a move pressed there, until it can act
         and then `onward` from where the move left it (onward(x, y, state): ticks, or None for nothing after),
@@ -1156,7 +1156,7 @@ class Beam:
             cell = field.open_cell(x, y)
             return math.inf if cell is None else later[cell] / self.pace[rest[0]]
 
-        seeds = [(x, y, total * self.pace[slot], 0.0) for x, y, _, total in self.ways(slot, field, tick, left)]
+        seeds = [(x, y, total * self.pace[slot], 0.0) for x, y, _, total in self.break_ways(slot, field, tick, left)]
         made = self.vias[key] = field.via(seeds)[0] if seeds else None
         return made
 
