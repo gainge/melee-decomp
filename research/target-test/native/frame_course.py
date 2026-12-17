@@ -103,7 +103,7 @@ class Course:
         self.shared = ['--case', args.case, '--build-dir', args.build_dir, '--asset-root', args.asset_root]
         # The guide's options every search and pass is given alike.
         self.flags = [flag for flag, on in (('--lift', args.lift), ('--steer', args.steer), ('--drift', args.drift),
-                                            ('--outcomes', args.outcomes)) if on] + \
+                                            ('--outcomes', args.outcomes), ('--chained', args.chained)) if on] + \
                      (['--through-depth', args.through_depth] if args.through_depth else [])
         # The guide's tables, one copy between every search of the loop (geometry.keep).
         self.tables = ['--tables', self.out / 'tables']
@@ -1053,6 +1053,7 @@ def argument_parser():
                         help="as frame_beam --through-depth, for every search and pass (0: frame_beam's own); --outcomes "
                              "prices the target after next only at 3 or more")
     parser.add_argument('--outcomes', action='store_true', help='as frame_beam --outcomes, for every search and pass (surveys the strikes)')
+    parser.add_argument('--chained', action='store_true', help='as frame_beam --chained, for every search and pass (with --outcomes)')
     parser.add_argument('--survey', type=int, default=0, help='as frame_orders --survey, for each search of a later round')
     parser.add_argument('--joins', type=int, default=2, help='as frame_orders --joins, for each search of a later round')
     parser.add_argument('--wide-beam', type=int, default=0,

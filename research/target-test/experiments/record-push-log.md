@@ -995,3 +995,8 @@ by what it leaves, do the loop's rounds and descents leave the 598's family?
 - Standing of the options (`--drift --outcomes --through-depth 3 --chained`, with strike/shot/phase outcomes):
   Link 558 → 517; Marth stretches from the TAS's states 487/495 → 472/478 (262) and 491/500 → 475/480 (318);
   Marth 598 order 676 → 691; Yoshi stuck. Opt-in; not a default.
+- Tried the fields of break ways measured by the climbing flood (climbed()'s table seeded with their own seeds;
+  ebb864810): Yoshi still stuck; Link **524** (plain fields 517); Marth from 318 **478/483** (475/480); a table takes
+  a minute or two in Python. Reverted (b364ad743): the stall on Yoshi's course is not the fields' metric.
+- `frame_course`/`frame_orders --chained` pass it to every search. E28 next: E27's recipe with `--chained` (the
+  fields with shots among their seeds), the loop unaided from the 598.
