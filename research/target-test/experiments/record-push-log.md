@@ -939,3 +939,7 @@ by what it leaves, do the loop's rounds and descents leave the 598's family?
 - Where the system stands unaided: E25/E27's model never proposes the 9,8,7,5,0,… family (its picks are 2,1,…), and
   the descents from the 598 move one target at a time; the user's order is a block move of 5,0 and a reversal from
   it. The beam pricing above improves the stretch once the order is given; it does not change which orders are tried.
+- Regression check (approved), Mario/Link (best 384 frames, 509 ticks, order 3,9,7,2,1,6,4,8,0,5): vocabulary
+  `mario-link-37.pkl` with shots (2,276 places, outcomes), strikes (2,752 places, 78,192 outcomes); no moving
+  targets. A/B from the countdown given that order, beam 1500, band 2, 90 min: A plain, B `--drift --outcomes
+  --through-depth 3 --chained`. Running.
