@@ -1007,3 +1007,9 @@ by what it leaves, do the loop's rounds and descents leave the 598's family?
 surveys shots again for their outcomes, strikes, and phases). 18 h, `--target 580`, 28 G cap. No order or line given.
 - E28 round 1 (1 h 20 min, 20.0 G peak): the model's three tries (2,1,5,0,4,6,3,7,8,9; 2,1,5,0,4,6,3,7,9,8;
   2,1,5,0,6,3,4,7,8,9) given up; 598 kept. Descent-01 base 598 (same stages). Running.
+- **E28 descent-01: 583 (458 frames, 7.63), unaided.** The descent from the 598 asked 9,8,7,5,4,3,6,0,1,2 (5 moved
+  ahead of 4,3,6) and it came to 583 (9@171 8@223 7@297 5@346 4@410 3@446 6@461 0@513 1+2@582): under RTA's 591, 3
+  over TAS's 580. E27 (`--outcomes` without `--chained` or shot outcomes) never asked it; its asks were the same nine
+  before it. Next ask 9,8,7,5,4,3,6,0,2,1 reached its ninth target at 550 against 579 and was given up. Pared (354
+  → 221 changes), captured: `beam-mario-marth-ibg-458-01` **matched_terminal**; registered; Lua export verified
+  (7 s 38 subframes), `local/lua-out/mario-marth-ibg-7-63.lua`. E28 continues (refining the 583).
