@@ -257,6 +257,7 @@ class Vocabulary:
         self.shots = {}
         self.strikes = {}    # {course: {(x, y, target): ticks}}, the places a move pressed there broke the target, ticks on (a survey's)
         self.outcomes = {}   # {course: {(x, y, target): [(ticks to the break, to acting, x, y, vx, vy, in the air, jumps used, motion)]}}: where such a move left the fighter (strike_survey)
+        self.shot_outcomes = {}  # the same of a projectile fired so that it appears at (x, y), the ticks from the press (shot_survey)
         self.windows = {}    # {course: {target: {'period', 'step', 'phases': {phase: [(x, y, ticks)]}}}}: when a moving target breaks from where (window_survey)
         self.behind = {}     # {course: {(x, y, target): (ticks, mask)}}: a shot good once the targets of the mask are broken (shot_survey)
         self.volleys = {}    # {course: {(x, y): {targets}}}: the sets of targets one press there broke together (Beam.shot, shot_survey)
@@ -297,7 +298,7 @@ class Vocabulary:
         tidy.publish(path, pickle.dumps({'pads': self.pads, 'grain': (POSITION, VELOCITY), 'later': self.LATER, 'known': self.known,
                                        'shots': self.shots, 'commit': self.commit, 'strikes': self.strikes,
                                        'windows': self.windows, 'behind': self.behind, 'volleys': self.volleys, 'aims': self.aims,
-                                       'outcomes': self.outcomes}))
+                                       'outcomes': self.outcomes, 'shot_outcomes': self.shot_outcomes}))
 
     def load(self, path):
         """What an earlier search of the same fighter learned: kinds are the fighter's, not the course's.
@@ -308,6 +309,7 @@ class Vocabulary:
             self.known, self.shots, self.commit = kept['known'], kept.get('shots', {}), kept.get('commit', {})
             self.strikes, self.windows, self.behind = kept.get('strikes', {}), kept.get('windows', {}), kept.get('behind', {})
             self.volleys, self.aims, self.outcomes = kept.get('volleys', {}), kept.get('aims', {}), kept.get('outcomes', {})
+            self.shot_outcomes = kept.get('shot_outcomes', {})
             if kept.get('later') != self.LATER:
                 self.known = {key: [0, entry[1], entry[2], list(entry[1]), [0] * self.pads] for key, entry in self.known.items()}
 
@@ -721,6 +723,8 @@ class Beam:
         for (x, y, slot), ticks in (self.shots.items() if getattr(args, 'chained', False) else ()):
             self.firing.setdefault(slot, []).append((x, y, ticks))
         self.holds = commit.get('held', 0)
+        # And where firing left it, where shot_survey followed its presses: the hold is drifted through.
+        self.fired_ways = self.vocabulary.shot_outcomes.get(self.session.origin.id, {}) if self.firing else {}
         # A target that moves, where its cycle has been surveyed: a goal for each phase of the cycle, the
         # places it breaks from in that phase (windowed).
         self.phases = {}
@@ -1113,7 +1117,15 @@ class Beam:
                 total = float(broke) if not rest else acts + left(ox, oy, out)
                 if not math.isinf(total):
                     seeds.append((x, y, total * self.pace[slot], 0.0))
-        for x, y, ticks in self.firing.get(slot, ()):
+        for (x, y, target), ways in self.fired_ways.items():
+            if target != slot:
+                continue
+            for broke, acts, ox, oy, vx, vy, air, used, motion in ways:
+                out = {'tick': tick, 'position': (ox, oy), 'velocity': (vx, vy), 'ground_or_air': air, 'jumps_used': used, 'motion_id': motion}
+                total = float(broke) if not rest else max(float(broke), acts + left(ox, oy, out))
+                if not math.isinf(total):
+                    seeds.append((x, y, total * self.pace[slot], 0.0))
+        for x, y, ticks in self.firing.get(slot, ()) if not self.fired_ways else ():
             cell = field.open_cell(x, y)
             standing = cell is not None and bool(floors[cell])
             out = {'tick': tick, 'position': (x, y), 'velocity': (0.0, 0.0), 'ground_or_air': 0 if standing else 1,

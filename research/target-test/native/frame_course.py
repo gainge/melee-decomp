@@ -68,7 +68,7 @@ def ticks_of(path):
 
 
 DEFERRED = 0.15  # how far behind the best a base a phase skipped may be and still be an escape's
-SURVEYED = ('shots', 'commit', 'behind', 'aims', 'volleys', 'windows')   # what shot_survey writes to a vocabulary, per course
+SURVEYED = ('shots', 'commit', 'behind', 'aims', 'volleys', 'windows', 'shot_outcomes')   # what shot_survey writes to a vocabulary, per course
 LATE_LEAD = 0.7   # the share of an order's targets down at the least, for a lead to make an ask a near miss (near_misses)
 
 
@@ -506,7 +506,9 @@ class Course:
         aside while a projectile flies. Mario's from-nothing runs on Marth's course had 67 places and no
         commit where the survey gives 1,439 and 43 ticks held; Pichu's on Samus's, 648 and none."""
         first = self.vocabularies[0]
-        if first.exists() and self.state['origin'] in (pickle.loads(first.read_bytes()).get('commit') or {}):
+        kept = pickle.loads(first.read_bytes()) if first.exists() else {}
+        # (Surveyed again for --outcomes where the survey did not follow its presses.)
+        if self.state['origin'] in (kept.get('commit') or {}) and (not self.args.outcomes or self.state['origin'] in (kept.get('shot_outcomes') or {})):
             return
         self.run('shot_survey.py', [*self.shared, '--vocabulary', first, '--arena', self.args.arena], self.out / 'shots.log').wait()
         surveyed, origin = pickle.loads(first.read_bytes()), self.state['origin']

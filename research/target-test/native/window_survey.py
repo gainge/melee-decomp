@@ -26,7 +26,6 @@ import arena as A
 import frame_beam as F
 import route as R
 import shot_survey as SS
-import strike_survey as K
 import sim as S
 import techniques as T
 
@@ -49,7 +48,7 @@ def survey(session, world, arena, first, grain, log=print):
     of its cycle (the tick of the break over `step`, within the period), the places a press broke it from
     and the ticks from the press to the break."""
     origin, track = session.origin, world.track
-    neutral, pressed, followers = origin.neutral(), presses(origin), K.following(origin)
+    neutral, pressed, followers = origin.neutral(), presses(origin), SS.following(origin)
     out = {}
     for slot, period in SS.periods(track, first).items():
         step = max(1, period // STEPS)
@@ -68,7 +67,7 @@ def survey(session, world, arena, first, grain, log=print):
                                    for facing in (1, -1) for drift, rising in SS.MOVES for name in pressed]
                 # Followed until it can act again (strike_survey's outcomes), each way.
                 programs = [R.Program((R.Step(SS.Place(origin, x, y, facing, pressed[name], drift, rising), 1, 1), *follow),
-                                      K.OUT + 1, False, True) for x, y, facing, drift, rising, name in places for follow in followers]
+                                      SS.OUT + 1, False, True) for x, y, facing, drift, rising, name in places for follow in followers]
                 requests = [(b'N', base.slot, programs[start:start + BATCH]) for start in range(0, len(programs), BATCH)]
                 for (x, y, *_), (_, state, _, marks) in zip((place for place in places for _ in followers),
                                                             (reply for replies in arena.run(requests) for reply in replies)):
@@ -77,7 +76,7 @@ def survey(session, world, arena, first, grain, log=print):
                         phase, ticks = broke % period // step, broke - at - 1
                         if ticks < phases[phase].get((x, y), REACH + 1):
                             phases[phase][x, y] = ticks
-                        K.keep(outcomes[phase].setdefault((x, y), {}), state, ticks, at)
+                        SS.keep(outcomes[phase].setdefault((x, y), {}), state, ticks, at)
             finally:
                 base.close()
         out[slot] = {'period': period, 'step': step, 'phases': {phase: [(x, y, ticks) for (x, y), ticks in sorted(places.items())]
