@@ -891,3 +891,12 @@ UCF 0.73; "quickly put together", no flipper damage boosts). Kept in `scratch/m2
   window survey run again where the vocabulary's windows have no outcomes). E27 script ready
   (`tour/course-54-mario-marth-ibg.sh`: E25's recipe from the 598, no `--hope`, the new options). Checking band 2
   with depth 3 from 262 first (the loop's band; outcomes were tested only at band 3).
+- Band 2, depth 3, `--drift --outcomes` from 262: **5@368, 6@472, 3@478** (band 3: 468/476; band 2 without outcomes:
+  487/495). Band 2 keeps most of the gain; the loop stays at band 2.
+
+### E27. Mario from the 598 with outcomes pricing (started 2026-12-16 20:24)
+
+`course-54-mario-marth-ibg`: E25's recipe (seed 598) without `--hope`, plus `--strikes --drift --outcomes
+--through-depth 3 --cycle-grain 4`, vocabulary a fresh copy of `mario-marth-ibg-surveyed.pkl` (the loop surveys strikes
+and phase outcomes itself). 18 h, `--target 580`, 28 G cap. No order or line given. Question: with each break priced
+by what it leaves, do the loop's rounds and descents leave the 598's family?
