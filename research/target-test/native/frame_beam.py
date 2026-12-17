@@ -968,8 +968,14 @@ class Beam:
             top = field.open_cell(x, y + head)
             if top is not None:
                 best = min(best, head * G.UPWARD + table[top])
+        left = self.left(end)
+        if left[1] < len(self.attributes.climbs['walls']):
+            # Jumps off walls still to make: the climbing field knows them (beside a wall, up again), and the
+            # fall does not. Priced by the fall alone, Mario with his jumps spent under the cup on Yoshi's
+            # course was stranded, and a search given the record's order never reached the target in it.
+            best = min(best, self.reach(slot, x, y, 0.0, 0.0, tick, left))
         if math.isinf(best):
-            return self.reach(slot, x, y, 0.0, 0.0, tick, self.left(end)) + STRANDED
+            return self.reach(slot, x, y, 0.0, 0.0, tick, left) + STRANDED
         return best
 
     def fell(self, state, end, slots):

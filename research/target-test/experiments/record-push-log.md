@@ -15,6 +15,11 @@ Ticks = frames + 125. The score is seconds × 100 + 99 × subframes // 59 (`rout
 
 ## Mistakes and surprises (read first)
 
+- **`--drift` ignored jumps off walls.** It priced any fighter with its jumps spent by its fall alone; on Yoshi's
+  course Mario climbs into the cup by jumping off its walls with his jumps spent, and a search with `--drift` given
+  the record's order sat under the cup for 400 ticks and ended with no route. Test a guide change on a course with
+  wall climbs (Yoshi's) before trusting it.
+
 - **Registered a run found from the TAS's order.** `pool-z`'s 594 came from a search given the user's order, a
   diagnostic input; I called it the system's best and registered it, then removed the run file. Results of runs
   given the TAS's order, line or states are diagnostics: capture them as evidence, never register or count them.
@@ -946,3 +951,6 @@ by what it leaves, do the loop's rounds and descents leave the 598's family?
 - Mario/Link A/B: **A 558, B 525** (stages A 4@180 5@259 … 10@473; B 4@184 5@267 … 9@414 10@440). The options help on
   a course they were not built on; no regression. (The best, 509, came from the loop's refinement.)
 - Same check on Mario/Yoshi (best 435 frames, 560 ticks; order 3,4,9,1,6,2,5,7,8,0; moving targets): running.
+- Mario/Yoshi A/B: **A 574** (2@183 … 10@489); **B stuck at stage 1** (400 ticks under the cup at (−78, 85), no
+  route). Cause: `--drift`'s `dropped()` with no jumps off walls (see mistakes). Fixed: where jumps off walls remain,
+  the climbing field's figure if less. Rerunning B fixed and B without `--drift`.
