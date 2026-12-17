@@ -853,3 +853,15 @@ UCF 0.73; "quickly put together", no flipper damage boosts). Kept in `scratch/m2
   special's state was priced at its 3-tick approach plus the down air's 15-tick way out, a way no move has.
   **Mistake: priced the approach and the way out from different ways.** Fixed: the leg is the via field's whole cost
   (approach, break, way out, guide to the next), per target gone on to. Rerunning both.
+- `--outcomes` (one way's whole cost), band 3, `--through-depth 3`, `--drift`: from the TAS's 318, **5@395, 6@465,
+  3@473** (band 3 without: 469/477; TAS 383/453/462). Walked: **the TAS's family** (lands on the floor over 5 at 364,
+  jumps, down air 5 through it, lands, on to 6). The rest is local: the TAS fires from a full jump and goes straight
+  into the down air (5@383); the search fires from a short hop, lands, jumps again. After 5 the TAS climbs onto 6's
+  floor and up-airs 6 and 3; the search takes 6 by the down special.
+- From 262: 6@499, 3@506 (worse than band 3's 481/488). Walked: up air at 7 with both jumps spent (~300), fireball at
+  333 falling past the floor's edge, down special 5 from below. Lost at 7: a moving target has no outcomes, so how 7
+  is broken is not priced by what it leaves. Extending: `window_survey` follows each press to acting
+  (`strike_survey.following`/`keep`) and keeps outcomes by phase; `onward()` takes the soonest phase's whole cost,
+  its lateness as `windowed()` reckons it.
+- Surprise: the vocabulary's window places (~300 a phase) are from a survey at `--grain 4`; the default is 8 (~55).
+  The old and new code agree at 8 (504 / 567 places for 7). Rerunning at 4.

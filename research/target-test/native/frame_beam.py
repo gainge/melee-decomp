@@ -710,6 +710,9 @@ class Beam:
         # Where each way of breaking a target leaves the fighter (--outcomes): the leg on from it is priced
         # from there (onward).
         self.outcomes = self.vocabulary.outcomes.get(self.session.origin.id, {}) if getattr(args, 'outcomes', False) else {}
+        # And of a target that moves, by phase of its cycle (window_survey): {target: {phase: {(x, y): [outcome]}}}.
+        self.cycled = {slot: entry['outcomes'] for slot, entry in self.vocabulary.windows.get(self.session.origin.id, {}).items()
+                       if entry.get('outcomes')} if getattr(args, 'outcomes', False) and args.windows else {}
         self.vias = {}
         # A target that moves, where its cycle has been surveyed: a goal for each phase of the cycle, the
         # places it breaks from in that phase (windowed).
@@ -1009,6 +1012,26 @@ class Beam:
         return self.toward(slot, end) / self.pace[slot]
 
     def onward(self, end, aim, slot):
+        """(About the ticks from where a state is through its break of `aim` to the break of `slot`, the
+        part after the break): through(), for a target that stands still or, by the phase it is soonest
+        taken in, for one that moves."""
+        if aim not in self.cycled or aim not in self.phases:
+            return self.through(end, aim, slot)
+        period, step, _ = self.phases[aim]
+        best = None
+        for phase in self.cycled[aim]:
+            whole = self.through(end, aim, slot, phase)
+            if whole is None:
+                continue
+            before = whole[0] - whole[1]
+            # Until the phase is come, as windowed() reckons it.
+            late = (phase * step - (end['tick'] + before)) % period
+            total = whole[0] + (0.0 if late > period - step else late)
+            if best is None or total < best[0]:
+                best = (total, whole[1])
+        return best
+
+    def through(self, end, aim, slot, phase=None):
         """(About the ticks from where a state is through its break of `aim` to the break of `slot` after
         it, the part of those after the break) by the way of breaking `aim` it is best placed for
         (--outcomes): of the places a move breaks it from, the one whose way there, the break and the way
@@ -1022,13 +1045,13 @@ class Beam:
         less than either way does."""
         tick = end['tick']
         field = self.guide.field_at(tick)
-        key = (aim, slot, id(field))
+        key = (aim, slot, id(field), phase)
         made = self.vias.get(key, False)
         if made is False:
             seeds = []
-            for (x, y, target), ways in self.outcomes.items():
-                if target != aim:
-                    continue
+            known = (((x, y), ways) for (x, y, target), ways in self.outcomes.items() if target == aim) if phase is None \
+                else self.cycled[aim][phase].items()
+            for (x, y), ways in known:
                 for broke, acts, ox, oy, vx, vy, air, used, motion in ways:
                     out = {'tick': tick, 'position': (ox, oy), 'velocity': (vx, vy), 'ground_or_air': air,
                            'jumps_used': used, 'motion_id': motion}

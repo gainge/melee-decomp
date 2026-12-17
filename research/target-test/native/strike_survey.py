@@ -44,6 +44,31 @@ def presses(origin):
     return out
 
 
+def following(origin):
+    """What a press is followed with until the fighter can act again, each way a search follows a state
+    that cannot act (frame_beam's settle): the stick let go, or held to a side, with the shield pressed on
+    alternate ticks for the landing it halves (a down air through a floor that lands is held thirty-two
+    ticks, or sixteen)."""
+    shielded = [[origin.pad(('L',) if (step + first) % 2 else (), stick=stick) for step in range(OUT)]
+                for first, stick in ((0, T.STICKS['neutral']), (1, T.STICKS['neutral']), (0, T.STICKS['left']), (0, T.STICKS['right']))]
+    return [(R.Step(origin.neutral(), 1, OUT, 'free'),)] + [
+        (R.Step(pads[0], 1, 1, 'free'), *(R.Step(pad, 0, 1, 'free') for pad in pads[1:])) for pads in shielded]
+
+
+def keep(kinds, state, ticks, pressed):
+    """Add to `kinds` the way a press at tick `pressed`, its break `ticks` on, left the fighter (`state`, where
+    it can act again): (ticks to the break, to acting, x, y, vx, vy, in the air, jumps used, motion). One of
+    each way out (to the grid's cell, in the air or not, its jumps): the soonest to the break."""
+    if state is None:
+        return
+    (ox, oy), (vx, vy) = state['position'], state['velocity']
+    outcome = (ticks, state['tick'] - pressed - 1, round(ox, 1), round(oy, 1), round(vx, 2), round(vy, 2),
+               int(state['ground_or_air']), state['jumps_used'], state['motion_id'])
+    kind = (int(ox // S.CELL), int(oy // S.CELL), outcome[6], outcome[7])
+    if kind not in kinds or outcome[:2] < kinds[kind][:2]:
+        kinds[kind] = outcome
+
+
 def survey(session, world, arena, tick, grain, log=print):
     """({(x, y, target): ticks}, {(x, y, target): [outcome]}): for each target that stands still, the
     places an attack pressed there broke it from, and the fewest ticks from the press to the break; and
@@ -53,13 +78,7 @@ def survey(session, world, arena, tick, grain, log=print):
     The way out of a break is what the next target is reached from: a down air through a floor lands
     on it with the jumps back, a down special from beside it rises past it and is held to the end."""
     origin, track = session.origin, world.track
-    neutral, pressed = origin.neutral(), presses(origin)
-    # The stick let go, or held to a side, with the shield pressed on alternate ticks for the landing it
-    # halves: a down air through a floor that lands is held thirty-two ticks, or sixteen.
-    shielded = [[origin.pad(('L',) if (step + first) % 2 else (), stick=stick) for step in range(OUT)]
-                for first, stick in ((0, T.STICKS['neutral']), (1, T.STICKS['neutral']), (0, T.STICKS['left']), (0, T.STICKS['right']))]
-    followers = [(R.Step(neutral, 1, OUT, 'free'),)] + [
-        (R.Step(pads[0], 1, 1, 'free'), *(R.Step(pad, 0, 1, 'free') for pad in pads[1:])) for pads in shielded]
+    neutral, pressed, followers = origin.neutral(), presses(origin), following(origin)
     moving = set(SS.moving(track, tick))
     ((_, base),), = arena.run([(b'K', A.ORIGIN, [(neutral,) * tick])])
     out, outcomes = {}, {}
@@ -89,15 +108,7 @@ def survey(session, world, arena, tick, grain, log=print):
                 ticks = broke - tick - 1
                 found += (x, y, slot) not in out
                 out[x, y, slot] = min(ticks, out.get((x, y, slot), ticks))
-                if state is not None:
-                    (ox, oy), (vx, vy) = state['position'], state['velocity']
-                    outcome = (ticks, state['tick'] - tick - 1, round(ox, 1), round(oy, 1), round(vx, 2), round(vy, 2),
-                               int(state['ground_or_air']), state['jumps_used'], state['motion_id'])
-                    # One of each way out (to the grid's cell, in the air or not, its jumps): the soonest to the break.
-                    kinds = outcomes.setdefault((x, y, slot), {})
-                    kind = (int(ox // S.CELL), int(oy // S.CELL), outcome[6], outcome[7])
-                    if kind not in kinds or outcome[:2] < kinds[kind][:2]:
-                        kinds[kind] = outcome
+                keep(outcomes.setdefault((x, y, slot), {}), state, ticks, tick)
             log(f'target {slot}: {found} places of {len(places) // (2 * len(SS.MOVES) * len(pressed))}')
     finally:
         base.close()
