@@ -924,3 +924,9 @@ by what it leaves, do the loop's rounds and descents leave the 598's family?
   `shot_survey`), `vocabulary.shot_outcomes`; firing seeds from those. Mario/Marth: 27,346 outcomes, 399 s at 30
   workers. Fired from (24, 80): 0 breaks 66 ticks on; acting at 43 standing at (−4.7, 40), the TAS's way.
   Rerunning from 262 and 318.
+- `--chained` with shot outcomes, band 2, depth 3: from 318 **5@383 (TAS 383), 0@394 (396), 6@480, 3@484**; from
+  262 472/478 (same as `--outcomes` alone). Walked 318's: now jumps first and fires from the jump, as the TAS does,
+  but jumps with the stick right (0xc5, at 325): −0.3/tick left against the TAS's −1.1 (X with the stick left at 324,
+  then the fireball turned). Passes right of the floor's edge, up special 5 from beside (acting ~411). Checking
+  whether the inputs are reachable: beam 4000, and the same without `--frozen` (the vocabulary may class the
+  left-stick jump with another pad).
