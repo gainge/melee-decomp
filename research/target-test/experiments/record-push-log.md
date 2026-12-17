@@ -865,3 +865,11 @@ UCF 0.73; "quickly put together", no flipper damage boosts). Kept in `scratch/m2
   its lateness as `windowed()` reckons it.
 - Surprise: the vocabulary's window places (~300 a phase) are from a survey at `--grain 4`; the default is 8 (~55).
   The old and new code agree at 8 (504 / 567 places for 7). Rerunning at 4.
+- Window survey with outcomes at grain 4: 7 2,724 places, 8 2,594 (1,222 s at 26 workers). From 262 (`voc-cycled`,
+  band 3, depth 3, `--drift --outcomes`): **7@297 (TAS 297), 5@380, 0@387, 6@468, 3@476** (band 3 without outcomes
+  481/488; outcomes for standing targets only 499/506; TAS 453/462). Walked: lands under 7 (~316) as the TAS does,
+  jumps and fires at ~319, but drifts left slowly at first (stick neutral 321–327, ~−0.1/tick), passes the floor's
+  edge at x ~15, up special 5 from beside it (acting ~411). The TAS jumps with the stick left and fires later
+  (−1.0/tick), and lands on the floor. The family is held to the fireball; what is left is local.
+- Running: from the countdown with the order only, beam 4000, band 3, depth 3, `--drift --outcomes`, `voc-cycled`
+  (`tas-zc`; the same setting's band 2 without outcomes gave 609).
