@@ -995,3 +995,7 @@ by what it leaves, do the loop's rounds and descents leave the 598's family?
 - Standing of the options (`--drift --outcomes --through-depth 3 --chained`, with strike/shot/phase outcomes):
   Link 558 → 517; Marth stretches from the TAS's states 487/495 → 472/478 (262) and 491/500 → 475/480 (318);
   Marth 598 order 676 → 691; Yoshi stuck. Opt-in; not a default.
+- The fields of break ways measured by the climbing flood (`Field.seeded`/`looked`: climbed()'s table with the
+  fields' own seeds; the plain flood and its shortfall patch only without `--lift`). A table takes a minute or two
+  in Python (shared on disk through `--tables`). Offline on Yoshi it inherits the merit's mispricing of A's way (at
+  193: 256 against 228 without). Rerunning Yoshi, Link and Marth 318.
