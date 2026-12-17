@@ -978,3 +978,8 @@ by what it leaves, do the loop's rounds and descents leave the 598's family?
   4 looked reachable only from inside the cup. 4-first states rose ~46 ticks, passing states (9 first, back to 4)
   won, and from 9's side the beam never climbed into the cup. Fixed: one list of break ways (`Beam.break_ways`: strikes,
   and shots with their followed outcomes) for both `--outcomes` and `--chained`. Rerunning Yoshi, Link and Marth 318.
+- With `break_ways` (shots among the seeds): Mario/Link **517** (plain 558; before the fix 525); Marth from 318
+  475/480 (unchanged); Mario/Yoshi **still stuck** at stage 1. Offline, the leg after 4 is now 10 ticks (fireball)
+  and A's states price lower with the options than without (at 193: 221 against 228). The run's states camp at
+  (−75, 84), guide 60 to 4, where a synthetic state of mine gets 191: the real states differ. Tracing A's route
+  inside the failing run (`BTT_TRACE_ROUTE`) to see where its way is cut and what outranks it.
