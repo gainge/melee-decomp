@@ -886,3 +886,8 @@ UCF 0.73; "quickly put together", no flipper damage boosts). Kept in `scratch/m2
   at 9 targets: **9@169 8@203 7@299 5@400 0@412 4@441 3@490 6@499 2@579**, 1 left (TAS 2@565, 1@578). 8 is 10
   ahead of the TAS; 5 is 17 behind it. 12 G peak with 7.4 G swapped: **band 3 at beam 4000 needs more than 12 G;
   give it 16 G.** Finishing from its 490 (`tas-zc-end`, 60 min) to have a whole route for pool.
+- `tas-zc` finished from its own 490 (beam 4000, band 3): **607** (…6@499, 1+2@606); worse than the 598. Diagnostic.
+- Loop wiring: `frame_course --strikes --drift --outcomes --through-depth N --cycle-grain G` (strike survey, and the
+  window survey run again where the vocabulary's windows have no outcomes). E27 script ready
+  (`tour/course-54-mario-marth-ibg.sh`: E25's recipe from the 598, no `--hope`, the new options). Checking band 2
+  with depth 3 from 262 first (the loop's band; outcomes were tested only at band 3).
