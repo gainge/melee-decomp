@@ -989,3 +989,9 @@ by what it leaves, do the loop's rounds and descents leave the 598's family?
   plain run by ranking, and the options move which mispriced states survive. Depth 3 alone also loses 30 ticks
   (604). **Options stay opt-in.** They help on Link's course (558 → 517) and on Marth's stretches; the climbing
   guide's pricing of the down special's rise on Yoshi's course is a separate fault to fix.
+- Marth, from the countdown given the system's own 598 order (9,8,7,4,3,6,5,0,1,2), beam 1500, 120 min: plain
+  **676**, all options **691**. A single beam does not reproduce the loop's refined 598 either way; on this order the
+  options do not help.
+- Standing of the options (`--drift --outcomes --through-depth 3 --chained`, with strike/shot/phase outcomes):
+  Link 558 → 517; Marth stretches from the TAS's states 487/495 → 472/478 (262) and 491/500 → 475/480 (318);
+  Marth 598 order 676 → 691; Yoshi stuck. Opt-in; not a default.
