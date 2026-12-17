@@ -914,3 +914,13 @@ by what it leaves, do the loop's rounds and descents leave the 598's family?
   has 0 promised and skips it. So firing at once is always ahead: the search fires from a short hop and the TAS's
   full jump left first is cut. Next: cost-to-go fields chained along the order's remaining targets (each target's
   break places as seeds, a projectile target's firing places among them, out-place to the next field).
+- Built `--chained` (8fe89a8f0): the order's next standing targets as one cost-to-go (`Beam.togo`): each target's
+  break places seed a field whose cost carries into the next target's field from where the break leaves the fighter;
+  a projectile target's firing places priced as max(flight, hold + the rest from the firing place). Band 2, depth 3,
+  from 318: **6@483, 3@489** (control without it 491/500; band 3 with outcomes 465/473); from 262: 477/485 (without:
+  472/478). Walked 318's: still fires at once (~324). The hold was priced as standing at the firing place; in fact
+  Mario drifts ~30 units through it (onto the floor over 5, in the TAS), and a state that has fired is judged after
+  its drift. Fixed: `shot_survey` follows each press to acting (`followed`; helpers `following`/`keep` moved into
+  `shot_survey`), `vocabulary.shot_outcomes`; firing seeds from those. Mario/Marth: 27,346 outcomes, 399 s at 30
+  workers. Fired from (24, 80): 0 breaks 66 ticks on; acting at 43 standing at (−4.7, 40), the TAS's way.
+  Rerunning from 262 and 318.
