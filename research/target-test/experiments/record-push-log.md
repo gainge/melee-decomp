@@ -983,3 +983,9 @@ by what it leaves, do the loop's rounds and descents leave the 598's family?
   and A's states price lower with the options than without (at 193: 221 against 228). The run's states camp at
   (−75, 84), guide 60 to 4, where a synthetic state of mine gets 191: the real states differ. Tracing A's route
   inside the failing run (`BTT_TRACE_ROUTE`) to see where its way is cut and what outranks it.
+- Yoshi trace: A's way (up the middle by up special, double jump and the down special's rise, then a fireball at 4
+  from (−8, 163)) is cut at 143, rising at (4, 70): its merit to 4 is 245 ticks (it breaks 4 124 ticks later), the
+  group's best 223. The climbing field misprices the down special's rise here in both runs; A's way survives the
+  plain run by ranking, and the options move which mispriced states survive. Depth 3 alone also loses 30 ticks
+  (604). **Options stay opt-in.** They help on Link's course (558 → 517) and on Marth's stretches; the climbing
+  guide's pricing of the down special's rise on Yoshi's course is a separate fault to fix.
