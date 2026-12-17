@@ -1078,8 +1078,18 @@ class Beam:
         if made is not None:
             cell = field.open_cell(*end['position'])
             if cell is not None and not math.isinf(made[1][cell]):
-                return made[0][cell] / self.pace[aim], made[1][cell]
+                return made[0][cell] / self.pace[aim] + self.short(end, aim, field, cell), made[1][cell]
         return None
+
+    def short(self, end, aim, field, cell):
+        """The ticks a state's climb leaves it further from `aim` than the guide's plain distance: the fields
+        of --outcomes and --chained are plain distance, which knows no fighter's climb, and under the cup on
+        Yoshi's course a target 94 units up was a climb away from a fighter that could climb 87 without the
+        walls; every state there was priced as nearly there, and a search sat under it until it ran out."""
+        plain = field.distances[aim][cell] if aim in field.distances else math.inf
+        if math.isinf(plain):
+            return 0.0
+        return max(0.0, self.toward(aim, end) - plain) / self.pace[aim]
 
     def togo(self, sequence, field, tick):
         """For each cell, about the ticks (at the pace of the sequence's first target, as distance) from there
@@ -1151,7 +1161,7 @@ class Beam:
         cell = field.open_cell(*end['position'])
         if cell is None or math.isinf(table[cell]):
             return None
-        return table[cell] / self.pace[sequence[0]]
+        return table[cell] / self.pace[sequence[0]] + self.short(end, sequence[0], field, cell)
 
     def near(self, one, other, tick):
         """Whether one move might take two targets: the two no further apart than twice the furthest a

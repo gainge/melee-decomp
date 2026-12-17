@@ -15,6 +15,10 @@ Ticks = frames + 125. The score is seconds × 100 + 99 × subframes // 59 (`rout
 
 ## Mistakes and surprises (read first)
 
+- **Replaced a fighter-aware estimate with a fighter-blind one.** `--outcomes`/`--chained` priced the approach by
+  plain distance where the merit they replaced used the climbing field; tested only on Marth's course, where the
+  climb never runs out. A new estimate that replaces an old one must keep everything the old one knew.
+
 - **`--drift` ignored jumps off walls.** It priced any fighter with its jumps spent by its fall alone; on Yoshi's
   course Mario climbs into the cup by jumping off its walls with his jumps spent, and a search with `--drift` given
   the record's order sat under the cup for 400 ticks and ended with no route. Test a guide change on a course with
@@ -954,3 +958,8 @@ by what it leaves, do the loop's rounds and descents leave the 598's family?
 - Mario/Yoshi A/B: **A 574** (2@183 … 10@489); **B stuck at stage 1** (400 ticks under the cup at (−78, 85), no
   route). Cause: `--drift`'s `dropped()` with no jumps off walls (see mistakes). Fixed: where jumps off walls remain,
   the climbing field's figure if less. Rerunning B fixed and B without `--drift`.
+- Mario/Yoshi B with the wall fix: **669** (4 at 292 against A's 183); B without `--drift`: stuck at stage 1 as
+  before. So `--outcomes`/`--chained` strand it too: their fields are plain distance, which knows no climb, and they
+  replaced the merit, which does (the climbing field). Under the cup the target is "a climb away" to them. Fix: add
+  the climbing guide's shortfall over plain distance to their figure (`Beam.short`). Rerunning Yoshi B, and Marth
+  from 318 (to see it costs nothing there).
