@@ -1005,3 +1005,5 @@ by what it leaves, do the loop's rounds and descents leave the 598's family?
 
 `course-55-mario-marth-ibg`: E27's recipe plus `--chained`; a fresh copy of `mario-marth-ibg-surveyed.pkl` (the loop
 surveys shots again for their outcomes, strikes, and phases). 18 h, `--target 580`, 28 G cap. No order or line given.
+- E28 round 1 (1 h 20 min, 20.0 G peak): the model's three tries (2,1,5,0,4,6,3,7,8,9; 2,1,5,0,4,6,3,7,9,8;
+  2,1,5,0,6,3,4,7,8,9) given up; 598 kept. Descent-01 base 598 (same stages). Running.
