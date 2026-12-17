@@ -720,7 +720,7 @@ class Beam:
         # to the break)]}, and the ticks firing holds it.
         commit = self.vocabulary.commit.get(self.session.origin.id, {})
         self.firing = {}
-        for (x, y, slot), ticks in (self.shots.items() if getattr(args, 'chained', False) else ()):
+        for (x, y, slot), ticks in (self.shots.items() if getattr(args, 'outcomes', False) else ()):
             self.firing.setdefault(slot, []).append((x, y, ticks))
         self.holds = commit.get('held', 0)
         # And where firing left it, where shot_survey followed its presses: the hold is drifted through.
@@ -1065,15 +1065,17 @@ class Beam:
         key = (aim, slot, id(field), phase)
         made = self.vias.get(key, False)
         if made is False:
-            seeds = []
-            known = (((x, y), ways) for (x, y, target), ways in self.outcomes.items() if target == aim) if phase is None \
-                else self.cycled[aim][phase].items()
-            for (x, y), ways in known:
-                for broke, acts, ox, oy, vx, vy, air, used, motion in ways:
-                    out = {'tick': tick, 'position': (ox, oy), 'velocity': (vx, vy), 'ground_or_air': air,
-                           'jumps_used': used, 'motion_id': motion}
-                    after = acts - broke + self.after(out, slot)
-                    seeds.append((x, y, (broke + after) * self.pace[aim], after))
+            if phase is None:
+                seeds = [(x, y, total * self.pace[aim], total - broke)
+                         for x, y, broke, total in self.ways(aim, field, tick, lambda x, y, state: self.after(state, slot))]
+            else:
+                seeds = []
+                for (x, y), known in self.cycled[aim][phase].items():
+                    for broke, acts, ox, oy, vx, vy, air, used, motion in known:
+                        out = {'tick': tick, 'position': (ox, oy), 'velocity': (vx, vy), 'ground_or_air': air,
+                               'jumps_used': used, 'motion_id': motion}
+                        after = acts - broke + self.after(out, slot)
+                        seeds.append((x, y, (broke + after) * self.pace[aim], after))
             made = self.vias[key] = field.via(seeds) if seeds else None
         if made is not None:
             cell = field.open_cell(*end['position'])
@@ -1090,6 +1092,38 @@ class Beam:
         if math.isinf(plain):
             return 0.0
         return max(0.0, self.toward(aim, end) - plain) / self.pace[aim]
+
+    def ways(self, slot, field, tick, onward):
+        """[(x, y, ticks to the break, ticks until every target after it is broken)]: each known way of breaking
+        a target that stands still, from where the fighter has to be: a move pressed there, until it can act
+        and then `onward` from where the move left it (onward(x, y, state): ticks, or None for nothing after),
+        and a projectile that appears there, by the later of its flight and the firing's hold with `onward`
+        from where the hold ends (shot_survey's outcomes) or, where its presses were not followed, from the
+        firing place. A target on Yoshi's course that every route takes by a fireball from across the cup
+        it stands in was priced by the strikes alone, from inside the cup."""
+        out = []
+        for (x, y, target), known in self.outcomes.items():
+            if target != slot:
+                continue
+            for broke, acts, ox, oy, vx, vy, air, used, motion in known:
+                after = onward(ox, oy, {'tick': tick, 'position': (ox, oy), 'velocity': (vx, vy), 'ground_or_air': air,
+                                        'jumps_used': used, 'motion_id': motion})
+                out.append((x, y, float(broke), float(broke) if after is None else acts + after))
+        for (x, y, target), known in self.fired_ways.items():
+            if target != slot:
+                continue
+            for broke, acts, ox, oy, vx, vy, air, used, motion in known:
+                after = onward(ox, oy, {'tick': tick, 'position': (ox, oy), 'velocity': (vx, vy), 'ground_or_air': air,
+                                        'jumps_used': used, 'motion_id': motion})
+                out.append((x, y, float(broke), float(broke) if after is None else max(float(broke), acts + after)))
+        floors = field.stands()
+        for x, y, ticks in self.firing.get(slot, ()) if not self.fired_ways else ():
+            cell = field.open_cell(x, y)
+            standing = cell is not None and bool(floors[cell])
+            after = onward(x, y, {'tick': tick, 'position': (x, y), 'velocity': (0.0, 0.0), 'ground_or_air': 0 if standing else 1,
+                                  'jumps_used': 0 if standing else 1, 'motion_id': 14 if standing else 29})
+            out.append((x, y, float(ticks), float(ticks) if after is None else max(float(ticks), self.holds + after)))
+        return [way for way in out if not math.isinf(way[3])]
 
     def togo(self, sequence, field, tick):
         """For each cell, about the ticks (at the pace of the sequence's first target, as distance) from there
@@ -1113,42 +1147,16 @@ class Beam:
         if len(rest) > 1 and later is None:
             self.vias[key] = None
             return None
-        floors = field.stands()
-
         def left(x, y, state):
-            """Ticks from a place, as a state, until the rest are broken."""
+            """Ticks from a place, as a state, until the rest are broken; None with nothing after."""
             if not rest:
-                return 0.0
+                return None
             if later is None:
                 return self.after(state, rest[0])
             cell = field.open_cell(x, y)
             return math.inf if cell is None else later[cell] / self.pace[rest[0]]
 
-        seeds = []
-        for (x, y, target), ways in self.outcomes.items():
-            if target != slot:
-                continue
-            for broke, acts, ox, oy, vx, vy, air, used, motion in ways:
-                out = {'tick': tick, 'position': (ox, oy), 'velocity': (vx, vy), 'ground_or_air': air, 'jumps_used': used, 'motion_id': motion}
-                total = float(broke) if not rest else acts + left(ox, oy, out)
-                if not math.isinf(total):
-                    seeds.append((x, y, total * self.pace[slot], 0.0))
-        for (x, y, target), ways in self.fired_ways.items():
-            if target != slot:
-                continue
-            for broke, acts, ox, oy, vx, vy, air, used, motion in ways:
-                out = {'tick': tick, 'position': (ox, oy), 'velocity': (vx, vy), 'ground_or_air': air, 'jumps_used': used, 'motion_id': motion}
-                total = float(broke) if not rest else max(float(broke), acts + left(ox, oy, out))
-                if not math.isinf(total):
-                    seeds.append((x, y, total * self.pace[slot], 0.0))
-        for x, y, ticks in self.firing.get(slot, ()) if not self.fired_ways else ():
-            cell = field.open_cell(x, y)
-            standing = cell is not None and bool(floors[cell])
-            out = {'tick': tick, 'position': (x, y), 'velocity': (0.0, 0.0), 'ground_or_air': 0 if standing else 1,
-                   'jumps_used': 0 if standing else 1, 'motion_id': 14 if standing else 29}
-            total = float(ticks) if not rest else max(float(ticks), self.holds + left(x, y, out))
-            if not math.isinf(total):
-                seeds.append((x, y, total * self.pace[slot], 0.0))
+        seeds = [(x, y, total * self.pace[slot], 0.0) for x, y, _, total in self.ways(slot, field, tick, left)]
         made = self.vias[key] = field.via(seeds)[0] if seeds else None
         return made
 

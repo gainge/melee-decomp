@@ -15,6 +15,10 @@ Ticks = frames + 125. The score is seconds × 100 + 99 × subframes // 59 (`rout
 
 ## Mistakes and surprises (read first)
 
+- **Two estimates of one thing built from different seeds.** `--chained` seeded firing places and `--outcomes` did
+  not; a target taken by a projectile was priced from strike places alone. Build every field of break ways from one
+  list (`Beam.ways`).
+
 - **Replaced a fighter-aware estimate with a fighter-blind one.** `--outcomes`/`--chained` priced the approach by
   plain distance where the merit they replaced used the climbing field; tested only on Marth's course, where the
   climb never runs out. A new estimate that replaces an old one must keep everything the old one knew.
@@ -967,3 +971,10 @@ by what it leaves, do the loop's rounds and descents leave the 598's family?
   Not monotone (wall fix alone finished at 669; with the shortfall, stuck), so something common to every B is at
   fault. Isolating, each from the countdown with the record's order: `--through-depth 3` alone; `--outcomes` with
   depth 3; `--outcomes --chained` at depth 2.
+- Isolation on Mario/Yoshi: `--through-depth 3` alone **604** (A 574); `--outcomes` (depth 3) and `--outcomes
+  --chained` (depth 2) **stuck**. Diagnosed offline (`scratch/m24/reg/diag_yoshi.py`, the beam built with the run's
+  arguments, pricing states of A's route): `--outcomes` priced the leg after 4 (the cup) at 73 ticks; A breaks 9
+  21 ticks after 4. A takes 4 and 9 by **fireballs**, and the `--outcomes` field had only strike places as seeds:
+  4 looked reachable only from inside the cup. 4-first states rose ~46 ticks, passing states (9 first, back to 4)
+  won, and from 9's side the beam never climbed into the cup. Fixed: one list of break ways (`Beam.ways`: strikes,
+  and shots with their followed outcomes) for both `--outcomes` and `--chained`. Rerunning Yoshi, Link and Marth 318.
