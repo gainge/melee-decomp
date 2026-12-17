@@ -930,3 +930,12 @@ by what it leaves, do the loop's rounds and descents leave the 598's family?
   then the fireball turned). Passes right of the floor's edge, up special 5 from beside (acting ~411). Checking
   whether the inputs are reachable: beam 4000, and the same without `--frozen` (the vocabulary may class the
   left-stick jump with another pad).
+- From 318, `--chained` with shot outcomes: beam 4000 **478/482**; without `--frozen` **473/480** (TAS 453/462). Both
+  still pass right of the floor's edge (4000: full jump and fireball from x 49, fast fall at 368 to (17, 57)) and take
+  5 by the up special, acting ~411 against the TAS's ~399; 6 is lost there. Not width, not the vocabulary.
+  The fields' approach is the guide's plain distance (a unit down costs 1): a state falling fast just right of the
+  floor's edge is a few units from the down-air places over the floor, which it cannot drift to in time without its
+  double jump. The approach needs the fighter's reach (air drift against fall) as `--drift` gives `toward()`.
+- Where the system stands unaided: E25/E27's model never proposes the 9,8,7,5,0,… family (its picks are 2,1,…), and
+  the descents from the 598 move one target at a time; the user's order is a block move of 5,0 and a reversal from
+  it. The beam pricing above improves the stretch once the order is given; it does not change which orders are tried.
