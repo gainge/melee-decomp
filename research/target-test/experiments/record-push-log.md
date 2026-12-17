@@ -963,3 +963,7 @@ by what it leaves, do the loop's rounds and descents leave the 598's family?
   replaced the merit, which does (the climbing field). Under the cup the target is "a climb away" to them. Fix: add
   the climbing guide's shortfall over plain distance to their figure (`Beam.short`). Rerunning Yoshi B, and Marth
   from 318 (to see it costs nothing there).
+- With the shortfall: Mario/Yoshi B **still stuck** at stage 1; Marth from 318 **6@475, 3@480** (before 480/484).
+  Not monotone (wall fix alone finished at 669; with the shortfall, stuck), so something common to every B is at
+  fault. Isolating, each from the countdown with the record's order: `--through-depth 3` alone; `--outcomes` with
+  depth 3; `--outcomes --chained` at depth 2.
