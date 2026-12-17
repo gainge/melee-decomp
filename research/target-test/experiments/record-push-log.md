@@ -1000,3 +1000,8 @@ by what it leaves, do the loop's rounds and descents leave the 598's family?
   a minute or two in Python. Reverted (b364ad743): the stall on Yoshi's course is not the fields' metric.
 - `frame_course`/`frame_orders --chained` pass it to every search. E28 next: E27's recipe with `--chained` (the
   fields with shots among their seeds), the loop unaided from the 598.
+
+### E28. Mario from the 598 with the cost-to-go fields (started 2026-12-17 12:10)
+
+`course-55-mario-marth-ibg`: E27's recipe plus `--chained`; a fresh copy of `mario-marth-ibg-surveyed.pkl` (the loop
+surveys shots again for their outcomes, strikes, and phases). 18 h, `--target 580`, 28 G cap. No order or line given.
