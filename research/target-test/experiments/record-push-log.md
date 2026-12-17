@@ -900,3 +900,8 @@ UCF 0.73; "quickly put together", no flipper damage boosts). Kept in `scratch/m2
 --through-depth 3 --cycle-grain 4`, vocabulary a fresh copy of `mario-marth-ibg-surveyed.pkl` (the loop surveys strikes
 and phase outcomes itself). 18 h, `--target 580`, 28 G cap. No order or line given. Question: with each break priced
 by what it leaves, do the loop's rounds and descents leave the 598's family?
+- E27 round 1 (1 h 20 min, peak 22.7 G): the model's three tries (2,1,5,0,4,6,3,7,8,9; 2,1,0,5,4,6,3,7,8,9;
+  2,1,0,5,4,6,3,7,9,8) all given up, as in E25; 598 kept.
+- E27 descent-01 (2.5 h): base 598 again; nine asks, none sooner (E25: five). Nearest: 9,8,7,3,4,6,5,0,1,2 had 5 at
+  389 against 398, then 6 at 413 against 409; 8,9,7,… had its first target at 132 against 167, then 204 against
+  200. Leads at one target lost by the next, as before. Round 2 running.
