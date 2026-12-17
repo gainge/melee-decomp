@@ -103,7 +103,8 @@ class Course:
         self.shared = ['--case', args.case, '--build-dir', args.build_dir, '--asset-root', args.asset_root]
         # The guide's options every search and pass is given alike.
         self.flags = [flag for flag, on in (('--lift', args.lift), ('--steer', args.steer), ('--drift', args.drift),
-                                            ('--outcomes', args.outcomes)) if on]
+                                            ('--outcomes', args.outcomes)) if on] + \
+                     (['--through-depth', args.through_depth] if args.through_depth else [])
         # The guide's tables, one copy between every search of the loop (geometry.keep).
         self.tables = ['--tables', self.out / 'tables']
         # A search reads and writes its vocabulary whole: each of those run at once has a copy of its own.
@@ -489,9 +490,12 @@ class Course:
         """The course's moving targets surveyed by phase (window_survey.py) into every copy of the vocabulary,
         once: without it a search prices a moving target as if it stood at every place of its travel at once."""
         first = self.vocabularies[0]
-        if first.exists() and self.state['origin'] in (pickle.loads(first.read_bytes()).get('windows') or {}):
+        windows = (pickle.loads(first.read_bytes()).get('windows') or {}).get(self.state['origin']) if first.exists() else None
+        # (Surveyed again for --outcomes where the survey kept no ways out.)
+        if windows is not None and (not self.args.outcomes or all(entry.get('outcomes') for entry in windows.values())):
             return
-        self.run('window_survey.py', [*self.shared, '--vocabulary', first, '--arena', self.args.arena], self.out / 'cycles.log').wait()
+        self.run('window_survey.py', [*self.shared, '--vocabulary', first, '--arena', self.args.arena,
+                                      *(['--grain', self.args.cycle_grain] if self.args.cycle_grain else [])], self.out / 'cycles.log').wait()
         for path in self.vocabularies[1:]:
             tidy.publish(path, first.read_bytes())
 
@@ -540,7 +544,7 @@ class Course:
         room = lambda needed=0.0: time.time() - started + needed < args.hours * 3600
         tidy.mortal()
         tidy.sweep()
-        if args.cycles:
+        if args.cycles or args.outcomes:
             self.cycles()
         if args.shots:
             self.shots()
@@ -1035,6 +1039,7 @@ def argument_parser():
     parser.add_argument('--polish-jobs', type=int, default=3, help='as polish.py --jobs')
     parser.add_argument('--polish-passes', type=int, default=1, help='as polish.py --passes')
     parser.add_argument('--cycles', action='store_true', help="survey the course's moving targets by phase first (window_survey.py)")
+    parser.add_argument('--cycle-grain', type=float, default=0, help="as window_survey --grain (0: the survey's own)")
     parser.add_argument('--shots', action=argparse.BooleanOptionalAction, default=True,
                         help="survey the fighter's projectiles first (shot_survey.py), where the vocabulary has no record of "
                              "what firing costs: seconds for a fighter with none")
@@ -1042,6 +1047,9 @@ def argument_parser():
                         help="survey where the fighter's attacks break each target that stands still first (strike_survey.py), "
                              "where the vocabulary has none")
     parser.add_argument('--drift', action='store_true', help='as frame_beam --drift, for every search and pass')
+    parser.add_argument('--through-depth', type=int, default=0,
+                        help="as frame_beam --through-depth, for every search and pass (0: frame_beam's own); --outcomes "
+                             "prices the target after next only at 3 or more")
     parser.add_argument('--outcomes', action='store_true', help='as frame_beam --outcomes, for every search and pass (surveys the strikes)')
     parser.add_argument('--survey', type=int, default=0, help='as frame_orders --survey, for each search of a later round')
     parser.add_argument('--joins', type=int, default=2, help='as frame_orders --joins, for each search of a later round')

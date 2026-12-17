@@ -810,6 +810,7 @@ def argument_parser():
     parser.add_argument('--steer', action=argparse.BooleanOptionalAction, default=False, help='as frame_beam --steer, for every search')
     parser.add_argument('--drift', action='store_true', help='as frame_beam --drift, for every search')
     parser.add_argument('--outcomes', action='store_true', help='as frame_beam --outcomes, for every search')
+    parser.add_argument('--through-depth', type=int, default=0, help="as frame_beam --through-depth, for every search (0: its own)")
     parser.add_argument('--each', type=int, default=0, help='as frame_beam --each, for every search')
     return parser
 
@@ -836,6 +837,7 @@ def main(argv=None):
     if args.steer:
         shared += ['--steer']
     shared += [flag for flag, on in (('--drift', args.drift), ('--outcomes', args.outcomes)) if on]
+    shared += ['--through-depth', str(args.through_depth)] if args.through_depth else []
     if args.each:
         shared += ['--each', str(args.each)]
     report = {'origin': origin.id, 'ibg': origin.ibg, 'searched': [], 'surveyed': []}
