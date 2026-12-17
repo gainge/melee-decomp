@@ -15,6 +15,10 @@ Ticks = frames + 125. The score is seconds × 100 + 99 × subframes // 59 (`rout
 
 ## Mistakes and surprises (read first)
 
+- **Registered a run found from the TAS's order.** `pool-z`'s 594 came from a search given the user's order, a
+  diagnostic input; I called it the system's best and registered it, then removed the run file. Results of runs
+  given the TAS's order, line or states are diagnostics: capture them as evidence, never register or count them.
+
 - **Logged a run's settings from memory, not from its script.** I wrote `pool-z` as run with strikes and `--drift`;
   its script passes `--steer --lift` alone. Read a run's command line (script or log `start` event) before logging it.
 
@@ -837,7 +841,7 @@ UCF 0.73; "quickly put together", no flipper damage boosts). Kept in `scratch/m2
 - Band 3 with `--through-depth 3` from 318: **6@479, 3@485** (5@382, 0@395): worse than depth 2. `side()` moves the
   first target's place toward where the state is now, not where it will break it from; it is not the lever.
 - `pool-z` (order only, from the countdown; `--steer --lift`, surveyed vocabulary: no strikes, no `--drift`) refined to **594** (9@169 8@210 7@297 5@346 0@426
-  4@464 6@488 3@493 1+2@593): a new system best, 3 over RTA's 591; still running.
+  4@464 6@488 3@493 1+2@593): a diagnostic (the TAS's order given), not a system result; still running.
 - Reading `chain()` again: for a state whose target is still to break, the leg to the next is priced from where the
   state is (`after(end, next)`), and the move that breaks the target is not seen at all. A down special that takes 5
   from beside its floor holds Mario ~40 ticks more than a down air through the floor (L-cancelled, 15 ticks after the
@@ -876,8 +880,8 @@ UCF 0.73; "quickly put together", no flipper damage boosts). Kept in `scratch/m2
   (−1.0/tick), and lands on the floor. The family is held to the fireball; what is left is local.
 - Running: from the countdown with the order only, beam 4000, band 3, depth 3, `--drift --outcomes`, `voc-cycled`
   (`tas-zc`; the same setting's band 2 without outcomes gave 609).
-- `pool-z` ended (8 h): **594** (9@169 8@210 7@297 5@346 0@426 4@464 6@488 3@493 1+2@593), the system's best,
-  3 over RTA's bar. Not yet pared or captured.
+- `pool-z` ended (8 h): **594** (9@169 8@210 7@297 5@346 0@426 4@464 6@488 3@493 1+2@593), a diagnostic (the TAS's order given),
+  3 over RTA's bar. Pared (285 → 199 changes) and captured: `beam-mario-marth-ibg-469-01`, **matched_terminal**, 469 frames (7.82). Not registered: a run found from the given order is not the system's.
 - From the countdown, order only, beam 4000, band 3, depth 3, `--drift --outcomes` (`tas-zc`): out of time (150 min)
   at 9 targets: **9@169 8@203 7@299 5@400 0@412 4@441 3@490 6@499 2@579**, 1 left (TAS 2@565, 1@578). 8 is 10
   ahead of the TAS; 5 is 17 behind it. 12 G peak with 7.4 G swapped: **band 3 at beam 4000 needs more than 12 G;
