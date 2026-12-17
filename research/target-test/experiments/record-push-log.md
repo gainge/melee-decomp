@@ -15,6 +15,9 @@ Ticks = frames + 125. The score is seconds × 100 + 99 × subframes // 59 (`rout
 
 ## Mistakes and surprises (read first)
 
+- **Logged a run's settings from memory, not from its script.** I wrote `pool-z` as run with strikes and `--drift`;
+  its script passes `--steer --lift` alone. Read a run's command line (script or log `start` event) before logging it.
+
 - **A pricing term built from two different ways.** `--outcomes`' first version kept the merit's approach (the
   nearest break) and added the via field's way out (the cheapest whole way): a state under a floor's edge was
   priced at the up special's 3-tick approach plus the down air's 15-tick way out, and the beam kept it. Any
@@ -833,7 +836,7 @@ UCF 0.73; "quickly put together", no flipper damage boosts). Kept in `scratch/m2
 
 - Band 3 with `--through-depth 3` from 318: **6@479, 3@485** (5@382, 0@395): worse than depth 2. `side()` moves the
   first target's place toward where the state is now, not where it will break it from; it is not the lever.
-- `pool-z` (order only, from the countdown; strikes, `--drift`) refined to **594** (9@169 8@210 7@297 5@346 0@426
+- `pool-z` (order only, from the countdown; `--steer --lift`, surveyed vocabulary: no strikes, no `--drift`) refined to **594** (9@169 8@210 7@297 5@346 0@426
   4@464 6@488 3@493 1+2@593): a new system best, 3 over RTA's 591; still running.
 - Reading `chain()` again: for a state whose target is still to break, the leg to the next is priced from where the
   state is (`after(end, next)`), and the move that breaks the target is not seen at all. A down special that takes 5
