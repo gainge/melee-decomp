@@ -714,6 +714,13 @@ class Beam:
         self.cycled = {slot: entry['outcomes'] for slot, entry in self.vocabulary.windows.get(self.session.origin.id, {}).items()
                        if entry.get('outcomes')} if getattr(args, 'outcomes', False) and args.windows else {}
         self.vias = {}
+        # The fighter's projectile shots, for the order's chained cost-to-go (--chained): {target: [(x, y, ticks
+        # to the break)]}, and the ticks firing holds it.
+        commit = self.vocabulary.commit.get(self.session.origin.id, {})
+        self.firing = {}
+        for (x, y, slot), ticks in (self.shots.items() if getattr(args, 'chained', False) else ()):
+            self.firing.setdefault(slot, []).append((x, y, ticks))
+        self.holds = commit.get('held', 0)
         # A target that moves, where its cycle has been surveyed: a goal for each phase of the cycle, the
         # places it breaks from in that phase (windowed).
         self.phases = {}
@@ -1064,6 +1071,70 @@ class Beam:
                 return made[0][cell] / self.pace[aim], made[1][cell]
         return None
 
+    def togo(self, sequence, field, tick):
+        """For each cell, about the ticks (at the pace of the sequence's first target, as distance) from there
+        until every target of `sequence` is broken in its turn (--chained), or None where a target of it has
+        no known place to break it from. Each target's seeds are the places a move breaks it from, priced by
+        the ticks until the move lets the fighter act and what is left from where it leaves it (the next
+        target's table there, or for the last but one the guide as the fighter then is: its climb, its
+        jumps), and the places a projectile breaks it from, by the later of the shot's flight and the
+        firing's hold with what is left from the firing place.
+
+        Priced a leg at a time from the targets' own places, a fireball at target 0 of Marth's course left
+        Mario owing the way from 0 itself to the next target, across the course from anywhere he goes, until
+        he fired; every state that fired at once was ahead, and the full jump the records fire from was
+        cut before it could fire."""
+        key = ('togo', sequence, id(field))
+        made = self.vias.get(key, False)
+        if made is not False:
+            return made
+        slot, rest = sequence[0], sequence[1:]
+        later = self.togo(rest, field, tick) if len(rest) > 1 else None
+        if len(rest) > 1 and later is None:
+            self.vias[key] = None
+            return None
+        floors = field.stands()
+
+        def left(x, y, state):
+            """Ticks from a place, as a state, until the rest are broken."""
+            if not rest:
+                return 0.0
+            if later is None:
+                return self.after(state, rest[0])
+            cell = field.open_cell(x, y)
+            return math.inf if cell is None else later[cell] / self.pace[rest[0]]
+
+        seeds = []
+        for (x, y, target), ways in self.outcomes.items():
+            if target != slot:
+                continue
+            for broke, acts, ox, oy, vx, vy, air, used, motion in ways:
+                out = {'tick': tick, 'position': (ox, oy), 'velocity': (vx, vy), 'ground_or_air': air, 'jumps_used': used, 'motion_id': motion}
+                total = float(broke) if not rest else acts + left(ox, oy, out)
+                if not math.isinf(total):
+                    seeds.append((x, y, total * self.pace[slot], 0.0))
+        for x, y, ticks in self.firing.get(slot, ()):
+            cell = field.open_cell(x, y)
+            standing = cell is not None and bool(floors[cell])
+            out = {'tick': tick, 'position': (x, y), 'velocity': (0.0, 0.0), 'ground_or_air': 0 if standing else 1,
+                   'jumps_used': 0 if standing else 1, 'motion_id': 14 if standing else 29}
+            total = float(ticks) if not rest else max(float(ticks), self.holds + left(x, y, out))
+            if not math.isinf(total):
+                seeds.append((x, y, total * self.pace[slot], 0.0))
+        made = self.vias[key] = field.via(seeds)[0] if seeds else None
+        return made
+
+    def chained(self, end, sequence):
+        """togo() from a state: about the ticks from it until each of `sequence` is broken in turn, or None."""
+        field = self.guide.field_at(end['tick'])
+        table = self.togo(tuple(sequence), field, end['tick'])
+        if table is None:
+            return None
+        cell = field.open_cell(*end['position'])
+        if cell is None or math.isinf(table[cell]):
+            return None
+        return table[cell] / self.pace[sequence[0]]
+
     def near(self, one, other, tick):
         """Whether one move might take two targets: the two no further apart than twice the furthest a
         known break was made from, which is as far as the fighter is known to reach either way."""
@@ -1142,7 +1213,22 @@ class Beam:
                 whole = self.onward(end, aim, slot)
                 if whole is not None:
                     via[slot] = wait + whole[0] - ticks
+        # Through as many of them as stand still, in their turn, by the cost-to-go of the whole (--chained):
+        # in place of the target's own figure and the legs between them; the rest from the last of those.
+        chaining = getattr(self.args, 'chained', False) and self.outcomes and need and not hopeful \
+            and not mask >> aim & 1 and ticks == merit[1] and aim not in self.phases
+
         def rest(left):
+            if chaining:
+                standing = 0
+                while standing < len(left) and left[standing] not in self.phases:
+                    standing += 1
+                whole = self.chained(end, [aim, *left[:standing]]) if standing else None
+                if whole is not None:
+                    total = wait + whole - ticks
+                    for before, slot in zip(left[standing - 1:], left[standing:]):
+                        total += self.leg(before, slot, tick)
+                    return total
             total = 0.0
             for index, (before, slot) in enumerate(zip([aim] + left, left)):
                 if before == aim and not hopeful:
@@ -2272,6 +2358,9 @@ def argument_parser():
                         help='with --lift, price a fighter in the air with its jumps spent by where its fall can take it (geometry.Field.fallen)')
     parser.add_argument('--outcomes', action=argparse.BooleanOptionalAction, default=False,
                         help="price the leg after a state's target from where the way it is best placed to break it leaves the fighter (strike_survey's outcomes)")
+    parser.add_argument('--chained', action=argparse.BooleanOptionalAction, default=False,
+                        help="with --outcomes, price a state's way through the order's next targets that stand still as one "
+                             "cost-to-go, each target's break places (a projectile's firing places among them) leading to the next's")
     parser.add_argument('--unheld', action='store_true', help='price a shot place by the ticks to its break alone, and not by what the cast holds the fighter')
     parser.add_argument('--plan-only', action='store_true',
                         help="with --plan: the guide knows no place of a target's but the plan's. (Tried: of five orders "
