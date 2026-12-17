@@ -873,3 +873,9 @@ UCF 0.73; "quickly put together", no flipper damage boosts). Kept in `scratch/m2
   (−1.0/tick), and lands on the floor. The family is held to the fireball; what is left is local.
 - Running: from the countdown with the order only, beam 4000, band 3, depth 3, `--drift --outcomes`, `voc-cycled`
   (`tas-zc`; the same setting's band 2 without outcomes gave 609).
+- `pool-z` ended (8 h): **594** (9@169 8@210 7@297 5@346 0@426 4@464 6@488 3@493 1+2@593), the system's best,
+  3 over RTA's bar. Not yet pared or captured.
+- From the countdown, order only, beam 4000, band 3, depth 3, `--drift --outcomes` (`tas-zc`): out of time (150 min)
+  at 9 targets: **9@169 8@203 7@299 5@400 0@412 4@441 3@490 6@499 2@579**, 1 left (TAS 2@565, 1@578). 8 is 10
+  ahead of the TAS; 5 is 17 behind it. 12 G peak with 7.4 G swapped: **band 3 at beam 4000 needs more than 12 G;
+  give it 16 G.** Finishing from its 490 (`tas-zc-end`, 60 min) to have a whole route for pool.
