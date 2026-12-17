@@ -943,3 +943,6 @@ by what it leaves, do the loop's rounds and descents leave the 598's family?
   `mario-link-37.pkl` with shots (2,276 places, outcomes), strikes (2,752 places, 78,192 outcomes); no moving
   targets. A/B from the countdown given that order, beam 1500, band 2, 90 min: A plain, B `--drift --outcomes
   --through-depth 3 --chained`. Running.
+- Mario/Link A/B: **A 558, B 525** (stages A 4@180 5@259 … 10@473; B 4@184 5@267 … 9@414 10@440). The options help on
+  a course they were not built on; no regression. (The best, 509, came from the loop's refinement.)
+- Same check on Mario/Yoshi (best 435 frames, 560 ticks; order 3,4,9,1,6,2,5,7,8,0; moving targets): running.
