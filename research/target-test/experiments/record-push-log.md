@@ -1064,5 +1064,5 @@ or depends on its absence.
   0**; 2,6,4,8,7,3,5,1,0,9 → 769; 1,5,2,6,8,7,3,4,0,9 → **557** (0 on its second window, at 493). Lane a's beam
   held 1 state and 1 expansion a tick from tick 60 to 180 (`frontier` 1, `expansions` +20 per 20 ticks): the
   countdown fault above. Fix checked: a fresh vocabulary on lane a's order breaks 0 at tick **87** (a press as the
-  countdown ends, from the middle block). E29 stopped (00:40) in its refinement; folder
-  `scratch/gg/course-56-round1-countdown-vocab`. Restarted from an empty folder with the fix.
+  countdown ends, from the middle block). E29 stopped (~00:45) in its refinement; folder
+  `scratch/gg/course-56-round1-countdown-vocab`. Restarted 00:58 from an empty folder with the fix.
