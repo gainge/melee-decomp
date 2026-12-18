@@ -1018,3 +1018,27 @@ surveys shots again for their outcomes, strikes, and phases). 18 h, `--target 58
 - E28 descent-02 (2.5 h from the 581): 13 asks; one more 581 by another order (9,7,8,5,4,3,6,0,1,2, `try-00-020.json`),
   nothing under. Round 3's pass along it ran 1 h with no result. **Stopped 2026-12-17 21:15 at the user's request**
   (move to other pairings); 9 h of 18 used. Best stays 581 (ties TAS, not captured); verified best 583 (7.63).
+
+## Ganondorf on his own course, vanilla (goal set 2026-12-17)
+
+New goal: match or beat RTA 4.43 (266 frames, ≤391 ticks; beat ≤390) and TAS 4.31 (259 frames, ≤384; beat ≤383) on
+Ganondorf/Ganondorf, standard rules, case `ganondorf-ganondorf-cal-01`. A frontier test for courses where nearly every
+target moves. Never searched before on this branch.
+
+### The course, walked (diagnostic, `scratch/gg/track.py`, `lines.py`, `idle.py`)
+
+- A closed box: walls at x ±95 from y −170 to 70, ceilings sloping to y 110; open below (the pit). Three fixed blocks
+  (x −70..−50, −20..20, 50..70; y −10..0) and a row of 40-wide platforms at y 51.5, 120 apart, that move.
+- Ganondorf stands at (0, 0) on the middle block. Nine targets move, all on one 900-tick cycle; 4 stands at (0, 62.5).
+- Targets 0, 3, 6 and 7 jump from one side to the other off-course (480 units in a tick); 0, 1, 2, 3, 5, 6 are inside
+  the box only for a window. Within the first 1,200 ticks, inside the box:
+  0: 125–174, 440–624; 1: 125–241, 557–; 5: 128–258, 578–; 2: 216–355, 666–; 6: 279–448, 729–; 3: 341–517;
+  7: 125–349, 390–462, 482–; 4, 8, 9 always (9 rises and falls on x −80 from y −97 to 26).
+- So a record run (≤391) takes 0 within its first 50 ticks, 1 and 5 by ~250, and 3 in its last ~45 ticks. A miss
+  costs a whole cycle (450+ ticks). The window survey surveys a cycle at 10 phases: 90 ticks a phase here, while
+  targets cross 100+ units in that time.
+
+### E29. Baseline: E22's recipe unchanged, from nothing (started 2026-12-17 21:30)
+
+`course-56-ganondorf-ganondorf`: E22's flags (course-51's), fresh vocabulary, no seed, `--target 383`, 12 h, alone,
+28 G cap. Question: where does the current loop stall on a course of timed windows?
