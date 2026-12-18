@@ -1071,4 +1071,7 @@ or depends on its absence.
   taken on their next windows ~560). Descent-01 from the 557 (1,5,2,8,6,7,3,4,0,9: 0 on its second window, at ~493).
   The order model prices a leg to a moving target from where it will be, by distance through no walls: a target
   outside the box is a long walk, not a wait for its window, and 9 before 1/5 looked cheap.
+- E29 descent-01: 557 → **541** at 1.4 h (1,5,2,7,8,6,3,4,0,9; 7 ahead of 8: 1@127 5@140 2@205 7@226 8@~307
+  6@335 3@364, 0 on its second window, 9 last at 540). Moving 0 to the front is one target moved nine places, last
+  among the fewest disturbed.
 
