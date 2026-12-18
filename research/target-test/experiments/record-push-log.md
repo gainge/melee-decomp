@@ -1095,4 +1095,7 @@ Question: with a phase's places covering its whole span, does the beam take 9 on
 loop beat E29's curve?
 - E30 survey: 585 s (E29's 108 s); places 769–1,566 a target (E29's 330–971). Target 9 in phase 4 (360–449):
   **121 places, y −72 to 48, 42 at y ≥ 0** (E29: 12 places, y −72 to −48, none on its rise).
+- E30 round 1 (2.9 h, 25.8 G peak): the same three orders as E29's. 0,9,1,5,… → 490 (E29: 880), taking 1 and 5 on
+  their first window (found 0,1,5,6,2,9,4,3,8,7), refined **480**; 1,5,2,… → 557 (E29 562); 2,6,4,… → 788 (805).
+  E29 at the same point: 557.
 
