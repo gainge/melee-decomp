@@ -1093,4 +1093,6 @@ or depends on its absence.
 `course-57-ganondorf-ganondorf`: E29's script plus `--cycle-every 15`, fresh vocabulary, no seed, 12 h, 28 G cap.
 Question: with a phase's places covering its whole span, does the beam take 9 on its rise beside 3, and does the
 loop beat E29's curve?
+- E30 survey: 585 s (E29's 108 s); places 769–1,566 a target (E29's 330–971). Target 9 in phase 4 (360–449):
+  **121 places, y −72 to 48, 42 at y ≥ 0** (E29: 12 places, y −72 to −48, none on its rise).
 
