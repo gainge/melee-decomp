@@ -1126,4 +1126,13 @@ loop beat E29's curve?
   a window target too, 300–440, and 3 enters at ~341: the end of a record run is 9 and 3 inside ~340–440 on the left.
   The A/B premise (9 on its rise after 3) was wrong; see mistakes. Rerun on E29's 410 break order
   0,1,5,7,2,8,4,6,3,9: plain vs fine + `--pin`.
+- A/B on the 410's break order 0,1,5,7,2,8,4,6,3,9: plain **553** (3@401, 9@552), fine + `--pin` **544** (3@398,
+  9@543). Both take the first eight on the same ticks within a few and both lose 9: 3 at ~400 leaves 9 (out of reach
+  after ~440, low over the pit) to its next window. A single beam does not reproduce the loop's 410 (3@366, 9@409:
+  found by descent and passes). Fine phases: no measurable gain in a single beam; not adopted.
+- Where E29/E30 leave the frontier test: the course is a schedule of windows (0 ≤174; 1 ≤241; 5 ≤258; 2 216–355;
+  6 279–448; 3 from ~341; 9 300–440; 7, 4, 8 open). The unchanged loop reaches 408 in 6 h once the countdown fault is
+  fixed; its order model sees no windows (round 1 put 9 before 1 and 5, 0 last), and the descent found 0-first
+  only by its passed-by queue. The beam's end game (9 and 3 together inside ~340–440 on the left) is found by
+  refinement, not by search.
 
