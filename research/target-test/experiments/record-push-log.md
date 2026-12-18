@@ -1013,3 +1013,5 @@ surveys shots again for their outcomes, strikes, and phases). 18 h, `--target 58
   its 2.5 h ran out; E28's asks ran faster (the 583 was its ninth, at 2.27 h). Next ask 9,8,7,5,4,3,6,0,2,1 reached its ninth target at 550 against 579 and was given up. Pared (354
   → 221 changes), captured: `beam-mario-marth-ibg-458-01` **matched_terminal**; registered; Lua export verified
   (7 s 38 subframes), `local/lua-out/mario-marth-ibg-7-63.lua`. E28 continues (refining the 583).
+- E28 round 2's pass along the 583 (`refined-02-0.pass.json`): **581** (456 frames, 7.60): ties the TAS (7.60);
+  beating it needs ≤580 (7.58). Descent-02 from the 581 running.
