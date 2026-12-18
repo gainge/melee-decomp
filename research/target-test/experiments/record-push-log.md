@@ -15,6 +15,11 @@ Ticks = frames + 125. The score is seconds × 100 + 99 × subframes // 59 (`rout
 
 ## Mistakes and surprises (read first)
 
+- **Designed an A/B on a track read at 25-tick samples.** I took target 9's peak for tick 375 (it is 350) and
+  expected a route to take 9 "on its rise beside 3"; 3 enters at ~341–381, by when 9 is falling. And I gave the A/B
+  the order E29's best was *asked*, not the order it *broke* (0,1,5,7,2,8,4,6,3,9). Read tracks at tick grain and
+  walk the route's actual breaks before building a test on them.
+
 - **The countdown taught fresh vocabularies that standing has one pad.** From tick 41 to 84 the fighter stands with
   input disabled; its vocabulary kind is the same as standing after GO, and three expansions there (LEARN) made the
   vocabulary offer a standing fighter one pad, relearned only at AGAIN (2%) a tick. Every from-nothing loop's
@@ -1114,4 +1119,11 @@ loop beat E29's curve?
   `frame_course --cycle-phases/--pin`, `frame_orders --pin`. `windowed()` now takes phases soonest first and stops
   at the best so far (exact: no way to a phase takes less than until it comes). Tests pass, unchanged results.
   Next: the same A/B order with 90 phases of 10 ticks, pressed every 5 (`scratch/gg/voc-fine.pkl`), `--pin`.
+- Fine-phase survey (`--phases 90 --every 5`): 29 min; 3,021–8,153 places a target; tables 3.9 G with `--pin` (E29's
+  10 phases on every field: 5.9 G). Same A/B order with fine phases and `--pin`: **691** (3@381, 9@620): worse.
+- 9's track at tick grain: up from −77 (300) to 26 (350), down to −77 (400), then slowly to −97 by ~470. Fine places
+  for 9 exist only for ticks 300–440 (none below y −72: none from the pit); outside that 9 is out of reach. So 9 is
+  a window target too, 300–440, and 3 enters at ~341: the end of a record run is 9 and 3 inside ~340–440 on the left.
+  The A/B premise (9 on its rise after 3) was wrong; see mistakes. Rerun on E29's 410 break order
+  0,1,5,7,2,8,4,6,3,9: plain vs fine + `--pin`.
 
