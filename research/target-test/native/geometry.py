@@ -642,9 +642,14 @@ class Guide:
         return cls(samples + [sample for sample in (after.samples if after is not None else []) if sample[0] > tick])
 
     lift = None     # (jumps, special) climbs, for distances that know how far a fighter can climb (Field.climbed)
+    pinned = None   # {goal: field}: goals kept on one field alone (frame_beam --pin: a moving target's phase, on its own time's)
+
+    def field_for(self, slot, tick):
+        """The field a goal is measured on: its own, if it is kept on one, else the one at `tick`."""
+        return (self.pinned or {}).get(slot) or self.field_at(tick)
 
     def distance(self, slot, x, y, tick, left=None):
-        return self.field_at(tick).distance(slot, x, y, left, self.lift)
+        return self.field_for(slot, tick).distance(slot, x, y, left, self.lift)
 
     def prepare(self, slots):
         """Every field's climbing distances to `slots` made now: in a process that forks scorers, a
@@ -658,8 +663,13 @@ class Guide:
             global PREPARING
             PREPARING = (fields, self.lift)
             with multiprocessing.get_context('fork').Pool(min(MAKERS, os.cpu_count() or 1)) as makers:
-                makers.map(_prepare, [(index, slot) for index in range(len(fields)) for slot in slots], chunksize=1)
+                makers.map(_prepare, [(index, slot) for index in range(len(fields)) for slot in slots if self.kept(slot, fields[index])], chunksize=1)
             PREPARING = None
         for field in fields:
             for slot in slots:
-                field.climbed(slot, self.lift)
+                if self.kept(slot, field):
+                    field.climbed(slot, self.lift)
+
+    def kept(self, slot, field):
+        """Whether `field` measures `slot`: every field does, but for a goal kept on one field alone."""
+        return self.pinned is None or slot not in self.pinned or self.pinned[slot] is field

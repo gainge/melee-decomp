@@ -162,7 +162,8 @@ POSITION, VELOCITY = 1.0, 0.25    # the fine cell's grain, in stage units and un
 AHEAD = 4.0                       # ticks of its velocity a state is judged ahead of itself
 HORIZON = 90                      # ticks a state that cannot act is followed for
 SHOT = 4.0                        # the grain of the places a shot is remembered from
-WINDOW = 1 << 16                  # goals from here on are a moving target's phases: WINDOW + target * 64 + phase
+WINDOW = 1 << 16                  # goals from here on are a moving target's phases: WINDOW + target * PHASES + phase
+PHASES = 1024
 ARRIVAL = 24.0                    # the grain of the places arrivals through a stage are told apart by (--until-more)
 ASIDE = 3                         # cells clear of any line about the place a fighter is set aside at
 ASIDE_LATE = 8                    # ticks past the usual a projectile may appear (a fighter that lands first)
@@ -728,16 +729,30 @@ class Beam:
         # A target that moves, where its cycle has been surveyed: a goal for each phase of the cycle, the
         # places it breaks from in that phase (windowed).
         self.phases = {}
+        every = list({id(field): field for _, field in self.guide.samples}.values())
+        if args.pin:
+            self.guide.pinned = {}
         for slot, entry in (self.vocabulary.windows.get(self.session.origin.id, {}) if args.windows else {}).items():
             if slot in self.order and slot not in self.floors:
-                self.phases[slot] = (entry['period'], entry['step'], {phase: WINDOW + slot * 64 + phase for phase in entry['phases']})
+                period, step = entry['period'], entry['step']
+                self.phases[slot] = (period, step, {phase: WINDOW + slot * PHASES + phase for phase in entry['phases']})
                 for phase, places in entry['phases'].items():
                     if slot in self.plan and args.plan_only:
                         # (Of a target that moves, the plan's place in whichever parts of the cycle it is good in.)
                         near = [place for place in places if math.dist(place[:2], self.plan[slot][:2]) <= PLANNED]
                         places = near or places
-                    for field in {id(field): field for _, field in self.guide.samples}.values():
-                        field.window(WINDOW + slot * 64 + phase, [(x, y, float(ticks)) for x, y, ticks in places])
+                    goal, fields = WINDOW + slot * PHASES + phase, every
+                    if args.pin:
+                        # On the field of the phase's own time alone (the first time it comes from the start):
+                        # a phase is a time, and the stage then is the one that matters at its places. Kept on
+                        # every field, fine phases on a course whose platforms move were tables by the thousand.
+                        start = args.from_tick or 0
+                        tick = start - start % period + phase * step + step // 2
+                        tick += period if tick < start else 0
+                        fields = [self.guide.field_at(tick)]
+                        self.guide.pinned[goal] = fields[0]
+                    for field in fields:
+                        field.window(goal, [(x, y, float(ticks)) for x, y, ticks in places])
         if self.phases:
             self.log({'event': 'windows', 'targets': {slot: [period, step, len(goals)] for slot, (period, step, goals) in self.phases.items()}})
         # Where a fighter is set aside while its projectile flies (promise), and the ticks it is followed
@@ -887,7 +902,7 @@ class Beam:
         if distance is None:
             distance = self.guide.distance(slot, x, y, tick, left)
         if distance is None:
-            tx, ty = self.world.track[min(tick, len(self.world.track) - 1)][slot if slot < WINDOW else (slot - WINDOW) // 64]
+            tx, ty = self.world.track[min(tick, len(self.world.track) - 1)][slot if slot < WINDOW else (slot - WINDOW) // PHASES]
             distance = math.hypot(tx - x, (ty - y) * (G.UPWARD if ty > y else 1.0)) + OFF_GRID
             if self.lift is not None:
                 distance += STRANDED
@@ -906,7 +921,17 @@ class Beam:
             return None
         period, step, goals = self.phases[aim]
         best = math.inf
-        for phase, goal in goals.items():
+
+        def until(phase):
+            # The least any way to a phase can take: none while it is on, else until it comes.
+            wait = (phase * step - end['tick']) % period
+            return 0.0 if wait > period - step else wait
+
+        # Soonest phase first, and none past the best so far: with fine phases (window_survey --phases) a
+        # cycle is ninety of them.
+        for phase, goal in sorted(goals.items(), key=lambda item: until(item[0])):
+            if until(phase) >= best:
+                break
             ticks = self.toward(goal, end) / self.pace[aim]
             # Until the phase is come: a phase is `step` ticks wide, and one just begun is still it.
             late = (phase * step - (end['tick'] + ticks)) % period
@@ -959,7 +984,7 @@ class Beam:
         (geometry.Field.fallen), or, with its special unspent, by where the fall from the top of the
         special's rise can; one the fall takes nowhere is stranded."""
         tick = end['tick']
-        field = self.guide.field_at(tick)
+        field = self.guide.field_for(slot, tick)
         table = field.fallen(slot, self.lift, self.drift)
         cell = field.open_cell(x, y)
         best = math.inf if cell is None else table[cell]
@@ -2344,6 +2369,8 @@ def argument_parser():
                         help='with --steer: the sticks followed, let go and hard either way (3) and half either way too (5)')
     parser.add_argument('--promise', action=argparse.BooleanOptionalAction, default=True,
                         help='credit a state for the targets its articles in flight will break (Beam.promise)')
+    parser.add_argument('--pin', action='store_true',
+                        help="a moving target's phases measured on the field of each phase's own time alone (for fine phases: window_survey --phases)")
     parser.add_argument('--windows', action=argparse.BooleanOptionalAction, default=True,
                         help="price a moving target by the phases of its cycle it breaks in, where surveyed (Beam.windowed)")
     parser.add_argument('--steer-late', action=argparse.BooleanOptionalAction, default=True,

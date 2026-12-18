@@ -809,6 +809,7 @@ def argument_parser():
                         help='as frame_beam --lift, for every search and for the guide distances the model starts from')
     parser.add_argument('--steer', action=argparse.BooleanOptionalAction, default=False, help='as frame_beam --steer, for every search')
     parser.add_argument('--drift', action='store_true', help='as frame_beam --drift, for every search')
+    parser.add_argument('--pin', action='store_true', help='as frame_beam --pin, for every search')
     parser.add_argument('--outcomes', action='store_true', help='as frame_beam --outcomes, for every search')
     parser.add_argument('--chained', action='store_true', help='as frame_beam --chained, for every search')
     parser.add_argument('--through-depth', type=int, default=0, help="as frame_beam --through-depth, for every search (0: its own)")
@@ -837,7 +838,7 @@ def main(argv=None):
         shared += ['--lift']
     if args.steer:
         shared += ['--steer']
-    shared += [flag for flag, on in (('--drift', args.drift), ('--outcomes', args.outcomes), ('--chained', args.chained)) if on]
+    shared += [flag for flag, on in (('--drift', args.drift), ('--outcomes', args.outcomes), ('--chained', args.chained), ('--pin', args.pin)) if on]
     shared += ['--through-depth', str(args.through_depth)] if args.through_depth else []
     if args.each:
         shared += ['--each', str(args.each)]

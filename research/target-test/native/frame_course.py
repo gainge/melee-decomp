@@ -103,7 +103,7 @@ class Course:
         self.shared = ['--case', args.case, '--build-dir', args.build_dir, '--asset-root', args.asset_root]
         # The guide's options every search and pass is given alike.
         self.flags = [flag for flag, on in (('--lift', args.lift), ('--steer', args.steer), ('--drift', args.drift),
-                                            ('--outcomes', args.outcomes), ('--chained', args.chained)) if on] + \
+                                            ('--outcomes', args.outcomes), ('--chained', args.chained), ('--pin', args.pin)) if on] + \
                      (['--through-depth', args.through_depth] if args.through_depth else [])
         # The guide's tables, one copy between every search of the loop (geometry.keep).
         self.tables = ['--tables', self.out / 'tables']
@@ -497,6 +497,7 @@ class Course:
         self.run('window_survey.py', [*self.shared, '--vocabulary', first, '--arena', self.args.arena,
                                       *(['--grain', self.args.cycle_grain] if self.args.cycle_grain else []),
                                       *(['--every', self.args.cycle_every] if self.args.cycle_every else []),
+                                      *(['--phases', self.args.cycle_phases] if self.args.cycle_phases else []),
                                       *(['--follow'] if self.args.outcomes else [])], self.out / 'cycles.log').wait()
         for path in self.vocabularies[1:]:
             tidy.publish(path, first.read_bytes())
@@ -1045,6 +1046,8 @@ def argument_parser():
     parser.add_argument('--cycles', action='store_true', help="survey the course's moving targets by phase first (window_survey.py)")
     parser.add_argument('--cycle-grain', type=float, default=0, help="as window_survey --grain (0: the survey's own)")
     parser.add_argument('--cycle-every', type=int, default=0, help='as window_survey --every (0: once a phase)')
+    parser.add_argument('--cycle-phases', type=int, default=0, help="as window_survey --phases (0: the survey's own)")
+    parser.add_argument('--pin', action='store_true', help='as frame_beam --pin, for every search')
     parser.add_argument('--shots', action=argparse.BooleanOptionalAction, default=True,
                         help="survey the fighter's projectiles first (shot_survey.py), where the vocabulary has no record of "
                              "what firing costs: seconds for a fighter with none")
