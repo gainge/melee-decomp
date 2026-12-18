@@ -1098,4 +1098,10 @@ loop beat E29's curve?
 - E30 round 1 (2.9 h, 25.8 G peak): the same three orders as E29's. 0,9,1,5,… → 490 (E29: 880), taking 1 and 5 on
   their first window (found 0,1,5,6,2,9,4,3,8,7), refined **480**; 1,5,2,… → 557 (E29 562); 2,6,4,… → 788 (805).
   E29 at the same point: 557.
+- E30 descent-01: 480 → 476 → 475 → 455 → **453** at 5.1 h (0,1,5,6,9,2,3,7,4,8: 6 before 2, 9 early); E29 was at
+  411 by then in its 0,1,5,2,7,8,6,… family. Which family a descent holds decides more than the survey: two loops
+  compared by hours cannot isolate it. **Stopped 13:17**; route kept `scratch/gg/e30-453.json`.
+- Controlled A/B instead (`scratch/gg/ab`): one beam (the loop's search settings, beam 1500, 90 min) on E29's own
+  best order 0,1,5,2,7,8,6,3,9,4 from the countdown, fresh vocabulary with only the windows: E29's survey (plain) vs
+  E30's (dense). Sequential, alone.
 
