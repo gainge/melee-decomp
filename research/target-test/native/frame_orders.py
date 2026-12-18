@@ -293,7 +293,15 @@ class Costs:
     reaches it, and what the pair took in a route counts only for an order that finds the target about
     where that route found it: the best route on Donkey Kong's course ends on a target that rises and
     falls ninety units every 300 ticks, takes it with the target beside it in twelve ticks, and an order
-    that came to the pair a hundred ticks sooner would find it sixty units lower."""
+    that came to the pair a hundred ticks sooner would find it sixty units lower.
+
+    Where it is is not all: a target that moves may be out of reach for much of its cycle. On
+    Ganondorf's course nine targets move and six are inside the walls only for a window (the first
+    until tick 174); priced by how far away it would be, a target behind a wall was a long walk and not a
+    wait, and the first round put a target that leaves at 241 after one open all the while. Given the
+    window survey (`phased`), a pair to such a target is priced by the phases it breaks in: the way to
+    a phase's places, the ticks from the press there to the break, and the wait until that phase comes
+    if the break would fall before it; a phase with no places is no way at all."""
     ENOUGH, MARGIN, LEAST, ALIKE, APART = 8, 0.5, 5.0, 10.0, 4.0
     GRID = 16.0             # the grain firing places are kept at
     KNOWN, UNDER = 3, 0.5   # pairs from a target that make a floor for the rest, and how far under it a hope must be to be raised
@@ -318,6 +326,9 @@ class Costs:
         self.where = {}     # a pair's measurements with where the fighter stood at each end: {(before, after, rough): [(ticks, place, place)]}
         self.legs = {}      # the same between stands: {(before, after, rough): [(ticks, offset, offset, began, ended)]} (chain)
         self.fired, self.cleared, self.commit = {}, {}, 0.0   # places a projectile breaks each target from, and the ticks firing one takes (fire)
+        self.windows, self.cached = {}, {}  # {target: (period, step, {phase: [(x, y, ticks)]})} (phased), and its legs as priced
+        self.around = None  # (x, y) -> the guide's distance to a place from where the fighter first moves (phased)
+        self.landed = {}    # {(target, tick): the place windowed() took it from, for a break at that tick}
 
     def place(self, slot, tick):
         """Where a target is at a tick, if it moves and the tick is known; else where it was when it broke."""
@@ -410,6 +421,7 @@ class Costs:
         return min(found, default=None)
 
     def fit(self):
+        self.cached, self.landed = {}, {}   # (legs priced by the fit and pace there were)
         # Pairs measured only in a first search are fitted to as well: each is more than its pair is
         # worth, and together they are most of what is known of a unit across, up and down. Fitted to
         # the pairs of whole searches alone, ten of them on Donkey Kong's course, a unit up came out at
@@ -456,9 +468,94 @@ class Costs:
             return self.alike(before, after, since)
         return self.taken.get((before, after))
 
+    def phased(self, windows):
+        """The window survey's places for each target that moves ({target: {'period', 'step', 'phases'}}),
+        kept at GRID, the least ticks at each."""
+        for slot, entry in windows.items():
+            phases = {}
+            for phase, places in entry['phases'].items():
+                kept = {}
+                for x, y, ticks in places:
+                    key = (x - x % self.GRID + self.GRID / 2, y - y % self.GRID + self.GRID / 2)
+                    if self.around is not None and math.isinf(self.around(*key)):
+                        continue
+                    kept[key] = min(ticks, kept.get(key, ticks))
+                phases[phase] = [(x, y, ticks) for (x, y), ticks in kept.items()]
+            self.windows[slot] = (entry['period'], entry['step'], phases)
+        self.cached = {}
+
+    def travel(self, start, end):
+        """Ticks to go from one place to another: by the fit, or at the pace until there is one; and never
+        less, at the pace, than how much further one is than the other from where the fighter first moves,
+        round the walls (`around`). The survey places a fighter wherever there is open air: on
+        Ganondorf's course a target behind a wall breaks from places beyond it, a straight line from the
+        floor and no way at all for a fighter that starts inside."""
+        if self.fitted is None:
+            ticks = math.dist(start, end) / self.pace
+        else:
+            weights, error = self.fitted
+            ticks = max(0.0, sum(weight * value for weight, value in zip(weights, self.span(start, end))) - self.MARGIN * error)
+        if self.around is not None:
+            ticks = max(ticks, abs(self.around(*end) - self.around(*start)) / self.pace)
+        return ticks
+
+    def windowed(self, start, after, since):
+        """Ticks from `start` at tick `since` to the break of `after`, a target that moves, by the phases of its
+        cycle it breaks in (phased): soonest phase first, and none past the best so far."""
+        key = (round(start[0]), round(start[1]), after, round(since))
+        if key in self.cached:
+            best, place = self.cached[key]
+            self.landed[after, round(since + best)] = place
+            return best
+        period, step, phases = self.windows[after]
+
+        def until(phase):
+            wait = (phase * step - since) % period
+            return 0.0 if wait > period - step else wait
+
+        best, place = math.inf, None
+        for phase in sorted(phases, key=until):
+            if until(phase) >= best:
+                break
+            for x, y, ticks in phases[phase]:
+                total = self.travel(start, (x, y)) + ticks
+                if total >= best:
+                    continue
+                late = (phase * step - (since + total)) % period
+                total += 0.0 if late > period - step else late
+                if total < best:
+                    best, place = total, (x, y)
+        self.cached[key] = (best, place)
+        self.landed[after, round(since + best)] = place
+        return best
+
+    def left_from(self, before, since):
+        """Where a fighter may stand as a target that moves breaks at `since` (phased): the place the leg to it
+        was priced to, else the places of the phase it is in, at a coarser grain; None for one not surveyed.
+        Its own place then is no stand: on Ganondorf's course a target is often behind a wall a tick before it
+        comes in reach. Nor is every place of the phase: some are behind the wall too, where the survey put
+        the fighter and none can go, and a leg that began there went on behind it."""
+        if before not in self.windows or since is None:
+            return None
+        if (before, round(since)) in self.landed:
+            return [self.landed[before, round(since)]]
+        period, step, phases = self.windows[before]
+        places = phases.get(int(since) % period // step)
+        if not places:
+            return None
+        kept = {}
+        for x, y, _ in places:
+            kept.setdefault((x - x % (2 * self.GRID), y - y % (2 * self.GRID)), (x, y))
+        return list(kept.values())
+
     def hoped(self, before, after, since=None):
         """What the fit says of a pair, whatever it has taken: the least over where a fighter has stood to
         each of its targets, less MARGIN of the fit's error; guide distance at the pace until there is a fit."""
+        left = self.left_from(before, since)
+        if after in self.windows and since is not None:
+            return min(self.windowed(start, after, since) for start in (left or self.stands(before, since)))
+        if left is not None:
+            return min(self.travel(start, end) for start in left for end in self.stands(after))
         if self.fitted is None:
             plain = self.distance[before, after] / self.pace
             if not self.shots(before, after) and not self.fired.get(before):
@@ -559,7 +656,10 @@ class Costs:
                         return min(found, default=None)
                     cost = match(False)
                     if cost is None:
-                        if self.fitted is None:
+                        if after in self.windows or before in self.windows:
+                            # (Its places are where the fighter stands to it, in each phase.)
+                            cost = self.hoped(before, after, since)
+                        elif self.fitted is None:
                             cost = self.distance[before, after] / self.pace
                         else:
                             weights, error = self.fitted
@@ -810,6 +910,8 @@ def argument_parser():
     parser.add_argument('--steer', action=argparse.BooleanOptionalAction, default=False, help='as frame_beam --steer, for every search')
     parser.add_argument('--drift', action='store_true', help='as frame_beam --drift, for every search')
     parser.add_argument('--pin', action='store_true', help='as frame_beam --pin, for every search')
+    parser.add_argument('--phased', action='store_true',
+                        help="price a pair to a target that moves by the phases it breaks in (the vocabulary's window survey)")
     parser.add_argument('--outcomes', action='store_true', help='as frame_beam --outcomes, for every search')
     parser.add_argument('--chained', action='store_true', help='as frame_beam --chained, for every search')
     parser.add_argument('--through-depth', type=int, default=0, help="as frame_beam --through-depth, for every search (0: its own)")
@@ -1004,6 +1106,18 @@ def main(argv=None):
                     if ticks > AFAR:
                         shots[x, y, slot] = min(ticks, shots.get((x, y, slot), ticks))
         costs.fire(shots, learned.get('commit', {}).get(origin.id, {}).get('held', 0.0), learned.get('behind', {}).get(origin.id, {}))
+        if args.phased:
+            with R.RouteSession((args.build_dir / 'scene-start-probe').resolve(), args.asset_root.resolve(), origin) as session, \
+                    S.World(session, ticks=args.track_ticks, calibrate=False) as world:
+                field = world.guide.field_at(moved)
+                flood = field.via([(*spots[None], 0.0, 0.0)])[0]
+
+            def around(x, y):
+                cell = field.open_cell(x, y)
+                return math.inf if cell is None else flood[cell]
+
+            costs.around = around
+            costs.phased(learned.get('windows', {}).get(origin.id, {}))
         within = {key: (ticks, 0) for key, ticks in {**learned.get('strikes', {}).get(origin.id, {}), **learned.get('shots', {}).get(origin.id, {})}.items()}
         within.update({key: tuple(found) for key, found in learned.get('behind', {}).get(origin.id, {}).items() if key not in within})
     searched, ways, started = {tuple(order)}, [kept] if kept else [], time.perf_counter()

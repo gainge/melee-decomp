@@ -155,7 +155,7 @@ class Course:
         # two the third went unsearched, which on Samus's course was the soonest of them by forty ticks.)
         kinds = kinds or ('abc' if args.lanes == 3 or self.state['best'] is None else 'ac')
         common = [*self.shared, *self.tables, '--again', args.again, '--band', args.band, '--rough', args.rough, '--close', args.close,
-                  *self.flags,
+                  *self.flags, *(['--phased'] if args.phased else []),
                   *(['--each', args.each] if args.each else []), '--beam', args.order_beam]
         known = [known['route'] for known in self.state['known'] if known['route'] != self.state['best']]
         # What the best order's first search from the origin came to over what has been made of it since:
@@ -1048,6 +1048,7 @@ def argument_parser():
     parser.add_argument('--cycle-every', type=int, default=0, help='as window_survey --every (0: once a phase)')
     parser.add_argument('--cycle-phases', type=int, default=0, help="as window_survey --phases (0: the survey's own)")
     parser.add_argument('--pin', action='store_true', help='as frame_beam --pin, for every search')
+    parser.add_argument('--phased', action='store_true', help='as frame_orders --phased, for every round')
     parser.add_argument('--shots', action=argparse.BooleanOptionalAction, default=True,
                         help="survey the fighter's projectiles first (shot_survey.py), where the vocabulary has no record of "
                              "what firing costs: seconds for a fighter with none")
