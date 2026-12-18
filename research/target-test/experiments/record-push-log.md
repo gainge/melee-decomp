@@ -1085,4 +1085,12 @@ or depends on its absence.
   tick's, applied to ninety. Finer phases multiply the guide's tables (5.9 G here at 10 phases); pressing at
   several ticks of each phase keeps the table count. Built opt-in: `window_survey --every`, `frame_course
   --cycle-every`. E30 (next, after E29): E29's recipe with `--cycle-every 15`, from nothing.
+- E29 round 2 refined the 410 to **408** (283 frames, 4.73); descent-04 (phase 2) found nothing sooner in 1.5 h.
+  **Stopped 08:13** (7.2 h of 12) to run E30; E29's curve for comparison: 557 at 2.7 h, 541 at 4.1 h, 411/410 at
+  4.6 h, 408 at ~6 h. Route kept as `scratch/gg/e29-408.json` (not captured: over RTA).
+### E30. E29 with every phase pressed every 15 ticks (started 2026-12-18 08:12)
+
+`course-57-ganondorf-ganondorf`: E29's script plus `--cycle-every 15`, fresh vocabulary, no seed, 12 h, 28 G cap.
+Question: with a phase's places covering its whole span, does the beam take 9 on its rise beside 3, and does the
+loop beat E29's curve?
 
