@@ -1015,3 +1015,6 @@ surveys shots again for their outcomes, strikes, and phases). 18 h, `--target 58
   (7 s 38 subframes), `local/lua-out/mario-marth-ibg-7-63.lua`. E28 continues (refining the 583).
 - E28 round 2's pass along the 583 (`refined-02-0.pass.json`): **581** (456 frames, 7.60): ties the TAS (7.60);
   beating it needs ≤580 (7.58). Descent-02 from the 581 running.
+- E28 descent-02 (2.5 h from the 581): 13 asks; one more 581 by another order (9,7,8,5,4,3,6,0,1,2, `try-00-020.json`),
+  nothing under. Round 3's pass along it ran 1 h with no result. **Stopped 2026-12-17 21:15 at the user's request**
+  (move to other pairings); 9 h of 18 used. Best stays 581 (ties TAS, not captured); verified best 583 (7.63).
