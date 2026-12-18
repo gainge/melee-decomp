@@ -1023,7 +1023,8 @@ surveys shots again for their outcomes, strikes, and phases). 18 h, `--target 58
 
 New goal: match or beat RTA 4.43 (266 frames, ≤391 ticks; beat ≤390) and TAS 4.31 (259 frames, ≤384; beat ≤383) on
 Ganondorf/Ganondorf, standard rules, case `ganondorf-ganondorf-cal-01`. A frontier test for courses where nearly every
-target moves. Never searched before on this branch.
+target moves. Never searched before on this branch. IBG stays off: the user (12-17) expects no gain from it here; neither record uses it
+or depends on its absence.
 
 ### The course, walked (diagnostic, `scratch/gg/track.py`, `lines.py`, `idle.py`)
 
