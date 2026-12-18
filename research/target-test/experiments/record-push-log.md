@@ -1074,4 +1074,6 @@ or depends on its absence.
 - E29 descent-01: 557 → **541** at 1.4 h (1,5,2,7,8,6,3,4,0,9; 7 ahead of 8: 1@127 5@140 2@205 7@226 8@~307
   6@335 3@364, 0 on its second window, 9 last at 540). Moving 0 to the front is one target moved nine places, last
   among the fewest disturbed.
+- E29 descent-01: 541 → **411** at 1.9 h (286 frames, 4.76): 0 moved to the front by the descent's passed-by queue
+  (0,1,5,2,7,8,6,3,4,9; 0@87 1@135 5@148 2@209 7@213 8@307 6@336 3+4@358 9@410). RTA ≤391 is 20 ticks off.
 
