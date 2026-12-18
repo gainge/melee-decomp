@@ -15,6 +15,11 @@ Ticks = frames + 125. The score is seconds × 100 + 99 × subframes // 59 (`rout
 
 ## Mistakes and surprises (read first)
 
+- **Made every loop pay for an opt-in option's survey.** e041d7e70 had `window_survey` follow each press five ways
+  to 120 ticks for `--outcomes`, always; E29 (no `--outcomes`) sat in its survey for an hour on Ganondorf's course
+  (nine moving targets) before I checked. An option's extra cost belongs behind the option; check a new loop's
+  first step's time against the last run that took it (Mewtwo's: 177 s).
+
 - **Two estimates of one thing built from different seeds.** `--chained` seeded firing places and `--outcomes` did
   not; a target taken by a projectile was priced from strike places alone. Build every field of break ways from one
   list (`Beam.break_ways`).
@@ -1043,3 +1048,7 @@ or depends on its absence.
 
 `course-56-ganondorf-ganondorf`: E22's flags (course-51's), fresh vocabulary, no seed, `--target 383`, 12 h, alone,
 28 G cap. Question: where does the current loop stall on a course of timed windows?
+- **Stopped inside its survey** (22:31, 1 h, nothing kept; folder `scratch/gg/course-56-stopped-in-survey`): see
+  mistakes. `window_survey` now follows presses only with `--follow` (the loop passes it with `--outcomes`) and
+  surveys targets on one cycle together, a press's marks naming every target it broke. Mewtwo's IBG case: places
+  identical to E22's for all five targets, 80 s against 177 s.

@@ -495,7 +495,8 @@ class Course:
         if windows is not None and (not self.args.outcomes or all(entry.get('outcomes') for entry in windows.values())):
             return
         self.run('window_survey.py', [*self.shared, '--vocabulary', first, '--arena', self.args.arena,
-                                      *(['--grain', self.args.cycle_grain] if self.args.cycle_grain else [])], self.out / 'cycles.log').wait()
+                                      *(['--grain', self.args.cycle_grain] if self.args.cycle_grain else []),
+                                      *(['--follow'] if self.args.outcomes else [])], self.out / 'cycles.log').wait()
         for path in self.vocabularies[1:]:
             tidy.publish(path, first.read_bytes())
 

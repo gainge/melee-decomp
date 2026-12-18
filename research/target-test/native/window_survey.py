@@ -43,48 +43,65 @@ def presses(origin):
     return out
 
 
-def survey(session, world, arena, first, grain, log=print):
+def survey(session, world, arena, first, grain, follow=False, log=print):
     """{target: {'period', 'step', 'phases': {phase: [(x, y, ticks)]}}}: for each moving target and each phase
     of its cycle (the tick of the break over `step`, within the period), the places a press broke it from
-    and the ticks from the press to the break."""
+    and the ticks from the press to the break. With `follow`, each press is followed until the fighter can
+    act again, each way (strike_survey's outcomes), and the entry keeps where each break left it."""
     origin, track = session.origin, world.track
-    neutral, pressed, followers = origin.neutral(), presses(origin), SS.following(origin)
-    out = {}
-    for slot, period in SS.periods(track, first).items():
+    neutral, pressed = origin.neutral(), presses(origin)
+    # Followed only for the searches that price a break's way out (--outcomes): five ways, each to 120 ticks,
+    # where the break itself is known within REACH.
+    followers, length = (SS.following(origin), SS.OUT + 1) if follow else (((R.Step(neutral, REACH, REACH),),), REACH + 1)
+    periods, out = SS.periods(track, first), {}
+    # Targets on one cycle are surveyed together: a press's marks say every target it broke, and on
+    # Ganondorf's course nine targets share one cycle of 900 ticks.
+    for period in sorted(set(periods.values())):
+        slots = sorted(slot for slot, other in periods.items() if other == period)
         step = max(1, period // STEPS)
-        travel = [track[tick][slot] for tick in range(first, first + period)]
-        phases, outcomes = collections.defaultdict(dict), collections.defaultdict(dict)
+        travels = {slot: [track[tick][slot] for tick in range(first, first + period)] for slot in slots}
+        near = {}
+        phases = {slot: collections.defaultdict(dict) for slot in slots}
+        outcomes = {slot: collections.defaultdict(dict) for slot in slots}
         for at in range(first, first + period, step):
             ((_, base),), = arena.run([(b'K', A.ORIGIN, [(neutral,) * at])])
             try:
-                field, bit = world.guide.field_at(at), 1 << slot
+                field = world.guide.field_at(at)
                 places = []
                 for cell in range(field.width * field.height):
                     x, y = field.centre(cell)
-                    if (not field.blocked[cell] and x % grain < S.CELL and y % grain < S.CELL
-                            and min(math.dist((x, y), place) for place in travel) < ABOUT):
-                        places += [(x - x % grain, y - y % grain, facing, drift, rising, name)
-                                   for facing in (1, -1) for drift, rising in SS.MOVES for name in pressed]
-                # Followed until it can act again (strike_survey's outcomes), each way.
-                programs = [R.Program((R.Step(SS.Place(origin, x, y, facing, pressed[name], drift, rising), 1, 1), *follow),
-                                      SS.OUT + 1, False, True) for x, y, facing, drift, rising, name in places for follow in followers]
+                    if field.blocked[cell] or x % grain >= S.CELL or y % grain >= S.CELL:
+                        continue
+                    key = (x - x % grain, y - y % grain)
+                    if key not in near:
+                        near[key] = [slot for slot in slots if min(math.dist((x, y), place) for place in travels[slot]) < ABOUT]
+                    if near[key]:
+                        places += [(*key, facing, drift, rising, name) for facing in (1, -1) for drift, rising in SS.MOVES for name in pressed]
+                programs = [R.Program((R.Step(SS.Place(origin, x, y, facing, pressed[name], drift, rising), 1, 1), *ways), length, False, True)
+                            for x, y, facing, drift, rising, name in places for ways in followers]
                 requests = [(b'N', base.slot, programs[start:start + BATCH]) for start in range(0, len(programs), BATCH)]
                 for (x, y, *_), (_, state, _, marks) in zip((place for place in places for _ in followers),
                                                             (reply for replies in arena.run(requests) for reply in replies)):
-                    broke = next((tick for tick, mask in marks or () if mask & bit), None)
-                    if broke is not None and broke - at - 1 <= REACH:
+                    for slot in near[x, y]:
+                        broke = next((tick for tick, mask in marks or () if mask & 1 << slot), None)
+                        if broke is None or broke - at - 1 > REACH:
+                            continue
                         phase, ticks = broke % period // step, broke - at - 1
-                        if ticks < phases[phase].get((x, y), REACH + 1):
-                            phases[phase][x, y] = ticks
-                        SS.keep(outcomes[phase].setdefault((x, y), {}), state, ticks, at)
+                        if ticks < phases[slot][phase].get((x, y), REACH + 1):
+                            phases[slot][phase][x, y] = ticks
+                        if follow:
+                            SS.keep(outcomes[slot][phase].setdefault((x, y), {}), state, ticks, at)
             finally:
                 base.close()
-        out[slot] = {'period': period, 'step': step, 'phases': {phase: [(x, y, ticks) for (x, y), ticks in sorted(places.items())]
-                                                                for phase, places in sorted(phases.items())},
-                     # {phase: {(x, y): [outcome]}}: where each break left the fighter (strike_survey.keep).
-                     'outcomes': {phase: {place: sorted(kinds.values()) for place, kinds in sorted(places.items())}
-                                  for phase, places in sorted(outcomes.items())}}
-        log(f'target {slot}: a cycle of {period} ticks; places by phase ' + ', '.join(f'{phase}: {len(places)}' for phase, places in sorted(phases.items())))
+        for slot in slots:
+            out[slot] = {'period': period, 'step': step, 'phases': {phase: [(x, y, ticks) for (x, y), ticks in sorted(places.items())]
+                                                                    for phase, places in sorted(phases[slot].items())}}
+            if follow:
+                # {phase: {(x, y): [outcome]}}: where each break left the fighter (strike_survey.keep).
+                out[slot]['outcomes'] = {phase: {place: sorted(kinds.values()) for place, kinds in sorted(places.items())}
+                                         for phase, places in sorted(outcomes[slot].items())}
+            log(f'target {slot}: a cycle of {period} ticks; places by phase '
+                + ', '.join(f'{phase}: {len(places)}' for phase, places in sorted(phases[slot].items())))
     return out
 
 
@@ -98,6 +115,7 @@ def main(argv=None):
     parser.add_argument('--tick', type=int, default=130, help='the tick the cycles are surveyed from')
     parser.add_argument('--grain', type=float, default=8.0)
     parser.add_argument('--track-ticks', type=int, default=S.TRACK_TICKS)
+    parser.add_argument('--follow', action='store_true', help='follow each press to where the fighter can act again (for --outcomes)')
     args = parser.parse_args(argv)
     origin, started = R.Origin(args.case), time.time()
     with R.RouteSession((args.build_dir / 'scene-start-probe').resolve(), args.asset_root.resolve(), origin) as session:
@@ -110,7 +128,7 @@ def main(argv=None):
                 break
             ticks *= 2
         with S.World(session, ticks=ticks, calibrate=False) as world, A.Arena(session, args.arena, slots=16) as arena:
-            windows = survey(session, world, arena, args.tick, args.grain)
+            windows = survey(session, world, arena, args.tick, args.grain, args.follow, log=lambda line: print(line, flush=True))
     vocabulary = F.Vocabulary(len(F.BUTTONS) * len(F.STICKS))
     if args.vocabulary.exists():
         vocabulary.load(args.vocabulary)
