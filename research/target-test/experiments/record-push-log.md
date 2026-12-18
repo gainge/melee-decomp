@@ -1076,4 +1076,13 @@ or depends on its absence.
   among the fewest disturbed.
 - E29 descent-01: 541 → **411** at 1.9 h (286 frames, 4.76): 0 moved to the front by the descent's passed-by queue
   (0,1,5,2,7,8,6,3,4,9; 0@87 1@135 5@148 2@209 7@213 8@307 6@336 3+4@358 9@410). RTA ≤391 is 20 ticks off.
+- E29 descent-01 ended at its 2.5 h: **410** (0,1,5,2,7,8,6,3,9,4). Walked (`scratch/gg/walk.py`): 0@~90 1@148 5@155
+  7@205 2@218, an up special and fall to 8@310 (17, 72), onto a platform: 4@330 6@336, 3@366 from (−60, 32), then a
+  43-tick fall to 9@409 at (−80, −64). Target 9 rises at x −80 from y −77 (325) to 26 (375) and falls back: taken
+  on its rise beside 3, the route ends ~370.
+- Why the beam missed it: the window survey presses once a phase (ticks 130 + 90k). Phase 4 (360–449) holds only
+  where 9 breaks from just after tick 400, falling; at 360–375 it is 100 units higher. A phase's places are one
+  tick's, applied to ninety. Finer phases multiply the guide's tables (5.9 G here at 10 phases); pressing at
+  several ticks of each phase keeps the table count. Built opt-in: `window_survey --every`, `frame_course
+  --cycle-every`. E30 (next, after E29): E29's recipe with `--cycle-every 15`, from nothing.
 
