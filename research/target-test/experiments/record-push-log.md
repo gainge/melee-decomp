@@ -1104,4 +1104,14 @@ loop beat E29's curve?
 - Controlled A/B instead (`scratch/gg/ab`): one beam (the loop's search settings, beam 1500, 90 min) on E29's own
   best order 0,1,5,2,7,8,6,3,9,4 from the countdown, fresh vocabulary with only the windows: E29's survey (plain) vs
   E30's (dense). Sequential, alone.
+- **A/B result: plain 553, dense 609; neither takes 9 on its rise.** Plain: 3@358, 9@552; dense: 3@380, 9@608.
+  Dense's states for 9 at tick 440 stood at (−56, −64), priced 5 ticks from the break, and never broke it: a
+  phase's places pooled over 90 ticks tell the beam a place is good for the whole phase when it was good at one
+  tick of it (9 crosses 120 units in that time). Plain is wrong the other way (one tick's places for 90).
+  `--cycle-every` alone is not the fix: the phase must be short.
+- Built (opt-in): `window_survey --phases N`; `frame_beam --pin` keeps each phase's goal on the guide field of the
+  phase's own time alone (fine phases on every field would be 90 × 9 goals × ~21 platform layouts of tables);
+  `frame_course --cycle-phases/--pin`, `frame_orders --pin`. `windowed()` now takes phases soonest first and stops
+  at the best so far (exact: no way to a phase takes less than until it comes). Tests pass, unchanged results.
+  Next: the same A/B order with 90 phases of 10 ticks, pressed every 5 (`scratch/gg/voc-fine.pkl`), `--pin`.
 
