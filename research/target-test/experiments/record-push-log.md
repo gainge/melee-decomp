@@ -1136,3 +1136,25 @@ loop beat E29's curve?
   only by its passed-by queue. The beam's end game (9 and 3 together inside ~340–440 on the left) is found by
   refinement, not by search.
 
+### Window-aware order model (user's choice, 2026-12-18)
+
+`frame_orders --phased` (opt-in; `frame_course --phased`): a pair into a moving target is priced from the window
+survey: the way to each phase's places (fit, or pace), plus the press-to-break ticks, plus the wait until that phase
+comes; phases with no places are no way. Three faults found while checking it, each fixed before the next check:
+- A leg from a moving target began at the target's track position: behind the wall (target 2 at tick 200 is at
+  x 118). Fixed: a leg begins where the last was priced to (`landed`), else the phase's places.
+- The survey places the fighter in any open air, including beyond the walls: target 3 breaks from x 104–184
+  before tick 180, a straight line from the floor. Fixed: travel is never less than the difference in guide
+  distance (round the walls) from where the fighter first moves (those places: ~550 units; inside the box: <120).
+- Before any fit the pace prices a fall like a run (1 unit a tick): the leg 3→9 at 360 misses 9's window. Left: the
+  fit after round 1 has a fall at ~0.4 of a run.
+Checks (no searches learned, fine survey): the dry run's first picks went from 1,5,2,6,8,7,3,4,0,9 (330; 0 second
+to last) to 0,7,5,1,4,8,6,2,3,9 and kin (350; 0 first, 1/5 early, 3 and 9 last on the left). Estimates of the eight
+orders E29/E30 searched: the two slowest (788, 805) rank last (plain: 805 ranked first); E29's best (408) ranks
+third at 561 (the 3→9 leg above). `test_frame_orders` passes.
+
+### E31. E29 with `--phased` on the fine survey (started 2026-12-18 16:19)
+
+`course-58-ganondorf-ganondorf`: E29's recipe plus `--cycle-phases 90 --cycle-every 5 --pin --phased`, fresh
+vocabulary, no seed, 12 h, 28 G cap. Compare with E29 (557 / 541 / 411 / 408 at 2.7 / 4.1 / 4.6 / 6 h) and E30.
+
