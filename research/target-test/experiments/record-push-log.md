@@ -1066,3 +1066,9 @@ or depends on its absence.
   countdown fault above. Fix checked: a fresh vocabulary on lane a's order breaks 0 at tick **87** (a press as the
   countdown ends, from the middle block). E29 stopped (~00:45) in its refinement; folder
   `scratch/gg/course-56-round1-countdown-vocab`. Restarted 00:58 from an empty folder with the fix.
+- E29 restarted, round 1 (2.7 h, 26.0 G peak, no `room` events): 1,5,2,6,8,7,3,4,0,9 → 562 (refined **557**);
+  2,6,4,8,7,3,5,1,0,9 → 805; 0,9,1,5,2,6,4,3,8,7 → 880 (0@87 now, then 9 at 310: 1 and 5 left the box meanwhile,
+  taken on their next windows ~560). Descent-01 from the 557 (1,5,2,8,6,7,3,4,0,9: 0 on its second window, at ~493).
+  The order model prices a leg to a moving target from where it will be, by distance through no walls: a target
+  outside the box is a long walk, not a wait for its window, and 9 before 1/5 looked cheap.
+
