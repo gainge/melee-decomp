@@ -43,7 +43,7 @@ def presses(origin):
     return out
 
 
-def survey(session, world, arena, first, grain, follow=False, log=print):
+def survey(session, world, arena, first, grain, follow=False, every=0, log=print):
     """{target: {'period', 'step', 'phases': {phase: [(x, y, ticks)]}}}: for each moving target and each phase
     of its cycle (the tick of the break over `step`, within the period), the places a press broke it from
     and the ticks from the press to the break. With `follow`, each press is followed until the fighter can
@@ -63,7 +63,10 @@ def survey(session, world, arena, first, grain, follow=False, log=print):
         near = {}
         phases = {slot: collections.defaultdict(dict) for slot in slots}
         outcomes = {slot: collections.defaultdict(dict) for slot in slots}
-        for at in range(first, first + period, step):
+        # Pressed every `every` ticks, or once a phase: a phase's places are where the target breaks from at
+        # any tick of it, and pressed once a phase they are where it is at that one tick. Target 9 on
+        # Ganondorf's course rises a hundred and twenty units and falls back within one phase of ninety.
+        for at in range(first, first + period, min(step, every) if every else step):
             ((_, base),), = arena.run([(b'K', A.ORIGIN, [(neutral,) * at])])
             try:
                 field = world.guide.field_at(at)
@@ -114,6 +117,7 @@ def main(argv=None):
     parser.add_argument('--arena', type=int, default=24)
     parser.add_argument('--tick', type=int, default=130, help='the tick the cycles are surveyed from')
     parser.add_argument('--grain', type=float, default=8.0)
+    parser.add_argument('--every', type=int, default=0, help='ticks between the ticks pressed at within a phase (0: once a phase)')
     parser.add_argument('--track-ticks', type=int, default=S.TRACK_TICKS)
     parser.add_argument('--follow', action='store_true', help='follow each press to where the fighter can act again (for --outcomes)')
     args = parser.parse_args(argv)
@@ -128,7 +132,7 @@ def main(argv=None):
                 break
             ticks *= 2
         with S.World(session, ticks=ticks, calibrate=False) as world, A.Arena(session, args.arena, slots=16) as arena:
-            windows = survey(session, world, arena, args.tick, args.grain, args.follow, log=lambda line: print(line, flush=True))
+            windows = survey(session, world, arena, args.tick, args.grain, args.follow, args.every, log=lambda line: print(line, flush=True))
     vocabulary = F.Vocabulary(len(F.BUTTONS) * len(F.STICKS))
     if args.vocabulary.exists():
         vocabulary.load(args.vocabulary)

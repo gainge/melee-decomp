@@ -496,6 +496,7 @@ class Course:
             return
         self.run('window_survey.py', [*self.shared, '--vocabulary', first, '--arena', self.args.arena,
                                       *(['--grain', self.args.cycle_grain] if self.args.cycle_grain else []),
+                                      *(['--every', self.args.cycle_every] if self.args.cycle_every else []),
                                       *(['--follow'] if self.args.outcomes else [])], self.out / 'cycles.log').wait()
         for path in self.vocabularies[1:]:
             tidy.publish(path, first.read_bytes())
@@ -1043,6 +1044,7 @@ def argument_parser():
     parser.add_argument('--polish-passes', type=int, default=1, help='as polish.py --passes')
     parser.add_argument('--cycles', action='store_true', help="survey the course's moving targets by phase first (window_survey.py)")
     parser.add_argument('--cycle-grain', type=float, default=0, help="as window_survey --grain (0: the survey's own)")
+    parser.add_argument('--cycle-every', type=int, default=0, help='as window_survey --every (0: once a phase)')
     parser.add_argument('--shots', action=argparse.BooleanOptionalAction, default=True,
                         help="survey the fighter's projectiles first (shot_survey.py), where the vocabulary has no record of "
                              "what firing costs: seconds for a fighter with none")
