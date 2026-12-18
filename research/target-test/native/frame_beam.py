@@ -1355,7 +1355,13 @@ class Beam:
         asked, requests = [], []
         for node in frontier:
             key = kind(node.state, node.held)
-            chosen = self.vocabulary.choose(key)
+            # The countdown: every pad is tried (a press there can be buffered) and none is learned from.
+            # Standing there is the same kind as standing after it, and three ticks of pads that change
+            # nothing left a fresh vocabulary offering a standing fighter one pad: on Ganondorf's course a
+            # search stood still past the start until a random relearn, and missed a target in the box
+            # only until tick 174.
+            counting = bool(node.state.get('input_disabled'))
+            chosen = None if counting else self.vocabulary.choose(key)
             whole = chosen is None
             if whole:
                 chosen = range(len(self.pads))
@@ -1372,11 +1378,11 @@ class Beam:
                 # button held is part of the fine cell, so both are kept.
                 chosen = list(chosen) + [pad + JUMP for pad in chosen if pad < count and pad + JUMP not in chosen]
             branches = [(self.pads[pad],) for pad in chosen]
-            if whole:
+            if whole and not counting:
                 # What each pad leaves behind it that its own tick does not show: the pad, and then nothing.
                 branches += [(self.pads[pad],) + (self.pads[0],) * self.vocabulary.LATER for pad in chosen]
             requests.append((node, branches))
-            asked.append((node, key, chosen, whole))
+            asked.append((node, key, chosen, whole and not counting))
         fresh, done = {}, None
         for (node, key, chosen, whole), replies in zip(asked, self.branches(requests)):
             self.expansions += len(replies)

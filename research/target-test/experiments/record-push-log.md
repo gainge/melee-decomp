@@ -15,6 +15,13 @@ Ticks = frames + 125. The score is seconds × 100 + 99 × subframes // 59 (`rout
 
 ## Mistakes and surprises (read first)
 
+- **The countdown taught fresh vocabularies that standing has one pad.** From tick 41 to 84 the fighter stands with
+  input disabled; its vocabulary kind is the same as standing after GO, and three expansions there (LEARN) made the
+  vocabulary offer a standing fighter one pad, relearned only at AGAIN (2%) a tick. Every from-nothing loop's
+  first searches stood still past the start; on Ganondorf's course that missed target 0 (in the box until 174).
+  Fixed: no learning while `input_disabled`. Read a beam's first `tick` events (`frontier`, `expansions`) when a
+  first round fails at its first target.
+
 - **Made every loop pay for an opt-in option's survey.** e041d7e70 had `window_survey` follow each press five ways
   to 120 ticks for `--outcomes`, always; E29 (no `--outcomes`) sat in its survey for an hour on Ganondorf's course
   (nine moving targets) before I checked. An option's extra cost belongs behind the option; check a new loop's
@@ -1052,3 +1059,10 @@ or depends on its absence.
   mistakes. `window_survey` now follows presses only with `--follow` (the loop passes it with `--outcomes`) and
   surveys targets on one cycle together, a press's marks naming every target it broke. Mewtwo's IBG case: places
   identical to E22's for all five targets, 80 s against 177 s.
+- Restarted from an empty folder 2026-12-17 22:34, same script.
+- E29 round 1 (2 h): the model's three orders, 0 first in one: 0,9,1,5,2,6,4,3,8,7 **given up at 401 without breaking
+  0**; 2,6,4,8,7,3,5,1,0,9 → 769; 1,5,2,6,8,7,3,4,0,9 → **557** (0 on its second window, at 493). Lane a's beam
+  held 1 state and 1 expansion a tick from tick 60 to 180 (`frontier` 1, `expansions` +20 per 20 ticks): the
+  countdown fault above. Fix checked: a fresh vocabulary on lane a's order breaks 0 at tick **87** (a press as the
+  countdown ends, from the middle block). E29 stopped (00:40) in its refinement; folder
+  `scratch/gg/course-56-round1-countdown-vocab`. Restarted from an empty folder with the fix.
