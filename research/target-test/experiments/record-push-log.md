@@ -1254,14 +1254,15 @@ The user's second frontier test, for higher-order planning on a course of many m
 
 - Case `ice-climbers-on-luigi-cal-01`: calibration captured (Force Stage), native matched over its 240 ticks.
 - A closed box, x ±70, floor y −70 (a 10-wide notch at x 0 to −80), ceiling 70, a 10×10 block at the centre.
-  Popo starts on the block (Fox does, at (0, 5)).
+  Popo stands on the block's right edge, (5, 5), at GO.
 - All ten targets move, one 2400-tick cycle: bouncing paths across the box, about 0.5 to 2 units a tick. 4 sits
   near (55, −65), 8 drifts along the ceiling, 2 rises and falls under the block at x 0, 7 stays left of x −28.
 - Three flippers move about the box. A touch deals 1% and throws: Fox's element route is thrown from (0.7, 26)
   at 96 to (54, −56) by 131. `launch_survey` keeps such throws, but surveys them at fixed ticks, so a moving
   flipper's throws are kept where it stood then.
-- A run lasts ~300 ticks; the default window survey cuts the 2400-tick cycle into 10 phases of 240 ticks, so
-  inside a run the cycle is nearly pooled (each phase is the target anywhere along 240 ticks of travel).
+- A run lasts ~300 ticks; the default window survey cuts the 2400-tick cycle into 10 phases of 240 ticks and
+  presses once per phase, so a run sees two samples (breaks at ~125–165 and ~365–405), each standing for its whole
+  phase while the targets cross much of the box.
 
 ### E33. Baseline: E29's recipe unchanged, from nothing (started 2026-12-19)
 
