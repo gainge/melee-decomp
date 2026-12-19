@@ -1279,3 +1279,11 @@ The user's second frontier test, for higher-order planning on a course of many m
   measured at tick 130 alone (`phased` empty): shots at moving targets are priced from where they stood then.
 - **Killed by OOM** at 1 h 20 min (27 G cap, three passes at once; see mistakes). Restarted from an empty folder as
   **E33b** (`course-61-ice-climbers-luigi`, unit `btt-course-61`, 28 G cap, `--room 8`), otherwise unchanged.
+- E33b round 1 (3.8 h, 23.9 G peak, 291 `room` events, so its passes ran narrower than E29's): the first searches
+  repeat E33's to the tick (502, 554, 651: same orders, deterministic); passed to 500, 471, 528; the 471
+  (broken 5,9,0,4,2,6,3,7,1,8; 5+9 and 1+8 each in one move) refined to **451**. Bars 317 / 302.
+- **The order model's ranking idled the arena for 20–90 minutes a lane** after its last pass (lane c: search done
+  13:39, report 15:09, nothing else running). `ranked()` walks every order, cutting a beginning only once it costs
+  more than the fifth-best whole order; in a small box every leg costs about the same, so it cuts little of the
+  10! orders, and a leg's price depends on the tick it starts, so the cache rarely hits. One lane's fit gave
+  falling a negative weight (−0.18 a unit): three routes are too few to fit four weights to.
