@@ -1212,4 +1212,23 @@ surveyed). Fresh vocabulary, no seed, 12 h, 28 G cap. Against E29 (557 / 541 / 4
 - Reading across E29–E32: each loop is one sample, and its course is decided by whether a descent keeps the
   0-first family; E29 did at 1.9 h, E31 at 2.4 h, E32 not in its first descent. The features' effects show in
   controlled tests (launches: 20 ticks ahead by target 3; fine phases: none), not in single loops.
+- **E32 stopped 08:52** (5.1 h, 539, descent-02 begun) for the user's record-order diagnostic. Not comparable to E29.
+
+### The record's order, as the user described it (diagnostic, 2026-12-19)
+
+The user described the record (no inputs): jab 0; one right-facing up air through 7 and the pair beside it; turn,
+back air on the low target coming out of the right wall, trading with the spikes and boosted left; a rising up
+air on the bouncing target; one double-jump up air taking 3 as it emerges and 9 with its end, trading with the
+spikes; boosted off, the last two. Matched to the tracks: 0; 7, then 1 and 5 (together at y 14, 25 apart); 2
+(enters at y 7, x 88 at 220); 6 (in from the left ~280, y 8–61); 3 (−96, 73) and 9 (−80, 17) at ~340; 4 and 8.
+Order **0,7,1,5,2,6,3,9,4,8** (the pair's and the last two's order not stated). Diagnostic only: never a seed,
+never registered or counted as the system's.
+- **Model (fresh, no searches learned):** plain prices it 858, outside its top 2,000 (its picks: 330, 0 second
+  to last); `--phased` 415–423, ranked 560th–811th (its picks: 350). By leg, phased: 0→7 57, 2→6 **91**, 9→4 **46**:
+  the legs the record crosses by the wall's throw and the spike trade's slide, and the up air that takes three.
+  The model has no throws in its travel, and no move that breaks several targets.
+- **Descent distance:** 3 moves from E29's 408 (8/4 swapped; 7 ahead of 1, 5; the run 4, 8 moved to the end), 3
+  from E31's 420, 4 from E32's 539. Each step is kept only if sooner alone.
+- Beams on the order (loop's search settings, from the countdown, fresh vocabulary, E29's windows), without and
+  with the course's throws: running.
 
