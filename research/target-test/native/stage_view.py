@@ -344,13 +344,28 @@ def _loop(frame, end):
 
 _cache = {}
 _cache_lock = threading.Lock()
-# Every from_course call holds this: the static fallback patches the module's
-# read_tracks for the duration of its call.
+# Every from_course call holds this: it patches the module's validation, and
+# the static fallback its read_tracks, for the duration of the call.
 _course_lock = threading.Lock()
+_validate = V.Geometry.validate
+
+
+def _validate_course(geometry):
+    """Geometry.validate without its refusal of a collision joint bound to the
+    model root. That refusal guards virtual packages (course.c cannot bind the
+    root), but a real course may bind its root: Luigi's course binds collision
+    joint 0 to its map object's root, and the engine loads it as packaged.
+    The model's world() handles index 0 like any other joint."""
+    bindings = geometry.bindings
+    geometry.bindings = {c: m for c, m in bindings.items() if m != 0}
+    try:
+        _validate(geometry)
+    finally:
+        geometry.bindings = bindings
 
 
 def _from_course(asset_root, name, static=False):
-    with _course_lock:
+    with _course_lock, mock.patch.object(V.Geometry, 'validate', _validate_course):
         if not static:
             return V.from_course(asset_root, name)
         # read_tracks is the only part of from_course that refuses these

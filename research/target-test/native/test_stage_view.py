@@ -108,6 +108,11 @@ def courses(asset_root):
     static = SV.load_course('mario-targets', asset_root)
     require(static['frames'] == 1 and static['warnings'], 'a course the model cannot animate loads static, with a warning')
     out['mario-targets'] = {'static': True}
+    # Luigi's course binds collision joint 0 to its map object's root, which a
+    # virtual package cannot; the real course still loads.
+    luigi = SV.load_course('luigi-targets', asset_root)
+    require(luigi['joints'][0]['binding'] == 0 and luigi['lines'], 'a course binding its model root loads')
+    out['luigi-targets'] = {'static': luigi['frames'] == 1, 'lines': len(luigi['lines'])}
     jitter = SV.load_jitter('pichu-targets', 910003, asset_root)
     require(jitter['split']['kind'] == 'held-out' and jitter['frames'] > 1, 'held-out jitter seed labelled, still animated')
     require(jitter['target_hurt']['radius'] == MATO_RADIUS, 'jitter target hit area')

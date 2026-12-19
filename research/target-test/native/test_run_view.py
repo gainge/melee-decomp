@@ -152,6 +152,21 @@ def lines():
     return {'changes': len(compressed['changes']), 'javascript': javascript(compressed, frames)}
 
 
+def stages(asset_root):
+    """Every course's stage document loads: the page draws hazards, the blast
+    frame and the spawn from it whatever course a run plays on."""
+    from definitions import COURSES
+    if not all((asset_root / c.archive).is_file() for c in COURSES.values()):
+        return 'skipped: course archives missing'
+    out = {}
+    for name in COURSES:
+        document = RV.stage_document(name, asset_root)
+        require(document['lines'] and document['spawn'] and set(document['frame']) == {'148', '149', '150', '151', '152'},
+                f'{name}: stage document')
+        out[name] = 'static' if document['warnings'] else 'animated'
+    return out
+
+
 def javascript(compressed, frames):
     node = shutil.which('node')
     if node is None:
@@ -420,7 +435,8 @@ def main():
     parser.add_argument('--executable', type=Path, help='a native-gate scene-start-probe; the replay part runs with one')
     parser.add_argument('--report', type=Path)
     args, _ = parser.parse_known_args()
-    report = {'claims': claims(), 'lines': lines(), 'pads': pads(), 'motion_names': motion_names()}
+    report = {'claims': claims(), 'lines': lines(), 'pads': pads(), 'motion_names': motion_names(),
+              'stages': stages(args.asset_root)}
     with tempfile.TemporaryDirectory() as folder:
         folder = Path(folder)
         report['envelope'] = envelope(folder)
