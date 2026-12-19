@@ -1157,4 +1157,10 @@ third at 561 (the 3→9 leg above). `test_frame_orders` passes.
 
 `course-58-ganondorf-ganondorf`: E29's recipe plus `--cycle-phases 90 --cycle-every 5 --pin --phased`, fresh
 vocabulary, no seed, 12 h, 28 G cap. Compare with E29 (557 / 541 / 411 / 408 at 2.7 / 4.1 / 4.6 / 6 h) and E30.
+- E31 survey 29 min. Round 1 (3.0 h, 23.7 G peak): lane c took the model's top pick 0,7,5,1,4,8,6,2,3,9 → 859, again
+  844: 0@87 7@143 5@163, then 1 not until 541. Ganondorf broke 5 at x ~50; 1, 25 units ahead of 5 and leaving at
+  1.5 a tick, was 40 units off and out at 241. The model priced 5→1 at ~5 ticks (their places overlap) with no
+  account of the fighter's lag after the break while the target runs: a pair of targets moving together is
+  taken trailing one first (E29: 1@148, 5@155), not the leading one. Lanes a/b (orders apart from c):
+  8,1,5,4,… → **539** (found 4,8,1,5,6,3,2,9,7,0; 0 last), 5,1,7,… → 877. E29 at the same point: 557.
 
