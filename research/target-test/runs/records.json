@@ -41,6 +41,10 @@
     "pichu/samus-targets": {
       "centiseconds": 625,
       "source": "TAS record supplied by the user on 2026-12-09; the RTA record given is 6.55"
+    },
+    "ice-climbers/luigi-targets": {
+      "centiseconds": 295,
+      "source": "TAS record (Popo alone) supplied by the user on 2026-12-19 (resources/MM_Times_TAS.csv agrees); the RTA record given is 3.20"
     }
   },
   "ibg_records": {
