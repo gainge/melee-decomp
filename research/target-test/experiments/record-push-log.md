@@ -1163,4 +1163,18 @@ vocabulary, no seed, 12 h, 28 G cap. Compare with E29 (557 / 541 / 411 / 408 at 
   account of the fighter's lag after the break while the target runs: a pair of targets moving together is
   taken trailing one first (E29: 1@148, 5@155), not the leading one. Lanes a/b (orders apart from c):
   8,1,5,4,… → **539** (found 4,8,1,5,6,3,2,9,7,0; 0 last), 5,1,7,… → 877. E29 at the same point: 557.
+- E31 descent-01 (2.5 h from the 539): 537 → 522 → **479** (0 moved to the front: 0,4,8,1,5,6,2,9,3,7). Round 2 asked
+  no new orders (refined 475); descent-04: **422** at ~7.5 h (0,4,8,1,5,6,2,9,7,3). E29 at 6 h: 408.
+
+### Hazard boosts (user's question, 2026-12-18)
+
+The user asked whether damage boosts from hazards are weighed in a route's cost. They are not, except by chance:
+the simulation applies every hit (damage, knockback, hitstun, standard-mode intangibility); the beam keeps a
+boosted state only when one happens to touch a hurting line and scores well; the guide prices a hurting wall as
+a wall, and the order model knows nothing of them. Ganondorf's course hurts on its box's walls and ceiling (joint
+0, `grTGanon`'s records). **E29's 408 rides one**: a 10% hit off the right wall at 272 (85, 45) in its up special,
+thrown back up and left, 8 broken at 310 from (17, 72). E31's 522 is hit at 436 (−90, −7); E30's 453 never.
+E16 (2026-12-12, `research/forecast-wip`) surveyed throws and added them to the guide (`Field.leap`): no gain on
+Marth's or Mewtwo's courses. Ported to a worktree (`research/launch-port`, 3be410023, without E16's forecast
+logging) for a test here after E31: survey, then a controlled beam on the 408's break order with and without them.
 
