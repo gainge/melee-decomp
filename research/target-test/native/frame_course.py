@@ -539,6 +539,21 @@ class Course:
                 other.setdefault(key, {})[origin] = surveyed[key][origin]
             tidy.publish(path, pickle.dumps(other))
 
+    def launches(self):
+        """Where touching the course throws the fighter, and where it can act again (launch_survey.py), into
+        every copy of the vocabulary, once: the guide's ways by them (frame_beam --launches). On
+        Ganondorf's course the walls and ceiling hurt, and the best route rode the right wall's throw."""
+        first, origin = self.vocabularies[0], self.state['origin']
+        if first.exists() and origin in (pickle.loads(first.read_bytes()).get('launches') or {}):
+            return
+        self.run('launch_survey.py', [*self.shared, '--vocabulary', first, '--arena', self.args.arena, '--ticks', self.args.launch_ticks],
+                 self.out / 'launches.log').wait()
+        surveyed = pickle.loads(first.read_bytes())
+        for path in self.vocabularies[1:]:
+            other = pickle.loads(path.read_bytes()) if path.exists() else {}
+            other.setdefault('launches', {})[origin] = surveyed['launches'][origin]
+            tidy.publish(path, pickle.dumps(other))
+
     def main(self):
         args, started, idle, longest, first = self.args, time.time(), 0, 0.0, None
         # A round is begun only with room for one as long as the longest so far, and the dearer tiers
@@ -555,6 +570,8 @@ class Course:
             self.shots()
         if args.strikes or args.outcomes:
             self.strikes()
+        if args.launch_survey:
+            self.launches()
         while len(self.state['rounds']) < args.rounds and idle < args.idle and room(longest):
             if args.target and self.state['ticks'] and self.state['ticks'] <= args.target:
                 break
@@ -906,8 +923,9 @@ class Course:
                         for shot, ticks in shots.items():
                             known[shot] = min(ticks, known.get(shot, ticks))
                     kept.setdefault('commit', {}).update(read.get('commit', {}))
-                    for course, windows in read.get('windows', {}).items():
-                        kept.setdefault('windows', {}).setdefault(course, windows)
+                    for key in ('windows', 'launches'):
+                        for course, surveyed in read.get(key, {}).items():
+                            kept.setdefault(key, {}).setdefault(course, surveyed)
         if kept is None:
             return False
         tidy.publish(self.vocabulary, pickle.dumps(kept))
@@ -1049,6 +1067,8 @@ def argument_parser():
     parser.add_argument('--cycle-phases', type=int, default=0, help="as window_survey --phases (0: the survey's own)")
     parser.add_argument('--pin', action='store_true', help='as frame_beam --pin, for every search')
     parser.add_argument('--phased', action='store_true', help='as frame_orders --phased, for every round')
+    parser.add_argument('--launch-survey', action='store_true', help='survey where the course throws the fighter first (launch_survey.py)')
+    parser.add_argument('--launch-ticks', default='130,250,370', help='as launch_survey --ticks')
     parser.add_argument('--shots', action=argparse.BooleanOptionalAction, default=True,
                         help="survey the fighter's projectiles first (shot_survey.py), where the vocabulary has no record of "
                              "what firing costs: seconds for a fighter with none")
