@@ -1183,4 +1183,11 @@ logging) for a test here after E31: survey, then a controlled beam on the 408's 
   turned), never by the model. So `--phased` chose round 1's three orders, before any fit, and nothing after: E31
   tested the window-aware model unfitted only. Its first pick failed on the 1/5 pair (above). To matter after round
   1 the model must rank the descent's neighbours, or be asked again after descents (`--after-descent N`).
+- Ported launches merged (9731b05a0). `launch_survey.py` on Ganondorf's course (ticks 130, 250, 370): 206 throws
+  in 8 s, 185 inside the box, most off the ceiling; the right wall at (88, 48) carries the fighter to (−21, 0) in 61.
+- **Launch A/B** (one beam, the 408's break order 0,1,5,7,2,8,4,6,3,9, fresh vocabulary, E29's windows, alone):
+  without **553** (same as the earlier plain-b: the beam is deterministic and `windowed()`'s early stop exact);
+  with **561**, but ahead from target 2 on: 8@349 vs 362, 3@**381** vs 401, and it **rides the 408's right-wall hit
+  at 272** (no hit without). Both lose 9 after 3 (552, 560): the single beam's end-game fault, in both arms. Mixed:
+  the guide's throws took the boost on purpose and gained 20 ticks by target 3; the end decides the total.
 
