@@ -1206,4 +1206,10 @@ surveyed). Fresh vocabulary, no seed, 12 h, 28 G cap. Against E29 (557 / 541 / 4
   against: not enough to put the model in the descent's queue. Not built.
 - E32 round 1 (2.8 h, 27.4 G peak of 28 G, one `room` event): E29's three orders again: 1,5,2,… → 545 (E29 562),
   refined **539**; 2,6,4,… → 698 (805); 0,9,1,5,… → 858 (880; 9 then 1/5 missed, as E29). E29 here: 557.
+- E32 descent-01 (2.4 h from the 539): 15 asks, nothing sooner. The passed-by queue asked 0 to the front at 1.3 h
+  (0,1,5,8,4,2,7,6,3,9): ahead of the base through six targets (268 vs 304), then 6 at 408 (base's stage 337) and
+  9 at 478, the last target unbroken by the base's 538: dropped. E29's descent kept its 0-to-front ask (411).
+- Reading across E29–E32: each loop is one sample, and its course is decided by whether a descent keeps the
+  0-first family; E29 did at 1.9 h, E31 at 2.4 h, E32 not in its first descent. The features' effects show in
+  controlled tests (launches: 20 ticks ahead by target 3; fine phases: none), not in single loops.
 
