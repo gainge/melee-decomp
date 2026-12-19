@@ -1229,6 +1229,17 @@ never registered or counted as the system's.
   The model has no throws in its travel, and no move that breaks several targets.
 - **Descent distance:** 3 moves from E29's 408 (8/4 swapped; 7 ahead of 1, 5; the run 4, 8 moved to the end), 3
   from E31's 420, 4 from E32's 539. Each step is kept only if sooner alone.
-- Beams on the order (loop's search settings, from the countdown, fresh vocabulary, E29's windows), without and
-  with the course's throws: running.
+- **Beams given the order** (loop's search settings, from the countdown, fresh vocabulary, E29's windows; one
+  run each, so noisy). Without the throws: **746** (record 384–391). Walked: 0 at 87; an up air takes 7 at 150 with
+  1 directly below it untouched, and 1 and 5 fall at 196, 46 ticks later (the record takes all three in one up
+  air). 2 at 250 from the floor, then 6 at 336 and 3 at 362 from the top platform, not the record's low line.
+  The ceiling hits it at 367 and throws it right; 9, at the left wall and falling, is out of reach by ~395 and
+  waits for its next window (617). With the throws: 7 at 143, then the beam's lead lands at 180 and never catches
+  1 (the pair runs left at ~1.45 a tick); it gave up at 544. The guide's throw edges did not help.
+- **Why the system does not find the record:** the model's legs have no throws and no move that breaks several
+  targets, so it prices the order 25+ ticks dear and the round never tries it; the descent is three greedy
+  moves away and keeps a move only if sooner alone; and the beam, even handed the order, takes each target at
+  its soonest and arrives where the next cheap target is, not where the record's states are (low, left, damaged
+  and intangible), so it misses the shared breaks (7+1+5, 3+9) the record is built on. The last is the larger
+  fault: a correct order gives 746 here.
 
