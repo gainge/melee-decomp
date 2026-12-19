@@ -1204,4 +1204,6 @@ surveyed). Fresh vocabulary, no seed, 12 h, 28 G cap. Against E29 (557 / 541 / 4
   1.9 h). E31's base 537: 0-to-front (its 479) ranks **134th** plain, **47th** phased, while the top picks are
   hoped at 385–394 (the base is 537): one route's fit is far too hopeful of untried pairs. One case for, one
   against: not enough to put the model in the descent's queue. Not built.
+- E32 round 1 (2.8 h, 27.4 G peak of 28 G, one `room` event): E29's three orders again: 1,5,2,… → 545 (E29 562),
+  refined **539**; 2,6,4,… → 698 (805); 0,9,1,5,… → 858 (880; 9 then 1/5 missed, as E29). E29 here: 557.
 
