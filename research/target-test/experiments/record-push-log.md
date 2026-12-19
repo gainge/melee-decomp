@@ -15,6 +15,12 @@ Ticks = frames + 125. The score is seconds × 100 + 99 × subframes // 59 (`rout
 
 ## Mistakes and surprises (read first)
 
+- **Gave a new pairing's loop less memory than the last runs peaked at.** E33 ran under 27 G where E29–E32 had 28 G
+  and peaked at 26–27.4 G; with a new fighter and ten moving targets it was killed (OOM) at 1 h 20 min, as its three
+  round-1 passes grew together. Only one `room` event came before it: each search narrows once a tick, so three
+  side by side can outgrow a 3 G margin in one tick. Take the cap from the last runs' peaks, never below; the loop
+  now passes `--room` to every search (E33b: 8 G).
+
 - **Designed an A/B on a track read at 25-tick samples.** I took target 9's peak for tick 375 (it is 350) and
   expected a route to take 9 "on its rise beside 3"; 3 enters at ~341–381, by when 9 is falling. And I gave the A/B
   the order E29's best was *asked*, not the order it *broke* (0,1,5,7,2,8,4,6,3,9). Read tracks at tick grain and
@@ -1268,3 +1274,8 @@ The user's second frontier test, for higher-order planning on a course of many m
 
 `local/tour/course-60-ice-climbers-luigi.sh`, unit `btt-course-60`, 27 G cap, `--target 301`, a fresh vocabulary
 (Popo has none, so the first searches learn it), with the shot survey (ice shot) and `--cycles` at their defaults.
+- First searches (round 1, 1 h): 0,2,5,4,9,8,1,7,6,3 → 502; 9,4,0,2,5,3,6,7,1,8 → 554; 1,8,6,7,9,4,0,2,5,3 → 651.
+  Each breaks four to seven targets by ~180–290, then chases the last few for 150–300 ticks. The shot survey
+  measured at tick 130 alone (`phased` empty): shots at moving targets are priced from where they stood then.
+- **Killed by OOM** at 1 h 20 min (27 G cap, three passes at once; see mistakes). Restarted from an empty folder as
+  **E33b** (`course-61-ice-climbers-luigi`, unit `btt-course-61`, 28 G cap, `--room 8`), otherwise unchanged.

@@ -104,7 +104,8 @@ class Course:
         # The guide's options every search and pass is given alike.
         self.flags = [flag for flag, on in (('--lift', args.lift), ('--steer', args.steer), ('--drift', args.drift),
                                             ('--outcomes', args.outcomes), ('--chained', args.chained), ('--pin', args.pin)) if on] + \
-                     (['--through-depth', args.through_depth] if args.through_depth else [])
+                     (['--through-depth', args.through_depth] if args.through_depth else []) + \
+                     (['--room', args.room] if args.room else [])
         # The guide's tables, one copy between every search of the loop (geometry.keep).
         self.tables = ['--tables', self.out / 'tables']
         # A search reads and writes its vocabulary whole: each of those run at once has a copy of its own.
@@ -1079,6 +1080,9 @@ def argument_parser():
     parser.add_argument('--through-depth', type=int, default=0,
                         help="as frame_beam --through-depth, for every search and pass (0: frame_beam's own); --outcomes "
                              "prices the target after next only at 3 or more")
+    parser.add_argument('--room', type=float, default=0,
+                        help="as frame_beam --room, for every search and pass (0: frame_beam's own). Searches run "
+                             "side by side each narrow only once a tick, so together they can outgrow a margin set for one")
     parser.add_argument('--outcomes', action='store_true', help='as frame_beam --outcomes, for every search and pass (surveys the strikes)')
     parser.add_argument('--chained', action='store_true', help='as frame_beam --chained, for every search and pass (with --outcomes)')
     parser.add_argument('--survey', type=int, default=0, help='as frame_orders --survey, for each search of a later round')
