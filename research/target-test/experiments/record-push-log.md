@@ -1177,4 +1177,10 @@ thrown back up and left, 8 broken at 310 from (17, 72). E31's 522 is hit at 436 
 E16 (2026-12-12, `research/forecast-wip`) surveyed throws and added them to the guide (`Field.leap`): no gain on
 Marth's or Mewtwo's courses. Ported to a worktree (`research/launch-port`, 3be410023, without E16's forecast
 logging) for a test here after E31: survey, then a controlled beam on the 408's break order with and without them.
+- **E31 ended 02:43** (10.4 h, idle rounds): **420** (0,4,8,1,5,6,2,9,7,3, refined from descent-04's 422). E29: 408 in 6 h.
+  Not better. **Why the model barely mattered: `--after-descent 0`** (E18's recipe, in E29–E31) asks the model for
+  orders in round 1 only; later rounds refine, and descents rank neighbours by their own queues (own, few, passed,
+  turned), never by the model. So `--phased` chose round 1's three orders, before any fit, and nothing after: E31
+  tested the window-aware model unfitted only. Its first pick failed on the 1/5 pair (above). To matter after round
+  1 the model must rank the descent's neighbours, or be asked again after descents (`--after-descent N`).
 
