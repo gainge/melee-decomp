@@ -263,6 +263,7 @@ class Vocabulary:
         self.behind = {}     # {course: {(x, y, target): (ticks, mask)}}: a shot good once the targets of the mask are broken (shot_survey)
         self.volleys = {}    # {course: {(x, y): {targets}}}: the sets of targets one press there broke together (Beam.shot, shot_survey)
         self.aims = {}       # {course: {(x, y, target): {special: (ticks, facing, drift, rising, wait, mask)}}}: each special's shot from a place, and how its fighter was placed (shot_survey)
+        self.launches = {}   # {course: [(x0, y0, x1, y1, ticks)]}: where touching the course throws the fighter, to where it can act again and when (launch_survey)
         self.commit = {}     # {course: {'held': the ticks firing a projectile holds the fighter, 'lead': those before it appears}} (shot_survey)
         self.frozen = False     # no kind already learned is tried whole again: the search is then its inputs' alone
 
@@ -299,7 +300,7 @@ class Vocabulary:
         tidy.publish(path, pickle.dumps({'pads': self.pads, 'grain': (POSITION, VELOCITY), 'later': self.LATER, 'known': self.known,
                                        'shots': self.shots, 'commit': self.commit, 'strikes': self.strikes,
                                        'windows': self.windows, 'behind': self.behind, 'volleys': self.volleys, 'aims': self.aims,
-                                       'outcomes': self.outcomes, 'shot_outcomes': self.shot_outcomes}))
+                                       'outcomes': self.outcomes, 'shot_outcomes': self.shot_outcomes, 'launches': self.launches}))
 
     def load(self, path):
         """What an earlier search of the same fighter learned: kinds are the fighter's, not the course's.
@@ -311,6 +312,7 @@ class Vocabulary:
             self.strikes, self.windows, self.behind = kept.get('strikes', {}), kept.get('windows', {}), kept.get('behind', {})
             self.volleys, self.aims, self.outcomes = kept.get('volleys', {}), kept.get('aims', {}), kept.get('outcomes', {})
             self.shot_outcomes = kept.get('shot_outcomes', {})
+            self.launches = kept.get('launches', {})
             if kept.get('later') != self.LATER:
                 self.known = {key: [0, entry[1], entry[2], list(entry[1]), [0] * self.pads] for key, entry in self.known.items()}
 
@@ -777,6 +779,14 @@ class Beam:
             if x is not None:
                 self.aside = (R.Place(self.session.origin, x, y, 1, self.session.origin.neutral()), lead + ASIDE_LATE)
         # Made now, before scorers are forked, which would each make them again.
+        launches = self.vocabulary.launches.get(self.session.origin.id, []) if args.launches else []
+        if launches:
+            # Where touching the course throws the fighter (a flipper, a line that hurts): a way from the
+            # touch to where it can act again, at its ticks in the guide's units by the route's pace.
+            pace = sorted(self.pace.values())[len(self.pace) // 2]
+            for field in {id(field): field for _, field in self.guide.samples}.values():
+                field.leap([(x0, y0, x1, y1, ticks * pace) for x0, y0, x1, y1, ticks in launches])
+            self.log({'event': 'launches', 'count': len(launches), 'pace': round(pace, 2)})
         self.guide.prepare(self.order + [goal for _, _, goals in self.phases.values() for goal in goals.values()])
         # What a state that cannot act is followed with (settle): the stick held to a side, or let go, and
         # out of an aerial the shield pressed on alternate ticks as expand() presses it, for the landing it halves.
@@ -2371,6 +2381,8 @@ def argument_parser():
                         help='credit a state for the targets its articles in flight will break (Beam.promise)')
     parser.add_argument('--pin', action='store_true',
                         help="a moving target's phases measured on the field of each phase's own time alone (for fine phases: window_survey --phases)")
+    parser.add_argument('--launches', action=argparse.BooleanOptionalAction, default=True,
+                        help='let the guide go by the launches the course was surveyed for (launch_survey.py)')
     parser.add_argument('--windows', action=argparse.BooleanOptionalAction, default=True,
                         help="price a moving target by the phases of its cycle it breaks in, where surveyed (Beam.windowed)")
     parser.add_argument('--steer-late', action=argparse.BooleanOptionalAction, default=True,

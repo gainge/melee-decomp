@@ -118,6 +118,7 @@ class Field:
                 if cell is not None:
                     self.blocked[cell] = 1
         self.shots = {}
+        self.leaps, self.leaped = {}, b''   # {cell landed in: [(cell touched, cost)]} (leap)
         self.distances = {slot: self._dijkstra(track) for slot, track in targets.items()}
         self._lifted, self._stands = {}, None
         self.wall = ()      # the climb each jump off a wall in a row gives the fighter, most first (climbed)
@@ -199,6 +200,19 @@ class Field:
                 self.distances[slot] = self._dijkstra(self.targets[slot], self.shots[slot])
         self._lifted = {}
 
+    def leap(self, edges):
+        """Ways the course itself throws the fighter, each (x, y touched, x, y it can act again at, cost): a
+        target's distance from where it is touched is at most its distance from where it lands and the
+        cost. A flipper or a line that hurts is a long way in a few ticks that no step of the grid knows."""
+        self.leaps = {}
+        for x0, y0, x1, y1, cost in edges:
+            touched, landed = self.open_cell(x0, y0), self.open_cell(x1, y1)
+            if touched is not None and landed is not None and touched != landed:
+                self.leaps.setdefault(landed, []).append((touched, cost))
+        self.leaped = b''.join(struct.pack('<IId', landed, touched, cost) for landed, ways in sorted(self.leaps.items()) for touched, cost in sorted(ways))
+        self.distances = {slot: self._dijkstra(self.targets.get(slot, []), self.shots.get(slot, ())) for slot in self.distances}
+        self._lifted = {}
+
     def window(self, slot, seeds):
         """A goal of places alone, each (x, y, cost): somewhere to be at a time, with no target of its own
         to be near (a moving target's strike places in one phase of its cycle, frame_beam.Beam.windowed)."""
@@ -277,6 +291,10 @@ class Field:
                     if labels is not None:
                         labels[neighbour] = labels[cell]
                     heapq.heappush(queue, (d + step, neighbour))
+            for touched, cost in self.leaps.get(cell, ()):
+                if d + scale * cost < distance[touched]:
+                    distance[touched] = d + scale * cost
+                    heapq.heappush(queue, (d + scale * cost, touched))
         return distance
 
     def struck(self, track):
@@ -375,7 +393,7 @@ class Field:
         launched = tuple(sorted({(round(out / CELL), int(rise / CELL), round(contact / CELL)) for out, rise, contact in self.launch
                                  if round(out / CELL) and walled}))
         slow = (int(self.slow[0] / CELL), round(self.slow[1], 2), round(self.slow[2], 2), round(self.slow[3], 1))
-        key = (slot, lift, walled, launched, slow)
+        key = (slot, lift, walled, launched, slow, self.leaped)
         made = self._lifted.get(key)
         if made is None:
             levels = int((lift[0] + lift[1]) / CELL) + 1
@@ -386,7 +404,8 @@ class Field:
                  bytes(self.stands()), array('I', cells).tobytes(), *([b''.join(struct.pack('<Id', *shot) for shot in shots)] if shots else []),
                  *([array('I', walled).tobytes()] if walled else []),
                  *([array('I', [value for launch in launched for value in launch]).tobytes()] if launched else []),
-                 *([struct.pack('<Iddd', *slow)] if slow[1:] != (1.0, 1.0, 0.0) else [])),
+                 *([struct.pack('<Iddd', *slow)] if slow[1:] != (1.0, 1.0, 0.0) else []),
+                 *([b'leap' + self.leaped] if self.leaped else [])),
                 lambda: self._climb(cells, levels, strike, shots, walled, launched, slow))
         return made
 
@@ -501,6 +520,9 @@ class Field:
                 continue
             used, state = divmod(state, size)
             cell, left = divmod(state, levels)
+            for touched, cost in self.leaps.get(cell, ()):
+                # Thrown, the fighter keeps what it had left of its climb.
+                reach(used * size + touched * levels + left, d + cost)
             if left == top and not used and stands[cell]:
                 # Standing gives the whole climb back, and the walls' jumps: from this cell with any climb
                 # left and any of them made, it is as far.

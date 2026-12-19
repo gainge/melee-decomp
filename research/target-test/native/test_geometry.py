@@ -44,6 +44,18 @@ class GeometryTests(unittest.TestCase):
         self.assertGreater(at(4, 0), 50.0)
         self.assertLess(at(-4, 0), 50.0)
 
+    def test_a_throw_is_a_way_of_its_own(self):
+        # A wall between the fighter and its target, and a throw from beside the wall to the target's side
+        # at a cost: from the throw's place the way is the throw and what is left, in both the plain and the
+        # climbing distances.
+        f = field([(0, -40, 0, 40, 8, 0, 1)], (30, 0))
+        lift = (40.0, 40.0)
+        before, climbed = f.distance(0, -6, 0), f.distance(0, -6, 0, 80.0, lift)
+        f.leap([(-6, 0, 20, 0, 10.0)])
+        self.assertAlmostEqual(f.distance(0, -6, 0), 10.0 + f.distance(0, 20, 0), delta=CELL)
+        self.assertLess(f.distance(0, -6, 0), before - 40)
+        self.assertLess(f.distance(0, -6, 0, 80.0, lift), climbed - 40)
+
     def test_climb_runs_out_above_the_floor(self):
         # A target 100 over a floor, a fighter whose jumps climb 40 and special 40 more: straight up it
         # cannot strike it. A ledge 70 up to one side is in its climb, and the target is in its jumps'
