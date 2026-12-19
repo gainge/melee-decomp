@@ -1191,3 +1191,9 @@ logging) for a test here after E31: survey, then a controlled beam on the 408's 
   at 272** (no hit without). Both lose 9 after 3 (552, 560): the single beam's end-game fault, in both arms. Mixed:
   the guide's throws took the boost on purpose and gained 20 ticks by target 3; the end decides the total.
 
+### E32. E29 with the course's throws in the guide (started 2026-12-19 03:32)
+
+`course-59-ganondorf-ganondorf`: E29's script plus `--launch-survey` (launch_survey at ticks 130, 250, 370 into the
+vocabularies, kept through the pool; every search's guide takes them, `frame_beam --launches` on by default where
+surveyed). Fresh vocabulary, no seed, 12 h, 28 G cap. Against E29 (557 / 541 / 411 / 408 at 2.7 / 4.1 / 4.6 / 6 h).
+
