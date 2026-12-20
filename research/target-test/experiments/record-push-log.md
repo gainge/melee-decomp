@@ -1389,3 +1389,7 @@ innovation here.
 - E34 round 3 (~08:10, 8.6 h): descent 4's 322 (8,1,0,9,7,5,3,2,6,4, ask 11 and the base alike) refined to
   322 → **320** (195 frames, 3.25) by the trim (a held tick at 191, a two-tick drop at 193). Same order as round
   2. RTA (≤317) 3 short, TAS (≤302) 18. Descent 5 began.
+- E34 descent 5 (base 320; 08:15–10:45) found nothing under 320. Round 4 (11:21, 11.8 h) refined its 323
+  (8,1,0,9,7,3,5,2,6,4) to **319** (194 frames, 3.23), audited: 8 at 121, 1 at 154, 0+9 by one shot at 180, 7
+  at 221, 3+5 by one ice shot (31 ticks flying) at 255, 2+6 together at 293, 4 at 318. Four paired breaks.
+  RTA (≤317) 2 short, TAS (≤302) 17. Round 5 (a pass of the 319) began inside the hours; peak 27.5 G of 28.
