@@ -1483,3 +1483,27 @@ The user chose B next, with C (co-break credit) a possible follow-up depending o
   `short`, an offset over every untried pair learned from what they cost over hope. The regression of
   measured legs set aside is the beam's clocked chain alone. Left of "learned leg costs": `short` per target, and
   the beam's chain taking a measured leg in place of the model's.
+
+## Co-break pricing (C, user's choice, 2026-12-20)
+
+The user chose C aimed at order choice over the small leg-cost fixes.
+
+- **Co-breaks on Luigi's course (`scratch/pl/b/cobreak.py`).** Same-tick breaks in the known routes: 0+9 (7–13
+  units apart, by a shot from 44–83 off), 2+6 (4–10 apart, struck from 8–18). 3+5 by one shot up to 5 ticks
+  apart (30–45 apart). Pairs within 20 units of each other on the tracks: 0+4 from 85 (71 ticks), 5+9 from 106,
+  2+5 from 154, 0+9 165–215, 0+1 from 224, 2+6 from 271, 3+5 from 278, 1+9 from 310, 4+6 from 379, among others.
+- **`--joint` (69ef60005).** `intercept.joint(a, b, …)`: the first sample at which the two are within 2 × REACH
+  (24) of each other and a place is in time for both (the greater of their floods there). frame_orders: the
+  estimate (a walk over the order taking one target or two), the chain (from the stand two targets back) and
+  the bounded ranking (grows a beginning by two at once) take a pair by one leg where sooner. The exhaustive walk
+  is unchanged. Synthetic tests: crossing targets met together at ~47 ticks, never once past; an order with the
+  pair adjacent priced as one leg, apart as two, and first in the ranking.
+- **Dry run on E34's state** (`frame_orders --dry`, `scratch/pl/c/`): plain's picks 280–300 (top 9,5,4,0,1,8,7,3,2,6
+  at chain 280); joint's top six the same 5/9/4 opening family at 277 (plain priced them 292–294). The model hopes
+  20–40 ticks under any route found. Estimates there depend on the order the model is asked in (`landed`, set
+  by windowed() and read by left_from()): one order's estimate moved 283 → 286 between the runs.
+- **What the order model decided in E34:** round 1's three orders only. Rounds 2–5 were passes of the best (due),
+  and descents pick neighbours without the model. So an order model change acts on round 1 and nothing after,
+  in E34's shape.
+- Test (16:55): the joint model's picks searched whole as arm A was (beam 1500, E34's vocabulary): 5,9,4,0,1,8,
+  7,3,2,6; 9,5,4,0,1,8,7,3,2,6; 8,9,0,7,3,5,1,4,2,6. Against 335 for E34's order there.
