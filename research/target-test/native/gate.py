@@ -105,6 +105,8 @@ TESTS = [
          note="floor goals and the floor graph: a search toward every other floor from Fox's standing state is reproducible, its landing replays onto its floor, a one-floor graph build verifies and prices its edges; skips without cases"),
     Test('geometry', 'test_geometry.py', sanitized=False, quick=True,
          note='synthetic wall, floor, ceiling and platform guidance; no game assets needed'),
+    Test('intercept', 'test_intercept.py', sanitized=False, quick=True,
+         note='a target that moves is met where it will be: met ahead, waited for, chased, shot at its place when the shot arrives; no game assets needed'),
     Test('fobj', 'test_fobj.py', sanitized=False, quick=True,
          note="joint animation key streams: every track of every course archive decodes and re-encodes to the same keys, Fox's moving target keys, synthetic float tracks sample where their points say; course archives optional"),
     Test('virtual_stage', 'test_virtual_stage.py',
