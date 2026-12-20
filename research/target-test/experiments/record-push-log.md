@@ -1375,3 +1375,7 @@ innovation here.
   broken 8,1,0+9,7,2+5,3,6,4: 8 by an ice shot from beside the start (121), 1 at 154, 0 and 9 together by a shot
   at 180, 7 at 204, 2 and 5 together at 266, 3 at 283, then 77 ticks across to 6 on the right floor (360) and 4
   beside it (364). Three paired breaks; the one long leg is to 6. Another family from E33b's (5,0,4,9,…).
+- E34 round 1 recorded at ~01:55 (2.3 h with its refinement; E33b 3.8 h): the 365's order refined 365 → 348 →
+  **345** (220 frames, 3.66): 8,1,0+9 as before, then 7 at 206, 2 at 215, 5 at 252, 3 at 273, 6 at 340 (67 ticks
+  across), 4 at 344. RTA (≤317) 28 short, TAS (≤302) 43. Descent 1 began. Lanes wrote reports within minutes of
+  their passes (`--rank-width`; E33b idled up to 90 min).
