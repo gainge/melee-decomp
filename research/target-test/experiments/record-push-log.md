@@ -1299,3 +1299,15 @@ The user's second frontier test, for higher-order planning on a course of many m
   5,0,4,9,2,7,8,1,6,3. Audited: four targets by 142 (5 at 112, then 0, 4, 9 by ice shots in 30 ticks), 2 at 201
   (33 ticks held under the block), 7 at 241, 8 and 1 seven ticks apart (307, 314, at (30, 44)), then down to the
   floor for 6 (378) and 3 (390). Shots in seven of ten legs (the 451 used two). Round 3 refining it.
+- Round 3 refined the 391 to 383; round 4 to **376** (and the 451's order to 440). The loop ended itself at 22:22
+  (10.5 h of 12; a further descent phase would not fit). **E33b final: 376 ticks / 251 frames (4.18)**, from
+  nothing, RTA (3.20, ≤317) and TAS (2.95, ≤302) not reached: 59 and 74 ticks short.
+- Captured `pared.json` (376) as `beam-ice-climbers-luigi-251-01`: **matched_terminal**. Registered
+  (`runs/ice-climbers/luigi-targets/`).
+- **Lua export blocked: the route depends on the RNG and the export's boot does not reproduce the capture's.** The
+  export's source playback left target 0 standing (the ice shot at 132 missed). Its tick-1 RNG is `d976c41e`; the
+  capture's (and the calibration's) `9021e5ad`. Natively, the route replayed from the export's seed fails the same
+  way (0 unbroken, 4 at 136 for 138), so the route itself is seed-sensitive; the RNG advances every tick from 112,
+  when the first ice shot is out. Every earlier export also booted to another RNG than its capture (79474984 at
+  tick 1 against each capture's own), and passed only because those routes drew nothing random; lua-exports.md's
+  limits say as much. A seed-sensitive route needs the export to boot to the capture's RNG; not attempted.
