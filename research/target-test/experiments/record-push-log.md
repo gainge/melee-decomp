@@ -1393,3 +1393,14 @@ innovation here.
   (8,1,0,9,7,3,5,2,6,4) to **319** (194 frames, 3.23), audited: 8 at 121, 1 at 154, 0+9 by one shot at 180, 7
   at 221, 3+5 by one ice shot (31 ticks flying) at 255, 2+6 together at 293, 4 at 318. Four paired breaks.
   RTA (≤317) 2 short, TAS (≤302) 17. Round 5 (a pass of the 319) began inside the hours; peak 27.5 G of 28.
+- Round 5 (11:21–12:15, inside the hours; the loop then ended itself, 12.7 h): the 319 passed to 319; the 320
+  (8,1,0,9,7,5,3,2,6,4) passed to **317** (192 frames, 3.20). Pared and audited: 8 at 121, 1 at 153, 0+9 by one
+  shot at 177, 7 at 218, 3 by an ice shot (30 ticks flying) at 248, 5 at 253, 2+6 together at 291, 4 at 316.
+  **E34 final: 317 ticks (3.20), equal to the RTA; not under it (≤316), TAS (≤302) 15 short.** E33b: 376.
+- Captured `pared.json` as `beam-ice-climbers-luigi-192-01`: **matched_terminal** (317 of 317). Registered;
+  Lua export verified (`local/lua-out/ice-climbers-luigi-3-20.lua`, seed code carried).
+- What intercept pricing changed: every E34 route from round 1 on broke 8 then 1 from the start and paired
+  0+9 with one shot; E33b's routes began with 5,0,4 and its best kept a 33-tick hold under the block. The first
+  round alone came to 345 (E33b 451), and lanes no longer idled on the ranking (`--rank-width`). What it did not
+  do: the last 25 ticks came from passes and trims of one order family, not from the order model, which ranked no
+  order the descents bettered after round 2. Still 11 ticks held before the 0+9 shot and 9 before 7.
