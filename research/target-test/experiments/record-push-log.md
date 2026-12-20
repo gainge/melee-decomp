@@ -1468,3 +1468,18 @@ The user chose B next, with C (co-break credit) a possible follow-up depending o
   legs (`leg()`, the fewest ticks a known route took between two targets), so a search with ways ranks by the
   model even where it has measured the leg.
 - --whole and --whole-sided stay in (off by default). B as built is not worth a loop on this course.
+- **Learned leg costs (user's choice, 15:35): the data first (`scratch/pl/b/legrows.py`, 14 routes, 13 distinct,
+  130 legs).** Leave-one-route-out, each leg's ticks from the last break against the intercept: no correction MAE
+  15.3 (median 9); a per-target added offset **9.3 (5.0)**; per pair 9.7; per-target ×  13.5; affine 9.8. But
+  how often two legs into one target are put in the right order (5+ ticks apart): 0.61 uncorrected and no
+  better with any correction (0.55–0.59); from where the fighter can first act after the break, 0.54. Legs of
+  kept routes are survivors (the beam kept the states whose legs went well), so this understates the beam's
+  own ranking; it does not show the estimate ranks well either.
+- What a per-target offset changes: the clock of a chain's later legs (40% less error), not which of two states
+  making for one target is ahead, and not which order is (every order has every target). Per-pair offsets do
+  rank orders.
+- **The order model already learns its legs** (frame_orders.Costs): measured pairs first (`tried()`, for moving
+  targets only a measurement found about where the leg would be), the intercept only for untried pairs, and
+  `short`, an offset over every untried pair learned from what they cost over hope. The regression of
+  measured legs set aside is the beam's clocked chain alone. Left of "learned leg costs": `short` per target, and
+  the beam's chain taking a measured leg in place of the model's.
