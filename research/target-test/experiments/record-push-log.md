@@ -1287,3 +1287,10 @@ The user's second frontier test, for higher-order planning on a course of many m
   more than the fifth-best whole order; in a small box every leg costs about the same, so it cuts little of the
   10! orders, and a leg's price depends on the tick it starts, so the cache rarely hits. One lane's fit gave
   falling a negative weight (−0.18 a unit): three routes are too few to fit four weights to.
+- E33b descent 1 (2.5 h, base 457 with ways, guide-only base gave up; 456 at best): nothing under 451. Round 2
+  refined the 456 to 451 by another order (5,0,4,9,2,6,3,7,8,1). Descent 2 began 18:44.
+- **The 451 audited** (`leg_audit.py`): six targets by 221 (5+9 in one move at 113, then 0, 4, 2, 6), then 3 at 260
+  and the last three across the box: 1 at 336 (76 ticks, from (−36, −36) to (42, 36)), 8 at 401 (65; the way 2.3
+  times the straight line, up to the ceiling) and 7 at 450 (49, back to the left wall). 190 of its 366 ticks after
+  GO go to the last three. Ice shots took 0 and 4 only. The 30 of 50 ticks held for 2 are a wait under the block
+  for 2 to come down.
