@@ -1294,3 +1294,8 @@ The user's second frontier test, for higher-order planning on a course of many m
   times the straight line, up to the ceiling) and 7 at 450 (49, back to the left wall). 190 of its 366 ticks after
   GO go to the last three. Ice shots took 0 and 4 only. The 30 of 50 ticks held for 2 are likely a wait under the block
   for 2 to come down.
+- E33b descent 2 (base: round 1's 500, 0,4,2,5,9,1,8,7,3,6): base 500 with ways, guide-only gave up; eight asks
+  gave up or came behind (552), then ask 10 (asked 0,4,5,2,9,1,8,7,3,6) came to **391** at 21:05: broken
+  5,0,4,9,2,7,8,1,6,3. Audited: four targets by 142 (5 at 112, then 0, 4, 9 by ice shots in 30 ticks), 2 at 201
+  (33 ticks held under the block), 7 at 241, 8 and 1 seven ticks apart (307, 314, at (30, 44)), then down to the
+  floor for 6 (378) and 3 (390). Shots in seven of ten legs (the 451 used two). Round 3 refining it.
