@@ -1354,4 +1354,18 @@ innovation here.
   before will be when it breaks; the order model's pairs into a moving target. `--rank-width` replaces the order
   model's exhaustive walk with a bounded beam over beginnings (the walk idled the arena up to 90 min a lane).
 - **A/B (`scratch/pl/ab`), the 376's broken order 5,0,4,9,2,7,8,1,6,3, beam 1500, 90 min, from the countdown:**
-  A = E33b's vocabulary, no intercept; B = `--intercept` with the corrected survey. Running.
+  A = E33b's vocabulary, no intercept; B = `--intercept` with the corrected survey (intercept pace 1.6, the
+  fighter's fall speed, no route known). **A 382, B 381.** B took 2 at 189 (A 206; the 376 held there), 7 at 239
+  (243), 8 at 286 (292), 1 at 306 (307), then 6 and 3 a tick ahead. With the order given, the later targets'
+  own timing takes back a lead: the pricing barely moves a fixed order. What it should move is which orders are
+  chosen. (A single first search on this order is already 382 against the loop's refined 376.)
+- **Order model offline on the 376** (`scratch/pl/rankcheck.py`): intercept pace calibrated from its ten legs 1.69;
+  its own order estimated at 376 (it took 376); `--rank-width` 3000 ranks in 0.2 s (exhaustive: up to 90 min). Its
+  picks begin 9,2,… at 278, under the TAS: optimistic (a target beside the one before is a free leg), as hopes are
+  until calibrated by searches.
+
+### E34. E33b with intercept pricing (started 2026-12-20 ~00:40)
+
+`local/tour/course-62-ice-climbers-luigi.sh`, unit `btt-course-62`: E33b's command plus `--intercept --rank-width
+3000`, from nothing, fresh vocabulary (the fixed survey: relative shot places, none standing), 28 G, `--room 8`,
+12 h, `--target 301`. Against E33b: 451 at round 1 (3.8 h), 391 at descent 2 (~9.2 h), 376 at 10.5 h.
