@@ -1383,3 +1383,6 @@ innovation here.
   **329** (204 frames, 3.40) at 04:23, 4.8 h in: 8,1,0+9 as before, 7 at 224, 3 by an ice shot (30 ticks
   flying) at 254 and 5 a tick later, 2 and 6 together at 287, 4 at 328 (41 ticks, 13 held). The 67-tick leg to
   6 is gone into a pair. RTA (≤317) 12 short, TAS (≤302) 27.
+- E34 round 2 (05:07, 5.5 h): the 329 refined to **323** (198 frames, 3.30): 7 at 220, 5 by an ice shot at 254, 3
+  at 258, 2 and 6 together at 282, 4 at 322 (40 ticks, 13 held). RTA (≤317) 6 short, TAS (≤302) 21. Descents of
+  the 403 and 456 families skipped (too far behind); descent 4 from the 323 began.
