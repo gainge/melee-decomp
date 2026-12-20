@@ -267,6 +267,20 @@ def check_whole():
     assert whole == [110.0, 60.0], whole
 
 
+def check_whole_sided():
+    """With --whole-sided, the leg after a target is reckoned from the side of it the fighter comes from, as far
+    off as it is known to strike from (span 20: ten units), or from where the fighter is once it is down."""
+    beam = Clocked()
+    beam.order, beam.span = [0, 2], 20.0
+    far, near = ({'tick': 40, 'broken_targets': 0, 'position': (x, 0.0)} for x in (-50.0, 50.0))
+    merit = (10.0, 10.0)
+    assert [beam.chain(state, merit, state, 0, 2) for state in (far, near)] == [110.0, 110.0], 'from the target alike'
+    assert [beam.chain(state, merit, state, 0, 2, sided=True) for state in (far, near)] == [120.0, 100.0]
+    state = {'tick': 40, 'broken_targets': 0}
+    down = {'tick': 44, 'broken_targets': 1, 'position': (30.0, 0.0)}
+    assert beam.chain(state, merit, down, 0, 2, sided=True) == 4.0 + 70.0, 'down: from where it acts again'
+
+
 class Cutting(F.Beam):
     """A beam with only what cut() reads: one stage, and every merit of a state the number it carries."""
 
@@ -286,7 +300,7 @@ class Cutting(F.Beam):
     def merits(self, state, end, aim):
         return (end['merit'], end['merit'])
 
-    def chain(self, state, merit, end, aim, upto, hopeful=False):
+    def chain(self, state, merit, end, aim, upto, hopeful=False, sided=False):
         return end.get('whole', end['merit']) if upto == len(self.order) else end['merit']
 
 
@@ -457,6 +471,7 @@ def main():
     check_safe()
     check_whole()
     check_whole_share()
+    check_whole_sided()
     origin = R.completing_origin('fox')
     if origin is None:
         print('skip: qualified Fox case missing')

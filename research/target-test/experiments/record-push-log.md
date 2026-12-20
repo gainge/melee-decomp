@@ -1429,3 +1429,16 @@ The user chose B next, with C (co-break credit) a possible follow-up depending o
   (8,1,0,9,7,5,3,2,6,4) from nothing with a copy of E34's vocabulary each, --intercept; arm W adds --whole 0.2.
   The earlier fixed-order A/B (intercept or not, on E33b's order) came to 382 and 381.
 
+- **Matrix 1 (12:36–14:10), E34's order from nothing, one run each:** A (intercept only) 335 at beam 1500, 342 at
+  1400; W (--whole 0.2) 342 / **442**; --whole 0.1 335; --whole 0.2 --whole-sided 340 / 335; T (--through-depth 10,
+  the next-two share ranked through the whole order instead) 346. Five runs end on one 335 route (8 127, 1 171,
+  0+9 194, 7 233, 3+5 267, 2+6 309, 4 334). Beam width alone moves a run 7 ticks; no arm beat 335.
+  - W at 1400's 442: by tick 200 its best state for 7 was 124 ticks off (A's 16). The clocked chain began the
+    leg after a state's target at the target's own place; states that broke 0+9 from the side away from 7 looked
+    as good as any and filled the share. **`--whole-sided` (stand()):** that leg from the target's place moved
+    toward the fighter as far as it is known to strike from (span/2), or from the fighter where the target is
+    already down. Synthetic test added. Sided, the 1400 run came to 335.
+  - The 335 against the 317 (same order): 17–18 ticks behind from 1 on (1 at 171 against 153), parallel after.
+    The gap is the opening, not the tail. T alone found the 317's opening (8 117, 1 141, 0+9 177) and lost it
+    from 7 on (unsided).
+- Matrix 2 (14:15): --whole-sided now applies to the --through chain too; T sided and A sided, at 1500 and 1400.

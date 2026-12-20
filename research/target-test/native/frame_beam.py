@@ -1101,16 +1101,30 @@ class Beam:
             return None
         return max(met, self.toward(aim, end) / max(self.pace[aim], self.met_pace))
 
-    def onto(self, before, slot, tick):
-        """About the ticks from `before`'s break at `tick`, from where it is then, to the break of `slot`
-        (--intercept); None where `slot` is not sought so."""
+    def onto(self, before, slot, tick, start=None):
+        """About the ticks from `before`'s break at `tick`, from where it is then (or the fighter's place
+        `start`), to the break of `slot` (--intercept); None where `slot` is not sought so."""
         if self.intercept is None or not self.intercept.covers(slot, tick):
             return None
         x, y = self.intercept.place(before, tick)
         if math.dist((x, y), self.intercept.place(slot, tick)) <= self.span:
             # One move might take both.
             return 0.0
+        if start is not None:
+            x, y = start
         return self.intercept.ticks(slot, x, y, tick, self.met_pace)
+
+    def stand(self, end, aim, tick):
+        """Where a fighter will be when it breaks `aim` at `tick`: the target's place then, moved toward where
+        the fighter is as far as it is known to strike from (span), as side() reckons it. A shot or a move that
+        takes two targets breaks a target from well off it: from the target's own place, a state that took two
+        targets three ticks sooner from the far side of them was ahead, and ten behind on the leg after."""
+        reach = self.span / 2.0
+        tx, ty = self.intercept.place(aim, tick)
+        across, up = end['position'][0] - tx, end['position'][1] - ty
+        far = math.hypot(across, up)
+        scale = min(1.0, reach / far) if far else 0.0
+        return tx + across * scale, ty + up * scale
 
     def after(self, end, slot):
         """About the ticks from where a state is to the break of the target `slot`, by a known way to it,
@@ -1303,7 +1317,7 @@ class Beam:
         stand = (tx + across * scale, ty + up * scale)
         return (self.reach(slot, *stand, 0.0, 0.0, tick) - self.reach(slot, tx, ty, 0.0, 0.0, tick)) / self.pace[slot]
 
-    def chain(self, state, merit, end, aim, upto, hopeful=False):
+    def chain(self, state, merit, end, aim, upto, hopeful=False, sided=False):
         """About the ticks until a state has broken the order's first `upto` targets, the one it makes
         for first and then whichever of them are left, in their order; `merit` is merits() of it from
         `end`. With `upto` the two targets past the state's leading ones this is what a group's states
@@ -1323,7 +1337,10 @@ class Beam:
         to the other figure, which counts the way to a target left behind from wherever the state is,
         such a group is retired as soon as the order's own has its target down, before the move that
         takes both has been made: so it was on Bowser's course, where a jab had the second target
-        forty ticks before the up air that takes the third and the second together."""
+        forty ticks before the up air that takes the third and the second together.
+
+        `sided` (on --intercept's clock): the leg after its target from where the fighter will be when it is down
+        (stand(), or the state's own place where it is already down), not from the target's place."""
         mask, wait, tick = end['broken_targets'], end['tick'] - state['tick'], end['tick']
         through = self.order[:upto]
         need = [slot for slot in through if slot != aim and not mask >> slot & 1]
@@ -1354,7 +1371,10 @@ class Beam:
                 # On a clock: each target is met where it will be when the one before it is down.
                 clock, total = state['tick'] + ticks, 0.0
                 for before, slot in zip([aim] + left, left):
-                    met = self.onto(before, slot, int(clock))
+                    start = None
+                    if sided and before == aim:
+                        start = end['position'] if mask >> aim & 1 else self.stand(end, aim, int(clock))
+                    met = self.onto(before, slot, int(clock), start)
                     if met is None:
                         met = self.leg(before, slot, int(clock))
                     total += met
@@ -1756,7 +1776,8 @@ class Beam:
                 continue
             merits = [self.merits(state, end, aim) for end in ends]
             # Through the order's next target and the one after: each end's ticks until both are broken.
-            through = min(self.chain(state, merit, end, aim, min(stage + self.args.through_depth, total)) for merit, end in zip(merits, ends))
+            sided = getattr(self.args, 'whole_sided', False)
+            through = min(self.chain(state, merit, end, aim, min(stage + self.args.through_depth, total), sided=sided) for merit, end in zip(merits, ends))
             # What a stage is retired by is reckoned where every order a band allows is through the
             # same targets: as many past the stage's leading ones as the band is wide (two at the
             # least). `own` is a state's ticks to there for the stage before, and `least` its own
@@ -1768,7 +1789,7 @@ class Beam:
                 self.chain(state, merit, end, aim, min(stage + reach, total), not plain) for merit, end in zip(merits, ends))
             # Through every target left, on the clock: where the targets come round, a state a few ticks later
             # to its own can finish no later, or sooner, and only the whole order shows it.
-            whole = min(self.chain(state, merit, end, aim, total) for merit, end in zip(merits, ends)) \
+            whole = min(self.chain(state, merit, end, aim, total, sided=sided) for merit, end in zip(merits, ends)) \
                 if getattr(self.args, 'whole', 0.0) and self.intercept is not None else math.inf
             out.append((window, aim, min(merit[0] for merit in merits), min(merit[1] for merit in merits), through, both, own, least, whole))
         return out
@@ -2467,6 +2488,10 @@ def argument_parser():
     parser.add_argument('--whole', type=float, default=0.0,
                         help="share of the beam ranked by a state's ticks through every target left in the order, each met "
                              "on --intercept's clock where it will be when the one before it is down (needs --intercept)")
+    parser.add_argument('--whole-sided', action='store_true',
+                        help="--whole and --through reckon the leg after a state's target on --intercept's clock from where the "
+                             "fighter will be when it is down (the target's place moved toward the fighter, as far as it is known "
+                             "to strike from)")
     parser.add_argument('--intercept-span', type=int, default=900, help='ticks from the search\'s first that --intercept samples')
     parser.add_argument('--windows', action=argparse.BooleanOptionalAction, default=True,
                         help="price a moving target by the phases of its cycle it breaks in, where surveyed (Beam.windowed)")
