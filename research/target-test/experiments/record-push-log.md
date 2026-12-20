@@ -1320,6 +1320,13 @@ The user's second frontier test, for higher-order planning on a course of many m
   when the first ice shot is out. Every earlier export also booted to another RNG than its capture (79474984 at
   tick 1 against each capture's own), and passed only because those routes drew nothing random; lua-exports.md's
   limits say as much. A seed-sensitive route needs the export to boot to the capture's RNG; not attempted.
+- **Lua export fixed (45dd20c60, delegated):** the game seeds its RNG from the emulator's tick count at boot, so
+  the capture runtime, the Lua runtime and a user's Dolphin each start from another seed. Every table now carries a
+  Set RNG Seed code (a hook at the end of `gm_801B6428` writing the origin's own seed, the value the capture held
+  there and the native engine starts from), and an export is blocked unless its playback starts with the
+  capture's RNG. The 376 exports and verifies: `local/lua-out/ice-climbers-luigi-4-18.lua`. The user's own seed
+  code sets one seed per fighter, at match start, after the point native starts from; not used. Unrelated, still
+  open: a synthetic Sheik walk's table starts 125 frames late (InputSaver), failing as before the change.
 
 ## Intercept pricing (user's choice, 2026-12-19)
 
