@@ -1442,3 +1442,29 @@ The user chose B next, with C (co-break credit) a possible follow-up depending o
     The gap is the opening, not the tail. T alone found the 317's opening (8 117, 1 141, 0+9 177) and lost it
     from 7 on (unsided).
 - Matrix 2 (14:15): --whole-sided now applies to the --through chain too; T sided and A sided, at 1500 and 1400.
+- **Matrix 2 (14:15–15:25):** A sided (--whole-sided on the next-two chain) 365 / 335; T sided 439 / 438.
+
+  | E34's order, one run each | beam 1500 | 1400 |
+  |---|---|---|
+  | A: --intercept | 335 | 342 |
+  | A sided | 365 | 335 |
+  | W: --whole 0.2 | 342 | 442 |
+  | --whole 0.1 | 335 | |
+  | W sided | 340 | 335 |
+  | T: --through-depth 10 | 346 | |
+  | T sided | 439 | 438 |
+
+  **No arm beat 335; every collapse (438–442) is one leg, to 7, of 103–118 ticks** from the right of the box
+  (w14 at (32, −3), ts10 at (23, 54)); A takes 39 from the centre. Sidedness was not the cause.
+- **Why (`scratch/pl/b/leg7.py`, `legs.py`): the leg model under the clocked chain is far off, by target.** Over
+  every leg of seven routes (the 317, the 376, five arms), actual ticks against the intercept at pace 1.69 (with
+  shots): targets 0, 8, 9 0.87–0.96 of it, 4 1.04, 3 and 5 1.2–1.4, **1 2.4, 7 2.9, 6 3.2, 2 4.8**. The leg to 7
+  from (32, −3): intercept 47, climbing guide 33, actual 104; from the centre 16 / 12 / 39. The climbing guide is
+  lower still, so bounding by it would not help. The underpriced targets are the ones taken after a shot or a
+  move that holds the fighter: a leg runs from the last break, and the model prices travel, not the move's end.
+  A chain through the whole order sums nine such figures and ranks by where they err most: the share kept the
+  states the model priced too low.
+- **A regression of E34's own:** on --intercept the clocked chain prices each leg by `onto()` before the known
+  legs (`leg()`, the fewest ticks a known route took between two targets), so a search with ways ranks by the
+  model even where it has measured the leg.
+- --whole and --whole-sided stay in (off by default). B as built is not worth a loop on this course.
