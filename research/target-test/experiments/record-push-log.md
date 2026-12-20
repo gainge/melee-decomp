@@ -1369,3 +1369,9 @@ innovation here.
 `local/tour/course-62-ice-climbers-luigi.sh`, unit `btt-course-62`: E33b's command plus `--intercept --rank-width
 3000`, from nothing, fresh vocabulary (the fixed survey: relative shot places, none standing), 28 G, `--room 8`,
 12 h, `--target 301`. Against E33b: 451 at round 1 (3.8 h), 391 at descent 2 (~9.2 h), 376 at 10.5 h.
+- E34 round 1 first searches (all three done by 00:15, ~40 min, no `room` events): 0,4,9,5,2,6,3,7,8,1 → 457;
+  8,0,9,1,7,3,5,6,2,4 → 444; 3,7,2,5,0,9,8,1,4,6 → 414 (E33b: 502, 554, 651, over an hour). Passes: 414 → 403,
+  457 → 456, **444 → 365** (01:07, 1.5 h in; E33b's final was 376 at 10.5 h). The 365 (240 frames, 4.00), audited:
+  broken 8,1,0+9,7,2+5,3,6,4: 8 by an ice shot from beside the start (121), 1 at 154, 0 and 9 together by a shot
+  at 180, 7 at 204, 2 and 5 together at 266, 3 at 283, then 77 ticks across to 6 on the right floor (360) and 4
+  beside it (364). Three paired breaks; the one long leg is to 6. Another family from E33b's (5,0,4,9,…).
