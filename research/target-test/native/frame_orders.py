@@ -79,6 +79,7 @@ from pathlib import Path
 
 import frame_beam as F
 import geometry as G
+import intercept as I
 import route as R
 import sim as S
 import tidy
@@ -134,11 +135,16 @@ class Apart:
         return False
 
 
-def ranked(slots, costs, count, skip=(), hopeful=False):
+def ranked(slots, costs, count, skip=(), hopeful=False, width=0):
     """The `count` orders of the targets with the least estimates, least first, leaving out those in `skip`:
     a walk of every order that drops a beginning already costlier than the last whole order kept.
-    `hopeful`: by what is hoped of each untried pair, with nothing added for what such pairs have cost over it."""
+    `hopeful`: by what is hoped of each untried pair, with nothing added for what such pairs have cost over it.
+    `width`: the beginnings kept at each length instead (beamed), where the walk would cut too few: on
+    Luigi's course every pair costs about the same, and the walk took up to ninety minutes with the
+    search's workers idle."""
     import heapq
+    if width:
+        return beamed(slots, costs, count, skip, hopeful, width)
     kept, slots = [], tuple(slots)
 
     def walk(order, left, total):
@@ -157,6 +163,24 @@ def ranked(slots, costs, count, skip=(), hopeful=False):
 
     walk((), frozenset(slots), 0.0)
     return [order for _, order in sorted(kept, reverse=True)]
+
+
+def beamed(slots, costs, count, skip, hopeful, width):
+    """ranked() by the `width` least beginnings of each length: not every order, and bounded."""
+    import heapq
+    slots = tuple(slots)
+    closed = getattr(skip, 'opens', frozenset())
+    level = [(0.0, ())]
+    for depth in range(len(slots)):
+        grown = []
+        for total, order in level:
+            before = order[-1] if order else None
+            for slot in slots:
+                if slot in order or (not order and slot in closed):
+                    continue
+                grown.append((total + costs.leg(before, slot, costs.start + total, hopeful), order + (slot,)))
+        level = heapq.nsmallest(width if depth + 1 < len(slots) else len(grown), grown)
+    return [order for _, order in level if order not in skip][:count]
 
 
 def nearby(order):
@@ -329,6 +353,10 @@ class Costs:
         self.windows, self.cached = {}, {}  # {target: (period, step, {phase: [(x, y, ticks)]})} (phased), and its legs as priced
         self.around = None  # (x, y) -> the guide's distance to a place from where the fighter first moves (phased)
         self.landed = {}    # {(target, tick): the place windowed() took it from, for a break at that tick}
+        self.intercept = None   # when a fighter can first meet each target that moves (intercept.py), in place of the fit for those
+        self.met_pace = None    # the pace it is asked at: by the legs of the routes learned (timed), else the fighter's speed
+        self.speed = None
+        self.timed = []         # (target, x, y, the tick its leg began, its ticks) of each leg learned
 
     def place(self, slot, tick):
         """Where a target is at a tick, if it moves and the tick is known; else where it was when it broke."""
@@ -396,6 +424,8 @@ class Costs:
                 self.offsets.setdefault(slot, []).append(offset)
         for before, after, since, tick in zip((None,) + tuple(order), order, (first,) + tuple(breaks), breaks):
             self.took(before, after, tick - since, at=(since, tick), where=stood and (stood[before], stood[after]))
+            if stood and tick > since:
+                self.timed.append((after, *stood[before], since, tick - since))
         self.fit()
 
     def took(self, before, after, ticks, rough=False, at=None, where=None):
@@ -422,6 +452,8 @@ class Costs:
 
     def fit(self):
         self.cached, self.landed = {}, {}   # (legs priced by the fit and pace there were)
+        if self.intercept is not None:
+            self.met_pace = self.intercept.calibrate(self.timed) or self.speed
         # Pairs measured only in a first search are fitted to as well: each is more than its pair is
         # worth, and together they are most of what is known of a unit across, up and down. Fitted to
         # the pairs of whole searches alone, ten of them on Donkey Kong's course, a unit up came out at
@@ -552,6 +584,9 @@ class Costs:
         """What the fit says of a pair, whatever it has taken: the least over where a fighter has stood to
         each of its targets, less MARGIN of the fit's error; guide distance at the pace until there is a fit."""
         left = self.left_from(before, since)
+        met = self.met(after, left or self.stands(before, since), since)
+        if met is not None:
+            return met
         if after in self.windows and since is not None:
             return min(self.windowed(start, after, since) for start in (left or self.stands(before, since)))
         if left is not None:
@@ -576,6 +611,14 @@ class Costs:
 
         # A target that moves: where it will be when the leg ends, which is the leg's own length on.
         return fitted(since + max(self.LEAST, fitted(since))) if timed else fitted(None)
+
+    def met(self, after, starts, since):
+        """The least ticks from any of `starts` at `since` until `after` can first be broken where it will be
+        (intercept); None where it is not sought so."""
+        if self.intercept is None or since is None or not self.intercept.covers(after, int(since)):
+            return None
+        found = [ticks for ticks in (self.intercept.ticks(after, x, y, int(since), self.met_pace) for x, y in starts) if ticks is not None]
+        return min(found) if found else None
 
     def bound(self, before, after, hoped):
         """The least a pair no route has taken is taken to cost, given what is hoped of it: what a search
@@ -656,7 +699,10 @@ class Costs:
                         return min(found, default=None)
                     cost = match(False)
                     if cost is None:
-                        if after in self.windows or before in self.windows:
+                        met = self.met(after, [(ax + ox, ay + oy)], since)
+                        if met is not None:
+                            cost = met
+                        elif after in self.windows or before in self.windows:
                             # (Its places are where the fighter stands to it, in each phase.)
                             cost = self.hoped(before, after, since)
                         elif self.fitted is None:
@@ -917,6 +963,13 @@ def argument_parser():
     parser.add_argument('--through-depth', type=int, default=0, help="as frame_beam --through-depth, for every search (0: its own)")
     parser.add_argument('--each', type=int, default=0, help='as frame_beam --each, for every search')
     parser.add_argument('--room', type=float, default=0, help="as frame_beam --room, for every search (0: its own)")
+    parser.add_argument('--intercept', action='store_true',
+                        help='as frame_beam --intercept, for every search, and each pair to a target that moves priced by when '
+                             'the fighter can first meet it where it will be (intercept.py) in place of the fit')
+    parser.add_argument('--intercept-step', type=int, default=3, help='as frame_beam --intercept-step')
+    parser.add_argument('--intercept-span', type=int, default=900, help='as frame_beam --intercept-span')
+    parser.add_argument('--rank-width', type=int, default=0,
+                        help='orders are ranked by this many least beginnings of each length (0: every order, cut by the best kept)')
     return parser
 
 
@@ -947,6 +1000,8 @@ def main(argv=None):
         shared += ['--each', str(args.each)]
     if args.room:
         shared += ['--room', str(args.room)]
+    if args.intercept:
+        shared += ['--intercept', '--intercept-step', str(args.intercept_step), '--intercept-span', str(args.intercept_span)]
     report = {'origin': origin.id, 'ibg': origin.ibg, 'searched': [], 'surveyed': []}
 
     def measured(path):
@@ -1093,6 +1148,24 @@ def main(argv=None):
                                  '--band', str(args.band), '--ways', *map(str, ways)])
         return ticks, better if better.exists() else path
 
+    def interception(learned):
+        """intercept.Intercept for the course's moving targets, with the vocabulary's shots as places relative to
+        each target (shot_survey), at the starting route's pace."""
+        relative = {}
+        for places in (learned or {}).get('relative', {}).get(origin.id, {}).values():
+            for dx, dy, ticks in places:
+                key = (math.floor(dx / G.CELL), math.floor(dy / G.CELL))
+                if ticks < relative.get(key, (0, 0, math.inf))[2]:
+                    relative[key] = (round(dx, 1), round(dy, 1), ticks)
+        with R.RouteSession((args.build_dir / 'scene-start-probe').resolve(), args.asset_root.resolve(), origin) as session, \
+                S.World(session, ticks=args.track_ticks, calibrate=False) as world:
+            slots = I.moving(world.track, 0, args.intercept_span)
+            if not slots:
+                return None
+            costs.speed = I.speed(world)
+            return I.Intercept(world.guide, world.track, slots, 0, args.intercept_span, args.intercept_step, costs.speed,
+                               (), sorted(relative.values()))
+
     within = {}     # where each target is known to break from, by place: (ticks, the targets that must be gone first) (passing)
     kept = args.route
     order, breaks, moved, distance, pace, spots, track, stood = measured(kept)
@@ -1121,6 +1194,9 @@ def main(argv=None):
 
             costs.around = around
             costs.phased(learned.get('windows', {}).get(origin.id, {}))
+        if args.intercept:
+            costs.intercept = interception(learned)
+            costs.fit()
         within = {key: (ticks, 0) for key, ticks in {**learned.get('strikes', {}).get(origin.id, {}), **learned.get('shots', {}).get(origin.id, {})}.items()}
         within.update({key: tuple(found) for key, found in learned.get('behind', {}).get(origin.id, {}).items() if key not in within})
     searched, ways, started = {tuple(order)}, [kept] if kept else [], time.perf_counter()
@@ -1320,7 +1396,7 @@ def main(argv=None):
         # alone, how many of its pairs are untried and the tick it would be searched from.
         report['next'] = [{'order': list(candidate), 'estimate': round(costs.ticks(candidate)),
                            'hoped': round(costs.ticks(candidate, True)), 'untried': len(costs.untried(candidate)),
-                           'from': parting(candidate)[0]} for candidate in ranked(order, costs, 5, searched)]
+                           'from': parting(candidate)[0]} for candidate in ranked(order, costs, 5, searched, width=args.rank_width)]
         report['taken'] = [[before, after, ticks] for (before, after), ticks in costs.taken.items()]
         report['least'] = [[before, after, ticks] for (before, after), ticks in costs.least.items()]
         report['left'] = [[slot, ticks] for slot, ticks in costs.left.items()]
@@ -1539,7 +1615,7 @@ def main(argv=None):
             if args.apart and args.claims is not None and args.claims.is_dir():
                 named = [name.stem.split('-') for name in args.claims.glob('*.txt')]
                 left = Apart(left, [tuple(map(int, name)) for name in named if len(name) == len(order) and all(part.isdigit() for part in name)], args.apart)
-            candidate = min(ranked(order, costs, SHORTLIST, left, args.hopeful), key=lambda listed: costs.chain(listed, args.hopeful))
+            candidate = min(ranked(order, costs, SHORTLIST, left, args.hopeful, args.rank_width), key=lambda listed: costs.chain(listed, args.hopeful))
             if mine(candidate):
                 break
         pick(candidate, f'order-{number:02d}')

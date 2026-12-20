@@ -47,6 +47,10 @@ def check_ranked():
     assert O.ranked(slots, costs, 4) == wary[:4] and O.ranked(slots, costs, 4, hopeful=True) == hope[:4] == brute[:4] and wary[:4] != hope[:4], \
         'by what untried pairs have cost over hope, or by hope alone'
     costs.short = 0.0
+    assert O.ranked(slots, costs, 6, width=len(brute)) == brute[:6], 'a beam as wide as every order is the walk'
+    narrow = O.ranked(slots, costs, 6, width=50)
+    assert len(narrow) == 6 and sorted(narrow, key=costs.estimate) == narrow and narrow[0] == brute[0], \
+        'a narrow beam keeps its orders least first'
     late = costs.deadlines([3, 1, 4, 2], 1000)
     assert late[-1] == 1000 and late[-2] == int(1000 - costs.leg(4, 2)) and late[0] == int(1000 - 400 - 10 - costs.leg(4, 2))
     hoped = costs.leg(4, 2)

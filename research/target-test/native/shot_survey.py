@@ -213,7 +213,11 @@ def survey(session, world, arena, tick, grain, log=print, special='neutral'):
     origin, track = session.origin, world.track
     neutral = origin.neutral()
     every = sum(1 << slot for slot in track[tick])
-    moving = periods(track, tick)
+    # Phased by period where the track is long enough to show one; kept out of the places of standing
+    # targets whether or not: Luigi's course's targets have a cycle longer than the track, and as targets
+    # that stand they were surveyed where they were at this tick alone.
+    cycles = periods(track, tick)
+    moved = {slot: cycles.get(slot) for slot in moving(track, tick)}
 
     def at(when):
         ((_, base),), = arena.run([(b'K', A.ORIGIN, [(neutral,) * when])])
@@ -230,20 +234,27 @@ def survey(session, world, arena, tick, grain, log=print, special='neutral'):
             + ', '.join(f'drift {drift:+.0f} rise {rising:.1f}: moved {across:+.1f}, {up:+.1f}' for drift, rising, across, up in moves))
         standing = fired(arena, base, origin, field, moves, lead, grain, special=special)
         outcomes = {key: ways for key, ways in followed(arena, base, origin, field, moves, grain, standing, special).items()
-                    if key[2] not in moving}
+                    if key[2] not in moved}
         shots, behind, volleys, aims, ways = {}, {}, {}, {}, {}
+        # Every break, of a target that stands or moves, as the place less the target's at the break and the
+        # ticks from the press (intercept.py): the same shot wherever the target is when it arrives.
+        relative = {}
         for shot in filter(None, standing):
             x, y, wait, breaks, facing, drift, rising = shot
             for slot, ticks in breaks.items():
-                if slot not in moving:
+                tx, ty = track[min(tick + 1 + wait + ticks, len(track) - 1)][slot]
+                key = (round(x - tx, 1), round(y - ty, 1))
+                relative[key] = min(wait + ticks, relative.get(key, wait + ticks))
+            for slot, ticks in breaks.items():
+                if slot not in moved:
                     shots[x, y, slot] = min(ticks, shots.get((x, y, slot), ticks))
                     aims[x, y, slot] = min(aims.get((x, y, slot), (ticks + 1,)), (ticks, facing, drift, rising, wait, 0))
                     ways.setdefault((x, y, slot), set()).add((facing, drift, rising))
-            together = frozenset(slot for slot in breaks if slot not in moving)
+            together = frozenset(slot for slot in breaks if slot not in moved)
             if len(together) > 1:
                 volleys.setdefault((x, y), set()).add(together)
         for slot in sorted(track[tick]):
-            if slot in moving:
+            if slot in moved:
                 continue
             for shot, stood in zip(fired(arena, base, origin, field, moves, lead, grain, every & ~(1 << slot), special), standing):
                 if shot is None or slot not in shot[3] or (stood is not None and slot in stood[3]):
@@ -260,7 +271,9 @@ def survey(session, world, arena, tick, grain, log=print, special='neutral'):
     finally:
         base.close()
     phased = {}
-    for slot, period in moving.items():
+    for slot, period in moved.items():
+        if period is None:
+            continue
         step = max(1, period // STEPS)
         phases = collections.defaultdict(dict)
         for when in range(tick, tick + period, step):
@@ -277,7 +290,7 @@ def survey(session, world, arena, tick, grain, log=print, special='neutral'):
         phased[slot] = {'period': period, 'step': step, 'phases': {phase: [(x, y, ticks) for (x, y), ticks in sorted(places.items())]
                                                                    for phase, places in sorted(phases.items())}}
         log(f'target {slot}: a cycle of {period} ticks; places by phase ' + ', '.join(f'{phase}: {len(places)}' for phase, places in sorted(phases.items())))
-    return shots, behind, phased, held, lead, volleys, aims, outcomes
+    return shots, behind, phased, held, lead, volleys, aims, outcomes, sorted((dx, dy, ticks) for (dx, dy), ticks in relative.items())
 
 
 def argument_parser():
@@ -304,6 +317,7 @@ def main(argv=None):
             for special in args.specials.split(','):
                 print(f'special {special}', flush=True)
                 found[special] = survey(session, world, arena, args.tick, args.grain, special=special)
+            moved = set(moving(world.track, args.tick))
     found = {special: result for special, result in found.items() if result is not None}
     if not found:
         print(json.dumps({'origin': origin.id, 'places': 0}))
@@ -314,13 +328,13 @@ def main(argv=None):
     # A survey is the whole of what is known of a course's shots from placing: what a search's own
     # states fired is kept beside it, and a moving target's from one tick is not.
     known = vocabulary.shots.setdefault(origin.id, {})
-    moving = {slot for result in found.values() for slot in result[2]}
-    for key in [key for key in known if key[2] in moving]:
+    for key in [key for key in known if key[2] in moved]:
         del known[key]
     behind, aims = vocabulary.behind.setdefault(origin.id, {}), vocabulary.aims.setdefault(origin.id, {})
     windows = vocabulary.windows.setdefault(origin.id, {})
     followed = vocabulary.shot_outcomes.setdefault(origin.id, {})
-    for special, (shots, hidden, phased, held, lead, volleys, aimed, ways) in found.items():
+    vocabulary.relative[origin.id] = {special: result[8] for special, result in found.items()}
+    for special, (shots, hidden, phased, held, lead, volleys, aimed, ways, _) in found.items():
         for key, entries in ways.items():
             followed[key] = sorted(set(followed.get(key, [])) | set(entries))
         for key, ticks in shots.items():
@@ -349,7 +363,7 @@ def main(argv=None):
                                              'behind': dict(sorted(collections.Counter(slot for _, _, slot in hidden).items())),
                                              'phased': {slot: sum(map(len, entry['phases'].values())) for slot, entry in phased.items()},
                                              'volleys': len(volleys), 'held': held, 'lead': lead, 'outcomes': sum(map(len, ways.values()))}
-                                   for special, (shots, hidden, phased, held, lead, volleys, _, ways) in found.items()}}))
+                                   for special, (shots, hidden, phased, held, lead, volleys, _, ways, _) in found.items()}}))
 
 
 if __name__ == '__main__':

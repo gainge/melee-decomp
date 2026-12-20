@@ -1,0 +1,44 @@
+#!/usr/bin/env python3
+"""intercept: a target that moves is met where it will be. On an open floor a target runs at a unit a
+tick past a fighter: a fighter ahead of it goes to meet it, one too slow to matter waits for it, and one
+behind it chases it at its pace; a place it never comes near is
+priced by the soonest it does; a shot's relative place meets it sooner than walking to it, when the
+shot is fired early enough to arrive with it."""
+import math
+
+import geometry as G
+import intercept as I
+
+
+def main():
+    floor = [(-200.0, 0.0, 200.0, 0.0, 1, 0, 1)]
+    track = [{0: (-150.0 + tick, 20.0)} for tick in range(400)]
+    field = G.Field(floor, {0: [place[0] for place in track]})
+    guide = G.Guide([(0, field)])
+    met = I.Intercept(guide, track, [0], 0, 399, 1, 2.0)
+    # Ahead of it, 50 apart at tick 100: the two close at 3 a tick to within REACH, about 13 ticks.
+    ahead = met.ticks(0, 0.0, 20.0, 100, 2.0)
+    assert ahead is not None and abs(ahead - 13) <= 3, ahead
+    # So slow it may as well stand: it waits until the target comes within REACH, about 38 ticks.
+    waits = met.ticks(0, 0.0, 20.0, 100, 0.05)
+    assert waits is not None and abs(waits - 38) <= 3, waits
+    # Behind it by 40 at a pace of 2 a tick against its 1: it closes 1 a tick.
+    behind = met.ticks(0, -90.0, 20.0, 100, 2.0)
+    assert behind is not None and 25 <= behind <= 45, behind
+    # Behind it at its own pace: never within the samples' reach any sooner than the walk to where it ends.
+    slow = met.ticks(0, -90.0, 20.0, 100, 1.0)
+    assert slow is None or slow > behind, (slow, behind)
+    # Past the track's end there is nothing to meet.
+    assert met.ticks(0, 0.0, 20.0, 450, 2.0) is None or not met.covers(0, 450)
+    # 150 ahead of it, the two meet in about 46 ticks. A shot that breaks it from 60 ahead after 10 ticks
+    # of flight is fired where the fighter can be 60 ahead of where the target will be 10 ticks on: 37.
+    shot = I.Intercept(guide, track, [0], 0, 399, 1, 2.0, relative=[(60.0, 0.0, 10)])
+    near, walk = shot.ticks(0, 100.0, 20.0, 100, 2.0), met.ticks(0, 100.0, 20.0, 100, 2.0)
+    assert walk is not None and abs(walk - 46) <= 3, walk
+    assert near is not None and abs(near - 37) <= 3, near
+    assert I.moving(track, 0, 50) == [0] and I.moving([{0: (1.0, 1.0)}] * 10, 0, 9) == []
+    print('{"passed": true}')
+
+
+if __name__ == '__main__':
+    main()

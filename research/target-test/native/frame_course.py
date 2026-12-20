@@ -105,7 +105,8 @@ class Course:
         self.flags = [flag for flag, on in (('--lift', args.lift), ('--steer', args.steer), ('--drift', args.drift),
                                             ('--outcomes', args.outcomes), ('--chained', args.chained), ('--pin', args.pin)) if on] + \
                      (['--through-depth', args.through_depth] if args.through_depth else []) + \
-                     (['--room', args.room] if args.room else [])
+                     (['--room', args.room] if args.room else []) + \
+                     (['--intercept', '--intercept-step', args.intercept_step, '--intercept-span', args.intercept_span] if args.intercept else [])
         # The guide's tables, one copy between every search of the loop (geometry.keep).
         self.tables = ['--tables', self.out / 'tables']
         # A search reads and writes its vocabulary whole: each of those run at once has a copy of its own.
@@ -156,7 +157,7 @@ class Course:
         # two the third went unsearched, which on Samus's course was the soonest of them by forty ticks.)
         kinds = kinds or ('abc' if args.lanes == 3 or self.state['best'] is None else 'ac')
         common = [*self.shared, *self.tables, '--again', args.again, '--band', args.band, '--rough', args.rough, '--close', args.close,
-                  *self.flags, *(['--phased'] if args.phased else []),
+                  *self.flags, *(['--phased'] if args.phased else []), *(['--rank-width', args.rank_width] if args.rank_width else []),
                   *(['--each', args.each] if args.each else []), '--beam', args.order_beam]
         known = [known['route'] for known in self.state['known'] if known['route'] != self.state['best']]
         # What the best order's first search from the origin came to over what has been made of it since:
@@ -1080,6 +1081,12 @@ def argument_parser():
     parser.add_argument('--through-depth', type=int, default=0,
                         help="as frame_beam --through-depth, for every search and pass (0: frame_beam's own); --outcomes "
                              "prices the target after next only at 3 or more")
+    parser.add_argument('--intercept', action='store_true',
+                        help='as frame_beam and frame_orders --intercept, for every search, pass and model: each target that '
+                             'moves priced by when the fighter can first meet it where it will be (intercept.py)')
+    parser.add_argument('--intercept-step', type=int, default=3, help='as frame_beam --intercept-step')
+    parser.add_argument('--intercept-span', type=int, default=900, help='as frame_beam --intercept-span')
+    parser.add_argument('--rank-width', type=int, default=0, help='as frame_orders --rank-width, for each round')
     parser.add_argument('--room', type=float, default=0,
                         help="as frame_beam --room, for every search and pass (0: frame_beam's own). Searches run "
                              "side by side each narrow only once a tick, so together they can outgrow a margin set for one")

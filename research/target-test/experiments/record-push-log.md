@@ -15,6 +15,15 @@ Ticks = frames + 125. The score is seconds × 100 + 99 × subframes // 59 (`rout
 
 ## Mistakes and surprises (read first)
 
+- **Wrote the intercept's formula as "arrive or wait", which counts arriving late as meeting.** `min max(T − t,
+  d_T / pace)` priced a fighter 14 ticks from a place the target had already left as meeting it there; the A/B arm
+  launched with it ran 15 minutes before a unit test of a chase caught it. The condition is `d_T / pace ≤ T − t`
+  (the first sample it can be at in time). Write the synthetic test before launching an arm on new pricing.
+
+- **The shot survey took targets whose cycle is longer than half its track for targets that stand.** On Luigi's
+  course (2400-tick cycles, a 1500-tick track) every Ice Shot place was recorded where the targets were at tick 130
+  and priced for the whole run (E33, E33b). Fixed: any target that moves is kept out of the standing places.
+
 - **Gave a new pairing's loop less memory than the last runs peaked at.** E33 ran under 27 G where E29–E32 had 28 G
   and peaked at 26–27.4 G; with a new fighter and ten moving targets it was killed (OOM) at 1 h 20 min, as its three
   round-1 passes grew together. Only one `room` event came before it: each search narrows once a tick, so three
@@ -1311,3 +1320,31 @@ The user's second frontier test, for higher-order planning on a course of many m
   when the first ice shot is out. Every earlier export also booted to another RNG than its capture (79474984 at
   tick 1 against each capture's own), and passed only because those routes drew nothing random; lua-exports.md's
   limits say as much. A seed-sensitive route needs the export to boot to the capture's RNG; not attempted.
+
+## Intercept pricing (user's choice, 2026-12-19)
+
+After both frontier tests the user chose, of three proposals, pricing each moving target by when the fighter can
+meet it on its track; full-order lookahead and multi-target credit are noted as follow-ups. The user asked for
+innovation here.
+
+- **What was wrong.** The guide seeds each target's field from its whole tracked path (1500 ticks): on Luigi's
+  course four of the 376's ten legs were priced at 0 ticks from where the route stood. The window survey stands
+  in for time with ten 240-tick phases; the beam's chain prices each leg from where the target before it is
+  *now*; the order model fits distance to a target's place at the leg's end.
+- **`native/intercept.py`.** For each moving target and each sample tick T (every 3), a flood of the course from
+  its place at T, seeded also from where known routes stood to hits and from shots as places relative to the
+  target at the break. Ticks to meet it from (x, y) at t: the first T with `d_T(cell) / pace ≤ T − t`. Built in
+  9–15 s for Luigi's course, kept with the guide's tables. Checked on the 376's legs (no search): at pace 1.8,
+  27/27, 20/18, 41/43, 54/59, 18/14, 47/44 ticks actual/intercept, where whole-track distance said 0 for four.
+- **Pace.** Calibrated from known routes' legs (each leg's least pace at which it is met in the ticks it took;
+  the median), else the fighter's fastest measured speed (Popo: fall 1.6). Not the guide's pace, which is made
+  over whole-track distances and is slower than the fighter goes.
+- **Shots as relative places.** `shot_survey` now keeps every break as the place less the target's place at the
+  break, with the ticks from the press (5,603 Ice Shot and 7,606 Blizzard places on Luigi's course), and keeps
+  moving targets out of its standing places (the bug above).
+- **Wired in (`--intercept`, frame_beam, frame_orders, frame_course):** the beam's merit for a moving target (held
+  to no less than the climbing guide's way to its track); its chain's legs on a clock, each from where the target
+  before will be when it breaks; the order model's pairs into a moving target. `--rank-width` replaces the order
+  model's exhaustive walk with a bounded beam over beginnings (the walk idled the arena up to 90 min a lane).
+- **A/B (`scratch/pl/ab`), the 376's broken order 5,0,4,9,2,7,8,1,6,3, beam 1500, 90 min, from the countdown:**
+  A = E33b's vocabulary, no intercept; B = `--intercept` with the corrected survey. Running.

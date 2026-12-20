@@ -138,6 +138,7 @@ from pathlib import Path
 
 import arena as A
 import geometry as G
+import intercept as I
 import route as R
 import sim as S
 import techniques as T
@@ -264,6 +265,7 @@ class Vocabulary:
         self.volleys = {}    # {course: {(x, y): {targets}}}: the sets of targets one press there broke together (Beam.shot, shot_survey)
         self.aims = {}       # {course: {(x, y, target): {special: (ticks, facing, drift, rising, wait, mask)}}}: each special's shot from a place, and how its fighter was placed (shot_survey)
         self.launches = {}   # {course: [(x0, y0, x1, y1, ticks)]}: where touching the course throws the fighter, to where it can act again and when (launch_survey)
+        self.relative = {}   # {course: {special: [(dx, dy, ticks)]}}: where a shot broke a target from, less the target's place at the break, ticks from the press (shot_survey; intercept.py)
         self.commit = {}     # {course: {'held': the ticks firing a projectile holds the fighter, 'lead': those before it appears}} (shot_survey)
         self.frozen = False     # no kind already learned is tried whole again: the search is then its inputs' alone
 
@@ -300,7 +302,8 @@ class Vocabulary:
         tidy.publish(path, pickle.dumps({'pads': self.pads, 'grain': (POSITION, VELOCITY), 'later': self.LATER, 'known': self.known,
                                        'shots': self.shots, 'commit': self.commit, 'strikes': self.strikes,
                                        'windows': self.windows, 'behind': self.behind, 'volleys': self.volleys, 'aims': self.aims,
-                                       'outcomes': self.outcomes, 'shot_outcomes': self.shot_outcomes, 'launches': self.launches}))
+                                       'outcomes': self.outcomes, 'shot_outcomes': self.shot_outcomes, 'launches': self.launches,
+                                       'relative': self.relative}))
 
     def load(self, path):
         """What an earlier search of the same fighter learned: kinds are the fighter's, not the course's.
@@ -313,6 +316,7 @@ class Vocabulary:
             self.volleys, self.aims, self.outcomes = kept.get('volleys', {}), kept.get('aims', {}), kept.get('outcomes', {})
             self.shot_outcomes = kept.get('shot_outcomes', {})
             self.launches = kept.get('launches', {})
+            self.relative = kept.get('relative', {})
             if kept.get('later') != self.LATER:
                 self.known = {key: [0, entry[1], entry[2], list(entry[1]), [0] * self.pads] for key, entry in self.known.items()}
 
@@ -592,6 +596,7 @@ class Beam:
         self.pads = [base.pad(buttons, stick) for buttons in BUTTONS for stick in STICKS]
         self.expansions, self.rollouts, self.trails, self.visits, self.ways, self.hits = 0, 0, {}, {}, {}, set()
         self.rails, self.legs, self.trials, self.scorers = [], {}, 0, None
+        self.timed = []     # (target, x, y, tick, ticks) of each leg of a known route (learn)
         self.lags = LAGS if order is not None else -1       # ticks behind a state that a route may be boarded from
         self.lift, self.gravity, self.attributes = climbing(world) if args.lift else (None, None, None)
         # Across for each unit down that a fighter with its jumps spent can drift (--drift): its fall against its drift.
@@ -728,6 +733,27 @@ class Beam:
         self.holds = commit.get('held', 0)
         # And where firing left it, where shot_survey followed its presses: the hold is drifted through.
         self.fired_ways = self.vocabulary.shot_outcomes.get(self.session.origin.id, {}) if self.firing else {}
+        # Each target that moves, sought where it will be (--intercept): the ticks to meet it from anywhere at any
+        # tick, by its track, in place of its phases' goals and of the guide's distance to its whole track.
+        self.intercept = None
+        if getattr(args, 'intercept', False):
+            first = args.from_tick or 0
+            slots = [slot for slot in I.moving(self.world.track, first, first + args.intercept_span) if slot in self.order]
+            if slots:
+                hits = [(across, up, HIT) for across, up in sorted(self.hits)]
+                relative = {}
+                for places in self.vocabulary.relative.get(self.session.origin.id, {}).values():
+                    for dx, dy, ticks in places:
+                        key = (math.floor(dx / G.CELL), math.floor(dy / G.CELL))
+                        if ticks < relative.get(key, (0, 0, math.inf))[2]:
+                            relative[key] = (round(dx, 1), round(dy, 1), ticks)
+                speed = I.speed(self.world)
+                self.intercept = I.Intercept(self.guide, self.world.track, slots, first, first + args.intercept_span,
+                                             args.intercept_step, speed, hits, sorted(relative.values()), self.log)
+                # Its own pace, apart from the guide's: the guide's prices a target's whole track, and a pace made
+                # over that is slower than the fighter goes. By what the known routes' legs say, else its speed.
+                self.met_pace = self.intercept.calibrate(self.timed) or speed
+                self.log({'event': 'intercept pace', 'pace': round(self.met_pace, 3), 'speed': speed, 'legs': len(self.timed)})
         # A target that moves, where its cycle has been surveyed: a goal for each phase of the cycle, the
         # places it breaks from in that phase (windowed).
         self.phases = {}
@@ -735,7 +761,7 @@ class Beam:
         if args.pin:
             self.guide.pinned = {}
         for slot, entry in (self.vocabulary.windows.get(self.session.origin.id, {}) if args.windows else {}).items():
-            if slot in self.order and slot not in self.floors:
+            if slot in self.order and slot not in self.floors and not (self.intercept and slot in self.intercept.slots):
                 period, step = entry['period'], entry['step']
                 self.phases[slot] = (period, step, {phase: WINDOW + slot * PHASES + phase for phase in entry['phases']})
                 for phase, places in entry['phases'].items():
@@ -830,6 +856,10 @@ class Beam:
         for before, slot, first, last in zip([None] + order, order, [0] + breaks, breaks):
             if before is not None:
                 self.legs[before, slot] = min(self.legs.get((before, slot), last - first), last - first)
+                if last > first:
+                    # (Where the fighter was as the target before broke, and the ticks it took to the next: what
+                    # --intercept's pace is calibrated by.)
+                    self.timed.append((slot, *places[first], first, last - first))
             press = next((tick for tick in range(last, first - 1, -1) if acts[tick]), last)
             self.ways.setdefault(slot, []).extend(
                 (x, y, last - tick, used) for tick, ((x, y), used) in enumerate(zip(places[first:press + 1], jumps[first:press + 1]), first))
@@ -1038,6 +1068,10 @@ class Beam:
             # the move's ending is paid by what comes after (chain).
             wait = self.fell(state, end, (aim,))
             return wait, wait
+        met = self.met(aim, end)
+        if met is not None:
+            by_guide = wait + met
+            return by_guide, wait + self.trail(end, aim) if aim in self.ways else by_guide
         windowed = self.windowed(aim, end)
         if windowed is not None:
             by_guide = wait + windowed
@@ -1052,6 +1086,31 @@ class Beam:
                 distance += self.args.onward * self.toward(after, end)
         by_guide = wait + distance / self.pace[aim]
         return by_guide, wait + self.trail(end, aim) if aim in self.ways else by_guide
+
+    def met(self, aim, end):
+        """The ticks from `end` until it can first break `aim` where it will be (--intercept), held to no less
+        than the climbing guide's way to anywhere on its track: the intercept knows the target's time and
+        not the fighter's climb, and the guide its climb and not the time. None where not sought so."""
+        if self.intercept is None or not self.intercept.covers(aim, end['tick']):
+            return None
+        (x, y), (vx, vy) = end['position'], end['velocity']
+        met = self.intercept.ticks(aim, x + AHEAD * vx, y + AHEAD * vy, end['tick'], self.met_pace)
+        if met is None:
+            met = self.intercept.ticks(aim, x, y, end['tick'], self.met_pace)
+        if met is None:
+            return None
+        return max(met, self.toward(aim, end) / max(self.pace[aim], self.met_pace))
+
+    def onto(self, before, slot, tick):
+        """About the ticks from `before`'s break at `tick`, from where it is then, to the break of `slot`
+        (--intercept); None where `slot` is not sought so."""
+        if self.intercept is None or not self.intercept.covers(slot, tick):
+            return None
+        x, y = self.intercept.place(before, tick)
+        if math.dist((x, y), self.intercept.place(slot, tick)) <= self.span:
+            # One move might take both.
+            return 0.0
+        return self.intercept.ticks(slot, x, y, tick, self.met_pace)
 
     def after(self, end, slot):
         """About the ticks from where a state is to the break of the target `slot`, by a known way to it,
@@ -1290,6 +1349,16 @@ class Beam:
             and not mask >> aim & 1 and ticks == merit[1] and aim not in self.phases
 
         def rest(left):
+            if self.intercept is not None and not hopeful:
+                # On a clock: each target is met where it will be when the one before it is down.
+                clock, total = state['tick'] + ticks, 0.0
+                for before, slot in zip([aim] + left, left):
+                    met = self.onto(before, slot, int(clock))
+                    if met is None:
+                        met = self.leg(before, slot, int(clock))
+                    total += met
+                    clock += met
+                return total
             if chaining:
                 standing = 0
                 while standing < len(left) and left[standing] not in self.phases:
@@ -2383,6 +2452,11 @@ def argument_parser():
                         help="a moving target's phases measured on the field of each phase's own time alone (for fine phases: window_survey --phases)")
     parser.add_argument('--launches', action=argparse.BooleanOptionalAction, default=True,
                         help='let the guide go by the launches the course was surveyed for (launch_survey.py)')
+    parser.add_argument('--intercept', action='store_true',
+                        help="price each target that moves by when the fighter can first meet it on its track (intercept.py), "
+                             "and the legs after it on a clock, in place of its window phases and its whole track")
+    parser.add_argument('--intercept-step', type=int, default=3, help='ticks between the samples of each track --intercept floods from')
+    parser.add_argument('--intercept-span', type=int, default=900, help='ticks from the search\'s first that --intercept samples')
     parser.add_argument('--windows', action=argparse.BooleanOptionalAction, default=True,
                         help="price a moving target by the phases of its cycle it breaks in, where surveyed (Beam.windowed)")
     parser.add_argument('--steer-late', action=argparse.BooleanOptionalAction, default=True,
