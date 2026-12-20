@@ -51,14 +51,18 @@ def prepare(text, fighter, course, ibg=False, build_dir=V.DEFAULT_BUILD, root=RO
     _, _, header = read_table(text)
     V.require(type(ibg) is bool, 'invalid origin mode')
     setup = I.setup_for(fighter, course)
-    pairing, codes = [fighter, course], I.gecko_for(fighter, course, ibg=ibg)
+    pairing, header_seed = [fighter, course], None
     if header:
         V.require(header.get('pairing') == pairing and header.get('setup') == setup,
                   'the playback header belongs to another fighter or course')
-        if header.get('codes') == I.gecko_for(fighter, course, ibg=not ibg):
+        try:
+            header_ibg, header_seed, extras = E.code_parts(fighter, course, header.get('codes'))
+        except (ValueError, TypeError, AttributeError):
+            extras = None
+        V.require(extras == [], 'the playback header uses extra or unregistered codes; '
+                  'Pare Lua supports the pairing codes, IBG and the seed code')
+        if header_ibg != ibg:
             raise ValueError('select the Standard or IBG mode named in the playback header')
-        V.require(header.get('codes') == codes,
-                  'the playback header uses extra or unregistered codes; Pare Lua supports the pairing codes and IBG')
 
     executed = E.sources(__file__)
     sources = {name: E.sha(data) for name, data in executed.items()}
@@ -66,7 +70,7 @@ def prepare(text, fighter, course, ibg=False, build_dir=V.DEFAULT_BUILD, root=RO
     original = text.encode()
     request = {'fighter': fighter, 'course': course, 'ibg': ibg}
     identity = {'integration': E.PARE_INTEGRATION, 'upload': E.sha(original), 'sources': sources,
-                'pairing': pairing, 'setup': setup, 'codes': codes}
+                'pairing': pairing, 'setup': setup}
     files = {'upload.lua': original}
     error = None
     try:
@@ -81,10 +85,13 @@ def prepare(text, fighter, course, ibg=False, build_dir=V.DEFAULT_BUILD, root=RO
         if header:
             V.require(header.get('clock') == origin.clock and header.get('game') == game,
                       'the playback header does not match the canonical clock or game for this origin')
+            V.require(header_seed in (None, origin.seed),
+                      "the playback header's RNG seed is not this origin's")
             V.require(isinstance(header.get('endpoint'), dict), 'invalid endpoint in the playback header')
         _, manifest = L.runtime()
         native, native_files = E.native_snapshot(build_dir, setup)
         identity.update(origin=E.sha(case_data), clock=origin.clock, runtime=manifest['identity'], game=game,
+                        codes=E.playback_codes(origin),
                         native=native, reference={'kind': 'uploaded_lua'})
         files.update(origin_files)
         files.update(native_files)
@@ -177,6 +184,7 @@ def execute(folder):
     (folder / 'inputs.lua').write_text(render(uploaded, pre))
     E.update(folder, 'extracting', 'Replaying the uploaded Lua in Dolphin')
     source = E.trial(folder, 'source', boot, codes, 'playback', identity, origin.setup, horizon)
+    E.check_startup_rng(origin, source, 'The uploaded Lua playback')
     expected = E.endpoint(source)
     E.write_json(folder / 'expected.json', {'kind': identity['reference']['kind'], 'endpoint': expected})
     V.require(expected['outcome'] == COMPLETED and not expected['remaining_slots'] and

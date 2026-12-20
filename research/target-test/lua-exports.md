@@ -124,12 +124,13 @@ unpatched module plays a table without `pre` identically. The callback sequence 
 the attachment and implemented in [lua_export_runner.lua](scripts/lua_export_runner.lua).
 The qualified setup uses four standard GC ports, neutral host controls, no memory
 card and the recorded clock. Enable only the listed Boot to BTT, unlock, Force
-Character and, for mismatches, Force Stage codes. Sheik is selected by holding A
-through the character-select stage-load sequence. **InputSaver is disabled during
-independent replay.** The helper uses a four-record neutral movie solely to set
-the clock, then switches to recording before menu navigation; movie playback is
-inactive throughout gameplay. It drives the menu with scene time, so an arbitrary
-manual menu sequence is not a substitute for the documented boot when RNG matters.
+Character, for mismatches Force Stage, and [Set RNG Seed](#rng-seed) codes. Sheik is
+selected by holding A through the character-select stage-load sequence.
+**InputSaver is disabled during independent replay.** The helper uses a four-record
+neutral movie solely to set the clock, then switches to recording before menu
+navigation; movie playback is inactive throughout gameplay. It drives the menu with
+scene time; the seed code makes the RNG independent of that path, so a manual menu
+sequence reaches the same match.
 
 Two measured timing boundaries matter:
 
@@ -186,13 +187,48 @@ recorded are not extended. An export whose record lacks inclusive endpoint
 coverage must be prepared again before downloading; GET requests never regenerate
 one automatically.
 
-Clock and setup come from the origin. Native-only seed, geometry or setup overrides
-are not exportable. The current generated-capture definitions register pairing
-codes, not additional RNG-forcing codes; an unregistered override is rejected.
-Adding such an override requires a shared capture/native definition and a replay
+Clock, setup and RNG seed come from the origin. Native-only seed, geometry or setup
+overrides are not exportable, and an unregistered override is rejected. The one
+RNG code is [Set RNG Seed](#rng-seed), which writes the origin's own seed, the value
+the capture observed and the native engine starts from; it never chooses another.
+Any other RNG-forcing code would need a shared capture/native definition and a replay
 qualification, rather than accepting an arbitrary code list from a run envelope.
 The one exception is [DTM conversions](#conversions): their registered extra codes
 are never native or capture evidence and are labelled as such.
+
+## RNG seed
+
+Melee seeds its RNG from the CPU time base during boot (`OSGetTick()` in gmmain,
+before `0x8015FFA8`), so the seed depends on the emulator build and settings, not
+on the clock or inputs. The capture runtime and the pinned Lua runtime boot to
+different seeds and the menus draw from them alike, so without the seed code a Lua
+match begins from a different RNG than its capture. A route that draws nothing random reaches its endpoint from any
+seed; one that does needs the capture's (an Ice Climbers route on Luigi's course
+leaves a target standing under the Lua runtime's seed, when an Ice Shot misses). A
+user's Dolphin boots to yet another seed, so a table must carry the seed it was
+verified with.
+
+Every export, conversion and pared table therefore lists **Set RNG Seed** after the
+pairing codes. It is a C2 hook on the epilogue of `gm_801B6428` (`0x801B65BC`, the
+replaced `lwz r0,0x1C(r1)`), which sets up the Target Test match once on leaving the
+character select. It stores the origin's seed through `HSD_RandSeedPtr`. The origin's
+seed is the RNG its capture held on entering that function (`before_course_setup`),
+and the native engine starts from the same value. Nothing in the function draws, so
+on the generated capture boot the code rewrites the value already there: captures and
+the native engine need no change, and the code is a value the evidence already holds,
+not an override. Retrying from the character select reseeds each attempt.
+
+Calibration checks that the Lua boot begins the match (scene tick 1) with the origin
+capture's RNG, and Pare checks its baseline playback the same way, so a seed code that
+fails to take effect blocks the job rather than verifying under another RNG. The
+independent `replay` command accepts tables with or without the seed code; tables
+exported before it have none and still verify only routes that draw nothing random.
+
+Why not a per-fighter seed table: one such code, written by hand, looked a seed up
+by the selected fighter and also installed itself as the match-start callback
+(`rules.on_match_start`), reseeding after the scene's stage and fighter setup. That
+is not the boundary the native engine starts from, and one seed per fighter cannot
+serve mismatch pairings, whose origins each have their own seed.
 
 ## Pre-run inputs
 
@@ -303,8 +339,10 @@ again produces an annotated file.
 Open **Pare Lua** in the viewer and upload or paste an InputSaver table from
 a completed run. Choose the fighter, course, and Standard or IBG mode for its
 qualified start. The table is parsed as data. If it has a BTT playback header,
-the pairing, mode, and clock must agree with the selected origin. Paring depends
-on the native simulator, whose model covers the pairing codes and IBG.
+the pairing, mode, clock and any seed code must agree with the selected origin. A
+header without a seed code (an export from before it) is accepted; the result lists
+the origin's seed code like any export. Paring depends on the native simulator, whose
+model covers the pairing codes, IBG and the origin's seed.
 
 Dolphin establishes the baseline by playing the submitted inputs, `pre` included.
 Paring changes nothing before tick 85, so an uploaded `pre` field stands as given in
@@ -375,8 +413,8 @@ The native engine models neither of them. A conversion's reference kind is there
 `claimed_dolphin`: the claimed endpoint must be reached by the Lua source pass and by
 the independent replay. Native agreement is not required; for a conversion with no
 extras it is recorded as an advisory. The Lua header names the reference kind and
-lists every enabled code, and `replay` accepts the pairing codes plus registered
-extras only.
+lists every enabled code, and `replay` accepts the pairing codes, the seed code and
+registered extras only.
 
 **Candidate starts.** A job calibrates once, then tries up to eight candidate starts
 in Dolphin:
@@ -418,8 +456,9 @@ at 9.65", so a mistyped time or a missing code shows in the result.
   - `GET /api/conversions[?id=]`, `/api/conversions/options` and `/api/conversions/download?id=`.
 - POSTs are same-origin only.
 
-**Limits.** Replay uses the origin's boot clock, not the recording's. A fighter
-whose moves draw on randomness may therefore not reproduce.
+**Limits.** Replay uses the origin's clock and [RNG seed](#rng-seed), not the
+recording's. A recorded run whose outcome depended on its own RNG may therefore not
+reproduce.
 
 ## Worker, retention and deployment
 
@@ -482,6 +521,19 @@ The saver-boundary test additionally uses the optional bundled Lua 5.3.1 CLI at
 distinct last-frame input against the pinned saver across duplicate-record padding
 boundaries, the saver's normalization of pre-run samples, and the patched runner
 against the pinned one.
+
+The 2026-12-19 seed checks exported Popo's 376-tick run on Luigi's course
+(`beam-ice-climbers-luigi-251-01`), blocked without the seed code: its source playback,
+replay and the downloaded file's `replay` all held the capture's RNG on every one of
+its 376 ticks. On the Lua boot, the RNG on entering `gm_801B6428` was still the
+runtime's own, yet fighter spawn held the capture's value: the store precedes the same
+ten draws the capture made from the function's entry. Re-exports of Mario/Marth IBG
+`beam-mario-marth-ibg-458-01`, Ganondorf/Mewtwo `beam-ganondorf-mewtwo-287-01` and
+`loop-ganondorf-mewtwo-ibg-268-01` verified with input tables identical to their
+earlier exports. In the runtime matrix the historical Ganondorf own-course recording
+(`historical-own`) now verifies as well. The synthetic Sheik walk (`sheik`) still
+fails as an earlier job of the same route did without the seed code: its extracted
+table starts the walk 125 frames late, so the replay misses the source from tick 126.
 
 The 2026-12-14 pre-run checks exported Ganondorf's IBG runs on Mewtwo's course:
 `loop-ganondorf-mewtwo-ibg-268-01` (393 ticks, one `pre` frame on tick 84),

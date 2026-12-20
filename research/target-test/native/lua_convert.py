@@ -5,7 +5,8 @@ Lua InputSaver table.
 A conversion is a Lua export whose route comes from a user's movie
 (dtm_convert.py) and whose expected endpoint is the completion time the user
 claims. The pairing's canonical boot replays the recorded inputs with the
-pairing codes plus any registered extras (extra_codes.py). Dolphin tries
+pairing codes, the origin's seed code (lua-exports.md#rng-seed) and any
+registered extras (extra_codes.py). Dolphin tries
 candidate gameplay starts until one completes at exactly the claimed time,
 then an independent replay must reach it too. The native engine models none of
 the extras, so this is never native or capture evidence: its reference kind is
@@ -180,7 +181,7 @@ def prepare(request, root=ROOT, start=True, retry=False, label=None):
         _, analysis, search = plan(request, data, origin, found[0])
         installed, manifest = L.runtime()
         identity.update(origin=sha(case_data), runtime=manifest['identity'], clock=origin.clock,
-                        codes=X.codes_for(fighter, course, request['extras']),
+                        codes=E.playback_codes(origin, request['extras']),
                         game=next(a['sha256'] for a in case['artifacts'] if a['role'] == 'game'),
                         reference={'kind': 'claimed_dolphin', 'endpoint': search['expected']})
         files.update(origin_files)
@@ -264,7 +265,7 @@ def describe(endpoint):
 def advisory(origin, route, identity):
     """The native engine's run of a code-free route, for comparison only; it
     never blocks a conversion, and extras put the route outside its model."""
-    if identity['codes'] != I.gecko_for(*identity['pairing']):
+    if E.code_parts(*identity['pairing'], identity['codes'])[2]:
         return {'status': 'not_modelled', 'reason': 'extra codes are not modelled natively'}
     try:
         with R.RouteSession(V.DEFAULT_BUILD / 'scene-start-probe', V.ASSET_ROOT, origin) as session:

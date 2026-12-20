@@ -54,6 +54,75 @@ ID = re.compile(r'^[0-9a-f]{64}$')
 # InputSaver's first record (buffer slot 169) is this scene tick's input.
 FIRST_INPUT = 85
 
+# The game seeds its RNG from OSGetTick() during boot (gmmain, 0x8015FF9C), so
+# each Dolphin build and setup boots to its own RNG, and a table played on
+# another emulator would not meet the one it was verified with. An origin's seed
+# is the RNG its capture held on entering gm_801B6428, which sets up the Target
+# Test match once on leaving the CSS (dtm_reference: before_course_setup); the
+# native engine starts from it. The seed code stores it at that function's
+# epilogue (lwz r0,0x1C(r1)). Nothing in the function draws, so on the
+# generated capture boot the store rewrites the value already there.
+SEED_NAME = 'Set RNG Seed'
+
+
+def seed_code(seed):
+    if type(seed) is not int or not 0 <= seed < 1 << 32:
+        raise ValueError('invalid RNG seed')
+    return {'name': SEED_NAME, 'lines': [
+        'C21B65BC 00000004',
+        f'3C60{seed >> 16:04X} 6063{seed & 0xFFFF:04X}',   # lis/ori r3, seed
+        '3C80804D 80845F94',                                # r4 = HSD_RandSeedPtr
+        '90640000 8001001C',                                # *r4 = r3; replaced instruction
+        '60000000 00000000']}
+
+
+def playback_codes(origin, extras=()):
+    """What a table from `origin` plays with: the pairing codes, the origin's
+    seed, then registered extras."""
+    fighter, course = V.pairing_of_setup(origin.setup)
+    return (I.gecko_for(fighter, course, ibg=origin.ibg) + [seed_code(origin.seed)]
+            + [X.registered(name) for name in X.normalize(extras)])
+
+
+def code_parts(fighter, course, codes):
+    """(ibg, seed, extras) of a playback code list, which is the pairing codes
+    in one mode, an optional seed code (None without one) and registered extras;
+    raises for anything else. Tables exported before the seed code have none."""
+    for ibg in (True, False):
+        base = I.gecko_for(fighter, course, ibg=ibg)
+        if codes[:len(base)] == base:
+            break
+    else:
+        raise ValueError('codes do not start with the pairing codes')
+    rest, seed = codes[len(base):], None
+    if rest and isinstance(rest[0], dict) and rest[0].get('name') == SEED_NAME:
+        lines = rest[0].get('lines')
+        try:
+            words = ''.join(lines[1].split())
+            seed = int(words[4:8] + words[12:16], 16)
+        except (TypeError, IndexError, AttributeError, ValueError):
+            raise ValueError('malformed RNG seed code') from None
+        if rest[0] != seed_code(seed):
+            raise ValueError('malformed RNG seed code')
+        rest = rest[1:]
+    extras = X.extras_of(fighter, course, I.gecko_for(fighter, course) + rest)
+    if ibg and extras:
+        raise ValueError('extra codes apply to standard origins only')
+    return ibg, seed, extras
+
+
+def origin_startup_rng(origin):
+    """The RNG the origin's capture held when its first scene tick began."""
+    case = json.loads(Path(origin.case_path).read_text())
+    return I.read_json(R._verified(R._artifact(case, 'boundary_observations')))['startup']['rng']
+
+
+def check_startup_rng(origin, result, what):
+    expected, observed = origin_startup_rng(origin), result['startup']['rng']
+    if observed != expected:
+        raise ValueError(f'{what} began the match with RNG {observed}, not the origin\'s {expected}; '
+                         'the seed code did not take effect')
+
 
 def sha(data):
     return hashlib.sha256(data).hexdigest()
@@ -261,7 +330,7 @@ def prepare(path, build_dir=V.DEFAULT_BUILD, root=ROOT, start=True, retry=False)
         if set(initialization) - {'seed', 'seed_phase', 'recipe', 'clock', 'ibg'}:
             raise ValueError('origin has unregistered initialization overrides')
         fighter, course = V.pairing_of_setup(origin.setup)
-        codes = I.gecko_for(fighter, course, ibg=origin.ibg)
+        codes = playback_codes(origin)
         installed, manifest = L.runtime()
         identity.update(origin=sha(case_data), runtime=manifest['identity'], setup=origin.setup,
                         clock=origin.clock, codes=codes)
@@ -620,7 +689,7 @@ def metadata(identity, expected, annotated=False, pre_frames=0):
         f'Expected endpoint: {json.dumps(expected, sort_keys=True)}',
         f'Reference: {identity["reference"]["kind"]}',
         *(['Expected endpoint is the claimed time, reached in Dolphin by the source playback and an',
-           'independent replay. Codes after the pairing codes are not native or capture evidence.']
+           'independent replay. Codes after the pairing and seed codes are not native or capture evidence.']
           if identity['reference']['kind'] == 'claimed_dolphin' else []),
         *([A.LEGEND] if annotated else []),
         f'Tested runtime identity: {identity["runtime"]}',
@@ -644,6 +713,9 @@ def metadata(identity, expected, annotated=False, pre_frames=0):
         'InputSaver is required for extraction only. Disable it for replay.',
         'Sheik: hold A through stage load.' if fighter == 'sheik' else 'Select the recorded fighter and course using the codes below.',
         'Setup and reproducible boot: research/target-test/lua-exports.md in the melee-decomp project.',
+        *([f'{SEED_NAME} gives the match the RNG this run was verified with, whatever Dolphin build or',
+           'menu path led there; without it, runs that use randomness can play out differently.']
+          if any(code['name'] == SEED_NAME for code in identity['codes']) else []),
         'Required Gecko codes (enable only these during playback):',
     ]
     for code in identity['codes']:
@@ -674,6 +746,7 @@ def calibrate(folder, origin, codes, identity, installed):
     InputSaver code that extraction adds."""
     boot = L.movie_header(origin.movie, 4) + origin.neutral().record * 4
     calibration = trial(folder, 'calibration', boot, codes, 'boot', identity, origin.setup, 4)
+    check_startup_rng(origin, calibration, 'The Lua boot')
     recorded = (folder / 'calibration/recorded.dtm').read_bytes()
     initial = offsets(calibration, recorded)
     # The usual gap between ticks: one tick of the few may take a poll more or fewer than its
@@ -953,8 +1026,7 @@ def playback(path, output):
     config = json.loads(lines[0])
     fighter, course = config['pairing']
     try:
-        if config['codes'] != I.gecko_for(fighter, course, ibg=True):
-            X.extras_of(fighter, course, config['codes'])
+        code_parts(fighter, course, config['codes'])
     except (ValueError, TypeError, AttributeError) as error:
         raise ValueError('playback setup does not match the registered pairing codes') from error
     if config['setup'] != I.setup_for(fighter, course):

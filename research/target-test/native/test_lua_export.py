@@ -262,7 +262,50 @@ local inputs = {{"idle", 1}, {'all', 2, 'ABXYZLRS', 0, 255, 128, 129},
         with self.prepared_context(ibg=True):
             job = E.prepare(self.route, root=exports, start=False)
         identity = json.loads((exports / job['id'] / 'identity.json').read_text())
-        self.assertEqual(identity['codes'], E.I.gecko_for('ganondorf', 'fox-targets', ibg=True))
+        self.assertEqual(identity['codes'], E.I.gecko_for('ganondorf', 'fox-targets', ibg=True) + [E.seed_code(1)])
+
+    def test_lua_boot_must_reach_the_origin_startup_rng(self):
+        origin = SimpleNamespace()
+        with patch.object(E, 'origin_startup_rng', return_value='b1357c5b'):
+            E.check_startup_rng(origin, {'startup': {'rng': 'b1357c5b'}}, 'The Lua boot')
+            with self.assertRaisesRegex(ValueError, "RNG 79474984, not the origin's b1357c5b"):
+                E.check_startup_rng(origin, {'startup': {'rng': '79474984'}}, 'The Lua boot')
+
+    def test_header_names_the_seed_code_only_when_present(self):
+        identity = {'pairing': ['ganondorf', 'mewtwo-targets'], 'clock': 1, 'runtime': 'r',
+                    'setup': {'costume': 0}, 'game': 'g', 'route': 'h', 'reference': {'kind': 'observed_reference'},
+                    'codes': E.I.gecko_for('ganondorf', 'mewtwo-targets')}
+        self.assertNotIn(E.SEED_NAME, E.metadata(identity, {}))
+        identity['codes'] = identity['codes'] + [E.seed_code(0x5AF86E3F)]
+        header = E.metadata(identity, {})
+        self.assertIn('-- $Set RNG Seed\n-- C21B65BC 00000004\n-- 3C605AF8 60636E3F', header)
+        self.assertIn('without it, runs that use randomness', header)
+
+    def test_seed_code_stores_the_origin_seed_through_the_rng_pointer(self):
+        code = E.seed_code(0x5AF86E3F)
+        self.assertEqual(code['lines'], ['C21B65BC 00000004', '3C605AF8 60636E3F', '3C80804D 80845F94',
+                                         '90640000 8001001C', '60000000 00000000'])
+        for bad in (-1, 1 << 32, '1', 1.0):
+            with self.assertRaisesRegex(ValueError, 'invalid RNG seed'):
+                E.seed_code(bad)
+
+    def test_playback_codes_split_into_mode_seed_and_extras(self):
+        fighter, course = 'ice-climbers', 'luigi-targets'
+        origin = SimpleNamespace(setup=E.I.setup_for(fighter, course), seed=0x5AF86E3F, ibg=False)
+        codes = E.playback_codes(origin, ['ucf', 'cstick'])
+        self.assertEqual(codes, E.I.gecko_for(fighter, course) + [E.seed_code(0x5AF86E3F)]
+                         + E.X.codes_for(fighter, course, ['cstick', 'ucf'])[len(E.I.gecko_for(fighter, course)):])
+        self.assertEqual(E.code_parts(fighter, course, codes), (False, 0x5AF86E3F, ['cstick', 'ucf']))
+        ibg = E.playback_codes(SimpleNamespace(**vars(origin) | {'ibg': True}))
+        self.assertEqual(E.code_parts(fighter, course, ibg), (True, 0x5AF86E3F, []))
+        # Tables exported before the seed code still name only the pairing codes.
+        self.assertEqual(E.code_parts(fighter, course, E.I.gecko_for(fighter, course)), (False, None, []))
+        tampered = [dict(code) for code in codes]
+        tampered[len(E.I.gecko_for(fighter, course))]['lines'] = ['C21B65BC 00000001', '3C605AF8 60636E3F']
+        for bad in (tampered, codes[1:], ibg + [E.X.registered('ucf')],
+                    codes + [{'name': 'Mine', 'lines': ['04000000 00000000']}]):
+            with self.assertRaises(ValueError):
+                E.code_parts(fighter, course, bad)
 
     def test_worker_crash_timeout_and_recovery(self):
         exports = self.root / 'exports'
@@ -426,6 +469,11 @@ local inputs = {{"idle", 1}, {'all', 2, 'ABXYZLRS', 0, 255, 128, 129},
             # Past the code check: the short table is the next refusal.
             with self.assertRaisesRegex(ValueError, 'omits the final frame'):
                 E.playback(path, self.root / 'extras-playback')
+            origin = SimpleNamespace(setup=config['setup'], seed=7, ibg=False)
+            config['codes'] = E.playback_codes(origin, ['cstick'])
+            path.write_text('-- BTT playback: ' + json.dumps(config) + '\nlocal inputs = {{"idle",878}}; return inputs')
+            with self.assertRaisesRegex(ValueError, 'omits the final frame'):
+                E.playback(path, self.root / 'seed-playback')
             config['codes'] = config['codes'] + [{'name': 'Mine', 'lines': ['04000000 00000000']}]
             path.write_text('-- BTT playback: ' + json.dumps(config) + '\nlocal inputs = {{"idle",963}}; return inputs')
             with self.assertRaisesRegex(ValueError, 'registered pairing codes'):
