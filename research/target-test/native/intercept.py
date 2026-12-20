@@ -20,6 +20,7 @@ Guidance only: plain distance (geometry.UPWARD for climbing), no fighter's climb
 the climbing guide. Built once per course, executable and inputs, and kept beside the guide's tables.
 """
 from array import array
+import bisect
 import hashlib
 import math
 import pickle
@@ -69,7 +70,7 @@ class Intercept:
         if log:
             log({'event': 'intercept', 'targets': list(self.slots), 'first': self.first, 'last': self.last, 'step': step,
                  'built': built})
-        self.memo = {}
+        self.memo, self.nears = {}, {}
 
     @staticmethod
     def _flood(field, place, scale, seeds, relative):
@@ -112,6 +113,39 @@ class Intercept:
                 found = float(ahead)
                 break
             index += 1
+        if len(self.memo) > 2_000_000:
+            self.memo.clear()
+        self.memo[key] = found
+        return found
+
+    def joint(self, one, other, x, y, tick, pace):
+        """The ticks from `tick` until a fighter at (x, y) can first break `one` and `other` by one move (with
+        `pace` as ticks()): the first sample at which the two are within twice the reach of a strike of each
+        other (geometry.REACH) and a place there is in time for both, each by its own flood; None where none
+        is.
+
+        The same leg priced a target at a time is the way to the first, met where it is soonest, and on from
+        there to the second: two targets whose tracks cross later are a long way apart then, and an order
+        that takes both as they pass is priced as two legs, never as the one move it is."""
+        if one not in self.floods or other not in self.floods:
+            return None
+        cell_key = (math.floor(x / G.CELL), math.floor(y / G.CELL))
+        key = (min(one, other), max(one, other), cell_key, tick, round(pace, 3))
+        found = self.memo.get(key, False)
+        if found is not False:
+            return found
+        near = self.nears.get(key[:2])
+        if near is None:
+            near = self.nears[key[:2]] = [index for index, time in enumerate(self.times)
+                                          if math.dist(self.track[time][one], self.track[time][other]) <= 2.0 * G.REACH]
+        floods, others, found = self.floods[one], self.floods[other], None
+        first = max(0, -(-(tick - self.first) // self.step))
+        for index in near[bisect.bisect_left(near, first):]:
+            ahead = self.times[index] - tick
+            cell = self.guide.field_at(self.times[index]).open_cell(x, y)
+            if cell is not None and max(floods[index][cell], others[index][cell]) / pace <= ahead:
+                found = float(ahead)
+                break
         if len(self.memo) > 2_000_000:
             self.memo.clear()
         self.memo[key] = found

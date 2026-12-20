@@ -166,21 +166,37 @@ def ranked(slots, costs, count, skip=(), hopeful=False, width=0):
 
 
 def beamed(slots, costs, count, skip, hopeful, width):
-    """ranked() by the `width` least beginnings of each length: not every order, and bounded."""
+    """ranked() by the `width` least beginnings of each length: not every order, and bounded. With --joint a
+    beginning grows by two targets at once as well, where one leg takes both (Costs.joint)."""
     import heapq
     slots = tuple(slots)
     closed = getattr(skip, 'opens', frozenset())
-    level = [(0.0, ())]
+    levels = {0: [(0.0, ())]}
     for depth in range(len(slots)):
-        grown = []
+        level = levels.pop(depth, [])
+        if depth:
+            # One beginning of each order: a pair taken together and the same two a leg each.
+            least = {}
+            for total, order in level:
+                least[order] = min(total, least.get(order, total))
+            level = heapq.nsmallest(width, ((total, order) for order, total in least.items()))
         for total, order in level:
-            before = order[-1] if order else None
+            before, since = order[-1] if order else None, costs.start + total
             for slot in slots:
                 if slot in order or (not order and slot in closed):
                     continue
-                grown.append((total + costs.leg(before, slot, costs.start + total, hopeful), order + (slot,)))
-        level = heapq.nsmallest(width if depth + 1 < len(slots) else len(grown), grown)
-    return [order for _, order in level if order not in skip][:count]
+                levels.setdefault(depth + 1, []).append((total + costs.leg(before, slot, since, hopeful), order + (slot,)))
+                if costs.joined and depth + 2 <= len(slots):
+                    for other in slots:
+                        if other == slot or other in order:
+                            continue
+                        both = costs.joint(before, slot, other, since, hopeful)
+                        if both is not None:
+                            levels.setdefault(depth + 2, []).append((total + both, order + (slot, other)))
+    final = {}
+    for total, order in levels.get(len(slots), []):
+        final[order] = min(total, final.get(order, total))
+    return [order for _, order in sorted((total, order) for order, total in final.items()) if order not in skip][:count]
 
 
 def nearby(order):
@@ -357,6 +373,7 @@ class Costs:
         self.met_pace = None    # the pace it is asked at: by the legs of the routes learned (timed), else the fighter's speed
         self.speed = None
         self.timed = []         # (target, x, y, the tick its leg began, its ticks) of each leg learned
+        self.joined = False     # two targets that pass each other priced as one leg where they do (joint)
 
     def place(self, slot, tick):
         """Where a target is at a tick, if it moves and the tick is known; else where it was when it broke."""
@@ -620,6 +637,22 @@ class Costs:
         found = [ticks for ticks in (self.intercept.ticks(after, x, y, int(since), self.met_pace) for x, y in starts) if ticks is not None]
         return min(found) if found else None
 
+    def joint(self, before, one, other, since, hopeful=False, starts=None):
+        """What a leg from `before`'s break at `since` that breaks `one` and `other` by one move is expected
+        to take (--joint): from where a fighter stands to `before` (or `starts`), until both are where one move takes them
+        and it can be there (intercept.joint); and what untried pairs have cost over hope, unless `hopeful`.
+        None where they are not sought so, or never pass each other.
+
+        On Luigi's course the routes kept take four pairs of targets by one move each, a shot or a strike
+        between two that pass each other; priced a target at a time, the pair is the way to the first and
+        on to the second from where it is then, and an order is never asked for the moment they pass."""
+        if not self.joined or self.intercept is None or since is None or \
+                not self.intercept.covers(one, int(since)) or not self.intercept.covers(other, int(since)):
+            return None
+        starts = starts or self.left_from(before, since) or self.stands(before, since)
+        found = [ticks for ticks in (self.intercept.joint(one, other, x, y, int(since), self.met_pace) for x, y in starts) if ticks is not None]
+        return min(found) + (0.0 if hopeful else self.short) if found else None
+
     def bound(self, before, after, hoped):
         """The least a pair no route has taken is taken to cost, given what is hoped of it: what a search
         spent on it before giving it up, or at its first target without getting nearer; and the least
@@ -658,10 +691,19 @@ class Costs:
         return max(least, min(hoped, hoped if rough is None else rough)) + (0.0 if hopeful or rough is not None else self.short)
 
     def estimate(self, order, hopeful=False):
-        total = 0.0
-        for before, after in zip((None,) + tuple(order), order):
-            total += self.leg(before, after, self.start + total, hopeful)
-        return total
+        """The pairs' ticks along an order, from the tick the fighter first moves; with --joint, two targets
+        in a row by one leg where that is sooner."""
+        order = tuple(order)
+        totals, befores = [0.0] + [math.inf] * len(order), (None,) + order
+        for index, after in enumerate(order):
+            total = totals[index]
+            since = self.start + total
+            totals[index + 1] = min(totals[index + 1], total + self.leg(befores[index], after, since, hopeful))
+            if index + 1 < len(order):
+                both = self.joint(befores[index], after, order[index + 1], since, hopeful)
+                if both is not None:
+                    totals[index + 2] = min(totals[index + 2], total + both)
+        return totals[-1]
 
     def ticks(self, order, hopeful=False):
         """The ticks a route in an order is expected to take, as a route's are counted: from the origin,
@@ -684,7 +726,9 @@ class Costs:
         stands = {slot: self.offsets.get(slot) or [(0.0, 0.0)] for slot in order}
         stands[None] = [(0.0, 0.0)]
         reached = {0: 0.0}          # {the stand at the target before: the least ticks to have broken it from there}
-        for before, after in zip((None,) + tuple(order), order):
+        earlier = None              # the same, a target further back (--joint: two targets by one leg from there)
+        befores = (None, None) + tuple(order)
+        for index, (before, after) in enumerate(zip((None,) + tuple(order), order)):
             moving = before in self.moving or after in self.moving
             onward = {}
             for i, total in reached.items():
@@ -720,7 +764,19 @@ class Costs:
                         cost += 0.0 if hopeful or rough is not None else self.short
                     if total + cost < onward.get(j, math.inf):
                         onward[j] = total + cost
-            reached = onward
+            if earlier is not None and self.joined:
+                # Two targets by one leg: `before` and `after` together, from where the fighter stood to the one before both.
+                first = befores[index]
+                for i, total in earlier.items():
+                    since = self.start + total
+                    (ax, ay), (ox, oy) = self.place(first, since), stands[first][i]
+                    both = self.joint(first, before, after, since, hopeful, starts=[(ax + ox, ay + oy)])
+                    if both is None:
+                        continue
+                    for j in range(len(stands[after])):
+                        if total + both < onward.get(j, math.inf):
+                            onward[j] = total + both
+            earlier, reached = reached, onward
         return self.start + min(reached.values()) + 1
 
     def untried(self, order):
@@ -969,6 +1025,10 @@ def argument_parser():
     parser.add_argument('--intercept-step', type=int, default=3, help='as frame_beam --intercept-step')
     parser.add_argument('--intercept-span', type=int, default=900, help='as frame_beam --intercept-span')
     parser.add_argument('--whole', type=float, default=0.0, help='as frame_beam --whole, for every search (needs --intercept)')
+    parser.add_argument('--joint', action='store_true',
+                        help='with --intercept: two targets that pass each other priced as one leg where they do, in the '
+                             'estimate, the chain and the bounded ranking (--rank-width; the walk of every order prices '
+                             'a target at a time)')
     parser.add_argument('--rank-width', type=int, default=0,
                         help='orders are ranked by this many least beginnings of each length (0: every order, cut by the best kept)')
     return parser
@@ -1199,6 +1259,7 @@ def main(argv=None):
             costs.phased(learned.get('windows', {}).get(origin.id, {}))
         if args.intercept:
             costs.intercept = interception(learned)
+            costs.joined = args.joint
             costs.fit()
         within = {key: (ticks, 0) for key, ticks in {**learned.get('strikes', {}).get(origin.id, {}), **learned.get('shots', {}).get(origin.id, {})}.items()}
         within.update({key: tuple(found) for key, found in learned.get('behind', {}).get(origin.id, {}).items() if key not in within})

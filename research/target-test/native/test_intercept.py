@@ -3,7 +3,8 @@
 tick past a fighter: a fighter ahead of it goes to meet it, one too slow to matter waits for it, and one
 behind it chases it at its pace; a place it never comes near is
 priced by the soonest it does; a shot's relative place meets it sooner than walking to it, when the
-shot is fired early enough to arrive with it."""
+shot is fired early enough to arrive with it; two targets that pass each other are taken together where they
+pass, and two that never do, never."""
 import math
 
 import geometry as G
@@ -37,6 +38,17 @@ def main():
     assert walk is not None and abs(walk - 46) <= 3, walk
     assert near is not None and abs(near - 37) <= 3, near
     assert I.moving(track, 0, 50) == [0] and I.moving([{0: (1.0, 1.0)}] * 10, 0, 9) == []
+    # Two targets running at each other a unit a tick, meeting at x 0 at tick 150: within 24 of each other from
+    # tick 138. A fighter 100 to the right at tick 100, at 2 a tick, is between them as they pass, about 47
+    # ticks on; two that never pass are never taken together.
+    crossing = [{0: (-150.0 + tick, 20.0), 1: (150.0 - tick, 20.0), 2: (-150.0 + tick, 120.0)} for tick in range(400)]
+    lanes = G.Field(floor, {slot: [place[slot] for place in crossing] for slot in (0, 1, 2)})
+    both = I.Intercept(G.Guide([(0, lanes)]), crossing, [0, 1, 2], 0, 399, 1, 2.0)
+    together = both.joint(0, 1, 100.0, 20.0, 100, 2.0)
+    assert together is not None and abs(together - 47) <= 3, together
+    assert both.joint(1, 0, 100.0, 20.0, 100, 2.0) == together
+    assert both.joint(0, 2, 100.0, 20.0, 100, 2.0) is None, 'apart the whole way'
+    assert both.joint(0, 1, 100.0, 20.0, 170, 2.0) is None, 'past each other'
     print('{"passed": true}')
 
 

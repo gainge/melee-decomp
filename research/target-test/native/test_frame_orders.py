@@ -417,6 +417,37 @@ def check_seed(origin, args, whole, folder):
     return len(calls)
 
 
+class Passing:
+    """intercept.Intercept's answers for three targets: 0 is ten ticks from anywhere and 1 and 2 fifty each, but
+    1 and 2 pass each other until tick 100, where one move from anywhere takes both twenty ticks on."""
+
+    def covers(self, slot, tick):
+        return True
+
+    def ticks(self, slot, x, y, tick, pace):
+        return 10.0 if slot == 0 else 50.0
+
+    def joint(self, one, other, x, y, tick, pace):
+        return 20.0 if {one, other} == {1, 2} and tick <= 100 else None
+
+
+def check_joint():
+    spots = {slot: (10.0 * (slot or 0), 0.0) for slot in (None, 0, 1, 2)}
+    costs = O.Costs({(a, b): 100.0 for a in (None, 0, 1, 2) for b in (0, 1, 2) if a != b}, 1.5, spots)
+    costs.intercept, costs.met_pace = Passing(), 1.0
+    assert costs.estimate((0, 1, 2)) == 110.0 and costs.joint(0, 1, 2, 10) is None, 'a target at a time'
+    costs.joined = True
+    assert costs.estimate((0, 1, 2)) == 30.0 and costs.estimate((1, 2, 0)) == 30.0, 'the two that pass by one leg'
+    assert costs.estimate((1, 0, 2)) == 110.0, 'apart in the order, apart in the price'
+    assert costs.chain((0, 1, 2)) == costs.start + 30.0 + 1 and costs.chain((1, 0, 2)) == costs.start + 110.0 + 1
+    late = O.Costs(costs.distance, 1.5, spots)
+    late.intercept, late.met_pace, late.joined, late.start = Passing(), 1.0, True, 95
+    assert late.estimate((0, 1, 2)) == 110.0 and late.estimate((1, 2, 0)) == 30.0, 'not once they have passed'
+    best = O.ranked((0, 1, 2), costs, 6, width=10)
+    assert set(best[:4]) == {(0, 1, 2), (0, 2, 1), (1, 2, 0), (2, 1, 0)} and len(best) == 6, best
+    assert sorted(best, key=costs.estimate) == best
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--executable', type=Path, required=True)
@@ -426,6 +457,7 @@ def main():
     check_ranked()
     check_joins()
     check_known_sooner()
+    check_joint()
     origin = R.completing_origin('fox')
     if origin is None:
         print('skip: qualified Fox case missing')

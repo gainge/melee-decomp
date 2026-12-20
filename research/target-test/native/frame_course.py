@@ -158,7 +158,7 @@ class Course:
         # two the third went unsearched, which on Samus's course was the soonest of them by forty ticks.)
         kinds = kinds or ('abc' if args.lanes == 3 or self.state['best'] is None else 'ac')
         common = [*self.shared, *self.tables, '--again', args.again, '--band', args.band, '--rough', args.rough, '--close', args.close,
-                  *self.flags, *(['--phased'] if args.phased else []), *(['--rank-width', args.rank_width] if args.rank_width else []),
+                  *self.flags, *(['--phased'] if args.phased else []), *(['--rank-width', args.rank_width] if args.rank_width else []), *(['--joint'] if args.joint else []),
                   *(['--each', args.each] if args.each else []), '--beam', args.order_beam]
         known = [known['route'] for known in self.state['known'] if known['route'] != self.state['best']]
         # What the best order's first search from the origin came to over what has been made of it since:
@@ -1088,6 +1088,7 @@ def argument_parser():
     parser.add_argument('--intercept-step', type=int, default=3, help='as frame_beam --intercept-step')
     parser.add_argument('--intercept-span', type=int, default=900, help='as frame_beam --intercept-span')
     parser.add_argument('--whole', type=float, default=0.0, help='as frame_beam --whole, for every search and pass (needs --intercept)')
+    parser.add_argument('--joint', action='store_true', help='as frame_orders --joint (needs --intercept)')
     parser.add_argument('--rank-width', type=int, default=0, help='as frame_orders --rank-width, for each round')
     parser.add_argument('--room', type=float, default=0,
                         help="as frame_beam --room, for every search and pass (0: frame_beam's own). Searches run "
