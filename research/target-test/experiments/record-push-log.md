@@ -1379,3 +1379,7 @@ innovation here.
   **345** (220 frames, 3.66): 8,1,0+9 as before, then 7 at 206, 2 at 215, 5 at 252, 3 at 273, 6 at 340 (67 ticks
   across), 4 at 344. RTA (≤317) 28 short, TAS (≤302) 43. Descent 1 began. Lanes wrote reports within minutes of
   their passes (`--rank-width`; E33b idled up to 90 min).
+- E34 descent 1 (base 343 with ways; guide-only gave up; asks 2–4 gave up): ask 10 (8,1,0,9,7,5,3,2,6,4) came to
+  **329** (204 frames, 3.40) at 04:23, 4.8 h in: 8,1,0+9 as before, 7 at 224, 3 by an ice shot (30 ticks
+  flying) at 254 and 5 a tick later, 2 and 6 together at 287, 4 at 328 (41 ticks, 13 held). The 67-tick leg to
+  6 is gone into a pair. RTA (≤317) 12 short, TAS (≤302) 27.
