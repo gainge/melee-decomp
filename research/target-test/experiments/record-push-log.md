@@ -15,6 +15,11 @@ Ticks = frames + 125. The score is seconds × 100 + 99 × subframes // 59 (`rout
 
 ## Mistakes and surprises (read first)
 
+- **Committed intercept pricing (edb28fd1e) without running the frame_beam gate test; it had been failing since
+  the launches commit (3be410023).** Two of test_frame_beam's stub beams lacked the new attributes (`intercept`,
+  `launches`). Found 12-20 when adding --whole; the stubs are fixed (864e0f37f). Run every touched test's gate
+  entry before committing, not only the new one.
+
 - **Wrote the intercept's formula as "arrive or wait", which counts arriving late as meeting.** `min max(T − t,
   d_T / pace)` priced a fighter 14 ticks from a place the target had already left as meeting it there; the A/B arm
   launched with it ran 15 minutes before a unit test of a chase caught it. The condition is `d_T / pace ≤ T − t`
@@ -1404,3 +1409,23 @@ innovation here.
   round alone came to 345 (E33b 451), and lanes no longer idled on the ranking (`--rank-width`). After round 2
   (323) the gains came from passes and trims of two orders that differ only in 3 and 5; descents 4 and 5 returned
   nothing under 322. Still 11 ticks held before the 0+9 shot and 9 before 7.
+
+## Whole-order lookahead (user's choice B, 2026-12-20)
+
+The user chose B next, with C (co-break credit) a possible follow-up depending on what B shows.
+
+- **Diagnostic first (`scratch/pl/b/tail.py`).** On the 317's own breaks, the clocked rest of the order (frame_beam's
+  chain on --intercept, pace 1.69) from each break moved by d = −9..12 ticks. The finish is far from 1:1 with
+  the break: 1 broken up to 6 ticks later finishes no later; 0+9 up to 9 later the same; 7 three to six later
+  finishes 3 sooner (a moving target breaks where it has come to, nearer the next). The estimates from each
+  break sit 3–9 ticks under the route's actual tails. The beam ranks states through their next two targets
+  (`--through-depth 2`), so it sees none of this: being early always looks better.
+- **`frame_beam --whole F` (864e0f37f).** A share of the beam (F of it) ranked by a state's ticks through every
+  target left, each met on the intercept clock where it will be when the one before is down; the other shares
+  unchanged, so what it adds can be told apart. Needs --intercept. Passed through frame_orders and
+  frame_course. Synthetic tests: a later state ahead through three targets and behind through two; the share
+  keeps its five of fifty and none without the clock or the share.
+- **Fixed-order A/B (12:36, 90 min each, arena 14, 14 G, `scratch/pl/b/`).** E34's final order
+  (8,1,0,9,7,5,3,2,6,4) from nothing with a copy of E34's vocabulary each, --intercept; arm W adds --whole 0.2.
+  The earlier fixed-order A/B (intercept or not, on E33b's order) came to 382 and 381.
+
