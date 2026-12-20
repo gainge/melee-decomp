@@ -1507,3 +1507,20 @@ The user chose C aimed at order choice over the small leg-cost fixes.
   in E34's shape.
 - Test (16:55): the joint model's picks searched whole as arm A was (beam 1500, E34's vocabulary): 5,9,4,0,1,8,
   7,3,2,6; 9,5,4,0,1,8,7,3,2,6; 8,9,0,7,3,5,1,4,2,6. Against 335 for E34's order there.
+- **The picks searched (16:55–17:50): 5,9,4,0,1,8,7,3,2,6 → 400; 9,5,4,0,… → 407; 8,9,0,7,3,5,1,4,2,6 → 420**,
+  against 335 for E34's order. The 400 audited: 9 at 96, 5 at 113, 4 at 140, 0 at 170, every target on its
+  own; then 56 ticks to 8 and 38 to 6. Not one of the pairs the model priced was taken: the model hoped 277
+  of orders built round pairs the beam has no reason to set up.
+- **The beam side (`frame_beam --joint`, `together()`):** a state's ticks through its target and the next may be
+  by the one move that takes both (intercept.joint from where the state is, held to the climbing guide for
+  either), and on from there on the clock; whichever is sooner. Synthetic test added. frame_orders and
+  frame_course pass --joint to every search. Test (17:55): the 400's order and E34's (335), each with --joint.
+- **Beam side, results (18:20):** E34's order with --joint 335, the same route as without. The 400's order with
+  --joint **453**: still no pair taken (9 93, 5 108, 4 140, 0 168, each alone), then 102 ticks to 3 from the
+  top right. Neither side of C moved a route on this course.
+- **Where B and C leave it.** Thirteen B runs, three model picks and two C runs: nothing beat 335 for a search
+  from nothing on one order, and every new ranking or pricing that moved a run moved it later. The parts these
+  rest on, the leg model (how long a fighter takes to a moving target) and now the pair model, price what the
+  beam does not do: the routes that work take their pairs by the beam's own finding (E34's 0+9, 2+6 and 3+5 all
+  came from searches and passes, not from the model). E34's 317 came from passes of a found order. All of
+  --whole, --whole-sided and --joint stay in the code, off by default.

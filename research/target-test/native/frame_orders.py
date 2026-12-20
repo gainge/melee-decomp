@@ -1065,6 +1065,8 @@ def main(argv=None):
         shared += ['--intercept', '--intercept-step', str(args.intercept_step), '--intercept-span', str(args.intercept_span)]
     if args.whole:
         shared += ['--whole', str(args.whole)]
+    if args.joint:
+        shared += ['--joint']
     report = {'origin': origin.id, 'ibg': origin.ibg, 'searched': [], 'surveyed': []}
 
     def measured(path):

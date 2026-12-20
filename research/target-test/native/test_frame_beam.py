@@ -281,6 +281,34 @@ def check_whole_sided():
     assert beam.chain(state, merit, down, 0, 2, sided=True) == 4.0 + 70.0, 'down: from where it acts again'
 
 
+class Pass(Coming):
+    """Target 0 ten ticks from anywhere and 1 sixty, and the two by one move fifteen ticks on until tick 45."""
+
+    def ticks(self, slot, x, y, tick, pace):
+        return 10.0 if slot == 0 else 60.0
+
+    def place(self, slot, tick):
+        return ((0.0, 0.0), (100.0, 0.0), (200.0, 0.0))[slot]
+
+    def joint(self, one, other, x, y, tick, pace):
+        return 15.0 if {one, other} == {0, 1} and tick <= 45 else None
+
+
+def check_joint():
+    """With --joint, a state's ticks through its target and the next are by the one move that takes both while
+    they pass each other, where that is sooner; once they have passed, a target at a time."""
+    beam = Clocked()
+    beam.intercept, beam.pace = Pass(), {0: 1.0, 1: 1.0, 2: 1.0}
+    beam.toward = lambda slot, end: 0.0
+    early = {'tick': 40, 'broken_targets': 0, 'position': (50.0, 0.0), 'velocity': (0.0, 0.0)}
+    late = dict(early, tick=50)
+    merit = (10.0, 10.0)
+    assert beam.chain(early, merit, early, 0, 2) == 70.0, 'a target at a time'
+    beam.args.joint = True
+    assert beam.chain(early, merit, early, 0, 2) == 15.0 and beam.chain(late, merit, late, 0, 2) == 70.0
+    assert beam.chain(early, merit, early, 0, 3) == 15.0 + 60.0, 'and on from the second'
+
+
 class Cutting(F.Beam):
     """A beam with only what cut() reads: one stage, and every merit of a state the number it carries."""
 
@@ -472,6 +500,7 @@ def main():
     check_whole()
     check_whole_share()
     check_whole_sided()
+    check_joint()
     origin = R.completing_origin('fox')
     if origin is None:
         print('skip: qualified Fox case missing')

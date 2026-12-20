@@ -1101,6 +1101,26 @@ class Beam:
             return None
         return max(met, self.toward(aim, end) / max(self.pace[aim], self.met_pace))
 
+    def together(self, aim, other, end):
+        """The ticks from `end` until it can first break `aim` and `other` by one move where the two pass each
+        other (--joint, intercept.joint), held to no less than the climbing guide's way to either, as met()
+        is; None where they are not sought so or never pass.
+
+        A state that makes for the target and waits there for the next to come by is behind every state
+        that breaks the first sooner, by its own figure and by the leg after it priced from the first
+        target's place; the order model's picks on Luigi's course were orders built round such pairs, and
+        their searches took not one of them."""
+        if self.intercept is None or not self.intercept.covers(aim, end['tick']) or not self.intercept.covers(other, end['tick']):
+            return None
+        (x, y), (vx, vy) = end['position'], end['velocity']
+        both = self.intercept.joint(aim, other, x + AHEAD * vx, y + AHEAD * vy, end['tick'], self.met_pace)
+        if both is None:
+            both = self.intercept.joint(aim, other, x, y, end['tick'], self.met_pace)
+        if both is None:
+            return None
+        return max(both, max(self.toward(aim, end) / max(self.pace[aim], self.met_pace),
+                             self.toward(other, end) / max(self.pace[other], self.met_pace)))
+
     def onto(self, before, slot, tick, start=None):
         """About the ticks from `before`'s break at `tick`, from where it is then (or the fighter's place
         `start`), to the break of `slot` (--intercept); None where `slot` is not sought so."""
@@ -1405,7 +1425,20 @@ class Beam:
         # quickest: a state that leaves a target for last owes it from the last of the others.
         # (Not through the whole order: every order of nine targets is a third of a million chains a state.)
         permuted = 3 <= self.args.band and 2 <= len(need) <= max(self.args.through_depth, self.args.band)
-        return ticks + (min(rest(list(left)) for left in itertools.permutations(need)) if permuted else rest(need))
+        figure = ticks + (min(rest(list(left)) for left in itertools.permutations(need)) if permuted else rest(need))
+        if clocked and getattr(self.args, 'joint', False) and need and not mask >> aim & 1:
+            both = self.together(aim, need[0], end)
+            if both is not None:
+                # Its target and the next by one move where the two pass each other (--joint), and on from there.
+                clock, total = end['tick'] + both, wait + both
+                for before, slot in zip(need, need[1:]):
+                    met = self.onto(before, slot, int(clock))
+                    if met is None:
+                        met = self.leg(before, slot, int(clock))
+                    total += met
+                    clock += met
+                figure = min(figure, total)
+        return figure
 
     @staticmethod
     def place(state, stage):
@@ -2488,6 +2521,9 @@ def argument_parser():
     parser.add_argument('--whole', type=float, default=0.0,
                         help="share of the beam ranked by a state's ticks through every target left in the order, each met "
                              "on --intercept's clock where it will be when the one before it is down (needs --intercept)")
+    parser.add_argument('--joint', action='store_true',
+                        help="with --intercept: a state's ticks through its target and the next (--through, --whole) may be "
+                             "by one move that takes both where they pass each other (intercept.joint)")
     parser.add_argument('--whole-sided', action='store_true',
                         help="--whole and --through reckon the leg after a state's target on --intercept's clock from where the "
                              "fighter will be when it is down (the target's place moved toward the fighter, as far as it is known "
