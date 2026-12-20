@@ -1401,6 +1401,6 @@ innovation here.
   Lua export verified (`local/lua-out/ice-climbers-luigi-3-20.lua`, seed code carried).
 - What intercept pricing changed: every E34 route from round 1 on broke 8 then 1 from the start and paired
   0+9 with one shot; E33b's routes began with 5,0,4 and its best kept a 33-tick hold under the block. The first
-  round alone came to 345 (E33b 451), and lanes no longer idled on the ranking (`--rank-width`). What it did not
-  do: the last 25 ticks came from passes and trims of one order family, not from the order model, which ranked no
-  order the descents bettered after round 2. Still 11 ticks held before the 0+9 shot and 9 before 7.
+  round alone came to 345 (E33b 451), and lanes no longer idled on the ranking (`--rank-width`). After round 2
+  (323) the gains came from passes and trims of two orders that differ only in 3 and 5; descents 4 and 5 returned
+  nothing under 322. Still 11 ticks held before the 0+9 shot and 9 before 7.
