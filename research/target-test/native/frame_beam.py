@@ -1338,7 +1338,8 @@ class Beam:
         # Its target still to break and not passed (--outcomes): to the break and on from it by the way it is
         # best placed for, given whichever target it goes on to.
         via = {}
-        if self.outcomes and need and not hopeful and not mask >> aim & 1 and ticks == merit[1]:
+        clocked = self.intercept is not None and not hopeful
+        if self.outcomes and need and not clocked and not hopeful and not mask >> aim & 1 and ticks == merit[1]:
             for slot in need:
                 whole = self.onward(end, aim, slot)
                 if whole is not None:
@@ -1349,7 +1350,7 @@ class Beam:
             and not mask >> aim & 1 and ticks == merit[1] and aim not in self.phases
 
         def rest(left):
-            if self.intercept is not None and not hopeful:
+            if clocked:
                 # On a clock: each target is met where it will be when the one before it is down.
                 clock, total = state['tick'] + ticks, 0.0
                 for before, slot in zip([aim] + left, left):
@@ -1382,8 +1383,9 @@ class Beam:
 
         # The ones left in their order; with a band of three or more, in whichever order of them is
         # quickest: a state that leaves a target for last owes it from the last of the others.
-        return ticks + (rest(need) if len(need) < 2 or self.args.band < 3
-                        else min(rest(list(left)) for left in itertools.permutations(need)))
+        # (Not through the whole order: every order of nine targets is a third of a million chains a state.)
+        permuted = 3 <= self.args.band and 2 <= len(need) <= max(self.args.through_depth, self.args.band)
+        return ticks + (min(rest(list(left)) for left in itertools.permutations(need)) if permuted else rest(need))
 
     @staticmethod
     def place(state, stage):
@@ -1764,7 +1766,11 @@ class Beam:
             own = min(self.chain(state, merit, end, aim, min(stage + reach - 1, total)) for merit, end in zip(merits, ends))
             least = through if plain and reach == 2 else min(
                 self.chain(state, merit, end, aim, min(stage + reach, total), not plain) for merit, end in zip(merits, ends))
-            out.append((window, aim, min(merit[0] for merit in merits), min(merit[1] for merit in merits), through, both, own, least))
+            # Through every target left, on the clock: where the targets come round, a state a few ticks later
+            # to its own can finish no later, or sooner, and only the whole order shows it.
+            whole = min(self.chain(state, merit, end, aim, total) for merit, end in zip(merits, ends)) \
+                if getattr(self.args, 'whole', 0.0) and self.intercept is not None else math.inf
+            out.append((window, aim, min(merit[0] for merit in merits), min(merit[1] for merit in merits), through, both, own, least, whole))
         return out
 
     def scores(self, asked):
@@ -1809,7 +1815,7 @@ class Beam:
                 self.log({'event': 'sound', 'stage': stage, 'depth': depth, 'tick': state['tick']})
             if stage == total:
                 # Every target is broken; the course ends on a later tick.
-                staged.setdefault((stage, 0, None), {}).setdefault(niche(state), []).append((0.0, 0.0, fine, 0.0, False, 0.0, 0.0))
+                staged.setdefault((stage, 0, None), {}).setdefault(niche(state), []).append((0.0, 0.0, fine, 0.0, False, 0.0, 0.0, 0.0))
                 continue
             # Long after the stage past it stood on ground, a stage's states are let go (score). Where that
             # stage first stood on ground this tick, it is not long after.
@@ -1817,9 +1823,9 @@ class Beam:
             asked.append((fine, state['tick'], mask, ends[fine], later is not None and depth > later + self.args.delta * LINGER))
         for (fine, _, mask, _, _), rows in zip(asked, self.scores(asked)):
             stage, state = self.stage(mask), fresh[fine][2]
-            for window, aim, by_guide, by_way, through, both, own, least in rows:
+            for window, aim, by_guide, by_way, through, both, own, least, whole in rows:
                 staged.setdefault((stage, window, aim), {}).setdefault(self.niched(fresh[fine]), []).append(
-                    (by_guide, by_way, fine, through, both, own, least))
+                    (by_guide, by_way, fine, through, both, own, least, whole))
                 levels[stage] = min(levels.get(stage, own), own)
         # What headway each stage has made on its own target: the least any state's way to it by the guide
         # was at first, and has been since. A search given up says both (run).
@@ -1844,6 +1850,7 @@ class Beam:
                     del staged[group]
         along = lambda member: (member[1], member[0])
         onward = lambda member: (member[3], member[0])
+        entire = lambda member: (member[7], member[0])
         chosen = []
         for (stage, window, aim), niches in staged.items():
             seldom = lambda member: (self.visits.get(self.place(fresh[member[2]][2], stage), 0), member[0])
@@ -1852,6 +1859,7 @@ class Beam:
             beam = self.args.beam if stage == total or (not window and aim == self.order[stage]) else int(self.args.beam * self.args.side)
             shares = [(along, int(beam * self.args.follow) if known else 0),
                       (onward, int(beam * self.args.through)),
+                      (entire, int(beam * getattr(self.args, 'whole', 0.0)) if self.intercept is not None else 0),
                       (seldom, int(beam * (self.args.wander if known else self.args.roam)))]
             picked = set()
             for members in niches.values():
@@ -2456,6 +2464,9 @@ def argument_parser():
                         help="price each target that moves by when the fighter can first meet it on its track (intercept.py), "
                              "and the legs after it on a clock, in place of its window phases and its whole track")
     parser.add_argument('--intercept-step', type=int, default=3, help='ticks between the samples of each track --intercept floods from')
+    parser.add_argument('--whole', type=float, default=0.0,
+                        help="share of the beam ranked by a state's ticks through every target left in the order, each met "
+                             "on --intercept's clock where it will be when the one before it is down (needs --intercept)")
     parser.add_argument('--intercept-span', type=int, default=900, help='ticks from the search\'s first that --intercept samples')
     parser.add_argument('--windows', action=argparse.BooleanOptionalAction, default=True,
                         help="price a moving target by the phases of its cycle it breaks in, where surveyed (Beam.windowed)")

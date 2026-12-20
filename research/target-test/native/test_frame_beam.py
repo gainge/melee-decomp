@@ -188,7 +188,7 @@ class Banded(F.Beam):
     """A beam with only what aims() and chain() read: an order, a band, and ways and legs of fixed lengths."""
 
     def __init__(self, order, band):
-        self.order, self.args, self.outcomes = order, argparse.Namespace(band=band, passing=1, through_depth=2), {}
+        self.order, self.args, self.outcomes, self.intercept = order, argparse.Namespace(band=band, passing=1, through_depth=2), {}, None
 
     def after(self, end, slot):
         return 100.0 + slot
@@ -227,12 +227,52 @@ def check_band():
         'a target broken on the way counts to its break, and what is left from where the state can act again'
 
 
+class Coming:
+    """intercept.Intercept's answers on a line: targets 0 and 2 stand at x 0 and 100, and target 1 sets off from
+    x 0 toward 2 at tick 50, three units a tick; a target is met as soon as the fighter covers the way to where it
+    is then."""
+
+    def covers(self, slot, tick):
+        return True
+
+    def place(self, slot, tick):
+        return ((0.0, 0.0), (min(90.0, max(0.0, (tick - 50) * 3.0)), 0.0), (100.0, 0.0))[slot]
+
+    def ticks(self, slot, x, y, tick, pace):
+        return abs(self.place(slot, tick)[0] - x) / pace
+
+
+class Clocked(F.Beam):
+    """A beam with only what chain() reads on --intercept's clock."""
+
+    def __init__(self):
+        self.order, self.outcomes, self.intercept, self.span, self.met_pace = [0, 1, 2], {}, Coming(), 0.0, 1.0
+        self.args = argparse.Namespace(band=1, passing=1, through_depth=2)
+
+    def leg(self, before, slot, tick):
+        raise AssertionError('every leg is met on the clock')
+
+    def back(self, passed, onward, tick):
+        return 1000.0
+
+
+def check_whole():
+    """Of two states making for target 0, the one ten ticks later to it breaks it when target 1 has come thirty
+    units on toward the last: behind through the next two targets, ahead through all three."""
+    beam = Clocked()
+    soon, late = {'tick': 40, 'broken_targets': 0}, {'tick': 40, 'broken_targets': 0}
+    through = [beam.chain(state, merit, state, 0, 2) for state, merit in ((soon, (10.0, 10.0)), (late, (20.0, 20.0)))]
+    whole = [beam.chain(state, merit, state, 0, 3) for state, merit in ((soon, (10.0, 10.0)), (late, (20.0, 20.0)))]
+    assert through == [10.0, 50.0], through
+    assert whole == [110.0, 60.0], whole
+
+
 class Cutting(F.Beam):
     """A beam with only what cut() reads: one stage, and every merit of a state the number it carries."""
 
     def __init__(self, safe):
         self.order, self.first, self.acted, self.sound, self.breaks, self.visits, self.ways = [0, 1], {0: 0}, {0: 0}, {0: 0}, None, {}, {}
-        self.scorers, self.headway = None, {}
+        self.scorers, self.headway, self.intercept = None, {}, None
         self.args = argparse.Namespace(band=1, beam=50, per=1, delta=14, follow=0.5, through=0.2, through_depth=2, spread=0.0, each=0, steer_late=True, promise=False, windows=False, until=None, until_more=0, frozen=False, room=0.0, soft=0.0, heat=25.0, wander=0.0, roam=0.2,
                                        side=0.34, safe=safe, passing=1)
         self.log = lambda row: None
@@ -247,7 +287,7 @@ class Cutting(F.Beam):
         return (end['merit'], end['merit'])
 
     def chain(self, state, merit, end, aim, upto, hopeful=False):
-        return end['merit']
+        return end.get('whole', end['merit']) if upto == len(self.order) else end['merit']
 
 
 def check_safe():
@@ -268,6 +308,28 @@ def check_safe():
     assert len(chosen) == 50 and not {1000, 1001, 1002} & set(chosen)
 
 
+def check_whole_share():
+    """The --whole share keeps the states soonest through every target left, which the other shares rank last;
+    with no share, or with no clock to reckon it on, none of them."""
+    def state(number):
+        return {'tick': 5, 'broken_targets': 0, 'motion_id': 100 + number, 'anim_frame': 3.0, 'ground_or_air': 1, 'jumps_used': 2,
+                'facing': 1.0, 'velocity': [0.0, -2.0], 'position': [float(number), 0.0], 'merit': float(number), 'whole': 1000.0 - number}
+    states = {number: state(number) for number in range(200)}
+    fresh = {number: (None, 0, found, 0, 0) for number, found in states.items()}
+    ends = {number: [found] for number, found in states.items()}
+    beam = Cutting(0.0)
+    beam.order = [0, 1, 2]
+    beam.args.whole, beam.intercept = 0.1, Coming()
+    chosen, _ = beam.cut(dict(fresh), ends, 5)
+    assert len(chosen) == 50 and set(range(195, 200)) <= set(chosen), 'five of fifty kept by their ticks through the whole order'
+    beam.intercept = None
+    chosen, _ = beam.cut(dict(fresh), ends, 5)
+    assert len(chosen) == 50 and not set(range(195, 200)) & set(chosen), 'none without the clock'
+    beam.args.whole, beam.intercept = 0.0, Coming()
+    chosen, _ = beam.cut(dict(fresh), ends, 5)
+    assert len(chosen) == 50 and not set(range(195, 200)) & set(chosen), 'none without the share'
+
+
 def check_sideways(origin, args, whole):
     """From the fighter standing, the search's expansions through a squat: some jump leaves the ground sideways."""
     with R.RouteSession(args.executable.resolve(), args.asset_root.resolve(), origin) as session:
@@ -275,7 +337,7 @@ def check_sideways(origin, args, whole):
             with world.root.keep() as walker:
                 # The tick before the route's first squat: the fighter stands, and its next input is taken.
                 start = next(tick for tick, pad in enumerate(whole, 1) if walker.step((pad,))['motion_id'] == F.SQUAT) - 1
-            beam = F.Beam(session, world, whole, argparse.Namespace(hits=0, trials=0, lift=True, promise=False, windows=False, until=None, until_more=0, plan=None, plan_only=False, drift=False, pin=False), F.Vocabulary(len(F.BUTTONS) * len(F.STICKS)), lambda row: None)
+            beam = F.Beam(session, world, whole, argparse.Namespace(hits=0, trials=0, lift=True, promise=False, windows=False, until=None, until_more=0, plan=None, plan_only=False, drift=False, pin=False, launches=False, intercept=False), F.Vocabulary(len(F.BUTTONS) * len(F.STICKS)), lambda row: None)
             # The climb the guide is given: two heights and a gravity, each measured from the engine.
             (jumps, special), gravity = beam.lift, beam.gravity
             assert jumps > 0 and special >= 0 and 0 < gravity < 1, (beam.lift, gravity)
@@ -393,6 +455,8 @@ def main():
     check_free()
     check_band()
     check_safe()
+    check_whole()
+    check_whole_share()
     origin = R.completing_origin('fox')
     if origin is None:
         print('skip: qualified Fox case missing')

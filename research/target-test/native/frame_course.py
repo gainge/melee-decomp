@@ -106,7 +106,8 @@ class Course:
                                             ('--outcomes', args.outcomes), ('--chained', args.chained), ('--pin', args.pin)) if on] + \
                      (['--through-depth', args.through_depth] if args.through_depth else []) + \
                      (['--room', args.room] if args.room else []) + \
-                     (['--intercept', '--intercept-step', args.intercept_step, '--intercept-span', args.intercept_span] if args.intercept else [])
+                     (['--intercept', '--intercept-step', args.intercept_step, '--intercept-span', args.intercept_span] if args.intercept else []) + \
+                     (['--whole', args.whole] if args.whole else [])
         # The guide's tables, one copy between every search of the loop (geometry.keep).
         self.tables = ['--tables', self.out / 'tables']
         # A search reads and writes its vocabulary whole: each of those run at once has a copy of its own.
@@ -1086,6 +1087,7 @@ def argument_parser():
                              'moves priced by when the fighter can first meet it where it will be (intercept.py)')
     parser.add_argument('--intercept-step', type=int, default=3, help='as frame_beam --intercept-step')
     parser.add_argument('--intercept-span', type=int, default=900, help='as frame_beam --intercept-span')
+    parser.add_argument('--whole', type=float, default=0.0, help='as frame_beam --whole, for every search and pass (needs --intercept)')
     parser.add_argument('--rank-width', type=int, default=0, help='as frame_orders --rank-width, for each round')
     parser.add_argument('--room', type=float, default=0,
                         help="as frame_beam --room, for every search and pass (0: frame_beam's own). Searches run "

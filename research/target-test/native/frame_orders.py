@@ -968,6 +968,7 @@ def argument_parser():
                              'the fighter can first meet it where it will be (intercept.py) in place of the fit')
     parser.add_argument('--intercept-step', type=int, default=3, help='as frame_beam --intercept-step')
     parser.add_argument('--intercept-span', type=int, default=900, help='as frame_beam --intercept-span')
+    parser.add_argument('--whole', type=float, default=0.0, help='as frame_beam --whole, for every search (needs --intercept)')
     parser.add_argument('--rank-width', type=int, default=0,
                         help='orders are ranked by this many least beginnings of each length (0: every order, cut by the best kept)')
     return parser
@@ -1002,6 +1003,8 @@ def main(argv=None):
         shared += ['--room', str(args.room)]
     if args.intercept:
         shared += ['--intercept', '--intercept-step', str(args.intercept_step), '--intercept-span', str(args.intercept_span)]
+    if args.whole:
+        shared += ['--whole', str(args.whole)]
     report = {'origin': origin.id, 'ibg': origin.ibg, 'searched': [], 'surveyed': []}
 
     def measured(path):
