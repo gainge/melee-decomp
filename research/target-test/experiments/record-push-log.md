@@ -1386,3 +1386,6 @@ innovation here.
 - E34 round 2 (05:07, 5.5 h): the 329 refined to **323** (198 frames, 3.30): 7 at 220, 5 by an ice shot at 254, 3
   at 258, 2 and 6 together at 282, 4 at 322 (40 ticks, 13 held). RTA (≤317) 6 short, TAS (≤302) 21. Descents of
   the 403 and 456 families skipped (too far behind); descent 4 from the 323 began.
+- E34 round 3 (~08:10, 8.6 h): descent 4's 322 (8,1,0,9,7,5,3,2,6,4, ask 11 and the base alike) refined to
+  322 → **320** (195 frames, 3.25) by the trim (a held tick at 191, a two-tick drop at 193). Same order as round
+  2. RTA (≤317) 3 short, TAS (≤302) 18. Descent 5 began.
