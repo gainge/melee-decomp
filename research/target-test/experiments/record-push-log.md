@@ -1565,6 +1565,19 @@ deterministic first searches won't repeat; compare E35 with E34's timeline (roun
 - **Descent 1 (21:31–00:02):** searching the base again whole gave **303**. Thirteen neighbours were tried and
   none finished sooner. Round 2 is refining the 303.
 
+- **Mistake: E35 was killed for memory at 04:00 (9.1 h of 12, 28 G peak).** I kept E34's 28 G cap, though E34
+  peaked at 27.5 G of it, with only 30 G on the host. Round 3's two passes of the 303 ran side by side, each
+  halving its states once `tidy.room()` (which reads the cgroup cap) fell under 8 G. Together they still
+  reached 28 G. Not resumed: the 3 h left were passes of a route that round 2 had already passed with no
+  gain, and descent 4 (2.5 h, 29 asks from the 303) ended on its base. Next loop on this host: 26 G, or
+  one pass at a time.
+- **E35 final: 303 ticks, 178 frames, timer 2.97** (descent 1's base, 00:02, ~5 h in). Broken
+  8,1,0+9,3,7,5,6,2,4: 8 at 117, 1 at 152, 0+9 at 176, 3 at 198, 7 at 202, 5 at 251, 6 at 267, 2 at
+  269, 4 at 302. The same six flipper hits as the 304. Pared, captured as `beam-ice-climbers-luigi-ibg-178-01`:
+  **matched_terminal** (303 of 303). Registered. Lua `local/lua-out/ice-climbers-luigi-ibg-2-97.lua`,
+  outcome verified, with the IBG and Set RNG Seed codes. That is 0.23 s under RTA (3.20) and one frame
+  over the TAS (2.95, 177 frames). E34 on the standard case: 317 at 12.7 h.
+
 ### Follow-ups after E35 (agreed with the user, 2026-12-21)
 
 The user's thoughts on routing courses with many moving targets: iterate to find the bottleneck, rebuild
