@@ -1544,19 +1544,26 @@ E34 (`--whole`, `--joint`) are off by default. Because the seed differs, E34's
 deterministic first searches won't repeat; compare E35 with E34's timeline (round 1 at 345 after 2.3 h; 317 at
 12.7 h).
 - **First searches (all done by 19:38, ~40 min):** 8,0,9,1,7,3,5,6,2,4 → **323** (lane c); the other two lanes
-  402 and 460. E34 searched the same order in its round 1 and got 444. The 323's breaks: 116, 156, 165, 175,
-  207 (two), 240 (two), 289, 322.
+  402 and 460. E34 searched the same order in its round 1 and got 444. The 323 is broken 8,1,0+9,3,7,5,6,2,4
+  (replayed): 8 at 117, 1 at 149, 0+9 at 175, 3 at 200, 7 at 210, 5 at 240, 6 at 251, 2 at 292, 4 at 322.
 - **The 323 depends on IBG** (`scratch/pl/ibg/hits.py`). It takes four flipper hits: at 112 (1%, at (19, 42)),
   117 (2%), 122 (1%) and 156, in motion 86 each time. The first three come within ten ticks, around the
   first break (116). Replayed on the standard case, the same pads take only the 112 hit and the route doesn't
   finish (outcome 0). The two cases' seeds also differ, so this replay alone can't tell how much of the
   failure comes from the seed; the hits it skips are IBG's to give.
 - **Round 1 (21:31, 2.6 h): 304 ticks, 179 frames, timer 2.99.** This beats RTA (≤316) and is 2 ticks short
-  of the TAS (≤302). The route came from the 323's pass and is broken 8,1,0+9,3,7,5+6,2,4: 8 at 116, 1 at
-  139, 0+9 at 174, 3 at 187, 7 at 201, 5+6 at 238, 2 at 259 and 4 at 303. It takes six flipper hits, at
+  of the TAS (≤302). The route came from the 323's pass and is broken in the same order, 8,1,0+9,3,7,5,6,2,4 (replayed):
+  8 at 117, 1 at 152, 0+9 at 176, 3 at 198, 7 at 202, 5 at 253, 6 at 267, 2 at 269 and 4 at 303. It takes six flipper hits, at
   112, 115, 117, 120, 153 and 224, four of them within eight ticks.
   Pared (`scratch/pl/ibg/r304-pared.json`), captured as `beam-ice-climbers-luigi-ibg-179-01`: **matched_terminal**
   (304 of 304). Registered. The Lua export waits for the loop's final route. E35 continues (descent 1).
+
+- **Mistake: I first logged both routes' breaks from the search logs' `stages`.** Those ticks mark when any
+  state in the beam first reached k breaks, not the kept route's own breaks. Corrected above from replays
+  (`sim` `break_order`; ticks as E34's audits). The 304's run notes were corrected the same way. E34's
+  audits were already replays.
+- **Descent 1 (21:31–00:02):** searching the base again whole gave **303**. Thirteen neighbours were tried and
+  none finished sooner. Round 2 is refining the 303.
 
 ### Follow-ups after E35 (agreed with the user, 2026-12-21)
 

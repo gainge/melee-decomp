@@ -345,6 +345,6 @@
   "intercept",
   "luigi-targets"
  ],
- "notes": "Popo on Luigi's course with IBG, 304 ticks (179 frames). E35 (course-63, E34's recipe on the IBG case, from nothing, fresh vocabulary): round 1's first search 8,0,9,1,7,3,5,6,2,4 at 323, refined to 304 (broken 8,1,0+9,3,7,5+6,2,4). Six flipper hits (112, 115, 117, 120, 153, 224), four within eight ticks, possible only with IBG. Pared.",
+ "notes": "Popo on Luigi's course with IBG, 304 ticks (179 frames). E35 (course-63, E34's recipe on the IBG case, from nothing, fresh vocabulary): round 1's first search 8,0,9,1,7,3,5,6,2,4 at 323, refined to 304 (broken 8,1,0+9,3,7,5,6,2,4: 8 at 117, 0+9 at 176, 4 at 303). Six flipper hits (112, 115, 117, 120, 153, 224), four within eight ticks, possible only with IBG. Pared.",
  "created": "2026-12-20"
 }
