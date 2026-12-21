@@ -1703,3 +1703,10 @@ earliest state of a set isn't a good place to go on from. The 238 with 5 and 6 d
 303's search had and couldn't finish from, as F1 and F2 had found. Being soonest to a set leaves out where
 the fighter is. So F3b, which needs kernels to matter, isn't built. Kernels may still matter defined
 another way; the next definition would need data, not a guess.
+
+### F1 test (started 2026-12-21 08:20)
+
+`scratch/pl/f1d/run.sh`, unit `btt-f1d` (26 G). Two descents from the 301's order (8,1,0,9,3,7,5,6,2,4), each
+with E35's descent settings (2.5 h, arena 30, 3 jobs, `--turned 6 --stale 15 --both --suffixes`, the same
+three ways led by the 301, E35's vocabulary frozen), one after the other. The first is plain; the second
+adds `--known` with E35's, F2's and F3a's folders as its corpus.
