@@ -1670,3 +1670,10 @@ and searches each alone (beam 300) to `--until`. It keeps the 4 soonest and runs
   node 187 is in both), and the arm measured further ended later. The gain may come from the measurement
   or from narrowing the beam to a few varied states. Control next: four of the same 24 picks at random,
   three draws, and the measured arm with 8 kept.
+- **Controls (04:51–05:09):** four of the same 24 picks at random, none measured: **304, 330, 315** (seeds 1–3).
+  The measured arm keeping 8: **301** (the same route). So narrowing alone loses (every draw is later than the
+  whole frontier's 303), and keeping the states measured soonest over two targets gains. Measuring to the
+  end with a beam of 300 kept other states and didn't gain. A narrow beam over four targets is a poorer
+  measure than over two.
+- Next: the same at every other stage of this search (3–9), to see whether the gain is local to the
+  bottleneck the map named (stage 7) or general.
