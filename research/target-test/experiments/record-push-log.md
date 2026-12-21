@@ -1692,3 +1692,14 @@ and searches each alone (beam 300) to `--until`. It keeps the 4 soonest and runs
   beats the TAS), one tie and one loss. Every stage it didn't name lost. At the stage that gained,
   random picks lost three times out of three. A real effect there, not yet a method. Not built into the
   loop; the harness stays in scratch.
+
+### F3a results (2026-12-21, 07:59–08:17)
+
+`scratch/pl/f3/forward.py` read 393 routes (E35 and F2's), 56 states and 9 kernels with 2–3 left, earliest
+first: 238 with 8,1,0,9,3,7,5 and with 5+6 down, 242, 247, 253, 257, 261, 263 and 266. Their remaining
+targets in every order gave 46 searches, each from the kernel's route at its tick, beam 1500, every
+stage due by 299. **None finished in time**: each was late by tick 300, most a target or two short. The
+earliest state of a set isn't a good place to go on from. The 238 with 5 and 6 down is the state the
+303's search had and couldn't finish from, as F1 and F2 had found. Being soonest to a set leaves out where
+the fighter is. So F3b, which needs kernels to matter, isn't built. Kernels may still matter defined
+another way; the next definition would need data, not a guess.
