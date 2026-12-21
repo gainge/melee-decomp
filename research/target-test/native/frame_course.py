@@ -772,6 +772,7 @@ class Course:
                                           '--hours', args.descend_hours, '--arena', args.arena, '--jobs', args.descend_jobs, '--turned', args.descend_turned,
                                           '--stale', args.descend_stale, *(['--both'] if args.descend_both else []),
                                           *(['--suffixes'] if args.descend_suffixes else []),
+                                          *(['--known', self.out] if args.descend_known else []),
                                           *(['--ways', *self.own(order), *self.ways(order, args.descend_ways)] if args.descend_ways else []),
                                           *(['--tried', *map(str, [path for path in earlier if path.exists()])] if earlier else []),
                                           *(['--resume-base', ended[tuple(order)]] if tuple(order) in ended else []), '--',
@@ -991,6 +992,7 @@ def argument_parser():
                         help="a descent's searches go by the ways of the best route and this many other orders' best routes "
                              "(and as many searches given up), as a pass's do; 0: by the guide alone")
     parser.add_argument('--descend-turned', type=int, default=0, help='as order_descent --turned')
+    parser.add_argument('--descend-known', action='store_true', help="as order_descent --known, with the loop's own searches")
     parser.add_argument('--descend-stale', type=int, default=0, help='as order_descent --stale')
     parser.add_argument('--descend-both', action='store_true', help='as order_descent --both')
     parser.add_argument('--descend-suffixes', action='store_true', help='as order_descent --suffixes')

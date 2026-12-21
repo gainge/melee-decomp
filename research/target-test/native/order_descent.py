@@ -78,6 +78,7 @@ RUN = 3         # targets in a run at least, for the runs turned about (--turned
 ENDING = 3      # targets left at most, after a near miss's lead, whose other orders are asked (--suffixes)
 LEAD = 8        # ticks ahead of the base, with the same targets broken, that make an ask a near miss
 RISE = 20.0     # units of climbing a run turned about must save to be asked for so
+KNOWN = 10      # neighbours asked for as known sooner, those with the most to gain
 
 
 def neighbours(order):
@@ -147,12 +148,65 @@ def turned(order, walk, count):
     return [other for _, other in sorted(out)][:count]
 
 
-def queue(order, walk, tried, turn=0):
-    """[(first target disturbed, last, order, which queue)] of the orders to ask for and not yet tried, as they are asked."""
+def corpus(folders):
+    """{frozenset of targets: (the soonest tick any search logged under `folders` first had them all broken,
+    the order it broke them in)}.
+
+    A search's stage k of its order is the order's first k targets broken, and the tick it is first reached
+    is the soonest any state of that search had them. Every search a loop runs logs its stages, those
+    given up included, so this is the soonest the system has come to each state of the course it has seen."""
+    earliest = {}
+    for folder in folders:
+        for log in sorted(Path(folder).rglob('*.log.jsonl')):
+            order = None
+            with open(log) as stream:
+                for line in stream:
+                    if not line.startswith(('{"event": "start"', '{"event": "stage"')):
+                        continue
+                    try:
+                        row = json.loads(line)
+                    except ValueError:
+                        continue
+                    if row['event'] == 'start':
+                        order = row.get('order')
+                    elif order and row.get('stage'):
+                        key = frozenset(order[:row['stage']])
+                        if key not in earliest or row['tick'] < earliest[key][0]:
+                            earliest[key] = (row['tick'], tuple(order[:row['stage']]))
+    return earliest
+
+
+def known(order, reached, earliest):
+    """The orders that break the base's first k targets as the search that had them soonest did, and the
+    rest as the base does, where that search had them sooner than the base's (`reached`, its stages' first
+    ticks): those with the most ticks to gain first.
+
+    A state of the course (which targets are down) reached sooner by another way is the only comparison
+    that needs no model: a different set of targets down is a different course left. Such an order may be
+    many moves from the base; the search, not a model, found the state, and the ask is judged by the
+    search again."""
+    order, gain = tuple(order), {}
+    for k in range(2, len(order)):
+        found = earliest.get(frozenset(order[:k]))
+        if found is None or k not in reached or found[1] == order[:k] or found[0] >= reached[k]:
+            continue
+        other = found[1] + order[k:]
+        gain[other] = max(gain.get(other, 0), reached[k] - found[0])
+    return sorted(gain, key=lambda other: (-gain[other], other))[:KNOWN]
+
+
+def queue(order, walk, tried, turn=0, sooner=()):
+    """[(first target disturbed, last, order, which queue)] of the orders to ask for and not yet tried, as they are asked.
+    `sooner`: known()'s orders, asked first of each round of the queues."""
     order = tuple(order)
     rows = {row[2]: row for row in neighbours(order) if row[2] not in tried}
     out, by = [], [other for other in passed(order, walk) if other in rows]
     up = [other for other in turned(order, walk, turn) if other in rows] if turn else []
+    for other in sooner:
+        if other not in rows and other not in tried and other != order:
+            differ = [index for index, (a, b) in enumerate(zip(order, other)) if a != b]
+            rows[other] = (differ[0], differ[-1], other)
+    ahead = [other for other in sooner if other in rows]
     if walk[0] != order and walk[0] not in tried:
         # (Any order has a first and a last target it differs in, and stands in the base's state past the last.)
         differ = [index for index, (a, b) in enumerate(zip(order, walk[0])) if a != b]
@@ -160,8 +214,8 @@ def queue(order, walk, tried, turn=0):
         out.append((differ[0], differ[-1], walk[0], 'own'))
     few = list(rows)
     while rows:
-        for name in ['few'] * (TURN - 1) + ['passed'] + (['turned'] if turn else []):
-            source = by if name == 'passed' else up if name == 'turned' else few
+        for name in (['known'] if ahead else []) + ['few'] * (TURN - 1) + ['passed'] + (['turned'] if turn else []):
+            source = by if name == 'passed' else up if name == 'turned' else ahead if name == 'known' else few
             while source and source[0] not in rows:
                 source.pop(0)
             if source:
@@ -208,6 +262,9 @@ def main(argv=None):
                              'refined to 432, and its last hour of asks had found nothing')
     parser.add_argument('--turned', type=int, default=0,
                         help='a fourth queue, one ask in four: at most this many runs turned about, those saving the most climbing first (0: none)')
+    parser.add_argument('--known', type=Path, nargs='*', default=[],
+                        help="folders of searches' logs (a loop's own): where one of them had the base's first targets down "
+                             "sooner, that order of them and the base's after is asked first of each round of the queues (known())")
     parser.add_argument('--ways', type=Path, nargs='*', default=[],
                         help='known routes whose ways to each target every search goes by (frame_beam --ways): a base '
                              'searched by the guide alone starts behind the refined route its order came from')
@@ -288,7 +345,10 @@ def main(argv=None):
                 tried.add(tuple(row['order']))
     stale = 0       # asks answered since the base last changed
     while time.time() - began < args.hours * 3600:
-        waiting = queue(base, walked(args.case, args.build_dir, args.asset_root, out / 'best.json'), tried, args.turned)
+        sooner = known(base, reached, corpus([*args.known, out])) if args.known else ()
+        if sooner:
+            say(event='known', orders=[list(other) for other in sooner])
+        waiting = queue(base, walked(args.case, args.build_dir, args.asset_root, out / 'best.json'), tried, args.turned, sooner)
         if not waiting:
             break
         running, better, stale = [], None, 0

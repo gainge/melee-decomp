@@ -107,6 +107,8 @@ TESTS = [
          note='synthetic wall, floor, ceiling and platform guidance; no game assets needed'),
     Test('intercept', 'test_intercept.py', sanitized=False, quick=True,
          note='a target that moves is met where it will be: met ahead, waited for, chased, shot at its place when the shot arrives; no game assets needed'),
+    Test('order_descent', 'test_order_descent.py', sanitized=False, quick=True,
+         note="the descent's queues: the soonest each state of the course was had by any logged search, and the base's first targets down sooner by another order asked first; no game assets needed"),
     Test('fobj', 'test_fobj.py', sanitized=False, quick=True,
          note="joint animation key streams: every track of every course archive decodes and re-encodes to the same keys, Fox's moving target keys, synthetic float tracks sample where their points say; course archives optional"),
     Test('virtual_stage', 'test_virtual_stage.py',

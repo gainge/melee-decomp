@@ -1593,3 +1593,23 @@ the gate entry of every touched test runs before its commit.
   (its place and speed at its tick) by prefixes that break other targets before it, the entry being a
   goal priced like a moving target (intercept's floods from a place at a tick). The design is written in
   this log before any code; build and test follow without a further check (the user's choice).
+
+### F1 (2026-12-21, during E35)
+
+- **The map** (`scratch/pl/f1/lag.py`, routes replayed; E35's 31 routes so far): the 304 is 1 tick behind the
+  soonest the corpus has all ten (the 303). Lag builds over legs to 1 (+7), 3 (+10), 5 (+15) and 6 (+13), and
+  peaks at 28 with eight targets down (266 against 238). No one leg holds most of it, so the plan's leg queue
+  isn't indicated as written.
+- **The comparison needs the same set.** A first version ranked neighbours by any state on their way that
+  the corpus had sooner than the base had as many targets. It put ten asks on "9 alone at 88 against 8
+  alone at 116": different sets of targets down are different courses left, and comparing them needs a
+  model. Only the same set reached sooner by another order needs none.
+- **Built: `order_descent --known`** (loop: `--descend-known`, the loop's own folder). The corpus is
+  every search log's stages: each stage's first tick, as the set of the order's first k targets, and the
+  order that had it. Where some search had the base's first k targets down sooner by another order, the
+  descent asks for that order followed by the base's rest. Such an order may be several moves from the base,
+  and it's asked first in each round of the queues, at most 10 (`KNOWN`). The search judges it as usual,
+  from the base's frontier where they part. Synthetic test `test_order_descent.py` (gate entry
+  `order_descent`).
+- On E35's descent 1 as it stood, it asks one order (8,1,9,0,…). On E34's folder, read at its end, it asks
+  2–4 a base. That's hindsight: those folders hold searches that came later.
