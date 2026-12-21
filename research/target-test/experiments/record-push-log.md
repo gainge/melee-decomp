@@ -1613,3 +1613,28 @@ the gate entry of every touched test runs before its commit.
   `order_descent`).
 - On E35's descent 1 as it stood, it asks one order (8,1,9,0,…). On E34's folder, read at its end, it asks
   2–4 a base. That's hindsight: those folders hold searches that came later.
+
+### F3 design (2026-12-21, before code)
+
+**What counts as a kernel, with no model.** Any route a search wrote (complete or reached) is replayed,
+and each of its breaks is a state: the set of targets down, the tick, and the route to there. Different
+sets of targets down are different courses left, so only states with the same set are compared. A
+kernel is the earliest route-backed state for its set S: the soonest the system has had exactly those
+targets down, whatever got it there (a shot, a pass, two targets in one move, a hit off a hazard).
+Every kernel has a route that reaches it.
+
+**F3a, forward (built first).** From each kernel with two or three targets left, search every order of
+those targets from the kernel's route at its tick (`frame_beam --route R --from-tick t --order …`, which
+keeps R's inputs before t). Settings and frozen vocabulary are the loop's. The result is the soonest
+completion known from that kernel. This generalises the descent's `--suffixes`, which only finishes a
+neighbour that led the base with the base's own set, to every kernel in the corpus. The arm runs every
+kernel on E35's corpus at its end, and a finish sooner than E35's best is captured.
+The cost is about 2–6 searches per kernel, each over 40–80 ticks.
+
+**F3b, backward (only if F3a or the data say kernels matter).** A kernel's stretch is fixed in time
+(the targets and flippers move on fixed tracks), so it can be met like a moving target. Its entry, the
+place and speed at the tick its stretch begins, becomes a goal priced by intercept's floods from a
+place at a tick. A search reaches that entry by any targets first (a different S'), then runs the
+stretch's targets on from there. The stretch's inputs can't be replayed from a different state, so the
+search finds the stretch again from where it meets the entry. This needs a goal kind the beam doesn't
+have yet; the design is to be written in full before any code.
