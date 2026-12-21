@@ -1651,3 +1651,22 @@ place at a tick. A search reaches that entry by any targets first (a different S
 stretch's targets on from there. The stretch's inputs can't be replayed from a different state, so the
 search finds the stretch again from where it meets the entry. This needs a goal kind the beam doesn't
 have yet; the design is to be written in full before any code.
+
+### F2 results (2026-12-21)
+
+Harness `scratch/pl/f2/lookahead.py`, unit `btt-f2` (26 G, 17 G peak, 46 min). The source is descent 1's base
+frontier, stage 7 (tick 237, before target 5), from the search that found the 303. Of its 8277 states, 1393
+have six down. The harness picks 24 of those, each farthest from those picked before it by place and speed,
+and searches each alone (beam 300) to `--until`. It keeps the 4 soonest and runs a full beam (1500, the
+303's settings and frozen vocabulary) from those alone.
+- **Control, the whole frontier: 303**, the 303 again to the tick (the search is deterministic).
+- **Two targets ahead (to 8 down): 301 ticks, 176 frames, timer 2.93. That beats the TAS (2.95) by a frame.**
+  Kept states measured 238, 246, 249, 249. Broken 8,1,0+9,3,7,5,6,2,4: 5 at 252, 6 at 253, 2 at 266, 4 at
+  300 (the 303: 5 at 251, 6 at 267, 2 at 269, 4 at 302). The same six flipper hits. Pared, captured as
+  `beam-ice-climbers-luigi-ibg-176-01`: **matched_terminal** (301 of 301). Registered. Lua
+  `local/lua-out/ice-climbers-luigi-ibg-2-93.lua`, outcome verified.
+- **To the end (four ahead): 303.** Kept states measured 305, 309, 314, 315 (beam 300 each to the end).
+- **What this does and doesn't show.** One gain, from one frontier. The two arms kept different states (only
+  node 187 is in both), and the arm measured further ended later. The gain may come from the measurement
+  or from narrowing the beam to a few varied states. Control next: four of the same 24 picks at random,
+  three draws, and the measured arm with 8 kept.
