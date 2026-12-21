@@ -1714,3 +1714,17 @@ adds `--known` with E35's, F2's and F3a's folders as its corpus.
   cap to 26 G but kept E35's three searches at once, without checking a descent's peak. Its base gave 301
   again. Restarted 10:16 with two searches at once in both arms (`--jobs 2`), otherwise unchanged; the
   partial run is kept as `f1d/plain-oom`.
+- **F1 test result (10:15–15:15, peak 25.9 G of 26):** plain **301**, 9 asks, no better; `--known` **301**, 9
+  asks, no better. The corpus offered one known order (8,1,9,0,3,7,5,6,2,4: the corpus had 0, 1, 8 and 9 down by
+  that order sooner than the base's own stage-4 tick). It kept pace to 8 down (239 against 238)
+  and was given up at target 2 (267 against 259). **No gain.** On this corpus the same-set comparison finds
+  almost nothing: nearly every route in it descends from the 301's order, so its states are the base's own.
+  The queue stays in the code, off by default; it needs a corpus of different orders to say anything.
+
+### Where the follow-ups leave Popo on Luigi's course (IBG)
+
+**301 (2.93) beats the TAS (2.95), found by F2's measured lookahead at the stage F1's map named.** The
+controls show that measuring there gains where random picks lose; it is not yet a method (one gain, one tie
+and one loss at mapped stages, none on the standard case). F1's queue and F3a found nothing. F3b isn't
+built. Two memory kills (E35 at 28 G, the first F1 try at 26 G with three jobs): this host's searches need a
+measured peak before a cap is chosen.
