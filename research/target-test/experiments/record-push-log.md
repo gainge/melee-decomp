@@ -1524,3 +1524,22 @@ The user chose C aimed at order choice over the small leg-cost fixes.
   beam does not do: the routes that work take their pairs by the beam's own finding (E34's 0+9, 2+6 and 3+5 all
   came from searches and passes, not from the model). E34's 317 came from passes of a found order. All of
   --whole, --whole-sided and --joint stay in the code, off by default.
+
+## Popo on Luigi's course with IBG (user's request, 2026-12-20)
+
+The user asked for a clean-slate run with IBG on. Neither reference run uses it, and IBG wouldn't change
+either of them, so the bars are the same: RTA ≤317 ticks, TAS ≤302. What IBG could add here: the three moving
+flippers hit for 1% with long throws, and in standard play each hit leaves the fighter intangible
+for 90 ticks after its next motion change. IBG skips that grant, so two flipper boosts close together become
+possible. The search doesn't price boosts on purpose (see "Hazard boosts"); a boost is kept only when a beam
+state happens to take one and scores well.
+
+### E35. E34's recipe on the IBG case (started 2026-12-20 18:55)
+
+Case `ice-climbers-on-luigi-ibg-cal-01` was calibrated today: both boots agree, `matched_interval` 240, seed
+1526872630 (standard 1526230591). The run uses `local/tour/course-63-ice-climbers-luigi-ibg.sh` under unit
+`btt-course-63`. Its command is E34's with nothing changed except the case, the folder and a fresh vocabulary
+(`ice-climbers-luigi-ibg-63.pkl`, absent at launch): 28 G cap, 12 h, `--target 301`. The flags added since
+E34 (`--whole`, `--joint`) are off by default. Because the seed differs, E34's
+deterministic first searches won't repeat; compare E35 with E34's timeline (round 1 at 345 after 2.3 h; 317 at
+12.7 h).
