@@ -1543,3 +1543,11 @@ Case `ice-climbers-on-luigi-ibg-cal-01` was calibrated today: both boots agree, 
 E34 (`--whole`, `--joint`) are off by default. Because the seed differs, E34's
 deterministic first searches won't repeat; compare E35 with E34's timeline (round 1 at 345 after 2.3 h; 317 at
 12.7 h).
+- **First searches (all done by 19:38, ~40 min):** 8,0,9,1,7,3,5,6,2,4 → **323** (lane c); the other two lanes
+  402 and 460. E34 searched the same order in its round 1 and got 444. The 323's breaks: 116, 156, 165, 175,
+  207 (two), 240 (two), 289, 322.
+- **The 323 depends on IBG** (`scratch/pl/ibg/hits.py`). It takes four flipper hits: at 112 (1%, at (19, 42)),
+  117 (2%), 122 (1%) and 156, in motion 86 each time. The first three come within ten ticks, around the
+  first break (116). Replayed on the standard case, the same pads take only the 112 hit and the route doesn't
+  finish (outcome 0). The two cases' seeds also differ, so this replay alone can't tell how much of the
+  failure comes from the seed; the hits it skips are IBG's to give.
