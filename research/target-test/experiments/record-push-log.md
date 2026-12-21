@@ -1710,3 +1710,7 @@ another way; the next definition would need data, not a guess.
 with E35's descent settings (2.5 h, arena 30, 3 jobs, `--turned 6 --stale 15 --both --suffixes`, the same
 three ways led by the 301, E35's vocabulary frozen), one after the other. The first is plain; the second
 adds `--known` with E35's, F2's and F3a's folders as its corpus.
+- **Mistake: the first try was killed for memory at 10:14** (26 G, after 1.9 h and 6 asks). I lowered the
+  cap to 26 G but kept E35's three searches at once, without checking a descent's peak. Its base gave 301
+  again. Restarted 10:16 with two searches at once in both arms (`--jobs 2`), otherwise unchanged; the
+  partial run is kept as `f1d/plain-oom`.
