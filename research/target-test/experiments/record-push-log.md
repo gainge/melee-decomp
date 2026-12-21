@@ -1551,3 +1551,9 @@ deterministic first searches won't repeat; compare E35 with E34's timeline (roun
   first break (116). Replayed on the standard case, the same pads take only the 112 hit and the route doesn't
   finish (outcome 0). The two cases' seeds also differ, so this replay alone can't tell how much of the
   failure comes from the seed; the hits it skips are IBG's to give.
+- **Round 1 (21:31, 2.6 h): 304 ticks, 179 frames, timer 2.99.** This beats RTA (≤316) and is 2 ticks short
+  of the TAS (≤302). The route came from the 323's pass and is broken 8,1,0+9,3,7,5+6,2,4: 8 at 116, 1 at
+  139, 0+9 at 174, 3 at 187, 7 at 201, 5+6 at 238, 2 at 259 and 4 at 303. It takes six flipper hits, at
+  112, 115, 117, 120, 153 and 224, four of them within eight ticks.
+  Pared (`scratch/pl/ibg/r304-pared.json`), captured as `beam-ice-climbers-luigi-ibg-179-01`: **matched_terminal**
+  (304 of 304). Registered. The Lua export waits for the loop's final route. E35 continues (descent 1).
