@@ -1557,3 +1557,32 @@ deterministic first searches won't repeat; compare E35 with E34's timeline (roun
   112, 115, 117, 120, 153 and 224, four of them within eight ticks.
   Pared (`scratch/pl/ibg/r304-pared.json`), captured as `beam-ice-climbers-luigi-ibg-179-01`: **matched_terminal**
   (304 of 304). Registered. The Lua export waits for the loop's final route. E35 continues (descent 1).
+
+### Follow-ups after E35 (agreed with the user, 2026-12-21)
+
+The user's thoughts on routing courses with many moving targets: iterate to find the bottleneck, rebuild
+around the limiting section, invest earlier to set it up, and route outward from a high-value kernel. These
+are thoughts to iterate on, not directives. The user chose the IBG case first (E35's corpus, 304 as the
+bar), then the standard case once something gains. Everything stays objective and transferable, with no
+semantic labels such as "flipper hit" or "multi-break": bottlenecks and kernels are measured from the
+system's own routes, never chosen by an agent. Each follow-up gets a synthetic test before its arm, and
+the gate entry of every touched test runs before its commit.
+
+- **F1. Bottleneck map, then a descent queue from it.** The corpus is every route E35's searches wrote: round
+  searches, passes and descent tries, each with its break ticks. For each break in the best route, the lag
+  is its tick less the earliest tick any corpus route reached the same set of broken targets (the same state
+  of the course, reached by another way). The legs ranked by lag are the bottlenecks. First as analysis; if
+  the worst leg holds most of the lag, add a descent queue, `lagging`, that asks first for the neighbours
+  that move the targets around that leg. Test: a descent from E35's final best with and without the
+  queue, at equal hours, one at a time.
+- **F2. Measured lookahead at bottlenecks.** B's idea with the search, not the leg model, as judge. At
+  the stage before a bottleneck leg, take the cut's most varied states (a few tens) and run a small beam
+  from each through the next one or two targets. Keep the states whose measured continuation is soonest.
+  Test: fixed-order arms from nothing on E35's final order (beam 1500, as B's matrix), with and without,
+  plus a pass of the best.
+- **F3. Kernels.** A kernel is a stretch of a corpus route that reaches its set of broken targets
+  earliest, by the widest margin over every other corpus route, whatever caused it. Forward: search the rest of the
+  course from the kernel's end state, every order of the targets left. Backward: reach the kernel's entry
+  (its place and speed at its tick) by prefixes that break other targets before it, the entry being a
+  goal priced like a moving target (intercept's floods from a place at a tick). The design is written in
+  this log before any code; build and test follow without a further check (the user's choice).
