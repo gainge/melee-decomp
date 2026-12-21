@@ -1677,3 +1677,12 @@ and searches each alone (beam 300) to `--until`. It keeps the 4 soonest and runs
   measure than over two.
 - Next: the same at every other stage of this search (3–9), to see whether the gain is local to the
   bottleneck the map named (stage 7) or general.
+- **Stage sweep (05:10–07:15), two ahead, 4 kept, against the 303:** stage 3 **330**, 4 **355**, 5 **327**,
+  6 **318**, 7 **301**, 9 **310**. Stage 8 shares stage 7's frontier, because 5 and 6 first fell on one tick
+  (238), so the 301 is that stage's test too. (The harness crashed there; it now looks ahead from the states
+  with the most targets down short of the stage.) Only the stage the map named gains. Narrowing to four
+  states early costs the beam its spread for every target after, so this lookahead belongs at a
+  bottleneck, not everywhere.
+- **Transfer queued, standard case:** E34's descent-4 base (322, the order of E34's 317), whose map puts the
+  largest leg lag into target 7 (stage 5, +15) and the next into 2 (stage 8, +6). Arms: stage 5 with a
+  control, then stage 8.
