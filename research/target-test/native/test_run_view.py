@@ -191,9 +191,25 @@ def javascript(compressed, frames):
     require(out['clock'] == '13.77' and out['cs'] == 1446, f'JS clock {out["clock"]} {out["cs"]}')
     require(out['next'] == 9 and out['prev'] == 5 and out['none'] is None, f'JS breaks {out}')
     require(out['nth'] == [None, 5, 9, 9, None], f'JS nth break per target {out["nth"]}')
-    require(out['best'] == ['b', 'ibg'], f'JS best per pairing and mode: {out["best"]}')
+    require(out['best'] == ['ibg'], f'JS one best per pairing whatever the mode: {out["best"]}')
     require(out['kinds'] == ['ok', 'info', 'dim', 'bad', 'dim'] and out['label'] == 'KneeBend (24)', f'JS kinds {out}')
     return True
+
+
+def records(folder):
+    """One record per pairing; a file in the shape with `ibg_records` still
+    loads, its entries filling pairings `records` lacks."""
+    legacy = folder / 'records-legacy.json'
+    legacy.write_text(json.dumps({'schema': 'btt.run-records.v1',
+                                  'records': {'fox/fox-targets': {'centiseconds': 1}},
+                                  'ibg_records': {'fox/fox-targets': {'centiseconds': 2}, 'mario/marth-targets': {'centiseconds': 760}}}))
+    require(RV.records(legacy) == {'fox/fox-targets': {'centiseconds': 1}, 'mario/marth-targets': {'centiseconds': 760}},
+            f'legacy records merged: {RV.records(legacy)}')
+    require(RV.records(folder / 'missing.json') == {}, 'no records file')
+    current = json.loads(RV.RECORDS.read_text())
+    require('ibg_records' not in current and all(type(r.get('ibg', False)) is bool and r['centiseconds'] > 0
+                                                 for r in current['records'].values()), 'records.json holds one record map')
+    return len(current['records'])
 
 
 def pads():
@@ -262,7 +278,7 @@ def server(folder):
     path = RV.write_run(run, runs)
     # The temporary runs root stands in for a scan root: a path the server may read.
     with mock.patch.object(RV, 'evidence_for', lambda sha: {'status': 'prediction', 'validation': None}), \
-            mock.patch.object(RV, 'records', lambda path=None, ibg=False: {'fox/fox-targets': {'centiseconds': 2 if ibg else 1}}), \
+            mock.patch.object(RV, 'records', lambda path=None: {'fox/fox-targets': {'centiseconds': 1, 'ibg': True}}), \
             mock.patch.object(RV, '_extra_roots', [runs]):
         httpd = RV.make_server('127.0.0.1', 0, RV.Index(runs, [], StubCache()), StubCache())
         threading.Thread(target=httpd.serve_forever, daemon=True).start()
@@ -273,8 +289,8 @@ def server(folder):
             status, body = get(base + '/api/runs')
             index = json.loads(body)
             require(status == 200 and [r['name'] for r in index['runs']] == ['served-01'] and index['records'], 'index served')
-            require(index['records']['fox/fox-targets']['centiseconds'] == 1 and
-                    index['ibg_records']['fox/fox-targets']['centiseconds'] == 2, 'records served per mode')
+            require(index['records'] == {'fox/fox-targets': {'centiseconds': 1, 'ibg': True}} and 'ibg_records' not in index,
+                    'one record map served for every run')
             require(index['replay'] is True and 'fox' in index['fighters'], 'index catalog')
             status, body = get(base + '/api/run?path=' + str(path))
             require(status == 200 and json.loads(body)['stub'] is True, f'run served {status} {body[:200]}')
@@ -442,6 +458,7 @@ def main():
         report['envelope'] = envelope(folder)
         report['scan'] = scan(folder)
         report['server'] = server(folder)
+        report['records'] = records(folder)
         report['conversions'] = conversions(folder)
         report['replay'] = replay(args.executable, args.asset_root, folder)
     report['passed'] = True

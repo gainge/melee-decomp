@@ -46,6 +46,14 @@ def main():
         rows = rescan()
         found = next(row for row in rows if row.get('route_path') == path)
         assert found['evidence']['status'] == 'prediction' and not found['registered']
+        # An IBG run's delta is against its pairing's one record.
+        records = V.records()
+        ibg = next(row for row in rows if row.get('ibg') and row.get('registered') and row.get('claimed')
+                   and f"{row['fighter']}/{row['course']}" in records)
+        record = records[f"{ibg['fighter']}/{ibg['course']}"]['centiseconds']
+        page.locator('#f-text').fill(ibg['name'])
+        expect(page.locator('#run-rows tr').filter(has_text=ibg['name']).locator('.delta')).to_contain_text(
+            f'vs {record // 100}.{record % 100:02d}')
         page.locator('#f-text').fill(Path(temporary).name)
         row = page.locator('#run-rows tr').filter(has_text=found['name'])
         expect(row).to_be_visible()

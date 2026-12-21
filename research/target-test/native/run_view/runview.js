@@ -47,13 +47,14 @@ const Core = (() => {
   }
   const pairing = (row) => `${row.fighter}/${row.course}`;
 
-  // The fastest completed run of each pairing, by id.
+  // The fastest completed run of each pairing, by id. IBG times count alike
+  // with standard ones, so a pairing has one best whatever its runs' modes.
   function bestPerPairing(rows) {
     const best = new Map();
     for (const row of rows) {
       const time = timeOf(row);
       if (!time || row.error || !row.fighter) continue;
-      const key = pairing(row) + (row.ibg ? '/ibg' : '');
+      const key = pairing(row);
       if (!best.has(key) || time.centiseconds < timeOf(best.get(key)).centiseconds) best.set(key, row);
     }
     return new Set([...best.values()].map((r) => r.id));
@@ -288,11 +289,10 @@ if (typeof document !== 'undefined') (() => {
     const rows = filtered();
     const best = Core.bestPerPairing(S.rows);
     const records = (S.index && S.index.records) || {};
-    const ibgRecords = (S.index && S.index.ibg_records) || {};
     const body = $('run-rows');
     fill(body, rows.map((r) => {
       const time = Core.timeOf(r);
-      const record = (r.ibg ? ibgRecords : records)[Core.pairing(r)];
+      const record = records[Core.pairing(r)];
       const delta = time && record ? time.centiseconds - record.centiseconds : null;
       const status = r.error ? 'error' : (r.evidence && r.evidence.status) || 'prediction';
       const replayNote = r.replay && r.replay.error ? el('span', { class: 'sub error' }, 'replay failed') :
@@ -306,7 +306,7 @@ if (typeof document !== 'undefined') (() => {
       el('td', { class: 'num' }, time ? el('div', { class: 'time' }, Core.clockOfCs(time.centiseconds)) :
         r.replay && r.replay.error ? el('span', { class: 'error' }, 'replay failed') : el('span', { class: 'sub' }, r.claimed ? 'incomplete' : '…'),
       replayNote,
-      delta != null ? el('span', { class: 'delta' }, `${delta >= 0 ? '+' : ''}${(delta / 100).toFixed(2)} vs ${Core.clockOfCs(record.centiseconds)}`) : null,
+      delta != null ? el('span', { class: 'delta' }, `${delta >= 0 ? '+' : ''}${(delta / 100).toFixed(2)} vs ${Core.clockOfCs(record.centiseconds)}${record.ibg ? ' (IBG)' : ''}`) : null,
       el('div', {}, badge(status, Core.evidenceKind(r.error ? 'error' : status)))));
       return tr;
     }));

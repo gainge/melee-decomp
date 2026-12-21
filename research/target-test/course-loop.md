@@ -371,9 +371,10 @@ the code.
   so whichever mode runs second would start from what the first learned. For a fair
   comparison, give each loop its own copy of the same starting vocabulary (the
   dashboard's **Isolated copy**) and keep one loop on the host at a time.
-- **Results stay by mode.** `references.py report` lists each mode on its own line, and
-  the viewer badges IBG runs and keeps a best for each mode. IBG times are compared only
-  with external references marked `glitch`.
+- **One standard for both modes.** IBG times are as valid as standard ones, so a
+  pairing has one record and both modes are compared with it. `references.py report`
+  lists each mode's runs on their own line against the same standard, and the viewer
+  badges IBG runs and records set with the glitch.
 
 ## Another fighter
 

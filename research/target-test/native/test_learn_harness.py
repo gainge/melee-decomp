@@ -371,9 +371,10 @@ def referenced(folder):
     """Route references: the floors' completed cases become per-pairing
     entries by kind (a human recording, a clean-start native route, a route
     whose origin chain reaches a recording), human and native times come from
-    their kinds alone, external entries survive a rebuild and a glitch entry
-    is never the standard; the report joins a ledger row to its run's timer
-    and prints the ratio."""
+    their kinds alone, external entries survive a rebuild, a glitch entry and
+    an IBG human time count in the standard like any other, and the report
+    joins a ledger row to its run's timer and prints the ratio, an IBG run's
+    against the same standard as a standard run's."""
     import references as RF
     root = folder / 'refs'
     cases = {'fox-human': ('css-dtm/fox/fox1.dtm', None, 1118, 796), 'fox-clean': ('routes/fox-clean/x.dtm', 'fox-fox-on-fox-cal-01', 1528, 1042),
@@ -414,10 +415,11 @@ def referenced(folder):
     assert value['pairings']['marth-on-marth'] == {'registered': [{'case': 'marth-human', 'kind': 'human', 'centiseconds': 1565, 'tick': 1064}],
                                                    'external': [], 'human': 1565, 'native': None}
     assert value['pairings']['luigi-on-luigi']['human'] is None and len(value['pairings']['luigi-on-luigi']['external']) == 1
-    assert RF.standard_of(fox, 'human') == 1118 and RF.standard_of(fox, 'tas') == 600 and RF.standard_of(fox, 'rta') == 730
-    assert RF.standard_of(value['pairings']['luigi-on-luigi'], 'tas') is None
-    assert RF.standard_of(fox, 'tas', ibg=True) == 300
-    assert RF.standard_of(fox, 'rta', ibg=True) is None
+    assert RF.standard_of(fox, 'human') == 1118 and RF.standard_of(fox, 'tas') == 300 and RF.standard_of(fox, 'rta') == 730
+    assert RF.standard_of(value['pairings']['luigi-on-luigi'], 'tas') == 285
+    assert RF.standard_of({'human': 1118, 'human_ibg': 900}, 'human') == 900
+    assert RF.standard_of({'human': None, 'human_ibg': 900}, 'human') == 900
+    assert RF.standard_of({'human': None}, 'human') is None
     assert json.loads(output.read_text()) == value, 'the file is the built value'
     runs = root / 'runs'
     for seed, cs in ((11, 2236), (12, 1677)):
@@ -434,7 +436,13 @@ def referenced(folder):
                      {'arm': 'b', 'item': 'marth-on-marth', 'runs': 1, 'completed': 1, 'timed': 0, 'median_cs': None, 'best_cs': None,
                       'standard': 'human', 'reference_cs': 1565, 'median_ratio': None, 'best_ratio': None, 'native_cs': None}], lines
     tas = RF.report(ledger, value, 'W', arms=['a'], standard='tas', root=root)
-    assert tas[0]['reference_cs'] == 600 and tas[0]['best_ratio'] == 2.79, tas
+    assert tas[0]['reference_cs'] == 300 and tas[0]['best_ratio'] == 5.59, tas
+    (runs / 's14').mkdir()
+    (runs / 's14' / 'report.json').write_text(json.dumps({'best_centiseconds': 450, 'ibg': True}))
+    ibg_ledger = ledger + [{'suite': 'W', 'arm': 'a', 'item': 'fox-on-fox', 'seed': 14, 'completed': True, 'run': str(runs / 's14')}]
+    both = RF.report(ibg_ledger, value, 'W', arms=['a'], standard='human', root=root)
+    assert [(l.get('ibg', False), l['best_cs'], l['reference_cs'], l['native_cs']) for l in both] == \
+        [(False, 1677, 1118, 1528), (True, 450, 1118, 500)], both
     # A snapshot sheet: times, a partial run, a pairing not shown completable, a blank, a non-course column.
     sheet = root / 'times.csv'
     sheet.write_text(',Fox,Marth,Seak\nFox,6.38,6.87,0.25\nC.Falcon,8.43,9 targets,1.25\nMr.G&W,-,,1.41\n')

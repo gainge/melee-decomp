@@ -20,9 +20,12 @@ times a route can be compared with and the provenance of each:
   (`import-csv`: fighters by row, courses by column; a cell may hold a time,
   a partial result such as "9 targets", or "-" for a mismatch pairing not
   yet shown completable) or are entered by hand, each with its source.
-  IBG runs have their own captured starts and times. Standard runs use
-  unflagged references and IBG runs can use external times marked glitch.
-  The sheets do not identify which mechanic produced an unflagged time.
+  IBG runs have their own captured starts, but their times are as valid as
+  standard ones, so both modes are judged against the same references: the
+  fastest of every entry of the requested kind, glitch or not. `glitch` on an
+  external entry and the `_ibg` registered times record how a time was set,
+  not what it may be compared with. The sheets do not identify which mechanic
+  produced an unflagged time.
 
 `build` rebuilds the registered part from the floors and keeps the external
 entries; `report` joins ledger rows (their runs' `best_centiseconds`) to the
@@ -189,13 +192,13 @@ def import_csv(path, kind, references=REFERENCES, root=ROOT):
     return {'kind': kind, 'source': source, 'entries': imported, 'skipped_columns': skipped}
 
 
-def standard_of(entry, standard, ibg=False):
-    """The fastest recorded time eligible for the requested mode and standard."""
+def standard_of(entry, standard):
+    """The fastest recorded time of the requested standard, in either mode."""
     if standard == 'human':
-        return entry.get('human_ibg' if ibg else 'human')
-    times = [e['centiseconds'] for e in entry.get('external', [])
-             if e.get('kind') == standard and e.get('glitch', False) is ibg and e.get('centiseconds')]
-    return min(times, default=None)
+        times = [entry.get('human'), entry.get('human_ibg')]
+    else:
+        times = [e.get('centiseconds') for e in entry.get('external', []) if e.get('kind') == standard]
+    return min((t for t in times if t), default=None)
 
 
 def search_report(row, root=ROOT):
@@ -223,7 +226,7 @@ def report(rows, references, suite, arms=None, standard='human', root=ROOT):
         for item, ibg in sorted({(r['item'], r['ibg']) for r in out if r['arm'] == arm}):
             group = [r for r in out if r['arm'] == arm and r['item'] == item and r['ibg'] == ibg]
             times = [r['time'] for r in group if r['completed'] and r['time'] is not None]
-            reference = standard_of(pairings.get(item, {}), standard, ibg)
+            reference = standard_of(pairings.get(item, {}), standard)
             best = min(times) if times else None
             lines.append({'arm': arm, 'item': item, 'runs': len(group), 'completed': sum(r['completed'] for r in group),
                           'timed': len(times), 'median_cs': round(median(times)) if times else None, 'best_cs': best,

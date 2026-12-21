@@ -474,10 +474,10 @@ no training. The frame-level search superseded them
   against, per pairing, in
   [`puzzles/route-references-v1.json`](puzzles/route-references-v1.json):
   registered cases' completion times and external records read from the snapshot
-  sheets in [`../resources/`](../resources/), each with its source (a `glitch`
-  entry is shown, never the standard). `report` prints route times as a ratio to
-  the standard, one line per mode. Branch ticks say what a route cost to find;
-  this says how fast it is.
+  sheets in [`../resources/`](../resources/), each with its source (`glitch`
+  annotates an entry that counts like any other). `report` prints route times as a
+  ratio to the standard, one line per mode against the same standard. Branch ticks
+  say what a route cost to find; this says how fast it is.
 
 ### Capture
 

@@ -387,7 +387,7 @@ The origin defines the rules for one run. Standard requests retain their existin
 
 The native executable consumes the mode before scene initialization. The successful return of the extracted `gm_8016B014` reads that startup choice. Forks and arena workers inherit it, which keeps mode selection out of the tick protocol. The same startup option applies during independent case validation. [Native extraction](native/build_skeleton.py#L1458) · [Session command](native/route.py) · [Case validation](native/dtm_native.py)
 
-Discovery, refinement and capture submission take the route's origin through the usual `--case` interface. Resuming a search requires a matching origin for its measured results. The viewer and reference reports keep best times by mode. An IBG run can use an external benchmark only when the entry explicitly marks it as glitched. Lua route exports carry the pairing's codes into playback. [Search and resume](native/frame_course.py) · [Timing references](native/references.py) · [Capture submission](native/route_capture.py) · [Lua export](native/lua_export.py)
+Discovery, refinement and capture submission take the route's origin through the usual `--case` interface. Resuming a search requires a matching origin for its measured results. IBG times are as valid as standard ones, so the viewer and reference reports compare both modes with one record per pairing and annotate IBG runs and glitch-set records. Lua route exports carry the pairing's codes into playback. [Search and resume](native/frame_course.py) · [Timing references](native/references.py) · [Capture submission](native/route_capture.py) · [Lua export](native/lua_export.py)
 
 ### Background: coverage as needed
 

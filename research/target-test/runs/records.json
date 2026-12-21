@@ -1,6 +1,6 @@
 {
   "schema": "btt.run-records.v1",
-  "description": "Human records per pairing (fighter/course), in the score's centiseconds, for the run viewer's comparison column: `records` for standard runs, `ibg_records` for runs with the Invincibility Bypass Glitch. User-supplied reference points, never evidence.",
+  "description": "Human records per pairing (fighter/course), in the score's centiseconds, for the run viewer's comparison column. One record per pairing: standard and Invincibility Bypass Glitch runs are equally valid and are compared with the same record; an entry carries `\"ibg\": true` when the record itself was set with the glitch. User-supplied reference points, never evidence.",
   "records": {
     "ganondorf/fox-targets": {
       "centiseconds": 1245,
@@ -45,12 +45,10 @@
     "ice-climbers/luigi-targets": {
       "centiseconds": 295,
       "source": "TAS record (Popo alone) supplied by the user on 2026-12-19 (resources/MM_Times_TAS.csv agrees); the RTA record given is 3.20"
-    }
-  },
-  "ibg_records": {
+    },
     "mario/marth-targets": {
       "centiseconds": 760,
-      "source": "TAS record supplied by the user on 2026-12-09 (compared with IBG runs as in earlier work); the RTA record given is 7.78"
+      "source": "TAS record supplied by the user on 2026-12-09; the RTA record given is 7.78"
     }
   }
 }

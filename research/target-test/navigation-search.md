@@ -25,8 +25,9 @@ from one demonstration.
 Every route is a native prediction until a Dolphin capture matches it through
 completion. Optimized/sanitized cold-replay agreement checks native consistency only.
 The Invincibility Bypass Glitch is a property of a case's start state
-([plan](native-plan.md#optional-invincibility-bypass-glitch-ibg)); an IBG route is compared
-only with references marked as using it.
+([plan](native-plan.md#optional-invincibility-bypass-glitch-ibg)); its times are as valid as
+standard ones, so an IBG route is compared with the same references, and IBG is an
+annotation on a time.
 
 ## Status
 
@@ -54,7 +55,7 @@ completion and registered in the [run viewer](run-viewer.md):
 
 Frames are ticks minus 125 on every case run so far. The reference times are the user's
 snapshot sheets ([`resources/`](resources/)) and [`runs/records.json`](runs/records.json);
-the sheets do not say which rules a time keeps (IBG, clips, burner hits), so a route
+the sheets do not say which rules a time keeps (clips, burner hits), so a route
 under one is not by that alone a record. Every figure is one run on one seed. The seeds
 are coarse first routes from `search.py --reach-pricing`; the Kirby's run began from the
 segment controller's route because the seeder never completed that course. Ganondorf
@@ -229,7 +230,7 @@ measured from the engine by placing the fighter (guidance, never evidence):
 A loop result is one run on one pairing, its settings and seed recorded in the evidence
 log, its best route captured with `route_capture.py` and counted only on a
 `matched_terminal` comparison. It is judged on the in-game timer against the user's
-reference sheets, standard and IBG apart (`references.py report`), and registered as a
+reference sheets, standard and IBG runs alike (`references.py report`), and registered as a
 run. A change to the search is judged by a course run of several hours on one seed;
 there is no cheaper screen.
 
