@@ -1686,3 +1686,9 @@ and searches each alone (beam 300) to `--until`. It keeps the 4 soonest and runs
 - **Transfer queued, standard case:** E34's descent-4 base (322, the order of E34's 317), whose map puts the
   largest leg lag into target 7 (stage 5, +15) and the next into 2 (stage 8, +6). Arms: stage 5 with a
   control, then stage 8.
+- **Transfer, standard case (07:15–07:58):** control (whole frontier) **322**, E34's base again to the tick.
+  Stage 5 (the largest leg lag): **327**, with kept states measured 227, 227, 229, 231. Stage 8: **322**.
+  No gain. **Where F2 stands:** at the stages the map names, one gain (IBG stage 7, 303 → 301, which
+  beats the TAS), one tie and one loss. Every stage it didn't name lost. At the stage that gained,
+  random picks lost three times out of three. A real effect there, not yet a method. Not built into the
+  loop; the harness stays in scratch.
