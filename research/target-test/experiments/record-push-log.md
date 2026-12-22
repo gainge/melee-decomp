@@ -1758,3 +1758,10 @@ fresh vocabulary, `--hours 5.5`, `--descend-jobs 2`, 26 G, `--target 277`.
   Round 1 (3.8 h, twice E35's) refined 343 → 341 (order 8,0,9,4,1,6,2,5,3,7) and 355 → 351. Round 2
   (1.8 h) kept nothing sooner. No descent fit in 5.5 h. So for F2, the 341's order was searched once
   with its frontiers saved (`scratch/gw/f2/base.sh`, the loop's settings, the 341 as its way).
+- **F2 on E36 (02:56–03:50).** The 341's order was searched once with frontiers saved (341 again). **The route
+  map is flat**: its 15-route corpus (no descents) has no state sooner than the 341's own, so it names
+  nothing. The map needs the varied routes descents leave. The search's own first ticks were used instead,
+  where the beam had k targets down against where the route did. Those are where E35's bottleneck also
+  showed (238 against 267). Lag grows most into target 1 (stage 5: 223 against 241) and into 5 (stage 8: 271
+  against 286). Control **341**; stage 5 **343** (kept measured 264–270); stage 8 **352**. **No gain: F2
+  doesn't carry over to Game & Watch here.** At mapped stages so far: 1 gain, 2 ties, 4 losses.
