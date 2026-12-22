@@ -51,18 +51,29 @@ int native_steer_index(int site, int options, int drawn)
     return asked < 0 ? drawn : asked;
 }
 
+/* Eleven draws the game can make, the least and the greatest among them, evenly between (rng_steer.py's DRAWS). */
+static const float draws[11] = {
+    0 / 65536.0f, 6554 / 65536.0f, 13107 / 65536.0f, 19660 / 65536.0f, 26214 / 65536.0f, 32768 / 65536.0f,
+    39321 / 65536.0f, 45874 / 65536.0f, 52428 / 65536.0f, 58982 / 65536.0f, 65535 / 65536.0f };
+
 /* A flame's two draws, speed and then angle, are one roll of 22: eleven angles at each end of the speeds. */
 float native_steer_flame(int angle, float drawn)
 {
-    static const float draws[11] = {
-        0 / 65536.0f, 6554 / 65536.0f, 13107 / 65536.0f, 19660 / 65536.0f, 26214 / 65536.0f, 32768 / 65536.0f,
-        39321 / 65536.0f, 45874 / 65536.0f, 52428 / 65536.0f, 58982 / 65536.0f, 65535 / 65536.0f };
     if (!native_steer) return drawn;
     /* None of the 22 is what the game rolled, so the drawn outcome is past them. */
     if (!angle) steer_offer(3, 22, 22);
     int asked = steer_asked(22);
     if (asked < 0) return drawn;
     return angle ? draws[asked % 11] : asked < 11 ? draws[0] : draws[10];
+}
+
+/* A roll of one angle. None of the eleven is what the game rolled, so the drawn outcome is past them. */
+float native_steer_angle(int site, float drawn)
+{
+    if (!native_steer) return drawn;
+    steer_offer(site, 11, 11);
+    int asked = steer_asked(11);
+    return asked < 0 ? drawn : draws[asked];
 }
 
 /* Whether Peach pulls an item (0 is yes), then which of the six chances it is: the stick's X at the pull. */

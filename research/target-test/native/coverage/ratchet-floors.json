@@ -4424,6 +4424,148 @@
         }
       ],
       "rng_codes": true
+    },
+    {
+      "id": "ice-climbers-rng-blizzard-01",
+      "case_file": "research/target-test/local/phase5/rng-blizzard-01-case/case.json",
+      "setup": {
+        "selection": 32,
+        "fighter": 10,
+        "stage": 47,
+        "costume": 0,
+        "port": 0
+      },
+      "case_sha256": "13f96a06f74aa6c64cccba6547c7886105191ec692f2c1965577de06315059f8",
+      "reference_sha256": "c36955b6e85a0675a76415f97180ff199c233ddad6be801b41683b1cb086a11c",
+      "endpoint": {
+        "kind": "bounded",
+        "tick": 311,
+        "outcome": null
+      },
+      "floor": 311,
+      "stop": {
+        "category": "matched_interval",
+        "tick": null,
+        "symbol": null,
+        "message": null,
+        "action": null
+      },
+      "measured_build": [
+        {
+          "sanitized": false,
+          "tree": {
+            "revision": "a94552f739ce7955ba2c5b2d67dcaf7e6bf64895",
+            "dirty": true,
+            "diff_sha256": "c9b95cfe05cd52b9c7c64e86965d859012492fedd38f9ed8128f0972bb800d29",
+            "untracked_sources": []
+          }
+        },
+        {
+          "sanitized": true,
+          "tree": {
+            "revision": "a94552f739ce7955ba2c5b2d67dcaf7e6bf64895",
+            "dirty": true,
+            "diff_sha256": "c9b95cfe05cd52b9c7c64e86965d859012492fedd38f9ed8128f0972bb800d29",
+            "untracked_sources": []
+          }
+        }
+      ],
+      "rng_codes": true
+    },
+    {
+      "id": "ice-climbers-rng-blizzard-air-01",
+      "case_file": "research/target-test/local/phase5/rng-blizzard-air-01-case/case.json",
+      "setup": {
+        "selection": 32,
+        "fighter": 10,
+        "stage": 51,
+        "costume": 0,
+        "port": 0
+      },
+      "case_sha256": "6c86d0cb41eb2c445c94cf89569ab6138b6d4f3e05e939a866996788e5788fb2",
+      "reference_sha256": "3e5670a7bdec066008a6f08f35f1f0f24816033ce6eceb9ef7437b93cfce9f4e",
+      "endpoint": {
+        "kind": "bounded",
+        "tick": 483,
+        "outcome": null
+      },
+      "floor": 483,
+      "stop": {
+        "category": "matched_interval",
+        "tick": null,
+        "symbol": null,
+        "message": null,
+        "action": null
+      },
+      "measured_build": [
+        {
+          "sanitized": false,
+          "tree": {
+            "revision": "a94552f739ce7955ba2c5b2d67dcaf7e6bf64895",
+            "dirty": true,
+            "diff_sha256": "c9b95cfe05cd52b9c7c64e86965d859012492fedd38f9ed8128f0972bb800d29",
+            "untracked_sources": []
+          }
+        },
+        {
+          "sanitized": true,
+          "tree": {
+            "revision": "a94552f739ce7955ba2c5b2d67dcaf7e6bf64895",
+            "dirty": true,
+            "diff_sha256": "c9b95cfe05cd52b9c7c64e86965d859012492fedd38f9ed8128f0972bb800d29",
+            "untracked_sources": []
+          }
+        }
+      ],
+      "rng_codes": true
+    },
+    {
+      "id": "ice-climbers-rng-blizzard-ibg-01",
+      "case_file": "research/target-test/local/phase5/rng-blizzard-ibg-01-case/case.json",
+      "setup": {
+        "selection": 32,
+        "fighter": 10,
+        "stage": 51,
+        "costume": 0,
+        "port": 0
+      },
+      "case_sha256": "36f292fcaf690db9809cc2b6433a8b68c1c84ec036c890d45a29c7f859e883e4",
+      "reference_sha256": "e3fc72ac98069fe93f6e4963494d5f444f28d1a26e7ae62fad966b471348b952",
+      "endpoint": {
+        "kind": "bounded",
+        "tick": 483,
+        "outcome": null
+      },
+      "floor": 483,
+      "stop": {
+        "category": "matched_interval",
+        "tick": null,
+        "symbol": null,
+        "message": null,
+        "action": null
+      },
+      "measured_build": [
+        {
+          "sanitized": false,
+          "tree": {
+            "revision": "a94552f739ce7955ba2c5b2d67dcaf7e6bf64895",
+            "dirty": true,
+            "diff_sha256": "c9b95cfe05cd52b9c7c64e86965d859012492fedd38f9ed8128f0972bb800d29",
+            "untracked_sources": []
+          }
+        },
+        {
+          "sanitized": true,
+          "tree": {
+            "revision": "a94552f739ce7955ba2c5b2d67dcaf7e6bf64895",
+            "dirty": true,
+            "diff_sha256": "c9b95cfe05cd52b9c7c64e86965d859012492fedd38f9ed8128f0972bb800d29",
+            "untracked_sources": []
+          }
+        }
+      ],
+      "ibg": true,
+      "rng_codes": true
     }
   ]
 }

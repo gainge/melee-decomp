@@ -57,10 +57,10 @@ def _pick(options):
     return (*_gate(0x280C0000 | options, 8), 0x7D836378)     # mr r3, r12
 
 
-FLAME_ANGLES = 11
+ANGLES = 11
 # The game's own draws nearest an even spread, k/65536: the least and the greatest it can make are the ends.
-FLAME_DRAWS = tuple(round(k * 65535 / (FLAME_ANGLES - 1)) for k in range(FLAME_ANGLES))
-_FLAME_WORDS = (0x00000000, 0x3DCCD000, 0x3E4CCC00, 0x3E999800, 0x3ECCCC00, 0x3F000000,
+DRAWS = tuple(round(k * 65535 / (ANGLES - 1)) for k in range(ANGLES))
+_DRAW_WORDS = (0x00000000, 0x3DCCD000, 0x3E4CCC00, 0x3E999800, 0x3ECCCC00, 0x3F000000,
                 0x3F199900, 0x3F333200, 0x3F4CCC00, 0x3F666600, 0x3F7FFF00)
 
 
@@ -92,7 +92,7 @@ MISFIRE = Site(2, 'Green Missile', 2, 'src/melee/ft/kinds/ftLuigi/ftluigispecial
                (('HSD_Randi(sa->x44_LUIGI_GREENMISSILE_MISFIRE_CHANCE)',
                  'native_steer_index(2, 2, HSD_Randi(sa->x44_LUIGI_GREENMISSILE_MISFIRE_CHANCE))'),),
                'X=1: misfire; X=2: none', lasts='move')
-FLAME = Site(3, 'flame', 2 * FLAME_ANGLES, 'src/melee/it/kinds/itkoopaflame.c',
+FLAME = Site(3, 'flame', 2 * ANGLES, 'src/melee/it/kinds/itkoopaflame.c',
              (('rng = HSD_Randf();\n        min = attrs->x8_min_speed;',
                'rng = native_steer_flame(0, HSD_Randf());\n        min = attrs->x8_min_speed;'),
               ('rng = HSD_Randf();\n        range = attrs->x14_max_angle',
@@ -105,7 +105,10 @@ PULL = Site(5, 'pull', 3, 'src/melee/ft/kinds/ftPeach/ftpeachspeciallw.c',
             (('HSD_Randi(da_x14) == 0', 'native_steer_pull(0, GET_FIGHTER(gobj)->input.lstick[0].x, HSD_Randi(da_x14)) == 0'),
              ('randi = HSD_Randi(odds);', 'randi = native_steer_pull(1, GET_FIGHTER(gobj)->input.lstick[0].x, HSD_Randi(odds));')),
             'control stick X at the pull: Bob-omb to 0.3, Mr. Saturn to 0.4, Beam Sword beyond', lasts='held')
-SITES = {site.id: site for site in (NEEDLE, MISFIRE, FLAME, SAUSAGE, PULL)}
+PUFF = Site(6, 'blizzard puff', ANGLES, 'src/melee/it/kinds/itclimbersblizzard.c',
+            (('rand = HSD_Randf();', 'rand = native_steer_angle(6, HSD_Randf());'),),
+            'X=1..11: lowest to highest', looks=(1, 3, 6, 9, 11))
+SITES = {site.id: site for site in (NEEDLE, MISFIRE, FLAME, SAUSAGE, PULL, PUFF)}
 
 _FLAME_CODE = [
     *Hook(0x802ACDB4, 0xC07D0008, (             # the speed's draw, in f1
@@ -115,7 +118,7 @@ _FLAME_CODE = [
         0xC02B0000)).lines(),                   # lfs f1, 0(r11)
     *Hook(0x802ACDD4, 0xC05D0010, (             # the angle's
         *_gate(0x280C0016, 0x4C), 0x280C000B, 0x41800008, 0x398CFFF5,   # past 11, less 11
-        0x558C103A, 0x48000031, *_FLAME_WORDS,  # slwi r12, r12, 2; bl over the angles
+        0x558C103A, 0x48000031, *_DRAW_WORDS,  # slwi r12, r12, 2; bl over the angles
         0x7D6802A6, 0x7C2B642E)).lines()]       # mflr r11; lfsx f1, r11, r12
 
 # fighter -> (its sites, its code's name, its code)
@@ -127,6 +130,9 @@ FIGHTERS = {
               Hook(0x80142AE4, 0x2C030000, _pick(2)).lines()),
     'bowser': ((FLAME,), 'RNG: Flame Speed and Angle (C-Stick X)', _FLAME_CODE),
     'giga-bowser': ((FLAME,), 'RNG: Flame Speed and Angle (C-Stick X)', _FLAME_CODE),
+    'ice-climbers': ((PUFF,), 'RNG: Blizzard Angle (C-Stick X)', Hook(0x802C2278, 0xC09E000C, (
+        *_gate(0x280C000B, 0x40), 0x558C103A, 0x48000031, *_DRAW_WORDS,     # slwi r12, r12, 2; bl over the angles
+        0x7D6802A6, 0x7C2B642E)).lines()),                                  # mflr r11; lfsx f1, r11, r12
     # As many outcomes as the draw has: `cmplw r12, r28`.
     'game-and-watch': ((SAUSAGE,), 'RNG: Chef Arc (C-Stick X)',
                        Hook(0x8014E5EC, 0x5464103A, (*_gate(0x7C0CE040, 8), 0x7D836378)).lines()),

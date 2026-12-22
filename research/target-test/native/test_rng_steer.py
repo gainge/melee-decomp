@@ -67,9 +67,9 @@ class Registry(unittest.TestCase):
         self.assertLessEqual(struct.unpack('f', struct.pack('f', RS.MAX_OPTIONS / 80))[0], 0.28)
 
     def test_flame_words_are_draws_the_game_can_make(self):
-        self.assertEqual((RS.FLAME_DRAWS[0], RS.FLAME_DRAWS[-1]), (0, 65535))
-        self.assertEqual([struct.unpack('>f', struct.pack('>I', word))[0] * 65536 for word in RS._FLAME_WORDS],
-                         list(RS.FLAME_DRAWS))
+        self.assertEqual((RS.DRAWS[0], RS.DRAWS[-1]), (0, 65535))
+        self.assertEqual([struct.unpack('>f', struct.pack('>I', word))[0] * 65536 for word in RS._DRAW_WORDS],
+                         list(RS.DRAWS))
 
     def test_patches_apply_once(self):
         root = HERE.parents[2]

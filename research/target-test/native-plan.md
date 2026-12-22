@@ -404,6 +404,7 @@ native patches and the inputs that ask for each outcome come from it.
 | Sheik | needle height, 9 | C-stick X 1 to 9, lowest to highest |
 | Luigi | Green Missile, 2 | C-stick X 1 misfire, 2 none |
 | Bowser, Giga Bowser | flame, 22 | C-stick X 1 to 11 slowest, 12 to 22 fastest, each from the shallowest angle to the steepest |
+| Ice Climbers | Blizzard puff, 11 | C-stick X 1 to 11, lowest to highest; a puff every five ticks, each its own roll |
 | Mr. Game & Watch | Chef, 3 to 5 | C-stick X *k*: the *k*-th arc not among the last two thrown |
 | Peach | pull, 3 items | control stick X to the right of neutral: Bob-omb to 0.3, Mr. Saturn to 0.4, Beam Sword beyond |
 
@@ -431,11 +432,11 @@ that has probably no seed behind it. A misfire is 3 bits, a needle 3.2, one chos
 
 **Left out:** Shadow Ball's wobble (drawn again every 12 ticks of flight, while the fighter acts), Judge
 (the hammers differ little in what they reach), and rolls that change nothing a target
-sees (Megavitamin colours, turnip faces, Pikachu's Quick Attack sparks). Blizzard's angle and
-Peach's forward smash are candidates not yet built.
+sees (Megavitamin colours, turnip faces, Pikachu's Quick Attack sparks). Peach's forward
+smash is a candidate not yet built.
 
-**Evidence.** Eleven captures ask for every outcome of every roll above and match Dolphin on every
-tick; they are floors (`rng-*` in [the ratchet](native/coverage/ratchet-floors.json)).
+**Evidence.** Fourteen captures ask for every outcome of every roll above and match Dolphin on every
+tick, one of them with IBG; they are floors (`rng-*` in [the ratchet](native/coverage/ratchet-floors.json)).
 How a search uses the codes: [course loop](course-loop.md#steered-rng).
 
 ### Background: coverage as needed

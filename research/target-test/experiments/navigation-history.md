@@ -5780,3 +5780,9 @@ goes on the way to targets 8 and 1. One sample an order; no course loop has been
 
 On the calibrated steered origin the first order came to 774, three of its inputs asking for an
 outcome, and matched in Dolphin through completion (`rng-search-sheik-zelda-774-01`).
+
+**Blizzard, the same day.** Surveyed on Luigi's course, where every target moves, Popo's down special has
+17,082 places relative to a target it breaks one from with its angle asked for, and 7,606 by one seed's
+rolls. One search of the 317 route's order (8,1,0,9,7,3,5,2,6,4) on the steered origin, beam 300 with `--lift --steer
+--intercept`, came to 337 in under seven minutes and matched in Dolphin
+(`rng-search-popo-luigi-337-01`). It was a check that such a search runs, with no plain search beside it.

@@ -389,7 +389,7 @@ a steered origin, and nothing else is asked of the loop:
   will break the same targets at the same ticks, and whose fighter can act again at the same place, are
   kept once. Until then a cell tells its states apart by what they rolled.
 - **A press is judged by the best its roll can come to.** A state with a draw ahead of it is
-  followed with each outcome held for (a spread of six for a flame).
+  followed with each outcome held for (a spread of six for a flame, five for Blizzard).
 - **The shot survey asks for every outcome,** the ends of the range as fully as the game's own roll. It
   takes about four times as long.
 

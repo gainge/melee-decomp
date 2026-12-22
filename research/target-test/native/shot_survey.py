@@ -194,11 +194,17 @@ def fired(arena, base, origin, field, moves, lead, grain, hide=0, special='neutr
     return out
 
 
-def rolls(arena, origin, tick, special):
-    """Whether a special pressed by the standing fighter makes a steerable draw."""
-    neutral = origin.neutral()
-    (((_, state),),) = arena.run([(b'B', A.ORIGIN, [(neutral,) * tick + (pressed(origin, special),) + (neutral,) * PRESS])])
-    return state is not None and state['steer_draws'] > 0
+def rolls(arena, origin, field, tick, special):
+    """Whether a special makes a steerable draw, pressed in the open as measure() presses it: where the course
+    starts the fighter, a flipper may have struck him before the draw."""
+    neutral, (x, y) = origin.neutral(), field.open(ROOM)
+    ((_, base),), = arena.run([(b'K', A.ORIGIN, [(neutral,) * tick])])
+    try:
+        pads = (Place(origin, x, y, 1, pressed(origin, special)),) + (neutral,) * PRESS
+        ((_, state),), = arena.run([(b'B', base.slot, [pads])])
+        return state is not None and state['steer_draws'] > base.state['steer_draws']
+    finally:
+        base.close()
 
 
 def survey(session, world, arena, tick, grain, log=print, special='neutral', asked=0, whole=True):
@@ -329,7 +335,7 @@ def main(argv=None):
                 print(f'special {special}', flush=True)
                 found[special, 0] = survey(session, world, arena, args.tick, args.grain, special=special)
                 # A steered roll: what the shot breaks when it comes out each way, for a search may ask for any.
-                if site is not None and site.lasts == 'flight' and found[special, 0] is not None and rolls(arena, origin, args.tick, special):
+                if site is not None and site.lasts == 'flight' and found[special, 0] is not None and rolls(arena, origin, world.guide.field_at(args.tick), args.tick, special):
                     ahead = site.ahead()
                     for outcome in ahead:
                         # Whole for the ends of the range, which reach what the game's own roll does not.
